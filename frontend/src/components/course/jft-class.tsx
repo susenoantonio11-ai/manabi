@@ -1,0 +1,605 @@
+"use client";
+
+/**
+ * Halaman kelas JFT per fokus (Grammar, Vocabulary, Reading, Choukai, Kanji), docs/45.
+ * Memakai ClassShell (standar kelas permanen): Back, breadcrumb, progres, Roadmap Kelas hide/unhide,
+ * tab Class/Slide/Materi/Latihan, alat Peserta/Chat/Materi/Tugas, Tambah Materi hanya admin
+ * (endpoint Content Studio juga hanya untuk admin di backend).
+ * - Pertemuan aktif di URL (?lesson=g3) agar Back dan reload tetap di pertemuan yang sama.
+ * - Kanji: data dari Kanji Library dan urutan goresan dari pemutar StrokeOrder (KanjiVG). Data yang tidak ada
+ *   tampil sebagai "belum tersedia".
+ * - Choukai: belum ada audio JFT, kelas menampilkan status itu dan mengarah ke Choukai yang sudah ada.
+ * - Materi: katalog Learning Materials level N4 dengan kategori soal yang sesuai.
+ */
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Check, ChevronLeft, ChevronRight, CircleCheck, FileText, Headphones, LayoutList, Lock, PlayCircle, Target } from "lucide-react";
+import { ClassShell, type ClassTool } from "@/components/class/class-shell";
+import { StrokeOrder } from "@/components/cards/stroke-order";
+import { useAuth } from "@/components/auth/auth-provider";
+import { api } from "@/lib/api";
+import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
+import { kanjiFullSchema, type KanjiFull } from "@/lib/kanji-library-schemas";
+import { learningCatalogSchema, type LearningCatalog } from "@/lib/question-bank-schemas";
+import {
+  classLessons,
+  findJftLesson,
+  pick,
+  type JftClassDef,
+  type JftLesson,
+  type JftQuestion,
+  type KanjiLesson,
+} from "@/lib/jft-curriculum";
+import { useJftProgress } from "./jft-progress";
+
+const k = (key: string) => key as I18nKey;
+type Catalog = { data: LearningCatalog | null; error: boolean } | null;
+type KanjiMap = Record<string, KanjiFull | null>;
+
+export function JftClass({ def }: { def: JftClassDef }) {
+  const { t, locale } = useI18n();
+  const { user } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const found = findJftLesson(def, params.get("lesson"));
+  const lesson = found?.lesson ?? null;
+  const tab = params.get("tab") ?? "class";
+  const { p, toggleDone, visit } = useJftProgress(user?.id);
+  const lessonsAll = classLessons(def);
+  const doneHere = lessonsAll.filter((l) => p.done.includes(l.id)).length;
+
+  const setParam = useCallback(
+    (patch: Record<string, string>) => {
+      const q = new URLSearchParams(params.toString());
+      for (const [a, b] of Object.entries(patch)) q.set(a, b);
+      router.replace(`${pathname}?${q}`, { scroll: false });
+    },
+    [params, pathname, router],
+  );
+
+  const lessonId = lesson?.id;
+  useEffect(() => {
+    if (user && lessonId) visit(def.id, lessonId);
+  }, [user, lessonId, def.id, visit]);
+
+  // Materi dari katalog Learning Materials level N4 (setara JFT-Basic / A2), disaring sesuai kategori soal.
+  const [catalog, setCatalog] = useState<Catalog>(null);
+  useEffect(() => {
+    let alive = true;
+    api("/learning-materials/catalog?level=4", learningCatalogSchema)
+      .then((data) => alive && setCatalog({ data, error: false }))
+      .catch(() => alive && setCatalog({ data: null, error: true }));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const materials = <MaterialsList catalog={catalog} category={def.catalogCategory} />;
+
+  const tools: ClassTool[] = [
+    {
+      id: "participants",
+      title: t(k("classShell.participants")),
+      content: (
+        <div className="mcl-drawer-stack">
+          {user && (
+            <div className="mcl-person">
+              <span className="mcl-avatar">{user.display_name.slice(0, 2).toUpperCase()}</span>
+              <div>
+                <b>{user.display_name}</b>
+                <small>{t(k(user.role === "admin" ? "intro.roleAdmin" : "intro.roleStudent"))}</small>
+              </div>
+            </div>
+          )}
+          <p className="mcl-note">{t(k("intro.participantsNote"))}</p>
+        </div>
+      ),
+    },
+    {
+      id: "chat",
+      title: t(k("classShell.chat")),
+      // eslint-disable-next-line @next/next/no-img-element -- aset resmi MANABI Sensei dari /public
+      icon: <img src="/portal/manabi-sensei-robot.webp" alt="" className="mcl-sensei" width={34} height={34} />,
+      content: (
+        <div className="mcl-drawer-stack">
+          {/* eslint-disable-next-line @next/next/no-img-element -- aset resmi MANABI Sensei dari /public */}
+          <img src="/portal/manabi-sensei-robot.webp" alt={t(k("intro.senseiAlt"))} className="mcl-sensei-large" width={150} height={153} />
+          <p>{t(k("intro.chatNote"))}</p>
+          <Link href="/tutor" className="mcl-primary-btn" data-testid="class-chat-open">
+            {t(k("intro.chatOpen"))}
+          </Link>
+        </div>
+      ),
+    },
+    { id: "materials", title: t(k("classShell.materials")), content: materials },
+    {
+      id: "assignments",
+      title: t(k("classShell.assignments")),
+      content: (
+        <div className="mcl-empty">
+          <LayoutList className="size-6" aria-hidden />
+          <b>{t(k("intro.noAssignments"))}</b>
+          <p>{t(k("intro.noAssignmentsNote"))}</p>
+        </div>
+      ),
+    },
+  ];
+
+  const roadmap = (
+    <div className="mcl-roadmap-body">
+      <div className="mcl-foundation">
+        <strong>MANABI JFT · {def.name.replace(" JFT", "")}</strong>
+        <span>JFT-Basic · A2</span>
+        <div className="mcl-progress-label">
+          <b>{t(k("intro.classProgress"))}</b>
+          <b>{lessonsAll.length ? Math.round((doneHere / lessonsAll.length) * 100) : 0}%</b>
+        </div>
+        <div className="mcl-track">
+          <i style={{ width: `${lessonsAll.length ? Math.round((doneHere / lessonsAll.length) * 100) : 0}%` }} />
+        </div>
+      </div>
+      {def.modules.map((m) => {
+        const current = m.id === found?.module.id;
+        const allDone = m.lessons.length > 0 && m.lessons.every((l) => p.done.includes(l.id));
+        return (
+          <div key={m.id}>
+            <div className={`mcl-module${current ? " is-current" : ""}`} data-testid={`roadmap-module-${m.id}`}>
+              <span className={`mcl-status${allDone ? " is-done" : ""}`}>
+                {allDone ? <Check className="size-3" /> : m.lessons.length ? <ChevronRight className="size-3" /> : <Lock className="size-3" />}
+              </span>
+              <div>
+                <b>
+                  {t(k("intro.module"), { n: String(m.number).padStart(2, "0") })}: {pick(m.title, locale)}
+                </b>
+                <small>{!m.lessons.length ? t(k("intro.soon")) : allDone ? t(k("intro.completed")) : current ? t(k("intro.studying")) : ""}</small>
+              </div>
+            </div>
+            {m.lessons.map((l) => (
+              <button
+                key={l.id}
+                type="button"
+                className={`mcl-lesson-row${l.id === lesson?.id ? " is-active" : ""}`}
+                onClick={() => setParam({ lesson: l.id })}
+                aria-current={l.id === lesson?.id ? "step" : undefined}
+                data-testid={`roadmap-lesson-${l.id}`}
+              >
+                {p.done.includes(l.id) ? <CircleCheck className="size-4" aria-hidden /> : l.id === lesson?.id ? <PlayCircle className="size-4" aria-hidden /> : <span className="mcl-dot" aria-hidden />}
+                <span>
+                  <b>{t(k("intro.meeting"), { n: l.number })}</b>
+                  <small>{pick(l.body.title, locale)}</small>
+                </span>
+              </button>
+            ))}
+          </div>
+        );
+      })}
+    </div>
+  );
+
+  const kanjiChars = lesson?.body.kind === "kanji" ? lesson.body.chars : null;
+  const kanji = useKanjiData(kanjiChars);
+
+  const none = <ChoukaiEmpty />;
+  const tabs = [
+    {
+      id: "class",
+      label: "Class",
+      content: lesson ? (
+        <LessonClass def={def} lesson={lesson} kanji={kanji} done={p.done.includes(lesson.id)} onDone={() => toggleDone(lesson.id)} />
+      ) : (
+        none
+      ),
+    },
+    { id: "slide", label: "Slide", content: lesson ? <LessonSlides key={lesson.id} lesson={lesson} kanji={kanji} /> : none },
+    { id: "material", label: t(k("classShell.materials")), content: materials },
+    { id: "practice", label: t(k("intro.practiceTab")), content: lesson ? <LessonQuiz key={lesson.id} lesson={lesson} kanji={kanji} /> : none },
+  ];
+
+  return (
+    <ClassShell
+      backFallback="/course/jft"
+      crumbs={[{ label: "Course", href: "/course" }, { label: "JFT Class", href: "/course/jft" }, { label: def.name }]}
+      eyebrow="MANABI JFT · JFT-BASIC COURSE"
+      title={`Class: ${def.name}`}
+      titleJa={def.ja}
+      subtitle={
+        found ? (
+          <>
+            {t(k("intro.module"), { n: String(found.module.number).padStart(2, "0") })}: {pick(found.module.title, locale)} <span className="mcl-sep">|</span>{" "}
+            {t(k("intro.meeting"), { n: found.lesson.number })} – {pick(found.lesson.body.title, locale)}
+          </>
+        ) : (
+          t(k("jft.choukaiSoonSub"))
+        )
+      }
+      progress={{ done: doneHere, total: lessonsAll.length }}
+      roadmap={roadmap}
+      tabs={tabs}
+      tab={tabs.some((x) => x.id === tab) ? tab : "class"}
+      onTab={(id) => setParam({ tab: id })}
+      tools={tools}
+      canAddMaterial={user?.role === "admin"}
+      addMaterialHref="/resources/content-studio"
+    />
+  );
+}
+
+/** Data Kanji Library untuk huruf pertemuan ini. null = huruf tidak ada di Kanji Library. */
+function useKanjiData(chars: string[] | null): KanjiMap | null {
+  const sig = chars?.join("") ?? "";
+  const [state, setState] = useState<{ sig: string; map: KanjiMap } | null>(null);
+  useEffect(() => {
+    if (!sig) return;
+    let alive = true;
+    Promise.all(
+      Array.from(sig).map((c) =>
+        api(`/kanji-library/kanji/${encodeURIComponent(c)}`, kanjiFullSchema)
+          .then((d) => [c, d] as const)
+          .catch(() => [c, null] as const),
+      ),
+    ).then((rows) => alive && setState({ sig, map: Object.fromEntries(rows) }));
+    return () => {
+      alive = false;
+    };
+  }, [sig]);
+  return state && state.sig === sig ? state.map : null;
+}
+
+function kanjiMeaning(d: KanjiFull | null | undefined, locale: string) {
+  if (!d) return null;
+  return (locale === "id" && d.meaning_id) || d.meanings_en.slice(0, 3).join(", ") || d.meaning_id || null;
+}
+
+function ChoukaiEmpty() {
+  const { t } = useI18n();
+  return (
+    <div className="mcl-empty" data-testid="jft-choukai-empty">
+      <Headphones className="size-6" aria-hidden />
+      <b>{t(k("jft.choukaiSoon"))}</b>
+      <p>{t(k("jft.choukaiSoonNote"))}</p>
+      <Link href="/practice/choukai" className="mcl-primary-btn" data-testid="jft-choukai-open">
+        {t(k("jft.choukaiOpen"))}
+      </Link>
+    </div>
+  );
+}
+
+function LessonClass({ def, lesson, kanji, done, onDone }: { def: JftClassDef; lesson: JftLesson; kanji: KanjiMap | null; done: boolean; onDone: () => void }) {
+  const { t, locale } = useI18n();
+  const b = lesson.body;
+  return (
+    <div className="mcl-class" data-testid="jft-lesson">
+      <div className="mcl-banner">
+        <div>
+          <h2>
+            {b.kind === "grammar" ? <span lang="ja">{b.pattern}</span> : b.kind === "vocabulary" ? <span lang="ja">{b.theme}</span> : b.kind === "reading" ? <span lang="ja">{b.label}</span> : def.name}
+          </h2>
+          <p>{pick(b.title, locale)}</p>
+          {b.kind === "grammar" && <p>{pick(b.explain, locale)}</p>}
+        </div>
+        <div className="mcl-cando">
+          <strong>
+            <Target className="size-4" aria-hidden /> Can-do
+          </strong>
+          <p>✓ {t(k(`jft.cando.${b.kind}`))}</p>
+          <p>✓ {t(k("jft.candoPractice"))}</p>
+        </div>
+      </div>
+
+      {b.kind === "grammar" && (
+        <>
+          <h3 className="mcl-section">{t(k("jft.examples"))}</h3>
+          <ul className="jft-class-examples" data-testid="jft-examples">
+            {b.examples.map((e) => (
+              <li key={e.ja}>
+                <b lang="ja">{e.ja}</b>
+                <small lang="ja">{e.kana}</small>
+                <span>{pick(e, locale)}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      {b.kind === "vocabulary" && (
+        <>
+          <h3 className="mcl-section">{t(k("jft.wordList"))}</h3>
+          <div className="jft-class-table" role="table" data-testid="jft-words">
+            <div role="row" className="is-head">
+              <span role="columnheader">{t(k("jft.colWord"))}</span>
+              <span role="columnheader">{t(k("jft.colReading"))}</span>
+              <span role="columnheader">{t(k("jft.colMeaning"))}</span>
+            </div>
+            {b.words.map((x) => (
+              <div role="row" key={x.ja}>
+                <b role="cell" lang="ja">
+                  {x.ja}
+                </b>
+                <span role="cell" lang="ja">
+                  {x.kana} <small>({x.romaji})</small>
+                </span>
+                <span role="cell">{pick(x, locale)}</span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
+      {b.kind === "reading" && (
+        <>
+          <h3 className="mcl-section">{t(k("jft.text"))}</h3>
+          <div className="jft-class-reading" data-testid="jft-reading">
+            {b.text.map((line, i) => (
+              <p key={i} lang="ja" className={i === 0 ? "is-title" : undefined}>
+                {line}
+              </p>
+            ))}
+          </div>
+          <details className="jft-class-details">
+            <summary>{t(k("jft.translation"))}</summary>
+            <p>{pick(b.translation, locale)}</p>
+          </details>
+          <p className="mcl-note">{t(k("jft.readingHint"))}</p>
+        </>
+      )}
+
+      {b.kind === "kanji" && <KanjiClass body={b} kanji={kanji} />}
+
+      <div className="mcl-actions">
+        <button type="button" className={`mcl-outline-btn${done ? " is-on" : ""}`} onClick={onDone} data-testid="mark-done">
+          <CircleCheck className="size-4" aria-hidden />
+          {t(k(done ? "intro.markedDone" : "intro.markDone"))}
+        </button>
+        <p className="mcl-note">{t(k("intro.progressNote"))}</p>
+      </div>
+    </div>
+  );
+}
+
+function KanjiClass({ body, kanji }: { body: KanjiLesson; kanji: KanjiMap | null }) {
+  const { t, locale } = useI18n();
+  const [sel, setSel] = useState(body.chars[0]);
+  const c = body.chars.includes(sel) ? sel : body.chars[0];
+  const d = kanji?.[c];
+  return (
+    <>
+      <h3 className="mcl-section">Kanji</h3>
+      <div className="mcl-kana-row" style={{ gridTemplateColumns: `repeat(${body.chars.length}, minmax(0, 1fr))` }} data-testid="jft-kanji-row">
+        {body.chars.map((x) => (
+          <button key={x} type="button" className={`mcl-kana${x === c ? " is-selected" : ""}`} onClick={() => setSel(x)} aria-pressed={x === c} data-testid={`kanji-${x}`}>
+            <strong lang="ja">{x}</strong>
+            <small>{kanji ? (kanji[x] ? (kanji[x]?.meanings_en[0] ?? "") : "–") : "…"}</small>
+          </button>
+        ))}
+      </div>
+      <div className="mcl-learning" style={{ marginTop: "0.75rem" }}>
+        <div className="jft-class-kanji" data-testid="jft-kanji-info">
+          <strong lang="ja">{c}</strong>
+          {!kanji ? (
+            <p className="mcl-note">{t(k("intro.loading"))}</p>
+          ) : !d ? (
+            <p className="mcl-note" data-testid="jft-kanji-missing">
+              {t(k("jft.kanjiMissing"))}
+            </p>
+          ) : (
+            <dl>
+              <dt>Onyomi</dt>
+              <dd lang="ja">{d.onyomi.join("、") || "–"}</dd>
+              <dt>Kunyomi</dt>
+              <dd lang="ja">{d.kunyomi.join("、") || "–"}</dd>
+              <dt>{t(k("jft.colMeaning"))}</dt>
+              <dd>{kanjiMeaning(d, locale) ?? "–"}</dd>
+              {d.stroke_count != null && (
+                <>
+                  <dt>{t(k("jft.strokes"))}</dt>
+                  <dd>{d.stroke_count}</dd>
+                </>
+              )}
+            </dl>
+          )}
+          <Link href={`/library/kanji?kanji=${encodeURIComponent(c)}`} className="mcl-text-btn">
+            {t(k("jft.kanjiLibrary"))}
+          </Link>
+        </div>
+        <div className="mcl-stroke" data-testid="stroke-card">
+          <div className="mcl-stroke-head">
+            <strong>
+              {t(k("intro.strokeTitle"))} <span lang="ja">{c}</span>
+            </strong>
+          </div>
+          <StrokeOrder key={c} char={c} />
+        </div>
+      </div>
+    </>
+  );
+}
+
+type Slide = { big: string; sub?: string; note?: string };
+
+function slidesOf(lesson: JftLesson, kanji: KanjiMap | null, locale: string): Slide[] {
+  const b = lesson.body;
+  if (b.kind === "grammar") return [{ big: b.pattern, note: pick(b.explain, locale) }, ...b.examples.map((e) => ({ big: e.ja, sub: e.kana, note: pick(e, locale) }))];
+  if (b.kind === "vocabulary") return b.words.map((x) => ({ big: x.ja, sub: `${x.kana} (${x.romaji})`, note: pick(x, locale) }));
+  if (b.kind === "reading") return b.text.map((line) => ({ big: line }));
+  return b.chars.map((c) => {
+    const d = kanji?.[c];
+    return { big: c, sub: d ? [...d.onyomi, ...d.kunyomi].slice(0, 4).join("・") : undefined, note: kanjiMeaning(d, locale) ?? undefined };
+  });
+}
+
+function LessonSlides({ lesson, kanji }: { lesson: JftLesson; kanji: KanjiMap | null }) {
+  const { t, locale } = useI18n();
+  const all = slidesOf(lesson, kanji, locale);
+  const [i, setI] = useState(0);
+  const idx = Math.min(i, all.length - 1);
+  const x = all[idx];
+  return (
+    <div className="mcl-slides" data-testid="slides">
+      <div className="mcl-slide jft-class-slide">
+        <strong lang="ja">{x.big}</strong>
+        {x.sub && <span lang="ja">{x.sub}</span>}
+        {x.note && <p>{x.note}</p>}
+      </div>
+      <div className="mcl-slide-nav">
+        <button type="button" className="mcl-outline-btn" onClick={() => setI(Math.max(0, idx - 1))} disabled={idx === 0} data-testid="slide-prev">
+          <ChevronLeft className="size-4" aria-hidden /> {t(k("intro.prev"))}
+        </button>
+        <span>
+          {idx + 1} / {all.length}
+        </span>
+        <button type="button" className="mcl-outline-btn" onClick={() => setI(Math.min(all.length - 1, idx + 1))} disabled={idx === all.length - 1} data-testid="slide-next">
+          {t(k("intro.next"))} <ChevronRight className="size-4" aria-hidden />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function shuffle<T>(xs: T[]): T[] {
+  const a = [...xs];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+type QuizItem = { prompt: string; promptJa: boolean; options: string[]; answer: string; explain?: string };
+
+/** Soal latihan: dari kurikulum (Grammar, Reading) atau dibentuk dari daftar kata dan data kanji pertemuan ini. */
+function buildQuiz(lesson: JftLesson, kanji: KanjiMap | null, locale: string): QuizItem[] {
+  const b = lesson.body;
+  const fromDef = (qs: JftQuestion[]) =>
+    qs.map((x) => ({ prompt: x.q, promptJa: true, options: shuffle(x.options), answer: x.options[x.answer], explain: pick(x.explain, locale) }));
+  if (b.kind === "grammar" || b.kind === "reading") return shuffle(fromDef(b.quiz));
+  if (b.kind === "vocabulary") {
+    const meanings = b.words.map((x) => pick(x, locale));
+    return shuffle(
+      b.words.map((x) => {
+        const m = pick(x, locale);
+        return { prompt: `${x.ja}（${x.kana}）`, promptJa: true, options: shuffle([m, ...shuffle(meanings.filter((y) => y !== m)).slice(0, 3)]), answer: m };
+      }),
+    );
+  }
+  const rows = b.chars.map((c) => ({ c, m: kanjiMeaning(kanji?.[c], locale) })).filter((r): r is { c: string; m: string } => !!r.m);
+  const ms = Array.from(new Set(rows.map((r) => r.m)));
+  return shuffle(rows.map((r) => ({ prompt: r.c, promptJa: true, options: shuffle([r.m, ...shuffle(ms.filter((y) => y !== r.m)).slice(0, 3)]), answer: r.m })));
+}
+
+function LessonQuiz({ lesson, kanji }: { lesson: JftLesson; kanji: KanjiMap | null }) {
+  const { t, locale } = useI18n();
+  const waiting = lesson.body.kind === "kanji" && !kanji;
+  const [seed, setSeed] = useState(0);
+  // Soal diacak sekali per putaran latihan (seed), bukan setiap render.
+  const order = useMemo(() => (waiting ? [] : buildQuiz(lesson, kanji, locale)), [lesson, kanji, locale, waiting, seed]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [n, setN] = useState(0);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [score, setScore] = useState(0);
+
+  if (waiting) return <p className="mcl-note">{t(k("intro.loading"))}</p>;
+  if (!order.length)
+    return (
+      <div className="mcl-empty">
+        <FileText className="size-6" aria-hidden />
+        <b>{t(k("jft.noQuiz"))}</b>
+      </div>
+    );
+  if (n >= order.length)
+    return (
+      <div className="mcl-empty" data-testid="quiz-result">
+        <CircleCheck className="size-6" aria-hidden />
+        <b>{t(k("intro.quizDone"), { score, total: order.length })}</b>
+        <button
+          type="button"
+          className="mcl-primary-btn"
+          onClick={() => {
+            setSeed((s) => s + 1);
+            setN(0);
+            setScore(0);
+            setPicked(null);
+          }}
+        >
+          {t(k("intro.quizAgain"))}
+        </button>
+      </div>
+    );
+  const q = order[n];
+  return (
+    <div className="mcl-quiz" data-testid="quiz">
+      <p className="mcl-note">
+        {t(k(lesson.body.kind === "vocabulary" || lesson.body.kind === "kanji" ? "jft.quizMeaning" : "jft.quizPick"))} · {n + 1} / {order.length}
+      </p>
+      <strong lang="ja" className={`jft-class-quiz-q${q.prompt.length <= 2 ? " is-big" : ""}`} data-testid="quiz-prompt">
+        {q.prompt}
+      </strong>
+      <div className="mcl-quiz-options">
+        {q.options.map((o) => {
+          const state = picked ? (o === q.answer ? " is-right" : o === picked ? " is-wrong" : "") : "";
+          return (
+            <button
+              key={o}
+              type="button"
+              className={`mcl-quiz-option${state}`}
+              disabled={!!picked}
+              onClick={() => {
+                setPicked(o);
+                if (o === q.answer) setScore((s) => s + 1);
+              }}
+              data-testid="quiz-option"
+            >
+              {o}
+            </button>
+          );
+        })}
+      </div>
+      {picked && q.explain && (
+        <p className="jft-class-explain" data-testid="quiz-explain">
+          {q.explain}
+        </p>
+      )}
+      {picked && (
+        <button
+          type="button"
+          className="mcl-primary-btn"
+          onClick={() => {
+            setPicked(null);
+            setN((x) => x + 1);
+          }}
+          data-testid="quiz-next"
+        >
+          {t(k("intro.next"))}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function MaterialsList({ catalog, category }: { catalog: Catalog; category: string }) {
+  const { t } = useI18n();
+  if (!catalog) return <p className="mcl-note">{t(k("intro.loading"))}</p>;
+  if (catalog.error) return <p className="mcl-note">{t(k("intro.materialsError"))}</p>;
+  const items = (catalog.data?.materials ?? []).filter((m) => (m.category_counts[category] ?? 0) > 0);
+  if (!items.length)
+    return (
+      <div className="mcl-empty" data-testid="materials-empty">
+        <FileText className="size-6" aria-hidden />
+        <b>{t(k("intro.noMaterials"))}</b>
+        <p>{t(k("jft.noMaterialsNote"))}</p>
+      </div>
+    );
+  return (
+    <ul className="mcl-materials" data-testid="materials-list">
+      {items.map((m) => (
+        <li key={m.id}>
+          <Link href={`/practice/materials/${m.id}`}>
+            <FileText className="size-4" aria-hidden />
+            <span>{m.title}</span>
+            <small>{t(k("intro.questions"), { n: m.category_counts[category] ?? m.question_total })}</small>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
