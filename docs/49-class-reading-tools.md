@@ -22,3 +22,8 @@ Permintaan user 2026-12-20 (aturan tetap, CLAUDE.md 16 sampai 21). Semua lewat k
 ## Dokkai
 - Articles & Reading memakai ClassShell tanpa roadmap: tab Class (level, daftar, pembaca), Slide (alat baca teks materi), Materi, Latihan.
 - Kategori JFT di Dokkai Practice (`?level=jft`): materi 読解 yang judul/foldernya memuat "JFT". Tidak ada = empty state jujur + tautan kelas JFT Reading.
+
+## Revisi 2026-12-20 malam
+- Suara laki-laki: suara Jepang macOS (Eddy, Reed, Rocko, Grandpa) belum dikenali sehingga dianggap perempuan. Daftar nama diperluas dan pemilih suara kini menampilkan nama suara per grup Perempuan/Laki-laki.
+- Bahasa terjemahan dipilih learner (11 bahasa), disimpan di localStorage; Comprehensive Explanation memakai bahasa yang sama (prompt `reader-explain-v2`).
+- Articles & Reading: daftar berita Jepang (Wikinews ja, CC BY 4.0) 3 sampai 5 menit baca, satu JSON per berita di `frontend/src/content/dokkai-news/` dengan nama file = judul berita. Atribusi (sumber, tanggal, lisensi, catatan perubahan) di akhir bacaan. Kumpulan soal reading tidak lagi tampil di sini (data Question Bank dan Learning Materials tidak dihapus).

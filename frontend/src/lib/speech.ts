@@ -23,8 +23,11 @@ export function speakJa(text: string) {
  * suara yang ada dipakai dengan nada lebih rendah, dan UI memberi tahu hal itu.
  */
 export type VoiceGender = "female" | "male";
-const MALE = /otoya|keita|ichiro|daichi|naoki|hattori|\bmale\b|男/i;
-const FEMALE = /kyoko|nanami|haruka|ayumi|sayaka|mizuki|o-ren|female|google 日本語|女/i;
+// Nama suara Jepang yang umum: macOS/iOS (Kyoko, Otoya, Hattori, O-ren, Eddy, Reed, Rocko, Grandpa, Flo, Sandy,
+// Shelley, Grandma), Windows/Edge (Ayumi, Haruka, Sayaka, Ichiro, Nanami, Keita, Aoi, Daichi, Mayu, Naoki, Shiori),
+// Android/Chrome (Google 日本語 = perempuan).
+const MALE = /otoya|hattori|eddy|reed|rocko|grandpa|ichiro|keita|daichi|naoki|takumi|kenji|\bmale\b|男/i;
+const FEMALE = /kyoko|o-ren|flo\b|sandy|shelley|grandma|ayumi|haruka|sayaka|nanami|aoi|mayu|shiori|mizuki|female|google 日本語|女/i;
 
 export function jaVoices(): { female: SpeechSynthesisVoice[]; male: SpeechSynthesisVoice[]; all: SpeechSynthesisVoice[] } {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return { female: [], male: [], all: [] };
@@ -42,12 +45,13 @@ export function speechSupported() {
 /** Bacakan daftar kalimat berurutan. onIndex dipanggil saat kalimat ke-i mulai dibaca (-1 = selesai). */
 export function readSentences(
   sentences: string[],
-  { gender, rate, onIndex }: { gender: VoiceGender; rate: number; onIndex: (i: number) => void },
+  { gender, rate, onIndex, voiceURI }: { gender: VoiceGender; rate: number; onIndex: (i: number) => void; voiceURI?: string | null },
 ): { emulatedMale: boolean } {
   const synth = window.speechSynthesis;
   synth.cancel();
   const v = jaVoices();
-  const voice = gender === "male" ? (v.male[0] ?? v.all[0]) : (v.female[0] ?? v.all[0]);
+  const pool = gender === "male" ? v.male : v.female;
+  const voice = pool.find((x) => x.voiceURI === voiceURI) ?? pool[0] ?? v.all[0];
   const emulatedMale = gender === "male" && !v.male.length;
   sentences.forEach((s, i) => {
     const u = new SpeechSynthesisUtterance(s);

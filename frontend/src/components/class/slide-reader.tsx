@@ -18,8 +18,27 @@ import { explanationSchema, readerSchema, type Explanation, type ReaderOut } fro
 
 const k = (key: string) => key as I18nKey;
 const PREF_KEY = "manabi.slide.reader";
-type Prefs = { furigana: boolean; translate: boolean; gender: VoiceGender; rate: number };
-const DEFAULT_PREFS: Prefs = { furigana: true, translate: false, gender: "female", rate: 1 };
+type Prefs = { furigana: boolean; translate: boolean; gender: VoiceGender; rate: number; voice: string | null; tLang: string | null };
+const DEFAULT_PREFS: Prefs = { furigana: true, translate: false, gender: "female", rate: 1, voice: null, tLang: null };
+/** Bahasa terjemahan dan Comprehensive Explanation yang bisa dipilih learner (nama ditulis dalam bahasanya sendiri). */
+export const TRANSLATE_LANGS: { code: string; label: string }[] = [
+  { code: "id", label: "Bahasa Indonesia" },
+  { code: "en", label: "English" },
+  { code: "ja", label: "やさしい日本語" },
+  { code: "zh", label: "简体中文" },
+  { code: "ko", label: "한국어" },
+  { code: "vi", label: "Tiếng Việt" },
+  { code: "th", label: "ภาษาไทย" },
+  { code: "tl", label: "Filipino" },
+  { code: "my", label: "မြန်မာ" },
+  { code: "ne", label: "नेपाली" },
+  { code: "es", label: "Español" },
+];
+
+/** "Eddy (Japanese (Japan))" -> "Eddy", "Microsoft Nanami Online (Natural) - Japanese (Japan)" -> "Nanami Online". */
+function shortName(name: string) {
+  return name.replace(/^Microsoft\s+/i, "").replace(/\s*\(.*$/, "").replace(/\s+-\s+.*$/, "").trim() || name;
+}
 
 function aiMessage(e: unknown, t: (k: I18nKey) => string) {
   if (e instanceof ApiError && e.code === "ai_not_configured") return t(k("slideReader.aiOff"));
@@ -28,8 +47,9 @@ function aiMessage(e: unknown, t: (k: I18nKey) => string) {
 
 export function SlideReader({ text, questionId, explain = true }: { text: string; questionId?: string | null; explain?: boolean }) {
   const { t, locale } = useI18n();
-  const lang = locale === "ja" ? "en" : locale;
   const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
+  // Bahasa terjemahan pilihan learner (tersimpan). Belum memilih = bahasa UI (Indonesia bila UI Jepang).
+  const lang = prefs.tLang && TRANSLATE_LANGS.some((x) => x.code === prefs.tLang) ? prefs.tLang : locale === "en" ? "en" : "id";
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(PREF_KEY);
@@ -113,13 +133,19 @@ export function SlideReader({ text, questionId, explain = true }: { text: string
     // eslint-disable-next-line react-hooks/set-state-in-effect -- teks berganti: hentikan audio
     setSpeaking(-1);
   }, [text, supported]);
-  const hasJaVoice = supported && voicesReady >= 0 && jaVoices().all.length > 0;
+  const voices = useMemo(
+    () => (supported && voicesReady >= 0 ? jaVoices() : { female: [], male: [], all: [] }),
+    [supported, voicesReady],
+  );
+  const hasJaVoice = voices.all.length > 0;
+  const pool = prefs.gender === "male" ? voices.male : voices.female;
+  const voiceValue = `${prefs.gender}|${(pool.find((v) => v.voiceURI === prefs.voice) ?? pool[0])?.voiceURI ?? ""}`;
   const play = (from = 0) => {
     if (!sentences.length) return;
     setPaused(false);
     const r = readSentences(
       sentences.slice(from).map((s) => s.ja),
-      { gender: prefs.gender, rate: prefs.rate, onIndex: (i) => setSpeaking(i < 0 ? -1 : i + from) },
+      { gender: prefs.gender, rate: prefs.rate, voiceURI: prefs.voice, onIndex: (i) => setSpeaking(i < 0 ? -1 : i + from) },
     );
     setEmulated(r.emulatedMale);
   };
@@ -190,6 +216,16 @@ export function SlideReader({ text, questionId, explain = true }: { text: string
           <Languages className="size-4" aria-hidden />
           {t(k("slideReader.translate"))}
         </button>
+        <label className="srd-lang">
+          <span className="sr-only">{t(k("slideReader.translateLang"))}</span>
+          <select value={lang} onChange={(e) => set({ tLang: e.target.value, translate: true })} data-testid="slide-translate-lang">
+            {TRANSLATE_LANGS.map((x) => (
+              <option key={x.code} value={x.code}>
+                {x.label}
+              </option>
+            ))}
+          </select>
+        </label>
         <div className="srd-audio" role="group" aria-label={t(k("slideReader.audio"))}>
           <Volume2 className="size-4" aria-hidden />
           {speaking >= 0 ? (
@@ -206,9 +242,37 @@ export function SlideReader({ text, questionId, explain = true }: { text: string
               <Play className="size-4" aria-hidden />
             </button>
           )}
-          <select value={prefs.gender} onChange={(e) => set({ gender: e.target.value as VoiceGender })} aria-label={t(k("slideReader.voice"))} data-testid="slide-voice">
-            <option value="female">{t(k("slideReader.female"))}</option>
-            <option value="male">{t(k("slideReader.male"))}</option>
+          <select
+            value={voiceValue}
+            onChange={(e) => {
+              const [g, uri] = e.target.value.split("|");
+              set({ gender: g as VoiceGender, voice: uri || null });
+            }}
+            aria-label={t(k("slideReader.voice"))}
+            data-testid="slide-voice"
+          >
+            <optgroup label={t(k("slideReader.female"))}>
+              {voices.female.length ? (
+                voices.female.map((v) => (
+                  <option key={v.voiceURI} value={`female|${v.voiceURI}`}>
+                    {t(k("slideReader.femaleShort"))} · {shortName(v.name)}
+                  </option>
+                ))
+              ) : (
+                <option value="female|">{t(k("slideReader.female"))}</option>
+              )}
+            </optgroup>
+            <optgroup label={t(k("slideReader.male"))}>
+              {voices.male.length ? (
+                voices.male.map((v) => (
+                  <option key={v.voiceURI} value={`male|${v.voiceURI}`}>
+                    {t(k("slideReader.maleShort"))} · {shortName(v.name)}
+                  </option>
+                ))
+              ) : (
+                <option value="male|">{t(k("slideReader.maleEmulated"))}</option>
+              )}
+            </optgroup>
           </select>
           <select value={prefs.rate} onChange={(e) => set({ rate: Number(e.target.value) })} aria-label={t(k("slideReader.speed"))}>
             {[0.7, 0.85, 1, 1.2].map((r) => (

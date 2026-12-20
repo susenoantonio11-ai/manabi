@@ -4882,7 +4882,18 @@
     "bannerTitle": "Dokkai",
     "bannerSub": "日本語の文章を理解する力を伸ばす読解学習メニュー。",
     "jftEmpty": "Learning Materials に JFT の読解教材はまだありません。管理者は名前かフォルダに「JFT」を含めて Content Studio から追加できます。JFT の読み物は JFT Reading クラスで学べます。",
-    "jftClass": "JFT Reading クラスを開く"
+    "jftClass": "JFT Reading クラスを開く",
+    "newsSource": "出典",
+    "minutes": "約{n}分",
+    "chars": "{n}字",
+    "newsList": "日本のニュース",
+    "newsTag": "ニュース",
+    "openSlide": "スライドで開く（ふりがな・音声・翻訳）",
+    "openSource": "元の記事を開く",
+    "newsDesc": "3〜5分で読める日本のニュース。ふりがな、音声、翻訳、AI解説つき。",
+    "newsPracticeTitle": "読解問題の練習",
+    "newsPracticeBody": "ここのニュースは読む練習用です。N5〜N1とJFTの読解問題は Dokkai Practice にあります。",
+    "goPractice": "Dokkai Practice を開く"
   },
   "slideReader": {
     "tools": "スライド読みツール",
@@ -4912,6 +4923,10 @@
     "grammar": "使われている文法",
     "vocab": "重要語彙",
     "tips": "解き方のコツ",
-    "aiNotice": "AI による生成です。不安なときは公式教材で確認してください。"
+    "aiNotice": "AI による生成です。不安なときは公式教材で確認してください。",
+    "femaleShort": "女性",
+    "maleShort": "男性",
+    "maleEmulated": "男性（低い声で代用、端末に男性の声なし）",
+    "translateLang": "翻訳の言語"
   }
 }
