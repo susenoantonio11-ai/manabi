@@ -4410,3 +4410,9 @@ html [data-rich-colors="true"][data-sonner-toast][data-type="error"] [data-close
 /* Kelas di HP: kartu roadmap dan pelajaran selebar layar (kartu pelajaran memakai container query). */
 .mcl-workspace > .mcl-lesson { width: 100%; }
 @media (max-width: 760px) { .mcl-workspace > .mcl-card { align-self: stretch; } }
+/* Laptop ±1200 px: kolom utama sempit, kartu fitur ditumpuk supaya judul dan teks tidak terjepit. */
+.dk-main { container-type: inline-size; }
+@container (max-width: 46rem) {
+  .dk-features { grid-template-columns: minmax(0, 1fr); }
+  .dk-rec-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
