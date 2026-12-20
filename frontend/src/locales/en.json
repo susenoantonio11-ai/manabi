@@ -4470,6 +4470,11 @@
       "rate_limited": "Too many attempts. Please try again shortly.",
       "network_error": "Cannot reach the server.",
       "unauthorized": "Your account session ended. Please sign in to MANABI again."
+    },
+    "email": {
+      "sentTo": "Your Student ID was also sent to {email}. Check your inbox or spam folder.",
+      "resend": "Email my Student ID",
+      "unavailable": "Email sending is not enabled by the admin yet. Note your Student ID from this card."
     }
   }
 }

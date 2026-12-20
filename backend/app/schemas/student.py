@@ -47,3 +47,12 @@ class StudentStatus(BaseModel):
     signed_in: bool
     access: bool
     student: StudentOut | None = None
+
+
+class StudentEnrolledOut(StudentOut):
+    """email_to: alamat (disamarkan) tujuan email Student ID, None bila email pengirim belum diatur."""
+    email_to: str | None = None
+
+
+class StudentEmailOut(BaseModel):
+    sent_to: str

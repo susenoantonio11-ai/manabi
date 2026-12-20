@@ -61,3 +61,10 @@ Login Student Portal BERBEDA dari login akun MANABI (keputusan user: password kh
 - `GET /student-portal/me` → enrolled, signed_in, access, student. `POST /student-portal/logout` keluar portal saja. Logout akun ikut menutup sesi portal.
 - Kartu kanan portal: Login Student Portal → (Daftar Student ID → Student ID baru ditampilkan) → Welcome Student (nama, Student ID, target, keluar portal).
 - Tabel baru `student_accounts` (migrasi d4f6a8b0c2e3, hanya menambah). Lupa password portal: sementara lewat admin.
+
+## Fase 4: Student ID dikirim ke email (2026-12-20)
+
+- Setelah daftar, Student ID dikirim otomatis ke email akun siswa (background task, pendaftaran tidak menunggu server email). Password portal tidak pernah dikirim. Kartu sukses menampilkan alamat tujuan yang disamarkan. Welcome Student punya tombol "Kirim Student ID ke email saya" (`POST /student-portal/send-id-email`, 3/jam).
+- Email pengirim diatur admin di Setting, kartu "Email pengirim (admin)": server SMTP, port, keamanan (SSL 465 / STARTTLS 587), username, password, alamat dan nama pengirim. Disimpan terenkripsi di `app_secrets` (`mail.smtp_config`, `mail.smtp_password`), password tidak pernah dikembalikan. Tombol kirim email uji ke akun admin. API: `GET/PUT/DELETE /admin/mail`, `POST /admin/mail/test`. Cadangan env: `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL`, `SMTP_FROM_NAME`.
+- Bila email pengirim belum diatur, pendaftaran tetap jalan dan Student ID hanya tampil di layar.
+- Hasil kirim tercatat di audit log (`student.id_email_sent` / `student.id_email_failed`).

@@ -19,6 +19,7 @@ import {
   Layers,
   Lock,
   LogOut,
+  Mail,
   Megaphone,
   MessageCircleMore,
   Route,
@@ -35,7 +36,7 @@ import { activeIntl } from "@/lib/i18n/runtime";
 import { localizeTitle } from "@/lib/i18n/server-text";
 import { plannerSchema, type PlanItem } from "@/lib/planner-schemas";
 import { learningCatalogSchema } from "@/lib/question-bank-schemas";
-import { JLPT_TARGETS, studentSchema, type Student } from "@/lib/student-schemas";
+import { enrolledSchema, JLPT_TARGETS, studentEmailSchema, studentSchema, type Enrolled } from "@/lib/student-schemas";
 import { useStudent } from "./student-session";
 
 const BENEFITS: { key: string; icon: LucideIcon }[] = [
@@ -146,7 +147,7 @@ function PortalAccessCard() {
   const { status } = useAuth();
   const student = useStudent();
   const [mode, setMode] = useState<"login" | "enroll">("login");
-  const [enrolled, setEnrolled] = useState<Student | null>(null);
+  const [enrolled, setEnrolled] = useState<Enrolled | null>(null);
   usePortalTitle();
 
   if (enrolled) return <EnrollSuccess student={enrolled} onDone={() => setEnrolled(null)} />;
@@ -320,7 +321,7 @@ function LoginCard({ onEnroll }: { onEnroll: () => void }) {
 }
 
 /** Daftar Student ID (POST /student-portal/enroll). Butuh akun MANABI yang sudah login. */
-function EnrollCard({ onCancel, onEnrolled }: { onCancel: () => void; onEnrolled: (s: Student) => void }) {
+function EnrollCard({ onCancel, onEnrolled }: { onCancel: () => void; onEnrolled: (s: Enrolled) => void }) {
   const { t } = useI18n();
   const { status, user } = useAuth();
   const [pending, setPending] = useState(false);
@@ -363,7 +364,7 @@ function EnrollCard({ onCancel, onEnrolled }: { onCancel: () => void; onEnrolled
     if (Object.keys(next).length) return;
     setPending(true);
     try {
-      const s = await api("/student-portal/enroll", studentSchema, {
+      const s = await api("/student-portal/enroll", enrolledSchema, {
         method: "POST",
         body: { full_name: d.full_name.trim(), target_level: d.target_level, password: d.password },
       });
@@ -424,8 +425,8 @@ function EnrollCard({ onCancel, onEnrolled }: { onCancel: () => void; onEnrolled
   );
 }
 
-/** Setelah daftar: tampilkan Student ID baru agar dicatat siswa. */
-function EnrollSuccess({ student, onDone }: { student: Student; onDone: () => void }) {
+/** Setelah daftar: tampilkan Student ID baru, dan info bahwa Student ID juga dikirim ke email akun. */
+function EnrollSuccess({ student, onDone }: { student: Enrolled; onDone: () => void }) {
   const { t } = useI18n();
   const ctx = useStudent();
   return (
@@ -434,8 +435,9 @@ function EnrollSuccess({ student, onDone }: { student: Student; onDone: () => vo
       <p className="sp-student-id" data-testid="portal-new-student-id">
         <IdCard className="size-5" aria-hidden /> <strong>{student.student_id}</strong>
       </p>
-      <p className="sp-note">
-        <Info className="mt-0.5 size-4 shrink-0" aria-hidden /> {t("portal.enroll.saveHint")}
+      <p className="sp-note" data-testid="portal-email-note">
+        <Mail className="mt-0.5 size-4 shrink-0" aria-hidden />
+        {student.email_to ? t("portal.email.sentTo", { email: student.email_to }) : t("portal.enroll.saveHint")}
       </p>
       <button
         type="button"
@@ -449,6 +451,36 @@ function EnrollSuccess({ student, onDone }: { student: Student; onDone: () => vo
         {t("portal.enroll.continue")}
       </button>
     </section>
+  );
+}
+
+/** Kirim ulang Student ID ke email akun (POST /student-portal/send-id-email). */
+function ResendIdEmail() {
+  const { t } = useI18n();
+  const [state, setState] = useState<{ busy: boolean; msg: string | null; ok: boolean }>({ busy: false, msg: null, ok: false });
+  async function send() {
+    if (state.busy) return;
+    setState({ busy: true, msg: null, ok: false });
+    try {
+      const r = await api("/student-portal/send-id-email", studentEmailSchema, { method: "POST" });
+      setState({ busy: false, msg: t("portal.email.sentTo", { email: r.sent_to }), ok: true });
+    } catch (err) {
+      const code = err instanceof ApiError ? err.code : "";
+      const key = code === "email_unavailable" ? "portal.email.unavailable" : code === "rate_limited" ? "portal.errors.rate_limited" : "errors.generic";
+      setState({ busy: false, msg: t(key as I18nKey), ok: false });
+    }
+  }
+  return (
+    <>
+      <button type="button" className="sp-link sp-back" onClick={() => void send()} disabled={state.busy} data-testid="portal-resend-email">
+        {state.busy ? <Spinner /> : <Mail className="size-4" aria-hidden />} {t("portal.email.resend")}
+      </button>
+      {state.msg && (
+        <p role="status" className={state.ok ? "sp-note" : "sp-alert"}>
+          {state.msg}
+        </p>
+      )}
+    </>
   );
 }
 
@@ -491,6 +523,7 @@ function WelcomeStudent() {
           <Route className="size-5" aria-hidden />
           {t("portal.welcome.journey")}
         </Link>
+        {s && <ResendIdEmail />}
         {s && (
           <button type="button" className="sp-link sp-back" onClick={() => void student.signOut()} data-testid="portal-signout">
             <LogOut className="size-4" aria-hidden /> {t("portal.welcome.signOut")}
