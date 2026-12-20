@@ -79,3 +79,4 @@ Sumber: `~/Downloads/MANABI_Sidebar_Refresh`, disalin ke `docs/design/sidebar-re
 - Learning, Academic, Tsunagu menjadi judul seksi (tidak dilipat). Manabi Studio dan Assessment tetap bisa dilipat, grup yang memuat halaman aktif terbuka otomatis.
 - Membaca (読解) dipindah ke paling bawah Manabi Studio, route yang sudah ada `/practice/reading`. Label EN/ID menampilkan 読解 kecil di sebelahnya.
 - Route, deteksi aktif, role admin (Content Studio, Question Bank) dan label multibahasa tidak berubah.
+- Lanjutan 2026-12-20: lockup brand di sidebar saja = lambang | garis | MANABI (serif kapital, jarak huruf lebar), lalu tagline Inggris kecil dan baris Jepang lebih kecil. Header atas tidak diubah. Judul seksi kecil kapital abu gelap, hover dan fokus halus, header sidebar menempel saat menu digulir, isi halaman masuk dengan fade pendek (mati bila prefers-reduced-motion).

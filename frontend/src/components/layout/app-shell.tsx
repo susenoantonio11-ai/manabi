@@ -198,6 +198,6 @@ function MainContent({ children }: { children: ReactNode }) {
     if (student.loading) return <Loading />;
     if (!student.access) return <StudentGateNotice />;
   }
-  if (status === "authenticated" || openPath) return <div className="mx-auto w-full max-w-7xl">{children}</div>;
+  if (status === "authenticated" || openPath) return <div className="mnb-page-enter mx-auto w-full max-w-7xl">{children}</div>;
   return <Loading />;
 }

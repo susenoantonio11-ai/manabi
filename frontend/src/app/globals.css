@@ -3887,8 +3887,11 @@ html [data-rich-colors="true"][data-sonner-toast][data-type="error"] [data-close
   --mnb-sb-red-soft: #fff1f1;
   --mnb-sb-text: #111111;
   --mnb-sb-divider: #e8eaf0;
-  --mnb-sb-hover: #f8f8fa;
+  --mnb-sb-hover: #f6f6f8;
+  --mnb-sb-sub: #3a3d45;
   width: var(--sb-width);
+  scrollbar-width: thin;
+  scrollbar-color: #e4e4e7 transparent;
   min-height: 100svh;
   padding: 0;
   background: #ffffff;
@@ -3902,30 +3905,51 @@ html [data-rich-colors="true"][data-sonner-toast][data-type="error"] [data-close
   --mnb-sb-text: #f4f4f5;
   --mnb-sb-divider: rgb(255 255 255 / 0.08);
   --mnb-sb-hover: rgb(255 255 255 / 0.05);
+  --mnb-sb-sub: #c9cbd1;
+  scrollbar-color: rgb(255 255 255 / 0.12) transparent;
   background: #17181c;
 }
 .mnb-sb-brand {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   display: flex;
   flex-shrink: 0;
+  flex-direction: column;
   align-items: center;
-  gap: 1rem;
-  min-height: 7rem;
-  padding: 1.25rem 1.375rem;
+  gap: 0.7rem;
+  padding: 1.35rem 1rem 1.1rem;
   border-bottom: 1px solid var(--mnb-sb-divider);
+  background: inherit;
+  background-color: #ffffff;
   color: var(--mnb-sb-text);
   text-decoration: none;
 }
-.mnb-sb-brand:focus-visible { outline: 2px solid var(--mnb-sb-red); outline-offset: -4px; }
-.mnb-sb-brand-logo { width: 3.625rem; height: 3.625rem; object-fit: contain; border-radius: 0.8rem; filter: none; }
-.mnb-sb-brand-divider { width: 1px; height: 3rem; background: #d9dce3; }
+.dark .mnb-sb-brand { background-color: #17181c; }
+.mnb-sb-brand:focus-visible { outline: 2px solid var(--mnb-sb-red); outline-offset: -4px; border-radius: 0.5rem; }
+.mnb-sb-brand-row { display: flex; align-items: center; gap: 0.85rem; }
+.mnb-sb-brand-logo { width: 3.25rem; height: 3.25rem; object-fit: contain; border-radius: 0.75rem; filter: none; box-shadow: 0 6px 14px -8px rgb(150 20 30 / 0.55); transition: transform 0.25s ease; }
+.mnb-sb-brand:hover .mnb-sb-brand-logo { transform: translateY(-1px); }
+.mnb-sb-brand-divider { width: 1px; height: 2.6rem; background: #d9dce3; }
 .dark .mnb-sb-brand-divider { background: rgb(255 255 255 / 0.16); }
-.mnb-sb-brand-name { font-family: Georgia, "Times New Roman", serif; font-size: 1.6875rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1; color: var(--mnb-sb-text); }
+.mnb-sb-brand-name {
+  font-family: var(--font-serif-jp), "Hiragino Mincho ProN", Georgia, "Times New Roman", serif;
+  font-size: 1.7rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  margin-right: -0.14em;
+  line-height: 1;
+  color: var(--mnb-sb-text);
+}
+.mnb-sb-brand-tagline { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; width: 100%; text-align: center; }
+.mnb-sb-brand-tagline-en { font-family: Georgia, "Times New Roman", serif; font-size: 0.7rem; font-style: italic; font-weight: 600; letter-spacing: 0.01em; color: var(--mnb-sb-sub); white-space: nowrap; }
+.mnb-sb-brand-tagline-ja { font-family: var(--font-serif-jp), "Hiragino Mincho ProN", serif; font-size: 0.6rem; font-weight: 600; letter-spacing: 0.04em; color: var(--mnb-sb-sub); white-space: nowrap; }
 .mnb-sb-nav { display: flex; flex-direction: column; padding: 1.25rem 0.75rem 1.75rem; }
-.mnb-sb-main, .mnb-sb-section { display: flex; flex-direction: column; gap: 0.3rem; }
+.mnb-sb-main, .mnb-sb-section { display: flex; flex-direction: column; gap: 0.15rem; }
 .mnb-sb-main { padding-bottom: 1.125rem; }
-.mnb-sb-section { padding: 1.25rem 0; border-top: 1px solid var(--mnb-sb-divider); }
+.mnb-sb-section { padding: 1.1rem 0; border-top: 1px solid var(--mnb-sb-divider); }
 .mnb-sb-settings { padding-bottom: 0.75rem; }
-.mnb-sb-heading { margin: 0 0.75rem 0.75rem; font-size: 0.875rem; font-weight: 750; letter-spacing: 0.0125em; color: var(--mnb-sb-text); }
+.mnb-sb-heading { margin: 0 0.875rem 0.5rem; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mnb-sb-sub); }
 .mnb-sb-link, .mnb-sb-toggle {
   display: flex;
   align-items: center;
@@ -3942,10 +3966,11 @@ html [data-rich-colors="true"][data-sonner-toast][data-type="error"] [data-close
   text-align: left;
   text-decoration: none;
   cursor: pointer;
-  transition: background 0.2s ease;
+  transition: background-color 0.18s ease, box-shadow 0.18s ease, padding-left 0.18s ease;
 }
 .mnb-sb-link:hover, .mnb-sb-toggle:hover { background: var(--mnb-sb-hover); color: var(--mnb-sb-text); }
-.mnb-sb-link:focus-visible, .mnb-sb-toggle:focus-visible { outline: 2px solid var(--mnb-sb-red); outline-offset: 1px; }
+.mnb-sb-link:focus-visible, .mnb-sb-toggle:focus-visible { outline: none; box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px rgb(185 31 50 / 0.55); }
+.dark .mnb-sb-link:focus-visible, .dark .mnb-sb-toggle:focus-visible { box-shadow: 0 0 0 2px #17181c, 0 0 0 4px rgb(240 120 130 / 0.6); }
 .mnb-sb-link[data-active="true"] {
   padding-left: 1.125rem;
   border-left: 4px solid var(--mnb-sb-red);
@@ -3963,18 +3988,19 @@ html [data-rich-colors="true"][data-sonner-toast][data-type="error"] [data-close
 .mnb-sb-link-sub { min-height: 2.25rem; padding: 0.4375rem 0.75rem; font-size: 0.8125rem; font-weight: 500; }
 .mnb-sb-link-sub[data-active="true"] { padding-left: 0.75rem; }
 .mnb-sb-chip { flex-shrink: 0; padding: 0.05rem 0.45rem; border: 1px solid #d9dce3; border-radius: 999px; color: var(--mnb-sb-text); font-size: 0.625rem; font-weight: 650; }
-.mnb-sb-soon { cursor: default; opacity: 0.6; }
+.mnb-sb-soon { cursor: default; opacity: 0.55; }
 .mnb-sb-soon:hover { background: transparent; }
 .manabi-sidebar-drawer.mnb-sb > .mnb-sb-nav, .manabi-sidebar-drawer.mnb-sb .manabi-drawer-controls { padding-left: 0.75rem; padding-right: 0.75rem; }
 .manabi-sidebar-drawer.mnb-sb .manabi-drawer-controls { margin-top: 0.75rem; }
 @media (max-width: 768px) {
   .manabi-sidebar.mnb-sb { --sb-width: 15.3125rem; }
-  .mnb-sb-brand { min-height: 5.625rem; }
-  .mnb-sb-brand-logo { width: 3rem; height: 3rem; }
-  .mnb-sb-brand-name { font-size: 1.4375rem; }
+  .mnb-sb-brand { padding: 1.1rem 0.75rem 0.95rem; }
+  .mnb-sb-brand-logo { width: 2.9rem; height: 2.9rem; }
+  .mnb-sb-brand-name { font-size: 1.5rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mnb-sb-link, .mnb-sb-toggle, .mnb-sb-chevron { transition: none; }
+  .mnb-sb-link, .mnb-sb-toggle, .mnb-sb-chevron, .mnb-sb-brand-logo { transition: none; }
+  .mnb-page-enter { animation: none; }
 }
 /* Logo horizontal (login/daftar): teks hitam sesuai aturan semua teks hitam; merah hanya di lambang. */
 .manabi-logo { --mnb-name-color: #111111; --mnb-tag-color: #111111; --mnb-line: #d9dce3; }
@@ -3982,3 +4008,8 @@ html [data-rich-colors="true"][data-sonner-toast][data-type="error"] [data-close
 /* Pemilih bahasa di laci HP: token kontrol header (sebelumnya tidak ada, ikon globe menimpa teks) */
 .manabi-sidebar-drawer.mnb-sb .manabi-drawer-controls { --hc-height: 36px; --hc-font: 13px; --hc-chevron: 14px; --hc-pad-x: 10px; --hc-flag: 1.25rem; --hc-bg: #ffffff; --hc-bg-hover: #f8f8fa; --hc-border: #e8eaf0; --hc-text: #111111; --hc-icon: #111111; --hc-shadow: none; color: #111111; }
 .dark .manabi-sidebar-drawer.mnb-sb .manabi-drawer-controls { --hc-bg: transparent; --hc-bg-hover: rgb(255 255 255 / 0.06); --hc-border: rgb(255 255 255 / 0.12); --hc-text: #f4f4f5; --hc-icon: #f4f4f5; color: #f4f4f5; }
+/* Kesan pertama yang halus: isi halaman masuk dengan fade pendek, sidebar drawer tanpa padding ganda */
+@keyframes mnb-page-enter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.mnb-page-enter { animation: mnb-page-enter 0.32s ease-out both; }
+.manabi-sidebar-drawer.mnb-sb .mnb-sb-brand { position: static; z-index: auto; padding-top: 1.5rem; }
+@media (prefers-reduced-motion: reduce) { .mnb-page-enter { animation: none; } }
