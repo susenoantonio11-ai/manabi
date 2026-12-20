@@ -41,7 +41,7 @@ export const COURSE_PROGRAMS: Program[] = [
     id: "intro",
     name: "Introduce to Japanese",
     jp: "日本語入門",
-    href: "/practice?level=5",
+    href: "/course/introduce-to-japanese",
     features: [
       { key: "f1", icon: BookOpenText },
       { key: "f2", icon: MonitorPlay },

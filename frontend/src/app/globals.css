@@ -529,7 +529,7 @@
 }
 .manabi-yuki .yuki-tint {
   background-color: rgb(255 255 255 / 0.85);
-  color: #bd252d;
+  color: var(--manabi-ink);
   box-shadow: 0 1px 2px rgb(100 40 35 / 0.08);
 }
 .dark .manabi-yuki .yuki-tint {
@@ -1106,7 +1106,7 @@ body:has(.manabi-glass) .manabi-topbar-user {
   -webkit-backdrop-filter: blur(12px);
   transition: background-color 0.18s ease, color 0.18s ease;
 }
-.manabi-theme-btn:hover { background: var(--hc-bg-hover); color: var(--hc-accent); }
+.manabi-theme-btn:hover { background: var(--hc-bg-hover); color: var(--manabi-ink); }
 .manabi-theme-btn:focus-visible {
   outline: none;
   border-color: var(--hc-accent);
@@ -1347,7 +1347,7 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
   align-items: center;
   gap: 0.75rem;
   padding: 0 0.75rem 0.25rem;
-  color: var(--sb-heading);
+  color: var(--manabi-ink);
   font-size: var(--sb-heading-font);
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -1379,7 +1379,7 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
 }
 .manabi-sidebar-item:hover {
   background: var(--sb-hover-bg);
-  color: var(--sb-hover-text);
+  color: var(--manabi-ink);
 }
 .manabi-sidebar-item:hover .manabi-sidebar-icon {
   color: var(--sb-hover-text);
@@ -1429,7 +1429,7 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
   min-height: var(--sb-item-height);
   padding: 0 0.75rem;
   border-radius: var(--sb-radius);
-  color: var(--sb-heading);
+  color: var(--manabi-ink);
   font-size: var(--sb-heading-font);
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -1438,7 +1438,7 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
   transition: background-color 0.18s ease, color 0.18s ease;
 }
 .manabi-sidebar-toggle .manabi-sidebar-icon { color: var(--sb-heading); }
-.manabi-sidebar-toggle:hover { background: var(--sb-hover-bg); color: var(--sb-hover-text); }
+.manabi-sidebar-toggle:hover { background: var(--sb-hover-bg); color: var(--manabi-ink); }
 .manabi-sidebar-toggle:focus-visible { outline: 2px solid rgb(181 72 62 / 0.5); outline-offset: 1px; }
 .manabi-sidebar-chevron { opacity: 0.75; transition: transform 0.18s ease; }
 .manabi-sidebar-toggle[aria-expanded="true"] .manabi-sidebar-chevron { transform: rotate(180deg); }
@@ -2081,7 +2081,7 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
   background: radial-gradient(ellipse at 35% 55%, var(--pc-glow), var(--pc-glow-soft) 45%, transparent 72%);
   filter: blur(2px);
 }
-.manabi-practice .pc-heading { color: var(--pc-accent); }
+.manabi-practice .pc-heading { color: var(--manabi-ink); }
 .manabi-practice .pc-divider { height: 1px; margin: 1.1rem 0; background: var(--pc-card-border); }
 .manabi-practice .pc-card {
   min-width: 0;
@@ -2238,7 +2238,7 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
   border: 1.5px solid var(--mx-selected-border);
 }
 .manabi-mock .mx-thead { background: var(--mx-thead); color: var(--mx-muted); }
-.manabi-mock .mx-total { background: var(--mx-total-bg); color: var(--maple-accent); }
+.manabi-mock .mx-total { background: var(--mx-total-bg); color: var(--manabi-ink); }
 .manabi-mock .mx-empty-icon { background: rgb(252 232 228 / 0.9); color: var(--maple-accent); }
 .dark .manabi-mock .mx-empty-icon { background: rgb(255 255 255 / 0.08); }
 .manabi-mock input[type="checkbox"]:focus-visible,
@@ -2317,7 +2317,7 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
 .manabi-studio .cs-tab:focus-visible { outline: none; box-shadow: 0 0 0 3px rgb(169 75 63 / 0.3); }
 .manabi-studio .cs-tab-on { background: #a94b3f; border-color: #a94b3f; color: #fff; }
 .manabi-studio .cs-tab-badge { display: inline-grid; place-items: center; min-width: 1.35rem; height: 1.35rem; padding: 0 0.35rem; border-radius: 999px; background: #b8473a; color: #fff; font-size: 0.72rem; font-weight: 700; }
-.manabi-studio .cs-tab-on .cs-tab-badge { background: #fff; color: #a94b3f; }
+.manabi-studio .cs-tab-on .cs-tab-badge { background: #fff; color: var(--manabi-ink); }
 .manabi-studio .cs-drop {
   display: flex; width: 100%; flex-direction: column; align-items: center; gap: 0.25rem; padding: 2.25rem 1rem; text-align: center;
   border: 2px dashed rgb(201 120 110 / 0.55); border-radius: 1.1rem; background: rgb(252 238 233 / 0.55); transition: background-color 0.2s, border-color 0.2s;
@@ -2326,7 +2326,7 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
 .manabi-studio .cs-drop:hover, .manabi-studio .cs-drop-active { border-color: var(--cs-accent); background: rgb(252 232 226 / 0.85); }
 .manabi-studio .cs-drop:focus-visible { outline: none; box-shadow: 0 0 0 3px rgb(169 75 63 / 0.3); }
 .manabi-studio .cs-chip { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.2rem 0.65rem; border-radius: 999px; border: 1px solid var(--cs-border); background: var(--cs-card); font-size: 0.74rem; font-weight: 600; color: var(--cs-text); }
-.manabi-studio .cs-chip-on { border-color: var(--cs-accent); background: var(--cs-soft); color: var(--cs-accent); }
+.manabi-studio .cs-chip-on { border-color: var(--cs-accent); background: var(--cs-soft); color: var(--manabi-ink); }
 .manabi-studio .cs-label { font-size: 0.9rem; font-weight: 600; color: var(--cs-title); }
 .manabi-studio .cs-level { display: inline-flex; align-items: center; justify-content: center; gap: 0.3rem; height: 2.5rem; border-radius: 999px; border: 1px solid var(--cs-border); background: var(--cs-card); font-weight: 700; color: var(--cs-title); transition: background-color 0.2s, border-color 0.2s; }
 .manabi-studio .cs-level:hover { border-color: var(--cs-accent); }
@@ -2338,10 +2338,10 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
 .manabi-studio .cs-check { width: 1rem; height: 1rem; flex-shrink: 0; accent-color: #a94b3f; }
 .manabi-studio .cs-step-icon { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; flex-shrink: 0; border-radius: 999px; background: rgb(252 232 226 / 0.9); color: var(--cs-accent); }
 .dark .manabi-studio .cs-step-icon { background: rgb(255 255 255 / 0.08); }
-.manabi-studio .cs-level-tag { display: inline-flex; align-items: center; padding: 0.1rem 0.6rem; border-radius: 0.5rem; border: 1px solid rgb(169 75 63 / 0.35); background: rgb(252 238 233 / 0.8); color: #9c3f33; font-size: 0.75rem; font-weight: 700; }
-.dark .manabi-studio .cs-level-tag { background: rgb(255 255 255 / 0.08); color: var(--cs-accent); }
+.manabi-studio .cs-level-tag { display: inline-flex; align-items: center; padding: 0.1rem 0.6rem; border-radius: 0.5rem; border: 1px solid rgb(169 75 63 / 0.35); background: rgb(252 238 233 / 0.8); color: var(--manabi-ink); font-size: 0.75rem; font-weight: 700; }
+.dark .manabi-studio .cs-level-tag { background: rgb(255 255 255 / 0.08); color: var(--manabi-ink); }
 .manabi-studio .cs-count { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.1rem 0.5rem; border-radius: 999px; border: 1px solid var(--cs-border); background: var(--cs-card); font-size: 0.72rem; }
-.manabi-studio .cs-count b { color: var(--cs-accent); }
+.manabi-studio .cs-count b { color: var(--manabi-ink); }
 .manabi-studio .cs-count-warn { border-color: rgb(217 119 6 / 0.5); background: rgb(254 243 199 / 0.6); }
 .manabi-studio .cs-icon-btn { display: inline-grid; place-items: center; width: 2rem; height: 2rem; border-radius: 0.6rem; color: var(--cs-muted); }
 .manabi-studio .cs-icon-btn:hover { background: var(--cs-soft); color: var(--cs-accent); }
@@ -2423,7 +2423,7 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
 /* Page hero: breadcrumb, ikon, judul serif + subjudul Jepang, deskripsi */
 .md-breadcrumb { display: flex; align-items: center; gap: 0.5rem; font-size: 0.8125rem; color: var(--md-text); }
 .md-breadcrumb a { display: inline-flex; align-items: center; color: inherit; border-radius: 6px; }
-.md-breadcrumb a:hover { color: var(--md-accent); }
+.md-breadcrumb a:hover { color: var(--manabi-ink); }
 .md-breadcrumb [aria-current="page"] { color: var(--md-ink); font-weight: 500; }
 .md-hero { position: relative; isolation: isolate; display: flex; align-items: flex-start; gap: 1.1rem; }
 .md-hero::before {
@@ -2434,9 +2434,9 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
   display: grid; place-items: center; flex-shrink: 0; width: 64px; height: 64px; border-radius: 18px; color: #fff;
   background: linear-gradient(160deg, #c8323d, #9e1b27); box-shadow: var(--md-shadow-accent);
 }
-.md-hero-title { font-family: var(--font-serif-latin, Georgia), "Times New Roman", serif; font-weight: 700; letter-spacing: -0.02em; line-height: 1.05; color: var(--md-accent-strong); font-size: clamp(2rem, 3.2vw, 2.75rem); }
+.md-hero-title { font-family: var(--font-serif-latin, Georgia), "Times New Roman", serif; font-weight: 700; letter-spacing: -0.02em; line-height: 1.05; color: var(--manabi-ink); font-size: clamp(2rem, 3.2vw, 2.75rem); }
 .dark .md-hero-title { color: var(--md-ink); }
-.md-hero-ja { font-family: var(--font-serif-jp), "Hiragino Mincho ProN", "Yu Mincho", serif; color: var(--md-accent); font-size: 1.15rem; font-weight: 600; letter-spacing: 0.14em; margin-top: 0.2rem; }
+.md-hero-ja { font-family: var(--font-serif-jp), "Hiragino Mincho ProN", "Yu Mincho", serif; color: var(--manabi-ink); font-size: 1.15rem; font-weight: 600; letter-spacing: 0.14em; margin-top: 0.2rem; }
 .md-hero-sub { margin-top: 0.45rem; color: var(--md-text); font-size: 0.95rem; line-height: 1.5; max-width: 60ch; }
 @media (max-width: 640px) {
   .md-hero-icon { width: 52px; height: 52px; border-radius: 15px; }
@@ -2459,8 +2459,8 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
 }
 
 /* Section heading */
-.md-section-title { display: flex; align-items: center; gap: 0.7rem; color: var(--md-accent-strong); font-size: 1.375rem; font-weight: 700; letter-spacing: -0.01em; }
-.dark .md-section-title { color: var(--md-accent); }
+.md-section-title { display: flex; align-items: center; gap: 0.7rem; color: var(--manabi-ink); font-size: 1.375rem; font-weight: 700; letter-spacing: -0.01em; }
+.dark .md-section-title { color: var(--manabi-ink); }
 .md-section-title svg { color: var(--md-accent); }
 .md-section-ja { font-family: var(--font-serif-jp), serif; font-size: 0.95rem; font-weight: 500; color: var(--md-text); letter-spacing: 0.06em; }
 
@@ -2469,8 +2469,8 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
 .md-panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
 .md-panel-title { display: flex; align-items: center; gap: 0.6rem; color: var(--md-ink); font-size: 1.25rem; font-weight: 700; letter-spacing: -0.01em; }
 .md-panel-title svg { color: var(--md-accent); flex-shrink: 0; }
-.md-panel-title.is-display { font-family: var(--font-serif-latin, Georgia), serif; color: var(--md-accent-strong); font-size: 1.5rem; }
-.dark .md-panel-title.is-display { color: var(--md-accent); }
+.md-panel-title.is-display { font-family: var(--font-serif-latin, Georgia), serif; color: var(--manabi-ink); font-size: 1.5rem; }
+.dark .md-panel-title.is-display { color: var(--manabi-ink); }
 .md-panel-desc { margin-top: 0.2rem; color: var(--md-muted); font-size: 0.8125rem; line-height: 1.45; }
 
 /* Form primitives */
@@ -2571,7 +2571,7 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
 .md-row-count { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--md-text); font-size: 0.8125rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .md-row-tags { display: flex; gap: 0.35rem; justify-content: flex-end; flex-wrap: wrap; max-width: 13rem; }
 .md-row-open { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 999px; color: var(--md-muted); }
-.md-row-open:hover { background: var(--md-accent-soft); color: var(--md-accent); }
+.md-row-open:hover { background: var(--md-accent-soft); color: var(--manabi-ink); }
 @media (max-width: 760px) {
   .md-row-main { grid-template-columns: 2.6rem minmax(0, 1fr); column-gap: 0.75rem; }
   .md-row-tags { display: none; }
@@ -2580,9 +2580,9 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
 
 .md-tag { display: inline-flex; align-items: center; gap: 0.25rem; height: 1.6rem; padding: 0 0.6rem; border-radius: 999px; background: var(--md-tag); color: var(--md-tag-text); font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
 .md-tag[lang="ja"] { font-family: var(--font-serif-jp), serif; }
-.md-level { display: inline-flex; align-items: center; height: 1.25rem; padding: 0 0.45rem; border-radius: 6px; background: var(--md-accent-soft); color: var(--md-accent); font-size: 0.6875rem; font-weight: 800; letter-spacing: 0.02em; }
+.md-level { display: inline-flex; align-items: center; height: 1.25rem; padding: 0 0.45rem; border-radius: 6px; background: var(--md-accent-soft); color: var(--manabi-ink); font-size: 0.6875rem; font-weight: 800; letter-spacing: 0.02em; }
 .md-badge { display: inline-flex; align-items: center; height: 1.3rem; padding: 0 0.5rem; border-radius: 6px; background: var(--md-warn-bg); color: var(--md-warn); font-size: 0.6875rem; font-weight: 700; white-space: nowrap; }
-.md-badge.is-accent { background: var(--md-accent-soft); color: var(--md-accent); }
+.md-badge.is-accent { background: var(--md-accent-soft); color: var(--manabi-ink); }
 .md-badge.is-success { background: var(--md-success-bg); color: var(--md-success); }
 
 /* Buttons */
@@ -2594,7 +2594,7 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
 .md-btn-primary:hover:not(:disabled) { filter: brightness(1.06); }
 .md-btn-primary:active:not(:disabled) { transform: translateY(1px); }
 .md-btn-primary:disabled { cursor: not-allowed; opacity: 0.5; box-shadow: none; }
-.md-btn-ghost { display: inline-flex; align-items: center; gap: 0.4rem; height: 2.25rem; padding: 0 0.85rem; border-radius: 999px; color: var(--md-accent); font-size: 0.8125rem; font-weight: 650; }
+.md-btn-ghost { display: inline-flex; align-items: center; gap: 0.4rem; height: 2.25rem; padding: 0 0.85rem; border-radius: 999px; color: var(--manabi-ink); font-size: 0.8125rem; font-weight: 650; }
 .md-btn-ghost:hover { background: var(--md-accent-soft); }
 
 /* Option (toggle) cards */
@@ -2662,6 +2662,8 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
   --manabi-white: #ffffff;
   --manabi-border: #e9e9e9;
   --manabi-text: #202124;
+  /* Aturan permanen (antonio, 2026-12-20): semua warna teks hitam, tidak ada teks merah. Merah hanya aksen non-teks. */
+  --manabi-ink: #111111;
   --manabi-muted: #6b7280;
   --manabi-red: #d71920;
   --manabi-red-hover: #b9151b;
@@ -2707,7 +2709,7 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
 .dark .manabi-topbar { background: #17131a; border-color: rgb(255 255 255 / 0.08); }
 .manabi-topbar-title { display: flex; flex: 1; align-items: center; gap: 0.7rem; min-width: 0; color: var(--manabi-text); font-size: 0.95rem; font-weight: 650; }
 .dark .manabi-topbar-title { color: #f1e9ea; }
-.manabi-topbar-home { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 10px; color: var(--manabi-red); }
+.manabi-topbar-home { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 10px; color: var(--manabi-ink); }
 .manabi-topbar-home:hover { background: var(--manabi-red-soft); }
 .manabi-topbar-home:focus-visible, .manabi-topbar-icon:focus-visible { outline: 2px solid rgb(215 25 32 / 0.45); outline-offset: 1px; }
 .manabi-topbar-icon { position: relative; display: grid; place-items: center; width: 2.35rem; height: 2.35rem; border-radius: 999px; border: 1px solid var(--manabi-border); background: #fff; color: #3c4043; }
@@ -2794,18 +2796,18 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
 }
 .manabi-home-greeting { max-width: 56%; padding: 4px 0 4px 18px; border-left: 4px solid var(--manabi-red); }
 .manabi-home-title { font-family: var(--font-serif-jp), "Hiragino Mincho ProN", "Yu Mincho", Georgia, serif; font-weight: 700; font-size: clamp(1.55rem, 2.1vw, 2.15rem); line-height: 1.2; color: #241c1a; }
-.manabi-home-title strong { color: var(--manabi-red); font-weight: 800; }
+.manabi-home-title strong { color: var(--manabi-ink); font-weight: 800; }
 .manabi-home-jp { margin-top: 0.45rem; font-family: var(--font-serif-jp), "Hiragino Mincho ProN", serif; font-size: clamp(0.95rem, 1.1vw, 1.1rem); font-weight: 600; color: #2b2321; }
 .manabi-home-sub { margin-top: 0.2rem; font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: clamp(0.9rem, 1vw, 1.02rem); color: #2b2321; }
 .dark .manabi-home-title, .dark .manabi-home-jp, .dark .manabi-home-sub { color: #f4ecec; }
-.dark .manabi-home-title strong { color: #ff6b6b; }
+.dark .manabi-home-title strong { color: var(--manabi-ink); }
 
 .manabi-home-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 .manabi-home .md-stat { min-width: 0; min-height: 104px; padding: 16px; align-items: center; }
 .manabi-home .md-stat-icon { width: 3rem; height: 3rem; background: transparent; }
 .manabi-home .md-stat-icon svg { width: 2.1rem; height: 2.1rem; stroke-width: 1.7; }
 .manabi-home .md-stat-label { color: var(--md-ink); font-weight: 650; font-size: 0.9rem; }
-.manabi-home .md-stat-value { color: var(--md-accent); font-size: 1.6rem; }
+.manabi-home .md-stat-value { color: var(--manabi-ink); font-size: 1.6rem; }
 .manabi-home .md-stat-foot { color: var(--md-text); font-size: 0.8rem; }
 .manabi-home .md-meter { height: 6px; margin-top: 0.45rem; background: #fde3e3; }
 .dark .manabi-home .md-meter { background: rgb(255 255 255 / 0.08); }
@@ -2842,7 +2844,7 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
 }
 
 .manabi-home-section-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 1rem; margin: 0.25rem 0 0.7rem; }
-.manabi-home .md-section-title { color: var(--md-accent); font-size: 1.3rem; }
+.manabi-home .md-section-title { color: var(--manabi-ink); font-size: 1.3rem; }
 .manabi-home-modes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 .manabi-home-bottom { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 
@@ -2861,10 +2863,10 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
 .dark .md-inline-note { background: rgb(215 25 32 / 0.1); }
 .manabi-home-score { display: flex; align-items: center; gap: 0.9rem; min-height: 3.4rem; margin-top: 12px; padding: 10px 14px; border-radius: 12px; background: #fff7f7; font-size: 0.85rem; }
 .dark .manabi-home-score { background: rgb(215 25 32 / 0.08); }
-.manabi-home-score-value { color: var(--md-accent); font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.manabi-home-score-value { color: var(--manabi-ink); font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .manabi-home-schedule { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 12px; }
 .manabi-home-schedule li { display: flex; align-items: center; gap: 0.7rem; }
-.manabi-home-date { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 2.75rem; flex-shrink: 0; padding: 0.2rem 0; border-radius: 9px; background: #fff1f1; color: var(--md-accent); line-height: 1.1; }
+.manabi-home-date { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 2.75rem; flex-shrink: 0; padding: 0.2rem 0; border-radius: 9px; background: #fff1f1; color: var(--manabi-ink); line-height: 1.1; }
 .manabi-home-date span { font-size: 0.625rem; text-transform: uppercase; }
 .manabi-home-date b { font-size: 0.95rem; }
 .dark .manabi-home-date { background: rgb(215 25 32 / 0.14); }
@@ -2900,8 +2902,8 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
   --sb-width: 14rem;
   --sp-paper: #ffffff;
   --sp-paper-soft: #fffdf9;
-  --sp-ink: #182033;
-  --sp-navy: #14213d;
+  --sp-ink: var(--manabi-ink);
+  --sp-navy: var(--manabi-ink);
   --sp-muted: #697386;
   --sp-red: #bd1f2d;
   --sp-red-2: #c51d2b;
@@ -2988,7 +2990,7 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
   min-height: 2.1rem;
   gap: 0.75rem;
   padding: 0 0.625rem;
-  color: #b51a28;
+  color: var(--manabi-ink);
   font-size: 0.875rem;
   font-weight: 800;
   letter-spacing: 0;
@@ -3017,7 +3019,7 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
 }
 .manabi-sidebar .manabi-sidebar-depth-2.manabi-sidebar-item[data-active="true"]::before { background: #fff; }
 .manabi-sidebar-chip { flex-shrink: 0; padding: 0.05rem 0.5rem; border-radius: 999px; background: var(--sp-ai); color: #fff; font-size: 0.625rem; font-weight: 700; }
-.manabi-sidebar-item[data-active="true"] .manabi-sidebar-chip { background: #fff; color: var(--sp-red); }
+.manabi-sidebar-item[data-active="true"] .manabi-sidebar-chip { background: #fff; color: var(--manabi-ink); }
 .manabi-sidebar-chip-soon { background: transparent; border: 1px solid #e5e7eb; color: var(--sp-muted); font-weight: 600; }
 .manabi-sidebar-soon { cursor: default; opacity: 0.6; }
 .manabi-sidebar-soon:hover { background: transparent !important; }
@@ -3109,7 +3111,7 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
 .manabi-search-field input { flex: 1; min-width: 0; background: transparent; color: var(--sp-ink); font-size: 1rem; outline: none; }
 .manabi-search-results { max-height: min(60vh, 24rem); overflow-y: auto; padding: 0.4rem; }
 .manabi-search-results button { display: flex; align-items: center; gap: 0.7rem; width: 100%; padding: 0.6rem 0.75rem; border-radius: 10px; color: var(--sp-ink); font-size: 0.9rem; }
-.manabi-search-results button[data-selected="true"] { background: var(--sp-red-soft); color: var(--sp-red); }
+.manabi-search-results button[data-selected="true"] { background: var(--sp-red-soft); color: var(--manabi-ink); }
 .manabi-search-empty { padding: 1rem; color: var(--sp-muted); font-size: 0.9rem; text-align: center; }
 
 /* ----- Panorama musim dingin (Momiji kiri, Sakura kanan), tepat di bawah header ----- */
@@ -3173,7 +3175,7 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
 .sp-flower-pink { color: #f6a6bd; }
 .sp-hero-title { display: flex; flex-direction: column; margin: 0.6rem 0 0; line-height: 1.05; }
 .sp-hero-name { font-family: var(--sp-display); font-size: clamp(1.9rem, 3.1vw, 2.85rem); font-style: italic; font-weight: 800; color: var(--sp-navy); }
-.sp-hero-accent { font-family: var(--sp-display); font-size: clamp(1.45rem, 2.5vw, 2.3rem); font-style: italic; font-weight: 800; color: var(--sp-red-2); }
+.sp-hero-accent { font-family: var(--sp-display); font-size: clamp(1.45rem, 2.5vw, 2.3rem); font-style: italic; font-weight: 800; color: var(--manabi-ink); }
 .sp-hero-rest { margin-top: 0.3rem; font-family: var(--sp-display); font-size: clamp(0.95rem, 1.35vw, 1.2rem); font-weight: 700; color: var(--sp-navy); }
 .sp-hero-rule {
   position: relative;
@@ -3199,7 +3201,7 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
 .sp-login { display: flex; flex-direction: column; justify-content: center; gap: 0.6rem; min-height: 19.75rem; padding: 1.1rem 1.25rem; }
 .sp-sakura-corner { position: absolute; top: 0; right: 0; width: 6.5rem; height: 4.2rem; pointer-events: none; }
 .sp-login-head { position: relative; display: flex; align-items: center; justify-content: center; gap: 0.8rem; text-align: center; }
-.sp-login-cap { flex-shrink: 0; width: 2.6rem; height: 2.6rem; color: var(--sp-red-2); }
+.sp-login-cap { flex-shrink: 0; width: 2.6rem; height: 2.6rem; color: var(--manabi-ink); }
 .sp-login-title { margin: 0; font-family: var(--sp-display); font-size: clamp(1.35rem, 1.9vw, 1.75rem); font-weight: 800; line-height: 1.1; color: var(--sp-navy); }
 .sp-login-sub { margin: 0.2rem 0 0; color: var(--sp-ink); font-size: 0.78rem; line-height: 1.35; }
 .sp-form { display: grid; gap: 0.5rem; }
@@ -3224,18 +3226,18 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
 .sp-field input[aria-invalid="true"] { border-color: var(--sp-red-2); }
 .sp-field-icon { position: absolute; left: 0.9rem; width: 1.15rem; height: 1.15rem; color: var(--sp-ink); pointer-events: none; }
 .sp-field-eye { position: absolute; right: 0.55rem; display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 999px; color: var(--sp-ink); }
-.sp-field-eye:hover { color: var(--sp-red-2); }
+.sp-field-eye:hover { color: var(--manabi-ink); }
 .sp-field-eye:focus-visible { outline: 2px solid rgb(189 31 45 / 0.45); }
-.sp-field-err { margin: -0.2rem 0 0 1rem; color: var(--sp-red-2); font-size: 0.75rem; }
+.sp-field-err { margin: -0.2rem 0 0 1rem; color: var(--manabi-ink); font-size: 0.75rem; }
 .sp-form-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0 0.2rem; font-size: 0.8rem; }
 .sp-check { display: inline-flex; align-items: center; gap: 0.45rem; font-weight: 500; cursor: pointer; }
 .sp-check input { width: 1.05rem; height: 1.05rem; accent-color: var(--sp-red-2); }
-.sp-link { color: var(--sp-red-2); font-weight: 700; }
+.sp-link { color: var(--manabi-ink); font-weight: 700; }
 .sp-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 .sp-link:focus-visible { outline: 2px solid rgb(189 31 45 / 0.45); border-radius: 4px; }
 .sp-note, .sp-alert { display: flex; gap: 0.5rem; margin: 0; padding: 0.55rem 0.75rem; border-radius: 12px; font-size: 0.78rem; line-height: 1.45; text-align: left; }
 .sp-note { background: rgb(233 189 112 / 0.16); color: var(--sp-ink); }
-.sp-alert { background: var(--sp-red-soft); color: var(--sp-red-dark); }
+.sp-alert { background: var(--sp-red-soft); color: var(--manabi-ink); }
 .sp-btn {
   display: inline-flex;
   align-items: center;
@@ -3252,7 +3254,7 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
 .sp-btn-primary { background: linear-gradient(#e52a34, #a80e1b); color: #fff; font-family: var(--sp-display); font-size: 1.15rem; box-shadow: 0 3px 7px rgb(189 31 45 / 0.15); }
 .sp-btn-primary:hover { filter: brightness(1.06); }
 .sp-btn-primary:disabled { cursor: wait; opacity: 0.7; }
-.sp-btn-outline { border: 1.5px solid var(--sp-red); background: var(--sp-paper); color: var(--sp-red); font-size: 0.95rem; }
+.sp-btn-outline { border: 1.5px solid var(--sp-red); background: var(--sp-paper); color: var(--manabi-ink); font-size: 0.95rem; }
 .sp-btn-outline:hover { background: var(--sp-red-soft); }
 .sp-welcome-actions { display: grid; gap: 0.5rem; margin-top: 0.3rem; }
 
@@ -3283,8 +3285,8 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
 .sp-bottom { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 0.625rem; }
 .sp-panel { min-height: 9.5rem; padding: 0.75rem 1rem 0.9rem; }
 .sp-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.45rem; }
-.sp-panel-head h2 { display: flex; align-items: center; gap: 0.55rem; margin: 0; font-family: var(--sp-display); font-size: 1.15rem; font-weight: 800; color: var(--sp-red); }
-.sp-panel-link { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--sp-red-2); font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
+.sp-panel-head h2 { display: flex; align-items: center; gap: 0.55rem; margin: 0; font-family: var(--sp-display); font-size: 1.15rem; font-weight: 800; color: var(--manabi-ink); }
+.sp-panel-link { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--manabi-ink); font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
 .sp-panel-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 .sp-panel-empty { display: flex; align-items: center; justify-content: center; gap: 0.4rem; min-height: 5.5rem; margin: 0; padding: 0.75rem; border: 1px dashed #e5e8ee; border-radius: 14px; color: var(--sp-muted); font-size: 0.82rem; text-align: center; }
 .sp-news-list { display: grid; gap: 0.2rem; margin: 0; padding: 0; list-style: none; }
@@ -3296,7 +3298,7 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
 .dark .sp-news-list time { color: var(--sp-muted); }
 .sp-chip { flex-shrink: 0; padding: 0.15rem 0.7rem; border-radius: 999px; background: #d82430; color: #fff; font-size: 0.6rem; font-weight: 700; }
 .sp-chip-muted { background: #f1f2f5; color: #4b5565; }
-.sp-chip-soft { margin-left: auto; padding: 0.4rem 0.9rem; border-radius: 12px; background: #ffe7e7; color: var(--sp-red-2); font-size: 0.72rem; }
+.sp-chip-soft { margin-left: auto; padding: 0.4rem 0.9rem; border-radius: 12px; background: #ffe7e7; color: var(--manabi-ink); font-size: 0.72rem; }
 .sp-schedule-list { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
 .sp-schedule-row { display: flex; align-items: center; gap: 1.1rem; min-height: 5.5rem; padding: 0.5rem 1.1rem; border: 1px solid #dfe4eb; border-radius: 14px; color: var(--sp-ink); }
 .sp-schedule-list li + li .sp-schedule-row { min-height: 4rem; }
@@ -3371,12 +3373,12 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
   border: 1.5px dashed var(--sp-gold, #e1b866);
   border-radius: 14px;
   background: rgb(233 189 112 / 0.12);
-  color: var(--sp-red-dark);
+  color: var(--manabi-ink);
   font-size: 1.25rem;
   letter-spacing: 0.06em;
 }
 .sp-shortcut[data-locked] .sp-shortcut-icon { opacity: 0.55; }
-.sp-shortcut-lock { color: var(--sp-red-2); }
+.sp-shortcut-lock { color: var(--manabi-ink); }
 .sp-gate {
   display: flex;
   flex-direction: column;
@@ -3436,7 +3438,7 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
   -webkit-mask-image: linear-gradient(90deg, #000 55%, transparent);
 }
 .manabi-course-hero { position: relative; z-index: 1; display: flex; flex-direction: column; justify-content: center; height: 100%; max-width: 34rem; padding: 0 clamp(1.25rem, 5vw, 5.5rem); }
-.manabi-course-hero__eyebrow { margin: 0 0 0.35rem; color: #c91f2b; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.16em; }
+.manabi-course-hero__eyebrow { margin: 0 0 0.35rem; color: var(--manabi-ink); font-size: 0.7rem; font-weight: 800; letter-spacing: 0.16em; }
 .manabi-course-hero h1 { margin: 0; color: #17213a; font-family: var(--font-serif-latin, Georgia), "Times New Roman", serif; font-size: clamp(2.4rem, 4.2vw, 3.6rem); font-weight: 700; letter-spacing: -0.01em; line-height: 1; }
 .manabi-course-hero__subtitle { margin: 0.55rem 0 0; max-width: 26rem; color: #2b3242; font-size: clamp(0.85rem, 1.1vw, 1rem); line-height: 1.45; }
 .dark .manabi-campus-banner--course::before { background: linear-gradient(90deg, rgb(12 16 26 / 0.92) 0%, rgb(12 16 26 / 0.8) 26%, rgb(12 16 26 / 0.3) 46%, transparent 60%); }
@@ -3457,7 +3459,7 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
 .manabi-course {
   --mc-red: #d71920;
   --mc-red-dark: #b3121d;
-  --mc-ink: #17213a;
+  --mc-ink: var(--manabi-ink);
   --mc-text: #2b3242;
   --mc-line: #e7e9ee;
   --mc-card: #ffffff;
@@ -3547,3 +3549,217 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
   .manabi-course-card__text, .manabi-course-card.is-wide .manabi-course-card__text { max-width: 78%; }
   .manabi-course-scenes__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* ============================================================================================
+   Aturan permanen MANABI (2026-12-20): semua warna font hitam, tidak ada teks merah di halaman mana pun.
+   Utilitas Tailwind yang mewarnai teks merah (text-primary di tema merah, text-destructive, text-red-*, text-rose-*)
+   dipaksa ke tinta hitam. Merah tetap boleh sebagai aksen non-teks (latar tombol, garis, ikon).
+   Mode gelap memakai tinta terang agar tetap terbaca.
+   ============================================================================================ */
+.dark { --manabi-ink: #f3f4f6; }
+.text-primary,
+.text-destructive,
+[class*="text-red-"],
+[class*="text-rose-"],
+[class*="hover:text-primary"]:hover,
+[class*="hover:text-destructive"]:hover { color: var(--manabi-ink); }
+
+/* =====================================================================================
+ * Halaman kelas MANABI (ClassShell, .mcl-*): Introduce to Japanese dan kelas berikutnya (docs/44).
+ * Putih bersih, permukaan abu lembut, garis tipis. Semua teks hitam (var(--manabi-ink)); merah hanya
+ * aksen non-teks: garis, indikator, ikon, progres.
+ * ===================================================================================== */
+.manabi-campus-banner--class { height: 15rem; }
+.manabi-course-hero__note { margin: 0.4rem 0 0; max-width: 28rem; color: var(--manabi-ink); font-size: 0.82rem; line-height: 1.45; }
+.manabi-course-hero h1 { color: var(--manabi-ink); }
+.manabi-course-hero__subtitle { color: var(--manabi-ink); }
+.mcl-scope { --mcl-line: #e5e7eb; --mcl-soft: #f5f6f8; --mcl-red: var(--manabi-red, #d71920); --mcl-red-soft: #fff3f3; --mcl-paper: #fff; --mcl-muted: #4b5563;
+  display: grid; gap: 1rem; color: var(--manabi-ink); }
+.dark .mcl-scope { --mcl-line: rgb(255 255 255 / 0.12); --mcl-soft: rgb(255 255 255 / 0.05); --mcl-red-soft: rgb(215 25 32 / 0.16); --mcl-paper: rgb(20 22 30 / 0.92); --mcl-muted: #c8ccd4; }
+.mcl-scope h2, .mcl-scope h3, .mcl-scope b, .mcl-scope strong, .mcl-scope a { color: var(--manabi-ink); }
+.mcl-crumbs { display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; font-size: 0.8rem; }
+.mcl-crumb-list { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; color: var(--mcl-muted); }
+.mcl-crumb-list a:hover { text-decoration: underline; }
+.mcl-back { display: inline-flex; align-items: center; gap: 0.4rem; height: 2.25rem; padding: 0 1rem; border: 1px solid var(--manabi-ink); border-radius: 10px; background: var(--mcl-paper); color: var(--manabi-ink); font-weight: 600; font-size: 0.82rem; }
+.mcl-back:hover { background: var(--mcl-soft); }
+.mcl-back:focus-visible, .mcl-tab:focus-visible, .mcl-tool:focus-visible, .mcl-kana:focus-visible { outline: 2px solid var(--mcl-red); outline-offset: 2px; }
+.mcl-heading { display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; padding: 0.25rem 0.25rem 1rem; border-bottom: 1px solid var(--mcl-line); }
+.mcl-eyebrow { margin: 0 0 0.35rem; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.16em; }
+.mcl-heading h2 { margin: 0 0 0.25rem; font-family: var(--font-serif-latin, Georgia), serif; font-size: 1.7rem; font-weight: 700; }
+.mcl-heading h2 span { font-family: var(--font-serif-jp), serif; font-weight: 600; }
+.mcl-sub { margin: 0; font-size: 0.9rem; }
+.mcl-sep { margin: 0 0.4rem; opacity: 0.4; }
+.mcl-progress { width: 19rem; flex-shrink: 0; padding: 0.8rem 1rem; border: 1px solid var(--mcl-line); border-radius: 14px; background: var(--mcl-paper); box-shadow: 0 3px 12px rgb(17 17 17 / 0.04); }
+.mcl-progress-label { display: flex; justify-content: space-between; gap: 0.75rem; font-size: 0.75rem; }
+.mcl-track { height: 8px; margin-top: 0.55rem; overflow: hidden; border-radius: 999px; background: #e7e8eb; }
+.dark .mcl-track { background: rgb(255 255 255 / 0.12); }
+.mcl-track i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--mcl-red), #e46b65); transition: width .3s; }
+.mcl-workspace { display: grid; grid-template-columns: 17.5rem minmax(0, 1fr) 5.25rem; gap: 0.9rem; align-items: start; }
+.mcl-workspace.is-roadmap-hidden { grid-template-columns: minmax(0, 1fr) 5.25rem; }
+.mcl-card { min-width: 0; border: 1px solid var(--mcl-line); border-radius: 16px; background: var(--mcl-paper); box-shadow: 0 5px 18px rgb(17 17 17 / 0.04); }
+.mcl-roadmap { padding: 1rem 0.85rem; }
+.mcl-roadmap-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.mcl-roadmap-head h3 { margin: 0; font-family: var(--font-serif-latin, Georgia), serif; font-size: 1.15rem; font-weight: 700; }
+.mcl-text-btn { display: inline-flex; align-items: center; gap: 0.3rem; border: 0; background: transparent; color: var(--manabi-ink); font-size: 0.72rem; font-weight: 600; text-decoration: underline; text-decoration-color: var(--mcl-red); text-underline-offset: 3px; }
+.mcl-foundation { padding: 0.85rem 0; border-bottom: 1px solid var(--mcl-line); }
+.mcl-foundation strong, .mcl-foundation span { display: block; }
+.mcl-foundation span { margin: 0.2rem 0 0.7rem; font-size: 0.75rem; color: var(--mcl-muted); }
+.mcl-module { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.7rem 0.35rem; border-bottom: 1px solid var(--mcl-line); font-size: 0.78rem; }
+.mcl-module b, .mcl-module small, .mcl-lesson-row b, .mcl-lesson-row small { display: block; }
+.mcl-module small, .mcl-lesson-row small { margin-top: 0.15rem; font-size: 0.7rem; color: var(--mcl-muted); }
+.mcl-module.is-current { border-radius: 9px; border-left: 3px solid var(--mcl-red); background: var(--mcl-red-soft); }
+.mcl-status { display: grid; place-items: center; width: 1.25rem; height: 1.25rem; flex: none; border-radius: 999px; background: var(--mcl-soft); color: var(--manabi-ink); }
+.mcl-status.is-done { background: #e8f5ec; color: #1f7a45; }
+.mcl-module.is-current .mcl-status { background: var(--mcl-red); color: #fff; }
+.mcl-lesson-row { display: flex; width: 100%; gap: 0.6rem; align-items: flex-start; padding: 0.5rem 0.6rem 0.5rem 1.6rem; border: 0; border-radius: 8px; background: transparent; color: var(--manabi-ink); font-size: 0.76rem; text-align: left; }
+.mcl-lesson-row svg { flex: none; margin-top: 0.05rem; color: var(--mcl-red); }
+.mcl-lesson-row:hover { background: var(--mcl-soft); }
+.mcl-lesson-row.is-active { background: var(--mcl-red-soft); box-shadow: inset 3px 0 0 var(--mcl-red); }
+.mcl-dot { width: 0.7rem; height: 0.7rem; flex: none; margin: 0.2rem 0.15rem 0; border: 1.5px solid #9ca3af; border-radius: 999px; }
+.mcl-lesson { padding: 0.9rem; }
+.mcl-toolbar { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.9rem; flex-wrap: wrap; }
+.mcl-tabs { display: flex; flex: 1; gap: 0.3rem; padding: 0.25rem; border-radius: 12px; background: var(--mcl-soft); min-width: 16rem; }
+.mcl-tab { flex: 1; padding: 0.6rem 1rem; border: 1px solid transparent; border-radius: 9px; background: transparent; color: var(--manabi-ink); font-size: 0.82rem; font-weight: 600; }
+.mcl-tab.is-active { border-color: var(--mcl-line); background: var(--mcl-paper); box-shadow: inset 0 -3px 0 var(--mcl-red), 0 2px 6px rgb(17 17 17 / 0.06); font-weight: 700; }
+.mcl-outline-btn { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.55rem 0.8rem; border: 1px solid var(--mcl-red); border-radius: 9px; background: var(--mcl-paper); color: var(--manabi-ink); font-size: 0.78rem; font-weight: 600; white-space: nowrap; }
+.mcl-outline-btn svg { color: var(--mcl-red); }
+.mcl-outline-btn:hover, .mcl-outline-btn.is-on { background: var(--mcl-red-soft); }
+.mcl-outline-btn:disabled { opacity: 0.45; }
+.mcl-primary-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; padding: 0.6rem 1rem; border: 1px solid var(--mcl-red); border-radius: 10px; background: var(--mcl-red-soft); color: var(--manabi-ink); font-size: 0.82rem; font-weight: 700; }
+.mcl-primary-btn:hover { background: #ffe4e4; }
+.dark .mcl-primary-btn:hover { background: rgb(215 25 32 / 0.28); }
+.mcl-banner { display: grid; grid-template-columns: 1.2fr 1fr; gap: 0.75rem; padding: 1.1rem; border: 1px solid #f1e4df; border-radius: 13px; background: linear-gradient(110deg, #fff8f5, #fff 60%); }
+.dark .mcl-banner { border-color: var(--mcl-line); background: var(--mcl-soft); }
+.mcl-banner h2 { margin: 0 0 0.6rem; font-family: var(--font-serif-latin, Georgia), serif; font-size: 1.6rem; font-weight: 700; }
+.mcl-banner p { margin: 0.3rem 0; line-height: 1.5; font-size: 0.88rem; }
+.mcl-cando { padding: 0.75rem; border: 1px solid #f1d8d5; border-radius: 12px; background: var(--mcl-paper); }
+.dark .mcl-cando { border-color: var(--mcl-line); }
+.mcl-cando strong { display: flex; align-items: center; gap: 0.35rem; font-family: var(--font-serif-latin, Georgia), serif; font-size: 1rem; }
+.mcl-cando strong svg { color: var(--mcl-red); }
+.mcl-cando p { font-size: 0.78rem; }
+.mcl-section { margin: 1.1rem 0 0.6rem; padding-left: 0.6rem; border-left: 5px solid var(--mcl-red); font-family: var(--font-serif-latin, Georgia), serif; font-size: 1.15rem; font-weight: 700; }
+.mcl-learning { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 0.75rem; align-items: start; }
+.mcl-kana-rows { display: grid; gap: 0.5rem; }
+.mcl-kana-row { display: grid; overflow: hidden; border: 1px solid var(--mcl-line); border-radius: 12px; }
+.mcl-kana { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.2rem; min-height: 6.5rem; padding: 0.5rem 0.25rem; border: 0; border-right: 1px solid var(--mcl-line); background: var(--mcl-paper); color: var(--manabi-ink); }
+.mcl-kana:last-child { border-right: 0; }
+.mcl-kana strong { font-family: var(--font-serif-jp), "Hiragino Mincho ProN", serif; font-size: clamp(2rem, 3.4vw, 3.2rem); font-weight: 500; line-height: 1.1; }
+.mcl-kana small { font-size: 0.78rem; color: var(--mcl-muted); }
+.mcl-kana:hover { background: var(--mcl-soft); }
+.mcl-kana.is-selected { background: var(--mcl-red-soft); box-shadow: inset 0 -3px 0 var(--mcl-red); }
+.mcl-stroke { padding: 0.75rem; border: 1px solid #ead8d5; border-radius: 12px; display: grid; gap: 0.6rem; }
+.dark .mcl-stroke { border-color: var(--mcl-line); }
+.mcl-stroke-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.mcl-tag { padding: 0.2rem 0.45rem; border-radius: 6px; background: var(--mcl-red-soft); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; }
+.mcl-examples { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0.5rem; padding: 0.6rem; border: 1px solid #f1e4df; border-radius: 10px; background: #fff7f5; }
+.dark .mcl-examples { border-color: var(--mcl-line); background: var(--mcl-soft); }
+.mcl-examples div { padding: 0.25rem 0.5rem; border-left: 2px solid #e6c9c5; }
+.mcl-examples b, .mcl-examples small { display: block; }
+.mcl-examples b { font-size: 0.85rem; }
+.mcl-examples b span { font-weight: 500; }
+.mcl-examples small { margin-top: 0.2rem; font-size: 0.75rem; color: var(--mcl-muted); }
+.mcl-actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-top: 1rem; }
+.mcl-note { margin: 0; font-size: 0.75rem; color: var(--mcl-muted); }
+.mcl-tools { display: flex; flex-direction: column; gap: 0.55rem; }
+.mcl-tool { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.3rem; min-height: 4.75rem; border: 1px solid var(--mcl-line); border-radius: 13px; background: var(--mcl-paper); color: var(--manabi-ink); font-size: 0.72rem; font-weight: 600; box-shadow: 0 4px 12px rgb(17 17 17 / 0.04); }
+.mcl-tool svg { color: var(--mcl-red); }
+.mcl-tool:hover { border-color: var(--mcl-red); }
+.mcl-sensei { width: 2.1rem; height: 2.1rem; object-fit: contain; }
+.mcl-sensei-large { width: 9rem; height: auto; margin: 0 auto; }
+.mcl-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; }
+.mcl-stats article { display: flex; align-items: center; gap: 0.75rem; padding: 0.85rem; border: 1px solid var(--mcl-line); border-radius: 13px; background: var(--mcl-paper); }
+.mcl-stats article > span { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 10px; background: var(--mcl-red-soft); color: var(--mcl-red); }
+.mcl-stats small, .mcl-stats b { display: block; }
+.mcl-stats small { font-size: 0.75rem; color: var(--mcl-muted); }
+.mcl-stats b { font-size: 1.25rem; }
+.mcl-backdrop { position: fixed; inset: 0; z-index: 60; background: rgb(16 24 40 / 0.35); }
+.mcl-drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 61; width: min(23rem, 92vw); padding: 1.25rem; overflow-y: auto; background: var(--mcl-paper, #fff); color: var(--manabi-ink); box-shadow: -12px 0 30px rgb(17 17 17 / 0.15); }
+.dark .mcl-drawer { background: #161922; }
+.mcl-drawer-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 0.75rem; margin-bottom: 1rem; border-bottom: 1px solid var(--mcl-line); }
+.mcl-drawer-head h2 { margin: 0; font-family: var(--font-serif-latin, Georgia), serif; font-size: 1.3rem; font-weight: 700; }
+.mcl-drawer-head button { display: grid; place-items: center; width: 2rem; height: 2rem; border: 0; border-radius: 8px; background: var(--mcl-soft); color: var(--manabi-ink); }
+.mcl-drawer-stack { display: grid; gap: 0.85rem; font-size: 0.88rem; line-height: 1.5; }
+.mcl-person { display: flex; align-items: center; gap: 0.7rem; padding: 0.6rem; border: 1px solid var(--mcl-line); border-radius: 12px; }
+.mcl-person b, .mcl-person small { display: block; }
+.mcl-person small { color: var(--mcl-muted); font-size: 0.75rem; }
+.mcl-avatar { display: grid; place-items: center; width: 2.3rem; height: 2.3rem; border-radius: 999px; background: var(--mcl-red-soft); border: 1px solid var(--mcl-red); font-size: 0.75rem; font-weight: 700; }
+.mcl-empty { display: grid; justify-items: center; gap: 0.5rem; padding: 1.5rem 1rem; text-align: center; }
+.mcl-empty svg { color: var(--mcl-red); }
+.mcl-empty p { margin: 0; font-size: 0.8rem; color: var(--mcl-muted); }
+.mcl-materials { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+.mcl-materials a { display: flex; align-items: center; gap: 0.6rem; padding: 0.65rem 0.75rem; border: 1px solid var(--mcl-line); border-radius: 10px; font-size: 0.85rem; }
+.mcl-materials a:hover { background: var(--mcl-soft); }
+.mcl-materials svg { flex: none; color: var(--mcl-red); }
+.mcl-materials span { flex: 1; min-width: 0; font-weight: 600; }
+.mcl-materials small { color: var(--mcl-muted); font-size: 0.72rem; white-space: nowrap; }
+.mcl-slides { display: grid; gap: 0.8rem; }
+.mcl-slide { display: grid; justify-items: center; gap: 0.3rem; padding: 2.5rem 1rem; border: 1px solid var(--mcl-line); border-radius: 14px; background: linear-gradient(180deg, var(--mcl-paper), var(--mcl-soft)); text-align: center; }
+.mcl-slide strong { font-family: var(--font-serif-jp), serif; font-size: clamp(5rem, 12vw, 8rem); font-weight: 500; line-height: 1; }
+.mcl-slide span { font-size: 1.3rem; font-weight: 600; letter-spacing: 0.05em; }
+.mcl-slide p { margin: 0.5rem 0 0; font-size: 0.95rem; }
+.mcl-slide-nav { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; font-size: 0.85rem; }
+.mcl-quiz { display: grid; justify-items: center; gap: 0.9rem; padding: 1.5rem 0.5rem; }
+.mcl-quiz-kana { font-family: var(--font-serif-jp), serif; font-size: 5rem; font-weight: 500; line-height: 1; }
+.mcl-quiz-options { display: grid; grid-template-columns: repeat(2, minmax(7rem, 1fr)); gap: 0.5rem; width: min(22rem, 100%); }
+.mcl-quiz-option { padding: 0.7rem; border: 1px solid var(--mcl-line); border-radius: 10px; background: var(--mcl-paper); color: var(--manabi-ink); font-size: 1rem; font-weight: 600; }
+.mcl-quiz-option:hover:not(:disabled) { border-color: var(--mcl-red); }
+.mcl-quiz-option.is-right { border-color: #1f7a45; background: #e8f5ec; }
+.mcl-quiz-option.is-wrong { border-color: var(--mcl-red); background: var(--mcl-red-soft); text-decoration: line-through; }
+.dark .mcl-quiz-option.is-right { background: rgb(31 122 69 / 0.25); }
+@media (max-width: 1100px) {
+  .mcl-workspace, .mcl-workspace.is-roadmap-hidden { grid-template-columns: 15rem minmax(0, 1fr); }
+  .mcl-workspace.is-roadmap-hidden { grid-template-columns: minmax(0, 1fr); }
+  .mcl-tools { grid-column: 1 / -1; flex-direction: row; }
+  .mcl-tool { flex: 1; }
+  .mcl-learning { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  .mcl-heading { display: block; }
+  .mcl-progress { width: 100%; margin-top: 0.75rem; }
+  .mcl-workspace, .mcl-workspace.is-roadmap-hidden { display: flex; flex-direction: column; }
+  .mcl-tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; }
+  .mcl-tool { min-height: 4rem; }
+  .mcl-banner { grid-template-columns: 1fr; }
+  .mcl-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mcl-tabs { order: 2; flex-basis: 100%; min-width: 0; }
+  .mcl-tab { padding: 0.55rem 0.4rem; }
+  .manabi-campus-banner--class { height: 12rem; }
+  .manabi-course-hero__note { display: none; }
+}
+
+/* Warna teks merah tertulis langsung di komponen (text-[#hex]) ikut dipaksa hitam, lihat aturan di atas. */
+[class*="text-[#811c25]"],
+[class*="text-[#9c3f33]"],
+[class*="text-[#C62835]"],
+[class*="text-[#F08A98]"],
+[class*="text-[#F4B7C5]"],
+[class*="text-[#a3172a]"],
+[class*="text-[#a94b3f]"],
+[class*="text-[#b3262f]"],
+[class*="text-[#b83c43]"],
+[class*="text-[#bd252d]"],
+[class*="text-[#c62835]"],
+[class*="text-[#c98262]"],
+[class*="text-[#d71920]"],
+[class*="text-[#e7b8bd]"],
+[class*="text-[#ff8f99]"],
+[class*="text-[#ff9aa2]"],
+[class*="text-[#ffb3b9]"] { color: var(--manabi-ink); }
+.mcl-stroke .vk-red { border: 1px solid var(--mcl-red); background: var(--mcl-red-soft); color: var(--manabi-ink) !important; }
+.manabi-campus-banner--class .manabi-course-hero { max-width: 40rem; }
+.manabi-campus-banner--class .manabi-course-hero h1 { font-size: clamp(2rem, 3.1vw, 2.75rem); }
+/* Toast error (sonner richColors) juga bertinta hitam; latar dan garis merah muda tetap sebagai penanda. */
+html [data-rich-colors="true"][data-sonner-toast][data-type="error"],
+html [data-rich-colors="true"][data-sonner-toast][data-type="error"] [data-close-button] { color: var(--manabi-ink); }
+
+/* Teks bertoken merah lewat kelas arbitrer text-[var(--...)] ikut hitam. */
+[class*="text-[var(--an-accent)]"],
+[class*="text-[var(--an-bad-fg)]"],
+[class*="text-[var(--cs-accent)]"],
+[class*="text-[var(--di-accent)]"],
+[class*="text-[var(--login-accent)]"],
+[class*="text-[var(--login-accent-soft)]"],
+[class*="text-[var(--maple-accent)]"],
+[class*="text-[var(--md-accent)]"],
+[class*="text-[var(--pc-accent)]"],
+[class*="text-[var(--sp-accent)]"] { color: var(--manabi-ink); }

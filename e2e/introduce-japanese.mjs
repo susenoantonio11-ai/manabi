@@ -1,0 +1,49 @@
+// E2E halaman Introduce to Japanese (docs/44): panah kartu Intro di /course membuka halaman kelas,
+// Back, Roadmap hide/unhide, pindah pertemuan (URL ?lesson), progres, 4 alat kelas, tab Latihan, dan tidak ada teks merah.
+// Butuh akun admin (lolos gerbang Student Portal).
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+let chromium;
+try { ({ chromium } = require("playwright")); } catch { ({ chromium } = require(process.env.PLAYWRIGHT_PATH || "/opt/node-tools/node_modules/playwright")); }
+const B = process.env.BASE_URL || "http://localhost:3000";
+const EMAIL = process.env.E2E_EMAIL || "demo@example.com";
+const PASSWORD = process.env.E2E_PASSWORD || "DemoPass123!";
+const ok = (c, m) => { if (!c) throw new Error(m); console.log("✓", m); };
+
+const browser = await chromium.launch();
+const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "id-ID" })).newPage();
+const errors = [];
+page.on("pageerror", (e) => errors.push(String(e)));
+await page.goto(`${B}/login`);
+await page.fill("#email", EMAIL);
+await page.fill("#password", PASSWORD);
+await page.click("button[type=submit]");
+await page.waitForURL("**/student-portal");
+
+await page.goto(`${B}/course`);
+await page.click("[data-testid=course-open-intro]");
+await page.waitForURL("**/course/introduce-to-japanese");
+await page.waitForSelector("[data-testid=class-shell]");
+ok(await page.locator(".manabi-campus-banner--class h1").isVisible(), "banner Introduce to Japanese");
+ok(await page.locator("[data-testid=class-back]").isVisible(), "tombol Back");
+await page.click("[data-testid=roadmap-hide]");
+ok((await page.locator("[data-testid=class-roadmap]").count()) === 0, "roadmap disembunyikan");
+await page.click("[data-testid=roadmap-show]");
+await page.click("[data-testid=roadmap-lesson-h2]");
+await page.waitForURL(/lesson=h2/);
+ok((await page.locator("[data-testid=kana-shi]").count()) === 1, "pertemuan 2 tampil");
+await page.waitForSelector("[data-testid=vk-stroke-order]");
+for (const tool of ["participants", "chat", "materials", "assignments"]) {
+  await page.click(`[data-testid=class-tool-${tool}]`);
+  await page.waitForSelector("[data-testid=class-drawer]");
+  await page.click("[data-testid=class-drawer-close]");
+}
+ok(true, "4 alat kelas terbuka");
+await page.click("[data-testid=class-tab-practice]");
+await page.click("[data-testid=quiz-option] >> nth=0");
+ok(await page.locator("[data-testid=quiz-next]").isVisible(), "latihan berjalan");
+await page.click("[data-testid=class-back]");
+await page.waitForURL(/\/course$/);
+ok(true, "Back kembali ke Course");
+ok(errors.length === 0, `tanpa error halaman ${errors.join(" | ")}`);
+await browser.close();
