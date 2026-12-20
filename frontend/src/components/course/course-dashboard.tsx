@@ -23,9 +23,9 @@ import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
  * (mockup course-approved-mockup.png). Hanya isi main content: sidebar, header, dan shell tidak disentuh.
  * Banner kampus + judul "Course" dirender oleh shell (PortalBanner di app-shell.tsx).
  *
- * Tautan kartu memakai route yang sudah ada, yaitu Learning Center (/practice) dengan filter level JLPT:
- * pemula -> N5, JFT (setara A2) -> N4, menengah -> N3, lanjut -> N1. JLPT membuka semua level.
- * Belum ada route detail khusus per program, jadi ini pemetaan sementara (lihat docs/43-course-dashboard.md).
+ * Introduce membuka /course/introduce-to-japanese (docs/44) dan JFT membuka /course/jft (docs/45).
+ * Program lain masih memakai Learning Center (/practice) dengan filter level JLPT sebagai pemetaan sementara:
+ * menengah -> N3, lanjut -> N1, JLPT membuka semua level (lihat docs/43-course-dashboard.md).
  */
 type Program = {
   id: "intro" | "jft" | "jlpt" | "intermediate" | "advanced";
@@ -51,7 +51,7 @@ export const COURSE_PROGRAMS: Program[] = [
     id: "jft",
     name: "JFT",
     jp: "国際交流基金日本語基礎テスト",
-    href: "/practice?level=4",
+    href: "/course/jft",
     features: [
       { key: "f1", icon: BookOpen },
       { key: "f2", icon: MonitorCheck },

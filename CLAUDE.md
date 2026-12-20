@@ -13,3 +13,4 @@ Summary:
 3. Stroke order for Hiragana, Katakana and Kanji reuses the existing StrokeOrder player (`components/cards/stroke-order.tsx`, KanjiVG data). Missing data shows an "unavailable" state, never a fake.
 4. Keep the AI worker, the new MANABI maple emblem, and the approved campus scenery (`public/portal/campus-winter.webp`).
 5. Reply to the user in Indonesian. Never print secrets or env file contents.
+6. JFT Class (`/course/jft`, docs/45) follows the same class shell; its curriculum lives in `frontend/src/lib/jft-curriculum.ts`.
