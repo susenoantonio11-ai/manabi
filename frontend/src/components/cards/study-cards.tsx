@@ -52,7 +52,7 @@ import {
 } from "@/lib/card-schemas";
 import { FlashcardReview } from "./flashcard-review";
 import { VkGroups } from "./vk-groups";
-import { FeaturedKanji, FeaturedVocab, LevelPills, VkHero, VkOrnaments, VkShortcuts, VkStats } from "./vk-dashboard";
+import { FeaturedKanji, FeaturedVocab, LevelPills, VkOrnaments, VkShortcuts, VkStats } from "./vk-dashboard";
 import { tNow, useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { learnerQuestionPath } from "@/lib/question-links";
 
@@ -274,7 +274,6 @@ export function StudyCards() {
       <SceneBackdrop theme="omatsuri" />
       <VkOrnaments />
       <div className="mx-auto max-w-[1360px] space-y-5">
-        <VkHero />
         <VkStats stats={stats} />
 
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">

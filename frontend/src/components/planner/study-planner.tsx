@@ -25,7 +25,7 @@ import {
   Trash2,
   XCircle,
 } from "lucide-react";
-import { BrushLine, VkOrnaments } from "@/components/cards/vk-dashboard";
+import { VkOrnaments } from "@/components/cards/vk-dashboard";
 import { SceneBackdrop } from "@/components/theme/scene-backdrop";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -164,23 +164,6 @@ function StudyPlannerInner() {
 
       <div className="mx-auto w-full max-w-[var(--sp-content-max-width)]">
       {/* 40% atas: pemandangan Hatsumode malam (ema 謹賀新年 + jam analog tepat 12), judul di dasarnya */}
-      <header className="manabi-hatsumode-hero pb-5">
-        <div className="sp-hero-glow w-fit max-w-full min-w-0">
-          <div className="flex items-center gap-4">
-            <span aria-hidden className="vk-red grid size-16 shrink-0 place-items-center rounded-2xl text-white sm:size-[72px]">
-              <CalendarDays className="size-8 sm:size-9" strokeWidth={1.8} />
-            </span>
-            <div className="min-w-0">
-              <h1 className="font-serif text-3xl leading-tight font-semibold whitespace-nowrap text-[var(--sp-title)] sm:text-[42px]">{t("title")}</h1>
-              <p lang="ja" data-testid="planner-title-ja" className="flex items-center gap-3 text-[var(--sp-accent)]">
-                <span className="font-serif-jp text-lg tracking-[0.12em] whitespace-nowrap sm:text-xl">{t("titleJa")}</span>
-                <BrushLine className="h-3 w-16 shrink-0 sm:w-32" />
-              </p>
-            </div>
-          </div>
-          <p className="mt-2.5 max-w-2xl text-sm font-medium text-[var(--sp-text)]">{t("subtitle")}</p>
-        </div>
-      </header>
 
       <nav aria-label={t("menu")} className="mb-4 flex gap-2 overflow-x-auto pb-1" role="tablist">
         {TABS.map((tb) => (

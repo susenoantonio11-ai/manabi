@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { BookOpenText, ChevronRight, FileText, Layers, Play, ScrollText } from "lucide-react";
 import { ClassBackButton } from "@/components/class/class-shell";
-import { Breadcrumb, EmptyState, PageHero, Panel, SegmentedControl, SkeletonBlock } from "@/components/manabi";
+import { Breadcrumb, EmptyState, Panel, SegmentedControl, SkeletonBlock } from "@/components/manabi";
 import { SceneBackdrop } from "@/components/theme/scene-backdrop";
 import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n/auth-i18n";
@@ -20,7 +20,7 @@ const LEVEL_KEY = "manabi.reading.level";
  * (/practice?cats=reading). Bila belum ada materi 読解 untuk level ini, tampil empty state jujur, tanpa isi contoh.
  */
 export function ReadingStudio() {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const [level, setLevel] = useState<number>(1);
   const [state, setState] = useState<{ level: number; data: LearningCatalog | null; error: boolean } | null>(null);
 
@@ -70,7 +70,6 @@ export function ReadingStudio() {
             items={[{ label: t("nav.item.learning") }, { label: t("nav.item.manabiStudio") }, { label: t("nav.item.reading") }]}
           />
         </div>
-        <PageHero icon={BookOpenText} title={t("reading.title")} titleJa={locale === "ja" ? undefined : "読解"} subtitle={t("reading.subtitle")} />
       </div>
 
       <Panel

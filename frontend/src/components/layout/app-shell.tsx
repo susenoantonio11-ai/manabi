@@ -10,7 +10,7 @@ import { StudentGateNotice } from "@/components/portal/student-gate";
 import { useStudent } from "@/components/portal/student-session";
 import { isStudentGatedPath } from "@/lib/student-schemas";
 import { LanguageSwitcher } from "@/components/auth/language-select";
-import { I18nProvider, useI18n } from "@/lib/i18n/auth-i18n";
+import { I18nProvider, useI18n, type AuthKey } from "@/lib/i18n/auth-i18n";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Spinner } from "@/components/ui/spinner";
@@ -128,6 +128,32 @@ function Loading() {
  * (SceneBanner, docs/47) = judul di kiri + setengah kanan gedung sekolah dengan momiji.
  * Halaman lain tidak memakai banner.
  */
+/**
+ * Banner template untuk halaman modul (user 2026-12-20: "semua halaman harus diubah"). Halaman pertama tiap modul
+ * memakai judul di banner; halaman kerja (sesi ujian, detail, studio) tidak memakai banner supaya ruang kerja lega.
+ */
+type ModuleBanner = { path: string; exact?: boolean; eyebrow: string; title: AuthKey; titleJa?: string; titleJaKey?: AuthKey; subtitle?: AuthKey };
+const MODULE_BANNERS: ModuleBanner[] = [
+  { path: "/library/vocabulary", exact: true, eyebrow: "MANABI STUDIO", title: "hero.kotoba.title", titleJaKey: "hero.kotoba.sub", subtitle: "hero.kotoba.desc" },
+  { path: "/library/kanji", exact: true, eyebrow: "MANABI STUDIO", title: "hero.kanji.title", titleJaKey: "hero.kanji.sub", subtitle: "hero.kanji.desc" },
+  { path: "/grammar", exact: true, eyebrow: "MANABI STUDIO", title: "hero.grammar.title", titleJaKey: "hero.grammar.sub", subtitle: "hero.grammar.desc" },
+  { path: "/practice/reading", exact: true, eyebrow: "MANABI STUDIO", title: "reading.title", titleJa: "読解", subtitle: "reading.subtitle" },
+  { path: "/practice", exact: true, eyebrow: "MANABI STUDIO", title: "practice.title", titleJaKey: "practice.titleJa", subtitle: "lc.subtitle" },
+  { path: "/cards", exact: true, eyebrow: "MANABI STUDIO", title: "hero.cards.title", titleJaKey: "hero.cards.sub", subtitle: "hero.cards.desc" },
+  { path: "/practice/choukai", exact: true, eyebrow: "MANABI STUDIO", title: "nav.item.choukai", titleJa: "聴解", subtitle: "lst.desc" },
+  { path: "/exam", exact: true, eyebrow: "ASSESSMENT", title: "practice.examTitle", titleJaKey: "practice.examTitleJa", subtitle: "practice.examSubtitle" },
+  { path: "/mock-exam", exact: true, eyebrow: "ASSESSMENT", title: "mock.title", titleJaKey: "mock.titleJa", subtitle: "mock.subtitle" },
+  { path: "/planner", exact: true, eyebrow: "ACADEMIC", title: "planner.title", titleJaKey: "planner.titleJa", subtitle: "planner.subtitle" },
+  { path: "/analytics", exact: true, eyebrow: "ACADEMIC", title: "analytics.title", titleJaKey: "analytics.titleJa", subtitle: "analytics.subtitle" },
+  { path: "/tutor", exact: true, eyebrow: "TSUNAGU", title: "tutor.title", titleJaKey: "tutor.titleJa", subtitle: "tutor.subtitle" },
+  { path: "/resources/content-studio", exact: true, eyebrow: "ACADEMIC", title: "cs.title", subtitle: "cs2.heroSub" },
+  { path: "/resources/question-bank", exact: true, eyebrow: "ACADEMIC", title: "qbw.title", titleJa: "問題バンク", subtitle: "qbw.sub" },
+  { path: "/media", exact: true, eyebrow: "ACADEMIC", title: "mla.title", titleJa: "メディアライブラリ", subtitle: "mla.sub" },
+  { path: "/import", exact: true, eyebrow: "ACADEMIC", title: "imp.title", titleJaKey: "imp.titleJa", subtitle: "imp.subtitle" },
+  { path: "/grammar/import", exact: true, eyebrow: "ACADEMIC", title: "imp.title", titleJaKey: "imp.titleJa", subtitle: "imp.subtitle" },
+  { path: "/resources/content-studio/files", exact: true, eyebrow: "ACADEMIC", title: "hero.media.title", titleJaKey: "hero.media.sub", subtitle: "hero.media.desc" },
+];
+
 function PortalBanner() {
   const { t } = useI18n();
   const pathname = usePathname();
@@ -150,7 +176,17 @@ function PortalBanner() {
     return <SceneBanner alt={alt} eyebrow="JLPT LEARNING HUB" title="JLPT" titleJa="日本語能力試験" subtitle={t("jlptHub.subtitle")} />;
   if (pathname === "/student-portal")
     return <SceneBanner alt={alt} eyebrow="MANABI" title={t("portal.pageTitle")} titleJa="学生ポータル" subtitle={t("portal.bannerSubtitle")} />;
-  return null;
+  const page = MODULE_BANNERS.find((b) => (b.exact ? pathname === b.path : pathname === b.path || pathname.startsWith(`${b.path}/`)));
+  if (!page) return null;
+  return (
+    <SceneBanner
+      alt={alt}
+      eyebrow={page.eyebrow}
+      title={t(page.title)}
+      titleJa={page.titleJa ?? (page.titleJaKey ? t(page.titleJaKey) : undefined)}
+      subtitle={page.subtitle ? t(page.subtitle) : undefined}
+    />
+  );
 }
 
 function HeaderLogin() {

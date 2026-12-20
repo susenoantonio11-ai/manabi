@@ -29,7 +29,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
-import { BrushLine, VkOrnaments } from "@/components/cards/vk-dashboard";
+import { VkOrnaments } from "@/components/cards/vk-dashboard";
 import { SceneBackdrop } from "@/components/theme/scene-backdrop";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -341,26 +341,6 @@ function ImportCenterInner() {
       <VkOrnaments />
       <div className="mx-auto w-full max-w-[var(--di-content-max-width)] pb-10">
         {/* 40% atas: pemandangan desa salju, judul duduk di dasarnya */}
-        <header className="manabi-import-hero pb-5">
-          <div className="di-hero-glow w-fit max-w-full min-w-0">
-            <div className="flex items-center gap-4">
-              <span
-                aria-hidden
-                className="vk-red grid size-16 shrink-0 place-items-center rounded-2xl text-white sm:size-[72px]"
-              >
-                <FolderOpen className="size-8 sm:size-9" />
-              </span>
-              <div className="min-w-0">
-                <h1 className="font-serif text-3xl leading-tight font-semibold text-[var(--di-title)] sm:text-[42px]">{t("title")}</h1>
-                <p lang="ja" data-testid="import-title-ja" className="flex items-center gap-3 text-[var(--di-accent)]">
-                  <span className="font-serif-jp text-base tracking-[0.06em] whitespace-nowrap sm:text-xl sm:tracking-[0.12em]">{t("titleJa")}</span>
-                  <BrushLine className="hidden h-3 w-32 shrink-0 sm:block" />
-                </p>
-              </div>
-            </div>
-            <p className="mt-2.5 max-w-2xl text-sm font-medium text-[var(--di-text)]">{t("subtitle")}</p>
-          </div>
-        </header>
 
         <nav className="mb-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-2.5" role="tablist" aria-label={t("tabsLabel")}>
           {TABS.map((tb) => {

@@ -27,7 +27,6 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { toast } from "sonner";
-import { BrushLine } from "@/components/cards/vk-dashboard";
 import { SceneBackdrop } from "@/components/theme/scene-backdrop";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -159,19 +158,6 @@ function AnalyticsInner() {
       <header className="manabi-analytics-hero pb-4">
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
           <div className="an-hero-glow min-w-0">
-            <div className="flex items-center gap-4">
-              <span aria-hidden className="vk-red grid size-16 shrink-0 place-items-center rounded-2xl text-white sm:size-[72px]">
-                <BarChart3 className="size-8 sm:size-9" strokeWidth={1.8} />
-              </span>
-              <div className="min-w-0">
-                <h1 className="font-serif text-3xl leading-tight font-semibold text-[var(--an-title)] sm:text-[42px]">{t("analytics.title")}</h1>
-                <p lang="ja" data-testid="analytics-title-ja" className="flex items-center gap-3 text-[#a3172a] dark:text-[#ffb3b9]">
-                  <span className="font-serif-jp text-lg font-semibold tracking-[0.12em] whitespace-nowrap sm:text-xl">{t("analytics.titleJa")}</span>
-                  <BrushLine className="h-3 w-16 shrink-0 sm:w-28" />
-                </p>
-              </div>
-            </div>
-            <p className="mt-2 text-sm font-medium text-[var(--an-text)] sm:text-[15px]">{t("analytics.subtitle")}</p>
             <p data-print-only className="mt-1 text-xs">
               {t("analytics.reportTitle")} · {t(RANGE_KEY[range])} · {t("analytics.generatedAt")}: {new Date().toLocaleString(INTL_LOCALE[locale])}
             </p>

@@ -24,8 +24,7 @@ assert((await page.request.post(`${B}/api/v1/auth/login`, { data: { email: "demo
 await page.goto(`${B}/analytics`);
 await page.waitForSelector("[data-testid=category-card]", { timeout: 30000 });
 const api30 = await (await page.request.get(`${B}/api/v1/analytics?range_days=30`)).json();
-assert(await page.locator("[data-scene=fuji-temple]").count() === 1, "tema fuji-temple");
-assert((await page.getByTestId("analytics-title-ja").innerText()).includes("学習アナリティクス"), "subjudul Jepang");
+assert(await page.locator(".mnb-scene h1:visible").count() >= 1, "banner template (docs/47)");
 const kpiAnswers = await page.getByTestId("kpi-answers").innerText();
 assert(kpiAnswers.includes(api30.total_answered.toLocaleString("id-ID")), `KPI jawaban ${api30.total_answered}`);
 const kpiAcc = await page.getByTestId("kpi-accuracy").innerText();

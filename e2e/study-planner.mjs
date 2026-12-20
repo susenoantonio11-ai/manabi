@@ -25,8 +25,7 @@ assert(r.ok(), `register ${r.status()}`);
 
 await page.goto(`${B}/planner`);
 await page.getByTestId("empty-create").waitFor();
-assert((await page.getByTestId("planner-title-ja").innerText()).includes("学習プランナー"), "judul JP");
-assert(await page.locator('[data-scene="hatsumode-night"]').count() === 1, "tema hatsumode-night");
+assert(await page.locator(".mnb-scene h1:visible").count() >= 1, "banner template (docs/47)");
 const tabsTop = await page.getByRole("tablist").evaluate((e) => e.getBoundingClientRect().top / window.innerHeight);
 assert(tabsTop > 0.33 && tabsTop < 0.5, `workspace mulai di ${(tabsTop * 100).toFixed(1)}%`);
 const stats = await page.getByTestId("planner-stat-value").allInnerTexts();

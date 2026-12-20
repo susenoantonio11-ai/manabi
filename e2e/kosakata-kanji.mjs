@@ -46,7 +46,7 @@ assert((await page.request.post(api("/auth/register"), { data: { email: `vk-${Da
 
 await page.goto(`${B}/cards`);
 await page.waitForSelector("text=Koleksi kosakata masih kosong.");
-assert(await page.locator("[data-scene=omatsuri]").count() === 1, "tema omatsuri");
+assert(await page.locator(".mnb-scene h1:visible").count() >= 1, "banner template (docs/47)");
 const head = await page.locator("main header").first().innerText();
 assert(head.includes("Kosakata & Kanji") && head.includes("語彙 と 漢字"), `judul ${head}`);
 const st0 = await page.getByTestId("vk-stats").innerText();
@@ -93,7 +93,6 @@ await page.getByTestId("vk-spaced").click();
 await page.waitForSelector("text=Belum ada kartu yang jatuh tempo");
 await page.getByTestId("vk-flashcard").click();
 await page.waitForSelector("text=Kembali ke daftar");
-assert(await page.locator("[data-scene=omatsuri]").count() === 1, "sesi flashcard tetap bertema");
 await page.screenshot({ path: `${out}/vk-flashcard-1440.png` });
 pass(4, "Lihat Semua memfilter koleksi, Spaced Repetition jujur saat belum jatuh tempo, Flashcard membuka sesi");
 
@@ -140,7 +139,6 @@ pass(7, "Favorit dari Question Bank: 保存済み lalu 言葉あり, muncul di t
 // Detail kanji bertema omatsuri
 await page.goto(`${B}/cards/kanji/${encodeURIComponent("祭")}`);
 await page.waitForSelector("[data-testid=vk-kanji-detail]");
-assert(await page.locator("[data-scene=omatsuri]").count() === 1, "detail kanji bertema omatsuri");
 const kd = await page.getByTestId("vk-kanji-detail").innerText();
 assert(kd.includes("11画") && kd.includes("サイ") && kd.includes("まつ(り)") && kd.includes("さい") && kd.includes("Radikal") && kd.includes("示"), `detail kanji ${kd.slice(0, 400)}`);
 assert((await page.getByTestId("vk-kanji-words").innerText()).includes("祭り"), "contoh kosakata JMdict");

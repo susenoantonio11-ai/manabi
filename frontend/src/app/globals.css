@@ -4183,3 +4183,8 @@ html [data-rich-colors="true"][data-sonner-toast][data-type="error"] [data-close
   .jlpt-countdown { grid-template-columns: minmax(0, 1fr); }
   .jlpt-roadmap-toggle { margin-left: 0; }
 }
+
+/* Template banner (docs/47): halaman lama tidak lagi punya pemandangan latar, jadi ruang kosong di atas
+   hero/toolbar lama dihapus supaya konten mulai tepat di bawah banner dengan jarak yang sama. */
+.manabi-analytics-hero, .manabi-practice-hero, .manabi-mock-hero, .manabi-import-hero, .manabi-hatsumode-hero, .manabi-tutor-hero { min-height: 0 !important; padding-top: 0 !important; }
+.manabi-studio .cs-hero { padding: 0 0 1rem; }

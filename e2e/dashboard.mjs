@@ -41,7 +41,7 @@ async function login(ctxOpts) {
   check("logo sidebar memakai lambang resmi MANABI", ((await p.getByTestId("sidebar-logo-mark").getAttribute("src")) ?? "").includes("manabi-mark.svg"));
   const bg = await p.evaluate(() => [".manabi-sidebar", ".manabi-topbar", ".manabi-home .md-stat", ".manabi-home .md-panel", ".md-linkcard:not(.is-featured)"].map((s) => getComputedStyle(document.querySelector(s)).backgroundColor));
   check("sidebar, topbar, kartu putih", bg.every((c) => c === "rgb(255, 255, 255)" || c.startsWith("linear")), bg.join(" "));
-  check("latar Momiji hanya lapisan (pointer-events none)", (await p.evaluate(() => getComputedStyle(document.querySelector("[data-scene=momiji-dashboard]")).pointerEvents)) === "none");
+  check(await page.locator(".mnb-scene h1:visible").count() >= 1, "banner template (docs/47)");
   check("chart mingguan dirender", (await p.locator(".recharts-line").count()) > 0);
   check("4 mode Start Learning", (await p.locator("[data-testid^=dash-mode-]").count()) === 4);
   check("menu aktif Dashboard", (await p.locator('aside nav a[aria-current="page"]').innerText()).includes("Dashboard"));

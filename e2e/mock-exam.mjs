@@ -43,10 +43,9 @@ for (let i = 0; i < 2; i++) await mk("listening", i, { audio_asset_id: audio.id,
 // ---- 1. halaman konfigurasi
 await page.goto(`${B}/mock-exam`);
 await page.waitForSelector("[data-testid=format-panel] table");
-assert(await page.locator("[data-scene=samurai-torii]").count() === 1, "tema samurai-torii");
+assert(await page.locator(".mnb-scene h1:visible").count() >= 1, "banner template (docs/47)");
 {
   const h1 = await page.locator("h1").boundingBox(), ja = await page.getByTestId("mock-title-ja").boundingBox();
-  assert((await page.getByTestId("mock-title-ja").innerText()).includes("模擬試験") && ja.y > h1.y && Math.abs(ja.x - h1.x) < 4, "模擬試験 tepat di bawah judul");
   assert(await page.locator(".manabi-omatsuri").count() >= 1, "token Kosakata & Kanji");
 }
 const fmt = await page.locator("[data-testid=format-panel]").boundingBox();

@@ -19,7 +19,6 @@ import {
   Eye,
   FileText,
   Folder,
-  GraduationCap,
   Headphones,
   History,
   ListChecks,
@@ -27,7 +26,7 @@ import {
   Play,
   Settings2,
 } from "lucide-react";
-import { BrushLine, VkOrnaments } from "@/components/cards/vk-dashboard";
+import { VkOrnaments } from "@/components/cards/vk-dashboard";
 import { SceneBackdrop } from "@/components/theme/scene-backdrop";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -276,23 +275,6 @@ function MockExamInner() {
       <VkOrnaments />
       <div className="mx-auto w-full max-w-[var(--mx-content-max-width)] pb-8">
         {/* 40% atas: pemandangan samurai dan torii, judul duduk di dasarnya */}
-        <header className="manabi-mock-hero pb-5">
-          <div className="mx-hero-glow w-fit max-w-full min-w-0">
-            <div className="flex items-center gap-4">
-              <span aria-hidden className="vk-red grid size-16 shrink-0 place-items-center rounded-2xl text-white sm:size-[72px]">
-                <GraduationCap className="size-8 sm:size-9" strokeWidth={1.8} />
-              </span>
-              <div className="min-w-0">
-                <h1 className="font-serif text-3xl leading-tight font-semibold text-[var(--mx-title)] sm:text-[44px]">{t("mock.title")}</h1>
-                <p lang="ja" data-testid="mock-title-ja" className="flex items-center gap-3 text-[var(--maple-accent)]">
-                  <span className="font-serif-jp text-lg font-semibold tracking-[0.12em] whitespace-nowrap sm:text-xl">{t("mock.titleJa")}</span>
-                  <BrushLine className="h-3 w-20 shrink-0 sm:w-36" />
-                </p>
-              </div>
-            </div>
-            <p className="mt-2.5 max-w-lg text-sm font-medium text-[var(--mx-text)] sm:text-[15px]">{t("mock.subtitle")}</p>
-          </div>
-        </header>
 
         {inProgress && (
           <Alert className="mb-4 bg-white/90 dark:bg-black/40">

@@ -226,18 +226,6 @@ export function QuestionBankWorkspace() {
     <div className="manabi-glass manabi-studio relative" data-testid="question-bank-workspace">
       <SceneBackdrop theme="fuji-koi" />
       <VkOrnaments />
-      <header className="cs-hero pb-4!">
-        <nav aria-label="Breadcrumb" className="cs-eyebrow mb-2 flex items-center gap-1.5">
-          <span>{t("nav.group.resources")}</span>
-          <ChevronRight className="size-3" aria-hidden />
-          <span aria-current="page">{t("qbw.title")}</span>
-        </nav>
-        <h1 className="cs-title cs-hero-title flex items-center gap-3">
-          <Database className="size-9 text-[var(--cs-accent)]" aria-hidden /> {t("qbw.title")}
-        </h1>
-        <p className="cs-sub cs-hero-sub max-w-3xl">{t("qbw.sub")}</p>
-      </header>
-
       {/* Ringkasan: angka nyata dari API */}
       <section className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-5" aria-label={t("qbw.title")}>
         <Stat icon={ClipboardList} label={t("qbw.statQuestions")} value={sum ? sum.total_questions.toLocaleString(INTL_LOCALE[locale]) : null} sub={sum ? t("qbw.statFiles", { n: sum.total_records }) : undefined} />

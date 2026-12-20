@@ -230,7 +230,7 @@ export function KanjiDetailPage() {
   }
 
   return (
-    <div className="space-y-5 pt-20 sm:pt-28 lg:pt-[clamp(6rem,10vw,9rem)]" data-testid="vk-kanji-detail">
+    <div className="space-y-5" data-testid="vk-kanji-detail">
       <Back />
       <section className="bg-card grid gap-5 rounded-3xl border p-5 sm:p-6 lg:grid-cols-[auto_1fr_auto]">
         <div className="flex flex-col items-center gap-3">
@@ -413,7 +413,7 @@ export function WordDetailPage() {
 
   const kanji = [...new Set([...w.term].filter((c) => KANJI.test(c)))];
   return (
-    <div className="space-y-5 pt-20 sm:pt-28 lg:pt-[clamp(6rem,10vw,9rem)]" data-testid="vk-word-detail">
+    <div className="space-y-5" data-testid="vk-word-detail">
       <Back />
       <section className="bg-card grid gap-5 rounded-3xl border p-5 sm:p-6 lg:grid-cols-[auto_1fr_auto]">
         <div className="flex flex-col items-center gap-3 lg:min-w-48">
