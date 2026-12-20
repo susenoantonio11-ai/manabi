@@ -3,6 +3,8 @@ import os
 os.environ["DATABASE_URL"] = os.environ.get(
     "TEST_DATABASE_URL", "postgresql+psycopg://jlpt:jlpt_dev_password@localhost:5432/jlpt_n1_test")
 os.environ["ENVIRONMENT"] = "test"
+# Gerbang Student Portal dimatikan untuk tes lama, diuji khusus di test_student_portal.py
+os.environ.setdefault("STUDENT_PORTAL_GATE", "false")
 
 import pytest  # noqa: E402
 from alembic import command  # noqa: E402

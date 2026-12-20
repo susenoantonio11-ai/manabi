@@ -4386,20 +4386,26 @@
       "accompany": "継続的に学習に伴走"
     },
     "login": {
-      "title": "Student Portal ログイン",
-      "subtitle": "MANABIアカウントで、すべての教材と学習機能にアクセスできます。",
+      "title": "学生ポータル ログイン",
+      "subtitle": "学籍番号と学生ポータル用パスワードでログインします。",
       "submit": "ログイン",
-      "noAccount": "まだ学生アカウントをお持ちでないですか？",
-      "register": "学生アカウントを登録",
-      "idLabel": "MANABIアカウントのメール",
-      "passwordLabel": "パスワード"
+      "register": "学籍番号を登録",
+      "idLabel": "学籍番号（例 MNB-26-00001）",
+      "passwordLabel": "学生ポータル用パスワード",
+      "idRequired": "学籍番号を入力してください",
+      "hintNoId": "このアカウントにはまだ学籍番号がありません。学籍番号を登録すると全ての学習機能が使えます。",
+      "hintEnrolled": "このアカウントは学生として登録済みです（{id}）。学習機能を使うには学生ポータルにログインしてください。",
+      "forgotInfo": "学生ポータル用パスワードを忘れた場合は MANABI 管理者に連絡してください。"
     },
     "welcome": {
-      "kicker": "おかえりなさい、",
+      "kicker": "Welcome Student,",
       "subtitle": "MANABIで学びの旅を続けましょう。",
       "continue": "学習を続ける",
       "journey": "My Journeyを開く",
-      "mock": "Mock Exam Center"
+      "mock": "Mock Exam Center",
+      "target": "目標 {level}",
+      "admin": "MANABI 管理者",
+      "signOut": "学生ポータルからログアウト"
     },
     "shortcut": {
       "studio": {
@@ -4420,16 +4426,50 @@
       "all": "すべて見る",
       "new": "新着",
       "item": "新しい教材：{title}",
-      "guest": "ログインするとMANABIの新着教材のお知らせが表示されます。",
+      "guest": "学生ポータルにログインすると MANABI の最新のお知らせが表示されます。",
       "empty": "新しく公開された教材はまだありません。"
     },
     "schedule": {
       "title": "今後の予定",
       "calendar": "カレンダーを見る",
       "tag": "セッション",
-      "guest": "ログインすると学習スケジュールが表示されます。",
+      "guest": "学生ポータルにログインすると学習スケジュールが表示されます。",
       "empty": "今後の予定はまだありません。",
       "create": "Study Plannerで作成"
+    },
+    "locked": "このコースを開くには学生ポータルにログインしてください。",
+    "gate": {
+      "title": "まず学生ポータルにログインしてください",
+      "body": "Manabi Studio・Academic・Tsunagu は、学籍番号で学生ポータルにログインした学生だけが利用できます。MANABI アカウントだけでは利用できません。",
+      "cta": "学生ポータルのログインへ"
+    },
+    "enroll": {
+      "title": "学籍番号の登録",
+      "subtitle": "学生情報を入力してください。学籍番号は自動で発行されます。",
+      "needAccount": "学籍番号は MANABI アカウントに紐づきます。先にログインまたはアカウント作成をしてから学生ポータルに戻ってください。",
+      "signIn": "MANABI にログイン",
+      "createAccount": "MANABI アカウントを作成",
+      "back": "学生ポータルのログインに戻る",
+      "name": "学生の氏名",
+      "level": "JLPT 目標",
+      "levelOption": "JLPT 目標 {level}",
+      "password": "学生ポータル用パスワードを作成",
+      "confirm": "学生ポータル用パスワード（確認）",
+      "passwordRule": "英字と数字を含む 8 文字以上",
+      "mismatch": "パスワードが一致しません",
+      "submit": "登録して学籍番号を発行",
+      "successTitle": "学籍番号を発行しました",
+      "successBody": "この学籍番号を控えてください。学生ポータルへのログイン時にポータル用パスワードと一緒に使います。",
+      "saveHint": "学籍番号は Welcome Student カードにも表示されます。",
+      "continue": "学生ポータルへ"
+    },
+    "errors": {
+      "invalid_student_credentials": "学籍番号または学生ポータル用パスワードが違います。",
+      "student_inactive": "この学籍番号は無効です。MANABI 管理者に連絡してください。",
+      "already_enrolled": "このアカウントには既に学籍番号があります。",
+      "rate_limited": "試行回数が多すぎます。しばらくしてから再試行してください。",
+      "network_error": "サーバーに接続できません。",
+      "unauthorized": "アカウントのセッションが切れました。もう一度ログインしてください。"
     }
   }
 }

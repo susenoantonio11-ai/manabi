@@ -4387,19 +4387,25 @@
     },
     "login": {
       "title": "Login Student Portal",
-      "subtitle": "Akses seluruh materi dan fitur pembelajaran dengan akun MANABI Anda.",
+      "subtitle": "Masuk dengan Student ID dan password Student Portal Anda.",
       "submit": "Login",
-      "noAccount": "Belum memiliki akun siswa?",
-      "register": "Daftar Akun Siswa",
-      "idLabel": "Email akun MANABI",
-      "passwordLabel": "Kata Sandi"
+      "register": "Daftar Student ID",
+      "idLabel": "Student ID (contoh MNB-26-00001)",
+      "passwordLabel": "Password Student Portal",
+      "idRequired": "Student ID wajib diisi",
+      "hintNoId": "Akun Anda belum punya Student ID. Daftar Student ID dulu untuk membuka seluruh fitur belajar.",
+      "hintEnrolled": "Akun Anda sudah terdaftar sebagai siswa ({id}). Login Student Portal untuk membuka fitur belajar.",
+      "forgotInfo": "Lupa password Student Portal? Hubungi admin MANABI untuk mengatur ulang."
     },
     "welcome": {
-      "kicker": "Selamat datang kembali,",
+      "kicker": "Welcome Student,",
       "subtitle": "Lanjutkan perjalanan belajar Anda bersama MANABI.",
       "continue": "Lanjutkan belajar",
       "journey": "Buka My Journey",
-      "mock": "Mock Exam Center"
+      "mock": "Mock Exam Center",
+      "target": "Target {level}",
+      "admin": "Admin MANABI",
+      "signOut": "Keluar Student Portal"
     },
     "shortcut": {
       "studio": {
@@ -4420,16 +4426,50 @@
       "all": "Lihat Semua",
       "new": "Baru",
       "item": "Materi baru: {title}",
-      "guest": "Masuk untuk melihat pengumuman materi terbaru MANABI.",
+      "guest": "Login Student Portal untuk melihat pengumuman materi terbaru MANABI.",
       "empty": "Belum ada materi baru yang dipublikasikan."
     },
     "schedule": {
       "title": "Jadwal Mendatang",
       "calendar": "Lihat Kalender",
       "tag": "Sesi",
-      "guest": "Masuk untuk melihat jadwal belajar Anda.",
+      "guest": "Login Student Portal untuk melihat jadwal belajar Anda.",
       "empty": "Belum ada jadwal mendatang.",
       "create": "Buat jadwal di Study Planner"
+    },
+    "locked": "Login Student Portal dulu untuk membuka jalur ini.",
+    "gate": {
+      "title": "Login Student Portal dulu",
+      "body": "Manabi Studio, Academic, dan Tsunagu hanya terbuka untuk siswa yang sudah login Student Portal dengan Student ID. Akun MANABI saja belum cukup.",
+      "cta": "Ke Login Student Portal"
+    },
+    "enroll": {
+      "title": "Daftar Student ID",
+      "subtitle": "Lengkapi data siswa. Student ID dibuat otomatis setelah Anda mendaftar.",
+      "needAccount": "Pendaftaran Student ID memakai akun MANABI. Masuk atau buat akun dulu, lalu kembali ke Student Portal.",
+      "signIn": "Masuk akun MANABI",
+      "createAccount": "Buat akun MANABI",
+      "back": "Kembali ke Login Student Portal",
+      "name": "Nama lengkap siswa",
+      "level": "Target JLPT",
+      "levelOption": "Target JLPT {level}",
+      "password": "Buat password Student Portal",
+      "confirm": "Ulangi password Student Portal",
+      "passwordRule": "Minimal 8 karakter dengan huruf dan angka",
+      "mismatch": "Password tidak sama",
+      "submit": "Daftar dan dapatkan Student ID",
+      "successTitle": "Student ID Anda sudah dibuat",
+      "successBody": "Simpan Student ID ini. Anda memakainya bersama password portal setiap login Student Portal.",
+      "saveHint": "Student ID juga selalu tampil di kartu Welcome Student.",
+      "continue": "Masuk Student Portal"
+    },
+    "errors": {
+      "invalid_student_credentials": "Student ID atau password Student Portal salah.",
+      "student_inactive": "Student ID ini dinonaktifkan. Hubungi admin MANABI.",
+      "already_enrolled": "Akun ini sudah punya Student ID.",
+      "rate_limited": "Terlalu banyak percobaan. Coba lagi sebentar lagi.",
+      "network_error": "Tidak dapat terhubung ke server.",
+      "unauthorized": "Sesi akun berakhir. Masuk akun MANABI lagi."
     }
   }
 }

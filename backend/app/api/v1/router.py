@@ -1,32 +1,37 @@
 from fastapi import APIRouter
 
-from app.api.v1.endpoints import ai, ai_keys, analytics, auth, choukai, collect, content_studio, dashboard, grammar, health, imports, kanji_library, learning_materials, library, media, planner, practice, question_bank, questions, study_cards, transcriptions, transcriptions_internal, documents_internal, uploads, users, vocab
+from app.api.deps import StudentGate
+
+from app.api.v1.endpoints import ai, ai_keys, analytics, auth, choukai, collect, content_studio, student_portal, dashboard, grammar, health, imports, kanji_library, learning_materials, library, media, planner, practice, question_bank, questions, study_cards, transcriptions, transcriptions_internal, documents_internal, uploads, users, vocab
 
 api_router = APIRouter()
+# Fitur belajar (Manabi Studio, Academic, Tsunagu) butuh login Student Portal. Admin selalu lolos.
+STUDENT = StudentGate
 api_router.include_router(health.router)
 api_router.include_router(auth.router)
 api_router.include_router(users.router)
 api_router.include_router(dashboard.router)
-api_router.include_router(questions.router)
-api_router.include_router(questions.notes_router)
+api_router.include_router(questions.router, dependencies=[STUDENT])
+api_router.include_router(questions.notes_router, dependencies=[STUDENT])
 api_router.include_router(imports.router)
-api_router.include_router(ai.router)
+api_router.include_router(ai.router, dependencies=[STUDENT])
 api_router.include_router(ai_keys.router)
-api_router.include_router(grammar.router)
-api_router.include_router(practice.router)
-api_router.include_router(analytics.router)
+api_router.include_router(grammar.router, dependencies=[STUDENT])
+api_router.include_router(practice.router, dependencies=[STUDENT])
+api_router.include_router(analytics.router, dependencies=[STUDENT])
 api_router.include_router(planner.router)
-api_router.include_router(study_cards.router)
+api_router.include_router(study_cards.router, dependencies=[STUDENT])
 api_router.include_router(transcriptions.router)
 api_router.include_router(transcriptions_internal.router)
 api_router.include_router(documents_internal.router)
-api_router.include_router(media.router)
-api_router.include_router(library.router)
+api_router.include_router(media.router, dependencies=[STUDENT])
+api_router.include_router(library.router, dependencies=[STUDENT])
 api_router.include_router(collect.router)
-api_router.include_router(vocab.router)
-api_router.include_router(kanji_library.router)
+api_router.include_router(vocab.router, dependencies=[STUDENT])
+api_router.include_router(kanji_library.router, dependencies=[STUDENT])
 api_router.include_router(uploads.router)
-api_router.include_router(choukai.router)
-api_router.include_router(learning_materials.router)
+api_router.include_router(choukai.router, dependencies=[STUDENT])
+api_router.include_router(learning_materials.router, dependencies=[STUDENT])
 api_router.include_router(content_studio.router)
 api_router.include_router(question_bank.router)
+api_router.include_router(student_portal.router)

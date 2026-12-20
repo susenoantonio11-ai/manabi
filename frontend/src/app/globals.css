@@ -3069,7 +3069,7 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
 .manabi-header .manabi-topbar-icon svg { width: 1.45rem; height: 1.45rem; }
 .dark .manabi-header .manabi-topbar-icon { color: var(--sp-ink); }
 .manabi-header .manabi-topbar-badge { top: 0; right: 0; background: #d7192a; }
-.manabi-header-lang { --hc-bg: transparent; --hc-bg-hover: #f6f7f9; --hc-border: transparent; --hc-text: #182033; --hc-icon: #182033; --hc-shadow: none; }
+.manabi-header-lang { --hc-height: 36px; --hc-font: 12.5px; --hc-chevron: 14px; --hc-pad-x: 10px; --hc-bg: transparent; --hc-bg-hover: #f6f7f9; --hc-border: transparent; --hc-text: #182033; --hc-icon: #182033; --hc-shadow: none; }
 .dark .manabi-header-lang { --hc-text: var(--sp-ink); --hc-icon: var(--sp-ink); --hc-bg-hover: rgb(255 255 255 / 0.06); }
 .manabi-lang[data-variant="globe"] .manabi-lang-globe { width: 1.35rem; height: 1.35rem; box-shadow: none; color: currentColor; }
 .manabi-header-lang .manabi-lang { color: #182033; }
@@ -3153,7 +3153,7 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
   background: linear-gradient(120deg, var(--sp-paper-soft), var(--sp-paper) 70%);
 }
 .sp-hero-momiji { position: absolute; top: -0.2rem; left: -0.2rem; width: 9rem; height: 7.5rem; pointer-events: none; }
-.sp-hero-books { position: relative; z-index: 1; width: 100%; max-width: 13rem; justify-self: center; margin-top: 2rem; filter: drop-shadow(0 8px 5px rgb(27 27 27 / 0.1)); }
+.sp-hero-books { position: relative; z-index: 1; width: 100%; height: auto; max-width: 13rem; justify-self: center; align-self: end; margin-bottom: 0.5rem; filter: drop-shadow(0 10px 8px rgb(27 27 27 / 0.18)); }
 .sp-hero-copy { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; min-width: 0; text-align: center; }
 .sp-eyebrow {
   display: inline-flex;
@@ -3342,3 +3342,66 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
 .manabi-header-lang .manabi-lang select { max-width: 13rem; padding-left: calc(var(--hc-pad-x) + 1.35rem + 8px); }
 .sp-schedule-copy { flex: 1; }
 @media (max-width: 640px) { .sp-schedule-row .sp-chip-soft { display: none; } }
+
+/* ===== Student Portal: login Student ID, daftar, welcome, gerbang fitur belajar ===== */
+.sp-login-loading { display: grid; place-items: center; min-height: 16rem; }
+.sp-select {
+  width: 100%;
+  height: 2.75rem;
+  padding: 0 0.9rem 0 2.6rem;
+  border: 1px solid var(--sp-line, #e3d6cf);
+  border-radius: 12px;
+  background: #fff;
+  color: #273041;
+  font-size: 0.86rem;
+  appearance: auto;
+}
+.dark .sp-select { background: rgb(255 255 255 / 0.04); color: var(--sp-ink); }
+.sp-select:focus-visible { outline: none; border-color: var(--sp-red-2); box-shadow: 0 0 0 3px rgb(189 31 45 / 0.12); }
+.sp-back { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; margin-top: 0.15rem; font-size: 0.8rem; }
+.sp-student-meta { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.1rem 0 0.3rem; }
+.sp-student-meta .sp-chip { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.25rem 0.75rem; font-size: 0.74rem; letter-spacing: 0.02em; }
+.sp-student-id {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0.2rem 0;
+  padding: 0.75rem;
+  border: 1.5px dashed var(--sp-gold, #e1b866);
+  border-radius: 14px;
+  background: rgb(233 189 112 / 0.12);
+  color: var(--sp-red-dark);
+  font-size: 1.25rem;
+  letter-spacing: 0.06em;
+}
+.sp-shortcut[data-locked] .sp-shortcut-icon { opacity: 0.55; }
+.sp-shortcut-lock { color: var(--sp-red-2); }
+.sp-gate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 34rem;
+  margin: 4rem auto;
+  padding: 2.25rem 2rem;
+  border: 1px solid rgb(201 160 140 / 0.35);
+  border-radius: 22px;
+  background: var(--card, #fff);
+  text-align: center;
+  box-shadow: 0 10px 30px rgb(120 60 50 / 0.08);
+}
+.sp-gate-icon { display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border-radius: 999px; background: rgb(215 25 32 / 0.1); color: #c9232b; }
+.sp-gate-title { margin: 1rem 0 0.4rem; font-family: var(--font-display, serif); font-size: 1.5rem; font-weight: 700; }
+.sp-gate-body { margin: 0 0 1.25rem; color: var(--muted-foreground, #5b5b66); font-size: 0.92rem; line-height: 1.55; }
+.sp-gate-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.7rem 1.4rem;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #d42a35, #a5121e);
+  color: #fff;
+  font-weight: 700;
+}
+.sp-gate-cta:hover { filter: brightness(1.06); }
+.sp-gate-cta:focus-visible { outline: 3px solid rgb(189 31 45 / 0.35); outline-offset: 2px; }

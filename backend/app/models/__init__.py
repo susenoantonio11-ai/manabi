@@ -21,3 +21,4 @@ from app.models.question_bank import (  # noqa: F401
     QuestionBankFolder, QuestionBankRecord, QuestionBankRecordQuestion, QuestionBankRevision, QuestionBankTransfer, QuestionBankTransferEvent,
 )
 from app.models.app_secret import AppSecret  # noqa: F401
+from app.models.student import StudentAccount  # noqa: F401

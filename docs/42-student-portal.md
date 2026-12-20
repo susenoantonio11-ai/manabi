@@ -50,3 +50,14 @@ Sumber: `~/Downloads/MANABI_Student_Portal_Complete_Design_Kit` (gambar acuan "S
 - Pilihan tema dipindah ke menu akun.
 - Banner kampus musim dingin (`public/portal/campus-winter.webp`) hanya di /student-portal.
 - Portal: hero Manabi Sensei, kartu login, 3 pintasan (Manabi Studio, Assessment, Tsunagu), Pengumuman (data asli dari katalog materi) dan Jadwal (data asli dari /planner).
+
+## Fase 3: Login Student Portal dengan Student ID (2026-12-20)
+
+Login Student Portal BERBEDA dari login akun MANABI (keputusan user: password khusus portal).
+
+- Akun MANABI saja tidak cukup. Tanpa login Student Portal, tiga jalur (Manabi Studio, Academic, Tsunagu) terkunci: frontend menampilkan "Login Student Portal dulu" dan backend menolak API-nya dengan 403 `student_login_required`. Admin selalu lolos. Darurat: env `STUDENT_PORTAL_GATE=false`.
+- Daftar Student ID (`POST /api/v1/student-portal/enroll`, butuh sesi akun): nama lengkap, target JLPT, password portal (min 8, huruf + angka). Student ID dibuat otomatis, format `MNB-YY-NNNNN` dari sequence Postgres. Satu akun satu Student ID.
+- Login portal (`POST /student-portal/login`): Student ID + password portal. Sekaligus membuka sesi akun pemiliknya, jadi tamu bisa langsung login dengan Student ID. Cookie httpOnly `manabi_student` (JWT tipe student, terikat user_id + student_id).
+- `GET /student-portal/me` → enrolled, signed_in, access, student. `POST /student-portal/logout` keluar portal saja. Logout akun ikut menutup sesi portal.
+- Kartu kanan portal: Login Student Portal → (Daftar Student ID → Student ID baru ditampilkan) → Welcome Student (nama, Student ID, target, keluar portal).
+- Tabel baru `student_accounts` (migrasi d4f6a8b0c2e3, hanya menambah). Lupa password portal: sementara lewat admin.

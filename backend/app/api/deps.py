@@ -61,3 +61,22 @@ def require_admin(user: CurrentUser) -> User:
 
 
 AdminUser = Annotated[User, Depends(require_admin)]
+
+
+def require_student(request: Request, user: CurrentUser, db: DbSession) -> User:
+    """Gerbang Student Portal: fitur belajar hanya untuk akun yang sedang login Student Portal.
+    Admin (pengelola konten) selalu lolos. Bisa dimatikan dengan STUDENT_PORTAL_GATE=false."""
+    from app.core.config import get_settings
+    from app.services import student_portal
+
+    if not get_settings().student_portal_gate or user.role == UserRole.ADMIN:
+        return user
+    if student_portal.student_from_token(db, request.cookies.get(student_portal.STUDENT_COOKIE), user.id) is None:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, detail={
+            "code": "student_login_required",
+            "message": "Login Student Portal dengan Student ID untuk membuka fitur belajar",
+        })
+    return user
+
+
+StudentGate = Depends(require_student)
