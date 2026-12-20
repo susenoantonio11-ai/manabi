@@ -35,7 +35,7 @@ import {
  * - Dashboard, About MANABI, dan Program sementara dikosongkan: route-nya mengarah ke Student Portal.
  * - Sensei dan Students (Tsunagu) belum punya halaman, jadi tampil sebagai "segera hadir" tanpa tautan.
  * - Content Studio dan Question Bank hanya untuk admin (UX saja, backend tetap menolak learner dengan 403).
- * - Manabi Studio berisi Course, Vocabulary, Kanji, Grammar, Reading (読解), dan Choukai.
+ * - Manabi Studio berisi Course, Vocabulary, Kanji, Grammar, Choukai, dan Membaca (読解).
  * - `match` berisi prefix route lain yang ikut membuat menu aktif. Menu yang aktif adalah yang prefix-nya
  *   paling panjang, jadi /practice/choukai menyorot Choukai, bukan Course.
  */
@@ -72,9 +72,9 @@ export const NAV: NavNode[] = [
           { id: "vocabulary", href: "/library/vocabulary", icon: BookA },
           { id: "kanji", href: "/library/kanji", icon: SquareLibrary },
           { id: "grammar", href: "/grammar", icon: Languages },
-          // Reading 読解: materi published berkategori reading dari katalog Learning Materials.
-          { id: "reading", href: "/practice/reading", icon: ScrollText },
           { id: "choukai", href: "/practice/choukai", icon: Headphones },
+          // Membaca 読解 (MANABI_Sidebar_Refresh: paling bawah): materi published berkategori reading dari katalog Learning Materials.
+          { id: "reading", href: "/practice/reading", icon: ScrollText },
         ],
       },
     ],

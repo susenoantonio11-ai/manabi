@@ -8,24 +8,28 @@ import { useI18n } from "@/lib/i18n/auth-i18n";
 export const MANABI_PORTAL_TAGLINE = "Beyond Japanese, Beyond Boundaries.";
 export const MANABI_PORTAL_TAGLINE_JA = "日本語のその先へ、もっと広い世界へ。";
 
-/** Blok merah di puncak sidebar: lambang MANABI (daun + padi emas) dan wordmark MANABI. */
+/**
+ * Header sidebar (MANABI_Sidebar_Refresh): lambang resmi MANABI (kotak merah, daun momiji putih, 学び) di kiri,
+ * garis pemisah vertikal tipis, lalu teks "Manabi". Latar putih, tanpa ornamen daun tambahan.
+ */
 export function SidebarBrand() {
   const { t } = useI18n();
   return (
-    <Link href="/student-portal" className="manabi-brand-block" aria-label={`MANABI. ${t("nav.toHome")}`} data-testid="sidebar-logo">
-      <ManabiMark className="manabi-brand-emblem" />
-      <span className="manabi-brand-word">MANABI</span>
+    <Link href="/student-portal" className="mnb-sb-brand" aria-label={`MANABI. ${t("nav.toHome")}`} data-testid="sidebar-logo">
+      <ManabiMark className="mnb-sb-brand-logo" testId="sidebar-logo-mark" />
+      <span className="mnb-sb-brand-divider" aria-hidden />
+      <span className="mnb-sb-brand-name">Manabi</span>
     </Link>
   );
 }
 
-/** Lambang + MANABI ringkas di header HP/tablet (sidebar tersembunyi). */
+/** Lambang + Manabi ringkas di header HP/tablet (sidebar tersembunyi). */
 export function HeaderBrandCompact() {
   const { t } = useI18n();
   return (
     <Link href="/student-portal" className="manabi-brand-compact lg:hidden" aria-label={`MANABI. ${t("nav.toHome")}`} data-testid="header-logo">
       <ManabiMark className="manabi-brand-compact-emblem" />
-      <span>MANABI</span>
+      <span>Manabi</span>
     </Link>
   );
 }
