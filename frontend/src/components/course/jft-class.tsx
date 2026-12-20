@@ -36,6 +36,7 @@ import {
   type KanjiLesson,
 } from "@/lib/jft-curriculum";
 import { useJftProgress } from "./jft-progress";
+import { COURSE_LABEL_JFT } from "@/lib/course-labels";
 
 const k = (key: string) => key as I18nKey;
 type Catalog = { data: LearningCatalog | null; error: boolean } | null;
@@ -210,7 +211,7 @@ export function JftClass({ def }: { def: JftClassDef }) {
   return (
     <ClassShell
       backFallback="/course/jft"
-      crumbs={[{ label: "Course", href: "/course" }, { label: "JFT Class", href: "/course/jft" }, { label: def.name }]}
+      crumbs={[{ label: "Course", href: "/course" }, { label: COURSE_LABEL_JFT, href: "/course/jft" }, { label: def.name }]}
       eyebrow="MANABI JFT · JFT-BASIC COURSE"
       title={`Class: ${def.name}`}
       titleJa={def.ja}
