@@ -5,9 +5,16 @@ import { useRouter } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
 import { userSchema, type User } from "@/lib/schemas";
 
+/**
+ * Halaman yang boleh dibuka tanpa sesi (juga didaftarkan di src/proxy.ts). Di sini sesi yang tidak valid
+ * tidak dialihkan ke /login: status menjadi "anonymous" dan halaman menampilkan kartu Login.
+ */
+export const OPEN_APP_PATHS = ["/student-portal"];
+export const isOpenAppPath = (path: string) => OPEN_APP_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
+
 type AuthState = {
   user: User | null;
-  status: "loading" | "authenticated" | "error";
+  status: "loading" | "authenticated" | "anonymous" | "error";
   error: string | null;
   reload: () => Promise<void>;
   logout: () => Promise<void>;
@@ -28,6 +35,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setError(null);
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) {
+        if (isOpenAppPath(window.location.pathname)) {
+          setUser(null);
+          setStatus("anonymous");
+          setError(null);
+          return;
+        }
         // Sesi tidak valid: bersihkan cookie penanda di server lalu ke halaman login
         await api("/auth/logout", null, { method: "POST" }).catch(() => undefined);
         // Dibaca saat runtime (bukan usePathname) agar shell aplikasi tetap bisa di-prerender

@@ -1,19 +1,21 @@
 "use client";
 
-import { Suspense, useState, type ReactNode } from "react";
-import { Menu } from "lucide-react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
+import { LogIn, Menu } from "lucide-react";
 import { CollectProvider } from "@/components/collect/collect-provider";
-import { useAuth } from "@/components/auth/auth-provider";
+import { isOpenAppPath, useAuth } from "@/components/auth/auth-provider";
 import { GlobalHeaderControls } from "@/components/common/global-header-controls";
 import { I18nProvider, useI18n } from "@/lib/i18n/auth-i18n";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Spinner } from "@/components/ui/spinner";
-import { Brand } from "./brand";
+import { BrandHeader } from "./brand";
+import { HeaderSearch } from "./header-search";
 import { MomijiLineArt } from "./momiji-line-art";
 import { SidebarNav } from "./sidebar-nav";
 import { NotificationBell } from "./notification-bell";
-import { TopbarTitle } from "./topbar-title";
 import { UserMenu } from "./user-menu";
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -24,73 +26,138 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * Shell MANABI Student Portal (paket desain Des 2026):
+ * - Header putih ramping selebar layar: lambang resmi MANABI + tagline "Beyond Japanese, Beyond Boundaries."
+ *   dan baris Jepang di bawahnya; kanan: Search, Notification, bahasa, tema, akun atau Masuk/Daftar.
+ * - Di Student Portal, panorama kampus Momiji tampil di bawah header dan sidebar menumpang di atasnya.
+ * - Sidebar bertingkat (lib/navigation.ts), di HP menjadi drawer.
+ */
 function AppShellInner({ children }: { children: ReactNode }) {
-  const { status, error, reload } = useAuth();
+  const { status } = useAuth();
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
 
   return (
     <CollectProvider>
-    <div className="flex min-h-svh">
-      <aside className="manabi-sidebar sticky top-0 isolate hidden h-svh shrink-0 flex-col overflow-x-hidden overflow-y-auto border-r lg:flex">
-        <Brand />
-        <Suspense fallback={null}>
-          <SidebarNav />
-        </Suspense>
-        {/* Ornamen momiji line-art di dasar sidebar, ikut menggulir di bawah menu sehingga tidak menutupinya */}
-        <MomijiLineArt className="manabi-sidebar-ornament" />
-      </aside>
-
-      <div className="flex min-w-0 flex-1 flex-col">
-        {/* Topbar desain Dashboard Momiji: judul halaman di kiri; notifikasi, bahasa, tema, dan akun di kanan */}
-        <header className="manabi-topbar sticky top-0 z-30 flex h-14 items-center gap-2 border-b px-4 sm:px-6">
+      <div className="manabi-app flex min-h-svh flex-col">
+        <header className="manabi-header sticky top-0 z-30" data-testid="app-header">
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="manabi-topbar-menu lg:hidden" aria-label={t("nav.openNav")}>
+              <Button variant="ghost" size="icon" className="manabi-topbar-menu shrink-0 lg:hidden" aria-label={t("nav.openNav")}>
                 <Menu className="size-5" />
               </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="manabi-sidebar w-[var(--sb-width)] gap-0 overflow-y-auto p-0">
+            <SheetContent side="left" className="manabi-sidebar manabi-sidebar-drawer w-[var(--sb-width)] gap-0 overflow-y-auto p-0">
               <SheetHeader className="sr-only">
                 <SheetTitle>{t("nav.navTitle")}</SheetTitle>
                 <SheetDescription>{t("nav.navDesc")}</SheetDescription>
               </SheetHeader>
-              <Brand />
+              {/* Di HP pemilih bahasa dan tema pindah ke sini agar header tetap ramping */}
+              <GlobalHeaderControls className="sm:hidden" />
               <Suspense fallback={null}>
                 <SidebarNav onNavigate={() => setOpen(false)} />
               </Suspense>
               <MomijiLineArt className="manabi-sidebar-ornament" />
             </SheetContent>
           </Sheet>
-          <Suspense fallback={<div className="flex-1" />}>
-            <TopbarTitle />
-          </Suspense>
-          <Suspense fallback={null}>
-            <NotificationBell />
-          </Suspense>
-          <GlobalHeaderControls />
-          <UserMenu />
+
+          <BrandHeader />
+
+          <div className="manabi-header-actions">
+            <HeaderSearch />
+            {status === "authenticated" && (
+              <Suspense fallback={null}>
+                <NotificationBell />
+              </Suspense>
+            )}
+            <span className="manabi-header-sep" aria-hidden />
+            <GlobalHeaderControls />
+            {status === "authenticated" ? (
+              <UserMenu />
+            ) : status === "anonymous" ? (
+              <Suspense fallback={null}>
+                <HeaderLogin />
+              </Suspense>
+            ) : null}
+          </div>
         </header>
 
-        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
-          {status === "loading" && (
-            <div className="text-muted-foreground flex h-64 items-center justify-center gap-2 text-sm">
-              <Spinner /> {t("nav.loadingSession")}
-            </div>
-          )}
-          {status === "error" && (
-            <div className="mx-auto mt-16 max-w-md text-center">
-              <p className="font-medium">{t("nav.sessionError")}</p>
-              <p className="text-muted-foreground mt-1 text-sm">{error}</p>
-              <Button className="mt-4" variant="outline" onClick={() => void reload()}>
-                {t("nav.retry")}
-              </Button>
-            </div>
-          )}
-          {status === "authenticated" && <div className="mx-auto w-full max-w-7xl">{children}</div>}
-        </main>
+        <Suspense fallback={null}>
+          <PortalBanner />
+        </Suspense>
+
+        <div className="manabi-body flex min-w-0 flex-1">
+          <aside className="manabi-sidebar manabi-sidebar-rail isolate hidden shrink-0 flex-col overflow-x-hidden overflow-y-auto lg:flex">
+            <Suspense fallback={null}>
+              <SidebarNav />
+            </Suspense>
+            {/* Ornamen momiji line-art di dasar sidebar, ikut menggulir di bawah menu sehingga tidak menutupinya */}
+            <MomijiLineArt className="manabi-sidebar-ornament" />
+          </aside>
+
+          <main className="manabi-main min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
+            <Suspense fallback={<Loading />}>
+              <MainContent>{children}</MainContent>
+            </Suspense>
+          </main>
+        </div>
       </div>
-    </div>
     </CollectProvider>
   );
+}
+
+function Loading() {
+  const { t } = useI18n();
+  return (
+    <div className="text-muted-foreground flex h-64 items-center justify-center gap-2 text-sm">
+      <Spinner /> {t("nav.loadingSession")}
+    </div>
+  );
+}
+
+/** Panorama kampus Momiji di bawah header, hanya di Student Portal (sidebar menumpang di atasnya lewat CSS :has). */
+function PortalBanner() {
+  const { t } = useI18n();
+  const pathname = usePathname();
+  if (pathname !== "/student-portal") return null;
+  return <div className="manabi-campus-banner" role="img" aria-label={t("portal.bannerAlt")} data-testid="campus-banner" />;
+}
+
+function HeaderLogin() {
+  const { t } = useI18n();
+  const pathname = usePathname();
+  return (
+    <Link href={`/login?next=${encodeURIComponent(pathname)}`} className="manabi-login-pill" data-testid="header-login">
+      <LogIn className="size-4" aria-hidden />
+      <span>{t("nav.loginRegister")}</span>
+    </Link>
+  );
+}
+
+/** Isi halaman sesuai status sesi. Tamu hanya boleh di halaman terbuka (Student Portal); selain itu ke /login. */
+function MainContent({ children }: { children: ReactNode }) {
+  const { status, error, reload } = useAuth();
+  const { t } = useI18n();
+  const pathname = usePathname();
+  const router = useRouter();
+  const openPath = isOpenAppPath(pathname);
+
+  useEffect(() => {
+    if (status === "anonymous" && !openPath) router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+  }, [status, openPath, pathname, router]);
+
+  if (status === "loading") return <Loading />;
+  if (status === "error")
+    return (
+      <div className="mx-auto mt-16 max-w-md text-center">
+        <p className="font-medium">{t("nav.sessionError")}</p>
+        <p className="text-muted-foreground mt-1 text-sm">{error}</p>
+        <Button className="mt-4" variant="outline" onClick={() => void reload()}>
+          {t("nav.retry")}
+        </Button>
+      </div>
+    );
+  if (status === "authenticated" || openPath) return <div className="mx-auto w-full max-w-7xl">{children}</div>;
+  return <Loading />;
 }

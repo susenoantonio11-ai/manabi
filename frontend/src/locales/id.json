@@ -667,12 +667,12 @@
     },
     "item": {
       "dashboard": "Dashboard",
-      "learning": "Learning Center",
+      "learning": "Learning",
       "exam": "Exam Center",
       "mockExam": "Mock Exam Center",
       "sensei": "Manabi Sensei",
-      "grammar": "Tata Bahasa",
-      "vocabulary": "Kosakata",
+      "grammar": "Grammar",
+      "vocabulary": "Vocabulary",
       "kanji": "Kanji",
       "questions": "Question Bank",
       "import": "Document Import",
@@ -682,7 +682,23 @@
       "settings": "Setting",
       "contentStudio": "Content Studio",
       "questionBank": "Question Bank",
-      "learningMaterials": "Learning Materials"
+      "learningMaterials": "Learning Materials",
+      "about": "About MANABI",
+      "program": "Program",
+      "studentPortal": "Student Portal",
+      "manabiStudio": "Manabi Studio",
+      "course": "Course",
+      "choukai": "Choukai",
+      "academic": "Academic",
+      "assessment": "Assessment",
+      "examClass": "Exam Class",
+      "myJourney": "My Journey",
+      "information": "Information",
+      "libraryStudio": "Library Studio",
+      "tsunagu": "Tsunagu",
+      "tsunaguSensei": "Sensei",
+      "tsunaguStudents": "Students",
+      "manabiSensei": "マナビ 先生"
     },
     "mainNav": "Navigasi utama",
     "openNav": "Buka navigasi",
@@ -700,7 +716,15 @@
     "notifEmpty": "Semua beres. Tidak ada pengingat belajar hari ini.",
     "notifSrs": "{n} item jatuh tempo untuk diulang",
     "notifMinutes": "{n} menit",
-    "notifOpenPlanner": "Buka Study Planner"
+    "notifOpenPlanner": "Buka Study Planner",
+    "soon": "Segera",
+    "search": "Cari",
+    "searchDesc": "Cari menu atau halaman MANABI",
+    "searchPlaceholder": "Cari menu dan halaman…",
+    "searchResults": "Hasil pencarian",
+    "searchEmpty": "Tidak ada menu yang cocok.",
+    "loginRegister": "Masuk / Daftar",
+    "toHome": "Ke Student Portal"
   },
   "dash": {
     "loadFail": "Gagal memuat dashboard",
@@ -4342,5 +4366,52 @@
     "historyQuestions": "{a}/{b} soal",
     "questionOne": "1 soal",
     "source_collection": "Koleksi Question Bank"
+  },
+  "portal": {
+    "pageTitle": "Student Portal",
+    "bannerAlt": "Kampus MANABI dengan menara jam, Gunung Fuji, pohon Momiji, dan prasasti batu 学び日本語学校",
+    "shortcutsLabel": "Pintasan utama",
+    "hero": {
+      "eyebrow": "Kelebihan MANABI",
+      "accent": "siap membantu Anda",
+      "rest": "mengatasi kesulitan selama belajar.",
+      "mascotAlt": "Manabi Sensei, robot asisten belajar berkimono motif Momiji",
+      "ask": "Tanya マナビ 先生"
+    },
+    "benefit": {
+      "answer": "Menjawab pertanyaan belajar",
+      "explain": "Menjelaskan materi yang sulit dipahami",
+      "practice": "Membantu latihan dan evaluasi",
+      "advice": "Memberikan saran belajar yang tepat",
+      "accompany": "Mendampingi proses belajar secara konsisten"
+    },
+    "login": {
+      "title": "Login Student Portal",
+      "subtitle": "Akses seluruh materi dan fitur pembelajaran dengan akun MANABI Anda.",
+      "submit": "Login",
+      "noAccount": "Belum memiliki akun siswa?",
+      "register": "Daftar Akun Siswa"
+    },
+    "welcome": {
+      "kicker": "Selamat datang kembali,",
+      "subtitle": "Lanjutkan perjalanan belajar Anda bersama MANABI.",
+      "continue": "Lanjutkan belajar",
+      "journey": "Buka My Journey",
+      "mock": "Mock Exam Center"
+    },
+    "shortcut": {
+      "studio": {
+        "title": "Manabi Studio",
+        "desc": "Kelas interaktif untuk belajar bahasa Jepang"
+      },
+      "assessment": {
+        "title": "Assessment",
+        "desc": "Evaluasi dan simulasi ujian (JLPT & JFT)"
+      },
+      "tsunagu": {
+        "title": "Tsunagu",
+        "desc": "Komunitas belajar, berdiskusi, dan berbagi bersama MANABI"
+      }
+    }
   }
 }

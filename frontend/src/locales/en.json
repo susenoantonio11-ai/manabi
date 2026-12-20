@@ -667,7 +667,7 @@
     },
     "item": {
       "dashboard": "Dashboard",
-      "learning": "Learning Center",
+      "learning": "Learning",
       "exam": "Exam Center",
       "mockExam": "Mock Exam Center",
       "sensei": "Manabi Sensei",
@@ -682,7 +682,23 @@
       "settings": "Setting",
       "contentStudio": "Content Studio",
       "questionBank": "Question Bank",
-      "learningMaterials": "Learning Materials"
+      "learningMaterials": "Learning Materials",
+      "about": "About MANABI",
+      "program": "Program",
+      "studentPortal": "Student Portal",
+      "manabiStudio": "Manabi Studio",
+      "course": "Course",
+      "choukai": "Choukai",
+      "academic": "Academic",
+      "assessment": "Assessment",
+      "examClass": "Exam Class",
+      "myJourney": "My Journey",
+      "information": "Information",
+      "libraryStudio": "Library Studio",
+      "tsunagu": "Tsunagu",
+      "tsunaguSensei": "Sensei",
+      "tsunaguStudents": "Students",
+      "manabiSensei": "マナビ 先生"
     },
     "mainNav": "Main navigation",
     "openNav": "Open navigation",
@@ -700,7 +716,15 @@
     "notifEmpty": "You're all caught up. No study reminders for today.",
     "notifSrs": "{n} items due for review",
     "notifMinutes": "{n} min",
-    "notifOpenPlanner": "Open Study Planner"
+    "notifOpenPlanner": "Open Study Planner",
+    "soon": "Soon",
+    "search": "Search",
+    "searchDesc": "Find a MANABI menu or page",
+    "searchPlaceholder": "Search menus and pages…",
+    "searchResults": "Search results",
+    "searchEmpty": "No matching menu.",
+    "loginRegister": "Sign in / Register",
+    "toHome": "Go to Student Portal"
   },
   "dash": {
     "loadFail": "Failed to load dashboard",
@@ -4342,5 +4366,52 @@
     "historyQuestions": "{a}/{b} questions",
     "questionOne": "1 question",
     "source_collection": "Question Bank collection"
+  },
+  "portal": {
+    "pageTitle": "Student Portal",
+    "bannerAlt": "MANABI campus with a clock tower, Mount Fuji, Momiji trees, and a stone monument carved with 学び日本語学校",
+    "shortcutsLabel": "Main shortcuts",
+    "hero": {
+      "eyebrow": "Why MANABI",
+      "accent": "is ready to help you",
+      "rest": "overcome difficulties while you study.",
+      "mascotAlt": "Manabi Sensei, a study assistant robot wearing a Momiji-patterned kimono",
+      "ask": "Ask マナビ 先生"
+    },
+    "benefit": {
+      "answer": "Answers your study questions",
+      "explain": "Explains material that is hard to grasp",
+      "practice": "Helps with practice and evaluation",
+      "advice": "Gives the right study advice",
+      "accompany": "Supports your learning consistently"
+    },
+    "login": {
+      "title": "Student Portal Login",
+      "subtitle": "Access all learning materials and features with your MANABI account.",
+      "submit": "Login",
+      "noAccount": "Don't have a student account yet?",
+      "register": "Register a Student Account"
+    },
+    "welcome": {
+      "kicker": "Welcome back,",
+      "subtitle": "Continue your learning journey with MANABI.",
+      "continue": "Continue learning",
+      "journey": "Open My Journey",
+      "mock": "Mock Exam Center"
+    },
+    "shortcut": {
+      "studio": {
+        "title": "Manabi Studio",
+        "desc": "Interactive classes for learning Japanese"
+      },
+      "assessment": {
+        "title": "Assessment",
+        "desc": "Evaluation and exam simulation (JLPT & JFT)"
+      },
+      "tsunagu": {
+        "title": "Tsunagu",
+        "desc": "Learn, discuss, and share together with MANABI"
+      }
+    }
   }
 }

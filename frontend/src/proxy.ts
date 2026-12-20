@@ -3,6 +3,12 @@ import { NextResponse, type NextRequest } from "next/server";
 // Pengecekan OPTIMISTIS saja (hanya keberadaan cookie penanda sesi). Otorisasi sebenarnya
 // dilakukan backend FastAPI di setiap request API.
 const PUBLIC_PATHS = ["/login", "/register"];
+// Bisa dibuka dengan atau tanpa sesi (Student Portal menampilkan kartu Login bila belum masuk).
+// Samakan dengan OPEN_APP_PATHS di components/auth/auth-provider.tsx.
+// Dashboard, About MANABI, dan Program sementara hanya mengalihkan ke Student Portal.
+const OPEN_PATHS = ["/student-portal", "/dashboard", "/about-manabi", "/program"];
+// Halaman utama aplikasi
+const HOME_PATH = "/student-portal";
 
 // Rahasia bersama dengan backend (server-only, JANGAN diberi prefix NEXT_PUBLIC_). Ditempelkan ke setiap
 // request /api/* yang diteruskan ke FastAPI lewat rewrites di next.config.ts, sehingga backend
@@ -30,14 +36,18 @@ export function proxy(request: NextRequest) {
 
   const hasSession = request.cookies.has("jlpt_session");
   const isPublic = PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  const isOpen = OPEN_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+
+  if (pathname === "/") return NextResponse.redirect(new URL(HOME_PATH, request.url));
+  if (isOpen) return NextResponse.next();
 
   if (!hasSession && !isPublic) {
     const url = new URL("/login", request.url);
     if (pathname !== "/") url.searchParams.set("next", pathname + search);
     return NextResponse.redirect(url);
   }
-  if (hasSession && (isPublic || pathname === "/")) {
-    return NextResponse.redirect(new URL("/dashboard", request.url));
+  if (hasSession && isPublic) {
+    return NextResponse.redirect(new URL(HOME_PATH, request.url));
   }
   return NextResponse.next();
 }

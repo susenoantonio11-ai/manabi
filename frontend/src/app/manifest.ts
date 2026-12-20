@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "MANABI",
     description: "AI-powered platform for learning Japanese and preparing for the JLPT N5 to N1",
     lang: "en",
-    start_url: "/dashboard",
+    start_url: "/student-portal",
     scope: "/",
     display: "standalone",
     background_color: "#FFF8F2",
