@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Globe } from "lucide-react";
 import { AUTH_LOCALE_LABELS, AUTH_LOCALES, useAuthI18n, type AuthLocale } from "@/lib/i18n/auth-i18n";
 
 /** Bendera bulat kecil untuk tiap bahasa (SVG sederhana, dekoratif). */
@@ -44,11 +44,11 @@ function Flag({ locale }: { locale: AuthLocale }) {
  * halaman aplikasi dan di panel login/register. <select> native supaya bisa dipakai dengan keyboard
  * dan dibacakan screen reader. Ukuran dan warna diatur token --hc-* di .manabi-header-controls.
  */
-export function LanguageSwitcher() {
+export function LanguageSwitcher({ variant = "flag" }: { variant?: "flag" | "globe" }) {
   const { locale, setLocale, t } = useAuthI18n();
   return (
-    <div className="manabi-lang">
-      <Flag locale={locale} />
+    <div className="manabi-lang" data-variant={variant}>
+      {variant === "globe" ? <Globe aria-hidden className="manabi-lang-flag manabi-lang-globe" strokeWidth={1.6} /> : <Flag locale={locale} />}
       <select
         id="login-language"
         data-testid="login-language"

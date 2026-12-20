@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronDown, LogOut, Settings } from "lucide-react";
+import { ChevronDown, LogOut, Monitor, Moon, Settings, Sun } from "lucide-react";
+import { useTheme } from "next-themes";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -11,6 +12,8 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -28,6 +31,7 @@ function useInitials() {
 function AccountItems() {
   const { user, logout } = useAuth();
   const { t } = useI18n();
+  const { theme, setTheme } = useTheme();
   return (
     <>
       <DropdownMenuLabel className="flex flex-col">
@@ -40,6 +44,21 @@ function AccountItems() {
           <Settings className="size-4" /> {t("nav.settings")}
         </Link>
       </DropdownMenuItem>
+      <DropdownMenuSeparator />
+      {/* Pilihan tema pindah ke menu akun agar header mengikuti desain Student Portal */}
+      <DropdownMenuLabel className="text-muted-foreground text-xs font-medium">{t("language.theme")}</DropdownMenuLabel>
+      <DropdownMenuRadioGroup value={theme} onValueChange={setTheme}>
+        <DropdownMenuRadioItem value="light" data-testid="theme-light">
+          <Sun className="size-4" /> {t("language.themeLight")}
+        </DropdownMenuRadioItem>
+        <DropdownMenuRadioItem value="dark" data-testid="theme-dark">
+          <Moon className="size-4" /> {t("language.themeDark")}
+        </DropdownMenuRadioItem>
+        <DropdownMenuRadioItem value="system">
+          <Monitor className="size-4" /> {t("language.themeSystem")}
+        </DropdownMenuRadioItem>
+      </DropdownMenuRadioGroup>
+      <DropdownMenuSeparator />
       <DropdownMenuItem onSelect={() => void logout()}>
         <LogOut className="size-4" /> {t("nav.logout")}
       </DropdownMenuItem>

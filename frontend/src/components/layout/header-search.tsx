@@ -70,8 +70,10 @@ export function HeaderSearch() {
       }}
     >
       <DialogTrigger asChild>
-        <button type="button" className="manabi-header-icon" aria-label={t("nav.search")} data-testid="header-search">
-          <Search className="size-[19px]" strokeWidth={1.8} aria-hidden />
+        <button type="button" className="manabi-search-pill" aria-label={t("nav.search")} data-testid="header-search">
+          <Search className="size-[18px] shrink-0" strokeWidth={2} aria-hidden />
+          <span className="manabi-search-pill-text">{t("nav.searchPlaceholder")}</span>
+          <kbd aria-hidden>⌘ K</kbd>
         </button>
       </DialogTrigger>
       <DialogContent className="manabi-search-dialog gap-0 p-0 sm:max-w-lg">

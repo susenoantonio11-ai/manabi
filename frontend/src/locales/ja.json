@@ -720,7 +720,7 @@
     "soon": "準備中",
     "search": "検索",
     "searchDesc": "MANABIのメニューやページを検索",
-    "searchPlaceholder": "メニューやページを検索…",
+    "searchPlaceholder": "メニュー・モジュール・ページを検索…",
     "searchResults": "検索結果",
     "searchEmpty": "一致するメニューはありません。",
     "loginRegister": "ログイン / 登録",
@@ -4268,7 +4268,7 @@
   },
   "lc": {
     "home": "ダッシュボード",
-    "group": "Studio Class",
+    "group": "Manabi Studio",
     "subtitle": "JLPTを学び、練習し、習得するためのあなた専用の学習スペース。",
     "tabsLabel": "学習センターのセクション",
     "tabStudy": "学習",
@@ -4390,7 +4390,9 @@
       "subtitle": "MANABIアカウントで、すべての教材と学習機能にアクセスできます。",
       "submit": "ログイン",
       "noAccount": "まだ学生アカウントをお持ちでないですか？",
-      "register": "学生アカウントを登録"
+      "register": "学生アカウントを登録",
+      "idLabel": "MANABIアカウントのメール",
+      "passwordLabel": "パスワード"
     },
     "welcome": {
       "kicker": "おかえりなさい、",
@@ -4412,6 +4414,22 @@
         "title": "Tsunagu",
         "desc": "MANABIで学び、話し合い、共有するコミュニティ"
       }
+    },
+    "news": {
+      "title": "お知らせ・情報",
+      "all": "すべて見る",
+      "new": "新着",
+      "item": "新しい教材：{title}",
+      "guest": "ログインするとMANABIの新着教材のお知らせが表示されます。",
+      "empty": "新しく公開された教材はまだありません。"
+    },
+    "schedule": {
+      "title": "今後の予定",
+      "calendar": "カレンダーを見る",
+      "tag": "セッション",
+      "guest": "ログインすると学習スケジュールが表示されます。",
+      "empty": "今後の予定はまだありません。",
+      "create": "Study Plannerで作成"
     }
   }
 }

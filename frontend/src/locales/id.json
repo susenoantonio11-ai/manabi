@@ -720,7 +720,7 @@
     "soon": "Segera",
     "search": "Cari",
     "searchDesc": "Cari menu atau halaman MANABI",
-    "searchPlaceholder": "Cari menu dan halaman…",
+    "searchPlaceholder": "Cari menu, modul, atau halaman…",
     "searchResults": "Hasil pencarian",
     "searchEmpty": "Tidak ada menu yang cocok.",
     "loginRegister": "Masuk / Daftar",
@@ -4268,7 +4268,7 @@
   },
   "lc": {
     "home": "Dashboard",
-    "group": "Studio Class",
+    "group": "Manabi Studio",
     "subtitle": "Ruang belajar personal untuk belajar, berlatih, dan menguasai JLPT.",
     "tabsLabel": "Bagian Learning Center",
     "tabStudy": "Belajar",
@@ -4390,7 +4390,9 @@
       "subtitle": "Akses seluruh materi dan fitur pembelajaran dengan akun MANABI Anda.",
       "submit": "Login",
       "noAccount": "Belum memiliki akun siswa?",
-      "register": "Daftar Akun Siswa"
+      "register": "Daftar Akun Siswa",
+      "idLabel": "Email akun MANABI",
+      "passwordLabel": "Kata Sandi"
     },
     "welcome": {
       "kicker": "Selamat datang kembali,",
@@ -4412,6 +4414,22 @@
         "title": "Tsunagu",
         "desc": "Komunitas belajar, berdiskusi, dan berbagi bersama MANABI"
       }
+    },
+    "news": {
+      "title": "Pengumuman & Informasi",
+      "all": "Lihat Semua",
+      "new": "Baru",
+      "item": "Materi baru: {title}",
+      "guest": "Masuk untuk melihat pengumuman materi terbaru MANABI.",
+      "empty": "Belum ada materi baru yang dipublikasikan."
+    },
+    "schedule": {
+      "title": "Jadwal Mendatang",
+      "calendar": "Lihat Kalender",
+      "tag": "Sesi",
+      "guest": "Masuk untuk melihat jadwal belajar Anda.",
+      "empty": "Belum ada jadwal mendatang.",
+      "create": "Buat jadwal di Study Planner"
     }
   }
 }
