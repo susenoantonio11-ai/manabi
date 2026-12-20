@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { useId } from "react";
 import { cn } from "@/lib/utils";
 
 /**
@@ -36,17 +37,18 @@ export function ManabiMark({ className, title, testId }: { className?: string; t
 }
 
 /** Garis aksen merah melengkung di bawah wordmark (dekorasi, bukan teks). */
-function WordmarkAccent() {
+export function WordmarkAccent({ className = "manabi-logo-accent" }: { className?: string } = {}) {
+  const gid = `mnb-accent-${useId().replace(/:/g, "")}`;
   return (
-    <svg className="manabi-logo-accent" viewBox="0 0 900 40" preserveAspectRatio="none" aria-hidden focusable="false">
+    <svg className={className} viewBox="0 0 900 40" preserveAspectRatio="none" aria-hidden focusable="false">
       <defs>
-        <linearGradient id="mnb-accent" x1="0" y1="0" x2="1" y2="0">
+        <linearGradient id={gid} x1="0" y1="0" x2="1" y2="0">
           <stop offset="0" stopColor="#A80F1C" />
           <stop offset="0.5" stopColor="#D71928" />
           <stop offset="1" stopColor="#A80F1C" />
         </linearGradient>
       </defs>
-      <path d="M10 4 C300 40 600 40 890 4 C600 30 300 30 10 4 Z" fill="url(#mnb-accent)" />
+      <path d="M10 4 C300 40 600 40 890 4 C600 22 300 22 10 4 Z" fill={`url(#${gid})`} />
     </svg>
   );
 }

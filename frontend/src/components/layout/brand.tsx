@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { MANABI_TAGLINE, MANABI_TAGLINE_JA, ManabiMark } from "@/components/brand/manabi-logo";
+import { MANABI_TAGLINE, MANABI_TAGLINE_JA, ManabiMark, WordmarkAccent } from "@/components/brand/manabi-logo";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 
 /** Tagline resmi Student Portal. Baris Jepang selalu di bawahnya dengan ukuran lebih kecil. */
@@ -20,7 +20,10 @@ export function SidebarBrand() {
       <span className="mnb-sb-brand-row">
         <ManabiMark className="mnb-sb-brand-logo" testId="sidebar-logo-mark" />
         <span className="mnb-sb-brand-divider" aria-hidden />
-        <span className="mnb-sb-brand-name">MANABI</span>
+        <span className="mnb-sb-brand-word">
+          <span className="mnb-sb-brand-name">MANABI</span>
+          <WordmarkAccent className="mnb-sb-brand-accent" />
+        </span>
       </span>
       <span className="mnb-sb-brand-tagline" data-testid="sidebar-tagline">
         <span className="mnb-sb-brand-tagline-en">{MANABI_PORTAL_TAGLINE}</span>
