@@ -4600,7 +4600,7 @@
   },
   "jft": {
     "heroDesc": "日本での生活や職場で使う実用的な日本語を中心に、JFT-Basic合格を目指すプログラムです。",
-    "statProgress": "学習進捗（JFTクラス）",
+    "statProgress": "学習進捗",
     "statModules": "モジュール数",
     "statModulesNote": "学習の柱",
     "statMeetings": "レッスン数",

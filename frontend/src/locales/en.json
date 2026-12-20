@@ -4600,7 +4600,7 @@
   },
   "jft": {
     "heroDesc": "A JFT-Basic exam preparation program focused on practical Japanese for daily life and the workplace in Japan.",
-    "statProgress": "Learning Progress (JFT Class)",
+    "statProgress": "Learning Progress",
     "statModules": "Total Modules",
     "statModulesNote": "Learning focuses",
     "statMeetings": "Total Lessons",

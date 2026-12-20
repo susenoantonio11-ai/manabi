@@ -3520,6 +3520,8 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgb(199 25 3
 .manabi-course-card.is-wide .manabi-course-card__text { max-width: 60%; }
 /* Judul program sengaja TANPA ikon dekoratif di kiri/kanan */
 .manabi-course-card h2 { margin: 0; color: var(--mc-ink); font-family: var(--font-serif-latin, Georgia), "Times New Roman", serif; font-size: clamp(1.35rem, 1.9vw, 1.85rem); font-weight: 700; line-height: 1.05; letter-spacing: -0.01em; }
+/* Nama program panjang (Persiapan & Simulasi Ujian JFT/JLPT, aturan merek) tetap 2 baris rapi */
+.manabi-course-card h2.is-long { font-size: clamp(1.15rem, 1.45vw, 1.5rem); line-height: 1.1; }
 .manabi-course-card__jp { margin: 0.3rem 0 0.45rem; color: var(--mc-ink); font-family: var(--font-serif-jp), "Hiragino Mincho ProN", "Yu Mincho", serif; font-size: 1rem; font-weight: 700; letter-spacing: 0.06em; }
 .manabi-course-card__description { margin: 0; color: var(--mc-text); font-size: 0.82rem; line-height: 1.42; text-shadow: 0 0 6px rgb(var(--mc-fade)), 0 0 2px rgb(var(--mc-fade)); }
 .manabi-course-card__footer { position: relative; z-index: 1; display: flex; align-items: center; gap: 0.75rem; min-height: 2.9rem; padding: 0.45rem 0.75rem 0.45rem 1.1rem; border-top: 1px solid var(--mc-line); background: var(--mc-card); color: var(--mc-ink); font-size: 0.8rem; font-weight: 600; }

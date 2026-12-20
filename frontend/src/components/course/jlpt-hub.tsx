@@ -31,6 +31,7 @@ import {
   type JlptHistory,
   type JlptOverview,
 } from "@/lib/jlpt-schemas";
+import { COURSE_LABEL_JLPT } from "@/lib/course-labels";
 
 const k = (key: string) => key as I18nKey;
 const LEVELS = [5, 4, 3, 2, 1] as const;
@@ -152,7 +153,7 @@ export function JlptHub() {
         <nav aria-label="Breadcrumb" className="mcl-crumb-list">
           <Link href="/course">Course</Link>
           <span aria-hidden>›</span>
-          <strong aria-current="page">JLPT</strong>
+          <strong aria-current="page">{COURSE_LABEL_JLPT}</strong>
         </nav>
         <button
           type="button"
