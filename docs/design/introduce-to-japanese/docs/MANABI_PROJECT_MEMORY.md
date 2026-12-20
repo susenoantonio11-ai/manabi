@@ -50,3 +50,4 @@ Keep these requirements in this file and reference them from the root `CLAUDE.md
 - Assets: `frontend/public/brand/manabi-sensei-holding-book.webp` (full figure) and `frontend/public/brand/manabi-sensei-holding-book-icon.webp` (square icon). Use them through `MANABI_SENSEI` in `frontend/src/lib/brand-assets.ts` on every page (Why MANABI card, class Chat tool, avatars, future chat entries).
 - The old finger-only robot is retired. Do not redraw the mascot.
 - No sakura decoration on touched UI; momiji only.
+- 2026-12-20: the official MANABI emblem is again the OLD red rounded square with a white momiji leaf and 学び (`public/brand/manabi-mark.svg`, old favicon set). It replaces the maple + gold wheat emblem from PR 109, which is removed. Sidebar follows `docs/design/sidebar-refresh` (white, black text, no item icons, emblem | divider | Manabi).

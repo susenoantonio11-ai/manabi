@@ -11,9 +11,10 @@ import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 const OPEN_STORAGE_KEY = "manabi.sidebar.tree";
 
 /**
- * Sidebar MANABI Student Portal: Dashboard, About MANABI, Program, Learning (Student Portal, Manabi Studio),
- * Academic (Assessment, My Journey, Information, Question Bank, Library Studio), Tsunagu, lalu Setting.
- * Grup bertingkat bisa dilipat (tombol asli dengan aria-expanded). Grup yang memuat route aktif dibuka otomatis.
+ * Sidebar MANABI (MANABI_Sidebar_Refresh, 20 Des 2026): putih bersih, teks hitam, tanpa ikon pada item.
+ * Dashboard, About MANABI, Program di atas; lalu seksi Learning, Academic, Tsunagu sebagai judul (tidak dilipat);
+ * Manabi Studio dan Assessment bisa dilipat (tombol asli dengan aria-expanded); Setting paling bawah.
+ * Grup yang memuat route aktif dibuka otomatis. Merah hanya aksen garis kiri item aktif.
  */
 export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
@@ -60,15 +61,28 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
 
   const label = (n: NavNode) => t(`nav.item.${n.id}` as I18nKey);
 
-  const leaf = (n: NavNode, depth: number) => {
-    const Icon = n.icon;
-    const cls = `manabi-sidebar-item group manabi-sidebar-depth-${depth}`;
+  /** Label item. Membaca selalu disertai 読解 kecil, kecuali bahasa Jepang (labelnya sudah 読解). */
+  const text = (n: NavNode) => {
+    const l = label(n);
+    return (
+      <span className="mnb-sb-label" lang={n.id === "manabiSensei" ? "ja" : undefined}>
+        {l}
+        {n.id === "reading" && l !== "読解" && (
+          <span className="mnb-sb-hint" lang="ja">
+            読解
+          </span>
+        )}
+      </span>
+    );
+  };
+
+  const leaf = (n: NavNode, sub: boolean) => {
+    const cls = `mnb-sb-link${sub ? " mnb-sb-link-sub" : ""}`;
     if (n.soon || !n.href) {
       return (
-        <div key={n.id} className={`${cls} manabi-sidebar-soon`} aria-disabled="true" data-testid={`nav-${n.id}`}>
-          <Icon className="manabi-sidebar-icon shrink-0" strokeWidth={1.7} aria-hidden />
-          <span className="flex-1 truncate">{label(n)}</span>
-          <span className="manabi-sidebar-chip manabi-sidebar-chip-soon">{t("nav.soon")}</span>
+        <div key={n.id} className={`${cls} mnb-sb-soon`} aria-disabled="true" data-testid={`nav-${n.id}`}>
+          {text(n)}
+          <span className="mnb-sb-chip">{t("nav.soon")}</span>
         </div>
       );
     }
@@ -83,46 +97,52 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
         data-testid={`nav-${n.id}`}
         className={cls}
       >
-        <Icon className="manabi-sidebar-icon shrink-0" strokeWidth={1.7} aria-hidden />
-        <span className="flex-1 truncate" lang={n.id === "manabiSensei" ? "ja" : undefined}>
-          {label(n)}
-        </span>
-        {n.badge && <span className="manabi-sidebar-chip">{n.badge}</span>}
+        {text(n)}
+        {n.badge && <span className="mnb-sb-chip">{n.badge}</span>}
       </Link>
     );
   };
 
-  const group = (g: NavNode, depth: number) => {
+  /** Grup yang bisa dilipat (Manabi Studio, Assessment). */
+  const group = (g: NavNode) => {
     const expanded = !!open[g.id];
-    const Icon = g.icon;
     const panelId = `nav-group-${g.id}`;
     return (
-      <div key={g.id} className={`manabi-sidebar-group manabi-sidebar-depth-${depth}`} data-testid={`nav-group-${g.id}`}>
+      <div key={g.id} className="mnb-sb-group" data-testid={`nav-group-${g.id}`}>
         <button
           type="button"
-          className={`manabi-sidebar-toggle manabi-sidebar-toggle-${depth}`}
+          className="mnb-sb-toggle"
           aria-expanded={expanded}
           aria-controls={panelId}
           data-has-active={containsActive(g, activeId)}
           onClick={() => toggle(g.id)}
         >
-          <Icon className="manabi-sidebar-icon shrink-0" strokeWidth={1.8} aria-hidden />
-          <span className="flex-1 truncate text-left">{label(g)}</span>
-          <ChevronDown className="manabi-sidebar-chevron size-4 shrink-0" aria-hidden />
+          <span className="mnb-sb-label">{label(g)}</span>
+          <ChevronDown className="mnb-sb-chevron" aria-hidden />
         </button>
-        <div id={panelId} className="manabi-sidebar-subnav" hidden={!expanded}>
-          {g.children!.map((c) => node(c, depth + 1))}
+        <div id={panelId} className="mnb-sb-submenu" hidden={!expanded}>
+          {g.children!.map((c) => (c.children ? group(c) : leaf(c, true)))}
         </div>
       </div>
     );
   };
 
-  const node = (n: NavNode, depth: number) => (n.children ? group(n, depth) : leaf(n, depth));
+  /** Seksi utama (Learning, Academic, Tsunagu): judul tetap, isinya selalu tampil. */
+  const section = (s: NavNode) => (
+    <section key={s.id} className="mnb-sb-section" aria-labelledby={`nav-section-${s.id}`} data-testid={`nav-section-${s.id}`}>
+      <h3 id={`nav-section-${s.id}`} className="mnb-sb-heading">
+        {label(s)}
+      </h3>
+      {s.children!.map((c) => (c.children ? group(c) : leaf(c, false)))}
+    </section>
+  );
 
+  const top = nav.filter((n) => !n.children);
   return (
-    <nav aria-label={t("nav.mainNav")} className="manabi-sidebar-nav">
-      {nav.map((n) => (n.children ? node(n, 0) : <div key={n.id} className="manabi-sidebar-single">{leaf(n, 0)}</div>))}
-      <div className="manabi-sidebar-single manabi-sidebar-settings">{leaf(NAV_SETTINGS, 0)}</div>
+    <nav aria-label={t("nav.mainNav")} className="mnb-sb-nav">
+      <div className="mnb-sb-main">{top.map((n) => leaf(n, false))}</div>
+      {nav.filter((n) => n.children).map(section)}
+      <section className="mnb-sb-section mnb-sb-settings">{leaf(NAV_SETTINGS, false)}</section>
     </nav>
   );
 }

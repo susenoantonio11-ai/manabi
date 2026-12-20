@@ -37,7 +37,7 @@ async function login(ctxOpts) {
   for (const s of ["Study Progress", "Overall Accuracy", "Study Streak", "Daily Target", "Weekly Activity", "Performance by Category", "Start Learning", "Exam Score", "Mock Exam Score", "Study Schedule"])
     check(`bagian "${s}" ada`, await p.getByText(s, { exact: true }).first().isVisible());
   check("tidak ada Question Bank Progress", (await p.getByText(/question bank progress/i).count()) === 0);
-  check("wordmark sidebar MANABI", (await p.locator(".manabi-sidebar .manabi-logo-name").innerText()).trim() === "MANABI");
+  check("wordmark sidebar Manabi", (await p.locator(".manabi-sidebar .mnb-sb-brand-name").innerText()).trim() === "Manabi");
   check("logo sidebar memakai lambang resmi MANABI", ((await p.getByTestId("sidebar-logo-mark").getAttribute("src")) ?? "").includes("manabi-mark.svg"));
   const bg = await p.evaluate(() => [".manabi-sidebar", ".manabi-topbar", ".manabi-home .md-stat", ".manabi-home .md-panel", ".md-linkcard:not(.is-featured)"].map((s) => getComputedStyle(document.querySelector(s)).backgroundColor));
   check("sidebar, topbar, kartu putih", bg.every((c) => c === "rgb(255, 255, 255)" || c.startsWith("linear")), bg.join(" "));

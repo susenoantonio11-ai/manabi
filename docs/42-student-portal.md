@@ -45,7 +45,7 @@ penyempurnaan di `docs/design/student-portal-package/` (master prompt, mockup, a
 
 Sumber: `~/Downloads/MANABI_Student_Portal_Complete_Design_Kit` (gambar acuan "Snowy MANABI Student Portal Panorama").
 
-- Lambang baru (daun maple merah dengan 学び + karangan gandum emas) dipakai di semua tempat: `public/brand/manabi-emblem.webp`, favicon, ikon PWA, og-image.
+- ~~Lambang baru (daun maple merah dengan 学び + karangan gandum emas)~~ dibatalkan 2026-12-20: lambang lama (kotak merah, daun putih, 学び, `public/brand/manabi-mark.svg`) kembali dipakai di sidebar, login, favicon, ikon PWA, og-image. Lihat bagian Sidebar Refresh.
 - Sidebar setinggi layar dengan blok merek merah di atas; header berisi tagline, kolom cari berbentuk pill (⌘K), lonceng, bahasa (ikon globe), akun atau tombol Masuk.
 - Pilihan tema dipindah ke menu akun.
 - Banner kampus musim dingin (`public/portal/campus-winter.webp`) hanya di /student-portal.
@@ -68,3 +68,14 @@ Login Student Portal BERBEDA dari login akun MANABI (keputusan user: password kh
 - Email pengirim diatur admin di Setting, kartu "Email pengirim (admin)": server SMTP, port, keamanan (SSL 465 / STARTTLS 587), username, password, alamat dan nama pengirim. Disimpan terenkripsi di `app_secrets` (`mail.smtp_config`, `mail.smtp_password`), password tidak pernah dikembalikan. Tombol kirim email uji ke akun admin. API: `GET/PUT/DELETE /admin/mail`, `POST /admin/mail/test`. Cadangan env: `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL`, `SMTP_FROM_NAME`.
 - Bila email pengirim belum diatur, pendaftaran tetap jalan dan Student ID hanya tampil di layar.
 - Hasil kirim tercatat di audit log (`student.id_email_sent` / `student.id_email_failed`).
+
+## Sidebar Refresh (2026-12-20)
+
+Sumber: `~/Downloads/MANABI_Sidebar_Refresh`, disalin ke `docs/design/sidebar-refresh`.
+
+- Lambang lama kembali (antonio tidak setuju lambang daun + padi emas). `manabi-emblem.webp/png` dihapus, favicon, ikon PWA, apple-touch dan og-image dikembalikan ke versi sebelum PR 109, `favicon.svg` dipasang lagi di head dan manifest.
+- Sidebar putih 260px: header lambang | garis | "Manabi", tanpa blok merah dan tanpa ornamen daun di bawah.
+- Item tanpa ikon, teks hitam. Item aktif: garis kiri merah 4px + latar merah sangat lembut, teks tetap hitam (aturan semua teks hitam).
+- Learning, Academic, Tsunagu menjadi judul seksi (tidak dilipat). Manabi Studio dan Assessment tetap bisa dilipat, grup yang memuat halaman aktif terbuka otomatis.
+- Membaca (読解) dipindah ke paling bawah Manabi Studio, route yang sudah ada `/practice/reading`. Label EN/ID menampilkan 読解 kecil di sebelahnya.
+- Route, deteksi aktif, role admin (Content Studio, Question Bank) dan label multibahasa tidak berubah.

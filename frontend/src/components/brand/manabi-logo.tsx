@@ -3,13 +3,13 @@ import { cn } from "@/lib/utils";
 
 /**
  * Identitas resmi MANABI (satu-satunya komponen logo di aplikasi).
- * - Lambang (sejak 20 Des 2026, dipilih antonio dari MANABI_Student_Portal_Complete_Design_Kit): daun momiji
- *   merah dengan 学び dan karangan padi emas, latar transparan (public/brand/manabi-emblem.webp).
- *   Lambang lama (kotak merah, public/brand/manabi-mark.svg) tidak dipakai lagi.
- * - Wordmark hanya "MANABI". Tagline 学び続ける、成長する hanya tampil bila diminta (tagline={true}).
+ * - Lambang resmi (dipulihkan 20 Des 2026 atas permintaan antonio, menggantikan lambang daun + padi emas):
+ *   kotak merah membulat dengan daun momiji putih dan 学び di tengah, public/brand/manabi-mark.svg.
+ *   Jangan diganti dengan lambang lain atau digambar ulang.
+ * - Logo horizontal: simbol, garis pemisah tipis, MANABI (serif) dan tagline 学び続ける、成長する.
  * Ukuran diatur token --mnb-* di .manabi-logo (globals.css), varian sm/md/lg, dan responsif.
  */
-export const MANABI_MARK_SRC = "/brand/manabi-emblem.webp";
+export const MANABI_MARK_SRC = "/brand/manabi-mark.svg";
 export const MANABI_TAGLINE = "学び続ける、成長する";
 
 type LogoSize = "sm" | "md" | "lg";
@@ -21,8 +21,8 @@ export function ManabiMark({ className, title, testId }: { className?: string; t
       src={MANABI_MARK_SRC}
       alt={title ?? ""}
       aria-hidden={title ? undefined : true}
-      width={350}
-      height={300}
+      width={100}
+      height={100}
       decoding="async"
       data-testid={testId}
       className={cn("manabi-logo-mark", className)}
@@ -32,9 +32,9 @@ export function ManabiMark({ className, title, testId }: { className?: string; t
 
 export function ManabiLogo({
   size = "md",
-  tagline = false,
+  tagline = true,
   href,
-  label = "MANABI",
+  label = "MANABI, 学び続ける、成長する",
   className,
   testId = "manabi-logo",
 }: {

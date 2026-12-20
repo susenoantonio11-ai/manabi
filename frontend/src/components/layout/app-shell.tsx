@@ -16,7 +16,6 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTr
 import { Spinner } from "@/components/ui/spinner";
 import { HeaderBrandCompact, HeaderTagline, SidebarBrand } from "./brand";
 import { HeaderSearch } from "./header-search";
-import { MomijiLineArt } from "./momiji-line-art";
 import { SidebarNav } from "./sidebar-nav";
 import { NotificationBell } from "./notification-bell";
 import { UserMenu } from "./user-menu";
@@ -31,7 +30,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
 /**
  * Shell MANABI Student Portal (MANABI_Student_Portal_Complete_Design_Kit, Des 2026):
- * - Sidebar 224px dari atas sampai bawah layar: blok merah lambang + MANABI, menu bertingkat (lib/navigation.ts).
+ * - Sidebar putih 260px dari atas sampai bawah layar (MANABI_Sidebar_Refresh): lambang resmi | Manabi,
+ *   seksi Learning/Academic/Tsunagu/Settings tanpa ikon, Manabi Studio dan Assessment bisa dilipat (lib/navigation.ts).
  * - Header 64px di kanan sidebar: tagline, kolom Search, Notification, bahasa (globe), akun atau Masuk/Daftar.
  *   Tema terang/gelap ada di menu akun.
  * - Di Student Portal, panorama kampus musim dingin (Momiji kiri, Sakura kanan) menyambung tepat di bawah header.
@@ -44,13 +44,12 @@ function AppShellInner({ children }: { children: ReactNode }) {
   return (
     <CollectProvider>
       <div className="manabi-app flex min-h-svh">
-        {/* Sidebar penuh dari atas sampai bawah layar: blok merah lambang, menu bertingkat, ornamen */}
-        <aside className="manabi-sidebar manabi-sidebar-rail isolate hidden shrink-0 flex-col overflow-x-hidden overflow-y-auto lg:flex">
+        {/* Sidebar putih penuh dari atas sampai bawah layar (MANABI_Sidebar_Refresh): lambang resmi, menu tanpa ikon */}
+        <aside className="manabi-sidebar manabi-sidebar-rail mnb-sb isolate hidden shrink-0 flex-col overflow-x-hidden overflow-y-auto lg:flex">
           <SidebarBrand />
           <Suspense fallback={null}>
             <SidebarNav />
           </Suspense>
-          <MomijiLineArt className="manabi-sidebar-ornament" />
         </aside>
 
         <div className="manabi-column flex min-w-0 flex-1 flex-col">
@@ -61,7 +60,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
                   <Menu className="size-5" />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="left" className="manabi-sidebar manabi-sidebar-drawer w-[var(--sb-width)] gap-0 overflow-y-auto p-0">
+              <SheetContent side="left" className="manabi-sidebar manabi-sidebar-drawer mnb-sb w-[var(--sb-width)] gap-0 overflow-y-auto p-0">
                 <SheetHeader className="sr-only">
                   <SheetTitle>{t("nav.navTitle")}</SheetTitle>
                   <SheetDescription>{t("nav.navDesc")}</SheetDescription>
@@ -74,8 +73,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
                 <Suspense fallback={null}>
                   <SidebarNav onNavigate={() => setOpen(false)} />
                 </Suspense>
-                <MomijiLineArt className="manabi-sidebar-ornament" />
-              </SheetContent>
+                    </SheetContent>
             </Sheet>
 
             <HeaderBrandCompact />

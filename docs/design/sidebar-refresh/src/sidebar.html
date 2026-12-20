@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MANABI Sidebar</title>
+  <link rel="stylesheet" href="sidebar.css" />
+</head>
+<body>
+  <aside class="manabi-sidebar" aria-label="Navigasi utama MANABI">
+    <div class="sidebar-brand">
+      <!-- Ganti path ini dengan aset logo MANABI pilihan Anda -->
+      <img src="/assets/manabi-logo.png" alt="Logo MANABI" class="brand-logo" />
+      <span class="brand-divider" aria-hidden="true"></span>
+      <span class="brand-name">Manabi</span>
+    </div>
+
+    <nav class="sidebar-navigation">
+      <div class="nav-main">
+        <a href="/dashboard">Dashboard</a>
+        <a href="/about">About MANABI</a>
+        <a href="/program">Program</a>
+      </div>
+
+      <section class="nav-section">
+        <h3>Learning</h3>
+        <a class="nav-active" href="/student-portal" aria-current="page">Student Portal</a>
+        <details open>
+          <summary>Manabi Studio</summary>
+          <div class="nav-submenu">
+            <a href="/course">Course</a>
+            <a href="/vocabulary">Vocabulary</a>
+            <a href="/kanji">Kanji</a>
+            <a href="/grammar">Grammar</a>
+            <a href="/choukai">Choukai</a>
+            <a href="/reading">Membaca <span lang="ja">読解</span></a>
+          </div>
+        </details>
+      </section>
+
+      <section class="nav-section">
+        <h3>Academic</h3>
+        <details>
+          <summary>Assessment</summary>
+          <div class="nav-submenu">
+            <a href="/exam-class">Exam Class</a>
+            <a href="/mock-exam">Mock Exam Center</a>
+          </div>
+        </details>
+        <a href="/journey">My Journey</a>
+        <a href="/information">Information</a>
+        <a href="/content-studio">Content Studio</a>
+        <a href="/question-bank">Question Bank</a>
+        <a href="/library-studio">Library Studio</a>
+      </section>
+
+      <section class="nav-section">
+        <h3>Tsunagu</h3>
+        <a href="/sensei">Sensei</a>
+        <a href="/students">Students</a>
+        <a href="/manabi-sensei" lang="ja">マナビ先生</a>
+      </section>
+
+      <section class="nav-section settings-section">
+        <a href="/settings">Setting</a>
+      </section>
+    </nav>
+  </aside>
+</body>
+</html>
