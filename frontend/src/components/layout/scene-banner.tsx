@@ -1,11 +1,11 @@
 /**
  * Banner pemandangan TETAP MANABI (keputusan user 2026-12-20, docs/47): judul halaman di kiri, setengah kanan
- * berisi gedung sekolah 学び日本語学校 dengan pohon momiji (bukan sakura). Aset resmi dari user:
- * public/portal/campus-momiji.webp (panorama penuh "MANABI Campus Momiji Background"), banner memakai potongan
- * setengah kanannya public/portal/campus-momiji-school.webp. Jangan menggambar ulang. Dipakai semua halaman Course/kelas lewat app-shell.
+ * berisi gedung sekolah 学び日本語学校 dengan pohon momiji (bukan sakura). Aset resmi dari user (2026-12-20):
+ * public/portal/campus-autumn-school.webp ("Autumn at Manabi Japanese School"). Gambar naik sampai tepi atas layar
+ * di belakang header (header transparan), bagian kanan dengan gedung sekolah selalu terlihat. Jangan menggambar ulang. Dipakai semua halaman Course/kelas lewat app-shell.
  * Semua teks hitam (aturan proyek). Tata letak simetris: tinggi tetap, teks rata kiri pada padding konten.
  */
-export const SCENE_BANNER_IMAGE = "/portal/campus-momiji-school.webp";
+export const SCENE_BANNER_IMAGE = "/portal/campus-autumn-school.webp";
 
 export function SceneBanner({
   eyebrow,

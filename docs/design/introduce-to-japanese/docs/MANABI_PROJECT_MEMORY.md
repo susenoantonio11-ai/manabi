@@ -54,3 +54,4 @@ Keep these requirements in this file and reference them from the root `CLAUDE.md
 - 2026-12-20 (docs/47): FIXED scene banner template for every page with scenery = `SceneBanner` (title left, right half of the official autumn campus `public/portal/campus-momiji.webp` with the school building and momiji, crop `campus-momiji-school.webp`). The winter/sakura panorama is retired.
 - 2026-12-20: layouts must be precise, never tilted or misaligned, especially top panels (shared 1rem grid, equal card heights, shared baselines).
 - 2026-12-20: the header has no tagline next to the search; the tagline lives only in the sidebar lockup.
+- 2026-12-20 21:27 WIB (docs/47, replaces the earlier banner note): the scene banner uses `public/portal/campus-autumn-school.webp` ("Autumn at Manabi Japanese School") and reaches the top of the screen behind a transparent header; no separate white top panel.
