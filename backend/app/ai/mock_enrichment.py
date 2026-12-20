@@ -99,6 +99,19 @@ def mock_grammar_enrichment(user_content: str):
 
 
 def mock_for(schema, user_content: str):
+    from app.ai.study_reader import ComprehensiveExplanation, GrammarPoint, ReaderTranslation, VocabPoint
+    if schema is ReaderTranslation:
+        body = user_content.split("<sentences>", 1)[-1].rsplit("</sentences>", 1)[0]
+        n = len([x for x in body.splitlines() if x.strip()])
+        return ReaderTranslation(translations=[f"[MOCK] Terjemahan kalimat {i + 1}." for i in range(n)])
+    if schema is ComprehensiveExplanation:
+        return ComprehensiveExplanation(
+            summary="[MOCK] Ringkasan isi teks.", question_type="[MOCK] 内容理解（短文）",
+            grammar=[GrammarPoint(pattern="〜ため", meaning="[MOCK] karena", in_text="しょうしつのため",
+                                  explanation="[MOCK] Menyatakan alasan.")],
+            vocabulary=[VocabPoint(word="図書館", reading="としょかん", meaning="[MOCK] perpustakaan")],
+            tips=["[MOCK] Baca pertanyaan dulu.", "[MOCK] Cari kata kunci di teks."],
+            strategy="[MOCK] Cocokkan pilihan dengan kalimat kedua.")
     from app.ai.collect_study import CollectStudy
     from app.ai.kanji_study import KanjiStudy
     if schema is KanjiStudy:

@@ -8,8 +8,8 @@
  * Bila AI belum diaktifkan admin, panel menampilkan status jujur, tanpa jawaban palsu.
  */
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { Loader2, MessageCircle, SendHorizontal } from "lucide-react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { Loader2, Maximize2, MessageCircle, Minimize2, PanelRightClose, PanelRightOpen, SendHorizontal, X } from "lucide-react";
 import { api } from "@/lib/api";
 import {
   aiStatusSchema,
@@ -22,6 +22,13 @@ import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 
 const k = (key: string) => key as I18nKey;
 const CTX_RE = /^\[Konteks: [^\]]*\]\n/;
+
+/**
+ * Panel chat di ClassShell (aturan user 2026-12-20): マナビ先生 hanya muncul setelah ikon Chat diklik, dengan tombol
+ * perbesar (panel lebih lebar), layar penuh, dan tutup. ClassShell menyediakan konteks ini, SenseiChat memasang tombolnya.
+ */
+export type ChatDockMode = "normal" | "wide" | "full";
+export const ChatDockContext = createContext<{ mode: ChatDockMode; setMode: (m: ChatDockMode) => void; close: () => void } | null>(null);
 
 export function SenseiChat({
   questionId,
@@ -37,6 +44,7 @@ export function SenseiChat({
   compact?: boolean;
 }) {
   const { t } = useI18n();
+  const dock = useContext(ChatDockContext);
   const [status, setStatus] = useState<AIStatus | null | "error">(null);
   const [convId, setConvId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -110,7 +118,7 @@ export function SenseiChat({
 
   return (
     <section
-      className={`mss-chat${compact ? " is-compact" : ""}`}
+      className={`mss-chat${compact ? " is-compact" : ""}${dock ? ` is-docked is-${dock.mode}` : ""}`}
       aria-label={t(k("sensei.title"))}
       data-testid="sensei-chat"
     >
@@ -127,6 +135,33 @@ export function SenseiChat({
           <h3 lang="ja">マナビ先生</h3>
           <p>{t(k("sensei.subtitle"))}</p>
         </div>
+        {dock && (
+          <div className="mss-dock-actions">
+            {dock.mode !== "full" && (
+              <button
+                type="button"
+                onClick={() => dock.setMode(dock.mode === "wide" ? "normal" : "wide")}
+                aria-label={t(k(dock.mode === "wide" ? "sensei.narrow" : "sensei.widen"))}
+                title={t(k(dock.mode === "wide" ? "sensei.narrow" : "sensei.widen"))}
+                data-testid="sensei-widen"
+              >
+                {dock.mode === "wide" ? <PanelRightClose className="size-4" aria-hidden /> : <PanelRightOpen className="size-4" aria-hidden />}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => dock.setMode(dock.mode === "full" ? "normal" : "full")}
+              aria-label={t(k(dock.mode === "full" ? "sensei.exitFull" : "sensei.fullscreen"))}
+              title={t(k(dock.mode === "full" ? "sensei.exitFull" : "sensei.fullscreen"))}
+              data-testid="sensei-fullscreen"
+            >
+              {dock.mode === "full" ? <Minimize2 className="size-4" aria-hidden /> : <Maximize2 className="size-4" aria-hidden />}
+            </button>
+            <button type="button" onClick={dock.close} aria-label={t(k("sensei.close"))} title={t(k("sensei.close"))} data-testid="sensei-close">
+              <X className="size-4" aria-hidden />
+            </button>
+          </div>
+        )}
       </header>
 
       <div className="mss-body" ref={listRef} aria-live="polite">

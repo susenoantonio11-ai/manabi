@@ -17,6 +17,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, CircleCheck, FileText, Headphones, LayoutList, Lock, PlayCircle, Target } from "lucide-react";
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
+import { SenseiChat } from "@/components/class/sensei-chat";
+import { SlideReader } from "@/components/class/slide-reader";
 import { StrokeOrder } from "@/components/cards/stroke-order";
 import { useAuth } from "@/components/auth/auth-provider";
 import { api } from "@/lib/api";
@@ -77,6 +79,8 @@ export function JftClass({ def }: { def: JftClassDef }) {
     };
   }, []);
 
+  /** Modul roadmap yang dibuka/ditutup (default: hanya modul yang sedang dipelajari). */
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const materials = <MaterialsList catalog={catalog} category={def.catalogCategory} />;
 
   const tools: ClassTool[] = [
@@ -104,14 +108,10 @@ export function JftClass({ def }: { def: JftClassDef }) {
       // eslint-disable-next-line @next/next/no-img-element -- aset resmi MANABI Sensei dari /public
       icon: <img src={MANABI_SENSEI.icon} alt="" className="mcl-sensei" width={34} height={34} />,
       content: (
-        <div className="mcl-drawer-stack">
-          {/* eslint-disable-next-line @next/next/no-img-element -- aset resmi MANABI Sensei dari /public */}
-          <img src={MANABI_SENSEI.full} alt={t(k("intro.senseiAlt"))} className="mcl-sensei-large" width={MANABI_SENSEI.fullWidth} height={MANABI_SENSEI.fullHeight} />
-          <p>{t(k("intro.chatNote"))}</p>
-          <Link href="/tutor" className="mcl-primary-btn" data-testid="class-chat-open">
-            {t(k("intro.chatOpen"))}
-          </Link>
-        </div>
+        <SenseiChat
+          context={`JFT ${def.name}${lesson ? ` · ${pick(lesson.body.title, "id")}` : ""}`}
+          suggestions={[t(k("sensei.sugExplain")), t(k("sensei.sugGrammar")), t(k("sensei.sugVocab"))]}
+        />
       ),
     },
     { id: "materials", title: t(k("classShell.materials")), content: materials },
@@ -129,7 +129,7 @@ export function JftClass({ def }: { def: JftClassDef }) {
   ];
 
   const roadmap = (
-    <div className="mcl-roadmap-body">
+    <div>
       <div className="mcl-foundation">
         <strong>MANABI JFT · {def.name.replace(" JFT", "")}</strong>
         <span>JFT-Basic · A2</span>
@@ -144,9 +144,16 @@ export function JftClass({ def }: { def: JftClassDef }) {
       {def.modules.map((m) => {
         const current = m.id === found?.module.id;
         const allDone = m.lessons.length > 0 && m.lessons.every((l) => p.done.includes(l.id));
+        const open = expanded[m.id] ?? current;
         return (
           <div key={m.id}>
-            <div className={`mcl-module${current ? " is-current" : ""}`} data-testid={`roadmap-module-${m.id}`}>
+            <button
+              type="button"
+              className={`mcl-module mcl-group-toggle${current ? " is-current" : ""}`}
+              aria-expanded={open}
+              onClick={() => setExpanded((e) => ({ ...e, [m.id]: !open }))}
+              data-testid={`roadmap-module-${m.id}`}
+            >
               <span className={`mcl-status${allDone ? " is-done" : ""}`}>
                 {allDone ? <Check className="size-3" /> : m.lessons.length ? <ChevronRight className="size-3" /> : <Lock className="size-3" />}
               </span>
@@ -156,8 +163,9 @@ export function JftClass({ def }: { def: JftClassDef }) {
                 </b>
                 <small>{!m.lessons.length ? t(k("intro.soon")) : allDone ? t(k("intro.completed")) : current ? t(k("intro.studying")) : ""}</small>
               </div>
-            </div>
-            {m.lessons.map((l) => (
+              {m.lessons.length > 0 && <ChevronRight className="mcl-chev size-4" aria-hidden />}
+            </button>
+            {open && m.lessons.map((l) => (
               <button
                 key={l.id}
                 type="button"
@@ -223,6 +231,7 @@ export function JftClass({ def }: { def: JftClassDef }) {
       tools={tools}
       canAddMaterial={user?.role === "admin"}
       addMaterialHref="/resources/content-studio"
+      collectModule="practice"
     />
   );
 }
@@ -436,6 +445,8 @@ function LessonSlides({ lesson, kanji }: { lesson: JftLesson; kanji: KanjiMap | 
   const [i, setI] = useState(0);
   const idx = Math.min(i, all.length - 1);
   const x = all[idx];
+  // Alat baca Slide (furigana, audio, terjemahan, Comprehensive Explanation) untuk teks Jepang pertemuan ini.
+  const readerText = lesson.body.kind === "reading" ? lesson.body.text.join("\n") : x.big;
   return (
     <div className="mcl-slides" data-testid="slides">
       <div className="mcl-slide jft-class-slide">
@@ -443,6 +454,7 @@ function LessonSlides({ lesson, kanji }: { lesson: JftLesson; kanji: KanjiMap | 
         {x.sub && <span lang="ja">{x.sub}</span>}
         {x.note && <p>{x.note}</p>}
       </div>
+      <SlideReader text={readerText} />
       <div className="mcl-slide-nav">
         <button type="button" className="mcl-outline-btn" onClick={() => setI(Math.max(0, idx - 1))} disabled={idx === 0} data-testid="slide-prev">
           <ChevronLeft className="size-4" aria-hidden /> {t(k("intro.prev"))}

@@ -6,11 +6,20 @@
  * disembunyikan, tab Class/Slide/Materi/Latihan, alat cepat Peserta/Chat/Materi/Tugas, dan Tambah Materi khusus
  * admin (peran diperiksa juga di backend, endpoint Content Studio hanya untuk admin).
  * Semua teks hitam (aturan proyek), merah hanya aksen non-teks.
+ *
+ * Aturan tetap user 2026-12-20 (berlaku di semua halaman kelas):
+ * - Roadmap Kelas tingginya tetap (setinggi layar), daftar submateri di-scroll di dalam kartu, tidak memanjang ke bawah.
+ * - Chat マナビ先生 hanya tampil sebagai panel kanan setelah ikon Chat diklik (klik lagi = tutup), bisa diperlebar
+ *   dan dibuka layar penuh untuk jawaban panjang.
+ * - Isi pelajaran dibungkus CollectZone: blok teks Jepang lalu simpan ke Favorit (kanji, kosakata, tata bahasa, kalimat).
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
-import { ArrowLeft, ChevronRight, ClipboardList, FileText, ListTree, PanelLeftClose, Plus, UsersRound, X, type LucideIcon } from "lucide-react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { ArrowLeft, Bookmark, ChevronRight, ClipboardList, FileText, ListTree, PanelLeftClose, Plus, UsersRound, X, type LucideIcon } from "lucide-react";
+import { CollectZone } from "@/components/collect/collect-provider";
+import { ChatDockContext, type ChatDockMode } from "@/components/class/sensei-chat";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 
 const k = (key: string) => key as I18nKey;
@@ -37,6 +46,25 @@ export function ClassBackButton({ fallback }: { fallback: string }) {
   );
 }
 
+/** Layar sempit (<= 1100 px): panel chat tampil sebagai panel kanan di atas halaman (dengan latar gelap). */
+const NARROW = "(max-width: 1100px)";
+function useNarrow() {
+  return useSyncExternalStore(
+    (cb) => {
+      const m = window.matchMedia(NARROW);
+      m.addEventListener("change", cb);
+      return () => m.removeEventListener("change", cb);
+    },
+    () => window.matchMedia(NARROW).matches,
+    () => false,
+  );
+}
+
+/** Drawer alat (Peserta, Materi, Tugas) dipasang langsung di body supaya tidak terpotong induk yang punya transform. */
+function Layer({ children }: { children: ReactNode }) {
+  return createPortal(<div className="mcl-scope mcl-layer">{children}</div>, document.body);
+}
+
 export type ClassTab = { id: string; label: string; content: ReactNode };
 export type ClassTool = { id: "participants" | "chat" | "materials" | "assignments"; title: string; content: ReactNode; icon?: ReactNode };
 
@@ -56,6 +84,7 @@ export function ClassShell({
   addMaterialHref,
   canAddMaterial,
   footer,
+  collectModule = "other",
 }: {
   backFallback: string;
   crumbs: { label: string; href?: string }[];
@@ -63,8 +92,10 @@ export function ClassShell({
   title: string;
   titleJa?: string;
   subtitle: ReactNode;
-  progress: { done: number; total: number };
-  roadmap: ReactNode;
+  /** Tanpa progress = kartu progres tidak tampil (mis. Artikel & Bacaan). */
+  progress?: { done: number; total: number };
+  /** Tanpa roadmap = halaman tanpa panel Roadmap Kelas (mis. Artikel & Bacaan), isi selebar kolom. */
+  roadmap?: ReactNode;
   tabs: ClassTab[];
   tab: string;
   onTab: (id: string) => void;
@@ -72,10 +103,14 @@ export function ClassShell({
   addMaterialHref: string;
   canAddMaterial: boolean;
   footer?: ReactNode;
+  /** Modul sumber untuk Favorit (CollectZone). */
+  collectModule?: "reading" | "practice" | "other";
 }) {
   const { t } = useI18n();
   const [hidden, setHidden] = useState(false);
   const [openTool, setOpenTool] = useState<ClassTool["id"] | null>(null);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatMode, setChatMode] = useState<ChatDockMode>("normal");
 
   useEffect(() => {
     try {
@@ -95,14 +130,45 @@ export function ClassShell({
   };
 
   useEffect(() => {
-    if (!openTool) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpenTool(null);
+    if (!openTool && chatMode !== "full") return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (openTool) setOpenTool(null);
+      else setChatMode("normal");
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [openTool]);
+  }, [openTool, chatMode]);
+  useEffect(() => {
+    if (chatMode !== "full" || !chatOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [chatMode, chatOpen]);
+  const closeChat = () => {
+    setChatOpen(false);
+    setChatMode("normal");
+  };
+  const chatTool = tools.find((x) => x.id === "chat") ?? null;
+  const narrow = useNarrow();
+  const chatDock = chatTool && (
+    <ChatDockContext.Provider value={{ mode: chatMode, setMode: setChatMode, close: closeChat }}>
+      <aside
+        className={`mcl-chatdock is-${chatMode}`}
+        aria-label={chatTool.title}
+        role={chatMode === "full" || narrow ? "dialog" : undefined}
+        aria-modal={chatMode === "full" || narrow ? true : undefined}
+        data-testid="class-chat-panel"
+      >
+        {chatTool.content}
+      </aside>
+    </ChatDockContext.Provider>
+  );
 
-  const pct = progress.total ? Math.round((progress.done / progress.total) * 100) : 0;
-  const active = tools.find((x) => x.id === openTool) ?? null;
+  const pct = progress?.total ? Math.round((progress.done / progress.total) * 100) : 0;
+  const active = tools.find((x) => x.id === openTool && x.id !== "chat") ?? null;
   const toolIcon: Record<ClassTool["id"], LucideIcon> = { participants: UsersRound, chat: UsersRound, materials: FileText, assignments: ClipboardList };
 
   return (
@@ -131,6 +197,7 @@ export function ClassShell({
           </h2>
           <p className="mcl-sub">{subtitle}</p>
         </div>
+        {progress && (
         <div className="mcl-progress" data-testid="class-progress">
           <div className="mcl-progress-label">
             <strong>{t(k("classShell.progress"))}</strong>
@@ -142,10 +209,14 @@ export function ClassShell({
             <i style={{ width: `${pct}%` }} />
           </div>
         </div>
+        )}
       </section>
 
-      <section className={`mcl-workspace${hidden ? " is-roadmap-hidden" : ""}`} data-testid="class-workspace">
-        {!hidden && (
+      <section
+        className={`mcl-workspace${hidden || !roadmap ? " is-roadmap-hidden" : ""}${chatOpen && chatTool ? ` has-chat is-chat-${chatMode}` : ""}`}
+        data-testid="class-workspace"
+      >
+        {!hidden && roadmap && (
           <aside className="mcl-card mcl-roadmap" data-testid="class-roadmap" aria-label={t(k("classShell.roadmap"))}>
             <div className="mcl-roadmap-head">
               <h3>{t(k("classShell.roadmap"))}</h3>
@@ -154,13 +225,15 @@ export function ClassShell({
                 {t(k("classShell.hide"))}
               </button>
             </div>
-            {roadmap}
+            <div className="mcl-roadmap-body" data-testid="class-roadmap-body">
+              {roadmap}
+            </div>
           </aside>
         )}
 
         <section className="mcl-card mcl-lesson">
           <div className="mcl-toolbar">
-            {hidden && (
+            {hidden && roadmap && (
               <button type="button" className="mcl-outline-btn" onClick={() => toggleRoadmap(false)} data-testid="roadmap-show">
                 <ListTree className="size-4" aria-hidden />
                 {t(k("classShell.show"))}
@@ -188,16 +261,33 @@ export function ClassShell({
               </Link>
             )}
           </div>
-          <div role="tabpanel" data-testid={`class-panel-${tab}`}>
-            {tabs.find((x) => x.id === tab)?.content}
-          </div>
+          <CollectZone source={{ module: collectModule, label: title }}>
+            <div role="tabpanel" data-testid={`class-panel-${tab}`}>
+              {tabs.find((x) => x.id === tab)?.content}
+            </div>
+          </CollectZone>
+          <p className="mcl-collect-hint" data-testid="class-collect-hint">
+            <Bookmark className="size-3.5" aria-hidden />
+            {t(k("classShell.collectHint"))}
+          </p>
         </section>
 
+        {chatOpen && chatTool && (narrow || chatMode === "full") && (
+          <div className="mcl-backdrop mcl-chat-backdrop" onClick={closeChat} aria-hidden />
+        )}
+        {chatOpen && chatTool && chatDock}
         <aside className="mcl-tools" aria-label={t(k("classShell.tools"))}>
           {tools.map((x) => {
             const Icon = toolIcon[x.id];
             return (
-              <button key={x.id} type="button" className="mcl-tool" onClick={() => setOpenTool(x.id)} data-testid={`class-tool-${x.id}`}>
+              <button
+                key={x.id}
+                type="button"
+                className={`mcl-tool${x.id === "chat" && chatOpen ? " is-active" : ""}`}
+                aria-pressed={x.id === "chat" ? chatOpen : undefined}
+                onClick={() => (x.id === "chat" ? (chatOpen ? closeChat() : setChatOpen(true)) : setOpenTool(x.id))}
+                data-testid={`class-tool-${x.id}`}
+              >
                 {x.icon ?? <Icon className="size-6" aria-hidden />}
                 {x.title}
               </button>
@@ -209,7 +299,7 @@ export function ClassShell({
       {footer}
 
       {active && (
-        <>
+        <Layer>
           <div className="mcl-backdrop" onClick={() => setOpenTool(null)} aria-hidden />
           <aside className="mcl-drawer" role="dialog" aria-modal="true" aria-label={active.title} data-testid="class-drawer">
             <div className="mcl-drawer-head">
@@ -220,7 +310,7 @@ export function ClassShell({
             </div>
             <div className="mcl-drawer-body">{active.content}</div>
           </aside>
-        </>
+        </Layer>
       )}
     </div>
   );

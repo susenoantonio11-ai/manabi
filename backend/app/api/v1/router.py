@@ -2,7 +2,7 @@ from fastapi import APIRouter
 
 from app.api.deps import StudentGate
 
-from app.api.v1.endpoints import ai, ai_keys, analytics, auth, choukai, collect, content_studio, mail_settings, student_portal, dashboard, grammar, health, imports, jlpt, kanji_library, learning_materials, library, media, planner, practice, question_bank, questions, study_cards, transcriptions, transcriptions_internal, documents_internal, uploads, users, vocab
+from app.api.v1.endpoints import ai, ai_keys, study, analytics, auth, choukai, collect, content_studio, mail_settings, student_portal, dashboard, grammar, health, imports, jlpt, kanji_library, learning_materials, library, media, planner, practice, question_bank, questions, study_cards, transcriptions, transcriptions_internal, documents_internal, uploads, users, vocab
 
 api_router = APIRouter()
 # Fitur belajar (Manabi Studio, Academic, Tsunagu) butuh login Student Portal. Admin selalu lolos.
@@ -15,6 +15,7 @@ api_router.include_router(questions.router, dependencies=[STUDENT])
 api_router.include_router(questions.notes_router, dependencies=[STUDENT])
 api_router.include_router(imports.router)
 api_router.include_router(ai.router, dependencies=[STUDENT])
+api_router.include_router(study.router, dependencies=[STUDENT])
 api_router.include_router(ai_keys.router)
 api_router.include_router(grammar.router, dependencies=[STUDENT])
 api_router.include_router(practice.router, dependencies=[STUDENT])

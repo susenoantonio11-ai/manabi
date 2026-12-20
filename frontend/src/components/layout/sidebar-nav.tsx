@@ -61,20 +61,12 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
 
   const label = (n: NavNode) => t(`nav.item.${n.id}` as I18nKey);
 
-  /** Label item. Membaca selalu disertai 読解 kecil, kecuali bahasa Jepang (labelnya sudah 読解). */
-  const text = (n: NavNode) => {
-    const l = label(n);
-    return (
-      <span className="mnb-sb-label" lang={n.id === "manabiSensei" ? "ja" : undefined}>
-        {l}
-        {n.id === "reading" && l !== "読解" && (
-          <span className="mnb-sb-hint" lang="ja">
-            読解
-          </span>
-        )}
-      </span>
-    );
-  };
+  /** Label item satu bahasa saja (user 2026-12-20: "Reading" tanpa 読解 tambahan), mengikuti pilihan bahasa. */
+  const text = (n: NavNode) => (
+    <span className="mnb-sb-label" lang={n.id === "manabiSensei" ? "ja" : undefined}>
+      {label(n)}
+    </span>
+  );
 
   const leaf = (n: NavNode, sub: boolean) => {
     const cls = `mnb-sb-link${sub ? " mnb-sb-link-sub" : ""}`;

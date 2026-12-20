@@ -3608,7 +3608,7 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgb(199 25 3
 .mcl-module { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.7rem 0.35rem; border-bottom: 1px solid var(--mcl-line); font-size: 0.78rem; }
 .mcl-module b, .mcl-module small, .mcl-lesson-row b, .mcl-lesson-row small { display: block; }
 .mcl-module small, .mcl-lesson-row small { margin-top: 0.15rem; font-size: 0.7rem; color: var(--mcl-muted); }
-.mcl-module.is-current { border-radius: 9px; border-left: 3px solid var(--mcl-red); background: var(--mcl-red-soft); }
+.mcl-module.is-current, .mcl-group-toggle.is-current { border-radius: 9px; border-left: 3px solid var(--mcl-red); background: var(--mcl-red-soft); }
 .mcl-status { display: grid; place-items: center; width: 1.25rem; height: 1.25rem; flex: none; border-radius: 999px; background: var(--mcl-soft); color: var(--manabi-ink); }
 .mcl-status.is-done { background: #e8f5ec; color: #1f7a45; }
 .mcl-module.is-current .mcl-status { background: var(--mcl-red); color: #fff; }
@@ -4002,7 +4002,8 @@ html [data-rich-colors="true"][data-sonner-toast][data-type="error"] [data-close
 .dark .manabi-sidebar-drawer.mnb-sb .manabi-drawer-controls { --hc-bg: transparent; --hc-bg-hover: rgb(255 255 255 / 0.06); --hc-border: rgb(255 255 255 / 0.12); --hc-text: #f4f4f5; --hc-icon: #f4f4f5; color: #f4f4f5; }
 /* Kesan pertama yang halus: isi halaman masuk dengan fade pendek, sidebar drawer tanpa padding ganda */
 @keyframes mnb-page-enter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-.mnb-page-enter { animation: mnb-page-enter 0.32s ease-out both; }
+/* backwards, bukan both: setelah animasi tidak ada transform tersisa, supaya panel position:fixed (chat, drawer) tidak terpotong. */
+.mnb-page-enter { animation: mnb-page-enter 0.32s ease-out backwards; }
 .manabi-sidebar-drawer.mnb-sb .mnb-sb-brand { position: static; z-index: auto; padding-top: 1.5rem; }
 @media (prefers-reduced-motion: reduce) { .mnb-page-enter { animation: none; } }
 
@@ -4310,7 +4311,6 @@ html [data-rich-colors="true"][data-sonner-toast][data-type="error"] [data-close
 .mcl-lesson { container-type: inline-size; }
 .dk-roadmap-levels { display: flex; gap: 0.3rem; flex-wrap: wrap; }
 .dk-practice { display: grid; gap: 1rem; }
-@container (min-width: 42rem) { .dk-practice { grid-template-columns: minmax(0, 1fr) 16rem; align-items: start; } .dk-practice__chat { position: sticky; top: 1rem; } }
 .dk-practice__main { display: grid; gap: 0.9rem; min-width: 0; }
 .dk-practice__head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
 .dk-practice__head h3 { display: flex; align-items: center; gap: 0.6rem; margin: 0; font-family: var(--font-serif-latin, Georgia), serif; font-size: 1.35rem; font-weight: 700; }
@@ -4417,3 +4417,106 @@ html [data-rich-colors="true"][data-sonner-toast][data-type="error"] [data-close
   .dk-rec-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dk-benefits { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ===== Aturan tetap kelas (user 2026-12-20): roadmap scroll, chat panel saat diklik, Favorit, alat Slide ===== */
+/* Roadmap Kelas: tinggi tetap setinggi layar, submateri di-scroll di dalam kartu. */
+.mcl-roadmap { position: sticky; top: calc(var(--hdr-h, 4rem) + 1rem); display: flex; flex-direction: column; max-height: calc(100vh - var(--hdr-h, 4rem) - 2rem); }
+.mcl-roadmap-head { flex: none; }
+.mcl-roadmap-body { flex: 1 1 auto; min-height: 0; margin: 0 -0.35rem; padding: 0 0.35rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+@media (max-width: 760px) { .mcl-roadmap { position: static; max-height: 24rem; } }
+/* Grup submateri yang bisa dibuka/tutup (dipakai Dokkai, JFT, Intro). */
+.mcl-group-toggle { display: flex; width: 100%; align-items: center; gap: 0.5rem; border-width: 0 0 1px; border-style: solid; border-color: var(--mcl-line); background: transparent; color: var(--manabi-ink); text-align: left; cursor: pointer; }
+.mcl-group-toggle .mcl-chev { flex: none; margin-left: auto; color: var(--mcl-muted); transition: transform .15s; }
+.mcl-group-toggle[aria-expanded="true"] .mcl-chev { transform: rotate(90deg); }
+
+/* Panel Chat マナビ先生: hanya tampil setelah ikon Chat diklik. */
+.mcl-workspace.has-chat { grid-template-columns: 17.5rem minmax(0, 1fr) 22rem 5.25rem; }
+.mcl-workspace.has-chat.is-roadmap-hidden { grid-template-columns: minmax(0, 1fr) 22rem 5.25rem; }
+.mcl-workspace.has-chat.is-chat-wide { grid-template-columns: 15rem minmax(0, 1fr) 34rem 5.25rem; }
+.mcl-workspace.has-chat.is-chat-wide.is-roadmap-hidden { grid-template-columns: minmax(0, 1fr) 34rem 5.25rem; }
+.mcl-workspace.has-chat.is-chat-full { grid-template-columns: 17.5rem minmax(0, 1fr) 5.25rem; }
+.mcl-workspace.has-chat.is-chat-full.is-roadmap-hidden { grid-template-columns: minmax(0, 1fr) 5.25rem; }
+.mcl-chatdock { position: sticky; top: calc(var(--hdr-h, 4rem) + 1rem); min-width: 0; height: calc(100vh - var(--hdr-h, 4rem) - 2rem); border: 1px solid var(--mcl-line); border-radius: 16px; overflow: hidden; background: var(--mcl-paper, #fff); box-shadow: 0 5px 18px rgb(17 17 17 / 0.06); }
+.mcl-chatdock.is-full { position: fixed; inset: 0.75rem; z-index: 80; height: auto; border-radius: 16px; box-shadow: 0 20px 60px rgb(17 17 17 / 0.25); }
+.mcl-chatdock .mss-chat { height: 100%; min-height: 0; }
+.mcl-chatdock .mss-body, .mcl-chatdock .mss-chat.is-compact .mss-body { max-height: none; min-height: 0; }
+.mcl-chatdock.is-full .mss-body { padding: 1.25rem max(1rem, calc((100% - 52rem) / 2)); }
+.mcl-chatdock.is-full .mss-messages li { font-size: 0.95rem; line-height: 1.7; }
+.mcl-chatdock.is-full .mss-input { padding-inline: max(1rem, calc((100% - 52rem) / 2)); }
+.mss-dock-actions { display: flex; gap: 0.3rem; margin-left: auto; flex: none; }
+.mss-dock-actions button { display: grid; place-items: center; width: 2rem; height: 2rem; border: 1px solid var(--mcl-line, #e5e7eb); border-radius: 8px; background: var(--mcl-paper, #fff); color: var(--manabi-ink); }
+.mss-dock-actions button:hover { border-color: var(--mcl-red, #d71920); }
+.mcl-tool.is-active { border-color: var(--mcl-red); background: var(--mcl-red-soft); box-shadow: inset 0 -3px 0 var(--mcl-red); }
+@media (max-width: 1100px) {
+  .mcl-workspace.has-chat, .mcl-workspace.has-chat.is-chat-wide, .mcl-workspace.has-chat.is-chat-full { grid-template-columns: 15rem minmax(0, 1fr); }
+  .mcl-workspace.has-chat.is-roadmap-hidden { grid-template-columns: minmax(0, 1fr); }
+  .mcl-chatdock { position: fixed; top: 0; right: 0; bottom: 0; z-index: 80; width: min(26rem, 100vw); height: auto; border-radius: 0; box-shadow: -12px 0 30px rgb(17 17 17 / 0.18); }
+  .mcl-chatdock.is-wide { width: min(40rem, 100vw); }
+  .mcl-chatdock.is-full { inset: 0; width: auto; border-radius: 0; }
+}
+
+/* Hint Favorit di bawah isi kelas. */
+.mcl-collect-hint { display: flex; align-items: center; gap: 0.4rem; margin: 0.9rem 0 0; padding-top: 0.7rem; border-top: 1px dashed var(--mcl-line); font-size: 0.74rem; color: var(--mcl-muted); }
+.mcl-collect-hint svg { flex: none; color: var(--mcl-red); }
+
+/* Alat baca Slide: furigana, audio reader, terjemahan di bawah kalimat asli, Comprehensive Explanation. */
+.srd { display: grid; gap: 0.75rem; }
+.srd-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.srd-chip { display: inline-flex; align-items: center; gap: 0.4rem; height: 2.4rem; padding: 0 0.85rem; border: 1px solid var(--mcl-line); border-radius: 999px; background: var(--mcl-paper); color: var(--manabi-ink); font-size: 0.8rem; font-weight: 650; }
+.srd-chip span[lang="ja"] { font-family: var(--font-serif-jp), serif; font-size: 0.95rem; }
+.srd-chip svg { color: var(--mcl-red); }
+.srd-chip.is-on { border-color: var(--mcl-red); background: var(--mcl-red-soft); }
+.srd-audio { display: inline-flex; align-items: center; gap: 0.4rem; height: 2.4rem; padding: 0 0.4rem 0 0.75rem; border: 1px solid var(--mcl-line); border-radius: 999px; background: var(--mcl-paper); }
+.srd-audio > svg { color: var(--mcl-red); }
+.srd-audio select { height: 1.9rem; padding: 0 0.4rem; border: 1px solid var(--mcl-line); border-radius: 8px; background: var(--mcl-paper); color: var(--manabi-ink); font-size: 0.78rem; }
+.srd-icon { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border: 0; border-radius: 999px; background: var(--mcl-red); color: #fff; }
+.srd-icon:disabled { opacity: 0.4; }
+.srd-note { margin: 0; padding: 0.5rem 0.7rem; border-radius: 9px; background: var(--mcl-soft); font-size: 0.78rem; line-height: 1.5; }
+.srd-muted { margin: 0; font-size: 0.78rem; color: var(--mcl-muted); }
+.srd-text { padding: 1.4rem 1.6rem; border: 1px solid var(--mcl-line); border-radius: 12px; background: var(--mcl-paper); font-family: var(--font-serif-jp), "Hiragino Mincho ProN", "Yu Mincho", serif; font-size: 1.3rem; line-height: 2.3; }
+.srd-text.no-furigana rt, .srd-text.no-furigana rp { display: none; }
+.srd-text rt { font-size: 0.5em; color: var(--manabi-ink); font-family: var(--font-sans, inherit); }
+.srd-para { margin: 0; }
+.srd-para + .srd-para { margin-top: 0.9rem; }
+.srd-s { border-radius: 6px; transition: background .15s; }
+.srd-s.is-speaking .srd-ja { background: var(--mcl-red-soft); box-shadow: inset 0 -2px 0 var(--mcl-red); }
+.srd-text.is-translated .srd-s { display: block; margin-bottom: 0.65rem; }
+.srd-tr { display: block; margin: 0.1rem 0 0; padding-left: 0.7rem; border-left: 2px solid var(--mcl-red); font-family: var(--font-sans, inherit); font-size: 0.85rem; line-height: 1.55; color: var(--manabi-ink); }
+.srd-hint { margin: 0; font-size: 0.74rem; color: var(--mcl-muted); }
+.srd-explain { display: grid; gap: 0.8rem; margin-top: 0.4rem; padding: 1rem 1.1rem; border: 1px solid var(--mcl-line); border-top: 3px solid var(--mcl-red); border-radius: 12px; background: var(--mcl-paper); }
+.srd-explain__head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+.srd-explain__head h4 { display: flex; align-items: center; gap: 0.45rem; margin: 0; font-family: var(--font-serif-latin, Georgia), serif; font-size: 1.15rem; font-weight: 700; }
+.srd-explain__head h4 svg, .srd-explain h5 svg { color: var(--mcl-red); }
+.srd-explain__body { display: grid; gap: 0.9rem; font-size: 0.88rem; line-height: 1.6; }
+.srd-explain__summary { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
+.srd-explain__summary p { margin: 0; }
+.srd-explain h5 { display: flex; align-items: center; gap: 0.4rem; margin: 0 0 0.4rem; font-size: 0.9rem; font-weight: 700; }
+.srd-grammar, .srd-vocab, .srd-tips { display: grid; gap: 0.45rem; margin: 0; padding: 0; list-style: none; }
+.srd-grammar li { padding: 0.55rem 0.7rem; border: 1px solid var(--mcl-line); border-radius: 10px; }
+.srd-grammar b { font-family: var(--font-serif-jp), serif; font-size: 1rem; }
+.srd-grammar q { display: block; margin: 0.25rem 0; font-family: var(--font-serif-jp), serif; }
+.srd-grammar p { margin: 0; }
+.srd-vocab { grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); }
+.srd-vocab li { display: grid; gap: 0.1rem; padding: 0.5rem 0.65rem; border-left: 2px solid #e6c9c5; background: var(--mcl-soft); border-radius: 0 8px 8px 0; }
+.srd-vocab b { font-family: var(--font-serif-jp), serif; font-size: 1rem; }
+.srd-vocab small { font-size: 0.72rem; color: var(--mcl-muted); }
+.srd-tips li { position: relative; padding-left: 1rem; }
+.srd-tips li::before { content: ""; position: absolute; left: 0; top: 0.6em; width: 0.4rem; height: 0.4rem; border-radius: 999px; background: var(--mcl-red); }
+.srd-strategy { margin: 0.6rem 0 0; padding: 0.6rem 0.75rem; border-radius: 9px; background: var(--mcl-soft); }
+@media (max-width: 640px) {
+  .srd-text { padding: 1rem; font-size: 1.12rem; line-height: 2.2; }
+  .srd-explain__summary { flex-direction: column; }
+}
+.mcl-group-toggle:disabled { cursor: default; }
+/* Artikel & Bacaan di ClassShell (tanpa roadmap): daftar + pembaca, chat lewat ikon Chat. */
+.dk-library.is-in-class { grid-template-columns: minmax(15rem, 0.8fr) minmax(0, 1.5fr); }
+@container (max-width: 44rem) { .dk-library.is-in-class { grid-template-columns: minmax(0, 1fr); } .dk-library.is-in-class .dk-items { max-height: 22rem; } }
+/* Lapisan portal di body: tidak ikut layout halaman. */
+.mcl-layer { display: contents; }
+.mcl-layer .mcl-backdrop { z-index: 79; }
+.mcl-layer .mcl-drawer { z-index: 80; }
+.mcl-layer .mcl-chatdock { z-index: 80; }
+.mcl-workspace > .mcl-chat-backdrop { z-index: 79; }
+.mcl-workspace > .mcl-chatdock.is-full { z-index: 80; }
+@media (max-width: 1100px) { .mcl-workspace > .mcl-chatdock { z-index: 80; } }
+@media (max-width: 640px) { .mss-dock-actions [data-testid="sensei-widen"] { display: none; } }
