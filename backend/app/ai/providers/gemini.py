@@ -81,7 +81,7 @@ class GeminiProvider:
             raise LLMProviderError("Batas pemakaian AI gratis tercapai. Tunggu sebentar lalu lanjutkan.",
                                    retryable=True, code="ai_rate_limited")
         if r.status_code in (401, 403):
-            raise LLMProviderError("API key AI ditolak. Periksa GEMINI_API_KEY.", code="ai_auth")
+            raise LLMProviderError("API key AI ditolak. Periksa key di Setting > Pengaturan AI.", code="ai_auth")
         if r.status_code == 404:
             raise LLMProviderError(f"Model AI '{model}' tidak ditemukan. Periksa AI_MODEL.", code="ai_model")
         if r.status_code >= 500:

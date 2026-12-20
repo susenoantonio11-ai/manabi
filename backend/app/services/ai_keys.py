@@ -37,7 +37,7 @@ MODEL_GROUPS = {
     "extract": "Content Studio: ekstraksi soal dan grammar (butuh model vision)",
     "tutor": "Manabi Sensei",
     "mock_analysis": "Analisis Mock Exam",
-    "learning": "Penjelasan soal, AI Assistant, Grammar/Kanji Library, Collect, terjemahan",
+    "learning": "Penjelasan soal, AI Assistant, Grammar/Kanji Library, Collect, terjemahan, alat Slide kelas",
     "transcribe_format": "Merapikan hasil transkripsi audio",
 }
 _PURPOSE_GROUP = {
@@ -45,6 +45,7 @@ _PURPOSE_GROUP = {
     "tutor": "tutor", "mock_analysis": "mock_analysis", "transcribe": "transcribe_format",
     "enrich": "learning", "assist": "learning", "grammar_assist": "learning", "kanji": "learning",
     "collect": "learning", "vocab_translate": "learning", "kanji_translate": "learning",
+    "reader_translate": "learning", "reader_explain": "learning",
 }
 _models_cache: tuple[float, str, list[str]] | None = None
 # PNG 16x16 merah polos, untuk menguji apakah model di gateway OpenAI-compatible menerima gambar
