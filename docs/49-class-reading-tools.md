@@ -27,3 +27,9 @@ Permintaan user 2026-12-20 (aturan tetap, CLAUDE.md 16 sampai 21). Semua lewat k
 - Suara laki-laki: suara Jepang macOS (Eddy, Reed, Rocko, Grandpa) belum dikenali sehingga dianggap perempuan. Daftar nama diperluas dan pemilih suara kini menampilkan nama suara per grup Perempuan/Laki-laki.
 - Bahasa terjemahan dipilih learner (11 bahasa), disimpan di localStorage; Comprehensive Explanation memakai bahasa yang sama (prompt `reader-explain-v2`).
 - Articles & Reading: daftar berita Jepang (Wikinews ja, CC BY 4.0) 3 sampai 5 menit baca, satu JSON per berita di `frontend/src/content/dokkai-news/` dengan nama file = judul berita. Atribusi (sumber, tanggal, lisensi, catatan perubahan) di akhir bacaan. Kumpulan soal reading tidak lagi tampil di sini (data Question Bank dan Learning Materials tidak dihapus).
+
+## Hub Dokkai: Reading History (user 2026-12-21)
+
+- "Why study Dokkai" tepat di bawah pilihan level JLPT, kartu chat マナビ先生 dihapus dari hub (chat tetap di halaman kelas lewat alat Chat).
+- "Reading History" di atas Recommended readings, desain sama dengan kartunya: berita yang sudah dibaca minimal 30 detik tapi belum selesai, terbaru dulu, dengan bar dan teks "3 of 5 min read".
+- Waktu baca dihitung tiap 5 detik hanya saat artikel terbuka dan tab terlihat (`lib/dokkai-read-progress.ts`, localStorage `manabi.dokkai.read.<uid>`). Selesai = waktu baca mencapai estimasi menit, atau baris sumber di akhir teks terlihat setelah minimal separuh estimasi.

@@ -3,7 +3,9 @@
 /**
  * Halaman utama Dokkai (読解), /practice/reading. Desain: paket MANABI_Dokkai_Complete_Package_v2
  * (01_Dokkai_Main_Dashboard) dengan aturan tetap MANABI: banner pemandangan dari app-shell (SceneBanner),
- * Back + breadcrumb, semua teks hitam, merah hanya aksen, momiji bukan sakura, chat マナビ先生 selalu ada.
+ * Back + breadcrumb, semua teks hitam, merah hanya aksen, momiji bukan sakura. Hub tanpa kartu chat マナビ先生
+ * (user 2026-12-21, chat ada di halaman kelas lewat alat Chat). "Why study Dokkai" tepat di bawah pilihan level,
+ * "Reading History" = bacaan berita yang belum selesai (lib/dokkai-read-progress.ts).
  * Data nyata saja: katalog Learning Materials (kategori reading) dan sesi latihan learner.
  */
 import Link from "next/link";
@@ -25,8 +27,9 @@ import {
   Zap,
 } from "lucide-react";
 import { ClassBackButton } from "@/components/class/class-shell";
-import { SenseiChat } from "@/components/class/sensei-chat";
+import { useAuth } from "@/components/auth/auth-provider";
 import { DOKKAI_NEWS } from "@/lib/dokkai-news";
+import { useReadProgress } from "@/lib/dokkai-read-progress";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { DOKKAI_THUMBS, DokkaiImg } from "./dokkai-images";
 import {
@@ -122,6 +125,14 @@ export function DokkaiHub() {
 
   const levelLabel = level ? `N${level}` : t(k("dokkai.all"));
 
+  // Reading History: berita yang sudah mulai dibaca (minimal 30 detik) tapi belum selesai, terbaru dulu.
+  const { user } = useAuth();
+  const reads = useReadProgress(user?.id ? String(user.id) : null);
+  const unfinished = DOKKAI_NEWS.map((n, i) => ({ n, i, r: reads[n.id] }))
+    .filter((x) => x.r && !x.r.done && x.r.seconds >= 30)
+    .sort((a, b) => b.r.updatedAt - a.r.updatedAt)
+    .slice(0, 4);
+
   return (
     <div className="mcl-scope dk-scope" data-testid="reading-page">
       <div className="mcl-crumbs">
@@ -138,6 +149,24 @@ export function DokkaiHub() {
       </div>
 
       <LevelBar level={level} onPick={pick} hint={t(k("dokkai.levelHint"))} />
+
+      <section
+        className="dk-card dk-benefits"
+        aria-label={t(k("dokkai.benefitsTitle"))}
+      >
+        <h2>
+          <ChartNoAxesColumnIncreasing className="size-5" aria-hidden />{" "}
+          {t(k("dokkai.benefitsTitle"))}
+        </h2>
+        <ul>
+          {["benefit1", "benefit2", "benefit3"].map((b) => (
+            <li key={b}>
+              <CircleCheck className="size-5" aria-hidden />{" "}
+              {t(k(`dokkai.${b}`))}
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <div className="dk-grid">
         <div className="dk-main">
@@ -218,6 +247,47 @@ export function DokkaiHub() {
             </article>
           </div>
 
+          <section className="dk-card dk-recs" aria-labelledby="dk-latest-title" data-testid="dokkai-latest">
+            <div className="dk-section-head">
+              <h2 id="dk-latest-title">
+                <History className="size-5" aria-hidden /> {t(k("dokkai.latestTitle"))}
+              </h2>
+            </div>
+            {unfinished.length === 0 ? (
+              <p className="dk-muted" role="status" data-testid="dokkai-latest-empty">
+                {t(k("dokkai.latestEmpty"))}
+              </p>
+            ) : (
+              <ul className="dk-rec-grid">
+                {unfinished.map(({ n, i, r }) => {
+                  const pct = Math.min(100, Math.round((r.seconds / (n.minutes * 60)) * 100));
+                  return (
+                    <li key={n.id}>
+                      <Link
+                        href={`/practice/reading/library?article=${n.id}`}
+                        className="dk-rec"
+                        aria-label={`${t(k("dokkai.latestContinue"))}: ${n.title}`}
+                      >
+                        <DokkaiImg name={DOKKAI_THUMBS[i % DOKKAI_THUMBS.length]} className="dk-rec__img" />
+                        <span className="dk-rec__body">
+                          <span className="dk-tag">{t(k("dokkai.newsTag"))}</span>
+                          <b lang="ja">{n.title}</b>
+                          <span className="dk-meter dk-meter--sm" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+                            <i style={{ width: `${pct}%` }} />
+                          </span>
+                          <small>
+                            <Clock3 className="size-3.5" aria-hidden />{" "}
+                            {t(k("dokkai.latestProgress"), { a: Math.floor(r.seconds / 60), b: n.minutes })}
+                          </small>
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+
           <section className="dk-card dk-recs" aria-labelledby="dk-recs-title">
             <div className="dk-section-head">
               <h2 id="dk-recs-title">
@@ -247,23 +317,6 @@ export function DokkaiHub() {
             </ul>
           </section>
 
-          <section
-            className="dk-card dk-benefits"
-            aria-label={t(k("dokkai.benefitsTitle"))}
-          >
-            <h2>
-              <ChartNoAxesColumnIncreasing className="size-5" aria-hidden />{" "}
-              {t(k("dokkai.benefitsTitle"))}
-            </h2>
-            <ul>
-              {["benefit1", "benefit2", "benefit3"].map((b) => (
-                <li key={b}>
-                  <CircleCheck className="size-5" aria-hidden />{" "}
-                  {t(k(`dokkai.${b}`))}
-                </li>
-              ))}
-            </ul>
-          </section>
         </div>
 
         <aside className="dk-aside">
@@ -362,14 +415,6 @@ export function DokkaiHub() {
               ))}
             </ul>
           </section>
-
-          <div className="dk-card dk-chat-card">
-            <SenseiChat
-              compact
-              context={`Dokkai ${levelLabel}`}
-              suggestions={[t(k("dokkai.ask1")), t(k("dokkai.ask2"))]}
-            />
-          </div>
         </aside>
       </div>
     </div>
