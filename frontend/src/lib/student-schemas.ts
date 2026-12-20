@@ -31,6 +31,7 @@ export const JLPT_TARGETS = ["N5", "N4", "N3", "N2", "N1"] as const;
  * Student Portal, bukan halaman kosong. Admin selalu lolos.
  */
 export const STUDENT_GATED_PREFIXES = [
+  "/course",
   "/practice",
   "/cards",
   "/library",

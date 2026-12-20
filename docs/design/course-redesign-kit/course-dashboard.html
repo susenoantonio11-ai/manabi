@@ -1,0 +1,104 @@
+<!--
+  MANABI Course Dashboard - content area only.
+  Integrate this section into the existing portal's main content slot.
+  Do not replace the global header, sidebar, page shell, or scenic hero background.
+-->
+<section class="manabi-course" aria-labelledby="manabi-course-title">
+  <header class="manabi-course__intro">
+    <div>
+      <p class="manabi-course__eyebrow">MANABI LEARNING CENTER</p>
+      <h1 id="manabi-course-title">Course</h1>
+      <p class="manabi-course__subtitle">Program pembelajaran bahasa Jepang yang tersusun secara sistematis sesuai tujuan belajar Anda.</p>
+    </div>
+  </header>
+
+  <div class="manabi-course__toolbar">
+    <div class="manabi-course__tabs" role="group" aria-label="Filter program">
+      <button class="manabi-course__tab is-active" type="button" data-filter="all" aria-pressed="true">Program Course</button>
+      <button class="manabi-course__tab" type="button" data-filter="all" aria-pressed="false">Semua Program</button>
+    </div>
+    <div class="manabi-course__view" role="group" aria-label="Tampilan program">
+      <button class="manabi-course__view-btn is-active" type="button" data-view="grid" aria-label="Tampilan grid" aria-pressed="true">▦</button>
+      <button class="manabi-course__view-btn" type="button" data-view="list" aria-label="Tampilan daftar" aria-pressed="false">☷</button>
+    </div>
+  </div>
+
+  <div class="manabi-course__grid" data-course-grid>
+    <article class="manabi-course-card manabi-course-card--intro" data-course-card>
+      <div class="manabi-course-card__art manabi-course-card__art--intro" role="img" aria-label="Gunung Fuji dan pagoda Jepang"></div>
+      <div class="manabi-course-card__body">
+        <h2>Introduce to Japanese</h2>
+        <p class="manabi-course-card__jp">日本語入門</p>
+        <p class="manabi-course-card__description">Program dasar untuk mengenal bahasa Jepang dari nol (huruf, tata bahasa, kosakata, dan percakapan sehari-hari).</p>
+        <div class="manabi-course-card__footer">
+          <span>▤ Modul Terstruktur</span><span>▣ Latihan &amp; Kuis</span>
+          <a class="manabi-course-card__action" href="#introduce-to-japanese" aria-label="Buka Introduce to Japanese">→</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="manabi-course-card manabi-course-card--jft" data-course-card>
+      <div class="manabi-course-card__art manabi-course-card__art--jft" role="img" aria-label="Pemandangan kota Jepang saat matahari terbit"></div>
+      <div class="manabi-course-card__body">
+        <h2>JFT</h2>
+        <p class="manabi-course-card__jp">国際交流基金日本語基礎テスト</p>
+        <p class="manabi-course-card__description">Program persiapan JFT (Japan Foundation Test) untuk kebutuhan kerja dan tinggal di Jepang.</p>
+        <div class="manabi-course-card__footer">
+          <span>▤ Materi Inti JFT</span><span>▣ Simulasi Ujian</span>
+          <a class="manabi-course-card__action" href="#jft" aria-label="Buka JFT">→</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="manabi-course-card manabi-course-card--jlpt" data-course-card>
+      <div class="manabi-course-card__art manabi-course-card__art--jlpt" role="img" aria-label="Pagoda tradisional Jepang dan Gunung Fuji"></div>
+      <div class="manabi-course-card__body">
+        <h2>JLPT</h2>
+        <p class="manabi-course-card__jp">日本語能力試験</p>
+        <p class="manabi-course-card__description">Program persiapan ujian JLPT (N5–N1) dengan materi lengkap, latihan soal, dan pembahasan.</p>
+        <div class="manabi-course-card__footer">
+          <span>▤ Materi per Level</span><span>▣ Bank Soal &amp; Try Out</span>
+          <a class="manabi-course-card__action" href="#jlpt" aria-label="Buka JLPT">→</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="manabi-course-card manabi-course-card--intermediate" data-course-card>
+      <div class="manabi-course-card__art manabi-course-card__art--intermediate" role="img" aria-label="Kastil Jepang dengan pepohonan momiji"></div>
+      <div class="manabi-course-card__body">
+        <h2>Intermediate Japanese</h2>
+        <p class="manabi-course-card__jp">中級日本語</p>
+        <p class="manabi-course-card__description">Program bahasa Jepang tingkat menengah untuk memperkuat tata bahasa, kosakata, serta kemampuan komunikasi dalam berbagai situasi.</p>
+        <div class="manabi-course-card__footer">
+          <span>▤ Materi Menengah</span><span>◉ Praktik Percakapan</span><span>▱ Studi Kasus</span>
+          <a class="manabi-course-card__action" href="#intermediate-japanese" aria-label="Buka Intermediate Japanese">→</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="manabi-course-card manabi-course-card--advanced" data-course-card>
+      <div class="manabi-course-card__art manabi-course-card__art--advanced" role="img" aria-label="Gunung Fuji, danau, dan arsitektur Jepang"></div>
+      <div class="manabi-course-card__body">
+        <h2>Advance Japanese</h2>
+        <p class="manabi-course-card__jp">上級日本語</p>
+        <p class="manabi-course-card__description">Program tingkat lanjut untuk menguasai bahasa Jepang secara lebih mendalam, termasuk pemahaman teks kompleks, ekspresi formal, dan keterampilan profesional.</p>
+        <div class="manabi-course-card__footer">
+          <span>▤ Materi Lanjutan</span><span>▧ Analisis Teks</span><span>♧ Presentasi &amp; Diskusi</span>
+          <a class="manabi-course-card__action" href="#advanced-japanese" aria-label="Buka Advanced Japanese">→</a>
+        </div>
+      </div>
+    </article>
+  </div>
+
+  <section class="manabi-course-scenes" aria-labelledby="manabi-course-scenes-title">
+    <h2 id="manabi-course-scenes-title">Gambar Pemandangan (Background) Setiap Program</h2>
+    <div class="manabi-course-scenes__grid">
+      <figure><img src="assets/introduce-to-japanese.png" alt="Pemandangan Introduce to Japanese"><figcaption>Introduce to Japanese</figcaption></figure>
+      <figure><img src="assets/jft.png" alt="Pemandangan JFT"><figcaption>JFT</figcaption></figure>
+      <figure><img src="assets/jlpt.png" alt="Pemandangan JLPT"><figcaption>JLPT</figcaption></figure>
+      <figure><img src="assets/intermediate-japanese.png" alt="Pemandangan Intermediate Japanese"><figcaption>Intermediate Japanese</figcaption></figure>
+      <figure><img src="assets/advanced-japanese.png" alt="Pemandangan Advanced Japanese"><figcaption>Advance Japanese</figcaption></figure>
+    </div>
+  </section>
+</section>
+<script src="course-dashboard.js" defer></script>

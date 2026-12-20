@@ -4476,5 +4476,52 @@
       "resend": "Kirim Student ID ke email saya",
       "unavailable": "Pengiriman email belum diaktifkan admin. Catat Student ID dari kartu ini."
     }
+  },
+  "course": {
+    "eyebrow": "MANABI LEARNING CENTER",
+    "title": "Course",
+    "subtitle": "Program pembelajaran bahasa Jepang yang tersusun secara sistematis sesuai tujuan belajar Anda.",
+    "bannerAlt": "Kampus MANABI di musim dingin dengan Gunung Fuji, pohon Momiji, dan Sakura",
+    "filterLabel": "Filter program",
+    "tabProgram": "Program Course",
+    "tabAll": "Semua Program",
+    "viewLabel": "Tampilan program",
+    "viewGrid": "Tampilan grid",
+    "viewList": "Tampilan daftar",
+    "open": "Buka {name}",
+    "scenesTitle": "Gambar Pemandangan (Background) Setiap Program",
+    "scenesAlt": "Pemandangan program {name}",
+    "intro": {
+      "desc": "Program dasar untuk mengenal bahasa Jepang dari nol (huruf, tata bahasa, kosakata, dan percakapan sehari-hari).",
+      "f1": "Modul Terstruktur",
+      "f2": "Latihan & Kuis",
+      "art": "Gunung Fuji dan pagoda Jepang dengan bunga Sakura"
+    },
+    "jft": {
+      "desc": "Program persiapan JFT (Japan Foundation Test) untuk kebutuhan kerja dan tinggal di Jepang.",
+      "f1": "Materi Inti JFT",
+      "f2": "Simulasi Ujian",
+      "art": "Pemandangan kota Jepang saat matahari terbit"
+    },
+    "jlpt": {
+      "desc": "Program persiapan ujian JLPT (N5–N1) dengan materi lengkap, latihan soal, dan pembahasan.",
+      "f1": "Materi per Level",
+      "f2": "Bank Soal & Try Out",
+      "art": "Pagoda tradisional Jepang di antara bunga Sakura"
+    },
+    "intermediate": {
+      "desc": "Program bahasa Jepang tingkat menengah untuk memperkuat tata bahasa, kosakata, serta kemampuan komunikasi dalam berbagai situasi.",
+      "f1": "Materi Menengah",
+      "f2": "Praktik Percakapan",
+      "f3": "Studi Kasus",
+      "art": "Kastil Jepang dengan pepohonan Momiji"
+    },
+    "advanced": {
+      "desc": "Program tingkat lanjut untuk menguasai bahasa Jepang secara lebih mendalam, termasuk pemahaman teks kompleks, ekspresi formal, dan keterampilan profesional.",
+      "f1": "Materi Lanjutan",
+      "f2": "Analisis Teks",
+      "f3": "Presentasi & Diskusi",
+      "art": "Gunung Fuji, danau, dan pohon Momiji"
+    }
   }
 }

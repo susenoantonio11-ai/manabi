@@ -1,0 +1,70 @@
+/* MANABI Course dashboard styles. All selectors are scoped to .manabi-course. */
+.manabi-course {
+  --mc-red: #c91f2b;
+  --mc-red-dark: #a91420;
+  --mc-ink: #17213a;
+  --mc-muted: #626b78;
+  --mc-line: #e8e9ed;
+  --mc-card: rgba(255,255,255,.96);
+  --mc-soft: #fff7f3;
+  color: var(--mc-ink);
+  width: 100%;
+  box-sizing: border-box;
+  padding: clamp(18px, 2vw, 30px);
+  font-family: Inter, "Noto Sans", "Noto Sans JP", Arial, sans-serif;
+}
+.manabi-course *, .manabi-course *::before, .manabi-course *::after { box-sizing: inherit; }
+.manabi-course__intro { display:flex; align-items:flex-end; justify-content:space-between; margin: 0 0 22px; }
+.manabi-course__eyebrow { margin:0 0 5px; color:var(--mc-red); font-size:11px; font-weight:800; letter-spacing:.16em; }
+.manabi-course__intro h1 { margin:0; color:#17213a; font-family: Georgia, "Noto Serif", serif; font-size:clamp(32px,3vw,44px); line-height:1.05; font-weight:700; }
+.manabi-course__subtitle { max-width:720px; margin:8px 0 0; color:#343b48; font-size:15px; line-height:1.5; }
+.manabi-course__toolbar { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:15px; }
+.manabi-course__tabs { display:flex; flex-wrap:wrap; gap:10px; }
+.manabi-course__tab, .manabi-course__view-btn { border:1px solid #e7e8ed; background:#fff; color:#1d2638; border-radius:999px; padding:10px 23px; font:600 14px inherit; cursor:pointer; box-shadow:0 2px 5px rgba(20,30,50,.06); }
+.manabi-course__tab.is-active { background:linear-gradient(180deg,#df3038,#b81725); color:#fff; border-color:#c51e2b; box-shadow:0 4px 10px rgba(190,24,38,.18); }
+.manabi-course__view { display:flex; gap:5px; padding:4px; border:1px solid #e6e8ed; border-radius:14px; background:#fff; }
+.manabi-course__view-btn { border:0; border-radius:9px; padding:7px 12px; box-shadow:none; font-size:19px; line-height:1; }
+.manabi-course__view-btn.is-active { background:var(--mc-red); color:#fff; }
+.manabi-course__grid { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:14px; }
+.manabi-course-card { grid-column:span 2; min-width:0; overflow:hidden; border:1px solid rgba(210,216,225,.85); border-radius:20px; background:var(--mc-card); box-shadow:0 4px 12px rgba(25,35,55,.10); transition:transform .18s ease, box-shadow .18s ease; }
+.manabi-course-card:hover { transform:translateY(-2px); box-shadow:0 8px 18px rgba(25,35,55,.13); }
+.manabi-course-card--intermediate, .manabi-course-card--advanced { grid-column:span 3; }
+.manabi-course-card__art { height:145px; background-position:center; background-size:cover; background-repeat:no-repeat; }
+.manabi-course-card__art--intro { background-image:url("assets/introduce-to-japanese.png"); }
+.manabi-course-card__art--jft { background-image:url("assets/jft.png"); }
+.manabi-course-card__art--jlpt { background-image:url("assets/jlpt.png"); }
+.manabi-course-card__art--intermediate { background-image:url("assets/intermediate-japanese.png"); }
+.manabi-course-card__art--advanced { background-image:url("assets/advanced-japanese.png"); }
+.manabi-course-card__body { padding:13px 17px 12px; }
+/* Program heading deliberately has NO decorative icon beside the title. */
+.manabi-course-card h2 { margin:0; color:#14213d; font-family:Georgia,"Noto Serif",serif; font-size:clamp(20px,1.7vw,27px); line-height:1.08; font-weight:700; }
+.manabi-course-card__jp { margin:4px 0 7px; color:#252b37; font-size:15px; font-weight:700; }
+.manabi-course-card__description { min-height:48px; margin:0; color:#343b47; font-size:13px; line-height:1.42; }
+.manabi-course-card__footer { display:flex; align-items:center; gap:12px; min-height:40px; margin-top:10px; padding-top:8px; border-top:1px solid #edf0f2; color:#283144; font-size:12px; font-weight:650; }
+.manabi-course-card__footer span { white-space:nowrap; }
+.manabi-course-card__action { display:inline-flex; align-items:center; justify-content:center; flex:0 0 42px; width:42px; height:28px; margin-left:auto; border-radius:20px; background:linear-gradient(180deg,#e52d36,#b71422); color:#fff; text-decoration:none; font-size:22px; line-height:1; box-shadow:0 3px 6px rgba(190,20,35,.2); }
+.manabi-course-scenes { margin-top:22px; }
+.manabi-course-scenes > h2 { width:max-content; max-width:100%; margin:0 auto 12px; padding:7px 22px; border:1px solid #f0b9bd; border-radius:999px; background:#fff; color:#202a3b; font-size:14px; text-align:center; }
+.manabi-course-scenes__grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px; }
+.manabi-course-scenes figure { margin:0; text-align:center; }
+.manabi-course-scenes img { display:block; width:100%; height:86px; object-fit:cover; border:1px solid #e5e7eb; border-radius:13px; box-shadow:0 2px 5px rgba(20,30,50,.08); }
+.manabi-course-scenes figcaption { display:inline-block; margin-top:5px; padding:4px 12px; border-radius:999px; background:#ffe1e2; color:#242b39; font-size:11px; font-weight:700; }
+.manabi-course__grid.is-list { grid-template-columns:1fr; }
+.manabi-course__grid.is-list .manabi-course-card,
+.manabi-course__grid.is-list .manabi-course-card--intermediate,
+.manabi-course__grid.is-list .manabi-course-card--advanced { grid-column:1; display:grid; grid-template-columns:minmax(210px,32%) 1fr; }
+.manabi-course__grid.is-list .manabi-course-card__art { height:100%; min-height:160px; }
+@media (max-width:1100px) {
+  .manabi-course__grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .manabi-course-card,.manabi-course-card--intermediate,.manabi-course-card--advanced { grid-column:span 1; }
+  .manabi-course-scenes__grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media (max-width:680px) {
+  .manabi-course { padding:16px; }
+  .manabi-course__toolbar { align-items:flex-start; }
+  .manabi-course__grid { grid-template-columns:1fr; }
+  .manabi-course-card,.manabi-course-card--intermediate,.manabi-course-card--advanced { grid-column:1; }
+  .manabi-course-scenes__grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .manabi-course__grid.is-list .manabi-course-card { display:block; }
+  .manabi-course__grid.is-list .manabi-course-card__art { height:130px; }
+}

@@ -125,10 +125,24 @@ function Loading() {
   );
 }
 
-/** Panorama kampus Momiji di bawah header, hanya di Student Portal (sidebar menumpang di atasnya lewat CSS :has). */
+/**
+ * Panorama kampus Momiji di bawah header: di Student Portal, dan di Course dengan judul halaman
+ * di sisi kiri (MANABI_Course_Redesign_Kit). Halaman lain tidak memakai banner.
+ */
 function PortalBanner() {
   const { t } = useI18n();
   const pathname = usePathname();
+  if (pathname === "/course")
+    return (
+      <div className="manabi-campus-banner manabi-campus-banner--course" data-testid="campus-banner">
+        <span className="sr-only">{t("course.bannerAlt")}</span>
+        <div className="manabi-course-hero">
+          <p className="manabi-course-hero__eyebrow">{t("course.eyebrow")}</p>
+          <h1>{t("course.title")}</h1>
+          <p className="manabi-course-hero__subtitle">{t("course.subtitle")}</p>
+        </div>
+      </div>
+    );
   if (pathname !== "/student-portal") return null;
   return <div className="manabi-campus-banner" role="img" aria-label={t("portal.bannerAlt")} data-testid="campus-banner" />;
 }
