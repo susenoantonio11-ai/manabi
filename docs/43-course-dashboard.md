@@ -13,8 +13,8 @@ shell, dan halaman lain tidak diubah.
 - Banner kampus musim dingin (yang sama dengan Student Portal) tampil juga di `/course`, dengan judul
   "Course" dan subjudul di kiri (`PortalBanner` di `app-shell.tsx`, kelas `manabi-campus-banner--course`).
 - Lima kartu program (3 di baris pertama, 2 lebih lebar di baris kedua), judul serif tanpa ikon
-  dekoratif, ikon fitur kecil di footer, tombol panah merah. Toggle grid/daftar. Galeri lima
-  pemandangan di bawah. Teks di locale `course.*` (id, en, ja).
+  dekoratif, ikon fitur kecil di footer, tombol panah merah. Toggle grid/daftar. Galeri
+  pemandangan di mockup hanya contoh dan tidak ditampilkan (dihapus 20 Des atas permintaan user). Teks di locale `course.*` (id, en, ja).
 - Gambar program: `frontend/public/course/{intro,jft,jlpt,intermediate,advanced}.webp`, dibuat dari PNG
   kit (tepi putih dipangkas, diperbesar 3x Lanczos karena PNG asli hanya 95 px tinggi).
 - CSS di `globals.css`, seluruhnya di namespace `.manabi-course*` dan `.manabi-campus-banner--course`.

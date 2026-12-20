@@ -180,19 +180,6 @@ export function CourseDashboard() {
           </article>
         ))}
       </div>
-
-      <section className="manabi-course-scenes" aria-labelledby="manabi-course-scenes-title">
-        <h2 id="manabi-course-scenes-title">{t(k("course.scenesTitle"))}</h2>
-        <div className="manabi-course-scenes__grid">
-          {COURSE_PROGRAMS.map((p) => (
-            <figure key={p.id}>
-              {/* eslint-disable-next-line @next/next/no-img-element -- gambar statis kecil dari /public */}
-              <img src={`/course/${p.id}.webp`} alt={t(k("course.scenesAlt"), { name: p.name })} loading="lazy" decoding="async" />
-              <figcaption>{p.name}</figcaption>
-            </figure>
-          ))}
-        </div>
-      </section>
     </section>
   );
 }

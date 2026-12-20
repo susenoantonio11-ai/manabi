@@ -4489,8 +4489,6 @@
     "viewGrid": "Grid view",
     "viewList": "List view",
     "open": "Open {name}",
-    "scenesTitle": "Scenery (Background) of Each Program",
-    "scenesAlt": "Scenery of the {name} program",
     "intro": {
       "desc": "A foundation program to learn Japanese from zero (kana, grammar, vocabulary, and everyday conversation).",
       "f1": "Structured Modules",

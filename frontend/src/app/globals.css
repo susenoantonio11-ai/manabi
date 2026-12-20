@@ -3521,12 +3521,6 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
 .manabi-course-card__footer .manabi-course-card__action svg { color: #fff; }
 .manabi-course-card__action:hover { filter: brightness(1.08); }
 
-.manabi-course-scenes { margin-top: 1.4rem; }
-.manabi-course-scenes > h2 { width: max-content; max-width: 100%; margin: 0 auto 0.8rem; padding: 0.4rem 1.6rem; border: 1px solid #f0b9bd; border-radius: 999px; background: var(--mc-card); color: var(--mc-ink); font-size: 0.92rem; font-weight: 600; text-align: center; }
-.manabi-course-scenes__grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.875rem; }
-.manabi-course-scenes figure { margin: 0; text-align: center; }
-.manabi-course-scenes img { display: block; width: 100%; aspect-ratio: 3.4 / 1; object-fit: cover; border: 1px solid var(--mc-line); border-radius: 0.8rem; box-shadow: 0 2px 6px rgb(20 30 50 / 0.08); }
-.manabi-course-scenes figcaption { display: inline-block; margin-top: -0.7rem; position: relative; padding: 0.25rem 1rem; border-radius: 999px; background: var(--mc-pink); color: var(--mc-ink); font-size: 0.78rem; font-weight: 600; }
 
 /* Tampilan daftar */
 .manabi-course__grid.is-list { grid-template-columns: 1fr; }
@@ -3539,7 +3533,6 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
   .manabi-course__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .manabi-course-card, .manabi-course-card.is-wide { grid-column: span 1; }
   .manabi-course-card.manabi-course-card--advanced { grid-column: span 2; }
-  .manabi-course-scenes__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 680px) {
   .manabi-app:has(.manabi-course) .manabi-main { padding: 0.75rem; }
@@ -3547,7 +3540,6 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
   .manabi-course__grid { grid-template-columns: 1fr; }
   .manabi-course-card, .manabi-course-card.is-wide, .manabi-course-card.manabi-course-card--advanced { grid-column: 1; }
   .manabi-course-card__text, .manabi-course-card.is-wide .manabi-course-card__text { max-width: 78%; }
-  .manabi-course-scenes__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* ============================================================================================
