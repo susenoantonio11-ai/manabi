@@ -1,0 +1,5 @@
+Place the exact user-approved MANABI school scenery image here and rename it:
+SCENERY_REPLACE_WITH_APPROVED_MANABI_SCHOOL_BACKGROUND.png
+
+The official MANABI Sensei icon should be reused from the existing project asset repository.
+Do not redraw or replace it with a generic chatbot icon.

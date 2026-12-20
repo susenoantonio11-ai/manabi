@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="MANABI Introduce to Japanese class dashboard concept">
+  <title>MANABI | Class: Hiragana</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">学</span><strong>MANABI</strong></div>
+    <div class="tagline">Beyond Japanese, Beyond Boundaries.</div>
+    <label class="search"><span>⌕</span><input placeholder="Cari menu, modul, atau materi..." aria-label="Cari"></label>
+    <button class="icon-button" aria-label="Notifikasi">♧</button>
+    <button class="language">◎ Bahasa Indonesia⌄</button>
+    <button class="profile"><span>DL</span> Demo Learner⌄</button>
+  </header>
+
+  <aside class="sidebar">
+    <nav>
+      <a href="#dashboard">⌂ <span>Dashboard</span></a>
+      <a href="#about">ⓘ <span>About MANABI</span></a>
+      <a href="#program">◇ <span>Program</span></a>
+      <div class="nav-section">LEARNING</div>
+      <a href="#portal">♙ <span>Student Portal</span></a>
+      <a href="#studio">▱ <span>Manabi Studio</span></a>
+      <a class="active" href="#course">• <span>Course</span></a>
+      <a class="sub" href="#vocabulary">Vocabulary</a>
+      <a class="sub" href="#kanji">Kanji</a>
+      <a class="sub" href="#grammar">Grammar</a>
+      <a class="sub" href="#choukai">Choukai</a>
+      <div class="nav-section">ACADEMIC</div>
+      <a href="#assessment">♧ <span>Assessment</span></a>
+      <a href="#journey">▥ <span>My Journey</span></a>
+      <a href="#information">▤ <span>Information</span></a>
+      <a href="#question-bank">▣ <span>Question Bank</span></a>
+      <a href="#library">▤ <span>Library Studio</span></a>
+      <div class="nav-section">TSUNAGU</div>
+      <a href="#sensei">♙ <span>Sensei</span></a>
+      <a href="#students">♧ <span>Students</span></a>
+      <a href="#manabi-sensei">✦ <span>マナビ先生</span><small>AI</small></a>
+    </nav>
+  </aside>
+
+  <main class="main" id="course">
+    <section class="scenic-hero">
+      <div class="hero-copy">
+        <p class="eyebrow">MANABI LEARNING CENTER</p>
+        <h1>Introduce to Japanese</h1>
+        <p>日本語入門 — Build your Japanese foundation step by step.</p>
+        <p class="hero-note">A structured foundation program covering kana, essential grammar, vocabulary, and everyday communication.</p>
+      </div>
+      <div class="school-stone">学び日本語学校 <small>MANABI JAPANESE LANGUAGE SCHOOL</small></div>
+    </section>
+
+    <div class="content-wrap">
+      <div class="breadcrumbs">
+        <button class="back-button" id="backButton" type="button">← Back</button>
+        <span>Learning Center</span><b>›</b><span>Course</span><b>›</b><strong>Introduce to Japanese</strong>
+      </div>
+
+      <section class="class-heading">
+        <div>
+          <p class="eyebrow">MANABI FOUNDATION · INTRODUCTION COURSE</p>
+          <h2>Class: Hiragana <span>(ひらがな)</span></h2>
+          <p>Modul 02: Hiragana <span class="muted">|</span> Pertemuan 1 – Pengenalan Huruf (あ – こ)</p>
+        </div>
+        <div class="progress-box">
+          <div class="progress-label"><strong>Progress Pertemuan</strong><b>3 / 12 (25%)</b></div>
+          <div class="progress-track"><i style="width:25%"></i></div>
+        </div>
+      </section>
+
+      <section class="workspace">
+        <aside class="roadmap-panel" id="roadmapPanel">
+          <div class="panel-title"><h3>Roadmap Kelas</h3><button class="text-button" id="hideRoadmap">Sembunyikan −</button></div>
+          <div class="foundation">
+            <strong>MANABI Foundation</strong>
+            <span>Introduce to Japanese – Level 0</span>
+            <div class="progress-label"><b>Progres Kelas</b><b>25%</b></div>
+            <div class="progress-track"><i style="width:25%"></i></div>
+          </div>
+          <div class="module done"><span class="status">✓</span><div><b>Modul 01: Dasar & Budaya Jepang</b><small>Selesai</small></div></div>
+          <div class="module current"><span class="status">⌄</span><div><b>Modul 02: Hiragana</b><small>Sedang dipelajari</small></div></div>
+          <div class="lesson active"><span>▶</span><div><b>Pertemuan 1</b><small>Pengenalan Huruf (あ – こ)</small></div></div>
+          <div class="lesson"><span>○</span><div><b>Pertemuan 2</b><small>Huruf (さ – そ)</small></div></div>
+          <div class="lesson"><span>○</span><div><b>Pertemuan 3</b><small>Huruf (た – と)</small></div></div>
+          <div class="lesson"><span>○</span><div><b>Pertemuan 4</b><small>Huruf (な – の)</small></div></div>
+          <div class="module"><span class="status">⌄</span><div><b>Modul 03: Katakana</b></div></div>
+          <div class="module"><span class="status">⌄</span><div><b>Modul 04: Pelafalan</b></div></div>
+          <div class="module"><span class="status">⌄</span><div><b>Modul 05: Kosakata Dasar</b></div></div>
+        </aside>
+
+        <section class="lesson-panel">
+          <div class="panel-toolbar">
+            <button class="roadmap-show" id="showRoadmap" hidden>☷ Tampilkan Roadmap</button>
+            <div class="tabs" role="tablist">
+              <button class="tab active" data-tab="class">Class</button>
+              <button class="tab" data-tab="slide">Slide</button>
+              <button class="tab" data-tab="material">Materi</button>
+              <button class="tab" data-tab="practice">Latihan</button>
+            </div>
+            <button class="add-material role-only" id="addMaterial">＋ Tambah Materi</button>
+          </div>
+
+          <div class="tab-content" id="tab-class">
+            <div class="lesson-banner">
+              <div><h2>Hiragana <span>(ひらがな)</span></h2><p>Hiragana adalah salah satu sistem tulisan bahasa Jepang yang digunakan untuk menulis kata-kata asli Jepang.</p></div>
+              <div class="cando"><strong>◎ Can-do</strong><p>✓ Mengenal dan membaca huruf Hiragana.</p><p>✓ Menulis huruf dengan urutan yang benar.</p><p>✓ Menggunakan huruf dalam kata sederhana.</p></div>
+            </div>
+            <h3 class="section-heading">Hiragana: あ – こ</h3>
+            <div class="learning-grid">
+              <div class="kana-table">
+                <div class="kana-cell"><small>a</small><strong>あ</strong><small>a</small></div>
+                <div class="kana-cell"><small>i</small><strong>い</strong><small>i</small></div>
+                <div class="kana-cell"><small>u</small><strong>う</strong><small>u</small></div>
+                <div class="kana-cell"><small>e</small><strong>え</strong><small>e</small></div>
+                <div class="kana-cell"><small>o</small><strong>お</strong><small>o</small></div>
+              </div>
+              <div class="stroke-card">
+                <div class="stroke-heading"><strong>Urutan penulisan あ</strong><span class="video-tag">VIDEO</span></div>
+                <div class="video-frame" id="strokePlayer">
+                  <button class="play-button" id="playStroke" aria-label="Putar video urutan penulisan">▶</button>
+                  <div><strong>Video urutan goresan</strong><small>Hubungkan ke video stroke-order yang sudah ada di MANABI</small></div>
+                </div>
+                <div class="video-controls"><button id="replayStroke">↻ Ulangi</button><span>00:00 / --:--</span><span>1.0×</span></div>
+                <p class="hint">Demo ini adalah slot integrasi. Ganti dengan komponen video Kanji yang sudah ada; jangan menggantinya dengan gambar statis.</p>
+              </div>
+            </div>
+            <h3 class="section-heading">Contoh Kata</h3>
+            <div class="examples">
+              <div><b>あめ (ame)</b><small>hujan / permen</small></div>
+              <div><b>いぬ (inu)</b><small>anjing</small></div>
+              <div><b>うみ (umi)</b><small>laut</small></div>
+              <div><b>えき (eki)</b><small>stasiun</small></div>
+              <div><b>おにぎり (onigiri)</b><small>nasi kepal</small></div>
+            </div>
+          </div>
+
+          <div class="tab-content hidden" id="tab-slide"><h2>Slide Pembelajaran</h2><p>Area presentasi slide untuk pertemuan yang sedang dipilih.</p></div>
+          <div class="tab-content hidden" id="tab-material"><h2>Materi Kelas</h2><p>Dokumen, audio, video, dan bahan bacaan yang dipublikasikan untuk kelas ini.</p></div>
+          <div class="tab-content hidden" id="tab-practice"><h2>Latihan</h2><p>Latihan membaca, menulis, dan mengenali Hiragana.</p></div>
+        </section>
+
+        <aside class="quick-tools">
+          <button class="tool" data-tool="participants"><span>♙</span>Peserta</button>
+          <button class="tool" data-tool="chat"><span class="sensei-mark">学</span>Chat</button>
+          <button class="tool" data-tool="materials"><span>▤</span>Materi</button>
+          <button class="tool" data-tool="assignments"><span>☑</span>Tugas</button>
+        </aside>
+      </section>
+
+      <section class="stats-row">
+        <article><span>▤</span><div><small>Total Pertemuan</small><b>12</b></div></article>
+        <article><span>✓</span><div><small>Selesai</small><b>3</b></div></article>
+        <article><span>◷</span><div><small>Perlu Review</small><b>2</b></div></article>
+        <article><span>☆</span><div><small>Bookmark</small><b>0</b></div></article>
+      </section>
+    </div>
+  </main>
+
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="drawer" id="drawer" aria-live="polite">
+    <div class="drawer-head"><h2 id="drawerTitle">Peserta</h2><button id="closeDrawer">✕</button></div>
+    <div id="drawerBody"><p>Panel kelas.</p></div>
+  </aside>
+  <script src="js/app.js"></script>
+</body>
+</html>

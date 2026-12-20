@@ -143,6 +143,20 @@ function PortalBanner() {
         </div>
       </div>
     );
+  if (pathname === "/course/introduce-to-japanese")
+    return (
+      <div className="manabi-campus-banner manabi-campus-banner--course manabi-campus-banner--class" data-testid="campus-banner">
+        <span className="sr-only">{t("course.bannerAlt")}</span>
+        <div className="manabi-course-hero">
+          <p className="manabi-course-hero__eyebrow">{t("course.eyebrow")}</p>
+          <h1>Introduce to Japanese</h1>
+          <p className="manabi-course-hero__subtitle" lang="ja">
+            日本語入門 · {t("intro.heroTagline")}
+          </p>
+          <p className="manabi-course-hero__note">{t("intro.heroNote")}</p>
+        </div>
+      </div>
+    );
   if (pathname !== "/student-portal") return null;
   return <div className="manabi-campus-banner" role="img" aria-label={t("portal.bannerAlt")} data-testid="campus-banner" />;
 }

@@ -1,0 +1,46 @@
+# MANABI Project Memory – Permanent Decisions
+
+Status: User-approved requirements; apply to future implementation unless the user explicitly changes them.
+
+## Approved scope
+- The current redesign scope is ONLY the main dashboard page of Introduce to Japanese and reusable class-level components.
+- Do not redesign unrelated MANABI pages or change global sidebar/header without explicit authorization.
+- Keep the approved MANABI visual language: clean white dashboard, navy headings, MANABI red accents, soft gray surfaces, restrained borders and shadows.
+- Keep the approved Japanese school scenery: school building, Mount Fuji, snow, momiji, and the MANABI JAPANESE LANGUAGE SCHOOL name engraved on the stone monument. Use the exact approved image asset when available.
+
+## Permanent class-level features
+Every class page must include:
+1. Tambah Materi (Teacher/Admin/Official only)
+2. Peserta
+3. Chat using the existing official MANABI Sensei asset
+4. Materi
+5. Tugas
+
+These must be reusable class-level components, not one-off features for Hiragana.
+
+## Roadmap behavior
+- Roadmap Kelas supports Hide/Unhide.
+- When hidden, the main Class content expands to use the freed width; no blank column remains.
+- When shown again, restore the roadmap and preserve selected module/lesson state where possible.
+
+## Stroke-order media
+- Hiragana, Katakana, and Kanji writing-order demonstrations must use actual video playback.
+- Reuse the existing Kanji stroke-order video implementation and data architecture.
+- Do not substitute static images or decorative overlays for video.
+
+## Back Button Standard (NEW – mandatory)
+- Every class page and every class-level subpage must include a clearly visible Back button.
+- Place it consistently near the top of the page, before or alongside breadcrumb navigation.
+- It must navigate to the actual previous logical page/route. Prefer router navigation or browser history when appropriate, with a safe fallback to the parent class/course route.
+- Do not use a dead button or a placeholder action.
+- Preserve relevant navigation state when returning where the application supports it.
+- This requirement applies to all existing and future class pages, including Introduce to Japanese, JFT, JLPT, Intermediate Japanese, Advanced Japanese, Kanji, Vocabulary, Grammar, Dokkai, and Choukai class experiences.
+- Add the Back Button Standard to shared class layout components so it is implemented once and reused everywhere.
+
+## Persistence
+Keep these requirements in this file and reference them from the root `CLAUDE.md`. Update this file when the user approves new permanent project standards.
+
+## Text Color Rule (NEW – mandatory, antonio 2026-12-20)
+- Every font color on every MANABI page is black (`var(--manabi-ink)`, #111111; light text in dark mode for readability).
+- No red text anywhere. Red is only a non-text accent: borders, indicators, icons, progress bars, button fills.
+- Implemented globally in `frontend/src/app/globals.css` (section "Aturan permanen MANABI").
