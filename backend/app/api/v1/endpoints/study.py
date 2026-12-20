@@ -10,7 +10,7 @@ from app.api.deps import CurrentUser, DbSession
 from app.services import study_reader as svc
 
 router = APIRouter(prefix="/study", tags=["study"])
-Lang = Literal["id", "en", "ja"]
+Lang = Literal["id", "en", "ja", "zh", "ko", "vi", "th", "tl", "my", "ne", "es"]
 
 
 class ReaderIn(BaseModel):

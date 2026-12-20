@@ -7,9 +7,15 @@ memberi tips menjawab soal bertipe itu.
 from pydantic import BaseModel, Field
 
 READER_TRANSLATE_PROMPT_VERSION = "reader-translate-v1"
-READER_EXPLAIN_PROMPT_VERSION = "reader-explain-v1"
+READER_EXPLAIN_PROMPT_VERSION = "reader-explain-v2"
 
-LANG_NAME = {"id": "Bahasa Indonesia", "en": "English", "ja": "やさしい日本語 (Japanese for learners)"}
+# Bahasa terjemahan/penjelasan yang bisa dipilih learner di tab Slide (user 2026-12-20).
+LANG_NAME = {
+    "id": "Bahasa Indonesia", "en": "English", "ja": "やさしい日本語 (Japanese for learners)",
+    "zh": "简体中文 (Simplified Chinese)", "ko": "한국어 (Korean)", "vi": "Tiếng Việt (Vietnamese)",
+    "th": "ภาษาไทย (Thai)", "tl": "Filipino (Tagalog)", "my": "မြန်မာဘာသာ (Burmese)", "ne": "नेपाली (Nepali)",
+    "es": "Español (Spanish)",
+}
 
 
 class ReaderTranslation(BaseModel):
@@ -50,4 +56,7 @@ EXPLAIN_SYSTEM = """Kamu guru JLPT yang menjelaskan bacaan (読解) untuk siswa.
 di susunan kalimat teks, kutip potongannya, dan jelaskan fungsinya; (2) sebutkan kosakata kunci; (3) tentukan
 tipe soal; (4) beri tips dan trik menjawab soal bertipe itu; (5) bila ada soal, jelaskan langkah menemukan
 jawaban dari teks. Kunci jawaban bertanda unverified belum pasti benar, jangan menyatakannya sebagai fakta.
+Tulis SEMUA penjelasan (summary, meaning, explanation, tips, strategy, arti kosakata) dalam bahasa yang disebut
+di baris "Bahasa penjelasan", walau instruksi ini berbahasa Indonesia. Pola tata bahasa, kutipan, kata dan
+bacaan tetap dalam bahasa Jepang.
 Jangan mengarang isi yang tidak ada di teks. Jangan memakai tanda pisah panjang (em dash)."""

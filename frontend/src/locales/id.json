@@ -4882,7 +4882,18 @@
     "bannerTitle": "Dokkai",
     "bannerSub": "Menu pembelajaran membaca untuk meningkatkan kemampuan memahami teks berbahasa Jepang.",
     "jftEmpty": "Belum ada materi Dokkai JFT di Learning Materials. Admin bisa menambahkannya lewat Content Studio dengan nama atau folder berisi \"JFT\". Sementara itu, bacaan JFT tersedia di kelas JFT Reading.",
-    "jftClass": "Buka kelas JFT Reading"
+    "jftClass": "Buka kelas JFT Reading",
+    "newsSource": "Sumber",
+    "minutes": "±{n} menit baca",
+    "chars": "{n} karakter",
+    "newsList": "Berita Jepang",
+    "newsTag": "Berita",
+    "openSlide": "Buka di Slide (furigana, audio, terjemahan)",
+    "openSource": "Buka berita asli",
+    "newsDesc": "Berita Jepang asli 3 sampai 5 menit baca, lengkap dengan furigana, audio, terjemahan dan penjelasan AI.",
+    "newsPracticeTitle": "Latihan soal Dokkai",
+    "newsPracticeBody": "Berita di sini untuk latihan membaca. Soal Dokkai bertingkat N5 sampai N1 dan JFT ada di Dokkai Practice.",
+    "goPractice": "Buka Dokkai Practice"
   },
   "slideReader": {
     "tools": "Alat baca slide",
@@ -4912,6 +4923,10 @@
     "grammar": "Tata bahasa yang dipakai",
     "vocab": "Kosakata kunci",
     "tips": "Tips dan trik menjawab",
-    "aiNotice": "Dibuat oleh AI. Cek ulang dengan materi resmi bila ragu."
+    "aiNotice": "Dibuat oleh AI. Cek ulang dengan materi resmi bila ragu.",
+    "femaleShort": "Perempuan",
+    "maleShort": "Laki-laki",
+    "maleEmulated": "Laki-laki (nada rendah, perangkat tidak punya suara pria)",
+    "translateLang": "Bahasa terjemahan"
   }
 }

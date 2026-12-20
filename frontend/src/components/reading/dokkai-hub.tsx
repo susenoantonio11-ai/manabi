@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { ClassBackButton } from "@/components/class/class-shell";
 import { SenseiChat } from "@/components/class/sensei-chat";
+import { DOKKAI_NEWS } from "@/lib/dokkai-news";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { DOKKAI_THUMBS, DokkaiImg } from "./dokkai-images";
 import {
@@ -223,50 +224,27 @@ export function DokkaiHub() {
                 <BookOpenText className="size-5" aria-hidden />{" "}
                 {t(k("dokkai.recsTitle"))}
               </h2>
-              <Link href={`/practice/reading/library${qs}`} className="dk-link">
+              <Link href="/practice/reading/library" className="dk-link">
                 {t(k("dokkai.seeAll"))}{" "}
                 <ArrowRight className="size-3.5" aria-hidden />
               </Link>
             </div>
-            {!catalog ? (
-              <div className="dk-rec-grid">
-                {[0, 1, 2, 3].map((i) => (
-                  <div key={i} className="dk-rec dk-skeleton" />
-                ))}
-              </div>
-            ) : catalog.error ? (
-              <p className="dk-empty" role="alert">
-                {t("reading.errorTitle")}. {t("reading.errorBody")}
-              </p>
-            ) : materials.length === 0 ? (
-              <p className="dk-empty" role="status" data-testid="reading-empty">
-                {t(k("dokkai.emptyLevel"), { level: levelLabel })}
-              </p>
-            ) : (
-              <ul className="dk-rec-grid" data-testid="reading-list">
-                {materials.slice(0, 4).map((m, i) => (
-                  <li key={`${m.level}-${m.id}`}>
-                    <Link
-                      href={`/practice/reading/library?level=${m.level}&material=${m.id}`}
-                      className="dk-rec"
-                    >
-                      <DokkaiImg
-                        name={DOKKAI_THUMBS[i % DOKKAI_THUMBS.length]}
-                        className="dk-rec__img"
-                      />
-                      <span className="dk-rec__body">
-                        <span className="dk-tag">N{m.level}</span>
-                        <b>{m.title}</b>
-                        <small>
-                          <FileText className="size-3.5" aria-hidden />{" "}
-                          {t("reading.questions", { n: m.readingCount })}
-                        </small>
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <ul className="dk-rec-grid" data-testid="reading-list">
+              {DOKKAI_NEWS.slice(0, 4).map((n, i) => (
+                <li key={n.id}>
+                  <Link href={`/practice/reading/library?article=${n.id}`} className="dk-rec">
+                    <DokkaiImg name={DOKKAI_THUMBS[i % DOKKAI_THUMBS.length]} className="dk-rec__img" />
+                    <span className="dk-rec__body">
+                      <span className="dk-tag">{t(k("dokkai.newsTag"))}</span>
+                      <b lang="ja">{n.title}</b>
+                      <small>
+                        <FileText className="size-3.5" aria-hidden /> {t(k("dokkai.minutes"), { n: n.minutes })}
+                      </small>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </section>
 
           <section

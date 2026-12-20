@@ -4520,3 +4520,12 @@ html [data-rich-colors="true"][data-sonner-toast][data-type="error"] [data-close
 .mcl-workspace > .mcl-chatdock.is-full { z-index: 80; }
 @media (max-width: 1100px) { .mcl-workspace > .mcl-chatdock { z-index: 80; } }
 @media (max-width: 640px) { .mss-dock-actions [data-testid="sensei-widen"] { display: none; } }
+/* Bahasa terjemahan + berita Dokkai */
+.srd-lang select { height: 2.4rem; padding: 0 0.7rem; border: 1px solid var(--mcl-line); border-radius: 999px; background: var(--mcl-paper); color: var(--manabi-ink); font-size: 0.8rem; font-weight: 600; }
+.srd-audio select[data-testid="slide-voice"] { max-width: 13rem; }
+.dk-news-p { margin: 0 0 0.9em; white-space: normal; }
+.dk-news-source { margin: 1rem 0 0; padding-top: 0.75rem; border-top: 1px dashed var(--mcl-line); font-family: var(--font-sans, inherit); font-size: 0.78rem; line-height: 1.6; color: var(--manabi-ink); }
+.dk-news-source a { text-decoration: underline; text-decoration-color: var(--mcl-red); text-underline-offset: 3px; }
+.dk-news-meta { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: 0.78rem; }
+.dk-item__body small { flex-wrap: wrap; }
+.dk-tag svg { margin-right: 0.2rem; }
