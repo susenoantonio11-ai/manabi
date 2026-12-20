@@ -8,7 +8,7 @@
  */
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, BookOpenText, Clock, ExternalLink, FileText, LayoutList, Minus, Newspaper, Plus, Search } from "lucide-react";
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
 import { SenseiChat } from "@/components/class/sensei-chat";
@@ -16,6 +16,7 @@ import { SlideReader } from "@/components/class/slide-reader";
 import { useAuth } from "@/components/auth/auth-provider";
 import { MANABI_SENSEI } from "@/lib/brand-assets";
 import { DOKKAI_NEWS, type DokkaiNews } from "@/lib/dokkai-news";
+import { markReachedEnd, useTrackReading } from "@/lib/dokkai-read-progress";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { DOKKAI_THUMBS, DokkaiImg } from "./dokkai-images";
 
@@ -23,10 +24,18 @@ const k = (key: string) => key as I18nKey;
 const SIZES = [1, 1.15, 1.3] as const;
 
 /** Sumber berita di akhir bacaan (atribusi CC BY 4.0: judul, sumber, lisensi, perubahan). */
-export function NewsSource({ n }: { n: DokkaiNews }) {
+export function NewsSource({ n, onSeen }: { n: DokkaiNews; onSeen?: () => void }) {
   const { t } = useI18n();
+  const ref = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !onSeen || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && onSeen());
+    io.observe(el);
+    return () => io.disconnect();
+  }, [onSeen]);
   return (
-    <p className="dk-news-source" data-collect-ignore data-testid="dokkai-news-source">
+    <p ref={ref} className="dk-news-source" data-collect-ignore data-testid="dokkai-news-source">
       {t(k("dokkai.newsSource"))}:{" "}
       <a href={n.source.url} target="_blank" rel="noopener noreferrer">
         {n.source.name}「<span lang="ja">{n.title}</span>」
@@ -60,6 +69,13 @@ export function DokkaiLibrary() {
     router.replace(`${pathname}?${p}`, { scroll: false });
   };
   const select = (n: DokkaiNews & { id: string }) => setQuery({ article: n.id });
+
+  // Progres baca untuk "Reading History" di hub: waktu baca + sampai akhir teks (lib/dokkai-read-progress.ts).
+  const uid = user?.id ? String(user.id) : null;
+  useTrackReading(uid, selected?.id ?? null, selected?.minutes ?? 0);
+  const selId = selected?.id;
+  const selMin = selected?.minutes ?? 0;
+  const onSeenEnd = useMemo(() => (selId ? () => markReachedEnd(uid, selId, selMin) : undefined), [uid, selId, selMin]);
 
   const meta = (n: DokkaiNews) => (
     <>
@@ -147,7 +163,7 @@ export function DokkaiLibrary() {
                 {p}
               </p>
             ))}
-            <NewsSource n={selected} />
+            <NewsSource n={selected} onSeen={onSeenEnd} />
           </div>
           <div className="dk-reader__actions">
             <button type="button" className="dk-btn" onClick={() => setQuery({ tab: "slide" })} data-testid="dokkai-open-slide">
@@ -176,7 +192,7 @@ export function DokkaiLibrary() {
         <span className="dk-news-meta">{meta(selected)}</span>
       </div>
       <SlideReader key={selected.id} text={selected.paragraphs.join("\n")} />
-      <NewsSource n={selected} />
+      <NewsSource n={selected} onSeen={onSeenEnd} />
     </div>
   );
 

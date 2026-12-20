@@ -4267,6 +4267,7 @@ html [data-rich-colors="true"][data-sonner-toast][data-type="error"] [data-close
 .dk-progress .dk-section-head b { font-size: 1.1rem; }
 .dk-meter { height: 10px; overflow: hidden; border-radius: 999px; background: #eceef1; }
 .dk-meter i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--mcl-red), #e46b65); }
+.dk-meter--sm { display: block; height: 6px; }
 .dk-progress p { margin: 0.6rem 0 0; }
 .dk-quick h2, .dk-tips h2 { margin-bottom: 0.8rem; }
 .dk-quick ul, .dk-tips ul { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
@@ -4275,7 +4276,6 @@ html [data-rich-colors="true"][data-sonner-toast][data-type="error"] [data-close
 .dk-quick a:hover { border-color: var(--mcl-red); background: var(--mcl-red-soft); }
 .dk-tips li { display: flex; align-items: flex-start; gap: 0.55rem; font-size: 0.84rem; line-height: 1.45; }
 .dk-tips li svg { margin-top: 0.1rem; }
-.dk-chat-card { padding: 0; overflow: hidden; }
 
 /* Artikel & Bacaan */
 .dk-pagehead h1 { margin: 0 0 0.3rem; font-family: var(--font-serif-latin, Georgia), serif; font-size: 1.7rem; font-weight: 700; color: var(--manabi-ink); }

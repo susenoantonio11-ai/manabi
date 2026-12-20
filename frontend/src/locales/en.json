@@ -4803,6 +4803,10 @@
     "sugVocab": "Give example sentences with this vocabulary"
   },
   "dokkai": {
+    "latestTitle": "Reading History",
+    "latestProgress": "{a} of {b} min read",
+    "latestContinue": "Continue reading",
+    "latestEmpty": "No unfinished readings yet. Open an article and your reading progress will appear here.",
     "pickLevel": "Choose level (JLPT)",
     "all": "All",
     "levelHint": "Pick a level to match Dokkai materials to your ability.",

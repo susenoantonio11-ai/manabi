@@ -4803,6 +4803,10 @@
     "sugVocab": "Beri contoh kalimat dengan kosakata ini"
   },
   "dokkai": {
+    "latestTitle": "Reading History",
+    "latestProgress": "{a} dari {b} menit dibaca",
+    "latestContinue": "Lanjutkan membaca",
+    "latestEmpty": "Belum ada bacaan yang belum selesai. Buka sebuah artikel, progres bacamu akan muncul di sini.",
     "pickLevel": "Pilih Level (JLPT)",
     "all": "Semua",
     "levelHint": "Pilih level untuk menyesuaikan materi Dokkai dengan kemampuan Anda.",

@@ -4803,6 +4803,10 @@
     "sugVocab": "この語彙を使った例文をください"
   },
   "dokkai": {
+    "latestTitle": "読書履歴",
+    "latestProgress": "{b}分中{a}分読了",
+    "latestContinue": "続きを読む",
+    "latestEmpty": "読みかけの記事はまだありません。記事を開くと、ここに読書の進み具合が表示されます。",
     "pickLevel": "レベル選択（JLPT）",
     "all": "すべて",
     "levelHint": "レベルを選んで、読解教材を自分の力に合わせましょう。",
