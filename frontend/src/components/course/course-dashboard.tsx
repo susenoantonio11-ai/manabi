@@ -23,9 +23,9 @@ import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
  * (mockup course-approved-mockup.png). Hanya isi main content: sidebar, header, dan shell tidak disentuh.
  * Banner kampus + judul "Course" dirender oleh shell (PortalBanner di app-shell.tsx).
  *
- * Introduce membuka /course/introduce-to-japanese (docs/44) dan JFT membuka /course/jft (docs/45).
+ * Introduce membuka /course/introduce-to-japanese (docs/44), JFT membuka /course/jft (docs/45), JLPT membuka /course/jlpt (docs/46).
  * Program lain masih memakai Learning Center (/practice) dengan filter level JLPT sebagai pemetaan sementara:
- * menengah -> N3, lanjut -> N1, JLPT membuka semua level (lihat docs/43-course-dashboard.md).
+ * menengah -> N3, lanjut -> N1 (lihat docs/43-course-dashboard.md).
  */
 type Program = {
   id: "intro" | "jft" | "jlpt" | "intermediate" | "advanced";
@@ -61,7 +61,7 @@ export const COURSE_PROGRAMS: Program[] = [
     id: "jlpt",
     name: "JLPT",
     jp: "日本語能力試験",
-    href: "/practice",
+    href: "/course/jlpt",
     features: [
       { key: "f1", icon: BookOpen },
       { key: "f2", icon: MonitorCheck },

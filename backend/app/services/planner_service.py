@@ -203,6 +203,7 @@ def create_plan(db: Session, user: User, data: PlanCreate) -> StudyPlan:
         db.add(StudyPlanItem(plan_id=plan.id, scheduled_for=d, kind=k, title=t, target_count=n))
     if user.settings:
         user.settings.target_exam_date = data.exam_date
+        user.settings.target_jlpt_level = data.jlpt_level
         user.settings.daily_question_target = data.daily_questions
     db.flush()
     return plan

@@ -42,6 +42,7 @@ class UserSettingsOut(BaseModel):
     daily_question_target: int
     timezone: str
     target_exam_date: date | None
+    target_jlpt_level: int | None = None
 
 
 class UserSettingsUpdate(BaseModel):
@@ -51,6 +52,7 @@ class UserSettingsUpdate(BaseModel):
     daily_question_target: int | None = Field(default=None, ge=1, le=500)
     timezone: str | None = Field(default=None, max_length=64)
     target_exam_date: date | None = None
+    target_jlpt_level: int | None = Field(default=None, ge=1, le=5)
 
     @field_validator("timezone")
     @classmethod

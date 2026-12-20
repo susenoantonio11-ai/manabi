@@ -39,6 +39,8 @@ class UserSettings(Base):
     daily_question_target: Mapped[int] = mapped_column(sa.Integer, default=20, nullable=False)
     timezone: Mapped[str] = mapped_column(sa.String(64), default="Asia/Jakarta", nullable=False)
     target_exam_date: Mapped[date | None] = mapped_column(sa.Date)
+    # Target level JLPT pilihan learner di JLPT Hub (1 = N1 .. 5 = N5). NULL = belum dipilih.
+    target_jlpt_level: Mapped[int | None] = mapped_column(sa.SmallInteger)
     updated_at: Mapped[datetime] = mapped_column(
         sa.DateTime(timezone=True), server_default=sa.func.now(), onupdate=sa.func.now(), nullable=False
     )
@@ -49,6 +51,7 @@ class UserSettings(Base):
         sa.CheckConstraint("daily_question_target BETWEEN 1 AND 500", name="daily_target_range"),
         sa.CheckConstraint("theme IN ('light','dark','system')", name="theme_values"),
         sa.CheckConstraint("ui_language IN ('id','en')", name="ui_language_values"),
+        sa.CheckConstraint("target_jlpt_level IS NULL OR target_jlpt_level BETWEEN 1 AND 5", name="target_jlpt_level_range"),
     )
 
 

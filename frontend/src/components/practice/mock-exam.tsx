@@ -119,6 +119,13 @@ function MockExamInner() {
 
   const withChoukai = groups.includes("choukai");
 
+  // ?level=N dari JLPT Hub (/course/jlpt): level ujian langsung terpilih
+  useEffect(() => {
+    const l = Number(new URLSearchParams(window.location.search).get("level"));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- parameter URL hanya terbaca di klien
+    if (l >= 1 && l <= 5) setLevel(l);
+  }, []);
+
   // Ganti level: pilihan folder/dokumen level lama tidak berlaku lagi
   function pickLevel(l: number) {
     setLevel(l);
