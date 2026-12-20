@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { BarChart3, ChevronRight, CircleAlert, Database, FileText, Layers, Library, X } from "lucide-react";
+import { BarChart3, CircleAlert, Database, FileText, Layers, Library, X } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { VkOrnaments } from "@/components/cards/vk-dashboard";
 import { SceneBackdrop } from "@/components/theme/scene-backdrop";
@@ -100,15 +100,6 @@ export function MediaAnalyticsDashboard() {
       <SceneBackdrop theme="media-fuji" />
       <VkOrnaments />
       <header className="cs-hero pb-4!">
-        <nav aria-label="Breadcrumb" className="cs-eyebrow mb-2 flex items-center gap-1.5">
-          <span>{t("nav.group.resources")}</span>
-          <ChevronRight className="size-3" aria-hidden />
-          <span aria-current="page">{t("mla.title")}</span>
-        </nav>
-        <h1 className="cs-title cs-hero-title flex items-center gap-3">
-          <BarChart3 className="size-9 text-[var(--cs-accent)]" aria-hidden /> {t("mla.title")}
-        </h1>
-        <p className="cs-sub cs-hero-sub max-w-3xl">{t("mla.sub")}</p>
         {data?.last_updated && <p className="mt-1 text-xs text-[var(--cs-muted)]">{t("mla.updated", { date: df.format(new Date(data.last_updated)) })}</p>}
       </header>
 

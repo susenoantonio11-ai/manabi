@@ -14,7 +14,6 @@ import {
   FolderPlus,
   Headphones,
   ImageIcon,
-  Images,
   LayoutGrid,
   Library,
   Loader2,
@@ -24,7 +23,7 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-import { BrushLine, VkOrnaments } from "@/components/cards/vk-dashboard";
+import { VkOrnaments } from "@/components/cards/vk-dashboard";
 import { SceneBackdrop } from "@/components/theme/scene-backdrop";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -86,7 +85,7 @@ const TABS: { key: TabKey; icon: typeof LayoutGrid }[] = [
 
 export function MediaLibrary() {
   const { t: tx } = useI18n();
-  const { t: tr, locale } = useI18n();
+  const { t: tr } = useI18n();
   const params = useSearchParams();
   // Upload, ubah, hapus, dan proses file hanya untuk admin (Content Studio). Backend tetap menolak dengan 403.
   const { user } = useAuth();
@@ -318,36 +317,8 @@ export function MediaLibrary() {
       <SceneBackdrop theme="media-fuji" />
       <VkOrnaments />
 
-      {/* Hero gaya Kosakata & Kanji */}
-      <header className="flex flex-col gap-4 pt-16 pb-6 sm:pt-20 lg:pt-[clamp(4rem,7vw,6.5rem)]">
-        <div>
-          <div className="flex items-center gap-4">
-            <span
-              aria-hidden
-              className="vk-red grid size-16 shrink-0 place-items-center rounded-2xl text-white sm:size-[76px]"
-            >
-              <Images className="size-8 sm:size-9" />
-            </span>
-            <div className="vk-hero-shadow min-w-0">
-              <h1 className="font-serif text-3xl leading-tight font-semibold text-[#2a1a22] sm:text-[42px] dark:text-white">
-                {tr("hero.media.title")}
-              </h1>
-              <p
-                lang={locale === "ja" ? "en" : "ja"}
-                data-testid="media-title-ja"
-                className="flex items-center gap-3 text-[#a3172a] dark:text-[#ffb3b9]"
-              >
-                <span className="font-serif-jp text-lg tracking-[0.08em] whitespace-nowrap sm:text-xl sm:tracking-[0.12em]">
-                  {tr("hero.media.sub")}
-                </span>
-                <BrushLine className="h-3 w-12 shrink-0 sm:w-32" />
-              </p>
-            </div>
-          </div>
-          <p className="vk-hero-shadow mt-3 max-w-2xl text-sm font-medium text-[#3a2a30] dark:text-white/85">
-            {tr("hero.media.desc")}
-          </p>
-        </div>
+      {/* Judul halaman ada di banner template (SceneBanner, docs/47). */}
+      <header className="flex flex-col gap-4 pb-6">
         <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
           <div className="flex flex-1 gap-2">
             <div className="relative max-w-md flex-1">

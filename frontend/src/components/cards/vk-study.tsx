@@ -93,7 +93,7 @@ export function StudyCenter() {
 
   if (session)
     return (
-      <div className="pt-20 sm:pt-28 lg:pt-[clamp(6rem,10vw,9rem)]">
+      <div className="">
         <FlashcardReview
           kind={kind}
           dueOnly={session === "due"}
@@ -106,7 +106,7 @@ export function StudyCenter() {
     );
 
   return (
-    <div className="space-y-5 pt-20 sm:pt-28 lg:pt-[clamp(6rem,10vw,9rem)]" data-testid="vk-study">
+    <div className="space-y-5" data-testid="vk-study">
       <div className="space-y-2">
         <Link
           href="/cards"

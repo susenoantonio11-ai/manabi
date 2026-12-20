@@ -101,9 +101,6 @@ export function ContentStudio() {
       <VkOrnaments />
 
       <header className="cs-hero">
-        <p className="cs-eyebrow">{t("nav.group.resources")}</p>
-        <h1 className="cs-title cs-hero-title">{t("cs.title")}</h1>
-        <p className="cs-sub cs-hero-sub">{t("cs2.heroSub")}</p>
         <nav className="cs-tabs" role="tablist" aria-label={t("cs.title")}>
           {TABS.map((x) => {
             const Icon = TAB_ICON[x];

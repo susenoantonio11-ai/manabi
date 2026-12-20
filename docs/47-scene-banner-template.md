@@ -9,7 +9,11 @@ Keputusan user 2026-12-20 (thread "Bangun halaman utama JLPT"). Berlaku permanen
 - Komponen: `SceneBanner` di `frontend/src/components/layout/scene-banner.tsx`, gaya `.mnb-scene*` di `globals.css`. Dipasang lewat `PortalBanner` di `app-shell.tsx`, tepat di bawah header.
 - Isi kiri: eyebrow (garis merah kecil sebagai aksen non-teks), judul serif, judul Jepang opsional, subjudul, catatan opsional. Semua teks hitam. Padding kiri sama dengan konten halaman (1rem / 1.5rem / 2rem) supaya judul sejajar dengan isi di bawahnya.
 - Tinggi tetap 15rem (12.5rem di bawah 1100px). Di ponsel gambar memenuhi lebar dengan gradasi putih dan teks di bawahnya.
-- Halaman yang sudah memakai: Student Portal, Course, Introduce to Japanese, JFT Class, JLPT Hub. Halaman baru yang menampilkan pemandangan wajib memakai komponen ini, bukan gambar sendiri.
+- Halaman yang memakai (PR 122 dan PR lanjutan, user 2026-12-20 "semua halaman harus diubah"): Student Portal, Course, Introduce to Japanese, JFT Class, JLPT Hub, Kosakata, Kanji, Tata Bahasa, Membaca, Choukai, Learning Center, Kosakata & Kanji (/cards), Exam Center, Mock Exam Center, Study Planner, Analytics, AI Tutor, Content Studio, Question Bank, Media Library (/media dan /resources/content-studio/files), Document Import. Daftarnya ada di `MODULE_BANNERS` (app-shell.tsx).
+- Judul, judul Jepang, dan deskripsi halaman hanya ada di banner. Hero lama di dalam halaman dihapus supaya tidak dobel. Tombol dan filter halaman tetap di bawah banner.
+- Halaman kerja (detail kanji, sesi ujian, studio Choukai, workspace materi) tidak memakai banner supaya ruang kerja lega.
+- Pemandangan latar per halaman (`SceneBackdrop`, tema nara-spring, fuji-temple, samurai, dll.) dipensiunkan: komponennya merender kosong. Jangan dihidupkan lagi.
+- Halaman baru wajib memakai komponen ini lewat `MODULE_BANNERS`, bukan gambar sendiri.
 - Dilarang: sakura, panorama penuh selebar halaman, gambar berbeda per halaman, menggambar ulang pemandangan.
 
 ## Presisi layout

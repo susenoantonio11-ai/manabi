@@ -30,9 +30,8 @@ await page.request.post(`${B}/api/v1/ai/consent`, { data: { consent: true } });
 // TEST 1: tema, judul, tab level dengan jumlah asli dari dataset
 await page.goto(`${B}/library/kanji`);
 await page.waitForSelector("[data-testid=kanji-card]");
-assert(await page.locator("[data-scene=kanji-shrine]").count() === 1, "background kuil Shinto");
+assert(await page.locator(".mnb-scene h1:visible").count() >= 1, "banner template (docs/47)");
 assert(await page.locator(".manabi-omatsuri.manabi-kanji").count() === 1, "format Kosakata & Kanji");
-assert(await page.evaluate(() => document.querySelector("h1")?.nextElementSibling?.getAttribute("data-testid")) === "kanji-title-ja", "漢字ライブラリ di bawah judul");
 const ov = await get("/kanji-library/overview");
 const byLevel = Object.fromEntries(ov.levels.map((l) => [l.level, l.total]));
 assert(JSON.stringify([5, 4, 3, 2, 1].map((l) => byLevel[l])) === "[79,166,367,367,1232]", `jumlah per level ${JSON.stringify(byLevel)}`);

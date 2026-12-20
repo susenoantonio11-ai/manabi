@@ -57,7 +57,7 @@ import { questionDetailSchema } from "@/lib/question-schemas";
 import { I18nProvider, INTL_LOCALE, useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { cn } from "@/lib/utils";
 import { z } from "zod";
-import { BrushStroke, TutorMascot } from "./tutor-mascot";
+import { TutorMascot } from "./tutor-mascot";
 
 const LEVELS = [1, 2, 3, 4, 5] as const;
 type Topic = "grammar" | "kotoba" | "kanji" | "choukai" | "dokkai";
@@ -439,23 +439,6 @@ function TutorChatInner() {
     <div className="manabi-glass manabi-tutor manabi-tutor-v2 relative" data-testid="tutor-page">
       <SceneBackdrop theme="tutor-autumn" />
       <div className="mx-auto w-full max-w-[var(--ai-content-max-width)]">
-        {/* 40% atas: pemandangan momiji, judul + maskot duduk di dasarnya */}
-        <header className="manabi-tutor-hero pb-4">
-          <div className="ai-hero-glow flex w-fit max-w-full min-w-0 items-center gap-3 sm:gap-4">
-            <TutorMascot className="size-20 shrink-0 sm:size-28" />
-            <div className="min-w-0">
-              <h1 className="font-serif-jp text-4xl leading-none font-bold tracking-tight text-[var(--ai-title)] sm:text-5xl">{t("tutor.title")}</h1>
-              <div className="relative mt-2 inline-block px-5 py-1">
-                <BrushStroke className="absolute inset-0 h-full w-full" />
-                <p lang="ja" className="font-serif-jp relative text-xl font-bold tracking-[0.2em] text-white sm:text-2xl">
-                  {t("tutor.titleJa")}
-                </p>
-              </div>
-              <p className="mt-2 max-w-xl text-sm font-medium text-[var(--ai-text)] sm:text-base">{t("tutor.subtitle")}</p>
-            </div>
-          </div>
-        </header>
-
         {status && !configured && (
           <Alert className="bg-card mb-4">
             <AlertTitle>{t("tutor.aiOffTitle")}</AlertTitle>

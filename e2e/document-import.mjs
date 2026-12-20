@@ -33,12 +33,11 @@ await page.waitForURL("**/dashboard");
 await page.goto(`${B}/import`);
 await page.getByRole("heading", { name: "Document Import" }).waitFor();
 await page.getByText("ドキュメントのインポート").waitFor();
-assert(await page.locator('[data-scene="winter-village"]').count() === 1, "background desa salju (gambar bersih)");
+assert(await page.locator(".mnb-scene h1:visible").count() >= 1, "banner template (docs/47)");
 // 40/60: area kerja (tab) mulai di sekitar 40% tinggi layar
 const tabsTop = await page.getByRole("tablist").evaluate((e) => e.getBoundingClientRect().top / window.innerHeight);
 assert(tabsTop > 0.33 && tabsTop < 0.5, `workspace mulai di ${(tabsTop * 100).toFixed(1)}%`);
 assert(await page.locator(".manabi-omatsuri.manabi-yuki").count() === 1, "wrapper harus memakai token Kosakata & Kanji");
-assert(await page.evaluate(() => document.querySelector("h1")?.nextElementSibling?.getAttribute("data-testid")) === "import-title-ja", "terjemahan Jepang tepat di bawah judul");
 for (const t of ["Import Dokumen", "Riwayat Import", "Hasil Ekstraksi", "Pengaturan"]) await page.getByRole("tab", { name: t }).waitFor();
 step("header, subjudul Jepang, background, dan 4 tab");
 

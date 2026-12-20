@@ -25,11 +25,9 @@ import {
   ScrollText,
   Shuffle,
   SlidersHorizontal,
-  SquarePen,
   Tag,
   TriangleAlert,
 } from "lucide-react";
-import { BrushLine } from "@/components/cards/vk-dashboard";
 import { SceneBackdrop } from "@/components/theme/scene-backdrop";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -253,24 +251,6 @@ function PracticeCenterInner({ variant }: { variant: PracticeVariant }) {
       {/* 40% atas: pemandangan festival, judul duduk di dasarnya */}
       <header className="manabi-practice-hero pb-5">
         <div className="pc-hero-glow w-fit max-w-full min-w-0">
-          <div className="flex items-center gap-4">
-            <span aria-hidden className="vk-red grid size-16 shrink-0 place-items-center rounded-2xl text-white sm:size-[72px]">
-              <SquarePen className="size-8 sm:size-9" strokeWidth={1.8} />
-            </span>
-            <div className="min-w-0">
-              <h1 className="font-serif text-3xl leading-tight font-semibold text-[var(--pc-title)] sm:text-[44px]">
-                {t(isExam ? "practice.examTitle" : "practice.title")}
-              </h1>
-              <p lang="ja" data-testid="practice-title-ja" className="flex items-center gap-3 text-[var(--pc-accent)]">
-                <span className="font-serif-jp text-lg font-semibold tracking-[0.12em] whitespace-nowrap sm:text-xl">
-                  {t(isExam ? "practice.examTitleJa" : "practice.titleJa")}
-                </span>
-                <BrushLine className="h-3 w-20 shrink-0 sm:w-40" />
-              </p>
-            </div>
-          </div>
-          {/* Learning Center tanpa subtitle (sesuai desain baru). Exam Center tetap punya subtitle. */}
-          {isExam && <p className="mt-2.5 max-w-md text-sm font-medium text-[var(--pc-text)] sm:text-[15px]">{t("practice.examSubtitle")}</p>}
           {/* Choukai Studio dan flashcard Kosakata & Kanji sekarang diakses dari Learning Center */}
           <nav aria-label={t("practice.toolsTitle")} className="mt-3 flex flex-wrap items-center gap-2" data-testid="learning-tools">
             <Link href="/practice/choukai" data-testid="choukai-entry" className={PILL}>

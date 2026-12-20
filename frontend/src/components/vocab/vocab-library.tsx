@@ -8,7 +8,7 @@ import { BookOpen, Bookmark, CheckCircle2, LayoutGrid, LineChart, Layers, Search
 import { Input } from "@/components/ui/input";
 import { SceneBackdrop } from "@/components/theme/scene-backdrop";
 import { Skeleton } from "@/components/ui/skeleton";
-import { BrushLine, VkOrnaments } from "@/components/cards/vk-dashboard";
+import { VkOrnaments } from "@/components/cards/vk-dashboard";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { LEVELS, overviewSchema, setLabel, setSchema, VOCAB_CHANGED_EVENT, wordListSchema, type VocabDetail, type VocabOverview, type VocabWord } from "@/lib/vocab-schemas";
@@ -51,7 +51,7 @@ function GlobalSearch({ onOpen }: { onOpen: (w: VocabWord) => void }) {
     return () => clearTimeout(t);
   }, [q]);
   return (
-    <div className="relative w-full sm:w-80 lg:mt-[clamp(1rem,4vw,3.5rem)]">
+    <div className="relative w-full sm:w-80">
       <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
       <Input
         className="h-11 rounded-full border-white/80 bg-white/90 pl-9 shadow-sm"
@@ -110,7 +110,7 @@ function Stat({ icon, label, value, note, progress, testid }: { icon: React.Reac
 
 export function VocabLibrary() {
   const { t: tx } = useI18n();
-  const { t: tr, locale } = useI18n();
+  const { locale } = useI18n();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -172,25 +172,8 @@ export function VocabLibrary() {
       {/* Taman Nara musim semi. 40% atas pemandangan dibiarkan terbuka, konten mulai di bagian blur. */}
       <SceneBackdrop theme="nara-spring" />
       <VkOrnaments />
-      {/* Hero gaya Grammar Library: tanpa kotak supaya pemandangan tidak tertutup */}
-      <header className="mt-4 mb-6 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div className="min-w-0 lg:mt-[clamp(1rem,4vw,3.5rem)] lg:max-w-[780px]">
-          <div className="flex items-center gap-4">
-            <span aria-hidden className="vk-red grid size-16 shrink-0 place-items-center rounded-2xl text-white sm:size-[76px]">
-              <BookOpen className="size-8 sm:size-9" />
-            </span>
-            <div className="min-w-0 [text-shadow:0_1px_3px_rgb(0_0_0/0.6),0_2px_14px_rgb(40_14_20/0.65)]">
-              <h1 className="font-serif text-[26px] leading-tight font-semibold whitespace-nowrap text-white sm:text-[42px]">{tr("hero.kotoba.title")}</h1>
-              <p lang={locale === "ja" ? "en" : "ja"} data-testid="kotoba-title-ja" className="flex items-center gap-3 text-[#ffe4e8]">
-                <span className="font-serif-jp text-lg tracking-[0.12em] whitespace-nowrap sm:text-xl">{tr("hero.kotoba.sub")}</span>
-                <BrushLine className="h-3 w-16 shrink-0 sm:w-32" />
-              </p>
-            </div>
-          </div>
-          <p className="mt-3 max-w-2xl text-sm font-medium text-white/95 [text-shadow:0_1px_3px_rgb(0_0_0/0.6),0_2px_12px_rgb(40_14_20/0.55)]">
-            {tr("hero.kotoba.desc")}
-          </p>
-        </div>
+      {/* Judul halaman ada di banner template (SceneBanner, docs/47). */}
+      <header className="mb-4 flex flex-col gap-4 lg:flex-row lg:justify-end">
         <GlobalSearch onOpen={(w) => setDetail({ vocabulary_id: w.vocabulary_id })} />
       </header>
 

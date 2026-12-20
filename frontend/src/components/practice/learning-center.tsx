@@ -14,7 +14,6 @@ import {
   CircleCheck,
   Clock,
   FileText,
-  GraduationCap,
   Headphones,
   History,
   Info,
@@ -39,7 +38,6 @@ import {
   FilterChip,
   ModeCard,
   NumberStepper,
-  PageHero,
   PageTabs,
   Panel,
   SectionTitle,
@@ -307,7 +305,6 @@ function LearningCenterInner() {
 
       <div className="space-y-4">
         <Breadcrumb homeLabel={t("lc.home")} items={[{ label: t("lc.group") }, { label: t("practice.title") }]} />
-        <PageHero icon={GraduationCap} title={t("practice.title")} titleJa={t("practice.titleJa")} subtitle={t("lc.subtitle")} />
         <PageTabs
           label={t("lc.tabsLabel")}
           items={[

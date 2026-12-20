@@ -381,7 +381,17 @@ const THEMES: Record<SceneTheme, ThemeConfig> = {
   },
 };
 
-export function SceneBackdrop({ theme }: { theme: SceneTheme }) {
+/**
+ * Pemandangan latar per halaman DIPENSIUNKAN (keputusan user 2026-12-20, docs/47): semua halaman memakai satu
+ * banner template SceneBanner di bawah header. Komponen ini tetap ada supaya pemanggil lama aman, tetapi tidak
+ * merender apa pun. Jangan dihidupkan lagi.
+ */
+export function SceneBackdrop(props: { theme: SceneTheme }) {
+  void props;
+  return null;
+}
+
+export function LegacySceneBackdrop({ theme }: { theme: SceneTheme }) {
   const t = THEMES[theme];
   return (
     <div aria-hidden data-scene={theme} className={cn("pointer-events-none fixed inset-0 -z-10 overflow-hidden", t.base)}>

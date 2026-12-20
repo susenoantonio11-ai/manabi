@@ -16,7 +16,6 @@ import {
   Timer,
 } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
-import { PageHeader } from "@/components/layout/page-header";
 import { SceneBackdrop } from "@/components/theme/scene-backdrop";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -97,14 +96,6 @@ export function ChoukaiMaterials() {
   return (
     <div className="manabi-glass manabi-omatsuri relative" data-testid="choukai-materials">
       <SceneBackdrop theme="fuji-temple" />
-      <div className="bg-card/85 mb-5 rounded-3xl border p-4 shadow-sm backdrop-blur sm:p-5 [&>div]:mb-0">
-        <nav className="text-muted-foreground mb-2 flex items-center gap-1 text-sm" aria-label="Breadcrumb">
-          <Link href="/practice" className="hover:underline">Learning Center</Link> <ChevronRight className="size-3" />
-          <span className="text-foreground font-medium">Choukai</span>
-        </nav>
-        <PageHeader accent title={<>Choukai 聴解</>} description={t("lst.desc")} />
-      </div>
-
       {error && (
         <Alert variant="destructive" className="mb-4">
           <AlertDescription>{error}</AlertDescription>

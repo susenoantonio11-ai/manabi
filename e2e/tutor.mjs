@@ -22,7 +22,7 @@ assert((await page.request.post(api("/auth/register"), { data: { email: `tutor-$
 
 await page.goto(`${B}/tutor`);
 await page.waitForSelector("text=こんにちは！");
-assert(await page.locator("[data-scene=tutor-autumn]").count() === 1, "tema tutor-autumn");
+assert(await page.locator(".mnb-scene h1:visible").count() >= 1, "banner template (docs/47)");
 const head = await page.locator("main header").first().innerText();
 assert(head.includes("AI Tutor") && head.includes("マナビ　先生"), `judul + subjudul: ${head}`);
 assert(await page.locator("text=Belum ada percakapan.").count() === 1, "empty state riwayat");

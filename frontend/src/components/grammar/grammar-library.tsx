@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { ArrowLeft, BarChart3, BookOpenText, CheckCircle2, FileUp, History, LayoutGrid, List, Plus, Search, SlidersHorizontal, Star } from "lucide-react";
 import { z } from "zod";
-import { BrushLine, VkOrnaments } from "@/components/cards/vk-dashboard";
+import { VkOrnaments } from "@/components/cards/vk-dashboard";
 import { SceneBackdrop } from "@/components/theme/scene-backdrop";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -83,7 +83,7 @@ function LevelTabs({ facets, level, onPick }: { facets: GrammarFacets | null; le
 
 export function GrammarLibrary() {
   const { t: tx } = useI18n();
-  const { t: tr, locale } = useI18n();
+  // judul halaman ada di SceneBanner (app-shell)
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -245,25 +245,8 @@ export function GrammarLibrary() {
     <div className="manabi-glass manabi-omatsuri manabi-hanabi relative">
       <SceneBackdrop theme="hanabi-river" />
       <VkOrnaments />
-      {/* Hero gaya Kosakata & Kanji, tanpa kotak supaya pemandangan festival tetap terlihat */}
-      <header className="mt-4 mb-6 flex flex-col gap-4 lg:mt-[clamp(1rem,4vw,3.5rem)] lg:max-w-[780px]">
-        <div className="min-w-0">
-          <div className="flex items-center gap-4">
-            <span aria-hidden className="vk-red font-serif-jp grid size-16 shrink-0 place-items-center rounded-2xl text-3xl text-white sm:size-[76px] sm:text-4xl">
-              文
-            </span>
-            <div className="min-w-0 [text-shadow:0_1px_3px_rgb(0_0_0/0.55),0_2px_14px_rgb(20_12_40/0.55)]">
-              <h1 className="font-serif text-[26px] leading-tight font-semibold whitespace-nowrap text-white sm:text-[42px]">{tr("hero.grammar.title")}</h1>
-              <p lang={locale === "ja" ? "en" : "ja"} data-testid="grammar-title-ja" className="flex items-center gap-3 text-[#ffd9de]">
-                <span className="font-serif-jp text-lg tracking-[0.12em] whitespace-nowrap sm:text-xl">{tr("hero.grammar.sub")}</span>
-                <BrushLine className="h-3 w-16 shrink-0 sm:w-32" />
-              </p>
-            </div>
-          </div>
-          <p className="mt-3 max-w-2xl text-sm font-medium text-white/95 [text-shadow:0_1px_3px_rgb(0_0_0/0.6),0_2px_12px_rgb(20_12_40/0.55)]">
-            {tr("hero.grammar.desc")}
-          </p>
-        </div>
+      {/* Judul halaman ada di banner template (SceneBanner, docs/47). */}
+      <header className="mb-6 flex flex-col gap-4">
         <div className="flex shrink-0 flex-wrap gap-2">
           <Button className="vk-red h-11 border-transparent px-5 font-semibold" onClick={() => setForm({ open: true, editing: null })} data-testid="add-grammar">
             <Plus /> {tx("gr.tambah_grammar")}
