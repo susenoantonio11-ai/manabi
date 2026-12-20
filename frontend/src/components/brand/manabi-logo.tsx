@@ -3,14 +3,13 @@ import { cn } from "@/lib/utils";
 
 /**
  * Identitas resmi MANABI (satu-satunya komponen logo di aplikasi).
- * - Simbol: kotak merah membulat dengan daun momiji putih 7 kelopak dan 学び di tengah.
- *   Vektornya ada di public/brand/manabi-mark.svg (di-trace dari artwork yang disetujui antonio,
- *   tulisan 学び ikut menjadi outline sehingga tajam di semua ukuran dan tidak bergantung font).
- * - Logo horizontal: simbol di kiri, garis pemisah tipis, MANABI (serif) dan tagline 学び続ける、成長する di kanan.
+ * - Lambang (sejak 20 Des 2026, dipilih antonio dari MANABI_Student_Portal_Complete_Design_Kit): daun momiji
+ *   merah dengan 学び dan karangan padi emas, latar transparan (public/brand/manabi-emblem.webp).
+ *   Lambang lama (kotak merah, public/brand/manabi-mark.svg) tidak dipakai lagi.
+ * - Wordmark hanya "MANABI". Tagline 学び続ける、成長する hanya tampil bila diminta (tagline={true}).
  * Ukuran diatur token --mnb-* di .manabi-logo (globals.css), varian sm/md/lg, dan responsif.
- * Semua aset brand ada di public/brand/.
  */
-export const MANABI_MARK_SRC = "/brand/manabi-mark.svg";
+export const MANABI_MARK_SRC = "/brand/manabi-emblem.webp";
 export const MANABI_TAGLINE = "学び続ける、成長する";
 
 type LogoSize = "sm" | "md" | "lg";
@@ -22,8 +21,8 @@ export function ManabiMark({ className, title, testId }: { className?: string; t
       src={MANABI_MARK_SRC}
       alt={title ?? ""}
       aria-hidden={title ? undefined : true}
-      width={100}
-      height={100}
+      width={350}
+      height={300}
       decoding="async"
       data-testid={testId}
       className={cn("manabi-logo-mark", className)}
@@ -33,9 +32,9 @@ export function ManabiMark({ className, title, testId }: { className?: string; t
 
 export function ManabiLogo({
   size = "md",
-  tagline = true,
+  tagline = false,
   href,
-  label = "MANABI, 学び続ける、成長する",
+  label = "MANABI",
   className,
   testId = "manabi-logo",
 }: {
@@ -50,7 +49,7 @@ export function ManabiLogo({
   const body = (
     <>
       <ManabiMark testId={`${testId}-mark`} />
-      <span className="manabi-logo-divider" aria-hidden />
+      {tagline && <span className="manabi-logo-divider" aria-hidden />}
       <span className="manabi-logo-copy" aria-hidden>
         <span className="manabi-logo-name">MANABI</span>
         {tagline && (

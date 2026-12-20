@@ -720,7 +720,7 @@
     "soon": "Soon",
     "search": "Search",
     "searchDesc": "Find a MANABI menu or page",
-    "searchPlaceholder": "Search menus and pages…",
+    "searchPlaceholder": "Search menus, modules, or pages…",
     "searchResults": "Search results",
     "searchEmpty": "No matching menu.",
     "loginRegister": "Sign in / Register",
@@ -4268,7 +4268,7 @@
   },
   "lc": {
     "home": "Dashboard",
-    "group": "Studio Class",
+    "group": "Manabi Studio",
     "subtitle": "A personalized learning space to study, practice, and master the JLPT.",
     "tabsLabel": "Learning Center sections",
     "tabStudy": "Study",
@@ -4390,7 +4390,9 @@
       "subtitle": "Access all learning materials and features with your MANABI account.",
       "submit": "Login",
       "noAccount": "Don't have a student account yet?",
-      "register": "Register a Student Account"
+      "register": "Register a Student Account",
+      "idLabel": "MANABI account email",
+      "passwordLabel": "Password"
     },
     "welcome": {
       "kicker": "Welcome back,",
@@ -4412,6 +4414,22 @@
         "title": "Tsunagu",
         "desc": "Learn, discuss, and share together with MANABI"
       }
+    },
+    "news": {
+      "title": "Announcements & Information",
+      "all": "See all",
+      "new": "New",
+      "item": "New material: {title}",
+      "guest": "Sign in to see the latest MANABI material announcements.",
+      "empty": "No new materials have been published yet."
+    },
+    "schedule": {
+      "title": "Upcoming Schedule",
+      "calendar": "View calendar",
+      "tag": "Session",
+      "guest": "Sign in to see your study schedule.",
+      "empty": "No upcoming schedule yet.",
+      "create": "Create one in Study Planner"
     }
   }
 }

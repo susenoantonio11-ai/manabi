@@ -3,15 +3,15 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useEffect, useState, type ReactNode } from "react";
-import { LogIn, Menu } from "lucide-react";
+import { Menu, UserRound } from "lucide-react";
 import { CollectProvider } from "@/components/collect/collect-provider";
 import { isOpenAppPath, useAuth } from "@/components/auth/auth-provider";
-import { GlobalHeaderControls } from "@/components/common/global-header-controls";
+import { LanguageSwitcher } from "@/components/auth/language-select";
 import { I18nProvider, useI18n } from "@/lib/i18n/auth-i18n";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Spinner } from "@/components/ui/spinner";
-import { BrandHeader } from "./brand";
+import { HeaderBrandCompact, HeaderTagline, SidebarBrand } from "./brand";
 import { HeaderSearch } from "./header-search";
 import { MomijiLineArt } from "./momiji-line-art";
 import { SidebarNav } from "./sidebar-nav";
@@ -27,11 +27,11 @@ export function AppShell({ children }: { children: ReactNode }) {
 }
 
 /**
- * Shell MANABI Student Portal (paket desain Des 2026):
- * - Header putih ramping selebar layar: lambang resmi MANABI + tagline "Beyond Japanese, Beyond Boundaries."
- *   dan baris Jepang di bawahnya; kanan: Search, Notification, bahasa, tema, akun atau Masuk/Daftar.
- * - Di Student Portal, panorama kampus Momiji tampil di bawah header dan sidebar menumpang di atasnya.
- * - Sidebar bertingkat (lib/navigation.ts), di HP menjadi drawer.
+ * Shell MANABI Student Portal (MANABI_Student_Portal_Complete_Design_Kit, Des 2026):
+ * - Sidebar 224px dari atas sampai bawah layar: blok merah lambang + MANABI, menu bertingkat (lib/navigation.ts).
+ * - Header 64px di kanan sidebar: tagline, kolom Search, Notification, bahasa (globe), akun atau Masuk/Daftar.
+ *   Tema terang/gelap ada di menu akun.
+ * - Di Student Portal, panorama kampus musim dingin (Momiji kiri, Sakura kanan) menyambung tepat di bawah header.
  */
 function AppShellInner({ children }: { children: ReactNode }) {
   const { status } = useAuth();
@@ -40,61 +40,67 @@ function AppShellInner({ children }: { children: ReactNode }) {
 
   return (
     <CollectProvider>
-      <div className="manabi-app flex min-h-svh flex-col">
-        <header className="manabi-header sticky top-0 z-30" data-testid="app-header">
-          <Sheet open={open} onOpenChange={setOpen}>
-            <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="manabi-topbar-menu shrink-0 lg:hidden" aria-label={t("nav.openNav")}>
-                <Menu className="size-5" />
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="left" className="manabi-sidebar manabi-sidebar-drawer w-[var(--sb-width)] gap-0 overflow-y-auto p-0">
-              <SheetHeader className="sr-only">
-                <SheetTitle>{t("nav.navTitle")}</SheetTitle>
-                <SheetDescription>{t("nav.navDesc")}</SheetDescription>
-              </SheetHeader>
-              {/* Di HP pemilih bahasa dan tema pindah ke sini agar header tetap ramping */}
-              <GlobalHeaderControls className="sm:hidden" />
-              <Suspense fallback={null}>
-                <SidebarNav onNavigate={() => setOpen(false)} />
-              </Suspense>
-              <MomijiLineArt className="manabi-sidebar-ornament" />
-            </SheetContent>
-          </Sheet>
+      <div className="manabi-app flex min-h-svh">
+        {/* Sidebar penuh dari atas sampai bawah layar: blok merah lambang, menu bertingkat, ornamen */}
+        <aside className="manabi-sidebar manabi-sidebar-rail isolate hidden shrink-0 flex-col overflow-x-hidden overflow-y-auto lg:flex">
+          <SidebarBrand />
+          <Suspense fallback={null}>
+            <SidebarNav />
+          </Suspense>
+          <MomijiLineArt className="manabi-sidebar-ornament" />
+        </aside>
 
-          <BrandHeader />
+        <div className="manabi-column flex min-w-0 flex-1 flex-col">
+          <header className="manabi-header sticky top-0 z-30" data-testid="app-header">
+            <Sheet open={open} onOpenChange={setOpen}>
+              <SheetTrigger asChild>
+                <Button variant="ghost" size="icon" className="manabi-topbar-menu shrink-0 lg:hidden" aria-label={t("nav.openNav")}>
+                  <Menu className="size-5" />
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="left" className="manabi-sidebar manabi-sidebar-drawer w-[var(--sb-width)] gap-0 overflow-y-auto p-0">
+                <SheetHeader className="sr-only">
+                  <SheetTitle>{t("nav.navTitle")}</SheetTitle>
+                  <SheetDescription>{t("nav.navDesc")}</SheetDescription>
+                </SheetHeader>
+                <SidebarBrand />
+                {/* Di HP pemilih bahasa pindah ke sini agar header tetap ramping */}
+                <div className="manabi-drawer-controls sm:hidden">
+                  <LanguageSwitcher variant="globe" />
+                </div>
+                <Suspense fallback={null}>
+                  <SidebarNav onNavigate={() => setOpen(false)} />
+                </Suspense>
+                <MomijiLineArt className="manabi-sidebar-ornament" />
+              </SheetContent>
+            </Sheet>
 
-          <div className="manabi-header-actions">
+            <HeaderBrandCompact />
+            <HeaderTagline />
             <HeaderSearch />
-            {status === "authenticated" && (
-              <Suspense fallback={null}>
-                <NotificationBell />
-              </Suspense>
-            )}
-            <span className="manabi-header-sep" aria-hidden />
-            <GlobalHeaderControls />
-            {status === "authenticated" ? (
-              <UserMenu />
-            ) : status === "anonymous" ? (
-              <Suspense fallback={null}>
-                <HeaderLogin />
-              </Suspense>
-            ) : null}
-          </div>
-        </header>
 
-        <Suspense fallback={null}>
-          <PortalBanner />
-        </Suspense>
+            <div className="manabi-header-actions">
+              {status === "authenticated" && (
+                <Suspense fallback={null}>
+                  <NotificationBell />
+                </Suspense>
+              )}
+              <div className="manabi-header-lang">
+                <LanguageSwitcher variant="globe" />
+              </div>
+              {status === "authenticated" ? (
+                <UserMenu />
+              ) : status === "anonymous" ? (
+                <Suspense fallback={null}>
+                  <HeaderLogin />
+                </Suspense>
+              ) : null}
+            </div>
+          </header>
 
-        <div className="manabi-body flex min-w-0 flex-1">
-          <aside className="manabi-sidebar manabi-sidebar-rail isolate hidden shrink-0 flex-col overflow-x-hidden overflow-y-auto lg:flex">
-            <Suspense fallback={null}>
-              <SidebarNav />
-            </Suspense>
-            {/* Ornamen momiji line-art di dasar sidebar, ikut menggulir di bawah menu sehingga tidak menutupinya */}
-            <MomijiLineArt className="manabi-sidebar-ornament" />
-          </aside>
+          <Suspense fallback={null}>
+            <PortalBanner />
+          </Suspense>
 
           <main className="manabi-main min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
             <Suspense fallback={<Loading />}>
@@ -129,7 +135,7 @@ function HeaderLogin() {
   const pathname = usePathname();
   return (
     <Link href={`/login?next=${encodeURIComponent(pathname)}`} className="manabi-login-pill" data-testid="header-login">
-      <LogIn className="size-4" aria-hidden />
+      <UserRound className="size-4" aria-hidden />
       <span>{t("nav.loginRegister")}</span>
     </Link>
   );

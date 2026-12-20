@@ -40,3 +40,13 @@ penyempurnaan di `docs/design/student-portal-package/` (master prompt, mockup, a
   unggah dan AI worker (OCR, transkripsi) tetap bisa dipakai.
 - Form login memakai email karena backend belum punya Student ID.
 - Filosofi MANABI tidak ditampilkan di Student Portal (sesuai paket), nanti ditempatkan di halaman About MANABI.
+
+## Fase 2: Complete Design Kit (2026-12-20)
+
+Sumber: `~/Downloads/MANABI_Student_Portal_Complete_Design_Kit` (gambar acuan "Snowy MANABI Student Portal Panorama").
+
+- Lambang baru (daun maple merah dengan 学び + karangan gandum emas) dipakai di semua tempat: `public/brand/manabi-emblem.webp`, favicon, ikon PWA, og-image.
+- Sidebar setinggi layar dengan blok merek merah di atas; header berisi tagline, kolom cari berbentuk pill (⌘K), lonceng, bahasa (ikon globe), akun atau tombol Masuk.
+- Pilihan tema dipindah ke menu akun.
+- Banner kampus musim dingin (`public/portal/campus-winter.webp`) hanya di /student-portal.
+- Portal: hero Manabi Sensei, kartu login, 3 pintasan (Manabi Studio, Assessment, Tsunagu), Pengumuman (data asli dari katalog materi) dan Jadwal (data asli dari /planner).

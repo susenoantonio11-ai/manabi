@@ -1283,6 +1283,7 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
   flex-shrink: 0;
   width: var(--mnb-mark);
   height: var(--mnb-mark);
+  object-fit: contain;
   filter: drop-shadow(0 2px 4px rgb(156 3 3 / 0.18));
 }
 .manabi-logo-divider {
@@ -2890,32 +2891,37 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
 }
 
 /* ============================================================================================
-   Student Portal (paket MANABI_Student_Portal_Design_Package, Desember 2026).
-   Shell: header putih ramping selebar layar (lambang resmi + tagline), panorama kampus Momiji hanya di
-   Student Portal, sidebar bertingkat (Learning / Academic / Tsunagu). Token --sp-* di :root, versi gelap di .dark.
+   Student Portal (MANABI_Student_Portal_Complete_Design_Kit, Desember 2026). Acuan visual: mockup
+   1647 x 927, sidebar 224px dari atas sampai bawah, header 64px, panorama musim dingin 245px, kartu putih
+   radius 18px, gap 10px. Token --sp-* di :root, versi gelap di .dark.
    ============================================================================================ */
 :root {
   --hdr-h: 4rem;
+  --sb-width: 14rem;
   --sp-paper: #ffffff;
-  --sp-paper-soft: #fffaf6;
-  --sp-ink: #17233b;
-  --sp-muted: #596477;
-  --sp-red: #c91f24;
-  --sp-red-dark: #991b22;
-  --sp-red-soft: #fff0ed;
-  --sp-gold: #d9ad57;
-  --sp-line: #eadfda;
-  --sp-shadow: 0 8px 24px rgb(25 35 55 / 0.08);
-  --sp-radius-lg: 22px;
-  --sp-radius-md: 14px;
-  --sp-ai: #5b4bd6;
+  --sp-paper-soft: #fffdf9;
+  --sp-ink: #182033;
+  --sp-navy: #14213d;
+  --sp-muted: #697386;
+  --sp-red: #bd1f2d;
+  --sp-red-2: #c51d2b;
+  --sp-red-dark: #8e1320;
+  --sp-red-soft: #fff1f1;
+  --sp-gold: #e9bd70;
+  --sp-line: #e5e7eb;
+  --sp-shadow: 0 3px 8px rgb(24 36 59 / 0.045), 0 1px 2px rgb(24 36 59 / 0.04);
+  --sp-radius: 18px;
+  --sp-ai: #8b36ed;
+  --sp-display: var(--font-display), "Playfair Display", Georgia, "Times New Roman", serif;
 }
 .dark {
   --sp-paper: #1b1619;
   --sp-paper-soft: #221b1e;
   --sp-ink: #f1e9ea;
+  --sp-navy: #f6eef0;
   --sp-muted: #b9adb0;
   --sp-red: #f06a62;
+  --sp-red-2: #f06a62;
   --sp-red-dark: #f39a92;
   --sp-red-soft: rgb(240 106 98 / 0.12);
   --sp-line: rgb(255 255 255 / 0.09);
@@ -2923,83 +2929,179 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
   --sp-ai: #a99cff;
 }
 
-/* ----- Header ----- */
+/* ----- Sidebar penuh (224px) ----- */
+.manabi-sidebar { --sb-width: 14rem; --sb-pad-x: 0.625rem; }
+.manabi-sidebar-rail {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  padding: 0 var(--sb-pad-x);
+  border-right: 1px solid #e8e8eb;
+  box-shadow: 2px 0 10px rgb(27 36 53 / 0.04);
+}
+.dark .manabi-sidebar-rail { border-color: rgb(255 255 255 / 0.07); }
+.manabi-brand-block {
+  display: flex;
+  flex: 0 0 8.625rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem;
+  margin: 0 calc(-1 * var(--sb-pad-x)) 0.6rem;
+  background: linear-gradient(145deg, #9e101e, #c51d2b);
+  border-bottom: 5px solid #f1d8aa;
+  color: #fff;
+  text-decoration: none;
+}
+.manabi-brand-block:focus-visible { outline: 2px solid #f1d8aa; outline-offset: -4px; }
+.manabi-brand-emblem { width: 5.2rem; height: 4.45rem; object-fit: contain; filter: drop-shadow(0 2px 2px rgb(83 0 10 / 0.35)); }
+.manabi-brand-word { font-family: var(--sp-display); font-size: 1.6rem; font-weight: 800; letter-spacing: 0.06em; line-height: 1; }
+.manabi-sidebar-drawer .manabi-brand-block { margin: 0 0 0.6rem; }
+.manabi-sidebar-drawer { padding-top: 0 !important; }
+.manabi-sidebar-drawer > .manabi-sidebar-nav, .manabi-drawer-controls { padding: 0 var(--sb-pad-x); }
+.manabi-drawer-controls { margin-bottom: 0.6rem; }
+
+.manabi-sidebar .manabi-sidebar-nav { gap: 0.15rem; }
+.manabi-sidebar .manabi-sidebar-nav > .manabi-sidebar-group { padding: 0.35rem 0 0.5rem; border-top: 0; border-bottom: 1px solid #eceef2; }
+.dark .manabi-sidebar .manabi-sidebar-nav > .manabi-sidebar-group { border-color: rgb(255 255 255 / 0.07); }
+.manabi-sidebar .manabi-sidebar-nav > .manabi-sidebar-single + .manabi-sidebar-group { margin-top: 0.3rem; border-top: 1px solid #eceef2; }
+.manabi-sidebar .manabi-sidebar-nav > .manabi-sidebar-single + .manabi-sidebar-single { padding-top: 0; border-top: 0; }
+.manabi-sidebar .manabi-sidebar-settings { margin-top: 0.4rem; padding-top: 0 !important; border-top: 0 !important; }
+.manabi-sidebar .manabi-sidebar-item {
+  min-height: 2.15rem;
+  gap: 0.75rem;
+  padding: 0 0.625rem;
+  border-radius: 11px;
+  color: #171c29;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.dark .manabi-sidebar .manabi-sidebar-item { color: var(--sb-text); }
+.manabi-sidebar .manabi-sidebar-icon { width: 1.3rem; height: 1.3rem; color: var(--sp-red-2); }
+.manabi-sidebar .manabi-sidebar-item[data-active="true"] {
+  background: linear-gradient(100deg, #d52b35, #a90f1c);
+  color: #fff;
+  box-shadow: 0 4px 10px rgb(183 25 39 / 0.15);
+}
+.manabi-sidebar .manabi-sidebar-item[data-active="true"] .manabi-sidebar-icon { color: #fff; }
+.manabi-sidebar .manabi-sidebar-toggle {
+  min-height: 2.1rem;
+  gap: 0.75rem;
+  padding: 0 0.625rem;
+  color: #b51a28;
+  font-size: 0.875rem;
+  font-weight: 800;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.manabi-sidebar .manabi-sidebar-toggle > .manabi-sidebar-icon { display: block; width: 1.3rem; height: 1.3rem; color: var(--sp-red-2); }
+.manabi-sidebar .manabi-sidebar-chevron { color: #c31e2b; opacity: 1; }
+.manabi-sidebar .manabi-sidebar-toggle:not(.manabi-sidebar-toggle-0) { min-height: 1.6rem; color: #171c29; font-size: 0.78rem; font-weight: 600; }
+.dark .manabi-sidebar .manabi-sidebar-toggle:not(.manabi-sidebar-toggle-0) { color: var(--sb-text); }
+.manabi-sidebar .manabi-sidebar-toggle:not(.manabi-sidebar-toggle-0) > .manabi-sidebar-icon { width: 1.1rem; height: 1.1rem; }
+.manabi-sidebar .manabi-sidebar-subnav { margin-left: 0; padding: 0; border-left: 0; gap: 0; }
+.manabi-sidebar .manabi-sidebar-subnav .manabi-sidebar-item,
+.manabi-sidebar .manabi-sidebar-subnav .manabi-sidebar-toggle { padding-left: 1.6rem; }
+.manabi-sidebar .manabi-sidebar-subnav .manabi-sidebar-subnav .manabi-sidebar-item { padding-left: 2.9rem; }
+.manabi-sidebar .manabi-sidebar-depth-1.manabi-sidebar-item { min-height: 1.6rem; font-size: 0.78rem; }
+.manabi-sidebar .manabi-sidebar-depth-1.manabi-sidebar-item .manabi-sidebar-icon { width: 1.1rem; height: 1.1rem; }
+.manabi-sidebar .manabi-sidebar-depth-2.manabi-sidebar-item { min-height: 1.4rem; gap: 0.6rem; font-size: 0.75rem; font-weight: 500; }
+.manabi-sidebar .manabi-sidebar-depth-2.manabi-sidebar-item .manabi-sidebar-icon { display: none; }
+.manabi-sidebar .manabi-sidebar-depth-2.manabi-sidebar-item::before {
+  content: "";
+  flex-shrink: 0;
+  width: 0.36rem;
+  height: 0.36rem;
+  border-radius: 999px;
+  background: #d51f2d;
+}
+.manabi-sidebar .manabi-sidebar-depth-2.manabi-sidebar-item[data-active="true"]::before { background: #fff; }
+.manabi-sidebar-chip { flex-shrink: 0; padding: 0.05rem 0.5rem; border-radius: 999px; background: var(--sp-ai); color: #fff; font-size: 0.625rem; font-weight: 700; }
+.manabi-sidebar-item[data-active="true"] .manabi-sidebar-chip { background: #fff; color: var(--sp-red); }
+.manabi-sidebar-chip-soon { background: transparent; border: 1px solid #e5e7eb; color: var(--sp-muted); font-weight: 600; }
+.manabi-sidebar-soon { cursor: default; opacity: 0.6; }
+.manabi-sidebar-soon:hover { background: transparent !important; }
+.manabi-sidebar .manabi-sidebar-ornament { margin-top: auto; }
+
+/* ----- Header 64px di kanan sidebar ----- */
 .manabi-header {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 1.25rem;
   height: var(--hdr-h);
-  padding: 0 clamp(0.75rem, 2.4vw, 2rem);
-  background: var(--sp-paper);
-  border-bottom: 1px solid var(--manabi-border);
+  padding: 0 1.125rem;
+  background: #fff;
+  border-bottom: 1px solid #e7e9ee;
 }
 .dark .manabi-header { background: #17131a; border-color: rgb(255 255 255 / 0.08); }
-.manabi-header-brand { display: flex; align-items: center; gap: clamp(0.75rem, 1.6vw, 1.5rem); flex: 1; min-width: 0; }
-.manabi-header .manabi-logo-sm { --mnb-mark: 2.6rem; --mnb-name: 1.35rem; --mnb-tag: 0.56rem; --mnb-gap: 0.55rem; }
-.manabi-header-divider { align-self: center; width: 1px; height: 2.4rem; background: linear-gradient(180deg, transparent, var(--sp-red), transparent); opacity: 0.45; }
-.manabi-header-tagline { display: flex; flex-direction: column; min-width: 0; margin: 0; line-height: 1.15; color: var(--sp-ink); }
-.manabi-header-tagline em {
-  font-family: var(--font-serif-jp), Georgia, "Times New Roman", serif;
-  font-size: clamp(0.92rem, 1.15vw, 1.12rem);
-  font-style: italic;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.manabi-header-tagline small {
+.manabi-header-tagline { display: flex; flex-direction: column; flex-shrink: 0; min-width: 0; margin: 0; padding-left: 0.9rem; border-left: 2px solid var(--sp-red); line-height: 1.15; color: #111a30; }
+.dark .manabi-header-tagline { color: var(--sp-ink); }
+.manabi-header-tagline em { font-family: var(--sp-display); font-size: 1.05rem; font-style: italic; font-weight: 700; white-space: nowrap; }
+.manabi-header-tagline small { margin-top: 0.25rem; font-family: var(--font-serif-jp), "Hiragino Mincho ProN", serif; font-size: 0.78rem; font-weight: 600; white-space: nowrap; }
+.manabi-header-tagline small::before { content: "— "; }
+.manabi-header-tagline small::after { content: " —"; }
+.manabi-brand-compact { display: inline-flex; align-items: center; gap: 0.4rem; color: #a81725; font-family: var(--sp-display); font-size: 1rem; font-weight: 800; text-decoration: none; }
+.manabi-brand-compact-emblem { width: 2.2rem; height: 1.9rem; object-fit: contain; }
+.manabi-search-pill {
   display: flex;
+  flex: 1;
   align-items: center;
-  gap: 0.4em;
-  margin-top: 0.2rem;
-  color: var(--sp-muted);
-  font-family: var(--font-serif-jp), "Hiragino Mincho ProN", "Yu Mincho", serif;
-  font-size: 0.7rem;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
-}
-.manabi-header-tagline small::before,
-.manabi-header-tagline small::after { content: ""; width: 1.1em; height: 1px; background: var(--sp-red); opacity: 0.6; }
-@media (max-width: 1100px) { .manabi-header-divider, .manabi-header-tagline { display: none; } }
-@media (max-width: 420px) { .manabi-header .manabi-logo-sm { --mnb-mark: 2.3rem; --mnb-name: 1.15rem; } .manabi-header .manabi-logo-tagline { display: none; } }
-.manabi-header-actions { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; }
-.manabi-header-sep { width: 1px; height: 1.6rem; background: var(--manabi-border); }
-.dark .manabi-header-sep { background: rgb(255 255 255 / 0.1); }
-.manabi-header-icon {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 2.35rem;
-  height: 2.35rem;
+  gap: 0.5rem;
+  min-width: 0;
+  max-width: 25rem;
+  height: 2.4rem;
+  padding: 0 0.75rem;
+  border: 1px solid #dce1e9;
   border-radius: 999px;
-  color: var(--sp-ink);
-  transition: background-color 0.15s ease;
+  background: #fff;
+  color: #182033;
+  box-shadow: 0 2px 4px rgb(22 34 58 / 0.03);
+  cursor: text;
 }
-.manabi-header-icon:hover { background: var(--sp-red-soft); color: var(--sp-red); }
-.manabi-header-icon:focus-visible { outline: 2px solid rgb(201 31 36 / 0.45); outline-offset: 1px; }
-.manabi-header .manabi-topbar-icon { border-color: transparent; background: transparent; color: var(--sp-ink); }
-.manabi-header .manabi-topbar-icon:hover { background: var(--sp-red-soft); color: var(--sp-red); }
+.dark .manabi-search-pill { background: rgb(255 255 255 / 0.04); border-color: rgb(255 255 255 / 0.1); color: var(--sp-ink); }
+.manabi-search-pill:hover { border-color: #c9d0db; }
+.manabi-search-pill:focus-visible { outline: 2px solid rgb(189 31 45 / 0.4); outline-offset: 1px; }
+.manabi-search-pill-text { flex: 1; overflow: hidden; color: #5b6475; font-size: 0.8rem; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+.manabi-search-pill kbd { padding: 0.15rem 0.4rem; border-radius: 5px; background: #f3f4f6; color: #667085; font-family: inherit; font-size: 0.65rem; }
+.dark .manabi-search-pill kbd { background: rgb(255 255 255 / 0.08); color: var(--sp-muted); }
+.manabi-header-actions { display: flex; align-items: center; gap: 1.1rem; margin-left: auto; flex-shrink: 0; }
+.manabi-header .manabi-topbar-icon { width: 2.4rem; height: 2.4rem; border: 0; background: transparent; color: #182033; }
+.manabi-header .manabi-topbar-icon svg { width: 1.45rem; height: 1.45rem; }
+.dark .manabi-header .manabi-topbar-icon { color: var(--sp-ink); }
+.manabi-header .manabi-topbar-badge { top: 0; right: 0; background: #d7192a; }
+.manabi-header-lang { --hc-bg: transparent; --hc-bg-hover: #f6f7f9; --hc-border: transparent; --hc-text: #182033; --hc-icon: #182033; --hc-shadow: none; }
+.dark .manabi-header-lang { --hc-text: var(--sp-ink); --hc-icon: var(--sp-ink); --hc-bg-hover: rgb(255 255 255 / 0.06); }
+.manabi-lang[data-variant="globe"] .manabi-lang-globe { width: 1.35rem; height: 1.35rem; box-shadow: none; color: currentColor; }
+.manabi-header-lang .manabi-lang { color: #182033; }
+.dark .manabi-header-lang .manabi-lang { color: var(--sp-ink); }
+.manabi-header-lang .manabi-lang select { font-size: 0.8rem; font-weight: 600; }
 .manabi-login-pill {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  height: 2.35rem;
-  padding: 0 1rem;
+  height: 2.4rem;
+  padding: 0 1.1rem;
   border-radius: 999px;
-  background: linear-gradient(180deg, #d8282e, var(--sp-red));
+  background: linear-gradient(#e42b35, #a80d1b);
   color: #fff;
-  font-size: 0.875rem;
+  font-size: 0.8rem;
   font-weight: 650;
   white-space: nowrap;
-  box-shadow: 0 6px 14px -6px rgb(201 31 36 / 0.6);
+  box-shadow: 0 3px 8px rgb(189 31 45 / 0.15);
 }
-.manabi-login-pill:hover { background: var(--sp-red-dark); }
-.manabi-login-pill:focus-visible { outline: 2px solid rgb(201 31 36 / 0.45); outline-offset: 2px; }
+.manabi-login-pill:hover { filter: brightness(1.05); }
+.manabi-login-pill:focus-visible { outline: 2px solid rgb(189 31 45 / 0.45); outline-offset: 2px; }
+@media (max-width: 1280px) { .manabi-header { gap: 0.75rem; } .manabi-header-actions { gap: 0.6rem; } .manabi-header-tagline em { font-size: 0.95rem; } }
+@media (max-width: 1100px) { .manabi-header-tagline { display: none; } }
 @media (max-width: 640px) {
-  .manabi-header { gap: 0.35rem; }
-  .manabi-header-actions { gap: 0.2rem; }
-  .manabi-header-sep { display: none; }
-  .manabi-header-actions > .manabi-header-controls { display: none; }
+  .manabi-header { gap: 0.4rem; padding: 0 0.6rem; height: 3.5rem; }
+  .manabi-header-lang { display: none; }
+  .manabi-search-pill { max-width: none; }
+  .manabi-search-pill-text, .manabi-search-pill kbd { display: none; }
+  .manabi-search-pill { flex: 0 0 2.4rem; justify-content: center; padding: 0; margin-left: auto; }
+  .manabi-header-actions { margin-left: 0; gap: 0.3rem; }
   .manabi-login-pill span { display: none; }
-  .manabi-login-pill { width: 2.35rem; padding: 0; justify-content: center; }
+  .manabi-login-pill { width: 2.4rem; padding: 0; justify-content: center; }
 }
 
 /* Pencarian cepat */
@@ -3010,242 +3112,233 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
 .manabi-search-results button[data-selected="true"] { background: var(--sp-red-soft); color: var(--sp-red); }
 .manabi-search-empty { padding: 1rem; color: var(--sp-muted); font-size: 0.9rem; text-align: center; }
 
-/* ----- Panorama kampus (hanya Student Portal) ----- */
+/* ----- Panorama musim dingin (Momiji kiri, Sakura kanan), tepat di bawah header ----- */
 .manabi-campus-banner {
-  height: clamp(118px, 11.5vw, 190px);
-  background: #f4efe8 url("/portal/campus-momiji.webp") center 45% / cover no-repeat;
-}
-@media (max-width: 640px) { .manabi-campus-banner { height: 112px; background-position: 72% 45%; } }
-
-/* ----- Sidebar bertingkat ----- */
-.manabi-sidebar-rail {
-  position: sticky;
-  top: var(--hdr-h);
-  height: calc(100svh - var(--hdr-h));
-  border-right: 1px solid var(--manabi-border);
-  padding-top: 0.9rem;
-}
-.manabi-app:has(.manabi-campus-banner) .manabi-sidebar-rail {
-  z-index: 5;
-  margin-top: -3.25rem;
-  height: calc(100svh - var(--hdr-h) + 3.25rem);
-  border: 1px solid var(--sp-line);
-  border-left: 0;
-  border-radius: 0 18px 0 0;
-  box-shadow: var(--sp-shadow);
-}
-.manabi-sidebar-drawer { padding-top: 2.75rem !important; }
-.manabi-sidebar-nav > .manabi-sidebar-single + .manabi-sidebar-single:not(.manabi-sidebar-settings) { padding-top: 0; border-top: 0; }
-.manabi-sidebar-drawer .manabi-header-controls { margin: 0 0 0.75rem; }
-.manabi-sidebar .manabi-sidebar-toggle {
-  color: var(--sb-text);
-  font-size: var(--sb-font);
-  font-weight: 700;
-  letter-spacing: 0;
-  text-transform: none;
-}
-.manabi-sidebar .manabi-sidebar-toggle > .manabi-sidebar-icon { display: block; color: var(--manabi-red); }
-.manabi-sidebar .manabi-sidebar-toggle[data-has-active="true"] { color: var(--manabi-red); }
-.manabi-sidebar .manabi-sidebar-toggle:not(.manabi-sidebar-toggle-0) { min-height: 2.15rem; font-size: 0.86rem; font-weight: 600; }
-.manabi-sidebar .manabi-sidebar-toggle:not(.manabi-sidebar-toggle-0) > .manabi-sidebar-icon { color: var(--sb-text); }
-.manabi-sidebar .manabi-sidebar-single .manabi-sidebar-icon { color: var(--manabi-red); }
-.manabi-sidebar .manabi-sidebar-single [data-active="true"] .manabi-sidebar-icon { color: #fff; }
-.manabi-sidebar .manabi-sidebar-subnav { margin-left: 1.05rem; padding: 0.1rem 0 0.3rem 0.45rem; border-left: 1px solid var(--manabi-border); }
-.manabi-sidebar .manabi-sidebar-depth-2.manabi-sidebar-item { min-height: 1.95rem; font-size: 0.83rem; }
-.manabi-sidebar .manabi-sidebar-depth-2.manabi-sidebar-item .manabi-sidebar-icon { display: none; }
-.manabi-sidebar .manabi-sidebar-depth-2.manabi-sidebar-item::before {
-  content: "";
   flex-shrink: 0;
-  width: 0.4rem;
-  height: 0.4rem;
-  border-radius: 999px;
-  background: var(--manabi-red);
+  height: 15.3rem;
+  background: #dfe8f2 url("/portal/campus-winter.webp") center 52% / cover no-repeat;
+  border-bottom: 1px solid #e6e8ed;
 }
-.manabi-sidebar .manabi-sidebar-depth-2.manabi-sidebar-item[data-active="true"]::before { background: #fff; }
-.manabi-sidebar-item:not(.manabi-sidebar-depth-0) { min-height: 2.15rem; font-size: 0.86rem; }
-.manabi-sidebar-chip {
-  flex-shrink: 0;
-  padding: 0.05rem 0.45rem;
-  border-radius: 999px;
-  background: var(--sp-ai);
-  color: #fff;
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-}
-.manabi-sidebar-item[data-active="true"] .manabi-sidebar-chip { background: #fff; color: var(--manabi-red); }
-.manabi-sidebar-chip-soon { background: transparent; border: 1px solid var(--manabi-border); color: var(--manabi-muted); font-weight: 600; letter-spacing: 0; }
-.manabi-sidebar-soon { cursor: default; opacity: 0.62; }
-.manabi-sidebar-soon:hover { background: transparent !important; color: var(--sb-text) !important; }
-.manabi-sidebar-soon:hover .manabi-sidebar-icon { color: var(--sb-text) !important; }
+@media (max-width: 1100px) { .manabi-campus-banner { height: 12rem; } }
+@media (max-width: 640px) { .manabi-campus-banner { height: 9.5rem; background-position: 62% 52%; } }
 
-/* ----- Halaman Student Portal ----- */
-.manabi-app:has(.manabi-campus-banner) .manabi-main { padding-top: 1.1rem; }
-.sp-scope { display: flex; flex-direction: column; gap: 1.1rem; color: var(--sp-ink); }
-.sp-card { background: var(--sp-paper); border: 1px solid var(--sp-line); border-radius: var(--sp-radius-lg); box-shadow: var(--sp-shadow); }
-.sp-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 0.48fr); gap: 1.1rem; align-items: stretch; }
-.sp-hero {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(150px, 20vw, 245px);
-  gap: 1rem;
-  padding: clamp(1.25rem, 2.4vw, 2rem);
-  overflow: hidden;
-  background:
-    radial-gradient(60% 80% at 100% 0%, rgb(255 235 222 / 0.8), transparent 70%),
-    linear-gradient(180deg, var(--sp-paper-soft), var(--sp-paper));
-}
-.dark .sp-hero { background: linear-gradient(180deg, var(--sp-paper-soft), var(--sp-paper)); }
-/* seigaiha tipis di dasar kartu */
-.sp-hero::after, .sp-shortcut::after {
-  --sg: rgb(217 173 87 / 0.28);
-  content: "";
+/* ----- Konten Student Portal: putih bersih, selebar area konten ----- */
+.manabi-app:has(.sp-scope) .manabi-main { padding: 0.75rem 0.875rem 1.125rem; background: #f7f8fb; }
+.dark .manabi-app:has(.sp-scope) .manabi-main { background: transparent; }
+.manabi-app:has(.sp-scope) .manabi-main > div { max-width: none; }
+.sp-scope { display: grid; gap: 0.625rem; color: var(--sp-ink); }
+.sp-card { position: relative; overflow: hidden; background: var(--sp-paper); border: 1px solid var(--sp-line); border-radius: var(--sp-radius); box-shadow: var(--sp-shadow); }
+.sp-top { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 0.625rem; }
+.sp-seigaiha {
+  --sg: rgb(233 189 112 / 0.55);
   position: absolute;
   inset: auto 0 0 0;
-  height: 2.6rem;
+  height: 1.6rem;
   pointer-events: none;
   background:
-    radial-gradient(circle at 50% 100%, transparent 38%, var(--sg) 39%, var(--sg) 44%, transparent 45%, transparent 56%, var(--sg) 57%, var(--sg) 62%, transparent 63%) 0 0 / 32px 16px,
-    radial-gradient(circle at 50% 100%, transparent 38%, var(--sg) 39%, var(--sg) 44%, transparent 45%, transparent 56%, var(--sg) 57%, var(--sg) 62%, transparent 63%) 16px 8px / 32px 16px;
-  mask-image: linear-gradient(180deg, transparent, #000);
-  -webkit-mask-image: linear-gradient(180deg, transparent, #000);
+    radial-gradient(circle at 50% 100%, transparent 38%, var(--sg) 39%, var(--sg) 44%, transparent 45%, transparent 56%, var(--sg) 57%, var(--sg) 62%, transparent 63%) 0 0 / 28px 14px,
+    radial-gradient(circle at 50% 100%, transparent 38%, var(--sg) 39%, var(--sg) 44%, transparent 45%, transparent 56%, var(--sg) 57%, var(--sg) 62%, transparent 63%) 14px 7px / 28px 14px;
+  mask-image: linear-gradient(180deg, transparent, #000 70%);
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 70%);
 }
-.sp-hero-copy { position: relative; z-index: 1; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+.sp-seigaiha-sm { height: 1.1rem; opacity: 0.8; }
+
+/* Kartu Manabi Sensei */
+.sp-hero {
+  display: grid;
+  grid-template-columns: 24% minmax(0, 1fr) 20%;
+  align-items: center;
+  min-height: 19.75rem;
+  padding: 1.1rem 0.9rem 1.4rem;
+  background: linear-gradient(120deg, var(--sp-paper-soft), var(--sp-paper) 70%);
+}
+.sp-hero-momiji { position: absolute; top: -0.2rem; left: -0.2rem; width: 9rem; height: 7.5rem; pointer-events: none; }
+.sp-hero-books { position: relative; z-index: 1; width: 100%; max-width: 13rem; justify-self: center; margin-top: 2rem; filter: drop-shadow(0 8px 5px rgb(27 27 27 / 0.1)); }
+.sp-hero-copy { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; min-width: 0; text-align: center; }
 .sp-eyebrow {
-  align-self: flex-start;
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.3rem 1rem;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0.35rem 1.2rem;
   border-radius: 999px;
-  background: linear-gradient(180deg, #d42a2f, var(--sp-red-dark));
+  background: linear-gradient(90deg, #c31e2b, #a30e1c);
   color: #fff;
-  font-family: var(--font-serif-jp), Georgia, serif;
-  font-size: 0.92rem;
+  font-family: var(--sp-display);
+  font-size: 1rem;
   font-weight: 700;
-  letter-spacing: 0.02em;
+  box-shadow: 0 3px 5px rgb(159 24 34 / 0.17);
 }
-.sp-momiji-dot { width: 0.85rem; height: 0.85rem; color: var(--sp-gold); }
-.sp-hero-title { display: flex; flex-direction: column; margin: 0.9rem 0 0; line-height: 1.04; }
-.sp-hero-name { font-family: Georgia, "Times New Roman", var(--font-serif-jp), serif; font-size: clamp(2rem, 3.6vw, 3.25rem); font-style: italic; font-weight: 700; color: var(--sp-ink); }
-.sp-hero-accent { margin-top: 0.15rem; font-family: Georgia, "Times New Roman", var(--font-serif-jp), serif; font-size: clamp(1.45rem, 2.5vw, 2.3rem); font-style: italic; font-weight: 700; color: var(--sp-red); }
-.sp-hero-rest { margin-top: 0.3rem; font-family: var(--font-serif-jp), Georgia, serif; font-size: clamp(1rem, 1.5vw, 1.3rem); font-weight: 500; color: var(--sp-ink); }
-.sp-hero-rule { display: block; width: min(100%, 26rem); height: 1px; margin: 1.1rem 0 0; background: linear-gradient(90deg, var(--sp-red), var(--sp-gold) 50%, transparent); }
-.sp-benefits { position: relative; z-index: 1; grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; margin: 0 0 0.6rem; padding: 0; list-style: none; }
-.sp-benefits li {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0 0.5rem;
-  text-align: center;
-  font-size: 0.88rem;
-  line-height: 1.3;
-  color: var(--sp-ink);
+.sp-flower { width: 1.05rem; height: 1.05rem; color: #f2b544; }
+.sp-flower-pink { color: #f6a6bd; }
+.sp-hero-title { display: flex; flex-direction: column; margin: 0.6rem 0 0; line-height: 1.05; }
+.sp-hero-name { font-family: var(--sp-display); font-size: clamp(1.9rem, 3.1vw, 2.85rem); font-style: italic; font-weight: 800; color: var(--sp-navy); }
+.sp-hero-accent { font-family: var(--sp-display); font-size: clamp(1.45rem, 2.5vw, 2.3rem); font-style: italic; font-weight: 800; color: var(--sp-red-2); }
+.sp-hero-rest { margin-top: 0.3rem; font-family: var(--sp-display); font-size: clamp(0.95rem, 1.35vw, 1.2rem); font-weight: 700; color: var(--sp-navy); }
+.sp-hero-rule {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 1rem;
+  margin: 0.45rem 0 0.4rem;
 }
-.sp-benefits li + li { border-left: 1px solid var(--sp-line); }
-.sp-benefit-icon { width: 2.1rem; height: 2.1rem; color: var(--sp-red); }
-.sp-hero-mascot { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem; margin: 0; }
-.sp-hero-mascot img { width: 100%; height: auto; max-width: 245px; filter: drop-shadow(0 10px 18px rgb(120 30 30 / 0.12)); }
+.sp-hero-rule::before { content: ""; position: absolute; inset: 50% 8% auto; height: 1px; background: linear-gradient(90deg, transparent, #e9c889 20%, #e9c889 80%, transparent); }
+.sp-hero-rule .sp-flower { position: relative; width: 0.9rem; height: 0.9rem; background: var(--sp-paper); border-radius: 999px; }
+.sp-benefits { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); width: 100%; margin: 0; padding: 0; list-style: none; }
+.sp-benefits li { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; padding: 0 0.3rem; border-right: 1px solid #ead8c8; font-size: 0.8rem; font-weight: 600; line-height: 1.25; color: var(--sp-ink); }
+.sp-benefits li:last-child { border-right: 0; }
+.dark .sp-benefits li { border-color: var(--sp-line); }
+.sp-benefit-icon { width: 2rem; height: 2rem; color: var(--sp-red-2); }
+.sp-hero-mascot { position: relative; z-index: 1; align-self: start; display: block; margin-top: 0.2rem; border-radius: 14px; }
+.sp-hero-mascot img { width: 100%; height: auto; max-width: 12rem; filter: drop-shadow(0 10px 16px rgb(120 30 30 / 0.12)); transition: transform 0.18s ease; }
+.sp-hero-mascot:hover img { transform: translateY(-2px); }
+.sp-hero-mascot:focus-visible { outline: 2px solid rgb(189 31 45 / 0.45); outline-offset: 2px; }
 
-/* Tombol */
+/* Kartu Login Student Portal */
+.sp-login { display: flex; flex-direction: column; justify-content: center; gap: 0.6rem; min-height: 19.75rem; padding: 1.1rem 1.25rem; }
+.sp-sakura-corner { position: absolute; top: 0; right: 0; width: 6.5rem; height: 4.2rem; pointer-events: none; }
+.sp-login-head { position: relative; display: flex; align-items: center; justify-content: center; gap: 0.8rem; text-align: center; }
+.sp-login-cap { flex-shrink: 0; width: 2.6rem; height: 2.6rem; color: var(--sp-red-2); }
+.sp-login-title { margin: 0; font-family: var(--sp-display); font-size: clamp(1.35rem, 1.9vw, 1.75rem); font-weight: 800; line-height: 1.1; color: var(--sp-navy); }
+.sp-login-sub { margin: 0.2rem 0 0; color: var(--sp-ink); font-size: 0.78rem; line-height: 1.35; }
+.sp-form { display: grid; gap: 0.5rem; }
+.sp-field { position: relative; display: flex; align-items: center; }
+.sp-field input {
+  width: 100%;
+  height: 2.25rem;
+  padding: 0 2.6rem;
+  border: 1px solid #d9dee7;
+  border-radius: 999px;
+  background: var(--sp-paper);
+  color: var(--sp-ink);
+  font-size: 0.85rem;
+  font-weight: 500;
+  outline: none;
+}
+.dark .sp-field input { border-color: var(--sp-line); }
+@media (max-width: 640px) { .sp-field input { font-size: 16px; } }
+.sp-field input::placeholder { color: #273041; }
+.dark .sp-field input::placeholder { color: var(--sp-muted); }
+.sp-field input:focus-visible { border-color: var(--sp-red-2); box-shadow: 0 0 0 3px rgb(189 31 45 / 0.12); }
+.sp-field input[aria-invalid="true"] { border-color: var(--sp-red-2); }
+.sp-field-icon { position: absolute; left: 0.9rem; width: 1.15rem; height: 1.15rem; color: var(--sp-ink); pointer-events: none; }
+.sp-field-eye { position: absolute; right: 0.55rem; display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 999px; color: var(--sp-ink); }
+.sp-field-eye:hover { color: var(--sp-red-2); }
+.sp-field-eye:focus-visible { outline: 2px solid rgb(189 31 45 / 0.45); }
+.sp-field-err { margin: -0.2rem 0 0 1rem; color: var(--sp-red-2); font-size: 0.75rem; }
+.sp-form-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0 0.2rem; font-size: 0.8rem; }
+.sp-check { display: inline-flex; align-items: center; gap: 0.45rem; font-weight: 500; cursor: pointer; }
+.sp-check input { width: 1.05rem; height: 1.05rem; accent-color: var(--sp-red-2); }
+.sp-link { color: var(--sp-red-2); font-weight: 700; }
+.sp-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.sp-link:focus-visible { outline: 2px solid rgb(189 31 45 / 0.45); border-radius: 4px; }
+.sp-note, .sp-alert { display: flex; gap: 0.5rem; margin: 0; padding: 0.55rem 0.75rem; border-radius: 12px; font-size: 0.78rem; line-height: 1.45; text-align: left; }
+.sp-note { background: rgb(233 189 112 / 0.16); color: var(--sp-ink); }
+.sp-alert { background: var(--sp-red-soft); color: var(--sp-red-dark); }
 .sp-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.6rem;
-  min-height: 2.75rem;
-  padding: 0 1.1rem;
-  border-radius: 12px;
-  font-weight: 700;
-  transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
-}
-.sp-btn:focus-visible { outline: 2px solid rgb(201 31 36 / 0.45); outline-offset: 2px; }
-.sp-btn-primary { width: 100%; min-height: 3rem; background: linear-gradient(180deg, #d8282e, #b81b21); color: #fff; font-family: var(--font-serif-jp), Georgia, serif; font-size: 1.2rem; box-shadow: 0 8px 18px -8px rgb(201 31 36 / 0.7); }
-.sp-btn-primary:hover { background: var(--sp-red-dark); }
-.sp-btn-primary:disabled { cursor: wait; opacity: 0.7; }
-.sp-btn-outline { width: 100%; border: 1.5px solid var(--sp-red); color: var(--sp-red); background: var(--sp-paper); font-size: 1rem; }
-.sp-btn-outline:hover { background: var(--sp-red-soft); }
-.sp-btn-ghost { min-height: 2.25rem; white-space: nowrap; padding: 0 0.85rem; border: 1px solid var(--sp-line); background: var(--sp-paper); color: var(--sp-red); font-size: 0.85rem; }
-.sp-btn-ghost:hover { background: var(--sp-red-soft); }
-
-/* Kartu login */
-.sp-login { display: flex; flex-direction: column; align-items: stretch; gap: 0.6rem; padding: clamp(1.25rem, 2vw, 1.75rem); text-align: center; }
-.sp-login-cap { align-self: center; width: 2.6rem; height: 2.6rem; color: var(--sp-ink); }
-.sp-login-title { margin: 0; font-family: Georgia, "Times New Roman", var(--font-serif-jp), serif; font-size: clamp(1.45rem, 2vw, 1.85rem); font-weight: 700; line-height: 1.15; color: var(--sp-ink); }
-.sp-login-sub { margin: 0; color: var(--sp-muted); font-size: 0.9rem; line-height: 1.45; }
-.sp-form { display: flex; flex-direction: column; gap: 0.6rem; margin-top: 0.4rem; text-align: left; }
-.sp-field { position: relative; display: flex; align-items: center; }
-.sp-field input {
+  gap: 0.55rem;
   width: 100%;
-  height: 2.75rem;
-  padding: 0 2.6rem 0 2.6rem;
-  border: 1px solid var(--sp-line);
-  border-radius: 12px;
-  background: var(--sp-paper);
-  color: var(--sp-ink);
-  font-size: 16px;
-  outline: none;
+  height: 2.4rem;
+  border-radius: 999px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.15s ease, background-color 0.15s ease;
 }
-.sp-field input:focus-visible { border-color: var(--sp-red); box-shadow: 0 0 0 3px rgb(201 31 36 / 0.15); }
-.sp-field input[aria-invalid="true"] { border-color: var(--sp-red); }
-.sp-field-icon { position: absolute; left: 0.85rem; width: 1.1rem; height: 1.1rem; color: var(--sp-muted); pointer-events: none; }
-.sp-field-eye { position: absolute; right: 0.5rem; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 8px; color: var(--sp-muted); }
-.sp-field-eye:hover { color: var(--sp-red); }
-.sp-field-eye:focus-visible { outline: 2px solid rgb(201 31 36 / 0.45); }
-.sp-field-err { margin: -0.25rem 0 0; color: var(--sp-red); font-size: 0.8rem; }
-.sp-form-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; font-size: 0.875rem; }
-.sp-check { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 600; cursor: pointer; }
-.sp-check input { width: 1.05rem; height: 1.05rem; accent-color: var(--sp-red); }
-.sp-link { color: var(--sp-red); font-weight: 700; }
-.sp-link:hover { text-decoration: underline; text-underline-offset: 3px; }
-.sp-link:focus-visible { outline: 2px solid rgb(201 31 36 / 0.45); border-radius: 4px; }
-.sp-note, .sp-alert { display: flex; gap: 0.5rem; margin: 0; padding: 0.6rem 0.75rem; border-radius: 10px; font-size: 0.8rem; line-height: 1.45; text-align: left; }
-.sp-note { background: rgb(217 173 87 / 0.14); color: var(--sp-ink); }
-.sp-alert { background: var(--sp-red-soft); color: var(--sp-red-dark); }
-.sp-login-divider { display: flex; align-items: center; gap: 0.75rem; margin: 0.35rem 0 0; color: var(--sp-ink); font-size: 0.85rem; }
-.sp-login-divider::before, .sp-login-divider::after { content: ""; flex: 1; height: 1px; background: var(--sp-line); }
-.sp-welcome { justify-content: center; }
-.sp-welcome .sp-login-title { font-size: clamp(1.5rem, 2.2vw, 2rem); }
-.sp-welcome-actions { display: flex; flex-direction: column; gap: 0.6rem; margin-top: 0.6rem; }
+.sp-btn:focus-visible { outline: 2px solid rgb(189 31 45 / 0.45); outline-offset: 2px; }
+.sp-btn-primary { background: linear-gradient(#e52a34, #a80e1b); color: #fff; font-family: var(--sp-display); font-size: 1.15rem; box-shadow: 0 3px 7px rgb(189 31 45 / 0.15); }
+.sp-btn-primary:hover { filter: brightness(1.06); }
+.sp-btn-primary:disabled { cursor: wait; opacity: 0.7; }
+.sp-btn-outline { border: 1.5px solid var(--sp-red); background: var(--sp-paper); color: var(--sp-red); font-size: 0.95rem; }
+.sp-btn-outline:hover { background: var(--sp-red-soft); }
+.sp-welcome-actions { display: grid; gap: 0.5rem; margin-top: 0.3rem; }
 
-/* Pintasan */
-.sp-shortcuts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem; }
+/* Tiga pintasan */
+.sp-shortcuts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.625rem; }
 .sp-shortcut {
-  position: relative;
   display: flex;
   align-items: center;
   gap: 1rem;
-  min-height: 9rem;
-  padding: 1.25rem 1.25rem 1.6rem;
-  overflow: hidden;
-  color: var(--sp-ink);
+  min-height: 6.1rem;
+  padding: 0.75rem 1.1rem 0.9rem;
+  color: inherit;
+  text-decoration: none;
   transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
 }
-.sp-shortcut:hover { transform: translateY(-2px); border-color: rgb(201 31 36 / 0.35); box-shadow: 0 14px 28px -12px rgb(25 35 55 / 0.25); }
-.sp-shortcut:focus-visible { outline: 2px solid rgb(201 31 36 / 0.45); outline-offset: 2px; }
-.sp-shortcut-icon { display: grid; place-items: center; flex-shrink: 0; width: 4.25rem; height: 4.25rem; padding-right: 1rem; border-right: 1px solid rgb(201 31 36 / 0.3); color: var(--sp-red); }
-.sp-shortcut-icon svg { width: 3.25rem; height: 3.25rem; }
-.sp-shortcut-copy { position: relative; z-index: 1; display: flex; flex: 1; flex-direction: column; gap: 0.35rem; min-width: 0; }
-.sp-shortcut-copy strong { font-family: Georgia, "Times New Roman", var(--font-serif-jp), serif; font-size: clamp(1.25rem, 1.8vw, 1.6rem); font-weight: 700; line-height: 1.1; }
-.sp-shortcut-copy span { color: var(--sp-muted); font-size: 0.875rem; line-height: 1.4; }
-.sp-shortcut-chevron { flex-shrink: 0; width: 1.4rem; height: 1.4rem; color: var(--sp-red); }
+.sp-shortcut:hover { transform: translateY(-2px); border-color: rgb(189 31 45 / 0.3); box-shadow: 0 12px 24px -12px rgb(24 36 59 / 0.25); }
+.sp-shortcut:focus-visible { outline: 2px solid rgb(189 31 45 / 0.45); outline-offset: 2px; }
+.sp-shortcut-sakura { position: absolute; top: 0; right: 0; width: 5.5rem; height: 3.4rem; pointer-events: none; }
+.sp-shortcut-icon { display: grid; place-items: center; flex: 0 0 5.25rem; height: 3.6rem; padding-right: 0.9rem; border-right: 1px solid #e8c5b8; color: var(--sp-red-2); }
+.sp-shortcut-icon svg { width: 3.5rem; height: 3.5rem; }
+.sp-shortcut-copy { position: relative; z-index: 1; display: flex; flex: 1; flex-direction: column; gap: 0.25rem; min-width: 0; }
+.sp-shortcut-copy strong { font-family: var(--sp-display); font-size: clamp(1.15rem, 1.6vw, 1.4rem); font-weight: 800; line-height: 1.1; color: var(--sp-navy); }
+.sp-shortcut-copy span { color: #2c3443; font-size: 0.75rem; line-height: 1.3; }
+.dark .sp-shortcut-copy span { color: var(--sp-muted); }
+.sp-shortcut-chevron { position: relative; z-index: 1; flex-shrink: 0; width: 1.6rem; height: 1.6rem; color: var(--sp-red-2); }
 
-@media (max-width: 1180px) {
-  .sp-top { grid-template-columns: 1fr; }
-  .sp-login { max-width: 34rem; width: 100%; justify-self: center; }
+/* Pengumuman & Jadwal */
+.sp-bottom { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 0.625rem; }
+.sp-panel { min-height: 9.5rem; padding: 0.75rem 1rem 0.9rem; }
+.sp-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.45rem; }
+.sp-panel-head h2 { display: flex; align-items: center; gap: 0.55rem; margin: 0; font-family: var(--sp-display); font-size: 1.15rem; font-weight: 800; color: var(--sp-red); }
+.sp-panel-link { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--sp-red-2); font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
+.sp-panel-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.sp-panel-empty { display: flex; align-items: center; justify-content: center; gap: 0.4rem; min-height: 5.5rem; margin: 0; padding: 0.75rem; border: 1px dashed #e5e8ee; border-radius: 14px; color: var(--sp-muted); font-size: 0.82rem; text-align: center; }
+.sp-news-list { display: grid; gap: 0.2rem; margin: 0; padding: 0; list-style: none; }
+.sp-news-list a { display: flex; align-items: center; gap: 0.9rem; min-height: 1.85rem; padding: 0 0.65rem; border: 1px solid #e5e8ee; border-radius: 999px; color: var(--sp-ink); font-size: 0.75rem; }
+.dark .sp-news-list a { border-color: var(--sp-line); }
+.sp-news-list a:hover { border-color: rgb(189 31 45 / 0.35); background: var(--sp-red-soft); }
+.sp-news-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.sp-news-list time { display: inline-flex; align-items: center; gap: 0.35rem; flex-shrink: 0; color: #4b5565; font-size: 0.7rem; }
+.dark .sp-news-list time { color: var(--sp-muted); }
+.sp-chip { flex-shrink: 0; padding: 0.15rem 0.7rem; border-radius: 999px; background: #d82430; color: #fff; font-size: 0.6rem; font-weight: 700; }
+.sp-chip-muted { background: #f1f2f5; color: #4b5565; }
+.sp-chip-soft { margin-left: auto; padding: 0.4rem 0.9rem; border-radius: 12px; background: #ffe7e7; color: var(--sp-red-2); font-size: 0.72rem; }
+.sp-schedule-list { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+.sp-schedule-row { display: flex; align-items: center; gap: 1.1rem; min-height: 5.5rem; padding: 0.5rem 1.1rem; border: 1px solid #dfe4eb; border-radius: 14px; color: var(--sp-ink); }
+.sp-schedule-list li + li .sp-schedule-row { min-height: 4rem; }
+.dark .sp-schedule-row { border-color: var(--sp-line); }
+.sp-schedule-row:hover { border-color: rgb(189 31 45 / 0.35); }
+.sp-date { display: flex; flex-direction: column; flex-shrink: 0; width: 3.75rem; overflow: hidden; border: 1px solid #f0ded4; border-radius: 10px; background: #fff2e9; text-align: center; box-shadow: 0 2px 4px rgb(24 36 59 / 0.05); }
+.sp-date b { padding: 0.15rem; background: var(--sp-red-2); color: #fff; font-size: 0.75rem; font-weight: 600; }
+.sp-date strong { padding: 0.1rem 0 0.2rem; font-family: var(--sp-display); font-size: 1.6rem; font-weight: 800; color: #182033; }
+.sp-schedule-copy { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
+.sp-schedule-copy strong { overflow: hidden; font-family: var(--sp-display); font-size: 1rem; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+.sp-schedule-copy span { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.75rem; }
+
+@media (max-width: 1200px) {
+  .sp-hero { grid-template-columns: 20% minmax(0, 1fr) 18%; }
+  .sp-benefits li { font-size: 0.72rem; }
+  .sp-shortcut-icon { flex-basis: 4rem; }
+  .sp-shortcut-icon svg { width: 2.8rem; height: 2.8rem; }
 }
-@media (max-width: 900px) {
+@media (max-width: 1023px) {
+  .sp-top, .sp-bottom { grid-template-columns: 1fr; }
   .sp-shortcuts { grid-template-columns: 1fr; }
-  .sp-shortcut { min-height: 0; }
+  .sp-login { min-height: 0; }
 }
-@media (max-width: 680px) {
-  .sp-hero { grid-template-columns: 1fr; }
-  .sp-hero-mascot { order: -1; flex-direction: row; justify-content: space-between; }
-  .sp-hero-mascot img { max-width: 120px; }
-  .sp-benefits { grid-template-columns: 1fr; gap: 0.4rem; }
-  .sp-benefits li { flex-direction: row; gap: 0.75rem; padding: 0.35rem 0; text-align: left; }
-  .sp-benefits li + li { border-left: 0; border-top: 1px solid var(--sp-line); }
-  .sp-benefit-icon { width: 1.5rem; height: 1.5rem; flex-shrink: 0; }
+@media (max-width: 640px) {
+  .manabi-app:has(.sp-scope) .manabi-main { padding: 0.5rem; }
+  .sp-hero { grid-template-columns: minmax(0, 1fr) 6.5rem; padding: 1rem 0.6rem 1.4rem; }
+  .sp-hero-books { display: none; }
+  .sp-hero-copy { grid-row: 1; grid-column: 1; }
+  .sp-hero-mascot { grid-row: 1; grid-column: 2; }
+  .sp-hero-momiji { width: 6rem; height: 5rem; }
+  .sp-benefits { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .sp-benefits li { font-size: 0.6rem; padding: 0 0.15rem; }
+  .sp-benefit-icon { width: 1.4rem; height: 1.4rem; }
+  .sp-hero-copy { grid-column: 1 / -1; }
+  .sp-hero-mascot { position: absolute; top: 0.5rem; right: 0.4rem; width: 4.5rem; }
+  .sp-news-list a { gap: 0.4rem; }
+  .sp-news-list time { display: none; }
+  .sp-schedule-row { gap: 0.6rem; padding: 0.4rem 0.6rem; }
 }
-@media (prefers-reduced-motion: reduce) { .sp-shortcut, .sp-btn { transition: none; } .sp-shortcut:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .sp-shortcut, .sp-btn, .sp-hero-mascot img { transition: none; } .sp-shortcut:hover { transform: none; } }
+@media (min-width: 1024px) { .manabi-brand-compact { display: none; } }
+.manabi-header-lang .manabi-lang { --hc-flag: 1.35rem; }
+.manabi-header-lang .manabi-lang select { max-width: 13rem; padding-left: calc(var(--hc-pad-x) + 1.35rem + 8px); }
+.sp-schedule-copy { flex: 1; }
+@media (max-width: 640px) { .sp-schedule-row .sp-chip-soft { display: none; } }
