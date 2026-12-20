@@ -4415,4 +4415,5 @@ html [data-rich-colors="true"][data-sonner-toast][data-type="error"] [data-close
 @container (max-width: 46rem) {
   .dk-features { grid-template-columns: minmax(0, 1fr); }
   .dk-rec-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dk-benefits { grid-template-columns: minmax(0, 1fr); }
 }
