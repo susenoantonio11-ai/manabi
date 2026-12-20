@@ -64,8 +64,9 @@ export const NAV: NavNode[] = [
         id: "manabiStudio",
         icon: Layers,
         children: [
-          // Course = Learning Center (/practice) beserta materi, sesi, dan Kosakata & Kanji (/cards)
-          { id: "course", href: "/practice", icon: BookOpenText, match: ["/cards"] },
+          // Course = dashboard program (/course). Learning Center (/practice), materi, sesi, dan
+          // Kosakata & Kanji (/cards) yang dibuka dari kartu program tetap menyorot Course.
+          { id: "course", href: "/course", icon: BookOpenText, match: ["/practice", "/cards"] },
           { id: "vocabulary", href: "/library/vocabulary", icon: BookA },
           { id: "kanji", href: "/library/kanji", icon: SquareLibrary },
           { id: "grammar", href: "/grammar", icon: Languages },

@@ -4476,5 +4476,52 @@
       "resend": "Email my Student ID",
       "unavailable": "Email sending is not enabled by the admin yet. Note your Student ID from this card."
     }
+  },
+  "course": {
+    "eyebrow": "MANABI LEARNING CENTER",
+    "title": "Course",
+    "subtitle": "Japanese language programs, structured step by step around your learning goals.",
+    "bannerAlt": "MANABI campus in winter with Mount Fuji, Momiji trees, and Sakura",
+    "filterLabel": "Program filter",
+    "tabProgram": "Course Programs",
+    "tabAll": "All Programs",
+    "viewLabel": "Program view",
+    "viewGrid": "Grid view",
+    "viewList": "List view",
+    "open": "Open {name}",
+    "scenesTitle": "Scenery (Background) of Each Program",
+    "scenesAlt": "Scenery of the {name} program",
+    "intro": {
+      "desc": "A foundation program to learn Japanese from zero (kana, grammar, vocabulary, and everyday conversation).",
+      "f1": "Structured Modules",
+      "f2": "Practice & Quizzes",
+      "art": "Mount Fuji and a Japanese pagoda with Sakura"
+    },
+    "jft": {
+      "desc": "JFT (Japan Foundation Test) preparation for working and living in Japan.",
+      "f1": "JFT Core Material",
+      "f2": "Exam Simulation",
+      "art": "A Japanese city skyline at sunrise"
+    },
+    "jlpt": {
+      "desc": "JLPT (N5–N1) exam preparation with complete material, practice questions, and explanations.",
+      "f1": "Material per Level",
+      "f2": "Question Bank & Try Out",
+      "art": "A traditional Japanese pagoda among Sakura blossoms"
+    },
+    "intermediate": {
+      "desc": "An intermediate program to strengthen grammar, vocabulary, and communication across many situations.",
+      "f1": "Intermediate Material",
+      "f2": "Conversation Practice",
+      "f3": "Case Studies",
+      "art": "A Japanese castle with Momiji trees"
+    },
+    "advanced": {
+      "desc": "An advanced program to master Japanese in depth, including complex texts, formal expressions, and professional skills.",
+      "f1": "Advanced Material",
+      "f2": "Text Analysis",
+      "f3": "Presentation & Discussion",
+      "art": "Mount Fuji, a lake, and Momiji trees"
+    }
   }
 }
