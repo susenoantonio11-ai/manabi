@@ -6,6 +6,9 @@ import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { Menu, UserRound } from "lucide-react";
 import { CollectProvider } from "@/components/collect/collect-provider";
 import { isOpenAppPath, useAuth } from "@/components/auth/auth-provider";
+import { StudentGateNotice } from "@/components/portal/student-gate";
+import { useStudent } from "@/components/portal/student-session";
+import { isStudentGatedPath } from "@/lib/student-schemas";
 import { LanguageSwitcher } from "@/components/auth/language-select";
 import { I18nProvider, useI18n } from "@/lib/i18n/auth-i18n";
 import { Button } from "@/components/ui/button";
@@ -148,6 +151,7 @@ function MainContent({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const openPath = isOpenAppPath(pathname);
+  const student = useStudent();
 
   useEffect(() => {
     if (status === "anonymous" && !openPath) router.replace(`/login?next=${encodeURIComponent(pathname)}`);
@@ -164,6 +168,10 @@ function MainContent({ children }: { children: ReactNode }) {
         </Button>
       </div>
     );
+  if (status === "authenticated" && isStudentGatedPath(pathname)) {
+    if (student.loading) return <Loading />;
+    if (!student.access) return <StudentGateNotice />;
+  }
   if (status === "authenticated" || openPath) return <div className="mx-auto w-full max-w-7xl">{children}</div>;
   return <Loading />;
 }

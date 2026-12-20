@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     refresh_token_ttl_days: int = 7
     cookie_secure: bool = False  # True di production (HTTPS)
     cookie_domain: str | None = None
+    # Student Portal: fitur belajar (Manabi Studio, Academic, Tsunagu) hanya untuk akun yang sudah
+    # login Student Portal dengan Student ID. Admin selalu lolos. Bisa dimatikan sementara lewat env.
+    student_portal_gate: bool = True
 
     # Origin frontend yang diizinkan (CORS + cek Origin untuk CSRF). Boleh JSON list atau dipisah koma.
     cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:3000"]

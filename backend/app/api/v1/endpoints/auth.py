@@ -30,6 +30,8 @@ def _clear_auth_cookies(response: Response) -> None:
     response.delete_cookie(ACCESS_COOKIE, path="/", domain=settings.cookie_domain)
     response.delete_cookie(REFRESH_COOKIE, path=f"{settings.api_v1_prefix}/auth", domain=settings.cookie_domain)
     response.delete_cookie(SESSION_HINT_COOKIE, path="/", domain=settings.cookie_domain)
+    # Keluar akun = keluar Student Portal juga
+    response.delete_cookie("manabi_student", path="/", domain=settings.cookie_domain)
 
 
 def _err(e: AuthError, code: int = status.HTTP_401_UNAUTHORIZED) -> HTTPException:

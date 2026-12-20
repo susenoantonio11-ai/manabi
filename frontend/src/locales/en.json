@@ -4387,19 +4387,25 @@
     },
     "login": {
       "title": "Student Portal Login",
-      "subtitle": "Access all learning materials and features with your MANABI account.",
+      "subtitle": "Sign in with your Student ID and Student Portal password.",
       "submit": "Login",
-      "noAccount": "Don't have a student account yet?",
-      "register": "Register a Student Account",
-      "idLabel": "MANABI account email",
-      "passwordLabel": "Password"
+      "register": "Register Student ID",
+      "idLabel": "Student ID (e.g. MNB-26-00001)",
+      "passwordLabel": "Student Portal password",
+      "idRequired": "Student ID is required",
+      "hintNoId": "Your account has no Student ID yet. Register a Student ID to unlock all learning features.",
+      "hintEnrolled": "Your account is registered as a student ({id}). Sign in to the Student Portal to unlock learning features.",
+      "forgotInfo": "Forgot your Student Portal password? Contact a MANABI admin to reset it."
     },
     "welcome": {
-      "kicker": "Welcome back,",
+      "kicker": "Welcome Student,",
       "subtitle": "Continue your learning journey with MANABI.",
       "continue": "Continue learning",
       "journey": "Open My Journey",
-      "mock": "Mock Exam Center"
+      "mock": "Mock Exam Center",
+      "target": "Target {level}",
+      "admin": "MANABI admin",
+      "signOut": "Sign out of Student Portal"
     },
     "shortcut": {
       "studio": {
@@ -4420,16 +4426,50 @@
       "all": "See all",
       "new": "New",
       "item": "New material: {title}",
-      "guest": "Sign in to see the latest MANABI material announcements.",
+      "guest": "Sign in to the Student Portal to see the latest MANABI announcements.",
       "empty": "No new materials have been published yet."
     },
     "schedule": {
       "title": "Upcoming Schedule",
       "calendar": "View calendar",
       "tag": "Session",
-      "guest": "Sign in to see your study schedule.",
+      "guest": "Sign in to the Student Portal to see your study schedule.",
       "empty": "No upcoming schedule yet.",
       "create": "Create one in Study Planner"
+    },
+    "locked": "Sign in to the Student Portal to open this path.",
+    "gate": {
+      "title": "Sign in to the Student Portal first",
+      "body": "Manabi Studio, Academic and Tsunagu are only open to students signed in to the Student Portal with a Student ID. A MANABI account alone is not enough.",
+      "cta": "Go to Student Portal login"
+    },
+    "enroll": {
+      "title": "Register Student ID",
+      "subtitle": "Fill in your student details. Your Student ID is created automatically.",
+      "needAccount": "A Student ID is linked to a MANABI account. Sign in or create an account first, then come back to the Student Portal.",
+      "signIn": "Sign in to MANABI",
+      "createAccount": "Create a MANABI account",
+      "back": "Back to Student Portal login",
+      "name": "Student full name",
+      "level": "JLPT target",
+      "levelOption": "JLPT target {level}",
+      "password": "Create a Student Portal password",
+      "confirm": "Repeat the Student Portal password",
+      "passwordRule": "At least 8 characters with letters and numbers",
+      "mismatch": "Passwords do not match",
+      "submit": "Register and get my Student ID",
+      "successTitle": "Your Student ID is ready",
+      "successBody": "Keep this Student ID. You use it with your portal password every time you sign in to the Student Portal.",
+      "saveHint": "Your Student ID is also shown on the Welcome Student card.",
+      "continue": "Enter the Student Portal"
+    },
+    "errors": {
+      "invalid_student_credentials": "Wrong Student ID or Student Portal password.",
+      "student_inactive": "This Student ID is disabled. Contact a MANABI admin.",
+      "already_enrolled": "This account already has a Student ID.",
+      "rate_limited": "Too many attempts. Please try again shortly.",
+      "network_error": "Cannot reach the server.",
+      "unauthorized": "Your account session ended. Please sign in to MANABI again."
     }
   }
 }

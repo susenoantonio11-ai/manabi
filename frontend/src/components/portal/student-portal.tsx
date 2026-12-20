@@ -14,12 +14,15 @@ import {
   Eye,
   EyeOff,
   GraduationCap,
+  IdCard,
   Info,
   Layers,
   Lock,
+  LogOut,
   Megaphone,
   MessageCircleMore,
   Route,
+  Target,
   UserRound,
   UserRoundPlus,
   type LucideIcon,
@@ -32,7 +35,8 @@ import { activeIntl } from "@/lib/i18n/runtime";
 import { localizeTitle } from "@/lib/i18n/server-text";
 import { plannerSchema, type PlanItem } from "@/lib/planner-schemas";
 import { learningCatalogSchema } from "@/lib/question-bank-schemas";
-import { makeLoginFormSchema, userSchema, type AuthFormMessages } from "@/lib/schemas";
+import { JLPT_TARGETS, studentSchema, type Student } from "@/lib/student-schemas";
+import { useStudent } from "./student-session";
 
 const BENEFITS: { key: string; icon: LucideIcon }[] = [
   { key: "answer", icon: MessageCircleMore },
@@ -44,29 +48,35 @@ const BENEFITS: { key: string; icon: LucideIcon }[] = [
 
 /**
  * Student Portal MANABI (MANABI_Student_Portal_Complete_Design_Kit): kartu Kelebihan MANABI dengan
- * Manabi Sensei, kartu Login Student Portal (flow /auth/login yang sama) atau sapaan bila sudah masuk,
- * tiga pintasan, lalu Pengumuman & Informasi (materi terbaru yang dipublikasikan) dan Jadwal Mendatang
- * (Study Planner). Semua data nyata dari API; tamu melihat ajakan masuk, bukan data contoh.
+ * Manabi Sensei, kartu Login Student Portal (Student ID + password portal, terpisah dari login akun)
+ * atau Welcome Student setelah login portal, tiga jalur (Manabi Studio, Academic, Tsunagu), lalu
+ * Pengumuman & Informasi dan Jadwal Mendatang. Ketiga jalur dan datanya terkunci sampai login portal.
  */
 export function StudentPortal() {
   const { t } = useI18n();
   const { status } = useAuth();
-  const authed = status === "authenticated";
+  const student = useStudent();
+  const unlocked = status === "authenticated" && student.access;
   return (
     <div className="sp-scope" data-testid="student-portal">
       <h1 className="sr-only">{t("portal.pageTitle")}</h1>
       <div className="sp-top">
         <SenseiHero />
-        {authed ? <WelcomeCard /> : <LoginCard />}
+        <PortalAccessCard />
       </div>
       <nav className="sp-shortcuts" aria-label={t("portal.shortcutsLabel")}>
-        <Shortcut k="studio" href="/practice" icon={<StudioIcon />} />
-        <Shortcut k="assessment" href="/exam" icon={<AssessmentIcon />} />
-        <Shortcut k="tsunagu" href="/tutor" icon={<TsunaguIcon />} />
+        <Shortcut k="studio" href="/practice" icon={<StudioIcon />} locked={!unlocked} />
+        <Shortcut k="assessment" href="/exam" icon={<AssessmentIcon />} locked={!unlocked} />
+        <Shortcut k="tsunagu" href="/tutor" icon={<TsunaguIcon />} locked={!unlocked} />
       </nav>
+      {!unlocked && (
+        <p id="sp-locked-note" className="sr-only">
+          {t("portal.locked")}
+        </p>
+      )}
       <div className="sp-bottom">
-        <Announcements authed={authed} />
-        <Schedule authed={authed} />
+        <Announcements authed={unlocked} />
+        <Schedule authed={unlocked} />
       </div>
     </div>
   );
@@ -79,7 +89,8 @@ function SenseiHero() {
   return (
     <section className="sp-card sp-hero" aria-labelledby="sp-hero-title">
       <MomijiCorner className="sp-hero-momiji" />
-      <BookStack className="sp-hero-books" />
+      {/* eslint-disable-next-line @next/next/no-img-element -- ilustrasi statis (WebP) */}
+      <img src="/portal/manabi-books-cap.webp" alt="" width={440} height={381} decoding="async" className="sp-hero-books" />
       <div className="sp-hero-copy">
         <p className="sp-eyebrow">
           <FlowerDot /> {t("portal.hero.eyebrow")} <FlowerDot pink />
@@ -112,17 +123,7 @@ function SenseiHero() {
 
 /* ------------------------------------------------------------------ login */
 
-const VALIDATION_KEYS: (keyof AuthFormMessages)[] = [
-  "emailInvalid",
-  "passwordRequired",
-  "nameRequired",
-  "nameTooLong",
-  "passwordMin",
-  "passwordMax",
-  "passwordLetter",
-  "passwordDigit",
-];
-const KNOWN_ERRORS = ["invalid_credentials", "rate_limited", "network_error"];
+const PORTAL_ERRORS = ["invalid_student_credentials", "student_inactive", "already_enrolled", "rate_limited", "network_error", "unauthorized"];
 
 function usePortalTitle() {
   const { t } = useI18n();
@@ -131,41 +132,110 @@ function usePortalTitle() {
   }, [t]);
 }
 
-/** Kartu Login Student Portal: memakai endpoint, validasi, dan cookie sesi yang sama dengan halaman /login. */
-function LoginCard() {
+function portalError(t: ReturnType<typeof useI18n>["t"], err: unknown): string {
+  const code = err instanceof ApiError ? err.code : "";
+  return PORTAL_ERRORS.includes(code) ? t(`portal.errors.${code}` as I18nKey) : t("errors.generic");
+}
+
+/**
+ * Kartu kanan Student Portal. Login Student Portal BERBEDA dari login akun: memakai Student ID dan
+ * password portal. Akun yang sudah login tetapi belum login Student Portal tetap melihat kartu ini,
+ * dan fitur belajar (Manabi Studio, Academic, Tsunagu) terkunci. Setelah login portal: Welcome Student.
+ */
+function PortalAccessCard() {
+  const { status } = useAuth();
+  const student = useStudent();
+  const [mode, setMode] = useState<"login" | "enroll">("login");
+  const [enrolled, setEnrolled] = useState<Student | null>(null);
+  usePortalTitle();
+
+  if (enrolled) return <EnrollSuccess student={enrolled} onDone={() => setEnrolled(null)} />;
+  if (status === "loading" || (status === "authenticated" && student.loading && !student.status)) {
+    return (
+      <section className="sp-card sp-login sp-login-loading" aria-busy="true">
+        <Spinner />
+      </section>
+    );
+  }
+  if (status === "authenticated" && student.access) return <WelcomeStudent />;
+  if (mode === "enroll") return <EnrollCard onCancel={() => setMode("login")} onEnrolled={setEnrolled} />;
+  return <LoginCard onEnroll={() => setMode("enroll")} />;
+}
+
+function CardHead({ title, subtitle, id }: { title: string; subtitle: string; id: string }) {
+  return (
+    <>
+      <SakuraCorner className="sp-sakura-corner" />
+      <div className="sp-login-head">
+        <GraduationCap className="sp-login-cap" strokeWidth={1.7} aria-hidden />
+        <div>
+          <h2 id={id} className="sp-login-title">
+            {title}
+          </h2>
+          <p className="sp-login-sub">{subtitle}</p>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function PasswordField({ id, name, placeholder, autoComplete, invalid, describedBy }: {
+  id: string; name: string; placeholder: string; autoComplete: string; invalid?: boolean; describedBy?: string;
+}) {
   const { t } = useI18n();
-  const { reload } = useAuth();
+  const [show, setShow] = useState(false);
+  return (
+    <div className="sp-field">
+      <label htmlFor={id} className="sr-only">
+        {placeholder}
+      </label>
+      <Lock className="sp-field-icon" aria-hidden />
+      <input id={id} name={name} type={show ? "text" : "password"} autoComplete={autoComplete} placeholder={placeholder}
+        aria-invalid={invalid || undefined} aria-describedby={describedBy} />
+      <button type="button" className="sp-field-eye" onClick={() => setShow((v) => !v)}
+        aria-label={t(show ? "fields.hidePassword" : "fields.showPassword")} aria-pressed={show}>
+        {show ? <Eye className="size-4" aria-hidden /> : <EyeOff className="size-4" aria-hidden />}
+      </button>
+    </div>
+  );
+}
+
+/** Login Student Portal: Student ID + password portal (POST /student-portal/login). Sekaligus membuka sesi akun. */
+function LoginCard({ onEnroll }: { onEnroll: () => void }) {
+  const { t } = useI18n();
+  const { status, reload } = useAuth();
+  const student = useStudent();
   const [pending, setPending] = useState(false);
-  const [showPw, setShowPw] = useState(false);
   const [showReset, setShowReset] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
+  const [fieldErrors, setFieldErrors] = useState<{ student_id?: string; password?: string }>({});
   const resetId = useId();
-  usePortalTitle();
+  const authed = status === "authenticated";
+  const hasStudentId = !!student.status?.enrolled;
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (pending) return;
     setFormError(null);
-    const data = Object.fromEntries(new FormData(e.currentTarget));
-    const messages = Object.fromEntries(VALIDATION_KEYS.map((k) => [k, t(`validation.${k}` as I18nKey)])) as AuthFormMessages;
-    const parsed = makeLoginFormSchema(messages).safeParse(data);
-    if (!parsed.success) {
-      const errs: typeof fieldErrors = {};
-      for (const issue of parsed.error.issues) errs[issue.path[0] as "email" | "password"] ??= issue.message;
-      setFieldErrors(errs);
-      const first = parsed.error.issues[0]?.path[0];
-      if (typeof first === "string") document.getElementById(`sp-${first}`)?.focus();
+    const data = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+    const errs: typeof fieldErrors = {};
+    if (!data.student_id?.trim()) errs.student_id = t("portal.login.idRequired");
+    if (!data.password) errs.password = t("validation.passwordRequired");
+    setFieldErrors(errs);
+    if (errs.student_id || errs.password) {
+      document.getElementById(errs.student_id ? "sp-student-id" : "sp-password")?.focus();
       return;
     }
-    setFieldErrors({});
     setPending(true);
     try {
-      await api("/auth/login", userSchema, { method: "POST", body: { ...parsed.data, remember: data.remember === "on" } });
+      await api("/student-portal/login", studentSchema, {
+        method: "POST",
+        body: { student_id: data.student_id.trim(), password: data.password, remember: data.remember === "on" },
+      });
       await reload();
+      await student.reload();
     } catch (err) {
-      const code = err instanceof ApiError ? err.code : "";
-      setFormError(KNOWN_ERRORS.includes(code) ? t(`errors.${code}` as I18nKey) : t("errors.generic"));
+      setFormError(portalError(t, err));
     } finally {
       setPending(false);
     }
@@ -173,17 +243,16 @@ function LoginCard() {
 
   return (
     <section className="sp-card sp-login" aria-labelledby="sp-login-title" data-testid="portal-login">
-      <SakuraCorner className="sp-sakura-corner" />
-      <div className="sp-login-head">
-        <GraduationCap className="sp-login-cap" strokeWidth={1.7} aria-hidden />
-        <div>
-          <h2 id="sp-login-title" className="sp-login-title">
-            {t("portal.login.title")}
-          </h2>
-          <p className="sp-login-sub">{t("portal.login.subtitle")}</p>
-        </div>
-      </div>
+      <CardHead id="sp-login-title" title={t("portal.login.title")} subtitle={t("portal.login.subtitle")} />
 
+      {authed && (
+        <p className="sp-note" data-testid="portal-login-hint">
+          <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
+          {hasStudentId
+            ? t("portal.login.hintEnrolled", { id: student.status?.student?.student_id ?? "" })
+            : t("portal.login.hintNoId")}
+        </p>
+      )}
       {formError && (
         <p role="alert" className="sp-alert">
           <AlertCircle className="size-4 shrink-0" aria-hidden /> {formError}
@@ -192,49 +261,30 @@ function LoginCard() {
 
       <form onSubmit={onSubmit} noValidate className="sp-form" aria-busy={pending}>
         <div className="sp-field">
-          <label htmlFor="sp-email" className="sr-only">
+          <label htmlFor="sp-student-id" className="sr-only">
             {t("portal.login.idLabel")}
           </label>
-          <UserRound className="sp-field-icon" aria-hidden />
+          <IdCard className="sp-field-icon" aria-hidden />
           <input
-            id="sp-email"
-            name="email"
-            type="email"
-            autoComplete="email"
+            id="sp-student-id"
+            name="student_id"
+            type="text"
+            autoComplete="username"
+            autoCapitalize="characters"
+            spellCheck={false}
+            defaultValue={student.status?.student?.student_id ?? ""}
             placeholder={t("portal.login.idLabel")}
-            aria-invalid={!!fieldErrors.email}
-            aria-describedby={fieldErrors.email ? "sp-email-err" : undefined}
+            aria-invalid={!!fieldErrors.student_id || undefined}
+            aria-describedby={fieldErrors.student_id ? "sp-student-id-err" : undefined}
           />
         </div>
-        {fieldErrors.email && (
-          <p id="sp-email-err" className="sp-field-err">
-            {fieldErrors.email}
+        {fieldErrors.student_id && (
+          <p id="sp-student-id-err" className="sp-field-err">
+            {fieldErrors.student_id}
           </p>
         )}
-        <div className="sp-field">
-          <label htmlFor="sp-password" className="sr-only">
-            {t("portal.login.passwordLabel")}
-          </label>
-          <Lock className="sp-field-icon" aria-hidden />
-          <input
-            id="sp-password"
-            name="password"
-            type={showPw ? "text" : "password"}
-            autoComplete="current-password"
-            placeholder={t("portal.login.passwordLabel")}
-            aria-invalid={!!fieldErrors.password}
-            aria-describedby={fieldErrors.password ? "sp-password-err" : undefined}
-          />
-          <button
-            type="button"
-            className="sp-field-eye"
-            onClick={() => setShowPw((v) => !v)}
-            aria-label={t(showPw ? "fields.hidePassword" : "fields.showPassword")}
-            aria-pressed={showPw}
-          >
-            {showPw ? <Eye className="size-4" aria-hidden /> : <EyeOff className="size-4" aria-hidden />}
-          </button>
-        </div>
+        <PasswordField id="sp-password" name="password" placeholder={t("portal.login.passwordLabel")} autoComplete="current-password"
+          invalid={!!fieldErrors.password} describedBy={fieldErrors.password ? "sp-password-err" : undefined} />
         {fieldErrors.password && (
           <p id="sp-password-err" className="sp-field-err">
             {fieldErrors.password}
@@ -251,27 +301,163 @@ function LoginCard() {
         </div>
         {showReset && (
           <p id={resetId} role="status" className="sp-note">
-            <Info className="mt-0.5 size-4 shrink-0" aria-hidden /> {t("forgotInfo")}
+            <Info className="mt-0.5 size-4 shrink-0" aria-hidden /> {t("portal.login.forgotInfo")}
           </p>
         )}
         <button type="submit" className="sp-btn sp-btn-primary" disabled={pending} data-testid="portal-login-submit">
           {pending ? <Spinner /> : <ArrowRight className="size-5" aria-hidden />}
           {t("portal.login.submit")}
         </button>
-        <Link href="/register" className="sp-btn sp-btn-outline" data-testid="portal-register">
-          <UserRoundPlus className="size-5" aria-hidden />
-          {t("portal.login.register")}
-        </Link>
+        {!hasStudentId && (
+          <button type="button" className="sp-btn sp-btn-outline" onClick={onEnroll} data-testid="portal-enroll-open">
+            <UserRoundPlus className="size-5" aria-hidden />
+            {t("portal.login.register")}
+          </button>
+        )}
       </form>
     </section>
   );
 }
 
-/** Pengganti kartu login bila sudah masuk: sapaan dan jalan pintas ke aktivitas utama. */
-function WelcomeCard() {
+/** Daftar Student ID (POST /student-portal/enroll). Butuh akun MANABI yang sudah login. */
+function EnrollCard({ onCancel, onEnrolled }: { onCancel: () => void; onEnrolled: (s: Student) => void }) {
+  const { t } = useI18n();
+  const { status, user } = useAuth();
+  const [pending, setPending] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [errs, setErrs] = useState<{ full_name?: string; password?: string; confirm?: string }>({});
+
+  if (status !== "authenticated") {
+    const next = encodeURIComponent("/student-portal");
+    return (
+      <section className="sp-card sp-login" aria-labelledby="sp-enroll-title" data-testid="portal-enroll-guest">
+        <CardHead id="sp-enroll-title" title={t("portal.enroll.title")} subtitle={t("portal.enroll.needAccount")} />
+        <div className="sp-welcome-actions">
+          <Link href={`/login?next=${next}`} className="sp-btn sp-btn-primary">
+            <ArrowRight className="size-5" aria-hidden />
+            {t("portal.enroll.signIn")}
+          </Link>
+          <Link href={`/register?next=${next}`} className="sp-btn sp-btn-outline">
+            <UserRoundPlus className="size-5" aria-hidden />
+            {t("portal.enroll.createAccount")}
+          </Link>
+          <button type="button" className="sp-link sp-back" onClick={onCancel}>
+            {t("portal.enroll.back")}
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (pending) return;
+    setFormError(null);
+    const d = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+    const next: typeof errs = {};
+    if (!d.full_name?.trim()) next.full_name = t("validation.nameRequired");
+    if (!d.password || d.password.length < 8 || !/[A-Za-z]/.test(d.password) || !/\d/.test(d.password))
+      next.password = t("portal.enroll.passwordRule");
+    else if (d.password !== d.confirm) next.confirm = t("portal.enroll.mismatch");
+    setErrs(next);
+    if (Object.keys(next).length) return;
+    setPending(true);
+    try {
+      const s = await api("/student-portal/enroll", studentSchema, {
+        method: "POST",
+        body: { full_name: d.full_name.trim(), target_level: d.target_level, password: d.password },
+      });
+      onEnrolled(s);
+    } catch (err) {
+      setFormError(portalError(t, err));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <section className="sp-card sp-login" aria-labelledby="sp-enroll-title" data-testid="portal-enroll">
+      <CardHead id="sp-enroll-title" title={t("portal.enroll.title")} subtitle={t("portal.enroll.subtitle")} />
+      {formError && (
+        <p role="alert" className="sp-alert">
+          <AlertCircle className="size-4 shrink-0" aria-hidden /> {formError}
+        </p>
+      )}
+      <form onSubmit={onSubmit} noValidate className="sp-form" aria-busy={pending}>
+        <div className="sp-field">
+          <label htmlFor="sp-full-name" className="sr-only">
+            {t("portal.enroll.name")}
+          </label>
+          <UserRound className="sp-field-icon" aria-hidden />
+          <input id="sp-full-name" name="full_name" type="text" autoComplete="name" maxLength={120}
+            defaultValue={user?.display_name ?? ""} placeholder={t("portal.enroll.name")} aria-invalid={!!errs.full_name || undefined} />
+        </div>
+        {errs.full_name && <p className="sp-field-err">{errs.full_name}</p>}
+        <div className="sp-field">
+          <label htmlFor="sp-level" className="sr-only">
+            {t("portal.enroll.level")}
+          </label>
+          <Target className="sp-field-icon" aria-hidden />
+          <select id="sp-level" name="target_level" defaultValue="N5" className="sp-select">
+            {JLPT_TARGETS.map((lv) => (
+              <option key={lv} value={lv}>
+                {t("portal.enroll.levelOption", { level: lv })}
+              </option>
+            ))}
+          </select>
+        </div>
+        <PasswordField id="sp-new-password" name="password" placeholder={t("portal.enroll.password")} autoComplete="new-password"
+          invalid={!!errs.password} />
+        {errs.password && <p className="sp-field-err">{errs.password}</p>}
+        <PasswordField id="sp-confirm" name="confirm" placeholder={t("portal.enroll.confirm")} autoComplete="new-password"
+          invalid={!!errs.confirm} />
+        {errs.confirm && <p className="sp-field-err">{errs.confirm}</p>}
+        <button type="submit" className="sp-btn sp-btn-primary" disabled={pending} data-testid="portal-enroll-submit">
+          {pending ? <Spinner /> : <IdCard className="size-5" aria-hidden />}
+          {t("portal.enroll.submit")}
+        </button>
+        <button type="button" className="sp-link sp-back" onClick={onCancel}>
+          {t("portal.enroll.back")}
+        </button>
+      </form>
+    </section>
+  );
+}
+
+/** Setelah daftar: tampilkan Student ID baru agar dicatat siswa. */
+function EnrollSuccess({ student, onDone }: { student: Student; onDone: () => void }) {
+  const { t } = useI18n();
+  const ctx = useStudent();
+  return (
+    <section className="sp-card sp-login sp-welcome" aria-labelledby="sp-enrolled-title" data-testid="portal-enrolled">
+      <CardHead id="sp-enrolled-title" title={t("portal.enroll.successTitle")} subtitle={t("portal.enroll.successBody")} />
+      <p className="sp-student-id" data-testid="portal-new-student-id">
+        <IdCard className="size-5" aria-hidden /> <strong>{student.student_id}</strong>
+      </p>
+      <p className="sp-note">
+        <Info className="mt-0.5 size-4 shrink-0" aria-hidden /> {t("portal.enroll.saveHint")}
+      </p>
+      <button
+        type="button"
+        className="sp-btn sp-btn-primary"
+        onClick={() => {
+          void ctx.reload().then(onDone);
+        }}
+        data-testid="portal-enrolled-continue"
+      >
+        <ArrowRight className="size-5" aria-hidden />
+        {t("portal.enroll.continue")}
+      </button>
+    </section>
+  );
+}
+
+/** Welcome Student: muncul hanya setelah login Student Portal (atau untuk admin). */
+function WelcomeStudent() {
   const { t } = useI18n();
   const { user } = useAuth();
-  usePortalTitle();
+  const student = useStudent();
+  const s = student.status?.signed_in ? student.status.student : null;
   return (
     <section className="sp-card sp-login sp-welcome" aria-labelledby="sp-welcome-title" data-testid="portal-welcome">
       <SakuraCorner className="sp-sakura-corner" />
@@ -280,11 +466,22 @@ function WelcomeCard() {
         <div>
           <p className="sp-login-sub">{t("portal.welcome.kicker")}</p>
           <h2 id="sp-welcome-title" className="sp-login-title">
-            {user?.display_name}
+            {s?.full_name ?? user?.display_name}
           </h2>
         </div>
       </div>
-      <p className="sp-login-sub">{t("portal.welcome.subtitle")}</p>
+      <div className="sp-student-meta">
+        {s ? (
+          <>
+            <span className="sp-chip" data-testid="portal-student-id">
+              <IdCard className="size-3.5" aria-hidden /> {s.student_id}
+            </span>
+            <span className="sp-chip sp-chip-muted">{t("portal.welcome.target", { level: s.target_level })}</span>
+          </>
+        ) : (
+          <span className="sp-chip sp-chip-muted">{t("portal.welcome.admin")}</span>
+        )}
+      </div>
       <div className="sp-welcome-actions">
         <Link href="/practice" className="sp-btn sp-btn-primary" data-testid="portal-continue">
           <ArrowRight className="size-5" aria-hidden />
@@ -294,10 +491,11 @@ function WelcomeCard() {
           <Route className="size-5" aria-hidden />
           {t("portal.welcome.journey")}
         </Link>
-        <Link href="/mock-exam" className="sp-btn sp-btn-outline">
-          <ClipboardList className="size-5" aria-hidden />
-          {t("portal.welcome.mock")}
-        </Link>
+        {s && (
+          <button type="button" className="sp-link sp-back" onClick={() => void student.signOut()} data-testid="portal-signout">
+            <LogOut className="size-4" aria-hidden /> {t("portal.welcome.signOut")}
+          </button>
+        )}
       </div>
     </section>
   );
@@ -305,10 +503,11 @@ function WelcomeCard() {
 
 /* ------------------------------------------------------------------ pintasan */
 
-function Shortcut({ k, href, icon }: { k: string; href: string; icon: ReactNode }) {
+function Shortcut({ k, href, icon, locked }: { k: string; href: string; icon: ReactNode; locked: boolean }) {
   const { t } = useI18n();
   return (
-    <Link href={href} className="sp-card sp-shortcut" data-testid={`portal-shortcut-${k}`}>
+    <Link href={href} className="sp-card sp-shortcut" data-locked={locked || undefined} data-testid={`portal-shortcut-${k}`}
+      aria-describedby={locked ? "sp-locked-note" : undefined}>
       <SakuraCorner className="sp-shortcut-sakura" small />
       <span className="sp-shortcut-icon" aria-hidden>
         {icon}
@@ -317,7 +516,11 @@ function Shortcut({ k, href, icon }: { k: string; href: string; icon: ReactNode 
         <strong>{t(`portal.shortcut.${k}.title` as I18nKey)}</strong>
         <span>{t(`portal.shortcut.${k}.desc` as I18nKey)}</span>
       </span>
-      <ChevronRight className="sp-shortcut-chevron" aria-hidden />
+      {locked ? (
+        <Lock className="sp-shortcut-chevron sp-shortcut-lock" aria-label={t("portal.locked")} />
+      ) : (
+        <ChevronRight className="sp-shortcut-chevron" aria-hidden />
+      )}
       <span className="sp-seigaiha sp-seigaiha-sm" aria-hidden />
     </Link>
   );
@@ -541,36 +744,6 @@ function SakuraCorner({ className, small }: { className?: string; small?: boolea
           <circle cx="10" cy="10" r="2.2" fill="#d94f73" />
         </g>
       ))}
-    </svg>
-  );
-}
-
-/** Tumpukan buku merah bertuliskan MANABI dengan topi wisuda. */
-function BookStack({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 200 190" className={className} aria-hidden>
-      <defs>
-        <linearGradient id="spBook" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="#c8232e" />
-          <stop offset="1" stopColor="#8e111c" />
-        </linearGradient>
-      </defs>
-      <ellipse cx="100" cy="182" rx="84" ry="7" fill="#1b1b1b" opacity="0.12" />
-      <path d="M22 140 L170 126 L184 150 L36 166 Z" fill="url(#spBook)" />
-      <path d="M36 166 L184 150 L184 160 L38 176 Z" fill="#f4e7cf" />
-      <path d="M22 140 L36 166 L38 176 L24 150 Z" fill="#7a0e18" />
-      <text x="88" y="158" fill="#f3cf7a" fontFamily="Georgia, serif" fontWeight="700" fontSize="15" transform="rotate(-6 88 158)">
-        MANABI
-      </text>
-      <path d="M34 106 L162 96 L172 118 L44 130 Z" fill="url(#spBook)" />
-      <path d="M44 130 L172 118 L172 126 L46 138 Z" fill="#f4e7cf" />
-      <path d="M34 106 L44 130 L46 138 L36 114 Z" fill="#7a0e18" />
-      <path d="M70 112 l60 -5" stroke="#e7b75a" strokeWidth="2" />
-      <path d="M100 30 L170 56 L100 82 L30 56 Z" fill="#23262e" />
-      <path d="M64 70 L64 92 C80 104 120 104 136 92 L136 70 L100 84 Z" fill="#2f333d" />
-      <circle cx="100" cy="56" r="4" fill="#e7b75a" />
-      <path d="M100 56 L150 66 L150 96" stroke="#e7b75a" strokeWidth="2.4" fill="none" />
-      <path d="M146 96 l8 0 l-2 16 l-4 0 z" fill="#e7b75a" />
     </svg>
   );
 }
