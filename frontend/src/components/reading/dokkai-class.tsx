@@ -7,6 +7,7 @@
  * Learning, sesi dilanjutkan otomatis): POST /learning-materials/session, GET/POST /practice/sessions/{id}.
  * Chat マナビ先生 menempel di samping soal dengan konteks soal aktif (question_id).
  */
+import { addMaterialHref } from "@/lib/material-destinations";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -724,7 +725,7 @@ export function DokkaiClass() {
       onTab={(id) => setParam({ tab: id })}
       tools={tools}
       canAddMaterial={user?.role === "admin"}
-      addMaterialHref="/resources/content-studio"
+      addMaterialHref={addMaterialHref({ program: "jlpt", course: "dokkai", cls: level ? `n${level}` : "n5" })}
       collectModule="reading"
     />
   );

@@ -6,6 +6,7 @@
  * Isi = berita Jepang nyata 3 sampai 5 menit baca dari lib/dokkai-news.ts (Wikinews, CC BY 4.0), bukan lagi kumpulan
  * soal reading. Sumber, lisensi dan catatan perubahan selalu tampil di akhir bacaan.
  */
+import { addMaterialHref } from "@/lib/material-destinations";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -294,7 +295,7 @@ export function DokkaiLibrary() {
         onTab={(id) => setQuery({ tab: id })}
         tools={tools}
         canAddMaterial={user?.role === "admin"}
-        addMaterialHref="/resources/content-studio"
+        addMaterialHref={addMaterialHref({ program: "jlpt", course: "dokkai", cls: "n3" })}
         collectModule="reading"
       />
     </div>
