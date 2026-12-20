@@ -4489,8 +4489,6 @@
     "viewGrid": "Tampilan grid",
     "viewList": "Tampilan daftar",
     "open": "Buka {name}",
-    "scenesTitle": "Gambar Pemandangan (Background) Setiap Program",
-    "scenesAlt": "Pemandangan program {name}",
     "intro": {
       "desc": "Program dasar untuk mengenal bahasa Jepang dari nol (huruf, tata bahasa, kosakata, dan percakapan sehari-hari).",
       "f1": "Modul Terstruktur",
