@@ -3931,6 +3931,10 @@ html [data-rich-colors="true"][data-sonner-toast][data-type="error"] [data-close
   line-height: 1;
   color: var(--mnb-brand-navy);
 }
+.mnb-sb-brand-word { display: flex; flex-direction: column; align-items: stretch; }
+.mnb-sb-brand-accent { display: block; width: 104%; height: 0.55rem; margin: 0.3rem 0 0 -2%; }
+.mnb-sb-brand-tagline-en { display: inline-flex; align-items: center; gap: 0.5em; }
+.mnb-sb-brand-tagline-en::before, .mnb-sb-brand-tagline-en::after { content: ""; width: 1.1em; height: 1.5px; border-radius: 2px; background: var(--mnb-brand-red); }
 .mnb-sb-brand-tagline { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; width: 100%; text-align: center; }
 .mnb-sb-brand-tagline-en { font-family: var(--mnb-brand-font); font-size: 0.64rem; font-style: italic; font-weight: 700; letter-spacing: 0; color: var(--mnb-brand-charcoal); white-space: nowrap; }
 .mnb-sb-brand-tagline-ja { font-family: var(--mnb-brand-font-ja); font-size: 0.58rem; font-weight: 500; letter-spacing: 0.1em; color: var(--mnb-brand-charcoal); white-space: nowrap; }
