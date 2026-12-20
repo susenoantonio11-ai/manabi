@@ -19,7 +19,7 @@ export function GrammarImportCenter() {
         description={tx("gi.upload_materi_grammar_pdf_docx")}
         actions={
           <Button asChild size="sm" variant="outline">
-            <Link href="/grammar">
+            <Link href="/grammar/library">
               <ArrowLeft /> {tx("gi.grammar_library")}
             </Link>
           </Button>

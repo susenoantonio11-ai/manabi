@@ -4671,3 +4671,61 @@ html [data-rich-colors="true"][data-sonner-toast][data-type="error"] [data-close
 .mam-dest-list b, .mam-dest-list small { display: block; }
 .mam-dest-list small { margin-top: 0.15rem; font-size: 0.72rem; color: var(--mcl-muted); }
 .dark .mam-step.is-done .mam-step-n, .dark .mam-notice.is-ok, .dark .mam-published, .dark .mam-stage.is-ready_to_publish, .dark .mam-stage.is-published { background: rgb(31 122 69 / 0.2); }
+
+/* ------------------------------------------------------------------ Grammar 文法 (docs/51, user 2026-12-21)
+   Ekosistem Grammar memakai pola Dokkai (dk-*) + ClassShell (mcl-*). Tambahan di bawah hanya untuk isi pola.
+   Semua teks hitam, merah hanya aksen garis/ikon. */
+.gr-rec { align-items: stretch; }
+.gr-rec__pattern { display: flex; align-items: center; justify-content: center; min-height: 5.6rem; margin: 0.6rem 0.6rem 0; padding: 0.5rem; border-radius: 9px; background: var(--mcl-soft); color: var(--manabi-ink); font-family: var(--font-serif-jp, serif); font-size: 1.35rem; font-weight: 700; line-height: 1.3; text-align: center; word-break: keep-all; overflow-wrap: anywhere; }
+.gr-plan { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 1rem; align-items: center; }
+.gr-plan__icon { display: grid; place-items: center; width: 3.4rem; height: 3.4rem; border-radius: 12px; background: var(--mcl-red-soft); color: var(--mcl-red); }
+.gr-plan p { margin: 0.3rem 0 0; font-size: 0.86rem; line-height: 1.55; }
+.gr-plan .mcl-outline-btn { height: 2.6rem; white-space: nowrap; }
+.gr-lesson { display: grid; gap: 1rem; min-width: 0; }
+.gr-pattern { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; align-items: start; padding: 1rem 1.1rem; border: 1px solid var(--mcl-line); border-left: 3px solid var(--mcl-red); border-radius: 12px; background: var(--mcl-paper); }
+.gr-pattern__main { display: grid; gap: 0.35rem; justify-items: start; min-width: 0; }
+.gr-pattern h2 { margin: 0; font-family: var(--font-serif-jp, serif); font-size: 2rem; font-weight: 800; line-height: 1.25; color: var(--manabi-ink); overflow-wrap: anywhere; }
+.gr-pattern__reading { margin: 0; font-size: 0.9rem; }
+.gr-pattern__meaning { margin: 0; font-size: 1rem; font-weight: 650; line-height: 1.5; }
+.gr-pattern__actions { display: grid; gap: 0.5rem; justify-items: stretch; }
+.gr-pattern__actions .mcl-outline-btn { height: 2.4rem; justify-content: flex-start; }
+.gr-pattern__actions .mcl-outline-btn.is-on, .gr-pattern__actions .mcl-outline-btn[aria-pressed="true"] { border-color: var(--mcl-red); background: var(--mcl-red-soft); }
+.gr-formula { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; padding: 0.9rem 1.1rem; border-radius: 12px; background: var(--mcl-soft); }
+.gr-formula h4, .gr-field h4, .gr-examples h4, .gr-status h4 { margin: 0 0 0.35rem; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--manabi-ink); }
+.gr-formula p { margin: 0; font-size: 1.05rem; font-weight: 700; line-height: 1.6; }
+.gr-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; }
+.gr-fields:empty { display: none; }
+.gr-field { min-width: 0; padding: 0.9rem 1.1rem; border: 1px solid var(--mcl-line); border-radius: 12px; background: var(--mcl-paper); }
+.gr-field p { margin: 0; font-size: 0.9rem; line-height: 1.65; white-space: pre-line; }
+.gr-examples ol { display: grid; gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
+.gr-example { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.75rem; align-items: start; padding: 0.75rem 0.9rem; border: 1px solid var(--mcl-line); border-radius: 12px; background: var(--mcl-paper); }
+.gr-example__ja { margin: 0; font-size: 1.1rem; line-height: 2; }
+.gr-example__ja rt { font-size: 0.55em; }
+.gr-example__tr { margin: 0.1rem 0 0; font-size: 0.86rem; line-height: 1.5; }
+.gr-similar { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.gr-similar li { display: grid; grid-template-columns: minmax(6rem, auto) minmax(0, 1fr); gap: 0.75rem; font-size: 0.88rem; line-height: 1.55; }
+.gr-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+.gr-chips li { display: inline-flex; align-items: center; height: 1.9rem; padding: 0 0.7rem; border: 1px solid var(--mcl-line); border-radius: 999px; font-size: 0.82rem; font-weight: 600; }
+.gr-chips a:hover { text-decoration: underline; text-decoration-color: var(--mcl-red); }
+.gr-status { display: grid; gap: 0.5rem; padding: 0.9rem 1.1rem; border-radius: 12px; background: var(--mcl-soft); }
+@media (max-width: 760px) {
+  .gr-plan { grid-template-columns: auto minmax(0, 1fr); }
+  .gr-plan .mcl-outline-btn { grid-column: 1 / -1; justify-content: center; }
+  .gr-pattern { grid-template-columns: minmax(0, 1fr); }
+  .gr-pattern__actions { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
+  .gr-pattern h2 { font-size: 1.6rem; }
+  .gr-similar li { grid-template-columns: minmax(0, 1fr); gap: 0.2rem; }
+}
+a.dk-level { display: inline-flex; align-items: center; justify-content: center; }
+.gr-art { display: flex; flex-direction: column; justify-content: center; gap: 0.4rem; padding: 0.8rem; border: 1px solid var(--mcl-line); background: linear-gradient(180deg, #fffaf3, #fbf1e6); color: var(--manabi-ink); }
+.gr-art__spine { display: flex; align-items: center; justify-content: space-between; height: 1.9rem; padding: 0 0.7rem; border-radius: 6px; border-left: 4px solid var(--mcl-red); background: #fff; box-shadow: 0 2px 6px rgb(17 17 17 / 0.08); font-family: var(--font-serif-jp), serif; font-size: 0.95rem; font-weight: 700; }
+.gr-art__spine b { font-family: var(--font-sans, inherit); font-size: 0.78rem; }
+.gr-art--sheet { justify-content: flex-start; gap: 0.55rem; padding-top: 1rem; background: #fff; }
+.gr-art__title { padding-bottom: 0.4rem; border-bottom: 2px solid var(--mcl-red); font-family: var(--font-serif-jp), serif; font-size: 1.2rem; font-weight: 800; letter-spacing: 0.08em; text-align: center; }
+.gr-art__row { display: flex; align-items: center; gap: 0.35rem; font-size: 0.72rem; font-weight: 700; }
+.gr-art__opt { display: inline-flex; align-items: center; gap: 0.15rem; }
+.gr-art__opt i { display: inline-block; width: 0.6rem; height: 0.6rem; border: 1.5px solid var(--manabi-ink); border-radius: 999px; }
+.gr-art__opt.is-on i { border-color: var(--mcl-red); background: var(--mcl-red); }
+.gr-scope .dk-feature__body .dk-btn { height: auto; min-height: 2.6rem; padding-block: 0.45rem; text-align: center; line-height: 1.3; }
+.gr-art { overflow: hidden; }
+@media (max-width: 640px) { .gr-art { padding: 0.6rem 0.45rem; } .gr-art__row { gap: 0.2rem; font-size: 0.64rem; } .gr-art__opt i { width: 0.5rem; height: 0.5rem; } }
