@@ -4542,7 +4542,8 @@
     "participants": "参加者",
     "chat": "チャット",
     "materials": "教材",
-    "assignments": "課題"
+    "assignments": "課題",
+    "collectHint": "おすすめ機能：漢字・語彙・文法・文を選択して、お気に入りに保存できます。"
   },
   "intro": {
     "heroTagline": "日本語の基礎を一歩ずつ。",
@@ -4791,7 +4792,15 @@
     "failed": "送信できませんでした。もう一度お試しください。",
     "notConfigured": "AIがまだ管理者により有効化されていないため、マナビ先生は回答できません。",
     "statusError": "AIの状態を読み込めませんでした。",
-    "continue": "AIチューターで会話を続ける"
+    "continue": "AIチューターで会話を続ける",
+    "widen": "パネルを広げる",
+    "narrow": "パネルを狭める",
+    "fullscreen": "全画面",
+    "exitFull": "全画面を終了",
+    "close": "チャットを閉じる",
+    "sugExplain": "このレッスンをやさしく説明して",
+    "sugGrammar": "ここで大切な文法は？",
+    "sugVocab": "この語彙を使った例文をください"
   },
   "dokkai": {
     "pickLevel": "レベル選択（JLPT）",
@@ -4871,6 +4880,38 @@
     "examMode": "試験モードで練習",
     "classSub": "読解の練習",
     "bannerTitle": "Dokkai",
-    "bannerSub": "日本語の文章を理解する力を伸ばす読解学習メニュー。"
+    "bannerSub": "日本語の文章を理解する力を伸ばす読解学習メニュー。",
+    "jftEmpty": "Learning Materials に JFT の読解教材はまだありません。管理者は名前かフォルダに「JFT」を含めて Content Studio から追加できます。JFT の読み物は JFT Reading クラスで学べます。",
+    "jftClass": "JFT Reading クラスを開く"
+  },
+  "slideReader": {
+    "tools": "スライド読みツール",
+    "furigana": "ふりがな",
+    "translate": "翻訳",
+    "audio": "音声読み上げ",
+    "play": "再生",
+    "pause": "一時停止",
+    "resume": "再開",
+    "stop": "停止",
+    "voice": "声を選ぶ",
+    "female": "女性の声",
+    "male": "男性の声",
+    "speed": "速さ",
+    "readFromHere": "ダブルクリックでこの文から読み上げ",
+    "noSpeech": "このブラウザは音声読み上げ（Web Speech）に対応していません。最新の Chrome、Edge、Safari をお試しください。",
+    "noJaVoice": "この端末には日本語の音声がありません。端末の言語設定で日本語の音声を追加してください。",
+    "emulatedMale": "この端末には日本語の男性の声がないため、低い声で代用しています。",
+    "translating": "文ごとに翻訳しています...",
+    "aiOff": "AI はまだ管理者によって有効化されていません。設定で AI の API キーを登録すると、翻訳と Comprehensive Explanation が表示されます。",
+    "failed": "読み込みに失敗しました。もう一度お試しください。",
+    "collectHint": "ふりがなと音声は AI なしで使えます。文字を選択するとお気に入りに保存できます。",
+    "explainRun": "AI で分析",
+    "explainAgain": "もう一度分析",
+    "explaining": "文法と問題タイプを分析中...",
+    "explainIntro": "AI が文中の文法、重要語彙、問題タイプを見つけ、このタイプの問題を解くコツを説明します。",
+    "grammar": "使われている文法",
+    "vocab": "重要語彙",
+    "tips": "解き方のコツ",
+    "aiNotice": "AI による生成です。不安なときは公式教材で確認してください。"
   }
 }

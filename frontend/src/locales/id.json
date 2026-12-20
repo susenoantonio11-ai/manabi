@@ -4542,7 +4542,8 @@
     "participants": "Peserta",
     "chat": "Chat",
     "materials": "Materi",
-    "assignments": "Tugas"
+    "assignments": "Tugas",
+    "collectHint": "Fitur unggulan: blok kanji, kosakata, tata bahasa atau kalimat Jepang, lalu simpan ke Favorit."
   },
   "intro": {
     "heroTagline": "Bangun fondasi bahasa Jepang langkah demi langkah.",
@@ -4791,7 +4792,15 @@
     "failed": "Pesan gagal dikirim. Coba lagi.",
     "notConfigured": "AI belum diaktifkan oleh admin, jadi マナビ先生 belum bisa menjawab.",
     "statusError": "Status AI gagal dimuat.",
-    "continue": "Lanjutkan percakapan di halaman AI Tutor"
+    "continue": "Lanjutkan percakapan di halaman AI Tutor",
+    "widen": "Perlebar panel",
+    "narrow": "Perkecil panel",
+    "fullscreen": "Layar penuh",
+    "exitFull": "Keluar layar penuh",
+    "close": "Tutup chat",
+    "sugExplain": "Jelaskan materi pertemuan ini dengan sederhana",
+    "sugGrammar": "Apa tata bahasa penting di sini?",
+    "sugVocab": "Beri contoh kalimat dengan kosakata ini"
   },
   "dokkai": {
     "pickLevel": "Pilih Level (JLPT)",
@@ -4871,6 +4880,38 @@
     "examMode": "Latihan mode ujian",
     "classSub": "Latihan Pemahaman Bacaan (読解)",
     "bannerTitle": "Dokkai",
-    "bannerSub": "Menu pembelajaran membaca untuk meningkatkan kemampuan memahami teks berbahasa Jepang."
+    "bannerSub": "Menu pembelajaran membaca untuk meningkatkan kemampuan memahami teks berbahasa Jepang.",
+    "jftEmpty": "Belum ada materi Dokkai JFT di Learning Materials. Admin bisa menambahkannya lewat Content Studio dengan nama atau folder berisi \"JFT\". Sementara itu, bacaan JFT tersedia di kelas JFT Reading.",
+    "jftClass": "Buka kelas JFT Reading"
+  },
+  "slideReader": {
+    "tools": "Alat baca slide",
+    "furigana": "Furigana",
+    "translate": "Terjemahan",
+    "audio": "Audio reader",
+    "play": "Putar audio",
+    "pause": "Jeda",
+    "resume": "Lanjutkan",
+    "stop": "Berhenti",
+    "voice": "Pilih suara",
+    "female": "Suara perempuan",
+    "male": "Suara laki-laki",
+    "speed": "Kecepatan",
+    "readFromHere": "Klik dua kali untuk membaca dari kalimat ini",
+    "noSpeech": "Browser ini tidak mendukung audio reader (Web Speech). Coba Chrome, Edge atau Safari terbaru.",
+    "noJaVoice": "Perangkat ini belum punya suara bahasa Jepang. Pasang suara Jepang di pengaturan bahasa perangkat agar pelafalan akurat.",
+    "emulatedMale": "Perangkat ini tidak punya suara laki-laki bahasa Jepang, jadi suara laki-laki ditiru dengan nada lebih rendah.",
+    "translating": "Menerjemahkan per kalimat...",
+    "aiOff": "Fitur AI belum diaktifkan admin. Terjemahan dan Comprehensive Explanation akan tampil setelah API key AI diisi di Settings.",
+    "failed": "Gagal memuat. Coba lagi.",
+    "collectHint": "Furigana dan audio bekerja tanpa AI. Blok teks untuk menyimpannya ke Favorit.",
+    "explainRun": "Analisis dengan AI",
+    "explainAgain": "Analisis ulang",
+    "explaining": "Menganalisis tata bahasa dan tipe soal...",
+    "explainIntro": "AI mendeteksi tata bahasa yang dipakai di kalimat, kosakata kunci, tipe soal, lalu memberi tips dan trik menjawab soal tipe ini.",
+    "grammar": "Tata bahasa yang dipakai",
+    "vocab": "Kosakata kunci",
+    "tips": "Tips dan trik menjawab",
+    "aiNotice": "Dibuat oleh AI. Cek ulang dengan materi resmi bila ragu."
   }
 }

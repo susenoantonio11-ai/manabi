@@ -93,3 +93,8 @@ export function useDokkaiSessions() {
   }, []);
   return state;
 }
+
+/** Materi kategori JFT: materi 読解 nyata yang judul atau foldernya memuat "JFT" (tidak ada label JFT terpisah di backend). */
+export function isJftMaterial(m: { title: string; folder_path?: string | null }) {
+  return /\bjft\b/i.test(`${m.title} ${m.folder_path ?? ""}`);
+}

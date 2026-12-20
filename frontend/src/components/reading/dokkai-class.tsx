@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
 import { SenseiChat } from "@/components/class/sensei-chat";
+import { SlideReader } from "@/components/class/slide-reader";
 import { useAuth } from "@/components/auth/auth-provider";
 import { ApiError, api } from "@/lib/api";
 import { MANABI_SENSEI } from "@/lib/brand-assets";
@@ -37,6 +38,7 @@ import {
 import { catalogSessionSchema } from "@/lib/question-bank-schemas";
 import {
   DOKKAI_LEVELS,
+  isJftMaterial,
   readSavedLevel,
   saveLevel,
   useReadingMaterials,
@@ -96,8 +98,17 @@ export function DokkaiClass() {
     setSaved(readSavedLevel(false));
   }, []);
   const all = useReadingMaterials(0);
-  const level: number | null =
-    urlLevel >= 1 && urlLevel <= 5
+  // Kategori JFT (user 2026-12-20): materi 読解 nyata yang judul/foldernya memuat "JFT" (JFT-Basic setara A2).
+  const isJft = params.get("level") === "jft";
+  const jftMaterials = useMemo(
+    () => (all?.items ?? []).filter(isJftMaterial),
+    [all],
+  );
+  const level: number | null = isJft
+    ? all
+      ? (jftMaterials[0]?.level ?? 4)
+      : null
+    : urlLevel >= 1 && urlLevel <= 5
       ? urlLevel
       : saved
         ? saved
@@ -106,13 +117,16 @@ export function DokkaiClass() {
             5)
           : null;
   const levelMaterials: ReadingMaterial[] = useMemo(
-    () => (all?.items ?? []).filter((m) => m.level === level),
-    [all, level],
+    () =>
+      (isJft ? jftMaterials : (all?.items ?? [])).filter(
+        (m) => m.level === level,
+      ),
+    [all, level, isJft, jftMaterials],
   );
   const material = levelMaterials.find((m) => m.id === materialId) ?? null;
 
   // Sesi latihan (dilanjutkan bila ada). Dibuat hanya bila level ini punya materi 読解.
-  const sessKey = `${level}|${materialId ?? ""}`;
+  const sessKey = `${isJft ? "jft" : level}|${materialId ?? ""}`;
   const [sess, setSess] = useState<SessionState | null>(null);
   const [restartTick, setRestartTick] = useState(0);
   const hasMaterials = levelMaterials.length > 0;
@@ -129,7 +143,11 @@ export function DokkaiClass() {
       categories: ["reading"],
       mode: "learning",
       restart: restartTick > 0,
-      material_ids: materialId ? [materialId] : [],
+      material_ids: materialId
+        ? [materialId]
+        : isJft
+          ? levelMaterials.map((m) => m.id)
+          : [],
     };
     api("/learning-materials/session", catalogSessionSchema, {
       method: "POST",
@@ -150,6 +168,7 @@ export function DokkaiClass() {
     return () => {
       alive = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- levelMaterials sudah terwakili oleh sessKey + all
   }, [sessKey, level, materialId, all, hasMaterials, restartTick]);
 
   const session = sess?.key === sessKey ? sess.data : null;
@@ -169,6 +188,8 @@ export function DokkaiClass() {
     null;
 
   const [busy, setBusy] = useState(false);
+  /** Grup bacaan di roadmap yang dibuka/ditutup (default: hanya grup yang sedang aktif yang terbuka). */
+  const [expanded, setExpanded] = useState<Record<number, boolean>>({});
   const [answerError, setAnswerError] = useState<string | null>(null);
   async function answer(optionId: string) {
     if (!session || !item || busy || item.answer) return;
@@ -195,8 +216,8 @@ export function DokkaiClass() {
     }
   }
 
-  const pickLevel = (l: number) => {
-    saveLevel(l as DokkaiLevel);
+  const pickLevel = (l: number | "jft") => {
+    if (l !== "jft") saveLevel(l as DokkaiLevel);
     setParam({ level: String(l), material: null, q: null });
   };
 
@@ -205,7 +226,7 @@ export function DokkaiClass() {
   const correct =
     session?.items.filter((x) => x.answer?.is_correct).length ?? 0;
   const total = session?.items.length ?? 0;
-  const lvl = level ? `N${level}` : "";
+  const lvl = isJft ? "JFT" : level ? `N${level}` : "";
 
   const materialsList = (
     <div className="mcl-drawer-stack" data-testid="dokkai-materials">
@@ -318,7 +339,7 @@ export function DokkaiClass() {
   ];
 
   const roadmap = (
-    <div className="mcl-roadmap-body" data-testid="dokkai-roadmap">
+    <div data-testid="dokkai-roadmap">
       <div className="mcl-foundation">
         <strong>Dokkai {lvl}</strong>
         <span>{material ? material.title : t(k("dokkai.allMaterials"))}</span>
@@ -332,22 +353,39 @@ export function DokkaiClass() {
               key={l}
               type="button"
               role="radio"
-              aria-checked={level === l}
-              className={`dk-level is-sm${level === l ? " is-on" : ""}`}
+              aria-checked={!isJft && level === l}
+              className={`dk-level is-sm${!isJft && level === l ? " is-on" : ""}`}
               onClick={() => pickLevel(l)}
               data-testid={`dokkai-class-level-${l}`}
             >
               N{l}
             </button>
           ))}
+          <button
+            type="button"
+            role="radio"
+            aria-checked={isJft}
+            className={`dk-level is-sm${isJft ? " is-on" : ""}`}
+            onClick={() => pickLevel("jft")}
+            data-testid="dokkai-class-level-jft"
+          >
+            JFT
+          </button>
         </div>
       </div>
       {groups.map((g) => {
         const done = g.items.every((x) => x.answer?.selected_option_id);
         const current = g === group;
+        const open = expanded[g.index] ?? current;
         return (
           <div key={g.index}>
-            <div className={`mcl-module${current ? " is-current" : ""}`}>
+            <button
+              type="button"
+              className={`mcl-module mcl-group-toggle${current ? " is-current" : ""}`}
+              aria-expanded={open}
+              onClick={() => setExpanded((e) => ({ ...e, [g.index]: !open }))}
+              data-testid={`dokkai-group-${g.index}`}
+            >
               <span className={`mcl-status${done ? " is-done" : ""}`}>
                 {done ? (
                   <CircleCheck className="size-3" />
@@ -363,8 +401,9 @@ export function DokkaiClass() {
                     : t(k("dokkai.noPassage"))}
                 </small>
               </div>
-            </div>
-            {g.items.map((x) => (
+              <ChevronRight className="mcl-chev size-4" aria-hidden />
+            </button>
+            {open && g.items.map((x) => (
               <button
                 key={x.position}
                 type="button"
@@ -425,10 +464,21 @@ export function DokkaiClass() {
               ? t("reading.errorBody")
               : t("reading.emptyBody")}
           </p>
-          <Link href="/practice/reading" className="mcl-outline-btn">
-            <BookOpenText className="size-4" aria-hidden />{" "}
-            {t(k("dokkai.backHub"))}
-          </Link>
+          {isJft && sess?.error !== "failed" && (
+            <p data-testid="dokkai-jft-empty">{t(k("dokkai.jftEmpty"))}</p>
+          )}
+          <div className="mcl-actions">
+            <Link href="/practice/reading" className="mcl-outline-btn">
+              <BookOpenText className="size-4" aria-hidden />{" "}
+              {t(k("dokkai.backHub"))}
+            </Link>
+            {isJft && (
+              <Link href="/course/jft/reading" className="mcl-outline-btn">
+                <BookOpenText className="size-4" aria-hidden />{" "}
+                {t(k("dokkai.jftClass"))}
+              </Link>
+            )}
+          </div>
         </div>
       </div>
     );
@@ -468,7 +518,7 @@ export function DokkaiClass() {
           <div className="dk-practice__head">
             <h3>
               {t(k("dokkai.passageN"), { n: group?.index ?? 1 })}{" "}
-              <span className="dk-tag">JLPT {lvl}</span>
+              <span className="dk-tag">{isJft ? "JFT-Basic" : `JLPT ${lvl}`}</span>
             </h3>
             {nav}
           </div>
@@ -512,13 +562,6 @@ export function DokkaiClass() {
             </div>
           )}
         </div>
-        <div className="dk-practice__chat">
-          <SenseiChat
-            questionId={item.question_id}
-            context={chatContext}
-            suggestions={suggestions}
-          />
-        </div>
       </div>
     );
 
@@ -555,9 +598,10 @@ export function DokkaiClass() {
             </button>
           </div>
         </div>
-        <article className="dk-passage is-slide" lang="ja">
-          {group?.passage ?? item.stem_ja}
-        </article>
+        <SlideReader
+          text={group?.passage ?? item.stem_ja}
+          questionId={item.question_id}
+        />
       </div>
     );
 
@@ -659,8 +703,8 @@ export function DokkaiClass() {
         { label: "Dokkai (読解)", href: "/practice/reading" },
         { label: `Class ${lvl}` },
       ]}
-      eyebrow={`MANABI DOKKAI · JLPT ${lvl}`}
-      title={`Class: Dokkai Practice ${lvl ? `– JLPT ${lvl}` : ""}`}
+      eyebrow={isJft ? "MANABI DOKKAI · JFT-BASIC" : `MANABI DOKKAI · JLPT ${lvl}`}
+      title={`Class: Dokkai Practice ${isJft ? "– JFT" : lvl ? `– JLPT ${lvl}` : ""}`}
       titleJa="読解"
       subtitle={
         <>
@@ -681,6 +725,7 @@ export function DokkaiClass() {
       tools={tools}
       canAddMaterial={user?.role === "admin"}
       addMaterialHref="/resources/content-studio"
+      collectModule="reading"
     />
   );
 }
