@@ -16,7 +16,7 @@ Sumber desain: `docs/design/introduce-to-japanese/` (salinan handoff MANABI_Intr
 - Urutan goresan: pemutar `StrokeOrder` milik Kanji Library (putar/jeda, ulang, langkah, kecepatan, latihan menulis). Data kana (173 file hiragana, katakana, ー) dibuat dari rilis KanjiVG r20260714 yang sama dengan Kanji Library (sha256 b5df6cd2…), path tidak diubah. Ini animasi goresan dari data vektor, bukan file video MP4. MANABI belum punya video MP4 urutan goresan.
 - Progres (selesai, perlu review, bookmark) disimpan di perangkat per akun (localStorage), belum di server.
 - Peserta: belum ada tabel pendaftaran kelas, jadi hanya akun sendiri yang tampil.
-- Chat: membuka マナビ先生 (`/tutor`) dengan aset resmi MANABI Sensei (`public/portal/manabi-sensei-robot.webp`).
+- Chat: membuka マナビ先生 (`/tutor`) dengan ikon resmi Manabi Sensei memegang buku (`MANABI_SENSEI` di `frontend/src/lib/brand-assets.ts`, file `public/brand/manabi-sensei-holding-book*.webp`).
 - Materi: katalog Learning Materials level N5 (`GET /learning-materials/catalog?level=5`).
 - Tugas: belum ada fitur tugas, tampil keadaan kosong.
 - Tambah Materi: hanya admin (peran yang ada di MANABI: learner/admin; Teacher/Official belum ada). Mengarah ke Content Studio yang backend-nya sudah khusus admin.

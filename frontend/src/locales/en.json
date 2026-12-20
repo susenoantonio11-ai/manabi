@@ -4376,8 +4376,10 @@
       "eyebrow": "Why MANABI",
       "accent": "is ready to help you",
       "rest": "overcome difficulties while you study.",
-      "mascotAlt": "Manabi Sensei, a study assistant robot wearing a Momiji-patterned kimono",
-      "ask": "Ask マナビ 先生"
+      "mascotAlt": "Manabi Sensei, a study assistant robot in a kimono holding a MANABI book",
+      "ask": "Ask マナビ 先生",
+      "aisatsuAlt": "Japanese office workers bowing to greet each other (aisatsu)",
+      "booksAlt": "A stack of five books: 文法 (grammar), 読解 (reading), 聴解 (listening), 漢字 (kanji), 語彙 (vocabulary)"
     },
     "benefit": {
       "answer": "Answers your study questions",

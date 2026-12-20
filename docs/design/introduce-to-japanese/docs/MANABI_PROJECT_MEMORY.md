@@ -44,3 +44,9 @@ Keep these requirements in this file and reference them from the root `CLAUDE.md
 - Every font color on every MANABI page is black (`var(--manabi-ink)`, #111111; light text in dark mode for readability).
 - No red text anywhere. Red is only a non-text accent: borders, indicators, icons, progress bars, button fills.
 - Implemented globally in `frontend/src/app/globals.css` (section "Aturan permanen MANABI").
+
+## Official Manabi Sensei icon (NEW – mandatory, antonio 2026-12-20)
+- The official Manabi Sensei icon is the robot in a red-cream kimono holding a red MANABI book with both hands and raising a finger (kit `docs/design/why-manabi-refresh`).
+- Assets: `frontend/public/brand/manabi-sensei-holding-book.webp` (full figure) and `frontend/public/brand/manabi-sensei-holding-book-icon.webp` (square icon). Use them through `MANABI_SENSEI` in `frontend/src/lib/brand-assets.ts` on every page (Why MANABI card, class Chat tool, avatars, future chat entries).
+- The old finger-only robot is retired. Do not redraw the mascot.
+- No sakura decoration on touched UI; momiji only.

@@ -14,3 +14,5 @@ Summary:
 4. Keep the AI worker, the new MANABI maple emblem, and the approved campus scenery (`public/portal/campus-winter.webp`).
 5. Reply to the user in Indonesian. Never print secrets or env file contents.
 6. JFT Class (`/course/jft`, docs/45) follows the same class shell; its curriculum lives in `frontend/src/lib/jft-curriculum.ts`.
+7. Official Manabi Sensei icon (user-approved 2026-12-20, kit `docs/design/why-manabi-refresh`): the robot in a kimono holding a red MANABI book with both hands and raising a finger. Files: `frontend/public/brand/manabi-sensei-holding-book.webp` (full figure, transparent) and `frontend/public/brand/manabi-sensei-holding-book-icon.webp` (square head + book, for avatars, Chat buttons, small icons). Always import the paths from `MANABI_SENSEI` in `frontend/src/lib/brand-assets.ts`; never hardcode them, never redraw the mascot, never bring back the old finger-only robot (`manabi-sensei-robot.webp`, removed).
+8. No sakura (cherry blossom) ornaments in new or touched UI; use momiji (maple) only. The approved campus photo stays as is.

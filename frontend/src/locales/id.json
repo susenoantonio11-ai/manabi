@@ -4376,8 +4376,10 @@
       "eyebrow": "Kelebihan MANABI",
       "accent": "siap membantu Anda",
       "rest": "mengatasi kesulitan selama belajar.",
-      "mascotAlt": "Manabi Sensei, robot asisten belajar berkimono motif Momiji",
-      "ask": "Tanya マナビ 先生"
+      "mascotAlt": "Manabi Sensei, robot asisten belajar berkimono yang memegang buku MANABI",
+      "ask": "Tanya マナビ 先生",
+      "aisatsuAlt": "Karyawan kantor Jepang saling membungkuk memberi salam (aisatsu)",
+      "booksAlt": "Tumpukan lima buku: 文法 (tata bahasa), 読解 (membaca), 聴解 (menyimak), 漢字 (kanji), 語彙 (kosakata)"
     },
     "benefit": {
       "answer": "Menjawab pertanyaan belajar",
