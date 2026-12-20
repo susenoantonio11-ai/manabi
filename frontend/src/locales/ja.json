@@ -3788,7 +3788,7 @@
     "modeTitle": "抽出方法を選択",
     "modeLocalHint": "AIなし: MANABIサーバー上のPP-OCRv6 OCRと問題検出。無料で、データは外部に送信されません。",
     "modeAiHint": "AIあり ({provider}): AIモデルがページを直接読み取ります。読解・縦書き・複雑なレイアウトに最も正確です。ページごとに課金されます。",
-    "aiKeyMissing": "AIボタンはまだ使えません: サーバーにAI APIキーが未設定です (GEMINI_API_KEY または ANTHROPIC_API_KEY)。",
+    "aiKeyMissing": "AIボタンはまだ使えません: AI APIキーが未設定です。管理者が設定 > AI設定で一度登録すると、すべてのAI機能で使われます。",
     "aiConsentShort": "AIボタンを使う場合、文書の内容を{provider}に送信することに同意します。"
   },
   "ml2": {

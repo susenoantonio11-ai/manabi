@@ -3788,7 +3788,7 @@
     "modeTitle": "Choose extraction method",
     "modeLocalHint": "Without AI: PP-OCRv6 OCR + question detector on the MANABI server. Free, no data leaves the server.",
     "modeAiHint": "With AI ({provider}): pages are read directly by the AI model. Most accurate for 読解, vertical text and complex layouts. Paid per page.",
-    "aiKeyMissing": "AI button not active yet: no AI API key on the server (GEMINI_API_KEY or ANTHROPIC_API_KEY).",
+    "aiKeyMissing": "AI button not active yet: no AI API key set. An admin sets it once in Settings > AI settings (one key for every AI feature).",
     "aiConsentShort": "I agree the document content is sent to {provider} when using the AI button."
   },
   "ml2": {

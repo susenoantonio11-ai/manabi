@@ -3788,7 +3788,7 @@
     "modeTitle": "Pilih cara ekstraksi",
     "modeLocalHint": "Tanpa AI: OCR PP-OCRv6 + detektor soal di server MANABI. Gratis, tidak ada data keluar.",
     "modeAiHint": "Dengan AI ({provider}): halaman dibaca langsung oleh model AI. Paling akurat untuk 読解, teks tegak, dan tata letak rumit. Berbayar per halaman.",
-    "aiKeyMissing": "Tombol AI belum aktif: API key AI belum diisi di server (GEMINI_API_KEY atau ANTHROPIC_API_KEY).",
+    "aiKeyMissing": "Tombol AI belum aktif: API key AI belum diisi. Admin mengisinya sekali di Settings > Pengaturan AI (satu key untuk semua fitur AI).",
     "aiConsentShort": "Saya setuju isi dokumen dikirim ke {provider} bila memakai tombol AI."
   },
   "ml2": {

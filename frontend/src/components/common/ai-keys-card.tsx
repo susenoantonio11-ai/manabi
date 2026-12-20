@@ -69,6 +69,8 @@ const PURPOSE: Record<string, string> = {
   mock_analysis: "Analisis Mock Exam",
   vocab_translate: "Terjemahan kosakata",
   kanji_translate: "Terjemahan kanji",
+  reader_translate: "Kelas Slide: terjemahan per kalimat",
+  reader_explain: "Kelas Slide: Comprehensive Explanation",
 };
 type KeysOut = z.infer<typeof keysOut>;
 type Provider = "gemini" | "anthropic" | "openai";
