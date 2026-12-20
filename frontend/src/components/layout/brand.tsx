@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { ManabiMark } from "@/components/brand/manabi-logo";
+import { MANABI_TAGLINE, MANABI_TAGLINE_JA, ManabiMark } from "@/components/brand/manabi-logo";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 
 /** Tagline resmi Student Portal. Baris Jepang selalu di bawahnya dengan ukuran lebih kecil. */
-export const MANABI_PORTAL_TAGLINE = "Beyond Japanese, Beyond Boundaries.";
-export const MANABI_PORTAL_TAGLINE_JA = "日本語のその先へ、もっと広い世界へ。";
+export const MANABI_PORTAL_TAGLINE = MANABI_TAGLINE;
+export const MANABI_PORTAL_TAGLINE_JA = MANABI_TAGLINE_JA;
 
 /**
  * Lockup brand di puncak sidebar (MANABI_Sidebar_Refresh + permintaan antonio 20 Des 2026):

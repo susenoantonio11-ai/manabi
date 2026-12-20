@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist_Mono, Inter, Noto_Sans_JP, Noto_Serif_JP, Playfair_Display } from "next/font/google";
+import { Geist_Mono, Inter, Noto_Sans_JP, Noto_Serif_JP, Playfair_Display, Libre_Baskerville } from "next/font/google";
 import { ThemeProvider } from "@/components/common/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
@@ -10,6 +10,8 @@ const notoJp = Noto_Sans_JP({ variable: "--font-sans-jp", weight: ["400", "500",
 const notoSerifJp = Noto_Serif_JP({ variable: "--font-serif-jp", weight: ["500", "600", "700"], preload: false });
 // Serif display untuk judul Student Portal (Manabi Sensei, Login Student Portal, kartu pintasan)
 const playfair = Playfair_Display({ variable: "--font-display", subsets: ["latin"], weight: ["600", "700", "800"], style: ["normal", "italic"] });
+// Wordmark MANABI (Premium Brand Assets, 20 Des 2026): Baskerville. Libre Baskerville = padanan terbuka yang dimuat di semua perangkat.
+const brandSerif = Libre_Baskerville({ variable: "--font-brand", subsets: ["latin"], weight: ["400", "700"], style: ["normal", "italic"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 import { SITE_NAME, SITE_URL } from "@/lib/site";
@@ -49,7 +51,7 @@ export const metadata: Metadata = {
   },
 };
 
-export const viewport: Viewport = { themeColor: "#C9232B" };
+export const viewport: Viewport = { themeColor: "#C71925" };
 
 // Data terstruktur WebSite: dipakai Google untuk menentukan "nama situs" di hasil pencarian.
 const websiteJsonLd = {
@@ -66,7 +68,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${inter.variable} ${notoJp.variable} ${notoSerifJp.variable} ${playfair.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${inter.variable} ${notoJp.variable} ${notoSerifJp.variable} ${playfair.variable} ${brandSerif.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full">
         <script

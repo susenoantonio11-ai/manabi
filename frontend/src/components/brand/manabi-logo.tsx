@@ -2,15 +2,20 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 /**
- * Identitas resmi MANABI (satu-satunya komponen logo di aplikasi).
- * - Lambang resmi (dipulihkan 20 Des 2026 atas permintaan antonio, menggantikan lambang daun + padi emas):
- *   kotak merah membulat dengan daun momiji putih dan 学び di tengah, public/brand/manabi-mark.svg.
- *   Jangan diganti dengan lambang lain atau digambar ulang.
- * - Logo horizontal: simbol, garis pemisah tipis, MANABI (serif) dan tagline 学び続ける、成長する.
- * Ukuran diatur token --mnb-* di .manabi-logo (globals.css), varian sm/md/lg, dan responsif.
+ * Identitas resmi MANABI (satu-satunya komponen logo di aplikasi). Paket Premium Brand Assets (20 Des 2026,
+ * docs/design/premium-brand-assets):
+ * - Emblem: lambang resmi kotak merah dengan daun momiji putih dan 学び (public/brand/manabi-mark.svg).
+ *   Dipakai sebagai aset, tidak digambar ulang dengan CSS.
+ * - Wordmark: MANABI kapital, serif Baskerville tebal (Libre Baskerville 700, var --font-brand), navy #142943, mirip gambar acuan antonio
+ *   "Manabi Logo with Mount Fuji Accents" (docs/design/premium-brand-assets/reference-lockup.jpg).
+ * - Lockup lengkap (login/brand/landing): emblem | garis | MANABI + garis aksen merah, lalu tagline Inggris dan Jepang.
+ * - Lockup ringkas (header aplikasi, sidebar): emblem + MANABI tanpa dekorasi.
+ * Lockup vektor siap pakai: public/brand/manabi-primary-logo.svg. Teks tetap gelap, merah hanya aksen non-teks.
  */
 export const MANABI_MARK_SRC = "/brand/manabi-mark.svg";
-export const MANABI_TAGLINE = "学び続ける、成長する";
+export const MANABI_PRIMARY_LOGO_SRC = "/brand/manabi-primary-logo.svg";
+export const MANABI_TAGLINE = "Beyond Japanese, Beyond Boundaries.";
+export const MANABI_TAGLINE_JA = "日本語のその先へ、もっと広い世界へ。";
 
 type LogoSize = "sm" | "md" | "lg";
 
@@ -30,15 +35,32 @@ export function ManabiMark({ className, title, testId }: { className?: string; t
   );
 }
 
+/** Garis aksen merah melengkung di bawah wordmark (dekorasi, bukan teks). */
+function WordmarkAccent() {
+  return (
+    <svg className="manabi-logo-accent" viewBox="0 0 900 40" preserveAspectRatio="none" aria-hidden focusable="false">
+      <defs>
+        <linearGradient id="mnb-accent" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#A80F1C" />
+          <stop offset="0.5" stopColor="#D71928" />
+          <stop offset="1" stopColor="#A80F1C" />
+        </linearGradient>
+      </defs>
+      <path d="M10 4 C300 40 600 40 890 4 C600 30 300 30 10 4 Z" fill="url(#mnb-accent)" />
+    </svg>
+  );
+}
+
 export function ManabiLogo({
   size = "md",
   tagline = true,
   href,
-  label = "MANABI, 学び続ける、成長する",
+  label = "MANABI. Beyond Japanese, Beyond Boundaries.",
   className,
   testId = "manabi-logo",
 }: {
   size?: LogoSize;
+  /** Lockup lengkap dengan garis aksen dan dua tagline. false = lockup ringkas (emblem + MANABI). */
   tagline?: boolean;
   /** Bila diisi, logo menjadi tautan (mis. ke /dashboard). */
   href?: string;
@@ -48,19 +70,25 @@ export function ManabiLogo({
 }) {
   const body = (
     <>
-      <ManabiMark testId={`${testId}-mark`} />
-      {tagline && <span className="manabi-logo-divider" aria-hidden />}
-      <span className="manabi-logo-copy" aria-hidden>
-        <span className="manabi-logo-name">MANABI</span>
-        {tagline && (
-          <span lang="ja" className="manabi-logo-tagline" data-testid={`${testId}-tagline`}>
-            {MANABI_TAGLINE}
-          </span>
-        )}
+      <span className="manabi-logo-row">
+        <ManabiMark testId={`${testId}-mark`} />
+        <span className="manabi-logo-divider" aria-hidden />
+        <span className="manabi-logo-copy" aria-hidden>
+          <span className="manabi-logo-name">MANABI</span>
+          {tagline && <WordmarkAccent />}
+        </span>
       </span>
+      {tagline && (
+        <span className="manabi-logo-taglines" aria-hidden data-testid={`${testId}-tagline`}>
+          <span className="manabi-logo-tagline">{MANABI_TAGLINE}</span>
+          <span className="manabi-logo-tagline-ja" lang="ja">
+            {MANABI_TAGLINE_JA}
+          </span>
+        </span>
+      )}
     </>
   );
-  const cls = cn("manabi-logo", `manabi-logo-${size}`, className);
+  const cls = cn("manabi-logo", `manabi-logo-${size}`, tagline ? "manabi-logo-full" : "manabi-logo-compact", className);
   if (href) {
     return (
       <Link href={href} className={cls} aria-label={label} data-testid={testId}>
