@@ -679,7 +679,7 @@
       "media": "Media Library",
       "analytics": "Analytics",
       "planner": "Study Planner",
-      "settings": "Setting",
+      "settings": "Settings",
       "contentStudio": "Content Studio",
       "questionBank": "Question Bank",
       "learningMaterials": "Learning Materials",
@@ -698,7 +698,8 @@
       "tsunagu": "Tsunagu",
       "tsunaguSensei": "Sensei",
       "tsunaguStudents": "Students",
-      "manabiSensei": "マナビ 先生"
+      "manabiSensei": "マナビ 先生",
+      "reading": "Reading"
     },
     "mainNav": "Main navigation",
     "openNav": "Open navigation",
@@ -4646,5 +4647,21 @@
     "choukaiSoonSub": "JFT audio materials coming soon",
     "choukaiOpen": "Open Choukai",
     "noMaterialsNote": "N4 materials published from Content Studio for this category will appear here."
+  },
+  "reading": {
+    "home": "Student Portal",
+    "title": "Reading",
+    "subtitle": "Practice JLPT reading comprehension (読解) with published materials from the Question Bank.",
+    "materialsTitle": "Reading materials",
+    "materialsDesc": "Only published materials that contain 読解 questions are listed here.",
+    "level": "JLPT level",
+    "errorTitle": "Could not load reading materials",
+    "errorBody": "Please check your connection and try again.",
+    "emptyTitle": "Reading for {level} is coming soon",
+    "emptyBody": "No 読解 materials have been published for this level yet. They will appear here as soon as an admin publishes them from the Question Bank.",
+    "summary": "{n} materials with {q} reading questions for {level}.",
+    "questions": "{n} reading questions",
+    "open": "Open",
+    "start": "Start reading practice"
   }
 }
