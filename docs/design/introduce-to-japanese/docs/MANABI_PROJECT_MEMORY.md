@@ -51,3 +51,6 @@ Keep these requirements in this file and reference them from the root `CLAUDE.md
 - The old finger-only robot is retired. Do not redraw the mascot.
 - No sakura decoration on touched UI; momiji only.
 - 2026-12-20: the official MANABI emblem is again the OLD red rounded square with a white momiji leaf and 学び (`public/brand/manabi-mark.svg`, old favicon set). It replaces the maple + gold wheat emblem from PR 109, which is removed. Sidebar follows `docs/design/sidebar-refresh` (white, black text, no item icons, emblem | divider | Manabi).
+- 2026-12-20 (docs/47): FIXED scene banner template for every page with scenery = `SceneBanner` (title left, right half of the official autumn campus `public/portal/campus-momiji.webp` with the school building and momiji, crop `campus-momiji-school.webp`). The winter/sakura panorama is retired.
+- 2026-12-20: layouts must be precise, never tilted or misaligned, especially top panels (shared 1rem grid, equal card heights, shared baselines).
+- 2026-12-20: the header has no tagline next to the search; the tagline lives only in the sidebar lockup.

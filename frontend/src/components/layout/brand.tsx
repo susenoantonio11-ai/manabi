@@ -42,13 +42,3 @@ export function HeaderBrandCompact() {
     </Link>
   );
 }
-
-/** Tagline Inggris (italic) dengan baris Jepang di bawahnya. Tidak diterjemahkan. */
-export function HeaderTagline() {
-  return (
-    <p className="manabi-header-tagline" data-testid="header-tagline">
-      <em>{MANABI_PORTAL_TAGLINE}</em>
-      <small lang="ja">{MANABI_PORTAL_TAGLINE_JA}</small>
-    </p>
-  );
-}

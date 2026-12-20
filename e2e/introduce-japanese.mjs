@@ -24,7 +24,7 @@ await page.goto(`${B}/course`);
 await page.click("[data-testid=course-open-intro]");
 await page.waitForURL("**/course/introduce-to-japanese");
 await page.waitForSelector("[data-testid=class-shell]");
-ok(await page.locator(".manabi-campus-banner--class h1").isVisible(), "banner Introduce to Japanese");
+ok(await page.locator(".mnb-scene h1").isVisible(), "banner Introduce to Japanese");
 ok(await page.locator("[data-testid=class-back]").isVisible(), "tombol Back");
 await page.click("[data-testid=roadmap-hide]");
 ok((await page.locator("[data-testid=class-roadmap]").count()) === 0, "roadmap disembunyikan");

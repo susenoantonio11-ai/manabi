@@ -154,17 +154,21 @@ export function JlptHub() {
           <span aria-hidden>›</span>
           <strong aria-current="page">JLPT</strong>
         </nav>
+        <button
+          type="button"
+          className="mcl-outline-btn jlpt-roadmap-toggle"
+          onClick={() => toggleAside(!asideHidden)}
+          aria-pressed={!asideHidden}
+          data-testid={asideHidden ? "jlpt-aside-show" : "jlpt-aside-hide"}
+        >
+          {asideHidden ? (
+            <ListTree className="size-4" aria-hidden />
+          ) : (
+            <PanelRightClose className="size-4" aria-hidden />
+          )}
+          {t(k(asideHidden ? "jlptHub.showRoadmap" : "jlptHub.hideRoadmap"))}
+        </button>
       </div>
-
-      <header className="jlpt-heading">
-        <span className="jlpt-rule" aria-hidden />
-        <div>
-          <h1>
-            JLPT <span lang="ja">（日本語能力試験）</span>
-          </h1>
-          <p>{t(k("jlptHub.subtitle"))}</p>
-        </div>
-      </header>
 
       {state?.error && !d && (
         <p
@@ -297,22 +301,9 @@ export function JlptHub() {
           </section>
 
           <section className="jlpt-card" aria-labelledby="jlpt-levels-title">
-            <div className="jlpt-title-row">
-              <h2 id="jlpt-levels-title" className="jlpt-card__title">
-                {t(k("jlptHub.pickLevel"))}
-              </h2>
-              {asideHidden && (
-                <button
-                  type="button"
-                  className="mcl-outline-btn"
-                  onClick={() => toggleAside(false)}
-                  data-testid="jlpt-aside-show"
-                >
-                  <ListTree className="size-4" aria-hidden />
-                  {t(k("jlptHub.showRoadmap"))}
-                </button>
-              )}
-            </div>
+            <h2 id="jlpt-levels-title" className="jlpt-card__title">
+              {t(k("jlptHub.pickLevel"))}
+            </h2>
             <div
               className="jlpt-levels"
               role="radiogroup"
@@ -400,19 +391,6 @@ export function JlptHub() {
             aria-label={t(k("jlptHub.roadmap"))}
             data-testid="jlpt-aside"
           >
-            <div className="jlpt-aside__head">
-              <span>{t(k("jlptHub.roadmap"))}</span>
-              <button
-                type="button"
-                className="mcl-text-btn"
-                onClick={() => toggleAside(true)}
-                data-testid="jlpt-aside-hide"
-              >
-                <PanelRightClose className="size-3.5" aria-hidden />
-                {t(k("jlptHub.hide"))}
-              </button>
-            </div>
-
             <section className="jlpt-card" data-testid="jlpt-competency">
               <h2 className="jlpt-card__title">
                 {t(k("jlptHub.competency"), { level: N })}
@@ -657,7 +635,9 @@ function Countdown({
       data-status={c.status}
     >
       <div className="jlpt-countdown__message">
-        <CalendarDays className="jlpt-countdown__mark" aria-hidden />
+        <span className="jlpt-countdown__mark" aria-hidden>
+          <CalendarDays className="size-5" />
+        </span>
         <div>
           <h2>{title}</h2>
           <p>{sub}</p>

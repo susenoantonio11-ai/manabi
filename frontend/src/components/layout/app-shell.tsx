@@ -14,7 +14,8 @@ import { I18nProvider, useI18n } from "@/lib/i18n/auth-i18n";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Spinner } from "@/components/ui/spinner";
-import { HeaderBrandCompact, HeaderTagline, SidebarBrand } from "./brand";
+import { HeaderBrandCompact, SidebarBrand } from "./brand";
+import { SceneBanner } from "./scene-banner";
 import { HeaderSearch } from "./header-search";
 import { SidebarNav } from "./sidebar-nav";
 import { NotificationBell } from "./notification-bell";
@@ -34,7 +35,7 @@ export function AppShell({ children }: { children: ReactNode }) {
  *   seksi Learning/Academic/Tsunagu/Settings tanpa ikon, Manabi Studio dan Assessment bisa dilipat (lib/navigation.ts).
  * - Header 64px di kanan sidebar: tagline, kolom Search, Notification, bahasa (globe), akun atau Masuk/Daftar.
  *   Tema terang/gelap ada di menu akun.
- * - Di Student Portal, panorama kampus musim dingin (Momiji kiri, Sakura kanan) menyambung tepat di bawah header.
+ * - Banner pemandangan (SceneBanner: gedung sekolah + momiji) menyambung tepat di bawah header.
  */
 function AppShellInner({ children }: { children: ReactNode }) {
   const { status } = useAuth();
@@ -77,7 +78,6 @@ function AppShellInner({ children }: { children: ReactNode }) {
             </Sheet>
 
             <HeaderBrandCompact />
-            <HeaderTagline />
             <HeaderSearch />
 
             <div className="manabi-header-actions">
@@ -124,39 +124,33 @@ function Loading() {
 }
 
 /**
- * Panorama kampus Momiji di bawah header: di Student Portal, dan di Course dengan judul halaman
- * di sisi kiri (MANABI_Course_Redesign_Kit). Halaman lain tidak memakai banner.
+ * Banner di bawah header. Student Portal, Course dan halaman utama kelas memakai template banner TETAP
+ * (SceneBanner, docs/47) = judul di kiri + setengah kanan gedung sekolah dengan momiji.
+ * Halaman lain tidak memakai banner.
  */
 function PortalBanner() {
   const { t } = useI18n();
   const pathname = usePathname();
+  const alt = t("course.sceneAlt");
   if (pathname === "/course")
-    return (
-      <div className="manabi-campus-banner manabi-campus-banner--course" data-testid="campus-banner">
-        <span className="sr-only">{t("course.bannerAlt")}</span>
-        <div className="manabi-course-hero">
-          <p className="manabi-course-hero__eyebrow">{t("course.eyebrow")}</p>
-          <h1>{t("course.title")}</h1>
-          <p className="manabi-course-hero__subtitle">{t("course.subtitle")}</p>
-        </div>
-      </div>
-    );
+    return <SceneBanner alt={alt} eyebrow={t("course.eyebrow")} title={t("course.title")} subtitle={t("course.subtitle")} />;
   if (pathname === "/course/introduce-to-japanese")
     return (
-      <div className="manabi-campus-banner manabi-campus-banner--course manabi-campus-banner--class" data-testid="campus-banner">
-        <span className="sr-only">{t("course.bannerAlt")}</span>
-        <div className="manabi-course-hero">
-          <p className="manabi-course-hero__eyebrow">{t("course.eyebrow")}</p>
-          <h1>Introduce to Japanese</h1>
-          <p className="manabi-course-hero__subtitle" lang="ja">
-            日本語入門 · {t("intro.heroTagline")}
-          </p>
-          <p className="manabi-course-hero__note">{t("intro.heroNote")}</p>
-        </div>
-      </div>
+      <SceneBanner
+        alt={alt}
+        eyebrow={t("course.eyebrow")}
+        title="Introduce to Japanese"
+        subtitle={`日本語入門 · ${t("intro.heroTagline")}`}
+        note={t("intro.heroNote")}
+      />
     );
-  if (pathname !== "/student-portal") return null;
-  return <div className="manabi-campus-banner" role="img" aria-label={t("portal.bannerAlt")} data-testid="campus-banner" />;
+  if (pathname === "/course/jft")
+    return <SceneBanner alt={alt} eyebrow="JFT CLASS" title="JFT-Basic Course" titleJa="国際交流基金日本語基礎テスト対策" subtitle={t("jft.heroDesc")} />;
+  if (pathname === "/course/jlpt")
+    return <SceneBanner alt={alt} eyebrow="JLPT LEARNING HUB" title="JLPT" titleJa="日本語能力試験" subtitle={t("jlptHub.subtitle")} />;
+  if (pathname === "/student-portal")
+    return <SceneBanner alt={alt} eyebrow="MANABI" title={t("portal.pageTitle")} titleJa="学生ポータル" subtitle={t("portal.bannerSubtitle")} />;
+  return null;
 }
 
 function HeaderLogin() {
