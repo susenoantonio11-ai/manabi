@@ -4470,6 +4470,11 @@
       "rate_limited": "Terlalu banyak percobaan. Coba lagi sebentar lagi.",
       "network_error": "Tidak dapat terhubung ke server.",
       "unauthorized": "Sesi akun berakhir. Masuk akun MANABI lagi."
+    },
+    "email": {
+      "sentTo": "Student ID juga sudah dikirim ke email {email}. Cek kotak masuk atau folder spam.",
+      "resend": "Kirim Student ID ke email saya",
+      "unavailable": "Pengiriman email belum diaktifkan admin. Catat Student ID dari kartu ini."
     }
   }
 }

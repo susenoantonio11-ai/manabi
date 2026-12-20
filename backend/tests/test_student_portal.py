@@ -105,3 +105,69 @@ def test_unknown_student_id(client):
     r = client.post(f"{API}/login", json={"student_id": "MNB-26-99999", "password": "Portal123"})
     assert r.status_code == 401
     assert r.json()["error"]["code"] == "invalid_student_credentials"
+
+
+# ---------------------------------------------------------------- email Student ID
+
+SMTP_BODY = {"host": "smtp.example.com", "port": 465, "security": "ssl", "username": "noreply@example.com",
+             "password": "Rahasia-SMTP-99", "from_email": "noreply@example.com", "from_name": "MANABI"}
+
+
+@pytest.fixture
+def outbox(monkeypatch):
+    from app.services import mailer
+    sent = []
+    monkeypatch.setattr(mailer, "send", lambda cfg, pw, to, subject, text, html=None, timeout=20.0:
+                        sent.append({"cfg": cfg, "pw": pw, "to": to, "subject": subject, "text": text, "html": html}))
+    return sent
+
+
+def test_mail_settings_admin_only_and_password_never_returned(client, outbox):
+    register(client, email="learner@example.com")
+    assert client.put("/api/v1/admin/mail", json=SMTP_BODY).status_code == 403
+    client.post("/api/v1/auth/logout")
+    register_admin(client)
+    client.post("/api/v1/auth/login", json={"email": "user@example.com", "password": "Password123"})
+    assert client.get("/api/v1/admin/mail").json()["configured"] is False
+    r = client.put("/api/v1/admin/mail", json=SMTP_BODY)
+    assert r.status_code == 200
+    assert "Rahasia-SMTP-99" not in r.text
+    body = r.json()
+    assert body["configured"] and body["password_set"] and body["config"]["host"] == "smtp.example.com"
+    # Simpan ulang tanpa password: password lama tetap dipakai
+    r = client.put("/api/v1/admin/mail", json={**SMTP_BODY, "password": None, "from_name": "MANABI 学び"})
+    assert r.json()["password_set"] is True
+    assert client.post("/api/v1/admin/mail/test").json()["sent_to"] == "u***@example.com"
+    assert outbox[-1]["pw"] == "Rahasia-SMTP-99" and outbox[-1]["to"] == "user@example.com"
+    from app.db.session import SessionLocal
+    from sqlalchemy import text
+    with SessionLocal() as s:
+        raw = " ".join(s.execute(text("select ciphertext from app_secrets")).scalars())
+    assert "Rahasia-SMTP-99" not in raw and "smtp.example.com" not in raw
+
+
+def test_enroll_emails_student_id_without_password(client, outbox):
+    register_admin(client, email="admin@example.com")
+    client.post("/api/v1/auth/login", json={"email": "admin@example.com", "password": "Password123"})
+    client.put("/api/v1/admin/mail", json=SMTP_BODY)
+    client.post("/api/v1/auth/logout")
+    register(client, email="siswa@example.com")
+    r = _enroll(client)
+    assert r.status_code == 201
+    sid = r.json()["student_id"]
+    assert r.json()["email_to"] == "s****@example.com"
+    mail = outbox[-1]
+    assert mail["to"] == "siswa@example.com" and sid in mail["subject"] and sid in mail["text"] and sid in mail["html"]
+    assert "Portal123" not in mail["text"] and "Portal123" not in mail["html"]
+    # Kirim ulang
+    assert client.post(f"{API}/send-id-email").json()["sent_to"] == "s****@example.com"
+    assert len(outbox) == 2
+
+
+def test_enroll_without_mail_config_still_works(client, outbox):
+    register(client)
+    r = _enroll(client)
+    assert r.status_code == 201 and r.json()["email_to"] is None
+    assert outbox == []
+    r = client.post(f"{API}/send-id-email")
+    assert r.status_code == 503 and r.json()["error"]["code"] == "email_unavailable"

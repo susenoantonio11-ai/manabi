@@ -34,6 +34,17 @@ class Settings(BaseSettings):
     # login Student Portal dengan Student ID. Admin selalu lolos. Bisa dimatikan sementara lewat env.
     student_portal_gate: bool = True
 
+    # Email pengirim (SMTP). Utamanya diisi admin di Setting (terenkripsi di DB). Env ini hanya cadangan.
+    smtp_host: str | None = None
+    smtp_port: int = 465
+    smtp_security: Literal["ssl", "starttls", "none"] = "ssl"
+    smtp_username: str | None = None
+    smtp_password: SecretStr | None = None
+    smtp_from_email: str | None = None
+    smtp_from_name: str = "MANABI"
+    # Alamat web yang dicantumkan di email (tautan ke Student Portal)
+    public_app_url: str = "https://manabi.nexstudio.id"
+
     # Origin frontend yang diizinkan (CORS + cek Origin untuk CSRF). Boleh JSON list atau dipisah koma.
     cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:3000"]
 
