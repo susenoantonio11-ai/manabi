@@ -1246,89 +1246,87 @@ body:has(.manabi-glass) .manabi-topbar-user {
   border-bottom: 1px solid var(--sb-divider);
 }
 
-/* ===== Logo MANABI (komponen tunggal components/brand/manabi-logo.tsx) =====
-   Simbol kiri, garis pemisah, MANABI serif + tagline kanan. Satu set token per ukuran. */
+/* ===== Brand MANABI (Premium Brand Assets, 20 Des 2026, docs/design/premium-brand-assets) =====
+   Token warna dan font brand. Wordmark navy, tagline charcoal, merah hanya untuk emblem dan garis aksen. */
+:root {
+  --mnb-brand-red: #c71925;
+  --mnb-brand-red-deep: #a80f1c;
+  --mnb-brand-navy: #142943;
+  --mnb-brand-charcoal: #292929;
+  --mnb-brand-divider: #b8b8b8;
+  --mnb-brand-ivory: #faf9f6;
+  --mnb-brand-font: var(--font-brand), "Baskerville", "Libre Baskerville", "Times New Roman", serif;
+  --mnb-brand-font-ja: var(--font-serif-jp), "Noto Serif JP", "Yu Mincho", "Hiragino Mincho ProN", serif;
+}
+.dark {
+  --mnb-brand-navy: #e8edf5;
+  --mnb-brand-charcoal: #e4e4e7;
+  --mnb-brand-divider: rgb(255 255 255 / 0.22);
+}
+/* Logo MANABI (komponen tunggal components/brand/manabi-logo.tsx): emblem | garis | MANABI, tagline di bawah. */
 .manabi-logo {
   --mnb-mark: 3.5rem;
-  --mnb-name: 1.75rem;
-  --mnb-track: 0.12em;
-  --mnb-tag: 0.6875rem;
-  --mnb-gap: 0.75rem;
-  --mnb-name-color: #a9232b;
-  --mnb-tag-color: #8d4940;
-  --mnb-line: #d9a59a;
+  --mnb-name: 1.9rem;
+  --mnb-track: 0.05em;
+  --mnb-gap: 1rem;
+  --mnb-tag: 0.95rem;
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
-  gap: var(--mnb-gap);
   min-width: 0;
   border-radius: 0.75rem;
-  color: var(--mnb-name-color);
+  color: var(--mnb-brand-navy);
   text-decoration: none;
   outline: none;
 }
-a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
-.dark .manabi-logo {
-  --mnb-name-color: #f0a49a;
-  --mnb-tag-color: #e0b4aa;
-  --mnb-line: rgb(240 164 154 / 0.35);
+a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgb(199 25 37 / 0.5); }
+.manabi-logo-sm { --mnb-mark: 2.4rem; --mnb-name: 1.4rem; --mnb-gap: 0.7rem; --mnb-tag: 0.75rem; --mnb-track: 0.04em; }
+.manabi-logo-lg { --mnb-mark: 4.75rem; --mnb-name: 2.75rem; --mnb-gap: 1.25rem; --mnb-tag: 1.05rem; }
+@media (max-width: 560px) {
+  .manabi-logo-lg { --mnb-mark: 3.5rem; --mnb-name: 1.9rem; --mnb-gap: 0.85rem; --mnb-tag: 0.9rem; --mnb-track: 0.04em; }
 }
-.manabi-logo-sm { --mnb-mark: 3rem; --mnb-name: 1.5rem; --mnb-tag: 0.625rem; --mnb-gap: 0.625rem; }
-.manabi-logo-lg { --mnb-mark: 4.75rem; --mnb-name: 2.5rem; --mnb-tag: 0.875rem; --mnb-gap: 1rem; }
-@media (max-width: 768px) {
-  .manabi-logo-lg { --mnb-mark: 3.75rem; --mnb-name: 2rem; --mnb-tag: 0.75rem; --mnb-gap: 0.8rem; }
-  .manabi-logo-md { --mnb-mark: 3rem; --mnb-name: 1.5rem; --mnb-tag: 0.625rem; }
-}
+.manabi-logo-row { display: inline-flex; align-items: center; gap: var(--mnb-gap); }
 .manabi-logo-mark {
   display: block;
   flex-shrink: 0;
   width: var(--mnb-mark);
   height: var(--mnb-mark);
   object-fit: contain;
-  filter: drop-shadow(0 2px 4px rgb(156 3 3 / 0.18));
+  filter: drop-shadow(0 6px 10px rgb(168 15 28 / 0.22));
 }
-.manabi-logo-divider {
-  align-self: stretch;
-  width: 1px;
-  margin: 0.2rem 0;
-  background: var(--mnb-line);
-}
-.manabi-logo-copy {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-width: 0;
-}
+.manabi-logo-divider { align-self: center; width: 1px; height: calc(var(--mnb-mark) * 0.85); background: var(--mnb-brand-divider); }
+.manabi-logo-copy { display: flex; flex-direction: column; align-items: stretch; min-width: 0; }
 .manabi-logo-name {
-  color: var(--mnb-name-color);
-  font-family: var(--font-serif-jp), "Hiragino Mincho ProN", "Yu Mincho", Georgia, serif;
+  color: var(--mnb-brand-navy);
+  font-family: var(--mnb-brand-font);
   font-size: var(--mnb-name);
   font-weight: 700;
-  line-height: 1.05;
+  line-height: 1;
   letter-spacing: var(--mnb-track);
-  /* kompensasi letter-spacing di huruf terakhir agar tetap rata tengah */
   margin-right: calc(-1 * var(--mnb-track));
+  white-space: nowrap;
 }
+.manabi-logo-accent { display: block; width: 100%; height: calc(var(--mnb-name) * 0.26); margin-top: calc(var(--mnb-name) * 0.14); }
+.manabi-logo-taglines { display: flex; flex-direction: column; align-items: center; gap: 0.3em; margin-top: 0.85em; font-size: var(--mnb-tag); text-align: center; }
 .manabi-logo-tagline {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 0.35em;
-  margin-top: 0.3em;
-  color: var(--mnb-tag-color);
-  font-family: var(--font-serif-jp), "Hiragino Mincho ProN", "Yu Mincho", serif;
-  font-size: var(--mnb-tag);
-  font-weight: 600;
-  letter-spacing: 0.04em;
+  gap: 0.75em;
+  color: var(--mnb-brand-charcoal);
+  font-family: var(--mnb-brand-font);
+  font-style: italic;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.25;
   white-space: nowrap;
 }
 .manabi-logo-tagline::before,
-.manabi-logo-tagline::after {
-  content: "";
-  width: 1.1em;
-  height: 1px;
-  background: currentColor;
-  opacity: 0.6;
-}
-.manabi-logo-auth { margin-bottom: 0.25rem; }
+.manabi-logo-tagline::after { content: ""; width: 2.2em; height: 2px; border-radius: 2px; background: var(--mnb-brand-red); }
+.manabi-logo-tagline-ja { color: var(--mnb-brand-charcoal); font-family: var(--mnb-brand-font-ja); font-size: 0.72em; letter-spacing: 0.12em; line-height: 1.6; white-space: nowrap; }
+.manabi-logo-auth { margin-bottom: 0.25rem; max-width: 100%; }
+.manabi-logo-auth.manabi-logo-lg { --mnb-mark: 4rem; --mnb-name: 2.35rem; --mnb-gap: 1rem; --mnb-tag: 0.86rem; }
+.manabi-logo-auth .manabi-logo-tagline::before, .manabi-logo-auth .manabi-logo-tagline::after { width: 1.5em; }
+@media (max-width: 560px) { .manabi-logo-auth.manabi-logo-lg { --mnb-mark: 3.25rem; --mnb-name: 1.95rem; --mnb-tag: 0.8rem; } }
 
 .manabi-sidebar-nav {
   display: flex;
@@ -3019,8 +3017,7 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
   border-bottom: 1px solid #e7e9ee;
 }
 .dark .manabi-header { background: #17131a; border-color: rgb(255 255 255 / 0.08); }
-.manabi-brand-compact { display: inline-flex; align-items: center; gap: 0.5rem; color: #111111; font-family: Georgia, "Times New Roman", serif; font-size: 1.1rem; font-weight: 700; text-decoration: none; }
-.dark .manabi-brand-compact { color: #f4f4f5; }
+.manabi-brand-compact { display: inline-flex; align-items: center; gap: 0.55rem; color: var(--mnb-brand-navy); font-family: var(--mnb-brand-font); font-size: 1.15rem; font-weight: 700; letter-spacing: 0.04em; text-decoration: none; }
 .manabi-brand-compact-emblem { width: 2.1rem; height: 2.1rem; object-fit: contain; border-radius: 0.5rem; }
 .manabi-search-pill {
   display: flex;
@@ -3923,20 +3920,20 @@ html [data-rich-colors="true"][data-sonner-toast][data-type="error"] [data-close
 .mnb-sb-brand-row { display: flex; align-items: center; gap: 0.85rem; }
 .mnb-sb-brand-logo { width: 3.25rem; height: 3.25rem; object-fit: contain; border-radius: 0.75rem; filter: none; box-shadow: 0 6px 14px -8px rgb(150 20 30 / 0.55); transition: transform 0.25s ease; }
 .mnb-sb-brand:hover .mnb-sb-brand-logo { transform: translateY(-1px); }
-.mnb-sb-brand-divider { width: 1px; height: 2.6rem; background: #d9dce3; }
+.mnb-sb-brand-divider { width: 1px; height: 2.6rem; background: var(--mnb-brand-divider); }
 .dark .mnb-sb-brand-divider { background: rgb(255 255 255 / 0.16); }
 .mnb-sb-brand-name {
-  font-family: var(--font-serif-jp), "Hiragino Mincho ProN", Georgia, "Times New Roman", serif;
-  font-size: 1.7rem;
+  font-family: var(--mnb-brand-font);
+  font-size: 1.55rem;
   font-weight: 700;
-  letter-spacing: 0.14em;
-  margin-right: -0.14em;
+  letter-spacing: 0.05em;
+  margin-right: -0.05em;
   line-height: 1;
-  color: var(--mnb-sb-text);
+  color: var(--mnb-brand-navy);
 }
 .mnb-sb-brand-tagline { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; width: 100%; text-align: center; }
-.mnb-sb-brand-tagline-en { font-family: Georgia, "Times New Roman", serif; font-size: 0.7rem; font-style: italic; font-weight: 600; letter-spacing: 0.01em; color: var(--mnb-sb-sub); white-space: nowrap; }
-.mnb-sb-brand-tagline-ja { font-family: var(--font-serif-jp), "Hiragino Mincho ProN", serif; font-size: 0.6rem; font-weight: 600; letter-spacing: 0.04em; color: var(--mnb-sb-sub); white-space: nowrap; }
+.mnb-sb-brand-tagline-en { font-family: var(--mnb-brand-font); font-size: 0.64rem; font-style: italic; font-weight: 700; letter-spacing: 0; color: var(--mnb-brand-charcoal); white-space: nowrap; }
+.mnb-sb-brand-tagline-ja { font-family: var(--mnb-brand-font-ja); font-size: 0.58rem; font-weight: 500; letter-spacing: 0.1em; color: var(--mnb-brand-charcoal); white-space: nowrap; }
 .mnb-sb-nav { display: flex; flex-direction: column; padding: 1.25rem 0.75rem 1.75rem; }
 .mnb-sb-main, .mnb-sb-section { display: flex; flex-direction: column; gap: 0.15rem; }
 .mnb-sb-main { padding-bottom: 1.125rem; }
@@ -3996,8 +3993,6 @@ html [data-rich-colors="true"][data-sonner-toast][data-type="error"] [data-close
   .mnb-page-enter { animation: none; }
 }
 /* Logo horizontal (login/daftar): teks hitam sesuai aturan semua teks hitam; merah hanya di lambang. */
-.manabi-logo { --mnb-name-color: #111111; --mnb-tag-color: #111111; --mnb-line: #d9dce3; }
-.dark .manabi-logo { --mnb-name-color: #f4f4f5; --mnb-tag-color: #e4e4e7; --mnb-line: rgb(255 255 255 / 0.2); }
 /* Pemilih bahasa di laci HP: token kontrol header (sebelumnya tidak ada, ikon globe menimpa teks) */
 .manabi-sidebar-drawer.mnb-sb .manabi-drawer-controls { --hc-height: 36px; --hc-font: 13px; --hc-chevron: 14px; --hc-pad-x: 10px; --hc-flag: 1.25rem; --hc-bg: #ffffff; --hc-bg-hover: #f8f8fa; --hc-border: #e8eaf0; --hc-text: #111111; --hc-icon: #111111; --hc-shadow: none; color: #111111; }
 .dark .manabi-sidebar-drawer.mnb-sb .manabi-drawer-controls { --hc-bg: transparent; --hc-bg-hover: rgb(255 255 255 / 0.06); --hc-border: rgb(255 255 255 / 0.12); --hc-text: #f4f4f5; --hc-icon: #f4f4f5; color: #f4f4f5; }

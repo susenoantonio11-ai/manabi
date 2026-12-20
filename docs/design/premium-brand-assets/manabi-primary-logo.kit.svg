@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="520" viewBox="0 0 1600 520" role="img" aria-labelledby="title desc">
+  <title id="title">MANABI — Beyond Japanese, Beyond Boundaries.</title>
+  <desc id="desc">MANABI primary brand lockup with a red maple leaf emblem containing 学び, navy serif wordmark, and English and Japanese taglines.</desc>
+  <defs>
+    <linearGradient id="momijiRed" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E3262E"/>
+      <stop offset="1" stop-color="#A80F1C"/>
+    </linearGradient>
+    <linearGradient id="redAccent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#A80F1C"/>
+      <stop offset="0.5" stop-color="#D71928"/>
+      <stop offset="1" stop-color="#A80F1C"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1600" height="520" fill="#FFFFFF"/>
+
+  <!-- Maple emblem -->
+  <g transform="translate(90 65)">
+    <rect x="0" y="0" width="300" height="300" rx="48" fill="url(#momijiRed)"/>
+    <path d="M150 37
+      C137 62 125 82 112 95
+      C100 82 84 84 80 111
+      C61 102 43 114 55 143
+      C30 143 27 165 52 183
+      C33 203 43 225 72 224
+      C67 251 91 265 112 247
+      C116 270 135 278 150 252
+      C165 278 184 270 188 247
+      C209 265 233 251 228 224
+      C257 225 267 203 248 183
+      C273 165 270 143 245 143
+      C257 114 239 102 220 111
+      C216 84 200 82 188 95
+      C175 82 163 62 150 37 Z" fill="#FFFFFF"/>
+    <path d="M150 246 C150 265 150 276 150 284" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"/>
+    <text x="150" y="183" text-anchor="middle" fill="#B31320" font-family="'Noto Serif JP','Yu Mincho',serif" font-size="76" font-weight="700">学び</text>
+  </g>
+
+  <!-- Divider -->
+  <line x1="435" y1="88" x2="435" y2="342" stroke="#B8B8B8" stroke-width="2"/>
+
+  <!-- Wordmark -->
+  <text x="490" y="270" fill="#142943" font-family="'Baskerville','Times New Roman',serif" font-size="170" letter-spacing="17" font-weight="500">MANABI</text>
+  <path d="M520 315 C760 350 1110 350 1400 315" fill="none" stroke="url(#redAccent)" stroke-width="5" stroke-linecap="round"/>
+
+  <!-- English tagline -->
+  <line x1="150" y1="405" x2="255" y2="405" stroke="#C71925" stroke-width="3"/>
+  <text x="800" y="420" text-anchor="middle" fill="#343434" font-family="'Baskerville','Times New Roman',serif" font-size="43" font-style="italic" letter-spacing="0.6">Beyond Japanese, Beyond Boundaries.</text>
+  <line x1="1345" y1="405" x2="1450" y2="405" stroke="#C71925" stroke-width="3"/>
+
+  <!-- Japanese tagline -->
+  <text x="800" y="485" text-anchor="middle" fill="#4A4A4A" font-family="'Noto Serif JP','Yu Mincho',serif" font-size="31" letter-spacing="3">日本語のその先へ、もっと広い世界へ。</text>
+</svg>

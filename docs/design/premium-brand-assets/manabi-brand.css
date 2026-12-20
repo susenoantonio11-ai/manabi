@@ -1,0 +1,156 @@
+/* MANABI — Premium Japanese Academic identity
+   Palette and reusable brand components for the approved primary logo.
+   Use the SVG as an asset; do not rebuild the emblem with CSS. */
+
+:root {
+  --manabi-red: #C71925;
+  --manabi-red-deep: #A80F1C;
+  --manabi-navy: #142943;
+  --manabi-charcoal: #292929;
+  --manabi-gray: #858585;
+  --manabi-divider: #B8B8B8;
+  --manabi-white: #FFFFFF;
+  --manabi-ivory: #FAF9F6;
+
+  --manabi-font-display: "Baskerville", "Times New Roman", serif;
+  --manabi-font-japanese: "Noto Serif JP", "Yu Mincho", "Hiragino Mincho ProN", serif;
+  --manabi-font-ui: Inter, "Noto Sans", Arial, sans-serif;
+}
+
+/* Primary horizontal brand lockup */
+.manabi-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(14px, 2vw, 28px);
+  color: var(--manabi-navy);
+  text-decoration: none;
+  max-width: 100%;
+}
+
+.manabi-brand__symbol {
+  display: block;
+  width: clamp(52px, 6vw, 88px);
+  height: auto;
+  flex: 0 0 auto;
+}
+
+.manabi-brand__divider {
+  width: 1px;
+  height: clamp(38px, 4.5vw, 66px);
+  background: var(--manabi-divider);
+  flex: 0 0 auto;
+}
+
+.manabi-brand__wordmark {
+  margin: 0;
+  color: var(--manabi-navy);
+  font-family: var(--manabi-font-display);
+  font-size: clamp(30px, 4.2vw, 64px);
+  font-weight: 500;
+  letter-spacing: 0.13em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.manabi-brand__taglines {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  margin-top: 16px;
+  text-align: center;
+}
+
+.manabi-brand__tagline-en {
+  margin: 0;
+  color: var(--manabi-charcoal);
+  font-family: var(--manabi-font-display);
+  font-size: clamp(15px, 1.65vw, 25px);
+  font-style: italic;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  line-height: 1.25;
+}
+
+.manabi-brand__tagline-ja {
+  margin: 0;
+  color: #4A4A4A;
+  font-family: var(--manabi-font-japanese);
+  font-size: clamp(12px, 1.2vw, 18px);
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  line-height: 1.6;
+}
+
+/* Optional compact header treatment: symbol + wordmark, no taglines. */
+.manabi-brand--compact .manabi-brand__symbol {
+  width: 38px;
+}
+
+.manabi-brand--compact .manabi-brand__wordmark {
+  font-size: 25px;
+  letter-spacing: 0.09em;
+}
+
+.manabi-brand--compact .manabi-brand__divider {
+  height: 30px;
+}
+
+/* Standalone app icon / favicon */
+.manabi-app-icon {
+  display: inline-block;
+  width: 48px;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 16%;
+  background: var(--manabi-red);
+}
+
+.manabi-app-icon img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Centered presentation lockup for landing pages and brand panels. */
+.manabi-brand-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(24px, 5vw, 64px);
+  background: var(--manabi-white);
+  text-align: center;
+}
+
+.manabi-brand-panel__lockup {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(14px, 2vw, 28px);
+}
+
+@media (max-width: 560px) {
+  .manabi-brand {
+    gap: 12px;
+  }
+
+  .manabi-brand__symbol {
+    width: 44px;
+  }
+
+  .manabi-brand__divider {
+    height: 34px;
+  }
+
+  .manabi-brand__wordmark {
+    font-size: 27px;
+    letter-spacing: 0.08em;
+  }
+
+  .manabi-brand__taglines {
+    margin-top: 12px;
+    gap: 4px;
+  }
+}
