@@ -1,6 +1,6 @@
-// E2E JLPT Hub (docs/46): kartu JLPT di /course membuka /course/jlpt, countdown jujur (belum dikonfirmasi tanpa
-// tanggal), Target Saya bisa diisi, ganti level N5-N1 mengubah konteks + tautan modul membawa ?level, panel Roadmap
-// bisa disembunyikan dan konten melebar, ikon resmi Manabi Sensei, admin bisa menambah jadwal resmi, tanpa teks merah.
+// E2E JLPT Hub (docs/46): kartu JLPT di /course membuka /course/jlpt, countdown dari kalender pilihan pengguna (tanpa
+// tanggal: belum diatur), Target Saya bisa diisi, ganti level N5-N1 mengubah konteks + tautan modul membawa ?level, panel Roadmap
+// bisa disembunyikan dan konten melebar, ikon resmi Manabi Sensei, tanpa teks merah.
 // Butuh akun admin (lolos gerbang Student Portal). SHOTS=folder untuk menyimpan screenshot.
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
@@ -30,22 +30,26 @@ await page.waitForURL("**/course/jlpt");
 await page.waitForSelector("[data-testid=jlpt-countdown]:visible");
 ok(await page.locator("[data-testid=class-back]:visible").isVisible(), "tombol Back");
 const status = await page.locator("[data-testid=jlpt-countdown]").getAttribute("data-status");
-ok(["unconfirmed", "upcoming", "past", "today"].includes(status), `status countdown ${status}`);
-if (status === "unconfirmed") ok((await page.locator("[data-testid=jlpt-exam-date]").count()) === 0 &&
-  (await page.locator("[data-testid=jlpt-countdown] h2").innerText()).includes("belum dikonfirmasi"), "tanpa tanggal: belum dikonfirmasi");
+ok(["unset", "upcoming", "past", "today"].includes(status), `status countdown ${status}`);
+if (status === "unset") ok((await page.locator("[data-testid=jlpt-exam-date]").count()) === 0 &&
+  (await page.locator("[data-testid=jlpt-countdown] h2").innerText()).includes("belum diatur"), "tanpa tanggal: belum diatur");
 const body = await page.locator("[data-testid=jlpt-hub]").innerText();
 ok(!body.includes("4 Juli 2027") && !body.includes("72%"), "angka contoh mockup tidak dipakai");
 ok(await page.locator("[data-testid=jlpt-sensei] img[src*=manabi-sensei-holding-book-icon]").count() === 1, "ikon resmi Manabi Sensei");
 if (SHOTS) await page.screenshot({ path: `${SHOTS}/jlpt-awal.png`, fullPage: true });
 
-// Target Saya: level + tanggal
-await page.click("[data-testid=jlpt-edit-target]");
-await page.selectOption("[data-testid=jlpt-target-level-input]", "2");
+// Kalender: tombol membuka date picker, tanggal bebas dipilih pengguna dan langsung tersimpan
+ok(await page.locator("[data-testid=jlpt-set-date]").isVisible(), "tombol Pilih Tanggal Ujian");
 const d = new Date(Date.now() + 30 * 86400000);
 const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-await page.fill("[data-testid=jlpt-target-date-input]", iso);
-await page.click("[data-testid=jlpt-target-save]");
+await page.locator("[data-testid=jlpt-date-picker]").fill(iso);
 await page.waitForSelector("[data-testid=jlpt-countdown][data-status=upcoming]");
+ok((await page.locator("[data-testid=jlpt-set-date]").innerText()).includes("Ubah Tanggal"), "tombol berubah jadi Ubah Tanggal");
+// Target Saya: level
+await page.click("[data-testid=jlpt-edit-target]");
+await page.selectOption("[data-testid=jlpt-target-level-input]", "2");
+await page.click("[data-testid=jlpt-target-save]");
+await page.waitForFunction(() => document.querySelector("[data-testid=jlpt-target-level]")?.textContent === "N2");
 ok((await page.locator("[data-testid=jlpt-target-level]").innerText()) === "N2", "target level N2 tersimpan");
 ok(/30 Hari Lagi/.test(await page.locator("[data-testid=jlpt-countdown] h2").innerText()), "countdown 30 hari");
 ok((await page.locator("[data-testid=jlpt-level-2]").getAttribute("aria-checked")) === "true", "level aktif ikut target");
@@ -67,8 +71,7 @@ ok(w1.width > w0.width + 200, `konten melebar ${Math.round(w0.width)} -> ${Math.
 await page.click("[data-testid=jlpt-aside-show]");
 ok(await page.locator("[data-testid=jlpt-aside]").isVisible(), "roadmap tampil lagi");
 
-// Admin: jadwal resmi
-ok(await page.locator("[data-testid=jlpt-admin-sessions]").isVisible(), "panel jadwal admin tampil untuk admin");
+ok((await page.locator("[data-testid=jlpt-admin-sessions]").count()) === 0, "tidak ada jadwal admin");
 
 const red = await page.evaluate(() => {
   const bad = [];

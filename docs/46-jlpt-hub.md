@@ -8,7 +8,7 @@ BUKAN sistem konten kedua. Tidak ada tabel konten baru dan tidak ada salinan soa
 | Elemen | Sumber nyata |
 |---|---|
 | Kartu JLPT di `/course` | `COURSE_PROGRAMS` di `components/course/course-dashboard.tsx` -> `/course/jlpt` |
-| Countdown | `user_settings.target_exam_date` (diisi learner) atau jadwal admin `jlpt_exam_sessions` (wajib tautan pengumuman resmi). Tanpa keduanya: "Jadwal ujian belum dikonfirmasi". Hari dihitung per tanggal di zona waktu learner. Lewat tanggal: state "sudah lewat" + sesi berikutnya. |
+| Countdown | HANYA `user_settings.target_exam_date` yang dipilih pengguna sendiri lewat kalender (tombol "Pilih Tanggal Ujian" membuka date picker dan langsung menyimpan). Tidak ada jadwal admin (keputusan user 2026-12-20 19:50 WIB). Tanpa tanggal: "Tanggal ujian belum diatur". Hari dihitung per tanggal di zona waktu learner. Lewat tanggal: state "sudah lewat" + ajakan memilih tanggal baru. |
 | Pengingat 30/14/7/3/1 hari | Lonceng topbar (`notification-bell.tsx`) dari `target_exam_date`, satu entri per jendela. |
 | Lihat Rencana Belajar | Study Planner `/planner` (sudah ada). Membuat rencana juga mengisi target level dan tanggal. |
 | Target Saya | `user_settings.target_jlpt_level` (baru, nullable), fallback `student_accounts.target_level` dari pendaftaran Student ID. |
@@ -21,16 +21,15 @@ BUKAN sistem konten kedua. Tidak ada tabel konten baru dan tidak ada salinan soa
 | Rekomendasi Manabi Sensei | Kompetensi terlemah (min. 5 jawaban, < 80%) atau kompetensi yang punya materi tapi belum pernah dikerjakan. Ikon `MANABI_SENSEI.icon`. |
 
 ## API
-- `GET /api/v1/jlpt/overview?level=1..5` (gerbang Student Portal), `GET /api/v1/jlpt/exam-sessions`.
-- `POST /api/v1/jlpt/exam-sessions`, `DELETE /api/v1/jlpt/exam-sessions/{id}`: admin saja (server-side), tercatat di audit log.
+- `GET /api/v1/jlpt/overview?level=1..5` (gerbang Student Portal).
 - `PATCH /api/v1/users/me/settings` menerima `target_jlpt_level`.
-- Migrasi `e5a7c9d1f3b4` hanya menambah kolom nullable + tabel baru.
+- Migrasi `e5a7c9d1f3b4` hanya menambah satu kolom nullable.
 
 ## Aturan permanen yang tetap berlaku
 Back button + breadcrumb, panel Roadmap Persiapan dengan Sembunyikan/Tampilkan (konten melebar, tanpa kolom kosong),
 semua teks hitam (merah hanya garis/bar/border/tag), ikon resmi Manabi Sensei, sidebar/header tidak disentuh.
-Angka contoh mockup (72%, 85%, 30 hari, 4 Juli 2027, 124 materi) sengaja tidak dipakai. Tanggal JLPT 2027 belum
-dikonfirmasi di jlpt.jp saat halaman ini dibuat, jadi tidak ada jadwal yang ditanam.
+Angka contoh mockup (72%, 85%, 30 hari, 4 Juli 2027, 124 materi) sengaja tidak dipakai. Tidak ada tanggal ujian yang ditanam
+di kode: pengguna menentukan tanggalnya sendiri.
 
 ## Tes
 - Backend: `tests/test_jlpt_hub.py`.

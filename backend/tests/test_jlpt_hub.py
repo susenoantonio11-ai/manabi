@@ -1,4 +1,4 @@
-"""JLPT Hub (/course/jlpt): ringkasan jujur dari data nyata, countdown dari jadwal admin/tanggal learner."""
+"""JLPT Hub (/course/jlpt): ringkasan jujur dari data nyata, countdown hanya dari tanggal pilihan learner."""
 from datetime import date, timedelta
 
 from sqlalchemy import select
@@ -7,9 +7,8 @@ from app.models import ExamSession, Question, QuestionOption, User, UserAnswer
 from app.models.enums import (
     AnswerOrigin, Category, ExamKind, ExamStatus, PracticeMode, SourceType, VerificationStatus,
 )
-from app.schemas.jlpt import ExamSessionOut
 from app.services.jlpt_hub_service import countdown
-from tests.conftest import register, register_admin
+from tests.conftest import register
 
 
 def _q(db, category):
@@ -25,7 +24,7 @@ def test_new_user_gets_honest_empty_state(client):
     register(client)
     d = client.get("/api/v1/jlpt/overview").json()
     assert d["level"] == 5 and d["target_level"] is None
-    assert d["countdown"]["status"] == "unconfirmed"
+    assert d["countdown"]["status"] == "unset"
     assert d["countdown"]["days_left"] is None
     assert d["readiness"] == {"pct": None, "answered": 0, "min_answers": 30, "status": "insufficient_data"}
     assert d["history"] == [] and d["last_activity"] is None
@@ -42,41 +41,24 @@ def test_target_level_and_date_are_user_settings(client):
     assert client.patch("/api/v1/users/me/settings", json={"target_jlpt_level": 7}).status_code == 422
     d = client.get("/api/v1/jlpt/overview").json()
     assert d["level"] == 2 and d["target_source"] == "settings"
-    assert d["countdown"]["status"] == "upcoming" and d["countdown"]["source"] == "user"
+    assert d["countdown"]["status"] == "upcoming"
     assert d["countdown"]["days_left"] in (39, 40, 41)  # zona waktu learner vs UTC runner
-
-
-def test_exam_sessions_admin_only_and_need_source(client):
-    register(client, email="learner@example.com")
-    body = {"exam_date": (date.today() + timedelta(days=10)).isoformat(), "label": "JLPT Uji", "levels": [2, 1],
-            "source_url": "https://www.jlpt.jp/e/"}
-    assert client.post("/api/v1/jlpt/exam-sessions", json=body).status_code == 403
-    client.cookies.clear()
-    register_admin(client, email="admin@example.com")
-    client.post("/api/v1/auth/login", json={"email": "admin@example.com", "password": "Password123"})
-    assert client.post("/api/v1/jlpt/exam-sessions", json={**body, "source_url": ""}).status_code == 422
-    r = client.post("/api/v1/jlpt/exam-sessions", json=body)
-    assert r.status_code == 201, r.text
-    sid = r.json()["id"]
-    d = client.get("/api/v1/jlpt/overview?level=2").json()
-    assert d["countdown"]["source"] == "session" and d["countdown"]["label"] == "JLPT Uji"
-    assert d["countdown"]["milestone"] == 14
-    assert client.delete(f"/api/v1/jlpt/exam-sessions/{sid}").status_code == 204
-    assert client.get("/api/v1/jlpt/exam-sessions").json() == []
 
 
 def test_countdown_states():
     today = date(2027, 6, 4)
-    s = ExamSessionOut(id="00000000-0000-0000-0000-000000000001", exam_date=date(2027, 7, 4), label="JLPT Juli 2027",
-                       levels=[1, 2, 3, 4, 5], source_url="https://www.jlpt.jp/", note=None)
-    c = countdown(None, 2, [s], today)
+    c = countdown(date(2027, 7, 4), today)
     assert (c.status, c.days_left, c.milestone) == ("upcoming", 30, 30)
-    assert countdown(None, 2, [s], date(2027, 7, 3)).milestone == 1
-    assert countdown(None, 2, [s], date(2027, 7, 4)).status == "today"
-    past = countdown(date(2027, 1, 1), 2, [s], today)
-    assert past.status == "past" and past.next_session.label == "JLPT Juli 2027"
-    assert countdown(None, 2, [], today).status == "unconfirmed"
-    assert countdown(None, 2, [s.model_copy(update={"levels": [1]})], today).status == "unconfirmed"
+    assert countdown(date(2027, 7, 4), date(2027, 7, 3)).milestone == 1
+    assert countdown(date(2027, 7, 4), date(2027, 6, 1)).milestone is None
+    assert countdown(date(2027, 7, 4), date(2027, 7, 4)).status == "today"
+    assert countdown(date(2027, 1, 1), today).status == "past"
+    assert countdown(None, today).status == "unset"
+
+
+def test_old_admin_schedule_endpoint_is_gone(client):
+    register(client)
+    assert client.get("/api/v1/jlpt/exam-sessions").status_code == 404
 
 
 def test_competency_history_and_readiness_from_real_answers(client, db):

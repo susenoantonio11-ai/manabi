@@ -2,44 +2,15 @@
 import uuid
 from datetime import date, datetime
 
-from pydantic import BaseModel, Field, HttpUrl, field_validator
-
-
-class ExamSessionOut(BaseModel):
-    id: uuid.UUID
-    exam_date: date
-    label: str
-    levels: list[int]
-    source_url: str | None
-    note: str | None
-
-
-class ExamSessionIn(BaseModel):
-    exam_date: date
-    label: str = Field(min_length=3, max_length=120)
-    levels: list[int] = Field(min_length=1, max_length=5)
-    # Wajib: tanggal hanya boleh dimasukkan setelah dicek dari pengumuman resmi
-    source_url: HttpUrl
-    note: str | None = Field(default=None, max_length=300)
-
-    @field_validator("levels")
-    @classmethod
-    def _levels(cls, v: list[int]) -> list[int]:
-        if any(lv < 1 or lv > 5 for lv in v):
-            raise ValueError("Level harus 1-5 (N1-N5)")
-        return sorted(set(v))
+from pydantic import BaseModel, Field
 
 
 class Countdown(BaseModel):
-    """status: upcoming | today | past | unconfirmed. source: user (tanggal pilihan learner) | session (jadwal admin)."""
+    """Hanya dari tanggal yang dipilih learner sendiri (kalender). status: upcoming | today | past | unset."""
     status: str
     exam_date: date | None = None
     days_left: int | None = None
-    label: str | None = None
-    source: str | None = None
-    source_url: str | None = None
     milestone: int | None = Field(default=None, description="30/14/7/3/1 bila hari ini berada di jendela pengingat itu")
-    next_session: ExamSessionOut | None = None
 
 
 class LevelCard(BaseModel):
@@ -113,5 +84,4 @@ class JlptOverview(BaseModel):
     last_activity: HistoryItem | None
     history: list[HistoryItem]
     recommendation: Recommendation
-    sessions: list[ExamSessionOut]
     has_plan: bool

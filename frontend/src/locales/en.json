@@ -4681,9 +4681,7 @@
     "examTarget": "Target Exam",
     "examDate": "Exam date",
     "notSet": "Not set",
-    "officialPick": "Official schedule (set by admin)",
-    "officialChoose": "Choose a session…",
-    "dateHint": "Enter the date from the official JLPT schedule in your city. MANABI never guesses exam dates.",
+    "dateHint": "Pick your own exam date on the calendar.",
     "cancel": "Cancel",
     "save": "Save",
     "saved": "JLPT target saved",
@@ -4770,29 +4768,15 @@
       "today": "{label} is today. Good luck!",
       "todaySub": "Arrive early and bring your test voucher.",
       "past": "The exam date {date} has passed",
-      "next": "Next session: {label}, {date}.",
-      "pastSub": "Set your next exam date to continue the countdown.",
-      "unconfirmed": "Exam date not confirmed yet",
-      "unconfirmedSub": "Enter your exam date under My Target or wait for the official schedule from the admin.",
-      "srcOfficial": "Source: official schedule",
-      "srcUser": "Date you entered",
-      "srcLink": "announcement",
+      "pastSub": "Pick your next exam date on the calendar to continue the countdown.",
+      "srcUser": "Date you picked",
       "dateLabel": "Exam Date",
-      "setDate": "Set Exam Date",
+      "setDate": "Pick Exam Date",
       "plan": "View Study Plan",
-      "makePlan": "Create Study Plan"
-    },
-    "admin": {
-      "title": "Official Exam Schedule (Admin)",
-      "desc": "Add a session only after checking the date in an official announcement. The source link is required.",
-      "empty": "No official schedule yet.",
-      "label": "Session name",
-      "source": "Official announcement link",
-      "levels": "Levels tested",
-      "note": "Note (optional)",
-      "add": "Add Session",
-      "added": "Exam session added",
-      "delete": "Delete session {label}"
+      "makePlan": "Create Study Plan",
+      "unset": "Exam date not set yet",
+      "unsetSub": "Pick your JLPT exam date on the calendar to start the countdown.",
+      "changeDate": "Change Date"
     }
   }
 }

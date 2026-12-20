@@ -11,20 +11,18 @@ import uuid
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
-from fastapi import HTTPException
 from sqlalchemy import Integer, case, cast, func, select
 from sqlalchemy.orm import Session
 
 from app.models import ChoukaiAttempt, ChoukaiExam, ExamSession, Question, StudyPlan, UserAnswer
 from app.models.enums import Category, ExamKind, ExamStatus
-from app.models.jlpt import JlptExamSession
 from app.models.student import StudentAccount
 from app.models.user import User, UserSettings
 from app.schemas.jlpt import (
-    Competency, Countdown, ExamSessionIn, ExamSessionOut, HistoryItem, JlptOverview, LevelCard, ModuleStat, Readiness,
+    Competency, Countdown, HistoryItem, JlptOverview, LevelCard, ModuleStat, Readiness,
     Recommendation,
 )
-from app.services import audit, choukai_service, grammar_service, kanji_library_service, vocab_service
+from app.services import choukai_service, grammar_service, kanji_library_service, vocab_service
 from app.services import learning_catalog_service as catalog_svc
 
 MILESTONES = (1, 3, 7, 14, 30)
@@ -51,34 +49,6 @@ def _today(user: User) -> tuple[str, date]:
     return name, datetime.now(tz).date()
 
 
-def _session_out(s: JlptExamSession) -> ExamSessionOut:
-    return ExamSessionOut(id=s.id, exam_date=s.exam_date, label=s.label, levels=list(s.levels),
-                          source_url=s.source_url, note=s.note)
-
-
-def list_sessions(db: Session) -> list[ExamSessionOut]:
-    return [_session_out(s) for s in db.scalars(select(JlptExamSession).order_by(JlptExamSession.exam_date))]
-
-
-def create_session(db: Session, admin: User, body: ExamSessionIn) -> ExamSessionOut:
-    s = JlptExamSession(exam_date=body.exam_date, label=body.label.strip(), levels=body.levels,
-                        source_url=str(body.source_url), note=(body.note or "").strip() or None, created_by=admin.id)
-    db.add(s)
-    db.flush()
-    audit.record(db, "jlpt.exam_session_created", admin.id, "jlpt_exam_sessions", str(s.id),
-                 meta={"exam_date": body.exam_date.isoformat(), "levels": body.levels})
-    return _session_out(s)
-
-
-def delete_session(db: Session, admin: User, sid: uuid.UUID) -> None:
-    s = db.get(JlptExamSession, sid)
-    if s is None:
-        raise HTTPException(404, detail={"code": "not_found", "message": "Jadwal ujian tidak ditemukan"})
-    audit.record(db, "jlpt.exam_session_deleted", admin.id, "jlpt_exam_sessions", str(s.id),
-                 meta={"exam_date": s.exam_date.isoformat()})
-    db.delete(s)
-
-
 def _target(db: Session, user: User) -> tuple[int | None, str | None]:
     st = user.settings
     if st and st.target_jlpt_level:
@@ -89,27 +59,16 @@ def _target(db: Session, user: User) -> tuple[int | None, str | None]:
     return None, None
 
 
-def countdown(user_date: date | None, target_level: int | None, sessions: list[ExamSessionOut], today: date) -> Countdown:
-    """Hitungan hari berbasis tanggal saja (zona waktu learner), jadi tidak ada selisih satu hari karena jam."""
-    upcoming = [s for s in sessions if s.exam_date >= today and (target_level is None or target_level in s.levels)]
-    nxt = upcoming[0] if upcoming else None
-
-    def build(d: date, label: str | None, source: str, url: str | None) -> Countdown:
-        days = (d - today).days
-        milestone = next((m for m in MILESTONES if 1 <= days <= m), None)
-        return Countdown(status="today" if days == 0 else "upcoming", exam_date=d, days_left=days, label=label,
-                         source=source, source_url=url, milestone=milestone,
-                         next_session=next((s for s in upcoming if s.exam_date > d), None))
-
-    if user_date is not None:
-        if user_date >= today:
-            same = next((s for s in sessions if s.exam_date == user_date), None)
-            return build(user_date, same.label if same else None, "user", same.source_url if same else None)
-        return Countdown(status="past", exam_date=user_date, days_left=(user_date - today).days, source="user",
-                         next_session=nxt)
-    if nxt is not None:
-        return build(nxt.exam_date, nxt.label, "session", nxt.source_url)
-    return Countdown(status="unconfirmed")
+def countdown(user_date: date | None, today: date) -> Countdown:
+    """Hitung mundur hanya dari tanggal yang dipilih learner di kalender. Hitungan berbasis tanggal saja (zona waktu
+    learner), jadi tidak ada selisih satu hari karena jam. Tanpa tanggal: status unset."""
+    if user_date is None:
+        return Countdown(status="unset")
+    days = (user_date - today).days
+    if days < 0:
+        return Countdown(status="past", exam_date=user_date, days_left=days)
+    return Countdown(status="today" if days == 0 else "upcoming", exam_date=user_date, days_left=days,
+                     milestone=next((m for m in MILESTONES if 1 <= days <= m), None))
 
 
 def _history(db: Session, user: User, limit: int = 8) -> list[HistoryItem]:
@@ -179,7 +138,6 @@ def overview(db: Session, user: User, level: int | None) -> JlptOverview:
     tzname, today = _today(user)
     target, target_src = _target(db, user)
     level = level or target or 5
-    sessions = list_sessions(db)
 
     vocab = {s.level: s for s in vocab_service.overview(db, user).levels}
     kanji = {s.level: s for s in kanji_library_service.overview(db, user).levels}
@@ -239,8 +197,8 @@ def overview(db: Session, user: User, level: int | None) -> JlptOverview:
     return JlptOverview(
         level=level, target_level=target, target_source=target_src, target_exam_date=user.settings.target_exam_date,
         timezone=tzname, today=today,
-        countdown=countdown(user.settings.target_exam_date, target, sessions, today),
+        countdown=countdown(user.settings.target_exam_date, today),
         levels=cards, modules=modules, competency=comp, readiness=readiness,
         last_activity=history[0] if history else None, history=history[:5],
         recommendation=Recommendation(status=rec_status, weakest=weakest, untouched=untouched),
-        sessions=[s for s in sessions if s.exam_date >= today], has_plan=has_plan)
+        has_plan=has_plan)

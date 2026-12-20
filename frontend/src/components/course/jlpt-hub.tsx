@@ -10,7 +10,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   CalendarDays,
@@ -19,7 +19,6 @@ import {
   ListTree,
   PanelRightClose,
   Pencil,
-  Trash2,
 } from "lucide-react";
 import { ClassBackButton } from "@/components/class/class-shell";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -28,9 +27,7 @@ import { MANABI_SENSEI } from "@/lib/brand-assets";
 import { INTL_LOCALE, useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { localizeTitle } from "@/lib/i18n/server-text";
 import {
-  examSessionSchema,
   jlptOverviewSchema,
-  type ExamSession,
   type JlptHistory,
   type JlptOverview,
 } from "@/lib/jlpt-schemas";
@@ -72,7 +69,7 @@ function moduleHref(key: string, level: number) {
 
 export function JlptHub() {
   const { t, locale } = useI18n();
-  const { user, reload } = useAuth();
+  const { reload } = useAuth();
   const router = useRouter();
   const sp = useSearchParams();
   const urlLevel = Number(sp.get("level"));
@@ -85,7 +82,6 @@ export function JlptHub() {
   const [tick, setTick] = useState(0);
   const [asideHidden, setAsideHidden] = useState(false);
   const [editing, setEditing] = useState(false);
-  const isAdmin = user?.role === "admin";
   const reqKey = `${level ?? "auto"}:${tick}`;
 
   useEffect(() => {
@@ -184,7 +180,14 @@ export function JlptHub() {
       )}
 
       {d && (
-        <Countdown d={d} fmtDate={fmtDate} onEdit={() => setEditing(true)} />
+        <Countdown
+          d={d}
+          fmtDate={fmtDate}
+          onSaved={() => {
+            void reload();
+            refresh();
+          }}
+        />
       )}
 
       <div className={`jlpt-grid${asideHidden ? " is-aside-hidden" : ""}`}>
@@ -215,7 +218,6 @@ export function JlptHub() {
               {d && editing ? (
                 <TargetForm
                   d={d}
-                  fmtDate={fmtDate}
                   onCancel={() => setEditing(false)}
                   onSaved={() => {
                     setEditing(false);
@@ -390,14 +392,6 @@ export function JlptHub() {
               ))}
             </div>
           </section>
-
-          {isAdmin && d && (
-            <AdminSessions
-              sessions={d.sessions}
-              fmtDate={fmtDate}
-              onChange={refresh}
-            />
-          )}
         </div>
 
         {!asideHidden && (
@@ -596,18 +590,21 @@ function Bar({ pct, label }: { pct: number; label: string }) {
   );
 }
 
+/** Hitung mundur dari tanggal yang dipilih pengguna sendiri. Tombol membuka kalender (date picker) dan langsung menyimpan. */
 function Countdown({
   d,
   fmtDate,
-  onEdit,
+  onSaved,
 }: {
   d: JlptOverview;
   fmtDate: (iso: string) => string;
-  onEdit: () => void;
+  onSaved: () => void;
 }) {
   const { t } = useI18n();
+  const picker = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
   const c = d.countdown;
-  const label = c.label || t(k("jlptHub.cd.defaultLabel"));
+  const label = t(k("jlptHub.cd.defaultLabel"));
   let title: string;
   let sub: string;
   if (c.status === "upcoming") {
@@ -620,22 +617,39 @@ function Countdown({
     sub = t(k("jlptHub.cd.todaySub"));
   } else if (c.status === "past") {
     title = t(k("jlptHub.cd.past"), { date: fmtDate(c.exam_date!) });
-    sub = c.next_session
-      ? t(k("jlptHub.cd.next"), {
-          label: c.next_session.label,
-          date: fmtDate(c.next_session.exam_date),
-        })
-      : t(k("jlptHub.cd.pastSub"));
+    sub = t(k("jlptHub.cd.pastSub"));
   } else {
-    title = t(k("jlptHub.cd.unconfirmed"));
-    sub = t(k("jlptHub.cd.unconfirmedSub"));
+    title = t(k("jlptHub.cd.unset"));
+    sub = t(k("jlptHub.cd.unsetSub"));
   }
-  const source =
-    c.source === "session" || (c.source === "user" && c.source_url)
-      ? t(k("jlptHub.cd.srcOfficial"))
-      : c.source === "user"
-        ? t(k("jlptHub.cd.srcUser"))
-        : null;
+  const openPicker = () => {
+    const el = picker.current;
+    if (!el) return;
+    try {
+      el.showPicker();
+    } catch {
+      el.focus();
+      el.click();
+    }
+  };
+  const save = async (value: string) => {
+    if (!value) return;
+    setBusy(true);
+    try {
+      await api("/users/me/settings", null, {
+        method: "PATCH",
+        body: { target_exam_date: value },
+      });
+      toast.success(t(k("jlptHub.saved")));
+      onSaved();
+    } catch (e) {
+      toast.error(
+        e instanceof ApiError ? e.message : t(k("jlptHub.saveFailed")),
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <section
       className={`jlpt-countdown is-${c.status}`}
@@ -647,23 +661,8 @@ function Countdown({
         <div>
           <h2>{title}</h2>
           <p>{sub}</p>
-          {source && (
-            <p className="jlpt-fine">
-              {source}
-              {c.source_url && (
-                <>
-                  {" · "}
-                  <a
-                    href={c.source_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="jlpt-link"
-                  >
-                    {t(k("jlptHub.cd.srcLink"))}
-                  </a>
-                </>
-              )}
-            </p>
+          {c.exam_date && (
+            <p className="jlpt-fine">{t(k("jlptHub.cd.srcUser"))}</p>
           )}
         </div>
       </div>
@@ -676,34 +675,48 @@ function Countdown({
           <strong data-testid="jlpt-exam-date">{fmtDate(c.exam_date)}</strong>
         </div>
       )}
-      {c.status === "unconfirmed" || c.status === "past" ? (
-        <button
-          type="button"
-          className="jlpt-button"
-          onClick={onEdit}
-          data-testid="jlpt-set-date"
-        >
-          {t(k("jlptHub.cd.setDate"))}{" "}
-          <ChevronRight className="size-4" aria-hidden />
-        </button>
-      ) : (
-        <Link href="/planner" className="jlpt-button" data-testid="jlpt-plan">
-          {t(k(d.has_plan ? "jlptHub.cd.plan" : "jlptHub.cd.makePlan"))}{" "}
-          <ChevronRight className="size-4" aria-hidden />
-        </Link>
-      )}
+      <div className="jlpt-countdown__actions">
+        <span className="jlpt-picker">
+          <button
+            type="button"
+            className="jlpt-button"
+            onClick={openPicker}
+            disabled={busy}
+            data-testid="jlpt-set-date"
+          >
+            <CalendarDays className="size-4" aria-hidden />
+            {t(k(c.exam_date ? "jlptHub.cd.changeDate" : "jlptHub.cd.setDate"))}
+          </button>
+          <input
+            ref={picker}
+            type="date"
+            className="jlpt-picker__input"
+            tabIndex={-1}
+            aria-label={t(k("jlptHub.examDate"))}
+            min={d.today}
+            key={c.exam_date ?? "none"}
+            defaultValue={c.exam_date ?? ""}
+            onChange={(e) => void save(e.target.value)}
+            data-testid="jlpt-date-picker"
+          />
+        </span>
+        {c.status === "upcoming" && (
+          <Link href="/planner" className="jlpt-link" data-testid="jlpt-plan">
+            {t(k(d.has_plan ? "jlptHub.cd.plan" : "jlptHub.cd.makePlan"))}{" "}
+            <ChevronRight className="size-3.5" aria-hidden />
+          </Link>
+        )}
+      </div>
     </section>
   );
 }
 
 function TargetForm({
   d,
-  fmtDate,
   onCancel,
   onSaved,
 }: {
   d: JlptOverview;
-  fmtDate: (iso: string) => string;
   onCancel: () => void;
   onSaved: () => void;
 }) {
@@ -713,9 +726,6 @@ function TargetForm({
   );
   const [date, setDate] = useState<string>(d.target_exam_date ?? "");
   const [busy, setBusy] = useState(false);
-  const options = d.sessions.filter(
-    (s) => !lv || s.levels.includes(Number(lv)),
-  );
   const save = async () => {
     setBusy(true);
     try {
@@ -760,22 +770,6 @@ function TargetForm({
           ))}
         </select>
       </label>
-      {options.length > 0 && (
-        <label>
-          <span>{t(k("jlptHub.officialPick"))}</span>
-          <select
-            value={options.some((s) => s.exam_date === date) ? date : ""}
-            onChange={(e) => e.target.value && setDate(e.target.value)}
-          >
-            <option value="">{t(k("jlptHub.officialChoose"))}</option>
-            {options.map((s) => (
-              <option key={s.id} value={s.exam_date}>
-                {s.label} · {fmtDate(s.exam_date)}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
       <label>
         <span>{t(k("jlptHub.examDate"))}</span>
         <input
@@ -859,165 +853,5 @@ function LastActivity({ h, intl }: { h: JlptHistory; intl: string }) {
         </text>
       </svg>
     </div>
-  );
-}
-
-function AdminSessions({
-  sessions,
-  fmtDate,
-  onChange,
-}: {
-  sessions: ExamSession[];
-  fmtDate: (iso: string) => string;
-  onChange: () => void;
-}) {
-  const { t } = useI18n();
-  const [form, setForm] = useState({
-    exam_date: "",
-    label: "",
-    levels: [5, 4, 3, 2, 1] as number[],
-    source_url: "",
-    note: "",
-  });
-  const [busy, setBusy] = useState(false);
-  const add = async () => {
-    setBusy(true);
-    try {
-      await api("/jlpt/exam-sessions", examSessionSchema, {
-        method: "POST",
-        body: { ...form, note: form.note || null },
-      });
-      toast.success(t(k("jlptHub.admin.added")));
-      setForm({
-        exam_date: "",
-        label: "",
-        levels: [5, 4, 3, 2, 1],
-        source_url: "",
-        note: "",
-      });
-      onChange();
-    } catch (e) {
-      toast.error(
-        e instanceof ApiError ? e.message : t(k("jlptHub.saveFailed")),
-      );
-    } finally {
-      setBusy(false);
-    }
-  };
-  const remove = async (id: string) => {
-    try {
-      await api(`/jlpt/exam-sessions/${id}`, null, { method: "DELETE" });
-      onChange();
-    } catch (e) {
-      toast.error(
-        e instanceof ApiError ? e.message : t(k("jlptHub.saveFailed")),
-      );
-    }
-  };
-  return (
-    <section className="jlpt-card" data-testid="jlpt-admin-sessions">
-      <h2 className="jlpt-card__title">{t(k("jlptHub.admin.title"))}</h2>
-      <p className="jlpt-sub">{t(k("jlptHub.admin.desc"))}</p>
-      {sessions.length ? (
-        <ul className="jlpt-sessions">
-          {sessions.map((s) => (
-            <li key={s.id}>
-              <span>
-                <b>{s.label}</b> · {fmtDate(s.exam_date)} ·{" "}
-                {s.levels.map((l) => `N${l}`).join(", ")}
-              </span>
-              <button
-                type="button"
-                className="jlpt-icon-btn"
-                onClick={() => void remove(s.id)}
-                aria-label={t(k("jlptHub.admin.delete"), { label: s.label })}
-              >
-                <Trash2 className="size-4" aria-hidden />
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="jlpt-note">{t(k("jlptHub.admin.empty"))}</p>
-      )}
-      <details className="jlpt-admin-add">
-        <summary>{t(k("jlptHub.admin.add"))}</summary>
-        <form
-          className="jlpt-form jlpt-form--grid"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void add();
-          }}
-        >
-          <label>
-            <span>{t(k("jlptHub.examDate"))}</span>
-            <input
-              type="date"
-              required
-              value={form.exam_date}
-              onChange={(e) => setForm({ ...form, exam_date: e.target.value })}
-            />
-          </label>
-          <label>
-            <span>{t(k("jlptHub.admin.label"))}</span>
-            <input
-              required
-              minLength={3}
-              maxLength={120}
-              value={form.label}
-              onChange={(e) => setForm({ ...form, label: e.target.value })}
-              placeholder="JLPT …"
-            />
-          </label>
-          <label className="jlpt-form__wide">
-            <span>{t(k("jlptHub.admin.source"))}</span>
-            <input
-              type="url"
-              required
-              value={form.source_url}
-              onChange={(e) => setForm({ ...form, source_url: e.target.value })}
-              placeholder="https://www.jlpt.jp/…"
-            />
-          </label>
-          <fieldset className="jlpt-form__wide">
-            <legend>{t(k("jlptHub.admin.levels"))}</legend>
-            {LEVELS.map((l) => (
-              <label key={l} className="jlpt-check">
-                <input
-                  type="checkbox"
-                  checked={form.levels.includes(l)}
-                  onChange={(e) =>
-                    setForm({
-                      ...form,
-                      levels: e.target.checked
-                        ? [...form.levels, l]
-                        : form.levels.filter((x) => x !== l),
-                    })
-                  }
-                />
-                N{l}
-              </label>
-            ))}
-          </fieldset>
-          <label className="jlpt-form__wide">
-            <span>{t(k("jlptHub.admin.note"))}</span>
-            <input
-              maxLength={300}
-              value={form.note}
-              onChange={(e) => setForm({ ...form, note: e.target.value })}
-            />
-          </label>
-          <div className="jlpt-form__actions jlpt-form__wide">
-            <button
-              type="submit"
-              className="jlpt-button"
-              disabled={busy || !form.levels.length}
-            >
-              {t(k("jlptHub.admin.add"))}
-            </button>
-          </div>
-        </form>
-      </details>
-    </section>
   );
 }

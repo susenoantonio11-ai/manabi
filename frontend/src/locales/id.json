@@ -4681,9 +4681,7 @@
     "examTarget": "Target Ujian",
     "examDate": "Tanggal ujian",
     "notSet": "Belum diatur",
-    "officialPick": "Jadwal resmi (diatur admin)",
-    "officialChoose": "Pilih jadwal…",
-    "dateHint": "Isi tanggal sesuai jadwal resmi penyelenggara JLPT di kota Anda. MANABI tidak menebak tanggal ujian.",
+    "dateHint": "Pilih tanggal ujian Anda sendiri di kalender.",
     "cancel": "Batal",
     "save": "Simpan",
     "saved": "Target JLPT disimpan",
@@ -4770,29 +4768,15 @@
       "today": "Hari ini {label}. Semoga sukses!",
       "todaySub": "Datang lebih awal dan bawa kartu ujian Anda.",
       "past": "Tanggal ujian {date} sudah lewat",
-      "next": "Jadwal berikutnya: {label}, {date}.",
-      "pastSub": "Atur tanggal ujian berikutnya untuk melanjutkan hitung mundur.",
-      "unconfirmed": "Jadwal ujian belum dikonfirmasi",
-      "unconfirmedSub": "Isi tanggal ujian Anda di Target Saya atau tunggu jadwal resmi yang diumumkan admin.",
-      "srcOfficial": "Sumber: jadwal resmi",
-      "srcUser": "Tanggal yang Anda isi",
-      "srcLink": "pengumuman",
+      "pastSub": "Pilih tanggal ujian berikutnya di kalender untuk melanjutkan hitung mundur.",
+      "srcUser": "Tanggal pilihan Anda",
       "dateLabel": "Tanggal Ujian",
-      "setDate": "Atur Tanggal Ujian",
+      "setDate": "Pilih Tanggal Ujian",
       "plan": "Lihat Rencana Belajar",
-      "makePlan": "Buat Rencana Belajar"
-    },
-    "admin": {
-      "title": "Jadwal Ujian Resmi (Admin)",
-      "desc": "Tambahkan sesi ujian hanya setelah tanggalnya dicek dari pengumuman resmi. Tautan sumber wajib diisi.",
-      "empty": "Belum ada jadwal resmi.",
-      "label": "Nama sesi",
-      "source": "Tautan pengumuman resmi",
-      "levels": "Level diujikan",
-      "note": "Catatan (opsional)",
-      "add": "Tambah Jadwal",
-      "added": "Jadwal ujian ditambahkan",
-      "delete": "Hapus jadwal {label}"
+      "makePlan": "Buat Rencana Belajar",
+      "unset": "Tanggal ujian belum diatur",
+      "unsetSub": "Pilih tanggal ujian JLPT Anda di kalender untuk memulai hitung mundur.",
+      "changeDate": "Ubah Tanggal"
     }
   }
 }

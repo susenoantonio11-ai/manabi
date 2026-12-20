@@ -1,16 +1,6 @@
 import { z } from "zod";
 
 /** JLPT Hub (GET /jlpt/overview). Level 1 = N1 .. 5 = N5. Semua angka dari data nyata, null = belum ada data. */
-export const examSessionSchema = z.object({
-  id: z.string(),
-  exam_date: z.string(),
-  label: z.string(),
-  levels: z.array(z.number().int()),
-  source_url: z.string().nullable(),
-  note: z.string().nullable(),
-});
-export type ExamSession = z.infer<typeof examSessionSchema>;
-
 const historySchema = z.object({
   id: z.string(),
   kind: z.enum(["practice", "mock", "choukai"]),
@@ -36,14 +26,10 @@ export const jlptOverviewSchema = z.object({
   timezone: z.string(),
   today: z.string(),
   countdown: z.object({
-    status: z.enum(["upcoming", "today", "past", "unconfirmed"]),
+    status: z.enum(["upcoming", "today", "past", "unset"]),
     exam_date: z.string().nullable().optional(),
     days_left: z.number().int().nullable().optional(),
-    label: z.string().nullable().optional(),
-    source: z.string().nullable().optional(),
-    source_url: z.string().nullable().optional(),
     milestone: z.number().int().nullable().optional(),
-    next_session: examSessionSchema.nullable().optional(),
   }),
   levels: z.array(
     z.object({
@@ -88,7 +74,6 @@ export const jlptOverviewSchema = z.object({
     weakest: z.array(z.string()),
     untouched: z.array(z.string()),
   }),
-  sessions: z.array(examSessionSchema),
   has_plan: z.boolean(),
 });
 export type JlptOverview = z.infer<typeof jlptOverviewSchema>;
