@@ -33,7 +33,7 @@ const VALIDATION_KEYS: (keyof AuthFormMessages)[] = [
 
 function safeNext(raw: string | null): string {
   // Cegah open redirect: hanya path internal
-  if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/\\")) return "/dashboard";
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/\\")) return "/student-portal";
   return raw;
 }
 

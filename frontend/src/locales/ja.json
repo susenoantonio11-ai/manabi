@@ -667,13 +667,13 @@
     },
     "item": {
       "dashboard": "ダッシュボード",
-      "learning": "学習センター",
+      "learning": "Learning",
       "exam": "試験センター",
       "mockExam": "模擬試験センター",
       "sensei": "マナビ先生",
-      "grammar": "文法",
-      "vocabulary": "語彙",
-      "kanji": "漢字",
+      "grammar": "Grammar",
+      "vocabulary": "Vocabulary",
+      "kanji": "Kanji",
       "questions": "問題バンク",
       "import": "文書インポート",
       "media": "メディアライブラリ",
@@ -682,7 +682,23 @@
       "settings": "設定",
       "contentStudio": "コンテンツスタジオ",
       "questionBank": "Question Bank",
-      "learningMaterials": "学習教材"
+      "learningMaterials": "学習教材",
+      "about": "About MANABI",
+      "program": "Program",
+      "studentPortal": "Student Portal",
+      "manabiStudio": "Manabi Studio",
+      "course": "Course",
+      "choukai": "Choukai",
+      "academic": "Academic",
+      "assessment": "Assessment",
+      "examClass": "Exam Class",
+      "myJourney": "My Journey",
+      "information": "Information",
+      "libraryStudio": "Library Studio",
+      "tsunagu": "Tsunagu",
+      "tsunaguSensei": "Sensei",
+      "tsunaguStudents": "Students",
+      "manabiSensei": "マナビ 先生"
     },
     "mainNav": "メインナビゲーション",
     "openNav": "ナビゲーションを開く",
@@ -700,7 +716,15 @@
     "notifEmpty": "今日の学習リマインダーはありません。",
     "notifSrs": "復習期限の項目が{n}件あります",
     "notifMinutes": "{n}分",
-    "notifOpenPlanner": "Study Planner を開く"
+    "notifOpenPlanner": "Study Planner を開く",
+    "soon": "準備中",
+    "search": "検索",
+    "searchDesc": "MANABIのメニューやページを検索",
+    "searchPlaceholder": "メニューやページを検索…",
+    "searchResults": "検索結果",
+    "searchEmpty": "一致するメニューはありません。",
+    "loginRegister": "ログイン / 登録",
+    "toHome": "Student Portalへ"
   },
   "dash": {
     "loadFail": "ダッシュボードを読み込めませんでした",
@@ -4342,5 +4366,52 @@
     "historyQuestions": "{a}/{b} 問",
     "questionOne": "1 問",
     "source_collection": "問題バンクのコレクション"
+  },
+  "portal": {
+    "pageTitle": "Student Portal",
+    "bannerAlt": "時計塔、富士山、紅葉の木々、「学び日本語学校」と刻まれた石碑のあるMANABIキャンパス",
+    "shortcutsLabel": "主なショートカット",
+    "hero": {
+      "eyebrow": "MANABIの強み",
+      "accent": "があなたの学びを",
+      "rest": "つまずきからしっかりサポートします。",
+      "mascotAlt": "紅葉柄の着物を着た学習アシスタントロボット、マナビ先生",
+      "ask": "マナビ 先生に質問する"
+    },
+    "benefit": {
+      "answer": "学習の質問に答える",
+      "explain": "難しい内容をわかりやすく説明",
+      "practice": "練習と評価をサポート",
+      "advice": "最適な学習アドバイス",
+      "accompany": "継続的に学習に伴走"
+    },
+    "login": {
+      "title": "Student Portal ログイン",
+      "subtitle": "MANABIアカウントで、すべての教材と学習機能にアクセスできます。",
+      "submit": "ログイン",
+      "noAccount": "まだ学生アカウントをお持ちでないですか？",
+      "register": "学生アカウントを登録"
+    },
+    "welcome": {
+      "kicker": "おかえりなさい、",
+      "subtitle": "MANABIで学びの旅を続けましょう。",
+      "continue": "学習を続ける",
+      "journey": "My Journeyを開く",
+      "mock": "Mock Exam Center"
+    },
+    "shortcut": {
+      "studio": {
+        "title": "Manabi Studio",
+        "desc": "日本語を学ぶインタラクティブなクラス"
+      },
+      "assessment": {
+        "title": "Assessment",
+        "desc": "評価と模擬試験（JLPT・JFT）"
+      },
+      "tsunagu": {
+        "title": "Tsunagu",
+        "desc": "MANABIで学び、話し合い、共有するコミュニティ"
+      }
+    }
   }
 }

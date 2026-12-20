@@ -1,8 +1,10 @@
-import type { Metadata } from "next";
-import { DashboardView } from "@/components/dashboard/dashboard-view";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Dashboard" };
-
+/**
+ * Dashboard sementara dikosongkan (permintaan antonio, 20 Des 2026): menu Dashboard langsung membuka
+ * Learning > Student Portal. Tampilan Dashboard Momiji (components/dashboard/dashboard-view.tsx) tetap
+ * disimpan untuk dipakai lagi nanti.
+ */
 export default function DashboardPage() {
-  return <DashboardView />;
+  redirect("/student-portal");
 }

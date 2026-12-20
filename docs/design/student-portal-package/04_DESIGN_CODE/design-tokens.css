@@ -1,0 +1,14 @@
+:root {
+  --manabi-paper: #ffffff;
+  --manabi-paper-soft: #fffdfb;
+  --manabi-ink: #17233b;
+  --manabi-muted: #596477;
+  --manabi-red: #c91f24;
+  --manabi-red-dark: #991b22;
+  --manabi-red-soft: #fff0ed;
+  --manabi-gold: #d9ad57;
+  --manabi-line: #eadfda;
+  --manabi-shadow: 0 8px 24px rgba(25, 35, 55, .09);
+  --manabi-radius-lg: 22px;
+  --manabi-radius-md: 14px;
+}
