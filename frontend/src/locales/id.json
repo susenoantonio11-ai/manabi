@@ -4863,6 +4863,8 @@
     "passageN": "Bacaan {n}",
     "questionN": "Soal {n}",
     "noPassage": "Soal tanpa bacaan panjang",
+    "otherSource": "Sumber lain",
+    "sourceMeta": "{readings} bacaan · {done}/{total} soal dijawab",
     "noPassageNote": "Soal ini tidak memakai bacaan panjang. Baca kalimat soal di bawah.",
     "classEmptyTitle": "Latihan Dokkai {level} segera hadir",
     "backHub": "Kembali ke Dokkai",

@@ -14,6 +14,8 @@ Every class page uses a shared layout containing:
 ## Roadmap
 Visible by default where appropriate. Hide removes the entire roadmap column and expands the learning content. Unhide restores it without losing the current selection.
 
+Roadmap per source (user rule 2026-12-21, docs/51): list each source material (e.g. `N1.000001`) as one collapsible entry that opens to show its content (readings or lessons, then questions). Never a long flat list of every question. Only the current source is open by default. Use `RoadmapSource` from `components/class/roadmap-source.tsx`.
+
 ## Tambah Materi
 Visible only to Teacher, Admin, and Official. Enforce authorization in frontend and backend. Support drafts, publishing, editing, and permitted uploads.
 
