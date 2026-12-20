@@ -4480,7 +4480,8 @@
       "sentTo": "Student ID juga sudah dikirim ke email {email}. Cek kotak masuk atau folder spam.",
       "resend": "Kirim Student ID ke email saya",
       "unavailable": "Pengiriman email belum diaktifkan admin. Catat Student ID dari kartu ini."
-    }
+    },
+    "bannerSubtitle": "Satu pintu untuk belajar, ujian, dan komunitas MANABI."
   },
   "course": {
     "eyebrow": "MANABI LEARNING CENTER",
@@ -4525,7 +4526,8 @@
       "f2": "Analisis Teks",
       "f3": "Presentasi & Diskusi",
       "art": "Gunung Fuji, danau, dan pohon Momiji"
-    }
+    },
+    "sceneAlt": "Gedung 学び日本語学校 bersalju dengan pohon momiji"
   },
   "classShell": {
     "back": "Kembali",
@@ -4704,7 +4706,6 @@
     "lv1": "Mahir",
     "showRoadmap": "Tampilkan Roadmap",
     "roadmap": "Roadmap Persiapan",
-    "hide": "Sembunyikan",
     "modules": "Modul Pembelajaran Terintegrasi (Level {level})",
     "modulesDesc": "Akses materi JLPT {level} yang terhubung langsung dengan modul pembelajaran MANABI.",
     "mod": {
@@ -4777,6 +4778,7 @@
       "unset": "Tanggal ujian belum diatur",
       "unsetSub": "Pilih tanggal ujian JLPT Anda di kalender untuk memulai hitung mundur.",
       "changeDate": "Ubah Tanggal"
-    }
+    },
+    "hideRoadmap": "Sembunyikan Roadmap"
   }
 }

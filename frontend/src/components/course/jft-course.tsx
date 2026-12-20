@@ -2,7 +2,7 @@
 
 /**
  * Dashboard kelas JFT (MANABI_JFT_Class_Complete_Kit, docs/45). Dibuka dari kartu JFT di /course.
- * Hero kampus (aset resmi campus-winter.webp), ringkasan, lima kartu fokus dengan gambar dari kit,
+ * Judul ada di banner pemandangan tetap (SceneBanner di app-shell, docs/47), lalu ringkasan, lima kartu fokus dengan gambar dari kit,
  * Mock Examination (rute /mock-exam yang sudah ada), aktivitas terakhir, dan target JFT.
  * Angka progres dan aktivitas berasal dari progres nyata di perangkat ini, bukan angka contoh dari mockup.
  * Header, sidebar, dan shell MANABI tidak disentuh. CSS terbatas pada .jft-course-*. Semua teks hitam.
@@ -63,19 +63,6 @@ export function JftCourse() {
           <strong aria-current="page">JFT Class</strong>
         </nav>
       </div>
-
-      <section className="jft-course-hero" aria-labelledby="jft-title">
-        <div className="jft-course-hero__copy">
-          <p className="jft-course-eyebrow">JFT CLASS</p>
-          <h1 id="jft-title">JFT-Basic Course</h1>
-          <p className="jft-course-hero__ja" lang="ja">
-            国際交流基金日本語基礎テスト対策
-          </p>
-          <p className="jft-course-hero__en">Japan Foundation Test for Basic Japanese (JFT-Basic) Preparation</p>
-          <p className="jft-course-hero__desc">{t(k("jft.heroDesc"))}</p>
-        </div>
-        <span className="sr-only">{t(k("course.bannerAlt"))}</span>
-      </section>
 
       <section className="jft-course-stats" data-testid="jft-stats">
         {stats.map(({ icon: Icon, label, value, note, bar }) => (

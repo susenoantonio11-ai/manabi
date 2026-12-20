@@ -4480,7 +4480,8 @@
       "sentTo": "Your Student ID was also sent to {email}. Check your inbox or spam folder.",
       "resend": "Email my Student ID",
       "unavailable": "Email sending is not enabled by the admin yet. Note your Student ID from this card."
-    }
+    },
+    "bannerSubtitle": "One place for your MANABI learning, exams, and community."
   },
   "course": {
     "eyebrow": "MANABI LEARNING CENTER",
@@ -4525,7 +4526,8 @@
       "f2": "Text Analysis",
       "f3": "Presentation & Discussion",
       "art": "Mount Fuji, a lake, and Momiji trees"
-    }
+    },
+    "sceneAlt": "Snowy 学び日本語学校 school building with momiji trees"
   },
   "classShell": {
     "back": "Back",
@@ -4704,7 +4706,6 @@
     "lv1": "Advanced",
     "showRoadmap": "Show Roadmap",
     "roadmap": "Prep Roadmap",
-    "hide": "Hide",
     "modules": "Integrated Learning Modules (Level {level})",
     "modulesDesc": "Open {level} JLPT material linked directly to MANABI learning modules.",
     "mod": {
@@ -4777,6 +4778,7 @@
       "unset": "Exam date not set yet",
       "unsetSub": "Pick your JLPT exam date on the calendar to start the countdown.",
       "changeDate": "Change Date"
-    }
+    },
+    "hideRoadmap": "Hide Roadmap"
   }
 }
