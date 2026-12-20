@@ -25,7 +25,9 @@ export function ReadingStudio() {
   const [state, setState] = useState<{ level: number; data: LearningCatalog | null; error: boolean } | null>(null);
 
   useEffect(() => {
-    const saved = Number(window.localStorage.getItem(LEVEL_KEY));
+    // ?level=N dari JLPT Hub (/course/jlpt) menang atas level terakhir yang tersimpan
+    const fromUrl = Number(new URLSearchParams(window.location.search).get("level"));
+    const saved = fromUrl >= 1 && fromUrl <= 5 ? fromUrl : Number(window.localStorage.getItem(LEVEL_KEY));
     // eslint-disable-next-line react-hooks/set-state-in-effect -- memulihkan level terakhir setelah hydration
     if (saved >= 1 && saved <= 5) setLevel(saved);
   }, []);

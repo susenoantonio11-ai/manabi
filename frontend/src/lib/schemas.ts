@@ -11,6 +11,7 @@ export const userSettingsSchema = z.object({
   daily_question_target: z.number().int(),
   timezone: z.string(),
   target_exam_date: z.string().nullable(),
+  target_jlpt_level: z.number().int().nullable().optional(),
 });
 export type UserSettings = z.infer<typeof userSettingsSchema>;
 

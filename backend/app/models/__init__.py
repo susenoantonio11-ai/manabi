@@ -22,3 +22,4 @@ from app.models.question_bank import (  # noqa: F401
 )
 from app.models.app_secret import AppSecret  # noqa: F401
 from app.models.student import StudentAccount  # noqa: F401
+from app.models.jlpt import JlptExamSession  # noqa: F401

@@ -59,7 +59,8 @@ export function ChoukaiMaterials() {
   const [items, setItems] = useState<CatalogItem[] | null>(null);
   const [levels, setLevels] = useState<Record<string, number>>({});
   const [error, setError] = useState<string | null>(null);
-  const [level, setLevel] = useState("");
+  // ?level=N dari JLPT Hub (/course/jlpt) langsung menyaring daftar materi
+  const [level, setLevel] = useState(() => (/^[1-5]$/.test(params.get("level") ?? "") ? params.get("level")! : ""));
   const [q, setQ] = useState("");
 
   useEffect(() => {
