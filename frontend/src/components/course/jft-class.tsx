@@ -11,6 +11,7 @@
  * - Choukai: belum ada audio JFT, kelas menampilkan status itu dan mengarah ke Choukai yang sudah ada.
  * - Materi: katalog Learning Materials level N4 dengan kategori soal yang sesuai.
  */
+import { addMaterialHref } from "@/lib/material-destinations";
 import Link from "next/link";
 import { MANABI_SENSEI } from "@/lib/brand-assets";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -230,7 +231,7 @@ export function JftClass({ def }: { def: JftClassDef }) {
       onTab={(id) => setParam({ tab: id })}
       tools={tools}
       canAddMaterial={user?.role === "admin"}
-      addMaterialHref="/resources/content-studio"
+      addMaterialHref={addMaterialHref({ program: "jft", course: "jft", cls: def.id, module: found?.module.id, lesson: lesson?.id })}
       collectModule="practice"
     />
   );

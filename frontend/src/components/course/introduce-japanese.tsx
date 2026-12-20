@@ -8,6 +8,7 @@
  * - Urutan goresan memakai pemutar StrokeOrder yang sama dengan Kanji Library (data KanjiVG, ada kontrol putar,
  *   jeda, ulang, dan kecepatan). Bila data huruf tidak ada, komponen itu menampilkan status "belum tersedia".
  */
+import { addMaterialHref } from "@/lib/material-destinations";
 import Link from "next/link";
 import { MANABI_SENSEI } from "@/lib/brand-assets";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -252,7 +253,7 @@ export function IntroduceJapanese() {
       onTab={(id) => setParam({ tab: id })}
       tools={tools}
       canAddMaterial={isAdmin}
-      addMaterialHref="/resources/content-studio"
+      addMaterialHref={addMaterialHref({ program: "foundation", course: "intro", cls: "hiragana", module: module.id, lesson: lesson.id })}
       footer={stats}
     />
   );
