@@ -4863,6 +4863,8 @@
     "passageN": "読み物 {n}",
     "questionN": "問 {n}",
     "noPassage": "長文なしの問題",
+    "otherSource": "その他の出典",
+    "sourceMeta": "読み物 {readings} · 解答 {done}/{total} 問",
     "noPassageNote": "この問題には長文がありません。下の問題文を読んでください。",
     "classEmptyTitle": "{level} の読解練習は準備中です",
     "backHub": "読解へ戻る",

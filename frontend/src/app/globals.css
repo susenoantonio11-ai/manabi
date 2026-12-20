@@ -4671,3 +4671,11 @@ html [data-rich-colors="true"][data-sonner-toast][data-type="error"] [data-close
 .mam-dest-list b, .mam-dest-list small { display: block; }
 .mam-dest-list small { margin-top: 0.15rem; font-size: 0.72rem; color: var(--mcl-muted); }
 .dark .mam-step.is-done .mam-step-n, .dark .mam-notice.is-ok, .dark .mam-published, .dark .mam-stage.is-ready_to_publish, .dark .mam-stage.is-published { background: rgb(31 122 69 / 0.2); }
+
+/* Roadmap Kelas per sumber materi (user 2026-12-21, CLAUDE.md rule 23): satu entri per sumber, isi terbuka di dalamnya */
+.mcl-source + .mcl-source { margin-top: 0.15rem; }
+.mcl-source-toggle .mcl-source-title { overflow-wrap: anywhere; font-weight: 700; }
+.mcl-source-body { margin: 0.2rem 0 0.45rem 0.7rem; padding-left: 0.45rem; border-left: 1px solid var(--mcl-line); }
+.mcl-group-toggle.is-nested { padding: 0.55rem 0.35rem; font-size: 0.75rem; }
+.mcl-source-body .mcl-lesson-row { padding-left: 1.2rem; }
+.mcl-source-toggle.is-current { background: transparent; }

@@ -109,6 +109,9 @@ def test_collection_needs_level_then_transfers_and_learner_can_study(client, moc
     assert s.json()["total_questions"] == 3
     sess = client.get(f"/api/v1/practice/sessions/{s.json()['session_id']}")
     assert sess.status_code == 200, sess.text
+    # Roadmap Kelas per sumber: setiap soal membawa sumber materinya (di sini koleksi Question Bank)
+    assert {i["source_id"] for i in sess.json()["items"]} == {rid}
+    assert all(i["source_title"] for i in sess.json()["items"])
     a = client.get("/api/v1/media/analytics").json()
     res = next(r for r in a["resources"] if r["record_id"] == rid)
     # Sudah di Learning Center, tetapi di Media Library tetap hanya resource tanpa tautan workspace
@@ -121,3 +124,20 @@ def test_collection_needs_level_then_transfers_and_learner_can_study(client, moc
                                          "idempotency_key": _key(), "action": "withdraw"})
     _login(client, "learner@example.com")
     assert client.get(f"{LM}/catalog", params={"level": 1}).json()["materials"] == []
+
+
+def test_session_items_carry_source_material_for_class_roadmap(client, mock_ai, db):
+    """Roadmap Kelas dikelompokkan per sumber materi (user 2026-12-21): item sesi membawa id + judul materi."""
+    _admin(client)
+    mid, rid, _doc = _saved_item(client, level=1, title="N1.000001")
+    out = client.post(f"{QB}/transfers", json={"record_ids": [rid], "destination": "learning_material",
+                                               "idempotency_key": _key()}).json()
+    assert out["transferred"] == 1, out
+    _learner(client)
+    cat = client.get(f"{LM}/catalog", params={"level": 1}).json()
+    m = cat["materials"][0]
+    cats = [c for c, n in m["category_counts"].items() if n]
+    s = client.post(f"{LM}/session", json={"level": 1, "categories": cats})
+    assert s.status_code == 200, s.text
+    items = client.get(f"/api/v1/practice/sessions/{s.json()['session_id']}").json()["items"]
+    assert items and all(i["source_id"] == mid and i["source_title"] == "N1.000001" for i in items)

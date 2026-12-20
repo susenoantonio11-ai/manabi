@@ -151,6 +151,9 @@ export const sessionItemSchema = z.object({
   audio_end_ms: z.number().nullable().optional(),
   image_asset_id: z.string().nullable().optional(),
   transcript_ja: z.string().nullable().optional(),
+  // Sumber materi soal (Learning Material / koleksi Question Bank) untuk Roadmap Kelas per sumber
+  source_id: z.string().nullable().optional(),
+  source_title: z.string().nullable().optional(),
 });
 export type SessionItem = z.infer<typeof sessionItemSchema>;
 

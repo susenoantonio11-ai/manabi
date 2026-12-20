@@ -4863,6 +4863,8 @@
     "passageN": "Reading {n}",
     "questionN": "Question {n}",
     "noPassage": "Question without a long passage",
+    "otherSource": "Other source",
+    "sourceMeta": "{readings} readings · {done}/{total} questions answered",
     "noPassageNote": "This question has no long passage. Read the question below.",
     "classEmptyTitle": "Dokkai practice for {level} is coming soon",
     "backHub": "Back to Dokkai",
