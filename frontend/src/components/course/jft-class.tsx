@@ -12,6 +12,7 @@
  * - Materi: katalog Learning Materials level N4 dengan kategori soal yang sesuai.
  */
 import Link from "next/link";
+import { MANABI_SENSEI } from "@/lib/brand-assets";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, CircleCheck, FileText, Headphones, LayoutList, Lock, PlayCircle, Target } from "lucide-react";
@@ -101,11 +102,11 @@ export function JftClass({ def }: { def: JftClassDef }) {
       id: "chat",
       title: t(k("classShell.chat")),
       // eslint-disable-next-line @next/next/no-img-element -- aset resmi MANABI Sensei dari /public
-      icon: <img src="/portal/manabi-sensei-robot.webp" alt="" className="mcl-sensei" width={34} height={34} />,
+      icon: <img src={MANABI_SENSEI.icon} alt="" className="mcl-sensei" width={34} height={34} />,
       content: (
         <div className="mcl-drawer-stack">
           {/* eslint-disable-next-line @next/next/no-img-element -- aset resmi MANABI Sensei dari /public */}
-          <img src="/portal/manabi-sensei-robot.webp" alt={t(k("intro.senseiAlt"))} className="mcl-sensei-large" width={150} height={153} />
+          <img src={MANABI_SENSEI.full} alt={t(k("intro.senseiAlt"))} className="mcl-sensei-large" width={MANABI_SENSEI.fullWidth} height={MANABI_SENSEI.fullHeight} />
           <p>{t(k("intro.chatNote"))}</p>
           <Link href="/tutor" className="mcl-primary-btn" data-testid="class-chat-open">
             {t(k("intro.chatOpen"))}

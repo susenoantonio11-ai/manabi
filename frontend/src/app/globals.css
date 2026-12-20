@@ -3145,61 +3145,95 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
 }
 .sp-seigaiha-sm { height: 1.1rem; opacity: 0.8; }
 
-/* Kartu Manabi Sensei */
+/* Kartu Why MANABI / Kelebihan MANABI (kit MANABI_Why_MANABI_Refresh, docs/design/why-manabi-refresh):
+   kiri adegan aisatsu dalam panel melengkung + tumpukan lima buku, tengah headline dan lima poin,
+   kanan ikon resmi Manabi Sensei memegang buku. Tanpa sakura, momiji saja. Semua teks hitam. */
 .sp-hero {
   display: grid;
-  grid-template-columns: 24% minmax(0, 1fr) 20%;
+  grid-template-columns: 28% minmax(0, 1fr) 20%;
   align-items: center;
+  gap: 0.5rem;
+  container-type: inline-size;
   min-height: 19.75rem;
-  padding: 1.1rem 0.9rem 1.4rem;
-  background: linear-gradient(120deg, var(--sp-paper-soft), var(--sp-paper) 70%);
+  padding: 1.1rem 0.9rem 1.6rem 0;
+  background: var(--sp-paper);
 }
-.sp-hero-momiji { position: absolute; top: -0.2rem; left: -0.2rem; width: 9rem; height: 7.5rem; pointer-events: none; }
-.sp-hero-books { position: relative; z-index: 1; width: 100%; height: auto; max-width: 13rem; justify-self: center; align-self: end; margin-bottom: 0.5rem; filter: drop-shadow(0 10px 8px rgb(27 27 27 / 0.18)); }
-.sp-hero-copy { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; min-width: 0; text-align: center; }
+.sp-why-scene {
+  position: relative;
+  align-self: stretch;
+  margin: -1.1rem 0 -1.6rem;
+  overflow: hidden;
+  border-right: 4px solid var(--sp-red-2);
+  border-radius: 0 100% 100% 0 / 0 62% 62% 0;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0) 55%, #f4efe9 100%),
+    linear-gradient(115deg, #eef3f8 0%, #f8fafc 48%, #fbf7f2 100%);
+}
+.sp-why-scene::before {
+  /* jendela kantor yang samar di latar */
+  content: "";
+  position: absolute;
+  inset: 8% 14% 38% 30%;
+  background: repeating-linear-gradient(90deg, rgb(148 163 184 / 0.16) 0 2px, transparent 2px 22%);
+  border-top: 2px solid rgb(148 163 184 / 0.18);
+}
+.dark .sp-why-scene { background: linear-gradient(115deg, #1f2530, #262b35); }
+.sp-why-aisatsu { position: absolute; left: 0; bottom: 24%; width: 100%; height: auto; mix-blend-mode: multiply; }
+.dark .sp-why-aisatsu { mix-blend-mode: normal; border-radius: 12px; }
+.sp-hero-momiji { position: absolute; top: -0.2rem; left: -0.2rem; width: 8.5rem; height: 7rem; pointer-events: none; z-index: 1; }
+.sp-hero-books {
+  position: absolute;
+  z-index: 2;
+  left: calc(28% - 6.9rem);
+  bottom: 0.9rem;
+  width: 8rem;
+  height: auto;
+  filter: drop-shadow(0 8px 8px rgb(27 27 27 / 0.16));
+}
+.sp-hero-copy { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; min-width: 0; padding-left: 1.2rem; text-align: center; }
+.sp-eyebrow-wrap { display: flex; align-items: center; justify-content: center; gap: 0.8rem; width: 100%; margin: 0; }
+.sp-eyebrow-wrap::before, .sp-eyebrow-wrap::after { content: ""; flex: 0 1 4rem; height: 3px; border-radius: 3px; background: linear-gradient(90deg, transparent, var(--sp-gold, #d9a63a)); }
+.sp-eyebrow-wrap::after { background: linear-gradient(90deg, var(--sp-gold, #d9a63a), transparent); }
 .sp-eyebrow {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  margin: 0;
-  padding: 0.35rem 1.2rem;
+  padding: 0.32rem 1.35rem;
   border-radius: 999px;
   background: linear-gradient(90deg, #c31e2b, #a30e1c);
   color: #fff;
   font-family: var(--sp-display);
   font-size: 1rem;
   font-weight: 700;
+  white-space: nowrap;
   box-shadow: 0 3px 5px rgb(159 24 34 / 0.17);
 }
-.sp-flower { width: 1.05rem; height: 1.05rem; color: #f2b544; }
-.sp-flower-pink { color: #f6a6bd; }
-.sp-hero-title { display: flex; flex-direction: column; margin: 0.6rem 0 0; line-height: 1.05; }
-.sp-hero-name { font-family: var(--sp-display); font-size: clamp(1.9rem, 3.1vw, 2.85rem); font-style: italic; font-weight: 800; color: var(--sp-navy); }
-.sp-hero-accent { font-family: var(--sp-display); font-size: clamp(1.45rem, 2.5vw, 2.3rem); font-style: italic; font-weight: 800; color: var(--manabi-ink); }
-.sp-hero-rest { margin-top: 0.3rem; font-family: var(--sp-display); font-size: clamp(0.95rem, 1.35vw, 1.2rem); font-weight: 700; color: var(--sp-navy); }
+.sp-hero-title { display: flex; flex-direction: column; margin: 0.55rem 0 0; line-height: 1.02; }
+.sp-hero-name { font-family: var(--sp-display); font-size: clamp(1.7rem, 5.4cqi, 3.1rem); font-style: italic; font-weight: 800; color: var(--manabi-ink); }
+.sp-hero-accent { font-family: var(--sp-display); font-size: clamp(1.35rem, 4.2cqi, 2.6rem); font-style: italic; font-weight: 800; color: var(--manabi-ink); }
+.sp-hero-rest { margin-top: 0.35rem; font-family: var(--sp-display); font-size: clamp(0.9rem, 2.15cqi, 1.25rem); font-weight: 600; color: var(--manabi-ink); }
 .sp-hero-rule {
   position: relative;
   display: grid;
   place-items: center;
   width: 100%;
   height: 1rem;
-  margin: 0.45rem 0 0.4rem;
+  margin: 0.5rem 0 0.45rem;
 }
-.sp-hero-rule::before { content: ""; position: absolute; inset: 50% 8% auto; height: 1px; background: linear-gradient(90deg, transparent, #e9c889 20%, #e9c889 80%, transparent); }
-.sp-hero-rule .sp-flower { position: relative; width: 0.9rem; height: 0.9rem; background: var(--sp-paper); border-radius: 999px; }
+.sp-hero-rule::before { content: ""; position: absolute; inset: 50% 4% auto; height: 1px; background: linear-gradient(90deg, transparent, #e2b65a 18%, #e2b65a 82%, transparent); }
+.sp-hero-rule i { position: relative; width: 0.62rem; height: 0.62rem; transform: rotate(45deg); border: 2px solid #e2a92e; background: var(--sp-paper); }
 .sp-benefits { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); width: 100%; margin: 0; padding: 0; list-style: none; }
-.sp-benefits li { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; padding: 0 0.3rem; border-right: 1px solid #ead8c8; font-size: 0.8rem; font-weight: 600; line-height: 1.25; color: var(--sp-ink); }
+.sp-benefits li { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; padding: 0 0.25rem; border-right: 1px solid #ecd29a; font-size: clamp(0.62rem, 1.55cqi, 0.86rem); font-weight: 600; line-height: 1.25; color: var(--manabi-ink); }
 .sp-benefits li:last-child { border-right: 0; }
 .dark .sp-benefits li { border-color: var(--sp-line); }
-.sp-benefit-icon { width: 2rem; height: 2rem; color: var(--sp-red-2); }
-.sp-hero-mascot { position: relative; z-index: 1; align-self: start; display: block; margin-top: 0.2rem; border-radius: 14px; }
-.sp-hero-mascot img { width: 100%; height: auto; max-width: 12rem; filter: drop-shadow(0 10px 16px rgb(120 30 30 / 0.12)); transition: transform 0.18s ease; }
+.sp-benefit-icon { width: 2.1rem; height: 2.1rem; color: var(--sp-red-2); }
+.sp-hero-mascot { position: relative; z-index: 1; align-self: center; justify-self: center; display: block; border-radius: 14px; }
+.sp-hero-mascot img { display: block; width: 100%; height: auto; max-width: 12.5rem; filter: drop-shadow(0 10px 16px rgb(120 30 30 / 0.12)); transition: transform 0.18s ease; }
 .sp-hero-mascot:hover img { transform: translateY(-2px); }
 .sp-hero-mascot:focus-visible { outline: 2px solid rgb(189 31 45 / 0.45); outline-offset: 2px; }
 
 /* Kartu Login Student Portal */
 .sp-login { display: flex; flex-direction: column; justify-content: center; gap: 0.6rem; min-height: 19.75rem; padding: 1.1rem 1.25rem; }
-.sp-sakura-corner { position: absolute; top: 0; right: 0; width: 6.5rem; height: 4.2rem; pointer-events: none; }
+.sp-momiji-corner { position: absolute; top: 0; right: 0; width: 6.5rem; height: 4.2rem; pointer-events: none; }
 .sp-login-head { position: relative; display: flex; align-items: center; justify-content: center; gap: 0.8rem; text-align: center; }
 .sp-login-cap { flex-shrink: 0; width: 2.6rem; height: 2.6rem; color: var(--manabi-ink); }
 .sp-login-title { margin: 0; font-family: var(--sp-display); font-size: clamp(1.35rem, 1.9vw, 1.75rem); font-weight: 800; line-height: 1.1; color: var(--sp-navy); }
@@ -3272,7 +3306,7 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
 }
 .sp-shortcut:hover { transform: translateY(-2px); border-color: rgb(189 31 45 / 0.3); box-shadow: 0 12px 24px -12px rgb(24 36 59 / 0.25); }
 .sp-shortcut:focus-visible { outline: 2px solid rgb(189 31 45 / 0.45); outline-offset: 2px; }
-.sp-shortcut-sakura { position: absolute; top: 0; right: 0; width: 5.5rem; height: 3.4rem; pointer-events: none; }
+.sp-shortcut-momiji { position: absolute; top: 0; right: 0; width: 5.5rem; height: 3.4rem; pointer-events: none; }
 .sp-shortcut-icon { display: grid; place-items: center; flex: 0 0 5.25rem; height: 3.6rem; padding-right: 0.9rem; border-right: 1px solid #e8c5b8; color: var(--sp-red-2); }
 .sp-shortcut-icon svg { width: 3.5rem; height: 3.5rem; }
 .sp-shortcut-copy { position: relative; z-index: 1; display: flex; flex: 1; flex-direction: column; gap: 0.25rem; min-width: 0; }
@@ -3312,8 +3346,8 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
 .sp-schedule-copy span { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.75rem; }
 
 @media (max-width: 1200px) {
-  .sp-hero { grid-template-columns: 20% minmax(0, 1fr) 18%; }
-  .sp-benefits li { font-size: 0.72rem; }
+  .sp-hero { grid-template-columns: 27% minmax(0, 1fr) 17%; }
+  .sp-hero-books { left: calc(27% - 6.2rem); width: 7.2rem; }
   .sp-shortcut-icon { flex-basis: 4rem; }
   .sp-shortcut-icon svg { width: 2.8rem; height: 2.8rem; }
 }
@@ -3324,8 +3358,10 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px rgb(181 72 62 / 0.45); }
 }
 @media (max-width: 640px) {
   .manabi-app:has(.sp-scope) .manabi-main { padding: 0.5rem; }
-  .sp-hero { grid-template-columns: minmax(0, 1fr) 6.5rem; padding: 1rem 0.6rem 1.4rem; }
-  .sp-hero-books { display: none; }
+  .sp-hero { grid-template-columns: minmax(0, 1fr) 6.5rem; min-height: 0; padding: 1rem 0.6rem 1.4rem; }
+  .sp-hero-books, .sp-why-scene { display: none; }
+  .sp-hero-copy { padding-left: 0; }
+  .sp-eyebrow-wrap::before, .sp-eyebrow-wrap::after { display: none; }
   .sp-hero-copy { grid-row: 1; grid-column: 1; }
   .sp-hero-mascot { grid-row: 1; grid-column: 2; }
   .sp-hero-momiji { width: 6rem; height: 5rem; }

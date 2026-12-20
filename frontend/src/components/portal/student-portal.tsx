@@ -37,6 +37,7 @@ import { localizeTitle } from "@/lib/i18n/server-text";
 import { plannerSchema, type PlanItem } from "@/lib/planner-schemas";
 import { learningCatalogSchema } from "@/lib/question-bank-schemas";
 import { enrolledSchema, JLPT_TARGETS, studentEmailSchema, studentSchema, type Enrolled } from "@/lib/student-schemas";
+import { MANABI_SENSEI } from "@/lib/brand-assets";
 import { useStudent } from "./student-session";
 
 const BENEFITS: { key: string; icon: LucideIcon }[] = [
@@ -88,13 +89,17 @@ export function StudentPortal() {
 function SenseiHero() {
   const { t } = useI18n();
   return (
-    <section className="sp-card sp-hero" aria-labelledby="sp-hero-title">
-      <MomijiCorner className="sp-hero-momiji" />
+    <section className="sp-card sp-hero sp-why" aria-labelledby="sp-hero-title" data-testid="why-manabi-card">
+      <div className="sp-why-scene">
+        {/* eslint-disable-next-line @next/next/no-img-element -- ilustrasi statis (WebP) */}
+        <img src="/portal/manabi-aisatsu.webp" alt={t("portal.hero.aisatsuAlt")} width={334} height={253} decoding="async" className="sp-why-aisatsu" />
+        <MomijiCorner className="sp-hero-momiji" />
+      </div>
       {/* eslint-disable-next-line @next/next/no-img-element -- ilustrasi statis (WebP) */}
-      <img src="/portal/manabi-books-cap.webp" alt="" width={440} height={381} decoding="async" className="sp-hero-books" />
+      <img src="/portal/manabi-five-books.webp" alt={t("portal.hero.booksAlt")} width={276} height={227} decoding="async" className="sp-hero-books" />
       <div className="sp-hero-copy">
-        <p className="sp-eyebrow">
-          <FlowerDot /> {t("portal.hero.eyebrow")} <FlowerDot pink />
+        <p className="sp-eyebrow-wrap">
+          <span className="sp-eyebrow">{t("portal.hero.eyebrow")}</span>
         </p>
         <h2 id="sp-hero-title" className="sp-hero-title">
           <span className="sp-hero-name">Manabi Sensei</span>
@@ -102,7 +107,7 @@ function SenseiHero() {
           <span className="sp-hero-rest">{t("portal.hero.rest")}</span>
         </h2>
         <span className="sp-hero-rule" aria-hidden>
-          <FlowerDot />
+          <i />
         </span>
         <ul className="sp-benefits">
           {BENEFITS.map(({ key, icon: Icon }) => (
@@ -114,8 +119,8 @@ function SenseiHero() {
         </ul>
       </div>
       <Link href="/tutor" className="sp-hero-mascot" aria-label={t("portal.hero.ask")} data-testid="portal-ask-sensei">
-        {/* eslint-disable-next-line @next/next/no-img-element -- ilustrasi statis kecil (WebP 18 KB) */}
-        <img src="/portal/manabi-sensei-robot.webp" alt={t("portal.hero.mascotAlt")} width={245} height={250} decoding="async" />
+        {/* eslint-disable-next-line @next/next/no-img-element -- ikon resmi Manabi Sensei (lib/brand-assets) */}
+        <img src={MANABI_SENSEI.full} alt={t("portal.hero.mascotAlt")} width={MANABI_SENSEI.fullWidth} height={MANABI_SENSEI.fullHeight} decoding="async" />
       </Link>
       <span className="sp-seigaiha" aria-hidden />
     </section>
@@ -166,7 +171,7 @@ function PortalAccessCard() {
 function CardHead({ title, subtitle, id }: { title: string; subtitle: string; id: string }) {
   return (
     <>
-      <SakuraCorner className="sp-sakura-corner" />
+      <MomijiSprig className="sp-momiji-corner" />
       <div className="sp-login-head">
         <GraduationCap className="sp-login-cap" strokeWidth={1.7} aria-hidden />
         <div>
@@ -492,7 +497,7 @@ function WelcomeStudent() {
   const s = student.status?.signed_in ? student.status.student : null;
   return (
     <section className="sp-card sp-login sp-welcome" aria-labelledby="sp-welcome-title" data-testid="portal-welcome">
-      <SakuraCorner className="sp-sakura-corner" />
+      <MomijiSprig className="sp-momiji-corner" />
       <div className="sp-login-head">
         <GraduationCap className="sp-login-cap" strokeWidth={1.7} aria-hidden />
         <div>
@@ -541,7 +546,7 @@ function Shortcut({ k, href, icon, locked }: { k: string; href: string; icon: Re
   return (
     <Link href={href} className="sp-card sp-shortcut" data-locked={locked || undefined} data-testid={`portal-shortcut-${k}`}
       aria-describedby={locked ? "sp-locked-note" : undefined}>
-      <SakuraCorner className="sp-shortcut-sakura" small />
+      <MomijiSprig className="sp-shortcut-momiji" small />
       <span className="sp-shortcut-icon" aria-hidden>
         {icon}
       </span>
@@ -715,17 +720,6 @@ function Schedule({ authed }: { authed: boolean }) {
 
 /* ------------------------------------------------------------------ ilustrasi (SVG orisinal) */
 
-function FlowerDot({ pink }: { pink?: boolean }) {
-  return (
-    <svg viewBox="0 0 20 20" className={`sp-flower${pink ? " sp-flower-pink" : ""}`} aria-hidden>
-      {[0, 72, 144, 216, 288].map((r) => (
-        <ellipse key={r} cx="10" cy="5" rx="3.2" ry="4.4" transform={`rotate(${r} 10 10)`} fill="currentColor" />
-      ))}
-      <circle cx="10" cy="10" r="2.2" fill="#fff4d6" />
-    </svg>
-  );
-}
-
 const MAPLE =
   "M12 1.5l1.7 4.9 3.9-2.5-1.1 4.7 4.9-.7-3.4 3.6 3.8 2.3-4.9.9.9 3.8-4.1-2.3L12 22.5l-1.7-6.3-4.1 2.3.9-3.8-4.9-.9 3.8-2.3-3.4-3.6 4.9.7-1.1-4.7 3.9 2.5z";
 
@@ -751,31 +745,26 @@ function MomijiCorner({ className }: { className?: string }) {
   );
 }
 
-/** Kuntum sakura di sudut kanan atas kartu. */
-function SakuraCorner({ className, small }: { className?: string; small?: boolean }) {
-  const blooms = small
+/** Ranting momiji kecil di sudut kanan atas kartu (tanpa sakura, kit Why MANABI Refresh). */
+function MomijiSprig({ className, small }: { className?: string; small?: boolean }) {
+  const leaves = small
     ? [
-        { x: 70, y: 4, s: 1 },
-        { x: 50, y: 18, s: 0.7 },
-        { x: 88, y: 26, s: 0.6 },
+        { x: 74, y: 0, s: 0.8, r: 20, c: "#d7261e" },
+        { x: 54, y: 12, s: 0.6, r: -15, c: "#ef5a1f" },
+        { x: 88, y: 22, s: 0.55, r: 40, c: "#f59e1c" },
       ]
     : [
-        { x: 74, y: 4, s: 1.1 },
-        { x: 52, y: 16, s: 0.8 },
-        { x: 90, y: 32, s: 0.75 },
-        { x: 36, y: 4, s: 0.55 },
-        { x: 66, y: 40, s: 0.5 },
+        { x: 78, y: 0, s: 0.95, r: 20, c: "#d7261e" },
+        { x: 56, y: 10, s: 0.7, r: -15, c: "#e8471d" },
+        { x: 90, y: 28, s: 0.65, r: 40, c: "#f06a1c" },
+        { x: 38, y: 2, s: 0.5, r: 10, c: "#c81d24" },
+        { x: 70, y: 36, s: 0.45, r: -30, c: "#f59e1c" },
       ];
   return (
     <svg viewBox="0 0 110 70" className={className} aria-hidden>
-      <path d="M110 6 C88 12 66 20 40 14" stroke="#8a5a52" strokeWidth="1.6" fill="none" strokeLinecap="round" />
-      {blooms.map((b, i) => (
-        <g key={i} transform={`translate(${b.x} ${b.y}) scale(${b.s})`}>
-          {[0, 72, 144, 216, 288].map((r) => (
-            <ellipse key={r} cx="10" cy="4.6" rx="4" ry="5" transform={`rotate(${r} 10 10)`} fill="#f6b9c8" stroke="#e98aa3" strokeWidth="0.6" />
-          ))}
-          <circle cx="10" cy="10" r="2.2" fill="#d94f73" />
-        </g>
+      <path d="M110 6 C88 12 66 20 40 14" stroke="#6b3a2a" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+      {leaves.map((l, i) => (
+        <path key={i} d={MAPLE} fill={l.c} transform={`translate(${l.x} ${l.y}) rotate(${l.r} 12 12) scale(${l.s})`} />
       ))}
     </svg>
   );
