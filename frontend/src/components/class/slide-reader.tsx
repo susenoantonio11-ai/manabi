@@ -123,7 +123,12 @@ export function SlideReader({ text, questionId, explain = true }: { text: string
     if (!supported) return;
     const on = () => setVoicesReady((n) => n + 1);
     window.speechSynthesis.addEventListener("voiceschanged", on);
+    // Sebagian browser (Safari, panel WebKit) mengisi daftar suara belakangan tanpa event voiceschanged:
+    // baca ulang beberapa kali supaya suara laki-laki/perempuan selalu muncul di pilihan.
+    window.speechSynthesis.getVoices();
+    const timers = [100, 500, 1500, 3000, 6000].map((ms) => window.setTimeout(on, ms));
     return () => {
+      timers.forEach((x) => window.clearTimeout(x));
       window.speechSynthesis.removeEventListener("voiceschanged", on);
       window.speechSynthesis.cancel();
     };
