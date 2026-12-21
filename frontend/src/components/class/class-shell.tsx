@@ -18,7 +18,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft, Bookmark, ChevronRight, ClipboardList, FileText, ListTree, MonitorPlay, PanelLeftClose, Plus, UsersRound, X, type LucideIcon } from "lucide-react";
-import { AIVirtualClassBanner, AIVirtualClassroom, lessonJapaneseText, type VirtualFocus } from "@/components/class/ai-virtual-class";
+import { AIVirtualClassBanner, lessonJapaneseText, type VirtualFocus } from "@/components/class/ai-virtual-class";
+import { AIVirtualRoom, type VirtualLesson } from "@/components/class/ai-virtual-room";
 import { CollectZone } from "@/components/collect/collect-provider";
 import { ChatDockContext, type ChatDockMode } from "@/components/class/sensei-chat";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
@@ -87,6 +88,7 @@ export function ClassShell({
   footer,
   collectModule = "other",
   virtualClass = true,
+  virtualLesson = null,
 }: {
   backFallback: string;
   crumbs: { label: string; href?: string }[];
@@ -109,6 +111,8 @@ export function ClassShell({
   collectModule?: "reading" | "practice" | "other";
   /** AI Virtual Classroom (banner + tab New + ruang kelas virtual). Default tampil di semua halaman kelas. */
   virtualClass?: boolean;
+  /** Data pelajaran aktif untuk papan tulis dan Panel Pembelajaran ruang kelas virtual (opsional). */
+  virtualLesson?: VirtualLesson | null;
 }) {
   const { t } = useI18n();
   const [hidden, setHidden] = useState(false);
@@ -118,12 +122,21 @@ export function ClassShell({
   // AI Virtual Classroom: teks Jepang materi yang sedang dibuka diambil saat masuk kelas, lalu ditulis di papan.
   const [virtual, setVirtual] = useState<{ text: string; focus: VirtualFocus } | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  // Ruang kelas butuh lebar: Roadmap disembunyikan sementara saat masuk, dikembalikan seperti semula saat keluar.
+  const roadmapBefore = useRef(false);
   const enterVirtual = (focus: VirtualFocus = "board") => {
+    if (!virtual) {
+      roadmapBefore.current = hidden;
+      setHidden(true);
+    }
     setVirtual((cur) => ({ text: cur ? cur.text : lessonJapaneseText(panelRef.current), focus }));
-    if (focus === "dialog" && tools.some((x) => x.id === "chat")) setChatOpen(true);
+  };
+  const exitVirtual = () => {
+    if (virtual) setHidden(roadmapBefore.current);
+    setVirtual(null);
   };
   const pickTab = (id: string) => {
-    setVirtual(null);
+    exitVirtual();
     onTab(id);
   };
 
@@ -228,7 +241,7 @@ export function ClassShell({
       </section>
 
       {virtualClass && (
-        <AIVirtualClassBanner open={!!virtual} onEnter={enterVirtual} onExit={() => setVirtual(null)} />
+        <AIVirtualClassBanner open={!!virtual} onEnter={enterVirtual} onExit={exitVirtual} />
       )}
 
       <section
@@ -297,12 +310,15 @@ export function ClassShell({
           <CollectZone source={{ module: collectModule, label: title }}>
             {virtual ? (
               <div role="tabpanel" data-testid="class-panel-virtual">
-                <AIVirtualClassroom
+                <AIVirtualRoom
+                  classTitle={title}
+                  lesson={virtualLesson}
                   lessonText={virtual.text}
                   focus={virtual.focus}
-                  onDialog={chatTool ? () => setChatOpen(true) : null}
+                  progress={progress}
+                  materialsNode={tools.find((x) => x.id === "materials")?.content ?? null}
                   onPractice={tabs.some((x) => x.id === "practice") ? () => pickTab("practice") : null}
-                  onExit={() => setVirtual(null)}
+                  onExit={exitVirtual}
                 />
               </div>
             ) : (

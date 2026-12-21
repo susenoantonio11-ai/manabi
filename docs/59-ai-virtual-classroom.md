@@ -22,3 +22,26 @@ menambah desain (tidak mengubah atau menghapus fitur lain), memakai avatar live 
   aset = bingkai potret kiri (x 0-940 dari 1448 px) dari gambar asli, LIVE dan name tag tetap. srcset native + setengah.
 - Teks hitam, merah hanya aksen. Label ikut language switcher (`virtualClass.*` di locales).
 - Komponen: `components/class/ai-virtual-class.tsx`, gaya `.avc-*` dan `.mcl-tab-virtual` di globals.css.
+
+## Tahap 2: environment ruang kelas (user 2026-12-21, kit ~/Downloads/MANABI_AI_Virtual_Classroom_E2E_Kit)
+Komponen `components/class/ai-virtual-room.tsx`, gaya `.avr-*`. Tetap di dalam ClassShell, jadi kolom kanan 4 alat dan
+kartu Learning Progress selalu tampil (aturan user). Roadmap disembunyikan sementara saat masuk dan dikembalikan saat keluar.
+- Kepala: lambang `ManabiLogo` resmi (nama + tagline tidak diubah) + "Virtual Classroom", judul pelajaran, timer sesi
+  nyata, status AI dari `/ai/status`, status "Video belum aktif", Pengaturan, Keluar Kelas.
+- Tab: Papan Tulis, Video (Jitsi), Materi, Latihan, Kuis, Catatan (catatan hanya di perangkat).
+- Ubin avatar (tanpa tangan) dengan status Siap/Mendengarkan/Berpikir/Suara aktif/AI belum aktif. Saat bicara hanya
+  gerak halus + gelombang suara; TIDAK ada lip-sync dan UI tidak mengklaimnya.
+- Papan tulis hijau: `virtualLesson.board` dari halaman kelas (Grammar: pola aktif Grammar Library, rumus, contoh dengan
+  furigana token). Halaman lain: teks Jepang materi yang dibuka lewat SlideReader. Mode coret bebas lokal.
+  Bacakan papan (TTS perangkat), "Sensei, jelaskan" (AI Tutor).
+- Panel kanan: Team Sensei (AI Tutor `/ai/tutor/messages`, satu percakapan), Transkrip (yang dibacakan dan pertanyaan
+  suara), Peserta (Anda + AI Manabi Sensei).
+- Mikrofon: pengenalan suara browser (Web Speech) setelah persetujuan tertulis, teks dikirim ke AI Tutor, jawaban
+  dibacakan. Barge-in: menekan mikrofon menghentikan suara Sensei. AI mati = tombol nonaktif + pesan jujur.
+- Panel Pembelajaran 4 kartu (Tujuan dari data pola, Materi Kelas, Latihan Cepat = PatternDrill soal Question Bank,
+  Progress dari progres kelas + jumlah status pola), hide/unhide di sessionStorage tanpa mereset papan.
+- Toolbar: Mikrofon, Kamera dan Bagikan Layar (nonaktif, server Jitsi belum ada), Whiteboard, Angkat Tangan, Chat,
+  Pengaturan (bahasa mikrofon/suara, bacakan jawaban), Layar Penuh (Fullscreen API).
+- Belum dikerjakan (butuh infrastruktur, sesuai kit): Jitsi Meet self-hosted + JWT room, AI voice gateway di server,
+  avatar lip-sync, transkrip tersimpan di server. Papan tulis hijau memakai teks kapur terang (pengecualian aturan teks
+  hitam karena latar gelap), tanpa merah.
