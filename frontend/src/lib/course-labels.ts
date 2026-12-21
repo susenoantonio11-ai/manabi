@@ -6,3 +6,6 @@
  */
 export const COURSE_LABEL_JFT = "Persiapan & Simulasi Ujian JFT";
 export const COURSE_LABEL_JLPT = "Persiapan & Simulasi Ujian JLPT";
+/** Baris bahasa Jepang di bawah nama program (kartu Course dan banner), padanan label di atas. */
+export const COURSE_LABEL_JFT_JA = "JFT 試験対策・模擬試験";
+export const COURSE_LABEL_JLPT_JA = "JLPT 試験対策・模擬試験";
