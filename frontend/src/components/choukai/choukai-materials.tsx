@@ -16,7 +16,7 @@ import {
   Timer,
 } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
-import { SceneBackdrop } from "@/components/theme/scene-backdrop";
+import { ClassBackButton } from "@/components/class/class-shell";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -34,6 +34,7 @@ import {
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { cn } from "@/lib/utils";
 import { ClipPlayerBar } from "./clip-player-bar";
+import { choukaiLearnClass, inBand, isStarted, saveChoukaiLevel, type DurationBand } from "./choukai-eco-data";
 import { useClipPlayer, type Clip } from "./use-clip-player";
 
 /** Petunjuk standar lembar 聴解 JLPT (dipakai bila paket tidak membawa petunjuknya sendiri). */
@@ -44,8 +45,10 @@ const minutes = (s: number | null) => (s ? Math.max(1, Math.round(s / 60)) : nul
 const pct = (x: number | null) => (x == null ? "–" : `${Math.round(x * 100)}%`);
 
 /**
- * Listening Studio (Learning Center → Choukai). Learner hanya MEMBACA paket listening yang sudah dipublish dari
- * Question Bank: katalog, workspace (audio asli, petunjuk, navigasi Mondai), lalu Learning Mode / Exam Mode.
+ * Choukai Learning (/practice/choukai/learning), daftar materi ekosistem Choukai (mockup 02_Choukai_Learning_Library).
+ * Learner hanya MEMBACA paket listening yang sudah dipublish dari Question Bank: daftar dengan filter (level, sumber,
+ * durasi, cari), tab Audio & Materi / Riwayat, lalu workspace (audio asli, petunjuk, navigasi Mondai) dengan tombol ke
+ * kelas Choukai Learning (ClassShell), Learning Mode, dan Exam Mode.
  * Tidak ada upload, pilihan audio, deteksi, review, atau publish di sini: semua itu ada di Content Studio (admin).
  */
 export function ChoukaiMaterials() {
@@ -61,6 +64,19 @@ export function ChoukaiMaterials() {
   // ?level=N dari JLPT Hub (/course/jlpt) langsung menyaring daftar materi
   const [level, setLevel] = useState(() => (/^[1-5]$/.test(params.get("level") ?? "") ? params.get("level")! : ""));
   const [q, setQ] = useState("");
+  const [source, setSource] = useState("");
+  const [band, setBand] = useState<DurationBand>("");
+  const view = params.get("view") === "history" ? "history" : "all";
+  const setView = (v: "all" | "history") => {
+    const next = new URLSearchParams(params.toString());
+    if (v === "history") next.set("view", "history");
+    else next.delete("view");
+    router.replace(`${pathname}?${next}`, { scroll: false });
+  };
+  const sources = useMemo(
+    () => [...new Set((items ?? []).map((it) => it.source_label).filter((x): x is string => !!x))].sort(),
+    [items],
+  );
 
   useEffect(() => {
     api("/choukai/catalog", catalogSchema)
@@ -79,23 +95,58 @@ export function ChoukaiMaterials() {
     return (items ?? []).filter(
       (it) =>
         (!level || String(it.jlpt_level) === level) &&
+        (view !== "history" || isStarted(it)) &&
+        (!source || it.source_label === source) &&
+        inBand(it.total_duration, band) &&
         (!needle ||
           it.title.toLowerCase().includes(needle) ||
           (it.source_label ?? "").toLowerCase().includes(needle) ||
           (it.description ?? "").toLowerCase().includes(needle)),
     );
-  }, [items, level, q]);
+  }, [items, level, q, view, source, band]);
 
   const activeId = selected && items?.some((x) => x.id === selected) ? selected : (shown[0]?.id ?? items?.[0]?.id ?? null);
   const [picked, setPicked] = useState(false);
   const select = (id: string) => {
     setPicked(true);
-    router.replace(`${pathname}?material=${id}`, { scroll: false });
+    const next = new URLSearchParams(params.toString());
+    next.set("material", id);
+    router.replace(`${pathname}?${next}`, { scroll: false });
   };
 
   return (
-    <div className="manabi-glass manabi-omatsuri relative" data-testid="choukai-materials">
-      <SceneBackdrop theme="fuji-temple" />
+    <div className="mcl-scope dk-scope ck-scope ck-library" data-testid="choukai-materials">
+      <div className="mcl-crumbs">
+        <ClassBackButton fallback="/practice/choukai" />
+        <nav aria-label="Breadcrumb" className="mcl-crumb-list">
+          <Link href="/practice">Learning Center</Link>
+          <span aria-hidden>›</span>
+          <Link href="/practice/choukai">
+            Choukai <span lang="ja">(聴解)</span>
+          </Link>
+          <span aria-hidden>›</span>
+          <strong aria-current="page">{t("choukaiEco.learnTitle")}</strong>
+        </nav>
+      </div>
+      <header className="ck-libhead">
+        <span className="ck-libhead__icon" aria-hidden>
+          <Headphones className="size-7" />
+        </span>
+        <div>
+          <h1>{t("choukaiEco.learnTitle")}</h1>
+          <p>{t("choukaiEco.libraryDesc")}</p>
+        </div>
+      </header>
+      <div className="ck-viewtabs" role="tablist" aria-label={t("choukaiEco.learnTitle")}>
+        <button type="button" role="tab" aria-selected={view === "all"} className={view === "all" ? "is-on" : undefined}
+          onClick={() => setView("all")} data-testid="choukai-view-all">
+          <Headphones className="size-4" aria-hidden /> {t("choukaiEco.viewAll")}
+        </button>
+        <button type="button" role="tab" aria-selected={view === "history"} className={view === "history" ? "is-on" : undefined}
+          onClick={() => setView("history")} data-testid="choukai-view-history">
+          <Clock3 className="size-4" aria-hidden /> {t("choukaiEco.viewHistory")}
+        </button>
+      </div>
       {error && (
         <Alert variant="destructive" className="mb-4">
           <AlertDescription>{error}</AlertDescription>
@@ -123,7 +174,7 @@ export function ChoukaiMaterials() {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
           <Card className="rounded-3xl">
             <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
               <CardTitle className="flex items-center gap-2">
@@ -132,8 +183,23 @@ export function ChoukaiMaterials() {
               <Badge variant="secondary" data-testid="choukai-total">{t("lst.total", { n: items.length })}</Badge>
             </CardHeader>
             <CardContent className="space-y-3">
-              <div className="grid gap-2 sm:grid-cols-[11rem_minmax(0,1fr)]">
-                <NativeSelect aria-label={t("lst.level")} value={level} onChange={(e) => setLevel(e.target.value)} data-testid="choukai-level">
+              <div className="grid gap-2 sm:grid-cols-3">
+                <NativeSelect aria-label={t("choukaiEco.source")} value={source} onChange={(e) => setSource(e.target.value)} data-testid="choukai-source">
+                  <option value="">{t("choukaiEco.allSources")}</option>
+                  {sources.map((x) => (
+                    <option key={x} value={x}>{x}</option>
+                  ))}
+                </NativeSelect>
+                <NativeSelect aria-label={t("choukaiEco.duration")} value={band} onChange={(e) => setBand(e.target.value as DurationBand)} data-testid="choukai-duration">
+                  <option value="">{t("choukaiEco.allDurations")}</option>
+                  <option value="short">{t("choukaiEco.durShort")}</option>
+                  <option value="medium">{t("choukaiEco.durMedium")}</option>
+                  <option value="long">{t("choukaiEco.durLong")}</option>
+                </NativeSelect>
+                <NativeSelect aria-label={t("lst.level")} value={level} onChange={(e) => {
+                  setLevel(e.target.value);
+                  if (e.target.value) saveChoukaiLevel(Number(e.target.value) as 1 | 2 | 3 | 4 | 5);
+                }} data-testid="choukai-level">
                   <option value="">{t("lst.allLevels")}</option>
                   {[1, 2, 3, 4, 5].map((l) => (
                     <option key={l} value={l} disabled={!levels[String(l)]}>
@@ -141,12 +207,16 @@ export function ChoukaiMaterials() {
                     </option>
                   ))}
                 </NativeSelect>
-                <div className="relative">
+              </div>
+              <div className="relative">
                   <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" aria-hidden />
                   <Input className="pl-9" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("lst.search")} aria-label={t("lst.search")} maxLength={80} />
-                </div>
               </div>
-              {shown.length === 0 && <p className="text-muted-foreground py-6 text-center text-sm">{t("lst.noMatch")}</p>}
+              {shown.length === 0 && (
+                <p className="text-muted-foreground py-6 text-center text-sm" role="status">
+                  {view === "history" ? t("choukaiEco.historyEmpty") : t("lst.noMatch")}
+                </p>
+              )}
               <ul className="space-y-2.5" aria-label={t("lst.listTitle")}>
                 {shown.map((it) => (
                   <li key={it.id}>
@@ -362,6 +432,9 @@ function Workspace({ id, reveal }: { id: string; reveal: boolean }) {
           )}
         </section>
 
+        <Link href={choukaiLearnClass(m.id, question)} className="dk-btn w-full justify-center" data-testid="choukai-class-link">
+          <BookOpen className="size-4" aria-hidden /> {t("choukaiEco.openClass")} <ChevronRight className="size-4" aria-hidden />
+        </Link>
         <div className="grid gap-3 sm:grid-cols-2">
           <Link
             href={`/practice/choukai/${m.id}/learn`}

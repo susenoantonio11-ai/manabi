@@ -331,7 +331,7 @@ export type PdfExtraction = z.infer<typeof pdfExtractionSchema>;
 /** Rute: learner = Listening Studio di Learning Center; admin = editor di Content Studio. */
 export const CHOUKAI_ADMIN = "/resources/content-studio/choukai";
 export const choukaiAdminPath = (id: string, studio = false) => `${CHOUKAI_ADMIN}/${id}${studio ? "/studio" : ""}`;
-export const choukaiLearnerPath = (id: string) => `/practice/choukai?material=${id}`;
+export const choukaiLearnerPath = (id: string) => `/practice/choukai/learning?material=${id}`;
 
 export const catalogItemSchema = z.object({
   id: z.string(),
