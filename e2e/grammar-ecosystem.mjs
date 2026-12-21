@@ -46,7 +46,7 @@ await page.waitForSelector("[data-testid=class-roadmap]");
 ok(await page.locator("[data-testid=grammar-point-row][aria-current=step]").count() === 1, "pola aktif tetap terpilih");
 await page.click("[data-testid=grammar-status-familiar]");
 await page.waitForSelector("[data-testid=grammar-status-familiar][aria-checked=true]");
-const id = new URL(page.url()).searchParams.get("point") ?? (await (await page.request.get(`${B}/api/v1/grammar?level=${LEVEL}`)).json()).find((g) => g.pattern === first)?.id;
+const id = new URL(page.url()).searchParams.get("point") ?? (await (await page.request.get(`${B}/api/v1/grammar?level=${LEVEL}`)).json()).find((g) => first.startsWith(g.pattern))?.id;
 const st = (await (await page.request.get(`${B}/api/v1/grammar/${id}`)).json()).state;
 ok(st.status === "familiar" && st.last_studied_at, "status belajar tersimpan di backend");
 await page.click("[data-testid=grammar-furigana]");

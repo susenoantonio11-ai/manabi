@@ -13,7 +13,7 @@
  */
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   BookOpenText,
   ChevronLeft,
@@ -21,6 +21,10 @@ import {
   CircleCheck,
   CircleDot,
   FileUp,
+  GitCompareArrows,
+  Languages,
+  ListTree,
+  MessageSquareText,
   LayoutList,
   Library,
   PlayCircle,
@@ -100,6 +104,30 @@ export function GrammarLearnClass() {
   const d = detail?.data ?? null;
 
   const [expanded, setExpanded] = useState<Record<number, boolean>>({});
+  const [showTr, setShowTr] = useState(true);
+  /** Audio Reader (TTS) bawaan browser: membaca semua contoh kalimat berurutan, gratis, tanpa server. */
+  const [speaking, setSpeaking] = useState<number | null>(null);
+  const stopAll = useCallback(() => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
+    setSpeaking(null);
+  }, []);
+  const readAll = (lines: string[]) => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window) || !lines.length) return;
+    const synth = window.speechSynthesis;
+    synth.cancel();
+    const voice = synth.getVoices().find((v) => v.lang.toLowerCase().startsWith("ja"));
+    lines.forEach((line, i) => {
+      const u = new SpeechSynthesisUtterance(line);
+      u.lang = "ja-JP";
+      if (voice) u.voice = voice;
+      u.onstart = () => setSpeaking(i);
+      u.onend = () => i === lines.length - 1 && setSpeaking(null);
+      u.onerror = () => setSpeaking(null);
+      synth.speak(u);
+    });
+    setSpeaking(0);
+  };
+  useEffect(() => stopAll, [current?.id, stopAll]);
   const [furigana, setFurigana] = useState(true);
   useEffect(() => {
     try {
@@ -163,8 +191,16 @@ export function GrammarLearnClass() {
   const roadmap = (
     <div data-testid="grammar-roadmap">
       <div className="mcl-foundation">
-        <strong>Grammar {lvl}</strong>
+        <strong>{t(k("grammarEco.programTitle"), { level: lvl })}</strong>
         <span>{t(k("grammarEco.learnTitle"))}</span>
+        <div className="gr-classprog" data-testid="grammar-class-progress">
+          <span>
+            {t(k("grammarEco.classProgress"))} <b>{items.length ? Math.round((understood / items.length) * 100) : 0}%</b>
+          </span>
+          <span className="dk-meter dk-meter--sm" aria-hidden>
+            <i style={{ width: `${items.length ? Math.round((understood / items.length) * 100) : 0}%` }} />
+          </span>
+        </div>
         <div className="dk-roadmap-levels" role="radiogroup" aria-label={t(k("grammarEco.pickLevel"))}>
           {LEVELS.map((l) => (
             <button
@@ -201,10 +237,10 @@ export function GrammarLearnClass() {
                 {done ? <CircleCheck className="size-3" /> : <ChevronRight className="size-3" />}
               </span>
               <div>
-                <b>{t(k("grammarEco.moduleN"), { n: g.index })}</b>
-                <small>
-                  {groupLabel(g)} · {g.items.length}
-                </small>
+                <b>
+                  {t(k("grammarEco.moduleN"), { n: String(g.index).padStart(2, "0") })}: {groupLabel(g)}
+                </b>
+                <small>{t(k("grammarEco.patternsN"), { n: g.items.length })}</small>
               </div>
               <ChevronRight className="mcl-chev size-4" aria-hidden />
             </button>
@@ -230,8 +266,10 @@ export function GrammarLearnClass() {
                       <span className="mcl-dot" aria-hidden />
                     )}
                     <span>
-                      <b lang="ja">{x.pattern}</b>
-                      <small>{meaning(x).slice(0, 30)}</small>
+                      <b>{t(k("grammarEco.meetingN"), { n: g.items.indexOf(x) + 1 })}</b>
+                      <small>
+                        <span lang="ja">{x.pattern}</span> · {meaning(x).slice(0, 24)}
+                      </small>
                     </span>
                   </button>
                 );
@@ -291,111 +329,157 @@ export function GrammarLearnClass() {
       </div>
     ) : null;
 
+  const tr = (ex: { id: string; en: string }) => (locale === "id" ? ex.id || ex.en : ex.en || ex.id);
+  const target = d ? d.pattern.replace(/^[～〜~]+/, "").split(/[／/（(・]/)[0].trim() || null : null;
+  const sec = (icon: ReactNode, title: string, id?: string) => (
+    <h3 className="gr-sec" id={id}>
+      <span className="gr-sec__icon" aria-hidden>
+        {icon}
+      </span>
+      {title}
+    </h3>
+  );
+
   const classTab =
     notReady ??
     (d && (
       <div className="gr-lesson" data-testid="grammar-lesson">
         <div className="dk-practice__head">
           <h3>
-            {groupLabel(group ?? { index: 1, name: "" })} <span className="dk-tag">JLPT {lvl}</span>
+            {t(k("grammarEco.meetingN"), { n: (group?.items.indexOf(current!) ?? 0) + 1 })} ·{" "}
+            {groupLabel(group ?? { index: 1, name: "" })} <span className="dk-tag">{lvl}</span>
           </h3>
           {nav}
         </div>
 
         <section className="gr-pattern">
           <div className="gr-pattern__main">
-            <span className="dk-tag">{t(k("grammarEco.patternTag"))}</span>
+            <span className="gr-pill">
+              <BookOpenText className="size-3.5" aria-hidden /> {t(k("grammarEco.patternTag"))}
+            </span>
             <h2 lang="ja" data-testid="grammar-pattern">
               {d.pattern}
+              {d.romaji && <span className="gr-pattern__romaji"> ({d.romaji})</span>}
             </h2>
-            <p lang="ja" className="gr-pattern__reading">
-              {d.reading}
-              {d.romaji && <span> · {d.romaji}</span>}
-            </p>
             <p className="gr-pattern__meaning" data-testid="grammar-meaning">
               {meaning(d)}
             </p>
-          </div>
-          <div className="gr-pattern__actions">
-            <button type="button" className="mcl-outline-btn" onClick={() => speakJa(d.reading || d.pattern)}>
-              <Volume2 className="size-4" aria-hidden /> {t(k("grammarEco.listen"))}
-            </button>
-            <button
-              type="button"
-              className={`mcl-outline-btn${d.state.favorite ? " is-on" : ""}`}
-              aria-pressed={d.state.favorite}
-              onClick={() => void saveState({ favorite: !d.state.favorite })}
-              data-testid="grammar-favorite"
-            >
-              <Star className="size-4" aria-hidden /> {t(k(d.state.favorite ? "grammarEco.favorited" : "grammarEco.favorite"))}
-            </button>
-            <button type="button" className="mcl-outline-btn" aria-pressed={furigana} onClick={toggleFurigana} data-testid="grammar-furigana">
-              {t(k("grammarEco.furigana"))}: {furigana ? "ON" : "OFF"}
-            </button>
-          </div>
-        </section>
-
-        <section className="gr-formula">
-          <div>
-            <h4>{t(k("grammarEco.formation"))}</h4>
-            <p lang="ja" data-testid="grammar-formation">
-              {d.formation || "—"}
-            </p>
-          </div>
-          {d.connections && (
-            <div>
-              <h4>{t(k("grammarEco.connections"))}</h4>
-              <p lang="ja">{d.connections}</p>
+            {explanation && <p className="gr-pattern__explain">{explanation}</p>}
+            <div className="gr-pattern__actions">
+              <button type="button" className="mcl-outline-btn" onClick={() => speakJa(d.reading || d.pattern)}>
+                <Volume2 className="size-4" aria-hidden /> {t(k("grammarEco.listen"))}
+              </button>
+              <button
+                type="button"
+                className={`mcl-outline-btn${d.state.favorite ? " is-on" : ""}`}
+                aria-pressed={d.state.favorite}
+                onClick={() => void saveState({ favorite: !d.state.favorite })}
+                data-testid="grammar-favorite"
+              >
+                <Star className="size-4" aria-hidden /> {t(k(d.state.favorite ? "grammarEco.favorited" : "grammarEco.favorite"))}
+              </button>
             </div>
-          )}
+          </div>
+          <aside className="gr-info" aria-label={t(k("grammarEco.info"))}>
+            <h4>{t(k("grammarEco.info"))}</h4>
+            <dl>
+              <div>
+                <dt>{t(k("grammarEco.levelLabel"))}</dt>
+                <dd>{lvl}</dd>
+              </div>
+              {d.category && (
+                <div>
+                  <dt>{t(k("grammarEco.categoryLabel"))}</dt>
+                  <dd>{d.category}</dd>
+                </div>
+              )}
+              {d.formality && (
+                <div>
+                  <dt>{t(k("grammarEco.formality"))}</dt>
+                  <dd>{d.formality}</dd>
+                </div>
+              )}
+              <div>
+                <dt>{t(k("grammarEco.status"))}</dt>
+                <dd>{STATUS_LABEL[d.state.status]}</dd>
+              </div>
+            </dl>
+          </aside>
         </section>
 
-        {field(t(k("grammarEco.explanation")), explanation)}
-        <div className="gr-fields">
-          {field(t(k("grammarEco.nuance")), d.nuance)}
-          {field(t(k("grammarEco.formality")), d.formality)}
-          {field(t(k("grammarEco.usage")), d.usage_notes)}
-        </div>
+        <section aria-labelledby="gr-formula-title">
+          {sec(<ListTree className="size-4" />, t(k("grammarEco.formation")), "gr-formula-title")}
+          <div className="gr-formula">
+            <div className="gr-formula__box">
+              <p lang="ja" data-testid="grammar-formation">
+                {d.formation || "—"}
+              </p>
+              {d.connections && (
+                <p className="gr-formula__conn">
+                  <b>{t(k("grammarEco.connections"))}:</b> <span lang="ja">{d.connections}</span>
+                </p>
+              )}
+            </div>
+            <dl className="gr-formula__side">
+              <div>
+                <dt>{t(k("grammarEco.meaning"))}:</dt>
+                <dd>{meaning(d)}</dd>
+              </div>
+              {d.category && (
+                <div>
+                  <dt>{t(k("grammarEco.kind"))}:</dt>
+                  <dd>{d.category}</dd>
+                </div>
+              )}
+            </dl>
+          </div>
+        </section>
 
         <section className="gr-examples" aria-labelledby="gr-ex-title">
-          <h4 id="gr-ex-title">{t(k("grammarEco.examples"))}</h4>
+          {sec(<MessageSquareText className="size-4" />, t(k("grammarEco.examples")), "gr-ex-title")}
           {d.examples.length === 0 ? (
             <p className="mcl-note">{t(k("grammarEco.noExamples"))}</p>
           ) : (
             <ol>
               {d.examples.map((ex, i) => (
-                <li key={i} className="gr-example" data-testid="grammar-example">
-                  <button type="button" className="dk-icon-btn" onClick={() => speakJa(ex.ja)} aria-label={t(k("grammarEco.listen"))}>
-                    <Volume2 className="size-4" aria-hidden />
-                  </button>
+                <li key={i} className={`gr-example${speaking === i ? " is-speaking" : ""}`} data-testid="grammar-example">
+                  <Volume2 className="gr-example__icon size-4" aria-hidden />
                   <div>
                     {furigana && ex.tokens.length ? (
-                      <FuriganaText tokens={ex.tokens} className="gr-example__ja" />
+                      <FuriganaText tokens={ex.tokens} target={target} overlap className="gr-example__ja" />
                     ) : (
                       <p lang="ja" className="gr-example__ja">
                         {ex.ja}
                       </p>
                     )}
-                    {(locale === "id" ? ex.id || ex.en : ex.en || ex.id) && (
+                    {showTr && tr(ex) && (
                       <p className="gr-example__tr" data-collect-ignore>
-                        {locale === "id" ? ex.id || ex.en : ex.en || ex.id}
+                        {tr(ex)}
                       </p>
                     )}
                   </div>
+                  <button type="button" className="gr-play" onClick={() => speakJa(ex.ja)} aria-label={t(k("grammarEco.listen"))}>
+                    <PlayCircle className="size-5" aria-hidden />
+                  </button>
                 </li>
               ))}
             </ol>
           )}
         </section>
 
+        <div className="gr-fields">
+          {field(t(k("grammarEco.nuance")), d.nuance)}
+          {field(t(k("grammarEco.usage")), d.usage_notes)}
+        </div>
+
         {d.similar.length > 0 && (
-          <section className="gr-field">
-            <h4>{t(k("grammarEco.similar"))}</h4>
+          <section>
+            {sec(<GitCompareArrows className="size-4" />, t(k("grammarEco.similar")))}
             <ul className="gr-similar">
-              {d.similar.map((s) => (
-                <li key={s.pattern}>
-                  <b lang="ja">{s.pattern}</b>
-                  <span>{s.difference_id}</span>
+              {d.similar.map((x) => (
+                <li key={x.pattern}>
+                  <b lang="ja">{x.pattern}</b>
+                  <span>{x.difference_id}</span>
                 </li>
               ))}
             </ul>
@@ -427,17 +511,17 @@ export function GrammarLearnClass() {
         <section className="gr-status" aria-label={t(k("grammarEco.status"))}>
           <h4>{t(k("grammarEco.status"))}</h4>
           <div className="dk-roadmap-levels" role="radiogroup" aria-label={t(k("grammarEco.status"))}>
-            {STATUSES.map((s) => (
+            {STATUSES.map((st) => (
               <button
-                key={s}
+                key={st}
                 type="button"
                 role="radio"
-                aria-checked={d.state.status === s}
-                className={`dk-level${d.state.status === s ? " is-on" : ""}`}
-                onClick={() => void saveState({ status: s })}
-                data-testid={`grammar-status-${s}`}
+                aria-checked={d.state.status === st}
+                className={`dk-level${d.state.status === st ? " is-on" : ""}`}
+                onClick={() => void saveState({ status: st })}
+                data-testid={`grammar-status-${st}`}
               >
-                {STATUS_LABEL[s]}
+                {STATUS_LABEL[st]}
               </button>
             ))}
           </div>
@@ -449,10 +533,31 @@ export function GrammarLearnClass() {
           <p className="dk-muted">{t(k("grammarEco.levelEstimate"))}</p>
           {d.sources.length > 0 && (
             <p className="dk-muted">
-              {t(k("grammarEco.source"))}: {d.sources.map((s) => `${s.filename}${s.page ? ` p.${s.page}` : ""}`).join(", ")}
+              {t(k("grammarEco.source"))}: {d.sources.map((x) => `${x.filename}${x.page ? ` p.${x.page}` : ""}`).join(", ")}
             </p>
           )}
         </section>
+
+        <div className="gr-toolbar" role="toolbar" aria-label={t(k("grammarEco.toolbar"))} data-testid="grammar-toolbar">
+          <button type="button" className={`gr-tool${furigana ? " is-on" : ""}`} aria-pressed={furigana} onClick={toggleFurigana} data-testid="grammar-furigana">
+            <span lang="ja">あ</span> {t(k("grammarEco.furigana"))}
+          </button>
+          <button type="button" className={`gr-tool${showTr ? " is-on" : ""}`} aria-pressed={showTr} onClick={() => setShowTr((v) => !v)} data-testid="grammar-translation">
+            <Languages className="size-4" aria-hidden /> {t(k("grammarEco.translationToggle"))}
+          </button>
+          <button
+            type="button"
+            className={`gr-tool${speaking !== null ? " is-on" : ""}`}
+            aria-pressed={speaking !== null}
+            onClick={() => (speaking !== null ? stopAll() : readAll(d.examples.map((e) => e.ja)))}
+            disabled={!d.examples.length}
+            data-testid="grammar-read-all"
+          >
+            <Volume2 className="size-4" aria-hidden /> {speaking !== null ? t(k("grammarEco.stop")) : t(k("grammarEco.readAll"))}
+          </button>
+          <span className="gr-toolbar__spacer" />
+          {nav}
+        </div>
         <div className="mcl-actions">
           <button type="button" className="mcl-outline-btn" onClick={() => setParam({ tab: "practice" })}>
             {t(k("grammarEco.drillTitle"))}
@@ -578,18 +683,20 @@ export function GrammarLearnClass() {
         { label: "Learning Center", href: "/practice" },
         { label: "Grammar (文法)", href: "/grammar" },
         { label: "Grammar Learning" },
-        { label: `JLPT ${lvl}` },
+        { label: lvl },
       ]}
-      eyebrow={`MANABI GRAMMAR · JLPT ${lvl}`}
+      eyebrow={`MANABI GRAMMAR · ${lvl}`}
       title={`${t(k("grammarEco.learnClassTitle"))} – JLPT ${lvl}`}
       titleJa="文法"
       subtitle={
         <>
-          {group ? groupLabel(group) : t(k("grammarEco.learnSub"))}
-          {d && (
+          {group
+            ? `${t(k("grammarEco.moduleN"), { n: String(group.index).padStart(2, "0") })}: ${groupLabel(group)}`
+            : t(k("grammarEco.learnSub"))}
+          {d && current && group && (
             <>
               <span className="mcl-sep">|</span>
-              <span lang="ja">{d.pattern}</span>
+              {t(k("grammarEco.meetingN"), { n: group.items.indexOf(current) + 1 })} – <span lang="ja">{d.pattern}</span>
             </>
           )}
         </>

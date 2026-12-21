@@ -145,6 +145,9 @@ class SessionItem(BaseModel):
     audio_end_ms: int | None = None
     image_asset_id: uuid.UUID | None = None
     transcript_ja: str | None = None  # skrip audio, hanya setelah jawaban dibuka
+    # Sumber materi soal (Learning Material atau koleksi Question Bank), untuk Roadmap Kelas per sumber
+    source_id: uuid.UUID | None = None
+    source_title: str | None = None
 
 
 class SessionBrief(BaseModel):

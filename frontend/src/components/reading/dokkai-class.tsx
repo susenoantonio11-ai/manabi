@@ -27,6 +27,10 @@ import {
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
 import { SenseiChat } from "@/components/class/sensei-chat";
 import { SlideReader } from "@/components/class/slide-reader";
+import {
+  RoadmapSource,
+  groupBySource,
+} from "@/components/class/roadmap-source";
 import { useAuth } from "@/components/auth/auth-provider";
 import { ApiError, api } from "@/lib/api";
 import { MANABI_SENSEI } from "@/lib/brand-assets";
@@ -64,7 +68,13 @@ function groupItems(items: SessionItem[]): Group[] {
   for (const it of items) {
     const last = out[out.length - 1];
     const p = it.passage_ja?.trim() || null;
-    if (last && p && last.passage === p) last.items.push(it);
+    if (
+      last &&
+      p &&
+      last.passage === p &&
+      last.items[0].source_id === it.source_id
+    )
+      last.items.push(it);
     else out.push({ index: out.length + 1, passage: p, items: [it] });
   }
   return out;
@@ -191,6 +201,16 @@ export function DokkaiClass() {
   const [busy, setBusy] = useState(false);
   /** Grup bacaan di roadmap yang dibuka/ditutup (default: hanya grup yang sedang aktif yang terbuka). */
   const [expanded, setExpanded] = useState<Record<number, boolean>>({});
+  /** Roadmap per sumber materi (user 2026-12-21): satu entri per sumber, default hanya sumber aktif terbuka. */
+  const sources = useMemo(
+    () =>
+      groupBySource(groups, (g) => ({
+        id: g.items[0]?.source_id,
+        title: g.items[0]?.source_title,
+      })),
+    [groups],
+  );
+  const [srcOpen, setSrcOpen] = useState<Record<string, boolean>>({});
   const [answerError, setAnswerError] = useState<string | null>(null);
   async function answer(optionId: string) {
     if (!session || !item || busy || item.answer) return;
@@ -374,67 +394,95 @@ export function DokkaiClass() {
           </button>
         </div>
       </div>
-      {groups.map((g) => {
-        const done = g.items.every((x) => x.answer?.selected_option_id);
-        const current = g === group;
-        const open = expanded[g.index] ?? current;
+      {sources.map((src, si) => {
+        const qs = src.items.flatMap((g) => g.items);
+        const doneQ = qs.filter((x) => x.answer?.selected_option_id).length;
+        const isCurrentSrc = !!group && src.items.includes(group);
+        const srcIsOpen = srcOpen[src.key] ?? isCurrentSrc;
         return (
-          <div key={g.index}>
-            <button
-              type="button"
-              className={`mcl-module mcl-group-toggle${current ? " is-current" : ""}`}
-              aria-expanded={open}
-              onClick={() => setExpanded((e) => ({ ...e, [g.index]: !open }))}
-              data-testid={`dokkai-group-${g.index}`}
-            >
-              <span className={`mcl-status${done ? " is-done" : ""}`}>
-                {done ? (
-                  <CircleCheck className="size-3" />
-                ) : (
-                  <ChevronRight className="size-3" />
-                )}
-              </span>
-              <div>
-                <b>{t(k("dokkai.passageN"), { n: g.index })}</b>
-                <small>
-                  {g.passage
-                    ? `${g.passage.slice(0, 22)}…`
-                    : t(k("dokkai.noPassage"))}
-                </small>
-              </div>
-              <ChevronRight className="mcl-chev size-4" aria-hidden />
-            </button>
-            {open && g.items.map((x) => (
-              <button
-                key={x.position}
-                type="button"
-                className={`mcl-lesson-row${x.position === item?.position ? " is-active" : ""}`}
-                onClick={() =>
-                  setParam({ q: String(x.position), tab: "class" })
-                }
-                aria-current={
-                  x.position === item?.position ? "step" : undefined
-                }
-                data-testid={`dokkai-q-${x.position}`}
-              >
-                {x.answer?.selected_option_id ? (
-                  x.answer.is_correct === false ? (
-                    <CircleX className="size-4" aria-hidden />
-                  ) : (
-                    <CircleCheck className="size-4" aria-hidden />
-                  )
-                ) : x.position === item?.position ? (
-                  <PlayCircle className="size-4" aria-hidden />
-                ) : (
-                  <span className="mcl-dot" aria-hidden />
-                )}
-                <span>
-                  <b>{t(k("dokkai.questionN"), { n: x.position })}</b>
-                  <small lang="ja">{x.stem_ja.slice(0, 26)}</small>
-                </span>
-              </button>
-            ))}
-          </div>
+          <RoadmapSource
+            key={src.key}
+            title={src.title ?? t(k("dokkai.otherSource"))}
+            meta={t(k("dokkai.sourceMeta"), {
+              readings: src.items.length,
+              done: doneQ,
+              total: qs.length,
+            })}
+            done={doneQ === qs.length}
+            current={isCurrentSrc}
+            open={srcIsOpen}
+            onToggle={() =>
+              setSrcOpen((o) => ({ ...o, [src.key]: !srcIsOpen }))
+            }
+            testId={`dokkai-source-${si + 1}`}
+          >
+            {src.items.map((g) => {
+              const done = g.items.every((x) => x.answer?.selected_option_id);
+              const current = g === group;
+              const open = expanded[g.index] ?? current;
+              return (
+                <div key={g.index}>
+                  <button
+                    type="button"
+                    className={`mcl-module mcl-group-toggle is-nested${current ? " is-current" : ""}`}
+                    aria-expanded={open}
+                    onClick={() =>
+                      setExpanded((e) => ({ ...e, [g.index]: !open }))
+                    }
+                    data-testid={`dokkai-group-${g.index}`}
+                  >
+                    <span className={`mcl-status${done ? " is-done" : ""}`}>
+                      {done ? (
+                        <CircleCheck className="size-3" />
+                      ) : (
+                        <ChevronRight className="size-3" />
+                      )}
+                    </span>
+                    <div>
+                      <b>{t(k("dokkai.passageN"), { n: g.index })}</b>
+                      <small>
+                        {g.passage
+                          ? `${g.passage.slice(0, 22)}…`
+                          : t(k("dokkai.noPassage"))}
+                      </small>
+                    </div>
+                    <ChevronRight className="mcl-chev size-4" aria-hidden />
+                  </button>
+                  {open &&
+                    g.items.map((x) => (
+                      <button
+                        key={x.position}
+                        type="button"
+                        className={`mcl-lesson-row${x.position === item?.position ? " is-active" : ""}`}
+                        onClick={() =>
+                          setParam({ q: String(x.position), tab: "class" })
+                        }
+                        aria-current={
+                          x.position === item?.position ? "step" : undefined
+                        }
+                        data-testid={`dokkai-q-${x.position}`}
+                      >
+                        {x.answer?.selected_option_id ? (
+                          x.answer.is_correct === false ? (
+                            <CircleX className="size-4" aria-hidden />
+                          ) : (
+                            <CircleCheck className="size-4" aria-hidden />
+                          )
+                        ) : x.position === item?.position ? (
+                          <PlayCircle className="size-4" aria-hidden />
+                        ) : (
+                          <span className="mcl-dot" aria-hidden />
+                        )}
+                        <span>
+                          <b>{t(k("dokkai.questionN"), { n: x.position })}</b>
+                          <small lang="ja">{x.stem_ja.slice(0, 26)}</small>
+                        </span>
+                      </button>
+                    ))}
+                </div>
+              );
+            })}
+          </RoadmapSource>
         );
       })}
     </div>
@@ -519,7 +567,9 @@ export function DokkaiClass() {
           <div className="dk-practice__head">
             <h3>
               {t(k("dokkai.passageN"), { n: group?.index ?? 1 })}{" "}
-              <span className="dk-tag">{isJft ? "JFT-Basic" : `JLPT ${lvl}`}</span>
+              <span className="dk-tag">
+                {isJft ? "JFT-Basic" : `JLPT ${lvl}`}
+              </span>
             </h3>
             {nav}
           </div>
@@ -704,7 +754,9 @@ export function DokkaiClass() {
         { label: "Dokkai (読解)", href: "/practice/reading" },
         { label: `Class ${lvl}` },
       ]}
-      eyebrow={isJft ? "MANABI DOKKAI · JFT-BASIC" : `MANABI DOKKAI · JLPT ${lvl}`}
+      eyebrow={
+        isJft ? "MANABI DOKKAI · JFT-BASIC" : `MANABI DOKKAI · JLPT ${lvl}`
+      }
       title={`Class: Dokkai Practice ${isJft ? "– JFT" : lvl ? `– JLPT ${lvl}` : ""}`}
       titleJa="読解"
       subtitle={
@@ -725,7 +777,11 @@ export function DokkaiClass() {
       onTab={(id) => setParam({ tab: id })}
       tools={tools}
       canAddMaterial={user?.role === "admin"}
-      addMaterialHref={addMaterialHref({ program: "jlpt", course: "dokkai", cls: level ? `n${level}` : "n5" })}
+      addMaterialHref={addMaterialHref({
+        program: "jlpt",
+        course: "dokkai",
+        cls: level ? `n${level}` : "n5",
+      })}
       collectModule="reading"
     />
   );

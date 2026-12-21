@@ -3520,6 +3520,8 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgb(199 25 3
 .manabi-course-card.is-wide .manabi-course-card__text { max-width: 60%; }
 /* Judul program sengaja TANPA ikon dekoratif di kiri/kanan */
 .manabi-course-card h2 { margin: 0; color: var(--mc-ink); font-family: var(--font-serif-latin, Georgia), "Times New Roman", serif; font-size: clamp(1.35rem, 1.9vw, 1.85rem); font-weight: 700; line-height: 1.05; letter-spacing: -0.01em; }
+/* Nama program panjang (Persiapan & Simulasi Ujian JFT/JLPT, aturan merek) tetap 2 baris rapi */
+.manabi-course-card h2.is-long { font-size: clamp(1.15rem, 1.45vw, 1.5rem); line-height: 1.1; }
 .manabi-course-card__jp { margin: 0.3rem 0 0.45rem; color: var(--mc-ink); font-family: var(--font-serif-jp), "Hiragino Mincho ProN", "Yu Mincho", serif; font-size: 1rem; font-weight: 700; letter-spacing: 0.06em; }
 .manabi-course-card__description { margin: 0; color: var(--mc-text); font-size: 0.82rem; line-height: 1.42; text-shadow: 0 0 6px rgb(var(--mc-fade)), 0 0 2px rgb(var(--mc-fade)); }
 .manabi-course-card__footer { position: relative; z-index: 1; display: flex; align-items: center; gap: 0.75rem; min-height: 2.9rem; padding: 0.45rem 0.75rem 0.45rem 1.1rem; border-top: 1px solid var(--mc-line); background: var(--mc-card); color: var(--mc-ink); font-size: 0.8rem; font-weight: 600; }
@@ -4672,7 +4674,14 @@ html [data-rich-colors="true"][data-sonner-toast][data-type="error"] [data-close
 .mam-dest-list small { margin-top: 0.15rem; font-size: 0.72rem; color: var(--mcl-muted); }
 .dark .mam-step.is-done .mam-step-n, .dark .mam-notice.is-ok, .dark .mam-published, .dark .mam-stage.is-ready_to_publish, .dark .mam-stage.is-published { background: rgb(31 122 69 / 0.2); }
 
-/* ------------------------------------------------------------------ Grammar 文法 (docs/51, user 2026-12-21)
+/* Roadmap Kelas per sumber materi (user 2026-12-21, CLAUDE.md rule 23): satu entri per sumber, isi terbuka di dalamnya */
+.mcl-source + .mcl-source { margin-top: 0.15rem; }
+.mcl-source-toggle .mcl-source-title { overflow-wrap: anywhere; font-weight: 700; }
+.mcl-source-body { margin: 0.2rem 0 0.45rem 0.7rem; padding-left: 0.45rem; border-left: 1px solid var(--mcl-line); }
+.mcl-group-toggle.is-nested { padding: 0.55rem 0.35rem; font-size: 0.75rem; }
+.mcl-source-body .mcl-lesson-row { padding-left: 1.2rem; }
+.mcl-source-toggle.is-current { background: transparent; }
+/* ------------------------------------------------------------------ Grammar 文法 (docs/52, user 2026-12-21)
    Ekosistem Grammar memakai pola Dokkai (dk-*) + ClassShell (mcl-*). Tambahan di bawah hanya untuk isi pola.
    Semua teks hitam, merah hanya aksen garis/ikon. */
 .gr-rec { align-items: stretch; }
@@ -4717,15 +4726,100 @@ html [data-rich-colors="true"][data-sonner-toast][data-type="error"] [data-close
   .gr-similar li { grid-template-columns: minmax(0, 1fr); gap: 0.2rem; }
 }
 a.dk-level { display: inline-flex; align-items: center; justify-content: center; }
-.gr-art { display: flex; flex-direction: column; justify-content: center; gap: 0.4rem; padding: 0.8rem; border: 1px solid var(--mcl-line); background: linear-gradient(180deg, #fffaf3, #fbf1e6); color: var(--manabi-ink); }
-.gr-art__spine { display: flex; align-items: center; justify-content: space-between; height: 1.9rem; padding: 0 0.7rem; border-radius: 6px; border-left: 4px solid var(--mcl-red); background: #fff; box-shadow: 0 2px 6px rgb(17 17 17 / 0.08); font-family: var(--font-serif-jp), serif; font-size: 0.95rem; font-weight: 700; }
-.gr-art__spine b { font-family: var(--font-sans, inherit); font-size: 0.78rem; }
-.gr-art--sheet { justify-content: flex-start; gap: 0.55rem; padding-top: 1rem; background: #fff; }
-.gr-art__title { padding-bottom: 0.4rem; border-bottom: 2px solid var(--mcl-red); font-family: var(--font-serif-jp), serif; font-size: 1.2rem; font-weight: 800; letter-spacing: 0.08em; text-align: center; }
-.gr-art__row { display: flex; align-items: center; gap: 0.35rem; font-size: 0.72rem; font-weight: 700; }
-.gr-art__opt { display: inline-flex; align-items: center; gap: 0.15rem; }
+.gr-scope .dk-feature__body .dk-btn { height: auto; min-height: 2.6rem; padding-block: 0.45rem; text-align: center; line-height: 1.3; }
+
+/* Grammar Hub: dua kartu utama + kartu jadwal mengikuti mockup 01_Grammar_Hub (judul di banner, bukan di halaman). */
+.gr-hero-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.gr-hero { display: grid; grid-template-columns: minmax(9rem, 42%) minmax(0, 1fr); grid-template-rows: 1fr auto; gap: 1rem 1.1rem; padding: 1rem; }
+.gr-hero .gr-art { grid-row: 1 / span 2; }
+.gr-hero__body { display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; }
+.gr-hero__body h2 { font-size: 1.45rem; }
+.gr-hero__body p { margin: 0; font-size: 0.88rem; line-height: 1.55; }
+.gr-hero__chips { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0.2rem 0 0; padding: 0; list-style: none; }
+.gr-chip { display: inline-flex; align-items: center; justify-content: center; min-width: 2.8rem; height: 2.1rem; padding: 0 0.75rem; border: 1px solid #f3c9c7; border-radius: 8px; background: #fff6f5; color: var(--manabi-ink); font-size: 0.82rem; font-weight: 700; }
+.gr-chip:hover, .gr-chip:focus-visible { border-color: var(--mcl-red); outline: none; box-shadow: inset 0 0 0 1px var(--mcl-red); }
+.gr-hero__meta { display: flex; align-items: center; gap: 0.4rem; font-size: 0.8rem !important; font-weight: 600; }
+.gr-hero__meta svg { color: var(--mcl-red); }
+.gr-hero__cta { grid-column: 2; width: 100%; height: auto !important; min-height: 2.75rem; padding-block: 0.5rem; line-height: 1.3; text-align: center; }
+.gr-art { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: 13rem; overflow: hidden; border-radius: 12px; background: linear-gradient(160deg, #fdf3e7 0%, #f7e3cf 100%); color: var(--manabi-ink); }
+.gr-art--books { align-items: center; padding: 1rem 0.9rem 1.1rem; gap: 0; }
+.gr-art__book { display: block; width: 86%; height: 1.55rem; border-radius: 4px; background: linear-gradient(180deg, #fffdf9, #efe4d6); box-shadow: 0 2px 0 #d8c7b4, 0 4px 10px rgb(80 40 20 / 0.12); }
+.gr-art__book.is-top { display: grid; place-items: center; height: 5.4rem; margin-bottom: 0.15rem; border: 1px solid #e5d6c4; background: #fffdf8; font-family: var(--font-serif-jp), serif; font-size: 2.2rem; font-weight: 800; letter-spacing: 0.06em; }
+.gr-art__book.is-2 { width: 90%; border-left: 6px solid var(--mcl-red); }
+.gr-art__book.is-3 { width: 82%; border-left: 6px solid #c7a27a; }
+.gr-art__book.is-4 { width: 94%; border-left: 6px solid var(--mcl-red); }
+.gr-art--sheet { justify-content: center; align-items: center; padding: 0.9rem; }
+.gr-art__paper { display: flex; flex-direction: column; gap: 0.5rem; width: 100%; padding: 0.9rem 0.8rem; border-radius: 6px; background: #fff; box-shadow: 0 6px 16px rgb(80 40 20 / 0.14); }
+.gr-art__title { padding-bottom: 0.35rem; border-bottom: 2px solid var(--mcl-red); font-family: var(--font-serif-jp), serif; font-size: 1.7rem; font-weight: 800; letter-spacing: 0.12em; text-align: center; }
+.gr-art__row { display: flex; align-items: center; gap: 0.3rem; font-size: 0.7rem; font-weight: 700; white-space: nowrap; }
+.gr-art__opt { display: inline-flex; align-items: center; gap: 0.12rem; }
 .gr-art__opt i { display: inline-block; width: 0.6rem; height: 0.6rem; border: 1.5px solid var(--manabi-ink); border-radius: 999px; }
 .gr-art__opt.is-on i { border-color: var(--mcl-red); background: var(--mcl-red); }
-.gr-scope .dk-feature__body .dk-btn { height: auto; min-height: 2.6rem; padding-block: 0.45rem; text-align: center; line-height: 1.3; }
-.gr-art { overflow: hidden; }
-@media (max-width: 640px) { .gr-art { padding: 0.6rem 0.45rem; } .gr-art__row { gap: 0.2rem; font-size: 0.64rem; } .gr-art__opt i { width: 0.5rem; height: 0.5rem; } }
+.gr-art__pencil { display: block; width: 70%; height: 0.55rem; margin-top: 0.7rem; border-radius: 0 999px 999px 0; background: linear-gradient(90deg, #d71920 0 82%, #f3d7b0 82% 94%, #333 94%); }
+.gr-levels { display: grid; gap: 0.45rem; margin: 0.4rem 0 0; padding: 0; list-style: none; }
+.gr-levels li { display: grid; grid-template-columns: 2rem minmax(0, 1fr) 3rem; gap: 0.6rem; align-items: center; font-size: 0.78rem; }
+.gr-levels li.is-on b { text-decoration: underline; text-decoration-color: var(--mcl-red); text-underline-offset: 3px; }
+.gr-levels small { text-align: right; }
+@media (max-width: 1180px) { .gr-hero-cards { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) {
+  .gr-hero { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
+  .gr-hero .gr-art { grid-row: auto; min-height: 10.5rem; }
+  .gr-hero__cta { grid-column: 1; }
+}
+
+/* Grammar Learning: isi pola mengikuti mockup 02_Grammar_Learning_Class (kartu Pola Tata Bahasa + info, Pola & Rumus,
+   Contoh Kalimat dengan audio, toolbar bawah Hiragana / Terjemahan / Audio Reader). Teks hitam, merah = aksen. */
+.gr-pattern { grid-template-columns: minmax(0, 1fr) 15rem; border-left-width: 1px; background: linear-gradient(90deg, #fff7f6, var(--mcl-paper) 60%); }
+.gr-pill { display: inline-flex; align-items: center; gap: 0.35rem; height: 1.6rem; padding: 0 0.7rem; border-radius: 999px; background: var(--mcl-red); color: #fff !important; font-size: 0.74rem; font-weight: 800; }
+.gr-pill svg { color: #fff; }
+.gr-pattern h2 { font-size: 2.1rem; }
+.gr-pattern__romaji { font-family: var(--font-sans, inherit); font-size: 1.1rem; font-weight: 600; }
+.gr-pattern__explain { margin: 0.2rem 0 0; font-size: 0.9rem; line-height: 1.65; }
+.gr-pattern__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.4rem; }
+.gr-pattern__actions .mcl-outline-btn { height: 2.3rem; }
+.gr-info { align-self: stretch; padding: 0.8rem 0.9rem; border: 1px solid #f3c9c7; border-radius: 12px; background: #fff; }
+.gr-info h4 { margin: 0 0 0.5rem; font-size: 0.95rem; font-weight: 800; font-family: var(--font-serif-latin, Georgia), serif; }
+.gr-info dl, .gr-formula__side { display: grid; gap: 0.45rem; margin: 0; }
+.gr-info dl div { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 0.4rem; font-size: 0.82rem; line-height: 1.4; }
+.gr-info dt, .gr-formula__side dt { font-weight: 700; }
+.gr-info dd, .gr-formula__side dd { margin: 0; }
+.gr-sec { display: flex; align-items: center; gap: 0.55rem; margin: 0 0 0.6rem; font-family: var(--font-serif-latin, Georgia), serif; font-size: 1.08rem; font-weight: 700; color: var(--manabi-ink); }
+.gr-sec__icon { display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 8px; background: var(--mcl-red-soft); color: var(--mcl-red); }
+.gr-formula { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); padding: 0; background: none; }
+.gr-formula__box { display: grid; gap: 0.4rem; align-content: center; padding: 0.9rem 1.1rem; border-radius: 12px; background: #fdf1e3; }
+.gr-formula__box p { margin: 0; font-size: 1.1rem; font-weight: 700; line-height: 1.6; }
+.gr-formula__box .gr-formula__conn { font-size: 0.85rem; font-weight: 500; }
+.gr-formula__side { align-content: center; padding: 0.9rem 1.1rem; border: 1px solid var(--mcl-line); border-radius: 12px; }
+.gr-formula__side div { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: 0.4rem; font-size: 0.88rem; }
+.gr-example { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; }
+.gr-example__icon { color: var(--mcl-red); }
+.gr-example.is-speaking { border-color: var(--mcl-red); background: #fff7f6; }
+.gr-example u { text-decoration-color: var(--mcl-red) !important; text-decoration-thickness: 2px; background: var(--mcl-red-soft); border-radius: 3px; }
+.gr-play { display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border: 0; border-radius: 999px; background: none; color: var(--mcl-red); }
+.gr-play:hover, .gr-play:focus-visible { background: var(--mcl-red-soft); outline: none; }
+.gr-toolbar { position: sticky; bottom: 0.5rem; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.55rem 0.7rem; border: 1px solid var(--mcl-line); border-radius: 14px; background: rgb(255 255 255 / 0.96); box-shadow: 0 6px 20px rgb(17 17 17 / 0.08); }
+.gr-tool { display: inline-flex; align-items: center; gap: 0.4rem; height: 2.3rem; padding: 0 0.85rem; border: 1px solid var(--mcl-line); border-radius: 10px; background: #fff; color: var(--manabi-ink); font-size: 0.82rem; font-weight: 700; }
+.gr-tool svg { color: var(--mcl-red); }
+.gr-tool span[lang] { font-weight: 800; }
+.gr-tool.is-on { border-color: var(--mcl-red); background: var(--mcl-red-soft); }
+.gr-tool:disabled { opacity: 0.5; }
+.gr-toolbar__spacer { flex: 1 1 auto; }
+.gr-classprog { display: grid; gap: 0.3rem; margin-top: 0.5rem; font-size: 0.78rem; }
+.gr-classprog span:first-child { display: flex; justify-content: space-between; }
+@media (max-width: 900px) {
+  .gr-pattern { grid-template-columns: minmax(0, 1fr); }
+  .gr-formula { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .gr-toolbar { bottom: 0.25rem; }
+  .gr-toolbar .dk-qnav { width: 100%; justify-content: space-between; }
+  .gr-toolbar__spacer { display: none; }
+}
+.gr-question-head { display: grid; gap: 0.2rem; }
+.gr-question-head .gr-sec { margin: 0; }
+.gr-question-head__prompt { margin: 0 0 0 2.35rem; font-size: 0.86rem; line-height: 1.5; }
+@media (max-width: 640px) {
+  .gr-toolbar { position: static; flex-wrap: nowrap; overflow-x: auto; gap: 0.4rem; padding: 0.45rem; box-shadow: none; }
+  .gr-toolbar .dk-qnav { display: none; }
+  .gr-tool { flex: none; height: 2.2rem; padding: 0 0.65rem; font-size: 0.78rem; }
+}

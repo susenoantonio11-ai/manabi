@@ -10,6 +10,7 @@
 import { INTRO_MODULES } from "@/lib/intro-curriculum";
 import { JFT_CLASSES, type JftLessonBody } from "@/lib/jft-curriculum";
 import type { Category } from "@/lib/content-studio-schemas";
+import { COURSE_LABEL_JFT, COURSE_LABEL_JLPT } from "@/lib/course-labels";
 
 export type Text2 = { id: string; en: string };
 export type DestLesson = { id: string; label: Text2 };
@@ -78,7 +79,7 @@ export const PROGRAMS: DestProgram[] = [
   },
   {
     id: "jft",
-    label: "JFT-Basic",
+    label: COURSE_LABEL_JFT,
     courses: [
       {
         id: "jft",
@@ -104,7 +105,7 @@ export const PROGRAMS: DestProgram[] = [
   },
   {
     id: "jlpt",
-    label: "JLPT",
+    label: COURSE_LABEL_JLPT,
     courses: [
       { id: "kanji", label: "Kanji", href: "/library/kanji", subject: "kanji", classes: levelClasses("/library/kanji", "kanji", () => "") },
       { id: "vocabulary", label: "Vocabulary", href: "/library/vocabulary", subject: "vocabulary", classes: levelClasses("/library/vocabulary", "vocabulary", () => "") },

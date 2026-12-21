@@ -331,3 +331,66 @@ def start_session(db: Session, user: User, body: CatalogSessionIn) -> CatalogSes
     s = _store(db, user, s, ids)
     db.flush()
     return CatalogSessionOut(session_id=s.id, resumed=False, total_questions=len(ids))
+
+
+def question_sources(db: Session, questions: list[Question]) -> dict[uuid.UUID, tuple[uuid.UUID, str]]:
+    """{question_id: (source_id, judul sumber)} untuk Roadmap Kelas per sumber materi (user 2026-12-21).
+
+    Sumber = Learning Material yang file utamanya atau file paketnya adalah dokumen/audio asal soal (judul sama
+    dengan katalog: judul kurasi admin, selain itu nama file), atau koleksi Question Bank yang memuat soal itu.
+    Hanya label; tidak menyalin isi. Soal tanpa sumber tidak masuk hasil (frontend menampilkan "Sumber lain")."""
+    from app.models import Document, MediaAsset
+    from app.models.question_bank import QuestionBankRecordQuestion as QBRQ
+    if not questions:
+        return {}
+    docs = {q.source_document_id for q in questions if q.source_document_id}
+    media = {q.audio_asset_id for q in questions if q.audio_asset_id}
+    by_file: dict[uuid.UUID, LearningMaterial] = {}
+    doc_names: dict = {}
+    media_names: dict = {}
+    if docs or media:
+        conds = []
+        if docs:
+            conds.append(LearningMaterial.document_id.in_(docs))
+        if media:
+            conds.append(LearningMaterial.media_asset_id.in_(media))
+        mats = {m.id: m for m in db.scalars(select(LearningMaterial).where(or_(*conds)))}
+        aconds = []
+        if docs:
+            aconds.append(LearningMaterialAsset.document_id.in_(docs))
+        if media:
+            aconds.append(LearningMaterialAsset.media_asset_id.in_(media))
+        assets = list(db.scalars(select(LearningMaterialAsset).where(or_(*aconds))))
+        missing = {a.material_id for a in assets} - set(mats)
+        if missing:
+            mats.update({m.id: m for m in db.scalars(select(LearningMaterial).where(LearningMaterial.id.in_(missing)))})
+        for a in assets:  # file paket dulu, file utama menimpa (lebih spesifik)
+            if a.material_id in mats:
+                by_file.setdefault(a.document_id or a.media_asset_id, mats[a.material_id])
+        for m in mats.values():
+            by_file[m.document_id or m.media_asset_id] = m
+        doc_names = dict(db.execute(select(Document.id, Document.original_filename).where(
+            Document.id.in_({m.document_id for m in mats.values() if m.document_id}))).all())
+        media_names = dict(db.execute(select(MediaAsset.id, MediaAsset.title).where(
+            MediaAsset.id.in_({m.media_asset_id for m in mats.values() if m.media_asset_id}))).all())
+
+    def title(m: LearningMaterial) -> str:
+        return m.title or doc_names.get(m.document_id) or media_names.get(m.media_asset_id) or "—"
+
+    out: dict[uuid.UUID, tuple[uuid.UUID, str]] = {}
+    for q in questions:
+        m = by_file.get(q.source_document_id) if q.source_document_id else None
+        if m is None and q.audio_asset_id:
+            m = by_file.get(q.audio_asset_id)
+        if m is not None:
+            out[q.id] = (m.id, title(m))
+    rest = [q.id for q in questions if q.id not in out]
+    if rest:
+        rows = db.execute(select(QBRQ.question_id, QuestionBankRecord.id, QuestionBankRecord.title)
+                          .join(QuestionBankRecord, QuestionBankRecord.id == QBRQ.record_id)
+                          .where(QBRQ.question_id.in_(rest), QuestionBankRecord.kind == "collection",
+                                 QuestionBankRecord.status == "saved")
+                          .order_by(QuestionBankRecord.created_at)).all()
+        for qid, rid, rtitle in rows:
+            out.setdefault(qid, (rid, rtitle or "Collection"))
+    return out

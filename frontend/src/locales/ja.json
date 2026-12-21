@@ -4600,7 +4600,7 @@
   },
   "jft": {
     "heroDesc": "日本での生活や職場で使う実用的な日本語を中心に、JFT-Basic合格を目指すプログラムです。",
-    "statProgress": "学習進捗（JFTクラス）",
+    "statProgress": "学習進捗",
     "statModules": "モジュール数",
     "statModulesNote": "学習の柱",
     "statMeetings": "レッスン数",
@@ -4863,6 +4863,8 @@
     "passageN": "読み物 {n}",
     "questionN": "問 {n}",
     "noPassage": "長文なしの問題",
+    "otherSource": "その他の出典",
+    "sourceMeta": "読み物 {readings} · 解答 {done}/{total} 問",
     "noPassageNote": "この問題には長文がありません。下の問題文を読んでください。",
     "classEmptyTitle": "{level} の読解練習は準備中です",
     "backHub": "読解へ戻る",
@@ -5223,6 +5225,22 @@
     "pAsk3": "別の例文を作って",
     "pAsk4": "なぜこれが正解?",
     "statSets": "練習セット",
-    "patternTag": "文型"
+    "patternTag": "文型",
+    "sourceMeta": "練習 {sets} · {total}問中{done}問回答",
+    "chipJlpt": "JLPT練習",
+    "chipJft": "JFT練習",
+    "programTitle": "文法プログラム – {level}",
+    "classProgress": "クラスの進捗",
+    "meetingN": "第{n}回",
+    "patternsN": "{n}文型",
+    "info": "文型の情報",
+    "levelLabel": "レベル",
+    "categoryLabel": "カテゴリー",
+    "kind": "種類",
+    "toolbar": "学習ツール",
+    "translationToggle": "翻訳",
+    "readAll": "音声読み上げ (TTS)",
+    "stop": "音声を止める",
+    "question": "問題"
   }
 }

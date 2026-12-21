@@ -17,6 +17,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
+import { COURSE_LABEL_JFT, COURSE_LABEL_JFT_JA, COURSE_LABEL_JLPT, COURSE_LABEL_JLPT_JA } from "@/lib/course-labels";
 
 /**
  * Dashboard Course (Learning > Manabi Studio > Course), mengikuti MANABI_Course_Redesign_Kit
@@ -49,8 +50,8 @@ export const COURSE_PROGRAMS: Program[] = [
   },
   {
     id: "jft",
-    name: "JFT",
-    jp: "国際交流基金日本語基礎テスト",
+    name: COURSE_LABEL_JFT,
+    jp: COURSE_LABEL_JFT_JA,
     href: "/course/jft",
     features: [
       { key: "f1", icon: BookOpen },
@@ -59,8 +60,8 @@ export const COURSE_PROGRAMS: Program[] = [
   },
   {
     id: "jlpt",
-    name: "JLPT",
-    jp: "日本語能力試験",
+    name: COURSE_LABEL_JLPT,
+    jp: COURSE_LABEL_JLPT_JA,
     href: "/course/jlpt",
     features: [
       { key: "f1", icon: BookOpen },
@@ -152,7 +153,7 @@ export function CourseDashboard() {
               <div className={`manabi-course-card__art manabi-course-card__art--${p.id}`} role="img" aria-label={t(k(`course.${p.id}.art`))} />
               <div className="manabi-course-card__text">
                 {/* Judul program sengaja tanpa ikon dekoratif (aturan kit) */}
-                <h2>{p.name}</h2>
+                <h2 className={p.name.length > 24 ? "is-long" : undefined}>{p.name}</h2>
                 <p className="manabi-course-card__jp" lang="ja">
                   {p.jp}
                 </p>

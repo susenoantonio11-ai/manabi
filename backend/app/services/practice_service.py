@@ -369,6 +369,8 @@ def session_out(db: Session, user: User, s: ExamSession) -> SessionOut:
     audio_ids = [q.audio_asset_id for q in qs.values() if q.audio_asset_id]
     transcripts = dict(db.execute(select(MediaAsset.id, MediaAsset.transcript_ja).where(MediaAsset.id.in_(audio_ids))).all()) if audio_ids else {}
     answers = _answers(db, s)
+    from app.services.learning_catalog_service import question_sources
+    sources = question_sources(db, list(qs.values()))
     closed = s.status != ExamStatus.IN_PROGRESS
     out_items = []
     correct_so_far = 0
@@ -400,6 +402,8 @@ def session_out(db: Session, user: User, s: ExamSession) -> SessionOut:
             # Klip dari audio panjang: skripnya sudah ada di passage_ja, bukan transkrip seluruh file
             transcript_ja=transcripts.get(q.audio_asset_id)
             if revealed and q.audio_asset_id and q.audio_start_ms is None else None,
+            source_id=sources[q.id][0] if q.id in sources else None,
+            source_title=sources[q.id][1] if q.id in sources else None,
         ))
     from app.services import mock_exam_service as mock
     timer = mock.timer_out(s)

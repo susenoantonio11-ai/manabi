@@ -31,6 +31,7 @@ import {
   Settings2,
 } from "lucide-react";
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
+import { RoadmapSource, groupBySource } from "@/components/class/roadmap-source";
 import { SenseiChat } from "@/components/class/sensei-chat";
 import { SlideReader } from "@/components/class/slide-reader";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -65,12 +66,20 @@ type SessionState = {
 
 const SET_SIZE = 10;
 
-/** Latihan 1, 2, 3…: 10 soal per latihan, urutan sesi (urutan sumber). Bacaan panjang (jarang di 文法) tetap tampil. */
+/**
+ * Latihan 1, 2, 3…: maksimal 10 soal per latihan, urutan sesi. Latihan tidak pernah melintasi dua sumber materi,
+ * sehingga roadmap bisa dikelompokkan per sumber (CLAUDE.md rule 23): sumber -> Latihan N -> soal.
+ */
 function groupItems(items: SessionItem[]): Group[] {
   const out: Group[] = [];
+  let prevSource: string | null | undefined;
   items.forEach((it, i) => {
-    if (i % SET_SIZE === 0) out.push({ index: out.length + 1, passage: null, items: [] });
+    const last = out[out.length - 1];
+    const src = it.source_id ?? null;
+    if (!last || last.items.length >= SET_SIZE || (i > 0 && src !== prevSource))
+      out.push({ index: out.length + 1, passage: null, items: [] });
     out[out.length - 1].items.push(it);
+    prevSource = src;
   });
   return out;
 }
@@ -196,6 +205,12 @@ export function GrammarPracticeClass() {
   const [busy, setBusy] = useState(false);
   /** Grup bacaan di roadmap yang dibuka/ditutup (default: hanya grup yang sedang aktif yang terbuka). */
   const [expanded, setExpanded] = useState<Record<number, boolean>>({});
+  /** Roadmap per sumber materi (CLAUDE.md rule 23): satu entri per sumber, default hanya sumber aktif terbuka. */
+  const sources = useMemo(
+    () => groupBySource(groups, (g) => ({ id: g.items[0]?.source_id, title: g.items[0]?.source_title })),
+    [groups],
+  );
+  const [srcOpen, setSrcOpen] = useState<Record<string, boolean>>({});
   const [answerError, setAnswerError] = useState<string | null>(null);
   async function answer(optionId: string) {
     if (!session || !item || busy || item.answer) return;
@@ -379,7 +394,23 @@ export function GrammarPracticeClass() {
           </button>
         </div>
       </div>
-      {groups.map((g) => {
+      {sources.map((src, si) => {
+        const qs = src.items.flatMap((g) => g.items);
+        const doneQ = qs.filter((x) => x.answer?.selected_option_id).length;
+        const isCurrentSrc = !!group && src.items.includes(group);
+        const srcIsOpen = srcOpen[src.key] ?? isCurrentSrc;
+        return (
+          <RoadmapSource
+            key={src.key}
+            title={src.title ?? t(k("dokkai.otherSource"))}
+            meta={t(k("grammarEco.sourceMeta"), { sets: src.items.length, done: doneQ, total: qs.length })}
+            done={doneQ === qs.length}
+            current={isCurrentSrc}
+            open={srcIsOpen}
+            onToggle={() => setSrcOpen((o) => ({ ...o, [src.key]: !srcIsOpen }))}
+            testId={`grammar-source-${si + 1}`}
+          >
+            {src.items.map((g) => {
         const done = g.items.every((x) => x.answer?.selected_option_id);
         const current = g === group;
         const open = expanded[g.index] ?? current;
@@ -387,7 +418,7 @@ export function GrammarPracticeClass() {
           <div key={g.index}>
             <button
               type="button"
-              className={`mcl-module mcl-group-toggle${current ? " is-current" : ""}`}
+              className={`mcl-module mcl-group-toggle is-nested${current ? " is-current" : ""}`}
               aria-expanded={open}
               onClick={() => setExpanded((e) => ({ ...e, [g.index]: !open }))}
               data-testid={`grammar-set-${g.index}`}
@@ -436,6 +467,9 @@ export function GrammarPracticeClass() {
               </button>
             ))}
           </div>
+        );
+            })}
+          </RoadmapSource>
         );
       })}
     </div>
@@ -520,16 +554,23 @@ export function GrammarPracticeClass() {
           <div className="dk-practice__head">
             <h3>
               {t(k("grammarEco.setN"), { n: group?.index ?? 1 })}{" "}
-              <span className="dk-tag">{isJft ? "JFT-Basic" : `JLPT ${lvl}`}</span>
+              <span className="dk-tag">{isJft ? "JFT-Basic" : lvl}</span>
             </h3>
             {nav}
           </div>
-          {item.prompt_ja && (
-            <p className="dk-instruction">
-              <ClipboardList className="size-4" aria-hidden />
-              <span lang="ja">{item.prompt_ja}</span>
-            </p>
-          )}
+          <div className="gr-question-head">
+            <h3 className="gr-sec">
+              <span className="gr-sec__icon" aria-hidden>
+                <ClipboardList className="size-4" />
+              </span>
+              {t(k("grammarEco.question"))}
+            </h3>
+            {item.prompt_ja && (
+              <p className="gr-question-head__prompt" lang="ja">
+                {item.prompt_ja}
+              </p>
+            )}
+          </div>
           {item.passage_ja ? (
             <article
               className="dk-passage"

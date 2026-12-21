@@ -15,6 +15,7 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { JFT_CLASSES, JFT_TOTAL_LESSONS, classLessons, jftClass, pick } from "@/lib/jft-curriculum";
 import { useJftProgress } from "./jft-progress";
+import { COURSE_LABEL_JFT } from "@/lib/course-labels";
 
 const k = (key: string) => key as I18nKey;
 const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
@@ -60,7 +61,7 @@ export function JftCourse() {
           <span aria-hidden>›</span>
           <Link href="/course">Course</Link>
           <span aria-hidden>›</span>
-          <strong aria-current="page">JFT Class</strong>
+          <strong aria-current="page">{COURSE_LABEL_JFT}</strong>
         </nav>
       </div>
 

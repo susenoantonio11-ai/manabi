@@ -20,10 +20,8 @@ import {
   CircleCheck,
   Clock3,
   History,
-  Languages,
   Library,
   Lightbulb,
-  PencilLine,
   Zap,
 } from "lucide-react";
 import { ClassBackButton } from "@/components/class/class-shell";
@@ -76,7 +74,7 @@ export function GrammarHub() {
 
   const levelLabel = level ? `N${level}` : t(k("dokkai.all"));
   const qs = level ? `?level=${level}` : "";
-  const lvRows = facets?.data?.levels ?? [];
+  const lvRows = (facets?.data?.levels ?? []).filter((r) => r.level >= 1 && r.level <= 5);
   const sum = (f: (r: (typeof lvRows)[number]) => number) =>
     lvRows.filter((r) => !level || r.level === level).reduce((s, r) => s + f(r), 0);
   const totalPatterns = sum((r) => r.total);
@@ -123,79 +121,94 @@ export function GrammarHub() {
         </nav>
       </div>
 
-      <LevelBar level={level} onPick={pick} hint={t(k("grammarEco.levelHint"))} />
+      <div className="gr-hero-cards">
+        <article className="dk-card gr-hero" data-testid="grammar-card-learning">
+          <GrammarArt kind="books" />
+          <div className="gr-hero__body">
+            <h2>{t(k("grammarEco.learnTitle"))}</h2>
+            <p>{t(k("grammarEco.learnDesc"))}</p>
+            <ul className="gr-hero__chips" aria-label={t(k("grammarEco.pickLevel"))}>
+              {([5, 4, 3, 2, 1] as const).map((l) => (
+                <li key={l}>
+                  <Link href={`/grammar/learn?level=${l}`} className="gr-chip" data-testid={`grammar-hub-level-${l}`} onClick={() => saveGrammarLevel(l)}>
+                    N{l}
+                  </Link>
+                </li>
+              ))}
+              <li>
+                <Link href="/course/jft/grammar" className="gr-chip" data-testid="grammar-hub-level-jft">
+                  JFT
+                </Link>
+              </li>
+            </ul>
+            <p className="gr-hero__meta">
+              <BookOpenText className="size-4" aria-hidden /> {t(k("grammarEco.chipPatterns"), { n: facets ? totalPatterns : "…" })}
+            </p>
+          </div>
+          <Link href={`/grammar/learn${qs}`} className="dk-btn gr-hero__cta" data-testid="grammar-open-learning">
+            {t(k("grammarEco.learnCta"))} <ArrowRight className="size-4" aria-hidden />
+          </Link>
+        </article>
+        <article className="dk-card gr-hero" data-testid="grammar-card-practice">
+          <GrammarArt kind="sheet" />
+          <div className="gr-hero__body">
+            <h2>{t(k("grammarEco.practiceTitle"))}</h2>
+            <p>{t(k("grammarEco.practiceDesc"))}</p>
+            <ul className="gr-hero__chips">
+              <li>
+                <Link href={`/grammar/practice${qs || "?level=5"}`} className="gr-chip" data-testid="grammar-hub-practice-jlpt">
+                  {t(k("grammarEco.chipJlpt"))}
+                </Link>
+              </li>
+              <li>
+                <Link href="/grammar/practice?level=jft" className="gr-chip" data-testid="grammar-hub-practice-jft">
+                  {t(k("grammarEco.chipJft"))}
+                </Link>
+              </li>
+              <li>
+                <Link href={`/grammar/learn${qs}${qs ? "&" : "?"}tab=practice`} className="gr-chip">
+                  Drill
+                </Link>
+              </li>
+            </ul>
+            <p className="gr-hero__meta">
+              <CircleCheck className="size-4" aria-hidden /> {t(k("grammarEco.chipQuestions"), { n: catalog ? totalQuestions : "…" })}
+            </p>
+          </div>
+          <Link href={`/grammar/practice${qs}`} className="dk-btn gr-hero__cta" data-testid="grammar-open-practice">
+            {t(k("grammarEco.practiceCta"))} <ArrowRight className="size-4" aria-hidden />
+          </Link>
+        </article>
+      </div>
 
-      <section className="dk-card dk-benefits" aria-label={t(k("grammarEco.benefitsTitle"))}>
-        <h2>
-          <ChartNoAxesColumnIncreasing className="size-5" aria-hidden /> {t(k("grammarEco.benefitsTitle"))}
-        </h2>
-        <ul>
-          {["benefit1", "benefit2", "benefit3"].map((b) => (
-            <li key={b}>
-              <CircleCheck className="size-5" aria-hidden /> {t(k(`grammarEco.${b}`))}
-            </li>
-          ))}
-        </ul>
+      <section className="dk-card gr-plan" data-testid="grammar-plan">
+        <span className="gr-plan__icon" aria-hidden>
+          <CalendarCheck className="size-7" />
+        </span>
+        <div>
+          <h2>{t(k("grammarEco.planTitle"))}</h2>
+          <p>{t(k("grammarEco.planDesc"))}</p>
+        </div>
+        <Link href="/planner" className="mcl-outline-btn">
+          {t(k("grammarEco.planCta"))} <ArrowRight className="size-4" aria-hidden />
+        </Link>
       </section>
+
+      <LevelBar level={level} onPick={pick} hint={t(k("grammarEco.levelHint"))} />
 
       <div className="dk-grid">
         <div className="dk-main">
-          <div className="dk-features">
-            <article className="dk-card dk-feature" data-testid="grammar-card-learning">
-              <GrammarArt kind="books" />
-              <div className="dk-feature__body">
-                <h2>
-                  <Languages className="size-6" aria-hidden /> {t(k("grammarEco.learnTitle"))}
-                </h2>
-                <p>{t(k("grammarEco.learnDesc"))}</p>
-                <ul className="dk-chips">
-                  <li>
-                    <BookOpenText className="size-3.5" aria-hidden />{" "}
-                    {t(k("grammarEco.chipPatterns"), { n: facets ? totalPatterns : "…" })}
-                  </li>
-                  <li>
-                    <CircleCheck className="size-3.5" aria-hidden /> {levelLabel}
-                  </li>
-                </ul>
-                <Link href={`/grammar/learn${qs}`} className="dk-btn" data-testid="grammar-open-learning">
-                  {t(k("grammarEco.learnCta"))} <ArrowRight className="size-4" aria-hidden />
-                </Link>
-              </div>
-            </article>
-            <article className="dk-card dk-feature" data-testid="grammar-card-practice">
-              <GrammarArt kind="sheet" />
-              <div className="dk-feature__body">
-                <h2>
-                  <PencilLine className="size-6" aria-hidden /> {t(k("grammarEco.practiceTitle"))}
-                </h2>
-                <p>{t(k("grammarEco.practiceDesc"))}</p>
-                <ul className="dk-chips">
-                  <li>
-                    <CircleCheck className="size-3.5" aria-hidden />{" "}
-                    {t(k("grammarEco.chipQuestions"), { n: catalog ? totalQuestions : "…" })}
-                  </li>
-                  <li>
-                    <Lightbulb className="size-3.5" aria-hidden /> {t(k("grammarEco.chipPrograms"))}
-                  </li>
-                </ul>
-                <Link href={`/grammar/practice${qs}`} className="dk-btn" data-testid="grammar-open-practice">
-                  {t(k("grammarEco.practiceCta"))} <ArrowRight className="size-4" aria-hidden />
-                </Link>
-              </div>
-            </article>
-          </div>
-
-          <section className="dk-card gr-plan" data-testid="grammar-plan">
-            <span className="gr-plan__icon" aria-hidden>
-              <CalendarCheck className="size-7" />
-            </span>
-            <div>
-              <h2>{t(k("grammarEco.planTitle"))}</h2>
-              <p>{t(k("grammarEco.planDesc"))}</p>
-            </div>
-            <Link href="/planner" className="mcl-outline-btn">
-              {t(k("grammarEco.planCta"))} <ArrowRight className="size-4" aria-hidden />
-            </Link>
+          <section className="dk-card dk-benefits" aria-label={t(k("grammarEco.benefitsTitle"))}>
+            <h2>
+              <ChartNoAxesColumnIncreasing className="size-5" aria-hidden /> {t(k("grammarEco.benefitsTitle"))}
+            </h2>
+            <ul>
+              {["benefit1", "benefit2", "benefit3"].map((b) => (
+                <li key={b}>
+                  <CircleCheck className="size-5" aria-hidden /> {t(k(`grammarEco.${b}`))}
+                </li>
+              ))}
+            </ul>
           </section>
 
           <section className="dk-card dk-recs" aria-labelledby="gr-history-title" data-testid="grammar-history">
@@ -265,6 +278,26 @@ export function GrammarHub() {
             ) : (
               <p className="dk-muted">{t(k("grammarEco.progressNone"))}</p>
             )}
+            {lvRows.length > 0 && (
+              <ul className="gr-levels" data-testid="grammar-level-progress">
+                {[...lvRows]
+                  .sort((x, y) => y.level - x.level)
+                  .map((r) => {
+                    const p = r.total ? Math.round(((r.mastered + r.familiar) / r.total) * 100) : 0;
+                    return (
+                      <li key={r.level} className={level === r.level ? "is-on" : undefined}>
+                        <b>N{r.level}</b>
+                        <span className="dk-meter dk-meter--sm" role="progressbar" aria-valuenow={p} aria-valuemin={0} aria-valuemax={100}>
+                          <i style={{ width: `${p}%` }} />
+                        </span>
+                        <small>
+                          {r.mastered + r.familiar}/{r.total}
+                        </small>
+                      </li>
+                    );
+                  })}
+              </ul>
+            )}
             {practice && (
               <p className="dk-muted" data-testid="grammar-practice-progress">
                 {t(k("grammarEco.practiceLine"), {
@@ -333,31 +366,34 @@ export function GrammarHub() {
 function GrammarArt({ kind }: { kind: "books" | "sheet" }) {
   if (kind === "books")
     return (
-      <div className="dk-feature__img gr-art gr-art--books" aria-hidden>
-        {["N1", "N2", "N3", "N4", "N5"].map((l) => (
-          <span key={l} className="gr-art__spine">
-            <b>{l}</b>
-            <span lang="ja">文法</span>
-          </span>
-        ))}
+      <div className="gr-art gr-art--books" aria-hidden>
+        <span className="gr-art__book is-top">
+          <span lang="ja">文法</span>
+        </span>
+        <span className="gr-art__book is-2" />
+        <span className="gr-art__book is-3" />
+        <span className="gr-art__book is-4" />
       </div>
     );
   return (
-    <div className="dk-feature__img gr-art gr-art--sheet" aria-hidden>
-      <span className="gr-art__title" lang="ja">
-        文法問題
-      </span>
-      {[1, 2, 3].map((n) => (
-        <span key={n} className="gr-art__row">
-          <b>{n}.</b>
-          {["A", "B", "C", "D"].map((o) => (
-            <span key={o} className={`gr-art__opt${n === 2 && o === "B" ? " is-on" : ""}`}>
-              <i />
-              {o}
-            </span>
-          ))}
+    <div className="gr-art gr-art--sheet" aria-hidden>
+      <span className="gr-art__paper">
+        <span className="gr-art__title" lang="ja">
+          文法
         </span>
-      ))}
+        {[1, 2, 3].map((n) => (
+          <span key={n} className="gr-art__row">
+            <b>{n}.</b>
+            {["A", "B", "C", "D"].map((o) => (
+              <span key={o} className={`gr-art__opt${n === 2 && o === "B" ? " is-on" : ""}`}>
+                <i />
+                {o}
+              </span>
+            ))}
+          </span>
+        ))}
+      </span>
+      <span className="gr-art__pencil" />
     </div>
   );
 }

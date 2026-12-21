@@ -20,6 +20,7 @@ import { HeaderSearch } from "./header-search";
 import { SidebarNav } from "./sidebar-nav";
 import { NotificationBell } from "./notification-bell";
 import { UserMenu } from "./user-menu";
+import { COURSE_LABEL_JFT, COURSE_LABEL_JFT_JA, COURSE_LABEL_JLPT, COURSE_LABEL_JLPT_JA } from "@/lib/course-labels";
 
 export function AppShell({ children }: { children: ReactNode }) {
   return (
@@ -172,9 +173,9 @@ function PortalBanner() {
       />
     );
   if (pathname === "/course/jft")
-    return <SceneBanner alt={alt} eyebrow="JFT CLASS" title="JFT-Basic Course" titleJa="国際交流基金日本語基礎テスト対策" subtitle={t("jft.heroDesc")} />;
+    return <SceneBanner alt={alt} eyebrow="JFT CLASS" title={COURSE_LABEL_JFT} titleJa={COURSE_LABEL_JFT_JA} subtitle={t("jft.heroDesc")} />;
   if (pathname === "/course/jlpt")
-    return <SceneBanner alt={alt} eyebrow="JLPT LEARNING HUB" title="JLPT" titleJa="日本語能力試験" subtitle={t("jlptHub.subtitle")} />;
+    return <SceneBanner alt={alt} eyebrow="JLPT LEARNING HUB" title={COURSE_LABEL_JLPT} titleJa={COURSE_LABEL_JLPT_JA} subtitle={t("jlptHub.subtitle")} />;
   if (pathname === "/student-portal")
     return <SceneBanner alt={alt} eyebrow="MANABI" title={t("portal.pageTitle")} titleJa="学生ポータル" subtitle={t("portal.bannerSubtitle")} />;
   const page = MODULE_BANNERS.find((b) => (b.exact ? pathname === b.path : pathname === b.path || pathname.startsWith(`${b.path}/`)));

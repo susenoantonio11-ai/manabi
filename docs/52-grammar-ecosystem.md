@@ -1,4 +1,4 @@
-# 51. Ekosistem Grammar 文法 (user 2026-12-21)
+# 52. Ekosistem Grammar 文法 (user 2026-12-21)
 
 Kit: `~/Downloads/PROJECT MANABI/Studio Class/6. Grammar_Ecosystem` (salinan di `docs/design/grammar-ecosystem`).
 User: "ekosistem grammar harus sama dengan ekosistem reading", mockup yang berbeda dari aturan proyek diseragamkan.
@@ -32,3 +32,15 @@ User: "ekosistem grammar harus sama dengan ekosistem reading", mockup yang berbe
 
 ## Uji
 `e2e/grammar-ecosystem.mjs` (23 cek lokal dengan backend + Postgres nyata).
+
+## Revisi tampilan (user 2026-12-21)
+User: tampilan harus mengikuti mockup folder, ekosistem tetap seperti Reading.
+- Hub: langsung di bawah breadcrumb dua kartu besar seperti mockup (ilustrasi 文法, judul, deskripsi, chip N5..N1 + JFT
+  ke kelas, chip Latihan JLPT / Latihan JFT / Drill, tombol merah lebar), lalu kartu Program Belajar Terarah & Terjadwal.
+  Di bawahnya bagian ekosistem Reading (level, Why study, Riwayat, progres per level, akses cepat, tips).
+- Grammar Learning: kartu Pola Tata Bahasa (pil merah, pola besar + romaji, arti, penjelasan) dengan kotak Info pola di
+  kanan (pengganti Can-do: data Can-do tidak ada, jadi tidak dikarang), bagian Pola & Rumus (kotak rumus + Arti/Jenis),
+  Contoh Kalimat (pola disorot, tombol putar), toolbar bawah Hiragana (ふりがな) / Terjemahan / Audio Reader (TTS) + navigasi.
+  Roadmap: Program Grammar – Nx + Progres Kelas, Modul 01: kategori, Pertemuan n.
+- Grammar Practice: judul bagian "Pertanyaan" + instruksi; roadmap per sumber materi (CLAUDE.md 23): sumber -> Latihan n -> soal.
+- Tetap tidak dibuat (aturan proyek): panel chat permanen (chat hanya lewat alat Chat), tab Pembahasan, toolbar anotasi.
