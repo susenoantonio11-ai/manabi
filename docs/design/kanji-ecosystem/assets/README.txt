@@ -1,0 +1,1 @@
+MANABI Kanji Hub — original AI-generated asset gallery.\n01: Japanese scenery, study tools, calligraphy and cultural motifs.\n02: Kanji category tiles, JLPT/JFT badges, stroke-order visuals and UI icons.\nReview all generated Japanese text/kanji manually before production; render real text in the app rather than using baked-in labels.\n

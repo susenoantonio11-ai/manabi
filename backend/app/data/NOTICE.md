@@ -48,3 +48,12 @@ s=nomor entri JMdict, x=contoh {ja, en, id, r=bacaan}.
 - Level JLPT N5-N1: daftar Jonathan Waller lewat kanji-data commit 7ada8dd, dicek identik dengan Jisho.org (13 Des 2026).
   Perkiraan komunitas, bukan daftar resmi. Kanji jouyou atau ber-level JLPT lama di luar daftar Waller disimpan tanpa level.
 - Arti Indonesia tidak ada di file ini. Skrip pembuat: `backend/scripts/data_build/build_kanji_library.py`.
+
+## kanji_origin.json
+
+- Asal-usul kanji (bagian "Glyph origin"): **English Wiktionary** (https://en.wiktionary.org), lisensi **CC BY-SA 4.0**
+  (https://creativecommons.org/licenses/by-sa/4.0/). Teks dikutip tanpa perubahan isi, per kanji disimpan nomor revisi
+  halaman sehingga versi yang dikutip bisa dibuka (`https://en.wiktionary.org/w/index.php?title=<kanji>&oldid=<rev>`).
+- Perubahan: HTML diubah menjadi teks biasa, catatan kaki dipindah ke daftar referensi, kanji tanpa bagian asal-usul tidak
+  dimasukkan. Dibangun dengan `scripts/data_build/fetch_kanji_origin.py` lalu `scripts/data_build/build_kanji_origin.py`.
+- Terjemahan di aplikasi dibuat AI saat diminta dan diberi label AI, tidak disimpan di file ini.

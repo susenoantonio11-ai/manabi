@@ -4946,6 +4946,8 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
   .kj-info dl div { grid-template-columns: 7rem minmax(0, 1fr); }
   .kj-word-list li { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.5rem; row-gap: 0; }
   .kj-word-list li .kj-word__tr { flex: 1 1 100%; padding-left: 2.7rem; }
+}
+
 /* ---------------------------------------------------------------- Choukai Learning (docs/54, user 2026-12-21)
    Practical listening centre: tabs, intro, six category cards, level buttons, materials, progress ring.
    Black text, red only as accent, HTML/CSS art (no photos, no sakura), one 1rem grid, equal card heights. */

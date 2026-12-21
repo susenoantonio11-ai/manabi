@@ -1,0 +1,21 @@
+# Acceptance Checklist — MANABI Kanji
+
+- [ ] Four screens implemented to approved mockups.
+- [ ] Shared class layout parity with Hiragana/Dokkai/Choukai/Grammar.
+- [ ] Roadmap hide/unhide works and preserves navigation state.
+- [ ] Existing Kanji writing video still plays, seeks, pauses, and replays.
+- [ ] Kanji detail shows existing reading/meaning/radical/stroke metadata.
+- [ ] Furigana hide/unhide uses existing implementation.
+- [ ] Language switcher translates selected text using existing service.
+- [ ] Audio Reader/TTS uses existing implementation.
+- [ ] Manabi-sensei receives active lesson/question context.
+- [ ] Practice supports existing JLPT N5–N1 and JFT pathways where configured.
+- [ ] Questions and explanations use existing Question Bank.
+- [ ] `+ Tambah Materi` appears on Learning and Practice only for teacher/official/admin.
+- [ ] Student UI does not render the control.
+- [ ] Student direct API/URL attempts return 403.
+- [ ] Uploads use configured S3 Awan VPS; no S3 secrets in browser.
+- [ ] Published content syncs to Media Library; questions link to Question Bank.
+- [ ] No duplicate assets/questions on retry.
+- [ ] Regression tests pass for other learning ecosystems.
+- [ ] Migration and rollback plan documented; no unapproved infrastructure changes.
