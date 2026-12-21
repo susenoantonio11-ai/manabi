@@ -141,7 +141,7 @@ export class SenseiVoice {
       for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
       const rms = Math.sqrt(sum / buf.length);
       // Peta RMS ke bukaan mulut, dengan pelepasan lebih lambat dari serangan agar tidak bergetar
-      const target = Math.min(1, Math.max(0, (rms - 0.012) * 7));
+      const target = Math.min(1, Math.max(0, (rms - 0.006) * 11));
       this.level = target > this.level ? this.level + (target - this.level) * 0.6 : this.level + (target - this.level) * 0.25;
       this.onLevel(this.level);
       this.raf = requestAnimationFrame(tick);
@@ -194,15 +194,22 @@ export class SenseiVoice {
     if (voice) u.voice = voice;
     if (prefix === "ja" && !v.male.length) u.pitch = EMULATED_MALE_PITCH;
     u.volume = TTS_VOLUME;
+    let boundaries = 0;
+    let started = 0;
     const tick = () => {
       const t = performance.now();
-      const target = t < this.pulseUntil ? 0.55 + 0.35 * Math.abs(Math.sin(t / 55)) : 0;
+      // Sebagian suara perangkat (mis. suara online Chrome) tidak mengirim event batas kata. Bila 500 ms setelah mulai
+      // belum ada satu pun, mulut mengikuti status "sedang berbicara" dari mesin suara perangkat dengan pola suku kata.
+      const fallback = boundaries === 0 && started > 0 && t - started > 500 && synth.speaking && !synth.paused;
+      const talking = t < this.pulseUntil || fallback;
+      const target = talking ? 0.5 + 0.45 * Math.abs(Math.sin(t / 70)) * (0.6 + 0.4 * Math.abs(Math.sin(t / 230))) : 0;
       this.level += (target - this.level) * (target > this.level ? 0.5 : 0.2);
       this.onLevel(this.level);
       this.raf = requestAnimationFrame(tick);
     };
     u.onboundary = (e) => {
       // Perkiraan lama kata dari panjangnya (tidak ada data durasi dari browser)
+      boundaries++;
       const len = e.charLength || 3;
       this.pulseUntil = performance.now() + Math.min(600, 90 + len * 70);
     };
@@ -212,7 +219,8 @@ export class SenseiVoice {
         resolve(r);
       };
       u.onstart = () => {
-        this.pulseUntil = performance.now() + 300;
+        started = performance.now();
+        this.pulseUntil = started + 300;
         if (!this.raf) this.raf = requestAnimationFrame(tick);
       };
       u.onend = () => end(my === this.token ? "done" : "stopped");

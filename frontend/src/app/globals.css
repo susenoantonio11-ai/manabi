@@ -4804,10 +4804,10 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .avc-banner { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 1.25rem; padding: 0.75rem 1.25rem 0.75rem 0.75rem; border: 1px solid #f1d9d3; border-radius: 18px; background: linear-gradient(100deg, #fff 0%, #fff8f4 45%, #fdeee8 100%); box-shadow: 0 6px 20px rgb(17 17 17 / 0.05); }
 .avc-avatar { position: relative; display: block; overflow: hidden; border-radius: 14px; background: #efe7df; }
 .avc-avatar img { display: block; width: 100%; height: auto; }
-.avc-face { position: relative; display: block; }
+.avc-face { position: relative; display: block; transform-origin: 60% 95%; rotate: calc(var(--mouth, 0) * -1deg); scale: calc(1 + var(--mouth, 0) * 0.025); translate: 0 calc(var(--mouth, 0) * 2px); }
 /* Mulut マナビ先生 (Kelas Virtual): salinan gambar resmi yang sama, hanya area mulut terlihat lewat mask lembut, direntang
    ke bawah dari garis gigi atas mengikuti --mouth (0..1) = keras-pelan suara yang sedang diputar. Bukan sinkron bibir. */
-.avc-avatar img.avc-mouth { position: absolute; inset: 0; pointer-events: none; transform-origin: 77.1% 39.4%; transform: scaleY(calc(1 + var(--mouth, 0) * 0.42)); -webkit-mask-image: radial-gradient(7.6% 4.2% at 77.1% 42.4%, #000 62%, transparent 100%); mask-image: radial-gradient(7.6% 4.2% at 77.1% 42.4%, #000 62%, transparent 100%); will-change: transform; }
+.avc-avatar img.avc-mouth { position: absolute; inset: 0; pointer-events: none; transform-origin: 77.1% 39.4%; transform: scaleY(calc(1 + var(--mouth, 0) * 0.85)); -webkit-mask-image: radial-gradient(7.6% 4.2% at 77.1% 42.4%, #000 62%, transparent 100%); mask-image: radial-gradient(7.6% 4.2% at 77.1% 42.4%, #000 62%, transparent 100%); will-change: transform; }
 .avc-banner .avc-avatar { width: 8.5rem; }
 .avc-avatar.is-speaking { box-shadow: 0 0 0 3px var(--mcl-paper), 0 0 0 6px rgb(215 25 32 / 0.55); animation: avc-pulse 1.4s ease-in-out infinite; }
 @keyframes avc-pulse { 50% { box-shadow: 0 0 0 3px var(--mcl-paper), 0 0 0 9px rgb(215 25 32 / 0.18); } }
