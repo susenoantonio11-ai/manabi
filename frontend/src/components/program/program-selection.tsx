@@ -641,7 +641,7 @@ function DoneStep({ slug, result, onAnother }: { slug: ProgramSlug; result: Enro
             {T.open} <ChevronRight className="size-4" aria-hidden />
           </Link>
         ) : (
-          <Link href="/student-portal" className="pg-btn pg-btn-primary">
+          <Link href="/" className="pg-btn pg-btn-primary">
             {T.toPortal}
           </Link>
         )}

@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 export function Breadcrumb({ items, homeLabel }: { items: { label: string; href?: string }[]; homeLabel: string }) {
   return (
     <nav aria-label="Breadcrumb" className="md-breadcrumb">
-      <Link href="/student-portal" aria-label={homeLabel}>
+      <Link href="/" aria-label={homeLabel}>
         <House className="size-4" aria-hidden />
       </Link>
       {items.map((it, i) => (

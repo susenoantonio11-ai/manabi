@@ -16,7 +16,7 @@ export const MANABI_PORTAL_TAGLINE_JA = MANABI_TAGLINE_JA;
 export function SidebarBrand() {
   const { t } = useI18n();
   return (
-    <Link href="/student-portal" className="mnb-sb-brand" aria-label={`MANABI. ${t("nav.toHome")}`} data-testid="sidebar-logo">
+    <Link href="/" className="mnb-sb-brand" aria-label={`MANABI. ${t("nav.toHome")}`} data-testid="sidebar-logo">
       <span className="mnb-sb-brand-row">
         <ManabiMark className="mnb-sb-brand-logo" testId="sidebar-logo-mark" />
         <span className="mnb-sb-brand-divider" aria-hidden />
@@ -39,7 +39,7 @@ export function SidebarBrand() {
 export function HeaderBrandCompact() {
   const { t } = useI18n();
   return (
-    <Link href="/student-portal" className="manabi-brand-compact lg:hidden" aria-label={`MANABI. ${t("nav.toHome")}`} data-testid="header-logo">
+    <Link href="/" className="manabi-brand-compact lg:hidden" aria-label={`MANABI. ${t("nav.toHome")}`} data-testid="header-logo">
       <ManabiMark className="manabi-brand-compact-emblem" />
       <span>MANABI</span>
     </Link>

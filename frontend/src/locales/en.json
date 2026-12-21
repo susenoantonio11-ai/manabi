@@ -4445,9 +4445,9 @@
     },
     "locked": "Sign in to the Student Portal to open this path.",
     "gate": {
-      "title": "Sign in to the Student Portal first",
-      "body": "Manabi Studio, Academic and Tsunagu are only open to students signed in to the Student Portal with a Student ID. A MANABI account alone is not enough.",
-      "cta": "Go to Student Portal login",
+      "title": "Sign in with your Student ID first",
+      "body": "Manabi Studio, Academic and Tsunagu are only open to students signed in with a Student ID. A MANABI account alone is not enough.",
+      "cta": "Sign in with Student ID",
       "programTitle": "Choose a learning program first",
       "programBody": "Learning features open for students with an active program enrollment. Choose a program and your Student ID becomes active.",
       "programCta": "Choose a Learning Program"

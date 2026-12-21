@@ -69,9 +69,9 @@ export function StudentAuthForm({ mode }: { mode: Mode }) {
     // Akun tanpa enrollment aktif diarahkan ke Pilih Program, bukan ke fitur siswa
     try {
       const mine = await api("/programs/enrollments", myEnrollmentsSchema);
-      return mine.has_active ? "/student-portal" : "/program";
+      return mine.has_active ? "/" : "/program";
     } catch {
-      return "/student-portal";
+      return "/";
     }
   }
 
@@ -113,7 +113,7 @@ export function StudentAuthForm({ mode }: { mode: Mode }) {
             method: "POST",
             body: { student_id: identifier, password: data.password, remember },
           });
-          router.replace(next ?? "/student-portal");
+          router.replace(next ?? "/");
         } else {
           await api("/auth/login", userSchema, { method: "POST", body: { email: identifier, password: data.password, remember } });
           router.replace(await afterAccountLogin());
@@ -172,6 +172,11 @@ export function StudentAuthForm({ mode }: { mode: Mode }) {
         <p>{isLogin ? T.loginSub : T.registerSub}</p>
       </header>
 
+      {isLogin && params.get("student") === "1" && (
+        <p className="enr-note" data-testid="student-login-hint">
+          {T.studentHint}
+        </p>
+      )}
       {formError && (
         <p role="alert" className="enr-alert">
           <AlertCircle className="size-4 shrink-0" aria-hidden /> {formError}

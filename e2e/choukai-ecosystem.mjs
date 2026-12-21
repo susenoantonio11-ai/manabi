@@ -24,7 +24,7 @@ await page.goto(`${B}/login`);
 await page.fill("#email", EMAIL);
 await page.fill("#password", PASSWORD);
 await page.click("button[type=submit]");
-await page.waitForURL("**/student-portal");
+await page.waitForURL((u) => u.pathname === "/");
 const shot = async (name) => SHOTS && page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true });
 
 // Hub

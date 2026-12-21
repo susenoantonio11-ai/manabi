@@ -26,10 +26,12 @@
   font-family: var(--font-sans-latin), var(--font-sans-jp), system-ui, sans-serif;
   line-height: 1.5;
 }
+/* Warna dasar putih (dipilih akun official, berlaku untuk semua pengunjung) */
+.lp[data-bg="white"] { --lp-cream: #ffffff; }
+.lp[data-bg="white"] .lp-hero { background: #fff; }
 .lp *:focus-visible { outline: 3px solid rgb(199 25 37 / 0.45); outline-offset: 2px; border-radius: 0.5rem; }
 .lp-wrap { width: 100%; max-width: 78rem; margin-inline: auto; padding-inline: 1.5rem; }
 @media (max-width: 640px) { .lp-wrap { padding-inline: 1rem; } }
-.lp-sr-svg { position: absolute; width: 0; height: 0; overflow: hidden; }
 .lp-skip { position: absolute; left: -999px; top: 0; z-index: 70; background: #fff; color: var(--lp-ink); padding: 0.5rem 1rem; }
 .lp-skip:focus { left: 1rem; top: 1rem; }
 
@@ -85,6 +87,23 @@
 .lp-search { min-width: 18rem; }
 .lp-search input { margin: 0.2rem 0.2rem 0.4rem; padding: 0.55rem 0.75rem; border: 1px solid var(--lp-line); border-radius: 0.6rem; font-size: 0.9rem; color: var(--lp-ink); }
 .lp-search-empty { padding: 0.5rem 0.75rem; font-size: 0.85rem; }
+.lp-search { max-height: min(70vh, 30rem); overflow-y: auto; }
+.lp-search-field {
+  display: flex; align-items: center; gap: 0.5rem; width: 15rem; height: 2.4rem; padding: 0 0.85rem;
+  border: 1px solid var(--lp-line); border-radius: 999px; background: #fff; color: var(--lp-ink); cursor: text;
+}
+.lp-search-field:focus-within { border-color: #e7b4a6; box-shadow: 0 0 0 3px #fbe7e1; }
+.lp-search-field svg { flex: none; color: #6b6b6b; }
+.lp-search-field input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font-size: 0.88rem; color: var(--lp-ink); }
+.lp-search-field input::-webkit-search-cancel-button { display: none; }
+.lp-searchbox .lp-search-icon, .lp-search .lp-search-inner { display: none; }
+@media (max-width: 1499px) { .lp-search-field { width: 14rem; } }
+@media (max-width: 1100px) { .lp-search-field { width: 12rem; } }
+@media (max-width: 900px) {
+  .lp-search-field { display: none; }
+  .lp-searchbox .lp-search-icon { display: inline-flex; }
+  .lp-search .lp-search-inner { display: block; }
+}
 .lp-header-actions { display: flex; align-items: center; gap: 0.35rem; margin-left: 0.5rem; }
 .lp-icon-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.3rem; height: 2.4rem; min-width: 2.4rem; padding: 0 0.4rem; border-radius: 0.6rem; background: none; border: 0; color: var(--lp-ink); font-weight: 700; font-size: 0.9rem; cursor: pointer; }
 .lp-icon-btn:hover { background: #fbefe9; }
@@ -110,7 +129,7 @@
 .lp-hero { position: relative; overflow: hidden; background: linear-gradient(180deg, #fff9f2, var(--lp-cream)); }
 .lp-hero-media { margin-top: 1rem; border-radius: 1.25rem; overflow: hidden; box-shadow: var(--lp-shadow); }
 .lp-hero-media img { display: block; width: 100%; height: auto; }
-.lp-hero-branch, .lp-hero-wave { display: none; }
+.lp-hero-wave { display: none; }
 .lp-hero-inner { position: relative; z-index: 2; }
 .lp-hero-text { position: relative; z-index: 2; max-width: 36rem; padding-block: 1.75rem 0.5rem; }
 .lp-eyebrow { font-size: 0.82rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--lp-ink); }
@@ -132,7 +151,6 @@
   }
   .lp-hero-text { padding-block: 1.25rem; max-width: 30rem; }
   .lp-hero h1 { font-size: clamp(2.2rem, 1rem + 1.6vw, 3rem); }
-  .lp-hero-branch { display: block; position: absolute; left: -2.5rem; top: -1.75rem; width: 9rem; z-index: 1; opacity: 0.9; }
   .lp-hero-wave { display: block; left: 0; bottom: 0; width: 18rem; height: 7rem; z-index: 1; -webkit-mask-image: linear-gradient(45deg, #000 30%, transparent 80%); mask-image: linear-gradient(45deg, #000 30%, transparent 80%); }
 }
 
@@ -143,8 +161,6 @@
 .lp-title-crown { flex: none; width: 2.2rem; height: 2.2rem; margin-top: 0.05rem; color: #e9a417; fill: #f6c64a; }
 .lp-title h2 { color: var(--lp-ink); font-family: var(--lp-title-font); font-weight: 800; font-size: clamp(1.45rem, 1.1rem + 1vw, 2rem); line-height: 1.2; letter-spacing: -0.015em; }
 .lp-title p { margin-top: 0.25rem; font-size: 1rem; color: var(--lp-body); }
-.lp-section-branch { position: absolute; right: -2rem; top: 0.25rem; width: 11rem; opacity: 0.95; }
-@media (max-width: 720px) { .lp-section-branch { width: 7rem; right: -1.5rem; } }
 
 /* ---------- Program Belajar Utama ---------- */
 .lp-program-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1rem; }
@@ -181,7 +197,6 @@
 }
 .lp-support-ai { grid-template-columns: 9.6rem minmax(0, 1fr); background: linear-gradient(135deg, #fff4ee, #fde6e1); }
 .lp-support-team { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); background: linear-gradient(135deg, #f1f5fe, #e3ebfb); }
-.lp-support-branch { position: absolute; right: -1.5rem; top: -1rem; width: 8rem; transform: scaleX(-1); opacity: 0.9; }
 /* Maks setengah lebar piksel asli (309 px) supaya tetap tajam di HP */
 .lp-sensei-figure { position: relative; z-index: 1; width: 9.6rem; max-width: 154px; height: auto; justify-self: center; }
 .lp-team-img { display: block; width: 100%; height: auto; border-radius: 0.8rem; }
@@ -225,7 +240,6 @@
   background: linear-gradient(180deg, #d0242f, #a5121e); color: #fff; font-weight: 800; font-size: 0.82rem; line-height: 1.2; text-align: center;
   box-shadow: 0 8px 18px -10px rgb(168 15 28 / 0.8);
 }
-.lp-video-leaves { position: absolute; right: -0.5rem; top: 3.5rem; width: 3.5rem; z-index: 1; }
 .lp-video-plant { position: absolute; left: 0.4rem; bottom: 2.4rem; width: 3.6rem; z-index: 1; }
 .lp-video-cup { position: absolute; right: 0.6rem; bottom: 2.3rem; width: 3.4rem; z-index: 3; }
 .lp-laptop { position: relative; z-index: 2; border-radius: 0.9rem 0.9rem 0.5rem 0.5rem; background: #1b1f2a; padding: 0.55rem; box-shadow: 0 24px 40px -26px rgb(0 0 0 / 0.7); }
@@ -255,7 +269,7 @@
 .lp-video-track span { display: block; height: 100%; background: #4f8df7; transition: width 1s linear; }
 @media (max-width: 640px) {
   .lp-video { padding: 3.6rem 0.75rem 0.75rem; }
-  .lp-video-plant, .lp-video-cup, .lp-video-leaves { display: none; }
+  .lp-video-plant, .lp-video-cup { display: none; }
   .lp-screen-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
@@ -438,3 +452,17 @@ html[lang="ja"] .lp h1, html[lang="ja"] .lp h2 { word-break: auto-phrase; line-b
   .lp-ml-btn { height: 2.3rem; padding: 0 0.5rem; }
   .lp-avatar { width: 2.2rem; height: 2.2rem; }
 }
+
+/* Pilihan warna dasar (akun official) */
+.lp-bg-label { padding: 0.15rem 0.75rem 0.4rem; font-size: 0.85rem; font-weight: 600; color: var(--lp-ink); }
+.lp-bg-options { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; padding: 0 0.75rem; }
+.lp-bg-option {
+  display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.6rem; border: 1px solid var(--lp-line); border-radius: 0.6rem;
+  background: #fff; color: var(--lp-ink); font: inherit; font-size: 0.85rem; cursor: pointer; text-align: left;
+}
+.lp-bg-option.is-on { border-color: var(--lp-red); box-shadow: inset 3px 0 0 var(--lp-red); font-weight: 700; }
+.lp-bg-option:disabled { cursor: progress; }
+.lp-bg-swatch { flex: none; width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 1px solid #d9cfc4; }
+.lp-bg-swatch.is-warm { background: #fdf6ee; }
+.lp-bg-swatch.is-white { background: #fff; }
+.lp-bg-hint { display: block; padding: 0.4rem 0.75rem 0.2rem; font-size: 0.78rem; color: var(--lp-ink); }

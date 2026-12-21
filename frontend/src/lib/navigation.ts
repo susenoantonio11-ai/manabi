@@ -18,7 +18,6 @@ import {
   ListChecks,
   MessagesSquare,
   Network,
-  School,
   ScrollText,
   Settings,
   SquareLibrary,
@@ -54,14 +53,13 @@ export type NavNode = {
 };
 
 export const NAV: NavNode[] = [
-  { id: "dashboard", href: "/dashboard", icon: House },
+  { id: "dashboard", href: "/", icon: House },
   { id: "about", href: "/about-manabi", icon: Info },
   { id: "program", href: "/program", icon: Layers },
   {
     id: "learning",
     icon: BookOpen,
     children: [
-      { id: "studentPortal", href: "/student-portal", icon: School },
       {
         id: "manabiStudio",
         icon: Layers,
@@ -120,7 +118,7 @@ export const NAV: NavNode[] = [
 export const NAV_SETTINGS: NavNode = { id: "settings", href: "/settings", icon: Settings };
 
 /** Halaman utama aplikasi setelah login dan tujuan menu yang dikosongkan sementara. */
-export const HOME_PATH = "/student-portal";
+export const HOME_PATH = "/";
 
 const under = (path: string, prefix: string) => path === prefix || path.startsWith(`${prefix}/`);
 

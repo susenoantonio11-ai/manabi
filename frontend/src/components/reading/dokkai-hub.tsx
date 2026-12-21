@@ -138,7 +138,7 @@ export function DokkaiHub() {
       <div className="mcl-crumbs">
         <ClassBackButton fallback="/course" />
         <nav aria-label="Breadcrumb" className="mcl-crumb-list">
-          <Link href="/student-portal">{t("reading.home")}</Link>
+          <Link href="/">{t("reading.home")}</Link>
           <span aria-hidden>›</span>
           <Link href="/practice">Learning Center</Link>
           <span aria-hidden>›</span>

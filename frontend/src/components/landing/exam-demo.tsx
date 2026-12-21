@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { Maximize, Pause, Play, Settings, Volume2 } from "lucide-react";
-import { M } from "./landing-art";
 import { CupArt, PlantArt } from "./landing-art";
 import { useLandingText } from "./use-landing-text";
 
@@ -47,11 +46,6 @@ export function ExamDemo() {
         <br />
         {T.demo.badge2}
       </span>
-      <svg className="lp-video-leaves" viewBox="0 0 80 120" aria-hidden>
-        <M x={50} y={20} s={30} r={20} c="#e8572c" />
-        <M x={62} y={56} s={24} r={-20} c="#d8402b" />
-        <M x={44} y={92} s={22} r={35} c="#f08a2c" />
-      </svg>
       <PlantArt className="lp-video-plant" />
       <CupArt className="lp-video-cup" />
       <div className="lp-laptop">

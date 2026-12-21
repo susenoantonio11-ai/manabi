@@ -19,7 +19,7 @@ async function login(ctx, email, password) {
   await page.fill("#email", email);
   await page.fill("#password", password);
   await page.click("button[type=submit]");
-  await page.waitForURL("**/student-portal");
+  await page.waitForURL((u) => u.pathname === "/");
   return page;
 }
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: "id-ID" });

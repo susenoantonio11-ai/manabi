@@ -51,3 +51,13 @@ Permintaan user 2026-12-21 (paket `~/Downloads/MANABI_LandingPage_Complete_Packa
 - Ikon Analitik Belajar (`/analytics`) dan Keranjang Program (`/program`, badge = enrollment `payment_pending`).
 - Menu profil: nama, email, status Siswa Aktif, ID Siswa + salin; Akun Saya, Program & Pembayaran, Pengaturan (Bahasa berfungsi), Keluar. Item tanpa halaman (Notifikasi, Pesan, Riwayat Pembayaran, Invoice, Bantuan) ditandai "Segera", tanpa angka palsu.
 - About MANABI tidak ada di header (user). Menu "Komunitas" bernama Tsunagu (JA つなぐ), sama dengan bagian sidebar.
+
+## Revisi 6 (user 2026-12-21): Student Portal lama dihapus, beranda = landing
+
+- Setelah login (email atau ID Siswa) dan setelah aktivasi program, user tetap di `/` (landing). Tanpa enrollment aktif: `/program`.
+- Student Portal lama dihapus (`components/portal/student-portal.tsx`). `/student-portal` (dan sub-path), `/dashboard`, `/about-manabi` dialihkan ke `/` oleh proxy/halaman. PWA `start_url` = `/`. Logo, breadcrumb, dan tautan "Beranda" hub mengarah ke `/`. Sidebar: item Student Portal dihapus, Dashboard menuju `/`.
+- Login ID Siswa (pengganti kartu login portal lama): `/login?student=1&next=...` (`lib/student-login.ts`). Proxy tetap membuka `/login` untuk akun yang sudah masuk bila `student=1`. Gerbang fitur belajar (`StudentGateNotice`) menautkan ke sana. Aturan Student ID + enrollment aktif tidak berubah (backend `require_student`).
+- Header: menu Materi dihapus, isinya (Course, Introduce, Persiapan & Simulasi Ujian JLPT/JFT, Kanji Library, Grammar Library) pindah ke menu Program. Ruang yang tersisa dipakai kolom pencarian memanjang (15rem, 14rem di bawah 1500px, 12rem di bawah 1100px, ikon saja di 900px ke bawah, disembunyikan di HP).
+- Ornamen ranting dan daun momiji dihapus dari landing (user: aplikasi profesional).
+- Menu profil: My Learning menuju program aktif (`PROGRAM_HREF`), ID Siswa menuju login ID Siswa.
+- Warna dasar landing: krem (bawaan) atau putih. Hanya akun official (role admin) yang bisa mengubah, dari menu profil > Akun Official. Disimpan di tabel baru `site_settings` (migrasi `a7c9e1f3b5d6`, hanya menambah tabel), GET `/site/landing-theme` publik, PUT `/admin/site/landing-theme` khusus admin (403 untuk selain admin). Berlaku untuk semua pengunjung.

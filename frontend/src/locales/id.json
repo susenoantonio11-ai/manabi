@@ -4445,9 +4445,9 @@
     },
     "locked": "Login Student Portal dulu untuk membuka jalur ini.",
     "gate": {
-      "title": "Login Student Portal dulu",
-      "body": "Manabi Studio, Academic, dan Tsunagu hanya terbuka untuk siswa yang sudah login Student Portal dengan Student ID. Akun MANABI saja belum cukup.",
-      "cta": "Ke Login Student Portal",
+      "title": "Login dengan ID Siswa dulu",
+      "body": "Manabi Studio, Academic, dan Tsunagu hanya terbuka untuk siswa yang sudah login dengan ID Siswa. Akun MANABI saja belum cukup.",
+      "cta": "Login dengan ID Siswa",
       "programTitle": "Pilih program belajar dulu",
       "programBody": "Fitur belajar terbuka untuk siswa dengan enrollment program yang aktif. Pilih program, lalu Student ID Anda langsung aktif.",
       "programCta": "Pilih Program Belajar"

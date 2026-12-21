@@ -6,5 +6,5 @@ import { redirect } from "next/navigation";
  * disimpan untuk dipakai lagi nanti.
  */
 export default function DashboardPage() {
-  redirect("/student-portal");
+  redirect("/");
 }
