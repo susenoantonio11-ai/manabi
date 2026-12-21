@@ -466,3 +466,16 @@ html[lang="ja"] .lp h1, html[lang="ja"] .lp h2 { word-break: auto-phrase; line-b
 .lp-bg-swatch.is-warm { background: #fdf6ee; }
 .lp-bg-swatch.is-white { background: #fff; }
 .lp-bg-hint { display: block; padding: 0.4rem 0.75rem 0.2rem; font-size: 0.78rem; color: var(--lp-ink); }
+
+/* Sapaan hero untuk user yang sudah login (selalu bahasa Jepang). :lang(ja) global memberi line-height 1.9 pada setiap
+   elemen, jadi di sini diatur ulang supaya rapat seperti judul tamu. */
+.lp-welcome, .lp-welcome * { line-height: inherit; }
+.lp-welcome .lp-eyebrow { line-height: 1.5; letter-spacing: 0.04em; font-family: var(--font-jp), sans-serif; }
+.lp-hero .lp-welcome h1 {
+  font-family: var(--mnb-brand-font), var(--font-serif-jp), serif; font-size: clamp(1.7rem, 1rem + 2vw, 2.6rem); line-height: 1.3;
+  word-break: auto-phrase; line-break: strict;
+}
+.lp-welcome-line { display: block; }
+.lp-hero .lp-welcome h1 * { font-family: inherit; }
+.lp-welcome-name { overflow-wrap: anywhere; }
+.lp-welcome .lp-hero-sub { line-height: 1.7; font-family: var(--font-jp), sans-serif; word-break: auto-phrase; }

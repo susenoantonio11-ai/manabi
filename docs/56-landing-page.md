@@ -61,3 +61,9 @@ Permintaan user 2026-12-21 (paket `~/Downloads/MANABI_LandingPage_Complete_Packa
 - Ornamen ranting dan daun momiji dihapus dari landing (user: aplikasi profesional).
 - Menu profil: My Learning menuju program aktif (`PROGRAM_HREF`), ID Siswa menuju login ID Siswa.
 - Warna dasar landing: krem (bawaan) atau putih. Hanya akun official (role admin) yang bisa mengubah, dari menu profil > Akun Official. Disimpan di tabel baru `site_settings` (migrasi `a7c9e1f3b5d6`, hanya menambah tabel), GET `/site/landing-theme` publik, PUT `/admin/site/landing-theme` khusus admin (403 untuk selain admin). Berlaku untuk semua pengunjung.
+
+## Revisi 7 (user 2026-12-21): hero dan tombol mengikuti status login
+
+- Data akun diambil sekali lewat `LandingAccountProvider` (`landing-account.tsx`) dan dipakai header, hero, dan CTA.
+- "Mulai Perjalanan Belajar" (hero, banner CTA, tombol CTA di HP): tamu -> `/register`; sudah login tanpa program aktif -> `/program`; punya program aktif -> halaman program aktif pertama (`journeyHref()`, `PROGRAM_HREF`). Sebelumnya tombol tetap ke `/register` walau sudah login.
+- Hero untuk user yang sudah login (`welcome-back.tsx`): sapaan sesuai jam lokal browser (04:00-10:59 おはようございます, 11:00-17:59 こんにちは, selain itu こんばんは), lalu 「ようこそ、[nama] 様。」, 「MANABI へお帰りなさいませ！」, dan 「共に歩み、さらなる高みと成功を目指してまいりましょう。」. Selalu bahasa Jepang (lang="ja"), tidak ikut language switcher (permintaan user). Teks "Welcome to MANABI" untuk tamu tetap diterjemahkan. Logout = kembali ke teks tamu.

@@ -26,6 +26,8 @@ import { ExamDemo } from "./exam-demo";
 import { LandingNav } from "./landing-nav";
 import { LANDING_MENU } from "./landing-menu";
 import { LandingThemeProvider, useLandingTheme } from "./landing-theme";
+import { journeyHref, LandingAccountProvider, useLandingAccount } from "./landing-account";
+import { WelcomeBack } from "./welcome-back";
 import { SenseiWithNameTag } from "./sensei-name-tag";
 import { TestimonialCarousel } from "./testimonial-carousel";
 import { useLandingText } from "./use-landing-text";
@@ -127,7 +129,9 @@ export function LandingPage() {
   return (
     <AuthI18nProvider defaultLocale="id">
       <LandingThemeProvider>
-        <LandingBody />
+        <LandingAccountProvider>
+          <LandingBody />
+        </LandingAccountProvider>
       </LandingThemeProvider>
     </AuthI18nProvider>
   );
@@ -136,6 +140,8 @@ export function LandingPage() {
 function LandingBody() {
   const { T, locale, setLocale } = useLandingText();
   const { bg } = useLandingTheme();
+  const acc = useLandingAccount();
+  const start = journeyHref(acc);
   const features = LANDING_MENU.find((m) => m.key === "features")?.children ?? [];
   // Simpan bahasa aktif saat menuju login/daftar, supaya halaman berikutnya memakai bahasa yang sama.
   const keep = () => setLocale(locale);
@@ -166,17 +172,21 @@ function LandingBody() {
               />
             </div>
             <div className="lp-hero-text">
-              <p className="lp-eyebrow">{T.hero.eyebrow}</p>
-              <h1 id="lp-hero-title">
-                {T.hero.title}
-                {locale === "ja" ? "" : " "}
-                <span className="lp-accent-word">{T.hero.accent}</span>
-              </h1>
-              <p className="lp-hero-sub">
-                {T.hero.sub}
-              </p>
+              {acc.state === "user" ? (
+                <WelcomeBack name={acc.user.display_name} />
+              ) : (
+                <>
+                  <p className="lp-eyebrow">{T.hero.eyebrow}</p>
+                  <h1 id="lp-hero-title">
+                    {T.hero.title}
+                    {locale === "ja" ? "" : " "}
+                    <span className="lp-accent-word">{T.hero.accent}</span>
+                  </h1>
+                  <p className="lp-hero-sub">{T.hero.sub}</p>
+                </>
+              )}
               <div className="lp-actions">
-                <Link href="/register" className="lp-btn lp-btn-red" data-testid="lp-hero-start" onClick={keep}>
+                <Link href={start} className="lp-btn lp-btn-red" data-testid="lp-hero-start" onClick={keep}>
                   {T.hero.start} <ArrowRight className="size-4" aria-hidden />
                 </Link>
                 <a href="#program" className="lp-btn lp-btn-outline">
@@ -324,7 +334,7 @@ function LandingBody() {
           </h2>
           {/* Banner "Autumn Journey Through Japan" dari user: utuh tanpa crop, srcset, tidak diperbesar.
               Teks dan tombol di dalam gambar; seluruh banner adalah tautan ke pendaftaran. */}
-          <Link href="/register" className="lp-cta-banner" onClick={keep} aria-label={`${T.cta.button}: ${T.cta.body}`} data-testid="lp-cta-banner">
+          <Link href={start} className="lp-cta-banner" onClick={keep} aria-label={`${T.cta.button}: ${T.cta.body}`} data-testid="lp-cta-banner">
             {/* eslint-disable-next-line @next/next/no-img-element -- srcset manual dari ukuran asli */}
             <img
               src={`${CTA_SRC}-1085.webp`}
@@ -341,7 +351,7 @@ function LandingBody() {
           <div className="lp-cta-mobile">
             <p className="lp-cta-mobile-title">{T.cta.title}</p>
             <p>{T.cta.body}</p>
-            <Link href="/register" className="lp-btn lp-btn-red" onClick={keep}>
+            <Link href={start} className="lp-btn lp-btn-red" onClick={keep}>
               {T.cta.button} <ArrowRight className="size-4" aria-hidden />
             </Link>
           </div>

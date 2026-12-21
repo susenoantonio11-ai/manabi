@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import {
   BookOpen,
   ChartColumnIncreasing,
@@ -45,7 +45,7 @@ type Account =
   | { state: "anon" }
   | { state: "user"; user: User; data: MyEnrollments | null };
 
-export function useLandingAccount() {
+function useAccountLoader() {
   const [acc, setAcc] = useState<Account>({ state: "loading" });
   useEffect(() => {
     let alive = true;
@@ -64,6 +64,29 @@ export function useLandingAccount() {
     };
   }, []);
   return acc;
+}
+
+const AccountContext = createContext<Account>({ state: "loading" });
+
+/** Satu kali ambil data akun untuk seluruh landing (header, hero, CTA). */
+export function LandingAccountProvider({ children }: { children: ReactNode }) {
+  const acc = useAccountLoader();
+  return <AccountContext.Provider value={acc}>{children}</AccountContext.Provider>;
+}
+
+export function useLandingAccount() {
+  return useContext(AccountContext);
+}
+
+/**
+ * Tujuan tombol "Mulai Perjalanan Belajar" (user 2026-12-21): pengunjung -> daftar; sudah login tanpa program aktif ->
+ * Pilih Program; sudah punya program aktif -> program aktif pertama (My Learning).
+ */
+export function journeyHref(acc: Account): string {
+  if (acc.state !== "user") return "/register";
+  const active = acc.data?.enrollments.find((e) => e.status === "active");
+  if (!active) return "/program";
+  return PROGRAM_HREF[active.program as ProgramSlug] ?? "/course";
 }
 
 type DdProps = { open: string | null; setOpen: (v: string | null) => void };
