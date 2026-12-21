@@ -1,0 +1,23 @@
+# 56. Landing page publik ("/")
+
+Permintaan user 2026-12-21 (paket `~/Downloads/MANABI_LandingPage_Complete_Package`, gambar acuan
+"Serene Autumn Garden Retreat" + mockup desktop/mobile). Hanya frontend: backend, AI worker, dan fitur backend tidak disentuh.
+
+## Route
+- `/` merender `LandingPage` (`frontend/src/components/landing/`) untuk pengunjung TANPA cookie sesi.
+- Pengunjung dengan sesi (`jlpt_session`) tetap dialihkan ke `/student-portal` oleh `src/proxy.ts`.
+- `/login`, `/register`, dan redirect `next` setelah login tidak berubah.
+
+## Aturan
+- Pemandangan utama `public/landing/autumn-garden-retreat-{720,1086,1600,2172}.webp` (asli 2172x724) tampil UTUH:
+  `width:100%; height:auto`, srcset dari ukuran asli ke bawah, maksimum 2172 px (tidak pernah diperbesar, tidak di-crop).
+  Layar >= 1200 px: teks di kiri di atas kabut putih; layar lebih kecil: gambar di atas, teks di bawah.
+- Identitas lama yang dipertahankan hanya lambang (`ManabiLogo`/`manabi-mark.svg`) dan tagline.
+- マナビ先生 = ikon resmi `MANABI_SENSEI.full` (tidak digambar ulang) + name tag vektor (`sensei-name-tag.tsx`),
+  tali lewat di belakang buku (clip-path). Lebar maksimum 154 px (setengah piksel asli).
+- Aset ilustrasi paket (04_ASSETS) adalah placeholder dengan font rusak, video demo 05_VIDEO juga: TIDAK dipakai.
+  Kartu program memakai tipografi Jepang + daun momiji vektor orisinal (`maple-leaf.ts`).
+- Simulasi ujian = ilustrasi antarmuka HTML dengan contoh soal buatan MANABI, berlabel jelas "bukan soal resmi".
+- Testimoni: belum ada ulasan terverifikasi, jadi tampil keadaan kosong yang jujur (tidak ada nama/bintang palsu).
+- Tidak ada data personal (Lanjutkan Belajar, progres, jadwal) dan tidak ada angka klaim.
+- Nama program JLPT/JFT memakai `COURSE_LABEL_*` (rule 24). Semua teks hitam (rule 1), momiji saja (rule 8).
