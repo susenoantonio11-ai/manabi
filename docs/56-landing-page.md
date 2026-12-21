@@ -43,3 +43,11 @@ Permintaan user 2026-12-21 (paket `~/Downloads/MANABI_LandingPage_Complete_Packa
 - Foto hero kini di dalam garis konten: tepi kanan sejajar kartu di bawahnya, lebar 64% konten.
 - Tombol utama: "Mulai Perjalanan Belajar" / "Start Your Learning Journey" / 学びの旅を始める.
 - Dekorasi footer (gunung, torii, pagoda, pohon) dihapus; footer putih bersih dengan garis tipis.
+
+## Revisi 5 (user 2026-12-21): header akun
+
+- `/` sekarang terbuka untuk semua; yang sudah login melihat landing dengan kontrol akun (`landing-account.tsx`).
+- My Learning: badge = jumlah enrollment aktif (`GET /programs/enrollments`), dropdown berisi program aktif dan masa aktif. Pengunjung: tombol ke login.
+- Ikon Analitik Belajar (`/analytics`) dan Keranjang Program (`/program`, badge = enrollment `payment_pending`).
+- Menu profil: nama, email, status Siswa Aktif, ID Siswa + salin; Akun Saya, Program & Pembayaran, Pengaturan (Bahasa berfungsi), Keluar. Item tanpa halaman (Notifikasi, Pesan, Riwayat Pembayaran, Invoice, Bantuan) ditandai "Segera", tanpa angka palsu.
+- About MANABI tidak ada di header (user). Menu "Komunitas" bernama Tsunagu (JA つなぐ), sama dengan bagian sidebar.

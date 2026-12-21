@@ -6,10 +6,12 @@ import { ChevronDown, Globe, House, Menu, Search, X } from "lucide-react";
 import { ManabiLogo } from "@/components/brand/manabi-logo";
 import { AUTH_LOCALE_LABELS, AUTH_LOCALES } from "@/lib/i18n/auth-i18n";
 import { ALL_LINKS, LANDING_MENU } from "./landing-menu";
+import { MyLearning, ProfileMenu, QuickIcons, useLandingAccount } from "./landing-account";
 import { useLandingText } from "./use-landing-text";
 
 export function LandingNav() {
   const { T, locale, setLocale } = useLandingText();
+  const acc = useLandingAccount();
   const [mobile, setMobile] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [q, setQ] = useState("");
@@ -127,12 +129,20 @@ export function LandingNav() {
               </div>
             )}
           </div>
-          <Link href="/login" className="lp-btn lp-btn-outline lp-btn-sm lp-hide-sm" data-testid="lp-login" onClick={() => setLocale(locale)}>
-            {T.nav.login}
-          </Link>
-          <Link href="/register" className="lp-btn lp-btn-red lp-btn-sm" data-testid="lp-register" onClick={() => setLocale(locale)}>
-            {T.nav.register}
-          </Link>
+          <MyLearning acc={acc} open={open} setOpen={setOpen} />
+          <QuickIcons acc={acc} />
+          {acc.state === "user" ? (
+            <ProfileMenu acc={acc} open={open} setOpen={setOpen} />
+          ) : (
+            <>
+              <Link href="/login" className="lp-btn lp-btn-outline lp-btn-sm lp-hide-sm" data-testid="lp-login" onClick={() => setLocale(locale)}>
+                {T.nav.login}
+              </Link>
+              <Link href="/register" className="lp-btn lp-btn-red lp-btn-sm" data-testid="lp-register" onClick={() => setLocale(locale)}>
+                {T.nav.register}
+              </Link>
+            </>
+          )}
           <button
             type="button"
             className="lp-menu-btn"
@@ -163,15 +173,23 @@ export function LandingNav() {
               </a>
             ),
           )}
-          <Link
-            href="/login"
-            onClick={() => {
-              setLocale(locale);
-              setMobile(false);
-            }}
-          >
-            {T.nav.login}
+          <Link href="/analytics" onClick={() => setMobile(false)}>
+            {T.account.analytics}
           </Link>
+          <Link href="/program" onClick={() => setMobile(false)}>
+            {T.account.cart}
+          </Link>
+          {acc.state !== "user" && (
+            <Link
+              href="/login"
+              onClick={() => {
+                setLocale(locale);
+                setMobile(false);
+              }}
+            >
+              {T.nav.login}
+            </Link>
+          )}
         </nav>
       )}
     </header>
