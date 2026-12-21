@@ -60,7 +60,7 @@ import { SlideReader } from "@/components/class/slide-reader";
 import { api } from "@/lib/api";
 import { aiStatusSchema, conversationDetailSchema, type AIStatus } from "@/lib/ai-schemas";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
-import { jaVoices, readSentences, speechSupported } from "@/lib/speech";
+import { EMULATED_MALE_PITCH, jaVoices, readSentences, speechSupported, TTS_VOLUME } from "@/lib/speech";
 
 const k = (key: string) => key as I18nKey;
 const CTX_RE = /^\[Konteks: [^\]]*\]\n/;
@@ -135,7 +135,8 @@ function speakText(text: string, lang: string, onEnd: () => void) {
   const prefix = lang.slice(0, 2).toLowerCase();
   const voice = prefix === "ja" ? jaVoices().male[0] ?? jaVoices().all[0] : synth.getVoices().find((v) => v.lang.toLowerCase().startsWith(prefix));
   if (voice) u.voice = voice;
-  if (prefix === "ja" && !jaVoices().male.length) u.pitch = 0.8;
+  if (prefix === "ja" && !jaVoices().male.length) u.pitch = EMULATED_MALE_PITCH;
+  u.volume = TTS_VOLUME;
   u.onend = onEnd;
   u.onerror = onEnd;
   synth.speak(u);
@@ -225,7 +226,7 @@ export function AIVirtualRoom({
     add("sensei", GREETING.join(""));
     if (!speechSupported()) return;
     setAvatar("speaking");
-    readSentences(GREETING, { gender: "male", rate: 0.95, onIndex: (i) => i < 0 && setAvatar("idle") });
+    readSentences(GREETING, { gender: "male", rate: 1, onIndex: (i) => i < 0 && setAvatar("idle") });
   };
 
   const readBoard = () => {
@@ -234,7 +235,7 @@ export function AIVirtualRoom({
     sentences.forEach((s) => add("sensei", s));
     if (!speechSupported()) return;
     setAvatar("speaking");
-    readSentences(sentences, { gender: "male", rate: 0.9, onIndex: (i) => i < 0 && setAvatar("idle") });
+    readSentences(sentences, { gender: "male", rate: 1, onIndex: (i) => i < 0 && setAvatar("idle") });
   };
 
   const ask = async (text: string, spoken: boolean) => {
