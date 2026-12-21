@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import {
+  Database,
+  FileUp,
   BookOpen,
   ChartColumnIncreasing,
   ChevronDown,
@@ -313,6 +315,18 @@ export function ProfileMenu({ acc, open, setOpen }: DdProps & { acc: Extract<Acc
               })}
             </div>
           ))}
+          {acc.user.role === "admin" && (
+            // Menu admin yang dulu ada di sidebar (dihapus user 2026-12-21). Backend tetap menolak selain admin.
+            <div className="lp-profile-sec" data-testid="lp-admin-tools">
+              <p className="lp-profile-sec-title">{A.adminTools}</p>
+              <Link href="/resources/content-studio" role="menuitem" className="lp-profile-item" onClick={() => setOpen(null)}>
+                <FileUp aria-hidden /> <span>{A.contentStudio}</span>
+              </Link>
+              <Link href="/resources/question-bank" role="menuitem" className="lp-profile-item" onClick={() => setOpen(null)}>
+                <Database aria-hidden /> <span>{A.questionBank}</span>
+              </Link>
+            </div>
+          )}
           {acc.user.role === "admin" && <OfficialBgSwitch />}
           <button type="button" role="menuitem" className="lp-profile-item lp-logout" onClick={logout} data-testid="lp-logout">
             <LogOut aria-hidden /> <span>{A.logout}</span>

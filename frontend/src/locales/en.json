@@ -725,7 +725,7 @@
     "searchResults": "Search results",
     "searchEmpty": "No matching menu.",
     "loginRegister": "Sign in / Register",
-    "toHome": "Go to Student Portal",
+    "toHome": "Go to Home",
     "notifExam": "JLPT: {n} days until the exam",
     "notifExamSub": "{n}-day reminder. Open the JLPT Hub."
   },
@@ -4640,7 +4640,7 @@
     "noMaterialsNote": "N4 materials published from Content Studio for this category will appear here."
   },
   "reading": {
-    "home": "Student Portal",
+    "home": "Home",
     "title": "Reading",
     "subtitle": "Practice JLPT reading comprehension (読解) with published materials from the Question Bank.",
     "materialsTitle": "Reading materials",

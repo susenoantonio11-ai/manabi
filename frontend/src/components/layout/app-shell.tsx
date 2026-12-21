@@ -1,25 +1,19 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Suspense, useEffect, useState, type ReactNode } from "react";
-import { Menu, UserRound } from "lucide-react";
+import { Suspense, useEffect, type ReactNode } from "react";
 import { CollectProvider } from "@/components/collect/collect-provider";
 import { isOpenAppPath, useAuth } from "@/components/auth/auth-provider";
 import { StudentGateNotice } from "@/components/portal/student-gate";
 import { useStudent } from "@/components/portal/student-session";
 import { isStudentGatedPath } from "@/lib/student-schemas";
-import { LanguageSwitcher } from "@/components/auth/language-select";
 import { I18nProvider, useI18n, type AuthKey } from "@/lib/i18n/auth-i18n";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Spinner } from "@/components/ui/spinner";
-import { HeaderBrandCompact, SidebarBrand } from "./brand";
 import { SceneBanner } from "./scene-banner";
-import { HeaderSearch } from "./header-search";
-import { SidebarNav } from "./sidebar-nav";
-import { NotificationBell } from "./notification-bell";
-import { UserMenu } from "./user-menu";
+import { LandingNav } from "@/components/landing/landing-nav";
+import { LandingAccountProvider } from "@/components/landing/landing-account";
+import "@/components/landing/landing.css";
 import { COURSE_LABEL_JFT, COURSE_LABEL_JFT_JA, COURSE_LABEL_JLPT, COURSE_LABEL_JLPT_JA } from "@/lib/course-labels";
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -31,86 +25,36 @@ export function AppShell({ children }: { children: ReactNode }) {
 }
 
 /**
- * Shell MANABI Student Portal (MANABI_Student_Portal_Complete_Design_Kit, Des 2026):
- * - Sidebar putih 260px dari atas sampai bawah layar (MANABI_Sidebar_Refresh): lambang resmi | Manabi,
- *   seksi Learning/Academic/Tsunagu/Settings tanpa ikon, Manabi Studio dan Assessment bisa dilipat (lib/navigation.ts).
- * - Header 64px di kanan sidebar: tagline, kolom Search, Notification, bahasa (globe), akun atau Masuk/Daftar.
- *   Tema terang/gelap ada di menu akun.
- * - Banner pemandangan (SceneBanner: gedung sekolah + momiji) menyambung tepat di bawah header.
+ * Shell aplikasi MANABI (user 2026-12-21): TANPA sidebar supaya halaman kelas lebih luas. Header atas = header landing
+ * page (LandingNav: lambang, Beranda, Program, Simulasi Ujian, Fitur, Tsunagu, pencarian, bahasa, My Learning, Analitik,
+ * Keranjang, menu profil) dan tampil di SEMUA halaman. Semua menu lama sidebar tetap terjangkau lewat header
+ * (Program/Fitur) atau menu profil (Pengaturan; Content Studio dan Question Bank untuk admin).
+ * Banner pemandangan sekolah (SceneBanner) hanya di halaman hub dua jalur (Kanji, Grammar, Choukai, Reading);
+ * halaman lain memakai judul polos tanpa gambar.
  */
 function AppShellInner({ children }: { children: ReactNode }) {
-  const { status } = useAuth();
-  const { t } = useI18n();
-  const [open, setOpen] = useState(false);
-
   return (
     <CollectProvider>
-      <div className="manabi-app flex min-h-svh">
-        {/* Sidebar putih penuh dari atas sampai bawah layar (MANABI_Sidebar_Refresh): lambang resmi, menu tanpa ikon */}
-        <aside className="manabi-sidebar manabi-sidebar-rail mnb-sb isolate hidden shrink-0 flex-col overflow-x-hidden overflow-y-auto lg:flex">
-          <SidebarBrand />
-          <Suspense fallback={null}>
-            <SidebarNav />
-          </Suspense>
-        </aside>
-
-        <div className="manabi-column flex min-w-0 flex-1 flex-col">
-          <header className="manabi-header sticky top-0 z-30" data-testid="app-header">
-            <Sheet open={open} onOpenChange={setOpen}>
-              <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" className="manabi-topbar-menu shrink-0 lg:hidden" aria-label={t("nav.openNav")}>
-                  <Menu className="size-5" />
-                </Button>
-              </SheetTrigger>
-              <SheetContent side="left" className="manabi-sidebar manabi-sidebar-drawer mnb-sb w-[var(--sb-width)] gap-0 overflow-y-auto p-0">
-                <SheetHeader className="sr-only">
-                  <SheetTitle>{t("nav.navTitle")}</SheetTitle>
-                  <SheetDescription>{t("nav.navDesc")}</SheetDescription>
-                </SheetHeader>
-                <SidebarBrand />
-                {/* Di HP pemilih bahasa pindah ke sini agar header tetap ramping */}
-                <div className="manabi-drawer-controls sm:hidden">
-                  <LanguageSwitcher variant="globe" />
-                </div>
-                <Suspense fallback={null}>
-                  <SidebarNav onNavigate={() => setOpen(false)} />
-                </Suspense>
-                    </SheetContent>
-            </Sheet>
-
-            <HeaderBrandCompact />
-            <HeaderSearch />
-
-            <div className="manabi-header-actions">
-              {status === "authenticated" && (
-                <Suspense fallback={null}>
-                  <NotificationBell />
-                </Suspense>
-              )}
-              <div className="manabi-header-lang">
-                <LanguageSwitcher variant="globe" />
-              </div>
-              {status === "authenticated" ? (
-                <UserMenu />
-              ) : status === "anonymous" ? (
-                <Suspense fallback={null}>
-                  <HeaderLogin />
-                </Suspense>
-              ) : null}
-            </div>
-          </header>
+      <LandingAccountProvider>
+        <div className="manabi-app manabi-app-top flex min-h-svh flex-col">
+          <div className="lp lp-chrome" data-testid="app-header">
+            {/* usePathname di header: perlu Suspense agar halaman tetap bisa di-prerender */}
+            <Suspense fallback={<div className="lp-header" style={{ minHeight: "5rem" }} />}>
+              <LandingNav />
+            </Suspense>
+          </div>
 
           <Suspense fallback={null}>
             <PortalBanner />
           </Suspense>
 
-          <main className="manabi-main min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          <main className="manabi-main min-w-0 flex-1 px-4 py-6 sm:px-6">
             <Suspense fallback={<Loading />}>
               <MainContent>{children}</MainContent>
             </Suspense>
           </main>
         </div>
-      </div>
+      </LandingAccountProvider>
     </CollectProvider>
   );
 }
@@ -158,15 +102,20 @@ const MODULE_BANNERS: ModuleBanner[] = [
   { path: "/resources/content-studio/files", exact: true, eyebrow: "ACADEMIC", title: "hero.media.title", titleJaKey: "hero.media.sub", subtitle: "hero.media.desc" },
 ];
 
+/** Hub dua jalur (Learning + Practice): satu-satunya halaman dengan gambar sekolah (user 2026-12-21). */
+const SCENERY_PATHS = new Set(["/kanji", "/grammar", "/practice/choukai", "/practice/reading"]);
+
 function PortalBanner() {
   const { t } = useI18n();
   const pathname = usePathname();
   const alt = t("course.sceneAlt");
+  const plain = !SCENERY_PATHS.has(pathname);
   if (pathname === "/course")
-    return <SceneBanner alt={alt} eyebrow={t("course.eyebrow")} title={t("course.title")} subtitle={t("course.subtitle")} />;
+    return <SceneBanner plain={plain} alt={alt} eyebrow={t("course.eyebrow")} title={t("course.title")} subtitle={t("course.subtitle")} />;
   if (pathname === "/course/introduce-to-japanese")
     return (
       <SceneBanner
+        plain={plain}
         alt={alt}
         eyebrow={t("course.eyebrow")}
         title="Introduce to Japanese"
@@ -175,30 +124,20 @@ function PortalBanner() {
       />
     );
   if (pathname === "/course/jft")
-    return <SceneBanner alt={alt} eyebrow="JFT CLASS" title={COURSE_LABEL_JFT} titleJa={COURSE_LABEL_JFT_JA} subtitle={t("jft.heroDesc")} />;
+    return <SceneBanner plain={plain} alt={alt} eyebrow="JFT CLASS" title={COURSE_LABEL_JFT} titleJa={COURSE_LABEL_JFT_JA} subtitle={t("jft.heroDesc")} />;
   if (pathname === "/course/jlpt")
-    return <SceneBanner alt={alt} eyebrow="JLPT LEARNING HUB" title={COURSE_LABEL_JLPT} titleJa={COURSE_LABEL_JLPT_JA} subtitle={t("jlptHub.subtitle")} />;
+    return <SceneBanner plain={plain} alt={alt} eyebrow="JLPT LEARNING HUB" title={COURSE_LABEL_JLPT} titleJa={COURSE_LABEL_JLPT_JA} subtitle={t("jlptHub.subtitle")} />;
   const page = MODULE_BANNERS.find((b) => (b.exact ? pathname === b.path : pathname === b.path || pathname.startsWith(`${b.path}/`)));
   if (!page) return null;
   return (
     <SceneBanner
+      plain={plain}
       alt={alt}
       eyebrow={page.eyebrow}
       title={t(page.title)}
       titleJa={page.titleJa ?? (page.titleJaKey ? t(page.titleJaKey) : undefined)}
       subtitle={page.subtitle ? t(page.subtitle) : undefined}
     />
-  );
-}
-
-function HeaderLogin() {
-  const { t } = useI18n();
-  const pathname = usePathname();
-  return (
-    <Link href={`/login?next=${encodeURIComponent(pathname)}`} className="manabi-login-pill" data-testid="header-login">
-      <UserRound className="size-4" aria-hidden />
-      <span>{t("nav.loginRegister")}</span>
-    </Link>
   );
 }
 
@@ -230,6 +169,6 @@ function MainContent({ children }: { children: ReactNode }) {
     if (student.loading) return <Loading />;
     if (!student.access) return <StudentGateNotice />;
   }
-  if (status === "authenticated" || openPath) return <div className="mnb-page-enter mx-auto w-full max-w-7xl">{children}</div>;
+  if (status === "authenticated" || openPath) return <div className="mnb-page-enter mx-auto w-full max-w-[87rem]">{children}</div>;
   return <Loading />;
 }

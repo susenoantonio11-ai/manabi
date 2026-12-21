@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, Globe, House, Menu, Search, X } from "lucide-react";
 import { ManabiLogo } from "@/components/brand/manabi-logo";
@@ -12,6 +13,13 @@ import { useLandingText } from "./use-landing-text";
 export function LandingNav() {
   const { T, locale, setLocale } = useLandingText();
   const acc = useLandingAccount();
+  const pathname = usePathname();
+  // Menu aktif: Beranda hanya di "/"; selain itu menu yang memuat tautan paling spesifik untuk halaman ini
+  // (mis. /practice/choukai milik Program, bukan Fitur > Bank Soal /practice).
+  const under = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const owner = LANDING_MENU.flatMap((m) => (m.children ?? []).filter((c) => under(c.href)).map((c) => ({ key: m.key, len: c.href.length })))
+    .sort((a, b) => b.len - a.len)[0]?.key;
+  const isActive = (m: (typeof LANDING_MENU)[number]) => (m.key === "home" ? pathname === "/" : m.key === owner);
   const [mobile, setMobile] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [q, setQ] = useState("");
@@ -51,7 +59,7 @@ export function LandingNav() {
               <div key={m.key} className="lp-dd">
                 <button
                   type="button"
-                  className="lp-nav-item"
+                  className={isActive(m) ? "lp-nav-item is-active" : "lp-nav-item"}
                   aria-expanded={open === m.key}
                   aria-haspopup="true"
                   onClick={() => setOpen(open === m.key ? null : m.key)}
@@ -69,10 +77,16 @@ export function LandingNav() {
                 )}
               </div>
             ) : (
-              <a key={m.key} href={m.href} className={i === 0 ? "lp-nav-item is-active" : "lp-nav-item"} aria-current={i === 0 ? "page" : undefined}>
+              <Link
+                key={m.key}
+                href={m.href ?? "/"}
+                className={isActive(m) ? "lp-nav-item is-active" : "lp-nav-item"}
+                aria-current={isActive(m) ? "page" : undefined}
+                onClick={() => setOpen(null)}
+              >
                 {i === 0 && <House className="size-4" aria-hidden />}
                 {T.nav[m.key]}
-              </a>
+              </Link>
             ),
           )}
         </nav>
@@ -190,9 +204,9 @@ export function LandingNav() {
                 ))}
               </details>
             ) : (
-              <a key={m.key} href={m.href} onClick={() => setMobile(false)}>
+              <Link key={m.key} href={m.href ?? "/"} onClick={() => setMobile(false)}>
                 {T.nav[m.key]}
-              </a>
+              </Link>
             ),
           )}
           <Link href="/analytics" onClick={() => setMobile(false)}>
