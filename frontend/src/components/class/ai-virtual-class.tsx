@@ -5,20 +5,14 @@
  * マナビ先生, tab "AI Virtual Classroom" bertanda New di baris tab ClassShell, dan ruang kelas virtual yang dibuka dari
  * tombol "Masuk Kelas Virtual". Dipasang sekali di ClassShell sehingga tampil di SEMUA halaman kelas.
  *
- * Ruang kelas hanya memakai fitur nyata yang sudah ada, tanpa data atau klaim palsu:
- * - Papan Tulis Interaktif: teks Jepang dari materi yang sedang dibuka ditulis di papan lewat SlideReader
- *   (furigana SudachiPy tanpa AI, audio reader browser, terjemahan di bawah kalimat dan Comprehensive Explanation
- *   lewat AI), plus papan coret bebas (canvas, hanya di perangkat learner, tidak dikirim ke server).
- * - Dialog AI Sensei: membuka Chat マナビ先生 milik kelas (POST /ai/tutor/messages). AI mati = pesan jujur dari panel itu.
- * - Latihan Interaktif: pindah ke tab Latihan kelas ini (soal nyata dari materi kelas).
+ * Ruang kelasnya ada di ai-virtual-room.tsx (papan tulis, Team Sensei, Panel Pembelajaran, toolbar). File ini memuat
+ * banner, avatar live, pengambil teks Jepang materi, dan papan coret bebas yang dipakai ruang kelas.
  * Avatar adalah ilustrasi resmi, suaranya dibacakan Text-to-Speech perangkat. Semua teks hitam, merah hanya aksen.
  */
-import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
-import { ArrowRight, ClipboardCheck, Eraser, LogOut, MessagesSquare, MonitorPlay, PenLine, PencilLine, PlayCircle, Trash2, UsersRound, Volume2 } from "lucide-react";
-import { SlideReader } from "@/components/class/slide-reader";
+import { useRef, useState, type PointerEvent as RPointerEvent } from "react";
+import { ArrowRight, ClipboardCheck, Eraser, LogOut, MonitorPlay, PenLine, PencilLine, PlayCircle, Trash2, UsersRound } from "lucide-react";
 import { MANABI_SENSEI_LIVE } from "@/lib/brand-assets";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
-import { readSentences, speechSupported } from "@/lib/speech";
 
 const k = (key: string) => key as I18nKey;
 const JA_RE = /[\u3040-\u30ff\u3400-\u9fff]/g;
@@ -28,7 +22,7 @@ const isJapaneseLine = (line: string) => {
   const ja = line.match(JA_RE)?.length ?? 0;
   return ja >= 2 && ja >= (line.match(LATIN_RE)?.length ?? 0);
 };
-const GREETING = ["みなさん、こんにちは。", "マナビ先生です。", "今日もいっしょに、楽しく勉強しましょう。"];
+export const GREETING = ["みなさん、こんにちは。", "マナビ先生です。", "今日もいっしょに、楽しく勉強しましょう。"];
 export type VirtualFocus = "board" | "dialog" | "practice";
 
 /**
@@ -54,7 +48,7 @@ export function lessonJapaneseText(root: HTMLElement | null): string {
   return lines.join("\n");
 }
 
-function LiveAvatar({ sizes, priority = false, speaking = false }: { sizes: string; priority?: boolean; speaking?: boolean }) {
+export function LiveAvatar({ sizes, priority = false, speaking = false }: { sizes: string; priority?: boolean; speaking?: boolean }) {
   return (
     <span className={`avc-avatar${speaking ? " is-speaking" : ""}`}>
       {/* eslint-disable-next-line @next/next/no-img-element -- aset statis /public dengan srcset native + setengah eksplisit */}
@@ -116,171 +110,8 @@ export function AIVirtualClassBanner({ open, onEnter, onExit }: { open: boolean;
   );
 }
 
-/** Ruang kelas virtual (isi tab AI Virtual Classroom). */
-export function AIVirtualClassroom({
-  lessonText,
-  focus,
-  onDialog,
-  onPractice,
-  onExit,
-}: {
-  lessonText: string;
-  focus: VirtualFocus;
-  /** null = kelas ini tidak punya Chat. */
-  onDialog: (() => void) | null;
-  /** null = kelas ini tidak punya tab Latihan. */
-  onPractice: (() => void) | null;
-  onExit: () => void;
-}) {
-  const { t } = useI18n();
-  const [mode, setMode] = useState<"lesson" | "free">("lesson");
-  const [text, setText] = useState(lessonText);
-  const [draft, setDraft] = useState(lessonText);
-  const [editing, setEditing] = useState(!lessonText);
-  const [speaking, setSpeaking] = useState(false);
-  const [support, setSupport] = useState<boolean | null>(null);
-  const rootRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- dukungan Web Speech hanya bisa dicek di browser
-    setSupport(speechSupported());
-    rootRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    return () => {
-      if (speechSupported()) window.speechSynthesis.cancel();
-    };
-  }, []);
-
-  const greet = () => {
-    if (!speechSupported()) return;
-    if (speaking) {
-      window.speechSynthesis.cancel();
-      setSpeaking(false);
-      return;
-    }
-    setSpeaking(true);
-    readSentences(GREETING, { gender: "male", rate: 0.95, onIndex: (i) => i < 0 && setSpeaking(false) });
-  };
-
-  return (
-    <div className="avc-room" ref={rootRef} data-testid="virtual-classroom">
-      <div className="avc-room-head">
-        <div>
-          <p className="mcl-eyebrow">AI Virtual Classroom</p>
-          <h3>{t(k("virtualClass.roomTitle"))}</h3>
-        </div>
-        <button type="button" className="mcl-outline-btn" onClick={onExit} data-testid="virtual-class-exit">
-          <LogOut className="size-4" aria-hidden />
-          {t(k("virtualClass.exit"))}
-        </button>
-      </div>
-
-      <div className="avc-room-grid">
-        <aside className="avc-stage" aria-label="マナビ先生">
-          <LiveAvatar sizes="(max-width: 760px) 60vw, 17rem" speaking={speaking} />
-          <blockquote className="avc-greeting">
-            <p lang="ja">{GREETING.join("")}</p>
-            <small>{t(k("virtualClass.greetingMeaning"))}</small>
-          </blockquote>
-          <div className="avc-stage-actions">
-            <button type="button" className="avc-action" onClick={greet} disabled={support === false} aria-pressed={speaking} data-testid="virtual-class-greet">
-              <Volume2 className="size-4" aria-hidden />
-              {speaking ? t(k("virtualClass.stop")) : t(k("virtualClass.listen"))}
-            </button>
-            <button
-              type="button"
-              className={`avc-action${focus === "dialog" ? " is-focus" : ""}`}
-              onClick={onDialog ?? undefined}
-              disabled={!onDialog}
-              data-testid="virtual-class-dialog"
-            >
-              <MessagesSquare className="size-4" aria-hidden />
-              {t(k("virtualClass.dialog"))}
-            </button>
-            <button
-              type="button"
-              className={`avc-action${focus === "practice" ? " is-focus" : ""}`}
-              onClick={onPractice ?? undefined}
-              disabled={!onPractice}
-              data-testid="virtual-class-practice"
-            >
-              <ClipboardCheck className="size-4" aria-hidden />
-              {t(k("virtualClass.practice"))}
-            </button>
-          </div>
-          {support === false && <p className="avc-note">{t(k("virtualClass.noSpeech"))}</p>}
-          {!onPractice && <p className="avc-note">{t(k("virtualClass.noPractice"))}</p>}
-          <p className="avc-note">{t(k("virtualClass.honest"))}</p>
-        </aside>
-
-        <section className={`avc-board${focus === "board" ? " is-focus" : ""}`} aria-labelledby="avc-board-title" data-testid="virtual-class-board">
-          <div className="avc-board-head">
-            <h4 id="avc-board-title">
-              <PencilLine className="size-5" aria-hidden />
-              {t(k("virtualClass.board"))}
-            </h4>
-            <div className="avc-seg" role="tablist" aria-label={t(k("virtualClass.board"))}>
-              <button type="button" role="tab" aria-selected={mode === "lesson"} onClick={() => setMode("lesson")} data-testid="virtual-board-lesson">
-                {t(k("virtualClass.modeLesson"))}
-              </button>
-              <button type="button" role="tab" aria-selected={mode === "free"} onClick={() => setMode("free")} data-testid="virtual-board-free">
-                {t(k("virtualClass.modeFree"))}
-              </button>
-            </div>
-          </div>
-
-          {mode === "lesson" ? (
-            <>
-              {editing ? (
-                <div className="avc-edit">
-                  <label htmlFor="avc-board-text">{text ? t(k("virtualClass.editLabel")) : t(k("virtualClass.empty"))}</label>
-                  <textarea id="avc-board-text" lang="ja" rows={5} value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={2000} data-testid="virtual-board-text" />
-                  <div className="avc-edit-actions">
-                    <button
-                      type="button"
-                      className="dk-btn"
-                      disabled={!draft.trim()}
-                      onClick={() => {
-                        setText(draft.trim());
-                        setEditing(false);
-                      }}
-                      data-testid="virtual-board-write"
-                    >
-                      <PenLine className="size-4" aria-hidden />
-                      {t(k("virtualClass.write"))}
-                    </button>
-                    {text && (
-                      <button type="button" className="mcl-outline-btn" onClick={() => { setDraft(text); setEditing(false); }}>
-                        {t(k("classShell.close"))}
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ) : (
-                <div className="avc-board-tools">
-                  <p className="avc-note">{t(k("virtualClass.fromLesson"))}</p>
-                  <button type="button" className="mcl-text-btn" onClick={() => setEditing(true)} data-testid="virtual-board-edit">
-                    <PenLine className="size-3.5" aria-hidden />
-                    {t(k("virtualClass.edit"))}
-                  </button>
-                </div>
-              )}
-              {text && (
-                <div className="avc-chalk">
-                  <SlideReader text={text} />
-                </div>
-              )}
-            </>
-          ) : (
-            <FreeBoard />
-          )}
-        </section>
-      </div>
-    </div>
-  );
-}
-
 /** Papan coret bebas: tulis kanji/kana dengan jari, pena atau mouse. Hanya di perangkat, tidak disimpan ke server. */
-function FreeBoard() {
+export function FreeBoard() {
   const { t } = useI18n();
   const ref = useRef<HTMLCanvasElement>(null);
   const [tool, setTool] = useState<"ink" | "red" | "eraser">("ink");

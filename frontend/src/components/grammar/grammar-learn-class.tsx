@@ -33,6 +33,7 @@ import {
   Volume2,
 } from "lucide-react";
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
+import type { VirtualLesson } from "@/components/class/ai-virtual-room";
 import { SenseiChat } from "@/components/class/sensei-chat";
 import { SlideReader } from "@/components/class/slide-reader";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -669,6 +670,38 @@ export function GrammarLearnClass() {
     },
   ];
 
+  // AI Virtual Classroom: papan tulis dan Panel Pembelajaran dari pola aktif (data Grammar Library, tanpa contoh palsu).
+  const virtualLesson: VirtualLesson | null = d
+    ? {
+        title: `Grammar ${lvl} – ${d.pattern}`,
+        board: {
+          heading: d.pattern,
+          reading: d.reading && d.reading !== d.pattern ? d.reading : null,
+          meaning: meaning(d),
+          formation: d.formation || null,
+          examples: d.examples.map((ex) => ({ ja: ex.ja, tokens: ex.tokens, tr: ex.en })),
+        },
+        objectives: [
+          t(k("virtualClass.objMeaning"), { p: d.pattern }),
+          ...(d.formation ? [t(k("virtualClass.objFormation"), { f: d.formation })] : []),
+          ...(d.examples.length ? [t(k("virtualClass.objExamples"), { n: d.examples.length, p: d.pattern })] : []),
+          ...(d.similar.length ? [t(k("virtualClass.objSimilar"), { p: d.pattern, q: d.similar[0].pattern })] : []),
+        ],
+        materials: [
+          { label: `Grammar Library ${lvl}`, href: `/grammar/library?level=${level}` },
+          { label: `Grammar Practice ${lvl}`, href: `/grammar/practice?level=${level}` },
+        ],
+        practice: <PatternDrill g={d} level={level} />,
+        quizHref: `/grammar/practice?level=${level}`,
+        counts: {
+          done: understood,
+          learning: items.filter((x) => x.state.status === "learning").length,
+          todo: items.filter((x) => x.state.status === "new").length,
+        },
+        context: `Grammar JLPT ${lvl}: ${d.pattern} (${d.reading}), ${d.meaning_id}. Rumus: ${d.formation}`,
+      }
+    : null;
+
   const tabs = [
     { id: "class", label: "Class", content: classTab },
     { id: "slide", label: "Slide", content: slideTab },
@@ -710,6 +743,7 @@ export function GrammarLearnClass() {
       canAddMaterial={user?.role === "admin"}
       addMaterialHref={addMaterialHref({ program: "jlpt", course: "grammar", cls: `n${level}` })}
       collectModule="other"
+      virtualLesson={virtualLesson}
     />
   );
 }
