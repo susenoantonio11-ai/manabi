@@ -60,12 +60,14 @@
 /* ---------- Header ---------- */
 .lp-header { position: sticky; top: 0; z-index: 50; background: rgb(255 255 255 / 0.96); backdrop-filter: blur(10px); box-shadow: 0 1px 0 #f0e4d6; }
 .lp-header-row { display: flex; align-items: center; gap: 1rem; min-height: 5rem; }
+.lp-header .lp-header-row { max-width: 90rem; }
+.lp-logo { flex: none; }
 .lp-logo.manabi-logo-sm { --mnb-mark: 2.45rem; --mnb-name: 1.3rem; --mnb-tag: 0.6rem; }
 .lp-logo .manabi-logo-taglines { margin-top: 0.3em; gap: 0.05em; }
 .lp-nav { display: flex; align-items: center; gap: 0.15rem; margin-left: auto; }
 .lp-nav-item {
-  white-space: nowrap; display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.55rem 0.8rem; border-radius: 0.6rem;
-  font-size: 0.92rem; font-weight: 600; color: var(--lp-ink); background: none; border: 0; cursor: pointer;
+  white-space: nowrap; display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.55rem 0.6rem; border-radius: 0.6rem;
+  font-size: 0.9rem; font-weight: 600; color: var(--lp-ink); background: none; border: 0; cursor: pointer;
 }
 .lp-nav-item:hover { background: #fbefe9; }
 .lp-nav-item.is-active { background: #fde5e1; }
@@ -83,12 +85,12 @@
 .lp-search { min-width: 18rem; }
 .lp-search input { margin: 0.2rem 0.2rem 0.4rem; padding: 0.55rem 0.75rem; border: 1px solid var(--lp-line); border-radius: 0.6rem; font-size: 0.9rem; color: var(--lp-ink); }
 .lp-search-empty { padding: 0.5rem 0.75rem; font-size: 0.85rem; }
-.lp-header-actions { display: flex; align-items: center; gap: 0.5rem; margin-left: 0.5rem; }
+.lp-header-actions { display: flex; align-items: center; gap: 0.35rem; margin-left: 0.5rem; }
 .lp-icon-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.3rem; height: 2.4rem; min-width: 2.4rem; padding: 0 0.4rem; border-radius: 0.6rem; background: none; border: 0; color: var(--lp-ink); font-weight: 700; font-size: 0.9rem; cursor: pointer; }
 .lp-icon-btn:hover { background: #fbefe9; }
 .lp-menu-btn { display: none; width: 2.5rem; height: 2.5rem; align-items: center; justify-content: center; border-radius: 0.75rem; border: 1px solid var(--lp-line); background: #fff; color: var(--lp-ink); }
 .lp-mobile-nav { display: none; }
-@media (max-width: 1180px) {
+@media (max-width: 1340px) {
   .lp-nav { display: none; }
   .lp-header-actions { margin-left: auto; }
   .lp-menu-btn { display: inline-flex; }
@@ -366,4 +368,73 @@ html[lang="ja"] .lp h1, html[lang="ja"] .lp h2 { word-break: auto-phrase; line-b
 @media (max-width: 640px) {
   .lp-cta-mobile { display: grid; justify-items: center; gap: 0.6rem; margin-top: 1rem; text-align: center; color: var(--lp-ink); }
   .lp-cta-mobile-title { font-weight: 800; font-size: 1.2rem; line-height: 1.3; text-wrap: balance; }
+}
+
+/* ---------- Header: My Learning, analitik, keranjang, menu profil (user 2026-12-21) ---------- */
+.lp-ml-btn {
+  position: relative; display: inline-flex; align-items: center; gap: 0.4rem; height: 2.4rem; padding: 0 0.8rem;
+  border-radius: 0.75rem; border: 1px solid #f1c9c4; background: #fdeeea; color: var(--lp-ink); font-weight: 700; font-size: 0.9rem; white-space: nowrap; cursor: pointer;
+}
+.lp-ml-btn svg { width: 1.1rem; height: 1.1rem; color: var(--lp-red); }
+.lp-ml-btn:hover { background: #fbe2dc; }
+.lp-count {
+  display: inline-grid; place-items: center; min-width: 1.25rem; height: 1.25rem; padding: 0 0.3rem; border-radius: 999px;
+  background: var(--lp-red); color: #fff; font-size: 0.72rem; font-weight: 800; line-height: 1;
+}
+.lp-has-count { position: relative; }
+.lp-count.is-dot { position: absolute; top: 0.05rem; right: 0.05rem; min-width: 1.05rem; height: 1.05rem; font-size: 0.65rem; }
+.lp-ml-menu { min-width: 18rem; padding: 0.4rem; }
+.lp-ml-head { padding: 0.5rem 0.75rem 0.35rem; font-size: 0.82rem; font-weight: 700; color: var(--lp-ink); border-bottom: 1px solid var(--lp-line); margin-bottom: 0.25rem; }
+.lp-dd-menu .lp-ml-item { display: grid; gap: 0.1rem; }
+.lp-ml-item b { font-size: 0.9rem; }
+.lp-ml-item small { font-size: 0.78rem; color: var(--lp-body); }
+.lp-dd-menu .lp-ml-all { display: flex; align-items: center; justify-content: space-between; font-weight: 700; border-top: 1px solid var(--lp-line); margin-top: 0.25rem; border-radius: 0 0 0.5rem 0.5rem; }
+.lp-ml-all svg { width: 1rem; height: 1rem; color: var(--lp-red); }
+
+.lp-avatar-btn { display: inline-flex; align-items: center; gap: 0.2rem; height: 2.6rem; padding: 0 0.2rem; background: none; border: 0; color: var(--lp-ink); cursor: pointer; }
+.lp-avatar {
+  display: inline-grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 999px; flex: none;
+  background: #8e1b22; color: #fff; font-weight: 800; font-size: 0.85rem; letter-spacing: 0.02em;
+}
+.lp-avatar.is-lg { width: 3.1rem; height: 3.1rem; font-size: 1rem; }
+.lp-profile-menu { width: 20rem; max-height: calc(100vh - 6rem); overflow-y: auto; padding: 0.4rem; gap: 0; }
+.lp-profile-card { display: flex; gap: 0.75rem; padding: 0.75rem; border-bottom: 1px solid var(--lp-line); }
+.lp-profile-id { display: grid; gap: 0.2rem; min-width: 0; }
+.lp-profile-id b { font-size: 0.98rem; color: var(--lp-ink); }
+.lp-profile-id small { font-size: 0.8rem; color: var(--lp-body); overflow-wrap: anywhere; }
+.lp-status { justify-self: start; display: inline-flex; align-items: center; gap: 0.3rem; margin-top: 0.2rem; padding: 0.15rem 0.55rem; border-radius: 999px; background: #f1f1f1; font-size: 0.75rem; font-weight: 700; color: var(--lp-ink); }
+.lp-status.is-on { background: #e4f4e8; }
+.lp-status svg { width: 0.9rem; height: 0.9rem; color: #1f8a46; }
+.lp-student-id { display: inline-flex; align-items: center; gap: 0.3rem; margin-top: 0.2rem; font-size: 0.8rem; color: var(--lp-ink); }
+.lp-student-id button { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 0.4rem; border: 0; background: none; color: var(--lp-ink); cursor: pointer; }
+.lp-student-id button:hover { background: #fbefe9; }
+.lp-student-id svg { width: 0.95rem; height: 0.95rem; }
+.lp-profile-sec { padding: 0.35rem 0; border-bottom: 1px solid var(--lp-line); }
+.lp-profile-sec-title { padding: 0.35rem 0.75rem 0.2rem; font-size: 0.85rem; font-weight: 800; color: var(--lp-ink); }
+.lp-dd-menu .lp-profile-item, .lp-profile-item {
+  display: flex; align-items: center; gap: 0.7rem; width: 100%; padding: 0.5rem 0.75rem; border-radius: 0.5rem; border: 0; background: none;
+  font: inherit; font-size: 0.9rem; color: var(--lp-ink); text-align: left; cursor: pointer;
+}
+.lp-profile-item > svg { width: 1.15rem; height: 1.15rem; flex: none; }
+.lp-profile-item > span { flex: 1; }
+.lp-profile-item:hover { background: #fbefe9; }
+.lp-profile-item.is-soon { cursor: default; opacity: 0.75; }
+.lp-profile-item.is-soon:hover { background: none; }
+.lp-soon { padding: 0.05rem 0.45rem; border-radius: 999px; background: #f1f1f1; font-size: 0.7rem; font-weight: 700; color: var(--lp-ink); }
+.lp-profile-meta { font-size: 0.78rem; color: var(--lp-body); }
+.lp-profile-item .lp-rot { transform: rotate(90deg); }
+.lp-profile-langs { display: grid; padding: 0.1rem 0 0.3rem 2.6rem; }
+.lp-logout { margin-top: 0.3rem; font-weight: 700; }
+.lp-logout > svg { color: var(--lp-red); }
+
+/* Header lebih sempit: label My Learning disembunyikan dulu, lalu ikon analitik */
+@media (max-width: 1499px) { .lp-ml-btn.is-anon .lp-ml-label { display: none; } .lp-ml-btn.is-anon { padding: 0 0.6rem; } }
+@media (max-width: 1420px) { .lp-ml-label { display: none; } .lp-ml-btn { padding: 0 0.6rem; } }
+@media (max-width: 640px) { .lp-header-actions [data-testid="lp-analytics"], .lp-header-actions [data-testid="lp-cart"] { display: none; } }
+.lp-student-id { white-space: nowrap; }
+@media (max-width: 640px) {
+  .lp-header-actions > .lp-dd:first-child { display: none; } /* pencarian: ada di menu tiga garis lewat daftar menu */
+  .lp-avatar-btn > svg { display: none; }
+  .lp-ml-btn { height: 2.3rem; padding: 0 0.5rem; }
+  .lp-avatar { width: 2.2rem; height: 2.2rem; }
 }

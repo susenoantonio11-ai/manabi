@@ -38,8 +38,9 @@ export function proxy(request: NextRequest) {
   const isPublic = PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
   const isOpen = OPEN_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
-  // "/" = landing page publik untuk pengunjung baru; yang sudah login langsung ke Student Portal.
-  if (pathname === "/") return hasSession ? NextResponse.redirect(new URL(HOME_PATH, request.url)) : NextResponse.next();
+  // "/" = landing page untuk semua pengunjung. Yang sudah login melihat header dengan My Learning dan menu profil
+  // (user 2026-12-21); login sendiri tetap mengarah ke Student Portal.
+  if (pathname === "/") return NextResponse.next();
   if (isOpen) return NextResponse.next();
 
   if (!hasSession && !isPublic) {
