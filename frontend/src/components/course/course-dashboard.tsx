@@ -17,7 +17,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
-import { COURSE_LABEL_JFT, COURSE_LABEL_JLPT } from "@/lib/course-labels";
+import { COURSE_LABEL_JFT, COURSE_LABEL_JFT_JA, COURSE_LABEL_JLPT, COURSE_LABEL_JLPT_JA } from "@/lib/course-labels";
 
 /**
  * Dashboard Course (Learning > Manabi Studio > Course), mengikuti MANABI_Course_Redesign_Kit
@@ -51,7 +51,7 @@ export const COURSE_PROGRAMS: Program[] = [
   {
     id: "jft",
     name: COURSE_LABEL_JFT,
-    jp: "国際交流基金日本語基礎テスト",
+    jp: COURSE_LABEL_JFT_JA,
     href: "/course/jft",
     features: [
       { key: "f1", icon: BookOpen },
@@ -61,7 +61,7 @@ export const COURSE_PROGRAMS: Program[] = [
   {
     id: "jlpt",
     name: COURSE_LABEL_JLPT,
-    jp: "日本語能力試験",
+    jp: COURSE_LABEL_JLPT_JA,
     href: "/course/jlpt",
     features: [
       { key: "f1", icon: BookOpen },
