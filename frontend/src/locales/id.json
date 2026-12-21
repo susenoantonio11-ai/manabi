@@ -5338,7 +5338,74 @@
     "slideBefore": "Transkrip audio baru ditambahkan ke Slide setelah kamu menjawab, supaya latihan menyimak tetap jujur.",
     "bannerSub": "Latihan menyimak bahasa Jepang untuk memahami percakapan, pengumuman, dan berbagai situasi sehari-hari."
   },
-<<<<<<< HEAD
+  "ckl": {
+    "bannerSub": "Pusat listening praktis untuk komunikasi, kehidupan sehari-hari, dan lingkungan kerja di Jepang.",
+    "tab": {
+      "overview": "Ringkasan",
+      "materials": "Materi",
+      "progress": "Progres Saya",
+      "history": "Riwayat"
+    },
+    "introBody": "Latih kemampuan mendengarkan bahasa Jepang secara bertahap untuk percakapan sehari-hari, berbagai situasi, dan tempat kerja.",
+    "start": "Mulai Belajar Sekarang",
+    "feature": {
+      "f1": "Materi audio dan video asli yang dipublikasikan",
+      "f2": "Transkrip, furigana, kosakata, dan terjemahan",
+      "f3": "Latihan pemahaman dengan pembahasan",
+      "f4": "Pantau perkembangan belajarmu"
+    },
+    "categoriesTitle": "Kategori Choukai Learning",
+    "cat": {
+      "daily": "Salam, perkenalan, keluarga, hobi, belanja, restoran, membuat janji.",
+      "situational": "Stasiun, rumah sakit, minimarket, sekolah, kantor pos, layanan publik.",
+      "workplace": "Instruksi kerja, briefing, meminta bantuan, keselamatan, jadwal.",
+      "video": "Video percakapan, demonstrasi, pengumuman, dan situasi nyata.",
+      "practical": "Bahasa Jepang untuk tempat tinggal, administrasi, belanja, dan layanan.",
+      "practice": "Latihan pemahaman audio dan video di luar ujian."
+    },
+    "materialsN": "{n} materi",
+    "materialsNone": "Belum ada materi",
+    "stageTitle": "Pilih Level Pembelajaran",
+    "stage": {
+      "beginner": "Pemula",
+      "intermediate": "Menengah",
+      "upper": "Menengah Lanjut",
+      "advanced": "Lanjutan"
+    },
+    "stageNote": "Level dikelompokkan dari level N yang diisi admin pada setiap materi.",
+    "recsTitle": "Materi Rekomendasi",
+    "seeAll": "Lihat Semua Materi",
+    "recsAllStarted": "Semua materi sudah pernah kamu buka. Lanjutkan dari Lanjutkan Belajar.",
+    "emptyTitle": "Belum ada materi Choukai Learning yang dipublikasikan.",
+    "emptyBody": "Materi listening praktis (percakapan sehari-hari, situasi, tempat kerja, video) akan tampil di sini setelah Teacher/Official mempublikasikannya.",
+    "adminHint": "Admin: publikasikan paket listening dari Content Studio dan tulis nama kategori (mis. \"Daily Conversation\" atau 日常会話) di judul, deskripsi, atau sumber materi.",
+    "jlptMoved": "{n} paket listening JLPT ada di area ujian:",
+    "materialsTitle": "Semua Materi",
+    "searchPh": "Cari materi listening…",
+    "category": "Kategori",
+    "allCategories": "Semua kategori",
+    "allStages": "Semua level",
+    "catEmpty": "Belum ada materi {name} yang dipublikasikan.",
+    "filterEmpty": "Tidak ada materi yang cocok dengan filter ini.",
+    "progressTitle": "Progres Choukai",
+    "progressNone": "Belum ada materi untuk dihitung progresnya.",
+    "doneLabel": "Materi diselesaikan",
+    "doneLine": "{a} dari {n} materi",
+    "continueTitle": "Lanjutkan Belajar",
+    "continueNone": "Belum ada materi yang sedang kamu pelajari.",
+    "activityTitle": "Aktivitas Terbaru",
+    "activityNone": "Belum ada aktivitas. Buka materi dan aktivitasmu tersimpan di sini.",
+    "statusDone": "Selesai",
+    "statusProgress": "{a}/{n} soal",
+    "byCategory": "Progres per kategori",
+    "historyTitle": "Riwayat Belajar",
+    "boostTitle": "Tingkatkan Skill Choukai Anda",
+    "boostCta": "Lihat Materi",
+    "courseTitle": "Terhubung dengan kursus Introduce to Japanese",
+    "courseBody": "Materi Daily Conversation dan Practical Japanese untuk pemula melengkapi modul Dasar & Budaya Jepang di kursus Introduce to Japanese.",
+    "jlptListTitle": "Paket Listening JLPT",
+    "jlptListDesc": "Paket listening per Mondai untuk persiapan ujian: audio asli, Learning Mode, dan Exam Mode."
+  },
   "kanjiEco": {
     "bannerTitle": "Kanji",
     "bannerSub": "Belajar kanji Jepang yang terarah, bertahap, dan terjadwal: modul 50 kanji dari mudah ke sulit untuk JLPT maupun JFT.",
@@ -5452,74 +5519,5 @@
     "sourceMeta": "{sets} latihan · {done}/{total} soal dijawab",
     "question": "Pertanyaan",
     "originChanges": "Perubahan: HTML diubah menjadi teks biasa, tabel bentuk historis tidak disertakan, catatan kaki dipisah. Isi teks tidak diubah."
-=======
-  "ckl": {
-    "bannerSub": "Pusat listening praktis untuk komunikasi, kehidupan sehari-hari, dan lingkungan kerja di Jepang.",
-    "tab": {
-      "overview": "Ringkasan",
-      "materials": "Materi",
-      "progress": "Progres Saya",
-      "history": "Riwayat"
-    },
-    "introBody": "Latih kemampuan mendengarkan bahasa Jepang secara bertahap untuk percakapan sehari-hari, berbagai situasi, dan tempat kerja.",
-    "start": "Mulai Belajar Sekarang",
-    "feature": {
-      "f1": "Materi audio dan video asli yang dipublikasikan",
-      "f2": "Transkrip, furigana, kosakata, dan terjemahan",
-      "f3": "Latihan pemahaman dengan pembahasan",
-      "f4": "Pantau perkembangan belajarmu"
-    },
-    "categoriesTitle": "Kategori Choukai Learning",
-    "cat": {
-      "daily": "Salam, perkenalan, keluarga, hobi, belanja, restoran, membuat janji.",
-      "situational": "Stasiun, rumah sakit, minimarket, sekolah, kantor pos, layanan publik.",
-      "workplace": "Instruksi kerja, briefing, meminta bantuan, keselamatan, jadwal.",
-      "video": "Video percakapan, demonstrasi, pengumuman, dan situasi nyata.",
-      "practical": "Bahasa Jepang untuk tempat tinggal, administrasi, belanja, dan layanan.",
-      "practice": "Latihan pemahaman audio dan video di luar ujian."
-    },
-    "materialsN": "{n} materi",
-    "materialsNone": "Belum ada materi",
-    "stageTitle": "Pilih Level Pembelajaran",
-    "stage": {
-      "beginner": "Pemula",
-      "intermediate": "Menengah",
-      "upper": "Menengah Lanjut",
-      "advanced": "Lanjutan"
-    },
-    "stageNote": "Level dikelompokkan dari level N yang diisi admin pada setiap materi.",
-    "recsTitle": "Materi Rekomendasi",
-    "seeAll": "Lihat Semua Materi",
-    "recsAllStarted": "Semua materi sudah pernah kamu buka. Lanjutkan dari Lanjutkan Belajar.",
-    "emptyTitle": "Belum ada materi Choukai Learning yang dipublikasikan.",
-    "emptyBody": "Materi listening praktis (percakapan sehari-hari, situasi, tempat kerja, video) akan tampil di sini setelah Teacher/Official mempublikasikannya.",
-    "adminHint": "Admin: publikasikan paket listening dari Content Studio dan tulis nama kategori (mis. \"Daily Conversation\" atau 日常会話) di judul, deskripsi, atau sumber materi.",
-    "jlptMoved": "{n} paket listening JLPT ada di area ujian:",
-    "materialsTitle": "Semua Materi",
-    "searchPh": "Cari materi listening…",
-    "category": "Kategori",
-    "allCategories": "Semua kategori",
-    "allStages": "Semua level",
-    "catEmpty": "Belum ada materi {name} yang dipublikasikan.",
-    "filterEmpty": "Tidak ada materi yang cocok dengan filter ini.",
-    "progressTitle": "Progres Choukai",
-    "progressNone": "Belum ada materi untuk dihitung progresnya.",
-    "doneLabel": "Materi diselesaikan",
-    "doneLine": "{a} dari {n} materi",
-    "continueTitle": "Lanjutkan Belajar",
-    "continueNone": "Belum ada materi yang sedang kamu pelajari.",
-    "activityTitle": "Aktivitas Terbaru",
-    "activityNone": "Belum ada aktivitas. Buka materi dan aktivitasmu tersimpan di sini.",
-    "statusDone": "Selesai",
-    "statusProgress": "{a}/{n} soal",
-    "byCategory": "Progres per kategori",
-    "historyTitle": "Riwayat Belajar",
-    "boostTitle": "Tingkatkan Skill Choukai Anda",
-    "boostCta": "Lihat Materi",
-    "courseTitle": "Terhubung dengan kursus Introduce to Japanese",
-    "courseBody": "Materi Daily Conversation dan Practical Japanese untuk pemula melengkapi modul Dasar & Budaya Jepang di kursus Introduce to Japanese.",
-    "jlptListTitle": "Paket Listening JLPT",
-    "jlptListDesc": "Paket listening per Mondai untuk persiapan ujian: audio asli, Learning Mode, dan Exam Mode."
->>>>>>> origin/main
   }
 }
