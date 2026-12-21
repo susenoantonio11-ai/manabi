@@ -5503,5 +5503,32 @@
     "sourceMeta": "{sets} latihan · {done}/{total} soal dijawab",
     "question": "Pertanyaan",
     "originChanges": "Perubahan: HTML diubah menjadi teks biasa, tabel bentuk historis tidak disertakan, catatan kaki dipisah. Isi teks tidak diubah."
+  },
+  "virtualClass": {
+    "bannerText": "Belajar materi ini secara interaktif bersama マナビ先生 (AI Sensei) lewat papan tulis, tanya jawab, dan latihan langsung.",
+    "board": "Papan Tulis Interaktif",
+    "dialog": "Dialog AI Sensei",
+    "practice": "Latihan Interaktif",
+    "enter": "Masuk Kelas Virtual",
+    "exit": "Keluar Kelas Virtual",
+    "roomTitle": "Kelas Virtual bersama マナビ先生",
+    "greetingMeaning": "\"Halo semuanya, saya Manabi Sensei. Hari ini mari belajar bersama dengan senang.\"",
+    "listen": "Dengarkan sapaan",
+    "stop": "Hentikan suara",
+    "noSpeech": "Browser ini tidak mendukung suara (Text-to-Speech), sapaan hanya tampil sebagai teks.",
+    "noPractice": "Kelas ini belum punya tab Latihan.",
+    "honest": "Avatar adalah ilustrasi resmi マナビ先生, suaranya dibacakan perangkat Anda. Jawaban AI datang dari Chat マナビ先生 dan membutuhkan login Student ID serta AI yang aktif.",
+    "modeLesson": "Materi di papan",
+    "modeFree": "Coret bebas",
+    "fromLesson": "Teks Jepang dari materi yang sedang dibuka ditulis di papan. Furigana tanpa AI, terjemahan dan penjelasan memakai AI.",
+    "edit": "Ubah teks papan",
+    "editLabel": "Teks Jepang di papan tulis",
+    "empty": "Materi yang dibuka belum berisi teks Jepang. Buka tab Slide atau Class lalu masuk lagi, atau tulis teks Jepang di sini.",
+    "write": "Tulis di papan",
+    "penBlack": "Pena hitam",
+    "penRed": "Pena merah",
+    "eraser": "Penghapus",
+    "clear": "Bersihkan",
+    "freeNote": "Latih menulis kana dan kanji dengan jari, pena, atau mouse. Coretan hanya ada di perangkat ini dan tidak disimpan."
   }
 }

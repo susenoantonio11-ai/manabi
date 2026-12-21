@@ -852,6 +852,7 @@ export function AddMaterial() {
   return (
     <ClassShell
       backFallback={classHref}
+      virtualClass={false}
       crumbs={crumbs}
       eyebrow={tx("eyebrow")}
       title={tx("title")}

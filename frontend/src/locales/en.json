@@ -5503,5 +5503,32 @@
     "sourceMeta": "{sets} sets · {done}/{total} answered",
     "question": "Question",
     "originChanges": "Changes: HTML converted to plain text, historical-form tables left out, footnotes separated. The wording is unchanged."
+  },
+  "virtualClass": {
+    "bannerText": "Study this material interactively with マナビ先生 (AI Sensei) through a whiteboard, Q&A and hands-on practice.",
+    "board": "Interactive Whiteboard",
+    "dialog": "AI Sensei Dialog",
+    "practice": "Interactive Practice",
+    "enter": "Enter Virtual Class",
+    "exit": "Leave Virtual Class",
+    "roomTitle": "Virtual class with マナビ先生",
+    "greetingMeaning": "\"Hello everyone, I am Manabi Sensei. Let's enjoy studying together today.\"",
+    "listen": "Listen to greeting",
+    "stop": "Stop voice",
+    "noSpeech": "This browser does not support speech (Text-to-Speech), so the greeting is shown as text only.",
+    "noPractice": "This class has no Practice tab yet.",
+    "honest": "The avatar is the official マナビ先生 illustration and its voice is read by your device. AI answers come from the マナビ先生 Chat and need a Student ID login and active AI.",
+    "modeLesson": "Lesson on the board",
+    "modeFree": "Free drawing",
+    "fromLesson": "Japanese text from the open lesson is written on the board. Furigana works without AI, translation and explanation use AI.",
+    "edit": "Edit board text",
+    "editLabel": "Japanese text on the whiteboard",
+    "empty": "The open lesson has no Japanese text yet. Open the Slide or Class tab and enter again, or write Japanese text here.",
+    "write": "Write on the board",
+    "penBlack": "Black pen",
+    "penRed": "Red pen",
+    "eraser": "Eraser",
+    "clear": "Clear",
+    "freeNote": "Practise writing kana and kanji with a finger, pen or mouse. Drawings stay on this device and are not saved."
   }
 }
