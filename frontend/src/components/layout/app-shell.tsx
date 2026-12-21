@@ -136,6 +136,7 @@ function Loading() {
 type ModuleBanner = { path: string; exact?: boolean; eyebrow: string; title: AuthKey; titleJa?: string; titleJaKey?: AuthKey; subtitle?: AuthKey };
 const MODULE_BANNERS: ModuleBanner[] = [
   { path: "/library/vocabulary", exact: true, eyebrow: "MANABI STUDIO", title: "hero.kotoba.title", titleJaKey: "hero.kotoba.sub", subtitle: "hero.kotoba.desc" },
+  { path: "/kanji", exact: true, eyebrow: "MANABI STUDIO", title: "kanjiEco.bannerTitle", titleJa: "漢字", subtitle: "kanjiEco.bannerSub" },
   { path: "/library/kanji", exact: true, eyebrow: "MANABI STUDIO", title: "hero.kanji.title", titleJaKey: "hero.kanji.sub", subtitle: "hero.kanji.desc" },
   { path: "/grammar", exact: true, eyebrow: "MANABI STUDIO", title: "grammarEco.bannerTitle", titleJa: "文法", subtitle: "grammarEco.bannerSub" },
   { path: "/grammar/library", exact: true, eyebrow: "MANABI STUDIO", title: "hero.grammar.title", titleJaKey: "hero.grammar.sub", subtitle: "hero.grammar.desc" },

@@ -132,3 +132,83 @@ def test_export(client, kanji):
     assert r.status_code == 200 and "CC BY-SA 4.0" in r.text and "N5" in r.text
     j = client.get(f"{API}/export", params={"format": "json"}).json()
     assert j["license"] == "CC BY-SA 4.0" and len(j["kanji"]) == len(kanji)
+
+
+# ------------------------------------------------------------------ modul 50 kanji + asal-usul kanji (Kanji Learning)
+
+def test_modules_ordered_easy_to_hard(client, kanji, monkeypatch):
+    from app.services import kanji_library_service as svc
+    monkeypatch.setattr(svc, "MODULE_SIZE", 10)
+    register(client)
+    out = client.get(f"{API}/modules").json()
+    leveled = [e for e in kanji.values() if e["level"]]
+    assert out["total"] == len(leveled) and out["module_size"] == 10
+    mods = out["modules"]
+    assert [m["number"] for m in mods] == list(range(1, len(mods) + 1))
+    assert all(m["size"] == 10 for m in mods[:-1]) and sum(m["size"] for m in mods) == len(leveled)
+    chars = "".join(m["chars"] for m in mods)
+    lv = [kanji[c]["level"] for c in chars]
+    assert lv == sorted(lv, reverse=True), "modul harus urut N5 -> N1"
+    assert mods[0]["levels"] == [5] and mods[-1]["levels"] == [1]
+    assert "Waller" in out["order_note"]
+
+    d = client.get(f"{API}/modules/1").json()
+    assert d["chars"] == mods[0]["chars"] and [c["character"] for c in d["items"]] == list(mods[0]["chars"])
+    assert client.get(f"{API}/modules/{len(mods) + 1}").status_code == 404
+
+    # status belajar ikut terhitung di ringkasan modul
+    first = d["items"][0]["character"]
+    client.post(f"{API}/kanji/{first}/status", json={"status": "mastered"})
+    assert client.get(f"{API}/modules").json()["modules"][0]["mastered"] == 1
+
+
+def test_module_quiz_uses_module_kanji(client, kanji, monkeypatch):
+    from app.services import kanji_library_service as svc
+    monkeypatch.setattr(svc, "MODULE_SIZE", 10)
+    register(client)
+    chars = set(client.get(f"{API}/modules/2").json()["chars"])
+    q = client.get(f"{API}/quiz", params={"level": 5, "module": 2, "n": 10, "seed": 3}).json()
+    assert q["pool"] <= 10 and q["questions"]
+    assert all(x["character"] in chars for x in q["questions"])
+
+
+def test_origin_real_text_or_honest_empty(client, kanji, monkeypatch):
+    from app.services import kanji_origin
+    data = {"meta": {"retrieved_on": "2026-12-21"}, "entries": {
+        "日": {"main": {"text": "Pictogram (象形) – the sun.", "section": "Chinese", "rev": 123}, "refs": []},
+        "一": {"main": {"text": "Simplified from X.", "section": "Japanese", "rev": 5},
+               "variant": {"char": "壹", "text": "Phono-semantic compound.", "section": "Chinese", "rev": 6}, "refs": ["^ ref"]},
+    }}
+    monkeypatch.setattr(kanji_origin, "_load", lambda: data)
+    register(client)
+    o = client.get(f"{API}/kanji/日/origin").json()
+    assert o["main"]["text"] == "Pictogram (象形) – the sun." and o["main"]["revision_id"] == 123
+    assert o["main"]["url"].endswith("oldid=123") and o["license"] == "CC BY-SA 4.0" and o["variant"] is None
+    v = client.get(f"{API}/kanji/一/origin").json()
+    assert v["variant"]["character"] == "壹" and v["references"] == ["^ ref"]
+    empty = client.get(f"{API}/kanji/祭/origin").json()
+    assert empty["main"] is None and empty["variant"] is None
+    assert client.post(f"{API}/kanji/祭/origin/translate", params={"lang": "id"}).status_code == 404
+    assert client.post(f"{API}/kanji/日/origin/translate", params={"lang": "xx"}).status_code == 422
+
+
+def test_origin_translate_mock_ai(client, kanji, monkeypatch, mock_ai):
+    from app.services import kanji_origin
+    data = {"meta": {}, "entries": {"日": {"main": {"text": "Pictogram – the sun.", "section": "Chinese", "rev": 1}}}}
+    monkeypatch.setattr(kanji_origin, "_load", lambda: data)
+    register(client)
+    r = client.post(f"{API}/kanji/日/origin/translate", params={"lang": "id"})
+    assert r.status_code == 200, r.text
+    assert r.json()["main"] and r.json()["ai"] is True and r.json()["variant"] is None
+
+
+def test_origin_data_file_is_valid():
+    """File data asli: setiap entri punya teks dan nomor revisi Wiktionary (tanpa teks karangan)."""
+    from app.services import kanji_origin
+    kanji_origin._load.cache_clear()
+    data = kanji_origin._load()
+    for ch, e in data.get("entries", {}).items():
+        assert len(ch) == 1
+        for p in (e.get("main"), e.get("variant")):
+            if p:
+                assert p["text"].strip() and int(p["rev"]) > 0

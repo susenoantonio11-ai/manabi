@@ -152,3 +152,61 @@ export const notifyKanjiChanged = () => {
 /** Ringkas arti: Indonesia (jika ada) lalu Inggris. */
 export const shortMeaning = (k: Pick<KanjiCard, "meaning_id" | "meanings_en">, n = 2) =>
   k.meaning_id || k.meanings_en.slice(0, n).join(", ");
+
+/* ------------------------------------------------------------------ modul 50 kanji dan asal-usul kanji */
+
+export const moduleSummarySchema = z.object({
+  number: z.number(),
+  levels: z.array(z.number()),
+  size: z.number(),
+  preview: z.array(z.string()),
+  chars: z.string(),
+  mastered: z.number(),
+  learning: z.number(),
+  review: z.number(),
+});
+export type KanjiModuleSummary = z.infer<typeof moduleSummarySchema>;
+
+export const moduleListSchema = z.object({
+  module_size: z.number(),
+  total: z.number(),
+  modules: z.array(moduleSummarySchema),
+  order_note: z.string(),
+});
+export type KanjiModuleList = z.infer<typeof moduleListSchema>;
+
+export const moduleDetailSchema = moduleSummarySchema.extend({
+  items: z.array(kanjiCardSchema),
+  with_origin: z.array(z.string()),
+});
+export type KanjiModuleDetail = z.infer<typeof moduleDetailSchema>;
+
+const originPartSchema = z.object({
+  character: z.string(),
+  text: z.string(),
+  section: z.string(),
+  revision_id: z.number(),
+  url: z.string(),
+});
+export type KanjiOriginPart = z.infer<typeof originPartSchema>;
+
+export const kanjiOriginSchema = z.object({
+  main: originPartSchema.nullable(),
+  variant: originPartSchema.nullable(),
+  references: z.array(z.string()),
+  license: z.string(),
+  source_name: z.string(),
+  changes: z.string(),
+  retrieved_on: z.string(),
+});
+export type KanjiOrigin = z.infer<typeof kanjiOriginSchema>;
+
+export const originTranslateSchema = z.object({
+  main: z.string().nullable(),
+  variant: z.string().nullable(),
+  lang: z.string(),
+  ai: z.boolean(),
+});
+
+/** Level JLPT modul, mis. [5, 4] -> "N5–N4" ditulis "N5 · N4". */
+export const moduleLevels = (levels: number[]) => levels.map((l) => `N${l}`).join(" · ");

@@ -70,7 +70,7 @@ export const NAV: NavNode[] = [
           // Kosakata & Kanji (/cards) yang dibuka dari kartu program tetap menyorot Course.
           { id: "course", href: "/course", icon: BookOpenText, match: ["/practice", "/cards"] },
           { id: "vocabulary", href: "/library/vocabulary", icon: BookA },
-          { id: "kanji", href: "/library/kanji", icon: SquareLibrary },
+          { id: "kanji", href: "/kanji", icon: SquareLibrary, match: ["/library/kanji"] },
           { id: "grammar", href: "/grammar", icon: Languages },
           { id: "choukai", href: "/practice/choukai", icon: Headphones },
           // Membaca 読解 (MANABI_Sidebar_Refresh: paling bawah): materi published berkategori reading dari katalog Learning Materials.

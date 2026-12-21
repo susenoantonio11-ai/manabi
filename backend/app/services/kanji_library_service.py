@@ -23,10 +23,11 @@ from app.models import (
 )
 from app.models.enums import CollectionStatus, ContentOrigin, LearningItemType, StudyCardKind
 from app.schemas.kanji_library import (
-    ExampleOut, KanjiCard, KanjiCardList, KanjiDetailOut, KanjiOverview, LevelSourceOut, LevelStat, QuizOut,
-    QuizQuestion, ReadingOut, ReviewOut, SourceOut, SrsOut, StrokeOut, TranslateOut,
+    ExampleOut, KanjiCard, KanjiCardList, KanjiDetailOut, KanjiOriginOut, KanjiOverview, LevelSourceOut, LevelStat,
+    ModuleDetail, ModuleList, ModuleSummary, OriginTranslateOut, QuizOut, QuizQuestion, ReadingOut, ReviewOut, SourceOut,
+    SrsOut, StrokeOut, TranslateOut,
 )
-from app.services import ai_service, card_review_log
+from app.services import ai_service, card_review_log, kanji_origin
 
 LEVEL_NOTE = ("Level JLPT di sini adalah perkiraan komunitas (daftar Jonathan Waller), bukan daftar resmi. "
               "JLPT tidak menerbitkan daftar kanji per level sejak revisi 2010.")
@@ -314,12 +315,14 @@ def _reading(k: Kanji) -> str:
     return " / ".join(x for x in (", ".join(on), ", ".join(kun)) if x)
 
 
-def quiz(db: Session, user: User, level: int, mode: str, source: str, n: int, seed: int | None = None) -> QuizOut:
-    """Soal pilihan ganda tebak arti atau tebak bacaan. Pengecoh diambil dari kanji di level yang sama."""
+def quiz(db: Session, user: User, level: int, mode: str, source: str, n: int, seed: int | None = None,
+         module: int | None = None) -> QuizOut:
+    """Soal pilihan ganda tebak arti atau tebak bacaan. Pengecoh diambil dari kanji di level (atau modul) yang sama."""
     rng = random.Random(seed)
     st = _UserState(db, user)
-    ks = [k for k in db.scalars(select(Kanji).where(Kanji.origin == ContentOrigin.SOURCE, _level_clause(level)))
-          if (k.meanings_en if mode == "meaning" else (k.onyomi or k.kunyomi))]
+    base = module_chars(db, module) if module else db.scalars(
+        select(Kanji).where(Kanji.origin == ContentOrigin.SOURCE, _level_clause(level)))
+    ks = [k for k in base if (k.meanings_en if mode == "meaning" else (k.onyomi or k.kunyomi))]
     if source == "wrong":
         pool = [k for k in ks if st.status(k.character) == "review"]
     elif source == "bookmark":
@@ -423,3 +426,64 @@ def export(db: Session, level: int | None, fmt: str) -> tuple[str, str]:
                     k.radical or "", " ".join(k.onyomi or []), " ".join(k.kunyomi or []), "; ".join(k.meanings_en or []),
                     k.meaning_id or "", k.meaning_id_origin.value if k.meaning_id_origin else "", k.validation_status])
     return buf.getvalue(), "text/csv"
+
+
+# ------------------------------------------------------------------ modul 50 kanji (mudah -> sulit)
+
+MODULE_SIZE = 50
+ORDER_NOTE = ("Urutan modul: level JLPT perkiraan N5 ke N1 (daftar Jonathan Waller), lalu di dalam level menurut "
+              "peringkat frekuensi koran KANJIDIC2 dan jumlah goresan (urutan `position` Kanji Library). "
+              "Satu modul = 50 kanji berurutan.")
+
+
+def _ordered(db: Session) -> list[Kanji]:
+    return list(db.scalars(select(Kanji).where(Kanji.origin == ContentOrigin.SOURCE, Kanji.jlpt_level.is_not(None))
+                           .order_by(Kanji.jlpt_level.desc(), Kanji.position, Kanji.character)))
+
+
+def _chunks(ks: list[Kanji]) -> list[list[Kanji]]:
+    return [ks[i:i + MODULE_SIZE] for i in range(0, len(ks), MODULE_SIZE)]
+
+
+def _summary(n: int, ks: list[Kanji], st: _UserState) -> dict:
+    stats = [st.status(k.character) for k in ks]
+    return dict(number=n, levels=sorted({k.jlpt_level for k in ks}, reverse=True), size=len(ks),
+                preview=[k.character for k in ks[:10]], chars="".join(k.character for k in ks), mastered=stats.count("mastered"),
+                learning=stats.count("learning"), review=stats.count("review"))
+
+
+def modules(db: Session, user: User) -> ModuleList:
+    ks = _ordered(db)
+    st = _UserState(db, user)
+    return ModuleList(module_size=MODULE_SIZE, total=len(ks), order_note=ORDER_NOTE,
+                      modules=[ModuleSummary(**_summary(i + 1, c, st)) for i, c in enumerate(_chunks(ks))])
+
+
+def module_chars(db: Session, n: int) -> list[Kanji]:
+    chunks = _chunks(_ordered(db))
+    if n < 1 or n > len(chunks):
+        raise _err(404, "module_not_found", f"Modul {n} tidak ada (tersedia 1 sampai {len(chunks)}).")
+    return chunks[n - 1]
+
+
+def module_detail(db: Session, user: User, n: int) -> ModuleDetail:
+    ks = module_chars(db, n)
+    st = _UserState(db, user)
+    data = kanji_origin.entries()
+    return ModuleDetail(**_summary(n, ks, st), items=[_card(k, st) for k in ks],
+                        with_origin=[k.character for k in ks if k.character in data])
+
+
+# ------------------------------------------------------------------ asal-usul kanji (Wiktionary, CC BY-SA 4.0)
+
+def origin(db: Session, ch: str) -> KanjiOriginOut:
+    _get(db, ch)
+    return kanji_origin.get(ch)
+
+
+def origin_translate(db: Session, user: User, ch: str, lang: str) -> OriginTranslateOut:
+    _get(db, ch)
+    o = kanji_origin.get(ch)
+    if not o.main and not o.variant:
+        raise _err(404, "origin_not_found", "Belum ada data asal-usul untuk kanji ini.")
+    return kanji_origin.translate(db, user, o, lang)

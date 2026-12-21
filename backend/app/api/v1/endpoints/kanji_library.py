@@ -6,9 +6,10 @@ from fastapi import APIRouter, Path, Query, Response
 
 from app.api.deps import CurrentUser, DbSession
 from app.schemas.kanji_library import (
-    BookmarkIn, KanjiCardList, KanjiDetailOut, KanjiOverview, QuizOut, ReviewIn, ReviewOut, StatusIn, StudyListOut,
-    TranslateOut,
+    BookmarkIn, KanjiCardList, KanjiDetailOut, KanjiOriginOut, KanjiOverview, ModuleDetail, ModuleList,
+    OriginTranslateOut, QuizOut, ReviewIn, ReviewOut, StatusIn, StudyListOut, TranslateOut,
 )
+from app.ai.study_reader import LANG_NAME
 from app.services import kanji_library_service as svc
 
 router = APIRouter(prefix="/kanji-library", tags=["kanji-library"])
@@ -70,8 +71,33 @@ def study(user: CurrentUser, db: DbSession, level: int = LevelQ,
 @router.get("/quiz", response_model=QuizOut)
 def quiz(user: CurrentUser, db: DbSession, level: int = LevelQ, mode: Literal["meaning", "reading"] = "meaning",
          source: Literal["all", "wrong", "bookmark", "studied"] = "all", n: int = Query(default=10, ge=1, le=30),
-         seed: int | None = None):
-    return svc.quiz(db, user, level, mode, source, n, seed)
+         seed: int | None = None, module: int | None = Query(default=None, ge=1, le=200)):
+    """module = soal dari 50 kanji satu modul (level diabaikan)."""
+    return svc.quiz(db, user, level, mode, source, n, seed, module)
+
+
+@router.get("/modules", response_model=ModuleList)
+def modules(user: CurrentUser, db: DbSession):
+    """Kanji berlevel dikelompokkan per 50, urut mudah ke sulit (N5 -> N1, frekuensi, goresan)."""
+    return svc.modules(db, user)
+
+
+@router.get("/modules/{number}", response_model=ModuleDetail)
+def module_detail(user: CurrentUser, db: DbSession, number: int = Path(ge=1, le=200)):
+    return svc.module_detail(db, user, number)
+
+
+@router.get("/kanji/{char}/origin", response_model=KanjiOriginOut)
+def origin(user: CurrentUser, db: DbSession, char: str = Char):
+    """Asal-usul bentuk kanji (Wiktionary Glyph origin, CC BY-SA 4.0), teks asli + nomor revisi."""
+    return svc.origin(db, char)
+
+
+@router.post("/kanji/{char}/origin/translate", response_model=OriginTranslateOut)
+def origin_translate(user: CurrentUser, db: DbSession, char: str = Char,
+                     lang: str = Query(default="id", pattern="^(" + "|".join(LANG_NAME) + ")$")):
+    """Terjemahan AI asal-usul ke bahasa pilihan learner (berlabel AI, di-cache). Memakai kuota AI."""
+    return svc.origin_translate(db, user, char, lang)
 
 
 @router.post("/translate", response_model=TranslateOut)

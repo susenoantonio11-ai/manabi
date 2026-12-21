@@ -198,7 +198,7 @@ function Flashcards({ level }: { level: number }) {
   );
 }
 
-function Quiz({ level, initialSource }: { level: number; initialSource?: "wrong" }) {
+function Quiz({ level, initialSource, moduleNo }: { level: number; initialSource?: "wrong"; moduleNo?: number }) {
   const { t: tx } = useI18n();
   const [mode, setMode] = useState<"meaning" | "reading">("meaning");
   const [source, setSource] = useState<"all" | "wrong" | "bookmark" | "studied">(initialSource ?? "all");
@@ -212,13 +212,13 @@ function Quiz({ level, initialSource }: { level: number; initialSource?: "wrong"
     setI(0);
     setPicked(null);
     setScore({ right: 0, wrong: [] });
-    api(`/kanji-library/quiz?level=${level}&mode=${mode}&source=${source}&n=10`, quizSchema)
+    api(`/kanji-library/quiz?level=${level}&mode=${mode}&source=${source}&n=10${moduleNo ? `&module=${moduleNo}` : ""}`, quizSchema)
       .then(setQuiz)
       .catch((e) => {
         toast.error(e instanceof Error ? e.message : tNow("kj.gagal_memuat_kuis"));
         setQuiz({ questions: [], pool: 0 });
       });
-  }, [level, mode, source]);
+  }, [level, mode, source, moduleNo]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- muat kuis baru saat pilihan berubah
@@ -428,6 +428,11 @@ export const PRACTICE_TABS: { key: PracticeMode; label: string; icon: typeof Lay
   { key: "quiz" as PracticeMode, icon: Target },
   { key: "writing" as PracticeMode, icon: PenLine },
 ]);
+
+/** Kuis satu modul 50 kanji (Kanji Learning, tab Latihan): pengecoh dari modul yang sama. */
+export function KanjiModuleQuiz({ moduleNo, level }: { moduleNo: number; level: number }) {
+  return <Quiz key={`m${moduleNo}`} level={level || 5} moduleNo={moduleNo} />;
+}
 
 export function KanjiPractice({ mode, level, quizSource }: { mode: PracticeMode; level: number; quizSource?: "wrong" }) {
   if (mode === "quiz") return <Quiz key={`${level}-${quizSource}`} level={level} initialSource={quizSource} />;
