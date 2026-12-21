@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { AuthForm } from "@/components/auth/auth-form";
+import { StudentAuthForm } from "@/components/auth/student-auth-form";
 
-export const metadata: Metadata = { title: "Masuk" };
+export const metadata: Metadata = { title: "Login Siswa" };
 
 export default function Page() {
   return (
     <Suspense>
-      <AuthForm mode="login" />
+      <StudentAuthForm mode="login" />
     </Suspense>
   );
 }

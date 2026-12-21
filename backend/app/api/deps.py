@@ -67,7 +67,7 @@ def require_student(request: Request, user: CurrentUser, db: DbSession) -> User:
     """Gerbang Student Portal: fitur belajar hanya untuk akun yang sedang login Student Portal.
     Admin (pengelola konten) selalu lolos. Bisa dimatikan dengan STUDENT_PORTAL_GATE=false."""
     from app.core.config import get_settings
-    from app.services import student_portal
+    from app.services import enrollment, student_portal
 
     if not get_settings().student_portal_gate or user.role == UserRole.ADMIN:
         return user
@@ -75,6 +75,11 @@ def require_student(request: Request, user: CurrentUser, db: DbSession) -> User:
         raise HTTPException(status.HTTP_403_FORBIDDEN, detail={
             "code": "student_login_required",
             "message": "Login Student Portal dengan Student ID untuk membuka fitur belajar",
+        })
+    if not enrollment.has_active(db, user.id):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, detail={
+            "code": "enrollment_required",
+            "message": "Pilih program belajar dan aktifkan enrollment untuk membuka fitur belajar",
         })
     return user
 

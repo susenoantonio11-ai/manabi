@@ -5,7 +5,7 @@ import { NextResponse, type NextRequest } from "next/server";
 const PUBLIC_PATHS = ["/login", "/register"];
 // Bisa dibuka dengan atau tanpa sesi (Student Portal menampilkan kartu Login bila belum masuk).
 // Samakan dengan OPEN_APP_PATHS di components/auth/auth-provider.tsx.
-// Dashboard, About MANABI, dan Program sementara hanya mengalihkan ke Student Portal.
+// Dashboard dan About MANABI sementara mengalihkan ke Student Portal. /program = katalog publik Pilih Program.
 const OPEN_PATHS = ["/student-portal", "/dashboard", "/about-manabi", "/program"];
 // Halaman utama aplikasi
 const HOME_PATH = "/student-portal";

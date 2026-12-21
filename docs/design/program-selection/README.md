@@ -1,0 +1,1 @@
+# MANABI Program Selection Package\n\nMulai dari `01_PROMPT/MASTER_PROMPT_CLAUDE.md`. Frontend pada `03_FRONTEND` adalah starter visual statis. Mockup ada di `02_DESIGN_MOCKUP`. Baca catatan integrasi sebelum coding.\n

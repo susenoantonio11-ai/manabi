@@ -216,3 +216,13 @@ class GrammarLevelSource(StrEnum):
 class ImportTarget(StrEnum):
     QUESTIONS = "questions"
     GRAMMAR = "grammar"
+
+
+class EnrollmentStatus(StrEnum):
+    """Status enrollment program (paket Program Selection 2026-12-21).
+    pending = menunggu verifikasi lain, payment_pending = menunggu pembayaran terverifikasi server-side."""
+    PENDING = "pending"
+    PAYMENT_PENDING = "payment_pending"
+    ACTIVE = "active"
+    EXPIRED = "expired"
+    CANCELLED = "cancelled"

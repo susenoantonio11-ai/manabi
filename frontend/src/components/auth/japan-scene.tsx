@@ -60,32 +60,3 @@ export function SakuraPetals({ className, count = 22 }: { className?: string; co
     </div>
   );
 }
-
-/** Slogan 継続は力なり dengan terjemahan Indonesia dan Inggris (kiri bawah halaman login). */
-export function Proverb({ className, compact = false }: { className?: string; compact?: boolean }) {
-  return (
-    <figure className={cn("text-white [text-shadow:0_2px_9px_rgb(27_24_35/0.55)]", className)}>
-      <blockquote>
-        <p
-          lang="ja"
-          className={cn(
-            "auth-serif mb-[7px] font-bold tracking-[2px]",
-            compact ? "text-[22px]" : "text-[clamp(30px,3.1vw,48px)]",
-          )}
-          style={{ lineHeight: 1.2 }}
-        >
-          継続は力なり
-        </p>
-      </blockquote>
-      <figcaption
-        className={cn(
-          "border-l-[3px] border-[#C62835] pl-3 leading-normal font-medium",
-          compact ? "text-[11px]" : "text-[15px]",
-        )}
-      >
-        <span className="block">Konsistensi adalah Kekuatan.</span>
-        <span className="block italic">Consistency is Power.</span>
-      </figcaption>
-    </figure>
-  );
-}
