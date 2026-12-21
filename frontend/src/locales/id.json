@@ -725,7 +725,7 @@
     "searchResults": "Hasil pencarian",
     "searchEmpty": "Tidak ada menu yang cocok.",
     "loginRegister": "Masuk / Daftar",
-    "toHome": "Ke Student Portal",
+    "toHome": "Ke Beranda",
     "notifExam": "JLPT: {n} hari lagi menuju ujian",
     "notifExamSub": "Pengingat {n} hari. Buka JLPT Hub."
   },
@@ -4640,7 +4640,7 @@
     "noMaterialsNote": "Materi N4 yang dipublikasikan dari Content Studio untuk kategori ini akan tampil di sini."
   },
   "reading": {
-    "home": "Portal Siswa",
+    "home": "Beranda",
     "title": "Membaca",
     "subtitle": "Latihan pemahaman bacaan JLPT (読解) dengan materi yang sudah dipublikasikan dari Bank Soal.",
     "materialsTitle": "Materi membaca",

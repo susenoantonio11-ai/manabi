@@ -725,7 +725,7 @@
     "searchResults": "検索結果",
     "searchEmpty": "一致するメニューはありません。",
     "loginRegister": "ログイン / 登録",
-    "toHome": "Student Portalへ",
+    "toHome": "ホームへ",
     "notifExam": "JLPT：試験まであと{n}日",
     "notifExamSub": "{n}日前リマインダー。JLPTハブを開く。"
   },
@@ -4640,7 +4640,7 @@
     "noMaterialsNote": "このカテゴリでContent Studioから公開されたN4教材がここに表示されます。"
   },
   "reading": {
-    "home": "学生ポータル",
+    "home": "ホーム",
     "title": "読解",
     "subtitle": "問題バンクから公開された教材で、JLPTの読解を練習しましょう。",
     "materialsTitle": "読解教材",
