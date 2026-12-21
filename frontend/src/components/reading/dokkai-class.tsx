@@ -787,11 +787,11 @@ export function DokkaiClass() {
   );
 }
 
-function firstOpen(s: PracticeSession | null): number {
+export function firstOpen(s: PracticeSession | null): number {
   return s?.items.find((x) => !x.answer?.selected_option_id)?.position ?? 1;
 }
 
-function QuestionBlock({
+export function QuestionBlock({
   item,
   busy,
   onAnswer,

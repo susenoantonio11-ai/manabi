@@ -1,0 +1,32 @@
+:root {
+  --manabi-red: #c9151b;
+  --manabi-red-dark: #941016;
+  --manabi-blush: #fff0ef;
+  --manabi-cream: #fffaf5;
+  --manabi-line: #eadfda;
+  --manabi-text: #211d1b;
+  --manabi-muted: #766d68;
+  --manabi-success: #279b52;
+}
+.manabi-class { color: var(--manabi-text); min-width: 0; }
+.class-heading { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:1.25rem; background:linear-gradient(110deg,#fff 55%,var(--manabi-cream)); border-radius:1rem; }
+.class-heading h1 { color:var(--manabi-red-dark); margin:.15rem 0; font-family:Georgia,serif; }
+.eyebrow { color:var(--manabi-red); font-size:.72rem; letter-spacing:.22em; font-weight:800; }
+.class-tabs { display:flex; flex-wrap:wrap; gap:.5rem; padding:.65rem; margin:.75rem 0; border:1px solid var(--manabi-line); border-radius:1rem; background:#fff; }
+.class-tabs button,.program-selector button,.reading-toolbar button { border:1px solid var(--manabi-line); background:#fff; border-radius:999px; padding:.65rem 1rem; cursor:pointer; }
+.class-tabs button.is-active,.program-selector button.is-active { color:#fff; background:var(--manabi-red); border-color:var(--manabi-red); }
+.class-workspace { display:grid; grid-template-columns:minmax(220px,280px) minmax(0,1fr) minmax(240px,300px); gap:.85rem; align-items:start; }
+.class-workspace.roadmap-hidden { grid-template-columns: minmax(0,1fr) minmax(240px,300px); }
+.class-workspace.panel-hidden { grid-template-columns:minmax(220px,280px) minmax(0,1fr); }
+.class-workspace.roadmap-hidden.panel-hidden { grid-template-columns:minmax(0,1fr); }
+.roadmap,.lesson-canvas,.learning-tools { min-width:0; border:1px solid var(--manabi-line); border-radius:1rem; background:#fff; padding:1rem; box-shadow:0 3px 14px #6e35200c; }
+.collapse-control { width:100%; border:0; background:var(--manabi-blush); color:var(--manabi-red-dark); border-radius:.65rem; padding:.55rem; cursor:pointer; font-weight:700; }
+.program-selector { display:flex; flex-wrap:wrap; gap:1rem; padding:.75rem; background:var(--manabi-cream); border:1px solid var(--manabi-line); border-radius:1rem; }
+.program-selector [role="group"] { display:flex; flex-wrap:wrap; gap:.4rem; }
+.reading-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:.6rem; border-top:1px solid var(--manabi-line); padding-top:.8rem; }
+.teacher-actions { margin-top:1rem; padding:.8rem; border:1px dashed var(--manabi-red); border-radius:.8rem; background:var(--manabi-cream); }
+@media (max-width:1100px) {
+  .class-workspace,.class-workspace.roadmap-hidden,.class-workspace.panel-hidden { grid-template-columns:minmax(0,1fr); }
+  .roadmap,.learning-tools { order:2; }
+  .lesson-canvas { order:1; }
+}

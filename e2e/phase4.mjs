@@ -62,7 +62,7 @@ step("AI Tutor menjawab dan percakapan tersimpan");
 await page.screenshot({ path: `${out}/p4-03-tutor.png`, fullPage: true });
 
 // Grammar Library
-await page.goto(`${B}/grammar`);
+await page.goto(`${B}/grammar/library`);
 await page.getByTestId("grammar-item").first().waitFor();
 const cards = await page.getByTestId("grammar-item").count();
 step(`grammar library: ${cards} pola`);

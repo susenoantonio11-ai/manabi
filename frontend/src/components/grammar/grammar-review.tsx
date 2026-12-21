@@ -392,7 +392,7 @@ export function GrammarImportReview() {
           {job && job.approved > 0 && (
             <p className="mt-3 text-sm">
               {tx("gi.sudah_masuk_library")}{" "}
-              <Link className="underline" href="/grammar" data-testid="go-library">
+              <Link className="underline" href="/grammar/library" data-testid="go-library">
                 {tx("gi.lihat_di_grammar_library")}
               </Link>
             </p>

@@ -63,7 +63,7 @@ let r = await page.request.post(`${B}/api/v1/auth/register`, { data: { email: EM
 assert(r.ok(), `register ${r.status()}`);
 
 // ---- TEST 1: semua level tampil
-await page.goto(`${B}/grammar`);
+await page.goto(`${B}/grammar/library`);
 await page.getByTestId("level-tabs").waitFor();
 for (const t of ["all", "n5", "n4", "n3", "n2", "n1"]) await page.getByTestId(`level-tab-${t}`).waitFor();
 await page.getByTestId("grammar-detail").waitFor();
@@ -162,10 +162,10 @@ await page.locator('[data-pattern="～わりに"] [data-testid=dup-status]').get
 
 // ---- TEST 13: masuk ke level yang benar tanpa refresh manual
 await page.getByTestId("go-library").count();
-await page.goto(`${B}/grammar?level=2`);
+await page.goto(`${B}/grammar/library?level=2`);
 await page.locator("[data-testid=grammar-item]", { hasText: "～わりに" }).click();
 await page.getByTestId("detail-pattern").getByText("～わりに").waitFor();
-await page.goto(`${B}/grammar?level=3`);
+await page.goto(`${B}/grammar/library?level=3`);
 await page.locator("[data-testid=grammar-item]", { hasText: "～に応じて" }).waitFor();
 pass(13, "～わりに tampil di N2 (level dokumen) dan ～に応じて di N3 (level yang diganti user)");
 
@@ -193,7 +193,7 @@ await page.screenshot({ path: `${out}/g16-history.png`, fullPage: true });
 pass(16, "Riwayat import menampilkan dokumen, tanggal, status, jumlah terdeteksi/disetujui/diimport/ditolak, dan bisa dibuka lagi");
 
 // ---- TEST 17: data bertahan setelah reload
-await page.goto(`${B}/grammar?level=2`);
+await page.goto(`${B}/grammar/library?level=2`);
 await page.locator("[data-testid=grammar-item]", { hasText: "～わりに" }).click();
 await page.getByTestId("detail-pattern").getByText("～わりに").waitFor();
 await page.getByTestId("grammar-favorite").click();
@@ -207,7 +207,7 @@ const gid = new URL(page.url()).searchParams.get("id");
 pass(17, "Setelah reload, pola import dan status favorit tetap tersimpan");
 
 // ---- Tambahan Part 6: tambah manual + AI Assist
-await page.goto(`${B}/grammar?level=1`);
+await page.goto(`${B}/grammar/library?level=1`);
 await page.getByTestId("add-grammar").click();
 await page.getByTestId("field-pattern").fill("～をおいて");
 await page.getByTestId("grammar-assist").click();
@@ -222,7 +222,7 @@ console.log("✓ Tambahan: Tambah Grammar manual dengan AI Assist tersimpan di N
 const m = await browser.newContext({ ...devices["Pixel 7"] });
 await m.addCookies(await ctx.cookies());
 const mp = await m.newPage();
-await mp.goto(`${B}/grammar?level=2&id=${gid}`);
+await mp.goto(`${B}/grammar/library?level=2&id=${gid}`);
 await mp.getByTestId("detail-pattern").waitFor();
 await mp.getByTestId("level-total").nth(2).filter({ hasNotText: "–" }).waitFor();
 await mp.screenshot({ path: `${out}/g19-mobile.png`, fullPage: true });
@@ -239,7 +239,7 @@ assert(Array.isArray(mine) && mine.length === 0, "other sees owned");
 assert((await op.request.get(`${B}/api/v1/grammar/${gid}`)).status() === 404, "detail leak");
 assert((await (await op.request.get(`${B}/api/v1/grammar/imports/jobs`)).json()).length === 0, "history leak");
 assert((await op.request.get(`${B}/api/v1/grammar/imports/jobs/${scan.id}/candidates`)).status() === 404, "cand leak");
-await op.goto(`${B}/grammar?level=2`);
+await op.goto(`${B}/grammar/library?level=2`);
 await op.getByTestId("grammar-list").waitFor();
 assert(!(await op.locator("[data-testid=grammar-item]", { hasText: "～わりに" }).count()), "ui leak");
 await other.close();

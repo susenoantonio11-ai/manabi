@@ -199,7 +199,7 @@ pass("CSV", `export ${csv.trim().split("\n").length - 1} baris, impor CSV: 1 bar
 
 // TEST 10: Grammar Library tidak terpengaruh
 const grammarAfter = (await get("/grammar/facets")).total ?? JSON.stringify(await get("/grammar/facets"));
-await page.goto(`${B}/grammar`);
+await page.goto(`${B}/grammar/library`);
 await page.waitForSelector("[data-testid=level-tabs]");
 assert(JSON.stringify(grammarBefore) === JSON.stringify(grammarAfter), "data grammar berubah");
 pass(10, "Grammar Library tetap terpisah: data grammar sebelum/sesudah sama dan halaman /grammar tetap normal");

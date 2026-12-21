@@ -26,11 +26,14 @@ export function FuriganaText({
   target,
   className,
   inline = false,
+  overlap = false,
 }: {
   tokens: FuriganaToken[];
   target?: string | null;
   className?: string;
   inline?: boolean;
+  /** true = garis bawahi juga token yang hanya sebagian masuk target (mis. 着いたら untuk pola たら). */
+  overlap?: boolean;
 }) {
   const Tag = inline ? "span" : "p";
   // Garis bawahi rentang target bila cocok dengan gabungan token
@@ -41,7 +44,7 @@ export function FuriganaText({
   return (
     <Tag lang="ja" className={className}>
       {tokens.map((t, i) => {
-        const inTarget = start >= 0 && offsets[i] >= start && offsets[i] < end;
+        const inTarget = start >= 0 && (overlap ? offsets[i] < end && offsets[i] + t.s.length > start : offsets[i] >= start && offsets[i] < end);
         const node = t.r && t.r !== t.s ? (
           <ruby>
             {t.s}

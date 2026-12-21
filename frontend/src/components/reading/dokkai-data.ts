@@ -40,9 +40,15 @@ export function saveLevel(l: DokkaiLevel) {
 
 type CatalogState = { key: string; items: ReadingMaterial[]; error: boolean };
 
-/** Materi 読解 untuk satu level (1..5) atau semua level (0). null = sedang memuat. */
-export function useReadingMaterials(level: DokkaiLevel) {
-  const key = String(level);
+/** Kategori soal Learning Materials yang punya halaman ekosistem sendiri (Dokkai = reading, Grammar = grammar). */
+export type CatalogCategory = "reading" | "grammar";
+
+/**
+ * Materi published untuk satu level (1..5) atau semua level (0) yang punya soal kategori `category`.
+ * `readingCount` = jumlah soal kategori itu (nama lama dipertahankan untuk Dokkai). null = sedang memuat.
+ */
+export function useCategoryMaterials(level: DokkaiLevel, category: CatalogCategory) {
+  const key = `${category}|${level}`;
   const [state, setState] = useState<CatalogState | null>(null);
   useEffect(() => {
     let alive = true;
@@ -53,7 +59,7 @@ export function useReadingMaterials(level: DokkaiLevel) {
         const items: ReadingMaterial[] = [];
         for (const { l, c } of rows)
           for (const m of c.materials) {
-            const n = m.category_counts.reading ?? 0;
+            const n = m.category_counts[category] ?? 0;
             if (n > 0) items.push({ ...m, level: l, readingCount: n });
           }
         setState({ key, items, error: false });
@@ -62,26 +68,30 @@ export function useReadingMaterials(level: DokkaiLevel) {
     return () => {
       alive = false;
     };
-  }, [key, level]);
+  }, [key, level, category]);
   if (!state || state.key !== key) return null;
   return state;
 }
 
-const DOKKAI_TITLE = /^Learning Materials N([1-5]): reading$/;
+/** Materi 読解 untuk satu level (1..5) atau semua level (0). null = sedang memuat. */
+export function useReadingMaterials(level: DokkaiLevel) {
+  return useCategoryMaterials(level, "reading");
+}
 
 export type DokkaiSessionBrief = SessionBrief & { dokkaiLevel: number };
 
-/** Sesi latihan Dokkai milik learner (kategori reading saja), terbaru dulu. */
-export function useDokkaiSessions() {
+/** Sesi latihan Learning Materials milik learner untuk satu kategori saja, terbaru dulu. */
+export function useCategorySessions(category: CatalogCategory) {
   const [state, setState] = useState<{ items: DokkaiSessionBrief[]; error: boolean } | null>(null);
   useEffect(() => {
     let alive = true;
+    const title = new RegExp(`^Learning Materials N([1-5]): ${category}$`);
     api("/practice/sessions?limit=100", z.array(sessionBriefSchema))
       .then((all) => {
         if (!alive) return;
         const items: DokkaiSessionBrief[] = [];
         for (const s of all) {
-          const m = DOKKAI_TITLE.exec(s.title);
+          const m = title.exec(s.title);
           if (m) items.push({ ...s, dokkaiLevel: Number(m[1]) });
         }
         setState({ items, error: false });
@@ -90,8 +100,13 @@ export function useDokkaiSessions() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [category]);
   return state;
+}
+
+/** Sesi latihan Dokkai milik learner (kategori reading saja), terbaru dulu. */
+export function useDokkaiSessions() {
+  return useCategorySessions("reading");
 }
 
 /** Materi kategori JFT: materi 読解 nyata yang judul atau foldernya memuat "JFT" (tidak ada label JFT terpisah di backend). */
