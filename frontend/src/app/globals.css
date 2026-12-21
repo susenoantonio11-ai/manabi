@@ -4878,7 +4878,6 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .mcl-scope .ck-player [data-testid="clip-play"] { background-color: var(--mcl-red); color: #fff; }
 .mcl-scope .ck-player input[type="range"] { accent-color: var(--mcl-red); }
 
-<<<<<<< HEAD
 /* ===================================================================== Kanji ecosystem (kj-*), docs/55
    Hub /kanji, Kanji Learning /kanji/learn, Kanji Practice /kanji/practice. Teks hitam, merah hanya aksen,
    grid 1rem, kartu sejajar (CLAUDE.md 1, 12). Gambar kartu tidak lebih lebar dari setengah piksel aslinya. */
@@ -4947,7 +4946,6 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
   .kj-info dl div { grid-template-columns: 7rem minmax(0, 1fr); }
   .kj-word-list li { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.5rem; row-gap: 0; }
   .kj-word-list li .kj-word__tr { flex: 1 1 100%; padding-left: 2.7rem; }
-=======
 /* ---------------------------------------------------------------- Choukai Learning (docs/54, user 2026-12-21)
    Practical listening centre: tabs, intro, six category cards, level buttons, materials, progress ring.
    Black text, red only as accent, HTML/CSS art (no photos, no sakura), one 1rem grid, equal card heights. */
@@ -5060,5 +5058,4 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
   .ckl-course { flex-direction: column; align-items: flex-start; }
   .ckl-catprog li { grid-template-columns: minmax(0, 1fr); gap: 0.35rem; }
   .ckl-catprog small { text-align: left; }
->>>>>>> origin/main
 }
