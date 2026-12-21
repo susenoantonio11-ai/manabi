@@ -10,7 +10,7 @@ Kit: `~/Downloads/PROJECT MANABI/Studio Class/5.Choukai_Studio_End_to_End_Design
   Latihan JFT / Evaluasi, tombol merah lebar), Manfaat Belajar Choukai, pilihan level, Riwayat Belajar, materi untuk
   dipelajari, progres, akses cepat (Jadwal Belajar `/planner` yang sudah ada), tips. Tautan lama `?material=ID`
   diteruskan ke `/practice/choukai/learning`. `?level=N` dari JLPT Hub memilih level.
-- `/practice/choukai/learning` = daftar Choukai Learning (`choukai-materials.tsx`, Listening Studio lama diperluas):
+- `/practice/choukai/learning` = daftar Choukai Learning (`choukai-materials.tsx`, Listening Studio lama diperluas; sejak docs/54 pindah ke `/course/jlpt/choukai`, Choukai Learning menjadi pusat listening praktis):
   tab Audio & Materi / Riwayat, filter sumber, durasi, level, cari, workspace (audio asli per Mondai/soal, petunjuk),
   tombol ke kelas, Learning Mode, Exam Mode.
 - `/practice/choukai/learning/class?material=ID&q=QID&tab=` = kelas Choukai Learning (`choukai-learn-class.tsx`) di ClassShell.

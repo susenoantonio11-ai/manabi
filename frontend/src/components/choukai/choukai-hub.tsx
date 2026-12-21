@@ -29,6 +29,7 @@ import {
 import { ClassBackButton } from "@/components/class/class-shell";
 import { LevelBar } from "@/components/reading/dokkai-hub";
 import { useCategoryMaterials, useCategorySessions } from "@/components/reading/dokkai-data";
+import { CHOUKAI_CATEGORIES, isPractical } from "@/lib/choukai-categories";
 import type { CatalogItem } from "@/lib/choukai-schemas";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import {
@@ -47,10 +48,10 @@ export function ChoukaiHub() {
   const { t } = useI18n();
   const router = useRouter();
 
-  // Tautan lama Listening Studio (/practice/choukai?material=ID) diteruskan ke daftar Choukai Learning.
+  // Tautan lama Listening Studio (/practice/choukai?material=ID, paket JLPT) diteruskan ke daftar paket JLPT.
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
-    if (p.get("material")) router.replace(`/practice/choukai/learning?${p}`);
+    if (p.get("material")) router.replace(`/course/jlpt/choukai?${p}`);
   }, [router]);
 
   const [level, setLevel] = useState<ChoukaiLevel>(0);
@@ -70,10 +71,13 @@ export function ChoukaiHub() {
 
   const qs = level ? `?level=${level}` : "";
   const inLevel = (m: CatalogItem) => !level || m.jlpt_level === level;
-  const packages = (catalog?.items ?? []).filter(inLevel);
+  // Choukai Learning = paket listening praktis (enam kategori, docs/54). Paket JLPT ada di /course/jlpt/choukai.
+  const learnItems = (catalog?.items ?? []).filter(isPractical);
+  const packages = learnItems.filter(inLevel);
   const started = packages.filter(isStarted);
   const fresh = packages.filter((m) => !isStarted(m)).slice(0, 4);
-  const totalPackages = catalog ? Object.values(catalog.levels).reduce((s, n) => s + n, 0) : null;
+  const totalPackages = catalog ? learnItems.length : null;
+  const jlptPackages = catalog ? catalog.items.length - learnItems.length : null;
   const practiceQuestions = (practiceMats?.items ?? []).reduce((s, m) => s + m.readingCount, 0);
   const examsDone = packages.reduce((s, m) => s + m.exam_attempts, 0);
   const best = packages.reduce<number | null>(
@@ -128,24 +132,18 @@ export function ChoukaiHub() {
           <div className="gr-hero__body">
             <h2>{t("choukaiEco.learnTitle")}</h2>
             <p>{t("choukaiEco.learnDesc")}</p>
-            <ul className="gr-hero__chips" aria-label={t("choukaiEco.pickLevel")}>
-              {([5, 4, 3, 2, 1] as const).map((l) => (
-                <li key={l}>
+            <ul className="gr-hero__chips" aria-label={t("ckl.categoriesTitle")}>
+              {CHOUKAI_CATEGORIES.map((c) => (
+                <li key={c.id}>
                   <Link
-                    href={`/practice/choukai/learning?level=${l}`}
+                    href={`/practice/choukai/learning?tab=materials&cat=${c.id}`}
                     className="gr-chip"
-                    data-testid={`choukai-hub-level-${l}`}
-                    onClick={() => saveChoukaiLevel(l)}
+                    data-testid={`choukai-hub-cat-${c.id}`}
                   >
-                    N{l}
+                    {c.name}
                   </Link>
                 </li>
               ))}
-              <li>
-                <Link href="/practice/choukai/learning?view=history" className="gr-chip">
-                  {t("choukaiEco.chipHistory")}
-                </Link>
-              </li>
             </ul>
             <p className="gr-hero__meta">
               <Headphones className="size-4" aria-hidden /> {t("choukaiEco.chipPackages", { n: totalPackages ?? "…" })}
@@ -161,6 +159,12 @@ export function ChoukaiHub() {
             <h2>{t("choukaiEco.practiceTitle")}</h2>
             <p>{t("choukaiEco.practiceDesc")}</p>
             <ul className="gr-hero__chips">
+              <li>
+                <Link href={`/course/jlpt/choukai${qs}`} className="gr-chip" data-testid="choukai-hub-jlpt-packages">
+                  {t("ckl.jlptListTitle")}
+                  {jlptPackages ? ` (${jlptPackages})` : ""}
+                </Link>
+              </li>
               <li>
                 <Link href={`/practice/choukai/practice${qs || "?level=5"}`} className="gr-chip" data-testid="choukai-hub-practice-jlpt">
                   {t("choukaiEco.chipJlpt")}

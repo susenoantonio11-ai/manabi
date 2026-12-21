@@ -62,7 +62,7 @@ function moduleHref(key: string, level: number) {
     case "reading":
       return `/practice/reading?level=${level}`;
     case "choukai":
-      return `/practice/choukai?level=${level}`;
+      return `/course/jlpt/choukai?level=${level}`;
     default:
       return `/mock-exam?level=${level}`;
   }

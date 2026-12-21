@@ -1,4 +1,4 @@
-// E2E ekosistem Choukai (docs/53): hub /practice/choukai (banner, dua kartu, manfaat, level, progres), Choukai Learning
+// E2E ekosistem Choukai (docs/53, daftar paket JLPT pindah ke /course/jlpt/choukai di docs/54): hub /practice/choukai (banner, dua kartu, manfaat, level, progres), Choukai Learning
 // (daftar + filter + tab Riwayat, workspace, kelas di ClassShell: roadmap per sumber hide/unhide, audio klip asli dengan
 // kecepatan 0.5x-2x + ulangi, transkrip dan furigana ON/OFF terpisah, cue transkrip memindah audio, jawaban tersimpan di
 // sesi Learning Mode, Slide, Latihan, Chat hanya saat diklik), Choukai Practice (soal 聴解 Learning Materials, audio di
@@ -34,18 +34,18 @@ ok(await page.locator(".mnb-scene").count() === 1, "banner pemandangan tetap di 
 ok(await page.locator(`[data-testid=dokkai-level-${LEVEL}][aria-checked=true]`).count() === 1, `level N${LEVEL} terpilih dari URL`);
 for (const id of ["choukai-card-learning", "choukai-card-practice", "choukai-benefits", "choukai-progress", "choukai-history", "choukai-recs"])
   ok(await page.locator(`[data-testid=${id}]`).isVisible(), `hub: ${id}`);
-await page.waitForSelector("[data-testid=choukai-hub-package]");
-ok(true, "paket listening nyata tampil di hub");
+await page.waitForSelector("[data-testid=choukai-hub-cat-daily]");
+ok(true, "kartu Choukai Learning berisi kategori praktis (docs/54)");
 await page.waitForTimeout(800);
 await shot("hub-d");
 
-// Library
-await page.click("[data-testid=choukai-open-learning]");
-await page.waitForURL(`**/practice/choukai/learning?level=${LEVEL}`);
+// Paket listening JLPT (dulu daftar Choukai Learning, sejak docs/54 di area JLPT)
+await page.click("[data-testid=choukai-hub-jlpt-packages]");
+await page.waitForURL(`**/course/jlpt/choukai?level=${LEVEL}`);
 await page.waitForSelector("[data-testid=choukai-row]");
 ok(await page.locator("[data-testid=choukai-source] option").count() >= 2, "filter sumber berisi sumber nyata");
-await page.selectOption("[data-testid=choukai-duration]", "short");
-ok(await page.locator("[data-testid=choukai-row]").count() === 0, "filter durasi menyaring (paket 30 menit lebih tidak termasuk ≤10 menit)");
+await page.selectOption("[data-testid=choukai-duration]", "medium");
+ok(await page.locator("[data-testid=choukai-row]").count() === 0, "filter durasi menyaring (paket uji di luar 10-30 menit tidak termasuk)");
 await page.selectOption("[data-testid=choukai-duration]", "");
 await page.click("[data-testid=choukai-view-history]");
 await page.waitForURL("**view=history**");
@@ -126,11 +126,11 @@ ok(true, "kategori JFT terbuka (soal nyata atau status kosong jujur)");
 // Tautan lama Listening Studio
 const mat = new URL(page.url()).searchParams.get("material");
 await page.goto(`${B}/practice/choukai?material=abc`);
-await page.waitForURL("**/practice/choukai/learning?material=abc");
-ok(!mat, "tautan lama ?material= diteruskan ke Choukai Learning");
+await page.waitForURL("**/course/jlpt/choukai?material=abc");
+ok(!mat, "tautan lama ?material= diteruskan ke daftar paket JLPT");
 
 // Teks merah
-for (const path of [`/practice/choukai?level=${LEVEL}`, `/practice/choukai/learning`, `/practice/choukai/learning/class`, `/practice/choukai/practice?level=${LEVEL}`]) {
+for (const path of [`/practice/choukai?level=${LEVEL}`, `/practice/choukai/learning`, `/course/jlpt/choukai`, `/practice/choukai/learning/class`, `/practice/choukai/practice?level=${LEVEL}`]) {
   await page.goto(`${B}${path}`);
   await page.waitForTimeout(2000);
   const red = await page.evaluate(() => [...document.querySelectorAll(".mcl-scope *")].filter((e) => {
@@ -145,7 +145,7 @@ for (const path of [`/practice/choukai?level=${LEVEL}`, `/practice/choukai/learn
 if (SHOTS) {
   const m = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, storageState: await ctx.storageState() });
   const p = await m.newPage();
-  for (const [name, path, sel] of [["hub-m", `/practice/choukai?level=${LEVEL}`, "[data-testid=choukai-hub-package]"], ["library-m", "/practice/choukai/learning", "[data-testid=choukai-row]"], ["learn-class-m", "/practice/choukai/learning/class", "[data-testid=choukai-learn-lesson]"], ["practice-m", `/practice/choukai/practice?level=${LEVEL}`, "[data-testid=dokkai-option]"]]) {
+  for (const [name, path, sel] of [["hub-m", `/practice/choukai?level=${LEVEL}`, "[data-testid=choukai-hub-cat-daily]"], ["library-m", "/course/jlpt/choukai", "[data-testid=choukai-row]"], ["learn-class-m", "/practice/choukai/learning/class", "[data-testid=choukai-learn-lesson]"], ["practice-m", `/practice/choukai/practice?level=${LEVEL}`, "[data-testid=dokkai-option]"]]) {
     await p.goto(`${B}${path}`);
     await p.waitForSelector(sel);
     await p.waitForTimeout(800);

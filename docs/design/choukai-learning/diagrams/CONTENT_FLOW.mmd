@@ -1,0 +1,17 @@
+flowchart TD
+ A[Teacher / Official opens Choukai] --> B[Create or Import]
+ B --> C[Choose category and course destination]
+ C --> D{Media type}
+ D -->|Audio| E[Existing AI Worker / audio pipeline]
+ D -->|Video| F[Existing video/media path]
+ E --> G[Transcript and segments]
+ F --> G
+ G --> H[Edit transcript, timestamps, vocabulary]
+ H --> I[Add questions and explanations]
+ I --> J[Rights validation]
+ J --> K[Preview as learner]
+ K --> L{Approved?}
+ L -->|No| H
+ L -->|Yes| M[Publish]
+ M --> N[Link to Course / Module / Lesson]
+ N --> O[Authorized student player]

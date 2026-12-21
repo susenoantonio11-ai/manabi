@@ -31,6 +31,8 @@ import {
   type CatalogItem,
   type ChoukaiWorkspace,
 } from "@/lib/choukai-schemas";
+import { isPractical } from "@/lib/choukai-categories";
+import { COURSE_LABEL_JLPT } from "@/lib/course-labels";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { cn } from "@/lib/utils";
 import { ClipPlayerBar } from "./clip-player-bar";
@@ -45,7 +47,9 @@ const minutes = (s: number | null) => (s ? Math.max(1, Math.round(s / 60)) : nul
 const pct = (x: number | null) => (x == null ? "–" : `${Math.round(x * 100)}%`);
 
 /**
- * Choukai Learning (/practice/choukai/learning), daftar materi ekosistem Choukai (mockup 02_Choukai_Learning_Library).
+ * Paket listening JLPT (/course/jlpt/choukai). Dulu bernama Choukai Learning di /practice/choukai/learning; sejak paket
+ * MANABI_Choukai_Learning_Package (2026-12-21) Choukai Learning khusus listening praktis, jadi paket JLPT pindah ke area
+ * JLPT (docs/54). Isinya tetap sama (mockup 02_Choukai_Learning_Library).
  * Learner hanya MEMBACA paket listening yang sudah dipublish dari Question Bank: daftar dengan filter (level, sumber,
  * durasi, cari), tab Audio & Materi / Riwayat, lalu workspace (audio asli, petunjuk, navigasi Mondai) dengan tombol ke
  * kelas Choukai Learning (ClassShell), Learning Mode, dan Exam Mode.
@@ -81,8 +85,12 @@ export function ChoukaiMaterials() {
   useEffect(() => {
     api("/choukai/catalog", catalogSchema)
       .then((c) => {
-        setItems(c.items);
-        setLevels(c.levels);
+        // Paket praktis (kategori Choukai Learning) tidak tampil di sini: halaman ini khusus listening JLPT.
+        const jlpt = c.items.filter((it) => !isPractical(it));
+        setItems(jlpt);
+        const lv: Record<string, number> = {};
+        for (const it of jlpt) if (it.jlpt_level) lv[String(it.jlpt_level)] = (lv[String(it.jlpt_level)] ?? 0) + 1;
+        setLevels(lv);
       })
       .catch((e) => {
         setError(e instanceof ApiError ? e.message : t("lst.loadFailed"));
@@ -117,15 +125,13 @@ export function ChoukaiMaterials() {
   return (
     <div className="mcl-scope dk-scope ck-scope ck-library" data-testid="choukai-materials">
       <div className="mcl-crumbs">
-        <ClassBackButton fallback="/practice/choukai" />
+        <ClassBackButton fallback="/course/jlpt" />
         <nav aria-label="Breadcrumb" className="mcl-crumb-list">
-          <Link href="/practice">Learning Center</Link>
+          <Link href="/course">Course</Link>
           <span aria-hidden>›</span>
-          <Link href="/practice/choukai">
-            Choukai <span lang="ja">(聴解)</span>
-          </Link>
+          <Link href="/course/jlpt">{COURSE_LABEL_JLPT}</Link>
           <span aria-hidden>›</span>
-          <strong aria-current="page">{t("choukaiEco.learnTitle")}</strong>
+          <strong aria-current="page">{t("ckl.jlptListTitle")}</strong>
         </nav>
       </div>
       <header className="ck-libhead">
@@ -133,11 +139,13 @@ export function ChoukaiMaterials() {
           <Headphones className="size-7" />
         </span>
         <div>
-          <h1>{t("choukaiEco.learnTitle")}</h1>
-          <p>{t("choukaiEco.libraryDesc")}</p>
+          <h1>
+            {t("ckl.jlptListTitle")} <span lang="ja">聴解</span>
+          </h1>
+          <p>{t("ckl.jlptListDesc")}</p>
         </div>
       </header>
-      <div className="ck-viewtabs" role="tablist" aria-label={t("choukaiEco.learnTitle")}>
+      <div className="ck-viewtabs" role="tablist" aria-label={t("ckl.jlptListTitle")}>
         <button type="button" role="tab" aria-selected={view === "all"} className={view === "all" ? "is-on" : undefined}
           onClick={() => setView("all")} data-testid="choukai-view-all">
           <Headphones className="size-4" aria-hidden /> {t("choukaiEco.viewAll")}
