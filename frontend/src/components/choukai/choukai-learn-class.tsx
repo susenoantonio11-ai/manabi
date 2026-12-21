@@ -58,6 +58,8 @@ import { addMaterialHref } from "@/lib/material-destinations";
 import { readSentences, speechSupported } from "@/lib/speech";
 import { readerSchema, type ReaderOut } from "@/lib/study-schemas";
 import { ClipPlayerBar } from "./clip-player-bar";
+import { categoryOf, isPractical } from "@/lib/choukai-categories";
+import { COURSE_LABEL_JLPT } from "@/lib/course-labels";
 import { choukaiLearnClass, readChoukaiView, saveChoukaiView, DEFAULT_VIEW, minutesOf, useChoukaiCatalog, type ChoukaiView } from "./choukai-eco-data";
 import { SaveIndicator } from "./save-indicator";
 import { useChoukaiAttempt } from "./use-choukai-attempt";
@@ -88,8 +90,12 @@ export function ChoukaiLearnClass() {
   );
 
   const catalog = useChoukaiCatalog();
-  const materialId = params.get("material") ?? catalog?.items[0]?.id ?? null;
+  // Tanpa ?material= kelas membuka paket Choukai Learning (praktis) pertama; paket JLPT dibuka dari /course/jlpt/choukai.
+  const materialId = params.get("material") ?? catalog?.items.find(isPractical)?.id ?? null;
   const meta = catalog?.items.find((x) => x.id === materialId) ?? null;
+  const practical = meta ? isPractical(meta) : true;
+  const areaItems = (catalog?.items ?? []).filter((m) => isPractical(m) === practical);
+  const listHref = practical ? "/practice/choukai/learning" : "/course/jlpt/choukai";
 
   const [view, setView] = useState<{ id: string; data: LearningView | null; error: string | null } | null>(null);
   useEffect(() => {
@@ -264,7 +270,7 @@ export function ChoukaiLearnClass() {
   // Roadmap: satu entri per paket (sumber); paket aktif berisi Mondai -> soal.
   const [srcOpen, setSrcOpen] = useState<Record<string, boolean>>({});
   const [mondaiOpen, setMondaiOpen] = useState<Record<number, boolean>>({});
-  const sameLevel = (catalog?.items ?? []).filter((m) => !meta?.jlpt_level || m.jlpt_level === meta.jlpt_level);
+  const sameLevel = areaItems.filter((m) => !meta?.jlpt_level || m.jlpt_level === meta.jlpt_level);
   const roadmap = (
     <div data-testid="choukai-learn-roadmap">
       <div className="mcl-foundation">
@@ -374,11 +380,11 @@ export function ChoukaiLearnClass() {
     <div className="mcl-drawer-stack" data-testid="choukai-learn-materials">
       {!catalog ? (
         <div className="dk-skeleton h-16" />
-      ) : catalog.items.length === 0 ? (
+      ) : areaItems.length === 0 ? (
         <p className="mcl-note">{t("lst.emptyBody")}</p>
       ) : (
         <ul className="mcl-materials">
-          {catalog.items.map((m) => (
+          {areaItems.map((m) => (
             <li key={m.id}>
               <Link href={choukaiLearnClass(m.id)}>
                 <FileText className="size-4" aria-hidden />
@@ -393,8 +399,8 @@ export function ChoukaiLearnClass() {
         </ul>
       )}
       <div className="mcl-actions">
-        <Link href="/practice/choukai/learning" className="mcl-outline-btn">
-          <Headphones className="size-4" aria-hidden /> {t("choukaiEco.backLibrary")}
+        <Link href={listHref} className="mcl-outline-btn">
+          <Headphones className="size-4" aria-hidden /> {practical ? t("choukaiEco.backLibrary") : t("ckl.jlptListTitle")}
         </Link>
         {user?.role === "admin" && (
           <Link href={CHOUKAI_ADMIN} className="mcl-outline-btn">
@@ -459,7 +465,7 @@ export function ChoukaiLearnClass() {
   ];
 
   const empty =
-    catalog && catalog.items.length === 0 ? (
+    catalog && !meta && areaItems.length === 0 ? (
       <div className="dk-class-empty" role="status" data-testid="choukai-learn-empty">
         <span className="ck-empty-icon" aria-hidden>
           <Headphones className="size-8" />
@@ -796,14 +802,23 @@ export function ChoukaiLearnClass() {
 
   return (
     <ClassShell
-      backFallback="/practice/choukai/learning"
-      crumbs={[
-        { label: "Learning Center", href: "/practice" },
-        { label: "Choukai (聴解)", href: "/practice/choukai" },
-        { label: "Choukai Learning", href: "/practice/choukai/learning" },
-        { label: meta?.title ?? data?.title ?? "…" },
-      ]}
-      eyebrow={`MANABI CHOUKAI · ${lvl ? `JLPT ${lvl}` : "LISTENING"}`}
+      backFallback={listHref}
+      crumbs={
+        practical
+          ? [
+              { label: "Learning Center", href: "/practice" },
+              { label: "Choukai (聴解)", href: "/practice/choukai" },
+              { label: "Choukai Learning", href: "/practice/choukai/learning" },
+              { label: meta?.title ?? data?.title ?? "…" },
+            ]
+          : [
+              { label: "Course", href: "/course" },
+              { label: COURSE_LABEL_JLPT, href: "/course/jlpt" },
+              { label: t("ckl.jlptListTitle"), href: "/course/jlpt/choukai" },
+              { label: meta?.title ?? data?.title ?? "…" },
+            ]
+      }
+      eyebrow={`MANABI CHOUKAI · ${practical ? (meta ? (categoryOf(meta)?.name ?? "LISTENING").toUpperCase() : "LISTENING") : lvl ? `JLPT ${lvl}` : "LISTENING"}`}
       title={meta?.title ?? data?.title ?? t("choukaiEco.learnTitle")}
       titleJa={(meta?.title ?? data?.title ?? "").includes("聴解") ? undefined : "聴解"}
       subtitle={
