@@ -106,10 +106,11 @@
 
 /* ---------- Hero: teks kiri, foto utuh di kanan memudar ke krem ---------- */
 .lp-hero { position: relative; overflow: hidden; background: linear-gradient(180deg, #fff9f2, var(--lp-cream)); }
+.lp-hero-media { margin-top: 1rem; border-radius: 1.25rem; overflow: hidden; box-shadow: var(--lp-shadow); }
 .lp-hero-media img { display: block; width: 100%; height: auto; }
 .lp-hero-branch, .lp-hero-wave { display: none; }
 .lp-hero-inner { position: relative; z-index: 2; }
-.lp-hero-text { max-width: 36rem; padding-block: 1.75rem 0.5rem; }
+.lp-hero-text { position: relative; z-index: 2; max-width: 36rem; padding-block: 1.75rem 0.5rem; }
 .lp-eyebrow { font-size: 0.82rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--lp-ink); }
 .lp-hero h1 {
   margin-top: 0.6rem; color: var(--lp-ink);
@@ -117,12 +118,17 @@
 }
 .lp-accent-word { background: linear-gradient(transparent 74%, rgb(199 25 37 / 0.3) 74%, rgb(199 25 37 / 0.3) 92%, transparent 92%); }
 .lp-hero-sub { margin-top: 1rem; font-size: 1.02rem; color: var(--lp-body); max-width: 33rem; }
+/* Desktop: foto utuh di dalam garis konten (tepi kanan sejajar kartu di bawahnya), lebar 64% konten, memudar ke kiri */
 @media (min-width: 1180px) {
-  .lp-hero { min-height: calc(min(76vw, 2172px) / 3); }
-  .lp-hero-media { position: absolute; right: 0; top: 0; width: min(76vw, 2172px); }
-  .lp-hero-media img { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 26%); mask-image: linear-gradient(90deg, transparent 0, #000 26%); }
-  .lp-hero-inner { display: flex; align-items: center; min-height: calc(min(76vw, 2172px) / 3); }
-  .lp-hero-text { padding-block: 1.5rem; max-width: 34rem; }
+  .lp-hero { padding-block: 1.5rem 0.5rem; }
+  .lp-hero-inner { display: flex; align-items: center; min-height: calc((min(100vw, 78rem) - 3rem) * 0.64 / 3); }
+  .lp-hero-media {
+    position: absolute; z-index: 1; right: 1.5rem; top: 50%; transform: translateY(-50%); margin: 0;
+    width: calc((100% - 3rem) * 0.64);
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 22%); mask-image: linear-gradient(90deg, transparent 0, #000 22%);
+    box-shadow: none;
+  }
+  .lp-hero-text { padding-block: 1.25rem; max-width: 30rem; }
   .lp-hero h1 { font-size: clamp(2.2rem, 1rem + 1.6vw, 3rem); }
   .lp-hero-branch { display: block; position: absolute; left: -2.5rem; top: -1.75rem; width: 9rem; z-index: 1; opacity: 0.9; }
   .lp-hero-wave { display: block; left: 0; bottom: 0; width: 18rem; height: 7rem; z-index: 1; -webkit-mask-image: linear-gradient(45deg, #000 30%, transparent 80%); mask-image: linear-gradient(45deg, #000 30%, transparent 80%); }
@@ -316,14 +322,14 @@
 
 /* ---------- CTA ---------- */
 .lp-cta-wrap { padding-block: 3rem; }
-.lp-cta { position: relative; overflow: hidden; min-height: 20rem; display: grid; place-items: center; border-radius: 1.4rem; border: 1px solid var(--lp-line); box-shadow: var(--lp-shadow); }
-.lp-cta-scene { position: absolute; inset: 0; width: 100%; height: 100%; }
-.lp-cta-copy { position: relative; z-index: 1; max-width: 38rem; padding: 2.5rem 1.25rem; text-align: center; }
-.lp-cta h2 { font-family: var(--lp-title-font); font-weight: 800; font-size: clamp(1.45rem, 1.05rem + 1.3vw, 2.1rem); line-height: 1.2; color: var(--lp-ink); }
-.lp-cta p { margin: 0.7rem auto 1.4rem; font-weight: 500; color: var(--lp-ink); }
+/* Banner CTA dari user: maksimal 1085 px (setengah lebar asli 2170 px, tetap tajam di layar retina), di tengah */
+.lp-cta-banner { display: block; max-width: 1085px; margin-inline: auto; border-radius: 1.25rem; overflow: hidden; box-shadow: var(--lp-shadow); transition: transform 0.2s ease, box-shadow 0.2s ease; }
+.lp-cta-banner img { display: block; width: 100%; height: auto; }
+.lp-cta-banner:hover { transform: translateY(-2px); box-shadow: 0 22px 44px -24px rgb(0 0 0 / 0.45); }
+.lp-cta-banner:focus-visible { outline: 3px solid var(--lp-red); outline-offset: 3px; }
 
 /* ---------- Footer ---------- */
-.lp-footer { position: relative; overflow: hidden; background: linear-gradient(180deg, var(--lp-cream), #fbe8da); padding-top: 2.5rem; }
+.lp-footer { position: relative; overflow: hidden; background: #fff; border-top: 1px solid var(--lp-line); padding-top: 2.5rem; }
 .lp-footer-grid { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(4, minmax(0, 1fr)); gap: 1.5rem; }
 @media (max-width: 960px) { .lp-footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .lp-footer-brand { grid-column: 1 / -1; } }
 .lp-footer-brand .manabi-logo { align-items: flex-start; }
@@ -333,12 +339,10 @@
 .lp-footer h3 { margin-bottom: 0.55rem; font-weight: 800; font-size: 0.92rem; color: var(--lp-ink); }
 .lp-footer-grid > div:not(.lp-footer-brand) > a, .lp-footer-grid > div:not(.lp-footer-brand) > span { display: block; padding: 0.15rem 0; font-size: 0.88rem; color: var(--lp-body); }
 .lp-footer-grid a:hover { text-decoration: underline; text-decoration-color: var(--lp-red); }
-.lp-footer-scene { position: relative; display: block; width: 100%; height: auto; margin-top: -1rem; }
-.lp-copyright { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; margin-top: -2.75rem; padding-block: 1rem 1.25rem; font-size: 0.84rem; color: var(--lp-ink); }
+.lp-copyright { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 2rem; padding-block: 1rem 1.25rem; border-top: 1px solid var(--lp-line); font-size: 0.84rem; color: var(--lp-ink); }
 .lp-footer-lang { position: relative; display: inline-flex; align-items: center; gap: 0.4rem; }
 .lp-footer-lang select { appearance: none; background: transparent; border: 0; padding: 0.15rem 1.4rem 0.15rem 0.1rem; font: inherit; color: var(--lp-ink); cursor: pointer; }
 .lp-footer-lang svg { position: absolute; right: 0; pointer-events: none; }
-@media (max-width: 640px) { .lp-copyright { margin-top: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
   .lp-program, .lp-featured, .lp-btn, .lp-video-track span { transition: none; }
@@ -356,3 +360,10 @@
 /* ---------- Teks Jepang: baris seimbang, tanpa sisa satu huruf ---------- */
 .lp h1, .lp h2 { text-wrap: balance; }
 html[lang="ja"] .lp h1, html[lang="ja"] .lp h2 { word-break: auto-phrase; line-break: strict; }
+
+/* CTA di HP: teks banner terlalu kecil, tampilkan pesan + tombol di bawah banner */
+.lp-cta-mobile { display: none; }
+@media (max-width: 640px) {
+  .lp-cta-mobile { display: grid; justify-items: center; gap: 0.6rem; margin-top: 1rem; text-align: center; color: var(--lp-ink); }
+  .lp-cta-mobile-title { font-weight: 800; font-size: 1.2rem; line-height: 1.3; text-wrap: balance; }
+}

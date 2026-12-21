@@ -61,21 +61,6 @@ function Pagoda({ x, y, s = 1, color = "#c2361f" }: { x: number; y: number; s?: 
   );
 }
 
-function Trees({ items }: { items: [number, number, number, string][] }) {
-  return (
-    <>
-      {items.map(([x, y, r, c], i) => (
-        <g key={i}>
-          <rect x={x - 1.5} y={y} width="3" height={r * 0.9} fill="#6b4a3a" />
-          <circle cx={x} cy={y} r={r} fill={c} />
-          <circle cx={x - r * 0.5} cy={y + r * 0.2} r={r * 0.7} fill={c} opacity="0.9" />
-          <circle cx={x + r * 0.55} cy={y + r * 0.15} r={r * 0.65} fill={c} opacity="0.85" />
-        </g>
-      ))}
-    </>
-  );
-}
-
 /* ------------------------------------------------------------------ Simulasi + CTA + Footer */
 
 export function PagodaWatercolor({ className }: ArtProps) {
@@ -108,66 +93,6 @@ export function CupArt({ className }: ArtProps) {
       <path d="M10 12 L46 12 L42 38 L14 38 Z" fill="#fff" stroke="#e2ddd2" />
       <path d="M46 18 Q56 20 52 28 Q50 32 44 32" fill="none" stroke="#e2ddd2" strokeWidth="3" />
       <ellipse cx="28" cy="12" rx="18" ry="3.5" fill="#c9a36a" />
-    </Svg>
-  );
-}
-
-export function CtaScene({ className }: ArtProps) {
-  return (
-    <svg viewBox="0 0 1200 360" className={className} preserveAspectRatio="xMidYMid slice" aria-hidden focusable="false">
-      <defs>
-        <linearGradient id="lpa-cta" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fde7d6" />
-          <stop offset="0.6" stopColor="#fff4ea" />
-          <stop offset="1" stopColor="#fbe1cf" />
-        </linearGradient>
-        <linearGradient id="lpa-lake" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#f6d6c2" />
-          <stop offset="1" stopColor="#eec3a8" />
-        </linearGradient>
-      </defs>
-      <rect width="1200" height="360" fill="url(#lpa-cta)" />
-      <path d="M420 250 L600 70 Q612 60 624 70 L820 250 Z" fill="#e6c3c3" opacity="0.7" />
-      <path d="M560 110 L600 70 Q612 60 624 70 L668 112 L640 104 L612 118 L586 104 Z" fill="#fff" opacity="0.9" />
-      <path d="M0 260 Q150 200 300 240 Q420 210 520 252 L520 300 L0 300 Z" fill="#e5b8a2" opacity="0.6" />
-      <path d="M700 252 Q840 200 1000 236 Q1100 214 1200 240 L1200 300 L700 300 Z" fill="#e5b8a2" opacity="0.6" />
-      <rect y="268" width="1200" height="92" fill="url(#lpa-lake)" />
-      <Trees
-        items={[
-          [40, 236, 40, "#e8572c"],
-          [110, 250, 30, "#f2a03a"],
-          [170, 256, 22, "#d8402b"],
-          [1000, 250, 26, "#f08a2c"],
-          [1150, 236, 40, "#e8572c"],
-          [1090, 254, 24, "#f2a03a"],
-        ]}
-      />
-      <Pagoda x={1060} y={262} s={1.9} />
-      <g opacity="0.35" transform="translate(0 540) scale(1 -1)">
-        <Pagoda x={1060} y={262} s={1.9} />
-      </g>
-      <M x={40} y={40} s={70} r={-20} c="#d8402b" />
-      <M x={110} y={26} s={50} r={15} c="#e8572c" />
-      <M x={150} y={78} s={40} r={-35} c="#f08a2c" />
-      <M x={70} y={110} s={44} r={30} c="#c93627" />
-      <path d="M0 10 Q80 40 190 30" stroke="#6b3a2a" strokeWidth="5" fill="none" />
-    </svg>
-  );
-}
-
-export function FooterScene({ className }: ArtProps) {
-  return (
-    <Svg vb="0 0 1440 180" className={className}>
-      <path d="M0 150 L160 90 L300 140 L460 80 L620 140 L760 100 L920 150 L1080 90 L1240 140 L1440 100 L1440 180 L0 180 Z" fill="#e7c9d6" opacity="0.5" />
-      <path d="M0 170 Q240 130 480 160 Q760 120 1040 160 Q1260 136 1440 158 L1440 180 L0 180 Z" fill="#f0cfb8" opacity="0.7" />
-      <g fill="#d8402b" opacity="0.9">
-        <rect x="690" y="104" width="64" height="6" rx="1" />
-        <rect x="694" y="118" width="56" height="4" />
-        <rect x="700" y="110" width="6" height="62" />
-        <rect x="738" y="110" width="6" height="62" />
-      </g>
-      <Pagoda x={1320} y={170} s={1.2} />
-      <Trees items={[[30, 140, 26, "#f2a03a"], [80, 150, 18, "#e8572c"], [1250, 150, 20, "#f08a2c"], [1400, 146, 24, "#e8572c"]]} />
     </Svg>
   );
 }

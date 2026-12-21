@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { ManabiLogo } from "@/components/brand/manabi-logo";
 import { AUTH_LOCALE_LABELS, AUTH_LOCALES, AuthI18nProvider, type AuthLocale } from "@/lib/i18n/auth-i18n";
-import { CtaScene, FooterScene, MomijiBranch, PagodaWatercolor, SocialIcons } from "./landing-art";
+import { MomijiBranch, PagodaWatercolor, SocialIcons } from "./landing-art";
 import { ExamDemo } from "./exam-demo";
 import { LandingNav } from "./landing-nav";
 import { LANDING_MENU } from "./landing-menu";
@@ -44,6 +44,7 @@ import "./landing.css";
  */
 
 const HERO_SRC = "/landing/autumn-garden-retreat";
+const CTA_SRC = "/landing/autumn-journey";
 const HERO_SRCSET = [720, 1086, 1600, 2172].map((w) => `${HERO_SRC}-${w}.webp ${w}w`).join(", ");
 
 /** Ukuran asli tiap ilustrasi kartu dari user. */
@@ -160,21 +161,21 @@ function LandingBody() {
         <section className="lp-hero" id="beranda" aria-labelledby="lp-hero-title">
           <MomijiBranch className="lp-hero-branch" />
           <span className="lp-seigaiha lp-hero-wave" aria-hidden />
-          <div className="lp-hero-media">
-            {/* eslint-disable-next-line @next/next/no-img-element -- srcset manual dari ukuran asli, tanpa crop/upscale */}
-            <img
-              src={`${HERO_SRC}-1600.webp`}
-              srcSet={HERO_SRCSET}
-              sizes="(min-width: 1180px) min(76vw, 2172px), 100vw"
-              width={2172}
-              height={724}
-              alt={T.hero.alt}
-              fetchPriority="high"
-              decoding="async"
-              data-testid="lp-hero-image"
-            />
-          </div>
           <div className="lp-wrap lp-hero-inner">
+            <div className="lp-hero-media">
+              {/* eslint-disable-next-line @next/next/no-img-element -- srcset manual dari ukuran asli, tanpa crop/upscale */}
+              <img
+                src={`${HERO_SRC}-1600.webp`}
+                srcSet={HERO_SRCSET}
+                sizes="(min-width: 1180px) min(64vw, 792px), 100vw"
+                width={2172}
+                height={724}
+                alt={T.hero.alt}
+                fetchPriority="high"
+                decoding="async"
+                data-testid="lp-hero-image"
+              />
+            </div>
             <div className="lp-hero-text">
               <p className="lp-eyebrow">{T.hero.eyebrow}</p>
               <h1 id="lp-hero-title">
@@ -331,15 +332,31 @@ function LandingBody() {
 
         {/* ============ CTA ============ */}
         <section className="lp-wrap lp-cta-wrap" aria-labelledby="lp-cta-title">
-          <div className="lp-cta">
-            <CtaScene className="lp-cta-scene" />
-            <div className="lp-cta-copy">
-              <h2 id="lp-cta-title">{T.cta.title}</h2>
-              <p>{T.cta.body}</p>
-              <Link href="/register" className="lp-btn lp-btn-red lp-btn-lg" onClick={keep}>
-                {T.cta.button} <ArrowRight className="size-4" aria-hidden />
-              </Link>
-            </div>
+          <h2 id="lp-cta-title" className="sr-only">
+            {T.cta.title}
+          </h2>
+          {/* Banner "Autumn Journey Through Japan" dari user: utuh tanpa crop, srcset, tidak diperbesar.
+              Teks dan tombol di dalam gambar; seluruh banner adalah tautan ke pendaftaran. */}
+          <Link href="/register" className="lp-cta-banner" onClick={keep} aria-label={`${T.cta.button}: ${T.cta.body}`} data-testid="lp-cta-banner">
+            {/* eslint-disable-next-line @next/next/no-img-element -- srcset manual dari ukuran asli */}
+            <img
+              src={`${CTA_SRC}-1085.webp`}
+              srcSet={[1085, 1600, 2170].map((w) => `${CTA_SRC}-${w}.webp ${w}w`).join(", ")}
+              sizes="(min-width: 1180px) 1085px, calc(100vw - 2rem)"
+              width={2170}
+              height={725}
+              alt=""
+              loading="lazy"
+              decoding="async"
+            />
+          </Link>
+          {/* HP: teks di dalam banner terlalu kecil, jadi pesan dan tombolnya ditampilkan lagi di bawah banner */}
+          <div className="lp-cta-mobile">
+            <p className="lp-cta-mobile-title">{T.cta.title}</p>
+            <p>{T.cta.body}</p>
+            <Link href="/register" className="lp-btn lp-btn-red" onClick={keep}>
+              {T.cta.button} <ArrowRight className="size-4" aria-hidden />
+            </Link>
           </div>
         </section>
       </main>
@@ -381,7 +398,6 @@ function LandingBody() {
             )}
           </div>
         </div>
-        <FooterScene className="lp-footer-scene" />
         <div className="lp-wrap lp-copyright">
           <span>{T.footer.rights}</span>
           <label className="lp-footer-lang">
