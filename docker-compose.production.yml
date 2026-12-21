@@ -101,6 +101,8 @@ services:
       AI_WORKER_URL: http://worker-api:8000
       AI_WORKER_TOKEN: ${WORKER_API_TOKEN:?WORKER_API_TOKEN wajib diisi}
       AI_WORKER_CALLBACK_TOKEN: ${MANABI_CALLBACK_TOKEN:?MANABI_CALLBACK_TOKEN wajib diisi}
+      # Suara マナビ先生 di Kelas Virtual (VOICEVOX, jaringan internal saja)
+      TTS_URL: http://tts:50021
     depends_on:
       db: { condition: service_healthy }
       redis: { condition: service_healthy }
@@ -119,6 +121,14 @@ services:
     depends_on:
       backend: { condition: service_healthy }
     mem_limit: 512m
+
+  tts:
+    <<: *restart
+    # Mesin TTS Jepang VOICEVOX ENGINE (LGPL v3) versi CPU, tanpa GPU. Tidak dibuka ke internet.
+    # Kredit suara "VOICEVOX:<nama>" ditampilkan di Kelas Virtual sesuai syarat tiap suara.
+    image: ${TTS_IMAGE:-voicevox/voicevox_engine:cpu-ubuntu24.04-0.26.2}
+    mem_limit: 1500m
+    cpus: 2
 
   worker-api:
     <<: *restart

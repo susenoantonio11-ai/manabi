@@ -9,7 +9,7 @@
  * banner, avatar live, pengambil teks Jepang materi, dan papan coret bebas yang dipakai ruang kelas.
  * Avatar adalah ilustrasi resmi, suaranya dibacakan Text-to-Speech perangkat. Semua teks hitam, merah hanya aksen.
  */
-import { useRef, useState, type PointerEvent as RPointerEvent } from "react";
+import { useRef, useState, type PointerEvent as RPointerEvent, type Ref } from "react";
 import { ArrowRight, ClipboardCheck, Eraser, LogOut, MonitorPlay, PenLine, PencilLine, PlayCircle, Trash2, UsersRound } from "lucide-react";
 import { MANABI_SENSEI_LIVE } from "@/lib/brand-assets";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
@@ -48,20 +48,39 @@ export function lessonJapaneseText(root: HTMLElement | null): string {
   return lines.join("\n");
 }
 
-export function LiveAvatar({ sizes, priority = false, speaking = false }: { sizes: string; priority?: boolean; speaking?: boolean }) {
+export function LiveAvatar({
+  sizes,
+  priority = false,
+  speaking = false,
+  talking = false,
+  ref,
+}: {
+  sizes: string;
+  priority?: boolean;
+  speaking?: boolean;
+  /** Ruang kelas: salinan bagian mulut gambar resmi direntang mengikuti --mouth (0..1) dari suara yang diputar. */
+  talking?: boolean;
+  ref?: Ref<HTMLSpanElement>;
+}) {
+  const img = {
+    src: MANABI_SENSEI_LIVE.half,
+    srcSet: `${MANABI_SENSEI_LIVE.half} 470w, ${MANABI_SENSEI_LIVE.src} ${MANABI_SENSEI_LIVE.width}w`,
+    sizes,
+    width: MANABI_SENSEI_LIVE.width,
+    height: MANABI_SENSEI_LIVE.height,
+    decoding: "async" as const,
+  };
   return (
-    <span className={`avc-avatar${speaking ? " is-speaking" : ""}`}>
-      {/* eslint-disable-next-line @next/next/no-img-element -- aset statis /public dengan srcset native + setengah eksplisit */}
-      <img
-        src={MANABI_SENSEI_LIVE.half}
-        srcSet={`${MANABI_SENSEI_LIVE.half} 470w, ${MANABI_SENSEI_LIVE.src} ${MANABI_SENSEI_LIVE.width}w`}
-        sizes={sizes}
-        width={MANABI_SENSEI_LIVE.width}
-        height={MANABI_SENSEI_LIVE.height}
-        loading={priority ? "eager" : "lazy"}
-        decoding="async"
-        alt="マナビ先生 (Live)"
-      />
+    <span ref={ref} className={`avc-avatar${speaking ? " is-speaking" : ""}${talking ? " is-talking" : ""}`}>
+      <span className="avc-face">
+        {/* eslint-disable-next-line @next/next/no-img-element -- aset statis /public dengan srcset native + setengah eksplisit */}
+        <img {...img} loading={priority ? "eager" : "lazy"} alt="マナビ先生 (Live)" />
+        {talking && (
+          // Gambar yang sama (tidak digambar ulang): hanya area mulut yang terlihat lewat mask dan direntang ke bawah.
+          // eslint-disable-next-line @next/next/no-img-element -- lapisan mulut memakai aset yang sama
+          <img {...img} loading="eager" alt="" aria-hidden className="avc-mouth" />
+        )}
+      </span>
     </span>
   );
 }

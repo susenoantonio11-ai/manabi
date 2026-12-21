@@ -30,11 +30,18 @@ STATE="${STATE:-/var/lib/manabi-deploy/$SUFFIX}"
 BACKUP_DIR="${BACKUP_DIR:-/opt/manabi-backups/db}"
 WORKER_MEM="${WORKER_MEM:-2500m}"
 WORKER_CPUS="${WORKER_CPUS:-2}"
+# Suara マナビ先生 (Kelas Virtual): VOICEVOX ENGINE versi CPU, hanya di jaringan internal (tanpa port publik).
+# TTS_IMAGE=off mematikannya. Image dipasang sekali; ganti versi = ubah tag di sini.
+TTS_IMAGE="${TTS_IMAGE:-voicevox/voicevox_engine:cpu-ubuntu24.04-0.26.2}"
+TTS_MEM="${TTS_MEM:-1500m}"
+TTS_CPUS="${TTS_CPUS:-2}"
+TTS_MIN_FREE_GB="${TTS_MIN_FREE_GB:-10}"
 
 BACKEND="manabi-backend-$SUFFIX"
 FRONTEND="manabi-frontend-$SUFFIX"
 WORKER_API="manabi-worker-api-$SUFFIX"
 WORKER="manabi-worker-$SUFFIX"
+TTS="manabi-tts-$SUFFIX"
 LOCK="/run/manabi-deploy-$SUFFIX.lock"
 
 log() { echo "$(date -u +%FT%TZ) [$SUFFIX] $*"; }
@@ -78,7 +85,7 @@ wait_healthy() {
 
 run_backend() {
   docker run -d --name "$BACKEND" --restart unless-stopped --network "$NETWORK" \
-    --env-file "$ENV_DIR/backend.env" -e RUN_MIGRATIONS=false "manabi-backend:$1" >/dev/null
+    --env-file "$ENV_DIR/backend.env" -e RUN_MIGRATIONS=false -e "TTS_URL=$(tts_url)" "manabi-backend:$1" >/dev/null
 }
 run_frontend() {
   docker run -d --name "$FRONTEND" --restart unless-stopped --network "$NETWORK" --memory 512m \
@@ -98,6 +105,34 @@ run_worker() {
     --env-file "$ENV_DIR/worker.env" "manabi-ai-worker:$1" \
     celery -A app.worker.remote.tasks:celery_app worker --pool=solo --concurrency=1 -Q transcription \
     --loglevel=INFO --without-gossip --without-mingle >/dev/null
+}
+
+tts_url() { [ "$TTS_IMAGE" = off ] || echo "http://$TTS:50021"; }
+
+# Pastikan container suara berjalan dengan image yang diminta. Dipanggil tiap siklus timer, murah bila sudah jalan.
+# Gagal tidak menghentikan deploy: backend menjawab 503 jujur dan browser kembali ke suara perangkat.
+ensure_tts() {
+  [ "$TTS_IMAGE" = off ] && return 0
+  running=$(docker inspect -f '{{.State.Running}} {{.Config.Image}}' "$TTS" 2>/dev/null || true)
+  [ "$running" = "true $TTS_IMAGE" ] && return 0
+  # Coba ulang paling cepat tiap jam bila sebelumnya gagal (timer jalan tiap menit)
+  if [ -f "$STATE/tts-failed" ] && [ -n "$(find "$STATE/tts-failed" -mmin -60 2>/dev/null)" ]; then return 0; fi
+  if ! docker image inspect "$TTS_IMAGE" >/dev/null 2>&1; then
+    free_gb=$(df -P -BG "$(docker info -f '{{.DockerRootDir}}' 2>/dev/null || echo /var/lib/docker)" | awk 'NR==2 {gsub("G","",$4); print $4}')
+    if [ "${free_gb:-0}" -lt "$TTS_MIN_FREE_GB" ]; then
+      log "PERINGATAN: disk sisa ${free_gb}G < ${TTS_MIN_FREE_GB}G, mesin suara tidak dipasang"; touch "$STATE/tts-failed"; return 0
+    fi
+    log "unduh image suara $TTS_IMAGE"
+    docker pull -q "$TTS_IMAGE" >/dev/null 2>&1 || { log "PERINGATAN: unduh $TTS_IMAGE gagal"; touch "$STATE/tts-failed"; return 0; }
+  fi
+  log "jalankan $TTS ($TTS_IMAGE)"
+  docker rm -f "$TTS" >/dev/null 2>&1 || true
+  if docker run -d --name "$TTS" --restart unless-stopped --network "$NETWORK" \
+       --memory "$TTS_MEM" --cpus "$TTS_CPUS" "$TTS_IMAGE" >/dev/null 2>&1; then
+    rm -f "$STATE/tts-failed"
+  else
+    log "PERINGATAN: $TTS gagal dijalankan"; touch "$STATE/tts-failed"
+  fi
 }
 
 # Ganti satu container ke tag baru. Bila tidak sehat, kembalikan ke tag lama.
@@ -192,6 +227,7 @@ case "$cmd" in
     ;;
   check|deploy)
     for f in backend.env frontend.env; do [ -f "$ENV_DIR/$f" ] || die "$ENV_DIR/$f tidak ada"; done
+    ensure_tts || true
     git -C "$SRC" fetch -q --depth 20 origin "$BRANCH"
     sha=$(git -C "$SRC" rev-parse FETCH_HEAD); tag=$(printf '%s' "$sha" | cut -c1-12)
     if [ "$cmd" = check ] && [ "$tag" = "$(current)" ]; then exit 0; fi
