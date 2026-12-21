@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Maximize, Pause, Play, Settings, Volume2 } from "lucide-react";
 import { M } from "./landing-art";
 import { CupArt, PlantArt } from "./landing-art";
+import { useLandingText } from "./use-landing-text";
 
 const LENGTH = 30; // detik demo animasi
 
@@ -12,6 +13,7 @@ const LENGTH = 30; // detik demo animasi
  * yang dirender HTML, bukan rekaman ujian resmi. Contoh soal buatan MANABI.
  */
 export function ExamDemo() {
+  const { T } = useLandingText();
   const [playing, setPlaying] = useState(false);
   const [t, setT] = useState(0);
 
@@ -41,9 +43,9 @@ export function ExamDemo() {
   return (
     <figure className="lp-video" data-testid="lp-exam-demo">
       <span className="lp-video-badge">
-        Cuplikan Video
+        {T.demo.badge1}
         <br />
-        Simulasi Ujian
+        {T.demo.badge2}
       </span>
       <svg className="lp-video-leaves" viewBox="0 0 80 120" aria-hidden>
         <M x={50} y={20} s={30} r={20} c="#e8572c" />
@@ -56,7 +58,7 @@ export function ExamDemo() {
         <div className="lp-laptop-screen">
           <div className="lp-screen-top">
             <span className="lp-screen-brand">MANABI</span>
-            <span>Simulasi Ujian · N3</span>
+            <span>{T.demo.screen}</span>
           </div>
           <div className="lp-screen-body" lang="ja">
             <div className="lp-screen-timer">
@@ -74,13 +76,13 @@ export function ExamDemo() {
             </ol>
           </div>
           {!playing && (
-            <button type="button" className="lp-play" onClick={toggle} aria-label="Putar demo simulasi">
+            <button type="button" className="lp-play" onClick={toggle} aria-label={T.demo.play}>
               <Play className="size-7" aria-hidden />
             </button>
           )}
         </div>
         <div className="lp-video-controls">
-          <button type="button" onClick={toggle} aria-label={playing ? "Jeda demo" : "Putar demo"}>
+          <button type="button" onClick={toggle} aria-label={playing ? T.demo.pause : T.demo.playShort}>
             {playing ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}
           </button>
           <span className="lp-video-time">
@@ -94,7 +96,7 @@ export function ExamDemo() {
           <Maximize className="size-4" aria-hidden />
         </div>
       </div>
-      <figcaption>Demo antarmuka simulasi. Contoh soal buatan MANABI, bukan soal resmi ujian.</figcaption>
+      <figcaption>{T.demo.caption}</figcaption>
     </figure>
   );
 }

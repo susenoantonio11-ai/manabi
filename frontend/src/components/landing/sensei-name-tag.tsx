@@ -12,13 +12,13 @@ const H = MANABI_SENSEI.fullHeight;
 // Area buku + tangan pada gambar asli (koordinat piksel asli).
 const BOOK = "56,236 100,224 150,240 190,233 218,224 222,350 196,356 178,362 172,384 96,386 54,340";
 
-export function SenseiWithNameTag({ className, label = "マナビ先生" }: { className?: string; label?: string }) {
+export function SenseiWithNameTag({ className, label = "マナビ先生", ariaLabel = "マナビ先生" }: { className?: string; label?: string; ariaLabel?: string }) {
   return (
     <svg
       className={className}
       viewBox={`0 0 ${W} ${H}`}
       role="img"
-      aria-label="マナビ先生, asisten belajar AI MANABI, memakai name tag"
+      aria-label={ariaLabel}
       data-testid="lp-sensei-nametag"
     >
       <defs>

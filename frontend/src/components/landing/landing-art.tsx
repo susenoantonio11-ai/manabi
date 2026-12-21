@@ -224,9 +224,9 @@ export function AvatarArt({ variant, className }: ArtProps & { variant: 0 | 1 | 
 
 /* ------------------------------------------------------------------ Ikon media sosial (tanpa akun = tidak ditautkan) */
 
-export function SocialIcons({ className }: ArtProps) {
+export function SocialIcons({ className, label }: ArtProps & { label: string }) {
   return (
-    <div className={className} aria-label="Media sosial MANABI belum tersedia" role="group">
+    <div className={className} aria-label={label} role="group">
       <svg viewBox="0 0 24 24" aria-hidden><rect x="1" y="5" width="22" height="14" rx="4" fill="#e3242b" /><path d="M10 9 L15.5 12 L10 15 Z" fill="#fff" /></svg>
       <svg viewBox="0 0 24 24" aria-hidden><rect x="2" y="2" width="20" height="20" rx="6" fill="none" stroke="#e3242b" strokeWidth="2.4" /><circle cx="12" cy="12" r="4.4" fill="none" stroke="#e3242b" strokeWidth="2.4" /><circle cx="17.6" cy="6.4" r="1.4" fill="#e3242b" /></svg>
       <svg viewBox="0 0 24 24" aria-hidden><path d="M14 2 L14 15.5 A3.6 3.6 0 1 1 10.4 12 L10.4 8.4 A7.2 7.2 0 1 0 17.6 15.5 L17.6 8.6 Q19.8 10 22 10 L22 6.4 Q17.6 6 17.6 2 Z" fill="#e3242b" /></svg>

@@ -30,3 +30,9 @@ Permintaan user 2026-12-21 (paket `~/Downloads/MANABI_LandingPage_Complete_Packa
 - Testimoni tampil sesuai mockup tetapi diberi label "Contoh" dan subjudul menyatakan itu contoh tampilan, bukan ulasan asli.
 - Menu header di `landing-menu.ts` (bukan di file "use client", karena dipakai server component).
 - Aturan tetap: teks hitam (judul merah di mockup dibuat hitam), nama program lewat `COURSE_LABEL_*`, ikon media sosial bukan tautan sampai akun resmi ada, halaman yang belum ada tampil sebagai teks biasa.
+
+## Revisi 3 (user 2026-12-21): language switcher di landing
+
+- Semua teks landing ada di `components/landing/landing-i18n.ts` (id, en, ja) dan dibaca lewat `useLandingText()` dari provider bahasa global (`AuthI18nProvider`, localStorage `manabi.locale`), jadi pilihan bahasa sama dengan login, register, dan seluruh aplikasi.
+- Pemilih bahasa ada di header (ID/EN/JA) dan footer. Landing memakai default `id` bila pengunjung belum pernah memilih (prop `defaultLocale`); saat klik Masuk/Daftar/Mulai Belajar, bahasa aktif disimpan supaya halaman berikutnya sama.
+- Nama program: `COURSE_LABEL_*` untuk id/en, `COURSE_LABEL_*_JA` untuk ja (rule 24).
