@@ -5513,7 +5513,7 @@
     "exit": "Keluar Kelas Virtual",
     "listen": "Dengarkan sapaan",
     "stop": "Hentikan suara",
-    "honest": "Avatar adalah ilustrasi resmi マナビ先生 (tanpa lip-sync). Suara dibacakan perangkat Anda, jawaban dari AI Tutor MANABI yang membutuhkan login Student ID dan AI aktif.",
+    "honest": "Avatar adalah ilustrasi resmi マナビ先生. Teks Jepang dibacakan mesin suara MANABI (VOICEVOX) dan mulut bergerak mengikuti suaranya, belum sinkron bibir per suku kata. Teks lain dibacakan suara perangkat Anda. Jawaban dari AI Tutor MANABI membutuhkan login Student ID dan AI aktif.",
     "modeLesson": "Materi di papan",
     "modeFree": "Coret bebas",
     "empty": "Materi yang dibuka belum berisi teks Jepang. Buka tab Slide atau Class lalu masuk lagi, atau tulis teks Jepang di sini.",
@@ -5592,6 +5592,12 @@
     "objMeaning": "Memahami makna dan fungsi {p}",
     "objFormation": "Membentuk kalimat dengan rumus {f}",
     "objExamples": "Membaca dan memahami {n} contoh kalimat {p}",
-    "objSimilar": "Membedakan {p} dan {q}"
+    "objSimilar": "Membedakan {p} dan {q}",
+    "voiceServer": "Suara {credit}. Mulut ikut keras-pelan suara (bukan sinkron bibir).",
+    "voiceDevice": "Suara perangkat. Mulut ikut kata yang diucapkan.",
+    "voiceDeviceNoServer": "Mesin suara server belum aktif, dipakai suara perangkat. Mulut ikut kata yang diucapkan.",
+    "voicePick": "Suara Sensei",
+    "voiceMale": "Laki-laki",
+    "voiceFemale": "Perempuan"
   }
 }

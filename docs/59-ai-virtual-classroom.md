@@ -45,3 +45,24 @@ kartu Learning Progress selalu tampil (aturan user). Roadmap disembunyikan semen
 - Belum dikerjakan (butuh infrastruktur, sesuai kit): Jitsi Meet self-hosted + JWT room, AI voice gateway di server,
   avatar lip-sync, transkrip tersimpan di server. Papan tulis hijau memakai teks kapur terang (pengecualian aturan teks
   hitam karena latar gelap), tanpa merah.
+
+## Tahap 3: マナビ先生 berbicara (user 2026-12-21 23:40 WIB)
+
+User: "kalau hanya membaca tidak ada bedanya dengan kelas biasa", avatar harus terlihat berbicara, bukan suara keluar
+dari fitur audio. Diuji dulu di 1 materi Grammar (`/grammar/learn`), komponen ruang kelas dipakai semua kelas.
+
+- **Mesin suara server**: VOICEVOX ENGINE versi CPU (`voicevox/voicevox_engine:cpu-ubuntu24.04-0.26.2`, LGPL v3) di VPS,
+  container `manabi-tts-prod` di jaringan internal saja (tanpa port publik), dipasang dan dijaga oleh
+  `deploy/manabi-deploy.sh` (`ensure_tts`, batas 1,5 GB RAM dan 2 CPU, butuh sisa disk 10 GB, `TTS_IMAGE=off` mematikan).
+  Backend: `TTS_URL`, `GET /study/tts/status`, `POST /study/tts` (WAV 24 kHz per kalimat, cache LRU per proses,
+  120/menit). Gagal = 503 jujur.
+- **Suara**: default laki-laki 玄野武宏 (ノーマル), pilihan perempuan 冥鳴ひまり. Syarat keduanya (dibaca dari
+  `/speaker_info` engine): boleh komersial dan non-komersial dengan kredit "VOICEVOX:<nama>". Kredit selalu tampil di
+  bawah avatar. 青山龍星 tidak dipakai karena pemakaian oleh badan usaha perlu izin tambahan.
+- **Mulut bergerak**: lapisan kedua dari gambar resmi yang sama (`img.avc-mouth`), hanya area mulut terlihat lewat mask
+  lembut, direntang ke bawah dari garis gigi atas sesuai `--mouth` (0..1). Nilai `--mouth` = RMS audio yang sedang
+  diputar (Web Audio AnalyserNode, `lib/sensei-voice.ts`). Kepala bergerak halus saat berbicara. Gambar tidak digambar
+  ulang, jadi tidak ada kedip mata (butuh mengubah gambar mata).
+- **Cadangan**: teks non-Jepang (VOICEVOX hanya bahasa Jepang) atau server suara mati = suara perangkat (Web Speech).
+  Audionya tidak bisa dianalisis, jadi mulut digerakkan event batas kata (`onboundary`). UI menyebut sumber suara.
+- Tidak ada klaim sinkron bibir: teks UI menyebut "mulut ikut keras-pelan suara (bukan sinkron bibir)".

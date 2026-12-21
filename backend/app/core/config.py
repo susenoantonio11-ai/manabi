@@ -124,6 +124,12 @@ class Settings(BaseSettings):
     ai_worker_redispatch_seconds: int = 60        # jeda minimal kirim ulang job yang belum diterima worker
     ai_worker_stale_seconds: int = 900            # tanpa progress selama ini = worker dianggap mati
 
+    # Suara マナビ先生 di Kelas Virtual: mesin TTS Jepang VOICEVOX (CPU, gratis) di jaringan internal VPS.
+    # Kosong = fitur suara server mati dan browser kembali ke suara perangkat (Web Speech).
+    tts_url: str | None = None                    # mis. http://manabi-tts-prod:50021
+    tts_timeout_seconds: float = 25.0
+    tts_max_concurrency: int = 2                  # sintesis paralel per proses backend (CPU VPS terbatas)
+
     @property
     def remote_worker_enabled(self) -> bool:
         return bool(self.ai_worker_url and self.ai_worker_token and self.ai_worker_callback_token)

@@ -5513,7 +5513,7 @@
     "exit": "Leave Virtual Class",
     "listen": "Listen to greeting",
     "stop": "Stop voice",
-    "honest": "The avatar is the official マナビ先生 illustration (no lip-sync). Voice is read by your device, answers come from the MANABI AI Tutor, which needs a Student ID login and active AI.",
+    "honest": "The avatar is the official マナビ先生 illustration. Japanese text is read by the MANABI voice engine (VOICEVOX) and the mouth moves with that audio, not syllable lip-sync yet. Other text is read by your device voice. Answers come from the MANABI AI Tutor, which needs a Student ID login and active AI.",
     "modeLesson": "Lesson on the board",
     "modeFree": "Free drawing",
     "empty": "The open lesson has no Japanese text yet. Open the Slide or Class tab and enter again, or write Japanese text here.",
@@ -5592,6 +5592,12 @@
     "objMeaning": "Understand the meaning and function of {p}",
     "objFormation": "Build sentences with the formation {f}",
     "objExamples": "Read and understand {n} example sentences with {p}",
-    "objSimilar": "Tell {p} and {q} apart"
+    "objSimilar": "Tell {p} and {q} apart",
+    "voiceServer": "Voice {credit}. The mouth follows the loudness of the voice (not lip-sync).",
+    "voiceDevice": "Device voice. The mouth follows each spoken word.",
+    "voiceDeviceNoServer": "Server voice engine not active yet, using your device voice. The mouth follows each spoken word.",
+    "voicePick": "Sensei voice",
+    "voiceMale": "Male",
+    "voiceFemale": "Female"
   }
 }

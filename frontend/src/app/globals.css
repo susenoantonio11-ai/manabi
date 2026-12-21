@@ -4804,6 +4804,10 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .avc-banner { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 1.25rem; padding: 0.75rem 1.25rem 0.75rem 0.75rem; border: 1px solid #f1d9d3; border-radius: 18px; background: linear-gradient(100deg, #fff 0%, #fff8f4 45%, #fdeee8 100%); box-shadow: 0 6px 20px rgb(17 17 17 / 0.05); }
 .avc-avatar { position: relative; display: block; overflow: hidden; border-radius: 14px; background: #efe7df; }
 .avc-avatar img { display: block; width: 100%; height: auto; }
+.avc-face { position: relative; display: block; }
+/* Mulut マナビ先生 (Kelas Virtual): salinan gambar resmi yang sama, hanya area mulut terlihat lewat mask lembut, direntang
+   ke bawah dari garis gigi atas mengikuti --mouth (0..1) = keras-pelan suara yang sedang diputar. Bukan sinkron bibir. */
+.avc-avatar img.avc-mouth { position: absolute; inset: 0; pointer-events: none; transform-origin: 77.1% 39.4%; transform: scaleY(calc(1 + var(--mouth, 0) * 0.42)); -webkit-mask-image: radial-gradient(7.6% 4.2% at 77.1% 42.4%, #000 62%, transparent 100%); mask-image: radial-gradient(7.6% 4.2% at 77.1% 42.4%, #000 62%, transparent 100%); will-change: transform; }
 .avc-banner .avc-avatar { width: 8.5rem; }
 .avc-avatar.is-speaking { box-shadow: 0 0 0 3px var(--mcl-paper), 0 0 0 6px rgb(215 25 32 / 0.55); animation: avc-pulse 1.4s ease-in-out infinite; }
 @keyframes avc-pulse { 50% { box-shadow: 0 0 0 3px var(--mcl-paper), 0 0 0 9px rgb(215 25 32 / 0.18); } }
@@ -4891,9 +4895,10 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .avr-stage { display: grid; grid-template-columns: 14rem minmax(0, 1fr) 18.5rem; grid-template-areas: "teacher main side"; gap: 0.9rem; align-items: stretch; }
 .avr-teacher { grid-area: teacher; display: grid; align-content: start; gap: 0.6rem; padding: 0.6rem; border: 1px solid var(--mcl-line); border-radius: 14px; background: var(--mcl-paper); }
 .avr-teacher .avc-avatar { width: 100%; }
-.avr-teacher.is-speaking .avc-avatar img { animation: avr-talk 2.4s ease-in-out infinite; transform-origin: 50% 80%; }
+.avr-teacher.is-speaking .avc-avatar .avc-face { animation: avr-talk 2.4s ease-in-out infinite; transform-origin: 50% 80%; }
 @keyframes avr-talk { 0%, 100% { transform: translateY(0) scale(1); } 25% { transform: translateY(-1px) scale(1.006) rotate(-0.3deg); } 60% { transform: translateY(0.5px) scale(1.003) rotate(0.25deg); } }
-@media (prefers-reduced-motion: reduce) { .avr-teacher.is-speaking .avc-avatar img { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .avr-teacher.is-speaking .avc-avatar .avc-face { animation: none; } }
+.avr-voice-src { margin: 0; font-size: 0.72rem; line-height: 1.45; color: var(--manabi-ink); opacity: 0.8; }
 .avr-teacher-state { display: flex; align-items: center; gap: 0.55rem; padding: 0.5rem 0.6rem; border-radius: 10px; background: var(--mcl-soft); }
 .avr-teacher-state svg { flex: none; color: var(--mcl-red); }
 .avr-teacher.is-listening .avr-teacher-state { background: #eaf4ee; }

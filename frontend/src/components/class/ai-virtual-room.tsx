@@ -15,7 +15,9 @@
  * - Team Sensei dan mikrofon memakai AI Tutor yang sudah ada (POST /ai/tutor/messages). Mikrofon = pengenalan suara
  *   browser (Web Speech API) setelah persetujuan, jawaban dibacakan Text-to-Speech perangkat. AI mati = pesan jujur.
  * - Video Jitsi, kamera dan bagikan layar belum tersedia (server Jitsi belum dipasang): ditandai jujur, tidak ada
- *   status LIVE palsu. Avatar tidak lip-sync: saat suara aktif hanya ada gerak halus + gelombang suara dan label.
+ *   status LIVE palsu.
+ * - Suara (tahap 3): teks Jepang dibacakan VOICEVOX di server, mulut avatar ikut keras-pelan audio yang diputar
+ *   (lib/sensei-voice.ts). Bukan sinkron bibir per fonem, dan UI menyebutnya begitu.
  * - Progres dari data kelas (ClassShell progress dan status pola), catatan tersimpan di perangkat.
  */
 import Link from "next/link";
@@ -60,7 +62,8 @@ import { SlideReader } from "@/components/class/slide-reader";
 import { api } from "@/lib/api";
 import { aiStatusSchema, conversationDetailSchema, type AIStatus } from "@/lib/ai-schemas";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
-import { EMULATED_MALE_PITCH, jaVoices, readSentences, speechSupported, TTS_VOLUME } from "@/lib/speech";
+import { SenseiVoice, serverVoiceStatus, splitForVoice, suitsServerVoice, type ServerVoice, type ServerVoiceStatus } from "@/lib/sensei-voice";
+import { speechSupported } from "@/lib/speech";
 
 const k = (key: string) => key as I18nKey;
 const CTX_RE = /^\[Konteks: [^\]]*\]\n/;
@@ -125,22 +128,7 @@ const PANEL_KEY = "manabi.vc.panel";
 const now = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 const mmss = (s: number) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 
-/** Bacakan teks bebas (jawaban AI) dengan suara perangkat sesuai bahasa. */
-function speakText(text: string, lang: string, onEnd: () => void) {
-  if (!speechSupported()) return onEnd();
-  const synth = window.speechSynthesis;
-  synth.cancel();
-  const u = new SpeechSynthesisUtterance(text.slice(0, 1200));
-  u.lang = lang;
-  const prefix = lang.slice(0, 2).toLowerCase();
-  const voice = prefix === "ja" ? jaVoices().male[0] ?? jaVoices().all[0] : synth.getVoices().find((v) => v.lang.toLowerCase().startsWith(prefix));
-  if (voice) u.voice = voice;
-  if (prefix === "ja" && !jaVoices().male.length) u.pitch = EMULATED_MALE_PITCH;
-  u.volume = TTS_VOLUME;
-  u.onend = onEnd;
-  u.onerror = onEnd;
-  synth.speak(u);
-}
+const VOICE_KEY = "manabi.vc.voice";
 
 export function AIVirtualRoom({
   classTitle,
@@ -182,6 +170,12 @@ export function AIVirtualRoom({
   const [micError, setMicError] = useState<string | null>(null);
   const [heard, setHeard] = useState("");
   const recRef = useRef<Recognition | null>(null);
+  const avatarRef = useRef<HTMLSpanElement>(null);
+  const voiceRef = useRef<SenseiVoice | null>(null);
+  const [server, setServer] = useState<ServerVoiceStatus | null>(null);
+  const [voice, setVoice] = useState<ServerVoice>("male");
+  /** Sumber suara yang sedang/terakhir dipakai: server (mulut ikut audio) atau perangkat (mulut ikut batas kata). */
+  const [source, setSource] = useState<"server" | "device" | null>(null);
   const title = lesson?.title ?? classTitle;
 
   const tutor = useTutor(lesson?.context ?? classTitle);
@@ -196,6 +190,15 @@ export function AIVirtualRoom({
     } catch {
       /* abaikan */
     }
+    try {
+      if (window.localStorage.getItem(VOICE_KEY) === "female") setVoice("female");
+    } catch {
+      /* abaikan */
+    }
+    const player = new SenseiVoice((v) => avatarRef.current?.style.setProperty("--mouth", v.toFixed(3)));
+    voiceRef.current = player;
+    let alive = true;
+    void serverVoiceStatus().then((st) => alive && setServer(st));
     rootRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     const id = window.setInterval(() => setSeconds((s) => s + 1), 1000);
     const onFs = () => setFull(document.fullscreenElement === rootRef.current);
@@ -203,42 +206,73 @@ export function AIVirtualRoom({
     return () => {
       window.clearInterval(id);
       document.removeEventListener("fullscreenchange", onFs);
+      alive = false;
       recRef.current?.abort();
-      if (speechSupported()) window.speechSynthesis.cancel();
+      player.dispose();
+      voiceRef.current = null;
     };
   }, []);
 
   const add = useCallback((who: Line["who"], text: string) => setLines((l) => [...l, { who, text, at: now() }]), []);
 
   const stopVoice = () => {
-    if (speechSupported()) window.speechSynthesis.cancel();
+    voiceRef.current?.stop();
     setAvatar("idle");
+  };
+
+  const canSpeak = !!server?.available || !!support?.tts;
+
+  /**
+   * Bacakan teks. Teks Jepang + mesin suara server aktif = VOICEVOX (mulut ikut amplitudo audio). Selain itu, atau bila
+   * server gagal, suara perangkat (mulut ikut batas kata). Tidak ada suara sama sekali = hanya teks di transkrip.
+   */
+  const speak = async (text: string, lang: string) => {
+    const player = voiceRef.current;
+    if (!player || !text.trim()) return;
+    setAvatar("speaking");
+    let result: "done" | "stopped" | "failed" = "failed";
+    if (server?.available && suitsServerVoice(text, lang)) {
+      setSource("server");
+      result = await player.speakServer(splitForVoice(text), { voice });
+    }
+    if (result === "failed" && speechSupported()) {
+      setSource("device");
+      result = await player.speakDevice(text, lang);
+    }
+    if (result !== "stopped") setAvatar((a) => (a === "speaking" ? "idle" : a));
   };
 
   const say = (text: string, lang = speechLang) => {
     add("sensei", text);
-    if (!ttsOn || !speechSupported()) return;
-    setAvatar("speaking");
-    speakText(text, lang, () => setAvatar("idle"));
+    if (!ttsOn) return;
+    void speak(text, lang);
   };
 
   const greet = () => {
+    voiceRef.current?.unlock();
     add("sensei", GREETING.join(""));
-    if (!speechSupported()) return;
-    setAvatar("speaking");
-    readSentences(GREETING, { gender: "male", rate: 1, onIndex: (i) => i < 0 && setAvatar("idle") });
+    void speak(GREETING.join(""), "ja-JP");
   };
 
   const readBoard = () => {
+    voiceRef.current?.unlock();
     const sentences = lesson?.board ? [lesson.board.heading, ...lesson.board.examples.map((e) => e.ja)] : lessonText.split("\n").filter(Boolean).slice(0, 8);
     if (!sentences.length) return;
     sentences.forEach((s) => add("sensei", s));
-    if (!speechSupported()) return;
-    setAvatar("speaking");
-    readSentences(sentences, { gender: "male", rate: 1, onIndex: (i) => i < 0 && setAvatar("idle") });
+    void speak(sentences.map((x) => (/[。！？!?]$/.test(x) ? x : `${x}。`)).join(""), "ja-JP");
+  };
+
+  const pickVoice = (v: ServerVoice) => {
+    setVoice(v);
+    try {
+      window.localStorage.setItem(VOICE_KEY, v);
+    } catch {
+      /* abaikan */
+    }
   };
 
   const ask = async (text: string, spoken: boolean) => {
+    voiceRef.current?.unlock();
     const q = text.trim();
     if (!q) return;
     if (spoken) add("you", q);
@@ -266,6 +300,7 @@ export function AIVirtualRoom({
       return;
     }
     stopVoice(); // barge-in: siswa bicara, suara Sensei berhenti
+    voiceRef.current?.unlock();
     setMicError(null);
     setHeard("");
     const rec = new Ctor();
@@ -372,7 +407,7 @@ export function AIVirtualRoom({
           </button>
         </div>
         <div className="avr-board-actions">
-          <button type="button" className="avc-chip" onClick={readBoard} disabled={!support?.tts} data-testid="virtual-read-board">
+          <button type="button" className="avc-chip" onClick={readBoard} disabled={!canSpeak} data-testid="virtual-read-board">
             <Volume2 className="size-4" aria-hidden /> {t(k("virtualClass.readBoard"))}
           </button>
           <button type="button" className="avc-chip" onClick={explainBoard} disabled={aiOff || tutor.sending} data-testid="virtual-explain-board">
@@ -510,6 +545,18 @@ export function AIVirtualRoom({
               ))}
             </select>
           </label>
+          {server?.available && (
+            <label>
+              {t(k("virtualClass.voicePick"))}
+              <select value={voice} onChange={(e) => pickVoice(e.target.value as ServerVoice)} data-testid="virtual-voice-pick">
+                {(server.voices ?? []).map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {t(k(v.id === "male" ? "virtualClass.voiceMale" : "virtualClass.voiceFemale"))} ({v.credit})
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <label className="avr-check">
             <input type="checkbox" checked={ttsOn} onChange={(e) => setTtsOn(e.target.checked)} />
             {t(k("virtualClass.ttsOn"))}
@@ -529,7 +576,7 @@ export function AIVirtualRoom({
 
       <div className="avr-stage">
         <aside className={`avr-teacher is-${shownState}`} aria-label="マナビ先生" data-testid="virtual-teacher">
-          <LiveAvatar sizes="(max-width: 760px) 60vw, 15rem" speaking={shownState === "speaking"} />
+          <LiveAvatar ref={avatarRef} talking sizes="(max-width: 760px) 60vw, 15rem" speaking={shownState === "speaking"} />
           <div className="avr-teacher-state" role="status" data-testid="virtual-avatar-state">
             {shownState === "speaking" ? (
               <span className="avr-wave" aria-hidden>
@@ -550,13 +597,22 @@ export function AIVirtualRoom({
               <small>{avatarLabel[shownState]}</small>
             </span>
           </div>
+          {server && (
+            <p className="avr-voice-src" data-testid="virtual-voice-source">
+              {server.available && source !== "device"
+                ? t(k("virtualClass.voiceServer"), { credit: server.voices?.find((v) => v.id === voice)?.credit ?? "VOICEVOX" })
+                : server.available
+                  ? t(k("virtualClass.voiceDevice"))
+                  : t(k("virtualClass.voiceDeviceNoServer"))}
+            </p>
+          )}
           {heard && (
             <p className="avr-heard" lang={speechLang}>
               “{heard}”
             </p>
           )}
           <div className="avr-teacher-actions">
-            <button type="button" className="avc-action" onClick={greet} disabled={!support?.tts}>
+            <button type="button" className="avc-action" onClick={greet} disabled={!canSpeak}>
               <Volume2 className="size-4" aria-hidden /> {t(k("virtualClass.listen"))}
             </button>
             {shownState === "speaking" && (

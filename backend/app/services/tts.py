@@ -1,0 +1,151 @@
+"""Suara マナビ先生 dari server (Kelas Virtual): mesin TTS Jepang VOICEVOX yang jalan di VPS.
+
+Browser memutar WAV hasil sintesis lewat Web Audio, sehingga mulut avatar bisa digerakkan oleh
+keras-pelannya suara yang benar-benar diputar (suara bawaan browser tidak bisa dianalisis).
+
+Lisensi: VOICEVOX ENGINE (LGPL v3) dipakai apa adanya sebagai container terpisah. Setiap suara punya
+syarat sendiri, keduanya membolehkan pemakaian komersial dan non-komersial dengan kredit
+"VOICEVOX:<nama>" (dibaca dari /speaker_info engine, 2026-12-21). Kredit selalu ditampilkan di UI.
+"""
+from __future__ import annotations
+
+import hashlib
+import logging
+import threading
+from collections import OrderedDict
+from typing import Literal
+
+import httpx
+
+from app.core.config import get_settings
+
+log = logging.getLogger(__name__)
+
+Voice = Literal["male", "female"]
+MAX_TEXT = 300
+
+# Suara default laki-laki (user 2026-12-21). Dipilih yang syaratnya tanpa izin tambahan untuk badan usaha.
+# Style id dicari dari /speakers berdasarkan nama, angka di sini hanya cadangan bila daftar gagal dibaca.
+VOICES: dict[str, dict] = {
+    "male": {"name": "玄野武宏", "style": "ノーマル", "fallback_id": 11},
+    "female": {"name": "冥鳴ひまり", "style": "ノーマル", "fallback_id": 14},
+}
+
+_CACHE_MAX = 160                     # ~50 MB WAV (24 kHz mono) per proses backend
+_cache: OrderedDict[str, bytes] = OrderedDict()
+_cache_lock = threading.Lock()
+_ids: dict[str, int] = {}
+_ids_lock = threading.Lock()
+_sem: threading.BoundedSemaphore | None = None
+
+
+class TTSUnavailable(RuntimeError):
+    pass
+
+
+def credit(voice: Voice) -> str:
+    return f"VOICEVOX:{VOICES[voice]['name']}"
+
+
+def enabled() -> bool:
+    return bool(get_settings().tts_url)
+
+
+def _base() -> str:
+    url = get_settings().tts_url
+    if not url:
+        raise TTSUnavailable("Mesin suara server belum dipasang")
+    return url.rstrip("/")
+
+
+def _semaphore() -> threading.BoundedSemaphore:
+    global _sem
+    if _sem is None:
+        _sem = threading.BoundedSemaphore(max(1, get_settings().tts_max_concurrency))
+    return _sem
+
+
+def _style_id(client: httpx.Client, voice: Voice) -> int:
+    with _ids_lock:
+        if voice in _ids:
+            return _ids[voice]
+    want = VOICES[voice]
+    sid = want["fallback_id"]
+    try:
+        r = client.get(f"{_base()}/speakers")
+        r.raise_for_status()
+        for sp in r.json():
+            if sp.get("name") == want["name"]:
+                for st in sp.get("styles", []):
+                    if st.get("name") == want["style"]:
+                        sid = int(st["id"])
+                break
+    except (httpx.HTTPError, ValueError, KeyError) as e:
+        log.warning("tts: daftar speaker gagal dibaca (%s), pakai id cadangan", e)
+        return sid
+    with _ids_lock:
+        _ids[voice] = sid
+    return sid
+
+
+def status() -> dict:
+    if not enabled():
+        return {"available": False, "reason": "not_configured"}
+    try:
+        with httpx.Client(timeout=4.0) as c:
+            r = c.get(f"{_base()}/version")
+            r.raise_for_status()
+            version = r.json()
+    except (httpx.HTTPError, ValueError) as e:
+        log.warning("tts: engine tidak bisa dihubungi: %s", e)
+        return {"available": False, "reason": "unreachable"}
+    return {
+        "available": True,
+        "engine": f"VOICEVOX ENGINE {version}",
+        "voices": [{"id": v, "name": VOICES[v]["name"], "credit": credit(v)} for v in ("male", "female")],
+        "default_voice": "male",
+    }
+
+
+def synthesize(text: str, voice: Voice = "male", speed: float = 1.0) -> bytes:
+    """WAV 24 kHz mono. Kalimat yang sama diambil dari cache (tanpa sintesis ulang)."""
+    text = " ".join(text.split())[:MAX_TEXT]
+    if not text:
+        raise ValueError("teks kosong")
+    speed = round(min(1.5, max(0.6, speed)), 2)
+    key = hashlib.sha256(f"{voice}|{speed}|{text}".encode()).hexdigest()
+    with _cache_lock:
+        hit = _cache.get(key)
+        if hit is not None:
+            _cache.move_to_end(key)
+            return hit
+    s = get_settings()
+    sem = _semaphore()
+    if not sem.acquire(timeout=s.tts_timeout_seconds):
+        raise TTSUnavailable("Mesin suara sedang sibuk")
+    try:
+        with httpx.Client(timeout=s.tts_timeout_seconds) as c:
+            sid = _style_id(c, voice)
+            q = c.post(f"{_base()}/audio_query", params={"text": text, "speaker": sid})
+            q.raise_for_status()
+            query = q.json()
+            query["speedScale"] = speed
+            # Sedikit di bawah penuh agar tidak pecah di speaker laptop (keluhan user 2026-12-21)
+            query["volumeScale"] = 0.9
+            query["outputSamplingRate"] = 24000
+            query["outputStereo"] = False
+            w = c.post(f"{_base()}/synthesis", params={"speaker": sid}, json=query)
+            w.raise_for_status()
+            wav = w.content
+    except httpx.HTTPError as e:
+        log.warning("tts: sintesis gagal: %s", e)
+        raise TTSUnavailable("Mesin suara server tidak bisa dihubungi") from e
+    finally:
+        sem.release()
+    if not wav.startswith(b"RIFF"):
+        raise TTSUnavailable("Mesin suara mengembalikan data yang bukan audio")
+    with _cache_lock:
+        _cache[key] = wav
+        while len(_cache) > _CACHE_MAX:
+            _cache.popitem(last=False)
+    return wav

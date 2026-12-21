@@ -2,12 +2,14 @@
 import uuid
 from typing import Literal
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
 from app.ai.study_reader import ComprehensiveExplanation
 from app.api.deps import CurrentUser, DbSession
+from app.core.rate_limit import limiter
 from app.services import study_reader as svc
+from app.services import tts
 
 router = APIRouter(prefix="/study", tags=["study"])
 Lang = Literal["id", "en", "ja", "zh", "ko", "vi", "th", "tl", "my", "ne", "es"]
@@ -55,3 +57,26 @@ def explain(body: ExplainIn, user: CurrentUser, db: DbSession):
     out = svc.explain(db, user, text=body.text, question_id=body.question_id, lang=body.lang)
     db.commit()
     return out
+
+
+class TTSIn(BaseModel):
+    text: str = Field(min_length=1, max_length=tts.MAX_TEXT)
+    voice: Literal["male", "female"] = "male"
+    speed: float = Field(default=1.0, ge=0.6, le=1.5)
+
+
+@router.get("/tts/status")
+def tts_status(user: CurrentUser):
+    """Apakah suara マナビ先生 dari server (VOICEVOX) tersedia, plus kredit suara yang wajib ditampilkan."""
+    return tts.status()
+
+
+@router.post("/tts")
+@limiter.limit("120/minute")
+def tts_speak(request: Request, body: TTSIn, user: CurrentUser):
+    """WAV satu kalimat. Gagal = 503 jujur, browser kembali ke suara perangkat."""
+    try:
+        wav = tts.synthesize(body.text, voice=body.voice, speed=body.speed)
+    except tts.TTSUnavailable as e:
+        raise HTTPException(503, {"code": "tts_unavailable", "message": str(e)}) from e
+    return Response(content=wav, media_type="audio/wav", headers={"cache-control": "private, max-age=86400"})
