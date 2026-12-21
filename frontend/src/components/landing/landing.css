@@ -66,7 +66,7 @@
 .lp-logo { flex: none; }
 .lp-logo.manabi-logo-sm { --mnb-mark: 2.45rem; --mnb-name: 1.3rem; --mnb-tag: 0.6rem; }
 .lp-logo .manabi-logo-taglines { margin-top: 0.3em; gap: 0.05em; }
-.lp-nav { display: flex; align-items: center; gap: 0.15rem; margin-left: auto; }
+.lp-nav { display: flex; flex: none; align-items: center; gap: 0.15rem; margin-left: auto; }
 .lp-nav-item {
   white-space: nowrap; display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.55rem 0.6rem; border-radius: 0.6rem;
   font-size: 0.9rem; font-weight: 600; color: var(--lp-ink); background: none; border: 0; cursor: pointer;
@@ -89,7 +89,7 @@
 .lp-search-empty { padding: 0.5rem 0.75rem; font-size: 0.85rem; }
 .lp-search { max-height: min(70vh, 30rem); overflow-y: auto; }
 .lp-search-field {
-  display: flex; align-items: center; gap: 0.5rem; width: 15rem; height: 2.4rem; padding: 0 0.85rem;
+  display: flex; align-items: center; gap: 0.5rem; width: 100%; height: 2.4rem; padding: 0 0.85rem;
   border: 1px solid var(--lp-line); border-radius: 999px; background: #fff; color: var(--lp-ink); cursor: text;
 }
 .lp-search-field:focus-within { border-color: #e7b4a6; box-shadow: 0 0 0 3px #fbe7e1; }
@@ -97,10 +97,12 @@
 .lp-search-field input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font-size: 0.88rem; color: var(--lp-ink); }
 .lp-search-field input::-webkit-search-cancel-button { display: none; }
 .lp-searchbox .lp-search-icon, .lp-search .lp-search-inner { display: none; }
-@media (max-width: 1499px) { .lp-search-field { width: 14rem; } }
-@media (max-width: 1100px) { .lp-search-field { width: 12rem; } }
+/* Kolom pencarian menyusut mengikuti ruang tersisa (maks 15rem, min 8rem) supaya header tidak pernah meluber */
+.lp-searchbox { flex: 1 1 15rem; max-width: 15rem; min-width: 7.5rem; }
+.lp-header-actions { flex: 1 1 auto; justify-content: flex-end; min-width: 0; }
 @media (max-width: 900px) {
   .lp-search-field { display: none; }
+  .lp-searchbox { flex: none; min-width: 0; }
   .lp-searchbox .lp-search-icon { display: inline-flex; }
   .lp-search .lp-search-inner { display: block; }
 }
