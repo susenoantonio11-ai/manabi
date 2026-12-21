@@ -102,8 +102,11 @@ const MODULE_BANNERS: ModuleBanner[] = [
   { path: "/resources/content-studio/files", exact: true, eyebrow: "ACADEMIC", title: "hero.media.title", titleJaKey: "hero.media.sub", subtitle: "hero.media.desc" },
 ];
 
-/** Hub dua jalur (Learning + Practice): satu-satunya halaman dengan gambar sekolah (user 2026-12-21). */
-const SCENERY_PATHS = new Set(["/kanji", "/grammar", "/practice/choukai", "/practice/reading"]);
+/**
+ * Gambar sekolah DIHAPUS dari semua halaman (user 2026-12-21 21:56 WIB: hasil potongan buruk).
+ * Semua banner memakai judul polos. Set ini sengaja kosong.
+ */
+const SCENERY_PATHS = new Set<string>();
 
 function PortalBanner() {
   const { t } = useI18n();
