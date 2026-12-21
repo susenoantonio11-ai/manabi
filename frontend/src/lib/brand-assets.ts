@@ -15,3 +15,16 @@ export const MANABI_SENSEI = {
   icon: "/brand/manabi-sensei-holding-book-icon.webp",
   iconSize: 192,
 } as const;
+
+/**
+ * Avatar guru live マナビ先生 untuk AI Virtual Classroom (gambar user "Live Virtual Teacher Greeting", 2026-12-21,
+ * salinan acuan di docs/design/ai-virtual-class). Atas permintaan user 2026-12-21 tangan yang menyapa dihilangkan:
+ * aset = bingkai potret kiri (x 0-940 dari 1448) yang memuat wajah, kimono, LIVE dan name tag tanpa tangan.
+ * srcset native + setengah, tidak pernah lebih lebar dari setengah piksel aslinya. Jangan digambar ulang.
+ */
+export const MANABI_SENSEI_LIVE = {
+  src: "/brand/manabi-sensei-live.webp",
+  half: "/brand/manabi-sensei-live-470.webp",
+  width: 940,
+  height: 1086,
+} as const;

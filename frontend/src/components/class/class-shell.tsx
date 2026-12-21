@@ -15,9 +15,10 @@
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ArrowLeft, Bookmark, ChevronRight, ClipboardList, FileText, ListTree, PanelLeftClose, Plus, UsersRound, X, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Bookmark, ChevronRight, ClipboardList, FileText, ListTree, MonitorPlay, PanelLeftClose, Plus, UsersRound, X, type LucideIcon } from "lucide-react";
+import { AIVirtualClassBanner, AIVirtualClassroom, lessonJapaneseText, type VirtualFocus } from "@/components/class/ai-virtual-class";
 import { CollectZone } from "@/components/collect/collect-provider";
 import { ChatDockContext, type ChatDockMode } from "@/components/class/sensei-chat";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
@@ -85,6 +86,7 @@ export function ClassShell({
   canAddMaterial,
   footer,
   collectModule = "other",
+  virtualClass = true,
 }: {
   backFallback: string;
   crumbs: { label: string; href?: string }[];
@@ -105,12 +107,25 @@ export function ClassShell({
   footer?: ReactNode;
   /** Modul sumber untuk Favorit (CollectZone). */
   collectModule?: "reading" | "practice" | "other";
+  /** AI Virtual Classroom (banner + tab New + ruang kelas virtual). Default tampil di semua halaman kelas. */
+  virtualClass?: boolean;
 }) {
   const { t } = useI18n();
   const [hidden, setHidden] = useState(false);
   const [openTool, setOpenTool] = useState<ClassTool["id"] | null>(null);
   const [chatOpen, setChatOpen] = useState(false);
   const [chatMode, setChatMode] = useState<ChatDockMode>("normal");
+  // AI Virtual Classroom: teks Jepang materi yang sedang dibuka diambil saat masuk kelas, lalu ditulis di papan.
+  const [virtual, setVirtual] = useState<{ text: string; focus: VirtualFocus } | null>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const enterVirtual = (focus: VirtualFocus = "board") => {
+    setVirtual((cur) => ({ text: cur ? cur.text : lessonJapaneseText(panelRef.current), focus }));
+    if (focus === "dialog" && tools.some((x) => x.id === "chat")) setChatOpen(true);
+  };
+  const pickTab = (id: string) => {
+    setVirtual(null);
+    onTab(id);
+  };
 
   useEffect(() => {
     try {
@@ -212,6 +227,10 @@ export function ClassShell({
         )}
       </section>
 
+      {virtualClass && (
+        <AIVirtualClassBanner open={!!virtual} onEnter={enterVirtual} onExit={() => setVirtual(null)} />
+      )}
+
       <section
         className={`mcl-workspace${hidden || !roadmap ? " is-roadmap-hidden" : ""}${chatOpen && chatTool ? ` has-chat is-chat-${chatMode}` : ""}`}
         data-testid="class-workspace"
@@ -245,14 +264,28 @@ export function ClassShell({
                   key={x.id}
                   type="button"
                   role="tab"
-                  aria-selected={tab === x.id}
-                  className={`mcl-tab${tab === x.id ? " is-active" : ""}`}
-                  onClick={() => onTab(x.id)}
+                  aria-selected={tab === x.id && !virtual}
+                  className={`mcl-tab${tab === x.id && !virtual ? " is-active" : ""}`}
+                  onClick={() => pickTab(x.id)}
                   data-testid={`class-tab-${x.id}`}
                 >
                   {x.label}
                 </button>
               ))}
+              {virtualClass && (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={!!virtual}
+                  className={`mcl-tab mcl-tab-virtual${virtual ? " is-active" : ""}`}
+                  onClick={() => enterVirtual()}
+                  data-testid="class-tab-virtual"
+                >
+                  <MonitorPlay className="size-4" aria-hidden />
+                  AI Virtual Classroom
+                  <span className="mcl-tab-new">New</span>
+                </button>
+              )}
             </div>
             {canAddMaterial && (
               <Link href={addMaterialHref} className="mcl-outline-btn" data-testid="class-add-material">
@@ -262,9 +295,21 @@ export function ClassShell({
             )}
           </div>
           <CollectZone source={{ module: collectModule, label: title }}>
-            <div role="tabpanel" data-testid={`class-panel-${tab}`}>
-              {tabs.find((x) => x.id === tab)?.content}
-            </div>
+            {virtual ? (
+              <div role="tabpanel" data-testid="class-panel-virtual">
+                <AIVirtualClassroom
+                  lessonText={virtual.text}
+                  focus={virtual.focus}
+                  onDialog={chatTool ? () => setChatOpen(true) : null}
+                  onPractice={tabs.some((x) => x.id === "practice") ? () => pickTab("practice") : null}
+                  onExit={() => setVirtual(null)}
+                />
+              </div>
+            ) : (
+              <div role="tabpanel" ref={panelRef} data-testid={`class-panel-${tab}`}>
+                {tabs.find((x) => x.id === tab)?.content}
+              </div>
+            )}
           </CollectZone>
           <p className="mcl-collect-hint" data-testid="class-collect-hint">
             <Bookmark className="size-3.5" aria-hidden />
