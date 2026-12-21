@@ -21,3 +21,12 @@ Permintaan user 2026-12-21 (paket `~/Downloads/MANABI_LandingPage_Complete_Packa
 - Testimoni: belum ada ulasan terverifikasi, jadi tampil keadaan kosong yang jujur (tidak ada nama/bintang palsu).
 - Tidak ada data personal (Lanjutkan Belajar, progres, jadwal) dan tidak ada angka klaim.
 - Nama program JLPT/JFT memakai `COURSE_LABEL_*` (rule 24). Semua teks hitam (rule 1), momiji saja (rule 8).
+
+## Revisi 2 (user 2026-12-21): desain mengikuti mockup 100%
+
+- Mockup user ("MANABI Japanese Learning Platform Showcase" dan "MANABI Autumn Japanese Learning UI") sekarang acuan utama, kecuali lambang (tetap `manabi-mark.svg`) dan foto pemandangan (tetap "Serene Autumn Garden Retreat").
+- Gambar kartu berasal dari user (10 gambar): `public/landing/{kanji,grammar,vocabulary,reading,choukai,jlpt,jft,daily-japanese,business-japanese,tim-sensei}-{640,960,full}.webp`, utuh tanpa crop (`object-fit: contain`), srcset, tidak diperbesar.
+- Program Unggulan: JLPT, Japanese for Daily Life, JFT, Business Japanese, Kanji Master Class (link ke rute nyata yang paling dekat).
+- Testimoni tampil sesuai mockup tetapi diberi label "Contoh" dan subjudul menyatakan itu contoh tampilan, bukan ulasan asli.
+- Menu header di `landing-menu.ts` (bukan di file "use client", karena dipakai server component).
+- Aturan tetap: teks hitam (judul merah di mockup dibuat hitam), nama program lewat `COURSE_LABEL_*`, ikon media sosial bukan tautan sampai akun resmi ada, halaman yang belum ada tampil sebagai teks biasa.
