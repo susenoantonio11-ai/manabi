@@ -34,22 +34,6 @@ def get_by_user(db: Session, user_id: uuid.UUID) -> StudentAccount | None:
     return db.scalar(select(StudentAccount).where(StudentAccount.user_id == user_id))
 
 
-def enroll(db: Session, user: User, full_name: str, target_level: str, password: str, ip: str | None = None) -> StudentAccount:
-    if get_by_user(db, user.id):
-        raise AuthError("already_enrolled", "Akun ini sudah punya Student ID")
-    student = StudentAccount(
-        user_id=user.id, student_id=new_student_id(db), full_name=full_name,
-        target_level=target_level, password_hash=hash_password(password),
-        last_login_at=datetime.now(UTC),
-    )
-    db.add(student)
-    db.flush()
-    audit.record(db, "student.enroll", user.id, "student_account", student.student_id, ip=ip)
-    db.commit()
-    db.refresh(student)
-    return student
-
-
 def authenticate(db: Session, student_id: str, password: str, ip: str | None = None) -> StudentAccount:
     sid = normalize_student_id(student_id)
     student = db.scalar(select(StudentAccount).where(func.upper(StudentAccount.student_id) == sid))

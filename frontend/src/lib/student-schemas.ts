@@ -9,15 +9,13 @@ export const studentSchema = z.object({
 });
 export type Student = z.infer<typeof studentSchema>;
 
-/** Respons daftar: email_to = alamat email (disamarkan) tujuan Student ID, null bila email pengirim belum diatur. */
-export const enrolledSchema = studentSchema.extend({ email_to: z.string().nullable().optional() });
-export type Enrolled = z.infer<typeof enrolledSchema>;
 export const studentEmailSchema = z.object({ sent_to: z.string() });
 
-/** GET /student-portal/me. access = boleh membuka fitur belajar (login Student Portal, atau admin). */
+/** GET /student-portal/me. access = boleh membuka fitur belajar (login Student Portal + enrollment aktif, atau admin). */
 export const studentStatusSchema = z.object({
   enrolled: z.boolean(),
   signed_in: z.boolean(),
+  has_active_enrollment: z.boolean().default(false),
   access: z.boolean(),
   student: studentSchema.nullable(),
 });

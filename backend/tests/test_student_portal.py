@@ -1,4 +1,6 @@
 """Student Portal: Student ID terpisah dari login akun, dan gerbang fitur belajar."""
+import re
+
 import pytest
 
 from app.core.config import get_settings
@@ -16,14 +18,31 @@ def gate_on():
     s.student_portal_gate = old
 
 
-def _enroll(client, password="Portal123", level="N3", name="  Siti   Aminah "):
-    return client.post(f"{API}/enroll", json={"full_name": name, "target_level": level, "password": password})
+class _Flat:
+    """Respons POST /programs/enroll diratakan: field student + email_to di tingkat atas (bentuk lama)."""
+
+    def __init__(self, r):
+        self.status_code, self._r = r.status_code, r
+
+    def json(self):
+        body = self._r.json()
+        if self.status_code >= 400:
+            return body
+        return {**(body.get("student") or {}), "email_to": body.get("email_to"), "enrollment": body["enrollment"],
+                "created": body["created"]}
+
+
+def _enroll(client, password="Portal123", level="N3", name="  Siti   Aminah ", program="jlpt"):
+    """Student ID sekarang hanya terbit lewat enrollment program (paket Program Selection 2026-12-21)."""
+    return _Flat(client.post("/api/v1/programs/enroll", json={
+        "program": program, "level": level if level in ("N5", "N4", "N3", "N2", "N1") else None,
+        "full_name": name, "target_level": level, "password": password}))
 
 
 def test_account_login_alone_does_not_unlock_learning(client, gate_on):
     register(client)
     me = client.get(f"{API}/me").json()
-    assert me == {"enrolled": False, "signed_in": False, "access": False, "student": None}
+    assert me == {"enrolled": False, "signed_in": False, "has_active_enrollment": False, "access": False, "student": None}
     r = client.get("/api/v1/learning-materials/catalog?level=1")
     assert r.status_code == 403
     assert r.json()["error"]["code"] == "student_login_required"
@@ -34,13 +53,15 @@ def test_enroll_gives_student_id_and_unlocks(client, gate_on):
     r = _enroll(client)
     assert r.status_code == 201
     body = r.json()
-    assert body["student_id"].startswith("MNB-") and body["student_id"].endswith("-00001")
+    # Nomor urut dari sequence Postgres (tidak di-reset antar tes), jadi cek formatnya saja
+    assert re.fullmatch(r"MNB-\d{2}-\d{5}", body["student_id"])
     assert body["full_name"] == "Siti Aminah"
     me = client.get(f"{API}/me").json()
     assert me["enrolled"] and me["signed_in"] and me["access"]
     assert client.get("/api/v1/learning-materials/catalog?level=1").status_code == 200
-    # Satu akun hanya satu Student ID
-    assert _enroll(client).status_code == 409
+    # Klik ganda/retry: enrollment yang sama dikembalikan, tidak ada Student ID atau enrollment ganda
+    again = _enroll(client)
+    assert again.status_code == 200 and again.json()["created"] is False and again.json()["student_id"] == body["student_id"]
 
 
 def test_enroll_validation_and_auth(client):

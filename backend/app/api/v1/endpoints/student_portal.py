@@ -1,5 +1,6 @@
-"""Student Portal: daftar Student ID, login/logout portal, status siswa."""
-from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response, status
+"""Student Portal: login/logout portal dan status siswa. Student ID hanya terbit lewat enrollment
+(POST /programs/enroll), tidak lagi lewat pendaftaran terpisah."""
+from fastapi import APIRouter, HTTPException, Request, Response, status
 
 from app.api.deps import CurrentUser, DbSession
 from app.api.v1.endpoints.auth import _set_auth_cookies
@@ -7,9 +8,9 @@ from app.core.config import get_settings
 from app.core.rate_limit import client_ip, limiter
 from app.models.enums import UserRole
 from app.schemas.student import (
-    StudentEmailOut, StudentEnrolledOut, StudentEnrollRequest, StudentLoginRequest, StudentOut, StudentStatus,
+    StudentEmailOut, StudentLoginRequest, StudentOut, StudentStatus,
 )
-from app.services import auth_service, mailer, student_portal
+from app.services import auth_service, enrollment, mailer, student_portal
 from app.services.auth_service import AuthError
 
 router = APIRouter(prefix="/student-portal", tags=["student-portal"])
@@ -33,28 +34,12 @@ def me(request: Request, user: CurrentUser, db: DbSession):
     student = student_portal.get_by_user(db, user.id)
     active = student_portal.student_from_token(db, request.cookies.get(student_portal.STUDENT_COOKIE), user.id)
     signed_in = active is not None
+    has_active = enrollment.has_active(db, user.id)
     return StudentStatus(
-        enrolled=student is not None, signed_in=signed_in,
-        access=signed_in or user.role == UserRole.ADMIN or not settings.student_portal_gate,
+        enrolled=student is not None, signed_in=signed_in, has_active_enrollment=has_active,
+        access=(signed_in and has_active) or user.role == UserRole.ADMIN or not settings.student_portal_gate,
         student=StudentOut.model_validate(student) if student else None,
     )
-
-
-@router.post("/enroll", response_model=StudentEnrolledOut, status_code=status.HTTP_201_CREATED)
-@limiter.limit(settings.rate_limit_auth)
-def enroll(request: Request, response: Response, body: StudentEnrollRequest, user: CurrentUser, db: DbSession,
-           background: BackgroundTasks):
-    try:
-        student = student_portal.enroll(db, user, body.full_name, body.target_level, body.password, ip=client_ip(request))
-    except AuthError as e:
-        raise HTTPException(status.HTTP_409_CONFLICT, detail={"code": e.code, "message": e.message}) from None
-    set_student_cookie(response, student_portal.create_student_token(student))
-    out = StudentEnrolledOut.model_validate(student)
-    # Student ID dikirim ke email akun di latar belakang, jadi pendaftaran tidak menunggu server email
-    if mailer.effective(db)[0] is not None:
-        background.add_task(student_portal.send_student_id_email, student.id)
-        out.email_to = student_portal.mask_email(user.email)
-    return out
 
 
 @router.post("/send-id-email", response_model=StudentEmailOut)

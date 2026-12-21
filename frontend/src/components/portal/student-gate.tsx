@@ -1,22 +1,35 @@
 "use client";
 
 import Link from "next/link";
-import { IdCard, Lock } from "lucide-react";
+import { IdCard, Layers, Lock } from "lucide-react";
 import { useI18n } from "@/lib/i18n/auth-i18n";
+import { useStudent } from "./student-session";
 
-/** Pengganti halaman fitur belajar bila akun belum login Student Portal. */
+/**
+ * Pengganti halaman fitur belajar bila akses siswa belum ada. Dua kasus (backend: 403 student_login_required
+ * atau enrollment_required): belum login Student ID -> ke Student Portal; sudah login Student ID tetapi tidak
+ * punya enrollment aktif, atau akun belum punya Student ID sama sekali -> ke Pilih Program.
+ */
 export function StudentGateNotice() {
   const { t } = useI18n();
+  const { status } = useStudent();
+  const needsProgram = !!status && (!status.enrolled || (status.signed_in && !status.has_active_enrollment));
   return (
     <section className="sp-gate" role="status" data-testid="student-gate">
       <span className="sp-gate-icon" aria-hidden>
         <Lock className="size-7" />
       </span>
-      <h1 className="sp-gate-title">{t("portal.gate.title")}</h1>
-      <p className="sp-gate-body">{t("portal.gate.body")}</p>
-      <Link href="/student-portal" className="sp-gate-cta" data-testid="student-gate-cta">
-        <IdCard className="size-5" aria-hidden /> {t("portal.gate.cta")}
-      </Link>
+      <h1 className="sp-gate-title">{t(needsProgram ? "portal.gate.programTitle" : "portal.gate.title")}</h1>
+      <p className="sp-gate-body">{t(needsProgram ? "portal.gate.programBody" : "portal.gate.body")}</p>
+      {needsProgram ? (
+        <Link href="/program" className="sp-gate-cta" data-testid="student-gate-cta">
+          <Layers className="size-5" aria-hidden /> {t("portal.gate.programCta")}
+        </Link>
+      ) : (
+        <Link href="/student-portal" className="sp-gate-cta" data-testid="student-gate-cta">
+          <IdCard className="size-5" aria-hidden /> {t("portal.gate.cta")}
+        </Link>
+      )}
     </section>
   );
 }

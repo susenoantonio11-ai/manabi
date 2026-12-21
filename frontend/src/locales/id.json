@@ -4394,13 +4394,14 @@
       "title": "Login Student Portal",
       "subtitle": "Masuk dengan Student ID dan password Student Portal Anda.",
       "submit": "Login",
-      "register": "Daftar Student ID",
+      "register": "Pilih Program Belajar",
       "idLabel": "Student ID (contoh MNB-26-00001)",
       "passwordLabel": "Password Student Portal",
       "idRequired": "Student ID wajib diisi",
-      "hintNoId": "Akun Anda belum punya Student ID. Daftar Student ID dulu untuk membuka seluruh fitur belajar.",
+      "hintNoId": "Akun Anda belum punya Student ID. Pilih program belajar: Student ID terbit otomatis setelah enrollment aktif.",
       "hintEnrolled": "Akun Anda sudah terdaftar sebagai siswa ({id}). Login Student Portal untuk membuka fitur belajar.",
-      "forgotInfo": "Lupa password Student Portal? Hubungi admin MANABI untuk mengatur ulang."
+      "forgotInfo": "Lupa password Student Portal? Hubungi admin MANABI untuk mengatur ulang.",
+      "hintNoProgram": "Belum ada enrollment program yang aktif untuk Student ID ini. Pilih program belajar untuk membuka fitur belajar."
     },
     "welcome": {
       "kicker": "Welcome Student,",
@@ -4446,27 +4447,10 @@
     "gate": {
       "title": "Login Student Portal dulu",
       "body": "Manabi Studio, Academic, dan Tsunagu hanya terbuka untuk siswa yang sudah login Student Portal dengan Student ID. Akun MANABI saja belum cukup.",
-      "cta": "Ke Login Student Portal"
-    },
-    "enroll": {
-      "title": "Daftar Student ID",
-      "subtitle": "Lengkapi data siswa. Student ID dibuat otomatis setelah Anda mendaftar.",
-      "needAccount": "Pendaftaran Student ID memakai akun MANABI. Masuk atau buat akun dulu, lalu kembali ke Student Portal.",
-      "signIn": "Masuk akun MANABI",
-      "createAccount": "Buat akun MANABI",
-      "back": "Kembali ke Login Student Portal",
-      "name": "Nama lengkap siswa",
-      "level": "Target JLPT",
-      "levelOption": "Target JLPT {level}",
-      "password": "Buat password Student Portal",
-      "confirm": "Ulangi password Student Portal",
-      "passwordRule": "Minimal 8 karakter dengan huruf dan angka",
-      "mismatch": "Password tidak sama",
-      "submit": "Daftar dan dapatkan Student ID",
-      "successTitle": "Student ID Anda sudah dibuat",
-      "successBody": "Simpan Student ID ini. Anda memakainya bersama password portal setiap login Student Portal.",
-      "saveHint": "Student ID juga selalu tampil di kartu Welcome Student.",
-      "continue": "Masuk Student Portal"
+      "cta": "Ke Login Student Portal",
+      "programTitle": "Pilih program belajar dulu",
+      "programBody": "Fitur belajar terbuka untuk siswa dengan enrollment program yang aktif. Pilih program, lalu Student ID Anda langsung aktif.",
+      "programCta": "Pilih Program Belajar"
     },
     "errors": {
       "invalid_student_credentials": "Student ID atau password Student Portal salah.",

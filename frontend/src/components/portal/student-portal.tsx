@@ -23,8 +23,6 @@ import {
   Megaphone,
   MessageCircleMore,
   Route,
-  Target,
-  UserRound,
   UserRoundPlus,
   type LucideIcon,
 } from "lucide-react";
@@ -36,7 +34,7 @@ import { activeIntl } from "@/lib/i18n/runtime";
 import { localizeTitle } from "@/lib/i18n/server-text";
 import { plannerSchema, type PlanItem } from "@/lib/planner-schemas";
 import { learningCatalogSchema } from "@/lib/question-bank-schemas";
-import { enrolledSchema, JLPT_TARGETS, studentEmailSchema, studentSchema, type Enrolled } from "@/lib/student-schemas";
+import { studentEmailSchema, studentSchema } from "@/lib/student-schemas";
 import { MANABI_SENSEI } from "@/lib/brand-assets";
 import { useStudent } from "./student-session";
 
@@ -151,11 +149,8 @@ function portalError(t: ReturnType<typeof useI18n>["t"], err: unknown): string {
 function PortalAccessCard() {
   const { status } = useAuth();
   const student = useStudent();
-  const [mode, setMode] = useState<"login" | "enroll">("login");
-  const [enrolled, setEnrolled] = useState<Enrolled | null>(null);
   usePortalTitle();
 
-  if (enrolled) return <EnrollSuccess student={enrolled} onDone={() => setEnrolled(null)} />;
   if (status === "loading" || (status === "authenticated" && student.loading && !student.status)) {
     return (
       <section className="sp-card sp-login sp-login-loading" aria-busy="true">
@@ -164,8 +159,7 @@ function PortalAccessCard() {
     );
   }
   if (status === "authenticated" && student.access) return <WelcomeStudent />;
-  if (mode === "enroll") return <EnrollCard onCancel={() => setMode("login")} onEnrolled={setEnrolled} />;
-  return <LoginCard onEnroll={() => setMode("enroll")} />;
+  return <LoginCard />;
 }
 
 function CardHead({ title, subtitle, id }: { title: string; subtitle: string; id: string }) {
@@ -207,7 +201,7 @@ function PasswordField({ id, name, placeholder, autoComplete, invalid, described
 }
 
 /** Login Student Portal: Student ID + password portal (POST /student-portal/login). Sekaligus membuka sesi akun. */
-function LoginCard({ onEnroll }: { onEnroll: () => void }) {
+function LoginCard() {
   const { t } = useI18n();
   const { status, reload } = useAuth();
   const student = useStudent();
@@ -218,6 +212,8 @@ function LoginCard({ onEnroll }: { onEnroll: () => void }) {
   const resetId = useId();
   const authed = status === "authenticated";
   const hasStudentId = !!student.status?.enrolled;
+  // Sudah login Student ID tetapi tidak ada enrollment aktif (mis. masa aktif habis)
+  const needsProgram = !!student.status?.signed_in && !student.status?.has_active_enrollment;
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -254,9 +250,11 @@ function LoginCard({ onEnroll }: { onEnroll: () => void }) {
       {authed && (
         <p className="sp-note" data-testid="portal-login-hint">
           <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
-          {hasStudentId
-            ? t("portal.login.hintEnrolled", { id: student.status?.student?.student_id ?? "" })
-            : t("portal.login.hintNoId")}
+          {needsProgram
+            ? t("portal.login.hintNoProgram")
+            : hasStudentId
+              ? t("portal.login.hintEnrolled", { id: student.status?.student?.student_id ?? "" })
+              : t("portal.login.hintNoId")}
         </p>
       )}
       {formError && (
@@ -314,147 +312,14 @@ function LoginCard({ onEnroll }: { onEnroll: () => void }) {
           {pending ? <Spinner /> : <ArrowRight className="size-5" aria-hidden />}
           {t("portal.login.submit")}
         </button>
-        {!hasStudentId && (
-          <button type="button" className="sp-btn sp-btn-outline" onClick={onEnroll} data-testid="portal-enroll-open">
+        {(!hasStudentId || needsProgram) && (
+          // Student ID hanya terbit lewat enrollment program (paket Program Selection 2026-12-21)
+          <Link href="/program" className="sp-btn sp-btn-outline" data-testid="portal-enroll-open">
             <UserRoundPlus className="size-5" aria-hidden />
             {t("portal.login.register")}
-          </button>
+          </Link>
         )}
       </form>
-    </section>
-  );
-}
-
-/** Daftar Student ID (POST /student-portal/enroll). Butuh akun MANABI yang sudah login. */
-function EnrollCard({ onCancel, onEnrolled }: { onCancel: () => void; onEnrolled: (s: Enrolled) => void }) {
-  const { t } = useI18n();
-  const { status, user } = useAuth();
-  const [pending, setPending] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
-  const [errs, setErrs] = useState<{ full_name?: string; password?: string; confirm?: string }>({});
-
-  if (status !== "authenticated") {
-    const next = encodeURIComponent("/student-portal");
-    return (
-      <section className="sp-card sp-login" aria-labelledby="sp-enroll-title" data-testid="portal-enroll-guest">
-        <CardHead id="sp-enroll-title" title={t("portal.enroll.title")} subtitle={t("portal.enroll.needAccount")} />
-        <div className="sp-welcome-actions">
-          <Link href={`/login?next=${next}`} className="sp-btn sp-btn-primary">
-            <ArrowRight className="size-5" aria-hidden />
-            {t("portal.enroll.signIn")}
-          </Link>
-          <Link href={`/register?next=${next}`} className="sp-btn sp-btn-outline">
-            <UserRoundPlus className="size-5" aria-hidden />
-            {t("portal.enroll.createAccount")}
-          </Link>
-          <button type="button" className="sp-link sp-back" onClick={onCancel}>
-            {t("portal.enroll.back")}
-          </button>
-        </div>
-      </section>
-    );
-  }
-
-  async function onSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (pending) return;
-    setFormError(null);
-    const d = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
-    const next: typeof errs = {};
-    if (!d.full_name?.trim()) next.full_name = t("validation.nameRequired");
-    if (!d.password || d.password.length < 8 || !/[A-Za-z]/.test(d.password) || !/\d/.test(d.password))
-      next.password = t("portal.enroll.passwordRule");
-    else if (d.password !== d.confirm) next.confirm = t("portal.enroll.mismatch");
-    setErrs(next);
-    if (Object.keys(next).length) return;
-    setPending(true);
-    try {
-      const s = await api("/student-portal/enroll", enrolledSchema, {
-        method: "POST",
-        body: { full_name: d.full_name.trim(), target_level: d.target_level, password: d.password },
-      });
-      onEnrolled(s);
-    } catch (err) {
-      setFormError(portalError(t, err));
-    } finally {
-      setPending(false);
-    }
-  }
-
-  return (
-    <section className="sp-card sp-login" aria-labelledby="sp-enroll-title" data-testid="portal-enroll">
-      <CardHead id="sp-enroll-title" title={t("portal.enroll.title")} subtitle={t("portal.enroll.subtitle")} />
-      {formError && (
-        <p role="alert" className="sp-alert">
-          <AlertCircle className="size-4 shrink-0" aria-hidden /> {formError}
-        </p>
-      )}
-      <form onSubmit={onSubmit} noValidate className="sp-form" aria-busy={pending}>
-        <div className="sp-field">
-          <label htmlFor="sp-full-name" className="sr-only">
-            {t("portal.enroll.name")}
-          </label>
-          <UserRound className="sp-field-icon" aria-hidden />
-          <input id="sp-full-name" name="full_name" type="text" autoComplete="name" maxLength={120}
-            defaultValue={user?.display_name ?? ""} placeholder={t("portal.enroll.name")} aria-invalid={!!errs.full_name || undefined} />
-        </div>
-        {errs.full_name && <p className="sp-field-err">{errs.full_name}</p>}
-        <div className="sp-field">
-          <label htmlFor="sp-level" className="sr-only">
-            {t("portal.enroll.level")}
-          </label>
-          <Target className="sp-field-icon" aria-hidden />
-          <select id="sp-level" name="target_level" defaultValue="N5" className="sp-select">
-            {JLPT_TARGETS.map((lv) => (
-              <option key={lv} value={lv}>
-                {t("portal.enroll.levelOption", { level: lv })}
-              </option>
-            ))}
-          </select>
-        </div>
-        <PasswordField id="sp-new-password" name="password" placeholder={t("portal.enroll.password")} autoComplete="new-password"
-          invalid={!!errs.password} />
-        {errs.password && <p className="sp-field-err">{errs.password}</p>}
-        <PasswordField id="sp-confirm" name="confirm" placeholder={t("portal.enroll.confirm")} autoComplete="new-password"
-          invalid={!!errs.confirm} />
-        {errs.confirm && <p className="sp-field-err">{errs.confirm}</p>}
-        <button type="submit" className="sp-btn sp-btn-primary" disabled={pending} data-testid="portal-enroll-submit">
-          {pending ? <Spinner /> : <IdCard className="size-5" aria-hidden />}
-          {t("portal.enroll.submit")}
-        </button>
-        <button type="button" className="sp-link sp-back" onClick={onCancel}>
-          {t("portal.enroll.back")}
-        </button>
-      </form>
-    </section>
-  );
-}
-
-/** Setelah daftar: tampilkan Student ID baru, dan info bahwa Student ID juga dikirim ke email akun. */
-function EnrollSuccess({ student, onDone }: { student: Enrolled; onDone: () => void }) {
-  const { t } = useI18n();
-  const ctx = useStudent();
-  return (
-    <section className="sp-card sp-login sp-welcome" aria-labelledby="sp-enrolled-title" data-testid="portal-enrolled">
-      <CardHead id="sp-enrolled-title" title={t("portal.enroll.successTitle")} subtitle={t("portal.enroll.successBody")} />
-      <p className="sp-student-id" data-testid="portal-new-student-id">
-        <IdCard className="size-5" aria-hidden /> <strong>{student.student_id}</strong>
-      </p>
-      <p className="sp-note" data-testid="portal-email-note">
-        <Mail className="mt-0.5 size-4 shrink-0" aria-hidden />
-        {student.email_to ? t("portal.email.sentTo", { email: student.email_to }) : t("portal.enroll.saveHint")}
-      </p>
-      <button
-        type="button"
-        className="sp-btn sp-btn-primary"
-        onClick={() => {
-          void ctx.reload().then(onDone);
-        }}
-        data-testid="portal-enrolled-continue"
-      >
-        <ArrowRight className="size-5" aria-hidden />
-        {t("portal.enroll.continue")}
-      </button>
     </section>
   );
 }
