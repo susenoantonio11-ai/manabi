@@ -3,12 +3,13 @@ import { NextResponse, type NextRequest } from "next/server";
 // Pengecekan OPTIMISTIS saja (hanya keberadaan cookie penanda sesi). Otorisasi sebenarnya
 // dilakukan backend FastAPI di setiap request API.
 const PUBLIC_PATHS = ["/login", "/register"];
-// Bisa dibuka dengan atau tanpa sesi (Student Portal menampilkan kartu Login bila belum masuk).
-// Samakan dengan OPEN_APP_PATHS di components/auth/auth-provider.tsx.
-// Dashboard dan About MANABI sementara mengalihkan ke Student Portal. /program = katalog publik Pilih Program.
-const OPEN_PATHS = ["/student-portal", "/dashboard", "/about-manabi", "/program"];
-// Halaman utama aplikasi
-const HOME_PATH = "/student-portal";
+// Bisa dibuka dengan atau tanpa sesi. Samakan dengan OPEN_APP_PATHS di components/auth/auth-provider.tsx.
+// Dashboard dan About MANABI mengalihkan ke beranda. /program = katalog publik Pilih Program.
+const OPEN_PATHS = ["/dashboard", "/about-manabi", "/program"];
+// Halaman utama = landing page "/" (Student Portal lama dihapus, user 2026-12-21)
+const HOME_PATH = "/";
+// Link lama ke Student Portal dialihkan ke beranda
+const RETIRED_PATHS = ["/student-portal"];
 
 // Rahasia bersama dengan backend (server-only, JANGAN diberi prefix NEXT_PUBLIC_). Ditempelkan ke setiap
 // request /api/* yang diteruskan ke FastAPI lewat rewrites di next.config.ts, sehingga backend
@@ -38,9 +39,12 @@ export function proxy(request: NextRequest) {
   const isPublic = PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
   const isOpen = OPEN_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
-  // "/" = landing page untuk semua pengunjung. Yang sudah login melihat header dengan My Learning dan menu profil
-  // (user 2026-12-21); login sendiri tetap mengarah ke Student Portal.
+  // "/" = landing page untuk semua pengunjung. Yang sudah login melihat header dengan My Learning dan menu profil,
+  // dan setelah login tetap di sini (user 2026-12-21).
   if (pathname === "/") return NextResponse.next();
+  if (RETIRED_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
+    return NextResponse.redirect(new URL(HOME_PATH, request.url));
+  }
   if (isOpen) return NextResponse.next();
 
   if (!hasSession && !isPublic) {
@@ -48,7 +52,10 @@ export function proxy(request: NextRequest) {
     if (pathname !== "/") url.searchParams.set("next", pathname + search);
     return NextResponse.redirect(url);
   }
-  if (hasSession && isPublic) {
+  // /login?student=1 tetap terbuka untuk akun yang sudah masuk lewat email: di sana akun menambahkan login ID Siswa
+  // (pengganti kartu login Student Portal lama).
+  const studentLogin = pathname === "/login" && request.nextUrl.searchParams.get("student") === "1";
+  if (hasSession && isPublic && !studentLogin) {
     return NextResponse.redirect(new URL(HOME_PATH, request.url));
   }
   return NextResponse.next();

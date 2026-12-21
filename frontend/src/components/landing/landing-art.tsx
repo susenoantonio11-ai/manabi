@@ -1,26 +1,11 @@
 /**
- * Ornamen vektor ORISINAL untuk landing page (pagoda, ranting momiji, CTA, footer, avatar contoh). Gambar kartu
+ * Ornamen vektor ORISINAL untuk landing page (pagoda, avatar contoh). Gambar kartu
  * program memakai ilustrasi dari user (public/landing/*.webp), bukan potongan mockup dan bukan aset pihak lain. Semua SVG: tajam di semua layar, tanpa crop.
- * Daun momiji memakai simbol #lp-maple (MapleSymbol di landing-page.tsx). Tidak ada sakura (rule 8).
+ * Tanpa ornamen ranting/daun momiji (user 2026-12-21: aplikasi profesional). Tidak ada sakura (rule 8).
  */
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 
 type ArtProps = { className?: string };
-
-/** Daun momiji dari simbol bersama. */
-export function M({ x, y, s, r = 0, c = "#d8402b" }: { x: number; y: number; s: number; r?: number; c?: string }) {
-  return (
-    <use
-      href="#lp-maple"
-      x={x - s / 2}
-      y={y - s / 2}
-      width={s}
-      height={s}
-      transform={r ? `rotate(${r} ${x} ${y})` : undefined}
-      style={{ color: c } as CSSProperties}
-    />
-  );
-}
 
 function Svg({ vb, className, children, label }: { vb: string; className?: string; children: ReactNode; label?: string }) {
   return (
@@ -69,8 +54,6 @@ export function PagodaWatercolor({ className }: ArtProps) {
       <g opacity="0.5">
         <Pagoda x={80} y={196} s={1.55} color="#e9846c" />
       </g>
-      <M x={120} y={30} s={30} r={20} c="#e8572c" />
-      <M x={140} y={46} s={18} r={-20} c="#f08a2c" />
     </Svg>
   );
 }
@@ -93,25 +76,6 @@ export function CupArt({ className }: ArtProps) {
       <path d="M10 12 L46 12 L42 38 L14 38 Z" fill="#fff" stroke="#e2ddd2" />
       <path d="M46 18 Q56 20 52 28 Q50 32 44 32" fill="none" stroke="#e2ddd2" strokeWidth="3" />
       <ellipse cx="28" cy="12" rx="18" ry="3.5" fill="#c9a36a" />
-    </Svg>
-  );
-}
-
-/** Ranting momiji dekoratif (sudut kartu / hero). */
-export function MomijiBranch({ className, flip = false }: ArtProps & { flip?: boolean }) {
-  return (
-    <Svg vb="0 0 220 160" className={className}>
-      <g transform={flip ? "translate(220 0) scale(-1 1)" : undefined}>
-        <path d="M0 6 Q70 20 120 60 Q150 84 168 120" stroke="#6b3a2a" strokeWidth="4" fill="none" strokeLinecap="round" />
-        <path d="M60 22 Q70 50 64 78 M110 52 Q132 48 150 30" stroke="#6b3a2a" strokeWidth="2.5" fill="none" strokeLinecap="round" />
-        <M x={20} y={26} s={40} r={-15} c="#d8402b" />
-        <M x={62} y={80} s={34} r={20} c="#e8572c" />
-        <M x={92} y={40} s={30} r={-30} c="#f08a2c" />
-        <M x={150} y={30} s={30} r={25} c="#c93627" />
-        <M x={168} y={122} s={34} r={-10} c="#e8572c" />
-        <M x={130} y={92} s={24} r={40} c="#f2a03a" />
-        <M x={44} y={6} s={26} r={10} c="#e8572c" />
-      </g>
     </Svg>
   );
 }

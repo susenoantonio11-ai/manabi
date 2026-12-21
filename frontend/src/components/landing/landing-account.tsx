@@ -27,8 +27,10 @@ import {
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { AUTH_LOCALE_LABELS, AUTH_LOCALES, INTL_LOCALE } from "@/lib/i18n/auth-i18n";
-import { myEnrollmentsSchema, PROGRAM_TEXT, type MyEnrollments, type ProgramSlug } from "@/lib/programs";
+import { studentLoginHref } from "@/lib/student-login";
+import { myEnrollmentsSchema, PROGRAM_HREF, PROGRAM_TEXT, type MyEnrollments, type ProgramSlug } from "@/lib/programs";
 import { userSchema, type User } from "@/lib/schemas";
+import { useLandingTheme, type LandingBg } from "./landing-theme";
 import { useLandingText } from "./use-landing-text";
 
 /**
@@ -76,7 +78,7 @@ export function MyLearning({ acc, open, setOpen }: DdProps & { acc: Account }) {
   const A = T.account;
   if (acc.state !== "user") {
     return (
-      <Link href="/login?next=/student-portal" className="lp-ml-btn is-anon" title={A.loginFirst} data-testid="lp-my-learning">
+      <Link href="/login" className="lp-ml-btn is-anon" title={A.loginFirst} data-testid="lp-my-learning">
         <BookOpen aria-hidden /> <span className="lp-ml-label">{A.myLearning}</span>
       </Link>
     );
@@ -100,7 +102,7 @@ export function MyLearning({ acc, open, setOpen }: DdProps & { acc: Account }) {
         <div className="lp-dd-menu is-right lp-ml-menu" role="menu">
           <p className="lp-ml-head">{active.length ? A.activePrograms.replace("{n}", String(active.length)) : A.noActive}</p>
           {active.map((e) => (
-            <Link key={e.id} href="/student-portal" role="menuitem" className="lp-ml-item" onClick={() => setOpen(null)}>
+            <Link key={e.id} href={PROGRAM_HREF[e.program as ProgramSlug] ?? "/course"} role="menuitem" className="lp-ml-item" onClick={() => setOpen(null)}>
               <b>
                 {programName(locale, e.program)}
                 {e.level ? ` ${e.level}` : ""}
@@ -152,8 +154,8 @@ const SECTIONS: { key: "account" | "programs" | "settings"; items: Item[] }[] = 
     key: "account",
     items: [
       { key: "profile", icon: UserIcon, href: "/settings" },
-      { key: "studentId", icon: IdCard, href: "/student-portal" },
-      { key: "myLearning", icon: BookOpen, href: "/student-portal" },
+      { key: "studentId", icon: IdCard, href: studentLoginHref("/") },
+      { key: "myLearning", icon: BookOpen, href: "/course" },
       { key: "notifications", icon: Bell },
       { key: "messages", icon: MessageCircle },
     ],
@@ -288,11 +290,63 @@ export function ProfileMenu({ acc, open, setOpen }: DdProps & { acc: Extract<Acc
               })}
             </div>
           ))}
+          {acc.user.role === "admin" && <OfficialBgSwitch />}
           <button type="button" role="menuitem" className="lp-profile-item lp-logout" onClick={logout} data-testid="lp-logout">
             <LogOut aria-hidden /> <span>{A.logout}</span>
           </button>
         </div>
       )}
+    </div>
+  );
+}
+
+/** Pilihan warna dasar landing page, hanya untuk akun official (role admin; backend juga menolak selain admin). */
+function OfficialBgSwitch() {
+  const { T } = useLandingText();
+  const A = T.account;
+  const { bg, setBg } = useLandingTheme();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+  const pick = async (next: LandingBg) => {
+    if (busy || next === bg) return;
+    setBusy(true);
+    setError(false);
+    try {
+      await setBg(next);
+    } catch {
+      setError(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const options: { v: LandingBg; label: string }[] = [
+    { v: "warm", label: A.bgWarm },
+    { v: "white", label: A.bgWhite },
+  ];
+  return (
+    <div className="lp-profile-sec" data-testid="lp-official-bg">
+      <p className="lp-profile-sec-title">{A.official}</p>
+      <p className="lp-bg-label">{A.pageBg}</p>
+      <div className="lp-bg-options" role="radiogroup" aria-label={A.pageBg} aria-busy={busy}>
+        {options.map((o) => (
+          <button
+            key={o.v}
+            type="button"
+            role="radio"
+            aria-checked={bg === o.v}
+            className={bg === o.v ? "lp-bg-option is-on" : "lp-bg-option"}
+            disabled={busy}
+            onClick={() => void pick(o.v)}
+            data-testid={`lp-bg-${o.v}`}
+          >
+            <span className={`lp-bg-swatch is-${o.v}`} aria-hidden />
+            {o.label}
+          </button>
+        ))}
+      </div>
+      <small className="lp-bg-hint" role={error ? "alert" : undefined}>
+        {error ? A.bgError : A.bgHint}
+      </small>
     </div>
   );
 }

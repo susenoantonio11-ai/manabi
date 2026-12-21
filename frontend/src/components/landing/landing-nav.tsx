@@ -77,13 +77,35 @@ export function LandingNav() {
           )}
         </nav>
         <div className="lp-header-actions">
-          <div className="lp-dd">
-            <button type="button" className="lp-icon-btn" aria-label={T.nav.search} aria-expanded={open === "search"} onClick={() => setOpen(open === "search" ? null : "search")}>
+          {/* Kolom pencarian memanjang (user 2026-12-21: ruang bekas menu Materi). Layar sempit: ikon saja. */}
+          <div className="lp-dd lp-searchbox">
+            <label className="lp-search-field">
+              <Search className="size-4" aria-hidden />
+              <input
+                type="search"
+                value={q}
+                onChange={(e) => {
+                  setQ(e.target.value);
+                  setOpen("search");
+                }}
+                onFocus={() => setOpen("search")}
+                placeholder={T.nav.searchPlaceholder}
+                aria-label={T.nav.searchKeyword}
+                data-testid="lp-search-field"
+              />
+            </label>
+            <button
+              type="button"
+              className="lp-icon-btn lp-search-icon"
+              aria-label={T.nav.search}
+              aria-expanded={open === "search"}
+              onClick={() => setOpen(open === "search" ? null : "search")}
+            >
               <Search className="size-5" aria-hidden />
             </button>
             {open === "search" && (
               <div className="lp-dd-menu is-right lp-search" role="dialog" aria-label={T.nav.search}>
-                <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={T.nav.searchPlaceholder} aria-label={T.nav.searchKeyword} />
+                <input className="lp-search-inner" value={q} onChange={(e) => setQ(e.target.value)} placeholder={T.nav.searchPlaceholder} aria-label={T.nav.searchKeyword} />
                 {results.length ? (
                   results.map((r) => (
                     <Link key={r.href + r.label} href={r.href} onClick={() => setOpen(null)}>

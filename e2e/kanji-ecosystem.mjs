@@ -21,7 +21,7 @@ await page.goto(`${B}/login`);
 await page.fill("#email", EMAIL);
 await page.fill("#password", PASSWORD);
 await page.click("button[type=submit]");
-await page.waitForURL("**/student-portal");
+await page.waitForURL((u) => u.pathname === "/");
 
 // API: modul tersusun N5 -> N1, 50 kanji per modul
 const mods = await (await page.request.get(`${B}/api/v1/kanji-library/modules`)).json();

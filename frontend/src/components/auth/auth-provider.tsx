@@ -9,7 +9,7 @@ import { userSchema, type User } from "@/lib/schemas";
  * Halaman yang boleh dibuka tanpa sesi (juga didaftarkan di src/proxy.ts). Di sini sesi yang tidak valid
  * tidak dialihkan ke /login: status menjadi "anonymous" dan halaman menampilkan kartu Login.
  */
-export const OPEN_APP_PATHS = ["/student-portal", "/program"];
+export const OPEN_APP_PATHS = ["/program"];
 export const isOpenAppPath = (path: string) => OPEN_APP_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
 
 type AuthState = {

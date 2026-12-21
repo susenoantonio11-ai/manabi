@@ -17,7 +17,7 @@ await page.goto(`${B}/login`);
 await page.fill("#email", EMAIL);
 await page.fill("#password", PASSWORD);
 await page.click("button[type=submit]");
-await page.waitForURL("**/student-portal");
+await page.waitForURL((u) => u.pathname === "/");
 
 await page.locator(".manabi-sidebar-rail a[href='/course']").click();
 await page.waitForURL("**/course");

@@ -21,11 +21,11 @@ import {
 } from "lucide-react";
 import { ManabiLogo } from "@/components/brand/manabi-logo";
 import { AUTH_LOCALE_LABELS, AUTH_LOCALES, AuthI18nProvider, type AuthLocale } from "@/lib/i18n/auth-i18n";
-import { MomijiBranch, PagodaWatercolor, SocialIcons } from "./landing-art";
+import { PagodaWatercolor, SocialIcons } from "./landing-art";
 import { ExamDemo } from "./exam-demo";
 import { LandingNav } from "./landing-nav";
 import { LANDING_MENU } from "./landing-menu";
-import { MAPLE_PATH, MAPLE_STEM, MAPLE_VEINS } from "./maple-leaf";
+import { LandingThemeProvider, useLandingTheme } from "./landing-theme";
 import { SenseiWithNameTag } from "./sensei-name-tag";
 import { TestimonialCarousel } from "./testimonial-carousel";
 import { useLandingText } from "./use-landing-text";
@@ -82,18 +82,6 @@ function CardImage({ name, alt, sizes, className }: { name: ArtName; alt: string
   );
 }
 
-function MapleSymbol() {
-  return (
-    <svg width="0" height="0" className="lp-sr-svg" aria-hidden focusable="false">
-      <symbol id="lp-maple" viewBox="0 0 100 100">
-        <path d={MAPLE_STEM} fill="currentColor" opacity="0.85" />
-        <path d={MAPLE_PATH} fill="currentColor" />
-        <path d={MAPLE_VEINS} fill="none" stroke="#fff" strokeOpacity="0.38" strokeWidth="1.4" strokeLinecap="round" />
-      </symbol>
-    </svg>
-  );
-}
-
 function Title({ id, title, sub, crown = false }: { id: string; title: string; sub?: string; crown?: boolean }) {
   return (
     <div className="lp-title">
@@ -138,19 +126,21 @@ const ABOUT_LINKS: { key: "profile" | "team" | "contact" | "privacy" | "terms"; 
 export function LandingPage() {
   return (
     <AuthI18nProvider defaultLocale="id">
-      <LandingBody />
+      <LandingThemeProvider>
+        <LandingBody />
+      </LandingThemeProvider>
     </AuthI18nProvider>
   );
 }
 
 function LandingBody() {
   const { T, locale, setLocale } = useLandingText();
+  const { bg } = useLandingTheme();
   const features = LANDING_MENU.find((m) => m.key === "features")?.children ?? [];
   // Simpan bahasa aktif saat menuju login/daftar, supaya halaman berikutnya memakai bahasa yang sama.
   const keep = () => setLocale(locale);
   return (
-    <div className="lp" data-testid="landing-page">
-      <MapleSymbol />
+    <div className="lp" data-bg={bg} data-testid="landing-page">
       <a className="lp-skip" href="#lp-main">
         {T.skip}
       </a>
@@ -159,7 +149,6 @@ function LandingBody() {
       <main id="lp-main">
         {/* ============ HERO ============ */}
         <section className="lp-hero" id="beranda" aria-labelledby="lp-hero-title">
-          <MomijiBranch className="lp-hero-branch" />
           <span className="lp-seigaiha lp-hero-wave" aria-hidden />
           <div className="lp-wrap lp-hero-inner">
             <div className="lp-hero-media">
@@ -199,8 +188,7 @@ function LandingBody() {
         </section>
 
         {/* ============ PROGRAM BELAJAR UTAMA ============ */}
-        <section className="lp-section lp-wrap lp-has-branch" id="program" aria-labelledby="lp-program-title">
-          <MomijiBranch className="lp-section-branch" flip />
+        <section className="lp-section lp-wrap" id="program" aria-labelledby="lp-program-title">
           <Title id="lp-program-title" title={T.program.title} sub={T.program.sub} />
           <div className="lp-program-grid">
             {PROGRAMS.map((p) => (
@@ -220,7 +208,6 @@ function LandingBody() {
         {/* ============ マナビ先生 + TIM SENSEI ============ */}
         <section className="lp-section lp-wrap lp-support" id="pendamping" aria-label={T.support.aria}>
           <article className="lp-support-card lp-support-ai" data-testid="lp-sensei-card">
-            <MomijiBranch className="lp-support-branch" />
             <span className="lp-seigaiha lp-card-wave" aria-hidden />
             <SenseiWithNameTag className="lp-sensei-figure" ariaLabel={T.support.nameTag} />
             <div className="lp-support-copy">
