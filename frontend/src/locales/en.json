@@ -5245,7 +5245,7 @@
   },
   "choukaiEco": {
     "learnTitle": "Choukai Learning",
-    "learnDesc": "Published, authentic listening materials: audio, transcript, furigana, translation, and explanations.",
+    "learnDesc": "Practical listening for everyday conversation, real situations, the workplace, and video, with transcript, furigana, and translation.",
     "learnCta": "Open Choukai Learning",
     "pickLevel": "Pick a level (JLPT)",
     "chipHistory": "History",
@@ -5338,6 +5338,7 @@
     "slideBefore": "The audio transcript is added to Slide only after you answer, so the listening practice stays honest.",
     "bannerSub": "Japanese listening practice to understand conversations, announcements, and everyday situations."
   },
+<<<<<<< HEAD
   "kanjiEco": {
     "bannerTitle": "Kanji",
     "bannerSub": "Guided, step-by-step and scheduled kanji study: 50-kanji modules from easy to hard for JLPT and JFT.",
@@ -5451,5 +5452,74 @@
     "sourceMeta": "{sets} sets · {done}/{total} answered",
     "question": "Question",
     "originChanges": "Changes: HTML converted to plain text, historical-form tables left out, footnotes separated. The wording is unchanged."
+=======
+  "ckl": {
+    "bannerSub": "A practical listening centre for communication, daily life, and the workplace in Japan.",
+    "tab": {
+      "overview": "Overview",
+      "materials": "Materials",
+      "progress": "My Progress",
+      "history": "History"
+    },
+    "introBody": "Build your Japanese listening step by step for everyday conversation, real situations, and the workplace.",
+    "start": "Start Learning Now",
+    "feature": {
+      "f1": "Published, authentic audio and video materials",
+      "f2": "Transcript, furigana, vocabulary, and translation",
+      "f3": "Comprehension exercises with explanations",
+      "f4": "Track your learning progress"
+    },
+    "categoriesTitle": "Choukai Learning Categories",
+    "cat": {
+      "daily": "Greetings, self-introduction, family, hobbies, shopping, restaurants, plans.",
+      "situational": "Stations, hospitals, convenience stores, schools, post offices, public services.",
+      "workplace": "Work instructions, briefings, asking for help, safety, schedules.",
+      "video": "Conversation videos, demonstrations, announcements, and real situations.",
+      "practical": "Japanese for housing, paperwork, shopping, and services.",
+      "practice": "Audio and video comprehension practice outside exams."
+    },
+    "materialsN": "Materials: {n}",
+    "materialsNone": "No materials yet",
+    "stageTitle": "Choose Your Level",
+    "stage": {
+      "beginner": "Beginner",
+      "intermediate": "Intermediate",
+      "upper": "Upper Intermediate",
+      "advanced": "Advanced"
+    },
+    "stageNote": "Levels are grouped from the N level an admin sets on each material.",
+    "recsTitle": "Recommended Materials",
+    "seeAll": "See All Materials",
+    "recsAllStarted": "You have opened every material. Continue from Continue Learning.",
+    "emptyTitle": "No Choukai Learning materials have been published yet.",
+    "emptyBody": "Practical listening materials (daily conversation, situations, workplace, video) appear here once a Teacher/Official publishes them.",
+    "adminHint": "Admin: publish a listening package from Content Studio and put the category name (e.g. \"Daily Conversation\" or 日常会話) in its title, description, or source.",
+    "jlptMoved": "{n} JLPT listening packages are in the exam area:",
+    "materialsTitle": "All Materials",
+    "searchPh": "Search listening materials…",
+    "category": "Category",
+    "allCategories": "All categories",
+    "allStages": "All levels",
+    "catEmpty": "No {name} materials have been published yet.",
+    "filterEmpty": "No materials match these filters.",
+    "progressTitle": "Choukai Progress",
+    "progressNone": "No materials to track yet.",
+    "doneLabel": "Materials completed",
+    "doneLine": "{a} of {n} materials",
+    "continueTitle": "Continue Learning",
+    "continueNone": "You are not studying any material right now.",
+    "activityTitle": "Recent Activity",
+    "activityNone": "No activity yet. Open a material and your activity is saved here.",
+    "statusDone": "Completed",
+    "statusProgress": "{a}/{n} questions",
+    "byCategory": "Progress by category",
+    "historyTitle": "Learning History",
+    "boostTitle": "Boost Your Choukai Skills",
+    "boostCta": "See Materials",
+    "courseTitle": "Linked to the Introduce to Japanese course",
+    "courseBody": "Beginner Daily Conversation and Practical Japanese materials support the Japanese Basics & Culture module of Introduce to Japanese.",
+    "jlptListTitle": "JLPT Listening Packages",
+    "jlptListDesc": "Listening packages by Mondai for exam preparation: original audio, Learning Mode, and Exam Mode."
+>>>>>>> origin/main
   }
 }

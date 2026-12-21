@@ -1,0 +1,16 @@
+flowchart TD
+ A[Find candidate video] --> B[Identify rights holder]
+ B --> C[Verify exact video license evidence]
+ C --> D{Clear rights grant?}
+ D -->|No| X[Reject / Needs permission]
+ D -->|Yes| E{Covers MANABI intended use?}
+ E -->|No| X
+ E -->|Yes| F{Need download, re-host, edit, translate?}
+ F -->|Yes| G{Each right explicitly granted?}
+ G -->|No| H[Embed-only or request permission]
+ G -->|Yes| I[Check third-party content]
+ F -->|No| I
+ I --> J{Third-party rights resolved?}
+ J -->|No| X
+ J -->|Yes| K[Record attribution and obligations]
+ K --> L[Approve specified use]

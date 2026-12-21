@@ -1,0 +1,12 @@
+# Acceptance Checklist
+- [ ] MANABI shell and momiji visual identity retained.
+- [ ] Choukai has six categories; JLPT Listening absent.
+- [ ] Audio and video lessons work.
+- [ ] Transcript, furigana, translation, vocabulary, segments and quiz supported where available.
+- [ ] Introduce to Japanese uses actual course/module/lesson records.
+- [ ] Backend, AI Worker, extraction, transcription, segmentation, queue, callback, storage and document-import backend retained.
+- [ ] Student cannot upload/edit/delete/publish/download/export or access Question Bank/Media Library.
+- [ ] Teacher/Official scope enforced server-side.
+- [ ] External media has exact license evidence and attribution.
+- [ ] Embed-only sources are not downloaded or re-hosted.
+- [ ] Responsive, keyboard, loading, empty and error states verified.
