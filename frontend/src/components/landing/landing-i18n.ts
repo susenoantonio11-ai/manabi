@@ -47,7 +47,7 @@ const id = {
     title: "Belajar Bahasa Jepang Lebih Mudah, Terarah, dan",
     accent: "Didampingi.",
     sub: "Platform belajar bahasa Jepang yang lengkap, interaktif, dan didukung oleh マナビ先生 serta Tim Sensei untuk pengalaman belajar yang lebih optimal.",
-    start: "Mulai Belajar Gratis",
+    start: "Mulai Perjalanan Belajar",
     guide: "Lihat Panduan",
     alt: "Pemandangan taman Jepang musim gugur: daun momiji, sungai, jembatan kayu, dan pegunungan",
   },
@@ -130,7 +130,7 @@ const id = {
   cta: {
     title: "Mulai Perjalanan Belajar Bahasa Jepang Bersama MANABI",
     body: "Wujudkan impian Anda, dari belajar, ujian, hingga persiapan karier di Jepang.",
-    button: "Mulai Belajar Gratis",
+    button: "Mulai Perjalanan Belajar",
   },
   footer: {
     programs: "Program Belajar",
@@ -191,7 +191,7 @@ const en: LandingText = {
     title: "Learn Japanese the Easy, Focused, and",
     accent: "Guided Way.",
     sub: "A complete, interactive Japanese learning platform supported by マナビ先生 and the Sensei Team for a better learning experience.",
-    start: "Start Learning for Free",
+    start: "Start Your Learning Journey",
     guide: "View Guide",
     alt: "Autumn Japanese garden: momiji leaves, a river, a wooden bridge, and mountains",
   },
@@ -274,7 +274,7 @@ const en: LandingText = {
   cta: {
     title: "Start Your Japanese Learning Journey with MANABI",
     body: "Reach your goals, from learning and exams to preparing for a career in Japan.",
-    button: "Start Learning for Free",
+    button: "Start Your Learning Journey",
   },
   footer: {
     programs: "Learning Programs",
@@ -333,7 +333,7 @@ const ja: LandingText = {
     title: "やさしく、目標に向かって、",
     accent: "寄り添う日本語学習。",
     sub: "マナビ先生と先生チームがサポートする、充実したインタラクティブな日本語学習プラットフォームです。",
-    start: "無料で学習を始める",
+    start: "学びの旅を始める",
     guide: "ガイドを見る",
     alt: "秋の日本庭園：もみじ、川、木の橋、山々",
   },
@@ -416,7 +416,7 @@ const ja: LandingText = {
   cta: {
     title: "MANABIで日本語学習の旅を始めよう",
     body: "学習から試験、日本でのキャリア準備まで、あなたの夢をかなえましょう。",
-    button: "無料で学習を始める",
+    button: "学びの旅を始める",
   },
   footer: {
     programs: "学習プログラム",

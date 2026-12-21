@@ -36,3 +36,10 @@ Permintaan user 2026-12-21 (paket `~/Downloads/MANABI_LandingPage_Complete_Packa
 - Semua teks landing ada di `components/landing/landing-i18n.ts` (id, en, ja) dan dibaca lewat `useLandingText()` dari provider bahasa global (`AuthI18nProvider`, localStorage `manabi.locale`), jadi pilihan bahasa sama dengan login, register, dan seluruh aplikasi.
 - Pemilih bahasa ada di header (ID/EN/JA) dan footer. Landing memakai default `id` bila pengunjung belum pernah memilih (prop `defaultLocale`); saat klik Masuk/Daftar/Mulai Belajar, bahasa aktif disimpan supaya halaman berikutnya sama.
 - Nama program: `COURSE_LABEL_*` untuk id/en, `COURSE_LABEL_*_JA` untuk ja (rule 24).
+
+## Revisi 4 (user 2026-12-21)
+
+- Kartu CTA diganti banner user "Autumn Journey Through Japan" (`public/landing/autumn-journey-{1085,1600,2170}.webp`), utuh tanpa crop, maksimal 1085 px, seluruh banner menaut ke /register. Di HP pesan dan tombolnya ditampilkan lagi di bawah banner karena teks di gambar terlalu kecil.
+- Foto hero kini di dalam garis konten: tepi kanan sejajar kartu di bawahnya, lebar 64% konten.
+- Tombol utama: "Mulai Perjalanan Belajar" / "Start Your Learning Journey" / 学びの旅を始める.
+- Dekorasi footer (gunung, torii, pagoda, pohon) dihapus; footer putih bersih dengan garis tipis.
