@@ -1,0 +1,22 @@
+:root {
+  --manabi-red: #c91f24; --manabi-red-dark: #991b1f;
+  --manabi-ink: #241b19; --manabi-muted: #756b67;
+  --manabi-cream: #fffaf6; --manabi-line: #eee3de;
+  --manabi-soft: #fff0ed; --manabi-radius: 16px;
+}
+.manabi-class-toolbar { display:flex; align-items:center; gap:12px; padding:12px;
+  border:1px solid var(--manabi-line); border-radius:var(--manabi-radius); background:#fff; }
+.manabi-class-toolbar nav { display:flex; gap:8px; flex:1; flex-wrap:wrap; }
+.manabi-class-toolbar button { border:1px solid var(--manabi-line); border-radius:999px;
+  padding:10px 16px; background:#fff; color:var(--manabi-ink); font-weight:600; }
+.manabi-class-toolbar .manabi-primary { background:var(--manabi-red); color:#fff; border-color:var(--manabi-red); }
+.kanji-lesson-grid { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(220px,.8fr);
+  gap:16px; }
+.kanji-stroke-video { grid-column:1/-1; }
+.kanji-lesson-grid section { background:#fff; border:1px solid var(--manabi-line);
+  border-radius:var(--manabi-radius); padding:18px; }
+.kanji-lesson-grid h2 { color:var(--manabi-red-dark); margin:0 0 12px; }
+@media (max-width:800px) {
+  .manabi-class-toolbar { align-items:stretch; flex-direction:column; }
+  .kanji-lesson-grid { grid-template-columns:1fr; }
+}

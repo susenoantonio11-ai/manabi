@@ -48,3 +48,11 @@ Daftar transformasi data ada di `validation_report.md`.
 - Terjemahan Indonesia dari Tatoeba. File ekspor Tatoeba ada, tetapi belum bisa diunduh dari lingkungan build (situs memakai
   pemeriksaan bot). Bisa ditambahkan nanti dari `downloads.tatoeba.org/exports/per_language/ind/`.
 - Mnemonic Kanji alive (tidak termasuk lisensi CC BY) dan data WaniKani.
+
+## Asal-usul Kanji (2026-12-21)
+
+| Data | Sumber | Lisensi | Cara ambil |
+|---|---|---|---|
+| `backend/app/data/kanji_origin.json` | English Wiktionary, bagian "Glyph origin" (Japanese, Chinese, Translingual) | CC BY-SA 4.0 | `https://en.wiktionary.org/wiki/<kanji>?action=render`, nomor revisi dari komentar HTML, jeda antar permintaan, lihat `backend/scripts/data_build/fetch_kanji_origin.py` |
+
+Tidak dipakai karena lisensi: WaniKani, Kanji alive (mnemonic), situs etimologi komersial.

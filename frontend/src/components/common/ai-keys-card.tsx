@@ -71,6 +71,7 @@ const PURPOSE: Record<string, string> = {
   kanji_translate: "Terjemahan kanji",
   reader_translate: "Kelas Slide: terjemahan per kalimat",
   reader_explain: "Kelas Slide: Comprehensive Explanation",
+  kanji_origin: "Kanji Learning: terjemahan asal-usul kanji",
 };
 type KeysOut = z.infer<typeof keysOut>;
 type Provider = "gemini" | "anthropic" | "openai";

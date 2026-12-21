@@ -162,6 +162,10 @@ def mock_for(schema, user_content: str):
         return AssistResult(category="grammar", question_type="fill_blank", difficulty=3,
                             translation_id="[MOCK] Terjemahan.", explanation_id="[MOCK] Penjelasan.",
                             suggested_position=1, issues=[], grammar_patterns=["〜ものの"])
+    from app.ai.kanji_origin import KanjiOriginTranslation
+    if schema is KanjiOriginTranslation:
+        body = user_content.split("<origin>", 1)[-1].split("</origin>", 1)[0].strip()
+        return KanjiOriginTranslation(text=f"[MOCK] Terjemahan asal-usul: {body[:200]}")
     if schema is TutorReply:
         last = user_content.rsplit("<student>", 1)[-1].split("</student>", 1)[0].strip()
         return TutorReply(reply=f"[MOCK] Kamu bertanya: {last[:200]}")

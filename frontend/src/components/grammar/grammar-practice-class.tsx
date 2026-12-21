@@ -84,7 +84,36 @@ function groupItems(items: SessionItem[]): Group[] {
   return out;
 }
 
-export function GrammarPracticeClass() {
+/** Konfigurasi kelas latihan per modul Studio (Grammar, Kanji). Mesin sesi dan tampilan sama, hanya kategori dan teks. */
+export type PracticeClassConfig = {
+  category: "grammar" | "kanji";
+  ns: "grammarEco" | "kanjiEco";
+  base: string; // hub modul, mis. /grammar
+  hubLabel: string; // breadcrumb hub, mis. "Grammar (文法)"
+  name: string; // "Grammar" | "Kanji"
+  titleJa: string;
+  jftHref: string;
+  testPrefix: string;
+  /** Latihan pengganti saat belum ada materi (Kanji: kuis modul di Kanji Learning). */
+  drillHref?: string;
+  readLevel: (fallback?: boolean) => DokkaiLevel | null;
+  saveLevel: (l: DokkaiLevel) => void;
+};
+
+export const GRAMMAR_PRACTICE: PracticeClassConfig = {
+  category: "grammar",
+  ns: "grammarEco",
+  base: "/grammar",
+  hubLabel: "Grammar (文法)",
+  name: "Grammar",
+  titleJa: "文法",
+  jftHref: "/course/jft/grammar",
+  testPrefix: "grammar",
+  readLevel: (f) => readSavedLevel(f) as DokkaiLevel | null,
+  saveLevel: (l) => saveLevel(l as never),
+};
+
+export function GrammarPracticeClass({ cfg = GRAMMAR_PRACTICE }: { cfg?: PracticeClassConfig } = {}) {
   const { t } = useI18n();
   const { user } = useAuth();
   const router = useRouter();
@@ -110,9 +139,9 @@ export function GrammarPracticeClass() {
   const [saved, setSaved] = useState<DokkaiLevel | null>(null);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- level tersimpan dibaca setelah hydration
-    setSaved(readSavedLevel(false));
-  }, []);
-  const all = useCategoryMaterials(0, "grammar");
+    setSaved(cfg.readLevel(false));
+  }, [cfg]);
+  const all = useCategoryMaterials(0, cfg.category);
   // Kategori JFT (user 2026-12-20): materi 読解 nyata yang judul/foldernya memuat "JFT" (JFT-Basic setara A2).
   const isJft = params.get("level") === "jft";
   const jftMaterials = useMemo(
@@ -155,7 +184,7 @@ export function GrammarPracticeClass() {
     let alive = true;
     const body = {
       level,
-      categories: ["grammar"],
+      categories: [cfg.category],
       mode: "learning",
       restart: restartTick > 0,
       material_ids: materialId
@@ -238,7 +267,7 @@ export function GrammarPracticeClass() {
   }
 
   const pickLevel = (l: number | "jft") => {
-    if (l !== "jft") saveLevel(l as DokkaiLevel);
+    if (l !== "jft") cfg.saveLevel(l as DokkaiLevel);
     setParam({ level: String(l), material: null, q: null });
   };
 
@@ -250,17 +279,17 @@ export function GrammarPracticeClass() {
   const lvl = isJft ? "JFT" : level ? `N${level}` : "";
 
   const materialsList = (
-    <div className="mcl-drawer-stack" data-testid="grammar-practice-materials">
+    <div className="mcl-drawer-stack" data-testid={`${cfg.testPrefix}-practice-materials`}>
       {!all ? (
         <div className="dk-skeleton h-16" />
       ) : levelMaterials.length === 0 ? (
-        <p className="mcl-note">{t(k("grammarEco.emptyLevel"), { level: lvl })}</p>
+        <p className="mcl-note">{t(k(`${cfg.ns}.emptyLevel`), { level: lvl })}</p>
       ) : (
         <ul className="mcl-materials">
           {levelMaterials.map((m) => (
             <li key={m.id}>
               <Link
-                href={`/grammar/practice?level=${isJft ? "jft" : m.level}&material=${m.id}`}
+                href={`${cfg.base}/practice?level=${isJft ? "jft" : m.level}&material=${m.id}`}
               >
                 <FileText className="size-4" aria-hidden />
                 <span>{m.title}</span>
@@ -284,12 +313,12 @@ export function GrammarPracticeClass() {
   );
 
   const suggestions = [
-    t(k("grammarEco.pAsk1")),
-    t(k("grammarEco.pAsk2")),
-    t(k("grammarEco.pAsk3")),
-    t(k("grammarEco.pAsk4")),
+    t(k(`${cfg.ns}.pAsk1`)),
+    t(k(`${cfg.ns}.pAsk2`)),
+    t(k(`${cfg.ns}.pAsk3`)),
+    t(k(`${cfg.ns}.pAsk4`)),
   ];
-  const chatContext = `Grammar Practice ${isJft ? "JFT" : `JLPT ${lvl}`}`;
+  const chatContext = `${cfg.name} Practice ${isJft ? "JFT" : `JLPT ${lvl}`}`;
 
   const tools: ClassTool[] = [
     {
@@ -360,10 +389,10 @@ export function GrammarPracticeClass() {
   ];
 
   const roadmap = (
-    <div data-testid="grammar-practice-roadmap">
+    <div data-testid={`${cfg.testPrefix}-practice-roadmap`}>
       <div className="mcl-foundation">
-        <strong>Grammar {lvl}</strong>
-        <span>{material ? material.title : t(k("grammarEco.allMaterials"))}</span>
+        <strong>{cfg.name} {lvl}</strong>
+        <span>{material ? material.title : t(k(`${cfg.ns}.allMaterials`))}</span>
         <div
           className="dk-roadmap-levels"
           role="radiogroup"
@@ -377,7 +406,7 @@ export function GrammarPracticeClass() {
               aria-checked={!isJft && level === l}
               className={`dk-level is-sm${!isJft && level === l ? " is-on" : ""}`}
               onClick={() => pickLevel(l)}
-              data-testid={`grammar-class-level-${l}`}
+              data-testid={`${cfg.testPrefix}-class-level-${l}`}
             >
               N{l}
             </button>
@@ -388,7 +417,7 @@ export function GrammarPracticeClass() {
             aria-checked={isJft}
             className={`dk-level is-sm${isJft ? " is-on" : ""}`}
             onClick={() => pickLevel("jft")}
-            data-testid="grammar-class-level-jft"
+            data-testid={`${cfg.testPrefix}-class-level-jft`}
           >
             JFT
           </button>
@@ -403,12 +432,12 @@ export function GrammarPracticeClass() {
           <RoadmapSource
             key={src.key}
             title={src.title ?? t(k("dokkai.otherSource"))}
-            meta={t(k("grammarEco.sourceMeta"), { sets: src.items.length, done: doneQ, total: qs.length })}
+            meta={t(k(`${cfg.ns}.sourceMeta`), { sets: src.items.length, done: doneQ, total: qs.length })}
             done={doneQ === qs.length}
             current={isCurrentSrc}
             open={srcIsOpen}
             onToggle={() => setSrcOpen((o) => ({ ...o, [src.key]: !srcIsOpen }))}
-            testId={`grammar-source-${si + 1}`}
+            testId={`${cfg.testPrefix}-source-${si + 1}`}
           >
             {src.items.map((g) => {
         const done = g.items.every((x) => x.answer?.selected_option_id);
@@ -421,7 +450,7 @@ export function GrammarPracticeClass() {
               className={`mcl-module mcl-group-toggle is-nested${current ? " is-current" : ""}`}
               aria-expanded={open}
               onClick={() => setExpanded((e) => ({ ...e, [g.index]: !open }))}
-              data-testid={`grammar-set-${g.index}`}
+              data-testid={`${cfg.testPrefix}-set-${g.index}`}
             >
               <span className={`mcl-status${done ? " is-done" : ""}`}>
                 {done ? (
@@ -431,8 +460,8 @@ export function GrammarPracticeClass() {
                 )}
               </span>
               <div>
-                <b>{t(k("grammarEco.setN"), { n: g.index })}</b>
-                <small>{t(k("grammarEco.questionsInSet"), { n: g.items.length })}</small>
+                <b>{t(k(`${cfg.ns}.setN`), { n: g.index })}</b>
+                <small>{t(k(`${cfg.ns}.questionsInSet`), { n: g.items.length })}</small>
               </div>
               <ChevronRight className="mcl-chev size-4" aria-hidden />
             </button>
@@ -447,7 +476,7 @@ export function GrammarPracticeClass() {
                 aria-current={
                   x.position === item?.position ? "step" : undefined
                 }
-                data-testid={`grammar-q-${x.position}`}
+                data-testid={`${cfg.testPrefix}-q-${x.position}`}
               >
                 {x.answer?.selected_option_id ? (
                   x.answer.is_correct === false ? (
@@ -485,7 +514,7 @@ export function GrammarPracticeClass() {
     ) : (
       <div
         className="dk-class-empty"
-        data-testid="grammar-practice-empty"
+        data-testid={`${cfg.testPrefix}-practice-empty`}
         role="status"
       >
         <DokkaiImg name="library" className="dk-class-empty__img" />
@@ -493,25 +522,30 @@ export function GrammarPracticeClass() {
           <b>
             {sess?.error === "failed"
               ? t("reading.errorTitle")
-              : t(k("grammarEco.classEmptyTitle"), { level: lvl })}
+              : t(k(`${cfg.ns}.classEmptyTitle`), { level: lvl })}
           </b>
           <p>
             {sess?.error === "failed"
               ? t("reading.errorBody")
-              : t("reading.emptyBody")}
+              : t(k(`${cfg.ns}.emptyLevel`), { level: lvl })}
           </p>
           {isJft && sess?.error !== "failed" && (
-            <p data-testid="grammar-jft-empty">{t(k("grammarEco.jftEmpty"))}</p>
+            <p data-testid={`${cfg.testPrefix}-jft-empty`}>{t(k(`${cfg.ns}.jftEmpty`))}</p>
           )}
           <div className="mcl-actions">
-            <Link href="/grammar" className="mcl-outline-btn">
+            <Link href={cfg.base} className="mcl-outline-btn">
               <BookOpenText className="size-4" aria-hidden />{" "}
-              {t(k("grammarEco.backHub"))}
+              {t(k(`${cfg.ns}.backHub`))}
             </Link>
+            {cfg.drillHref && !isJft && (
+              <Link href={`${cfg.drillHref}${level ? `&level=${level}` : ""}`} className="mcl-outline-btn" data-testid={`${cfg.testPrefix}-empty-drill`}>
+                <BookOpenText className="size-4" aria-hidden /> {t(k(`${cfg.ns}.drillTitle`))}
+              </Link>
+            )}
             {isJft && (
-              <Link href="/course/jft/grammar" className="mcl-outline-btn">
+              <Link href={cfg.jftHref} className="mcl-outline-btn">
                 <BookOpenText className="size-4" aria-hidden />{" "}
-                {t(k("grammarEco.openJft"))}
+                {t(k(`${cfg.ns}.openJft`))}
               </Link>
             )}
           </div>
@@ -538,7 +572,7 @@ export function GrammarPracticeClass() {
         disabled={item.position >= total}
         onClick={() => go(item.position + 1)}
         aria-label={t(k("dokkai.next"))}
-        data-testid="grammar-next"
+        data-testid={`${cfg.testPrefix}-next`}
       >
         <ChevronRight className="size-4" aria-hidden />
       </button>
@@ -553,7 +587,7 @@ export function GrammarPracticeClass() {
         <div className="dk-practice__main">
           <div className="dk-practice__head">
             <h3>
-              {t(k("grammarEco.setN"), { n: group?.index ?? 1 })}{" "}
+              {t(k(`${cfg.ns}.setN`), { n: group?.index ?? 1 })}{" "}
               <span className="dk-tag">{isJft ? "JFT-Basic" : lvl}</span>
             </h3>
             {nav}
@@ -563,7 +597,7 @@ export function GrammarPracticeClass() {
               <span className="gr-sec__icon" aria-hidden>
                 <ClipboardList className="size-4" />
               </span>
-              {t(k("grammarEco.question"))}
+              {t(k(`${cfg.ns}.question`))}
             </h3>
             {item.prompt_ja && (
               <p className="gr-question-head__prompt" lang="ja">
@@ -575,7 +609,7 @@ export function GrammarPracticeClass() {
             <article
               className="dk-passage"
               lang="ja"
-              data-testid="grammar-passage"
+              data-testid={`${cfg.testPrefix}-passage`}
             >
               {item.passage_ja}
             </article>
@@ -612,7 +646,7 @@ export function GrammarPracticeClass() {
     ) : (
       <div className="dk-slide">
         <div className="dk-practice__head">
-          <h3>{t(k("grammarEco.setN"), { n: group?.index ?? 1 })}</h3>
+          <h3>{t(k(`${cfg.ns}.setN`), { n: group?.index ?? 1 })}</h3>
           {nav}
         </div>
         <SlideReader
@@ -623,7 +657,7 @@ export function GrammarPracticeClass() {
     );
 
   const practiceTab = (
-    <div className="dk-summary" data-testid="grammar-summary">
+    <div className="dk-summary" data-testid={`${cfg.testPrefix}-summary`}>
       {!session ? (
         empty
       ) : (
@@ -661,7 +695,7 @@ export function GrammarPracticeClass() {
                 <BookOpenText className="size-5" aria-hidden />
               </span>
               <div>
-                <small>{t(k("grammarEco.statSets"))}</small>
+                <small>{t(k(`${cfg.ns}.statSets`))}</small>
                 <b>{groups.length}</b>
               </div>
             </article>
@@ -684,13 +718,13 @@ export function GrammarPracticeClass() {
                 setRestartTick((n) => n + 1);
                 setParam({ q: null, tab: "class" });
               }}
-              data-testid="grammar-restart"
+              data-testid={`${cfg.testPrefix}-restart`}
             >
               <RotateCcw className="size-4" aria-hidden />{" "}
               {t(k("dokkai.restart"))}
             </button>
             <Link
-              href={`/practice?level=${level ?? ""}&cats=grammar&mode=exam`}
+              href={`/practice?level=${level ?? ""}&cats=${cfg.category}&mode=exam`}
               className="mcl-outline-btn"
             >
               {t(k("dokkai.examMode"))}
@@ -714,23 +748,23 @@ export function GrammarPracticeClass() {
 
   return (
     <ClassShell
-      backFallback="/grammar"
+      backFallback={cfg.base}
       crumbs={[
         { label: "Learning Center", href: "/practice" },
-        { label: "Grammar (文法)", href: "/grammar" },
-        { label: "Grammar Practice" },
+        { label: cfg.hubLabel, href: cfg.base },
+        { label: `${cfg.name} Practice` },
         { label: `Class ${lvl}` },
       ]}
-      eyebrow={isJft ? "MANABI GRAMMAR · JFT-BASIC" : `MANABI GRAMMAR · JLPT ${lvl}`}
-      title={`${t(k("grammarEco.practiceClassTitle"))} ${isJft ? "– JFT" : lvl ? `– JLPT ${lvl}` : ""}`}
-      titleJa="文法"
+      eyebrow={isJft ? `MANABI ${cfg.name.toUpperCase()} · JFT-BASIC` : `MANABI ${cfg.name.toUpperCase()} · JLPT ${lvl}`}
+      title={`${t(k(`${cfg.ns}.practiceClassTitle`))} ${isJft ? "– JFT" : lvl ? `– JLPT ${lvl}` : ""}`}
+      titleJa={cfg.titleJa}
       subtitle={
         <>
-          {t(k("grammarEco.practiceSub"))}
+          {t(k(`${cfg.ns}.practiceSub`))}
           {group && (
             <>
               <span className="mcl-sep">|</span>
-              {t(k("grammarEco.setN"), { n: group.index })}
+              {t(k(`${cfg.ns}.setN`), { n: group.index })}
             </>
           )}
         </>
@@ -742,7 +776,7 @@ export function GrammarPracticeClass() {
       onTab={(id) => setParam({ tab: id })}
       tools={tools}
       canAddMaterial={user?.role === "admin"}
-      addMaterialHref={addMaterialHref({ program: "jlpt", course: "grammar", cls: level ? `n${level}` : "n5" })}
+      addMaterialHref={addMaterialHref({ program: "jlpt", course: cfg.category, cls: level ? `n${level}` : "n5" })}
       collectModule="practice"
     />
   );

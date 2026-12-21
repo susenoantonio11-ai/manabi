@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Bookmark, BookOpen, ExternalLink, Info, Languages, PenLine, Sparkles, Volume2, X } from "lucide-react";
 import { StrokeOrder } from "@/components/cards/stroke-order";
+import { KanjiOrigin } from "./kanji-origin";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api";
@@ -263,6 +264,10 @@ export function KanjiDetailPanel({ char, onClose, className }: { char: string; o
           </p>
         )}
       </Section>
+
+      <div className="mcl-scope gr-scope rounded-2xl border border-[#f1d6cb]/80 bg-white/70 p-3 dark:border-white/10 dark:bg-white/5">
+        <KanjiOrigin char={k.character} compact />
+      </div>
 
       <Section icon={<BookOpen className="size-4" />} title={tx("kj.contoh_kata_length", { length: k.words.length })} testid="detail-words">
         {k.words.length ? (

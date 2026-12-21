@@ -171,3 +171,54 @@ class QuizOut(BaseModel):
 class StudyListOut(BaseModel):
     items: list[KanjiDetailOut]
     total_due: int
+
+
+# ------------------------------------------------------------------ modul 50 kanji dan asal-usul kanji
+
+class OriginPart(BaseModel):
+    character: str
+    text: str
+    section: str  # bagian Wiktionary asal teks: Japanese | Chinese | Translingual
+    revision_id: int
+    url: str
+
+
+class KanjiOriginOut(BaseModel):
+    """Asal-usul bentuk kanji dari bagian "Glyph origin" Wiktionary, teks asli tanpa diubah isinya."""
+    main: OriginPart | None  # teks di halaman kanji ini
+    variant: OriginPart | None  # bentuk lama/varian (mis. 學 untuk 学) bila halaman ini merujuk ke sana
+    references: list[str]
+    license: str
+    source_name: str
+    changes: str
+    retrieved_on: str
+
+
+class OriginTranslateOut(BaseModel):
+    main: str | None
+    variant: str | None
+    lang: str
+    ai: bool = True
+
+
+class ModuleSummary(BaseModel):
+    number: int
+    levels: list[int]  # level yang tercakup, mis. [5, 4]
+    size: int
+    preview: list[str]  # 10 kanji pertama
+    chars: str  # semua kanji modul berurutan (untuk mencari modul sebuah kanji)
+    mastered: int
+    learning: int
+    review: int
+
+
+class ModuleList(BaseModel):
+    module_size: int
+    total: int
+    modules: list[ModuleSummary]
+    order_note: str
+
+
+class ModuleDetail(ModuleSummary):
+    items: list[KanjiCard]
+    with_origin: list[str]  # kanji di modul ini yang punya data asal-usul
