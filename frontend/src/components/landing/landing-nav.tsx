@@ -4,9 +4,12 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, Globe, House, Menu, Search, X } from "lucide-react";
 import { ManabiLogo } from "@/components/brand/manabi-logo";
+import { AUTH_LOCALE_LABELS, AUTH_LOCALES } from "@/lib/i18n/auth-i18n";
 import { ALL_LINKS, LANDING_MENU } from "./landing-menu";
+import { useLandingText } from "./use-landing-text";
 
 export function LandingNav() {
+  const { T, locale, setLocale } = useLandingText();
   const [mobile, setMobile] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [q, setQ] = useState("");
@@ -32,52 +35,53 @@ export function LandingNav() {
 
   const results = useMemo(() => {
     const t = q.trim().toLowerCase();
-    return t ? ALL_LINKS.filter((l) => l.label.toLowerCase().includes(t)) : ALL_LINKS;
-  }, [q]);
+    const list = ALL_LINKS.map((l) => ({ href: l.href, label: T.links[l.key] }));
+    return t ? list.filter((l) => l.label.toLowerCase().includes(t)) : list;
+  }, [q, T]);
 
   return (
     <header className="lp-header" data-testid="lp-header">
       <div className="lp-wrap lp-header-row" ref={ref}>
         <ManabiLogo size="sm" tagline href="/" className="lp-logo" testId="lp-logo" />
-        <nav className="lp-nav" aria-label="Navigasi utama">
+        <nav className="lp-nav" aria-label={T.nav.aria}>
           {LANDING_MENU.map((m, i) =>
             m.children ? (
-              <div key={m.label} className="lp-dd">
+              <div key={m.key} className="lp-dd">
                 <button
                   type="button"
                   className="lp-nav-item"
-                  aria-expanded={open === m.label}
+                  aria-expanded={open === m.key}
                   aria-haspopup="true"
-                  onClick={() => setOpen(open === m.label ? null : m.label)}
+                  onClick={() => setOpen(open === m.key ? null : m.key)}
                 >
-                  {m.label} <ChevronDown className="size-4" aria-hidden />
+                  {T.nav[m.key]} <ChevronDown className="size-4" aria-hidden />
                 </button>
-                {open === m.label && (
+                {open === m.key && (
                   <div className="lp-dd-menu" role="menu">
                     {m.children.map((c) => (
                       <Link key={c.href} href={c.href} role="menuitem" onClick={() => setOpen(null)}>
-                        {c.label}
+                        {T.links[c.key]}
                       </Link>
                     ))}
                   </div>
                 )}
               </div>
             ) : (
-              <a key={m.label} href={m.href} className={i === 0 ? "lp-nav-item is-active" : "lp-nav-item"} aria-current={i === 0 ? "page" : undefined}>
+              <a key={m.key} href={m.href} className={i === 0 ? "lp-nav-item is-active" : "lp-nav-item"} aria-current={i === 0 ? "page" : undefined}>
                 {i === 0 && <House className="size-4" aria-hidden />}
-                {m.label}
+                {T.nav[m.key]}
               </a>
             ),
           )}
         </nav>
         <div className="lp-header-actions">
           <div className="lp-dd">
-            <button type="button" className="lp-icon-btn" aria-label="Cari program" aria-expanded={open === "search"} onClick={() => setOpen(open === "search" ? null : "search")}>
+            <button type="button" className="lp-icon-btn" aria-label={T.nav.search} aria-expanded={open === "search"} onClick={() => setOpen(open === "search" ? null : "search")}>
               <Search className="size-5" aria-hidden />
             </button>
             {open === "search" && (
-              <div className="lp-dd-menu is-right lp-search" role="dialog" aria-label="Cari program">
-                <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari program atau fitur" aria-label="Kata kunci" />
+              <div className="lp-dd-menu is-right lp-search" role="dialog" aria-label={T.nav.search}>
+                <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={T.nav.searchPlaceholder} aria-label={T.nav.searchKeyword} />
                 {results.length ? (
                   results.map((r) => (
                     <Link key={r.href + r.label} href={r.href} onClick={() => setOpen(null)}>
@@ -85,35 +89,56 @@ export function LandingNav() {
                     </Link>
                   ))
                 ) : (
-                  <p className="lp-search-empty">Tidak ada hasil.</p>
+                  <p className="lp-search-empty">{T.nav.noResult}</p>
                 )}
               </div>
             )}
           </div>
           <div className="lp-dd lp-lang">
-            <button type="button" className="lp-icon-btn is-wide" aria-label="Bahasa: Indonesia" aria-expanded={open === "lang"} onClick={() => setOpen(open === "lang" ? null : "lang")}>
-              <Globe className="size-5" aria-hidden /> ID <ChevronDown className="size-4" aria-hidden />
+            <button
+              type="button"
+              className="lp-icon-btn is-wide"
+              aria-label={`${T.nav.language}: ${AUTH_LOCALE_LABELS[locale]}`}
+              aria-expanded={open === "lang"}
+              onClick={() => setOpen(open === "lang" ? null : "lang")}
+              data-testid="lp-lang"
+            >
+              <Globe className="size-5" aria-hidden /> {locale.toUpperCase()} <ChevronDown className="size-4" aria-hidden />
             </button>
             {open === "lang" && (
               <div className="lp-dd-menu is-right" role="menu">
-                <span className="lp-dd-static is-on">Indonesia</span>
-                <span className="lp-dd-static">English (segera)</span>
-                <span className="lp-dd-static">日本語 (segera)</span>
+                {AUTH_LOCALES.map((l) => (
+                  <button
+                    key={l}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={locale === l}
+                    lang={l}
+                    className={locale === l ? "lp-dd-option is-on" : "lp-dd-option"}
+                    onClick={() => {
+                      setLocale(l);
+                      setOpen(null);
+                    }}
+                    data-testid={`lp-lang-${l}`}
+                  >
+                    {AUTH_LOCALE_LABELS[l]}
+                  </button>
+                ))}
               </div>
             )}
           </div>
-          <Link href="/login" className="lp-btn lp-btn-outline lp-btn-sm lp-hide-sm" data-testid="lp-login">
-            Masuk
+          <Link href="/login" className="lp-btn lp-btn-outline lp-btn-sm lp-hide-sm" data-testid="lp-login" onClick={() => setLocale(locale)}>
+            {T.nav.login}
           </Link>
-          <Link href="/register" className="lp-btn lp-btn-red lp-btn-sm" data-testid="lp-register">
-            Daftar
+          <Link href="/register" className="lp-btn lp-btn-red lp-btn-sm" data-testid="lp-register" onClick={() => setLocale(locale)}>
+            {T.nav.register}
           </Link>
           <button
             type="button"
             className="lp-menu-btn"
             aria-expanded={mobile}
             aria-controls="lp-mobile-nav"
-            aria-label={mobile ? "Tutup menu" : "Buka menu"}
+            aria-label={mobile ? T.nav.closeMenu : T.nav.openMenu}
             onClick={() => setMobile((v) => !v)}
           >
             {mobile ? <X className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />}
@@ -121,25 +146,31 @@ export function LandingNav() {
         </div>
       </div>
       {mobile && (
-        <nav id="lp-mobile-nav" className="lp-mobile-nav" aria-label="Navigasi utama (seluler)">
+        <nav id="lp-mobile-nav" className="lp-mobile-nav" aria-label={T.nav.ariaMobile}>
           {LANDING_MENU.map((m) =>
             m.children ? (
-              <details key={m.label}>
-                <summary>{m.label}</summary>
+              <details key={m.key}>
+                <summary>{T.nav[m.key]}</summary>
                 {m.children.map((c) => (
                   <Link key={c.href} href={c.href} onClick={() => setMobile(false)}>
-                    {c.label}
+                    {T.links[c.key]}
                   </Link>
                 ))}
               </details>
             ) : (
-              <a key={m.label} href={m.href} onClick={() => setMobile(false)}>
-                {m.label}
+              <a key={m.key} href={m.href} onClick={() => setMobile(false)}>
+                {T.nav[m.key]}
               </a>
             ),
           )}
-          <Link href="/login" onClick={() => setMobile(false)}>
-            Masuk
+          <Link
+            href="/login"
+            onClick={() => {
+              setLocale(locale);
+              setMobile(false);
+            }}
+          >
+            {T.nav.login}
           </Link>
         </nav>
       )}

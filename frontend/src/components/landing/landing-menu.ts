@@ -1,46 +1,47 @@
-// Data menu landing page (dipakai header klien dan footer server).
-import { COURSE_LABEL_JFT, COURSE_LABEL_JLPT } from "@/lib/course-labels";
+// Data menu landing page (dipakai header dan footer). Label diambil dari LANDING_TEXT[locale] lewat key.
+import type { LandingText } from "./landing-i18n";
 
-export type NavLink = { href: string; label: string };
-export type NavItem = { label: string; href?: string; children?: NavLink[] };
+export type LinkKey = keyof LandingText["links"];
+export type NavKey = "home" | "program" | "exam" | "materials" | "features" | "community";
+export type NavLink = { href: string; key: LinkKey };
+export type NavItem = { key: NavKey; href?: string; children?: NavLink[] };
 
 /** Menu landing page (mockup user): Beranda, Program ▾, Simulasi Ujian, Materi ▾, Fitur ▾, Komunitas. Semua tautan ke route asli. */
 export const LANDING_MENU: NavItem[] = [
-  { label: "Beranda", href: "#beranda" },
+  { key: "home", href: "#beranda" },
   {
-    label: "Program",
+    key: "program",
     children: [
-      { href: "/kanji", label: "Kanji Program" },
-      { href: "/grammar", label: "Grammar Program" },
-      { href: "/library/vocabulary", label: "Vocabulary Program" },
-      { href: "/practice/reading", label: "Reading Program" },
-      { href: "/practice/choukai", label: "Choukai Program" },
+      { href: "/kanji", key: "kanji" },
+      { href: "/grammar", key: "grammar" },
+      { href: "/library/vocabulary", key: "vocab" },
+      { href: "/practice/reading", key: "reading" },
+      { href: "/practice/choukai", key: "choukai" },
     ],
   },
-  { label: "Simulasi Ujian", href: "#simulasi" },
+  { key: "exam", href: "#simulasi" },
   {
-    label: "Materi",
+    key: "materials",
     children: [
-      { href: "/course", label: "Course" },
-      { href: "/course/introduce-to-japanese", label: "Introduce to Japanese" },
-      { href: "/course/jlpt", label: COURSE_LABEL_JLPT },
-      { href: "/course/jft", label: COURSE_LABEL_JFT },
-      { href: "/library/kanji", label: "Kanji Library" },
-      { href: "/grammar/library", label: "Grammar Library" },
+      { href: "/course", key: "course" },
+      { href: "/course/introduce-to-japanese", key: "intro" },
+      { href: "/course/jlpt", key: "jlpt" },
+      { href: "/course/jft", key: "jft" },
+      { href: "/library/kanji", key: "kanjiLib" },
+      { href: "/grammar/library", key: "grammarLib" },
     ],
   },
   {
-    label: "Fitur",
+    key: "features",
     children: [
-      { href: "/mock-exam", label: "Simulasi Ujian" },
-      { href: "/planner", label: "Study Planner" },
-      { href: "/analytics", label: "Analitik Belajar" },
-      { href: "/practice", label: "Bank Soal Latihan" },
-      { href: "/tutor", label: "マナビ先生 (AI Assistant)" },
+      { href: "/mock-exam", key: "mock" },
+      { href: "/planner", key: "planner" },
+      { href: "/analytics", key: "analytics" },
+      { href: "/practice", key: "practice" },
+      { href: "/tutor", key: "tutor" },
     ],
   },
-  { label: "Komunitas", href: "#testimoni" },
+  { key: "community", href: "#testimoni" },
 ];
 
-export const ALL_LINKS: NavLink[] = LANDING_MENU.flatMap((m) => (m.children ? m.children : m.href ? [{ href: m.href, label: m.label }] : []));
-
+export const ALL_LINKS: NavLink[] = LANDING_MENU.flatMap((m) => m.children ?? []);

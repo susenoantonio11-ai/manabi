@@ -49,15 +49,19 @@ export function tNow(key: AuthKey, vars?: TVars): string {
  * Bila halaman membungkus dirinya lagi dengan provider ini, provider dalam hanya meneruskan konteks
  * induk, jadi tidak pernah ada state bahasa terpisah per halaman.
  */
-export function AuthI18nProvider({ children }: { children: ReactNode }) {
+export function AuthI18nProvider({ children, defaultLocale }: { children: ReactNode; defaultLocale?: AuthLocale }) {
   const parent = useContext(AuthI18nContext);
   if (parent) return <>{children}</>;
-  return <RootI18nProvider>{children}</RootI18nProvider>;
+  return <RootI18nProvider defaultLocale={defaultLocale}>{children}</RootI18nProvider>;
 }
 
-function RootI18nProvider({ children }: { children: ReactNode }) {
-  // Render server selalu "en" (default), lalu pilihan tersimpan dipulihkan setelah mount.
-  const [locale, setLocaleState] = useState<AuthLocale>(DEFAULT_AUTH_LOCALE);
+/**
+ * defaultLocale hanya dipakai bila pengunjung belum pernah memilih bahasa (landing page publik memakai "id"
+ * sesuai mockup user). Pilihan tersimpan di "manabi.locale" selalu menang, jadi bahasa tetap sama di semua halaman.
+ */
+function RootI18nProvider({ children, defaultLocale = DEFAULT_AUTH_LOCALE }: { children: ReactNode; defaultLocale?: AuthLocale }) {
+  // Render server memakai default, lalu pilihan tersimpan dipulihkan setelah mount.
+  const [locale, setLocaleState] = useState<AuthLocale>(defaultLocale);
 
   useEffect(() => {
     let saved: string | null = null;

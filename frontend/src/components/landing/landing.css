@@ -76,9 +76,10 @@
   display: grid; background: #fff; border: 1px solid var(--lp-line); border-radius: 0.8rem; box-shadow: 0 18px 40px -20px rgb(0 0 0 / 0.35);
 }
 .lp-dd-menu.is-right { left: auto; right: 0; }
-.lp-dd-menu a, .lp-dd-static { padding: 0.55rem 0.75rem; border-radius: 0.5rem; font-size: 0.9rem; color: var(--lp-ink); }
-.lp-dd-menu a:hover { background: #fbefe9; }
-.lp-dd-static.is-on { font-weight: 700; box-shadow: inset 3px 0 0 var(--lp-red); }
+.lp-dd-menu a, .lp-dd-option { padding: 0.55rem 0.75rem; border-radius: 0.5rem; font-size: 0.9rem; color: var(--lp-ink); text-align: left; white-space: nowrap; }
+.lp-dd-option { background: none; border: 0; cursor: pointer; font: inherit; font-size: 0.9rem; }
+.lp-dd-menu a:hover, .lp-dd-option:hover { background: #fbefe9; }
+.lp-dd-option.is-on { font-weight: 700; box-shadow: inset 3px 0 0 var(--lp-red); }
 .lp-search { min-width: 18rem; }
 .lp-search input { margin: 0.2rem 0.2rem 0.4rem; padding: 0.55rem 0.75rem; border: 1px solid var(--lp-line); border-radius: 0.6rem; font-size: 0.9rem; color: var(--lp-ink); }
 .lp-search-empty { padding: 0.5rem 0.75rem; font-size: 0.85rem; }
@@ -334,7 +335,9 @@
 .lp-footer-grid a:hover { text-decoration: underline; text-decoration-color: var(--lp-red); }
 .lp-footer-scene { position: relative; display: block; width: 100%; height: auto; margin-top: -1rem; }
 .lp-copyright { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; margin-top: -2.75rem; padding-block: 1rem 1.25rem; font-size: 0.84rem; color: var(--lp-ink); }
-.lp-footer-lang { display: inline-flex; align-items: center; gap: 0.4rem; }
+.lp-footer-lang { position: relative; display: inline-flex; align-items: center; gap: 0.4rem; }
+.lp-footer-lang select { appearance: none; background: transparent; border: 0; padding: 0.15rem 1.4rem 0.15rem 0.1rem; font: inherit; color: var(--lp-ink); cursor: pointer; }
+.lp-footer-lang svg { position: absolute; right: 0; pointer-events: none; }
 @media (max-width: 640px) { .lp-copyright { margin-top: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
@@ -349,3 +352,7 @@
   .lp-testi-avatar { width: 3.5rem; height: 3.5rem; }
   .lp-testi-quote { padding-right: 0; }
 }
+
+/* ---------- Teks Jepang: baris seimbang, tanpa sisa satu huruf ---------- */
+.lp h1, .lp h2 { text-wrap: balance; }
+html[lang="ja"] .lp h1, html[lang="ja"] .lp h2 { word-break: auto-phrase; line-break: strict; }
