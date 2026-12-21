@@ -66,3 +66,6 @@ dari fitur audio. Diuji dulu di 1 materi Grammar (`/grammar/learn`), komponen ru
 - **Cadangan**: teks non-Jepang (VOICEVOX hanya bahasa Jepang) atau server suara mati = suara perangkat (Web Speech).
   Audionya tidak bisa dianalisis, jadi mulut digerakkan event batas kata (`onboundary`). UI menyebut sumber suara.
 - Tidak ada klaim sinkron bibir: teks UI menyebut "mulut ikut keras-pelan suara (bukan sinkron bibir)".
+- Deploy: skrip deploy baru terpasang setelah deploy PR 156, lalu menyalakan `manabi-tts-prod` pada siklus timer
+  berikutnya. Backend baru mendapat `TTS_URL` pada deploy sesudahnya (deploy kedua), sampai saat itu kelas memakai suara
+  perangkat dengan pesan jujur.
