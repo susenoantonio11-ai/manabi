@@ -4823,3 +4823,57 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
   .gr-toolbar .dk-qnav { display: none; }
   .gr-tool { flex: none; height: 2.2rem; padding: 0 0.65rem; font-size: 0.78rem; }
 }
+
+/* ---------------------------------------------------------------- Choukai 聴解 ecosystem (docs/53, user 2026-12-21)
+   Same building blocks as Dokkai (dk-*) and Grammar (gr-*): black text, red only as accent, HTML/CSS art (sharp on
+   phones), one 1rem grid. */
+.ck-scope { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.ck-art { align-items: center; justify-content: center; gap: 0.6rem; padding: 1rem; background: linear-gradient(160deg, #fdf3e7 0%, #f4e2cd 100%); }
+.ck-art__phones { width: 5.5rem; height: 5.5rem; color: var(--manabi-ink); }
+.ck-art__wave { display: flex; align-items: center; gap: 0.3rem; height: 2.4rem; }
+.ck-art__wave i { display: block; width: 0.35rem; border-radius: 999px; background: var(--mcl-red); }
+.ck-art__wave i:nth-child(even) { background: #c7a27a; }
+.ck-art__label { padding: 0.15rem 0.7rem; border-radius: 8px; background: #fff; font-family: var(--font-serif-jp), serif; font-size: 1.5rem; font-weight: 800; letter-spacing: 0.12em; }
+.ck-rec__art { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.2rem; min-height: 5.6rem; margin: 0.6rem 0.6rem 0; border-radius: 9px; background: var(--mcl-soft); color: var(--manabi-ink); font-family: var(--font-serif-jp), serif; font-size: 1rem; font-weight: 800; letter-spacing: 0.1em; }
+.ck-rec__art svg { color: var(--mcl-red); }
+.ck-libhead { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem; align-items: center; }
+.ck-libhead__icon { display: grid; place-items: center; width: 3.4rem; height: 3.4rem; border-radius: 12px; background: var(--mcl-red-soft); color: var(--mcl-red); }
+.ck-libhead h1 { margin: 0; font-family: var(--font-serif-latin, Georgia), serif; font-size: 1.6rem; font-weight: 700; color: var(--manabi-ink); }
+.ck-libhead p { margin: 0.2rem 0 0; font-size: 0.88rem; line-height: 1.5; color: var(--manabi-ink); }
+.ck-viewtabs { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.ck-viewtabs button { display: inline-flex; align-items: center; gap: 0.4rem; height: 2.4rem; padding: 0 1rem; border: 1px solid var(--mcl-line); border-radius: 10px; background: var(--mcl-paper); color: var(--manabi-ink); font-size: 0.85rem; font-weight: 700; }
+.ck-viewtabs button svg { color: var(--mcl-red); }
+.ck-viewtabs button.is-on { border-color: var(--mcl-red); background: var(--mcl-red-soft); box-shadow: inset 3px 0 0 var(--mcl-red); }
+.ck-learn { display: grid; gap: 1rem; min-width: 0; }
+.ck-instruction { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.75rem; align-items: center; padding: 0.8rem 1rem; border: 1px solid var(--mcl-line); border-left: 3px solid var(--mcl-red); border-radius: 12px; background: var(--mcl-paper); }
+.ck-instruction b { display: block; font-size: 0.9rem; }
+.ck-instruction p { margin: 0.15rem 0 0; font-size: 0.92rem; line-height: 1.6; white-space: pre-line; }
+.ck-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.ck-select { height: 2.3rem; padding: 0 0.6rem; border: 1px solid var(--mcl-line); border-radius: 10px; background: #fff; color: var(--manabi-ink); font-size: 0.82rem; font-weight: 600; }
+.ck-transcript { display: grid; gap: 0.5rem; padding: 0.9rem 1rem; border: 1px solid var(--mcl-line); border-radius: 12px; background: var(--mcl-paper); }
+.ck-transcript h4 { display: flex; align-items: center; gap: 0.45rem; margin: 0; font-size: 0.9rem; font-weight: 800; color: var(--manabi-ink); }
+.ck-transcript h4 svg { color: var(--mcl-red); }
+.ck-transcript ol { display: grid; gap: 0.2rem; max-height: 26rem; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.ck-cue { display: grid; grid-template-columns: 3.2rem minmax(0, 1fr); gap: 0.6rem; width: 100%; padding: 0.4rem 0.5rem; border-radius: 8px; text-align: left; color: var(--manabi-ink); }
+.ck-cue:hover { background: var(--mcl-soft); }
+.ck-cue.is-on, .ck-cue.is-reading { background: var(--mcl-red-soft); box-shadow: inset 3px 0 0 var(--mcl-red); }
+.ck-cue__time { font-size: 0.76rem; font-variant-numeric: tabular-nums; padding-top: 0.35rem; }
+.ck-cue__ja { font-size: 1rem; line-height: 2; }
+.ck-cue__ja rt { font-size: 0.55em; }
+.ck-cue__tr { margin: 0 0 0.3rem 3.8rem; font-size: 0.85rem; line-height: 1.5; color: var(--manabi-ink); }
+.ck-script { margin: 0; font-size: 0.98rem; line-height: 1.9; white-space: pre-line; color: var(--manabi-ink); }
+.ck-empty-icon { display: grid; place-items: center; width: 10.8rem; aspect-ratio: 346 / 207; border-radius: 10px; background: var(--mcl-soft); color: var(--mcl-red); }
+@media (max-width: 640px) {
+  .ck-instruction { grid-template-columns: auto minmax(0, 1fr); }
+  .ck-instruction .gr-tool { grid-column: 1 / -1; justify-self: start; }
+  .ck-controls { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 0.2rem; }
+  .ck-controls .gr-tool, .ck-select { flex: none; }
+  .ck-cue { grid-template-columns: 2.8rem minmax(0, 1fr); }
+  .ck-cue__tr { margin-left: 3.4rem; }
+  .ck-empty-icon { width: 100%; }
+  .ck-libhead h1 { font-size: 1.3rem; }
+}
+/* Pemutar klip di halaman ekosistem (ClassShell/Choukai): aksen merah MANABI, bukan warna primary default. */
+.mcl-scope .ck-player { --primary: var(--mcl-red); --color-primary: var(--mcl-red); --primary-foreground: #fff; --color-primary-foreground: #fff; }
+.mcl-scope .ck-player [data-testid="clip-play"] { background-color: var(--mcl-red); color: #fff; }
+.mcl-scope .ck-player input[type="range"] { accent-color: var(--mcl-red); }

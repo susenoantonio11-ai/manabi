@@ -4,5 +4,5 @@ import { redirect } from "next/navigation";
  * pindah ke Content Studio (/resources/content-studio/choukai/[id]). */
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  redirect(`/practice/choukai?material=${encodeURIComponent(id)}`);
+  redirect(`/practice/choukai/learning?material=${encodeURIComponent(id)}`);
 }

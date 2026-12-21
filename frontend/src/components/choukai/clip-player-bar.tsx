@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type RefObject } from "react";
-import { Music2, Pause, Play, RotateCcw, Volume2 } from "lucide-react";
+import { Music2, Pause, Play, Repeat, RotateCcw, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { clock } from "@/lib/choukai-schemas";
 import { mediaUrl } from "@/lib/media-schemas";
@@ -21,6 +21,9 @@ export function ClipPlayerBar({
   player,
   allowSeek = true,
   rates = true,
+  rateOptions = RATES,
+  loop,
+  onToggleLoop,
 }: {
   audioRef: RefObject<HTMLAudioElement | null>;
   mediaId: string;
@@ -28,6 +31,11 @@ export function ClipPlayerBar({
   player: ReturnType<typeof useClipPlayer>;
   allowSeek?: boolean;
   rates?: boolean;
+  /** Pilihan kecepatan (default 0.75x, 1x, 1.25x). Ekosistem Choukai memakai 0.5x sampai 2x. */
+  rateOptions?: number[];
+  /** Ulangi klip (diatur pemanggil lewat onClipEnd useClipPlayer). Tanpa onToggleLoop tombol tidak tampil. */
+  loop?: boolean;
+  onToggleLoop?: () => void;
 }) {
   const { t } = useI18n();
   const [rate, setRate] = useState(1);
@@ -36,7 +44,7 @@ export function ClipPlayerBar({
   const pct = player.duration ? (player.elapsed / player.duration) * 100 : 0;
 
   return (
-    <div className="bg-card flex flex-wrap items-center gap-3 rounded-2xl border p-3 shadow-sm sm:gap-4 sm:p-4">
+    <div className="ck-player bg-card flex flex-wrap items-center gap-3 rounded-2xl border p-3 shadow-sm sm:gap-4 sm:p-4">
       <audio ref={audioRef} preload="metadata" src={mediaUrl(mediaId)} onError={() => setFailed(true)} {...player.bind} />
       <Button
         type="button"
@@ -72,14 +80,28 @@ export function ClipPlayerBar({
         </div>
         {failed && <p className="text-destructive mt-1 text-xs">{t("choukai.audioFailed")}</p>}
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
         {allowSeek && (
           <Button type="button" size="sm" variant="ghost" onClick={() => player.play(true)} aria-label={t("choukai.replay")}>
             <RotateCcw className="size-4" />
           </Button>
         )}
+        {onToggleLoop && (
+          <Button
+            type="button"
+            size="sm"
+            variant={loop ? "secondary" : "ghost"}
+            onClick={onToggleLoop}
+            aria-pressed={!!loop}
+            aria-label={t("choukaiEco.loop")}
+            title={t("choukaiEco.loop")}
+            data-testid="clip-loop"
+          >
+            <Repeat className="size-4" />
+          </Button>
+        )}
         {rates &&
-          RATES.map((r) => (
+          rateOptions.map((r) => (
             <Button
               key={r}
               type="button"

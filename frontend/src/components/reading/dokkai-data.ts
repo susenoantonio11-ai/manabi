@@ -40,8 +40,9 @@ export function saveLevel(l: DokkaiLevel) {
 
 type CatalogState = { key: string; items: ReadingMaterial[]; error: boolean };
 
-/** Kategori soal Learning Materials yang punya halaman ekosistem sendiri (Dokkai = reading, Grammar = grammar). */
-export type CatalogCategory = "reading" | "grammar";
+/** Kategori soal Learning Materials yang punya halaman ekosistem sendiri (Dokkai = reading, Grammar = grammar,
+ * Choukai = listening). */
+export type CatalogCategory = "reading" | "grammar" | "listening";
 
 /**
  * Materi published untuk satu level (1..5) atau semua level (0) yang punya soal kategori `category`.

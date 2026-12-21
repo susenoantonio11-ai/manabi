@@ -1,0 +1,17 @@
+/* MANABI Choukai Studio — visual tokens (reference only) */
+:root {
+  --manabi-red:#c91520; --manabi-red-dark:#941018; --manabi-red-soft:#fde9e8;
+  --manabi-ink:#171717; --manabi-muted:#686868; --manabi-line:#e9e5e3;
+  --manabi-surface:#fff; --manabi-surface-warm:#fff8f6;
+  --manabi-shadow:0 8px 24px rgba(50,20,15,.07);
+  --manabi-radius-card:18px; --manabi-radius-control:12px;
+  --manabi-sidebar-width:248px; --manabi-header-height:64px;
+}
+.manabi-choukai{color:var(--manabi-ink);background:#fff}
+.manabi-choukai .page-title{color:var(--manabi-red-dark);font-family:Georgia,serif}
+.manabi-choukai .panel{background:var(--manabi-surface);border:1px solid var(--manabi-line);border-radius:var(--manabi-radius-card);box-shadow:var(--manabi-shadow)}
+.manabi-choukai .btn-primary{color:#fff;background:linear-gradient(180deg,#e5262e,#bd101b);border-radius:999px;padding:.7rem 1.25rem}
+.manabi-choukai .chip-active{color:var(--manabi-red-dark);background:var(--manabi-red-soft);border:1px solid #f4c5c3}
+.manabi-choukai .muted{color:var(--manabi-muted)}
+@media(max-width:1100px){.manabi-choukai{--manabi-sidebar-width:76px}}
+@media(max-width:760px){.manabi-choukai .desktop-sidebar{display:none}}

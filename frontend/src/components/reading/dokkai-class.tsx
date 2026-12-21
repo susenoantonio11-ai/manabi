@@ -795,10 +795,13 @@ export function QuestionBlock({
   item,
   busy,
   onAnswer,
+  numbered = false,
 }: {
   item: SessionItem;
   busy: boolean;
   onAnswer: (id: string) => void;
+  /** Label pilihan 1-4 seperti lembar 聴解 JLPT (pilihan yang isinya hanya nomor tidak diulang). */
+  numbered?: boolean;
 }) {
   const { t } = useI18n();
   const a = item.answer;
@@ -832,8 +835,8 @@ export function QuestionBlock({
                 data-testid="dokkai-option"
               >
                 <span className="dk-option__radio" aria-hidden />
-                <b>{LETTERS[i] ?? i + 1}.</b>
-                <span lang="ja">{o.text_ja}</span>
+                <b>{numbered ? i + 1 : (LETTERS[i] ?? i + 1)}.</b>
+                {!(numbered && o.text_ja.trim() === String(i + 1)) && <span lang="ja">{o.text_ja}</span>}
                 {right && (
                   <CircleCheck className="ml-auto size-4" aria-hidden />
                 )}
