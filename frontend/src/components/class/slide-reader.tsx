@@ -19,7 +19,9 @@ import { explanationSchema, readerSchema, type Explanation, type ReaderOut } fro
 const k = (key: string) => key as I18nKey;
 const PREF_KEY = "manabi.slide.reader";
 type Prefs = { furigana: boolean; translate: boolean; gender: VoiceGender; rate: number; voice: string | null; tLang: string | null };
-const DEFAULT_PREFS: Prefs = { furigana: true, translate: false, gender: "female", rate: 1, voice: null, tLang: null };
+// Suara default laki-laki (user 2026-12-21). Preferensi lama tanpa versi 2 ikut pindah ke suara laki-laki sekali.
+const DEFAULT_PREFS: Prefs = { furigana: true, translate: false, gender: "male", rate: 1, voice: null, tLang: null };
+const PREFS_VERSION = 2;
 /** Bahasa terjemahan dan Comprehensive Explanation yang bisa dipilih learner (nama ditulis dalam bahasanya sendiri). */
 export const TRANSLATE_LANGS: { code: string; label: string }[] = [
   { code: "id", label: "Bahasa Indonesia" },
@@ -53,8 +55,12 @@ export function SlideReader({ text, questionId, explain = true }: { text: string
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(PREF_KEY);
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- memulihkan preferensi alat baca setelah hydration
-      if (raw) setPrefs({ ...DEFAULT_PREFS, ...JSON.parse(raw) });
+      if (raw) {
+        const saved = JSON.parse(raw) as Partial<Prefs> & { v?: number };
+        const migrated = saved.v === PREFS_VERSION ? saved : { ...saved, gender: "male" as VoiceGender, voice: null };
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- memulihkan preferensi alat baca setelah hydration
+        setPrefs({ ...DEFAULT_PREFS, ...migrated });
+      }
     } catch {
       /* abaikan */
     }
@@ -63,7 +69,7 @@ export function SlideReader({ text, questionId, explain = true }: { text: string
     setPrefs((cur) => {
       const next = { ...cur, ...p };
       try {
-        window.localStorage.setItem(PREF_KEY, JSON.stringify(next));
+        window.localStorage.setItem(PREF_KEY, JSON.stringify({ ...next, v: PREFS_VERSION }));
       } catch {
         /* abaikan */
       }
