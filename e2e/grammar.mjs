@@ -1,4 +1,5 @@
-// E2E Grammar Library per level + import dokumen grammar: 18 acceptance test (+ tambah manual dengan AI Assist).
+// E2E import dokumen grammar dan hasilnya di Grammar Learning. Halaman Grammar Library lama sudah dihapus (user 2026-12-22):
+// /grammar/library dialihkan ke /grammar, tautan satu pola ke /grammar/learn.
 // Dokumen uji dibuat di sini: PDF teks (Chromium page.pdf), DOCX (python-docx), PDF scan (gambar saja, lewat PIL).
 import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";
@@ -13,7 +14,9 @@ mkdirSync(files, { recursive: true });
 const B = process.env.BASE_URL || "http://localhost:3000";
 const PY = process.env.PYTHON || "../backend/.venv/bin/python";
 const stamp = Date.now();
-const EMAIL = `grammar-${stamp}@example.com`;
+// Akun admin: import dokumen hanya untuk admin, API belajar siswa butuh program aktif (docs/57).
+const EMAIL = process.env.E2E_EMAIL || "demo@example.com";
+const PASSWORD = process.env.E2E_PASSWORD || "DemoPass123!";
 const results = [];
 const pass = (n, s) => { results.push([n, s]); console.log(`✓ TEST ${n}: ${s}`); };
 const errors = [];
@@ -54,41 +57,23 @@ Image.open(sys.argv[3]).convert("RGB").save(sys.argv[4], "PDF")
 `, DOCX_LINES.join("\n"), `${files}/grammar-n3.docx`, `${files}/scan.png`, `${files}/scan-grammar.pdf`]);
 }
 
-const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: "id-ID" });
+await ctx.addInitScript(() => localStorage.setItem("manabi.locale", "id"));
 const page = await ctx.newPage();
 page.on("pageerror", (e) => errors.push(String(e)));
 page.on("console", (m) => m.type() === "error" && !/Failed to load resource|status of 409|instant navigation/.test(m.text()) && errors.push(m.text()));
 await page.goto(`${B}/login`);
-let r = await page.request.post(`${B}/api/v1/auth/register`, { data: { email: EMAIL, password: "Password123", display_name: "Tes Grammar" } });
-assert(r.ok(), `register ${r.status()}`);
+let r = await page.request.post(`${B}/api/v1/auth/login`, { data: { email: EMAIL, password: PASSWORD } });
+assert(r.ok(), `login ${r.status()}`);
 
-// ---- TEST 1: semua level tampil
-await page.goto(`${B}/grammar/library`);
-await page.getByTestId("level-tabs").waitFor();
-for (const t of ["all", "n5", "n4", "n3", "n2", "n1"]) await page.getByTestId(`level-tab-${t}`).waitFor();
-await page.getByTestId("grammar-detail").waitFor();
-assert(await page.locator(".mnb-scene h1:visible").count() >= 1, "banner template (docs/47)");
-assert(await page.locator(".manabi-omatsuri.manabi-hanabi").count() === 1, "token Kosakata & Kanji");
-await page.waitForFunction(() => document.querySelectorAll("[data-testid=grammar-stat-value]").length === 4);
-await page.waitForTimeout(1200);
-await page.screenshot({ path: `${out}/g01-levels.png` });
-pass(1, "Tab All Levels, N5, N4, N3, N2, N1 tampil dengan jumlah, progres, dan detail pola pertama");
-
-// ---- TEST 2: filter per level
-for (const n of [5, 4, 3, 2, 1]) {
-  await page.getByTestId(`level-tab-n${n}`).click();
-  await page.waitForURL(new RegExp(`level=${n}`));
-  await page.waitForFunction((lv) => {
-    const items = [...document.querySelectorAll("[data-testid=grammar-item]")];
-    return items.length > 0 && items.every((i) => i.dataset.level === String(lv));
-  }, n);
-}
-await page.screenshot({ path: `${out}/g02-filter-n1.png` });
-pass(2, "Filter N5 sampai N1: setiap tab hanya menampilkan pola level itu");
+// ---- TEST 1: halaman lama dialihkan
+await page.goto(`${B}/grammar/library?level=2`);
+await page.waitForURL((u) => u.pathname === "/grammar");
+await page.getByTestId("grammar-hub").waitFor();
+pass(1, "/grammar/library dialihkan ke Grammar Hub");
 
 // ---- TEST 3-5: upload banyak file sekaligus (PDF teks, DOCX, PDF scan)
-await page.getByTestId("level-tab-all").click();
-await page.getByTestId("import-grammar").click();
+await page.goto(`${B}/grammar/import`);
 await page.getByTestId("grammar-file-input").setInputFiles([`${files}/grammar-n2.pdf`, `${files}/grammar-n3.docx`, `${files}/scan-grammar.pdf`]);
 await page.getByTestId("upload-item").nth(2).waitFor();
 await page.getByTestId("grammar-consent").check();
@@ -161,28 +146,23 @@ await page.goto(`${B}/grammar/import/${jobOf("grammar-n3.docx").id}`);
 await page.locator('[data-pattern="～わりに"] [data-testid=dup-status]').getByText("Sudah ada (milikmu)").waitFor();
 
 // ---- TEST 13: masuk ke level yang benar tanpa refresh manual
-await page.getByTestId("go-library").count();
-await page.goto(`${B}/grammar/library?level=2`);
-await page.locator("[data-testid=grammar-item]", { hasText: "～わりに" }).click();
-await page.getByTestId("detail-pattern").getByText("～わりに").waitFor();
-await page.goto(`${B}/grammar/library?level=3`);
-await page.locator("[data-testid=grammar-item]", { hasText: "～に応じて" }).waitFor();
-pass(13, "～わりに tampil di N2 (level dokumen) dan ～に応じて di N3 (level yang diganti user)");
+const own = await (await page.request.get(`${B}/api/v1/grammar?owned=true`)).json();
+const p2 = own.find((g) => g.pattern === "～わりに");
+const p3 = own.find((g) => g.pattern === "～に応じて");
+assert(p2?.jlpt_level === 2 && p3?.jlpt_level === 3, "level pola import");
+const gid = p2.id;
+await page.goto(`${B}/grammar/library?id=${gid}`);
+await page.waitForURL((u) => u.pathname === "/grammar/learn" && u.searchParams.get("level") === "2");
+await page.getByTestId("grammar-pattern").getByText("～わりに").waitFor();
+await page.goto(`${B}/grammar/learn?point=${p3.id}`);
+await page.waitForURL(/level=3/);
+await page.getByTestId("grammar-pattern").getByText("～に応じて").waitFor();
+pass(13, "～わりに tampil di N2 dan ～に応じて di N3 pada Grammar Learning, level diambil dari data pola");
 
-// ---- TEST 14 + 15: contoh berhiragana, arti Indonesia + Inggris
-await page.locator("[data-testid=grammar-item]", { hasText: "～に応じて" }).click();
-await page.getByTestId("detail-pattern").getByText("～に応じて").waitFor();
-await page.getByRole("tab", { name: /Contoh Kalimat/ }).click();
-const ex = page.getByTestId("grammar-example").first();
-assert((await ex.locator("rt").count()) > 0, "furigana rt");
-const reading = await ex.getByTestId("example-reading").innerText();
-assert(/きせつ/.test(reading), `reading ${reading}`);
+// ---- TEST 14: contoh berfurigana
+assert((await page.getByTestId("grammar-example").first().locator("rt").count()) > 0, "furigana rt");
 await page.screenshot({ path: `${out}/g14-examples.png`, fullPage: true });
-pass(14, `Contoh kalimat punya furigana di atas kanji dan bacaan hiragana penuh (${reading})`);
-const mid = await page.getByTestId("meaning-id").innerText();
-const men = await page.getByTestId("meaning-en").innerText();
-assert(mid.includes("sesuai") && men.length > 2 && men !== "—", "meaning");
-pass(15, `Arti Indonesia ("${mid}") dan Inggris ("${men}") terisi`);
+pass(14, "Contoh kalimat punya furigana di atas kanji");
 
 // ---- TEST 16: riwayat import
 await page.goto(`${B}/grammar/import`);
@@ -192,56 +172,42 @@ assert(/Review Required/.test(hist) && /grammar-n2\.pdf/.test(hist) && /scan-gra
 await page.screenshot({ path: `${out}/g16-history.png`, fullPage: true });
 pass(16, "Riwayat import menampilkan dokumen, tanggal, status, jumlah terdeteksi/disetujui/diimport/ditolak, dan bisa dibuka lagi");
 
-// ---- TEST 17: data bertahan setelah reload
-await page.goto(`${B}/grammar/library?level=2`);
-await page.locator("[data-testid=grammar-item]", { hasText: "～わりに" }).click();
-await page.getByTestId("detail-pattern").getByText("～わりに").waitFor();
-await page.getByTestId("grammar-favorite").click();
-await page.getByText("Disimpan ke favorit").waitFor();
-await page.reload();
-await page.getByTestId("detail-pattern").getByText("～わりに").waitFor();
-await page.getByTestId("grammar-favorite").getByText("Favorit", { exact: true }).waitFor();
-const fav = await (await page.request.get(`${B}/api/v1/grammar?favorite=true`)).json();
-assert(fav.length === 1 && fav[0].pattern === "～わりに", `favorit tersimpan di pola yang salah: ${fav.map((x) => x.pattern)}`);
-const gid = new URL(page.url()).searchParams.get("id");
-pass(17, "Setelah reload, pola import dan status favorit tetap tersimpan");
-
-// ---- Tambahan Part 6: tambah manual + AI Assist
-await page.goto(`${B}/grammar/library?level=1`);
-await page.getByTestId("add-grammar").click();
-await page.getByTestId("field-pattern").fill("～をおいて");
-await page.getByTestId("grammar-assist").click();
-await page.getByTestId("field-meaning_en").and(page.locator(":not([value=''])")).waitFor();
-await page.getByTestId("field-level").selectOption("1");
-await page.getByTestId("grammar-save").click();
-await page.getByTestId("detail-pattern").getByText("～をおいて").waitFor();
-await page.screenshot({ path: `${out}/g18-manual.png`, fullPage: true });
-console.log("✓ Tambahan: Tambah Grammar manual dengan AI Assist tersimpan di N1 (isi AI berlabel 'Dibuat AI, perlu dicek')");
+// ---- TEST 17: favorit tersimpan dan tampil di hub
+const favRes = await page.request.put(`${B}/api/v1/grammar/${gid}/state`, { data: { favorite: true } });
+assert(favRes.ok(), `favorit ${favRes.status()}`);
+await page.goto(`${B}/grammar`);
+await page.getByTestId("grammar-favorites").getByText("～わりに").waitFor();
+pass(17, "Pola favorit tampil di Grammar Hub");
 
 // ---- mobile
 const m = await browser.newContext({ ...devices["Pixel 7"] });
 await m.addCookies(await ctx.cookies());
 const mp = await m.newPage();
-await mp.goto(`${B}/grammar/library?level=2&id=${gid}`);
-await mp.getByTestId("detail-pattern").waitFor();
-await mp.getByTestId("level-total").nth(2).filter({ hasNotText: "–" }).waitFor();
+await mp.goto(`${B}/grammar/learn?level=2&point=${gid}`);
+await mp.getByTestId("grammar-pattern").waitFor();
 await mp.screenshot({ path: `${out}/g19-mobile.png`, fullPage: true });
 await m.close();
 
 // ---- TEST 18: isolasi data antar user
+const mail = `grammar-other-${stamp}@example.com`;
+const reg = await browser.newContext();
+assert((await reg.request.post(`${B}/api/v1/auth/register`, { data: { email: mail, password: "Password123", display_name: "Lain" } })).ok(), "register other");
+const enroll = await reg.request.post(`${B}/api/v1/programs/enroll`, { data: { program: "jlpt", full_name: "Siswa Uji", target_level: "N2", password: "Password123" } });
+const sid = JSON.stringify(await enroll.json()).match(/MNB-\d{2}-\d{5}/)?.[0];
+assert(sid, "Student ID");
+await reg.close();
 const other = await browser.newContext();
 const op = await other.newPage();
 await op.goto(`${B}/login`);
-r = await op.request.post(`${B}/api/v1/auth/register`, { data: { email: `grammar-other-${stamp}@example.com`, password: "Password123", display_name: "Lain" } });
-assert(r.ok(), "register other");
+await op.fill("#identifier", sid);
+await op.fill("#password", "Password123");
+await op.click("[data-testid=auth-submit]");
+await op.waitForURL((u) => !u.pathname.startsWith("/login"));
 const mine = await (await op.request.get(`${B}/api/v1/grammar?owned=true`)).json();
 assert(Array.isArray(mine) && mine.length === 0, "other sees owned");
 assert((await op.request.get(`${B}/api/v1/grammar/${gid}`)).status() === 404, "detail leak");
 assert((await (await op.request.get(`${B}/api/v1/grammar/imports/jobs`)).json()).length === 0, "history leak");
 assert((await op.request.get(`${B}/api/v1/grammar/imports/jobs/${scan.id}/candidates`)).status() === 404, "cand leak");
-await op.goto(`${B}/grammar/library?level=2`);
-await op.getByTestId("grammar-list").waitFor();
-assert(!(await op.locator("[data-testid=grammar-item]", { hasText: "～わりに" }).count()), "ui leak");
 await other.close();
 pass(18, "User lain tidak melihat pola, riwayat, maupun kandidat import milik user ini (404)");
 
@@ -250,4 +216,4 @@ if (errors.length) {
   console.log("Console errors:", errors);
   process.exitCode = 1;
 }
-console.log(`\n${results.length}/18 acceptance test lulus`);
+console.log(`\n${results.length} acceptance test lulus`);

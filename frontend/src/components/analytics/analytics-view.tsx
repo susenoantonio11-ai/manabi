@@ -704,7 +704,7 @@ function GrammarCard({ a, t }: { a: Analytics; t: Tf }) {
         <ul className="divide-y divide-[var(--an-card-border)] text-sm">
           {a.grammar.map((g) => (
             <li key={g.grammar_id} className="flex items-center justify-between gap-2 py-2">
-              <Link href={`/grammar/${g.grammar_id}`} className="min-w-0 hover:underline">
+              <Link href={`/grammar/learn?point=${g.grammar_id}`} className="min-w-0 hover:underline">
                 <span lang="ja" className="font-medium">
                   {g.pattern}
                 </span>

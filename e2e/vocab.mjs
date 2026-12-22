@@ -197,12 +197,12 @@ await page.waitForSelector("[data-testid=word-row] >> text=漸次");
 await page.screenshot({ path: `${out}/v-07-my-vocabulary.png`, fullPage: true });
 pass("CSV", `export ${csv.trim().split("\n").length - 1} baris, impor CSV: 1 baru + 1 duplikat dilewati, filter Manual bekerja`);
 
-// TEST 10: Grammar Library tidak terpengaruh
+// TEST 10: data grammar tidak terpengaruh
 const grammarAfter = (await get("/grammar/facets")).total ?? JSON.stringify(await get("/grammar/facets"));
-await page.goto(`${B}/grammar/library`);
-await page.waitForSelector("[data-testid=level-tabs]");
+await page.goto(`${B}/grammar`);
+await page.waitForSelector("[data-testid=grammar-hub]");
 assert(JSON.stringify(grammarBefore) === JSON.stringify(grammarAfter), "data grammar berubah");
-pass(10, "Grammar Library tetap terpisah: data grammar sebelum/sesudah sama dan halaman /grammar tetap normal");
+pass(10, "Grammar tetap terpisah: data grammar sebelum/sesudah sama dan halaman /grammar tetap normal");
 
 // Mobile
 const m = await browser.newContext({ ...devices["iPhone 13"], storageState: await ctx.storageState() });

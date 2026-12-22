@@ -9,7 +9,7 @@ const B = process.env.BASE_URL || "http://localhost:3000";
 const EMAIL = process.env.E2E_EMAIL || "demo@example.com";
 const PASSWORD = process.env.E2E_PASSWORD || "DemoPass123!";
 const PATHS = ["/course", "/kanji", "/grammar", "/practice/choukai", "/practice/reading", "/library/vocabulary", "/library/kanji",
-  "/grammar/library", "/course/jft", "/course/jlpt", "/course/introduce-to-japanese", "/course/add-material", "/program", "/practice",
+  "/course/jft", "/course/jlpt", "/course/introduce-to-japanese", "/course/add-material", "/program", "/practice",
   "/exam", "/mock-exam", "/planner", "/analytics", "/tutor", "/cards", "/cards/study", "/settings", "/media", "/resources/question-bank",
   "/resources/content-studio"];
 

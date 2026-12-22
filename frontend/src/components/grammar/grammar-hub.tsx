@@ -20,7 +20,6 @@ import {
   CircleCheck,
   Clock3,
   History,
-  Library,
   Lightbulb,
   Zap,
 } from "lucide-react";
@@ -44,15 +43,11 @@ export function GrammarHub() {
   const { t, locale } = useI18n();
   const router = useRouter();
 
-  // Tautan lama ke Grammar Library (/grammar?id=… atau ?focus=…) diteruskan ke /grammar/library.
+  // Tautan lama ke satu pola (/grammar?id=… atau ?focus=…) dibuka di Grammar Learning.
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
-    const focus = p.get("focus");
-    if (focus && !p.get("id")) {
-      p.set("id", focus);
-      p.delete("focus");
-    }
-    if (p.get("id")) router.replace(`/grammar/library?${p}`);
+    const id = p.get("id") ?? p.get("focus");
+    if (id) router.replace(`/grammar/learn?point=${encodeURIComponent(id)}`);
   }, [router]);
 
   const [level, setLevel] = useState<GrammarLevel>(0);
@@ -71,6 +66,8 @@ export function GrammarHub() {
   const sessions = useCategorySessions("grammar");
   const points = useGrammarPoints(level ? `level=${level}` : "");
   const studied = useGrammarPoints("sort=studied");
+
+  const favorites = useGrammarPoints(`favorite=true${level ? `&level=${level}` : ""}`);
 
   const levelLabel = level ? `N${level}` : t(k("dokkai.all"));
   const qs = level ? `?level=${level}` : "";
@@ -242,7 +239,7 @@ export function GrammarHub() {
               <h2 id="gr-next-title">
                 <BookOpenText className="size-5" aria-hidden /> {t(k("grammarEco.recsTitle"))}
               </h2>
-              <Link href={`/grammar/library${qs}`} className="dk-link">
+              <Link href={`/grammar/learn${qs}`} className="dk-link">
                 {t(k("grammarEco.seeAll"))} <ArrowRight className="size-3.5" aria-hidden />
               </Link>
             </div>
@@ -254,6 +251,23 @@ export function GrammarHub() {
               </p>
             ) : (
               <ul className="dk-rec-grid">{next.map((g) => patternCard(g))}</ul>
+            )}
+          </section>
+
+          <section className="dk-card dk-recs" aria-labelledby="gr-fav-title" data-testid="grammar-favorites">
+            <div className="dk-section-head">
+              <h2 id="gr-fav-title" className="scroll-mt-28">
+                <BookMarked className="size-5" aria-hidden /> {t(k("grammarEco.quickFav"))}
+              </h2>
+            </div>
+            {!favorites ? (
+              <div className="dk-skeleton h-16" />
+            ) : favorites.items.length === 0 ? (
+              <p className="dk-muted" role="status">
+                {t(k(favorites.error ? "grammarEco.loadFailed" : "grammarEco.favEmpty"))}
+              </p>
+            ) : (
+              <ul className="dk-rec-grid">{favorites.items.map((g) => patternCard(g))}</ul>
             )}
           </section>
         </div>
@@ -321,16 +335,10 @@ export function GrammarHub() {
                 </Link>
               </li>
               <li>
-                <Link href={`/grammar/library${qs}`}>
-                  <Library className="size-4" aria-hidden /> <span>{t(k("grammarEco.quickLibrary"))}</span>{" "}
-                  <ArrowRight className="size-4" aria-hidden />
-                </Link>
-              </li>
-              <li>
-                <Link href={`/grammar/library?favorite=true${level ? `&level=${level}` : ""}`}>
+                <a href="#gr-fav-title">
                   <BookMarked className="size-4" aria-hidden /> <span>{t(k("grammarEco.quickFav"))}</span>{" "}
                   <ArrowRight className="size-4" aria-hidden />
-                </Link>
+                </a>
               </li>
               <li>
                 <Link href="/analytics">
