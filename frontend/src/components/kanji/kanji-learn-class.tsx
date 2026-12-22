@@ -34,6 +34,7 @@ import {
 } from "lucide-react";
 import { useClassHistory, useClassView, type ClassDashboardData } from "@/components/class/class-dashboard";
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
+import type { VirtualLesson } from "@/components/class/ai-virtual-room";
 import { SenseiChat } from "@/components/class/sensei-chat";
 import { SlideReader } from "@/components/class/slide-reader";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -56,6 +57,8 @@ import { addMaterialHref } from "@/lib/material-destinations";
 import { speakJa } from "@/lib/speech";
 import { readerSchema, type ReaderOut } from "@/lib/study-schemas";
 import { AiBadge } from "./kanji-bits";
+import { KanjiLiveBoard } from "./kanji-live-board";
+import { KanjiModuleCenter } from "./kanji-module-center";
 import { KanjiOrigin } from "./kanji-origin";
 import { KanjiModuleQuiz, KanjiPractice, PRACTICE_TABS } from "./kanji-practice";
 import {
@@ -825,11 +828,71 @@ export function KanjiLearnClass() {
     average,
     planKinds: ["kanji"],
     enterParams: moduleNo && current ? { module: String(moduleNo), char: current.character } : undefined,
+    extra: (enter) => (
+      <KanjiModuleCenter
+        list={list}
+        error={!!(mods?.error || mod?.error)}
+        detail={m}
+        moduleNo={moduleNo}
+        current={current}
+        meaning={meaning}
+        onPick={pickModule}
+        enter={enter}
+      />
+    ),
   };
+
+  // Ruang Smart Classroom: papan Kanji Interaktif (5 langkah per kanji) + data kanji untuk papan materi dan panel (docs/71).
+  const virtualLesson: VirtualLesson | null =
+    m && current
+      ? {
+          title: `${t(k("kanjiEco.moduleN"), { n: pad(m.number) })} · ${t(k("kanjiEco.meetingN"), { n: meeting })} – ${current.character}`,
+          board: d
+            ? {
+                heading: d.character,
+                reading: [...d.on, ...d.kun].slice(0, 4).map((r) => r.reading).join("・") || null,
+                meaning: meaning(d),
+                examples: [
+                  ...d.words.slice(0, 3).map((w) => ({ ja: w.ja, tokens: [{ s: w.ja, r: w.reading }], tr: exTr(w) ?? "" })),
+                  ...d.sentences.slice(0, 2).map((s) => ({ ja: s.ja, tr: exTr(s) ?? "" })),
+                ],
+              }
+            : null,
+          objectives: ["look", "write", "origin", "words", "match"].map((x) => t(k(`kanjiLive.goal_${x}`), { char: current.character })),
+          materials: [],
+          practice: practiceTab,
+          quizHref: `/kanji/practice?level=${levelOfModule}`,
+          counts: {
+            done: mastered,
+            learning: items.filter((c) => c.status === "learning" || c.status === "review").length,
+            todo: items.filter((c) => c.status === "not_started").length,
+          },
+          context: `Kanji ${current.character} (JLPT ${lvl}), arti: ${current.meanings_en.join(", ")}. On: ${current.onyomi.join(", ")}. Kun: ${current.kunyomi.join(", ")}`,
+          explainPrompt: t(k("kanjiLive.explainPrompt"), { char: current.character }),
+          live: {
+            label: t(k("kanjiLive.title")),
+            node: (
+              <KanjiLiveBoard
+                userId={user?.id ?? "guest"}
+                card={current}
+                detail={d}
+                meeting={items.slice((meeting - 1) * MEETING_SIZE, meeting * MEETING_SIZE)}
+                meetingLabel={t(k("kanjiEco.meetingN"), { n: meeting })}
+                meaning={meaning}
+                busy={busy}
+                onPick={go}
+                onNext={idx < items.length - 1 ? () => go(items[idx + 1]) : moduleNo && list && moduleNo < list.modules.length ? () => pickModule(moduleNo + 1) : null}
+                onMastered={() => void post("status", { status: "mastered" })}
+              />
+            ),
+          },
+        }
+      : null;
 
   return (
     <ClassShell
       dashboard={dashboard}
+      virtualLesson={virtualLesson}
       explain={d ? { keys: [`kanji:${d.character}`] } : null}
       backFallback="/kanji"
       crumbs={[

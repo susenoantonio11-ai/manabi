@@ -375,7 +375,7 @@ export function FeaturedKanji({
       ) : state.error ? (
         <p className="text-muted-foreground text-sm">{tx("cards.gagal_memuat_kanji")}</p>
       ) : !k ? (
-        <EmptyHint level={level} q={q} kind="kanji" href="/kanji" cta={tx("cards.buka_kanji_library")} />
+        <EmptyHint level={level} q={q} kind="kanji" href="/kanji/learn" cta={tx("cards.buka_kanji_library")} />
       ) : (
         <div className="grid grid-cols-[auto_1fr] items-center gap-4 sm:grid-cols-[auto_1fr_auto]">
           <div className="flex flex-col items-center gap-2 px-2">

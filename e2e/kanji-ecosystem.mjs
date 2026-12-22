@@ -33,7 +33,8 @@ ok(mods.modules.at(-1).levels.at(-1) === 1, "modul terakhir berakhir di N1");
 await page.goto(`${B}/kanji`);
 await page.waitForSelector("[data-testid=kanji-hub]");
 ok(await page.locator(".mnb-scene").count() === 1, "banner pemandangan tetap di hub");
-for (const id of ["kanji-card-learning", "kanji-card-practice", "kanji-plan", "kanji-modules", "kanji-origin-feature", "kanji-progress"])
+// Modul, asal-usul, progres, dan pencarian ada di dashboard Kanji Learning (docs/71, e2e/kanji-classroom.mjs)
+for (const id of ["kanji-card-learning", "kanji-card-practice", "kanji-plan"])
   ok(await page.locator(`[data-testid=${id}]`).isVisible(), `hub: ${id}`);
 ok((await page.locator("[data-testid=kanji-plan] a").first().getAttribute("href")) === "/planner", "jadwal ke Jadwal Belajar");
 
@@ -53,6 +54,7 @@ await page.waitForSelector("[data-testid=class-roadmap]");
 await page.goto(`${B}/kanji/learn?char=${encodeURIComponent("森")}`);
 await page.waitForSelector("[data-testid=kanji-origin]");
 const org = page.locator("[data-testid=kanji-origin]");
+await org.locator(".kj-origin__license").waitFor();
 ok(/CC BY-SA 4\.0/.test(await org.innerText()), "asal-usul 森 menampilkan lisensi CC BY-SA 4.0");
 ok(await org.locator("a[href*='oldid=']").count() >= 1, "asal-usul menautkan revisi Wiktionary");
 ok(await page.locator("[data-testid=kanji-row][aria-current=step]").count() === 1, "kanji aktif ditandai di roadmap");

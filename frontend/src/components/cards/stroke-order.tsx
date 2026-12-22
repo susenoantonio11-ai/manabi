@@ -59,16 +59,31 @@ function useInView<T extends Element>() {
 
 const reduceMotion = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
-export function StrokeOrder({ char }: { char: string }) {
+/**
+ * only = hanya satu mode tanpa tombol pilihan. board = warna kapur untuk papan hijau Smart Classroom.
+ * onFinish = seluruh goresan latihan menulis selesai (dengan jumlah kesalahan).
+ */
+export function StrokeOrder({
+  char,
+  only,
+  board = false,
+  onFinish,
+}: {
+  char: string;
+  only?: "watch" | "practice";
+  board?: boolean;
+  onFinish?: (mistakes: number) => void;
+}) {
   const { t: tx } = useI18n();
   const [boxRef, seen] = useInView<HTMLDivElement>();
   const res = useStrokeData(char, seen);
   const data = res?.data ?? null;
   const [forceShow, setForceShow] = useState(false);
-  const [mode, setMode] = useState<"watch" | "practice">("watch");
+  const [picked, setMode] = useState<"watch" | "practice">("watch");
+  const mode = only ?? picked;
 
   return (
-    <div ref={boxRef} data-testid="vk-stroke-order" className="@container">
+    <div ref={boxRef} data-testid="vk-stroke-order" className={cn("@container", board && "so-board")}>
       {!res ? (
         <div className="bg-muted/40 mx-auto aspect-square w-full max-w-[280px] animate-pulse rounded-2xl" />
       ) : !data ? (
@@ -86,24 +101,26 @@ export function StrokeOrder({ char }: { char: string }) {
         </div>
       ) : (
         <>
-          <div className="mb-3 inline-flex rounded-full border bg-white/70 p-1 text-sm dark:bg-white/5" role="tablist">
-            {(["watch", "practice"] as const).map((m) => (
-              <button
-                key={m}
-                role="tab"
-                aria-selected={mode === m}
-                data-testid={`vk-stroke-mode-${m}`}
-                onClick={() => setMode(m)}
-                className={cn(
-                  "rounded-full px-3 py-1 font-medium transition",
-                  mode === m ? "vk-red text-white shadow" : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {m === "watch" ? tx("cards2.lihat_animasi") : tx("cards2.latihan_menulis")}
-              </button>
-            ))}
-          </div>
-          {mode === "watch" ? <Player data={data} /> : <Practice data={data} />}
+          {!only && (
+            <div className="mb-3 inline-flex rounded-full border bg-white/70 p-1 text-sm dark:bg-white/5" role="tablist">
+              {(["watch", "practice"] as const).map((m) => (
+                <button
+                  key={m}
+                  role="tab"
+                  aria-selected={mode === m}
+                  data-testid={`vk-stroke-mode-${m}`}
+                  onClick={() => setMode(m)}
+                  className={cn(
+                    "rounded-full px-3 py-1 font-medium transition",
+                    mode === m ? "vk-red text-white shadow" : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {m === "watch" ? tx("cards2.lihat_animasi") : tx("cards2.latihan_menulis")}
+                </button>
+              ))}
+            </div>
+          )}
+          {mode === "watch" ? <Player data={data} /> : <Practice data={data} onFinish={onFinish} />}
           {!data.ok && (
             <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">
               {tx("cards2.bentuk_kanjivg_belum_cocok_dengan")}
@@ -305,7 +322,7 @@ function Player({ data }: { data: StrokeData }) {
 
 const TOL = 16; // toleransi titik awal/akhir dalam satuan viewBox 109
 
-function Practice({ data }: { data: StrokeData }) {
+function Practice({ data, onFinish }: { data: StrokeData; onFinish?: (mistakes: number) => void }) {
   const { t: tx } = useI18n();
   const total = data.d.length;
   const [done, setDone] = useState(0);
@@ -350,6 +367,7 @@ function Practice({ data }: { data: StrokeData }) {
       setHint(false);
       setDone((d) => d + 1);
       setFeedback(done + 1 >= total ? "selesai" : "benar");
+      if (done + 1 >= total) onFinish?.(mistakes);
     } else {
       wrongStreak.current += 1;
       setMistakes((m) => m + 1);

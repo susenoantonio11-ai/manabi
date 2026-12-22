@@ -70,7 +70,10 @@ export type ClassDashboardData = {
   planKinds?: string[];
   /** Parameter URL yang dibawa saat masuk kelas (mis. pertemuan yang tampil di dashboard). */
   enterParams?: Record<string, string>;
+  /** Bagian khusus kelas di bawah kartu standar (mis. modul Kanji). enter(null) = roadmap kelas, selain itu ruang Smart Classroom. */
+  extra?: (enter: EnterClass) => ReactNode;
 };
+export type EnterClass = (focus: VirtualFocus | null, params?: Record<string, string>) => void;
 
 /** Parameter URL yang menunjuk langsung ke isi kelas: tautan seperti ini melewati dashboard. */
 const DEEP = ["tab", "drill", "lesson", "point", "char", "kanji", "q"];
@@ -153,13 +156,13 @@ function usePlanner() {
   return state;
 }
 
-export function ClassDashboard({ data, onEnter }: { data: ClassDashboardData; onEnter: (focus?: VirtualFocus) => void }) {
+export function ClassDashboard({ data, onEnter }: { data: ClassDashboardData; onEnter: EnterClass }) {
   const { t } = useI18n();
   const planner = usePlanner();
   const session = planner?.data?.plan?.weekly_schedule.session_minutes ?? null;
   return (
     <div className="cdb" data-testid="class-dashboard">
-      <AccessStrip data={data} session={session} loading={!planner} onEnter={onEnter} />
+      <AccessStrip data={data} session={session} loading={!planner} onEnter={(focus) => onEnter(focus ?? "board")} />
       <div className="cdb-grid">
         <div className="cdb-left">
           <GuideCard />
@@ -180,6 +183,7 @@ export function ClassDashboard({ data, onEnter }: { data: ClassDashboardData; on
           <SummaryCard data={data} />
         </div>
       </div>
+      {data.extra?.(onEnter)}
     </div>
   );
 }

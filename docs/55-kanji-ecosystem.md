@@ -1,5 +1,8 @@
 # 55. Ekosistem Kanji 漢字 (modul 50 kanji + Asal-usul Kanji)
 
+> Sejak 2026-12-23 isi belajar di hub (modul, asal-usul, pencarian, favorit, progres, akses cepat, tips) pindah ke
+> dashboard Smart Classroom Kanji Learning. Lihat docs/71.
+
 Permintaan user (2026-12-21, kit `docs/design/kanji-ecosystem`, aslinya
 `~/Downloads/PROJECT MANABI/Studio Class/MANABI_Kanji_Ecosystem`):
 
