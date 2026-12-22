@@ -9,13 +9,13 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 from fastapi import HTTPException
-from sqlalchemy import Text, and_, cast, func, or_, select
+from sqlalchemy import Text, and_, cast, func, not_, or_, select
 from sqlalchemy.orm import Session
 
 from app.ai.grammar_study import ENRICH_SYSTEM, GRAMMAR_ENRICH_VERSION, GrammarEnrichment, enrich_prompt
 from app.models import Document, GrammarPattern, GrammarRelation, GrammarUserState, Question, User
 from app.models.content import question_grammar
-from app.models.enums import CollectionStatus, ContentOrigin, GrammarLevelSource, VerificationStatus
+from app.models.enums import CollectionStatus, ContentOrigin, GrammarLevelSource, UserRole, VerificationStatus
 from app.schemas.grammar import (
     DRAFT_FIELDS, DRAFT_TEXT_FIELDS, AssistIn, AssistOut, ExampleOut, FacetDoc, GrammarCreateIn, GrammarDetail,
     GrammarDraft, GrammarFacets, GrammarItem, GrammarPatchIn, LevelSummary, RelatedOut, SourceOut, StateIn, StateOut,
@@ -35,13 +35,22 @@ def _err(status: int, code: str, message: str, **extra) -> HTTPException:
     return HTTPException(status, detail={"code": code, "message": message, **extra})
 
 
+def is_draft(g: GrammarPattern) -> bool:
+    """Pola yang dibuat saat mengunggah video HeyGen dan belum diperiksa admin (docs/70)."""
+    return g.owner_id is None and g.level_source == GrammarLevelSource.USER and g.verification_status == VerificationStatus.NEEDS_REVIEW
+
+
 def visible(user: User):
-    return or_(GrammarPattern.owner_id.is_(None), GrammarPattern.owner_id == user.id)
+    system = GrammarPattern.owner_id.is_(None)
+    if user.role != UserRole.ADMIN:
+        system = and_(system, not_(and_(GrammarPattern.level_source == GrammarLevelSource.USER,
+                                        GrammarPattern.verification_status == VerificationStatus.NEEDS_REVIEW)))
+    return or_(system, GrammarPattern.owner_id == user.id)
 
 
 def get_visible(db: Session, user: User, gid: uuid.UUID) -> GrammarPattern:
     g = db.get(GrammarPattern, gid)
-    if g is None or (g.owner_id is not None and g.owner_id != user.id):
+    if g is None or (g.owner_id is not None and g.owner_id != user.id) or (is_draft(g) and user.role != UserRole.ADMIN):
         raise _err(404, "not_found", "Pola grammar tidak ditemukan")
     return g
 
@@ -457,13 +466,14 @@ def set_state(db: Session, user: User, gid: uuid.UUID, body: StateIn) -> StateOu
     return _state_out(st)
 
 
-def assist(db: Session, user: User, body: AssistIn) -> AssistOut:
-    """AI Assist untuk tambah manual: mengisi draft. Tidak menyimpan apa pun. Semua isi ditandai AI."""
+def assist(db: Session, user: User, body: AssistIn, heard: str = "") -> AssistOut:
+    """AI Assist untuk tambah manual: mengisi draft. Tidak menyimpan apa pun. Semua isi ditandai AI. heard = ucapan video yang
+    menjadi sumber isinya."""
     from app.services.ai_service import _call
     key = display(body.pattern)
     res, usage = _call(db, user, system=ENRICH_SYSTEM, schema=GrammarEnrichment, prompt_version=GRAMMAR_ENRICH_VERSION,
                        purpose="grammar_assist",
-                       content=enrich_prompt([{"key": key, "reading": body.reading, "meaning_source": body.hint}], body.request))
+                       content=enrich_prompt([{"key": key, "reading": body.reading, "meaning_source": body.hint, "explanation_source": heard}], body.request))
     item = next((i for i in res.items if normalize(i.key) == normalize(key)), res.items[0] if res.items else None)
     if item is None:
         raise _err(502, "ai_empty", "AI tidak mengembalikan isi untuk pola ini. Coba lagi.")

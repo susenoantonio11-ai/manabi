@@ -18,7 +18,7 @@ def test_new_pattern_reaches_students_and_scripts(client, db, mock_ai):  # noqa:
     r = client.post(f"{ADMIN}/patterns/suggest", json={"pattern": "～てもいいですか", "jlpt_level": 4, "request": "situasi di kantor"})
     assert r.status_code == 200 and r.json()["draft"]["pattern"] == "～てもいいですか" and len(r.json()["draft"]["examples"]) == 3, r.text
     assert client.get("/api/v1/grammar?level=4").json() == []  # saran belum disimpan
-    assert client.post(f"{ADMIN}/patterns", json={**BODY, "examples": []}).status_code == 422
+    assert client.post(f"{ADMIN}/patterns", json={**BODY, "meaning_id": ""}).status_code == 422
     r = client.post(f"{ADMIN}/patterns", json=BODY)
     assert r.status_code == 200 and r.json()["created"], r.text
     key, gid = r.json()["key"], r.json()["item"]["id"]
@@ -57,3 +57,14 @@ def test_seed_pattern_is_reused_not_changed(client, db):
 def test_request_is_separate_from_material():
     p = explainer_prompt("quick", "JUDUL: x", 3, "fokus kantor")
     assert p.index("</material>") < p.index("<teacher_request>\nfokus kantor") and "teacher_request" not in explainer_prompt("quick", "JUDUL: x")
+
+
+def test_pattern_without_example_is_enough_for_a_video(client, db):
+    """Isi pelajaran sudah ada di video, jadi arti saja cukup untuk mengunggahnya."""
+    register_admin(client)
+    r = client.post(f"{ADMIN}/patterns", json={"program": "jlpt", "jlpt_level": 4, "pattern": "～てもいいですか", "meaning_id": "bolehkah saya"})
+    assert r.status_code == 200, r.text
+    key = r.json()["key"]
+    assert client.post(f"{ADMIN}/source", json={"key": key}).status_code == 200
+    d = client.post("/api/v1/admin/explainer-videos/draft", json={"key": key, "lang": "id"})
+    assert d.status_code == 200 and "bolehkah saya" in str(d.json()["script"]), d.text

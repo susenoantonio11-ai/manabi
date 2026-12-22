@@ -136,6 +136,16 @@ def fix(request: Request, vid: uuid.UUID, body: FixIn, background: BackgroundTas
     return svc.admin_out(db, admin, x)
 
 
+@admin_router.post("/{vid}/material", response_model=VideoAdminOut)
+@limiter.limit("20/minute")
+def fill_material(request: Request, vid: uuid.UUID, admin: AdminUser, db: DbSession):
+    """Isi materi pola yang masih kosong dari ucapan video (AI). Dipakai bila pengisian otomatis gagal."""
+    x = svc.get(db, vid)
+    svc.fill_material(db, x)
+    db.commit()
+    return svc.admin_out(db, admin, x)
+
+
 @admin_router.post("/voice")
 @limiter.limit("60/minute")
 def preview_voice(request: Request, body: VoiceIn, admin: AdminUser):
@@ -169,9 +179,10 @@ def progress(vid: uuid.UUID, body: ProgressIn, db: DbSession):
 
 
 @internal_router.post("/{vid}/done")
-def done(vid: uuid.UUID, body: DoneIn, db: DbSession):
+def done(vid: uuid.UUID, body: DoneIn, background: BackgroundTasks, db: DbSession):
     svc.finish(db, svc.running(db, vid, body.run), body)
     db.commit()
+    background.add_task(svc.fill_later, vid)
     return {"ok": True}
 
 

@@ -5610,6 +5610,15 @@
         "started": "The corrected version is being made. The old video stays as it is until you approve the new one.",
         "working": "Fixing sentences in the video, {n}%. You can close this page, the work continues.",
         "label": "{n} sentences fixed"
+      },
+      "pickFile": "Choose the video file first.",
+      "material": {
+        "auto": "AI filled in this pattern's material from the speech in the video. Check it first, because students see it once the video is approved.",
+        "filling": "The board is filled in from the speech. AI is now filling in the meaning, form and examples for the class page.",
+        "empty": "The board is filled in from the speech, but the meaning, form and examples for the class page are still empty. You can still approve the video.",
+        "fill": "Fill in from the speech",
+        "open": "Open pattern material",
+        "filled": "The pattern material is filled in from the speech. Check it before approving."
       }
     },
     "program": "Program",
@@ -5630,7 +5639,7 @@
       "exists": "Pattern {p} already exists in N{n}, so it is selected.",
       "saved": "Pattern {p} is saved and selected. Now create its script.",
       "checkAi": "AI wrote this material. Check the meaning, form and examples, because students see it once it is saved.",
-      "check": "Fill in the meaning and at least one example. Students see it once it is saved.",
+      "check": "Fill in the Indonesian meaning. Examples and explanations can stay empty. Students see it once it is saved.",
       "fields": {
         "meaning_id": "Meaning (Indonesian)",
         "meaning_en": "Meaning (English)",
@@ -5646,7 +5655,13 @@
       "addExample": "Add example",
       "save": "Save and use this pattern",
       "update": "Save material changes",
-      "cancel": "Cancel"
-    }
+      "cancel": "Cancel",
+      "needMeaning": "Fill in the Indonesian meaning first, or press Fill the blanks with AI. Then press the button again.",
+      "complete": "Fill the blanks with AI",
+      "savedEmpty": "Pattern {p} is saved and selected. Its material will be filled in from the speech in the video.",
+      "whereVideo": "That is all you need. Choose the video file, then press Upload video. The pattern is saved in the {program} program, level N{n}, and its material is filled in automatically from the speech. The fields below are optional.",
+      "checkVideo": "All of these fields are optional. Blanks are filled in automatically from the speech in the video."
+    },
+    "pickFirst": "Choose the material first, or write a new pattern."
   }
 }
