@@ -187,7 +187,8 @@ def _material(kind: str, m: MaterialIn | None) -> dict:
     return s
 
 
-def build_source(db: Session, user: User, key: str, material: MaterialIn | None = None) -> dict:
+def build_source(db: Session, user: User, key: str, material: MaterialIn | None = None, *, allow_empty: bool = False) -> dict:
+    """allow_empty: video HeyGen sudah membawa materinya sendiri, jadi pola tanpa isi tetap bisa dipakai."""
     kind, _, ref = key.partition(":")
     if kind == "grammar":
         s = _grammar(db, user, _uuid(ref))
@@ -199,13 +200,15 @@ def build_source(db: Session, user: User, key: str, material: MaterialIn | None 
         s = _kanji(db, ref)
     else:
         s = _material(kind, material)
-    if not (s["examples"] or s["questions"] or s["text"] or s["facts"]):
+    if not (s["examples"] or s["questions"] or s["text"] or s["facts"] or (kind == "grammar" and (allow_empty or any(s["meaning"].values())))):
         raise _err(409, "material_empty", "Materi ini belum punya contoh, soal, atau teks untuk dibahas")
     return s
 
 
 def source_warnings(s: dict) -> list[str]:
     out = []
+    if s["kind"] == "grammar" and not (s["meaning"]["id"] or s["examples"]):
+        return ["Materi pola ini masih kosong. Unggah video HeyGen supaya terisi dari ucapannya, atau isi sendiri lewat Ubah materi."]
     if not s["questions"]:
         out.append("Belum ada soal Question Bank yang berkunci untuk materi ini, jadi naskah hanya membahas materi.")
     if any(not q["answer_verified"] for q in s["questions"]):
@@ -436,7 +439,7 @@ def _stale(db: Session, user: User, x: LessonExplainer) -> bool:
     if x.target_key.split(":", 1)[0] in ("lesson", "article"):
         return False  # materinya ada di kode frontend, tidak bisa dibandingkan dari sini
     try:
-        return _hash(build_source(db, user, x.target_key)) != x.source_hash
+        return _hash(build_source(db, user, x.target_key, allow_empty=True)) != x.source_hash
     except HTTPException:
         return True
 

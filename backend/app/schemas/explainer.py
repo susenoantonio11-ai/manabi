@@ -75,6 +75,7 @@ class PatternSuggestIn(BaseModel):
 
 class PatternIn(GrammarCreateIn):
     program: Literal["jlpt", "jft"]
+    from_video: bool = False  # materi ada di video HeyGen, jadi arti dan contoh boleh kosong
 
 
 class PatternOut(BaseModel):

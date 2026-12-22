@@ -1,18 +1,21 @@
 """Video avatar papan Pembahasan (docs/65): unggah ke S3, proses worker, tinjauan admin, dan hanya yang approved ke siswa."""
 import shutil
 import subprocess
+import uuid
 
 import httpx
 import pytest
 from pydantic import SecretStr
 
 from app.core.config import get_settings
-from app.models import ExplainerVideo
+from app.models import ExplainerVideo, User
+from app.schemas.explainer_video import DoneIn
 from app.services import explainer_video as svc
 from app.services import video_board
 from app.services.explainer_frame import framed
+from app.services.storage import get_storage
 from tests.conftest import register, register_admin
-from tests.test_explainers import _seed
+from tests.test_explainers import _seed, mock_ai  # noqa: F401
 from tests.test_s3_storage import _browser_upload, _keys, s3, s3_server  # noqa: F401
 
 ADMIN = "/api/v1/admin/explainer-videos"
@@ -252,3 +255,36 @@ def test_white_background_removed_but_white_shirt_kept(tmp_path):
                     "-i", "sine=duration=1", "-shortest", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-c:a", "aac", str(src)],
                    input=noisy.tobytes() * 25, check=True)
     assert sv.convert(src, out)["keyed"] is False
+
+
+def test_video_alone_is_enough_and_fills_the_lesson(client, db, mock_ai):  # noqa: F811
+    """User 2026-12-23: cukup nama pola dan video HeyGen. Smartboard dan materi terisi dari ucapannya."""
+    register_admin(client)
+    r = client.post("/api/v1/admin/explainers/patterns", json={"program": "jlpt", "jlpt_level": 4, "pattern": "～てもいいですか", "from_video": True})
+    assert r.status_code == 200, r.text
+    key, gid = r.json()["key"], r.json()["item"]["id"]
+    up = client.post(f"{ADMIN}/upload", data={"key": key, "lang": "id"}, files={"file": ("izin てもいいですか.mp4", MP4, "video/mp4")})
+    assert up.status_code == 202 and up.json()["material"] == "empty", up.text
+    vid = up.json()["id"]
+    heard = ["Halo semuanya, saya Manabi Sensei.", "Hari ini kita belajar pola てもいいですか.", "Artinya bolehkah saya.", "Contoh pertama.",
+             "ここで写真を撮ってもいいですか.", "Contoh kedua.", "入ってもいいですか.", "Kesimpulannya, pakai pola ini untuk meminta izin."]
+    x = db.get(ExplainerVideo, uuid.UUID(vid))
+    get_storage("local").put_at(svc.result_key(x), b"video", "video/mp4")
+    svc.finish(db, x, DoneIn(run=1, segments=[{"start": i * 4, "end": i * 4 + 3, "text": t} for i, t in enumerate(heard)], duration=33, width=100, height=100, keyed=True))
+    db.commit()
+    out = client.get(f"{ADMIN}/{vid}").json()
+    assert out["status"] == "review" and [c["text"] for c in out["captions"]] == heard
+    assert not [i for i in out["issues"] if i["level"] == "error"], out["issues"]
+    out = client.post(f"{ADMIN}/{vid}/material").json()
+    assert out["material"] == "auto" and out["source"]["meaning"]["id"] and not out["stale"]
+
+    register(client, email="siswa2@example.com")
+    student = lambda: client.post("/api/v1/auth/login", json={"email": "siswa2@example.com", "password": "Password123"})  # noqa: E731
+    student()
+    assert client.get("/api/v1/grammar?level=4").json() == [] and client.get(f"/api/v1/grammar/{gid}").status_code == 404
+    db.expire_all()
+    admin = db.get(User, x.created_by)
+    svc.approve(db, admin, x.id)
+    db.commit()
+    assert [g["id"] for g in client.get("/api/v1/grammar?level=4").json()] == [gid]
+    assert [c["text"] for c in client.get(f"{STUDENT}?key={key}").json()[0]["captions"]] == heard  # isi Smartboard

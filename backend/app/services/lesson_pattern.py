@@ -33,13 +33,11 @@ def _shared(db: Session, pattern: str) -> GrammarPattern | None:
     return db.scalar(select(GrammarPattern).where(GrammarPattern.owner_id.is_(None), GrammarPattern.normalized == gs.normalize(pattern)))
 
 
-def _check(body: PatternIn) -> None:
+def _check(body: PatternIn, *, need_meaning: bool = True) -> None:
     if not gs.normalize(body.pattern):
         raise _err(422, "invalid_pattern", "Pola tidak boleh kosong")
-    if not body.meaning_id:
+    if need_meaning and not body.meaning_id:
         raise _err(422, "meaning_required", "Isi arti pola dalam bahasa Indonesia")
-    if not body.examples:
-        raise _err(422, "example_required", "Isi minimal satu contoh kalimat")
 
 
 def save(db: Session, user: User, body: PatternIn) -> PatternOut:
@@ -48,12 +46,13 @@ def save(db: Session, user: User, body: PatternIn) -> PatternOut:
         if body.program == "jft":
             old.in_jft = True
         return _out(db, user, old, False)
-    _check(body)
+    _check(body, need_meaning=not body.from_video)
     ai = [f for f in body.ai_fields if f in gs.DRAFT_FIELDS or f == "romaji"]
     g = GrammarPattern(owner_id=None, jlpt_level=body.jlpt_level, in_jft=body.program == "jft", difficulty=body.difficulty,
                        level_source=GrammarLevelSource.USER, level_needs_review=False,
                        origin=ContentOrigin.AI_GENERATED if ai else ContentOrigin.USER,
-                       verification_status=VerificationStatus.VERIFIED,  # admin memeriksa isinya sebelum menyimpan
+                       # Admin memeriksa isinya sebelum menyimpan. Pola tanpa arti menunggu isi dari video dan belum terlihat siswa.
+                       verification_status=VerificationStatus.VERIFIED if body.meaning_id else VerificationStatus.NEEDS_REVIEW,
                        sources=[], meaning_id="", formation="", reading="")
     gs.apply_draft(g, body)
     g.reading = g.reading or gs.example_reading(g.pattern) or g.pattern
@@ -62,6 +61,38 @@ def save(db: Session, user: User, body: PatternIn) -> PatternOut:
     db.flush()
     audit.record(db, "grammar.created_for_class", user.id, "grammar_pattern", str(g.id), meta={"program": body.program, "level": body.jlpt_level})
     return _out(db, user, g, True)
+
+
+# ------------------------------------------------------------------ materi dari ucapan video HeyGen
+
+FROM_VIDEO = ("explanation di from_document adalah ucapan lengkap video pelajaran pola ini. Isi semua kolom hanya dari ucapan itu. "
+              "Contoh kalimat: pakai kalimat Jepang yang diucapkan di video, betulkan ejaannya bila salah dengar, dan jangan menambah contoh "
+              "lain selama video sudah memberi contoh. Kolom yang tidak dibahas di video dikosongkan, kecuali arti dan rumus.")
+
+
+def draft_of(db: Session, key: str) -> GrammarPattern | None:
+    kind, _, ref = key.partition(":")
+    g = db.get(GrammarPattern, uuid.UUID(ref)) if kind == "grammar" else None
+    return g if g is not None and gs.is_draft(g) else None
+
+
+def fill(db: Session, user: User, g: GrammarPattern, heard: str) -> None:
+    """Isi kolom yang kosong dari ucapan video. Tulisan guru tidak diubah. Tetap draf sampai admin menyetujui videonya."""
+    out = gs.assist(db, user, AssistIn(pattern=g.pattern, request=FROM_VIDEO), heard=heard[:6000])
+    d, taken = out.draft, []
+    for f in gs.DRAFT_TEXT_FIELDS:
+        if not getattr(g, f, None) and getattr(d, f, None):
+            setattr(g, f, getattr(d, f))
+            taken.append(f)
+    if not g.examples and d.examples:
+        g.examples = gs.store_examples(d.examples)
+        taken.append("examples")
+    if not g.similar and d.similar:
+        g.similar = [s.model_dump() for s in d.similar]
+        taken.append("similar")
+    g.field_origin = {**(g.field_origin or {}), **dict.fromkeys(taken, "ai_generated")}
+    if taken:
+        g.origin = ContentOrigin.AI_GENERATED
 
 
 def _editable(db: Session, gid: uuid.UUID) -> GrammarPattern:
@@ -83,6 +114,7 @@ def edit(db: Session, user: User, gid: uuid.UUID, body: PatternIn) -> PatternOut
     g.reading = g.reading or gs.example_reading(g.pattern) or g.pattern
     g.field_origin = gs.origins_for(body, body.ai_fields)
     g.jlpt_level, g.in_jft = body.jlpt_level, body.program == "jft"
+    g.verification_status = VerificationStatus.VERIFIED
     db.flush()
     audit.record(db, "grammar.edited_for_class", user.id, "grammar_pattern", str(g.id))
     return _out(db, user, g, False)

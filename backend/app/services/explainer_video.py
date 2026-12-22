@@ -13,10 +13,10 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.models import ExplainerVideo, LessonExplainer, User
-from app.models.enums import MediaKind
+from app.models.enums import MediaKind, VerificationStatus
 from app.schemas.explainer import Issue, MaterialIn
 from app.schemas.explainer_video import DoneIn, FixIn, Match, ScriptIn, VideoAdminOut, VideoItem, VideoOut, VideoPatch
-from app.services import audit, media_service, speech, tts, video_board
+from app.services import audit, lesson_pattern, media_service, speech, tts, video_board
 from app.services.explainer_frame import FIXED, fixed, framed
 from app.services.explainer_service import MAX_SECONDS, _clean, _err, _hash, _keys_match, _stale, _tok, build_source
 from app.services.storage import StorageError, get_storage, media_prefix, safe_name
@@ -77,7 +77,7 @@ def draft(db: Session, user: User, key: str, lang: str, material: MaterialIn | N
     """Naskah per bagian yang siap diedit. Diisi dari naskah pembahasan, atau kerangka dari materi bila belum ada."""
     if x := _draft(db, key, lang):
         return x
-    source = build_source(db, user, key, material)
+    source = build_source(db, user, key, material, allow_empty=True)
     if scripts := _scripts(db, key):
         script = _parts(framed(scripts[0].scenes), lang)
     else:
@@ -104,7 +104,7 @@ def save_script(db: Session, user: User, vid: uuid.UUID, body: ScriptIn) -> Expl
 # ------------------------------------------------------------------ unggah dan proses
 
 def _create(db: Session, user: User, key: str, lang: str, material: MaterialIn | None, filename: str, **file) -> ExplainerVideo:
-    source = build_source(db, user, key, material)
+    source = build_source(db, user, key, material, allow_empty=True)
     x = _draft(db, key, lang)  # naskah yang sudah ditulis menjadi milik video ini
     if x is None:
         x = ExplainerVideo(target_key=key, lang=lang, script=[], scenes=[], captions=[], heard=[], created_by=user.id)
@@ -324,6 +324,32 @@ def finish(db: Session, x: ExplainerVideo, body: DoneIn) -> None:
         _remove(x.storage_backend, old)
 
 
+def fill_material(db: Session, x: ExplainerVideo) -> bool:
+    """Materi pola yang masih kosong diisi AI dari ucapan video ini. Papan tetap memakai ucapan aslinya."""
+    g = lesson_pattern.draft_of(db, x.target_key)
+    user = db.get(User, x.created_by) if x.created_by else None
+    if g is None or user is None or g.meaning_id or not x.captions:
+        return False
+    lesson_pattern.fill(db, user, g, "\n".join(c["text"] for c in x.captions))
+    db.flush()
+    x.source = {**x.source, **build_source(db, user, x.target_key, allow_empty=True)}
+    x.source_hash = _hash(x.source)
+    x.captions = _captions(x.captions, x)
+    return True
+
+
+def fill_later(vid: uuid.UUID) -> None:
+    """Latar belakang setelah video selesai diproses. Gagal di sini tidak menggagalkan video."""
+    from app.db.session import SessionLocal
+    with SessionLocal() as db:
+        try:
+            fill_material(db, get(db, vid))
+            db.commit()
+        except Exception as e:  # AI mati, kuota habis, atau jawabannya tidak bisa dibaca: admin bisa mengulang dari tinjauan
+            db.rollback()
+            log.warning("Materi dari video %s belum terisi: %s", vid, type(e).__name__)
+
+
 def fail(x: ExplainerVideo, message: str) -> None:
     x.status, x.error = "failed", message.strip()[:500] or "Video gagal diproses"
 
@@ -400,7 +426,9 @@ def check(x: ExplainerVideo, match: list[Match] | None = None) -> list[Issue]:
 def admin_out(db: Session, user: User, x: ExplainerVideo) -> VideoAdminOut:
     ready = x.status in ("review", "approved", "rejected")
     match = compare(x) if ready else []
-    return VideoAdminOut(**_out(x).model_dump(), status=x.status, filename=x.filename, size_bytes=x.size_bytes, progress=x.progress, error=x.error,
+    g = lesson_pattern.draft_of(db, x.target_key)
+    return VideoAdminOut(material=None if g is None else "auto" if g.meaning_id else "empty", material_program="jft" if g is not None and g.in_jft else "jlpt",
+                         **_out(x).model_dump(), status=x.status, filename=x.filename, size_bytes=x.size_bytes, progress=x.progress, error=x.error,
                          issues=check(x, match) if ready else [], script=x.script, heard=x.heard, match=match,
                          stale=ready and _stale(db, user, x), parent_id=x.parent_id, fixes=x.fixes, created_at=x.created_at)
 
@@ -448,6 +476,8 @@ def approve(db: Session, user: User, vid: uuid.UUID) -> ExplainerVideo:
         old.status = "archived"
     db.flush()
     x.status, x.reviewed_by, x.reviewed_at = "approved", user.id, _now()
+    if g := lesson_pattern.draft_of(db, x.target_key):  # polanya ikut terlihat siswa bersama videonya
+        g.verification_status = VerificationStatus.VERIFIED
     audit.record(db, "explainer_video.approve", user.id, "explainer_video", str(x.id), meta={"key": x.target_key, "lang": x.lang})
     return x
 

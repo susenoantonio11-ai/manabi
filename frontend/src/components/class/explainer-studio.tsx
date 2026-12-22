@@ -9,7 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, CheckCircle2, ClipboardList, Eye, FileText, Loader2, Lock, PenLine, RotateCcw, Save, Search, Sparkles, Trash2, XCircle } from "lucide-react";
 import { ExplainerPlayer, type PlayerVoice } from "@/components/class/explainer-player";
 import { ExplainerVideoStudio } from "@/components/class/explainer-video-studio";
-import { LessonPattern, type PatternProgram } from "@/components/class/lesson-pattern";
+import { LessonPattern, type PatternProgram, type PatternResolve } from "@/components/class/lesson-pattern";
 import { api } from "@/lib/api";
 import {
   EXPLAIN_LANGS,
@@ -126,12 +126,35 @@ export function ExplainerStudio({ dest, explainKey }: { dest: Destination; expla
     }
   };
 
+  /** Pola yang masih ditulis di tiap kartu. Menekan tombol proses menyimpannya dulu, jadi tidak ada tombol yang diam. */
+  const typing = useRef<Record<string, PatternResolve | null>>({});
+  const register = useCallback((id: string, resolve: PatternResolve | null) => {
+    typing.current[id] = resolve;
+  }, []);
+  const ensure = async (id: "exs" | "exv"): Promise<{ key: string; material?: typeof material }> => {
+    const fresh = await typing.current[id]?.();
+    if (fresh) return { key: fresh };
+    if (!key) throw new Error(tx("pickFirst"));
+    if (src?.error && id === "exs") throw new Error(src.error);
+    return { key, material };
+  };
+
+  /** Buka materi pola dari tinjauan video, supaya isi yang ditulis AI bisa diperiksa. */
+  const showPattern = (id: string, n: number, p: PatternProgram) => {
+    setProgram(p);
+    setKind("grammar");
+    setLevel(n);
+    setKey(id);
+    document.querySelector("[data-testid=exv-make]")?.scrollIntoView({ block: "start", behavior: "smooth" });
+  };
+
   const generate = async () => {
-    if (!key || !modes.length) return;
+    if (!modes.length) return;
     setBusy("generate");
     setNotice(null);
     try {
-      const rows = await api("/admin/explainers", adminList, { method: "POST", body: { key, modes, material, minutes, request: request.trim() } });
+      const use = await ensure("exs");
+      const rows = await api("/admin/explainers", adminList, { method: "POST", body: { ...use, modes, minutes, request: request.trim() } });
       setCurrent(rows[0]);
       setNotice({ tone: "ok", text: tx("generating") });
       await refresh();
@@ -218,6 +241,7 @@ export function ExplainerStudio({ dest, explainKey }: { dest: Destination; expla
         </label>
         {kind === "grammar" && program !== "foundation" && (
           <GrammarPick
+            register={register}
             program={program}
             level={level}
             onLevel={(n) => {
@@ -307,7 +331,7 @@ export function ExplainerStudio({ dest, explainKey }: { dest: Destination; expla
           <textarea rows={2} maxLength={1200} value={request} placeholder={tx("requestPlaceholder")} onChange={(e) => setRequest(e.target.value)} data-testid="exs-request" />
         </label>
         <p className="mam-hint">{tx("tokenHint")}</p>
-        <button type="button" className="dk-btn" onClick={generate} disabled={!src?.source || !modes.length || !!busy} data-testid="exs-generate">
+        <button type="button" className="dk-btn" onClick={generate} disabled={!modes.length || !!busy} data-testid="exs-generate">
           {busy === "generate" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Sparkles className="size-4" aria-hidden />}
           {tx("generate")}
         </button>
@@ -349,7 +373,7 @@ export function ExplainerStudio({ dest, explainKey }: { dest: Destination; expla
       {current && (
         <Review key={`${current.id}-${current.status}`} x={current} tx={tx} busy={busy} onSave={(scenes, publish) => act("save", { scenes, publish })} onApprove={() => act("approve")} onReject={(note) => act("reject", { note })} onDelete={remove} />
       )}
-      <ExplainerVideoStudio target={key ? { key, material, ready: !!src?.source } : null} picker={picker("exv")} tx={tx} />
+      <ExplainerVideoStudio ensure={() => ensure("exv")} onMaterial={showPattern} picker={picker("exv")} tx={tx} />
     </div>
   );
 }
@@ -386,7 +410,7 @@ function SourceCard({ s, warnings, tx }: { s: ExplainSource; warnings: string[];
   );
 }
 
-function GrammarPick({ program, level, onLevel, value, onPick, tx, id }: { program: PatternProgram; level: number; onLevel: (n: number) => void; value: string | null; onPick: (k: string | null) => void; tx: Tx; id: string }) {
+function GrammarPick({ program, level, onLevel, value, onPick, register, tx, id }: { program: PatternProgram; level: number; onLevel: (n: number) => void; value: string | null; onPick: (k: string | null) => void; register: (id: string, resolve: PatternResolve | null) => void; tx: Tx; id: string }) {
   const [items, setItems] = useState<GrammarItem[] | null>(null);
   const [tick, setTick] = useState(0);
   useEffect(() => {
@@ -422,6 +446,8 @@ function GrammarPick({ program, level, onLevel, value, onPick, tx, id }: { progr
         </select>
       </label>
       <LessonPattern
+        video={id === "exv"}
+        register={register}
         program={program}
         level={level}
         selected={items?.find((g) => `grammar:${g.id}` === value) ?? null}

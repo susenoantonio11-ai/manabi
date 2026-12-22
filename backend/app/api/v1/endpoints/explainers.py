@@ -55,7 +55,7 @@ def list_scripts(admin: AdminUser, db: DbSession, key: str | None = Query(defaul
 @admin_router.post("/source", response_model=SourceOut)
 def preview_source(body: TargetIn, admin: AdminUser, db: DbSession):
     """Materi dan soal yang akan dipakai naskah, tanpa memanggil AI."""
-    s = svc.build_source(db, admin, body.key, body.material)
+    s = svc.build_source(db, admin, body.key, body.material, allow_empty=True)
     return SourceOut(key=body.key, source=s, warnings=svc.source_warnings(s))
 
 

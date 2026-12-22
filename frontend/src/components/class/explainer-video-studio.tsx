@@ -5,7 +5,7 @@
  * videonya, periksa ucapan dan papan sama, setujui. Khusus guru/official/admin, semua endpoint /admin/explainer-videos = AdminUser.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { AlertTriangle, CheckCircle2, ClipboardCopy, ClipboardList, Clock, Eye, Loader2, PenLine, Plus, RotateCcw, Save, Trash2, Upload, Video, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ClipboardCopy, ClipboardList, Clock, Eye, Loader2, PenLine, Plus, RotateCcw, Sparkles, Save, Trash2, Upload, Video, XCircle } from "lucide-react";
 import { ExplainerVideoFix } from "@/components/class/explainer-video-fix";
 import { ExplainerVideoPlayer, type VideoControl } from "@/components/class/explainer-video-player";
 import { api } from "@/lib/api";
@@ -30,7 +30,7 @@ import { importConfigSchema } from "@/lib/import-schemas";
 import type { SenseiVoice } from "@/lib/sensei-voice";
 
 type Tx = (key: string, vars?: Record<string, string | number>) => string;
-type Notice = { tone: "ok" | "error"; text: string };
+type Notice = { tone: "ok" | "error"; text: string; /** Kesalahan kartu unggah ditulis di dekat tombolnya. */ near?: boolean };
 const MAX_MB = 250;
 /** Sama dengan MIN_MATCH di services/explainer_video.py. */
 const MIN_MATCH = 75;
@@ -45,7 +45,7 @@ const isQuestion = (kind: VideoScene["kind"]) => kind === "question" || kind ===
 const pool = (s: ExplainSource, kind: VideoScene["kind"]) => (kind === "example" ? 9 : isQuestion(kind) ? s.questions.length : 0);
 const kindsFor = (s: ExplainSource) => BOARD_KINDS.filter((kind) => !isQuestion(kind) || s.questions.length > 0);
 
-export function ExplainerVideoStudio({ target, picker, tx }: { target: { key: string; material?: ExplainMaterial; ready: boolean } | null; /** Pilihan program, level, dan materi yang sama dengan kartu naskah AI. */ picker: ReactNode; tx: Tx }) {
+export function ExplainerVideoStudio({ ensure, picker, onMaterial, tx }: { /** Materi yang dipakai. Pola yang masih ditulis disimpan dulu, dan alasannya dilempar bila belum lengkap. */ ensure: () => Promise<{ key: string; material?: ExplainMaterial }>; /** Pilihan program, level, dan materi yang sama dengan kartu naskah AI. */ picker: ReactNode; onMaterial: (key: string, level: number, program: "jlpt" | "jft") => void; tx: Tx }) {
   const vx = useCallback<Tx>((key, vars) => tx(`video.${key}`, vars), [tx]);
   const [lang, setLang] = useState<ExplainLang>("ja");
   const [file, setFile] = useState<File | null>(null);
@@ -77,13 +77,28 @@ export function ExplainerVideoStudio({ target, picker, tx }: { target: { key: st
     return () => window.clearInterval(id);
   }, [pending, openId, refresh]);
 
+  // Setelah video selesai, materi pola diisi AI di server. Dibaca ulang sebentar sampai terisi
+  const waiting = current?.status === "review" && current.material === "empty" ? current.id : null;
+  const [waited, setWaited] = useState<string | null>(null);
+  useEffect(() => {
+    if (!waiting || waited === waiting) return;
+    let left = 12;
+    const id = window.setInterval(() => {
+      if (left-- <= 0) return setWaited(waiting);
+      void api(`/admin/explainer-videos/${waiting}`, explainerVideoAdminSchema).then((d) => d.material !== "empty" && setCurrent((c) => (c?.id === d.id ? d : c))).catch(ignore);
+    }, 4000);
+    return () => window.clearInterval(id);
+  }, [waiting, waited]);
+
   const run = async (what: string, job: () => Promise<Notice | null>) => {
+    const near = what === "upload" || what === "draft";
     setBusy(what);
     setNotice(null);
     try {
-      setNotice(await job());
+      const n = await job();
+      setNotice(n && { ...n, near });
     } catch (e) {
-      setNotice({ tone: "error", text: msg(e, tx("failed")) });
+      setNotice({ tone: "error", text: msg(e, tx("failed")), near });
     } finally {
       setBusy(null);
     }
@@ -91,8 +106,8 @@ export function ExplainerVideoStudio({ target, picker, tx }: { target: { key: st
 
   const write = () =>
     run("draft", async () => {
-      if (!target) return null;
-      setCurrent(await api("/admin/explainer-videos/draft", explainerVideoAdminSchema, { method: "POST", body: { key: target.key, lang, material: target.material } }));
+      const use = await ensure();
+      setCurrent(await api("/admin/explainer-videos/draft", explainerVideoAdminSchema, { method: "POST", body: { ...use, lang } }));
       await refresh();
       return null;
     });
@@ -107,12 +122,16 @@ export function ExplainerVideoStudio({ target, picker, tx }: { target: { key: st
 
   const upload = () =>
     run("upload", async () => {
-      if (!file || !target) return null;
+      if (!file) {
+        input.current?.focus();
+        return { tone: "error", text: vx("pickFile") };
+      }
       if (file.size > MAX_MB * 1024 * 1024) return { tone: "error", text: vx("tooBig", { n: MAX_MB }) };
+      const use = await ensure();
       const config = await api("/imports/config", importConfigSchema);
       setPct(0);
       try {
-        setCurrent(await uploadExplainerVideo(file, { key: target.key, lang, material: target.material }, config.upload_mode === "s3" ? "s3" : "direct", setPct));
+        setCurrent(await uploadExplainerVideo(file, { ...use, lang }, config.upload_mode === "s3" ? "s3" : "direct", setPct));
       } finally {
         setPct(null);
       }
@@ -149,6 +168,12 @@ export function ExplainerVideoStudio({ target, picker, tx }: { target: { key: st
       setCurrent(await api(`/admin/explainer-videos/${current.id}/fix`, explainerVideoAdminSchema, { method: "POST", body: { fixes } }));
       await refresh();
       return { tone: "ok", text: vx("fix.started") };
+    });
+  const fillMaterial = () =>
+    run("material", async () => {
+      if (!current) return null;
+      setCurrent(await api(`/admin/explainer-videos/${current.id}/material`, explainerVideoAdminSchema, { method: "POST" }));
+      return { tone: "ok", text: vx("material.filled") };
     });
   const remove = () =>
     run("delete", async () => {
@@ -187,7 +212,10 @@ export function ExplainerVideoStudio({ target, picker, tx }: { target: { key: st
           </label>
           <label className="mam-field is-wide">
             <span>{vx("file")}</span>
-            <input ref={input} type="file" accept={ACCEPT} onChange={(e) => setFile(e.target.files?.[0] ?? null)} data-testid="exv-file" />
+            <input ref={input} type="file" accept={ACCEPT} onChange={(e) => {
+                setFile(e.target.files?.[0] ?? null);
+                setNotice(null);
+              }} data-testid="exv-file" />
           </label>
         </div>
         <p className="mam-hint">{vx("tips", { n: MAX_MB })}</p>
@@ -196,11 +224,16 @@ export function ExplainerVideoStudio({ target, picker, tx }: { target: { key: st
             <Loader2 className="size-4 animate-spin" aria-hidden /> {vx("uploading", { n: Math.round(pct) })}
           </p>
         )}
+        {notice?.tone === "error" && notice.near && (
+          <p className="mam-error" role="alert" data-testid="exv-make-error">
+            <AlertTriangle className="inline size-4" aria-hidden /> {notice.text}
+          </p>
+        )}
         <div className="exs-actions">
-          <button type="button" className="mam-btn" onClick={write} disabled={!target?.ready || !!busy} data-testid="exv-write">
+          <button type="button" className="mam-btn" onClick={write} disabled={!!busy} data-testid="exv-write">
             {busy === "draft" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <PenLine className="size-4" aria-hidden />} {vx("write")}
           </button>
-          <button type="button" className="dk-btn" onClick={upload} disabled={!target?.ready || !file || !!busy} data-testid="exv-upload">
+          <button type="button" className="dk-btn" onClick={upload} disabled={!!busy} data-testid="exv-upload">
             {busy === "upload" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Upload className="size-4" aria-hidden />} {vx("upload")}
           </button>
         </div>
@@ -233,14 +266,14 @@ export function ExplainerVideoStudio({ target, picker, tx }: { target: { key: st
         )}
       </section>
 
-      {notice && (
+      {notice && !(notice.near && notice.tone === "error") && (
         <div className={`mam-notice exs-wide is-${notice.tone}`} role={notice.tone === "error" ? "alert" : "status"} data-testid="exv-notice">
           {notice.tone === "ok" ? <CheckCircle2 className="size-4" aria-hidden /> : <AlertTriangle className="size-4" aria-hidden />}
           <p>{notice.text}</p>
         </div>
       )}
       {current?.status === "draft" && <ScriptEditor key={`${current.id}-${JSON.stringify(current.script)}`} x={current} tx={tx} vx={vx} busy={busy} onSave={saveScript} onDelete={remove} />}
-      {current && current.status !== "draft" && <VideoReview key={current.id} x={current} tx={tx} vx={vx} busy={busy} onAct={act} onSave={save} onFix={fix} onDelete={remove} />}
+      {current && current.status !== "draft" && <VideoReview key={current.id} x={current} tx={tx} vx={vx} busy={busy} onAct={act} onSave={save} onFix={fix} onDelete={remove} filling={waiting !== null && waited !== waiting} onFill={fillMaterial} onMaterial={() => onMaterial(current.key, Number(current.source.level?.match(/[1-5]/)?.[0] ?? 5), current.material_program)} />}
     </>
   );
 }
@@ -372,6 +405,9 @@ function VideoReview({
   onSave,
   onFix,
   onDelete,
+  filling,
+  onFill,
+  onMaterial,
 }: {
   x: ExplainerVideoAdmin;
   tx: Tx;
@@ -380,6 +416,10 @@ function VideoReview({
   onAct: (what: "approve" | "reject" | "retry") => void;
   onSave: (scenes: VideoScene[], captions: VideoCaption[], publish: boolean) => void;
   onFix: (fixes: VideoFix[]) => void;
+  /** AI di server masih mengisi materi pola dari ucapan video. */
+  filling: boolean;
+  onFill: () => void;
+  onMaterial: () => void;
   onDelete: () => void;
 }) {
   const control = useRef<VideoControl | null>(null);
@@ -457,6 +497,21 @@ function VideoReview({
             </li>
           ))}
         </ul>
+        {x.material && (
+          <div className="exv-material" data-testid="exv-material" data-state={x.material}>
+            <p>{vx(x.material === "auto" ? "material.auto" : filling ? "material.filling" : "material.empty")}</p>
+            {x.material === "empty" && !filling && (
+              <button type="button" className="mam-btn" onClick={onFill} disabled={!!busy} data-testid="exv-material-fill">
+                {busy === "material" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Sparkles className="size-4" aria-hidden />} {vx("material.fill")}
+              </button>
+            )}
+            {!filling && (
+              <button type="button" className="mam-btn" onClick={onMaterial} data-testid="exv-material-open">
+                <PenLine className="size-4" aria-hidden /> {vx("material.open")}
+              </button>
+            )}
+          </div>
+        )}
         {scenes.length > 0 && <ExplainerVideoPlayer video={preview} sound={{ voiceRef, onSpeaking: ignore }} controlRef={control} />}
         <div className="exs-actions">
           <button type="button" className="dk-btn" onClick={() => onAct("approve")} disabled={!!busy || dirty || errors.length > 0 || x.status === "approved"} data-testid="exv-approve">

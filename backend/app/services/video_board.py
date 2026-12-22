@@ -13,10 +13,10 @@ KINDS = ("opening", "closing", "intro", "pattern", "example", "compare", "points
 MIN_SAME = 0.6     # bagian naskah yang harus terdengar di video agar dianggap naskah yang sama
 _SENT = re.compile(r"[^。！？.!?]+[。！？.!?]*[」』\"”]?\s*")
 _CUES = {
-    "example": r"例文|れいぶん|\bcontoh\b|\bexample\b",
-    "points": r"ポイント|大切なこと|注意|\bpoin\b|\bpenting\b|\bkey point\b|\bimportant\b",
-    "pattern": r"接続|せつぞく|意味|いみ|文型|\bbentuk\b|\brumus\b|\barti(?:nya)?\b|\bmakna\b|\bmeaning\b|\bmeans\b|\bstructure\b|\bformation\b",
-    "summary": r"まとめ|\bkesimpulan\b|\brangkuman\b|\bringkasan\b|\bsummary\b|\bto sum up\b",
+    "example": r"例文|れいぶん|\bcontoh(?:nya)?\b|\bexample\b",
+    "points": r"ポイント|大切なこと|注意|\bpoin(?:nya)?\b|\bpenting\b|\bkey point\b|\bimportant\b",
+    "pattern": r"接続|せつぞく|意味|いみ|文型|\bbentuk(?:nya)?\b|\brumus(?:nya)?\b|\bpolanya\b|\barti(?:nya)?\b|\bmakna(?:nya)?\b|\bmeaning\b|\bmeans\b|\bstructure\b|\bformation\b",
+    "summary": r"まとめ|\bkesimpulan(?:nya)?\b|\brangkuman(?:nya)?\b|\bringkasan(?:nya)?\b|\bsummary\b|\bto sum up\b",
     "answer": r"正解|答えは|\bjawaban(?:nya)?\b|\bthe answer\b",
     "question": r"問題|もんだい|\bsoal\b|\bquestion\b",
     "closing": r"授業はここまで|お疲れ様|お疲れさま|また次の授業|\bsampai di sini\b|\bsampai jumpa\b|\bthat is all\b|\bthat's all\b|\bsee you\b",

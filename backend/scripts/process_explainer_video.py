@@ -46,6 +46,7 @@ def main(vid: str, heard: str | None = None) -> None:
         st.put_at(svc.result_key(x), out.read_bytes(), "video/mp4")
         svc.finish(db, x, DoneIn(run=x.run, segments=segments, **info))
         db.commit()
+        svc.fill_later(x.id)
         print(f"{x.status}: {info}, {len(x.scenes)} papan, {len(x.captions)} teks")
 
 
