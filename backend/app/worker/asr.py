@@ -68,15 +68,15 @@ class FasterWhisperEngine:
             _lang, _p, all_probs = self.model.detect_language(audio=audio)
         return pick_language(all_probs)
 
-    def transcribe(self, audio: np.ndarray, language: str,
-                   should_stop: Callable[[], bool] | None = None) -> Iterator[RawSegment]:
-        """Generator segmen (detik relatif terhadap awal audio)."""
+    def transcribe(self, audio: np.ndarray, language: str, should_stop: Callable[[], bool] | None = None,
+                   prompt: str | None = None) -> Iterator[RawSegment]:
+        """Generator segmen (detik relatif terhadap awal audio). prompt = contoh ejaan (mis. kanji) dari materi."""
         with self._lock:
             segments, _info = self.model.transcribe(
                 audio, language=language, task="transcribe", beam_size=self.beam_size,
                 vad_filter=True, vad_parameters={"min_silence_duration_ms": 500, "speech_pad_ms": 200},
                 word_timestamps=True, condition_on_previous_text=False,
-                hallucination_silence_threshold=2.0,
+                hallucination_silence_threshold=2.0, initial_prompt=prompt or None,
             )
             for s in segments:
                 if should_stop and should_stop():

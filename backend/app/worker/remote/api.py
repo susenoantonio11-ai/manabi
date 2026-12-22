@@ -3,6 +3,7 @@ jaringan internal Docker.
 
 POST /v1/jobs       Authorization: Bearer <WORKER_API_TOKEN>, body JobDispatch -> 202 (transkripsi)
 POST /v1/documents  Authorization: Bearer <WORKER_API_TOKEN>, body {job_id, run} -> 202 (OCR dokumen scan)
+POST /v1/explainer-videos  sama, body {job_id, run} -> 202 (video avatar papan Pembahasan, docs/65)
 GET  /health   tanpa detail sensitif
 """
 import hmac
@@ -61,4 +62,13 @@ def create_document_job(body: DocumentDispatch, authorization: Annotated[str | N
     from app.worker.remote.tasks import enqueue_document
     created = enqueue_document(body.job_id, body.run)
     log.info("Job OCR %s run %d %s", body.job_id, body.run, "masuk antrean" if created else "sudah ada")
+    return {"job_id": body.job_id, "status": "queued" if created else "duplicate"}
+
+
+@app.post("/v1/explainer-videos", status_code=status.HTTP_202_ACCEPTED)
+def create_video_job(body: DocumentDispatch, authorization: Annotated[str | None, Header()] = None):
+    _check(authorization)
+    from app.worker.remote.tasks import enqueue_video
+    created = enqueue_video(body.job_id, body.run)
+    log.info("Video papan %s run %d %s", body.job_id, body.run, "masuk antrean" if created else "sudah ada")
     return {"job_id": body.job_id, "status": "queued" if created else "duplicate"}

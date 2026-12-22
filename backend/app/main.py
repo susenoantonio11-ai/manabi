@@ -44,7 +44,7 @@ _max_body = settings.max_request_kb * 1024
 UPLOAD_PATH_SUFFIX = "/imports/documents"
 _max_upload_body = settings.max_upload_mb * 1024 * 1024 + 64 * 1024
 # Upload langsung Media Library (mode lokal): audio/video, batas per jenis diperiksa endpoint
-MEDIA_UPLOAD_PATH_SUFFIX = "/media/assets/upload"
+MEDIA_UPLOAD_PATH_SUFFIX = ("/media/assets/upload", "/admin/explainer-videos/upload")
 _max_media_upload_body = 250 * 1024 * 1024 + 64 * 1024
 # Hasil transkripsi dari worker VPS (ratusan KB untuk rekaman 1 jam). Batas body Vercel Function 4,5 MB.
 WORKER_CALLBACK_PREFIX = f"{settings.api_v1_prefix}/internal/transcriptions/"

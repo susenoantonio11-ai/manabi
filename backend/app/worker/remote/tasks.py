@@ -353,3 +353,78 @@ def _safe_failed(job_id: str, attempt: int, code: str, retryable: bool, metrics:
         client().failed(job_id, attempt, code, retryable, metrics)
     except (StaleJob, CallbackError, httpx.HTTPError) as e:
         log.warning("Laporan gagal untuk job %s tidak terkirim: %s", job_id, type(e).__name__)
+
+
+# ------------------------------------------------------------------ video avatar papan Pembahasan (docs/65)
+
+def enqueue_video(video_id: str, run: int) -> bool:
+    if not rds().set(f"manabi:video:{video_id}:{run}", "1", nx=True, ex=DEDUPE_TTL):
+        return False
+    explainer_video.apply_async(args=[{"job_id": video_id, "run": run}])
+    return True
+
+
+@celery_app.task(name="manabi.explainer_video", ignore_result=True, time_limit=3 * 3600, soft_time_limit=3 * 3600 - 60)
+def explainer_video(job: dict):
+    """Unduh video, hapus latar polosnya, dengarkan ucapannya, unggah hasil ke object storage, lapor ke MANABI."""
+    from app.worker import sensei_video as sv
+    video_id, run = job["job_id"], int(job["run"])
+    api = client()
+    Path(cfg.tmp_dir).mkdir(parents=True, exist_ok=True)
+    work = Path(tempfile.mkdtemp(prefix=f"video-{video_id}-", dir=cfg.tmp_dir))
+    t0 = time.monotonic()
+    sent = [0.0]
+
+    def report(pct: int) -> None:
+        if _stopping:
+            raise Cancelled
+        if time.monotonic() - sent[0] < 5:
+            return
+        sent[0] = time.monotonic()
+        try:
+            api.video_progress(video_id, run, pct)
+        except (CallbackError, httpx.HTTPError) as e:  # progres boleh tidak sampai
+            log.warning("Progres video %s tidak terkirim: %s", video_id, e)
+
+    try:
+        info = api.video_start(video_id, run)
+        src = api.download_url(info["url"], work / "source.bin")
+        meta = sv.probe(src)
+        if meta["duration"] > info["max_seconds"] + 1:
+            api.video_failed(video_id, run, f"Lama video paling banyak {info['max_seconds'] // 60} menit")
+            return
+        report(5)
+        # Model small: medium butuh RAM lebih besar daripada jatah container worker
+        size = "small" if "small" in cfg.models else cfg.models[0]
+        segments = sv.listen(src, work, models().engine(size), info["lang"], lambda: _stopping, info.get("prompt"))
+        report(30)
+        out = work / "figure.mp4"
+        result = sv.convert(src, out, lambda p: report(30 + int(p * 65)))
+        api.upload_form(info["upload"], out, "video/mp4")
+        api.video_done(video_id, run, result, segments)
+        log.info("Video papan %s selesai: %.0f dtk video, %.0f dtk proses", video_id, result["duration"], time.monotonic() - t0)
+    except StaleJob:
+        log.info("Video papan %s run %d sudah tidak berlaku", video_id, run)
+    except Cancelled:
+        explainer_video.apply_async(args=[job], countdown=5)  # antrean Redis bertahan, dikerjakan worker yang baru
+        log.info("Video papan %s berhenti karena worker dimatikan, dikembalikan ke antrean", video_id)
+    except (DownloadError, au.AudioError) as e:
+        log.warning("Video papan %s gagal: %s", video_id, e)
+        _safe_video_failed(video_id, run, str(e))
+    except SoftTimeLimitExceeded:
+        _safe_video_failed(video_id, run, "Pemrosesan video melebihi batas waktu")
+    except CallbackError as e:
+        log.error("Video papan %s: %s", video_id, e)
+        _safe_video_failed(video_id, run, "Hasil video tidak bisa disimpan. Coba proses ulang.")
+    except Exception as e:  # noqa: BLE001
+        log.error("Video papan %s error tak terduga:\n%s", video_id, traceback.format_exc())
+        _safe_video_failed(video_id, run, f"Video gagal diproses ({type(e).__name__})")
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
+def _safe_video_failed(video_id: str, run: int, message: str) -> None:
+    try:
+        client().video_failed(video_id, run, message)
+    except (CallbackError, StaleJob, httpx.HTTPError) as e:
+        log.error("Laporan gagal video %s tidak terkirim: %s", video_id, e)

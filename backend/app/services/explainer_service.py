@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from app.ai.explainer import EXPLAINER_PROMPT_VERSION, EXPLAINER_SYSTEM, ExplainerScript, explainer_prompt
 from app.models import (
-    ChoukaiQuestion, GrammarPattern, Kanji, KanjiExample, KanjiMeaning, LessonExplainer, Question, User,
+    ChoukaiQuestion, ExplainerVideo, GrammarPattern, Kanji, KanjiExample, KanjiMeaning, LessonExplainer, Question, User,
 )
 from app.models.content import question_grammar
 from app.models.enums import AnswerOrigin
@@ -543,9 +543,11 @@ def scene_text(db: Session, eid: uuid.UUID, scene: int, lang: str, *, admin: boo
 
 
 def version(db: Session, keys: list[str]) -> str:
-    """Penanda versi naskah yang tayang. Pemutar siswa membandingkannya berkala untuk memuat perubahan."""
-    rows = db.execute(select(LessonExplainer.id, LessonExplainer.updated_at).where(
-        LessonExplainer.target_key.in_(keys), LessonExplainer.status == "approved").order_by(LessonExplainer.id)).all()
+    """Penanda versi naskah dan video yang tayang. Pemutar siswa membandingkannya berkala untuk memuat perubahan."""
+    rows = list(db.execute(select(LessonExplainer.id, LessonExplainer.updated_at).where(
+        LessonExplainer.target_key.in_(keys), LessonExplainer.status == "approved").order_by(LessonExplainer.id)))
+    rows += db.execute(select(ExplainerVideo.id, ExplainerVideo.updated_at).where(
+        ExplainerVideo.target_key.in_(keys), ExplainerVideo.status == "approved").order_by(ExplainerVideo.id)).all()
     return hashlib.sha256("|".join(f"{i}:{at.isoformat()}" for i, at in rows).encode()).hexdigest()[:16]
 
 

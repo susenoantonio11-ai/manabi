@@ -5011,6 +5011,16 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .exp-screen { --sensei: clamp(12rem, 31%, 20rem); position: relative; display: grid; }
 .exp-screen .exb { padding-right: calc(var(--sensei) + 1.5rem); }
 .exp-sensei { position: absolute; right: 1.25rem; bottom: 10px; width: var(--sensei); pointer-events: none; }
+/* Video avatar (docs/65): latar sudah dihapus server, figur berdiri di tempat yang sama dengan figur diam.
+   --ratio = lebar : tinggi video, lebar figur mengikuti tinggi papan supaya kepala tidak keluar papan. */
+.exp-screen.is-video { --figure: 22.8rem; --sensei: min(calc(var(--figure) * var(--ratio)), 42%); }
+.exp-figure { position: absolute; right: 1.25rem; bottom: 10px; display: grid; justify-items: end; align-items: end; width: var(--sensei); visibility: hidden; pointer-events: none; }
+.exp-figure[data-shown="true"] { visibility: visible; }
+.exp-figure canvas { display: block; width: 100%; height: auto; }
+/* Sumber gambar kanvas: tetap "terlihat" bagi browser supaya bingkainya tidak berhenti dibaca */
+.exp-figure video.is-source { position: absolute; right: 0; bottom: 0; width: 2px; height: 2px; opacity: 0; }
+.is-framed .exp-figure { top: 0; align-items: center; bottom: 0; }
+.is-framed .exp-figure video { display: block; width: 100%; height: auto; max-height: 21.5rem; border-radius: 14px; object-fit: contain; }
 .exp-sensei img { display: block; width: 100%; height: auto; }
 /* Mulut mengikuti --mouth (0..1) = keras-pelan suara yang diputar. Bingkai pertama (tertutup) selalu tampil. Badan tidak bergerak. */
 .exp-sensei i { position: absolute; background-repeat: no-repeat; opacity: clamp(0, var(--mouth, 0) * var(--steps) - var(--from), 1); }
@@ -5043,6 +5053,14 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .exb-sentence { margin: 0; font-size: clamp(1.3rem, 3vw, 2rem); font-weight: 600; line-height: 2; animation: exb-in 0.5s ease both; }
 .exb-show { opacity: 0; transform: translateY(10px); transition: opacity 0.45s ease, transform 0.45s ease; }
 .exb-show.is-on { opacity: 1; transform: none; }
+/* Papan video avatar (docs/65): kalimat yang sama dengan ucapan. Kalimat yang sedang diucapkan paling terang. */
+.exb-spoken { display: grid; gap: 0.75rem; justify-items: start; }
+.exb-spoken .exb-tag { justify-self: start; }
+.exb-spoken .exb-hero { justify-self: center; }
+.exb-say { margin: 0; font-size: 1.3rem; font-weight: 500; line-height: 1.9; }
+.exb-say.is-on { opacity: 0.72; }
+.exb-say.is-on[data-now="true"], .exb-say.is-big.is-on { opacity: 1; }
+.exb-say.is-big { font-size: clamp(1.3rem, 2.6vw, 1.8rem); font-weight: 600; }
 .exb-rows { display: grid; gap: 0.8rem; margin: 0; }
 .exb-rows > div { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 1rem; align-items: center; }
 .exb-rows dt { padding: 0.2rem 0.5rem; border-radius: 10px; background: #f9e27a; font-size: 0.95rem; font-weight: 700; color: #111; text-align: center; }
@@ -5120,6 +5138,21 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .exs-scene-head b { flex: 1 1 auto; }
 .exs-scene-head label { display: inline-flex; align-items: center; gap: 0.4rem; }
 .exs-scene-head select { max-width: 14rem; }
+.exv-rows { margin-bottom: 0.8rem; }
+.exv-rows .exs-scene-head { gap: 0.5rem; }
+.exv-rows .mam-btn { height: 2.4rem; min-width: 2.4rem; }
+.exs-scenes .exv-time { width: 5.5rem; }
+.exv-remove { margin-left: auto; }
+.exv-steps { display: grid; gap: 0.25rem; margin: 0 0 0.75rem; padding-left: 1.2rem; list-style: decimal; font-size: 0.85rem; line-height: 1.6; }
+.exv-no { flex: none; display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border: 1px solid var(--mcl-line); border-radius: 999px; font-weight: 700; }
+.exv-rows > li { padding: 0.75rem; border: 1px solid var(--mcl-line); border-radius: 12px; }
+.exv-line { display: grid; grid-template-columns: 4.6rem minmax(0, 1fr); gap: 0.5rem; align-items: start; }
+.exv-rows .exv-line .mam-btn { width: 100%; min-width: 0; padding: 0; }
+.exs-scenes .exv-line textarea { min-height: 2.4rem; field-sizing: content; }
+.exv-heard { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; padding: 0.6rem 0.75rem; border: 1px solid var(--mcl-red); border-radius: 10px; font-size: 0.85rem; line-height: 1.6; }
+.exv-heard p { flex: 1 1 100%; margin: 0; }
+.exv-heard label { display: inline-flex; align-items: center; gap: 0.4rem; }
+.exv-gap { margin-top: 0.6rem; }
 @container (min-width: 60rem) {
   .exs { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
   .exs-wide { grid-column: 1 / -1; }
@@ -5140,4 +5173,9 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
   .exp-screen .exb { height: 34rem; padding-right: 0.9rem; padding-bottom: 11.75rem; }
   .exp-sensei { right: 0.75rem; bottom: 7px; }
   .exp-start { right: auto; left: 1.75rem; }
+  .exp-screen.is-video { --figure: 18rem; --sensei: min(calc(var(--figure) * var(--ratio)), 72%); }
+  .exp-screen.is-video .exb { height: 38rem; padding-bottom: 19rem; }
+  .exp-figure { right: 0.75rem; bottom: 7px; }
+  .is-framed .exp-figure { top: auto; bottom: 1rem; }
+  .is-framed .exp-figure video { max-height: 17rem; }
 }
