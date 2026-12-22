@@ -188,15 +188,22 @@ class OpenAICompatProvider:
         model = self._model_for_call()
         data = self._request(messages, schema, model)
         last_error: Exception | None = None
+        used = [0, 0]  # semua percobaan ditagih penyedia, jadi token dijumlahkan, bukan hanya yang terakhir
         for attempt in range(2):
-            text = _extract_text(data)
+            usage = data.get("usage") or {}
+            used[0] += int(usage.get("prompt_tokens") or 0)
+            used[1] += int(usage.get("completion_tokens") or 0)
+            try:
+                text = _extract_text(data)
+            except LLMProviderError as e:
+                e.details = {**e.details, "usage": used}
+                raise
             try:
                 obj = schema.model_validate(json.loads(_strip_fence(text)))
-                usage = data.get("usage") or {}
                 ran = str(data.get("model") or model)  # model yang benar-benar dijalankan gateway
                 log.info("openai_compat model=%s prompt=%s %.1fs in=%s out=%s", ran, prompt_version,
-                         time.perf_counter() - start, usage.get("prompt_tokens"), usage.get("completion_tokens"))
-                return obj, LLMUsage(int(usage.get("prompt_tokens") or 0), int(usage.get("completion_tokens") or 0), ran)
+                         time.perf_counter() - start, *used)
+                return obj, LLMUsage(used[0], used[1], ran)
             except (ValueError, ValidationError) as e:
                 last_error = e
                 if attempt == 0:
@@ -207,7 +214,7 @@ class OpenAICompatProvider:
                     ]
                     data = self._request(messages, schema, model)
         raise LLMProviderError("AI mengembalikan format yang tidak valid.", retryable=True, code="ai_invalid_output",
-                               details={"error": str(last_error)[:500]})
+                               details={"error": str(last_error)[:500], "usage": used})
 
 
 def _strip_fence(text: str) -> str:

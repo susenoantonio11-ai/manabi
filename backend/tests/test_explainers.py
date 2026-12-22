@@ -186,3 +186,29 @@ def register_admin_user(client, db):
     from app.models.enums import UserRole
     register_admin(client)
     return db.query(User).filter(User.role == UserRole.ADMIN).first()
+
+
+def test_failed_ai_retries_keeps_old_draft_and_counts_tokens(client, db, mock_ai, monkeypatch):
+    from app.ai.providers.base import LLMProviderError
+    gid, _ = _seed(db)
+    key = f"grammar:{gid}"
+    register_admin(client)
+    old = _generate(client, key)[0]
+    prov = get_provider()
+    real, calls = prov.generate_structured, []
+
+    def broken(**kw):
+        calls.append(kw["user_content"])
+        if len(calls) != 4:
+            raise LLMProviderError("terlalu panjang", code="ai_too_long", details={"usage": [100, 16000]})
+        return real(**kw)
+    monkeypatch.setattr(prov, "generate_structured", broken, raising=False)
+    # Dua kali terpotong: gagal, token tercatat, draf lama tetap bisa ditinjau
+    x = _generate(client, key)[0]
+    assert x["status"] == "failed" and "terpotong" in x["error"]
+    assert (x["tokens_in"], x["tokens_out"]) == (200, 32000)
+    assert client.get(f"{ADMIN}/{old['id']}").json()["status"] == "review"
+    # Percobaan kedua berhasil: draf lama baru diarsipkan
+    y = _generate(client, key)[0]
+    assert y["status"] == "review" and y["tokens_out"] >= 16000 and len(calls) == 4 and "terpotong" in calls[3]
+    assert [i["id"] for i in client.get(ADMIN, params={"key": key}).json()] == [y["id"]]

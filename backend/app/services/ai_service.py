@@ -66,7 +66,9 @@ def _call(db: Session, user: User, *, system: str, content: str, schema, prompt_
     except LLMProviderError as e:
         status = 429 if e.code == "ai_rate_limited" else 503 if e.retryable or e.code == "ai_not_configured" else 502
         headers = {"Retry-After": "30"} if status == 429 else None
-        raise _err(status, e.code, e.message, headers) from e
+        err = _err(status, e.code, e.message, headers)
+        err.ai_code, err.ai_usage = e.code, tuple(e.details.get("usage") or (0, 0))  # untuk pencatatan token saat gagal
+        raise err from e
     audit.record(db, AI_CALL, user.id, meta={"purpose": purpose, "model": usage.model,
                                              "in": usage.input_tokens, "out": usage.output_tokens})
     return result, usage

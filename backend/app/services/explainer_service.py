@@ -305,6 +305,7 @@ def check(source: dict, scenes: list[dict]) -> list[Issue]:
                 add("error", n, "Nomor pilihan tidak ada di soal")
             if kind == "answer":
                 answered.add(ref)
+                add("warn", n, "Alasan benar dan salahnya pilihan ditulis AI. Pastikan penjelasannya tepat.")
                 if s.get("focus_option") != q["answer"]:
                     add("error", n, f"Jawaban di naskah ({s.get('focus_option')}) berbeda dari kunci Question Bank ({q['answer']})")
             if kind == "arrange":
@@ -353,7 +354,7 @@ def generate(db: Session, user: User, body: GenerateIn) -> list[LessonExplainer]
     for mode in body.modes:
         for old in db.scalars(select(LessonExplainer).where(
                 LessonExplainer.target_key == body.key, LessonExplainer.mode == mode,
-                LessonExplainer.status.in_(("generating", "review", "rejected", "failed")))):
+                LessonExplainer.status.in_(("generating", "failed")))):
             _expire(old)
             if old.status == "generating":
                 raise _err(409, "already_running", "Naskah mode ini sedang dibuat. Tunggu sebentar.")
@@ -367,24 +368,56 @@ def generate(db: Session, user: User, body: GenerateIn) -> list[LessonExplainer]
     return rows
 
 
+RETRY_CODES = {"ai_too_long", "ai_invalid_output", "ai_empty"}
+
+
+def _write(db: Session, user: User, x: LessonExplainer):
+    """Panggil AI, ulangi satu kali bila jawabannya terpotong atau rusak. Token semua percobaan dicatat di naskah."""
+    from app.services.ai_service import _call
+    prompt = explainer_prompt(x.mode, material_text(x.source))
+    for attempt in range(2):
+        try:
+            res, usage = _call(db, user, system=EXPLAINER_SYSTEM, content=prompt, schema=ExplainerScript,
+                               prompt_version=EXPLAINER_PROMPT_VERSION, purpose="explainer")
+        except HTTPException as e:
+            used = getattr(e, "ai_usage", (0, 0))
+            x.tokens_in, x.tokens_out = x.tokens_in + used[0], x.tokens_out + used[1]
+            if attempt or getattr(e, "ai_code", None) not in RETRY_CODES:
+                raise
+            log.warning("explainer %s: %s, diulang sekali", x.id, e.ai_code)
+            prompt += "\n\nJawaban sebelumnya terpotong atau rusak. Tulis lebih ringkas, tanpa mengulang, JSON lengkap."
+            continue
+        x.tokens_in, x.tokens_out = x.tokens_in + usage.input_tokens, x.tokens_out + usage.output_tokens
+        return res, usage
+
+
+def _archive_older(db: Session, x: LessonExplainer) -> None:
+    """Draf lama baru diarsipkan setelah versi baru berhasil, supaya kegagalan AI tidak menghilangkan draf yang ada."""
+    for old in db.scalars(select(LessonExplainer).where(
+            LessonExplainer.target_key == x.target_key, LessonExplainer.mode == x.mode, LessonExplainer.id != x.id,
+            LessonExplainer.status.in_(("review", "rejected", "failed")))):
+        old.status = "archived"
+
+
 def run_generation(ids: list[uuid.UUID], user_id: uuid.UUID) -> None:
     """Latar belakang (BackgroundTasks) dengan sesi sendiri. Satu panggilan AI per mode, berisi tiga bahasa."""
     from app.db.session import SessionLocal
-    from app.services.ai_service import _call
     for eid in ids:
         with SessionLocal() as db:
             x, user = db.get(LessonExplainer, eid), db.get(User, user_id)
             if x is None or user is None or x.status != "generating":
                 continue
             try:
-                res, usage = _call(db, user, system=EXPLAINER_SYSTEM, content=explainer_prompt(x.mode, material_text(x.source)),
-                                   schema=ExplainerScript, prompt_version=EXPLAINER_PROMPT_VERSION, purpose="explainer")
+                res, usage = _write(db, user, x)
                 x.scenes = clean_scenes([s.model_dump() for s in res.scenes[:20]])
-                x.model, x.tokens_in, x.tokens_out = usage.model, usage.input_tokens, usage.output_tokens
+                x.model = usage.model
                 x.prompt_version = EXPLAINER_PROMPT_VERSION
                 x.status, x.error = "review", None
+                _archive_older(db, x)
             except HTTPException as e:
-                x.status, x.error = "failed", str((e.detail or {}).get("message") if isinstance(e.detail, dict) else e.detail)
+                x.status = "failed"
+                x.error = ("Jawaban AI terpotong dua kali. Coba buat ulang." if getattr(e, "ai_code", None) == "ai_too_long"
+                           else str(e.detail.get("message") if isinstance(e.detail, dict) else e.detail))
             except Exception as e:  # noqa: BLE001 - status harus selalu selesai
                 log.exception("explainer %s gagal", eid)
                 x.status, x.error = "failed", f"Naskah gagal dibuat ({type(e).__name__})"
