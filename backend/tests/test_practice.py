@@ -4,9 +4,10 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 
-from app.models import ExamSession, LearningProgress, Question
+from app.db.session import SessionLocal
+from app.models import ExamSession, LearningProgress, MediaFolder, Question, User
 from app.services.srs import quality, sm2
 from tests.conftest import register
 from tests.test_ai import mock_ai  # noqa: F401  fixture
@@ -285,3 +286,32 @@ def test_practice_level_filter_count_and_recommend(client):
     assert r.status_code == 200, r.text
     rec = client.post(f"{P}/sessions", json={"mode": "random", "count": 1, "recommend": True}).json()
     assert rec["items"][0]["question_id"] == loose[0] and "rekomendasi" in rec["title"]
+
+
+def test_class_history_scoped_by_category_level_and_user(client):
+    register(client)
+    _make(client, 2)
+    _make(client, 1, category="kanji")
+    with SessionLocal() as x:
+        folder = MediaFolder(owner_id=x.scalars(select(User.id)).first(), name="N1", jlpt_level=1)
+        x.add(folder)
+        x.flush()
+        x.execute(update(Question).values(folder_id=folder.id))
+        x.commit()
+    H = f"{P}/class-history"
+    assert client.get(H, params={"category": "grammar"}).json() == {"items": [], "average_pct": None}
+    s = client.post(f"{P}/sessions", json={"mode": "learning", "count": 5, "filters": {"categories": ["grammar"]}}).json()
+    # sesi yang hanya dibuka belum masuk riwayat
+    assert client.get(H, params={"category": "grammar"}).json()["items"] == []
+    for i, it in enumerate(s["items"]):
+        client.post(f"{P}/sessions/{s['id']}/answers", json={"question_id": it["question_id"], "option_id": _opt(it, 1 + i)})
+        out = client.get(H, params={"category": "grammar", "level": 1}).json()
+        assert len(out["items"]) == 1 and out["items"][0]["answered"] == i + 1
+        # nilai baru ada setelah semua soal selesai
+        assert out["average_pct"] == (None if i == 0 else 50) == out["items"][0]["score_pct"]
+    assert client.get(H, params={"category": "grammar", "level": 2}).json()["items"] == []
+    assert client.get(H, params={"category": "kanji"}).json()["items"] == []
+    assert client.get(H, params={"category": "salah"}).status_code == 422
+    client.cookies.clear()
+    register(client, email="lain@example.com")
+    assert client.get(H, params={"category": "grammar"}).json()["items"] == []

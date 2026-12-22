@@ -29,6 +29,7 @@ import {
   ScrollText,
   Settings2,
 } from "lucide-react";
+import { useClassHistory, type ClassDashboardData } from "@/components/class/class-dashboard";
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
 import { RoadmapSource, groupBySource } from "@/components/class/roadmap-source";
 import { SenseiChat } from "@/components/class/sensei-chat";
@@ -733,8 +734,25 @@ export function ChoukaiPracticeClass() {
     { id: "practice", label: t(k("intro.practiceTab")), content: practiceTab },
   ];
 
+  const { history, average, historyError } = useClassHistory(level ? "listening" : null, level);
+  const dashboard: ClassDashboardData = {
+    level: lvl || null,
+    jlpt: !isJft,
+    module: group ? t(k("choukaiEco.setN"), { n: group.index }) : null,
+    meeting: item ? t(k("classDash.questionN"), { n: item.position }) : null,
+    moduleCount: loading
+      ? null
+      : { done: group?.items.filter((x) => x.answer?.selected_option_id).length ?? 0, total: group?.items.length ?? 0, unit: "question" },
+    summary: loading ? null : { done: answered, total, unit: "question" },
+    history,
+    historyError,
+    average,
+    planKinds: ["listening"],
+  };
+
   return (
     <ClassShell
+      dashboard={dashboard}
       explain={item ? { keys: [`question:${item.question_id}`], locked: !item.answer } : null}
       backFallback="/practice/choukai"
       crumbs={[

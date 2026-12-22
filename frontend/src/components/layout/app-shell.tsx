@@ -112,17 +112,6 @@ function PortalBanner() {
   const plain = !SCENERY_PATHS.has(pathname);
   if (pathname === "/course")
     return <SceneBanner plain={plain} alt={alt} eyebrow={t("course.eyebrow")} title={t("course.title")} subtitle={t("course.subtitle")} />;
-  if (pathname === "/course/introduce-to-japanese")
-    return (
-      <SceneBanner
-        plain={plain}
-        alt={alt}
-        eyebrow={t("course.eyebrow")}
-        title="Introduce to Japanese"
-        subtitle={`日本語入門 · ${t("intro.heroTagline")}`}
-        note={t("intro.heroNote")}
-      />
-    );
   if (pathname === "/course/jft")
     return <SceneBanner plain={plain} alt={alt} eyebrow="JFT CLASS" title={COURSE_LABEL_JFT} titleJa={COURSE_LABEL_JFT_JA} subtitle={t("jft.heroDesc")} />;
   if (pathname === "/course/jlpt")

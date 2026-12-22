@@ -15,16 +15,16 @@ const page = await (await browser.newContext({ viewport: { width: 1440, height: 
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
 await page.goto(`${B}/login`);
-await page.fill("#email", EMAIL);
+await page.fill("#identifier", EMAIL);
 await page.fill("#password", PASSWORD);
 await page.click("button[type=submit]");
-await page.waitForURL((u) => u.pathname === "/");
+await page.waitForURL((u) => u.pathname !== "/login");
 
 await page.goto(`${B}/course`);
 await page.click("[data-testid=course-open-intro]");
 await page.waitForURL("**/course/introduce-to-japanese");
 await page.waitForSelector("[data-testid=class-shell]");
-ok(await page.locator(".mnb-scene h1").isVisible(), "banner Introduce to Japanese");
+await page.click("[data-testid=dash-open-class]"); // dari dashboard kelas (docs/69) ke isi kelas
 ok(await page.locator("[data-testid=class-back]").isVisible(), "tombol Back");
 await page.click("[data-testid=roadmap-hide]");
 ok((await page.locator("[data-testid=class-roadmap]").count()) === 0, "roadmap disembunyikan");
@@ -35,6 +35,11 @@ ok((await page.locator("[data-testid=kana-shi]").count()) === 1, "pertemuan 2 ta
 await page.waitForSelector("[data-testid=vk-stroke-order]");
 for (const tool of ["participants", "chat", "materials", "assignments"]) {
   await page.click(`[data-testid=class-tool-${tool}]`);
+  if (tool === "chat") {
+    await page.waitForSelector("[data-testid=class-chat-panel]");
+    await page.click("[data-testid=class-tool-chat]");
+    continue;
+  }
   await page.waitForSelector("[data-testid=class-drawer]");
   await page.click("[data-testid=class-drawer-close]");
 }
@@ -42,6 +47,8 @@ ok(true, "4 alat kelas terbuka");
 await page.click("[data-testid=class-tab-practice]");
 await page.click("[data-testid=quiz-option] >> nth=0");
 ok(await page.locator("[data-testid=quiz-next]").isVisible(), "latihan berjalan");
+await page.click("[data-testid=class-back]");
+await page.waitForSelector("[data-testid=class-dashboard]");
 await page.click("[data-testid=class-back]");
 await page.waitForURL(/\/course$/);
 ok(true, "Back kembali ke Course");

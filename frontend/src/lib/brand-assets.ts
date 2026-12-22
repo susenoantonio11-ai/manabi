@@ -39,3 +39,6 @@ export const MANABI_SENSEI_SLEEVES = { src: "/brand/manabi-sensei-sleeves.webp",
 
 /** Nama fitur kelas virtual di semua halaman kelas (user 2026-12-22, dulu "AI Virtual Classroom"). Sama di semua bahasa. */
 export const SMART_CLASSROOM = "Smart Classroom";
+
+/** Video panduan di dashboard kelas (docs/69): rekaman layar asli, dibuat ulang lewat e2e/record-classroom-guide.mjs. */
+export const SMART_CLASSROOM_GUIDE = { src: "/classroom/guide.mp4", poster: "/classroom/guide-poster.webp", seconds: 51 };

@@ -31,6 +31,7 @@ import {
   Star,
   Volume2,
 } from "lucide-react";
+import { useClassHistory, useClassView, type ClassDashboardData } from "@/components/class/class-dashboard";
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
 import type { VirtualLesson } from "@/components/class/ai-virtual-room";
 import { SenseiChat } from "@/components/class/sensei-chat";
@@ -160,9 +161,11 @@ export function GrammarLearnClass() {
   };
 
   // Membuka pola = sedang dipelajari: catat waktu belajar (Riwayat Belajar) dan ubah "Baru" menjadi "Sedang dipelajari".
+  const { view } = useClassView();
   const marked = useRef<string | null>(null);
   useEffect(() => {
-    if (!d || marked.current === d.id) return;
+    // Dashboard kelas hanya menampilkan ringkasan: pola baru tercatat dipelajari setelah kelasnya dibuka.
+    if (!d || view !== "class" || marked.current === d.id) return;
     marked.current = d.id;
     const body = d.state.status === "new" ? { status: "learning", studied: true } : { studied: true };
     api(`/grammar/${d.id}/state`, grammarStateSchema, { method: "PUT", body })
@@ -173,7 +176,7 @@ export function GrammarLearnClass() {
       .catch(() => {
         /* tidak fatal: status tetap seperti sebelumnya */
       });
-  }, [d, patch]);
+  }, [d, patch, view]);
 
   const [stateMsg, setStateMsg] = useState<string | null>(null);
   async function saveState(body: { status?: GrammarStatus; favorite?: boolean }) {
@@ -715,8 +718,38 @@ export function GrammarLearnClass() {
     { id: "practice", label: t(k("intro.practiceTab")), content: practiceTab },
   ];
 
+  // Riwayat = pola yang pernah dibuka (Grammar Library), nilai rata-rata = latihan grammar level ini yang selesai.
+  const { average } = useClassHistory("grammar", level);
+  const dashboard: ClassDashboardData = {
+    level: lvl,
+    jlpt: true,
+    module: group ? `${t(k("grammarEco.moduleN"), { n: String(group.index).padStart(2, "0") })}: ${groupLabel(group)}` : null,
+    meeting: group && current ? `${t(k("grammarEco.meetingN"), { n: group.items.indexOf(current) + 1 })}: ${current.pattern}` : null,
+    moduleCount: points ? { done: group?.items.filter(isUnderstood).length ?? 0, total: group?.items.length ?? 0, unit: "meeting" } : null,
+    summary: points ? { done: understood, total: items.length, unit: "meeting" } : null,
+    history: points
+      ? items
+          .filter((g) => g.state.last_studied_at)
+          .sort((a, b) => b.state.last_studied_at!.localeCompare(a.state.last_studied_at!))
+          .map((g) => ({
+            id: g.id,
+            title: <span lang="ja">{g.pattern}</span>,
+            done: isUnderstood(g),
+            at: g.state.last_studied_at,
+            minutes: null,
+            score: null,
+            href: `${pathname}?view=class&level=${level}&point=${g.id}`,
+          }))
+      : null,
+    historyError: points?.error,
+    average,
+    planKinds: ["grammar"],
+    enterParams: current ? { level: String(level), point: current.id } : undefined,
+  };
+
   return (
     <ClassShell
+      dashboard={dashboard}
       explain={d ? { keys: [`grammar:${d.id}`] } : null}
       backFallback="/grammar"
       crumbs={[

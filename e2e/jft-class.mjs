@@ -17,10 +17,10 @@ const page = await (await browser.newContext({ viewport: { width: 1440, height: 
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
 await page.goto(`${B}/login`);
-await page.fill("#email", EMAIL);
+await page.fill("#identifier", EMAIL);
 await page.fill("#password", PASSWORD);
 await page.click("button[type=submit]");
-await page.waitForURL((u) => u.pathname === "/");
+await page.waitForURL((u) => u.pathname !== "/login");
 
 await page.goto(`${B}/course`);
 await page.click("[data-testid=course-open-jft]:visible");
@@ -46,17 +46,26 @@ ok((await red()).length === 0, "dashboard tanpa teks merah");
 
 await page.click("[data-testid=jft-open-grammar]:visible");
 await page.waitForURL("**/course/jft/grammar");
+await page.click("[data-testid=dash-open-class]"); // dari dashboard kelas (docs/69) ke isi kelas
 await page.waitForSelector("[data-testid=class-shell]:visible");
 ok(await page.locator("[data-testid=class-back]:visible").isVisible(), "tombol Back");
 await page.click("[data-testid=roadmap-hide]:visible");
 ok((await page.locator("[data-testid=class-roadmap]:visible").count()) === 0, "roadmap disembunyikan");
 await page.click("[data-testid=roadmap-show]:visible");
+// Modul lain terlipat (aturan 16), jadi buka dulu semua modul
+const folded = page.locator(".mcl-group-toggle[aria-expanded=false]:visible");
+while (await folded.count()) await folded.first().click();
 await page.click("[data-testid=roadmap-lesson-g3]:visible");
 await page.waitForURL(/lesson=g3/);
 ok((await page.locator("[data-testid=jft-examples]:visible").textContent()).includes("行きたい"), "pertemuan ～たいです tampil");
 if (SHOTS) await page.screenshot({ path: `${SHOTS}/jft-grammar.png`, fullPage: true });
 for (const tool of ["participants", "chat", "materials", "assignments"]) {
   await page.click(`[data-testid=class-tool-${tool}]`);
+  if (tool === "chat") {
+    await page.waitForSelector("[data-testid=class-chat-panel]:visible");
+    await page.click("[data-testid=class-tool-chat]:visible");
+    continue;
+  }
   await page.waitForSelector("[data-testid=class-drawer]:visible");
   await page.click("[data-testid=class-drawer-close]:visible");
 }
@@ -68,16 +77,16 @@ await page.click("[data-testid=class-tab-class]:visible");
 await page.click("[data-testid=mark-done]:visible");
 ok((await red()).length === 0, "kelas tanpa teks merah");
 
-await page.goto(`${B}/course/jft/vocabulary`);
+await page.goto(`${B}/course/jft/vocabulary?view=class`);
 await page.waitForSelector("[data-testid=jft-words]:visible");
 ok(true, "Vocabulary: daftar kata");
-await page.goto(`${B}/course/jft/reading`);
+await page.goto(`${B}/course/jft/reading?view=class`);
 await page.waitForSelector("[data-testid=jft-reading]:visible");
 ok(true, "Reading: teks");
-await page.goto(`${B}/course/jft/choukai`);
+await page.goto(`${B}/course/jft/choukai?view=class`);
 await page.waitForSelector("[data-testid=jft-choukai-empty]:visible");
 ok(true, "Choukai: status audio belum tersedia");
-await page.goto(`${B}/course/jft/kanji`);
+await page.goto(`${B}/course/jft/kanji?view=class`);
 await page.waitForSelector("[data-testid=vk-stroke-order]:visible");
 await page.waitForSelector("[data-testid=jft-kanji-info] dl, [data-testid=jft-kanji-missing]");
 if (SHOTS) await page.screenshot({ path: `${SHOTS}/jft-kanji.png`, fullPage: true });

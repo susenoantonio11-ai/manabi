@@ -3,8 +3,9 @@ import uuid
 from fastapi import APIRouter, Query, status
 
 from app.api.deps import CurrentUser, DbSession
+from app.models.enums import Category
 from app.schemas.practice import (
-    AnswerIn, AvailabilityOut, MarkIn, PracticeCountOut, MockAvailabilityOut, MockCreate, MockScope, PracticeCreate, SessionBrief,
+    AnswerIn, AvailabilityOut, ClassHistoryOut, MarkIn, PracticeCountOut, MockAvailabilityOut, MockCreate, MockScope, PracticeCreate, SessionBrief,
     SessionOut, TickIn, TimerOut,
 )
 from app.services import mock_exam_service as mock
@@ -27,6 +28,12 @@ def count(body: PracticeCreate, user: CurrentUser, db: DbSession):
 @router.get("/sessions", response_model=list[SessionBrief])
 def sessions(user: CurrentUser, db: DbSession, limit: int = Query(default=30, ge=1, le=100)):
     return svc.list_sessions(db, user, limit)
+
+
+@router.get("/class-history", response_model=ClassHistoryOut)
+def class_history(user: CurrentUser, db: DbSession, category: Category, level: int | None = Query(default=None, ge=1, le=5)):
+    """Riwayat dan rata-rata latihan satu kelas (kategori + level), hanya milik akun yang login."""
+    return svc.class_history(db, user, category, level)
 
 
 @router.post("/sessions", response_model=SessionOut, status_code=status.HTTP_201_CREATED)

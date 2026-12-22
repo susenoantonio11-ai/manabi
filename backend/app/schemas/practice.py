@@ -168,6 +168,23 @@ class SessionBrief(BaseModel):
     source: str | None = None
 
 
+class ClassHistoryItem(BaseModel):
+    """Satu sesi latihan yang sudah dikerjakan, untuk Riwayat Belajar di dashboard kelas."""
+    id: uuid.UUID
+    title: str
+    status: str
+    last_at: datetime
+    answered: int
+    total: int
+    minutes: int | None        # waktu aktif: jeda antar jawaban, tiap jeda dihitung paling lama 5 menit
+    score_pct: int | None      # hanya sesi yang selesai
+
+
+class ClassHistoryOut(BaseModel):
+    items: list[ClassHistoryItem]
+    average_pct: int | None    # rata-rata sesi yang selesai, None = belum ada
+
+
 class SessionOut(SessionBrief):
     instant_feedback: bool
     remaining_seconds: int | None
