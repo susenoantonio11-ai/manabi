@@ -1,4 +1,4 @@
-# 67. Papan tulis dan layout Sensei tetap di Smart Classroom
+# 68. Papan tulis dan layout Sensei tetap di Smart Classroom
 
 Permintaan user 2026-12-22 21:55 WIB: foto papan baru dan layout Sensei dari kit terlampir menjadi mockup TETAP di semua halaman kelas, papan video pembahasan sama dengan Smartboard, bagian lain tidak diubah. Acuan: `docs/design/smart-classroom-board/` (`reference-mockup.webp`, `reference-board.webp`, kit CSS dan INTEGRATION).
 

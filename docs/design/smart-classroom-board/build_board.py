@@ -1,4 +1,4 @@
-"""Aset papan tulis dari foto user "Classic Green Chalkboard with Chalk and Eraser" (docs/67).
+"""Aset papan tulis dari foto user "Classic Green Chalkboard with Chalk and Eraser" (docs/68).
 
 frame.webp   = bingkai kayu saja (tengah transparan), dipasang sebagai border-image supaya sudutnya tidak tertarik
 surface.webp = permukaan hijau tanpa benda, surface-tall.webp = versi yang bisa disambung ke bawah untuk teks panjang

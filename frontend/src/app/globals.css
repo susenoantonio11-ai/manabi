@@ -4875,7 +4875,7 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .avr-board-actions .avc-chip svg { color: var(--mcl-red); }
 .avc-chip:disabled { opacity: 0.5; cursor: not-allowed; }
 /* Satu papan untuk semuanya: Smartboard, Video Sensei, Papan bersuara, dan teks materi (docs/66). Bingkai kayu = border. */
-/* Papan tetap Smart Classroom (docs/67): foto papan dari user. Bingkai = border-image, permukaan dan alat tulis = latar. Isi pelajaran selalu HTML. */
+/* Papan tetap Smart Classroom (docs/68): foto papan dari user. Bingkai = border-image, permukaan dan alat tulis = latar. Isi pelajaran selalu HTML. */
 .avr-chalk, .avc-chalk .srd-text { --ft: 16px; --fb: 22px; --tools: 2.5rem; border: var(--ft) solid #8f4f1f; border-bottom-width: var(--fb); border-image: url(/classroom/frame.webp) 40 40 43 40 stretch; border-radius: 3px; background: url(/classroom/tools.webp) left 2.75rem bottom 0 / auto var(--tools) no-repeat padding-box, linear-gradient(rgb(4 38 24 / 0.24), rgb(4 38 24 / 0.24)) padding-box, #1d4d38 url(/classroom/surface.webp) center / cover no-repeat padding-box; box-shadow: inset 0 5px 14px rgb(0 0 0 / 0.35), inset 0 0 22px rgb(0 0 0 / 0.2), 0 6px 16px rgb(17 17 17 / 0.16); color: #fbfaf4; }
 .avc-chalk .srd-text { background-image: url(/classroom/tools.webp), linear-gradient(rgb(4 38 24 / 0.24), rgb(4 38 24 / 0.24)), url(/classroom/surface-tall.webp); background-size: auto var(--tools), auto, max(100%, 48rem) auto; background-position: left 2.75rem bottom 0, 0 0, 50% 0; background-repeat: no-repeat, repeat, repeat-y; }
 .avr-chalk { min-height: 20rem; padding: 1rem 2.75rem 3.1rem; font-size: 1.05rem; line-height: 1.7; }
@@ -4971,7 +4971,7 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .exp-pick .avc-seg button { white-space: nowrap; }
 .exp-pick .avc-seg button:disabled { opacity: 0.4; cursor: not-allowed; }
 /* Papan Explainer (acuan docs/design/sensei-presenter): figur マナビ先生 diam di kanan bawah, isi papan di kiri */
-/* Layout Sensei tetap (docs/67, kit user): isi 70% kiri, panggung Sensei 27% di kanan, jarak kanan 2,5%, tinggi 83% papan
+/* Layout Sensei tetap (docs/68, kit user): isi 70% kiri, panggung Sensei 27% di kanan, jarak kanan 2,5%, tinggi 83% papan
    hijau, berdiri di bingkai bawah. --fh = tinggi badan yang TERLIHAT, sama untuk figur diam dan video. */
 .exp-screen { container-type: inline-size; position: relative; display: grid; grid-template-columns: minmax(0, 1fr); }
 .exp-screen > * { --ft: 16px; --fb: 22px; --stage: 27cqw; --edge: calc(var(--ft) + 2.5cqw); --fh: min((27rem - var(--ft) - var(--fb)) * 0.83, var(--stage) * 1.025); }

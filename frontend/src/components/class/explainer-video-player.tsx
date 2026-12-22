@@ -144,7 +144,7 @@ export function ExplainerVideoPlayer({
       {picks && <div className="exp-picks">{picks}</div>}
       <div className={`exp-screen is-video${x.keyed ? "" : " is-framed"}${started ? "" : " is-idle"}${live ? " is-live" : ""}`}>
         <VideoBoard key={`${x.id}-${index}`} source={x.source} scene={scene} lines={lines} lang={x.lang} time={started ? time : null} progress={progress} />
-        {/* Sebelum video diputar: figur resmi yang sama, tangan terlihat (mockup docs/67) */}
+        {/* Sebelum video diputar: figur resmi yang sama, tangan terlihat (mockup docs/68) */}
         {x.keyed && <SenseiPresenter />}
         <div className="exp-figure" data-shown={shown}>
           <video
