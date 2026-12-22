@@ -124,11 +124,11 @@ def _tidy(a: np.ndarray) -> np.ndarray:
     """Buang hening di ujung dan samakan kerasnya antar mesin suara."""
     if not len(a):
         return a
-    loud = np.flatnonzero(np.abs(a) > 0.008)
+    loud = np.flatnonzero(np.abs(a) > 0.003)  # rendah, supaya desah akhir kata seperti "contoh" tidak terpotong
     if not len(loud):
         return a[:0]
     pad = int(RATE * 0.03)
-    a = a[max(0, loud[0] - pad):loud[-1] + pad * 2]
+    a = a[max(0, loud[0] - pad):loud[-1] + pad * 3]
     voiced = a[np.abs(a) > 0.02]
     rms = float(np.sqrt(np.mean(voiced ** 2))) if len(voiced) else 0.0
     if rms > 0:
