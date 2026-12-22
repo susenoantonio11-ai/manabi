@@ -4,8 +4,9 @@
  * Video avatar untuk papan Pembahasan di Add Material (docs/65): tulis satu naskah per bagian, salin ke HeyGen, unggah
  * videonya, periksa ucapan dan papan sama, setujui. Khusus guru/official/admin, semua endpoint /admin/explainer-videos = AdminUser.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AlertTriangle, CheckCircle2, ClipboardCopy, ClipboardList, Clock, Eye, Loader2, PenLine, Plus, RotateCcw, Save, Trash2, Upload, Video, XCircle } from "lucide-react";
+import { ExplainerVideoFix } from "@/components/class/explainer-video-fix";
 import { ExplainerVideoPlayer, type VideoControl } from "@/components/class/explainer-video-player";
 import { api } from "@/lib/api";
 import {
@@ -21,6 +22,7 @@ import {
   type ExplainerVideoItem,
   type ScriptPart,
   type VideoCaption,
+  type VideoFix,
   type VideoScene,
 } from "@/lib/explainer-videos";
 import { EXPLAIN_LANGS, type ExplainLang, type ExplainMaterial, type ExplainSource } from "@/lib/explainers";
@@ -43,7 +45,7 @@ const isQuestion = (kind: VideoScene["kind"]) => kind === "question" || kind ===
 const pool = (s: ExplainSource, kind: VideoScene["kind"]) => (kind === "example" ? 9 : isQuestion(kind) ? s.questions.length : 0);
 const kindsFor = (s: ExplainSource) => BOARD_KINDS.filter((kind) => !isQuestion(kind) || s.questions.length > 0);
 
-export function ExplainerVideoStudio({ target, tx }: { target: { key: string; material?: ExplainMaterial; ready: boolean } | null; tx: Tx }) {
+export function ExplainerVideoStudio({ target, picker, tx }: { target: { key: string; material?: ExplainMaterial; ready: boolean } | null; /** Pilihan program, level, dan materi yang sama dengan kartu naskah AI. */ picker: ReactNode; tx: Tx }) {
   const vx = useCallback<Tx>((key, vars) => tx(`video.${key}`, vars), [tx]);
   const [lang, setLang] = useState<ExplainLang>("ja");
   const [file, setFile] = useState<File | null>(null);
@@ -141,6 +143,13 @@ export function ExplainerVideoStudio({ target, tx }: { target: { key: string; ma
       await refresh();
       return { tone: "ok", text: vx(d.status === "approved" ? "saveLiveDone" : "saveDone") };
     });
+  const fix = (fixes: VideoFix[]) =>
+    run("fix", async () => {
+      if (!current) return null;
+      setCurrent(await api(`/admin/explainer-videos/${current.id}/fix`, explainerVideoAdminSchema, { method: "POST", body: { fixes } }));
+      await refresh();
+      return { tone: "ok", text: vx("fix.started") };
+    });
   const remove = () =>
     run("delete", async () => {
       if (!current) return null;
@@ -158,12 +167,13 @@ export function ExplainerVideoStudio({ target, tx }: { target: { key: string; ma
             <Video className="size-4" aria-hidden /> {vx("title")}
           </h3>
         </header>
-        <p className="mam-hint">{target ? vx("intro") : vx("pickFirst")}</p>
+        <p className="mam-hint">{vx("intro")}</p>
         <ol className="exv-steps">
           <li>{vx("step1")}</li>
           <li>{vx("step2")}</li>
           <li>{vx("step3")}</li>
         </ol>
+        {picker}
         <div className="mam-fields exs-fields">
           <label className="mam-field is-wide">
             <span>{vx("lang")}</span>
@@ -213,6 +223,7 @@ export function ExplainerVideoStudio({ target, tx }: { target: { key: string; ma
               <li key={x.id}>
                 <button type="button" className={x.id === current?.id ? "is-active" : ""} aria-current={x.id === current?.id} onClick={() => void open(x.id)}>
                   <b lang="ja">{x.title}</b>
+                  {x.fixed > 0 && <small data-testid="exv-fixed">{vx("fix.label", { n: x.fixed })}</small>}
                   <small>{EXPLAIN_LANGS.find((l) => l.id === x.lang)?.label}</small>
                   <Status x={x} tx={tx} />
                 </button>
@@ -229,7 +240,7 @@ export function ExplainerVideoStudio({ target, tx }: { target: { key: string; ma
         </div>
       )}
       {current?.status === "draft" && <ScriptEditor key={`${current.id}-${JSON.stringify(current.script)}`} x={current} tx={tx} vx={vx} busy={busy} onSave={saveScript} onDelete={remove} />}
-      {current && current.status !== "draft" && <VideoReview key={current.id} x={current} tx={tx} vx={vx} busy={busy} onAct={act} onSave={save} onDelete={remove} />}
+      {current && current.status !== "draft" && <VideoReview key={current.id} x={current} tx={tx} vx={vx} busy={busy} onAct={act} onSave={save} onFix={fix} onDelete={remove} />}
     </>
   );
 }
@@ -359,6 +370,7 @@ function VideoReview({
   busy,
   onAct,
   onSave,
+  onFix,
   onDelete,
 }: {
   x: ExplainerVideoAdmin;
@@ -367,6 +379,7 @@ function VideoReview({
   busy: string | null;
   onAct: (what: "approve" | "reject" | "retry") => void;
   onSave: (scenes: VideoScene[], captions: VideoCaption[], publish: boolean) => void;
+  onFix: (fixes: VideoFix[]) => void;
   onDelete: () => void;
 }) {
   const control = useRef<VideoControl | null>(null);
@@ -406,7 +419,7 @@ function VideoReview({
       <section className="mam-card exs-wide" data-testid="exv-review" data-status={x.status}>
         <p className="exs-wait" role="status">
           {x.status === "processing" ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <AlertTriangle className="size-5" aria-hidden />}
-          {x.status === "processing" ? vx("working", { n: x.progress }) : (x.error ?? tx("failed"))}
+          {x.status === "processing" ? vx(x.fixes.length ? "fix.working" : "working", { n: x.progress }) : (x.error ?? tx("failed"))}
         </p>
         <div className="exs-actions">
           {x.status === "failed" && (
@@ -455,6 +468,8 @@ function VideoReview({
           {del}
         </div>
       </section>
+
+      {x.captions.length > 0 && <ExplainerVideoFix key={`${x.id}-${x.captions.length}`} x={x} vx={vx} busy={busy} dirty={dirty} control={control} onFix={onFix} />}
 
       <section className="mam-card exs-wide" aria-labelledby="exv-edit-title" data-testid="exv-editor">
         <header className="mam-card-head">

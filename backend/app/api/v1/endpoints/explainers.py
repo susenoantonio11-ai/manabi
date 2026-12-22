@@ -7,11 +7,13 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Request, R
 from app.api.deps import AdminUser, CurrentUser, DbSession
 from app.core.rate_limit import limiter
 from app.schemas.explainer import (
-    AdminItem, AdminOut, AudioProgress, GenerateIn, PatchIn, PlayerOut, RejectIn, SourceOut, TargetIn,
+    AdminItem, AdminOut, AudioProgress, GenerateIn, PatchIn, PatternIn, PatternOut, PatternSuggestIn, PlayerOut, RejectIn,
+    SourceOut, TargetIn,
 )
+from app.schemas.grammar import AssistOut
 from app.models.enums import UserRole
 from app.services import explainer_service as svc
-from app.services import speech, tts
+from app.services import lesson_pattern, speech, tts
 from app.services.explainer_frame import framed
 
 router = APIRouter(prefix="/study/explainers", tags=["explainers"])
@@ -55,6 +57,37 @@ def preview_source(body: TargetIn, admin: AdminUser, db: DbSession):
     """Materi dan soal yang akan dipakai naskah, tanpa memanggil AI."""
     s = svc.build_source(db, admin, body.key, body.material)
     return SourceOut(key=body.key, source=s, warnings=svc.source_warnings(s))
+
+
+@admin_router.post("/patterns/suggest", response_model=AssistOut)
+@limiter.limit("20/minute")
+def suggest_pattern(request: Request, body: PatternSuggestIn, admin: AdminUser, db: DbSession):
+    """Draf materi untuk pola baru: arti, rumus, penjelasan, contoh. Belum disimpan."""
+    out = lesson_pattern.suggest(db, admin, body)
+    db.commit()  # catatan pemakaian token
+    return out
+
+
+@admin_router.post("/patterns", response_model=PatternOut)
+def save_pattern(body: PatternIn, admin: AdminUser, db: DbSession):
+    """Simpan pola baru untuk semua siswa di program dan level yang dipilih."""
+    out = lesson_pattern.save(db, admin, body)
+    db.commit()
+    return out
+
+
+@admin_router.put("/patterns/{gid}", response_model=PatternOut)
+def edit_pattern(gid: uuid.UUID, body: PatternIn, admin: AdminUser, db: DbSession):
+    out = lesson_pattern.edit(db, admin, gid, body)
+    db.commit()
+    return out
+
+
+@admin_router.delete("/patterns/{gid}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_pattern(gid: uuid.UUID, admin: AdminUser, db: DbSession):
+    lesson_pattern.delete(db, admin, gid)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @admin_router.post("", response_model=list[AdminOut], status_code=status.HTTP_202_ACCEPTED)

@@ -54,6 +54,26 @@ class VideoPatch(BaseModel):
     publish: bool = False
 
 
+class Fix(BaseModel):
+    """Satu kalimat video yang diperbaiki tanpa render ulang di HeyGen (docs/70)."""
+    line: int = Field(ge=0, le=599, description="Urutan kalimat di captions video ini")
+    action: Literal["voice", "cut"]
+    text: str = Field(default="", max_length=600, description="Kalimat yang benar: dibacakan suara MANABI dan ditulis di papan")
+    speak: str = Field(default="", max_length=600, description="Cara baca untuk suara bila berbeda dari tulisan")
+    start: float = Field(ge=0, le=3600)
+    end: float = Field(gt=0, le=3600)
+    exact: bool = Field(default=False, description="Waktu diatur admin, jangan digeser ke jeda terdekat")
+
+
+class FixIn(BaseModel):
+    fixes: list[Fix] = Field(min_length=1, max_length=200)
+
+
+class VoiceIn(BaseModel):
+    text: str = Field(min_length=1, max_length=600)
+    lang: Lang
+
+
 class VideoOut(BaseModel):
     """Yang diterima siswa: hanya video approved."""
     id: uuid.UUID
@@ -86,6 +106,8 @@ class VideoAdminOut(VideoOut):
     error: str | None
     issues: list[Issue]
     stale: bool
+    parent_id: uuid.UUID | None
+    fixes: list[dict]
     created_at: datetime
 
 
@@ -96,6 +118,7 @@ class VideoItem(BaseModel):
     lang: Lang
     status: str
     progress: int
+    fixed: int = Field(description="Jumlah kalimat yang diperbaiki di MANABI")
     created_at: datetime
 
 
@@ -112,11 +135,21 @@ class ProgressIn(RunIn):
     progress: int = Field(ge=0, le=100)
 
 
+class Piece(BaseModel):
+    """Detik lama start..end menjadi at..at+length di video hasil perbaikan."""
+    start: float
+    end: float
+    at: float
+    length: float
+    line: int | None = None
+
+
 class DoneIn(RunIn):
-    width: int = Field(gt=0, le=4096)
-    height: int = Field(gt=0, le=4096)
+    width: int | None = Field(default=None, gt=0, le=4096)
+    height: int | None = Field(default=None, gt=0, le=4096)
     duration: float = Field(gt=0, le=3600)
-    keyed: bool
+    keyed: bool | None = None
+    timeline: list[Piece] = Field(default_factory=list, max_length=1000, description="Hanya untuk perbaikan kalimat")
     segments: list[CaptionIn] = Field(max_length=2000)
 
 

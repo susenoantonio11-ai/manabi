@@ -21,10 +21,10 @@ def list_grammar(user: CurrentUser, db: DbSession, q: str | None = Query(default
                  status_: CollectionStatus | None = Query(default=None, alias="status"), favorite: bool | None = None,
                  recent: bool = False, source_document_id: uuid.UUID | None = None,
                  difficulty: int | None = Query(default=None, ge=1, le=5), needs_review: bool | None = None,
-                 owned: bool | None = None, sort: str = Query(default="level", pattern="^(level|recent|studied|pattern)$")):
+                 owned: bool | None = None, jft: bool | None = None, sort: str = Query(default="level", pattern="^(level|recent|studied|pattern)$")):
     return svc.list_grammar(db, user, level=level, q=q, category=category, status=status_, favorite=favorite, recent=recent,
                             source_document_id=source_document_id, difficulty=difficulty, needs_review=needs_review,
-                            owned=owned, sort=sort)
+                            owned=owned, jft=jft, sort=sort)
 
 
 @router.get("/facets", response_model=GrammarFacets)

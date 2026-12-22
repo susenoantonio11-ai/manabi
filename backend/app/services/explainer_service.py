@@ -356,7 +356,7 @@ def _expire(x: LessonExplainer) -> None:
 def generate(db: Session, user: User, body: GenerateIn) -> list[LessonExplainer]:
     from app.services.ai_service import ensure_ai
     ensure_ai(db, user)
-    source = {**build_source(db, user, body.key, body.material), "minutes": body.minutes}
+    source = {**build_source(db, user, body.key, body.material), "minutes": body.minutes, "request": body.request.strip()}
     rows = []
     for mode in body.modes:
         for old in db.scalars(select(LessonExplainer).where(
@@ -381,7 +381,7 @@ RETRY_CODES = {"ai_too_long", "ai_invalid_output", "ai_empty"}
 def _write(db: Session, user: User, x: LessonExplainer):
     """Panggil AI, ulangi satu kali bila jawabannya terpotong atau rusak. Token semua percobaan dicatat di naskah."""
     from app.services.ai_service import _call
-    prompt = explainer_prompt(x.mode, material_text(x.source), int(x.source.get("minutes") or 3))
+    prompt = explainer_prompt(x.mode, material_text(x.source), int(x.source.get("minutes") or 3), x.source.get("request") or "")
     for attempt in range(2):
         try:
             res, usage = _call(db, user, system=EXPLAINER_SYSTEM, content=prompt, schema=ExplainerScript,

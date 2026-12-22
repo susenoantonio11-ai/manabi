@@ -207,3 +207,138 @@ def listen(src: Path, work: Path, engine, language: str, should_stop: Callable[[
                 out.append({"start": round(at + r.start, 2), "end": round(at + r.end, 2), "text": r.text.strip()})
         at = end
     return out
+
+
+# ------------------------------------------------------------------ perbaikan kalimat (docs/70)
+
+RATE = 44100
+NEARBY = 0.5          # batas kalimat digeser ke jeda napas terdekat sejauh ini, supaya kata di sebelahnya tidak terpotong
+TAIL = 0.2            # jeda setelah suara pengganti
+
+
+def _pcm(src: Path) -> np.ndarray:
+    r = subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-i", str(src), "-vn", "-ac", "1", "-ar", str(RATE), "-f", "s16le", "-"],
+                       capture_output=True, timeout=600)
+    if r.returncode or not r.stdout:
+        raise AudioError("Suara tidak bisa dibaca")
+    return np.frombuffer(r.stdout[:len(r.stdout) // 2 * 2], np.int16)
+
+
+def _rms(a: np.ndarray) -> float:
+    """Keras suara bagian yang berbunyi saja, 0..1."""
+    x = a.astype(np.float32) / 32768
+    x = x[np.abs(x) > 0.02]
+    return float(np.sqrt(np.mean(x ** 2))) if len(x) else 0.0
+
+
+def _quiet(pcm: np.ndarray, t: float) -> float:
+    """Titik paling hening di sekitar detik t. Titik yang jauh dari t diberi sedikit penalti."""
+    hop = RATE // 50
+    a = max(0, int((t - NEARBY) * RATE))
+    x = pcm[a:min(len(pcm), int((t + NEARBY) * RATE))].astype(np.float32) / 32768
+    n = len(x) // hop
+    if n < 3 or t <= 0.05:
+        return max(0.0, t)
+    level = np.convolve(np.sqrt((x[:n * hop].reshape(n, hop) ** 2).mean(axis=1)), np.ones(5) / 5, mode="same")
+    at = (a + (np.arange(n) + 0.5) * hop) / RATE
+    return float(at[np.argmin(level / (level.max() + 1e-6) + 0.2 * np.abs(at - t) / NEARBY)])
+
+
+def plan(pcm: np.ndarray, fixes: list[dict]) -> tuple[list[dict], np.ndarray]:
+    """(garis waktu, suara baru). Garis waktu = [{start, end, at, length, line}]: detik lama start..end menjadi at..at+length.
+
+    fixes = [{line, action: voice|cut, start, end, exact, audio}]. Bagian lain dari video tidak disentuh."""
+    total = len(pcm) / RATE
+    pieces, sound = [], []
+    pos, at = 0.0, 0.0
+
+    def put(start: float, end: float, wave: np.ndarray, line: int | None) -> None:
+        nonlocal at
+        wave = wave.astype(np.float32)
+        n = min(len(wave) // 2, RATE // 100)
+        if n:  # sambungan tidak boleh berbunyi "klik"
+            ramp = np.linspace(0, 1, n, dtype=np.float32)
+            wave[:n] *= ramp
+            wave[-n:] *= ramp[::-1]
+        length = len(wave) / RATE
+        pieces.append({"start": round(start, 3), "end": round(end, 3), "at": round(at, 3), "length": round(length, 3), "line": line})
+        sound.append(np.clip(wave, -32767, 32767).astype(np.int16))
+        at += length
+
+    for f in sorted(fixes, key=lambda f: f["start"]):
+        a, b = min(f["start"], total), min(f["end"], total)
+        if not f.get("exact"):
+            a, b = _quiet(pcm, a), total if b >= total - 0.1 else _quiet(pcm, b)
+        a = max(pos, a)
+        b = max(a, b)
+        if b - a < 0.15:
+            raise AudioError(f"Rentang waktu kalimat {f['line'] + 1} terlalu pendek atau bertumpuk. Periksa waktu mulai dan selesainya.")
+        if a - pos > 0.001:
+            put(pos, a, pcm[int(pos * RATE):int(a * RATE)], None)
+        if f["action"] == "voice":
+            new = _pcm(f["audio"])
+            old = _rms(pcm[int(a * RATE):int(b * RATE)]) or _rms(pcm)
+            gain = float(np.clip(old / max(_rms(new), 1e-3), 0.25, 4)) if old else 1.0
+            put(a, b, np.concatenate([new.astype(np.float32) * gain, np.zeros(int(TAIL * RATE), np.float32)]), f["line"])
+        else:
+            pieces.append({"start": round(a, 3), "end": round(b, 3), "at": round(at, 3), "length": 0.0, "line": f["line"]})
+        pos = b
+    if total - pos > 0.001:
+        put(pos, total, pcm[int(pos * RATE):], None)
+    if at < 1:
+        raise AudioError("Hasilnya kosong. Jangan memotong semua kalimat.")
+    return pieces, np.concatenate(sound)
+
+
+def revise(src: Path, out: Path, work: Path, fixes: list[dict], on_progress: Callable[[float], None] | None = None) -> dict:
+    """Terapkan perbaikan pada video yang sudah diproses. Gambar di kalimat yang diganti dipercepat atau diperlambat supaya
+    pas dengan suara barunya. Mengembalikan durasi dan garis waktu."""
+    info = probe(src)
+    pieces, sound = plan(_pcm(src), fixes)
+    wav = work / "suara.pcm"
+    wav.write_bytes(sound.tobytes())
+    w, h, fps = info["width"], info["height"], info["fps"]
+    rate = f"{fps:.5f}"
+    raw = ["-f", "rawvideo", "-pix_fmt", "yuv420p"]
+    dec = subprocess.Popen(["ffmpeg", "-v", "error", "-nostdin", "-i", str(src), "-an", "-vf", f"fps={rate}", *raw, "-"],
+                           stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    enc = subprocess.Popen(["ffmpeg", "-v", "error", "-nostdin", "-y", *raw, "-s", f"{w}x{h}", "-r", rate, "-i", "-",
+                            "-f", "s16le", "-ar", str(RATE), "-ac", "1", "-i", str(wav), "-map", "0:v", "-map", "1:a",
+                            "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-g", "50", "-colorspace", "bt709", "-color_primaries", "bt709",
+                            "-color_trc", "bt709", "-color_range", "tv", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", str(out)],
+                           stdin=subprocess.PIPE, stderr=subprocess.PIPE)
+    size = w * h * 3 // 2
+    total = max(1, round(len(sound) / RATE * fps))
+    frame, have, p = b"", -1, 0
+    try:
+        for k in range(total):
+            t = k / fps
+            while p < len(pieces) - 1 and t >= pieces[p]["at"] + pieces[p]["length"]:
+                p += 1
+            x = pieces[p]
+            want = int((x["start"] + (t - x["at"]) * (x["end"] - x["start"]) / (x["length"] or 1)) * fps + 1e-6)
+            while have < want:
+                buf = dec.stdout.read(size)
+                if len(buf) < size:  # gambar habis sedikit lebih awal daripada suara: tahan bingkai terakhir
+                    have = 1 << 60
+                    break
+                frame, have = buf, have + 1
+            if not frame:
+                raise AudioError("Gambar video tidak bisa dibaca")
+            enc.stdin.write(frame)
+            if on_progress and k % 50 == 0:
+                on_progress(k / total)
+        enc.stdin.close()
+        err = enc.stderr.read().decode(errors="ignore")
+        if enc.wait(timeout=600):
+            raise AudioError(f"Video gagal disimpan: {err.strip()[-200:]}")
+    except BrokenPipeError as e:
+        raise AudioError(f"Video gagal disimpan: {enc.stderr.read().decode(errors='ignore').strip()[-200:]}") from e
+    finally:
+        for proc in (dec, enc):
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait()
+        dec.stdout.close()
+        enc.stderr.close()
+    return {"duration": round(probe(out)["duration"], 2), "timeline": pieces}

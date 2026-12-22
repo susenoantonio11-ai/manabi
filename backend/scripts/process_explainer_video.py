@@ -14,6 +14,7 @@ from pathlib import Path
 from app.db.session import SessionLocal
 from app.schemas.explainer_video import DoneIn
 from app.services import explainer_video as svc
+from app.services import speech
 from app.services.storage import get_storage
 from app.worker import sensei_video as sv
 
@@ -23,14 +24,25 @@ def main(vid: str, heard: str | None = None) -> None:
         x = svc.get(db, uuid.UUID(vid))
         x.run += 1
         st = get_storage(x.storage_backend)
-        src = st.download_to(x.original_key, Path(tmp) / "source.bin")
+        out = Path(tmp) / "figure.mp4"
+        if x.fixes:  # perbaikan kalimat (docs/70)
+            src = st.download_to(svc._copy_text(db, x).video_key, Path(tmp) / "source.bin")
+            fixes = [dict(f) for f in x.fixes]
+            for i, f in enumerate(fixes):
+                if f["action"] == "voice":
+                    f["audio"] = Path(tmp) / f"suara-{i}.mp3"
+                    f["audio"].write_bytes(speech.render(svc.spoken(f), x.lang))
+            info = sv.revise(src, out, Path(tmp), fixes)
+            src = out
+        else:
+            src = st.download_to(x.original_key, Path(tmp) / "source.bin")
         if heard:
             segments = json.loads(Path(heard).read_text())
         else:
             from app.worker.asr import FasterWhisperEngine
             segments = sv.listen(src, Path(tmp), FasterWhisperEngine("small"), x.lang, prompt=svc.spelling(x))
-        out = Path(tmp) / "figure.mp4"
-        info = sv.convert(src, out)
+        if not x.fixes:
+            info = sv.convert(src, out)
         st.put_at(svc.result_key(x), out.read_bytes(), "video/mp4")
         svc.finish(db, x, DoneIn(run=x.run, segments=segments, **info))
         db.commit()

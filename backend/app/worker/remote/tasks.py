@@ -394,12 +394,20 @@ def explainer_video(job: dict):
             api.video_failed(video_id, run, f"Lama video paling banyak {info['max_seconds'] // 60} menit")
             return
         report(5)
+        fixes = info.get("fixes") or []
+        out = work / "figure.mp4"
+        if fixes:  # kalimat diperbaiki di video yang latarnya sudah dihapus (docs/70)
+            for i, f in enumerate(fixes):
+                if f["action"] == "voice":
+                    f["audio"] = api.download_url(f["url"], work / f"suara-{i}.mp3")
+            result = sv.revise(src, out, work, fixes, lambda p: report(5 + int(p * 65)))
+            src = out  # yang didengarkan dan diperiksa adalah hasil perbaikannya
         # Model small: medium butuh RAM lebih besar daripada jatah container worker
         size = "small" if "small" in cfg.models else cfg.models[0]
         segments = sv.listen(src, work, models().engine(size), info["lang"], lambda: _stopping, info.get("prompt"))
-        report(30)
-        out = work / "figure.mp4"
-        result = sv.convert(src, out, lambda p: report(30 + int(p * 65)))
+        if not fixes:
+            report(30)
+            result = sv.convert(src, out, lambda p: report(30 + int(p * 65)))
         api.upload_form(info["upload"], out, "video/mp4")
         api.video_done(video_id, run, result, segments)
         log.info("Video papan %s selesai: %.0f dtk video, %.0f dtk proses", video_id, result["duration"], time.monotonic() - t0)

@@ -19,7 +19,7 @@ export type VocabLesson = { kind: "vocabulary"; theme: string; title: Text2; wor
 export type ReadingLesson = { kind: "reading"; label: string; title: Text2; text: string[]; translation: Text2; quiz: JftQuestion[] };
 export type KanjiLesson = { kind: "kanji"; title: Text2; chars: string[] };
 export type JftLessonBody = GrammarLesson | VocabLesson | ReadingLesson | KanjiLesson;
-export type JftLesson = { id: string; number: number; body: JftLessonBody };
+export type JftLesson = { id: string; number: number; body: JftLessonBody; /** Kunci pembahasan bila materinya ada di database, bukan di file ini. */ explain?: string };
 export type JftModule = { id: string; number: number; title: Text2; lessons: JftLesson[] };
 export type JftClassDef = {
   id: JftCategory;

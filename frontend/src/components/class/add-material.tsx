@@ -125,6 +125,9 @@ async function ensureFolder(chain: string[]): Promise<string | null> {
   return parent;
 }
 
+/** Dibuka langsung tanpa konteks kelas: mulai dari pola kalimat JLPT N5, bukan pertemuan pertama kelas pengantar. */
+const EXPLAIN_DEFAULT = destinationFrom(new URLSearchParams("program=jlpt&course=grammar&class=n5"));
+
 export function AddMaterial() {
   const { t, locale } = useI18n();
   const tx = useCallback((key: string, vars?: Record<string, string | number>) => t(k(`addMaterial.${key}`), vars), [t]);
@@ -888,7 +891,7 @@ export function AddMaterial() {
                 </button>
               ))}
             </div>
-            {section === "explainer" ? <ExplainerStudio dest={dest} explainKey={params.get("explain")} /> : workspace}
+            {section === "explainer" ? <ExplainerStudio dest={params.has("program") || dest.program !== "foundation" ? dest : EXPLAIN_DEFAULT} explainKey={params.get("explain")} /> : workspace}
           </>
         ) },
         { id: "practice", label: t(k("intro.practiceTab")), content: null },

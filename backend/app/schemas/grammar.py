@@ -110,6 +110,7 @@ class GrammarItem(BaseModel):
     verification_status: str
     source_document_id: uuid.UUID | None
     created_at: datetime
+    in_jft: bool = False
     question_count: int = 0
     state: StateOut
 
@@ -191,6 +192,7 @@ class AssistIn(BaseModel):
     pattern: str = Field(min_length=1, max_length=64)
     reading: str = Field(default="", max_length=64)
     hint: str = Field(default="", max_length=600)
+    request: str = Field(default="", max_length=1200, description="Permintaan guru, mis. situasi contoh kalimat")
 
 
 class AssistOut(BaseModel):
