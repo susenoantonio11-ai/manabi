@@ -54,7 +54,7 @@ export function SettingsForm() {
   return (
     <>
       <PageHeader title={t("title")} description={t("desc")} />
-      <form onSubmit={onSubmit} className="max-w-2xl">
+      <form onSubmit={onSubmit}>
         <Card>
           <CardHeader>
             <CardTitle>{t("cardTitle")}</CardTitle>

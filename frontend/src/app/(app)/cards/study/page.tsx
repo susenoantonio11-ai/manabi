@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Hafalan kosakata & kanji" };
 
 export default function Page() {
   return (
-    <div className="manabi-glass manabi-omatsuri relative mx-auto max-w-[1360px] pb-6">
+    <div className="manabi-glass manabi-omatsuri relative pb-6">
       <SceneBackdrop theme="omatsuri" />
       <Suspense fallback={<Skeleton className="mt-16 h-96 rounded-3xl" />}>
         <StudyCenter />

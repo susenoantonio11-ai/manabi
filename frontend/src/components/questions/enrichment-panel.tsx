@@ -208,11 +208,11 @@ export function EnrichmentPanel({
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between gap-2">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
         <CardTitle className="flex items-center gap-2 text-base">
           <Sparkles className="size-4 text-violet-600" /> {tx("ep.penjelasan_ai")}
         </CardTitle>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" asChild>
             <Link href={`/tutor?question=${q.id}`}>
               <Bot /> {tx("ep.tanya_ai_tutor")}

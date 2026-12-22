@@ -162,7 +162,7 @@ function LandingBody() {
               <img
                 src={`${HERO_SRC}-1600.webp`}
                 srcSet={HERO_SRCSET}
-                sizes="(min-width: 1180px) min(64vw, 792px), 100vw"
+                sizes="(min-width: 1180px) min(64vw, 891px), 100vw"
                 width={2172}
                 height={724}
                 alt={T.hero.alt}
@@ -203,7 +203,7 @@ function LandingBody() {
           <div className="lp-program-grid">
             {PROGRAMS.map((p) => (
               <Link key={p.key} href={p.href} className={`lp-program lp-tone-${p.key}`} data-testid={`lp-program-${p.key}`}>
-                <CardImage name={p.art} alt={T.program[p.key].alt} className="lp-program-img" sizes="(min-width: 1100px) 230px, (min-width: 720px) 31vw, 46vw" />
+                <CardImage name={p.art} alt={T.program[p.key].alt} className="lp-program-img" sizes="(min-width: 1100px) 256px, (min-width: 720px) 31vw, 46vw" />
                 <span className="lp-program-title">{T.links[p.key]}</span>
                 <span className="lp-program-body">{T.program[p.key].body}</span>
                 <span className="lp-arrow" aria-hidden>
@@ -283,7 +283,7 @@ function LandingBody() {
             {FEATURED.map((f) => (
               <Link key={f.key} href={f.href} className="lp-featured" data-testid={`lp-featured-${f.key}`}>
                 <span className="lp-featured-media">
-                  <CardImage name={f.art} alt={T.featured[f.key].alt} className="lp-featured-img" sizes="(min-width: 1180px) 230px, (min-width: 760px) 31vw, 92vw" />
+                  <CardImage name={f.art} alt={T.featured[f.key].alt} className="lp-featured-img" sizes="(min-width: 1180px) 266px, (min-width: 760px) 31vw, 92vw" />
                   {f.badge && (
                     <span className={`lp-badge is-${f.badge.tone}`}>
                       {f.badge.flame ? <Flame aria-hidden /> : <Star aria-hidden />} {T.featured.badges[f.badge.key]}

@@ -144,7 +144,7 @@
 }
 
 /* ------------------------------------------------------------------ Pilih Program */
-.pg { color-scheme: light; max-width: 90rem; margin-inline: auto; padding: 1.5rem 1.5rem 3rem; }
+.pg { color-scheme: light; padding-bottom: 1.5rem; }
 .pg-top { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 1rem; margin-bottom: 2rem; }
 .pg-back { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.5rem; color: var(--enr-ink); font-weight: 700; }
 .pg-progress { list-style: none; margin: 0; padding: 0; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0.5rem 0; }
@@ -294,7 +294,7 @@
   .pg-aside { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 }
 @media (max-width: 640px) {
-  .pg { padding: 1rem 1rem 2.5rem; }
+  .pg { padding-bottom: 1rem; }
   .pg-top { grid-template-columns: 1fr; gap: 0.75rem; margin-bottom: 1.25rem; }
   .pg-progress { justify-content: flex-start; }
   .pg-progress li span:not(.pg-progress-num) { display: none; }

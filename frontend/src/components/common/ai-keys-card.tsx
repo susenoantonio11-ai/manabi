@@ -255,7 +255,7 @@ export function AiKeysCard() {
   }
 
   return (
-    <Card className="mt-6 max-w-2xl">
+    <Card className="mt-6">
       <CardHeader>
         <CardTitle>Pengaturan AI (admin)</CardTitle>
         <CardDescription>

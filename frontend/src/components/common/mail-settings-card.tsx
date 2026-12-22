@@ -108,7 +108,7 @@ export function MailSettingsCard() {
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
   return (
-    <Card className="mt-6 max-w-2xl" data-testid="mail-settings">
+    <Card className="mt-6" data-testid="mail-settings">
       <CardHeader>
         <CardTitle>Email pengirim (admin)</CardTitle>
         <CardDescription>
