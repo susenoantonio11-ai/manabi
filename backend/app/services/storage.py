@@ -62,6 +62,13 @@ class LocalStorage:
         p.write_bytes(data)
         return key
 
+    def head(self, key: str) -> tuple[int, str | None]:
+        """(ukuran byte, content type) tanpa membaca isi file."""
+        p = self._path(key)
+        if not p.is_file():
+            raise StorageError("File tidak ditemukan")
+        return p.stat().st_size, None
+
     def put_at(self, key: str, data: bytes, content_type: str | None = None) -> None:
         """Simpan di key yang sudah ditentukan (cache yang alamatnya hash isi)."""
         p = self._path(key)

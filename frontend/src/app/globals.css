@@ -5131,6 +5131,12 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .exs-scenes { display: grid; gap: 0.8rem; margin: 0; padding: 0; list-style: none; }
 .exs-scenes li { display: grid; gap: 0.45rem; }
 .exs-scenes textarea { width: 100%; line-height: 1.6; resize: vertical; }
+.exp-cc-ja { display: block; line-height: 2.1; }
+.exp-cc-tr { display: block; font-size: 0.9rem; font-weight: 400; }
+.exs-fixed { display: grid; margin: 0.9rem 0; gap: 0.4rem; padding: 0.8rem 1rem; border: 1px dashed var(--mcl-line); border-radius: 12px; background: #f7f7f5; color: var(--manabi-ink); font-size: 0.9rem; line-height: 1.7; }
+.exs-fixed p { margin: 0; }
+.exs-fixed small { font-size: 0.78rem; }
+.exs-audio { display: flex; align-items: center; gap: 0.45rem; margin: 0; color: var(--manabi-ink); font-size: 0.85rem; font-weight: 600; }
 .exs-scene-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; font-size: 0.82rem; }
 .exs-scene-head b { flex: 1 1 auto; }
 .exs-scene-head label { display: inline-flex; align-items: center; gap: 0.4rem; }

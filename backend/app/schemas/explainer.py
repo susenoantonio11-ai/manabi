@@ -66,6 +66,7 @@ class GenerateIn(TargetIn):
 
 class PatchIn(BaseModel):
     scenes: list[SceneIn] = Field(min_length=1, max_length=MAX_SCENES)
+    publish: bool = False  # simpan sekaligus setujui dan tayangkan
 
 
 class RejectIn(BaseModel):
@@ -105,6 +106,15 @@ class AdminOut(PlayerOut):
     review_note: str | None
     reviewed_at: datetime | None
     created_at: datetime
+    # `scenes` berisi naskah yang bisa diedit. Opening dan penutup tetap dikirim terpisah karena tidak bisa diubah.
+    opening: dict
+    closing: dict
+
+
+class AudioProgress(BaseModel):
+    ready: int
+    total: int
+    working: bool
 
 
 class AdminItem(BaseModel):

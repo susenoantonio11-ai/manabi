@@ -1,7 +1,7 @@
 """Video pembahasan マナビ先生 (docs/60): susun materi, tulis naskah lewat AI sekali, periksa, setujui, putar.
 
-Alur: generate (admin) -> generating -> review -> approved (tayang ke siswa) atau rejected. Mengedit naskah yang
-sudah tayang mengembalikannya ke review. Kunci jawaban selalu diambil dari Question Bank: naskah yang jawabannya
+Alur: generate (admin) -> generating -> review -> approved (tayang ke siswa) atau rejected. Admin yang menyimpan
+perubahan pada naskah tayang sekaligus menyetujuinya, jadi siswa langsung melihat versi baru (user 2026-12-22). Kunci jawaban selalu diambil dari Question Bank: naskah yang jawabannya
 berbeda tidak bisa disetujui, dan naskah tayang disembunyikan bila kunci di Question Bank berubah."""
 import hashlib
 import json
@@ -22,6 +22,7 @@ from app.models.content import question_grammar
 from app.models.enums import AnswerOrigin
 from app.schemas.explainer import MAX_SCENES, AdminItem, AdminOut, GenerateIn, Issue, MaterialIn, PlayerOut, SceneIn
 from app.services import audit, furigana, speech
+from app.services.explainer_frame import FIXED, body, fixed, framed
 from app.services.question_service import visible_clause
 from app.services.underline import plain
 
@@ -257,7 +258,7 @@ def clean_scenes(scenes: list[dict]) -> list[dict]:
         out.append({"kind": s["kind"], "ref": s.get("ref"), "focus_option": s.get("focus_option"),
                     "order": list(s.get("order") or []), "points": [p for p in points if any(p.values())],
                     "say": say, "say_tokens": _tok(say["ja"])})
-    return out
+    return body(out)
 
 
 def check(source: dict, scenes: list[dict]) -> list[Issue]:
@@ -326,7 +327,8 @@ def check(source: dict, scenes: list[dict]) -> list[Issue]:
                 if run.strip("、。") not in corpus:
                     add("warn", n, f"Kalimat Jepang ini tidak ada di materi: {run}")
     for lang, label in (("id", "Indonesia"), ("ja", "Jepang"), ("en", "Inggris")):
-        total = sum(speech.seconds(s["say"].get(lang, ""), lang) for s in scenes)
+        total = sum(speech.seconds(s["say"].get(lang, ""), lang) for s in body(scenes))
+        total += sum(speech.seconds(fixed(k)["say"]["ja"], "ja") for k in ("opening", "closing"))
         if total > MAX_SECONDS * 1.05:
             add("error", None, f"Ucapan bahasa {label} sekitar {round(total / 60)} menit. Batasnya 10 menit.")
     if source["questions"] and not asked:
@@ -419,7 +421,7 @@ def run_generation(ids: list[uuid.UUID], user_id: uuid.UUID) -> None:
                 x.prompt_version = EXPLAINER_PROMPT_VERSION
                 x.status, x.error = "review", None
                 _archive_older(db, x)
-                speech.prepare(x.scenes)
+                speech.prepare(framed(x.scenes))
             except HTTPException as e:
                 x.status = "failed"
                 x.error = ("Jawaban AI terpotong dua kali. Coba buat ulang." if getattr(e, "ai_code", None) == "ai_too_long"
@@ -442,13 +444,14 @@ def _stale(db: Session, user: User, x: LessonExplainer) -> bool:
 def admin_out(db: Session, user: User, x: LessonExplainer) -> AdminOut:
     _expire(x)
     ready = x.status not in ("generating", "failed")
-    issues = check(x.source, x.scenes) if ready else []
+    scenes = body(x.scenes)
+    issues = check(x.source, scenes) if ready else []
     if ready:
         issues += [Issue(level="warn", message=m) for m in source_warnings(x.source)]
-    return AdminOut(id=x.id, key=x.target_key, title=x.title, mode=x.mode, source=x.source, scenes=x.scenes, status=x.status,
+    return AdminOut(id=x.id, key=x.target_key, title=x.title, mode=x.mode, source=x.source, scenes=scenes, status=x.status,
                     error=x.error, issues=issues, stale=ready and _stale(db, user, x), model=x.model,
                     tokens_in=x.tokens_in, tokens_out=x.tokens_out, review_note=x.review_note, reviewed_at=x.reviewed_at,
-                    created_at=x.created_at)
+                    created_at=x.created_at, opening=fixed("opening"), closing=fixed("closing"))
 
 
 def list_admin(db: Session, user: User, key: str | None) -> list[AdminItem]:
@@ -462,14 +465,26 @@ def list_admin(db: Session, user: User, key: str | None) -> list[AdminItem]:
             for x in rows]
 
 
-def update(db: Session, user: User, eid: uuid.UUID, scenes: list[SceneIn]) -> LessonExplainer:
+def update(db: Session, user: User, eid: uuid.UUID, scenes: list[SceneIn], publish: bool = False) -> LessonExplainer:
+    """Simpan narasi. Naskah tayang tetap tayang: yang menyimpan adalah admin, yaitu penyetuju. Perubahan yang salah
+    ditolak supaya versi yang sedang ditonton siswa tidak rusak atau hilang."""
     x = _get(db, eid)
     if x.status not in ("review", "rejected", "approved"):
         raise _err(409, "not_editable", "Naskah ini tidak bisa diedit")
-    x.scenes = clean_scenes([s.model_dump() for s in scenes])
+    new = clean_scenes([s.model_dump() for s in scenes])
+    live = x.status == "approved"
+    if live or publish:
+        if bad := next((i for i in check(x.source, new) if i.level == "error"), None):
+            raise _err(409, "script_invalid", f"Belum disimpan. {f'Adegan {bad.scene}: ' if bad.scene else ''}{bad.message}")
+        if not _keys_match(db, x):
+            raise _err(409, "answer_changed", "Kunci di Question Bank sudah berubah. Buat ulang naskah ini.")
+    x.scenes = new
+    audit.record(db, "explainer.edit", user.id, "lesson_explainer", str(x.id), meta={"live": live or publish})
+    if live:
+        x.reviewed_by, x.reviewed_at = user.id, datetime.now(UTC)
+        return x
     x.status, x.reviewed_by, x.reviewed_at = "review", None, None
-    audit.record(db, "explainer.edit", user.id, "lesson_explainer", str(x.id))
-    return x
+    return approve(db, user, eid) if publish else x
 
 
 def approve(db: Session, user: User, eid: uuid.UUID) -> LessonExplainer:
@@ -514,19 +529,28 @@ def _keys_match(db: Session, x: LessonExplainer) -> bool:
     return True
 
 
-def scene_text(db: Session, eid: uuid.UUID, scene: int, lang: str, *, admin: bool) -> str:
-    """Ucapan satu adegan untuk dibuatkan suara. Naskah yang belum tayang hanya untuk admin."""
+def scene_text(db: Session, eid: uuid.UUID, scene: int, lang: str, *, admin: bool) -> tuple[str, str]:
+    """(ucapan, bahasa) satu adegan, nomor 0 = opening. Opening dan penutup selalu Jepang. Ucapan untuk dibuatkan suara. Naskah yang belum tayang hanya untuk admin."""
     x = _get(db, eid)
     if not admin and (x.status != "approved" or not _keys_match(db, x)):
         raise _err(404, "not_found", "Naskah tidak ditemukan")
-    text = x.scenes[scene]["say"].get(lang) if 0 <= scene < len(x.scenes) else None
+    scenes = framed(x.scenes)
+    s = scenes[scene] if 0 <= scene < len(scenes) else None
+    text = s["say"].get(lang) if s else None
     if not text:
         raise _err(404, "not_found", "Adegan tidak ditemukan")
-    return text
+    return (s["say"]["ja"], "ja") if s["kind"] in FIXED else (text, lang)
+
+
+def version(db: Session, keys: list[str]) -> str:
+    """Penanda versi naskah yang tayang. Pemutar siswa membandingkannya berkala untuk memuat perubahan."""
+    rows = db.execute(select(LessonExplainer.id, LessonExplainer.updated_at).where(
+        LessonExplainer.target_key.in_(keys), LessonExplainer.status == "approved").order_by(LessonExplainer.id)).all()
+    return hashlib.sha256("|".join(f"{i}:{at.isoformat()}" for i, at in rows).encode()).hexdigest()[:16]
 
 
 def published(db: Session, keys: list[str]) -> list[PlayerOut]:
     rows = db.scalars(select(LessonExplainer).where(LessonExplainer.target_key.in_(keys), LessonExplainer.status == "approved"))
     order = {k: i for i, k in enumerate(keys)}
-    return [PlayerOut(id=x.id, key=x.target_key, title=x.title, mode=x.mode, source=x.source, scenes=x.scenes)
+    return [PlayerOut(id=x.id, key=x.target_key, title=x.title, mode=x.mode, source=x.source, scenes=framed(x.scenes))
             for x in sorted(rows, key=lambda x: order[x.target_key]) if _keys_match(db, x)]

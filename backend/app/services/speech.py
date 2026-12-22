@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+import itertools
 import logging
 import queue
 import re
@@ -37,6 +38,7 @@ _JA_CH = r"\u3040-\u30ff\u3400-\u9fff々"
 _JA_ANY = _JA_CH + r"〆ー〜～、。「」『』（）？！\s"
 _JA = re.compile(f"[{_JA_ANY}]*[{_JA_CH}]+[{_JA_ANY}]*")
 _JA_SENT = re.compile(r"[^。！？!?]+[。！？!?]?[」』]?")
+_known: set[str] = set()  # audio yang pasti sudah tersimpan
 _mem: OrderedDict[str, bytes] = OrderedDict()
 _MEM_MAX = 40
 _guard = threading.Lock()
@@ -198,6 +200,19 @@ def _stored(key: str) -> bytes | None:
     return data
 
 
+def exists(text: str, lang: str, voice: str = "male") -> bool:
+    """Audio untuk ucapan ini sudah tersimpan (tanpa mengunduhnya)."""
+    key = key_of(text[:MAX_CHARS], lang, voice)
+    if key in _known:
+        return True
+    try:
+        storage.get_storage().head(key)
+    except Exception:  # noqa: BLE001 - belum dibuat
+        return False
+    _known.add(key)
+    return True
+
+
 def _remember(key: str, data: bytes) -> None:
     with _guard:
         _mem[key] = data
@@ -236,23 +251,43 @@ def render(text: str, lang: Lang, voice: str = "male", *, keep: bool = True) -> 
 
 # ------------------------------------------------------------------ siapkan lebih awal
 
-_jobs: queue.Queue[tuple[str, str]] = queue.Queue()
+_jobs: queue.PriorityQueue[tuple[int, int, str, str]] = queue.PriorityQueue()
+_seq = itertools.count()
 _worker: threading.Thread | None = None
 
 
 def _run() -> None:
     while True:
-        text, lang = _jobs.get()
+        _, _, text, lang = _jobs.get()
         try:
-            render(text, lang)  # type: ignore[arg-type]
+            if not exists(text, lang):
+                render(text, lang)  # type: ignore[arg-type]
         except Exception as e:  # noqa: BLE001 - dicoba lagi saat diputar
             log.warning("speech: persiapan suara gagal: %s", e)
         finally:
             _jobs.task_done()
 
 
-def prepare(scenes: list[dict]) -> None:
-    """Antrekan suara semua adegan (tiga bahasa, suara default) di latar belakang, satu per satu."""
+def lines(scenes: list[dict]) -> list[tuple[str, str]]:
+    """Semua ucapan (teks, bahasa) yang butuh audio. Opening dan penutup hanya berbahasa Jepang."""
+    out = []
+    for lang in ("ja", "id", "en"):
+        if lang != "ja" and not multi_enabled():
+            continue
+        out += [(s["say"][lang], lang) for s in scenes
+                if s["say"].get(lang) and (lang == "ja" or s["kind"] not in ("opening", "closing"))]
+    return out
+
+
+def progress(scenes: list[dict]) -> dict:
+    """Berapa audio yang sudah siap, untuk status di Add Material. working = mesin masih mengerjakan antrean."""
+    todo = lines(scenes) if tts.enabled() else []
+    return {"ready": sum(exists(t, lang) for t, lang in todo), "total": len(todo), "working": _jobs.unfinished_tasks > 0}
+
+
+def prepare(scenes: list[dict], *, urgent: bool = False) -> None:
+    """Antrekan suara semua adegan (tiga bahasa, suara default) di latar belakang. Yang sudah ada dilewati.
+    urgent = narasi yang baru disimpan admin, dikerjakan sebelum naskah lain yang sedang mengantre."""
     global _worker
     if not tts.enabled():
         return
@@ -260,12 +295,9 @@ def prepare(scenes: list[dict]) -> None:
         if _worker is None or not _worker.is_alive():
             _worker = threading.Thread(target=_run, name="speech-prepare", daemon=True)
             _worker.start()
-    for lang in ("ja", "id", "en"):
-        if lang != "ja" and not multi_enabled():
-            continue
-        for s in scenes:
-            if s["say"].get(lang):
-                _jobs.put((s["say"][lang], lang))
+    for text, lang in lines(scenes):
+        if not exists(text, lang):
+            _jobs.put((0 if urgent else 1, next(_seq), text, lang))
 
 
 def seconds(text: str, lang: str) -> float:

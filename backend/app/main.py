@@ -1,6 +1,7 @@
 import hmac
 import logging
 import re
+import threading
 import time
 import uuid
 
@@ -16,6 +17,8 @@ from app.api.v1.router import api_router
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.core.rate_limit import limiter
+from app.services import speech
+from app.services.explainer_frame import framed
 
 settings = get_settings()
 configure_logging(settings.debug)
@@ -108,3 +111,7 @@ async def unhandled(_: Request, exc: Exception):
 
 
 app.include_router(api_router, prefix=settings.api_v1_prefix)
+
+if settings.tts_url:
+    # Suara opening dan penutup tetap disiapkan sejak awal, supaya video pertama tidak menunggu mesin suara
+    threading.Thread(target=lambda: speech.prepare(framed([]), urgent=True), daemon=True, name="speech-frame").start()

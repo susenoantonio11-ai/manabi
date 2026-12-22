@@ -126,6 +126,7 @@ def test_mixed_speech_is_one_stored_file(monkeypatch, tmp_path):
     speech._mem.clear()
     a = speech.render("Pola ものの artinya walaupun.", "id")
     n = len(calls)
+    assert speech.exists("Pola ものの artinya walaupun.", "id") and not speech.exists("Belum dibuat.", "id")
     speech._mem.clear()  # seperti setelah deploy: hasil dibaca dari penyimpanan, mesin suara tidak dipakai lagi
     assert speech.render("Pola ものの artinya walaupun.", "id") == a and len(calls) == n == 3
     data, rate = sf.read(io.BytesIO(a))
@@ -138,3 +139,19 @@ def test_tts_other_language_without_engine_is_honest(client, engine, monkeypatch
     assert client.get("/api/v1/study/tts/status").json()["languages"] == ["ja"]
     r = client.post("/api/v1/study/tts", json={"text": "Selamat pagi.", "lang": "id"})
     assert r.status_code == 503
+
+
+def test_saved_narration_is_voiced_before_waiting_scripts(monkeypatch):
+    monkeypatch.setattr(get_settings(), "tts_url", "http://tts:50021")
+    monkeypatch.setattr(get_settings(), "tts_multi_url", None)
+    monkeypatch.setattr(speech, "_jobs", speech.queue.PriorityQueue())
+    monkeypatch.setattr(speech, "_worker", type("W", (), {"is_alive": lambda self: True})())
+    monkeypatch.setattr(speech, "exists", lambda t, lang, voice="male": t == "済み。")
+
+    def scene(ja):
+        return [{"kind": "points", "say": {"ja": ja, "id": "", "en": ""}}]
+
+    speech.prepare(scene("待っている台本。"))
+    speech.prepare(scene("済み。"), urgent=True)
+    speech.prepare(scene("新しい説明。"), urgent=True)
+    assert [speech._jobs.get()[2] for _ in range(speech._jobs.qsize())] == ["新しい説明。", "待っている台本。"]

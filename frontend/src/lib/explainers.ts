@@ -50,7 +50,7 @@ export const explainSourceSchema = z.object({
   questions: z.array(question),
 });
 export const sceneSchema = z.object({
-  kind: z.enum(["intro", "pattern", "example", "compare", "points", "question", "arrange", "answer", "summary"]),
+  kind: z.enum(["opening", "closing", "intro", "pattern", "example", "compare", "points", "question", "arrange", "answer", "summary"]),
   ref: z.number().nullable(),
   focus_option: z.number().nullable(),
   order: z.array(z.number()),
@@ -78,7 +78,10 @@ export const explainerAdminSchema = explainerSchema.extend({
   review_note: z.string().nullable(),
   reviewed_at: z.string().nullable(),
   created_at: z.string(),
+  opening: sceneSchema,
+  closing: sceneSchema,
 });
+export const audioProgressSchema = z.object({ ready: z.number(), total: z.number(), working: z.boolean() });
 export const explainerItemsSchema = z.array(
   z.object({ id: z.string(), key: z.string(), title: z.string(), mode: z.enum(["quick", "steps", "deep"]), status: explainerAdminSchema.shape.status, created_at: z.string() }),
 );
@@ -161,16 +164,24 @@ export function codeLessons(): CodeLesson[] {
   return [...intro, ...jft, ...news];
 }
 
+/** Opening dan penutup tetap マナビ先生: selalu diucapkan dalam bahasa Jepang, terjemahannya hanya teks (docs/62). */
+export const isFixedScene = (s: ExplainScene) => s.kind === "opening" || s.kind === "closing";
+export const sceneLang = (s: ExplainScene, lang: ExplainLang): ExplainLang => (isFixedScene(s) ? "ja" : lang);
+/** Naskah admin (hanya isi yang bisa diedit) menjadi urutan lengkap yang ditonton siswa. */
+export const playable = (x: ExplainerAdmin): Explainer => ({ ...x, scenes: [x.opening, ...x.scenes, x.closing] });
+
 /** Alamat suara satu adegan (MP3 dari server). v = penanda isi, supaya naskah yang diedit tidak memakai audio lama. */
 export function sceneAudioUrl(x: Explainer, scene: number, lang: ExplainLang, voice: string) {
+  const spoken = sceneLang(x.scenes[scene], lang);
   let h = 0;
-  for (const c of x.scenes[scene].say[lang]) h = (Math.imul(h, 31) + c.codePointAt(0)!) | 0;
-  return `/api/v1/study/explainers/${x.id}/audio/${scene}?lang=${lang}&voice=${voice}&v=${(h >>> 0).toString(36)}`;
+  for (const c of x.scenes[scene].say[spoken]) h = (Math.imul(h, 31) + c.codePointAt(0)!) | 0;
+  return `/api/v1/study/explainers/${x.id}/audio/${scene}?lang=${spoken}&voice=${voice}&v=${(h >>> 0).toString(36)}`;
 }
 
 /** Perkiraan lama pembahasan dalam detik (tempo suara server, sama dengan speech.seconds di backend). */
-export function estimateSeconds(scenes: ExplainScene[], lang: ExplainLang) {
+export function estimateSeconds(scenes: ExplainScene[], pick: ExplainLang) {
   return scenes.reduce((sum, s) => {
+    const lang = sceneLang(s, pick);
     const text = s.say[lang];
     const ja = text.match(/[\u3040-\u30ff\u3400-\u9fff々]/g)?.length ?? 0;
     const words = lang === "ja" ? 0 : (text.match(/[A-Za-zÀ-ÿ0-9]+/g)?.length ?? 0);

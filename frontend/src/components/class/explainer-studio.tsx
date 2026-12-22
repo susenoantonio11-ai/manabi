@@ -6,19 +6,21 @@
  * jadi siswa ditolak 403 walau memanggil API langsung. Siswa hanya menerima naskah yang sudah disetujui.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import { AlertTriangle, CheckCircle2, ClipboardList, Eye, FileText, Loader2, PenLine, RotateCcw, Save, Search, Sparkles, Trash2, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ClipboardList, Eye, FileText, Loader2, Lock, PenLine, RotateCcw, Save, Search, Sparkles, Trash2, XCircle } from "lucide-react";
 import { LiveAvatar } from "@/components/class/ai-virtual-class";
 import { ExplainerPlayer, type PlayerVoice } from "@/components/class/explainer-player";
 import { api } from "@/lib/api";
 import {
   EXPLAIN_LANGS,
   EXPLAIN_MODES,
+  audioProgressSchema,
   codeLessons,
   explainPreviewSchema,
   explainerAdminSchema,
   explainerItemsSchema,
   introLessonKey,
   jftLessonKey,
+  playable,
   type ExplainLang,
   type ExplainMode,
   type ExplainScene,
@@ -128,7 +130,7 @@ export function ExplainerStudio({ dest, explainKey }: { dest: Destination; expla
     }
   };
 
-  const act = async (what: "approve" | "reject" | "save", body?: unknown) => {
+  const act = async (what: "approve" | "reject" | "save", body?: { note?: string; scenes?: ExplainScene[]; publish?: boolean }) => {
     if (!current) return;
     setBusy(what);
     setNotice(null);
@@ -136,7 +138,7 @@ export function ExplainerStudio({ dest, explainKey }: { dest: Destination; expla
       const path = `/admin/explainers/${current.id}`;
       const d = await api(what === "save" ? path : `${path}/${what}`, explainerAdminSchema, { method: what === "save" ? "PATCH" : "POST", body });
       setCurrent(d);
-      setNotice({ tone: "ok", text: tx(`${what}Done`) });
+      setNotice({ tone: "ok", text: tx(what === "save" && d.status === "approved" ? "saveLiveDone" : `${what}Done`) });
       await refresh();
     } catch (e) {
       setNotice({ tone: "error", text: msg(e, tx("failed")) });
@@ -288,7 +290,7 @@ export function ExplainerStudio({ dest, explainKey }: { dest: Destination; expla
       )}
 
       {current && (
-        <Review key={`${current.id}-${current.status}`} x={current} tx={tx} busy={busy} onSave={(scenes) => act("save", { scenes })} onApprove={() => act("approve")} onReject={(note) => act("reject", { note })} onDelete={remove} />
+        <Review key={`${current.id}-${current.status}`} x={current} tx={tx} busy={busy} onSave={(scenes, publish) => act("save", { scenes, publish })} onApprove={() => act("approve")} onReject={(note) => act("reject", { note })} onDelete={remove} />
       )}
     </div>
   );
@@ -400,6 +402,48 @@ function QuestionPick({ value, onPick, tx }: { value: string | null; onPick: (k:
   );
 }
 
+/** Opening atau penutup tetap: terlihat di editor supaya jelas urutannya, tetapi tidak bisa diubah atau dihapus. */
+function FixedScene({ scene, title, note, lang }: { scene: ExplainScene; title: string; note: string; lang: ExplainLang }) {
+  return (
+    <div className="exs-fixed" data-testid={`exs-${scene.kind}`}>
+      <b>
+        <Lock className="inline size-3.5" aria-hidden /> {title}
+      </b>
+      <p lang="ja">{scene.say.ja}</p>
+      {lang !== "ja" && <p lang={lang}>{scene.say[lang]}</p>}
+      <small>{note}</small>
+    </div>
+  );
+}
+
+/** Pemrosesan suara setelah naskah disimpan, dibaca dari backend (jumlah audio yang benar-benar sudah tersimpan). */
+function AudioStatus({ id, tx }: { id: string; tx: Tx }) {
+  const [p, setP] = useState<z.infer<typeof audioProgressSchema> | null>(null);
+  useEffect(() => {
+    let alive = true;
+    let timer = 0;
+    const read = async () => {
+      const d = await api(`/admin/explainers/${id}/audio`, audioProgressSchema).catch(() => null);
+      if (!alive) return;
+      if (d) setP(d);
+      if (!d || (d.working && d.ready < d.total)) timer = window.setTimeout(read, 3000);
+    };
+    void read();
+    return () => {
+      alive = false;
+      window.clearTimeout(timer);
+    };
+  }, [id]);
+  if (!p) return null;
+  const state = !p.total ? "off" : p.ready >= p.total ? "ready" : p.working ? "working" : "later";
+  return (
+    <p className="exs-audio" role="status" data-testid="exs-audio" data-state={state}>
+      {state === "working" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : state === "ready" ? <CheckCircle2 className="size-4" aria-hidden /> : <AlertTriangle className="size-4" aria-hidden />}
+      {tx(`audio.${state}`, { r: p.ready, t: p.total })}
+    </p>
+  );
+}
+
 /** Suara dan avatar untuk pratinjau, sama dengan di ruang kelas. */
 function usePreviewVoice(avatar: RefObject<HTMLSpanElement | null>) {
   const voiceRef = useRef<SenseiVoice | null>(null);
@@ -432,7 +476,7 @@ function Review({
   x: ExplainerAdmin;
   tx: Tx;
   busy: string | null;
-  onSave: (scenes: ExplainScene[]) => void;
+  onSave: (scenes: ExplainScene[], publish?: boolean) => void;
   onApprove: () => void;
   onReject: (note: string) => void;
   onDelete: () => void;
@@ -450,6 +494,7 @@ function Review({
     setSeen(x.scenes);
     setScenes(x.scenes);
   }
+  const shown = useMemo(() => [playable(x)], [x]);
   const errors = x.issues.filter((i) => i.level === "error");
   const patch = (i: number, p: Partial<ExplainScene>) => setScenes((s) => s.map((y, j) => (j === i ? { ...y, ...p } : y)));
 
@@ -493,7 +538,7 @@ function Review({
         {x.scenes.length > 0 && (
           <div className="exs-preview">
             <LiveAvatar ref={avatar} talking speaking={speaking} sizes="12rem" />
-            <ExplainerPlayer key={x.id} scripts={[x]} sound={sound} draft={x.status !== "approved"} />
+            <ExplainerPlayer key={x.id} scripts={shown} sound={sound} draft={x.status !== "approved"} />
           </div>
         )}
         <p className="mam-hint" data-testid="exs-tokens">
@@ -527,6 +572,10 @@ function Review({
             ))}
           </div>
         </header>
+        <p className="mam-hint" data-testid="exs-live-rule">
+          <FileText className="inline size-3.5" aria-hidden /> {tx(x.status === "approved" ? "editLive" : "editDraft")}
+        </p>
+        <FixedScene scene={x.opening} title={tx("scene.opening")} note={tx("fixedNote")} lang={lang} />
         <ol className="exs-scenes">
           {scenes.map((s, i) => (
             <li key={i}>
@@ -565,19 +614,21 @@ function Review({
             </li>
           ))}
         </ol>
+        <FixedScene scene={x.closing} title={tx("scene.closing")} note={tx("fixedNote")} lang={lang} />
         <div className="exs-actions">
           <button type="button" className="mam-btn is-primary" onClick={() => onSave(scenes)} disabled={!dirty || !!busy} data-testid="exs-save">
-            <Save className="size-4" aria-hidden /> {tx("save")}
+            {busy === "save" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Save className="size-4" aria-hidden />} {tx(x.status === "approved" ? "saveLive" : "save")}
           </button>
+          {x.status !== "approved" && (
+            <button type="button" className="mam-btn" onClick={() => onSave(scenes, true)} disabled={!dirty || !!busy} data-testid="exs-save-publish">
+              <CheckCircle2 className="size-4" aria-hidden /> {tx("savePublish")}
+            </button>
+          )}
           <button type="button" className="mam-btn" onClick={() => setScenes(x.scenes)} disabled={!dirty || !!busy}>
             <RotateCcw className="size-4" aria-hidden /> {tx("undo")}
           </button>
-          {x.status === "approved" && (
-            <p className="mam-hint">
-              <FileText className="inline size-3.5" aria-hidden /> {tx("editLive")}
-            </p>
-          )}
         </div>
+        <AudioStatus key={JSON.stringify(x.scenes.map((s) => s.say))} id={x.id} tx={tx} />
       </section>
     </>
   );
