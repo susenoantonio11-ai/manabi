@@ -4,7 +4,8 @@
  * Pemutar video pembahasan マナビ先生 (user 2026-12-22, docs/60). Fitur TETAP dan sama di semua Kelas Virtual.
  *
  * Bukan file video: naskah yang sudah disetujui diputar langsung di browser, sehingga siswa bebas memilih bahasa
- * pengantar (Indonesia, 日本語, English) dan mode penjelasan (Cepat, Langkah demi langkah, Mendalam), tanpa token AI.
+ * pengantar (Indonesia, 日本語, English), tanpa token AI. Mode penjelasan hanya diatur guru/admin di Add Material.
+ * Figur マナビ先生 berdiri diam di kanan papan, hanya mulutnya yang mengikuti suara (docs/64).
  * Suara: satu file audio per adegan dari server (docs/61): Jepang = VOICEVOX, Indonesia/Inggris = Supertonic 3. Adegan
  * berikutnya diunduh lebih awal. Suara browser hanya cadangan, dan bila itu pun tidak ada teks tetap berjalan.
  */
@@ -12,8 +13,9 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
 import { Captions, CaptionsOff, Loader2, Lock, Maximize2, Minimize2, MonitorPlay, Pause, Play, RotateCcw, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react";
 import { z } from "zod";
 import { ExplainerBoard, Ruby } from "@/components/class/explainer-board";
+import { SenseiPresenter } from "@/components/class/sensei-presenter";
 import { api } from "@/lib/api";
-import { EXPLAIN_LANGS, EXPLAIN_MODES, clock, estimateSeconds, explainerListSchema, isFixedScene, sceneAudioUrl, sceneLang, speechParts, type ExplainLang, type ExplainMode, type Explainer, type ExplainTarget } from "@/lib/explainers";
+import { EXPLAIN_LANGS, clock, estimateSeconds, explainerListSchema, isFixedScene, sceneAudioUrl, sceneLang, speechParts, type ExplainLang, type ExplainMode, type Explainer, type ExplainTarget } from "@/lib/explainers";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import type { SenseiVoice, ServerVoice } from "@/lib/sensei-voice";
 import { speechSupported } from "@/lib/speech";
@@ -25,7 +27,7 @@ const SPEEDS = [0.8, 1, 1.2];
 const CHECK_MS = 8000;
 const versionSchema = z.object({ version: z.string() });
 
-type Pref = { lang: ExplainLang; mode: ExplainMode; speed: number; cc: boolean };
+type Pref = { lang: ExplainLang; speed: number; cc: boolean };
 
 function readPref(): Partial<Pref> {
   try {
@@ -55,6 +57,8 @@ function useDeviceVoice(prefix: string) {
 
 export type PlayerVoice = {
   voiceRef: RefObject<SenseiVoice | null>;
+  /** Figur マナビ先生 di papan. --mouth ditulis pemilik suara ke elemen ini. */
+  figureRef: RefObject<HTMLSpanElement | null>;
   serverReady: boolean;
   /** Bahasa yang dibacakan suara server. */
   languages: string[];
@@ -126,18 +130,31 @@ export function ExplainerPanel({ target, sound, full, onFull }: { target: Explai
 
 export function ExplainerPlayer({ scripts, sound, draft = false, full, onFull }: { scripts: Explainer[]; sound: PlayerVoice; /** Pratinjau admin: naskah belum tentu disetujui. */ draft?: boolean; full?: boolean; onFull?: () => void }) {
   const { t, locale } = useI18n();
-  const { voiceRef, serverReady, languages, voice, credit, multiCredit, onSpeaking } = sound;
+  const { voiceRef, figureRef, serverReady, languages, voice, credit, multiCredit, onSpeaking } = sound;
   const [lang, setLang] = useState<ExplainLang>(locale === "ja" || locale === "en" ? locale : "id");
-  const [mode, setMode] = useState<ExplainMode>("quick");
   const [speed, setSpeed] = useState(1);
   const [cc, setCc] = useState(true);
   const [mute, setMute] = useState(false);
   const [index, setIndex] = useState(0);
   const [progress, setProgress] = useState(1);
+  /** Papan menampilkan isi penuh, tetapi adegannya belum diputar: garis play tetap di awal adegan. */
+  const [atStart, setAtStart] = useState(true);
   const [playing, setPlaying] = useState(false);
   const [started, setStarted] = useState(false);
   const [ended, setEnded] = useState(false);
   const [waiting, setWaiting] = useState(false);
+  /**
+   * Mode ditentukan guru/admin di Add Material, siswa tidak memilih (user 2026-12-22, docs/64). Backend mengirim naskah
+   * yang terakhir disetujui atau disimpan paling depan. Naskah yang sedang diputar tidak diganti di tengah jalan.
+   */
+  const [mode, setMode] = useState<ExplainMode>(scripts[0].mode);
+  if (!playing && mode !== scripts[0].mode) {
+    setMode(scripts[0].mode);
+    setIndex(0);
+    setProgress(1);
+    setAtStart(true);
+    setEnded(false);
+  }
   /** Suara yang benar-benar terdengar terakhir kali. null = belum diputar. */
   const [heard, setHeard] = useState<"server" | "device" | "none" | null>(null);
   const run = useRef(0);
@@ -154,7 +171,6 @@ export function ExplainerPlayer({ scripts, sound, draft = false, full, onFull }:
     const p = readPref();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- preferensi siswa dibaca setelah hydration
     if (p.lang && EXPLAIN_LANGS.some((x) => x.id === p.lang)) setLang(p.lang);
-    if (p.mode && EXPLAIN_MODES.includes(p.mode)) setMode(p.mode);
     if (p.speed && SPEEDS.includes(p.speed)) setSpeed(p.speed);
     if (p.cc === false) setCc(false);
   }, []);
@@ -210,6 +226,7 @@ export function ExplainerPlayer({ scripts, sound, draft = false, full, onFull }:
       const speech = EXPLAIN_LANGS.find((x) => x.id === spokenLang)!.speech;
       setIndex(i);
       setProgress(0);
+      setAtStart(false);
       let spoken = false;
       if (onServer && !quiet && player) {
         const url = sceneAudioUrl(s, i, l, voice);
@@ -290,6 +307,7 @@ export function ExplainerPlayer({ scripts, sound, draft = false, full, onFull }:
     halt();
     setIndex(next);
     setProgress(1);
+    setAtStart(true);
     setEnded(false);
   };
   const pickLang = (l: ExplainLang) => {
@@ -298,16 +316,6 @@ export function ExplainerPlayer({ scripts, sound, draft = false, full, onFull }:
     save({ lang: l });
     if (playing) void play(index, { lang: l });
   };
-  const pickMode = (m: ExplainMode) => {
-    const next = scripts.find((x) => x.mode === m);
-    if (!next) return;
-    setMode(m);
-    save({ mode: m });
-    setIndex(0);
-    if (playing) void play(0, { script: next });
-    else halt();
-  };
-
   const fixed = isFixedScene(scene);
   const say = scene.say[lang];
   const langLabel = EXPLAIN_LANGS.find((x) => x.id === lang)!.label;
@@ -322,6 +330,11 @@ export function ExplainerPlayer({ scripts, sound, draft = false, full, onFull }:
           ? t(k("explainer.voiceJa"), { credit: credit ?? "VOICEVOX" })
           : t(k("explainer.voiceMixed"), { credit: credit ?? "VOICEVOX", multi: multiCredit ?? "Supertonic 3" });
   const total = clock(estimateSeconds(script.scenes, lang) / speed);
+  // Satu garis play: tiap adegan memakai bagian garis sesuai perkiraan lamanya
+  const weights = script.scenes.map((s) => Math.max(1, estimateSeconds([s], lang)));
+  const sum = weights.reduce((a, b) => a + b, 0);
+  const starts = weights.map((_, i) => weights.slice(0, i).reduce((a, b) => a + b, 0) / sum);
+  const at = ended ? 1 : starts[index] + (atStart ? 0 : (progress * weights[index]) / sum);
 
   return (
     <section className="exp" aria-label={t(k("explainer.tab"))} data-testid="explainer-player" data-playing={playing} data-voice={heard ?? ""}>
@@ -336,23 +349,11 @@ export function ExplainerPlayer({ scripts, sound, draft = false, full, onFull }:
             ))}
           </div>
         </div>
-        <div className="exp-pick">
-          <span id="exp-mode">{t(k("explainer.mode"))}</span>
-          <div className="avc-seg" role="tablist" aria-labelledby="exp-mode">
-            {EXPLAIN_MODES.map((m) => {
-              const has = scripts.some((x) => x.mode === m);
-              return (
-                <button key={m} type="button" role="tab" aria-selected={script.mode === m} disabled={!has} title={has ? undefined : t(k("explainer.modeSoon"))} onClick={() => pickMode(m)} data-testid={`explainer-mode-${m}`}>
-                  {t(k(`explainer.modes.${m}`))}
-                </button>
-              );
-            })}
-          </div>
-        </div>
       </div>
 
       <div className="exp-screen">
         <ExplainerBoard key={`${script.id}-${index}`} source={script.source} scene={scene} lang={lang} progress={progress} />
+        <SenseiPresenter ref={figureRef} />
         {!started && (
           <button type="button" className="exp-start" onClick={() => void play(index)} aria-label={t(k("explainer.play"))} data-testid="explainer-start">
             <Play className="size-8" aria-hidden />
@@ -398,12 +399,31 @@ export function ExplainerPlayer({ scripts, sound, draft = false, full, onFull }:
         <button type="button" onClick={() => go(index + 1)} disabled={index >= script.scenes.length - 1} aria-label={t(k("explainer.next"))} data-testid="explainer-next">
           <SkipForward className="size-5" aria-hidden />
         </button>
-        <div className="exp-track" role="group" aria-label={t(k("explainer.scenes"))}>
-          {script.scenes.map((_, i) => (
-            <button key={i} type="button" className={i < index ? "is-done" : i === index ? "is-now" : ""} onClick={() => go(i)} aria-label={t(k("explainer.sceneN"), { n: i + 1 })} aria-current={i === index ? "step" : undefined}>
-              <i style={i === index ? { width: `${Math.round(progress * 100)}%` } : undefined} />
-            </button>
-          ))}
+        <div
+          className="exp-track"
+          role="slider"
+          tabIndex={0}
+          aria-label={t(k("explainer.scenes"))}
+          aria-valuemin={1}
+          aria-valuemax={script.scenes.length}
+          aria-valuenow={index + 1}
+          aria-valuetext={t(k("explainer.sceneN"), { n: index + 1 })}
+          onClick={(e) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            const x = (e.clientX - r.left) / r.width;
+            go(starts.findLastIndex((s) => s <= x));
+          }}
+          onKeyDown={(e) => {
+            const to = { ArrowRight: index + 1, ArrowUp: index + 1, ArrowLeft: index - 1, ArrowDown: index - 1, Home: 0, End: script.scenes.length - 1 }[e.key];
+            if (to === undefined) return;
+            e.preventDefault();
+            go(to);
+          }}
+          data-testid="explainer-track"
+          data-scene={index + 1}
+          data-at={at.toFixed(3)}
+        >
+          <i style={{ width: `${(at * 100).toFixed(2)}%` }} />
         </div>
         <span className="exp-count">
           {index + 1} / {script.scenes.length} <small title={t(k("explainer.length"))}>≈ {total}</small>

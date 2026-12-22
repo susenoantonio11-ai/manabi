@@ -5,9 +5,8 @@
  * Khusus guru/official/admin: halaman ini di balik AdminGate dan semua endpoint /admin/explainers memakai AdminUser,
  * jadi siswa ditolak 403 walau memanggil API langsung. Siswa hanya menerima naskah yang sudah disetujui.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, CheckCircle2, ClipboardList, Eye, FileText, Loader2, Lock, PenLine, RotateCcw, Save, Search, Sparkles, Trash2, XCircle } from "lucide-react";
-import { LiveAvatar } from "@/components/class/ai-virtual-class";
 import { ExplainerPlayer, type PlayerVoice } from "@/components/class/explainer-player";
 import { api } from "@/lib/api";
 import {
@@ -238,6 +237,7 @@ export function ExplainerStudio({ dest, explainKey }: { dest: Destination; expla
             </label>
           ))}
         </fieldset>
+        <p className="mam-hint" data-testid="exs-mode-hint">{tx("modesHint")}</p>
         {modes.includes("deep") && (
           <fieldset className="mam-mode exs-modes">
             <legend>{tx("minutesTitle")}</legend>
@@ -444,13 +444,16 @@ function AudioStatus({ id, tx }: { id: string; tx: Tx }) {
   );
 }
 
-/** Suara dan avatar untuk pratinjau, sama dengan di ruang kelas. */
-function usePreviewVoice(avatar: RefObject<HTMLSpanElement | null>) {
+/** Status "sedang berbicara" tidak dipakai di pratinjau. Fungsi tetap supaya pemutar tidak berhenti saat render ulang. */
+const ignore = () => undefined;
+
+/** Suara dan figur untuk pratinjau, sama dengan di ruang kelas. */
+function usePreviewVoice() {
+  const figureRef = useRef<HTMLSpanElement>(null);
   const voiceRef = useRef<SenseiVoice | null>(null);
   const [server, setServer] = useState<ServerVoiceStatus | null>(null);
-  const [speaking, setSpeaking] = useState(false);
   useEffect(() => {
-    const p = new SenseiVoice((v) => avatar.current?.style.setProperty("--mouth", v.toFixed(3)));
+    const p = new SenseiVoice((v) => figureRef.current?.style.setProperty("--mouth", v.toFixed(3)));
     voiceRef.current = p;
     let alive = true;
     void serverVoiceStatus().then((s) => alive && setServer(s));
@@ -459,9 +462,8 @@ function usePreviewVoice(avatar: RefObject<HTMLSpanElement | null>) {
       p.dispose();
       voiceRef.current = null;
     };
-  }, [avatar]);
-  const sound: PlayerVoice = { voiceRef, serverReady: !!server?.available, languages: server?.languages ?? ["ja"], multiCredit: server?.multi_credit ?? null, voice: "male", credit: server?.voices?.find((v) => v.id === "male")?.credit ?? null, onSpeaking: setSpeaking };
-  return { sound, speaking };
+  }, []);
+  return { voiceRef, figureRef, serverReady: !!server?.available, languages: server?.languages ?? ["ja"], multiCredit: server?.multi_credit ?? null, voice: "male", credit: server?.voices?.find((v) => v.id === "male")?.credit ?? null, onSpeaking: ignore } satisfies PlayerVoice;
 }
 
 function Review({
@@ -481,8 +483,7 @@ function Review({
   onReject: (note: string) => void;
   onDelete: () => void;
 }) {
-  const avatar = useRef<HTMLSpanElement>(null);
-  const { sound, speaking } = usePreviewVoice(avatar);
+  const sound = usePreviewVoice();
   const [scenes, setScenes] = useState(x.scenes);
   const [lang, setLang] = useState<ExplainLang>("id");
   const [note, setNote] = useState("");
@@ -536,10 +537,7 @@ function Review({
           </ul>
         )}
         {x.scenes.length > 0 && (
-          <div className="exs-preview">
-            <LiveAvatar ref={avatar} talking speaking={speaking} sizes="12rem" />
             <ExplainerPlayer key={x.id} scripts={shown} sound={sound} draft={x.status !== "approved"} />
-          </div>
         )}
         <p className="mam-hint" data-testid="exs-tokens">
           {tx("tokens", { i: x.tokens_in, o: x.tokens_out, m: x.model ?? "-" })}

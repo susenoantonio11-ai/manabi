@@ -17,16 +17,17 @@ export const MANABI_SENSEI = {
 } as const;
 
 /**
- * Avatar guru live マナビ先生 untuk ruang kelas Smart Classroom (gambar user "Live Virtual Teacher Greeting", 2026-12-21,
- * salinan acuan di docs/design/ai-virtual-class). Atas permintaan user 2026-12-21 tangan yang menyapa dihilangkan:
- * aset = bingkai potret kiri (x 0-940 dari 1448) yang memuat wajah, kimono, LIVE dan name tag tanpa tangan.
- * srcset native + setengah, tidak pernah lebih lebar dari setengah piksel aslinya. Jangan digambar ulang.
+ * Figur マナビ先生 untuk papan Explainer di Smart Classroom (gambar user "Professional Presenter with Headset",
+ * 2026-12-22, menggantikan avatar kimono lama). Sumber dan cara membuat aset: docs/design/sensei-presenter.
+ * `mouth` = petak mulut (piksel gambar native) berisi beberapa bingkai bertumpuk, dari tertutup sampai terbuka.
  */
-export const MANABI_SENSEI_LIVE = {
-  src: "/brand/manabi-sensei-live.webp",
-  half: "/brand/manabi-sensei-live-470.webp",
-  width: 940,
-  height: 1086,
+export const MANABI_SENSEI_PRESENTER = {
+  src: "/brand/manabi-sensei-presenter.webp",
+  half: "/brand/manabi-sensei-presenter-598.webp",
+  width: 1195,
+  height: 1220,
+  halfWidth: 598,
+  mouth: { src: "/brand/manabi-sensei-presenter-mouth.webp", x: 500, y: 400, width: 160, height: 154, frames: 7 },
 } as const;
 
 /** Nama fitur kelas virtual di semua halaman kelas (user 2026-12-22, dulu "AI Virtual Classroom"). Sama di semua bahasa. */

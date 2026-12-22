@@ -550,7 +550,9 @@ def version(db: Session, keys: list[str]) -> str:
 
 
 def published(db: Session, keys: list[str]) -> list[PlayerOut]:
+    """Naskah yang tayang per materi. Yang terakhir disetujui atau disimpan admin paling depan: itulah mode yang
+    diputar untuk siswa, karena siswa tidak memilih mode (docs/64)."""
     rows = db.scalars(select(LessonExplainer).where(LessonExplainer.target_key.in_(keys), LessonExplainer.status == "approved"))
     order = {k: i for i, k in enumerate(keys)}
     return [PlayerOut(id=x.id, key=x.target_key, title=x.title, mode=x.mode, source=x.source, scenes=framed(x.scenes))
-            for x in sorted(rows, key=lambda x: order[x.target_key]) if _keys_match(db, x)]
+            for x in sorted(rows, key=lambda x: (order[x.target_key], -(x.reviewed_at or x.created_at).timestamp())) if _keys_match(db, x)]

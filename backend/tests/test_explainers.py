@@ -159,6 +159,22 @@ def test_edit_approved_stays_live_and_new_version_replaces(client, db, mock_ai):
     assert client.get(STUDENT, params={"key": key}).json() == []
 
 
+def test_student_gets_last_approved_mode_first(client, db, mock_ai):
+    """Siswa tidak memilih mode (docs/64): naskah yang terakhir disetujui atau disimpan admin diputar."""
+    gid, _ = _seed(db)
+    key = f"grammar:{gid}"
+    register_admin(client)
+    quick, deep = _generate(client, key, ("quick", "deep"))
+    live = lambda: [x["mode"] for x in client.get(STUDENT, params={"key": key}).json()]  # noqa: E731
+    client.post(f"{ADMIN}/{deep['id']}/approve")
+    client.post(f"{ADMIN}/{quick['id']}/approve")
+    assert live() == ["quick", "deep"]
+    scenes = [{k: v for k, v in s.items() if k != "say_tokens"} for s in deep["scenes"]]
+    scenes[0]["say"]["id"] = "Narasi mendalam yang baru."
+    assert client.patch(f"{ADMIN}/{deep['id']}", json={"scenes": scenes}).status_code == 200
+    assert live() == ["deep", "quick"]
+
+
 def test_draft_edit_waits_for_approval_unless_published(client, db, mock_ai):
     gid, _ = _seed(db)
     key = f"grammar:{gid}"

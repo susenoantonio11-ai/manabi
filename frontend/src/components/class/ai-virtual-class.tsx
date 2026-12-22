@@ -3,15 +3,15 @@
 /**
  * Smart Classroom (dulu AI Virtual Classroom, docs/59): kartu banner ringkas TANPA gambar マナビ先生 (user 2026-12-22),
  * tab "Smart Classroom" bertanda New di baris tab ClassShell, dan ruang kelas virtual yang dibuka dari tombol "Masuk
- * Kelas Virtual". Dipasang sekali di ClassShell sehingga tampil di SEMUA halaman kelas.
+ * Smart Classroom". Dipasang sekali di ClassShell sehingga tampil di SEMUA halaman kelas.
  *
- * Ruang kelasnya ada di ai-virtual-room.tsx (papan tulis, Team Sensei, Panel Pembelajaran, toolbar). File ini memuat
- * banner, avatar live, pengambil teks Jepang materi, dan papan coret bebas yang dipakai ruang kelas.
- * Avatar adalah ilustrasi resmi, suaranya dibacakan Text-to-Speech perangkat. Semua teks hitam, merah hanya aksen.
+ * Ruang kelasnya ada di ai-virtual-room.tsx (Smartboard, Team Sensei, Panel Pembelajaran, toolbar). File ini memuat
+ * banner, pengambil teks Jepang materi, dan papan coret bebas yang dipakai ruang kelas.
+ * Semua teks hitam, merah hanya aksen.
  */
-import { useRef, useState, type PointerEvent as RPointerEvent, type Ref } from "react";
+import { useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import { ArrowRight, ClipboardCheck, Eraser, LogOut, MonitorPlay, PenLine, PencilLine, PlayCircle, Trash2, UsersRound } from "lucide-react";
-import { MANABI_SENSEI_LIVE, SMART_CLASSROOM } from "@/lib/brand-assets";
+import { SMART_CLASSROOM } from "@/lib/brand-assets";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 
 const k = (key: string) => key as I18nKey;
@@ -22,7 +22,6 @@ const isJapaneseLine = (line: string) => {
   const ja = line.match(JA_RE)?.length ?? 0;
   return ja >= 2 && ja >= (line.match(LATIN_RE)?.length ?? 0);
 };
-export const GREETING = ["みなさん、こんにちは。", "マナビ先生です。", "今日もいっしょに、楽しく勉強しましょう。"];
 export type VirtualFocus = "board" | "dialog" | "practice";
 
 /**
@@ -46,41 +45,6 @@ export function lessonJapaneseText(root: HTMLElement | null): string {
     size += line.length;
   }
   return lines.join("\n");
-}
-
-export function LiveAvatar({
-  sizes,
-  speaking = false,
-  talking = false,
-  ref,
-}: {
-  sizes: string;
-  speaking?: boolean;
-  /** Ruang kelas: salinan bagian mulut gambar resmi direntang mengikuti --mouth (0..1) dari suara yang diputar. */
-  talking?: boolean;
-  ref?: Ref<HTMLSpanElement>;
-}) {
-  const img = {
-    src: MANABI_SENSEI_LIVE.half,
-    srcSet: `${MANABI_SENSEI_LIVE.half} 470w, ${MANABI_SENSEI_LIVE.src} ${MANABI_SENSEI_LIVE.width}w`,
-    sizes,
-    width: MANABI_SENSEI_LIVE.width,
-    height: MANABI_SENSEI_LIVE.height,
-    decoding: "async" as const,
-  };
-  return (
-    <span ref={ref} className={`avc-avatar${speaking ? " is-speaking" : ""}${talking ? " is-talking" : ""}`}>
-      <span className="avc-face">
-        {/* eslint-disable-next-line @next/next/no-img-element -- aset statis /public dengan srcset native + setengah eksplisit */}
-        <img {...img} loading="lazy" alt="マナビ先生 (Live)" />
-        {talking && (
-          // Gambar yang sama (tidak digambar ulang): hanya area mulut yang terlihat lewat mask dan direntang ke bawah.
-          // eslint-disable-next-line @next/next/no-img-element -- lapisan mulut memakai aset yang sama
-          <img {...img} loading="eager" alt="" aria-hidden className="avc-mouth" />
-        )}
-      </span>
-    </span>
-  );
 }
 
 /** Kartu banner Smart Classroom di atas area kelas. */

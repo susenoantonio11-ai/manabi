@@ -1,5 +1,7 @@
 # 60. Video pembahasan マナビ先生 di Kelas Virtual
 
+> Diperbarui oleh docs/64 (2026-12-22): nama tombol, Smartboard, figur Sensei, garis play, dan mode penjelasan.
+
 Keputusan user 2026-12-22. Fitur tetap dan sama di semua Kelas Virtual. Grammar hanya materi sampel pertama.
 
 ## Cara kerja

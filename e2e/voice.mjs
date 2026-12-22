@@ -1,13 +1,13 @@
 // E2E suara video pembahasan (docs/61): satu naskah approved diputar di Kelas Virtual sampai habis memakai mesin suara
 // asli. Login sengaja kedaluwarsa (jalankan backend dengan ACCESS_TOKEN_TTL_MINUTES=1) dan sebagian permintaan audio
 // dijawab 503 seperti saat deploy. Yang diperiksa: suara server dipakai di semua adegan, tidak ada henti lebih dari
-// MAX_GAP detik, jeda lalu lanjut dari detik yang sama. KEY=grammar:<id> LANG_ID=id|en|ja MODE=quick|steps|deep SPEED=1.
+// MAX_GAP detik, jeda lalu lanjut dari detik yang sama. KEY=grammar:<id> LANG_ID=id|en|ja (mode = naskah yang terakhir disetujui) SPEED=1.
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 let chromium;
 try { ({ chromium } = require("playwright")); } catch { ({ chromium } = require(process.env.PLAYWRIGHT_PATH || "/opt/node-tools/node_modules/playwright")); }
 const B = process.env.BASE_URL || "http://localhost:3000";
-const { KEY, LANG_ID = "id", MODE = "quick", SPEED = "1", SHOTS } = process.env;
+const { KEY, LANG_ID = "id", SPEED = "1", SHOTS } = process.env;
 const MAX_GAP = Number(process.env.MAX_GAP || 6);
 const ok = (c, m) => { if (!c) throw new Error(m); console.log("✓", m); };
 const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
@@ -24,7 +24,6 @@ await page.waitForURL((u) => !u.pathname.startsWith("/login"));
 await page.goto(`${B}/grammar/learn?level=${process.env.LEVEL || 1}&point=${KEY.split(":")[1]}`);
 await page.click("[data-testid=virtual-class-enter]");
 await page.click("[data-testid=virtual-tab-explain]");
-await page.click(`[data-testid=explainer-mode-${MODE}]`);
 await page.click(`[data-testid=explainer-lang-${LANG_ID}]`);
 await page.selectOption(".exp-bar select", SPEED);
 await page.evaluate(() => {
@@ -32,7 +31,7 @@ await page.evaluate(() => {
   window.__v = [];
   setInterval(() => {
     const p = document.querySelector("[data-testid=explainer-player]");
-    const m = Number(getComputedStyle(document.querySelector("[data-testid=virtual-teacher] .avc-avatar")).getPropertyValue("--mouth")) || 0;
+    const m = Number(getComputedStyle(document.querySelector("[data-testid=explainer-sensei]")).getPropertyValue("--mouth")) || 0;
     window.__v.push({ t: performance.now(), m, on: p.dataset.playing === "true", v: p.dataset.voice, s: document.querySelector(".exp-count").textContent });
   }, 100);
 });
@@ -42,8 +41,7 @@ await page.waitForSelector("[data-testid=explainer-player][data-voice=server]", 
 console.log("suara pertama terdengar setelah", ((Date.now() - begin) / 1000).toFixed(1), "detik");
 await page.waitForTimeout(1200);
 if (SHOTS) await page.screenshot({ path: `${SHOTS}/voice-${LANG_ID}.png` });
-// Adegan ke-n + persen, supaya tetap benar bila adegan pendek sudah berganti
-const width = () => page.evaluate(() => parseInt(document.querySelector(".exp-count").textContent) * 100 + parseFloat(document.querySelector(".exp-track .is-now i").style.width));
+const width = () => page.evaluate(() => Number(document.querySelector("[data-testid=explainer-track]").dataset.at));
 const w1 = await width();
 await page.click("[data-testid=explainer-play]");
 await page.waitForTimeout(1200);

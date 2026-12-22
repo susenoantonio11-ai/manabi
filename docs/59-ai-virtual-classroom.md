@@ -1,5 +1,7 @@
 # 59. Smart Classroom (dulu AI Virtual Classroom) di semua halaman kelas
 
+> Diperbarui oleh docs/64 (2026-12-22): nama tombol, Smartboard, figur Sensei, garis play, dan mode penjelasan.
+
 ## Perubahan 2026-12-22 (user, template tetap semua halaman kelas, menggantikan bagian yang berbeda di bawah)
 - Nama fitur menjadi **Smart Classroom** di banner, tab, dan kepala ruang kelas (`SMART_CLASSROOM` di `lib/brand-assets.ts`).
 - Gambar マナビ先生 dihapus dari banner. Avatar tetap ada di dalam ruang kelas.
