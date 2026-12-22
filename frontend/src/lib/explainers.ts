@@ -161,6 +161,24 @@ export function codeLessons(): CodeLesson[] {
   return [...intro, ...jft, ...news];
 }
 
+/** Alamat suara satu adegan (MP3 dari server). v = penanda isi, supaya naskah yang diedit tidak memakai audio lama. */
+export function sceneAudioUrl(x: Explainer, scene: number, lang: ExplainLang, voice: string) {
+  let h = 0;
+  for (const c of x.scenes[scene].say[lang]) h = (Math.imul(h, 31) + c.codePointAt(0)!) | 0;
+  return `/api/v1/study/explainers/${x.id}/audio/${scene}?lang=${lang}&voice=${voice}&v=${(h >>> 0).toString(36)}`;
+}
+
+/** Perkiraan lama pembahasan dalam detik (tempo suara server, sama dengan speech.seconds di backend). */
+export function estimateSeconds(scenes: ExplainScene[], lang: ExplainLang) {
+  return scenes.reduce((sum, s) => {
+    const text = s.say[lang];
+    const ja = text.match(/[\u3040-\u30ff\u3400-\u9fff々]/g)?.length ?? 0;
+    const words = lang === "ja" ? 0 : (text.match(/[A-Za-zÀ-ÿ0-9]+/g)?.length ?? 0);
+    return sum + ja / 5.4 + words / (lang === "id" ? 2.0 : 2.6) + 0.8;
+  }, 0);
+}
+export const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.round(sec) % 60).padStart(2, "0")}`;
+
 const JA = /[\u3040-\u30ff\u3400-\u9fff々〆ー〜～、。「」『』（）？！\s]*[\u3040-\u30ff\u3400-\u9fff々]+[\u3040-\u30ff\u3400-\u9fff々〆ー〜～、。「」『』（）？！\s]*/g;
 export type SpeechPart = { text: string; ja: boolean };
 
@@ -168,8 +186,8 @@ export type SpeechPart = { text: string; ja: boolean };
 const spoken = (s: string) => s.replace(/[〜～★☆＿_「」『』（）()"“”]/g, " ").replace(/\s+/g, " ").trim();
 
 /**
- * Pecah ucapan campuran: bagian Jepang dibaca VOICEVOX, bagian Indonesia/Inggris dibaca suara perangkat, supaya kata
- * Jepang tidak dilafalkan dengan logat bahasa lain.
+ * Cadangan bila suara server untuk bahasa itu tidak ada: ucapan campuran dipecah agar kata Jepang tidak dilafalkan
+ * dengan logat bahasa lain oleh suara perangkat.
  */
 export function speechParts(text: string, lang: ExplainLang): SpeechPart[] {
   if (lang === "ja") return (text.match(/[^。！？!?]+[。！？!?]?/g) ?? []).map((s) => ({ text: spoken(s), ja: true })).filter((p) => p.text);

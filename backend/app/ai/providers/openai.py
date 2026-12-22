@@ -22,6 +22,8 @@ DEFAULT_BASE_URL = "https://my.awan.co.id/api/v1"
 DEFAULT_MODEL = "sonnet-5"
 DEFAULT_TRANSCRIBE_MODEL = "whisper-1"
 MAX_AUDIO_MB = 25  # batas umum endpoint /audio/transcriptions OpenAI-compatible
+# Naskah pembahasan (tiga bahasa, sampai 10 menit) butuh keluaran lebih panjang daripada fitur lain
+MAX_TOKENS = {"explainer": 32000}
 _FORMATS = ("json_schema", "json_object", "prompt")
 
 
@@ -50,7 +52,7 @@ class OpenAICompatProvider:
         self._format = 0  # indeks _FORMATS yang terbukti diterima gateway ini
 
     def _post(self, body: dict) -> dict:
-        client = self._client or httpx.Client(timeout=self._timeout)
+        client = self._client or httpx.Client(timeout=max(self._timeout, 300) if _purpose() in MAX_TOKENS else self._timeout)
         try:
             r = client.post(f"{self.base_url}/chat/completions", json=body,
                             headers={"Authorization": f"Bearer {self._key}"})
@@ -97,7 +99,8 @@ class OpenAICompatProvider:
         js = schema_for(schema)
         while True:
             fmt = _FORMATS[self._format]
-            body: dict = {"model": model or self.model, "messages": messages, "temperature": 0.1, "max_tokens": 16000}
+            body: dict = {"model": model or self.model, "messages": messages, "temperature": 0.1,
+                          "max_tokens": MAX_TOKENS.get(_purpose(), 16000)}
             if fmt == "json_schema":
                 body["response_format"] = {"type": "json_schema",
                                            "json_schema": {"name": "manabi_output", "schema": js, "strict": False}}
@@ -215,6 +218,14 @@ class OpenAICompatProvider:
                     data = self._request(messages, schema, model)
         raise LLMProviderError("AI mengembalikan format yang tidak valid.", retryable=True, code="ai_invalid_output",
                                details={"error": str(last_error)[:500], "usage": used})
+
+
+def _purpose() -> str | None:
+    try:
+        from app.ai.metering import _ctx
+        return _ctx.get().get("purpose")
+    except Exception:  # noqa: BLE001 - di luar aplikasi
+        return None
 
 
 def _strip_fence(text: str) -> str:

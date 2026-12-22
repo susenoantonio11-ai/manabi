@@ -64,6 +64,7 @@ export function ExplainerStudio({ dest, explainKey }: { dest: Destination; expla
   const material = lessons.find((x) => x.key === key)?.material;
   const [source, setSource] = useState<{ key: string; source?: ExplainSource; warnings: string[]; error?: string } | null>(null);
   const [modes, setModes] = useState<ExplainMode[]>(["quick"]);
+  const [minutes, setMinutes] = useState(3);
   const [items, setItems] = useState<ExplainerItem[] | null>(null);
   const [current, setCurrent] = useState<ExplainerAdmin | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -116,7 +117,7 @@ export function ExplainerStudio({ dest, explainKey }: { dest: Destination; expla
     setBusy("generate");
     setNotice(null);
     try {
-      const rows = await api("/admin/explainers", adminList, { method: "POST", body: { key, modes, material } });
+      const rows = await api("/admin/explainers", adminList, { method: "POST", body: { key, modes, material, minutes } });
       setCurrent(rows[0]);
       setNotice({ tone: "ok", text: tx("generating") });
       await refresh();
@@ -235,6 +236,17 @@ export function ExplainerStudio({ dest, explainKey }: { dest: Destination; expla
             </label>
           ))}
         </fieldset>
+        {modes.includes("deep") && (
+          <fieldset className="mam-mode exs-modes">
+            <legend>{tx("minutesTitle")}</legend>
+            {[3, 5, 10].map((n) => (
+              <label key={n}>
+                <input type="radio" name="exs-minutes" checked={minutes === n} onChange={() => setMinutes(n)} data-testid={`exs-minutes-${n}`} />
+                {tx("minutes", { n })}
+              </label>
+            ))}
+          </fieldset>
+        )}
         <p className="mam-hint">{tx("tokenHint")}</p>
         <button type="button" className="dk-btn" onClick={generate} disabled={!src?.source || !modes.length || !!busy} data-testid="exs-generate">
           {busy === "generate" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Sparkles className="size-4" aria-hidden />}
@@ -404,7 +416,7 @@ function usePreviewVoice(avatar: RefObject<HTMLSpanElement | null>) {
       voiceRef.current = null;
     };
   }, [avatar]);
-  const sound: PlayerVoice = { voiceRef, serverReady: !!server?.available, voice: "male", credit: server?.voices?.find((v) => v.id === "male")?.credit ?? null, onSpeaking: setSpeaking };
+  const sound: PlayerVoice = { voiceRef, serverReady: !!server?.available, languages: server?.languages ?? ["ja"], multiCredit: server?.multi_credit ?? null, voice: "male", credit: server?.voices?.find((v) => v.id === "male")?.credit ?? null, onSpeaking: setSpeaking };
   return { sound, speaking };
 }
 

@@ -20,13 +20,14 @@ from app.models import (
 )
 from app.models.content import question_grammar
 from app.models.enums import AnswerOrigin
-from app.schemas.explainer import AdminItem, AdminOut, GenerateIn, Issue, MaterialIn, PlayerOut, SceneIn
-from app.services import audit, furigana
+from app.schemas.explainer import MAX_SCENES, AdminItem, AdminOut, GenerateIn, Issue, MaterialIn, PlayerOut, SceneIn
+from app.services import audit, furigana, speech
 from app.services.question_service import visible_clause
 from app.services.underline import plain
 
 log = logging.getLogger("app.explainer")
-GENERATE_TIMEOUT = timedelta(minutes=15)
+GENERATE_TIMEOUT = timedelta(minutes=25)
+MAX_SECONDS = 600  # batas lama satu video (user 2026-12-22)
 MAX_QUESTIONS = 3
 MAX_EXAMPLES = 6
 _SLOT = re.compile(r"[＿_]*[★☆][＿_]*|[＿_]+")
@@ -324,6 +325,10 @@ def check(source: dict, scenes: list[dict]) -> list[Issue]:
             for run in _JA_RUN.findall(s["say"].get(lang, "")):
                 if run.strip("、。") not in corpus:
                     add("warn", n, f"Kalimat Jepang ini tidak ada di materi: {run}")
+    for lang, label in (("id", "Indonesia"), ("ja", "Jepang"), ("en", "Inggris")):
+        total = sum(speech.seconds(s["say"].get(lang, ""), lang) for s in scenes)
+        if total > MAX_SECONDS * 1.05:
+            add("error", None, f"Ucapan bahasa {label} sekitar {round(total / 60)} menit. Batasnya 10 menit.")
     if source["questions"] and not asked:
         add("warn", None, "Materi ini punya soal, tetapi naskah tidak membahasnya")
     for ref in sorted(asked - answered):
@@ -349,7 +354,7 @@ def _expire(x: LessonExplainer) -> None:
 def generate(db: Session, user: User, body: GenerateIn) -> list[LessonExplainer]:
     from app.services.ai_service import ensure_ai
     ensure_ai(db, user)
-    source = build_source(db, user, body.key, body.material)
+    source = {**build_source(db, user, body.key, body.material), "minutes": body.minutes}
     rows = []
     for mode in body.modes:
         for old in db.scalars(select(LessonExplainer).where(
@@ -374,7 +379,7 @@ RETRY_CODES = {"ai_too_long", "ai_invalid_output", "ai_empty"}
 def _write(db: Session, user: User, x: LessonExplainer):
     """Panggil AI, ulangi satu kali bila jawabannya terpotong atau rusak. Token semua percobaan dicatat di naskah."""
     from app.services.ai_service import _call
-    prompt = explainer_prompt(x.mode, material_text(x.source))
+    prompt = explainer_prompt(x.mode, material_text(x.source), int(x.source.get("minutes") or 3))
     for attempt in range(2):
         try:
             res, usage = _call(db, user, system=EXPLAINER_SYSTEM, content=prompt, schema=ExplainerScript,
@@ -409,11 +414,12 @@ def run_generation(ids: list[uuid.UUID], user_id: uuid.UUID) -> None:
                 continue
             try:
                 res, usage = _write(db, user, x)
-                x.scenes = clean_scenes([s.model_dump() for s in res.scenes[:20]])
+                x.scenes = clean_scenes([s.model_dump() for s in res.scenes[:MAX_SCENES]])
                 x.model = usage.model
                 x.prompt_version = EXPLAINER_PROMPT_VERSION
                 x.status, x.error = "review", None
                 _archive_older(db, x)
+                speech.prepare(x.scenes)
             except HTTPException as e:
                 x.status = "failed"
                 x.error = ("Jawaban AI terpotong dua kali. Coba buat ulang." if getattr(e, "ai_code", None) == "ai_too_long"
@@ -506,6 +512,17 @@ def _keys_match(db: Session, x: LessonExplainer) -> bool:
         if next((i for i, o in enumerate(opts, 1) if o.is_correct), None) != q["answer"]:
             return False
     return True
+
+
+def scene_text(db: Session, eid: uuid.UUID, scene: int, lang: str, *, admin: bool) -> str:
+    """Ucapan satu adegan untuk dibuatkan suara. Naskah yang belum tayang hanya untuk admin."""
+    x = _get(db, eid)
+    if not admin and (x.status != "approved" or not _keys_match(db, x)):
+        raise _err(404, "not_found", "Naskah tidak ditemukan")
+    text = x.scenes[scene]["say"].get(lang) if 0 <= scene < len(x.scenes) else None
+    if not text:
+        raise _err(404, "not_found", "Adegan tidak ditemukan")
+    return text
 
 
 def published(db: Session, keys: list[str]) -> list[PlayerOut]:

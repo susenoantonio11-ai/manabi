@@ -15,7 +15,8 @@ export class ApiError extends Error {
 const BASE = "/api/v1";
 let refreshing: Promise<boolean> | null = null;
 
-async function tryRefresh(): Promise<boolean> {
+/** Perbarui login (token akses hanya 15 menit). Dipakai juga oleh pemutar suara yang tidak lewat api(). */
+export async function tryRefresh(): Promise<boolean> {
   // Satu refresh bersamaan untuk banyak request yang gagal 401
   refreshing ??= fetch(`${BASE}/auth/refresh`, { method: "POST", credentials: "same-origin" })
     .then((r) => r.ok)

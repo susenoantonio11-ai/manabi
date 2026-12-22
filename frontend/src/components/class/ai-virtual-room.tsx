@@ -65,7 +65,7 @@ import { api } from "@/lib/api";
 import { aiStatusSchema, conversationDetailSchema, type AIStatus } from "@/lib/ai-schemas";
 import type { ExplainTarget } from "@/lib/explainers";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
-import { SenseiVoice, serverVoiceStatus, splitForVoice, suitsServerVoice, type ServerVoice, type ServerVoiceStatus } from "@/lib/sensei-voice";
+import { SenseiVoice, serverSpeaks, serverVoiceStatus, splitForVoice, suitsServerVoice, type ServerVoice, type ServerVoiceStatus } from "@/lib/sensei-voice";
 import { speechSupported } from "@/lib/speech";
 
 const k = (key: string) => key as I18nKey;
@@ -233,6 +233,8 @@ export function AIVirtualRoom({
   const explainerSound: PlayerVoice = {
     voiceRef,
     serverReady: !!server?.available,
+    languages: server?.languages ?? ["ja"],
+    multiCredit: server?.multi_credit ?? null,
     voice,
     credit: server?.voices?.find((v) => v.id === voice)?.credit ?? null,
     onSpeaking: onExplainerSpeaking,
@@ -241,7 +243,7 @@ export function AIVirtualRoom({
   const canSpeak = !!server?.available || !!support?.tts;
 
   /**
-   * Bacakan teks. Teks Jepang + mesin suara server aktif = VOICEVOX (mulut ikut amplitudo audio). Selain itu, atau bila
+   * Bacakan teks. Suara server (Jepang VOICEVOX, Indonesia/Inggris Supertonic 3, mulut ikut amplitudo audio). Bila
    * server gagal, suara perangkat (mulut ikut batas kata). Tidak ada suara sama sekali = hanya teks di transkrip.
    */
   const speak = async (text: string, lang: string) => {
@@ -249,9 +251,10 @@ export function AIVirtualRoom({
     if (!player || !text.trim()) return;
     setAvatar("speaking");
     let result: "done" | "stopped" | "failed" = "failed";
-    if (server?.available && suitsServerVoice(text, lang)) {
+    const code = lang.slice(0, 2).toLowerCase();
+    if (serverSpeaks(server, lang) && (code !== "ja" || suitsServerVoice(text, lang))) {
       setSource("server");
-      result = await player.speakServer(splitForVoice(text), { voice });
+      result = await player.speakServer(splitForVoice(text, code === "ja" ? undefined : 220), { voice, lang: code });
     }
     if (result === "failed" && speechSupported()) {
       setSource("device");
@@ -620,7 +623,7 @@ export function AIVirtualRoom({
           {server && (
             <p className="avr-voice-src" data-testid="virtual-voice-source">
               {server.available && source !== "device"
-                ? t(k("virtualClass.voiceServer"), { credit: server.voices?.find((v) => v.id === voice)?.credit ?? "VOICEVOX" })
+                ? t(k("virtualClass.voiceServer"), { credit: [serverSpeaks(server, "id") ? server.multi_credit : null, server.voices?.find((v) => v.id === voice)?.credit ?? "VOICEVOX"].filter(Boolean).join(", ") })
                 : server.available
                   ? t(k("virtualClass.voiceDevice"))
                   : t(k("virtualClass.voiceDeviceNoServer"))}

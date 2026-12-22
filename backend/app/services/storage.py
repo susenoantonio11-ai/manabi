@@ -62,6 +62,14 @@ class LocalStorage:
         p.write_bytes(data)
         return key
 
+    def put_at(self, key: str, data: bytes, content_type: str | None = None) -> None:
+        """Simpan di key yang sudah ditentukan (cache yang alamatnya hash isi)."""
+        p = self._path(key)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        tmp = p.with_name(f"{p.name}.{uuid.uuid4().hex[:8]}.tmp")
+        tmp.write_bytes(data)
+        tmp.replace(p)
+
     def path_of(self, key: str) -> Path:
         p = self._path(key)
         if not p.is_file():
@@ -177,6 +185,14 @@ class S3Storage:
         except (BotoCoreError, ClientError) as e:
             raise StorageError(f"Gagal menyimpan file ke object storage: {type(e).__name__}") from e
         return key
+
+    def put_at(self, key: str, data: bytes, content_type: str | None = None) -> None:
+        """Simpan di key yang sudah ditentukan (cache yang alamatnya hash isi)."""
+        from botocore.exceptions import BotoCoreError, ClientError
+        try:
+            self._client.put_object(Bucket=self.bucket, Key=key, Body=data, ContentType=content_type or "application/octet-stream")
+        except (BotoCoreError, ClientError) as e:
+            raise StorageError(f"Gagal menyimpan file ke object storage: {type(e).__name__}") from e
 
     def head(self, key: str) -> tuple[int, str | None]:
         from botocore.exceptions import BotoCoreError, ClientError

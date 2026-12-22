@@ -62,6 +62,38 @@ def test_flow_generate_review_approve_student(client, db, mock_ai):
     assert "tokens_in" not in got[0] and "status" not in got[0]
 
 
+def test_scene_audio_only_for_approved(client, db, mock_ai, monkeypatch):
+    gid, _ = _seed(db)
+    register_admin(client)
+    x = _generate(client, f"grammar:{gid}")[0]
+    asked = []
+    monkeypatch.setattr(svc.speech, "render", lambda text, lang, voice, **kw: asked.append((text, lang, voice)) or b"mp3")
+    url = f"{STUDENT}/{x['id']}/audio/0"
+    assert client.get(url, params={"lang": "en"}).content == b"mp3"  # admin: pratinjau naskah
+    assert asked == [(x["scenes"][0]["say"]["en"], "en", "male")]
+    register(client, email="siswa@example.com")
+    login = {"email": "siswa@example.com", "password": "Password123"}
+    client.post("/api/v1/auth/login", json=login)
+    assert client.get(url).status_code == 404
+    db.get(LessonExplainer, uuid.UUID(x["id"])).status = "approved"
+    db.commit()
+    assert client.get(url).headers["content-type"] == "audio/mpeg"
+    assert client.get(f"{STUDENT}/{x['id']}/audio/99").status_code == 404
+
+    def off(*a, **kw):
+        raise svc.speech.tts.TTSUnavailable("mati")
+
+    monkeypatch.setattr(svc.speech, "render", off)
+    assert client.get(url).status_code == 503
+
+
+def test_video_longer_than_ten_minutes_is_refused():
+    s = svc._base("grammar", "～たい")
+    say = {"id": "kata " * 200, "ja": "これは文です。", "en": "word " * 100}
+    issues = lambda n: [i.message for i in svc.check(s, svc.clean_scenes([{"kind": "summary", "say": say}] * n)) if "10 menit" in i.message]  # noqa: E731
+    assert issues(8) and not issues(5)
+
+
 def test_learner_cannot_use_admin_api(client, db, mock_ai):
     gid, _ = _seed(db)
     register(client)

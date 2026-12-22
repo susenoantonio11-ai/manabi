@@ -30,3 +30,5 @@ pillow==13.0.0
 anthropic==2.20.0
 SudachiPy==0.7.0
 SudachiDict-small==20261015
+numpy==2.5.5
+soundfile==0.14.0            # BSD-3, menyambung suara pembahasan dan menyimpan MP3 (libsndfile di dalam wheel)

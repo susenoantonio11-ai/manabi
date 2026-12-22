@@ -12,12 +12,15 @@ from __future__ import annotations
 import hashlib
 import logging
 import threading
+import time
+import unicodedata
 from collections import OrderedDict
 from typing import Literal
 
 import httpx
 
 from app.core.config import get_settings
+from app.services import ja_speech
 
 log = logging.getLogger(__name__)
 
@@ -37,6 +40,8 @@ _cache_lock = threading.Lock()
 _ids: dict[str, int] = {}
 _ids_lock = threading.Lock()
 _sem: threading.BoundedSemaphore | None = None
+_terms_at = 0.0
+TERMS_EVERY = 1800  # container suara bisa diganti kapan saja, jadi kamus diperiksa ulang berkala
 
 
 class TTSUnavailable(RuntimeError):
@@ -88,6 +93,26 @@ def _style_id(client: httpx.Client, voice: Voice) -> int:
     return sid
 
 
+def _ensure_terms(client: httpx.Client) -> None:
+    """Daftarkan istilah tata bahasa ke kamus mesin suara (sekali per container). Gagal = tetap bersuara."""
+    global _terms_at
+    if time.monotonic() - _terms_at < TERMS_EVERY and _terms_at:
+        return
+    _terms_at = time.monotonic()
+    try:
+        r = client.get(f"{_base()}/user_dict")
+        r.raise_for_status()
+        have = {w.get("surface") for w in r.json().values()}
+        for surface, pron, accent in ja_speech.TERMS:
+            # Mesin menyimpan tulisan dalam huruf lebar penuh
+            if surface in have or unicodedata.normalize("NFKC", surface) in {unicodedata.normalize("NFKC", h or "") for h in have}:
+                continue
+            client.post(f"{_base()}/user_dict_word", params={"surface": surface, "pronunciation": pron, "accent_type": accent,
+                                                             "word_type": "COMMON_NOUN", "priority": 9}).raise_for_status()
+    except (httpx.HTTPError, ValueError, AttributeError) as e:
+        log.warning("tts: kamus istilah gagal didaftarkan (%s)", e)
+
+
 def status() -> dict:
     if not enabled():
         return {"available": False, "reason": "not_configured"}
@@ -105,6 +130,14 @@ def status() -> dict:
         "voices": [{"id": v, "name": VOICES[v]["name"], "credit": credit(v)} for v in ("male", "female")],
         "default_voice": "male",
     }
+
+
+def _keep_pauses(before: list[dict], after: list[dict]) -> list[dict]:
+    """/mora_data menghitung ulang panjang jeda. Jeda pendek sebelum tanda kutip dikembalikan."""
+    for a, b in zip(before, after, strict=False):
+        if a.get("pause_mora") and b.get("pause_mora"):
+            b["pause_mora"]["vowel_length"] = min(a["pause_mora"]["vowel_length"], b["pause_mora"]["vowel_length"])
+    return after
 
 
 def synthesize(text: str, voice: Voice = "male", speed: float = 1.0) -> bytes:
@@ -126,10 +159,20 @@ def synthesize(text: str, voice: Voice = "male", speed: float = 1.0) -> bytes:
     try:
         with httpx.Client(timeout=s.tts_timeout_seconds) as c:
             sid = _style_id(c, voice)
-            q = c.post(f"{_base()}/audio_query", params={"text": text, "speaker": sid})
+            _ensure_terms(c)
+            spoken = ja_speech.readable(text)
+            q = c.post(f"{_base()}/audio_query", params={"text": spoken, "speaker": sid})
             q.raise_for_status()
             query = q.json()
-            query["speedScale"] = speed
+            if ja_speech.smooth(spoken, query):
+                m = c.post(f"{_base()}/mora_data", params={"speaker": sid}, json=query["accent_phrases"])
+                if m.is_success:
+                    query["accent_phrases"] = _keep_pauses(query["accent_phrases"], m.json())
+            # Sedikit lebih pelan dan lebih bernada daripada bawaan, seperti guru yang menjelaskan
+            query["speedScale"] = round(speed * 0.96, 3)
+            query["intonationScale"] = 1.15
+            query["prePhonemeLength"] = 0.06
+            query["postPhonemeLength"] = 0.08
             # Sedikit di bawah penuh agar tidak pecah di speaker laptop (keluhan user 2026-12-21)
             query["volumeScale"] = 0.9
             query["outputSamplingRate"] = 24000

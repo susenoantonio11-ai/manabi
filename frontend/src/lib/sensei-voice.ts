@@ -3,10 +3,11 @@
  *
  * Jalur utama: mesin TTS Jepang VOICEVOX di VPS (POST /study/tts, WAV per kalimat, suara laki-laki default). Audio
  * diputar lewat Web Audio sehingga keras-pelan suara yang BENAR-BENAR diputar bisa dibaca (AnalyserNode) dan
- * menggerakkan mulut avatar. Suara bawaan browser tidak bisa dianalisis, jadi untuk teks non-Jepang atau bila server
- * suara mati, mulut digerakkan oleh event batas kata (onboundary) dari mesin suara perangkat. Bukan sinkron bibir
+ * menggerakkan mulut avatar. Kalimat Indonesia dan Inggris dibacakan Supertonic 3 di VPS (docs/61). Suara bawaan
+ * browser hanya cadangan bila server suara mati. Audionya tidak bisa dianalisis, jadi mulut digerakkan oleh event batas kata (onboundary) dari mesin suara perangkat. Bukan sinkron bibir
  * per fonem, dan UI tidak mengklaimnya.
  */
+import { tryRefresh } from "@/lib/api";
 import { EMULATED_MALE_PITCH, jaVoices, speechSupported, TTS_VOLUME } from "@/lib/speech";
 
 export type ServerVoice = "male" | "female";
@@ -16,31 +17,66 @@ export type ServerVoiceStatus = {
   engine?: string;
   voices?: { id: ServerVoice; name: string; credit: string }[];
   default_voice?: ServerVoice;
+  /** Bahasa yang punya suara server. Kosong pada server lama = hanya Jepang. */
+  languages?: string[];
+  multi_credit?: string;
 };
 
 const BASE = "/api/v1/study";
 const MAX_CHUNK = 120;
 
+const wait = (ms: number) => new Promise<void>((done) => window.setTimeout(done, ms));
+
+/**
+ * Unduh audio dengan tahan gangguan: login yang habis di tengah video diperbarui, server yang sedang diganti (deploy)
+ * atau jaringan putus dicoba lagi. Tanpa ini suara berhenti di tengah pembahasan (temuan 2026-12-22).
+ */
+async function audioFetch(url: string, init: RequestInit = {}, tries = 5): Promise<ArrayBuffer> {
+  let refreshed = false;
+  for (let n = 1; ; n++) {
+    let status = 0;
+    try {
+      const r = await fetch(url, { credentials: "same-origin", ...init, signal: AbortSignal.timeout(150_000) });
+      if (r.ok) return await r.arrayBuffer();
+      status = r.status;
+    } catch {
+      /* jaringan putus atau terlalu lama: coba lagi */
+    }
+    if (status === 401 && !refreshed) {
+      refreshed = true;
+      if (await tryRefresh()) continue;
+    }
+    if ((status >= 400 && status < 500 && status !== 429 && status !== 408) || n >= tries) throw new Error(`audio ${status}`);
+    await wait(Math.min(8000, 700 * 2 ** (n - 1)));
+  }
+}
+
 let statusPromise: Promise<ServerVoiceStatus> | null = null;
 
-/** Status mesin suara server, dibaca sekali per halaman. */
+/** Status mesin suara server, dibaca sekali per halaman (jawaban gagal tidak disimpan). */
 export function serverVoiceStatus(): Promise<ServerVoiceStatus> {
-  statusPromise ??= fetch(`${BASE}/tts/status`, { credentials: "same-origin" })
-    .then((r) => (r.ok ? (r.json() as Promise<ServerVoiceStatus>) : { available: false, reason: `http_${r.status}` }))
-    .catch(() => ({ available: false, reason: "network" }));
+  statusPromise ??= audioFetch(`${BASE}/tts/status`, {}, 3)
+    .then((b) => JSON.parse(new TextDecoder().decode(b)) as ServerVoiceStatus)
+    .catch(() => {
+      statusPromise = null;
+      return { available: false, reason: "network" };
+    });
   return statusPromise;
 }
 
+/** Bahasa ini dibacakan suara server? */
+export const serverSpeaks = (st: ServerVoiceStatus | null, lang: string) => !!st?.available && (st.languages ?? ["ja"]).includes(lang.slice(0, 2).toLowerCase());
+
 const hasJapanese = (s: string) => /[\u3040-\u30ff\u3400-\u9fff]/.test(s);
 
-/** Pecah teks menjadi kalimat pendek (VOICEVOX membaca per kalimat, kalimat pertama cepat terdengar). */
-export function splitForVoice(text: string): string[] {
+/** Pecah teks menjadi kalimat pendek (dibaca per kalimat, kalimat pertama cepat terdengar). */
+export function splitForVoice(text: string, max = MAX_CHUNK): string[] {
   const out: string[] = [];
-  for (const raw of text.replace(/\s+/g, " ").split(/(?<=[。！？!?\n])/)) {
+  for (const raw of text.replace(/\s+/g, " ").split(/(?<=[。！？!?\n]|\.\s)/)) {
     let s = raw.trim();
-    while (s.length > MAX_CHUNK) {
-      const cut = Math.max(s.lastIndexOf("、", MAX_CHUNK), s.lastIndexOf(" ", MAX_CHUNK));
-      const at = cut > 20 ? cut + 1 : MAX_CHUNK;
+    while (s.length > max) {
+      const cut = Math.max(s.lastIndexOf("、", max), s.lastIndexOf(" ", max));
+      const at = cut > 20 ? cut + 1 : max;
       out.push(s.slice(0, at).trim());
       s = s.slice(at).trim();
     }
@@ -71,6 +107,11 @@ export class SenseiVoice {
   private token = 0;
   private level = 0;
   private pulseUntil = 0;
+  /** Satu elemen audio untuk file adegan: panjang berapa pun, bisa dijeda dan dipercepat tanpa sintesis ulang. */
+  private el: HTMLAudioElement | null = null;
+  private elNode: MediaElementAudioSourceNode | null = null;
+  private endFile: ((r: Result) => void) | null = null;
+  private files = new Map<string, Promise<string>>();
   /** WAV yang sudah atau sedang diunduh, supaya potongan pendek di tengah kalimat langsung berbunyi. */
   private wavs = new Map<string, Promise<ArrayBuffer>>();
 
@@ -93,12 +134,18 @@ export class SenseiVoice {
       /* sudah berhenti */
     }
     this.source = null;
+    this.el?.pause();
+    this.endFile?.("stopped");
     if (speechSupported()) window.speechSynthesis.cancel();
     this.halt();
   }
 
   dispose() {
     this.stop();
+    for (const f of this.files.values()) void f.then(URL.revokeObjectURL).catch(() => undefined);
+    this.files.clear();
+    this.el = null;
+    this.elNode = null;
     void this.ctx?.close().catch(() => undefined);
     this.ctx = null;
   }
@@ -110,46 +157,8 @@ export class SenseiVoice {
     this.onLevel(0);
   }
 
-  private wav(text: string, voice: ServerVoice, speed: number): Promise<ArrayBuffer> {
-    const key = `${voice}|${speed}|${text}`;
-    const hit = this.wavs.get(key);
-    if (hit) return hit;
-    const p = fetch(`${BASE}/tts`, {
-      method: "POST",
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text, voice, speed }),
-    }).then((r) => {
-      if (!r.ok) throw new Error(`tts ${r.status}`);
-      return r.arrayBuffer();
-    });
-    p.catch(() => this.wavs.delete(key));
-    this.wavs.set(key, p);
-    if (this.wavs.size > 60) this.wavs.delete(this.wavs.keys().next().value!);
-    return p;
-  }
-
-  /** Siapkan audio sebelum gilirannya diputar, satu per satu agar tidak membebani mesin suara. */
-  async preload(texts: string[], { voice = "male", speed = 1 }: { voice?: ServerVoice; speed?: number } = {}) {
-    for (const text of texts) await this.wav(text, voice, speed).catch(() => undefined);
-  }
-
-  private async fetchWav(text: string, voice: ServerVoice, speed: number): Promise<AudioBuffer> {
-    const data = await this.wav(text, voice, speed);
-    if (!this.ctx) throw new Error("no audio context");
-    return this.ctx.decodeAudioData(data.slice(0));
-  }
-
-  /** Suara server: mulut digerakkan oleh amplitudo audio yang diputar. "failed" = pakai suara perangkat. */
-  async speakServer(
-    sentences: string[],
-    { voice = "male", speed = 1, onSentence }: { voice?: ServerVoice; speed?: number; onSentence?: (i: number) => void } = {},
-  ): Promise<Result> {
-    this.stop();
-    this.unlock();
-    const ctx = this.ctx;
-    if (!ctx || !sentences.length) return "failed";
-    const my = this.token;
+  /** Analisis keras-pelan audio yang sedang diputar, untuk mulut avatar. */
+  private meter(ctx: AudioContext) {
     const analyser = ctx.createAnalyser();
     analyser.fftSize = 1024;
     analyser.connect(ctx.destination);
@@ -165,19 +174,152 @@ export class SenseiVoice {
       this.onLevel(this.level);
       this.raf = requestAnimationFrame(tick);
     };
-    let next: Promise<AudioBuffer> | null = this.fetchWav(sentences[0], voice, speed);
+    return { analyser, tick };
+  }
+
+  private file(url: string): Promise<string> {
+    const hit = this.files.get(url);
+    if (hit) return hit;
+    const p = audioFetch(url).then((b) => URL.createObjectURL(new Blob([b], { type: "audio/mpeg" })));
+    p.catch(() => this.files.delete(url));
+    this.files.set(url, p);
+    if (this.files.size > 8) {
+      const [old, f] = this.files.entries().next().value!;
+      this.files.delete(old);
+      void f.then(URL.revokeObjectURL).catch(() => undefined);
+    }
+    return p;
+  }
+
+  /** Unduh file adegan berikutnya sebelum gilirannya, satu per satu. */
+  async preloadFiles(urls: string[]) {
+    for (const url of urls) await this.file(url).catch(() => undefined);
+  }
+
+  /** Posisi file yang sedang diputar (detik), untuk melanjutkan setelah dijeda. */
+  get position() {
+    return this.el && !this.el.ended ? this.el.currentTime : 0;
+  }
+
+  /**
+   * Putar satu file audio server sampai habis. Penjaga memeriksa tiap 2 detik: bila posisi tidak maju, pemutaran
+   * dibangunkan lagi. Setelah beberapa kali gagal hasilnya "failed", jadi pembahasan tidak pernah macet.
+   */
+  async playFile(url: string, { speed = 1, from = 0, onStart, onProgress }: { speed?: number; from?: number; onStart?: () => void; onProgress?: (v: number) => void } = {}): Promise<Result> {
+    this.stop();
+    this.unlock();
+    const ctx = this.ctx;
+    if (!ctx) return "failed";
+    const my = this.token;
+    let src: string;
+    try {
+      src = await this.file(url);
+    } catch {
+      return my === this.token ? "failed" : "stopped";
+    }
+    if (my !== this.token) return "stopped";
+    if (!this.el) {
+      this.el = new Audio();
+      this.elNode = ctx.createMediaElementSource(this.el);
+    }
+    const el = this.el;
+    const node = this.elNode!;
+    const { analyser, tick } = this.meter(ctx);
+    node.connect(analyser);
+    el.src = src;
+    el.defaultPlaybackRate = speed;
+    el.playbackRate = speed;
+    let guard = 0;
+    const result = await new Promise<Result>((resolve) => {
+      this.endFile = resolve;
+      let last = -1;
+      let stuck = 0;
+      let begun = false;
+      el.onloadedmetadata = () => {
+        if (from > 0 && from < el.duration - 0.3) el.currentTime = from;
+      };
+      el.onplaying = () => {
+        if (!begun) onStart?.();
+        begun = true;
+        if (!this.raf) this.raf = requestAnimationFrame(tick);
+      };
+      el.ontimeupdate = () => el.duration > 0 && onProgress?.(Math.min(1, el.currentTime / el.duration));
+      el.onended = () => resolve("done");
+      el.onerror = () => resolve("failed");
+      const start = () => void el.play().catch((e: DOMException) => (e.name === "NotAllowedError" ? resolve("failed") : undefined));
+      start();
+      guard = window.setInterval(() => {
+        if (el.currentTime !== last) {
+          last = el.currentTime;
+          stuck = 0;
+          return;
+        }
+        if (++stuck > 4) return resolve("failed");
+        if (ctx.state !== "running") void ctx.resume();
+        start();
+      }, 2000);
+    });
+    window.clearInterval(guard);
+    el.onended = el.onerror = el.ontimeupdate = el.onplaying = el.onloadedmetadata = null;
+    node.disconnect();
+    analyser.disconnect();
+    if (my !== this.token) return "stopped";
+    this.endFile = null;
+    el.pause();
+    this.halt();
+    return result;
+  }
+
+  private wav(text: string, voice: ServerVoice, speed: number, lang: string): Promise<ArrayBuffer> {
+    const key = `${lang}|${voice}|${speed}|${text}`;
+    const hit = this.wavs.get(key);
+    if (hit) return hit;
+    const p = audioFetch(`${BASE}/tts`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, voice, speed, lang }),
+    });
+    p.catch(() => this.wavs.delete(key));
+    this.wavs.set(key, p);
+    if (this.wavs.size > 60) this.wavs.delete(this.wavs.keys().next().value!);
+    return p;
+  }
+
+  private async fetchWav(text: string, voice: ServerVoice, speed: number, lang: string): Promise<AudioBuffer> {
+    const data = await this.wav(text, voice, speed, lang);
+    if (!this.ctx) throw new Error("no audio context");
+    return this.ctx.decodeAudioData(data.slice(0));
+  }
+
+  /** Suara server: mulut digerakkan oleh amplitudo audio yang diputar. "failed" = pakai suara perangkat. */
+  async speakServer(
+    sentences: string[],
+    { voice = "male", speed = 1, lang = "ja" }: { voice?: ServerVoice; speed?: number; lang?: string } = {},
+  ): Promise<Result> {
+    this.stop();
+    this.unlock();
+    const ctx = this.ctx;
+    if (!ctx || !sentences.length) return "failed";
+    const my = this.token;
+    const { analyser, tick } = this.meter(ctx);
+    let next: Promise<AudioBuffer> | null = this.fetchWav(sentences[0], voice, speed, lang);
     try {
       for (let i = 0; i < sentences.length; i++) {
         const audio = await next!;
         if (my !== this.token) return "stopped";
-        next = i + 1 < sentences.length ? this.fetchWav(sentences[i + 1], voice, speed) : null;
+        next = i + 1 < sentences.length ? this.fetchWav(sentences[i + 1], voice, speed, lang) : null;
         next?.catch(() => undefined);
-        onSentence?.(i);
+        if (ctx.state !== "running") await Promise.race([ctx.resume(), wait(1500)]);
         await new Promise<void>((resolve) => {
           const src = ctx.createBufferSource();
           src.buffer = audio;
           src.connect(analyser);
-          src.onended = () => resolve();
+          // Konteks audio yang dibekukan browser tidak pernah mengirim onended, jadi ada batas waktunya
+          const limit = window.setTimeout(resolve, audio.duration * 1000 + 3000);
+          src.onended = () => {
+            window.clearTimeout(limit);
+            resolve();
+          };
           this.source = src;
           src.start();
           if (!this.raf) this.raf = requestAnimationFrame(tick);
@@ -200,12 +342,21 @@ export class SenseiVoice {
    * Suara perangkat (Web Speech). Audionya tidak bisa dianalisis, jadi mulut bergerak dari event batas kata yang
    * dikirim mesin suara perangkat saat kata itu diucapkan.
    */
-  speakDevice(text: string, lang: string, rate = 1): Promise<Result> {
+  async speakDevice(text: string, lang: string, rate = 1): Promise<Result> {
     this.stop();
-    if (!speechSupported()) return Promise.resolve("failed");
+    if (!speechSupported()) return "failed";
     const my = this.token;
+    // Chrome memutus ucapan panjang setelah sekitar 15 detik tanpa memberi tahu, jadi dibaca per kalimat pendek
+    for (const chunk of splitForVoice(text.slice(0, 1500), 150)) {
+      const r = await this.utter(chunk, lang, rate, my);
+      if (r !== "done") return r;
+    }
+    return "done";
+  }
+
+  private utter(text: string, lang: string, rate: number, my: number): Promise<Result> {
     const synth = window.speechSynthesis;
-    const u = new SpeechSynthesisUtterance(text.slice(0, 1200));
+    const u = new SpeechSynthesisUtterance(text);
     u.lang = lang;
     const prefix = lang.slice(0, 2).toLowerCase();
     const v = jaVoices();
@@ -234,11 +385,23 @@ export class SenseiVoice {
       this.pulseUntil = performance.now() + Math.min(600, 90 + len * 70);
     };
     return new Promise((resolve) => {
+      let limit = 0;
       const end = (r: Result) => {
+        window.clearTimeout(limit);
         if (my === this.token) this.halt();
         resolve(r);
       };
+      const guard = (ms: number, r: Result) => {
+        window.clearTimeout(limit);
+        limit = window.setTimeout(() => {
+          const mine = my === this.token;
+          if (mine) synth.cancel();
+          end(mine ? r : "stopped");
+        }, ms);
+      };
+      guard(5000, "failed"); // suara perangkat tidak pernah mulai
       u.onstart = () => {
+        guard(5000 + (text.length * (prefix === "ja" ? 330 : 150)) / rate, "done");
         started = performance.now();
         this.pulseUntil = started + 300;
         if (!this.raf) this.raf = requestAnimationFrame(tick);
