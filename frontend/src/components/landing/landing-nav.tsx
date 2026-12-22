@@ -17,7 +17,7 @@ export function LandingNav() {
   // Menu aktif: Beranda hanya di "/"; selain itu menu yang memuat tautan paling spesifik untuk halaman ini
   // (mis. /practice/choukai milik Program, bukan Fitur > Bank Soal /practice).
   const under = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
-  const owner = LANDING_MENU.flatMap((m) => (m.children ?? []).filter((c) => under(c.href)).map((c) => ({ key: m.key, len: c.href.length })))
+  const owner = LANDING_MENU.filter((m) => m.key !== "home").flatMap((m) => [...(m.children ?? []), ...(m.href ? [{ href: m.href }] : [])].filter((c) => under(c.href)).map((c) => ({ key: m.key, len: c.href.length })))
     .sort((a, b) => b.len - a.len)[0]?.key;
   const isActive = (m: (typeof LANDING_MENU)[number]) => (m.key === "home" ? pathname === "/" : m.key === owner);
   const [mobile, setMobile] = useState(false);

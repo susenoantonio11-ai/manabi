@@ -1,0 +1,146 @@
+import type { MockAvailability, SessionBrief } from "@/lib/practice-schemas";
+import type { Category } from "@/lib/schemas";
+
+/** Nama resmi halaman Exam Simulation (mockup user 2026-12-22), sama di semua bahasa. */
+export const SMART_EXAM_ROOM = "Smart Exam Room";
+export const SMART_EXAM_ROOM_JA = "スマート試験ルーム";
+
+export const EXAM_TABS = ["dashboard", "list", "mock", "results", "settings"] as const;
+export type ExamTab = (typeof EXAM_TABS)[number];
+export const EXAM_TYPES = ["jlpt", "jft", "class", "quiz"] as const;
+export type ExamType = (typeof EXAM_TYPES)[number];
+/** Padanan Jepang jenis ujian. "JLPT"/"JFT" tidak pernah berdiri sendiri (CLAUDE.md aturan 24). */
+export const EXAM_TYPE_JA: Record<ExamType, string> = {
+  jlpt: "JLPT 模擬試験",
+  jft: "JFT 模擬試験",
+  class: "クラス試験",
+  quiz: "クイズ・理解度テスト",
+};
+
+export const CATEGORIES: Category[] = ["vocabulary", "kanji", "grammar", "reading", "listening"];
+export const LEVELS = [1, 2, 3, 4, 5] as const;
+export const SCALES = { full: 1, half: 0.5, mini: 0.25 } as const;
+export type Scale = keyof typeof SCALES;
+/** Backend menolak simulasi dengan soal kurang dari ini. */
+export const MIN_MOCK_QUESTIONS = 10;
+/** Batas jumlah soal per sesi dari API (PracticeCreate.count le=100). */
+export const MAX_COUNT = 100;
+
+/** Alamat persiapan ujian. Tanpa level = memakai level di Exam Settings. */
+export function examSetupHref(type: ExamType, opts: { level?: number | null; category?: string } = {}) {
+  const p = new URLSearchParams({ tab: "mock", type });
+  if (opts.level) p.set("level", String(opts.level));
+  if (opts.category) p.set("category", opts.category);
+  return `/exam?${p}`;
+}
+
+/** Isi alamat /exam. Tautan lama Exam Class (?category=…, ?mode=exam) membuka persiapan Class Exam. */
+export function parseExamRoom(sp: URLSearchParams) {
+  const cat = sp.get("category");
+  const category = CATEGORIES.find((c) => c === cat) ?? null;
+  const oldClass = !sp.get("tab") && (!!category || sp.get("mode") === "exam");
+  const level = Number(sp.get("level"));
+  return {
+    tab: oldClass ? "mock" : (EXAM_TABS.find((x) => x === sp.get("tab")) ?? ("dashboard" as ExamTab)),
+    type: oldClass ? ("class" as ExamType) : (EXAM_TYPES.find((x) => x === sp.get("type")) ?? null),
+    level: level >= 1 && level <= 5 ? level : null,
+    category,
+  };
+}
+
+// ------------------------------------------------------------------ pengaturan ujian (perangkat ini)
+
+export type ExamSettings = {
+  type: ExamType;
+  level: number;
+  scale: Scale;
+  count: number;
+  /** Batas waktu Class Exam dan simulasi JFT, menit. 0 = tanpa batas. */
+  minutes: number;
+  aiAnalysis: boolean;
+  unverified: boolean;
+};
+export const DEFAULT_SETTINGS: ExamSettings = { type: "jlpt", level: 1, scale: "full", count: 20, minutes: 30, aiAnalysis: true, unverified: false };
+const SETTINGS_KEY = "manabi.exam.settings";
+const clamp = (v: unknown, min: number, max: number, fallback: number) =>
+  typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : fallback;
+
+export function readExamSettings(): ExamSettings {
+  try {
+    const s = JSON.parse(window.localStorage.getItem(SETTINGS_KEY) ?? "{}") as Partial<ExamSettings>;
+    const d = DEFAULT_SETTINGS;
+    return {
+      type: EXAM_TYPES.find((x) => x === s.type) ?? d.type,
+      level: clamp(s.level, 1, 5, d.level),
+      scale: s.scale && s.scale in SCALES ? s.scale : d.scale,
+      count: clamp(s.count, 1, MAX_COUNT, d.count),
+      minutes: clamp(s.minutes, 0, 240, d.minutes),
+      aiAnalysis: s.aiAnalysis ?? d.aiAnalysis,
+      unverified: s.unverified ?? d.unverified,
+    };
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
+}
+export function saveExamSettings(s: ExamSettings) {
+  try {
+    window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
+  } catch {
+    // penyimpanan diblokir: pengaturan berlaku sampai halaman ditutup
+  }
+}
+
+// ------------------------------------------------------------------ format simulasi JLPT
+
+/** Bagian ujian. 文字・語彙 mencakup kategori kanji dan kosakata. */
+export const MOCK_GROUPS = [
+  { key: "moji", ja: "文字・語彙", cats: ["kanji", "vocabulary"] },
+  { key: "bunpou", ja: "文法", cats: ["grammar"] },
+  { key: "dokkai", ja: "読解", cats: ["reading"] },
+  { key: "choukai", ja: "聴解", cats: ["listening"] },
+] as const;
+export type MockGroup = (typeof MOCK_GROUPS)[number]["key"];
+export const ALL_GROUPS: MockGroup[] = MOCK_GROUPS.map((g) => g.key);
+export const groupCategories = (groups: MockGroup[]): string[] => MOCK_GROUPS.filter((g) => groups.includes(g.key)).flatMap((g) => [...g.cats]);
+
+/** Pratinjau simulasi: soal yang akan terambil dan waktu per bagian (rumus sama dengan mock_blueprint.py di backend). */
+export function mockPlan(avail: MockAvailability, cats: string[], scale: Scale, customMinutes: number | null) {
+  const bp = avail.blueprint;
+  const want = (c: string) => Math.max(1, Math.round((bp.target[c] ?? 0) * SCALES[scale]));
+  const rows = bp.timed_sections.map((s) => {
+    const chosen = s.categories.filter((c) => cats.includes(c));
+    const target = chosen.reduce((a, c) => a + want(c), 0);
+    const got = chosen.reduce((a, c) => a + Math.min(want(c), avail.by_category[c] ?? 0), 0);
+    const full = s.categories.reduce((a, c) => a + (bp.target[c] ?? 0), 0);
+    const minutes = !got ? 0 : got >= full ? s.official_minutes : Math.max(3, Math.round((s.official_minutes * got) / full));
+    return { key: s.key, title: s.title, official: s.official_minutes, on: chosen.length > 0, target, got, minutes };
+  });
+  const active = rows.filter((r) => r.got > 0);
+  if (customMinutes) {
+    const weight = active.reduce((a, r) => a + r.official, 0) || 1;
+    for (const r of active) r.minutes = Math.max(1, Math.round((customMinutes * r.official) / weight));
+  }
+  return { rows, total: active.reduce((a, r) => a + r.got, 0), minutes: active.reduce((a, r) => a + r.minutes, 0) };
+}
+
+// ------------------------------------------------------------------ riwayat
+
+const MODE_TYPE: Record<string, ExamType> = { mock: "jlpt", exam: "class", random: "quiz" };
+/** Jenis ujian satu sesi, null = bukan ujian (sesi belajar, review, bookmark). */
+export const sessionType = (s: SessionBrief): ExamType | null => (s.source === "jft" ? "jft" : (MODE_TYPE[s.mode] ?? null));
+export const sessionHref = (s: SessionBrief) => (s.mode === "mock" ? `/mock-exam/session/${s.id}` : `/practice/session/${s.id}`);
+export const isFinished = (s: SessionBrief) => s.status === "submitted" || s.status === "expired";
+export const accuracyPct = (s: SessionBrief) =>
+  isFinished(s) && s.correct_count !== null && s.total_questions ? Math.round((s.correct_count / s.total_questions) * 1000) / 10 : null;
+
+/** Nilai sesi selesai: estimasi skor untuk simulasi JLPT, jumlah benar untuk yang lain. */
+export function sessionScore(s: SessionBrief): { value: number; max: number; estimate: boolean } | null {
+  if (!isFinished(s)) return null;
+  const e = s.estimated_result;
+  if (e?.total_estimate !== undefined && e.total_max) return { value: Math.round(e.total_estimate), max: e.total_max, estimate: true };
+  return s.correct_count !== null && s.total_questions ? { value: s.correct_count, max: s.total_questions, estimate: false } : null;
+}
+export const scorePct = (s: SessionBrief) => {
+  const x = sessionScore(s);
+  return x ? Math.round((x.value / x.max) * 100) : null;
+};

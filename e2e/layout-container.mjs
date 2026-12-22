@@ -10,7 +10,7 @@ const EMAIL = process.env.E2E_EMAIL || "demo@example.com";
 const PASSWORD = process.env.E2E_PASSWORD || "DemoPass123!";
 const PATHS = ["/course", "/kanji", "/grammar", "/practice/choukai", "/practice/reading", "/library/vocabulary", "/library/kanji/日",
   "/course/jft", "/course/jlpt", "/course/introduce-to-japanese", "/course/add-material", "/program", "/exam",
-  "/exam", "/mock-exam", "/planner", "/analytics", "/tutor", "/cards", "/cards/study", "/settings", "/media", "/resources/question-bank",
+  "/exam?tab=list", "/exam?tab=mock", "/exam?tab=results", "/exam?tab=settings", "/planner", "/analytics", "/tutor", "/cards", "/cards/study", "/settings", "/media", "/resources/question-bank",
   "/resources/content-studio"];
 
 const browser = await chromium.launch();
@@ -31,7 +31,7 @@ await Promise.all([1728, 1440, 768, 390].map(async (width) => {
         await page.goto(`${B}/course`);
         await page.waitForSelector(".manabi-course");
         await page.evaluate((p) => window.next.router.push(p), path);
-        await page.waitForURL((u) => decodeURI(u.pathname) === path);
+        await page.waitForURL((u) => decodeURI(u.pathname + u.search) === path);
       }
       await page.waitForFunction(() => (document.querySelector("main")?.innerText.trim().length ?? 0) > 40);
       const m = await page.evaluate(() => {

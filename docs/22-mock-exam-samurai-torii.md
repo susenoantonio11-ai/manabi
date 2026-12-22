@@ -1,5 +1,7 @@
 # Mock Examination MANABI (tema samurai-torii)
 
+> Tampilan di dokumen ini sudah diganti oleh [docs/71](71-smart-exam-room.md) (2026-12-22).
+
 Redesign lobi `/mock-exam` sesuai mockup "Autumn MANABI Mock Examination Dashboard" dari antonio. Hanya frontend.
 Database, endpoint backend, auth, routing, dan halaman sesi `/mock-exam/session/[id]` tidak diubah.
 

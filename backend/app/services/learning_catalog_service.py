@@ -292,7 +292,7 @@ def start_session(db: Session, user: User, body: CatalogSessionIn) -> CatalogSes
         from datetime import UTC, datetime
         order = _recommend_order(db, user, datetime.now(UTC))
         ids = list(db.scalars(stmt.with_only_columns(Question.id).order_by(order).limit(limit)))
-    elif body.mode == "random":
+    elif body.mode in ("random", "exam"):
         ids = list(db.scalars(stmt.with_only_columns(Question.id).order_by(func.random()).limit(limit)))
     else:
         rows = db.execute(stmt.order_by(Question.source_document_id, Question.audio_start_ms.asc().nulls_last(),
@@ -317,9 +317,11 @@ def start_session(db: Session, user: User, body: CatalogSessionIn) -> CatalogSes
                 ExamSession.config["learning_filter"]["key"].astext == key)):
             old.status = ExamStatus.ABANDONED
     mode = PracticeMode(body.mode)
-    label = {"learning": "Learning Materials", "random": "Random", "review": "Review", "bookmark": "Bookmarks"}[body.mode]
+    label = {"learning": "Learning Materials", "random": "Random", "review": "Review", "bookmark": "Bookmarks",
+             "exam": "Exam"}[body.mode]
+    title = "JFT Simulation" if body.exam_type == "jft" else f"{label} N{body.level}: " + ", ".join(body.categories)
     s = ExamSession(user_id=user.id, kind=ExamKind.PRACTICE, mode=mode, status=ExamStatus.IN_PROGRESS,
-                    config={"title": f"{label} N{body.level}: " + ", ".join(body.categories),
+                    config={"title": title, "source": body.exam_type,
                             "learning_filter": {"key": key, "level": body.level, "categories": body.categories,
                                                 "material_ids": [str(m.id) for m in chosen] if body.material_ids else [],
                                                 "mode": body.mode},
@@ -327,6 +329,7 @@ def start_session(db: Session, user: User, body: CatalogSessionIn) -> CatalogSes
                                         "categories": body.categories, "level": body.level,
                                         "difficulty": body.difficulty},
                             "recommend": body.recommend, "requested": body.count or len(ids)},
+                    time_limit_seconds=body.time_limit_minutes * 60 if body.time_limit_minutes else None,
                     total_questions=len(ids))
     s = _store(db, user, s, ids)
     db.flush()

@@ -327,7 +327,7 @@ export function MockExamSession() {
           <AlertDescription className="space-y-2">
             <p>{error}</p>
             <Button size="sm" variant="outline" asChild>
-              <Link href="/mock-exam">{tx("ses.kembali_ke_mock_examination")}</Link>
+              <Link href="/exam">{tx("ses.kembali_ke_mock_examination")}</Link>
             </Button>
           </AlertDescription>
         </Alert>
@@ -396,7 +396,7 @@ export function MockExamSession() {
               asChild
               className="rounded-full"
             >
-              <Link href="/mock-exam">
+              <Link href="/exam">
                 <LogOut /> {inProgress ? tx("ses.keluar_tersimpan") : tx("ses.kembali")}
               </Link>
             </Button>

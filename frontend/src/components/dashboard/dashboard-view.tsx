@@ -208,12 +208,12 @@ function DashboardBody({ data, sessions }: { data: Dashboard; sessions: SessionB
   );
 }
 
-/** Exam Score (sesi mode "exam" dari Exam Center) dan Mock Exam Score (sesi "mock"), sesi terakhir yang sudah selesai. */
+/** Exam Score (sesi mode "exam" dari Smart Exam Room) dan Mock Exam Score (sesi "mock"), sesi terakhir yang sudah selesai. */
 function ScoreCard({ kind, sessions }: { kind: "exam" | "mock"; sessions: SessionBrief[] | null }) {
   const { d, intl } = useDT();
   const done = (sessions ?? []).filter((s) => s.mode === kind && (s.status === "submitted" || s.status === "expired"));
   const last = done[0];
-  const base = kind === "exam" ? "/exam" : "/mock-exam";
+  const base = "/exam";
   const href = last ? (kind === "mock" ? `/mock-exam/session/${last.id}` : `/practice/session/${last.id}`) : base;
   const date = last ? new Intl.DateTimeFormat(intl, { day: "numeric", month: "short", year: "numeric" }).format(new Date(last.submitted_at ?? last.started_at)) : "";
   const est = last?.estimated_result;

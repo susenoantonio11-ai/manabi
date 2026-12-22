@@ -21,7 +21,6 @@ import {
   ScrollText,
   Settings,
   SquareLibrary,
-  Timer,
   UsersRound,
   type LucideIcon,
 } from "lucide-react";
@@ -85,8 +84,7 @@ export const NAV: NavNode[] = [
         id: "assessment",
         icon: ClipboardCheck,
         children: [
-          { id: "examClass", href: "/exam", icon: ListChecks },
-          { id: "mockExam", href: "/mock-exam", icon: Timer },
+          { id: "examRoom", href: "/exam", icon: ListChecks, match: ["/mock-exam"] },
         ],
       },
       { id: "myJourney", href: "/analytics", icon: ChartColumn },

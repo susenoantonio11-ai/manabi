@@ -7,7 +7,7 @@ const BASE = process.env.BASE ?? "http://localhost:3000";
 const OUT = process.env.OUT ?? "/tmp";
 const results = [];
 const check = (name, ok, extra = "") => { results.push({ name, ok }); console.log(`${ok ? "PASS" : "FAIL"} ${name} ${extra}`); };
-const ROUTES = ["/dashboard", "/exam", "/mock-exam", "/tutor", "/cards", "/questions", "/import", "/media", "/grammar",
+const ROUTES = ["/dashboard", "/exam", "/tutor", "/cards", "/questions", "/import", "/media", "/grammar",
   "/kanji", "/library/vocabulary", "/analytics", "/planner", "/settings"];
 
 const browser = await chromium.launch();
@@ -73,7 +73,7 @@ await p.locator("nav a[href='/exam']").first().click();
 await p.waitForURL("**/exam");
 await p.waitForTimeout(900);
 check("ja tetap aktif setelah pindah halaman (navigasi klien)", (await p.inputValue("#login-language")) === "ja");
-await p.goto(`${BASE}/mock-exam`);
+await p.goto(`${BASE}/planner`);
 await p.waitForTimeout(900);
 check("ja tetap aktif setelah reload halaman lain", (await p.inputValue("#login-language")) === "ja");
 await p.getByTestId("theme-toggle").click();

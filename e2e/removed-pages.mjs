@@ -24,6 +24,7 @@ const REDIRECTS = [
   ["/practice", "/course"],
   ["/practice?level=1", "/course?level=1"],
   ["/practice/materials", "/course"],
+  ["/mock-exam", "/exam?tab=mock&type=jlpt"],
   ["/practice?mode=exam&level=2", "/exam?mode=exam&level=2"],
   ["/practice?mode=review&count=10", "/practice/start?mode=review&count=10"],
   ["/library/kanji", "/kanji"],
@@ -48,9 +49,9 @@ for (const p of ["/", "/course", "/course/jlpt", "/course/jft", "/course/jft/kan
   ok(r.status() < 400 && found.length === 0, `${p} tanpa tautan lama ${found.join(" ")}`);
 }
 
-// Latihan cepat dari Exam Center
-await page.goto(`${B}/exam`);
-for (const m of ["review", "random", "bookmark"]) ok(await page.getByTestId(`exam-quick-${m}`).waitFor().then(() => true), `Exam Center: tombol ${m}`);
+// Latihan cepat dari Smart Exam Room (jenis Kuis)
+await page.goto(`${B}/exam?tab=mock&type=quiz`);
+for (const m of ["review", "random", "bookmark"]) ok(await page.getByTestId(`exam-quick-${m}`).waitFor().then(() => true), `Smart Exam Room: tombol ${m}`);
 if (OUT) await page.screenshot({ path: `${OUT}/exam.png` });
 const before = (await (await page.request.get(`${B}/api/v1/practice/sessions?limit=100`)).json()).length;
 await page.getByTestId("exam-quick-random").click();

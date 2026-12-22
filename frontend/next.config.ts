@@ -51,6 +51,9 @@ const nextConfig: NextConfig = {
       // Learning Center (/practice) dan Kanji Library (/library/kanji) lama dihapus (user 2026-12-22). Query lain
       // (level, category, count) ikut terbawa. /practice/* dan /library/kanji/[char] tetap ada.
       { source: "/practice", has: [{ type: "query", key: "mode", value: "exam" }], destination: "/exam", permanent: false },
+      // Mock Exam Center lama dihapus (user 2026-12-22), diganti Smart Exam Room. Query level ikut terbawa.
+      // /mock-exam/session/[id] (ruang mengerjakan dan hasil) tetap ada.
+      { source: "/mock-exam", destination: "/exam?tab=mock&type=jlpt", permanent: false },
       {
         source: "/practice",
         has: [{ type: "query", key: "mode", value: "(?:learning|random|review|bookmark)" }],

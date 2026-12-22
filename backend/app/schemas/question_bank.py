@@ -304,7 +304,7 @@ class LearningCatalog(BaseModel):
     query: str | None = None
 
 
-CatalogMode = Literal["learning", "random", "review", "bookmark"]
+CatalogMode = Literal["learning", "random", "review", "bookmark", "exam"]
 
 
 class CatalogSessionIn(BaseModel):
@@ -319,6 +319,9 @@ class CatalogSessionIn(BaseModel):
     include_unverified_keys: bool = False
     recommend: bool = False
     difficulty: list[int] = Field(default_factory=list, max_length=5)
+    # Simulasi JFT di Smart Exam Room: mode "exam" (nilai dan pembahasan setelah dikumpulkan) dengan batas waktu
+    time_limit_minutes: int | None = Field(default=None, ge=1, le=240)
+    exam_type: Literal["jft"] | None = None
 
     @field_validator("difficulty")
     @classmethod

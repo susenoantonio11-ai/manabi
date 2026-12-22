@@ -1,4 +1,4 @@
-// E2E Phase 5: Practice Center (mode belajar dan ujian) dan Mock Exam.
+// E2E Phase 5: mode belajar (umpan balik langsung).
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 let chromium;
@@ -17,10 +17,10 @@ const step = (s) => console.log("✓", s);
 const optionButtons = () => page.locator("ol li button");
 
 await page.goto(`${B}/login`);
-await page.fill("#email", "demo@example.com");
+await page.fill("#identifier", "demo@example.com");
 await page.fill("#password", "DemoPass123!");
 await page.click("button[type=submit]");
-await page.waitForURL("**/dashboard");
+await page.waitForURL((u) => u.pathname !== "/login");
 
 // Mode belajar: umpan balik langsung, auto-submit setelah semua dijawab
 await page.goto(`${B}/practice/start?mode=random&count=3`);
@@ -37,37 +37,7 @@ for (let i = 0; i < n; i++) {
 await page.waitForSelector("text=/Skor \\d+\\/\\d+/");
 step("mode belajar: kunci langsung tampil dan hasil muncul setelah soal terakhir");
 
-// Mode ujian: kunci tersembunyi sampai dikumpulkan
-await page.goto(`${B}/exam`);
-await page.fill("#count", "3");
-await page.fill("#timer", "5");
-await page.getByRole("button", { name: /Mulai latihan/i }).click();
-await page.waitForURL(/\/practice\/session\//);
-await page.waitForSelector("ol li button");
-await optionButtons().nth(1).click();
-await page.waitForTimeout(400);
-if (await page.locator("[aria-label='Benar'], [aria-label='Salah']").count()) throw new Error("kunci bocor di mode ujian");
-await optionButtons().nth(0).click(); // jawaban boleh diganti
-await page.waitForTimeout(300);
-step("mode ujian: kunci tidak tampil, jawaban bisa diganti, timer aktif");
-await page.screenshot({ path: `${out}/p5-03-exam.png`, fullPage: true });
-await page.getByRole("button", { name: /Kumpulkan/ }).last().click();
-await page.getByRole("dialog").getByRole("button", { name: /Kumpulkan/ }).click();
-await page.waitForSelector("text=/Skor \\d+\\/\\d+/");
-await page.getByRole("listitem", { name: "Soal 2" }).click();
-await page.waitForSelector("text=Tidak dijawab");
-step("mode ujian: hasil dan soal tidak dijawab tampil setelah dikumpulkan");
-
-// Mock exam (alur lengkap diuji di e2e/mock-exam.mjs)
-await page.goto(`${B}/mock-exam`);
-await page.waitForSelector("[data-testid=format-panel] table");
-await page.screenshot({ path: `${out}/p5-04-mock-setup.png`, fullPage: true });
-step("mock exam: halaman konfigurasi per level tampil");
-
-await page.goto(`${B}/exam`);
-await page.waitForSelector("[data-testid=session-history] li");
-step("riwayat sesi tampil");
-
+// Mode ujian, simulasi, dan hasil diuji di e2e/exam-room.mjs
 await browser.close();
 if (errors.length) { console.error("Console errors:", errors); process.exit(1); }
 console.log("Phase 5 E2E OK");

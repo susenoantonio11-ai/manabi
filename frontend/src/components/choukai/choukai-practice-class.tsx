@@ -35,6 +35,7 @@ import { RoadmapSource, groupBySource } from "@/components/class/roadmap-source"
 import { SenseiChat } from "@/components/class/sensei-chat";
 import { SlideReader } from "@/components/class/slide-reader";
 import { useAuth } from "@/components/auth/auth-provider";
+import { examSetupHref } from "@/lib/exam-room";
 import { ApiError, api } from "@/lib/api";
 import { MANABI_SENSEI } from "@/lib/brand-assets";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
@@ -712,7 +713,7 @@ export function ChoukaiPracticeClass() {
               {t(k("dokkai.restart"))}
             </button>
             <Link
-              href={`/exam?level=${level ?? ""}&category=listening`}
+              href={examSetupHref("class", { level, category: "listening" })}
               className="mcl-outline-btn"
             >
               {t(k("dokkai.examMode"))}

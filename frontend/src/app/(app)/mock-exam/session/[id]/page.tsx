@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MockExamSession } from "@/components/practice/mock-exam-session";
 
-export const metadata: Metadata = { title: "Mock Exam Center" };
+export const metadata: Metadata = { title: "Smart Exam Room" };
 
 export default function Page() {
   return (
