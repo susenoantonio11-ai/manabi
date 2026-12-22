@@ -47,6 +47,8 @@ def tokens(text: str | None) -> list[dict]:
         morphemes = [(m.surface(), m.reading_form()) for m in _tokenizer().tokenize(text, SplitMode.C)]
     for surface, reading in morphemes:
         r = kata_to_hira(reading)
+        if surface.startswith("日本"):
+            r = re.sub("^にっぽん", "にほん", r)  # bacaan sehari-hari di kelas, kamus memilih にっぽん
         if not _HAS_KANJI.search(surface) or not r or r == "キゴウ":
             out.append({"s": surface, "r": None})
         else:

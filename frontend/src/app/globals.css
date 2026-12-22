@@ -4817,7 +4817,9 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .avc-edit label { font-size: 0.8rem; font-weight: 600; }
 .avc-edit textarea { width: 100%; padding: 0.7rem 0.8rem; border: 1px solid var(--mcl-line); border-radius: 10px; background: var(--mcl-paper); color: var(--manabi-ink); font-size: 0.95rem; line-height: 1.6; resize: vertical; }
 .avc-edit-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-.avc-chalk { padding: 0.9rem; border: 1px solid #e3e7e4; border-radius: 14px; background: linear-gradient(#fdfdfb, #fdfdfb) padding-box; box-shadow: inset 0 0 0 6px #f4f5f2; }
+.avc-chalk .srd-text { padding: 1.5rem 2rem; font-family: inherit; }
+.avc-chalk .srd-text :where(p, span, small, ruby, rt, li) { color: #fbfaf4; }
+.avc-chalk .srd-s.is-speaking .srd-ja { background: rgb(249 226 122 / 0.2); box-shadow: inset 0 -2px 0 #f9e27a; }
 .avc-chalk .srd { grid-template-columns: minmax(0, 1fr); }
 .avc-chalk .srd-audio { max-width: 100%; min-width: 0; }
 .avc-chalk .srd-audio select { min-width: 0; }
@@ -4836,7 +4838,7 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 }
 @media (max-width: 760px) {
   .avc-banner { grid-template-columns: minmax(0, 1fr); gap: 0.7rem; padding: 0.8rem; background: radial-gradient(ellipse 7rem 1.6rem at 100% 0, #f6f7f8 0 98%, transparent 100%), var(--mcl-paper); }
-  .avc-chalk { padding: 0.5rem; box-shadow: none; }
+  .avc-chalk .srd-text { --frame: 7px; padding: 1rem; }
   .avc-chalk .srd-audio select[data-testid="slide-voice"] { max-width: 8.5rem; }
   .avc-banner-text h3 { font-size: 1.1rem; }
   .avc-title-icon { width: 1.5rem; height: 1.5rem; }
@@ -4898,23 +4900,12 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .avr-board-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; }
 .avr-board-actions .avc-chip svg { color: var(--mcl-red); }
 .avc-chip:disabled { opacity: 0.5; cursor: not-allowed; }
-.avr-chalk { min-height: 20rem; padding: 1.25rem 1.5rem 1.5rem; border: 10px solid #b98450; border-radius: 12px; background: radial-gradient(120% 120% at 30% 20%, #2c6a4f 0%, #1f5240 55%, #183f32 100%); box-shadow: inset 0 0 40px rgb(0 0 0 / 0.25), 0 6px 18px rgb(17 17 17 / 0.12); color: #f7f3e8; font-size: 1.05rem; line-height: 1.7; }
-.mcl-scope .avr-chalk h3, .mcl-scope .avr-chalk b { color: #f7f3e8; }
-.avr-chalk-title { margin: 0 0 0.8rem; text-align: center; font-size: 1.7rem; font-weight: 700; letter-spacing: 0.02em; }
-.avr-chalk-title em, .avr-chalk em { font-style: normal; color: #f9e27a; }
-.avr-chalk-title span { font-size: 1.2rem; }
-.avr-chalk-rows { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.6rem 1rem; align-items: center; margin: 0; }
-.avr-chalk-rows dt, .avr-chalk-tag { padding: 0.1rem 0.7rem; border: 2px solid #f9e27a; border-radius: 10px; font-weight: 700; color: #f9e27a; text-align: center; }
-.avr-chalk-rows dd { margin: 0; }
+/* Satu papan untuk semuanya: Smartboard, Video Sensei, Papan bersuara, dan teks materi (docs/66). Bingkai kayu = border. */
+.avr-chalk, .avc-chalk .srd-text { --frame: 11px; border: var(--frame) solid transparent; border-radius: 12px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='420' preserveAspectRatio='none' viewBox='0 0 640 420'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.005 .014' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .26 0 0 0 -.11'/%3E%3C/filter%3E%3Crect width='640' height='420' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 100% 100% padding-box, radial-gradient(120% 130% at 45% 35%, #276351 0%, #1d5143 55%, #143c32 100%) padding-box, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='420'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .35' numOctaves='3' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .15 0 0 0 0 .04 1.1 0 0 0 -.38'/%3E%3C/filter%3E%3Crect width='640' height='420' filter='url(%23n)'/%3E%3C/svg%3E") border-box, linear-gradient(#d29a5f, #bd8145 45%, #a86d35) border-box; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.5), inset 0 3px 14px rgb(0 0 0 / 0.4), inset 0 0 44px rgb(0 0 0 / 0.22), 0 0 0 1px #8f5d2c, 0 6px 18px rgb(17 17 17 / 0.12); color: #fbfaf4; }
+.avr-chalk { min-height: 20rem; padding: 1.25rem 2.5rem 1.5rem; font-size: 1.05rem; line-height: 1.7; }
+.avr-chalk em { font-style: normal; color: #f9e27a; }
+.mcl-scope .avr-chalk h3, .mcl-scope .avr-chalk b { color: #fbfaf4; }
 .avr-chalk hr { margin: 1rem 0; border: 0; border-top: 1px solid rgb(247 243 232 / 0.45); }
-.avr-chalk-ex { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem; align-items: start; }
-.avr-chalk-tag { border-color: #f2a7b5; color: #f2a7b5; }
-.avr-chalk-ex ol { display: grid; gap: 0.75rem; margin: 0; padding-left: 1.4rem; }
-.avr-chalk-ex li::marker { color: #f9e27a; font-weight: 700; }
-.avr-chalk-ex p { margin: 0; font-size: 1.15rem; }
-.avr-chalk-ex rt { font-size: 0.55em; color: #e9e4d4; }
-.avr-chalk-ex small { display: block; font-size: 0.85rem; color: #e9e4d4; }
-.avr-chalk-empty { margin: 0; font-size: 0.9rem; }
 .avr-pane { padding: 0.9rem; border: 1px solid var(--mcl-line); border-radius: 12px; background: var(--mcl-paper); }
 .avr-empty { display: grid; justify-items: center; align-content: center; gap: 0.6rem; min-height: 14rem; padding: 1.25rem; border: 1px dashed var(--mcl-line); border-radius: 12px; background: var(--mcl-paper); text-align: center; font-size: 0.85rem; }
 .avr-empty p { margin: 0; max-width: 32rem; }
@@ -4988,11 +4979,7 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
   .avr { padding: 0.6rem; }
   .avr-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .avr-tabs button { font-size: 0.72rem; padding: 0 0.3rem; }
-  .avr-chalk { min-height: 0; padding: 0.9rem; border-width: 7px; font-size: 0.95rem; }
-  .avr-chalk-title { font-size: 1.25rem; }
-  .avr-chalk-ex { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
-  .avr-chalk-tag { justify-self: start; }
-  .avr-chalk-ex p { font-size: 1rem; }
+  .avr-chalk { --frame: 7px; min-height: 0; padding: 0.9rem; font-size: 0.95rem; }
   .avr-cards { grid-template-columns: minmax(0, 1fr); }
   .avr-tools { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .avr-mode { flex-basis: 100%; justify-content: center; }
@@ -5008,23 +4995,25 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .exp-pick .avc-seg button { white-space: nowrap; }
 .exp-pick .avc-seg button:disabled { opacity: 0.4; cursor: not-allowed; }
 /* Papan Explainer (acuan docs/design/sensei-presenter): figur マナビ先生 diam di kanan bawah, isi papan di kiri */
-.exp-screen { --sensei: clamp(12rem, 31%, 20rem); position: relative; display: grid; }
-.exp-screen .exb { padding-right: calc(var(--sensei) + 1.5rem); }
-.exp-sensei { position: absolute; right: 1.25rem; bottom: 10px; width: var(--sensei); pointer-events: none; }
-/* Video avatar (docs/65): latar sudah dihapus server, figur berdiri di tempat yang sama dengan figur diam.
-   --ratio = lebar : tinggi video, lebar figur mengikuti tinggi papan supaya kepala tidak keluar papan. */
-.exp-screen.is-video { --figure: 22.8rem; --sensei: min(calc(var(--figure) * var(--ratio)), 42%); }
-.exp-figure { position: absolute; right: 1.25rem; bottom: 10px; display: grid; justify-items: end; align-items: end; width: var(--sensei); visibility: hidden; pointer-events: none; }
+/* --fh = tinggi figur, 93% bagian dalam papan. --fw = lebar figur lengkap dengan bahu (910 : 960). Figur diam dan video sama persis. */
+.exp-screen { container-type: inline-size; position: relative; display: grid; grid-template-columns: minmax(0, 1fr); }
+.exp-screen > * { --frame: 11px; --fh: min(22.6rem, 42cqw); --fw: calc(var(--fh) * 0.948); --edge: calc(var(--frame) + 1.5rem); }
+.exp-screen .exb { padding-right: calc(var(--fw) + 2.25rem); }
+.exp-screen.is-idle .exb { padding-bottom: 6rem; }
+.exp-sensei { position: absolute; right: calc(var(--edge) - var(--fh) * 0.022); bottom: var(--frame); width: calc(var(--fh) * 0.9552); pointer-events: none; }
+/* Video avatar (docs/65): figur ditampilkan utuh setinggi --fh, bahu dilengkapi .exp-sleeves (docs/66) */
+.exp-figure { position: absolute; right: var(--edge); bottom: var(--frame); width: var(--fw); height: var(--fh); overflow: hidden; visibility: hidden; pointer-events: none; }
 .exp-figure[data-shown="true"] { visibility: visible; }
-.exp-figure canvas { display: block; width: 100%; height: auto; }
+.exp-figure canvas { position: relative; display: block; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
+.exp-sleeves { position: absolute; left: 0; width: 100%; height: 100%; }
 /* Sumber gambar kanvas: tetap "terlihat" bagi browser supaya bingkainya tidak berhenti dibaca */
 .exp-figure video.is-source { position: absolute; right: 0; bottom: 0; width: 2px; height: 2px; opacity: 0; }
-.is-framed .exp-figure { top: 0; align-items: center; bottom: 0; }
+.is-framed .exp-figure { top: 0; bottom: 0; display: grid; align-items: center; height: auto; }
 .is-framed .exp-figure video { display: block; width: 100%; height: auto; max-height: 21.5rem; border-radius: 14px; object-fit: contain; }
 .exp-sensei img { display: block; width: 100%; height: auto; }
 /* Mulut mengikuti --mouth (0..1) = keras-pelan suara yang diputar. Bingkai pertama (tertutup) selalu tampil. Badan tidak bergerak. */
 .exp-sensei i { position: absolute; background-repeat: no-repeat; opacity: clamp(0, var(--mouth, 0) * var(--steps) - var(--from), 1); }
-.exp-start { position: absolute; right: var(--sensei); bottom: 1.6rem; left: 0; margin: 0 auto; display: grid; place-items: center; width: 4rem; height: 4rem; border: 0; border-radius: 999px; background: var(--mcl-red); color: #fff; box-shadow: 0 8px 24px rgb(0 0 0 / 0.35); }
+.exp-start { position: absolute; right: calc(var(--fw) + 2.25rem); bottom: 1.75rem; left: 0; margin: 0 auto; display: grid; place-items: center; width: 4rem; height: 4rem; border: 0; border-radius: 999px; background: var(--mcl-red); color: #fff; box-shadow: 0 8px 24px rgb(0 0 0 / 0.35); }
 .exp-start svg { margin-left: 0.2rem; }
 .exp-start:focus-visible, .exp-bar button:focus-visible, .exp-bar select:focus-visible { outline: 2px solid var(--mcl-red); outline-offset: 2px; }
 .exp-cc { min-height: 4.6rem; margin: 0; padding: 0.7rem 1rem; border: 1px solid var(--mcl-line); border-radius: 12px; background: var(--mcl-paper); color: var(--manabi-ink); font-size: 0.98rem; font-weight: 500; line-height: 1.7; }
@@ -5044,9 +5033,20 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .exp-count { flex: none; font-size: 0.76rem; font-weight: 600; white-space: nowrap; color: var(--manabi-ink); }
 .exb { display: grid; align-content: safe center; height: 25rem; overflow: auto; }
 .exb em { font-style: normal; color: #f9e27a; }
-.exb rt { font-size: 0.5em; color: #e9e4d4; }
+.exb ruby { ruby-align: center; }
+.exb rt { font-size: 0.46em; color: #e9e4d4; }
+/* Smartboard: papan yang sama tanpa avatar, dengan daftar bagian di bawahnya */
+.sbd { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.7rem; }
+.sbd-nav { display: flex; align-items: center; gap: 0.5rem; padding: 0.45rem 0.6rem; border: 1px solid var(--mcl-line); border-radius: 12px; background: var(--mcl-soft); }
+.sbd-nav ol { display: flex; flex: 1 1 auto; flex-wrap: wrap; justify-content: center; gap: 0.35rem; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.sbd-nav button { height: 2.2rem; padding: 0 0.75rem; border: 1px solid var(--mcl-line); border-radius: 10px; background: var(--mcl-paper); color: var(--manabi-ink); font-size: 0.82rem; font-weight: 600; }
+.sbd-nav button[aria-current] { border-color: #1f5f46; box-shadow: inset 0 -2px 0 #1f5f46; }
+.sbd-nav .sbd-step { flex: none; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; padding: 0; }
+.sbd-nav button:disabled { opacity: 0.4; }
+.sbd-nav button:focus-visible { outline: 2px solid var(--mcl-red); outline-offset: 2px; }
 .exb-center { display: grid; justify-items: center; gap: 0.9rem; text-align: center; }
-.exb-tag { justify-self: center; padding: 0.1rem 0.9rem; border: 2px solid #f9e27a; border-radius: 10px; font-size: 0.95rem; font-weight: 700; color: #f9e27a; }
+.exb-tag { justify-self: center; padding: 0.15rem 1.3rem; border: 2px solid #f9e27a; border-radius: 14px; font-size: 1.5rem; font-weight: 700; line-height: 1.6; color: #f9e27a; }
+.exb-question .exb-tag, .exb-tag.exb-corner { padding: 0.05rem 0.9rem; border-radius: 10px; font-size: 1.05rem; }
 .mcl-scope .exb h3.exb-hero { margin: 0; font-size: clamp(2rem, 5vw, 3.4rem); font-weight: 700; line-height: 1.5; animation: exb-in 0.6s ease both; }
 .exb-level { margin: 0; font-size: 1rem; font-weight: 700; }
 .mcl-scope .exb h3.exb-title { margin: 0 0 1.1rem; text-align: center; font-size: 1.8rem; font-weight: 700; line-height: 1.5; }
@@ -5054,13 +5054,13 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .exb-show { opacity: 0; transform: translateY(10px); transition: opacity 0.45s ease, transform 0.45s ease; }
 .exb-show.is-on { opacity: 1; transform: none; }
 /* Papan video avatar (docs/65): kalimat yang sama dengan ucapan. Kalimat yang sedang diucapkan paling terang. */
-.exb-spoken { display: grid; gap: 0.75rem; justify-items: start; }
-.exb-spoken .exb-tag { justify-self: start; }
+.exb-spoken { display: grid; gap: calc(var(--fit, 1) * 0.35rem); justify-items: start; }
+.exb-spoken .exb-tag { justify-self: start; font-size: calc(0.6rem + var(--fit, 1) * 1rem); }
 .exb-spoken .exb-hero { justify-self: center; }
-.exb-say { margin: 0; font-size: 1.3rem; font-weight: 500; line-height: 1.9; }
+.exb-say { --say: 2.2rem; margin: 0; font-size: calc(var(--fit, 1) * var(--say)); font-weight: 500; line-height: 1.9; word-break: auto-phrase; overflow-wrap: anywhere; text-wrap: balance; }
 .exb-say.is-on { opacity: 0.72; }
 .exb-say.is-on[data-now="true"], .exb-say.is-big.is-on { opacity: 1; }
-.exb-say.is-big { font-size: clamp(1.3rem, 2.6vw, 1.8rem); font-weight: 600; }
+.exb-say.is-big { font-weight: 600; }
 .exb-rows { display: grid; gap: 0.8rem; margin: 0; }
 .exb-rows > div { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 1rem; align-items: center; }
 .exb-rows dt { padding: 0.2rem 0.5rem; border-radius: 10px; background: #f9e27a; font-size: 0.95rem; font-weight: 700; color: #111; text-align: center; }
@@ -5159,6 +5159,8 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 }
 @media (max-width: 760px) {
   .exb { height: 23rem; }
+  .sbd-nav { flex-wrap: wrap; justify-content: space-between; }
+  .sbd-nav ol { order: -1; flex-basis: 100%; }
   .exb-options, .exb-compare { grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
   .exb-option { min-height: 2.5rem; }
   .exb-stem { font-size: 1.05rem; }
@@ -5169,13 +5171,12 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
   .exp-bar { flex-wrap: wrap; justify-content: center; }
   .exp-track { order: -1; flex: 1 0 calc(100% - 1.2rem); }
   /* Ponsel: isi papan di atas, figur di bawahnya, supaya tulisan tidak terjepit */
-  .exp-screen { --sensei: 11rem; }
-  .exp-screen .exb { height: 34rem; padding-right: 0.9rem; padding-bottom: 11.75rem; }
-  .exp-sensei { right: 0.75rem; bottom: 7px; }
-  .exp-start { right: auto; left: 1.75rem; }
-  .exp-screen.is-video { --figure: 18rem; --sensei: min(calc(var(--figure) * var(--ratio)), 72%); }
-  .exp-screen.is-video .exb { height: 38rem; padding-bottom: 19rem; }
-  .exp-figure { right: 0.75rem; bottom: 7px; }
+  .exp-screen > * { --frame: 7px; --fh: min(16.5rem, 86cqw); --edge: calc(50% - var(--fw) / 2); }
+  .exp-screen .exb { height: 36rem; padding-right: 0.9rem; padding-bottom: calc(var(--fh) + 0.75rem); }
+  .exp-screen.is-idle .exb { padding-bottom: calc(var(--fh) + 5.25rem); }
+  .exb-say { --say: 1.45rem; }
+  .exb-tag, .exb-spoken .exb-tag { font-size: 1.05rem; }
+  .exp-start { right: 0; bottom: calc(var(--fh) + 1rem); }
   .is-framed .exp-figure { top: auto; bottom: 1rem; }
   .is-framed .exp-figure video { max-height: 17rem; }
 }

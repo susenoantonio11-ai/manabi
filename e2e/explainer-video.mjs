@@ -26,7 +26,7 @@ async function session(email, password, viewport = { width: 1440, height: 900 })
 }
 const shot = async (page, name, sel) => {
   if (!SHOTS) return;
-  if (sel) await page.locator(sel).evaluate((e) => e.scrollIntoView({ block: "start" }));
+  if (sel) await page.locator(sel).evaluate((e) => { e.style.scrollMarginTop = "90px"; e.scrollIntoView({ block: "start" }); });
   await page.waitForTimeout(500);
   await page.screenshot({ path: `${SHOTS}/${name}.png` });
 };
@@ -106,9 +106,36 @@ for (const [name, viewport] of [["1440", { width: 1440, height: 900 }], ["390", 
   const s = await session(sid, "Password123", viewport);
   await s.goto(`${B}/grammar/learn?level=${g.jlpt_level}&point=${g.id}`);
   await s.click("[data-testid=virtual-class-enter]");
+  // Smartboard = isi dan papan yang sama dengan Pembahasan, tanpa avatar (docs/66)
+  await s.waitForSelector("[data-testid=smart-board-note]");
+  const plain = (e) => { const c = e.cloneNode(true); c.querySelectorAll("rt").forEach((r) => r.remove()); return c.textContent; };
+  const vid = (await (await s.request.get(`${B}/api/v1/study/explainers/videos?key=${key}`)).json())[0];
+  ok(await s.locator("[data-testid^=smart-board-part-]").count() === vid.scenes.length, `${name}: Smartboard punya ${vid.scenes.length} bagian yang sama dengan video`);
+  let said = "";
+  for (let i = 1; i <= vid.scenes.length; i++) {
+    await s.click(`[data-testid=smart-board-part-${i}]`);
+    await s.waitForTimeout(150);
+    said += (await s.locator("[data-testid=smart-board] .exb-say").evaluateAll((es, f) => es.map(new Function("return " + f)()), plain.toString())).join("");
+    ok(await s.locator("[data-testid=smart-board] .exb").evaluate((e) => e.scrollHeight <= e.clientHeight + 1 && e.scrollWidth <= e.clientWidth + 1), `${name}: bagian ${i} muat di papan`);
+    await shot(s, `6-smartboard-${name}-${i}`, "[data-testid=virtual-chalkboard]");
+  }
+  ok(said === vid.captions.map((c) => c.text).join(""), `${name}: tulisan Smartboard sama persis dengan ucapan video`);
+  ok(await s.locator("[data-testid=virtual-chalkboard] :is(.exp-sensei, .exp-figure)").count() === 0, `${name}: Smartboard tanpa avatar`);
   await s.click("[data-testid=virtual-tab-explain]");
   await s.waitForSelector("[data-testid=explainer-video-player]");
   await s.waitForSelector(".exp-figure[data-shown=true]", { timeout: 30000 });
+  await s.waitForTimeout(400);
+  const fig = await s.evaluate(() => {
+    const board = document.querySelector("[data-testid=explainer-board]");
+    const b = board.getBoundingClientRect(), f = parseFloat(getComputedStyle(board).borderTopWidth);
+    const a = document.querySelector(".exp-figure").getBoundingClientRect();
+    const start = document.querySelector("[data-testid=explainer-start]").getBoundingClientRect();
+    const lines = [...board.querySelectorAll(".exb-say")].map((e) => e.getBoundingClientRect());
+    return { inner: b.height - 2 * f, top: a.top - b.top - f, bottom: b.bottom - f - a.bottom, right: b.right - f - a.right, left: a.left - b.left - f, h: a.height, sleeves: !!document.querySelector("[data-testid=explainer-sleeves]"), clear: Math.max(...lines.map((l) => l.bottom)) <= start.top + 2, beside: innerWidth < 760 || Math.max(...lines.map((l) => l.right)) <= a.left };
+  });
+  ok(Math.abs(fig.bottom) < 1.5 && fig.top > 0 && fig.right > 8 && fig.left > 8, `${name}: figur utuh di dalam papan, menempel di bingkai bawah (${JSON.stringify(fig)})`);
+  ok(fig.sleeves, `${name}: bahu dan lengan lengkap`);
+  ok(fig.clear && fig.beside, `${name}: tulisan tidak tertutup figur atau tombol putar`);
   await shot(s, `4-siswa-${name}-awal`, "[data-testid=explainer-video-player]");
   await s.click("[data-testid=explainer-start]");
   await s.waitForFunction(() => Number(document.querySelector("[data-testid=explainer-video-player]").dataset.time) > 1.5, null, { timeout: 20000 });

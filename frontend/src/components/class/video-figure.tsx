@@ -5,7 +5,8 @@
  * dan separuh bawah topeng transparansi, digabungkan di kanvas WebGL. Cara ini berjalan di semua browser, termasuk
  * Safari yang tidak mendukung video transparan WebM.
  */
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
+import { MANABI_SENSEI_SLEEVES as SLEEVES } from "@/lib/brand-assets";
 
 const VERTEX = "attribute vec2 p; varying vec2 v; void main() { v = vec2(p.x, 1.0 - p.y); gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }";
 // Setengah piksel di garis tengah dijauhi supaya gambar dan topeng tidak saling bocor
@@ -54,9 +55,44 @@ function painter(canvas: HTMLCanvasElement, height: number) {
   };
 }
 
+/**
+ * Rekaman tegak memotong bahu dan lengan di tepi gambar. Bila figurnya memang マナビ先生 dengan posisi standar itu,
+ * bahu dan lengan dilengkapi dari gambar resmi yang sama, di belakang video. Hasil = geseran tegak (0..1 dari tinggi),
+ * null = figur lain atau bahunya sudah utuh, jadi tidak ditambah apa pun.
+ */
+function sleeveShift(video: HTMLVideoElement, width: number, height: number): number | null {
+  if (Math.abs(width / height / SLEEVES.ratio - 1) > 0.04) return null;
+  const W = 60;
+  const H = 100;
+  const c = document.createElement("canvas");
+  c.width = W;
+  c.height = H * 2;
+  const ctx = c.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return null;
+  ctx.drawImage(video, 0, 0, W, H * 2);
+  const { data } = ctx.getImageData(0, 0, W, H * 2);
+  const at = (x: number, y: number) => data.subarray((y * W + x) * 4, (y * W + x) * 4 + 3);
+  const side = (x: number, shoulder: number) => {
+    let y = 30; // di bawah headset
+    while (y < H && at(x, H + y)[1] < 128) y++;
+    // Kain jas biru tua sampai ke tepi rekaman
+    const navy = [62, 75, 90].filter((r) => {
+      const [red, green, blue] = at(x, r);
+      return red + green + blue < 240 && blue >= red && at(x, H + r)[1] > 128;
+    }).length;
+    return navy >= 2 ? y / H - shoulder : NaN;
+  };
+  const left = side(Math.round(W * 0.1), SLEEVES.left);
+  const right = side(Math.round(W * 0.9), SLEEVES.right);
+  const shift = (left + right) / 2;
+  return Math.abs(left) < 0.05 && Math.abs(right) < 0.05 ? (Math.abs(shift) < 0.012 ? 0 : shift) : null;
+}
+
 export function VideoFigure({ videoRef, width, height, keyed, onReady }: { videoRef: RefObject<HTMLVideoElement | null>; width: number; height: number; keyed: boolean; /** Gambar pertama sudah tampil. */ onReady: () => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const ready = useRef(onReady);
+  const measured = useRef(false);
+  const [shift, setShift] = useState<number | null>(null);
   useEffect(() => {
     ready.current = onReady;
   }, [onReady]);
@@ -77,6 +113,14 @@ export function VideoFigure({ videoRef, width, height, keyed, onReady }: { video
           paint(video);
         } catch {
           return; // bingkai belum bisa dibaca, coba lagi pada bingkai berikutnya
+        }
+        if (!measured.current) {
+          measured.current = true;
+          try {
+            setShift(sleeveShift(video, width, height));
+          } catch {
+            /* gambar tidak bisa dibaca: figur tampil apa adanya */
+          }
         }
       }
       ready.current();
@@ -117,7 +161,16 @@ export function VideoFigure({ videoRef, width, height, keyed, onReady }: { video
       canvas?.removeEventListener("webglcontextlost", lost);
       canvas?.removeEventListener("webglcontextrestored", restored);
     };
-  }, [videoRef, height, keyed]);
+  }, [videoRef, width, height, keyed]);
 
-  return keyed ? <canvas ref={canvasRef} width={width} height={height} aria-hidden data-testid="explainer-video-canvas" /> : null;
+  if (!keyed) return null;
+  return (
+    <>
+      {shift !== null && (
+        // eslint-disable-next-line @next/next/no-img-element -- lapisan statis /public di belakang kanvas
+        <img src={SLEEVES.src} alt="" aria-hidden className="exp-sleeves" style={{ top: `${(shift * 100).toFixed(2)}%` }} data-testid="explainer-sleeves" />
+      )}
+      <canvas ref={canvasRef} width={width} height={height} aria-hidden data-testid="explainer-video-canvas" />
+    </>
+  );
 }

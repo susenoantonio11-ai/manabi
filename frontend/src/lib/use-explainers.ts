@@ -1,0 +1,103 @@
+"use client";
+
+/**
+ * Isi pembahasan materi yang sedang dibuka: naskah bersuara dan video avatar yang sudah disetujui. Dimuat SEKALI di
+ * ruang kelas dan dipakai bersama oleh tab Pembahasan dan Smartboard, supaya isinya selalu sama (docs/66).
+ */
+import { useEffect, useState } from "react";
+import { z } from "zod";
+import { api } from "@/lib/api";
+import { explainerListSchema, type ExplainLang, type Explainer, type ExplainTarget } from "@/lib/explainers";
+import { explainerVideoListSchema, type ExplainerVideo } from "@/lib/explainer-videos";
+
+const PREF_KEY = "manabi.explainer.pref";
+/** Jarak pengecekan narasi baru. Hanya penanda versi yang dibaca, naskah diunduh bila versinya berubah. */
+const CHECK_MS = 8000;
+const versionSchema = z.object({ version: z.string() });
+
+/** video = video avatar yang diunggah guru (docs/65), voice = papan dengan suara server. */
+export type ExplainView = "video" | "voice";
+export type ExplainPref = { lang: ExplainLang; speed: number; cc: boolean; view: ExplainView };
+
+export function readPref(): Partial<ExplainPref> {
+  try {
+    return JSON.parse(window.localStorage.getItem(PREF_KEY) ?? "{}") as Partial<ExplainPref>;
+  } catch {
+    return {};
+  }
+}
+
+export function savePref(p: Partial<ExplainPref>) {
+  try {
+    window.localStorage.setItem(PREF_KEY, JSON.stringify({ ...readPref(), ...p }));
+  } catch {
+    /* abaikan */
+  }
+}
+
+export type Explained =
+  | { state: "locked" | "none" | "loading" | "failed" }
+  | { state: "ready"; key: string; scripts: Explainer[]; videos: ExplainerVideo[] };
+
+/** Tampilan yang dipakai siswa: video bila ada, kecuali siswa memilih papan bersuara. */
+export function pickView({ scripts, videos }: { scripts: Explainer[]; videos: ExplainerVideo[] }, pref: Partial<ExplainPref>) {
+  const video: ExplainerVideo | undefined = videos.find((v) => v.lang === pref.lang) ?? videos[0];
+  const view: ExplainView = !video ? "voice" : !scripts.length ? "video" : (pref.view ?? "video");
+  return { video, view };
+}
+
+export function useExplainers(target: ExplainTarget | null): Explained {
+  const query = (target?.keys ?? []).map((x) => `key=${encodeURIComponent(x)}`).join("&");
+  const [data, setData] = useState<{ query: string; list: Explainer[] | null; videos: ExplainerVideo[] } | null>(null);
+  const locked = !!target?.locked;
+  useEffect(() => {
+    if (!query || locked) return;
+    let alive = true;
+    let seen: string | null = null;
+    let busy = false;
+    const version = () => api(`/study/explainers/version?${query}`, versionSchema).then((v) => v.version);
+    const load = () =>
+      Promise.all([api(`/study/explainers?${query}`, explainerListSchema), api(`/study/explainers/videos?${query}`, explainerVideoListSchema)]).then(
+        ([list, videos]) => alive && setData({ query, list, videos }),
+      );
+    // Versi dibaca sebelum naskah: perubahan di antaranya tetap terdeteksi pada pengecekan berikutnya
+    void version()
+      .then((v) => (seen = v))
+      .catch(() => undefined)
+      .then(load)
+      .catch(() => alive && setData({ query, list: null, videos: [] }));
+    // Narasi yang disimpan atau disetujui admin langsung muncul tanpa memuat ulang halaman
+    const check = async () => {
+      if (busy || document.hidden) return;
+      busy = true;
+      try {
+        const v = await version();
+        if (alive && v !== seen) {
+          await load();
+          seen = v;
+        }
+      } catch {
+        /* jaringan putus: naskah yang ada tetap diputar */
+      } finally {
+        busy = false;
+      }
+    };
+    const id = window.setInterval(check, CHECK_MS);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      alive = false;
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [query, locked]);
+
+  if (locked) return { state: "locked" };
+  if (!query) return { state: "none" };
+  if (data?.query !== query) return { state: "loading" };
+  if (!data.list) return { state: "failed" };
+  const { list, videos } = data;
+  // Kunci materi pertama yang punya naskah atau video
+  const key = target!.keys.find((x) => list.some((s) => s.key === x) || videos.some((v) => v.key === x));
+  if (!key) return { state: "none" };
+  return { state: "ready", key, scripts: list.filter((x) => x.key === key), videos: videos.filter((x) => x.key === key) };
+}

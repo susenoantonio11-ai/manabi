@@ -5533,6 +5533,7 @@
     "stateSpeaking": "Suara Sensei aktif",
     "stateOffline": "AI belum aktif",
     "tabBoard": "Smartboard",
+    "sameAsExplainer": "Isi papan ini sama dengan tab Pembahasan, tanpa avatar.",
     "tabVideo": "Video (Jitsi)",
     "tabMaterials": "Materi",
     "tabPractice": "Latihan",

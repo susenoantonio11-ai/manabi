@@ -10,8 +10,8 @@
  * docs/64: figur マナビ先生 hanya ada di papan Pembahasan), panel kanan Team Sensei/Transkrip/Peserta, Panel Pembelajaran 4 kartu yang bisa disembunyikan, toolbar bawah.
  *
  * Semua fitur nyata, tanpa klaim palsu:
- * - Papan tulis: data pelajaran aktif dari halaman kelas (mis. pola Grammar Library), atau teks Jepang materi yang
- *   sedang dibuka lewat SlideReader. Mode coret bebas = papan lokal.
+ * - Smartboard: isi yang sama dengan tab Pembahasan (docs/66). Belum ada pembahasan = data pelajaran dari halaman kelas
+ *   (mis. pola Grammar Library), atau teks Jepang materi yang sedang dibuka lewat SlideReader. Mode coret bebas = papan lokal.
  *   "Sensei, jelaskan" dan pertanyaan tertulis di Smartboard dijawab dengan tulisan saja, tidak dibacakan.
  * - Team Sensei dan mikrofon memakai AI Tutor yang sudah ada (POST /ai/tutor/messages). Mikrofon = pengenalan suara
  *   browser (Web Speech API) setelah persetujuan, jawaban dibacakan Text-to-Speech perangkat. AI mati = pesan jujur.
@@ -60,6 +60,7 @@ import {
 } from "lucide-react";
 import { FreeBoard, type VirtualFocus } from "@/components/class/ai-virtual-class";
 import { ExplainerPanel, type PlayerVoice } from "@/components/class/explainer-player";
+import { SmartBoard, boardPages } from "@/components/class/smart-board";
 import { SlideReader } from "@/components/class/slide-reader";
 import { api } from "@/lib/api";
 import { SMART_CLASSROOM } from "@/lib/brand-assets";
@@ -68,6 +69,7 @@ import type { ExplainTarget } from "@/lib/explainers";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { SenseiVoice, serverSpeaks, serverVoiceStatus, splitForVoice, suitsServerVoice, type ServerVoice, type ServerVoiceStatus } from "@/lib/sensei-voice";
 import { speechSupported } from "@/lib/speech";
+import { readPref, useExplainers } from "@/lib/use-explainers";
 
 const k = (key: string) => key as I18nKey;
 const CTX_RE = /^\[Konteks: [^\]]*\]\n/;
@@ -187,6 +189,11 @@ export function AIVirtualRoom({
   const interruptRef = useRef<(() => void) | null>(null);
   const [explaining, setExplaining] = useState(false);
   const title = lesson?.title ?? classTitle;
+  // Smartboard dan Pembahasan memakai isi yang sama (docs/66). Pilihan bahasa dan tampilan dibaca saat tab dibuka.
+  const explained = useExplainers(explain);
+  const pages = tab === "board" ? boardPages(explained, readPref(), lesson?.board ?? null, locale) : [];
+  const [page, setPage] = useState(0);
+  const at = Math.min(page, Math.max(0, pages.length - 1));
 
   const tutor = useTutor(lesson?.context ?? classTitle);
   const aiOff = tutor.status !== null && (tutor.status === "error" || !tutor.status.configured);
@@ -280,7 +287,13 @@ export function AIVirtualRoom({
 
   const readBoard = () => {
     voiceRef.current?.unlock();
-    const sentences = lesson?.board ? [lesson.board.heading, ...lesson.board.examples.map((e) => e.ja)] : lessonText.split("\n").filter(Boolean).slice(0, 8);
+    const page = pages[at];
+    if (page) {
+      if (!page.text) return;
+      add("sensei", page.text);
+      return void speak(page.text, SPEECH_LANGS.find((l) => l.code.startsWith(page.lang))!.code);
+    }
+    const sentences = lessonText.split("\n").filter(Boolean).slice(0, 8);
     if (!sentences.length) return;
     sentences.forEach((s) => add("sensei", s));
     void speak(sentences.map((x) => (/[。！？!?]$/.test(x) ? x : `${x}。`)).join(""), "ja-JP");
@@ -313,7 +326,7 @@ export function AIVirtualRoom({
     void ask(
       lesson?.board
         ? t(k("virtualClass.explainPrompt"), { p: lesson.board.heading })
-        : t(k("virtualClass.explainPromptText"), { p: lessonText.split("\n").slice(0, 4).join(" / ") }),
+        : t(k("virtualClass.explainPromptText"), { p: pages[at]?.text || lessonText.split("\n").slice(0, 4).join(" / ") }),
       false,
       true,
     );
@@ -446,52 +459,23 @@ export function AIVirtualRoom({
       </div>
       {boardMode === "draw" ? (
         <FreeBoard />
-      ) : lesson?.board ? (
-        <div className="avr-chalk" lang="ja">
-          <h3 className="avr-chalk-title">
-            文法：<em>{lesson.board.heading}</em>
-            {lesson.board.reading && <span>（{lesson.board.reading}）</span>}
-          </h3>
-          <dl className="avr-chalk-rows">
-            <dt>意味</dt>
-            <dd lang={locale}>{lesson.board.meaning}</dd>
-            {lesson.board.formation && (
-              <>
-                <dt>接続</dt>
-                <dd>{lesson.board.formation}</dd>
-              </>
-            )}
-          </dl>
-          <hr />
-          {lesson.board.examples.length ? (
-            <div className="avr-chalk-ex">
-              <span className="avr-chalk-tag">例文</span>
-              <ol>
-                {lesson.board.examples.slice(0, 3).map((ex, i) => (
-                  <li key={i}>
-                    <p>
-                      {ex.tokens?.length
-                        ? ex.tokens.map((tk, j) =>
-                            tk.r ? (
-                              <ruby key={j}>
-                                {tk.s}
-                                <rt>{tk.r}</rt>
-                              </ruby>
-                            ) : (
-                              <span key={j}>{tk.s}</span>
-                            ),
-                          )
-                        : ex.ja}
-                    </p>
-                    {ex.tr && <small lang={locale}>→ {ex.tr}</small>}
-                  </li>
-                ))}
-              </ol>
-            </div>
-          ) : (
-            <p className="avr-chalk-empty" lang={locale}>{t(k("virtualClass.noExamples"))}</p>
-          )}
-        </div>
+      ) : pages.length ? (
+        <SmartBoard
+          pages={pages}
+          index={at}
+          onPick={setPage}
+          note={
+            explained.state === "ready" ? (
+              <p className="avc-note" data-testid="smart-board-note">
+                {t(k("virtualClass.sameAsExplainer"))}
+              </p>
+            ) : lesson?.board && !lesson.board.examples.length ? (
+              <p className="avc-note">{t(k("virtualClass.noExamples"))}</p>
+            ) : null
+          }
+        />
+      ) : explained.state === "loading" ? (
+        <p className="avr-empty">{t(k("explainer.loading"))}</p>
       ) : lessonText ? (
         <div className="avc-chalk">
           <SlideReader text={lessonText} />
@@ -504,7 +488,7 @@ export function AIVirtualRoom({
 
   const content: Record<MainTab, ReactNode> = {
     board,
-    explain: <ExplainerPanel target={explain} sound={explainerSound} full={full} onFull={toggleFull} />,
+    explain: <ExplainerPanel explained={explained} sound={explainerSound} full={full} onFull={toggleFull} />,
     video: (
       <div className="avr-empty avr-video" data-testid="virtual-video">
         <VideoOff className="size-8" aria-hidden />
