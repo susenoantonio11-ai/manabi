@@ -154,11 +154,11 @@ export function ClassShell({
   // Dari dashboard: buka isi kelas dulu, lalu ruang Smart Classroom dibuka setelah materinya terpasang di halaman.
   const pendingFocus = useRef<VirtualFocus | null>(null);
   const cameFromDashboard = useRef(false);
-  const enterFromDashboard = (focus: VirtualFocus | null) => {
+  const enterFromDashboard = (focus: VirtualFocus | null, params?: Record<string, string>) => {
     exitVirtual();
     pendingFocus.current = focus;
     cameFromDashboard.current = true;
-    openClass(dashboard?.enterParams);
+    openClass(params ?? dashboard?.enterParams);
   };
   useEffect(() => {
     if (onDashboard || !pendingFocus.current) return;
@@ -321,7 +321,7 @@ export function ClassShell({
           </aside>
         )}
 
-        {onDashboard ? <ClassDashboard data={dashboard} onEnter={(focus) => enterFromDashboard(focus ?? "board")} /> : (
+        {onDashboard ? <ClassDashboard data={dashboard} onEnter={enterFromDashboard} /> : (
         <section className="mcl-card mcl-lesson">
           <div className="mcl-toolbar">
             {hidden && roadmap && (

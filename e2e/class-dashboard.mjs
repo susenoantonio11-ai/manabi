@@ -94,7 +94,8 @@ for (const width of [1440, 390]) {
         const [a, b, c] = getComputedStyle(n).color.match(/\d+/g).map(Number);
         return a > 150 && b < 110 && c < 110;
       }).length;
-      const cut = [...document.querySelectorAll(".cdb *")].filter((n) => n.scrollWidth > n.clientWidth + 1 && n.clientWidth > 0 && getComputedStyle(n).display !== "inline").length;
+      // .sr-only memang 1 px (hanya untuk pembaca layar), jadi bukan teks terpotong.
+      const cut = [...document.querySelectorAll(".cdb *:not(.sr-only)")].filter((n) => n.scrollWidth > n.clientWidth + 1 && n.clientWidth > 0 && getComputedStyle(n).display !== "inline").length;
       return { over, red, cut };
     });
     ok(r.over <= 0 && r.red === 0 && r.cut === 0, `${path} (${width}px) rapi, tanpa teks merah ${r.over > 0 || r.red || r.cut ? JSON.stringify(r) : ""}`);
