@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-EXPLAINER_PROMPT_VERSION = "explainer-v2"
+EXPLAINER_PROMPT_VERSION = "explainer-v3"
 SceneKind = Literal["intro", "pattern", "example", "compare", "points", "question", "arrange", "answer", "summary"]
 
 
@@ -60,7 +60,7 @@ Isi:
   points dengan isi yang mirip, gabungkan. Hanya summary yang boleh mengulang, dengan kata yang lebih singkat.
 - Ikuti rumus di materi apa adanya: bagian dalam kurung berarti boleh ada boleh tidak, dan katakan begitu secara
   konsisten di semua bahasa dan semua adegan.
-- Pada example, jangan hanya membacakan arti. Tunjukkan bagian kalimat yang memakai pola dan apa yang ditekankan.
+- Pada example, bacakan kalimatnya utuh lalu artinya, kemudian tunjukkan bagian kalimat yang memakai pola dan apa yang ditekankan.
 - Pada points dan summary, ucapan harus benar-benar menjelaskan butirnya, bukan sekadar "ini poin pentingnya".
 - Bila ada SOAL, soal WAJIB dibahas. Jelaskan petunjuk di kalimat soal, bukan hanya menyebut nomor kunci.
 
@@ -69,7 +69,7 @@ Gaya ucapan:
 - Sebut kata dan kalimat Jepang dengan huruf Jepang, tanpa romaji. Kutipan harus sama persis dengan materi.
 - Versi ja: bahasa guru yang sopan (です・ます) dan alami, kalimat pendek, sesuai level materi. Tulis dengan ejaan
   Jepang normal: pakai kanji seperti biasa, JANGAN ditulis serba hiragana, dan JANGAN memberi spasi antar kata.
-  Sistem sudah menambahkan furigana sendiri.
+  Jangan mencampur kata Inggris atau Indonesia (tulis 硬い表現, bukan "formalな表現"). Sistem menambahkan furigana.
 - Versi en: periksa tata bahasanya, jangan ada kata ganda seperti "is is".
 - Jangan membacakan simbol seperti +, /, ～, ★. Untuk ★ sebut "tanda bintang", 「星のところ」, "the star".
 - Tanpa tanda pisah panjang (em dash), tanpa titik koma, tanpa markdown, tanpa emoji."""
