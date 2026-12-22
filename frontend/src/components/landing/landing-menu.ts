@@ -25,12 +25,10 @@ export const LANDING_MENU: NavItem[] = [
       { href: "/practice/choukai", key: "choukai" },
     ],
   },
-  { key: "exam", href: "/#simulasi" },
+  { key: "exam", href: "/exam" },
   {
     key: "features",
     children: [
-      { href: "/mock-exam", key: "mock" },
-      { href: "/exam", key: "examClass" },
       { href: "/planner", key: "planner" },
       { href: "/analytics", key: "analytics" },
       { href: "/tutor", key: "tutor" },
@@ -40,4 +38,5 @@ export const LANDING_MENU: NavItem[] = [
   { key: "community", href: "/#testimoni" },
 ];
 
-export const ALL_LINKS: NavLink[] = LANDING_MENU.flatMap((m) => m.children ?? []);
+/** Semua tujuan untuk pencarian header, termasuk Exam Simulation yang tidak punya submenu. */
+export const ALL_LINKS: NavLink[] = [...LANDING_MENU.flatMap((m) => m.children ?? []), { href: "/exam", key: "examRoom" }];

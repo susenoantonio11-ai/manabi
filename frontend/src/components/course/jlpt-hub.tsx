@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { ClassBackButton } from "@/components/class/class-shell";
 import { useAuth } from "@/components/auth/auth-provider";
+import { examSetupHref } from "@/lib/exam-room";
 import { ApiError, api } from "@/lib/api";
 import { MANABI_SENSEI } from "@/lib/brand-assets";
 import { INTL_LOCALE, useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
@@ -64,7 +65,7 @@ function moduleHref(key: string, level: number) {
     case "choukai":
       return `/course/jlpt/choukai?level=${level}`;
     default:
-      return `/mock-exam?level=${level}`;
+      return examSetupHref("jlpt", { level });
   }
 }
 

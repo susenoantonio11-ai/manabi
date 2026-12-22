@@ -1,6 +1,6 @@
 import type { Category } from "@/lib/schemas";
 
-/** Mode latihan cepat. Mode Ujian ada di /exam, Mock Exam di /mock-exam. */
+/** Mode latihan cepat. Ujian (simulasi JLPT/JFT, Class Exam, Quiz) ada di Smart Exam Room, /exam. */
 export const START_MODES = ["learning", "random", "review", "bookmark"] as const;
 export type StartMode = (typeof START_MODES)[number];
 export const isStartMode = (m: string): m is StartMode => (START_MODES as readonly string[]).includes(m);

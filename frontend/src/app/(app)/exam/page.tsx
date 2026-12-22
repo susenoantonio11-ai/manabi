@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { PracticeCenter } from "@/components/practice/practice-center";
+import { ExamRoom } from "@/components/exam/exam-room";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export const metadata: Metadata = { title: "Exam Center" };
+export const metadata: Metadata = { title: "Smart Exam Room" };
 
-/** Exam Center: latihan mode Ujian. */
+/** Exam Simulation: halaman utama ujian (docs/72). */
 export default function Page() {
   return (
     <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-      <PracticeCenter />
+      <ExamRoom />
     </Suspense>
   );
 }

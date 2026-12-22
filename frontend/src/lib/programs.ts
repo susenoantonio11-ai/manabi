@@ -88,7 +88,7 @@ export const PROGRAM_TEXT: Record<Locale, Record<ProgramSlug, ProgramText>> = {
     jlpt: {
       name: COURSE_LABEL_JLPT,
       body: "Program komprehensif untuk persiapan ujian JLPT N5 sampai N1.",
-      scope: ["Hub persiapan dengan target level dan tanggal ujian pilihan Anda", "Latihan kosakata, kanji, tata bahasa, membaca, dan menyimak", "Mock Exam dan Exam Center untuk simulasi"],
+      scope: ["Hub persiapan dengan target level dan tanggal ujian pilihan Anda", "Latihan kosakata, kanji, tata bahasa, membaca, dan menyimak", "Smart Exam Room untuk ujian simulasi"],
     },
     daily: {
       name: "Japanese for Daily Life",
@@ -115,7 +115,7 @@ export const PROGRAM_TEXT: Record<Locale, Record<ProgramSlug, ProgramText>> = {
     jlpt: {
       name: COURSE_LABEL_JLPT,
       body: "A complete program to prepare for the JLPT, N5 to N1.",
-      scope: ["Preparation hub with your target level and chosen exam date", "Vocabulary, kanji, grammar, reading, and listening practice", "Mock Exam and Exam Center simulations"],
+      scope: ["Preparation hub with your target level and chosen exam date", "Vocabulary, kanji, grammar, reading, and listening practice", "Simulation exams in the Smart Exam Room"],
     },
     daily: {
       name: "Japanese for Daily Life",
@@ -142,7 +142,7 @@ export const PROGRAM_TEXT: Record<Locale, Record<ProgramSlug, ProgramText>> = {
     jlpt: {
       name: COURSE_LABEL_JLPT_JA,
       body: "N5〜N1の試験対策を総合的に学ぶプログラム。",
-      scope: ["目標レベルと受験日を設定できる対策ハブ", "語彙・漢字・文法・読解・聴解の練習", "模擬試験とExam Center"],
+      scope: ["目標レベルと受験日を設定できる対策ハブ", "語彙・漢字・文法・読解・聴解の練習", "Smart Exam Roomでの模擬試験"],
     },
     daily: {
       name: "Japanese for Daily Life",

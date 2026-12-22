@@ -198,7 +198,7 @@ export function SessionPlayer() {
   if (!s || !item) return <Skeleton className="h-96 w-full" />;
 
   const closed = s.status !== "in_progress";
-  const backHref = s.mode === "mock" ? "/mock-exam" : s.mode === "exam" ? "/exam" : "/course";
+  const backHref = s.mode === "mock" || s.mode === "exam" ? "/exam" : "/course";
 
   return (
     <>

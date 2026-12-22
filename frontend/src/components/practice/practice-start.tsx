@@ -3,7 +3,7 @@
 /**
  * Pembuka sesi latihan (/practice/start?mode=review|random|bookmark|learning&category=&level=&count=).
  * Menggantikan Learning Center lama (dihapus, user 2026-12-22) sebagai tujuan tautan "Mulai review" dari Jadwal Belajar,
- * Analitik, notifikasi, dan Exam Center: sesi dibuat lewat POST /practice/sessions yang sama, lalu langsung dibuka.
+ * Analitik, notifikasi, dan Smart Exam Room: sesi dibuat lewat POST /practice/sessions yang sama, lalu langsung dibuka.
  * Tidak ada soal yang cocok = pesan jujur, bukan sesi kosong.
  */
 import Link from "next/link";

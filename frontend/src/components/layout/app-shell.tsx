@@ -86,8 +86,6 @@ const MODULE_BANNERS: ModuleBanner[] = [
   { path: "/cards", exact: true, eyebrow: "MANABI STUDIO", title: "hero.cards.title", titleJaKey: "hero.cards.sub", subtitle: "hero.cards.desc" },
   { path: "/practice/choukai", exact: true, eyebrow: "MANABI STUDIO", title: "nav.item.choukai", titleJa: "聴解", subtitle: "choukaiEco.bannerSub" },
   { path: "/practice/choukai/learning", exact: true, eyebrow: "MANABI STUDIO", title: "choukaiEco.learnTitle", titleJa: "聴解", subtitle: "ckl.bannerSub" },
-  { path: "/exam", exact: true, eyebrow: "ASSESSMENT", title: "practice.examTitle", titleJaKey: "practice.examTitleJa", subtitle: "practice.examSubtitle" },
-  { path: "/mock-exam", exact: true, eyebrow: "ASSESSMENT", title: "mock.title", titleJaKey: "mock.titleJa", subtitle: "mock.subtitle" },
   { path: "/planner", exact: true, eyebrow: "ACADEMIC", title: "planner.title", titleJaKey: "planner.titleJa", subtitle: "planner.subtitle" },
   { path: "/analytics", exact: true, eyebrow: "ACADEMIC", title: "analytics.title", titleJaKey: "analytics.titleJa", subtitle: "analytics.subtitle" },
   { path: "/tutor", exact: true, eyebrow: "TSUNAGU", title: "tutor.title", titleJaKey: "tutor.titleJa", subtitle: "tutor.subtitle" },

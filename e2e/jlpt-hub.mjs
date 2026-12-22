@@ -19,10 +19,10 @@ const page = await ctx.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
 await page.goto(`${B}/login`);
-await page.fill("#email", EMAIL);
+await page.fill("#identifier", EMAIL);
 await page.fill("#password", PASSWORD);
 await page.click("button[type=submit]");
-await page.waitForURL((u) => u.pathname === "/");
+await page.waitForURL((u) => u.pathname !== "/login");
 
 await page.goto(`${B}/course`);
 await page.click("[data-testid=course-open-jlpt]:visible");
@@ -84,7 +84,7 @@ const red = await page.evaluate(() => {
 });
 ok(red.length === 0, `tanpa teks merah ${red.join(" | ")}`);
 await page.click("[data-testid=jlpt-module-mock]");
-await page.waitForURL(/\/mock-exam\?level=4/);
+await page.waitForURL(/\/exam\?.*type=jlpt.*level=4/);
 ok(true, "Mock Exam terbuka dengan level");
 if (SHOTS) {
   await page.goto(`${B}/course/jlpt?level=2`);

@@ -12,6 +12,7 @@ import { useEffect, useState } from "react";
 import { ArrowRight, BookOpen, CalendarDays, CircleCheck, ClipboardCheck, Clock3, Layers, PlayCircle, Target } from "lucide-react";
 import { ClassBackButton } from "@/components/class/class-shell";
 import { useAuth } from "@/components/auth/auth-provider";
+import { examSetupHref } from "@/lib/exam-room";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { JFT_CLASSES, JFT_TOTAL_LESSONS, classLessons, jftClass, pick } from "@/lib/jft-curriculum";
 import { useJftProgress } from "./jft-progress";
@@ -125,7 +126,7 @@ export function JftCourse() {
           <div>
             <h3>JFT Mock Examination</h3>
             <p>{t(k("jft.mockDesc"))}</p>
-            <Link href="/mock-exam" className="mcl-primary-btn" data-testid="jft-mock">
+            <Link href={examSetupHref("jft")} className="mcl-primary-btn" data-testid="jft-mock">
               {t(k("jft.mockStart"))} <ArrowRight className="size-4" aria-hidden />
             </Link>
           </div>

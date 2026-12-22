@@ -4,7 +4,7 @@ import uuid
 
 from sqlalchemy import func, select
 
-from app.models import AuditLog, LearningMaterial, Question
+from app.models import AuditLog, ExamSession, LearningMaterial, Question
 from app.models.question_bank import (
     QuestionBankRecord,
     QuestionBankRevision,
@@ -225,6 +225,29 @@ def test_learning_materials_catalog_respects_selected_categories(client, mock_ai
         r = client.post(f"{LM}/session", json={"level": 2, "categories": [missing[0]]})
         assert r.status_code == 422
     assert client.post(f"{LM}/session", json={"level": 2, "categories": []}).status_code == 422
+
+
+def test_jft_simulation_is_timed_and_hides_answers_until_submitted(client, mock_ai, db):
+    _admin(client)
+    mid, rid, _ = _saved_item(client, level=2)
+    client.post(f"{QB}/transfers", json={"record_ids": [rid], "destination": "learning_material",
+                                         "idempotency_key": _key()})
+    _learner(client)
+    cats = [c for c, n in client.get(f"{LM}/catalog", params={"level": 2}).json()["categories"].items() if n]
+    body = {"level": 2, "categories": cats, "material_ids": [mid], "mode": "exam", "exam_type": "jft",
+            "time_limit_minutes": 30}
+    s = client.post(f"{LM}/session", json=body)
+    assert s.status_code == 200, s.text
+    assert s.json()["resumed"] is False
+    row = db.get(ExamSession, uuid.UUID(s.json()["session_id"]))
+    assert row.mode.value == "exam" and row.time_limit_seconds == 30 * 60
+    assert row.config["source"] == "jft" and row.config["title"] == "JFT Simulation"
+    view = client.get(f"/api/v1/practice/sessions/{row.id}")
+    assert view.status_code == 200
+    for item in view.json()["items"]:
+        assert not item.get("feedback")
+        assert all("is_correct" not in o for o in item["options"])
+    assert client.post(f"{LM}/session", json={**body, "time_limit_minutes": 0}).status_code == 422
 
 
 def test_backfill_keeps_previously_published_materials_visible(client, mock_ai, db):
