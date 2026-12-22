@@ -1,0 +1,280 @@
+/*
+ * MANABI Smart Classroom — Sensei Avatar Layout
+ * Avatar positioning is relative to the inner green board.
+ * Replace the placeholder image path in index.html with the approved
+ * transparent Manabi Sensei asset.
+ */
+
+* {
+  box-sizing: border-box;
+}
+
+:root {
+  --board-green: #174b3b;
+  --board-green-dark: #123e32;
+  --teak-light: #d2a06a;
+  --teak-main: #a66b36;
+  --teak-dark: #75451f;
+  --chalk-white: #f5f1e6;
+  --chalk-yellow: #e8d16a;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  padding: 24px;
+  background: #fff;
+  font-family: Arial, "Noto Sans JP", sans-serif;
+}
+
+.classroom-container {
+  width: 100%;
+  max-width: 1500px;
+  margin-inline: auto;
+}
+
+/* Outer polished teak frame */
+.manabi-board-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 6.2;
+  min-height: 360px;
+  padding: 12px;
+  overflow: hidden;
+  border: 1px solid #875426;
+  border-radius: 9px;
+  background:
+    repeating-linear-gradient(
+      3deg,
+      transparent 0 5px,
+      rgba(255,255,255,.07) 6px,
+      transparent 8px,
+      rgba(65,32,12,.07) 11px
+    ),
+    linear-gradient(
+      135deg,
+      #d9aa72 0%,
+      #a66b36 45%,
+      #c28b50 100%
+    );
+  box-shadow:
+    inset 0 2px 4px rgba(255,255,255,.3),
+    inset 0 -3px 5px rgba(45,22,8,.25),
+    0 5px 15px rgba(0,0,0,.13);
+}
+
+/* Inner green chalkboard */
+.manabi-board {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border: 3px solid #70451f;
+  background-color: var(--board-green);
+  background-image:
+    radial-gradient(
+      ellipse at 20% 30%,
+      rgba(255,255,255,.045),
+      transparent 38%
+    ),
+    radial-gradient(
+      ellipse at 75% 65%,
+      rgba(0,0,0,.09),
+      transparent 45%
+    ),
+    repeating-linear-gradient(
+      2deg,
+      rgba(255,255,255,.012) 0 1px,
+      transparent 2px 4px,
+      rgba(0,0,0,.012) 5px
+    );
+  box-shadow:
+    inset 0 4px 12px rgba(0,0,0,.18),
+    inset 0 -3px 8px rgba(0,0,0,.12);
+}
+
+/* Left-side lesson text */
+.board-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  width: 70%;
+  height: 100%;
+  min-width: 0;
+  padding: 4% 3.5% 4% 4%;
+  color: var(--chalk-white);
+}
+
+.board-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 20px;
+  padding: 8px 20px;
+  color: var(--chalk-yellow);
+  border: 2px solid var(--chalk-yellow);
+  border-radius: 9px;
+  font-size: clamp(14px, 1.4vw, 20px);
+  font-weight: 700;
+}
+
+.board-heading {
+  max-width: 100%;
+  margin: 0;
+  color: var(--chalk-white);
+  font-size: clamp(22px, 2.5vw, 38px);
+  line-height: 1.65;
+  font-weight: 700;
+  letter-spacing: .025em;
+  overflow-wrap: anywhere;
+}
+
+.board-example {
+  max-width: 100%;
+  margin-top: 12px;
+  color: var(--chalk-white);
+  font-size: clamp(16px, 1.8vw, 27px);
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+.board-example p {
+  margin: 0;
+}
+
+.board-example strong {
+  color: var(--chalk-yellow);
+}
+
+/* Right-side avatar stage */
+.sensei-container {
+  position: absolute;
+  z-index: 3;
+  right: 2.5%;
+  bottom: 0;
+  width: 27%;
+  height: 83%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.sensei-avatar {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  filter: drop-shadow(0 4px 5px rgba(0,0,0,.18));
+}
+
+/* Teak chalk tray */
+.board-tray {
+  position: absolute;
+  z-index: 4;
+  left: 12px;
+  right: 12px;
+  bottom: 0;
+  height: 15px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 18px;
+  border-top: 2px solid #e0b17a;
+  background: linear-gradient(180deg, #d49a5c, #a66b36 55%, #75451f);
+  box-shadow: 0 3px 5px rgba(0,0,0,.2);
+}
+
+.chalk {
+  width: 42px;
+  height: 7px;
+  border-radius: 5px;
+  transform: translateY(-5px);
+  box-shadow: 0 1px 2px rgba(0,0,0,.25);
+}
+
+.chalk-white { background: #f1eee4; }
+.chalk-yellow { background: #e8d16a; }
+.chalk-pink { background: #d98b9b; }
+
+.chalk-eraser {
+  width: 58px;
+  height: 12px;
+  transform: translateY(-6px);
+  border-radius: 3px;
+  background: linear-gradient(
+    180deg,
+    #d5a16a 0%,
+    #a66b36 65%,
+    #282522 66%,
+    #282522 100%
+  );
+  box-shadow: 0 2px 3px rgba(0,0,0,.3);
+}
+
+/* Tablet */
+@media (max-width: 900px) {
+  .manabi-board-frame {
+    aspect-ratio: 16 / 8;
+    min-height: 320px;
+  }
+
+  .board-content {
+    width: 68%;
+    padding: 24px;
+  }
+
+  .sensei-container {
+    width: 30%;
+    height: 82%;
+    right: 1.5%;
+  }
+}
+
+/* Mobile: text first, avatar below */
+@media (max-width: 600px) {
+  body { padding: 10px; }
+
+  .manabi-board-frame {
+    aspect-ratio: 4 / 5;
+    min-height: 480px;
+    padding: 9px;
+  }
+
+  .board-content {
+    width: 100%;
+    height: 58%;
+    padding: 20px;
+  }
+
+  .board-label {
+    margin-bottom: 12px;
+  }
+
+  .board-heading { font-size: 22px; }
+  .board-example { font-size: 15px; }
+
+  .sensei-container {
+    width: 65%;
+    height: 43%;
+    right: 0;
+    bottom: 0;
+  }
+
+  .board-tray {
+    left: 9px;
+    right: 9px;
+  }
+}

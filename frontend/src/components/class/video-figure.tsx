@@ -55,6 +55,41 @@ function painter(canvas: HTMLCanvasElement, height: number) {
   };
 }
 
+/** Kotak badan yang terlihat (0..1 dari bingkai video) dan lebar : tinggi-nya. */
+type Body = { top: number; bottom: number; center: number; aspect: number };
+
+/**
+ * Sebagian rekaman menyisakan ruang kosong di bawah atau di atas badan, sehingga figurnya tampak kecil dan melayang.
+ * Kotak badan dibaca dari topeng bingkai pertama, lalu video diperbesar dan digeser sampai badannya pas di panggung.
+ */
+function bodyBox(video: HTMLVideoElement, width: number, height: number): Body | null {
+  const W = 120;
+  const H = 480;
+  const c = document.createElement("canvas");
+  c.width = W;
+  c.height = H * 2;
+  const ctx = c.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return null;
+  ctx.drawImage(video, 0, 0, W, H * 2);
+  const { data } = ctx.getImageData(0, H, W, H);
+  const rows = new Array<number>(H).fill(0);
+  const cols = new Array<number>(W).fill(0);
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++)
+      if (data[(y * W + x) * 4 + 1] > 128) {
+        rows[y]++;
+        cols[x]++;
+      }
+  const top = rows.findIndex((n) => n > W * 0.04);
+  const last = rows.findLastIndex((n) => n > W * 0.2);
+  const left = cols.findIndex((n) => n > H * 0.02);
+  const right = cols.findLastIndex((n) => n > H * 0.02) + 1;
+  if (top < 0 || last - top < H * 0.3 || right <= left) return null;
+  // Satu baris terakhir dilepas supaya tidak ada celah antara badan dan bingkai kayu
+  const bottom = last / H;
+  return { top: top / H, bottom, center: (left + right) / 2 / W, aspect: (((right - left) / W) * width) / ((bottom - top / H) * height) };
+}
+
 /**
  * Rekaman tegak memotong bahu dan lengan di tepi gambar. Bila figurnya memang マナビ先生 dengan posisi standar itu,
  * bahu dan lengan dilengkapi dari gambar resmi yang sama, di belakang video. Hasil = geseran tegak (0..1 dari tinggi),
@@ -93,6 +128,7 @@ export function VideoFigure({ videoRef, width, height, keyed, onReady }: { video
   const ready = useRef(onReady);
   const measured = useRef(false);
   const [shift, setShift] = useState<number | null>(null);
+  const [body, setBody] = useState<Body | null>(null);
   useEffect(() => {
     ready.current = onReady;
   }, [onReady]);
@@ -117,7 +153,11 @@ export function VideoFigure({ videoRef, width, height, keyed, onReady }: { video
         if (!measured.current) {
           measured.current = true;
           try {
-            setShift(sleeveShift(video, width, height));
+            const sleeves = sleeveShift(video, width, height);
+            const box = bodyBox(video, width, height);
+            setShift(sleeves);
+            // Bahu yang dilengkapi selalu simetris terhadap bingkai video
+            setBody(box && sleeves !== null ? { ...box, center: 0.5, aspect: 0.98 } : box);
           } catch {
             /* gambar tidak bisa dibaca: figur tampil apa adanya */
           }
@@ -164,13 +204,27 @@ export function VideoFigure({ videoRef, width, height, keyed, onReady }: { video
   }, [videoRef, width, height, keyed]);
 
   if (!keyed) return null;
+  const box = body ?? { top: 0, bottom: 1, center: 0.5, aspect: width / height };
+  // Tinggi badan = tinggi panggung. Badan yang sangat lebar dikecilkan supaya tidak keluar dari panggung.
+  const scale = Math.min(1, 1.05 / box.aspect) / (box.bottom - box.top);
   return (
-    <>
+    <div
+      className="exp-body"
+      style={{
+        aspectRatio: `${width} / ${height}`,
+        height: `${(scale * 100).toFixed(3)}%`,
+        bottom: `${(-(1 - box.bottom) * scale * 100).toFixed(3)}%`,
+        left: "50%",
+        transform: `translateX(${(-box.center * 100).toFixed(2)}%)`,
+      }}
+      data-testid="explainer-body"
+      data-bottom={box.bottom.toFixed(3)}
+    >
       {shift !== null && (
         // eslint-disable-next-line @next/next/no-img-element -- lapisan statis /public di belakang kanvas
         <img src={SLEEVES.src} alt="" aria-hidden className="exp-sleeves" style={{ top: `${(shift * 100).toFixed(2)}%` }} data-testid="explainer-sleeves" />
       )}
       <canvas ref={canvasRef} width={width} height={height} aria-hidden data-testid="explainer-video-canvas" />
-    </>
+    </div>
   );
 }

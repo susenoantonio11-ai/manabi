@@ -134,6 +134,7 @@ export function ExplainerVideoPlayer({
   // Papan soal: pilihan selesai tersusun sebelum bagian berikutnya. Video belum diputar = papan tampil penuh.
   const progress = started ? Math.min(1, Math.max(0, (time - scene.start) / Math.max(0.5, (until - scene.start) * 0.85))) : 1;
   const caption = x.captions[activeAt(x.captions, time)];
+  const live = shown && (started || time > 0);
   const width = x.width ?? 9;
   const height = x.height ?? 16;
   const fraction = total ? Math.min(1, (ended ? total : time) / total) : 0;
@@ -141,9 +142,10 @@ export function ExplainerVideoPlayer({
   return (
     <section className="exp" aria-label={t(k("explainer.tab"))} data-testid="explainer-video-player" data-playing={playing} data-time={time.toFixed(1)}>
       {picks && <div className="exp-picks">{picks}</div>}
-      <div className={`exp-screen is-video${x.keyed ? "" : " is-framed"}${started ? "" : " is-idle"}`}>
+      <div className={`exp-screen is-video${x.keyed ? "" : " is-framed"}${started ? "" : " is-idle"}${live ? " is-live" : ""}`}>
         <VideoBoard key={`${x.id}-${index}`} source={x.source} scene={scene} lines={lines} lang={x.lang} time={started ? time : null} progress={progress} />
-        {!shown && x.keyed && <SenseiPresenter />}
+        {/* Sebelum video diputar: figur resmi yang sama, tangan terlihat (mockup docs/68) */}
+        {x.keyed && <SenseiPresenter />}
         <div className="exp-figure" data-shown={shown}>
           <video
             ref={ref}
