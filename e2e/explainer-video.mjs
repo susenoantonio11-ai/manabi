@@ -79,7 +79,7 @@ await admin.locator("[data-testid=exv-items] button").first().click();
 await admin.waitForSelector("[data-testid=exv-review][data-status]");
 const scores = await admin.locator("[data-testid^=exv-match-]").evaluateAll((e) => e.map((x) => Number(x.dataset.score)));
 ok(scores.length === parts.length && scores.every((n) => n >= 75), `ucapan dan papan cocok di ${scores.length} bagian (${scores.join(", ")}%)`);
-await admin.waitForSelector(".exp-figure[data-shown=true]", { timeout: 30000 });
+await admin.waitForSelector(".exp-figure[data-shown=true]", { state: "attached", timeout: 30000 });
 await shot(admin, "2-tinjau-1440", "[data-testid=exv-review]");
 await shot(admin, "3-bagian-1440", "[data-testid=exv-editor]");
 // Teks papan diubah: ditolak karena berbeda dari ucapan
@@ -102,7 +102,7 @@ await anon.request.post(`${B}/api/v1/auth/register`, { data: { email: mail, pass
 const guest = await session(mail, "Password123");
 const enroll = await guest.request.post(`${B}/api/v1/programs/enroll`, { data: { program: "jlpt", full_name: "Siswa Uji", target_level: "N1", password: "Password123" } });
 const sid = JSON.stringify(await enroll.json()).match(/MNB-\d{2}-\d{5}/)[0];
-for (const [name, viewport] of [["1440", { width: 1440, height: 900 }], ["390", { width: 390, height: 844 }]]) {
+for (const [name, viewport] of [["1440", { width: 1440, height: 900 }], ["1280", { width: 1280, height: 800 }], ["1024", { width: 1024, height: 768 }], ["768", { width: 768, height: 1024 }], ["390", { width: 390, height: 844 }]]) {
   const s = await session(sid, "Password123", viewport);
   await s.goto(`${B}/grammar/learn?level=${g.jlpt_level}&point=${g.id}`);
   await s.click("[data-testid=virtual-class-enter]");
@@ -123,19 +123,27 @@ for (const [name, viewport] of [["1440", { width: 1440, height: 900 }], ["390", 
   ok(await s.locator("[data-testid=virtual-chalkboard] :is(.exp-sensei, .exp-figure)").count() === 0, `${name}: Smartboard tanpa avatar`);
   await s.click("[data-testid=virtual-tab-explain]");
   await s.waitForSelector("[data-testid=explainer-video-player]");
-  await s.waitForSelector(".exp-figure[data-shown=true]", { timeout: 30000 });
+  await s.waitForSelector(".exp-figure[data-shown=true]", { state: "attached", timeout: 30000 });
   await s.waitForTimeout(400);
   const fig = await s.evaluate(() => {
     const board = document.querySelector("[data-testid=explainer-board]");
-    const b = board.getBoundingClientRect(), f = parseFloat(getComputedStyle(board).borderTopWidth);
-    const a = document.querySelector(".exp-figure").getBoundingClientRect();
+    const b = board.getBoundingClientRect(), css = getComputedStyle(board);
+    const inner = { top: b.top + parseFloat(css.borderTopWidth), bottom: b.bottom - parseFloat(css.borderBottomWidth), left: b.left + parseFloat(css.borderLeftWidth), right: b.right - parseFloat(css.borderRightWidth) };
+    const a = document.querySelector(".exp-sensei").getBoundingClientRect();
+    const v = document.querySelector("[data-testid=explainer-body]"), vb = v.getBoundingClientRect();
     const start = document.querySelector("[data-testid=explainer-start]").getBoundingClientRect();
-    const lines = [...board.querySelectorAll(".exb-say")].map((e) => e.getBoundingClientRect());
-    return { inner: b.height - 2 * f, top: a.top - b.top - f, bottom: b.bottom - f - a.bottom, right: b.right - f - a.right, left: a.left - b.left - f, h: a.height, sleeves: !!document.querySelector("[data-testid=explainer-sleeves]"), clear: Math.max(...lines.map((l) => l.bottom)) <= start.top + 2, beside: innerWidth < 760 || Math.max(...lines.map((l) => l.right)) <= a.left };
+    const lines = [...board.querySelectorAll(".exb-say")].map((e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); });
+    const phone = innerWidth < 760, below = Math.max(...lines.map((l) => l.bottom)), beside = Math.max(...lines.map((l) => l.right));
+    return {
+      gap: +(inner.bottom - a.bottom).toFixed(1), video: +(inner.bottom - (vb.top + vb.height * Number(v.dataset.bottom))).toFixed(1), top: Math.round(a.top - inner.top), left: Math.round(a.left - inner.left), right: Math.round(inner.right - a.right),
+      tall: +(a.height / (inner.bottom - inner.top)).toFixed(2), wide: +(a.width / (inner.right - inner.left)).toFixed(2), sleeves: !!document.querySelector("[data-testid=explainer-sleeves]"),
+      clear: phone ? below <= a.top + 2 && start.right <= a.left + 40 : below <= start.top + 2 && beside <= a.left, photo: css.borderImageSource.includes("frame.webp"),
+    };
   });
-  ok(Math.abs(fig.bottom) < 1.5 && fig.top > 0 && fig.right > 8 && fig.left > 8, `${name}: figur utuh di dalam papan, menempel di bingkai bawah (${JSON.stringify(fig)})`);
+  ok(Math.abs(fig.gap) < 1.5 && Math.abs(fig.video) < 1.5 && fig.top > 0 && fig.right > 2 && fig.left > 8, `${name}: figur utuh dan berdiri di bingkai bawah (${JSON.stringify(fig)})`);
   ok(fig.sleeves, `${name}: bahu dan lengan lengkap`);
-  ok(fig.clear && fig.beside, `${name}: tulisan tidak tertutup figur atau tombol putar`);
+  ok(fig.photo, `${name}: papan memakai foto papan resmi`);
+  ok(fig.clear, `${name}: tulisan tidak tertutup figur atau tombol putar`);
   await shot(s, `4-siswa-${name}-awal`, "[data-testid=explainer-video-player]");
   await s.click("[data-testid=explainer-start]");
   await s.waitForFunction(() => Number(document.querySelector("[data-testid=explainer-video-player]").dataset.time) > 1.5, null, { timeout: 20000 });

@@ -4791,9 +4791,9 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .avc-edit label { font-size: 0.8rem; font-weight: 600; }
 .avc-edit textarea { width: 100%; padding: 0.7rem 0.8rem; border: 1px solid var(--mcl-line); border-radius: 10px; background: var(--mcl-paper); color: var(--manabi-ink); font-size: 0.95rem; line-height: 1.6; resize: vertical; }
 .avc-edit-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-.avc-chalk .srd-text { padding: 1.5rem 2rem; font-family: inherit; }
+.avc-chalk .srd-text { padding: 1.5rem 2.75rem 3.75rem; font-family: inherit; }
 .avc-chalk .srd-text :where(p, span, small, ruby, rt, li) { color: #fbfaf4; }
-.avc-chalk .srd-s.is-speaking .srd-ja { background: rgb(249 226 122 / 0.2); box-shadow: inset 0 -2px 0 #f9e27a; }
+.avc-chalk .srd-s.is-speaking .srd-ja { background: rgb(249 226 122 / 0.2); box-shadow: inset 0 -2px 0 #f7e463; }
 .avc-chalk .srd { grid-template-columns: minmax(0, 1fr); }
 .avc-chalk .srd-audio { max-width: 100%; min-width: 0; }
 .avc-chalk .srd-audio select { min-width: 0; }
@@ -4812,7 +4812,7 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 }
 @media (max-width: 760px) {
   .avc-banner { grid-template-columns: minmax(0, 1fr); gap: 0.7rem; padding: 0.8rem; background: radial-gradient(ellipse 7rem 1.6rem at 100% 0, #f6f7f8 0 98%, transparent 100%), var(--mcl-paper); }
-  .avc-chalk .srd-text { --frame: 7px; padding: 1rem; }
+  .avc-chalk .srd-text { --ft: 10px; --fb: 15px; --tools: 1.4rem; padding: 1rem 1rem 2.25rem; background-position: left 0.9rem bottom 0, 0 0, 50% 0; }
   .avc-chalk .srd-audio select[data-testid="slide-voice"] { max-width: 8.5rem; }
   .avc-banner-text h3 { font-size: 1.1rem; }
   .avc-title-icon { width: 1.5rem; height: 1.5rem; }
@@ -4875,9 +4875,11 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .avr-board-actions .avc-chip svg { color: var(--mcl-red); }
 .avc-chip:disabled { opacity: 0.5; cursor: not-allowed; }
 /* Satu papan untuk semuanya: Smartboard, Video Sensei, Papan bersuara, dan teks materi (docs/66). Bingkai kayu = border. */
-.avr-chalk, .avc-chalk .srd-text { --frame: 11px; border: var(--frame) solid transparent; border-radius: 12px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='420' preserveAspectRatio='none' viewBox='0 0 640 420'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.005 .014' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .26 0 0 0 -.11'/%3E%3C/filter%3E%3Crect width='640' height='420' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 100% 100% padding-box, radial-gradient(120% 130% at 45% 35%, #276351 0%, #1d5143 55%, #143c32 100%) padding-box, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='420'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .35' numOctaves='3' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .15 0 0 0 0 .04 1.1 0 0 0 -.38'/%3E%3C/filter%3E%3Crect width='640' height='420' filter='url(%23n)'/%3E%3C/svg%3E") border-box, linear-gradient(#d29a5f, #bd8145 45%, #a86d35) border-box; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.5), inset 0 3px 14px rgb(0 0 0 / 0.4), inset 0 0 44px rgb(0 0 0 / 0.22), 0 0 0 1px #8f5d2c, 0 6px 18px rgb(17 17 17 / 0.12); color: #fbfaf4; }
-.avr-chalk { min-height: 20rem; padding: 1.25rem 2.5rem 1.5rem; font-size: 1.05rem; line-height: 1.7; }
-.avr-chalk em { font-style: normal; color: #f9e27a; }
+/* Papan tetap Smart Classroom (docs/67): foto papan dari user. Bingkai = border-image, permukaan dan alat tulis = latar. Isi pelajaran selalu HTML. */
+.avr-chalk, .avc-chalk .srd-text { --ft: 16px; --fb: 22px; --tools: 2.5rem; border: var(--ft) solid #8f4f1f; border-bottom-width: var(--fb); border-image: url(/classroom/frame.webp) 40 40 43 40 stretch; border-radius: 3px; background: url(/classroom/tools.webp) left 2.75rem bottom 0 / auto var(--tools) no-repeat padding-box, linear-gradient(rgb(4 38 24 / 0.24), rgb(4 38 24 / 0.24)) padding-box, #1d4d38 url(/classroom/surface.webp) center / cover no-repeat padding-box; box-shadow: inset 0 5px 14px rgb(0 0 0 / 0.35), inset 0 0 22px rgb(0 0 0 / 0.2), 0 6px 16px rgb(17 17 17 / 0.16); color: #fbfaf4; }
+.avc-chalk .srd-text { background-image: url(/classroom/tools.webp), linear-gradient(rgb(4 38 24 / 0.24), rgb(4 38 24 / 0.24)), url(/classroom/surface-tall.webp); background-size: auto var(--tools), auto, max(100%, 48rem) auto; background-position: left 2.75rem bottom 0, 0 0, 50% 0; background-repeat: no-repeat, repeat, repeat-y; }
+.avr-chalk { min-height: 20rem; padding: 1rem 2.75rem 3.1rem; font-size: 1.05rem; line-height: 1.7; }
+.avr-chalk em { font-style: normal; color: #f7e463; }
 .mcl-scope .avr-chalk h3, .mcl-scope .avr-chalk b { color: #fbfaf4; }
 .avr-chalk hr { margin: 1rem 0; border: 0; border-top: 1px solid rgb(247 243 232 / 0.45); }
 .avr-pane { padding: 0.9rem; border: 1px solid var(--mcl-line); border-radius: 12px; background: var(--mcl-paper); }
@@ -4953,7 +4955,7 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
   .avr { padding: 0.6rem; }
   .avr-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .avr-tabs button { font-size: 0.72rem; padding: 0 0.3rem; }
-  .avr-chalk { --frame: 7px; min-height: 0; padding: 0.9rem; font-size: 0.95rem; }
+  .avr-chalk { --ft: 10px; --fb: 15px; --tools: 1.4rem; min-height: 0; padding: 0.75rem 1rem 2rem; background-position: left 0.9rem bottom 0, 0 0, center; font-size: 0.95rem; }
   .avr-cards { grid-template-columns: minmax(0, 1fr); }
   .avr-tools { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .avr-mode { flex-basis: 100%; justify-content: center; }
@@ -4969,25 +4971,29 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .exp-pick .avc-seg button { white-space: nowrap; }
 .exp-pick .avc-seg button:disabled { opacity: 0.4; cursor: not-allowed; }
 /* Papan Explainer (acuan docs/design/sensei-presenter): figur マナビ先生 diam di kanan bawah, isi papan di kiri */
-/* --fh = tinggi figur, 93% bagian dalam papan. --fw = lebar figur lengkap dengan bahu (910 : 960). Figur diam dan video sama persis. */
+/* Layout Sensei tetap (docs/67, kit user): isi 70% kiri, panggung Sensei 27% di kanan, jarak kanan 2,5%, tinggi 83% papan
+   hijau, berdiri di bingkai bawah. --fh = tinggi badan yang TERLIHAT, sama untuk figur diam dan video. */
 .exp-screen { container-type: inline-size; position: relative; display: grid; grid-template-columns: minmax(0, 1fr); }
-.exp-screen > * { --frame: 11px; --fh: min(22.6rem, 42cqw); --fw: calc(var(--fh) * 0.948); --edge: calc(var(--frame) + 1.5rem); }
-.exp-screen .exb { padding-right: calc(var(--fw) + 2.25rem); }
-.exp-screen.is-idle .exb { padding-bottom: 6rem; }
-.exp-sensei { position: absolute; right: calc(var(--edge) - var(--fh) * 0.022); bottom: var(--frame); width: calc(var(--fh) * 0.9552); pointer-events: none; }
+.exp-screen > * { --ft: 16px; --fb: 22px; --stage: 27cqw; --edge: calc(var(--ft) + 2.5cqw); --fh: min((27rem - var(--ft) - var(--fb)) * 0.83, var(--stage) * 1.025); }
+.exp-screen .exb { height: clamp(22rem, 33.4cqw + 38px, 27rem); padding-right: calc(30cqw + 0.5rem); }
+.exp-screen.is-idle .exb { padding-bottom: 7.25rem; }
+.exp-sensei { position: absolute; right: calc(var(--edge) + (var(--stage) - var(--fh) * 0.99) / 2); bottom: var(--fb); width: calc(var(--fh) * 0.99); pointer-events: none; }
+.exp-screen.is-live .exp-sensei { opacity: 0; transition: opacity 0.1s 0.3s; }
 /* Video avatar (docs/65): figur ditampilkan utuh setinggi --fh, bahu dilengkapi .exp-sleeves (docs/66) */
-.exp-figure { position: absolute; right: var(--edge); bottom: var(--frame); width: var(--fw); height: var(--fh); overflow: hidden; visibility: hidden; pointer-events: none; }
-.exp-figure[data-shown="true"] { visibility: visible; }
-.exp-figure canvas { position: relative; display: block; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
-.exp-sleeves { position: absolute; left: 0; width: 100%; height: 100%; }
+.exp-figure { position: absolute; right: var(--edge); bottom: var(--fb); width: var(--stage); height: var(--fh); clip-path: inset(-40% -8% 0 -8%); opacity: 0; visibility: hidden; transition: opacity 0.3s; pointer-events: none; }
+.is-live .exp-figure[data-shown="true"], .is-framed .exp-figure[data-shown="true"] { opacity: 1; visibility: visible; }
+.exp-body { position: absolute; }
+.exp-body canvas { position: relative; display: block; width: 100%; height: 100%; }
+.exp-sleeves { position: absolute; left: -29.825%; width: 159.65%; max-width: none; height: 100%; }
 /* Sumber gambar kanvas: tetap "terlihat" bagi browser supaya bingkainya tidak berhenti dibaca */
 .exp-figure video.is-source { position: absolute; right: 0; bottom: 0; width: 2px; height: 2px; opacity: 0; }
-.is-framed .exp-figure { top: 0; bottom: 0; display: grid; align-items: center; height: auto; }
+.is-framed .exp-figure { top: 0; bottom: 0; display: grid; align-items: center; height: auto; clip-path: none; }
 .is-framed .exp-figure video { display: block; width: 100%; height: auto; max-height: 21.5rem; border-radius: 14px; object-fit: contain; }
 .exp-sensei img { display: block; width: 100%; height: auto; }
 /* Mulut mengikuti --mouth (0..1) = keras-pelan suara yang diputar. Bingkai pertama (tertutup) selalu tampil. Badan tidak bergerak. */
 .exp-sensei i { position: absolute; background-repeat: no-repeat; opacity: clamp(0, var(--mouth, 0) * var(--steps) - var(--from), 1); }
-.exp-start { position: absolute; right: calc(var(--fw) + 2.25rem); bottom: 1.75rem; left: 0; margin: 0 auto; display: grid; place-items: center; width: 4rem; height: 4rem; border: 0; border-radius: 999px; background: var(--mcl-red); color: #fff; box-shadow: 0 8px 24px rgb(0 0 0 / 0.35); }
+.exp-start { position: absolute; right: 30cqw; bottom: calc(var(--fb) + 2.75rem); left: 0; margin: 0 auto; display: grid; place-items: center; width: 4rem; height: 4rem; border: 0; border-radius: 999px; background: var(--mcl-red); color: #fff; box-shadow: 0 8px 24px rgb(0 0 0 / 0.35); }
+@container (max-width: 56rem) { .exp-screen > * { --stage: 30cqw; --edge: calc(var(--ft) + 1.5cqw); } .exp-screen .exb { height: clamp(25rem, 33.4cqw + 38px, 27rem); padding-right: calc(32cqw + 0.5rem); } .exp-start { right: 32cqw; } }
 .exp-start svg { margin-left: 0.2rem; }
 .exp-start:focus-visible, .exp-bar button:focus-visible, .exp-bar select:focus-visible { outline: 2px solid var(--mcl-red); outline-offset: 2px; }
 .exp-cc { min-height: 4.6rem; margin: 0; padding: 0.7rem 1rem; border: 1px solid var(--mcl-line); border-radius: 12px; background: var(--mcl-paper); color: var(--manabi-ink); font-size: 0.98rem; font-weight: 500; line-height: 1.7; }
@@ -5005,8 +5011,8 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .exp-wait { position: absolute; left: 50%; bottom: 0.9rem; transform: translateX(-50%); display: flex; align-items: center; gap: 0.45rem; margin: 0; padding: 0.35rem 0.8rem; border-radius: 999px; background: #fff; color: var(--manabi-ink); font-size: 0.8rem; font-weight: 600; box-shadow: 0 2px 10px rgb(0 0 0 / 0.18); }
 .exp-count small { font-weight: 500; }
 .exp-count { flex: none; font-size: 0.76rem; font-weight: 600; white-space: nowrap; color: var(--manabi-ink); }
-.exb { display: grid; align-content: safe center; height: 25rem; overflow: auto; }
-.exb em { font-style: normal; color: #f9e27a; }
+.exb { display: grid; align-content: safe center; height: 27rem; overflow: auto; }
+.exb em { font-style: normal; color: #f7e463; }
 .exb ruby { ruby-align: center; }
 .exb rt { font-size: 0.46em; color: #e9e4d4; }
 /* Smartboard: papan yang sama tanpa avatar, dengan daftar bagian di bawahnya */
@@ -5019,7 +5025,10 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .sbd-nav button:disabled { opacity: 0.4; }
 .sbd-nav button:focus-visible { outline: 2px solid var(--mcl-red); outline-offset: 2px; }
 .exb-center { display: grid; justify-items: center; gap: 0.9rem; text-align: center; }
-.exb-tag { justify-self: center; padding: 0.15rem 1.3rem; border: 2px solid #f9e27a; border-radius: 14px; font-size: 1.5rem; font-weight: 700; line-height: 1.6; color: #f9e27a; }
+.exb-tag { position: relative; margin-bottom: 0.35rem; justify-self: center; padding: 0.15rem 1.3rem; border: 2px solid #f7e463; border-radius: 14px; font-size: 1.5rem; font-weight: 700; line-height: 1.6; color: #f7e463; }
+/* Goresan kapur di bawah label, seperti di mockup */
+.exb-tag::after { content: ""; position: absolute; right: -0.4rem; bottom: -0.55rem; left: 0.5rem; height: 0.5rem; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 10' preserveAspectRatio='none'%3E%3Cpath d='M1 6Q60 2 199 2Q120 4 30 7Q90 5 176 6Q110 7 60 9.4Q80 7 1 6Z' fill='%23f7e463'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+.exb-question .exb-tag::after, .exb-tag.exb-corner::after { content: none; }
 .exb-question .exb-tag, .exb-tag.exb-corner { padding: 0.05rem 0.9rem; border-radius: 10px; font-size: 1.05rem; }
 .mcl-scope .exb h3.exb-hero { margin: 0; font-size: clamp(2rem, 5vw, 3.4rem); font-weight: 700; line-height: 1.5; animation: exb-in 0.6s ease both; }
 .exb-level { margin: 0; font-size: 1rem; font-weight: 700; }
@@ -5031,41 +5040,41 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .exb-spoken { display: grid; gap: calc(var(--fit, 1) * 0.35rem); justify-items: start; }
 .exb-spoken .exb-tag { justify-self: start; font-size: calc(0.6rem + var(--fit, 1) * 1rem); }
 .exb-spoken .exb-hero { justify-self: center; }
-.exb-say { --say: 2.2rem; margin: 0; font-size: calc(var(--fit, 1) * var(--say)); font-weight: 500; line-height: 1.9; word-break: auto-phrase; overflow-wrap: anywhere; text-wrap: balance; }
+.exb-say { --say: 2.2rem; margin: 0 0 0 1.25rem; font-size: calc(var(--fit, 1) * var(--say)); font-weight: 500; line-height: 1.9; word-break: auto-phrase; overflow-wrap: anywhere; text-wrap: balance; }
 .exb-say.is-on { opacity: 0.72; }
 .exb-say.is-on[data-now="true"], .exb-say.is-big.is-on { opacity: 1; }
 .exb-say.is-big { font-weight: 600; }
 .exb-rows { display: grid; gap: 0.8rem; margin: 0; }
 .exb-rows > div { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 1rem; align-items: center; }
-.exb-rows dt { padding: 0.2rem 0.5rem; border-radius: 10px; background: #f9e27a; font-size: 0.95rem; font-weight: 700; color: #111; text-align: center; }
+.exb-rows dt { padding: 0.2rem 0.5rem; border-radius: 10px; background: #f7e463; font-size: 0.95rem; font-weight: 700; color: #111; text-align: center; }
 .exb-rows dd { margin: 0; padding: 0.45rem 0.9rem; border: 1.5px solid rgb(247 243 232 / 0.75); border-radius: 12px; white-space: pre-line; }
 .exb-corner { justify-self: start; margin-bottom: 0.4rem; }
-.exb-title.is-pattern { justify-self: center; padding: 0 1.5rem 0.3rem; border-bottom: 4px solid #f9e27a; }
+.exb-title.is-pattern { justify-self: center; padding: 0 1.5rem 0.3rem; border-bottom: 4px solid #f7e463; }
 .exb-title.is-pattern small { display: block; font-size: 1.05rem; font-weight: 600; letter-spacing: 0.12em; }
 .exb-compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 .exb-compare > div { padding: 1rem; border: 2px solid rgb(247 243 232 / 0.5); border-radius: 12px; }
 .exb-compare b { font-size: 1.5rem; }
 .exb-compare p { margin: 0.4rem 0 0; }
 .exb-points { display: grid; gap: 0.8rem; margin: 0; padding-left: 1.5rem; list-style: disc; font-size: 1.15rem; }
-.exb-points li::marker { color: #f9e27a; }
+.exb-points li::marker { color: #f7e463; }
 .exb-question { display: grid; gap: 0.8rem; justify-items: stretch; }
 .exb-passage { max-height: 9rem; margin: 0; padding: 0.6rem 0.8rem; overflow: auto; border: 1px solid rgb(247 243 232 / 0.4); border-radius: 10px; font-size: 0.95rem; line-height: 1.9; white-space: pre-line; }
 .exb-stem { margin: 0; font-size: 1.3rem; font-weight: 600; line-height: 1.9; text-align: center; }
-.exb-fill { padding: 0 0.35rem; border-bottom: 3px solid #f9e27a; }
+.exb-fill { padding: 0 0.35rem; border-bottom: 3px solid #f7e463; }
 .exb-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
 .exb-option { display: flex; align-items: center; gap: 0.7rem; min-height: 3rem; padding: 0.35rem 0.8rem; border: 2px solid rgb(247 243 232 / 0.45); border-radius: 12px; transition: opacity 0.4s, border-color 0.4s, background 0.4s; }
 .exb-option b, .exb-piece b { flex: none; display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border: 1px solid rgb(247 243 232 / 0.6); border-radius: 999px; font-size: 0.85rem; }
 .exb-option svg { flex: none; margin-left: auto; color: #b9f5cd; }
-.exb-option.is-focus { border-color: #f9e27a; background: rgb(249 226 122 / 0.14); }
+.exb-option.is-focus { border-color: #f7e463; background: rgb(249 226 122 / 0.14); }
 .exb-option.is-right { border-color: #b9f5cd; background: rgb(120 220 160 / 0.22); }
 .exb-option.is-dim { opacity: 0.5; }
 .exb-line { display: flex; flex-wrap: wrap; align-items: end; justify-content: center; gap: 0.5rem; }
 .exb-slot { position: relative; display: grid; place-items: center; min-width: 6.5rem; min-height: 3rem; border-bottom: 3px solid rgb(247 243 232 / 0.7); }
-.exb-slot.is-star { border-color: #f9e27a; }
-.exb-slot > i { position: absolute; top: -1.4rem; font-style: normal; font-size: 1.1rem; line-height: 1; color: #f9e27a; }
+.exb-slot.is-star { border-color: #f7e463; }
+.exb-slot > i { position: absolute; top: -1.4rem; font-style: normal; font-size: 1.1rem; line-height: 1; color: #f7e463; }
 .exb-slot:not(.is-star) > i { display: none; }
 .exb-pool { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.7rem; min-height: 3.2rem; }
-.exb-piece { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.25rem 0.7rem; border: 2px solid #f9e27a; border-radius: 10px; background: #1f5240; font-size: 1.1rem; }
+.exb-piece { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.25rem 0.7rem; border: 2px solid #f7e463; border-radius: 10px; background: #1f5240; font-size: 1.1rem; }
 @keyframes exb-in { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .exb-show, .exb-option, .exp-track i { transition: none; } .mcl-scope .exb h3.exb-hero, .exb-sentence { animation: none; } }
 /* Pembuatan dan tinjauan naskah di Add Material (khusus guru, official, admin) */
@@ -5145,12 +5154,12 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
   .exp-bar { flex-wrap: wrap; justify-content: center; }
   .exp-track { order: -1; flex: 1 0 calc(100% - 1.2rem); }
   /* Ponsel: isi papan di atas, figur di bawahnya, supaya tulisan tidak terjepit */
-  .exp-screen > * { --frame: 7px; --fh: min(16.5rem, 86cqw); --edge: calc(50% - var(--fw) / 2); }
-  .exp-screen .exb { height: 36rem; padding-right: 0.9rem; padding-bottom: calc(var(--fh) + 0.75rem); }
-  .exp-screen.is-idle .exb { padding-bottom: calc(var(--fh) + 5.25rem); }
-  .exb-say { --say: 1.45rem; }
+  .exp-screen > * { --ft: 10px; --fb: 15px; --stage: 65cqw; --edge: calc(var(--ft) + 2cqw); --fh: min(15.5rem, var(--stage)); }
+  .exp-screen .exb { height: 36rem; padding-right: 1rem; }
+  .exp-screen .exb, .exp-screen.is-idle .exb { padding-bottom: calc(var(--fh) + 0.75rem); }
+  .exb-say { --say: 1.45rem; margin-left: 0; }
   .exb-tag, .exb-spoken .exb-tag { font-size: 1.05rem; }
-  .exp-start { right: 0; bottom: calc(var(--fh) + 1rem); }
+  .exp-start { right: auto; bottom: calc(var(--fb) + 3.5rem); left: calc(var(--ft) + 1rem); }
   .is-framed .exp-figure { top: auto; bottom: 1rem; }
   .is-framed .exp-figure video { max-height: 17rem; }
 }
