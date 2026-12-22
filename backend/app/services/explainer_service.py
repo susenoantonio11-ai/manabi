@@ -34,6 +34,7 @@ _BLANKS = re.compile(rf"(?:{_SLOT.pattern})(?:[\s　]*(?:{_SLOT.pattern}))+")
 _KANA = re.compile(r"[\u3040-\u309f]")
 _KANJI = re.compile(r"[\u3400-\u9fff]")
 _JA_SPACED = re.compile(r"(?<=[\u3040-\u30ff\u3400-\u9fff]) (?=[\u3040-\u30ff\u3400-\u9fff])")
+_JA_LATIN = re.compile(r"(?<![A-Za-z])[a-z]{3,}(?![A-Za-z])")
 _DOUBLE = re.compile(r"\b([a-z]+) \1\b", re.I)
 _JA_RUN = re.compile(r"[\u3040-\u30ff\u3400-\u9fff々〆ー、。]{8,}")
 
@@ -280,6 +281,8 @@ def check(source: dict, scenes: list[dict]) -> list[Issue]:
         ja = s["say"].get("ja", "")
         if len(_JA_SPACED.findall(ja)) >= 3 or (len(_KANA.findall(ja)) >= 40 and not _KANJI.search(ja)):
             add("warn", n, "Ucapan Jepang ditulis serba hiragana atau memakai spasi antar kata")
+        if m := _JA_LATIN.search(ja):
+            add("warn", n, f"Kata asing di ucapan Jepang: {m.group()}")
         if m := _DOUBLE.search(s["say"].get("en", "")):
             add("warn", n, f"Kata ganda di ucapan Inggris: {m.group()}")
         kind, ref = s["kind"], s.get("ref")

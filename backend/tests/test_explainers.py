@@ -172,12 +172,13 @@ def test_checks_flag_poor_writing(client, db, mock_ai):
         scene("intro", "Halo", ja="こんにちは。きょうは ぶんぽうを べんきょう します", en="This is is a pattern"),
         scene("points", "Pola ini menegaskan keinginan pembicara sendiri", points=pts),
         scene("points", "Sekali lagi menegaskan keinginan pembicara sendiri", points=pts),
-        scene("summary", "Selesai")])]
+        scene("summary", "Selesai", ja="formalな表現です。")])]
     assert (1, "Ucapan Jepang ditulis serba hiragana atau memakai spasi antar kata") in msgs
     assert (1, "Kata ganda di ucapan Inggris: is is") in msgs
     assert (3, "Isinya hampir sama dengan adegan 2") in msgs
     assert (None, "Materi ini punya soal, tetapi naskah tidak membahasnya") in msgs
-    assert not [m for m in msgs if m[0] in (2, 4)]
+    assert (4, "Kata asing di ucapan Jepang: formal") in msgs
+    assert not [m for m in msgs if m[0] == 2]
 
 
 def register_admin_user(client, db):

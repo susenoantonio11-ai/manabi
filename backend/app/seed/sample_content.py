@@ -10,7 +10,7 @@ perkiraan.
 GRAMMAR = [
     dict(pattern="～にほかならない", reading="にほかならない", jlpt_level=1,
          meaning_id="tidak lain adalah; justru (itulah)", meaning_en="is nothing other than",
-         formation="N / 普通形 (+から・ため) + にほかならない", formality="formal, banyak di tulisan",
+         formation="N + にほかならない / 普通形 + から・ため + にほかならない", formality="formal, banyak di tulisan",
          nuance="Menegaskan bahwa hanya hal itulah hakikat atau penyebab sebenarnya.",
          common_mistakes="Tertukar dengan ～にすぎない yang justru mengecilkan arti.",
          examples=[
