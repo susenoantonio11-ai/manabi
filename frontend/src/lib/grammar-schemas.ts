@@ -129,7 +129,7 @@ export const facetsSchema = z.object({
 });
 export type GrammarFacets = z.infer<typeof facetsSchema>;
 
-// ---------------------------------------------------------------- draft (tambah/edit/review)
+// ---------------------------------------------------------------- draft (review import)
 export const exampleInSchema = z.object({
   ja: z.string(),
   id: z.string(),
@@ -158,35 +158,6 @@ export const draftSchema = z.object({
   examples: z.array(exampleInSchema),
 });
 export type GrammarDraft = z.infer<typeof draftSchema>;
-export const EMPTY_DRAFT: GrammarDraft = {
-  pattern: "",
-  reading: "",
-  romaji: "",
-  category: "",
-  meaning_id: "",
-  meaning_en: "",
-  explanation_id: "",
-  explanation_en: "",
-  formation: "",
-  connections: "",
-  usage_notes: "",
-  nuance: "",
-  formality: "",
-  common_mistakes: "",
-  exam_tips: "",
-  similar: [],
-  examples: [],
-};
-
-export const assistSchema = z.object({
-  draft: draftSchema,
-  ai_fields: z.array(z.string()),
-  predicted_level: z.number().nullable(),
-  level_confidence: z.number().nullable(),
-  model: z.string(),
-  duplicate_of: z.string().nullable(),
-});
-export type AssistResult = z.infer<typeof assistSchema>;
 
 // ---------------------------------------------------------------- import
 export const HISTORY_LABEL: Record<string, string> = localizedMap("enum.history", ["uploaded", "processing", "review_required", "completed", "failed"]);

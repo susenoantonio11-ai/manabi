@@ -440,7 +440,7 @@ export function QuestionDetailView() {
               {q.grammar.length === 0 && <p className="text-muted-foreground">{tx("qd.belum_ada_pola_grammar")}</p>}
               {q.grammar.map((g) => (
                 <div key={g.id}>
-                  <Link href={`/grammar/library?id=${g.id}`} lang="ja" className="font-medium hover:underline">
+                  <Link href={`/grammar/learn?level=${g.jlpt_level}&point=${g.id}`} lang="ja" className="font-medium hover:underline">
                     {g.pattern}
                   </Link>{" "}
                   <span className="text-muted-foreground">N{g.jlpt_level}</span>

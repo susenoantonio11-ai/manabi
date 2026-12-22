@@ -1,7 +1,7 @@
 // E2E ekosistem Grammar (docs/51): hub /grammar (banner, level, dua kartu, jadwal, progres), Grammar Learning di
 // ClassShell (roadmap hide/unhide, pindah pola, status belajar tersimpan, furigana on/off, tab Slide/Latihan, Chat
 // hanya saat diklik), Grammar Practice (QuestionBlock bersama Dokkai, testid dokkai-option) (soal 文法 dari Learning Materials, pilihan di bawah soal, umpan balik setelah
-// menjawab), tautan lama /grammar?id= diteruskan ke /grammar/library, dan tidak ada teks merah.
+// menjawab), tautan lama (/grammar?id=, /grammar/library) diteruskan ke Grammar Learning atau hub, dan tidak ada teks merah.
 // Butuh akun admin (gerbang Student Portal) dan pola di Grammar Library (scripts.seed). Grammar Practice memakai
 // materi 文法 yang sudah dipublikasikan; tanpa materi, halaman harus menampilkan status kosong yang jujur.
 import { createRequire } from "node:module";
@@ -19,10 +19,10 @@ const page = await (await browser.newContext({ viewport: { width: 1440, height: 
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
 await page.goto(`${B}/login`);
-await page.fill("#email", EMAIL);
+await page.fill("#identifier", EMAIL);
 await page.fill("#password", PASSWORD);
-await page.click("button[type=submit]");
-await page.waitForURL((u) => u.pathname === "/");
+await page.click("[data-testid=auth-submit]");
+await page.waitForURL((u) => !u.pathname.startsWith("/login"));
 
 // Hub
 await page.goto(`${B}/grammar?level=${LEVEL}`);
@@ -81,8 +81,16 @@ ok(true, "kategori JFT terbuka");
 
 // Tautan lama
 await page.goto(`${B}/grammar?id=${id}`);
-await page.waitForURL("**/grammar/library?id=*");
-ok(true, "tautan lama /grammar?id= diteruskan ke Grammar Library");
+await page.waitForURL(`**/grammar/learn?point=${id}&level=${LEVEL}`);
+ok(true, "tautan lama /grammar?id= dibuka di Grammar Learning dengan level yang benar");
+await page.goto(`${B}/grammar/library?id=${id}`);
+await page.waitForURL((u) => u.pathname === "/grammar/learn" && u.searchParams.get("point") === id && u.searchParams.get("level") === LEVEL);
+await page.waitForSelector("[data-testid=grammar-pattern]");
+ok(true, "/grammar/library?id= dialihkan ke Grammar Learning");
+await page.goto(`${B}/grammar/library?level=1`);
+await page.waitForURL((u) => u.pathname === "/grammar");
+await page.waitForSelector("[data-testid=grammar-favorites]");
+ok(await page.locator('a[href*="/grammar/library"]').count() === 0, "/grammar/library dialihkan ke hub, tidak ada tautan ke halaman lama");
 
 // Teks merah
 for (const path of [`/grammar?level=${LEVEL}`, `/grammar/learn?level=${LEVEL}`]) {

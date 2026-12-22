@@ -7,8 +7,11 @@ User: "ekosistem grammar harus sama dengan ekosistem reading", mockup yang berbe
 - `/grammar` = Grammar Hub (`components/grammar/grammar-hub.tsx`): banner SceneBanner (`MODULE_BANNERS`), Back + breadcrumb,
   pilihan level, Why study Grammar, kartu Grammar Learning dan Grammar Practice, Program Belajar Terarah & Terjadwal
   (ke Jadwal Belajar `/planner` yang sudah ada, tanpa jadwal palsu), Riwayat Belajar, Pola berikutnya, progres, akses cepat, tips.
-  Tautan lama `/grammar?id=` / `?focus=` diteruskan ke `/grammar/library`.
-- `/grammar/library` = Grammar Library lama (daftar, detail, tambah, impor) tanpa perubahan isi.
+  Tautan lama `/grammar?id=` / `?focus=` dibuka di `/grammar/learn?point=`.
+  Bagian "Pola favorit" menampilkan pola berbintang milik learner.
+- `/grammar/library` (halaman Grammar Library lama) DIHAPUS (user 2026-12-22). Route dialihkan di `next.config.ts`: `?id=` ke
+  `/grammar/learn?point=`, sisanya ke `/grammar`. Data pola dan API `/grammar/*` tetap. Form tambah/ubah/hapus pola satu per satu
+  dan catatan pribadi ikut hilang dari UI (API masih ada); pola baru masuk lewat `/grammar/import`.
 - `/grammar/learn?level=N&point=ID&tab=` = Grammar Learning (`grammar-learn-class.tsx`) di ClassShell.
 - `/grammar/practice?level=N|jft&q=&tab=` = Grammar Practice (`grammar-practice-class.tsx`) di ClassShell.
 
@@ -28,7 +31,7 @@ User: "ekosistem grammar harus sama dengan ekosistem reading", mockup yang berbe
 - Chat マナビ先生 hanya lewat alat Chat, Favorit lewat CollectZone, roadmap scroll + hide, semua teks hitam.
 - Gambar kartu hub: ilustrasi HTML/CSS (tajam di HP). Gambar Dokkai bertuliskan 読解 tidak dipakai.
 - Tambah Materi Grammar (mockup 04) = halaman universal `/course/add-material` (docs/50, course `grammar`), bukan form baru.
-  Impor pola grammar dari PDF tetap di Grammar Library (`/grammar/import`).
+  Impor pola grammar dari PDF tetap di `/grammar/import`.
 
 ## Uji
 `e2e/grammar-ecosystem.mjs` (23 cek lokal dengan backend + Postgres nyata).

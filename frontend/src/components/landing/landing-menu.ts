@@ -24,7 +24,6 @@ export const LANDING_MENU: NavItem[] = [
       { href: "/practice/reading", key: "reading" },
       { href: "/practice/choukai", key: "choukai" },
       { href: "/library/kanji", key: "kanjiLib" },
-      { href: "/grammar/library", key: "grammarLib" },
     ],
   },
   { key: "exam", href: "/#simulasi" },

@@ -26,7 +26,6 @@ import {
   ListTree,
   MessageSquareText,
   LayoutList,
-  Library,
   PlayCircle,
   RotateCcw,
   Star,
@@ -92,11 +91,22 @@ export function GrammarLearnClass() {
   const level = urlLevel >= 1 && urlLevel <= 5 ? urlLevel : saved || 5;
   const lvl = `N${level}`;
 
-  const points = useGrammarPoints(`level=${level}`);
+  // Tautan ke satu pola tanpa ?level (tautan lama, Analitik): level diambil dari data pola itu.
+  const pointId = params.get("point");
+  const lookup = pointId && !params.get("level") ? pointId : null;
+  const { detail: linked } = useGrammarDetail(lookup);
+  const linkedLevel = linked?.data?.jlpt_level ?? null;
+  const linkedFailed = !!linked?.error;
+  useEffect(() => {
+    if (linkedLevel) setParam({ level: String(linkedLevel) });
+    else if (linkedFailed) setParam({ point: null });
+  }, [linkedLevel, linkedFailed, setParam]);
+
+  // Selama level tautan belum diketahui, daftar belum dimuat supaya pola lain tidak ikut tercatat dipelajari.
+  const points = useGrammarPoints(lookup ? null : `level=${level}`);
   const items = useMemo(() => points?.items ?? [], [points]);
   const groups = useMemo(() => groupByCategory(items), [items]);
   const ordered = useMemo(() => groups.flatMap((g) => g.items), [groups]);
-  const pointId = params.get("point");
   const current: GrammarItem | null =
     ordered.find((g) => g.id === pointId) ?? ordered.find((g) => !isUnderstood(g)) ?? ordered[0] ?? null;
   const idx = current ? ordered.indexOf(current) : -1;
@@ -608,9 +618,6 @@ export function GrammarLearnClass() {
         </ul>
       )}
       <div className="mcl-actions">
-        <Link href={`/grammar/library?level=${level}`} className="mcl-outline-btn">
-          <Library className="size-4" aria-hidden /> {t(k("grammarEco.quickLibrary"))}
-        </Link>
         {user?.role === "admin" && (
           <Link href="/grammar/import" className="mcl-outline-btn">
             <FileUp className="size-4" aria-hidden /> {t(k("grammarEco.manageLibrary"))}
@@ -688,7 +695,6 @@ export function GrammarLearnClass() {
           ...(d.similar.length ? [t(k("virtualClass.objSimilar"), { p: d.pattern, q: d.similar[0].pattern })] : []),
         ],
         materials: [
-          { label: `Grammar Library ${lvl}`, href: `/grammar/library?level=${level}` },
           { label: `Grammar Practice ${lvl}`, href: `/grammar/practice?level=${level}` },
         ],
         practice: <PatternDrill g={d} level={level} />,

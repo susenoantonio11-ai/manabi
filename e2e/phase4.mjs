@@ -61,16 +61,11 @@ await page.waitForURL(/\/tutor\?c=/);
 step("AI Tutor menjawab dan percakapan tersimpan");
 await page.screenshot({ path: `${out}/p4-03-tutor.png`, fullPage: true });
 
-// Grammar Library
-await page.goto(`${B}/grammar/library`);
-await page.getByTestId("grammar-item").first().waitFor();
-const cards = await page.getByTestId("grammar-item").count();
-step(`grammar library: ${cards} pola`);
-await page.getByTestId("grammar-item").first().click();
-await page.getByTestId("grammar-detail").waitFor();
-await page.getByText("2. Pola Bentuk").click();
+// Grammar Learning
+await page.goto(`${B}/grammar/learn`);
+await page.getByTestId("grammar-pattern").waitFor();
 await page.screenshot({ path: `${out}/p4-04-grammar.png`, fullPage: true });
-step("detail grammar terbuka");
+step("detail grammar terbuka di Grammar Learning");
 
 if (errors.length) { console.error("console errors:", errors); process.exitCode = 1; }
 await browser.close();

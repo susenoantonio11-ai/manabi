@@ -1,26 +1,14 @@
 "use client";
 
-import { useState } from "react";
-import { toast } from "sonner";
-import { Loader2, Plus, Sparkles, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
-import { api, ApiError } from "@/lib/api";
-import {
-  assistSchema,
-  emitGrammarChanged,
-  EMPTY_DRAFT,
-  grammarDetailSchema,
-  LEVELS,
-  type GrammarDetail,
-  type GrammarDraft,
-} from "@/lib/grammar-schemas";
-import { OriginBadge } from "./grammar-detail";
+import { FIELD_ORIGIN_LABEL, type GrammarDraft } from "@/lib/grammar-schemas";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
+import { cn } from "@/lib/utils";
 
 type TextKey = Exclude<keyof GrammarDraft, "similar" | "examples">;
 const FIELDS: { key: TextKey; long?: boolean; ja?: boolean }[] = [
@@ -40,7 +28,23 @@ const FIELDS: { key: TextKey; long?: boolean; ja?: boolean }[] = [
   { key: "exam_tips", long: true },
 ];
 
-/** Editor isi pola (dipakai di tambah manual, edit, dan review import). origins: asal kolom untuk label. */
+function OriginBadge({ origin }: { origin?: string }) {
+  if (!origin) return null;
+  return (
+    <Badge
+      variant="outline"
+      className={cn(
+        "text-[10px] font-normal",
+        origin === "ai_generated" && "border-amber-400 text-amber-700",
+        origin === "source" && "border-sky-400 text-sky-700",
+      )}
+    >
+      {FIELD_ORIGIN_LABEL[origin] ?? origin}
+    </Badge>
+  );
+}
+
+/** Editor isi pola (dipakai saat meninjau hasil import). origins: asal kolom untuk label. */
 export function DraftEditor({
   draft,
   onChange,
@@ -122,166 +126,5 @@ export function DraftEditor({
         </Button>
       </div>
     </div>
-  );
-}
-
-function cleanDraft(d: GrammarDraft): GrammarDraft {
-  return {
-    ...d,
-    examples: d.examples.filter((x) => x.ja.trim()),
-    similar: d.similar.filter((x) => x.pattern.trim()),
-  };
-}
-
-/** Dialog tambah manual (dengan AI Assist) atau edit pola milik sendiri. */
-export function GrammarFormDialog({
-  open,
-  onOpenChange,
-  editing,
-  defaultLevel,
-  onSaved,
-}: {
-  open: boolean;
-  onOpenChange: (o: boolean) => void;
-  editing?: GrammarDetail | null;
-  defaultLevel?: number;
-  onSaved: (g: GrammarDetail) => void;
-}) {
-  const { t: tx } = useI18n();
-  const fromDetail = (g: GrammarDetail): GrammarDraft => ({
-    pattern: g.pattern,
-    reading: g.reading,
-    romaji: g.romaji ?? "",
-    category: g.category ?? "",
-    meaning_id: g.meaning_id,
-    meaning_en: g.meaning_en ?? "",
-    explanation_id: g.explanation_id ?? "",
-    explanation_en: g.explanation_en ?? "",
-    formation: g.formation,
-    connections: g.connections ?? "",
-    usage_notes: g.usage_notes ?? "",
-    nuance: g.nuance ?? "",
-    formality: g.formality ?? "",
-    common_mistakes: g.common_mistakes ?? "",
-    exam_tips: g.exam_tips ?? "",
-    similar: g.similar,
-    examples: g.examples
-      .filter((x) => !x.personal)
-      .map((x) => ({ ja: x.ja, id: x.id, en: x.en, origin: (x.origin as "source" | "ai_generated" | "user") ?? "user", translation_origin: (x.translation_origin as "source" | "ai_generated" | "user" | null) ?? null })),
-  });
-  const [draft, setDraft] = useState<GrammarDraft>(editing ? fromDetail(editing) : EMPTY_DRAFT);
-  const [level, setLevel] = useState<number>(editing?.jlpt_level ?? defaultLevel ?? 1);
-  const [assisted, setAssisted] = useState<{ draft: GrammarDraft; fields: string[]; level: number | null; conf: number | null } | null>(null);
-  const [busy, setBusy] = useState<"assist" | "save" | null>(null);
-  const [consentNeeded, setConsentNeeded] = useState(false);
-
-  // Kolom dari AI yang belum diubah user tetap berlabel AI saat disimpan
-  const aiFields = assisted ? assisted.fields.filter((f) => JSON.stringify(draft[f as keyof GrammarDraft]) === JSON.stringify(assisted.draft[f as keyof GrammarDraft])) : [];
-  const origins = Object.fromEntries(aiFields.map((f) => [f, "ai_generated"]));
-
-  async function runAssist(consent = false) {
-    if (!draft.pattern.trim()) {
-      toast.error(tx("gr.tulis_polanya_dulu_misalnya"));
-      return;
-    }
-    setBusy("assist");
-    try {
-      if (consent) await api("/ai/consent", null, { method: "POST", body: { consent: true } });
-      const r = await api("/grammar/assist", assistSchema, {
-        method: "POST",
-        body: { pattern: draft.pattern, reading: draft.reading, hint: draft.meaning_id },
-      });
-      // Isi yang sudah diketik user tidak ditimpa
-      const merged: GrammarDraft = { ...r.draft };
-      for (const k of Object.keys(draft) as (keyof GrammarDraft)[]) {
-        const v = draft[k];
-        if (Array.isArray(v) ? v.length : v) (merged as Record<string, unknown>)[k] = v;
-      }
-      merged.examples = draft.examples.length ? [...draft.examples, ...r.draft.examples] : r.draft.examples;
-      setDraft(merged);
-      setAssisted({ draft: merged, fields: r.ai_fields.filter((f) => !(draft[f as keyof GrammarDraft] as string | unknown[])?.length).concat(draft.examples.length ? [] : ["examples"]), level: r.predicted_level, conf: r.level_confidence });
-      if (r.predicted_level && !editing) setLevel(r.predicted_level);
-      setConsentNeeded(false);
-      if (r.duplicate_of) toast.warning(tx("gr.pola_ini_sudah_ada_di"));
-      else toast.success(tx("gr.draft_diisi_ai_periksa_dulu"));
-    } catch (e) {
-      if (e instanceof ApiError && e.code === "ai_consent_required") setConsentNeeded(true);
-      else toast.error(e instanceof Error ? e.message : tx("gr.ai_assist_gagal"));
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  async function save() {
-    if (!draft.pattern.trim()) {
-      toast.error(tx("gr.pola_wajib_diisi"));
-      return;
-    }
-    setBusy("save");
-    try {
-      const body = { ...cleanDraft(draft), jlpt_level: level, ai_fields: aiFields };
-      const g = editing
-        ? await api(`/grammar/${editing.id}`, grammarDetailSchema, { method: "PATCH", body })
-        : await api("/grammar", grammarDetailSchema, { method: "POST", body });
-      toast.success(editing ? tx("gr.perubahan_disimpan") : tx("gr.pattern_ditambahkan_ke_n_jlpt", { pattern: g.pattern, jlpt_level: g.jlpt_level }));
-      emitGrammarChanged();
-      onSaved(g);
-      onOpenChange(false);
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : tx("gr.gagal_menyimpan"));
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
-        <DialogHeader>
-          <DialogTitle>{editing ? tx("gr.edit_pattern", { pattern: editing.pattern }) : tx("gr.tambah_grammar")}</DialogTitle>
-          <DialogDescription>
-            {tx("gr.tulis_polanya_lalu_isi_sendiri")}
-          </DialogDescription>
-        </DialogHeader>
-        <div className="flex flex-wrap items-end gap-2">
-          <div className="space-y-1">
-            <Label htmlFor="g-level">{tx("gr.level_jlpt")}</Label>
-            <NativeSelect id="g-level" value={level} onChange={(e) => setLevel(Number(e.target.value))} className="w-28" data-testid="field-level">
-              {LEVELS.map((n) => (
-                <option key={n} value={n}>
-                  N{n}
-                </option>
-              ))}
-            </NativeSelect>
-          </div>
-          <Button variant="secondary" onClick={() => void runAssist()} disabled={busy !== null} data-testid="grammar-assist">
-            {busy === "assist" ? <Loader2 className="animate-spin" /> : <Sparkles />} {tx("gr.ai_assist")}
-          </Button>
-          {assisted?.level && (
-            <span className="text-muted-foreground text-xs">
-              {tx("gr.perkiraan_ai_n")}{assisted.level}
-              {assisted.conf != null && tx("gr.keyakinan_pct", { pct: Math.round(assisted.conf * 100) })}{tx("gr.jlpt_tidak_punya_daftar_grammar")}
-            </span>
-          )}
-        </div>
-        {consentNeeded && (
-          <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm dark:bg-amber-950/30">
-            {tx("gr.ai_assist_mengirim_pola_dan")}{" "}
-            <Button size="sm" variant="outline" onClick={() => void runAssist(true)}>
-              {tx("gr.setuju_dan_lanjutkan")}
-            </Button>
-          </div>
-        )}
-        <DraftEditor draft={draft} onChange={setDraft} origins={origins} />
-        <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            {tx("gr.batal")}
-          </Button>
-          <Button onClick={() => void save()} disabled={busy !== null} data-testid="grammar-save">
-            {busy === "save" && <Loader2 className="animate-spin" />} {tx("gr.simpan")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 }

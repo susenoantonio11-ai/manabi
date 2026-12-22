@@ -39,6 +39,15 @@ const nextConfig: NextConfig = {
         destination: "https://manabi.nexstudio.id/:path*",
         permanent: true,
       },
+      // Halaman Grammar Library lama dihapus (user 2026-12-22): tautan ke satu pola dibuka di Grammar Learning,
+      // sisanya ke Grammar Hub. Tidak permanen supaya browser tidak menyimpan pengalihan ini selamanya.
+      {
+        source: "/grammar/library",
+        has: [{ type: "query", key: "id", value: "(?<point>.+)" }],
+        destination: "/grammar/learn?point=:point",
+        permanent: false,
+      },
+      { source: "/grammar/library", destination: "/grammar", permanent: false },
     ];
   },
   async rewrites() {
