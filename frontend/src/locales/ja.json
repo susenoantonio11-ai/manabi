@@ -5533,6 +5533,7 @@
     "stateSpeaking": "先生の音声が再生中",
     "stateOffline": "AI はまだ有効ではありません",
     "tabBoard": "Smartboard",
+    "sameAsExplainer": "このボードは「解説」タブと同じ内容です（アバターなし）。",
     "tabVideo": "ビデオ（Jitsi）",
     "tabMaterials": "教材",
     "tabPractice": "練習",

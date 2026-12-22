@@ -61,3 +61,9 @@ def test_reader_translation_and_explain_with_ai(client, mock_ai):
     assert r.status_code == 200, r.text
     body = r.json()
     assert body["grammar"][0]["pattern"] == "〜ため" and body["tips"]
+
+
+def test_nihon_reading_follows_classroom_usage():
+    from app.services import furigana
+    assert furigana.reading_text(furigana.tokens("今日も日本語を勉強しましょう。")).startswith("きょうもにほんご")
+    assert "にっぽん" not in furigana.reading_text(furigana.tokens("日本の文化"))

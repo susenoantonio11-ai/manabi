@@ -11,44 +11,18 @@
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Captions, CaptionsOff, Loader2, Lock, Maximize2, Minimize2, MonitorPlay, Pause, Play, RotateCcw, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react";
-import { z } from "zod";
 import { ExplainerBoard, Ruby } from "@/components/class/explainer-board";
 import { ExplainerVideoPlayer } from "@/components/class/explainer-video-player";
 import { SenseiPresenter } from "@/components/class/sensei-presenter";
-import { api } from "@/lib/api";
-import { EXPLAIN_LANGS, clock, estimateSeconds, explainerListSchema, isFixedScene, sceneAudioUrl, sceneLang, speechParts, type ExplainLang, type ExplainMode, type Explainer, type ExplainTarget } from "@/lib/explainers";
-import { explainerVideoListSchema, type ExplainerVideo } from "@/lib/explainer-videos";
+import { EXPLAIN_LANGS, clock, estimateSeconds, isFixedScene, sceneAudioUrl, sceneLang, speechParts, type ExplainLang, type ExplainMode, type Explainer } from "@/lib/explainers";
+import type { ExplainerVideo } from "@/lib/explainer-videos";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import type { SenseiVoice, ServerVoice } from "@/lib/sensei-voice";
 import { speechSupported } from "@/lib/speech";
+import { pickView, readPref, savePref, type Explained, type ExplainPref } from "@/lib/use-explainers";
 
 const k = (key: string) => key as I18nKey;
-const PREF_KEY = "manabi.explainer.pref";
 const SPEEDS = [0.8, 1, 1.2];
-/** Jarak pengecekan narasi baru. Hanya penanda versi yang dibaca, naskah diunduh bila versinya berubah. */
-const CHECK_MS = 8000;
-const versionSchema = z.object({ version: z.string() });
-
-/** video = video avatar yang diunggah guru (docs/65), voice = papan dengan suara server. */
-type View = "video" | "voice";
-type Pref = { lang: ExplainLang; speed: number; cc: boolean; view: View };
-
-function readPref(): Partial<Pref> {
-  try {
-    return JSON.parse(window.localStorage.getItem(PREF_KEY) ?? "{}") as Partial<Pref>;
-  } catch {
-    return {};
-  }
-}
-
-function savePref(p: Partial<Pref>) {
-  try {
-    window.localStorage.setItem(PREF_KEY, JSON.stringify({ ...readPref(), ...p }));
-  } catch {
-    /* abaikan */
-  }
-}
-
 /** Suara perangkat untuk bahasa itu. Daftar suara browser sering baru terisi setelah event voiceschanged. */
 function useDeviceVoice(prefix: string) {
   const [has, setHas] = useState<boolean | null>(null);
@@ -82,53 +56,9 @@ export type PlayerVoice = {
   interruptRef?: RefObject<(() => void) | null>;
 };
 
-/** Tab "Pembahasan" di ruang kelas: memuat naskah approved untuk materi yang sedang dibuka. */
-export function ExplainerPanel({ target, sound, full, onFull }: { target: ExplainTarget | null; sound: PlayerVoice; full?: boolean; onFull?: () => void }) {
+/** Tab "Pembahasan" di ruang kelas. Isinya dimuat ruang kelas dan dipakai bersama Smartboard (docs/66). */
+export function ExplainerPanel({ explained, sound, full, onFull }: { explained: Explained; sound: PlayerVoice; full?: boolean; onFull?: () => void }) {
   const { t } = useI18n();
-  const query = (target?.keys ?? []).map((x) => `key=${encodeURIComponent(x)}`).join("&");
-  const [data, setData] = useState<{ query: string; list: Explainer[] | null; videos: ExplainerVideo[] } | null>(null);
-  const locked = !!target?.locked;
-  useEffect(() => {
-    if (!query || locked) return;
-    let alive = true;
-    let seen: string | null = null;
-    let busy = false;
-    const version = () => api(`/study/explainers/version?${query}`, versionSchema).then((v) => v.version);
-    const load = () =>
-      Promise.all([api(`/study/explainers?${query}`, explainerListSchema), api(`/study/explainers/videos?${query}`, explainerVideoListSchema)]).then(
-        ([list, videos]) => alive && setData({ query, list, videos }),
-      );
-    // Versi dibaca sebelum naskah: perubahan di antaranya tetap terdeteksi pada pengecekan berikutnya
-    void version()
-      .then((v) => (seen = v))
-      .catch(() => undefined)
-      .then(load)
-      .catch(() => alive && setData({ query, list: null, videos: [] }));
-    // Narasi yang disimpan atau disetujui admin langsung muncul tanpa memuat ulang halaman
-    const check = async () => {
-      if (busy || document.hidden) return;
-      busy = true;
-      try {
-        const v = await version();
-        if (alive && v !== seen) {
-          await load();
-          seen = v;
-        }
-      } catch {
-        /* jaringan putus: naskah yang ada tetap diputar */
-      } finally {
-        busy = false;
-      }
-    };
-    const id = window.setInterval(check, CHECK_MS);
-    document.addEventListener("visibilitychange", check);
-    return () => {
-      alive = false;
-      window.clearInterval(id);
-      document.removeEventListener("visibilitychange", check);
-    };
-  }, [query, locked]);
-
   const message = (title: string, note: string, Icon = MonitorPlay) => (
     <div className="avr-empty" data-testid="explainer-empty">
       <Icon className="size-8" aria-hidden />
@@ -136,27 +66,22 @@ export function ExplainerPanel({ target, sound, full, onFull }: { target: Explai
       <p>{note}</p>
     </div>
   );
-  if (locked) return message(t(k("explainer.lockedTitle")), t(k("explainer.lockedNote")), Lock);
-  if (!query) return message(t(k("explainer.emptyTitle")), t(k("explainer.emptyNote")));
-  if (data?.query !== query) return <p className="avr-empty">{t(k("explainer.loading"))}</p>;
-  if (!data.list) return message(t(k("explainer.failedTitle")), t(k("explainer.failedNote")));
-  const { list, videos } = data;
-  // Kunci materi pertama yang punya naskah atau video
-  const key = target!.keys.find((x) => list.some((s) => s.key === x) || videos.some((v) => v.key === x));
-  if (!key) return message(t(k("explainer.emptyTitle")), t(k("explainer.emptyNote")));
-  return <ExplainerStage key={key} scripts={list.filter((x) => x.key === key)} videos={videos.filter((x) => x.key === key)} sound={sound} full={full} onFull={onFull} />;
+  if (explained.state === "locked") return message(t(k("explainer.lockedTitle")), t(k("explainer.lockedNote")), Lock);
+  if (explained.state === "loading") return <p className="avr-empty">{t(k("explainer.loading"))}</p>;
+  if (explained.state === "failed") return message(t(k("explainer.failedTitle")), t(k("explainer.failedNote")));
+  if (explained.state !== "ready") return message(t(k("explainer.emptyTitle")), t(k("explainer.emptyNote")));
+  return <ExplainerStage key={explained.key} scripts={explained.scripts} videos={explained.videos} sound={sound} full={full} onFull={onFull} />;
 }
 
 /** Video avatar dan papan bersuara untuk materi yang sama. Pilihan tampilan hanya muncul bila keduanya ada. */
 function ExplainerStage({ scripts, videos, sound, full, onFull }: { scripts: Explainer[]; videos: ExplainerVideo[]; sound: PlayerVoice; full?: boolean; onFull?: () => void }) {
   const { t } = useI18n();
   const [pref, setPref] = useState(readPref);
-  const update = (p: Partial<Pref>) => {
+  const update = (p: Partial<ExplainPref>) => {
     savePref(p);
     setPref((x) => ({ ...x, ...p }));
   };
-  const video = videos.find((v) => v.lang === pref.lang) ?? videos[0];
-  const view: View = !video ? "voice" : !scripts.length ? "video" : (pref.view ?? "video");
+  const { video, view } = pickView({ scripts, videos }, pref);
   const viewPick = video && scripts.length > 0 && (
     <div className="exp-pick">
       <span id="exp-view">{t(k("explainer.video.view"))}</span>
@@ -169,7 +94,7 @@ function ExplainerStage({ scripts, videos, sound, full, onFull }: { scripts: Exp
       </div>
     </div>
   );
-  if (view === "voice") return <ExplainerPlayer scripts={scripts} sound={sound} picks={viewPick} full={full} onFull={onFull} />;
+  if (view === "voice" || !video) return <ExplainerPlayer scripts={scripts} sound={sound} picks={viewPick} full={full} onFull={onFull} />;
   return (
     <ExplainerVideoPlayer
       key={video.id}
@@ -427,7 +352,7 @@ export function ExplainerPlayer({ scripts, sound, draft = false, picks, full, on
         {picks}
       </div>
 
-      <div className="exp-screen">
+      <div className={`exp-screen${started ? "" : " is-idle"}`}>
         <ExplainerBoard key={`${script.id}-${index}`} source={script.source} scene={scene} lang={lang} progress={progress} />
         <SenseiPresenter ref={figureRef} />
         {!started && (

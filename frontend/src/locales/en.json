@@ -5533,6 +5533,7 @@
     "stateSpeaking": "Sensei's voice is on",
     "stateOffline": "AI is not active yet",
     "tabBoard": "Smartboard",
+    "sameAsExplainer": "This board shows the same content as the Explainer tab, without the avatar.",
     "tabVideo": "Video (Jitsi)",
     "tabMaterials": "Materials",
     "tabPractice": "Practice",

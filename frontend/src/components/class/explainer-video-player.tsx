@@ -4,7 +4,7 @@
  * Pemutar video avatar di papan Pembahasan (docs/65). Papan, garis play, dan tombolnya sama dengan pembahasan bersuara
  * (docs/60). Bedanya: figur, suara, dan waktunya berasal dari video, isi papan berganti pada detik yang sudah ditinjau.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Captions, CaptionsOff, Loader2, Maximize2, Minimize2, Pause, Play, RotateCcw, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react";
 import { Ruby } from "@/components/class/explainer-board";
 import type { PlayerVoice } from "@/components/class/explainer-player";
@@ -141,7 +141,7 @@ export function ExplainerVideoPlayer({
   return (
     <section className="exp" aria-label={t(k("explainer.tab"))} data-testid="explainer-video-player" data-playing={playing} data-time={time.toFixed(1)}>
       {picks && <div className="exp-picks">{picks}</div>}
-      <div className={`exp-screen is-video${x.keyed ? "" : " is-framed"}`} style={{ "--ratio": (width / height).toFixed(4) } as CSSProperties}>
+      <div className={`exp-screen is-video${x.keyed ? "" : " is-framed"}${started ? "" : " is-idle"}`}>
         <VideoBoard key={`${x.id}-${index}`} source={x.source} scene={scene} lines={lines} lang={x.lang} time={started ? time : null} progress={progress} />
         {!shown && x.keyed && <SenseiPresenter />}
         <div className="exp-figure" data-shown={shown}>

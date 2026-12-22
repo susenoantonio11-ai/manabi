@@ -30,5 +30,12 @@ export const MANABI_SENSEI_PRESENTER = {
   mouth: { src: "/brand/manabi-sensei-presenter-mouth.webp", x: 500, y: 400, width: 160, height: 154, frames: 7 },
 } as const;
 
+/**
+ * Bahu dan lengan luar jas dari gambar yang sama, dipasang di belakang video avatar yang bahunya terpotong tepi rekaman
+ * (docs/66). ratio = lebar : tinggi figur video acuan, left/right = tinggi bahu di 10% dan 90% lebar video.
+ * Dibuat ulang lewat docs/design/sensei-presenter/build_sleeves.py.
+ */
+export const MANABI_SENSEI_SLEEVES = { src: "/brand/manabi-sensei-sleeves.webp", ratio: 570 / 960, left: 515 / 960, right: 493 / 960 } as const;
+
 /** Nama fitur kelas virtual di semua halaman kelas (user 2026-12-22, dulu "AI Virtual Classroom"). Sama di semua bahasa. */
 export const SMART_CLASSROOM = "Smart Classroom";

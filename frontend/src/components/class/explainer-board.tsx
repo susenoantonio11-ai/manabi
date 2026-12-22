@@ -12,6 +12,9 @@ import type { ExplainLang, ExplainQuestion, ExplainScene, ExplainSource, Explain
 
 const k = (key: string) => key as I18nKey;
 
+/** 日本 dibaca にほん seperti di kelas. Kamus analisis memberi にっぽん, termasuk di kalimat yang sudah tersimpan. */
+const natural = (tk: ExplainToken): ExplainToken => (tk.r && tk.s.startsWith("日本") ? { ...tk, r: tk.r.replace(/^にっぽん/, "にほん") } : tk);
+
 export function Ruby({ tokens, mark }: { tokens: ExplainToken[]; mark?: string }) {
   const needle = (mark ?? "").replace(/[〜～\s]/g, "");
   const full = tokens.map((x) => x.s).join("");
@@ -19,7 +22,7 @@ export function Ruby({ tokens, mark }: { tokens: ExplainToken[]; mark?: string }
   const to = from + needle.length;
   const out: ReactNode[] = [];
   let at = 0;
-  tokens.forEach((tk, i) => {
+  tokens.map(natural).forEach((tk, i) => {
     const start = at;
     at += tk.s.length;
     if (tk.r) {
