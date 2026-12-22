@@ -670,7 +670,7 @@ export function GrammarLearnClass() {
     },
   ];
 
-  // AI Virtual Classroom: papan tulis dan Panel Pembelajaran dari pola aktif (data Grammar Library, tanpa contoh palsu).
+  // Smart Classroom: papan tulis dan Panel Pembelajaran dari pola aktif (data Grammar Library, tanpa contoh palsu).
   const virtualLesson: VirtualLesson | null = d
     ? {
         title: `Grammar ${lvl} – ${d.pattern}`,

@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Ruang kelas AI Virtual Classroom (user 2026-12-21, kit ~/Downloads/MANABI_AI_Virtual_Classroom_E2E_Kit, salinan
- * acuan docs/design/ai-virtual-class). Dibuka dari "Masuk Kelas Virtual" atau tab AI Virtual Classroom di ClassShell,
+ * Ruang kelas Smart Classroom (dulu AI Virtual Classroom, user 2026-12-21, kit ~/Downloads/MANABI_AI_Virtual_Classroom_E2E_Kit, salinan
+ * acuan docs/design/ai-virtual-class). Dibuka dari "Masuk Kelas Virtual" atau tab Smart Classroom di ClassShell,
  * jadi kolom kanan 4 alat kelas dan kartu Learning Progress tetap tampil (aturan user).
  *
  * Tata letak mengikuti mockup: kepala ruang kelas (lambang MANABI resmi tanpa perubahan, judul pelajaran, timer sesi,
@@ -62,6 +62,7 @@ import { FreeBoard, GREETING, LiveAvatar, type VirtualFocus } from "@/components
 import { ExplainerPanel, type PlayerVoice } from "@/components/class/explainer-player";
 import { SlideReader } from "@/components/class/slide-reader";
 import { api } from "@/lib/api";
+import { SMART_CLASSROOM } from "@/lib/brand-assets";
 import { aiStatusSchema, conversationDetailSchema, type AIStatus } from "@/lib/ai-schemas";
 import type { ExplainTarget } from "@/lib/explainers";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
@@ -533,7 +534,7 @@ export function AIVirtualRoom({
       <header className="avr-head">
         <div className="avr-brand">
           <ManabiLogo size="sm" tagline testId="avr-logo" />
-          <span className="avr-brand-sub">Virtual Classroom</span>
+          <span className="avr-brand-sub">{SMART_CLASSROOM}</span>
         </div>
         <h3 className="avr-title">{title}</h3>
         <div className="avr-status">
@@ -588,7 +589,7 @@ export function AIVirtualRoom({
         </div>
       )}
 
-      <nav className="avr-tabs" role="tablist" aria-label="AI Virtual Classroom">
+      <nav className="avr-tabs" role="tablist" aria-label={SMART_CLASSROOM}>
         {mainTabs.map(({ id, icon: Icon, label }) => (
           <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? "is-active" : ""} onClick={() => setTab(id)} data-testid={`virtual-tab-${id}`}>
             <Icon className="size-4" aria-hidden />
@@ -892,7 +893,7 @@ function useTutor(context: string) {
   }, []);
   const send = async (text: string): Promise<string | null> => {
     if (sending) return null;
-    const content = convId ? text : `[Konteks: AI Virtual Classroom, ${context}]\n${text}`;
+    const content = convId ? text : `[Konteks: ${SMART_CLASSROOM}, ${context}]\n${text}`;
     setSending(true);
     setError(null);
     setMessages((m) => [...m, { id: `tmp-${Date.now()}`, role: "user", content }]);

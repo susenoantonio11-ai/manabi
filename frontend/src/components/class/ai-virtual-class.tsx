@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * AI Virtual Classroom (user 2026-12-21, acuan docs/design/ai-virtual-class): kartu banner dengan avatar guru live
- * マナビ先生, tab "AI Virtual Classroom" bertanda New di baris tab ClassShell, dan ruang kelas virtual yang dibuka dari
- * tombol "Masuk Kelas Virtual". Dipasang sekali di ClassShell sehingga tampil di SEMUA halaman kelas.
+ * Smart Classroom (dulu AI Virtual Classroom, docs/59): kartu banner ringkas TANPA gambar マナビ先生 (user 2026-12-22),
+ * tab "Smart Classroom" bertanda New di baris tab ClassShell, dan ruang kelas virtual yang dibuka dari tombol "Masuk
+ * Kelas Virtual". Dipasang sekali di ClassShell sehingga tampil di SEMUA halaman kelas.
  *
  * Ruang kelasnya ada di ai-virtual-room.tsx (papan tulis, Team Sensei, Panel Pembelajaran, toolbar). File ini memuat
  * banner, avatar live, pengambil teks Jepang materi, dan papan coret bebas yang dipakai ruang kelas.
@@ -11,7 +11,7 @@
  */
 import { useRef, useState, type PointerEvent as RPointerEvent, type Ref } from "react";
 import { ArrowRight, ClipboardCheck, Eraser, LogOut, MonitorPlay, PenLine, PencilLine, PlayCircle, Trash2, UsersRound } from "lucide-react";
-import { MANABI_SENSEI_LIVE } from "@/lib/brand-assets";
+import { MANABI_SENSEI_LIVE, SMART_CLASSROOM } from "@/lib/brand-assets";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 
 const k = (key: string) => key as I18nKey;
@@ -50,13 +50,11 @@ export function lessonJapaneseText(root: HTMLElement | null): string {
 
 export function LiveAvatar({
   sizes,
-  priority = false,
   speaking = false,
   talking = false,
   ref,
 }: {
   sizes: string;
-  priority?: boolean;
   speaking?: boolean;
   /** Ruang kelas: salinan bagian mulut gambar resmi direntang mengikuti --mouth (0..1) dari suara yang diputar. */
   talking?: boolean;
@@ -74,7 +72,7 @@ export function LiveAvatar({
     <span ref={ref} className={`avc-avatar${speaking ? " is-speaking" : ""}${talking ? " is-talking" : ""}`}>
       <span className="avc-face">
         {/* eslint-disable-next-line @next/next/no-img-element -- aset statis /public dengan srcset native + setengah eksplisit */}
-        <img {...img} loading={priority ? "eager" : "lazy"} alt="マナビ先生 (Live)" />
+        <img {...img} loading="lazy" alt="マナビ先生 (Live)" />
         {talking && (
           // Gambar yang sama (tidak digambar ulang): hanya area mulut yang terlihat lewat mask dan direntang ke bawah.
           // eslint-disable-next-line @next/next/no-img-element -- lapisan mulut memakai aset yang sama
@@ -85,7 +83,7 @@ export function LiveAvatar({
   );
 }
 
-/** Kartu banner AI Virtual Classroom di atas area kelas. */
+/** Kartu banner Smart Classroom di atas area kelas. */
 export function AIVirtualClassBanner({ open, onEnter, onExit }: { open: boolean; onEnter: (focus?: VirtualFocus) => void; onExit: () => void }) {
   const { t } = useI18n();
   const features: { id: VirtualFocus; icon: typeof PenLine; label: string }[] = [
@@ -95,11 +93,10 @@ export function AIVirtualClassBanner({ open, onEnter, onExit }: { open: boolean;
   ];
   return (
     <section className="avc-banner" aria-labelledby="avc-banner-title" data-testid="virtual-class-banner">
-      <LiveAvatar sizes="(max-width: 760px) 7rem, 8.5rem" priority />
       <div className="avc-banner-text">
         <h3 id="avc-banner-title">
           <MonitorPlay className="avc-title-icon" aria-hidden />
-          AI Virtual Classroom
+          {SMART_CLASSROOM}
         </h3>
         <p>{t(k("virtualClass.bannerText"))}</p>
       </div>

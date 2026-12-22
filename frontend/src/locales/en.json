@@ -5505,9 +5505,9 @@
     "originChanges": "Changes: HTML converted to plain text, historical-form tables left out, footnotes separated. The wording is unchanged."
   },
   "virtualClass": {
-    "bannerText": "Study this material interactively with マナビ先生 (AI Sensei) through a whiteboard, Q&A and hands-on practice.",
+    "bannerText": "With マナビ先生, your personal study assistant, explore the material in greater depth through interactive explanations, live discussion, and practice that builds your understanding and your Japanese skills.",
     "board": "Interactive Whiteboard",
-    "dialog": "AI Sensei Dialog",
+    "dialog": "Interactive Q&A",
     "practice": "Interactive Practice",
     "enter": "Enter Virtual Class",
     "exit": "Leave Virtual Class",
@@ -5578,7 +5578,7 @@
     "countLearning": "In Progress",
     "countTodo": "Not Started",
     "toolbar": "Class controls",
-    "mode": "Learning Mode: AI Virtual Class",
+    "mode": "Learning Mode: Smart Classroom",
     "mic": "Microphone",
     "camera": "Camera",
     "share": "Share Screen",
@@ -5704,7 +5704,7 @@
       "later": "{r} of {t} voice lines ready. The rest is created on first play.",
       "off": "The server voice is off."
     },
-    "approveDone": "Script approved and live in the Virtual Classroom.",
+    "approveDone": "Script approved and live in the Smart Classroom.",
     "rejectDone": "Script rejected and hidden from students.",
     "saveDone": "Changes saved and the preview is updated. Students see them after approval.",
     "scene": {

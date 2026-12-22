@@ -17,7 +17,7 @@ export const MANABI_SENSEI = {
 } as const;
 
 /**
- * Avatar guru live マナビ先生 untuk AI Virtual Classroom (gambar user "Live Virtual Teacher Greeting", 2026-12-21,
+ * Avatar guru live マナビ先生 untuk ruang kelas Smart Classroom (gambar user "Live Virtual Teacher Greeting", 2026-12-21,
  * salinan acuan di docs/design/ai-virtual-class). Atas permintaan user 2026-12-21 tangan yang menyapa dihilangkan:
  * aset = bingkai potret kiri (x 0-940 dari 1448) yang memuat wajah, kimono, LIVE dan name tag tanpa tangan.
  * srcset native + setengah, tidak pernah lebih lebar dari setengah piksel aslinya. Jangan digambar ulang.
@@ -28,3 +28,6 @@ export const MANABI_SENSEI_LIVE = {
   width: 940,
   height: 1086,
 } as const;
+
+/** Nama fitur kelas virtual di semua halaman kelas (user 2026-12-22, dulu "AI Virtual Classroom"). Sama di semua bahasa. */
+export const SMART_CLASSROOM = "Smart Classroom";
