@@ -1,0 +1,572 @@
+"use client";
+
+/**
+ * Pembahasan Sensei di halaman Add Material (docs/60): pilih materi, buat naskah dengan AI, tinjau, edit, setujui.
+ * Khusus guru/official/admin: halaman ini di balik AdminGate dan semua endpoint /admin/explainers memakai AdminUser,
+ * jadi siswa ditolak 403 walau memanggil API langsung. Siswa hanya menerima naskah yang sudah disetujui.
+ */
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { AlertTriangle, CheckCircle2, ClipboardList, Eye, FileText, Loader2, PenLine, RotateCcw, Save, Search, Sparkles, Trash2, XCircle } from "lucide-react";
+import { LiveAvatar } from "@/components/class/ai-virtual-class";
+import { ExplainerPlayer, type PlayerVoice } from "@/components/class/explainer-player";
+import { api } from "@/lib/api";
+import {
+  EXPLAIN_LANGS,
+  EXPLAIN_MODES,
+  codeLessons,
+  explainPreviewSchema,
+  explainerAdminSchema,
+  explainerItemsSchema,
+  introLessonKey,
+  jftLessonKey,
+  type ExplainLang,
+  type ExplainMode,
+  type ExplainScene,
+  type ExplainSource,
+  type ExplainerAdmin,
+  type ExplainerItem,
+} from "@/lib/explainers";
+import { grammarItemSchema, type GrammarItem } from "@/lib/grammar-schemas";
+import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
+import type { Destination } from "@/lib/material-destinations";
+import { questionListSchema, type QuestionListItem } from "@/lib/question-schemas";
+import { SenseiVoice, serverVoiceStatus, type ServerVoiceStatus } from "@/lib/sensei-voice";
+import { z } from "zod";
+
+const k = (key: string) => key as I18nKey;
+type Kind = "grammar" | "question" | "kanji" | "lesson";
+const KINDS: Kind[] = ["grammar", "question", "kanji", "lesson"];
+const grammarList = z.array(grammarItemSchema);
+const adminList = z.array(explainerAdminSchema);
+const msg = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
+
+/** Materi awal: dari halaman kelas (?explain=) atau dari tujuan kelas yang sedang dipilih. */
+function initialKey(param: string | null, dest: Destination): string | null {
+  if (param) return param;
+  if (dest.program === "foundation" && dest.lesson) return introLessonKey(dest.lesson);
+  if (dest.program === "jft" && dest.lesson) return jftLessonKey(dest.cls, dest.lesson);
+  return null;
+}
+const kindOf = (key: string | null, dest: Destination): Kind => {
+  const p = key?.split(":")[0];
+  if (p === "grammar" || p === "kanji") return p;
+  if (p === "question" || p === "choukai") return "question";
+  if (p) return "lesson";
+  return dest.subject === "kanji" ? "kanji" : dest.subject === "grammar" ? "grammar" : "question";
+};
+
+export function ExplainerStudio({ dest, explainKey }: { dest: Destination; explainKey: string | null }) {
+  const { t } = useI18n();
+  const tx = useCallback((key: string, vars?: Record<string, string | number>) => t(k(`explainer.${key}`), vars), [t]);
+  const [key, setKey] = useState<string | null>(() => initialKey(explainKey, dest));
+  const [kind, setKind] = useState<Kind>(() => kindOf(initialKey(explainKey, dest), dest));
+  const lessons = useMemo(() => codeLessons(), []);
+  const material = lessons.find((x) => x.key === key)?.material;
+  const [source, setSource] = useState<{ key: string; source?: ExplainSource; warnings: string[]; error?: string } | null>(null);
+  const [modes, setModes] = useState<ExplainMode[]>(["quick"]);
+  const [items, setItems] = useState<ExplainerItem[] | null>(null);
+  const [current, setCurrent] = useState<ExplainerAdmin | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+
+  const refresh = useCallback(
+    () =>
+      api("/admin/explainers", explainerItemsSchema)
+        .then(setItems)
+        .catch((e) => setNotice({ tone: "error", text: msg(e, "") })),
+    [],
+  );
+  useEffect(() => void refresh(), [refresh]);
+
+  useEffect(() => {
+    if (!key) return;
+    let alive = true;
+    api("/admin/explainers/source", explainPreviewSchema, { method: "POST", body: { key, material } })
+      .then((d) => alive && setSource({ key, source: d.source, warnings: d.warnings }))
+      .catch((e) => alive && setSource({ key, warnings: [], error: msg(e, "") }));
+    return () => {
+      alive = false;
+    };
+  }, [key, material]);
+
+  // Selama AI menulis, status dibaca ulang dari backend (tanpa angka progres karangan)
+  const pending = items?.some((x) => x.status === "generating") ?? false;
+  const currentId = current?.id;
+  const currentPending = current?.status === "generating";
+  useEffect(() => {
+    if (!pending) return;
+    const id = window.setInterval(() => {
+      void refresh();
+      if (currentId && currentPending) void api(`/admin/explainers/${currentId}`, explainerAdminSchema).then(setCurrent).catch(() => undefined);
+    }, 4000);
+    return () => window.clearInterval(id);
+  }, [pending, currentId, currentPending, refresh]);
+
+  const open = async (id: string) => {
+    setNotice(null);
+    try {
+      setCurrent(await api(`/admin/explainers/${id}`, explainerAdminSchema));
+    } catch (e) {
+      setNotice({ tone: "error", text: msg(e, tx("failed")) });
+    }
+  };
+
+  const generate = async () => {
+    if (!key || !modes.length) return;
+    setBusy("generate");
+    setNotice(null);
+    try {
+      const rows = await api("/admin/explainers", adminList, { method: "POST", body: { key, modes, material } });
+      setCurrent(rows[0]);
+      setNotice({ tone: "ok", text: tx("generating") });
+      await refresh();
+    } catch (e) {
+      setNotice({ tone: "error", text: msg(e, tx("failed")) });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const act = async (what: "approve" | "reject" | "save", body?: unknown) => {
+    if (!current) return;
+    setBusy(what);
+    setNotice(null);
+    try {
+      const path = `/admin/explainers/${current.id}`;
+      const d = await api(what === "save" ? path : `${path}/${what}`, explainerAdminSchema, { method: what === "save" ? "PATCH" : "POST", body });
+      setCurrent(d);
+      setNotice({ tone: "ok", text: tx(`${what}Done`) });
+      await refresh();
+    } catch (e) {
+      setNotice({ tone: "error", text: msg(e, tx("failed")) });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const remove = async () => {
+    if (!current) return;
+    setBusy("delete");
+    try {
+      await api(`/admin/explainers/${current.id}`, null, { method: "DELETE" });
+      setCurrent(null);
+      await refresh();
+    } catch (e) {
+      setNotice({ tone: "error", text: msg(e, tx("failed")) });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const src = source && source.key === key ? source : null;
+  return (
+    <div className="exs" data-testid="explainer-studio">
+      <section className="mam-card exs-make" aria-labelledby="exs-make-title">
+        <header className="mam-card-head">
+          <h3 id="exs-make-title">
+            <Sparkles className="size-4" aria-hidden /> {tx("makeTitle")}
+          </h3>
+        </header>
+        <div className="mam-fields exs-fields">
+          <label className="mam-field is-wide">
+            <span>{tx("sourceType")}</span>
+            <select
+              value={kind}
+              onChange={(e) => {
+                setKind(e.target.value as Kind);
+                setKey(null);
+              }}
+              data-testid="exs-kind"
+            >
+              {KINDS.map((x) => (
+                <option key={x} value={x}>
+                  {tx(`kinds.${x}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+          {kind === "grammar" && <GrammarPick level={dest.level} value={key} onPick={setKey} tx={tx} />}
+          {kind === "question" && <QuestionPick value={key} onPick={setKey} tx={tx} />}
+          {kind === "kanji" && (
+            <label className="mam-field is-wide">
+              <span>{tx("kanjiChar")}</span>
+              <input lang="ja" maxLength={1} value={key?.startsWith("kanji:") ? key.slice(6) : ""} onChange={(e) => setKey(e.target.value.trim() ? `kanji:${e.target.value.trim()}` : null)} data-testid="exs-kanji" />
+            </label>
+          )}
+          {kind === "lesson" && (
+            <label className="mam-field is-wide">
+              <span>{tx("lesson")}</span>
+              <select value={key ?? ""} onChange={(e) => setKey(e.target.value || null)} data-testid="exs-lesson">
+                <option value="">{tx("choose")}</option>
+                {[...new Set(lessons.map((l) => l.group))].map((g) => (
+                  <optgroup key={g} label={g}>
+                    {lessons
+                      .filter((l) => l.group === g)
+                      .map((l) => (
+                        <option key={l.key} value={l.key}>
+                          {l.label}
+                        </option>
+                      ))}
+                  </optgroup>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
+
+        {key && (
+          <div className="exs-source" data-testid="exs-source">
+            {!src ? (
+              <p className="mam-note">{tx("loading")}</p>
+            ) : src.error ? (
+              <p className="mam-error">{src.error}</p>
+            ) : (
+              src.source && <SourceCard s={src.source} warnings={src.warnings} tx={tx} />
+            )}
+          </div>
+        )}
+
+        <fieldset className="mam-mode exs-modes">
+          <legend>{tx("modesTitle")}</legend>
+          {EXPLAIN_MODES.map((m) => (
+            <label key={m}>
+              <input type="checkbox" checked={modes.includes(m)} onChange={() => setModes((x) => EXPLAIN_MODES.filter((y) => (y === m ? !x.includes(m) : x.includes(y))))} data-testid={`exs-mode-${m}`} />
+              {tx(`modes.${m}`)}
+            </label>
+          ))}
+        </fieldset>
+        <p className="mam-hint">{tx("tokenHint")}</p>
+        <button type="button" className="dk-btn" onClick={generate} disabled={!src?.source || !modes.length || !!busy} data-testid="exs-generate">
+          {busy === "generate" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Sparkles className="size-4" aria-hidden />}
+          {tx("generate")}
+        </button>
+      </section>
+
+      <section className="mam-card exs-list" aria-labelledby="exs-list-title">
+        <header className="mam-card-head">
+          <h3 id="exs-list-title">
+            <ClipboardList className="size-4" aria-hidden /> {tx("listTitle")}
+          </h3>
+          <span className="mam-chip">{tx("waiting", { n: items?.filter((x) => x.status === "review").length ?? 0 })}</span>
+        </header>
+        {!items ? (
+          <p className="mam-note">{tx("loading")}</p>
+        ) : !items.length ? (
+          <p className="mam-note">{tx("listEmpty")}</p>
+        ) : (
+          <ul className="exs-items" data-testid="exs-items">
+            {items.map((x) => (
+              <li key={x.id}>
+                <button type="button" className={x.id === current?.id ? "is-active" : ""} aria-current={x.id === current?.id} onClick={() => void open(x.id)}>
+                  <b lang="ja">{x.title}</b>
+                  <small>{tx(`modes.${x.mode}`)}</small>
+                  <StatusChip status={x.status} tx={tx} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {notice && (
+        <div className={`mam-notice exs-wide is-${notice.tone}`} role={notice.tone === "error" ? "alert" : "status"} data-testid="exs-notice">
+          {notice.tone === "ok" ? <CheckCircle2 className="size-4" aria-hidden /> : <AlertTriangle className="size-4" aria-hidden />}
+          <p>{notice.text}</p>
+        </div>
+      )}
+
+      {current && (
+        <Review key={`${current.id}-${current.status}`} x={current} tx={tx} busy={busy} onSave={(scenes) => act("save", { scenes })} onApprove={() => act("approve")} onReject={(note) => act("reject", { note })} onDelete={remove} />
+      )}
+    </div>
+  );
+}
+
+type Tx = (key: string, vars?: Record<string, string | number>) => string;
+
+function StatusChip({ status, tx }: { status: ExplainerItem["status"]; tx: Tx }) {
+  return (
+    <span className={`exs-status is-${status}`} data-status={status}>
+      {tx(`status.${status}`)}
+    </span>
+  );
+}
+
+function SourceCard({ s, warnings, tx }: { s: ExplainSource; warnings: string[]; tx: Tx }) {
+  return (
+    <>
+      <b lang="ja">
+        {s.title} {s.level && <small>{s.level}</small>}
+      </b>
+      {s.meaning.id && <p>{s.meaning.id}</p>}
+      <p className="mam-hint">{tx("sourceUses", { e: s.examples.length, c: s.similar.length, q: s.questions.length })}</p>
+      {s.questions.map((q, i) => (
+        <p key={i} className="exs-q" lang="ja">
+          <b>{q.code ?? `${i + 1}`}</b> {q.stem} <small>{tx("keyIs", { n: q.answer, o: q.options[q.answer - 1].text })}</small>
+        </p>
+      ))}
+      {warnings.map((w) => (
+        <p key={w} className="mam-hint is-warn">
+          {w}
+        </p>
+      ))}
+    </>
+  );
+}
+
+function GrammarPick({ level, value, onPick, tx }: { level: number | null; value: string | null; onPick: (k: string | null) => void; tx: Tx }) {
+  const [items, setItems] = useState<GrammarItem[] | null>(null);
+  const [lv, setLv] = useState(level ?? 5);
+  useEffect(() => {
+    let alive = true;
+    api(`/grammar?level=${lv}`, grammarList)
+      .then((d) => alive && setItems(d))
+      .catch(() => alive && setItems([]));
+    return () => {
+      alive = false;
+    };
+  }, [lv]);
+  return (
+    <>
+      <label className="mam-field">
+        <span>Level</span>
+        <select value={lv} onChange={(e) => setLv(Number(e.target.value))} data-testid="exs-level">
+          {[5, 4, 3, 2, 1].map((n) => (
+            <option key={n} value={n}>
+              N{n}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="mam-field">
+        <span>{tx("pattern")}</span>
+        <select value={value ?? ""} onChange={(e) => onPick(e.target.value || null)} data-testid="exs-grammar">
+          <option value="">{items ? tx("choose") : tx("loading")}</option>
+          {items?.map((g) => (
+            <option key={g.id} value={`grammar:${g.id}`}>
+              {g.pattern} · {tx("nQuestions", { n: g.question_count })}
+            </option>
+          ))}
+        </select>
+      </label>
+    </>
+  );
+}
+
+function QuestionPick({ value, onPick, tx }: { value: string | null; onPick: (k: string | null) => void; tx: Tx }) {
+  const [q, setQ] = useState("");
+  const [items, setItems] = useState<QuestionListItem[] | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const id = window.setTimeout(() => {
+      api(`/questions?page_size=20${q.trim() ? `&q=${encodeURIComponent(q.trim())}` : ""}`, questionListSchema)
+        .then((d) => alive && setItems(d.items))
+        .catch(() => alive && setItems([]));
+    }, 300);
+    return () => {
+      alive = false;
+      window.clearTimeout(id);
+    };
+  }, [q]);
+  return (
+    <div className="mam-field is-wide">
+      <label htmlFor="exs-q">
+        <Search className="inline size-3.5" aria-hidden /> {tx("searchQuestion")}
+      </label>
+      <input id="exs-q" value={q} onChange={(e) => setQ(e.target.value)} data-testid="exs-question-search" />
+      <ul className="exs-questions">
+        {items?.map((x) => (
+          <li key={x.id}>
+            <button type="button" aria-pressed={value === `question:${x.id}`} onClick={() => onPick(`question:${x.id}`)}>
+              <b>{x.code}</b> <span lang="ja">{x.stem_ja}</span>
+            </button>
+          </li>
+        ))}
+        {items?.length === 0 && <li className="mam-note">{tx("noQuestions")}</li>}
+      </ul>
+    </div>
+  );
+}
+
+/** Suara dan avatar untuk pratinjau, sama dengan di ruang kelas. */
+function usePreviewVoice(avatar: RefObject<HTMLSpanElement | null>) {
+  const voiceRef = useRef<SenseiVoice | null>(null);
+  const [server, setServer] = useState<ServerVoiceStatus | null>(null);
+  const [speaking, setSpeaking] = useState(false);
+  useEffect(() => {
+    const p = new SenseiVoice((v) => avatar.current?.style.setProperty("--mouth", v.toFixed(3)));
+    voiceRef.current = p;
+    let alive = true;
+    void serverVoiceStatus().then((s) => alive && setServer(s));
+    return () => {
+      alive = false;
+      p.dispose();
+      voiceRef.current = null;
+    };
+  }, [avatar]);
+  const sound: PlayerVoice = { voiceRef, serverReady: !!server?.available, voice: "male", credit: server?.voices?.find((v) => v.id === "male")?.credit ?? null, onSpeaking: setSpeaking };
+  return { sound, speaking };
+}
+
+function Review({
+  x,
+  tx,
+  busy,
+  onSave,
+  onApprove,
+  onReject,
+  onDelete,
+}: {
+  x: ExplainerAdmin;
+  tx: Tx;
+  busy: string | null;
+  onSave: (scenes: ExplainScene[]) => void;
+  onApprove: () => void;
+  onReject: (note: string) => void;
+  onDelete: () => void;
+}) {
+  const avatar = useRef<HTMLSpanElement>(null);
+  const { sound, speaking } = usePreviewVoice(avatar);
+  const [scenes, setScenes] = useState(x.scenes);
+  const [lang, setLang] = useState<ExplainLang>("id");
+  const [note, setNote] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const dirty = JSON.stringify(scenes) !== JSON.stringify(x.scenes);
+  // Hasil simpan dari server (termasuk furigana baru) menjadi isi editor
+  const [seen, setSeen] = useState(x.scenes);
+  if (seen !== x.scenes) {
+    setSeen(x.scenes);
+    setScenes(x.scenes);
+  }
+  const errors = x.issues.filter((i) => i.level === "error");
+  const patch = (i: number, p: Partial<ExplainScene>) => setScenes((s) => s.map((y, j) => (j === i ? { ...y, ...p } : y)));
+
+  if (x.status === "generating" || x.status === "failed")
+    return (
+      <section className="mam-card exs-wide" data-testid="exs-review">
+        <p className="exs-wait">
+          {x.status === "generating" ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <AlertTriangle className="size-5" aria-hidden />}
+          {x.status === "generating" ? tx("writing", { m: tx(`modes.${x.mode}`) }) : x.error}
+        </p>
+      </section>
+    );
+
+  return (
+    <>
+      <section className="mam-card exs-wide" aria-labelledby="exs-review-title" data-testid="exs-review">
+        <header className="mam-card-head">
+          <h3 id="exs-review-title">
+            <Eye className="size-4" aria-hidden /> {tx("reviewTitle")}: <span lang="ja">{x.title}</span> · {tx(`modes.${x.mode}`)}
+          </h3>
+          <StatusChip status={x.status} tx={tx} />
+        </header>
+        {(x.issues.length > 0 || x.stale) && (
+          <ul className="exs-issues" data-testid="exs-issues">
+            {x.stale && (
+              <li className="is-warn">
+                <AlertTriangle className="size-4" aria-hidden /> {tx("stale")}
+              </li>
+            )}
+            {x.issues.map((i, n) => (
+              <li key={n} className={`is-${i.level}`}>
+                {i.level === "error" ? <XCircle className="size-4" aria-hidden /> : <AlertTriangle className="size-4" aria-hidden />}
+                <span>
+                  {i.scene ? <b>{tx("sceneN", { n: i.scene })}: </b> : null}
+                  {i.message}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {x.scenes.length > 0 && (
+          <div className="exs-preview">
+            <LiveAvatar ref={avatar} talking speaking={speaking} sizes="12rem" />
+            <ExplainerPlayer key={x.id} scripts={[x]} sound={sound} draft={x.status !== "approved"} />
+          </div>
+        )}
+        <p className="mam-hint" data-testid="exs-tokens">
+          {tx("tokens", { i: x.tokens_in, o: x.tokens_out, m: x.model ?? "-" })}
+        </p>
+        <div className="exs-actions">
+          <button type="button" className="dk-btn" onClick={onApprove} disabled={!!busy || dirty || errors.length > 0 || x.status === "approved"} data-testid="exs-approve">
+            <CheckCircle2 className="size-4" aria-hidden /> {x.status === "approved" ? tx("isLive") : tx("approve")}
+          </button>
+          <input value={note} maxLength={1000} placeholder={tx("rejectNote")} aria-label={tx("rejectNote")} onChange={(e) => setNote(e.target.value)} />
+          <button type="button" className="mam-btn" onClick={() => onReject(note)} disabled={!!busy || x.status === "rejected"} data-testid="exs-reject">
+            <XCircle className="size-4" aria-hidden /> {x.status === "approved" ? tx("unpublish") : tx("reject")}
+          </button>
+          <button type="button" className="mam-btn" onClick={() => (confirmDelete ? onDelete() : setConfirmDelete(true))} disabled={!!busy} data-testid="exs-delete">
+            <Trash2 className="size-4" aria-hidden /> {confirmDelete ? tx("deleteSure") : tx("delete")}
+          </button>
+        </div>
+        {x.review_note && <p className="mam-note">{tx("noteWas", { n: x.review_note })}</p>}
+      </section>
+
+      <section className="mam-card exs-wide" aria-labelledby="exs-edit-title" data-testid="exs-editor">
+        <header className="mam-card-head">
+          <h3 id="exs-edit-title">
+            <PenLine className="size-4" aria-hidden /> {tx("editTitle")}
+          </h3>
+          <div className="avc-seg" role="tablist" aria-label={tx("lang")}>
+            {EXPLAIN_LANGS.map((l) => (
+              <button key={l.id} type="button" role="tab" aria-selected={lang === l.id} onClick={() => setLang(l.id)}>
+                {l.label}
+              </button>
+            ))}
+          </div>
+        </header>
+        <ol className="exs-scenes">
+          {scenes.map((s, i) => (
+            <li key={i}>
+              <div className="exs-scene-head">
+                <b>
+                  {i + 1}. {tx(`scene.${s.kind}`)}
+                  {s.ref ? ` ${s.ref}` : ""}
+                </b>
+                {(s.kind === "answer" || s.kind === "question") && (
+                  <label>
+                    {tx("option")}
+                    <select value={s.focus_option ?? ""} onChange={(e) => patch(i, { focus_option: e.target.value ? Number(e.target.value) : null })}>
+                      <option value="">-</option>
+                      {(x.source.questions[(s.ref ?? 1) - 1]?.options ?? []).map((o, n) => (
+                        <option key={n} value={n + 1}>
+                          {n + 1}. {o.text}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                {s.kind === "arrange" && (
+                  <label>
+                    {tx("order")}
+                    <input value={s.order.join(" ")} onChange={(e) => patch(i, { order: e.target.value.split(/\D+/).filter(Boolean).map(Number) })} />
+                  </label>
+                )}
+                <button type="button" className="mam-icon-btn" onClick={() => setScenes((y) => y.filter((_, j) => j !== i))} disabled={scenes.length < 2} aria-label={tx("removeScene", { n: i + 1 })}>
+                  <Trash2 className="size-4" aria-hidden />
+                </button>
+              </div>
+              <textarea rows={3} lang={lang} value={s.say[lang]} aria-label={tx("sceneN", { n: i + 1 })} onChange={(e) => patch(i, { say: { ...s.say, [lang]: e.target.value } })} data-testid={`exs-say-${i}`} />
+              {s.points.map((p, n) => (
+                <input key={n} lang={lang} value={p[lang]} aria-label={tx("pointN", { n: n + 1 })} onChange={(e) => patch(i, { points: s.points.map((y, m) => (m === n ? { ...y, [lang]: e.target.value } : y)) })} />
+              ))}
+            </li>
+          ))}
+        </ol>
+        <div className="exs-actions">
+          <button type="button" className="mam-btn is-primary" onClick={() => onSave(scenes)} disabled={!dirty || !!busy} data-testid="exs-save">
+            <Save className="size-4" aria-hidden /> {tx("save")}
+          </button>
+          <button type="button" className="mam-btn" onClick={() => setScenes(x.scenes)} disabled={!dirty || !!busy}>
+            <RotateCcw className="size-4" aria-hidden /> {tx("undo")}
+          </button>
+          {x.status === "approved" && (
+            <p className="mam-hint">
+              <FileText className="inline size-3.5" aria-hidden /> {tx("editLive")}
+            </p>
+          )}
+        </div>
+      </section>
+    </>
+  );
+}

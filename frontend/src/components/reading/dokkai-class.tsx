@@ -748,6 +748,7 @@ export function DokkaiClass() {
 
   return (
     <ClassShell
+      explain={item ? { keys: [`question:${item.question_id}`], locked: !item.answer } : null}
       backFallback="/practice/reading"
       crumbs={[
         { label: "Learning Center", href: "/practice" },

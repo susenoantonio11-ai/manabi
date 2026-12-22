@@ -802,6 +802,7 @@ export function ChoukaiLearnClass() {
 
   return (
     <ClassShell
+      explain={q ? { keys: [`choukai:${q.id}`], locked: session.answers[q.id] == null } : null}
       backFallback={listHref}
       crumbs={
         practical

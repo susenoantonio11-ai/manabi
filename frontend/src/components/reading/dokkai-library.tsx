@@ -18,6 +18,7 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { MANABI_SENSEI } from "@/lib/brand-assets";
 import { DOKKAI_NEWS, type DokkaiNews } from "@/lib/dokkai-news";
 import { markReachedEnd, useTrackReading } from "@/lib/dokkai-read-progress";
+import { articleKey } from "@/lib/explainers";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { DOKKAI_THUMBS, DokkaiImg } from "./dokkai-images";
 
@@ -280,6 +281,7 @@ export function DokkaiLibrary() {
   return (
     <div className="dk-scope" data-testid="dokkai-library">
       <ClassShell
+        explain={selected ? { keys: [articleKey(selected.id)] } : null}
         backFallback="/practice/reading"
         crumbs={[
           { label: "Learning Center", href: "/practice" },

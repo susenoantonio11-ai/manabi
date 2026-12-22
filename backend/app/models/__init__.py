@@ -24,3 +24,4 @@ from app.models.app_secret import AppSecret  # noqa: F401
 from app.models.site_setting import SiteSetting  # noqa: F401
 from app.models.student import StudentAccount  # noqa: F401
 from app.models.enrollment import Enrollment, ProgramPackage  # noqa: F401
+from app.models.lesson_explainer import LessonExplainer  # noqa: F401

@@ -1,0 +1,354 @@
+"use client";
+
+/**
+ * Pemutar video pembahasan マナビ先生 (user 2026-12-22, docs/60). Fitur TETAP dan sama di semua Kelas Virtual.
+ *
+ * Bukan file video: naskah yang sudah disetujui diputar langsung di browser, sehingga siswa bebas memilih bahasa
+ * pengantar (Indonesia, 日本語, English) dan mode penjelasan (Cepat, Langkah demi langkah, Mendalam), tanpa token AI.
+ * Suara: bagian Jepang = VOICEVOX di server (mulut mengikuti bunyi audio), bagian Indonesia/Inggris = suara browser.
+ * Perangkat tanpa suara bahasa itu tetap menampilkan teks, dan UI mengatakannya.
+ */
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { Captions, CaptionsOff, Lock, Maximize2, Minimize2, MonitorPlay, Pause, Play, RotateCcw, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react";
+import { ExplainerBoard, Ruby } from "@/components/class/explainer-board";
+import { api } from "@/lib/api";
+import { EXPLAIN_LANGS, EXPLAIN_MODES, explainerListSchema, speechParts, type ExplainLang, type ExplainMode, type Explainer, type ExplainTarget } from "@/lib/explainers";
+import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
+import type { SenseiVoice, ServerVoice } from "@/lib/sensei-voice";
+import { speechSupported } from "@/lib/speech";
+
+const k = (key: string) => key as I18nKey;
+const PREF_KEY = "manabi.explainer.pref";
+const SPEEDS = [0.8, 1, 1.2];
+
+type Pref = { lang: ExplainLang; mode: ExplainMode; speed: number; cc: boolean };
+
+function readPref(): Partial<Pref> {
+  try {
+    return JSON.parse(window.localStorage.getItem(PREF_KEY) ?? "{}") as Partial<Pref>;
+  } catch {
+    return {};
+  }
+}
+
+/** Suara perangkat untuk bahasa itu. Daftar suara browser sering baru terisi setelah event voiceschanged. */
+function useDeviceVoice(prefix: string) {
+  const [has, setHas] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!speechSupported()) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- dukungan suara hanya bisa dibaca di browser
+      setHas(false);
+      return;
+    }
+    const synth = window.speechSynthesis;
+    const read = () => setHas(synth.getVoices().some((v) => v.lang.toLowerCase().startsWith(prefix)));
+    read();
+    synth.addEventListener?.("voiceschanged", read);
+    return () => synth.removeEventListener?.("voiceschanged", read);
+  }, [prefix]);
+  return has;
+}
+
+export type PlayerVoice = {
+  voiceRef: RefObject<SenseiVoice | null>;
+  serverReady: boolean;
+  voice: ServerVoice;
+  credit: string | null;
+  onSpeaking: (on: boolean) => void;
+};
+
+/** Tab "Pembahasan" di ruang kelas: memuat naskah approved untuk materi yang sedang dibuka. */
+export function ExplainerPanel({ target, sound, full, onFull }: { target: ExplainTarget | null; sound: PlayerVoice; full?: boolean; onFull?: () => void }) {
+  const { t } = useI18n();
+  const query = (target?.keys ?? []).map((x) => `key=${encodeURIComponent(x)}`).join("&");
+  const [data, setData] = useState<{ query: string; list: Explainer[] | null } | null>(null);
+  const locked = !!target?.locked;
+  useEffect(() => {
+    if (!query || locked) return;
+    let alive = true;
+    api(`/study/explainers?${query}`, explainerListSchema)
+      .then((list) => alive && setData({ query, list }))
+      .catch(() => alive && setData({ query, list: null }));
+    return () => {
+      alive = false;
+    };
+  }, [query, locked]);
+
+  const message = (title: string, note: string, Icon = MonitorPlay) => (
+    <div className="avr-empty" data-testid="explainer-empty">
+      <Icon className="size-8" aria-hidden />
+      <b>{title}</b>
+      <p>{note}</p>
+    </div>
+  );
+  if (locked) return message(t(k("explainer.lockedTitle")), t(k("explainer.lockedNote")), Lock);
+  if (!query) return message(t(k("explainer.emptyTitle")), t(k("explainer.emptyNote")));
+  if (data?.query !== query) return <p className="avr-empty">{t(k("explainer.loading"))}</p>;
+  if (!data.list) return message(t(k("explainer.failedTitle")), t(k("explainer.failedNote")));
+  if (!data.list.length) return message(t(k("explainer.emptyTitle")), t(k("explainer.emptyNote")));
+  const key = data.list[0].key;
+  return <ExplainerPlayer key={key} scripts={data.list.filter((x) => x.key === key)} sound={sound} full={full} onFull={onFull} />;
+}
+
+export function ExplainerPlayer({ scripts, sound, draft = false, full, onFull }: { scripts: Explainer[]; sound: PlayerVoice; /** Pratinjau admin: naskah belum tentu disetujui. */ draft?: boolean; full?: boolean; onFull?: () => void }) {
+  const { t, locale } = useI18n();
+  const { voiceRef, serverReady, voice, credit, onSpeaking } = sound;
+  const [lang, setLang] = useState<ExplainLang>(locale === "ja" || locale === "en" ? locale : "id");
+  const [mode, setMode] = useState<ExplainMode>("quick");
+  const [speed, setSpeed] = useState(1);
+  const [cc, setCc] = useState(true);
+  const [mute, setMute] = useState(false);
+  const [index, setIndex] = useState(0);
+  const [progress, setProgress] = useState(1);
+  const [playing, setPlaying] = useState(false);
+  const [started, setStarted] = useState(false);
+  const [ended, setEnded] = useState(false);
+  const run = useRef(0);
+  const script = scripts.find((x) => x.mode === mode) ?? scripts[0];
+  const scene = script.scenes[Math.min(index, script.scenes.length - 1)];
+  const speechLang = EXPLAIN_LANGS.find((x) => x.id === lang)!.speech;
+  const device = useDeviceVoice(lang);
+
+  useEffect(() => {
+    const p = readPref();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- preferensi siswa dibaca setelah hydration
+    if (p.lang && EXPLAIN_LANGS.some((x) => x.id === p.lang)) setLang(p.lang);
+    if (p.mode && EXPLAIN_MODES.includes(p.mode)) setMode(p.mode);
+    if (p.speed && SPEEDS.includes(p.speed)) setSpeed(p.speed);
+    if (p.cc === false) setCc(false);
+  }, []);
+  const save = (p: Partial<Pref>) => {
+    try {
+      window.localStorage.setItem(PREF_KEY, JSON.stringify({ ...readPref(), ...p }));
+    } catch {
+      /* abaikan */
+    }
+  };
+
+  const halt = useCallback(() => {
+    run.current++;
+    voiceRef.current?.stop();
+    onSpeaking(false);
+    setPlaying(false);
+  }, [voiceRef, onSpeaking]);
+  // Keluar dari tab = suara berhenti
+  useEffect(() => {
+    const counter = run;
+    const ref = voiceRef;
+    return () => {
+      counter.current++;
+      ref.current?.stop();
+      onSpeaking(false);
+    };
+  }, [voiceRef, onSpeaking]);
+
+  const play = async (from: number, o: { lang?: ExplainLang; script?: Explainer; speed?: number; mute?: boolean } = {}) => {
+    const l = o.lang ?? lang;
+    const s = o.script ?? script;
+    const rate = o.speed ?? speed;
+    const quiet = o.mute ?? mute;
+    const speech = EXPLAIN_LANGS.find((x) => x.id === l)!.speech;
+    const player = voiceRef.current;
+    const my = ++run.current;
+    const live = () => my === run.current;
+    player?.stop();
+    player?.unlock();
+    setStarted(true);
+    setEnded(false);
+    setPlaying(true);
+    const japanese = (i: number) => (s.scenes[i] ? speechParts(s.scenes[i].say[l], l).filter((p) => p.ja).map((p) => p.text) : []);
+    const canDevice = (prefix: string) => speechSupported() && window.speechSynthesis.getVoices().some((v) => v.lang.toLowerCase().startsWith(prefix));
+    /** Tanpa suara: teks tetap berjalan dengan tempo membaca. */
+    const silent = (text: string) =>
+      new Promise<void>((done) => window.setTimeout(done, Math.max(700, (text.length * (/[\u3040-\u9fff]/.test(text) ? 150 : 62)) / rate)));
+
+    for (let i = from; i < s.scenes.length; i++) {
+      setIndex(i);
+      setProgress(0);
+      const parts = speechParts(s.scenes[i].say[l], l);
+      const total = parts.reduce((n, p) => n + p.text.length, 0) || 1;
+      if (serverReady && !quiet) void player?.preload([...japanese(i), ...japanese(i + 1)], { voice, speed: rate });
+      let said = 0;
+      for (const p of parts) {
+        if (!live()) return;
+        setProgress(Math.min(0.98, (said + p.text.length * 0.5) / total));
+        let result: "done" | "stopped" | "failed" = "failed";
+        if (!quiet && player) {
+          onSpeaking(true);
+          if (p.ja && serverReady) result = await player.speakServer([p.text], { voice, speed: rate });
+          if (live() && result === "failed" && canDevice(p.ja ? "ja" : l)) result = await player.speakDevice(p.text, p.ja ? "ja-JP" : speech, rate);
+        }
+        if (!live()) return;
+        // Dihentikan dari luar (mis. siswa memakai mikrofon atau tombol suara lain di ruang kelas)
+        if (result === "stopped") return halt();
+        if (result === "failed") {
+          onSpeaking(false);
+          await silent(p.text);
+          if (!live()) return;
+        }
+        said += p.text.length;
+      }
+      setProgress(1);
+      onSpeaking(false);
+      await new Promise((done) => window.setTimeout(done, s.scenes[i].kind === "answer" ? 1100 : 600));
+      if (!live()) return;
+    }
+    setPlaying(false);
+    setEnded(true);
+  };
+
+  const go = (i: number) => {
+    const next = Math.max(0, Math.min(script.scenes.length - 1, i));
+    if (playing) return void play(next);
+    halt();
+    setIndex(next);
+    setProgress(1);
+    setEnded(false);
+  };
+  const pickLang = (l: ExplainLang) => {
+    setLang(l);
+    save({ lang: l });
+    if (playing) void play(index, { lang: l });
+  };
+  const pickMode = (m: ExplainMode) => {
+    const next = scripts.find((x) => x.mode === m);
+    if (!next) return;
+    setMode(m);
+    save({ mode: m });
+    setIndex(0);
+    if (playing) void play(0, { script: next });
+    else halt();
+  };
+
+  const say = scene.say[lang];
+  const voiceNote =
+    lang === "ja"
+      ? serverReady
+        ? t(k("explainer.voiceJa"), { credit: credit ?? "VOICEVOX" })
+        : t(k("explainer.voiceJaDevice"))
+      : device === false
+        ? t(k("explainer.voiceNone"), { lang: EXPLAIN_LANGS.find((x) => x.id === lang)!.label })
+        : serverReady
+          ? t(k("explainer.voiceMixed"), { credit: credit ?? "VOICEVOX" })
+          : t(k("explainer.voiceDevice"));
+
+  return (
+    <section className="exp" aria-label={t(k("explainer.tab"))} data-testid="explainer-player" data-playing={playing}>
+      <div className="exp-picks">
+        <div className="exp-pick">
+          <span id="exp-lang">{t(k("explainer.lang"))}</span>
+          <div className="avc-seg" role="tablist" aria-labelledby="exp-lang">
+            {EXPLAIN_LANGS.map((x) => (
+              <button key={x.id} type="button" role="tab" aria-selected={lang === x.id} onClick={() => pickLang(x.id)} data-testid={`explainer-lang-${x.id}`}>
+                {x.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="exp-pick">
+          <span id="exp-mode">{t(k("explainer.mode"))}</span>
+          <div className="avc-seg" role="tablist" aria-labelledby="exp-mode">
+            {EXPLAIN_MODES.map((m) => {
+              const has = scripts.some((x) => x.mode === m);
+              return (
+                <button key={m} type="button" role="tab" aria-selected={script.mode === m} disabled={!has} title={has ? undefined : t(k("explainer.modeSoon"))} onClick={() => pickMode(m)} data-testid={`explainer-mode-${m}`}>
+                  {t(k(`explainer.modes.${m}`))}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      <div className="exp-screen">
+        <ExplainerBoard key={`${script.id}-${index}`} source={script.source} scene={scene} lang={lang} progress={progress} />
+        {!started && (
+          <button type="button" className="exp-start" onClick={() => void play(index)} aria-label={t(k("explainer.play"))} data-testid="explainer-start">
+            <Play className="size-8" aria-hidden />
+          </button>
+        )}
+      </div>
+
+      {cc && (
+        <p className="exp-cc" lang={lang} aria-live="polite" data-testid="explainer-caption">
+          {lang === "ja" && scene.say_tokens.length ? <Ruby tokens={scene.say_tokens} /> : say}
+        </p>
+      )}
+
+      <div className="exp-bar">
+        <button type="button" onClick={() => go(index - 1)} disabled={index === 0} aria-label={t(k("explainer.prev"))} data-testid="explainer-prev">
+          <SkipBack className="size-5" aria-hidden />
+        </button>
+        <button
+          type="button"
+          className="is-main"
+          onClick={() => (playing ? halt() : void play(ended ? 0 : index))}
+          aria-label={playing ? t(k("explainer.pause")) : ended ? t(k("explainer.replay")) : t(k("explainer.play"))}
+          data-testid="explainer-play"
+        >
+          {playing ? <Pause className="size-5" aria-hidden /> : ended ? <RotateCcw className="size-5" aria-hidden /> : <Play className="size-5" aria-hidden />}
+        </button>
+        <button type="button" onClick={() => go(index + 1)} disabled={index >= script.scenes.length - 1} aria-label={t(k("explainer.next"))} data-testid="explainer-next">
+          <SkipForward className="size-5" aria-hidden />
+        </button>
+        <div className="exp-track" role="group" aria-label={t(k("explainer.scenes"))}>
+          {script.scenes.map((_, i) => (
+            <button key={i} type="button" className={i < index ? "is-done" : i === index ? "is-now" : ""} onClick={() => go(i)} aria-label={t(k("explainer.sceneN"), { n: i + 1 })} aria-current={i === index ? "step" : undefined}>
+              <i style={i === index ? { width: `${Math.round(progress * 100)}%` } : undefined} />
+            </button>
+          ))}
+        </div>
+        <span className="exp-count">
+          {index + 1} / {script.scenes.length}
+        </span>
+        <button
+          type="button"
+          onClick={() => {
+            setMute(!mute);
+            if (playing) void play(index, { mute: !mute });
+          }}
+          aria-pressed={mute}
+          aria-label={mute ? t(k("explainer.unmute")) : t(k("explainer.mute"))}
+        >
+          {mute ? <VolumeX className="size-5" aria-hidden /> : <Volume2 className="size-5" aria-hidden />}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setCc(!cc);
+            save({ cc: !cc });
+          }}
+          aria-pressed={cc}
+          aria-label={t(k("explainer.captions"))}
+          data-testid="explainer-cc"
+        >
+          {cc ? <Captions className="size-5" aria-hidden /> : <CaptionsOff className="size-5" aria-hidden />}
+        </button>
+        <select
+          value={speed}
+          aria-label={t(k("explainer.speed"))}
+          onChange={(e) => {
+            const v = Number(e.target.value);
+            setSpeed(v);
+            save({ speed: v });
+            if (playing) void play(index, { speed: v });
+          }}
+        >
+          {SPEEDS.map((s) => (
+            <option key={s} value={s}>
+              {s}x
+            </option>
+          ))}
+        </select>
+        {onFull && (
+          <button type="button" onClick={onFull} aria-pressed={!!full} aria-label={full ? t(k("virtualClass.exitFull")) : t(k("virtualClass.full"))}>
+            {full ? <Minimize2 className="size-5" aria-hidden /> : <Maximize2 className="size-5" aria-hidden />}
+          </button>
+        )}
+      </div>
+      <p className="avc-note" data-testid="explainer-voice-note" lang={locale} title={speechLang}>
+        {voiceNote} {!draft && t(k("explainer.origin"))}
+      </p>
+    </section>
+  );
+}
