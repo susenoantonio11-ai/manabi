@@ -11,28 +11,42 @@ import sys
 from sqlalchemy import func, select
 
 from app.db.session import SessionLocal
-from app.models import GrammarPattern, LessonExplainer, User
+from app.models import GrammarPattern, LessonExplainer, Question, QuestionOption, User
 from app.models.content import question_grammar
 from app.models.enums import UserRole
 from app.schemas.explainer import GenerateIn
 from app.services import explainer_service as svc
+from app.services.question_service import visible_clause
+
+
+def _keyed(db, admin: User, gid) -> int:
+    """Soal yang benar-benar bisa dibahas: terlihat oleh admin ini dan punya kunci."""
+    return db.scalar(select(func.count(func.distinct(Question.id)))
+                     .join(question_grammar, question_grammar.c.question_id == Question.id)
+                     .join(QuestionOption, QuestionOption.question_id == Question.id)
+                     .where(question_grammar.c.grammar_id == gid, QuestionOption.is_correct.is_(True), visible_clause(admin.id))) or 0
 
 
 def main(args: list[str]) -> None:
     with SessionLocal() as db:
-        admin = db.scalar(select(User).where(User.role == UserRole.ADMIN).order_by(User.created_at).limit(1))
-        if admin is None:
+        admins = list(db.scalars(select(User).where(User.role == UserRole.ADMIN).order_by(User.created_at)))
+        if not admins:
             sys.exit("Belum ada akun admin")
         if not args or args[0] == "list":
             n = func.count(question_grammar.c.question_id)
-            for gid, pattern, level, ex, count in db.execute(
-                    select(GrammarPattern.id, GrammarPattern.pattern, GrammarPattern.jlpt_level,
-                           func.jsonb_array_length(GrammarPattern.examples), n)
-                    .outerjoin(question_grammar, question_grammar.c.grammar_id == GrammarPattern.id)
-                    .where(GrammarPattern.owner_id.is_(None)).group_by(GrammarPattern.id)
-                    .order_by(n.desc(), GrammarPattern.jlpt_level.desc()).limit(15)):
-                print(f"grammar:{gid} {pattern} N{level} contoh={ex} soal={count}")
+            rows = db.execute(
+                select(GrammarPattern.id, GrammarPattern.pattern, GrammarPattern.jlpt_level,
+                       func.jsonb_array_length(GrammarPattern.examples), n)
+                .outerjoin(question_grammar, question_grammar.c.grammar_id == GrammarPattern.id)
+                .where(GrammarPattern.owner_id.is_(None)).group_by(GrammarPattern.id)
+                .order_by(n.desc(), GrammarPattern.jlpt_level.desc()).limit(25))
+            for gid, pattern, level, ex, count in rows:
+                keyed = [_keyed(db, a, gid) for a in admins]
+                print(f"grammar:{gid} {pattern} N{level} contoh={ex} soal_terkait={count} siap_dibahas_per_admin={keyed}")
             return
+        kind, _, ref = args[0].partition(":")
+        # Pakai admin yang bisa melihat soal terbanyak untuk pola ini
+        admin = max(admins, key=lambda a: _keyed(db, a, ref)) if kind == "grammar" else admins[0]
         body = GenerateIn(key=args[0], modes=args[1:] or ["quick"])
         ids = [x.id for x in svc.generate(db, admin, body)]
         db.commit()
