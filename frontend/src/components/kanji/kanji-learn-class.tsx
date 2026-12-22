@@ -26,7 +26,6 @@ import {
   Info,
   Languages,
   LayoutList,
-  Library,
   MessageSquareText,
   PenLine,
   PlayCircle,
@@ -55,9 +54,9 @@ import {
 import { addMaterialHref } from "@/lib/material-destinations";
 import { speakJa } from "@/lib/speech";
 import { readerSchema, type ReaderOut } from "@/lib/study-schemas";
-import { AiBadge } from "./kanji-detail-panel";
+import { AiBadge } from "./kanji-bits";
 import { KanjiOrigin } from "./kanji-origin";
-import { KanjiModuleQuiz } from "./kanji-practice";
+import { KanjiModuleQuiz, KanjiPractice, PRACTICE_TABS } from "./kanji-practice";
 import {
   firstModuleOfLevel,
   KANJI_FURIGANA_KEY,
@@ -120,10 +119,15 @@ export function KanjiLearnClass() {
   const pathname = usePathname();
   const params = useSearchParams();
   const tab = params.get("tab") ?? "class";
+  // Latihan modul: kuis (50 kanji modul), flashcard dan menulis (level modul), pindahan dari Kanji Library lama
+  const drill = PRACTICE_TABS.find((x) => x.key === params.get("drill"))?.key ?? "quiz";
 
   const setParam = useCallback(
     (patch: Record<string, string | null>) => {
       const q = new URLSearchParams(params.toString());
+      const legacy = q.get("kanji");
+      q.delete("kanji");
+      if (legacy && !q.has("char")) q.set("char", legacy);
       for (const [a, b] of Object.entries(patch)) {
         if (b === null) q.delete(a);
         else q.set(a, b);
@@ -141,7 +145,7 @@ export function KanjiLearnClass() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- modul terakhir dibaca setelah hydration
     setLast(readLastModule());
   }, []);
-  const charParam = params.get("char");
+  const charParam = params.get("char") ?? params.get("kanji"); // ?kanji= dari tautan Kanji Library lama
   const urlModule = Number(params.get("module"));
   const urlLevel = Number(params.get("level"));
   const moduleNo = useMemo(() => {
@@ -156,6 +160,11 @@ export function KanjiLearnClass() {
     if (last && last <= max) return last;
     return max ? 1 : null;
   }, [list, urlModule, charParam, urlLevel, last]);
+  // Kanji di luar daftar N5-N1 tidak ada di modul mana pun: buka halaman detailnya, bukan modul lain tanpa penjelasan.
+  const outside = !!list && !!charParam && !list.modules.some((x) => x.chars.includes(charParam));
+  useEffect(() => {
+    if (outside && charParam) router.replace(`/library/kanji/${encodeURIComponent(charParam)}`);
+  }, [outside, charParam, router]);
   useEffect(() => {
     if (!moduleNo) return;
     saveLastModule(moduleNo);
@@ -703,11 +712,6 @@ export function KanjiLearnClass() {
           ))}
         </ul>
       )}
-      <div className="mcl-actions">
-        <Link href={`/library/kanji?level=${levelOfModule}`} className="mcl-outline-btn">
-          <Library className="size-4" aria-hidden /> {t(k("kanjiEco.quickLibrary"))}
-        </Link>
-      </div>
     </div>
   );
 
@@ -724,8 +728,22 @@ export function KanjiLearnClass() {
             <RotateCcw className="size-4" aria-hidden /> {t(k("kanjiEco.goPractice"))}
           </Link>
         </div>
-        <p className="dk-muted">{t(k("kanjiEco.drillNote"))}</p>
-        <KanjiModuleQuiz moduleNo={moduleNo} level={levelOfModule} />
+        <div className="dk-roadmap-levels" role="group" aria-label={t(k("kanjiEco.drillModes"))}>
+          {PRACTICE_TABS.map(({ key, label, icon: Icon }) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={drill === key}
+              className={`mcl-outline-btn${drill === key ? " is-on" : ""}`}
+              onClick={() => setParam({ drill: key === "quiz" ? null : key })}
+              data-testid={`kanji-drill-${key}`}
+            >
+              <Icon className="size-4" aria-hidden /> {label}
+            </button>
+          ))}
+        </div>
+        <p className="dk-muted">{drill === "quiz" ? t(k("kanjiEco.drillNote")) : t(k("kanjiEco.drillLevelNote"), { level: levelOfModule })}</p>
+        {drill === "quiz" ? <KanjiModuleQuiz moduleNo={moduleNo} level={levelOfModule} /> : <KanjiPractice mode={drill} level={levelOfModule} />}
       </div>
     );
 
@@ -795,7 +813,7 @@ export function KanjiLearnClass() {
       explain={d ? { keys: [`kanji:${d.character}`] } : null}
       backFallback="/kanji"
       crumbs={[
-        { label: "Learning Center", href: "/practice" },
+        { label: "Course", href: "/course" },
         { label: "Kanji (漢字)", href: "/kanji" },
         { label: "Kanji Learning" },
         ...(moduleNo ? [{ label: t(k("kanjiEco.moduleN"), { n: pad(moduleNo) }) }] : []),

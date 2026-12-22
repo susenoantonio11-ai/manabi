@@ -2,7 +2,7 @@
 // ClassShell (roadmap per modul 50 kanji, hanya modul aktif terbuka, 5 pertemuan, urutan goresan KanjiVG, asal-usul
 // dari Wiktionary dengan sumber/lisensi/revisi atau status kosong jujur, status belajar tersimpan, Latihan per modul,
 // Chat hanya saat diklik), Kanji Practice (Learning Materials kategori kanji atau status kosong), Kanji Library lama
-// tetap ada, label sidebar "Kanji" tidak berubah, dan tidak ada teks merah.
+// dialihkan ke hub, label sidebar "Kanji" tidak berubah, dan tidak ada teks merah.
 // Butuh akun admin (gerbang Student Portal) dan data Kanji Library (scripts.seed).
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
@@ -78,10 +78,9 @@ await page.goto(`${B}/kanji/practice?level=5`);
 await page.waitForSelector("[data-testid=class-shell]");
 ok(await page.locator("[data-testid=kanji-practice-empty], [data-testid=dokkai-option], [data-testid=practice-empty], [data-testid^=kanji-]").count() > 0, "Kanji Practice tampil (materi nyata atau status kosong)");
 
-// Library lama tetap
+// Kanji Library lama dihapus, alamatnya dialihkan (rincian: e2e/removed-pages.mjs)
 await page.goto(`${B}/library/kanji`);
-await page.waitForLoadState("networkidle");
-ok(!/404/.test(await page.title()), "Kanji Library lama tetap ada");
+ok(new URL(page.url()).pathname === "/kanji", "Kanji Library lama dialihkan ke hub");
 
 // Tidak ada teks merah
 for (const p of ["/kanji", "/kanji/learn?module=1"]) {

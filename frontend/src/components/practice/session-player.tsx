@@ -46,6 +46,7 @@ import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/components/auth/auth-provider";
 import { api } from "@/lib/api";
 import { CATEGORY_LABEL } from "@/lib/labels";
+import { isStartMode, practiceStartHref } from "@/lib/practice-links";
 import {
   formatClock,
   sessionSchema,
@@ -197,7 +198,7 @@ export function SessionPlayer() {
   if (!s || !item) return <Skeleton className="h-96 w-full" />;
 
   const closed = s.status !== "in_progress";
-  const backHref = s.mode === "mock" ? "/mock-exam" : s.mode === "exam" ? "/exam" : "/practice";
+  const backHref = s.mode === "mock" ? "/mock-exam" : s.mode === "exam" ? "/exam" : "/course";
 
   return (
     <>
@@ -222,7 +223,7 @@ export function SessionPlayer() {
         }
       />
 
-      {closed && <ResultSummary s={s} onRetry={() => router.push(backHref)} />}
+      {closed && <ResultSummary s={s} onRetry={() => router.push(isStartMode(s.mode) ? practiceStartHref(s.mode) : backHref)} />}
 
       <div className="grid gap-4 lg:grid-cols-[1fr_16rem]">
         <Card>

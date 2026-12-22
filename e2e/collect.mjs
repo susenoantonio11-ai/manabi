@@ -181,8 +181,6 @@ await page.screenshot({ path: `${out}/c-05-vocab-library-contexts.png`, fullPage
 pass(6, `kalimat asli dari bacaan dan sumbernya (Bacaan (Dokkai) · ${q2.code}) tersimpan`);
 
 // Live update tanpa refresh: simpan dari Kanji detail lalu cek grid Kanji Library
-await page.goto(`${B}/library/kanji?q=${encodeURIComponent("翻")}`);
-await page.waitForSelector("[data-testid=kanji-card][data-char='翻']");
 await page.goto(`${B}/library/kanji/${encodeURIComponent("翻")}`);
 await page.waitForSelector("[data-testid=collection-panel]");
 await page.selectOption("[data-testid=collection-status]", "learning");

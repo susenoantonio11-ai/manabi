@@ -724,7 +724,7 @@ export function DokkaiClass() {
               {t(k("dokkai.restart"))}
             </button>
             <Link
-              href={`/practice?level=${level ?? ""}&cats=reading&mode=exam`}
+              href={`/exam?level=${level ?? ""}&category=reading`}
               className="mcl-outline-btn"
             >
               {t(k("dokkai.examMode"))}
@@ -751,7 +751,7 @@ export function DokkaiClass() {
       explain={item ? { keys: [`question:${item.question_id}`], locked: !item.answer } : null}
       backFallback="/practice/reading"
       crumbs={[
-        { label: "Learning Center", href: "/practice" },
+        { label: "Course", href: "/course" },
         { label: "Dokkai (読解)", href: "/practice/reading" },
         { label: `Class ${lvl}` },
       ]}

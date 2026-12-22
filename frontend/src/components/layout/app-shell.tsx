@@ -81,10 +81,8 @@ type ModuleBanner = { path: string; exact?: boolean; eyebrow: string; title: Aut
 const MODULE_BANNERS: ModuleBanner[] = [
   { path: "/library/vocabulary", exact: true, eyebrow: "MANABI STUDIO", title: "hero.kotoba.title", titleJaKey: "hero.kotoba.sub", subtitle: "hero.kotoba.desc" },
   { path: "/kanji", exact: true, eyebrow: "MANABI STUDIO", title: "kanjiEco.bannerTitle", titleJa: "漢字", subtitle: "kanjiEco.bannerSub" },
-  { path: "/library/kanji", exact: true, eyebrow: "MANABI STUDIO", title: "hero.kanji.title", titleJaKey: "hero.kanji.sub", subtitle: "hero.kanji.desc" },
   { path: "/grammar", exact: true, eyebrow: "MANABI STUDIO", title: "grammarEco.bannerTitle", titleJa: "文法", subtitle: "grammarEco.bannerSub" },
   { path: "/practice/reading", exact: true, eyebrow: "MANABI STUDIO", title: "dokkai.bannerTitle", titleJa: "読解", subtitle: "dokkai.bannerSub" },
-  { path: "/practice", exact: true, eyebrow: "MANABI STUDIO", title: "practice.title", titleJaKey: "practice.titleJa", subtitle: "lc.subtitle" },
   { path: "/cards", exact: true, eyebrow: "MANABI STUDIO", title: "hero.cards.title", titleJaKey: "hero.cards.sub", subtitle: "hero.cards.desc" },
   { path: "/practice/choukai", exact: true, eyebrow: "MANABI STUDIO", title: "nav.item.choukai", titleJa: "聴解", subtitle: "choukaiEco.bannerSub" },
   { path: "/practice/choukai/learning", exact: true, eyebrow: "MANABI STUDIO", title: "choukaiEco.learnTitle", titleJa: "聴解", subtitle: "ckl.bannerSub" },

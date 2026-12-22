@@ -198,7 +198,7 @@ export function KanjiDetailView() {
       <BackLink />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 lang="ja" className="text-2xl font-bold tracking-tight text-[#C62835] dark:text-[#F08A98]">漢字ライブラリ</h1>
+          <h1 lang="ja" className="text-2xl font-bold tracking-tight text-[var(--manabi-ink)]">漢字</h1>
           <p className="text-muted-foreground text-sm">{tx("kd.pelajari_kanji_dengan_lengkap_cara")}</p>
         </div>
         {k.card_id ? (
@@ -344,7 +344,7 @@ export function KanjiDetailView() {
 
       {k.collection && <CollectionPanel key={`${k.collection.card.id}-${k.collection.contexts.length}`} collection={k.collection} />}
 
-      <CollectZone source={{ module: "library", label: `Kanji Library ${k.character}` }}>
+      <CollectZone source={{ module: "library", label: `Kanji ${k.character}` }}>
       <Tabs defaultValue="detail">
         <TabsList className="h-auto w-full justify-start gap-1 bg-transparent p-0">
           {[
@@ -561,7 +561,7 @@ function BackLink() {
   const { t: tx } = useI18n();
   return (
     <Button variant="ghost" size="sm" asChild>
-      <Link href="/library/kanji">
+      <Link href="/kanji">
         <ArrowLeft /> {tx("kd.kembali_ke_kanji_library")}
       </Link>
     </Button>

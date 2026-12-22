@@ -807,7 +807,7 @@ export function ChoukaiLearnClass() {
       crumbs={
         practical
           ? [
-              { label: "Learning Center", href: "/practice" },
+              { label: "Course", href: "/course" },
               { label: "Choukai (聴解)", href: "/practice/choukai" },
               { label: "Choukai Learning", href: "/practice/choukai/learning" },
               { label: meta?.title ?? data?.title ?? "…" },

@@ -238,7 +238,7 @@ export function IntroduceJapanese() {
     <ClassShell
       explain={{ keys: [introLessonKey(lesson.id)] }}
       backFallback="/course"
-      crumbs={[{ label: "Learning Center", href: "/practice" }, { label: "Course", href: "/course" }, { label: "Introduce to Japanese" }]}
+      crumbs={[{ label: "Course", href: "/course" }, { label: "Introduce to Japanese" }]}
       eyebrow={t(k("intro.eyebrow"))}
       title="Class: Hiragana"
       titleJa="ひらがな"

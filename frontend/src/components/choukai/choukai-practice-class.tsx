@@ -711,7 +711,7 @@ export function ChoukaiPracticeClass() {
               {t(k("dokkai.restart"))}
             </button>
             <Link
-              href={`/practice?level=${level ?? ""}&cats=listening&mode=exam`}
+              href={`/exam?level=${level ?? ""}&category=listening`}
               className="mcl-outline-btn"
             >
               {t(k("dokkai.examMode"))}
@@ -738,7 +738,7 @@ export function ChoukaiPracticeClass() {
       explain={item ? { keys: [`question:${item.question_id}`], locked: !item.answer } : null}
       backFallback="/practice/choukai"
       crumbs={[
-        { label: "Learning Center", href: "/practice" },
+        { label: "Course", href: "/course" },
         { label: "Choukai (聴解)", href: "/practice/choukai" },
         { label: "Choukai Practice" },
         { label: `Class ${lvl}` },

@@ -284,7 +284,7 @@ export function DokkaiLibrary() {
         explain={selected ? { keys: [articleKey(selected.id)] } : null}
         backFallback="/practice/reading"
         crumbs={[
-          { label: "Learning Center", href: "/practice" },
+          { label: "Course", href: "/course" },
           { label: "Dokkai (読解)", href: "/practice/reading" },
           { label: t(k("dokkai.articlesTitle")) },
         ]}

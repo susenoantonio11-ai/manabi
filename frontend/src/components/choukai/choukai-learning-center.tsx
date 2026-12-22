@@ -340,7 +340,7 @@ export function ChoukaiLearningCenter() {
       <div className="mcl-crumbs">
         <ClassBackButton fallback="/practice/choukai" />
         <nav aria-label="Breadcrumb" className="mcl-crumb-list">
-          <Link href="/practice">Learning Center</Link>
+          <Link href="/course">Course</Link>
           <span aria-hidden>›</span>
           <Link href="/practice/choukai">
             Choukai <span lang="ja">(聴解)</span>

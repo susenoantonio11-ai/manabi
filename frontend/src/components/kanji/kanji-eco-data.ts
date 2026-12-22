@@ -12,6 +12,7 @@ import type { z } from "zod";
 import { api } from "@/lib/api";
 import {
   KANJI_CHANGED_EVENT,
+  kanjiCardListSchema,
   kanjiOverviewSchema,
   moduleDetailSchema,
   moduleListSchema,
@@ -58,6 +59,7 @@ function useApi<T>(path: string | null, schema: z.ZodType<T>): Loaded<T> {
 export const useKanjiModules = (): Loaded<KanjiModuleList> => useApi("/kanji-library/modules", moduleListSchema);
 export const useKanjiModule = (n: number | null): Loaded<KanjiModuleDetail> =>
   useApi(n ? `/kanji-library/modules/${n}` : null, moduleDetailSchema);
+export const useKanjiList = (query: string) => useApi(`/kanji-library/kanji?${query}`, kanjiCardListSchema);
 export const useKanjiOverview = (): Loaded<KanjiOverview> => useApi("/kanji-library/overview", kanjiOverviewSchema);
 
 export function readKanjiLevel(allowAll = true): DokkaiLevel | null {

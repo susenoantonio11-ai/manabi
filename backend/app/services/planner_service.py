@@ -216,10 +216,10 @@ def _active(db: Session, user: User) -> StudyPlan | None:
 
 def _href(item: StudyPlanItem) -> str:
     if item.kind == PlanItemKind.REVIEW:
-        return f"/practice?mode=review&count={item.target_count or 10}"
+        return f"/practice/start?mode=review&count={item.target_count or 10}"
     if item.kind == PlanItemKind.MOCK_EXAM:
         return "/mock-exam"
-    return f"/practice?mode=learning&category={item.kind.value}&count={min(item.target_count or 10, 100)}"
+    return f"/practice/start?mode=learning&category={item.kind.value}&count={min(item.target_count or 10, 100)}"
 
 
 def _progress(db: Session, user: User, tzname: str, d0: date, d1: date) -> dict[tuple[date, str], int]:

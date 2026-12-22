@@ -118,7 +118,7 @@ export function ChoukaiHub() {
         <nav aria-label="Breadcrumb" className="mcl-crumb-list">
           <Link href="/">{t("reading.home")}</Link>
           <span aria-hidden>›</span>
-          <Link href="/practice">Learning Center</Link>
+          <Link href="/course">Course</Link>
           <span aria-hidden>›</span>
           <strong aria-current="page">
             Choukai <span lang="ja">(聴解)</span>

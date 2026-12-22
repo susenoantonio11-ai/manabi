@@ -724,7 +724,7 @@ export function GrammarPracticeClass({ cfg = GRAMMAR_PRACTICE }: { cfg?: Practic
               {t(k("dokkai.restart"))}
             </button>
             <Link
-              href={`/practice?level=${level ?? ""}&cats=${cfg.category}&mode=exam`}
+              href={`/exam?level=${level ?? ""}&category=${cfg.category}`}
               className="mcl-outline-btn"
             >
               {t(k("dokkai.examMode"))}
@@ -751,7 +751,7 @@ export function GrammarPracticeClass({ cfg = GRAMMAR_PRACTICE }: { cfg?: Practic
       explain={item ? { keys: [`question:${item.question_id}`], locked: !item.answer } : null}
       backFallback={cfg.base}
       crumbs={[
-        { label: "Learning Center", href: "/practice" },
+        { label: "Course", href: "/course" },
         { label: cfg.hubLabel, href: cfg.base },
         { label: `${cfg.name} Practice` },
         { label: `Class ${lvl}` },

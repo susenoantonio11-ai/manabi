@@ -18,7 +18,6 @@ import {
   Headphones,
   History,
   Layers,
-  ListChecks,
   Loader2,
   Play,
   RefreshCw,
@@ -39,6 +38,7 @@ import { Switch } from "@/components/ui/switch";
 import { api } from "@/lib/api";
 import { I18nProvider, INTL_LOCALE, useI18n, type I18nKey, type TVars } from "@/lib/i18n/auth-i18n";
 import { CATEGORY_LABEL } from "@/lib/labels";
+import { practiceStartHref } from "@/lib/practice-links";
 import {
   availabilitySchema,
   PRACTICE_MODES,
@@ -54,7 +54,7 @@ import { cn } from "@/lib/utils";
 import { AdminLink } from "@/components/questions/admin-link";
 import { QUESTION_BANK_HOME } from "@/lib/question-links";
 
-// Urutan Learning Center / Exam Center: Kosakata, Kanji, Tata Bahasa, Membaca, lalu Choukai (Listening)
+// Urutan: Kosakata, Kanji, Tata Bahasa, Membaca, lalu Choukai (Listening)
 const CATS: Category[] = ["vocabulary", "kanji", "grammar", "reading", "listening"];
 const LEVELS = [1, 2, 3, 4, 5] as const;
 const DIFFS = [1, 2, 3, 4, 5] as const;
@@ -64,7 +64,7 @@ const HISTORY_LIMIT = 3;
 type Mode = (typeof PRACTICE_MODES)[number]["value"];
 type Tf = (key: I18nKey, vars?: TVars) => string;
 
-const LEARNING_ORDER = ["learning", "random", "review", "bookmark"] as const;
+const QUICK_MODES = ["review", "random", "bookmark"] as const;
 const MODE_ICON: Record<Mode, typeof BookOpen> = {
   learning: BookOpen,
   exam: GraduationCap,
@@ -79,44 +79,29 @@ const PILL =
 const pct = (a: number, b: number) => (b ? Math.round((a * 100) / b) : 0);
 
 /**
- * Practice Center (tema festival Gion tepi sungai).
- * Semua angka dari API yang sudah ada: /practice/availability, /practice/count, /practice/sessions,
- * /questions/bank-summary. Sesi dibuat lewat POST /practice/sessions seperti sebelumnya.
+ * Exam Center (/exam): latihan mode Ujian dengan timer, level JLPT, kategori, dan jumlah soal. Angka dari API
+ * /practice/availability, /practice/count, /practice/sessions, /questions/bank-summary. Sesi dibuat lewat POST
+ * /practice/sessions. Latihan Review, Acak, dan Bookmark (dulu di Learning Center, dihapus user 2026-12-22) dibuka
+ * langsung lewat /practice/start.
  */
-export type PracticeVariant = "learning" | "exam";
-
-/**
- * Satu komponen untuk dua menu:
- * - "learning" (Learning Center, dulu Practice Center, /practice): mode Belajar, Review, Acak, Bookmark.
- * - "exam" (Exam Center, /exam): mode Ujian saja, dengan timer, level JLPT, kategori, dan jumlah soal.
- * Engine sesi, API, dan halaman sesi (/practice/session/[id]) tetap sama untuk keduanya.
- */
-export function PracticeCenter({ variant = "learning" }: { variant?: PracticeVariant }) {
+export function PracticeCenter() {
   return (
     <I18nProvider>
-      <PracticeCenterInner variant={variant} />
+      <PracticeCenterInner />
     </I18nProvider>
   );
 }
 
-function PracticeCenterInner({ variant }: { variant: PracticeVariant }) {
-  const isExam = variant === "exam";
-  // Learning Center: urutan Study, Random, Review, Bookmarks (permintaan user). Exam Center: mode Ujian saja.
-  const modes = isExam
-    ? PRACTICE_MODES.filter((m) => m.value === "exam")
-    : LEARNING_ORDER.map((v) => PRACTICE_MODES.find((m) => m.value === v)!);
+function PracticeCenterInner() {
   const { t, locale } = useI18n();
   const nf = new Intl.NumberFormat(INTL_LOCALE[locale]);
   const fmt = (n: number) => nf.format(n);
   const router = useRouter();
   const params = useSearchParams();
-  // Tautan dari Study Planner / Analytics: ?mode=review&category=grammar&count=15&level=1
-  const qMode = params.get("mode");
+  // Tautan dari halaman kelas: ?category=grammar&count=15&level=1
   const qCat = params.get("category");
   const qLevel = Number(params.get("level"));
-  const [mode, setMode] = useState<Mode>(
-    isExam ? "exam" : modes.some((m) => m.value === qMode) ? (qMode as Mode) : "learning",
-  );
+  const mode: Mode = "exam";
   const [cats, setCats] = useState<Category[]>(CATS.includes(qCat as Category) ? [qCat as Category] : []);
   const [level, setLevel] = useState<number | null>(qLevel >= 1 && qLevel <= 5 ? qLevel : null);
   const [diff, setDiff] = useState<number[]>([]);
@@ -154,13 +139,13 @@ function PracticeCenterInner({ variant }: { variant: PracticeVariant }) {
 
   useEffect(() => {
     api("/practice/sessions?limit=20", sessionBriefSchema.array())
-      .then((r) => setHistory(r.filter((s) => s.mode !== "mock" && (s.mode === "exam") === isExam)))
+      .then((r) => setHistory(r.filter((s) => s.mode === "exam")))
       .catch(() => setHistory([]));
     // Progres "Sudah Dikerjakan" memakai ringkasan Question Bank yang sama
     api("/questions/bank-summary", bankSummarySchema)
       .then(setBank)
       .catch(() => setBank(null));
-  }, [reloadKey, isExam]);
+  }, [reloadKey]);
 
   const filters = { categories: cats, difficulty: diff, level, include_unverified_keys: unverified };
   const filterKey = JSON.stringify([mode, filters, { mode, count: 1, filters }, reloadKey]);
@@ -197,7 +182,7 @@ function PracticeCenterInner({ variant }: { variant: PracticeVariant }) {
           mode,
           count,
           recommend,
-          time_limit_minutes: mode === "exam" && timer ? Number(timer) : null,
+          time_limit_minutes: timer ? Number(timer) : null,
           filters,
         },
       });
@@ -251,25 +236,22 @@ function PracticeCenterInner({ variant }: { variant: PracticeVariant }) {
       {/* 40% atas: pemandangan festival, judul duduk di dasarnya */}
       <header className="manabi-practice-hero pb-5">
         <div className="pc-hero-glow w-fit max-w-full min-w-0">
-          {/* Choukai Studio dan flashcard Kosakata & Kanji sekarang diakses dari Learning Center */}
+          {/* Latihan cepat (Review, Acak, Bookmark) dan flashcard Kosakata & Kanji */}
           <nav aria-label={t("practice.toolsTitle")} className="mt-3 flex flex-wrap items-center gap-2" data-testid="learning-tools">
             <Link href="/practice/choukai" data-testid="choukai-entry" className={PILL}>
-              <Headphones className="size-4" /> {isExam ? t("choukai.entry") : t("practice.toolChoukaiStudio")}
+              <Headphones className="size-4" /> {t("choukai.entry")}
             </Link>
-            {isExam ? (
-              <Link href="/practice" data-testid="to-learning-center" className={PILL}>
-                <BookOpen className="size-4" /> {t("practice.toLearningCenter")}
-              </Link>
-            ) : (
-              <>
-                <Link href="/cards" data-testid="cards-entry" className={PILL}>
-                  <Layers className="size-4" /> {t("practice.toolCards")}
+            {QUICK_MODES.map((m) => {
+              const Icon = MODE_ICON[m];
+              return (
+                <Link key={m} href={practiceStartHref(m)} data-testid={`exam-quick-${m}`} className={PILL}>
+                  <Icon className="size-4" /> {t(k(`practice.mode_${m}`))}
                 </Link>
-                <Link href="/exam" data-testid="to-exam-center" className={PILL}>
-                  <GraduationCap className="size-4" /> {t("nav.item.exam")}
-                </Link>
-              </>
-            )}
+              );
+            })}
+            <Link href="/cards" data-testid="cards-entry" className={PILL}>
+              <Layers className="size-4" /> {t("practice.toolCards")}
+            </Link>
           </nav>
         </div>
       </header>
@@ -302,43 +284,7 @@ function PracticeCenterInner({ variant }: { variant: PracticeVariant }) {
       )}
 
       {/* 60% bawah: semua kontrol latihan */}
-      <section aria-labelledby={isExam ? undefined : "mode-title"} aria-label={isExam ? t("practice.examTitle") : undefined} className="pc-controls">
-        {/* Exam Center hanya punya mode Ujian, jadi pilihan mode disembunyikan */}
-        {!isExam && (
-          <>
-            <SectionTitle id="mode-title" icon={<ListChecks className="size-6" />} ja={t("practice.modeTitleJa")}>
-              {t("practice.modeTitle")}
-            </SectionTitle>
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 lg:gap-3.5" role="radiogroup" aria-label={t("practice.modeTitle")}>
-              {modes.map((m) => {
-                const Icon = MODE_ICON[m.value];
-                const on = mode === m.value;
-                return (
-                  <button
-                    key={m.value}
-                    type="button"
-                    role="radio"
-                    aria-checked={on}
-                    onClick={() => setMode(m.value)}
-                    className="pc-tile flex flex-col justify-start p-3 text-left sm:px-4 sm:py-3.5"
-                  >
-                    <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[17px] font-bold text-[var(--pc-title)]">
-                      <Icon className={cn("size-5 shrink-0", on ? "text-[var(--pc-accent)]" : "text-[var(--pc-accent)]/75")} aria-hidden />
-                      {t(k(`practice.mode_${m.value}`))}
-                    </span>
-                    <span className="mt-1.5 block text-[13px] leading-snug text-[var(--pc-text)]">{t(k(`practice.modeDesc_${m.value}`))}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="pc-divider" aria-hidden />
-          </>
-        )}
-
-        {/* Learning Center: kotak kategori diganti dropdown "Learning Category" di Learning Materials */}
-        {isExam && (
-        <>
+      <section aria-label={t("practice.examTitle")} className="pc-controls">
         <SectionTitle icon={<Tag className="size-6" />} ja={t("practice.catTitleJa")}>
           {t("practice.catTitle")}
         </SectionTitle>
@@ -374,17 +320,8 @@ function PracticeCenterInner({ variant }: { variant: PracticeVariant }) {
           })}
         </div>
         <p className="mt-2 text-xs text-[var(--pc-muted)]">{t("practice.catNote")}</p>
-        </>
-        )}
 
-        <div
-          className={cn(
-            "mt-5 grid gap-5 lg:gap-8",
-            isExam ? "md:grid-cols-2 lg:grid-cols-[1fr_1.1fr_1fr]" : "lg:grid-cols-[minmax(0,1fr)_minmax(0,2.1fr)]",
-          )}
-        >
-          {/* Learning Center: kolom kiri Level + Jumlah Soal, kolom kanan Learning Materials (pengganti Difficulty) */}
-          <div className={cn(isExam ? "contents" : "grid content-start gap-5")}>
+        <div className="mt-5 grid gap-5 md:grid-cols-2 lg:grid-cols-[1fr_1.1fr_1fr] lg:gap-8">
           <div className="space-y-2">
             <Label htmlFor="level" className="pc-heading flex items-center gap-2 text-lg font-bold">
               <BarChart3 className="size-5" aria-hidden /> {t("practice.levelTitle")}
@@ -422,7 +359,6 @@ function PracticeCenterInner({ variant }: { variant: PracticeVariant }) {
             </p>
           </div>
 
-          {isExam && (
           <fieldset className="space-y-2">
             <legend className="pc-heading mb-2 flex items-center gap-2 text-lg font-bold">
               <SlidersHorizontal className="size-5" aria-hidden /> {t("practice.diffTitle")}
@@ -456,9 +392,8 @@ function PracticeCenterInner({ variant }: { variant: PracticeVariant }) {
             </div>
             <p className="text-xs text-[var(--pc-muted)]">{t("practice.diffNote")}</p>
           </fieldset>
-          )}
 
-          <div className={cn("grid content-start gap-3", mode === "exam" && "sm:grid-cols-2 md:col-span-2 lg:col-span-1 lg:grid-cols-1")}>
+          <div className="grid content-start gap-3 sm:grid-cols-2 md:col-span-2 lg:col-span-1 lg:grid-cols-1">
             <div className="space-y-2">
               <Label htmlFor="count" className="pc-heading flex items-center gap-2 text-lg font-bold">
                 <ScrollText className="size-5" aria-hidden /> {t("practice.countTitle")}
@@ -484,7 +419,6 @@ function PracticeCenterInner({ variant }: { variant: PracticeVariant }) {
                   : t("practice.countHint", { max: fmt(maxCount) })}
               </p>
             </div>
-            {mode === "exam" && (
               <div className="space-y-2">
                 <Label htmlFor="timer" className="pc-heading flex items-center gap-2 text-lg font-bold">
                   <Clock className="size-5" aria-hidden /> {t("practice.timerLabel")}
@@ -499,12 +433,10 @@ function PracticeCenterInner({ variant }: { variant: PracticeVariant }) {
                   onChange={(e) => setTimer(e.target.value ? Math.max(1, Math.min(240, Number(e.target.value))) : "")}
                 />
               </div>
-            )}
-          </div>
           </div>
         </div>
 
-        <div className={cn("mt-5 grid items-center gap-3 lg:gap-4", isExam ? "lg:grid-cols-[1fr_1.12fr_auto]" : "lg:grid-cols-2")}>
+        <div className="mt-5 grid items-center gap-3 lg:grid-cols-[1fr_1.12fr_auto] lg:gap-4">
           <AiOption id="unverified" checked={unverified} onChange={setUnverified} title={t("practice.aiKeyTitle")} tag={t("practice.aiKeyTag")}>
             {t("practice.aiKeyNote")}
             {avail ? ` ${t("practice.aiKeyCount", { n: fmt(avail.unverified_keys) })}` : ""}
@@ -512,8 +444,6 @@ function PracticeCenterInner({ variant }: { variant: PracticeVariant }) {
           <AiOption id="ai-pick" checked={recommend} onChange={setRecommend} title={t("practice.adaptTitle")} tag={t("practice.adaptTag")}>
             {t("practice.adaptNote")}
           </AiOption>
-          {/* Learning Center memakai satu tombol Start Learning di panel Learning Materials */}
-          {isExam && (
           <button
             type="button"
             onClick={start}
@@ -522,7 +452,6 @@ function PracticeCenterInner({ variant }: { variant: PracticeVariant }) {
           >
             {busy ? <Loader2 className="size-5 animate-spin" /> : <Play className="size-5" />} {t("practice.startExam")}
           </button>
-          )}
         </div>
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm" aria-live="polite">
@@ -572,7 +501,7 @@ function PracticeCenterInner({ variant }: { variant: PracticeVariant }) {
           label={t("practice.statBookmark")}
           value={avail ? fmt(avail.bookmarked) : null}
           sub={
-            <Link href="/practice?mode=bookmark" className="font-semibold text-[var(--pc-accent)] underline-offset-4 hover:underline">
+            <Link href="/practice/start?mode=bookmark" className="font-semibold text-[var(--pc-accent)] underline-offset-4 hover:underline">
               {t("practice.statBookmarkLink")}
             </Link>
           }

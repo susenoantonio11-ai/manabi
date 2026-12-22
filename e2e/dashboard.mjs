@@ -54,7 +54,7 @@ async function login(ctxOpts) {
   await p.screenshot({ path: `${OUT}/dashboard-desktop.png` });
   await p.screenshot({ path: `${OUT}/dashboard-desktop-full.png`, fullPage: true });
   await p.getByTestId("dash-mode-random").click();
-  await p.waitForURL("**/practice?**mode=random**");
+  await p.waitForURL("**/practice/s**");
   check("Random membuka Learning Center mode random", p.url().includes("mode=random"));
   check("desktop tanpa console error", errors.length === 0, errors.join(" | "));
   await ctx.close();

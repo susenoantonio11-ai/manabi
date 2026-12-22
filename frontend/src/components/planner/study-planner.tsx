@@ -195,7 +195,7 @@ function StudyPlannerInner() {
                 <b>{t("srsDueA", { n: p.srs_due })}</b> {t("srsDueB")}
               </span>
               <Button asChild size="sm" variant="outline" className="h-8 rounded-full">
-                <Link href="/practice?mode=review">{t("startReview")}</Link>
+                <Link href="/practice/start?mode=review">{t("startReview")}</Link>
               </Button>
             </div>
           )}

@@ -140,7 +140,7 @@ export function DokkaiHub() {
         <nav aria-label="Breadcrumb" className="mcl-crumb-list">
           <Link href="/">{t("reading.home")}</Link>
           <span aria-hidden>›</span>
-          <Link href="/practice">Learning Center</Link>
+          <Link href="/course">Course</Link>
           <span aria-hidden>›</span>
           <strong aria-current="page">
             Dokkai <span lang="ja">(読解)</span>
@@ -377,7 +377,7 @@ export function DokkaiHub() {
               </li>
               <li>
                 <Link
-                  href={`/practice?mode=bookmark&cats=reading${level ? `&level=${level}` : ""}`}
+                  href={`/practice/start?mode=bookmark&category=reading${level ? `&level=${level}` : ""}`}
                 >
                   <BookMarked className="size-4" aria-hidden />{" "}
                   <span>{t(k("dokkai.quickSaved"))}</span>{" "}

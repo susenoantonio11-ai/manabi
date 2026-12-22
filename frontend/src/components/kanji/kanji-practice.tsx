@@ -21,7 +21,7 @@ import {
 } from "@/lib/kanji-library-schemas";
 import { cn } from "@/lib/utils";
 import { localizedList } from "@/lib/i18n/runtime";
-import { AiBadge, StatusPill } from "./kanji-detail-panel";
+import { AiBadge, StatusPill } from "./kanji-bits";
 import { tNow, useI18n } from "@/lib/i18n/auth-i18n";
 
 export type PracticeMode = "flashcard" | "quiz" | "writing";
@@ -198,10 +198,10 @@ function Flashcards({ level }: { level: number }) {
   );
 }
 
-function Quiz({ level, initialSource, moduleNo }: { level: number; initialSource?: "wrong"; moduleNo?: number }) {
+function Quiz({ level, moduleNo }: { level: number; moduleNo: number }) {
   const { t: tx } = useI18n();
   const [mode, setMode] = useState<"meaning" | "reading">("meaning");
-  const [source, setSource] = useState<"all" | "wrong" | "bookmark" | "studied">(initialSource ?? "all");
+  const [source, setSource] = useState<"all" | "wrong" | "bookmark" | "studied">("all");
   const [quiz, setQuiz] = useState<KanjiQuiz | null>(null);
   const [i, setI] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
@@ -212,7 +212,7 @@ function Quiz({ level, initialSource, moduleNo }: { level: number; initialSource
     setI(0);
     setPicked(null);
     setScore({ right: 0, wrong: [] });
-    api(`/kanji-library/quiz?level=${level}&mode=${mode}&source=${source}&n=10${moduleNo ? `&module=${moduleNo}` : ""}`, quizSchema)
+    api(`/kanji-library/quiz?level=${level}&mode=${mode}&source=${source}&n=10&module=${moduleNo}`, quizSchema)
       .then(setQuiz)
       .catch((e) => {
         toast.error(e instanceof Error ? e.message : tNow("kj.gagal_memuat_kuis"));
@@ -434,8 +434,8 @@ export function KanjiModuleQuiz({ moduleNo, level }: { moduleNo: number; level: 
   return <Quiz key={`m${moduleNo}`} level={level || 5} moduleNo={moduleNo} />;
 }
 
-export function KanjiPractice({ mode, level, quizSource }: { mode: PracticeMode; level: number; quizSource?: "wrong" }) {
-  if (mode === "quiz") return <Quiz key={`${level}-${quizSource}`} level={level} initialSource={quizSource} />;
+/** Flashcard dan latihan menulis satu level JLPT (Kanji Learning, tab Latihan). */
+export function KanjiPractice({ mode, level }: { mode: Exclude<PracticeMode, "quiz">; level: number }) {
   if (mode === "writing") return <Writing key={level} level={level} />;
   return <Flashcards key={level} level={level} />;
 }

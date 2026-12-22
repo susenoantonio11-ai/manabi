@@ -1,0 +1,107 @@
+// E2E halaman lama yang dihapus (user 2026-12-22): Learning Center (/practice) dan Kanji Library (/library/kanji).
+// Alamat lama dialihkan (tidak 404), tidak ada tautan ke sana, dan fungsinya ada di tempat baru: Review/Acak/Bookmark
+// lewat /practice/start, flashcard + menulis di Kanji Learning, pencarian + favorit di Kanji Hub.
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+let chromium;
+try { ({ chromium } = require("playwright")); } catch { ({ chromium } = require(process.env.PLAYWRIGHT_PATH || "/opt/node-tools/node_modules/playwright")); }
+const B = process.env.BASE_URL || "http://localhost:3000";
+const OUT = process.env.OUT;
+const ok = (c, m) => { if (!c) throw new Error(m); console.log("✓", m); };
+
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "id-ID" });
+const page = await ctx.newPage();
+const errors = [];
+page.on("pageerror", (e) => errors.push(String(e)));
+const login = await page.request.post(`${B}/api/v1/auth/login`, {
+  data: { email: process.env.E2E_EMAIL || "demo@example.com", password: process.env.E2E_PASSWORD || "DemoPass123!" },
+});
+ok(login.ok(), "login");
+
+// Pengalihan alamat lama
+const REDIRECTS = [
+  ["/practice", "/course"],
+  ["/practice?level=1", "/course?level=1"],
+  ["/practice/materials", "/course"],
+  ["/practice?mode=exam&level=2", "/exam?mode=exam&level=2"],
+  ["/practice?mode=review&count=10", "/practice/start?mode=review&count=10"],
+  ["/library/kanji", "/kanji"],
+  ["/library/kanji?level=3", "/kanji?level=3"],
+  [`/library/kanji?kanji=${encodeURIComponent("森")}`, `/kanji/learn?kanji=${encodeURIComponent("森")}`],
+  [`/library/kanji?q=${encodeURIComponent("森")}`, "/kanji"],
+  ["/library/kanji?view=writing&level=4", "/kanji/learn?tab=practice&drill=writing"],
+];
+for (const [from, to] of REDIRECTS) {
+  const r = await page.request.get(`${B}${from}`, { maxRedirects: 0 });
+  const loc = new URL(r.headers().location ?? "/", B);
+  const want = new URL(to, B);
+  ok(r.status() === 307 && loc.pathname === want.pathname && [...want.searchParams].every(([a, b]) => loc.searchParams.get(a) === b), `${decodeURIComponent(from)} -> ${decodeURIComponent(loc.pathname + loc.search)}`);
+}
+
+// Tidak ada tautan ke halaman lama
+const old = () => page.evaluate(() => [...document.querySelectorAll("a[href]")].map((a) => a.getAttribute("href")).filter((h) => /^\/(practice|library\/kanji)\/?([?#]|$)/.test(h)));
+for (const p of ["/", "/course", "/course/jlpt", "/course/jft", "/course/jft/kanji", "/course/introduce-to-japanese", "/kanji", "/kanji/learn?module=1", "/grammar", "/grammar/learn", "/practice/reading", "/practice/choukai", "/practice/choukai/learning", "/exam", "/mock-exam", "/planner", "/analytics", "/cards", "/library/vocabulary", "/library/kanji/日"]) {
+  const r = await page.goto(`${B}${p}`);
+  await page.waitForTimeout(900);
+  const found = await old();
+  ok(r.status() < 400 && found.length === 0, `${p} tanpa tautan lama ${found.join(" ")}`);
+}
+
+// Latihan cepat dari Exam Center
+await page.goto(`${B}/exam`);
+for (const m of ["review", "random", "bookmark"]) ok(await page.getByTestId(`exam-quick-${m}`).waitFor().then(() => true), `Exam Center: tombol ${m}`);
+if (OUT) await page.screenshot({ path: `${OUT}/exam.png` });
+const before = (await (await page.request.get(`${B}/api/v1/practice/sessions?limit=100`)).json()).length;
+await page.getByTestId("exam-quick-random").click();
+await page.waitForURL(/\/practice\/session\//);
+const after = (await (await page.request.get(`${B}/api/v1/practice/sessions?limit=100`)).json()).length;
+ok(after === Math.min(100, before + 1), "Acak membuat tepat satu sesi dan membukanya");
+await page.goBack();
+ok(new URL(page.url()).pathname === "/exam", "tombol kembali tidak membuat sesi baru");
+const av = await (await page.request.get(`${B}/api/v1/practice/availability`)).json();
+if (av.bookmarked === 0) {
+  await page.goto(`${B}/practice/start?mode=bookmark`);
+  ok(await page.getByTestId("practice-start-empty").waitFor().then(() => true), "tanpa bookmark: pesan jujur");
+  if (OUT) await page.screenshot({ path: `${OUT}/start-empty.png` });
+}
+
+await page.goto(`${B}/library/kanji?kanji=${encodeURIComponent("森")}`);
+await page.locator("[data-testid=kanji-char]", { hasText: "森" }).waitFor();
+ok(true, "tautan lama satu kanji membuka kanji itu");
+const outside = (await (await page.request.get(`${B}/api/v1/kanji-library/kanji?level=0&page_size=1`)).json()).items[0].character;
+await page.goto(`${B}/kanji/learn?char=${encodeURIComponent(outside)}`);
+await page.waitForURL(`**/library/kanji/${encodeURIComponent(outside)}`);
+ok(true, `kanji di luar daftar (${outside}) membuka halaman detail`);
+
+// Kanji: flashcard + menulis di Kanji Learning, pencarian + favorit di hub
+await page.goto(`${B}/library/kanji?view=writing&level=5`);
+await page.waitForSelector("[data-testid=writing]");
+ok(true, "tautan lama latihan menulis membuka Kanji Learning");
+await page.getByTestId("kanji-drill-flashcard").click();
+await page.waitForSelector("[data-testid=flashcards]");
+if (OUT) await page.screenshot({ path: `${OUT}/drill.png` });
+await page.getByTestId("kanji-drill-quiz").click();
+await page.waitForSelector("[data-testid=quiz]");
+ok(true, "flashcard, menulis, dan kuis di tab Latihan");
+const bm = (v) => page.request.post(`${B}/api/v1/kanji-library/kanji/${encodeURIComponent("森")}/bookmark`, { data: { bookmarked: v } });
+await bm(true);
+await page.goto(`${B}/kanji?level=0`);
+await page.locator("[data-testid=kanji-find-item]", { hasText: "森" }).waitFor();
+ok(true, "kanji favorit tampil di hub");
+if (OUT) await page.getByTestId("kanji-finder").screenshot({ path: `${OUT}/finder.png` });
+await page.getByTestId("kanji-find-input").fill("ひるがえ");
+await page.locator("[data-testid=kanji-find-item]", { hasText: "翻" }).first().waitFor();
+ok(true, "pencarian lewat bacaan");
+await bm(false);
+
+// Ponsel: tanpa geser samping
+await page.setViewportSize({ width: 390, height: 844 });
+for (const p of ["/kanji", "/exam", "/kanji/learn?tab=practice&drill=flashcard", "/practice/start?mode=bookmark"]) {
+  await page.goto(`${B}${p}`);
+  await page.waitForTimeout(1200);
+  ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `390px ${p} tanpa geser samping`);
+  if (OUT) await page.screenshot({ path: `${OUT}/m-${p.split("?")[0].replaceAll("/", "_")}.png` });
+}
+ok(errors.length === 0, `tanpa error halaman ${errors.join(" | ")}`);
+await browser.close();

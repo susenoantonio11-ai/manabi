@@ -23,11 +23,7 @@ await page.click("button[type=submit]");
 await page.waitForURL("**/dashboard");
 
 // Mode belajar: umpan balik langsung, auto-submit setelah semua dijawab
-await page.goto(`${B}/practice`);
-await page.waitForSelector("text=Ringkasan bank soal");
-await page.fill("#count", "3");
-await page.screenshot({ path: `${out}/p5-01-practice-center.png`, fullPage: true });
-await page.getByRole("button", { name: /Mulai latihan/i }).click();
+await page.goto(`${B}/practice/start?mode=random&count=3`);
 await page.waitForURL(/\/practice\/session\//);
 await page.waitForSelector("[aria-label='Navigasi soal'] button");
 const n = await page.locator("[aria-label='Navigasi soal'] button").count();
@@ -42,8 +38,7 @@ await page.waitForSelector("text=/Skor \\d+\\/\\d+/");
 step("mode belajar: kunci langsung tampil dan hasil muncul setelah soal terakhir");
 
 // Mode ujian: kunci tersembunyi sampai dikumpulkan
-await page.goto(`${B}/practice`);
-await page.getByRole("radio", { name: /Ujian/ }).click();
+await page.goto(`${B}/exam`);
 await page.fill("#count", "3");
 await page.fill("#timer", "5");
 await page.getByRole("button", { name: /Mulai latihan/i }).click();
@@ -69,7 +64,7 @@ await page.waitForSelector("[data-testid=format-panel] table");
 await page.screenshot({ path: `${out}/p5-04-mock-setup.png`, fullPage: true });
 step("mock exam: halaman konfigurasi per level tampil");
 
-await page.goto(`${B}/practice`);
+await page.goto(`${B}/exam`);
 await page.waitForSelector("[data-testid=session-history] li");
 step("riwayat sesi tampil");
 

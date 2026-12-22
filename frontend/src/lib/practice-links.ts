@@ -1,0 +1,31 @@
+import type { Category } from "@/lib/schemas";
+
+/** Mode latihan cepat. Mode Ujian ada di /exam, Mock Exam di /mock-exam. */
+export const START_MODES = ["learning", "random", "review", "bookmark"] as const;
+export type StartMode = (typeof START_MODES)[number];
+export const isStartMode = (m: string): m is StartMode => (START_MODES as readonly string[]).includes(m);
+const CATEGORIES: Category[] = ["vocabulary", "kanji", "grammar", "reading", "listening"];
+/** Batas jumlah soal per sesi dari API (PracticeCreate.count le=100). */
+const MAX_COUNT = 100;
+const DEFAULT_COUNT = 20;
+
+/** Tautan yang langsung membuka sesi latihan (Review, Acak, Bookmark, atau belajar per kategori). */
+export function practiceStartHref(mode: StartMode, opts: { category?: Category; level?: number | null; count?: number } = {}) {
+  const p = new URLSearchParams({ mode });
+  if (opts.category) p.set("category", opts.category);
+  if (opts.level) p.set("level", String(opts.level));
+  if (opts.count) p.set("count", String(opts.count));
+  return `/practice/start?${p}`;
+}
+
+/** Isi alamat /practice/start. `cats` (dipisah koma) dari tautan Learning Center lama tetap dibaca. */
+export function parsePracticeStart(sp: URLSearchParams) {
+  const raw = [...(sp.get("cats") ?? "").split(","), sp.get("category") ?? ""];
+  const level = Number(sp.get("level"));
+  return {
+    mode: START_MODES.find((m) => m === sp.get("mode")) ?? ("learning" as StartMode),
+    categories: CATEGORIES.filter((c) => raw.includes(c)),
+    level: level >= 1 && level <= 5 ? level : null,
+    count: Math.max(1, Math.min(MAX_COUNT, Math.floor(Number(sp.get("count"))) || DEFAULT_COUNT)),
+  };
+}
