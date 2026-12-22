@@ -337,7 +337,7 @@ export function MockExamSession() {
     return (
       <div className="manabi-glass manabi-omatsuri manabi-samurai relative">
         <SceneBackdrop theme="samurai" />
-        <Skeleton className="h-96 w-full max-w-5xl" />
+        <Skeleton className="h-96 w-full" />
       </div>
     );
 
@@ -357,7 +357,7 @@ export function MockExamSession() {
   return (
     <div className="manabi-glass manabi-omatsuri manabi-samurai relative">
       <SceneBackdrop theme="samurai" />
-      <div className="w-full max-w-[1100px]">
+      <div className="w-full">
         {/* Header: level, bagian, timer */}
         <header className="mb-4 flex flex-wrap items-center justify-between gap-3 bg-card rounded-3xl border px-4 py-3 sm:px-5">
           <div className="min-w-0">

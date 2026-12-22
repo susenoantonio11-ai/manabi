@@ -18,7 +18,7 @@ export function PageHeader({
         <h1 className={accent ? "font-serif text-2xl font-semibold tracking-tight text-[#2a1a22] sm:text-[32px] dark:text-[#f6ecee]" : "text-2xl font-semibold tracking-tight"}>{title}</h1>
         {description && <p className={accent ? "mt-1 text-sm font-medium text-[#5b4a4e] dark:text-[#eadde0]" : "text-muted-foreground mt-1 text-sm"}>{description}</p>}
       </div>
-      {actions && <div className="flex items-center gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
   );
 }

@@ -49,6 +49,9 @@
 }
 
 :root {
+  /* Container bersama semua halaman (docs/63): lebar maksimum termasuk jarak tepi, dan jarak tepi kiri/kanan */
+  --mnb-page-max: 90rem;
+  --mnb-page-gutter: 1.5rem;
   --radius: 0.625rem;
   --background: oklch(0.985 0.002 260);
   --foreground: oklch(0.2 0.02 265);
@@ -90,6 +93,7 @@
   --sidebar-border: oklch(0.92 0.006 265);
   --sidebar-ring: oklch(0.55 0.14 268);
 }
+@media (max-width: 639.98px) { :root { --mnb-page-gutter: 1rem; } }
 
 .dark {
   --background: oklch(0.17 0.012 265);
@@ -2524,11 +2528,6 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgb(199 25 3
 
 .manabi-home-stack { display: flex; flex-direction: column; gap: 14px; }
 .manabi-home-hero { display: flex; align-items: center; min-height: calc(var(--home-scene-h) - 5rem); }
-/* Dashboard memakai lebar penuh area konten seperti mockup (bukan max-w-7xl), dengan jarak tepi 16px */
-@media (min-width: 1024px) {
-  body:has(.manabi-home) main { padding-left: 1rem; padding-right: 1rem; padding-top: 1.25rem; }
-  body:has(.manabi-home) main > div { max-width: 1680px; }
-}
 .manabi-home-greeting { max-width: 56%; padding: 4px 0 4px 18px; border-left: 4px solid var(--manabi-red); }
 .manabi-home-title { font-family: var(--font-serif-jp), "Hiragino Mincho ProN", "Yu Mincho", Georgia, serif; font-weight: 700; font-size: clamp(1.55rem, 2.1vw, 2.15rem); line-height: 1.2; color: #241c1a; }
 .manabi-home-title strong { color: var(--manabi-ink); font-weight: 800; }
@@ -2836,9 +2835,6 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgb(199 25 3
 @media (max-width: 640px) { .manabi-campus-banner { height: 9.5rem; background-position: 62% 52%; } }
 
 /* ----- Konten Student Portal: putih bersih, selebar area konten ----- */
-.manabi-app:has(.sp-scope) .manabi-main { padding: 0.75rem 0.875rem 1.125rem; background: #f7f8fb; }
-.dark .manabi-app:has(.sp-scope) .manabi-main { background: transparent; }
-.manabi-app:has(.sp-scope) .manabi-main > div { max-width: none; }
 .sp-scope { display: grid; gap: 0.625rem; color: var(--sp-ink); }
 .sp-card { position: relative; overflow: hidden; background: var(--sp-paper); border: 1px solid var(--sp-line); border-radius: var(--sp-radius); box-shadow: var(--sp-shadow); }
 .sp-top { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 0.625rem; }
@@ -3067,7 +3063,6 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgb(199 25 3
   .sp-login { min-height: 0; }
 }
 @media (max-width: 640px) {
-  .manabi-app:has(.sp-scope) .manabi-main { padding: 0.5rem; }
   .sp-hero { grid-template-columns: minmax(0, 1fr) 6.5rem; min-height: 0; padding: 1rem 0.6rem 1.4rem; }
   .sp-hero-books, .sp-why-scene { display: none; }
   .sp-hero-copy { padding-left: 0; }
@@ -3197,11 +3192,6 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgb(199 25 3
   .manabi-course-hero__subtitle { max-width: 15rem; font-size: 0.78rem; }
 }
 
-/* Course: konten selebar area main, latar abu sangat muda seperti Student Portal */
-.manabi-app:has(.manabi-course) .manabi-main { padding: 1rem 1.25rem 1.5rem; background: #f7f8fb; }
-.dark .manabi-app:has(.manabi-course) .manabi-main { background: transparent; }
-.manabi-app:has(.manabi-course) .manabi-main > div { max-width: none; }
-
 .manabi-course {
   --mc-red: #d71920;
   --mc-red-dark: #b3121d;
@@ -3221,7 +3211,7 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgb(199 25 3
   --mc-fade: 22 28 42;
   --mc-pink: #4a2229;
 }
-.manabi-course__toolbar { display: flex; align-items: center; justify-content: space-between; gap: 0.875rem; margin-bottom: 0.9rem; }
+.manabi-course__toolbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
 .manabi-course__tabs { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 .manabi-course__tab {
   display: inline-flex; align-items: center; gap: 0.5rem;
@@ -3236,7 +3226,7 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgb(199 25 3
 .manabi-course__view-btn.is-active { background: var(--mc-red); color: #fff; }
 .manabi-course__tab:focus-visible, .manabi-course__view-btn:focus-visible, .manabi-course-card__action:focus-visible { outline: 2px solid var(--mc-red); outline-offset: 2px; }
 
-.manabi-course__grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.875rem; }
+.manabi-course__grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1rem; }
 .manabi-course-card {
   grid-column: span 2; min-width: 0; display: flex; flex-direction: column; overflow: hidden;
   border: 1px solid var(--mc-line); border-radius: 1.15rem; background: var(--mc-card);
@@ -3283,7 +3273,6 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgb(199 25 3
   .manabi-course-card.manabi-course-card--advanced { grid-column: span 2; }
 }
 @media (max-width: 680px) {
-  .manabi-app:has(.manabi-course) .manabi-main { padding: 0.75rem; }
   .manabi-course__tab { padding: 0.5rem 1rem; font-size: 0.85rem; }
   .manabi-course__grid { grid-template-columns: 1fr; }
   .manabi-course-card, .manabi-course-card.is-wide, .manabi-course-card.manabi-course-card--advanced { grid-column: 1; }
@@ -3877,9 +3866,9 @@ html [data-rich-colors="true"][data-sonner-toast][data-type="error"] [data-close
    lengket di atas. Banner berada di bawah header, selebar baris konten (90rem) supaya rata dengan header dan isi.
    Gambar sekolah HANYA di hub dua jalur (Kanji, Grammar, Choukai, Reading) dan diperkecil: tinggi pas gambar (tidak
    dipotong atas-bawah), yang terlihat bagian kanan = gedung sekolah + batu 学び日本語学校. Halaman lain .is-plain. */
-.mnb-scene { --scene-h: 12rem; position: relative; display: flex; align-items: center; flex-shrink: 0; width: 100%; max-width: 90rem; height: var(--scene-h);
-  margin-inline: auto; padding-inline: 1.5rem; overflow: hidden; }
-.mnb-scene__art { position: absolute; top: 0; right: 1.5rem; bottom: 0; width: calc(var(--scene-h) * 1.62); border-radius: 0 0 1rem 1rem;
+.mnb-scene { --scene-h: 12rem; position: relative; display: flex; align-items: center; flex-shrink: 0; width: 100%; max-width: var(--mnb-page-max); height: var(--scene-h);
+  margin-inline: auto; padding-inline: var(--mnb-page-gutter); overflow: hidden; }
+.mnb-scene__art { position: absolute; top: 0; right: var(--mnb-page-gutter); bottom: 0; width: calc(var(--scene-h) * 1.62); border-radius: 0 0 1rem 1rem;
   background: #f3ede6 url("/portal/campus-autumn-school.webp") right center / auto 100% no-repeat;
   -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 22%); mask-image: linear-gradient(90deg, transparent 0%, #000 22%); }
 .mnb-scene__copy { position: relative; z-index: 1; width: 60%; padding: 0; }
@@ -3894,7 +3883,7 @@ html [data-rich-colors="true"][data-sonner-toast][data-type="error"] [data-close
 .mnb-scene__note { max-width: 34rem; margin: 0.3rem 0 0; font-size: 0.82rem; line-height: 1.5; }
 @media (max-width: 1100px) { .mnb-scene { --scene-h: 10.5rem; } }
 @media (max-width: 760px) {
-  .mnb-scene { --scene-h: 8rem; height: auto; flex-direction: column; align-items: stretch; padding-inline: 1rem; }
+  .mnb-scene { --scene-h: 8rem; height: auto; flex-direction: column; align-items: stretch; }
   .mnb-scene__art { position: relative; right: auto; order: -1; width: 100%; height: var(--scene-h); margin-bottom: 0.75rem; border-radius: 0 0 0.9rem 0.9rem;
     -webkit-mask-image: none; mask-image: none; }
   .mnb-scene__copy { width: 100%; padding-bottom: 0.25rem; }
@@ -3904,8 +3893,11 @@ html [data-rich-colors="true"][data-sonner-toast][data-type="error"] [data-close
 }
 /* Header landing di dalam aplikasi: tanpa latar penuh layar dan lengket di atas */
 .lp.lp-chrome { position: sticky; top: 0; z-index: 40; min-height: 0; overflow: visible; background: transparent; }
-.manabi-app-top .manabi-main { width: 100%; }
-@media (min-width: 1024px) { .manabi-app-top .manabi-main { padding-inline: 1.5rem; } }
+/* SATU container untuk semua halaman (user 2026-12-22, docs/63): header, judul, dan isi memakai lebar dan jarak tepi yang
+   sama lewat token --mnb-page-*. JANGAN mengubah lebar atau padding .manabi-main per halaman, terutama lewat
+   `:has(.kelas-halaman)`: Next menyimpan halaman sebelumnya tersembunyi di DOM saat pindah halaman, jadi aturan :has()
+   ikut berlaku di halaman lain (penyebab Kanji dan Grammar melebar setelah membuka Course). */
+.manabi-main { width: 100%; max-width: var(--mnb-page-max); margin-inline: auto; padding: 1.5rem var(--mnb-page-gutter); }
 
 /* JLPT Hub: aturan presisi (user 2026-12-20). Satu grid 1rem, semua kartu padding sama, tepi lurus tanpa aksen
    miring/border kiri tebal, kolom kiri dan kanan mulai di garis atas yang sama. */
@@ -4618,7 +4610,7 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
    grid 1rem, kartu sejajar (CLAUDE.md 1, 12). Gambar kartu tidak lebih lebar dari setengah piksel aslinya. */
 .kj-hero__art { grid-row: 1 / span 2; display: flex; align-items: center; justify-content: center; min-height: 11rem; border-radius: 12px; background: linear-gradient(160deg, #fdf3e7 0%, #f7e3cf 100%); overflow: hidden; }
 .kj-art { display: block; width: 100%; height: auto; border-radius: 10px; box-shadow: 0 6px 16px rgb(80 40 20 / 0.14); }
-.kj-feature__demo { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem; align-items: start; }
+.kj-feature__demo { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem; margin-top: 1rem; align-items: start; }
 .kj-feature__char { display: grid; place-items: center; width: 5.5rem; height: 5.5rem; border: 1px solid var(--mcl-line); border-radius: 12px; background: var(--mcl-paper); font-family: var(--font-serif-jp, serif); font-size: 3.4rem; font-weight: 700; line-height: 1; }
 .kj-modules { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
 .kj-module { display: grid; gap: 0.5rem; height: 100%; padding: 0.85rem 0.95rem; border: 1px solid var(--mcl-line); border-radius: 12px; background: var(--mcl-paper); color: var(--manabi-ink); }
@@ -4866,6 +4858,12 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
   .avc-features button { grid-auto-flow: row; padding: 0.55rem 0.3rem; font-size: 0.7rem; }
   .avc-cta { grid-column: 1 / -1; width: 100%; }
   .mcl-tabs { flex-wrap: wrap; }
+  .mcl-tab-virtual { flex-basis: 100%; margin-top: 0.35rem; }
+}
+/* Tablet: roadmap di samping membuat baris tab sempit, tab AI Virtual Classroom turun ke baris kedua (tidak meluber) */
+@media (min-width: 641px) and (max-width: 1100px) {
+  .mcl-tabs { flex-wrap: wrap; }
+  .mcl-tab { padding-inline: 0.5rem; }
   .mcl-tab-virtual { flex-basis: 100%; margin-top: 0.35rem; }
 }
 

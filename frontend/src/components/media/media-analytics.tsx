@@ -173,7 +173,7 @@ export function MediaAnalyticsDashboard() {
             ) : data.resources.length === 0 ? (
               <p className="cs-empty">{level !== null || group ? t("mla.emptyFiltered") : t("mla.empty")}</p>
             ) : (
-              <ul className="grid gap-2 md:grid-cols-2">
+              <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
                 {data.resources.map((r) => (
                   <li key={r.record_id} className="flex items-start gap-3 rounded-xl border border-[var(--cs-border)] p-3" data-testid="mla-resource">
                     <span className="cs-level-tag mt-0.5" title={r.jlpt_level ? undefined : t("mla.noLevelHint")}>

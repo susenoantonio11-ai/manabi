@@ -30,8 +30,8 @@
 .lp[data-bg="white"] { --lp-cream: #ffffff; }
 .lp[data-bg="white"] .lp-hero { background: #fff; }
 .lp *:focus-visible { outline: 3px solid rgb(199 25 37 / 0.45); outline-offset: 2px; border-radius: 0.5rem; }
-.lp-wrap { width: 100%; max-width: 78rem; margin-inline: auto; padding-inline: 1.5rem; }
-@media (max-width: 640px) { .lp-wrap { padding-inline: 1rem; } }
+/* Container bersama semua halaman (docs/63): header dan isi landing page memakai garis kiri/kanan yang sama */
+.lp-wrap { width: 100%; max-width: var(--mnb-page-max); margin-inline: auto; padding-inline: var(--mnb-page-gutter); }
 .lp-skip { position: absolute; left: -999px; top: 0; z-index: 70; background: #fff; color: var(--lp-ink); padding: 0.5rem 1rem; }
 .lp-skip:focus { left: 1rem; top: 1rem; }
 
@@ -62,7 +62,6 @@
 /* ---------- Header ---------- */
 .lp-header { position: sticky; top: 0; z-index: 50; background: rgb(255 255 255 / 0.96); backdrop-filter: blur(10px); box-shadow: 0 1px 0 #f0e4d6; }
 .lp-header-row { display: flex; align-items: center; gap: 1rem; min-height: 5rem; }
-.lp-header .lp-header-row { max-width: 90rem; }
 .lp-logo { flex: none; }
 .lp-logo.manabi-logo-sm { --mnb-mark: 2.45rem; --mnb-name: 1.3rem; --mnb-tag: 0.6rem; }
 .lp-logo .manabi-logo-taglines { margin-top: 0.3em; gap: 0.05em; }
@@ -144,10 +143,10 @@
 /* Desktop: foto utuh di dalam garis konten (tepi kanan sejajar kartu di bawahnya), lebar 64% konten, memudar ke kiri */
 @media (min-width: 1180px) {
   .lp-hero { padding-block: 1.5rem 0.5rem; }
-  .lp-hero-inner { display: flex; align-items: center; min-height: calc((min(100vw, 78rem) - 3rem) * 0.64 / 3); }
+  .lp-hero-inner { display: flex; align-items: center; min-height: calc((min(100vw, var(--mnb-page-max)) - 2 * var(--mnb-page-gutter)) * 0.64 / 3); }
   .lp-hero-media {
-    position: absolute; z-index: 1; right: 1.5rem; top: 50%; transform: translateY(-50%); margin: 0;
-    width: calc((100% - 3rem) * 0.64);
+    position: absolute; z-index: 1; right: var(--mnb-page-gutter); top: 50%; transform: translateY(-50%); margin: 0;
+    width: calc((100% - 2 * var(--mnb-page-gutter)) * 0.64);
     -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 22%); mask-image: linear-gradient(90deg, transparent 0, #000 22%);
     box-shadow: none;
   }

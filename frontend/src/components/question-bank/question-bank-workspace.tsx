@@ -340,7 +340,7 @@ export function QuestionBankWorkspace() {
           ) : items.length === 0 ? (
             <div className="cs-empty">{data.summary.total_records === 0 ? t("qbw.empty") : t("qbw.emptyFiltered")}</div>
           ) : (
-            <div className={cn("overflow-x-auto", loading && "opacity-60")} aria-busy={loading}>
+            <div className={cn("relative overflow-x-auto", loading && "opacity-60")} aria-busy={loading}>
               <table className="cs-table w-full min-w-[860px] text-sm">
                 <thead>
                   <tr>

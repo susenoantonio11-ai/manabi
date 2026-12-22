@@ -273,7 +273,7 @@ export function StudyCards() {
     <div className="manabi-glass manabi-omatsuri relative pb-6">
       <SceneBackdrop theme="omatsuri" />
       <VkOrnaments />
-      <div className="mx-auto max-w-[1360px] space-y-5">
+      <div className="space-y-5">
         <VkStats stats={stats} />
 
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
