@@ -8,6 +8,7 @@ from app.core.config import get_settings
 from app.models import GrammarPattern, LessonExplainer, Question, QuestionOption
 from app.models.enums import AnswerOrigin, Category, ContentOrigin, SourceType
 from app.services import explainer_service as svc
+from app.services.explainer_frame import CLOSING, OPENING, body, framed
 from tests.conftest import register, register_admin
 
 ADMIN = "/api/v1/admin/explainers"
@@ -70,7 +71,9 @@ def test_scene_audio_only_for_approved(client, db, mock_ai, monkeypatch):
     monkeypatch.setattr(svc.speech, "render", lambda text, lang, voice, **kw: asked.append((text, lang, voice)) or b"mp3")
     url = f"{STUDENT}/{x['id']}/audio/0"
     assert client.get(url, params={"lang": "en"}).content == b"mp3"  # admin: pratinjau naskah
-    assert asked == [(x["scenes"][0]["say"]["en"], "en", "male")]
+    assert asked == [(OPENING["ja"], "ja", "male")]  # opening tetap selalu Jepang
+    client.get(f"{STUDENT}/{x['id']}/audio/1", params={"lang": "en"})
+    assert asked[1] == (x["scenes"][0]["say"]["en"], "en", "male")
     register(client, email="siswa@example.com")
     login = {"email": "siswa@example.com", "password": "Password123"}
     client.post("/api/v1/auth/login", json=login)
@@ -129,7 +132,7 @@ def test_answer_must_match_question_bank(client, db, mock_ai):
     assert client.get(f"{ADMIN}/{x['id']}").json()["stale"] is True
 
 
-def test_edit_approved_returns_to_review_and_new_version_replaces(client, db, mock_ai):
+def test_edit_approved_stays_live_and_new_version_replaces(client, db, mock_ai):
     gid, _ = _seed(db)
     key = f"grammar:{gid}"
     register_admin(client)
@@ -140,10 +143,62 @@ def test_edit_approved_returns_to_review_and_new_version_replaces(client, db, mo
     client.post(f"{ADMIN}/{b['id']}/approve")
     assert [x["id"] for x in client.get(STUDENT, params={"key": key}).json()] == [b["id"]]
     scenes = [{k: v for k, v in s.items() if k != "say_tokens"} for s in b["scenes"]]
-    assert client.patch(f"{ADMIN}/{b['id']}", json={"scenes": scenes}).json()["status"] == "review"
-    assert client.get(STUDENT, params={"key": key}).json() == []
+    # Admin menyimpan narasi naskah tayang: tetap tayang, siswa langsung mendapat isi dan penanda versi baru
+    before = client.get(f"{STUDENT}/version", params={"key": key}).json()["version"]
+    scenes[0]["say"]["id"] = "Narasi baru dari guru."
+    assert client.patch(f"{ADMIN}/{b['id']}", json={"scenes": scenes}).json()["status"] == "approved"
+    assert client.get(STUDENT, params={"key": key}).json()[0]["scenes"][1]["say"]["id"] == "Narasi baru dari guru."
+    assert client.get(f"{STUDENT}/version", params={"key": key}).json()["version"] != before
+    # Perubahan yang salah ditolak, versi tayang tidak hilang
+    scenes[0]["say"]["en"] = ""
+    r = client.patch(f"{ADMIN}/{b['id']}", json={"scenes": scenes})
+    assert r.status_code == 409 and "Adegan 1" in r.json()["error"]["message"]
+    assert client.get(STUDENT, params={"key": key}).json()[0]["scenes"][1]["say"]["en"]
     r = client.post(f"{ADMIN}/{b['id']}/reject", json={"note": "perbaiki contoh"})
     assert r.json()["status"] == "rejected" and r.json()["review_note"] == "perbaiki contoh"
+    assert client.get(STUDENT, params={"key": key}).json() == []
+
+
+def test_draft_edit_waits_for_approval_unless_published(client, db, mock_ai):
+    gid, _ = _seed(db)
+    key = f"grammar:{gid}"
+    register_admin(client)
+    x = _generate(client, key)[0]
+    scenes = [{k: v for k, v in s.items() if k != "say_tokens"} for s in x["scenes"]]
+    assert client.patch(f"{ADMIN}/{x['id']}", json={"scenes": scenes}).json()["status"] == "review"
+    assert client.get(STUDENT, params={"key": key}).json() == []
+    assert client.patch(f"{ADMIN}/{x['id']}", json={"scenes": scenes, "publish": True}).json()["status"] == "approved"
+    assert len(client.get(STUDENT, params={"key": key}).json()) == 1
+
+
+def test_fixed_opening_and_closing_always_there_once(client, db, mock_ai):
+    gid, _ = _seed(db)
+    key = f"grammar:{gid}"
+    register_admin(client)
+    x = _generate(client, key)[0]
+    assert "opening" not in [s["kind"] for s in x["scenes"]] and x["opening"]["say"]["ja"] == OPENING["ja"]
+    scenes = [{k: v for k, v in s.items() if k != "say_tokens"} for s in x["scenes"]]
+    scenes[-1]["say"]["id"] = ("Pola ini formal. 皆さん、今日の授業はここまでです。 今日も最後までよく頑張りましたね！ "
+                               "それでは、また次の授業で会いましょう！ 今日もありがとうございました。お疲れ様でした！")
+    client.patch(f"{ADMIN}/{x['id']}", json={"scenes": scenes, "publish": True})
+    got = client.get(STUDENT, params={"key": key}).json()[0]["scenes"]
+    assert [got[0]["kind"], got[-1]["kind"]] == ["opening", "closing"] and len(got) == len(scenes) + 2
+    assert got[-1]["say"]["ja"] == CLOSING["ja"] and got[-2]["say"]["id"] == "Pola ini formal."
+    # Tidak bisa dikirim lewat editor
+    assert client.patch(f"{ADMIN}/{x['id']}", json={"scenes": [{**scenes[0], "kind": "opening"}]}).status_code == 422
+
+
+def test_frame_keeps_ordinary_sentences():
+    s = [{"kind": "example", "say": {"id": "Contoh 「ありがとうございました」 dipakai.", "ja": "「お疲れ様でした」は敬語です。", "en": "Hi is a greeting."}}]
+    assert body(s) == s
+
+
+def test_audio_progress_counts_stored_lines(monkeypatch):
+    scenes = framed([{"kind": "intro", "say": {"id": "a", "ja": "あ", "en": "b"}}])
+    monkeypatch.setattr(get_settings(), "tts_url", "http://tts")
+    monkeypatch.setattr(get_settings(), "tts_multi_url", "http://multi")
+    monkeypatch.setattr(svc.speech, "exists", lambda t, lang, voice="male": lang == "ja")
+    assert {k: v for k, v in svc.speech.progress(scenes).items() if k != "working"} == {"ready": 3, "total": 5}
 
 
 def test_question_lesson_and_missing_material(client, db, mock_ai):

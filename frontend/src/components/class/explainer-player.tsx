@@ -10,9 +10,10 @@
  */
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { Captions, CaptionsOff, Loader2, Lock, Maximize2, Minimize2, MonitorPlay, Pause, Play, RotateCcw, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react";
+import { z } from "zod";
 import { ExplainerBoard, Ruby } from "@/components/class/explainer-board";
 import { api } from "@/lib/api";
-import { EXPLAIN_LANGS, EXPLAIN_MODES, clock, estimateSeconds, explainerListSchema, sceneAudioUrl, speechParts, type ExplainLang, type ExplainMode, type Explainer, type ExplainTarget } from "@/lib/explainers";
+import { EXPLAIN_LANGS, EXPLAIN_MODES, clock, estimateSeconds, explainerListSchema, isFixedScene, sceneAudioUrl, sceneLang, speechParts, type ExplainLang, type ExplainMode, type Explainer, type ExplainTarget } from "@/lib/explainers";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import type { SenseiVoice, ServerVoice } from "@/lib/sensei-voice";
 import { speechSupported } from "@/lib/speech";
@@ -20,6 +21,9 @@ import { speechSupported } from "@/lib/speech";
 const k = (key: string) => key as I18nKey;
 const PREF_KEY = "manabi.explainer.pref";
 const SPEEDS = [0.8, 1, 1.2];
+/** Jarak pengecekan narasi baru. Hanya penanda versi yang dibaca, naskah diunduh bila versinya berubah. */
+const CHECK_MS = 8000;
+const versionSchema = z.object({ version: z.string() });
 
 type Pref = { lang: ExplainLang; mode: ExplainMode; speed: number; cc: boolean };
 
@@ -69,11 +73,38 @@ export function ExplainerPanel({ target, sound, full, onFull }: { target: Explai
   useEffect(() => {
     if (!query || locked) return;
     let alive = true;
-    api(`/study/explainers?${query}`, explainerListSchema)
-      .then((list) => alive && setData({ query, list }))
+    let seen: string | null = null;
+    let busy = false;
+    const version = () => api(`/study/explainers/version?${query}`, versionSchema).then((v) => v.version);
+    const load = () => api(`/study/explainers?${query}`, explainerListSchema).then((list) => alive && setData({ query, list }));
+    // Versi dibaca sebelum naskah: perubahan di antaranya tetap terdeteksi pada pengecekan berikutnya
+    void version()
+      .then((v) => (seen = v))
+      .catch(() => undefined)
+      .then(load)
       .catch(() => alive && setData({ query, list: null }));
+    // Narasi yang disimpan atau disetujui admin langsung muncul tanpa memuat ulang halaman
+    const check = async () => {
+      if (busy || document.hidden) return;
+      busy = true;
+      try {
+        const v = await version();
+        if (alive && v !== seen) {
+          await load();
+          seen = v;
+        }
+      } catch {
+        /* jaringan putus: naskah yang ada tetap diputar */
+      } finally {
+        busy = false;
+      }
+    };
+    const id = window.setInterval(check, CHECK_MS);
+    document.addEventListener("visibilitychange", check);
     return () => {
       alive = false;
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", check);
     };
   }, [query, locked]);
 
@@ -114,6 +145,8 @@ export function ExplainerPlayer({ scripts, sound, draft = false, full, onFull }:
   const paused = useRef<{ url: string; at: number } | null>(null);
   const script = scripts.find((x) => x.mode === mode) ?? scripts[0];
   const scene = script.scenes[Math.min(index, script.scenes.length - 1)];
+  /** Naskah terbaru untuk putaran yang sedang berjalan: adegan berikutnya memakai narasi yang baru disimpan. */
+  const latest = useRef(scripts);
   const speechLang = EXPLAIN_LANGS.find((x) => x.id === lang)!.speech;
   const device = useDeviceVoice(lang);
 
@@ -153,10 +186,9 @@ export function ExplainerPlayer({ scripts, sound, draft = false, full, onFull }:
 
   const play = async (from: number, o: { lang?: ExplainLang; script?: Explainer; speed?: number; mute?: boolean; at?: { url: string; at: number } | null } = {}) => {
     const l = o.lang ?? lang;
-    const s = o.script ?? script;
+    let s = o.script ?? script;
     const rate = o.speed ?? speed;
     const quiet = o.mute ?? mute;
-    const speech = EXPLAIN_LANGS.find((x) => x.id === l)!.speech;
     const player = voiceRef.current;
     const my = ++run.current;
     const live = () => my === run.current;
@@ -171,7 +203,11 @@ export function ExplainerPlayer({ scripts, sound, draft = false, full, onFull }:
     const silent = (text: string) =>
       new Promise<void>((done) => window.setTimeout(done, Math.max(700, (text.length * (/[\u3040-\u9fff]/.test(text) ? 150 : 62)) / rate)));
 
-    for (let i = from; i < s.scenes.length; i++) {
+    for (let i = from; ; i++) {
+      s = latest.current.find((x) => x.mode === s.mode) ?? s;
+      if (i >= s.scenes.length) break;
+      const spokenLang = sceneLang(s.scenes[i], l);
+      const speech = EXPLAIN_LANGS.find((x) => x.id === spokenLang)!.speech;
       setIndex(i);
       setProgress(0);
       let spoken = false;
@@ -198,14 +234,14 @@ export function ExplainerPlayer({ scripts, sound, draft = false, full, onFull }:
         spoken = result === "done";
       }
       if (!spoken) {
-        const parts = speechParts(s.scenes[i].say[l], l);
+        const parts = speechParts(s.scenes[i].say[spokenLang], spokenLang);
         const total = parts.reduce((n, p) => n + p.text.length, 0) || 1;
         let said = 0;
         for (const p of parts) {
           if (!live()) return;
           setProgress(Math.min(0.98, (said + p.text.length * 0.5) / total));
           let result: "done" | "stopped" | "failed" = "failed";
-          if (!quiet && player && canDevice(p.ja ? "ja" : l)) {
+          if (!quiet && player && canDevice(p.ja ? "ja" : spokenLang)) {
             onSpeaking(true);
             setHeard("device");
             result = await player.speakDevice(p.text, p.ja ? "ja-JP" : speech, rate);
@@ -223,12 +259,26 @@ export function ExplainerPlayer({ scripts, sound, draft = false, full, onFull }:
       }
       setProgress(1);
       onSpeaking(false);
-      await new Promise((done) => window.setTimeout(done, s.scenes[i].kind === "answer" ? 1100 : 600));
+      await new Promise((done) => window.setTimeout(done, s.scenes[i].kind === "answer" ? 1100 : isFixedScene(s.scenes[i]) ? 900 : 600));
       if (!live()) return;
     }
     setPlaying(false);
     setEnded(true);
   };
+
+  // Narasi berubah saat ditonton: papan dan teks ikut render ini, ucapan adegan yang sedang diputar diulang dengan isi baru
+  const shown = useRef(script);
+  useEffect(() => {
+    const before = shown.current;
+    latest.current = scripts;
+    shown.current = script;
+    if (before === script || before.mode !== script.mode) return;
+    paused.current = null;
+    const i = Math.min(index, script.scenes.length - 1);
+    const spokenNow = (x: Explainer) => x.scenes[i]?.say[sceneLang(x.scenes[i], lang)];
+    if (playing && spokenNow(before) !== spokenNow(script)) void play(i, { script });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- hanya saat naskahnya berganti
+  }, [scripts, script]);
 
   const pause = () => {
     paused.current = languages.includes(lang) ? { url: sceneAudioUrl(script, index, lang, voice), at: voiceRef.current?.position ?? 0 } : null;
@@ -258,6 +308,7 @@ export function ExplainerPlayer({ scripts, sound, draft = false, full, onFull }:
     else halt();
   };
 
+  const fixed = isFixedScene(scene);
   const say = scene.say[lang];
   const langLabel = EXPLAIN_LANGS.find((x) => x.id === lang)!.label;
   const onServer = serverReady && languages.includes(lang);
@@ -267,7 +318,7 @@ export function ExplainerPlayer({ scripts, sound, draft = false, full, onFull }:
       ? t(k("explainer.voiceNone"), { lang: langLabel })
       : source === "device" || !onServer
         ? t(k("explainer.voiceDevice"))
-        : lang === "ja"
+        : lang === "ja" || fixed
           ? t(k("explainer.voiceJa"), { credit: credit ?? "VOICEVOX" })
           : t(k("explainer.voiceMixed"), { credit: credit ?? "VOICEVOX", multi: multiCredit ?? "Supertonic 3" });
   const total = clock(estimateSeconds(script.scenes, lang) / speed);
@@ -316,7 +367,18 @@ export function ExplainerPlayer({ scripts, sound, draft = false, full, onFull }:
 
       {cc && (
         <p className="exp-cc" lang={lang} aria-live="polite" data-testid="explainer-caption">
-          {lang === "ja" && scene.say_tokens.length ? <Ruby tokens={scene.say_tokens} /> : say}
+          {fixed && lang !== "ja" ? (
+            <>
+              <span className="exp-cc-ja" lang="ja">
+                <Ruby tokens={scene.say_tokens} />
+              </span>
+              <span className="exp-cc-tr">{say}</span>
+            </>
+          ) : lang === "ja" && scene.say_tokens.length ? (
+            <Ruby tokens={scene.say_tokens} />
+          ) : (
+            say
+          )}
         </p>
       )}
 

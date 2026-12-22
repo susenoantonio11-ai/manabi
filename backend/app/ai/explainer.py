@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-EXPLAINER_PROMPT_VERSION = "explainer-v4"
+EXPLAINER_PROMPT_VERSION = "explainer-v5"
 SceneKind = Literal["intro", "pattern", "example", "compare", "points", "question", "arrange", "answer", "summary"]
 
 
@@ -52,7 +52,9 @@ Papan tulis diisi sistem dari materi, kamu cukup memilih jenis adegan dan nomorn
 - arrange: hanya untuk SOAL bertanda SUSUN KALIMAT. order berisi SEMUA nomor pilihan dari slot pertama ke terakhir,
   dan pilihan di slot ★ harus sama dengan kunci.
 - answer: kunci SOAL nomor ref ditampilkan. focus_option harus sama dengan kunci.
-- summary: penutup dengan butir ringkasan (points).
+- summary: rangkuman dengan butir ringkasan (points).
+Sistem SELALU memutar salam pembuka dan salam penutup tetap マナビ先生 sebelum dan sesudah naskahmu. Jangan menulis salam,
+perkenalan diri, ucapan terima kasih, atau perpisahan. Intro langsung menyebut materi hari ini.
 Adegan pertama selalu intro dan terakhir selalu summary. Setiap soal yang dibahas harus diakhiri adegan answer.
 Jangan memakai adegan yang datanya tidak ada (mis. question bila tidak ada SOAL).
 

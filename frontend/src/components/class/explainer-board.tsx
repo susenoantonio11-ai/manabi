@@ -90,7 +90,22 @@ export function ExplainerBoard({ source, scene, lang, progress }: { source: Expl
   const q = scene.ref ? source.questions[scene.ref - 1] : undefined;
   let body: ReactNode = null;
 
-  if (scene.kind === "intro")
+  if (scene.kind === "opening" || scene.kind === "closing")
+    // Papan opening dan penutup tetap, sama di semua materi (docs/62)
+    body = (
+      <div className="exb-center">
+        <span className="exb-tag" lang="ja">
+          マナビ日本語スクール
+        </span>
+        <h3 className="exb-hero" lang="ja">
+          {scene.kind === "opening" ? "ようこそ！" : "お疲れ様でした！"}
+        </h3>
+        <p className="exb-level" lang="ja">
+          {scene.kind === "opening" ? <Ruby tokens={source.heading_tokens} /> : "また次の授業で会いましょう！"}
+        </p>
+      </div>
+    );
+  else if (scene.kind === "intro")
     body = (
       <div className="exb-center">
         <span className="exb-tag">{t(k("explainer.boardIntro"))}</span>

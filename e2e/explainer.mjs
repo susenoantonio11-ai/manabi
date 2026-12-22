@@ -47,7 +47,9 @@ let list = await (await admin.request.get(`${B}/api/v1/study/explainers?key=gram
 ok(!list.some((x) => x.status === "review"), "naskah belum disetujui tidak ikut dikirim ke siswa");
 await admin.fill("[data-testid=exs-say-0]", "Halo semua. Hari ini kita belajar satu pola tata bahasa.");
 ok(await admin.locator("[data-testid=exs-approve]").isDisabled(), "tidak bisa disetujui sebelum perubahan disimpan");
+ok((await admin.locator("[data-testid=exs-opening]").innerText()).includes("ようこそ") && (await admin.locator("[data-testid=exs-closing] button").count()) === 0, "opening dan penutup tetap terlihat dan tidak bisa dihapus");
 await admin.click("[data-testid=exs-save]");
+await admin.waitForSelector("[data-testid=exs-audio]");
 await admin.waitForSelector("[data-testid=exs-approve]:not([disabled])");
 await admin.click("[data-testid=exs-approve]");
 await admin.waitForSelector("[data-testid=exs-review] [data-status=approved]");
@@ -78,6 +80,7 @@ for (const l of ["id", "en", "ja"]) {
   await s.click(`[data-testid=explainer-lang-${l}]`);
   ok((await s.getAttribute("[data-testid=explainer-caption]", "lang")) === l, `bahasa ${l} bisa dipilih siswa`);
 }
+ok((await s.getAttribute("[data-testid=explainer-board]", "data-scene")) === "opening" && (await s.locator("[data-testid=explainer-caption]").innerText()).includes("ようこそ"), "video dibuka dengan opening tetap");
 await s.click("[data-testid=explainer-start]");
 await s.waitForSelector("[data-testid=explainer-player][data-playing=true]");
 let mouth = 0;
@@ -87,19 +90,41 @@ for (let i = 0; i < 40; i++) {
 }
 const tts = (await (await s.request.get(`${B}/api/v1/study/tts/status`)).json()).available;
 ok(!tts || mouth > 0.2, tts ? `mulut mengikuti suara (puncak ${mouth.toFixed(2)})` : "server suara mati di lingkungan ini, teks tetap berjalan");
-await s.waitForSelector("[data-testid=explainer-board][data-scene=pattern]", { timeout: 30000 });
+await s.waitForSelector("[data-testid=explainer-board][data-scene=pattern]", { timeout: 90000 });
 ok(true, "adegan berpindah otomatis");
 await s.click("[data-testid=explainer-play]");
 await s.waitForSelector("[data-testid=explainer-player][data-playing=false]");
 await s.click("[data-testid=explainer-lang-id]");
 const total = Number((await s.locator(".exp-count").innerText()).split("/")[1].match(/\d+/)[0]);
-for (let i = 2; i < total; i++) {
+for (let i = 3; i < total; i++) {
   await s.click("[data-testid=explainer-next]");
   await s.waitForTimeout(700);
   const box = await s.locator("[data-testid=explainer-board]").evaluate((e) => ({ kind: e.dataset.scene, over: e.scrollWidth > e.clientWidth + 1 }));
   ok(!box.over, `papan ${box.kind} tidak meluber`);
   await s.locator("[data-testid=virtual-classroom]").evaluate((e) => e.scrollIntoView());
   await shot(s, `room-1440-${i}-${box.kind}`);
+}
+await s.waitForSelector("[data-testid=explainer-board][data-scene=closing]");
+ok((await s.locator("[data-testid=explainer-caption]").innerText()).includes("はここまでです"), "video ditutup dengan penutup tetap");
+await s.waitForTimeout(700);
+await s.locator("[data-testid=virtual-classroom]").evaluate((e) => e.scrollIntoView());
+await shot(s, "room-1440-closing");
+
+// Narasi yang disimpan admin langsung muncul di pemutar siswa yang sedang terbuka, tanpa memuat ulang
+await s.locator(".exp-track button").nth(1).click();
+const fresh = `Narasi baru ${Date.now()}. Hari ini kita belajar satu pola.`;
+await admin.fill("[data-testid=exs-say-0]", fresh);
+await admin.click("[data-testid=exs-save]");
+const saved = Date.now();
+await s.waitForFunction((x) => document.querySelector("[data-testid=explainer-caption]").textContent.includes(x), fresh, { timeout: 20000 });
+ok(true, `perubahan narasi tampil di siswa ${((Date.now() - saved) / 1000).toFixed(1)} detik setelah disimpan`);
+ok((await admin.getAttribute("[data-testid=exs-review] [data-status]", "data-status")) === "approved", "naskah tetap tayang setelah diedit admin");
+await admin.waitForTimeout(1500);
+await admin.locator("[data-testid=exs-editor]").evaluate((e) => e.scrollIntoView());
+await shot(admin, "editor-1440");
+if ((await (await s.request.get(`${B}/api/v1/study/tts/status`)).json()).available) {
+  await admin.waitForSelector("[data-testid=exs-audio][data-state=ready]", { timeout: 90000 });
+  ok(true, `suara baru siap ${((Date.now() - saved) / 1000).toFixed(1)} detik setelah disimpan`);
 }
 
 // Fitur sama di semua kelas
