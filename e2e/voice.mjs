@@ -54,7 +54,8 @@ await page.waitForSelector("[data-testid=explainer-player][data-playing=false]",
 const log = (await page.evaluate(() => window.__v)).filter((x) => x.on);
 let gap = 0, since = null, at = "";
 for (const x of log) {
-  if (x.m > 0.03 || since === null) { since = x.t; continue; }
+  if (since === null && x.m <= 0.03) continue; // menyiapkan suara pertama dihitung terpisah di atas
+  if (x.m > 0.03) { since = x.t; continue; }
   if (x.t - since > gap) { gap = x.t - since; at = x.s; }
 }
 const last = log.at(-1).s.trim().split("≈")[0];
