@@ -5505,9 +5505,9 @@
     "originChanges": "Perubahan: HTML diubah menjadi teks biasa, tabel bentuk historis tidak disertakan, catatan kaki dipisah. Isi teks tidak diubah."
   },
   "virtualClass": {
-    "bannerText": "Belajar materi ini secara interaktif bersama マナビ先生 (AI Sensei) lewat papan tulis, tanya jawab, dan latihan langsung.",
+    "bannerText": "Bersama マナビ先生, your personal study assistant, pelajari materi lebih mendalam melalui penjelasan interaktif, diskusi langsung, dan latihan untuk meningkatkan pemahaman serta kemampuan bahasa Jepangmu.",
     "board": "Papan Tulis Interaktif",
-    "dialog": "Dialog AI Sensei",
+    "dialog": "Tanya Jawab Interaktif",
     "practice": "Latihan Interaktif",
     "enter": "Masuk Kelas Virtual",
     "exit": "Keluar Kelas Virtual",
@@ -5578,7 +5578,7 @@
     "countLearning": "Dalam Proses",
     "countTodo": "Belum Mulai",
     "toolbar": "Kontrol kelas",
-    "mode": "Mode Belajar: AI Virtual Class",
+    "mode": "Mode Belajar: Smart Classroom",
     "mic": "Mikrofon",
     "camera": "Kamera",
     "share": "Bagikan Layar",
@@ -5704,7 +5704,7 @@
       "later": "{r} dari {t} suara siap. Sisanya dibuat saat pertama kali diputar.",
       "off": "Suara server sedang tidak aktif."
     },
-    "approveDone": "Naskah disetujui dan sudah tayang di Kelas Virtual.",
+    "approveDone": "Naskah disetujui dan sudah tayang di Smart Classroom.",
     "rejectDone": "Naskah ditandai ditolak dan tidak tampil ke siswa.",
     "saveDone": "Perubahan tersimpan dan pratinjau sudah diperbarui. Siswa melihatnya setelah naskah disetujui.",
     "scene": {

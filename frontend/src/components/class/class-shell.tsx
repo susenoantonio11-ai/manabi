@@ -22,6 +22,7 @@ import { AIVirtualClassBanner, lessonJapaneseText, type VirtualFocus } from "@/c
 import { AIVirtualRoom, type VirtualLesson } from "@/components/class/ai-virtual-room";
 import { CollectZone } from "@/components/collect/collect-provider";
 import { ChatDockContext, type ChatDockMode } from "@/components/class/sensei-chat";
+import { SMART_CLASSROOM } from "@/lib/brand-assets";
 import type { ExplainTarget } from "@/lib/explainers";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 
@@ -111,7 +112,7 @@ export function ClassShell({
   footer?: ReactNode;
   /** Modul sumber untuk Favorit (CollectZone). */
   collectModule?: "reading" | "practice" | "other";
-  /** AI Virtual Classroom (banner + tab New + ruang kelas virtual). Default tampil di semua halaman kelas. */
+  /** Smart Classroom (banner + tab New + ruang kelas virtual). Default tampil di semua halaman kelas. */
   virtualClass?: boolean;
   /** Data pelajaran aktif untuk papan tulis dan Panel Pembelajaran ruang kelas virtual (opsional). */
   virtualLesson?: VirtualLesson | null;
@@ -123,7 +124,7 @@ export function ClassShell({
   const [openTool, setOpenTool] = useState<ClassTool["id"] | null>(null);
   const [chatOpen, setChatOpen] = useState(false);
   const [chatMode, setChatMode] = useState<ChatDockMode>("normal");
-  // AI Virtual Classroom: teks Jepang materi yang sedang dibuka diambil saat masuk kelas, lalu ditulis di papan.
+  // Smart Classroom: teks Jepang materi yang sedang dibuka diambil saat masuk kelas, lalu ditulis di papan.
   const [virtual, setVirtual] = useState<{ text: string; focus: VirtualFocus } | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   // Ruang kelas butuh lebar: Roadmap disembunyikan sementara saat masuk, dikembalikan seperti semula saat keluar.
@@ -299,7 +300,7 @@ export function ClassShell({
                   data-testid="class-tab-virtual"
                 >
                   <MonitorPlay className="size-4" aria-hidden />
-                  AI Virtual Classroom
+                  {SMART_CLASSROOM}
                   <span className="mcl-tab-new">New</span>
                 </button>
               )}

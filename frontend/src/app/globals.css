@@ -4789,30 +4789,31 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
   .ckl-catprog small { text-align: left; }
 }
 
-/* AI Virtual Classroom (user 2026-12-21, docs/59): banner avatar live, tab New, ruang kelas virtual. Teks hitam, merah aksen. */
+/* Smart Classroom (dulu AI Virtual Classroom, docs/59): banner ringkas tanpa gambar Sensei (user 2026-12-22, template tetap),
+   tab New, ruang kelas virtual. Teks hitam, merah aksen. */
 .mcl-tab-virtual { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; position: relative; flex: 1.35; border-color: rgb(215 25 32 / 0.35); background: var(--mcl-paper); white-space: nowrap; }
 .mcl-tab-virtual svg { color: var(--mcl-red); flex: none; }
 .mcl-tab-new { position: absolute; top: -0.55rem; right: 0.5rem; padding: 0.05rem 0.45rem; border-radius: 999px; background: var(--mcl-red); color: #fff !important; font-size: 0.62rem; font-weight: 700; line-height: 1.3; letter-spacing: 0.02em; }
-.avc-banner { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 1.25rem; padding: 0.75rem 1.25rem 0.75rem 0.75rem; border: 1px solid #f1d9d3; border-radius: 18px; background: linear-gradient(100deg, #fff 0%, #fff8f4 45%, #fdeee8 100%); box-shadow: 0 6px 20px rgb(17 17 17 / 0.05); }
+.avc-banner { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 1.25rem; padding: 0.75rem 1.25rem; border: 1px solid var(--mcl-line); border-radius: 16px; background: radial-gradient(circle at 0 100%, #f3f4f6 0 2.2rem, transparent 2.25rem), radial-gradient(ellipse 10rem 2.1rem at 100% 100%, #f3f4f6 0 98%, transparent 100%), radial-gradient(ellipse 7rem 1.6rem at 100% 0, #f6f7f8 0 98%, transparent 100%), var(--mcl-paper); box-shadow: 0 4px 14px rgb(17 17 17 / 0.05); }
 .avc-avatar { position: relative; display: block; overflow: hidden; border-radius: 14px; background: #efe7df; }
 .avc-avatar img { display: block; width: 100%; height: auto; }
 .avc-face { position: relative; display: block; transform-origin: 60% 95%; rotate: calc(var(--mouth, 0) * -1deg); scale: calc(1 + var(--mouth, 0) * 0.025); translate: 0 calc(var(--mouth, 0) * 2px); }
 /* Mulut マナビ先生 (Kelas Virtual): salinan gambar resmi yang sama, hanya area mulut terlihat lewat mask lembut, direntang
    ke bawah dari garis gigi atas mengikuti --mouth (0..1) = keras-pelan suara yang sedang diputar. Bukan sinkron bibir. */
 .avc-avatar img.avc-mouth { position: absolute; inset: 0; pointer-events: none; transform-origin: 77.1% 39.4%; transform: scaleY(calc(1 + var(--mouth, 0) * 0.85)); -webkit-mask-image: radial-gradient(7.6% 4.2% at 77.1% 42.4%, #000 62%, transparent 100%); mask-image: radial-gradient(7.6% 4.2% at 77.1% 42.4%, #000 62%, transparent 100%); will-change: transform; }
-.avc-banner .avc-avatar { width: 8.5rem; }
 .avc-avatar.is-speaking { box-shadow: 0 0 0 3px var(--mcl-paper), 0 0 0 6px rgb(215 25 32 / 0.55); animation: avc-pulse 1.4s ease-in-out infinite; }
 @keyframes avc-pulse { 50% { box-shadow: 0 0 0 3px var(--mcl-paper), 0 0 0 9px rgb(215 25 32 / 0.18); } }
 @media (prefers-reduced-motion: reduce) { .avc-avatar.is-speaking { animation: none; } }
 .avc-banner-text { min-width: 0; }
-.avc-banner-text h3 { display: flex; align-items: center; gap: 0.6rem; margin: 0; font-size: 1.45rem; font-weight: 800; letter-spacing: -0.01em; color: var(--manabi-ink); }
-.avc-title-icon { width: 2.1rem; height: 2.1rem; flex: none; color: var(--mcl-red); }
-.avc-banner-text p { margin: 0.45rem 0 0; max-width: 34rem; font-size: 0.88rem; line-height: 1.55; color: var(--manabi-ink); }
-.avc-features { display: grid; grid-template-columns: repeat(3, 6.5rem); gap: 0.6rem; margin: 0; padding: 0 0 0 1.25rem; border-left: 1px solid #efd6cf; list-style: none; }
-.avc-features button { display: grid; justify-items: center; align-content: center; gap: 0.4rem; width: 100%; height: 6.25rem; padding: 0.5rem; border: 1px solid #f0dcd6; border-radius: 16px; background: rgb(255 255 255 / 0.85); color: var(--manabi-ink); font-size: 0.74rem; font-weight: 600; line-height: 1.25; text-align: center; }
+.avc-banner-text h3 { display: flex; align-items: center; gap: 0.55rem; margin: 0; font-size: 1.25rem; font-weight: 800; line-height: 1.3; letter-spacing: -0.01em; color: var(--manabi-ink); }
+.avc-title-icon { width: 1.7rem; height: 1.7rem; flex: none; color: var(--mcl-red); }
+.avc-banner-text p { margin: 0.3rem 0 0; font-size: 0.82rem; line-height: 1.5; color: var(--manabi-ink); }
+.avc-features { display: grid; grid-template-columns: repeat(3, 5.75rem); gap: 0.5rem; margin: 0; padding: 0 0 0 1.25rem; border-left: 1px solid var(--mcl-line); list-style: none; }
+.avc-features button { display: grid; justify-items: center; align-content: center; gap: 0.3rem; width: 100%; height: 100%; min-height: 4.75rem; padding: 0.35rem; border: 1px solid var(--mcl-line); border-radius: 12px; background: var(--mcl-paper); color: var(--manabi-ink); font-size: 0.7rem; font-weight: 600; line-height: 1.25; text-align: center; box-shadow: 0 2px 6px rgb(17 17 17 / 0.04); }
 .avc-features button svg { color: var(--mcl-red); }
+.avc-features button span { line-height: 1.25; }
 .avc-features button:hover { border-color: var(--mcl-red); }
-.avc-cta { display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem; height: 3.25rem; padding: 0 1.4rem; border: 0; border-radius: 14px; background: var(--mcl-red); color: #fff !important; font-size: 0.95rem; font-weight: 700; white-space: nowrap; box-shadow: 0 6px 16px rgb(215 25 32 / 0.25); }
+.avc-cta { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; height: 2.75rem; padding: 0 1.1rem; border: 0; border-radius: 12px; background: var(--mcl-red); color: #fff !important; font-size: 0.88rem; font-weight: 700; white-space: nowrap; box-shadow: 0 4px 12px rgb(215 25 32 / 0.22); }
 .avc-cta:hover { background: var(--manabi-red-hover, #b9151b); }
 .avc-cta.is-exit { border: 1px solid var(--mcl-red); background: var(--mcl-paper); color: var(--manabi-ink) !important; box-shadow: none; }
 .avc-cta.is-exit svg { color: var(--mcl-red); }
@@ -4841,33 +4842,34 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .avc-chip.is-active { border-color: var(--mcl-red); background: var(--mcl-red-soft); }
 .avc-canvas { display: block; width: 100%; aspect-ratio: 2 / 1; border: 1px solid #e3e7e4; border-radius: 14px; background: #fdfdfb; background-image: linear-gradient(rgb(17 17 17 / 0.04) 1px, transparent 1px), linear-gradient(90deg, rgb(17 17 17 / 0.04) 1px, transparent 1px); background-size: 2.5rem 2.5rem; touch-action: none; cursor: crosshair; }
 .dark .avc-banner { border-color: var(--mcl-line); background: var(--mcl-paper); }
-@media (max-width: 1280px) {
-  .avc-banner { grid-template-columns: auto minmax(0, 1fr) auto; }
-  .avc-features { grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0.9rem 0 0; border-left: 0; border-top: 1px solid #efd6cf; }
-  .avc-features button { height: auto; min-height: 4.5rem; grid-auto-flow: column; justify-content: center; }
+@media (max-width: 1180px) {
+  .avc-banner { grid-template-columns: minmax(0, 1fr) auto; gap: 0.75rem 1.25rem; }
+  .avc-features { grid-column: 1 / -1; grid-row: 2; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0; border-left: 0; }
+  .avc-features button { min-height: 2.75rem; grid-auto-flow: column; align-items: center; justify-content: center; gap: 0.5rem; }
 }
 @media (max-width: 760px) {
-  .avc-banner { grid-template-columns: 7rem minmax(0, 1fr); gap: 0.9rem; padding: 0.75rem; }
-  .avc-banner .avc-avatar { width: 7rem; }
+  .avc-banner { grid-template-columns: minmax(0, 1fr); gap: 0.7rem; padding: 0.8rem; background: radial-gradient(ellipse 7rem 1.6rem at 100% 0, #f6f7f8 0 98%, transparent 100%), var(--mcl-paper); }
   .avc-chalk { padding: 0.5rem; box-shadow: none; }
   .avc-chalk .srd-audio select[data-testid="slide-voice"] { max-width: 8.5rem; }
   .avc-banner-text h3 { font-size: 1.1rem; }
   .avc-title-icon { width: 1.5rem; height: 1.5rem; }
-  .avc-banner-text p { font-size: 0.8rem; }
+  .avc-banner-text p { font-size: 0.78rem; }
   .avc-features { gap: 0.5rem; }
-  .avc-features button { grid-auto-flow: row; padding: 0.55rem 0.3rem; font-size: 0.7rem; }
-  .avc-cta { grid-column: 1 / -1; width: 100%; }
+  .avc-features button svg { width: 1.25rem; height: 1.25rem; }
+  .avc-features button { min-height: 4rem; grid-auto-flow: row; align-content: start; padding: 0.55rem 0.25rem 0.35rem; font-size: 0.68rem; }
+  .avc-features { grid-row: auto; }
+  .avc-cta { width: 100%; }
   .mcl-tabs { flex-wrap: wrap; }
   .mcl-tab-virtual { flex-basis: 100%; margin-top: 0.35rem; }
 }
-/* Tablet: roadmap di samping membuat baris tab sempit, tab AI Virtual Classroom turun ke baris kedua (tidak meluber) */
+/* Tablet: roadmap di samping membuat baris tab sempit, tab Smart Classroom turun ke baris kedua (tidak meluber) */
 @media (min-width: 641px) and (max-width: 1100px) {
   .mcl-tabs { flex-wrap: wrap; }
   .mcl-tab { padding-inline: 0.5rem; }
   .mcl-tab-virtual { flex-basis: 100%; margin-top: 0.35rem; }
 }
 
-/* Ruang kelas AI Virtual Classroom (kit MANABI_AI_Virtual_Classroom_E2E_Kit, docs/59). Papan tulis hijau = kapur terang,
+/* Ruang kelas Smart Classroom (kit MANABI_AI_Virtual_Classroom_E2E_Kit, docs/59). Papan tulis hijau = kapur terang,
    teks lain hitam, merah hanya aksen. Kolom kanan 4 alat dan Learning Progress ClassShell tetap tampil. */
 .avr { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; min-width: 0; padding: 0.9rem; border: 1px solid #f0e2dc; border-radius: 16px; background: linear-gradient(180deg, #fffaf7 0%, #fff 60%); scroll-margin-top: 6rem; }
 .avr.is-full { position: fixed; inset: 0; z-index: 80; overflow: auto; border-radius: 0; background: #fff; }
