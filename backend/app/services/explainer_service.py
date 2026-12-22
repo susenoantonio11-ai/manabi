@@ -31,6 +31,10 @@ MAX_QUESTIONS = 3
 MAX_EXAMPLES = 6
 _SLOT = re.compile(r"[＿_]*[★☆][＿_]*|[＿_]+")
 _BLANKS = re.compile(rf"(?:{_SLOT.pattern})(?:[\s　]*(?:{_SLOT.pattern}))+")
+_KANA = re.compile(r"[\u3040-\u309f]")
+_KANJI = re.compile(r"[\u3400-\u9fff]")
+_JA_SPACED = re.compile(r"(?<=[\u3040-\u30ff\u3400-\u9fff]) (?=[\u3040-\u30ff\u3400-\u9fff])")
+_DOUBLE = re.compile(r"\b([a-z]+) \1\b", re.I)
 _JA_RUN = re.compile(r"[\u3040-\u30ff\u3400-\u9fff々〆ー、。]{8,}")
 
 
@@ -268,11 +272,25 @@ def check(source: dict, scenes: list[dict]) -> list[Issue]:
              "arrange": source["questions"], "answer": source["questions"]}
     corpus = re.sub(r"\s", "", material_text(source))
     answered, asked = set(), set()
+    seen: list[tuple[int, set[str]]] = []
     for n, s in enumerate(scenes, 1):
         for lang, label in (("id", "Indonesia"), ("ja", "Jepang"), ("en", "Inggris")):
             if not s["say"].get(lang):
                 add("error", n, f"Ucapan bahasa {label} kosong")
+        ja = s["say"].get("ja", "")
+        if len(_JA_SPACED.findall(ja)) >= 3 or (len(_KANA.findall(ja)) >= 40 and not _KANJI.search(ja)):
+            add("warn", n, "Ucapan Jepang ditulis serba hiragana atau memakai spasi antar kata")
+        if m := _DOUBLE.search(s["say"].get("en", "")):
+            add("warn", n, f"Kata ganda di ucapan Inggris: {m.group()}")
         kind, ref = s["kind"], s.get("ref")
+        if kind in ("pattern", "points"):  # summary memang mengulang
+            words = {w for w in re.findall(r"\w{4,}", " ".join([s["say"].get("id", ""), *(p.get("id", "") for p in s["points"])]).lower())}
+            for m_no, other in seen:
+                if len(words) >= 5 and len(words & other) / min(len(words), len(other)) >= 0.7:
+                    add("warn", n, f"Isinya hampir sama dengan adegan {m_no}")
+                    break
+            if len(words) >= 5:
+                seen.append((n, words))
         if kind in pools:
             if not ref or ref > len(pools[kind]):
                 add("error", n, "Nomor contoh atau soal tidak ada di materi")
@@ -302,6 +320,8 @@ def check(source: dict, scenes: list[dict]) -> list[Issue]:
             for run in _JA_RUN.findall(s["say"].get(lang, "")):
                 if run.strip("、。") not in corpus:
                     add("warn", n, f"Kalimat Jepang ini tidak ada di materi: {run}")
+    if source["questions"] and not asked:
+        add("warn", None, "Materi ini punya soal, tetapi naskah tidak membahasnya")
     for ref in sorted(asked - answered):
         add("error", None, f"Soal {ref} dibahas tanpa adegan jawaban")
     return out

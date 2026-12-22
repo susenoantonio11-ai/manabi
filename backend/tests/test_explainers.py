@@ -159,3 +159,29 @@ def test_checks_invented_sentence_and_em_dash():
 def test_arrange_detection(stem, star):
     a = svc._arrange(stem, 4)
     assert (a["star"] if a else None) == star
+
+
+def test_checks_flag_poor_writing(client, db, mock_ai):
+    gid, _ = _seed(db)
+    s = svc.build_source(db, register_admin_user(client, db), f"grammar:{gid}")
+
+    def scene(kind, id_, ja="今日は文法を勉強します。", en="Let us study.", **kw):
+        return {"kind": kind, "ref": None, "focus_option": None, "order": [], "points": [], "say": {"id": id_, "ja": ja, "en": en}, **kw}
+    pts = [{"id": "Menegaskan keinginan pembicara sendiri", "ja": "話す人の希望です", "en": "the speaker's wish"}]
+    msgs = [(i.scene, i.message) for i in svc.check(s, [
+        scene("intro", "Halo", ja="こんにちは。きょうは ぶんぽうを べんきょう します", en="This is is a pattern"),
+        scene("points", "Pola ini menegaskan keinginan pembicara sendiri", points=pts),
+        scene("points", "Sekali lagi menegaskan keinginan pembicara sendiri", points=pts),
+        scene("summary", "Selesai")])]
+    assert (1, "Ucapan Jepang ditulis serba hiragana atau memakai spasi antar kata") in msgs
+    assert (1, "Kata ganda di ucapan Inggris: is is") in msgs
+    assert (3, "Isinya hampir sama dengan adegan 2") in msgs
+    assert (None, "Materi ini punya soal, tetapi naskah tidak membahasnya") in msgs
+    assert not [m for m in msgs if m[0] in (2, 4)]
+
+
+def register_admin_user(client, db):
+    from app.models import User
+    from app.models.enums import UserRole
+    register_admin(client)
+    return db.query(User).filter(User.role == UserRole.ADMIN).first()

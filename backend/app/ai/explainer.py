@@ -6,13 +6,13 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-EXPLAINER_PROMPT_VERSION = "explainer-v1"
+EXPLAINER_PROMPT_VERSION = "explainer-v2"
 SceneKind = Literal["intro", "pattern", "example", "compare", "points", "question", "arrange", "answer", "summary"]
 
 
 class LangText(BaseModel):
     id: str = Field(description="Bahasa Indonesia")
-    ja: str = Field(description="日本語 yang mudah (やさしい日本語)")
+    ja: str = Field(description="日本語, tulisan biasa dengan kanji, tanpa spasi antar kata")
     en: str = Field(description="English")
 
 
@@ -34,8 +34,9 @@ MODE_GUIDE = {
              "langsung ke jawabannya. Ucapan 1 sampai 2 kalimat per adegan.",
     "steps": "LANGKAH DEMI LANGKAH: 7 sampai 9 adegan. Mulai dari rumus, contoh, lalu soal: baca kalimatnya, cari "
              "petunjuk, coret pilihan yang salah, tunjukkan jawaban. Ucapan 1 sampai 3 kalimat per adegan.",
-    "deep": "MENDALAM: 10 sampai 12 adegan. Makna, rumus, nuansa, beberapa contoh, perbandingan dengan pola mirip, "
-            "kesalahan umum, soal dengan alasan tiap pilihan, ringkasan. Ucapan 2 sampai 3 kalimat per adegan.",
+    "deep": "MENDALAM: 8 sampai 12 adegan. Makna, rumus, setiap contoh dibedah (bagian mana memakai pola dan apa efeknya), "
+            "perbandingan dengan pola mirip, kesalahan umum, soal dengan alasan tiap pilihan, ringkasan. Ucapan 2 sampai "
+            "4 kalimat per adegan. Bila materinya sedikit, buat lebih sedikit adegan daripada mengulang.",
 }
 
 EXPLAINER_SYSTEM = """Kamu マナビ先生, guru bahasa Jepang MANABI yang ramah. Tulis naskah video pembahasan untuk satu materi.
@@ -54,10 +55,22 @@ Papan tulis diisi sistem dari materi, kamu cukup memilih jenis adegan dan nomorn
 Adegan pertama selalu intro dan terakhir selalu summary. Setiap soal yang dibahas harus diakhiri adegan answer.
 Jangan memakai adegan yang datanya tidak ada (mis. question bila tidak ada SOAL).
 
+Isi:
+- Setiap adegan membawa hal BARU. Rumus dijelaskan satu kali saja, di adegan pattern. Jangan membuat dua adegan
+  points dengan isi yang mirip, gabungkan. Hanya summary yang boleh mengulang, dengan kata yang lebih singkat.
+- Ikuti rumus di materi apa adanya: bagian dalam kurung berarti boleh ada boleh tidak, dan katakan begitu secara
+  konsisten di semua bahasa dan semua adegan.
+- Pada example, jangan hanya membacakan arti. Tunjukkan bagian kalimat yang memakai pola dan apa yang ditekankan.
+- Pada points dan summary, ucapan harus benar-benar menjelaskan butirnya, bukan sekadar "ini poin pentingnya".
+- Bila ada SOAL, soal WAJIB dibahas. Jelaskan petunjuk di kalimat soal, bukan hanya menyebut nomor kunci.
+
 Gaya ucapan:
 - Tiga bahasa berisi penjelasan yang sama, masing-masing terdengar alami saat dibacakan, bukan terjemahan kaku.
 - Sebut kata dan kalimat Jepang dengan huruf Jepang, tanpa romaji. Kutipan harus sama persis dengan materi.
-- Versi ja memakai やさしい日本語 seluruhnya.
+- Versi ja: bahasa guru yang sopan (です・ます) dan alami, kalimat pendek, sesuai level materi. Tulis dengan ejaan
+  Jepang normal: pakai kanji seperti biasa, JANGAN ditulis serba hiragana, dan JANGAN memberi spasi antar kata.
+  Sistem sudah menambahkan furigana sendiri.
+- Versi en: periksa tata bahasanya, jangan ada kata ganda seperti "is is".
 - Jangan membacakan simbol seperti +, /, ～, ★. Untuk ★ sebut "tanda bintang", 「星のところ」, "the star".
 - Tanpa tanda pisah panjang (em dash), tanpa titik koma, tanpa markdown, tanpa emoji."""
 
