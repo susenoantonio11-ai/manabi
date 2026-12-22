@@ -40,6 +40,9 @@ class ExplainerVideo(TimestampMixin, Base):
     script: Mapped[list] = mapped_column(JSONB, nullable=False, default=list, server_default="[]",
                                          comment="Naskah per bagian [{kind, ref, focus_option, order, text}]")
     heard: Mapped[list] = mapped_column(JSONB, nullable=False, default=list, server_default="[]", comment="Hasil dengar mesin [{start, end, text}]")
+    parent_id: Mapped[uuid.UUID | None] = mapped_column(sa.ForeignKey("explainer_videos.id", ondelete="SET NULL"), comment="Video yang diperbaiki")
+    fixes: Mapped[list] = mapped_column(JSONB, nullable=False, default=list, server_default="[]",
+                                        comment="[{line, action, text, speak, start, end, exact}] terhadap video parent")
     run: Mapped[int] = mapped_column(sa.Integer, nullable=False, default=0, server_default="0")
     attempts: Mapped[int] = mapped_column(sa.Integer, nullable=False, default=0, server_default="0")
     progress: Mapped[int] = mapped_column(sa.Integer, nullable=False, default=0, server_default="0")

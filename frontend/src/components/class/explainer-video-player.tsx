@@ -20,7 +20,7 @@ const SPEEDS = [0.8, 1, 1.2];
 const RETRIES = 3;
 
 /** Kendali dari luar untuk editor admin: waktu sekarang dan lompat ke detik tertentu. */
-export type VideoControl = { time: () => number; seek: (t: number) => void };
+export type VideoControl = { time: () => number; seek: (t: number) => void; /** Putar satu kalimat saja. */ play: (from: number, to: number) => void; pause: () => void };
 
 export function ExplainerVideoPlayer({
   video: x,
@@ -59,6 +59,8 @@ export function ExplainerVideoPlayer({
   const tries = useRef(0);
   /** Posisi yang dipulihkan setelah tautan diperbarui. */
   const resume = useRef<{ at: number; play: boolean } | null>(null);
+  /** Berhenti di detik ini (memutar satu kalimat dari editor). */
+  const stopAt = useRef<number | null>(null);
   const total = x.duration ?? 0;
 
   const load = useCallback(
@@ -91,7 +93,15 @@ export function ExplainerVideoPlayer({
   // Garis play dan isi papan mengikuti video, 10 kali per detik
   useEffect(() => {
     if (!playing) return;
-    const id = window.setInterval(() => ref.current && setTime(ref.current.currentTime), 100);
+    const id = window.setInterval(() => {
+      const v = ref.current;
+      if (!v) return;
+      setTime(v.currentTime);
+      if (stopAt.current !== null && v.currentTime >= stopAt.current) {
+        stopAt.current = null;
+        v.pause();
+      }
+    }, 100);
     return () => window.clearInterval(id);
   }, [playing]);
 
@@ -99,6 +109,7 @@ export function ExplainerVideoPlayer({
     const v = ref.current;
     if (!v) return;
     voiceRef.current?.stop();
+    stopAt.current = null;
     if (failed || !src) {
       resume.current = { at: time, play: true };
       tries.current = 0;
@@ -111,6 +122,7 @@ export function ExplainerVideoPlayer({
   const seek = useCallback(
     (to: number) => {
       const v = ref.current;
+      stopAt.current = null;
       const at = Math.max(0, Math.min(total ? total - 0.05 : to, to));
       if (v) v.currentTime = at;
       setTime(at);
@@ -120,11 +132,20 @@ export function ExplainerVideoPlayer({
   );
   useEffect(() => {
     if (!controlRef) return;
-    controlRef.current = { time: () => ref.current?.currentTime ?? 0, seek };
+    controlRef.current = {
+      time: () => ref.current?.currentTime ?? 0,
+      seek,
+      pause,
+      play: (from, to) => {
+        seek(from);
+        stopAt.current = to;
+        void ref.current?.play().catch(() => undefined);
+      },
+    };
     return () => {
       controlRef.current = null;
     };
-  }, [controlRef, seek]);
+  }, [controlRef, seek, pause]);
 
   const index = activeAt(x.scenes, time);
   const scene = x.scenes[index];

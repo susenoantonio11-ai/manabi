@@ -3,7 +3,7 @@ Internal: AI Worker mengambil tugas dan melaporkan hasil (token worker, percobaa
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile, status
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile, status
 from fastapi.responses import FileResponse
 
 from app.api.deps import AdminUser, CurrentUser, DbSession
@@ -13,9 +13,10 @@ from app.core.rate_limit import limiter
 from app.models.enums import UserRole
 from app.schemas.explainer import KEY_RE, MaterialIn
 from app.schemas.explainer_video import (
-    DoneIn, DraftIn, FailedIn, Lang, ProgressIn, RunIn, ScriptIn, VideoAdminOut, VideoIn, VideoItem, VideoOut, VideoPatch, VideoUrl,
+    DoneIn, DraftIn, FailedIn, FixIn, Lang, ProgressIn, RunIn, ScriptIn, VideoAdminOut, VideoIn, VideoItem, VideoOut, VideoPatch, VideoUrl, VoiceIn,
 )
 from app.services import explainer_video as svc
+from app.services import speech, tts
 from app.services.media_service import VIDEO_MAX_MB
 from app.services.storage import get_storage
 
@@ -123,6 +124,26 @@ def retry(request: Request, vid: uuid.UUID, admin: AdminUser, db: DbSession):
     db.commit()
     svc.dispatch(db, x)
     return svc.admin_out(db, admin, x)
+
+
+@admin_router.post("/{vid}/fix", response_model=VideoAdminOut, status_code=status.HTTP_202_ACCEPTED)
+@limiter.limit("20/minute")
+def fix(request: Request, vid: uuid.UUID, body: FixIn, background: BackgroundTasks, admin: AdminUser, db: DbSession):
+    """Perbaiki kalimat yang salah tanpa render ulang di HeyGen. Hasilnya versi baru yang harus disetujui (docs/70)."""
+    x = svc.fix(db, admin, vid, body)
+    db.commit()
+    background.add_task(svc.send_fix, x.id)
+    return svc.admin_out(db, admin, x)
+
+
+@admin_router.post("/voice")
+@limiter.limit("60/minute")
+def preview_voice(request: Request, body: VoiceIn, admin: AdminUser):
+    """Dengarkan suara pengganti sebelum dipasang di video."""
+    try:
+        return Response(content=speech.render(body.text, body.lang), media_type="audio/mpeg", headers={"cache-control": "no-store"})
+    except (tts.TTSUnavailable, ValueError) as e:
+        raise HTTPException(503, {"code": "tts_unavailable", "message": str(e)}) from e
 
 
 @admin_router.delete("/{vid}", status_code=status.HTTP_204_NO_CONTENT)

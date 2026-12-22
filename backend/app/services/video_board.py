@@ -162,6 +162,39 @@ def build(source: dict, segments: list[dict], scripts: list[list[dict]], lang: s
     return scenes, [dict(s) for s in segments], None
 
 
+def retime(scenes: list[dict], captions: list[dict], fixes: list[dict], timeline: list[dict]) -> tuple[list[dict], list[dict]]:
+    """Bagian dan kalimat dipindah ke waktu video hasil perbaikan. Kalimat yang dipotong hilang, begitu juga bagian yang
+    semua kalimatnya dipotong."""
+    def at(t: float) -> float:
+        p = next((p for p in timeline if t < p["end"]), timeline[-1])
+        return round(p["at"] + min(1.0, max(0.0, t - p["start"]) / max(0.001, p["end"] - p["start"])) * p["length"], 2)
+
+    by = {f["line"]: f for f in fixes}
+    spot = {p["line"]: p for p in timeline if p["line"] is not None}
+    owner = [part_of(scenes, c) for c in captions]
+    out = []
+    for i, c in enumerate(captions):
+        f = by.get(i)
+        if f is None:
+            out.append({**c, "start": at(c["start"]), "end": at(c["end"])})
+        elif f["action"] == "voice":
+            p = spot[i]
+            out.append({**c, "text": f["text"], "start": round(p["at"], 2), "end": round(p["at"] + p["length"], 2)})
+    cut = {i for i, f in by.items() if f["action"] == "cut"}
+    kept = []
+    for n, s in enumerate(scenes):
+        mine = [i for i, o in enumerate(owner) if o == n]
+        if mine and all(i in cut for i in mine):
+            continue
+        first = next((i for i in mine if i not in cut), None)
+        # Papan berganti bersama kalimat pertamanya bila memang begitu sebelumnya
+        lead = first is not None and first == mine[0] and first in spot and abs(captions[first]["start"] - s["start"]) < 0.6
+        kept.append({**s, "start": round(spot[first]["at"], 2) if lead else at(s["start"]), "checked": s.get("checked", False) and not any(i in by for i in mine)})
+    if kept:
+        kept[0]["start"] = 0.0
+    return kept, out
+
+
 def part_of(scenes: list[dict], c: dict) -> int:
     """Kalimat milik bagian yang sedang tampil di tengah ucapannya. Rumus yang sama dipakai pemutar (explainer-videos.ts)."""
     mid = (c["start"] + c["end"]) / 2

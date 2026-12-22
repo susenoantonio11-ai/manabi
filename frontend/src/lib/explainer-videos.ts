@@ -39,11 +39,15 @@ export const explainerVideoAdminSchema = explainerVideoSchema.extend({
   script: z.array(scriptPartSchema),
   heard: z.array(z.object({ start: z.number(), end: z.number(), text: z.string() })),
   match: z.array(z.object({ score: z.number().nullable(), heard: z.string() })),
+  parent_id: z.string().nullable(),
+  fixes: z.array(z.object({ line: z.number(), action: z.enum(["voice", "cut"]), text: z.string() })),
   created_at: z.string(),
 });
 export const explainerVideoItemsSchema = z.array(
-  z.object({ id: z.string(), key: z.string(), title: z.string(), lang, status, progress: z.number(), created_at: z.string() }),
+  z.object({ id: z.string(), key: z.string(), title: z.string(), lang, status, progress: z.number(), fixed: z.number(), created_at: z.string() }),
 );
+/** Satu kalimat yang diperbaiki tanpa render ulang (docs/70). */
+export type VideoFix = { line: number; action: "voice" | "cut"; text: string; speak: string; start: number; end: number; exact: boolean };
 const urlSchema = z.object({ url: z.string(), expires_in: z.number() });
 
 export type ExplainerVideo = z.infer<typeof explainerVideoSchema>;

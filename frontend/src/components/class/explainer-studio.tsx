@@ -9,6 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, CheckCircle2, ClipboardList, Eye, FileText, Loader2, Lock, PenLine, RotateCcw, Save, Search, Sparkles, Trash2, XCircle } from "lucide-react";
 import { ExplainerPlayer, type PlayerVoice } from "@/components/class/explainer-player";
 import { ExplainerVideoStudio } from "@/components/class/explainer-video-studio";
+import { LessonPattern, type PatternProgram } from "@/components/class/lesson-pattern";
 import { api } from "@/lib/api";
 import {
   EXPLAIN_LANGS,
@@ -30,14 +31,19 @@ import {
 } from "@/lib/explainers";
 import { grammarItemSchema, type GrammarItem } from "@/lib/grammar-schemas";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
-import type { Destination } from "@/lib/material-destinations";
+import { PROGRAMS, type Destination } from "@/lib/material-destinations";
 import { questionListSchema, type QuestionListItem } from "@/lib/question-schemas";
 import { SenseiVoice, serverVoiceStatus, type ServerVoiceStatus } from "@/lib/sensei-voice";
 import { z } from "zod";
 
 const k = (key: string) => key as I18nKey;
 type Kind = "grammar" | "question" | "kanji" | "lesson";
-const KINDS: Kind[] = ["grammar", "question", "kanji", "lesson"];
+type Program = Destination["program"];
+/** Jenis materi yang ada di tiap program. */
+const KINDS: Record<Program, Kind[]> = { jlpt: ["grammar", "question", "kanji", "lesson"], jft: ["grammar", "lesson"], foundation: ["lesson"] };
+const GROUP: Record<Program, RegExp> = { jlpt: /^Dokkai/, jft: /^JFT/, foundation: /^Introduce/ };
+const programOf = (key: string | null, dest: Destination): Program =>
+  key?.startsWith("lesson:intro-") ? "foundation" : key?.startsWith("lesson:jft-") ? "jft" : key ? (dest.program === "jft" && key.startsWith("grammar:") ? "jft" : "jlpt") : dest.program;
 const grammarList = z.array(grammarItemSchema);
 const adminList = z.array(explainerAdminSchema);
 const msg = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
@@ -54,14 +60,20 @@ const kindOf = (key: string | null, dest: Destination): Kind => {
   if (p === "grammar" || p === "kanji") return p;
   if (p === "question" || p === "choukai") return "question";
   if (p) return "lesson";
-  return dest.subject === "kanji" ? "kanji" : dest.subject === "grammar" ? "grammar" : "question";
+  return dest.subject === "kanji" ? "kanji" : dest.subject === "reading" || dest.subject === "listening" ? "question" : "grammar";
 };
 
 export function ExplainerStudio({ dest, explainKey }: { dest: Destination; explainKey: string | null }) {
   const { t } = useI18n();
   const tx = useCallback((key: string, vars?: Record<string, string | number>) => t(k(`explainer.${key}`), vars), [t]);
   const [key, setKey] = useState<string | null>(() => initialKey(explainKey, dest));
-  const [kind, setKind] = useState<Kind>(() => kindOf(initialKey(explainKey, dest), dest));
+  const [program, setProgram] = useState<Program>(() => programOf(initialKey(explainKey, dest), dest));
+  const [kind, setKind] = useState<Kind>(() => {
+    const first = kindOf(initialKey(explainKey, dest), dest);
+    return KINDS[program].includes(first) ? first : KINDS[program][0];
+  });
+  const [level, setLevel] = useState(dest.level ?? (dest.program === "jft" ? 4 : 5));
+  const [request, setRequest] = useState("");
   const lessons = useMemo(() => codeLessons(), []);
   const material = lessons.find((x) => x.key === key)?.material;
   const [source, setSource] = useState<{ key: string; source?: ExplainSource; warnings: string[]; error?: string } | null>(null);
@@ -97,7 +109,7 @@ export function ExplainerStudio({ dest, explainKey }: { dest: Destination; expla
   const currentId = current?.id;
   const currentPending = current?.status === "generating";
   useEffect(() => {
-    if (!pending) return;
+    if (!pending && !currentPending) return;
     const id = window.setInterval(() => {
       void refresh();
       if (currentId && currentPending) void api(`/admin/explainers/${currentId}`, explainerAdminSchema).then(setCurrent).catch(() => undefined);
@@ -119,7 +131,7 @@ export function ExplainerStudio({ dest, explainKey }: { dest: Destination; expla
     setBusy("generate");
     setNotice(null);
     try {
-      const rows = await api("/admin/explainers", adminList, { method: "POST", body: { key, modes, material, minutes } });
+      const rows = await api("/admin/explainers", adminList, { method: "POST", body: { key, modes, material, minutes, request: request.trim() } });
       setCurrent(rows[0]);
       setNotice({ tone: "ok", text: tx("generating") });
       await refresh();
@@ -162,6 +174,103 @@ export function ExplainerStudio({ dest, explainKey }: { dest: Destination; expla
   };
 
   const src = source && source.key === key ? source : null;
+  const groups = [...new Set(lessons.map((l) => l.group))].filter((g) => GROUP[program].test(g));
+  /** Pilihan materi yang sama untuk naskah AI (exs) dan video HeyGen (exv): memilih di satu kartu berlaku di keduanya. */
+  const picker = (id: "exs" | "exv") => (
+    <>
+      <div className="mam-fields exs-fields">
+        <label className="mam-field is-wide">
+          <span>{tx("program")}</span>
+          <select
+            value={program}
+            onChange={(e) => {
+              const p = e.target.value as Program;
+              setProgram(p);
+              if (!KINDS[p].includes(kind)) setKind(KINDS[p][0]);
+              if (p === "jft" && level < 4) setLevel(4);
+              setKey(null);
+            }}
+            data-testid={`${id}-program`}
+          >
+            {PROGRAMS.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="mam-field is-wide">
+          <span>{tx("sourceType")}</span>
+          <select
+            value={kind}
+            onChange={(e) => {
+              setKind(e.target.value as Kind);
+              setKey(null);
+            }}
+            data-testid={`${id}-kind`}
+          >
+            {KINDS[program].map((x) => (
+              <option key={x} value={x}>
+                {tx(`kinds.${x}`)}
+              </option>
+            ))}
+          </select>
+        </label>
+        {kind === "grammar" && program !== "foundation" && (
+          <GrammarPick
+            program={program}
+            level={level}
+            onLevel={(n) => {
+              setLevel(n);
+              setKey(null);
+            }}
+            value={key}
+            onPick={setKey}
+            tx={tx}
+            id={id}
+          />
+        )}
+        {kind === "question" && <QuestionPick value={key} onPick={setKey} tx={tx} id={id} />}
+        {kind === "kanji" && (
+          <label className="mam-field is-wide">
+            <span>{tx("kanjiChar")}</span>
+            <input lang="ja" maxLength={1} value={key?.startsWith("kanji:") ? key.slice(6) : ""} onChange={(e) => setKey(e.target.value.trim() ? `kanji:${e.target.value.trim()}` : null)} data-testid={`${id}-kanji`} />
+          </label>
+        )}
+        {kind === "lesson" && (
+          <label className="mam-field is-wide">
+            <span>{tx("lesson")}</span>
+            <select value={key ?? ""} onChange={(e) => setKey(e.target.value || null)} data-testid={`${id}-lesson`}>
+              <option value="">{tx("choose")}</option>
+              {groups.map((g) => (
+                <optgroup key={g} label={g}>
+                  {lessons
+                    .filter((l) => l.group === g)
+                    .map((l) => (
+                      <option key={l.key} value={l.key}>
+                        {l.label}
+                      </option>
+                    ))}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+        )}
+      </div>
+
+      {key && (
+        <div className="exs-source" data-testid={`${id}-source`}>
+          {!src ? (
+            <p className="mam-note">{tx("loading")}</p>
+          ) : src.error ? (
+            <p className="mam-error">{src.error}</p>
+          ) : (
+            src.source && <SourceCard s={src.source} warnings={src.warnings} tx={tx} />
+          )}
+        </div>
+      )}
+    </>
+  );
   return (
     <div className="exs" data-testid="explainer-studio">
       <section className="mam-card exs-make" aria-labelledby="exs-make-title">
@@ -170,64 +279,7 @@ export function ExplainerStudio({ dest, explainKey }: { dest: Destination; expla
             <Sparkles className="size-4" aria-hidden /> {tx("makeTitle")}
           </h3>
         </header>
-        <div className="mam-fields exs-fields">
-          <label className="mam-field is-wide">
-            <span>{tx("sourceType")}</span>
-            <select
-              value={kind}
-              onChange={(e) => {
-                setKind(e.target.value as Kind);
-                setKey(null);
-              }}
-              data-testid="exs-kind"
-            >
-              {KINDS.map((x) => (
-                <option key={x} value={x}>
-                  {tx(`kinds.${x}`)}
-                </option>
-              ))}
-            </select>
-          </label>
-          {kind === "grammar" && <GrammarPick level={dest.level} value={key} onPick={setKey} tx={tx} />}
-          {kind === "question" && <QuestionPick value={key} onPick={setKey} tx={tx} />}
-          {kind === "kanji" && (
-            <label className="mam-field is-wide">
-              <span>{tx("kanjiChar")}</span>
-              <input lang="ja" maxLength={1} value={key?.startsWith("kanji:") ? key.slice(6) : ""} onChange={(e) => setKey(e.target.value.trim() ? `kanji:${e.target.value.trim()}` : null)} data-testid="exs-kanji" />
-            </label>
-          )}
-          {kind === "lesson" && (
-            <label className="mam-field is-wide">
-              <span>{tx("lesson")}</span>
-              <select value={key ?? ""} onChange={(e) => setKey(e.target.value || null)} data-testid="exs-lesson">
-                <option value="">{tx("choose")}</option>
-                {[...new Set(lessons.map((l) => l.group))].map((g) => (
-                  <optgroup key={g} label={g}>
-                    {lessons
-                      .filter((l) => l.group === g)
-                      .map((l) => (
-                        <option key={l.key} value={l.key}>
-                          {l.label}
-                        </option>
-                      ))}
-                  </optgroup>
-                ))}
-              </select>
-            </label>
-          )}
-        </div>
-
-        {key && (
-          <div className="exs-source" data-testid="exs-source">
-            {!src ? (
-              <p className="mam-note">{tx("loading")}</p>
-            ) : src.error ? (
-              <p className="mam-error">{src.error}</p>
-            ) : (
-              src.source && <SourceCard s={src.source} warnings={src.warnings} tx={tx} />
-            )}
-          </div>
-        )}
+        {picker("exs")}
 
         <fieldset className="mam-mode exs-modes">
           <legend>{tx("modesTitle")}</legend>
@@ -250,6 +302,10 @@ export function ExplainerStudio({ dest, explainKey }: { dest: Destination; expla
             ))}
           </fieldset>
         )}
+        <label className="mam-field exs-request">
+          <span>{tx("request")}</span>
+          <textarea rows={2} maxLength={1200} value={request} placeholder={tx("requestPlaceholder")} onChange={(e) => setRequest(e.target.value)} data-testid="exs-request" />
+        </label>
         <p className="mam-hint">{tx("tokenHint")}</p>
         <button type="button" className="dk-btn" onClick={generate} disabled={!src?.source || !modes.length || !!busy} data-testid="exs-generate">
           {busy === "generate" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Sparkles className="size-4" aria-hidden />}
@@ -293,7 +349,7 @@ export function ExplainerStudio({ dest, explainKey }: { dest: Destination; expla
       {current && (
         <Review key={`${current.id}-${current.status}`} x={current} tx={tx} busy={busy} onSave={(scenes, publish) => act("save", { scenes, publish })} onApprove={() => act("approve")} onReject={(note) => act("reject", { note })} onDelete={remove} />
       )}
-      <ExplainerVideoStudio target={key ? { key, material, ready: !!src?.source } : null} tx={tx} />
+      <ExplainerVideoStudio target={key ? { key, material, ready: !!src?.source } : null} picker={picker("exv")} tx={tx} />
     </div>
   );
 }
@@ -330,34 +386,34 @@ function SourceCard({ s, warnings, tx }: { s: ExplainSource; warnings: string[];
   );
 }
 
-function GrammarPick({ level, value, onPick, tx }: { level: number | null; value: string | null; onPick: (k: string | null) => void; tx: Tx }) {
+function GrammarPick({ program, level, onLevel, value, onPick, tx, id }: { program: PatternProgram; level: number; onLevel: (n: number) => void; value: string | null; onPick: (k: string | null) => void; tx: Tx; id: string }) {
   const [items, setItems] = useState<GrammarItem[] | null>(null);
-  const [lv, setLv] = useState(level ?? 5);
+  const [tick, setTick] = useState(0);
   useEffect(() => {
     let alive = true;
-    api(`/grammar?level=${lv}`, grammarList)
+    api(`/grammar?level=${level}${program === "jft" ? "&jft=true" : ""}`, grammarList)
       .then((d) => alive && setItems(d))
       .catch(() => alive && setItems([]));
     return () => {
       alive = false;
     };
-  }, [lv]);
+  }, [level, program, tick, value]);
   return (
     <>
       <label className="mam-field">
-        <span>Level</span>
-        <select value={lv} onChange={(e) => setLv(Number(e.target.value))} data-testid="exs-level">
-          {[5, 4, 3, 2, 1].map((n) => (
+        <span>{tx("level")}</span>
+        <select value={level} onChange={(e) => onLevel(Number(e.target.value))} data-testid={`${id}-level`}>
+          {(program === "jft" ? [5, 4] : [5, 4, 3, 2, 1]).map((n) => (
             <option key={n} value={n}>
-              N{n}
+              {program === "jft" ? `${n === 5 ? "A1" : "A2"} (N${n})` : `N${n}`}
             </option>
           ))}
         </select>
       </label>
       <label className="mam-field">
         <span>{tx("pattern")}</span>
-        <select value={value ?? ""} onChange={(e) => onPick(e.target.value || null)} data-testid="exs-grammar">
-          <option value="">{items ? tx("choose") : tx("loading")}</option>
+        <select value={value ?? ""} onChange={(e) => onPick(e.target.value || null)} data-testid={`${id}-grammar`}>
+          <option value="">{!items ? tx("loading") : items.length ? tx("choose") : tx("newPattern.none")}</option>
           {items?.map((g) => (
             <option key={g.id} value={`grammar:${g.id}`}>
               {g.pattern} · {tx("nQuestions", { n: g.question_count })}
@@ -365,11 +421,27 @@ function GrammarPick({ level, value, onPick, tx }: { level: number | null; value
           ))}
         </select>
       </label>
+      <LessonPattern
+        program={program}
+        level={level}
+        selected={items?.find((g) => `grammar:${g.id}` === value) ?? null}
+        onSaved={(key, n) => {
+          if (n !== level) onLevel(n);
+          onPick(key);
+          setTick((x) => x + 1);
+        }}
+        onDeleted={() => {
+          onPick(null);
+          setTick((x) => x + 1);
+        }}
+        tx={tx}
+        id={id}
+      />
     </>
   );
 }
 
-function QuestionPick({ value, onPick, tx }: { value: string | null; onPick: (k: string | null) => void; tx: Tx }) {
+function QuestionPick({ value, onPick, tx, id: pre }: { value: string | null; onPick: (k: string | null) => void; tx: Tx; id: string }) {
   const [q, setQ] = useState("");
   const [items, setItems] = useState<QuestionListItem[] | null>(null);
   useEffect(() => {
@@ -386,10 +458,10 @@ function QuestionPick({ value, onPick, tx }: { value: string | null; onPick: (k:
   }, [q]);
   return (
     <div className="mam-field is-wide">
-      <label htmlFor="exs-q">
+      <label htmlFor={`${pre}-q`}>
         <Search className="inline size-3.5" aria-hidden /> {tx("searchQuestion")}
       </label>
-      <input id="exs-q" value={q} onChange={(e) => setQ(e.target.value)} data-testid="exs-question-search" />
+      <input id={`${pre}-q`} value={q} onChange={(e) => setQ(e.target.value)} data-testid={`${pre}-question-search`} />
       <ul className="exs-questions">
         {items?.map((x) => (
           <li key={x.id}>

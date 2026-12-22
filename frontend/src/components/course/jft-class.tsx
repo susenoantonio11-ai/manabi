@@ -16,6 +16,7 @@ import Link from "next/link";
 import { MANABI_SENSEI } from "@/lib/brand-assets";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { z } from "zod";
 import { Check, ChevronLeft, ChevronRight, CircleCheck, FileText, Headphones, LayoutList, Lock, PlayCircle, Target } from "lucide-react";
 import { useClassView, type ClassDashboardData } from "@/components/class/class-dashboard";
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
@@ -25,6 +26,7 @@ import { StrokeOrder } from "@/components/cards/stroke-order";
 import { useAuth } from "@/components/auth/auth-provider";
 import { api } from "@/lib/api";
 import { jftLessonKey } from "@/lib/explainers";
+import { grammarDetailSchema, grammarItemSchema, type GrammarDetail } from "@/lib/grammar-schemas";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { kanjiFullSchema, type KanjiFull } from "@/lib/kanji-library-schemas";
 import { learningCatalogSchema, type LearningCatalog } from "@/lib/question-bank-schemas";
@@ -44,7 +46,57 @@ const k = (key: string) => key as I18nKey;
 type Catalog = { data: LearningCatalog | null; error: boolean } | null;
 type KanjiMap = Record<string, KanjiFull | null>;
 
-export function JftClass({ def }: { def: JftClassDef }) {
+/** Pola yang ditambahkan guru lewat Add Material untuk program JFT (docs/70), sebagai modul terakhir kelas Grammar. */
+function useAddedPatterns(base: JftClassDef): { def: JftClassDef; loading: boolean } {
+  const [rows, setRows] = useState<GrammarDetail[] | null>(null);
+  const on = base.id === "grammar";
+  useEffect(() => {
+    if (!on) return;
+    let alive = true;
+    api("/grammar?jft=true&sort=recent", z.array(grammarItemSchema))
+      .then((list) => Promise.all(list.reverse().map((g) => api(`/grammar/${g.id}`, grammarDetailSchema))))
+      .then((d) => alive && setRows(d))
+      .catch(() => alive && setRows([]));
+    return () => {
+      alive = false;
+    };
+  }, [on]);
+  const def = useMemo<JftClassDef>(() => {
+    if (!on || !rows?.length) return base;
+    const start = classLessons(base).length + 1;
+    return {
+      ...base,
+      modules: [
+        ...base.modules,
+        {
+          id: "g-added",
+          number: base.modules.length + 1,
+          title: { id: "Pola Tambahan", en: "Added Patterns" },
+          lessons: rows.map((g, i) => ({
+            id: g.id,
+            number: start + i,
+            explain: `grammar:${g.id}`,
+            body: {
+              kind: "grammar",
+              pattern: g.pattern,
+              title: { id: g.meaning_id, en: g.meaning_en || g.meaning_id },
+              explain: {
+                id: [g.explanation_id, g.formation && `Rumus: ${g.formation}`].filter(Boolean).join(" "),
+                en: [g.explanation_en || g.explanation_id, g.formation && `Form: ${g.formation}`].filter(Boolean).join(" "),
+              },
+              examples: g.examples.map((e) => ({ ja: e.ja, kana: e.reading ?? "", id: e.id, en: e.en || e.id })),
+              quiz: [],
+            },
+          })),
+        },
+      ],
+    };
+  }, [base, on, rows]);
+  return { def, loading: on && rows === null };
+}
+
+export function JftClass({ def: base }: { def: JftClassDef }) {
+  const { def, loading } = useAddedPatterns(base);
   const { t, locale } = useI18n();
   const { user } = useAuth();
   const router = useRouter();
@@ -69,8 +121,9 @@ export function JftClass({ def }: { def: JftClassDef }) {
   const lessonId = lesson?.id;
   const { view } = useClassView();
   useEffect(() => {
-    if (user && lessonId && view === "class") visit(def.id, lessonId);
-  }, [user, lessonId, def.id, visit, view]);
+    // Tautan ke pola tambahan: tunggu daftarnya, supaya pertemuan lain tidak ikut tercatat
+    if (user && lessonId && view === "class" && !loading) visit(def.id, lessonId);
+  }, [user, lessonId, def.id, visit, view, loading]);
 
   // Materi dari katalog Learning Materials level N4 (setara JFT-Basic / A2), disaring sesuai kategori soal.
   const [catalog, setCatalog] = useState<Catalog>(null);
@@ -243,7 +296,7 @@ export function JftClass({ def }: { def: JftClassDef }) {
   return (
     <ClassShell
       dashboard={dashboard}
-      explain={lesson ? { keys: [jftLessonKey(def.id, lesson.id)] } : null}
+      explain={lesson ? { keys: [lesson.explain ?? jftLessonKey(def.id, lesson.id)] } : null}
       backFallback="/course/jft"
       crumbs={[{ label: "Course", href: "/course" }, { label: COURSE_LABEL_JFT, href: "/course/jft" }, { label: def.name }]}
       eyebrow="MANABI JFT · JFT-BASIC COURSE"

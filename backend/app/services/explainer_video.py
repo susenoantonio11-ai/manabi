@@ -15,9 +15,9 @@ from app.core.config import get_settings
 from app.models import ExplainerVideo, LessonExplainer, User
 from app.models.enums import MediaKind
 from app.schemas.explainer import Issue, MaterialIn
-from app.schemas.explainer_video import DoneIn, Match, ScriptIn, VideoAdminOut, VideoItem, VideoOut, VideoPatch
-from app.services import audit, media_service, video_board
-from app.services.explainer_frame import fixed, framed
+from app.schemas.explainer_video import DoneIn, FixIn, Match, ScriptIn, VideoAdminOut, VideoItem, VideoOut, VideoPatch
+from app.services import audit, media_service, speech, tts, video_board
+from app.services.explainer_frame import FIXED, fixed, framed
 from app.services.explainer_service import MAX_SECONDS, _clean, _err, _hash, _keys_match, _stale, _tok, build_source
 from app.services.storage import StorageError, get_storage, media_prefix, safe_name
 
@@ -61,6 +61,18 @@ def _parts(scenes: list[dict], lang: str) -> list[dict]:
              "text": s["say"].get("ja" if s["kind"] in ("opening", "closing") else lang) or ""} for s in scenes]
 
 
+def _meaning(s: dict, lang: str) -> str:
+    """Arti dan rumus dari materi. Versi Jepang ditulis guru, karena materi hanya menyimpan arti Indonesia dan Inggris."""
+    if lang == "ja" or not s["meaning"][lang]:
+        return ""
+    out = f"{'Artinya' if lang == 'id' else 'It means'}: {s['meaning'][lang].rstrip('.')}."
+    return f"{out} {'Rumusnya' if lang == 'id' else 'The form is'}: {s['formation'].rstrip('.')}." if s["formation"] else out
+
+
+def _example(e: dict, lang: str) -> str:
+    return e["ja"] if lang == "ja" or not e.get(lang) else f"{e['ja']} {'Artinya' if lang == 'id' else 'It means'}: {e[lang]}"
+
+
 def draft(db: Session, user: User, key: str, lang: str, material: MaterialIn | None) -> ExplainerVideo:
     """Naskah per bagian yang siap diedit. Diisi dari naskah pembahasan, atau kerangka dari materi bila belum ada."""
     if x := _draft(db, key, lang):
@@ -70,8 +82,8 @@ def draft(db: Session, user: User, key: str, lang: str, material: MaterialIn | N
         script = _parts(framed(scripts[0].scenes), lang)
     else:
         first = {"ja": f"今日のテーマは「{source['heading']}」です。", "id": f"Hari ini kita belajar 「{source['heading']}」.", "en": f"Today we study 「{source['heading']}」."}[lang]
-        rows = [("intro", None, first), ("pattern", None, "")]
-        rows += [("example", n, e["ja"]) for n, e in enumerate(source["examples"][:3], 1)] + [("summary", None, "")]
+        rows = [("intro", None, first), ("pattern", None, _meaning(source, lang))]
+        rows += [("example", n, _example(e, lang)) for n, e in enumerate(source["examples"][:3], 1)] + [("summary", None, "")]
         script = _parts([fixed("opening")], lang) + [{"kind": k, "ref": r, "focus_option": None, "order": [], "text": t} for k, r, t in rows] + _parts([fixed("closing")], lang)
     x = ExplainerVideo(target_key=key, title=source["title"], lang=lang, status="draft", source=source, source_hash=_hash(source), filename="", size_bytes=0,
                        mime_type="", storage_backend="", script=script, scenes=[], captions=[], heard=[], created_by=user.id)
@@ -163,10 +175,84 @@ def retry(db: Session, user: User, vid: uuid.UUID) -> ExplainerVideo:
     x = get(db, vid)
     if x.status not in ("failed", "review", "rejected"):
         raise _err(409, "not_retryable", "Video ini tidak bisa diproses ulang sekarang")
+    if x.fixes:
+        _copy_text(db, x)  # waktu kalimat dihitung lagi dari video asalnya
     x.status, x.error, x.progress = "processing", None, 0
     x.attempts = 0  # nomor run tetap naik supaya worker tidak menganggapnya kiriman ganda
     audit.record(db, "explainer_video.retry", user.id, "explainer_video", str(x.id))
     return x
+
+
+# ------------------------------------------------------------------ perbaikan kalimat tanpa render ulang (docs/70)
+
+def _copy_text(db: Session, x: ExplainerVideo) -> ExplainerVideo:
+    p = db.get(ExplainerVideo, x.parent_id) if x.parent_id else None
+    if p is None or not p.video_key:
+        raise _err(409, "parent_missing", "Video asalnya sudah dihapus, jadi perbaikan ini tidak bisa diproses ulang")
+    x.scenes, x.captions = p.scenes, p.captions
+    return p
+
+
+def fix(db: Session, user: User, vid: uuid.UUID, body: FixIn) -> ExplainerVideo:
+    """Buat versi baru dari video ini dengan kalimat yang diganti suaranya atau dipotong. Video lama tidak disentuh dan tetap
+    tayang sampai versi baru disetujui, jadi perbaikan selalu bisa dibatalkan dengan menghapus versi barunya."""
+    p = get(db, vid)
+    if p.status not in ("review", "approved", "rejected") or not p.video_key:
+        raise _err(409, "not_editable", "Video ini belum siap diperbaiki")
+    fixes = sorted((f.model_dump() for f in body.fixes), key=lambda f: f["line"])
+    if len({f["line"] for f in fixes}) != len(fixes) or fixes[-1]["line"] >= len(p.captions):
+        raise _err(422, "invalid_line", "Kalimat yang dipilih tidak ada di video ini. Muat ulang lalu coba lagi.")
+    for f in fixes:
+        f["text"], f["speak"] = _clean(f["text"]), _clean(f["speak"])
+        n = f["line"] + 1
+        if f["end"] <= f["start"]:
+            raise _err(422, "invalid_time", f"Kalimat {n}: waktu selesai harus setelah waktu mulai")
+        if f["action"] == "voice" and not f["text"]:
+            raise _err(422, "text_required", f"Kalimat {n}: tulis kalimat yang benar")
+        if f["action"] == "cut" and p.scenes[video_board.part_of(p.scenes, p.captions[f["line"]])]["kind"] in FIXED:
+            raise _err(409, "fixed_scene", "Salam pembuka dan penutup tidak bisa dipotong. Ganti suaranya bila salah ucap.")
+    if any(f["action"] == "voice" for f in fixes) and p.lang not in speech.languages():
+        raise _err(503, "tts_unavailable", "Suara server untuk bahasa ini sedang tidak aktif. Coba lagi beberapa menit lagi.")
+    x = ExplainerVideo(parent_id=p.id, fixes=fixes, status="processing", seen_at=_now(), created_by=user.id,
+                       **{k: getattr(p, k) for k in ("target_key", "title", "lang", "source", "source_hash", "filename", "size_bytes", "mime_type",
+                                                     "storage_backend", "width", "height", "keyed", "script", "scenes", "captions", "heard", "duration")})
+    db.add(x)
+    db.flush()
+    audit.record(db, "explainer_video.fix", user.id, "explainer_video", str(x.id), meta={"from": str(p.id), "lines": len(fixes)})
+    return x
+
+
+def spoken(f: dict) -> str:
+    return f["speak"] or f["text"]
+
+
+def send_fix(vid: uuid.UUID) -> None:
+    """Latar belakang: buat dulu suara penggantinya, lalu serahkan ke AI Worker."""
+    from app.db.session import SessionLocal
+    with SessionLocal() as db:
+        x = get(db, vid)
+        todo, lang = [spoken(f) for f in x.fixes if f["action"] == "voice"], x.lang
+        db.commit()  # sintesis bisa lama, transaksi jangan ditahan
+        try:
+            for text in todo:
+                speech.render(text, lang)
+        except (tts.TTSUnavailable, ValueError) as e:
+            fail(x, f"Suara pengganti gagal dibuat: {e}")
+            db.commit()
+            return
+        dispatch(db, x)
+
+
+def fix_jobs(x: ExplainerVideo) -> list[dict]:
+    """Perbaikan beserta alamat suaranya untuk worker."""
+    out = []
+    for f in x.fixes:
+        j = {k: f[k] for k in ("line", "action", "start", "end", "exact")}
+        if f["action"] == "voice":
+            speech.render(spoken(f), x.lang)  # sudah tersimpan, kecuali penyimpanannya dibersihkan
+            j["url"] = get_storage(x.storage_backend).presign_get(speech.key_of(spoken(f), x.lang, "male"), mime="audio/mpeg")
+        out.append(j)
+    return out
 
 
 def running(db: Session, vid: uuid.UUID, run: int) -> ExplainerVideo:
@@ -200,9 +286,12 @@ def job(db: Session, vid: uuid.UUID, run: int) -> dict:
     st = get_storage(x.storage_backend)
     if x.storage_backend != "s3":
         raise _err(503, "storage_unavailable", "Worker hanya memproses video di object storage")
+    key, mime = (_copy_text(db, x).video_key, "video/mp4") if x.fixes else (x.original_key, x.mime_type)
     try:
-        return {"url": st.presign_get(x.original_key, mime=x.mime_type), "lang": x.lang, "max_seconds": MAX_SECONDS, "prompt": spelling(x),
+        return {"url": st.presign_get(key, mime=mime), "fixes": fix_jobs(x), "lang": x.lang, "max_seconds": MAX_SECONDS, "prompt": spelling(x),
                 "upload": st.presign_upload(result_key(x), "video/mp4", media_service.VIDEO_MAX_MB * 1024 * 1024, ttl=3 * 3600)}
+    except tts.TTSUnavailable as e:
+        raise _err(503, "tts_unavailable", str(e)) from e
     except StorageError as e:
         raise _err(503, "storage_unavailable", "Object storage tidak tersedia") from e
 
@@ -216,8 +305,16 @@ def finish(db: Session, x: ExplainerVideo, body: DoneIn) -> None:
     if size <= 0:
         raise _err(503, "result_missing", "Hasil video kosong")
     old = x.video_key
-    x.video_key, x.width, x.height, x.duration, x.keyed = key, body.width, body.height, body.duration, body.keyed
     segments = [s.model_dump() for s in body.segments if s.text.strip()]
+    if x.fixes:
+        x.video_key, x.duration = key, body.duration
+        scenes, captions = video_board.retime(x.scenes, x.captions, x.fixes, [p.model_dump() for p in body.timeline])
+        x.scenes, x.captions, x.heard = scenes, _captions(captions, x), segments
+        x.status, x.progress, x.error = "review", 100, None
+        if old and old != key:
+            _remove(x.storage_backend, old)
+        return
+    x.video_key, x.width, x.height, x.duration, x.keyed = key, body.width, body.height, body.duration, bool(body.keyed)
     scripts = [x.script] if x.script else [_parts(framed(s.scenes), x.lang) for s in _scripts(db, x.target_key)]
     scenes, captions, used = video_board.build(x.source, segments, scripts, x.lang)
     x.script = used or x.script
@@ -288,7 +385,7 @@ def check(x: ExplainerVideo, match: list[Match] | None = None) -> list[Issue]:
         if m.score is not None and m.score < MIN_MATCH and not sc.get("checked"):
             add("error", n, f"Teks papan baru {m.score}% cocok dengan ucapan avatar. Pakai ucapan video, perbaiki teksnya, atau centang sudah didengarkan bila memang sama.")
     said = "".join(video_board.norm(c["text"], x.lang) for c in x.captions)
-    for p in x.script:
+    for p in [] if x.fixes else x.script:  # versi perbaikan memang sengaja berbeda dari naskah awal
         if p["kind"] in ("opening", "closing"):
             continue
         for line in video_board.sentences(p["text"]):
@@ -305,7 +402,7 @@ def admin_out(db: Session, user: User, x: ExplainerVideo) -> VideoAdminOut:
     match = compare(x) if ready else []
     return VideoAdminOut(**_out(x).model_dump(), status=x.status, filename=x.filename, size_bytes=x.size_bytes, progress=x.progress, error=x.error,
                          issues=check(x, match) if ready else [], script=x.script, heard=x.heard, match=match,
-                         stale=ready and _stale(db, user, x), created_at=x.created_at)
+                         stale=ready and _stale(db, user, x), parent_id=x.parent_id, fixes=x.fixes, created_at=x.created_at)
 
 
 def list_admin(db: Session, key: str | None) -> list[VideoItem]:
@@ -313,7 +410,7 @@ def list_admin(db: Session, key: str | None) -> list[VideoItem]:
     rows = list(db.scalars(stmt.where(ExplainerVideo.target_key == key) if key else stmt))
     for x in rows:
         ensure(db, x)
-    return [VideoItem(id=x.id, key=x.target_key, title=x.title, lang=x.lang, status=x.status, progress=x.progress, created_at=x.created_at) for x in rows]
+    return [VideoItem(id=x.id, key=x.target_key, title=x.title, lang=x.lang, status=x.status, progress=x.progress, fixed=len(x.fixes), created_at=x.created_at) for x in rows]
 
 
 def _validate(db: Session, x: ExplainerVideo) -> None:
@@ -374,6 +471,8 @@ def _remove(backend: str, *keys: str | None) -> None:
 
 def delete(db: Session, user: User, vid: uuid.UUID) -> tuple[str, str, str | None]:
     x = get(db, vid)
+    if db.scalar(select(ExplainerVideo.id).where(ExplainerVideo.parent_id == vid, ExplainerVideo.status == "processing").limit(1)):
+        raise _err(409, "in_use", "Versi perbaikan dari video ini sedang diproses. Tunggu sampai selesai.")
     files = (x.storage_backend, x.original_key, x.video_key)
     audit.record(db, "explainer_video.delete", user.id, "explainer_video", str(x.id), meta={"key": x.target_key})
     db.delete(x)

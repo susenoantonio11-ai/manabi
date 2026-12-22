@@ -315,6 +315,8 @@ class GrammarPattern(TimestampMixin, Base):
     level_confidence: Mapped[float | None] = mapped_column(sa.Float)
     level_needs_review: Mapped[bool] = mapped_column(sa.Boolean, nullable=False, server_default=sa.false(), default=False)
     difficulty: Mapped[int | None] = mapped_column(sa.SmallInteger)
+    in_jft: Mapped[bool] = mapped_column(sa.Boolean, nullable=False, server_default=sa.false(), default=False,
+                                         comment="Tampil juga di kelas Grammar JFT")
     source_document_id: Mapped[uuid.UUID | None] = mapped_column(sa.ForeignKey("documents.id", ondelete="SET NULL"), index=True)
     origin: Mapped[ContentOrigin] = mapped_column(str_enum(ContentOrigin, "content_origin"), nullable=False)
     verification_status: Mapped[VerificationStatus] = mapped_column(

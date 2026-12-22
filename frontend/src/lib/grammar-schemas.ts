@@ -52,6 +52,7 @@ export const grammarItemSchema = z.object({
   verification_status: z.string(),
   source_document_id: z.string().nullable(),
   created_at: z.string(),
+  in_jft: z.boolean().default(false),
   question_count: z.number(),
   state: stateSchema,
 });

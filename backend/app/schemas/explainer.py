@@ -5,6 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, field_validator
 
 from app.ai.explainer import SceneKind
+from app.schemas.grammar import GrammarCreateIn, GrammarItem
 
 Mode = Literal["quick", "steps", "deep"]
 MAX_SCENES = 40
@@ -57,11 +58,29 @@ class TargetIn(BaseModel):
 class GenerateIn(TargetIn):
     modes: list[Mode] = Field(min_length=1, max_length=3)
     minutes: Literal[3, 5, 10] = 3  # target lama mode Mendalam
+    request: str = Field(default="", max_length=1200, description="Perintah guru untuk AI, mis. fokus atau situasi")
 
     @field_validator("modes")
     @classmethod
     def _unique(cls, v: list[str]) -> list[str]:
         return list(dict.fromkeys(v))
+
+
+class PatternSuggestIn(BaseModel):
+    """Pola kalimat yang belum ada di Grammar Library. AI hanya mengisi draf, admin memeriksa sebelum menyimpan."""
+    pattern: str = Field(min_length=1, max_length=64)
+    jlpt_level: int = Field(ge=1, le=5)
+    request: str = Field(default="", max_length=1200)
+
+
+class PatternIn(GrammarCreateIn):
+    program: Literal["jlpt", "jft"]
+
+
+class PatternOut(BaseModel):
+    key: str
+    item: GrammarItem
+    created: bool
 
 
 class PatchIn(BaseModel):

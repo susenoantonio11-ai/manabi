@@ -129,7 +129,7 @@ class GrammarEnrichment(BaseModel):
     items: list[EnrichedPattern]
 
 
-def enrich_prompt(items: list[dict]) -> str:
+def enrich_prompt(items: list[dict], request: str = "") -> str:
     """items: [{key, reading, meaning_source, explanation_source, formation_source, examples:[{ja, translation}]}]"""
     blocks = []
     for it in items:
@@ -139,4 +139,5 @@ def enrich_prompt(items: list[dict]) -> str:
             f"<pattern key=\"{it['key']}\">\nreading: {it.get('reading') or ''}\n<from_document>\n"
             f"meaning: {it.get('meaning_source') or ''}\nexplanation: {it.get('explanation_source') or ''}\n"
             f"formation: {it.get('formation_source') or ''}\nexamples:\n{ex}\n</from_document>\n</pattern>")
-    return "<patterns>\n" + "\n".join(blocks) + "\n</patterns>"
+    tail = f"\n\nPermintaan guru untuk isi dan contoh kalimat (pola tidak boleh diganti):\n<teacher_request>\n{request}\n</teacher_request>" if request else ""
+    return "<patterns>\n" + "\n".join(blocks) + "\n</patterns>" + tail

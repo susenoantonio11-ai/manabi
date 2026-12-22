@@ -217,13 +217,13 @@ def item_out(g: GrammarPattern, st: GrammarUserState | None, user: User, qcount:
         meaning_id=g.meaning_id, meaning_en=g.meaning_en, jlpt_level=g.jlpt_level, level_source=g.level_source,
         level_confidence=g.level_confidence, level_needs_review=g.level_needs_review, difficulty=g.difficulty,
         owned=g.owner_id == user.id, origin=g.origin, verification_status=g.verification_status,
-        source_document_id=g.source_document_id, created_at=g.created_at, question_count=qcount, state=_state_out(st))
+        source_document_id=g.source_document_id, created_at=g.created_at, in_jft=g.in_jft, question_count=qcount, state=_state_out(st))
 
 
 def list_grammar(db: Session, user: User, *, level: int | None = None, q: str | None = None, category: str | None = None,
                  status: CollectionStatus | None = None, favorite: bool | None = None, recent: bool = False,
                  source_document_id: uuid.UUID | None = None, difficulty: int | None = None,
-                 needs_review: bool | None = None, owned: bool | None = None, sort: str = "level",
+                 needs_review: bool | None = None, owned: bool | None = None, jft: bool | None = None, sort: str = "level",
                  limit: int = 1000) -> list[GrammarItem]:
     st = GrammarUserState
     stmt = (select(GrammarPattern, st).outerjoin(st, and_(st.grammar_id == GrammarPattern.id, st.user_id == user.id))
@@ -242,6 +242,8 @@ def list_grammar(db: Session, user: User, *, level: int | None = None, q: str | 
             cast(GrammarPattern.examples, Text).ilike(pat, escape="\\"),
             GrammarPattern.category.ilike(pat, escape="\\"),
         ))
+    if jft is not None:
+        stmt = stmt.where(GrammarPattern.in_jft.is_(jft))
     if category:
         stmt = stmt.where(GrammarPattern.category == category)
     if status is not None:
@@ -461,7 +463,7 @@ def assist(db: Session, user: User, body: AssistIn) -> AssistOut:
     key = display(body.pattern)
     res, usage = _call(db, user, system=ENRICH_SYSTEM, schema=GrammarEnrichment, prompt_version=GRAMMAR_ENRICH_VERSION,
                        purpose="grammar_assist",
-                       content=enrich_prompt([{"key": key, "reading": body.reading, "meaning_source": body.hint}]))
+                       content=enrich_prompt([{"key": key, "reading": body.reading, "meaning_source": body.hint}], body.request))
     item = next((i for i in res.items if normalize(i.key) == normalize(key)), res.items[0] if res.items else None)
     if item is None:
         raise _err(502, "ai_empty", "AI tidak mengembalikan isi untuk pola ini. Coba lagi.")
