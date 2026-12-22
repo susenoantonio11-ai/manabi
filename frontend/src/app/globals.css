@@ -4590,7 +4590,7 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .kj-module { display: grid; gap: 0.5rem; height: 100%; padding: 0.85rem 0.95rem; border: 1px solid var(--mcl-line); border-radius: 12px; background: var(--mcl-paper); color: var(--manabi-ink); }
 .kj-module:hover, .kj-module:focus-visible { border-color: var(--mcl-red); outline: none; box-shadow: inset 0 0 0 1px var(--mcl-red); }
 .kj-module__head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; font-size: 0.9rem; }
-.kj-module__chars { font-family: var(--font-serif-jp, serif); font-size: 1.15rem; letter-spacing: 0.08em; line-height: 1.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kj-module__chars { font-family: var(--font-serif-jp, serif); font-size: 1.15rem; letter-spacing: 0.08em; line-height: 1.5; text-wrap: balance; }
 .kj-module small { font-size: 0.74rem; }
 .kj-note { font-size: 0.72rem !important; }
 .kj-meeting__toggle small { font-family: var(--font-serif-jp, serif); letter-spacing: 0.04em; }
