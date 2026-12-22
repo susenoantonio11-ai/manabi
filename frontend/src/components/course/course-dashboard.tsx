@@ -25,7 +25,7 @@ import { COURSE_LABEL_JFT, COURSE_LABEL_JFT_JA, COURSE_LABEL_JLPT, COURSE_LABEL_
  * Banner kampus + judul "Course" dirender oleh shell (PortalBanner di app-shell.tsx).
  *
  * Introduce membuka /course/introduce-to-japanese (docs/44), JFT membuka /course/jft (docs/45), JLPT membuka /course/jlpt (docs/46).
- * Program lain masih memakai Learning Center (/practice) dengan filter level JLPT sebagai pemetaan sementara:
+ * Program lain membuka hub JLPT (/course/jlpt) pada level yang sesuai sebagai pemetaan sementara:
  * menengah -> N3, lanjut -> N1 (lihat docs/43-course-dashboard.md).
  */
 type Program = {
@@ -72,7 +72,7 @@ export const COURSE_PROGRAMS: Program[] = [
     id: "intermediate",
     name: "Intermediate Japanese",
     jp: "中級日本語",
-    href: "/practice?level=3",
+    href: "/course/jlpt?level=3",
     wide: true,
     features: [
       { key: "f1", icon: BookOpen },
@@ -84,7 +84,7 @@ export const COURSE_PROGRAMS: Program[] = [
     id: "advanced",
     name: "Advance Japanese",
     jp: "上級日本語",
-    href: "/practice?level=1",
+    href: "/course/jlpt?level=1",
     wide: true,
     features: [
       { key: "f1", icon: BookOpen },

@@ -48,6 +48,26 @@ const nextConfig: NextConfig = {
         permanent: false,
       },
       { source: "/grammar/library", destination: "/grammar", permanent: false },
+      // Learning Center (/practice) dan Kanji Library (/library/kanji) lama dihapus (user 2026-12-22). Query lain
+      // (level, category, count) ikut terbawa. /practice/* dan /library/kanji/[char] tetap ada.
+      { source: "/practice", has: [{ type: "query", key: "mode", value: "exam" }], destination: "/exam", permanent: false },
+      {
+        source: "/practice",
+        has: [{ type: "query", key: "mode", value: "(?:learning|random|review|bookmark)" }],
+        destination: "/practice/start",
+        permanent: false,
+      },
+      { source: "/practice", destination: "/course", permanent: false },
+      { source: "/practice/materials", destination: "/course", permanent: false },
+      // ?kanji=漢 dibaca Kanji Learning. value ".+" tanpa grup: huruf yang ditangkap ditulis mentah di header Location (500).
+      { source: "/library/kanji", has: [{ type: "query", key: "kanji", value: ".+" }], destination: "/kanji/learn", permanent: false },
+      {
+        source: "/library/kanji",
+        has: [{ type: "query", key: "view", value: "(?<drill>flashcard|quiz|writing)" }],
+        destination: "/kanji/learn?tab=practice&drill=:drill",
+        permanent: false,
+      },
+      { source: "/library/kanji", destination: "/kanji", permanent: false },
     ];
   },
   async rewrites() {

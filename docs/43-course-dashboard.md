@@ -1,5 +1,7 @@
 # 43. Dashboard Course (Learning > Manabi Studio > Course)
 
+> Learning Center (`/practice`) dihapus 2026-12-22, lihat docs/67. Kartu Intermediate/Advance kini membuka `/course/jlpt?level=3` / `?level=1`.
+
 Sumber desain: `docs/design/course-redesign-kit/` (salinan MANABI_Course_Redesign_Kit, mockup
 `assets/course-approved-mockup.png`). Scope kit: hanya isi halaman Course. Sidebar, header, logo,
 shell, dan halaman lain tidak diubah.

@@ -90,7 +90,7 @@ export function QuestionDetailView() {
       .then((r) => setRecordId(r.record_id))
       .catch(() => setRecordId(null));
   }, [manage, id]);
-  const backHref = manage ? (recordId ? questionBankRecordPath(recordId) : QUESTION_BANK_HOME) : "/practice";
+  const backHref = manage ? (recordId ? questionBankRecordPath(recordId) : QUESTION_BANK_HOME) : "/course";
 
   // Furigana dibuat otomatis (analisis morfologi di server, tanpa AI) saat pertama kali dibutuhkan
   const needsFurigana = !!q && showFurigana && !q.explanations.some((e) => e.kind === "furigana" && e.language === "ja");
@@ -111,7 +111,7 @@ export function QuestionDetailView() {
         <AlertDescription>
           {error || tx("qd.gagal_memuat_soal")}
           <Button size="sm" variant="outline" className="mt-2" asChild>
-            <Link href={manage ? QUESTION_BANK_HOME : "/practice"}>
+            <Link href={manage ? QUESTION_BANK_HOME : "/course"}>
               {manage ? tx("qd.kembali_ke_question_bank") : tx("qd.kembali_ke_learning_center")}
             </Link>
           </Button>

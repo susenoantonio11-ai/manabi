@@ -4,7 +4,7 @@
  * Halaman utama Kanji (漢字), /kanji. Kit "MANABI_Kanji_Ecosystem" (01_Kanji_Hub) diseragamkan dengan ekosistem
  * Grammar/Dokkai dan aturan tetap MANABI: banner pemandangan dari app-shell (judul hanya di banner), Back + breadcrumb,
  * dua kartu utama (Kanji Learning dan Kanji Practice), program terarah & terjadwal (Jadwal Belajar yang sudah ada),
- * fitur Asal-usul Kanji, daftar modul 50 kanji (mudah -> sulit), progres per level, akses cepat ke Kanji Library.
+ * fitur Asal-usul Kanji, daftar modul 50 kanji (mudah -> sulit), progres per level, pencarian dan kanji favorit.
  * Semua teks hitam, merah hanya aksen, gambar tajam (srcset, tidak diperbesar), tanpa sakura.
  * Data nyata: /kanji-library/modules, /kanji-library/overview, katalog Learning Materials kategori kanji.
  */
@@ -18,7 +18,6 @@ import {
   ChartNoAxesColumnIncreasing,
   CircleCheck,
   Layers,
-  Library,
   Lightbulb,
   ListOrdered,
   PenLine,
@@ -30,6 +29,7 @@ import { LevelBar } from "@/components/reading/dokkai-hub";
 import { useCategoryMaterials, type DokkaiLevel } from "@/components/reading/dokkai-data";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { moduleLevels } from "@/lib/kanji-library-schemas";
+import { KanjiFinder } from "./kanji-finder";
 import { KanjiOrigin } from "./kanji-origin";
 import { readKanjiLevel, readLastModule, saveKanjiLevel, useKanjiModules, useKanjiOverview } from "./kanji-eco-data";
 
@@ -94,7 +94,7 @@ export function KanjiHub() {
         <nav aria-label="Breadcrumb" className="mcl-crumb-list">
           <Link href="/">{t("reading.home")}</Link>
           <span aria-hidden>›</span>
-          <Link href="/practice">Learning Center</Link>
+          <Link href="/course">Course</Link>
           <span aria-hidden>›</span>
           <strong aria-current="page">
             Kanji <span lang="ja">(漢字)</span>
@@ -203,9 +203,6 @@ export function KanjiHub() {
               <h2 id="kj-mod-title">
                 <ListOrdered className="size-5" aria-hidden /> {t(k("kanjiEco.modulesTitle"))}
               </h2>
-              <Link href={`/library/kanji${qs}`} className="dk-link">
-                {t(k("kanjiEco.openLibrary"))} <ArrowRight className="size-3.5" aria-hidden />
-              </Link>
             </div>
             {list && <p className="dk-muted">{list.order_note}</p>}
             {!mods ? (
@@ -243,6 +240,8 @@ export function KanjiHub() {
               </ul>
             )}
           </section>
+
+          <KanjiFinder level={level} />
         </div>
 
         <aside className="dk-aside">
@@ -290,24 +289,19 @@ export function KanjiHub() {
             </h2>
             <ul>
               <li>
-                <Link href={`/library/kanji${qs}`}>
-                  <Library className="size-4" aria-hidden /> <span>{t(k("kanjiEco.quickLibrary"))}</span> <ArrowRight className="size-4" aria-hidden />
-                </Link>
-              </li>
-              <li>
-                <Link href={`/library/kanji?view=flashcard${level ? `&level=${level}` : ""}`}>
+                <Link href={`/kanji/learn?tab=practice&drill=flashcard${level ? `&level=${level}` : ""}`}>
                   <BookOpenText className="size-4" aria-hidden /> <span>{t(k("kanjiEco.quickFlash"))}</span> <ArrowRight className="size-4" aria-hidden />
                 </Link>
               </li>
               <li>
-                <Link href={`/library/kanji?view=writing${level ? `&level=${level}` : ""}`}>
+                <Link href={`/kanji/learn?tab=practice&drill=writing${level ? `&level=${level}` : ""}`}>
                   <PenLine className="size-4" aria-hidden /> <span>{t(k("kanjiEco.quickWriting"))}</span> <ArrowRight className="size-4" aria-hidden />
                 </Link>
               </li>
               <li>
-                <Link href={`/library/kanji?bm=1${level ? `&level=${level}` : ""}`}>
+                <a href="#kj-find-title">
                   <BookMarked className="size-4" aria-hidden /> <span>{t(k("kanjiEco.quickBookmarks"))}</span> <ArrowRight className="size-4" aria-hidden />
-                </Link>
+                </a>
               </li>
             </ul>
           </section>

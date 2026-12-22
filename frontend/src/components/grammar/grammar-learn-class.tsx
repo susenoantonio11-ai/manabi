@@ -720,7 +720,7 @@ export function GrammarLearnClass() {
       explain={d ? { keys: [`grammar:${d.id}`] } : null}
       backFallback="/grammar"
       crumbs={[
-        { label: "Learning Center", href: "/practice" },
+        { label: "Course", href: "/course" },
         { label: "Grammar (文法)", href: "/grammar" },
         { label: "Grammar Learning" },
         { label: lvl },

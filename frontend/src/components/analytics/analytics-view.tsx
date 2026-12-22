@@ -226,7 +226,7 @@ function AnalyticsInner() {
                 <p className="text-sm text-[var(--an-muted)]">{t("analytics.emptyText")}</p>
               </div>
               <Button asChild className="vk-red rounded-full">
-                <Link href="/practice">{t("analytics.emptyCta")}</Link>
+                <Link href="/course">{t("analytics.emptyCta")}</Link>
               </Button>
             </section>
           )}
@@ -563,7 +563,7 @@ function SrsCard({ a, t, nf, nf1 }: { a: Analytics; t: Tf; nf: Intl.NumberFormat
             <span>{t("analytics.srsDueLine", { n: nf.format(due_now) })}</span>
             {due_now > 0 && (
               <Button asChild size="sm" className="vk-red h-8 rounded-full" data-print-hide>
-                <Link href="/practice?mode=review">
+                <Link href="/practice/start?mode=review">
                   <RotateCcw /> {t("analytics.reviewNow")}
                 </Link>
               </Button>
@@ -604,7 +604,7 @@ function AnalysisCard({ a, t, locale, catLabel, nf, nf1 }: { a: Analytics; t: Tf
           </Point>
           <Point tone="neutral" icon={<Gauge />} title={t("analytics.recommendation")}>
             {t("analytics.recommendText", { cat: catLabel(focus.category) })}{" "}
-            <Link href={`/practice?mode=learning&category=${focus.category}&count=15`} className="font-semibold text-[var(--an-accent)] underline-offset-2 hover:underline dark:text-[#ffb3b9]" data-print-hide>
+            <Link href={`/practice/start?mode=learning&category=${focus.category}&count=15`} className="font-semibold text-[var(--an-accent)] underline-offset-2 hover:underline dark:text-[#ffb3b9]" data-print-hide>
               {t("analytics.practiceNow")}
             </Link>
           </Point>

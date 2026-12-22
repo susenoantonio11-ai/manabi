@@ -7,8 +7,8 @@ const BASE = process.env.BASE ?? "http://localhost:3000";
 const OUT = process.env.OUT ?? "/tmp";
 const results = [];
 const check = (name, ok, extra = "") => { results.push({ name, ok }); console.log(`${ok ? "PASS" : "FAIL"} ${name} ${extra}`); };
-const ROUTES = ["/dashboard", "/practice", "/mock-exam", "/tutor", "/cards", "/questions", "/import", "/media", "/grammar",
-  "/library/kanji", "/library/vocabulary", "/analytics", "/planner", "/settings"];
+const ROUTES = ["/dashboard", "/exam", "/mock-exam", "/tutor", "/cards", "/questions", "/import", "/media", "/grammar",
+  "/kanji", "/library/vocabulary", "/analytics", "/planner", "/settings"];
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -69,8 +69,8 @@ await p.waitForTimeout(900);
 await p.selectOption("#login-language", "ja");
 await p.waitForTimeout(300);
 check("ja: html lang", (await p.evaluate(() => document.documentElement.lang)) === "ja");
-await p.locator("nav a[href='/practice']").first().click();
-await p.waitForURL("**/practice");
+await p.locator("nav a[href='/exam']").first().click();
+await p.waitForURL("**/exam");
 await p.waitForTimeout(900);
 check("ja tetap aktif setelah pindah halaman (navigasi klien)", (await p.inputValue("#login-language")) === "ja");
 await p.goto(`${BASE}/mock-exam`);
@@ -95,7 +95,7 @@ const state = await ctx.storageState();
 for (const [w, h] of [[900, 1100], [390, 844]]) {
   const c = await browser.newContext({ viewport: { width: w, height: h }, storageState: state });
   const mp = await c.newPage();
-  for (const r of ["/dashboard", "/practice", "/planner", "/settings"]) {
+  for (const r of ["/dashboard", "/exam", "/planner", "/settings"]) {
     await mp.goto(`${BASE}${r}`);
     await mp.waitForTimeout(900);
     const g = await geom(mp);

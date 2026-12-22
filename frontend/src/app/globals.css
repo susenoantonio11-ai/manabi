@@ -3448,7 +3448,7 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgb(199 25 3
 [class*="text-[#ff8f99]"],
 [class*="text-[#ff9aa2]"],
 [class*="text-[#ffb3b9]"] { color: var(--manabi-ink); }
-.mcl-stroke .vk-red, .kj-stroke .vk-red { border: 1px solid var(--mcl-red); background: var(--mcl-red-soft); color: var(--manabi-ink) !important; }
+.mcl-stroke .vk-red, .kj-stroke .vk-red, .kj-drill .vk-red { border: 1px solid var(--mcl-red); background: var(--mcl-red-soft); color: var(--manabi-ink) !important; }
 .manabi-campus-banner--class .manabi-course-hero { max-width: 40rem; }
 .manabi-campus-banner--class .manabi-course-hero h1 { font-size: clamp(2rem, 3.1vw, 2.75rem); }
 /* Toast error (sonner richColors) juga bertinta hitam; latar dan garis merah muda tetap sebagai penanda. */

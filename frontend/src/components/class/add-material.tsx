@@ -852,7 +852,7 @@ export function AddMaterial() {
   ];
 
   const crumbs = [
-    { label: "Learning Center", href: "/practice" },
+    { label: "Course", href: "/course" },
     { label: "Course", href: "/course" },
     { label: r.course.label, href: r.course.href },
     { label: `Class: ${r.cls.label}`, href: classHref },

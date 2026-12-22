@@ -5,11 +5,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = { title: "Exam Center" };
 
-/** Exam Center: engine latihan yang sama dengan Learning Center, dikunci ke mode Ujian. */
+/** Exam Center: latihan mode Ujian. */
 export default function Page() {
   return (
     <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-      <PracticeCenter variant="exam" />
+      <PracticeCenter />
     </Suspense>
   );
 }

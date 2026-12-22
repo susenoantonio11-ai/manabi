@@ -115,16 +115,11 @@ await page.getByRole("dialog").getByText(/Muncul di soal/).waitFor();
 step("Kosakata Library dan detail kata");
 await page.screenshot({ path: `${out}/p8-07-vocab.png`, fullPage: true });
 await page.keyboard.press("Escape");
-await page.goto(`${B}/library/kanji`);
-await page.waitForSelector("[data-testid=kanji-grid] [data-testid=kanji-card]");
-await page.locator("[data-testid=kanji-card]").first().click();
-await page.waitForSelector("[data-testid=kanji-detail]");
-step("Kanji Library: kartu membuka panel detail");
-// Kanji di luar soal tetap punya data referensi terbuka; cari lewat bacaan lalu buka halaman catatan
-await page.goto(`${B}/library/kanji`);
-await page.fill("input[aria-label='Cari kanji']", "ひるがえ");
-await page.locator("[data-testid=kanji-card][data-char='翻']").click();
-await page.waitForSelector("[data-testid=kanji-detail][data-char='翻']");
+// Kanji lewat bacaan di pencarian Kanji Hub, lalu halaman detailnya
+await page.goto(`${B}/kanji`);
+await page.fill("[data-testid=kanji-find-input]", "ひるがえ");
+await page.locator("[data-testid=kanji-find-item]", { hasText: "翻" }).first().waitFor();
+step("Kanji Hub: pencarian lewat bacaan");
 await page.goto(`${B}/library/kanji/${encodeURIComponent("翻")}`);
 await page.waitForSelector("[data-testid=kanji-info]");
 await page.getByText("Jumlah Goresan").waitFor();

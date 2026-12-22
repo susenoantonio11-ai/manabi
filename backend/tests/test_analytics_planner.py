@@ -91,7 +91,7 @@ def test_planner_create_and_progress(client):
     if cat_item:
         assert cat_item["progress"] == 3 and cat_item["done"] is False
     review = next(i for i in todays if i["kind"] == "review")
-    assert review["href"].startswith("/practice?mode=review")
+    assert review["href"].startswith("/practice/start?mode=review")
     assert client.patch(f"/api/v1/planner/items/{review['id']}", json={"completed": True}).status_code == 204
     review = next(i for i in client.get(f"/api/v1/planner?start={today.isoformat()}&days=1").json()["items"] if i["id"] == review["id"])
     assert review["done"] and review["manual_done"]

@@ -74,7 +74,7 @@ export function NotificationBell() {
         if (p.srs_due > 0)
           out.push({
             id: "srs",
-            href: "/practice?mode=review",
+            href: "/practice/start?mode=review",
             title: t("nav.notifSrs", { n: p.srs_due }),
             kind: "srs",
           });

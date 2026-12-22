@@ -30,14 +30,14 @@ TICK_CAP = 30
 VERSION = 2
 
 REC = {
-    "kanji": ("Perkuat bacaan kanji", "Ulangi kanji dari soal yang salah di Kanji Library dan latih bacaan on/kun.",
-              "/library/kanji"),
+    "kanji": ("Perkuat bacaan kanji", "Ulangi kanji dari soal yang salah di Kanji Learning dan latih bacaan on/kun.",
+              "/kanji"),
     "vocabulary": ("Tambah kosakata level ini", "Belajar satu set kosakata per hari di Master Kotoba lalu ulangi lewat flashcard.",
                    "/library/vocabulary"),
-    "grammar": ("Ulangi pola grammar", "Buka Grammar Library untuk pola yang keliru dan kerjakan latihan kategori 文法.",
+    "grammar": ("Ulangi pola grammar", "Buka Grammar Learning untuk pola yang keliru dan kerjakan latihan kategori 文法.",
                 "/grammar"),
     "reading": ("Latihan membaca berwaktu", "Kerjakan latihan 読解 mode ujian dengan timer untuk melatih kecepatan baca.",
-                "/practice"),
+                "/practice/reading"),
     "listening": ("Latihan 聴解 dengan transkrip", "Dengarkan ulang audio di Media Library, lalu cocokkan dengan transkrip.",
                   "/media/chokai"),
 }

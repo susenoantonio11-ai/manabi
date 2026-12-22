@@ -413,7 +413,7 @@ function KanjiClass({ body, kanji }: { body: KanjiLesson; kanji: KanjiMap | null
               )}
             </dl>
           )}
-          <Link href={`/library/kanji?kanji=${encodeURIComponent(c)}`} className="mcl-text-btn">
+          <Link href={`/library/kanji/${encodeURIComponent(c)}`} className="mcl-text-btn">
             {t(k("jft.kanjiLibrary"))}
           </Link>
         </div>

@@ -186,7 +186,7 @@ function DashboardBody({ data, sessions }: { data: Dashboard; sessions: SessionB
           {MODES.map((m, i) => (
             <LinkCard
               key={m.id}
-              href={m.id === "learning" ? "/practice" : `/practice?mode=${m.id}`}
+              href={m.id === "learning" ? "/course" : `/practice/start?mode=${m.id}`}
               icon={m.icon}
               title={t(`lc.mode_${m.id}` as I18nKey)}
               description={t(`lc.modeDesc_${m.id}` as I18nKey)}

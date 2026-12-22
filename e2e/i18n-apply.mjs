@@ -10,9 +10,9 @@ const check = (name, ok, extra = "") => { results.push({ name, ok }); console.lo
 
 const EXPECT = {
   en: { nav: ["Dashboard", "Vocabulary & Kanji", "Study Planner", "Settings"], dash: ["Weekly activity", "Performance by category"], settings: "Settings",
-    heads: { "/cards": "Vocabulary & Kanji", "/questions": "Question Bank", "/media": "Media Library", "/library/kanji": "Kanji Library", "/library/vocabulary": "Master Kotoba" } },
+    heads: { "/cards": "Vocabulary & Kanji", "/questions": "Question Bank", "/media": "Media Library", "/library/vocabulary": "Master Kotoba" } },
   ja: { nav: ["ダッシュボード", "語彙と漢字", "学習プランナー", "設定"], dash: ["週間アクティビティ"], settings: "設定",
-    heads: { "/cards": "語彙と漢字", "/questions": "問題バンク", "/media": "メディアライブラリ", "/library/kanji": "漢字ライブラリ", "/library/vocabulary": "マスター語彙" } },
+    heads: { "/cards": "語彙と漢字", "/questions": "問題バンク", "/media": "メディアライブラリ", "/library/vocabulary": "マスター語彙" } },
   id: { nav: ["Dashboard", "Kosakata & Kanji", "Settings"], dash: ["Aktivitas mingguan"], settings: "Settings",
     heads: { "/cards": "Kosakata & Kanji", "/questions": "Question Bank" } },
 };

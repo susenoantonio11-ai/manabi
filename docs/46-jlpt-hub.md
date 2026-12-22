@@ -15,7 +15,7 @@ BUKAN sistem konten kedua. Tidak ada tabel konten baru dan tidak ada salinan soa
 | Kesiapan Ujian | Akurasi jawaban latihan learner pada level terpilih (sesi Learning Center/Mock + Choukai Studio), baru tampil setelah minimal 30 jawaban. Estimasi, bukan jaminan lulus. |
 | Pilih Level: materi | Katalog Learning Materials (`learning_catalog_service.catalog`, hanya materi published dari Question Bank). |
 | Pilih Level: progres | Kosakata + kanji + grammar yang berstatus dikuasai / total item level itu (Vocabulary, Kanji, Grammar Library). |
-| Modul (6) | Vocabulary `/library/vocabulary?tab=jlpt&level=`, Kanji `/library/kanji?level=`, Grammar `/grammar?level=`, Reading `/practice/reading?level=`, Choukai `/practice/choukai?level=`, Mock Exam `/mock-exam?level=`. Reading, Choukai, dan Mock Exam kini membaca `?level`. |
+| Modul (6) | Vocabulary `/library/vocabulary?tab=jlpt&level=`, Kanji `/kanji?level=`, Grammar `/grammar?level=`, Reading `/practice/reading?level=`, Choukai `/practice/choukai?level=`, Mock Exam `/mock-exam?level=`. Reading, Choukai, dan Mock Exam kini membaca `?level`. |
 | Progres per Kompetensi | `user_answers` x `questions.category` untuk sesi dengan level itu (Moji Goi = kanji + kosakata), ditambah Choukai Studio. |
 | Terakhir Kali Belajar, Riwayat | `exam_sessions` + `choukai_attempts` milik learner (bukan yang dibatalkan). "Lihat Semua" -> `/analytics` (My Journey). |
 | Rekomendasi Manabi Sensei | Kompetensi terlemah (min. 5 jawaban, < 80%) atau kompetensi yang punya materi tapi belum pernah dikerjakan. Ikon `MANABI_SENSEI.icon`. |

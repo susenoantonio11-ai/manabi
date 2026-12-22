@@ -44,7 +44,7 @@ const k = (s: string) => s as I18nKey;
 type Tab = "transcript" | "translation" | "explanation" | "vocabulary";
 
 /**
- * Learning Workspace: dibuka dari tombol Start Learning di Learning Center (/practice/materials/[id]).
+ * Learning Workspace: dibuka dari tombol Start Learning (/practice/materials/[id]).
  * - quiz: soal materi lewat mesin sesi Practice yang sama (POST /practice/sessions/{id}/answers), memakai
  *   QuestionBody dan komponen Question Bank (badge, furigana, audio). Sesi berjalan dilanjutkan (resume).
  * - reader: teks halaman hasil ekstraksi Document Import + tautan file asli. Bukan form soal kosong.
@@ -151,7 +151,7 @@ function NotReady({ title, reason, source }: { title: string; reason: string | n
 function BackLink() {
   const { t } = useI18n();
   return (
-    <Link href="/practice" className="inline-flex items-center gap-1.5 font-semibold text-[var(--pc-accent)]" data-testid="lw-back">
+    <Link href="/course" className="inline-flex items-center gap-1.5 font-semibold text-[var(--pc-accent)]" data-testid="lw-back">
       <ArrowLeft className="size-4" aria-hidden /> {t("lw.back")}
     </Link>
   );

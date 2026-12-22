@@ -387,8 +387,8 @@ export function StudyCards() {
               ) : (
                 <>
                   {tx("cards.belum_ada_kartu_buka_soal")}{" "}
-                  <Link href="/practice" className="underline">
-                    Learning Center
+                  <Link href="/course" className="underline">
+                    Course
                   </Link>
                   {tx("cards3.tekan_jelaskan_dengan_ai_lalu")}
                 </>

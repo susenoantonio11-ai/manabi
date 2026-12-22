@@ -88,9 +88,7 @@ await page.waitForSelector("text=Tersimpan");
 step("soal choukai tersimpan dengan audio");
 
 // 5. Latihan listening memutar audio
-await page.goto(`${B}/practice?category=listening`);
-const start = page.getByRole("button", { name: /Mulai/ }).first();
-await start.click();
+await page.goto(`${B}/practice/start?mode=learning&category=listening`);
 await page.waitForURL("**/practice/session/**");
 await page.waitForSelector("[data-testid=audio-player] audio");
 step("latihan listening menampilkan pemutar audio");

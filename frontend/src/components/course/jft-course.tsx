@@ -57,7 +57,7 @@ export function JftCourse() {
       <div className="mcl-crumbs">
         <ClassBackButton fallback="/course" />
         <nav aria-label="Breadcrumb" className="mcl-crumb-list">
-          <Link href="/practice">Learning Center</Link>
+          <Link href="/course">Course</Link>
           <span aria-hidden>›</span>
           <Link href="/course">Course</Link>
           <span aria-hidden>›</span>

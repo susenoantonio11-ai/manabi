@@ -6,8 +6,8 @@ const { chromium } = require("playwright");
 const BASE = process.env.BASE ?? "http://localhost:3000";
 const results = [];
 const check = (name, ok, extra = "") => { results.push({ name, ok }); console.log(`${ok ? "PASS" : "FAIL"} ${name} ${extra}`); };
-const ROUTES = ["/dashboard", "/practice", "/mock-exam", "/tutor", "/cards", "/questions", "/import", "/media", "/grammar",
-  "/library/kanji", "/library/vocabulary", "/analytics", "/planner", "/settings"];
+const ROUTES = ["/dashboard", "/exam", "/mock-exam", "/tutor", "/cards", "/questions", "/import", "/media", "/grammar",
+  "/kanji", "/library/vocabulary", "/analytics", "/planner", "/settings"];
 const OLD = /manabi-emblem|manabi-mark\.png|\/icons\/manabi-|apple-icon|\/icon\.png/;
 
 const browser = await chromium.launch();
