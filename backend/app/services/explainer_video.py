@@ -61,6 +61,11 @@ def _parts(scenes: list[dict], lang: str) -> list[dict]:
              "text": s["say"].get("ja" if s["kind"] in ("opening", "closing") else lang) or ""} for s in scenes]
 
 
+def _greeted(script: list[dict]) -> list[dict]:
+    """Naskah yang belum direkam selalu memakai salam tetap yang berlaku sekarang, walau dibuat sebelum salamnya diubah."""
+    return [{**p, "text": fixed(p["kind"])["say"]["ja"]} if p["kind"] in FIXED else p for p in script]
+
+
 def _meaning(s: dict, lang: str) -> str:
     """Arti dan rumus dari materi. Versi Jepang ditulis guru, karena materi hanya menyimpan arti Indonesia dan Inggris."""
     if lang == "ja" or not s["meaning"][lang]:
@@ -315,6 +320,8 @@ def finish(db: Session, x: ExplainerVideo, body: DoneIn) -> None:
             _remove(x.storage_backend, old)
         return
     x.video_key, x.width, x.height, x.duration, x.keyed = key, body.width, body.height, body.duration, bool(body.keyed)
+    if x.script and not any("ようこそ" in s["text"] for s in segments):  # rekaman dengan salam lama tetap memakai teks lamanya
+        x.script = _greeted(x.script)
     scripts = [x.script] if x.script else [_parts(framed(s.scenes), x.lang) for s in _scripts(db, x.target_key)]
     scenes, captions, used = video_board.build(x.source, segments, scripts, x.lang)
     x.script = used or x.script
@@ -429,7 +436,7 @@ def admin_out(db: Session, user: User, x: ExplainerVideo) -> VideoAdminOut:
     g = lesson_pattern.draft_of(db, x.target_key)
     return VideoAdminOut(material=None if g is None else "auto" if g.meaning_id else "empty", material_program="jft" if g is not None and g.in_jft else "jlpt",
                          **_out(x).model_dump(), status=x.status, filename=x.filename, size_bytes=x.size_bytes, progress=x.progress, error=x.error,
-                         issues=check(x, match) if ready else [], script=x.script, heard=x.heard, match=match,
+                         issues=check(x, match) if ready else [], script=_greeted(x.script) if x.status == "draft" else x.script, heard=x.heard, match=match,
                          stale=ready and _stale(db, user, x), parent_id=x.parent_id, fixes=x.fixes, created_at=x.created_at)
 
 

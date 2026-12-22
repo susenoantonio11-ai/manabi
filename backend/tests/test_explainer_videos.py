@@ -12,7 +12,7 @@ from app.models import ExplainerVideo, User
 from app.schemas.explainer_video import DoneIn
 from app.services import explainer_video as svc
 from app.services import video_board
-from app.services.explainer_frame import framed
+from app.services.explainer_frame import OPENING, framed
 from app.services.storage import get_storage
 from tests.conftest import register, register_admin
 from tests.test_explainers import _seed, mock_ai  # noqa: F401
@@ -177,6 +177,18 @@ def test_one_script_for_avatar_and_board(client, db, s3, worker):  # noqa: F811
     assert client.post(f"{ADMIN}/{d['id']}/approve").status_code == 409
     ok = [{**s, "checked": True} for s in x["scenes"]]
     assert client.patch(f"{ADMIN}/{d['id']}", json={"scenes": ok, "captions": x["captions"], "publish": True}).json()["status"] == "approved"
+
+
+def test_unrecorded_script_uses_current_greeting(client, db, s3, worker):  # noqa: F811
+    """Naskah yang dibuat sebelum salam diubah tidak lagi menyuruh avatar membaca salam lama."""
+    gid, _ = _seed(db)
+    register_admin(client)
+    target = {"key": f"grammar:{gid}", "lang": "ja"}
+    d = client.post(f"{ADMIN}/draft", json=target).json()
+    old = "皆さん、こんにちは！マナビ先生です。今日もマナビ日本語スクールへようこそ。"
+    parts = [{"kind": p["kind"], "ref": p["ref"], "text": old if p["kind"] == "opening" else p["text"] or "まとめです。"} for p in d["script"]]
+    assert client.put(f"{ADMIN}/{d['id']}/script", json={"parts": parts}).json()["script"][0]["text"] == OPENING["ja"]
+    assert client.post(f"{ADMIN}/draft", json=target).json()["script"][0]["text"] == OPENING["ja"]
 
 
 def _process_stale(client, vid):
