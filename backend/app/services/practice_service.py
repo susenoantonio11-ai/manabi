@@ -11,12 +11,12 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 from fastapi import HTTPException
-from sqlalchemy import and_, case, delete, exists, func, literal, or_, select
+from sqlalchemy import String, and_, case, cast, delete, exists, func, literal, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.models import (
     MediaAsset, MediaFolder,
-    Bookmark, ExamSession, ExamSessionQuestion, LearningProgress, Question, QuestionExplanation, QuestionOption, Tag,
+    Bookmark, ExamSession, ExamSessionQuestion, GrammarPattern, LearningProgress, Question, QuestionExplanation, QuestionOption, Tag,
     User, UserAnswer,
 )
 from app.models.content import question_grammar, question_tags
@@ -24,7 +24,7 @@ from app.models.enums import (
     AnswerOrigin, Category, ExamKind, ExamStatus, ExplanationKind, LearningItemType, PracticeMode, VerificationStatus,
 )
 from app.schemas.practice import (
-    AvailabilityOut, ItemAnswer, PracticeCountOut, OptionPublic, PracticeCreate, SessionBrief, SessionFilters, SessionItem,
+    AvailabilityOut, ClassHistoryItem, ClassHistoryOut, ItemAnswer, PracticeCountOut, OptionPublic, PracticeCreate, SessionBrief, SessionFilters, SessionItem,
     SessionOut,
 )
 from app.services import audit, srs
@@ -418,3 +418,47 @@ def session_out(db: Session, user: User, s: ExamSession) -> SessionOut:
     return SessionOut(**b.model_dump(), instant_feedback=s.mode in INSTANT, remaining_seconds=remaining,
                       config=s.config or {}, items=out_items,
                       breakdown=_breakdown(db, s, answers) if closed else None, timer=timer)
+
+
+HISTORY_LIMIT = 50
+MAX_GAP_SECONDS = 300
+
+
+def class_history(db: Session, user: User, category: Category, level: int | None) -> ClassHistoryOut:
+    """Sesi latihan yang sudah dijawab dan semua soalnya dari satu kategori (dan level bila diminta), terbaru dulu.
+    Mock exam dan sesi campuran tidak ikut supaya data antar kelas tidak tercampur."""
+    cat = func.bool_and(Question.category == category)
+    agg = (select(UserAnswer.exam_session_id.label("sid"),
+                  func.bool_and(func.coalesce(MediaFolder.jlpt_level == level, False)).label("at_level"))
+           .join(Question, Question.id == UserAnswer.question_id)
+           .outerjoin(MediaFolder, MediaFolder.id == Question.folder_id)
+           .where(UserAnswer.user_id == user.id, UserAnswer.exam_session_id.is_not(None))
+           .group_by(UserAnswer.exam_session_id).having(cat).subquery())
+    where = [ExamSession.user_id == user.id, ExamSession.mode != PracticeMode.MOCK, ExamSession.status != ExamStatus.ABANDONED]
+    if level is not None:
+        # Level sesi: dari filter saat sesi dibuat, dari pola grammar yang dilatih, atau dari folder soal yang dijawab
+        filters = ExamSession.config["filters"]
+        pattern = exists().where(cast(GrammarPattern.id, String) == filters["grammar_id"].astext,
+                                 GrammarPattern.jlpt_level == level)
+        where.append(or_(filters["level"].astext == str(level), pattern, agg.c.at_level))
+    sessions = list(db.scalars(select(ExamSession).join(agg, agg.c.sid == ExamSession.id).where(*where)
+                               .order_by(func.coalesce(ExamSession.submitted_at, ExamSession.started_at).desc())
+                               .limit(HISTORY_LIMIT)))
+    times: dict[uuid.UUID, list[datetime]] = {}
+    if sessions:
+        for sid, at in db.execute(select(UserAnswer.exam_session_id, UserAnswer.answered_at).where(
+                UserAnswer.exam_session_id.in_([s.id for s in sessions])).order_by(UserAnswer.answered_at)):
+            times.setdefault(sid, []).append(at)
+    items = []
+    for s in sessions:
+        at = times.get(s.id, [])
+        active = sum(min(max((b - a).total_seconds(), 0), MAX_GAP_SECONDS)
+                     for a, b in zip([s.started_at, *at], at, strict=False))
+        finished = s.status != ExamStatus.IN_PROGRESS
+        score = round(s.correct_count / s.total_questions * 100) if finished and s.correct_count is not None and s.total_questions else None
+        items.append(ClassHistoryItem(
+            id=s.id, title=_title(s), status=s.status.value, last_at=max([s.submitted_at or s.started_at, *at]),
+            answered=len(at), total=s.total_questions, minutes=max(1, round(active / 60)) if active else None, score_pct=score))
+    items.sort(key=lambda x: x.last_at, reverse=True)
+    scores = [i.score_pct for i in items if i.score_pct is not None]
+    return ClassHistoryOut(items=items, average_pct=round(sum(scores) / len(scores)) if scores else None)

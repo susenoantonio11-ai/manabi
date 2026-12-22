@@ -17,6 +17,7 @@ import { MANABI_SENSEI } from "@/lib/brand-assets";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, CircleCheck, FileText, Headphones, LayoutList, Lock, PlayCircle, Target } from "lucide-react";
+import { useClassView, type ClassDashboardData } from "@/components/class/class-dashboard";
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
 import { SenseiChat } from "@/components/class/sensei-chat";
 import { SlideReader } from "@/components/class/slide-reader";
@@ -52,7 +53,7 @@ export function JftClass({ def }: { def: JftClassDef }) {
   const found = findJftLesson(def, params.get("lesson"));
   const lesson = found?.lesson ?? null;
   const tab = params.get("tab") ?? "class";
-  const { p, toggleDone, visit } = useJftProgress(user?.id);
+  const { p, toggleDone, visit, saveQuiz } = useJftProgress(user?.id);
   const lessonsAll = classLessons(def);
   const doneHere = lessonsAll.filter((l) => p.done.includes(l.id)).length;
 
@@ -66,9 +67,10 @@ export function JftClass({ def }: { def: JftClassDef }) {
   );
 
   const lessonId = lesson?.id;
+  const { view } = useClassView();
   useEffect(() => {
-    if (user && lessonId) visit(def.id, lessonId);
-  }, [user, lessonId, def.id, visit]);
+    if (user && lessonId && view === "class") visit(def.id, lessonId);
+  }, [user, lessonId, def.id, visit, view]);
 
   // Materi dari katalog Learning Materials level N4 (setara JFT-Basic / A2), disaring sesuai kategori soal.
   const [catalog, setCatalog] = useState<Catalog>(null);
@@ -206,11 +208,41 @@ export function JftClass({ def }: { def: JftClassDef }) {
     },
     { id: "slide", label: "Slide", content: lesson ? <LessonSlides key={lesson.id} lesson={lesson} kanji={kanji} /> : none },
     { id: "material", label: t(k("classShell.materials")), content: materials },
-    { id: "practice", label: t(k("intro.practiceTab")), content: lesson ? <LessonQuiz key={lesson.id} lesson={lesson} kanji={kanji} /> : none },
+    { id: "practice", label: t(k("intro.practiceTab")), content: lesson ? <LessonQuiz key={lesson.id} lesson={lesson} kanji={kanji} onFinish={(score, total) => saveQuiz(lesson.id, score, total)} /> : none },
   ];
+
+  // Dashboard: pertemuan di URL, atau pertemuan pertama yang belum selesai.
+  const nextId = params.get("lesson") ? lesson?.id : (lessonsAll.find((l) => !p.done.includes(l.id))?.id ?? lesson?.id);
+  const next = nextId ? findJftLesson(def, nextId) : null;
+  const dashboard: ClassDashboardData = {
+    level: "A2",
+    module: next ? `${t(k("intro.module"), { n: String(next.module.number).padStart(2, "0") })}: ${pick(next.module.title, locale)}` : null,
+    meeting: next ? `${t(k("intro.meeting"), { n: next.lesson.number })}: ${pick(next.lesson.body.title, locale)}` : null,
+    moduleCount: {
+      done: next ? next.module.lessons.filter((l) => p.done.includes(l.id)).length : 0,
+      total: next?.module.lessons.length ?? 0,
+      unit: "meeting",
+    },
+    summary: { done: doneHere, total: lessonsAll.length, unit: "meeting" },
+    history: lessonsAll
+      .filter((l) => p.done.includes(l.id) || p.quiz[l.id])
+      .map((l) => ({
+        id: l.id,
+        title: `${t(k("intro.meeting"), { n: l.number })}: ${pick(l.body.title, locale)}`,
+        done: p.done.includes(l.id),
+        at: Math.max(p.doneAt[l.id] ?? 0, p.quiz[l.id]?.at ?? 0) || null,
+        minutes: null,
+        score: p.quiz[l.id] ? Math.round((p.quiz[l.id].score / p.quiz[l.id].total) * 100) : null,
+        href: `${pathname}?view=class&lesson=${l.id}`,
+      }))
+      .sort((a, b) => (b.at ?? 0) - (a.at ?? 0)),
+    planKinds: [def.catalogCategory],
+    enterParams: next ? { lesson: next.lesson.id } : undefined,
+  };
 
   return (
     <ClassShell
+      dashboard={dashboard}
       explain={lesson ? { keys: [jftLessonKey(def.id, lesson.id)] } : null}
       backFallback="/course/jft"
       crumbs={[{ label: "Course", href: "/course" }, { label: COURSE_LABEL_JFT, href: "/course/jft" }, { label: def.name }]}
@@ -505,7 +537,7 @@ function buildQuiz(lesson: JftLesson, kanji: KanjiMap | null, locale: string): Q
   return shuffle(rows.map((r) => ({ prompt: r.c, promptJa: true, options: shuffle([r.m, ...shuffle(ms.filter((y) => y !== r.m)).slice(0, 3)]), answer: r.m })));
 }
 
-function LessonQuiz({ lesson, kanji }: { lesson: JftLesson; kanji: KanjiMap | null }) {
+function LessonQuiz({ lesson, kanji, onFinish }: { lesson: JftLesson; kanji: KanjiMap | null; onFinish: (score: number, total: number) => void }) {
   const { t, locale } = useI18n();
   const waiting = lesson.body.kind === "kanji" && !kanji;
   const [seed, setSeed] = useState(0);
@@ -582,7 +614,8 @@ function LessonQuiz({ lesson, kanji }: { lesson: JftLesson; kanji: KanjiMap | nu
           className="mcl-primary-btn"
           onClick={() => {
             setPicked(null);
-            setN((x) => x + 1);
+            if (n + 1 === order.length) onFinish(score, order.length);
+            setN(n + 1);
           }}
           data-testid="quiz-next"
         >

@@ -18,10 +18,10 @@ const page = await ctx.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
 await page.goto(`${B}/login`);
-await page.fill("#email", EMAIL);
+await page.fill("#identifier", EMAIL);
 await page.fill("#password", PASSWORD);
 await page.click("button[type=submit]");
-await page.waitForURL((u) => u.pathname === "/");
+await page.waitForURL((u) => u.pathname !== "/login");
 const shot = async (p, name) => SHOTS && p.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true });
 
 // Hub: kartu Choukai Learning memuat enam kategori, kartu Practice menautkan paket JLPT
@@ -62,6 +62,7 @@ await shot(page, "learning-materials-d");
 // Buka kelas -> Learning Mode tersimpan -> Lanjutkan Belajar dan Aktivitas
 await page.locator("[data-testid=ckl-material]", { hasText: "レストラン" }).click();
 await page.waitForURL("**/practice/choukai/learning/class?material=*");
+await page.click("[data-testid=dash-open-class]"); // dari dashboard kelas (docs/69) ke isi kelas
 await page.waitForSelector("[data-testid=choukai-learn-lesson]");
 const crumbs = await page.locator("[data-testid=class-shell]").innerText();
 ok(crumbs.includes("Choukai Learning"), "kelas: breadcrumb Choukai Learning");

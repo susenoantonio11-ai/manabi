@@ -8,8 +8,10 @@ import { useCallback, useEffect, useState } from "react";
 import type { JftCategory } from "@/lib/jft-curriculum";
 
 export type JftActivity = { cat: JftCategory; lesson: string; at: number };
-export type JftProgress = { done: string[]; activity: JftActivity[] };
-const EMPTY: JftProgress = { done: [], activity: [] };
+export type JftQuiz = { score: number; total: number; at: number };
+/** doneAt dan quiz (nilai latihan terakhir per pertemuan) mengisi Riwayat Belajar di dashboard kelas. */
+export type JftProgress = { done: string[]; activity: JftActivity[]; doneAt: Record<string, number>; quiz: Record<string, JftQuiz> };
+const EMPTY: JftProgress = { done: [], activity: [], doneAt: {}, quiz: {} };
 
 export function useJftProgress(userId: string | undefined) {
   const key = `manabi.jft.progress.${userId ?? "guest"}`;
@@ -20,7 +22,7 @@ export function useJftProgress(userId: string | undefined) {
       const raw = window.localStorage.getItem(key);
       if (raw) {
         const v = JSON.parse(raw) as Partial<JftProgress>;
-        p = { done: Array.isArray(v.done) ? v.done : [], activity: Array.isArray(v.activity) ? v.activity : [] };
+        p = { done: Array.isArray(v.done) ? v.done : [], activity: Array.isArray(v.activity) ? v.activity : [], doneAt: v.doneAt ?? {}, quiz: v.quiz ?? {} };
       }
     } catch {
       /* data rusak atau storage diblokir: mulai kosong */
@@ -43,7 +45,18 @@ export function useJftProgress(userId: string | undefined) {
     [key],
   );
   const toggleDone = useCallback(
-    (id: string) => update((p) => ({ ...p, done: p.done.includes(id) ? p.done.filter((x) => x !== id) : [...p.done, id] })),
+    (id: string) =>
+      update((p) => {
+        const on = !p.done.includes(id);
+        const doneAt = { ...p.doneAt };
+        if (on) doneAt[id] = Date.now();
+        else delete doneAt[id];
+        return { ...p, done: on ? [...p.done, id] : p.done.filter((x) => x !== id), doneAt };
+      }),
+    [update],
+  );
+  const saveQuiz = useCallback(
+    (id: string, score: number, total: number) => update((p) => ({ ...p, quiz: { ...p.quiz, [id]: { score, total, at: Date.now() } } })),
     [update],
   );
   const visit = useCallback(
@@ -55,5 +68,5 @@ export function useJftProgress(userId: string | undefined) {
     [update],
   );
   const p = state.key === key ? state.p : EMPTY;
-  return { p, ready: state.key === key && state.ready, toggleDone, visit };
+  return { p, ready: state.key === key && state.ready, toggleDone, visit, saveQuiz };
 }

@@ -19,6 +19,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import { createPortal } from "react-dom";
 import { ArrowLeft, Bookmark, ChevronRight, ClipboardList, FileText, ListTree, MonitorPlay, PanelLeftClose, Plus, UsersRound, X, type LucideIcon } from "lucide-react";
 import { AIVirtualClassBanner, lessonJapaneseText, type VirtualFocus } from "@/components/class/ai-virtual-class";
+import { ClassDashboard, DashboardHeading, useClassView, type ClassDashboardData } from "@/components/class/class-dashboard";
 import { AIVirtualRoom, type VirtualLesson } from "@/components/class/ai-virtual-room";
 import { CollectZone } from "@/components/collect/collect-provider";
 import { ChatDockContext, type ChatDockMode } from "@/components/class/sensei-chat";
@@ -29,8 +30,11 @@ import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 const k = (key: string) => key as I18nKey;
 const ROADMAP_KEY = "manabi.class.roadmapHidden";
 
-/** Tombol Back standar: kembali ke halaman sebelumnya (riwayat router), atau ke rute induk bila dibuka langsung. */
-export function ClassBackButton({ fallback }: { fallback: string }) {
+/**
+ * Tombol Back standar: kembali ke halaman sebelumnya (riwayat router), atau ke rute induk bila dibuka langsung.
+ * onBack = tujuan khusus (dari isi kelas kembali ke dashboard kelas).
+ */
+export function ClassBackButton({ fallback, onBack }: { fallback: string; onBack?: () => void }) {
   const { t } = useI18n();
   const router = useRouter();
   return (
@@ -39,6 +43,7 @@ export function ClassBackButton({ fallback }: { fallback: string }) {
       className="mcl-back"
       data-testid="class-back"
       onClick={() => {
+        if (onBack) return onBack();
         const sameOrigin = typeof document !== "undefined" && document.referrer.startsWith(window.location.origin);
         if (window.history.length > 1 && sameOrigin) router.back();
         else router.push(fallback);
@@ -92,6 +97,7 @@ export function ClassShell({
   virtualClass = true,
   virtualLesson = null,
   explain = null,
+  dashboard = null,
 }: {
   backFallback: string;
   crumbs: { label: string; href?: string }[];
@@ -118,8 +124,13 @@ export function ClassShell({
   virtualLesson?: VirtualLesson | null;
   /** Materi yang sedang dibuka untuk video pembahasan マナビ先生 (docs/60). Wajib diisi setiap halaman kelas baru. */
   explain?: ExplainTarget | null;
+  /** Data dashboard kelas (docs/69). Bila diisi, kelas dibuka lewat dashboard Smart Classroom dulu. */
+  dashboard?: ClassDashboardData | null;
 }) {
   const { t } = useI18n();
+  const router = useRouter();
+  const { view, openClass, openDashboard } = useClassView();
+  const onDashboard = !!dashboard && view === "dashboard";
   const [hidden, setHidden] = useState(false);
   const [openTool, setOpenTool] = useState<ClassTool["id"] | null>(null);
   const [chatOpen, setChatOpen] = useState(false);
@@ -140,6 +151,30 @@ export function ClassShell({
     if (virtual) setHidden(roadmapBefore.current);
     setVirtual(null);
   };
+  // Dari dashboard: buka isi kelas dulu, lalu ruang Smart Classroom dibuka setelah materinya terpasang di halaman.
+  const pendingFocus = useRef<VirtualFocus | null>(null);
+  const cameFromDashboard = useRef(false);
+  const enterFromDashboard = (focus: VirtualFocus | null) => {
+    exitVirtual();
+    pendingFocus.current = focus;
+    cameFromDashboard.current = true;
+    openClass(dashboard?.enterParams);
+  };
+  useEffect(() => {
+    if (onDashboard || !pendingFocus.current) return;
+    const focus = pendingFocus.current;
+    pendingFocus.current = null;
+    enterVirtual(focus);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- hanya saat berpindah dari dashboard ke isi kelas
+  }, [onDashboard]);
+  const backToDashboard = () => {
+    exitVirtual();
+    if (cameFromDashboard.current) {
+      cameFromDashboard.current = false;
+      router.back();
+    } else openDashboard();
+  };
+  const leaveRoom = () => (dashboard && cameFromDashboard.current ? backToDashboard() : exitVirtual());
   const pickTab = (id: string) => {
     exitVirtual();
     onTab(id);
@@ -204,10 +239,17 @@ export function ClassShell({
   const active = tools.find((x) => x.id === openTool && x.id !== "chat") ?? null;
   const toolIcon: Record<ClassTool["id"], LucideIcon> = { participants: UsersRound, chat: UsersRound, materials: FileText, assignments: ClipboardList };
 
+  const addMaterial = canAddMaterial && (
+    <Link href={explain?.keys[0] ? `${addMaterialHref}&explain=${encodeURIComponent(explain.keys[0])}` : addMaterialHref} className="mcl-outline-btn" data-testid="class-add-material">
+      <Plus className="size-4" aria-hidden />
+      {t(k("classShell.addMaterial"))}
+    </Link>
+  );
+
   return (
     <div className="mcl-scope" data-testid="class-shell">
       <div className="mcl-crumbs">
-        <ClassBackButton fallback={backFallback} />
+        <ClassBackButton fallback={backFallback} onBack={dashboard && !onDashboard ? backToDashboard : undefined} />
         <nav aria-label="Breadcrumb" className="mcl-crumb-list">
           {crumbs.map((c, i) => (
             <span key={c.label} className="contents">
@@ -220,8 +262,18 @@ export function ClassShell({
             </span>
           ))}
         </nav>
+        {onDashboard && (
+          <div className="cdb-crumb-actions">
+            <button type="button" className="mcl-outline-btn" onClick={() => enterFromDashboard(null)} data-testid="dash-open-class">
+              <ListTree className="size-4" aria-hidden />
+              {t(k("classDash.openClass"))}
+            </button>
+            {addMaterial}
+          </div>
+        )}
       </div>
 
+      {onDashboard ? <DashboardHeading /> : (
       <section className="mcl-heading">
         <div className="min-w-0">
           <p className="mcl-eyebrow">{eyebrow}</p>
@@ -244,16 +296,17 @@ export function ClassShell({
         </div>
         )}
       </section>
+      )}
 
-      {virtualClass && (
-        <AIVirtualClassBanner open={!!virtual} onEnter={enterVirtual} onExit={exitVirtual} />
+      {virtualClass && !onDashboard && (
+        <AIVirtualClassBanner open={!!virtual} onEnter={enterVirtual} onExit={leaveRoom} />
       )}
 
       <section
-        className={`mcl-workspace${hidden || !roadmap ? " is-roadmap-hidden" : ""}${chatOpen && chatTool ? ` has-chat is-chat-${chatMode}` : ""}`}
+        className={`mcl-workspace${hidden || !roadmap || onDashboard ? " is-roadmap-hidden" : ""}${onDashboard ? " is-dashboard" : ""}${chatOpen && chatTool ? ` has-chat is-chat-${chatMode}` : ""}`}
         data-testid="class-workspace"
       >
-        {!hidden && roadmap && (
+        {!hidden && roadmap && !onDashboard && (
           <aside className="mcl-card mcl-roadmap" data-testid="class-roadmap" aria-label={t(k("classShell.roadmap"))}>
             <div className="mcl-roadmap-head">
               <h3>{t(k("classShell.roadmap"))}</h3>
@@ -268,6 +321,7 @@ export function ClassShell({
           </aside>
         )}
 
+        {onDashboard ? <ClassDashboard data={dashboard} onEnter={(focus) => enterFromDashboard(focus ?? "board")} /> : (
         <section className="mcl-card mcl-lesson">
           <div className="mcl-toolbar">
             {hidden && roadmap && (
@@ -305,12 +359,7 @@ export function ClassShell({
                 </button>
               )}
             </div>
-            {canAddMaterial && (
-              <Link href={explain?.keys[0] ? `${addMaterialHref}&explain=${encodeURIComponent(explain.keys[0])}` : addMaterialHref} className="mcl-outline-btn" data-testid="class-add-material">
-                <Plus className="size-4" aria-hidden />
-                {t(k("classShell.addMaterial"))}
-              </Link>
-            )}
+            {addMaterial}
           </div>
           <CollectZone source={{ module: collectModule, label: title }}>
             {virtual ? (
@@ -323,7 +372,7 @@ export function ClassShell({
                   progress={progress}
                   materialsNode={tools.find((x) => x.id === "materials")?.content ?? null}
                   onPractice={tabs.some((x) => x.id === "practice") ? () => pickTab("practice") : null}
-                  onExit={exitVirtual}
+                  onExit={leaveRoom}
                   explain={explain}
                 />
               </div>
@@ -338,6 +387,7 @@ export function ClassShell({
             {t(k("classShell.collectHint"))}
           </p>
         </section>
+        )}
 
         {chatOpen && chatTool && (narrow || chatMode === "full") && (
           <div className="mcl-backdrop mcl-chat-backdrop" onClick={closeChat} aria-hidden />
@@ -363,7 +413,7 @@ export function ClassShell({
         </aside>
       </section>
 
-      {footer}
+      {!onDashboard && footer}
 
       {active && (
         <Layer>

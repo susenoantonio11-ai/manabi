@@ -31,7 +31,7 @@ await Promise.all([1728, 1440, 768, 390].map(async (width) => {
         await page.goto(`${B}/course`);
         await page.waitForSelector(".manabi-course");
         await page.evaluate((p) => window.next.router.push(p), path);
-        await page.waitForURL((u) => u.pathname === path);
+        await page.waitForURL((u) => decodeURI(u.pathname) === path);
       }
       await page.waitForFunction(() => (document.querySelector("main")?.innerText.trim().length ?? 0) > 40);
       const m = await page.evaluate(() => {

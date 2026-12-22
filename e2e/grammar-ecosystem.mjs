@@ -36,6 +36,7 @@ ok((await page.locator("[data-testid=grammar-plan] a").getAttribute("href")) ===
 // Learning
 await page.click("[data-testid=grammar-open-learning]");
 await page.waitForURL(`**/grammar/learn?level=${LEVEL}`);
+await page.click("[data-testid=dash-open-class]"); // dari dashboard kelas (docs/69) ke isi kelas
 await page.waitForSelector("[data-testid=grammar-lesson]");
 ok(await page.locator("[data-testid=class-shell] [data-testid=class-back]").isVisible(), "Back ada");
 const first = await page.locator("[data-testid=grammar-pattern]").innerText();
@@ -68,14 +69,14 @@ await page.waitForSelector("[data-testid=class-chat-panel]");
 ok(true, "chat terbuka setelah ikon Chat diklik");
 
 // Practice
-await page.goto(`${B}/grammar/practice?level=${LEVEL}`);
+await page.goto(`${B}/grammar/practice?level=${LEVEL}&view=class`);
 await page.waitForSelector("[data-testid=dokkai-option], [data-testid=grammar-practice-empty]");
 if (await page.locator("[data-testid=dokkai-option]").count()) {
   await page.locator("[data-testid=dokkai-option]").first().click();
   await page.waitForSelector("[data-testid=dokkai-feedback]");
   ok(true, "jawaban dinilai mesin sesi latihan + umpan balik");
 } else ok(true, "tidak ada materi 文法: status kosong jujur");
-await page.goto(`${B}/grammar/practice?level=jft`);
+await page.goto(`${B}/grammar/practice?level=jft&view=class`);
 await page.waitForSelector("[data-testid=dokkai-option], [data-testid=grammar-practice-empty]");
 ok(true, "kategori JFT terbuka");
 

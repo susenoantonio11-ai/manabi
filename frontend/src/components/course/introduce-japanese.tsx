@@ -14,7 +14,9 @@ import { MANABI_SENSEI } from "@/lib/brand-assets";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Bookmark, BookmarkCheck, Check, ChevronLeft, ChevronRight, CircleCheck, Clock3, FileText, LayoutList, Lock, PlayCircle, RotateCcw, Target } from "lucide-react";
+import type { ClassDashboardData } from "@/components/class/class-dashboard";
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
+import type { VirtualLesson } from "@/components/class/ai-virtual-room";
 import { SenseiChat } from "@/components/class/sensei-chat";
 import { SlideReader } from "@/components/class/slide-reader";
 import { StrokeOrder } from "@/components/cards/stroke-order";
@@ -26,8 +28,11 @@ import { learningCatalogSchema, type LearningCatalog } from "@/lib/question-bank
 import { HIRAGANA_LESSONS, INTRO_MODULES, INTRO_TOTAL_LESSONS, findLesson, type ClassLesson, type Kana } from "@/lib/intro-curriculum";
 
 const k = (key: string) => key as I18nKey;
-type Progress = { done: string[]; review: string[]; bookmark: string[] };
-const EMPTY: Progress = { done: [], review: [], bookmark: [] };
+type Quiz = { score: number; total: number; at: number };
+/** doneAt dan quiz (nilai latihan terakhir per pertemuan) mengisi Riwayat Belajar di dashboard kelas. */
+type Progress = { done: string[]; review: string[]; bookmark: string[]; doneAt: Record<string, number>; quiz: Record<string, Quiz> };
+type ProgressList = "done" | "review" | "bookmark";
+const EMPTY: Progress = { done: [], review: [], bookmark: [], doneAt: {}, quiz: {} };
 
 function useLocalProgress(userId: string | undefined) {
   const key = `manabi.intro.progress.${userId ?? "guest"}`;
@@ -44,12 +49,10 @@ function useLocalProgress(userId: string | undefined) {
     setState({ key, p });
   }, [key]);
   const p = state.key === key ? state.p : EMPTY;
-  const toggle = useCallback(
-    (field: keyof Progress, id: string) => {
+  const update = useCallback(
+    (fn: (p: Progress) => Progress) => {
       setState((s) => {
-        const cur = s.key === key ? s.p : EMPTY;
-        const list = cur[field].includes(id) ? cur[field].filter((x) => x !== id) : [...cur[field], id];
-        const next = { ...cur, [field]: list };
+        const next = fn(s.key === key ? s.p : EMPTY);
         try {
           window.localStorage.setItem(key, JSON.stringify(next));
         } catch {
@@ -60,7 +63,25 @@ function useLocalProgress(userId: string | undefined) {
     },
     [key],
   );
-  return { p, toggle };
+  const toggle = useCallback(
+    (field: ProgressList, id: string) =>
+      update((cur) => {
+        const on = !cur[field].includes(id);
+        const next = { ...cur, [field]: on ? [...cur[field], id] : cur[field].filter((x) => x !== id) };
+        if (field === "done") {
+          next.doneAt = { ...cur.doneAt };
+          if (on) next.doneAt[id] = Date.now();
+          else delete next.doneAt[id];
+        }
+        return next;
+      }),
+    [update],
+  );
+  const saveQuiz = useCallback(
+    (id: string, score: number, total: number) => update((cur) => ({ ...cur, quiz: { ...cur.quiz, [id]: { score, total, at: Date.now() } } })),
+    [update],
+  );
+  return { p, toggle, saveQuiz };
 }
 
 export function IntroduceJapanese() {
@@ -71,7 +92,7 @@ export function IntroduceJapanese() {
   const params = useSearchParams();
   const { module, lesson } = findLesson(params.get("lesson"));
   const tab = params.get("tab") ?? "class";
-  const { p, toggle } = useLocalProgress(user?.id);
+  const { p, toggle, saveQuiz } = useLocalProgress(user?.id);
   /** Modul roadmap yang dibuka/ditutup (default: hanya modul yang sedang dipelajari). */
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const isAdmin = user?.role === "admin";
@@ -210,7 +231,7 @@ export function IntroduceJapanese() {
     { id: "class", label: "Class", content: <LessonClass lesson={lesson} progress={p} toggle={toggle} locale={locale} /> },
     { id: "slide", label: "Slide", content: <LessonSlides lesson={lesson} locale={locale} /> },
     { id: "material", label: t(k("classShell.materials")), content: materials },
-    { id: "practice", label: t(k("intro.practiceTab")), content: <LessonQuiz key={lesson.id} lesson={lesson} /> },
+    { id: "practice", label: t(k("intro.practiceTab")), content: <LessonQuiz key={lesson.id} lesson={lesson} onFinish={(score, total) => saveQuiz(lesson.id, score, total)} /> },
   ];
 
   const stats = (
@@ -234,8 +255,53 @@ export function IntroduceJapanese() {
     </section>
   );
 
+  // Dashboard: pertemuan di URL, atau pertemuan pertama yang belum selesai.
+  const next = params.get("lesson") ? lesson : (HIRAGANA_LESSONS.find((l) => !p.done.includes(l.id)) ?? lesson);
+  const dashModule = INTRO_MODULES.find((m) => m.lessons.includes(next)) ?? module;
+  const allLessons = INTRO_MODULES.flatMap((m) => m.lessons);
+  const dashboard: ClassDashboardData = {
+    level: "0",
+    module: `${t(k("intro.module"), { n: String(dashModule.number).padStart(2, "0") })}: ${t(k(`intro.modules.${dashModule.key}`))}`,
+    meeting: `${t(k("intro.meeting"), { n: next.number })} (${next.range})`,
+    moduleCount: { done: dashModule.lessons.filter((l) => p.done.includes(l.id)).length, total: dashModule.lessons.length, unit: "meeting" },
+    summary: { done: allLessons.filter((l) => p.done.includes(l.id)).length, total: allLessons.length, unit: "meeting" },
+    history: allLessons
+      .filter((l) => p.done.includes(l.id) || p.quiz[l.id])
+      .map((l) => ({
+        id: l.id,
+        title: `${t(k("intro.meeting"), { n: l.number })}: ${t(k("intro.lessonTitle"), { range: l.range })}`,
+        done: p.done.includes(l.id),
+        at: Math.max(p.doneAt[l.id] ?? 0, p.quiz[l.id]?.at ?? 0) || null,
+        minutes: null,
+        score: p.quiz[l.id] ? Math.round((p.quiz[l.id].score / p.quiz[l.id].total) * 100) : null,
+        href: `${pathname}?view=class&lesson=${l.id}`,
+      }))
+      .sort((a, b) => (b.at ?? 0) - (a.at ?? 0)),
+    enterParams: { lesson: next.id },
+  };
+
+  // Papan Smartboard: huruf pertemuan ini dan contoh katanya, dari kurikulum yang sama dengan tab Class.
+  const virtualLesson: VirtualLesson = {
+    title: `Hiragana ${lesson.range}`,
+    board: {
+      heading: lesson.range,
+      meaning: lessonTitle,
+      // Baris huruf dulu, lalu contoh katanya
+      examples: [
+        ...lesson.rows.map((r) => ({ ja: r.map((x) => x.kana).join("　"), tr: r.map((x) => x.romaji).join(" · ") })),
+        ...lesson.examples.map((w) => ({ ja: w.word, tr: `${w.romaji}: ${meaning(w, locale)}` })),
+      ],
+    },
+    objectives: [t(k("intro.cando1"), { range: lesson.range }), t(k("intro.cando2")), t(k("intro.cando3"))],
+    materials: [],
+    practice: <LessonQuiz key={lesson.id} lesson={lesson} onFinish={(score, total) => saveQuiz(lesson.id, score, total)} />,
+    context: `Introduce to Japanese · Hiragana ${lesson.range}`,
+  };
+
   return (
     <ClassShell
+      dashboard={dashboard}
+      virtualLesson={virtualLesson}
       explain={{ keys: [introLessonKey(lesson.id)] }}
       backFallback="/course"
       crumbs={[{ label: "Course", href: "/course" }, { label: "Introduce to Japanese" }]}
@@ -265,7 +331,7 @@ function meaning(w: { id: string; en: string }, locale: string) {
   return locale === "id" ? w.id : w.en;
 }
 
-function LessonClass({ lesson, progress, toggle, locale }: { lesson: ClassLesson; progress: Progress; toggle: (f: keyof Progress, id: string) => void; locale: string }) {
+function LessonClass({ lesson, progress, toggle, locale }: { lesson: ClassLesson; progress: Progress; toggle: (f: ProgressList, id: string) => void; locale: string }) {
   const { t } = useI18n();
   const [selected, setSelected] = useState<Kana>(lesson.rows[0][0]);
   const sel = lesson.rows.flat().some((x) => x.kana === selected.kana) ? selected : lesson.rows[0][0];
@@ -409,7 +475,7 @@ function buildQuiz(lesson: ClassLesson) {
 }
 
 /** Latihan cepat: kenali romaji dari huruf pertemuan ini (pilihan ganda, diacak di perangkat). */
-function LessonQuiz({ lesson }: { lesson: ClassLesson }) {
+function LessonQuiz({ lesson, onFinish }: { lesson: ClassLesson; onFinish: (score: number, total: number) => void }) {
   const { t } = useI18n();
   // Soal dan pilihan diacak sekali saat latihan dimulai (initializer state, bukan saat render)
   const [order, setOrder] = useState(() => buildQuiz(lesson));
@@ -472,7 +538,8 @@ function LessonQuiz({ lesson }: { lesson: ClassLesson }) {
           className="mcl-primary-btn"
           onClick={() => {
             setPicked(null);
-            setN((x) => x + 1);
+            if (n + 1 === order.length) onFinish(score, order.length);
+            setN(n + 1);
           }}
           data-testid="quiz-next"
         >

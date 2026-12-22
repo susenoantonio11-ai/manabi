@@ -125,6 +125,23 @@ export const sessionBriefSchema = z.object({
 });
 export type SessionBrief = z.infer<typeof sessionBriefSchema>;
 
+/** Riwayat latihan satu kelas (GET /practice/class-history). */
+export const classHistorySchema = z.object({
+  items: z.array(
+    z.object({
+      id: z.string(),
+      title: z.string(),
+      status: z.string(),
+      last_at: z.string(),
+      answered: z.number(),
+      total: z.number(),
+      minutes: z.number().nullable(),
+      score_pct: z.number().nullable(),
+    }),
+  ),
+  average_pct: z.number().nullable(),
+});
+
 export const sessionItemSchema = z.object({
   position: z.number(),
   question_id: z.string(),

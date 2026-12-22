@@ -24,6 +24,7 @@ import {
   RotateCcw,
   Settings2,
 } from "lucide-react";
+import { useClassHistory, type ClassDashboardData } from "@/components/class/class-dashboard";
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
 import { SenseiChat } from "@/components/class/sensei-chat";
 import { SlideReader } from "@/components/class/slide-reader";
@@ -746,8 +747,25 @@ export function DokkaiClass() {
     { id: "practice", label: t(k("intro.practiceTab")), content: practiceTab },
   ];
 
+  const { history, average, historyError } = useClassHistory(level ? "reading" : null, level);
+  const dashboard: ClassDashboardData = {
+    level: lvl || null,
+    jlpt: !isJft,
+    module: group ? t(k("dokkai.passageN"), { n: group.index }) : null,
+    meeting: item ? t(k("classDash.questionN"), { n: item.position }) : null,
+    moduleCount: loading
+      ? null
+      : { done: group?.items.filter((x) => x.answer?.selected_option_id).length ?? 0, total: group?.items.length ?? 0, unit: "question" },
+    summary: loading ? null : { done: answered, total, unit: "question" },
+    history,
+    historyError,
+    average,
+    planKinds: ["reading"],
+  };
+
   return (
     <ClassShell
+      dashboard={dashboard}
       explain={item ? { keys: [`question:${item.question_id}`], locked: !item.answer } : null}
       backFallback="/practice/reading"
       crumbs={[

@@ -47,8 +47,8 @@ export function lessonJapaneseText(root: HTMLElement | null): string {
   return lines.join("\n");
 }
 
-/** Kartu banner Smart Classroom di atas area kelas. */
-export function AIVirtualClassBanner({ open, onEnter, onExit }: { open: boolean; onEnter: (focus?: VirtualFocus) => void; onExit: () => void }) {
+/** Tiga tombol fitur + tombol masuk/keluar. Dipakai banner di halaman kelas dan strip di dashboard kelas. */
+export function SmartClassroomActions({ open = false, onEnter, onExit }: { open?: boolean; onEnter: (focus?: VirtualFocus) => void; onExit?: () => void }) {
   const { t } = useI18n();
   const features: { id: VirtualFocus; icon: typeof PenLine; label: string }[] = [
     { id: "board", icon: PencilLine, label: t(k("virtualClass.board")) },
@@ -56,14 +56,7 @@ export function AIVirtualClassBanner({ open, onEnter, onExit }: { open: boolean;
     { id: "practice", icon: ClipboardCheck, label: t(k("virtualClass.practice")) },
   ];
   return (
-    <section className="avc-banner" aria-labelledby="avc-banner-title" data-testid="virtual-class-banner">
-      <div className="avc-banner-text">
-        <h3 id="avc-banner-title">
-          <MonitorPlay className="avc-title-icon" aria-hidden />
-          {SMART_CLASSROOM}
-        </h3>
-        <p>{t(k("virtualClass.bannerText"))}</p>
-      </div>
+    <>
       <ul className="avc-features">
         {features.map(({ id, icon: Icon, label }) => (
           <li key={id}>
@@ -86,6 +79,23 @@ export function AIVirtualClassBanner({ open, onEnter, onExit }: { open: boolean;
           <ArrowRight className="size-5" aria-hidden />
         </button>
       )}
+    </>
+  );
+}
+
+/** Kartu banner Smart Classroom di atas area kelas. */
+export function AIVirtualClassBanner({ open, onEnter, onExit }: { open: boolean; onEnter: (focus?: VirtualFocus) => void; onExit: () => void }) {
+  const { t } = useI18n();
+  return (
+    <section className="avc-banner" aria-labelledby="avc-banner-title" data-testid="virtual-class-banner">
+      <div className="avc-banner-text">
+        <h3 id="avc-banner-title">
+          <MonitorPlay className="avc-title-icon" aria-hidden />
+          {SMART_CLASSROOM}
+        </h3>
+        <p>{t(k("virtualClass.bannerText"))}</p>
+      </div>
+      <SmartClassroomActions open={open} onEnter={onEnter} onExit={onExit} />
     </section>
   );
 }

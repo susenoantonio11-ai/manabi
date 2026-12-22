@@ -21,10 +21,10 @@ const page = await ctx.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
 await page.goto(`${B}/login`);
-await page.fill("#email", EMAIL);
+await page.fill("#identifier", EMAIL);
 await page.fill("#password", PASSWORD);
 await page.click("button[type=submit]");
-await page.waitForURL((u) => u.pathname === "/");
+await page.waitForURL((u) => u.pathname !== "/login");
 const shot = async (name) => SHOTS && page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true });
 
 // Hub
@@ -54,6 +54,7 @@ await page.waitForSelector("[data-testid=choukai-workspace]");
 await shot("library-d");
 await page.click("[data-testid=choukai-class-link]");
 await page.waitForURL("**/practice/choukai/learning/class?material=*");
+await page.click("[data-testid=dash-open-class]"); // dari dashboard kelas (docs/69) ke isi kelas
 
 // Kelas Choukai Learning
 await page.waitForSelector("[data-testid=choukai-learn-lesson]");
@@ -106,7 +107,7 @@ await page.waitForSelector("[data-testid=class-chat-panel]");
 ok(true, "chat terbuka setelah ikon Chat diklik");
 
 // Practice
-await page.goto(`${B}/practice/choukai/practice?level=${LEVEL}`);
+await page.goto(`${B}/practice/choukai/practice?level=${LEVEL}&view=class`);
 await page.waitForSelector("[data-testid=dokkai-option], [data-testid=choukai-practice-empty]");
 if (await page.locator("[data-testid=dokkai-option]").count()) {
   ok(await page.locator("[data-testid=choukai-practice-audio]").isVisible(), "audio soal di atas pilihan jawaban");
@@ -119,7 +120,7 @@ if (await page.locator("[data-testid=dokkai-option]").count()) {
   await page.waitForSelector("[data-testid=dokkai-feedback]");
   ok(true, "jawaban dinilai mesin sesi latihan + umpan balik");
 } else ok(true, "tidak ada materi 聴解: status kosong jujur");
-await page.goto(`${B}/practice/choukai/practice?level=jft`);
+await page.goto(`${B}/practice/choukai/practice?level=jft&view=class`);
 await page.waitForSelector("[data-testid=dokkai-option], [data-testid=choukai-practice-empty]");
 ok(true, "kategori JFT terbuka (soal nyata atau status kosong jujur)");
 

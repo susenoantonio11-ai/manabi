@@ -16,6 +16,7 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { z } from "zod";
 import {
   BookOpenText,
   ChevronLeft,
@@ -35,6 +36,7 @@ import {
   Timer,
   Volume2,
 } from "lucide-react";
+import { useClassView, type ClassDashboardData } from "@/components/class/class-dashboard";
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
 import { RoadmapSource } from "@/components/class/roadmap-source";
 import { SenseiChat } from "@/components/class/sensei-chat";
@@ -43,6 +45,7 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { ApiError, api } from "@/lib/api";
 import { MANABI_SENSEI } from "@/lib/brand-assets";
 import {
+  attemptSummarySchema,
   CHOUKAI_ADMIN,
   choiceText,
   clock,
@@ -50,6 +53,7 @@ import {
   learningViewSchema,
   OPTION_LABELS,
   questionLabel,
+  type AttemptSummary,
   type LearningQuestion,
   type LearningView,
 } from "@/lib/choukai-schemas";
@@ -800,8 +804,36 @@ export function ChoukaiLearnClass() {
     { id: "practice", label: t("intro.practiceTab"), content: practiceTab },
   ];
 
+  const { view: classView } = useClassView();
+  const attempts = useExamAttempts(classView === "dashboard" ? materialId : null);
+  const inMondai = q ? questions.filter((x) => x.mondai_number === q.mondai_number) : [];
+  const noData = !!loadError || (!!catalog && !materialId);
+  const dashboard: ClassDashboardData = {
+    level: lvl || (catalog ? "–" : null),
+    jlpt: true,
+    module: q ? `Mondai ${q.mondai_number}` : null,
+    meeting: q ? questionLabel(q) : null,
+    minutes: meta?.total_duration ? minutesOf(meta.total_duration) : null,
+    moduleCount: data || noData ? { done: inMondai.filter((x) => answers[x.id] != null).length, total: inMondai.length, unit: "question" } : null,
+    summary: data || noData ? { done: answered, total, unit: "question" } : null,
+    history: noData
+      ? []
+      : (attempts?.items.map((a) => ({
+          id: a.id,
+          title: `${a.mode === "exam" ? "Exam Mode" : "Choukai Learning"} (${a.answered}/${a.total_questions})`,
+          done: true,
+          at: a.submitted_at,
+          minutes: null,
+          score: a.accuracy == null ? null : Math.round(a.accuracy * 100),
+          href: a.mode === "exam" ? `/practice/choukai/${a.exam_id}/exam` : `${pathname}?view=class&material=${a.exam_id}`,
+        })) ?? null),
+    historyError: attempts?.error,
+    planKinds: ["listening"],
+  };
+
   return (
     <ClassShell
+      dashboard={dashboard}
       explain={q ? { keys: [`choukai:${q.id}`], locked: session.answers[q.id] == null } : null}
       backFallback={listHref}
       crumbs={
@@ -850,4 +882,20 @@ export function ChoukaiLearnClass() {
       collectModule="practice"
     />
   );
+}
+
+/** Sesi Learning/Exam Mode paket ini yang sudah selesai, untuk Riwayat Belajar di dashboard. null = memuat. */
+function useExamAttempts(examId: string | null) {
+  const [state, setState] = useState<{ id: string; items: AttemptSummary[]; error: boolean } | null>(null);
+  useEffect(() => {
+    if (!examId) return;
+    let alive = true;
+    api(`/choukai/exams/${examId}/attempts`, z.array(attemptSummarySchema))
+      .then((items) => alive && setState({ id: examId, items, error: false }))
+      .catch(() => alive && setState({ id: examId, items: [], error: true }));
+    return () => {
+      alive = false;
+    };
+  }, [examId]);
+  return state?.id === examId ? state : null;
 }

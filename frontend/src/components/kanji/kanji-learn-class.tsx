@@ -32,6 +32,7 @@ import {
   RotateCcw,
   Volume2,
 } from "lucide-react";
+import { useClassHistory, useClassView, type ClassDashboardData } from "@/components/class/class-dashboard";
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
 import { SenseiChat } from "@/components/class/sensei-chat";
 import { SlideReader } from "@/components/class/slide-reader";
@@ -161,6 +162,7 @@ export function KanjiLearnClass() {
     return max ? 1 : null;
   }, [list, urlModule, charParam, urlLevel, last]);
   // Kanji di luar daftar N5-N1 tidak ada di modul mana pun: buka halaman detailnya, bukan modul lain tanpa penjelasan.
+  const { view } = useClassView();
   const outside = !!list && !!charParam && !list.modules.some((x) => x.chars.includes(charParam));
   useEffect(() => {
     if (outside && charParam) router.replace(`/library/kanji/${encodeURIComponent(charParam)}`);
@@ -175,7 +177,7 @@ export function KanjiLearnClass() {
       if (el && body) body.scrollTop += el.getBoundingClientRect().top - body.getBoundingClientRect().top - 8;
     }, 50);
     return () => window.clearTimeout(id);
-  }, [moduleNo, list]);
+  }, [moduleNo, list, view]);
 
   const mod = useKanjiModule(moduleNo);
   const m = mod?.data ?? null;
@@ -808,8 +810,26 @@ export function KanjiLearnClass() {
     { id: "practice", label: t(k("intro.practiceTab")), content: practiceTab },
   ];
 
+  // Satu pertemuan = 10 kanji, selesai bila semuanya dikuasai. Riwayat = latihan kanji level ini yang tersimpan di server.
+  const { history, average, historyError } = useClassHistory("kanji", m ? levelOfModule : null);
+  const meetingsDone = Array.from({ length: meetings }, (_, i) => items.slice(i * MEETING_SIZE, (i + 1) * MEETING_SIZE)).filter((x) => x.every(isDone)).length;
+  const dashboard: ClassDashboardData = {
+    level: lvl || null,
+    jlpt: true,
+    module: moduleNo ? t(k("kanjiEco.moduleN"), { n: pad(moduleNo) }) : null,
+    meeting: current ? `${t(k("kanjiEco.meetingN"), { n: meeting })}: ${current.character}` : null,
+    moduleCount: m ? { done: meetingsDone, total: meetings, unit: "meeting" } : null,
+    summary: m ? { done: mastered, total: items.length, unit: "kanji" } : null,
+    history,
+    historyError,
+    average,
+    planKinds: ["kanji"],
+    enterParams: moduleNo && current ? { module: String(moduleNo), char: current.character } : undefined,
+  };
+
   return (
     <ClassShell
+      dashboard={dashboard}
       explain={d ? { keys: [`kanji:${d.character}`] } : null}
       backFallback="/kanji"
       crumbs={[

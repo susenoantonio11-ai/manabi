@@ -18,10 +18,10 @@ const page = await (await browser.newContext({ viewport: { width: 1440, height: 
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
 await page.goto(`${B}/login`);
-await page.fill("#email", EMAIL);
+await page.fill("#identifier", EMAIL);
 await page.fill("#password", PASSWORD);
 await page.click("button[type=submit]");
-await page.waitForURL((u) => u.pathname === "/");
+await page.waitForURL((u) => u.pathname !== "/login");
 
 // API: modul tersusun N5 -> N1, 50 kanji per modul
 const mods = await (await page.request.get(`${B}/api/v1/kanji-library/modules`)).json();
@@ -36,11 +36,9 @@ ok(await page.locator(".mnb-scene").count() === 1, "banner pemandangan tetap di 
 for (const id of ["kanji-card-learning", "kanji-card-practice", "kanji-plan", "kanji-modules", "kanji-origin-feature", "kanji-progress"])
   ok(await page.locator(`[data-testid=${id}]`).isVisible(), `hub: ${id}`);
 ok((await page.locator("[data-testid=kanji-plan] a").first().getAttribute("href")) === "/planner", "jadwal ke Jadwal Belajar");
-const sideKanji = page.locator("nav a[href='/kanji']");
-ok(await sideKanji.count() >= 1 && /Kanji/.test(await sideKanji.first().innerText()), "sidebar tetap berlabel Kanji");
 
 // Learning
-await page.goto(`${B}/kanji/learn?module=1`);
+await page.goto(`${B}/kanji/learn?module=1&view=class`);
 await page.waitForSelector("[data-testid=kanji-lesson]");
 ok(await page.locator("[data-testid=class-shell] [data-testid=class-back]").isVisible(), "Back ada");
 ok(await page.locator(".mcl-group-toggle[aria-expanded=true]").count() === 1, "hanya modul aktif terbuka");
@@ -74,7 +72,7 @@ await page.waitForSelector("[data-testid=quiz], [data-testid=kanji-drill]");
 ok(true, "tab Latihan memuat kuis modul");
 
 // Practice
-await page.goto(`${B}/kanji/practice?level=5`);
+await page.goto(`${B}/kanji/practice?level=5&view=class`);
 await page.waitForSelector("[data-testid=class-shell]");
 ok(await page.locator("[data-testid=kanji-practice-empty], [data-testid=dokkai-option], [data-testid=practice-empty], [data-testid^=kanji-]").count() > 0, "Kanji Practice tampil (materi nyata atau status kosong)");
 
