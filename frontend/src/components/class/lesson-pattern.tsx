@@ -4,7 +4,7 @@
  * Pola kalimat yang belum ada di daftar (docs/70): guru mengetik polanya, AI mengisi materi sesuai perintah atau guru mengisi
  * sendiri, lalu pola itu disimpan dan langsung terpilih untuk naskah AI dan video HeyGen. Khusus admin (/admin/explainers/patterns).
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { z } from "zod";
 import { AlertTriangle, Loader2, PenLine, Plus, Save, Sparkles, Trash2, X } from "lucide-react";
 import { api } from "@/lib/api";
@@ -12,6 +12,8 @@ import { grammarDetailSchema, grammarItemSchema, type GrammarItem } from "@/lib/
 
 type Tx = (key: string, vars?: Record<string, string | number>) => string;
 export type PatternProgram = "jlpt" | "jft";
+/** Menyelesaikan pola yang masih ditulis sebelum tombol lain memakainya. null = tidak ada pola yang sedang ditulis. */
+export type PatternResolve = () => Promise<string | null>;
 
 const TEXTS = ["reading", "romaji", "category", "meaning_id", "meaning_en", "explanation_id", "explanation_en", "formation", "connections", "usage_notes", "nuance", "formality", "common_mistakes", "exam_tips"] as const;
 const text = z.string().nullish().transform((v) => v ?? "");
@@ -35,7 +37,7 @@ const FIELDS: { id: "meaning_id" | "meaning_en" | "formation" | "explanation_id"
 const bare = (s: string) => s.normalize("NFKC").replace(/[~～〜\s]/g, "").toLowerCase();
 const fail = (e: unknown, other: string) => (e instanceof Error && e.message ? e.message : other);
 
-export function LessonPattern({ program, level, selected, onSaved, onDeleted, tx, id }: { program: PatternProgram; level: number; /** Pola yang sedang dipilih di daftar. */ selected: GrammarItem | null; onSaved: (key: string, level: number) => void; onDeleted: () => void; tx: Tx; id: string }) {
+export function LessonPattern({ program, level, selected, onSaved, onDeleted, register, video = false, tx, id }: { program: PatternProgram; level: number; /** Pola yang sedang dipilih di daftar. */ selected: GrammarItem | null; onSaved: (key: string, level: number) => void; onDeleted: () => void; register: (id: string, resolve: PatternResolve | null) => void; /** Kartu HeyGen: materinya sudah ada di video, jadi semua isian opsional. */ video?: boolean; tx: Tx; id: string }) {
   const px = (key: string, vars?: Record<string, string | number>) => tx(`newPattern.${key}`, vars);
   const [pattern, setPattern] = useState("");
   const [request, setRequest] = useState("");
@@ -60,15 +62,16 @@ export function LessonPattern({ program, level, selected, onSaved, onDeleted, tx
     }
   };
   /** Pola yang sudah ada langsung dipilih, tanpa memanggil AI. */
-  const known = async () => {
+  const known = async (): Promise<string | null> => {
     const same = (await api(`/grammar?q=${encodeURIComponent(pattern.trim())}`, z.array(grammarItemSchema))).find((g) => !g.owned && bare(g.pattern) === bare(pattern));
-    if (!same) return false;
+    if (!same) return null;
     if (program === "jft" && !same.in_jft) await api("/admin/explainers/patterns", savedSchema, { method: "POST", body: { program, jlpt_level: same.jlpt_level, pattern: same.pattern } });
     setNote(px("exists", { p: same.pattern, n: same.jlpt_level }));
     setPattern("");
     onSaved(`grammar:${same.id}`, same.jlpt_level);
-    return true;
+    return `grammar:${same.id}`;
   };
+  const blank = () => setForm({ draft: { ...EMPTY, pattern: pattern.trim(), similar: [], examples: [{ ja: "", id: "", en: "" }] }, ai: [], edit: null });
   const suggest = () =>
     run("ai", async () => {
       if (await known()) return;
@@ -78,7 +81,25 @@ export function LessonPattern({ program, level, selected, onSaved, onDeleted, tx
   const manual = () =>
     run("edit", async () => {
       if (await known()) return;
-      setForm({ draft: { ...EMPTY, pattern: pattern.trim(), similar: [], examples: [{ ja: "", id: "", en: "" }] }, ai: [], edit: null });
+      blank();
+    });
+  /** AI hanya mengisi kolom yang masih kosong, tulisan guru tidak diubah. */
+  const complete = () =>
+    run("ai", async () => {
+      if (!form) return;
+      const d = await api("/admin/explainers/patterns/suggest", suggestSchema, { method: "POST", body: { pattern: form.draft.pattern, jlpt_level: level, request: request.trim() } });
+      const added = TEXTS.filter((f) => !form.draft[f].trim() && d.draft[f]);
+      const noExample = !form.draft.examples.some((e) => e.ja.trim());
+      setForm({
+        ...form,
+        draft: {
+          ...form.draft,
+          ...Object.fromEntries(added.map((f) => [f, d.draft[f]])),
+          examples: noExample ? d.draft.examples : form.draft.examples,
+          similar: form.draft.similar.length ? form.draft.similar : d.draft.similar,
+        },
+        ai: [...new Set([...form.ai, ...d.ai_fields.filter((f) => (added as string[]).includes(f) || (f === "examples" && noExample))])],
+      });
     });
   const edit = () =>
     run("edit", async () => {
@@ -87,17 +108,41 @@ export function LessonPattern({ program, level, selected, onSaved, onDeleted, tx
       setSure(false);
       setForm({ draft: draftSchema.parse(d), ai: Object.entries(d.field_origin).filter(([, o]) => o === "ai_generated").map(([f]) => f), edit: editable.id });
     });
-  const save = () =>
-    run("save", async () => {
-      if (!form) return;
-      const body = { ...form.draft, examples: form.draft.examples.filter((e) => e.ja.trim()), program, jlpt_level: level, ai_fields: form.ai };
-      const d = await api(form.edit ? `/admin/explainers/patterns/${form.edit}` : "/admin/explainers/patterns", savedSchema, { method: form.edit ? "PUT" : "POST", body });
-      setForm(null);
-      setPattern("");
-      setRequest("");
-      setNote(px("saved", { p: d.item.pattern }));
-      onSaved(d.key, d.item.jlpt_level);
-    });
+  const store = async (): Promise<string> => {
+    if (!form) throw new Error(px("needMeaning"));
+    if (!form.draft.meaning_id.trim() && (!video || form.edit)) {
+      document.querySelector<HTMLElement>(`[data-testid=${id}-form-meaning_id]`)?.focus();
+      throw new Error(px("needMeaning"));
+    }
+    const body = { ...form.draft, examples: form.draft.examples.filter((e) => e.ja.trim()), program, jlpt_level: level, ai_fields: form.ai };
+    return send(form.edit ? `/admin/explainers/patterns/${form.edit}` : "/admin/explainers/patterns", form.edit ? "PUT" : "POST", { ...body, from_video: video });
+  };
+  const send = async (path: string, method: "PUT" | "POST", body: Record<string, unknown>): Promise<string> => {
+    const d = await api(path, savedSchema, { method, body });
+    setForm(null);
+    setPattern("");
+    setRequest("");
+    setNote(px(d.item.meaning_id ? "saved" : "savedEmpty", { p: d.item.pattern }));
+    onSaved(d.key, d.item.jlpt_level);
+    return d.key;
+  };
+  const save = () => run("save", async () => void (await store()));
+  const resolve: PatternResolve = async () => {
+    if (form && !form.edit) {
+      setError(null);
+      return store();
+    }
+    if (form || !pattern.trim()) return null;
+    const key = await known();
+    if (key) return key;
+    if (video) return send("/admin/explainers/patterns", "POST", { pattern: pattern.trim(), program, jlpt_level: level, from_video: true });
+    blank();
+    throw new Error(px("needMeaning"));
+  };
+  useEffect(() => {
+    register(id, resolve);
+    return () => register(id, null);
+  });
   const remove = () =>
     run("delete", async () => {
       if (!form?.edit) return;
@@ -110,7 +155,6 @@ export function LessonPattern({ program, level, selected, onSaved, onDeleted, tx
   const patch = (p: Partial<Draft>) => setForm((f) => f && { ...f, draft: { ...f.draft, ...p }, ai: f.ai.filter((x) => !(x in p)) });
   const example = (i: number, p: Partial<Draft["examples"][number]>) => form && patch({ examples: form.draft.examples.map((e, j) => (j === i ? { ...e, ...p } : e)) });
   const spin = <Loader2 className="size-4 animate-spin" aria-hidden />;
-  const ready = form && form.draft.pattern.trim() && form.draft.meaning_id.trim() && form.draft.examples.some((e) => e.ja.trim());
 
   return (
     <div className="exn mam-field is-wide" data-testid={`${id}-new`}>
@@ -122,13 +166,13 @@ export function LessonPattern({ program, level, selected, onSaved, onDeleted, tx
           </label>
           {pattern.trim() && (
             <>
+              <p className="mam-hint">{px(video ? "whereVideo" : "where", { program: program.toUpperCase(), n: level })}</p>
               <label className="mam-field">
                 <span>{px("request")}</span>
                 <textarea rows={2} maxLength={1000} value={request} placeholder={px("requestPlaceholder")} onChange={(e) => setRequest(e.target.value)} data-testid={`${id}-new-request`} />
               </label>
-              <p className="mam-hint">{px("where", { program: program.toUpperCase(), n: level })}</p>
               <div className="exs-actions">
-                <button type="button" className="mam-btn is-primary" onClick={suggest} disabled={!!busy} data-testid={`${id}-new-ai`}>
+                <button type="button" className={`mam-btn${video ? "" : " is-primary"}`} onClick={suggest} disabled={!!busy} data-testid={`${id}-new-ai`}>
                   {busy === "ai" ? spin : <Sparkles className="size-4" aria-hidden />} {px(busy === "ai" ? "writing" : "ai")}
                 </button>
                 <button type="button" className="mam-btn" onClick={manual} disabled={!!busy} data-testid={`${id}-new-manual`}>
@@ -151,11 +195,11 @@ export function LessonPattern({ program, level, selected, onSaved, onDeleted, tx
               {program.toUpperCase()} · N{level}
             </small>
           </p>
-          <p className="mam-hint">{px(form.ai.length ? "checkAi" : "check")}</p>
+          <p className="mam-hint">{px(form.ai.length ? "checkAi" : video && !form.edit ? "checkVideo" : "check")}</p>
           {FIELDS.map((f) => (
             <label key={f.id} className="mam-field">
               <span>
-                {px(`fields.${f.id}`)} {f.need && <i>*</i>}
+                {px(`fields.${f.id}`)} {f.need && (!video || form.edit) && <i>*</i>}
               </span>
               <textarea rows={f.rows} maxLength={f.rows > 1 ? 4000 : 600} value={form.draft[f.id]} onChange={(e) => patch({ [f.id]: e.target.value })} data-testid={`${id}-form-${f.id}`} />
             </label>
@@ -175,8 +219,11 @@ export function LessonPattern({ program, level, selected, onSaved, onDeleted, tx
             <Plus className="size-4" aria-hidden /> {px("addExample")}
           </button>
           <div className="exs-actions">
-            <button type="button" className="dk-btn" onClick={save} disabled={!ready || !!busy} data-testid={`${id}-form-save`}>
+            <button type="button" className="dk-btn" onClick={save} disabled={!!busy} data-testid={`${id}-form-save`}>
               {busy === "save" ? spin : <Save className="size-4" aria-hidden />} {px(form.edit ? "update" : "save")}
+            </button>
+            <button type="button" className="mam-btn" onClick={complete} disabled={!!busy} data-testid={`${id}-form-ai`}>
+              {busy === "ai" ? spin : <Sparkles className="size-4" aria-hidden />} {px(busy === "ai" ? "writing" : "complete")}
             </button>
             <button type="button" className="mam-btn" onClick={() => setForm(null)} disabled={!!busy}>
               <X className="size-4" aria-hidden /> {px("cancel")}

@@ -5610,6 +5610,15 @@
         "started": "Versi perbaikan sedang dibuat. Video lama tidak berubah sampai versi baru Anda setujui.",
         "working": "Memperbaiki kalimat di video, {n}%. Halaman ini boleh ditutup, prosesnya tetap berjalan.",
         "label": "{n} kalimat diperbaiki"
+      },
+      "pickFile": "Pilih berkas videonya dulu.",
+      "material": {
+        "auto": "Materi pola ini diisi AI dari ucapan video. Periksa dulu, karena siswa melihatnya setelah video disetujui.",
+        "filling": "Papan sudah terisi dari ucapan video. AI sedang mengisi arti, rumus, dan contoh untuk halaman kelas.",
+        "empty": "Papan sudah terisi dari ucapan video, tetapi arti, rumus, dan contoh untuk halaman kelas masih kosong. Video tetap bisa disetujui.",
+        "fill": "Isi dari ucapan video",
+        "open": "Buka materi pola",
+        "filled": "Materi pola terisi dari ucapan video. Periksa isinya sebelum menyetujui."
       }
     },
     "program": "Program",
@@ -5630,7 +5639,7 @@
       "exists": "Pola {p} sudah ada di N{n}, jadi langsung dipilih.",
       "saved": "Pola {p} tersimpan dan sudah dipilih. Sekarang buat naskahnya.",
       "checkAi": "Materi ini ditulis AI. Periksa arti, rumus, dan contohnya, karena siswa akan melihatnya setelah disimpan.",
-      "check": "Isi arti dan minimal satu contoh. Siswa akan melihatnya setelah disimpan.",
+      "check": "Isi arti dalam bahasa Indonesia. Contoh dan penjelasan boleh kosong. Siswa akan melihatnya setelah disimpan.",
       "fields": {
         "meaning_id": "Arti (Indonesia)",
         "meaning_en": "Arti (Inggris)",
@@ -5646,7 +5655,13 @@
       "addExample": "Tambah contoh",
       "save": "Simpan dan pakai pola ini",
       "update": "Simpan perubahan materi",
-      "cancel": "Batal"
-    }
+      "cancel": "Batal",
+      "needMeaning": "Isi arti pola dalam bahasa Indonesia dulu, atau tekan Isi yang kosong dengan AI. Setelah itu tekan tombolnya lagi.",
+      "complete": "Isi yang kosong dengan AI",
+      "savedEmpty": "Pola {p} tersimpan dan sudah dipilih. Materinya akan diisi dari ucapan video.",
+      "whereVideo": "Cukup sampai di sini. Pilih berkas videonya, lalu tekan Unggah video. Pola disimpan di program {program}, level N{n}, dan materinya diisi otomatis dari ucapan video. Isian lain di bawah ini opsional.",
+      "checkVideo": "Semua kolom ini opsional. Yang kosong diisi otomatis dari ucapan video."
+    },
+    "pickFirst": "Pilih materinya dulu, atau tulis pola barunya."
   }
 }

@@ -108,6 +108,9 @@ class VideoAdminOut(VideoOut):
     stale: bool
     parent_id: uuid.UUID | None
     fixes: list[dict]
+    # Pola yang dibuat saat mengunggah: empty = belum terisi, auto = diisi AI dari ucapan video. None = materinya sudah diperiksa
+    material: Literal["empty", "auto"] | None = None
+    material_program: Literal["jlpt", "jft"] = "jlpt"
     created_at: datetime
 
 
