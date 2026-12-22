@@ -1,4 +1,4 @@
-// E2E Smart Exam Room (docs/71): dashboard, Quick Exam, empat jenis ujian, hasil, tamu, redirect halaman lama, container.
+// E2E Smart Exam Room (docs/72): dashboard, Quick Exam, empat jenis ujian, hasil, tamu, redirect halaman lama, container.
 // Butuh akun admin lokal dan AI_PROVIDER=mock. BASE_URL, E2E_EMAIL, E2E_PASSWORD, OUT opsional.
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";

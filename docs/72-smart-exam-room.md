@@ -1,4 +1,4 @@
-# 71. Smart Exam Room (Exam Simulation)
+# 72. Smart Exam Room (Exam Simulation)
 
 Permintaan user 2026-12-22: halaman landing Exam Simulation baru sesuai mockup "Smart Exam Room Dashboard", kartu
 "Take a Simulation Exam" memakai gambar user, dan semua halaman Mock Exam Center dan Exam Class lama dihapus.

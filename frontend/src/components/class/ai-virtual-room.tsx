@@ -22,7 +22,7 @@
  * - Progres dari data kelas (ClassShell progress dan status pola), catatan tersimpan di perangkat.
  */
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   BookOpen,
   Clapperboard,
@@ -97,7 +97,13 @@ export type VirtualLesson = {
   counts?: { done: number; learning: number; todo: number };
   /** Konteks singkat untuk AI tutor. */
   context: string;
+  /** Pertanyaan tombol "Sensei, jelaskan". Kosong = kalimat umum untuk pola atau teks papan. */
+  explainPrompt?: string;
+  /** Papan interaktif khusus kelas ini (mis. Kanji, docs/71), tampil pertama di Smartboard. Suara hanya saat siswa menekan tombol. */
+  live?: { label: string; node: ReactNode };
 };
+/** Suara ruang kelas untuk papan interaktif (lesson.live). */
+export const BoardSoundContext = createContext<{ canSpeak: boolean; speak: (text: string) => void }>({ canSpeak: false, speak: () => undefined });
 
 type AvatarState = "idle" | "listening" | "thinking" | "speaking" | "offline";
 type Line = { who: "sensei" | "you"; text: string; at: string };
@@ -162,7 +168,8 @@ export function AIVirtualRoom({
   const { t, locale } = useI18n();
   const rootRef = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<MainTab>(focus === "practice" ? "practice" : "board");
-  const [boardMode, setBoardMode] = useState<"lesson" | "draw">("lesson");
+  const [pickedMode, setBoardMode] = useState<"live" | "lesson" | "draw" | null>(null);
+  const boardMode = pickedMode ?? (lesson?.live ? "live" : "lesson");
   const [side, setSide] = useState<SideTab>("team");
   const [panelOpen, setPanelOpen] = useState(true);
   const [avatar, setAvatar] = useState<AvatarState>("idle");
@@ -324,9 +331,9 @@ export function AIVirtualRoom({
   const explainBoard = () => {
     setSide("team"); // penjelasannya muncul sebagai tulisan di Team Sensei
     void ask(
-      lesson?.board
+      lesson?.explainPrompt ?? (lesson?.board
         ? t(k("virtualClass.explainPrompt"), { p: lesson.board.heading })
-        : t(k("virtualClass.explainPromptText"), { p: pages[at]?.text || lessonText.split("\n").slice(0, 4).join(" / ") }),
+        : t(k("virtualClass.explainPromptText"), { p: pages[at]?.text || lessonText.split("\n").slice(0, 4).join(" / ") })),
       false,
       true,
     );
@@ -441,6 +448,11 @@ export function AIVirtualRoom({
     <section className="avr-board" aria-label={t(k("virtualClass.tabBoard"))} data-testid="virtual-chalkboard">
       <div className="avr-board-bar">
         <div className="avc-seg" role="tablist" aria-label={t(k("virtualClass.tabBoard"))}>
+          {lesson?.live && (
+            <button type="button" role="tab" aria-selected={boardMode === "live"} onClick={() => setBoardMode("live")} data-testid="virtual-board-live">
+              {lesson.live.label}
+            </button>
+          )}
           <button type="button" role="tab" aria-selected={boardMode === "lesson"} onClick={() => setBoardMode("lesson")} data-testid="virtual-board-lesson">
             {t(k("virtualClass.modeLesson"))}
           </button>
@@ -449,9 +461,11 @@ export function AIVirtualRoom({
           </button>
         </div>
         <div className="avr-board-actions">
-          <button type="button" className="avc-chip" onClick={readBoard} disabled={!canSpeak} data-testid="virtual-read-board">
-            <Volume2 className="size-4" aria-hidden /> {t(k("virtualClass.readBoard"))}
-          </button>
+          {boardMode !== "live" && (
+            <button type="button" className="avc-chip" onClick={readBoard} disabled={!canSpeak} data-testid="virtual-read-board">
+              <Volume2 className="size-4" aria-hidden /> {t(k("virtualClass.readBoard"))}
+            </button>
+          )}
           <button type="button" className="avc-chip" onClick={explainBoard} disabled={aiOff || tutor.sending} data-testid="virtual-explain-board">
             <Sparkles className="size-4" aria-hidden /> {t(k("virtualClass.explainBoard"))}
           </button>
@@ -459,6 +473,18 @@ export function AIVirtualRoom({
       </div>
       {boardMode === "draw" ? (
         <FreeBoard />
+      ) : boardMode === "live" && lesson?.live ? (
+        <BoardSoundContext.Provider
+          value={{
+            canSpeak,
+            speak: (text) => {
+              voiceRef.current?.unlock();
+              void speak(text, "ja-JP");
+            },
+          }}
+        >
+          {lesson.live.node}
+        </BoardSoundContext.Provider>
       ) : pages.length ? (
         <SmartBoard
           pages={pages}
@@ -813,7 +839,7 @@ export function AIVirtualRoom({
             className={tab === "board" && boardMode === "draw" ? "is-on" : ""}
             onClick={() => {
               setTab("board");
-              setBoardMode((m) => (m === "draw" ? "lesson" : "draw"));
+              setBoardMode(boardMode === "draw" ? null : "draw");
             }}
           >
             <PencilLine className="size-5" aria-hidden />

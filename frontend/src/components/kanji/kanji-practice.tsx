@@ -26,7 +26,7 @@ import { tNow, useI18n } from "@/lib/i18n/auth-i18n";
 
 export type PracticeMode = "flashcard" | "quiz" | "writing";
 
-async function sendReview(char: string, grade: Grade, mode: "flashcard" | "meaning" | "reading" | "writing") {
+export async function sendReview(char: string, grade: Grade, mode: "flashcard" | "meaning" | "reading" | "writing") {
   const r = await api(`/kanji-library/kanji/${encodeURIComponent(char)}/review`, reviewOutSchema, { method: "POST", body: { grade, mode } });
   notifyKanjiChanged();
   return r;

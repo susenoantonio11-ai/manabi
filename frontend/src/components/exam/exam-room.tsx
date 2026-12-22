@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Smart Exam Room (/exam), halaman Exam Simulation (mockup dan kit user 2026-12-22, docs/71). Menggantikan Exam Class dan
+ * Smart Exam Room (/exam), halaman Exam Simulation (mockup dan kit user 2026-12-22, docs/72). Menggantikan Exam Class dan
  * Mock Exam Center lama. Terbuka untuk tamu seperti landing page; memulai ujian tetap butuh login dan program aktif.
  * Tab: Dashboard, Exam List, Mock Exam (persiapan 4 jenis ujian), Question Bank (admin), Exam Results, Analytics, Exam Settings.
  */

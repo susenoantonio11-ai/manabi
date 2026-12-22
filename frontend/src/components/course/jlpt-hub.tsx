@@ -57,7 +57,7 @@ function moduleHref(key: string, level: number) {
     case "vocabulary":
       return `/library/vocabulary?tab=jlpt&level=${level}`;
     case "kanji":
-      return `/kanji?level=${level}`;
+      return `/kanji/learn?level=${level}`;
     case "grammar":
       return `/grammar?level=${level}`;
     case "reading":

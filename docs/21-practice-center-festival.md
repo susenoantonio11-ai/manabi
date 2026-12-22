@@ -1,6 +1,6 @@
 # Practice Center MANABI (tema gion-festival)
 
-> Tampilan di dokumen ini sudah diganti oleh [docs/71](71-smart-exam-room.md) (2026-12-22).
+> Tampilan di dokumen ini sudah diganti oleh [docs/72](72-smart-exam-room.md) (2026-12-22).
 
 Redesign `/practice` sesuai mockup "MANABI Practice Center Festival Dashboard" dari antonio. Hanya frontend.
 Database, endpoint backend, auth, routing dan alur sesi latihan tidak diubah.

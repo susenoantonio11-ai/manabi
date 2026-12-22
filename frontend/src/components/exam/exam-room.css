@@ -1,4 +1,4 @@
-/* Smart Exam Room (/exam, docs/71). Token .mcl-*; lebar halaman hanya dari .manabi-main (docs/63).
+/* Smart Exam Room (/exam, docs/72). Token .mcl-*; lebar halaman hanya dari .manabi-main (docs/63).
    Semua teks hitam, merah hanya aksen: ikon, latar tombol, garis. */
 .exr { --exr-green: #15803d; --exr-blue-soft: #e3eeff; --exr-green-soft: #e2f5e9; --exr-purple-soft: #f1e8ff; --exr-shadow: 0 4px 14px rgb(17 24 39 / 0.06); grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 .dark .exr { --exr-blue-soft: rgb(59 130 246 / 0.22); --exr-green-soft: rgb(34 197 94 / 0.2); --exr-purple-soft: rgb(168 85 247 / 0.22); }
