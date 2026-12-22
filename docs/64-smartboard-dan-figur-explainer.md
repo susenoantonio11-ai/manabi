@@ -5,6 +5,7 @@ Keputusan user 2026-12-22, berlaku di semua halaman kelas. Dokumen ini mengalahk
 | Bagian | Aturan |
 | --- | --- |
 | Tombol masuk dan keluar | "Masuk Smart Classroom" dan "Keluar Smart Classroom" (EN: Enter / Leave Smart Classroom) |
+| Kepala ruang | Tanpa lambang dan tagline MANABI (user 2026-12-22 17:51 WIB). Satu baris: garis merah + "Smart Classroom", judul materi, timer, status AI dan video, Pengaturan, Keluar. Tab aktif hijau penuh |
 | Tab pertama | "Smartboard" di semua bahasa, dulu Whiteboard / Papan Tulis |
 | Avatar kimono di kiri | Dihapus bersama asetnya. Status mikrofon, sumber suara, dan tombol Hentikan pindah ke baris tipis di atas papan, hanya tampil saat dipakai |
 | "Sensei, jelaskan" di Smartboard | Jawaban hanya tulisan di Team Sensei. Pertanyaan tertulis di tab ini juga tidak dibacakan. "Bacakan papan" dan pertanyaan lewat mikrofon tetap bersuara karena diminta siswa |

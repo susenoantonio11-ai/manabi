@@ -4861,9 +4861,9 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .avr { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; min-width: 0; padding: 0.9rem; border: 1px solid #f0e2dc; border-radius: 16px; background: linear-gradient(180deg, #fffaf7 0%, #fff 60%); scroll-margin-top: 6rem; }
 .avr.is-full { position: fixed; inset: 0; z-index: 80; overflow: auto; border-radius: 0; background: #fff; }
 .avr-head { display: flex; align-items: center; gap: 0.9rem 1.25rem; flex-wrap: wrap; padding-bottom: 0.8rem; border-bottom: 1px solid var(--mcl-line); }
-.avr-brand { display: flex; align-items: center; gap: 0.75rem; }
-.avr-brand-sub { padding-left: 0.75rem; border-left: 1px solid var(--mcl-line); font-size: 0.82rem; font-weight: 700; letter-spacing: 0.02em; color: var(--manabi-ink); }
-.avr-title { flex: 1 1 14rem; min-width: 0; margin: 0; font-size: 1.15rem; font-weight: 800; color: var(--manabi-ink); }
+/* Kepala ruang (acuan docs/design/sensei-presenter/acuan-explainer.jpg): tanpa lambang dan tagline, satu baris */
+.avr-name { padding-left: 1.1rem; border-left: 2px solid var(--mcl-red); font-size: 1rem; font-weight: 700; line-height: 2.1rem; white-space: nowrap; color: var(--manabi-ink); }
+.avr-title { flex: 1 1 12rem; min-width: 0; margin: 0; font-size: 1.35rem; font-weight: 800; color: var(--manabi-ink); }
 .avr-status { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
 .avr-chip { display: inline-flex; align-items: center; gap: 0.35rem; height: 2.1rem; padding: 0 0.75rem; border: 1px solid var(--mcl-line); border-radius: 999px; background: var(--mcl-paper); font-size: 0.76rem; font-weight: 600; color: var(--manabi-ink); white-space: nowrap; }
 .avr-chip.is-on svg { color: #1f8a4c; }
@@ -4877,8 +4877,8 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .avr-tabs { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.5rem; }
 .avr-tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; height: 2.5rem; padding: 0 0.6rem; border: 1px solid var(--mcl-line); border-radius: 12px; background: var(--mcl-paper); color: var(--manabi-ink); font-size: 0.8rem; font-weight: 600; white-space: nowrap; }
 .avr-tabs button svg { color: var(--mcl-red); flex: none; }
-.avr-tabs button.is-active { border-color: #1f5f46; background: #eaf4ee; box-shadow: inset 0 -3px 0 #1f5f46; font-weight: 700; }
-.avr-tabs button.is-active svg { color: #1f5f46; }
+.avr-tabs button.is-active { border-color: #0f6b43; background: #0f6b43; color: #fff !important; font-weight: 700; }
+.avr-tabs button.is-active svg { color: #fff; }
 .avr-stage { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; grid-template-areas: "main side"; gap: 0.9rem; align-items: stretch; }
 .avr-wave { display: inline-flex; align-items: center; gap: 2px; width: 1.1rem; height: 1rem; flex: none; }
 .avr-wave i { width: 3px; height: 40%; border-radius: 2px; background: var(--mcl-red); animation: avr-wave 0.9s ease-in-out infinite; }
@@ -4986,9 +4986,6 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 }
 @media (max-width: 760px) {
   .avr { padding: 0.6rem; }
-  .avr-brand { min-width: 0; max-width: 100%; }
-  .avr-brand-sub { display: none; }
-  .avr-brand .manabi-logo { max-width: 100%; }
   .avr-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .avr-tabs button { font-size: 0.72rem; padding: 0 0.3rem; }
   .avr-chalk { min-height: 0; padding: 0.9rem; border-width: 7px; font-size: 0.95rem; }
