@@ -36,12 +36,16 @@ TTS_IMAGE="${TTS_IMAGE:-voicevox/voicevox_engine:cpu-ubuntu24.04-0.26.2}"
 TTS_MEM="${TTS_MEM:-1500m}"
 TTS_CPUS="${TTS_CPUS:-2}"
 TTS_MIN_FREE_GB="${TTS_MIN_FREE_GB:-10}"
+# Suara Indonesia dan Inggris (docs/61): Supertonic 3, image dibangun dari deploy/tts-multi. TTS_MULTI=off mematikannya.
+TTS_MULTI="${TTS_MULTI:-on}"
+TTS_MULTI_MEM="${TTS_MULTI_MEM:-1500m}"
 
 BACKEND="manabi-backend-$SUFFIX"
 FRONTEND="manabi-frontend-$SUFFIX"
 WORKER_API="manabi-worker-api-$SUFFIX"
 WORKER="manabi-worker-$SUFFIX"
 TTS="manabi-tts-$SUFFIX"
+TTS_M="manabi-tts-multi-$SUFFIX"
 LOCK="/run/manabi-deploy-$SUFFIX.lock"
 
 log() { echo "$(date -u +%FT%TZ) [$SUFFIX] $*"; }
@@ -85,7 +89,7 @@ wait_healthy() {
 
 run_backend() {
   docker run -d --name "$BACKEND" --restart unless-stopped --network "$NETWORK" \
-    --env-file "$ENV_DIR/backend.env" -e RUN_MIGRATIONS=false -e "TTS_URL=$(tts_url)" "manabi-backend:$1" >/dev/null
+    --env-file "$ENV_DIR/backend.env" -e RUN_MIGRATIONS=false -e "TTS_URL=$(tts_url)" -e "TTS_MULTI_URL=$(tts_multi_url)" "manabi-backend:$1" >/dev/null
 }
 run_frontend() {
   docker run -d --name "$FRONTEND" --restart unless-stopped --network "$NETWORK" --memory 512m \
@@ -107,6 +111,7 @@ run_worker() {
     --loglevel=INFO --without-gossip --without-mingle >/dev/null
 }
 
+tts_multi_url() { [ "$TTS_MULTI" = off ] || echo "http://$TTS_M:7788"; }
 tts_url() { [ "$TTS_IMAGE" = off ] || echo "http://$TTS:50021"; }
 
 # Pastikan container suara berjalan dengan image yang diminta. Dipanggil tiap siklus timer, murah bila sudah jalan.
@@ -132,6 +137,33 @@ ensure_tts() {
     rm -f "$STATE/tts-failed"
   else
     log "PERINGATAN: $TTS gagal dijalankan"; touch "$STATE/tts-failed"
+  fi
+}
+
+# Sama untuk suara Indonesia/Inggris. Tag image = hash Dockerfile, jadi dibangun ulang hanya bila Dockerfile berubah.
+ensure_tts_multi() {
+  [ "$TTS_MULTI" = off ] && return 0
+  df_file="$SRC/deploy/tts-multi/Dockerfile"
+  [ -f "$df_file" ] || return 0
+  m_image="manabi-tts-multi:$(sha256sum "$df_file" | cut -c1-12)"
+  running=$(docker inspect -f '{{.State.Running}} {{.Config.Image}}' "$TTS_M" 2>/dev/null || true)
+  [ "$running" = "true $m_image" ] && return 0
+  if [ -f "$STATE/tts-multi-failed" ] && [ -n "$(find "$STATE/tts-multi-failed" -mmin -60 2>/dev/null)" ]; then return 0; fi
+  if ! docker image inspect "$m_image" >/dev/null 2>&1; then
+    free_gb=$(df -P -BG "$(docker info -f '{{.DockerRootDir}}' 2>/dev/null || echo /var/lib/docker)" | awk 'NR==2 {gsub("G","",$4); print $4}')
+    if [ "${free_gb:-0}" -lt "$TTS_MIN_FREE_GB" ]; then
+      log "PERINGATAN: disk sisa ${free_gb}G < ${TTS_MIN_FREE_GB}G, suara Indonesia/Inggris tidak dipasang"; touch "$STATE/tts-multi-failed"; return 0
+    fi
+    log "bangun image suara $m_image"
+    docker build -q -t "$m_image" "$SRC/deploy/tts-multi" >/dev/null || { log "PERINGATAN: bangun $m_image gagal"; touch "$STATE/tts-multi-failed"; return 0; }
+  fi
+  log "jalankan $TTS_M ($m_image)"
+  docker rm -f "$TTS_M" >/dev/null 2>&1 || true
+  if docker run -d --name "$TTS_M" --restart unless-stopped --network "$NETWORK" \
+       --memory "$TTS_MULTI_MEM" --cpus "$TTS_CPUS" "$m_image" >/dev/null 2>&1; then
+    rm -f "$STATE/tts-multi-failed"
+  else
+    log "PERINGATAN: $TTS_M gagal dijalankan"; touch "$STATE/tts-multi-failed"
   fi
 }
 
@@ -228,6 +260,7 @@ case "$cmd" in
   check|deploy)
     for f in backend.env frontend.env; do [ -f "$ENV_DIR/$f" ] || die "$ENV_DIR/$f tidak ada"; done
     ensure_tts || true
+    ensure_tts_multi || true
     git -C "$SRC" fetch -q --depth 20 origin "$BRANCH"
     sha=$(git -C "$SRC" rev-parse FETCH_HEAD); tag=$(printf '%s' "$sha" | cut -c1-12)
     if [ "$cmd" = check ] && [ "$tag" = "$(current)" ]; then exit 0; fi

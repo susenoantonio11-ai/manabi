@@ -92,7 +92,7 @@ ok(true, "adegan berpindah otomatis");
 await s.click("[data-testid=explainer-play]");
 await s.waitForSelector("[data-testid=explainer-player][data-playing=false]");
 await s.click("[data-testid=explainer-lang-id]");
-const total = Number((await s.locator(".exp-count").innerText()).split("/")[1]);
+const total = Number((await s.locator(".exp-count").innerText()).split("/")[1].match(/\d+/)[0]);
 for (let i = 2; i < total; i++) {
   await s.click("[data-testid=explainer-next]");
   await s.waitForTimeout(700);

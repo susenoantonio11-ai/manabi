@@ -80,5 +80,14 @@ Gaya ucapan:
 - Tanpa tanda pisah panjang (em dash), tanpa titik koma, tanpa markdown, tanpa emoji."""
 
 
-def explainer_prompt(mode: str, material: str) -> str:
-    return f"Mode penjelasan: {MODE_GUIDE[mode]}\n\n<material>\n{material}\n</material>"
+_LONG = {5: ("14 sampai 20", 600, 1500), 10: ("26 sampai 36", 1200, 3000)}
+
+
+def explainer_prompt(mode: str, material: str, minutes: int = 3) -> str:
+    guide = MODE_GUIDE[mode]
+    if mode == "deep" and minutes in _LONG:
+        n, words, chars = _LONG[minutes]
+        guide += (f" VIDEO PANJANG, target sekitar {minutes} menit: {n} adegan, total ucapan Indonesia sekitar {words} kata dan "
+                  f"Jepang sekitar {chars} huruf. Ini menggantikan jumlah adegan di atas. Bahas setiap contoh, setiap soal, dan "
+                  "setiap pilihan jawaban di adegan tersendiri. Bila materi tidak cukup, buat lebih pendek, jangan mengulang.")
+    return f"Mode penjelasan: {guide}\n\n<material>\n{material}\n</material>"

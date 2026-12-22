@@ -36,7 +36,9 @@ Pemakaian token tersimpan di kolom `tokens_in` dan `tokens_out`, juga di log `ai
 
 ## Suara
 
-Bagian Jepang dibacakan VOICEVOX (mulut mengikuti bunyi audio), termasuk kata Jepang di tengah penjelasan Indonesia/Inggris. Penjelasan Indonesia dan Inggris memakai suara browser. Perangkat tanpa suara bahasa itu tetap menampilkan teks dan UI menyebutkannya. Audio tidak disimpan ke S3 karena VOICEVOX berjalan di server sendiri tanpa token.
+Sejak 2026-12-22 semua bahasa dibacakan suara server, satu file per adegan dan disimpan di object storage. Lihat `docs/61-suara-sensei.md`.
+
+Lama satu video paling banyak 10 menit. Mode Mendalam bisa dibuat sekitar 3, 5, atau 10 menit di Add Material, dan naskah yang lebih dari 10 menit tidak bisa disetujui.
 
 ## Batasan
 

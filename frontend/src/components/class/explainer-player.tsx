@@ -5,14 +5,14 @@
  *
  * Bukan file video: naskah yang sudah disetujui diputar langsung di browser, sehingga siswa bebas memilih bahasa
  * pengantar (Indonesia, 日本語, English) dan mode penjelasan (Cepat, Langkah demi langkah, Mendalam), tanpa token AI.
- * Suara: bagian Jepang = VOICEVOX di server (mulut mengikuti bunyi audio), bagian Indonesia/Inggris = suara browser.
- * Perangkat tanpa suara bahasa itu tetap menampilkan teks, dan UI mengatakannya.
+ * Suara: satu file audio per adegan dari server (docs/61): Jepang = VOICEVOX, Indonesia/Inggris = Supertonic 3. Adegan
+ * berikutnya diunduh lebih awal. Suara browser hanya cadangan, dan bila itu pun tidak ada teks tetap berjalan.
  */
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
-import { Captions, CaptionsOff, Lock, Maximize2, Minimize2, MonitorPlay, Pause, Play, RotateCcw, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react";
+import { Captions, CaptionsOff, Loader2, Lock, Maximize2, Minimize2, MonitorPlay, Pause, Play, RotateCcw, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react";
 import { ExplainerBoard, Ruby } from "@/components/class/explainer-board";
 import { api } from "@/lib/api";
-import { EXPLAIN_LANGS, EXPLAIN_MODES, explainerListSchema, speechParts, type ExplainLang, type ExplainMode, type Explainer, type ExplainTarget } from "@/lib/explainers";
+import { EXPLAIN_LANGS, EXPLAIN_MODES, clock, estimateSeconds, explainerListSchema, sceneAudioUrl, speechParts, type ExplainLang, type ExplainMode, type Explainer, type ExplainTarget } from "@/lib/explainers";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import type { SenseiVoice, ServerVoice } from "@/lib/sensei-voice";
 import { speechSupported } from "@/lib/speech";
@@ -52,8 +52,11 @@ function useDeviceVoice(prefix: string) {
 export type PlayerVoice = {
   voiceRef: RefObject<SenseiVoice | null>;
   serverReady: boolean;
+  /** Bahasa yang dibacakan suara server. */
+  languages: string[];
   voice: ServerVoice;
   credit: string | null;
+  multiCredit: string | null;
   onSpeaking: (on: boolean) => void;
 };
 
@@ -92,7 +95,7 @@ export function ExplainerPanel({ target, sound, full, onFull }: { target: Explai
 
 export function ExplainerPlayer({ scripts, sound, draft = false, full, onFull }: { scripts: Explainer[]; sound: PlayerVoice; /** Pratinjau admin: naskah belum tentu disetujui. */ draft?: boolean; full?: boolean; onFull?: () => void }) {
   const { t, locale } = useI18n();
-  const { voiceRef, serverReady, voice, credit, onSpeaking } = sound;
+  const { voiceRef, serverReady, languages, voice, credit, multiCredit, onSpeaking } = sound;
   const [lang, setLang] = useState<ExplainLang>(locale === "ja" || locale === "en" ? locale : "id");
   const [mode, setMode] = useState<ExplainMode>("quick");
   const [speed, setSpeed] = useState(1);
@@ -103,7 +106,12 @@ export function ExplainerPlayer({ scripts, sound, draft = false, full, onFull }:
   const [playing, setPlaying] = useState(false);
   const [started, setStarted] = useState(false);
   const [ended, setEnded] = useState(false);
+  const [waiting, setWaiting] = useState(false);
+  /** Suara yang benar-benar terdengar terakhir kali. null = belum diputar. */
+  const [heard, setHeard] = useState<"server" | "device" | "none" | null>(null);
   const run = useRef(0);
+  /** Titik jeda: melanjutkan dari detik yang sama, bukan dari awal adegan. */
+  const paused = useRef<{ url: string; at: number } | null>(null);
   const script = scripts.find((x) => x.mode === mode) ?? scripts[0];
   const scene = script.scenes[Math.min(index, script.scenes.length - 1)];
   const speechLang = EXPLAIN_LANGS.find((x) => x.id === lang)!.speech;
@@ -130,6 +138,7 @@ export function ExplainerPlayer({ scripts, sound, draft = false, full, onFull }:
     voiceRef.current?.stop();
     onSpeaking(false);
     setPlaying(false);
+    setWaiting(false);
   }, [voiceRef, onSpeaking]);
   // Keluar dari tab = suara berhenti
   useEffect(() => {
@@ -142,7 +151,7 @@ export function ExplainerPlayer({ scripts, sound, draft = false, full, onFull }:
     };
   }, [voiceRef, onSpeaking]);
 
-  const play = async (from: number, o: { lang?: ExplainLang; script?: Explainer; speed?: number; mute?: boolean } = {}) => {
+  const play = async (from: number, o: { lang?: ExplainLang; script?: Explainer; speed?: number; mute?: boolean; at?: { url: string; at: number } | null } = {}) => {
     const l = o.lang ?? lang;
     const s = o.script ?? script;
     const rate = o.speed ?? speed;
@@ -156,7 +165,7 @@ export function ExplainerPlayer({ scripts, sound, draft = false, full, onFull }:
     setStarted(true);
     setEnded(false);
     setPlaying(true);
-    const japanese = (i: number) => (s.scenes[i] ? speechParts(s.scenes[i].say[l], l).filter((p) => p.ja).map((p) => p.text) : []);
+    const onServer = serverReady && languages.includes(l);
     const canDevice = (prefix: string) => speechSupported() && window.speechSynthesis.getVoices().some((v) => v.lang.toLowerCase().startsWith(prefix));
     /** Tanpa suara: teks tetap berjalan dengan tempo membaca. */
     const silent = (text: string) =>
@@ -165,28 +174,52 @@ export function ExplainerPlayer({ scripts, sound, draft = false, full, onFull }:
     for (let i = from; i < s.scenes.length; i++) {
       setIndex(i);
       setProgress(0);
-      const parts = speechParts(s.scenes[i].say[l], l);
-      const total = parts.reduce((n, p) => n + p.text.length, 0) || 1;
-      if (serverReady && !quiet) void player?.preload([...japanese(i), ...japanese(i + 1)], { voice, speed: rate });
-      let said = 0;
-      for (const p of parts) {
+      let spoken = false;
+      if (onServer && !quiet && player) {
+        const url = sceneAudioUrl(s, i, l, voice);
+        setWaiting(true);
+        const result = await player.playFile(url, {
+          speed: rate,
+          from: i === from && o.at?.url === url ? o.at.at : 0,
+          onStart: () => {
+            if (!live()) return;
+            setWaiting(false);
+            setHeard("server");
+            onSpeaking(true);
+            const next = [i + 1, i + 2].filter((n) => n < s.scenes.length);
+            void player.preloadFiles(next.map((n) => sceneAudioUrl(s, n, l, voice)));
+          },
+          onProgress: (v) => live() && setProgress(Math.min(0.98, v)),
+        });
         if (!live()) return;
-        setProgress(Math.min(0.98, (said + p.text.length * 0.5) / total));
-        let result: "done" | "stopped" | "failed" = "failed";
-        if (!quiet && player) {
-          onSpeaking(true);
-          if (p.ja && serverReady) result = await player.speakServer([p.text], { voice, speed: rate });
-          if (live() && result === "failed" && canDevice(p.ja ? "ja" : l)) result = await player.speakDevice(p.text, p.ja ? "ja-JP" : speech, rate);
-        }
-        if (!live()) return;
+        setWaiting(false);
         // Dihentikan dari luar (mis. siswa memakai mikrofon atau tombol suara lain di ruang kelas)
         if (result === "stopped") return halt();
-        if (result === "failed") {
-          onSpeaking(false);
-          await silent(p.text);
+        spoken = result === "done";
+      }
+      if (!spoken) {
+        const parts = speechParts(s.scenes[i].say[l], l);
+        const total = parts.reduce((n, p) => n + p.text.length, 0) || 1;
+        let said = 0;
+        for (const p of parts) {
           if (!live()) return;
+          setProgress(Math.min(0.98, (said + p.text.length * 0.5) / total));
+          let result: "done" | "stopped" | "failed" = "failed";
+          if (!quiet && player && canDevice(p.ja ? "ja" : l)) {
+            onSpeaking(true);
+            setHeard("device");
+            result = await player.speakDevice(p.text, p.ja ? "ja-JP" : speech, rate);
+          }
+          if (!live()) return;
+          if (result === "stopped") return halt();
+          if (result === "failed") {
+            onSpeaking(false);
+            if (!quiet) setHeard("none");
+            await silent(p.text);
+            if (!live()) return;
+          }
+          said += p.text.length;
         }
-        said += p.text.length;
       }
       setProgress(1);
       onSpeaking(false);
@@ -197,6 +230,10 @@ export function ExplainerPlayer({ scripts, sound, draft = false, full, onFull }:
     setEnded(true);
   };
 
+  const pause = () => {
+    paused.current = languages.includes(lang) ? { url: sceneAudioUrl(script, index, lang, voice), at: voiceRef.current?.position ?? 0 } : null;
+    halt();
+  };
   const go = (i: number) => {
     const next = Math.max(0, Math.min(script.scenes.length - 1, i));
     if (playing) return void play(next);
@@ -207,6 +244,7 @@ export function ExplainerPlayer({ scripts, sound, draft = false, full, onFull }:
   };
   const pickLang = (l: ExplainLang) => {
     setLang(l);
+    setHeard(null);
     save({ lang: l });
     if (playing) void play(index, { lang: l });
   };
@@ -221,19 +259,21 @@ export function ExplainerPlayer({ scripts, sound, draft = false, full, onFull }:
   };
 
   const say = scene.say[lang];
+  const langLabel = EXPLAIN_LANGS.find((x) => x.id === lang)!.label;
+  const onServer = serverReady && languages.includes(lang);
+  const source = heard ?? (onServer ? "server" : device === false ? "none" : "device");
   const voiceNote =
-    lang === "ja"
-      ? serverReady
-        ? t(k("explainer.voiceJa"), { credit: credit ?? "VOICEVOX" })
-        : t(k("explainer.voiceJaDevice"))
-      : device === false
-        ? t(k("explainer.voiceNone"), { lang: EXPLAIN_LANGS.find((x) => x.id === lang)!.label })
-        : serverReady
-          ? t(k("explainer.voiceMixed"), { credit: credit ?? "VOICEVOX" })
-          : t(k("explainer.voiceDevice"));
+    source === "none"
+      ? t(k("explainer.voiceNone"), { lang: langLabel })
+      : source === "device" || !onServer
+        ? t(k("explainer.voiceDevice"))
+        : lang === "ja"
+          ? t(k("explainer.voiceJa"), { credit: credit ?? "VOICEVOX" })
+          : t(k("explainer.voiceMixed"), { credit: credit ?? "VOICEVOX", multi: multiCredit ?? "Supertonic 3" });
+  const total = clock(estimateSeconds(script.scenes, lang) / speed);
 
   return (
-    <section className="exp" aria-label={t(k("explainer.tab"))} data-testid="explainer-player" data-playing={playing}>
+    <section className="exp" aria-label={t(k("explainer.tab"))} data-testid="explainer-player" data-playing={playing} data-voice={heard ?? ""}>
       <div className="exp-picks">
         <div className="exp-pick">
           <span id="exp-lang">{t(k("explainer.lang"))}</span>
@@ -267,6 +307,11 @@ export function ExplainerPlayer({ scripts, sound, draft = false, full, onFull }:
             <Play className="size-8" aria-hidden />
           </button>
         )}
+        {waiting && (
+          <p className="exp-wait" role="status" data-testid="explainer-waiting">
+            <Loader2 className="size-4 animate-spin" aria-hidden /> {t(k("explainer.preparing"))}
+          </p>
+        )}
       </div>
 
       {cc && (
@@ -282,7 +327,7 @@ export function ExplainerPlayer({ scripts, sound, draft = false, full, onFull }:
         <button
           type="button"
           className="is-main"
-          onClick={() => (playing ? halt() : void play(ended ? 0 : index))}
+          onClick={() => (playing ? pause() : void play(ended ? 0 : index, { at: ended ? null : paused.current }))}
           aria-label={playing ? t(k("explainer.pause")) : ended ? t(k("explainer.replay")) : t(k("explainer.play"))}
           data-testid="explainer-play"
         >
@@ -299,7 +344,7 @@ export function ExplainerPlayer({ scripts, sound, draft = false, full, onFull }:
           ))}
         </div>
         <span className="exp-count">
-          {index + 1} / {script.scenes.length}
+          {index + 1} / {script.scenes.length} <small title={t(k("explainer.length"))}>≈ {total}</small>
         </span>
         <button
           type="button"

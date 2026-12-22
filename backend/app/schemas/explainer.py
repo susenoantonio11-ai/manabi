@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field, field_validator
 from app.ai.explainer import SceneKind
 
 Mode = Literal["quick", "steps", "deep"]
+MAX_SCENES = 40
 KEY_RE = r"^(grammar|question|choukai|kanji|lesson|article):[^\s]{1,140}$"
 
 
@@ -55,6 +56,7 @@ class TargetIn(BaseModel):
 
 class GenerateIn(TargetIn):
     modes: list[Mode] = Field(min_length=1, max_length=3)
+    minutes: Literal[3, 5, 10] = 3  # target lama mode Mendalam
 
     @field_validator("modes")
     @classmethod
@@ -63,7 +65,7 @@ class GenerateIn(TargetIn):
 
 
 class PatchIn(BaseModel):
-    scenes: list[SceneIn] = Field(min_length=1, max_length=20)
+    scenes: list[SceneIn] = Field(min_length=1, max_length=MAX_SCENES)
 
 
 class RejectIn(BaseModel):

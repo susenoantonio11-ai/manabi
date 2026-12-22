@@ -127,7 +127,9 @@ class Settings(BaseSettings):
     # Suara マナビ先生 di Kelas Virtual: mesin TTS Jepang VOICEVOX (CPU, gratis) di jaringan internal VPS.
     # Kosong = fitur suara server mati dan browser kembali ke suara perangkat (Web Speech).
     tts_url: str | None = None                    # mis. http://manabi-tts-prod:50021
-    tts_timeout_seconds: float = 25.0
+    # Suara Indonesia dan Inggris: Supertonic 3 (ONNX, CPU) di container terpisah. Kosong = suara perangkat siswa.
+    tts_multi_url: str | None = None              # mis. http://manabi-tts-multi-prod:7788
+    tts_timeout_seconds: float = 40.0
     tts_max_concurrency: int = 2                  # sintesis paralel per proses backend (CPU VPS terbatas)
 
     @property

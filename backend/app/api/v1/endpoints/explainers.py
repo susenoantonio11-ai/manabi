@@ -1,15 +1,17 @@
 """Video pembahasan マナビ先生 (docs/60). Siswa: hanya membaca naskah approved. Admin: buat, tinjau, setujui."""
 import uuid
-from typing import Annotated
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, BackgroundTasks, Query, Request, Response, status
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Request, Response, status
 
 from app.api.deps import AdminUser, CurrentUser, DbSession
 from app.core.rate_limit import limiter
 from app.schemas.explainer import (
     AdminItem, AdminOut, GenerateIn, PatchIn, PlayerOut, RejectIn, SourceOut, TargetIn,
 )
+from app.models.enums import UserRole
 from app.services import explainer_service as svc
+from app.services import speech, tts
 
 router = APIRouter(prefix="/study/explainers", tags=["explainers"])
 admin_router = APIRouter(prefix="/admin/explainers", tags=["explainers"])
@@ -18,6 +20,20 @@ admin_router = APIRouter(prefix="/admin/explainers", tags=["explainers"])
 @router.get("", response_model=list[PlayerOut])
 def published(user: CurrentUser, db: DbSession, key: Annotated[list[str], Query(min_length=1, max_length=20)]):
     return svc.published(db, [k[:160] for k in key])
+
+
+@router.get("/{eid}/audio/{scene}")
+@limiter.limit("240/minute")
+def scene_audio(request: Request, eid: uuid.UUID, scene: int, user: CurrentUser, db: DbSession,
+                lang: Literal["id", "ja", "en"] = "id", voice: Literal["male", "female"] = "male"):
+    """Suara satu adegan (MP3). Siswa: hanya naskah yang tayang. Dibuat sekali, lalu selalu dari penyimpanan."""
+    text = svc.scene_text(db, eid, scene, lang, admin=user.role == UserRole.ADMIN)
+    db.close()  # sintesis bisa belasan detik, koneksi database jangan ditahan
+    try:
+        data = speech.render(text, lang, voice)
+    except tts.TTSUnavailable as e:
+        raise HTTPException(503, {"code": "tts_unavailable", "message": str(e)}) from e
+    return Response(content=data, media_type="audio/mpeg", headers={"cache-control": "private, max-age=86400"})
 
 
 @admin_router.get("", response_model=list[AdminItem])
@@ -54,6 +70,7 @@ def get_script(eid: uuid.UUID, admin: AdminUser, db: DbSession):
 def edit_script(eid: uuid.UUID, body: PatchIn, admin: AdminUser, db: DbSession):
     x = svc.update(db, admin, eid, body.scenes)
     db.commit()
+    speech.prepare(x.scenes)
     return svc.admin_out(db, admin, x)
 
 
@@ -61,6 +78,7 @@ def edit_script(eid: uuid.UUID, body: PatchIn, admin: AdminUser, db: DbSession):
 def approve(eid: uuid.UUID, admin: AdminUser, db: DbSession):
     x = svc.approve(db, admin, eid)
     db.commit()
+    speech.prepare(x.scenes)  # naskah lama yang disetujui juga punya suara siap pakai
     return svc.admin_out(db, admin, x)
 
 
