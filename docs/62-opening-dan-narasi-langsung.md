@@ -9,6 +9,7 @@ Keputusan user 2026-12-22, permanen.
 - Tidak ditulis AI dan tidak disimpan di naskah, jadi tidak bisa diedit atau terhapus. Di Add Material tampil sebagai kartu terkunci.
 - Salam yang terlanjur ada di dalam naskah lama (ditulis AI atau ditempel tangan) dibuang saat dibaca, supaya tidak terucap dua kali. Prompt v5 melarang AI menulis salam.
 - Audionya satu untuk semua video.
+- 2026-12-23: user mempersingkat opening menjadi 皆さん、こんにちは！マナビ先生です！今日も一緒に日本語を勉強していきましょう。 Penutup tidak berubah. Naskah HeyGen yang belum direkam ikut memakai salam baru, video yang sudah direkam tetap sesuai ucapannya.
 
 ## Menyimpan narasi
 

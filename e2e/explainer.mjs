@@ -47,7 +47,7 @@ let list = await (await admin.request.get(`${B}/api/v1/study/explainers?key=gram
 ok(!list.some((x) => x.status === "review"), "naskah belum disetujui tidak ikut dikirim ke siswa");
 await admin.fill("[data-testid=exs-say-0]", "Halo semua. Hari ini kita belajar satu pola tata bahasa.");
 ok(await admin.locator("[data-testid=exs-approve]").isDisabled(), "tidak bisa disetujui sebelum perubahan disimpan");
-ok((await admin.locator("[data-testid=exs-opening]").innerText()).includes("ようこそ") && (await admin.locator("[data-testid=exs-closing] button").count()) === 0, "opening dan penutup tetap terlihat dan tidak bisa dihapus");
+ok((await admin.locator("[data-testid=exs-opening]").innerText()).includes("一緒に") && (await admin.locator("[data-testid=exs-closing] button").count()) === 0, "opening dan penutup tetap terlihat dan tidak bisa dihapus");
 await admin.click("[data-testid=exs-save]");
 await admin.waitForSelector("[data-testid=exs-audio]");
 await admin.waitForSelector("[data-testid=exs-approve]:not([disabled])");
@@ -87,7 +87,7 @@ for (const l of ["id", "en", "ja"]) {
   await s.click(`[data-testid=explainer-lang-${l}]`);
   ok((await s.getAttribute("[data-testid=explainer-caption]", "lang")) === l, `bahasa ${l} bisa dipilih siswa`);
 }
-ok((await s.getAttribute("[data-testid=explainer-board]", "data-scene")) === "opening" && (await s.locator("[data-testid=explainer-caption]").innerText()).includes("ようこそ"), "video dibuka dengan opening tetap");
+ok((await s.getAttribute("[data-testid=explainer-board]", "data-scene")) === "opening" && (await s.locator("[data-testid=explainer-caption]").innerText()).includes("一緒に"), "video dibuka dengan opening tetap");
 await s.click("[data-testid=explainer-start]");
 await s.waitForSelector("[data-testid=explainer-player][data-playing=true]");
 let mouth = 0;

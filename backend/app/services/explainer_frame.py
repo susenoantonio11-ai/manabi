@@ -8,15 +8,11 @@ from functools import lru_cache
 from app.services import furigana
 
 FIXED = ("opening", "closing")
+# Dipersingkat atas permintaan user 2026-12-23
 OPENING = {
-    "ja": "皆さん、こんにちは！マナビ先生です。今日もマナビ日本語スクールへようこそ。皆さん、マナビ先生が一つ一つ、丁寧に、分かりやすく説明していきます。"
-          "分からないことがあったら、いつでも遠慮なく質問してくださいね。それでは！今日も一緒に日本語を勉強していきましょう。",
-    "id": "Halo semuanya! Saya Manabi Sensei. Selamat datang kembali di Manabi Japanese School. Manabi Sensei akan menjelaskan "
-          "semuanya satu per satu dengan teliti dan mudah dipahami. Kalau ada yang belum jelas, jangan ragu untuk bertanya kapan saja, ya. "
-          "Baik! Hari ini pun mari kita belajar bahasa Jepang bersama.",
-    "en": "Hello, everyone! I am Manabi Sensei. Welcome back to Manabi Japanese School. Manabi Sensei will explain everything "
-          "step by step, carefully and clearly. If anything is unclear, please feel free to ask at any time. "
-          "All right! Let's study Japanese together again today.",
+    "ja": "皆さん、こんにちは！マナビ先生です！今日も一緒に日本語を勉強していきましょう。",
+    "id": "Halo semuanya! Saya Manabi Sensei! Hari ini pun mari kita belajar bahasa Jepang bersama.",
+    "en": "Hello, everyone! I am Manabi Sensei! Let's study Japanese together again today.",
 }
 CLOSING = {
     "ja": "皆さん、今日の授業はここまでです。今日は最後までよく頑張りましたね！また次の授業で会いましょう！今日もありがとうございました。お疲れ様でした！",

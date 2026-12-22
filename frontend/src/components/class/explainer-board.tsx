@@ -101,7 +101,7 @@ export function ExplainerBoard({ source, scene, lang, progress }: { source: Expl
           マナビ日本語スクール
         </span>
         <h3 className="exb-hero" lang="ja">
-          {scene.kind === "opening" ? "ようこそ！" : "お疲れ様でした！"}
+          {scene.kind === "opening" ? "こんにちは！" : "お疲れ様でした！"}
         </h3>
         <p className="exb-level" lang="ja">
           {scene.kind === "opening" ? <Ruby tokens={source.heading_tokens} /> : "また次の授業で会いましょう！"}
