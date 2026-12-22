@@ -118,17 +118,20 @@ export function ExplainerBoard({ source, scene, lang, progress }: { source: Expl
     );
   else if (scene.kind === "pattern") {
     const rows: [string, ReactNode][] = [];
-    if (source.reading) rows.push(["読み", <span key="r" lang="ja">{source.reading}</span>]);
     if (meaning) rows.push(["意味", meaning]);
     if (source.formation) rows.push(["接続", <span key="f" lang="ja">{source.formation}</span>]);
     if (source.kind === "kanji") rows.push(...source.facts.slice(0, 3).map((f): [string, ReactNode] => [f.label, <span key={f.label} lang="ja">{f.text}</span>]));
     if (!rows.length && source.text) rows.push(["本文", <span key="t" lang="ja">{source.text.slice(0, 180)}</span>]);
     body = (
       <>
-        <h3 className="exb-title" lang="ja">
-          <em>
-            <Ruby tokens={source.heading_tokens} />
-          </em>
+        {source.level && (
+          <span className="exb-tag exb-corner" lang="ja">
+            {[source.level, source.kind === "grammar" ? "文法" : source.kind === "kanji" ? "漢字" : ""].filter(Boolean).join(" ")}
+          </span>
+        )}
+        <h3 className="exb-title is-pattern" lang="ja">
+          <Ruby tokens={source.heading_tokens} />
+          {source.reading && <small>{source.reading}</small>}
         </h3>
         <dl className="exb-rows">
           {rows.map(([label, text], i) => (

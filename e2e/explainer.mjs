@@ -1,5 +1,5 @@
 // E2E video pembahasan マナビ先生 (docs/60): admin membuat naskah di Add Material, menyetujui, lalu siswa memutarnya di
-// Kelas Virtual (3 bahasa, 3 mode). Siswa tidak melihat fitur pembuatan dan API admin menolak dengan 403. Tab Pembahasan
+// Smart Classroom (3 bahasa, mode hanya diatur admin, docs/64). Siswa tidak melihat fitur pembuatan dan API admin menolak dengan 403. Tab Pembahasan
 // harus ada di SEMUA halaman kelas. Jalankan backend dengan AI_PROVIDER=mock. SHOTS=<folder> menyimpan tangkapan layar.
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
@@ -53,14 +53,21 @@ await admin.waitForSelector("[data-testid=exs-audio]");
 await admin.waitForSelector("[data-testid=exs-approve]:not([disabled])");
 await admin.click("[data-testid=exs-approve]");
 await admin.waitForSelector("[data-testid=exs-review] [data-status=approved]");
+let lastMode = "";
 for (const x of await (await admin.request.get(`${B}/api/v1/admin/explainers?key=grammar:${g.id}`)).json())
-  if (x.status === "review") ok((await admin.request.post(`${B}/api/v1/admin/explainers/${x.id}/approve`)).ok(), `mode ${x.mode} disetujui`);
+  if (x.status === "review") lastMode = x.mode, ok((await admin.request.post(`${B}/api/v1/admin/explainers/${x.id}/approve`)).ok(), `mode ${x.mode} disetujui`);
 
 // Siswa
 const mail = `siswa-${Date.now()}@example.com`;
 const anon = await (await browser.newContext()).newPage();
 ok((await anon.request.post(`${B}/api/v1/auth/register`, { data: { email: mail, password: "Password123", display_name: "Siswa" } })).ok(), "akun siswa dibuat");
-const s = await session(mail, "Password123");
+// API belajar butuh login Student ID dan program aktif (docs/57)
+const guest = await session(mail, "Password123");
+const enroll = await guest.request.post(`${B}/api/v1/programs/enroll`, { data: { program: "jlpt", full_name: "Siswa Uji", target_level: `N${g.jlpt_level}`, password: "Password123" } });
+const sid = JSON.stringify(await enroll.json()).match(/MNB-\d{2}-\d{5}/)?.[0];
+ok(sid, "siswa punya program aktif dan Student ID");
+await guest.context().close();
+const s = await session(sid, "Password123");
 ok((await s.request.get(`${B}/api/v1/admin/explainers`)).status() === 403, "API pembuatan menolak siswa (403)");
 await s.goto(`${B}/course/add-material?section=explainer`);
 await s.waitForTimeout(1500);
@@ -71,11 +78,11 @@ await s.click("[data-testid=virtual-class-enter]");
 await s.click("[data-testid=virtual-tab-explain]");
 await s.waitForSelector("[data-testid=explainer-player]");
 ok((await s.locator("[data-testid=class-tool-chat]").isVisible()) && (await s.locator("[data-testid=class-progress]").count()) === 1, "4 alat kanan dan progres tetap ada");
-for (const m of ["quick", "steps", "deep"]) {
-  await s.click(`[data-testid=explainer-mode-${m}]`);
-  ok((await s.getAttribute(`[data-testid=explainer-mode-${m}]`, "aria-selected")) === "true", `mode ${m} bisa dipilih siswa`);
-}
-await s.click("[data-testid=explainer-mode-quick]");
+ok((await s.locator("[data-testid^=explainer-mode-]").count()) === 0 && !/Mode penjelasan/.test(await s.locator("[data-testid=explainer-player]").innerText()), "mode penjelasan tidak tampil di halaman siswa");
+const live = await (await s.request.get(`${B}/api/v1/study/explainers?key=grammar:${g.id}`)).json();
+ok(live[0].mode === lastMode, `siswa mendapat naskah yang terakhir disetujui (${lastMode})`);
+ok((await s.locator("[data-testid=virtual-teacher]").count()) === 0 && (await s.locator("[data-testid=explainer-sensei]").count()) === 1, "avatar lama hilang, figur baru ada di papan Pembahasan");
+ok((await s.locator("[data-testid=explainer-track]").getAttribute("data-at")) === "0.000", "garis play mulai dari awal");
 for (const l of ["id", "en", "ja"]) {
   await s.click(`[data-testid=explainer-lang-${l}]`);
   ok((await s.getAttribute("[data-testid=explainer-caption]", "lang")) === l, `bahasa ${l} bisa dipilih siswa`);
@@ -84,12 +91,15 @@ ok((await s.getAttribute("[data-testid=explainer-board]", "data-scene")) === "op
 await s.click("[data-testid=explainer-start]");
 await s.waitForSelector("[data-testid=explainer-player][data-playing=true]");
 let mouth = 0;
+const figure = () => s.locator("[data-testid=explainer-sensei] img").boundingBox();
+const still = JSON.stringify(await figure());
 for (let i = 0; i < 40; i++) {
-  mouth = Math.max(mouth, await s.evaluate(() => Number(getComputedStyle(document.querySelector("[data-testid=virtual-teacher] .avc-avatar")).getPropertyValue("--mouth")) || 0));
+  mouth = Math.max(mouth, await s.evaluate(() => Number(getComputedStyle(document.querySelector("[data-testid=explainer-sensei]")).getPropertyValue("--mouth")) || 0));
   await s.waitForTimeout(150);
 }
 const tts = (await (await s.request.get(`${B}/api/v1/study/tts/status`)).json()).available;
 ok(!tts || mouth > 0.2, tts ? `mulut mengikuti suara (puncak ${mouth.toFixed(2)})` : "server suara mati di lingkungan ini, teks tetap berjalan");
+ok(JSON.stringify(await figure()) === still, "badan Sensei diam saat berbicara");
 await s.waitForSelector("[data-testid=explainer-board][data-scene=pattern]", { timeout: 90000 });
 ok(true, "adegan berpindah otomatis");
 await s.click("[data-testid=explainer-play]");
@@ -111,7 +121,11 @@ await s.locator("[data-testid=virtual-classroom]").evaluate((e) => e.scrollIntoV
 await shot(s, "room-1440-closing");
 
 // Narasi yang disimpan admin langsung muncul di pemutar siswa yang sedang terbuka, tanpa memuat ulang
-await s.locator(".exp-track button").nth(1).click();
+await s.focus("[data-testid=explainer-track]");
+await s.keyboard.press("Home");
+await s.keyboard.press("ArrowRight");
+await admin.locator("[data-testid=exs-items] button", { hasText: { quick: /Quick|Cepat/, steps: /Step|Langkah/, deep: /depth|Mendalam/ }[lastMode] }).first().click();
+await admin.waitForFunction((x) => document.querySelector("[data-testid=exs-review] h3").textContent.match(x), { quick: "Quick|Cepat", steps: "Step|Langkah", deep: "depth|Mendalam" }[lastMode]);
 const fresh = `Narasi baru ${Date.now()}. Hari ini kita belajar satu pola.`;
 await admin.fill("[data-testid=exs-say-0]", fresh);
 await admin.click("[data-testid=exs-save]");
@@ -138,7 +152,7 @@ for (const p of pages) {
 }
 
 // Ponsel
-const m = await session(mail, "Password123", { width: 390, height: 844 });
+const m = await session(sid, "Password123", { width: 390, height: 844 });
 await m.goto(`${B}${classUrl}`);
 await m.click("[data-testid=virtual-class-enter]");
 await m.click("[data-testid=virtual-tab-explain]");

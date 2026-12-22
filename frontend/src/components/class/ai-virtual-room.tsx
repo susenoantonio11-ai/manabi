@@ -2,16 +2,17 @@
 
 /**
  * Ruang kelas Smart Classroom (dulu AI Virtual Classroom, user 2026-12-21, kit ~/Downloads/MANABI_AI_Virtual_Classroom_E2E_Kit, salinan
- * acuan docs/design/ai-virtual-class). Dibuka dari "Masuk Kelas Virtual" atau tab Smart Classroom di ClassShell,
+ * acuan docs/design/ai-virtual-class). Dibuka dari "Masuk Smart Classroom" atau tab Smart Classroom di ClassShell,
  * jadi kolom kanan 4 alat kelas dan kartu Learning Progress tetap tampil (aturan user).
  *
  * Tata letak mengikuti mockup: kepala ruang kelas (lambang MANABI resmi tanpa perubahan, judul pelajaran, timer sesi,
- * status koneksi), tab Papan Tulis/Video/Materi/Latihan/Kuis/Catatan, ubin avatar マナビ先生 (tanpa tangan), papan tulis
- * hijau, panel kanan Team Sensei/Transkrip/Peserta, Panel Pembelajaran 4 kartu yang bisa disembunyikan, toolbar bawah.
+ * status koneksi), tab Smartboard/Pembahasan/Video/Materi/Latihan/Kuis/Catatan, papan hijau tanpa avatar (user 2026-12-22,
+ * docs/64: figur マナビ先生 hanya ada di papan Pembahasan), panel kanan Team Sensei/Transkrip/Peserta, Panel Pembelajaran 4 kartu yang bisa disembunyikan, toolbar bawah.
  *
  * Semua fitur nyata, tanpa klaim palsu:
  * - Papan tulis: data pelajaran aktif dari halaman kelas (mis. pola Grammar Library), atau teks Jepang materi yang
- *   sedang dibuka lewat SlideReader. Mode Whiteboard = papan coret bebas lokal.
+ *   sedang dibuka lewat SlideReader. Mode coret bebas = papan lokal.
+ *   "Sensei, jelaskan" dan pertanyaan tertulis di Smartboard dijawab dengan tulisan saja, tidak dibacakan.
  * - Team Sensei dan mikrofon memakai AI Tutor yang sudah ada (POST /ai/tutor/messages). Mikrofon = pengenalan suara
  *   browser (Web Speech API) setelah persetujuan, jawaban dibacakan Text-to-Speech perangkat. AI mati = pesan jujur.
  * - Video Jitsi, kamera dan bagikan layar belum tersedia (server Jitsi belum dipasang): ditandai jujur, tidak ada
@@ -58,7 +59,7 @@ import {
   Volume2,
 } from "lucide-react";
 import { ManabiLogo } from "@/components/brand/manabi-logo";
-import { FreeBoard, GREETING, LiveAvatar, type VirtualFocus } from "@/components/class/ai-virtual-class";
+import { FreeBoard, type VirtualFocus } from "@/components/class/ai-virtual-class";
 import { ExplainerPanel, type PlayerVoice } from "@/components/class/explainer-player";
 import { SlideReader } from "@/components/class/slide-reader";
 import { api } from "@/lib/api";
@@ -183,6 +184,8 @@ export function AIVirtualRoom({
   const [voice, setVoice] = useState<ServerVoice>("male");
   /** Sumber suara yang sedang/terakhir dipakai: server (mulut ikut audio) atau perangkat (mulut ikut batas kata). */
   const [source, setSource] = useState<"server" | "device" | null>(null);
+  /** Suara yang sedang terdengar berasal dari pemutar Pembahasan (punya tombol dan keterangan suara sendiri). */
+  const [explaining, setExplaining] = useState(false);
   const title = lesson?.title ?? classTitle;
 
   const tutor = useTutor(lesson?.context ?? classTitle);
@@ -229,10 +232,12 @@ export function AIVirtualRoom({
 
   const onExplainerSpeaking = useCallback((on: boolean) => {
     if (on) setSource(null);
+    setExplaining(on);
     setAvatar((a) => (on ? "speaking" : a === "speaking" ? "idle" : a));
   }, []);
   const explainerSound: PlayerVoice = {
     voiceRef,
+    figureRef: avatarRef,
     serverReady: !!server?.available,
     languages: server?.languages ?? ["ja"],
     multiCredit: server?.multi_credit ?? null,
@@ -270,12 +275,6 @@ export function AIVirtualRoom({
     void speak(text, lang);
   };
 
-  const greet = () => {
-    voiceRef.current?.unlock();
-    add("sensei", GREETING.join(""));
-    void speak(GREETING.join(""), "ja-JP");
-  };
-
   const readBoard = () => {
     voiceRef.current?.unlock();
     const sentences = lesson?.board ? [lesson.board.heading, ...lesson.board.examples.map((e) => e.ja)] : lessonText.split("\n").filter(Boolean).slice(0, 8);
@@ -293,7 +292,8 @@ export function AIVirtualRoom({
     }
   };
 
-  const ask = async (text: string, spoken: boolean) => {
+  /** quiet = jawaban hanya tulisan (aturan Smartboard, user 2026-12-22). Pertanyaan lewat mikrofon tetap dijawab suara. */
+  const ask = async (text: string, spoken: boolean, quiet = false) => {
     voiceRef.current?.unlock();
     const q = text.trim();
     if (!q) return;
@@ -301,17 +301,20 @@ export function AIVirtualRoom({
     setAvatar("thinking");
     const reply = await tutor.send(q);
     if (!reply) return setAvatar(aiOff ? "offline" : "idle");
-    if (spoken || ttsOn) say(reply);
+    if (spoken || (ttsOn && !quiet)) say(reply);
     else setAvatar("idle");
   };
 
-  const explainBoard = () =>
+  const explainBoard = () => {
+    setSide("team"); // penjelasannya muncul sebagai tulisan di Team Sensei
     void ask(
       lesson?.board
         ? t(k("virtualClass.explainPrompt"), { p: lesson.board.heading })
         : t(k("virtualClass.explainPromptText"), { p: lessonText.split("\n").slice(0, 4).join(" / ") }),
       false,
+      true,
     );
+  };
 
   const startMic = () => {
     const Ctor = recognitionCtor();
@@ -375,7 +378,7 @@ export function AIVirtualRoom({
     else void el.requestFullscreen?.().catch(() => undefined);
   };
 
-  const avatarLabel: Record<AvatarState, string> = {
+  const stateLabel: Record<AvatarState, string> = {
     idle: t(k("virtualClass.stateIdle")),
     listening: t(k("virtualClass.stateListening")),
     thinking: t(k("virtualClass.stateThinking")),
@@ -598,55 +601,38 @@ export function AIVirtualRoom({
         ))}
       </nav>
 
-      <div className={`avr-stage${tab === "explain" ? " is-explain" : ""}`}>
-        <aside className={`avr-teacher is-${shownState}`} aria-label="マナビ先生" data-testid="virtual-teacher">
-          <LiveAvatar ref={avatarRef} talking sizes="(max-width: 760px) 60vw, 15rem" speaking={shownState === "speaking"} />
-          <div className="avr-teacher-state" role="status" data-testid="virtual-avatar-state">
-            {shownState === "speaking" ? (
-              <span className="avr-wave" aria-hidden>
-                <i />
-                <i />
-                <i />
-                <i />
-              </span>
-            ) : shownState === "thinking" ? (
-              <Loader2 className="size-4 animate-spin" aria-hidden />
-            ) : shownState === "listening" ? (
-              <Mic className="size-4" aria-hidden />
-            ) : (
-              <CircleDot className="size-4" aria-hidden />
-            )}
-            <span>
-              <b>AI Manabi Sensei</b>
-              <small>{avatarLabel[shownState]}</small>
+      {(heard || shownState === "listening" || shownState === "thinking" || (shownState === "speaking" && !explaining)) && (
+        <div className={`avr-voicebar is-${shownState}`} role="status" data-testid="virtual-voicebar">
+          {shownState === "speaking" ? (
+            <span className="avr-wave" aria-hidden>
+              <i />
+              <i />
+              <i />
+              <i />
             </span>
-          </div>
-          {server && (
-            <p className="avr-voice-src" data-testid="virtual-voice-source">
-              {server.available && source !== "device"
-                ? t(k("virtualClass.voiceServer"), { credit: [serverSpeaks(server, "id") ? server.multi_credit : null, server.voices?.find((v) => v.id === voice)?.credit ?? "VOICEVOX"].filter(Boolean).join(", ") })
-                : server.available
-                  ? t(k("virtualClass.voiceDevice"))
-                  : t(k("virtualClass.voiceDeviceNoServer"))}
-            </p>
+          ) : shownState === "thinking" ? (
+            <Loader2 className="size-4 animate-spin" aria-hidden />
+          ) : (
+            <Mic className="size-4" aria-hidden />
           )}
-          {heard && (
-            <p className="avr-heard" lang={speechLang}>
-              “{heard}”
-            </p>
-          )}
-          <div className="avr-teacher-actions">
-            <button type="button" className="avc-action" onClick={greet} disabled={!canSpeak}>
-              <Volume2 className="size-4" aria-hidden /> {t(k("virtualClass.listen"))}
-            </button>
-            {shownState === "speaking" && (
-              <button type="button" className="avc-action" onClick={stopVoice}>
+          <b>{stateLabel[shownState]}</b>
+          {heard && <q lang={speechLang}>{heard}</q>}
+          {shownState === "speaking" && (
+            <>
+              <small data-testid="virtual-voice-source">
+                {source === "server"
+                  ? t(k("virtualClass.voiceServer"), { credit: [serverSpeaks(server, "id") ? server?.multi_credit : null, server?.voices?.find((v) => v.id === voice)?.credit ?? "VOICEVOX"].filter(Boolean).join(", ") })
+                  : t(k(server?.available ? "virtualClass.voiceDevice" : "virtualClass.voiceDeviceNoServer"))}
+              </small>
+              <button type="button" className="avc-chip" onClick={stopVoice} data-testid="virtual-voice-stop">
                 <Square className="size-4" aria-hidden /> {t(k("virtualClass.stop"))}
               </button>
-            )}
-          </div>
-        </aside>
+            </>
+          )}
+        </div>
+      )}
 
+      <div className={`avr-stage${tab === "explain" ? " is-explain" : ""}`}>
         <div className="avr-main" role="tabpanel" data-testid={`virtual-panel-${tab}`}>
           {content[tab]}
         </div>
@@ -667,7 +653,7 @@ export function AIVirtualRoom({
             ))}
           </div>
           {side === "team" ? (
-            <TeamSensei tutor={tutor} aiOff={aiOff} onAsk={(q) => void ask(q, false)} />
+            <TeamSensei tutor={tutor} aiOff={aiOff} onAsk={(q) => void ask(q, false, tab === "board")} />
           ) : side === "transcript" ? (
             <div className="avr-side-body" aria-live="polite" data-testid="virtual-transcript">
               {lines.length ? (
@@ -847,7 +833,7 @@ export function AIVirtualRoom({
             }}
           >
             <PencilLine className="size-5" aria-hidden />
-            <span>Whiteboard</span>
+            <span>{t(k("virtualClass.tabBoard"))}</span>
           </button>
           <button type="button" className={hand ? "is-on" : ""} aria-pressed={hand} onClick={() => { setHand((h) => !h); setSide("team"); }}>
             <Hand className="size-5" aria-hidden />
