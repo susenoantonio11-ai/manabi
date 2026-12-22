@@ -23,6 +23,7 @@ import {
   AlertTriangle,
   BookOpen,
   CheckCircle2,
+  Clapperboard,
   ClipboardList,
   CloudUpload,
   ExternalLink,
@@ -43,6 +44,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
+import { ExplainerStudio } from "@/components/class/explainer-studio";
 import { SenseiChat } from "@/components/class/sensei-chat";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useUploadMode } from "@/components/media/media-picker";
@@ -155,6 +157,14 @@ export function AddMaterial() {
   const [touched, setTouched] = useState(false);
   const [wide, setWide] = useState(false);
   const itemId = params.get("item");
+  /** Bagian halaman: materi biasa atau naskah video pembahasan マナビ先生 (docs/60). Disimpan di URL. */
+  const section = params.get("section") === "explainer" ? "explainer" : "material";
+  const pickSection = (id: "material" | "explainer") => {
+    const q = new URLSearchParams(params.toString());
+    if (id === "explainer") q.set("section", id);
+    else q.delete("section");
+    router.replace(`${pathname}?${q.toString()}`, { scroll: false });
+  };
   const template = findTemplate(templateId);
   const r = resolve(dest, locale);
 
@@ -868,7 +878,19 @@ export function AddMaterial() {
       tabs={[
         { id: "class", label: "Class", content: null },
         { id: "slide", label: "Slide", content: null },
-        { id: "material", label: t(k("classShell.materials")), content: workspace },
+        { id: "material", label: t(k("classShell.materials")), content: (
+          <>
+            <div className="mam-method mam-section-pick" role="tablist" aria-label={tx("title")}>
+              {(["material", "explainer"] as const).map((id) => (
+                <button key={id} type="button" role="tab" aria-selected={section === id} className={`mam-method-btn${section === id ? " is-active" : ""}`} onClick={() => pickSection(id)} data-testid={`am-section-${id}`}>
+                  {id === "material" ? <FileText className="size-4" aria-hidden /> : <Clapperboard className="size-4" aria-hidden />}
+                  {t(k(id === "material" ? "explainer.sectionMaterial" : "explainer.sectionExplainer"))}
+                </button>
+              ))}
+            </div>
+            {section === "explainer" ? <ExplainerStudio dest={dest} explainKey={params.get("explain")} /> : workspace}
+          </>
+        ) },
         { id: "practice", label: t(k("intro.practiceTab")), content: null },
       ]}
       tab="material"

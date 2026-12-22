@@ -98,7 +98,37 @@ def mock_grammar_enrichment(user_content: str):
     return GrammarEnrichment(items=items)
 
 
+def mock_explainer(user_content: str):
+    """Naskah tiruan yang mengikuti data materi (jumlah contoh/soal dan kunci) supaya alur review bisa diuji."""
+    import re
+    from app.ai.explainer import ExplainerScript, LangText, Scene
+
+    def say(what: str) -> LangText:
+        return LangText(id=f"[MOCK] {what}. Perhatikan papan tulis.", ja="[MOCK] ここを見てください。いっしょに読みましょう。",
+                        en=f"[MOCK] {what}. Look at the board.")
+    scenes = [Scene(kind="intro", say=say("Pembukaan")), Scene(kind="pattern", say=say("Makna dan rumus"))]
+    if "CONTOH 1:" in user_content:
+        scenes.append(Scene(kind="example", ref=1, say=say("Contoh pertama")))
+    if "PERBANDINGAN 1:" in user_content:
+        scenes.append(Scene(kind="compare", ref=1, say=say("Perbandingan")))
+    key = re.search(r"SOAL 1(?: \[SUSUN KALIMAT, tanda bintang di slot (\d+) dari (\d+)\])?:.*?KUNCI: (\d+)", user_content, re.S)
+    if key:
+        answer = int(key.group(3))
+        scenes.append(Scene(kind="question", ref=1, say=say("Baca soal")))
+        if key.group(1):
+            order = [n for n in range(1, int(key.group(2)) + 1) if n != answer]
+            order.insert(int(key.group(1)) - 1, answer)
+            scenes.append(Scene(kind="arrange", ref=1, order=order, say=say("Susun kalimat")))
+        scenes.append(Scene(kind="answer", ref=1, focus_option=answer, say=say("Jawaban")))
+    point = LangText(id="[MOCK] Ingat rumusnya.", ja="[MOCK] 形をおぼえましょう。", en="[MOCK] Remember the form.")
+    scenes.append(Scene(kind="summary", points=[point], say=say("Ringkasan")))
+    return ExplainerScript(scenes=scenes)
+
+
 def mock_for(schema, user_content: str):
+    from app.ai.explainer import ExplainerScript
+    if schema is ExplainerScript:
+        return mock_explainer(user_content)
     from app.ai.study_reader import ComprehensiveExplanation, GrammarPoint, ReaderTranslation, VocabPoint
     if schema is ReaderTranslation:
         body = user_content.split("<sentences>", 1)[-1].rsplit("</sentences>", 1)[0]

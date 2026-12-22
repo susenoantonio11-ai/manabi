@@ -711,6 +711,7 @@ export function GrammarLearnClass() {
 
   return (
     <ClassShell
+      explain={d ? { keys: [`grammar:${d.id}`] } : null}
       backFallback="/grammar"
       crumbs={[
         { label: "Learning Center", href: "/practice" },

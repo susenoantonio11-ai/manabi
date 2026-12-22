@@ -792,6 +792,7 @@ export function KanjiLearnClass() {
 
   return (
     <ClassShell
+      explain={d ? { keys: [`kanji:${d.character}`] } : null}
       backFallback="/kanji"
       crumbs={[
         { label: "Learning Center", href: "/practice" },

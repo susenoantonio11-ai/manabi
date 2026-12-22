@@ -24,6 +24,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   BookOpen,
+  Clapperboard,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -58,9 +59,11 @@ import {
 } from "lucide-react";
 import { ManabiLogo } from "@/components/brand/manabi-logo";
 import { FreeBoard, GREETING, LiveAvatar, type VirtualFocus } from "@/components/class/ai-virtual-class";
+import { ExplainerPanel, type PlayerVoice } from "@/components/class/explainer-player";
 import { SlideReader } from "@/components/class/slide-reader";
 import { api } from "@/lib/api";
 import { aiStatusSchema, conversationDetailSchema, type AIStatus } from "@/lib/ai-schemas";
+import type { ExplainTarget } from "@/lib/explainers";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { SenseiVoice, serverVoiceStatus, splitForVoice, suitsServerVoice, type ServerVoice, type ServerVoiceStatus } from "@/lib/sensei-voice";
 import { speechSupported } from "@/lib/speech";
@@ -95,7 +98,7 @@ export type VirtualLesson = {
 
 type AvatarState = "idle" | "listening" | "thinking" | "speaking" | "offline";
 type Line = { who: "sensei" | "you"; text: string; at: string };
-type MainTab = "board" | "video" | "materials" | "practice" | "quiz" | "notes";
+type MainTab = "board" | "explain" | "video" | "materials" | "practice" | "quiz" | "notes";
 type SideTab = "team" | "transcript" | "people";
 
 // Web Speech API (pengenalan suara) belum ada di lib.dom TypeScript.
@@ -139,6 +142,7 @@ export function AIVirtualRoom({
   materialsNode,
   onPractice,
   onExit,
+  explain,
 }: {
   classTitle: string;
   lesson: VirtualLesson | null;
@@ -149,6 +153,8 @@ export function AIVirtualRoom({
   materialsNode: ReactNode;
   onPractice: (() => void) | null;
   onExit: () => void;
+  /** Materi yang sedang dibuka, untuk tab Pembahasan (video pembahasan, fitur tetap di semua kelas, docs/60). */
+  explain: ExplainTarget | null;
 }) {
   const { t, locale } = useI18n();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -218,6 +224,18 @@ export function AIVirtualRoom({
   const stopVoice = () => {
     voiceRef.current?.stop();
     setAvatar("idle");
+  };
+
+  const onExplainerSpeaking = useCallback((on: boolean) => {
+    if (on) setSource(null);
+    setAvatar((a) => (on ? "speaking" : a === "speaking" ? "idle" : a));
+  }, []);
+  const explainerSound: PlayerVoice = {
+    voiceRef,
+    serverReady: !!server?.available,
+    voice,
+    credit: server?.voices?.find((v) => v.id === voice)?.credit ?? null,
+    onSpeaking: onExplainerSpeaking,
   };
 
   const canSpeak = !!server?.available || !!support?.tts;
@@ -364,6 +382,7 @@ export function AIVirtualRoom({
 
   const mainTabs: { id: MainTab; icon: typeof Presentation; label: string }[] = [
     { id: "board", icon: Presentation, label: t(k("virtualClass.tabBoard")) },
+    { id: "explain", icon: Clapperboard, label: t(k("explainer.tab")) },
     { id: "video", icon: Video, label: t(k("virtualClass.tabVideo")) },
     { id: "materials", icon: BookOpen, label: t(k("virtualClass.tabMaterials")) },
     { id: "practice", icon: ClipboardCheck, label: t(k("virtualClass.tabPractice")) },
@@ -475,6 +494,7 @@ export function AIVirtualRoom({
 
   const content: Record<MainTab, ReactNode> = {
     board,
+    explain: <ExplainerPanel target={explain} sound={explainerSound} full={full} onFull={toggleFull} />,
     video: (
       <div className="avr-empty avr-video" data-testid="virtual-video">
         <VideoOff className="size-8" aria-hidden />
@@ -574,7 +594,7 @@ export function AIVirtualRoom({
         ))}
       </nav>
 
-      <div className="avr-stage">
+      <div className={`avr-stage${tab === "explain" ? " is-explain" : ""}`}>
         <aside className={`avr-teacher is-${shownState}`} aria-label="マナビ先生" data-testid="virtual-teacher">
           <LiveAvatar ref={avatarRef} talking sizes="(max-width: 760px) 60vw, 15rem" speaking={shownState === "speaking"} />
           <div className="avr-teacher-state" role="status" data-testid="virtual-avatar-state">

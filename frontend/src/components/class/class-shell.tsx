@@ -22,6 +22,7 @@ import { AIVirtualClassBanner, lessonJapaneseText, type VirtualFocus } from "@/c
 import { AIVirtualRoom, type VirtualLesson } from "@/components/class/ai-virtual-room";
 import { CollectZone } from "@/components/collect/collect-provider";
 import { ChatDockContext, type ChatDockMode } from "@/components/class/sensei-chat";
+import type { ExplainTarget } from "@/lib/explainers";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 
 const k = (key: string) => key as I18nKey;
@@ -89,6 +90,7 @@ export function ClassShell({
   collectModule = "other",
   virtualClass = true,
   virtualLesson = null,
+  explain = null,
 }: {
   backFallback: string;
   crumbs: { label: string; href?: string }[];
@@ -113,6 +115,8 @@ export function ClassShell({
   virtualClass?: boolean;
   /** Data pelajaran aktif untuk papan tulis dan Panel Pembelajaran ruang kelas virtual (opsional). */
   virtualLesson?: VirtualLesson | null;
+  /** Materi yang sedang dibuka untuk video pembahasan マナビ先生 (docs/60). Wajib diisi setiap halaman kelas baru. */
+  explain?: ExplainTarget | null;
 }) {
   const { t } = useI18n();
   const [hidden, setHidden] = useState(false);
@@ -301,7 +305,7 @@ export function ClassShell({
               )}
             </div>
             {canAddMaterial && (
-              <Link href={addMaterialHref} className="mcl-outline-btn" data-testid="class-add-material">
+              <Link href={explain?.keys[0] ? `${addMaterialHref}&explain=${encodeURIComponent(explain.keys[0])}` : addMaterialHref} className="mcl-outline-btn" data-testid="class-add-material">
                 <Plus className="size-4" aria-hidden />
                 {t(k("classShell.addMaterial"))}
               </Link>
@@ -319,6 +323,7 @@ export function ClassShell({
                   materialsNode={tools.find((x) => x.id === "materials")?.content ?? null}
                   onPractice={tabs.some((x) => x.id === "practice") ? () => pickTab("practice") : null}
                   onExit={exitVirtual}
+                  explain={explain}
                 />
               </div>
             ) : (

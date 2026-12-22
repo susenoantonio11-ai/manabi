@@ -748,6 +748,7 @@ export function GrammarPracticeClass({ cfg = GRAMMAR_PRACTICE }: { cfg?: Practic
 
   return (
     <ClassShell
+      explain={item ? { keys: [`question:${item.question_id}`], locked: !item.answer } : null}
       backFallback={cfg.base}
       crumbs={[
         { label: "Learning Center", href: "/practice" },

@@ -1,0 +1,114 @@
+import uuid
+from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, Field, field_validator
+
+from app.ai.explainer import SceneKind
+
+Mode = Literal["quick", "steps", "deep"]
+KEY_RE = r"^(grammar|question|choukai|kanji|lesson|article):[^\s]{1,140}$"
+
+
+class TextIn(BaseModel):
+    id: str = Field(default="", max_length=1500)
+    ja: str = Field(default="", max_length=1500)
+    en: str = Field(default="", max_length=1500)
+
+
+class SceneIn(BaseModel):
+    kind: SceneKind
+    ref: int | None = Field(default=None, ge=1, le=50)
+    focus_option: int | None = Field(default=None, ge=1, le=10)
+    order: list[int] = Field(default_factory=list, max_length=10)
+    points: list[TextIn] = Field(default_factory=list, max_length=6)
+    say: TextIn
+
+
+class MaterialExample(BaseModel):
+    ja: str = Field(min_length=1, max_length=400)
+    id: str = Field(default="", max_length=600)
+    en: str = Field(default="", max_length=600)
+
+
+class MaterialQuestion(BaseModel):
+    stem: str = Field(min_length=1, max_length=1000)
+    options: list[str] = Field(min_length=2, max_length=6)
+    answer: int = Field(ge=1, le=6)
+
+
+class MaterialIn(BaseModel):
+    """Isi pelajaran yang kurikulumnya ada di kode frontend (Introduce to Japanese, JFT) atau berita Dokkai."""
+    title: str = Field(min_length=1, max_length=160)
+    level: str | None = Field(default=None, max_length=24)
+    text: str = Field(default="", max_length=6000)
+    meaning: TextIn | None = None
+    formation: str | None = Field(default=None, max_length=1000)
+    examples: list[MaterialExample] = Field(default_factory=list, max_length=20)
+    questions: list[MaterialQuestion] = Field(default_factory=list, max_length=5)
+
+
+class TargetIn(BaseModel):
+    key: str = Field(pattern=KEY_RE)
+    material: MaterialIn | None = None
+
+
+class GenerateIn(TargetIn):
+    modes: list[Mode] = Field(min_length=1, max_length=3)
+
+    @field_validator("modes")
+    @classmethod
+    def _unique(cls, v: list[str]) -> list[str]:
+        return list(dict.fromkeys(v))
+
+
+class PatchIn(BaseModel):
+    scenes: list[SceneIn] = Field(min_length=1, max_length=20)
+
+
+class RejectIn(BaseModel):
+    note: str = Field(default="", max_length=1000)
+
+
+class Issue(BaseModel):
+    level: Literal["error", "warn"]
+    scene: int | None = None
+    message: str
+
+
+class SourceOut(BaseModel):
+    key: str
+    source: dict
+    warnings: list[str]
+
+
+class PlayerOut(BaseModel):
+    """Yang diterima siswa: hanya naskah approved, tanpa data review atau token."""
+    id: uuid.UUID
+    key: str
+    title: str
+    mode: Mode
+    source: dict
+    scenes: list[dict]
+
+
+class AdminOut(PlayerOut):
+    status: str
+    error: str | None
+    issues: list[Issue]
+    stale: bool
+    model: str | None
+    tokens_in: int
+    tokens_out: int
+    review_note: str | None
+    reviewed_at: datetime | None
+    created_at: datetime
+
+
+class AdminItem(BaseModel):
+    id: uuid.UUID
+    key: str
+    title: str
+    mode: Mode
+    status: str
+    created_at: datetime

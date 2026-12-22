@@ -1,0 +1,184 @@
+/**
+ * Video pembahasan マナビ先生 (docs/60): tipe naskah, kunci materi, dan isi pelajaran yang kurikulumnya ada di kode.
+ *
+ * Kunci materi (target key) sama di halaman kelas dan di Add Material:
+ *   grammar:<id> | question:<id> | choukai:<id> | kanji:<huruf>  -> isi diambil backend dari database
+ *   lesson:intro-<id> | lesson:jft-<kelas>-<id> | article:<revisi> -> isi dikirim dari kurikulum di file ini
+ */
+import { z } from "zod";
+import { DOKKAI_NEWS } from "@/lib/dokkai-news";
+import { INTRO_MODULES } from "@/lib/intro-curriculum";
+import { JFT_CLASSES, type JftLessonBody } from "@/lib/jft-curriculum";
+
+export type ExplainLang = "id" | "ja" | "en";
+export type ExplainMode = "quick" | "steps" | "deep";
+export const EXPLAIN_LANGS: { id: ExplainLang; label: string; speech: string }[] = [
+  { id: "id", label: "Indonesia", speech: "id-ID" },
+  { id: "ja", label: "日本語", speech: "ja-JP" },
+  { id: "en", label: "English", speech: "en-US" },
+];
+export const EXPLAIN_MODES: ExplainMode[] = ["quick", "steps", "deep"];
+
+const token = z.object({ s: z.string(), r: z.string().nullable().optional() });
+const langText = z.object({ id: z.string(), ja: z.string(), en: z.string() });
+const question = z.object({
+  id: z.string().nullable(),
+  code: z.string().nullable(),
+  prompt: z.string().nullable(),
+  stem: z.string(),
+  stem_tokens: z.array(token),
+  passage: z.string().nullable(),
+  passage_tokens: z.array(token),
+  options: z.array(z.object({ text: z.string(), tokens: z.array(token) })),
+  answer: z.number(),
+  answer_verified: z.boolean(),
+  arrange: z.object({ slots: z.number(), star: z.number(), before: z.array(token), after: z.array(token) }).nullable(),
+});
+export const explainSourceSchema = z.object({
+  kind: z.string(),
+  title: z.string(),
+  level: z.string().nullable(),
+  heading: z.string(),
+  heading_tokens: z.array(token),
+  reading: z.string().nullable(),
+  meaning: z.object({ id: z.string(), en: z.string() }),
+  formation: z.string().nullable(),
+  facts: z.array(z.object({ label: z.string(), text: z.string() })),
+  text: z.string(),
+  examples: z.array(z.object({ ja: z.string(), tokens: z.array(token), id: z.string(), en: z.string() })),
+  similar: z.array(z.object({ pattern: z.string(), difference_id: z.string() })),
+  questions: z.array(question),
+});
+export const sceneSchema = z.object({
+  kind: z.enum(["intro", "pattern", "example", "compare", "points", "question", "arrange", "answer", "summary"]),
+  ref: z.number().nullable(),
+  focus_option: z.number().nullable(),
+  order: z.array(z.number()),
+  points: z.array(langText),
+  say: langText,
+  say_tokens: z.array(token).default([]),
+});
+export const explainerSchema = z.object({
+  id: z.string(),
+  key: z.string(),
+  title: z.string(),
+  mode: z.enum(["quick", "steps", "deep"]),
+  source: explainSourceSchema,
+  scenes: z.array(sceneSchema),
+});
+export const explainerListSchema = z.array(explainerSchema);
+export const explainerAdminSchema = explainerSchema.extend({
+  status: z.enum(["generating", "review", "approved", "rejected", "failed", "archived"]),
+  error: z.string().nullable(),
+  issues: z.array(z.object({ level: z.enum(["error", "warn"]), scene: z.number().nullable(), message: z.string() })),
+  stale: z.boolean(),
+  model: z.string().nullable(),
+  tokens_in: z.number(),
+  tokens_out: z.number(),
+  review_note: z.string().nullable(),
+  reviewed_at: z.string().nullable(),
+  created_at: z.string(),
+});
+export const explainerItemsSchema = z.array(
+  z.object({ id: z.string(), key: z.string(), title: z.string(), mode: z.enum(["quick", "steps", "deep"]), status: explainerAdminSchema.shape.status, created_at: z.string() }),
+);
+export const explainPreviewSchema = z.object({ key: z.string(), source: explainSourceSchema, warnings: z.array(z.string()) });
+
+export type ExplainToken = z.infer<typeof token>;
+export type ExplainSource = z.infer<typeof explainSourceSchema>;
+export type ExplainQuestion = z.infer<typeof question>;
+export type ExplainScene = z.infer<typeof sceneSchema>;
+export type Explainer = z.infer<typeof explainerSchema>;
+export type ExplainerAdmin = z.infer<typeof explainerAdminSchema>;
+export type ExplainerItem = z.infer<typeof explainerItemsSchema>[number];
+
+/** Materi yang sedang dibuka di halaman kelas. locked = pembahasan soal baru terbuka setelah soalnya dijawab. */
+export type ExplainTarget = { keys: string[]; locked?: boolean };
+
+export const introLessonKey = (id: string) => `lesson:intro-${id}`;
+export const jftLessonKey = (cls: string, id: string) => `lesson:jft-${cls}-${id}`;
+export const articleKey = (id: string) => `article:${id}`;
+
+export type ExplainMaterial = {
+  title: string;
+  level?: string;
+  text?: string;
+  meaning?: { id: string; en: string };
+  formation?: string;
+  examples?: { ja: string; id: string; en: string }[];
+  questions?: { stem: string; options: string[]; answer: number }[];
+};
+export type CodeLesson = { key: string; label: string; group: string; material: ExplainMaterial };
+
+function jftMaterial(b: JftLessonBody): ExplainMaterial {
+  if (b.kind === "grammar")
+    return {
+      title: b.pattern,
+      level: "JFT",
+      meaning: b.title,
+      text: `${b.explain.id}\n${b.explain.en}`,
+      examples: b.examples.map(({ ja, id, en }) => ({ ja, id, en })),
+      questions: b.quiz.map((q) => ({ stem: q.q, options: q.options, answer: q.answer + 1 })),
+    };
+  if (b.kind === "vocabulary")
+    return { title: b.theme, level: "JFT", meaning: b.title, examples: b.words.slice(0, 20).map(({ ja, id, en }) => ({ ja, id, en })) };
+  if (b.kind === "reading")
+    return {
+      title: b.label,
+      level: "JFT",
+      meaning: b.title,
+      text: `${b.text.join("\n")}\n${b.translation.id}\n${b.translation.en}`,
+      questions: b.quiz.map((q) => ({ stem: q.q, options: q.options, answer: q.answer + 1 })),
+    };
+  return { title: b.chars.join("・"), level: "JFT", meaning: b.title, text: b.chars.join("、") };
+}
+
+/** Semua pertemuan yang isinya ada di kode (Introduce to Japanese, JFT) dan berita Dokkai, untuk halaman Add Material. */
+export function codeLessons(): CodeLesson[] {
+  const intro = INTRO_MODULES.flatMap((m) =>
+    m.lessons.map((l) => ({
+      key: introLessonKey(l.id),
+      label: `${l.number}. ${l.range}`,
+      group: "Introduce to Japanese",
+      material: {
+        title: l.range,
+        text: l.rows.map((r) => r.map((c) => `${c.kana} (${c.romaji})`).join(" ")).join("\n"),
+        examples: l.examples.map((x) => ({ ja: x.word, id: x.id, en: x.en })),
+      },
+    })),
+  );
+  const jft = JFT_CLASSES.flatMap((c) =>
+    c.modules.flatMap((m) =>
+      m.lessons.map((l) => ({ key: jftLessonKey(c.id, l.id), label: `${l.number}. ${l.body.title.id}`, group: `JFT · ${c.name}`, material: jftMaterial(l.body) })),
+    ),
+  );
+  const news = DOKKAI_NEWS.map((n) => ({
+    key: articleKey(n.id),
+    label: n.title,
+    group: "Dokkai",
+    material: { title: n.title, text: n.paragraphs.join("\n").slice(0, 6000) },
+  }));
+  return [...intro, ...jft, ...news];
+}
+
+const JA = /[\u3040-\u30ff\u3400-\u9fff々〆ー〜～、。「」『』（）？！\s]*[\u3040-\u30ff\u3400-\u9fff々]+[\u3040-\u30ff\u3400-\u9fff々〆ー〜～、。「」『』（）？！\s]*/g;
+export type SpeechPart = { text: string; ja: boolean };
+
+/** Teks bersih untuk dibacakan: simbol pola dan tanda kurung tidak ikut dibaca. */
+const spoken = (s: string) => s.replace(/[〜～★☆＿_「」『』（）()"“”]/g, " ").replace(/\s+/g, " ").trim();
+
+/**
+ * Pecah ucapan campuran: bagian Jepang dibaca VOICEVOX, bagian Indonesia/Inggris dibaca suara perangkat, supaya kata
+ * Jepang tidak dilafalkan dengan logat bahasa lain.
+ */
+export function speechParts(text: string, lang: ExplainLang): SpeechPart[] {
+  if (lang === "ja") return (text.match(/[^。！？!?]+[。！？!?]?/g) ?? []).map((s) => ({ text: spoken(s), ja: true })).filter((p) => p.text);
+  const out: SpeechPart[] = [];
+  let at = 0;
+  for (const m of text.matchAll(JA)) {
+    out.push({ text: spoken(text.slice(at, m.index)), ja: false }, { text: spoken(m[0]), ja: true });
+    at = m.index + m[0].length;
+  }
+  out.push({ text: spoken(text.slice(at)), ja: false });
+  return out.filter((p) => /[\p{L}\p{N}]/u.test(p.text));
+}

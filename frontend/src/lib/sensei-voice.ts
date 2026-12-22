@@ -71,6 +71,8 @@ export class SenseiVoice {
   private token = 0;
   private level = 0;
   private pulseUntil = 0;
+  /** WAV yang sudah atau sedang diunduh, supaya potongan pendek di tengah kalimat langsung berbunyi. */
+  private wavs = new Map<string, Promise<ArrayBuffer>>();
 
   constructor(private onLevel: (v: number) => void) {}
 
@@ -108,17 +110,34 @@ export class SenseiVoice {
     this.onLevel(0);
   }
 
-  private async fetchWav(text: string, voice: ServerVoice, speed: number): Promise<AudioBuffer> {
-    const r = await fetch(`${BASE}/tts`, {
+  private wav(text: string, voice: ServerVoice, speed: number): Promise<ArrayBuffer> {
+    const key = `${voice}|${speed}|${text}`;
+    const hit = this.wavs.get(key);
+    if (hit) return hit;
+    const p = fetch(`${BASE}/tts`, {
       method: "POST",
       credentials: "same-origin",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text, voice, speed }),
+    }).then((r) => {
+      if (!r.ok) throw new Error(`tts ${r.status}`);
+      return r.arrayBuffer();
     });
-    if (!r.ok) throw new Error(`tts ${r.status}`);
-    const data = await r.arrayBuffer();
+    p.catch(() => this.wavs.delete(key));
+    this.wavs.set(key, p);
+    if (this.wavs.size > 60) this.wavs.delete(this.wavs.keys().next().value!);
+    return p;
+  }
+
+  /** Siapkan audio sebelum gilirannya diputar, satu per satu agar tidak membebani mesin suara. */
+  async preload(texts: string[], { voice = "male", speed = 1 }: { voice?: ServerVoice; speed?: number } = {}) {
+    for (const text of texts) await this.wav(text, voice, speed).catch(() => undefined);
+  }
+
+  private async fetchWav(text: string, voice: ServerVoice, speed: number): Promise<AudioBuffer> {
+    const data = await this.wav(text, voice, speed);
     if (!this.ctx) throw new Error("no audio context");
-    return this.ctx.decodeAudioData(data);
+    return this.ctx.decodeAudioData(data.slice(0));
   }
 
   /** Suara server: mulut digerakkan oleh amplitudo audio yang diputar. "failed" = pakai suara perangkat. */
@@ -181,7 +200,7 @@ export class SenseiVoice {
    * Suara perangkat (Web Speech). Audionya tidak bisa dianalisis, jadi mulut bergerak dari event batas kata yang
    * dikirim mesin suara perangkat saat kata itu diucapkan.
    */
-  speakDevice(text: string, lang: string): Promise<Result> {
+  speakDevice(text: string, lang: string, rate = 1): Promise<Result> {
     this.stop();
     if (!speechSupported()) return Promise.resolve("failed");
     const my = this.token;
@@ -194,6 +213,7 @@ export class SenseiVoice {
     if (voice) u.voice = voice;
     if (prefix === "ja" && !v.male.length) u.pitch = EMULATED_MALE_PITCH;
     u.volume = TTS_VOLUME;
+    u.rate = rate;
     let boundaries = 0;
     let started = 0;
     const tick = () => {

@@ -23,6 +23,7 @@ import { SlideReader } from "@/components/class/slide-reader";
 import { StrokeOrder } from "@/components/cards/stroke-order";
 import { useAuth } from "@/components/auth/auth-provider";
 import { api } from "@/lib/api";
+import { jftLessonKey } from "@/lib/explainers";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { kanjiFullSchema, type KanjiFull } from "@/lib/kanji-library-schemas";
 import { learningCatalogSchema, type LearningCatalog } from "@/lib/question-bank-schemas";
@@ -210,6 +211,7 @@ export function JftClass({ def }: { def: JftClassDef }) {
 
   return (
     <ClassShell
+      explain={lesson ? { keys: [jftLessonKey(def.id, lesson.id)] } : null}
       backFallback="/course/jft"
       crumbs={[{ label: "Course", href: "/course" }, { label: COURSE_LABEL_JFT, href: "/course/jft" }, { label: def.name }]}
       eyebrow="MANABI JFT · JFT-BASIC COURSE"

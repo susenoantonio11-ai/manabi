@@ -20,6 +20,7 @@ import { SlideReader } from "@/components/class/slide-reader";
 import { StrokeOrder } from "@/components/cards/stroke-order";
 import { useAuth } from "@/components/auth/auth-provider";
 import { api } from "@/lib/api";
+import { introLessonKey } from "@/lib/explainers";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { learningCatalogSchema, type LearningCatalog } from "@/lib/question-bank-schemas";
 import { HIRAGANA_LESSONS, INTRO_MODULES, INTRO_TOTAL_LESSONS, findLesson, type ClassLesson, type Kana } from "@/lib/intro-curriculum";
@@ -235,6 +236,7 @@ export function IntroduceJapanese() {
 
   return (
     <ClassShell
+      explain={{ keys: [introLessonKey(lesson.id)] }}
       backFallback="/course"
       crumbs={[{ label: "Learning Center", href: "/practice" }, { label: "Course", href: "/course" }, { label: "Introduce to Japanese" }]}
       eyebrow={t(k("intro.eyebrow"))}

@@ -735,6 +735,7 @@ export function ChoukaiPracticeClass() {
 
   return (
     <ClassShell
+      explain={item ? { keys: [`question:${item.question_id}`], locked: !item.answer } : null}
       backFallback="/practice/choukai"
       crumbs={[
         { label: "Learning Center", href: "/practice" },
