@@ -1,0 +1,102 @@
+/** Video avatar di papan Pembahasan (docs/65), mis. hasil HeyGen yang diunggah guru/official/admin. */
+import { z } from "zod";
+import { api, ApiError } from "@/lib/api";
+import { explainSourceSchema, type ExplainLang, type ExplainMaterial, type ExplainScene } from "@/lib/explainers";
+import { uploadToS3 } from "@/lib/s3-upload";
+
+const lang = z.enum(["id", "ja", "en"]);
+const token = z.object({ s: z.string(), r: z.string().nullable().optional() });
+export const BOARD_KINDS = ["opening", "intro", "pattern", "example", "compare", "points", "question", "arrange", "answer", "summary", "closing"] as const;
+
+/** Satu bagian: jenis papan dan nomornya. */
+const part = z.object({ kind: z.enum(BOARD_KINDS), ref: z.number().nullable(), focus_option: z.number().nullable(), order: z.array(z.number()) });
+const scriptPartSchema = part.extend({ text: z.string() });
+const videoSceneSchema = part.extend({ start: z.number(), checked: z.boolean().default(false) });
+const captionSchema = z.object({ start: z.number(), end: z.number(), text: z.string(), tokens: z.array(token).default([]), big: z.boolean().default(false) });
+export const explainerVideoSchema = z.object({
+  id: z.string(),
+  key: z.string(),
+  title: z.string(),
+  lang,
+  source: explainSourceSchema,
+  scenes: z.array(videoSceneSchema),
+  captions: z.array(captionSchema),
+  width: z.number().nullable(),
+  height: z.number().nullable(),
+  duration: z.number().nullable(),
+  keyed: z.boolean(),
+});
+export const explainerVideoListSchema = z.array(explainerVideoSchema);
+const status = z.enum(["draft", "processing", "review", "approved", "rejected", "failed", "archived"]);
+export const explainerVideoAdminSchema = explainerVideoSchema.extend({
+  status,
+  filename: z.string(),
+  size_bytes: z.number(),
+  progress: z.number(),
+  error: z.string().nullable(),
+  issues: z.array(z.object({ level: z.enum(["error", "warn"]), scene: z.number().nullable(), message: z.string() })),
+  stale: z.boolean(),
+  script: z.array(scriptPartSchema),
+  heard: z.array(z.object({ start: z.number(), end: z.number(), text: z.string() })),
+  match: z.array(z.object({ score: z.number().nullable(), heard: z.string() })),
+  created_at: z.string(),
+});
+export const explainerVideoItemsSchema = z.array(
+  z.object({ id: z.string(), key: z.string(), title: z.string(), lang, status, progress: z.number(), created_at: z.string() }),
+);
+const urlSchema = z.object({ url: z.string(), expires_in: z.number() });
+
+export type ExplainerVideo = z.infer<typeof explainerVideoSchema>;
+export type ExplainerVideoAdmin = z.infer<typeof explainerVideoAdminSchema>;
+export type ExplainerVideoItem = z.infer<typeof explainerVideoItemsSchema>[number];
+export type ScriptPart = z.infer<typeof scriptPartSchema>;
+export type VideoScene = z.infer<typeof videoSceneSchema>;
+export type VideoCaption = z.infer<typeof captionSchema>;
+
+export const videoUrl = (id: string) => api(`/study/explainers/videos/${id}/url`, urlSchema).then((d) => d.url);
+
+/** Nomor bagian yang sedang tampil pada detik t. Daftar selalu urut waktu. */
+export const activeAt = (items: { start: number }[], t: number) => Math.max(0, items.findLastIndex((x) => x.start <= t + 0.02));
+
+/** Bagian yang memiliki kalimat itu: yang tampil di tengah ucapannya. Sama dengan part_of di services/video_board.py. */
+export const partOf = (scenes: { start: number }[], c: { start: number; end: number }) => Math.max(0, scenes.findLastIndex((s) => s.start <= (c.start + c.end) / 2));
+
+/** Papan soal memakai komponen yang sama dengan pembahasan bersuara. */
+export const boardScene = (s: VideoScene): ExplainScene => ({
+  ...s,
+  points: [],
+  say: { id: "", ja: "", en: "" },
+  say_tokens: [],
+});
+
+/** Seluruh naskah per bagian, siap ditempel ke HeyGen. */
+export const narration = (parts: ScriptPart[]) => parts.map((p) => p.text.trim()).filter(Boolean).join("\n\n");
+
+export const timeText = (t: number) => `${Math.floor(t / 60)}:${(Math.round((t % 60) * 10) / 10).toFixed(1).padStart(4, "0")}`;
+/** "1:05.5", "65.5", atau "1:05" menjadi detik. null = tidak terbaca. */
+export function parseTime(text: string): number | null {
+  const m = /^(?:(\d+):)?(\d+(?:[.,]\d+)?)$/.exec(text.trim());
+  return m ? Number(m[1] ?? 0) * 60 + Number(m[2].replace(",", ".")) : null;
+}
+
+export async function uploadExplainerVideo(
+  file: File,
+  target: { key: string; lang: ExplainLang; material?: ExplainMaterial },
+  mode: "s3" | "direct",
+  onPct: (n: number) => void,
+): Promise<ExplainerVideoAdmin> {
+  if (mode === "s3") {
+    const pathname = await uploadToS3(file, "media", onPct);
+    return api("/admin/explainer-videos", explainerVideoAdminSchema, { method: "POST", body: { ...target, pathname, filename: file.name } });
+  }
+  // Development: storage lokal lewat backend
+  const form = new FormData();
+  form.append("key", target.key);
+  form.append("lang", target.lang);
+  if (target.material) form.append("material", JSON.stringify(target.material));
+  form.append("file", file);
+  const res = await fetch("/api/v1/admin/explainer-videos/upload", { method: "POST", body: form, credentials: "same-origin" });
+  const json = await res.json().catch(() => null);
+  if (!res.ok) throw new ApiError(res.status, json?.error?.code ?? "error", json?.error?.message ?? res.statusText);
+  return explainerVideoAdminSchema.parse(json);
+}

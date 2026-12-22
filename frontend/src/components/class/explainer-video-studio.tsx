@@ -1,0 +1,545 @@
+"use client";
+
+/**
+ * Video avatar untuk papan Pembahasan di Add Material (docs/65): tulis satu naskah per bagian, salin ke HeyGen, unggah
+ * videonya, periksa ucapan dan papan sama, setujui. Khusus guru/official/admin, semua endpoint /admin/explainer-videos = AdminUser.
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AlertTriangle, CheckCircle2, ClipboardCopy, ClipboardList, Clock, Eye, Loader2, PenLine, Plus, RotateCcw, Save, Trash2, Upload, Video, XCircle } from "lucide-react";
+import { ExplainerVideoPlayer, type VideoControl } from "@/components/class/explainer-video-player";
+import { api } from "@/lib/api";
+import {
+  BOARD_KINDS,
+  explainerVideoAdminSchema,
+  explainerVideoItemsSchema,
+  narration,
+  partOf,
+  parseTime,
+  timeText,
+  uploadExplainerVideo,
+  type ExplainerVideoAdmin,
+  type ExplainerVideoItem,
+  type ScriptPart,
+  type VideoCaption,
+  type VideoScene,
+} from "@/lib/explainer-videos";
+import { EXPLAIN_LANGS, type ExplainLang, type ExplainMaterial, type ExplainSource } from "@/lib/explainers";
+import { importConfigSchema } from "@/lib/import-schemas";
+import type { SenseiVoice } from "@/lib/sensei-voice";
+
+type Tx = (key: string, vars?: Record<string, string | number>) => string;
+type Notice = { tone: "ok" | "error"; text: string };
+const MAX_MB = 250;
+/** Sama dengan MIN_MATCH di services/explainer_video.py. */
+const MIN_MATCH = 75;
+const ACCEPT = "video/mp4,video/webm,video/quicktime";
+const msg = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
+const ignore = () => undefined;
+
+/** Isi yang disimpan. Furigana dan ukuran tulisan dihitung server. */
+const plain = (c: VideoCaption[]) => c.map(({ start, end, text }) => ({ start, end, text }));
+const isQuestion = (kind: VideoScene["kind"]) => kind === "question" || kind === "arrange" || kind === "answer";
+/** Berapa pilihan nomor untuk jenis papan itu. 0 = papan tanpa nomor. */
+const pool = (s: ExplainSource, kind: VideoScene["kind"]) => (kind === "example" ? 9 : isQuestion(kind) ? s.questions.length : 0);
+const kindsFor = (s: ExplainSource) => BOARD_KINDS.filter((kind) => !isQuestion(kind) || s.questions.length > 0);
+
+export function ExplainerVideoStudio({ target, tx }: { target: { key: string; material?: ExplainMaterial; ready: boolean } | null; tx: Tx }) {
+  const vx = useCallback<Tx>((key, vars) => tx(`video.${key}`, vars), [tx]);
+  const [lang, setLang] = useState<ExplainLang>("ja");
+  const [file, setFile] = useState<File | null>(null);
+  const [pct, setPct] = useState<number | null>(null);
+  const [items, setItems] = useState<ExplainerVideoItem[] | null>(null);
+  const [current, setCurrent] = useState<ExplainerVideoAdmin | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+
+  const refresh = useCallback(
+    () =>
+      api("/admin/explainer-videos", explainerVideoItemsSchema)
+        .then(setItems)
+        .catch((e) => setNotice({ tone: "error", text: msg(e, "") })),
+    [],
+  );
+  useEffect(() => void refresh(), [refresh]);
+
+  // Selama server memproses, status dan persen dibaca ulang dari backend
+  const pending = items?.some((x) => x.status === "processing") ?? false;
+  const openId = current?.status === "processing" ? current.id : null;
+  useEffect(() => {
+    if (!pending && !openId) return;
+    const id = window.setInterval(() => {
+      void refresh();
+      if (openId) void api(`/admin/explainer-videos/${openId}`, explainerVideoAdminSchema).then(setCurrent).catch(ignore);
+    }, 4000);
+    return () => window.clearInterval(id);
+  }, [pending, openId, refresh]);
+
+  const run = async (what: string, job: () => Promise<Notice | null>) => {
+    setBusy(what);
+    setNotice(null);
+    try {
+      setNotice(await job());
+    } catch (e) {
+      setNotice({ tone: "error", text: msg(e, tx("failed")) });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const write = () =>
+    run("draft", async () => {
+      if (!target) return null;
+      setCurrent(await api("/admin/explainer-videos/draft", explainerVideoAdminSchema, { method: "POST", body: { key: target.key, lang, material: target.material } }));
+      await refresh();
+      return null;
+    });
+  const saveScript = (parts: ScriptPart[], copy: boolean) =>
+    run("script", async () => {
+      if (!current) return null;
+      // Disalin dulu: browser hanya mengizinkan salin langsung setelah tombol ditekan
+      if (copy) await navigator.clipboard.writeText(narration(parts));
+      setCurrent(await api(`/admin/explainer-videos/${current.id}/script`, explainerVideoAdminSchema, { method: "PUT", body: { parts } }));
+      return { tone: "ok", text: vx(copy ? "copied" : "scriptSaved") };
+    });
+
+  const upload = () =>
+    run("upload", async () => {
+      if (!file || !target) return null;
+      if (file.size > MAX_MB * 1024 * 1024) return { tone: "error", text: vx("tooBig", { n: MAX_MB }) };
+      const config = await api("/imports/config", importConfigSchema);
+      setPct(0);
+      try {
+        setCurrent(await uploadExplainerVideo(file, { key: target.key, lang, material: target.material }, config.upload_mode === "s3" ? "s3" : "direct", setPct));
+      } finally {
+        setPct(null);
+      }
+      setFile(null);
+      if (input.current) input.current.value = "";
+      await refresh();
+      return { tone: "ok", text: vx("uploaded") };
+    });
+
+  const open = (id: string) =>
+    run("open", async () => {
+      setCurrent(await api(`/admin/explainer-videos/${id}`, explainerVideoAdminSchema));
+      return null;
+    });
+  const act = (what: "approve" | "reject" | "retry") =>
+    run(what, async () => {
+      if (!current) return null;
+      setCurrent(await api(`/admin/explainer-videos/${current.id}/${what}`, explainerVideoAdminSchema, { method: "POST" }));
+      await refresh();
+      return { tone: "ok", text: vx(`${what}Done`) };
+    });
+  const save = (scenes: VideoScene[], captions: VideoCaption[], publish: boolean) =>
+    run("save", async () => {
+      if (!current) return null;
+      const body = { scenes, captions: plain(captions), publish };
+      const d = await api(`/admin/explainer-videos/${current.id}`, explainerVideoAdminSchema, { method: "PATCH", body });
+      setCurrent(d);
+      await refresh();
+      return { tone: "ok", text: vx(d.status === "approved" ? "saveLiveDone" : "saveDone") };
+    });
+  const remove = () =>
+    run("delete", async () => {
+      if (!current) return null;
+      await api(`/admin/explainer-videos/${current.id}`, null, { method: "DELETE" });
+      setCurrent(null);
+      await refresh();
+      return null;
+    });
+
+  return (
+    <>
+      <section className="mam-card exs-make" aria-labelledby="exv-title" data-testid="exv-make">
+        <header className="mam-card-head">
+          <h3 id="exv-title">
+            <Video className="size-4" aria-hidden /> {vx("title")}
+          </h3>
+        </header>
+        <p className="mam-hint">{target ? vx("intro") : vx("pickFirst")}</p>
+        <ol className="exv-steps">
+          <li>{vx("step1")}</li>
+          <li>{vx("step2")}</li>
+          <li>{vx("step3")}</li>
+        </ol>
+        <div className="mam-fields exs-fields">
+          <label className="mam-field is-wide">
+            <span>{vx("lang")}</span>
+            <select value={lang} onChange={(e) => setLang(e.target.value as ExplainLang)} data-testid="exv-lang">
+              {EXPLAIN_LANGS.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="mam-field is-wide">
+            <span>{vx("file")}</span>
+            <input ref={input} type="file" accept={ACCEPT} onChange={(e) => setFile(e.target.files?.[0] ?? null)} data-testid="exv-file" />
+          </label>
+        </div>
+        <p className="mam-hint">{vx("tips", { n: MAX_MB })}</p>
+        {pct !== null && (
+          <p className="exs-audio" role="status">
+            <Loader2 className="size-4 animate-spin" aria-hidden /> {vx("uploading", { n: Math.round(pct) })}
+          </p>
+        )}
+        <div className="exs-actions">
+          <button type="button" className="mam-btn" onClick={write} disabled={!target?.ready || !!busy} data-testid="exv-write">
+            {busy === "draft" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <PenLine className="size-4" aria-hidden />} {vx("write")}
+          </button>
+          <button type="button" className="dk-btn" onClick={upload} disabled={!target?.ready || !file || !!busy} data-testid="exv-upload">
+            {busy === "upload" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Upload className="size-4" aria-hidden />} {vx("upload")}
+          </button>
+        </div>
+      </section>
+
+      <section className="mam-card exs-list" aria-labelledby="exv-list-title">
+        <header className="mam-card-head">
+          <h3 id="exv-list-title">
+            <ClipboardList className="size-4" aria-hidden /> {vx("listTitle")}
+          </h3>
+          <span className="mam-chip">{tx("waiting", { n: items?.filter((x) => x.status === "review").length ?? 0 })}</span>
+        </header>
+        {!items ? (
+          <p className="mam-note">{tx("loading")}</p>
+        ) : !items.length ? (
+          <p className="mam-note">{vx("listEmpty")}</p>
+        ) : (
+          <ul className="exs-items" data-testid="exv-items">
+            {items.map((x) => (
+              <li key={x.id}>
+                <button type="button" className={x.id === current?.id ? "is-active" : ""} aria-current={x.id === current?.id} onClick={() => void open(x.id)}>
+                  <b lang="ja">{x.title}</b>
+                  <small>{EXPLAIN_LANGS.find((l) => l.id === x.lang)?.label}</small>
+                  <Status x={x} tx={tx} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {notice && (
+        <div className={`mam-notice exs-wide is-${notice.tone}`} role={notice.tone === "error" ? "alert" : "status"} data-testid="exv-notice">
+          {notice.tone === "ok" ? <CheckCircle2 className="size-4" aria-hidden /> : <AlertTriangle className="size-4" aria-hidden />}
+          <p>{notice.text}</p>
+        </div>
+      )}
+      {current?.status === "draft" && <ScriptEditor key={`${current.id}-${JSON.stringify(current.script)}`} x={current} tx={tx} vx={vx} busy={busy} onSave={saveScript} onDelete={remove} />}
+      {current && current.status !== "draft" && <VideoReview key={current.id} x={current} tx={tx} vx={vx} busy={busy} onAct={act} onSave={save} onDelete={remove} />}
+    </>
+  );
+}
+
+function Status({ x, tx }: { x: Pick<ExplainerVideoItem, "status" | "progress">; tx: Tx }) {
+  return (
+    <span className={`exs-status is-${x.status === "processing" || x.status === "draft" ? "generating" : x.status}`} data-status={x.status}>
+      {x.status === "processing" ? tx("video.processing", { n: x.progress }) : x.status === "draft" ? tx("video.draft") : tx(`status.${x.status}`)}
+    </span>
+  );
+}
+
+/** Jenis papan dan nomornya, sama untuk naskah dan urutan papan. */
+function PartFields<P extends Omit<ScriptPart, "text">>({ part: p, n, source, tx, vx, onChange }: { part: P; n: number; source: ExplainSource; tx: Tx; vx: Tx; onChange: (p: Partial<Omit<ScriptPart, "text">>) => void }) {
+  const count = pool(source, p.kind);
+  const q = source.questions[(p.ref ?? 1) - 1];
+  return (
+    <>
+      <select value={p.kind} aria-label={vx("boardN", { n })} onChange={(e) => onChange({ kind: e.target.value as ScriptPart["kind"], ref: pool(source, e.target.value as ScriptPart["kind"]) ? 1 : null, focus_option: null, order: [] })} data-testid={`exv-kind-${n - 1}`}>
+        {kindsFor(source).map((kind) => (
+          <option key={kind} value={kind}>
+            {vx(`kinds.${kind}`)}
+          </option>
+        ))}
+      </select>
+      {count > 1 && (
+        <select value={p.ref ?? 1} aria-label={vx("number")} onChange={(e) => onChange({ ref: Number(e.target.value), focus_option: null, order: [] })}>
+          {Array.from({ length: count }, (_, i) => (
+            <option key={i} value={i + 1}>
+              {i + 1}
+            </option>
+          ))}
+        </select>
+      )}
+      {p.kind === "answer" && q && (
+        <label>
+          {tx("option")}
+          <select value={p.focus_option ?? ""} onChange={(e) => onChange({ focus_option: e.target.value ? Number(e.target.value) : null })}>
+            <option value="">-</option>
+            {q.options.map((o, i) => (
+              <option key={i} value={i + 1}>
+                {i + 1}. {o.text}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {p.kind === "arrange" && (
+        <label>
+          {tx("order")}
+          <input key={p.order.join()} defaultValue={p.order.join(" ")} onBlur={(e) => onChange({ order: e.target.value.split(/\D+/).filter(Boolean).map(Number) })} />
+        </label>
+      )}
+    </>
+  );
+}
+
+/** Satu naskah per bagian. Teks ini dibacakan avatar di HeyGen dan ditulis di papan, jadi keduanya selalu sama. */
+function ScriptEditor({ x, tx, vx, busy, onSave, onDelete }: { x: ExplainerVideoAdmin; tx: Tx; vx: Tx; busy: string | null; onSave: (parts: ScriptPart[], copy: boolean) => void; onDelete: () => void }) {
+  const [parts, setParts] = useState(x.script);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const patch = (i: number, p: Partial<ScriptPart>) => setParts((s) => s.map((y, j) => (j === i ? { ...y, ...p } : y)));
+  const insert = (i: number) => setParts((s) => [...s.slice(0, i), { kind: "points", ref: null, focus_option: null, order: [], text: "" }, ...s.slice(i)]);
+  const empty = parts.filter((p) => !p.text.trim()).length;
+  return (
+    <section className="mam-card exs-wide" aria-labelledby="exv-script-title" data-testid="exv-script">
+      <header className="mam-card-head">
+        <h3 id="exv-script-title">
+          <PenLine className="size-4" aria-hidden /> {vx("scriptTitle")}: <span lang="ja">{x.title}</span> · {EXPLAIN_LANGS.find((l) => l.id === x.lang)?.label}
+        </h3>
+        <Status x={x} tx={tx} />
+      </header>
+      <p className="mam-hint">{vx("scriptHint")}</p>
+      <ol className="exs-scenes exv-rows">
+        {parts.map((p, i) => {
+          const locked = p.kind === "opening" || p.kind === "closing";
+          return (
+            <li key={i}>
+              <div className="exs-scene-head">
+                <span className="exv-no">{i + 1}</span>
+                {locked ? <b>{vx(`kinds.${p.kind}`)}</b> : <PartFields part={p} n={i + 1} source={x.source} tx={tx} vx={vx} onChange={(c) => patch(i, c)} />}
+                {!locked && (
+                  <button type="button" className="mam-icon-btn exv-remove" onClick={() => setParts((y) => y.filter((_, j) => j !== i))} disabled={parts.length < 2} aria-label={vx("removeBoard", { n: i + 1 })}>
+                    <Trash2 className="size-4" aria-hidden />
+                  </button>
+                )}
+              </div>
+              <textarea rows={3} maxLength={3000} lang={locked ? "ja" : x.lang} value={p.text} readOnly={locked} aria-label={vx("textOf", { n: i + 1 })} onChange={(e) => patch(i, { text: e.target.value })} data-testid={`exv-text-${i}`} />
+            </li>
+          );
+        })}
+      </ol>
+      <button type="button" className="mam-btn" onClick={() => insert(parts.at(-1)?.kind === "closing" ? parts.length - 1 : parts.length)} disabled={parts.length >= 80} data-testid="exv-add-part">
+        <Plus className="size-4" aria-hidden /> {vx("addPart")}
+      </button>
+      {empty > 0 && <p className="mam-hint exv-gap">{vx("emptyParts", { n: empty })}</p>}
+      <div className="exs-actions">
+        <button type="button" className="dk-btn" onClick={() => onSave(parts, true)} disabled={!!busy || empty > 0} data-testid="exv-copy">
+          {busy === "script" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ClipboardCopy className="size-4" aria-hidden />} {vx("copy")}
+        </button>
+        <button type="button" className="mam-btn" onClick={() => onSave(parts, false)} disabled={!!busy} data-testid="exv-script-save">
+          <Save className="size-4" aria-hidden /> {tx("save")}
+        </button>
+        <button type="button" className="mam-btn" onClick={() => (confirmDelete ? onDelete() : setConfirmDelete(true))} disabled={!!busy} data-testid="exv-script-delete">
+          <Trash2 className="size-4" aria-hidden /> {confirmDelete ? tx("deleteSure") : tx("delete")}
+        </button>
+      </div>
+    </section>
+  );
+}
+
+/** Kotak waktu. Isinya baru dipakai setelah selesai diketik, supaya papan tidak melompat saat mengetik. */
+function TimeField({ value, label, onChange }: { value: number; label: string; onChange: (t: number) => void }) {
+  const [text, setText] = useState<string | null>(null);
+  const commit = () => {
+    const t = text === null ? null : parseTime(text);
+    if (t !== null) onChange(t);
+    setText(null);
+  };
+  return <input className="exv-time" inputMode="decimal" value={text ?? timeText(value)} aria-label={label} onChange={(e) => setText(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && commit()} />;
+}
+
+function VideoReview({
+  x,
+  tx,
+  vx,
+  busy,
+  onAct,
+  onSave,
+  onDelete,
+}: {
+  x: ExplainerVideoAdmin;
+  tx: Tx;
+  vx: Tx;
+  busy: string | null;
+  onAct: (what: "approve" | "reject" | "retry") => void;
+  onSave: (scenes: VideoScene[], captions: VideoCaption[], publish: boolean) => void;
+  onDelete: () => void;
+}) {
+  const control = useRef<VideoControl | null>(null);
+  const voiceRef = useRef<SenseiVoice | null>(null);
+  const [scenes, setScenes] = useState(x.scenes);
+  const [captions, setCaptions] = useState(x.captions);
+  const [seen, setSeen] = useState(x);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  // Hasil dari server menjadi isi editor
+  if (seen !== x) {
+    setSeen(x);
+    setScenes(x.scenes);
+    setCaptions(x.captions);
+  }
+  const dirty = JSON.stringify([scenes, plain(captions)]) !== JSON.stringify([x.scenes, plain(x.captions)]);
+  // Pratinjau langsung memakai isi editor, urut waktu
+  const preview = useMemo(() => ({ ...x, scenes: [...scenes].sort((a, b) => a.start - b.start), captions }), [x, scenes, captions]);
+  const errors = x.issues.filter((i) => i.level === "error");
+  const patch = (i: number, p: Partial<VideoScene>) => setScenes((s) => s.map((y, j) => (j === i ? { ...y, ...p } : y)));
+  const now = () => Math.round((control.current?.time() ?? 0) * 10) / 10;
+  const sorted = () => preview.scenes;
+  /** Teks bagian ini diganti dengan yang terdengar di video. */
+  const takeHeard = (i: number) =>
+    setCaptions((all) =>
+      [...all.filter((c) => partOf(scenes, c) !== i), ...x.heard.filter((h) => partOf(scenes, h) === i).map((h) => ({ ...h, tokens: [], big: false }))].sort((a, b) => a.start - b.start),
+    );
+  /** Kecocokan hanya berlaku untuk isi yang sudah tersimpan. */
+  const match = (i: number) => (scenes.length === x.scenes.length && scenes[i].start === x.scenes[i].start ? x.match[i] : undefined);
+
+  const del = (
+    <button type="button" className="mam-btn" onClick={() => (confirmDelete ? onDelete() : setConfirmDelete(true))} disabled={!!busy} data-testid="exv-delete">
+      <Trash2 className="size-4" aria-hidden /> {confirmDelete ? tx("deleteSure") : tx("delete")}
+    </button>
+  );
+  if (x.status === "processing" || x.status === "failed")
+    return (
+      <section className="mam-card exs-wide" data-testid="exv-review" data-status={x.status}>
+        <p className="exs-wait" role="status">
+          {x.status === "processing" ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <AlertTriangle className="size-5" aria-hidden />}
+          {x.status === "processing" ? vx("working", { n: x.progress }) : (x.error ?? tx("failed"))}
+        </p>
+        <div className="exs-actions">
+          {x.status === "failed" && (
+            <button type="button" className="dk-btn" onClick={() => onAct("retry")} disabled={!!busy} data-testid="exv-retry">
+              <RotateCcw className="size-4" aria-hidden /> {vx("retry")}
+            </button>
+          )}
+          {del}
+        </div>
+      </section>
+    );
+
+  return (
+    <>
+      <section className="mam-card exs-wide" aria-labelledby="exv-review-title" data-testid="exv-review" data-status={x.status}>
+        <header className="mam-card-head">
+          <h3 id="exv-review-title">
+            <Eye className="size-4" aria-hidden /> {vx("reviewTitle")}: <span lang="ja">{x.title}</span> · {EXPLAIN_LANGS.find((l) => l.id === x.lang)?.label}
+          </h3>
+          <Status x={x} tx={tx} />
+        </header>
+        <ul className="exs-issues" data-testid="exv-issues">
+          {x.stale && (
+            <li className="is-warn">
+              <AlertTriangle className="size-4" aria-hidden /> {vx("stale")}
+            </li>
+          )}
+          {x.issues.map((i, n) => (
+            <li key={n} className={`is-${i.level}`}>
+              {i.level === "error" ? <XCircle className="size-4" aria-hidden /> : <AlertTriangle className="size-4" aria-hidden />}
+              <span>
+                {i.scene ? <b>{vx("boardN", { n: i.scene })}: </b> : null}
+                {i.message}
+              </span>
+            </li>
+          ))}
+        </ul>
+        {scenes.length > 0 && <ExplainerVideoPlayer video={preview} sound={{ voiceRef, onSpeaking: ignore }} controlRef={control} />}
+        <div className="exs-actions">
+          <button type="button" className="dk-btn" onClick={() => onAct("approve")} disabled={!!busy || dirty || errors.length > 0 || x.status === "approved"} data-testid="exv-approve">
+            <CheckCircle2 className="size-4" aria-hidden /> {x.status === "approved" ? tx("isLive") : tx("approve")}
+          </button>
+          <button type="button" className="mam-btn" onClick={() => onAct("reject")} disabled={!!busy || x.status === "rejected"} data-testid="exv-reject">
+            <XCircle className="size-4" aria-hidden /> {x.status === "approved" ? tx("unpublish") : tx("reject")}
+          </button>
+          {del}
+        </div>
+      </section>
+
+      <section className="mam-card exs-wide" aria-labelledby="exv-edit-title" data-testid="exv-editor">
+        <header className="mam-card-head">
+          <h3 id="exv-edit-title">
+            <PenLine className="size-4" aria-hidden /> {vx("editTitle")}
+          </h3>
+        </header>
+        <p className="mam-hint">{vx("editHint")}</p>
+        <ol className="exs-scenes exv-rows">
+          {scenes.map((s, i) => {
+            const m = match(i);
+            const low = m?.score != null && m.score < MIN_MATCH;
+            return (
+              <li key={i}>
+                <div className="exs-scene-head">
+                  <button type="button" className="mam-btn" onClick={() => control.current?.seek(s.start)} aria-label={vx("goto", { n: i + 1 })}>
+                    {i + 1}
+                  </button>
+                  <TimeField value={s.start} label={vx("startOf", { n: i + 1 })} onChange={(start) => patch(i, { start })} />
+                  <button type="button" className="mam-btn" onClick={() => patch(i, { start: now() })} data-testid={`exv-now-${i}`}>
+                    <Clock className="size-4" aria-hidden /> {vx("useNow")}
+                  </button>
+                  <PartFields part={s} n={i + 1} source={x.source} tx={tx} vx={vx} onChange={(c) => patch(i, c)} />
+                  {m?.score != null && (
+                    <span className={`exs-status ${low && !s.checked ? "is-failed" : "is-approved"}`} data-testid={`exv-match-${i}`} data-score={m.score}>
+                      {vx("match", { n: m.score })}
+                    </span>
+                  )}
+                  <button type="button" className="mam-icon-btn exv-remove" onClick={() => setScenes((y) => y.filter((_, j) => j !== i))} disabled={scenes.length < 2} aria-label={vx("removeBoard", { n: i + 1 })}>
+                    <Trash2 className="size-4" aria-hidden />
+                  </button>
+                </div>
+                {captions.map((c, j) =>
+                  partOf(scenes, c) !== i ? null : (
+                    <div key={j} className="exv-line">
+                      <button type="button" className="mam-btn" onClick={() => control.current?.seek(c.start)} aria-label={vx("captionAt", { t: timeText(c.start) })}>
+                        {timeText(c.start)}
+                      </button>
+                      <textarea rows={1} lang={x.lang} value={c.text} aria-label={vx("captionN", { n: j + 1 })} onChange={(e) => setCaptions((y) => y.map((z, k) => (k === j ? { ...z, text: e.target.value, tokens: [] } : z)))} data-testid={`exv-line-${j}`} />
+                    </div>
+                  ),
+                )}
+                {low && (
+                  <div className="exv-heard" data-testid={`exv-heard-${i}`}>
+                    <p>
+                      <b>{vx("heard")}</b> <span lang={x.lang}>{m.heard || "-"}</span>
+                    </p>
+                    <button type="button" className="mam-btn" onClick={() => takeHeard(i)}>
+                      {vx("useHeard")}
+                    </button>
+                    <label>
+                      <input type="checkbox" checked={s.checked} onChange={(e) => patch(i, { checked: e.target.checked })} data-testid={`exv-checked-${i}`} /> {vx("checked")}
+                    </label>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+        <button type="button" className="mam-btn" onClick={() => setScenes((s) => [...s, { start: now(), kind: "points", ref: null, focus_option: null, order: [], checked: false }])} disabled={scenes.length >= 80} data-testid="exv-add">
+          <Plus className="size-4" aria-hidden /> {vx("add")}
+        </button>
+
+        <div className="exs-actions">
+          <button type="button" className="mam-btn is-primary" onClick={() => onSave(sorted(), captions, false)} disabled={!dirty || !!busy} data-testid="exv-save">
+            {busy === "save" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Save className="size-4" aria-hidden />} {tx(x.status === "approved" ? "saveLive" : "save")}
+          </button>
+          {x.status !== "approved" && (
+            <button type="button" className="mam-btn" onClick={() => onSave(sorted(), captions, true)} disabled={!dirty || !!busy} data-testid="exv-save-publish">
+              <CheckCircle2 className="size-4" aria-hidden /> {tx("savePublish")}
+            </button>
+          )}
+          <button
+            type="button"
+            className="mam-btn"
+            onClick={() => {
+              setScenes(x.scenes);
+              setCaptions(x.captions);
+            }}
+            disabled={!dirty || !!busy}
+          >
+            <RotateCcw className="size-4" aria-hidden /> {tx("undo")}
+          </button>
+        </div>
+      </section>
+    </>
+  );
+}

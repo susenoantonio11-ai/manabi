@@ -9,13 +9,15 @@
  * Suara: satu file audio per adegan dari server (docs/61): Jepang = VOICEVOX, Indonesia/Inggris = Supertonic 3. Adegan
  * berikutnya diunduh lebih awal. Suara browser hanya cadangan, dan bila itu pun tidak ada teks tetap berjalan.
  */
-import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Captions, CaptionsOff, Loader2, Lock, Maximize2, Minimize2, MonitorPlay, Pause, Play, RotateCcw, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react";
 import { z } from "zod";
 import { ExplainerBoard, Ruby } from "@/components/class/explainer-board";
+import { ExplainerVideoPlayer } from "@/components/class/explainer-video-player";
 import { SenseiPresenter } from "@/components/class/sensei-presenter";
 import { api } from "@/lib/api";
 import { EXPLAIN_LANGS, clock, estimateSeconds, explainerListSchema, isFixedScene, sceneAudioUrl, sceneLang, speechParts, type ExplainLang, type ExplainMode, type Explainer, type ExplainTarget } from "@/lib/explainers";
+import { explainerVideoListSchema, type ExplainerVideo } from "@/lib/explainer-videos";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import type { SenseiVoice, ServerVoice } from "@/lib/sensei-voice";
 import { speechSupported } from "@/lib/speech";
@@ -27,13 +29,23 @@ const SPEEDS = [0.8, 1, 1.2];
 const CHECK_MS = 8000;
 const versionSchema = z.object({ version: z.string() });
 
-type Pref = { lang: ExplainLang; speed: number; cc: boolean };
+/** video = video avatar yang diunggah guru (docs/65), voice = papan dengan suara server. */
+type View = "video" | "voice";
+type Pref = { lang: ExplainLang; speed: number; cc: boolean; view: View };
 
 function readPref(): Partial<Pref> {
   try {
     return JSON.parse(window.localStorage.getItem(PREF_KEY) ?? "{}") as Partial<Pref>;
   } catch {
     return {};
+  }
+}
+
+function savePref(p: Partial<Pref>) {
+  try {
+    window.localStorage.setItem(PREF_KEY, JSON.stringify({ ...readPref(), ...p }));
+  } catch {
+    /* abaikan */
   }
 }
 
@@ -66,13 +78,15 @@ export type PlayerVoice = {
   credit: string | null;
   multiCredit: string | null;
   onSpeaking: (on: boolean) => void;
+  /** Diisi pemutar video: dipanggil ruang kelas saat suara lain mulai (docs/65). */
+  interruptRef?: RefObject<(() => void) | null>;
 };
 
 /** Tab "Pembahasan" di ruang kelas: memuat naskah approved untuk materi yang sedang dibuka. */
 export function ExplainerPanel({ target, sound, full, onFull }: { target: ExplainTarget | null; sound: PlayerVoice; full?: boolean; onFull?: () => void }) {
   const { t } = useI18n();
   const query = (target?.keys ?? []).map((x) => `key=${encodeURIComponent(x)}`).join("&");
-  const [data, setData] = useState<{ query: string; list: Explainer[] | null } | null>(null);
+  const [data, setData] = useState<{ query: string; list: Explainer[] | null; videos: ExplainerVideo[] } | null>(null);
   const locked = !!target?.locked;
   useEffect(() => {
     if (!query || locked) return;
@@ -80,13 +94,16 @@ export function ExplainerPanel({ target, sound, full, onFull }: { target: Explai
     let seen: string | null = null;
     let busy = false;
     const version = () => api(`/study/explainers/version?${query}`, versionSchema).then((v) => v.version);
-    const load = () => api(`/study/explainers?${query}`, explainerListSchema).then((list) => alive && setData({ query, list }));
+    const load = () =>
+      Promise.all([api(`/study/explainers?${query}`, explainerListSchema), api(`/study/explainers/videos?${query}`, explainerVideoListSchema)]).then(
+        ([list, videos]) => alive && setData({ query, list, videos }),
+      );
     // Versi dibaca sebelum naskah: perubahan di antaranya tetap terdeteksi pada pengecekan berikutnya
     void version()
       .then((v) => (seen = v))
       .catch(() => undefined)
       .then(load)
-      .catch(() => alive && setData({ query, list: null }));
+      .catch(() => alive && setData({ query, list: null, videos: [] }));
     // Narasi yang disimpan atau disetujui admin langsung muncul tanpa memuat ulang halaman
     const check = async () => {
       if (busy || document.hidden) return;
@@ -123,12 +140,77 @@ export function ExplainerPanel({ target, sound, full, onFull }: { target: Explai
   if (!query) return message(t(k("explainer.emptyTitle")), t(k("explainer.emptyNote")));
   if (data?.query !== query) return <p className="avr-empty">{t(k("explainer.loading"))}</p>;
   if (!data.list) return message(t(k("explainer.failedTitle")), t(k("explainer.failedNote")));
-  if (!data.list.length) return message(t(k("explainer.emptyTitle")), t(k("explainer.emptyNote")));
-  const key = data.list[0].key;
-  return <ExplainerPlayer key={key} scripts={data.list.filter((x) => x.key === key)} sound={sound} full={full} onFull={onFull} />;
+  const { list, videos } = data;
+  // Kunci materi pertama yang punya naskah atau video
+  const key = target!.keys.find((x) => list.some((s) => s.key === x) || videos.some((v) => v.key === x));
+  if (!key) return message(t(k("explainer.emptyTitle")), t(k("explainer.emptyNote")));
+  return <ExplainerStage key={key} scripts={list.filter((x) => x.key === key)} videos={videos.filter((x) => x.key === key)} sound={sound} full={full} onFull={onFull} />;
 }
 
-export function ExplainerPlayer({ scripts, sound, draft = false, full, onFull }: { scripts: Explainer[]; sound: PlayerVoice; /** Pratinjau admin: naskah belum tentu disetujui. */ draft?: boolean; full?: boolean; onFull?: () => void }) {
+/** Video avatar dan papan bersuara untuk materi yang sama. Pilihan tampilan hanya muncul bila keduanya ada. */
+function ExplainerStage({ scripts, videos, sound, full, onFull }: { scripts: Explainer[]; videos: ExplainerVideo[]; sound: PlayerVoice; full?: boolean; onFull?: () => void }) {
+  const { t } = useI18n();
+  const [pref, setPref] = useState(readPref);
+  const update = (p: Partial<Pref>) => {
+    savePref(p);
+    setPref((x) => ({ ...x, ...p }));
+  };
+  const video = videos.find((v) => v.lang === pref.lang) ?? videos[0];
+  const view: View = !video ? "voice" : !scripts.length ? "video" : (pref.view ?? "video");
+  const viewPick = video && scripts.length > 0 && (
+    <div className="exp-pick">
+      <span id="exp-view">{t(k("explainer.video.view"))}</span>
+      <div className="avc-seg" role="tablist" aria-labelledby="exp-view">
+        {(["video", "voice"] as const).map((v) => (
+          <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => update({ view: v })} data-testid={`explainer-view-${v}`}>
+            {t(k(`explainer.video.${v === "video" ? "asVideo" : "asVoice"}`))}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+  if (view === "voice") return <ExplainerPlayer scripts={scripts} sound={sound} picks={viewPick} full={full} onFull={onFull} />;
+  return (
+    <ExplainerVideoPlayer
+      key={video.id}
+      video={video}
+      sound={sound}
+      prefs={pref}
+      onPrefs={savePref}
+      full={full}
+      onFull={onFull}
+      picks={
+        <>
+          <div className="exp-pick">
+            <span id="exp-vlang">{t(k("explainer.lang"))}</span>
+            <div className="avc-seg" role="tablist" aria-labelledby="exp-vlang">
+              {EXPLAIN_LANGS.map((l) => {
+                const has = videos.some((v) => v.lang === l.id);
+                return (
+                  <button
+                    key={l.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={video.lang === l.id}
+                    disabled={!has && !scripts.length}
+                    // Bahasa tanpa video tetap bisa dipilih: dijelaskan papan bersuara
+                    onClick={() => update(has ? { lang: l.id } : { lang: l.id, view: "voice" })}
+                    data-testid={`explainer-lang-${l.id}`}
+                  >
+                    {l.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          {viewPick}
+        </>
+      }
+    />
+  );
+}
+
+export function ExplainerPlayer({ scripts, sound, draft = false, picks, full, onFull }: { scripts: Explainer[]; sound: PlayerVoice; /** Pilihan tambahan di samping pilihan bahasa. */ picks?: ReactNode; /** Pratinjau admin: naskah belum tentu disetujui. */ draft?: boolean; full?: boolean; onFull?: () => void }) {
   const { t, locale } = useI18n();
   const { voiceRef, figureRef, serverReady, languages, voice, credit, multiCredit, onSpeaking } = sound;
   const [lang, setLang] = useState<ExplainLang>(locale === "ja" || locale === "en" ? locale : "id");
@@ -174,13 +256,6 @@ export function ExplainerPlayer({ scripts, sound, draft = false, full, onFull }:
     if (p.speed && SPEEDS.includes(p.speed)) setSpeed(p.speed);
     if (p.cc === false) setCc(false);
   }, []);
-  const save = (p: Partial<Pref>) => {
-    try {
-      window.localStorage.setItem(PREF_KEY, JSON.stringify({ ...readPref(), ...p }));
-    } catch {
-      /* abaikan */
-    }
-  };
 
   const halt = useCallback(() => {
     run.current++;
@@ -313,7 +388,7 @@ export function ExplainerPlayer({ scripts, sound, draft = false, full, onFull }:
   const pickLang = (l: ExplainLang) => {
     setLang(l);
     setHeard(null);
-    save({ lang: l });
+    savePref({ lang: l });
     if (playing) void play(index, { lang: l });
   };
   const fixed = isFixedScene(scene);
@@ -349,6 +424,7 @@ export function ExplainerPlayer({ scripts, sound, draft = false, full, onFull }:
             ))}
           </div>
         </div>
+        {picks}
       </div>
 
       <div className="exp-screen">
@@ -443,7 +519,7 @@ export function ExplainerPlayer({ scripts, sound, draft = false, full, onFull }:
           type="button"
           onClick={() => {
             setCc(!cc);
-            save({ cc: !cc });
+            savePref({ cc: !cc });
           }}
           aria-pressed={cc}
           aria-label={t(k("explainer.captions"))}
@@ -457,7 +533,7 @@ export function ExplainerPlayer({ scripts, sound, draft = false, full, onFull }:
           onChange={(e) => {
             const v = Number(e.target.value);
             setSpeed(v);
-            save({ speed: v });
+            savePref({ speed: v });
             if (playing) void play(index, { speed: v });
           }}
         >

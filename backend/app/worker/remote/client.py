@@ -156,6 +156,32 @@ class ManabiClient:
             raise DownloadError("File sumber kosong", "MEDIA_INVALID", retryable=False)
         return dst
 
+    # ------------------------------------------------------------------ video avatar papan Pembahasan (docs/65)
+    VIDEOS = "/api/v1/internal/explainer-videos"
+
+    def video_start(self, video_id: str, run: int) -> dict:
+        uuid.UUID(video_id)
+        return self._post(f"/{video_id}/start", {"run": run}, 5, self.VIDEOS)
+
+    def video_progress(self, video_id: str, run: int, pct: int) -> None:
+        self._post(f"/{video_id}/progress", {"run": run, "progress": pct}, 2, self.VIDEOS)
+
+    def video_done(self, video_id: str, run: int, info: dict, segments: list[dict]) -> None:
+        self._post(f"/{video_id}/done", {"run": run, **info, "segments": segments}, self.cfg.callback_attempts, self.VIDEOS)
+
+    def video_failed(self, video_id: str, run: int, message: str) -> None:
+        self._post(f"/{video_id}/failed", {"run": run, "message": message[:500]}, self.cfg.callback_attempts, self.VIDEOS)
+
+    def upload_form(self, form: dict, src: Path, mime: str) -> None:
+        """Kirim hasil ke object storage memakai form bertanda tangan dari MANABI. Worker tidak memegang kunci S3."""
+        url = urljoin(self.base + "/", form["url"])
+        headers = self._auth() if self._check_redirect(url) else {}
+        with open(src, "rb") as f:
+            r = self.http.post(url, data=form["fields"], files={"file": (src.name, f, mime)}, headers=headers,
+                               timeout=httpx.Timeout(300.0, connect=15.0))
+        if r.status_code >= 300:
+            raise CallbackError(f"Penyimpanan menolak hasil video: HTTP {r.status_code}")
+
     # ------------------------------------------------------------------ media
     def _check_redirect(self, url: str) -> bool:
         """True bila host = MANABI (boleh membawa token). Melempar DownloadError bila tujuan tidak diizinkan."""

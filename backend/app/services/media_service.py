@@ -363,36 +363,43 @@ def upload_limit_bytes(filename: str) -> tuple[MediaKind, str, int]:
     return kind, mime, _limit(kind)
 
 
-def register_blob(db: Session, user: User, body: AssetBlobIn) -> MediaAsset:
-    """Daftarkan file yang sudah diupload browser langsung ke object storage (s3) atau Vercel Blob."""
+def verified_upload(db: Session, user: User, pathname: str, filename: str) -> tuple[str, MediaKind, str, int]:
+    """Periksa file yang diupload browser langsung ke object storage: pemilik path, ukuran, tipe, dan magic bytes.
+    Mengembalikan (backend, jenis, mime, ukuran). File yang tidak sesuai dihapus."""
     backend = get_settings().resolved_storage_backend
     if backend not in ("s3", "vercel_blob"):
         raise _err(400, "blob_disabled", "Upload langsung ke object storage belum dikonfigurasi di server")
-    if not body.pathname.startswith(media_prefix(user.id)) or ".." in body.pathname:
+    if not pathname.startswith(media_prefix(user.id)) or ".." in pathname:
         raise _err(403, "forbidden", "File bukan milik akun ini")
-    if db.scalar(select(MediaAsset.id).where(MediaAsset.storage_key == body.pathname).limit(1)) is not None:
+    if db.scalar(select(MediaAsset.id).where(MediaAsset.storage_key == pathname).limit(1)) is not None:
         raise _err(409, "already_registered", "File ini sudah terdaftar")
-    if body.folder_id:
-        own_folder(db, user, body.folder_id)
-    kind, mime = classify(body.filename)
+    kind, mime = classify(filename)
     storage = get_storage(backend)
     try:
-        size, ctype = storage.head(body.pathname)
+        size, ctype = storage.head(pathname)
     except StorageError as e:
         raise _err(404, "blob_not_found", "File upload tidak ditemukan. Ulangi upload.") from e
     ctype = MIME_ALIASES.get(ctype or "", ctype or "")
     ok = size > 0 and size <= _limit(kind) and (not ctype or ctype == mime)
     if ok and backend == "s3":
         try:
-            ok = sniff_ok(storage.read_head(body.pathname, 64), mime)
+            ok = sniff_ok(storage.read_head(pathname, 64), mime)
         except StorageError:
             ok = False
     if not ok:
         try:
-            storage.delete(body.pathname)
+            storage.delete(pathname)
         except StorageError:
             pass
         raise _err(422, "media_rejected", "Ukuran, tipe, atau isi file tidak sesuai")
+    return backend, kind, mime, size
+
+
+def register_blob(db: Session, user: User, body: AssetBlobIn) -> MediaAsset:
+    """Daftarkan file yang sudah diupload browser langsung ke object storage (s3) atau Vercel Blob."""
+    if body.folder_id:
+        own_folder(db, user, body.folder_id)
+    backend, kind, mime, size = verified_upload(db, user, body.pathname, body.filename)
     return _new_asset(db, user, filename=body.filename, title=body.title, folder_id=body.folder_id, kind=kind,
                       mime=mime, size=size, backend=backend, key=body.pathname, duration=body.duration_seconds)
 

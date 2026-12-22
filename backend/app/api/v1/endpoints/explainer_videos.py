@@ -1,0 +1,161 @@
+"""Video avatar papan Pembahasan (docs/65). Siswa: hanya video approved. Admin: unggah, tinjau, setujui.
+Internal: AI Worker mengambil tugas dan melaporkan hasil (token worker, percobaan lama ditolak 409)."""
+import uuid
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile, status
+from fastapi.responses import FileResponse
+
+from app.api.deps import AdminUser, CurrentUser, DbSession
+from app.api.v1.endpoints.transcriptions_internal import require_worker
+from app.core.config import get_settings
+from app.core.rate_limit import limiter
+from app.models.enums import UserRole
+from app.schemas.explainer import KEY_RE, MaterialIn
+from app.schemas.explainer_video import (
+    DoneIn, DraftIn, FailedIn, Lang, ProgressIn, RunIn, ScriptIn, VideoAdminOut, VideoIn, VideoItem, VideoOut, VideoPatch, VideoUrl,
+)
+from app.services import explainer_video as svc
+from app.services.media_service import VIDEO_MAX_MB
+from app.services.storage import get_storage
+
+router = APIRouter(prefix="/study/explainers/videos", tags=["explainer-videos"])
+admin_router = APIRouter(prefix="/admin/explainer-videos", tags=["explainer-videos"])
+internal_router = APIRouter(prefix="/internal/explainer-videos", tags=["internal"], dependencies=[Depends(require_worker)],
+                            include_in_schema=False)
+
+
+@router.get("", response_model=list[VideoOut])
+def published(user: CurrentUser, db: DbSession, key: Annotated[list[str], Query(min_length=1, max_length=20)]):
+    return svc.published(db, [k[:160] for k in key])
+
+
+@router.get("/{vid}/url", response_model=VideoUrl)
+def video_url(vid: uuid.UUID, user: CurrentUser, db: DbSession):
+    """Tautan putar bertanda tangan. Bucket tetap private, hak akses diperiksa di sini."""
+    return VideoUrl(url=svc.url(svc.playable(db, vid, admin=user.role == UserRole.ADMIN)), expires_in=svc.URL_TTL)
+
+
+@router.get("/{vid}/file")
+def local_file(vid: uuid.UUID, user: CurrentUser, db: DbSession):
+    """Hanya development (storage lokal)."""
+    x = svc.playable(db, vid, admin=user.role == UserRole.ADMIN)
+    if x.storage_backend != "local":
+        raise HTTPException(404, {"code": "not_found", "message": "Tidak ditemukan"})
+    return FileResponse(get_storage("local").path_of(x.video_key), media_type="video/mp4")
+
+
+@admin_router.get("", response_model=list[VideoItem])
+def list_videos(admin: AdminUser, db: DbSession, key: str | None = Query(default=None, max_length=160)):
+    return svc.list_admin(db, key)
+
+
+@admin_router.post("", response_model=VideoAdminOut, status_code=status.HTTP_202_ACCEPTED)
+@limiter.limit("20/minute")
+def register(request: Request, body: VideoIn, admin: AdminUser, db: DbSession):
+    x = svc.register(db, admin, body.key, body.lang, body.material, body.pathname, body.filename)
+    db.commit()
+    svc.dispatch(db, x)
+    return svc.admin_out(db, admin, x)
+
+
+@admin_router.post("/draft", response_model=VideoAdminOut)
+def draft(body: DraftIn, admin: AdminUser, db: DbSession):
+    """Naskah per bagian untuk materi dan bahasa ini. Dibuat bila belum ada."""
+    x = svc.draft(db, admin, body.key, body.lang, body.material)
+    db.commit()
+    return svc.admin_out(db, admin, x)
+
+
+@admin_router.put("/{vid}/script", response_model=VideoAdminOut)
+def save_script(vid: uuid.UUID, body: ScriptIn, admin: AdminUser, db: DbSession):
+    x = svc.save_script(db, admin, vid, body)
+    db.commit()
+    return svc.admin_out(db, admin, x)
+
+
+@admin_router.post("/upload", response_model=VideoAdminOut, status_code=status.HTTP_202_ACCEPTED)
+async def upload_local(admin: AdminUser, db: DbSession, file: UploadFile = File(...), key: str = Form(pattern=KEY_RE),
+                       lang: Lang = Form(...), material: str | None = Form(default=None, max_length=60000)):
+    """HANYA development. Di produksi browser mengunggah langsung ke object storage."""
+    if get_settings().resolved_storage_backend != "local":
+        raise HTTPException(400, {"code": "use_blob_upload", "message": "Di server ini video diunggah langsung ke object storage"})
+    data = await file.read(VIDEO_MAX_MB * 1024 * 1024 + 1)
+    if len(data) > VIDEO_MAX_MB * 1024 * 1024:
+        raise HTTPException(413, {"code": "file_too_large", "message": f"Ukuran video maksimal {VIDEO_MAX_MB} MB"})
+    x = svc.register_local(db, admin, key, lang, MaterialIn.model_validate_json(material) if material else None, file.filename or "video.mp4", data)
+    db.commit()
+    return svc.admin_out(db, admin, x)
+
+
+@admin_router.get("/{vid}", response_model=VideoAdminOut)
+def get_video(vid: uuid.UUID, admin: AdminUser, db: DbSession):
+    x = svc.get(db, vid)
+    svc.ensure(db, x)
+    return svc.admin_out(db, admin, x)
+
+
+@admin_router.patch("/{vid}", response_model=VideoAdminOut)
+def edit(vid: uuid.UUID, body: VideoPatch, admin: AdminUser, db: DbSession):
+    x = svc.update(db, admin, vid, body)
+    db.commit()
+    return svc.admin_out(db, admin, x)
+
+
+@admin_router.post("/{vid}/approve", response_model=VideoAdminOut)
+def approve(vid: uuid.UUID, admin: AdminUser, db: DbSession):
+    x = svc.approve(db, admin, vid)
+    db.commit()
+    return svc.admin_out(db, admin, x)
+
+
+@admin_router.post("/{vid}/reject", response_model=VideoAdminOut)
+def reject(vid: uuid.UUID, admin: AdminUser, db: DbSession):
+    x = svc.reject(db, admin, vid)
+    db.commit()
+    return svc.admin_out(db, admin, x)
+
+
+@admin_router.post("/{vid}/retry", response_model=VideoAdminOut)
+@limiter.limit("20/minute")
+def retry(request: Request, vid: uuid.UUID, admin: AdminUser, db: DbSession):
+    x = svc.retry(db, admin, vid)
+    db.commit()
+    svc.dispatch(db, x)
+    return svc.admin_out(db, admin, x)
+
+
+@admin_router.delete("/{vid}", status_code=status.HTTP_204_NO_CONTENT)
+def delete(vid: uuid.UUID, admin: AdminUser, db: DbSession):
+    files = svc.delete(db, admin, vid)
+    db.commit()
+    svc._remove(*files)  # setelah barisnya benar-benar terhapus
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@internal_router.post("/{vid}/start")
+def start(vid: uuid.UUID, body: RunIn, db: DbSession):
+    out = svc.job(db, vid, body.run)
+    db.commit()
+    return out
+
+
+@internal_router.post("/{vid}/progress")
+def progress(vid: uuid.UUID, body: ProgressIn, db: DbSession):
+    svc.running(db, vid, body.run).progress = body.progress
+    db.commit()
+    return {"ok": True}
+
+
+@internal_router.post("/{vid}/done")
+def done(vid: uuid.UUID, body: DoneIn, db: DbSession):
+    svc.finish(db, svc.running(db, vid, body.run), body)
+    db.commit()
+    return {"ok": True}
+
+
+@internal_router.post("/{vid}/failed")
+def failed(vid: uuid.UUID, body: FailedIn, db: DbSession):
+    svc.fail(svc.running(db, vid, body.run), body.message)
+    db.commit()
+    return {"ok": True}

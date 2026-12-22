@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, CheckCircle2, ClipboardList, Eye, FileText, Loader2, Lock, PenLine, RotateCcw, Save, Search, Sparkles, Trash2, XCircle } from "lucide-react";
 import { ExplainerPlayer, type PlayerVoice } from "@/components/class/explainer-player";
+import { ExplainerVideoStudio } from "@/components/class/explainer-video-studio";
 import { api } from "@/lib/api";
 import {
   EXPLAIN_LANGS,
@@ -292,6 +293,7 @@ export function ExplainerStudio({ dest, explainKey }: { dest: Destination; expla
       {current && (
         <Review key={`${current.id}-${current.status}`} x={current} tx={tx} busy={busy} onSave={(scenes, publish) => act("save", { scenes, publish })} onApprove={() => act("approve")} onReject={(note) => act("reject", { note })} onDelete={remove} />
       )}
+      <ExplainerVideoStudio target={key ? { key, material, ready: !!src?.source } : null} tx={tx} />
     </div>
   );
 }

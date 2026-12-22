@@ -184,6 +184,7 @@ export function AIVirtualRoom({
   /** Sumber suara yang sedang/terakhir dipakai: server (mulut ikut audio) atau perangkat (mulut ikut batas kata). */
   const [source, setSource] = useState<"server" | "device" | null>(null);
   /** Suara yang sedang terdengar berasal dari pemutar Pembahasan (punya tombol dan keterangan suara sendiri). */
+  const interruptRef = useRef<(() => void) | null>(null);
   const [explaining, setExplaining] = useState(false);
   const title = lesson?.title ?? classTitle;
 
@@ -225,6 +226,7 @@ export function AIVirtualRoom({
   const add = useCallback((who: Line["who"], text: string) => setLines((l) => [...l, { who, text, at: now() }]), []);
 
   const stopVoice = () => {
+    interruptRef.current?.(); // video di tab Pembahasan
     voiceRef.current?.stop();
     setAvatar("idle");
   };
@@ -243,6 +245,7 @@ export function AIVirtualRoom({
     voice,
     credit: server?.voices?.find((v) => v.id === voice)?.credit ?? null,
     onSpeaking: onExplainerSpeaking,
+    interruptRef,
   };
 
   const canSpeak = !!server?.available || !!support?.tts;
@@ -254,6 +257,7 @@ export function AIVirtualRoom({
   const speak = async (text: string, lang: string) => {
     const player = voiceRef.current;
     if (!player || !text.trim()) return;
+    interruptRef.current?.();
     setAvatar("speaking");
     let result: "done" | "stopped" | "failed" = "failed";
     const code = lang.slice(0, 2).toLowerCase();
