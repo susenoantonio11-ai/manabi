@@ -5,7 +5,7 @@
  * acuan docs/design/ai-virtual-class). Dibuka dari "Masuk Smart Classroom" atau tab Smart Classroom di ClassShell,
  * jadi kolom kanan 4 alat kelas dan kartu Learning Progress tetap tampil (aturan user).
  *
- * Tata letak mengikuti mockup: kepala ruang kelas (lambang MANABI resmi tanpa perubahan, judul pelajaran, timer sesi,
+ * Tata letak mengikuti mockup: kepala ruang kelas (garis merah + "Smart Classroom" tanpa lambang dan tagline MANABI, judul pelajaran, timer sesi,
  * status koneksi), tab Smartboard/Pembahasan/Video/Materi/Latihan/Kuis/Catatan, papan hijau tanpa avatar (user 2026-12-22,
  * docs/64: figur マナビ先生 hanya ada di papan Pembahasan), panel kanan Team Sensei/Transkrip/Peserta, Panel Pembelajaran 4 kartu yang bisa disembunyikan, toolbar bawah.
  *
@@ -58,7 +58,6 @@ import {
   VideoOff,
   Volume2,
 } from "lucide-react";
-import { ManabiLogo } from "@/components/brand/manabi-logo";
 import { FreeBoard, type VirtualFocus } from "@/components/class/ai-virtual-class";
 import { ExplainerPanel, type PlayerVoice } from "@/components/class/explainer-player";
 import { SlideReader } from "@/components/class/slide-reader";
@@ -535,10 +534,7 @@ export function AIVirtualRoom({
   return (
     <div className={`avr${full ? " is-full" : ""}`} ref={rootRef} data-testid="virtual-classroom">
       <header className="avr-head">
-        <div className="avr-brand">
-          <ManabiLogo size="sm" tagline testId="avr-logo" />
-          <span className="avr-brand-sub">{SMART_CLASSROOM}</span>
-        </div>
+        <span className="avr-name">{SMART_CLASSROOM}</span>
         <h3 className="avr-title">{title}</h3>
         <div className="avr-status">
           <span className="avr-chip" title={t(k("virtualClass.timer"))}>
