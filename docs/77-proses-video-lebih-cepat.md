@@ -14,12 +14,14 @@ Laporan user 2026-12-23: video dan materi lebih dari 30 menit masih 0%.
 | Materi dan dokumen | worker ringan sendiri (`manabi-worker-quick-*`, antrean `quick`), kembali ke antrean utama bila tidak hidup |
 | Urutan | unggahan baru prioritas 0, perapian ulang video lama prioritas 9 |
 | Latar | hitungan OpenCV, beberapa bingkai bersamaan (`_ordered`), hasil gambar sama |
-| Ucapan | tebakan bahasa memakai jendela pendek (`asr.ShortWhisper`), penulisan ucapan tetap jendela penuh |
+| Ucapan | tebakan bahasa memakai jendela pendek (`asr.ShortWhisper`), penulisan ucapan tetap jendela penuh, tetapi ucapan pendek yang sebahasa didengar bersama dalam satu jendela (`_together`), yang tidak kembali utuh didengar lagi sendiri |
 | Dua tahap | latar dan ucapan dikerjakan bersamaan |
 | Terputus | worker dihentikan dengan `docker stop`, video dikembalikan ke antrean, video yang mati mendadak dilanjutkan saat worker menyala, batas diam 5 menit |
 | Halaman | "Menunggu giliran, N video di depan". Pesan koneksi baru muncul setelah tiga kali gagal dan hilang sendiri |
 
 Ukuran di mesin uji 4 inti, video 42,6 detik: penghapusan latar 214 detik menjadi 42 detik, beda topeng rata-rata 0,1 dari 255. Kedua tahap di 3 inti: sekitar 324 detik (berurutan) menjadi 99 detik (bersamaan).
+
+Ukuran di server setelah pemasangan pertama: video 77,5 detik selesai dalam 450 detik, sebagian besar untuk 36 kali mendengar jendela 30 detik. Setelah ucapan didengar bersama, tahap ucapan di mesin uji turun dari 50 detik menjadi sekitar 24 detik untuk rekaman 42 detik, tulisannya tetap benar.
 
 Batas CPU worker 3 inti dengan `--cpu-shares 256`, jadi situs tetap didahulukan. Atur di `/etc/manabi-deploy.conf` (`WORKER_CPUS`, `QUICK_WORKER=off`).
 

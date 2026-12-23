@@ -51,7 +51,7 @@ def pick_language(all_probs: list[tuple[str, float]] | dict[str, float]) -> Lang
     return LanguageGuess(lang, p, share)
 
 
-SHORTEST = 800   # potongan pendek diberi ruang paling sedikit 8 detik (1 bingkai = 10 md)
+SHORTEST = 500   # potongan pendek diberi ruang paling sedikit 5 detik (1 bingkai = 10 md)
 
 
 def _model(*args, **kw):

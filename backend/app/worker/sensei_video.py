@@ -450,7 +450,8 @@ def _inserts(audio: np.ndarray, segment, engine, base: str, prompt: str | None, 
         t0, t1 = max(0.0, words[a][1] - 0.12), words[b][2] + 0.12
         part = audio[int(t0 * LISTEN_RATE):int(t1 * LISTEN_RATE)]
         found = None
-        if t1 - t0 >= 0.5:
+        said = "".join(w[0] for w in words[a:b + 1])
+        if t1 - t0 >= 0.5 and not any(t in said for t in terms):  # pola pelajaran yang sudah tertulis benar tidak diganti
             p = engine.detect_language(part, short=True).probs
             if p.get("ja", 0) >= 0.4 and p.get("ja", 0) > p.get(base, 0):
                 got = list(engine.transcribe(part, "ja", prompt=prompt))
@@ -468,6 +469,54 @@ def _inserts(audio: np.ndarray, segment, engine, base: str, prompt: str | None, 
             out += [w[0] for w in words[i:b + 1]]
         i = b + 1
     return "".join(out).strip()
+
+
+PACK, GAP = 26.0, 0.8  # detik: isi satu jendela dengar, dan jeda hening di antara ucapan
+
+
+def _together(audio: np.ndarray, spans: list[tuple[int, int]], engine, lang: str, should_stop, prompt: str | None) -> dict[int, list]:
+    """Dengar beberapa ucapan sebahasa dalam satu jendela, lalu kembalikan ke ucapan asalnya {nomor: [segmen]}.
+
+    Whisper selalu menghitung jendela 30 detik, jadi 30 ucapan pendek yang didengar satu per satu memakan waktu yang sama
+    dengan 30 jendela penuh (docs/77). Ucapan yang tidak kembali utuh tidak dimasukkan, supaya didengar lagi sendiri."""
+    from dataclasses import replace
+    gap = np.zeros(int(GAP * LISTEN_RATE), audio.dtype)
+    parts, starts, at = [], [], 0
+    for a, b in spans:
+        starts.append(at / LISTEN_RATE)
+        parts += [audio[a:b], gap]
+        at += b - a + len(gap)
+    got: dict[int, list] = {i: [] for i in range(len(spans))}
+    lost: set[int] = set()
+    for r in engine.transcribe(np.concatenate(parts), lang, should_stop=should_stop, prompt=prompt):
+        owner: dict[int, list] = {}
+        for w in r.words:
+            mid = (w[1] + w[2]) / 2
+            owner.setdefault(max(0, sum(s <= mid for s in starts) - 1), []).append(w)
+        if not owner:
+            lost.add(max(0, sum(s <= r.start for s in starts) - 1))
+        for i, words in owner.items():
+            z, long = starts[i], (spans[i][1] - spans[i][0]) / LISTEN_RATE
+            words = [(w, min(max(0.0, x - z), long), min(max(0.0, y - z), long), p) for w, x, y, p in words]
+            got[i].append(replace(r, start=words[0][1], end=words[-1][2], text="".join(w[0] for w in words).strip(), words=words))
+    return {i: v for i, v in got.items() if i not in lost and any(r.text for r in v) and min(r.avg_logprob for r in v) > -0.8}
+
+
+def _packs(pieces: list[tuple]) -> list[list[int]]:
+    """Nomor ucapan yang didengar bersama: bahasanya sama dan pasti, urut, dan muat dalam satu jendela."""
+    out: list[list[int]] = []
+    for lang in dict.fromkeys(p[2] for p in pieces if p[2]):
+        size = PACK + 1
+        for i, (a, b, z, _) in enumerate(pieces):
+            if z != lang:
+                continue
+            long = (b - a) / LISTEN_RATE + 0.1 + GAP
+            if size + long > PACK:
+                out.append([])
+                size = 0.0
+            out[-1].append(i)
+            size += long
+    return [p for p in out if len(p) > 1]
 
 
 def listen(src: Path, work: Path, engine, language: str, should_stop: Callable[[], bool] | None = None,
@@ -501,13 +550,24 @@ def listen(src: Path, work: Path, engine, language: str, should_stop: Callable[[
         return _whole(wav, total, engine, one, should_stop, prompts.get(one))
     out: list[dict] = []
     last = -1
-    for a, b, lang, k in pieces:
+    edge = LISTEN_RATE // 20
+    pieces = [(max(0, a - edge), min(len(audio), b + edge), lang, k) for a, b, lang, k in pieces]
+    ready: dict[int, list] = {}
+    packs = _packs(pieces)
+    for n, pack in enumerate(packs):
         if should_stop and should_stop():
             return []
         if on_progress:
-            on_progress(0.4 + 0.6 * a / len(audio))
-        a, b = max(0, a - LISTEN_RATE // 20), min(len(audio), b + LISTEN_RATE // 20)
-        tries = [(z, list(engine.transcribe(audio[a:b], z, should_stop=should_stop, prompt=prompts.get(z)))) for z in ([lang] if lang else [base, "ja"])]
+            on_progress(0.4 + 0.4 * n / len(packs))
+        lang = pieces[pack[0]][2]
+        found = _together(audio, [pieces[i][:2] for i in pack], engine, lang, should_stop, prompts.get(lang))
+        ready.update({pack[i]: v for i, v in found.items()})
+    for i, (a, b, lang, k) in enumerate(pieces):
+        if should_stop and should_stop():
+            return []
+        if on_progress:
+            on_progress(0.8 + 0.2 * a / len(audio))
+        tries = [(lang, ready[i])] if i in ready else [(z, list(engine.transcribe(audio[a:b], z, should_stop=should_stop, prompt=prompts.get(z)))) for z in ([lang] if lang else [base, "ja"])]
         tries = [t for t in tries if any(r.text.strip() for r in t[1])]
         if not tries:
             continue
