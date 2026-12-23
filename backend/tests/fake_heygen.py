@@ -29,6 +29,7 @@ class FakeHeyGen:
         self.mux = mux
         self.spoken: list[dict] = []
         self.same: list[str] = []  # naskah yang dibacakan lewat video satu gambar
+        self.stability: list[float] = []
         self.left = 12.5
         self.old_clone = False  # klon lama yang hanya bisa memakai Starfish
         fake = self
@@ -122,8 +123,9 @@ class FakeHeyGen:
             d = json.loads(body)
             one, = d["scenes"]
             assert set(one) == {"type", "source", "script", "voice_id", "voice_settings"} and one["type"] == "image" and one["voice_id"] == VOICE
-            assert one["voice_settings"]["engine_settings"] == {"engine_type": "elevenlabs", "model": "eleven_v4", "stability": 0.5}
+            assert one["voice_settings"]["engine_settings"] in [{"engine_type": "elevenlabs", "model": "eleven_v4", "stability": n} for n in (0.5, 0.3)]
             self.same.append(one["script"])
+            self.stability.append(one["voice_settings"]["engine_settings"]["stability"])
             self.left -= 0.1
             jid = uuid.uuid4().hex
             self.jobs[jid] = {"left": self.polls, "body": d, "file": self.talk(len(one["script"]))}

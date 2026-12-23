@@ -3,7 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-SCRIPT_STYLE_VERSION = "script-style-v1"
+SCRIPT_STYLE_VERSION = "script-style-v2"
 
 
 class StyleLine(BaseModel):
@@ -35,7 +35,7 @@ Jeda: true hanya setelah pertanyaan kepada siswa, setelah contoh kalimat yang pe
 slowly dipakai untuk rumus atau kalimat yang perlu disimak. Kalimat tanpa tag tidak perlu ditulis."""
 TONE = {
     "subtle": "secukupnya, hanya saat suasana kalimat berganti. Kira-kira satu dari tiga kalimat.",
-    "strong": "terasa jelas, hampir setiap kalimat diberi nada dan perubahannya kuat.",
+    "strong": "terasa jelas, hampir setiap kalimat diberi nada dan perubahannya kuat. calm dan slowly paling banyak satu dari enam kalimat, kecuali gayanya memang tenang.",
 }
 GESTURE = {
     "subtle": "paling banyak satu dari lima kalimat, hanya yang sesuai arti: open arms untuk menyambut, point saat menunjuk papan, thumbs up atau ok sign untuk memuji, peace sign untuk berpisah.",

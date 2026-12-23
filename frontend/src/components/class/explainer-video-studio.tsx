@@ -12,7 +12,7 @@ import { GestureCard } from "@/components/class/gesture-card";
 import { BoardEditor, TimeField } from "@/components/class/board-editor";
 import { ExplainerVideoFix } from "@/components/class/explainer-video-fix";
 import { ExplainerVideoPlayer, type VideoControl } from "@/components/class/explainer-video-player";
-import { SayList, ScriptText, StylePanel } from "@/components/class/script-tools";
+import { NO_STYLE, SayList, ScriptText, StylePanel, stylePending } from "@/components/class/script-tools";
 import { VideoMaker } from "@/components/class/video-maker";
 import { api, ApiError } from "@/lib/api";
 import {
@@ -199,11 +199,12 @@ export function ExplainerVideoStudio({ ensure, picker, onMaterial, onFilled, tx 
   /** Simpan naskah yang tampil, lalu buat suaranya. */
   const put = (id: string, d: ScriptDraft) => api(`/admin/explainer-videos/${id}/script`, explainerVideoAdminSchema, { method: "PUT", body: d });
   /** Simpan naskah, lalu AI memilih tag nada, gestur, dan jedanya. */
+  const dress = (id: string, style: ScriptStyle) => api(`/admin/explainer-videos/${id}/style`, explainerVideoAdminSchema, { method: "POST", body: style });
   const applyStyle = (d: ScriptDraft, style: ScriptStyle) =>
     run("style", async () => {
       if (!current) return null;
       await put(current.id, d);
-      setCurrent(await api(`/admin/explainer-videos/${current.id}/style`, explainerVideoAdminSchema, { method: "POST", body: style }));
+      setCurrent(await dress(current.id, style));
       return { tone: "ok", text: vx(style.style === "none" ? "make.untagged" : "make.styled") };
     });
   const ownVoice = (sound: Blob) =>
@@ -214,17 +215,20 @@ export function ExplainerVideoStudio({ ensure, picker, onMaterial, onFilled, tx 
       setCurrent(await sendOwnVoice(current.id, wav));
       return null;
     });
-  const makeVoice = (d: ScriptDraft, voice: string | null) =>
+  /** style: gaya yang dipilih tetapi belum dipasang. Dipasang dulu, supaya suaranya pasti mengikuti pilihan di layar. */
+  const makeVoice = (d: ScriptDraft, voice: string | null, style: ScriptStyle | null) =>
     run("voice", async () => {
       if (!current) return null;
       await put(current.id, d);
+      if (style) setCurrent(await dress(current.id, style));
       setCurrent(await api(`/admin/explainer-videos/${current.id}/track`, explainerVideoAdminSchema, { method: "POST", body: { voice } }));
       return null;
     });
-  const makeSample = (d: ScriptDraft, voice: string) =>
+  const makeSample = (d: ScriptDraft, voice: string, style: ScriptStyle | null) =>
     run("sample", async () => {
       if (!current) return null;
       await put(current.id, d);
+      if (style) setCurrent(await dress(current.id, style));
       setCurrent(await api(`/admin/explainer-videos/${current.id}/sample`, explainerVideoAdminSchema, { method: "POST", body: { voice } }));
       return null;
     });
@@ -572,7 +576,7 @@ function PartFields<P extends Omit<ScriptPart, "text">>({ part: p, n, source, tx
 const withTags = (script: ScriptPart[]): ScriptPart[] => script.map((p) => ({ ...p, text: p.rich ?? p.text, rich: undefined }));
 
 /** Satu naskah per bagian. Teks ini dibacakan avatar di HeyGen dan ditulis di papan, jadi keduanya selalu sama. */
-function ScriptEditor({ x, tx, vx, busy, onSave, onDelete, choice, onChoice, onVoice, onSample, onOwn, onStyle, onMake }: { x: ExplainerVideoAdmin; tx: Tx; vx: Tx; busy: string | null; onSave: (d: ScriptDraft, copy: boolean) => void; onDelete: () => void; choice: MakeChoice; onChoice: (c: Partial<MakeChoice>) => void; onVoice: (d: ScriptDraft, voice: string | null) => void; onSample: (d: ScriptDraft, voice: string) => void; onOwn: (sound: Blob) => void; onStyle: (d: ScriptDraft, s: ScriptStyle) => void; onMake: (d: ScriptDraft | null, body: MakeBody) => void }) {
+function ScriptEditor({ x, tx, vx, busy, onSave, onDelete, choice, onChoice, onVoice, onSample, onOwn, onStyle, onMake }: { x: ExplainerVideoAdmin; tx: Tx; vx: Tx; busy: string | null; onSave: (d: ScriptDraft, copy: boolean) => void; onDelete: () => void; choice: MakeChoice; onChoice: (c: Partial<MakeChoice>) => void; onVoice: (d: ScriptDraft, voice: string | null, style: ScriptStyle | null) => void; onSample: (d: ScriptDraft, voice: string, style: ScriptStyle | null) => void; onOwn: (sound: Blob) => void; onStyle: (d: ScriptDraft, s: ScriptStyle) => void; onMake: (d: ScriptDraft | null, body: MakeBody) => void }) {
   /** text di sini memuat tag. Kalimat tanpa tag untuk papan dihitung saat disimpan. */
   const [parts, setParts] = useState<ScriptPart[]>(() => withTags(x.script));
   const [says, setSays] = useState<SayAs[]>(x.maker?.says ?? []);
@@ -585,6 +589,10 @@ function ScriptEditor({ x, tx, vx, busy, onSave, onDelete, choice, onChoice, onV
   const empty = parts.filter((p) => !plainText(p.text)).length;
   const draft: ScriptDraft = { parts: parts.map((p) => ({ ...p, text: plainText(p.text), rich: p.text })), says: says.filter((s) => s.word.trim() && s.say.trim()) };
   const changed = JSON.stringify([parts, draft.says]) !== JSON.stringify([withTags(x.script), x.maker?.says ?? []]);
+  const [style, setStyle] = useState<ScriptStyle>(x.maker?.style ?? NO_STYLE);
+  const pending = stylePending(style, x.maker?.style ?? null);
+  const unwritten = style.style === "custom" && !style.custom.trim();
+  const dressing = pending && !unwritten ? style : null;
   const tagged = (kind: "tone" | "gesture") => parts.some((p) => hasMark(p.text, kind));
   return (
     <section className="mam-card exs-wide" aria-labelledby="exv-script-title" data-testid="exv-script">
@@ -638,7 +646,7 @@ function ScriptEditor({ x, tx, vx, busy, onSave, onDelete, choice, onChoice, onV
       {empty > 0 && <p className="mam-hint exv-gap">{vx("emptyParts", { n: empty })}</p>}
       </div>
       <div className="sct-side">
-        <StylePanel saved={x.maker?.style ?? null} busy={busy} blocked={empty > 0} onApply={(s) => onStyle(draft, s)} mx={mx} />
+        <StylePanel value={style} pending={pending} onChange={setStyle} busy={busy} blocked={empty > 0} onApply={(s) => onStyle(draft, s)} mx={mx} />
         <SayList says={says} script={draft.parts.map((p) => p.text).join("\n")} onChange={setSays} mx={mx} />
       </div>
       </div>
@@ -653,7 +661,7 @@ function ScriptEditor({ x, tx, vx, busy, onSave, onDelete, choice, onChoice, onV
           <Trash2 className="size-4" aria-hidden /> {confirmDelete ? tx("deleteSure") : tx("delete")}
         </button>
       </div>
-      <VideoMaker x={x} changed={changed} blocked={empty > 0} busy={busy} choice={choice} onChoice={onChoice} chars={parts.reduce((n, p) => n + p.text.length, 0)} tones={tagged("tone")} hands={tagged("gesture")} onVoice={(voice) => onVoice(draft, voice)} onSample={(voice) => onSample(draft, voice)} onOwn={onOwn} onMake={(body) => onMake(changed ? draft : null, body)} vx={vx} />
+      <VideoMaker x={x} changed={changed || !!dressing} blocked={empty > 0} busy={busy} choice={choice} onChoice={onChoice} chars={parts.reduce((n, p) => n + p.text.length, 0)} tones={tagged("tone") || (!!dressing && style.style !== "none")} hands={tagged("gesture")} onVoice={(voice) => onVoice(draft, voice, dressing)} onSample={(voice) => onSample(draft, voice, dressing)} onOwn={onOwn} onMake={(body) => onMake(changed ? draft : null, body)} vx={vx} />
     </section>
   );
 }

@@ -189,6 +189,7 @@ class SampleOut(BaseModel):
     voice: str
     error: str | None
     cost: SamplePrice | None
+    old: bool = Field(default=False, description="Dibuat sebelum gaya atau naskahnya diganti")
 
 
 class VoicesOut(BaseModel):
@@ -211,6 +212,7 @@ class MakerOut(BaseModel):
     style: StyleIn | None
     track: TrackOut | None
     sample: SampleOut | None = None
+    stale: bool = Field(default=False, description="Suara yang pernah jadi tidak cocok lagi dengan naskah atau gayanya")
 
 
 class VideoOut(BaseModel):

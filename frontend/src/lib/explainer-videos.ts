@@ -101,7 +101,8 @@ const makerSchema = z.object({
   style: styleSchema.nullable(),
   track: z.object({ id: z.string(), state: z.enum(["making", "ready", "failed"]), done: z.number(), total: z.number(), seconds: z.number().nullable(), error: z.string().nullable(), /** Voice ID di HeyGen, kosong = suara MANABI. */ voice: z.string().nullable(), /** Rekaman suara admin sendiri. */ own: z.boolean() }).nullable(),
   /** Contoh satu kalimat dengan suara yang sama dengan video HeyGen (docs/90). */
-  sample: z.object({ id: z.string(), state: z.enum(["making", "ready", "failed"]), voice: z.string(), error: z.string().nullable(), cost: paid.nullable() }).nullable(),
+  sample: z.object({ id: z.string(), state: z.enum(["making", "ready", "failed"]), voice: z.string(), error: z.string().nullable(), cost: paid.nullable(), old: z.boolean().default(false) }).nullable(),
+  stale: z.boolean().default(false),
 });
 export const makerVoicesSchema = z.object({ items: z.array(z.object({ id: z.string(), name: z.string(), preview: z.string().nullable(), same: z.boolean() })), char_price: z.number(), minute: paid.nullable(), note: z.string().nullable() });
 export type MakerVoices = z.infer<typeof makerVoicesSchema>;

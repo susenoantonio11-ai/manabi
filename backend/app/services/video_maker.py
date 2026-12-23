@@ -143,13 +143,24 @@ def script(x: ExplainerVideo) -> list[dict]:
     return _greeted(x.script)
 
 
+def strong(x: ExplainerVideo) -> bool:
+    """Nadanya dibuat kuat: gaya berkekuatan Kuat, atau tag yang dipasang sendiri tanpa gaya."""
+    s = (x.gen or {}).get("style")
+    return (not s or s["style"] == "none" or s["intensity"] == "strong") and any(k == "tone" for p in script(x) for k, _ in script_marks.split(p.get("rich") or p["text"]))
+
+
+def _table(voice: str) -> dict[str, str]:
+    return script_marks.STRONG if voice.endswith(clone_voice.SAME) else script_marks.STRONG_HEYGEN
+
+
 def fingerprint(x: ExplainerVideo, voice: str | None) -> str:
     """voice kosong = suara MANABI."""
     says = (x.gen or {}).get("says") or []
     texts = [script_marks.respell(p.get("rich") or p["text"], says) for p in script(x)]
     if not voice:  # suara MANABI tidak mengenal nada
         texts = [script_marks.strip(t, "tone") for t in texts]
-    return hashlib.sha256(json.dumps([speech.VERSION, x.lang, texts, *([clone_voice.CLONE, voice] if voice else [])], ensure_ascii=False).encode()).hexdigest()
+    how = [clone_voice.CLONE, voice, *([_table(voice)] if strong(x) else [])] if voice else []
+    return hashlib.sha256(json.dumps([speech.VERSION, x.lang, texts, *how], ensure_ascii=False).encode()).hexdigest()
 
 
 def style(db: Session, user: User, vid: uuid.UUID, body: StyleIn) -> ExplainerVideo:
@@ -228,9 +239,10 @@ def pieces(text: str) -> list[str]:
     return out
 
 
-def takes(x: ExplainerVideo, clone: bool) -> list[list[tuple[str, str]]]:
+def takes(x: ExplainerVideo, voice: str | None) -> list[list[tuple[str, str]]]:
     """Tiap bagian menjadi potongan suara: (say, kalimat siap ucap), (pause, detik), atau (gesture, nama)."""
-    says, out = (x.gen or {}).get("says") or [], []
+    says, out, clone = (x.gen or {}).get("says") or [], [], bool(voice)
+    table = _table(voice) if voice and strong(x) else {}
     for p in script(x):
         row: list[tuple[str, str]] = []
         tone = None
@@ -259,7 +271,7 @@ def takes(x: ExplainerVideo, clone: bool) -> list[list[tuple[str, str]]]:
                 row.append((kind, v))
                 said = carry[1] if carry else ""
         flush()
-        out.append(row)
+        out.append([(kind, script_marks.direct(v, table)) if kind == "say" else (kind, v) for kind, v in row])
     return out
 
 
@@ -295,6 +307,12 @@ def _voice_name(voice: str) -> str:
     return name
 
 
+def _sample_text(x: ExplainerVideo, voice: str) -> str | None:
+    """Potongan pertama yang bernada, supaya gayanya terdengar di contoh. Tanpa tag = potongan pertama."""
+    said = [v for row in takes(x, voice) for kind, v in row if kind == "say"]
+    return next((v for v in said if v.startswith("[")), said[0] if said else None)
+
+
 def start_sample(db: Session, vid: uuid.UUID, voice: str) -> ExplainerVideo:
     """Contoh suara: kalimat pertama naskah ini, dibuat dengan mesin yang sama dengan video HeyGen. Dipakai lagi saat seluruh suara dibuat."""
     x = _draft(db, vid)
@@ -304,10 +322,10 @@ def start_sample(db: Session, vid: uuid.UUID, voice: str) -> ExplainerVideo:
     s = (x.gen or {}).get("sample") or {}
     if s.get("state") == "making" and _age(s, "at") < TRACK_STALE:
         return x
-    text = next((v for row in takes(x, True) for kind, v in row if kind == "say"), None)
+    text = _sample_text(x, voice)
     if not text:
         raise _err(422, "empty_parts", "Naskahnya masih kosong.")
-    _set(x, sample={"id": uuid.uuid4().hex, "state": "making", "voice": voice, "text": text, "at": _now().isoformat(), "key": None, "error": None, "cost": None})
+    _set(x, sample={"id": uuid.uuid4().hex, "state": "making", "voice": voice, "text": text, "lively": strong(x), "at": _now().isoformat(), "key": None, "error": None, "cost": None})
     db.commit()
     if s.get("key"):
         _remove(s["key"])
@@ -327,7 +345,7 @@ def make_sample(vid: uuid.UUID) -> None:
         done: dict = {}
         try:
             before = _purse()
-            a = speech._decode(clone_voice.say_same(s["voice"].removesuffix(clone_voice.SAME), s["text"]))
+            a = speech._decode(clone_voice.say_same(s["voice"].removesuffix(clone_voice.SAME), s["text"], bool(s.get("lively"))))
             seconds = len(a) / speech.RATE
             buf = io.BytesIO()
             sf.write(buf, speech._tidy(a), speech.RATE, format="MP3", subtype="MPEG_LAYER_III")
@@ -375,6 +393,8 @@ def sample(x: ExplainerVideo) -> dict | None:
     s = (x.gen or {}).get("sample")
     if s and s["state"] == "making" and _age(s, "at") > TRACK_STALE:
         return {**s, "state": "failed", "error": "Pembuatan contoh terhenti. Tekan lagi, yang sudah dikirim tidak dibayar lagi."}
+    if s and x.status == "draft":  # contoh dari sebelum gaya atau naskah diganti
+        return {**s, "old": s["text"] != _sample_text(x, s["voice"]) or bool(s.get("lively")) != strong(x)}
     return s
 
 
@@ -391,7 +411,7 @@ def start_track(db: Session, user: User, vid: uuid.UUID, voice: str | None) -> E
     t = (x.gen or {}).get("track") or {}
     if not t.get("own") and t.get("hash") == mark and (t["state"] == "ready" or (t["state"] == "making" and _age(t, "at") < TRACK_STALE)):
         return x
-    todo = [v for row in takes(x, bool(voice)) for kind, v in row if kind == "say"]
+    todo = [v for row in takes(x, voice) for kind, v in row if kind == "say"]
     need = {_voice_lang(p, x.lang) for p in todo}
     if not voice and (missing := need - set(speech.languages())):
         raise _err(503, "tts_unavailable", f"Suara server untuk bahasa {', '.join(sorted(missing))} sedang tidak aktif. Coba lagi beberapa menit lagi.")
@@ -434,11 +454,11 @@ def own_track(db: Session, user: User, vid: uuid.UUID, data: bytes) -> Explainer
     return x
 
 
-def _all_same(voice: str, texts: list[str], step) -> dict[str, bytes] | None:
+def _all_same(voice: str, texts: list[str], lively: bool, step) -> dict[str, bytes] | None:
     """Beberapa potongan dikerjakan HeyGen bersamaan. step(jumlah) mengembalikan False bila naskahnya sudah diganti."""
     pool, out = ThreadPoolExecutor(TOGETHER), {}
     try:
-        jobs = {pool.submit(clone_voice.say_same, voice, t): t for t in dict.fromkeys(texts)}
+        jobs = {pool.submit(clone_voice.say_same, voice, t, lively): t for t in dict.fromkeys(texts)}
         for job in as_completed(jobs):
             out[jobs[job]] = job.result()
             if not step(sum(t in out for t in texts)):
@@ -472,7 +492,8 @@ def make_track(vid: uuid.UUID) -> None:
         t = (x.gen or {}).get("track") if x else None
         if not t or t["state"] != "making":
             return
-        todo, lang = takes(x, bool(t.get("voice"))), x.lang
+        todo, lang = takes(x, t.get("voice")), x.lang
+        lively = strong(x)
         db.commit()
 
         def note(**changes) -> bool:
@@ -491,7 +512,7 @@ def make_track(vid: uuid.UUID) -> None:
             wave = [np.zeros(int(speech.RATE * LEAD), np.int16)]
             n, engine, moves, same = 0, None, [], None
             if (t.get("voice") or "").endswith(clone_voice.SAME):
-                same = _all_same(t["voice"].removesuffix(clone_voice.SAME), [v for part in todo for kind, v in part if kind == "say"], lambda k: note(done=k))
+                same = _all_same(t["voice"].removesuffix(clone_voice.SAME), [v for part in todo for kind, v in part if kind == "say"], lively, lambda k: note(done=k))
                 if same is None:
                     return
             for part in todo:
@@ -872,7 +893,8 @@ def out(x: ExplainerVideo) -> MakerOut | None:
     g, t = x.gen or {}, track(x)
     return MakerOut(state=state(x), written=bool(g.get("written")), unsourced=bool(x.source.get("ai_written")) and not x.board_material, error=g.get("error"), mode=g.get("mode"), base=g.get("base"), avatar=g.get("avatar"), seconds=g.get("seconds"), says=g.get("says") or [], style=g.get("style"),
                     track=None if t is None else {k: t[k] for k in ("id", "state", "done", "total", "seconds", "error")} | {"voice": t.get("voice"), "own": bool(t.get("own"))},
-                    sample=None if (s := sample(x)) is None else {k: s[k] for k in ("id", "state", "voice", "error", "cost")})
+                    sample=None if (s := sample(x)) is None else {k: s[k] for k in ("id", "state", "voice", "error", "cost")} | {"old": bool(s.get("old"))},
+                    stale=t is None and x.status == "draft" and bool((g.get("track") or {}).get("key")))
 
 
 def voice_credit(x: ExplainerVideo) -> str | None:

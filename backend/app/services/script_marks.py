@@ -17,6 +17,17 @@ GESTURES = {
     "fist pump": "does a small encouraging fist pump",
     "peace sign": "makes a peace sign",
 }
+# Nada kuat (docs/91). ElevenLabs v4 membaca arahan bebas berbahasa Inggris, HeyGen Voice hanya daftar tetapnya dengan awalan "extremely"
+STRONG = {
+    "warm": "very warm, smiling voice",
+    "happy": "very happy, bright smiling voice",
+    "excited": "extremely excited, energetic and cheerful",
+    "calm": "calm, gentle and reassuring",
+    "serious": "serious, firm and confident",
+    "surprised": "genuinely amazed and surprised",
+    "slowly": "slowly, clearly emphasizing each word",
+}
+STRONG_HEYGEN = {t: f"extremely {t}" for t in ("warm", "happy", "excited", "surprised")}
 PAUSE_MAX = 5.0
 _MARK = re.compile(rf"\s*\[(?:({'|'.join(TONES)})|({'|'.join(GESTURES)})|pause (\d(?:\.\d)?)s)\]\s*")
 _JA = re.compile(r"[\u3000-\u30ff\u3400-\u9fff\uff00-\uff60]")
@@ -61,6 +72,11 @@ def write(items: list[tuple[str, str]]) -> str:
         bit = v if kind == "say" else f"[pause {float(v):g}s]" if kind == "pause" else f"[{v}]"
         out = _join(out, bit) if i and kind == "say" == items[i - 1][0] else f"{out} {bit}".strip()
     return out
+
+
+def direct(text: str, table: dict[str, str]) -> str:
+    """Tag nada pendek di naskah menjadi arahan yang dikirim ke mesin suara."""
+    return re.sub(rf"\[({'|'.join(TONES)})\]", lambda m: f"[{table.get(m[1], m[1])}]", text)
 
 
 def respell(text: str, says: list[dict]) -> str:

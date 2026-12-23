@@ -1,6 +1,8 @@
 """Membuat video Sensei dari MANABI lewat HeyGen (docs/82): naskah AI, suara, biaya, video dasar, HeyGen, sampai tinjauan.
 HeyGen diganti server tiruan, jadi tidak ada saldo yang terpakai."""
 import io
+import json
+import re
 import shutil
 import uuid
 
@@ -425,7 +427,7 @@ def test_tags_reach_the_voice_but_not_the_board(ready, fake, voice):
     assert x["script"][1]["text"] == "眠いです。会議の間です。" and x["script"][1]["rich"].startswith("[warm] [happy] 眠い") and x["maker"]["says"] == [{"word": "間", "say": "あいだ"}]
     y = _cloned(client, x)
     said = [d for d in fake.spoken if "です。" in d["text"]]
-    assert {"[happy] 眠いです。", "[calm] 会議のあいだです。"} <= {d["text"] for d in said} and all(d["language"] == "ja" for d in said)
+    assert {"[extremely happy] 眠いです。", "[calm] 会議のあいだです。"} <= {d["text"] for d in said} and all(d["language"] == "ja" for d in said)
     gen = db.get(ExplainerVideo, uuid.UUID(x["id"]))
     db.refresh(gen)
     (at, name), = gen.gen["track"]["gestures"]
@@ -610,3 +612,29 @@ def test_same_voice_failure_is_told_and_retried(ready, fake, monkeypatch):
     assert t["state"] == "failed" and "Face not found" in t["error"]
     fake.result = "completed"
     assert _cloned(client, x, f"{VOICE}#eleven")["maker"]["track"]["state"] == "ready"
+
+
+def test_strong_style_is_heard(ready, fake, monkeypatch):
+    """Kekuatan Kuat mengubah yang dikirim ke mesin suara, dan suara lama ditandai perlu dibuat lagi (docs/91)."""
+    client, _, key, *_ = ready
+    monkeypatch.setattr(clone_voice, "POLL", 0)
+    same = f"{VOICE}#eleven"
+    x = _save(client, _script(client, key), "一つ目です。")
+    url = f"{ADMIN}/{x['id']}"
+    client.post(f"{url}/sample", json={"voice": same})
+    assert _cloned(client, x, same)["maker"]["stale"] is False and set(fake.stability) == {0.5} and not any("[" in t for t in fake.same)
+    # Gaya halus: tag pendek, setelan sama dengan video lama
+    y = client.post(f"{url}/style", json={"style": "auto", "intensity": "subtle"}).json()["maker"]
+    assert y["track"] is None and y["stale"] is True and y["sample"]["old"] is True
+    fake.same.clear()
+    _cloned(client, x, same)
+    assert set(fake.stability) == {0.5} and any(re.search(r"\[[a-z]+\]", t) for t in fake.same)
+    # Gaya kuat: arahan lengkap dan mesin diberi ruang, kalimat tetap sama
+    z = client.post(f"{url}/style", json={"style": "auto", "intensity": "strong"}).json()
+    assert z["maker"]["track"] is None and z["maker"]["stale"] is True and "very" not in json.dumps(z["script"])
+    fake.same.clear()
+    fake.stability.clear()
+    client.post(f"{url}/sample", json={"voice": same})
+    s = client.get(url).json()["maker"]["sample"]
+    assert s["state"] == "ready" and s["old"] is False and fake.stability == [0.3] and any(v in fake.same[0] for v in script_marks.STRONG.values())
+    assert _cloned(client, x, same)["maker"]["stale"] is False and set(fake.stability) == {0.3} and len(fake.same) == len(set(fake.same))

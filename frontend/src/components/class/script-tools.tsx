@@ -4,7 +4,7 @@
  * Alat naskah video Sensei (docs/86): tag nada, gestur, dan jeda di dalam naskah, gaya bicara, dan perbaikan pelafalan.
  * Hanya pengaturan yang benar-benar diterima HeyGen atau dikerjakan MANABI yang ditampilkan.
  */
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { Hand, Loader2, Mic2, Pause, Plus, Sparkles, Trash2 } from "lucide-react";
 import { STYLES, type SayAs, type ScriptStyle } from "@/lib/explainer-videos";
 import { HAND_TAGS, PAUSES, TONES, insertMark, markSegments, plainText } from "@/lib/script-marks";
@@ -88,10 +88,17 @@ export function ScriptText({ value, locked, lang, label, testId, showTags, activ
   );
 }
 
+export const NO_STYLE: ScriptStyle = { style: "none", intensity: "strong", gestures: true, custom: "" };
+/** Gaya yang dipilih berbeda dari yang sudah dipasang di naskah. */
+export const stylePending = (s: ScriptStyle, saved: ScriptStyle | null) => {
+  const now = saved ?? NO_STYLE;
+  if (s.style === "none" || now.style === "none") return s.style !== now.style;
+  return s.style !== now.style || s.intensity !== now.intensity || s.gestures !== now.gestures || (s.style === "custom" && s.custom.trim() !== now.custom.trim());
+};
+
 /** Gaya bicara seluruh naskah. AI hanya memilih tag, kalimatnya tidak berubah. */
-export function StylePanel({ saved, busy, blocked, onApply, mx }: { saved: ScriptStyle | null; busy: string | null; blocked: boolean; onApply: (s: ScriptStyle) => void; mx: Tx }) {
-  const [s, setS] = useState<ScriptStyle>(saved ?? { style: "auto", intensity: "subtle", gestures: true, custom: "" });
-  const patch = (p: Partial<ScriptStyle>) => setS((y) => ({ ...y, ...p }));
+export function StylePanel({ value: s, pending, busy, blocked, onChange, onApply, mx }: { value: ScriptStyle; /** Dipilih, tetapi belum dipasang di naskah. */ pending: boolean; busy: string | null; blocked: boolean; onChange: (s: ScriptStyle) => void; onApply: (s: ScriptStyle) => void; mx: Tx }) {
+  const patch = (p: Partial<ScriptStyle>) => onChange({ ...s, ...p });
   const pair = <V extends string | boolean>(label: string, value: V, items: [V, string][], set: (v: V) => void, id: string) => (
     <div className="sct-row" role="group" aria-label={label}>
       <span>{label}</span>
@@ -119,6 +126,7 @@ export function StylePanel({ saved, busy, blocked, onApply, mx }: { saved: Scrip
       {pair(mx("intensity"), s.intensity, [["subtle", mx("subtle")], ["strong", mx("strong")]], (intensity) => patch({ intensity }), "intensity")}
       {pair(mx("gesture"), s.gestures, [[false, mx("without")], [true, mx("with")]], (gestures) => patch({ gestures }), "gestures")}
       <p className="mam-hint">{missing ? mx("customNeed") : blocked ? mx("needText") : mx(s.style === "none" ? "noneHint" : "styleHint")}</p>
+      {pending && !missing && !blocked && <p className="mam-hint is-warn" role="status" data-testid="sct-waiting">{mx("styleWaiting", { s: mx(`styles.${s.style}`) })}</p>}
       <div className="exs-actions">
         <button type="button" className="dk-btn" disabled={!!busy || missing || blocked} onClick={() => onApply(s)} data-testid="sct-apply">
           {busy === "style" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Sparkles className="size-4" aria-hidden />} {mx(busy === "style" ? "styling" : "apply")}
