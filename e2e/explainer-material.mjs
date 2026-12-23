@@ -64,14 +64,14 @@ await shot("materi-2-laporan-1440", "[data-testid=exb-card]");
 const note = x.captions.find((c) => c.note);
 await page.click("[data-testid=explainer-start]");
 await page.waitForFunction(() => document.querySelector(".exp-figure")?.getAttribute("data-shown") === "true");
-await page.waitForFunction((t) => [...document.querySelectorAll(".exb-say.is-note.is-on")].some((e) => e.textContent.replace(/\s/g, "").includes(t.replace(/\s/g, "").slice(0, 8))), note.text, { timeout: 60000 });
+await page.waitForFunction((t) => [...document.querySelectorAll(".exb-sheet .exb-show.is-on")].some((e) => e.textContent.replace(/\s/g, "").includes(t.replace(/\s/g, "").slice(0, 8))), note.text, { timeout: 60000 });
 const at = Number(await page.locator("[data-testid=explainer-video-player]").getAttribute("data-time"));
 ok(at >= note.start - 0.3 && at < note.start + 4, `catatan muncul saat dibahas (${at} dtk, ucapan mulai ${note.start} dtk)`);
 await page.click("[data-testid=explainer-video-player] button[aria-label=Jeda]").catch(() => undefined);
 const covered = () => page.evaluate(() => {
   const b = document.querySelector("[data-testid=exv-review] .exb");
   const r = b.getBoundingClientRect(), pad = parseFloat(getComputedStyle(b).paddingBottom);
-  return [...b.querySelectorAll(".exb-say.is-on")].filter((e) => e.getBoundingClientRect().bottom > r.bottom - pad + 1).map((e) => e.textContent);
+  return [...b.querySelectorAll(".exb-sheet .exb-show.is-on")].filter((e) => e.getBoundingClientRect().bottom > r.bottom - pad + 1).map((e) => e.textContent);
 });
 await page.waitForTimeout(900);
 ok((await covered()).length === 0, "tulisan papan tidak tertutup di komputer");

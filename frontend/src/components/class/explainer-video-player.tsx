@@ -9,9 +9,10 @@ import { Captions, CaptionsOff, Loader2, Maximize2, Minimize2, Pause, Play, Rota
 import { Ruby } from "@/components/class/explainer-board";
 import type { PlayerVoice } from "@/components/class/explainer-player";
 import { SenseiPresenter } from "@/components/class/sensei-presenter";
-import { PointsBoard, VideoBoard } from "@/components/class/video-board";
+import { ExplainerBoard } from "@/components/class/explainer-board";
+import { PointsBoard } from "@/components/class/video-board";
 import { VideoFigure } from "@/components/class/video-figure";
-import { activeAt, hasPoints, isAsked, partOf, videoUrl, type ExplainerVideo } from "@/lib/explainer-videos";
+import { activeAt, boardScene, isAsked, videoUrl, type ExplainerVideo } from "@/lib/explainer-videos";
 import { clock } from "@/lib/explainers";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 
@@ -55,7 +56,7 @@ export function ExplainerVideoPlayer({
   const [waiting, setWaiting] = useState(false);
   const [mute, setMute] = useState(false);
   const [speed, setSpeed] = useState(SPEEDS.includes(prefs?.speed ?? 1) ? (prefs?.speed ?? 1) : 1);
-  const [cc, setCc] = useState(prefs?.cc ?? !hasPoints(x.captions)); // papan poin materi: teks ucapan hanya bila diminta
+  const [cc, setCc] = useState(prefs?.cc ?? false); // papan hanya memuat poin: teks ucapan hanya bila diminta
   const tries = useRef(0);
   /** Posisi yang dipulihkan setelah tautan diperbarui. */
   const resume = useRef<{ at: number; play: boolean } | null>(null);
@@ -149,8 +150,6 @@ export function ExplainerVideoPlayer({
 
   const index = activeAt(x.scenes, time);
   const scene = x.scenes[index];
-  // Kalimat yang diucapkan di bagian ini = isi papan
-  const lines = useMemo(() => x.captions.filter((c) => partOf(x.scenes, c) === index), [x.captions, x.scenes, index]);
   const points = useMemo(() => x.captions.filter((c) => c.role), [x.captions]);
   const until = x.scenes[index + 1]?.start ?? total;
   // Papan soal: pilihan selesai tersusun sebelum bagian berikutnya. Video belum diputar = papan tampil penuh.
@@ -166,10 +165,10 @@ export function ExplainerVideoPlayer({
     <section className="exp" aria-label={t(k("explainer.tab"))} data-testid="explainer-video-player" data-playing={playing} data-time={time.toFixed(1)}>
       {picks && <div className="exp-picks">{picks}</div>}
       <div className={`exp-screen is-video${x.keyed ? "" : " is-framed"}${started ? "" : " is-idle"}${live ? " is-live" : ""}`}>
-        {points.length && !isAsked(scene) ? (
-          <PointsBoard source={x.source} points={points} lang={x.lang} time={started ? time : null} />
+        {isAsked(scene) ? (
+          <ExplainerBoard key={`${x.id}-${index}`} source={x.source} scene={boardScene(scene)} lang={x.lang} progress={progress} />
         ) : (
-          <VideoBoard key={`${x.id}-${index}`} source={x.source} scene={scene} lines={lines} lang={x.lang} time={started ? time : null} progress={progress} />
+          <PointsBoard source={x.source} points={points} lang={x.lang} time={started ? time : null} />
         )}
         {/* Sebelum video diputar: figur resmi yang sama, tangan terlihat (mockup docs/68) */}
         {x.keyed && <SenseiPresenter />}

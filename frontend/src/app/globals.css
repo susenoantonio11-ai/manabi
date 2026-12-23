@@ -4806,17 +4806,6 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .exb-sentence { margin: 0; font-size: clamp(1.3rem, 3vw, 2rem); font-weight: 600; line-height: 2; animation: exb-in 0.5s ease both; }
 .exb-show { opacity: 0; transform: translateY(10px); transition: opacity 0.45s ease, transform 0.45s ease; }
 .exb-show.is-on { opacity: 1; transform: none; }
-/* Papan video avatar (docs/65): kalimat yang sama dengan ucapan. Kalimat yang sedang diucapkan paling terang. */
-.exb-spoken { display: grid; gap: calc(var(--fit, 1) * 0.35rem); justify-items: start; }
-.exb-spoken .exb-tag { justify-self: start; font-size: calc(0.6rem + var(--fit, 1) * 1rem); }
-.mcl-scope .exb-spoken h3.exb-hero { justify-self: center; font-size: calc(var(--fit, 1) * clamp(2rem, 5vw, 3.4rem)); }
-.exb-say { --say: 2.2rem; margin: 0 0 0 1.25rem; font-size: calc(var(--fit, 1) * var(--say)); font-weight: 500; line-height: 1.9; word-break: auto-phrase; overflow-wrap: anywhere; text-wrap: balance; }
-.exb-say.is-on { opacity: 0.72; }
-.exb-say.is-on[data-now="true"], .exb-say.is-big.is-on { opacity: 1; }
-.exb-say.is-big { font-weight: 600; }
-/* Catatan dari berkas materi: rumus atau arti yang sedang dibahas dengan kata lain (docs/75) */
-.exb-say.is-note { padding: 0 0.6em; border: 2px solid currentColor; border-radius: 0.4em; line-height: 1.6; }
-.exb-say.is-note.is-on { opacity: 1; }
 /* Papan poin materi (docs/78), susunannya seperti papan tulis guru: judul, kegunaan, 作り方, tabel kelompok, 例文 */
 .exp-screen .exb.is-points, .exp-screen.is-idle .exb.is-points, .exb.is-points { padding-top: 1.6rem; }
 .exp-screen.is-idle .exb.is-points { padding-bottom: 3.6rem; }
@@ -5000,14 +4989,13 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
   .exp-screen > * { --ft: 10px; --fb: 15px; --stage: 65cqw; --edge: calc(var(--ft) + 2cqw); --fh: min(15.5rem, var(--stage)); }
   .exp-screen .exb { height: 36rem; padding-right: 1rem; }
   .exp-screen .exb, .exp-screen.is-idle .exb { padding-bottom: calc(var(--fh) + 0.75rem); }
-  .exb-say { --say: 1.45rem; margin-left: 0; }
   .exp-screen.is-idle .exb.is-points { padding-bottom: calc(var(--fh) + 0.75rem); }
   .exp-screen:has(.is-points) .exp-start { right: auto; left: calc(var(--ft) + 1rem); }
   .exb-sheet { --row: calc(var(--fit, 1) * 1.25rem); }
   .mcl-scope .exb-sheet h3.exb-hero, .exb-sheet h3.exb-hero { font-size: calc(var(--fit, 1) * 1.7rem); }
   .exb-table > div { grid-template-columns: minmax(0, 1fr); padding: 0.15em 0; }
   .exb-table > div > div { grid-column: 1; }
-  .exb-tag, .exb-spoken .exb-tag { font-size: 1.05rem; }
+  .exb-tag { font-size: 1.05rem; }
   .exp-start { right: auto; bottom: calc(var(--fb) + 3.5rem); left: calc(var(--ft) + 1rem); }
   .is-framed .exp-figure { top: auto; bottom: 1rem; }
   .is-framed .exp-figure video { max-height: 17rem; }

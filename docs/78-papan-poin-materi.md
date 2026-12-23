@@ -8,7 +8,7 @@ Permintaan user 2026-12-23 12:02 WIB: "yang terilustrasi hanya poin-poin yang di
 - Nama pola selalu menjadi judul papan. Teks ucapan di bawah papan (CC) awalnya mati untuk video seperti ini.
 - Smartboard memakai papan yang sama, bernama 板書. Papan soal Question Bank tidak berubah.
 - Poin materi yang tidak dibahas di video tetap hanya dilaporkan, tidak ditulis.
-- Video tanpa berkas materi, atau yang tidak satu pun poinnya cocok, tetap menulis ucapannya (docs/65).
+- Video tanpa berkas materi, atau yang tidak satu pun poinnya cocok, memilih poinnya dari ucapan (docs/79).
 - Video lama ditandai ulang saat Add Material dibuka (`board_sync.VERSION`). Tulisan yang sudah diedit atau tayang tidak diubah, hanya dipilih mana yang poin.
 
 Susunan berkas yang disarankan: nama pola, satu kalimat kegunaan, 作り方 dengan tanda ＋, perubahan kata kerja dengan panah (触る→触らない) per kelompok, lalu 例文.
