@@ -12,7 +12,22 @@ export const BOARD_KINDS = ["opening", "intro", "pattern", "example", "compare",
 const part = z.object({ kind: z.enum(BOARD_KINDS), ref: z.number().nullable(), focus_option: z.number().nullable(), order: z.array(z.number()) });
 const scriptPartSchema = part.extend({ text: z.string() });
 const videoSceneSchema = part.extend({ start: z.number(), checked: z.boolean().default(false) });
-const captionSchema = z.object({ start: z.number(), end: z.number(), text: z.string(), tokens: z.array(token).default([]), big: z.boolean().default(false) });
+const captionSchema = z.object({ start: z.number(), end: z.number(), text: z.string(), tokens: z.array(token).default([]), big: z.boolean().default(false), /** Catatan dari berkas materi, dibahas dengan kata lain (docs/75). */ note: z.boolean().default(false) });
+export const MATERIAL_MAX_MB = 50;
+const boardSchema = z.object({
+  filename: z.string(),
+  status: z.enum(["reading", "ready", "failed"]),
+  error: z.string().nullable(),
+  warnings: z.array(z.string()),
+  pages: z.number(),
+  read: z.number(),
+  ai: z.enum(["wait", "done", "off"]).nullable(),
+  lines: z.array(z.object({ text: z.string(), state: z.enum(["same", "fixed", "close", "note", "missing"]), start: z.number().nullable(), heard: z.string() })),
+  /** Papan baru untuk video yang sudah tayang, menunggu diperiksa dan disimpan. */
+  proposal: z.object({ scenes: z.array(videoSceneSchema), captions: z.array(captionSchema) }).nullable(),
+});
+export type BoardMaterial = z.infer<typeof boardSchema>;
+export type BoardLine = BoardMaterial["lines"][number];
 export const explainerVideoSchema = z.object({
   id: z.string(),
   key: z.string(),
@@ -29,6 +44,7 @@ export const explainerVideoSchema = z.object({
 export const explainerVideoListSchema = z.array(explainerVideoSchema);
 const status = z.enum(["draft", "processing", "review", "approved", "rejected", "failed", "archived"]);
 export const explainerVideoAdminSchema = explainerVideoSchema.extend({
+  board: boardSchema.nullable(),
   status,
   filename: z.string(),
   size_bytes: z.number(),
@@ -87,6 +103,22 @@ export const timeText = (t: number) => `${Math.floor(t / 60)}:${(Math.round((t %
 export function parseTime(text: string): number | null {
   const m = /^(?:(\d+):)?(\d+(?:[.,]\d+)?)$/.exec(text.trim());
   return m ? Number(m[1] ?? 0) * 60 + Number(m[2].replace(",", ".")) : null;
+}
+
+/** Berkas materi untuk papan video ini. Server membaca isinya lalu menyusun papan sesuai ucapan. */
+export async function uploadBoardMaterial(id: string, file: File, mode: "s3" | "direct", onPct: (n: number) => void): Promise<ExplainerVideoAdmin> {
+  const path = `/admin/explainer-videos/${id}/board-material`;
+  if (mode === "s3") {
+    const pathname = await uploadToS3(file, "board", onPct);
+    return api(path, explainerVideoAdminSchema, { method: "POST", body: { pathname, filename: file.name } });
+  }
+  // Development: storage lokal lewat backend
+  const form = new FormData();
+  form.append("file", file);
+  const res = await fetch(`/api/v1${path}/upload`, { method: "POST", body: form, credentials: "same-origin" });
+  const json = await res.json().catch(() => null);
+  if (!res.ok) throw new ApiError(res.status, json?.error?.code ?? "error", json?.error?.message ?? res.statusText);
+  return explainerVideoAdminSchema.parse(json);
 }
 
 export async function uploadExplainerVideo(

@@ -46,6 +46,7 @@ class CaptionIn(BaseModel):
     start: float = Field(ge=0, le=3600)
     end: float = Field(ge=0, le=3600)
     text: str = Field(default="", max_length=600)
+    note: bool = Field(default=False, description="Catatan dari berkas materi, dibahas dengan kata lain (docs/75)")
 
 
 class VideoPatch(BaseModel):
@@ -95,7 +96,35 @@ class Match(BaseModel):
     heard: str
 
 
+class BoardMaterialIn(BaseModel):
+    pathname: str = Field(min_length=1, max_length=512)
+    filename: str = Field(min_length=1, max_length=255)
+
+
+class BoardLine(BaseModel):
+    """Satu baris materi. fixed = salah dengar dibetulkan, close = ada kata berbeda, note = ditulis sebagai catatan."""
+    text: str
+    state: Literal["same", "fixed", "close", "note", "missing"]
+    start: float | None
+    heard: str
+
+
+class BoardMaterialOut(BaseModel):
+    filename: str
+    size_bytes: int
+    status: Literal["reading", "ready", "failed"]
+    error: str | None
+    warnings: list[str]
+    pages: int
+    read: int
+    ai: Literal["wait", "done", "off"] | None
+    lines: list[BoardLine]
+    # Video yang sudah tayang tidak diubah sendiri. Papan barunya diperiksa dan disimpan admin
+    proposal: dict | None
+
+
 class VideoAdminOut(VideoOut):
+    board: BoardMaterialOut | None = None
     script: list[dict]
     heard: list[dict]
     match: list[Match]

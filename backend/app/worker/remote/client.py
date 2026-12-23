@@ -107,14 +107,14 @@ class ManabiClient:
         return r.get("jobs", []), r.get("retry_after_seconds")
 
     # ------------------------------------------------------------------ OCR dokumen
-    DOCS = "/api/v1/internal/documents"
+    DOCS = {"document": "/api/v1/internal/documents", "board": "/api/v1/internal/explainer-videos/board"}
 
-    def doc_start(self, job_id: str, run: int) -> dict:
+    def doc_start(self, job_id: str, run: int, kind: str = "document") -> dict:
         uuid.UUID(job_id)
-        return self._post(f"/{job_id}/start", {"run": run, "worker_id": self.cfg.worker_id}, 5, self.DOCS)
+        return self._post(f"/{job_id}/start", {"run": run, "worker_id": self.cfg.worker_id}, 5, self.DOCS[kind])
 
     def doc_page(self, job_id: str, run: int, index: int, text: str, confidence: float | None, engine: str | None,
-                 error: str | None = None, detail: dict | None = None, status: str | None = None) -> bool:
+                 error: str | None = None, detail: dict | None = None, status: str | None = None, kind: str = "document") -> bool:
         """Kirim hasil OCR satu halaman. Mengembalikan True bila job dibatalkan admin.
         detail = provenance pipeline hybrid (baris+bbox, konflik cross-check, garis bawah, preprocessing)."""
         body = {"run": run, "worker_id": self.cfg.worker_id, "index": index, "text": text,
@@ -123,12 +123,12 @@ class ManabiClient:
             body["detail"] = detail
         if status:
             body["status"] = status
-        r = self._post(f"/{job_id}/page", body, self.cfg.callback_attempts, self.DOCS)
+        r = self._post(f"/{job_id}/page", body, self.cfg.callback_attempts, self.DOCS[kind])
         return bool(r.get("cancel"))
 
-    def doc_failed(self, job_id: str, run: int, message: str, fatal: bool) -> None:
+    def doc_failed(self, job_id: str, run: int, message: str, fatal: bool, kind: str = "document") -> None:
         self._post(f"/{job_id}/failed", {"run": run, "worker_id": self.cfg.worker_id, "message": message[:500],
-                                         "fatal": fatal}, self.cfg.callback_attempts, self.DOCS)
+                                         "fatal": fatal}, self.cfg.callback_attempts, self.DOCS[kind])
 
     def download_url(self, url: str, dst: Path) -> Path:
         """Unduh file dokumen dari URL yang diberikan MANABI (URL S3 bertanda tangan, atau path MANABI untuk dev).
