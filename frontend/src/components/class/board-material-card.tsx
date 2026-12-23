@@ -122,7 +122,7 @@ export function BoardMaterialCard({
       )}
       {board?.status === "reading" && (
         <p className="exs-wait" role="status">
-          <Loader2 className="size-5 animate-spin" aria-hidden /> {board.pages > board.read ? bx("scanning", { a: board.read, b: board.pages }) : bx("reading")}
+          <Loader2 className="size-5 animate-spin" aria-hidden /> {board.queued ? bx("queued") : board.pages > board.read ? bx("scanning", { a: board.read, b: board.pages }) : bx("reading")}
         </p>
       )}
       {board?.status === "failed" && (

@@ -113,7 +113,7 @@ def test_upload_process_review_approve_student(client, db, s3, worker):  # noqa:
     r = _upload(client, key)
     assert r.status_code == 202, r.text
     x = r.json()
-    assert x["status"] == "processing" and worker == [{"job_id": x["id"], "run": 1}]
+    assert x["status"] == "processing" and worker == [{"job_id": x["id"], "run": 1, "low": False}] and x["ahead"] == 0
     # Tidak ikut menjadi Learning Material atau berkas Media Library
     assert client.get("/api/v1/media/assets").json() == []
     assert client.post(f"{INTERNAL}/{x['id']}/start", json={"run": 1}).status_code == 401
@@ -152,6 +152,23 @@ def test_upload_process_review_approve_student(client, db, s3, worker):  # noqa:
     assert [(g["id"], g["lang"], g["keyed"]) for g in got] == [(x["id"], "ja", True)] and "filename" not in got[0]
     assert httpx.get(client.get(f"{STUDENT}/{x['id']}/url").json()["url"]).content == MP4 + b"hasil"
     assert client.get("/api/v1/study/explainers/version", params={"key": key}).json()["version"] != version
+
+
+def test_queue_position_and_old_videos_wait(client, db, s3, worker):  # noqa: F811
+    """Video baru tidak menunggu perapian video lama, dan halaman menyebut berapa video di depannya (docs/76)."""
+    gid, _ = _seed(db)
+    register_admin(client)
+    a, b = (_upload(client, f"grammar:{gid}", lang).json()["id"] for lang in ("ja", "id"))
+    look = lambda i: client.get(f"{ADMIN}/{i}").json()  # noqa: E731
+    assert look(a)["ahead"] == 0 and look(b)["ahead"] == 1
+    client.post(f"{INTERNAL}/{a}/start", json={"run": 1}, headers=W)
+    assert (look(a)["ahead"], look(a)["progress"]) == (None, 1) and look(b)["ahead"] == 1
+    assert _process(client, worker[0]).status_code == 200
+    assert look(b)["ahead"] == 0
+    db.get(ExplainerVideo, uuid.UUID(a)).look = 0
+    db.commit()
+    client.get(ADMIN)
+    assert worker[-1] == {"job_id": a, "run": 2, "low": True} and look(b)["ahead"] == 0
 
 
 def test_one_script_for_avatar_and_board(client, db, s3, worker):  # noqa: F811
@@ -341,7 +358,7 @@ def test_listen_writes_each_language_as_spoken(tmp_path, monkeypatch):
         def speech(self, a):
             return [(0, 2 * rate), (3 * rate, len(a))]
 
-        def detect_language(self, a):
+        def detect_language(self, a, short=False):
             ja = float((np.abs(a - 0.2) < 0.01).mean() / max(1e-6, (a > 0).mean()))
             return LanguageGuess("ja" if ja > 0.5 else "id", max(ja, 1 - ja), {"ja": ja, "id": 1 - ja, "en": 0.0})
 

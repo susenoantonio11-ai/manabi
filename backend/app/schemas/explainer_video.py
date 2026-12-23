@@ -117,6 +117,7 @@ class BoardMaterialOut(BaseModel):
     warnings: list[str]
     pages: int
     read: int
+    queued: bool = False  # menunggu giliran di AI Worker
     ai: Literal["wait", "done", "off"] | None
     lines: list[BoardLine]
     # Video yang sudah tayang tidak diubah sendiri. Papan barunya diperiksa dan disimpan admin
@@ -132,6 +133,7 @@ class VideoAdminOut(VideoOut):
     filename: str
     size_bytes: int
     progress: int
+    ahead: int | None = Field(default=None, description="Video di depannya di antrean, None bila tidak sedang menunggu")
     error: str | None
     issues: list[Issue]
     stale: bool

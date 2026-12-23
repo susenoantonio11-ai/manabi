@@ -50,6 +50,12 @@ def create_job(body: JobDispatch, authorization: Annotated[str | None, Header()]
     return {"job_id": job["job_id"], "status": "queued" if created else "duplicate"}
 
 
+class VideoDispatch(BaseModel):
+    job_id: str = Field(pattern=r"^[0-9a-fA-F-]{36}$")
+    run: int = Field(ge=1)
+    low: bool = False  # perapian ulang video lama: menunggu sampai unggahan baru selesai (docs/76)
+
+
 class DocumentDispatch(BaseModel):
     job_id: str = Field(pattern=r"^[0-9a-fA-F-]{36}$")
     run: int = Field(ge=1)
@@ -67,9 +73,9 @@ def create_document_job(body: DocumentDispatch, authorization: Annotated[str | N
 
 
 @app.post("/v1/explainer-videos", status_code=status.HTTP_202_ACCEPTED)
-def create_video_job(body: DocumentDispatch, authorization: Annotated[str | None, Header()] = None):
+def create_video_job(body: VideoDispatch, authorization: Annotated[str | None, Header()] = None):
     _check(authorization)
     from app.worker.remote.tasks import enqueue_video
-    created = enqueue_video(body.job_id, body.run)
+    created = enqueue_video(body.job_id, body.run, body.low)
     log.info("Video papan %s run %d %s", body.job_id, body.run, "masuk antrean" if created else "sudah ada")
     return {"job_id": body.job_id, "status": "queued" if created else "duplicate"}
