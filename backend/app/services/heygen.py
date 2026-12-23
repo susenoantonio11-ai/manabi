@@ -17,11 +17,13 @@ from app.core.config import get_settings
 from app.services import ai_keys
 
 log = logging.getLogger("app.heygen")
-MODES = ("speed", "precision")
+# Mode avatar -> mesin di HeyGen
+AVATARS = {"avatar-6-turbo": "heygen-avatar-6-turbo", "avatar-6": "heygen-avatar-6", "avatar-v": "avatar_v"}
+MOTION_MAX = 1200                  # huruf arahan gerak
 ASSET_MAX = 50 * 1024 * 1024
 # Dolar per menit, hanya dipakai bila perkiraan resmi dari HeyGen tidak bisa diambil. Dari help.heygen.com, dibaca 2026-12-23
-LIST_PRICE = {"speed": 0.84, "precision": 1.74}
-# Dolar per huruf. HeyGen tidak memberi perkiraan resmi untuk suara, angka ini dari daftar harga OpenRouter, dibaca 2026-12-23
+LIST_PRICE = {"speed": 0.84, "precision": 1.74, "avatar-6-turbo": 3.0, "avatar-6": 6.0, "avatar-v": 7.2}
+# Dolar per huruf, dari daftar harga di help.heygen.com, dibaca 2026-12-23. HeyGen tidak bisa menghitung perkiraan suara lewat API
 VOICE_PRICE = 15 / 1_000_000
 ENGINES = ("heygen-voice-1", "starfish")
 AUDIO_MAX = 40 * 1024 * 1024
@@ -40,6 +42,14 @@ class Voice:
     id: str
     name: str
     preview: str | None
+
+
+@dataclass
+class Avatar:
+    id: str
+    name: str
+    image: str | None
+    modes: list[str]
 
 
 @dataclass
@@ -65,7 +75,7 @@ def _fail(r: httpx.Response) -> HeyGenError:
     if s == 401:
         return HeyGenError("Kunci API HeyGen ditolak. Isi ulang kuncinya di Settings.", status=s)
     if s == 403:
-        return HeyGenError("Kunci API HeyGen ini tidak punya izin untuk pekerjaan ini. Beri izin voices, lipsync, assets, dan account di HeyGen.", status=s)
+        return HeyGenError("Kunci API HeyGen ini tidak punya izin untuk pekerjaan ini. Beri izin voices, avatars, videos, lipsync, assets, dan account di HeyGen.", status=s)
     if s in (409, 429) or s >= 500:
         try:
             wait = float(r.headers.get("Retry-After") or 0)
@@ -159,6 +169,30 @@ def create(video: str, audio: str, mode: str, title: str, idem: str) -> str:
 
 def get(lipsync_id: str) -> Lipsync:
     d = _call("GET", f"/v3/lipsyncs/{lipsync_id}")
+    return Lipsync(str(d.get("status")), d.get("video_url"), d.get("failure_message") or d.get("failure_code"))
+
+
+def avatars() -> list[Avatar]:
+    """Avatar milik akun ini yang mesinnya menerima arahan gerak. Tidak memakai saldo."""
+    rows = _call("GET", "/v3/avatars/looks?ownership=private&limit=50", timeout=15)
+    out = []
+    for a in rows or []:
+        modes = [m for m, engine in AVATARS.items() if engine in (a.get("supported_api_engines") or [])]
+        if modes and a.get("status") in (None, "completed"):
+            out.append(Avatar(str(a["id"]), str(a.get("name") or a["id"]), a.get("preview_image_url"), modes))
+    return out
+
+
+def create_avatar(avatar: str, audio: str, mode: str, motion: str, calm: bool, title: str, idem: str) -> str:
+    """Video baru dengan avatar HeyGen: suara dari MANABI, gerakannya mengikuti arahan. Saldo terpakai setelah selesai."""
+    engine = {"type": AVATARS[mode], **({"motion_expressiveness": "less"} if calm and mode != "avatar-v" else {})}
+    return _call("POST", "/v3/videos", idem=idem, timeout=60, json={
+        "type": "avatar", "avatar_id": avatar, "audio_asset_id": audio, "engine": engine, "motion_prompt": motion[:MOTION_MAX],
+        "resolution": "1080p", "aspect_ratio": "auto", "title": title[:100]})["video_id"]
+
+
+def get_video(video_id: str) -> Lipsync:
+    d = _call("GET", f"/v3/videos/{video_id}")
     return Lipsync(str(d.get("status")), d.get("video_url"), d.get("failure_message") or d.get("failure_code"))
 
 

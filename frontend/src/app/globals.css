@@ -4963,6 +4963,45 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .exm-cost { margin: 0; font-size: 0.9rem; line-height: 1.6; }
 .exm-cost b { font-size: 1.2rem; }
 .exm-cost small { display: block; font-size: 0.76rem; }
+/* Alat naskah: tag nada, gestur, jeda, gaya, pelafalan (docs/86) */
+.sct-editor { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; align-items: start; gap: 1rem; margin-top: 0.75rem; }
+.sct-paper { min-width: 0; }
+.sct-paper > .mam-hint { margin: 0.35rem 0 0.75rem; }
+.sct-side { position: sticky; top: 5.5rem; display: grid; gap: 1rem; min-width: 0; }
+.sct-toggle { font-size: 0.85rem; font-weight: 600; }
+.sct-box { display: grid; min-width: 0; border-radius: 9px; background: var(--mcl-paper); }
+.sct-box > *, .exs-scenes .sct-box textarea { grid-area: 1 / 1; box-sizing: border-box; width: 100%; min-width: 0; min-height: 4.6rem; padding: 0.5rem 0.65rem; border: 1px solid var(--mcl-line); font-family: inherit; font-size: 0.9rem; line-height: 1.9; letter-spacing: normal; white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal; }
+.sct-back { border-color: transparent; color: transparent; pointer-events: none; user-select: none; }
+.sct-back mark { border-radius: 5px; color: transparent; }
+.sct-back mark.is-tone { background: #dcecf7; }
+.sct-back mark.is-gesture { background: #dcefdc; }
+.sct-back mark.is-pause { background: #e9e7e2; }
+.exs-scenes .sct-box textarea { position: relative; height: 100%; margin: 0; overflow: hidden; resize: none; background: transparent; }
+.sct-tools { display: grid; gap: 0.5rem; padding: 0.6rem 0.65rem; border: 1px solid var(--mcl-line); border-radius: 10px; background: #faf9f7; }
+.sct-tools > div { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.sct-tools > div > span { display: inline-flex; align-items: center; gap: 0.35rem; min-width: 5rem; font-size: 0.78rem; font-weight: 700; }
+.sct-tools .mam-hint { margin: 0; }
+.sct-chip { min-height: 2rem; padding: 0.2rem 0.65rem; border: 1px solid transparent; border-radius: 999px; color: var(--manabi-ink); font-size: 0.78rem; font-weight: 600; }
+.sct-chip.is-tone { background: #dcecf7; }
+.sct-chip.is-gesture { background: #dcefdc; }
+.sct-chip.is-pause { background: #e9e7e2; }
+.sct-chip:hover, .sct-chip:focus-visible { border-color: var(--manabi-ink); }
+.sct-styles { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.sct-styles button { min-height: 2.2rem; padding: 0.3rem 0.8rem; border: 1px solid var(--mcl-line); border-radius: 999px; background: var(--mcl-paper); font-size: 0.82rem; font-weight: 600; }
+.sct-styles button.is-active { border-color: var(--mcl-red); box-shadow: inset 0 0 0 1px var(--mcl-red); }
+.sct-row { display: grid; grid-template-columns: minmax(0, 1fr) 11.5rem; align-items: center; gap: 0.6rem; font-size: 0.84rem; font-weight: 600; }
+.sct-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0.2rem; border: 1px solid var(--mcl-line); border-radius: 999px; }
+.sct-pair button { min-height: 2rem; padding: 0 0.3rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+.sct-pair button.is-active { background: #ece9e3; font-weight: 700; }
+.sct-custom, .sct-say input { width: 100%; min-width: 0; box-sizing: border-box; padding: 0.5rem 0.65rem; border: 1px solid var(--mcl-line); border-radius: 9px; background: var(--mcl-paper); font-size: 0.85rem; }
+.sct-say { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) auto; align-items: center; gap: 0.4rem; }
+.sct-say .mam-hint { grid-column: 1 / -1; }
+.sct-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.exm-step .exm-ways { margin: 0; }
+.sct-own { display: grid; gap: 0.6rem; }
+.sct-avatars { grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); }
+.exm-base img { width: 100%; aspect-ratio: 16 / 9; border-radius: 8px; background: #f3f3f1; object-fit: contain; }
+@media (max-width: 1100px) { .sct-editor { grid-template-columns: minmax(0, 1fr); } .sct-side { position: static; } }
 .exn { gap: 0.6rem; padding: 0.75rem; border: 1px dashed var(--mcl-line); border-radius: 10px; }
 .exn .mam-hint, .exn .exs-actions { margin: 0; }
 .exn .dk-btn { margin-top: 0; }

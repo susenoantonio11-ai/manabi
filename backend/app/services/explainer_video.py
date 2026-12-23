@@ -18,7 +18,7 @@ from app.models import ExplainerVideo, LessonExplainer, User
 from app.models.enums import MediaKind, VerificationStatus
 from app.schemas.explainer import Issue, MaterialIn
 from app.schemas.explainer_video import DoneIn, FixIn, Match, ScriptIn, VideoAdminOut, VideoItem, VideoOut, VideoPatch
-from app.services import audit, board_material, board_points, gestures, lesson_pattern, media_service, speech, tts, video_board, video_maker
+from app.services import audit, board_material, board_points, gestures, lesson_pattern, media_service, script_marks, speech, tts, video_board, video_maker
 from app.services.explainer_frame import CLOSING, FIXED, fixed, framed
 from app.services.explainer_service import AI_WRITTEN, MAX_SECONDS, _clean, _err, _hash, _keys_match, _stale, _tok, build_source
 from app.services.storage import StorageError, get_storage, media_prefix, safe_name
@@ -72,7 +72,15 @@ def scripts_for(db: Session, x: ExplainerVideo) -> list[list[dict]]:
 
 def _greeted(script: list[dict]) -> list[dict]:
     """Naskah yang belum direkam selalu memakai salam tetap yang berlaku sekarang, walau dibuat sebelum salamnya diubah."""
-    return [{**p, "text": fixed(p["kind"])["say"]["ja"]} if p["kind"] in FIXED else p for p in script]
+    return [_part(p, fixed(p["kind"])["say"]["ja"]) if p["kind"] in FIXED else p for p in script]
+
+
+def _part(p: dict, text: str) -> dict:
+    """Bagian naskah dengan kalimat ini. Tag dari `rich` ikut disimpan selama kalimatnya sama (docs/86)."""
+    text, marks = _clean(text), script_marks.split(_clean(p.get("rich") or ""))
+    same = "".join(v for k, v in marks if k == "say").replace(" ", "") == text.replace(" ", "")
+    return {**{k: v for k, v in p.items() if k != "rich"}, "text": text,
+            **({"rich": script_marks.write(marks)} if same and any(k != "say" for k, _ in marks) else {})}
 
 
 def _meaning(s: dict, lang: str) -> str:
@@ -113,8 +121,8 @@ def save_script(db: Session, user: User, vid: uuid.UUID, body: ScriptIn) -> Expl
     x = get(db, vid)
     if x.status != "draft":
         raise _err(409, "not_editable", "Naskah ini sudah menjadi video. Ubah teksnya di urutan papan.")
-    x.script = [{**p.model_dump(), "text": _clean(p.text)} for p in body.parts]
-    x.gen = {**(x.gen or {"state": "idle"}), "written": True}
+    x.script = [_part(p.model_dump(), p.text) for p in body.parts]
+    x.gen = {**(x.gen or {"state": "idle"}), "written": True, **({} if body.says is None else {"says": [{"word": _clean(s.word), "say": _clean(s.say)} for s in body.says]})}
     audit.record(db, "explainer_video.script", user.id, "explainer_video", str(x.id))
     return x
 

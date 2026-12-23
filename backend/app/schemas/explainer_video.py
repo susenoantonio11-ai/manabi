@@ -31,10 +31,29 @@ class Part(BaseModel):
 
 class ScriptPart(Part):
     text: str = Field(default="", max_length=3000)
+    rich: str = Field(default="", max_length=5000, description="Kalimat yang sama dengan tag nada, gestur, dan jeda (docs/86)")
+
+
+class Say(BaseModel):
+    """Cara baca satu kata, hanya untuk suara."""
+    word: str = Field(min_length=1, max_length=60)
+    say: str = Field(min_length=1, max_length=120)
 
 
 class ScriptIn(BaseModel):
     parts: list[ScriptPart] = Field(min_length=1, max_length=80)
+    says: list[Say] | None = Field(default=None, max_length=60, description="Kosong = daftar cara baca tidak diubah")
+
+
+Style = Literal["none", "auto", "friendly", "confident", "excited", "sincere", "casual", "custom"]
+
+
+class StyleIn(BaseModel):
+    """Gaya bicara: tag dipilih AI, kalimatnya tidak berubah."""
+    style: Style
+    intensity: Literal["subtle", "strong"] = "subtle"
+    gestures: bool = True
+    custom: str = Field(default="", max_length=400)
 
 
 class VideoScene(Part):
@@ -84,14 +103,16 @@ class WriteIn(BaseModel):
     replace: bool = Field(default=False, description="Ganti naskah yang sudah pernah ditulis")
 
 
-MakeMode = Literal["speed", "precision"]
+# Dua yang pertama menyesuaikan mulut di video dasar, selebihnya avatar HeyGen yang bergerak sendiri
+MakeMode = Literal["speed", "precision", "avatar-6-turbo", "avatar-6", "avatar-v"]
 
 
 class MakeIn(BaseModel):
     """Buat video lewat HeyGen. Dikirim hanya setelah admin melihat perkiraan biayanya."""
-    base_id: uuid.UUID
+    base_id: uuid.UUID | None = Field(default=None, description="Video dasar, untuk speed dan precision")
     start: float = Field(default=0, ge=0, le=3600)
-    end: float = Field(gt=0, le=3600)
+    end: float = Field(default=3600, gt=0, le=3600)
+    avatar_id: str | None = Field(default=None, min_length=1, max_length=128, description="Avatar di akun HeyGen, untuk mode avatar")
     mode: MakeMode
     track: str = Field(min_length=1, max_length=64, description="Suara yang sudah didengarkan")
 
@@ -119,6 +140,19 @@ class PriceOut(BaseModel):
     note: str | None
 
 
+class AvatarOut(BaseModel):
+    """Avatar milik akun HeyGen ini yang gerakannya bisa diarahkan."""
+    id: str
+    name: str
+    image: str | None
+    modes: list[MakeMode]
+
+
+class AvatarsOut(BaseModel):
+    items: list[AvatarOut]
+    note: str | None = Field(description="Alasan avatar tidak tersedia")
+
+
 class TrackOut(BaseModel):
     id: str
     state: Literal["making", "ready", "failed"]
@@ -127,6 +161,7 @@ class TrackOut(BaseModel):
     seconds: float | None
     error: str | None
     voice: str | None
+    own: bool = Field(default=False, description="Rekaman suara yang diunggah admin")
 
 
 class TrackIn(BaseModel):
@@ -152,7 +187,10 @@ class MakerOut(BaseModel):
     error: str | None
     mode: MakeMode | None
     base: dict | None
+    avatar: dict | None
     seconds: float | None
+    says: list[Say]
+    style: StyleIn | None
     track: TrackOut | None
 
 

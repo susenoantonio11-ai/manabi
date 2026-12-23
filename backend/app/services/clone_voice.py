@@ -46,6 +46,9 @@ def clone_text(text: str) -> str:
     return " ".join(re.sub(r"[〜～]", "", text).split())
 
 
+_TAG = re.compile(r"\[[a-z ]+\]\s*")  # tag nada tidak dihitung sebagai tulisan Latin
+
+
 def _clone_lang(text: str) -> str | None:
     """Kalimat campuran dibiarkan dikenali HeyGen, supaya bagian Jepangnya tidak dibaca dengan aturan bahasa lain."""
     return None if re.search(r"[A-Za-zÀ-ÿ]", text) else "ja"
@@ -55,7 +58,8 @@ def say(voice: str, text: str, lang: str, engine: str | None = None, retries: in
     """(suara, mesin yang dipakai). Yang sudah pernah dibuat diambil dari penyimpanan, tidak dibayar lagi.
     engine kosong = potongan pertama. Setelah itu mesinnya tetap, supaya suaranya tidak berganti di tengah video."""
     words = clone_text(text)
-    hint = _clone_lang(words) or (None if re.search(r"[\u3040-\u30ff\u3400-\u9fff]", words) else lang)
+    bare = _TAG.sub("", words)
+    hint = _clone_lang(bare) or (None if re.search(r"[\u3040-\u30ff\u3400-\u9fff]", bare) else lang)
     st = get_storage()
     h = hashlib.sha256(json.dumps([CLONE, voice, hint, words], ensure_ascii=False).encode()).hexdigest()
     keys = {e: f"tts/{CLONE}/{e}/{h[:2]}/{h}.audio" for e in heygen.ENGINES if engine in (None, e)}
@@ -67,7 +71,7 @@ def say(voice: str, text: str, lang: str, engine: str | None = None, retries: in
     use, n = engine or heygen.ENGINES[0], 0
     while True:
         try:
-            data = heygen.speak(voice, words, hint, use)
+            data = heygen.speak(voice, words if use == heygen.ENGINES[0] else bare, hint, use)  # mesin lama tidak mengenal tag
             break
         except heygen.HeyGenError as e:
             if e.status == 400 and hint is None:  # bahasanya tidak dikenali

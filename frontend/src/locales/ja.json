@@ -5667,7 +5667,10 @@
         "modeTitle": "口の動きの質",
         "modes": {
           "speed": "速い、低価格",
-          "precision": "精密、より自然"
+          "precision": "精密、より自然",
+          "avatar-6-turbo": "Avatar 6 Turbo、安い",
+          "avatar-6": "Avatar 6、なめらか",
+          "avatar-v": "Avatar V"
         },
         "credits": "{n} クレジット",
         "costFor": "（{t} の動画）",
@@ -5689,7 +5692,8 @@
           "base": "元の動画から動きを準備中 {n}%。残高はまだ使われていません。",
           "submit": "動きと音声を HeyGen に送信中です。",
           "wait": "HeyGen が口の動きを音声に合わせています。このページを閉じても大丈夫です。",
-          "fetch": "HeyGen で完成しました。MANABI に取り込んでいます。"
+          "fetch": "HeyGen で完成しました。MANABI に取り込んでいます。",
+          "waitAvatar": "HeyGenがアバターの動きと口を作っています。このページは閉じても大丈夫です。"
         },
         "short": {
           "base": "動きを準備中",
@@ -5703,7 +5707,87 @@
         "voiceManabi": "MANABIの声",
         "voiceManabiNote": "MANABIサーバーの機械音声です。HeyGenの残高は使いません。アバターの声とは声質が違います。",
         "voiceSample": "音声サンプル",
-        "voiceCost": "この音声の作成にはHeyGenの残高を使います。{c}文字で約{n}です。HeyGenは正確な金額を示していません。変更していない部分は再度課金されません。"
+        "voiceCost": "この音声の作成にはHeyGenの残高を使います。HeyGenの料金表では{c}文字で約{n}です。変わらない部分は再度課金されません。",
+        "tone": "口調",
+        "gesture": "ジェスチャー",
+        "pause": "間",
+        "seconds": "{n}秒",
+        "lockedHint": "このあいさつの文は固定です。タグだけ追加や削除ができます。",
+        "tones": {
+          "warm": "温かく",
+          "happy": "うれしく",
+          "excited": "元気に",
+          "calm": "落ち着いて",
+          "serious": "真剣に",
+          "surprised": "驚いて",
+          "slowly": "ゆっくり"
+        },
+        "hands": {
+          "open_arms": "両手を広げる",
+          "point": "指し示す",
+          "thumbs_up": "親指を立てる",
+          "ok_sign": "OKサイン",
+          "fist_pump": "こぶし",
+          "peace_sign": "ピース"
+        },
+        "showTags": "口調とジェスチャーのタグを表示",
+        "tagHint": "台本の中をクリックして、口調、ジェスチャー、間を選びます。タグは黒板に書かれません。",
+        "tagHidden": "タグを隠している間は読むだけです。編集するには表示してください。",
+        "styleTitle": "ジェスチャーと口調",
+        "styles": {
+          "none": "なし",
+          "auto": "自動",
+          "friendly": "親しみやすい",
+          "confident": "自信のある",
+          "excited": "元気な",
+          "sincere": "誠実な",
+          "casual": "気軽な",
+          "custom": "自由入力"
+        },
+        "customPlaceholder": "例：やさしい先輩のように、最初は少し楽しく",
+        "customNeed": "先にスタイルを書いてください。",
+        "intensity": "強さ",
+        "subtle": "控えめ",
+        "strong": "強め",
+        "without": "なし",
+        "with": "あり",
+        "styleHint": "AIが文ごとにタグを選びます。文は変わらず、前のタグは置き換わります。",
+        "noneHint": "口調とジェスチャーのタグをすべて消します。間は残ります。",
+        "apply": "このスタイルを使う",
+        "styling": "AIがタグを選んでいます",
+        "styled": "タグを付けました。台本を確認してから音声を作ってください。",
+        "untagged": "口調とジェスチャーのタグを消しました。",
+        "sayTitle": "読み方を直す",
+        "sayHint": "読み間違えた言葉と正しい読み方を書きます。例：間 は あいだ。音声だけが変わります。",
+        "sayWord": "言葉",
+        "sayAs": "読み方",
+        "sayAdd": "言葉を追加",
+        "sayRemove": "言葉{n}を削除",
+        "sayMissing": "この言葉は台本にありません。",
+        "source": {
+          "write": "台本から",
+          "upload": "音声をアップロード",
+          "record": "録音"
+        },
+        "ownFile": "音声ファイル",
+        "ownUploadHint": "MP3、WAV、M4A、10分まで。音声に残高は使いません。上の台本は空でもよく、黒板は話した内容から作られます。",
+        "ownRecordHint": "上の台本をマイクで読んでください。10分まで。音声に残高は使いません。",
+        "recordStart": "録音を始める",
+        "recordStop": "終了 {t}",
+        "recordDenied": "マイクが許可されていません。ブラウザでこのサイトのマイクを許可して、もう一度試してください。",
+        "recordUnsupported": "このブラウザでは録音できません。音声ファイルをアップロードしてください。",
+        "ownSending": "音声を保存しています",
+        "ownUnreadable": "この音声ファイルは開けません。MP3かWAVを試してください。",
+        "needOwn": "先に音声をアップロードするか録音してください。",
+        "toneNote": "口調のタグはHeyGenの自分の声だけに効きます。MANABIの声は普通の口調で読みます。",
+        "motion": {
+          "base": "元の動画から",
+          "avatar": "HeyGenアバター"
+        },
+        "avatarHint": "HeyGenが台本のジェスチャータグとスタイルに合わせて新しい動きを作ります。すべての言葉にぴったり合うとは限りません。元の動画より高くなります。",
+        "handNote": "動きは元の動画をそのまま使うので、ジェスチャータグはここでは効きません。使うにはHeyGenアバターを選んでください。",
+        "avatarModeTitle": "アバターのエンジン",
+        "needAvatar": "先にHeyGenアバターを選んでください。"
       }
     },
     "program": "プログラム",

@@ -140,6 +140,10 @@ def mock_for(schema, user_content: str):
     from app.ai.video_script import VideoScript
     if schema is VideoScript:
         return mock_video_script(user_content)
+    from app.ai.script_style import ScriptStyle, StyleLine
+    if schema is ScriptStyle:
+        n = user_content.count("\n") - 1
+        return ScriptStyle(lines=[StyleLine(n=i, tone=("warm", "happy", "calm")[i % 3], gesture="open arms" if i == 1 else None, pause=i == 2) for i in range(1, n + 1)])
     from app.ai.explainer import ExplainerScript
     if schema is ExplainerScript:
         return mock_explainer(user_content)

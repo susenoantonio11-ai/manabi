@@ -6,15 +6,16 @@
  */
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, AudioLines, CheckCircle2, Clapperboard, Loader2, Video } from "lucide-react";
+import { AlertTriangle, AudioLines, CheckCircle2, Clapperboard, Film, Loader2, Mic, PenLine, Upload, UserRound, Video } from "lucide-react";
+import { OwnVoice } from "@/components/class/own-voice";
 import { api } from "@/lib/api";
-import { MIN_BASE, makerVoicesSchema, motionBasesSchema, trackUrl, videoPriceSchema, timeText, parseTime, type ExplainerVideoAdmin, type MakeChoice, type MakeMode, type MakerVoices, type MotionBase, type VideoPrice } from "@/lib/explainer-videos";
+import { MIN_BASE, avatarsSchema, makerVoicesSchema, motionBasesSchema, trackUrl, videoPriceSchema, timeText, parseTime, type ExplainerVideoAdmin, type MakeBody, type MakeChoice, type MakeMode, type MakerAvatars, type MakerVoices, type MotionBase, type VideoPrice } from "@/lib/explainer-videos";
 
 type Tx = (key: string, vars?: Record<string, string | number>) => string;
 const MODES: MakeMode[] = ["speed", "precision"];
 const msg = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
 
-export function VideoMaker({ x, changed, blocked, busy, choice, onChoice, chars, onVoice, onMake, vx }: {
+export function VideoMaker({ x, changed, blocked, busy, choice, onChoice, chars, tones, hands, onVoice, onOwn, onMake, vx }: {
   x: ExplainerVideoAdmin;
   /** Naskah di layar belum tersimpan, jadi suaranya belum sesuai. */
   changed: boolean;
@@ -25,8 +26,12 @@ export function VideoMaker({ x, changed, blocked, busy, choice, onChoice, chars,
   onChoice: (c: Partial<MakeChoice>) => void;
   /** Panjang naskah, untuk perkiraan biaya suara. */
   chars: number;
+  /** Naskahnya memakai tag nada atau gestur. */
+  tones: boolean;
+  hands: boolean;
   onVoice: (voice: string | null) => void;
-  onMake: (body: { base_id: string; start: number; end: number; mode: MakeMode; track: string }) => void;
+  onOwn: (sound: Blob) => void;
+  onMake: (body: MakeBody) => void;
   vx: Tx;
 }) {
   const mx = (key: string, vars?: Record<string, string | number>) => vx(`make.${key}`, vars);
@@ -43,7 +48,9 @@ export function VideoMaker({ x, changed, blocked, busy, choice, onChoice, chars,
   // Suara sendiri di HeyGen didahulukan, supaya sama dengan video HeyGen yang lama
   const voice = choice.voice !== undefined ? choice.voice : (voices?.items[0]?.id ?? null);
   const made = x.maker?.track ?? null;
-  const track = !changed && voices && made?.voice === voice ? made : null;
+  const source = choice.source ?? (made?.own ? "upload" : "write");
+  const own = source !== "write";
+  const track = own ? (made?.own ? made : null) : !changed && voices && made && !made.own && made.voice === voice ? made : null;
   const ready = track?.state === "ready" ? track.id : null;
   const making = track?.state === "making";
 
@@ -70,23 +77,38 @@ export function VideoMaker({ x, changed, blocked, busy, choice, onChoice, chars,
   const range = base ? (choice.range?.id === base.id ? choice.range : { id: base.id, start: base.good?.[0] ?? 0, end: base.good?.[1] ?? base.duration }) : null;
   const short = !!range && range.end - range.start < MIN_BASE;
 
-  const priceKey = ready ? `${ready}-${choice.mode}` : null;
+  const motion = choice.motion ?? "base";
+  const [avatars, setAvatars] = useState<MakerAvatars | null>(null);
+  useEffect(() => {
+    if (motion !== "avatar") return;
+    let alive = true;
+    api("/admin/explainer-videos/avatars", avatarsSchema)
+      .then((d) => alive && setAvatars(d))
+      .catch((e) => alive && setAvatars({ items: [], note: msg(e, "error") }));
+    return () => {
+      alive = false;
+    };
+  }, [motion]);
+  const avatar = avatars?.items.find((a) => a.id === choice.avatar) ?? avatars?.items[0];
+  const modes = motion === "base" ? MODES : (avatar?.modes ?? []);
+  const mode = motion === "base" ? choice.mode : choice.avatarMode && modes.includes(choice.avatarMode) ? choice.avatarMode : modes[0];
+  const priceKey = ready && mode ? `${ready}-${mode}` : null;
   const [price, setPrice] = useState<{ key: string; data?: VideoPrice; error?: string } | null>(null);
   useEffect(() => {
     if (!priceKey) return;
     let alive = true;
-    api(`/admin/explainer-videos/${x.id}/price?mode=${choice.mode}`, videoPriceSchema)
+    api(`/admin/explainer-videos/${x.id}/price?mode=${mode}`, videoPriceSchema)
       .then((data) => alive && setPrice({ key: priceKey, data }))
       .catch((e) => alive && setPrice({ key: priceKey, error: msg(e, "error") }));
     return () => {
       alive = false;
     };
-  }, [x.id, choice.mode, priceKey]);
+  }, [x.id, mode, priceKey]);
   const cost = price && price.key === priceKey ? price : null;
   const amount = (p: VideoPrice) => (p.unit === "usd" ? `$${p.cost.toFixed(2)}` : mx("credits", { n: p.cost }));
 
   // Alasan tombol belum bisa dipakai selalu tertulis
-  const why = blocked ? mx("needText") : !ready ? mx("needVoice") : !base ? mx("needBase") : short ? mx("needRange", { n: MIN_BASE }) : cost?.data && !cost.data.key_ready ? mx("needKey") : cost?.error ? cost.error : !cost?.data ? mx("counting") : null;
+  const why = blocked && !own ? mx("needText") : !ready ? mx(own ? "needOwn" : "needVoice") : motion === "avatar" && !avatar ? mx("needAvatar") : motion === "base" && !base ? mx("needBase") : motion === "base" && short ? mx("needRange", { n: MIN_BASE }) : cost?.data && !cost.data.key_ready ? mx("needKey") : cost?.error ? cost.error : !cost?.data ? mx("counting") : null;
 
   return (
     <div className="exm" data-testid="exm">
@@ -103,8 +125,17 @@ export function VideoMaker({ x, changed, blocked, busy, choice, onChoice, chars,
         <h5 id="exm-voice">
           <span className="exv-no">1</span> {mx("voiceTitle")}
         </h5>
-        <p className="mam-hint">{mx("voiceHint")}</p>
-        {!voices ? (
+        <div className="exm-ways sct-three" role="group" aria-label={mx("voiceTitle")}>
+          {([["write", PenLine], ["upload", Upload], ["record", Mic]] as const).map(([s, Icon]) => (
+            <button key={s} type="button" aria-pressed={source === s} className={source === s ? "is-active" : ""} onClick={() => onChoice({ source: s })} data-testid={`exm-source-${s}`}>
+              <Icon className="size-4" aria-hidden /> {mx(`source.${s}`)}
+            </button>
+          ))}
+        </div>
+        {!own && <p className="mam-hint">{mx("voiceHint")}</p>}
+        {own ? (
+          <OwnVoice key={source} way={source} busy={busy} onSound={onOwn} mx={mx} />
+        ) : !voices ? (
           <p className="mam-note">{vx("waiting")}</p>
         ) : (
           <div className="exm-bases" role="radiogroup" aria-label={mx("voiceTitle")}>
@@ -120,8 +151,9 @@ export function VideoMaker({ x, changed, blocked, busy, choice, onChoice, chars,
             ))}
           </div>
         )}
-        {voices?.note && <p className="mam-hint is-warn" data-testid="exm-voice-note">{voices.note}</p>}
-        {voice && !ready && <p className="mam-hint" data-testid="exm-voice-cost">{mx("voiceCost", { n: `$${Math.max(0.01, chars * (voices?.char_price ?? 0)).toFixed(2)}`, c: chars })}</p>}
+        {!own && voices?.note && <p className="mam-hint is-warn" data-testid="exm-voice-note">{voices.note}</p>}
+        {!own && !voice && voices && tones && <p className="mam-hint is-warn" data-testid="exm-tone-note">{mx("toneNote")}</p>}
+        {!own && voice && !ready && <p className="mam-hint" data-testid="exm-voice-cost">{mx("voiceCost", { n: `$${Math.max(0.01, chars * (voices?.char_price ?? 0)).toFixed(2)}`, c: chars })}</p>}
         {audio && ready === audio.id && !audio.url && <p className="mam-error" role="alert">{mx("voiceMissing")}</p>}
         {audio?.url && ready === audio.id && <audio controls preload="metadata" src={audio.url} aria-label={mx("voiceTitle")} data-testid="exm-audio" />}
         {making && (
@@ -130,20 +162,49 @@ export function VideoMaker({ x, changed, blocked, busy, choice, onChoice, chars,
           </p>
         )}
         {track?.state === "failed" && <p className="mam-error" role="alert">{track.error}</p>}
-        {!track && x.maker?.written && changed && <p className="mam-hint">{mx("voiceChanged")}</p>}
-        <div className="exs-actions">
+        {!own && !track && x.maker?.written && changed && <p className="mam-hint">{mx("voiceChanged")}</p>}
+        {own && ready && track && <p className="exs-audio"><CheckCircle2 className="size-4" aria-hidden /> {mx("voiceReady", { t: timeText(track.seconds ?? 0) })}</p>}
+        {!own && <div className="exs-actions">
           <button type="button" className={ready ? "mam-btn" : "dk-btn"} onClick={() => onVoice(voice)} disabled={!!busy || blocked || !voices || made?.state === "making" || !!ready} data-testid="exm-voice-make">
             {busy === "voice" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : ready ? <CheckCircle2 className="size-4" aria-hidden /> : <AudioLines className="size-4" aria-hidden />} {ready ? mx("voiceReady", { t: timeText(track?.seconds ?? 0) }) : mx("voiceMake")}
           </button>
-        </div>
+        </div>}
       </section>
 
       <section className="exm-step" aria-labelledby="exm-base">
         <h5 id="exm-base">
           <span className="exv-no">2</span> {mx("baseTitle")}
         </h5>
-        <p className="mam-hint">{mx("baseHint")}</p>
-        {bases === null ? (
+        <div className="exm-ways" role="group" aria-label={mx("baseTitle")}>
+          {([["base", Film], ["avatar", UserRound]] as const).map(([m, Icon]) => (
+            <button key={m} type="button" aria-pressed={motion === m} className={motion === m ? "is-active" : ""} onClick={() => onChoice({ motion: m })} data-testid={`exm-motion-${m}`}>
+              <Icon className="size-4" aria-hidden /> {mx(`motion.${m}`)}
+            </button>
+          ))}
+        </div>
+        <p className="mam-hint">{mx(motion === "base" ? "baseHint" : "avatarHint")}</p>
+        {motion === "base" && hands && <p className="mam-hint is-warn" data-testid="exm-hand-note">{mx("handNote")}</p>}
+        {motion === "avatar" ? (
+          !avatars ? (
+            <p className="mam-note">{vx("waiting")}</p>
+          ) : (
+            <>
+              {avatars.note && <p className="mam-hint is-warn" data-testid="exm-avatar-note">{avatars.note}</p>}
+              <div className="exm-bases sct-avatars" role="radiogroup" aria-label={mx("motion.avatar")}>
+                {avatars.items.map((a) => (
+                  <div key={a.id} className={`exm-base${a.id === avatar?.id ? " is-active" : ""}`} data-testid="exm-avatar">
+                    <label className="exm-pick">
+                      <input type="radio" name="exm-avatar" checked={a.id === avatar?.id} onChange={() => onChoice({ avatar: a.id })} />
+                      <b>{a.name}</b>
+                    </label>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- gambar dari akun HeyGen, tautannya bertanda tangan */}
+                    {a.image && <img src={a.image} alt="" loading="lazy" />}
+                  </div>
+                ))}
+              </div>
+            </>
+          )
+        ) : bases === null ? (
           <p className="mam-note">{vx("waiting")}</p>
         ) : typeof bases === "string" ? (
           <p className="mam-error">{bases}</p>
@@ -163,10 +224,10 @@ export function VideoMaker({ x, changed, blocked, busy, choice, onChoice, chars,
           <span className="exv-no">3</span> {mx("costTitle")}
         </h5>
         <fieldset className="mam-mode">
-          <legend>{mx("modeTitle")}</legend>
-          {MODES.map((m) => (
+          <legend>{mx(motion === "base" ? "modeTitle" : "avatarModeTitle")}</legend>
+          {modes.map((m) => (
             <label key={m}>
-              <input type="radio" name="exm-mode" checked={choice.mode === m} onChange={() => onChoice({ mode: m })} data-testid={`exm-mode-${m}`} /> {mx(`modes.${m}`)}
+              <input type="radio" name="exm-mode" checked={mode === m} onChange={() => onChoice(motion === "base" ? { mode: m } : { avatarMode: m })} data-testid={`exm-mode-${m}`} /> {mx(`modes.${m}`)}
             </label>
           ))}
         </fieldset>
@@ -183,7 +244,11 @@ export function VideoMaker({ x, changed, blocked, busy, choice, onChoice, chars,
           </p>
         )}
         <div className="exs-actions">
-          <button type="button" className="dk-btn" disabled={!!busy || !!why} onClick={() => ready && range && onMake({ base_id: range.id, start: range.start, end: range.end, mode: choice.mode, track: ready })} data-testid="exm-make">
+          <button type="button" className="dk-btn" disabled={!!busy || !!why} onClick={() => {
+              if (!ready || !mode) return;
+              if (motion === "avatar") return avatar && onMake({ avatar_id: avatar.id, mode, track: ready });
+              if (range) onMake({ base_id: range.id, start: range.start, end: range.end, mode, track: ready });
+            }} data-testid="exm-make">
             {busy === "make" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Video className="size-4" aria-hidden />} {cost?.data && !why ? mx("makeFor", { n: amount(cost.data) }) : mx("make")}
           </button>
         </div>

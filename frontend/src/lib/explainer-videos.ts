@@ -10,7 +10,7 @@ export const BOARD_KINDS = ["opening", "intro", "pattern", "example", "compare",
 
 /** Satu bagian: jenis papan dan nomornya. */
 const part = z.object({ kind: z.enum(BOARD_KINDS), ref: z.number().nullable(), focus_option: z.number().nullable(), order: z.array(z.number()) });
-const scriptPartSchema = part.extend({ text: z.string() });
+const scriptPartSchema = part.extend({ text: z.string(), /** Kalimat yang sama dengan tag nada, gestur, dan jeda (docs/86). Kosong = tanpa tag. */ rich: z.string().optional() });
 const videoSceneSchema = part.extend({ start: z.number(), checked: z.boolean().default(false) });
 export const POINT_ROLES = ["group", "change", "form", "example", "text", "points", "summary"] as const;
 const captionSchema = z.object({ start: z.number(), end: z.number(), text: z.string(), tokens: z.array(token).default([]), big: z.boolean().default(false), /** Catatan dari berkas materi, dibahas dengan kata lain (docs/75). */ note: z.boolean().default(false), /** Tempat poin di papan (docs/78, docs/79). null = hanya diucapkan, tidak ditulis di papan. */ role: z.enum(POINT_ROLES).nullable().default(null), /** Urutan baris di berkas materi. */ n: z.number().nullable().default(null) });
@@ -62,7 +62,16 @@ const gesturesSchema = z.object({
 export type SenseiGestures = z.infer<typeof gesturesSchema>;
 /** Tahap membuat video dari MANABI lewat HeyGen (docs/82). */
 export const MAKING = ["base", "submit", "wait", "fetch"] as const;
-const mode = z.enum(["speed", "precision"]);
+const mode = z.enum(["speed", "precision", "avatar-6-turbo", "avatar-6", "avatar-v"]);
+export const STYLES = ["none", "auto", "friendly", "confident", "excited", "sincere", "casual", "custom"] as const;
+const styleSchema = z.object({ style: z.enum(STYLES), intensity: z.enum(["subtle", "strong"]), gestures: z.boolean(), custom: z.string() });
+const sayAsSchema = z.object({ word: z.string(), say: z.string() });
+export type ScriptStyle = z.infer<typeof styleSchema>;
+/** Cara baca satu kata, hanya untuk suara. */
+export type SayAs = z.infer<typeof sayAsSchema>;
+/** Avatar di akun HeyGen yang gerakannya bisa diarahkan. */
+export const avatarsSchema = z.object({ items: z.array(z.object({ id: z.string(), name: z.string(), image: z.string().nullable(), modes: z.array(mode) })), note: z.string().nullable() });
+export type MakerAvatars = z.infer<typeof avatarsSchema>;
 const makerSchema = z.object({
   state: z.enum(["idle", "base", "submit", "wait", "fetch", "done"]),
   written: z.boolean(),
@@ -70,7 +79,10 @@ const makerSchema = z.object({
   unsourced: z.boolean(),
   /** Alasan percobaan terakhir kembali menjadi naskah. */
   error: z.string().nullable(),
-  track: z.object({ id: z.string(), state: z.enum(["making", "ready", "failed"]), done: z.number(), total: z.number(), seconds: z.number().nullable(), error: z.string().nullable(), /** Voice ID di HeyGen, kosong = suara MANABI. */ voice: z.string().nullable() }).nullable(),
+  mode: mode.nullable(),
+  says: z.array(sayAsSchema),
+  style: styleSchema.nullable(),
+  track: z.object({ id: z.string(), state: z.enum(["making", "ready", "failed"]), done: z.number(), total: z.number(), seconds: z.number().nullable(), error: z.string().nullable(), /** Voice ID di HeyGen, kosong = suara MANABI. */ voice: z.string().nullable(), /** Rekaman suara admin sendiri. */ own: z.boolean() }).nullable(),
 });
 export const makerVoicesSchema = z.object({ items: z.array(z.object({ id: z.string(), name: z.string(), preview: z.string().nullable() })), char_price: z.number(), note: z.string().nullable() });
 export type MakerVoices = z.infer<typeof makerVoicesSchema>;
@@ -80,7 +92,10 @@ export type MakeMode = z.infer<typeof mode>;
 export type MotionBase = z.infer<typeof motionBasesSchema>[number];
 export type VideoPrice = z.infer<typeof videoPriceSchema>;
 /** Pilihan gerakan dan mutu, tetap tersimpan selama halaman terbuka walau naskahnya disimpan ulang. */
-export type MakeChoice = { base: string | null; range: { id: string; start: number; end: number } | null; mode: MakeMode; /** undefined = belum dipilih, null = suara MANABI. */ voice?: string | null };
+export type MakeChoice = { base: string | null; range: { id: string; start: number; end: number } | null; mode: MakeMode; /** undefined = belum dipilih, null = suara MANABI. */ voice?: string | null; /** Asal suara: dibuat dari naskah, diunggah, atau direkam. */ source?: "write" | "upload" | "record"; motion?: "base" | "avatar"; avatar?: string; avatarMode?: MakeMode };
+/** Yang dikirim saat tombol Buat video ditekan. */
+export type MakeBody = { mode: MakeMode; track: string; base_id?: string; start?: number; end?: number; avatar_id?: string };
+export type ScriptDraft = { parts: ScriptPart[]; says: SayAs[] };
 /** Sama dengan MIN_BASE di services/video_maker.py. */
 export const MIN_BASE = 5;
 export const explainerVideoAdminSchema = explainerVideoSchema.extend({
@@ -126,6 +141,16 @@ export type VideoCaption = z.infer<typeof captionSchema>;
 export const videoUrl = (id: string) => api(`/study/explainers/videos/${id}/url`, urlSchema).then((d) => d.url);
 
 export const trackUrl = (id: string) => api(`/admin/explainer-videos/${id}/track-url`, urlSchema).then((d) => d.url);
+
+/** Suara rekaman sendiri, sudah berupa WAV. */
+export async function sendOwnVoice(id: string, wav: Blob): Promise<ExplainerVideoAdmin> {
+  const form = new FormData();
+  form.append("file", wav, "suara.wav");
+  const res = await fetch(`/api/v1/admin/explainer-videos/${id}/track-audio`, { method: "POST", body: form, credentials: "same-origin" });
+  const json = await res.json().catch(() => null);
+  if (!res.ok) throw new ApiError(res.status, json?.error?.code ?? "error", json?.error?.message ?? res.statusText);
+  return explainerVideoAdminSchema.parse(json);
+}
 
 /** Nomor bagian yang sedang tampil pada detik t. Daftar selalu urut waktu. */
 export const activeAt = (items: { start: number }[], t: number) => Math.max(0, items.findLastIndex((x) => x.start <= t + 0.02));

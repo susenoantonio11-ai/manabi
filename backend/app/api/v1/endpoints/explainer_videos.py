@@ -16,7 +16,7 @@ from app.core.rate_limit import limiter
 from app.models.enums import UserRole
 from app.schemas.explainer import KEY_RE, MaterialIn
 from app.schemas.explainer_video import (
-    BaseOut, BoardMaterialIn, DoneIn, DraftIn, FailedIn, FixIn, GesturesDoneIn, Lang, MakeIn, MakeMode, PriceOut, ProgressIn, RunIn, ScriptIn, TrackIn, VideoAdminOut, VideoIn, VideoItem, VideoOut, VideoPatch, VideoUrl, VoiceIn, VoicesOut, WriteIn,
+    AvatarsOut, BaseOut, BoardMaterialIn, DoneIn, DraftIn, FailedIn, FixIn, GesturesDoneIn, Lang, MakeIn, MakeMode, PriceOut, ProgressIn, RunIn, ScriptIn, StyleIn, TrackIn, VideoAdminOut, VideoIn, VideoItem, VideoOut, VideoPatch, VideoUrl, VoiceIn, VoicesOut, WriteIn,
 )
 from app.services import board_material as board
 from app.services import board_points
@@ -25,6 +25,7 @@ from app.services import gestures, speech, tts, video_maker
 from app.services.media_service import VIDEO_MAX_MB
 from app.services.storage import get_storage
 
+OWN_VOICE_MB = 60
 router = APIRouter(prefix="/study/explainers/videos", tags=["explainer-videos"])
 admin_router = APIRouter(prefix="/admin/explainer-videos", tags=["explainer-videos"])
 internal_router = APIRouter(prefix="/internal/explainer-videos", tags=["internal"], dependencies=[Depends(require_worker)],
@@ -94,6 +95,12 @@ def list_voices(admin: AdminUser):
     return video_maker.voices()
 
 
+@admin_router.get("/avatars", response_model=AvatarsOut)
+def list_avatars(admin: AdminUser):
+    """Avatar di akun HeyGen yang gerakannya bisa diarahkan. Tidak memakai saldo."""
+    return video_maker.avatars()
+
+
 @admin_router.get("/bases", response_model=list[BaseOut])
 def list_bases(admin: AdminUser, db: DbSession):
     """Video HeyGen asli yang gerakannya bisa dipakai lagi."""
@@ -131,6 +138,25 @@ def write_script(request: Request, vid: uuid.UUID, body: WriteIn, admin: AdminUs
     return svc.admin_out(db, admin, x)
 
 
+@admin_router.post("/{vid}/style", response_model=VideoAdminOut)
+@limiter.limit("20/minute")
+def style_script(request: Request, vid: uuid.UUID, body: StyleIn, admin: AdminUser, db: DbSession):
+    """Beri tag nada, gestur, dan jeda sesuai gaya (docs/86). Kalimatnya tidak berubah."""
+    x = video_maker.style(db, admin, vid, body)
+    db.commit()
+    return svc.admin_out(db, admin, x)
+
+
+@admin_router.post("/{vid}/track-audio", response_model=VideoAdminOut)
+@limiter.limit("20/minute")
+def own_track(request: Request, vid: uuid.UUID, admin: AdminUser, db: DbSession, file: UploadFile = File(...)):
+    """Suara rekaman sendiri, sudah diubah browser menjadi WAV."""
+    data = file.file.read(OWN_VOICE_MB * 1024 * 1024 + 1)
+    if len(data) > OWN_VOICE_MB * 1024 * 1024:
+        raise HTTPException(413, {"code": "file_too_large", "message": f"Ukuran suara maksimal {OWN_VOICE_MB} MB"})
+    return svc.admin_out(db, admin, video_maker.own_track(db, admin, vid, data))
+
+
 @admin_router.post("/{vid}/track", response_model=VideoAdminOut, status_code=status.HTTP_202_ACCEPTED)
 @limiter.limit("20/minute")
 def make_track(request: Request, vid: uuid.UUID, body: TrackIn, background: BackgroundTasks, admin: AdminUser, db: DbSession):
@@ -152,7 +178,10 @@ def make(request: Request, vid: uuid.UUID, body: MakeIn, admin: AdminUser, db: D
     """Buat videonya. Saldo API HeyGen terpakai mulai dari sini."""
     x = video_maker.make(db, admin, vid, body)
     db.commit()
-    svc.dispatch(db, x)
+    if video_maker.state(x) == "base":
+        svc.dispatch(db, x)
+    else:  # avatar HeyGen tidak memerlukan video dasar
+        video_maker.kick(vid)
     return svc.admin_out(db, admin, x)
 
 
