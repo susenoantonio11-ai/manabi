@@ -12,16 +12,16 @@ from datetime import UTC, datetime, timedelta
 
 import httpx
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.ai.board_notes import BOARD_NOTES_SYSTEM, BOARD_NOTES_VERSION, BoardNotes, prompt
 from app.core.config import get_settings
-from app.models import ExplainerVideo, User
+from app.models import AuditLog, ExplainerVideo, User
 from app.schemas.explainer_video import BoardMaterialOut
 from app.services import audit, board_sync, material_reader, video_board
 from app.services.document_reader import DocumentReadError
-from app.services.explainer_service import _err
+from app.services.explainer_service import RETRY_CODES, _err
 from app.services.storage import StorageError, get_storage, safe_name
 
 log = logging.getLogger("app.board_material")
@@ -288,7 +288,7 @@ def apply(db: Session, x: ExplainerVideo, *, fresh: bool = False) -> bool:
     else:
         _set(x, before={"scenes": x.scenes, "captions": x.captions} if fresh or not m.get("before") else m["before"], proposal=None)
         x.scenes, x.captions = scenes, captions
-    _set(x, lines=report, ai="wait" if any(r["state"] == "missing" for r in report) else "done")
+    _set(x, rules=board_sync.VERSION, lines=report, ai="wait" if any(r["state"] == "missing" for r in report) else "done")
     return True
 
 
@@ -301,6 +301,43 @@ def sync(db: Session, user: User, vid: uuid.UUID) -> ExplainerVideo:
         raise _err(409, "not_ready", "Tunggu sampai video dan berkas materinya selesai dibaca")
     audit.record(db, "explainer_video.board_sync", user.id, "explainer_video", str(x.id))
     return x
+
+
+def outdated(db: Session) -> list[uuid.UUID]:
+    """Papan yang disusun dengan cara lama dan belum diubah admin disusun ulang dari materi yang sama. Yang sudah tayang atau sudah
+    diedit tidak disentuh. Hasilnya nomor video yang catatannya masih harus dicari AI (renew_later)."""
+    V = ExplainerVideo
+    m = V.board_material
+    rows = db.scalars(select(V).where(V.status.in_(("review", "rejected")), V.fixes == [], m["status"].astext == "ready",
+                                      or_(m["rules"].astext.is_(None), m["rules"].astext != str(board_sync.VERSION))).with_for_update(skip_locked=True)).all()
+    out = []
+    for x in rows:
+        if _edited(db, x) or not apply(db, x):
+            _set(x, rules=board_sync.VERSION)
+        else:
+            out.append(x.id)
+    db.commit()
+    return out
+
+
+def _edited(db: Session, x: ExplainerVideo) -> bool:
+    return db.scalar(select(AuditLog.id).where(AuditLog.entity_id == str(x.id), AuditLog.action == "explainer_video.edit").limit(1)) is not None
+
+
+def renew_later(vid: uuid.UUID) -> None:
+    """Latar belakang setelah outdated(): catatan AI, lalu versi perbaikan yang papannya disalin dari papan lama."""
+    from app.db.session import SessionLocal
+    notes_later(vid)
+    with SessionLocal() as db:
+        p = db.get(ExplainerVideo, vid)
+        for x in db.scalars(select(ExplainerVideo).where(ExplainerVideo.parent_id == vid, ExplainerVideo.status.in_(("review", "rejected"))).with_for_update()):
+            at = min((f["start"] for f in x.fixes if f["action"] != "drop"), default=0)
+            if p is None or not at or _edited(db, x):
+                continue
+            # Sebelum kalimat yang diperbaiki, waktu dan ucapannya sama dengan video asalnya
+            x.scenes = [s for s in p.scenes if s["start"] < at - 0.05] + [s for s in x.scenes if s["start"] >= at - 0.05]
+            x.captions = [c for c in p.captions if c["start"] < at - 0.05] + [c for c in x.captions if c["start"] >= at - 0.05]
+        db.commit()
 
 
 def notes_later(vid: uuid.UUID) -> None:
@@ -321,8 +358,14 @@ def notes_later(vid: uuid.UUID) -> None:
         try:
             if user is None:
                 raise _err(503, "ai_disabled", "Akun pengunggah tidak ada")
-            res, _ = _call(db, user, system=BOARD_NOTES_SYSTEM, content=prompt([(i + 1, t) for i, t in todo], [h["text"] for h in heard]),
-                           schema=BoardNotes, prompt_version=BOARD_NOTES_VERSION, purpose="board_notes")
+            for last in (False, True):  # jawaban yang terpotong atau rusak dicoba sekali lagi
+                try:
+                    res, _ = _call(db, user, system=BOARD_NOTES_SYSTEM, content=prompt([(i + 1, t) for i, t in todo], [h["text"] for h in heard]),
+                                   schema=BoardNotes, prompt_version=BOARD_NOTES_VERSION, purpose="board_notes")
+                    break
+                except HTTPException as e:
+                    if last or getattr(e, "ai_code", None) not in RETRY_CODES:
+                        raise
             asked = {i for i, _ in todo}
             pairs = [(p.line - 1, p.sentence - 1) for p in res.pairs if p.line - 1 in asked and p.sentence > 0]
         except HTTPException as e:  # AI mati atau kuota habis: barisnya tetap dilaporkan sebagai belum cocok

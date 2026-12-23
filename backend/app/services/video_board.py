@@ -16,7 +16,7 @@ _SENT = re.compile(r"[^。！？.!?]+[。！？.!?]*[」』\"”]?\s*")
 _CUES = {
     "example": r"例文|れいぶん|\bcontoh(?:nya)?\b|\bexample\b",
     "points": r"ポイント|大切なこと|注意|\bpoin(?:nya)?\b|\bpenting\b|\bkey point\b|\bimportant\b",
-    "pattern": r"接続|せつぞく|意味|いみ|文型|\bbentuk(?:nya)?\b|\brumus(?:nya)?\b|\bpolanya\b|\barti(?:nya)?\b|\bmakna(?:nya)?\b|\bmeaning\b|\bmeans\b|\bstructure\b|\bformation\b",
+    "pattern": r"接続|作り方|つくりかた|せつぞく|意味|いみ|文型|\bbentuk(?:nya)?\b|\brumus(?:nya)?\b|\bpolanya\b|\barti(?:nya)?\b|\bmakna(?:nya)?\b|\bmeaning\b|\bmeans\b|\bstructure\b|\bformation\b",
     "summary": r"まとめ|\bkesimpulan(?:nya)?\b|\brangkuman(?:nya)?\b|\bringkasan(?:nya)?\b|\bsummary\b|\bto sum up\b",
     "answer": r"正解|答えは|\bjawaban(?:nya)?\b|\bthe answer\b",
     "question": r"問題|もんだい|\bsoal\b|\bquestion\b",

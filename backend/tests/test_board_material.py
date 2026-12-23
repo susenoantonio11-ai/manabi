@@ -95,6 +95,96 @@ def test_pattern_name_does_not_break_examples():
     assert [c["text"] for c in captions] == [h["text"] for h in HEARD]
 
 
+# Bacaan OCR dan ucapan yang sebenarnya dari papan tulis user (黒板@1x.png, 2026-12-23)
+BOARD_OCR = """ど<u>うし</u> Iけい1
+かた
+～ないで 作り方 動詞のない形 1 でくださ<u>い</u> 1
+十
+ください
+さわ さわ つか つか
+1グループう→あ<u>十ない</u> 触<u>る→</u>触<u>らない</u> 使<u>う→</u>使<u>わない</u>
+あいて
+相手<u>に「しないこと」を</u>
+たの た
+頼<u>むときに</u>使<u>います。</u> 2グループる→ない 食べる→食べない
+おぼ
+3<u>グループ</u> 9 覚えましょう する→しない <u>来る→来ない</u>
+さわ
+触<u>らないでください。</u>
+れいぶん
+例文 しゃしん と
+ここで写真を撮らないでください。"""
+BOARD_HEARD = [{"start": float(a), "end": float(b), "text": t} for a, b, t in [
+    (0.8, 4.9, "こんにちは。マナビ先生です。 今日も一緒に勉強していきましょう。"), (13.6, 14.6, "触らないでください。"), (21.5, 24.1, "Untuk meminta orang tidak melakukan sesuatu."),
+    (32.0, 35.4, "Kelompok 1, bunyi U jadi A."), (37.5, 39.7, "触る じゃり 触らない"), (41.6, 43.5, "Ganti ru dengan nai."), (44.0, 46.0, "食べる じゃりぃ 食べない"),
+    (47.9, 49.7, "する じゃり しない"), (50.3, 52.0, "くる じゃり こない"), (59.8, 61.6, "ここで写真を撮らないでください。"), (73.5, 77.2, "最後までよく頑張りましたね。 また次の授業で会いましょう。")]]
+
+
+def test_photo_of_a_board_is_tidied_before_matching():
+    items = board_sync.pieces([{"page": 1, "text": BOARD_OCR}])
+    text = [i["text"] for i in items]
+    assert not {"さわ さわ つか つか", "たの た", "あいて", "十"} & set(text)
+    assert {"動詞のない形＋でください", "1グループ: う→あ＋ない", "相手に「しないこと」を頼むときに使います。", "2グループ: る→ない", "食べる→食べない"} <= set(text)
+    captions, report = board_sync.align(items, BOARD_HEARD)
+    said, s = {c["start"]: c["text"] for c in captions}, _states(report)
+    assert (said[37.5], said[44.0], said[47.9], said[50.3]) == ("触る→触らない", "食べる→食べない", "する→しない", "来る→来ない")
+    assert s["使う→使わない"] == "missing" and s["ここで写真を撮らないでください。"] == "same"
+    # Baris hiragana biasa bukan furigana
+    assert board_sync.tidy("たい\n大切なこと") == ["たい", "大切なこと"]
+    assert board_sync.tidy("これはペンです\n学校へ行きます") == ["これはペンです", "学校へ行きます"]
+
+
+def test_old_boards_are_arranged_again_unless_edited(client, db, s3, worker, mock_ai, monkeypatch):  # noqa: F811
+    from app.services import ai_service
+    from app.services.explainer_service import _err
+    gid, _ = _seed(db)
+    register_admin(client)
+    vid = _upload(client, f"grammar:{gid}", "id").json()["id"]
+    _attach(client, vid, _docx(), "materi.docx")
+    assert _process(client, worker[0], HEARD).status_code == 200
+
+    def old(**changes):
+        x = db.get(ExplainerVideo, uuid.UUID(vid))
+        db.refresh(x)
+        x.captions = [{**c, "text": "lama"} for c in x.captions]
+        x.board_material = {**{k: v for k, v in x.board_material.items() if k != "rules"}, "ai": "off"}
+        db.commit()
+    old()
+    calls, real = [], ai_service._call
+
+    def cut(db_, user, **kw):  # jawaban pertama terpotong, dicoba sekali lagi
+        calls.append(kw["purpose"])
+        if len(calls) == 1:
+            e = _err(502, "ai_too_long", "terpotong")
+            e.ai_code = "ai_too_long"
+            raise e
+        return real(db_, user, **kw)
+    monkeypatch.setattr(ai_service, "_call", cut)
+    client.get(ADMIN)
+    x = client.get(f"{ADMIN}/{vid}").json()
+    assert "日本へ行きたいです。" in [c["text"] for c in x["captions"]] and x["board"]["ai"] == "done" and calls == ["board_notes"] * 2
+    client.get(ADMIN)
+    assert len(calls) == 2  # hanya sekali
+
+    # Versi perbaikan mengikuti papan baru sampai kalimat yang diperbaiki, sesudahnya tetap miliknya sendiri
+    p = db.get(ExplainerVideo, uuid.UUID(vid))
+    db.refresh(p)
+    keep = ("target_key", "title", "lang", "source", "source_hash", "filename", "size_bytes", "mime_type", "storage_backend", "script", "scenes", "heard", "duration", "created_by")
+    child = ExplainerVideo(parent_id=p.id, status="review", video_key="x.mp4", fixes=[{"line": 9, "action": "voice", "text": "a", "speak": "", "start": 34.0, "end": 40.0, "exact": False}],
+                           captions=[{**c, "text": "versi perbaikan"} for c in p.captions], **{k: getattr(p, k) for k in keep})
+    db.add(child)
+    db.commit()
+    board_material.renew_later(p.id)
+    db.refresh(child)
+    assert {c["text"] for c in child.captions if c["start"] >= 34} == {"versi perbaikan"}
+    assert [c["text"] for c in child.captions if c["start"] < 34] == [c["text"] for c in p.captions if c["start"] < 34]
+
+    assert client.patch(f"{ADMIN}/{vid}", json={"scenes": x["scenes"], "captions": [{k: c.get(k, False) for k in ("start", "end", "text", "note")} for c in x["captions"]]}).status_code == 200
+    old()
+    client.get(ADMIN)
+    assert {c["text"] for c in client.get(f"{ADMIN}/{vid}").json()["captions"]} == {"lama"}  # sudah diedit admin, tidak ditimpa
+
+
 def _attach(client, vid, data, name):
     form = client.post("/api/v1/uploads/presign", json={"scope": "board", "filename": name, "size_bytes": len(data)}).json()
     assert _browser_upload(form, name, data).status_code < 300
@@ -198,3 +288,26 @@ def test_interrupted_reading_continues(client, db, s3, worker, monkeypatch):  # 
     x.board_material = {**x.board_material, "seen_at": datetime(2026, 1, 1, tzinfo=UTC).isoformat()}
     db.commit()
     assert client.get(f"{ADMIN}/{vid}").json()["board"]["status"] == "ready"
+
+
+def test_short_answer_does_not_spend_the_quota_on_reasoning():
+    """Pencocokan papan meminta penalaran singkat, dan tetap jalan di gateway yang menolak pengaturan itu."""
+    import json
+
+    import httpx
+
+    from app.ai.metering import ai_context
+    from app.ai.providers.openai import OpenAICompatProvider
+    seen = []
+
+    def reply(req):
+        body = json.loads(req.content)
+        seen.append(body)
+        if "reasoning_effort" in body:
+            return httpx.Response(400, json={"error": {"message": "unsupported"}})
+        return httpx.Response(200, json={"choices": [{"message": {"content": '{"pairs": [{"line": 1, "sentence": 2}]}'}}]})
+    prov = OpenAICompatProvider("k", client=httpx.Client(transport=httpx.MockTransport(reply)))
+    with ai_context(user_id=None, purpose="board_notes"):
+        got, _ = prov.generate_structured(system="s", user_content="u", schema=BoardNotes, prompt_version="v")
+    assert got.pairs[0].sentence == 2 and [b.get("reasoning_effort") for b in seen] == ["low", None]
+    assert seen[1]["response_format"]["type"] == "json_schema" and seen[1]["max_tokens"] == 32000

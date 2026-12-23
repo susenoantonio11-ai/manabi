@@ -51,8 +51,11 @@ def local_file(vid: uuid.UUID, user: CurrentUser, db: DbSession):
 
 
 @admin_router.get("", response_model=list[VideoItem])
-def list_videos(admin: AdminUser, db: DbSession, key: str | None = Query(default=None, max_length=160)):
-    return svc.list_admin(db, key)
+def list_videos(admin: AdminUser, db: DbSession, background: BackgroundTasks, key: str | None = Query(default=None, max_length=160)):
+    out = svc.list_admin(db, key)
+    for vid in board.outdated(db):
+        background.add_task(board.renew_later, vid)
+    return out
 
 
 @admin_router.post("", response_model=VideoAdminOut, status_code=status.HTTP_202_ACCEPTED)

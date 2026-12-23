@@ -23,7 +23,9 @@ DEFAULT_MODEL = "sonnet-5"
 DEFAULT_TRANSCRIBE_MODEL = "whisper-1"
 MAX_AUDIO_MB = 25  # batas umum endpoint /audio/transcriptions OpenAI-compatible
 # Naskah pembahasan (tiga bahasa, sampai 10 menit) butuh keluaran lebih panjang daripada fitur lain
-MAX_TOKENS = {"explainer": 32000}
+MAX_TOKENS = {"explainer": 32000, "board_notes": 32000}
+# Jawabannya hanya pasangan nomor. Tanpa batas ini, model yang bernalar menghabiskan jatahnya sebelum menjawab (docs/77)
+EFFORT = {"board_notes": "low"}
 _FORMATS = ("json_schema", "json_object", "prompt")
 
 
@@ -49,6 +51,7 @@ class OpenAICompatProvider:
         self.base_url = (base_url or DEFAULT_BASE_URL).rstrip("/")
         self._timeout = timeout
         self._client = client
+        self._effort = True  # gateway menerima reasoning_effort
         self._format = 0  # indeks _FORMATS yang terbukti diterima gateway ini
 
     def _post(self, body: dict) -> dict:
@@ -101,6 +104,9 @@ class OpenAICompatProvider:
             fmt = _FORMATS[self._format]
             body: dict = {"model": model or self.model, "messages": messages, "temperature": 0.1,
                           "max_tokens": MAX_TOKENS.get(_purpose(), 16000)}
+            effort = EFFORT.get(_purpose()) if self._effort else None
+            if effort:
+                body["reasoning_effort"] = effort
             if fmt == "json_schema":
                 body["response_format"] = {"type": "json_schema",
                                            "json_schema": {"name": "manabi_output", "schema": js, "strict": False}}
@@ -109,6 +115,10 @@ class OpenAICompatProvider:
             try:
                 return self._post(body)
             except LLMProviderError as e:
+                if e.code == "ai_bad_request" and effort:
+                    log.info("openai_compat %s menolak reasoning_effort", self.base_url)
+                    self._effort = False
+                    continue
                 # Gateway tidak mendukung response_format ini: turun satu tingkat (skema tetap ada di system prompt)
                 if e.code == "ai_bad_request" and self._format < len(_FORMATS) - 1:
                     log.info("openai_compat %s menolak response_format=%s, turun", self.base_url, fmt)
