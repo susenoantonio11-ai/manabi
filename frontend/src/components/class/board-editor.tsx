@@ -15,7 +15,7 @@ import { POINT_ROLES, parseTime, timeText, type VideoCaption } from "@/lib/expla
 type Tx = (key: string, vars?: Record<string, string | number>) => string;
 type Role = (typeof POINT_ROLES)[number];
 /** Urutan pilihan sama dengan urutan di papan dari atas ke bawah. */
-const PLACES: Role[] = ["text", "form", "group", "change", "example", "points", "summary"];
+const PLACES: Role[] = ["meaning", "text", "form", "group", "change", "example", "points", "summary"];
 
 /** Kotak waktu. Isinya baru dipakai setelah selesai diketik, supaya papan tidak melompat saat mengetik. */
 export function TimeField({ value, label, onChange }: { value: number; label: string; onChange: (t: number) => void }) {
@@ -58,7 +58,7 @@ export function BoardEditor({
   vx: Tx;
   children: (edit: BoardEdit | undefined, tools: ReactNode) => ReactNode;
 }) {
-  const wx: Tx = (key, vars) => vx(`write.${key}`, vars);
+  const wx: Tx = (key, vars) => vx(`boardEdit.${key}`, vars);
   if (open === null)
     return (
       <>
@@ -105,7 +105,7 @@ export function BoardEditor({
   const add = () => {
     const start = Math.round((control.current?.time() ?? 0) * 10) / 10;
     const kept = captions.filter((c) => !c.note || c.text.trim());
-    onCaptions([...kept, { start, end: start + 0.5, text: "", tokens: [], big: false, note: true, role: now?.role ?? "text", n: null }]);
+    onCaptions([...kept, { start, end: start + 0.5, text: "", tokens: [], big: false, note: true, role: now?.role ?? "text", n: null, ai: null }]);
     onOpen(kept.length);
   };
 

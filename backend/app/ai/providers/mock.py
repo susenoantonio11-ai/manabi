@@ -53,6 +53,10 @@ class MockProvider:
         from app.ai.board_points import BoardPoints
         if schema is BoardPoints:
             return BoardPoints(), LLMUsage(len(user_content), 0, self.model)  # kosong: pilihan tanpa AI tetap dipakai
+        from app.ai.board_assistant import BoardSheet
+        if schema is BoardSheet:
+            from app.ai.mock_enrichment import mock_board_sheet
+            return mock_board_sheet(user_content), LLMUsage(len(user_content), 0, self.model)
         from app.ai.transcription import Transcript
         if schema is Transcript:
             from app.ai.mock_enrichment import mock_transcript

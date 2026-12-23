@@ -281,3 +281,17 @@ def mock_board_notes(content: str):
         best = max(said, key=lambda s: len(s[1] & words), default=(0, set()))
         out.append(NotePair(line=n, sentence=best[0] if len(best[1] & words) >= 2 else 0))
     return BoardNotes(pairs=out)
+
+
+def mock_board_sheet(content: str):
+    """Tiruan: arti dan rumus ditambahkan, kalimat Jepang yang memuat pola menjadi contoh, kalimat "digunakan" menjadi kegunaan."""
+    import re
+
+    from app.ai.board_assistant import BoardLine, BoardSheet
+    topic = re.sub(r"[～〜].*?(?=[ぁ-ん一-鿿])|（.*", "", content.split("<topic>")[1].split("</topic>")[0])
+    said = [(int(m[1]), m[2]) for m in re.finditer(r"^(\d+)\. (.*)$", content.split("<speech>")[1], re.M)]
+    use = [BoardLine(role="text", text=t, sentence=n) for n, t in said if "digunakan" in t or "強調" in t][:2]
+    ex = [BoardLine(role="example", text=t, sentence=n) for n, t in said if topic in t and not re.search(r"[a-z]{3}|文法|テーマ", t)][:4]
+    return BoardSheet(lines=[BoardLine(role="meaning", text="[MOCK] arti pola", sentence=0), *use, BoardLine(role="form", text="動詞て形 ＋ もいいですか", sentence=0),
+                             BoardLine(role="group", text="2グループ: る → て", sentence=0), BoardLine(role="change", text="食べる→食べて", sentence=0), *ex,
+                             BoardLine(role="example", text="これは動画にない例文です。", sentence=0)])

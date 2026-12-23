@@ -74,7 +74,7 @@ function Writing({ value, edit }: { value: string; edit: BoardEdit }) {
 const byPlace = (a: VideoCaption, b: VideoCaption) => (a.n ?? 9999) - (b.n ?? 9999) || a.start - b.start;
 
 /**
- * Susunannya seperti papan tulis guru: nama pola, kegunaan, 作り方, tabel perubahan per kelompok,
+ * Susunannya seperti papan tulis guru: nama pola dan artinya, kegunaan, 作り方, tabel perubahan per kelompok,
  * 例文. Satu papan untuk seluruh video, tiap poin muncul saat Sensei membahasnya dan tidak hilang lagi.
  */
 export function PointsBoard({ source, points, lang, time, edit }: { source: ExplainSource; points: VideoCaption[]; lang: ExplainLang; /** null = semua poin tampil. */ time: number | null; edit?: BoardEdit }) {
@@ -196,6 +196,7 @@ export function PointsBoard({ source, points, lang, time, edit }: { source: Expl
           <h3 className="exb-hero" lang="ja">
             <Ruby tokens={source.heading_tokens} />
           </h3>
+          {of("meaning").length > 0 && <div className="exb-mean">{list(of("meaning"))}</div>}
           {of("text").length > 0 && <div className="exb-use">{list(of("text"))}</div>}
         </div>
         {part("作り方", of("form"), of("form").map((c) => <p key={keyOf(c)}>{item(c, formula(c), " exb-formula")}</p>), "form")}

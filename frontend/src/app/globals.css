@@ -4816,7 +4816,9 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .exb-sheet span.exb-show { display: inline-block; word-break: auto-phrase; overflow-wrap: anywhere; }
 .mcl-scope .exb-sheet h3.exb-hero, .exb-sheet h3.exb-hero { margin: 0; font-size: calc(var(--fit, 1) * 2.5rem); line-height: 1.35; font-weight: 700; color: #f7e463; }
 .exb-top { display: flex; flex-wrap: wrap; gap: 0 1.4em; align-items: baseline; }
+.exb-mean { flex: 0 1 auto; min-width: 0; font-weight: 700; }
 .exb-use { flex: 1 1 12em; font-size: 0.8em; }
+.exb-mean + .exb-use { flex-basis: 100%; }
 .exb-part { display: grid; grid-template-columns: 4.6em minmax(0, 1fr); gap: 0 0.6em; align-items: center; }
 .exb-label { font-size: 0.86em; font-weight: 700; color: #f7e463; white-space: nowrap; }
 .exb-formula > span { display: inline-flex; align-items: center; }

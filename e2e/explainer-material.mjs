@@ -41,6 +41,7 @@ await page.waitForSelector("[data-testid=exv-program]");
 await page.selectOption("[data-testid=exv-level]", "4");
 await page.fill("[data-testid=exv-new-pattern]", NAME);
 await page.click("[data-testid=exv-way-upload]");
+await page.click("[data-testid=exv-writer-file]");
 await page.setInputFiles("[data-testid=exv-file]", { name: "video.mp4", mimeType: "video/mp4", buffer: readFileSync(VIDEO) });
 await page.setInputFiles("[data-testid=exv-material-file]", MATERIAL);
 await shot("materi-1-unggah-1440", "[data-testid=exv-make]");

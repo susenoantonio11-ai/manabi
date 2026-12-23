@@ -97,8 +97,8 @@ def todo(db: Session) -> list[uuid.UUID]:
                       .limit(20).with_for_update(skip_locked=True)).all()
     out = []
     for x in rows:
-        if (x.board_material or {}).get("status") == "reading" or not x.captions:
-            continue  # papannya disusun setelah berkasnya terbaca
+        if (x.board_material or {}).get("status") == "reading" or (x.board_ai or {}).get("status") == "wait" or not x.captions:
+            continue  # papannya disusun setelah berkasnya terbaca, atau sedang ditulis AI (docs/89)
         x.updated_at = now
         if x.points is not None or start(x):
             out.append(x.id)
