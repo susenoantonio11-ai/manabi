@@ -4979,7 +4979,7 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .exg-sub { margin: 0.9rem 0 0.5rem; font-size: 0.86rem; font-weight: 700; }
 .exg-list { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; font-size: 0.84rem; }
 .exg-list.is-long { max-height: 26rem; overflow: auto; }
-.exg-list li { display: grid; grid-template-columns: 10.5rem 7rem minmax(0, 1fr) auto; align-items: center; gap: 0.6rem; padding: 0.45rem 0.6rem; border: 1px solid var(--mcl-line); border-radius: 10px; }
+.exg-list li { display: grid; grid-template-columns: 10.5rem 10rem minmax(0, 1fr) auto; align-items: center; gap: 0.6rem; padding: 0.45rem 0.6rem; border: 1px solid var(--mcl-line); border-radius: 10px; }
 .exg-list small { display: block; font-size: 0.74rem; }
 .exg-list .exg-time { height: 2.2rem; justify-content: flex-start; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .exg-codes { display: flex; flex-wrap: wrap; gap: 0.25rem; }
