@@ -2,6 +2,7 @@
 import shutil
 import subprocess
 import uuid
+from pathlib import Path
 
 import httpx
 import pytest
@@ -95,14 +96,14 @@ def _upload(client, key, lang="ja"):
     return client.post(ADMIN, json={"key": key, "lang": lang, "pathname": form["key"], "filename": "解説.mp4"})
 
 
-def _process(client, job, segments=SEGMENTS, keyed=True):
+def _process(client, job, segments=SEGMENTS, keyed=True, look=svc.LOOK):
     start = client.post(f"{INTERNAL}/{job['job_id']}/start", json={"run": job["run"]}, headers=W)
     assert start.status_code == 200, start.text
     info = start.json()
     assert httpx.get(info["url"]).content == MP4 and "～たい" in info["prompt"]
     assert _browser_upload(info["upload"], "figure.mp4", MP4 + b"hasil").status_code < 300
     return client.post(f"{INTERNAL}/{job['job_id']}/done", headers=W, json={
-        "run": job["run"], "width": 570, "height": 960, "duration": 89.6, "keyed": keyed, "segments": segments})
+        "run": job["run"], "width": 570, "height": 960, "duration": 89.6, "keyed": keyed, "segments": segments, "look": look})
 
 
 def test_upload_process_review_approve_student(client, db, s3, worker):  # noqa: F811
@@ -170,7 +171,9 @@ def test_one_script_for_avatar_and_board(client, db, s3, worker):  # noqa: F811
     _process(client, worker[0])
     x = client.get(f"{ADMIN}/{d['id']}").json()
     assert [s["kind"] for s in x["scenes"]] == ["intro", "pattern", "example", "summary"]
-    assert [c["text"] for c in x["captions"]] == [s for t in lines for s in video_board.sentences(t)]
+    said = [c["text"] for c in x["captions"]]
+    assert [t for t in said if t in {s for line in lines for s in video_board.sentences(line)}] == [s for t in lines for s in video_board.sentences(t)]
+    assert {"重要なポイントです。", "みなさん、今日の授業はここまでです。"} <= set(said)  # diucapkan di luar naskah, tetap ditulis di papan
     assert any("tidak terdengar di video" in i["message"] and "読まれていません" in i["message"] for i in x["issues"])
     assert client.put(f"{ADMIN}/{d['id']}/script", json={"parts": parts}).status_code == 409
     # Bagian yang diucapkan tetapi tidak ada di naskah harus diperiksa dulu
@@ -300,3 +303,160 @@ def test_video_alone_is_enough_and_fills_the_lesson(client, db, mock_ai):  # noq
     db.commit()
     assert [g["id"] for g in client.get("/api/v1/grammar?level=4").json()] == [gid]
     assert [c["text"] for c in client.get(f"{STUDENT}?key={key}").json()[0]["captions"]] == heard  # isi Smartboard
+
+
+MIXED = [{"start": 0.0, "end": 4.0, "text": "皆さん、こんにちは。マナビ先生です。今日も一緒に日本語を勉強していきましょう。"},
+         {"start": 4.6, "end": 8.7, "text": "Hari ini kita akan belajar pola kalimat 「～たい」 dalam bahasa Jepang."},
+         {"start": 9.2, "end": 13.5, "text": "Artinya ingin melakukan sesuatu, dan hanya dipakai untuk diri sendiri."},
+         {"start": 18.6, "end": 19.5, "text": "Contoh pertama."},
+         {"start": 20.1, "end": 21.4, "text": "日本へ行きたいです。"},
+         {"start": 21.9, "end": 23.6, "text": "Artinya, saya ingin pergi ke Jepang."},
+         {"start": 88.0, "end": 91.0, "text": "今日は最後まで、最後までよく、頑張りましたね。"},
+         {"start": 91.4, "end": 95.0, "text": "また次の、次の授業、授業で会いましょう。"}]
+
+
+def test_board_keeps_both_languages():
+    src = {"examples": [{"ja": "日本へ行きたいです。"}], "similar": [], "questions": []}
+    # Kerangka naskah bawaan hanya berisi salam dan judul. Dulu papan memakai itu dan membuang seluruh penjelasan Indonesia.
+    script = [{"kind": k, "text": t} for k, t in (("opening", "皆さん、こんにちは！マナビ先生です！今日も一緒に日本語を勉強していきましょう。"),
+                                                  ("intro", "今日のテーマは「～たい」です。"), ("closing", "今日は最後までよく頑張りましたね！また次の授業で会いましょう！"))]
+    scenes, captions, used = video_board.build(src, MIXED, [script], "ja")
+    assert used is None and [c["text"] for c in captions] == [m["text"] for m in MIXED]
+    assert [s["kind"] for s in scenes] == ["opening", "intro", "pattern", "example", "closing"]
+    assert all(m["score"] >= 95 for m in video_board.compare(scenes, captions, MIXED, "ja"))
+
+
+def test_listen_writes_each_language_as_spoken(tmp_path, monkeypatch):
+    """Tiap ucapan ditulis dalam bahasanya sendiri, dan kata Jepang yang salah dengar di tengah kalimat diperbaiki."""
+    np = pytest.importorskip("numpy")
+    pytest.importorskip("cv2")
+    from app.worker import audio as au
+    from app.worker import sensei_video as sv
+    from app.worker.asr import LanguageGuess, RawSegment
+    rate = sv.LISTEN_RATE
+    # Nilai sampel menandai bahasanya: 0.1 = Indonesia, 0.2 = Jepang
+    sound = np.concatenate([np.full(2 * rate, 0.2, np.float32), np.zeros(rate, np.float32), np.full(int(1.6 * rate), 0.1, np.float32), np.full(rate, 0.2, np.float32)])
+
+    class Engine:
+        def speech(self, a):
+            return [(0, 2 * rate), (3 * rate, len(a))]
+
+        def detect_language(self, a):
+            ja = float((np.abs(a - 0.2) < 0.01).mean() / max(1e-6, (a > 0).mean()))
+            return LanguageGuess("ja" if ja > 0.5 else "id", max(ja, 1 - ja), {"ja": ja, "id": 1 - ja, "en": 0.0})
+
+        def transcribe(self, a, lang, should_stop=None, prompt=None):
+            if lang == "id":
+                words = [("Tambahkan", 0.0, 1.4, 0.95), (" moi", 1.7, 2.0, 0.4), (" deska.", 2.0, 2.5, 0.5)]
+                return [RawSegment(0, 2.5, "Tambahkan moi deska.", 0.9, -0.3, 0.0, words)]
+            text = "こんにちは。" if len(a) > 1.9 * rate else "もういいですか?"
+            return [RawSegment(0, len(a) / rate, text, 0.9, -0.3, 0.0, [])]
+
+    monkeypatch.setattr(au, "extract_wav", lambda src, dst: None)
+    monkeypatch.setattr(au, "wav_duration", lambda w: len(sound) / rate)
+    monkeypatch.setattr(au, "read_window", lambda w, a, b: sound)
+    monkeypatch.setattr(sv, "_seams", lambda audio, engine, base: [(0, len(audio), {"ja": 0.97, "id": 0.0} if audio[0] > 0.15 else {"ja": 0.02, "id": 0.96})])
+    got = sv.listen(tmp_path / "a.mp4", tmp_path, Engine(), "ja", terms=["てもいいですか"])
+    assert [g["text"] for g in got] == ["こんにちは。", "Tambahkan 「もいいですか」."]
+
+
+def test_old_video_is_refreshed_without_upload(client, db, s3, worker):  # noqa: F811
+    gid, _ = _seed(db)
+    key = f"grammar:{gid}"
+    register_admin(client)
+    vid = _upload(client, key).json()["id"]
+    _process(client, worker[-1], look=0)  # worker lama tidak melaporkan versinya
+    row = db.get(ExplainerVideo, svc.uuid.UUID(vid))
+    client.post(f"{ADMIN}/{vid}/approve")
+    db.refresh(row)
+    before = (row.captions, row.scenes, row.video_key)
+    client.get(ADMIN)
+    db.refresh(row)
+    assert row.status == "approved" and row.redo_at and len(worker) == 2
+    client.get(ADMIN)
+    assert len(worker) == 2  # sedang dikerjakan, tidak dikirim dua kali
+    info = client.post(f"{INTERNAL}/{vid}/start", json={"run": worker[-1]["run"]}, headers=W).json()
+    assert info["picture_only"] and httpx.get(info["url"]).content == MP4 and set(info["prompts"]) == {"ja", "id"}
+    _browser_upload(info["upload"], "figure.mp4", MP4 + b"baru")
+    assert client.post(f"{INTERNAL}/{vid}/done", headers=W, json={"run": worker[-1]["run"], "width": 580, "height": 960, "duration": 89.6, "keyed": True,
+                                                                  "segments": [], "look": svc.LOOK}).status_code == 200
+    db.refresh(row)
+    assert row.status == "approved" and row.redo_at is None and row.look == svc.LOOK and row.width == 580
+    assert (row.captions, row.scenes) == before[:2] and row.video_key != before[2]
+    client.get(ADMIN)
+    assert len(worker) == 2
+
+
+def test_old_video_with_wrong_board_is_heard_again(client, db, s3, worker):  # noqa: F811
+    gid, _ = _seed(db)
+    register_admin(client)
+    vid = _upload(client, f"grammar:{gid}").json()["id"]
+    _process(client, worker[-1], MIXED, look=0)
+    row = db.get(ExplainerVideo, svc.uuid.UUID(vid))
+    row.captions = [row.captions[0]]  # keadaan video lama: penjelasan Indonesianya tidak tertulis
+    db.commit()
+    client.get(ADMIN)
+    assert client.get(f"{ADMIN}/{vid}").json()["status"] == "processing"
+    info = client.post(f"{INTERNAL}/{vid}/start", json={"run": worker[-1]["run"]}, headers=W).json()
+    assert info["picture_only"] is False
+
+
+def test_repeated_closing_is_replaced(client, db, s3, worker, monkeypatch):  # noqa: F811
+    gid, _ = _seed(db)
+    register_admin(client)
+    monkeypatch.setattr(svc.speech, "languages", lambda: ["ja", "id"])
+    said = []
+    monkeypatch.setattr(svc.speech, "render", lambda text, lang, *a, **k: said.append((text, lang)) or b"mp3")
+    vid = _upload(client, f"grammar:{gid}").json()["id"]
+    form = {"run": worker[-1]["run"], "width": 570, "height": 960, "duration": 96.0, "keyed": True, "segments": MIXED, "look": svc.LOOK}
+    info = client.post(f"{INTERNAL}/{vid}/start", json={"run": form["run"]}, headers=W).json()
+    _browser_upload(info["upload"], "figure.mp4", MP4)
+    client.post(f"{INTERNAL}/{vid}/done", headers=W, json=form)
+    auto = next(v for v in client.get(ADMIN).json() if v["id"] != vid)  # terdengar terulang: versi perbaikannya langsung dibuat
+    assert auto["fixed"] == 2 and auto["status"] == "processing"
+    assert any("terulang" in i["message"] for i in client.get(f"{ADMIN}/{vid}").json()["issues"])
+    r = client.post(f"{ADMIN}/{vid}/closing")
+    assert r.status_code == 202, r.text
+    fixes = r.json()["fixes"]
+    assert [f["text"] for f in fixes] == ["今日は最後までよく頑張りましたね！", "また次の授業で会いましょう！"]
+    assert [(f["start"], f["end"]) for f in fixes] == [(88.0, 91.4), (91.4, 96.0)]
+    assert {lang for _, lang in said} == {"ja"}
+    assert client.get(f"{ADMIN}/{vid}").json()["status"] == "review"  # video lama tidak disentuh
+
+
+def test_only_repeated_closing_is_flagged():
+    ja = svc.CLOSING["ja"]
+    for good in ("今日は最後までよく頑張りましたね。", "最後までよく頑張りましたね。", "今日もありがとうございました お疲れさまでした", "みなさん、今日の授業はここまでです。"):
+        assert not video_board.repeated(good, ja), good
+    for bad in ("今日は最後最後まで、よくガン、頑張りましたね。", "また次、次の授業、授業で会いましょう。"):
+        assert video_board.repeated(bad, ja), bad
+
+
+def test_replacement_voice_follows_the_sentence():
+    assert svc.voice_lang("ここに座ってもいいですか。", "id") == "ja"
+    assert svc.voice_lang("Artinya, bolehkah saya duduk di sini?", "ja") == "id"
+    assert svc.voice_lang("Pola 「～てもいいですか」 dipakai untuk meminta izin.", "ja") == "id"
+    assert svc.voice_lang("Today we study 「～たい」 together in this lesson.", "en") == "en"
+
+
+def test_no_white_left_around_the_sensei(tmp_path):
+    """Foto Sensei di latar putih bergradasi: sela mikrofon ikut hilang, kemeja yang hampir seputih latar tetap utuh."""
+    cv2 = pytest.importorskip("cv2")
+    pytest.importorskip("onnxruntime")
+    import numpy as np
+
+    from app.worker import sensei_video as sv
+    photo = cv2.imread(str(Path(__file__).parents[2] / "frontend/public/brand/manabi-sensei-presenter-v2-597.webp"), cv2.IMREAD_UNCHANGED)
+    h, w = 960, 540
+    y, x = np.mgrid[0:h, 0:w]
+    bg = 255 - (((x / w - 0.5) ** 2 + (y / h - 0.3) ** 2) * 45)[..., None]
+    fg, a = np.zeros((h, w, 3)), np.zeros((h, w, 1))
+    cut = (597 - w) // 2
+    fg[-610:], a[-610:, :, 0] = np.clip(photo[:, cut:cut + w, :3] * 1.03, 0, 255), photo[:, cut:cut + w, 3] / 255
+    frame = (bg * (1 - a) + fg * a).astype(np.uint8)
+    person = sv._person(frame)
+    color = np.median(sv._edge(frame), axis=0)
+    assert sv._trusted([frame], [person], np.array([color]))
+    _, alpha = sv.matte(frame, sv._surface(sv._fit([frame], [person], color), h, w), person)
+    outside, inside = cv2.erode((a[..., 0] < 0.02).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0, cv2.erode((a[..., 0] > 0.98).astype(np.uint8), np.ones((7, 7), np.uint8)) > 0
+    assert (alpha[outside] > 0.1).mean() < 0.0005 and (alpha[inside] < 0.9).mean() < 0.002

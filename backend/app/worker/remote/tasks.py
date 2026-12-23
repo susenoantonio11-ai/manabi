@@ -404,12 +404,14 @@ def explainer_video(job: dict):
             src = out  # yang didengarkan dan diperiksa adalah hasil perbaikannya
         # Model small: medium butuh RAM lebih besar daripada jatah container worker
         size = "small" if "small" in cfg.models else cfg.models[0]
-        segments = sv.listen(src, work, models().engine(size), info["lang"], lambda: _stopping, info.get("prompt"))
+        redo = bool(info.get("picture_only"))  # hanya latarnya yang dirapikan ulang, teks yang sudah ditinjau tidak berubah
+        segments = [] if redo else sv.listen(src, work, models().engine(size), info["lang"], lambda: _stopping, info.get("prompt"), info.get("prompts"), info.get("terms"),
+                                                lambda p: None if fixes else report(5 + int(p * 25)))
         if not fixes:
             report(30)
             result = sv.convert(src, out, lambda p: report(30 + int(p * 65)))
         api.upload_form(info["upload"], out, "video/mp4")
-        api.video_done(video_id, run, result, segments)
+        api.video_done(video_id, run, {**result, "look": sv.LOOK}, segments)
         log.info("Video papan %s selesai: %.0f dtk video, %.0f dtk proses", video_id, result["duration"], time.monotonic() - t0)
     except StaleJob:
         log.info("Video papan %s run %d sudah tidak berlaku", video_id, run)

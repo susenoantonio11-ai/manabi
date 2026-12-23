@@ -5502,6 +5502,7 @@
       "heard": "Heard in the video:",
       "useHeard": "Use the video speech",
       "checked": "I listened and the speech is the same",
+      "refreshing": "The video background is being cleaned again from the original file. The board and its status stay the same.",
       "fix": {
         "title": "Fix mistakes in the video",
         "picked": "{n} sentences selected",
@@ -5521,6 +5522,8 @@
         "hearNew": "Hear the new voice",
         "voiceFailed": "The voice could not be made. Try again.",
         "note": "The replacement uses the MANABI voice, so it sounds different from the avatar, and the mouth follows the original recording. Select all sentences for one voice from start to end.",
+        "closing": "Fix the closing greeting",
+        "closingHint": "Is the closing greeting repeated or broken up? Press Fix the closing greeting. All of it is replaced with the official closing in the MANABI voice.",
         "saveFirst": "Save your changes in Speech and board by part first.",
         "apply": "Create the corrected video",
         "all": "Select all sentences",

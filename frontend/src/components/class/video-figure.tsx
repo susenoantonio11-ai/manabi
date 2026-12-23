@@ -110,8 +110,8 @@ function sleeveShift(video: HTMLVideoElement, width: number, height: number): nu
   const side = (x: number, shoulder: number) => {
     let y = 30; // di bawah headset
     while (y < H && at(x, H + y)[1] < 128) y++;
-    // Kain jas biru tua sampai ke tepi rekaman
-    const navy = [62, 75, 90].filter((r) => {
+    // Kain jas biru tua sampai ke tepi rekaman. Tangan yang terangkat boleh menutupi sebagian lengan bawah
+    const navy = [57, 60, 62, 75, 90].filter((r) => {
       const [red, green, blue] = at(x, r);
       return red + green + blue < 240 && blue >= red && at(x, H + r)[1] > 128;
     }).length;

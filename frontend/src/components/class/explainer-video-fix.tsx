@@ -11,7 +11,7 @@ import { parseTime, partOf, timeText, type ExplainerVideoAdmin, type VideoFix } 
 
 type Tx = (key: string, vars?: Record<string, string | number>) => string;
 
-export function ExplainerVideoFix({ x, vx, busy, dirty, control, onFix }: { x: ExplainerVideoAdmin; vx: Tx; busy: string | null; /** Editor papan punya perubahan yang belum disimpan. */ dirty: boolean; control: RefObject<VideoControl | null>; onFix: (fixes: VideoFix[]) => void }) {
+export function ExplainerVideoFix({ x, vx, busy, dirty, control, onFix, onClosing }: { x: ExplainerVideoAdmin; vx: Tx; busy: string | null; /** Editor papan punya perubahan yang belum disimpan. */ dirty: boolean; control: RefObject<VideoControl | null>; onFix: (fixes: VideoFix[]) => void; onClosing: () => void }) {
   const fx = (key: string, vars?: Record<string, string | number>) => vx(`fix.${key}`, vars);
   const [fixes, setFixes] = useState<Record<number, VideoFix>>({});
   const [voice, setVoice] = useState<{ line: number; state: "loading" | "failed"; text?: string } | null>(null);
@@ -138,6 +138,7 @@ export function ExplainerVideoFix({ x, vx, busy, dirty, control, onFix }: { x: E
         })}
       </ol>
       <p className="mam-hint">{fx("note")}</p>
+      {x.scenes.some((s) => s.kind === "closing") && <p className="mam-hint">{fx("closingHint")}</p>}
       {dirty && list.length > 0 && (
         <p className="mam-hint is-warn">
           <AlertTriangle className="inline size-4" aria-hidden /> {fx("saveFirst")}
@@ -150,6 +151,11 @@ export function ExplainerVideoFix({ x, vx, busy, dirty, control, onFix }: { x: E
         <button type="button" className="mam-btn" onClick={() => setFixes(all ? {} : (f) => Object.fromEntries(x.captions.map((_, i) => [i, f[i] ?? make(i)])))} disabled={!!busy} data-testid="exf-all">
           {fx(all ? "none" : "all")}
         </button>
+        {x.scenes.some((s) => s.kind === "closing") && (
+          <button type="button" className="mam-btn" onClick={onClosing} disabled={dirty || !!busy} title={dirty ? fx("saveFirst") : undefined} data-testid="exf-closing">
+            <Wrench className="size-4" aria-hidden /> {fx("closing")}
+          </button>
+        )}
       </div>
     </section>
   );

@@ -1,6 +1,6 @@
 """Bahu dan lengan luar jas untuk figur video yang bahunya terpotong tepi rekaman (docs/65).
 
-Sumbernya gambar resmi yang sama (public/brand/manabi-sensei-presenter.webp). Tangan dan manset diganti kain jas, karena
+Sumbernya foto lama (sumber-sensei.png tanpa 96 piksel teratas), jasnya sama dengan foto 2026-12-23. Tangan dan manset diganti kain jas, karena
 tangan yang bergerak datang dari video. Hasil: sleeves.webp seukuran figur video contoh (570x960) ditambah PAD kiri kanan.
 Jalankan dari akar repo: python docs/design/sensei-presenter/build_sleeves.py
 """
@@ -10,7 +10,7 @@ import numpy as np
 W, H, PAD = 570, 960, 170
 # Gambar resmi -> piksel video, dari pencocokan titik kerah dan jas (SIFT, badan saja)
 M = np.float32([[0.767332, 0.001349, -156.2836 + PAD], [-0.001349, 0.767332, 21.4198]])
-S = cv2.imread("frontend/public/brand/manabi-sensei-presenter.webp", cv2.IMREAD_UNCHANGED)
+S = cv2.imread("docs/design/sensei-presenter/sumber-sensei.png", cv2.IMREAD_UNCHANGED)[96:]
 w = cv2.warpAffine(S, M, (W + 2 * PAD, H), flags=cv2.INTER_AREA)
 rgb, a = w[:, :, :3].astype(np.float32), w[:, :, 3].astype(np.float32) / 255
 rng = np.random.default_rng(7)

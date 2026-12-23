@@ -9,7 +9,7 @@ import logging
 import math
 import threading
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 
@@ -36,17 +36,19 @@ class RawSegment:
     confidence: float | None
     avg_logprob: float
     no_speech_prob: float
+    words: list[tuple[str, float, float, float]] = field(default_factory=list)  # (kata, mulai, selesai, keyakinan)
 
 
 def pick_language(all_probs: list[tuple[str, float]] | dict[str, float]) -> LanguageGuess:
     probs = dict(all_probs)
     p_id = probs.get("id", 0.0) + probs.get("ms", 0.0) + probs.get("jw", 0.0) + probs.get("su", 0.0)
     p_ja = probs.get("ja", 0.0)
+    share = {"id": p_id, "ja": p_ja, "en": probs.get("en", 0.0)}
     top, p_top = max(probs.items(), key=lambda kv: kv[1]) if probs else ("id", 0.0)
     if top not in ("id", "ms", "jw", "su", "ja") and p_top > 0.6 and p_id + p_ja < 0.2:
-        return LanguageGuess(top, p_top, {"id": p_id, "ja": p_ja})  # bahasa lain, jangan dipaksa
+        return LanguageGuess(top, p_top, share)  # bahasa lain, jangan dipaksa
     lang, p = ("ja", p_ja) if p_ja >= p_id else ("id", p_id)
-    return LanguageGuess(lang, p, {"id": p_id, "ja": p_ja})
+    return LanguageGuess(lang, p, share)
 
 
 class FasterWhisperEngine:
@@ -68,6 +70,12 @@ class FasterWhisperEngine:
             _lang, _p, all_probs = self.model.detect_language(audio=audio)
         return pick_language(all_probs)
 
+    def speech(self, audio: np.ndarray) -> list[tuple[int, int]]:
+        """Bagian yang berisi ucapan (indeks sampel 16 kHz), dipisah di setiap jeda pendek."""
+        from faster_whisper.vad import VadOptions, get_speech_timestamps
+        opt = VadOptions(min_silence_duration_ms=300, speech_pad_ms=120, max_speech_duration_s=20)
+        return [(c["start"], c["end"]) for c in get_speech_timestamps(audio, opt)]
+
     def transcribe(self, audio: np.ndarray, language: str, should_stop: Callable[[], bool] | None = None,
                    prompt: str | None = None) -> Iterator[RawSegment]:
         """Generator segmen (detik relatif terhadap awal audio). prompt = contoh ejaan (mis. kanji) dari materi."""
@@ -85,7 +93,8 @@ class FasterWhisperEngine:
                 conf = float(np.mean(words)) if words else math.exp(max(-10.0, s.avg_logprob))
                 yield RawSegment(start=float(s.start), end=float(s.end), text=(s.text or "").strip(),
                                  confidence=min(1.0, max(0.0, conf)), avg_logprob=float(s.avg_logprob),
-                                 no_speech_prob=float(s.no_speech_prob))
+                                 no_speech_prob=float(s.no_speech_prob),
+                                 words=[(w.word, float(w.start), float(w.end), float(w.probability)) for w in (s.words or [])])
 
 
 class SentenceEmbedder:
