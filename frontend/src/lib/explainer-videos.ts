@@ -40,10 +40,13 @@ export const explainerVideoAdminSchema = explainerVideoSchema.extend({
   heard: z.array(z.object({ start: z.number(), end: z.number(), text: z.string() })),
   match: z.array(z.object({ score: z.number().nullable(), heard: z.string() })),
   parent_id: z.string().nullable(),
+  /** Latarnya sedang dirapikan ulang di server dari berkas asli, isi dan statusnya tidak berubah (docs/73). */
+  refreshing: z.boolean(),
+  version: z.number(),
   /** Pola yang dibuat saat mengunggah: empty = belum terisi, auto = diisi AI dari ucapan video, null = sudah diperiksa. */
   material: z.enum(["empty", "auto"]).nullable(),
   material_program: z.enum(["jlpt", "jft"]),
-  fixes: z.array(z.object({ line: z.number(), action: z.enum(["voice", "cut"]), text: z.string() })),
+  fixes: z.array(z.object({ line: z.number(), action: z.enum(["voice", "cut", "drop"]), text: z.string() })),
   created_at: z.string(),
 });
 export const explainerVideoItemsSchema = z.array(

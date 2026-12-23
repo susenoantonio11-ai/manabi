@@ -10,6 +10,7 @@ from difflib import SequenceMatcher
 from app.services import furigana
 
 KINDS = ("opening", "closing", "intro", "pattern", "example", "compare", "points", "question", "arrange", "answer", "summary")
+MIN_READ = 0.2     # bagian ucapan yang harus berasal dari naskah, selebihnya papan disusun dari ucapannya
 MIN_SAME = 0.6     # bagian naskah yang harus terdengar di video agar dianggap naskah yang sama
 _SENT = re.compile(r"[^。！？.!?]+[。！？.!?]*[」』\"”]?\s*")
 _CUES = {
@@ -19,14 +20,22 @@ _CUES = {
     "summary": r"まとめ|\bkesimpulan(?:nya)?\b|\brangkuman(?:nya)?\b|\bringkasan(?:nya)?\b|\bsummary\b|\bto sum up\b",
     "answer": r"正解|答えは|\bjawaban(?:nya)?\b|\bthe answer\b",
     "question": r"問題|もんだい|\bsoal\b|\bquestion\b",
-    "closing": r"授業はここまで|お疲れ様|お疲れさま|また次の授業|\bsampai di sini\b|\bsampai jumpa\b|\bthat is all\b|\bthat's all\b|\bsee you\b",
+    "closing": r"授業はここまで|最後まで[^。]*頑張|次の授業で|お疲れ様|お疲れさま|また次の授業|\bsampai di sini\b|\bsampai jumpa\b|\bthat is all\b|\bthat's all\b|\bsee you\b",
 }
 _CUES = {k: re.compile(v, re.I) for k, v in _CUES.items()}
 
 
-def norm(text: str, lang: str) -> str:
-    """Bentuk pembanding: Jepang menjadi bacaan hiragana (他ならない = ほかならない), lainnya huruf kecil tanpa tanda baca."""
-    if lang == "ja":
+_JA = re.compile(r"[ぁ-ゖァ-ヺ一-鿿々]")
+
+
+def japanese(text: str) -> bool:
+    return bool(_JA.search(text))
+
+
+def norm(text: str, lang: str = "") -> str:
+    """Bentuk pembanding: Jepang menjadi bacaan hiragana (他ならない = ほかならない), lainnya huruf kecil tanpa tanda baca.
+    Dilihat dari tulisannya, bukan dari bahasa video, karena satu video bisa memakai dua bahasa."""
+    if japanese(text):
         try:
             text = furigana.reading_text(furigana.tokens(text))
         except Exception:  # noqa: BLE001 - tanpa bacaan, bandingkan tulisannya saja
@@ -84,6 +93,9 @@ def from_script(script: list[dict], segments: list[dict], lang: str) -> tuple[li
         at = end
     if not core[1] or core[0] / core[1] < MIN_SAME:
         return None
+    # Naskah yang hanya kerangka pendek tidak boleh menyingkirkan penjelasan lain yang terdengar di video
+    if sum(b.size for b in blocks) / len(heard) < MIN_READ:
+        return None
     scenes, captions, done = [], [], set()
     for i, text, start in found:
         if start is None or (captions and start < captions[-1]["start"]):
@@ -93,6 +105,15 @@ def from_script(script: list[dict], segments: list[dict], lang: str) -> tuple[li
             done.add(i)
             sc = script[i]
             scenes.append(_scene(start, sc["kind"], sc.get("ref"), focus_option=sc.get("focus_option"), order=list(sc.get("order") or [])))
+    # Kalimat yang diucapkan di luar naskah tetap ditulis di papan, karena papan selalu sama dengan ucapan
+    at = 0
+    for s in segments:
+        n = len(norm(s["text"], lang))
+        got = sum(max(0, min(b.b + b.size, at + n) - max(b.b, at)) for b in blocks)
+        if n >= 3 and got < n * 0.4 and s["start"] >= scenes[0]["start"]:
+            captions.append({"start": s["start"], "end": 0.0, "text": s["text"]})
+        at += n
+    captions.sort(key=lambda c: c["start"])
     for a, b in zip(captions, captions[1:] + [{"start": segments[-1]["end"]}], strict=True):
         a["end"] = round(max(a["start"], b["start"]), 2)
     return scenes, captions
@@ -101,8 +122,8 @@ def from_script(script: list[dict], segments: list[dict], lang: str) -> tuple[li
 def from_cues(source: dict, segments: list[dict], lang: str) -> list[dict]:
     """Bagian papan dari penanda yang diucapkan. Isinya tetap kalimat yang terdengar."""
     said = [norm(s["text"], lang) for s in segments]
-    examples = [norm(x["ja"], "ja") for x in source["examples"]] if lang == "ja" else []
-    similar = [norm(x["pattern"], "ja") for x in source["similar"]] if lang == "ja" else []
+    examples = [norm(x["ja"]) for x in source["examples"]]
+    similar = [norm(x["pattern"]) for x in source["similar"]]
     out: list[dict] = []
     nth = question = 0
 
@@ -162,6 +183,13 @@ def build(source: dict, segments: list[dict], scripts: list[list[dict]], lang: s
     return scenes, [dict(s) for s in segments], None
 
 
+def repeated(text: str, official: str) -> bool:
+    """Ucapan salam tetap yang tersendat atau terulang, mis. "最後、最後まで、よく頑、頑張りましたね"."""
+    said = norm(text)
+    want = [n for n in map(norm, sentences(official)) if same(n, said) >= 0.8]
+    return bool(want) and len(said) >= sum(map(len, want)) * 1.08
+
+
 def retime(scenes: list[dict], captions: list[dict], fixes: list[dict], timeline: list[dict]) -> tuple[list[dict], list[dict]]:
     """Bagian dan kalimat dipindah ke waktu video hasil perbaikan. Kalimat yang dipotong hilang, begitu juga bagian yang
     semua kalimatnya dipotong."""
@@ -180,7 +208,7 @@ def retime(scenes: list[dict], captions: list[dict], fixes: list[dict], timeline
         elif f["action"] == "voice":
             p = spot[i]
             out.append({**c, "text": f["text"], "start": round(p["at"], 2), "end": round(p["at"] + p["length"], 2)})
-    cut = {i for i, f in by.items() if f["action"] == "cut"}
+    cut = {i for i, f in by.items() if f["action"] in ("cut", "drop")}
     kept = []
     for n, s in enumerate(scenes):
         mine = [i for i, o in enumerate(owner) if o == n]

@@ -22,12 +22,12 @@ export const MANABI_SENSEI = {
  * `mouth` = petak mulut (piksel gambar native) berisi beberapa bingkai bertumpuk, dari tertutup sampai terbuka.
  */
 export const MANABI_SENSEI_PRESENTER = {
-  src: "/brand/manabi-sensei-presenter.webp",
-  half: "/brand/manabi-sensei-presenter-598.webp",
-  width: 1195,
+  src: "/brand/manabi-sensei-presenter-v2.webp",
+  half: "/brand/manabi-sensei-presenter-v2-597.webp",
+  width: 1194,
   height: 1220,
-  halfWidth: 598,
-  mouth: { src: "/brand/manabi-sensei-presenter-mouth.webp", x: 500, y: 400, width: 160, height: 154, frames: 7 },
+  halfWidth: 597,
+  mouth: { src: "/brand/manabi-sensei-presenter-v2-mouth.webp", x: 500, y: 403, width: 160, height: 156, frames: 7 },
 } as const;
 
 /**

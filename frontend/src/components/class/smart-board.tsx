@@ -67,7 +67,7 @@ export function boardPages(explained: Explained, pref: Partial<ExplainPref>, les
         const asked = ["question", "arrange", "answer"].includes(s.kind);
         return {
           label: boardTag(s),
-          text: asked ? sourceText(video.source, s) : lines.map((c) => c.text).join(video.lang === "ja" ? "" : " "),
+          text: asked ? sourceText(video.source, s) : lines.map((c) => c.text).join(lines.every((c) => !/[a-z]{2}/i.test(c.text)) ? "" : " "),
           lang: asked ? "ja" : video.lang,
           node: <VideoBoard source={video.source} scene={s} lines={lines} lang={video.lang} time={null} progress={1} />,
         };

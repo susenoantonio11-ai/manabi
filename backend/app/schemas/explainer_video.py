@@ -106,6 +106,8 @@ class VideoAdminOut(VideoOut):
     error: str | None
     issues: list[Issue]
     stale: bool
+    refreshing: bool = False
+    version: int = 0
     parent_id: uuid.UUID | None
     fixes: list[dict]
     # Pola yang dibuat saat mengunggah: empty = belum terisi, auto = diisi AI dari ucapan video. None = materinya sudah diperiksa
@@ -154,6 +156,7 @@ class DoneIn(RunIn):
     keyed: bool | None = None
     timeline: list[Piece] = Field(default_factory=list, max_length=1000, description="Hanya untuk perbaikan kalimat")
     segments: list[CaptionIn] = Field(max_length=2000)
+    look: int = Field(default=0, ge=0, le=1000, description="Versi cara menghapus latar yang dipakai worker")
 
 
 class FailedIn(RunIn):

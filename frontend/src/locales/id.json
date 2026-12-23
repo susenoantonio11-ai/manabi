@@ -5502,6 +5502,7 @@
       "heard": "Terdengar di video:",
       "useHeard": "Pakai ucapan video",
       "checked": "Sudah saya dengarkan, ucapannya sama",
+      "refreshing": "Latar video sedang dirapikan ulang dari berkas asli. Isi papan dan status tayangnya tidak berubah.",
       "fix": {
         "title": "Perbaiki kesalahan di video",
         "picked": "{n} kalimat dipilih",
@@ -5521,6 +5522,8 @@
         "hearNew": "Dengar suara baru",
         "voiceFailed": "Suara belum bisa dibuat. Coba lagi.",
         "note": "Suara pengganti memakai suara MANABI, jadi warnanya berbeda dari suara avatar, dan bentuk mulut mengikuti rekaman asli. Pilih semua kalimat bila ingin satu suara dari awal sampai akhir.",
+        "closing": "Perbaiki salam penutup",
+        "closingHint": "Salam penutup terulang atau tersendat? Tekan Perbaiki salam penutup. Seluruh ucapannya diganti salam penutup resmi dengan suara MANABI.",
         "saveFirst": "Simpan dulu perubahan di Ucapan dan papan per bagian.",
         "apply": "Buat video yang sudah diperbaiki",
         "all": "Pilih semua kalimat",

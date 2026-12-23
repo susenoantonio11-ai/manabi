@@ -3,14 +3,19 @@
 Latar polos dihapus di sini, sekali saja. Hasilnya MP4 H.264 biasa yang bisa diputar semua browser termasuk Safari:
 separuh atas = gambar, separuh bawah = topeng transparansi. Browser menggabungkannya lagi di kanvas WebGL.
 
-Latar dicari dari tepi atas yang menyambung (flood fill), bukan semua piksel putih, jadi kemeja putih di dalam badan
-tetap utuh. Video yang latarnya tidak polos tidak dipotong: dikirim apa adanya (keyed=False) dan tampil dalam bingkai.
+Latar dikenali dari dua petunjuk (docs/73): warnanya sama dengan latar di titik itu (latar boleh bergradasi), dan letaknya
+di luar badan menurut pengenal badan PP-HumanSeg. Karena itu kemeja putih di dalam badan tetap utuh, sedangkan putih di
+sela lengan, di bawah siku, dan bayangan tipis di belakang badan ikut hilang. Video yang latarnya tidak polos tidak
+dipotong: dikirim apa adanya (keyed=False) dan tampil dalam bingkai.
 Modul ini tidak menyentuh database sehingga aman dipakai di AI Worker."""
 import json
 import logging
+import re
 import subprocess
 from collections.abc import Callable
+from difflib import SequenceMatcher
 from fractions import Fraction
+from functools import cache
 from pathlib import Path
 
 import cv2
@@ -23,6 +28,9 @@ MAX_HEIGHT = 960      # figur tampil sekitar 380 px, dua kali lipat untuk layar 
 MAX_WIDTH = 960
 MAX_FPS = 30
 NEAR = 9              # beda warna (0..255) yang masih dianggap latar
+LOOSE = 48            # di luar badan, warna yang agak menyimpang (bayangan, gradasi, kompresi) tetap latar
+LOOK = 2              # naikkan setiap cara menghapus latar berubah: video lama dirapikan ulang dari berkas aslinya
+MODEL = Path(__file__).parent / "models_onnx/human_segmentation_pphumanseg_2023mar.onnx"
 FEATHER = 0.09        # tepi samping badan yang terpotong bingkai dihaluskan selebar ini
 
 
@@ -68,19 +76,84 @@ def _frames(src: Path, w: int, h: int, fps: float):
         p.wait()
 
 
-def _background(dist: np.ndarray) -> np.ndarray:
-    """Topeng latar: piksel mirip warna latar yang menyambung ke tepi atas, ditambah celah tertutup yang benar-benar rata."""
-    near = (dist <= NEAR).astype(np.uint8)
-    n, labels, stats, _ = cv2.connectedComponentsWithStats(near, connectivity=4)
+@cache
+def _segmenter():
+    """PP-HumanSeg (OpenCV Zoo, Apache-2.0, 6 MB, sekitar 20 md per bingkai di CPU). None = tidak bisa dipakai."""
+    try:
+        import onnxruntime as ort
+        opt = ort.SessionOptions()
+        opt.intra_op_num_threads = 2
+        return ort.InferenceSession(str(MODEL), opt, providers=["CPUExecutionProvider"])
+    except Exception as e:  # noqa: BLE001 - tanpa model, latar tetap dihapus dari warnanya saja
+        log.warning("Pengenal badan tidak bisa dipakai: %s", e)
+        return None
+
+
+def _person(frame: np.ndarray) -> np.ndarray | None:
+    """Peluang tiap piksel adalah badan orang, 0..1."""
+    net = _segmenter()
+    if net is None:
+        return None
+    h, w = frame.shape[:2]
+    n = max(h, w)
+    y, x = n - h, (n - w) // 2
+    square = np.full((n, n, 3), 255, np.uint8)
+    square[y:, x:x + w] = frame
+    small = cv2.resize(square, (192, 192), interpolation=cv2.INTER_AREA)[:, :, ::-1].astype(np.float32) / 127.5 - 1
+    p = net.run(None, {net.get_inputs()[0].name: small.transpose(2, 0, 1)[None]})[0][0][1]
+    return cv2.resize(p, (n, n), interpolation=cv2.INTER_LINEAR)[y:, x:x + w]
+
+
+def _terms(h: int, w: int) -> np.ndarray:
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    x, y = (x + 0.5) / w, (y + 0.5) / h
+    return np.stack([np.ones_like(x), x, y, x * x, x * y, y * y], axis=-1)
+
+
+def _surface(coef: np.ndarray, h: int, w: int) -> np.ndarray:
+    """Warna latar di setiap titik. Latar foto jarang benar-benar rata: sudutnya biasanya sedikit lebih gelap."""
+    return np.clip(_terms(h, w) @ coef, 0, 255).astype(np.float32)
+
+
+def _distance(frame: np.ndarray, bg: np.ndarray) -> np.ndarray:
+    return np.abs(frame.astype(np.float32) - bg).max(axis=2).round().astype(np.uint8)
+
+
+def _background(dist: np.ndarray, person: np.ndarray | None = None) -> np.ndarray:
+    """Topeng latar dari beda warna terhadap latar dan peluang badan."""
+    near = dist <= NEAR
+    if person is not None:
+        reach = max(3, round(max(dist.shape) * 0.012)) | 1
+        outside = cv2.dilate(person, np.ones((reach, reach), np.uint8)) < 0.1
+        near |= outside & (dist <= LOOSE)
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(near.astype(np.uint8), connectivity=4)
     keep = np.zeros(n, bool)
     keep[np.unique(labels[0])] = True
-    # Celah tertutup (di dalam headset, antara lengan dan badan) tidak menyambung ke atas. Diukur dari video HeyGen:
-    # beda warna rata-rata celah di bawah 4, kemeja putih di atas 5,8 karena punya bayangan.
-    for i in np.flatnonzero(stats[:, cv2.CC_STAT_AREA] > dist.size * 0.0004):
-        if i and not keep[i] and float(dist[labels == i].mean()) <= 4.5:
-            keep[i] = True
+    open_ = keep.copy()
+    open_[0] = False
+    # Bagian yang tidak menyambung ke atas: celah di headset, sela mikrofon dan pipi, sela lengan, sudut di bawah siku.
+    # Diukur dari video HeyGen: beda warna rata-rata celah di bawah 4, kemeja putih di atas 5,8 karena punya bayangan.
+    # Kemeja yang terlalu terang bisa serata latar. Bedanya, kemeja dan kerah letaknya di tengah badan, celah selalu di tepinya.
+    inner = cv2.erode(person, np.ones((2 * reach + 1, 2 * reach + 1), np.uint8)) > 0.9 if person is not None else None
+    for i in np.flatnonzero(stats[:, cv2.CC_STAT_AREA] > dist.size * (0.0004 if person is None else 0.00006)):
+        if not i or keep[i]:
+            continue
+        x, y, w, h, _ = stats[i]
+        part = labels[y:y + h, x:x + w] == i
+        flat = float(dist[y:y + h, x:x + w][part].mean()) <= 4.5
+        if person is None:
+            keep[i] = flat
+        else:
+            deep = float(inner[y:y + h, x:x + w][part].mean())
+            keep[i] = (flat and deep < 0.5) or float(person[y:y + h, x:x + w][part].mean()) < 0.5
     keep[0] = False
     back = keep[labels]
+    if person is not None:  # kerah putih bisa menyambung ke latar di atas bahu: yang letaknya di dalam badan dikembalikan
+        core = open_[labels] & (cv2.erode(person, np.ones((reach, reach), np.uint8)) > 0.9)
+        _, parts, info, _ = cv2.connectedComponentsWithStats(core.astype(np.uint8), connectivity=4)
+        real = info[:, cv2.CC_STAT_AREA] > dist.size * 0.0002
+        real[0] = False
+        back &= ~real[parts]
     # Bintik kompresi di latar bukan bagian figur
     n, labels, stats, _ = cv2.connectedComponentsWithStats((~back).astype(np.uint8), connectivity=8)
     small = stats[:, cv2.CC_STAT_AREA] < dist.size * 0.002
@@ -88,10 +161,41 @@ def _background(dist: np.ndarray) -> np.ndarray:
     return back | small[labels]
 
 
-def matte(frame: np.ndarray, bg: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+def _shadow(frame: np.ndarray, bg: np.ndarray, dist: np.ndarray, back: np.ndarray, person: np.ndarray) -> np.ndarray:
+    """Tambahkan bayangan lembut yang menempel di badan ke latar: warnanya sama dengan latar hanya lebih gelap, tanpa garis
+    tepi, dan letaknya di luar atau tepat di batas badan. Kain kemeja tidak ikut karena letaknya di dalam badan."""
+    reach = max(3, round(max(dist.shape) * 0.012)) | 1
+    border = cv2.erode(person, np.ones((reach, reach), np.uint8)) < 0.5
+    darker = bg - frame
+    tint = darker.max(axis=2) - darker.min(axis=2)
+    gray = cv2.GaussianBlur(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY), (3, 3), 0)
+    slope = cv2.magnitude(cv2.Sobel(gray, cv2.CV_32F, 1, 0, scale=0.125), cv2.Sobel(gray, cv2.CV_32F, 0, 1, scale=0.125))
+    soft = border & (dist <= LOOSE) & (tint <= 8) & (slope <= 5)
+    _, labels = cv2.connectedComponents((soft | back).astype(np.uint8), connectivity=4)
+    grown = soft & np.isin(labels, np.unique(labels[back])) & ~back
+    # Dua piksel terakhir sebelum badan sudah curam karena tercampur warna badan, tetapi masih terang
+    rim = (cv2.dilate(grown.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0) & border & (dist <= LOOSE * 1.6) & (tint <= 16)
+    return back | grown | rim
+
+
+def _behind(frame: np.ndarray, bg: np.ndarray, back: np.ndarray) -> np.ndarray:
+    """Warna latar tepat di samping badan. Berbeda dari warna latar umum bila di situ ada bayangan."""
+    w = cv2.GaussianBlur(back.astype(np.float32), (0, 0), 4)[..., None]
+    near = cv2.GaussianBlur(frame.astype(np.float32) * back[..., None], (0, 0), 4) / np.maximum(w, 1e-3)
+    use = (np.abs(near - bg).max(axis=2) > NEAR)[..., None] & (w > 0.02)
+    return np.where(use, near, bg)
+
+
+def matte(frame: np.ndarray, bg: np.ndarray, person: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray]:
     """(gambar tanpa sisa warna latar, alpha 0..1). Rambut dan tepi jas dihitung setengah tembus, bukan digunting."""
-    dist = np.abs(frame.astype(np.int16) - bg.astype(np.int16)).max(axis=2).astype(np.uint8)
-    back = _background(dist).astype(np.uint8)
+    bg = np.broadcast_to(np.asarray(bg, np.float32), frame.shape)
+    dist = _distance(frame, bg)
+    back = _background(dist, person)
+    if person is not None:
+        back = _shadow(frame, bg, dist, back, person)
+        bg = _behind(frame, bg, back)
+        dist = _distance(frame, bg)
+    back = back.astype(np.uint8)
     alpha = 1.0 - back.astype(np.float32)
     k = np.ones((5, 5), np.uint8)
     ring = (cv2.dilate(back, k) > 0) & (cv2.dilate(1 - back, k) > 0)  # hanya pita tipis di tepi figur, bukan bintik kompresi di latar
@@ -99,42 +203,91 @@ def matte(frame: np.ndarray, bg: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     alpha[ring] = np.clip((dist[ring] - 2.0) / np.maximum(solid[ring] * 0.9 - 2.0, 6.0), 0, 1)
     out = frame.copy()
     a = np.maximum(alpha[ring], 0.08)[:, None]
-    out[ring] = np.clip((frame[ring] - (1 - a) * bg) / a, 0, 255).astype(np.uint8)
+    out[ring] = np.clip((frame[ring] - (1 - a) * bg[ring]) / a, 0, 255).astype(np.uint8)
     out[alpha <= 0.01] = 0
     return out, alpha
+
+
+def _trusted(frames: list[np.ndarray], people: list[np.ndarray | None], colors: np.ndarray) -> bool:
+    """Pengenal badan dipakai hanya bila hasilnya masuk akal: yang pasti bukan latar (jas, rambut, kulit) ikut terkenali."""
+    cover, size = [], []
+    for f, p, c in zip(frames, people, colors, strict=True):
+        if p is None:
+            return False
+        sure = np.abs(f.astype(np.int16) - c.astype(np.int16)).max(axis=2) > 70
+        cover.append(float((p[sure] > 0.5).mean()) if sure.sum() > sure.size * 0.03 else 0.0)
+        size.append(float((p > 0.5).mean()))
+    return float(np.median(cover)) >= 0.85 and 0.05 <= float(np.median(size)) <= 0.92
+
+
+def _edge(f: np.ndarray) -> np.ndarray:
+    h = f.shape[0]
+    return np.concatenate([f[1:6].reshape(-1, 3), f[: h // 5, 1:5].reshape(-1, 3), f[: h // 5, -5:-1].reshape(-1, 3)])
+
+
+def _fit(frames: list[np.ndarray], people: list[np.ndarray | None], color: np.ndarray) -> np.ndarray:
+    """Koefisien warna latar. Dipelajari dari piksel di luar badan, atau satu warna rata bila badannya tidak terkenali."""
+    flat = np.zeros((6, 3))
+    flat[0] = color
+    h, w = frames[0].shape[:2]
+    terms = _terms(h, w)
+    xs, ys = [], []
+    for f, p in zip(frames[:: max(1, len(frames) // 40)], people[:: max(1, len(frames) // 40)], strict=True):
+        if p is None:
+            return flat
+        ok = (cv2.dilate(p, np.ones((7, 7), np.uint8)) < 0.05) & (np.abs(f - color).max(axis=2) <= LOOSE)
+        ok[:1] = ok[-1:] = ok[:, :1] = ok[:, -1:] = False
+        xs.append(terms[ok][::7])
+        ys.append(f[ok][::7].astype(np.float64))
+    x, y = np.concatenate(xs), np.concatenate(ys)
+    if len(x) < 2000:
+        return flat
+    coef = flat
+    for _ in range(3):  # bayangan di dekat badan tidak ikut menarik warna latar
+        good = np.abs(x @ coef - y).max(axis=1) <= (LOOSE if coef is flat else 8)
+        if good.sum() < 1000:
+            return flat
+        g = x[good].astype(np.float64)
+        coef = np.linalg.solve(g.T @ g + np.diag([1e-6, *[len(g) * 1e-4] * 5]), g.T @ y[good])
+    # Di belakang badan tidak ada contoh, jadi hasil yang melenceng jauh dari warna tepi tidak dipercaya
+    return coef if np.abs(_surface(coef, 24, 24) - color).max() <= LOOSE else flat
 
 
 def analyse(src: Path, info: dict) -> dict | None:
     """Warna latar dan kotak figur sepanjang video. None = latar tidak polos."""
     h = 240
     w = _even(info["width"] * h / info["height"])
-    colors, flat = [], []
+    step = max(0.2, info["duration"] / 300)
+    frames = [f.copy() for f in _frames(src, w, h, 1 / step)]
+    if not frames:
+        raise AudioError("Gambar video tidak bisa dibaca")
+    colors = np.array([np.median(_edge(f), axis=0) for f in frames])
+    people = [_person(f) for f in frames]
+    if not _trusted(frames, people, colors):
+        people = [None] * len(frames)
+    coef = _fit(frames, people, np.median(colors, axis=0))
+    bg = _surface(coef, h, w)
+    flat = []
     left, top, right = w, h, 0
     cut_l = cut_r = 0
-    n = 0
-    step = max(0.2, info["duration"] / 300)
-    for f in _frames(src, w, h, 1 / step):
-        edge = np.concatenate([f[1:6].reshape(-1, 3), f[: h // 5, 1:5].reshape(-1, 3), f[: h // 5, -5:-1].reshape(-1, 3)])
-        c = np.median(edge, axis=0)
-        colors.append(c)
-        flat.append(float((np.abs(edge - c).max(axis=1) <= NEAR).mean()))
-        dist = np.abs(f.astype(np.int16) - c.astype(np.int16)).max(axis=2).astype(np.uint8)
-        solid = cv2.morphologyEx((~_background(dist)).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    for f, p in zip(frames, people, strict=True):
+        dist = _distance(f, bg)
+        # Seberapa polos latarnya: di semua titik di luar badan, atau di tepi atas bila badannya tidak terkenali
+        spot = dist[cv2.dilate(p, np.ones((7, 7), np.uint8)) < 0.05] if p is not None else _edge(np.dstack([dist] * 3))[:, 0]
+        flat.append(float((spot <= (2 * NEAR if p is not None else NEAR)).mean()) if len(spot) else 0.0)
+        solid = cv2.morphologyEx((~_background(dist, p)).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
         solid[:3] = 0
         ys, xs = np.nonzero(solid)
-        n += 1
         if len(xs):
             left, right, top = min(left, xs.min()), max(right, xs.max()), min(top, ys.min())
             cut_l += bool(solid[:, 1].sum() > h * 0.05)
             cut_r += bool(solid[:, -2].sum() > h * 0.05)
-    if not n:
-        raise AudioError("Gambar video tidak bisa dibaca")
-    spread = float(np.ptp(np.array(colors), axis=0).max())
+    spread = float(np.ptp(colors, axis=0).max())
     area = (right - left) * (h - top) / (w * h)
-    if np.mean(flat) < 0.95 or spread > 14 or not 0.05 < area:
+    if np.mean(flat) < (0.9 if people[0] is not None else 0.95) or spread > 14 or not 0.05 < area:
         return None
-    pad = 0.015
-    return {"color": np.median(np.array(colors), axis=0), "left": max(0.0, float(left / w - pad)), "right": min(1.0, float((right + 1) / w + pad)),
+    pad, n = 0.015, len(frames)
+    return {"coef": coef, "person": people[0] is not None, "left": max(0.0, float(left / w - pad)), "right": min(1.0, float((right + 1) / w + pad)),
             "top": max(0.0, float(top / h - pad)), "cut_left": cut_l > n * 0.3, "cut_right": cut_r > n * 0.3}
 
 
@@ -157,6 +310,7 @@ def convert(src: Path, out: Path, on_progress: Callable[[float], None] | None = 
            "-color_trc", "bt709", *audio, "-shortest", "-movflags", "+faststart", str(out)]
     side = np.ones(w, np.float32)
     if look:
+        bg = _surface(look["coef"], fh, fw)
         n = max(2, int(w * FEATHER))
         ramp = np.linspace(0, 1, n, dtype=np.float32) ** 1.5
         if look["cut_left"]:
@@ -168,9 +322,11 @@ def convert(src: Path, out: Path, on_progress: Callable[[float], None] | None = 
     count = 0
     try:
         for f in _frames(src, fw, fh, info["fps"]):
-            f = f[top:top + h, left:left + w]
+            box = np.s_[top:top + h, left:left + w]
+            person = _person(f)[box] if look and look["person"] else None  # dari bingkai utuh, supaya kepala dan lengannya lengkap
+            f = f[box]
             if look:
-                rgb, alpha = matte(f, look["color"])
+                rgb, alpha = matte(f, bg[box], person)
                 mask = (alpha * side * 255).astype(np.uint8)
                 f = np.concatenate([rgb, cv2.merge([mask, mask, mask])])
             p.stdin.write(f.tobytes())
@@ -191,13 +347,9 @@ def convert(src: Path, out: Path, on_progress: Callable[[float], None] | None = 
     return {"width": w, "height": h, "duration": round(probe(out)["duration"], 2), "keyed": bool(look)}
 
 
-def listen(src: Path, work: Path, engine, language: str, should_stop: Callable[[], bool] | None = None,
-           prompt: str | None = None) -> list[dict]:
-    """Ucapan video beserta waktunya [{start, end, text}], untuk teks di bawah papan dan pergantian isi papan."""
+def _whole(wav: Path, total: float, engine, language: str, should_stop, prompt: str | None) -> list[dict]:
+    """Video satu bahasa: didengar sekaligus supaya konteks kalimatnya utuh."""
     from app.worker import audio as au
-    wav = work / "audio_16k_mono.wav"
-    au.extract_wav(src, wav)
-    total = au.wav_duration(wav)
     out: list[dict] = []
     at = 0.0
     while at < total:  # potongan 10 menit, batas lama video juga 10 menit
@@ -206,6 +358,132 @@ def listen(src: Path, work: Path, engine, language: str, should_stop: Callable[[
             if r.text.strip():
                 out.append({"start": round(at + r.start, 2), "end": round(at + r.end, 2), "text": r.text.strip()})
         at = end
+    return out
+
+
+KANA = re.compile(r"[ぁ-ゖァ-ヺ一-鿿々]")
+LISTEN_RATE = 16000
+PROBE, HOP = 1.5, 1.2  # detik yang dinilai bahasanya, dan jaraknya
+DOUBT = 0.72           # kata yang diragukan mesin: mungkin kata Jepang di tengah kalimat Indonesia
+
+
+def _seams(audio: np.ndarray, engine, base: str) -> list[tuple[int, int, dict[str, float]]]:
+    """Potong satu ucapan di tempat bahasanya berganti. [(awal, akhir, peluang bahasa)]."""
+    n = len(audio)
+    if n < 3 * LISTEN_RATE:
+        return [(0, n, engine.detect_language(audio).probs)]
+    marks = []
+    for at in np.arange(0, n / LISTEN_RATE - PROBE * 0.6, HOP):
+        p = engine.detect_language(audio[int(at * LISTEN_RATE):int((at + PROBE) * LISTEN_RATE)]).probs
+        lang = max(("ja", base), key=lambda k: p.get(k, 0))
+        if p.get(lang, 0) >= 0.6:
+            marks.append((at + PROBE / 2, lang))
+    cuts, hop = [0], LISTEN_RATE // 50
+    level = np.sqrt(np.convolve(audio ** 2, np.ones(hop * 3) / (hop * 3), mode="same"))
+    for (a, x), (b, y) in zip(marks, marks[1:], strict=False):
+        if x != y:  # titik paling hening di antara dua penilaian yang berbeda
+            lo, hi = int(max(0, a - 0.2) * LISTEN_RATE), int((b + 0.2) * LISTEN_RATE)
+            cut = lo + int(np.argmin(level[lo:hi:hop])) * hop
+            if cut - cuts[-1] > 0.4 * LISTEN_RATE and n - cut > 0.4 * LISTEN_RATE:
+                cuts.append(cut)
+    return [(a, b, engine.detect_language(audio[a:b]).probs) for a, b in zip(cuts, [*cuts[1:], n], strict=True)]
+
+
+def _inserts(audio: np.ndarray, segment, engine, base: str, prompt: str | None, terms: list[str]) -> str:
+    """Kata Jepang di tengah kalimat bahasa pengantar. Mesin menulisnya ngawur ("temui deska"), jadi kata yang diragukan
+    didengar lagi sebagai bahasa Jepang dan hanya diganti bila bunyinya memang Jepang."""
+    words, out, i = segment.words, [], 0
+    if not words:
+        return segment.text
+    while i < len(words):
+        if words[i][3] >= DOUBT:
+            out.append(words[i][0])
+            i += 1
+            continue
+        a = b = i
+        while a > 0 and words[a - 1][3] < 0.9 and len(out) and words[a][1] - words[a - 1][2] < 0.3:
+            a -= 1
+        while b + 1 < len(words) and words[b + 1][3] < 0.9 and words[b + 1][1] - words[b][2] < 0.3:
+            b += 1
+        t0, t1 = max(0.0, words[a][1] - 0.12), words[b][2] + 0.12
+        part = audio[int(t0 * LISTEN_RATE):int(t1 * LISTEN_RATE)]
+        found = None
+        if t1 - t0 >= 0.5:
+            p = engine.detect_language(part).probs
+            if p.get("ja", 0) >= 0.4 and p.get("ja", 0) > p.get(base, 0):
+                got = list(engine.transcribe(part, "ja", prompt=prompt))
+                text = "".join(r.text for r in got).strip(" 。.、？?！!")
+                if KANA.search(text) and min(r.avg_logprob for r in got) > -1.0:
+                    # Pola pelajaran sering hanya terdengar sebagian ("もいいですか"), ejaannya mengikuti materi
+                    ends = [t[k:] for t in terms for k in range(len(t) - 2)]
+                    near = max(ends, key=lambda t: SequenceMatcher(None, t, text).ratio(), default="")
+                    found = near if near and SequenceMatcher(None, near, text).ratio() >= 0.9 else text
+        if found:
+            del out[len(out) - (i - a):]
+            tail = re.search(r"[.,!?]*$", words[b][0]).group()
+            out.append(f" 「{found}」{tail}")
+        else:
+            out += [w[0] for w in words[i:b + 1]]
+        i = b + 1
+    return "".join(out).strip()
+
+
+def listen(src: Path, work: Path, engine, language: str, should_stop: Callable[[], bool] | None = None,
+           prompt: str | None = None, prompts: dict[str, str] | None = None, terms: list[str] | None = None,
+           on_progress: Callable[[float], None] | None = None) -> list[dict]:
+    """Ucapan video beserta waktunya [{start, end, text}], untuk teks di papan dan pergantian isi papan.
+
+    Sensei memakai bahasa pengantar (Indonesia atau Inggris) dan bahasa Jepang dalam satu video (user 2026-12-23). Pengenal
+    suara yang dikunci ke satu bahasa membuang atau menerjemahkan bahasa yang lain, jadi tiap ucapan dinilai bahasanya
+    dahulu, dipotong di tempat bahasanya berganti, lalu ditulis dalam bahasa aslinya."""
+    from app.worker import audio as au
+    wav = work / "audio_16k_mono.wav"
+    au.extract_wav(src, wav)
+    total = au.wav_duration(wav)
+    prompts = {**({language: prompt} if prompt else {}), **(prompts or {})}
+    base = "en" if language == "en" else "id"
+    audio = au.read_window(wav, 0, total)
+    spoken = engine.speech(audio)
+    pieces = []  # (awal, akhir, bahasa atau None bila ragu, ucapan ke-)
+    for k, (a, b) in enumerate(spoken):
+        if on_progress:
+            on_progress(0.4 * a / len(audio))
+        if should_stop and should_stop():
+            return []
+        for x, y, p in _seams(audio[a:b], engine, base):
+            lang = max(("ja", base), key=lambda z: p.get(z, 0))
+            pieces.append((a + x, a + y, lang if p.get(lang, 0) >= 0.6 else None, k))
+    size = {z: sum(y - x for x, y, lang, _ in pieces if lang == z) for z in ("ja", base)}
+    if not pieces or min(size.values()) < 0.02 * sum(size.values()):
+        one = max(size, key=size.get) if pieces else language
+        return _whole(wav, total, engine, one, should_stop, prompts.get(one))
+    out: list[dict] = []
+    last = -1
+    for a, b, lang, k in pieces:
+        if should_stop and should_stop():
+            return []
+        if on_progress:
+            on_progress(0.4 + 0.6 * a / len(audio))
+        a, b = max(0, a - LISTEN_RATE // 20), min(len(audio), b + LISTEN_RATE // 20)
+        tries = [(z, list(engine.transcribe(audio[a:b], z, should_stop=should_stop, prompt=prompts.get(z)))) for z in ([lang] if lang else [base, "ja"])]
+        tries = [t for t in tries if any(r.text.strip() for r in t[1])]
+        if not tries:
+            continue
+        lang, heard = max(tries, key=lambda t: float(np.mean([r.avg_logprob for r in t[1]])))
+        for r in heard:
+            text = r.text.strip()
+            if not text:
+                continue
+            if lang == "ja":
+                text = text.replace("?", "？").replace("!", "！")
+            else:
+                text = _inserts(audio[a:b], r, engine, base, prompts.get("ja"), terms or [])
+            row = {"start": round(a / LISTEN_RATE + r.start, 2), "end": round(a / LISTEN_RATE + r.end, 2), "text": text}
+            if out and k == last and row["start"] - out[-1]["end"] < 0.35 and not re.search(r"[.!?。！？]$", out[-1]["text"]):
+                out[-1] = {**out[-1], "end": row["end"], "text": f"{out[-1]['text']} {text}"}  # satu kalimat dua bahasa tetap satu baris
+            else:
+                out.append(row)
+            last = k
     return out
 
 

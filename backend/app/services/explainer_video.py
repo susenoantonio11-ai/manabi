@@ -4,10 +4,12 @@ Ucapan avatar dan papan selalu sama (user 2026-12-22): admin menulis satu naskah
 HeyGen, dan kalimat yang sama tampil di papan pada detik saat terdengar. Hasil dengar mesin disimpan terpisah untuk
 memeriksa kecocokannya. Hanya soal, pilihan, dan kunci yang diambil dari Question Bank."""
 import logging
+import re
 import uuid
 from datetime import UTC, datetime, timedelta
 
 import httpx
+from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -17,7 +19,7 @@ from app.models.enums import MediaKind, VerificationStatus
 from app.schemas.explainer import Issue, MaterialIn
 from app.schemas.explainer_video import DoneIn, FixIn, Match, ScriptIn, VideoAdminOut, VideoItem, VideoOut, VideoPatch
 from app.services import audit, lesson_pattern, media_service, speech, tts, video_board
-from app.services.explainer_frame import FIXED, fixed, framed
+from app.services.explainer_frame import CLOSING, FIXED, fixed, framed
 from app.services.explainer_service import MAX_SECONDS, _clean, _err, _hash, _keys_match, _stale, _tok, build_source
 from app.services.storage import StorageError, get_storage, media_prefix, safe_name
 
@@ -27,6 +29,8 @@ WAITING = timedelta(hours=2)       # belum mulai: worker mungkin masih mengerjak
 RETRY = timedelta(minutes=1)       # worker tidak bisa dihubungi: coba lagi setelah ini
 MAX_ATTEMPTS = 4
 MIN_MATCH = 75                     # persen, di bawah ini harus diperiksa admin sebelum tayang
+LOOK = 2                           # sama dengan sensei_video.LOOK, video di bawah versi ini dirapikan ulang otomatis
+MAX_REDO = 3
 URL_TTL = 4 * 3600                 # satu video bisa dijeda lama lalu digeser, tautan 15 menit terlalu pendek
 
 
@@ -142,7 +146,7 @@ def register_local(db: Session, user: User, key: str, lang: str, material: Mater
 def dispatch(db: Session, x: ExplainerVideo) -> None:
     """Kirim ke AI Worker. Gagal terkirim bukan kegagalan video: dicoba lagi saat admin melihat statusnya."""
     s = get_settings()
-    if not s.remote_worker_enabled or x.status != "processing":
+    if not s.remote_worker_enabled or not (x.status == "processing" or x.redo_at):
         return
     x.run += 1
     x.attempts += 1
@@ -176,8 +180,44 @@ def ensure(db: Session, x: ExplainerVideo) -> None:
     dispatch(db, x)
 
 
+def refresh_old(db: Session, limit: int = 3) -> None:
+    """Video yang diproses dengan cara lama dirapikan ulang dari berkas aslinya, tanpa unggah ulang (docs/73).
+
+    Video yang papannya memang belum cocok dengan ucapan diproses ulang seluruhnya, karena pengenal suaranya juga baru.
+    Selain itu hanya gambarnya yang diganti: teks yang sudah ditinjau dan status tayangnya tidak berubah."""
+    if not get_settings().remote_worker_enabled:
+        return
+    V = ExplainerVideo
+    busy = db.scalar(select(V.id).where(V.redo_at > _now() - WAITING).limit(1))
+    if busy:
+        return  # satu per satu, supaya antrean worker tidak penuh
+    old = db.scalars(select(V).where(V.look < LOOK, V.redo < MAX_REDO, V.status.in_(("review", "approved", "rejected")), V.video_key.is_not(None),
+                                     V.storage_backend == "s3").order_by(V.redo, V.fixes != [], V.created_at.desc()).with_for_update(skip_locked=True)).all()
+    for x in old:
+        if limit <= 0:
+            break
+        parent = db.get(V, x.parent_id) if x.fixes and x.parent_id else None
+        if x.fixes and (parent is None or parent.look < LOOK):
+            continue  # versi perbaikan dibuat dari video asalnya, jadi menunggu asalnya selesai
+        if not x.fixes and not x.original_key:
+            continue
+        x.redo += 1
+        limit -= 1
+        if x.status == "review" and not x.fixes and any(m.score is not None and m.score < MIN_MATCH and not s.get("checked")
+                                                        for m, s in zip(compare(x), x.scenes, strict=True)):
+            x.status, x.error, x.progress, x.attempts = "processing", None, 0, 0
+        else:
+            x.redo_at = _now()
+        dispatch(db, x)
+        if x.redo_at and x.seen_at and x.seen_at < _now() - WAITING + RETRY + timedelta(seconds=30):  # worker belum bisa dihubungi
+            x.redo_at, x.redo = x.seen_at, x.redo - 1
+        db.commit()
+    db.commit()
+
+
 def retry(db: Session, user: User, vid: uuid.UUID) -> ExplainerVideo:
     x = get(db, vid)
+    x.redo_at = None
     if x.status not in ("failed", "review", "rejected"):
         raise _err(409, "not_retryable", "Video ini tidak bisa diproses ulang sekarang")
     if x.fixes:
@@ -227,6 +267,63 @@ def fix(db: Session, user: User, vid: uuid.UUID, body: FixIn) -> ExplainerVideo:
     return x
 
 
+def fix_closing(db: Session, user: User, vid: uuid.UUID) -> ExplainerVideo:
+    """Ucapan penutup yang terulang atau tersendat diganti suara MANABI dengan kalimat penutup resmi yang sama."""
+    x = get(db, vid)
+    mine = [i for i, c in enumerate(x.captions) if x.scenes and x.scenes[video_board.part_of(x.scenes, c)]["kind"] == "closing"]
+    if not mine or not x.duration:
+        raise _err(409, "no_closing", "Bagian penutup belum ada di urutan papan. Pilih jenis papan Salam penutup dulu, lalu simpan.")
+    said = "".join(video_board.norm(x.captions[i]["text"]) for i in mine)
+    # Hanya kalimat penutup yang memang diucapkan, supaya gerak mulutnya tidak diperlambat terlalu jauh
+    lines = [t for t in video_board.sentences(CLOSING["ja"]) if video_board.same(video_board.norm(t), said) >= 0.5] or video_board.sentences(CLOSING["ja"])[1:3]
+    lines = lines[:len(mine) - 1] + ["".join(lines[len(mine) - 1:])] if len(lines) > len(mine) else lines
+    starts = [x.captions[i]["start"] for i in mine]
+    fixes = []
+    for n, i in enumerate(mine):
+        end = starts[n + 1] if n + 1 < len(mine) else x.duration
+        if n < len(lines):
+            fixes.append({"line": i, "action": "voice", "text": lines[n], "speak": "", "start": starts[n], "end": end, "exact": False})
+        else:  # sisa pengulangan ikut diganti bersama kalimat terakhir
+            fixes[-1]["end"] = end
+    keep = {f["line"] for f in fixes}
+    out = fix(db, user, vid, FixIn(fixes=fixes))
+    out.fixes = [*out.fixes, *({"line": i, "action": "drop", "text": "", "speak": "", "start": 0, "end": 0, "exact": True} for i in mine if i not in keep)]
+    return out
+
+
+def _broken_closing(x: ExplainerVideo) -> bool:
+    return not x.fixes and any(video_board.repeated(h["text"], CLOSING["ja"]) for h in x.heard
+                               if x.scenes and x.scenes[video_board.part_of(x.scenes, h)]["kind"] == "closing")
+
+
+def closing_later(vid: uuid.UUID) -> None:
+    """Latar belakang: penutup yang terdengar terulang langsung dibuatkan versi perbaikannya (user 2026-12-23). Admin tetap
+    memilih dan menyetujui sendiri, video aslinya tidak berubah."""
+    from app.db.session import SessionLocal
+    with SessionLocal() as db:
+        x = get(db, vid)
+        user = db.get(User, x.created_by) if x.created_by else None
+        if user is None or x.status != "review" or not _broken_closing(x) or db.scalar(select(ExplainerVideo.id).where(ExplainerVideo.parent_id == vid).limit(1)):
+            return
+        try:
+            new = fix_closing(db, user, vid).id
+            db.commit()
+        except HTTPException as e:
+            db.rollback()
+            log.warning("Penutup video %s belum bisa diperbaiki otomatis: %s", vid, e.detail)
+            return
+    send_fix(new)
+
+
+def voice_lang(text: str, lang: str) -> str:
+    """Bahasa suara pengganti menurut tulisannya: kalimat Indonesia di video Jepang tidak dibacakan mesin Jepang."""
+    ja = len(re.findall(r"[ぁ-ゖァ-ヺ一-鿿々]", text))
+    latin = len(re.findall(r"[A-Za-zÀ-ÿ]", text))
+    if ja and ja * 2 >= latin:
+        return "ja"
+    return lang if lang != "ja" or not latin else "id"
+
+
 def spoken(f: dict) -> str:
     return f["speak"] or f["text"]
 
@@ -240,7 +337,7 @@ def send_fix(vid: uuid.UUID) -> None:
         db.commit()  # sintesis bisa lama, transaksi jangan ditahan
         try:
             for text in todo:
-                speech.render(text, lang)
+                speech.render(text, voice_lang(text, lang))
         except (tts.TTSUnavailable, ValueError) as e:
             fail(x, f"Suara pengganti gagal dibuat: {e}")
             db.commit()
@@ -252,10 +349,12 @@ def fix_jobs(x: ExplainerVideo) -> list[dict]:
     """Perbaikan beserta alamat suaranya untuk worker."""
     out = []
     for f in x.fixes:
+        if f["action"] == "drop":
+            continue
         j = {k: f[k] for k in ("line", "action", "start", "end", "exact")}
         if f["action"] == "voice":
-            speech.render(spoken(f), x.lang)  # sudah tersimpan, kecuali penyimpanannya dibersihkan
-            j["url"] = get_storage(x.storage_backend).presign_get(speech.key_of(spoken(f), x.lang, "male"), mime="audio/mpeg")
+            speech.render(spoken(f), voice_lang(spoken(f), x.lang))  # sudah tersimpan, kecuali penyimpanannya dibersihkan
+            j["url"] = get_storage(x.storage_backend).presign_get(speech.key_of(spoken(f), voice_lang(spoken(f), x.lang), "male"), mime="audio/mpeg")
         out.append(j)
     return out
 
@@ -263,23 +362,29 @@ def fix_jobs(x: ExplainerVideo) -> list[dict]:
 def running(db: Session, vid: uuid.UUID, run: int) -> ExplainerVideo:
     """Baris untuk callback worker. Percobaan lama ditolak 409 supaya hasilnya tidak menimpa yang baru."""
     x = db.scalar(select(ExplainerVideo).where(ExplainerVideo.id == vid).with_for_update())
-    if x is None or x.status != "processing" or x.run != run:
+    if x is None or not (x.status == "processing" or x.redo_at) or x.run != run:
         raise _err(409, "stale_run", "Percobaan ini sudah tidak berlaku")
     x.seen_at = _now()
     return x
 
 
-def spelling(x: ExplainerVideo) -> str:
+def spelling(x: ExplainerVideo, lang: str | None = None) -> str:
     """Contoh ejaan dari materi untuk pengenal suara, supaya istilah dan kanjinya ditulis benar."""
     s = x.source
     ex = " ".join(e["ja"] for e in s["examples"][:2])
-    if x.lang == "ja":
+    lang = lang or x.lang
+    if lang == "ja":
         head = f"皆さん、こんにちは。マナビ先生です。今日のテーマは「{s['heading']}」です。意味と接続、例文を説明します。"
-    elif x.lang == "id":
+    elif lang == "id":
         head = f"Halo semuanya, saya Manabi Sensei. Hari ini kita belajar {s['heading']}. Contoh:"
     else:
         head = f"Hello everyone, I am Manabi Sensei. Today we study {s['heading']}. Example:"
     return f"{head} {ex}"[:220]
+
+
+def _terms(x: ExplainerVideo) -> list[str]:
+    """Ejaan pola pelajaran, supaya potongan pola di tengah kalimat Indonesia ditulis benar."""
+    return [t for t in re.split(r"[\s・/／、（）()～〜]+", x.source["heading"]) if len(t) >= 3 and video_board.japanese(t)]
 
 
 def result_key(x: ExplainerVideo) -> str:
@@ -294,6 +399,7 @@ def job(db: Session, vid: uuid.UUID, run: int) -> dict:
     key, mime = (_copy_text(db, x).video_key, "video/mp4") if x.fixes else (x.original_key, x.mime_type)
     try:
         return {"url": st.presign_get(key, mime=mime), "fixes": fix_jobs(x), "lang": x.lang, "max_seconds": MAX_SECONDS, "prompt": spelling(x),
+                "prompts": {z: spelling(x, z) for z in ("ja", "en" if x.lang == "en" else "id")}, "terms": _terms(x), "picture_only": x.redo_at is not None,
                 "upload": st.presign_upload(result_key(x), "video/mp4", media_service.VIDEO_MAX_MB * 1024 * 1024, ttl=3 * 3600)}
     except tts.TTSUnavailable as e:
         raise _err(503, "tts_unavailable", str(e)) from e
@@ -310,6 +416,17 @@ def finish(db: Session, x: ExplainerVideo, body: DoneIn) -> None:
     if size <= 0:
         raise _err(503, "result_missing", "Hasil video kosong")
     old = x.video_key
+    parent = db.get(ExplainerVideo, x.parent_id) if x.fixes and x.parent_id else None
+    x.look = min(body.look, parent.look) if parent else body.look
+    if x.redo_at:  # hanya gambarnya
+        x.redo_at, x.video_key, x.duration, x.progress = None, key, body.duration, 100
+        if not x.fixes:
+            x.width, x.height, x.keyed = body.width, body.height, bool(body.keyed)
+        elif parent:
+            x.width, x.height, x.keyed = parent.width, parent.height, parent.keyed
+        if old and old != key:
+            _remove(x.storage_backend, old)
+        return
     segments = [s.model_dump() for s in body.segments if s.text.strip()]
     if x.fixes:
         x.video_key, x.duration = key, body.duration
@@ -358,18 +475,22 @@ def fill_later(vid: uuid.UUID) -> None:
 
 
 def fail(x: ExplainerVideo, message: str) -> None:
+    if x.redo_at:  # video lamanya masih utuh dan tetap dipakai
+        log.warning("Latar video %s belum bisa dirapikan ulang: %s", x.id, message)
+        x.redo_at = None
+        return
     x.status, x.error = "failed", message.strip()[:500] or "Video gagal diproses"
 
 
 def _captions(items: list[dict], x: ExplainerVideo) -> list[dict]:
     """Kalimat yang diucapkan sekaligus ditulis di papan. big = contoh kalimat dari materi, ditulis besar."""
     out = []
-    examples = [video_board.norm(e["ja"], "ja") for e in x.source["examples"]]
+    examples = [video_board.norm(e["ja"]) for e in x.source["examples"]]
     for c in sorted(items, key=lambda c: c["start"]):
         if text := _clean(c["text"]):
             out.append({"start": round(c["start"], 2), "end": round(max(c["start"], c["end"]), 2), "text": text,
-                        "tokens": _tok(text) if x.lang == "ja" else [],
-                        "big": x.lang == "ja" and any(video_board.same(e, video_board.norm(text, "ja")) >= 0.75 for e in examples)})
+                        "tokens": _tok(text) if video_board.japanese(text) else [],
+                        "big": video_board.japanese(text) and any(video_board.same(e, video_board.norm(text)) >= 0.75 for e in examples)})
     return out
 
 
@@ -424,6 +545,8 @@ def check(x: ExplainerVideo, match: list[Match] | None = None) -> list[Issue]:
         for line in video_board.sentences(p["text"]):
             if video_board.same(video_board.norm(line, x.lang), said) < 0.6:
                 add("warn", None, f"Kalimat naskah ini tidak terdengar di video, jadi tidak ditulis di papan: {line}")
+    if _broken_closing(x):
+        add("warn", None, "Salam penutup terdengar terulang atau tersendat. Versi perbaikannya dibuat otomatis dan muncul di daftar video, atau tekan Perbaiki salam penutup.")
     add("warn", None, "Putar videonya sampai selesai sebelum menyetujui.")
     if not x.keyed:
         add("warn", None, "Latar video tidak polos, jadi tampil dalam bingkai. Untuk figur yang menyatu dengan papan, buat ulang dengan latar putih polos.")
@@ -437,7 +560,7 @@ def admin_out(db: Session, user: User, x: ExplainerVideo) -> VideoAdminOut:
     return VideoAdminOut(material=None if g is None else "auto" if g.meaning_id else "empty", material_program="jft" if g is not None and g.in_jft else "jlpt",
                          **_out(x).model_dump(), status=x.status, filename=x.filename, size_bytes=x.size_bytes, progress=x.progress, error=x.error,
                          issues=check(x, match) if ready else [], script=_greeted(x.script) if x.status == "draft" else x.script, heard=x.heard, match=match,
-                         stale=ready and _stale(db, user, x), parent_id=x.parent_id, fixes=x.fixes, created_at=x.created_at)
+                         stale=ready and _stale(db, user, x), refreshing=x.redo_at is not None, version=x.run, parent_id=x.parent_id, fixes=x.fixes, created_at=x.created_at)
 
 
 def list_admin(db: Session, key: str | None) -> list[VideoItem]:
@@ -445,6 +568,7 @@ def list_admin(db: Session, key: str | None) -> list[VideoItem]:
     rows = list(db.scalars(stmt.where(ExplainerVideo.target_key == key) if key else stmt))
     for x in rows:
         ensure(db, x)
+    refresh_old(db)
     return [VideoItem(id=x.id, key=x.target_key, title=x.title, lang=x.lang, status=x.status, progress=x.progress, fixed=len(x.fixes), created_at=x.created_at) for x in rows]
 
 

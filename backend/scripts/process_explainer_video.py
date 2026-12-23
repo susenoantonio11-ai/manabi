@@ -27,11 +27,11 @@ def main(vid: str, heard: str | None = None) -> None:
         out = Path(tmp) / "figure.mp4"
         if x.fixes:  # perbaikan kalimat (docs/70)
             src = st.download_to(svc._copy_text(db, x).video_key, Path(tmp) / "source.bin")
-            fixes = [dict(f) for f in x.fixes]
+            fixes = [dict(f) for f in x.fixes if f["action"] != "drop"]
             for i, f in enumerate(fixes):
                 if f["action"] == "voice":
                     f["audio"] = Path(tmp) / f"suara-{i}.mp3"
-                    f["audio"].write_bytes(speech.render(svc.spoken(f), x.lang))
+                    f["audio"].write_bytes(speech.render(svc.spoken(f), svc.voice_lang(svc.spoken(f), x.lang)))
             info = sv.revise(src, out, Path(tmp), fixes)
             src = out
         else:
@@ -40,11 +40,12 @@ def main(vid: str, heard: str | None = None) -> None:
             segments = json.loads(Path(heard).read_text())
         else:
             from app.worker.asr import FasterWhisperEngine
-            segments = sv.listen(src, Path(tmp), FasterWhisperEngine("small"), x.lang, prompt=svc.spelling(x))
+            segments = sv.listen(src, Path(tmp), FasterWhisperEngine("small"), x.lang,
+                                 prompts={z: svc.spelling(x, z) for z in ("ja", "en" if x.lang == "en" else "id")}, terms=svc._terms(x))
         if not x.fixes:
             info = sv.convert(src, out)
         st.put_at(svc.result_key(x), out.read_bytes(), "video/mp4")
-        svc.finish(db, x, DoneIn(run=x.run, segments=segments, **info))
+        svc.finish(db, x, DoneIn(run=x.run, segments=segments, look=sv.LOOK, **info))
         db.commit()
         svc.fill_later(x.id)
         print(f"{x.status}: {info}, {len(x.scenes)} papan, {len(x.captions)} teks")

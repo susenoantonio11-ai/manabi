@@ -136,6 +136,16 @@ def fix(request: Request, vid: uuid.UUID, body: FixIn, background: BackgroundTas
     return svc.admin_out(db, admin, x)
 
 
+@admin_router.post("/{vid}/closing", response_model=VideoAdminOut, status_code=status.HTTP_202_ACCEPTED)
+@limiter.limit("20/minute")
+def fix_closing(request: Request, vid: uuid.UUID, background: BackgroundTasks, admin: AdminUser, db: DbSession):
+    """Ganti ucapan penutup yang terulang atau tersendat dengan salam penutup resmi. Hasilnya versi baru yang harus disetujui."""
+    x = svc.fix_closing(db, admin, vid)
+    db.commit()
+    background.add_task(svc.send_fix, x.id)
+    return svc.admin_out(db, admin, x)
+
+
 @admin_router.post("/{vid}/material", response_model=VideoAdminOut)
 @limiter.limit("20/minute")
 def fill_material(request: Request, vid: uuid.UUID, admin: AdminUser, db: DbSession):
@@ -151,7 +161,7 @@ def fill_material(request: Request, vid: uuid.UUID, admin: AdminUser, db: DbSess
 def preview_voice(request: Request, body: VoiceIn, admin: AdminUser):
     """Dengarkan suara pengganti sebelum dipasang di video."""
     try:
-        return Response(content=speech.render(body.text, body.lang), media_type="audio/mpeg", headers={"cache-control": "no-store"})
+        return Response(content=speech.render(body.text, svc.voice_lang(body.text, body.lang)), media_type="audio/mpeg", headers={"cache-control": "no-store"})
     except (tts.TTSUnavailable, ValueError) as e:
         raise HTTPException(503, {"code": "tts_unavailable", "message": str(e)}) from e
 
@@ -183,6 +193,7 @@ def done(vid: uuid.UUID, body: DoneIn, background: BackgroundTasks, db: DbSessio
     svc.finish(db, svc.running(db, vid, body.run), body)
     db.commit()
     background.add_task(svc.fill_later, vid)
+    background.add_task(svc.closing_later, vid)
     return {"ok": True}
 
 

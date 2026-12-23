@@ -67,15 +67,26 @@ export function ExplainerVideoStudio({ ensure, picker, onMaterial, tx }: { /** M
 
   // Selama server memproses, status dan persen dibaca ulang dari backend
   const pending = items?.some((x) => x.status === "processing") ?? false;
-  const openId = current?.status === "processing" ? current.id : null;
+  const openId = current && (current.status === "processing" || current.refreshing) ? current.id : null;
   useEffect(() => {
     if (!pending && !openId) return;
     const id = window.setInterval(() => {
       void refresh();
-      if (openId) void api(`/admin/explainer-videos/${openId}`, explainerVideoAdminSchema).then(setCurrent).catch(ignore);
+      if (openId) void api(`/admin/explainer-videos/${openId}`, explainerVideoAdminSchema).then((d) => setCurrent((c) => (c?.id === d.id && JSON.stringify(c) !== JSON.stringify(d) ? d : c))).catch(ignore);
     }, 4000);
     return () => window.clearInterval(id);
   }, [pending, openId, refresh]);
+  // Penutup yang terulang dibuatkan versi perbaikan beberapa detik setelah videonya selesai: daftar dibaca sekali lagi
+  const [was, setWas] = useState(false);
+  if (pending && !was) setWas(true);
+  useEffect(() => {
+    if (pending || !was) return;
+    const id = window.setTimeout(() => {
+      setWas(false);
+      void refresh();
+    }, 8000);
+    return () => window.clearTimeout(id);
+  }, [pending, was, refresh]);
 
   // Setelah video selesai, materi pola diisi AI di server. Dibaca ulang sebentar sampai terisi
   const waiting = current?.status === "review" && current.material === "empty" ? current.id : null;
@@ -161,6 +172,13 @@ export function ExplainerVideoStudio({ ensure, picker, onMaterial, tx }: { /** M
       setCurrent(d);
       await refresh();
       return { tone: "ok", text: vx(d.status === "approved" ? "saveLiveDone" : "saveDone") };
+    });
+  const closing = () =>
+    run("fix", async () => {
+      if (!current) return null;
+      setCurrent(await api(`/admin/explainer-videos/${current.id}/closing`, explainerVideoAdminSchema, { method: "POST" }));
+      await refresh();
+      return { tone: "ok", text: vx("fix.started") };
     });
   const fix = (fixes: VideoFix[]) =>
     run("fix", async () => {
@@ -273,7 +291,7 @@ export function ExplainerVideoStudio({ ensure, picker, onMaterial, tx }: { /** M
         </div>
       )}
       {current?.status === "draft" && <ScriptEditor key={`${current.id}-${JSON.stringify(current.script)}`} x={current} tx={tx} vx={vx} busy={busy} onSave={saveScript} onDelete={remove} />}
-      {current && current.status !== "draft" && <VideoReview key={current.id} x={current} tx={tx} vx={vx} busy={busy} onAct={act} onSave={save} onFix={fix} onDelete={remove} filling={waiting !== null && waited !== waiting} onFill={fillMaterial} onMaterial={() => onMaterial(current.key, Number(current.source.level?.match(/[1-5]/)?.[0] ?? 5), current.material_program)} />}
+      {current && current.status !== "draft" && <VideoReview key={current.id} x={current} tx={tx} vx={vx} busy={busy} onAct={act} onSave={save} onFix={fix} onClosing={closing} onDelete={remove} filling={waiting !== null && waited !== waiting} onFill={fillMaterial} onMaterial={() => onMaterial(current.key, Number(current.source.level?.match(/[1-5]/)?.[0] ?? 5), current.material_program)} />}
     </>
   );
 }
@@ -404,6 +422,7 @@ function VideoReview({
   onAct,
   onSave,
   onFix,
+  onClosing,
   onDelete,
   filling,
   onFill,
@@ -416,6 +435,7 @@ function VideoReview({
   onAct: (what: "approve" | "reject" | "retry") => void;
   onSave: (scenes: VideoScene[], captions: VideoCaption[], publish: boolean) => void;
   onFix: (fixes: VideoFix[]) => void;
+  onClosing: () => void;
   /** AI di server masih mengisi materi pola dari ucapan video. */
   filling: boolean;
   onFill: () => void;
@@ -512,7 +532,12 @@ function VideoReview({
             )}
           </div>
         )}
-        {scenes.length > 0 && <ExplainerVideoPlayer video={preview} sound={{ voiceRef, onSpeaking: ignore }} controlRef={control} />}
+        {x.refreshing && (
+          <p className="exs-wait" role="status" data-testid="exv-refreshing">
+            <Loader2 className="size-5 animate-spin" aria-hidden /> {vx("refreshing")}
+          </p>
+        )}
+        {scenes.length > 0 && <ExplainerVideoPlayer key={x.version} video={preview} sound={{ voiceRef, onSpeaking: ignore }} controlRef={control} />}
         <div className="exs-actions">
           <button type="button" className="dk-btn" onClick={() => onAct("approve")} disabled={!!busy || dirty || errors.length > 0 || x.status === "approved"} data-testid="exv-approve">
             <CheckCircle2 className="size-4" aria-hidden /> {x.status === "approved" ? tx("isLive") : tx("approve")}
@@ -524,7 +549,7 @@ function VideoReview({
         </div>
       </section>
 
-      {x.captions.length > 0 && <ExplainerVideoFix key={`${x.id}-${x.captions.length}`} x={x} vx={vx} busy={busy} dirty={dirty} control={control} onFix={onFix} />}
+      {x.captions.length > 0 && <ExplainerVideoFix key={`${x.id}-${x.captions.length}`} x={x} vx={vx} busy={busy} dirty={dirty} control={control} onFix={onFix} onClosing={onClosing} />}
 
       <section className="mam-card exs-wide" aria-labelledby="exv-edit-title" data-testid="exv-editor">
         <header className="mam-card-head">
