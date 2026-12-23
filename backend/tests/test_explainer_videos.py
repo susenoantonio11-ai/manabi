@@ -612,3 +612,37 @@ def test_black_background_keeps_dark_hair_and_suit():
     outside = cv2.erode((a[..., 0] < 0.02).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
     inside = cv2.erode((a[..., 0] > 0.98).astype(np.uint8), np.ones((7, 7), np.uint8)) > 0
     assert (alpha[outside] > 0.1).mean() < 0.001 and (alpha[inside] < 0.9).mean() < 0.002
+    # Hitam pekat di dalam rambut dan mulut bukan celah headset, walau sama hitamnya dengan latar
+    ys, xs = np.nonzero(inside)
+    cy, cx = int(ys.min()) + 130, int(np.median(xs[ys < ys.min() + 200]))
+    for y in (cy - 80, cy):
+        cv2.ellipse(frame, (cx, y), (16, 7), 0, 0, 360, (0, 0, 0), -1)
+    _, alpha = sv.matte(frame, np.zeros((h, w, 3), np.float32), None)
+    assert (alpha[cy - 84:cy + 5, cx - 12:cx + 12] > 0.9).all()
+
+
+def test_background_is_removed_again_after_the_recording_is_deleted(client, db, s3, worker):  # noqa: F811
+    """Rekaman asli sudah dihapus user, tinggal versi perbaikannya: latarnya dihapus dari hasil yang ada (docs/87)."""
+    gid, _ = _seed(db)
+    register_admin(client)
+    vid = _upload(client, f"grammar:{gid}").json()["id"]
+    _process(client, worker[-1])
+    row = db.get(ExplainerVideo, svc.uuid.UUID(vid))
+    row.look, row.original_key, row.fixes = 2, None, [{"line": 0, "action": "cut", "text": "", "speak": "", "start": 0, "end": 1, "exact": True}]
+    db.commit()
+    before, text = row.video_key, (row.captions, row.scenes, row.fixes)
+
+    def redo(look, keyed=True):
+        client.get(ADMIN)
+        run = worker[-1]["run"]
+        info = client.post(f"{INTERNAL}/{vid}/start", json={"run": run}, headers=W).json()
+        assert info["stacked"] and info["picture_only"] and not info["fixes"] and before in info["url"]
+        _browser_upload(info["upload"], "figure.mp4", MP4 + b"bersih")
+        assert client.post(f"{INTERNAL}/{vid}/done", headers=W, json={"run": run, "width": 652, "height": 690, "duration": 89.6, "keyed": keyed,
+                                                                      "segments": [], "look": look}).status_code == 200
+        db.refresh(row)
+        return row
+    assert redo(svc.LOOK - 1).video_key == before and row.redo_at is None  # worker lama tidak boleh menimpa satu-satunya berkas
+    assert redo(svc.LOOK).video_key != before
+    assert (row.status, row.look, row.width, row.height, row.redo) == ("review", svc.LOOK, 652, 690, 0)
+    assert (row.captions, row.scenes, row.fixes) == text

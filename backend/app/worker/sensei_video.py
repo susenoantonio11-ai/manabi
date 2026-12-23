@@ -40,7 +40,7 @@ DARK = 40             # latar segelap ini diukur ketat, karena rambut dan jas ha
 DARK_NEAR = 7         # batas latar hitam: riak kompresi di sekitar badan sampai 7, rambut dan jas di atasnya
 DARK_FLAT = 3         # celah yang benar-benar kosong, lebih rata daripada sela rambut
 LEFT = 0.03           # sisa latar yang masih boleh ada, dibanding luas gambar. Lebih dari ini = tampil dalam bingkai
-LOOK = 3              # naikkan setiap cara menghapus latar berubah: video lama dirapikan ulang dari berkas aslinya
+LOOK = 4              # naikkan setiap cara menghapus latar berubah: video lama dirapikan ulang dari berkas aslinya
 MODEL = Path(__file__).parent / "models_onnx/human_segmentation_pphumanseg_2023mar.onnx"
 THREADS = max(2, min(4, os.cpu_count() or 2))  # bingkai yang dikerjakan bersamaan
 FEATHER = 0.09        # tepi samping badan yang terpotong bingkai dihaluskan selebar ini
@@ -246,10 +246,12 @@ def _black(dist: np.ndarray) -> np.ndarray:
     keep[np.unique(np.concatenate([labels[0], labels[: len(labels) // 2, 0], labels[: len(labels) // 2, -1]]))] = True
     keep[0] = False
     back = keep[labels]
-    # Celah headset dan sela lengan tertutup di semua sisi: hitamnya rata dan cukup lebar, tidak seperti sela antarhelai rambut
+    # Celah headset dan mikrofon tertutup di semua sisi. Hitamnya rata, dan hanya dipisahkan bando atau gagang tipis dari latar
+    # (diukur 3 sampai 12 piksel di tinggi 960). Hitam pekat di rambut, mulut, dan lengan jas letaknya jauh di dalam (di atas 26).
     flat = cv2.morphologyEx((dist <= DARK_FLAT).astype(np.uint8), cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)))
     n, labels, stats, _ = cv2.connectedComponentsWithStats(flat, connectivity=4)
-    gap = stats[:, cv2.CC_STAT_AREA] > dist.size * 0.00006
+    thin = cv2.distanceTransform((~back).astype(np.uint8), cv2.DIST_L2, 3) <= max(dist.shape) * 0.015
+    gap = (stats[:, cv2.CC_STAT_AREA] > dist.size * 0.00006) & (np.bincount(labels[thin], minlength=n) > 0)
     gap[0] = False
     hole = cv2.dilate(gap[labels].astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
     back |= hole & (dist <= DARK_NEAR)
@@ -491,6 +493,14 @@ def convert(src: Path, out: Path, on_progress: Callable[[float], None] | None = 
             p.wait()
         p.stderr.close()
     return {"width": w, "height": h, "duration": round(probe(out)["duration"], 2), "keyed": bool(look)}
+
+
+def picture(src: Path, out: Path) -> Path:
+    """Ambil kembali gambarnya saja (separuh atas) dari hasil lama, untuk video yang rekaman aslinya sudah dihapus. Latar yang
+    dulu tertinggal masih ada di situ, jadi bisa dihapus lagi seperti rekaman biasa (docs/87)."""
+    _run(["ffmpeg", "-v", "error", "-nostdin", "-y", "-i", str(src), "-vf", "crop=iw:ih/2:0:0", "-c:v", "libx264", "-preset", "veryfast", "-crf", "12",
+          "-pix_fmt", "yuv420p", "-c:a", "copy", str(out)], timeout=1800)
+    return out
 
 
 def _whole(wav: Path, total: float, engine, language: str, should_stop, prompt: str | None) -> list[dict]:

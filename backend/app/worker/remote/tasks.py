@@ -436,6 +436,8 @@ def explainer_video(job: dict):
             return
         report(5)
         fixes = info.get("fixes") or []
+        if info.get("stacked"):  # rekaman aslinya sudah dihapus: gambarnya diambil dari hasil yang lama
+            src = sv.picture(src, work / "gambar.mp4")
         out = work / "figure.mp4"
         if fixes:  # kalimat diperbaiki di video yang latarnya sudah dihapus (docs/70)
             for i, f in enumerate(fixes):
