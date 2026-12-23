@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { AlertTriangle, CheckCircle2, ClipboardCopy, ClipboardList, Clock, Eye, Loader2, PenLine, Plus, RotateCcw, Sparkles, Save, Trash2, Upload, Video, XCircle } from "lucide-react";
 import { BoardMaterialCard, MaterialField } from "@/components/class/board-material-card";
 import { GestureCard } from "@/components/class/gesture-card";
+import { BoardEditor, TimeField } from "@/components/class/board-editor";
 import { ExplainerVideoFix } from "@/components/class/explainer-video-fix";
 import { ExplainerVideoPlayer, type VideoControl } from "@/components/class/explainer-video-player";
 import { SayList, ScriptText, StylePanel } from "@/components/class/script-tools";
@@ -20,7 +21,6 @@ import {
   explainerVideoItemsSchema,
   narration,
   partOf,
-  parseTime,
   sendOwnVoice,
   timeText,
   uploadBoardMaterial,
@@ -619,17 +619,6 @@ function ScriptEditor({ x, tx, vx, busy, onSave, onDelete, choice, onChoice, onV
   );
 }
 
-/** Kotak waktu. Isinya baru dipakai setelah selesai diketik, supaya papan tidak melompat saat mengetik. */
-function TimeField({ value, label, onChange }: { value: number; label: string; onChange: (t: number) => void }) {
-  const [text, setText] = useState<string | null>(null);
-  const commit = () => {
-    const t = text === null ? null : parseTime(text);
-    if (t !== null) onChange(t);
-    setText(null);
-  };
-  return <input className="exv-time" inputMode="decimal" value={text ?? timeText(value)} aria-label={label} onChange={(e) => setText(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && commit()} />;
-}
-
 function VideoReview({
   x,
   tx,
@@ -674,6 +663,8 @@ function VideoReview({
   const [captions, setCaptions] = useState(start.captions);
   const [seen, setSeen] = useState(x);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  /** Edit langsung di papan (docs/88): tertutup, terbuka, atau kalimat ke berapa yang dipilih. */
+  const [writing, setWriting] = useState<number | "open" | null>(null);
   // Hasil dari server menjadi isi editor
   if (seen !== x) {
     setSeen(x);
@@ -681,11 +672,12 @@ function VideoReview({
     if (JSON.stringify([seen.scenes, seen.captions, seen.board?.proposal]) !== JSON.stringify([x.scenes, x.captions, x.board?.proposal])) {
       setScenes(start.scenes);
       setCaptions(start.captions);
+      setWriting((w) => (w === null ? w : "open"));
     }
   }
   const dirty = JSON.stringify([scenes, plain(captions)]) !== JSON.stringify([x.scenes, plain(x.captions)]);
   // Pratinjau langsung memakai isi editor, urut waktu
-  const preview = useMemo(() => ({ ...x, scenes: [...scenes].sort((a, b) => a.start - b.start), captions }), [x, scenes, captions]);
+  const preview = useMemo(() => ({ ...x, scenes: [...scenes].sort((a, b) => a.start - b.start), captions: [...captions].sort((a, b) => a.start - b.start) }), [x, scenes, captions]);
   const errors = x.issues.filter((i) => i.level === "error");
   const patch = (i: number, p: Partial<VideoScene>) => setScenes((s) => s.map((y, j) => (j === i ? { ...y, ...p } : y)));
   const now = () => Math.round((control.current?.time() ?? 0) * 10) / 10;
@@ -788,7 +780,31 @@ function VideoReview({
             <Loader2 className="size-5 animate-spin" aria-hidden /> {vx("refreshing")}
           </p>
         )}
-        {scenes.length > 0 && <ExplainerVideoPlayer key={x.version} video={preview} sound={{ voiceRef, onSpeaking: ignore }} controlRef={control} />}
+        {scenes.length > 0 && (
+          <BoardEditor
+            captions={captions}
+            onCaptions={setCaptions}
+            open={writing}
+            onOpen={(w) => {
+              if (writing === null) control.current?.pause();
+              setWriting(w);
+            }}
+            control={control}
+            dirty={dirty}
+            busy={busy}
+            live={x.status === "approved"}
+            onSave={() => onSave(sorted(), captions, false)}
+            onUndo={() => {
+              setScenes(x.scenes);
+              setCaptions(x.captions);
+              setWriting("open");
+            }}
+            tx={tx}
+            vx={vx}
+          >
+            {(edit, tools) => <ExplainerVideoPlayer key={x.version} video={preview} sound={{ voiceRef, onSpeaking: ignore }} controlRef={control} edit={edit} tools={tools} />}
+          </BoardEditor>
+        )}
         <div className="exs-actions">
           <button type="button" className="dk-btn" onClick={() => onAct("approve")} disabled={!!busy || dirty || errors.length > 0 || x.status === "approved"} data-testid="exv-approve">
             <CheckCircle2 className="size-4" aria-hidden /> {x.status === "approved" ? tx("isLive") : tx("approve")}
@@ -848,7 +864,10 @@ function VideoReview({
                         <input type="checkbox" checked={!!c.role} onChange={(e) => setCaptions((y) => y.map((z, k) => (k === j ? { ...z, role: e.target.checked ? (z.big ? "example" : "text") : null, n: null } : z)))} data-testid={`exv-onboard-${j}`} /> {vx("onBoard")}
                       </label>
                       {c.note && (
-                        <button type="button" className="mam-icon-btn" onClick={() => setCaptions((y) => y.filter((_, k) => k !== j))} aria-label={vx("board.removeNote")} title={vx("board.removeNote")}>
+                        <button type="button" className="mam-icon-btn" onClick={() => {
+                          setCaptions((y) => y.filter((_, k) => k !== j));
+                          setWriting((w) => (w === null ? w : "open"));
+                        }} aria-label={vx("board.removeNote")} title={vx("board.removeNote")}>
                           <Trash2 className="size-4" aria-hidden />
                         </button>
                       )}
@@ -892,6 +911,7 @@ function VideoReview({
             onClick={() => {
               setScenes(x.scenes);
               setCaptions(x.captions);
+              setWriting((w) => (w === null ? w : "open"));
             }}
             disabled={!dirty || !!busy}
           >

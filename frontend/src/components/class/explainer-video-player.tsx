@@ -10,7 +10,7 @@ import { Ruby } from "@/components/class/explainer-board";
 import type { PlayerVoice } from "@/components/class/explainer-player";
 import { SenseiPresenter } from "@/components/class/sensei-presenter";
 import { ExplainerBoard } from "@/components/class/explainer-board";
-import { PointsBoard } from "@/components/class/video-board";
+import { PointsBoard, type BoardEdit } from "@/components/class/video-board";
 import { VideoFigure } from "@/components/class/video-figure";
 import { activeAt, boardScene, isAsked, videoUrl, type ExplainerVideo } from "@/lib/explainer-videos";
 import { clock } from "@/lib/explainers";
@@ -32,6 +32,8 @@ export function ExplainerVideoPlayer({
   controlRef,
   full,
   onFull,
+  edit,
+  tools,
 }: {
   video: ExplainerVideo;
   sound: Pick<PlayerVoice, "voiceRef" | "onSpeaking" | "interruptRef">;
@@ -42,6 +44,10 @@ export function ExplainerVideoPlayer({
   controlRef?: RefObject<VideoControl | null>;
   full?: boolean;
   onFull?: () => void;
+  /** Tulisan papan diubah langsung di papan (docs/88), hanya dari tinjauan admin. */
+  edit?: BoardEdit;
+  /** Alat edit tepat di bawah papan. */
+  tools?: ReactNode;
 }) {
   const { t } = useI18n();
   const { voiceRef, onSpeaking, interruptRef } = sound;
@@ -165,10 +171,10 @@ export function ExplainerVideoPlayer({
     <section className="exp" aria-label={t(k("explainer.tab"))} data-testid="explainer-video-player" data-playing={playing} data-time={time.toFixed(1)}>
       {picks && <div className="exp-picks">{picks}</div>}
       <div className={`exp-screen is-video${x.keyed ? "" : " is-framed"}${started ? "" : " is-idle"}${live ? " is-live" : ""}`}>
-        {isAsked(scene) ? (
+        {isAsked(scene) && !edit ? (
           <ExplainerBoard key={`${x.id}-${index}`} source={x.source} scene={boardScene(scene)} lang={x.lang} progress={progress} />
         ) : (
-          <PointsBoard source={x.source} points={points} lang={x.lang} time={started ? time : null} />
+          <PointsBoard source={x.source} points={points} lang={x.lang} time={started && !edit ? time : null} edit={edit} />
         )}
         {/* Sebelum video diputar: figur resmi yang sama, tangan terlihat (mockup docs/68) */}
         {x.keyed && <SenseiPresenter />}
@@ -221,7 +227,7 @@ export function ExplainerVideoPlayer({
           />
           <VideoFigure videoRef={ref} width={width} height={height} keyed={x.keyed} onReady={() => setShown(true)} />
         </div>
-        {!started && !failed && (
+        {!started && !failed && !edit && (
           <button type="button" className="exp-start" onClick={play} aria-label={t(k("explainer.play"))} data-testid="explainer-start">
             <Play className="size-8" aria-hidden />
           </button>
@@ -238,6 +244,7 @@ export function ExplainerVideoPlayer({
           </p>
         )}
       </div>
+      {tools}
 
       {cc && spoken.length > 0 && (
         <p className="exp-cc" lang={x.lang} aria-live="polite" data-testid="explainer-caption">

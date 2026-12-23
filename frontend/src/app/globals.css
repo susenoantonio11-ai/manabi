@@ -4828,6 +4828,24 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .exb-table > div > div { grid-column: 2; display: flex; flex-wrap: wrap; gap: 0 1.4em; }
 .exb-sheet span.exb-group { display: flex; gap: 0 0.7em; align-items: baseline; font-size: 0.8em; }
 .exb-group b { flex: none; font-weight: 700; }
+/* Edit langsung di papan (docs/88), hanya di tinjauan admin */
+.exb-sheet .is-editable { border-radius: 0.3em; outline: 1.5px dashed rgb(247 228 99 / 0.55); outline-offset: 1px; cursor: text; }
+.exb-sheet .is-editable:hover { background: rgb(247 243 232 / 0.12); }
+.exb-sheet .is-editable:focus-visible { outline: 2.5px solid #f7e463; }
+.exb-sheet p:has(> .is-editable) + p { margin-top: 0.2em; }
+.exb-write { display: inline-grid; min-width: 6em; max-width: 100%; }
+.exb-write::after { content: attr(data-value) " "; visibility: hidden; white-space: pre-wrap; }
+.exb-write::after, .exb-write textarea { grid-area: 1 / 1; min-width: 0; padding: 0 0.25em; font: inherit; line-height: inherit; overflow-wrap: anywhere; }
+.exb-write textarea { width: 100%; height: 100%; border: 0; border-radius: 0.3em; outline: 2.5px solid #f7e463; background: rgb(247 243 232 / 0.14); color: inherit; resize: none; overflow: hidden; }
+.exw-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 0.75rem 0; }
+.exw-head .mam-hint { flex: 1 1 18rem; margin: 0; }
+.exw { display: grid; gap: 0.75rem; padding: 0.9rem 1rem; border: 1px solid var(--mcl-line); border-radius: 12px; background: var(--mcl-paper); }
+.exw .mam-hint, .exw .exs-actions { margin: 0; }
+.exw-row { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem 1rem; }
+.exw-field { display: grid; gap: 0.3rem; font-size: 0.8rem; font-weight: 600; }
+.exw-field select { height: 2.4rem; padding: 0 0.6rem; border: 1px solid var(--mcl-line); border-radius: 10px; background: var(--mcl-paper); color: var(--manabi-ink); font-size: 0.86rem; }
+.exw .exv-time { width: 5.5rem; box-sizing: border-box; height: 2.4rem; padding: 0 0.6rem; border: 1px solid var(--mcl-line); border-radius: 10px; background: var(--mcl-paper); color: var(--manabi-ink); font-size: 0.86rem; }
+.exw-when, .exw-move { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .exb-rows { display: grid; gap: 0.8rem; margin: 0; }
 .exb-rows > div { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 1rem; align-items: center; }
 .exb-rows dt { padding: 0.2rem 0.5rem; border-radius: 10px; background: #f7e463; font-size: 0.95rem; font-weight: 700; color: #111; text-align: center; }
