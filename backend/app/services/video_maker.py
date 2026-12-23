@@ -40,6 +40,7 @@ log = logging.getLogger("app.video_maker")
 ACTIVE = ("base", "submit", "wait", "fetch")
 LEASE = timedelta(minutes=10)      # satu proses mengerjakan satu video. Diam selama ini = boleh diambil alih
 TRACK_STALE = timedelta(minutes=5)
+BEAT = 30.0                        # detik antar tanda pembuat suara masih bekerja
 MAX_WAIT = timedelta(hours=6)
 IDEM_LIFE = timedelta(hours=23)    # HeyGen mengingat Idempotency-Key 24 jam
 POLL = 10.0
@@ -335,6 +336,22 @@ def own_track(db: Session, user: User, vid: uuid.UUID, data: bytes) -> Explainer
     return x
 
 
+def _alive(vid: uuid.UUID, tid: str, stop: threading.Event) -> None:
+    """Tanda bahwa pembuat suara masih bekerja, supaya satu potongan yang lama tidak disangka gagal."""
+    from app.db.session import SessionLocal
+    while not stop.wait(BEAT):
+        try:
+            with SessionLocal() as db:
+                x = _lock(db, vid)
+                now = (x.gen or {}).get("track") if x else None
+                if not now or now["id"] != tid or now["state"] != "making":
+                    return
+                _set(x, track={**now, "at": _now().isoformat()})
+                db.commit()
+        except Exception as e:  # noqa: BLE001 - tanda berikutnya dicoba lagi
+            log.warning("Tanda pembuat suara gagal ditulis: %s", type(e).__name__)
+
+
 def make_track(vid: uuid.UUID) -> None:
     """Latar belakang: satu berkas suara untuk seluruh naskah."""
     from app.db.session import SessionLocal
@@ -356,6 +373,8 @@ def make_track(vid: uuid.UUID) -> None:
             db.commit()
             return True
 
+        stop = threading.Event()
+        threading.Thread(target=_alive, args=(vid, t["id"], stop), daemon=True).start()
         try:
             wave = [np.zeros(int(speech.RATE * LEAD), np.int16)]
             n, engine, moves = 0, None, []
@@ -392,6 +411,8 @@ def make_track(vid: uuid.UUID) -> None:
             log.exception("Suara video %s gagal: %s", vid, type(e).__name__)
             note(state="failed", error="Suara gagal dibuat. Coba lagi.")
             return
+        finally:
+            stop.set()
         if not note(state="ready", key=key, seconds=round(seconds, 2), gestures=moves):
             _remove(key)
 
