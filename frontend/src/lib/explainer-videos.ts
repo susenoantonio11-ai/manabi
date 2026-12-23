@@ -12,8 +12,8 @@ export const BOARD_KINDS = ["opening", "intro", "pattern", "example", "compare",
 const part = z.object({ kind: z.enum(BOARD_KINDS), ref: z.number().nullable(), focus_option: z.number().nullable(), order: z.array(z.number()) });
 const scriptPartSchema = part.extend({ text: z.string(), /** Kalimat yang sama dengan tag nada, gestur, dan jeda (docs/86). Kosong = tanpa tag. */ rich: z.string().optional() });
 const videoSceneSchema = part.extend({ start: z.number(), checked: z.boolean().default(false) });
-export const POINT_ROLES = ["group", "change", "form", "example", "text", "points", "summary"] as const;
-const captionSchema = z.object({ start: z.number(), end: z.number(), text: z.string(), tokens: z.array(token).default([]), big: z.boolean().default(false), /** Catatan dari berkas materi, dibahas dengan kata lain (docs/75). */ note: z.boolean().default(false), /** Tempat poin di papan (docs/78, docs/79). null = hanya diucapkan, tidak ditulis di papan. */ role: z.enum(POINT_ROLES).nullable().default(null), /** Urutan baris di berkas materi. */ n: z.number().nullable().default(null) });
+export const POINT_ROLES = ["meaning", "group", "change", "form", "example", "text", "points", "summary"] as const;
+const captionSchema = z.object({ start: z.number(), end: z.number(), text: z.string(), tokens: z.array(token).default([]), big: z.boolean().default(false), /** Catatan dari berkas materi, dibahas dengan kata lain (docs/75). */ note: z.boolean().default(false), /** Tempat poin di papan (docs/78, docs/79). null = hanya diucapkan, tidak ditulis di papan. */ role: z.enum(POINT_ROLES).nullable().default(null), /** Urutan baris di berkas materi. */ n: z.number().nullable().default(null), /** Ditulis AI (docs/89): said = dibahas di video, added = ditambahkan AI. */ ai: z.enum(["said", "added"]).nullable().default(null) });
 export const MATERIAL_MAX_MB = 50;
 const boardSchema = z.object({
   filename: z.string(),
@@ -29,6 +29,21 @@ const boardSchema = z.object({
   /** Papan baru untuk video yang sudah tayang, menunggu diperiksa dan disimpan. */
   proposal: z.object({ scenes: z.array(videoSceneSchema), captions: z.array(captionSchema) }).nullable(),
 });
+/** AI assistant for smartboard (docs/89). */
+const assistantSchema = z.object({
+  status: z.enum(["wait", "ready", "failed"]),
+  error: z.string().nullable(),
+  request: z.string(),
+  lines: z.number(),
+  /** Baris yang tidak dibahas di video. */
+  added: z.array(z.string()),
+  /** Contoh yang tidak terdengar, jadi tidak ditulis. */
+  skipped: z.array(z.string()),
+  /** Papan baru untuk video yang sudah tayang, menunggu diperiksa dan disimpan. */
+  proposal: z.object({ scenes: z.array(videoSceneSchema), captions: z.array(captionSchema) }).nullable(),
+  undo: z.boolean(),
+});
+export type BoardAssistant = z.infer<typeof assistantSchema>;
 export type BoardMaterial = z.infer<typeof boardSchema>;
 export type BoardLine = BoardMaterial["lines"][number];
 export const explainerVideoSchema = z.object({
@@ -102,6 +117,7 @@ export const explainerVideoAdminSchema = explainerVideoSchema.extend({
   maker: makerSchema.nullable(),
   gestures: gesturesSchema.nullable(),
   board: boardSchema.nullable(),
+  assistant: assistantSchema.nullable(),
   status,
   filename: z.string(),
   size_bytes: z.number(),
@@ -196,7 +212,7 @@ export async function uploadBoardMaterial(id: string, file: File, mode: "s3" | "
 
 export async function uploadExplainerVideo(
   file: File,
-  target: { key: string; lang: ExplainLang; material?: ExplainMaterial },
+  target: { key: string; lang: ExplainLang; material?: ExplainMaterial; /** Papannya ditulis AI dari ucapan video. */ assistant: boolean },
   mode: "s3" | "direct",
   onPct: (n: number) => void,
 ): Promise<ExplainerVideoAdmin> {
@@ -208,6 +224,7 @@ export async function uploadExplainerVideo(
   const form = new FormData();
   form.append("key", target.key);
   form.append("lang", target.lang);
+  form.append("assistant", String(target.assistant));
   if (target.material) form.append("material", JSON.stringify(target.material));
   form.append("file", file);
   const res = await fetch("/api/v1/admin/explainer-videos/upload", { method: "POST", body: form, credentials: "same-origin" });

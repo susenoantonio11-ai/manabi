@@ -19,7 +19,7 @@ from app.ai.board_notes import BOARD_NOTES_SYSTEM, BOARD_NOTES_VERSION, BoardNot
 from app.core.config import get_settings
 from app.models import AuditLog, ExplainerVideo, User
 from app.schemas.explainer_video import BoardMaterialOut
-from app.services import audit, board_points, board_sync, material_reader, video_board
+from app.services import audit, board_assistant, board_points, board_sync, material_reader, video_board
 from app.services.document_reader import DocumentReadError
 from app.services.explainer_service import RETRY_CODES, _err
 from app.services.storage import StorageError, get_storage, safe_name
@@ -294,6 +294,8 @@ def apply(db: Session, x: ExplainerVideo, *, fresh: bool = False) -> bool:
     else:
         _set(x, before={"scenes": x.scenes, "captions": x.captions} if fresh or not m.get("before") else m["before"], proposal=None)
         x.scenes, x.captions, x.points = scenes, captions, None
+    if x.board_ai and not board_assistant.waiting(x):  # berkas materi yang dipilih terakhir menggantikan papan dari AI
+        x.board_ai = None
     _set(x, rules=board_sync.VERSION, lines=report, ai="wait" if any(r["state"] == "missing" for r in report) else "done")
     return True
 
@@ -315,7 +317,7 @@ def outdated(db: Session) -> list[uuid.UUID]:
     from app.services import explainer_video as ev
     V = ExplainerVideo
     m = V.board_material
-    rows = db.scalars(select(V).where(V.status.in_(DONE), V.fixes == [], m["status"].astext == "ready",
+    rows = db.scalars(select(V).where(V.status.in_(DONE), V.fixes == [], V.board_ai.is_(None), m["status"].astext == "ready",
                                       or_(m["rules"].astext.is_(None), m["rules"].astext != str(board_sync.VERSION))).with_for_update(skip_locked=True)).all()
     for x in rows:
         if x.status == "approved" or _edited(db, x) or not apply(db, x):
@@ -406,6 +408,7 @@ def settle(vid: uuid.UUID) -> None:
     from app.services import explainer_video as ev
     ev.fill_later(vid)
     notes_later(vid)
+    board_assistant.later(vid)
     board_points.later(vid)
     ev.closing_later(vid)
 

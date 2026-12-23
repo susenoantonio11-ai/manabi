@@ -5788,6 +5788,39 @@
         "handNote": "Gesture tags have no effect here, because movement is taken as is from the base video. Choose HeyGen avatar to use gesture tags.",
         "avatarModeTitle": "Avatar engine",
         "needAvatar": "Choose a HeyGen avatar first."
+      },
+      "assistant": {
+        "title": "AI assistant for smartboard",
+        "choice": "Who writes the board?",
+        "byFile": "Match with a material file",
+        "uploadHint": "Just upload the video, no material file needed. AI listens to Sensei and writes the board: title and meaning, usage, form, verb changes, examples, and key points. Greetings and small talk are not written.",
+        "uploaded": "Video sent. AI writes the board automatically once Sensei's speech has been read.",
+        "hint": "AI writes the board from the speech in the video: title and meaning, usage, form, verb changes, examples, and key points. Greetings and small talk are not written. The video and its sound do not change.",
+        "status": {
+          "wait": "AI writing",
+          "ready": "Done",
+          "failed": "Not finished"
+        },
+        "writing": "AI is writing the board from the speech",
+        "waitVideo": "AI writes the board after the video has been processed.",
+        "summary": "AI wrote {n} lines on the board. Check them before approving.",
+        "proposal": "The current board has not changed. The AI version is open in the preview. Check it, then save.",
+        "addedTitle": "Not covered in the video, added by AI ({n})",
+        "added": "Added by AI",
+        "skippedTitle": "Examples not heard, so not written ({n})",
+        "request": "Request for the board (optional)",
+        "requestPlaceholder": "For example: write the changes for groups 1, 2, and 3, and only three examples",
+        "saveFirst": "Save or undo your board changes first, so the AI does not overwrite them.",
+        "write": "Write the board with AI",
+        "again": "Rewrite with AI",
+        "undo": "Restore the previous board",
+        "discard": "Discard the AI version",
+        "undoSure": "Sure? Press once more",
+        "undone": "The board is back to how it was before AI wrote it.",
+        "line": {
+          "said": "Written by AI from this speech",
+          "added": "Added by AI, not covered in the video"
+        }
       }
     },
     "program": "Program",

@@ -47,7 +47,7 @@ _PURPOSE_GROUP = {
     "enrich": "learning", "assist": "learning", "grammar_assist": "learning", "kanji": "learning",
     "collect": "learning", "vocab_translate": "learning", "kanji_translate": "learning",
     "reader_translate": "learning", "reader_explain": "learning", "kanji_origin": "learning",
-    "explainer": "learning", "board_notes": "learning", "board_points": "learning",
+    "explainer": "learning", "board_notes": "learning", "board_points": "learning", "board_assistant": "learning",
     "lesson_topic": "learning", "video_script": "learning", "script_style": "learning",
 }
 _models_cache: tuple[float, str, list[str]] | None = None

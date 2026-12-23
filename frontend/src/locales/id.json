@@ -5788,6 +5788,39 @@
         "handNote": "Tag gestur di naskah tidak berpengaruh di sini, karena gerakannya diambil apa adanya dari video dasar. Pilih Avatar HeyGen untuk memakai tag gestur.",
         "avatarModeTitle": "Mesin avatar",
         "needAvatar": "Pilih dulu avatar HeyGen."
+      },
+      "assistant": {
+        "title": "AI assistant for smartboard",
+        "choice": "Siapa yang menulis papan?",
+        "byFile": "Cocokkan dengan berkas materi",
+        "uploadHint": "Cukup unggah videonya, tanpa berkas materi. AI mendengarkan ucapan Sensei lalu menulis papan: judul dan artinya, kegunaan, bentuk, perubahan kata kerja, contoh, dan poin penting. Sapaan dan interaksi tidak ditulis.",
+        "uploaded": "Video terkirim. AI menulis papannya otomatis setelah ucapan Sensei terbaca.",
+        "hint": "AI menulis papan dari ucapan video: judul dan artinya, kegunaan, bentuk, perubahan kata kerja, contoh, dan poin penting. Sapaan dan interaksi tidak ditulis. Video dan suaranya tidak berubah.",
+        "status": {
+          "wait": "AI menulis",
+          "ready": "Selesai",
+          "failed": "Belum berhasil"
+        },
+        "writing": "AI sedang menulis papan dari ucapan video",
+        "waitVideo": "Papan ditulis AI setelah video selesai diproses.",
+        "summary": "AI menulis {n} baris di papan. Periksa isinya sebelum disetujui.",
+        "proposal": "Papan yang sekarang belum diubah. Tulisan AI sudah terbuka di pratinjau. Periksa, lalu tekan simpan.",
+        "addedTitle": "Tidak dibahas di video, ditambahkan AI ({n})",
+        "added": "Ditambahkan AI",
+        "skippedTitle": "Contoh yang tidak terdengar, jadi tidak ditulis ({n})",
+        "request": "Permintaan untuk isi papan (opsional)",
+        "requestPlaceholder": "Misalnya: tulis perubahan kelompok 1, 2, dan 3, dan cukup tiga contoh",
+        "saveFirst": "Simpan atau batalkan dulu perubahan papan Anda, supaya tidak tertimpa tulisan AI.",
+        "write": "Tulis papan dengan AI",
+        "again": "Tulis ulang dengan AI",
+        "undo": "Kembalikan papan sebelumnya",
+        "discard": "Buang usulan AI",
+        "undoSure": "Yakin? Tekan sekali lagi",
+        "undone": "Papan dikembalikan seperti sebelum ditulis AI.",
+        "line": {
+          "said": "Ditulis AI dari ucapan ini",
+          "added": "Ditambahkan AI, tidak dibahas di video"
+        }
       }
     },
     "program": "Program",

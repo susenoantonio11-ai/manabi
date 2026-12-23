@@ -16,8 +16,9 @@ from app.core.rate_limit import limiter
 from app.models.enums import UserRole
 from app.schemas.explainer import KEY_RE, MaterialIn
 from app.schemas.explainer_video import (
-    AvatarsOut, BaseOut, BoardMaterialIn, DoneIn, DraftIn, FailedIn, FixIn, GesturesDoneIn, Lang, MakeIn, MakeMode, PriceOut, ProgressIn, RunIn, ScriptIn, StyleIn, TrackIn, VideoAdminOut, VideoIn, VideoItem, VideoOut, VideoPatch, VideoUrl, VoiceIn, VoicesOut, WriteIn,
+    AvatarsOut, BaseOut, BoardAiIn, BoardMaterialIn, DoneIn, DraftIn, FailedIn, FixIn, GesturesDoneIn, Lang, MakeIn, MakeMode, PriceOut, ProgressIn, RunIn, ScriptIn, StyleIn, TrackIn, VideoAdminOut, VideoIn, VideoItem, VideoOut, VideoPatch, VideoUrl, VoiceIn, VoicesOut, WriteIn,
 )
+from app.services import board_assistant
 from app.services import board_material as board
 from app.services import board_points
 from app.services import explainer_video as svc
@@ -66,7 +67,7 @@ def list_videos(admin: AdminUser, db: DbSession, background: BackgroundTasks, ke
 @admin_router.post("", response_model=VideoAdminOut, status_code=status.HTTP_202_ACCEPTED)
 @limiter.limit("20/minute")
 def register(request: Request, body: VideoIn, admin: AdminUser, db: DbSession):
-    x = svc.register(db, admin, body.key, body.lang, body.material, body.pathname, body.filename)
+    x = svc.register(db, admin, body.key, body.lang, body.material, body.pathname, body.filename, body.assistant)
     db.commit()
     svc.dispatch(db, x)
     return svc.admin_out(db, admin, x)
@@ -187,23 +188,25 @@ def make(request: Request, vid: uuid.UUID, body: MakeIn, admin: AdminUser, db: D
 
 @admin_router.post("/upload", response_model=VideoAdminOut, status_code=status.HTTP_202_ACCEPTED)
 async def upload_local(admin: AdminUser, db: DbSession, file: UploadFile = File(...), key: str = Form(pattern=KEY_RE),
-                       lang: Lang = Form(...), material: str | None = Form(default=None, max_length=60000)):
+                       lang: Lang = Form(...), material: str | None = Form(default=None, max_length=60000), assistant: bool = Form(default=False)):
     """HANYA development. Di produksi browser mengunggah langsung ke object storage."""
     if get_settings().resolved_storage_backend != "local":
         raise HTTPException(400, {"code": "use_blob_upload", "message": "Di server ini video diunggah langsung ke object storage"})
     data = await file.read(VIDEO_MAX_MB * 1024 * 1024 + 1)
     if len(data) > VIDEO_MAX_MB * 1024 * 1024:
         raise HTTPException(413, {"code": "file_too_large", "message": f"Ukuran video maksimal {VIDEO_MAX_MB} MB"})
-    x = svc.register_local(db, admin, key, lang, MaterialIn.model_validate_json(material) if material else None, file.filename or "video.mp4", data)
+    x = svc.register_local(db, admin, key, lang, MaterialIn.model_validate_json(material) if material else None, file.filename or "video.mp4", data, assistant)
     db.commit()
     return svc.admin_out(db, admin, x)
 
 
 @admin_router.get("/{vid}", response_model=VideoAdminOut)
-def get_video(vid: uuid.UUID, admin: AdminUser, db: DbSession):
+def get_video(vid: uuid.UUID, background: BackgroundTasks, admin: AdminUser, db: DbSession):
     x = svc.get(db, vid)
     svc.ensure(db, x)
     board.ensure(db, x)
+    if board_assistant.todo(db, x):
+        background.add_task(board_assistant.settle, vid)
     return svc.admin_out(db, admin, x)
 
 
@@ -313,6 +316,25 @@ def detach_board_material(vid: uuid.UUID, background: BackgroundTasks, admin: Ad
     return svc.admin_out(db, admin, x)
 
 
+@admin_router.post("/{vid}/assistant", response_model=VideoAdminOut, status_code=status.HTTP_202_ACCEPTED)
+@limiter.limit("20/minute")
+def write_board(request: Request, vid: uuid.UUID, body: BoardAiIn, background: BackgroundTasks, admin: AdminUser, db: DbSession):
+    """AI assistant for smartboard (docs/89): papan ditulis AI dari ucapan video. Video tayang hanya mendapat usulan."""
+    x = board_assistant.start(db, admin, vid, body.request)
+    db.commit()
+    background.add_task(board_assistant.settle, vid)  # video yang belum selesai diproses dikerjakan setelah ucapannya terbaca
+    return svc.admin_out(db, admin, x)
+
+
+@admin_router.delete("/{vid}/assistant", response_model=VideoAdminOut)
+def undo_board(vid: uuid.UUID, background: BackgroundTasks, admin: AdminUser, db: DbSession):
+    """Kembalikan papan sebelum ditulis AI, atau buang usulannya."""
+    x = board_assistant.undo(db, admin, vid)
+    db.commit()
+    background.add_task(board_points.later, vid)
+    return svc.admin_out(db, admin, x)
+
+
 @admin_router.post("/voice")
 @limiter.limit("60/minute")
 def preview_voice(request: Request, body: VoiceIn, admin: AdminUser):
@@ -410,7 +432,8 @@ def board_page(vid: uuid.UUID, body: OcrPageIn, background: BackgroundTasks, db:
 
 
 @internal_router.post("/board/{vid}/failed")
-def board_failed(vid: uuid.UUID, body: OcrFailedIn, db: DbSession):
+def board_failed(vid: uuid.UUID, body: OcrFailedIn, background: BackgroundTasks, db: DbSession):
     board.ocr_failed(db, vid, body.run, body.message)
     db.commit()
+    background.add_task(board.settle, vid)
     return {"ok": True}

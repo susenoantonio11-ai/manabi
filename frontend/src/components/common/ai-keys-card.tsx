@@ -74,6 +74,7 @@ const PURPOSE: Record<string, string> = {
   kanji_origin: "Kanji Learning: terjemahan asal-usul kanji",
   board_notes: "Smart Classroom: mencocokkan berkas materi dengan ucapan video",
   board_points: "Smart Classroom: memilih poin papan dari ucapan video",
+  board_assistant: "Smart Classroom: AI assistant for smartboard",
   explainer: "Smart Classroom: naskah video pembahasan",
   video_script: "Smart Classroom: naskah video Sensei otomatis",
 };

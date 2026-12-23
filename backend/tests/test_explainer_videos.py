@@ -96,10 +96,10 @@ def worker(monkeypatch):
     return jobs
 
 
-def _upload(client, key, lang="ja"):
+def _upload(client, key, lang="ja", **extra):
     form = client.post("/api/v1/uploads/presign", json={"scope": "media", "filename": "解説.mp4", "size_bytes": len(MP4)}).json()
     assert _browser_upload(form, "a.mp4", MP4).status_code < 300
-    return client.post(ADMIN, json={"key": key, "lang": lang, "pathname": form["key"], "filename": "解説.mp4"})
+    return client.post(ADMIN, json={"key": key, "lang": lang, "pathname": form["key"], "filename": "解説.mp4", **extra})
 
 
 def _process(client, job, segments=SEGMENTS, keyed=True, look=svc.LOOK):

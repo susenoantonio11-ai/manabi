@@ -18,7 +18,7 @@ from app.models import ExplainerVideo, LessonExplainer, User
 from app.models.enums import MediaKind, VerificationStatus
 from app.schemas.explainer import Issue, MaterialIn
 from app.schemas.explainer_video import DoneIn, FixIn, Match, ScriptIn, VideoAdminOut, VideoItem, VideoOut, VideoPatch
-from app.services import audit, board_material, board_points, gestures, lesson_pattern, media_service, script_marks, speech, tts, video_board, video_maker
+from app.services import audit, board_assistant, board_material, board_points, gestures, lesson_pattern, media_service, script_marks, speech, tts, video_board, video_maker
 from app.services.explainer_frame import CLOSING, FIXED, fixed, framed
 from app.services.explainer_service import AI_WRITTEN, MAX_SECONDS, _clean, _err, _hash, _keys_match, _stale, _tok, build_source
 from app.services.storage import StorageError, get_storage, media_prefix, safe_name
@@ -129,7 +129,7 @@ def save_script(db: Session, user: User, vid: uuid.UUID, body: ScriptIn) -> Expl
 
 # ------------------------------------------------------------------ unggah dan proses
 
-def _create(db: Session, user: User, key: str, lang: str, material: MaterialIn | None, filename: str, **file) -> ExplainerVideo:
+def _create(db: Session, user: User, key: str, lang: str, material: MaterialIn | None, filename: str, *, assistant: bool, **file) -> ExplainerVideo:
     source = build_source(db, user, key, material, allow_empty=True)
     x = _draft(db, key, lang)  # naskah yang sudah ditulis menjadi milik video ini
     if x is None:
@@ -138,6 +138,9 @@ def _create(db: Session, user: User, key: str, lang: str, material: MaterialIn |
     for k in video_maker.files(x):  # suara untuk pembuatan otomatis tidak dipakai: videonya diunggah sendiri
         _remove(get_settings().resolved_storage_backend, k)
     x.gen = None
+    x.board_ai = None
+    if assistant:
+        board_assistant.request(x, user)
     for k, v in {"title": source["title"], "status": "processing", "source": source, "source_hash": _hash(source), "filename": filename[:255], **file}.items():
         setattr(x, k, v)
     db.flush()
@@ -145,22 +148,22 @@ def _create(db: Session, user: User, key: str, lang: str, material: MaterialIn |
     return x
 
 
-def register(db: Session, user: User, key: str, lang: str, material: MaterialIn | None, pathname: str, filename: str) -> ExplainerVideo:
+def register(db: Session, user: User, key: str, lang: str, material: MaterialIn | None, pathname: str, filename: str, assistant: bool = False) -> ExplainerVideo:
     if media_service.classify(filename)[0] != MediaKind.VIDEO:
         raise _err(415, "unsupported_media", "Unggah file video: mp4, mov, atau webm")
     if db.scalar(select(ExplainerVideo.id).where(ExplainerVideo.original_key == pathname)) is not None:
         raise _err(409, "already_registered", "File ini sudah terdaftar")
     backend, _, mime, size = media_service.verified_upload(db, user, pathname, filename)
-    return _create(db, user, key, lang, material, filename, storage_backend=backend, original_key=pathname, mime_type=mime, size_bytes=size)
+    return _create(db, user, key, lang, material, filename, assistant=assistant, storage_backend=backend, original_key=pathname, mime_type=mime, size_bytes=size)
 
 
-def register_local(db: Session, user: User, key: str, lang: str, material: MaterialIn | None, filename: str, data: bytes) -> ExplainerVideo:
+def register_local(db: Session, user: User, key: str, lang: str, material: MaterialIn | None, filename: str, data: bytes, assistant: bool = False) -> ExplainerVideo:
     """Hanya development (storage lokal)."""
     kind, mime = media_service.classify(filename)
     if kind != MediaKind.VIDEO or not media_service.sniff_ok(data, mime):
         raise _err(415, "unsupported_media", "Unggah file video: mp4, mov, atau webm")
     stored = get_storage("local").put(user.id, safe_name(filename), data, prefix=media_prefix(user.id))
-    return _create(db, user, key, lang, material, filename, storage_backend="local", original_key=stored, mime_type=mime, size_bytes=len(data))
+    return _create(db, user, key, lang, material, filename, assistant=assistant, storage_backend="local", original_key=stored, mime_type=mime, size_bytes=len(data))
 
 
 def dispatch(db: Session, x: ExplainerVideo, low: bool = False) -> None:
@@ -496,6 +499,7 @@ def finish(db: Session, x: ExplainerVideo, body: DoneIn) -> None:
     x.status, x.progress, x.error = "review", 100, None
     x.points = None  # settle() memilih poinnya setelah materi dibaca
     board_material.apply(db, x, fresh=True)
+    board_assistant.again(x)
     if old and old != key:
         _remove(x.storage_backend, old)
 
@@ -552,6 +556,7 @@ def _captions(items: list[dict], x: ExplainerVideo) -> list[dict]:
                         "tokens": _board_tok(text, c.get("role")) if video_board.japanese(text) else [],
                         **({"note": True} if c.get("note") else {}),
                         **({"role": c["role"], "n": c.get("n")} if c.get("role") else {}),
+                        **({"ai": c["ai"]} if c.get("note") and c.get("ai") else {}),
                         "big": not c.get("note") and video_board.japanese(text) and any(video_board.same(e, video_board.norm(text)) >= 0.75 for e in examples)})
     return out
 
@@ -611,6 +616,11 @@ def check(x: ExplainerVideo, match: list[Match] | None = None) -> list[Issue]:
         add("warn", None, "Salam penutup terdengar terulang atau tersendat. Versi perbaikannya dibuat otomatis dan muncul di daftar video, atau tekan Perbaiki salam penutup.")
     if board_material.reading(x):
         add("warn", None, "Berkas materi masih dibaca. Papan disusun ulang setelah selesai.")
+    if board_assistant.waiting(x):
+        add("warn", None, "AI masih menulis papan video ini. Tunggu sampai selesai sebelum menyetujui.")
+    if any(c.get("ai") for c in x.captions):
+        added = sum(c.get("ai") == "added" for c in x.captions)
+        add("warn", None, "Papan ini ditulis AI. Periksa isinya sebelum disetujui." + (f" {added} baris tidak dibahas di video dan ditambahkan AI." if added else ""))
     if s.get("ai_written") and not x.board_material:
         add("warn", None, AI_WRITTEN)
     add("warn", None, "Putar videonya sampai selesai sebelum menyetujui.")
@@ -633,7 +643,7 @@ def admin_out(db: Session, user: User, x: ExplainerVideo) -> VideoAdminOut:
     ready = x.status in ("review", "approved", "rejected")
     match = compare(x) if ready else []
     g = lesson_pattern.draft_of(db, x.target_key)
-    return VideoAdminOut(board=board_material.out(x), maker=video_maker.out(x), gestures=gestures.out(x), material=None if g is None else "auto" if g.meaning_id else "empty", material_program="jft" if g is not None and g.in_jft else "jlpt",
+    return VideoAdminOut(board=board_material.out(x), assistant=board_assistant.out(x), maker=video_maker.out(x), gestures=gestures.out(x), material=None if g is None else "auto" if g.meaning_id else "empty", material_program="jft" if g is not None and g.in_jft else "jlpt",
                          **_out(x).model_dump(), status=x.status, filename=x.filename, size_bytes=x.size_bytes, progress=x.progress, ahead=ahead(db, x), error=x.error,
                          issues=check(x, match) if ready else [], script=_greeted(x.script) if x.status == "draft" else x.script, heard=x.heard, match=match,
                          stale=ready and _stale(db, user, x), refreshing=x.redo_at is not None, version=x.run, parent_id=x.parent_id, fixes=x.fixes, created_at=x.created_at)
@@ -666,6 +676,8 @@ def update(db: Session, user: User, vid: uuid.UUID, body: VideoPatch) -> Explain
     x.points = "admin"
     if x.board_material and x.board_material["proposal"]:
         x.board_material = {**x.board_material, "proposal": None}
+    if x.board_ai and (x.board_ai["proposal"] or x.board_ai["status"] == "failed"):
+        x.board_ai = {**x.board_ai, "proposal": None, "status": "ready"} if x.board_ai["proposal"] else None
     audit.record(db, "explainer_video.edit", user.id, "explainer_video", str(x.id))
     if x.status == "approved":
         _validate(db, x)
