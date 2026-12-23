@@ -4938,6 +4938,31 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .exm-do { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.4rem; }
 @media (max-width: 640px) { .exm-lines li { grid-template-columns: minmax(0, 1fr); gap: 0.4rem; } .exm-do { justify-content: flex-start; } }
 .exv-gap { margin-top: 0.6rem; }
+/* Membuat video Sensei dari MANABI (docs/82) */
+.exm-ways { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin-bottom: 0.75rem; }
+.exm-ways button { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; min-height: 2.6rem; padding: 0.4rem 0.6rem; border: 1px solid var(--mcl-line); border-radius: 10px; background: var(--mcl-paper); font-size: 0.85rem; font-weight: 600; line-height: 1.3; }
+.exm-ways button.is-active { border-color: var(--mcl-red); box-shadow: inset 0 -3px 0 var(--mcl-red); font-weight: 700; }
+.exm { display: grid; gap: 1rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--mcl-line); }
+.exm-title { display: flex; align-items: center; gap: 0.5rem; margin: 0; font-size: 1rem; font-weight: 700; }
+.exm-step { display: grid; gap: 0.6rem; min-width: 0; padding: 1rem; border: 1px solid var(--mcl-line); border-radius: 12px; }
+.exm-step h5 { display: flex; align-items: center; gap: 0.6rem; margin: 0; font-size: 0.92rem; font-weight: 700; }
+.exm-step .mam-hint, .exm-step .exs-actions, .exm-step .mam-error { margin: 0; }
+.exm-step audio { width: 100%; }
+.exm-bases { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 1rem; max-height: 32rem; overflow-y: auto; }
+.exm-base { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 0.6rem; padding: 0.75rem; border: 1px solid var(--mcl-line); border-radius: 12px; }
+.exm-base.is-active { border-color: var(--mcl-red); box-shadow: inset 0 0 0 1px var(--mcl-red); }
+.exm-pick { display: flex; align-items: center; gap: 0.5rem; font-size: 0.88rem; cursor: pointer; }
+.exm-pick input { accent-color: var(--mcl-red); }
+.exm-pick b { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.exm-base video { width: 100%; aspect-ratio: 16 / 9; border-radius: 8px; background: #f3f3f1; object-fit: contain; }
+.exm-range { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+.exm-time { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 0.35rem; font-size: 0.8rem; }
+.exm-time label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
+.exm-time .exv-time { width: 100%; min-width: 0; box-sizing: border-box; height: 2.4rem; padding: 0 0.6rem; border: 1px solid var(--mcl-line); border-radius: 9px; background: var(--mcl-paper); }
+.exm-time .mam-btn { width: 100%; min-width: 0; height: 2.2rem; padding: 0 0.4rem; font-size: 0.76rem; }
+.exm-cost { margin: 0; font-size: 0.9rem; line-height: 1.6; }
+.exm-cost b { font-size: 1.2rem; }
+.exm-cost small { display: block; font-size: 0.76rem; }
 .exn { gap: 0.6rem; padding: 0.75rem; border: 1px dashed var(--mcl-line); border-radius: 10px; }
 .exn .mam-hint, .exn .exs-actions { margin: 0; }
 .exn .dk-btn { margin-top: 0; }

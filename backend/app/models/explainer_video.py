@@ -54,6 +54,7 @@ class ExplainerVideo(TimestampMixin, Base):
     board_material: Mapped[dict | None] = mapped_column(JSONB, comment="Berkas materi papan dan hasil pencocokannya (docs/75)")
     points: Mapped[str | None] = mapped_column(sa.String(8), comment="Pemilihan poin papan: kosong, wait, done, off, admin (docs/79)")
     gestures: Mapped[dict | None] = mapped_column(JSONB, comment="Kode gestur dan ekspresi per detik (docs/83)")
+    gen: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True), comment="Pembuatan video dari MANABI lewat HeyGen (docs/82), kosong = diunggah")
     created_by: Mapped[uuid.UUID | None] = mapped_column(sa.ForeignKey("users.id", ondelete="SET NULL"))
     reviewed_by: Mapped[uuid.UUID | None] = mapped_column(sa.ForeignKey("users.id", ondelete="SET NULL"))
     reviewed_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))

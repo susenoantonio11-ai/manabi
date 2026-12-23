@@ -1,0 +1,307 @@
+"""Membuat video Sensei dari MANABI lewat HeyGen (docs/82): naskah AI, suara, biaya, video dasar, HeyGen, sampai tinjauan.
+HeyGen diganti server tiruan, jadi tidak ada saldo yang terpakai."""
+import io
+import shutil
+import uuid
+
+import httpx
+import numpy as np
+import pytest
+import soundfile as sf
+from pydantic import SecretStr
+
+from app.ai.providers import get_provider
+from app.core.config import get_settings
+from app.models import ExplainerVideo
+from app.services import ai_keys, speech, video_maker
+from app.services import explainer_video as svc
+from app.services.storage import get_storage
+from tests.conftest import register, register_admin
+from tests.fake_heygen import KEY, FakeHeyGen
+from tests.test_explainer_videos import ADMIN, INTERNAL, MP4, SEGMENTS, STUDENT, W, _process, _upload, worker  # noqa: F401
+from tests.test_explainers import _seed, mock_ai  # noqa: F401
+from tests.test_s3_storage import _browser_upload, _keys, s3, s3_server  # noqa: F401
+
+KEYS = "/api/v1/admin/ai-keys/heygen"
+
+
+@pytest.fixture
+def fake(monkeypatch):
+    f = FakeHeyGen()
+    monkeypatch.setattr(get_settings(), "heygen_base_url", f.url)
+    monkeypatch.setattr(video_maker, "POLL", 0.0)
+    monkeypatch.setattr(video_maker, "kick", lambda vid: None)  # dijalankan langsung oleh test
+    monkeypatch.setattr(video_maker.time, "sleep", lambda s: None)
+    ai_keys.invalidate()
+    yield f
+    f.server.shutdown()
+    ai_keys.invalidate()
+
+
+@pytest.fixture
+def voice(monkeypatch):
+    """Mesin suara tiruan: 0,1 detik per huruf."""
+    said = []
+
+    def render(text, lang, voice="male", **_):
+        said.append((lang, text))
+        buf = io.BytesIO()
+        sf.write(buf, np.full(int(speech.RATE * 0.1 * len(text)), 0.1, "float32"), speech.RATE, format="WAV")
+        return buf.getvalue()
+    monkeypatch.setattr(speech, "render", render)
+    monkeypatch.setattr(speech, "languages", lambda: ["ja", "id", "en"])
+    return said
+
+
+def _key(client):
+    r = client.put(KEYS, json={"api_key": KEY})
+    assert r.status_code == 200, r.text
+    return r
+
+
+def _base(client, key, worker):  # noqa: F811
+    """Video HeyGen lama yang diunggah, dipakai sebagai video dasar."""
+    x = _upload(client, key).json()
+    assert _process(client, worker[-1]).status_code == 200
+    return x["id"]
+
+
+def _script(client, key, lang="ja"):
+    x = client.post(f"{ADMIN}/draft", json={"key": key, "lang": lang}).json()
+    r = client.post(f"{ADMIN}/{x['id']}/write", json={"request": "santai", "seconds": 60})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def _ready(client, key):
+    x = _script(client, key)
+    assert client.post(f"{ADMIN}/{x['id']}/track").status_code == 202
+    x = client.get(f"{ADMIN}/{x['id']}").json()
+    assert x["maker"]["track"]["state"] == "ready", x["maker"]
+    return x
+
+
+def _make(client, x, base, **extra):
+    return client.post(f"{ADMIN}/{x['id']}/make", json={"base_id": base, "start": 2, "end": 60, "mode": "speed", "track": x["maker"]["track"]["id"], **extra})
+
+
+def _worker_base(client, job):
+    """AI Worker menyiapkan video dasar."""
+    info = client.post(f"{INTERNAL}/{job['job_id']}/start", json={"run": job["run"]}, headers=W).json()
+    assert "make_base" in info, info
+    assert info["make_base"]["start"] == 2 and info["make_base"]["end"] == 60 and info["make_base"]["seconds"] > 1
+    assert _browser_upload(info["upload"], "dasar.mp4", MP4 + b"dasar").status_code < 300
+    r = client.post(f"{INTERNAL}/{job['job_id']}/done", headers=W, json={"run": job["run"], "width": 1920, "height": 1080, "duration": 30, "segments": []})
+    assert r.status_code == 200, r.text
+
+
+@pytest.fixture
+def ready(client, db, s3, worker, fake, voice, mock_ai):  # noqa: F811
+    gid, _ = _seed(db)
+    register_admin(client)
+    key = f"grammar:{gid}"
+    base = _base(client, key, worker)
+    _key(client)
+    return client, db, key, base, worker, fake, s3
+
+
+def test_key_is_checked_encrypted_and_hidden(client, db, fake):
+    register_admin(client)
+    assert client.get(KEYS).json()["configured"] is False
+    bad = client.put(KEYS, json={"api_key": "x" * 40})
+    assert bad.status_code == 422 and "ditolak" in bad.text and "x" * 40 not in bad.text
+    r = _key(client)
+    assert r.json() == {**r.json(), "configured": True, "last4": KEY[-4:], "balance": "$12.50"} and KEY not in r.text
+    from app.models import AppSecret
+    assert KEY not in db.get(AppSecret, "ai.heygen_api_key").ciphertext
+    assert [k["provider"] for k in client.get("/api/v1/admin/ai-keys").json()["keys"]] == ["gemini", "anthropic", "openai"]
+    assert client.delete(KEYS).json()["configured"] is False
+    register(client, email="siswa@example.com")
+    for call in (client.get(KEYS), client.put(KEYS, json={"api_key": KEY}), client.get(f"{ADMIN}/bases"), client.post(f"{ADMIN}/{uuid.uuid4()}/track")):
+        assert call.status_code == 403
+
+
+def test_whole_flow_until_student(ready):
+    client, db, key, base, worker, fake, s3 = ready  # noqa: F811
+    x = _ready(client, key)
+    assert [p["kind"] for p in x["script"]] == ["opening", "intro", "pattern", "example", "summary", "closing"]
+    assert not [c for c in fake.calls if c[0] in ("POST /v3/assets", "POST /v3/lipsyncs")]  # belum memakai saldo
+    assert httpx.get(client.get(f"{ADMIN}/{x['id']}/track-url").json()["url"]).headers["content-type"] == "audio/mpeg"
+    listed = client.get(f"{ADMIN}/bases").json()
+    assert [b["id"] for b in listed] == [base] and httpx.get(listed[0]["url"]).content == MP4
+    p = client.get(f"{ADMIN}/{x['id']}/price", params={"mode": "precision"}).json()
+    assert p["key_ready"] and p["official"] and p["unit"] == "usd" and p["balance"] == "$12.50" and p["cost"] == pytest.approx(p["seconds"] / 60 * 1.74, abs=0.02)
+
+    r = _make(client, x, base)
+    assert r.status_code == 202, r.text
+    assert r.json()["status"] == "processing" and r.json()["maker"]["state"] == "base" and worker[-1]["job_id"] == x["id"]
+    assert _make(client, x, base).status_code == 409  # tombol tertekan dua kali
+    assert client.delete(f"{ADMIN}/{base}").status_code == 409  # video dasarnya sedang dipakai
+    _worker_base(client, worker[-1])
+    assert client.get(f"{ADMIN}/{x['id']}").json()["maker"]["state"] == "submit"
+    assert client.delete(f"{ADMIN}/{x['id']}").status_code == 409  # jangan membuang yang sedang dibuat
+    video_maker.run(uuid.UUID(x["id"]))
+    assert len(fake.jobs) == 1 and next(iter(fake.jobs.values()))["body"]["mode"] == "speed"
+    y = client.get(f"{ADMIN}/{x['id']}").json()
+    assert y["maker"]["state"] == "done" and y["status"] == "processing" and y["maker"]["base"]["id"] == base
+    row = db.get(ExplainerVideo, uuid.UUID(x["id"]))
+    assert get_storage("s3").get(row.original_key) == MP4 + b"dasar"
+    assert not [k for k in _keys(s3) if "suara-" in k]  # berkas sementara dibersihkan
+
+    # Selanjutnya sama dengan video yang diunggah
+    job = worker[-1]
+    info = client.post(f"{INTERNAL}/{job['job_id']}/start", json={"run": job["run"]}, headers=W).json()
+    assert "make_base" not in info and _browser_upload(info["upload"], "f.mp4", MP4).status_code < 300
+    said = [{"start": 3.0 * i, "end": 3.0 * i + 2.5, "text": p["text"]} for i, p in enumerate(x["script"])]
+    assert client.post(f"{INTERNAL}/{job['job_id']}/done", headers=W, json={"run": job["run"], "width": 960, "height": 960, "duration": 20, "keyed": True, "segments": said, "look": svc.LOOK}).status_code == 200
+    y = client.get(f"{ADMIN}/{x['id']}").json()
+    assert y["status"] == "review" and all(m["score"] >= 90 for m in y["match"]) and [s["kind"] for s in y["scenes"]] == [p["kind"] for p in x["script"]]
+    assert y["voice"].startswith("VOICEVOX:") and "Supertonic" not in y["voice"]
+    assert [b["id"] for b in client.get(f"{ADMIN}/bases").json()] == [base]  # hasil buatan tidak menjadi video dasar
+    register(client, email="siswa@example.com")
+    client.post("/api/v1/auth/login", json={"email": "siswa@example.com", "password": "Password123"})
+    assert client.get(STUDENT, params={"key": key}).json() == []  # belum disetujui admin
+
+
+def test_script_change_needs_new_voice_and_is_not_overwritten(ready, voice):
+    client, _, key, base, *_ = ready
+    x = _ready(client, key)
+    again = client.post(f"{ADMIN}/{x['id']}/write", json={})
+    assert again.status_code == 409 and again.json()["error"]["code"] == "script_exists"
+    parts = [{**p, "text": p["text"] + ("もう一度言います。" if p["kind"] == "intro" else "")} for p in x["script"]]
+    y = client.put(f"{ADMIN}/{x['id']}/script", json={"parts": parts}).json()
+    assert y["maker"]["track"] is None
+    assert _make(client, x, base).json()["error"]["code"] == "voice_required"
+    assert client.get(f"{ADMIN}/{x['id']}/price", params={"mode": "speed"}).status_code == 409
+    client.post(f"{ADMIN}/{x['id']}/track")
+    assert _make(client, x, base).json()["error"]["code"] == "voice_changed"  # suara lama yang didengarkan
+    assert client.post(f"{ADMIN}/{x['id']}/write", json={"replace": True}).status_code == 200
+    parts[1]["text"] = ""
+    client.put(f"{ADMIN}/{x['id']}/script", json={"parts": parts})
+    assert client.post(f"{ADMIN}/{x['id']}/track").json()["error"]["code"] == "empty_parts"
+
+
+def _until_submit(ready):
+    client, _, key, base, worker, *_ = ready  # noqa: F811
+    x = _ready(client, key)
+    assert _make(client, x, base).status_code == 202
+    _worker_base(client, worker[-1])
+    return x
+
+
+def test_lost_reply_is_not_paid_twice(ready):
+    client, *_, fake, _ = ready
+    x = _until_submit(ready)
+    fake.lose = 2
+    fake.fail["GET /v3/lipsyncs/id"] = [(500, {}), (429, {"code": "rate_limit_exceeded"})]
+    video_maker.run(uuid.UUID(x["id"]))
+    sent = [i for n, i in fake.calls if n == "POST /v3/lipsyncs"]
+    assert len(sent) == 2 and len(set(sent)) == 1 and len(fake.jobs) == 1
+    assert client.get(f"{ADMIN}/{x['id']}").json()["maker"]["state"] == "done"
+
+
+def test_no_balance_returns_to_script(ready):
+    client, *_, fake, s3 = ready  # noqa: F811
+    x = _until_submit(ready)
+    fake.fail["POST /v3/lipsyncs"] = [(402, {"code": "insufficient_credit", "message": "Insufficient credit"})]
+    video_maker.run(uuid.UUID(x["id"]))
+    y = client.get(f"{ADMIN}/{x['id']}").json()
+    assert y["status"] == "draft" and "Saldo API HeyGen tidak cukup" in y["maker"]["error"] and y["maker"]["track"]["state"] == "ready"
+    assert not fake.jobs and _make(client, y, ready[3]).status_code == 202  # tinggal menekan lagi, suaranya tidak dibuat ulang
+
+
+def test_heygen_failure_returns_to_script(ready):
+    client, *_, fake, _ = ready
+    x = _until_submit(ready)
+    fake.result = "failed"
+    video_maker.run(uuid.UUID(x["id"]))
+    y = client.get(f"{ADMIN}/{x['id']}").json()
+    assert y["status"] == "draft" and "Face not found" in y["maker"]["error"]
+
+
+def test_finished_video_survives_outage(ready, monkeypatch):
+    """Hasil yang sudah ditagih tidak hilang: Proses ulang hanya mengunduhnya lagi."""
+    client, *_, fake, _ = ready
+    x = _until_submit(ready)
+    real = video_maker.heygen.download
+    monkeypatch.setattr(video_maker.heygen, "download", lambda *a: (_ for _ in ()).throw(video_maker.heygen.HeyGenError("putus", temporary=True)))
+    video_maker.run(uuid.UUID(x["id"]))
+    y = client.get(f"{ADMIN}/{x['id']}").json()
+    assert y["status"] == "failed" and "tidak dibuat dua kali" in y["error"] and y["maker"]["state"] == "fetch"
+    monkeypatch.setattr(video_maker.heygen, "download", real)
+    assert client.post(f"{ADMIN}/{x['id']}/retry").json()["status"] == "processing"
+    video_maker.run(uuid.UUID(x["id"]))
+    assert client.get(f"{ADMIN}/{x['id']}").json()["maker"]["state"] == "done" and len(fake.jobs) == 1
+
+
+def test_worker_failure_and_missing_key(ready):
+    client, _, key, base, worker, *_ = ready  # noqa: F811
+    x = _ready(client, key)
+    client.delete(KEYS)
+    assert _make(client, x, base).json()["error"]["code"] == "heygen_key_required"
+    p = client.get(f"{ADMIN}/{x['id']}/price", params={"mode": "speed"}).json()
+    assert p["official"] is False and p["balance"] is None and p["cost"] == pytest.approx(p["seconds"] / 60 * 0.84, abs=0.02)
+    _key(client)
+    assert _make(client, x, base, start=58).status_code == 422
+    assert _make(client, x, base).status_code == 202
+    job = worker[-1]
+    client.post(f"{INTERNAL}/{job['job_id']}/failed", json={"run": job["run"], "message": "Gambar video dasar tidak bisa dibaca"}, headers=W)
+    y = client.get(f"{ADMIN}/{x['id']}").json()
+    assert y["status"] == "draft" and "tidak bisa dibaca" in y["maker"]["error"]
+
+
+def test_only_one_process_works_on_a_video(ready, db):
+    client, *_, fake, _ = ready
+    x = _until_submit(ready)
+    row = db.get(ExplainerVideo, uuid.UUID(x["id"]))
+    video_maker._set(row, lease="lain", lease_at=video_maker._now().isoformat())
+    db.commit()
+    video_maker.run(row.id)
+    assert not fake.jobs
+
+
+def test_upload_still_takes_over_the_script(ready):
+    """Fitur lama: naskah yang sama tetap bisa direkam di HeyGen lalu diunggah."""
+    client, _, key, _, worker, *_ = ready  # noqa: F811
+    x = _ready(client, key)
+    y = _upload(client, key).json()
+    assert y["id"] == x["id"] and y["maker"] is None and _process(client, worker[-1]).status_code == 200
+
+
+def test_mixed_language_voice(voice):
+    assert video_maker._voice_lang("今日のテーマです。", "id") == "ja" and video_maker._voice_lang("Artinya たい, ingin.", "id") == "id"
+    text = "Kalimat pertama. " * 60
+    got = video_maker.pieces(text)
+    assert all(len(p) <= video_maker.CHUNK for p in got) and " ".join(got).split() == text.split()
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="butuh ffmpeg")
+def test_base_loops_forward_and_back(tmp_path):
+    pytest.importorskip("cv2")
+    import subprocess
+
+    import cv2
+
+    from app.worker import sensei_base
+    src = tmp_path / "src.mp4"
+    # Kecerahan naik terus, jadi arah putarnya bisa dibaca dari gambar
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=black:s=320x180:r=25:d=8", "-f", "lavfi", "-i", "sine=d=8", "-vf",
+                    "format=gray,geq=lum='20+N'", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-crf", "10", "-c:a", "aac", str(src)], check=True)
+    out = tmp_path / "o.mp4"
+    seen = []
+    info = sensei_base.build(src, out, tmp_path, 1.0, 7.0, 20.0, 5_000_000, seen.append)
+    assert info["duration"] == pytest.approx(20, abs=0.1) and (info["width"], info["height"]) == (320, 180) and seen == sorted(seen)
+    cap, light = cv2.VideoCapture(str(out)), []
+    while True:
+        ok, f = cap.read()
+        if not ok:
+            break
+        light.append(float(f.mean()))
+    assert len(light) == pytest.approx(500, abs=2)
+    step = np.abs(np.diff(light))
+    assert step.max() < 4, "sambungan melompat"  # satu bingkai berbeda sekitar 1
+    assert light[140] > light[5] + 100 and light[290] < light[140] - 100 and light[440] > light[290] + 100
+
+
+def test_ai_usage_group():
+    assert ai_keys._PURPOSE_GROUP["video_script"] == "learning" and get_provider

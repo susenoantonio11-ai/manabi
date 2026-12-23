@@ -57,6 +57,7 @@ await admin.click("[data-testid=exv-form-save]");
 await admin.waitForSelector("[data-testid=exv-source] b");
 const key = await admin.locator("[data-testid=exs-grammar]").inputValue();
 ok(key.startsWith("grammar:") && await admin.locator("[data-testid=exv-grammar]").inputValue() === key, "pola tersimpan dan terpilih di kedua kartu");
+await admin.click("[data-testid=exv-way-upload]");
 await admin.click("[data-testid=exv-write]");
 await admin.waitForSelector("[data-testid=exv-script]");
 const script = (await admin.locator("[data-testid=exv-script] textarea").evaluateAll((e) => e.map((x) => x.value))).join("");

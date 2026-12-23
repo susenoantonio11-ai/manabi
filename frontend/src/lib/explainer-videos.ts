@@ -43,6 +43,8 @@ export const explainerVideoSchema = z.object({
   height: z.number().nullable(),
   duration: z.number().nullable(),
   keyed: z.boolean(),
+  /** Mesin suara yang wajib disebut bila video memakai suara MANABI. */
+  voice: z.string().nullable(),
 });
 export const explainerVideoListSchema = z.array(explainerVideoSchema);
 const status = z.enum(["draft", "processing", "review", "approved", "rejected", "failed", "archived"]);
@@ -58,7 +60,27 @@ const gesturesSchema = z.object({
   bases: z.array(z.object({ ...span, gestures: z.array(z.enum(GESTURE_CODES)), expression: z.enum(EXPRESSION_CODES) })),
 });
 export type SenseiGestures = z.infer<typeof gesturesSchema>;
+/** Tahap membuat video dari MANABI lewat HeyGen (docs/82). */
+export const MAKING = ["base", "submit", "wait", "fetch"] as const;
+const mode = z.enum(["speed", "precision"]);
+const makerSchema = z.object({
+  state: z.enum(["idle", "base", "submit", "wait", "fetch", "done"]),
+  written: z.boolean(),
+  /** Alasan percobaan terakhir kembali menjadi naskah. */
+  error: z.string().nullable(),
+  track: z.object({ id: z.string(), state: z.enum(["making", "ready", "failed"]), done: z.number(), total: z.number(), seconds: z.number().nullable(), error: z.string().nullable() }).nullable(),
+});
+export const motionBasesSchema = z.array(z.object({ id: z.string(), title: z.string(), lang, duration: z.number(), status, url: z.string(), good: z.tuple([z.number(), z.number()]).nullable() }));
+export const videoPriceSchema = z.object({ mode, seconds: z.number(), cost: z.number(), unit: z.string(), official: z.boolean(), balance: z.string().nullable(), key_ready: z.boolean(), note: z.string().nullable() });
+export type MakeMode = z.infer<typeof mode>;
+export type MotionBase = z.infer<typeof motionBasesSchema>[number];
+export type VideoPrice = z.infer<typeof videoPriceSchema>;
+/** Pilihan gerakan dan mutu, tetap tersimpan selama halaman terbuka walau naskahnya disimpan ulang. */
+export type MakeChoice = { base: string | null; range: { id: string; start: number; end: number } | null; mode: MakeMode };
+/** Sama dengan MIN_BASE di services/video_maker.py. */
+export const MIN_BASE = 5;
 export const explainerVideoAdminSchema = explainerVideoSchema.extend({
+  maker: makerSchema.nullable(),
   gestures: gesturesSchema.nullable(),
   board: boardSchema.nullable(),
   status,
@@ -84,7 +106,7 @@ export const explainerVideoAdminSchema = explainerVideoSchema.extend({
   created_at: z.string(),
 });
 export const explainerVideoItemsSchema = z.array(
-  z.object({ id: z.string(), key: z.string(), kind: z.string(), title: z.string(), lang, status, progress: z.number(), fixed: z.number(), created_at: z.string() }),
+  z.object({ id: z.string(), key: z.string(), kind: z.string(), title: z.string(), lang, status, progress: z.number(), maker: z.enum(MAKING).nullable(), fixed: z.number(), created_at: z.string() }),
 );
 /** Satu kalimat yang diperbaiki tanpa render ulang (docs/70). */
 export type VideoFix = { line: number; action: "voice" | "cut"; text: string; speak: string; start: number; end: number; exact: boolean };
@@ -98,6 +120,8 @@ export type VideoScene = z.infer<typeof videoSceneSchema>;
 export type VideoCaption = z.infer<typeof captionSchema>;
 
 export const videoUrl = (id: string) => api(`/study/explainers/videos/${id}/url`, urlSchema).then((d) => d.url);
+
+export const trackUrl = (id: string) => api(`/admin/explainer-videos/${id}/track-url`, urlSchema).then((d) => d.url);
 
 /** Nomor bagian yang sedang tampil pada detik t. Daftar selalu urut waktu. */
 export const activeAt = (items: { start: number }[], t: number) => Math.max(0, items.findLastIndex((x) => x.start <= t + 0.02));

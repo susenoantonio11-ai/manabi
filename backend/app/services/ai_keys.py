@@ -23,6 +23,7 @@ from app.core.config import get_settings
 log = logging.getLogger("app.ai_keys")
 
 PROVIDERS = ("gemini", "anthropic", "openai")
+SERVICES = ("heygen",)  # layanan berkunci yang bukan penyedia teks, tidak ikut pilihan provider
 PREFERRED = "ai.preferred_provider"  # pilihan admin untuk mode auto (bukan rahasia, tetap disimpan terenkripsi)
 OPENAI_BASE = "ai.openai_base_url"
 OPENAI_MODEL = "ai.openai_model"
@@ -47,7 +48,7 @@ _PURPOSE_GROUP = {
     "collect": "learning", "vocab_translate": "learning", "kanji_translate": "learning",
     "reader_translate": "learning", "reader_explain": "learning", "kanji_origin": "learning",
     "explainer": "learning", "board_notes": "learning", "board_points": "learning",
-    "lesson_topic": "learning",
+    "lesson_topic": "learning", "video_script": "learning",
 }
 _models_cache: tuple[float, str, list[str]] | None = None
 # PNG 16x16 merah polos, untuk menguji apakah model di gateway OpenAI-compatible menerima gambar
@@ -56,6 +57,7 @@ _TTL = 15.0
 _lock = threading.Lock()
 _cache: tuple[float, dict[str, str]] | None = None
 _KEY_RE = re.compile(r"^[A-Za-z0-9_\-\.]{20,400}$")
+_HEYGEN_RE = re.compile(r"^[A-Za-z0-9_\-\.=+/]{20,400}$")  # kunci HeyGen bentuk lama berupa base64
 
 
 def secret_name(provider: str) -> str:
@@ -73,7 +75,7 @@ def _load_db() -> dict[str, str]:
     out: dict[str, str] = {}
     try:
         with SessionLocal() as db:
-            rows = db.scalars(select(AppSecret).where(AppSecret.name.in_([secret_name(p) for p in PROVIDERS] + _CONFIG_NAMES)))
+            rows = db.scalars(select(AppSecret).where(AppSecret.name.in_([secret_name(p) for p in PROVIDERS + SERVICES] + _CONFIG_NAMES)))
             for row in rows:
                 try:
                     out[row.name] = secret_box.decrypt(row.ciphertext)
@@ -256,12 +258,12 @@ class KeyStatus:
     decrypt_ok: bool
 
 
-def status(db: Session) -> list[KeyStatus]:
+def status(db: Session, names: tuple[str, ...] = PROVIDERS) -> list[KeyStatus]:
     from app.models import AppSecret, User
     rows = {r.name: r for r in db.scalars(select(AppSecret).where(
-        AppSecret.name.in_([secret_name(p) for p in PROVIDERS])))}
+        AppSecret.name.in_([secret_name(p) for p in names])))}
     out = []
-    for p in PROVIDERS:
+    for p in names:
         row = rows.get(secret_name(p))
         if row is not None:
             try:
@@ -277,9 +279,9 @@ def status(db: Session) -> list[KeyStatus]:
     return out
 
 
-def validate_format(value: str) -> str:
+def validate_format(value: str, provider: str = "") -> str:
     v = value.strip()
-    if not _KEY_RE.match(v):
+    if not (_HEYGEN_RE if provider == "heygen" else _KEY_RE).match(v):
         raise ValueError("Format API key tidak valid (20 sampai 300 karakter huruf, angka, '-', '_' atau '.').")
     return v
 
@@ -287,9 +289,9 @@ def validate_format(value: str) -> str:
 def save(db: Session, provider: str, value: str, user_id: uuid.UUID | None) -> None:
     from app.models import AppSecret
     from app.services import audit
-    if provider not in PROVIDERS:
+    if provider not in PROVIDERS + SERVICES:
         raise ValueError("Provider tidak dikenal")
-    v = validate_format(value)
+    v = validate_format(value, provider)
     name = secret_name(provider)
     row = db.get(AppSecret, name)
     if row is None:

@@ -1,0 +1,211 @@
+"use client";
+
+/**
+ * Membuat video Sensei langsung dari MANABI (docs/82): suara, gerakan dari video dasar, perkiraan biaya, lalu tombol Buat video.
+ * Tampil di bawah naskah per bagian. Khusus guru/official/admin. Saldo HeyGen baru terpakai setelah tombol Buat video ditekan.
+ */
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { AlertTriangle, AudioLines, CheckCircle2, Clapperboard, Loader2, Video } from "lucide-react";
+import { api } from "@/lib/api";
+import { MIN_BASE, motionBasesSchema, trackUrl, videoPriceSchema, timeText, parseTime, type ExplainerVideoAdmin, type MakeChoice, type MakeMode, type MotionBase, type VideoPrice } from "@/lib/explainer-videos";
+
+type Tx = (key: string, vars?: Record<string, string | number>) => string;
+const MODES: MakeMode[] = ["speed", "precision"];
+const msg = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
+
+export function VideoMaker({ x, changed, blocked, busy, choice, onChoice, onVoice, onMake, vx }: {
+  x: ExplainerVideoAdmin;
+  /** Naskah di layar belum tersimpan, jadi suaranya belum sesuai. */
+  changed: boolean;
+  /** Masih ada bagian yang kosong. */
+  blocked: boolean;
+  busy: string | null;
+  choice: MakeChoice;
+  onChoice: (c: Partial<MakeChoice>) => void;
+  onVoice: () => void;
+  onMake: (body: { base_id: string; start: number; end: number; mode: MakeMode; track: string }) => void;
+  vx: Tx;
+}) {
+  const mx = (key: string, vars?: Record<string, string | number>) => vx(`make.${key}`, vars);
+  const track = changed ? null : (x.maker?.track ?? null);
+  const ready = track?.state === "ready" ? track.id : null;
+  const making = track?.state === "making";
+
+  const [audio, setAudio] = useState<{ id: string; url: string | null } | null>(null);
+  useEffect(() => {
+    if (!ready) return;
+    let alive = true;
+    trackUrl(x.id).then((url) => alive && setAudio({ id: ready, url })).catch(() => alive && setAudio({ id: ready, url: null }));
+    return () => {
+      alive = false;
+    };
+  }, [x.id, ready]);
+
+  const [bases, setBases] = useState<MotionBase[] | string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    api("/admin/explainer-videos/bases", motionBasesSchema).then((d) => alive && setBases(d)).catch((e) => alive && setBases(msg(e, "error")));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const list = Array.isArray(bases) ? bases : [];
+  const base = list.find((b) => b.id === choice.base) ?? list[0];
+  const range = base ? (choice.range?.id === base.id ? choice.range : { id: base.id, start: base.good?.[0] ?? 0, end: base.good?.[1] ?? base.duration }) : null;
+  const short = !!range && range.end - range.start < MIN_BASE;
+
+  const priceKey = ready ? `${ready}-${choice.mode}` : null;
+  const [price, setPrice] = useState<{ key: string; data?: VideoPrice; error?: string } | null>(null);
+  useEffect(() => {
+    if (!priceKey) return;
+    let alive = true;
+    api(`/admin/explainer-videos/${x.id}/price?mode=${choice.mode}`, videoPriceSchema)
+      .then((data) => alive && setPrice({ key: priceKey, data }))
+      .catch((e) => alive && setPrice({ key: priceKey, error: msg(e, "error") }));
+    return () => {
+      alive = false;
+    };
+  }, [x.id, choice.mode, priceKey]);
+  const cost = price && price.key === priceKey ? price : null;
+  const amount = (p: VideoPrice) => (p.unit === "usd" ? `$${p.cost.toFixed(2)}` : mx("credits", { n: p.cost }));
+
+  // Alasan tombol belum bisa dipakai selalu tertulis
+  const why = blocked ? mx("needText") : !ready ? mx("needVoice") : !base ? mx("needBase") : short ? mx("needRange", { n: MIN_BASE }) : cost?.data && !cost.data.key_ready ? mx("needKey") : cost?.error ? cost.error : !cost?.data ? mx("counting") : null;
+
+  return (
+    <div className="exm" data-testid="exm">
+      <h4 className="exm-title">
+        <Clapperboard className="size-4" aria-hidden /> {mx("title")}
+      </h4>
+      {x.maker?.error && (
+        <p className="mam-error" role="alert" data-testid="exm-error">
+          <AlertTriangle className="inline size-4" aria-hidden /> {x.maker.error}
+        </p>
+      )}
+
+      <section className="exm-step" aria-labelledby="exm-voice">
+        <h5 id="exm-voice">
+          <span className="exv-no">1</span> {mx("voiceTitle")}
+        </h5>
+        <p className="mam-hint">{mx("voiceHint")}</p>
+        {audio && ready === audio.id && !audio.url && <p className="mam-error" role="alert">{mx("voiceMissing")}</p>}
+        {audio?.url && ready === audio.id && <audio controls preload="metadata" src={audio.url} aria-label={mx("voiceTitle")} data-testid="exm-audio" />}
+        {making && (
+          <p className="exs-audio" role="status">
+            <Loader2 className="size-4 animate-spin" aria-hidden /> {mx("voiceMaking", { a: track.done, b: track.total })}
+          </p>
+        )}
+        {track?.state === "failed" && <p className="mam-error" role="alert">{track.error}</p>}
+        {!track && x.maker?.written && changed && <p className="mam-hint">{mx("voiceChanged")}</p>}
+        <div className="exs-actions">
+          <button type="button" className={ready ? "mam-btn" : "dk-btn"} onClick={onVoice} disabled={!!busy || blocked || making || !!ready} data-testid="exm-voice-make">
+            {busy === "voice" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : ready ? <CheckCircle2 className="size-4" aria-hidden /> : <AudioLines className="size-4" aria-hidden />} {ready ? mx("voiceReady", { t: timeText(track?.seconds ?? 0) }) : mx("voiceMake")}
+          </button>
+        </div>
+      </section>
+
+      <section className="exm-step" aria-labelledby="exm-base">
+        <h5 id="exm-base">
+          <span className="exv-no">2</span> {mx("baseTitle")}
+        </h5>
+        <p className="mam-hint">{mx("baseHint")}</p>
+        {bases === null ? (
+          <p className="mam-note">{vx("waiting")}</p>
+        ) : typeof bases === "string" ? (
+          <p className="mam-error">{bases}</p>
+        ) : !list.length ? (
+          <p className="mam-note" data-testid="exm-no-base">{mx("baseEmpty")}</p>
+        ) : (
+          <div className="exm-bases" role="radiogroup" aria-label={mx("baseTitle")}>
+            {list.map((b) => (
+              <BaseCard key={b.id} b={b} active={b.id === base?.id} range={b.id === base?.id ? range : null} onPick={() => onChoice({ base: b.id })} onRange={(start, end) => onChoice({ base: b.id, range: { id: b.id, start, end } })} mx={mx} />
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="exm-step" aria-labelledby="exm-cost">
+        <h5 id="exm-cost">
+          <span className="exv-no">3</span> {mx("costTitle")}
+        </h5>
+        <fieldset className="mam-mode">
+          <legend>{mx("modeTitle")}</legend>
+          {MODES.map((m) => (
+            <label key={m}>
+              <input type="radio" name="exm-mode" checked={choice.mode === m} onChange={() => onChoice({ mode: m })} data-testid={`exm-mode-${m}`} /> {mx(`modes.${m}`)}
+            </label>
+          ))}
+        </fieldset>
+        {cost?.data && (
+          <p className="exm-cost" data-testid="exm-cost">
+            <b>{amount(cost.data)}</b> {mx("costFor", { t: timeText(cost.data.seconds) })} {cost.data.balance && mx("balance", { n: cost.data.balance })}
+            <small>{mx(cost.data.official ? "official" : "fromList")}</small>
+            {cost.data.note && <small>{cost.data.note}</small>}
+          </p>
+        )}
+        {why && (
+          <p className="mam-hint is-warn" data-testid="exm-why">
+            {why} {cost?.data && !cost.data.key_ready && ready && <Link href="/settings#heygen">{mx("openSettings")}</Link>}
+          </p>
+        )}
+        <div className="exs-actions">
+          <button type="button" className="dk-btn" disabled={!!busy || !!why} onClick={() => ready && range && onMake({ base_id: range.id, start: range.start, end: range.end, mode: choice.mode, track: ready })} data-testid="exm-make">
+            {busy === "make" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Video className="size-4" aria-hidden />} {cost?.data && !why ? mx("makeFor", { n: amount(cost.data) }) : mx("make")}
+          </button>
+        </div>
+        <p className="mam-hint">{mx("makeHint")}</p>
+      </section>
+    </div>
+  );
+}
+
+/** Satu video dasar. Rentang detik yang gerakannya bagus bisa dipilih, sisanya tidak dipakai. */
+function BaseCard({ b, active, range, onPick, onRange, mx }: { b: MotionBase; active: boolean; range: { start: number; end: number } | null; onPick: () => void; onRange: (start: number, end: number) => void; mx: Tx }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const now = () => Math.round((ref.current?.currentTime ?? 0) * 10) / 10;
+  const field = (label: string, value: number, set: (t: number) => void, id: string) => (
+    <div className="exm-time">
+      <label>
+        <span>{label}</span>
+        <input
+          key={value}
+          className="exv-time"
+          inputMode="decimal"
+          defaultValue={timeText(value)}
+          onBlur={(e) => {
+            const t = parseTime(e.target.value);
+            if (t === null) e.target.value = timeText(value);
+            else set(Math.min(b.duration, t));
+          }}
+          onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+          data-testid={`exm-${id}`}
+        />
+      </label>
+      <button type="button" className="mam-btn" onClick={() => set(now())}>
+        {mx("useNow")}
+      </button>
+    </div>
+  );
+  return (
+    <div className={`exm-base${active ? " is-active" : ""}`} data-testid="exm-base">
+      <label className="exm-pick">
+        <input type="radio" name="exm-base" checked={active} onChange={onPick} />
+        <b lang="ja">{b.title}</b>
+        <small>{timeText(b.duration)}</small>
+      </label>
+      <video ref={ref} src={b.url} controls playsInline preload="metadata" aria-label={b.title} />
+      {b.good && (
+        <p className="mam-hint" data-testid="exm-good">
+          {mx("good", { a: timeText(b.good[0]), b: timeText(b.good[1]) })}
+        </p>
+      )}
+      {active && range && (
+        <div className="exm-range">
+          {field(mx("from"), range.start, (t) => onRange(t, range.end), "from")}
+          {field(mx("to"), range.end, (t) => onRange(range.start, t), "to")}
+        </div>
+      )}
+    </div>
+  );
+}

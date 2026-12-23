@@ -77,6 +77,67 @@ class VoiceIn(BaseModel):
     lang: Lang
 
 
+class WriteIn(BaseModel):
+    """AI menulis naskah video (docs/82)."""
+    request: str = Field(default="", max_length=1200, description="Permintaan guru tentang fokus atau gaya")
+    seconds: int = Field(default=90, ge=30, le=480, description="Lama video yang dituju")
+    replace: bool = Field(default=False, description="Ganti naskah yang sudah pernah ditulis")
+
+
+MakeMode = Literal["speed", "precision"]
+
+
+class MakeIn(BaseModel):
+    """Buat video lewat HeyGen. Dikirim hanya setelah admin melihat perkiraan biayanya."""
+    base_id: uuid.UUID
+    start: float = Field(default=0, ge=0, le=3600)
+    end: float = Field(gt=0, le=3600)
+    mode: MakeMode
+    track: str = Field(min_length=1, max_length=64, description="Suara yang sudah didengarkan")
+
+
+class BaseOut(BaseModel):
+    """Video HeyGen asli yang gerakannya bisa dipakai lagi."""
+    id: uuid.UUID
+    title: str
+    lang: Lang
+    duration: float
+    status: str
+    url: str
+    good: tuple[float, float] | None = Field(default=None, description="Rentang gestur bagus hasil pembacaan gestur, detik di berkas asli")
+    created_at: datetime
+
+
+class PriceOut(BaseModel):
+    mode: MakeMode
+    seconds: float
+    cost: float
+    unit: str
+    official: bool = Field(description="Dihitung HeyGen. False = dari daftar harga")
+    balance: str | None
+    key_ready: bool
+    note: str | None
+
+
+class TrackOut(BaseModel):
+    id: str
+    state: Literal["making", "ready", "failed"]
+    done: int
+    total: int
+    seconds: float | None
+    error: str | None
+
+
+class MakerOut(BaseModel):
+    state: Literal["idle", "base", "submit", "wait", "fetch", "done"]
+    written: bool
+    error: str | None
+    mode: MakeMode | None
+    base: dict | None
+    seconds: float | None
+    track: TrackOut | None
+
+
 class VideoOut(BaseModel):
     """Yang diterima siswa: hanya video approved."""
     id: uuid.UUID
@@ -90,6 +151,7 @@ class VideoOut(BaseModel):
     height: int | None
     duration: float | None
     keyed: bool
+    voice: str | None = Field(default=None, description="Mesin suara yang wajib disebut, bila memakai suara MANABI")
 
 
 class Match(BaseModel):
@@ -164,6 +226,7 @@ class GesturesOut(BaseModel):
 class VideoAdminOut(VideoOut):
     gestures: GesturesOut | None = None
     board: BoardMaterialOut | None = None
+    maker: MakerOut | None = None
     script: list[dict]
     heard: list[dict]
     match: list[Match]
@@ -193,6 +256,7 @@ class VideoItem(BaseModel):
     lang: Lang
     status: str
     progress: int
+    maker: str | None = Field(default=None, description="Tahap pembuatan dari MANABI, bila sedang dibuat")
     fixed: int = Field(description="Jumlah kalimat yang diperbaiki di MANABI")
     created_at: datetime
 

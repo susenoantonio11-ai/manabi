@@ -323,7 +323,7 @@ export function ExplainerVideoPlayer({
         )}
       </div>
       <p className="avc-note" data-testid="explainer-video-note">
-        {t(k("explainer.video.origin"))}
+        {t(k("explainer.video.origin"))} {x.voice && t(k("explainer.video.voiceBy"), { credit: x.voice })}
       </p>
     </section>
   );
