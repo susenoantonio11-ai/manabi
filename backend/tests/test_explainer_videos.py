@@ -506,3 +506,82 @@ def test_no_white_left_around_the_sensei(tmp_path):
     _, alpha = sv.matte(frame, sv._surface(sv._fit([frame], [person], color), h, w), person)
     outside, inside = cv2.erode((a[..., 0] < 0.02).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0, cv2.erode((a[..., 0] > 0.98).astype(np.uint8), np.ones((7, 7), np.uint8)) > 0
     assert (alpha[outside] > 0.1).mean() < 0.0005 and (alpha[inside] < 0.9).mean() < 0.002
+
+
+def test_old_videos_continue_by_themselves(client, db, s3, worker, monkeypatch):  # noqa: F811
+    """Halaman cukup dibuka sekali: selesai satu kelompok, kelompok berikutnya dikirim sendiri sampai habis (docs/87)."""
+    gid, _ = _seed(db)
+    register_admin(client)
+    ids = []
+    for _ in range(5):
+        ids.append(_upload(client, f"grammar:{gid}").json()["id"])
+        _process(client, worker[-1])
+    db.query(ExplainerVideo).update({"look": svc.LOOK - 1})
+    db.commit()
+    sent = len(worker)
+    client.get(ADMIN)
+    assert len(worker) == sent + 3
+    done = sent
+    while done < len(worker):
+        job = worker[done]
+        done += 1
+        r = client.post(f"{INTERNAL}/{job['job_id']}/start", json={"run": job["run"]}, headers=W).json()
+        _browser_upload(r["upload"], "figure.mp4", MP4)
+        assert client.post(f"{INTERNAL}/{job['job_id']}/done", headers=W, json={"run": job["run"], "width": 580, "height": 960, "duration": 89.6,
+                                                                                 "keyed": True, "segments": [], "look": svc.LOOK}).status_code == 200
+    db.expire_all()
+    assert done == sent + 5 and all(db.get(ExplainerVideo, svc.uuid.UUID(i)).look == svc.LOOK for i in ids)
+
+
+def _sensei(cv2, np, w, h):
+    """Foto Sensei resmi di kanvas w x h: (warna, topeng)."""
+    photo = cv2.imread(str(Path(__file__).parents[2] / "frontend/public/brand/manabi-sensei-presenter-v2-597.webp"), cv2.IMREAD_UNCHANGED)
+    fg, a = np.zeros((h, w, 3)), np.zeros((h, w, 1))
+    cut = (597 - w) // 2
+    fg[-610:], a[-610:, :, 0] = photo[:, cut:cut + w, :3], photo[:, cut:cut + w, 3] / 255
+    return fg, a
+
+
+def test_white_panel_between_black_bars_is_removed(tmp_path):
+    """～てもいいですか (user 2026-12-23): bidang putih diapit pita hitam dulu dibaca berlatar hitam, jadi putihnya tertinggal."""
+    cv2 = pytest.importorskip("cv2")
+    pytest.importorskip("onnxruntime")
+    import numpy as np
+
+    from app.worker import sensei_video as sv
+    w, h = 540, 700
+    fg, a = _sensei(cv2, np, w, h)
+    full = np.zeros((960, w, 3), np.uint8)
+    full[180:880] = (253 * (1 - a) + fg * a).astype(np.uint8)
+    cv2.imwrite(str(tmp_path / "f.png"), full)
+    src, out = tmp_path / "in.mp4", tmp_path / "out.mp4"
+    subprocess.run(["ffmpeg", "-v", "error", "-loop", "1", "-i", str(tmp_path / "f.png"), "-f", "lavfi", "-i", "sine=300", "-t", "2", "-r", "10",
+                    "-pix_fmt", "yuv420p", "-c:a", "aac", str(src)], check=True)
+    info = sv.panel(src, sv.probe(src))
+    assert info["crop"] and 176 <= info["crop"][1] <= 188 and 684 <= info["height"] <= 700
+    done = sv.convert(src, out)
+    assert done["keyed"]
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", "1", "-i", str(out), "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "bgr24", "-"],
+                         check=True, capture_output=True).stdout
+    img = np.frombuffer(raw, np.uint8).reshape(done["height"] * 2, done["width"], 3)
+    rgb, mask = img[:done["height"]], img[done["height"]:, :, 0]
+    assert 0.25 < (mask > 128).mean() < 0.85
+    assert (mask[:6] > 30).mean() < 0.01 and (mask[-10:].mean(axis=1) > 60).all()  # atas kosong, badan sampai ke tepi bawah
+    left = (mask > 128) & (rgb.min(axis=2) > 245)
+    assert left[: done["height"] // 3].mean() < 0.002  # tidak ada putih di sekitar kepala
+
+
+def test_black_background_keeps_dark_hair_and_suit():
+    """Latar hitam HeyGen benar-benar nol. Rambut dan jas gelap utuh, celah di antara mikrofon dan pipi tetap terbuka."""
+    cv2 = pytest.importorskip("cv2")
+    pytest.importorskip("onnxruntime")
+    import numpy as np
+
+    from app.worker import sensei_video as sv
+    w, h = 540, 960
+    fg, a = _sensei(cv2, np, w, h)
+    frame = (fg * a).astype(np.uint8)
+    _, alpha = sv.matte(frame, np.zeros((h, w, 3), np.float32), sv._person(frame))
+    outside = cv2.erode((a[..., 0] < 0.02).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
+    inside = cv2.erode((a[..., 0] > 0.98).astype(np.uint8), np.ones((7, 7), np.uint8)) > 0
+    assert (alpha[outside] > 0.1).mean() < 0.001 and (alpha[inside] < 0.9).mean() < 0.002
