@@ -29,7 +29,7 @@ WAITING = timedelta(hours=2)       # belum mulai: worker mungkin masih mengerjak
 RETRY = timedelta(minutes=1)       # worker tidak bisa dihubungi: coba lagi setelah ini
 MAX_ATTEMPTS = 4
 MIN_MATCH = 75                     # persen, di bawah ini harus diperiksa admin sebelum tayang
-LOOK = 2                           # sama dengan sensei_video.LOOK, video di bawah versi ini dirapikan ulang otomatis
+LOOK = 3                           # sama dengan sensei_video.LOOK, video di bawah versi ini dirapikan ulang otomatis
 MAX_REDO = 3
 URL_TTL = 4 * 3600                 # satu video bisa dijeda lama lalu digeser, tautan 15 menit terlalu pendek
 

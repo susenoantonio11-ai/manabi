@@ -7,6 +7,10 @@ Latar dikenali dari dua petunjuk (docs/73): warnanya sama dengan latar di titik 
 di luar badan menurut pengenal badan PP-HumanSeg. Karena itu kemeja putih di dalam badan tetap utuh, sedangkan putih di
 sela lengan, di bawah siku, dan bayangan tipis di belakang badan ikut hilang. Video yang latarnya tidak polos tidak
 dipotong: dikirim apa adanya (keyed=False) dan tampil dalam bingkai.
+
+Rekaman HeyGen tegak sering berupa bidang putih yang diapit pita hitam di atas dan bawah (docs/87). Pitanya dipotong dulu,
+karena kalau tidak, warna latar terbaca hitam dan bidang putihnya dianggap badan. Latar hitam HeyGen benar-benar nol, jadi
+batasnya jauh lebih ketat daripada latar putih: rambut, headset, dan jas gelap tidak ikut terhapus.
 Modul ini tidak menyentuh database sehingga aman dipakai di AI Worker."""
 import json
 import logging
@@ -32,7 +36,11 @@ MAX_WIDTH = 960
 MAX_FPS = 30
 NEAR = 9              # beda warna (0..255) yang masih dianggap latar
 LOOSE = 48            # di luar badan, warna yang agak menyimpang (bayangan, gradasi, kompresi) tetap latar
-LOOK = 2              # naikkan setiap cara menghapus latar berubah: video lama dirapikan ulang dari berkas aslinya
+DARK = 40             # latar segelap ini diukur ketat, karena rambut dan jas hampir sewarna
+DARK_NEAR = 7         # batas latar hitam: riak kompresi di sekitar badan sampai 7, rambut dan jas di atasnya
+DARK_FLAT = 3         # celah yang benar-benar kosong, lebih rata daripada sela rambut
+LEFT = 0.03           # sisa latar yang masih boleh ada, dibanding luas gambar. Lebih dari ini = tampil dalam bingkai
+LOOK = 3              # naikkan setiap cara menghapus latar berubah: video lama dirapikan ulang dari berkas aslinya
 MODEL = Path(__file__).parent / "models_onnx/human_segmentation_pphumanseg_2023mar.onnx"
 THREADS = max(2, min(4, os.cpu_count() or 2))  # bingkai yang dikerjakan bersamaan
 FEATHER = 0.09        # tepi samping badan yang terpotong bingkai dihaluskan selebar ini
@@ -58,16 +66,17 @@ def probe(src: Path) -> dict:
     except (ValueError, ZeroDivisionError):
         fps = 25.0
     return {"width": w, "height": h, "fps": min(MAX_FPS, fps) if fps > 0 else 25.0,
-            "duration": float(info.get("format", {}).get("duration") or 0), "audio": a.get("codec_name")}
+            "duration": float(info.get("format", {}).get("duration") or 0), "audio": a.get("codec_name"), "crop": None}
 
 
 def _even(x: float) -> int:
     return max(2, int(x) // 2 * 2)
 
 
-def _frames(src: Path, w: int, h: int, fps: float):
-    """Bingkai BGR berukuran w x h, dibaca satu per satu supaya RAM tetap kecil."""
-    cmd = ["ffmpeg", "-v", "error", "-nostdin", "-i", str(src), "-an", "-vf", f"fps={fps:.5f},scale={w}:{h}:flags=area",
+def _frames(src: Path, w: int, h: int, fps: float, crop: tuple[int, int, int, int] | None = None):
+    """Bingkai BGR berukuran w x h, dibaca satu per satu supaya RAM tetap kecil. crop = (kiri, atas, lebar, tinggi) dari gambar asli."""
+    cut = f"crop={crop[2]}:{crop[3]}:{crop[0]}:{crop[1]}:exact=1," if crop else ""
+    cmd = ["ffmpeg", "-v", "error", "-nostdin", "-i", str(src), "-an", "-vf", f"fps={fps:.5f},{cut}scale={w}:{h}:flags=area",
            "-f", "rawvideo", "-pix_fmt", "bgr24", "-"]
     p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     size = w * h * 3
@@ -78,6 +87,52 @@ def _frames(src: Path, w: int, h: int, fps: float):
         p.kill()
         p.stdout.close()
         p.wait()
+
+
+def _bars(lines: np.ndarray, start: np.ndarray) -> int:
+    """Berapa baris pertama yang seluruhnya satu warna, sama di semua contoh. lines = [contoh, baris, titik, warna]."""
+    plain = np.abs(lines.astype(np.int16) - start).max(axis=(0, 2, 3)) <= 6
+    return int(np.argmin(plain)) if not plain.all() else 0
+
+
+def panel(src: Path, info: dict, samples: int = 12) -> dict:
+    """Buang pita polos di tepi rekaman. Hasilnya info dengan ukuran dan potongan yang baru.
+
+    Pita atas dan samping hanya dibuang bila sesudahnya mulai bidang berwarna lain selebar gambar. Kalau warnanya memang latar
+    (video berlatar hitam), ruang di atas kepala dibiarkan. Pita bawah juga dibuang bila badannya terpotong lurus di situ."""
+    W, H = info["width"], info["height"]
+    got = []
+    for i in range(samples):
+        at = info["duration"] * (i + 0.5) / samples
+        r = subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-ss", f"{at:.2f}", "-i", str(src), "-frames:v", "1", "-an", "-f", "rawvideo",
+                            "-pix_fmt", "bgr24", "-"], capture_output=True, timeout=120)
+        if len(r.stdout) == W * H * 3:
+            got.append(np.frombuffer(r.stdout, np.uint8).reshape(H, W, 3))
+    if len(got) < 3:
+        return info
+    f = np.stack(got)
+    box = [0, 0, W, H]  # kiri, atas, kanan, bawah
+
+    def edge(lines: np.ndarray, share: float) -> int:
+        """Tebal pita di awal `lines`, atau 0 bila sesudahnya bukan tepi lurus."""
+        color = np.median(lines[:, 0].reshape(-1, 3), axis=0).astype(np.int16)
+        n = _bars(lines[:, :, ::4], color)
+        if n < 4 or n > lines.shape[1] * 0.45:
+            return 0
+        # Kompresi mengaburkan beberapa baris terakhir pita, jadi tepinya dicari sampai 24 baris sesudahnya
+        after = np.median((np.abs(lines[:, n:n + 24].astype(np.int16) - color).max(axis=3) > 12).mean(axis=2), axis=0) >= share
+        return n + int(np.argmax(after)) + 2 if after.any() else 0
+
+    box[1] = edge(f, 0.9)
+    box[3] = H - edge(f[:, ::-1], 0.4)
+    f = f[:, box[1]:box[3]].transpose(0, 2, 1, 3)
+    box[0] = edge(f, 0.9)
+    box[2] = W - edge(f[:, ::-1], 0.9)
+    if box == [0, 0, W, H]:
+        return info
+    w, h = _even(box[2] - box[0]), _even(box[3] - box[1])
+    log.info("Pita di tepi video dibuang: %sx%s menjadi %sx%s", W, H, w, h)
+    return {**info, "width": w, "height": h, "crop": (box[0], box[1], w, h)}
 
 
 @cache
@@ -130,8 +185,14 @@ def _distance(frame: np.ndarray, bg: np.ndarray) -> np.ndarray:
     return cv2.convertScaleAbs(_top(cv2.absdiff(frame if frame.dtype == np.float32 else frame.astype(np.float32), bg)))
 
 
-def _background(dist: np.ndarray, person: np.ndarray | None = None) -> np.ndarray:
+def _dark(bg: np.ndarray) -> bool:
+    return float(bg.mean()) < DARK
+
+
+def _background(dist: np.ndarray, person: np.ndarray | None = None, dark: bool = False) -> np.ndarray:
     """Topeng latar dari beda warna terhadap latar dan peluang badan."""
+    if dark:
+        return _black(dist)
     near = dist <= NEAR
     if person is not None:
         reach = max(3, round(max(dist.shape) * 0.012)) | 1
@@ -166,6 +227,32 @@ def _background(dist: np.ndarray, person: np.ndarray | None = None) -> np.ndarra
         real[0] = False
         back &= ~real[parts]
     # Bintik kompresi di latar bukan bagian figur
+    n, labels, stats, _ = cv2.connectedComponentsWithStats((~back).astype(np.uint8), connectivity=8)
+    small = stats[:, cv2.CC_STAT_AREA] < dist.size * 0.002
+    small[0] = False
+    return back | small[labels]
+
+
+def _black(dist: np.ndarray) -> np.ndarray:
+    """Topeng latar hitam. Nilainya nol, sedangkan rambut dan kain gelap hampir selalu sedikit di atasnya, jadi garis tepi figur
+    terbaca langsung. Titik nol di dalam rambut tidak dihapus karena tertutup helai di sekelilingnya."""
+    wide = max(3, round(max(dist.shape) * 0.006)) | 1
+    round_ = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (wide, wide))
+    solid = (dist > DARK_NEAR).astype(np.uint8)
+    # Titik tepi yang lebih gelap dari batas ditutup oleh helai di sampingnya, tanpa menebalkan garis luar figur
+    solid = cv2.morphologyEx(solid, cv2.MORPH_CLOSE, round_)
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(1 - solid, connectivity=4)
+    keep = np.zeros(n, bool)
+    keep[np.unique(np.concatenate([labels[0], labels[: len(labels) // 2, 0], labels[: len(labels) // 2, -1]]))] = True
+    keep[0] = False
+    back = keep[labels]
+    # Celah headset dan sela lengan tertutup di semua sisi: hitamnya rata dan cukup lebar, tidak seperti sela antarhelai rambut
+    flat = cv2.morphologyEx((dist <= DARK_FLAT).astype(np.uint8), cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)))
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(flat, connectivity=4)
+    gap = stats[:, cv2.CC_STAT_AREA] > dist.size * 0.00006
+    gap[0] = False
+    hole = cv2.dilate(gap[labels].astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
+    back |= hole & (dist <= DARK_NEAR)
     n, labels, stats, _ = cv2.connectedComponentsWithStats((~back).astype(np.uint8), connectivity=8)
     small = stats[:, cv2.CC_STAT_AREA] < dist.size * 0.002
     small[0] = False
@@ -213,8 +300,9 @@ def matte(frame: np.ndarray, bg: np.ndarray, person: np.ndarray | None = None) -
     if bg.shape != frame.shape:
         bg = np.broadcast_to(bg, frame.shape).copy()
     dist = _distance(frame, bg)
-    back = _background(dist, person)
-    if person is not None:
+    dark = _dark(bg)
+    back = _background(dist, person, dark)
+    if person is not None and not dark:  # di latar hitam tidak ada bayangan
         back = _shadow(frame, bg, dist, back, person)
         bg = _behind(frame, bg, back)
         dist = _distance(frame, bg)
@@ -246,6 +334,15 @@ def _trusted(frames: list[np.ndarray], people: list[np.ndarray | None], colors: 
 def _edge(f: np.ndarray) -> np.ndarray:
     h = f.shape[0]
     return np.concatenate([f[1:6].reshape(-1, 3), f[: h // 5, 1:5].reshape(-1, 3), f[: h // 5, -5:-1].reshape(-1, 3)])
+
+
+def _color(f: np.ndarray, p: np.ndarray | None) -> np.ndarray:
+    """Warna latar satu bingkai: warna di luar badan. Hanya bila badannya tidak terkenali, dilihat dari tepi atas."""
+    if p is not None:
+        out = cv2.dilate(p, np.ones((9, 9), np.uint8)) < 0.05
+        if 0.1 < out.mean() < 0.95:
+            return np.median(f[out], axis=0)
+    return np.median(_edge(f), axis=0)
 
 
 def _fit(frames: list[np.ndarray], people: list[np.ndarray | None], color: np.ndarray) -> np.ndarray:
@@ -281,16 +378,17 @@ def analyse(src: Path, info: dict) -> dict | None:
     h = 240
     w = _even(info["width"] * h / info["height"])
     step = max(0.2, info["duration"] / 300)
-    frames = [f.copy() for f in _frames(src, w, h, 1 / step)]
+    frames = [f.copy() for f in _frames(src, w, h, 1 / step, info["crop"])]
     if not frames:
         raise AudioError("Gambar video tidak bisa dibaca")
-    colors = np.array([np.median(_edge(f), axis=0) for f in frames])
     people = [_person(f) for f in frames]
+    colors = np.array([_color(f, p) for f, p in zip(frames, people, strict=True)])
     if not _trusted(frames, people, colors):
         people = [None] * len(frames)
     coef = _fit(frames, people, np.median(colors, axis=0))
     bg = _surface(coef, h, w)
-    flat = []
+    dark = _dark(bg)
+    flat, extra = [], []
     left, top, right = w, h, 0
     cut_l = cut_r = 0
     for f, p in zip(frames, people, strict=True):
@@ -298,7 +396,10 @@ def analyse(src: Path, info: dict) -> dict | None:
         # Seberapa polos latarnya: di semua titik di luar badan, atau di tepi atas bila badannya tidak terkenali
         spot = dist[cv2.dilate(p, np.ones((7, 7), np.uint8)) < 0.05] if p is not None else _edge(np.dstack([dist] * 3))[:, 0]
         flat.append(float((spot <= (2 * NEAR if p is not None else NEAR)).mean()) if len(spot) else 0.0)
-        solid = cv2.morphologyEx((~_background(dist, p)).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+        figure = ~_background(dist, p, dark)
+        if p is not None:  # yang tersisa jauh di luar badan adalah latar yang gagal dihapus
+            extra.append(float((figure & (cv2.dilate(p, np.ones((25, 25), np.uint8)) < 0.1)).mean()))
+        solid = cv2.morphologyEx(figure.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
         solid[:3] = 0
         ys, xs = np.nonzero(solid)
         if len(xs):
@@ -307,6 +408,9 @@ def analyse(src: Path, info: dict) -> dict | None:
             cut_r += bool(solid[:, -2].sum() > h * 0.05)
     spread = float(np.ptp(colors, axis=0).max())
     area = (right - left) * (h - top) / (w * h)
+    if extra and np.median(extra) > LEFT:
+        log.warning("Latar tidak bisa dihapus bersih, tersisa %.1f%%", 100 * np.median(extra))
+        return None
     if np.mean(flat) < (0.9 if people[0] is not None else 0.95) or spread > 14 or not 0.05 < area:
         return None
     pad, n = 0.015, len(frames)
@@ -333,7 +437,7 @@ def _ordered(job: Callable, items):
 
 def convert(src: Path, out: Path, on_progress: Callable[[float], None] | None = None) -> dict:
     """Buat MP4 siap tayang. Mengembalikan ukuran gambar (bukan ukuran berkas), durasi, dan keyed."""
-    info = probe(src)
+    info = panel(src, probe(src))
     look = analyse(src, info)
     W, H = info["width"], info["height"]
     x0, x1, y0 = (look["left"], look["right"], look["top"]) if look else (0.0, 1.0, 0.0)
@@ -370,7 +474,7 @@ def convert(src: Path, out: Path, on_progress: Callable[[float], None] | None = 
         return np.concatenate([rgb, cv2.merge([mask, mask, mask])])
 
     try:
-        for f in _ordered(cut if look else lambda f: f[box], _frames(src, fw, fh, info["fps"])):
+        for f in _ordered(cut if look else lambda f: f[box], _frames(src, fw, fh, info["fps"], info["crop"])):
             p.stdin.write(f.tobytes())
             count += 1
             if on_progress and count % 50 == 0:

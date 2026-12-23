@@ -349,12 +349,14 @@ def progress(vid: uuid.UUID, body: ProgressIn, db: DbSession):
 def done(vid: uuid.UUID, body: DoneIn, background: BackgroundTasks, db: DbSession):
     x = svc.running(db, vid, body.run)
     svc.finish(db, x, body)
-    making = video_maker.active(x)
+    making, current = video_maker.active(x), x.look >= svc.LOOK
     db.commit()
     if making:  # video dasarnya siap, sekarang giliran HeyGen
         video_maker.kick(vid)
         return {"ok": True}
     background.add_task(board.settle, vid)
+    if current:  # worker sudah versi baru: lanjut ke video lama berikutnya tanpa menunggu Add Material dibuka lagi (docs/87)
+        svc.refresh_old(db)
     return {"ok": True}
 
 
@@ -362,6 +364,7 @@ def done(vid: uuid.UUID, body: DoneIn, background: BackgroundTasks, db: DbSessio
 def failed(vid: uuid.UUID, body: FailedIn, db: DbSession):
     svc.fail(svc.running(db, vid, body.run), body.message)
     db.commit()
+    svc.refresh_old(db)
     return {"ok": True}
 
 
