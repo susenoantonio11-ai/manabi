@@ -89,6 +89,7 @@ def _worker_base(client, job):
     """AI Worker menyiapkan video dasar."""
     info = client.post(f"{INTERNAL}/{job['job_id']}/start", json={"run": job["run"]}, headers=W).json()
     assert "make_base" in info, info
+    assert "suara-" in info["make_base"]["voice"]  # HeyGen menolak video dasar yang suaranya hening
     assert info["make_base"]["start"] == 2 and info["make_base"]["end"] == 60 and info["make_base"]["seconds"] > 1
     assert _browser_upload(info["upload"], "dasar.mp4", MP4 + b"dasar").status_code < 300
     r = client.post(f"{INTERNAL}/{job['job_id']}/done", headers=W, json={"run": job["run"], "width": 1920, "height": 1080, "duration": 30, "segments": []})
@@ -283,14 +284,21 @@ def test_base_loops_forward_and_back(tmp_path):
     import cv2
 
     from app.worker import sensei_base
+    from app.worker.audio import AudioError
     src = tmp_path / "src.mp4"
     # Kecerahan naik terus, jadi arah putarnya bisa dibaca dari gambar
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=black:s=320x180:r=25:d=8", "-f", "lavfi", "-i", "sine=d=8", "-vf",
                     "format=gray,geq=lum='20+N'", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-crf", "10", "-c:a", "aac", str(src)], check=True)
+    voice, quiet = tmp_path / "suara.mp3", tmp_path / "hening.mp3"
+    for f, a in ((voice, "sine=f=440:d=19.5"), (quiet, "anullsrc=d=5")):
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", a, "-c:a", "libmp3lame", str(f)], check=True)
     out = tmp_path / "o.mp4"
     seen = []
-    info = sensei_base.build(src, out, tmp_path, 1.0, 7.0, 20.0, 5_000_000, seen.append)
+    with pytest.raises(AudioError, match="kosong"):
+        sensei_base.build(src, quiet, out, tmp_path, 1.0, 7.0, 20.0, 5_000_000)
+    info = sensei_base.build(src, voice, out, tmp_path, 1.0, 7.0, 20.0, 5_000_000, seen.append)
     assert info["duration"] == pytest.approx(20, abs=0.1) and (info["width"], info["height"]) == (320, 180) and seen == sorted(seen)
+    assert sensei_base.loudness(out) > -25  # suara barunya ada di dalam video
     cap, light = cv2.VideoCapture(str(out)), []
     while True:
         ok, f = cap.read()
