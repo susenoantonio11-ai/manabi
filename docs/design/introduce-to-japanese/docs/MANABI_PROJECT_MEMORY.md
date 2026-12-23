@@ -50,8 +50,8 @@ Keep these requirements in this file and reference them from the root `CLAUDE.md
 - Assets: `frontend/public/brand/manabi-sensei-holding-book.webp` (full figure) and `frontend/public/brand/manabi-sensei-holding-book-icon.webp` (square icon). Use them through `MANABI_SENSEI` in `frontend/src/lib/brand-assets.ts` on every page (Why MANABI card, class Chat tool, avatars, future chat entries).
 - The old finger-only robot is retired. Do not redraw the mascot.
 - No sakura decoration on touched UI; momiji only.
-- 2026-12-20: the official MANABI emblem is again the OLD red rounded square with a white momiji leaf and 学び (`public/brand/manabi-mark.svg`, old favicon set). It replaces the maple + gold wheat emblem from PR 109, which is removed. Sidebar follows `docs/design/sidebar-refresh` (white, black text, no item icons, emblem | divider | Manabi).
+- 2026-12-23 (replaces all earlier emblem decisions): official MANABI emblem = red rounded square with a white maple leaf (`public/brand/manabi-maple.svg`), black MANABI wordmark, Japanese tagline only. See `docs/74-lambang-dan-tagline-baru.md`.
 - 2026-12-20 (docs/47): FIXED scene banner template for every page with scenery = `SceneBanner` (title left, right half of the official autumn campus `public/portal/campus-momiji.webp` with the school building and momiji, crop `campus-momiji-school.webp`). The winter/sakura panorama is retired.
 - 2026-12-20: layouts must be precise, never tilted or misaligned, especially top panels (shared 1rem grid, equal card heights, shared baselines).
-- 2026-12-20: the header has no tagline next to the search; the tagline lives only in the sidebar lockup.
+- 2026-12-20: the header has no tagline next to the search; the tagline lives only inside the logo lockup.
 - 2026-12-20 21:27 WIB (docs/47, replaces the earlier banner note): the scene banner uses `public/portal/campus-autumn-school.webp` ("Autumn at Manabi Japanese School") and reaches the top of the screen behind a transparent header; no separate white top panel.

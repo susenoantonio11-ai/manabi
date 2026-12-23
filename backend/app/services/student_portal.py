@@ -101,7 +101,7 @@ def student_id_email(student: StudentAccount, email: str) -> tuple[str, str, str
         f"{url}\n\n"
         f"Demi keamanan, password tidak pernah dikirim lewat email. Jika Anda tidak merasa mendaftar, abaikan email ini "
         f"dan hubungi admin MANABI.\n\n"
-        f"Salam,\nMANABI 学び\nBeyond Japanese, Beyond Boundaries."
+        f"Salam,\nMANABI 学び\n日本語のその先へ、もっと広い世界へ。"
     )
     n, sid, lv, u = escape(student.full_name), escape(student.student_id), escape(student.target_level), escape(url)
     html = f"""<!doctype html><html lang="id"><body style="margin:0;background:#f6f1ec;font-family:Arial,Helvetica,sans-serif;color:#1f2430">
@@ -109,7 +109,7 @@ def student_id_email(student: StudentAccount, email: str) -> tuple[str, str, str
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #eadfd8">
 <tr><td style="background:#b5121d;padding:22px 28px;color:#ffffff">
 <div style="font-family:Georgia,serif;font-size:24px;font-weight:bold;letter-spacing:1px">MANABI 学び</div>
-<div style="font-size:12px;opacity:.85;margin-top:4px">Beyond Japanese, Beyond Boundaries.</div></td></tr>
+<div style="font-size:12px;opacity:.85;margin-top:4px">日本語のその先へ、もっと広い世界へ。</div></td></tr>
 <tr><td style="padding:26px 28px">
 <p style="margin:0 0 12px;font-size:15px">Halo <strong>{n}</strong>,</p>
 <p style="margin:0 0 18px;font-size:14px;line-height:1.55">Pendaftaran Student Portal MANABI berhasil. Simpan Student ID berikut:</p>

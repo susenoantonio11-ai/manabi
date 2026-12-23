@@ -24,7 +24,7 @@
 /* ------------------------------------------------------------------ auth shell */
 .enr-auth {
   color-scheme: light;
-  --mnb-brand-navy: #142943;
+  --mnb-brand-ink: #050505;
   min-height: 100svh;
   display: flex;
   flex-direction: column;
@@ -314,7 +314,8 @@
 .enr-auth-top .manabi-logo { min-width: 0; flex-shrink: 1; }
 @media (max-width: 480px) {
   .enr-auth-top { gap: 0.5rem; }
-  .enr-auth-top .manabi-logo { --mnb-mark: 2.2rem; --mnb-name: 1.25rem; --mnb-gap: 0.5rem; }
+  .enr-auth-top .manabi-logo { --mnb-mark: 2.2rem; }
+  .enr-auth-top .manabi-logo-tagline { display: none; }
 }
 .pg-dialog { position: fixed; inset: 0; margin: auto; height: fit-content; }
 @media (max-width: 640px) {

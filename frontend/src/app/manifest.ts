@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-// Web App Manifest MANABI. Ikon memakai simbol momiji 学び dari public/brand/.
+// Web App Manifest MANABI. Ikon memakai lambang daun maple dari public/brand/.
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "MANABI 学び",
@@ -11,12 +11,12 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: "/",
     display: "standalone",
     background_color: "#FFF8F2",
-    theme_color: "#C71925",
+    theme_color: "#E60012",
     icons: [
-      { src: "/brand/favicon.svg", sizes: "any", type: "image/svg+xml" },
-      { src: "/brand/icon-192.png", sizes: "192x192", type: "image/png" },
-      { src: "/brand/icon-512.png", sizes: "512x512", type: "image/png" },
-      { src: "/brand/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: "/brand/favicon.svg?v=20261223", sizes: "any", type: "image/svg+xml" },
+      { src: "/brand/icon-192.png?v=20261223", sizes: "192x192", type: "image/png" },
+      { src: "/brand/icon-512.png?v=20261223", sizes: "512x512", type: "image/png" },
+      { src: "/brand/icon-maskable-512.png?v=20261223", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
 }

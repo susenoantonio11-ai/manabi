@@ -1224,83 +1224,52 @@ body:has(.manabi-glass) .manabi-topbar-user {
   border-bottom: 1px solid var(--sb-divider);
 }
 
-/* ===== Brand MANABI (Premium Brand Assets, 20 Des 2026, docs/design/premium-brand-assets) =====
-   Token warna dan font brand. Wordmark navy, tagline charcoal, merah hanya untuk emblem dan garis aksen. */
+/* ===== Brand MANABI (user 2026-12-23, docs/74) ===== */
 :root {
-  --mnb-brand-red: #c71925;
-  --mnb-brand-red-deep: #a80f1c;
-  --mnb-brand-navy: #142943;
-  --mnb-brand-charcoal: #292929;
-  --mnb-brand-divider: #b8b8b8;
-  --mnb-brand-ivory: #faf9f6;
+  --mnb-brand-red: #e60012;
+  --mnb-brand-ink: #050505;
   --mnb-brand-font: var(--font-brand), "Baskerville", "Libre Baskerville", "Times New Roman", serif;
   --mnb-brand-font-ja: var(--font-serif-jp), "Noto Serif JP", "Yu Mincho", "Hiragino Mincho ProN", serif;
 }
-.dark {
-  --mnb-brand-navy: #e8edf5;
-  --mnb-brand-charcoal: #e4e4e7;
-  --mnb-brand-divider: rgb(255 255 255 / 0.22);
-}
-/* Logo MANABI (komponen tunggal components/brand/manabi-logo.tsx): emblem | garis | MANABI, tagline di bawah. */
+.dark { --mnb-brand-ink: #f4f4f5; }
+/* Logo MANABI (components/brand/manabi-logo.tsx): emblem | garis merah | MANABI + tagline.
+   Semua perbandingan diambil dari gambar acuan user, jadi ukuran cukup diatur lewat --mnb-mark (tinggi emblem). */
 .manabi-logo {
-  --mnb-mark: 3.5rem;
-  --mnb-name: 1.9rem;
-  --mnb-track: 0.05em;
-  --mnb-gap: 1rem;
-  --mnb-tag: 0.95rem;
+  --mnb-mark: 4rem;
   display: inline-flex;
-  flex-direction: column;
   align-items: center;
-  min-width: 0;
-  border-radius: 0.75rem;
-  color: var(--mnb-brand-navy);
+  gap: calc(var(--mnb-mark) * 0.13);
+  border-radius: 0.5rem;
+  color: var(--mnb-brand-ink);
   text-decoration: none;
   outline: none;
 }
-a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgb(199 25 37 / 0.5); }
-.manabi-logo-sm { --mnb-mark: 2.4rem; --mnb-name: 1.4rem; --mnb-gap: 0.7rem; --mnb-tag: 0.75rem; --mnb-track: 0.04em; }
-.manabi-logo-lg { --mnb-mark: 4.75rem; --mnb-name: 2.75rem; --mnb-gap: 1.25rem; --mnb-tag: 1.05rem; }
-@media (max-width: 560px) {
-  .manabi-logo-lg { --mnb-mark: 3.5rem; --mnb-name: 1.9rem; --mnb-gap: 0.85rem; --mnb-tag: 0.9rem; --mnb-track: 0.04em; }
-}
-.manabi-logo-row { display: inline-flex; align-items: center; gap: var(--mnb-gap); }
-.manabi-logo-mark {
-  display: block;
-  flex-shrink: 0;
-  width: var(--mnb-mark);
-  height: var(--mnb-mark);
-  object-fit: contain;
-  filter: drop-shadow(0 6px 10px rgb(168 15 28 / 0.22));
-}
-.manabi-logo-divider { align-self: center; width: 1px; height: calc(var(--mnb-mark) * 0.85); background: var(--mnb-brand-divider); }
-.manabi-logo-copy { display: flex; flex-direction: column; align-items: stretch; min-width: 0; }
+a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgb(230 0 18 / 0.5); }
+.manabi-logo-sm { --mnb-mark: 3.5rem; }
+.manabi-logo-lg { --mnb-mark: 5.5rem; }
+.manabi-logo-mark { display: block; flex: none; width: var(--mnb-mark); height: var(--mnb-mark); }
+.manabi-logo-divider { flex: none; width: max(2px, calc(var(--mnb-mark) * 0.027)); height: calc(var(--mnb-mark) * 0.877); background: var(--mnb-brand-red); }
+.manabi-logo-copy { display: flex; flex: none; flex-direction: column; gap: calc(var(--mnb-mark) * 0.09); width: calc(var(--mnb-mark) * 2.93); }
 .manabi-logo-name {
-  color: var(--mnb-brand-navy);
-  font-family: var(--mnb-brand-font);
-  font-size: var(--mnb-name);
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: var(--mnb-track);
-  margin-right: calc(-1 * var(--mnb-track));
-  white-space: nowrap;
+  display: block;
+  width: 100%;
+  aspect-ratio: 591 / 100;
+  background: currentColor;
+  -webkit-mask: url("/brand/manabi-wordmark.svg") center / 100% 100% no-repeat;
+  mask: url("/brand/manabi-wordmark.svg") center / 100% 100% no-repeat;
 }
-.manabi-logo-accent { display: block; width: 100%; height: calc(var(--mnb-name) * 0.26); margin-top: calc(var(--mnb-name) * 0.14); }
-.manabi-logo-taglines { display: flex; flex-direction: column; align-items: center; gap: 0.3em; margin-top: 0.85em; font-size: var(--mnb-tag); text-align: center; }
 .manabi-logo-tagline {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 0.75em;
-  color: var(--mnb-brand-charcoal);
-  font-family: var(--mnb-brand-font);
-  font-style: italic;
+  gap: calc(var(--mnb-mark) * 0.05);
+  font-family: var(--font-sans-jp), "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif;
+  font-size: calc(var(--mnb-mark) * 0.143);
   font-weight: 700;
-  letter-spacing: 0.01em;
-  line-height: 1.25;
+  line-height: 1.2;
   white-space: nowrap;
 }
 .manabi-logo-tagline::before,
-.manabi-logo-tagline::after { content: ""; width: 2.2em; height: 2px; border-radius: 2px; background: var(--mnb-brand-red); }
-.manabi-logo-tagline-ja { color: var(--mnb-brand-charcoal); font-family: var(--mnb-brand-font-ja); font-size: 0.72em; letter-spacing: 0.12em; line-height: 1.6; white-space: nowrap; }
+.manabi-logo-tagline::after { content: ""; flex: 1 0 calc(var(--mnb-mark) * 0.08); height: max(1.5px, calc(var(--mnb-mark) * 0.026)); background: var(--mnb-brand-red); }
 
 .manabi-sidebar-nav {
   display: flex;
@@ -2573,8 +2542,6 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgb(199 25 3
   border-bottom: 1px solid #e7e9ee;
 }
 .dark .manabi-header { background: #17131a; border-color: rgb(255 255 255 / 0.08); }
-.manabi-brand-compact { display: inline-flex; align-items: center; gap: 0.55rem; color: var(--mnb-brand-navy); font-family: var(--mnb-brand-font); font-size: 1.15rem; font-weight: 700; letter-spacing: 0.04em; text-decoration: none; }
-.manabi-brand-compact-emblem { width: 2.1rem; height: 2.1rem; object-fit: contain; border-radius: 0.5rem; }
 .manabi-search-pill {
   display: flex;
   flex: 1;
@@ -2900,7 +2867,6 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgb(199 25 3
   .sp-schedule-row { gap: 0.6rem; padding: 0.4rem 0.6rem; }
 }
 @media (prefers-reduced-motion: reduce) { .sp-shortcut, .sp-btn, .sp-hero-mascot img { transition: none; } .sp-shortcut:hover { transform: none; } }
-@media (min-width: 1024px) { .manabi-brand-compact { display: none; } }
 .manabi-header-lang .manabi-lang { --hc-flag: 1.35rem; }
 .manabi-header-lang .manabi-lang select { max-width: 13rem; padding-left: calc(var(--hc-pad-x) + 1.35rem + 8px); }
 .sp-schedule-copy { flex: 1; }
@@ -3447,45 +3413,6 @@ html [data-rich-colors="true"][data-sonner-toast][data-type="error"] [data-close
   scrollbar-color: rgb(255 255 255 / 0.12) transparent;
   background: #17181c;
 }
-.mnb-sb-brand {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  display: flex;
-  flex-shrink: 0;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.7rem;
-  padding: 1.35rem 1rem 1.1rem;
-  border-bottom: 1px solid var(--mnb-sb-divider);
-  background: inherit;
-  background-color: #ffffff;
-  color: var(--mnb-sb-text);
-  text-decoration: none;
-}
-.dark .mnb-sb-brand { background-color: #17181c; }
-.mnb-sb-brand:focus-visible { outline: 2px solid var(--mnb-sb-red); outline-offset: -4px; border-radius: 0.5rem; }
-.mnb-sb-brand-row { display: flex; align-items: center; gap: 0.85rem; }
-.mnb-sb-brand-logo { width: 3.25rem; height: 3.25rem; object-fit: contain; border-radius: 0.75rem; filter: none; box-shadow: 0 6px 14px -8px rgb(150 20 30 / 0.55); transition: transform 0.25s ease; }
-.mnb-sb-brand:hover .mnb-sb-brand-logo { transform: translateY(-1px); }
-.mnb-sb-brand-divider { width: 1px; height: 2.6rem; background: var(--mnb-brand-divider); }
-.dark .mnb-sb-brand-divider { background: rgb(255 255 255 / 0.16); }
-.mnb-sb-brand-name {
-  font-family: var(--mnb-brand-font);
-  font-size: 1.55rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  margin-right: -0.05em;
-  line-height: 1;
-  color: var(--mnb-brand-navy);
-}
-.mnb-sb-brand-word { display: flex; flex-direction: column; align-items: stretch; }
-.mnb-sb-brand-accent { display: block; width: 104%; height: 0.55rem; margin: 0.3rem 0 0 -2%; }
-.mnb-sb-brand-tagline-en { display: inline-flex; align-items: center; gap: 0.5em; }
-.mnb-sb-brand-tagline-en::before, .mnb-sb-brand-tagline-en::after { content: ""; width: 1.1em; height: 1.5px; border-radius: 2px; background: var(--mnb-brand-red); }
-.mnb-sb-brand-tagline { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; width: 100%; text-align: center; }
-.mnb-sb-brand-tagline-en { font-family: var(--mnb-brand-font); font-size: 0.64rem; font-style: italic; font-weight: 700; letter-spacing: 0; color: var(--mnb-brand-charcoal); white-space: nowrap; }
-.mnb-sb-brand-tagline-ja { font-family: var(--mnb-brand-font-ja); font-size: 0.58rem; font-weight: 500; letter-spacing: 0.1em; color: var(--mnb-brand-charcoal); white-space: nowrap; }
 .mnb-sb-nav { display: flex; flex-direction: column; padding: 1.25rem 0.75rem 1.75rem; }
 .mnb-sb-main, .mnb-sb-section { display: flex; flex-direction: column; gap: 0.15rem; }
 .mnb-sb-main { padding-bottom: 1.125rem; }
@@ -3536,12 +3463,9 @@ html [data-rich-colors="true"][data-sonner-toast][data-type="error"] [data-close
 .manabi-sidebar-drawer.mnb-sb .manabi-drawer-controls { margin-top: 0.75rem; }
 @media (max-width: 768px) {
   .manabi-sidebar.mnb-sb { --sb-width: 15.3125rem; }
-  .mnb-sb-brand { padding: 1.1rem 0.75rem 0.95rem; }
-  .mnb-sb-brand-logo { width: 2.9rem; height: 2.9rem; }
-  .mnb-sb-brand-name { font-size: 1.5rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mnb-sb-link, .mnb-sb-toggle, .mnb-sb-chevron, .mnb-sb-brand-logo { transition: none; }
+  .mnb-sb-link, .mnb-sb-toggle, .mnb-sb-chevron { transition: none; }
   .mnb-page-enter { animation: none; }
 }
 /* Logo horizontal (login/daftar): teks hitam sesuai aturan semua teks hitam; merah hanya di lambang. */
@@ -3552,7 +3476,6 @@ html [data-rich-colors="true"][data-sonner-toast][data-type="error"] [data-close
 @keyframes mnb-page-enter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 /* backwards, bukan both: setelah animasi tidak ada transform tersisa, supaya panel position:fixed (chat, drawer) tidak terpotong. */
 .mnb-page-enter { animation: mnb-page-enter 0.32s ease-out backwards; }
-.manabi-sidebar-drawer.mnb-sb .mnb-sb-brand { position: static; z-index: auto; padding-top: 1.5rem; }
 @media (prefers-reduced-motion: reduce) { .mnb-page-enter { animation: none; } }
 
 /* =====================================================================================
