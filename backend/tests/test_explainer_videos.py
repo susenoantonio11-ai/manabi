@@ -377,6 +377,29 @@ def test_listen_writes_each_language_as_spoken(tmp_path, monkeypatch):
     assert [g["text"] for g in got] == ["こんにちは。", "Tambahkan 「もいいですか」."]
 
 
+def test_short_sentences_are_heard_together():
+    """Ucapan sebahasa didengar dalam satu jendela, kembali ke waktunya sendiri, dan yang hilang didengar lagi sendiri."""
+    np = pytest.importorskip("numpy")
+    pytest.importorskip("cv2")
+    from app.worker import sensei_video as sv
+    from app.worker.asr import RawSegment
+    rate = sv.LISTEN_RATE
+    pieces = [(0, 2 * rate, "ja", 0), (3 * rate, 5 * rate, "id", 1), (6 * rate, 8 * rate, "ja", 2), (9 * rate, 10 * rate, None, 3), (11 * rate, 13 * rate, "ja", 4)]
+    assert sv._packs(pieces) == [[0, 2, 4]]
+    assert all(len(p) * (10 + sv.GAP) < 30 for p in sv._packs([(k * 11 * rate, (k * 11 + 10) * rate, "ja", k) for k in range(5)]))
+
+    class Engine:
+        def transcribe(self, a, lang, should_stop=None, prompt=None):
+            assert len(a) == round(3 * (2 + sv.GAP) * rate)
+            # Satu segmen menyambung dua ucapan pertama, ucapan ketiga tidak terdengar
+            yield RawSegment(0.2, 4.4, "はい。どうぞ。", 0.9, -0.3, 0.0, [("はい。", 0.2, 1.0, 0.9), ("どうぞ。", 3.0, 4.4, 0.9)])
+
+    got = sv._together(np.zeros(13 * rate, np.float32), [pieces[i][:2] for i in (0, 2, 4)], Engine(), "ja", None, None)
+    assert set(got) == {0, 1}
+    assert (got[0][0].text, got[1][0].text) == ("はい。", "どうぞ。")
+    assert got[1][0].start == pytest.approx(3.0 - 2 - sv.GAP) and got[1][0].end == pytest.approx(4.4 - 2 - sv.GAP)
+
+
 def test_old_video_is_refreshed_without_upload(client, db, s3, worker):  # noqa: F811
     gid, _ = _seed(db)
     key = f"grammar:{gid}"
