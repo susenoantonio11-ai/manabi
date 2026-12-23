@@ -125,7 +125,21 @@ def mock_explainer(user_content: str):
     return ExplainerScript(scenes=scenes)
 
 
+def mock_video_script(text: str):
+    import re
+
+    from app.ai.video_script import VideoScript, VideoScriptPart
+    ex = re.search(r"CONTOH 1: ([^|]+)", text)
+    parts = [VideoScriptPart(kind="intro", text="今日の文法を勉強します。"), VideoScriptPart(kind="pattern", text="意味と作り方を説明します。")]
+    if ex:
+        parts.append(VideoScriptPart(kind="example", ref=1, text=f"例文です。{ex.group(1).strip()}"))
+    return VideoScript(parts=[*parts, VideoScriptPart(kind="summary", text="まとめです。たくさん使ってください。")])
+
+
 def mock_for(schema, user_content: str):
+    from app.ai.video_script import VideoScript
+    if schema is VideoScript:
+        return mock_video_script(user_content)
     from app.ai.explainer import ExplainerScript
     if schema is ExplainerScript:
         return mock_explainer(user_content)

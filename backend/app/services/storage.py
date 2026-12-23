@@ -77,6 +77,9 @@ class LocalStorage:
         tmp.write_bytes(data)
         tmp.replace(p)
 
+    def upload_file(self, src: Path, key: str, content_type: str | None = None) -> None:
+        self.put_at(key, Path(src).read_bytes(), content_type)
+
     def path_of(self, key: str) -> Path:
         p = self._path(key)
         if not p.is_file():

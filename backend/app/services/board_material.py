@@ -68,8 +68,8 @@ def text_of(x: ExplainerVideo) -> str:
 
 def _attach(db: Session, user: User, vid: uuid.UUID, backend: str, key: str, filename: str, size: int) -> tuple[ExplainerVideo, list[str]]:
     x = _locked(db, vid)
-    if x is None or x.status in ("draft", "archived"):
-        raise _err(409, "not_editable", "Unggah videonya dulu, lalu tambahkan berkas materinya")
+    if x is None or x.status == "archived":
+        raise _err(409, "not_editable", "Video ini sudah diganti, jadi berkas materinya tidak bisa ditambah")
     old = files(x)
     before = (x.board_material or {}).get("before")
     x.board_material = {"id": uuid.uuid4().hex, "by": str(user.id), "backend": backend, "key": key, "ocr_key": None, "filename": filename[:255], "size": size,

@@ -16,12 +16,12 @@ from app.core.rate_limit import limiter
 from app.models.enums import UserRole
 from app.schemas.explainer import KEY_RE, MaterialIn
 from app.schemas.explainer_video import (
-    BoardMaterialIn, DoneIn, DraftIn, FailedIn, FixIn, Lang, ProgressIn, RunIn, ScriptIn, VideoAdminOut, VideoIn, VideoItem, VideoOut, VideoPatch, VideoUrl, VoiceIn,
+    BaseOut, BoardMaterialIn, DoneIn, DraftIn, FailedIn, FixIn, Lang, MakeIn, MakeMode, PriceOut, ProgressIn, RunIn, ScriptIn, VideoAdminOut, VideoIn, VideoItem, VideoOut, VideoPatch, VideoUrl, VoiceIn, WriteIn,
 )
 from app.services import board_material as board
 from app.services import board_points
 from app.services import explainer_video as svc
-from app.services import speech, tts
+from app.services import speech, tts, video_maker
 from app.services.media_service import VIDEO_MAX_MB
 from app.services.storage import get_storage
 
@@ -82,6 +82,70 @@ def draft(body: DraftIn, admin: AdminUser, db: DbSession):
 def save_script(vid: uuid.UUID, body: ScriptIn, admin: AdminUser, db: DbSession):
     x = svc.save_script(db, admin, vid, body)
     db.commit()
+    return svc.admin_out(db, admin, x)
+
+
+# Membuat video dari MANABI lewat HeyGen (docs/82)
+
+@admin_router.get("/bases", response_model=list[BaseOut])
+def list_bases(admin: AdminUser, db: DbSession):
+    """Video HeyGen asli yang gerakannya bisa dipakai lagi."""
+    return video_maker.bases(db)
+
+
+@admin_router.get("/{vid}/track-url", response_model=VideoUrl)
+def track_url(vid: uuid.UUID, admin: AdminUser, db: DbSession):
+    """Suara seluruh naskah, untuk didengarkan sebelum membuat video."""
+    return VideoUrl(url=video_maker.file_url(*video_maker.track_response(db, vid), f"{vid}/track-file"), expires_in=svc.URL_TTL)
+
+
+def _file(key: str, mime: str):
+    """Hanya development (storage lokal)."""
+    if get_settings().resolved_storage_backend != "local":
+        raise HTTPException(404, {"code": "not_found", "message": "Tidak ditemukan"})
+    return FileResponse(get_storage("local").path_of(key), media_type=mime)
+
+
+@admin_router.get("/{vid}/base-file")
+def base_file(vid: uuid.UUID, admin: AdminUser, db: DbSession):
+    return _file(*video_maker.base_response(db, vid))
+
+
+@admin_router.get("/{vid}/track-file")
+def track_file(vid: uuid.UUID, admin: AdminUser, db: DbSession):
+    return _file(*video_maker.track_response(db, vid))
+
+
+@admin_router.post("/{vid}/write", response_model=VideoAdminOut)
+@limiter.limit("20/minute")
+def write_script(request: Request, vid: uuid.UUID, body: WriteIn, admin: AdminUser, db: DbSession):
+    x = video_maker.write(db, admin, vid, body)
+    db.commit()
+    return svc.admin_out(db, admin, x)
+
+
+@admin_router.post("/{vid}/track", response_model=VideoAdminOut, status_code=status.HTTP_202_ACCEPTED)
+@limiter.limit("20/minute")
+def make_track(request: Request, vid: uuid.UUID, background: BackgroundTasks, admin: AdminUser, db: DbSession):
+    """Buat suara seluruh naskah di server MANABI. Belum memakai saldo HeyGen."""
+    x = video_maker.start_track(db, admin, vid)
+    background.add_task(video_maker.make_track, vid)
+    return svc.admin_out(db, admin, x)
+
+
+@admin_router.get("/{vid}/price", response_model=PriceOut)
+@limiter.limit("60/minute")
+def price(request: Request, vid: uuid.UUID, mode: MakeMode, admin: AdminUser, db: DbSession):
+    return video_maker.price(db, vid, mode)
+
+
+@admin_router.post("/{vid}/make", response_model=VideoAdminOut, status_code=status.HTTP_202_ACCEPTED)
+@limiter.limit("10/minute")
+def make(request: Request, vid: uuid.UUID, body: MakeIn, admin: AdminUser, db: DbSession):
+    """Buat videonya. Saldo API HeyGen terpakai mulai dari sini."""
+    x = video_maker.make(db, admin, vid, body)
+    db.commit()
+    svc.dispatch(db, x)
     return svc.admin_out(db, admin, x)
 
 
@@ -247,8 +311,13 @@ def progress(vid: uuid.UUID, body: ProgressIn, db: DbSession):
 
 @internal_router.post("/{vid}/done")
 def done(vid: uuid.UUID, body: DoneIn, background: BackgroundTasks, db: DbSession):
-    svc.finish(db, svc.running(db, vid, body.run), body)
+    x = svc.running(db, vid, body.run)
+    svc.finish(db, x, body)
+    making = video_maker.active(x)
     db.commit()
+    if making:  # video dasarnya siap, sekarang giliran HeyGen
+        video_maker.kick(vid)
+        return {"ok": True}
     background.add_task(board.settle, vid)
     return {"ok": True}
 

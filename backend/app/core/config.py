@@ -132,6 +132,9 @@ class Settings(BaseSettings):
     tts_timeout_seconds: float = 40.0
     tts_max_concurrency: int = 2                  # sintesis paralel per proses backend (CPU VPS terbatas)
 
+    # Membuat video Sensei dari MANABI (docs/82). Kuncinya diisi admin di Settings, bukan di env.
+    heygen_base_url: str = "https://api.heygen.com"
+
     @property
     def remote_worker_enabled(self) -> bool:
         return bool(self.ai_worker_url and self.ai_worker_token and self.ai_worker_callback_token)
