@@ -5820,6 +5820,37 @@
         "line": {
           "said": "Written by AI from this speech",
           "added": "Added by AI, not covered in the video"
+        },
+        "intro": "Just upload the video, AI writes the board.",
+        "step1": "Choose the material or type the pattern name, then upload the HeyGen video.",
+        "step2": "Wait while the video is processed. AI writes the board from Sensei's speech.",
+        "step3": "Check the board, edit it if needed, then approve."
+      },
+      "boardEdit": {
+        "open": "Edit on the board",
+        "intro": "Click any writing on the board and change it right there.",
+        "label": "Board writing",
+        "place": "Place on the board",
+        "when": "Appears at",
+        "hear": "Listen",
+        "up": "Move up",
+        "down": "Move down",
+        "remove": "Remove from board",
+        "add": "Add writing",
+        "pick": "Click the writing you want to change, or add a new one.",
+        "save": "Save board",
+        "saveLive": "Save and publish",
+        "close": "Finish editing",
+        "note": "Sensei's speech does not change, only the writing. Furigana is added after saving. Question boards follow the Question Bank, so they cannot be changed here.",
+        "places": {
+          "meaning": "Title meaning",
+          "text": "Meaning and use",
+          "form": "作り方 (formula)",
+          "group": "Table: group",
+          "change": "Table: word change",
+          "example": "例文 (example)",
+          "points": "ポイント (note)",
+          "summary": "まとめ (summary)"
         }
       }
     },

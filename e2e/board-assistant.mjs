@@ -45,6 +45,7 @@ await page.click("[data-testid=exv-way-upload]");
 ok(await page.getAttribute("[data-testid=exv-writer-ai]", "aria-pressed") === "true" && await page.locator("[data-testid=exv-material-file]").count() === 0, "AI assistant menjadi pilihan pertama, tanpa berkas materi");
 await page.click("[data-testid=exv-writer-file]");
 ok(await page.locator("[data-testid=exv-material-file]").isVisible(), "cara lama dengan berkas materi tetap ada");
+ok((await page.textContent("[data-testid=exv-write]")).trim() === "Tulis naskah per bagian", "tombol naskah lama tetap bernama benar");
 await page.click("[data-testid=exv-writer-ai]");
 await page.setInputFiles("[data-testid=exv-file]", { name: "video.mp4", mimeType: "video/mp4", buffer: readFileSync(VIDEO) });
 await shot("ai-1-unggah-1440", "[data-testid=exv-make]");
@@ -80,6 +81,13 @@ for (const [w, h] of [[390, 844], [768, 1024]]) {
   if (w === 390) { await shot("ai-4-papan-390", "[data-testid=exv-review] .exp-screen"); await shot("ai-5-kartu-390", "[data-testid=exa-card]"); }
 }
 await page.setViewportSize({ width: 1440, height: 900 });
+
+// Tulisan AI bisa diklik dan diubah langsung di papan (docs/88)
+await page.click("[data-testid=exw-open]");
+await page.locator("[data-testid=exv-review] .exb-mean .exb-show").first().click();
+await page.waitForSelector("[data-testid=exw-place]");
+ok(await page.inputValue("[data-testid=exw-place]") === "meaning", "arti dari AI bisa dipilih dan diubah langsung di papan");
+await page.click("[data-testid=exw-close]");
 
 // Tulisan AI bisa diedit seperti papan lain, tanda AI-nya ikut tersimpan
 const n = x.captions.findIndex((c) => c.role === "meaning");

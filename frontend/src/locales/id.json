@@ -5820,6 +5820,37 @@
         "line": {
           "said": "Ditulis AI dari ucapan ini",
           "added": "Ditambahkan AI, tidak dibahas di video"
+        },
+        "intro": "Unggah videonya saja, AI yang menulis papannya.",
+        "step1": "Pilih materi atau tulis nama polanya, lalu unggah video dari HeyGen.",
+        "step2": "Tunggu video diproses. AI menulis papan dari ucapan Sensei.",
+        "step3": "Periksa papannya, ubah bila perlu, lalu setujui."
+      },
+      "boardEdit": {
+        "open": "Edit di papan",
+        "intro": "Klik tulisan mana pun di papan, lalu ubah langsung di tempatnya.",
+        "label": "Tulisan di papan",
+        "place": "Letak di papan",
+        "when": "Muncul di detik",
+        "hear": "Dengarkan",
+        "up": "Pindah ke atas",
+        "down": "Pindah ke bawah",
+        "remove": "Hapus dari papan",
+        "add": "Tambah tulisan",
+        "pick": "Klik tulisan yang ingin diubah, atau tambah tulisan baru.",
+        "save": "Simpan papan",
+        "saveLive": "Simpan dan tayangkan",
+        "close": "Selesai edit",
+        "note": "Ucapan Sensei tidak berubah, hanya tulisannya. Furigana dihitung setelah disimpan. Papan soal mengikuti Question Bank, jadi tidak bisa diubah di sini.",
+        "places": {
+          "meaning": "Arti judul",
+          "text": "Arti dan kegunaan",
+          "form": "作り方 (rumus)",
+          "group": "Tabel: kelompok",
+          "change": "Tabel: perubahan kata",
+          "example": "例文 (contoh)",
+          "points": "ポイント (catatan)",
+          "summary": "まとめ (ringkasan)"
         }
       }
     },
