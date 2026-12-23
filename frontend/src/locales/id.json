@@ -5469,6 +5469,8 @@
       "stale": "Materi atau kunci di sumber sudah berubah sejak video ini diunggah. Periksa lagi isinya, dan unggah ulang bila perlu.",
       "boardN": "Papan {n}",
       "editTitle": "Ucapan dan papan per bagian",
+      "onBoard": "Tulis di papan",
+      "editHintPoints": "Papan video ini hanya memuat poin dari berkas materi. Kalimat lain cukup terdengar. Centang \"Tulis di papan\" bila sebuah kalimat perlu ikut ditulis.",
       "editHint": "Teks di sini tampil di papan saat diucapkan avatar. Angka cocok membandingkannya dengan suara di video. Untuk mengubah waktu, jeda video di saat yang tepat lalu tekan Pakai waktu video.",
       "goto": "Lompat ke papan {n}",
       "startOf": "Waktu mulai papan {n}",

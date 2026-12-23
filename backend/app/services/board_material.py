@@ -282,7 +282,9 @@ def apply(db: Session, x: ExplainerVideo, *, fresh: bool = False) -> bool:
         scenes = board_sync.sections(scenes, captions, items, video_board._scene)
     report, notes = board_sync.place_notes(report, x.heard, board_sync.by_label(report, x.heard))
     x.source = {**x.source, "board_examples": [i["text"] for i in items if i["kind"] == "example" and video_board.japanese(i["text"])]}
-    captions = ev._captions(captions + notes, x)
+    # Nama pola sudah menjadi judul papan, jadi tidak dicari lagi di ucapan
+    report = [{**r, "state": "same", "start": 0.0} if r["state"] == "missing" and board_sync.role(r, x.source["heading"]) == "title" else r for r in report]
+    captions = ev._captions(board_sync.mark(captions + notes, report, x.source["heading"]), x)
     if x.status == "approved":
         _set(x, proposal={"scenes": scenes, "captions": captions})
     else:
@@ -304,20 +306,19 @@ def sync(db: Session, user: User, vid: uuid.UUID) -> ExplainerVideo:
 
 
 def outdated(db: Session) -> list[uuid.UUID]:
-    """Papan yang disusun dengan cara lama dan belum diubah admin disusun ulang dari materi yang sama. Yang sudah tayang atau sudah
-    diedit tidak disentuh. Hasilnya nomor video yang catatannya masih harus dicari AI (renew_later)."""
+    """Papan yang disusun dengan cara lama. Yang belum tayang dan belum diedit disusun ulang dari materi yang sama. Yang tayang atau
+    sudah diedit tulisannya tidak diubah, hanya dipilih mana yang poin materi (docs/78). Hasilnya nomor video untuk renew_later."""
+    from app.services import explainer_video as ev
     V = ExplainerVideo
     m = V.board_material
-    rows = db.scalars(select(V).where(V.status.in_(("review", "rejected")), V.fixes == [], m["status"].astext == "ready",
+    rows = db.scalars(select(V).where(V.status.in_(DONE), V.fixes == [], m["status"].astext == "ready",
                                       or_(m["rules"].astext.is_(None), m["rules"].astext != str(board_sync.VERSION))).with_for_update(skip_locked=True)).all()
-    out = []
     for x in rows:
-        if _edited(db, x) or not apply(db, x):
+        if x.status == "approved" or _edited(db, x) or not apply(db, x):
+            x.captions = ev._captions(board_sync.mark(x.captions, x.board_material["lines"], x.source["heading"]), x)
             _set(x, rules=board_sync.VERSION)
-        else:
-            out.append(x.id)
     db.commit()
-    return out
+    return [x.id for x in rows]
 
 
 def _edited(db: Session, x: ExplainerVideo) -> bool:
@@ -327,12 +328,17 @@ def _edited(db: Session, x: ExplainerVideo) -> bool:
 def renew_later(vid: uuid.UUID) -> None:
     """Latar belakang setelah outdated(): catatan AI, lalu versi perbaikan yang papannya disalin dari papan lama."""
     from app.db.session import SessionLocal
+    from app.services import explainer_video as ev
     notes_later(vid)
     with SessionLocal() as db:
         p = db.get(ExplainerVideo, vid)
-        for x in db.scalars(select(ExplainerVideo).where(ExplainerVideo.parent_id == vid, ExplainerVideo.status.in_(("review", "rejected"))).with_for_update()):
+        for x in db.scalars(select(ExplainerVideo).where(ExplainerVideo.parent_id == vid, ExplainerVideo.status.in_(DONE)).with_for_update()):
             at = min((f["start"] for f in x.fixes if f["action"] != "drop"), default=0)
-            if p is None or not at or _edited(db, x):
+            if p is None or not at:
+                continue
+            if x.status == "approved" or _edited(db, x):  # tulisannya milik admin, hanya dipilih mana yang poin materi
+                early = [{**r, "start": r["start"] if r["start"] is not None and r["start"] < at - 0.05 else None} for r in p.board_material["lines"]]
+                x.captions = ev._captions(board_sync.mark(x.captions, early, x.source["heading"]), x)
                 continue
             # Sebelum kalimat yang diperbaiki, waktu dan ucapannya sama dengan video asalnya
             x.scenes = [s for s in p.scenes if s["start"] < at - 0.05] + [s for s in x.scenes if s["start"] >= at - 0.05]
@@ -379,10 +385,12 @@ def notes_later(vid: uuid.UUID) -> None:
             return
         report, notes = board_sync.place_notes(now["lines"], heard, pairs)
         if notes:
+            def add(old: list[dict]) -> list[dict]:
+                return ev._captions(board_sync.mark(old + notes, report, x.source["heading"]), x)
             if now["proposal"]:
-                _set(x, proposal={**now["proposal"], "captions": ev._captions(now["proposal"]["captions"] + notes, x)})
+                _set(x, proposal={**now["proposal"], "captions": add(now["proposal"]["captions"])})
             elif x.status in ("review", "rejected"):
-                x.captions = ev._captions(x.captions + notes, x)
+                x.captions = add(x.captions)
             else:
                 report = now["lines"]  # sudah disetujui sementara AI bekerja: papan tayang tidak diubah diam-diam
         _set(x, lines=report, ai=state)
