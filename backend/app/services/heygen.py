@@ -1,12 +1,13 @@
 """Klien API HeyGen untuk membuat video Sensei dari MANABI (docs/82).
 
-Yang dipakai hanya Lipsync (`POST /v3/lipsyncs`): video dasar dan suara baru dikirim, HeyGen menggambar ulang mulutnya,
+Suara Sensei dibuat dengan suara klon di My Voices akun HeyGen (`speak`), lalu Lipsync (`POST /v3/lipsyncs`): video dasar dan suara baru dikirim, HeyGen menggambar ulang mulutnya,
 gerak tangan dan badan tetap dari video dasar. Kunci dibaca lewat ai_keys (terenkripsi di database) dan hanya dikirim di
 header ke api.heygen.com. Pesan error tidak pernah memuat kunci.
 
 Setiap kiriman yang memakai saldo membawa Idempotency-Key, jadi kiriman yang diulang karena jaringan putus tidak ditagih
 dua kali (HeyGen mengingatnya 24 jam)."""
 import logging
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -20,6 +21,10 @@ MODES = ("speed", "precision")
 ASSET_MAX = 50 * 1024 * 1024
 # Dolar per menit, hanya dipakai bila perkiraan resmi dari HeyGen tidak bisa diambil. Dari help.heygen.com, dibaca 2026-12-23
 LIST_PRICE = {"speed": 0.84, "precision": 1.74}
+# Dolar per huruf. HeyGen tidak memberi perkiraan resmi untuk suara, angka ini dari daftar harga OpenRouter, dibaca 2026-12-23
+VOICE_PRICE = 15 / 1_000_000
+ENGINES = ("heygen-voice-1", "starfish")
+AUDIO_MAX = 40 * 1024 * 1024
 
 
 class HeyGenError(Exception):
@@ -28,6 +33,13 @@ class HeyGenError(Exception):
     def __init__(self, message: str, *, temporary: bool = False, status: int = 0, wait: float = 0):
         super().__init__(message)
         self.temporary, self.status, self.wait = temporary, status, wait
+
+
+@dataclass
+class Voice:
+    id: str
+    name: str
+    preview: str | None
 
 
 @dataclass
@@ -49,11 +61,11 @@ def _fail(r: httpx.Response) -> HeyGenError:
         code, text = "", ""
     s = r.status_code
     if s == 402 or any(w in f"{code} {text}".lower() for w in ("insufficient", "balance", "not enough credit", "out of credit")):
-        return HeyGenError("Saldo API HeyGen tidak cukup. Isi saldonya di HeyGen, lalu tekan Buat video lagi.", status=s)
+        return HeyGenError("Saldo API HeyGen tidak cukup. Isi saldonya di HeyGen, lalu coba lagi.", status=s)
     if s == 401:
         return HeyGenError("Kunci API HeyGen ditolak. Isi ulang kuncinya di Settings.", status=s)
     if s == 403:
-        return HeyGenError("Kunci API HeyGen ini tidak punya izin untuk pekerjaan ini. Beri izin lipsync, assets, dan account di HeyGen.", status=s)
+        return HeyGenError("Kunci API HeyGen ini tidak punya izin untuk pekerjaan ini. Beri izin voices, lipsync, assets, dan account di HeyGen.", status=s)
     if s in (409, 429) or s >= 500:
         try:
             wait = float(r.headers.get("Retry-After") or 0)
@@ -113,6 +125,26 @@ def estimate(mode: str, seconds: float) -> tuple[float, str]:
         raise HeyGenError("Perkiraan biaya dari HeyGen tidak dikenali") from e
 
 
+def voices() -> list[Voice]:
+    """Suara milik akun ini (My Voices). Tidak memakai saldo."""
+    rows = _call("GET", "/v3/models/audio/voices?type=private&limit=50", timeout=15)
+    return [Voice(str(v["voice_id"]), str(v.get("name") or v["voice_id"]), v.get("preview_audio_url")) for v in rows or [] if v.get("status") == "ACTIVE"]
+
+
+def speak(voice: str, text: str, lang: str | None, engine: str) -> bytes:
+    """Ucapan dengan suara klon, memakai sedikit saldo. lang kosong = bahasanya dikenali HeyGen, untuk kalimat campuran.
+    engine "starfish" hanya untuk klon lama yang ditolak mesin yang sekarang."""
+    body = {"voice_id": voice, "text": text, **({"language": lang} if lang else {})}
+    if engine == "starfish":
+        d = _call("POST", "/v3/voices/speech", timeout=60, json=body)
+    else:
+        d = _call("POST", "/v3/models/audio/tts", timeout=60, json={"model": engine, **body})
+    with tempfile.TemporaryDirectory() as tmp:
+        dst = Path(tmp) / "suara"
+        download(str(d.get("audio_url") or ""), dst, AUDIO_MAX)
+        return dst.read_bytes()
+
+
 def upload(src: Path, name: str, mime: str, idem: str) -> str:
     with open(src, "rb") as f:
         return _call("POST", "/v3/assets", idem=idem, timeout=300, files={"file": (name, f, mime)})["asset_id"]
@@ -138,14 +170,14 @@ def download(url: str, dst: Path, max_bytes: int) -> int:
     try:
         with httpx.stream("GET", url, follow_redirects=True, timeout=httpx.Timeout(120, connect=15)) as r, open(dst, "wb") as f:
             if r.status_code >= 300:
-                raise HeyGenError(f"Hasil video belum bisa diunduh (HTTP {r.status_code})", temporary=True)
+                raise HeyGenError(f"Hasil dari HeyGen belum bisa diunduh (HTTP {r.status_code})", temporary=True)
             for chunk in r.iter_bytes(1024 * 1024):
                 size += len(chunk)
                 if size > max_bytes:
-                    raise HeyGenError("Hasil video dari HeyGen terlalu besar")
+                    raise HeyGenError("Hasil dari HeyGen terlalu besar")
                 f.write(chunk)
     except httpx.HTTPError as e:
-        raise HeyGenError(f"Unduhan hasil video terputus ({type(e).__name__})", temporary=True) from e
+        raise HeyGenError(f"Unduhan hasil dari HeyGen terputus ({type(e).__name__})", temporary=True) from e
     if not size:
-        raise HeyGenError("Hasil video dari HeyGen kosong", temporary=True)
+        raise HeyGenError("Hasil dari HeyGen kosong", temporary=True)
     return size

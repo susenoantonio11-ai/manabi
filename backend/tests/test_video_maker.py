@@ -17,7 +17,7 @@ from app.services import ai_keys, speech, video_maker
 from app.services import explainer_video as svc
 from app.services.storage import get_storage
 from tests.conftest import register, register_admin
-from tests.fake_heygen import KEY, FakeHeyGen
+from tests.fake_heygen import KEY, VOICE, FakeHeyGen
 from tests.test_explainer_videos import ADMIN, INTERNAL, MP4, SEGMENTS, STUDENT, W, _process, _upload, worker  # noqa: F401
 from tests.test_explainers import _seed, mock_ai  # noqa: F401
 from tests.test_s3_storage import _browser_upload, _keys, s3, s3_server  # noqa: F401
@@ -75,7 +75,7 @@ def _script(client, key, lang="ja"):
 
 def _ready(client, key):
     x = _script(client, key)
-    assert client.post(f"{ADMIN}/{x['id']}/track").status_code == 202
+    assert client.post(f"{ADMIN}/{x['id']}/track", json={}).status_code == 202
     x = client.get(f"{ADMIN}/{x['id']}").json()
     assert x["maker"]["track"]["state"] == "ready", x["maker"]
     return x
@@ -118,7 +118,7 @@ def test_key_is_checked_encrypted_and_hidden(client, db, fake):
     assert [k["provider"] for k in client.get("/api/v1/admin/ai-keys").json()["keys"]] == ["gemini", "anthropic", "openai"]
     assert client.delete(KEYS).json()["configured"] is False
     register(client, email="siswa@example.com")
-    for call in (client.get(KEYS), client.put(KEYS, json={"api_key": KEY}), client.get(f"{ADMIN}/bases"), client.post(f"{ADMIN}/{uuid.uuid4()}/track")):
+    for call in (client.get(KEYS), client.put(KEYS, json={"api_key": KEY}), client.get(f"{ADMIN}/bases"), client.post(f"{ADMIN}/{uuid.uuid4()}/track", json={})):
         assert call.status_code == 403
 
 
@@ -174,12 +174,12 @@ def test_script_change_needs_new_voice_and_is_not_overwritten(ready, voice):
     assert y["maker"]["track"] is None
     assert _make(client, x, base).json()["error"]["code"] == "voice_required"
     assert client.get(f"{ADMIN}/{x['id']}/price", params={"mode": "speed"}).status_code == 409
-    client.post(f"{ADMIN}/{x['id']}/track")
+    client.post(f"{ADMIN}/{x['id']}/track", json={})
     assert _make(client, x, base).json()["error"]["code"] == "voice_changed"  # suara lama yang didengarkan
     assert client.post(f"{ADMIN}/{x['id']}/write", json={"replace": True}).status_code == 200
     parts[1]["text"] = ""
     client.put(f"{ADMIN}/{x['id']}/script", json={"parts": parts})
-    assert client.post(f"{ADMIN}/{x['id']}/track").json()["error"]["code"] == "empty_parts"
+    assert client.post(f"{ADMIN}/{x['id']}/track", json={}).json()["error"]["code"] == "empty_parts"
 
 
 def _until_submit(ready):
@@ -309,6 +309,68 @@ def test_base_loops_forward_and_back(tmp_path):
     step = np.abs(np.diff(light))
     assert step.max() < 4, "sambungan melompat"  # satu bingkai berbeda sekitar 1
     assert light[140] > light[5] + 100 and light[290] < light[140] - 100 and light[440] > light[290] + 100
+
+
+def _cloned(client, x, voice=VOICE):
+    r = client.post(f"{ADMIN}/{x['id']}/track", json={"voice": voice})
+    assert r.status_code == 202, r.text
+    return client.get(f"{ADMIN}/{x['id']}").json()
+
+
+def test_own_heygen_voice(ready, fake, voice):
+    client, db, key, base = ready[:4]
+    x = _ready(client, key)
+    got = client.get(f"{ADMIN}/voices").json()
+    assert [v["id"] for v in got["items"]] == [VOICE] and got["char_price"] > 0  # yang belum siap tidak ditawarkan
+    assert x["maker"]["track"]["voice"] is None and not fake.spoken  # suara MANABI tidak memakai saldo
+    said = len(voice)
+    y = _cloned(client, x)
+    t = y["maker"]["track"]
+    assert t["state"] == "ready" and t["voice"] == VOICE and t["seconds"] > 3 and len(voice) == said
+    assert fake.spoken and all("～" not in d["text"] and d["model"] == "heygen-voice-1" for d in fake.spoken)
+    assert fake.spoken[0]["language"] == "ja"
+    # Ditekan lagi, atau kembali dari suara MANABI: tidak dibayar dua kali
+    paid = len(fake.spoken)
+    assert _cloned(client, x)["maker"]["track"]["id"] == t["id"]
+    assert _cloned(client, x, None)["maker"]["track"]["voice"] is None
+    y = _cloned(client, x)
+    assert y["maker"]["track"]["voice"] == VOICE and len(fake.spoken) == paid
+    assert _make(client, y, base).status_code == 202
+    row = db.get(ExplainerVideo, uuid.UUID(x["id"]))
+    db.refresh(row)
+    row.gen = {**row.gen, "state": "done"}
+    assert video_maker.voice_credit(row) == "HeyGen Voice"
+    assert client.post(f"{ADMIN}/{x['id']}/track", json={"voice": "lain"}).status_code in (409, 422)
+
+
+def test_own_voice_troubles(ready, fake):
+    client = ready[0]
+    x = _ready(client, ready[2])
+    assert client.post(f"{ADMIN}/{x['id']}/track", json={"voice": "lain"}).status_code == 422
+    fake.fail["POST /v3/models/audio/tts"] = [(402, {"code": "insufficient_credit", "message": "x"})]
+    t = _cloned(client, x)["maker"]["track"]
+    assert t["state"] == "failed" and "Saldo" in t["error"]
+    fake.fail["POST /v3/models/audio/tts"] = [(429, {"code": "rate_limit_exceeded", "message": "x"})]
+    assert _cloned(client, x)["maker"]["track"]["state"] == "ready"
+    fake.fail["GET /v3/models/audio/voices"] = [(500, {"message": "x"})]
+    got = client.get(f"{ADMIN}/voices").json()
+    assert got["items"] == [] and got["note"]
+
+
+def test_old_clone_uses_starfish(ready, fake):
+    fake.old_clone = True
+    assert _cloned(ready[0], _ready(ready[0], ready[2]))["maker"]["track"]["state"] == "ready"
+    assert fake.spoken and all("model" not in d for d in fake.spoken)
+    assert sum(n == "POST /v3/models/audio/tts" for n, _ in fake.calls) == 1  # mesinnya tetap sampai akhir
+
+
+def test_clone_language_hint(monkeypatch):
+    seen = []
+    monkeypatch.setattr(video_maker.heygen, "speak", lambda v, t, lang, e: seen.append((t, lang)) or b"x")
+    monkeypatch.setattr(video_maker, "get_storage", lambda: type("S", (), {"get": lambda s, k: (_ for _ in ()).throw(video_maker.StorageError("x")), "put_at": lambda *a: None})())
+    for t in ("例文です。", "Halo semua.", "Pola ～間 berarti selama."):
+        video_maker._clone("v", t, "id", None)
+    assert seen == [("例文です。", "ja"), ("Halo semua.", "id"), ("Pola 間 berarti selama.", None)]
 
 
 def test_ai_usage_group():

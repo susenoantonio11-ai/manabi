@@ -32,3 +32,14 @@ Uji: `backend/tests/test_video_maker.py`, `e2e/video-maker.mjs`.
 Percobaan pertama dengan HeyGen sungguhan gagal: "The video's audio track is silent. Video translation uses the original speech in the video to detect who is speaking and when". Dokumentasi Lipsync tidak menyebut syarat ini, dan video dasar waktu itu dikirim dengan suara hening.
 
 Sekarang AI Worker memasang suara Sensei yang baru di dalam video dasar, sama persis dengan suara yang dikirim terpisah. Suara asli video dasar tidak dipakai karena tidak cocok lagi saat gambarnya diputar mundur, dan jeda bicaranya berbeda. Suara yang hening ditolak sebelum dikirim. Jangan kembalikan suara hening.
+
+## Suara klon HeyGen (user 2026-12-23 17:27 dan 17:30 WIB)
+
+User: "suara yang digunakan masih tidak sama". Suara yang dimaksud adalah suara di My Voices akun HeyGen, yang juga menjadi suara bawaan semua avatar user.
+
+- Daftar suara: `GET /v3/models/audio/voices?type=private`, tanpa saldo. Yang berstatus ACTIVE ditawarkan, yang pertama terpilih otomatis.
+- Membuat suara: `POST /v3/models/audio/tts` dengan `heygen-voice-1`. Klon lama yang ditolak mesin itu memakai `POST /v3/voices/speech` (Starfish). Mesin tidak berganti di tengah satu naskah.
+- Bahasa: kalimat Jepang dikirim dengan `ja`, kalimat Indonesia atau Inggris dengan bahasanya, kalimat campuran dibiarkan dikenali HeyGen.
+- Biaya: HeyGen menjawab `not_estimable` untuk suara, jadi halaman memakai perkiraan $15 per satu juta huruf dari daftar harga OpenRouter dan mengatakan bahwa angkanya tidak pasti.
+- Potongan suara disimpan di `tts/klon1/`, jadi kalimat yang tidak berubah tidak dibayar lagi.
+- Pelafalan Jepang dan Indonesia dengan suara asli belum diuji, karena itu memakai saldo user. Admin mendengarkan dulu sebelum menekan Buat video.

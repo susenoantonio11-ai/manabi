@@ -12,6 +12,7 @@ import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+VOICE = "klon-1"
 KEY = "NmQ4ZTc0Y2QtZmFrZS1rZXk=-1700000000"
 
 
@@ -26,6 +27,8 @@ class FakeHeyGen:
         self.polls = 1         # berapa kali "running" sebelum selesai
         self.result = "completed"
         self.mux = mux
+        self.spoken: list[dict] = []
+        self.old_clone = False  # klon lama yang hanya bisa memakai Starfish
         fake = self
 
         class H(BaseHTTPRequestHandler):
@@ -54,6 +57,8 @@ class FakeHeyGen:
         path = h.path.split("?")[0]
         if path.startswith("/files/"):
             assert "X-Api-Key" not in h.headers, "kunci tidak boleh dikirim ke tautan hasil"
+            if path.startswith("/files/suara-"):
+                return self.send(h, 200, self.sound(int(path.split("-")[1])), "audio/wav")
             return self.send(h, 200, self.jobs[path.split("/")[2]]["file"], "video/mp4")
         name = f"{method} {re.sub(r'/lipsyncs/.+', '/lipsyncs/id', path)}"
         self.calls.append((name, h.headers.get("Idempotency-Key") or ""))
@@ -83,6 +88,18 @@ class FakeHeyGen:
             d = json.loads(body)
             assert d["type"] == "POST /v3/lipsyncs" and d["duration_seconds"] > 0
             return 200, {"data": {"cost_unit": "usd", "estimated_cost": d["duration_seconds"] / 60 * {"speed": 0.84, "precision": 1.74}[d["body"]["mode"]]}}
+        if name == "GET /v3/models/audio/voices":
+            assert "type=private" in h.path
+            return 200, {"data": [{"voice_id": VOICE, "name": "Suara klon", "mode": "instant", "language": "en", "status": "ACTIVE", "preview_audio_url": "https://x/p.wav"},
+                                  {"voice_id": "v2", "name": "Belum siap", "status": "PENDING"}], "has_more": False}
+        if name in ("POST /v3/models/audio/tts", "POST /v3/voices/speech"):
+            d = json.loads(body)
+            new = name.endswith("tts")
+            assert set(d) <= {"voice_id", "text", "language"} | ({"model"} if new else set()) and d["voice_id"] == VOICE and 0 < len(d["text"]) <= 5000
+            if new and self.old_clone:
+                return 400, {"error": {"code": "voice_expired", "message": "Clone this voice again"}}
+            self.spoken.append(d)
+            return 200, {"data": {"audio_url": f"{self.url}/files/suara-{len(d['text'])}", "duration": 1.0}}
         if name == "POST /v3/assets":
             assert b'name="file"' in body
             aid = uuid.uuid4().hex
@@ -105,6 +122,18 @@ class FakeHeyGen:
                 return 200, {"data": {"id": jid, "status": "failed", "failure_message": "Face not found"}}
             return 200, {"data": {"id": jid, "status": "completed", "video_url": f"{self.url}/files/{jid}"}}
         return 404, {"error": {"code": "not_found", "message": path}}
+
+    @staticmethod
+    def sound(n: int) -> bytes:
+        import io
+        import wave
+        buf = io.BytesIO()
+        with wave.open(buf, "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(44100)
+            w.writeframes((b"\x00\x20" * 50 + b"\x00\xe0" * 50) * 44 * n)  # 0,1 detik per huruf
+        return buf.getvalue()
 
     def render(self, d) -> bytes:
         video, audio = (self.assets[d[k]["asset_id"]] for k in ("video", "audio"))
