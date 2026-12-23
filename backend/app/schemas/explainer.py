@@ -84,6 +84,13 @@ class PatternOut(BaseModel):
     created: bool
 
 
+class PatternChoice(BaseModel):
+    """Satu pilihan di daftar pola Add Material. item kosong = baru nama polanya, materinya belum dibuat."""
+    pattern: str
+    row: str
+    item: GrammarItem | None = None
+
+
 class PatchIn(BaseModel):
     scenes: list[SceneIn] = Field(min_length=1, max_length=MAX_SCENES)
     publish: bool = False  # simpan sekaligus setujui dan tayangkan

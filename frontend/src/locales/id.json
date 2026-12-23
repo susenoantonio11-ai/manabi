@@ -5601,6 +5601,10 @@
     "request": "Perintah tambahan untuk AI (opsional)",
     "requestPlaceholder": "Contoh: jelaskan dengan situasi meminta izin di tempat kerja, bandingkan bentuk sopan dan kasual.",
     "newPattern": {
+      "picked": "Pola terpilih dari daftar, materinya belum dibuat",
+      "row": "Baris {row}",
+      "added": "Pola tambahan",
+      "listHint": "{n} pola untuk level ini. Level adalah perkiraan dari beberapa rujukan, karena JLPT tidak menerbitkan daftar pola resmi sejak 2010.",
       "none": "Belum ada pola di sini",
       "label": "Pola belum ada di daftar? Tulis di sini",
       "placeholder": "～てもいいですか",

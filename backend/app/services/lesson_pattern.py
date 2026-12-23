@@ -10,9 +10,9 @@ from sqlalchemy.orm import Session
 
 from app.models import ExplainerVideo, GrammarPattern, GrammarUserState, LessonExplainer, User
 from app.models.enums import ContentOrigin, GrammarLevelSource, VerificationStatus
-from app.schemas.explainer import PatternIn, PatternOut, PatternSuggestIn
+from app.schemas.explainer import PatternChoice, PatternIn, PatternOut, PatternSuggestIn
 from app.schemas.grammar import AssistIn, AssistOut
-from app.services import audit
+from app.services import audit, grammar_catalog
 from app.services import grammar_service as gs
 from app.services.explainer_service import _err
 
@@ -31,6 +31,26 @@ def suggest(db: Session, user: User, body: PatternSuggestIn) -> AssistOut:
 def _shared(db: Session, pattern: str) -> GrammarPattern | None:
     """Pola yang sudah terlihat semua siswa. Pola pribadi milik satu akun tidak menghalangi."""
     return db.scalar(select(GrammarPattern).where(GrammarPattern.owner_id.is_(None), GrammarPattern.normalized == gs.normalize(pattern)))
+
+
+def choices(db: Session, user: User, program: str, level: int) -> list[PatternChoice]:
+    """Katalog satu level digabung dengan pola yang sudah ada. Pola yang sudah ada dipakai (juga bila guru menaruhnya di level
+    lain), jadi tidak ada pola ganda. Pola di luar katalog tampil paling atas."""
+    items = gs.list_grammar(db, user)
+    jft = program == "jft"
+    by_norm = {gs.normalize(g.pattern): g for g in sorted(items, key=lambda g: g.owned, reverse=True)}
+    listed, used = [], set()
+    for e in grammar_catalog.entries():
+        if e.level != level:
+            continue
+        item = next((by_norm[k] for k in e.keys if k in by_norm), None)
+        if item is not None:
+            used.add(item.id)
+        # Pola yang belum dipakai JFT tetap tampil dengan nama yang sudah ada, dan ditandai JFT saat guru memakainya
+        ready = item if item is not None and (item.in_jft or not jft) else None
+        listed.append(PatternChoice(pattern=item.pattern if item else e.pattern, row=e.row, item=ready))
+    extra = [g for g in items if g.jlpt_level == level and g.id not in used and (g.in_jft or not jft)]
+    return [PatternChoice(pattern=g.pattern, row="", item=g) for g in extra] + listed
 
 
 def _check(body: PatternIn, *, need_meaning: bool = True) -> None:

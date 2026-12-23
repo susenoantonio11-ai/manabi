@@ -7,8 +7,8 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Request, R
 from app.api.deps import AdminUser, CurrentUser, DbSession
 from app.core.rate_limit import limiter
 from app.schemas.explainer import (
-    AdminItem, AdminOut, AudioProgress, GenerateIn, PatchIn, PatternIn, PatternOut, PatternSuggestIn, PlayerOut, RejectIn,
-    SourceOut, TargetIn,
+    AdminItem, AdminOut, AudioProgress, GenerateIn, PatchIn, PatternChoice, PatternIn, PatternOut, PatternSuggestIn, PlayerOut,
+    RejectIn, SourceOut, TargetIn,
 )
 from app.schemas.grammar import AssistOut
 from app.models.enums import UserRole
@@ -57,6 +57,12 @@ def preview_source(body: TargetIn, admin: AdminUser, db: DbSession):
     """Materi dan soal yang akan dipakai naskah, tanpa memanggil AI."""
     s = svc.build_source(db, admin, body.key, body.material, allow_empty=True)
     return SourceOut(key=body.key, source=s, warnings=svc.source_warnings(s))
+
+
+@admin_router.get("/patterns", response_model=list[PatternChoice])
+def pattern_choices(admin: AdminUser, db: DbSession, program: Literal["jlpt", "jft"] = "jlpt", level: Annotated[int, Query(ge=1, le=5)] = 5):
+    """Daftar pola satu level untuk dipilih: pola yang sudah ada di database dan nama pola dari katalog JLPT."""
+    return lesson_pattern.choices(db, admin, program, level)
 
 
 @admin_router.post("/patterns/suggest", response_model=AssistOut)

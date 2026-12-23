@@ -29,7 +29,7 @@ import {
   type ExplainerAdmin,
   type ExplainerItem,
 } from "@/lib/explainers";
-import { grammarItemSchema, type GrammarItem } from "@/lib/grammar-schemas";
+import { grammarItemSchema } from "@/lib/grammar-schemas";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { PROGRAMS, type Destination } from "@/lib/material-destinations";
 import { questionListSchema, type QuestionListItem } from "@/lib/question-schemas";
@@ -44,7 +44,9 @@ const KINDS: Record<Program, Kind[]> = { jlpt: ["grammar", "question", "kanji", 
 const GROUP: Record<Program, RegExp> = { jlpt: /^Dokkai/, jft: /^JFT/, foundation: /^Introduce/ };
 const programOf = (key: string | null, dest: Destination): Program =>
   key?.startsWith("lesson:intro-") ? "foundation" : key?.startsWith("lesson:jft-") ? "jft" : key ? (dest.program === "jft" && key.startsWith("grammar:") ? "jft" : "jlpt") : dest.program;
-const grammarList = z.array(grammarItemSchema);
+/** Pilihan pola: item null = nama pola dari katalog JLPT yang materinya belum dibuat (docs/80). */
+const choiceList = z.array(z.object({ pattern: z.string(), row: z.string(), item: grammarItemSchema.nullable() }));
+type PatternChoice = z.infer<typeof choiceList>[number];
 const adminList = z.array(explainerAdminSchema);
 const msg = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
 
@@ -73,6 +75,8 @@ export function ExplainerStudio({ dest, explainKey }: { dest: Destination; expla
     return KINDS[program].includes(first) ? first : KINDS[program][0];
   });
   const [level, setLevel] = useState(dest.level ?? (dest.program === "jft" ? 4 : 5));
+  /** Nama pola yang dipilih dari katalog dan belum ada di database, berlaku di kedua kartu. */
+  const [fresh, setFresh] = useState<string | null>(null);
   const [request, setRequest] = useState("");
   const lessons = useMemo(() => codeLessons(), []);
   const material = lessons.find((x) => x.key === key)?.material;
@@ -132,8 +136,8 @@ export function ExplainerStudio({ dest, explainKey }: { dest: Destination; expla
     typing.current[id] = resolve;
   }, []);
   const ensure = async (id: "exs" | "exv"): Promise<{ key: string; material?: typeof material }> => {
-    const fresh = await typing.current[id]?.();
-    if (fresh) return { key: fresh };
+    const saved = await typing.current[id]?.();
+    if (saved) return { key: saved };
     if (!key) throw new Error(tx("pickFirst"));
     if (src?.error && id === "exs") throw new Error(src.error);
     return { key, material };
@@ -145,6 +149,7 @@ export function ExplainerStudio({ dest, explainKey }: { dest: Destination; expla
     setKind("grammar");
     setLevel(n);
     setKey(id);
+    setFresh(null);
     document.querySelector("[data-testid=exv-make]")?.scrollIntoView({ block: "start", behavior: "smooth" });
   };
 
@@ -212,6 +217,7 @@ export function ExplainerStudio({ dest, explainKey }: { dest: Destination; expla
               if (!KINDS[p].includes(kind)) setKind(KINDS[p][0]);
               if (p === "jft" && level < 4) setLevel(4);
               setKey(null);
+              setFresh(null);
             }}
             data-testid={`${id}-program`}
           >
@@ -229,6 +235,7 @@ export function ExplainerStudio({ dest, explainKey }: { dest: Destination; expla
             onChange={(e) => {
               setKind(e.target.value as Kind);
               setKey(null);
+              setFresh(null);
             }}
             data-testid={`${id}-kind`}
           >
@@ -247,9 +254,18 @@ export function ExplainerStudio({ dest, explainKey }: { dest: Destination; expla
             onLevel={(n) => {
               setLevel(n);
               setKey(null);
+              setFresh(null);
             }}
             value={key}
-            onPick={setKey}
+            onPick={(k) => {
+              setKey(k);
+              setFresh(null);
+            }}
+            fresh={fresh}
+            onFresh={(p) => {
+              setFresh(p);
+              if (p) setKey(null);
+            }}
             tx={tx}
             id={id}
           />
@@ -410,18 +426,20 @@ function SourceCard({ s, warnings, tx }: { s: ExplainSource; warnings: string[];
   );
 }
 
-function GrammarPick({ program, level, onLevel, value, onPick, register, tx, id }: { program: PatternProgram; level: number; onLevel: (n: number) => void; value: string | null; onPick: (k: string | null) => void; register: (id: string, resolve: PatternResolve | null) => void; tx: Tx; id: string }) {
-  const [items, setItems] = useState<GrammarItem[] | null>(null);
+function GrammarPick({ program, level, onLevel, value, onPick, fresh, onFresh, register, tx, id }: { program: PatternProgram; level: number; onLevel: (n: number) => void; value: string | null; onPick: (k: string | null) => void; fresh: string | null; onFresh: (pattern: string | null) => void; register: (id: string, resolve: PatternResolve | null) => void; tx: Tx; id: string }) {
+  const [items, setItems] = useState<PatternChoice[] | null>(null);
   const [tick, setTick] = useState(0);
   useEffect(() => {
     let alive = true;
-    api(`/grammar?level=${level}${program === "jft" ? "&jft=true" : ""}`, grammarList)
+    api(`/admin/explainers/patterns?program=${program}&level=${level}`, choiceList)
       .then((d) => alive && setItems(d))
       .catch(() => alive && setItems([]));
     return () => {
       alive = false;
     };
   }, [level, program, tick, value]);
+  const rows = [...new Set(items?.map((c) => c.row) ?? [])];
+  const NEW = "new:";
   return (
     <>
       <label className="mam-field">
@@ -436,21 +454,38 @@ function GrammarPick({ program, level, onLevel, value, onPick, register, tx, id 
       </label>
       <label className="mam-field">
         <span>{tx("pattern")}</span>
-        <select value={value ?? ""} onChange={(e) => onPick(e.target.value || null)} data-testid={`${id}-grammar`}>
+        <select
+          value={value ?? (fresh ? NEW + fresh : "")}
+          onChange={(e) => (e.target.value.startsWith(NEW) ? onFresh(e.target.value.slice(NEW.length)) : onPick(e.target.value || null))}
+          data-testid={`${id}-grammar`}
+        >
           <option value="">{!items ? tx("loading") : items.length ? tx("choose") : tx("newPattern.none")}</option>
-          {items?.map((g) => (
-            <option key={g.id} value={`grammar:${g.id}`}>
-              {g.pattern} · {tx("nQuestions", { n: g.question_count })}
-            </option>
+          {rows.map((row) => (
+            <optgroup key={row} label={row ? tx("newPattern.row", { row }) : tx("newPattern.added")}>
+              {items
+                ?.filter((c) => c.row === row)
+                .map(({ pattern, item }) => (
+                  <option key={item?.id ?? pattern} value={item ? `grammar:${item.id}` : NEW + pattern}>
+                    {pattern}
+                    {item && item.jlpt_level !== level ? ` · N${item.jlpt_level}` : ""}
+                    {item ? ` · ${tx("nQuestions", { n: item.question_count })}` : ""}
+                  </option>
+                ))}
+            </optgroup>
           ))}
         </select>
       </label>
+      <p className="mam-hint" data-testid={`${id}-list-hint`}>
+        {tx("newPattern.listHint", { n: items?.length ?? "…" })}
+      </p>
       <LessonPattern
         video={id === "exv"}
         register={register}
         program={program}
         level={level}
-        selected={items?.find((g) => `grammar:${g.id}` === value) ?? null}
+        selected={items?.find((c) => c.item && `grammar:${c.item.id}` === value)?.item ?? null}
+        fresh={fresh}
+        onTyped={() => onFresh(null)}
         onSaved={(key, n) => {
           if (n !== level) onLevel(n);
           onPick(key);

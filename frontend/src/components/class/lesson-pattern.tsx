@@ -37,7 +37,7 @@ const FIELDS: { id: "meaning_id" | "meaning_en" | "formation" | "explanation_id"
 const bare = (s: string) => s.normalize("NFKC").replace(/[~～〜\s]/g, "").toLowerCase();
 const fail = (e: unknown, other: string) => (e instanceof Error && e.message ? e.message : other);
 
-export function LessonPattern({ program, level, selected, onSaved, onDeleted, register, video = false, tx, id }: { program: PatternProgram; level: number; /** Pola yang sedang dipilih di daftar. */ selected: GrammarItem | null; onSaved: (key: string, level: number) => void; onDeleted: () => void; register: (id: string, resolve: PatternResolve | null) => void; /** Kartu HeyGen: materinya sudah ada di video, jadi semua isian opsional. */ video?: boolean; tx: Tx; id: string }) {
+export function LessonPattern({ program, level, selected, fresh, onTyped, onSaved, onDeleted, register, video = false, tx, id }: { program: PatternProgram; level: number; /** Pola yang sedang dipilih di daftar. */ selected: GrammarItem | null; /** Nama pola yang dipilih dari katalog, langsung mengisi kolom tulis. */ fresh: string | null; onTyped: () => void; onSaved: (key: string, level: number) => void; onDeleted: () => void; register: (id: string, resolve: PatternResolve | null) => void; /** Kartu HeyGen: materinya sudah ada di video, jadi semua isian opsional. */ video?: boolean; tx: Tx; id: string }) {
   const px = (key: string, vars?: Record<string, string | number>) => tx(`newPattern.${key}`, vars);
   const [pattern, setPattern] = useState("");
   const [request, setRequest] = useState("");
@@ -48,6 +48,21 @@ export function LessonPattern({ program, level, selected, onSaved, onDeleted, re
   const [sure, setSure] = useState(false);
   // Pola bawaan tidak bisa diubah, hanya yang ditambahkan lewat halaman ini
   const editable = selected && !selected.owned && selected.level_source === "user" ? selected : null;
+
+  const [seen, setSeen] = useState(fresh);
+  if (fresh !== seen) {
+    setSeen(fresh);
+    // Pilihan dibatalkan (level diganti atau pola lain dipilih): kolomnya dikosongkan, kecuali guru sudah mengetik sendiri
+    if (fresh || pattern === seen) {
+      setPattern(fresh ?? "");
+      setForm(null);
+      setError(null);
+      setNote(null);
+    }
+  }
+
+  // Pola yang sudah ada tetap di levelnya sendiri walau dipilih dari daftar level lain
+  const formLevel = form?.edit && selected ? selected.jlpt_level : level;
 
   const run = async (what: typeof busy, job: () => Promise<void>) => {
     setBusy(what);
@@ -114,7 +129,7 @@ export function LessonPattern({ program, level, selected, onSaved, onDeleted, re
       document.querySelector<HTMLElement>(`[data-testid=${id}-form-meaning_id]`)?.focus();
       throw new Error(px("needMeaning"));
     }
-    const body = { ...form.draft, examples: form.draft.examples.filter((e) => e.ja.trim()), program, jlpt_level: level, ai_fields: form.ai };
+    const body = { ...form.draft, examples: form.draft.examples.filter((e) => e.ja.trim()), program, jlpt_level: formLevel, ai_fields: form.ai };
     return send(form.edit ? `/admin/explainers/patterns/${form.edit}` : "/admin/explainers/patterns", form.edit ? "PUT" : "POST", { ...body, from_video: video });
   };
   const send = async (path: string, method: "PUT" | "POST", body: Record<string, unknown>): Promise<string> => {
@@ -161,8 +176,11 @@ export function LessonPattern({ program, level, selected, onSaved, onDeleted, re
       {!form ? (
         <>
           <label className="mam-field">
-            <span>{px("label")}</span>
-            <input lang="ja" maxLength={64} value={pattern} placeholder={px("placeholder")} onChange={(e) => setPattern(e.target.value)} data-testid={`${id}-new-pattern`} />
+            <span>{px(fresh ? "picked" : "label")}</span>
+            <input lang="ja" maxLength={64} value={pattern} placeholder={px("placeholder")} onChange={(e) => {
+                setPattern(e.target.value);
+                onTyped();
+              }} data-testid={`${id}-new-pattern`} />
           </label>
           {pattern.trim() && (
             <>
@@ -192,7 +210,7 @@ export function LessonPattern({ program, level, selected, onSaved, onDeleted, re
           <p className="exn-title">
             <b lang="ja">{form.draft.pattern}</b>
             <small>
-              {program.toUpperCase()} · N{level}
+              {program.toUpperCase()} · N{formLevel}
             </small>
           </p>
           <p className="mam-hint">{px(form.ai.length ? "checkAi" : video && !form.edit ? "checkVideo" : "check")}</p>

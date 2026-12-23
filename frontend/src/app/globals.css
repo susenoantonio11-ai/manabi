@@ -4057,6 +4057,7 @@ html [data-rich-colors="true"][data-sonner-toast][data-type="error"] [data-close
 .mam-field [aria-invalid="true"] { border-color: var(--mcl-red); }
 .mam-field select:disabled { background: var(--mcl-soft); }
 .mam-hint { margin: 0.55rem 0 0; font-size: 0.74rem; line-height: 1.55; color: var(--mcl-muted); }
+.exs-fields > .mam-hint { grid-column: 1 / -1; margin: 0; }
 .mam-hint.is-warn { color: var(--manabi-ink); font-weight: 600; }
 .mam-templates { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.4rem, 1fr)); gap: 0.5rem; }
 .mam-template { position: relative; display: grid; justify-items: center; align-content: start; gap: 0.25rem; min-height: 6rem; padding: 0.75rem 0.45rem; border: 1px solid var(--mcl-line); border-radius: 12px; background: var(--mcl-paper); color: var(--manabi-ink); text-align: center; }
