@@ -32,7 +32,7 @@ WORKER_MEM="${WORKER_MEM:-2500m}"
 # Boleh memakai 3 inti, tetapi --cpu-shares rendah: saat situs ramai, situs yang didahulukan.
 WORKER_CPUS="${WORKER_CPUS:-3}"
 WORKER_SHARES="${WORKER_SHARES:-256}"
-# Worker ringan untuk membaca dokumen dan materi, supaya tidak menunggu video selesai (docs/76). QUICK_WORKER=off mematikannya.
+# Worker ringan untuk membaca dokumen dan materi, supaya tidak menunggu video selesai (docs/77). QUICK_WORKER=off mematikannya.
 QUICK_WORKER="${QUICK_WORKER:-on}"
 QUICK_MEM="${QUICK_MEM:-1500m}"
 QUICK_CPUS="${QUICK_CPUS:-2}"

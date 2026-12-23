@@ -1,6 +1,6 @@
 """Antrean Celery + Redis di VPS. Tiap worker satu proses (`--pool=solo`), satu job sekaligus.
 
-Dua jalur (docs/76): worker utama mengerjakan video dan transkripsi (antrean `transcription`), worker ringan membaca dokumen
+Dua jalur (docs/77): worker utama mengerjakan video dan transkripsi (antrean `transcription`), worker ringan membaca dokumen
 dan materi (antrean `quick`), jadi satu gambar tidak menunggu video selesai. Bila worker ringan tidak hidup, dokumen
 kembali ke antrean utama. Angka prioritas kecil dikerjakan lebih dulu.
 

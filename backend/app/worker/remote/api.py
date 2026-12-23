@@ -53,7 +53,7 @@ def create_job(body: JobDispatch, authorization: Annotated[str | None, Header()]
 class VideoDispatch(BaseModel):
     job_id: str = Field(pattern=r"^[0-9a-fA-F-]{36}$")
     run: int = Field(ge=1)
-    low: bool = False  # perapian ulang video lama: menunggu sampai unggahan baru selesai (docs/76)
+    low: bool = False  # perapian ulang video lama: menunggu sampai unggahan baru selesai (docs/77)
 
 
 class DocumentDispatch(BaseModel):

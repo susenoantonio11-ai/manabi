@@ -155,7 +155,7 @@ def test_upload_process_review_approve_student(client, db, s3, worker):  # noqa:
 
 
 def test_queue_position_and_old_videos_wait(client, db, s3, worker):  # noqa: F811
-    """Video baru tidak menunggu perapian video lama, dan halaman menyebut berapa video di depannya (docs/76)."""
+    """Video baru tidak menunggu perapian video lama, dan halaman menyebut berapa video di depannya (docs/77)."""
     gid, _ = _seed(db)
     register_admin(client)
     a, b = (_upload(client, f"grammar:{gid}", lang).json()["id"] for lang in ("ja", "id"))

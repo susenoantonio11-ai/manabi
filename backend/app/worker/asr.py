@@ -57,7 +57,7 @@ SHORTEST = 800   # potongan pendek diberi ruang paling sedikit 8 detik (1 bingka
 def _model(*args, **kw):
     """WhisperModel yang tidak menghitung ruang kosong. Whisper selalu menggenapi audio menjadi 30 detik, padahal ucapan
     di video pelajaran sering hanya 1 sampai 4 detik. Dengan `short` menyala, ruang kosong itu dipotong. Dipakai untuk menebak bahasa,
-    sekitar lima sampai sepuluh kali lebih cepat dengan tebakan yang sama (docs/76)."""
+    sekitar lima sampai sepuluh kali lebih cepat dengan tebakan yang sama (docs/77)."""
     from faster_whisper import WhisperModel
 
     class ShortWhisper(WhisperModel):

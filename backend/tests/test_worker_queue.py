@@ -1,4 +1,4 @@
-"""Antrean AI Worker (docs/76): materi punya jalur sendiri, video baru didahulukan, dan video yang terputus dilanjutkan."""
+"""Antrean AI Worker (docs/77): materi punya jalur sendiri, video baru didahulukan, dan video yang terputus dilanjutkan."""
 from pathlib import Path
 
 import pytest
