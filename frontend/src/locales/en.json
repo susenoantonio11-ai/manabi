@@ -5602,6 +5602,10 @@
     "request": "Extra instructions for AI (optional)",
     "requestPlaceholder": "Example: explain with asking permission at work, compare the polite and casual forms.",
     "newPattern": {
+      "picked": "Picked from the list, its material is not made yet",
+      "row": "Row {row}",
+      "added": "Added patterns",
+      "listHint": "{n} patterns for this level. Levels are estimates from several references, because JLPT has not published an official pattern list since 2010.",
       "none": "No patterns here yet",
       "label": "Pattern not in the list? Write it here",
       "placeholder": "～てもいいですか",

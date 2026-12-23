@@ -57,3 +57,19 @@ s=nomor entri JMdict, x=contoh {ja, en, id, r=bacaan}.
 - Perubahan: HTML diubah menjadi teks biasa, catatan kaki dipindah ke daftar referensi, kanji tanpa bagian asal-usul tidak
   dimasukkan. Dibangun dengan `scripts/data_build/fetch_kanji_origin.py` lalu `scripts/data_build/build_kanji_origin.py`.
 - Terjemahan di aplikasi dibuat AI saat diminta dan diberi label AI, tidak disimpan di file ini.
+
+# Daftar pola kalimat JLPT N5-N1 (`grammar_catalog.txt`)
+
+- Isinya hanya NAMA pola dan suara level tiap sumber. Arti, penjelasan, dan contoh kalimat dari sumber mana pun tidak disalin.
+- JLPT tidak menerbitkan daftar tata bahasa per level sejak revisi 2010, jadi SEMUA level di sini perkiraan, bukan resmi.
+  Rujukan: Hori dkk., makalah database はごろも, NINJAL 2016 (https://doi.org/10.15084/00001473).
+- Sumber (dibaca 23 Desember 2026):
+  - `o` 出題基準 lama (Japan Foundation dan JEES, sebelum 2010), 機能語 1級 dan 2級, salinan di
+    https://www7a.biglobe.ne.jp/nifongo/data/l1_kino.html dan https://www7a.biglobe.ne.jp/nifongo/data/l2_kino.html
+  - `w` Jonathan Waller, tanos.co.uk, GrammarList N1-N5 (CC BY, https://www.tanos.co.uk/jlpt/sharing/)
+  - `n` 日本語NET, https://nihongokyoshi-net.com/jlpt-grammars/
+  - `d` 日本語教師のN1et, https://jn1et.com/jlpt/ (levelnya mengikuti どんなときどう使う日本語表現文型辞典)
+  - `j` J-nihongo, https://j-nihongo.com/grammar/n5/ sampai /n1/
+- Aturan: pola masuk bila ada di minimal dua sumber, atau di 出題基準 lama. Level = suara terbanyak dari sumber setelah 2010.
+  Bila seri: 1級 lama berarti N1, lalu 日本語NET, lalu level yang lebih mudah. Kode: `services/grammar_catalog.py`.
+- Sumber yang sengaja tidak dipakai: JLPT Sensei (syaratnya melarang penyalinan) dan はごろも (meminta tidak dipakai ulang).
