@@ -31,6 +31,16 @@ class AIKeysOut(BaseModel):
     keys: list[AIKeyStatus]
 
 
+class HeyGenKeyOut(BaseModel):
+    """Kunci API HeyGen untuk membuat video Sensei (docs/82). Isi kuncinya tidak pernah dikembalikan."""
+    configured: bool
+    last4: str | None
+    updated_at: datetime | None
+    decrypt_ok: bool
+    balance: str | None
+    message: str | None
+
+
 class AIKeyIn(BaseModel):
     # SecretStr: nilai tidak ikut repr/log. Validasi format dilakukan di service (pesan tanpa isi key).
     api_key: SecretStr = Field(min_length=1, max_length=400)

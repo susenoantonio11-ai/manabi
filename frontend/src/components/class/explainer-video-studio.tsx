@@ -9,7 +9,8 @@ import { AlertTriangle, CheckCircle2, ClipboardCopy, ClipboardList, Clock, Eye, 
 import { BoardMaterialCard, MaterialField } from "@/components/class/board-material-card";
 import { ExplainerVideoFix } from "@/components/class/explainer-video-fix";
 import { ExplainerVideoPlayer, type VideoControl } from "@/components/class/explainer-video-player";
-import { api } from "@/lib/api";
+import { VideoMaker } from "@/components/class/video-maker";
+import { api, ApiError } from "@/lib/api";
 import {
   BOARD_KINDS,
   MATERIAL_MAX_MB,
@@ -23,6 +24,8 @@ import {
   uploadExplainerVideo,
   type ExplainerVideoAdmin,
   type ExplainerVideoItem,
+  type MakeChoice,
+  type MakeMode,
   type ScriptPart,
   type VideoCaption,
   type VideoFix,
@@ -38,6 +41,8 @@ type Notice = { tone: "ok" | "error"; text: string; /** Kesalahan kartu unggah d
 const MAX_MB = 250;
 /** Sama dengan MIN_MATCH di services/explainer_video.py. */
 const MIN_MATCH = 75;
+/** Lama video yang dituju AI saat menulis naskah, dalam detik. */
+const LENGTHS = [60, 90, 180, 300];
 const ACCEPT = "video/mp4,video/webm,video/quicktime";
 const msg = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
 const ignore = () => undefined;
@@ -52,6 +57,13 @@ const kindsFor = (s: ExplainSource) => BOARD_KINDS.filter((kind) => !isQuestion(
 export function ExplainerVideoStudio({ ensure, picker, onMaterial, tx }: { /** Materi yang dipakai. Pola yang masih ditulis disimpan dulu, dan alasannya dilempar bila belum lengkap. */ ensure: () => Promise<{ key: string; material?: ExplainMaterial }>; /** Pilihan program, level, dan materi yang sama dengan kartu naskah AI. */ picker: ReactNode; onMaterial: (key: string, level: number, program: "jlpt" | "jft") => void; tx: Tx }) {
   const vx = useCallback<Tx>((key, vars) => tx(`video.${key}`, vars), [tx]);
   const [lang, setLang] = useState<ExplainLang>("ja");
+  /** auto = dibuat dari MANABI (docs/82), upload = hasil HeyGen yang diunggah sendiri. */
+  const [way, setWay] = useState<"auto" | "upload">("auto");
+  const [seconds, setSeconds] = useState(90);
+  const [request, setRequest] = useState("");
+  /** Naskah yang sudah pernah ditulis hanya diganti AI setelah tombolnya ditekan sekali lagi. */
+  const [replace, setReplace] = useState<string | null>(null);
+  const [choice, setChoice] = useState<MakeChoice>({ base: null, range: null, mode: "speed" });
   const [file, setFile] = useState<File | null>(null);
   const [notes, setNotes] = useState<File | null>(null);
   const notesInput = useRef<HTMLInputElement>(null);
@@ -80,7 +92,7 @@ export function ExplainerVideoStudio({ ensure, picker, onMaterial, tx }: { /** M
 
   // Selama server memproses, status dan persen dibaca ulang dari backend
   const pending = items?.some((x) => x.status === "processing") ?? false;
-  const openId = current && (current.status === "processing" || current.refreshing || current.board?.status === "reading" || current.board?.ai === "wait") ? current.id : null;
+  const openId = current && (current.status === "processing" || current.refreshing || current.board?.status === "reading" || current.board?.ai === "wait" || current.maker?.track?.state === "making") ? current.id : null;
   useEffect(() => {
     if (!pending && !openId) return;
     const id = window.setInterval(() => {
@@ -115,7 +127,7 @@ export function ExplainerVideoStudio({ ensure, picker, onMaterial, tx }: { /** M
   }, [waiting, waited]);
 
   const run = async (what: string, job: () => Promise<Notice | null>) => {
-    const near = what === "upload" || what === "draft";
+    const near = what === "upload" || what === "draft" || what === "write";
     setBusy(what);
     setNotice(null);
     try {
@@ -134,6 +146,58 @@ export function ExplainerVideoStudio({ ensure, picker, onMaterial, tx }: { /** M
       setCurrent(await api("/admin/explainer-videos/draft", explainerVideoAdminSchema, { method: "POST", body: { ...use, lang } }));
       await refresh();
       return null;
+    });
+  /** AI menulis naskah dari materi dan berkas yang dilampirkan. */
+  const writeAuto = () =>
+    run("write", async () => {
+      if (notes && notes.size > MATERIAL_MAX_MB * 1024 * 1024) return { tone: "error", text: vx("board.tooBig", { n: MATERIAL_MAX_MB }) };
+      const use = await ensure();
+      let d = await api("/admin/explainer-videos/draft", explainerVideoAdminSchema, { method: "POST", body: { ...use, lang } });
+      if (notes) {
+        setPct(0);
+        try {
+          d = await uploadBoardMaterial(d.id, notes, await uploadMode(), setPct);
+        } finally {
+          setPct(null);
+        }
+        setNotes(null);
+        if (notesInput.current) notesInput.current.value = "";
+      }
+      setCurrent(d);
+      await refresh();
+      // Hasil pindai dibaca beberapa detik di server. AI menulis setelah berkasnya terbaca
+      for (let i = 0; d.board?.status === "reading" && i < 60; i++) {
+        await new Promise((r) => window.setTimeout(r, 3000));
+        d = await api(`/admin/explainer-videos/${d.id}`, explainerVideoAdminSchema);
+      }
+      if (d.board?.status === "reading") return { tone: "error", text: vx("make.stillReading") };
+      if (d.board?.status === "failed") {
+        setCurrent(d);
+        return { tone: "error", text: d.board.error ?? tx("failed") };
+      }
+      try {
+        setCurrent(await api(`/admin/explainer-videos/${d.id}/write`, explainerVideoAdminSchema, { method: "POST", body: { request: request.trim(), seconds, replace: replace === d.id } }));
+      } catch (e) {
+        if (e instanceof ApiError && e.code === "script_exists") setReplace(d.id);
+        throw e;
+      }
+      setReplace(null);
+      return { tone: "ok", text: vx("make.written") };
+    });
+  /** Simpan naskah yang tampil, lalu buat suaranya. */
+  const makeVoice = (parts: ScriptPart[]) =>
+    run("voice", async () => {
+      if (!current) return null;
+      await api(`/admin/explainer-videos/${current.id}/script`, explainerVideoAdminSchema, { method: "PUT", body: { parts } });
+      setCurrent(await api(`/admin/explainer-videos/${current.id}/track`, explainerVideoAdminSchema, { method: "POST" }));
+      return null;
+    });
+  const makeVideo = (body: { base_id: string; start: number; end: number; mode: MakeMode; track: string }) =>
+    run("make", async () => {
+      if (!current) return null;
+      setCurrent(await api(`/admin/explainer-videos/${current.id}/make`, explainerVideoAdminSchema, { method: "POST", body }));
+      await refresh();
+      return { tone: "ok", text: vx("make.started") };
     });
   const saveScript = (parts: ScriptPart[], copy: boolean) =>
     run("script", async () => {
@@ -252,11 +316,18 @@ export function ExplainerVideoStudio({ ensure, picker, onMaterial, tx }: { /** M
             <Video className="size-4" aria-hidden /> {vx("title")}
           </h3>
         </header>
-        <p className="mam-hint">{vx("intro")}</p>
+        <div className="exm-ways" role="group" aria-label={vx("title")}>
+          {(["auto", "upload"] as const).map((w) => (
+            <button key={w} type="button" aria-pressed={way === w} className={way === w ? "is-active" : ""} onClick={() => setWay(w)} data-testid={`exv-way-${w}`}>
+              {w === "auto" ? <Sparkles className="size-4" aria-hidden /> : <Upload className="size-4" aria-hidden />} {vx(`make.${w}`)}
+            </button>
+          ))}
+        </div>
+        <p className="mam-hint">{vx(way === "auto" ? "make.intro" : "intro")}</p>
         <ol className="exv-steps">
-          <li>{vx("step1")}</li>
-          <li>{vx("step2")}</li>
-          <li>{vx("step3")}</li>
+          {[1, 2, 3].map((n) => (
+            <li key={n}>{vx(way === "auto" ? `make.step${n}` : `step${n}`)}</li>
+          ))}
         </ol>
         {picker}
         <div className="mam-fields exs-fields">
@@ -270,15 +341,28 @@ export function ExplainerVideoStudio({ ensure, picker, onMaterial, tx }: { /** M
               ))}
             </select>
           </label>
-          <label className="mam-field is-wide">
-            <span>{vx("file")}</span>
-            <input ref={input} type="file" accept={ACCEPT} onChange={(e) => {
-                setFile(e.target.files?.[0] ?? null);
-                setNotice(null);
-              }} data-testid="exv-file" />
-          </label>
+          {way === "auto" ? (
+            <label className="mam-field is-wide">
+              <span>{vx("make.length")}</span>
+              <select value={seconds} onChange={(e) => setSeconds(Number(e.target.value))} data-testid="exm-length">
+                {LENGTHS.map((n) => (
+                  <option key={n} value={n}>
+                    {vx("make.about", { t: timeText(n).replace(/\.0$/, "") })}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <label className="mam-field is-wide">
+              <span>{vx("file")}</span>
+              <input ref={input} type="file" accept={ACCEPT} onChange={(e) => {
+                  setFile(e.target.files?.[0] ?? null);
+                  setNotice(null);
+                }} data-testid="exv-file" />
+            </label>
+          )}
         </div>
-        <p className="mam-hint">{vx("tips", { n: MAX_MB })}</p>
+        {way === "upload" && <p className="mam-hint">{vx("tips", { n: MAX_MB })}</p>}
         <div className="mam-fields exs-fields">
           <MaterialField label={vx("board.fileOptional")} file={notes} inputRef={notesInput} testId="exv-material-file" onPick={(f) => {
               setNotes(f);
@@ -286,8 +370,14 @@ export function ExplainerVideoStudio({ ensure, picker, onMaterial, tx }: { /** M
             }} />
         </div>
         <p className="mam-hint">
-          {vx("board.hint")} {vx("board.formats", { n: MATERIAL_MAX_MB })}
+          {vx(way === "auto" ? "make.fileHint" : "board.hint")} {vx("board.formats", { n: MATERIAL_MAX_MB })}
         </p>
+        {way === "auto" && (
+          <label className="mam-field exs-request">
+            <span>{tx("request")}</span>
+            <textarea rows={2} maxLength={1200} value={request} placeholder={tx("requestPlaceholder")} onChange={(e) => setRequest(e.target.value)} data-testid="exm-request" />
+          </label>
+        )}
         {pct !== null && (
           <p className="exs-audio" role="status">
             <Loader2 className="size-4 animate-spin" aria-hidden /> {vx("uploading", { n: Math.round(pct) })}
@@ -300,11 +390,17 @@ export function ExplainerVideoStudio({ ensure, picker, onMaterial, tx }: { /** M
         )}
         <div className="exs-actions">
           <button type="button" className="mam-btn" onClick={write} disabled={!!busy} data-testid="exv-write">
-            {busy === "draft" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <PenLine className="size-4" aria-hidden />} {vx("write")}
+            {busy === "draft" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <PenLine className="size-4" aria-hidden />} {vx(way === "auto" ? "make.writeSelf" : "write")}
           </button>
+          {way === "auto" ? (
+            <button type="button" className="dk-btn" onClick={writeAuto} disabled={!!busy} data-testid="exm-write">
+              {busy === "write" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Sparkles className="size-4" aria-hidden />} {vx(busy === "write" ? "make.writing" : replace && replace === current?.id ? "make.replace" : "make.write")}
+            </button>
+          ) : (
           <button type="button" className="dk-btn" onClick={upload} disabled={!!busy} data-testid="exv-upload">
             {busy === "upload" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Upload className="size-4" aria-hidden />} {vx("upload")}
           </button>
+          )}
         </div>
       </section>
 
@@ -347,16 +443,16 @@ export function ExplainerVideoStudio({ ensure, picker, onMaterial, tx }: { /** M
           <p>{notice.text}</p>
         </div>
       )}
-      {current?.status === "draft" && <ScriptEditor key={`${current.id}-${JSON.stringify(current.script)}`} x={current} tx={tx} vx={vx} busy={busy} onSave={saveScript} onDelete={remove} />}
+      {current?.status === "draft" && <ScriptEditor key={`${current.id}-${JSON.stringify(current.script)}`} x={current} tx={tx} vx={vx} busy={busy} onSave={saveScript} onDelete={remove} choice={choice} onChoice={(c) => setChoice((y) => ({ ...y, ...c }))} onVoice={makeVoice} onMake={makeVideo} />}
       {current && current.status !== "draft" && <VideoReview key={current.id} x={current} tx={tx} vx={vx} busy={busy} pct={pct} onBoard={addMaterial} onBoardSync={() => void board("POST")} onBoardRemove={() => void board("DELETE")} onAct={act} onSave={save} onFix={fix} onClosing={closing} onDelete={remove} filling={waiting !== null && waited !== waiting} onFill={fillMaterial} onMaterial={() => onMaterial(current.key, Number(current.source.level?.match(/[1-5]/)?.[0] ?? 5), current.material_program)} />}
     </>
   );
 }
 
-function Status({ x, tx }: { x: Pick<ExplainerVideoItem, "status" | "progress">; tx: Tx }) {
+function Status({ x, tx }: { x: Pick<ExplainerVideoItem, "status" | "progress"> & { maker?: unknown }; tx: Tx }) {
   return (
     <span className={`exs-status is-${x.status === "processing" || x.status === "draft" ? "generating" : x.status}`} data-status={x.status}>
-      {x.status === "processing" ? (x.progress ? tx("video.processing", { n: x.progress }) : tx("video.waiting")) : x.status === "draft" ? tx("video.draft") : tx(`status.${x.status}`)}
+      {x.status === "processing" && typeof x.maker === "string" && (x.maker !== "base" || x.progress) ? tx(`video.make.short.${x.maker}`) : x.status === "processing" ? (x.progress ? tx("video.processing", { n: x.progress }) : tx("video.waiting")) : x.status === "draft" ? tx("video.draft") : tx(`status.${x.status}`)}
     </span>
   );
 }
@@ -407,7 +503,7 @@ function PartFields<P extends Omit<ScriptPart, "text">>({ part: p, n, source, tx
 }
 
 /** Satu naskah per bagian. Teks ini dibacakan avatar di HeyGen dan ditulis di papan, jadi keduanya selalu sama. */
-function ScriptEditor({ x, tx, vx, busy, onSave, onDelete }: { x: ExplainerVideoAdmin; tx: Tx; vx: Tx; busy: string | null; onSave: (parts: ScriptPart[], copy: boolean) => void; onDelete: () => void }) {
+function ScriptEditor({ x, tx, vx, busy, onSave, onDelete, choice, onChoice, onVoice, onMake }: { x: ExplainerVideoAdmin; tx: Tx; vx: Tx; busy: string | null; onSave: (parts: ScriptPart[], copy: boolean) => void; onDelete: () => void; choice: MakeChoice; onChoice: (c: Partial<MakeChoice>) => void; onVoice: (parts: ScriptPart[]) => void; onMake: (body: { base_id: string; start: number; end: number; mode: MakeMode; track: string }) => void }) {
   const [parts, setParts] = useState(x.script);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const patch = (i: number, p: Partial<ScriptPart>) => setParts((s) => s.map((y, j) => (j === i ? { ...y, ...p } : y)));
@@ -422,6 +518,11 @@ function ScriptEditor({ x, tx, vx, busy, onSave, onDelete }: { x: ExplainerVideo
         <Status x={x} tx={tx} />
       </header>
       <p className="mam-hint">{vx("scriptHint")}</p>
+      {x.board && (
+        <p className="mam-hint" data-testid="exm-board">
+          {vx("board.title")}: {x.board.filename}, {vx(`board.status.${x.board.status}`)}. {x.board.status === "ready" ? vx("board.waitVideo") : x.board.error}
+        </p>
+      )}
       <ol className="exs-scenes exv-rows">
         {parts.map((p, i) => {
           const locked = p.kind === "opening" || p.kind === "closing";
@@ -456,6 +557,7 @@ function ScriptEditor({ x, tx, vx, busy, onSave, onDelete }: { x: ExplainerVideo
           <Trash2 className="size-4" aria-hidden /> {confirmDelete ? tx("deleteSure") : tx("delete")}
         </button>
       </div>
+      <VideoMaker x={x} changed={JSON.stringify(parts) !== JSON.stringify(x.script)} blocked={empty > 0} busy={busy} choice={choice} onChoice={onChoice} onVoice={() => onVoice(parts)} onMake={onMake} vx={vx} />
     </section>
   );
 }
@@ -545,6 +647,8 @@ function VideoReview({
     </button>
   );
   const ready = x.status !== "processing" && x.status !== "failed";
+  /** Tahap pembuatan dari MANABI yang sedang berjalan. */
+  const making = x.maker && x.maker.state !== "idle" && x.maker.state !== "done" ? x.maker.state : null;
   const material = (
     <BoardMaterialCard
       key={x.board?.filename ?? "none"}
@@ -567,7 +671,7 @@ function VideoReview({
       <section className="mam-card exs-wide" data-testid="exv-review" data-status={x.status}>
         <p className="exs-wait" role="status">
           {x.status === "processing" ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <AlertTriangle className="size-5" aria-hidden />}
-          {x.status === "processing" ? (x.ahead !== null ? vx(x.ahead ? "queued" : "next", { n: x.ahead }) : vx(x.fixes.length ? "fix.working" : "working", { n: x.progress })) : (x.error ?? tx("failed"))}
+          {x.status === "processing" ? (making && !(making === "base" && x.ahead !== null) ? vx(`make.now.${making}`, { n: x.progress }) : x.ahead !== null ? vx(x.ahead ? "queued" : "next", { n: x.ahead }) : vx(x.fixes.length ? "fix.working" : "working", { n: x.progress })) : (x.error ?? tx("failed"))}
         </p>
         <div className="exs-actions">
           {x.status === "failed" && (

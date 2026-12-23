@@ -6,8 +6,8 @@ from app.api.deps import AdminUser, DbSession
 from app.core import secret_box
 from app.core.config import get_settings
 from app.core.rate_limit import limiter
-from app.schemas.ai_keys import AIKeyIn, AIKeysOut, AIKeyStatus, AIKeyVerifyOut, AIUsageOut, AIUsageRow, ModelListOut, OpenAIConfigIn, PreferredIn, Provider, TranscribeIn
-from app.services import ai_keys
+from app.schemas.ai_keys import AIKeyIn, AIKeysOut, AIKeyStatus, AIKeyVerifyOut, AIUsageOut, AIUsageRow, HeyGenKeyOut, ModelListOut, OpenAIConfigIn, PreferredIn, Provider, TranscribeIn
+from app.services import ai_keys, heygen
 
 router = APIRouter(prefix="/admin/ai-keys", tags=["admin"])
 
@@ -51,6 +51,45 @@ def usage(_: AdminUser, db: DbSession, days: int = 30):
     rows = [AIUsageRow(purpose=p or "-", provider=pv or "-", model=md or "-", calls=c, errors=e, input_tokens=i,
                        output_tokens=o) for p, pv, md, c, e, i, o in db.execute(q).all()]
     return AIUsageOut(days=days, rows=rows)
+
+
+def _heygen(db) -> HeyGenKeyOut:
+    ai_keys.invalidate()
+    k = ai_keys.status(db, ("heygen",))[0]
+    left = note = None
+    if k.configured:
+        try:
+            left = heygen.balance()
+        except heygen.HeyGenError as e:
+            note = str(e)
+    return HeyGenKeyOut(configured=k.configured, last4=k.last4, updated_at=k.updated_at, decrypt_ok=k.decrypt_ok, balance=left, message=note)
+
+
+@router.get("/heygen", response_model=HeyGenKeyOut)
+def heygen_key(_: AdminUser, db: DbSession):
+    return _heygen(db)
+
+
+@router.put("/heygen", response_model=HeyGenKeyOut)
+@limiter.limit("10/minute")
+def set_heygen_key(request: Request, body: AIKeyIn, user: AdminUser, db: DbSession):
+    try:
+        value = ai_keys.validate_format(body.api_key.get_secret_value(), "heygen")
+    except ValueError as e:
+        raise HTTPException(422, detail={"code": "invalid_api_key_format", "message": str(e)}) from None
+    ok, msg = heygen.verify(value)
+    if not ok:
+        raise HTTPException(422, detail={"code": "api_key_rejected", "message": msg})
+    ai_keys.save(db, "heygen", value, user.id)
+    db.commit()
+    return _heygen(db)
+
+
+@router.delete("/heygen", response_model=HeyGenKeyOut)
+def delete_heygen_key(user: AdminUser, db: DbSession):
+    ai_keys.delete(db, "heygen", user.id)
+    db.commit()
+    return _heygen(db)
 
 
 @router.put("/transcribe", response_model=AIKeysOut)

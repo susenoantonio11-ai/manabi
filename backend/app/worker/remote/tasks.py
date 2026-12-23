@@ -420,6 +420,14 @@ def explainer_video(job: dict):
 
     try:
         info = api.video_start(video_id, run)
+        if base := info.get("make_base"):  # video dasar untuk dibuatkan video baru di HeyGen (docs/82)
+            from app.worker import sensei_base
+            src, out = api.download_url(base["url"], work / "source.bin"), work / "dasar.mp4"
+            made = sensei_base.build(src, out, work, base["start"], base["end"], base["seconds"], base["max_bytes"], lambda p: report(1 + int(p * 95)))
+            api.upload_form(info["upload"], out, "video/mp4")
+            api.video_done(video_id, run, made, [])
+            log.info("Video dasar %s siap: %.0f dtk video, %.0f dtk proses", video_id, made["duration"], time.monotonic() - t0)
+            return
         src = api.download_url(info["url"], work / "source.bin")
         meta = sv.probe(src)
         if meta["duration"] > info["max_seconds"] + 1:

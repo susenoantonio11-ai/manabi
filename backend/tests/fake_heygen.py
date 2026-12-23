@@ -1,0 +1,124 @@
+"""HeyGen tiruan: menerima panggilan yang dipakai MANABI, memeriksa bentuknya, dan mengingat Idempotency-Key.
+Dipakai test dan e2e. Tidak ada saldo yang terpakai.
+
+    python -m tests.fake_heygen 8099     # untuk e2e, hasil = video dasar yang diberi suara baru (butuh ffmpeg)"""
+import json
+import re
+import subprocess
+import sys
+import tempfile
+import threading
+import uuid
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+KEY = "NmQ4ZTc0Y2QtZmFrZS1rZXk=-1700000000"
+
+
+class FakeHeyGen:
+    def __init__(self, port: int = 0, mux: bool = False):
+        self.assets: dict[str, bytes] = {}
+        self.jobs: dict[str, dict] = {}
+        self.seen: dict[str, tuple[int, dict]] = {}
+        self.calls: list[tuple[str, str]] = []
+        self.fail: dict[str, list[tuple[int, dict]]] = {}  # "POST /v3/lipsyncs": balasan yang disela lebih dulu
+        self.lose = 0          # permintaan pembuatan yang diterima tetapi balasannya hilang
+        self.polls = 1         # berapa kali "running" sebelum selesai
+        self.result = "completed"
+        self.mux = mux
+        fake = self
+
+        class H(BaseHTTPRequestHandler):
+            def log_message(self, *_):
+                pass
+
+            def do_GET(self):
+                fake.handle(self, "GET")
+
+            def do_POST(self):
+                fake.handle(self, "POST")
+        self.server = ThreadingHTTPServer(("127.0.0.1", port), H)
+        self.url = f"http://127.0.0.1:{self.server.server_address[1]}"
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def send(self, h, status: int, body, mime="application/json"):
+        data = body if isinstance(body, bytes) else json.dumps(body).encode()
+        h.send_response(status)
+        h.send_header("Content-Type", mime)
+        h.send_header("Content-Length", str(len(data)))
+        h.end_headers()
+        h.wfile.write(data)
+
+    def handle(self, h, method: str):
+        body = h.rfile.read(int(h.headers.get("Content-Length") or 0))
+        path = h.path.split("?")[0]
+        if path.startswith("/files/"):
+            assert "X-Api-Key" not in h.headers, "kunci tidak boleh dikirim ke tautan hasil"
+            return self.send(h, 200, self.jobs[path.split("/")[2]]["file"], "video/mp4")
+        name = f"{method} {re.sub(r'/lipsyncs/.+', '/lipsyncs/id', path)}"
+        self.calls.append((name, h.headers.get("Idempotency-Key") or ""))
+        if h.headers.get("X-Api-Key") != KEY:
+            return self.send(h, 401, {"error": {"code": "unauthorized", "message": "Invalid API key"}})
+        if self.fail.get(name):
+            status, err = self.fail[name].pop(0)
+            return self.send(h, status, {"error": err})
+        idem = h.headers.get("Idempotency-Key")
+        if idem and idem in self.seen:
+            return self.send(h, *self.seen[idem])
+        status, out = self.reply(name, path, body, h)
+        if idem:
+            assert re.fullmatch(r"[A-Za-z0-9_:.\-]{1,255}", idem)
+            self.seen[idem] = (status, out)
+        if name == "POST /v3/lipsyncs" and self.lose:
+            self.lose -= 1
+            h.close_connection = True
+            h.connection.close()
+            return None
+        return self.send(h, status, out)
+
+    def reply(self, name, path, body, h):
+        if name == "GET /v3/users/me":
+            return 200, {"data": {"username": "x", "billing_type": "wallet", "wallet": {"currency": "usd", "remaining_balance": 12.5}}}
+        if name == "POST /v3/pricing/estimate":
+            d = json.loads(body)
+            assert d["type"] == "POST /v3/lipsyncs" and d["duration_seconds"] > 0
+            return 200, {"data": {"cost_unit": "usd", "estimated_cost": d["duration_seconds"] / 60 * {"speed": 0.84, "precision": 1.74}[d["body"]["mode"]]}}
+        if name == "POST /v3/assets":
+            assert b'name="file"' in body
+            aid = uuid.uuid4().hex
+            self.assets[aid] = body.split(b"\r\n\r\n", 1)[1].rsplit(b"\r\n--", 1)[0]
+            return 200, {"data": {"asset_id": aid, "url": "https://x", "mime_type": "video/mp4", "size_bytes": len(body)}}
+        if name == "POST /v3/lipsyncs":
+            d = json.loads(body)
+            extra = set(d) - {"video", "audio", "mode", "title", "keep_the_same_format"}
+            assert not extra and all(d[k]["type"] == "asset_id" and d[k]["asset_id"] in self.assets for k in ("video", "audio")), d
+            jid = uuid.uuid4().hex
+            self.jobs[jid] = {"left": self.polls, "body": d, "file": self.render(d)}
+            return 200, {"data": {"lipsync_id": jid}}
+        if name == "GET /v3/lipsyncs/id":
+            jid = path.rsplit("/", 1)[1]
+            j = self.jobs[jid]
+            if j["left"] > 0:
+                j["left"] -= 1
+                return 200, {"data": {"id": jid, "status": "running"}}
+            if self.result == "failed":
+                return 200, {"data": {"id": jid, "status": "failed", "failure_message": "Face not found"}}
+            return 200, {"data": {"id": jid, "status": "completed", "video_url": f"{self.url}/files/{jid}"}}
+        return 404, {"error": {"code": "not_found", "message": path}}
+
+    def render(self, d) -> bytes:
+        video, audio = (self.assets[d[k]["asset_id"]] for k in ("video", "audio"))
+        if not self.mux:
+            return video
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            (t / "v.mp4").write_bytes(video)
+            (t / "a.mp3").write_bytes(audio)
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", t / "v.mp4", "-i", t / "a.mp3", "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-shortest", t / "o.mp4"], check=True)
+            return (t / "o.mp4").read_bytes()
+
+
+if __name__ == "__main__":
+    f = FakeHeyGen(int(sys.argv[1]), mux=True)
+    print(f.url, flush=True)
+    threading.Event().wait()

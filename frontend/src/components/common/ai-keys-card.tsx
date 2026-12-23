@@ -75,6 +75,7 @@ const PURPOSE: Record<string, string> = {
   board_notes: "Smart Classroom: mencocokkan berkas materi dengan ucapan video",
   board_points: "Smart Classroom: memilih poin papan dari ucapan video",
   explainer: "Smart Classroom: naskah video pembahasan",
+  video_script: "Smart Classroom: naskah video Sensei otomatis",
 };
 type KeysOut = z.infer<typeof keysOut>;
 type Provider = "gemini" | "anthropic" | "openai";

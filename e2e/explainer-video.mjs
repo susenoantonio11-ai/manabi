@@ -52,6 +52,7 @@ let nth = 0;
 const parts = [["opening", "皆さん、こんにちは。マナビ先生です。今日も一緒に日本語を勉強しましょう。"], ...PARTS, ["closing", "皆さん、今日の授業はここまでです。最後までよく頑張りましたね。また次の授業で会いましょう。今日もありがとうございました。お疲れ様でした。"]]
   .map(([kind, text]) => ({ kind, text, ref: kind === "example" ? ++nth : null }));
 if (!REUSE) {
+await admin.click("[data-testid=exv-way-upload]");
 await admin.click("[data-testid=exv-write]");
 await admin.waitForSelector("[data-testid=exv-script]");
 ok(await admin.locator("[data-testid=exv-text-0]").evaluate((e) => e.readOnly && e.value.includes("マナビ先生")), "naskah dibuka dengan opening tetap");

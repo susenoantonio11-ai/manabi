@@ -1,0 +1,151 @@
+"""Klien API HeyGen untuk membuat video Sensei dari MANABI (docs/82).
+
+Yang dipakai hanya Lipsync (`POST /v3/lipsyncs`): video dasar dan suara baru dikirim, HeyGen menggambar ulang mulutnya,
+gerak tangan dan badan tetap dari video dasar. Kunci dibaca lewat ai_keys (terenkripsi di database) dan hanya dikirim di
+header ke api.heygen.com. Pesan error tidak pernah memuat kunci.
+
+Setiap kiriman yang memakai saldo membawa Idempotency-Key, jadi kiriman yang diulang karena jaringan putus tidak ditagih
+dua kali (HeyGen mengingatnya 24 jam)."""
+import logging
+from dataclasses import dataclass
+from pathlib import Path
+
+import httpx
+
+from app.core.config import get_settings
+from app.services import ai_keys
+
+log = logging.getLogger("app.heygen")
+MODES = ("speed", "precision")
+ASSET_MAX = 50 * 1024 * 1024
+# Dolar per menit, hanya dipakai bila perkiraan resmi dari HeyGen tidak bisa diambil. Dari help.heygen.com, dibaca 2026-12-23
+LIST_PRICE = {"speed": 0.84, "precision": 1.74}
+
+
+class HeyGenError(Exception):
+    """temporary = boleh dicoba lagi dengan kiriman yang sama. wait = jeda yang diminta HeyGen."""
+
+    def __init__(self, message: str, *, temporary: bool = False, status: int = 0, wait: float = 0):
+        super().__init__(message)
+        self.temporary, self.status, self.wait = temporary, status, wait
+
+
+@dataclass
+class Lipsync:
+    status: str  # pending | running | completed | failed
+    url: str | None
+    message: str | None
+
+
+def configured() -> bool:
+    return bool(ai_keys.effective_key("heygen"))
+
+
+def _fail(r: httpx.Response) -> HeyGenError:
+    try:
+        e = r.json().get("error") or {}
+        code, text = str(e.get("code") or ""), str(e.get("message") or "")
+    except (ValueError, AttributeError):
+        code, text = "", ""
+    s = r.status_code
+    if s == 402 or any(w in f"{code} {text}".lower() for w in ("insufficient", "balance", "not enough credit", "out of credit")):
+        return HeyGenError("Saldo API HeyGen tidak cukup. Isi saldonya di HeyGen, lalu tekan Buat video lagi.", status=s)
+    if s == 401:
+        return HeyGenError("Kunci API HeyGen ditolak. Isi ulang kuncinya di Settings.", status=s)
+    if s == 403:
+        return HeyGenError("Kunci API HeyGen ini tidak punya izin untuk pekerjaan ini. Beri izin lipsync, assets, dan account di HeyGen.", status=s)
+    if s in (409, 429) or s >= 500:
+        try:
+            wait = float(r.headers.get("Retry-After") or 0)
+        except ValueError:
+            wait = 0
+        return HeyGenError(f"HeyGen sedang sibuk (HTTP {s})", temporary=True, status=s, wait=min(wait, 120))
+    return HeyGenError(f"HeyGen menolak permintaan: {text[:200] or code or f'HTTP {s}'}", status=s)
+
+
+def _call(method: str, path: str, *, key: str | None = None, idem: str | None = None, timeout: float = 30, **kw) -> dict:
+    token = key or ai_keys.effective_key("heygen")
+    if not token:
+        raise HeyGenError("Kunci API HeyGen belum diisi. Admin mengisinya di Settings.")
+    headers = {"X-Api-Key": token, **({"Idempotency-Key": idem} if idem else {})}
+    try:
+        r = httpx.request(method, f"{get_settings().heygen_base_url.rstrip('/')}{path}", headers=headers, timeout=httpx.Timeout(timeout, connect=15), **kw)
+    except httpx.HTTPError as e:
+        raise HeyGenError(f"HeyGen tidak bisa dihubungi ({type(e).__name__})", temporary=True) from e
+    if r.status_code >= 300:
+        raise _fail(r)
+    try:
+        return r.json()["data"]
+    except (ValueError, KeyError, TypeError) as e:
+        raise HeyGenError("Balasan HeyGen tidak dikenali", temporary=True) from e
+
+
+def balance(key: str | None = None) -> str | None:
+    """Sisa saldo dalam bentuk siap baca. None = akun ini tidak menyebutkan saldonya."""
+    d = _call("GET", "/v3/users/me", key=key, timeout=15)
+    w = d.get("wallet") or {}
+    if w.get("remaining_balance") is not None:
+        n = float(w["remaining_balance"])
+        return f"${n:,.2f}" if w.get("currency", "usd") == "usd" else f"{n:,.0f} kredit"
+    u = d.get("usage_based") or {}
+    if u.get("remaining_credits") is not None:
+        return f"{float(u['remaining_credits']):,.0f} kredit"
+    return None
+
+
+def verify(key: str) -> tuple[bool, str]:
+    try:
+        left = balance(key)
+    except HeyGenError as e:
+        if e.status == 403:  # kunci berizin terbatas tetap sah, hanya saldonya tidak bisa dibaca
+            return True, "Kunci HeyGen diterima, tetapi tidak punya izin membaca saldo."
+        return False, str(e)
+    return True, f"Kunci HeyGen diterima. Sisa saldo {left}." if left else "Kunci HeyGen diterima."
+
+
+def estimate(mode: str, seconds: float) -> tuple[float, str]:
+    """(biaya, satuan) langsung dari HeyGen. Tidak memakai saldo."""
+    body = {"video": {"type": "url", "url": "https://example.com/video.mp4"}, "audio": {"type": "url", "url": "https://example.com/audio.mp3"}, "mode": mode}
+    d = _call("POST", "/v3/pricing/estimate", timeout=15, json={"type": "POST /v3/lipsyncs", "body": body, "duration_seconds": round(seconds, 1)})
+    try:
+        return float(d["estimated_cost"]), str(d["cost_unit"])
+    except (KeyError, TypeError, ValueError) as e:
+        raise HeyGenError("Perkiraan biaya dari HeyGen tidak dikenali") from e
+
+
+def upload(src: Path, name: str, mime: str, idem: str) -> str:
+    with open(src, "rb") as f:
+        return _call("POST", "/v3/assets", idem=idem, timeout=300, files={"file": (name, f, mime)})["asset_id"]
+
+
+def create(video: str, audio: str, mode: str, title: str, idem: str) -> str:
+    """Mulai membuat video. Di sinilah saldo terpakai, setelah hasilnya selesai."""
+    return _call("POST", "/v3/lipsyncs", idem=idem, timeout=60, json={
+        "video": {"type": "asset_id", "asset_id": video}, "audio": {"type": "asset_id", "asset_id": audio}, "mode": mode,
+        "title": title[:100], "keep_the_same_format": True})["lipsync_id"]
+
+
+def get(lipsync_id: str) -> Lipsync:
+    d = _call("GET", f"/v3/lipsyncs/{lipsync_id}")
+    return Lipsync(str(d.get("status")), d.get("video_url"), d.get("failure_message") or d.get("failure_code"))
+
+
+def download(url: str, dst: Path, max_bytes: int) -> int:
+    """Unduh hasilnya. Tautannya bertanda tangan, jadi kunci API tidak ikut dikirim."""
+    if not url.startswith("https://") and not get_settings().heygen_base_url.startswith("http://"):
+        raise HeyGenError("Tautan hasil dari HeyGen tidak aman")
+    size = 0
+    try:
+        with httpx.stream("GET", url, follow_redirects=True, timeout=httpx.Timeout(120, connect=15)) as r, open(dst, "wb") as f:
+            if r.status_code >= 300:
+                raise HeyGenError(f"Hasil video belum bisa diunduh (HTTP {r.status_code})", temporary=True)
+            for chunk in r.iter_bytes(1024 * 1024):
+                size += len(chunk)
+                if size > max_bytes:
+                    raise HeyGenError("Hasil video dari HeyGen terlalu besar")
+                f.write(chunk)
+    except httpx.HTTPError as e:
+        raise HeyGenError(f"Unduhan hasil video terputus ({type(e).__name__})", temporary=True) from e
+    if not size:
+        raise HeyGenError("Hasil video dari HeyGen kosong", temporary=True)
+    return size

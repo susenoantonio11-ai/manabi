@@ -18,7 +18,7 @@ from app.models import ExplainerVideo, LessonExplainer, User
 from app.models.enums import MediaKind, VerificationStatus
 from app.schemas.explainer import Issue, MaterialIn
 from app.schemas.explainer_video import DoneIn, FixIn, Match, ScriptIn, VideoAdminOut, VideoItem, VideoOut, VideoPatch
-from app.services import audit, board_material, board_points, lesson_pattern, media_service, speech, tts, video_board
+from app.services import audit, board_material, board_points, lesson_pattern, media_service, speech, tts, video_board, video_maker
 from app.services.explainer_frame import CLOSING, FIXED, fixed, framed
 from app.services.explainer_service import MAX_SECONDS, _clean, _err, _hash, _keys_match, _stale, _tok, build_source
 from app.services.storage import StorageError, get_storage, media_prefix, safe_name
@@ -114,6 +114,7 @@ def save_script(db: Session, user: User, vid: uuid.UUID, body: ScriptIn) -> Expl
     if x.status != "draft":
         raise _err(409, "not_editable", "Naskah ini sudah menjadi video. Ubah teksnya di urutan papan.")
     x.script = [{**p.model_dump(), "text": _clean(p.text)} for p in body.parts]
+    x.gen = {**(x.gen or {"state": "idle"}), "written": True}
     audit.record(db, "explainer_video.script", user.id, "explainer_video", str(x.id))
     return x
 
@@ -126,6 +127,9 @@ def _create(db: Session, user: User, key: str, lang: str, material: MaterialIn |
     if x is None:
         x = ExplainerVideo(target_key=key, lang=lang, script=[], scenes=[], captions=[], heard=[], created_by=user.id)
         db.add(x)
+    for k in video_maker.files(x):  # suara untuk pembuatan otomatis tidak dipakai: videonya diunggah sendiri
+        _remove(get_settings().resolved_storage_backend, k)
+    x.gen = None
     for k, v in {"title": source["title"], "status": "processing", "source": source, "source_hash": _hash(source), "filename": filename[:255], **file}.items():
         setattr(x, k, v)
     db.flush()
@@ -154,7 +158,7 @@ def register_local(db: Session, user: User, key: str, lang: str, material: Mater
 def dispatch(db: Session, x: ExplainerVideo, low: bool = False) -> None:
     """Kirim ke AI Worker. Gagal terkirim bukan kegagalan video: dicoba lagi saat admin melihat statusnya."""
     s = get_settings()
-    if not s.remote_worker_enabled or not (x.status == "processing" or x.redo_at):
+    if not s.remote_worker_enabled or not (x.status == "processing" or x.redo_at) or (video_maker.active(x) and video_maker.state(x) != "base"):
         return
     x.run += 1
     x.attempts += 1
@@ -179,10 +183,12 @@ def ensure(db: Session, x: ExplainerVideo) -> None:
     """Dipanggil saat status dibaca: kirim ulang video yang workernya diam terlalu lama."""
     if x.status != "processing" or not get_settings().remote_worker_enabled:
         return
+    if video_maker.active(x) and video_maker.state(x) != "base":
+        return video_maker.ensure(x)
     if x.seen_at and x.seen_at > _now() - (STALE if x.progress else WAITING):
         return
     if x.attempts >= MAX_ATTEMPTS:
-        x.status, x.error = "failed", "Pemrosesan berhenti berulang kali. Coba proses ulang."
+        fail(x, "Pemrosesan berhenti berulang kali. Coba proses ulang.")
         db.commit()
         return
     dispatch(db, x)
@@ -228,6 +234,7 @@ def retry(db: Session, user: User, vid: uuid.UUID) -> ExplainerVideo:
     x.redo_at = None
     if x.status not in ("failed", "review", "rejected"):
         raise _err(409, "not_retryable", "Video ini tidak bisa diproses ulang sekarang")
+    video_maker.resume(x)
     if x.fixes:
         _copy_text(db, x)  # waktu kalimat dihitung lagi dari video asalnya
     x.status, x.error, x.progress = "processing", None, 0
@@ -268,7 +275,7 @@ def fix(db: Session, user: User, vid: uuid.UUID, body: FixIn) -> ExplainerVideo:
         raise _err(503, "tts_unavailable", "Suara server untuk bahasa ini sedang tidak aktif. Coba lagi beberapa menit lagi.")
     x = ExplainerVideo(parent_id=p.id, fixes=fixes, status="processing", seen_at=_now(), created_by=user.id, points=p.points if p.points in ("done", "admin") else None,
                        **{k: getattr(p, k) for k in ("target_key", "title", "lang", "source", "source_hash", "filename", "size_bytes", "mime_type",
-                                                     "storage_backend", "width", "height", "keyed", "script", "scenes", "captions", "heard", "duration")})
+                                                     "storage_backend", "width", "height", "keyed", "gen", "script", "scenes", "captions", "heard", "duration")})
     db.add(x)
     db.flush()
     audit.record(db, "explainer_video.fix", user.id, "explainer_video", str(x.id), meta={"from": str(p.id), "lines": len(fixes)})
@@ -404,6 +411,8 @@ def result_key(x: ExplainerVideo) -> str:
 def job(db: Session, vid: uuid.UUID, run: int) -> dict:
     x = running(db, vid, run)
     x.progress = max(1, x.progress)  # 0 berarti masih menunggu giliran
+    if video_maker.active(x):
+        return video_maker.base_job(db, x)
     st = get_storage(x.storage_backend)
     if x.storage_backend != "s3":
         raise _err(503, "storage_unavailable", "Worker hanya memproses video di object storage")
@@ -421,11 +430,13 @@ def job(db: Session, vid: uuid.UUID, run: int) -> dict:
 def finish(db: Session, x: ExplainerVideo, body: DoneIn) -> None:
     key = result_key(x)
     try:
-        size, _ = get_storage(x.storage_backend).head(key)
+        size, _ = get_storage(x.storage_backend or None).head(key)
     except StorageError as e:
         raise _err(503, "result_missing", "Hasil video belum tersimpan") from e
     if size <= 0:
         raise _err(503, "result_missing", "Hasil video kosong")
+    if video_maker.active(x):
+        return video_maker.base_done(x, key)
     old = x.video_key
     parent = db.get(ExplainerVideo, x.parent_id) if x.fixes and x.parent_id else None
     x.look = min(body.look, parent.look) if parent else body.look
@@ -491,6 +502,8 @@ def fail(x: ExplainerVideo, message: str) -> None:
         log.warning("Latar video %s belum bisa dirapikan ulang: %s", x.id, message)
         x.redo_at = None
         return
+    if video_maker.active(x):  # belum ada yang dikirim ke HeyGen
+        return video_maker.back(x, message.strip() or "Video dasar gagal disiapkan")
     x.status, x.error = "failed", message.strip()[:500] or "Video gagal diproses"
 
 
@@ -589,7 +602,7 @@ def admin_out(db: Session, user: User, x: ExplainerVideo) -> VideoAdminOut:
     ready = x.status in ("review", "approved", "rejected")
     match = compare(x) if ready else []
     g = lesson_pattern.draft_of(db, x.target_key)
-    return VideoAdminOut(board=board_material.out(x), material=None if g is None else "auto" if g.meaning_id else "empty", material_program="jft" if g is not None and g.in_jft else "jlpt",
+    return VideoAdminOut(board=board_material.out(x), maker=video_maker.out(x), material=None if g is None else "auto" if g.meaning_id else "empty", material_program="jft" if g is not None and g.in_jft else "jlpt",
                          **_out(x).model_dump(), status=x.status, filename=x.filename, size_bytes=x.size_bytes, progress=x.progress, ahead=ahead(db, x), error=x.error,
                          issues=check(x, match) if ready else [], script=_greeted(x.script) if x.status == "draft" else x.script, heard=x.heard, match=match,
                          stale=ready and _stale(db, user, x), refreshing=x.redo_at is not None, version=x.run, parent_id=x.parent_id, fixes=x.fixes, created_at=x.created_at)
@@ -602,7 +615,7 @@ def list_admin(db: Session, key: str | None) -> list[VideoItem]:
         ensure(db, x)
         board_material.ensure(db, x)
     refresh_old(db)
-    return [VideoItem(id=x.id, key=x.target_key, kind=x.source.get("kind") or "", title=x.title, lang=x.lang, status=x.status, progress=x.progress, fixed=len(x.fixes), created_at=x.created_at) for x in rows]
+    return [VideoItem(id=x.id, key=x.target_key, kind=x.source.get("kind") or "", title=x.title, lang=x.lang, status=x.status, progress=x.progress, maker=video_maker.state(x) if video_maker.active(x) else None, fixed=len(x.fixes), created_at=x.created_at) for x in rows]
 
 
 def _validate(db: Session, x: ExplainerVideo) -> None:
@@ -670,7 +683,12 @@ def delete(db: Session, user: User, vid: uuid.UUID) -> tuple[str, *tuple[str | N
     x = get(db, vid)
     if db.scalar(select(ExplainerVideo.id).where(ExplainerVideo.parent_id == vid, ExplainerVideo.status == "processing").limit(1)):
         raise _err(409, "in_use", "Versi perbaikan dari video ini sedang diproses. Tunggu sampai selesai.")
-    files = (x.storage_backend, x.original_key, x.video_key, *board_material.files(x))
+    if db.scalar(select(ExplainerVideo.id).where(ExplainerVideo.status == "processing", ExplainerVideo.gen["state"].astext == "base",
+                                                 ExplainerVideo.gen["base"]["id"].astext == str(vid)).limit(1)):
+        raise _err(409, "in_use", "Gerakan dari video ini sedang dipakai untuk membuat video baru. Tunggu sebentar.")
+    if video_maker.active(x) and video_maker.state(x) != "base":
+        raise _err(409, "in_use", "Video ini sedang dibuat di HeyGen. Tunggu sampai selesai supaya biayanya tidak terbuang.")
+    files = (x.storage_backend or get_settings().resolved_storage_backend, x.original_key, x.video_key, *board_material.files(x), *video_maker.files(x))
     audit.record(db, "explainer_video.delete", user.id, "explainer_video", str(x.id), meta={"key": x.target_key})
     db.delete(x)
     return files
@@ -680,7 +698,7 @@ def delete(db: Session, user: User, vid: uuid.UUID) -> tuple[str, *tuple[str | N
 
 def _out(x: ExplainerVideo) -> VideoOut:
     return VideoOut(id=x.id, key=x.target_key, title=x.title, lang=x.lang, source=x.source, scenes=x.scenes, captions=board_points.shown(x),
-                    width=x.width, height=x.height, duration=x.duration, keyed=x.keyed)
+                    width=x.width, height=x.height, duration=x.duration, keyed=x.keyed, voice=video_maker.voice_credit(x))
 
 
 def published(db: Session, keys: list[str]) -> list[VideoOut]:
