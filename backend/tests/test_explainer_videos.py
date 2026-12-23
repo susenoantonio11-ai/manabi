@@ -542,10 +542,37 @@ def _sensei(cv2, np, w, h):
     return fg, a
 
 
+def test_only_real_bars_are_cut(monkeypatch):
+    """Pita hitam di atas dan bawah bidang putih dipotong. Ruang di atas kepala pada video berlatar polos tidak."""
+    pytest.importorskip("cv2")
+    from types import SimpleNamespace
+
+    import numpy as np
+
+    from app.worker import sensei_video as sv
+    info = {"width": 100, "height": 400, "duration": 10.0, "crop": None}
+
+    def cut(frame):
+        monkeypatch.setattr(sv.subprocess, "run", lambda *_a, **_k: SimpleNamespace(stdout=frame.tobytes()))
+        return sv.panel(Path("a.mp4"), info)["crop"]
+    bars = np.zeros((400, 100, 3), np.uint8)
+    bars[80:320] = 253
+    bars[76:80] = bars[320:324] = 9  # riak kompresi di tepi pita
+    bars[150:320, 30:70] = 40
+    x, y, w, h = cut(bars)
+    assert (x, w) == (0, 100) and 80 <= y <= 84 and 316 <= y + h <= 320
+    for color in (0, 253):
+        plain = np.full((400, 100, 3), color, np.uint8)
+        plain[150:, 30:70] = 120
+        assert cut(plain) is None
+
+
 def test_white_panel_between_black_bars_is_removed(tmp_path):
     """～てもいいですか (user 2026-12-23): bidang putih diapit pita hitam dulu dibaca berlatar hitam, jadi putihnya tertinggal."""
     cv2 = pytest.importorskip("cv2")
     pytest.importorskip("onnxruntime")
+    if not shutil.which("ffmpeg"):
+        pytest.skip("butuh ffmpeg")
     import numpy as np
 
     from app.worker import sensei_video as sv
