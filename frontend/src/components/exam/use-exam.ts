@@ -10,7 +10,7 @@ import { api } from "@/lib/api";
 import { DEFAULT_SETTINGS, readExamSettings, saveExamSettings, sessionType, type ExamSettings, type ExamType, type Scale } from "@/lib/exam-room";
 import { tNow } from "@/lib/i18n/auth-i18n";
 import { plannerSchema, type Planner } from "@/lib/planner-schemas";
-import { availabilitySchema, mockAvailabilitySchema, practiceCountSchema, sessionBriefSchema, sessionSchema, type Availability, type MockAvailability, type SessionBrief } from "@/lib/practice-schemas";
+import { availabilitySchema, mockAvailabilitySchema, mockBlueprintsSchema, practiceCountSchema, sessionBriefSchema, sessionSchema, type Availability, type MockAvailability, type MockBlueprint, type SessionBrief } from "@/lib/practice-schemas";
 import { catalogSessionSchema, learningCatalogSchema } from "@/lib/question-bank-schemas";
 import { studentLoginHref } from "@/lib/student-login";
 
@@ -80,6 +80,10 @@ export type MockScope = {
 export function useMockAvailability(scope: MockScope | null): Loaded<MockAvailability> {
   return useLoad(scope && JSON.stringify(scope), () => api("/practice/mock/availability", mockAvailabilitySchema, { method: "POST", body: scope }));
 }
+/** Struktur dan waktu semua level, N1 sampai N5. */
+export function useMockBlueprints(enabled: boolean): Loaded<MockBlueprint[]> {
+  return useLoad(enabled ? "bp" : null, () => api("/practice/mock/blueprints", mockBlueprintsSchema).then((r) => r.levels));
+}
 /** Kelima level sekaligus (Exam List). */
 export function useAllMockAvailability(enabled: boolean): Loaded<MockAvailability[]> {
   return useLoad(enabled ? "all" : null, () =>
@@ -136,7 +140,7 @@ export function useExamSettings() {
 // ------------------------------------------------------------------ mulai ujian
 
 export type StartRequest =
-  | { type: "jlpt"; body: MockScope & { categories: string[]; scale: Scale; custom_minutes?: number | null; ai_analysis: boolean } }
+  | { type: "jlpt"; body: MockScope & { categories: string[]; scale: Scale; custom_minutes?: number | null; ai_analysis: boolean; audio_replay?: "once" | "free" } }
   | { type: "jft"; pool: JftPool; categories: string[]; count: number; minutes: number; unverified: boolean }
   | { type: Exclude<ExamType, "jlpt" | "jft">; filters: QuestionFilters; count: number; minutes: number; recommend?: boolean };
 
@@ -180,13 +184,16 @@ async function createSession(r: StartRequest): Promise<string> {
 export function useStartExam() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
-  const start = async (r: StartRequest) => {
-    if (busy) return;
+  /** true = sesi dibuat dan halamannya sedang dibuka. */
+  const start = async (r: StartRequest): Promise<boolean> => {
+    if (busy) return false;
     setBusy(true);
     try {
       router.push(await createSession(r));
+      return true;
     } catch (e) {
       toast.error(e instanceof Error ? e.message : tNow("mock.startError"));
+      return false;
     } finally {
       setBusy(false);
     }

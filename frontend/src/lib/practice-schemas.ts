@@ -86,17 +86,35 @@ export type MockTimer = z.infer<typeof timerSchema>;
 
 const mockFolderSchema = z.object({ id: z.string(), name: z.string(), jlpt_level: z.number().nullable(), questions: z.number() });
 
+const mockBlueprintSchema = z.object({
+  level: z.number(),
+  timed_sections: z.array(z.object({ key: z.string(), title: z.string(), categories: z.array(categorySchema), official_minutes: z.number() })),
+  scoring_sections: z.array(z.object({ key: z.string(), title: z.string(), categories: z.array(z.string()), max: z.number(), min: z.number() })),
+  pass_total: z.number(),
+  total_max: z.number(),
+  target: z.record(z.string(), z.number()),
+  official_total_minutes: z.number(),
+});
+export type MockBlueprint = z.infer<typeof mockBlueprintSchema>;
+export const mockBlueprintsSchema = z.object({ version: z.string(), levels: z.array(mockBlueprintSchema) });
+
+export const participantsSchema = z.object({ display_name: z.string(), others_active: z.number() });
+
+export const REPORT_REASONS = ["text", "answer", "audio", "furigana", "other"] as const;
+export const questionReportSchema = z.object({
+  id: z.string(),
+  question_id: z.string(),
+  code: z.string(),
+  stem_ja: z.string(),
+  reason: z.enum(REPORT_REASONS),
+  note: z.string().nullable(),
+  created_at: z.string(),
+});
+export type QuestionReport = z.infer<typeof questionReportSchema>;
+
 export const mockAvailabilitySchema = z.object({
   level: z.number(),
-  blueprint: z.object({
-    level: z.number(),
-    timed_sections: z.array(z.object({ key: z.string(), title: z.string(), categories: z.array(z.string()), official_minutes: z.number() })),
-    scoring_sections: z.array(z.object({ key: z.string(), title: z.string(), categories: z.array(z.string()), max: z.number(), min: z.number() })),
-    pass_total: z.number(),
-    total_max: z.number(),
-    target: z.record(z.string(), z.number()),
-    official_total_minutes: z.number(),
-  }),
+  blueprint: mockBlueprintSchema,
   by_category: z.record(z.string(), z.number()),
   total: z.number(),
   listening_without_audio: z.number(),

@@ -12,7 +12,7 @@ Dokumen 21 dan 22 (tampilan lama) tidak berlaku lagi untuk halaman ini.
 | --- | --- | --- |
 | Dasbor | `/exam` | Kartu gambar, Ujian Cepat, Pilih Ujianmu, Jadwal, Analitik. Kanan: Progres Ujian, Hasil Terakhir, Fitur Cerdas |
 | Daftar Ujian | `?tab=list` | Semua ujian dengan jumlah soal yang siap |
-| Mock Exam | `?tab=mock&type=jlpt, jft, class, quiz` | Pengaturan sebelum mulai |
+| Mock Exam | `?tab=mock&type=jft, class, quiz` | Pengaturan sebelum mulai. JLPT punya halaman sendiri, `/exam/jlpt` (docs/76) |
 | Bank Soal | `/resources/question-bank` | Hanya admin |
 | Hasil Ujian | `?tab=results` | Riwayat semua jenis ujian |
 | Analitik | `/analytics` | Halaman yang sudah ada |
@@ -35,7 +35,7 @@ materi JFT yang sudah terbit. Belum ada materi = pesan jujur dengan tautan ke ke
 
 ## Yang dihapus
 
-`/mock-exam` (dialihkan ke `/exam?tab=mock&type=jlpt`), `practice-center.tsx`, `mock-exam.tsx`, gambar latar gion-festival
+`/mock-exam` (dialihkan ke `/exam/jlpt`, docs/76), `practice-center.tsx`, `mock-exam.tsx`, gambar latar gion-festival
 dan samurai-torii. `/mock-exam/session/[id]` tetap ada karena itu ruang ujian yang sedang dikerjakan dan hasilnya.
 
 Tes: `e2e/exam-room.mjs`, `tests/test_question_bank_workflow.py`.

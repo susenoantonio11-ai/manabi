@@ -9,7 +9,7 @@ from sqlalchemy import select, update
 from app.db.session import SessionLocal
 from app.models import ExamSession, LearningProgress, MediaFolder, Question, User
 from app.services.srs import quality, sm2
-from tests.conftest import register
+from tests.conftest import promote, register
 from tests.test_ai import mock_ai  # noqa: F401  fixture
 
 P = "/api/v1/practice"
@@ -315,3 +315,47 @@ def test_class_history_scoped_by_category_level_and_user(client):
     client.cookies.clear()
     register(client, email="lain@example.com")
     assert client.get(H, params={"category": "grammar"}).json()["items"] == []
+
+
+def test_mock_blueprints_cover_every_level(client):
+    register(client)
+    r = client.get(f"{P}/mock/blueprints").json()
+    assert r["version"]
+    assert {b["level"]: [x["official_minutes"] for x in b["timed_sections"]] for b in r["levels"]} == {
+        1: [110, 55], 2: [105, 50], 3: [30, 70, 40], 4: [25, 55, 35], 5: [20, 40, 30]}
+
+
+def test_mock_participants_counts_others_without_identity(client, db):
+    register(client, email="a@example.com", name="Peserta A")
+    _bank(client, _folder(client, "N2 a", 2), 3)
+    a = client.post(f"{P}/mock", json={"level": 2}).json()
+    assert a["config"]["audio_replay"] == "once" and a["config"]["blueprint_version"]
+    client.post(f"{P}/sessions/{a['id']}/tick", json={"resume": True})
+    register(client, email="b@example.com", name="Peserta B")
+    _bank(client, _folder(client, "N2 b", 2), 3)
+    b = client.post(f"{P}/mock", json={"level": 2, "audio_replay": "free"}).json()
+    assert b["config"]["audio_replay"] == "free"
+    client.post(f"{P}/sessions/{b['id']}/tick", json={"resume": True})
+    url = f"{P}/sessions/{b['id']}/participants"
+    assert client.get(url).json() == {"display_name": "Peserta B", "others_active": 1}
+    assert client.get(f"{P}/sessions/{a['id']}/participants").status_code == 404
+    _rewind(db, a["id"], 120)  # peserta A sudah pergi
+    assert client.get(url).json()["others_active"] == 0
+
+
+def test_question_report_reaches_admin(client):
+    register(client)
+    _bank(client, _folder(client, "N2", 2), 3)
+    s = client.post(f"{P}/mock", json={"level": 2}).json()
+    qid = s["items"][0]["question_id"]
+    url = f"{P}/sessions/{s['id']}/report"
+    assert client.post(url, json={"question_id": str(uuid.uuid4()), "reason": "text"}).status_code == 404
+    assert client.post(url, json={"question_id": qid, "reason": "text"}).status_code == 204
+    assert client.post(url, json={"question_id": qid, "reason": "answer", "note": " kunci salah "}).status_code == 204
+    reports = "/api/v1/question-bank/reports"
+    assert client.get(reports).status_code == 403
+    promote("user@example.com")
+    [r] = client.get(reports).json()
+    assert (r["question_id"], r["reason"], r["note"]) == (qid, "answer", "kunci salah")
+    assert client.post(f"{reports}/{r['id']}/resolve").status_code == 204
+    assert client.get(reports).json() == []

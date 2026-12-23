@@ -27,12 +27,26 @@ from app.schemas.question_bank import (
     TransferOut,
     TransferPreview,
 )
+from app.schemas.practice import QuestionReportOut
 from app.services import question_bank_delete as qbdel
 from app.services import question_bank_service as svc
+from app.services import question_reports
 
 router = APIRouter(prefix="/question-bank", tags=["question-bank"])
 
 GroupQ = Literal["language_knowledge", "grammar", "reading", "listening"]
+
+
+@router.get("/reports", response_model=list[QuestionReportOut])
+def list_reports(admin: AdminUser, db: DbSession):
+    """Laporan siswa yang belum ditutup (docs/76)."""
+    return question_reports.list_open(db)
+
+
+@router.post("/reports/{report_id}/resolve", status_code=status.HTTP_204_NO_CONTENT)
+def resolve_report(report_id: uuid.UUID, admin: AdminUser, db: DbSession):
+    question_reports.resolve(db, report_id)
+    db.commit()
 
 
 @router.get("/records", response_model=QBList)

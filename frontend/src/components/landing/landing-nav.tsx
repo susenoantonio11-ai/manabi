@@ -19,7 +19,7 @@ export function LandingNav() {
   const under = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   const owner = LANDING_MENU.filter((m) => m.key !== "home").flatMap((m) => [...(m.children ?? []), ...(m.href ? [{ href: m.href }] : [])].filter((c) => under(c.href)).map((c) => ({ key: m.key, len: c.href.length })))
     .sort((a, b) => b.len - a.len)[0]?.key;
-  const isActive = (m: (typeof LANDING_MENU)[number]) => (m.key === "home" ? pathname === "/" : m.key === owner);
+  const isActive = (m: (typeof LANDING_MENU)[number]) => (m.key === "home" ? pathname === "/" : m.key === owner || (m.key === "exam" && under("/mock-exam"))); // ruang ujian ikut menu Simulasi Ujian
   const [mobile, setMobile] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [q, setQ] = useState("");

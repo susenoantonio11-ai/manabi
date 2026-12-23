@@ -24,7 +24,7 @@ const REDIRECTS = [
   ["/practice", "/course"],
   ["/practice?level=1", "/course?level=1"],
   ["/practice/materials", "/course"],
-  ["/mock-exam", "/exam?tab=mock&type=jlpt"],
+  ["/mock-exam", "/exam/jlpt"],
   ["/practice?mode=exam&level=2", "/exam?mode=exam&level=2"],
   ["/practice?mode=review&count=10", "/practice/start?mode=review&count=10"],
   ["/library/kanji", "/kanji"],
