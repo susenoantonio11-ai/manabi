@@ -14,6 +14,7 @@ from difflib import SequenceMatcher
 from app.services import furigana
 from app.services.video_board import _CUES, japanese, norm, sentences
 
+VERSION = 2        # naikkan bila cara membaca atau mencocokkan materi berubah: papan yang belum diperiksa disusun ulang sendiri
 MAX_PIECES = 400
 GOOD = 0.85        # kemiripan agar tulisan materi dipakai
 CLOSE = 0.7        # di bawah ini dianggap kalimat lain
@@ -46,11 +47,53 @@ def _split(line: str) -> list[str]:
     return [line]
 
 
+_KANA = re.compile(r"[ぁ-ゖ]{1,8}")
+_CHANGE = re.compile(r"[ぁ-ゖァ-ヺー一-鿿々]+→[ぁ-ゖァ-ヺー一-鿿々]+")   # 触る→触らない
+
+
+def tidy(text: str) -> list[str]:
+    """Baris materi yang siap dicocokkan. Gambar papan tulis dibaca OCR beserta furigananya, dan kotak yang bersebelahan
+    tersambung menjadi satu baris, padahal diucapkan sebagai kalimat yang berbeda."""
+    rows = [r.strip() for r in re.split(r"[\n\t]+", re.sub(r"</?u>", "", text)) if r.strip()]
+    kanji = [{t["r"] for t in furigana.tokens(r) if t["r"]} if japanese(r) else set() for r in rows]
+    out: list[str] = []
+    for i, row in enumerate(rows):
+        words = row.split()
+        near = set().union(*kanji[i + 1:i + 3])
+        kana = [w for w in (re.sub(r"[A-Za-z0-9.,・|]+", "", w) for w in words) if w]
+        hits = sum(w in near for w in kana)
+        if kana and all(_KANA.fullmatch(w) for w in kana) and hits * 2 >= len(kana) and hits:
+            continue  # baris furigana, bacaannya milik kanji di bawahnya
+        words = [w for w in words if not (_KANA.fullmatch(w) and i + 1 < len(rows) and w in kanji[i + 1] and len(words) > 1)]
+        row = " ".join(words)
+        if japanese(row):
+            row = re.sub(r"(?<=[ぁ-ん形])\s*十\s*(?=[ぁ-ん])", "＋", row)      # tanda + terbaca sebagai kanji sepuluh
+            row = re.sub(r"(?<=形)\s*[1lI|]\s*(?=[ぁ-ん])", "＋", row)        # atau sebagai angka satu
+            row = re.sub(r"(?<=[ぁ-んァ-ヺー一-鿿。！？])\s+\d(?=\s|$)", "", row)  # nomor lepas dari hiasan kotak
+        part: list[str] = []
+        for w in row.split(" "):
+            if (_CHANGE.fullmatch(w) and "グループ" not in w and len(w) > 3) or (japanese(w) and len(row) > len(w) and _heading(w)):
+                out += [" ".join(part), w]
+                part = []
+            else:
+                part.append(w)
+        out.append(" ".join(part))
+    out = [re.sub(r"(\dグループ)\s*(?=[ぁ-ん]{1,3}→)", r"\1: ", r) for r in out if r and r != "十"]
+    # Kalimat yang terpotong di akhir baris: 相手に「しないこと」を / 頼むときに使います。
+    joined: list[str] = []
+    for r in out:
+        if joined and re.search(r"[ぁ-ん一-鿿」][をにはがと、]$", joined[-1]) and re.match(r"[ぁ-んァ-ヺ一-鿿「]", r) and not _CHANGE.search(joined[-1]) and not _CHANGE.fullmatch(r) and not _heading(r):
+            joined[-1] += r
+        else:
+            joined.append(r)
+    return joined
+
+
 def pieces(pages: list[dict]) -> list[dict]:
     """Tulisan materi menjadi kalimat yang bisa dicocokkan: [{text, kind}]. kind = judul bagian yang menaunginya."""
     out, seen, kind = [], set(), None
     for page in pages:
-        for raw in re.split(r"[\n\t　]+", page["text"]):
+        for raw in tidy(page["text"].replace("　", "\n")):
             line = _WHO.sub("", _TIME.sub("", re.sub(r"</?u>|[*_`]{2,}|`", "", raw))).strip()
             line = _BULLET.sub("", line).strip()
             if not line:
@@ -164,6 +207,13 @@ def align(items: list[dict], heard: list[dict]) -> tuple[list[dict], list[dict]]
             index.setdefault(text[i:i + size], []).append(i)
 
     hits, near = [], {}
+    for p, item in enumerate(items):  # perubahan bentuk diucapkan dengan kata penghubung: 触る, jadi, 触らない
+        if _CHANGE.fullmatch(item["text"]):
+            left, right = (norm(t) for t in item["text"].split("→"))
+            for m in re.finditer(f"{re.escape(left)}(?=.{{0,10}}?{re.escape(right)})", text):
+                b = text.index(right, m.end()) + len(right)
+                if any(w[0] <= m.start() and b <= w[1] for w in span.values()):
+                    hits.append((b - m.start(), p, m.start(), b, 1.0))
     # Tanda + di rumus bisa dibaca "プラス"
     ways = [(p, t) for p, item in enumerate(items) for t in dict.fromkeys((item["text"], re.sub(r"[+＋]", "プラス", item["text"]) if japanese(item["text"]) else item["text"]))]
     for p, way in ways:

@@ -26,3 +26,10 @@ Ukuran di server setelah pemasangan pertama: video 77,5 detik selesai dalam 450 
 Batas CPU worker 3 inti dengan `--cpu-shares 256`, jadi situs tetap didahulukan. Atur di `/etc/manabi-deploy.conf` (`WORKER_CPUS`, `QUICK_WORKER=off`).
 
 Uji: `backend/tests/test_worker_queue.py`.
+
+## Papan dari foto papan tulis (2026-12-23)
+Gambar 黒板@1x.png hanya cocok 3 dari 14 baris: furigana terbaca sebagai baris sendiri, kotak yang bersebelahan tersambung, dan jawaban AI pencocok terpotong (`ai_too_long`).
+- `board_sync.tidy`: baris furigana dibuang, "触る→触らない" dipisah dari judul kelompoknya, tanda + yang terbaca 十 atau 1 dibetulkan.
+- Perubahan bentuk (触る→触らない) dicocokkan walau diucapkan dengan kata penghubung ("jadi").
+- `board_notes`: penalaran singkat, jatah jawaban lebih besar, dan sekali percobaan ulang.
+- Cara mencocokkan berubah = naikkan `board_sync.VERSION`. Papan yang belum tayang dan belum diedit admin disusun ulang saat Add Material dibuka, beserta versi perbaikannya. Yang sudah tayang atau diedit tidak disentuh.
