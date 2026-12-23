@@ -16,20 +16,24 @@ from sqlalchemy.orm import Session
 
 from app.ai.explainer import EXPLAINER_PROMPT_VERSION, EXPLAINER_SYSTEM, ExplainerScript, explainer_prompt
 from app.models import (
-    ChoukaiQuestion, ExplainerVideo, GrammarPattern, Kanji, KanjiExample, KanjiMeaning, LessonExplainer, Question, User,
+    ChoukaiQuestion, ExplainerVideo, GrammarPattern, Kanji, KanjiExample, KanjiMeaning, LessonExplainer, LessonTopic, Question,
+    ReadingPassage, User, VocabExample, Vocabulary,
 )
-from app.models.content import question_grammar
+from app.models.content import question_grammar, question_vocabulary
 from app.models.enums import AnswerOrigin
 from app.schemas.explainer import MAX_SCENES, AdminItem, AdminOut, GenerateIn, Issue, MaterialIn, PlayerOut, SceneIn
 from app.services import audit, furigana, speech
 from app.services.explainer_frame import FIXED, body, fixed, framed
 from app.services.question_service import visible_clause
 from app.services.underline import plain
+from app.services.vocab_ref import POS_LABEL
 
 log = logging.getLogger("app.explainer")
 GENERATE_TIMEOUT = timedelta(minutes=25)
+TOPIC_KINDS = ("vocabulary", "reading", "listening", "kana", "conversation")
 MAX_SECONDS = 600  # batas lama satu video (user 2026-12-22)
 MAX_QUESTIONS = 3
+MAX_PASSAGE_QUESTIONS = 6
 MAX_EXAMPLES = 6
 _SLOT = re.compile(r"[＿_]*[★☆][＿_]*|[＿_]+")
 _BLANKS = re.compile(rf"(?:{_SLOT.pattern})(?:[\s　]*(?:{_SLOT.pattern}))+")
@@ -117,13 +121,16 @@ def _grammar(db: Session, user: User, gid: uuid.UUID) -> dict:
                      for x in (g.examples or [])[:MAX_EXAMPLES] if x.get("ja")]
     s["similar"] = [{"pattern": x["pattern"], "difference_id": x.get("difference_id") or ""}
                     for x in (g.similar or [])[:3] if x.get("pattern")]
-    qs = db.scalars(select(Question).join(question_grammar, question_grammar.c.question_id == Question.id)
-                    .where(question_grammar.c.grammar_id == g.id, visible_clause(user.id))
+    s["questions"] = _linked_questions(db, user, question_grammar, question_grammar.c.grammar_id == g.id)
+    return s
+
+
+def _linked_questions(db: Session, user: User, link, cond) -> list[dict]:
+    qs = db.scalars(select(Question).join(link, link.c.question_id == Question.id).where(cond, visible_clause(user.id))
                     .order_by(Question.created_at).limit(40)).all()
     built = [x for x in (_from_question(db, q) for q in qs) if x]
     built.sort(key=lambda x: not x["answer_verified"])  # kunci yang sudah pasti didahulukan
-    s["questions"] = built[:MAX_QUESTIONS]
-    return s
+    return built[:MAX_QUESTIONS]
 
 
 def _question(db: Session, user: User, qid: uuid.UUID | None, choukai_id: uuid.UUID | None = None) -> dict:
@@ -171,6 +178,47 @@ def _kanji(db: Session, char: str) -> dict:
     return s
 
 
+def _vocab(db: Session, user: User, vid: uuid.UUID) -> dict:
+    v = db.get(Vocabulary, vid)
+    if v is None:
+        raise _err(404, "not_found", "Kosakata tidak ditemukan")
+    s = _base("vocabulary", v.lemma, f"N{v.jlpt_level}" if v.jlpt_level else None)
+    if v.reading and v.reading != v.lemma:
+        s["reading"] = v.reading
+        s["heading_tokens"] = [{"s": v.lemma, "r": v.reading}]
+    s["meaning"] = {"id": v.meaning_id or "", "en": ", ".join(v.meanings_en or [])}
+    s["facts"] = [{"label": "Kelas kata", "text": POS_LABEL.get(v.part_of_speech, v.part_of_speech)}] if v.part_of_speech else []
+    s["examples"] = [{"ja": x.sentence_ja, "tokens": _tok(x.sentence_ja), "id": x.translation_id or "", "en": x.translation_en or ""}
+                     for x in db.scalars(select(VocabExample).where(VocabExample.vocabulary_id == v.id).order_by(VocabExample.position).limit(MAX_EXAMPLES))]
+    s["questions"] = _linked_questions(db, user, question_vocabulary, question_vocabulary.c.vocabulary_id == v.id)
+    return s
+
+
+def _passage(db: Session, user: User, pid: uuid.UUID) -> dict:
+    p = db.get(ReadingPassage, pid)
+    qs = list(db.scalars(select(Question).where(Question.passage_id == pid, visible_clause(user.id)).order_by(Question.question_order, Question.code)))
+    if p is None or p.deleted_at is not None or not qs:
+        raise _err(404, "not_found", "Bacaan ini belum ada di Question Bank")
+    text = (plain(p.passage_text) or "").strip()
+    first = text.splitlines()[0].strip() if text else ""
+    title = p.title or (first if len(first) <= 40 else f"{first[:40]}…") or "読解"
+    s = _base("reading", title, f"N{p.jlpt_level}" if p.jlpt_level else None)
+    s["text"] = text
+    s["questions"] = [x for x in (_from_question(db, q) for q in qs) if x][:MAX_PASSAGE_QUESTIONS]
+    return s
+
+
+def _topic(db: Session, tid: uuid.UUID) -> dict:
+    from app.services.lesson_material import get, level_label
+    t = get(db, tid)
+    s = _base(t.kind, t.title, level_label(t.program, t.jlpt_level))
+    s["meaning"] = {"id": t.meaning_id, "en": t.meaning_en}
+    s["text"] = t.text_ja
+    s["facts"] = [{"label": a, "text": b} for a, b in (("Terjemahan", t.translation_id), ("Translation", t.translation_en)) if b]
+    s["examples"] = [{**i, "tokens": _tok(i["ja"])} for i in t.items]
+    return s
+
+
 def _material(kind: str, m: MaterialIn | None) -> dict:
     if m is None:
         raise _err(422, "material_required", "Isi pelajaran belum dikirim")
@@ -198,9 +246,15 @@ def build_source(db: Session, user: User, key: str, material: MaterialIn | None 
         s = _question(db, user, None, _uuid(ref))
     elif kind == "kanji":
         s = _kanji(db, ref)
+    elif kind == "vocab":
+        s = _vocab(db, user, _uuid(ref))
+    elif kind == "passage":
+        s = _passage(db, user, _uuid(ref))
+    elif kind == "topic":
+        s = _topic(db, _uuid(ref))
     else:
         s = _material(kind, material)
-    if not (s["examples"] or s["questions"] or s["text"] or s["facts"] or (kind == "grammar" and (allow_empty or any(s["meaning"].values())))):
+    if not (s["examples"] or s["questions"] or s["text"] or s["facts"] or (kind in ("grammar", "topic") and allow_empty) or (kind in ("grammar", "vocab") and any(s["meaning"].values()))):
         raise _err(409, "material_empty", "Materi ini belum punya contoh, soal, atau teks untuk dibahas")
     return s
 
@@ -209,7 +263,9 @@ def source_warnings(s: dict) -> list[str]:
     out = []
     if s["kind"] == "grammar" and not (s["meaning"]["id"] or s["examples"]):
         return ["Materi pola ini masih kosong. Unggah video HeyGen supaya terisi dari ucapannya, atau isi sendiri lewat Ubah materi."]
-    if not s["questions"]:
+    if s["kind"] in TOPIC_KINDS and not (s["text"] or s["examples"] or s["questions"] or any(s["meaning"].values())):
+        return ["Isi materi ini masih kosong. Video HeyGen tetap bisa diunggah karena materinya ada di video. Untuk naskah AI, isi dulu lewat Ubah isi materi."]
+    if not s["questions"] and s["kind"] not in ("listening", "kana", "conversation"):
         out.append("Belum ada soal Question Bank yang berkunci untuk materi ini, jadi naskah hanya membahas materi.")
     if any(not q["answer_verified"] for q in s["questions"]):
         out.append("Ada soal yang kuncinya belum diverifikasi di Question Bank. Periksa kuncinya sebelum menyetujui.")
@@ -241,7 +297,7 @@ def material_text(s: dict) -> str:
     lines += [f"PERBANDINGAN {i}: {x['pattern']}: {x['difference_id']}" for i, x in enumerate(s["similar"], 1)]
     for i, q in enumerate(s["questions"], 1):
         tag = f" [SUSUN KALIMAT, tanda bintang di slot {q['arrange']['star']} dari {q['arrange']['slots']}]" if q["arrange"] else ""
-        lines.append(f"SOAL {i}{tag}: {q['prompt'] or ''}\n{('Bacaan: ' + q['passage'][:3000] + chr(10)) if q['passage'] else ''}{q['stem']}")
+        lines.append(f"SOAL {i}{tag}: {q['prompt'] or ''}\n{('Bacaan: ' + q['passage'][:3000] + chr(10)) if q['passage'] and q['passage'].strip() != s['text'] else ''}{q['stem']}")
         lines += [f"  {n}. {o['text']}" for n, o in enumerate(q["options"], 1)]
         lines.append(f"  KUNCI: {q['answer']}")
     return "\n".join(lines)
@@ -464,7 +520,7 @@ def list_admin(db: Session, user: User, key: str | None) -> list[AdminItem]:
     rows = list(db.scalars(stmt.limit(200)))
     for x in rows:
         _expire(x)
-    return [AdminItem(id=x.id, key=x.target_key, title=x.title, mode=x.mode, status=x.status, created_at=x.created_at)
+    return [AdminItem(id=x.id, key=x.target_key, kind=x.source.get("kind") or "", title=x.title, mode=x.mode, status=x.status, created_at=x.created_at)
             for x in rows]
 
 

@@ -97,6 +97,9 @@ def draft(db: Session, user: User, key: str, lang: str, material: MaterialIn | N
     else:
         first = {"ja": f"今日のテーマは「{source['heading']}」です。", "id": f"Hari ini kita belajar 「{source['heading']}」.", "en": f"Today we study 「{source['heading']}」."}[lang]
         rows = [("intro", None, first), ("pattern", None, _meaning(source, lang))]
+        # Teks bacaan atau dialog dibacakan per beberapa kalimat, terjemahan dan penjelasannya ditulis guru
+        said = video_board.sentences(source["text"])[:24] if source["text"] else []
+        rows += [("points", None, "".join(said[i:i + 3])) for i in range(0, len(said), 3)]
         rows += [("example", n, _example(e, lang)) for n, e in enumerate(source["examples"][:3], 1)] + [("summary", None, "")]
         script = _parts([fixed("opening")], lang) + [{"kind": k, "ref": r, "focus_option": None, "order": [], "text": t} for k, r, t in rows] + _parts([fixed("closing")], lang)
     x = ExplainerVideo(target_key=key, title=source["title"], lang=lang, status="draft", source=source, source_hash=_hash(source), filename="", size_bytes=0,
@@ -599,7 +602,7 @@ def list_admin(db: Session, key: str | None) -> list[VideoItem]:
         ensure(db, x)
         board_material.ensure(db, x)
     refresh_old(db)
-    return [VideoItem(id=x.id, key=x.target_key, title=x.title, lang=x.lang, status=x.status, progress=x.progress, fixed=len(x.fixes), created_at=x.created_at) for x in rows]
+    return [VideoItem(id=x.id, key=x.target_key, kind=x.source.get("kind") or "", title=x.title, lang=x.lang, status=x.status, progress=x.progress, fixed=len(x.fixes), created_at=x.created_at) for x in rows]
 
 
 def _validate(db: Session, x: ExplainerVideo) -> None:

@@ -159,6 +159,7 @@ class SessionItem(BaseModel):
     question_type: str | None
     prompt_ja: str | None
     passage_ja: str | None
+    passage_id: uuid.UUID | None = None  # bacaan bersama, untuk pembahasan bacaannya
     stem_ja: str
     target_text: str | None
     options: list[OptionPublic]

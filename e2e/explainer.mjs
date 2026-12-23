@@ -87,7 +87,7 @@ for (const l of ["id", "en", "ja"]) {
   await s.click(`[data-testid=explainer-lang-${l}]`);
   ok((await s.getAttribute("[data-testid=explainer-caption]", "lang")) === l, `bahasa ${l} bisa dipilih siswa`);
 }
-ok((await s.getAttribute("[data-testid=explainer-board]", "data-scene")) === "opening" && (await s.locator("[data-testid=explainer-caption]").innerText()).includes("一緒に"), "video dibuka dengan opening tetap");
+ok((await s.getAttribute("[data-testid=explainer-board]", "data-scene")) === "opening" && (await s.locator("[data-testid=explainer-caption]").evaluate((e) => { const c = e.cloneNode(true); c.querySelectorAll("rt, rp").forEach((x) => x.remove()); return c.textContent; })).includes("一緒に"), "video dibuka dengan opening tetap");
 await s.click("[data-testid=explainer-start]");
 await s.waitForSelector("[data-testid=explainer-player][data-playing=true]");
 let mouth = 0;

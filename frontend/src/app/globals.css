@@ -4952,6 +4952,8 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .exv-material p { flex: 1 1 18rem; margin: 0; font-size: 0.82rem; line-height: 1.5; }
 .exv-material .mam-btn { height: 2.4rem; }
 .exs-source { margin-top: 0.75rem; }
+.exs-code { flex: none; margin-right: 0.35rem; display: inline-block; padding: 0.1rem 0.4rem; border: 1px solid var(--mcl-red); border-radius: 6px; background: var(--mcl-red-soft); color: var(--manabi-ink); font-size: 0.7rem; font-weight: 800; line-height: 1.4; }
+.exs-text { white-space: pre-line; }
 .exs-request { margin-top: 0.75rem; }
 .exf-lines { gap: 0.4rem; max-height: 34rem; margin: 0.75rem 0; overflow: auto; }
 .exf-lines > li { padding: 0.5rem 0.6rem; border: 1px solid var(--mcl-line); border-radius: 10px; }

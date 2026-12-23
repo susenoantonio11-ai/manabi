@@ -5351,13 +5351,15 @@
     "makeTitle": "解説の台本を作る",
     "sourceType": "教材の種類",
     "kinds": {
-      "grammar": "文型（文法）",
-      "question": "問題（Question Bank）",
+      "grammar": "文法",
       "kanji": "漢字",
-      "lesson": "授業または記事"
+      "vocabulary": "語彙",
+      "reading": "読解",
+      "listening": "聴解",
+      "kana": "ひらがな・カタカナ",
+      "conversation": "会話",
+      "question": "問題（Question Bank）"
     },
-    "kanjiChar": "漢字",
-    "lesson": "授業または記事",
     "choose": "選択…",
     "pattern": "文型",
     "nQuestions": "{n}問",
@@ -5641,7 +5643,102 @@
       "whereVideo": "入力はこれだけで大丈夫です。動画ファイルを選んで「動画をアップロード」を押してください。文型は{program}プログラムのN{n}に保存され、教材は動画の話から自動で入力されます。下の項目は任意です。",
       "checkVideo": "この項目はすべて任意です。空欄は動画の話から自動で入力されます。"
     },
-    "pickFirst": "先に教材を選ぶか、新しい文型を入力してください。"
+    "pickFirst": "教材を選ぶか、新しく入力してください。",
+    "material": {
+      "catLabel": {
+        "reading": "文章の種類",
+        "listening": "問題の種類",
+        "conversation": "場面"
+      },
+      "allCats": "すべて",
+      "cat": {
+        "short": "短文",
+        "mid": "中文",
+        "long": "長文",
+        "info": "情報検索",
+        "task": "課題理解",
+        "point": "ポイント理解",
+        "gist": "概要理解",
+        "utterance": "発話表現",
+        "quick": "即時応答",
+        "integrated": "統合理解",
+        "greeting": "挨拶・自己紹介",
+        "shopping": "買い物",
+        "restaurant": "レストラン",
+        "office": "職場",
+        "hospital": "病院",
+        "transport": "交通",
+        "home": "家",
+        "phone": "電話",
+        "school": "学校",
+        "emergency": "緊急時",
+        "other": "その他"
+      },
+      "search": {
+        "kanji": "漢字や意味で検索",
+        "vocabulary": "単語・読み・意味で検索"
+      },
+      "pick": {
+        "kanji": "漢字",
+        "vocabulary": "単語",
+        "reading": "文章",
+        "listening": "聴解問題",
+        "kana": "レッスン",
+        "conversation": "会話"
+      },
+      "groups": {
+        "topic": "先生が追加",
+        "library": "MANABIライブラリ",
+        "bank": "Question Bank",
+        "exam": "聴解"
+      },
+      "none": "まだ教材がありません",
+      "current": "現在開いている教材",
+      "noLevel": "レベル未設定",
+      "inVideo": "内容は動画内",
+      "limited": "{t}件中{n}件を表示しています。他は検索してください。",
+      "count": "{n}件の教材があります。",
+      "lengthNote": "文章の種類は長さからの目安です。",
+      "title": "タイトル",
+      "write": {
+        "vocabulary": "一覧にないテーマはここに入力",
+        "reading": "一覧にない文章のタイトルを入力",
+        "listening": "一覧にない聴解のタイトルを入力",
+        "kana": "一覧にない文字教材を入力",
+        "conversation": "一覧にない会話のタイトルを入力"
+      },
+      "placeholder": {
+        "vocabulary": "料理の言葉",
+        "reading": "日本のごみの分け方",
+        "listening": "駅のアナウンス",
+        "kana": "か行のことば",
+        "conversation": "病院の受付で"
+      },
+      "requestPlaceholder": "例：日常の言葉を使い、日本の職場を舞台にしてください。",
+      "where": "上で選んだプログラム・レベル・種類に保存されます。",
+      "whereVideo": "これで十分です。動画ファイルを選び、動画をアップロードを押してください。以下は任意です。",
+      "exists": "{t}は既にあるため選択しました。",
+      "saved": "{t}を保存し選択しました。原稿か動画の承認後に学習者へ表示されます。",
+      "savedEmpty": "{t}を保存し選択しました。内容は動画にあります。",
+      "edit": "この教材を編集",
+      "check": "本文か一覧を入力してください。他は空欄で構いません。",
+      "checkAi": "AIが書いた教材です。保存前に内容と意味を確認してください。",
+      "checkVideo": "すべて任意です。",
+      "fields": {
+        "text_ja": "日本語の本文",
+        "meaning_id": "概要（インドネシア語）",
+        "meaning_en": "概要（英語）",
+        "translation_id": "翻訳（インドネシア語）",
+        "translation_en": "翻訳（英語）"
+      },
+      "item": "語・文 {n}",
+      "removeItem": "語・文{n}を削除",
+      "addItem": "語・文を追加",
+      "save": "保存してこの教材を使う",
+      "needTitle": "先にタイトルを入力してください。",
+      "needText": "先に日本語の本文を入力するか、AIで空欄を埋めてから、もう一度押してください。",
+      "needItems": "先に語を一つ以上入力するか、AIで空欄を埋めてから、もう一度押してください。"
+    }
   },
   "examRoom": {
     "desc": "JLPT・JFTの模擬試験（練習用）とクラス試験を、本番に近い形式で受けられる総合試験ルームです。",
@@ -5845,5 +5942,28 @@
     "audio_failed": "もう一度",
     "audioOnce": "本番と同じように、音声は 1 回だけ再生されます。",
     "audioFailed": "音声を読み込めませんでした。再生回数には数えていません。"
+  },
+  "senseiLesson": {
+    "stripTitle": "先生の教材",
+    "kinds": {
+      "vocabulary": "語彙",
+      "reading": "読解",
+      "listening": "聴解",
+      "kana": "ひらがな・カタカナ",
+      "conversation": "会話"
+    },
+    "items": {
+      "vocabulary": "語と例文",
+      "reading": "重要語彙",
+      "listening": "重要語彙",
+      "kana": "言葉の例",
+      "conversation": "重要表現"
+    },
+    "count": "{n}件",
+    "gone": "この教材は公開されていません",
+    "empty": "まだ教材がありません",
+    "emptyNote": "先生が解説を承認すると表示されます。",
+    "inVideo": "内容は解説動画にあります。Smart Classroomで視聴してください。",
+    "script": "スクリプトを表示"
   }
 }

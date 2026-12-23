@@ -5351,13 +5351,15 @@
     "makeTitle": "Buat naskah pembahasan",
     "sourceType": "Jenis materi",
     "kinds": {
-      "grammar": "Pola kalimat (Grammar)",
-      "question": "Soal (Question Bank)",
-      "kanji": "Kanji",
-      "lesson": "Pertemuan kelas atau artikel"
+      "grammar": "Bunpou 文法",
+      "kanji": "Kanji 漢字",
+      "vocabulary": "Kosakata 語彙",
+      "reading": "Dokkai 読解 (Reading)",
+      "listening": "Choukai 聴解 (Listening)",
+      "kana": "Huruf dasar (Hiragana, Katakana)",
+      "conversation": "Kaiwa 会話 (Percakapan)",
+      "question": "Soal Question Bank"
     },
-    "kanjiChar": "Kanji",
-    "lesson": "Pertemuan atau artikel",
     "choose": "Pilih…",
     "pattern": "Pola",
     "nQuestions": "{n} soal",
@@ -5641,7 +5643,102 @@
       "whereVideo": "Cukup sampai di sini. Pilih berkas videonya, lalu tekan Unggah video. Pola disimpan di program {program}, level N{n}, dan materinya diisi otomatis dari ucapan video. Isian lain di bawah ini opsional.",
       "checkVideo": "Semua kolom ini opsional. Yang kosong diisi otomatis dari ucapan video."
     },
-    "pickFirst": "Pilih materinya dulu, atau tulis pola barunya."
+    "pickFirst": "Pilih materinya dulu, atau tulis materi barunya.",
+    "material": {
+      "catLabel": {
+        "reading": "Jenis bacaan",
+        "listening": "Jenis soal",
+        "conversation": "Situasi"
+      },
+      "allCats": "Semua",
+      "cat": {
+        "short": "Bacaan pendek 短文",
+        "mid": "Bacaan sedang 中文",
+        "long": "Bacaan panjang 長文",
+        "info": "Pencarian informasi 情報検索",
+        "task": "Memahami tugas 課題理解",
+        "point": "Memahami poin ポイント理解",
+        "gist": "Memahami garis besar 概要理解",
+        "utterance": "Ungkapan lisan 発話表現",
+        "quick": "Respons cepat 即時応答",
+        "integrated": "Pemahaman terpadu 統合理解",
+        "greeting": "Salam dan perkenalan",
+        "shopping": "Belanja",
+        "restaurant": "Restoran",
+        "office": "Tempat kerja",
+        "hospital": "Rumah sakit",
+        "transport": "Transportasi",
+        "home": "Rumah",
+        "phone": "Telepon",
+        "school": "Sekolah",
+        "emergency": "Keadaan darurat",
+        "other": "Lainnya"
+      },
+      "search": {
+        "kanji": "Cari kanji atau arti",
+        "vocabulary": "Cari kata, cara baca, atau arti"
+      },
+      "pick": {
+        "kanji": "Kanji",
+        "vocabulary": "Kosakata",
+        "reading": "Bacaan",
+        "listening": "Soal Choukai",
+        "kana": "Pertemuan",
+        "conversation": "Percakapan"
+      },
+      "groups": {
+        "topic": "Ditambahkan guru",
+        "library": "Daftar MANABI",
+        "bank": "Question Bank",
+        "exam": "Choukai"
+      },
+      "none": "Belum ada materi di sini",
+      "current": "Materi yang sedang dibuka",
+      "noLevel": "level belum diisi",
+      "inVideo": "isinya di video",
+      "limited": "Menampilkan {n} dari {t}. Pakai kolom cari untuk menemukan yang lain.",
+      "count": "{n} materi siap dipilih.",
+      "lengthNote": "Jenis bacaan diperkirakan dari panjang teks.",
+      "title": "Judul",
+      "write": {
+        "vocabulary": "Tema belum ada di daftar? Tulis di sini",
+        "reading": "Bacaan belum ada di daftar? Tulis judulnya di sini",
+        "listening": "Audio belum ada di daftar? Tulis judulnya di sini",
+        "kana": "Materi huruf belum ada di daftar? Tulis di sini",
+        "conversation": "Percakapan belum ada di daftar? Tulis judulnya di sini"
+      },
+      "placeholder": {
+        "vocabulary": "料理の言葉",
+        "reading": "日本のごみの分け方",
+        "listening": "駅のアナウンス",
+        "kana": "か行のことば",
+        "conversation": "病院の受付で"
+      },
+      "requestPlaceholder": "Contoh: pakai kata sehari-hari dan latar tempat kerja di Jepang.",
+      "where": "Materi disimpan di program, level, dan jenis yang dipilih di atas.",
+      "whereVideo": "Cukup sampai di sini. Pilih berkas videonya, lalu tekan Unggah video. Isian lain di bawah ini opsional.",
+      "exists": "{t} sudah ada, jadi langsung dipilih.",
+      "saved": "{t} tersimpan dan sudah dipilih. Siswa melihatnya setelah naskah atau videonya disetujui.",
+      "savedEmpty": "{t} tersimpan dan sudah dipilih. Isinya ada di video.",
+      "edit": "Ubah materi ini",
+      "check": "Isi teks atau daftarnya. Kolom lain boleh kosong.",
+      "checkAi": "Materi ini ditulis AI. Periksa isi dan artinya sebelum disimpan.",
+      "checkVideo": "Semua kolom ini opsional.",
+      "fields": {
+        "text_ja": "Teks bahasa Jepang",
+        "meaning_id": "Ringkasan (Indonesia)",
+        "meaning_en": "Ringkasan (Inggris)",
+        "translation_id": "Terjemahan (Indonesia)",
+        "translation_en": "Terjemahan (Inggris)"
+      },
+      "item": "Kata atau kalimat {n}",
+      "removeItem": "Hapus kata atau kalimat {n}",
+      "addItem": "Tambah kata atau kalimat",
+      "save": "Simpan dan pakai materi ini",
+      "needTitle": "Tulis judul materinya dulu.",
+      "needText": "Isi teks bahasa Jepangnya dulu, atau tekan Isi yang kosong dengan AI. Setelah itu tekan tombolnya lagi.",
+      "needItems": "Isi minimal satu kata dulu, atau tekan Isi yang kosong dengan AI. Setelah itu tekan tombolnya lagi."
+    }
   },
   "examRoom": {
     "desc": "Ruang ujian terpadu untuk ujian simulasi (latihan) JLPT, JFT, dan evaluasi kelas dengan pengalaman yang cerdas, realistis, dan andal.",
@@ -5845,5 +5942,28 @@
     "audio_failed": "Coba lagi",
     "audioOnce": "Audio hanya diputar satu kali, seperti ujian.",
     "audioFailed": "Audio gagal dimuat. Pemutaran ini belum dihitung."
+  },
+  "senseiLesson": {
+    "stripTitle": "Materi dari Sensei",
+    "kinds": {
+      "vocabulary": "Kosakata",
+      "reading": "Reading",
+      "listening": "Listening",
+      "kana": "Huruf Dasar",
+      "conversation": "Percakapan"
+    },
+    "items": {
+      "vocabulary": "Kata dan contoh",
+      "reading": "Kosakata penting",
+      "listening": "Kosakata penting",
+      "kana": "Contoh kata",
+      "conversation": "Ungkapan penting"
+    },
+    "count": "{n} materi",
+    "gone": "Materi ini sudah tidak tayang",
+    "empty": "Belum ada materi di sini",
+    "emptyNote": "Materi tampil setelah pembahasannya disetujui guru.",
+    "inVideo": "Isi materi ini ada di video pembahasan. Buka Smart Classroom untuk menontonnya.",
+    "script": "Buka naskah"
   }
 }

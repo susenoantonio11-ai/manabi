@@ -30,6 +30,7 @@ import {
 } from "@/lib/explainer-videos";
 import { EXPLAIN_LANGS, type ExplainLang, type ExplainMaterial, type ExplainSource } from "@/lib/explainers";
 import { importConfigSchema } from "@/lib/import-schemas";
+import { materialCode } from "@/lib/material-types";
 import type { SenseiVoice } from "@/lib/sensei-voice";
 
 type Tx = (key: string, vars?: Record<string, string | number>) => string;
@@ -323,6 +324,7 @@ export function ExplainerVideoStudio({ ensure, picker, onMaterial, tx }: { /** M
             {items.map((x) => (
               <li key={x.id}>
                 <button type="button" className={x.id === current?.id ? "is-active" : ""} aria-current={x.id === current?.id} onClick={() => void open(x.id)}>
+                  {materialCode(x.key, x.kind) && <span className="exs-code">{materialCode(x.key, x.kind)}</span>}
                   <b lang="ja">{x.title}</b>
                   {x.fixed > 0 && <small data-testid="exv-fixed">{vx("fix.label", { n: x.fixed })}</small>}
                   <small>{EXPLAIN_LANGS.find((l) => l.id === x.lang)?.label}</small>

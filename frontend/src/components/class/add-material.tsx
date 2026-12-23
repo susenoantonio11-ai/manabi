@@ -891,7 +891,7 @@ export function AddMaterial() {
                 </button>
               ))}
             </div>
-            {section === "explainer" ? <ExplainerStudio dest={params.has("program") || dest.program !== "foundation" ? dest : EXPLAIN_DEFAULT} explainKey={params.get("explain")} /> : workspace}
+            {section === "explainer" ? <ExplainerStudio dest={params.has("program") || dest.program !== "foundation" ? dest : EXPLAIN_DEFAULT} explainKey={params.get("explain")} explainType={params.get("type")} /> : workspace}
           </>
         ) },
         { id: "practice", label: t(k("intro.practiceTab")), content: null },

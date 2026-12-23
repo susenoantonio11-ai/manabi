@@ -170,6 +170,7 @@ export const sessionItemSchema = z.object({
   question_type: z.string().nullable(),
   prompt_ja: z.string().nullable(),
   passage_ja: z.string().nullable(),
+  passage_id: z.string().nullable().optional(),
   stem_ja: z.string(),
   target_text: z.string().nullable(),
   options: z.array(z.object({ id: z.string(), position: z.number(), text_ja: z.string() })),

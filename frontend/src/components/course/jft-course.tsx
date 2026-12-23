@@ -8,6 +8,7 @@
  * Header, sidebar, dan shell MANABI tidak disentuh. CSS terbatas pada .jft-course-*. Semua teks hitam.
  */
 import Link from "next/link";
+import { SenseiLessonStrip } from "@/components/lesson/sensei-lesson-strip";
 import { useEffect, useState } from "react";
 import { ArrowRight, BookOpen, CalendarDays, CircleCheck, ClipboardCheck, Clock3, Layers, PlayCircle, Target } from "lucide-react";
 import { ClassBackButton } from "@/components/class/class-shell";
@@ -117,6 +118,8 @@ export function JftCourse() {
           );
         })}
       </section>
+
+      <SenseiLessonStrip program="jft" kinds={["vocabulary", "reading", "listening", "conversation"]} />
 
       <section className="jft-course-lower">
         <article className="jft-course-exam">

@@ -1,5 +1,6 @@
 "use client";
 
+import { SenseiLessonStrip } from "@/components/lesson/sensei-lesson-strip";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { localizeAttribution } from "@/lib/i18n/server-text";
 import { useCallback, useEffect, useState } from "react";
@@ -176,6 +177,9 @@ export function VocabLibrary() {
       <header className="mb-4 flex flex-col gap-4 lg:flex-row lg:justify-end">
         <GlobalSearch onOpen={(w) => setDetail({ vocabulary_id: w.vocabulary_id })} />
       </header>
+      <div className="mb-4 empty:hidden">
+        <SenseiLessonStrip program="jlpt" kinds={["vocabulary"]} />
+      </div>
 
       <div className="mb-5 grid grid-cols-2 gap-1 rounded-full border border-white/80 bg-[#fff9f4]/80 p-1 shadow-sm backdrop-blur max-md:rounded-3xl md:grid-cols-4 dark:border-white/10 dark:bg-[#24181c]/80" role="tablist" aria-label={tx("kt.bagian_master_kotoba")}>
         {TABS.map(({ key, label, icon: Icon }) => (

@@ -8,6 +8,7 @@
  * - Urutan goresan memakai pemutar StrokeOrder yang sama dengan Kanji Library (data KanjiVG, ada kontrol putar,
  *   jeda, ulang, dan kecepatan). Bila data huruf tidak ada, komponen itu menampilkan status "belum tersedia".
  */
+import { SenseiLessonStrip } from "@/components/lesson/sensei-lesson-strip";
 import { addMaterialHref } from "@/lib/material-destinations";
 import Link from "next/link";
 import { MANABI_SENSEI } from "@/lib/brand-assets";
@@ -278,6 +279,7 @@ export function IntroduceJapanese() {
       }))
       .sort((a, b) => (b.at ?? 0) - (a.at ?? 0)),
     enterParams: { lesson: next.id },
+    extra: () => <SenseiLessonStrip program="foundation" kinds={["kana"]} />,
   };
 
   // Papan Smartboard: huruf pertemuan ini dan contoh katanya, dari kurikulum yang sama dengan tab Class.
