@@ -6,10 +6,13 @@ header ke api.heygen.com. Pesan error tidak pernah memuat kunci.
 
 Setiap kiriman yang memakai saldo membawa Idempotency-Key, jadi kiriman yang diulang karena jaringan putus tidak ditagih
 dua kali (HeyGen mengingatnya 24 jam)."""
+import base64
+import io
 import logging
 import tempfile
 import time
 from dataclasses import dataclass
+from functools import cache
 from pathlib import Path
 
 import httpx
@@ -27,6 +30,8 @@ LIST_PRICE = {"speed": 0.84, "precision": 1.74, "avatar-6-turbo": 3.0, "avatar-6
 # Dolar per huruf, dari daftar harga di help.heygen.com, dibaca 2026-12-23. HeyGen tidak bisa menghitung perkiraan suara lewat API
 VOICE_PRICE = 15 / 1_000_000
 ENGINES = ("heygen-voice-1", "starfish")
+# Dibaca dari 9 video HeyGen milik user, 2026-12-23 (docs/90). Jangan diubah: inilah yang membuat suaranya sama
+ELEVEN = {"engine_type": "elevenlabs", "model": "eleven_v4", "stability": 0.5}
 AUDIO_MAX = 40 * 1024 * 1024
 STALL, MIN_SPEED, RETRY = 15.0, 8 * 1024, 1.0  # detik tanpa kemajuan, byte per detik terendah, jeda sebelum menyambung ulang
 
@@ -104,17 +109,20 @@ def _call(method: str, path: str, *, key: str | None = None, idem: str | None = 
         raise HeyGenError("Balasan HeyGen tidak dikenali", temporary=True) from e
 
 
-def balance(key: str | None = None) -> str | None:
-    """Sisa saldo dalam bentuk siap baca. None = akun ini tidak menyebutkan saldonya."""
+def wallet(key: str | None = None) -> tuple[float, str] | None:
+    """(sisa saldo, satuan). None = akun ini tidak menyebutkan saldonya."""
     d = _call("GET", "/v3/users/me", key=key, timeout=15)
     w = d.get("wallet") or {}
     if w.get("remaining_balance") is not None:
-        n = float(w["remaining_balance"])
-        return f"${n:,.2f}" if w.get("currency", "usd") == "usd" else f"{n:,.0f} kredit"
+        return float(w["remaining_balance"]), "usd" if w.get("currency", "usd") == "usd" else "credit"
     u = d.get("usage_based") or {}
-    if u.get("remaining_credits") is not None:
-        return f"{float(u['remaining_credits']):,.0f} kredit"
-    return None
+    return None if u.get("remaining_credits") is None else (float(u["remaining_credits"]), "credit")
+
+
+def balance(key: str | None = None) -> str | None:
+    """Sisa saldo dalam bentuk siap baca."""
+    left = wallet(key)
+    return None if left is None else f"${left[0]:,.2f}" if left[1] == "usd" else f"{left[0]:,.0f} kredit"
 
 
 def verify(key: str) -> tuple[bool, str]:
@@ -158,6 +166,23 @@ def speak(voice: str, text: str, lang: str | None, engine: str) -> bytes:
         except HeyGenError as e:  # ucapannya sudah dibayar, jadi tidak diminta ulang diam-diam
             raise HeyGenError(f"{e}. Tekan Buat suara lagi, yang sudah jadi tidak diulang", status=e.status) from e
         return dst.read_bytes()
+
+
+def speak_video(voice: str, text: str, idem: str) -> str:
+    """Ucapan dengan mesin dan setelan yang sama dengan video HeyGen milik user (ELEVEN). API suara HeyGen tidak menyediakan mesin ini,
+    jadi yang dibuat adalah video satu gambar polos tanpa avatar, lalu diambil suaranya."""
+    return _call("POST", "/v3/videos", idem=idem, timeout=60, json={
+        "type": "studio", "title": "Suara MANABI", "resolution": "720p", "aspect_ratio": "16:9",
+        "scenes": [{"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": _blank()}, "script": text, "voice_id": voice,
+                    "voice_settings": {"speed": 1, "engine_settings": ELEVEN}}]})["video_id"]
+
+
+@cache
+def _blank() -> str:
+    from PIL import Image
+    buf = io.BytesIO()
+    Image.new("RGB", (1280, 720), "white").save(buf, "PNG")
+    return base64.b64encode(buf.getvalue()).decode()
 
 
 def upload(src: Path, name: str, mime: str, idem: str) -> str:

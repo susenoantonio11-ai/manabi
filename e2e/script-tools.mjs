@@ -34,7 +34,14 @@ for (const [size, viewport] of [["1440", { width: 1440, height: 900 }], ["390", 
   const g = (await (await page.request.get(`${B}/api/v1/grammar`)).json()).find((x) => x.pattern.includes("にほかならない"));
   const key = `grammar:${g.id}`;
   for (const v of await (await page.request.get(`${api}?key=${key}`)).json()) await page.request.delete(`${api}/${v.id}`);
-  await page.route(`${api}/voices`, (r) => r.fulfill({ json: { items: [{ id: "klon-1", name: "Suara klon saya", preview: null }], char_price: 0.000015, note: null } }));
+  let sample = null; // contoh suara memakai saldo, jadi ditiru
+  await page.route(`${api}/voices`, (r) => r.fulfill({ json: { items: [["klon-1#eleven", true], ["klon-1", false]].map(([id, same]) => ({ id, same, name: "Suara klon saya", preview: null })), char_price: 0.000015, minute: sample ? { cost: 0.6, unit: "usd" } : null, note: null } }));
+  await page.route(`${api}/*/sample`, async (r) => {
+    const d = await (await page.request.get(r.request().url().replace(/\/sample$/, ""))).json();
+    sample = { id: "contoh-1", state: "ready", voice: r.request().postDataJSON().voice, error: null, cost: { cost: 0.05, unit: "usd" } };
+    return r.fulfill({ json: { ...d, maker: { ...d.maker, sample } } });
+  });
+  await page.route(`${api}/*/sample-url`, (r) => r.fulfill({ json: { url: "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=", expires_in: 60 } }));
   await page.route(`${api}/avatars`, (r) => r.fulfill({ json: { items: ["Sensei jas biru", "Sensei duduk"].map((name, i) => ({ id: `a${i}`, name, image: `data:image/svg+xml,${encodeURIComponent(svg)}`, modes: ["avatar-6-turbo", "avatar-6"] })), note: null } }));
   await page.route(`${api}/*/price?*`, (r) => { const m = new URL(r.request().url()).searchParams.get("mode"); return r.fulfill({ json: { mode: m, seconds: 60, cost: { "avatar-6-turbo": 3, "avatar-6": 6 }[m] ?? 1, unit: "usd", official: false, balance: "$12.50", key_ready: true, note: null } }); });
   let sent = null;
@@ -88,6 +95,13 @@ for (const [size, viewport] of [["1440", { width: 1440, height: 900 }], ["390", 
   await shot("2-gaya", "[data-testid=exv-script]");
   await shot("2b-panel-gaya", "[data-testid=sct-style]");
 
+  ok(await at("exm-voice-same").locator("input").isChecked() && await at("exm-voice-make").isDisabled(), `${size}: suara seperti video HeyGen terpilih, contoh dibuat dulu`);
+  await shot("5-contoh-sebelum", "[data-testid=exm]");
+  await at("exm-sample-make").click();
+  await at("exm-sample-audio").waitFor();
+  await page.waitForFunction(() => document.querySelector("[data-testid=exm-sample]")?.textContent.includes("$0.60"));
+  ok(await at("exm-voice-make").isEnabled(), `${size}: setelah contoh, biaya terukur terlihat dan suara bisa dibuat`);
+  await shot("6-contoh-sesudah", "[data-testid=exm]");
   await at("exm-voice-manabi").locator("input").check();
   ok(await at("exm-tone-note").isVisible() && await at("exm-hand-note").isVisible(), `${size}: yang tidak berpengaruh dijelaskan`);
   // Rekam suara sendiri dengan mikrofon tiruan

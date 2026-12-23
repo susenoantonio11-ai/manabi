@@ -174,10 +174,26 @@ class VoiceOut(BaseModel):
     id: str
     name: str
     preview: str | None
+    same: bool = Field(default=False, description="Memakai mesin dan setelan yang sama dengan video HeyGen milik admin")
+
+
+class SamplePrice(BaseModel):
+    """Biaya nyata menurut selisih saldo saat contoh suara dibuat."""
+    cost: float
+    unit: str
+
+
+class SampleOut(BaseModel):
+    id: str
+    state: Literal["making", "ready", "failed"]
+    voice: str
+    error: str | None
+    cost: SamplePrice | None
 
 
 class VoicesOut(BaseModel):
     items: list[VoiceOut]
+    minute: SamplePrice | None = Field(default=None, description="Biaya per menit suara yang sama dengan video HeyGen, kosong = belum terukur")
     char_price: float = Field(default=0, description="Perkiraan dolar per huruf")
     note: str | None = Field(description="Alasan suara HeyGen tidak tersedia")
 
@@ -194,6 +210,7 @@ class MakerOut(BaseModel):
     says: list[Say]
     style: StyleIn | None
     track: TrackOut | None
+    sample: SampleOut | None = None
 
 
 class VideoOut(BaseModel):

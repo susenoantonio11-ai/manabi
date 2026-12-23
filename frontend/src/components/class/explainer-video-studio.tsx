@@ -103,7 +103,7 @@ export function ExplainerVideoStudio({ ensure, picker, onMaterial, onFilled, tx 
 
   // Selama server memproses, status dan persen dibaca ulang dari backend
   const pending = items?.some((x) => x.status === "processing") ?? false;
-  const openId = current && (current.status === "processing" || current.refreshing || current.board?.status === "reading" || current.board?.ai === "wait" || current.assistant?.status === "wait" || current.maker?.track?.state === "making" || current.gestures?.status === "wait") ? current.id : null;
+  const openId = current && (current.status === "processing" || current.refreshing || current.board?.status === "reading" || current.board?.ai === "wait" || current.assistant?.status === "wait" || current.maker?.track?.state === "making" || current.maker?.sample?.state === "making" || current.gestures?.status === "wait") ? current.id : null;
   useEffect(() => {
     if (!pending && !openId) return;
     const id = window.setInterval(() => {
@@ -219,6 +219,13 @@ export function ExplainerVideoStudio({ ensure, picker, onMaterial, onFilled, tx 
       if (!current) return null;
       await put(current.id, d);
       setCurrent(await api(`/admin/explainer-videos/${current.id}/track`, explainerVideoAdminSchema, { method: "POST", body: { voice } }));
+      return null;
+    });
+  const makeSample = (d: ScriptDraft, voice: string) =>
+    run("sample", async () => {
+      if (!current) return null;
+      await put(current.id, d);
+      setCurrent(await api(`/admin/explainer-videos/${current.id}/sample`, explainerVideoAdminSchema, { method: "POST", body: { voice } }));
       return null;
     });
   const makeVideo = (d: ScriptDraft | null, body: MakeBody) =>
@@ -502,7 +509,7 @@ export function ExplainerVideoStudio({ ensure, picker, onMaterial, onFilled, tx 
           <p>{notice.text}</p>
         </div>
       )}
-      {current?.status === "draft" && <ScriptEditor key={`${current.id}-${JSON.stringify(current.script)}`} x={current} tx={tx} vx={vx} busy={busy} onSave={saveScript} onDelete={remove} choice={choice} onChoice={(c) => setChoice((y) => ({ ...y, ...c }))} onVoice={makeVoice} onOwn={ownVoice} onStyle={applyStyle} onMake={makeVideo} />}
+      {current?.status === "draft" && <ScriptEditor key={`${current.id}-${JSON.stringify(current.script)}`} x={current} tx={tx} vx={vx} busy={busy} onSave={saveScript} onDelete={remove} choice={choice} onChoice={(c) => setChoice((y) => ({ ...y, ...c }))} onVoice={makeVoice} onSample={makeSample} onOwn={ownVoice} onStyle={applyStyle} onMake={makeVideo} />}
       {current && current.status !== "draft" && <VideoReview key={current.id} x={current} tx={tx} vx={vx} busy={busy} pct={pct} onBoard={addMaterial} onAssistant={(request) => void assistant(request)} onBoardSync={() => void board("POST")} onBoardRemove={() => void board("DELETE")} onAct={act} onSave={save} onFix={fix} onClosing={closing} onDelete={remove} filling={waiting !== null && waited !== waiting} onFill={fillMaterial} onMaterial={() => onMaterial(current.key, Number(current.source.level?.match(/[1-5]/)?.[0] ?? 5), current.material_program)} />}
     </>
   );
@@ -565,7 +572,7 @@ function PartFields<P extends Omit<ScriptPart, "text">>({ part: p, n, source, tx
 const withTags = (script: ScriptPart[]): ScriptPart[] => script.map((p) => ({ ...p, text: p.rich ?? p.text, rich: undefined }));
 
 /** Satu naskah per bagian. Teks ini dibacakan avatar di HeyGen dan ditulis di papan, jadi keduanya selalu sama. */
-function ScriptEditor({ x, tx, vx, busy, onSave, onDelete, choice, onChoice, onVoice, onOwn, onStyle, onMake }: { x: ExplainerVideoAdmin; tx: Tx; vx: Tx; busy: string | null; onSave: (d: ScriptDraft, copy: boolean) => void; onDelete: () => void; choice: MakeChoice; onChoice: (c: Partial<MakeChoice>) => void; onVoice: (d: ScriptDraft, voice: string | null) => void; onOwn: (sound: Blob) => void; onStyle: (d: ScriptDraft, s: ScriptStyle) => void; onMake: (d: ScriptDraft | null, body: MakeBody) => void }) {
+function ScriptEditor({ x, tx, vx, busy, onSave, onDelete, choice, onChoice, onVoice, onSample, onOwn, onStyle, onMake }: { x: ExplainerVideoAdmin; tx: Tx; vx: Tx; busy: string | null; onSave: (d: ScriptDraft, copy: boolean) => void; onDelete: () => void; choice: MakeChoice; onChoice: (c: Partial<MakeChoice>) => void; onVoice: (d: ScriptDraft, voice: string | null) => void; onSample: (d: ScriptDraft, voice: string) => void; onOwn: (sound: Blob) => void; onStyle: (d: ScriptDraft, s: ScriptStyle) => void; onMake: (d: ScriptDraft | null, body: MakeBody) => void }) {
   /** text di sini memuat tag. Kalimat tanpa tag untuk papan dihitung saat disimpan. */
   const [parts, setParts] = useState<ScriptPart[]>(() => withTags(x.script));
   const [says, setSays] = useState<SayAs[]>(x.maker?.says ?? []);
@@ -646,7 +653,7 @@ function ScriptEditor({ x, tx, vx, busy, onSave, onDelete, choice, onChoice, onV
           <Trash2 className="size-4" aria-hidden /> {confirmDelete ? tx("deleteSure") : tx("delete")}
         </button>
       </div>
-      <VideoMaker x={x} changed={changed} blocked={empty > 0} busy={busy} choice={choice} onChoice={onChoice} chars={parts.reduce((n, p) => n + p.text.length, 0)} tones={tagged("tone")} hands={tagged("gesture")} onVoice={(voice) => onVoice(draft, voice)} onOwn={onOwn} onMake={(body) => onMake(changed ? draft : null, body)} vx={vx} />
+      <VideoMaker x={x} changed={changed} blocked={empty > 0} busy={busy} choice={choice} onChoice={onChoice} chars={parts.reduce((n, p) => n + p.text.length, 0)} tones={tagged("tone")} hands={tagged("gesture")} onVoice={(voice) => onVoice(draft, voice)} onSample={(voice) => onSample(draft, voice)} onOwn={onOwn} onMake={(body) => onMake(changed ? draft : null, body)} vx={vx} />
     </section>
   );
 }

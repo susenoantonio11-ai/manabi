@@ -80,6 +80,8 @@ export const MAKING = ["base", "submit", "wait", "fetch"] as const;
 const mode = z.enum(["speed", "precision", "avatar-6-turbo", "avatar-6", "avatar-v"]);
 export const STYLES = ["none", "auto", "friendly", "confident", "excited", "sincere", "casual", "custom"] as const;
 const styleSchema = z.object({ style: z.enum(STYLES), intensity: z.enum(["subtle", "strong"]), gestures: z.boolean(), custom: z.string() });
+/** Biaya nyata menurut selisih saldo HeyGen. */
+const paid = z.object({ cost: z.number(), unit: z.string() });
 const sayAsSchema = z.object({ word: z.string(), say: z.string() });
 export type ScriptStyle = z.infer<typeof styleSchema>;
 /** Cara baca satu kata, hanya untuk suara. */
@@ -98,8 +100,10 @@ const makerSchema = z.object({
   says: z.array(sayAsSchema),
   style: styleSchema.nullable(),
   track: z.object({ id: z.string(), state: z.enum(["making", "ready", "failed"]), done: z.number(), total: z.number(), seconds: z.number().nullable(), error: z.string().nullable(), /** Voice ID di HeyGen, kosong = suara MANABI. */ voice: z.string().nullable(), /** Rekaman suara admin sendiri. */ own: z.boolean() }).nullable(),
+  /** Contoh satu kalimat dengan suara yang sama dengan video HeyGen (docs/90). */
+  sample: z.object({ id: z.string(), state: z.enum(["making", "ready", "failed"]), voice: z.string(), error: z.string().nullable(), cost: paid.nullable() }).nullable(),
 });
-export const makerVoicesSchema = z.object({ items: z.array(z.object({ id: z.string(), name: z.string(), preview: z.string().nullable() })), char_price: z.number(), note: z.string().nullable() });
+export const makerVoicesSchema = z.object({ items: z.array(z.object({ id: z.string(), name: z.string(), preview: z.string().nullable(), same: z.boolean() })), char_price: z.number(), minute: paid.nullable(), note: z.string().nullable() });
 export type MakerVoices = z.infer<typeof makerVoicesSchema>;
 export const motionBasesSchema = z.array(z.object({ id: z.string(), title: z.string(), lang, duration: z.number(), status, url: z.string(), good: z.tuple([z.number(), z.number()]).nullable() }));
 export const videoPriceSchema = z.object({ mode, seconds: z.number(), cost: z.number(), unit: z.string(), official: z.boolean(), balance: z.string().nullable(), key_ready: z.boolean(), note: z.string().nullable() });
@@ -156,6 +160,7 @@ export type VideoCaption = z.infer<typeof captionSchema>;
 
 export const videoUrl = (id: string) => api(`/study/explainers/videos/${id}/url`, urlSchema).then((d) => d.url);
 
+export const sampleUrl = (id: string) => api(`/admin/explainer-videos/${id}/sample-url`, urlSchema).then((d) => d.url);
 export const trackUrl = (id: string) => api(`/admin/explainer-videos/${id}/track-url`, urlSchema).then((d) => d.url);
 
 /** Suara rekaman sendiri, sudah berupa WAV. */

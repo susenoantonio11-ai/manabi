@@ -5703,7 +5703,6 @@
         },
         "good": "Best gestures detected from {a} to {b}.",
         "unsourced": "AI wrote the material for this topic without a book or source file, so it may contain mistakes. Check the meaning, form and examples. You can correct them with Edit material above. For a more reliable result, attach a material file.",
-        "voiceOwn": "My HeyGen voice",
         "voiceManabi": "MANABI voice",
         "voiceManabiNote": "Machine voice on the MANABI server, no HeyGen balance used. It sounds different from the avatar's voice.",
         "voiceSample": "Voice sample",
@@ -5787,7 +5786,18 @@
         "avatarHint": "HeyGen creates new movement that follows the gesture tags and style in the script. HeyGen does not guarantee a gesture on every exact word. It costs more than a base video.",
         "handNote": "Gesture tags have no effect here, because movement is taken as is from the base video. Choose HeyGen avatar to use gesture tags.",
         "avatarModeTitle": "Avatar engine",
-        "needAvatar": "Choose a HeyGen avatar first."
+        "needAvatar": "Choose a HeyGen avatar first.",
+        "voiceSame": "My voice, same as my HeyGen videos",
+        "voiceSameNote": "{v}. ElevenLabs v4 with the same settings as your HeyGen videos.",
+        "voiceOther": "My voice, HeyGen Voice engine",
+        "voiceOtherNote": "{v}. Faster, but it sounds different from your HeyGen videos.",
+        "sameFirst": "HeyGen does not publish a price for this voice. Make a one-sentence sample first: you can hear the result, and its real cost is measured from your HeyGen balance.",
+        "sameUnknown": "The cost of that sample could not be read from your HeyGen balance. Check the balance in HeyGen before making the full voice.",
+        "sameCost": "Measured cost {n} per minute of speech, about {t} for this script. Parts that do not change are not paid for again.",
+        "sampleMake": "Make a voice sample",
+        "sampleMaking": "Making the sample, usually a few minutes",
+        "sampleAgain": "Make the sample again",
+        "sampleCost": "This sample cost {n} according to your HeyGen balance."
       },
       "assistant": {
         "title": "AI assistant for smartboard",
