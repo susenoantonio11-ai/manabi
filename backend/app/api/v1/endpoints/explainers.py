@@ -7,13 +7,13 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Request, R
 from app.api.deps import AdminUser, CurrentUser, DbSession
 from app.core.rate_limit import limiter
 from app.schemas.explainer import (
-    AdminItem, AdminOut, AudioProgress, GenerateIn, PatchIn, PatternChoice, PatternIn, PatternOut, PatternSuggestIn, PlayerOut,
-    RejectIn, SourceOut, TargetIn,
+    AdminItem, AdminOut, AudioProgress, GenerateIn, LessonOut, MaterialKind, MaterialList, PatchIn, PatternChoice, PatternIn, PatternOut,
+    PatternSuggestIn, PlayerOut, Program, RejectIn, SourceOut, TargetIn, TopicDraftOut, TopicIn, TopicKind, TopicOut, TopicSuggestIn,
 )
 from app.schemas.grammar import AssistOut
 from app.models.enums import UserRole
 from app.services import explainer_service as svc
-from app.services import lesson_pattern, speech, tts
+from app.services import lesson_material, lesson_pattern, speech, tts
 from app.services.explainer_frame import framed
 
 router = APIRouter(prefix="/study/explainers", tags=["explainers"])
@@ -29,6 +29,12 @@ def published(user: CurrentUser, db: DbSession, key: Annotated[list[str], Query(
 def version(user: CurrentUser, db: DbSession, key: Annotated[list[str], Query(min_length=1, max_length=20)]):
     """Dibaca pemutar tiap beberapa detik: berubah = ada narasi yang baru disimpan atau disetujui."""
     return {"version": svc.version(db, [k[:160] for k in key])}
+
+
+@router.get("/lessons", response_model=list[LessonOut])
+def lessons(user: CurrentUser, db: DbSession, program: Program | None = None, kind: Annotated[list[TopicKind], Query(max_length=5)] = []):  # noqa: B006
+    """Materi Sensei yang sudah tayang: materi tulisan guru dan kosakata."""
+    return lesson_material.lessons(db, user, program, list(kind))
 
 
 @router.get("/{eid}/audio/{scene}")
@@ -57,6 +63,48 @@ def preview_source(body: TargetIn, admin: AdminUser, db: DbSession):
     """Materi dan soal yang akan dipakai naskah, tanpa memanggil AI."""
     s = svc.build_source(db, admin, body.key, body.material, allow_empty=True)
     return SourceOut(key=body.key, source=s, warnings=svc.source_warnings(s))
+
+
+@admin_router.get("/materials", response_model=MaterialList)
+def material_choices(admin: AdminUser, db: DbSession, kind: MaterialKind, program: Program = "jlpt", level: Annotated[int, Query(ge=1, le=5)] = 5,
+                     category: Annotated[str | None, Query(max_length=24)] = None, q: Annotated[str, Query(max_length=64)] = ""):
+    """Materi yang bisa dipilih untuk satu jenis dan level (docs/81)."""
+    return lesson_material.choices(db, admin, program, kind, level, category, q)
+
+
+@admin_router.post("/topics/suggest", response_model=TopicDraftOut)
+@limiter.limit("20/minute")
+def suggest_topic(request: Request, body: TopicSuggestIn, admin: AdminUser, db: DbSession):
+    """Draf isi materi dari judulnya. Belum disimpan."""
+    out = lesson_material.suggest(db, admin, body)
+    db.commit()  # catatan pemakaian token
+    return out
+
+
+@admin_router.post("/topics", response_model=TopicOut)
+def save_topic(body: TopicIn, admin: AdminUser, db: DbSession):
+    out = lesson_material.save(db, admin, body)
+    db.commit()
+    return out
+
+
+@admin_router.get("/topics/{tid}", response_model=TopicOut)
+def get_topic(tid: uuid.UUID, admin: AdminUser, db: DbSession):
+    return lesson_material.out(lesson_material.get(db, tid))
+
+
+@admin_router.put("/topics/{tid}", response_model=TopicOut)
+def edit_topic(tid: uuid.UUID, body: TopicIn, admin: AdminUser, db: DbSession):
+    out = lesson_material.edit(db, admin, tid, body)
+    db.commit()
+    return out
+
+
+@admin_router.delete("/topics/{tid}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_topic(tid: uuid.UUID, admin: AdminUser, db: DbSession):
+    lesson_material.delete(db, admin, tid)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @admin_router.get("/patterns", response_model=list[PatternChoice])

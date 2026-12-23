@@ -71,7 +71,7 @@ export const explainerVideoAdminSchema = explainerVideoSchema.extend({
   created_at: z.string(),
 });
 export const explainerVideoItemsSchema = z.array(
-  z.object({ id: z.string(), key: z.string(), title: z.string(), lang, status, progress: z.number(), fixed: z.number(), created_at: z.string() }),
+  z.object({ id: z.string(), key: z.string(), kind: z.string(), title: z.string(), lang, status, progress: z.number(), fixed: z.number(), created_at: z.string() }),
 );
 /** Satu kalimat yang diperbaiki tanpa render ulang (docs/70). */
 export type VideoFix = { line: number; action: "voice" | "cut"; text: string; speak: string; start: number; end: number; exact: boolean };

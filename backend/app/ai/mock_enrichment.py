@@ -129,6 +129,13 @@ def mock_for(schema, user_content: str):
     from app.ai.explainer import ExplainerScript
     if schema is ExplainerScript:
         return mock_explainer(user_content)
+    from app.ai.lesson_topic import LessonTopicDraft, TopicItem
+    if schema is LessonTopicDraft:
+        listed = "KOSAKATA" in user_content or "HURUF DASAR" in user_content
+        text = "" if listed else "駅前に新しい図書館ができました。\n毎日、朝九時に開きます。\n静かで、とても明るいです。"
+        return LessonTopicDraft(meaning_id="[MOCK] Perpustakaan baru di depan stasiun.", meaning_en="[MOCK] A new library near the station.", text_ja=text,
+                                translation_id="" if listed else "[MOCK] Ada perpustakaan baru di depan stasiun.", translation_en="" if listed else "[MOCK] There is a new library.",
+                                items=[TopicItem(ja=w, id=f"[MOCK] {m}", en=f"[MOCK] {e}") for w, m, e in (("図書館", "perpustakaan", "library"), ("駅前", "depan stasiun", "in front of the station"))])
     from app.ai.study_reader import ComprehensiveExplanation, GrammarPoint, ReaderTranslation, VocabPoint
     if schema is ReaderTranslation:
         body = user_content.split("<sentences>", 1)[-1].rsplit("</sentences>", 1)[0]

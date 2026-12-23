@@ -2,13 +2,14 @@
  * Video pembahasan マナビ先生 (docs/60): tipe naskah, kunci materi, dan isi pelajaran yang kurikulumnya ada di kode.
  *
  * Kunci materi (target key) sama di halaman kelas dan di Add Material:
- *   grammar:<id> | question:<id> | choukai:<id> | kanji:<huruf>  -> isi diambil backend dari database
+ *   grammar:<id> | question:<id> | choukai:<id> | kanji:<huruf> | vocab:<id> | passage:<id> | topic:<id> -> isi diambil backend dari database
  *   lesson:intro-<id> | lesson:jft-<kelas>-<id> | article:<revisi> -> isi dikirim dari kurikulum di file ini
  */
 import { z } from "zod";
 import { DOKKAI_NEWS } from "@/lib/dokkai-news";
 import { INTRO_MODULES } from "@/lib/intro-curriculum";
 import { JFT_CLASSES, type JftLessonBody } from "@/lib/jft-curriculum";
+import { kindOfKey, type MaterialKind } from "@/lib/material-types";
 
 export type ExplainLang = "id" | "ja" | "en";
 export type ExplainMode = "quick" | "steps" | "deep";
@@ -83,7 +84,7 @@ export const explainerAdminSchema = explainerSchema.extend({
 });
 export const audioProgressSchema = z.object({ ready: z.number(), total: z.number(), working: z.boolean() });
 export const explainerItemsSchema = z.array(
-  z.object({ id: z.string(), key: z.string(), title: z.string(), mode: z.enum(["quick", "steps", "deep"]), status: explainerAdminSchema.shape.status, created_at: z.string() }),
+  z.object({ id: z.string(), key: z.string(), kind: z.string(), title: z.string(), mode: z.enum(["quick", "steps", "deep"]), status: explainerAdminSchema.shape.status, created_at: z.string() }),
 );
 export const explainPreviewSchema = z.object({ key: z.string(), source: explainSourceSchema, warnings: z.array(z.string()) });
 
@@ -111,7 +112,7 @@ export type ExplainMaterial = {
   examples?: { ja: string; id: string; en: string }[];
   questions?: { stem: string; options: string[]; answer: number }[];
 };
-export type CodeLesson = { key: string; label: string; group: string; material: ExplainMaterial };
+export type CodeLesson = { key: string; label: string; group: string; /** null = tidak termasuk jenis mana pun. */ kind: MaterialKind | null; /** Jenis bacaan, perkiraan dari panjang teks. */ category?: string; material: ExplainMaterial };
 
 function jftMaterial(b: JftLessonBody): ExplainMaterial {
   if (b.kind === "grammar")
@@ -161,7 +162,10 @@ export function codeLessons(): CodeLesson[] {
     group: "Dokkai",
     material: { title: n.title, text: n.paragraphs.join("\n").slice(0, 6000) },
   }));
-  return [...intro, ...jft, ...news];
+  return [...intro, ...jft, ...news].map((l) => {
+    const kind = kindOfKey(l.key);
+    return { ...l, kind, category: kind === "reading" ? (l.key.startsWith("article:") ? "long" : "short") : undefined };
+  });
 }
 
 /** Opening dan penutup tetap マナビ先生: selalu diucapkan dalam bahasa Jepang, terjemahannya hanya teks (docs/62). */

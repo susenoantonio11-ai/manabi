@@ -10,6 +10,7 @@
  * listening dan sesi latihan learner (Choukai Practice).
  */
 import Link from "next/link";
+import { SenseiLessonStrip } from "@/components/lesson/sensei-lesson-strip";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -206,6 +207,8 @@ export function ChoukaiHub() {
       </section>
 
       <LevelBar level={level} onPick={pick} hint={t("choukaiEco.levelHint")} />
+
+      <SenseiLessonStrip program="jlpt" kinds={["listening", "conversation"]} />
 
       <div className="dk-grid">
         <div className="dk-main">

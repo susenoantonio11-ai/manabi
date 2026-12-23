@@ -5351,13 +5351,15 @@
     "makeTitle": "Create an explainer script",
     "sourceType": "Material type",
     "kinds": {
-      "grammar": "Sentence pattern (Grammar)",
-      "question": "Question (Question Bank)",
-      "kanji": "Kanji",
-      "lesson": "Class meeting or article"
+      "grammar": "Grammar 文法",
+      "kanji": "Kanji 漢字",
+      "vocabulary": "Vocabulary 語彙",
+      "reading": "Dokkai 読解 (Reading)",
+      "listening": "Choukai 聴解 (Listening)",
+      "kana": "Basic letters (Hiragana, Katakana)",
+      "conversation": "Kaiwa 会話 (Conversation)",
+      "question": "Question Bank question"
     },
-    "kanjiChar": "Kanji",
-    "lesson": "Lesson or article",
     "choose": "Choose…",
     "pattern": "Pattern",
     "nQuestions": "{n} questions",
@@ -5641,7 +5643,102 @@
       "whereVideo": "That is all you need. Choose the video file, then press Upload video. The pattern is saved in the {program} program, level N{n}, and its material is filled in automatically from the speech. The fields below are optional.",
       "checkVideo": "All of these fields are optional. Blanks are filled in automatically from the speech in the video."
     },
-    "pickFirst": "Choose the material first, or write a new pattern."
+    "pickFirst": "Choose the material first, or write a new one.",
+    "material": {
+      "catLabel": {
+        "reading": "Passage type",
+        "listening": "Question type",
+        "conversation": "Situation"
+      },
+      "allCats": "All",
+      "cat": {
+        "short": "Short passage 短文",
+        "mid": "Medium passage 中文",
+        "long": "Long passage 長文",
+        "info": "Information search 情報検索",
+        "task": "Task comprehension 課題理解",
+        "point": "Key points ポイント理解",
+        "gist": "General outline 概要理解",
+        "utterance": "Verbal expressions 発話表現",
+        "quick": "Quick response 即時応答",
+        "integrated": "Integrated comprehension 統合理解",
+        "greeting": "Greetings and introductions",
+        "shopping": "Shopping",
+        "restaurant": "Restaurant",
+        "office": "Workplace",
+        "hospital": "Hospital",
+        "transport": "Transport",
+        "home": "Home",
+        "phone": "Phone calls",
+        "school": "School",
+        "emergency": "Emergencies",
+        "other": "Other"
+      },
+      "search": {
+        "kanji": "Search kanji or meaning",
+        "vocabulary": "Search word, reading or meaning"
+      },
+      "pick": {
+        "kanji": "Kanji",
+        "vocabulary": "Word",
+        "reading": "Passage",
+        "listening": "Choukai question",
+        "kana": "Lesson",
+        "conversation": "Conversation"
+      },
+      "groups": {
+        "topic": "Added by teachers",
+        "library": "MANABI library",
+        "bank": "Question Bank",
+        "exam": "Choukai"
+      },
+      "none": "No material here yet",
+      "current": "Material currently open",
+      "noLevel": "level not set",
+      "inVideo": "content is in the video",
+      "limited": "Showing {n} of {t}. Use the search box to find others.",
+      "count": "{n} items available.",
+      "lengthNote": "The passage type is estimated from the text length.",
+      "title": "Title",
+      "write": {
+        "vocabulary": "Theme not listed? Write it here",
+        "reading": "Passage not listed? Write its title here",
+        "listening": "Audio not listed? Write its title here",
+        "kana": "Letter lesson not listed? Write it here",
+        "conversation": "Conversation not listed? Write its title here"
+      },
+      "placeholder": {
+        "vocabulary": "料理の言葉",
+        "reading": "日本のごみの分け方",
+        "listening": "駅のアナウンス",
+        "kana": "か行のことば",
+        "conversation": "病院の受付で"
+      },
+      "requestPlaceholder": "Example: use everyday words and a workplace in Japan.",
+      "where": "The material is saved under the program, level and type chosen above.",
+      "whereVideo": "That is all you need. Choose the video file, then press Upload video. The fields below are optional.",
+      "exists": "{t} already exists, so it was selected.",
+      "saved": "{t} is saved and selected. Students see it after its script or video is approved.",
+      "savedEmpty": "{t} is saved and selected. Its content is in the video.",
+      "edit": "Edit this material",
+      "check": "Fill in the text or the list. Other fields may stay empty.",
+      "checkAi": "This material was written by AI. Check the content and meanings before saving.",
+      "checkVideo": "All of these fields are optional.",
+      "fields": {
+        "text_ja": "Japanese text",
+        "meaning_id": "Summary (Indonesian)",
+        "meaning_en": "Summary (English)",
+        "translation_id": "Translation (Indonesian)",
+        "translation_en": "Translation (English)"
+      },
+      "item": "Word or sentence {n}",
+      "removeItem": "Remove word or sentence {n}",
+      "addItem": "Add word or sentence",
+      "save": "Save and use this material",
+      "needTitle": "Write the title first.",
+      "needText": "Fill in the Japanese text first, or fill the empty fields with AI. Then press the button again.",
+      "needItems": "Fill in at least one word first, or fill the empty fields with AI. Then press the button again."
+    }
   },
   "examRoom": {
     "desc": "Integrated examination room for simulation exams (practice) of JLPT, JFT, and class assessments with a smart, realistic, and reliable experience.",
@@ -5845,5 +5942,28 @@
     "audio_failed": "Try again",
     "audioOnce": "The audio plays only once, like the exam.",
     "audioFailed": "The audio failed to load. This play has not been counted."
+  },
+  "senseiLesson": {
+    "stripTitle": "Lessons from Sensei",
+    "kinds": {
+      "vocabulary": "Vocabulary",
+      "reading": "Reading",
+      "listening": "Listening",
+      "kana": "Basic Letters",
+      "conversation": "Conversation"
+    },
+    "items": {
+      "vocabulary": "Words and examples",
+      "reading": "Key vocabulary",
+      "listening": "Key vocabulary",
+      "kana": "Example words",
+      "conversation": "Key expressions"
+    },
+    "count": "{n} lessons",
+    "gone": "This lesson is no longer available",
+    "empty": "No lessons here yet",
+    "emptyNote": "Lessons appear once a teacher approves their explanation.",
+    "inVideo": "This lesson is in the explanation video. Open the Smart Classroom to watch it.",
+    "script": "Show transcript"
   }
 }

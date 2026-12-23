@@ -9,7 +9,7 @@ from app.schemas.grammar import GrammarCreateIn, GrammarItem
 
 Mode = Literal["quick", "steps", "deep"]
 MAX_SCENES = 40
-KEY_RE = r"^(grammar|question|choukai|kanji|lesson|article):[^\s]{1,140}$"
+KEY_RE = r"^(grammar|question|choukai|kanji|vocab|passage|topic|lesson|article):[^\s]{1,140}$"
 
 
 class TextIn(BaseModel):
@@ -91,6 +91,77 @@ class PatternChoice(BaseModel):
     item: GrammarItem | None = None
 
 
+MaterialKind = Literal["kanji", "vocabulary", "reading", "listening", "kana", "conversation"]
+TopicKind = Literal["vocabulary", "reading", "listening", "kana", "conversation"]
+Program = Literal["jlpt", "jft", "foundation"]
+
+
+class MaterialChoice(BaseModel):
+    """Satu materi yang bisa dipilih. group: topic = ditulis guru, library = kamus dan kanji, bank = Question Bank, exam = Choukai."""
+    key: str
+    label: str
+    detail: str = ""
+    group: Literal["topic", "library", "bank", "exam"]
+    category: str | None = None
+    source: str | None = None  # judul paket audio atau dokumen asal
+    questions: int = 0
+    level: int | None = None  # hanya untuk bacaan: kosong = level sumbernya belum diisi
+    empty: bool = False  # materi tulisan guru yang isinya ada di video
+
+
+class MaterialList(BaseModel):
+    items: list[MaterialChoice]
+    total: int
+
+
+class TopicSuggestIn(BaseModel):
+    kind: TopicKind
+    program: Program
+    jlpt_level: int | None = Field(default=None, ge=1, le=5)
+    category: str | None = Field(default=None, max_length=24)
+    title: str = Field(min_length=1, max_length=120)
+    request: str = Field(default="", max_length=1000)
+
+
+class TopicText(BaseModel):
+    meaning_id: str = Field(default="", max_length=600)
+    meaning_en: str = Field(default="", max_length=600)
+    text_ja: str = Field(default="", max_length=6000)
+    translation_id: str = Field(default="", max_length=8000)
+    translation_en: str = Field(default="", max_length=8000)
+    items: list[MaterialExample] = Field(default_factory=list, max_length=12)
+    ai_fields: list[str] = Field(default_factory=list, max_length=12)
+
+
+class TopicIn(TopicSuggestIn, TopicText):
+    from_video: bool = False  # isinya ada di video HeyGen, jadi boleh kosong
+
+
+class TopicDraftOut(TopicText):
+    pass
+
+
+class TopicOut(TopicText):
+    key: str
+    id: uuid.UUID
+    created: bool
+    kind: TopicKind
+    program: Program
+    jlpt_level: int | None
+    category: str | None
+    title: str
+
+
+class LessonOut(BaseModel):
+    """Materi yang pembahasannya sudah tayang dan tidak punya halaman kelas sendiri."""
+    key: str
+    kind: TopicKind
+    program: Program
+    level: str | None
+    category: str | None
+    source: dict
+
+
 class PatchIn(BaseModel):
     scenes: list[SceneIn] = Field(min_length=1, max_length=MAX_SCENES)
     publish: bool = False  # simpan sekaligus setujui dan tayangkan
@@ -147,6 +218,7 @@ class AudioProgress(BaseModel):
 class AdminItem(BaseModel):
     id: uuid.UUID
     key: str
+    kind: str  # jenis materi sumber, untuk kode BP, KJ, KK, DK, CK, KW di daftar
     title: str
     mode: Mode
     status: str

@@ -5,6 +5,7 @@
  * Question Bank, bukan dari tulisan AI. `progress` 0..1 = sejauh mana ucapan adegan ini, dipakai untuk memunculkan
  * bagian papan satu per satu.
  */
+import { MATERIAL_JA, type MaterialKind } from "@/lib/material-types";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { Check } from "lucide-react";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
@@ -129,7 +130,7 @@ export function ExplainerBoard({ source, scene, lang, progress }: { source: Expl
       <>
         {source.level && (
           <span className="exb-tag exb-corner" lang="ja">
-            {[source.level, source.kind === "grammar" ? "文法" : source.kind === "kanji" ? "漢字" : ""].filter(Boolean).join(" ")}
+            {[source.level, MATERIAL_JA[source.kind as MaterialKind] ?? ""].filter(Boolean).join(" ")}
           </span>
         )}
         <h3 className="exb-title is-pattern" lang="ja">

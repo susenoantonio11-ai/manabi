@@ -152,6 +152,7 @@ class VideoAdminOut(VideoOut):
 class VideoItem(BaseModel):
     id: uuid.UUID
     key: str
+    kind: str
     title: str
     lang: Lang
     status: str

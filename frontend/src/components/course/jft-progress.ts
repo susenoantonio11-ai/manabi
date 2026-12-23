@@ -13,8 +13,9 @@ export type JftQuiz = { score: number; total: number; at: number };
 export type JftProgress = { done: string[]; activity: JftActivity[]; doneAt: Record<string, number>; quiz: Record<string, JftQuiz> };
 const EMPTY: JftProgress = { done: [], activity: [], doneAt: {}, quiz: {} };
 
-export function useJftProgress(userId: string | undefined) {
-  const key = `manabi.jft.progress.${userId ?? "guest"}`;
+/** scope: "lesson" = kelas materi tulisan guru (docs/81), progresnya terpisah dari kelas JFT. */
+export function useJftProgress(userId: string | undefined, scope: "jft" | "lesson" = "jft") {
+  const key = `manabi.${scope}.progress.${userId ?? "guest"}`;
   const [state, setState] = useState<{ key: string; p: JftProgress; ready: boolean }>({ key, p: EMPTY, ready: false });
   useEffect(() => {
     let p = EMPTY;

@@ -9,6 +9,7 @@
  * Data nyata saja: katalog Learning Materials (kategori reading) dan sesi latihan learner.
  */
 import Link from "next/link";
+import { SenseiLessonStrip } from "@/components/lesson/sensei-lesson-strip";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
@@ -167,6 +168,8 @@ export function DokkaiHub() {
           ))}
         </ul>
       </section>
+
+      <SenseiLessonStrip program="jlpt" kinds={["reading"]} />
 
       <div className="dk-grid">
         <div className="dk-main">

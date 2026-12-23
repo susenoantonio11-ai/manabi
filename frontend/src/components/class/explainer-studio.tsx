@@ -10,6 +10,7 @@ import { AlertTriangle, CheckCircle2, ClipboardList, Eye, FileText, Loader2, Loc
 import { ExplainerPlayer, type PlayerVoice } from "@/components/class/explainer-player";
 import { ExplainerVideoStudio } from "@/components/class/explainer-video-studio";
 import { LessonPattern, type PatternProgram, type PatternResolve } from "@/components/class/lesson-pattern";
+import { MaterialPick } from "@/components/class/material-pick";
 import { api } from "@/lib/api";
 import {
   EXPLAIN_LANGS,
@@ -22,6 +23,7 @@ import {
   introLessonKey,
   jftLessonKey,
   playable,
+  type CodeLesson,
   type ExplainLang,
   type ExplainMode,
   type ExplainScene,
@@ -32,18 +34,20 @@ import {
 import { grammarItemSchema } from "@/lib/grammar-schemas";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { PROGRAMS, type Destination } from "@/lib/material-destinations";
+import { MATERIAL_CODES, PROGRAM_KINDS, kindOfKey, materialCode, type MaterialKind } from "@/lib/material-types";
 import { questionListSchema, type QuestionListItem } from "@/lib/question-schemas";
 import { SenseiVoice, serverVoiceStatus, type ServerVoiceStatus } from "@/lib/sensei-voice";
 import { z } from "zod";
 
 const k = (key: string) => key as I18nKey;
-type Kind = "grammar" | "question" | "kanji" | "lesson";
 type Program = Destination["program"];
-/** Jenis materi yang ada di tiap program. */
-const KINDS: Record<Program, Kind[]> = { jlpt: ["grammar", "question", "kanji", "lesson"], jft: ["grammar", "lesson"], foundation: ["lesson"] };
-const GROUP: Record<Program, RegExp> = { jlpt: /^Dokkai/, jft: /^JFT/, foundation: /^Introduce/ };
-const programOf = (key: string | null, dest: Destination): Program =>
-  key?.startsWith("lesson:intro-") ? "foundation" : key?.startsWith("lesson:jft-") ? "jft" : key ? (dest.program === "jft" && key.startsWith("grammar:") ? "jft" : "jlpt") : dest.program;
+/** Program materi yang dibuka. Berita, bacaan, dan soal Question Bank hanya ada di program JLPT. */
+const programOf = (key: string | null, dest: Destination): Program => {
+  if (key?.startsWith("lesson:intro-")) return "foundation";
+  if (key?.startsWith("lesson:jft-")) return "jft";
+  if (key && /^(question|choukai|passage|article|vocab):/.test(key)) return "jlpt";
+  return key && dest.program === "foundation" && !key.startsWith("topic:") ? "jlpt" : dest.program;
+};
 /** Pilihan pola: item null = nama pola dari katalog JLPT yang materinya belum dibuat (docs/80). */
 const choiceList = z.array(z.object({ pattern: z.string(), row: z.string(), item: grammarItemSchema.nullable() }));
 type PatternChoice = z.infer<typeof choiceList>[number];
@@ -57,23 +61,21 @@ function initialKey(param: string | null, dest: Destination): string | null {
   if (dest.program === "jft" && dest.lesson) return jftLessonKey(dest.cls, dest.lesson);
   return null;
 }
-const kindOf = (key: string | null, dest: Destination): Kind => {
-  const p = key?.split(":")[0];
-  if (p === "grammar" || p === "kanji") return p;
-  if (p === "question" || p === "choukai") return "question";
-  if (p) return "lesson";
-  return dest.subject === "kanji" ? "kanji" : dest.subject === "reading" || dest.subject === "listening" ? "question" : "grammar";
-};
+/** Jenis awal: dari kuncinya, dari ?type=, atau dari kelas asal. */
+const kindOf = (key: string | null, type: string | null, dest: Destination): MaterialKind =>
+  (key ? kindOfKey(key, type) : null) ?? (type as MaterialKind | null) ?? (dest.subject === "auto" ? "grammar" : (dest.subject as MaterialKind));
 
-export function ExplainerStudio({ dest, explainKey }: { dest: Destination; explainKey: string | null }) {
+export function ExplainerStudio({ dest, explainKey, explainType }: { dest: Destination; explainKey: string | null; /** ?type=, jenis materi yang ditulis guru. */ explainType: string | null }) {
   const { t } = useI18n();
   const tx = useCallback((key: string, vars?: Record<string, string | number>) => t(k(`explainer.${key}`), vars), [t]);
   const [key, setKey] = useState<string | null>(() => initialKey(explainKey, dest));
   const [program, setProgram] = useState<Program>(() => programOf(initialKey(explainKey, dest), dest));
-  const [kind, setKind] = useState<Kind>(() => {
-    const first = kindOf(initialKey(explainKey, dest), dest);
-    return KINDS[program].includes(first) ? first : KINDS[program][0];
+  const [kind, setKind] = useState<MaterialKind>(() => {
+    const first = kindOf(initialKey(explainKey, dest), explainType, dest);
+    return PROGRAM_KINDS[program].includes(first) ? first : PROGRAM_KINDS[program][0];
   });
+  /** Jenis bacaan, jenis soal dengar, atau situasi. Berlaku di kedua kartu seperti pilihan lain. */
+  const [category, setCategory] = useState<string | null>(null);
   const [level, setLevel] = useState(dest.level ?? (dest.program === "jft" ? 4 : 5));
   /** Nama pola yang dipilih dari katalog dan belum ada di database, berlaku di kedua kartu. */
   const [fresh, setFresh] = useState<string | null>(null);
@@ -202,7 +204,8 @@ export function ExplainerStudio({ dest, explainKey }: { dest: Destination; expla
   };
 
   const src = source && source.key === key ? source : null;
-  const groups = [...new Set(lessons.map((l) => l.group))].filter((g) => GROUP[program].test(g));
+  const classLessons = lessons.filter((l) => l.kind === kind && programOf(l.key, dest) === program);
+  const kindLabel = (x: MaterialKind) => [MATERIAL_CODES[x], tx(`kinds.${x}`)].filter(Boolean).join(" · ");
   /** Pilihan materi yang sama untuk naskah AI (exs) dan video HeyGen (exv): memilih di satu kartu berlaku di keduanya. */
   const picker = (id: "exs" | "exv") => (
     <>
@@ -214,7 +217,10 @@ export function ExplainerStudio({ dest, explainKey }: { dest: Destination; expla
             onChange={(e) => {
               const p = e.target.value as Program;
               setProgram(p);
-              if (!KINDS[p].includes(kind)) setKind(KINDS[p][0]);
+              if (!PROGRAM_KINDS[p].includes(kind)) {
+                setKind(PROGRAM_KINDS[p][0]);
+                setCategory(null);
+              }
               if (p === "jft" && level < 4) setLevel(4);
               setKey(null);
               setFresh(null);
@@ -233,15 +239,16 @@ export function ExplainerStudio({ dest, explainKey }: { dest: Destination; expla
           <select
             value={kind}
             onChange={(e) => {
-              setKind(e.target.value as Kind);
+              setKind(e.target.value as MaterialKind);
               setKey(null);
+              setCategory(null);
               setFresh(null);
             }}
             data-testid={`${id}-kind`}
           >
-            {KINDS[program].map((x) => (
+            {PROGRAM_KINDS[program].map((x) => (
               <option key={x} value={x}>
-                {tx(`kinds.${x}`)}
+                {kindLabel(x)}
               </option>
             ))}
           </select>
@@ -251,6 +258,7 @@ export function ExplainerStudio({ dest, explainKey }: { dest: Destination; expla
             register={register}
             program={program}
             level={level}
+            lessons={classLessons}
             onLevel={(n) => {
               setLevel(n);
               setKey(null);
@@ -271,30 +279,28 @@ export function ExplainerStudio({ dest, explainKey }: { dest: Destination; expla
           />
         )}
         {kind === "question" && <QuestionPick value={key} onPick={setKey} tx={tx} id={id} />}
-        {kind === "kanji" && (
-          <label className="mam-field is-wide">
-            <span>{tx("kanjiChar")}</span>
-            <input lang="ja" maxLength={1} value={key?.startsWith("kanji:") ? key.slice(6) : ""} onChange={(e) => setKey(e.target.value.trim() ? `kanji:${e.target.value.trim()}` : null)} data-testid={`${id}-kanji`} />
-          </label>
-        )}
-        {kind === "lesson" && (
-          <label className="mam-field is-wide">
-            <span>{tx("lesson")}</span>
-            <select value={key ?? ""} onChange={(e) => setKey(e.target.value || null)} data-testid={`${id}-lesson`}>
-              <option value="">{tx("choose")}</option>
-              {groups.map((g) => (
-                <optgroup key={g} label={g}>
-                  {lessons
-                    .filter((l) => l.group === g)
-                    .map((l) => (
-                      <option key={l.key} value={l.key}>
-                        {l.label}
-                      </option>
-                    ))}
-                </optgroup>
-              ))}
-            </select>
-          </label>
+        {kind !== "grammar" && kind !== "question" && (
+          <MaterialPick
+            key={`${program}-${kind}`}
+            id={id}
+            kind={kind}
+            program={program}
+            level={level}
+            onLevel={(n) => {
+              setLevel(n);
+              setKey(null);
+            }}
+            category={category}
+            onCategory={(c) => {
+              setCategory(c);
+              setKey(null);
+            }}
+            value={key}
+            onPick={setKey}
+            lessons={classLessons}
+            register={register}
+            tx={tx}
+          />
         )}
       </div>
 
@@ -305,7 +311,7 @@ export function ExplainerStudio({ dest, explainKey }: { dest: Destination; expla
           ) : src.error ? (
             <p className="mam-error">{src.error}</p>
           ) : (
-            src.source && <SourceCard s={src.source} warnings={src.warnings} tx={tx} />
+            src.source && <SourceCard s={src.source} code={materialCode(key, src.source.kind)} warnings={src.warnings} tx={tx} />
           )}
         </div>
       )}
@@ -369,6 +375,7 @@ export function ExplainerStudio({ dest, explainKey }: { dest: Destination; expla
             {items.map((x) => (
               <li key={x.id}>
                 <button type="button" className={x.id === current?.id ? "is-active" : ""} aria-current={x.id === current?.id} onClick={() => void open(x.id)}>
+                  {materialCode(x.key, x.kind) && <MaterialCode code={materialCode(x.key, x.kind)!} />}
                   <b lang="ja">{x.title}</b>
                   <small>{tx(`modes.${x.mode}`)}</small>
                   <StatusChip status={x.status} tx={tx} />
@@ -396,6 +403,15 @@ export function ExplainerStudio({ dest, explainKey }: { dest: Destination; expla
 
 type Tx = (key: string, vars?: Record<string, string | number>) => string;
 
+/** Kode tetap jenis materi (BP, KJ, KK, DK, CK, KW). */
+function MaterialCode({ code }: { code: string }) {
+  return (
+    <span className="exs-code" data-testid="material-code">
+      {code}
+    </span>
+  );
+}
+
 function StatusChip({ status, tx }: { status: ExplainerItem["status"]; tx: Tx }) {
   return (
     <span className={`exs-status is-${status}`} data-status={status}>
@@ -404,13 +420,18 @@ function StatusChip({ status, tx }: { status: ExplainerItem["status"]; tx: Tx })
   );
 }
 
-function SourceCard({ s, warnings, tx }: { s: ExplainSource; warnings: string[]; tx: Tx }) {
+function SourceCard({ s, code, warnings, tx }: { s: ExplainSource; code: string | null; warnings: string[]; tx: Tx }) {
   return (
     <>
       <b lang="ja">
-        {s.title} {s.level && <small>{s.level}</small>}
+        {code && <MaterialCode code={code} />} {s.title} {s.level && <small>{s.level}</small>}
       </b>
       {s.meaning.id && <p>{s.meaning.id}</p>}
+      {s.text && (
+        <p className="exs-text" lang="ja">
+          {s.text.length > 160 ? `${s.text.slice(0, 160)}…` : s.text}
+        </p>
+      )}
       <p className="mam-hint">{tx("sourceUses", { e: s.examples.length, c: s.similar.length, q: s.questions.length })}</p>
       {s.questions.map((q, i) => (
         <p key={i} className="exs-q" lang="ja">
@@ -426,7 +447,7 @@ function SourceCard({ s, warnings, tx }: { s: ExplainSource; warnings: string[];
   );
 }
 
-function GrammarPick({ program, level, onLevel, value, onPick, fresh, onFresh, register, tx, id }: { program: PatternProgram; level: number; onLevel: (n: number) => void; value: string | null; onPick: (k: string | null) => void; fresh: string | null; onFresh: (pattern: string | null) => void; register: (id: string, resolve: PatternResolve | null) => void; tx: Tx; id: string }) {
+function GrammarPick({ program, level, lessons, onLevel, value, onPick, fresh, onFresh, register, tx, id }: { program: PatternProgram; level: number; /** Pertemuan pola yang isinya ada di kode (kelas JFT). */ lessons: CodeLesson[]; onLevel: (n: number) => void; value: string | null; onPick: (k: string | null) => void; fresh: string | null; onFresh: (pattern: string | null) => void; register: (id: string, resolve: PatternResolve | null) => void; tx: Tx; id: string }) {
   const [items, setItems] = useState<PatternChoice[] | null>(null);
   const [tick, setTick] = useState(0);
   useEffect(() => {
@@ -473,6 +494,15 @@ function GrammarPick({ program, level, onLevel, value, onPick, fresh, onFresh, r
                 ))}
             </optgroup>
           ))}
+          {lessons.length > 0 && (
+            <optgroup label={lessons[0].group}>
+              {lessons.map((l) => (
+                <option key={l.key} value={l.key}>
+                  {l.label}
+                </option>
+              ))}
+            </optgroup>
+          )}
         </select>
       </label>
       <p className="mam-hint" data-testid={`${id}-list-hint`}>

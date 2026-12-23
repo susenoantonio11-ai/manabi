@@ -749,6 +749,8 @@ export function DokkaiClass() {
   ];
 
   const { history, average, historyError } = useClassHistory(level ? "reading" : null, level);
+  // Pembahasan bacaan membuka jawaban semua soalnya, jadi baru dipakai setelah semua soal bacaan ini dijawab
+  const passageKey = item?.passage_id && (group?.items ?? [item]).every((x) => x.answer) ? `passage:${item.passage_id}` : null;
   const dashboard: ClassDashboardData = {
     level: lvl || null,
     jlpt: !isJft,
@@ -767,7 +769,7 @@ export function DokkaiClass() {
   return (
     <ClassShell
       dashboard={dashboard}
-      explain={item ? { keys: [`question:${item.question_id}`], locked: !item.answer } : null}
+      explain={item ? { keys: [`question:${item.question_id}`, ...(passageKey ? [passageKey] : [])], locked: !item.answer } : null}
       backFallback="/practice/reading"
       crumbs={[
         { label: "Course", href: "/course" },
