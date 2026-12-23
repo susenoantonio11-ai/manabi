@@ -324,13 +324,14 @@ def make(db: Session, user: User, vid: uuid.UUID, body: MakeIn) -> ExplainerVide
 
 
 def base_job(db: Session, x: ExplainerVideo) -> dict:
-    """Tugas AI Worker: gerak dari video dasar diulang sampai sepanjang suaranya."""
+    """Tugas AI Worker: gerak dari video dasar diulang sampai sepanjang suaranya, lalu suara itu dipasang di dalamnya."""
     from app.services.explainer_video import result_key
     b = db.get(ExplainerVideo, uuid.UUID(x.gen["base"]["id"]))
     if b is None or not b.original_key:
         raise _err(503, "base_missing", "Video dasarnya sudah dihapus")
     st = get_storage(b.storage_backend)
-    return {"make_base": {"url": st.presign_get(b.original_key, mime=b.mime_type), "start": x.gen["base"]["start"], "end": x.gen["base"]["end"],
+    return {"make_base": {"url": st.presign_get(b.original_key, mime=b.mime_type), "voice": get_storage().presign_get(x.gen["track"]["key"], mime="audio/mpeg"),
+                          "start": x.gen["base"]["start"], "end": x.gen["base"]["end"],
                           "seconds": x.gen["seconds"] + 0.1, "max_bytes": heygen.ASSET_MAX - 2 * 1024 * 1024},
             "upload": get_storage("s3").presign_upload(result_key(x), "video/mp4", heygen.ASSET_MAX, ttl=3 * 3600)}
 
@@ -443,7 +444,7 @@ def _step(db: Session, vid: uuid.UUID, lease: str) -> float | None:
         if got.status == "failed":
             x = _mine(db, vid, lease)
             if x:
-                back(x, f"HeyGen gagal membuat video ini: {got.message or 'tanpa keterangan'}. Menurut HeyGen, kiriman yang gagal tidak ditagih.")
+                back(x, f"HeyGen gagal membuat video ini: {(got.message or 'tanpa keterangan').rstrip('. ')}. Menurut HeyGen, kiriman yang gagal tidak ditagih.")
                 db.commit()
                 if g.get("base_key"):
                     _remove(g["base_key"])

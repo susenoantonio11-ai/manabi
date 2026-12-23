@@ -1,7 +1,12 @@
 """Video dasar untuk membuat video Sensei dari MANABI (docs/82).
 
 Gerak tangan dan badan diambil dari satu rentang video HeyGen yang gesturnya sudah bagus. Bila suaranya lebih panjang,
-rentang itu diputar maju lalu mundur bergantian: bingkai di setiap sambungan sama, jadi badannya tidak melompat."""
+rentang itu diputar maju lalu mundur bergantian: bingkai di setiap sambungan sama, jadi badannya tidak melompat.
+
+Suara di dalam video dasar = suara baru yang akan diucapkan. HeyGen mencari siapa yang berbicara dan kapan dari suara di
+dalam videonya, dan menolak video yang suaranya hening. Suara asli tidak dipakai karena tidak cocok lagi saat gambarnya
+diputar mundur, dan jeda bicaranya berbeda dari suara baru."""
+import re
 import subprocess
 from collections.abc import Callable
 from pathlib import Path
@@ -10,6 +15,7 @@ from app.worker.audio import AudioError
 from app.worker.sensei_video import _even, probe
 
 CHUNK = 60            # bingkai yang dibalik sekaligus, seluruhnya ada di RAM
+QUIET = -40           # dB. Di bawah ini dianggap tidak ada ucapan
 ENC = ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-video_track_timescale", "90000"]
 
 
@@ -25,11 +31,20 @@ def _count(src: Path) -> int:
     return int(r.stdout.decode().strip().strip(",") or 0)
 
 
-def build(src: Path, out: Path, work: Path, start: float, end: float, seconds: float, max_bytes: int,
+def loudness(src: Path) -> float:
+    """Volume tertinggi dalam dB. Hening = sekitar -91."""
+    r = subprocess.run(["ffmpeg", "-v", "info", "-nostdin", "-i", str(src), "-vn", "-af", "volumedetect", "-f", "null", "-"], capture_output=True, timeout=600)
+    m = re.search(r"max_volume: (-?[\d.]+) dB", r.stderr.decode(errors="ignore"))
+    return float(m[1]) if m else -91.0
+
+
+def build(src: Path, voice: Path, out: Path, work: Path, start: float, end: float, seconds: float, max_bytes: int,
           on_progress: Callable[[float], None] | None = None) -> dict:
     def tell(p: float) -> None:
         if on_progress:
             on_progress(p)
+    if loudness(voice) < QUIET:
+        raise AudioError("Suara Sensei terbaca kosong. Buat ulang suaranya, lalu tekan Buat video lagi.")
     info = probe(src)
     w, h, fps = info["width"], info["height"], info["fps"]
     s = min(1.0, 1080 / min(w, h), 1920 / max(w, h))  # batas masukan HeyGen: di bawah 2K
@@ -64,10 +79,9 @@ def build(src: Path, out: Path, work: Path, start: float, end: float, seconds: f
     listing = work / "urutan.txt"
     listing.write_text("".join(f"file '{p.name}'\n" for p in order))
     tell(0.55)
-    rate = int(min(10_000_000, max_bytes * 8 * 0.9 / seconds - 80_000))
-    # Suara hening supaya berkasnya video biasa. Ucapan barunya dikirim terpisah
-    _ff(["-f", "concat", "-safe", "0", "-i", str(listing), "-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono", "-map", "0:v", "-map", "1:a", "-t", f"{seconds:.3f}",
-         *ENC, "-preset", "fast", "-crf", "18", "-maxrate", str(rate), "-bufsize", str(rate), "-r", f"{fps:.5f}", "-c:a", "aac", "-b:a", "48k",
+    rate = int(min(10_000_000, max_bytes * 8 * 0.9 / seconds - 160_000))
+    _ff(["-f", "concat", "-safe", "0", "-i", str(listing), "-i", str(voice), "-map", "0:v", "-map", "1:a", "-af", "apad", "-t", f"{seconds:.3f}",
+         *ENC, "-preset", "fast", "-crf", "18", "-maxrate", str(rate), "-bufsize", str(rate), "-r", f"{fps:.5f}", "-c:a", "aac", "-ar", "48000", "-b:a", "128k",
          "-movflags", "+faststart", str(out)])
     if out.stat().st_size > max_bytes:
         raise AudioError("Video dasar terlalu besar untuk dikirim. Pendekkan naskahnya.")

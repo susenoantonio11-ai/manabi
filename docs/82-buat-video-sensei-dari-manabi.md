@@ -26,3 +26,9 @@ Permintaan user: "kerjakan projek sensei explainer video untuk langsung generate
 
 Kode: `services/video_maker.py`, `services/heygen.py`, kolom `explainer_videos.gen`, `components/class/video-maker.tsx`, `components/common/heygen-key-card.tsx`.
 Uji: `backend/tests/test_video_maker.py`, `e2e/video-maker.mjs`.
+
+## Suara di dalam video dasar (perbaikan 2026-12-23)
+
+Percobaan pertama dengan HeyGen sungguhan gagal: "The video's audio track is silent. Video translation uses the original speech in the video to detect who is speaking and when". Dokumentasi Lipsync tidak menyebut syarat ini, dan video dasar waktu itu dikirim dengan suara hening.
+
+Sekarang AI Worker memasang suara Sensei yang baru di dalam video dasar, sama persis dengan suara yang dikirim terpisah. Suara asli video dasar tidak dipakai karena tidak cocok lagi saat gambarnya diputar mundur, dan jeda bicaranya berbeda. Suara yang hening ditolak sebelum dikirim. Jangan kembalikan suara hening.
