@@ -29,7 +29,7 @@ WAITING = timedelta(hours=2)       # belum mulai: worker mungkin masih mengerjak
 RETRY = timedelta(minutes=1)       # worker tidak bisa dihubungi: coba lagi setelah ini
 MAX_ATTEMPTS = 4
 MIN_MATCH = 75                     # persen, di bawah ini harus diperiksa admin sebelum tayang
-LOOK = 3                           # sama dengan sensei_video.LOOK, video di bawah versi ini dirapikan ulang otomatis
+LOOK = 4                           # sama dengan sensei_video.LOOK, video di bawah versi ini dirapikan ulang otomatis
 MAX_REDO = 3
 URL_TTL = 4 * 3600                 # satu video bisa dijeda lama lalu digeser, tautan 15 menit terlalu pendek
 
@@ -202,6 +202,11 @@ def ensure(db: Session, x: ExplainerVideo) -> None:
     dispatch(db, x)
 
 
+def _orphan(x: ExplainerVideo, parent: ExplainerVideo | None) -> bool:
+    """Rekaman aslinya sudah dihapus, jadi satu-satunya gambar yang tersisa adalah hasil yang sekarang (docs/87)."""
+    return (parent is None or not parent.video_key) if x.fixes else not x.original_key
+
+
 def refresh_old(db: Session, limit: int = 3) -> None:
     """Video yang diproses dengan cara lama dirapikan ulang dari berkas aslinya, tanpa unggah ulang (docs/73).
 
@@ -219,13 +224,13 @@ def refresh_old(db: Session, limit: int = 3) -> None:
         if limit <= 0:
             break
         parent = db.get(V, x.parent_id) if x.fixes and x.parent_id else None
-        if x.fixes and (parent is None or parent.look < LOOK):
+        if parent and parent.look < LOOK:
             continue  # versi perbaikan dibuat dari video asalnya, jadi menunggu asalnya selesai
-        if not x.fixes and not x.original_key:
+        if _orphan(x, parent) and not x.keyed:
             continue
         x.redo += 1
         limit -= 1
-        if x.status == "review" and not x.fixes and any(m.score is not None and m.score < MIN_MATCH and not s.get("checked")
+        if x.status == "review" and not x.fixes and x.original_key and any(m.score is not None and m.score < MIN_MATCH and not s.get("checked")
                                                         for m, s in zip(compare(x), x.scenes, strict=True)):
             x.status, x.error, x.progress, x.attempts = "processing", None, 0, 0
         else:
@@ -427,9 +432,14 @@ def job(db: Session, vid: uuid.UUID, run: int) -> dict:
     st = get_storage(x.storage_backend)
     if x.storage_backend != "s3":
         raise _err(503, "storage_unavailable", "Worker hanya memproses video di object storage")
-    key, mime = (_copy_text(db, x).video_key, "video/mp4") if x.fixes else (x.original_key, x.mime_type)
+    parent = db.get(ExplainerVideo, x.parent_id) if x.fixes and x.parent_id else None
+    alone = bool(x.redo_at and x.video_key and x.keyed and _orphan(x, parent))
+    if alone:  # suara dan teksnya sudah hasil perbaikan, hanya latarnya yang dihapus lagi
+        key, mime = x.video_key, "video/mp4"
+    else:
+        key, mime = (_copy_text(db, x).video_key, "video/mp4") if x.fixes else (x.original_key, x.mime_type)
     try:
-        return {"url": st.presign_get(key, mime=mime), "fixes": fix_jobs(x), "lang": x.lang, "max_seconds": MAX_SECONDS, "prompt": spelling(x),
+        return {"url": st.presign_get(key, mime=mime), "fixes": [] if alone else fix_jobs(x), "stacked": alone, "lang": x.lang, "max_seconds": MAX_SECONDS, "prompt": spelling(x),
                 "prompts": {z: spelling(x, z) for z in ("ja", "en" if x.lang == "en" else "id")}, "terms": _terms(x), "picture_only": x.redo_at is not None,
                 "upload": st.presign_upload(result_key(x), "video/mp4", media_service.VIDEO_MAX_MB * 1024 * 1024, ttl=3 * 3600)}
     except tts.TTSUnavailable as e:
@@ -452,13 +462,19 @@ def finish(db: Session, x: ExplainerVideo, body: DoneIn) -> None:
     if not (x.redo_at and x.original_key and not x.fixes):  # berkas yang dibaca berubah, jadi gesturnya dibaca lagi
         x.gestures = None
     parent = db.get(ExplainerVideo, x.parent_id) if x.fixes and x.parent_id else None
+    if x.redo_at and _orphan(x, parent) and (body.look < LOOK or not body.keyed):
+        # Satu-satunya berkas yang tersisa hanya boleh diganti hasil yang benar-benar bersih dari worker versi ini
+        x.redo_at, x.progress, x.look = None, 100, body.look
+        return _remove(x.storage_backend, key)
     x.look = min(body.look, parent.look) if parent else body.look
     if x.redo_at:  # hanya gambarnya
         x.redo_at, x.video_key, x.duration, x.progress = None, key, body.duration, 100
-        if not x.fixes:
-            x.width, x.height, x.keyed = body.width, body.height, bool(body.keyed)
-        elif parent:
+        if x.look >= LOOK:
+            x.redo = 0  # batas percobaan berlaku per versi, supaya perbaikan berikutnya tetap sampai ke video ini
+        if parent:
             x.width, x.height, x.keyed = parent.width, parent.height, parent.keyed
+        elif body.width:
+            x.width, x.height, x.keyed = body.width, body.height, bool(body.keyed)
         if old and old != key:
             _remove(x.storage_backend, old)
         return
