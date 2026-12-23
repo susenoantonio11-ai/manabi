@@ -47,6 +47,8 @@ class CaptionIn(BaseModel):
     end: float = Field(ge=0, le=3600)
     text: str = Field(default="", max_length=600)
     note: bool = Field(default=False, description="Catatan dari berkas materi, dibahas dengan kata lain (docs/75)")
+    role: Literal["group", "change", "form", "example", "text", "points", "summary"] | None = Field(default=None, description="Tempat poin materi di papan, kosong = tidak ditulis di papan (docs/78)")
+    n: int | None = Field(default=None, ge=0, le=5000, description="Urutan baris di berkas materi")
 
 
 class VideoPatch(BaseModel):

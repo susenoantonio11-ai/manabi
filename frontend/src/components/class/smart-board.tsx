@@ -11,8 +11,8 @@ import { type ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { VirtualBoard } from "@/components/class/ai-virtual-room";
 import { ExplainerBoard } from "@/components/class/explainer-board";
-import { VideoBoard, boardTag } from "@/components/class/video-board";
-import { partOf } from "@/lib/explainer-videos";
+import { PointsBoard, VideoBoard, boardTag } from "@/components/class/video-board";
+import { hasPoints, isAsked, partOf } from "@/lib/explainer-videos";
 import { sceneSchema, type ExplainLang, type ExplainScene, type ExplainSource } from "@/lib/explainers";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { pickView, type Explained, type ExplainPref } from "@/lib/use-explainers";
@@ -61,10 +61,15 @@ export function boardPages(explained: Explained, pref: Partial<ExplainPref>, les
     scenes.map((s): BoardPage => ({ label: boardTag(s), text: sourceText(source, s), lang: "ja", node: <ExplainerBoard source={source} scene={s} lang={lang} progress={1} /> }));
   if (explained.state === "ready") {
     const { video, view } = pickView(explained, pref);
-    if (view === "video" && video)
-      return video.scenes.map((s, i) => {
+    if (view === "video" && video) {
+      const points = video.captions.filter((c) => c.role);
+      const sheet: BoardPage[] = hasPoints(points)
+        ? [{ label: "板書", text: [video.source.heading, ...points.map((c) => c.text)].map(sentence).join(""), lang: "ja", node: <PointsBoard source={video.source} points={points} lang={video.lang} time={null} /> }]
+        : [];
+      const pages = video.scenes.map((s, i): BoardPage | null => {
+        const asked = isAsked(s);
+        if (sheet.length && !asked) return null; // semua poin materi sudah ada di satu papan
         const lines = video.captions.filter((c) => partOf(video.scenes, c) === i);
-        const asked = ["question", "arrange", "answer"].includes(s.kind);
         return {
           label: boardTag(s),
           text: asked ? sourceText(video.source, s) : lines.map((c) => c.text).join(lines.every((c) => !/[a-z]{2}/i.test(c.text)) ? "" : " "),
@@ -72,6 +77,8 @@ export function boardPages(explained: Explained, pref: Partial<ExplainPref>, les
           node: <VideoBoard source={video.source} scene={s} lines={lines} lang={video.lang} time={null} progress={1} />,
         };
       });
+      return [...sheet, ...pages.filter((p) => p !== null)];
+    }
     const script = explained.scripts[0];
     if (script) return fromSource(script.source, script.scenes, pref.lang ?? locale);
   }

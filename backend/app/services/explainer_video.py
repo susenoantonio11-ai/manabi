@@ -490,6 +490,12 @@ def fail(x: ExplainerVideo, message: str) -> None:
     x.status, x.error = "failed", message.strip()[:500] or "Video gagal diproses"
 
 
+def _board_tok(text: str, role: str | None) -> list[dict]:
+    """Di rumus, 形 sesudah nama bentuknya dibaca けい (ない形), bukan かたち."""
+    toks = _tok(text)
+    return [{**t, "r": "けい"} if role == "form" and t["s"] == "形" and i and re.search(r"[ぁ-ん]$", toks[i - 1]["s"]) else t for i, t in enumerate(toks)]
+
+
 def _captions(items: list[dict], x: ExplainerVideo) -> list[dict]:
     """Kalimat yang diucapkan sekaligus ditulis di papan. big = contoh kalimat dari materi, ditulis besar."""
     out = []
@@ -497,8 +503,9 @@ def _captions(items: list[dict], x: ExplainerVideo) -> list[dict]:
     for c in sorted(items, key=lambda c: (c["start"], bool(c.get("note")))):
         if text := _clean(c["text"]):
             out.append({"start": round(c["start"], 2), "end": round(max(c["start"], c["end"]), 2), "text": text,
-                        "tokens": _tok(text) if video_board.japanese(text) else [],
+                        "tokens": _board_tok(text, c.get("role")) if video_board.japanese(text) else [],
                         **({"note": True} if c.get("note") else {}),
+                        **({"role": c["role"], "n": c.get("n")} if c.get("role") else {}),
                         "big": not c.get("note") and video_board.japanese(text) and any(video_board.same(e, video_board.norm(text)) >= 0.75 for e in examples)})
     return out
 

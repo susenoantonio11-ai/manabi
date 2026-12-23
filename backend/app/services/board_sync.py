@@ -14,7 +14,7 @@ from difflib import SequenceMatcher
 from app.services import furigana
 from app.services.video_board import _CUES, japanese, norm, sentences
 
-VERSION = 2        # naikkan bila cara membaca atau mencocokkan materi berubah: papan yang belum diperiksa disusun ulang sendiri
+VERSION = 3        # naikkan bila cara membaca atau mencocokkan materi berubah: papan yang belum diperiksa disusun ulang sendiri
 MAX_PIECES = 400
 GOOD = 0.85        # kemiripan agar tulisan materi dipakai
 CLOSE = 0.7        # di bawah ini dianggap kalimat lain
@@ -346,3 +346,48 @@ def place_notes(report: list[dict], heard: list[dict], pairs: list[tuple[int, in
         report[line].update(state="note", start=round(s["start"], 2), heard=s["text"].strip())
         notes.append({"start": round(s["start"], 2), "end": round(s["end"], 2), "text": report[line]["text"], "note": True})
     return report, notes
+
+
+# ------------------------------------------------------------------ poin papan (docs/78)
+
+def role(row: dict, heading: str) -> str:
+    """Tempat baris materi di papan. title = nama pola, selalu tampil sebagai judul papan."""
+    text, n, h = row["text"], norm(row["text"]), norm(heading)
+    if h and len(n) >= 2 and n in h and not re.search(r"[。！？!?＋+→]", text):
+        return "title"
+    if re.search(r"\d\s*グループ", text):
+        return "group"
+    if _CHANGE.fullmatch(text):
+        return "change"
+    if row["kind"] == "example" or (japanese(text) and re.search(r"[。？！?!]$", text) and h and h in n):
+        return "example"
+    if re.search(r"[＋+]", text):
+        return "form"
+    return row["kind"] if row["kind"] in ("points", "summary") else "text"
+
+
+def mark(captions: list[dict], report: list[dict], heading: str) -> list[dict]:
+    """Beri tempat papan (role, n) pada kalimat yang memuat poin materi. Kalimat tanpa role tidak ditulis di papan (user 2026-12-23):
+    sapaan, pertanyaan, dan ajakan Sensei cukup terdengar. Poin yang dibahas tetapi tidak punya kalimat sendiri menjadi catatan."""
+    out = [dict(c) for c in captions]
+    have = {c["n"] for c in out if c.get("role") and c.get("n") is not None}
+    names = [norm(r["text"]) for r in report]
+    for i, r in enumerate(report):
+        where = role(r, heading)
+        if where == "title" or r["start"] is None or i in have:
+            continue
+        free = [c for c in out if not c.get("role") and abs(c["start"] - r["start"]) < 15]
+        near = lambda c: abs(c["start"] - r["start"])  # noqa: E731
+        want = {names[i], norm(re.sub(r"^[^:：]{2,20}[:：]\s*", "", r["text"]))}
+        # Baris yang di materi terpotong dua sudah disambung menjadi satu kalimat
+        pair = {names[i] + names[i + 1]} if i + 1 < len(names) else set()
+        hit = min((c for c in free if norm(c["text"]) in want | pair), key=near, default=None)
+        if hit is None and r["state"] == "close":
+            hit = min((c for c in free if near(c) < 0.06 and not c.get("note")), key=near, default=None)
+        if hit is not None:
+            hit.update(role=where, n=i)
+            if norm(hit["text"]) in pair - want:
+                have.add(i + 1)
+        elif r["state"] != "close":
+            out.append({"start": r["start"], "end": r["start"] + 0.5, "text": r["text"], "note": True, "role": where, "n": i})
+    return out

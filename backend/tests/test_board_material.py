@@ -129,6 +129,17 @@ def test_photo_of_a_board_is_tidied_before_matching():
     said, s = {c["start"]: c["text"] for c in captions}, _states(report)
     assert (said[37.5], said[44.0], said[47.9], said[50.3]) == ("触る→触らない", "食べる→食べない", "する→しない", "来る→来ない")
     assert s["使う→使わない"] == "missing" and s["ここで写真を撮らないでください。"] == "same"
+    # Papan hanya memuat poin materi: sapaan, ajakan, dan penjelasan lisan tidak ditulis (docs/78)
+    report, notes = board_sync.place_notes(report, BOARD_HEARD, [(text.index("1グループ: う→あ＋ない"), 3), (text.index("相手に「しないこと」を頼むときに使います。"), 2)])
+    marked = board_sync.mark(captions + notes, report, "～ないでください")
+    assert sorted((c["n"], c["role"], c["text"]) for c in marked if c.get("role")) == [(3, "group", "1グループ: う→あ＋ない"), (4, "change", "触る→触らない"),
+        (6, "text", "相手に「しないこと」を頼むときに使います。"), (8, "change", "食べる→食べない"), (10, "change", "する→しない"), (11, "change", "来る→来ない"),
+        (12, "example", "触らないでください。"), (13, "example", "ここで写真を撮らないでください。")]
+    assert {"Untuk meminta orang tidak melakukan sesuatu.", "Kelompok 1, bunyi U jadi A."} <= {c["text"] for c in marked if not c.get("role")}
+    from app.services.explainer_video import _board_tok
+    assert "けい" in [t["r"] for t in _board_tok("動詞のない形＋でください", "form")]
+    assert board_sync.mark(marked, report, "～ないでください") == marked
+    assert board_sync.role(report[text.index("ください")], "～ないでください") == "title"
     # Baris hiragana biasa bukan furigana
     assert board_sync.tidy("たい\n大切なこと") == ["たい", "大切なこと"]
     assert board_sync.tidy("これはペンです\n学校へ行きます") == ["これはペンです", "学校へ行きます"]
@@ -182,7 +193,9 @@ def test_old_boards_are_arranged_again_unless_edited(client, db, s3, worker, moc
     assert client.patch(f"{ADMIN}/{vid}", json={"scenes": x["scenes"], "captions": [{k: c.get(k, False) for k in ("start", "end", "text", "note")} for c in x["captions"]]}).status_code == 200
     old()
     client.get(ADMIN)
-    assert {c["text"] for c in client.get(f"{ADMIN}/{vid}").json()["captions"]} == {"lama"}  # sudah diedit admin, tidak ditimpa
+    # Sudah diedit admin: kalimatnya tidak ditimpa, hanya poin materinya yang ditambahkan ke papan
+    caps = client.get(f"{ADMIN}/{vid}").json()["captions"]
+    assert {c["text"] for c in caps if not c.get("role")} == {"lama"} and "Rumus: Vます形 + たい" in [c["text"] for c in caps if c.get("role") == "form"]
 
 
 def _attach(client, vid, data, name):

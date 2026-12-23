@@ -5469,6 +5469,8 @@
       "stale": "The source material or answer key has changed since this video was uploaded. Check the content again and upload a new one if needed.",
       "boardN": "Board {n}",
       "editTitle": "Speech and board by part",
+      "onBoard": "Write on board",
+      "editHintPoints": "This video's board only shows the points from your material file. Other sentences are only heard. Tick \"Write on board\" when a sentence should be written too.",
       "editHint": "This text appears on the board as the avatar says it. The match figure compares it with the sound in the video. To change a time, pause the video at the right moment and press Use video time.",
       "goto": "Go to board {n}",
       "startOf": "Start time of board {n}",
