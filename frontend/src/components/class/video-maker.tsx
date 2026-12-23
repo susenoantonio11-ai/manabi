@@ -19,7 +19,7 @@ const msg = (e: unknown, fallback: string) => (e instanceof Error && e.message ?
 
 export function VideoMaker({ x, changed, blocked, busy, choice, onChoice, chars, tones, hands, onVoice, onSample, onOwn, onMake, vx }: {
   x: ExplainerVideoAdmin;
-  /** Naskah di layar belum tersimpan, jadi suaranya belum sesuai. */
+  /** Naskah atau gaya di layar belum tersimpan, jadi suaranya belum sesuai. */
   changed: boolean;
   /** Masih ada bagian yang kosong. */
   blocked: boolean;
@@ -169,12 +169,14 @@ export function VideoMaker({ x, changed, blocked, busy, choice, onChoice, chars,
                 </label>
                 <p className="mam-hint">{v.id && "same" in v ? mx(v.same ? "voiceSameNote" : "voiceOtherNote", { v: v.name }) : v.name}</p>
                 {v.preview && <audio controls preload="none" src={v.preview} aria-label={mx("voiceSample")} />}
+                {v.preview && <p className="mam-hint">{mx("previewNote")}</p>}
               </div>
             ))}
           </div>
         )}
         {!own && voices?.note && <p className="mam-hint is-warn" data-testid="exm-voice-note">{voices.note}</p>}
         {!own && !voice && voices && tones && <p className="mam-hint is-warn" data-testid="exm-tone-note">{mx("toneNote")}</p>}
+        {!own && !track && (x.maker?.stale || (changed && made?.state === "ready" && made.voice === voice)) && <p className="mam-hint is-warn" role="status" data-testid="exm-stale">{mx(tones && voice ? "voiceStale" : "voiceChanged")}</p>}
         {!own && picked?.same && !ready && (
           <div className="exm-sample" data-testid="exm-sample">
             <p className="mam-hint">{minute ? mx("sameCost", { n: money(minute), t: money({ ...minute, cost: minute.cost * minutes }) }) : heard ? mx("sameUnknown") : mx("sameFirst")}</p>
@@ -182,6 +184,7 @@ export function VideoMaker({ x, changed, blocked, busy, choice, onChoice, chars,
               {busy === "sample" || sample?.state === "making" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <AudioLines className="size-4" aria-hidden />} {mx(sample?.state === "making" ? "sampleMaking" : heard ? "sampleAgain" : "sampleMake")}
             </button>
             {clip && heard === clip.id && (clip.url ? <audio controls preload="metadata" src={clip.url} aria-label={mx("voiceSample")} data-testid="exm-sample-audio" /> : <p className="mam-error" role="alert">{mx("voiceMissing")}</p>)}
+            {heard && (sample?.old || changed) && <p className="mam-hint is-warn" data-testid="exm-sample-old">{mx("sampleOld")}</p>}
             {sample?.cost && <p className="mam-hint">{mx("sampleCost", { n: money(sample.cost) })}</p>}
             {sample?.state === "failed" && <p className="mam-error" role="alert">{sample.error}</p>}
           </div>
@@ -195,7 +198,6 @@ export function VideoMaker({ x, changed, blocked, busy, choice, onChoice, chars,
           </p>
         )}
         {track?.state === "failed" && <p className="mam-error" role="alert">{track.error}</p>}
-        {!own && !track && x.maker?.written && changed && <p className="mam-hint">{mx("voiceChanged")}</p>}
         {own && ready && track && <p className="exs-audio"><CheckCircle2 className="size-4" aria-hidden /> {mx("voiceReady", { t: timeText(track.seconds ?? 0) })}</p>}
         {!own && <div className="exs-actions">
           <button type="button" className={ready ? "mam-btn" : "dk-btn"} onClick={() => onVoice(voice)} disabled={!!busy || blocked || !voices || made?.state === "making" || !!ready || unheard || sample?.state === "making"} data-testid="exm-voice-make">

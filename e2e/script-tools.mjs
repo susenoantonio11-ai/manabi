@@ -87,6 +87,7 @@ for (const [size, viewport] of [["1440", { width: 1440, height: 900 }], ["390", 
   ok(await at("sct-apply").isDisabled(), `${size}: gaya sendiri harus ditulis dulu`);
   await at("sct-style-friendly").click();
   await at("sct-intensity-strong").click();
+  ok(await at("sct-waiting").isVisible(), `${size}: gaya yang belum dipasang diberi tahu`);
   await at("sct-apply").click();
   await page.waitForFunction(() => document.querySelector("[data-testid=exv-notice]")?.textContent.includes("Tag sudah dipasang"));
   const styled = await text.inputValue();
@@ -102,6 +103,13 @@ for (const [size, viewport] of [["1440", { width: 1440, height: 900 }], ["390", 
   await page.waitForFunction(() => document.querySelector("[data-testid=exm-sample]")?.textContent.includes("$0.60"));
   ok(await at("exm-voice-make").isEnabled(), `${size}: setelah contoh, biaya terukur terlihat dan suara bisa dibuat`);
   await shot("6-contoh-sesudah", "[data-testid=exm]");
+  // Gaya diganti tanpa menekan Pakai gaya ini: tetap dipasang saat contoh dibuat
+  await at("sct-style-excited").click();
+  ok(await at("exm-sample-old").isVisible(), `${size}: contoh lama ditandai`);
+  await shot("7-contoh-lama", "[data-testid=exm]");
+  const [put] = await Promise.all([page.waitForRequest((r) => r.url().endsWith("/style")), at("exm-sample-make").click()]);
+  ok(put.postDataJSON().style === "excited" && put.postDataJSON().intensity === "strong", `${size}: gaya yang dipilih ikut dipasang`);
+  await at("sct-waiting").waitFor({ state: "detached" });
   await at("exm-voice-manabi").locator("input").check();
   ok(await at("exm-tone-note").isVisible() && await at("exm-hand-note").isVisible(), `${size}: yang tidak berpengaruh dijelaskan`);
   // Rekam suara sendiri dengan mikrofon tiruan

@@ -5750,7 +5750,7 @@
         "strong": "Kuat",
         "without": "Tanpa",
         "with": "Pakai",
-        "styleHint": "AI memilih tag untuk tiap kalimat. Kalimatnya tidak berubah, dan tag lama diganti.",
+        "styleHint": "AI memilih tag untuk tiap kalimat. Kalimatnya tidak berubah, dan tag lama diganti. Kuat membuat nadanya jauh lebih terasa di suara Anda.",
         "noneHint": "Semua tag nada dan gestur dihapus. Jeda tetap ada.",
         "apply": "Pakai gaya ini",
         "styling": "AI sedang memilih tag",
@@ -5797,7 +5797,11 @@
         "sampleMake": "Buat contoh suara",
         "sampleMaking": "Membuat contoh, biasanya beberapa menit",
         "sampleAgain": "Buat contoh lagi",
-        "sampleCost": "Biaya contoh ini {n} menurut saldo HeyGen."
+        "sampleCost": "Biaya contoh ini {n} menurut saldo HeyGen.",
+        "styleWaiting": "Gaya {s} dipasang otomatis saat Anda membuat contoh atau suara. Untuk memeriksa tagnya dulu, tekan Pakai gaya ini.",
+        "previewNote": "Contoh bawaan dari HeyGen, tidak mengikuti gaya yang Anda pilih.",
+        "voiceStale": "Gaya atau naskahnya sudah berubah, jadi suara lama tidak dipakai lagi. Buat suaranya lagi supaya nada barunya terdengar.",
+        "sampleOld": "Contoh ini dibuat sebelum gaya atau naskahnya diganti. Buat contoh lagi untuk mendengar nada yang baru."
       },
       "assistant": {
         "title": "AI assistant for smartboard",

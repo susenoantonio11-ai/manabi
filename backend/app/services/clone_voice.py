@@ -53,7 +53,7 @@ def clone_text(text: str) -> str:
     return " ".join(re.sub(r"[〜～]", "", text).split())
 
 
-_TAG = re.compile(r"\[[a-z ]+\]\s*")  # tag nada tidak dihitung sebagai tulisan Latin
+_TAG = re.compile(r"\[[a-z ,-]+\]\s*")  # tag nada tidak dihitung sebagai tulisan Latin
 
 
 def _clone_lang(text: str) -> str | None:
@@ -129,12 +129,12 @@ def _patient(call, end: float):
             time.sleep(max(e.wait, min(30.0, 5.0 * n)))
 
 
-def say_same(voice: str, text: str) -> bytes:
+def say_same(voice: str, text: str, lively: bool = False) -> bytes:
     """Ucapan yang sama dengan video HeyGen milik user. Setiap potongan dibayar sekali, dan pekerjaan yang terputus dilanjutkan:
     nomor kirimannya dicatat sebelum dikirim."""
     words = clone_text(text)
     st = get_storage()
-    h = hashlib.sha256(json.dumps([voice, heygen.ELEVEN, words], ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+    h = hashlib.sha256(json.dumps([voice, heygen.ELEVEN_LIVELY if lively else heygen.ELEVEN, words], ensure_ascii=False, sort_keys=True).encode()).hexdigest()
     key, note = (f"tts/klon-video/{h[:2]}/{h}.{end}" for end in ("wav", "json"))
     try:
         return st.get(key)
@@ -149,7 +149,7 @@ def say_same(voice: str, text: str) -> bytes:
         st.put_at(note, json.dumps(job).encode(), "application/json")
     end = time.monotonic() + WAIT
     try:
-        vid = _patient(lambda: heygen.speak_video(voice, words, f"suara-{job['nonce']}"), end)
+        vid = _patient(lambda: heygen.speak_video(voice, words, f"suara-{job['nonce']}", lively), end)
         while (got := _patient(lambda: heygen.get_video(vid), end)).status != "completed" or not got.url:
             if got.status == "failed":
                 raise heygen.HeyGenError(f"HeyGen gagal membuat suara ini: {(got.message or 'tanpa keterangan').rstrip('. ')}", status=400)

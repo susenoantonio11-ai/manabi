@@ -5750,7 +5750,7 @@
         "strong": "Strong",
         "without": "Without",
         "with": "Include",
-        "styleHint": "AI picks tags for each sentence. The sentences do not change, and old tags are replaced.",
+        "styleHint": "AI picks tags for each sentence. The sentences do not change, and old tags are replaced. Strong makes the tone much clearer in your voice.",
         "noneHint": "All tone and gesture tags are removed. Pauses stay.",
         "apply": "Use this style",
         "styling": "AI is choosing tags",
@@ -5797,7 +5797,11 @@
         "sampleMake": "Make a voice sample",
         "sampleMaking": "Making the sample, usually a few minutes",
         "sampleAgain": "Make the sample again",
-        "sampleCost": "This sample cost {n} according to your HeyGen balance."
+        "sampleCost": "This sample cost {n} according to your HeyGen balance.",
+        "styleWaiting": "The {s} style is applied automatically when you make a sample or voice. To check the tags first, press Use this style.",
+        "previewNote": "Built-in HeyGen sample. It does not follow the style you pick.",
+        "voiceStale": "The style or script has changed, so the old voice is no longer used. Make the voice again to hear the new tone.",
+        "sampleOld": "This sample was made before the style or script changed. Make it again to hear the new tone."
       },
       "assistant": {
         "title": "AI assistant for smartboard",
