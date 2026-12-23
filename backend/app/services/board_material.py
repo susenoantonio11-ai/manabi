@@ -19,7 +19,7 @@ from app.ai.board_notes import BOARD_NOTES_SYSTEM, BOARD_NOTES_VERSION, BoardNot
 from app.core.config import get_settings
 from app.models import AuditLog, ExplainerVideo, User
 from app.schemas.explainer_video import BoardMaterialOut
-from app.services import audit, board_sync, material_reader, video_board
+from app.services import audit, board_points, board_sync, material_reader, video_board
 from app.services.document_reader import DocumentReadError
 from app.services.explainer_service import RETRY_CODES, _err
 from app.services.storage import StorageError, get_storage, safe_name
@@ -111,6 +111,8 @@ def detach(db: Session, user: User, vid: uuid.UUID) -> tuple[ExplainerVideo, str
     m, old = x.board_material, files(x)
     if m.get("before") and x.status in ("review", "rejected"):
         x.scenes, x.captions = m["before"]["scenes"], m["before"]["captions"]
+        x.source = {k: v for k, v in x.source.items() if k != "board_examples"}
+        board_points.start(x)
     x.board_material = None
     audit.record(db, "explainer_video.board_material_delete", user.id, "explainer_video", str(x.id))
     return x, m["backend"], old
@@ -285,11 +287,13 @@ def apply(db: Session, x: ExplainerVideo, *, fresh: bool = False) -> bool:
     # Nama pola sudah menjadi judul papan, jadi tidak dicari lagi di ucapan
     report = [{**r, "state": "same", "start": 0.0} if r["state"] == "missing" and board_sync.role(r, x.source["heading"]) == "title" else r for r in report]
     captions = ev._captions(board_sync.mark(captions + notes, report, x.source["heading"]), x)
+    if not board_points.from_file(captions):  # tidak satu pun baris materi terdengar: poinnya dipilih dari ucapan
+        captions = ev._captions(board_points.pick(captions, scenes, x.source), x)
     if x.status == "approved":
         _set(x, proposal={"scenes": scenes, "captions": captions})
     else:
         _set(x, before={"scenes": x.scenes, "captions": x.captions} if fresh or not m.get("before") else m["before"], proposal=None)
-        x.scenes, x.captions = scenes, captions
+        x.scenes, x.captions, x.points = scenes, captions, None
     _set(x, rules=board_sync.VERSION, lines=report, ai="wait" if any(r["state"] == "missing" for r in report) else "done")
     return True
 
@@ -402,6 +406,7 @@ def settle(vid: uuid.UUID) -> None:
     from app.services import explainer_video as ev
     ev.fill_later(vid)
     notes_later(vid)
+    board_points.later(vid)
     ev.closing_later(vid)
 
 

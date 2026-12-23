@@ -1,4 +1,4 @@
-# 79. Daftar pola kalimat JLPT N5 sampai N1 di Add Material
+# 80. Daftar pola kalimat JLPT N5 sampai N1 di Add Material
 
 Permintaan user 2026-12-23 12:43 WIB: petakan pola kalimat per level JLPT, cukup nama polanya, dan daftar itu langsung muncul
 saat memilih level dan pola, supaya tidak perlu mengetik ulang.

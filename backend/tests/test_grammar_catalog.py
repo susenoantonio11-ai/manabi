@@ -1,4 +1,4 @@
-"""Daftar pola JLPT di Add Material (docs/79): lengkap per level, tanpa pola ganda, dan tidak tampil ke siswa."""
+"""Daftar pola JLPT di Add Material (docs/80): lengkap per level, tanpa pola ganda, dan tidak tampil ke siswa."""
 from app.models import GrammarPattern
 from app.services.grammar_catalog import PATH, entries, level_of
 from tests.conftest import register, register_admin

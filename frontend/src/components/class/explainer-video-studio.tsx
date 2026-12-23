@@ -15,7 +15,6 @@ import {
   MATERIAL_MAX_MB,
   explainerVideoAdminSchema,
   explainerVideoItemsSchema,
-  hasPoints,
   narration,
   partOf,
   parseTime,
@@ -526,8 +525,6 @@ function VideoReview({
   const dirty = JSON.stringify([scenes, plain(captions)]) !== JSON.stringify([x.scenes, plain(x.captions)]);
   // Pratinjau langsung memakai isi editor, urut waktu
   const preview = useMemo(() => ({ ...x, scenes: [...scenes].sort((a, b) => a.start - b.start), captions }), [x, scenes, captions]);
-  /** Papannya hanya memuat poin dari berkas materi (docs/78). */
-  const pointed = hasPoints(x.captions) || hasPoints(captions);
   const errors = x.issues.filter((i) => i.level === "error");
   const patch = (i: number, p: Partial<VideoScene>) => setScenes((s) => s.map((y, j) => (j === i ? { ...y, ...p } : y)));
   const now = () => Math.round((control.current?.time() ?? 0) * 10) / 10;
@@ -559,7 +556,7 @@ function VideoReview({
       onRemove={onBoardRemove}
       onHear={ready ? (l) => control.current?.play(l.start ?? 0, (x.heard.find((h) => h.start >= (l.start ?? 0) - 0.05)?.end ?? (l.start ?? 0) + 4)) : null}
       onUse={(l) => setCaptions((all) => all.map((c) => (!c.note && Math.abs(c.start - (l.start ?? -9)) < 0.05 ? { ...c, text: l.text, tokens: [] } : c)))}
-      onNote={(l) => setCaptions((all) => [...all, { start: now(), end: now() + 0.5, text: l.text, tokens: [], big: false, note: true, role: hasPoints(all) ? ("text" as const) : null, n: null }].sort((a, b) => a.start - b.start))}
+      onNote={(l) => setCaptions((all) => [...all, { start: now(), end: now() + 0.5, text: l.text, tokens: [], big: false, note: true, role: "text" as const, n: null }].sort((a, b) => a.start - b.start))}
     />
   );
   if (!ready)
@@ -650,7 +647,7 @@ function VideoReview({
             <PenLine className="size-4" aria-hidden /> {vx("editTitle")}
           </h3>
         </header>
-        <p className="mam-hint">{vx(pointed ? "editHintPoints" : "editHint")}</p>
+        <p className="mam-hint">{vx("editHint")}</p>
         <ol className="exs-scenes exv-rows">
           {scenes.map((s, i) => {
             const m = match(i);
@@ -677,16 +674,14 @@ function VideoReview({
                 </div>
                 {captions.map((c, j) =>
                   partOf(scenes, c) !== i ? null : (
-                    <div key={j} className={`exv-line${c.note ? " is-note" : ""}${pointed ? " is-pointed" : ""}`}>
+                    <div key={j} className={`exv-line${c.note ? " is-note" : ""} is-pointed`}>
                       <button type="button" className="mam-btn" onClick={() => control.current?.seek(c.start)} aria-label={vx("captionAt", { t: timeText(c.start) })}>
                         {timeText(c.start)}
                       </button>
                       <textarea rows={1} lang={x.lang} value={c.text} aria-label={vx("captionN", { n: j + 1 })} onChange={(e) => setCaptions((y) => y.map((z, k) => (k === j ? { ...z, text: e.target.value, tokens: [] } : z)))} data-testid={`exv-line-${j}`} />
-                      {pointed && (
-                        <label className="exv-onboard">
-                          <input type="checkbox" checked={!!c.role} onChange={(e) => setCaptions((y) => y.map((z, k) => (k === j ? { ...z, role: e.target.checked ? "text" : null, n: null } : z)))} data-testid={`exv-onboard-${j}`} /> {vx("onBoard")}
-                        </label>
-                      )}
+                      <label className="exv-onboard">
+                        <input type="checkbox" checked={!!c.role} onChange={(e) => setCaptions((y) => y.map((z, k) => (k === j ? { ...z, role: e.target.checked ? (z.big ? "example" : "text") : null, n: null } : z)))} data-testid={`exv-onboard-${j}`} /> {vx("onBoard")}
+                      </label>
                       {c.note && (
                         <button type="button" className="mam-icon-btn" onClick={() => setCaptions((y) => y.filter((_, k) => k !== j))} aria-label={vx("board.removeNote")} title={vx("board.removeNote")}>
                           <Trash2 className="size-4" aria-hidden />

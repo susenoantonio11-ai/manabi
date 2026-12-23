@@ -19,6 +19,7 @@ from app.schemas.explainer_video import (
     BoardMaterialIn, DoneIn, DraftIn, FailedIn, FixIn, Lang, ProgressIn, RunIn, ScriptIn, VideoAdminOut, VideoIn, VideoItem, VideoOut, VideoPatch, VideoUrl, VoiceIn,
 )
 from app.services import board_material as board
+from app.services import board_points
 from app.services import explainer_video as svc
 from app.services import speech, tts
 from app.services.media_service import VIDEO_MAX_MB
@@ -55,6 +56,8 @@ def list_videos(admin: AdminUser, db: DbSession, background: BackgroundTasks, ke
     out = svc.list_admin(db, key)
     for vid in board.outdated(db):
         background.add_task(board.renew_later, vid)
+    for vid in board_points.todo(db):
+        background.add_task(board_points.later, vid)
     return out
 
 
@@ -197,13 +200,15 @@ def sync_board_material(request: Request, vid: uuid.UUID, background: Background
     x = board.sync(db, admin, vid)
     db.commit()
     background.add_task(board.notes_later, vid)
+    background.add_task(board_points.later, vid)
     return svc.admin_out(db, admin, x)
 
 
 @admin_router.delete("/{vid}/board-material", response_model=VideoAdminOut)
-def detach_board_material(vid: uuid.UUID, admin: AdminUser, db: DbSession):
+def detach_board_material(vid: uuid.UUID, background: BackgroundTasks, admin: AdminUser, db: DbSession):
     x, backend, old = board.detach(db, admin, vid)
     db.commit()
+    background.add_task(board_points.later, vid)
     svc._remove(backend, *old)
     return svc.admin_out(db, admin, x)
 

@@ -1,4 +1,4 @@
-# Daftar nama pola kalimat JLPT untuk pemilih Level dan Pola di Add Material (docs/79). Sumber dan aturan level: NOTICE.md.
+# Daftar nama pola kalimat JLPT untuk pemilih Level dan Pola di Add Material (docs/80). Sumber dan aturan level: NOTICE.md.
 # pola | suara level per sumber | tulisan lain yang dianggap pola yang sama
 # n = 日本語NET, d = 日本語教師のN1et, j = J-nihongo, w = Jonathan Waller, o = 出題基準 lama (o1 = 1級, o2 = 2級)
 [あ]

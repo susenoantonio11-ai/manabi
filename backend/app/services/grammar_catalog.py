@@ -1,4 +1,4 @@
-"""Daftar nama pola kalimat JLPT N5 sampai N1 (docs/79), supaya guru cukup memilih level dan pola tanpa mengetik.
+"""Daftar nama pola kalimat JLPT N5 sampai N1 (docs/80), supaya guru cukup memilih level dan pola tanpa mengetik.
 
 Hanya nama pola, tanpa arti dan contoh, jadi tidak disimpan di grammar_patterns dan tidak pernah tampil di halaman siswa.
 Pola baru masuk ke database saat guru memakainya di Add Material. JLPT tidak menerbitkan daftar pola per level sejak 2010,

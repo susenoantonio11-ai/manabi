@@ -1,12 +1,12 @@
 "use client";
 
 /**
- * Papan untuk video avatar (docs/65). Ucapan avatar dan papan harus sama (user 2026-12-22), jadi papan menulis kalimat
- * yang sedang diucapkan, muncul pada detik saat terdengar. Hanya soal, pilihan, dan kunci yang diambil dari Question Bank.
+ * Papan untuk video avatar (docs/78, docs/79). Papan hanya memuat poin penting, bukan seluruh ucapan (user 2026-12-23, berlaku untuk
+ * semua video). Tiap poin muncul pada detik saat dibahas. Papan soal memakai ExplainerBoard dengan isi Question Bank.
  */
 import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
-import { ExplainerBoard, Ruby } from "@/components/class/explainer-board";
-import { boardScene, isAsked, type VideoCaption, type VideoScene } from "@/lib/explainer-videos";
+import { Ruby } from "@/components/class/explainer-board";
+import type { VideoCaption, VideoScene } from "@/lib/explainer-videos";
 import type { ExplainLang, ExplainSource } from "@/lib/explainers";
 
 export const TAG: Partial<Record<VideoScene["kind"], string>> = {
@@ -46,7 +46,7 @@ function useFit(box: RefObject<HTMLElement | null>) {
 const byPlace = (a: VideoCaption, b: VideoCaption) => (a.n ?? 9999) - (b.n ?? 9999) || a.start - b.start;
 
 /**
- * Papan dari berkas materi (docs/78), susunannya seperti papan tulis guru: nama pola, kegunaan, 作り方, tabel perubahan per kelompok,
+ * Susunannya seperti papan tulis guru: nama pola, kegunaan, 作り方, tabel perubahan per kelompok,
  * 例文. Satu papan untuk seluruh video, tiap poin muncul saat Sensei membahasnya dan tidak hilang lagi.
  */
 export function PointsBoard({ source, points, lang, time }: { source: ExplainSource; points: VideoCaption[]; lang: ExplainLang; /** null = semua poin tampil. */ time: number | null }) {
@@ -77,14 +77,14 @@ export function PointsBoard({ source, points, lang, time }: { source: ExplainSou
   const formula = (c: VideoCaption) => {
     const parts: VideoCaption["tokens"][] = [[]];
     for (const tk of c.tokens.length ? c.tokens : [{ s: c.text }]) {
-      const bits = tk.s.split(/\s*[＋+]\s*/);
+      const bits = tk.s.split(/\s*(?:[＋+]|プラス|\bditambah\b|\bplus\b)\s*/i);
       bits.forEach((s, i) => {
         if (i) parts.push([]);
         if (s) parts[parts.length - 1].push(bits.length > 1 ? { s } : tk);
       });
     }
     const first = parts[0][0];
-    if (first) parts[0] = [{ ...first, s: first.s.replace(/^[^:：]{2,20}[:：]\s*/, "") }, ...parts[0].slice(1)];
+    if (first) parts[0] = [{ ...first, s: first.s.replace(/^(?:[^:：]{2,20}[:：]|rumusnya(?: adalah)?|the form is)\s*/i, "") }, ...parts[0].slice(1)];
     return parts.map((tokens, i) => (
       <span key={i}>
         {i > 0 && <i>＋</i>}
@@ -94,7 +94,7 @@ export function PointsBoard({ source, points, lang, time }: { source: ExplainSou
       </span>
     ));
   };
-  // Baris tabel: kelompok dan perubahan kata kerja di bawahnya, menurut urutan di berkas materi
+  // Baris tabel: kelompok dan perubahan kata kerja di bawahnya, menurut urutan di berkas materi atau ucapan
   const rows: { head: VideoCaption | null; items: VideoCaption[] }[] = [];
   for (const c of of("group", "change")) {
     if (c.role === "group" || !rows.length) rows.push({ head: c.role === "group" ? c : null, items: [] });
@@ -151,49 +151,6 @@ export function PointsBoard({ source, points, lang, time }: { source: ExplainSou
         {part("例文", of("example"), list(of("example")), "example")}
         {part("ポイント", of("points"), list(of("points")), "note")}
         {part("まとめ", of("summary"), list(of("summary")), "note")}
-      </div>
-    </div>
-  );
-}
-
-export function VideoBoard({ source, scene, lines, lang, time, progress }: { source: ExplainSource; scene: VideoScene; /** Kalimat yang diucapkan di bagian ini. */ lines: VideoCaption[]; lang: ExplainLang; /** null = belum diputar, semua kalimat tampil. */ time: number | null; progress: number }) {
-  const box = useRef<HTMLDivElement>(null);
-  useFit(box);
-  const now = time === null ? -1 : lines.findLastIndex((c) => !c.note && c.start <= time + 0.05);
-  // Kalimat yang sedang diucapkan selalu terlihat. Hanya papan yang bergeser, bukan halaman.
-  useEffect(() => {
-    const el = box.current?.closest<HTMLElement>(".exb");
-    const line = box.current?.querySelector<HTMLElement>("[data-now=true]");
-    if (now < 0 || !el || !line) return;
-    let last: Element = line; // catatan materi yang muncul bersama kalimat ini ikut terlihat
-    while (last.nextElementSibling?.matches(".is-note")) last = last.nextElementSibling;
-    const top = line.getBoundingClientRect().top;
-    const bottom = last.getBoundingClientRect().bottom;
-    const b = el.getBoundingClientRect();
-    const pad = parseFloat(getComputedStyle(el).paddingBottom);
-    if (bottom > b.bottom - pad || top < b.top) el.scrollTo({ top: el.scrollTop + top - b.top - Math.max(0, (b.height - pad - (bottom - top)) / 2), behavior: "smooth" });
-  }, [now]);
-
-  if (isAsked(scene)) return <ExplainerBoard source={source} scene={boardScene(scene)} lang={lang} progress={progress} />;
-  return (
-    <div className={`avr-chalk exb is-${scene.kind} is-spoken`} data-testid="explainer-board" data-scene={scene.kind}>
-      <div className="exb-spoken" ref={box}>
-        <span className="exb-tag" lang="ja">
-          {boardTag(scene)}
-        </span>
-        {scene.kind === "intro" && (
-          <h3 className="exb-hero" lang="ja">
-            <Ruby tokens={source.heading_tokens} />
-          </h3>
-        )}
-        {lines.map((c, i) => {
-          const on = time === null || (c.note ? c.start <= time + 0.05 : i <= now);
-          return (
-            <p key={i} lang={lang} className={`exb-show exb-say${on ? " is-on" : ""}${c.big ? " is-big" : ""}${c.note ? " is-note" : ""}`} data-now={!c.note && (i === now || time === null)} aria-hidden={!on}>
-              {c.tokens.length ? <Ruby tokens={c.tokens} mark={source.heading} /> : c.text}
-            </p>
-          );
-        })}
       </div>
     </div>
   );

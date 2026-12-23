@@ -110,16 +110,18 @@ for (const [name, viewport] of [["1440", { width: 1440, height: 900 }], ["1280",
   await s.waitForSelector("[data-testid=smart-board-note]");
   const plain = (e) => { const c = e.cloneNode(true); c.querySelectorAll("rt").forEach((r) => r.remove()); return c.textContent; };
   const vid = (await (await s.request.get(`${B}/api/v1/study/explainers/videos?key=${key}`)).json())[0];
-  ok(await s.locator("[data-testid^=smart-board-part-]").count() === vid.scenes.length, `${name}: Smartboard punya ${vid.scenes.length} bagian yang sama dengan video`);
+  const pages = 1 + vid.scenes.filter((x) => ["question", "arrange", "answer"].includes(x.kind)).length;
+  ok(await s.locator("[data-testid^=smart-board-part-]").count() === (pages > 1 ? pages : 0), `${name}: Smartboard punya satu papan poin dan ${pages - 1} papan soal`);
   let said = "";
-  for (let i = 1; i <= vid.scenes.length; i++) {
-    await s.click(`[data-testid=smart-board-part-${i}]`);
+  for (let i = 1; i <= pages; i++) {
+    if (pages > 1) await s.click(`[data-testid=smart-board-part-${i}]`);
     await s.waitForTimeout(150);
-    said += (await s.locator("[data-testid=smart-board] .exb-say").evaluateAll((es, f) => es.map(new Function("return " + f)()), plain.toString())).join("");
+    said += (await s.locator("[data-testid=smart-board] .exb-sheet .exb-show").evaluateAll((es, f) => es.map(new Function("return " + f)()), plain.toString())).join("");
     ok(await s.locator("[data-testid=smart-board] .exb").evaluate((e) => e.scrollHeight <= e.clientHeight + 1 && e.scrollWidth <= e.clientWidth + 1), `${name}: bagian ${i} muat di papan`);
     await shot(s, `6-smartboard-${name}-${i}`, "[data-testid=virtual-chalkboard]");
   }
-  ok(said === vid.captions.map((c) => c.text).join(""), `${name}: tulisan Smartboard sama persis dengan ucapan video`);
+  const clean = (t) => t.replace(/[\s＋+]|プラス|例文|作り方|ポイント|まとめ/g, "");
+  ok(vid.captions.every((c) => c.role === "form" || clean(said).includes(clean(c.text)) === !!c.role), `${name}: papan hanya memuat poin yang dipilih`);
   ok(await s.locator("[data-testid=virtual-chalkboard] :is(.exp-sensei, .exp-figure)").count() === 0, `${name}: Smartboard tanpa avatar`);
   await s.click("[data-testid=virtual-tab-explain]");
   await s.waitForSelector("[data-testid=explainer-video-player]");
@@ -132,7 +134,7 @@ for (const [name, viewport] of [["1440", { width: 1440, height: 900 }], ["1280",
     const a = document.querySelector(".exp-sensei").getBoundingClientRect();
     const v = document.querySelector("[data-testid=explainer-body]"), vb = v.getBoundingClientRect();
     const start = document.querySelector("[data-testid=explainer-start]").getBoundingClientRect();
-    const lines = [...board.querySelectorAll(".exb-say")].map((e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); });
+    const lines = [...board.querySelectorAll(".exb-sheet .exb-show")].map((e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); });
     const phone = innerWidth < 760, below = Math.max(...lines.map((l) => l.bottom)), beside = Math.max(...lines.map((l) => l.right));
     return {
       gap: +(inner.bottom - a.bottom).toFixed(1), video: +(inner.bottom - (vb.top + vb.height * Number(v.dataset.bottom))).toFixed(1), top: Math.round(a.top - inner.top), left: Math.round(a.left - inner.left), right: Math.round(inner.right - a.right),

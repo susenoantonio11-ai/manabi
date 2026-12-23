@@ -44,7 +44,7 @@ const KINDS: Record<Program, Kind[]> = { jlpt: ["grammar", "question", "kanji", 
 const GROUP: Record<Program, RegExp> = { jlpt: /^Dokkai/, jft: /^JFT/, foundation: /^Introduce/ };
 const programOf = (key: string | null, dest: Destination): Program =>
   key?.startsWith("lesson:intro-") ? "foundation" : key?.startsWith("lesson:jft-") ? "jft" : key ? (dest.program === "jft" && key.startsWith("grammar:") ? "jft" : "jlpt") : dest.program;
-/** Pilihan pola: item null = nama pola dari katalog JLPT yang materinya belum dibuat (docs/79). */
+/** Pilihan pola: item null = nama pola dari katalog JLPT yang materinya belum dibuat (docs/80). */
 const choiceList = z.array(z.object({ pattern: z.string(), row: z.string(), item: grammarItemSchema.nullable() }));
 type PatternChoice = z.infer<typeof choiceList>[number];
 const adminList = z.array(explainerAdminSchema);
