@@ -350,15 +350,17 @@ def send_fix(vid: uuid.UUID) -> None:
     from app.db.session import SessionLocal
     with SessionLocal() as db:
         x = get(db, vid)
-        todo, lang = [spoken(f) for f in x.fixes if f["action"] == "voice"], x.lang
+        todo, lang, by = [spoken(f) for f in x.fixes if f["action"] == "voice"], x.lang, {}
         db.commit()  # sintesis bisa lama, transaksi jangan ditahan
         try:
             for text in todo:
-                speech.render(text, voice_lang(text, lang))
+                by[text] = speech.narrate(text, voice_lang(text, lang), retries=3)[1]
         except (tts.TTSUnavailable, ValueError) as e:
             fail(x, f"Suara pengganti gagal dibuat: {e}")
             db.commit()
             return
+        # Suara yang benar-benar dipakai dicatat, supaya percobaan ulang mengambil berkas yang sama
+        x.fixes = [{**f, "by": by[spoken(f)]} if f["action"] == "voice" and by[spoken(f)] != "male" else f for f in x.fixes]
         dispatch(db, x)
 
 
@@ -370,8 +372,9 @@ def fix_jobs(x: ExplainerVideo) -> list[dict]:
             continue
         j = {k: f[k] for k in ("line", "action", "start", "end", "exact")}
         if f["action"] == "voice":
-            speech.render(spoken(f), voice_lang(spoken(f), x.lang))  # sudah tersimpan, kecuali penyimpanannya dibersihkan
-            j["url"] = get_storage(x.storage_backend).presign_get(speech.key_of(spoken(f), voice_lang(spoken(f), x.lang), "male"), mime="audio/mpeg")
+            by = f.get("by", "male")
+            speech.render(spoken(f), voice_lang(spoken(f), x.lang), by)  # sudah tersimpan, kecuali penyimpanannya dibersihkan
+            j["url"] = get_storage(x.storage_backend).presign_get(speech.key_of(spoken(f), voice_lang(spoken(f), x.lang), by), mime="audio/mpeg")
         out.append(j)
     return out
 

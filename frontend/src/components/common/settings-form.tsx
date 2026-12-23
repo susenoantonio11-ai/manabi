@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 import { AiKeysCard } from "@/components/common/ai-keys-card";
 import { HeyGenKeyCard } from "@/components/common/heygen-key-card";
+import { OfficialVoiceCard } from "@/components/common/official-voice-card";
 import { MailSettingsCard } from "@/components/common/mail-settings-card";
 import { api } from "@/lib/api";
 import { userSettingsSchema, type UserSettings } from "@/lib/schemas";
@@ -123,6 +124,7 @@ export function SettingsForm() {
       </form>
       {user?.role === "admin" && <AiKeysCard />}
       {user?.role === "admin" && <HeyGenKeyCard />}
+      {user?.role === "admin" && <OfficialVoiceCard />}
       {user?.role === "admin" && <MailSettingsCard />}
     </>
   );

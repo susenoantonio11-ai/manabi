@@ -9,7 +9,7 @@ from app.ai.study_reader import ComprehensiveExplanation
 from app.api.deps import CurrentUser, DbSession
 from app.core.rate_limit import limiter
 from app.services import study_reader as svc
-from app.services import speech, tts
+from app.services import clone_voice, speech, tts
 
 router = APIRouter(prefix="/study", tags=["study"])
 Lang = Literal["id", "en", "ja", "zh", "ko", "vi", "th", "tl", "my", "ne", "es"]
@@ -73,6 +73,7 @@ def tts_status(user: CurrentUser):
     if st["available"]:
         st["languages"] = speech.languages()
         st["multi_credit"] = speech.MULTI_CREDIT
+        st["narrator"] = clone_voice.CREDIT if clone_voice.official() else None
     return st
 
 

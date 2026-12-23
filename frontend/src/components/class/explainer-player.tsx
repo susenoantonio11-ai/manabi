@@ -51,6 +51,7 @@ export type PlayerVoice = {
   voice: ServerVoice;
   credit: string | null;
   multiCredit: string | null;
+  narrator?: string | null;
   onSpeaking: (on: boolean) => void;
   /** Diisi pemutar video: dipanggil ruang kelas saat suara lain mulai (docs/65). */
   interruptRef?: RefObject<(() => void) | null>;
@@ -137,7 +138,7 @@ function ExplainerStage({ scripts, videos, sound, full, onFull }: { scripts: Exp
 
 export function ExplainerPlayer({ scripts, sound, draft = false, picks, full, onFull }: { scripts: Explainer[]; sound: PlayerVoice; /** Pilihan tambahan di samping pilihan bahasa. */ picks?: ReactNode; /** Pratinjau admin: naskah belum tentu disetujui. */ draft?: boolean; full?: boolean; onFull?: () => void }) {
   const { t, locale } = useI18n();
-  const { voiceRef, figureRef, serverReady, languages, voice, credit, multiCredit, onSpeaking } = sound;
+  const { voiceRef, figureRef, serverReady, languages, voice, credit, multiCredit, narrator, onSpeaking } = sound;
   const [lang, setLang] = useState<ExplainLang>(locale === "ja" || locale === "en" ? locale : "id");
   const [speed, setSpeed] = useState(1);
   const [cc, setCc] = useState(true);
@@ -229,7 +230,7 @@ export function ExplainerPlayer({ scripts, sound, draft = false, picks, full, on
       setAtStart(false);
       let spoken = false;
       if (onServer && !quiet && player) {
-        const url = sceneAudioUrl(s, i, l, voice);
+        const url = sceneAudioUrl(s, i, l, voice, narrator);
         setWaiting(true);
         const result = await player.playFile(url, {
           speed: rate,
@@ -240,7 +241,7 @@ export function ExplainerPlayer({ scripts, sound, draft = false, picks, full, on
             setHeard("server");
             onSpeaking(true);
             const next = [i + 1, i + 2].filter((n) => n < s.scenes.length);
-            void player.preloadFiles(next.map((n) => sceneAudioUrl(s, n, l, voice)));
+            void player.preloadFiles(next.map((n) => sceneAudioUrl(s, n, l, voice, narrator)));
           },
           onProgress: (v) => live() && setProgress(Math.min(0.98, v)),
         });
@@ -298,7 +299,7 @@ export function ExplainerPlayer({ scripts, sound, draft = false, picks, full, on
   }, [scripts, script]);
 
   const pause = () => {
-    paused.current = languages.includes(lang) ? { url: sceneAudioUrl(script, index, lang, voice), at: voiceRef.current?.position ?? 0 } : null;
+    paused.current = languages.includes(lang) ? { url: sceneAudioUrl(script, index, lang, voice, narrator), at: voiceRef.current?.position ?? 0 } : null;
     halt();
   };
   const go = (i: number) => {
@@ -326,7 +327,9 @@ export function ExplainerPlayer({ scripts, sound, draft = false, picks, full, on
       ? t(k("explainer.voiceNone"), { lang: langLabel })
       : source === "device" || !onServer
         ? t(k("explainer.voiceDevice"))
-        : lang === "ja" || fixed
+        : narrator && voice === "male"
+          ? t(k("explainer.video.voiceBy"), { credit: narrator })
+          : lang === "ja" || fixed
           ? t(k("explainer.voiceJa"), { credit: credit ?? "VOICEVOX" })
           : t(k("explainer.voiceMixed"), { credit: credit ?? "VOICEVOX", multi: multiCredit ?? "Supertonic 3" });
   const total = clock(estimateSeconds(script.scenes, lang) / speed);
