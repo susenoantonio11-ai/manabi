@@ -18,7 +18,7 @@ from app.models import ExplainerVideo, LessonExplainer, User
 from app.models.enums import MediaKind, VerificationStatus
 from app.schemas.explainer import Issue, MaterialIn
 from app.schemas.explainer_video import DoneIn, FixIn, Match, ScriptIn, VideoAdminOut, VideoItem, VideoOut, VideoPatch
-from app.services import audit, board_material, board_points, lesson_pattern, media_service, speech, tts, video_board, video_maker
+from app.services import audit, board_material, board_points, gestures, lesson_pattern, media_service, speech, tts, video_board, video_maker
 from app.services.explainer_frame import CLOSING, FIXED, fixed, framed
 from app.services.explainer_service import MAX_SECONDS, _clean, _err, _hash, _keys_match, _stale, _tok, build_source
 from app.services.storage import StorageError, get_storage, media_prefix, safe_name
@@ -438,6 +438,8 @@ def finish(db: Session, x: ExplainerVideo, body: DoneIn) -> None:
     if video_maker.active(x):
         return video_maker.base_done(x, key)
     old = x.video_key
+    if not (x.redo_at and x.original_key and not x.fixes):  # berkas yang dibaca berubah, jadi gesturnya dibaca lagi
+        x.gestures = None
     parent = db.get(ExplainerVideo, x.parent_id) if x.fixes and x.parent_id else None
     x.look = min(body.look, parent.look) if parent else body.look
     if x.redo_at:  # hanya gambarnya
@@ -602,7 +604,7 @@ def admin_out(db: Session, user: User, x: ExplainerVideo) -> VideoAdminOut:
     ready = x.status in ("review", "approved", "rejected")
     match = compare(x) if ready else []
     g = lesson_pattern.draft_of(db, x.target_key)
-    return VideoAdminOut(board=board_material.out(x), maker=video_maker.out(x), material=None if g is None else "auto" if g.meaning_id else "empty", material_program="jft" if g is not None and g.in_jft else "jlpt",
+    return VideoAdminOut(board=board_material.out(x), maker=video_maker.out(x), gestures=gestures.out(x), material=None if g is None else "auto" if g.meaning_id else "empty", material_program="jft" if g is not None and g.in_jft else "jlpt",
                          **_out(x).model_dump(), status=x.status, filename=x.filename, size_bytes=x.size_bytes, progress=x.progress, ahead=ahead(db, x), error=x.error,
                          issues=check(x, match) if ready else [], script=_greeted(x.script) if x.status == "draft" else x.script, heard=x.heard, match=match,
                          stale=ready and _stale(db, user, x), refreshing=x.redo_at is not None, version=x.run, parent_id=x.parent_id, fixes=x.fixes, created_at=x.created_at)

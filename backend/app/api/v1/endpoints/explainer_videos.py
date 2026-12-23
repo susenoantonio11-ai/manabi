@@ -16,12 +16,12 @@ from app.core.rate_limit import limiter
 from app.models.enums import UserRole
 from app.schemas.explainer import KEY_RE, MaterialIn
 from app.schemas.explainer_video import (
-    BaseOut, BoardMaterialIn, DoneIn, DraftIn, FailedIn, FixIn, Lang, MakeIn, MakeMode, PriceOut, ProgressIn, RunIn, ScriptIn, VideoAdminOut, VideoIn, VideoItem, VideoOut, VideoPatch, VideoUrl, VoiceIn, WriteIn,
+    BaseOut, BoardMaterialIn, DoneIn, DraftIn, FailedIn, FixIn, GesturesDoneIn, Lang, MakeIn, MakeMode, PriceOut, ProgressIn, RunIn, ScriptIn, VideoAdminOut, VideoIn, VideoItem, VideoOut, VideoPatch, VideoUrl, VoiceIn, WriteIn,
 )
 from app.services import board_material as board
 from app.services import board_points
 from app.services import explainer_video as svc
-from app.services import speech, tts, video_maker
+from app.services import gestures, speech, tts, video_maker
 from app.services.media_service import VIDEO_MAX_MB
 from app.services.storage import get_storage
 
@@ -58,6 +58,7 @@ def list_videos(admin: AdminUser, db: DbSession, background: BackgroundTasks, ke
         background.add_task(board.renew_later, vid)
     for vid in board_points.todo(db):
         background.add_task(board_points.later, vid)
+    gestures.ensure(db)
     return out
 
 
@@ -326,6 +327,30 @@ def done(vid: uuid.UUID, body: DoneIn, background: BackgroundTasks, db: DbSessio
 def failed(vid: uuid.UUID, body: FailedIn, db: DbSession):
     svc.fail(svc.running(db, vid, body.run), body.message)
     db.commit()
+    return {"ok": True}
+
+
+# Kode gestur dan ekspresi (docs/83)
+@internal_router.post("/{vid}/gestures/start")
+def gestures_start(vid: uuid.UUID, body: RunIn, db: DbSession):
+    out = gestures.start(db, vid, body.run)
+    db.commit()
+    return out
+
+
+@internal_router.post("/{vid}/gestures/done")
+def gestures_done(vid: uuid.UUID, body: GesturesDoneIn, db: DbSession):
+    gestures.done(db, vid, body)
+    db.commit()
+    gestures.ensure(db)  # lanjut ke video berikutnya
+    return {"ok": True}
+
+
+@internal_router.post("/{vid}/gestures/failed")
+def gestures_failed(vid: uuid.UUID, body: FailedIn, db: DbSession):
+    gestures.failed(db, vid, body.run, body.message)
+    db.commit()
+    gestures.ensure(db)
     return {"ok": True}
 
 

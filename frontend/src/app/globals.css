@@ -4976,6 +4976,23 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .exv-material { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-bottom: 0.75rem; padding: 0.6rem 0.75rem; border: 1px solid var(--mcl-line); border-radius: 10px; }
 .exv-material p { flex: 1 1 18rem; margin: 0; font-size: 0.82rem; line-height: 1.5; }
 .exv-material .mam-btn { height: 2.4rem; }
+.exg-sub { margin: 0.9rem 0 0.5rem; font-size: 0.86rem; font-weight: 700; }
+.exg-list { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; font-size: 0.84rem; }
+.exg-list.is-long { max-height: 26rem; overflow: auto; }
+.exg-list li { display: grid; grid-template-columns: 10.5rem 7rem minmax(0, 1fr) auto; align-items: center; gap: 0.6rem; padding: 0.45rem 0.6rem; border: 1px solid var(--mcl-line); border-radius: 10px; }
+.exg-list small { display: block; font-size: 0.74rem; }
+.exg-list .exg-time { height: 2.2rem; justify-content: flex-start; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.exg-codes { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.exg-codes .exs-code, .exg-key .exs-code { margin: 0; min-width: 2.3rem; text-align: center; }
+.mam-card[data-testid=exg] .mam-hint { color: #000; }
+.exg-q.is-good { border-color: #1f7a45; background: #e8f5ec; }
+.exg-q.is-stiff { border-color: var(--mcl-red); background: var(--mcl-red-soft); }
+.exg-key { margin-top: 0.75rem; font-size: 0.84rem; }
+.exg-key summary { cursor: pointer; font-weight: 600; }
+.exg-key dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: 0.4rem 1rem; margin: 0.6rem 0 0; }
+.exg-key dl div { display: flex; align-items: center; gap: 0.5rem; }
+.exg-key dd { margin: 0; }
+@media (max-width: 640px) { .exg-list li { grid-template-columns: minmax(0, 1fr) auto; } .exg-list li > span:nth-child(3) { grid-column: 1 / -1; } .exg-list .exg-q { grid-row: 3; grid-column: 1 / -1; justify-self: start; } }
 .exs-source { margin-top: 0.75rem; }
 .exs-code { flex: none; margin-right: 0.35rem; display: inline-block; padding: 0.1rem 0.4rem; border: 1px solid var(--mcl-red); border-radius: 6px; background: var(--mcl-red-soft); color: var(--manabi-ink); font-size: 0.7rem; font-weight: 800; line-height: 1.4; }
 .exs-text { white-space: pre-line; }

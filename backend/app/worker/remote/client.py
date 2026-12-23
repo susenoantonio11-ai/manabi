@@ -172,6 +172,16 @@ class ManabiClient:
     def video_failed(self, video_id: str, run: int, message: str) -> None:
         self._post(f"/{video_id}/failed", {"run": run, "message": message[:500]}, self.cfg.callback_attempts, self.VIDEOS)
 
+    def gestures_start(self, video_id: str, run: int) -> dict:
+        uuid.UUID(video_id)
+        return self._post(f"/{video_id}/gestures/start", {"run": run}, 5, self.VIDEOS)
+
+    def gestures_done(self, video_id: str, run: int, result: dict) -> None:
+        self._post(f"/{video_id}/gestures/done", {"run": run, **result}, self.cfg.callback_attempts, self.VIDEOS)
+
+    def gestures_failed(self, video_id: str, run: int, message: str) -> None:
+        self._post(f"/{video_id}/gestures/failed", {"run": run, "message": message[:500]}, self.cfg.callback_attempts, self.VIDEOS)
+
     def upload_form(self, form: dict, src: Path, mime: str) -> None:
         """Kirim hasil ke object storage memakai form bertanda tangan dari MANABI. Worker tidak memegang kunci S3."""
         url = urljoin(self.base + "/", form["url"])

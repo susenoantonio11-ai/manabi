@@ -48,6 +48,18 @@ export const explainerVideoSchema = z.object({
 });
 export const explainerVideoListSchema = z.array(explainerVideoSchema);
 const status = z.enum(["draft", "processing", "review", "approved", "rejected", "failed", "archived"]);
+/** Kode tetap gestur (G) dan ekspresi (E) Sensei, sama dengan services/gesture_codes.py (docs/83). Jangan diubah atau dipakai ulang. */
+export const GESTURE_CODES = ["GS", "GW", "GB", "GD", "GP", "GL", "GT", "GO", "GM", "GJ"] as const;
+export const EXPRESSION_CODES = ["EN", "ES", "EG", "EA", "EF"] as const;
+const span = { start: z.number(), end: z.number() };
+const gesturesSchema = z.object({
+  status: z.enum(["wait", "done", "failed"]),
+  on: z.enum(["original", "result"]).nullable(),
+  gestures: z.array(z.object({ ...span, code: z.enum(GESTURE_CODES), quality: z.enum(["good", "fair", "stiff"]), still: z.number() })),
+  expressions: z.array(z.object({ ...span, code: z.enum(EXPRESSION_CODES) })),
+  bases: z.array(z.object({ ...span, gestures: z.array(z.enum(GESTURE_CODES)), expression: z.enum(EXPRESSION_CODES) })),
+});
+export type SenseiGestures = z.infer<typeof gesturesSchema>;
 /** Tahap membuat video dari MANABI lewat HeyGen (docs/82). */
 export const MAKING = ["base", "submit", "wait", "fetch"] as const;
 const mode = z.enum(["speed", "precision"]);
@@ -69,6 +81,7 @@ export type MakeChoice = { base: string | null; range: { id: string; start: numb
 export const MIN_BASE = 5;
 export const explainerVideoAdminSchema = explainerVideoSchema.extend({
   maker: makerSchema.nullable(),
+  gestures: gesturesSchema.nullable(),
   board: boardSchema.nullable(),
   status,
   filename: z.string(),
