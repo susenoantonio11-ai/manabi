@@ -12,7 +12,7 @@ def tasks(monkeypatch):
     from app.worker.remote import tasks as t
     monkeypatch.setattr(t, "_redis", FakeRedis())
     sent = []
-    for task in (t.explainer_video, t.ocr_document, t.pull_pending):
+    for task in (t.explainer_video, t.ocr_document, t.pull_pending, t.read_gestures):
         monkeypatch.setattr(task, "apply_async", lambda args=None, _n=task.name, **kw: sent.append((_n.split(".")[1], args and args[0], kw)))
     t.sent = sent
     return t
@@ -77,3 +77,8 @@ def test_background_and_speech_run_together(tasks, monkeypatch, tmp_path):
     monkeypatch.setattr(sv, "convert", stop)
     tasks.explainer_video({"job_id": "v", "run": 2, "low": True})
     assert len(done) == 1 and tasks.sent[-1][2] == {"countdown": 5, "priority": 9}
+
+
+def test_gestures_wait_behind_everything(tasks):
+    tasks.enqueue_gestures("v", 1)
+    assert tasks.sent == [("gestures", {"job_id": "v", "run": 1}, {"priority": 9})]

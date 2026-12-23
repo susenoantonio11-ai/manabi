@@ -72,18 +72,24 @@ def test_board_text_is_compared_with_speech():
     assert video_board.compare(scenes, [c for c in captions if c["start"] != 37.6], SEGMENTS, "ja")[at]["score"] < 75
 
 
+class Jobs(list):
+    """Kiriman video. Kiriman pembacaan gestur (docs/83) dicatat terpisah."""
+    gestures: list
+
+
 @pytest.fixture
 def worker(monkeypatch):
     """Worker tiruan: mencatat kiriman tugas."""
     s = get_settings()
     for k, v in {"ai_worker_url": "http://worker", "ai_worker_token": SecretStr("t" * 40), "ai_worker_callback_token": SecretStr(CB)}.items():
         monkeypatch.setattr(s, k, v)
-    jobs = []
+    jobs = Jobs()
+    jobs.gestures = []
     real = httpx.post
 
     def post(url, **kw):
         if url.startswith("http://worker"):
-            jobs.append(kw["json"])
+            (jobs.gestures if url.endswith("/v1/gestures") else jobs).append(kw["json"])
             return httpx.Response(202, json={})
         return real(url, **kw)
     monkeypatch.setattr(httpx, "post", post)

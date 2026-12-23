@@ -126,7 +126,43 @@ class BoardMaterialOut(BaseModel):
     proposal: dict | None
 
 
+GestureCode = Literal["GS", "GW", "GB", "GD", "GP", "GL", "GT", "GO", "GM", "GJ"]
+ExpressionCode = Literal["EN", "ES", "EG", "EA", "EF"]
+
+
+class Expression(BaseModel):
+    start: float = Field(ge=0, le=3600)
+    end: float = Field(ge=0, le=3600)
+    code: ExpressionCode
+
+
+class Gesture(BaseModel):
+    """Kode tetap dari services/gesture_codes.py (docs/83)."""
+    start: float = Field(ge=0, le=3600)
+    end: float = Field(ge=0, le=3600)
+    code: GestureCode
+    quality: Literal["good", "fair", "stiff"]
+    still: float = Field(ge=0, le=3600, description="Detik terlama tangan terangkat tanpa bergerak")
+
+
+class Base(BaseModel):
+    """Rentang menyambung dengan gestur netral yang bagus, calon video dasar."""
+    start: float = Field(ge=0, le=3600)
+    end: float = Field(ge=0, le=3600)
+    gestures: list[GestureCode] = Field(max_length=10)
+    expression: ExpressionCode
+
+
+class GesturesOut(BaseModel):
+    status: Literal["wait", "done", "failed"]
+    on: Literal["original", "result"] | None = Field(description="Detiknya dihitung dari berkas asli atau dari video hasil olahan")
+    gestures: list[Gesture]
+    expressions: list[Expression]
+    bases: list[Base]
+
+
 class VideoAdminOut(VideoOut):
+    gestures: GesturesOut | None = None
     board: BoardMaterialOut | None = None
     script: list[dict]
     heard: list[dict]
@@ -191,6 +227,12 @@ class DoneIn(RunIn):
     timeline: list[Piece] = Field(default_factory=list, max_length=1000, description="Hanya untuk perbaikan kalimat")
     segments: list[CaptionIn] = Field(max_length=2000)
     look: int = Field(default=0, ge=0, le=1000, description="Versi cara menghapus latar yang dipakai worker")
+
+
+class GesturesDoneIn(RunIn):
+    gestures: list[Gesture] = Field(max_length=2000)
+    expressions: list[Expression] = Field(max_length=2000)
+    bases: list[Base] = Field(max_length=200)
 
 
 class FailedIn(RunIn):

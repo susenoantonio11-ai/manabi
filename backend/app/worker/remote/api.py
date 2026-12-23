@@ -4,6 +4,7 @@ jaringan internal Docker.
 POST /v1/jobs       Authorization: Bearer <WORKER_API_TOKEN>, body JobDispatch -> 202 (transkripsi)
 POST /v1/documents  Authorization: Bearer <WORKER_API_TOKEN>, body {job_id, run} -> 202 (OCR dokumen scan)
 POST /v1/explainer-videos  sama, body {job_id, run} -> 202 (video avatar papan Pembahasan, docs/65)
+POST /v1/gestures   sama, body {job_id, run} -> 202 (kode gestur dan ekspresi video avatar, docs/83)
 GET  /health   tanpa detail sensitif
 """
 import hmac
@@ -79,3 +80,17 @@ def create_video_job(body: VideoDispatch, authorization: Annotated[str | None, H
     created = enqueue_video(body.job_id, body.run, body.low)
     log.info("Video papan %s run %d %s", body.job_id, body.run, "masuk antrean" if created else "sudah ada")
     return {"job_id": body.job_id, "status": "queued" if created else "duplicate"}
+
+
+class GestureDispatch(BaseModel):
+    job_id: str = Field(pattern=r"^[0-9a-fA-F-]{36}$")
+    run: int = Field(ge=1)
+
+
+@app.post("/v1/gestures", status_code=status.HTTP_202_ACCEPTED)
+def create_gesture_job(body: GestureDispatch, authorization: Annotated[str | None, Header()] = None):
+    _check(authorization)
+    from app.worker.remote.tasks import enqueue_gestures
+    enqueue_gestures(body.job_id, body.run)
+    log.info("Gestur video %s percobaan %d masuk antrean", body.job_id, body.run)
+    return {"job_id": body.job_id, "status": "queued"}

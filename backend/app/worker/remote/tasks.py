@@ -494,3 +494,42 @@ def _safe_video_failed(video_id: str, run: int, message: str) -> None:
         client().video_failed(video_id, run, message)
     except (CallbackError, StaleJob, httpx.HTTPError) as e:
         log.error("Laporan gagal video %s tidak terkirim: %s", video_id, e)
+
+
+# ------------------------------------------------------------------ kode gestur dan ekspresi Sensei (docs/83)
+
+def enqueue_gestures(video_id: str, run: int) -> None:
+    """Selalu di jalur pelan: unggahan baru dan perapian latar didahulukan. Kiriman ganda ditolak MANABI saat dimulai."""
+    read_gestures.apply_async(args=[{"job_id": video_id, "run": run}], priority=LOW)
+
+
+@celery_app.task(name="manabi.gestures", ignore_result=True, time_limit=1800, soft_time_limit=1740)
+def read_gestures(job: dict):
+    video_id, run = job["job_id"], int(job["run"])
+    api = client()
+    Path(cfg.tmp_dir).mkdir(parents=True, exist_ok=True)
+    work = Path(tempfile.mkdtemp(prefix=f"gestur-{video_id}-", dir=cfg.tmp_dir))
+    t0 = time.monotonic()
+
+    def alive(_: float) -> None:
+        if _stopping:
+            raise Cancelled
+
+    try:
+        from app.worker import gestures
+        info = api.gestures_start(video_id, run)
+        src = api.download_url(info["url"], work / "source.bin")
+        api.gestures_done(video_id, run, gestures.read(src, info["stacked"], alive))
+        log.info("Gestur video %s selesai dibaca: %.0f dtk proses", video_id, time.monotonic() - t0)
+    except StaleJob:
+        log.info("Gestur video %s percobaan %d sudah tidak berlaku", video_id, run)
+    except Cancelled:
+        read_gestures.apply_async(args=[job], countdown=5, priority=LOW)
+    except Exception as e:  # noqa: BLE001 - gestur hanya keterangan tambahan, videonya sendiri tidak terpengaruh
+        log.error("Gestur video %s gagal dibaca:\n%s", video_id, traceback.format_exc())
+        try:
+            api.gestures_failed(video_id, run, f"{type(e).__name__}: {e}")
+        except (CallbackError, StaleJob, httpx.HTTPError) as sent:
+            log.error("Laporan gagal gestur %s tidak terkirim: %s", video_id, sent)
+    finally:
+        shutil.rmtree(work, ignore_errors=True)

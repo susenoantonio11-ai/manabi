@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AlertTriangle, CheckCircle2, ClipboardCopy, ClipboardList, Clock, Eye, Loader2, PenLine, Plus, RotateCcw, Sparkles, Save, Trash2, Upload, Video, XCircle } from "lucide-react";
 import { BoardMaterialCard, MaterialField } from "@/components/class/board-material-card";
+import { GestureCard } from "@/components/class/gesture-card";
 import { ExplainerVideoFix } from "@/components/class/explainer-video-fix";
 import { ExplainerVideoPlayer, type VideoControl } from "@/components/class/explainer-video-player";
 import { api } from "@/lib/api";
@@ -80,7 +81,7 @@ export function ExplainerVideoStudio({ ensure, picker, onMaterial, tx }: { /** M
 
   // Selama server memproses, status dan persen dibaca ulang dari backend
   const pending = items?.some((x) => x.status === "processing") ?? false;
-  const openId = current && (current.status === "processing" || current.refreshing || current.board?.status === "reading" || current.board?.ai === "wait") ? current.id : null;
+  const openId = current && (current.status === "processing" || current.refreshing || current.board?.status === "reading" || current.board?.ai === "wait" || current.gestures?.status === "wait") ? current.id : null;
   useEffect(() => {
     if (!pending && !openId) return;
     const id = window.setInterval(() => {
@@ -640,6 +641,8 @@ function VideoReview({
       </section>
 
       {material}
+
+      <GestureCard g={x.gestures} vx={vx} control={control} />
 
       {x.captions.length > 0 && <ExplainerVideoFix key={`${x.id}-${x.captions.length}`} x={x} vx={vx} busy={busy} dirty={dirty} control={control} onFix={onFix} onClosing={onClosing} />}
 

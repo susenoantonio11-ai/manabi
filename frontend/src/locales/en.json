@@ -5509,6 +5509,41 @@
       "heard": "Heard in the video:",
       "useHeard": "Use the video speech",
       "checked": "I listened and the speech is the same",
+      "gesture": {
+        "title": "Sensei gestures and expressions",
+        "intro": "Read automatically from the hands and face in the video. Press a time to play that part. Good or stiff is an estimate based on how long raised hands stay still.",
+        "wait": "Gestures are being read on the server. You can still review the video.",
+        "failed": "Gestures could not be read yet. This is retried automatically the next time the page is opened, and the video is not affected.",
+        "none": "Gestures in this video have not been read yet. It is waiting for its turn on the server.",
+        "bases": "Best ranges for a base video",
+        "noBase": "There is no range of at least 4 seconds with good, neutral gestures yet.",
+        "all": "All gestures",
+        "long": "{n} seconds",
+        "play": "Play {from} to {to}",
+        "key": "What every code means",
+        "quality": {
+          "good": "Good",
+          "fair": "Fair, still for {n} s",
+          "stiff": "Stiff, still for {n} s"
+        },
+        "codes": {
+          "GS": "Ready, hands down",
+          "GW": "Welcoming, both hands wide",
+          "GB": "Explaining, both hands open",
+          "GD": "Hand on chest",
+          "GP": "One hand toward the board",
+          "GL": "One hand away from the board",
+          "GT": "Index finger, key point",
+          "GO": "OK sign",
+          "GM": "Fist, encouragement",
+          "GJ": "Thumbs up, praise",
+          "EN": "Calm",
+          "ES": "Smile",
+          "EG": "Happy, wide smile",
+          "EA": "Raised brows, emphasis or question",
+          "EF": "Serious, lowered brows"
+        }
+      },
       "refreshing": "The video background is being cleaned again from the original file. The board and its status stay the same.",
       "fix": {
         "title": "Fix mistakes in the video",

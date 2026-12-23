@@ -5509,6 +5509,41 @@
       "heard": "Terdengar di video:",
       "useHeard": "Pakai ucapan video",
       "checked": "Sudah saya dengarkan, ucapannya sama",
+      "gesture": {
+        "title": "Gestur dan ekspresi Sensei",
+        "intro": "Dibaca otomatis dari gerak tangan dan wajah di video. Tekan waktunya untuk memutar bagian itu. Bagus atau kaku adalah perkiraan dari berapa lama tangan terangkat tanpa bergerak.",
+        "wait": "Gestur sedang dibaca di server. Videonya tetap bisa ditinjau.",
+        "failed": "Gestur belum terbaca. Dicoba lagi otomatis saat halaman ini dibuka nanti, dan video tidak terpengaruh.",
+        "none": "Gestur video ini belum dibaca. Menunggu giliran di server.",
+        "bases": "Rentang terbaik untuk video dasar",
+        "noBase": "Belum ada rentang minimal 4 detik yang gesturnya bagus dan netral.",
+        "all": "Semua gestur",
+        "long": "{n} detik",
+        "play": "Putar {from} sampai {to}",
+        "key": "Arti semua kode",
+        "quality": {
+          "good": "Bagus",
+          "fair": "Cukup, diam {n} dtk",
+          "stiff": "Kaku, diam {n} dtk"
+        },
+        "codes": {
+          "GS": "Siap, tangan di bawah",
+          "GW": "Menyambut, kedua tangan melebar",
+          "GB": "Menjelaskan, kedua tangan terbuka",
+          "GD": "Tangan di dada",
+          "GP": "Satu tangan ke sisi papan",
+          "GL": "Satu tangan ke sisi luar",
+          "GT": "Telunjuk, poin penting",
+          "GO": "Tanda oke",
+          "GM": "Kepalan semangat",
+          "GJ": "Jempol, pujian",
+          "EN": "Tenang",
+          "ES": "Senyum",
+          "EG": "Gembira, senyum lebar",
+          "EA": "Alis terangkat, menekankan atau bertanya",
+          "EF": "Serius, alis turun"
+        }
+      },
       "refreshing": "Latar video sedang dirapikan ulang dari berkas asli. Isi papan dan status tayangnya tidak berubah.",
       "fix": {
         "title": "Perbaiki kesalahan di video",
