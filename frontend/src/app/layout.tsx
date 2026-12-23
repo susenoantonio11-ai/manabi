@@ -10,7 +10,7 @@ const notoJp = Noto_Sans_JP({ variable: "--font-sans-jp", weight: ["400", "500",
 const notoSerifJp = Noto_Serif_JP({ variable: "--font-serif-jp", weight: ["500", "600", "700"], preload: false });
 // Serif display untuk judul Student Portal (Manabi Sensei, Login Student Portal, kartu pintasan)
 const playfair = Playfair_Display({ variable: "--font-display", subsets: ["latin"], weight: ["600", "700", "800"], style: ["normal", "italic"] });
-// Wordmark MANABI (Premium Brand Assets, 20 Des 2026): Baskerville. Libre Baskerville = padanan terbuka yang dimuat di semua perangkat.
+// Serif judul brand (Libre Baskerville). Wordmark MANABI sendiri memakai SVG, lihat components/brand/manabi-logo.tsx.
 const brandSerif = Libre_Baskerville({ variable: "--font-brand", subsets: ["latin"], weight: ["400", "700"], style: ["normal", "italic"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
@@ -23,15 +23,15 @@ export const metadata: Metadata = {
   applicationName: SITE_NAME,
   title: { default: "MANABI 学び | Japanese Learning Platform", template: "%s · MANABI 学び" },
   description: DESCRIPTION,
-  // Identitas MANABI (simbol momiji 学び). Semua aset ada di public/brand/, kecuali /favicon.ico
+  // Identitas MANABI (daun maple putih di kotak merah). ?v= dinaikkan saat ikon berganti supaya browser tidak memakai ikon lama. Semua aset ada di public/brand/, kecuali /favicon.ico
   // (src/app/favicon.ico) yang wajib di root agar browser lama dan Google menemukannya.
   icons: {
     icon: [
-      { url: "/favicon.ico", sizes: "16x16 32x32 48x48" },
-      { url: "/brand/favicon.svg", type: "image/svg+xml" },
-      { url: "/brand/favicon-96x96.png", type: "image/png", sizes: "96x96" },
+      { url: "/favicon.ico?v=20261223", sizes: "16x16 32x32 48x48" },
+      { url: "/brand/favicon.svg?v=20261223", type: "image/svg+xml" },
+      { url: "/brand/favicon-96x96.png?v=20261223", type: "image/png", sizes: "96x96" },
     ],
-    apple: [{ url: "/brand/apple-touch-icon.png", sizes: "180x180" }],
+    apple: [{ url: "/brand/apple-touch-icon.png?v=20261223", sizes: "180x180" }],
   },
   openGraph: {
     type: "website",
@@ -41,17 +41,17 @@ export const metadata: Metadata = {
     url: "/",
     locale: "en_US",
     alternateLocale: ["id_ID", "ja_JP"],
-    images: [{ url: "/brand/og-image.jpg", width: 1200, height: 630, alt: "MANABI, 学び続ける、成長する" }],
+    images: [{ url: "/brand/og-manabi-maple.jpg", width: 1200, height: 630, alt: "MANABI, 日本語のその先へ、もっと広い世界へ。" }],
   },
   twitter: {
     card: "summary_large_image",
     title: "MANABI 学び",
     description: DESCRIPTION,
-    images: ["/brand/og-image.jpg"],
+    images: ["/brand/og-manabi-maple.jpg"],
   },
 };
 
-export const viewport: Viewport = { themeColor: "#C71925" };
+export const viewport: Viewport = { themeColor: "#E60012" };
 
 // Data terstruktur WebSite: dipakai Google untuk menentukan "nama situs" di hasil pencarian.
 const websiteJsonLd = {

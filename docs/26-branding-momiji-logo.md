@@ -1,5 +1,7 @@
 # Branding MANABI: logo momiji 学び dan favicon baru
 
+> Sudah digantikan oleh docs/74 (23 Des 2026).
+
 ## Logo
 - Simbol: kotak merah membulat (rx 23, gradasi #E31C1C ke #9C0303) dengan daun momiji putih 7 kelopak dan 学び di tengah.
 - Vektor `public/brand/manabi-mark.svg` di-trace (potrace) dari artwork "Red Maple Leaf Learning Icon" yang disetujui antonio. Tulisan 学び ikut menjadi outline, jadi tajam di semua ukuran dan tidak bergantung font perangkat. Bukan gambar raster.

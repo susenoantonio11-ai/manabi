@@ -363,7 +363,6 @@ function LandingBody() {
         <div className="lp-wrap lp-footer-grid">
           <div className="lp-footer-brand">
             <ManabiLogo size="sm" tagline testId="lp-footer-logo" />
-            <p lang="ja" className="lp-footer-motto">学び続ける、成長する。</p>
             <SocialIcons className="lp-social" label={T.footer.social} />
           </div>
           <div>

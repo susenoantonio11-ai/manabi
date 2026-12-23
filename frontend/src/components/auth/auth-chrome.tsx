@@ -13,7 +13,7 @@ export function AuthTopbar() {
   const { locale } = useI18n();
   return (
     <header className="enr-auth-top">
-      <ManabiLogo size="sm" tagline={false} href="/" label={ENROLL_TEXT[locale].auth.home} testId="auth-logo" />
+      <ManabiLogo size="sm" href="/" label={ENROLL_TEXT[locale].auth.home} testId="auth-logo" />
       <GlobalHeaderControls />
     </header>
   );

@@ -14,9 +14,7 @@
   --lp-shadow: 0 10px 28px -20px rgb(120 60 20 / 0.45);
   --lp-title-font: var(--font-sans-latin), var(--font-sans-jp), system-ui, sans-serif;
   /* Lockup brand selalu versi terang di halaman ini */
-  --mnb-brand-navy: #142943;
-  --mnb-brand-charcoal: #292929;
-  --mnb-brand-divider: #b8b8b8;
+  --mnb-brand-ink: #050505;
   color-scheme: light;
   position: relative;
   overflow-x: clip;
@@ -63,8 +61,6 @@
 .lp-header { position: sticky; top: 0; z-index: 50; background: rgb(255 255 255 / 0.96); backdrop-filter: blur(10px); box-shadow: 0 1px 0 #f0e4d6; }
 .lp-header-row { display: flex; align-items: center; gap: 1rem; min-height: 5rem; }
 .lp-logo { flex: none; }
-.lp-logo.manabi-logo-sm { --mnb-mark: 2.45rem; --mnb-name: 1.3rem; --mnb-tag: 0.6rem; }
-.lp-logo .manabi-logo-taglines { margin-top: 0.3em; gap: 0.05em; }
 .lp-nav { display: flex; flex: none; align-items: center; gap: 0.15rem; margin-left: auto; }
 .lp-nav-item {
   white-space: nowrap; display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.55rem 0.6rem; border-radius: 0.6rem;
@@ -120,8 +116,9 @@
 }
 @media (max-width: 640px) {
   .lp-header-row { min-height: 4rem; gap: 0.4rem; }
-  .lp-logo .manabi-logo-taglines { display: none; }
-  .lp-logo.manabi-logo-sm { --mnb-mark: 2.1rem; --mnb-name: 1.1rem; }
+  /* HP: tagline terlalu kecil untuk dibaca, jadi hanya emblem dan MANABI */
+  .lp-logo .manabi-logo-tagline { display: none; }
+  .lp-logo.manabi-logo-sm { --mnb-mark: 2.2rem; }
   .lp-hide-sm, .lp-lang { display: none; }
   .lp-header-actions { gap: 0.3rem; }
 }
@@ -349,8 +346,6 @@
 .lp-footer { position: relative; overflow: hidden; background: #fff; border-top: 1px solid var(--lp-line); padding-top: 2.5rem; }
 .lp-footer-grid { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(4, minmax(0, 1fr)); gap: 1.5rem; }
 @media (max-width: 960px) { .lp-footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .lp-footer-brand { grid-column: 1 / -1; } }
-.lp-footer-brand .manabi-logo { align-items: flex-start; }
-.lp-footer-motto { margin-top: 0.75rem; font-family: var(--mnb-brand-font-ja); font-size: 0.95rem; color: var(--lp-ink); }
 .lp-social { display: flex; gap: 0.75rem; margin-top: 0.85rem; }
 .lp-social svg { width: 1.6rem; height: 1.6rem; }
 .lp-footer h3 { margin-bottom: 0.55rem; font-weight: 800; font-size: 0.92rem; color: var(--lp-ink); }
