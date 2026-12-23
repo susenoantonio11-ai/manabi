@@ -50,6 +50,7 @@ class MockCreate(BaseModel):
     include_unverified_keys: bool = False
     include_unleveled: bool = False  # soal di folder tanpa level ikut (bisa tercampur level)
     ai_analysis: bool = True
+    audio_replay: Literal["once", "free"] = "once"  # 聴解 diputar sekali seperti ujian, atau bebas diulang
 
 
 class MockScope(BaseModel):
@@ -86,6 +87,33 @@ class MockAvailabilityOut(BaseModel):
     folders: list[MockFolderOut]
     documents: list[MockDocumentOut]
     audio_folders: list[MockFolderOut]  # folder Media Library yang berisi audio, questions = jumlah audio
+
+
+class MockBlueprintsOut(BaseModel):
+    version: str
+    levels: list[dict]
+
+
+class ParticipantsOut(BaseModel):
+    """Peserta simulasi. Setiap siswa punya sesi sendiri, jadi siswa lain hanya dihitung, tanpa nama atau jawaban."""
+    display_name: str
+    others_active: int
+
+
+class QuestionReportIn(BaseModel):
+    question_id: uuid.UUID
+    reason: Literal["text", "answer", "audio", "furigana", "other"]
+    note: str | None = Field(default=None, max_length=1000)
+
+
+class QuestionReportOut(BaseModel):
+    id: uuid.UUID
+    question_id: uuid.UUID
+    code: str
+    stem_ja: str
+    reason: str
+    note: str | None
+    created_at: datetime
 
 
 class TickIn(BaseModel):

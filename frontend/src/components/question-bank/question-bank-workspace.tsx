@@ -66,6 +66,7 @@ import {
   type TransferState,
 } from "@/lib/question-bank-schemas";
 import { cn } from "@/lib/utils";
+import { QuestionReports } from "./question-reports";
 import { adminQuestionPath, QUESTION_BANK_HOME } from "@/lib/question-links";
 
 const k = (s: string) => s as I18nKey;
@@ -234,6 +235,8 @@ export function QuestionBankWorkspace() {
         <Stat icon={Clock3} label={t("qbw.statInReview")} value={sum ? String(sum.in_review) : null} onClick={() => setParams({ review: f.review === "in_review" ? "" : "in_review" })} pressed={f.review === "in_review"} />
         <Stat icon={Check} label={t("qbw.statReady")} value={sum ? String(sum.ready_to_transfer) : null} />
       </section>
+
+      <QuestionReports />
 
       {/* Toolbar */}
       <section className="cs-card mb-4 flex flex-wrap items-center gap-2 p-3">

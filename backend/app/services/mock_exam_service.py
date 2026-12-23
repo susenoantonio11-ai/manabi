@@ -6,9 +6,9 @@ waktu berhenti berjalan paling lama TICK_CAP detik setelah tick terakhir, dan uj
 sisa waktu yang tersimpan. Semua state ada di exam_sessions.config (JSONB), jawaban di user_answers.
 """
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import and_, case, exists, func, or_, select
+from sqlalchemy import DateTime, and_, case, cast, exists, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.ai.mock_analysis import MOCK_ANALYSIS_VERSION, SYSTEM as ANALYSIS_SYSTEM, MockAnalysis, prompt as analysis_prompt
@@ -17,7 +17,7 @@ from app.models import (
 )
 from app.models.enums import AnswerOrigin, Category, ExamKind, ExamStatus, MediaKind, PracticeMode, VerificationStatus
 from app.schemas.practice import (
-    MockAvailabilityOut, MockCreate, MockDocumentOut, MockFolderOut, MockScope, TimerOut, TimerSectionOut,
+    MockAvailabilityOut, MockCreate, MockDocumentOut, MockFolderOut, MockScope, ParticipantsOut, TimerOut, TimerSectionOut,
 )
 from app.services import audit
 from app.services import mock_blueprint as bp
@@ -196,13 +196,13 @@ def create(db: Session, user: User, data: MockCreate) -> ExamSession:
         user_id=user.id, kind=ExamKind.MOCK_FULL if full else ExamKind.MOCK_LANGUAGE, mode=PracticeMode.MOCK,
         status=ExamStatus.IN_PROGRESS, total_questions=len(picked),
         time_limit_seconds=sum(x["limit_s"] for x in sections),
-        config={"version": VERSION, "level": level, "title": f"Mock N{level}", "source": data.source,
+        config={"version": VERSION, "blueprint_version": bp.BLUEPRINT_VERSION, "level": level, "title": f"Mock N{level}", "source": data.source,
                 "categories": [c.value for c in data.categories], "folder_ids": [str(f) for f in data.folder_ids],
                 "source_document_id": str(data.source_document_id) if data.source_document_id else None,
                 "audio_folder_id": str(data.audio_folder_id) if data.audio_folder_id else None,
                 "scale": data.scale, "time_mode": data.time_mode, "custom_minutes": data.custom_minutes,
                 "include_unverified_keys": data.include_unverified_keys, "include_unleveled": data.include_unleveled,
-                "ai_analysis": data.ai_analysis, "shortage": shortage, "timer": timer},
+                "ai_analysis": data.ai_analysis, "audio_replay": data.audio_replay, "shortage": shortage, "timer": timer},
     )
     db.add(s)
     db.flush()
@@ -292,6 +292,22 @@ def timer_out(s: ExamSession) -> TimerOut | None:
                                     status=x["status"] if running else "done"))
     return TimerOut(status=s.status.value, current=t["current"],
                     remaining_seconds=secs[t["current"]].remaining_s if running else None, sections=secs)
+
+
+ACTIVE_S = 60  # klien mengirim tick tiap 15 detik
+
+
+def participants(db: Session, user: User, s: ExamSession) -> ParticipantsOut:
+    """Akun lain yang sedang mengerjakan simulasi level yang sama (tick terakhir di bawah ACTIVE_S detik lalu)."""
+    if not is_v2(s):
+        raise _err(422, "not_sectioned", "Sesi ini tidak memakai timer per bagian.")
+    last_tick = cast(ExamSession.config["timer"]["last_tick"].astext, DateTime(timezone=True))
+    others = db.scalar(select(func.count(ExamSession.user_id.distinct())).where(
+        ExamSession.user_id != user.id, ExamSession.mode == PracticeMode.MOCK,
+        ExamSession.status == ExamStatus.IN_PROGRESS,
+        ExamSession.config["level"].astext == str(s.config["level"]),
+        last_tick > datetime.now(UTC) - timedelta(seconds=ACTIVE_S))) or 0
+    return ParticipantsOut(display_name=user.display_name, others_active=others)
 
 
 # ------------------------------------------------------------------ penilaian

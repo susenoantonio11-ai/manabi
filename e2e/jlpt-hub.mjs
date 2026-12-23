@@ -84,7 +84,7 @@ const red = await page.evaluate(() => {
 });
 ok(red.length === 0, `tanpa teks merah ${red.join(" | ")}`);
 await page.click("[data-testid=jlpt-module-mock]");
-await page.waitForURL(/\/exam\?.*type=jlpt.*level=4/);
+await page.waitForURL(/\/exam\/jlpt\?level=4/);
 ok(true, "Mock Exam terbuka dengan level");
 if (SHOTS) {
   await page.goto(`${B}/course/jlpt?level=2`);

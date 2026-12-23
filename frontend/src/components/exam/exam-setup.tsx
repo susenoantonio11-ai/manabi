@@ -1,249 +1,69 @@
 "use client";
 
 /**
- * Persiapan ujian (/exam?tab=mock&type=jlpt|jft|class|quiz). Menggantikan form Mock Exam Center dan Exam Class lama dengan
- * semua pilihannya: level, bagian, waktu, sumber soal, folder, dokumen, audio, kesulitan, dan pemilihan adaptif.
+ * Persiapan simulasi JFT, Ujian Kelas, dan Kuis (/exam?tab=mock&type=jft|class|quiz): kategori, level, waktu, kesulitan,
+ * dan pemilihan adaptif. Simulasi JLPT punya halaman sendiri, lihat jlpt-setup.tsx (docs/76).
  */
 import Link from "next/link";
-import { ArrowRight, Clock, Loader2, Play, RotateCcw, Settings2, SlidersHorizontal, SquareCheckBig, TableProperties, TriangleAlert } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ArrowRight, Clock, Loader2, Play, RotateCcw, SlidersHorizontal, SquareCheckBig } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { AdminLink } from "@/components/questions/admin-link";
 import { Input } from "@/components/ui/input";
-import { NativeSelect } from "@/components/ui/native-select";
 import { Switch } from "@/components/ui/switch";
-import {
-  ALL_GROUPS, CATEGORIES, EXAM_TYPES, groupCategories, LEVELS, MAX_COUNT, MIN_MOCK_QUESTIONS, MOCK_GROUPS, mockPlan, SCALES, sessionHref,
-  type ExamType, type MockGroup, type Scale,
-} from "@/lib/exam-room";
+import { CATEGORIES, EXAM_TYPES, examSetupHref, LEVELS, MAX_COUNT, sessionHref, type ExamType } from "@/lib/exam-room";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { localizeTitle } from "@/lib/i18n/server-text";
 import { practiceStartHref } from "@/lib/practice-links";
 import type { Category } from "@/lib/schemas";
-import { CardTitle } from "./exam-dashboard";
-import { useAvailability, useExamSettings, useJftPool, useMockAvailability, useQuestionPool, useStartExam, type RoomData } from "./use-exam";
+import { CardTitle, ChooseExam } from "./exam-dashboard";
+import { useAvailability, useExamSettings, useJftPool, useQuestionPool, useStartExam, type RoomData } from "./use-exam";
 
 const k = (s: string) => s as I18nKey;
 const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
 export function ExamSetup({ type: asked, level, category, data }: { type: ExamType | null; level: number | null; category: Category | null; data: RoomData }) {
   const { t } = useI18n();
+  const router = useRouter();
   const [settings] = useExamSettings();
   const [picked, setPicked] = useState<ExamType | null>(asked);
   const type = picked ?? settings.type;
-  const open = data.sessions?.find((s) => s.status === "in_progress");
   return (
     <div className="exr-stack" data-testid="exam-setup">
-      {open && (
-        <p className="exr-notice" role="status" data-testid="exam-open">
-          <Clock aria-hidden />
-          <span>
-            <b>{t("mock.inProgressTitle")}.</b> {t("mock.inProgressBody", { title: localizeTitle(open.title), a: open.answered, b: open.total_questions })}
-          </span>
-          <Link href={sessionHref(open)} className="exr-more">
-            {t("mock.continue")} <ArrowRight aria-hidden />
-          </Link>
-        </p>
+      <OpenExam sessions={data.sessions} />
+      {type === "jlpt" ? (
+        <ChooseExam />
+      ) : (
+        <>
+          <Choices
+            label={t("examRoom.type")}
+            options={EXAM_TYPES}
+            value={type}
+            onPick={(x) => (x === "jlpt" ? router.push(examSetupHref(x)) : setPicked(x))}
+            text={(x) => t(k(`examRoom.types.${x}`))}
+            testId="setup-type"
+          />
+          <QuestionSetup key={type} type={type} level={level} category={category} />
+        </>
       )}
-      <Choices label={t("examRoom.type")} options={EXAM_TYPES} value={type} onPick={setPicked} text={(x) => t(k(`examRoom.types.${x}`))} testId="setup-type" />
-      {type === "jlpt" ? <MockSetup asked={level} /> : <QuestionSetup key={type} type={type} level={level} category={category} />}
     </div>
   );
 }
 
-// ------------------------------------------------------------------ simulasi JLPT
-
-type Source = "bank" | "auto" | "document";
-
-function MockSetup({ asked }: { asked: number | null }) {
-  const { t, locale } = useI18n();
-  const [settings] = useExamSettings();
-  const [pickedLevel, setPickedLevel] = useState(asked);
-  const level = pickedLevel ?? settings.level;
-  const [pickedScale, setScale] = useState<Scale | null>(null);
-  const scale = pickedScale ?? settings.scale;
-  const [groups, setGroups] = useState<MockGroup[]>(ALL_GROUPS);
-  const [customTime, setCustomTime] = useState(false);
-  const [minutes, setMinutes] = useState("");
-  const [source, setSource] = useState<Source>("bank");
-  const [folders, setFolders] = useState<string[]>([]);
-  const [doc, setDoc] = useState("");
-  const [audio, setAudio] = useState("");
-  const [pickedUnverified, setUnverified] = useState<boolean | null>(null);
-  const unverified = pickedUnverified ?? settings.unverified;
-  const [unleveled, setUnleveled] = useState(false);
-  const [pickedAi, setAi] = useState<boolean | null>(null);
-  const ai = pickedAi ?? settings.aiAnalysis;
-  const { busy, start } = useStartExam();
-
-  const scope = {
-    level,
-    source,
-    folder_ids: source === "bank" ? folders : [],
-    source_document_id: (source === "document" && doc) || null,
-    audio_folder_id: audio || null,
-    include_unverified_keys: unverified,
-    include_unleveled: unleveled,
-  };
-  const avail = useMockAvailability(scope);
-  const cats = groupCategories(groups);
-  const custom = customTime ? Number(minutes) : null;
-  const badTime = custom !== null && !(custom >= 5 && custom <= 300);
-  const plan = avail && mockPlan(avail, cats, scale, badTime ? null : custom);
-  const bp = avail?.blueprint;
-  const blocker = !groups.length
-    ? t("mock.needGroup")
-    : source === "document" && !doc
-      ? t("mock.needDoc")
-      : badTime
-        ? t("mock.customInvalid")
-        : plan && plan.total < MIN_MOCK_QUESTIONS
-          ? t("mock.needMin", { n: plan.total })
-          : null;
-
-  // Folder dan dokumen milik level lama tidak berlaku di level baru
-  const pickLevel = (l: number) => {
-    setPickedLevel(l);
-    setFolders([]);
-    setDoc("");
-  };
-
+/** Ujian yang belum selesai, dengan tombol untuk melanjutkan. */
+export function OpenExam({ sessions }: { sessions: RoomData["sessions"] }) {
+  const { t } = useI18n();
+  const open = sessions?.find((s) => s.status === "in_progress");
+  if (!open) return null;
   return (
-    <div className="exr-setup">
-      <section className="mcl-card exr-card" aria-labelledby="setup-title">
-        <CardTitle id="setup-title" icon={SlidersHorizontal} sub={t("mock.subtitle")}>
-          {t("examRoom.types.jlpt")}
-        </CardTitle>
-        <Row title={t("mock.step1")}>
-          <Choices label={t("mock.step1")} options={LEVELS} value={level} onPick={pickLevel} text={(l) => `N${l}`} testId="setup-level" />
-        </Row>
-        <Row title={t("mock.scaleLabel")}>
-          <Choices label={t("mock.scaleLabel")} options={Object.keys(SCALES) as Scale[]} value={scale} onPick={setScale} text={(s) => t("mock.scaleOption", { label: t(k(`mock.scale_${s}`)), pct: SCALES[s] * 100 })} testId="setup-scale" />
-        </Row>
-        <Row title={t("mock.fmtSub")}>
-          <div className="exr-checks">
-            {MOCK_GROUPS.map((g) => (
-              <label key={g.key}>
-                <input type="checkbox" checked={groups.includes(g.key)} onChange={() => setGroups(toggle(groups, g.key))} />
-                <b lang="ja">{g.ja}</b> {locale !== "ja" && t(k(`mock.group_${g.key}`))}
-              </label>
-            ))}
-          </div>
-        </Row>
-        <Row title={t("mock.timeSub")} note={t("mock.timerNote")}>
-          <div className="exr-checks">
-            <label>
-              <input type="radio" name="time" checked={!customTime} onChange={() => setCustomTime(false)} /> {t("mock.timeOfficial", { n: bp?.official_total_minutes ?? "…" })}
-            </label>
-            <label>
-              <input type="radio" name="time" checked={customTime} onChange={() => setCustomTime(true)} /> {t("mock.timeCustom")}
-              <Input type="number" min={5} max={300} value={minutes} disabled={!customTime} placeholder={t("mock.minutesPh")} aria-label={t("mock.customAria")} onChange={(e) => setMinutes(e.target.value)} className="h-8 w-24" />
-            </label>
-          </div>
-        </Row>
-        <SwitchRow checked={ai} onChange={setAi} title={t("mock.aiTitle")} note={t("mock.aiNote")} />
-        <details className="exr-more-options">
-          <summary>
-            <Settings2 aria-hidden /> {t("mock.advanced")}
-          </summary>
-          <Row title={t("mock.step2")} note={t(k(source === "auto" ? "mock.autoNote" : `mock.src_${source}_desc`), { n: level })}>
-            <Choices label={t("mock.step2")} options={["bank", "auto", "document"] as const} value={source} onPick={setSource} text={(s) => t(k(`mock.src_${s}`))} testId="setup-source" />
-          </Row>
-          {source === "bank" && avail && (
-            <Row title={t("mock.folderAria")} note={avail.folders.length ? t("mock.folderNote", { n: level }) : undefined}>
-              {avail.folders.length ? (
-                <div className="exr-choices">
-                  {avail.folders.map((f) => (
-                    <button key={f.id} type="button" aria-pressed={folders.includes(f.id)} onClick={() => setFolders(toggle(folders, f.id))}>
-                      {f.name} ({f.questions})
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <p className="mcl-note">
-                  {t("mock.noFolder", { n: level })} <AdminLink href="/resources/content-studio/files" className="underline">{t("mock.setFolderLevel")}</AdminLink>
-                </p>
-              )}
-            </Row>
-          )}
-          {source === "document" && avail && (
-            <Row title={t("mock.docLabel", { n: level })}>
-              <NativeSelect aria-label={t("mock.docLabel", { n: level })} value={doc} onChange={(e) => setDoc(e.target.value)}>
-                <option value="">{avail.documents.length ? t("mock.docPick") : t("mock.noDoc", { n: level })}</option>
-                {avail.documents.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.filename} · {t("mock.docQuestions", { n: d.questions })}
-                  </option>
-                ))}
-              </NativeSelect>
-            </Row>
-          )}
-          {groups.includes("choukai") && avail && (
-            <Row title={t("mock.audioSub")}>
-              <NativeSelect aria-label={t("mock.audioFolderAria")} value={audio} onChange={(e) => setAudio(e.target.value)}>
-                <option value="">{t("mock.audioLinked")}</option>
-                {avail.audio_folders.map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {t("mock.audioOption", { name: f.name, n: f.questions })}
-                  </option>
-                ))}
-              </NativeSelect>
-            </Row>
-          )}
-          <SwitchRow checked={unverified} onChange={setUnverified} title={t("mock.unverifiedTitle")} note={t("mock.unverifiedNote")} />
-          <SwitchRow checked={unleveled} onChange={setUnleveled} title={t("mock.unleveledTitle")} note={t("mock.unleveledNote")} />
-        </details>
-      </section>
-
-      <aside className="mcl-card exr-card exr-summary" aria-labelledby="format-title" data-testid="format-panel">
-        <CardTitle id="format-title" icon={TableProperties}>
-          {t("mock.fmtTitle", { n: level })}
-        </CardTitle>
-        {avail === null ? (
-          <p className="exr-empty">{t("practice.poolError")}</p>
-        ) : !plan || !bp ? (
-          <div className="exr-skel" aria-busy />
-        ) : (
-          <>
-            <table className="exr-table">
-              <thead>
-                <tr>
-                  <th>{t("mock.colSection")}</th>
-                  <th className="is-num">{t("mock.colQuestions")}</th>
-                  <th className="is-num">{t("mock.colTime")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {plan.rows.map((r) => (
-                  <tr key={r.key} className={r.on ? undefined : "is-off"}>
-                    <td lang="ja">{r.title}</td>
-                    <td className="is-num">{r.on ? `${r.got}/${r.target}` : "-"}</td>
-                    <td className="is-num is-nowrap">{r.got ? t("mock.minutes", { n: r.minutes }) : t("mock.minutesParen", { n: r.official })}</td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot>
-                <tr>
-                  <th>{t("mock.total")}</th>
-                  <th className="is-num">{plan.total}</th>
-                  <th className="is-num">{t("mock.minutes", { n: plan.minutes })}</th>
-                </tr>
-              </tfoot>
-            </table>
-            <p className="mcl-note">
-              {t("mock.passRule", { pass: bp.pass_total, max: bp.total_max, mins: bp.scoring_sections.map((s) => s.min).join("/"), names: bp.scoring_sections.map((s) => s.title.replace(/（.*）/, "")).join(", ") })}
-            </p>
-            {groups.includes("choukai") && avail.listening_without_audio > 0 && <Warn>{t("mock.warnNoAudio", { n: avail.listening_without_audio })}</Warn>}
-            {avail.unleveled > 0 && !unleveled && <Warn>{t("mock.warnUnleveled", { n: avail.unleveled })}</Warn>}
-          </>
-        )}
-        <StartButton
-          busy={busy}
-          disabled={!plan || !!blocker}
-          note={blocker ?? t("mock.estimateNote")}
-          onClick={() => start({ type: "jlpt", body: { ...scope, categories: cats, scale, custom_minutes: custom, ai_analysis: ai } })}
-        />
-      </aside>
-    </div>
+    <p className="exr-notice" role="status" data-testid="exam-open">
+      <Clock aria-hidden />
+      <span>
+        <b>{t("mock.inProgressTitle")}.</b> {t("mock.inProgressBody", { title: localizeTitle(open.title), a: open.answered, b: open.total_questions })}
+      </span>
+      <Link href={sessionHref(open)} className="exr-more">
+        {t("mock.continue")} <ArrowRight aria-hidden />
+      </Link>
+    </p>
   );
 }
 
@@ -436,14 +256,6 @@ export function SwitchRow({ checked, onChange, title, note }: { checked: boolean
         <small>{note}</small>
       </span>
     </label>
-  );
-}
-
-function Warn({ children }: { children: ReactNode }) {
-  return (
-    <p className="exr-warn">
-      <TriangleAlert aria-hidden /> {children}
-    </p>
   );
 }
 

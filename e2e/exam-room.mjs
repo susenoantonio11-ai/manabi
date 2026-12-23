@@ -41,10 +41,10 @@ for (const category of ["kanji", "vocabulary", "grammar", "reading"])
     await api("post", "/questions", { category, stem_ja: `問題${category}${i}（　　）です。`, options: [1, 2, 3, 4].map((j) => ({ text_ja: `選択${i}-${j}` })), correct_position: 1, difficulty: 3, folder_id: folder.id });
 
 // Halaman lama sudah tidak ada
-for (const [from, type] of [["/mock-exam", "jlpt"], ["/mock-exam?level=2", "jlpt"]]) {
+for (const [from, level] of [["/mock-exam", null], ["/mock-exam?level=2", "2"]]) {
   await page.goto(`${B}${from}`);
   const u = new URL(page.url());
-  ok(u.pathname === "/exam" && u.searchParams.get("type") === type, `${from} dialihkan ke ${u.pathname}${u.search}`);
+  ok(u.pathname === "/exam/jlpt" && u.searchParams.get("level") === level, `${from} dialihkan ke ${u.pathname}${u.search}`);
 }
 
 // Tata letak: bagian kanan sejajar, isi tidak sampai tepi, tanpa teks merah

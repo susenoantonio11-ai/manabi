@@ -5,9 +5,10 @@ from fastapi import APIRouter, Query, status
 from app.api.deps import CurrentUser, DbSession
 from app.models.enums import Category
 from app.schemas.practice import (
-    AnswerIn, AvailabilityOut, ClassHistoryOut, MarkIn, PracticeCountOut, MockAvailabilityOut, MockCreate, MockScope, PracticeCreate, SessionBrief,
-    SessionOut, TickIn, TimerOut,
+    AnswerIn, AvailabilityOut, ClassHistoryOut, MarkIn, PracticeCountOut, MockAvailabilityOut, MockBlueprintsOut, MockCreate, MockScope,
+    ParticipantsOut, PracticeCreate, QuestionReportIn, SessionBrief, SessionOut, TickIn, TimerOut,
 )
+from app.services import mock_blueprint, question_reports
 from app.services import mock_exam_service as mock
 from app.services import practice_service as svc
 
@@ -43,6 +44,13 @@ def create(body: PracticeCreate, user: CurrentUser, db: DbSession):
     return svc.session_out(db, user, s)
 
 
+@router.get("/mock/blueprints", response_model=MockBlueprintsOut)
+def mock_blueprints(user: CurrentUser):
+    """Struktur dan waktu kelima level, N1 sampai N5."""
+    return MockBlueprintsOut(version=mock_blueprint.BLUEPRINT_VERSION,
+                             levels=[mock_blueprint.blueprint(level) for level in sorted(mock_blueprint.TIMED)])
+
+
 @router.post("/mock/availability", response_model=MockAvailabilityOut)
 def mock_availability(body: MockScope, user: CurrentUser, db: DbSession):
     return mock.availability(db, user, body)
@@ -72,6 +80,17 @@ def next_section(sid: uuid.UUID, user: CurrentUser, db: DbSession):
     mock.next_section(db, user, s)
     db.commit()
     return svc.session_out(db, user, s)
+
+
+@router.get("/sessions/{sid}/participants", response_model=ParticipantsOut)
+def participants(sid: uuid.UUID, user: CurrentUser, db: DbSession):
+    return mock.participants(db, user, svc.own(db, user, sid))
+
+
+@router.post("/sessions/{sid}/report", status_code=status.HTTP_204_NO_CONTENT)
+def report_question(sid: uuid.UUID, body: QuestionReportIn, user: CurrentUser, db: DbSession):
+    question_reports.report(db, user, svc.own(db, user, sid), body)
+    db.commit()
 
 
 @router.post("/sessions/{sid}/analysis", response_model=SessionOut)

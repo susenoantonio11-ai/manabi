@@ -12,6 +12,9 @@ yang kemudian dibatasi oleh soal berkunci yang benar-benar tersedia.
 """
 from app.models.enums import Category
 
+# Versi struktur dan waktu ujian. Naikkan bila tabel di bawah berubah, sesi lama menyimpan versi yang dipakainya.
+BLUEPRINT_VERSION = "2022-12"
+
 K, V, G, R, L = Category.KANJI, Category.VOCABULARY, Category.GRAMMAR, Category.READING, Category.LISTENING
 CATEGORY_ORDER = [K, V, G, R, L]
 CATEGORY_LABEL = {K: "漢字", V: "語彙", G: "文法", R: "読解", L: "聴解"}

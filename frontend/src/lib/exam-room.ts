@@ -26,8 +26,9 @@ export const MIN_MOCK_QUESTIONS = 10;
 /** Batas jumlah soal per sesi dari API (PracticeCreate.count le=100). */
 export const MAX_COUNT = 100;
 
-/** Alamat persiapan ujian. Tanpa level = memakai level di Exam Settings. */
+/** Alamat persiapan ujian. Simulasi JLPT punya halaman sendiri (docs/76). Tanpa level = memakai level di Exam Settings. */
 export function examSetupHref(type: ExamType, opts: { level?: number | null; category?: string } = {}) {
+  if (type === "jlpt") return opts.level ? `/exam/jlpt?level=${opts.level}` : "/exam/jlpt";
   const p = new URLSearchParams({ tab: "mock", type });
   if (opts.level) p.set("level", String(opts.level));
   if (opts.category) p.set("category", opts.category);

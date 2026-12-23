@@ -196,7 +196,7 @@ function QuickExam({ access }: { access: Access }) {
 
 const TYPE_ICON: Record<ExamType, LucideIcon | null> = { jlpt: null, jft: UserRound, class: GraduationCap, quiz: Gamepad2 };
 
-function ChooseExam() {
+export function ChooseExam() {
   const { t } = useI18n();
   return (
     <section className="mcl-card exr-card" aria-labelledby="exr-choose">
