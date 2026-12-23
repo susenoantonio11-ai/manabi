@@ -38,7 +38,7 @@ for (const [size, viewport] of [["1440", { width: 1440, height: 900 }], ["390", 
 
   // Tiruan: suara, video dasar, harga, dan tahap di HeyGen
   const fake = { track: null, state: "idle", keyReady: false, sent: null };
-  const over = (d) => ({ ...d, status: fake.state === "idle" ? d.status : "processing", progress: 40, maker: { state: fake.state, written: true, error: null, track: fake.track } });
+  const over = (d) => ({ ...d, status: fake.state === "idle" ? d.status : "processing", progress: 40, maker: { state: fake.state, written: true, unsourced: false, error: null, track: fake.track } });
   const api = `${B}/api/v1/admin/explainer-videos`;
   await page.route(`${api}/*`, async (r) => {
     const last = new URL(r.request().url()).pathname.split("/").pop();

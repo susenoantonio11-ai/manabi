@@ -99,6 +99,9 @@ export function ExplainerStudio({ dest, explainKey, explainType }: { dest: Desti
   );
   useEffect(() => void refresh(), [refresh]);
 
+  // Materi yang masih kosong dilengkapi AI saat naskah ditulis, jadi kartunya dibaca ulang sesudahnya
+  const pending = items?.some((x) => x.status === "generating") ?? false;
+  const [filled, setFilled] = useState(0);
   useEffect(() => {
     if (!key) return;
     let alive = true;
@@ -108,10 +111,9 @@ export function ExplainerStudio({ dest, explainKey, explainType }: { dest: Desti
     return () => {
       alive = false;
     };
-  }, [key, material]);
+  }, [key, material, pending, filled]);
 
   // Selama AI menulis, status dibaca ulang dari backend (tanpa angka progres karangan)
-  const pending = items?.some((x) => x.status === "generating") ?? false;
   const currentId = current?.id;
   const currentPending = current?.status === "generating";
   useEffect(() => {
@@ -396,7 +398,7 @@ export function ExplainerStudio({ dest, explainKey, explainType }: { dest: Desti
       {current && (
         <Review key={`${current.id}-${current.status}`} x={current} tx={tx} busy={busy} onSave={(scenes, publish) => act("save", { scenes, publish })} onApprove={() => act("approve")} onReject={(note) => act("reject", { note })} onDelete={remove} />
       )}
-      <ExplainerVideoStudio ensure={() => ensure("exv")} onMaterial={showPattern} picker={picker("exv")} tx={tx} />
+      <ExplainerVideoStudio ensure={() => ensure("exv")} onMaterial={showPattern} onFilled={() => setFilled((n) => n + 1)} picker={picker("exv")} tx={tx} />
     </div>
   );
 }

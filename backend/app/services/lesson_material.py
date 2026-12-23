@@ -265,6 +265,14 @@ def suggest(db: Session, user: User, body: TopicSuggestIn) -> TopicDraftOut:
     return TopicDraftOut(**draft, items=items, ai_fields=[f for f, v in {**draft, "items": items}.items() if v])
 
 
+def take(t: LessonTopic, d: TopicDraftOut) -> None:
+    """Kolom yang masih kosong diisi draf AI, tulisan guru tidak diubah."""
+    taken = [f for f in LessonTopicDraft.model_fields if not getattr(t, f) and getattr(d, f)]
+    for f in taken:
+        setattr(t, f, [i.model_dump() for i in d.items] if f == "items" else getattr(d, f))
+    t.ai_fields = sorted({*t.ai_fields, *taken})
+
+
 # ------------------------------------------------------------------ siswa
 
 def lessons(db: Session, user: User, program: str | None, kinds: list[str]) -> list[LessonOut]:

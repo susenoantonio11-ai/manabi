@@ -36,6 +36,8 @@ GUIDE = {
     "vocabulary": "KOSAKATA 語彙. text_ja kosong. items berisi 6 sampai 8 kata sesuai judul, tiap ja berupa kata lalu contoh kalimatnya "
                   "dipisah tanda ：, artinya mengikuti urutan yang sama.",
     "kana": "HURUF DASAR ひらがな・カタカナ. text_ja kosong. items berisi huruf atau kata sederhana sesuai judul, artinya boleh memuat cara baca.",
+    "word": "KATA ATAU KANJI YANG SUDAH ADA. text_ja kosong. items berisi 3 kalimat contoh pendek yang memakai kata atau kanji di judul "
+            "dengan arti yang diberikan, lengkap dengan artinya.",
     "conversation": "PERCAKAPAN 会話. text_ja adalah dialog 8 sampai 12 giliran antara A dan B, tiap giliran diawali A： atau B：. items berisi "
                     "ungkapan penting dari dialog.",
 }

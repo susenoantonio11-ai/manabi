@@ -20,7 +20,7 @@ from app.models import (
     ReadingPassage, User, VocabExample, Vocabulary,
 )
 from app.models.content import question_grammar, question_vocabulary
-from app.models.enums import AnswerOrigin
+from app.models.enums import AnswerOrigin, VerificationStatus
 from app.schemas.explainer import MAX_SCENES, AdminItem, AdminOut, GenerateIn, Issue, MaterialIn, PlayerOut, SceneIn
 from app.services import audit, furigana, speech
 from app.services.explainer_frame import FIXED, body, fixed, framed
@@ -107,7 +107,7 @@ def _base(kind: str, title: str, level: str | None = None) -> dict:
 
 
 def _grammar(db: Session, user: User, gid: uuid.UUID) -> dict:
-    from app.services.grammar_service import get_visible
+    from app.services.grammar_service import get_visible, is_draft
     g: GrammarPattern = get_visible(db, user, gid)
     s = _base("grammar", g.pattern, f"N{g.jlpt_level}")
     s["reading"] = g.reading if g.reading and g.reading != g.pattern else None
@@ -122,6 +122,7 @@ def _grammar(db: Session, user: User, gid: uuid.UUID) -> dict:
     s["similar"] = [{"pattern": x["pattern"], "difference_id": x.get("difference_id") or ""}
                     for x in (g.similar or [])[:3] if x.get("pattern")]
     s["questions"] = _linked_questions(db, user, question_grammar, question_grammar.c.grammar_id == g.id)
+    s["ai_written"] = is_draft(g) and "ai_generated" in (g.field_origin or {}).values()
     return s
 
 
@@ -216,6 +217,7 @@ def _topic(db: Session, tid: uuid.UUID) -> dict:
     s["text"] = t.text_ja
     s["facts"] = [{"label": a, "text": b} for a, b in (("Terjemahan", t.translation_id), ("Translation", t.translation_en)) if b]
     s["examples"] = [{**i, "tokens": _tok(i["ja"])} for i in t.items]
+    s["ai_written"] = bool(t.ai_fields)
     return s
 
 
@@ -236,7 +238,8 @@ def _material(kind: str, m: MaterialIn | None) -> dict:
 
 
 def build_source(db: Session, user: User, key: str, material: MaterialIn | None = None, *, allow_empty: bool = False) -> dict:
-    """allow_empty: video HeyGen sudah membawa materinya sendiri, jadi pola tanpa isi tetap bisa dipakai."""
+    """allow_empty: materi yang baru berupa judul tetap bisa dipakai. Isinya datang dari video HeyGen, atau dilengkapi AI sebelum
+    naskahnya ditulis (lesson_fill.py). Soal dan bacaan tidak pernah boleh kosong."""
     kind, _, ref = key.partition(":")
     if kind == "grammar":
         s = _grammar(db, user, _uuid(ref))
@@ -254,17 +257,21 @@ def build_source(db: Session, user: User, key: str, material: MaterialIn | None 
         s = _topic(db, _uuid(ref))
     else:
         s = _material(kind, material)
-    if not (s["examples"] or s["questions"] or s["text"] or s["facts"] or (kind in ("grammar", "topic") and allow_empty) or (kind in ("grammar", "vocab") and any(s["meaning"].values()))):
+    if not (s["examples"] or s["questions"] or s["text"] or s["facts"] or (kind not in ("question", "choukai", "passage") and allow_empty) or (kind in ("grammar", "vocab") and any(s["meaning"].values()))):
         raise _err(409, "material_empty", "Materi ini belum punya contoh, soal, atau teks untuk dibahas")
     return s
 
 
+AI_WRITTEN = "Isi materi ini ditulis AI tanpa buku atau berkas sumber, jadi bisa keliru. Periksa arti, rumus, dan contohnya sebelum menyetujui."
+
+
 def source_warnings(s: dict) -> list[str]:
-    out = []
+    out = [AI_WRITTEN] if s.get("ai_written") else []
+    empty = "Isi materi ini masih kosong. AI mengisinya saat naskah ditulis. Pada video yang diunggah, isinya diambil dari ucapan video."
     if s["kind"] == "grammar" and not (s["meaning"]["id"] or s["examples"]):
-        return ["Materi pola ini masih kosong. Unggah video HeyGen supaya terisi dari ucapannya, atau isi sendiri lewat Ubah materi."]
+        return [empty]
     if s["kind"] in TOPIC_KINDS and not (s["text"] or s["examples"] or s["questions"] or any(s["meaning"].values())):
-        return ["Isi materi ini masih kosong. Video HeyGen tetap bisa diunggah karena materinya ada di video. Untuk naskah AI, isi dulu lewat Ubah isi materi."]
+        return [empty]
     if not s["questions"] and s["kind"] not in ("listening", "kana", "conversation"):
         out.append("Belum ada soal Question Bank yang berkunci untuk materi ini, jadi naskah hanya membahas materi.")
     if any(not q["answer_verified"] for q in s["questions"]):
@@ -415,7 +422,7 @@ def _expire(x: LessonExplainer) -> None:
 def generate(db: Session, user: User, body: GenerateIn) -> list[LessonExplainer]:
     from app.services.ai_service import ensure_ai
     ensure_ai(db, user)
-    source = {**build_source(db, user, body.key, body.material), "minutes": body.minutes, "request": body.request.strip()}
+    source = {**build_source(db, user, body.key, body.material, allow_empty=True), "minutes": body.minutes, "request": body.request.strip()}
     rows = []
     for mode in body.modes:
         for old in db.scalars(select(LessonExplainer).where(
@@ -468,12 +475,18 @@ def _archive_older(db: Session, x: LessonExplainer) -> None:
 def run_generation(ids: list[uuid.UUID], user_id: uuid.UUID) -> None:
     """Latar belakang (BackgroundTasks) dengan sesi sendiri. Satu panggilan AI per mode, berisi tiga bahasa."""
     from app.db.session import SessionLocal
+    from app.services import lesson_fill
+    filled = None  # materi yang dilengkapi AI dipakai bersama semua mode
     for eid in ids:
         with SessionLocal() as db:
             x, user = db.get(LessonExplainer, eid), db.get(User, user_id)
             if x is None or user is None or x.status != "generating":
                 continue
             try:
+                if lesson_fill.needed(x.source, x.target_key):
+                    filled = filled or lesson_fill.complete(db, user, x.target_key, x.source, x.source.get("request") or "")
+                    x.source, x.source_hash = {**x.source, **filled[0]}, _hash(filled[1])
+                    db.commit()
                 res, usage = _write(db, user, x)
                 x.scenes = clean_scenes([s.model_dump() for s in res.scenes[:MAX_SCENES]])
                 x.model = usage.model
@@ -558,6 +571,9 @@ def approve(db: Session, user: User, eid: uuid.UUID) -> LessonExplainer:
                                                         LessonExplainer.mode == x.mode, LessonExplainer.status == "approved")):
         old.status = "archived"
     db.flush()
+    from app.services import lesson_pattern
+    if (g := lesson_pattern.draft_of(db, x.target_key)) and g.meaning_id:  # polanya ikut terlihat siswa bersama naskahnya
+        g.verification_status = VerificationStatus.VERIFIED
     x.status, x.reviewed_by, x.reviewed_at, x.review_note = "approved", user.id, datetime.now(UTC), None
     audit.record(db, "explainer.approve", user.id, "lesson_explainer", str(x.id), meta={"key": x.target_key, "mode": x.mode})
     return x

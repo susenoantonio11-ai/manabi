@@ -20,7 +20,7 @@ from app.schemas.explainer import Issue, MaterialIn
 from app.schemas.explainer_video import DoneIn, FixIn, Match, ScriptIn, VideoAdminOut, VideoItem, VideoOut, VideoPatch
 from app.services import audit, board_material, board_points, gestures, lesson_pattern, media_service, speech, tts, video_board, video_maker
 from app.services.explainer_frame import CLOSING, FIXED, fixed, framed
-from app.services.explainer_service import MAX_SECONDS, _clean, _err, _hash, _keys_match, _stale, _tok, build_source
+from app.services.explainer_service import AI_WRITTEN, MAX_SECONDS, _clean, _err, _hash, _keys_match, _stale, _tok, build_source
 from app.services.storage import StorageError, get_storage, media_prefix, safe_name
 
 log = logging.getLogger("app.explainer_video")
@@ -584,6 +584,8 @@ def check(x: ExplainerVideo, match: list[Match] | None = None) -> list[Issue]:
         add("warn", None, "Salam penutup terdengar terulang atau tersendat. Versi perbaikannya dibuat otomatis dan muncul di daftar video, atau tekan Perbaiki salam penutup.")
     if board_material.reading(x):
         add("warn", None, "Berkas materi masih dibaca. Papan disusun ulang setelah selesai.")
+    if s.get("ai_written") and not x.board_material:
+        add("warn", None, AI_WRITTEN)
     add("warn", None, "Putar videonya sampai selesai sebelum menyetujui.")
     if not x.keyed:
         add("warn", None, "Latar video tidak polos, jadi tampil dalam bingkai. Untuk figur yang menyatu dengan papan, buat ulang dengan latar putih polos.")

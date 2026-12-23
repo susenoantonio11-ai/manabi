@@ -5697,7 +5697,8 @@
           "wait": "Dibuat di HeyGen",
           "fetch": "Mengambil hasil"
         },
-        "good": "Gestur terbaik terbaca pada {a} sampai {b}."
+        "good": "Gestur terbaik terbaca pada {a} sampai {b}.",
+        "unsourced": "Isi materi topik ini ditulis AI tanpa buku atau berkas sumber, jadi bisa keliru. Periksa arti, rumus, dan contohnya. Isinya bisa dibetulkan lewat Ubah materi di atas. Untuk hasil yang lebih pasti, lampirkan berkas materi."
       }
     },
     "program": "Program",
@@ -5705,7 +5706,7 @@
     "request": "Perintah tambahan untuk AI (opsional)",
     "requestPlaceholder": "Contoh: jelaskan dengan situasi meminta izin di tempat kerja, bandingkan bentuk sopan dan kasual.",
     "newPattern": {
-      "picked": "Pola terpilih dari daftar, materinya belum dibuat",
+      "picked": "Pola terpilih dari daftar, materinya diisi AI saat naskah ditulis",
       "row": "Baris {row}",
       "added": "Pola tambahan",
       "listHint": "{n} pola untuk level ini. Level adalah perkiraan dari beberapa rujukan, karena JLPT tidak menerbitkan daftar pola resmi sejak 2010.",
@@ -5714,7 +5715,7 @@
       "placeholder": "～てもいいですか",
       "request": "Perintah untuk AI (opsional)",
       "requestPlaceholder": "Contoh: buat contoh kalimat tentang meminta izin di kantor dan di kelas.",
-      "where": "Pola ini disimpan di program {program}, level N{n}.",
+      "where": "Tekan tombol pembuatan naskah di bawah, lalu AI mengisi materinya sekaligus. Pola disimpan di program {program}, level N{n}. Isian di bawah ini opsional.",
       "ai": "Isi materi dengan AI",
       "writing": "AI sedang menulis…",
       "manual": "Isi sendiri",
@@ -5741,9 +5742,9 @@
       "cancel": "Batal",
       "needMeaning": "Isi arti pola dalam bahasa Indonesia dulu, atau tekan Isi yang kosong dengan AI. Setelah itu tekan tombolnya lagi.",
       "complete": "Isi yang kosong dengan AI",
-      "savedEmpty": "Pola {p} tersimpan dan sudah dipilih. Materinya akan diisi dari ucapan video.",
-      "whereVideo": "Cukup sampai di sini. Pilih berkas videonya, lalu tekan Unggah video. Pola disimpan di program {program}, level N{n}, dan materinya diisi otomatis dari ucapan video. Isian lain di bawah ini opsional.",
-      "checkVideo": "Semua kolom ini opsional. Yang kosong diisi otomatis dari ucapan video."
+      "savedEmpty": "Pola {p} tersimpan dan sudah dipilih. Materinya diisi AI saat naskah ditulis, atau dari ucapan video yang diunggah.",
+      "whereVideo": "Cukup sampai di sini. Isian lain di bawah ini opsional. Pola disimpan di program {program}, level N{n}. Materinya diisi AI saat naskah ditulis, atau dari ucapan video bila Anda mengunggah video.",
+      "checkVideo": "Semua kolom ini opsional. Yang kosong diisi AI saat naskah ditulis, atau dari ucapan video yang diunggah."
     },
     "pickFirst": "Pilih materinya dulu, atau tulis materi barunya.",
     "material": {
@@ -5797,7 +5798,7 @@
       "none": "Belum ada materi di sini",
       "current": "Materi yang sedang dibuka",
       "noLevel": "level belum diisi",
-      "inVideo": "isinya di video",
+      "inVideo": "belum ada isinya",
       "limited": "Menampilkan {n} dari {t}. Pakai kolom cari untuk menemukan yang lain.",
       "count": "{n} materi siap dipilih.",
       "lengthNote": "Jenis bacaan diperkirakan dari panjang teks.",
@@ -5817,15 +5818,15 @@
         "conversation": "病院の受付で"
       },
       "requestPlaceholder": "Contoh: pakai kata sehari-hari dan latar tempat kerja di Jepang.",
-      "where": "Materi disimpan di program, level, dan jenis yang dipilih di atas.",
-      "whereVideo": "Cukup sampai di sini. Pilih berkas videonya, lalu tekan Unggah video. Isian lain di bawah ini opsional.",
+      "where": "Tekan tombol pembuatan naskah di bawah, lalu AI mengisi materinya sekaligus. Materi disimpan di program, level, dan jenis yang dipilih di atas. Isian di bawah ini opsional.",
+      "whereVideo": "Cukup sampai di sini. Isian lain di bawah ini opsional. Materinya diisi AI saat naskah ditulis, atau dari ucapan video bila Anda mengunggah video.",
       "exists": "{t} sudah ada, jadi langsung dipilih.",
       "saved": "{t} tersimpan dan sudah dipilih. Siswa melihatnya setelah naskah atau videonya disetujui.",
-      "savedEmpty": "{t} tersimpan dan sudah dipilih. Isinya ada di video.",
+      "savedEmpty": "{t} tersimpan dan sudah dipilih. Isinya dilengkapi AI saat naskah ditulis, atau ada di video yang diunggah.",
       "edit": "Ubah materi ini",
       "check": "Isi teks atau daftarnya. Kolom lain boleh kosong.",
       "checkAi": "Materi ini ditulis AI. Periksa isi dan artinya sebelum disimpan.",
-      "checkVideo": "Semua kolom ini opsional.",
+      "checkVideo": "Semua kolom ini opsional. Yang kosong diisi AI saat naskah ditulis, atau dari ucapan video yang diunggah.",
       "fields": {
         "text_ja": "Teks bahasa Jepang",
         "meaning_id": "Ringkasan (Indonesia)",

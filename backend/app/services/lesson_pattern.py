@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from app.models import ExplainerVideo, GrammarPattern, GrammarUserState, LessonExplainer, User
 from app.models.enums import ContentOrigin, GrammarLevelSource, VerificationStatus
 from app.schemas.explainer import PatternChoice, PatternIn, PatternOut, PatternSuggestIn
-from app.schemas.grammar import AssistIn, AssistOut
+from app.schemas.grammar import AssistIn, AssistOut, GrammarDraft
 from app.services import audit, grammar_catalog
 from app.services import grammar_service as gs
 from app.services.explainer_service import _err
@@ -103,7 +103,12 @@ def fill(db: Session, user: User, g: GrammarPattern, heard: str, material: str =
     """Isi kolom yang kosong dari ucapan video. Tulisan guru tidak diubah. Tetap draf sampai admin menyetujui videonya."""
     source = f"{material[:4000]}\n\n[ucapan video]\n{heard}" if material else heard
     out = gs.assist(db, user, AssistIn(pattern=g.pattern, request=FROM_VIDEO + (FROM_FILE if material else "")), heard=source[:8000])
-    d, taken = out.draft, []
+    take(g, out.draft)
+
+
+def take(g: GrammarPattern, d: GrammarDraft) -> None:
+    """Kolom yang masih kosong diisi draf AI, tulisan guru tidak diubah."""
+    taken = []
     for f in gs.DRAFT_TEXT_FIELDS:
         if not getattr(g, f, None) and getattr(d, f, None):
             setattr(g, f, getattr(d, f))
