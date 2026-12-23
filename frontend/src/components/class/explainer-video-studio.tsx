@@ -187,11 +187,11 @@ export function ExplainerVideoStudio({ ensure, picker, onMaterial, onFilled, tx 
       return { tone: "ok", text: vx("make.written") };
     });
   /** Simpan naskah yang tampil, lalu buat suaranya. */
-  const makeVoice = (parts: ScriptPart[]) =>
+  const makeVoice = (parts: ScriptPart[], voice: string | null) =>
     run("voice", async () => {
       if (!current) return null;
       await api(`/admin/explainer-videos/${current.id}/script`, explainerVideoAdminSchema, { method: "PUT", body: { parts } });
-      setCurrent(await api(`/admin/explainer-videos/${current.id}/track`, explainerVideoAdminSchema, { method: "POST" }));
+      setCurrent(await api(`/admin/explainer-videos/${current.id}/track`, explainerVideoAdminSchema, { method: "POST", body: { voice } }));
       return null;
     });
   const makeVideo = (body: { base_id: string; start: number; end: number; mode: MakeMode; track: string }) =>
@@ -505,7 +505,7 @@ function PartFields<P extends Omit<ScriptPart, "text">>({ part: p, n, source, tx
 }
 
 /** Satu naskah per bagian. Teks ini dibacakan avatar di HeyGen dan ditulis di papan, jadi keduanya selalu sama. */
-function ScriptEditor({ x, tx, vx, busy, onSave, onDelete, choice, onChoice, onVoice, onMake }: { x: ExplainerVideoAdmin; tx: Tx; vx: Tx; busy: string | null; onSave: (parts: ScriptPart[], copy: boolean) => void; onDelete: () => void; choice: MakeChoice; onChoice: (c: Partial<MakeChoice>) => void; onVoice: (parts: ScriptPart[]) => void; onMake: (body: { base_id: string; start: number; end: number; mode: MakeMode; track: string }) => void }) {
+function ScriptEditor({ x, tx, vx, busy, onSave, onDelete, choice, onChoice, onVoice, onMake }: { x: ExplainerVideoAdmin; tx: Tx; vx: Tx; busy: string | null; onSave: (parts: ScriptPart[], copy: boolean) => void; onDelete: () => void; choice: MakeChoice; onChoice: (c: Partial<MakeChoice>) => void; onVoice: (parts: ScriptPart[], voice: string | null) => void; onMake: (body: { base_id: string; start: number; end: number; mode: MakeMode; track: string }) => void }) {
   const [parts, setParts] = useState(x.script);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const patch = (i: number, p: Partial<ScriptPart>) => setParts((s) => s.map((y, j) => (j === i ? { ...y, ...p } : y)));
@@ -564,7 +564,7 @@ function ScriptEditor({ x, tx, vx, busy, onSave, onDelete, choice, onChoice, onV
           <Trash2 className="size-4" aria-hidden /> {confirmDelete ? tx("deleteSure") : tx("delete")}
         </button>
       </div>
-      <VideoMaker x={x} changed={JSON.stringify(parts) !== JSON.stringify(x.script)} blocked={empty > 0} busy={busy} choice={choice} onChoice={onChoice} onVoice={() => onVoice(parts)} onMake={onMake} vx={vx} />
+      <VideoMaker x={x} changed={JSON.stringify(parts) !== JSON.stringify(x.script)} blocked={empty > 0} busy={busy} choice={choice} onChoice={onChoice} chars={parts.reduce((n, p) => n + p.text.length, 0)} onVoice={(voice) => onVoice(parts, voice)} onMake={onMake} vx={vx} />
     </section>
   );
 }

@@ -42,13 +42,14 @@ for (const [size, viewport] of [["1440", { width: 1440, height: 900 }], ["390", 
   const api = `${B}/api/v1/admin/explainer-videos`;
   await page.route(`${api}/*`, async (r) => {
     const last = new URL(r.request().url()).pathname.split("/").pop();
+    if (last === "voices") return r.fulfill({ json: { items: [{ id: "klon-1", name: "Suara klon saya", preview: `${B}/__voice.mp3` }], char_price: 0.000015, note: null } });
     if (last === "bases") return r.fulfill({ json: [{ id: "00000000-0000-4000-8000-000000000001", title: "～にほかならない", lang: "ja", duration: 60, status: "approved", url: `${B}/__clip.mp4`, good: [12, 48.5] }, { id: "00000000-0000-4000-8000-000000000002", title: "～てもいいですか", lang: "id", duration: 60, status: "approved", url: `${B}/__clip.mp4`, good: null }] });
     if (r.request().method() !== "GET" || last === "draft") return r.continue();
     const res = await r.fetch();
     return r.fulfill({ response: res, json: over(await res.json()) });
   });
   const detail = async (url) => over(await (await page.request.get(url.replace(/\/(track|make)$/, ""))).json());
-  await page.route(`${api}/*/track`, async (r) => { fake.track = { id: "suara-1", state: "making", done: 2, total: 9, seconds: null, error: null }; await r.fulfill({ json: await detail(r.request().url()) }); });
+  await page.route(`${api}/*/track`, async (r) => { fake.track = { id: "suara-1", state: "making", done: 2, total: 9, seconds: null, error: null, voice: r.request().postDataJSON().voice }; await r.fulfill({ json: await detail(r.request().url()) }); });
   await page.route(`${api}/*/track-url`, (r) => r.fulfill({ json: { url: `${B}/__voice.mp3`, expires_in: 3600 } }));
   await page.route(`${api}/*/price?*`, (r) => { const m = new URL(r.request().url()).searchParams.get("mode"); return r.fulfill({ json: { mode: m, seconds: 74, cost: m === "speed" ? 1.04 : 2.15, unit: "usd", official: true, balance: fake.keyReady ? "$5.00" : null, key_ready: fake.keyReady, note: null } }); });
   await page.route(`${api}/*/make`, async (r) => { fake.sent = r.request().postDataJSON(); fake.state = "wait"; await r.fulfill({ json: await detail(r.request().url()) }); });
@@ -72,9 +73,11 @@ for (const [size, viewport] of [["1440", { width: 1440, height: 900 }], ["390", 
   ok(await at("exm-make").isDisabled() && (await at("exm-why").innerText()).includes("suara"), `${size}: Buat video menunggu suara, alasannya tertulis`);
   await shot("2-naskah", "[data-testid=exv-script]");
 
+  ok(await at("exm-voice-own").locator("input").isChecked() && (await at("exm-voice-cost").innerText()).includes("$"), `${size}: suara sendiri di HeyGen dipilih lebih dulu, biayanya terlihat`);
+  await shot("2b-pilih-suara", "[data-testid=exm]");
   await at("exm-voice-make").click();
   await page.getByText("2 dari 9").waitFor();
-  fake.track = { id: "suara-1", state: "ready", done: 9, total: 9, seconds: 74, error: null };
+  fake.track = { id: "suara-1", state: "ready", done: 9, total: 9, seconds: 74, error: null, voice: fake.track?.voice ?? null };
   await at("exm-audio").waitFor({ timeout: 15000 });
   await page.waitForFunction(() => document.querySelector("[data-testid=exm-why]")?.textContent.includes("Kunci API"));
   ok(await at("exm-make").isDisabled(), `${size}: tanpa kunci HeyGen tidak bisa membuat, ada tautan ke Settings`);

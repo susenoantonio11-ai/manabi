@@ -126,6 +126,23 @@ class TrackOut(BaseModel):
     total: int
     seconds: float | None
     error: str | None
+    voice: str | None
+
+
+class TrackIn(BaseModel):
+    voice: str | None = Field(default=None, min_length=1, max_length=128, description="Voice ID dari My Voices HeyGen, kosong = suara MANABI")
+
+
+class VoiceOut(BaseModel):
+    id: str
+    name: str
+    preview: str | None
+
+
+class VoicesOut(BaseModel):
+    items: list[VoiceOut]
+    char_price: float = Field(default=0, description="Perkiraan dolar per huruf")
+    note: str | None = Field(description="Alasan suara HeyGen tidak tersedia")
 
 
 class MakerOut(BaseModel):

@@ -5651,7 +5651,7 @@
         "stillReading": "The server is still reading the material file. Wait a moment, then press Write the script with AI again.",
         "title": "Create a video from this script",
         "voiceTitle": "Sensei's voice",
-        "voiceHint": "This uses the MANABI voice and no HeyGen balance, so misreadings can be fixed in the script first. It sounds different from the HeyGen avatar voice.",
+        "voiceHint": "Listen to the whole voice first. Fix misreadings in the script, then make the voice again.",
         "voiceMake": "Save and create voice",
         "voiceMaking": "Creating the voice, {a} of {b} pieces",
         "voiceReady": "Voice ready, {t}",
@@ -5698,7 +5698,12 @@
           "fetch": "Collecting the result"
         },
         "good": "Best gestures detected from {a} to {b}.",
-        "unsourced": "AI wrote the material for this topic without a book or source file, so it may contain mistakes. Check the meaning, form and examples. You can correct them with Edit material above. For a more reliable result, attach a material file."
+        "unsourced": "AI wrote the material for this topic without a book or source file, so it may contain mistakes. Check the meaning, form and examples. You can correct them with Edit material above. For a more reliable result, attach a material file.",
+        "voiceOwn": "My HeyGen voice",
+        "voiceManabi": "MANABI voice",
+        "voiceManabiNote": "Machine voice on the MANABI server, no HeyGen balance used. It sounds different from the avatar's voice.",
+        "voiceSample": "Voice sample",
+        "voiceCost": "Making this voice uses your HeyGen balance, about {n} for {c} characters. HeyGen does not give an exact figure. Unchanged parts are not charged again."
       }
     },
     "program": "Program",

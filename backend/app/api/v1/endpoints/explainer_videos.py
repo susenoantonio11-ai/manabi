@@ -16,7 +16,7 @@ from app.core.rate_limit import limiter
 from app.models.enums import UserRole
 from app.schemas.explainer import KEY_RE, MaterialIn
 from app.schemas.explainer_video import (
-    BaseOut, BoardMaterialIn, DoneIn, DraftIn, FailedIn, FixIn, GesturesDoneIn, Lang, MakeIn, MakeMode, PriceOut, ProgressIn, RunIn, ScriptIn, VideoAdminOut, VideoIn, VideoItem, VideoOut, VideoPatch, VideoUrl, VoiceIn, WriteIn,
+    BaseOut, BoardMaterialIn, DoneIn, DraftIn, FailedIn, FixIn, GesturesDoneIn, Lang, MakeIn, MakeMode, PriceOut, ProgressIn, RunIn, ScriptIn, TrackIn, VideoAdminOut, VideoIn, VideoItem, VideoOut, VideoPatch, VideoUrl, VoiceIn, VoicesOut, WriteIn,
 )
 from app.services import board_material as board
 from app.services import board_points
@@ -88,6 +88,12 @@ def save_script(vid: uuid.UUID, body: ScriptIn, admin: AdminUser, db: DbSession)
 
 # Membuat video dari MANABI lewat HeyGen (docs/82)
 
+@admin_router.get("/voices", response_model=VoicesOut)
+def list_voices(admin: AdminUser):
+    """Suara klon di akun HeyGen. Tidak memakai saldo."""
+    return video_maker.voices()
+
+
 @admin_router.get("/bases", response_model=list[BaseOut])
 def list_bases(admin: AdminUser, db: DbSession):
     """Video HeyGen asli yang gerakannya bisa dipakai lagi."""
@@ -127,9 +133,9 @@ def write_script(request: Request, vid: uuid.UUID, body: WriteIn, admin: AdminUs
 
 @admin_router.post("/{vid}/track", response_model=VideoAdminOut, status_code=status.HTTP_202_ACCEPTED)
 @limiter.limit("20/minute")
-def make_track(request: Request, vid: uuid.UUID, background: BackgroundTasks, admin: AdminUser, db: DbSession):
-    """Buat suara seluruh naskah di server MANABI. Belum memakai saldo HeyGen."""
-    x = video_maker.start_track(db, admin, vid)
+def make_track(request: Request, vid: uuid.UUID, body: TrackIn, background: BackgroundTasks, admin: AdminUser, db: DbSession):
+    """Buat suara seluruh naskah. Suara klon HeyGen memakai sedikit saldo, suara MANABI tidak."""
+    x = video_maker.start_track(db, admin, vid, body.voice)
     background.add_task(video_maker.make_track, vid)
     return svc.admin_out(db, admin, x)
 

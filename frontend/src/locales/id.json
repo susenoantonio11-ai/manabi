@@ -5651,7 +5651,7 @@
         "stillReading": "Berkas materi masih dibaca di server. Tunggu sebentar, lalu tekan Tulis naskah dengan AI lagi.",
         "title": "Buat video dari naskah ini",
         "voiceTitle": "Suara Sensei",
-        "voiceHint": "Memakai suara MANABI dan tidak memakai saldo HeyGen, jadi salah baca bisa dibetulkan dulu di naskah. Warna suaranya berbeda dari suara avatar HeyGen.",
+        "voiceHint": "Dengarkan dulu suaranya sampai selesai. Salah baca bisa dibetulkan di naskah, lalu suaranya dibuat lagi.",
         "voiceMake": "Simpan dan buat suara",
         "voiceMaking": "Membuat suara, {a} dari {b} potongan",
         "voiceReady": "Suara siap, {t}",
@@ -5698,7 +5698,12 @@
           "fetch": "Mengambil hasil"
         },
         "good": "Gestur terbaik terbaca pada {a} sampai {b}.",
-        "unsourced": "Isi materi topik ini ditulis AI tanpa buku atau berkas sumber, jadi bisa keliru. Periksa arti, rumus, dan contohnya. Isinya bisa dibetulkan lewat Ubah materi di atas. Untuk hasil yang lebih pasti, lampirkan berkas materi."
+        "unsourced": "Isi materi topik ini ditulis AI tanpa buku atau berkas sumber, jadi bisa keliru. Periksa arti, rumus, dan contohnya. Isinya bisa dibetulkan lewat Ubah materi di atas. Untuk hasil yang lebih pasti, lampirkan berkas materi.",
+        "voiceOwn": "Suara saya di HeyGen",
+        "voiceManabi": "Suara MANABI",
+        "voiceManabiNote": "Suara mesin di server MANABI, tanpa saldo HeyGen. Warna suaranya berbeda dari suara avatar.",
+        "voiceSample": "Contoh suara",
+        "voiceCost": "Membuat suara ini memakai saldo HeyGen, kira-kira {n} untuk {c} huruf. HeyGen tidak memberi angka pastinya. Bagian yang tidak berubah tidak dibayar lagi."
       }
     },
     "program": "Program",

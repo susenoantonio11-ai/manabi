@@ -8,13 +8,13 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, AudioLines, CheckCircle2, Clapperboard, Loader2, Video } from "lucide-react";
 import { api } from "@/lib/api";
-import { MIN_BASE, motionBasesSchema, trackUrl, videoPriceSchema, timeText, parseTime, type ExplainerVideoAdmin, type MakeChoice, type MakeMode, type MotionBase, type VideoPrice } from "@/lib/explainer-videos";
+import { MIN_BASE, makerVoicesSchema, motionBasesSchema, trackUrl, videoPriceSchema, timeText, parseTime, type ExplainerVideoAdmin, type MakeChoice, type MakeMode, type MakerVoices, type MotionBase, type VideoPrice } from "@/lib/explainer-videos";
 
 type Tx = (key: string, vars?: Record<string, string | number>) => string;
 const MODES: MakeMode[] = ["speed", "precision"];
 const msg = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
 
-export function VideoMaker({ x, changed, blocked, busy, choice, onChoice, onVoice, onMake, vx }: {
+export function VideoMaker({ x, changed, blocked, busy, choice, onChoice, chars, onVoice, onMake, vx }: {
   x: ExplainerVideoAdmin;
   /** Naskah di layar belum tersimpan, jadi suaranya belum sesuai. */
   changed: boolean;
@@ -23,12 +23,27 @@ export function VideoMaker({ x, changed, blocked, busy, choice, onChoice, onVoic
   busy: string | null;
   choice: MakeChoice;
   onChoice: (c: Partial<MakeChoice>) => void;
-  onVoice: () => void;
+  /** Panjang naskah, untuk perkiraan biaya suara. */
+  chars: number;
+  onVoice: (voice: string | null) => void;
   onMake: (body: { base_id: string; start: number; end: number; mode: MakeMode; track: string }) => void;
   vx: Tx;
 }) {
   const mx = (key: string, vars?: Record<string, string | number>) => vx(`make.${key}`, vars);
-  const track = changed ? null : (x.maker?.track ?? null);
+  const [voices, setVoices] = useState<MakerVoices | null>(null);
+  useEffect(() => {
+    let alive = true;
+    api("/admin/explainer-videos/voices", makerVoicesSchema)
+      .then((d) => alive && setVoices(d))
+      .catch((e) => alive && setVoices({ items: [], char_price: 0, note: msg(e, "error") }));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  // Suara sendiri di HeyGen didahulukan, supaya sama dengan video HeyGen yang lama
+  const voice = choice.voice !== undefined ? choice.voice : (voices?.items[0]?.id ?? null);
+  const made = x.maker?.track ?? null;
+  const track = !changed && voices && made?.voice === voice ? made : null;
   const ready = track?.state === "ready" ? track.id : null;
   const making = track?.state === "making";
 
@@ -89,6 +104,24 @@ export function VideoMaker({ x, changed, blocked, busy, choice, onChoice, onVoic
           <span className="exv-no">1</span> {mx("voiceTitle")}
         </h5>
         <p className="mam-hint">{mx("voiceHint")}</p>
+        {!voices ? (
+          <p className="mam-note">{vx("waiting")}</p>
+        ) : (
+          <div className="exm-bases" role="radiogroup" aria-label={mx("voiceTitle")}>
+            {[...voices.items, { id: null, name: mx("voiceManabiNote"), preview: null }].map((v) => (
+              <div key={v.id ?? "manabi"} className={`exm-base${v.id === voice ? " is-active" : ""}`} data-testid={v.id ? "exm-voice-own" : "exm-voice-manabi"}>
+                <label className="exm-pick">
+                  <input type="radio" name="exm-voice" checked={v.id === voice} disabled={!!busy || made?.state === "making"} onChange={() => onChoice({ voice: v.id })} />
+                  <b>{v.id ? mx("voiceOwn") : mx("voiceManabi")}</b>
+                </label>
+                <p className="mam-hint">{v.name}</p>
+                {v.preview && <audio controls preload="none" src={v.preview} aria-label={mx("voiceSample")} />}
+              </div>
+            ))}
+          </div>
+        )}
+        {voices?.note && <p className="mam-hint is-warn" data-testid="exm-voice-note">{voices.note}</p>}
+        {voice && !ready && <p className="mam-hint" data-testid="exm-voice-cost">{mx("voiceCost", { n: `$${Math.max(0.01, chars * (voices?.char_price ?? 0)).toFixed(2)}`, c: chars })}</p>}
         {audio && ready === audio.id && !audio.url && <p className="mam-error" role="alert">{mx("voiceMissing")}</p>}
         {audio?.url && ready === audio.id && <audio controls preload="metadata" src={audio.url} aria-label={mx("voiceTitle")} data-testid="exm-audio" />}
         {making && (
@@ -99,7 +132,7 @@ export function VideoMaker({ x, changed, blocked, busy, choice, onChoice, onVoic
         {track?.state === "failed" && <p className="mam-error" role="alert">{track.error}</p>}
         {!track && x.maker?.written && changed && <p className="mam-hint">{mx("voiceChanged")}</p>}
         <div className="exs-actions">
-          <button type="button" className={ready ? "mam-btn" : "dk-btn"} onClick={onVoice} disabled={!!busy || blocked || making || !!ready} data-testid="exm-voice-make">
+          <button type="button" className={ready ? "mam-btn" : "dk-btn"} onClick={() => onVoice(voice)} disabled={!!busy || blocked || !voices || made?.state === "making" || !!ready} data-testid="exm-voice-make">
             {busy === "voice" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : ready ? <CheckCircle2 className="size-4" aria-hidden /> : <AudioLines className="size-4" aria-hidden />} {ready ? mx("voiceReady", { t: timeText(track?.seconds ?? 0) }) : mx("voiceMake")}
           </button>
         </div>

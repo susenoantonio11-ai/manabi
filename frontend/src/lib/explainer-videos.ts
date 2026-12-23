@@ -70,15 +70,17 @@ const makerSchema = z.object({
   unsourced: z.boolean(),
   /** Alasan percobaan terakhir kembali menjadi naskah. */
   error: z.string().nullable(),
-  track: z.object({ id: z.string(), state: z.enum(["making", "ready", "failed"]), done: z.number(), total: z.number(), seconds: z.number().nullable(), error: z.string().nullable() }).nullable(),
+  track: z.object({ id: z.string(), state: z.enum(["making", "ready", "failed"]), done: z.number(), total: z.number(), seconds: z.number().nullable(), error: z.string().nullable(), /** Voice ID di HeyGen, kosong = suara MANABI. */ voice: z.string().nullable() }).nullable(),
 });
+export const makerVoicesSchema = z.object({ items: z.array(z.object({ id: z.string(), name: z.string(), preview: z.string().nullable() })), char_price: z.number(), note: z.string().nullable() });
+export type MakerVoices = z.infer<typeof makerVoicesSchema>;
 export const motionBasesSchema = z.array(z.object({ id: z.string(), title: z.string(), lang, duration: z.number(), status, url: z.string(), good: z.tuple([z.number(), z.number()]).nullable() }));
 export const videoPriceSchema = z.object({ mode, seconds: z.number(), cost: z.number(), unit: z.string(), official: z.boolean(), balance: z.string().nullable(), key_ready: z.boolean(), note: z.string().nullable() });
 export type MakeMode = z.infer<typeof mode>;
 export type MotionBase = z.infer<typeof motionBasesSchema>[number];
 export type VideoPrice = z.infer<typeof videoPriceSchema>;
 /** Pilihan gerakan dan mutu, tetap tersimpan selama halaman terbuka walau naskahnya disimpan ulang. */
-export type MakeChoice = { base: string | null; range: { id: string; start: number; end: number } | null; mode: MakeMode };
+export type MakeChoice = { base: string | null; range: { id: string; start: number; end: number } | null; mode: MakeMode; /** undefined = belum dipilih, null = suara MANABI. */ voice?: string | null };
 /** Sama dengan MIN_BASE di services/video_maker.py. */
 export const MIN_BASE = 5;
 export const explainerVideoAdminSchema = explainerVideoSchema.extend({
