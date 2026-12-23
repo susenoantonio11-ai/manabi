@@ -122,7 +122,7 @@ class FakeHeyGen:
         if name == "POST /v3/videos" and json.loads(body)["type"] == "studio":
             d = json.loads(body)
             one, = d["scenes"]
-            assert set(one) == {"type", "source", "script", "voice_id", "voice_settings"} and one["type"] == "image" and one["voice_id"] == VOICE
+            assert set(one) == {"type", "source", "script", "voice_id", "voice_settings"} and one["type"] == "image" and one["source"]["type"] == "asset_id" and one["source"]["asset_id"] in self.assets and one["voice_id"] == VOICE
             assert one["voice_settings"]["engine_settings"] in [{"engine_type": "elevenlabs", "model": "eleven_v4", "stability": n} for n in (0.5, 0.3)]
             self.same.append(one["script"])
             self.stability.append(one["voice_settings"]["engine_settings"]["stability"])

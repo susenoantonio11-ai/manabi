@@ -6,13 +6,13 @@ header ke api.heygen.com. Pesan error tidak pernah memuat kunci.
 
 Setiap kiriman yang memakai saldo membawa Idempotency-Key, jadi kiriman yang diulang karena jaringan putus tidak ditagih
 dua kali (HeyGen mengingatnya 24 jam)."""
-import base64
 import io
 import logging
 import tempfile
+import threading
 import time
+import uuid
 from dataclasses import dataclass
-from functools import cache
 from pathlib import Path
 
 import httpx
@@ -173,18 +173,33 @@ def speak(voice: str, text: str, lang: str | None, engine: str) -> bytes:
 def speak_video(voice: str, text: str, idem: str, lively: bool = False) -> str:
     """Ucapan dengan mesin dan setelan yang sama dengan video HeyGen milik user (ELEVEN). API suara HeyGen tidak menyediakan mesin ini,
     jadi yang dibuat adalah video satu gambar polos tanpa avatar, lalu diambil suaranya."""
-    return _call("POST", "/v3/videos", idem=idem, timeout=60, json={
-        "type": "studio", "title": "Suara MANABI", "resolution": "720p", "aspect_ratio": "16:9",
-        "scenes": [{"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": _blank()}, "script": text, "voice_id": voice,
-                    "voice_settings": {"speed": 1, "engine_settings": ELEVEN_LIVELY if lively else ELEVEN}}]})["video_id"]
+    global _plain
+    image = _blank()
+    try:
+        return _call("POST", "/v3/videos", idem=idem, timeout=60, json={
+            "type": "studio", "title": "Suara MANABI", "resolution": "720p", "aspect_ratio": "16:9",
+            "scenes": [{"type": "image", "source": {"type": "asset_id", "asset_id": image}, "script": text, "voice_id": voice,
+                        "voice_settings": {"speed": 1, "engine_settings": ELEVEN_LIVELY if lively else ELEVEN}}]})["video_id"]
+    except HeyGenError as e:
+        if not e.temporary:  # mungkin gambarnya sudah tidak ada di HeyGen, jadi percobaan berikutnya mengunggah lagi
+            _plain = None
+        raise
 
 
-@cache
+_plain: str | None = None  # berlaku sampai dihapus dari akun HeyGen
+_plain_lock = threading.Lock()
+
+
 def _blank() -> str:
+    """asset_id gambar polos. HeyGen menolak gambar yang ditulis langsung di kiriman studio, jadi diunggah dulu (tanpa saldo) dan dipakai ulang."""
     from PIL import Image
-    buf = io.BytesIO()
-    Image.new("RGB", (1280, 720), "white").save(buf, "PNG")
-    return base64.b64encode(buf.getvalue()).decode()
+    global _plain
+    with _plain_lock:  # beberapa potongan suara berjalan bersamaan
+        if not _plain:
+            buf = io.BytesIO()
+            Image.new("RGB", (1280, 720), "white").save(buf, "PNG")
+            _plain = _call("POST", "/v3/assets", idem=f"polos-{uuid.uuid4().hex}", timeout=60, files={"file": ("polos.png", buf.getvalue(), "image/png")})["asset_id"]
+        return _plain
 
 
 def upload(src: Path, name: str, mime: str, idem: str) -> str:

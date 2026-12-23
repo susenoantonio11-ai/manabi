@@ -7,6 +7,7 @@ Dibaca dari 9 video di akun HeyGen user (`GET /v3/videos/{id}/scenes`): semuanya
 
 ## Cara kerja
 API video HeyGen menerima pilihan mesin itu, juga untuk video satu gambar tanpa avatar (`type: studio`). Tiap potongan naskah dibuat sebagai video kecil (`heygen.speak_video`), lalu diambil suaranya (`clone_voice.say_same`). Setelannya hanya di `heygen.ELEVEN`.
+- Gambar polosnya diunggah sekali ke HeyGen dan dirujuk dengan `asset_id`. Gambar yang ditulis langsung (base64) ditolak HeyGen untuk jenis `studio`, terbukti dari percobaan user 24 Des 2026.
 - Tiga potongan dikerjakan bersamaan. Potongan yang sudah jadi disimpan dan tidak dibayar lagi.
 - Nomor kiriman dicatat sebelum dikirim, jadi pekerjaan yang terputus dilanjutkan tanpa bayar dua kali.
 - HeyGen tidak menulis harga untuk cara ini. Admin membuat contoh satu kalimat dulu, biaya nyatanya diukur dari selisih saldo, lalu tampil sebagai biaya per menit. Kalimat contoh dipakai lagi di suara lengkap.
