@@ -21,6 +21,8 @@ const boardSchema = z.object({
   warnings: z.array(z.string()),
   pages: z.number(),
   read: z.number(),
+  /** Menunggu giliran di AI Worker. */
+  queued: z.boolean(),
   ai: z.enum(["wait", "done", "off"]).nullable(),
   lines: z.array(z.object({ text: z.string(), state: z.enum(["same", "fixed", "close", "note", "missing"]), start: z.number().nullable(), heard: z.string() })),
   /** Papan baru untuk video yang sudah tayang, menunggu diperiksa dan disimpan. */
@@ -49,6 +51,8 @@ export const explainerVideoAdminSchema = explainerVideoSchema.extend({
   filename: z.string(),
   size_bytes: z.number(),
   progress: z.number(),
+  /** Video di depannya di antrean. null = tidak sedang menunggu. */
+  ahead: z.number().nullable(),
   error: z.string().nullable(),
   issues: z.array(z.object({ level: z.enum(["error", "warn"]), scene: z.number().nullable(), message: z.string() })),
   stale: z.boolean(),

@@ -10,9 +10,12 @@ dipotong: dikirim apa adanya (keyed=False) dan tampil dalam bingkai.
 Modul ini tidak menyentuh database sehingga aman dipakai di AI Worker."""
 import json
 import logging
+import os
 import re
 import subprocess
+from collections import deque
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from difflib import SequenceMatcher
 from fractions import Fraction
 from functools import cache
@@ -31,6 +34,7 @@ NEAR = 9              # beda warna (0..255) yang masih dianggap latar
 LOOSE = 48            # di luar badan, warna yang agak menyimpang (bayangan, gradasi, kompresi) tetap latar
 LOOK = 2              # naikkan setiap cara menghapus latar berubah: video lama dirapikan ulang dari berkas aslinya
 MODEL = Path(__file__).parent / "models_onnx/human_segmentation_pphumanseg_2023mar.onnx"
+THREADS = max(2, min(4, os.cpu_count() or 2))  # bingkai yang dikerjakan bersamaan
 FEATHER = 0.09        # tepi samping badan yang terpotong bingkai dihaluskan selebar ini
 
 
@@ -78,11 +82,12 @@ def _frames(src: Path, w: int, h: int, fps: float):
 
 @cache
 def _segmenter():
-    """PP-HumanSeg (OpenCV Zoo, Apache-2.0, 6 MB, sekitar 20 md per bingkai di CPU). None = tidak bisa dipakai."""
+    """PP-HumanSeg (OpenCV Zoo, Apache-2.0, 6 MB, sekitar 20 md per bingkai di CPU). None = tidak bisa dipakai.
+    Satu thread per bingkai: beberapa bingkai dikerjakan bersamaan di convert()."""
     try:
         import onnxruntime as ort
         opt = ort.SessionOptions()
-        opt.intra_op_num_threads = 2
+        opt.intra_op_num_threads = 1
         return ort.InferenceSession(str(MODEL), opt, providers=["CPUExecutionProvider"])
     except Exception as e:  # noqa: BLE001 - tanpa model, latar tetap dihapus dari warnanya saja
         log.warning("Pengenal badan tidak bisa dipakai: %s", e)
@@ -115,8 +120,14 @@ def _surface(coef: np.ndarray, h: int, w: int) -> np.ndarray:
     return np.clip(_terms(h, w) @ coef, 0, 255).astype(np.float32)
 
 
+def _top(x: np.ndarray) -> np.ndarray:
+    """Nilai terbesar dari tiga warna di tiap piksel. Sama dengan x.max(axis=2), sepuluh kali lebih cepat."""
+    b, g, r = cv2.split(x)
+    return cv2.max(cv2.max(b, g), r)
+
+
 def _distance(frame: np.ndarray, bg: np.ndarray) -> np.ndarray:
-    return np.abs(frame.astype(np.float32) - bg).max(axis=2).round().astype(np.uint8)
+    return cv2.convertScaleAbs(_top(cv2.absdiff(frame if frame.dtype == np.float32 else frame.astype(np.float32), bg)))
 
 
 def _background(dist: np.ndarray, person: np.ndarray | None = None) -> np.ndarray:
@@ -166,13 +177,15 @@ def _shadow(frame: np.ndarray, bg: np.ndarray, dist: np.ndarray, back: np.ndarra
     tepi, dan letaknya di luar atau tepat di batas badan. Kain kemeja tidak ikut karena letaknya di dalam badan."""
     reach = max(3, round(max(dist.shape) * 0.012)) | 1
     border = cv2.erode(person, np.ones((reach, reach), np.uint8)) < 0.5
-    darker = bg - frame
-    tint = darker.max(axis=2) - darker.min(axis=2)
+    darker = cv2.split(cv2.subtract(bg, frame, dtype=cv2.CV_32F))
+    tint = cv2.max(cv2.max(*darker[:2]), darker[2]) - cv2.min(cv2.min(*darker[:2]), darker[2])
     gray = cv2.GaussianBlur(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY), (3, 3), 0)
     slope = cv2.magnitude(cv2.Sobel(gray, cv2.CV_32F, 1, 0, scale=0.125), cv2.Sobel(gray, cv2.CV_32F, 0, 1, scale=0.125))
     soft = border & (dist <= LOOSE) & (tint <= 8) & (slope <= 5)
-    _, labels = cv2.connectedComponents((soft | back).astype(np.uint8), connectivity=4)
-    grown = soft & np.isin(labels, np.unique(labels[back])) & ~back
+    n, labels = cv2.connectedComponents((soft | back).astype(np.uint8), connectivity=4)
+    joined = np.zeros(n, bool)
+    joined[labels[back]] = True
+    grown = soft & joined[labels] & ~back
     # Dua piksel terakhir sebelum badan sudah curam karena tercampur warna badan, tetapi masih terang
     rim = (cv2.dilate(grown.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0) & border & (dist <= LOOSE * 1.6) & (tint <= 16)
     return back | grown | rim
@@ -180,15 +193,25 @@ def _shadow(frame: np.ndarray, bg: np.ndarray, dist: np.ndarray, back: np.ndarra
 
 def _behind(frame: np.ndarray, bg: np.ndarray, back: np.ndarray) -> np.ndarray:
     """Warna latar tepat di samping badan. Berbeda dari warna latar umum bila di situ ada bayangan."""
-    w = cv2.GaussianBlur(back.astype(np.float32), (0, 0), 4)[..., None]
-    near = cv2.GaussianBlur(frame.astype(np.float32) * back[..., None], (0, 0), 4) / np.maximum(w, 1e-3)
-    use = (np.abs(near - bg).max(axis=2) > NEAR)[..., None] & (w > 0.02)
-    return np.where(use, near, bg)
+    h, wide = back.shape
+    half = (max(1, wide // 2), max(1, h // 2))  # warnanya berubah halus, jadi cukup dihitung di setengah ukuran
+    b = back.astype(np.float32)
+    w = cv2.GaussianBlur(cv2.resize(b, half, interpolation=cv2.INTER_AREA), (0, 0), 2)
+    near = cv2.GaussianBlur(cv2.resize(cv2.multiply(frame, cv2.merge([b, b, b]), dtype=cv2.CV_32F), half, interpolation=cv2.INTER_AREA), (0, 0), 2)
+    k = cv2.max(w, 1e-3)
+    near = cv2.resize(cv2.divide(near, cv2.merge([k, k, k])), (wide, h), interpolation=cv2.INTER_LINEAR)
+    w = cv2.resize(w, (wide, h), interpolation=cv2.INTER_LINEAR)
+    use = ((_top(cv2.absdiff(near, bg)) > NEAR) & (w > 0.02)).astype(np.uint8)
+    out = bg.copy()
+    cv2.copyTo(near, use, out)
+    return out
 
 
 def matte(frame: np.ndarray, bg: np.ndarray, person: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray]:
     """(gambar tanpa sisa warna latar, alpha 0..1). Rambut dan tepi jas dihitung setengah tembus, bukan digunting."""
-    bg = np.broadcast_to(np.asarray(bg, np.float32), frame.shape)
+    bg = np.asarray(bg, np.float32)
+    if bg.shape != frame.shape:
+        bg = np.broadcast_to(bg, frame.shape).copy()
     dist = _distance(frame, bg)
     back = _background(dist, person)
     if person is not None:
@@ -291,6 +314,23 @@ def analyse(src: Path, info: dict) -> dict | None:
             "top": max(0.0, float(top / h - pad)), "cut_left": cut_l > n * 0.3, "cut_right": cut_r > n * 0.3}
 
 
+def _ordered(job: Callable, items):
+    """Kerjakan beberapa bingkai bersamaan, hasilnya tetap berurutan. Hitungannya di OpenCV dan NumPy, jadi thread cukup."""
+    n = THREADS
+    with ThreadPoolExecutor(n) as pool:
+        waiting: deque = deque()
+        try:
+            for x in items:
+                waiting.append(pool.submit(job, x))
+                if len(waiting) > n * 2:  # RAM tetap kecil
+                    yield waiting.popleft().result()
+            while waiting:
+                yield waiting.popleft().result()
+        finally:
+            for w in waiting:
+                w.cancel()
+
+
 def convert(src: Path, out: Path, on_progress: Callable[[float], None] | None = None) -> dict:
     """Buat MP4 siap tayang. Mengembalikan ukuran gambar (bukan ukuran berkas), durasi, dan keyed."""
     info = probe(src)
@@ -306,7 +346,7 @@ def convert(src: Path, out: Path, on_progress: Callable[[float], None] | None = 
     size = f"{w}x{h * 2 if look else h}"
     enc = ["ffmpeg", "-v", "error", "-nostdin", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", size, "-r", f"{info['fps']:.5f}",
            "-i", "-", "-i", str(src), "-map", "0:v", "-map", "1:a:0", "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p",
-           "-c:v", "libx264", "-preset", "medium", "-crf", "24", "-g", "50", "-colorspace", "bt709", "-color_primaries", "bt709",
+           "-c:v", "libx264", "-preset", "faster", "-crf", "23", "-g", "50", "-colorspace", "bt709", "-color_primaries", "bt709",
            "-color_trc", "bt709", *audio, "-shortest", "-movflags", "+faststart", str(out)]
     side = np.ones(w, np.float32)
     if look:
@@ -320,15 +360,17 @@ def convert(src: Path, out: Path, on_progress: Callable[[float], None] | None = 
     p = subprocess.Popen(enc, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
     total = max(1.0, info["duration"] * info["fps"])
     count = 0
+    box = np.s_[top:top + h, left:left + w]
+    back = bg[box].copy() if look else None
+
+    def cut(f: np.ndarray) -> np.ndarray:
+        person = _person(f)[box].copy() if look["person"] else None  # dari bingkai utuh, supaya kepala dan lengannya lengkap
+        rgb, alpha = matte(f[box].copy(), back, person)
+        mask = (alpha * side * 255).astype(np.uint8)
+        return np.concatenate([rgb, cv2.merge([mask, mask, mask])])
+
     try:
-        for f in _frames(src, fw, fh, info["fps"]):
-            box = np.s_[top:top + h, left:left + w]
-            person = _person(f)[box] if look and look["person"] else None  # dari bingkai utuh, supaya kepala dan lengannya lengkap
-            f = f[box]
-            if look:
-                rgb, alpha = matte(f, bg[box], person)
-                mask = (alpha * side * 255).astype(np.uint8)
-                f = np.concatenate([rgb, cv2.merge([mask, mask, mask])])
+        for f in _ordered(cut if look else lambda f: f[box], _frames(src, fw, fh, info["fps"])):
             p.stdin.write(f.tobytes())
             count += 1
             if on_progress and count % 50 == 0:
@@ -371,10 +413,10 @@ def _seams(audio: np.ndarray, engine, base: str) -> list[tuple[int, int, dict[st
     """Potong satu ucapan di tempat bahasanya berganti. [(awal, akhir, peluang bahasa)]."""
     n = len(audio)
     if n < 3 * LISTEN_RATE:
-        return [(0, n, engine.detect_language(audio).probs)]
+        return [(0, n, engine.detect_language(audio, short=True).probs)]
     marks = []
     for at in np.arange(0, n / LISTEN_RATE - PROBE * 0.6, HOP):
-        p = engine.detect_language(audio[int(at * LISTEN_RATE):int((at + PROBE) * LISTEN_RATE)]).probs
+        p = engine.detect_language(audio[int(at * LISTEN_RATE):int((at + PROBE) * LISTEN_RATE)], short=True).probs
         lang = max(("ja", base), key=lambda k: p.get(k, 0))
         if p.get(lang, 0) >= 0.6:
             marks.append((at + PROBE / 2, lang))
@@ -386,7 +428,7 @@ def _seams(audio: np.ndarray, engine, base: str) -> list[tuple[int, int, dict[st
             cut = lo + int(np.argmin(level[lo:hi:hop])) * hop
             if cut - cuts[-1] > 0.4 * LISTEN_RATE and n - cut > 0.4 * LISTEN_RATE:
                 cuts.append(cut)
-    return [(a, b, engine.detect_language(audio[a:b]).probs) for a, b in zip(cuts, [*cuts[1:], n], strict=True)]
+    return [(a, b, engine.detect_language(audio[a:b], short=True).probs) for a, b in zip(cuts, [*cuts[1:], n], strict=True)]
 
 
 def _inserts(audio: np.ndarray, segment, engine, base: str, prompt: str | None, terms: list[str]) -> str:
@@ -409,7 +451,7 @@ def _inserts(audio: np.ndarray, segment, engine, base: str, prompt: str | None, 
         part = audio[int(t0 * LISTEN_RATE):int(t1 * LISTEN_RATE)]
         found = None
         if t1 - t0 >= 0.5:
-            p = engine.detect_language(part).probs
+            p = engine.detect_language(part, short=True).probs
             if p.get("ja", 0) >= 0.4 and p.get("ja", 0) > p.get(base, 0):
                 got = list(engine.transcribe(part, "ja", prompt=prompt))
                 text = "".join(r.text for r in got).strip(" 。.、？?！!")

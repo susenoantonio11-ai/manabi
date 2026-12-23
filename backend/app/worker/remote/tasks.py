@@ -1,4 +1,8 @@
-"""Antrean Celery + Redis di VPS. Satu proses worker (`--pool=solo`), satu job sekaligus.
+"""Antrean Celery + Redis di VPS. Tiap worker satu proses (`--pool=solo`), satu job sekaligus.
+
+Dua jalur (docs/77): worker utama mengerjakan video dan transkripsi (antrean `transcription`), worker ringan membaca dokumen
+dan materi (antrean `quick`), jadi satu gambar tidak menunggu video selesai. Bila worker ringan tidak hidup, dokumen
+kembali ke antrean utama. Angka prioritas kecil dikerjakan lebih dulu.
 
 Alur satu job: lapor mulai -> unduh lewat MANABI -> pipeline (FFmpeg, VAD, faster-whisper, topik) ->
 kirim hasil -> hapus file sementara -> minta job tertunda berikutnya.
@@ -12,10 +16,14 @@ Catatan desain:
   membuat task kedua.
 """
 import logging
+import os
 import shutil
 import tempfile
+import threading
 import time
 import traceback
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as NotYet
 from pathlib import Path
 
 import httpx
@@ -60,6 +68,11 @@ celery_app.conf.update(
 
 DEDUPE_TTL = 3 * 24 * 3600
 RUNNING_KEY = "manabi:running"
+VIDEOS_KEY = "manabi:video:running"   # {id: run} video yang sedang dikerjakan, dikirim ulang bila worker mati mendadak
+QUICK = "quick"
+QUICK_ALIVE = "manabi:quick:alive"
+IS_QUICK = os.environ.get("MANABI_QUEUE") == QUICK
+LOW = 9
 _redis: redis.Redis | None = None
 _models: ModelPool | None = None
 _client: ManabiClient | None = None
@@ -98,9 +111,24 @@ def enqueue(job: dict) -> bool:
 
 @worker_ready.connect
 def _on_ready(**_):
+    if IS_QUICK:  # pembersihan dan job tertunda diurus worker utama
+        threading.Thread(target=_alive, daemon=True).start()
+        return
     sweep_tmp(cfg)
+    for vid, run in rds().hgetall(VIDEOS_KEY).items():
+        explainer_video.apply_async(args=[{"job_id": vid.decode(), "run": int(run)}])
+    rds().delete(VIDEOS_KEY)
     rds().delete(RUNNING_KEY)  # proses baru: tidak ada job yang sedang berjalan
     pull_pending.apply_async()
+
+
+def _alive() -> None:
+    while not _stopping:
+        try:
+            rds().set(QUICK_ALIVE, "1", ex=90)
+        except redis.RedisError as e:
+            log.warning("Tanda hidup worker ringan gagal: %s", type(e).__name__)
+        time.sleep(30)
 
 
 @worker_shutting_down.connect
@@ -215,11 +243,12 @@ def process_job(job: dict):
 
 def enqueue_document(job_id: str, run: int, kind: str = "document") -> bool:
     """Masukkan job OCR dokumen ke antrean bila (job_id, run) belum pernah diterima. True = job baru.
-    Memakai antrean `transcription` yang sudah dikonsumsi worker (satu worker, tanpa layanan baru)."""
+    Dikerjakan worker ringan bila hidup. Materi papan video didahulukan dari dokumen panjang."""
     key = f"manabi:doc:{job_id}:{run}"
     if not rds().set(key, "1", nx=True, ex=DEDUPE_TTL):
         return False
-    ocr_document.apply_async(args=[{"job_id": job_id, "run": run, "kind": kind}])
+    ocr_document.apply_async(args=[{"job_id": job_id, "run": run, "kind": kind}], priority=0 if kind == "board" else 3,
+                             queue=QUICK if rds().exists(QUICK_ALIVE) else "transcription")
     return True
 
 
@@ -357,10 +386,10 @@ def _safe_failed(job_id: str, attempt: int, code: str, retryable: bool, metrics:
 
 # ------------------------------------------------------------------ video avatar papan Pembahasan (docs/65)
 
-def enqueue_video(video_id: str, run: int) -> bool:
+def enqueue_video(video_id: str, run: int, low: bool = False) -> bool:
     if not rds().set(f"manabi:video:{video_id}:{run}", "1", nx=True, ex=DEDUPE_TTL):
         return False
-    explainer_video.apply_async(args=[{"job_id": video_id, "run": run}])
+    explainer_video.apply_async(args=[{"job_id": video_id, "run": run, "low": low}], priority=LOW if low else 0)
     return True
 
 
@@ -374,6 +403,9 @@ def explainer_video(job: dict):
     work = Path(tempfile.mkdtemp(prefix=f"video-{video_id}-", dir=cfg.tmp_dir))
     t0 = time.monotonic()
     sent = [0.0]
+    pct = {"picture": 0.0, "speech": 0.0}  # dua tahap berjalan bersamaan, persennya digabung
+    halt = threading.Event()
+    rds().hset(VIDEOS_KEY, video_id, run)
 
     def report(pct: int) -> None:
         if _stopping:
@@ -405,18 +437,41 @@ def explainer_video(job: dict):
         # Model small: medium butuh RAM lebih besar daripada jatah container worker
         size = "small" if "small" in cfg.models else cfg.models[0]
         redo = bool(info.get("picture_only"))  # hanya latarnya yang dirapikan ulang, teks yang sudah ditinjau tidak berubah
-        segments = [] if redo else sv.listen(src, work, models().engine(size), info["lang"], lambda: _stopping, info.get("prompt"), info.get("prompts"), info.get("terms"),
-                                                lambda p: None if fixes else report(5 + int(p * 25)))
-        if not fixes:
-            report(30)
-            result = sv.convert(src, out, lambda p: report(30 + int(p * 65)))
+        both = (lambda: 70 + int(pct["speech"] * 25)) if fixes else (lambda: 5 + int(pct["picture"] * (90 if redo else 45) + pct["speech"] * 45))
+
+        def hear() -> list[dict]:
+            return sv.listen(src, work, models().engine(size), info["lang"], lambda: _stopping or halt.is_set(), info.get("prompt"), info.get("prompts"),
+                             info.get("terms"), lambda p: pct.update(speech=p))
+
+        def seen(p: float) -> None:
+            pct["picture"] = p
+            report(both())
+
+        with ThreadPoolExecutor(1) as pool:
+            speech = None if redo else pool.submit(hear)
+            try:
+                if not fixes:
+                    result = sv.convert(src, out, seen)
+                while speech:
+                    try:
+                        segments = speech.result(timeout=5)
+                        break
+                    except NotYet:  # tetap memberi kabar, supaya MANABI tidak mengira worker berhenti
+                        report(both())
+            except BaseException:
+                halt.set()
+                raise
+        if redo:
+            segments = []
+        if _stopping:  # yang didengar mungkin baru sebagian
+            raise Cancelled
         api.upload_form(info["upload"], out, "video/mp4")
         api.video_done(video_id, run, {**result, "look": sv.LOOK}, segments)
         log.info("Video papan %s selesai: %.0f dtk video, %.0f dtk proses", video_id, result["duration"], time.monotonic() - t0)
     except StaleJob:
         log.info("Video papan %s run %d sudah tidak berlaku", video_id, run)
     except Cancelled:
-        explainer_video.apply_async(args=[job], countdown=5)  # antrean Redis bertahan, dikerjakan worker yang baru
+        explainer_video.apply_async(args=[job], countdown=5, priority=LOW if job.get("low") else 0)  # antrean Redis bertahan, dikerjakan worker yang baru
         log.info("Video papan %s berhenti karena worker dimatikan, dikembalikan ke antrean", video_id)
     except (DownloadError, au.AudioError) as e:
         log.warning("Video papan %s gagal: %s", video_id, e)
@@ -430,6 +485,7 @@ def explainer_video(job: dict):
         log.error("Video papan %s error tak terduga:\n%s", video_id, traceback.format_exc())
         _safe_video_failed(video_id, run, f"Video gagal diproses ({type(e).__name__})")
     finally:
+        rds().hdel(VIDEOS_KEY, video_id)
         shutil.rmtree(work, ignore_errors=True)
 
 

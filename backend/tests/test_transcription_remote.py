@@ -255,6 +255,18 @@ class FakeRedis:
     def delete(self, k):
         self.sets.pop(k, None)
 
+    def exists(self, k):
+        return int(k in self.kv)
+
+    def hset(self, k, field, v):
+        self.kv.setdefault(k, {})[field.encode()] = str(v).encode()
+
+    def hdel(self, k, field):
+        self.kv.get(k, {}).pop(field.encode(), None)
+
+    def hgetall(self, k):
+        return dict(self.kv.get(k, {}))
+
     def ping(self):
         return True
 

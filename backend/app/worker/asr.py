@@ -51,6 +51,28 @@ def pick_language(all_probs: list[tuple[str, float]] | dict[str, float]) -> Lang
     return LanguageGuess(lang, p, share)
 
 
+SHORTEST = 800   # potongan pendek diberi ruang paling sedikit 8 detik (1 bingkai = 10 md)
+
+
+def _model(*args, **kw):
+    """WhisperModel yang tidak menghitung ruang kosong. Whisper selalu menggenapi audio menjadi 30 detik, padahal ucapan
+    di video pelajaran sering hanya 1 sampai 4 detik. Dengan `short` menyala, ruang kosong itu dipotong. Dipakai untuk menebak bahasa,
+    sekitar lima sampai sepuluh kali lebih cepat dengan tebakan yang sama (docs/77)."""
+    from faster_whisper import WhisperModel
+
+    class ShortWhisper(WhisperModel):
+        short = False
+
+        def encode(self, features: np.ndarray):
+            if self.short:
+                used = np.flatnonzero(np.abs(features).max(axis=tuple(range(features.ndim - 1))) > 0)
+                size = max(SHORTEST, int(used[-1]) + 1 + 200 if len(used) else 0)
+                features = np.ascontiguousarray(features[..., :min(size, features.shape[-1])])
+            return super().encode(features)
+
+    return ShortWhisper(*args, **kw)
+
+
 class FasterWhisperEngine:
     """Satu model per proses (dimuat sekali, dipakai ulang antar job)."""
 
@@ -58,15 +80,15 @@ class FasterWhisperEngine:
                  cpu_threads: int = 0, download_root: str | None = None, beam_size: int = 5):
         if model_size not in ALLOWED_MODELS:
             raise ValueError(f"Model tidak dikenal: {model_size}")
-        from faster_whisper import WhisperModel
         self.model_size = model_size
         self.beam_size = beam_size
         self._lock = threading.Lock()
-        self.model = WhisperModel(ALLOWED_MODELS[model_size], device=device, compute_type=compute_type,
-                                  cpu_threads=cpu_threads, download_root=download_root)
+        self.model = _model(ALLOWED_MODELS[model_size], device=device, compute_type=compute_type,
+                            cpu_threads=cpu_threads, download_root=download_root)
 
-    def detect_language(self, audio: np.ndarray) -> LanguageGuess:
+    def detect_language(self, audio: np.ndarray, short: bool = False) -> LanguageGuess:
         with self._lock:
+            self.model.short = short
             _lang, _p, all_probs = self.model.detect_language(audio=audio)
         return pick_language(all_probs)
 
@@ -80,6 +102,7 @@ class FasterWhisperEngine:
                    prompt: str | None = None) -> Iterator[RawSegment]:
         """Generator segmen (detik relatif terhadap awal audio). prompt = contoh ejaan (mis. kanji) dari materi."""
         with self._lock:
+            self.model.short = False  # menulis ucapan tetap dengan jendela penuh, jendela pendek menurunkan ketepatan kata
             segments, _info = self.model.transcribe(
                 audio, language=language, task="transcribe", beam_size=self.beam_size,
                 vad_filter=True, vad_parameters={"min_silence_duration_ms": 500, "speech_pad_ms": 200},

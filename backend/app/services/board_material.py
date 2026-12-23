@@ -26,8 +26,8 @@ from app.services.storage import StorageError, get_storage, safe_name
 
 log = logging.getLogger("app.board_material")
 MAX_MB = 50
-STALE = timedelta(minutes=30)      # OCR sudah mulai lalu diam
-WAITING = timedelta(hours=2)       # belum mulai: worker mungkin masih mengerjakan video di antrean
+STALE = timedelta(minutes=10)      # OCR sudah mulai lalu diam
+WAITING = timedelta(hours=2)       # belum mulai: jalur dokumen mungkin sedang membaca dokumen panjang
 READING = timedelta(minutes=3)     # pembacaan di backend terputus, mis. server dimulai ulang
 RETRY = timedelta(minutes=1)
 MAX_ATTEMPTS = 4
@@ -360,7 +360,7 @@ def out(x: ExplainerVideo) -> BoardMaterialOut | None:
         return None
     pages = m["pages"]
     return BoardMaterialOut(filename=m["filename"], size_bytes=m["size"], status=m["status"], error=m["error"], warnings=m["warnings"], ai=m["ai"],
-                            pages=len(pages), read=sum(p["done"] for p in pages), lines=m["lines"], proposal=m["proposal"])
+                            pages=len(pages), read=sum(p["done"] for p in pages), queued=m["status"] == "reading" and m["run"] > 0 and not m.get("started"), lines=m["lines"], proposal=m["proposal"])
 
 
 def clean_name(name: str) -> str:

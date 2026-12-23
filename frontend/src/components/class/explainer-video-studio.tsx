@@ -61,11 +61,18 @@ export function ExplainerVideoStudio({ ensure, picker, onMaterial, tx }: { /** M
   const [notice, setNotice] = useState<Notice | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
+  const [offline, setOffline] = useState(false);
+  const misses = useRef(0);
   const refresh = useCallback(
     () =>
       api("/admin/explainer-videos", explainerVideoItemsSchema)
-        .then(setItems)
-        .catch((e) => setNotice({ tone: "error", text: msg(e, "") })),
+        .then((d) => {
+          misses.current = 0;
+          setOffline(false);
+          setItems(d);
+        })
+        // Status dibaca ulang tiap 4 detik. Satu yang gagal belum berarti server terputus.
+        .catch(() => setOffline(++misses.current >= 3)),
     [],
   );
   useEffect(() => void refresh(), [refresh]);
@@ -327,6 +334,11 @@ export function ExplainerVideoStudio({ ensure, picker, onMaterial, tx }: { /** M
         )}
       </section>
 
+      {offline && (
+        <p className="mam-hint is-warn exs-wide" role="status" data-testid="exv-offline">
+          {vx("offline")}
+        </p>
+      )}
       {notice && !(notice.near && notice.tone === "error") && (
         <div className={`mam-notice exs-wide is-${notice.tone}`} role={notice.tone === "error" ? "alert" : "status"} data-testid="exv-notice">
           {notice.tone === "ok" ? <CheckCircle2 className="size-4" aria-hidden /> : <AlertTriangle className="size-4" aria-hidden />}
@@ -342,7 +354,7 @@ export function ExplainerVideoStudio({ ensure, picker, onMaterial, tx }: { /** M
 function Status({ x, tx }: { x: Pick<ExplainerVideoItem, "status" | "progress">; tx: Tx }) {
   return (
     <span className={`exs-status is-${x.status === "processing" || x.status === "draft" ? "generating" : x.status}`} data-status={x.status}>
-      {x.status === "processing" ? tx("video.processing", { n: x.progress }) : x.status === "draft" ? tx("video.draft") : tx(`status.${x.status}`)}
+      {x.status === "processing" ? (x.progress ? tx("video.processing", { n: x.progress }) : tx("video.waiting")) : x.status === "draft" ? tx("video.draft") : tx(`status.${x.status}`)}
     </span>
   );
 }
@@ -553,7 +565,7 @@ function VideoReview({
       <section className="mam-card exs-wide" data-testid="exv-review" data-status={x.status}>
         <p className="exs-wait" role="status">
           {x.status === "processing" ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <AlertTriangle className="size-5" aria-hidden />}
-          {x.status === "processing" ? vx(x.fixes.length ? "fix.working" : "working", { n: x.progress }) : (x.error ?? tx("failed"))}
+          {x.status === "processing" ? (x.ahead !== null ? vx(x.ahead ? "queued" : "next", { n: x.ahead }) : vx(x.fixes.length ? "fix.working" : "working", { n: x.progress })) : (x.error ?? tx("failed"))}
         </p>
         <div className="exs-actions">
           {x.status === "failed" && (

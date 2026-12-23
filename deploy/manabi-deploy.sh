@@ -29,7 +29,13 @@ KEEP_IMAGES="${KEEP_IMAGES:-5}"
 STATE="${STATE:-/var/lib/manabi-deploy/$SUFFIX}"
 BACKUP_DIR="${BACKUP_DIR:-/opt/manabi-backups/db}"
 WORKER_MEM="${WORKER_MEM:-2500m}"
-WORKER_CPUS="${WORKER_CPUS:-2}"
+# Boleh memakai 3 inti, tetapi --cpu-shares rendah: saat situs ramai, situs yang didahulukan.
+WORKER_CPUS="${WORKER_CPUS:-3}"
+WORKER_SHARES="${WORKER_SHARES:-256}"
+# Worker ringan untuk membaca dokumen dan materi, supaya tidak menunggu video selesai (docs/77). QUICK_WORKER=off mematikannya.
+QUICK_WORKER="${QUICK_WORKER:-on}"
+QUICK_MEM="${QUICK_MEM:-1500m}"
+QUICK_CPUS="${QUICK_CPUS:-2}"
 # Suara マナビ先生 (Kelas Virtual): VOICEVOX ENGINE versi CPU, hanya di jaringan internal (tanpa port publik).
 # TTS_IMAGE=off mematikannya. Image dipasang sekali; ganti versi = ubah tag di sini.
 TTS_IMAGE="${TTS_IMAGE:-voicevox/voicevox_engine:cpu-ubuntu24.04-0.26.2}"
@@ -44,6 +50,7 @@ BACKEND="manabi-backend-$SUFFIX"
 FRONTEND="manabi-frontend-$SUFFIX"
 WORKER_API="manabi-worker-api-$SUFFIX"
 WORKER="manabi-worker-$SUFFIX"
+QUICK="manabi-worker-quick-$SUFFIX"
 TTS="manabi-tts-$SUFFIX"
 TTS_M="manabi-tts-multi-$SUFFIX"
 LOCK="/run/manabi-deploy-$SUFFIX.lock"
@@ -104,11 +111,30 @@ run_worker_api() {
 }
 run_worker() {
   docker run -d --name "$WORKER" --restart unless-stopped --network "$NETWORK" \
-    --memory "$WORKER_MEM" --cpus "$WORKER_CPUS" --stop-timeout 90 \
+    --memory "$WORKER_MEM" --cpus "$WORKER_CPUS" --cpu-shares "$WORKER_SHARES" --stop-timeout 90 \
     -v "manabi_models_$SUFFIX:/models" -v "manabi_worker_tmp_$SUFFIX:/tmp/manabi-worker" \
     --env-file "$ENV_DIR/worker.env" "manabi-ai-worker:$1" \
     celery -A app.worker.remote.tasks:celery_app worker --pool=solo --concurrency=1 -Q transcription \
     --loglevel=INFO --without-gossip --without-mingle >/dev/null
+}
+run_quick() {
+  docker run -d --name "$QUICK" --restart unless-stopped --network "$NETWORK" \
+    --memory "$QUICK_MEM" --cpus "$QUICK_CPUS" --cpu-shares "$WORKER_SHARES" --stop-timeout 90 \
+    -v "manabi_models_$SUFFIX:/models" --env-file "$ENV_DIR/worker.env" -e MANABI_QUEUE=quick "manabi-ai-worker:$1" \
+    celery -A app.worker.remote.tasks:celery_app worker --pool=solo --concurrency=1 -Q quick -n quick@%h \
+    --loglevel=INFO --without-gossip --without-mingle >/dev/null
+}
+
+# Worker ringan selalu memakai versi yang sama dengan worker utama. Dipanggil tiap siklus timer, murah bila sudah jalan.
+ensure_quick() {
+  [ "$QUICK_WORKER" = off ] && return 0
+  [ -f "$ENV_DIR/worker.env" ] || return 0
+  q_tag="$(current)"
+  [ -n "$q_tag" ] && docker image inspect "manabi-ai-worker:$q_tag" >/dev/null 2>&1 || return 0
+  [ "$(docker inspect -f '{{.State.Running}} {{.Config.Image}}' "$QUICK" 2>/dev/null || true)" = "true manabi-ai-worker:$q_tag" ] && return 0
+  swap quick "$QUICK" "$q_tag" "" no
+  # Worker utama yang masih memakai batas lama disesuaikan tanpa dimatikan
+  docker update --cpus "$WORKER_CPUS" --cpu-shares "$WORKER_SHARES" "$WORKER" >/dev/null 2>&1 || true
 }
 
 tts_multi_url() { [ "$TTS_MULTI" = off ] || echo "http://$TTS_M:7788"; }
@@ -171,6 +197,8 @@ ensure_tts_multi() {
 swap() {
   s_kind="$1" s_name="$2" s_new="$3" s_old="$4" s_check="$5"
   log "ganti $s_name -> $s_new"
+  # Worker diberi waktu mengembalikan pekerjaannya ke antrean. Langsung dihapus = pekerjaan itu hilang dan tampak macet.
+  case "$s_kind" in worker|quick) docker stop -t 90 "$s_name" >/dev/null 2>&1 || true ;; esac
   docker rm -f "$s_name" >/dev/null 2>&1 || true
   "run_$s_kind" "$s_new"
   if [ "$s_check" = yes ] && ! wait_healthy "$s_name"; then
@@ -221,6 +249,7 @@ deploy_to() {
   fi
   [ -n "$old" ] && [ "$old" != "$tag" ] && echo "$old" > "$STATE/previous"
   echo "$tag" > "$STATE/current"
+  ensure_quick || true
   log "SELESAI: $SUFFIX sekarang menjalankan $tag"
 }
 
@@ -261,6 +290,7 @@ case "$cmd" in
     for f in backend.env frontend.env; do [ -f "$ENV_DIR/$f" ] || die "$ENV_DIR/$f tidak ada"; done
     ensure_tts || true
     ensure_tts_multi || true
+    ensure_quick || true
     git -C "$SRC" fetch -q --depth 20 origin "$BRANCH"
     sha=$(git -C "$SRC" rev-parse FETCH_HEAD); tag=$(printf '%s' "$sha" | cut -c1-12)
     if [ "$cmd" = check ] && [ "$tag" = "$(current)" ]; then exit 0; fi
@@ -288,6 +318,7 @@ case "$cmd" in
       swap worker "$WORKER" "$prev" "$cur" no || true
     fi
     echo "$cur" > "$STATE/previous"; echo "$prev" > "$STATE/current"
+    ensure_quick || true
     log "SELESAI: rollback ke $prev"
     ;;
   *) echo "pemakaian: $0 status|check|deploy|rollback" >&2; exit 2 ;;

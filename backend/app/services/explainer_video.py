@@ -10,7 +10,7 @@ from datetime import UTC, datetime, timedelta
 
 import httpx
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -24,7 +24,7 @@ from app.services.explainer_service import MAX_SECONDS, _clean, _err, _hash, _ke
 from app.services.storage import StorageError, get_storage, media_prefix, safe_name
 
 log = logging.getLogger("app.explainer_video")
-STALE = timedelta(minutes=20)      # sudah mulai lalu diam selama ini: kirim ulang
+STALE = timedelta(minutes=5)       # worker memberi kabar tiap beberapa detik. Diam selama ini = berhenti, kirim ulang
 WAITING = timedelta(hours=2)       # belum mulai: worker mungkin masih mengerjakan transkripsi panjang di antrean
 RETRY = timedelta(minutes=1)       # worker tidak bisa dihubungi: coba lagi setelah ini
 MAX_ATTEMPTS = 4
@@ -148,7 +148,7 @@ def register_local(db: Session, user: User, key: str, lang: str, material: Mater
     return _create(db, user, key, lang, material, filename, storage_backend="local", original_key=stored, mime_type=mime, size_bytes=len(data))
 
 
-def dispatch(db: Session, x: ExplainerVideo) -> None:
+def dispatch(db: Session, x: ExplainerVideo, low: bool = False) -> None:
     """Kirim ke AI Worker. Gagal terkirim bukan kegagalan video: dicoba lagi saat admin melihat statusnya."""
     s = get_settings()
     if not s.remote_worker_enabled or not (x.status == "processing" or x.redo_at):
@@ -160,7 +160,7 @@ def dispatch(db: Session, x: ExplainerVideo) -> None:
     db.commit()  # worker bisa langsung menghubungi balik sebelum balasan HTTP diterima
     ok = False
     try:
-        r = httpx.post(f"{s.ai_worker_url.rstrip('/')}/v1/explainer-videos", json={"job_id": str(x.id), "run": x.run},
+        r = httpx.post(f"{s.ai_worker_url.rstrip('/')}/v1/explainer-videos", json={"job_id": str(x.id), "run": x.run, "low": low},
                        headers={"Authorization": f"Bearer {s.ai_worker_token.get_secret_value()}"}, timeout=s.ai_worker_dispatch_timeout)
         ok = r.status_code in (200, 202)
     except httpx.HTTPError as e:
@@ -213,7 +213,7 @@ def refresh_old(db: Session, limit: int = 3) -> None:
             x.status, x.error, x.progress, x.attempts = "processing", None, 0, 0
         else:
             x.redo_at = _now()
-        dispatch(db, x)
+        dispatch(db, x, low=True)  # unggahan baru selalu didahulukan
         if x.redo_at and x.seen_at and x.seen_at < _now() - WAITING + RETRY + timedelta(seconds=30):  # worker belum bisa dihubungi
             x.redo_at, x.redo = x.seen_at, x.redo - 1
         db.commit()
@@ -400,6 +400,7 @@ def result_key(x: ExplainerVideo) -> str:
 
 def job(db: Session, vid: uuid.UUID, run: int) -> dict:
     x = running(db, vid, run)
+    x.progress = max(1, x.progress)  # 0 berarti masih menunggu giliran
     st = get_storage(x.storage_backend)
     if x.storage_backend != "s3":
         raise _err(503, "storage_unavailable", "Worker hanya memproses video di object storage")
@@ -563,12 +564,22 @@ def check(x: ExplainerVideo, match: list[Match] | None = None) -> list[Issue]:
     return out
 
 
+def ahead(db: Session, x: ExplainerVideo) -> int | None:
+    """Berapa video di depan video yang masih menunggu giliran. None = sudah dikerjakan atau tidak sedang diproses."""
+    if x.status != "processing" or x.progress:
+        return None
+    V = ExplainerVideo
+    working = or_(V.status == "processing", V.redo_at.is_not(None)) & V.progress.between(1, 99)
+    earlier = (V.status == "processing") & (V.progress == 0) & (V.seen_at < (x.seen_at or _now()))
+    return db.scalar(select(func.count()).select_from(V).where(V.id != x.id, V.seen_at > _now() - WAITING, or_(working, earlier))) or 0
+
+
 def admin_out(db: Session, user: User, x: ExplainerVideo) -> VideoAdminOut:
     ready = x.status in ("review", "approved", "rejected")
     match = compare(x) if ready else []
     g = lesson_pattern.draft_of(db, x.target_key)
     return VideoAdminOut(board=board_material.out(x), material=None if g is None else "auto" if g.meaning_id else "empty", material_program="jft" if g is not None and g.in_jft else "jlpt",
-                         **_out(x).model_dump(), status=x.status, filename=x.filename, size_bytes=x.size_bytes, progress=x.progress, error=x.error,
+                         **_out(x).model_dump(), status=x.status, filename=x.filename, size_bytes=x.size_bytes, progress=x.progress, ahead=ahead(db, x), error=x.error,
                          issues=check(x, match) if ready else [], script=_greeted(x.script) if x.status == "draft" else x.script, heard=x.heard, match=match,
                          stale=ready and _stale(db, user, x), refreshing=x.redo_at is not None, version=x.run, parent_id=x.parent_id, fixes=x.fixes, created_at=x.created_at)
 
