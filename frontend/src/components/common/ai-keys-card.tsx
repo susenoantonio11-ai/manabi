@@ -73,6 +73,7 @@ const PURPOSE: Record<string, string> = {
   reader_explain: "Kelas Slide: Comprehensive Explanation",
   kanji_origin: "Kanji Learning: terjemahan asal-usul kanji",
   board_notes: "Smart Classroom: mencocokkan berkas materi dengan ucapan video",
+  board_points: "Smart Classroom: memilih poin papan dari ucapan video",
   explainer: "Smart Classroom: naskah video pembahasan",
 };
 type KeysOut = z.infer<typeof keysOut>;

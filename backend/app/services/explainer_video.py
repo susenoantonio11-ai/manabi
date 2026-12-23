@@ -18,7 +18,7 @@ from app.models import ExplainerVideo, LessonExplainer, User
 from app.models.enums import MediaKind, VerificationStatus
 from app.schemas.explainer import Issue, MaterialIn
 from app.schemas.explainer_video import DoneIn, FixIn, Match, ScriptIn, VideoAdminOut, VideoItem, VideoOut, VideoPatch
-from app.services import audit, board_material, lesson_pattern, media_service, speech, tts, video_board
+from app.services import audit, board_material, board_points, lesson_pattern, media_service, speech, tts, video_board
 from app.services.explainer_frame import CLOSING, FIXED, fixed, framed
 from app.services.explainer_service import MAX_SECONDS, _clean, _err, _hash, _keys_match, _stale, _tok, build_source
 from app.services.storage import StorageError, get_storage, media_prefix, safe_name
@@ -263,7 +263,7 @@ def fix(db: Session, user: User, vid: uuid.UUID, body: FixIn) -> ExplainerVideo:
             raise _err(409, "fixed_scene", "Salam pembuka dan penutup tidak bisa dipotong. Ganti suaranya bila salah ucap.")
     if any(f["action"] == "voice" for f in fixes) and p.lang not in speech.languages():
         raise _err(503, "tts_unavailable", "Suara server untuk bahasa ini sedang tidak aktif. Coba lagi beberapa menit lagi.")
-    x = ExplainerVideo(parent_id=p.id, fixes=fixes, status="processing", seen_at=_now(), created_by=user.id,
+    x = ExplainerVideo(parent_id=p.id, fixes=fixes, status="processing", seen_at=_now(), created_by=user.id, points=p.points if p.points in ("done", "admin") else None,
                        **{k: getattr(p, k) for k in ("target_key", "title", "lang", "source", "source_hash", "filename", "size_bytes", "mime_type",
                                                      "storage_backend", "width", "height", "keyed", "script", "scenes", "captions", "heard", "duration")})
     db.add(x)
@@ -451,6 +451,7 @@ def finish(db: Session, x: ExplainerVideo, body: DoneIn) -> None:
     x.script = used or x.script
     x.scenes, x.captions, x.heard = scenes, _captions(captions, x), segments
     x.status, x.progress, x.error = "review", 100, None
+    x.points = None  # settle() memilih poinnya setelah materi dibaca
     board_material.apply(db, x, fresh=True)
     if old and old != key:
         _remove(x.storage_backend, old)
@@ -615,6 +616,7 @@ def update(db: Session, user: User, vid: uuid.UUID, body: VideoPatch) -> Explain
         raise _err(409, "not_editable", "Video ini tidak bisa diedit")
     x.scenes = [s.model_dump() for s in body.scenes]
     x.captions = _captions([c.model_dump() for c in body.captions], x)
+    x.points = "admin"
     if x.board_material and x.board_material["proposal"]:
         x.board_material = {**x.board_material, "proposal": None}
     audit.record(db, "explainer_video.edit", user.id, "explainer_video", str(x.id))
@@ -674,7 +676,7 @@ def delete(db: Session, user: User, vid: uuid.UUID) -> tuple[str, *tuple[str | N
 # ------------------------------------------------------------------ siswa
 
 def _out(x: ExplainerVideo) -> VideoOut:
-    return VideoOut(id=x.id, key=x.target_key, title=x.title, lang=x.lang, source=x.source, scenes=x.scenes, captions=x.captions,
+    return VideoOut(id=x.id, key=x.target_key, title=x.title, lang=x.lang, source=x.source, scenes=x.scenes, captions=board_points.shown(x),
                     width=x.width, height=x.height, duration=x.duration, keyed=x.keyed)
 
 

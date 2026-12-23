@@ -13,7 +13,7 @@ const part = z.object({ kind: z.enum(BOARD_KINDS), ref: z.number().nullable(), f
 const scriptPartSchema = part.extend({ text: z.string() });
 const videoSceneSchema = part.extend({ start: z.number(), checked: z.boolean().default(false) });
 export const POINT_ROLES = ["group", "change", "form", "example", "text", "points", "summary"] as const;
-const captionSchema = z.object({ start: z.number(), end: z.number(), text: z.string(), tokens: z.array(token).default([]), big: z.boolean().default(false), /** Catatan dari berkas materi, dibahas dengan kata lain (docs/75). */ note: z.boolean().default(false), /** Tempat poin materi di papan (docs/78). null = hanya diucapkan, tidak ditulis di papan. */ role: z.enum(POINT_ROLES).nullable().default(null), /** Urutan baris di berkas materi. */ n: z.number().nullable().default(null) });
+const captionSchema = z.object({ start: z.number(), end: z.number(), text: z.string(), tokens: z.array(token).default([]), big: z.boolean().default(false), /** Catatan dari berkas materi, dibahas dengan kata lain (docs/75). */ note: z.boolean().default(false), /** Tempat poin di papan (docs/78, docs/79). null = hanya diucapkan, tidak ditulis di papan. */ role: z.enum(POINT_ROLES).nullable().default(null), /** Urutan baris di berkas materi. */ n: z.number().nullable().default(null) });
 export const MATERIAL_MAX_MB = 50;
 const boardSchema = z.object({
   filename: z.string(),
@@ -92,8 +92,6 @@ export const activeAt = (items: { start: number }[], t: number) => Math.max(0, i
 /** Bagian yang memiliki kalimat itu: yang tampil di tengah ucapannya. Sama dengan part_of di services/video_board.py. */
 export const partOf = (scenes: { start: number }[], c: { start: number; end: number }) => Math.max(0, scenes.findLastIndex((s) => s.start <= (c.start + c.end) / 2));
 
-/** Video yang papannya disusun dari berkas materi: hanya poin materi yang ditulis, ucapan lain cukup terdengar (user 2026-12-23). */
-export const hasPoints = (captions: { role: string | null }[]) => captions.some((c) => c.role);
 export const isAsked = (s: { kind: string }) => ["question", "arrange", "answer"].includes(s.kind);
 
 /** Papan soal memakai komponen yang sama dengan pembahasan bersuara. */
