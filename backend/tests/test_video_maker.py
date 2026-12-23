@@ -29,6 +29,7 @@ KEYS = "/api/v1/admin/ai-keys/heygen"
 
 @pytest.fixture
 def fake(monkeypatch):
+    monkeypatch.setattr(heygen, "_plain", None)
     f = FakeHeyGen()
     monkeypatch.setattr(get_settings(), "heygen_base_url", f.url)
     monkeypatch.setattr(video_maker, "POLL", 0.0)
@@ -638,3 +639,20 @@ def test_strong_style_is_heard(ready, fake, monkeypatch):
     s = client.get(url).json()["maker"]["sample"]
     assert s["state"] == "ready" and s["old"] is False and fake.stability == [0.3] and any(v in fake.same[0] for v in script_marks.STRONG.values())
     assert _cloned(client, x, same)["maker"]["stale"] is False and set(fake.stability) == {0.3} and len(fake.same) == len(set(fake.same))
+
+
+def test_plain_image_is_uploaded_once_and_replaced(ready, fake, monkeypatch):
+    """HeyGen menolak gambar yang ditulis langsung di kiriman studio. Gambarnya diunggah sekali, dan diunggah lagi bila hilang."""
+    client = ready[0]
+    monkeypatch.setattr(clone_voice, "POLL", 0)
+    x, same = _ready(client, ready[2]), f"{VOICE}#eleven"
+    assert _cloned(client, x, same)["maker"]["track"]["state"] == "ready" and len(fake.same) > 1 and len(fake.assets) == 1
+    fake.assets.clear()
+    fake.fail["POST /v3/videos"] = [(400, {"code": "asset_not_found", "message": "Asset not found"})]
+    _save(client, x, "別の文です。")
+    url = f"{ADMIN}/{x['id']}/sample"
+    monkeypatch.setattr(video_maker, "_sample_text", lambda *a: "別の文です。")
+    client.post(url, json={"voice": same})
+    assert client.get(f"{ADMIN}/{x['id']}").json()["maker"]["sample"]["state"] == "failed"
+    client.post(url, json={"voice": same})
+    assert client.get(f"{ADMIN}/{x['id']}").json()["maker"]["sample"]["state"] == "ready" and len(fake.assets) == 1
