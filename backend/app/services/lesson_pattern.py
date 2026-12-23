@@ -70,15 +70,19 @@ FROM_VIDEO = ("explanation di from_document adalah ucapan lengkap video pelajara
               "lain selama video sudah memberi contoh. Kolom yang tidak dibahas di video dikosongkan, kecuali arti dan rumus.")
 
 
+FROM_FILE = " Teks sebelum tanda [ucapan video] adalah materi tertulis guru. Pakai juga isinya, dan utamakan tulisannya bila ejaannya berbeda."
+
+
 def draft_of(db: Session, key: str) -> GrammarPattern | None:
     kind, _, ref = key.partition(":")
     g = db.get(GrammarPattern, uuid.UUID(ref)) if kind == "grammar" else None
     return g if g is not None and gs.is_draft(g) else None
 
 
-def fill(db: Session, user: User, g: GrammarPattern, heard: str) -> None:
+def fill(db: Session, user: User, g: GrammarPattern, heard: str, material: str = "") -> None:
     """Isi kolom yang kosong dari ucapan video. Tulisan guru tidak diubah. Tetap draf sampai admin menyetujui videonya."""
-    out = gs.assist(db, user, AssistIn(pattern=g.pattern, request=FROM_VIDEO), heard=heard[:6000])
+    source = f"{material[:4000]}\n\n[ucapan video]\n{heard}" if material else heard
+    out = gs.assist(db, user, AssistIn(pattern=g.pattern, request=FROM_VIDEO + (FROM_FILE if material else "")), heard=source[:8000])
     d, taken = out.draft, []
     for f in gs.DRAFT_TEXT_FIELDS:
         if not getattr(g, f, None) and getattr(d, f, None):

@@ -154,7 +154,8 @@ export function ExplainerVideoPlayer({
   const until = x.scenes[index + 1]?.start ?? total;
   // Papan soal: pilihan selesai tersusun sebelum bagian berikutnya. Video belum diputar = papan tampil penuh.
   const progress = started ? Math.min(1, Math.max(0, (time - scene.start) / Math.max(0.5, (until - scene.start) * 0.85))) : 1;
-  const caption = x.captions[activeAt(x.captions, time)];
+  const spoken = useMemo(() => x.captions.filter((c) => !c.note), [x.captions]);
+  const caption = spoken[activeAt(spoken, time)];
   const live = shown && (started || time > 0);
   const width = x.width ?? 9;
   const height = x.height ?? 16;
@@ -234,7 +235,7 @@ export function ExplainerVideoPlayer({
         )}
       </div>
 
-      {cc && x.captions.length > 0 && (
+      {cc && spoken.length > 0 && (
         <p className="exp-cc" lang={x.lang} aria-live="polite" data-testid="explainer-caption">
           {caption.tokens.length ? <Ruby tokens={caption.tokens} /> : caption.text}
         </p>

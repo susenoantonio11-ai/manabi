@@ -28,7 +28,9 @@ export function ExplainerVideoFix({ x, vx, busy, dirty, control, onFix, onClosin
       return rest;
     });
   const patch = (i: number, p: Partial<VideoFix>) => setFixes((f) => ({ ...f, [i]: { ...f[i], ...p } }));
-  const all = list.length === x.captions.length;
+  // Catatan materi tidak diucapkan, jadi tidak ada suaranya yang diganti
+  const spoken = x.captions.flatMap((c, i) => (c.note ? [] : [i]));
+  const all = list.length === spoken.length;
   const empty = list.some((f) => f.action === "voice" && !f.text.trim());
 
   const listen = async (f: VideoFix) => {
@@ -74,7 +76,8 @@ export function ExplainerVideoFix({ x, vx, busy, dirty, control, onFix, onClosin
       </header>
       <p className="mam-hint">{fx("hint")}</p>
       <ol className="exs-scenes exf-lines">
-        {x.captions.map((c, i) => {
+        {spoken.map((i) => {
+          const c = x.captions[i];
           const f = fixes[i];
           return (
             <li key={i} className={f ? "is-on" : ""}>
@@ -148,7 +151,7 @@ export function ExplainerVideoFix({ x, vx, busy, dirty, control, onFix, onClosin
         <button type="button" className="dk-btn" onClick={() => onFix(list)} disabled={!list.length || empty || dirty || !!busy} data-testid="exf-apply">
           {busy === "fix" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Wrench className="size-4" aria-hidden />} {fx("apply")}
         </button>
-        <button type="button" className="mam-btn" onClick={() => setFixes(all ? {} : (f) => Object.fromEntries(x.captions.map((_, i) => [i, f[i] ?? make(i)])))} disabled={!!busy} data-testid="exf-all">
+        <button type="button" className="mam-btn" onClick={() => setFixes(all ? {} : (f) => Object.fromEntries(spoken.map((i) => [i, f[i] ?? make(i)])))} disabled={!!busy} data-testid="exf-all">
           {fx(all ? "none" : "all")}
         </button>
         {x.scenes.some((s) => s.kind === "closing") && (

@@ -15,7 +15,7 @@ const presignSchema = z.object({
 
 export async function uploadToS3(
   file: File,
-  scope: "media" | "document",
+  scope: "media" | "document" | "board",
   onPct?: (n: number) => void,
 ): Promise<string> {
   const form = await api("/uploads/presign", presignSchema, {

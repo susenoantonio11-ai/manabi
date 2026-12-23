@@ -1224,7 +1224,7 @@ body:has(.manabi-glass) .manabi-topbar-user {
   border-bottom: 1px solid var(--sb-divider);
 }
 
-/* ===== Brand MANABI (user 2026-12-23, docs/74) ===== */
+/* ===== Brand MANABI (user 2026-12-23, docs/75) ===== */
 :root {
   --mnb-brand-red: #e60012;
   --mnb-brand-ink: #050505;
@@ -4809,11 +4809,14 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 /* Papan video avatar (docs/65): kalimat yang sama dengan ucapan. Kalimat yang sedang diucapkan paling terang. */
 .exb-spoken { display: grid; gap: calc(var(--fit, 1) * 0.35rem); justify-items: start; }
 .exb-spoken .exb-tag { justify-self: start; font-size: calc(0.6rem + var(--fit, 1) * 1rem); }
-.exb-spoken .exb-hero { justify-self: center; }
+.mcl-scope .exb-spoken h3.exb-hero { justify-self: center; font-size: calc(var(--fit, 1) * clamp(2rem, 5vw, 3.4rem)); }
 .exb-say { --say: 2.2rem; margin: 0 0 0 1.25rem; font-size: calc(var(--fit, 1) * var(--say)); font-weight: 500; line-height: 1.9; word-break: auto-phrase; overflow-wrap: anywhere; text-wrap: balance; }
 .exb-say.is-on { opacity: 0.72; }
 .exb-say.is-on[data-now="true"], .exb-say.is-big.is-on { opacity: 1; }
 .exb-say.is-big { font-weight: 600; }
+/* Catatan dari berkas materi: rumus atau arti yang sedang dibahas dengan kata lain (docs/75) */
+.exb-say.is-note { padding: 0 0.6em; border: 2px solid currentColor; border-radius: 0.4em; line-height: 1.6; }
+.exb-say.is-note.is-on { opacity: 1; }
 .exb-rows { display: grid; gap: 0.8rem; margin: 0; }
 .exb-rows > div { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 1rem; align-items: center; }
 .exb-rows dt { padding: 0.2rem 0.5rem; border-radius: 10px; background: #f7e463; font-size: 0.95rem; font-weight: 700; color: #111; text-align: center; }
@@ -4905,6 +4908,21 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .exv-heard { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; padding: 0.6rem 0.75rem; border: 1px solid var(--mcl-red); border-radius: 10px; font-size: 0.85rem; line-height: 1.6; }
 .exv-heard p { flex: 1 1 100%; margin: 0; }
 .exv-heard label { display: inline-flex; align-items: center; gap: 0.4rem; }
+.exv-line.is-note { grid-template-columns: 4.6rem minmax(0, 1fr) 2.4rem; }
+.exv-line.is-note small { grid-column: 2; font-size: 0.74rem; }
+.exm-file, .exm-sum { display: flex; align-items: center; gap: 0.45rem; margin: 0 0 0.6rem; font-size: 0.86rem; line-height: 1.5; overflow-wrap: anywhere; }
+* + .exm-file { margin-top: 0.6rem; }
+.exm-file svg, .exm-sum svg { flex: none; }
+.exm-h, .exm-more summary { margin: 0.75rem 0 0.5rem; font-size: 0.86rem; font-weight: 700; }
+.exm-more summary { cursor: pointer; }
+.exm-lines { display: grid; max-height: 24rem; margin: 0 0 0.75rem; padding: 0; overflow-y: auto; list-style: none; border: 1px solid var(--mcl-line); border-radius: 12px; }
+.exm-lines li { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr) auto; align-items: center; gap: 0.75rem; padding: 0.6rem 0.75rem; }
+.exm-lines li + li { border-top: 1px solid var(--mcl-line); }
+.exm-lines .exs-status { justify-self: start; white-space: normal; }
+.exm-lines p { margin: 0; font-size: 0.88rem; line-height: 1.6; overflow-wrap: anywhere; }
+.exm-lines small { display: block; font-size: 0.76rem; line-height: 1.5; }
+.exm-do { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.4rem; }
+@media (max-width: 640px) { .exm-lines li { grid-template-columns: minmax(0, 1fr); gap: 0.4rem; } .exm-do { justify-content: flex-start; } }
 .exv-gap { margin-top: 0.6rem; }
 .exn { gap: 0.6rem; padding: 0.75rem; border: 1px dashed var(--mcl-line); border-radius: 10px; }
 .exn .mam-hint, .exn .exs-actions { margin: 0; }

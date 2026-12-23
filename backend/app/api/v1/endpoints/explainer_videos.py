@@ -7,14 +7,18 @@ from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPExcepti
 from fastapi.responses import FileResponse
 
 from app.api.deps import AdminUser, CurrentUser, DbSession
+from app.api.v1.endpoints.documents_internal import FailedIn as OcrFailedIn
+from app.api.v1.endpoints.documents_internal import PageIn as OcrPageIn
+from app.api.v1.endpoints.documents_internal import StartIn as OcrStartIn
 from app.api.v1.endpoints.transcriptions_internal import require_worker
 from app.core.config import get_settings
 from app.core.rate_limit import limiter
 from app.models.enums import UserRole
 from app.schemas.explainer import KEY_RE, MaterialIn
 from app.schemas.explainer_video import (
-    DoneIn, DraftIn, FailedIn, FixIn, Lang, ProgressIn, RunIn, ScriptIn, VideoAdminOut, VideoIn, VideoItem, VideoOut, VideoPatch, VideoUrl, VoiceIn,
+    BoardMaterialIn, DoneIn, DraftIn, FailedIn, FixIn, Lang, ProgressIn, RunIn, ScriptIn, VideoAdminOut, VideoIn, VideoItem, VideoOut, VideoPatch, VideoUrl, VoiceIn,
 )
+from app.services import board_material as board
 from app.services import explainer_video as svc
 from app.services import speech, tts
 from app.services.media_service import VIDEO_MAX_MB
@@ -93,6 +97,7 @@ async def upload_local(admin: AdminUser, db: DbSession, file: UploadFile = File(
 def get_video(vid: uuid.UUID, admin: AdminUser, db: DbSession):
     x = svc.get(db, vid)
     svc.ensure(db, x)
+    board.ensure(db, x)
     return svc.admin_out(db, admin, x)
 
 
@@ -156,6 +161,50 @@ def fill_material(request: Request, vid: uuid.UUID, admin: AdminUser, db: DbSess
     return svc.admin_out(db, admin, x)
 
 
+def _attached(db, admin, background: BackgroundTasks, x, old: list[str]) -> VideoAdminOut:
+    backend = x.board_material["backend"]
+    db.commit()
+    svc._remove(backend, *old)
+    background.add_task(board.read_later, x.id)
+    return svc.admin_out(db, admin, x)
+
+
+@admin_router.post("/{vid}/board-material", response_model=VideoAdminOut, status_code=status.HTTP_202_ACCEPTED)
+@limiter.limit("20/minute")
+def attach_board_material(request: Request, vid: uuid.UUID, body: BoardMaterialIn, background: BackgroundTasks, admin: AdminUser, db: DbSession):
+    """Berkas materi untuk papan video ini (docs/75), sudah diunggah browser ke object storage (/uploads/presign, scope board)."""
+    return _attached(db, admin, background, *board.attach(db, admin, vid, body.pathname, board.clean_name(body.filename)))
+
+
+@admin_router.post("/{vid}/board-material/upload", response_model=VideoAdminOut, status_code=status.HTTP_202_ACCEPTED)
+def upload_board_material(vid: uuid.UUID, background: BackgroundTasks, admin: AdminUser, db: DbSession, file: UploadFile = File(...)):
+    """HANYA development. Di produksi browser mengunggah langsung ke object storage."""
+    if get_settings().resolved_storage_backend != "local":
+        raise HTTPException(400, {"code": "use_blob_upload", "message": "Di server ini berkas diunggah langsung ke object storage"})
+    data = file.file.read(board.MAX_MB * 1024 * 1024 + 1)
+    if not 0 < len(data) <= board.MAX_MB * 1024 * 1024:
+        raise HTTPException(413, {"code": "file_too_large", "message": f"Ukuran berkas materi maksimal {board.MAX_MB} MB dan tidak boleh kosong"})
+    return _attached(db, admin, background, *board.attach_local(db, admin, vid, board.clean_name(file.filename or ""), data))
+
+
+@admin_router.post("/{vid}/board-material/sync", response_model=VideoAdminOut)
+@limiter.limit("20/minute")
+def sync_board_material(request: Request, vid: uuid.UUID, background: BackgroundTasks, admin: AdminUser, db: DbSession):
+    """Susun ulang papan dari berkas materi yang sama."""
+    x = board.sync(db, admin, vid)
+    db.commit()
+    background.add_task(board.notes_later, vid)
+    return svc.admin_out(db, admin, x)
+
+
+@admin_router.delete("/{vid}/board-material", response_model=VideoAdminOut)
+def detach_board_material(vid: uuid.UUID, admin: AdminUser, db: DbSession):
+    x, backend, old = board.detach(db, admin, vid)
+    db.commit()
+    svc._remove(backend, *old)
+    return svc.admin_out(db, admin, x)
+
+
 @admin_router.post("/voice")
 @limiter.limit("60/minute")
 def preview_voice(request: Request, body: VoiceIn, admin: AdminUser):
@@ -192,13 +241,36 @@ def progress(vid: uuid.UUID, body: ProgressIn, db: DbSession):
 def done(vid: uuid.UUID, body: DoneIn, background: BackgroundTasks, db: DbSession):
     svc.finish(db, svc.running(db, vid, body.run), body)
     db.commit()
-    background.add_task(svc.fill_later, vid)
-    background.add_task(svc.closing_later, vid)
+    background.add_task(board.settle, vid)
     return {"ok": True}
 
 
 @internal_router.post("/{vid}/failed")
 def failed(vid: uuid.UUID, body: FailedIn, db: DbSession):
     svc.fail(svc.running(db, vid, body.run), body.message)
+    db.commit()
+    return {"ok": True}
+
+
+# OCR berkas materi papan (docs/75). Bentuk pesannya sama dengan OCR dokumen, supaya worker memakai pekerjaan yang sama
+@internal_router.post("/board/{vid}/start")
+def board_start(vid: uuid.UUID, body: OcrStartIn, db: DbSession):
+    out = board.ocr_job(db, vid, body.run)
+    db.commit()
+    return out
+
+
+@internal_router.post("/board/{vid}/page")
+def board_page(vid: uuid.UUID, body: OcrPageIn, background: BackgroundTasks, db: DbSession):
+    finished = board.ocr_page(db, vid, body.run, body.index, body.text, body.error)
+    db.commit()
+    if finished:
+        background.add_task(board.settle, vid)
+    return {"ok": True, "cancel": False}
+
+
+@internal_router.post("/board/{vid}/failed")
+def board_failed(vid: uuid.UUID, body: OcrFailedIn, db: DbSession):
+    board.ocr_failed(db, vid, body.run, body.message)
     db.commit()
     return {"ok": True}

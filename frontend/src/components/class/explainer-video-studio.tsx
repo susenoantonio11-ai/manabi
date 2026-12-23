@@ -6,17 +6,20 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AlertTriangle, CheckCircle2, ClipboardCopy, ClipboardList, Clock, Eye, Loader2, PenLine, Plus, RotateCcw, Sparkles, Save, Trash2, Upload, Video, XCircle } from "lucide-react";
+import { BoardMaterialCard, MaterialField } from "@/components/class/board-material-card";
 import { ExplainerVideoFix } from "@/components/class/explainer-video-fix";
 import { ExplainerVideoPlayer, type VideoControl } from "@/components/class/explainer-video-player";
 import { api } from "@/lib/api";
 import {
   BOARD_KINDS,
+  MATERIAL_MAX_MB,
   explainerVideoAdminSchema,
   explainerVideoItemsSchema,
   narration,
   partOf,
   parseTime,
   timeText,
+  uploadBoardMaterial,
   uploadExplainerVideo,
   type ExplainerVideoAdmin,
   type ExplainerVideoItem,
@@ -39,7 +42,7 @@ const msg = (e: unknown, fallback: string) => (e instanceof Error && e.message ?
 const ignore = () => undefined;
 
 /** Isi yang disimpan. Furigana dan ukuran tulisan dihitung server. */
-const plain = (c: VideoCaption[]) => c.map(({ start, end, text }) => ({ start, end, text }));
+const plain = (c: VideoCaption[]) => c.map(({ start, end, text, note }) => ({ start, end, text, note }));
 const isQuestion = (kind: VideoScene["kind"]) => kind === "question" || kind === "arrange" || kind === "answer";
 /** Berapa pilihan nomor untuk jenis papan itu. 0 = papan tanpa nomor. */
 const pool = (s: ExplainSource, kind: VideoScene["kind"]) => (kind === "example" ? 9 : isQuestion(kind) ? s.questions.length : 0);
@@ -49,6 +52,8 @@ export function ExplainerVideoStudio({ ensure, picker, onMaterial, tx }: { /** M
   const vx = useCallback<Tx>((key, vars) => tx(`video.${key}`, vars), [tx]);
   const [lang, setLang] = useState<ExplainLang>("ja");
   const [file, setFile] = useState<File | null>(null);
+  const [notes, setNotes] = useState<File | null>(null);
+  const notesInput = useRef<HTMLInputElement>(null);
   const [pct, setPct] = useState<number | null>(null);
   const [items, setItems] = useState<ExplainerVideoItem[] | null>(null);
   const [current, setCurrent] = useState<ExplainerVideoAdmin | null>(null);
@@ -67,7 +72,7 @@ export function ExplainerVideoStudio({ ensure, picker, onMaterial, tx }: { /** M
 
   // Selama server memproses, status dan persen dibaca ulang dari backend
   const pending = items?.some((x) => x.status === "processing") ?? false;
-  const openId = current && (current.status === "processing" || current.refreshing) ? current.id : null;
+  const openId = current && (current.status === "processing" || current.refreshing || current.board?.status === "reading" || current.board?.ai === "wait") ? current.id : null;
   useEffect(() => {
     if (!pending && !openId) return;
     const id = window.setInterval(() => {
@@ -138,18 +143,47 @@ export function ExplainerVideoStudio({ ensure, picker, onMaterial, tx }: { /** M
         return { tone: "error", text: vx("pickFile") };
       }
       if (file.size > MAX_MB * 1024 * 1024) return { tone: "error", text: vx("tooBig", { n: MAX_MB }) };
+      if (notes && notes.size > MATERIAL_MAX_MB * 1024 * 1024) return { tone: "error", text: vx("board.tooBig", { n: MATERIAL_MAX_MB }) };
       const use = await ensure();
-      const config = await api("/imports/config", importConfigSchema);
+      const mode = await uploadMode();
+      let lost: string | null = null;
       setPct(0);
       try {
-        setCurrent(await uploadExplainerVideo(file, { ...use, lang }, config.upload_mode === "s3" ? "s3" : "direct", setPct));
+        const d = await uploadExplainerVideo(file, { ...use, lang }, mode, setPct);
+        setCurrent(d);
+        // Videonya sudah aman diproses. Berkas materi yang gagal terkirim bisa diunggah lagi dari tinjauan
+        if (notes) await uploadBoardMaterial(d.id, notes, mode, setPct).then(setCurrent).catch((e) => (lost = msg(e, tx("failed"))));
       } finally {
         setPct(null);
       }
       setFile(null);
+      setNotes(null);
       if (input.current) input.current.value = "";
+      if (notesInput.current) notesInput.current.value = "";
       await refresh();
-      return { tone: "ok", text: vx("uploaded") };
+      return lost ? { tone: "error", text: vx("board.lost", { text: lost }) } : { tone: "ok", text: vx(notes ? "board.uploadedBoth" : "uploaded") };
+    });
+  const uploadMode = async () => ((await api("/imports/config", importConfigSchema)).upload_mode === "s3" ? ("s3" as const) : ("direct" as const));
+  const addMaterial = async (f: File) => {
+    let ok = false;
+    await run("board", async () => {
+      if (!current) return null;
+      setPct(0);
+      try {
+        setCurrent(await uploadBoardMaterial(current.id, f, await uploadMode(), setPct));
+      } finally {
+        setPct(null);
+      }
+      ok = true;
+      return { tone: "ok", text: vx("board.uploaded") };
+    });
+    return ok;
+  };
+  const board = (method: "POST" | "DELETE") =>
+    run("board", async () => {
+      if (!current) return null;
+      setCurrent(await api(`/admin/explainer-videos/${current.id}/board-material${method === "POST" ? "/sync" : ""}`, explainerVideoAdminSchema, { method }));
+      return { tone: "ok", text: vx(method === "POST" ? "board.synced" : "board.removed") };
     });
 
   const open = (id: string) =>
@@ -237,6 +271,15 @@ export function ExplainerVideoStudio({ ensure, picker, onMaterial, tx }: { /** M
           </label>
         </div>
         <p className="mam-hint">{vx("tips", { n: MAX_MB })}</p>
+        <div className="mam-fields exs-fields">
+          <MaterialField label={vx("board.fileOptional")} file={notes} inputRef={notesInput} testId="exv-material-file" onPick={(f) => {
+              setNotes(f);
+              setNotice(null);
+            }} />
+        </div>
+        <p className="mam-hint">
+          {vx("board.hint")} {vx("board.formats", { n: MATERIAL_MAX_MB })}
+        </p>
         {pct !== null && (
           <p className="exs-audio" role="status">
             <Loader2 className="size-4 animate-spin" aria-hidden /> {vx("uploading", { n: Math.round(pct) })}
@@ -291,7 +334,7 @@ export function ExplainerVideoStudio({ ensure, picker, onMaterial, tx }: { /** M
         </div>
       )}
       {current?.status === "draft" && <ScriptEditor key={`${current.id}-${JSON.stringify(current.script)}`} x={current} tx={tx} vx={vx} busy={busy} onSave={saveScript} onDelete={remove} />}
-      {current && current.status !== "draft" && <VideoReview key={current.id} x={current} tx={tx} vx={vx} busy={busy} onAct={act} onSave={save} onFix={fix} onClosing={closing} onDelete={remove} filling={waiting !== null && waited !== waiting} onFill={fillMaterial} onMaterial={() => onMaterial(current.key, Number(current.source.level?.match(/[1-5]/)?.[0] ?? 5), current.material_program)} />}
+      {current && current.status !== "draft" && <VideoReview key={current.id} x={current} tx={tx} vx={vx} busy={busy} pct={pct} onBoard={addMaterial} onBoardSync={() => void board("POST")} onBoardRemove={() => void board("DELETE")} onAct={act} onSave={save} onFix={fix} onClosing={closing} onDelete={remove} filling={waiting !== null && waited !== waiting} onFill={fillMaterial} onMaterial={() => onMaterial(current.key, Number(current.source.level?.match(/[1-5]/)?.[0] ?? 5), current.material_program)} />}
     </>
   );
 }
@@ -419,6 +462,10 @@ function VideoReview({
   tx,
   vx,
   busy,
+  pct,
+  onBoard,
+  onBoardSync,
+  onBoardRemove,
   onAct,
   onSave,
   onFix,
@@ -432,6 +479,10 @@ function VideoReview({
   tx: Tx;
   vx: Tx;
   busy: string | null;
+  pct: number | null;
+  onBoard: (file: File) => Promise<boolean>;
+  onBoardSync: () => void;
+  onBoardRemove: () => void;
   onAct: (what: "approve" | "reject" | "retry") => void;
   onSave: (scenes: VideoScene[], captions: VideoCaption[], publish: boolean) => void;
   onFix: (fixes: VideoFix[]) => void;
@@ -444,15 +495,20 @@ function VideoReview({
 }) {
   const control = useRef<VideoControl | null>(null);
   const voiceRef = useRef<SenseiVoice | null>(null);
-  const [scenes, setScenes] = useState(x.scenes);
-  const [captions, setCaptions] = useState(x.captions);
+  // Papan baru dari berkas materi untuk video yang sudah tayang langsung terbuka di editor, tinggal diperiksa dan disimpan
+  const start = x.board?.proposal ?? x;
+  const [scenes, setScenes] = useState(start.scenes);
+  const [captions, setCaptions] = useState(start.captions);
   const [seen, setSeen] = useState(x);
   const [confirmDelete, setConfirmDelete] = useState(false);
   // Hasil dari server menjadi isi editor
   if (seen !== x) {
     setSeen(x);
-    setScenes(x.scenes);
-    setCaptions(x.captions);
+    // Status yang dibaca ulang berkala tidak menghapus isian yang sedang diketik
+    if (JSON.stringify([seen.scenes, seen.captions, seen.board?.proposal]) !== JSON.stringify([x.scenes, x.captions, x.board?.proposal])) {
+      setScenes(start.scenes);
+      setCaptions(start.captions);
+    }
   }
   const dirty = JSON.stringify([scenes, plain(captions)]) !== JSON.stringify([x.scenes, plain(x.captions)]);
   // Pratinjau langsung memakai isi editor, urut waktu
@@ -464,7 +520,7 @@ function VideoReview({
   /** Teks bagian ini diganti dengan yang terdengar di video. */
   const takeHeard = (i: number) =>
     setCaptions((all) =>
-      [...all.filter((c) => partOf(scenes, c) !== i), ...x.heard.filter((h) => partOf(scenes, h) === i).map((h) => ({ ...h, tokens: [], big: false }))].sort((a, b) => a.start - b.start),
+      [...all.filter((c) => c.note || partOf(scenes, c) !== i), ...x.heard.filter((h) => partOf(scenes, h) === i).map((h) => ({ ...h, tokens: [], big: false, note: false }))].sort((a, b) => a.start - b.start),
     );
   /** Kecocokan hanya berlaku untuk isi yang sudah tersimpan. */
   const match = (i: number) => (scenes.length === x.scenes.length && scenes[i].start === x.scenes[i].start ? x.match[i] : undefined);
@@ -474,8 +530,26 @@ function VideoReview({
       <Trash2 className="size-4" aria-hidden /> {confirmDelete ? tx("deleteSure") : tx("delete")}
     </button>
   );
-  if (x.status === "processing" || x.status === "failed")
+  const ready = x.status !== "processing" && x.status !== "failed";
+  const material = (
+    <BoardMaterialCard
+      key={x.board?.filename ?? "none"}
+      board={x.board}
+      vx={vx}
+      busy={busy}
+      pct={pct}
+      written={(text) => captions.some((c) => c.text === text)}
+      onUpload={onBoard}
+      onSync={onBoardSync}
+      onRemove={onBoardRemove}
+      onHear={ready ? (l) => control.current?.play(l.start ?? 0, (x.heard.find((h) => h.start >= (l.start ?? 0) - 0.05)?.end ?? (l.start ?? 0) + 4)) : null}
+      onUse={(l) => setCaptions((all) => all.map((c) => (!c.note && Math.abs(c.start - (l.start ?? -9)) < 0.05 ? { ...c, text: l.text, tokens: [] } : c)))}
+      onNote={(l) => setCaptions((all) => [...all, { start: now(), end: now() + 0.5, text: l.text, tokens: [], big: false, note: true }].sort((a, b) => a.start - b.start))}
+    />
+  );
+  if (!ready)
     return (
+      <>
       <section className="mam-card exs-wide" data-testid="exv-review" data-status={x.status}>
         <p className="exs-wait" role="status">
           {x.status === "processing" ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <AlertTriangle className="size-5" aria-hidden />}
@@ -490,6 +564,8 @@ function VideoReview({
           {del}
         </div>
       </section>
+      {material}
+      </>
     );
 
   return (
@@ -549,6 +625,8 @@ function VideoReview({
         </div>
       </section>
 
+      {material}
+
       {x.captions.length > 0 && <ExplainerVideoFix key={`${x.id}-${x.captions.length}`} x={x} vx={vx} busy={busy} dirty={dirty} control={control} onFix={onFix} onClosing={onClosing} />}
 
       <section className="mam-card exs-wide" aria-labelledby="exv-edit-title" data-testid="exv-editor">
@@ -584,11 +662,17 @@ function VideoReview({
                 </div>
                 {captions.map((c, j) =>
                   partOf(scenes, c) !== i ? null : (
-                    <div key={j} className="exv-line">
+                    <div key={j} className={`exv-line${c.note ? " is-note" : ""}`}>
                       <button type="button" className="mam-btn" onClick={() => control.current?.seek(c.start)} aria-label={vx("captionAt", { t: timeText(c.start) })}>
                         {timeText(c.start)}
                       </button>
                       <textarea rows={1} lang={x.lang} value={c.text} aria-label={vx("captionN", { n: j + 1 })} onChange={(e) => setCaptions((y) => y.map((z, k) => (k === j ? { ...z, text: e.target.value, tokens: [] } : z)))} data-testid={`exv-line-${j}`} />
+                      {c.note && (
+                        <button type="button" className="mam-icon-btn" onClick={() => setCaptions((y) => y.filter((_, k) => k !== j))} aria-label={vx("board.removeNote")} title={vx("board.removeNote")}>
+                          <Trash2 className="size-4" aria-hidden />
+                        </button>
+                      )}
+                      {c.note && <small>{vx("board.note")}</small>}
                     </div>
                   ),
                 )}

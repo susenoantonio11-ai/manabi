@@ -4,7 +4,7 @@ from pydantic import BaseModel, Field
 
 
 class PresignIn(BaseModel):
-    scope: Literal["media", "document"]
+    scope: Literal["media", "document", "board"]
     filename: str = Field(min_length=1, max_length=255)
     size_bytes: int = Field(gt=0)
 

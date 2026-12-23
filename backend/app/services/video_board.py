@@ -199,10 +199,13 @@ def retime(scenes: list[dict], captions: list[dict], fixes: list[dict], timeline
 
     by = {f["line"]: f for f in fixes}
     spot = {p["line"]: p for p in timeline if p["line"] is not None}
-    owner = [part_of(scenes, c) for c in captions]
+    owner = [None if c.get("note") else part_of(scenes, c) for c in captions]
+    gone = {captions[i]["start"] for i, f in by.items() if f["action"] in ("cut", "drop")}
     out = []
     for i, c in enumerate(captions):
         f = by.get(i)
+        if c.get("note") and c["start"] in gone:
+            continue  # catatan materi ikut hilang bersama kalimat yang dibahasnya
         if f is None:
             out.append({**c, "start": at(c["start"]), "end": at(c["end"])})
         elif f["action"] == "voice":
@@ -233,6 +236,7 @@ def compare(scenes: list[dict], captions: list[dict], heard: list[dict], lang: s
     """Untuk tiap bagian: berapa persen teks papan sama dengan yang terdengar, dilihat dari dua arah.
 
     Tepi bagian diberi kelonggaran karena waktu hasil dengar mesin bisa meleset sekitar satu detik."""
+    captions = [c for c in captions if not c.get("note")]  # catatan materi memang tidak diucapkan persis
     chars: list[tuple[float, str]] = []
     for s in heard:
         t = norm(s["text"], lang)

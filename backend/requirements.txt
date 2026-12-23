@@ -21,6 +21,11 @@ boto3==1.45.2                # object storage S3-compatible di VPS Awan
 pypdf==7.3.1
 python-docx==1.2.0
 python-pptx==1.0.2
+# Materi papan video HeyGen (docs/75): Office lama, RTF, dan foto iPhone
+olefile==0.47                # BSD
+xlrd==2.0.2                  # BSD
+striprtf==0.0.35             # BSD-3
+pillow-heif==1.9.0           # BSD-3, memuat libheif (LGPL-3.0)
 # Render halaman PDF dan potong gambar soal (figure) untuk soal bergambar/choukai
 pypdfium2==5.15.2
 # Routing halaman PDF (digital/scan/campuran) + text layer dengan bbox per huruf (docs/36). AGPL-3.0: kode MANABI

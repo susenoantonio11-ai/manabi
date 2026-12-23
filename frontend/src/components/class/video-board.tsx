@@ -46,16 +46,19 @@ function useFit(box: RefObject<HTMLElement | null>) {
 export function VideoBoard({ source, scene, lines, lang, time, progress }: { source: ExplainSource; scene: VideoScene; /** Kalimat yang diucapkan di bagian ini. */ lines: VideoCaption[]; lang: ExplainLang; /** null = belum diputar, semua kalimat tampil. */ time: number | null; progress: number }) {
   const box = useRef<HTMLDivElement>(null);
   useFit(box);
-  const now = time === null ? -1 : lines.findLastIndex((c) => c.start <= time + 0.05);
+  const now = time === null ? -1 : lines.findLastIndex((c) => !c.note && c.start <= time + 0.05);
   // Kalimat yang sedang diucapkan selalu terlihat. Hanya papan yang bergeser, bukan halaman.
   useEffect(() => {
     const el = box.current?.closest<HTMLElement>(".exb");
     const line = box.current?.querySelector<HTMLElement>("[data-now=true]");
     if (now < 0 || !el || !line) return;
-    const a = line.getBoundingClientRect();
+    let last: Element = line; // catatan materi yang muncul bersama kalimat ini ikut terlihat
+    while (last.nextElementSibling?.matches(".is-note")) last = last.nextElementSibling;
+    const top = line.getBoundingClientRect().top;
+    const bottom = last.getBoundingClientRect().bottom;
     const b = el.getBoundingClientRect();
     const pad = parseFloat(getComputedStyle(el).paddingBottom);
-    if (a.bottom > b.bottom - pad || a.top < b.top) el.scrollTo({ top: el.scrollTop + a.top - b.top - (b.height - pad - a.height) / 2, behavior: "smooth" });
+    if (bottom > b.bottom - pad || top < b.top) el.scrollTo({ top: el.scrollTop + top - b.top - Math.max(0, (b.height - pad - (bottom - top)) / 2), behavior: "smooth" });
   }, [now]);
 
   if (scene.kind === "question" || scene.kind === "arrange" || scene.kind === "answer") return <ExplainerBoard source={source} scene={boardScene(scene)} lang={lang} progress={progress} />;
@@ -71,9 +74,9 @@ export function VideoBoard({ source, scene, lines, lang, time, progress }: { sou
           </h3>
         )}
         {lines.map((c, i) => {
-          const on = time === null || i <= now;
+          const on = time === null || (c.note ? c.start <= time + 0.05 : i <= now);
           return (
-            <p key={i} lang={lang} className={`exb-show exb-say${on ? " is-on" : ""}${c.big ? " is-big" : ""}`} data-now={i === now || time === null} aria-hidden={!on}>
+            <p key={i} lang={lang} className={`exb-show exb-say${on ? " is-on" : ""}${c.big ? " is-big" : ""}${c.note ? " is-note" : ""}`} data-now={!c.note && (i === now || time === null)} aria-hidden={!on}>
               {c.tokens.length ? <Ruby tokens={c.tokens} mark={source.heading} /> : c.text}
             </p>
           );

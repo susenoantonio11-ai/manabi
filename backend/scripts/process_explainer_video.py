@@ -14,7 +14,7 @@ from pathlib import Path
 from app.db.session import SessionLocal
 from app.schemas.explainer_video import DoneIn
 from app.services import explainer_video as svc
-from app.services import speech
+from app.services import board_material, speech
 from app.services.storage import get_storage
 from app.worker import sensei_video as sv
 
@@ -47,7 +47,7 @@ def main(vid: str, heard: str | None = None) -> None:
         st.put_at(svc.result_key(x), out.read_bytes(), "video/mp4")
         svc.finish(db, x, DoneIn(run=x.run, segments=segments, look=sv.LOOK, **info))
         db.commit()
-        svc.fill_later(x.id)
+        board_material.settle(x.id)
         print(f"{x.status}: {info}, {len(x.scenes)} papan, {len(x.captions)} teks")
 
 

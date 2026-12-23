@@ -239,3 +239,20 @@ def mock_kanji_translation(user_content: str):
                                          words_id=[f"[MOCK] arti kata {i + 1}" for i in range(nw)],
                                          sentences_id=[f"[MOCK] terjemahan kalimat {i + 1}" for i in range(ns)]))
     return KanjiTranslation(items=items)
+
+
+def mock_board_notes(content: str):
+    """Tiruan: baris dan kalimat yang berbagi paling banyak kata (minimal dua) dianggap membahas hal yang sama."""
+    import re
+
+    from app.ai.board_notes import BoardNotes, NotePair
+
+    def rows(tag: str) -> list[tuple[int, set[str]]]:
+        body = content.split(f"<{tag}>")[1].split(f"</{tag}>")[0]
+        return [(int(m[1]), set(re.findall(r"[a-z]{4,}", m[2].lower())) - {"saya"}) for m in re.finditer(r"^(\d+)\. (.*)$", body, re.M)]
+    said = rows("speech")
+    out = []
+    for n, words in rows("lines"):
+        best = max(said, key=lambda s: len(s[1] & words), default=(0, set()))
+        out.append(NotePair(line=n, sentence=best[0] if len(best[1] & words) >= 2 else 0))
+    return BoardNotes(pairs=out)

@@ -18,7 +18,7 @@ from app.models import ExplainerVideo, LessonExplainer, User
 from app.models.enums import MediaKind, VerificationStatus
 from app.schemas.explainer import Issue, MaterialIn
 from app.schemas.explainer_video import DoneIn, FixIn, Match, ScriptIn, VideoAdminOut, VideoItem, VideoOut, VideoPatch
-from app.services import audit, lesson_pattern, media_service, speech, tts, video_board
+from app.services import audit, board_material, lesson_pattern, media_service, speech, tts, video_board
 from app.services.explainer_frame import CLOSING, FIXED, fixed, framed
 from app.services.explainer_service import MAX_SECONDS, _clean, _err, _hash, _keys_match, _stale, _tok, build_source
 from app.services.storage import StorageError, get_storage, media_prefix, safe_name
@@ -63,6 +63,11 @@ def _parts(scenes: list[dict], lang: str) -> list[dict]:
     """Adegan naskah pembahasan menjadi bagian naskah video. Opening dan penutup selalu Jepang (docs/62)."""
     return [{"kind": s["kind"], "ref": s.get("ref"), "focus_option": s.get("focus_option"), "order": list(s.get("order") or []),
              "text": s["say"].get("ja" if s["kind"] in ("opening", "closing") else lang) or ""} for s in scenes]
+
+
+def scripts_for(db: Session, x: ExplainerVideo) -> list[list[dict]]:
+    """Naskah yang mungkin dibacakan video ini."""
+    return [x.script] if x.script else [_parts(framed(s.scenes), x.lang) for s in _scripts(db, x.target_key)]
 
 
 def _greeted(script: list[dict]) -> list[dict]:
@@ -270,7 +275,7 @@ def fix(db: Session, user: User, vid: uuid.UUID, body: FixIn) -> ExplainerVideo:
 def fix_closing(db: Session, user: User, vid: uuid.UUID) -> ExplainerVideo:
     """Ucapan penutup yang terulang atau tersendat diganti suara MANABI dengan kalimat penutup resmi yang sama."""
     x = get(db, vid)
-    mine = [i for i, c in enumerate(x.captions) if x.scenes and x.scenes[video_board.part_of(x.scenes, c)]["kind"] == "closing"]
+    mine = [i for i, c in enumerate(x.captions) if not c.get("note") and x.scenes and x.scenes[video_board.part_of(x.scenes, c)]["kind"] == "closing"]
     if not mine or not x.duration:
         raise _err(409, "no_closing", "Bagian penutup belum ada di urutan papan. Pilih jenis papan Salam penutup dulu, lalu simpan.")
     said = "".join(video_board.norm(x.captions[i]["text"]) for i in mine)
@@ -303,6 +308,8 @@ def closing_later(vid: uuid.UUID) -> None:
     with SessionLocal() as db:
         x = get(db, vid)
         user = db.get(User, x.created_by) if x.created_by else None
+        if board_material.reading(x):
+            return  # versi perbaikan menunggu papan dari berkas materi
         if user is None or x.status != "review" or not _broken_closing(x) or db.scalar(select(ExplainerVideo.id).where(ExplainerVideo.parent_id == vid).limit(1)):
             return
         try:
@@ -439,11 +446,11 @@ def finish(db: Session, x: ExplainerVideo, body: DoneIn) -> None:
     x.video_key, x.width, x.height, x.duration, x.keyed = key, body.width, body.height, body.duration, bool(body.keyed)
     if x.script and not any("ようこそ" in s["text"] for s in segments):  # rekaman dengan salam lama tetap memakai teks lamanya
         x.script = _greeted(x.script)
-    scripts = [x.script] if x.script else [_parts(framed(s.scenes), x.lang) for s in _scripts(db, x.target_key)]
-    scenes, captions, used = video_board.build(x.source, segments, scripts, x.lang)
+    scenes, captions, used = video_board.build(x.source, segments, scripts_for(db, x), x.lang)
     x.script = used or x.script
     x.scenes, x.captions, x.heard = scenes, _captions(captions, x), segments
     x.status, x.progress, x.error = "review", 100, None
+    board_material.apply(db, x, fresh=True)
     if old and old != key:
         _remove(x.storage_backend, old)
 
@@ -454,7 +461,7 @@ def fill_material(db: Session, x: ExplainerVideo) -> bool:
     user = db.get(User, x.created_by) if x.created_by else None
     if g is None or user is None or g.meaning_id or not x.captions:
         return False
-    lesson_pattern.fill(db, user, g, "\n".join(c["text"] for c in x.captions))
+    lesson_pattern.fill(db, user, g, "\n".join(c["text"] for c in x.captions if not c.get("note")), board_material.text_of(x))
     db.flush()
     x.source = {**x.source, **build_source(db, user, x.target_key, allow_empty=True)}
     x.source_hash = _hash(x.source)
@@ -485,12 +492,13 @@ def fail(x: ExplainerVideo, message: str) -> None:
 def _captions(items: list[dict], x: ExplainerVideo) -> list[dict]:
     """Kalimat yang diucapkan sekaligus ditulis di papan. big = contoh kalimat dari materi, ditulis besar."""
     out = []
-    examples = [video_board.norm(e["ja"]) for e in x.source["examples"]]
-    for c in sorted(items, key=lambda c: c["start"]):
+    examples = [video_board.norm(e) for e in [*(e["ja"] for e in x.source["examples"]), *x.source.get("board_examples", [])]]
+    for c in sorted(items, key=lambda c: (c["start"], bool(c.get("note")))):
         if text := _clean(c["text"]):
             out.append({"start": round(c["start"], 2), "end": round(max(c["start"], c["end"]), 2), "text": text,
                         "tokens": _tok(text) if video_board.japanese(text) else [],
-                        "big": video_board.japanese(text) and any(video_board.same(e, video_board.norm(text)) >= 0.75 for e in examples)})
+                        **({"note": True} if c.get("note") else {}),
+                        "big": not c.get("note") and video_board.japanese(text) and any(video_board.same(e, video_board.norm(text)) >= 0.75 for e in examples)})
     return out
 
 
@@ -532,7 +540,7 @@ def check(x: ExplainerVideo, match: list[Match] | None = None) -> list[Issue]:
                 add("error", n, "Urutan susunan harus memuat semua pilihan satu kali")
             elif sc["order"][q["arrange"]["star"] - 1] != q["answer"]:
                 add("error", n, "Pilihan di tanda bintang berbeda dari kunci Question Bank")
-    if not x.captions:
+    if all(c.get("note") for c in x.captions):
         add("error", None, "Teks ucapan kosong, jadi papan tidak bisa menampilkan penjelasan yang diucapkan avatar")
         return out
     for n, (sc, m) in enumerate(zip(x.scenes, match, strict=True), 1):
@@ -547,6 +555,8 @@ def check(x: ExplainerVideo, match: list[Match] | None = None) -> list[Issue]:
                 add("warn", None, f"Kalimat naskah ini tidak terdengar di video, jadi tidak ditulis di papan: {line}")
     if _broken_closing(x):
         add("warn", None, "Salam penutup terdengar terulang atau tersendat. Versi perbaikannya dibuat otomatis dan muncul di daftar video, atau tekan Perbaiki salam penutup.")
+    if board_material.reading(x):
+        add("warn", None, "Berkas materi masih dibaca. Papan disusun ulang setelah selesai.")
     add("warn", None, "Putar videonya sampai selesai sebelum menyetujui.")
     if not x.keyed:
         add("warn", None, "Latar video tidak polos, jadi tampil dalam bingkai. Untuk figur yang menyatu dengan papan, buat ulang dengan latar putih polos.")
@@ -557,7 +567,7 @@ def admin_out(db: Session, user: User, x: ExplainerVideo) -> VideoAdminOut:
     ready = x.status in ("review", "approved", "rejected")
     match = compare(x) if ready else []
     g = lesson_pattern.draft_of(db, x.target_key)
-    return VideoAdminOut(material=None if g is None else "auto" if g.meaning_id else "empty", material_program="jft" if g is not None and g.in_jft else "jlpt",
+    return VideoAdminOut(board=board_material.out(x), material=None if g is None else "auto" if g.meaning_id else "empty", material_program="jft" if g is not None and g.in_jft else "jlpt",
                          **_out(x).model_dump(), status=x.status, filename=x.filename, size_bytes=x.size_bytes, progress=x.progress, error=x.error,
                          issues=check(x, match) if ready else [], script=_greeted(x.script) if x.status == "draft" else x.script, heard=x.heard, match=match,
                          stale=ready and _stale(db, user, x), refreshing=x.redo_at is not None, version=x.run, parent_id=x.parent_id, fixes=x.fixes, created_at=x.created_at)
@@ -568,6 +578,7 @@ def list_admin(db: Session, key: str | None) -> list[VideoItem]:
     rows = list(db.scalars(stmt.where(ExplainerVideo.target_key == key) if key else stmt))
     for x in rows:
         ensure(db, x)
+        board_material.ensure(db, x)
     refresh_old(db)
     return [VideoItem(id=x.id, key=x.target_key, title=x.title, lang=x.lang, status=x.status, progress=x.progress, fixed=len(x.fixes), created_at=x.created_at) for x in rows]
 
@@ -586,6 +597,8 @@ def update(db: Session, user: User, vid: uuid.UUID, body: VideoPatch) -> Explain
         raise _err(409, "not_editable", "Video ini tidak bisa diedit")
     x.scenes = [s.model_dump() for s in body.scenes]
     x.captions = _captions([c.model_dump() for c in body.captions], x)
+    if x.board_material and x.board_material["proposal"]:
+        x.board_material = {**x.board_material, "proposal": None}
     audit.record(db, "explainer_video.edit", user.id, "explainer_video", str(x.id))
     if x.status == "approved":
         _validate(db, x)
@@ -630,11 +643,11 @@ def _remove(backend: str, *keys: str | None) -> None:
             log.warning("Berkas video tidak terhapus: %s", e)
 
 
-def delete(db: Session, user: User, vid: uuid.UUID) -> tuple[str, str, str | None]:
+def delete(db: Session, user: User, vid: uuid.UUID) -> tuple[str, *tuple[str | None, ...]]:
     x = get(db, vid)
     if db.scalar(select(ExplainerVideo.id).where(ExplainerVideo.parent_id == vid, ExplainerVideo.status == "processing").limit(1)):
         raise _err(409, "in_use", "Versi perbaikan dari video ini sedang diproses. Tunggu sampai selesai.")
-    files = (x.storage_backend, x.original_key, x.video_key)
+    files = (x.storage_backend, x.original_key, x.video_key, *board_material.files(x))
     audit.record(db, "explainer_video.delete", user.id, "explainer_video", str(x.id), meta={"key": x.target_key})
     db.delete(x)
     return files

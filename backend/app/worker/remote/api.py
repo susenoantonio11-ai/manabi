@@ -8,7 +8,7 @@ GET  /health   tanpa detail sensitif
 """
 import hmac
 import logging
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import FastAPI, Header, HTTPException, status
 from pydantic import BaseModel, Field
@@ -53,6 +53,7 @@ def create_job(body: JobDispatch, authorization: Annotated[str | None, Header()]
 class DocumentDispatch(BaseModel):
     job_id: str = Field(pattern=r"^[0-9a-fA-F-]{36}$")
     run: int = Field(ge=1)
+    kind: Literal["document", "board"] = "document"  # board = materi papan video HeyGen (docs/75)
 
 
 @app.post("/v1/documents", status_code=status.HTTP_202_ACCEPTED)
@@ -60,7 +61,7 @@ def create_document_job(body: DocumentDispatch, authorization: Annotated[str | N
     """Job OCR dokumen scan (lokal, Tesseract). Masuk antrean Celery yang sama dengan transkripsi."""
     _check(authorization)
     from app.worker.remote.tasks import enqueue_document
-    created = enqueue_document(body.job_id, body.run)
+    created = enqueue_document(body.job_id, body.run, body.kind)
     log.info("Job OCR %s run %d %s", body.job_id, body.run, "masuk antrean" if created else "sudah ada")
     return {"job_id": body.job_id, "status": "queued" if created else "duplicate"}
 

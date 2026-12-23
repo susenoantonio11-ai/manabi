@@ -51,6 +51,7 @@ class ExplainerVideo(TimestampMixin, Base):
     look: Mapped[int] = mapped_column(sa.Integer, nullable=False, default=0, server_default="0", comment="Versi cara menghapus latar (docs/73)")
     redo: Mapped[int] = mapped_column(sa.Integer, nullable=False, default=0, server_default="0", comment="Berapa kali latar dirapikan ulang otomatis")
     redo_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True), comment="Sedang dirapikan ulang, status tidak berubah")
+    board_material: Mapped[dict | None] = mapped_column(JSONB, comment="Berkas materi papan dan hasil pencocokannya (docs/75)")
     created_by: Mapped[uuid.UUID | None] = mapped_column(sa.ForeignKey("users.id", ondelete="SET NULL"))
     reviewed_by: Mapped[uuid.UUID | None] = mapped_column(sa.ForeignKey("users.id", ondelete="SET NULL"))
     reviewed_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
