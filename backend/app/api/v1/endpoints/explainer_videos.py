@@ -289,7 +289,7 @@ def detach_board_material(vid: uuid.UUID, background: BackgroundTasks, admin: Ad
 def preview_voice(request: Request, body: VoiceIn, admin: AdminUser):
     """Dengarkan suara pengganti sebelum dipasang di video."""
     try:
-        return Response(content=speech.render(body.text, svc.voice_lang(body.text, body.lang)), media_type="audio/mpeg", headers={"cache-control": "no-store"})
+        return Response(content=speech.narrate(body.text, svc.voice_lang(body.text, body.lang))[0], media_type="audio/mpeg", headers={"cache-control": "no-store"})
     except (tts.TTSUnavailable, ValueError) as e:
         raise HTTPException(503, {"code": "tts_unavailable", "message": str(e)}) from e
 

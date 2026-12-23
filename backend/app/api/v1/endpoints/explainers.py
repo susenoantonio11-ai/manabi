@@ -45,10 +45,11 @@ def scene_audio(request: Request, eid: uuid.UUID, scene: int, user: CurrentUser,
     text, lang = svc.scene_text(db, eid, scene, lang, admin=user.role == UserRole.ADMIN)
     db.close()  # sintesis bisa belasan detik, koneksi database jangan ditahan
     try:
-        data = speech.render(text, lang, voice)
+        want = speech.narrator() if voice == "male" else voice  # suara resmi menggantikan suara laki-laki server
+        data, used = speech.narrate(text, lang, want)
     except tts.TTSUnavailable as e:
         raise HTTPException(503, {"code": "tts_unavailable", "message": str(e)}) from e
-    return Response(content=data, media_type="audio/mpeg", headers={"cache-control": "private, max-age=86400"})
+    return Response(content=data, media_type="audio/mpeg", headers={"cache-control": "private, max-age=86400" if used == want else "no-store"})
 
 
 @admin_router.get("", response_model=list[AdminItem])

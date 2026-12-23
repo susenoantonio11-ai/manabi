@@ -256,6 +256,7 @@ export function AIVirtualRoom({
     serverReady: !!server?.available,
     languages: server?.languages ?? ["ja"],
     multiCredit: server?.multi_credit ?? null,
+    narrator: server?.narrator,
     voice,
     credit: server?.voices?.find((v) => v.id === voice)?.credit ?? null,
     onSpeaking: onExplainerSpeaking,

@@ -31,7 +31,7 @@ from app.ai import video_script
 from app.core.config import get_settings
 from app.models import ExplainerVideo, User
 from app.schemas.explainer_video import BaseOut, MakeIn, MakerOut, PriceOut, VoiceOut, VoicesOut, WriteIn
-from app.services import audit, board_material, heygen, lesson_fill, media_service, speech, tts, video_board
+from app.services import audit, board_material, clone_voice, heygen, lesson_fill, media_service, speech, tts, video_board
 from app.services.explainer_frame import fixed
 from app.services.explainer_service import MAX_SECONDS, _clean, _err, _hash, material_text
 from app.services.storage import StorageError, get_storage
@@ -46,7 +46,6 @@ POLL = 10.0
 MIN_BASE = 5.0                     # detik gerak terpendek yang masih enak dilihat bila diulang
 PART_GAP, LEAD = 0.55, 0.35
 SENTENCE_GAP = 0.25                # jeda antar potongan suara klon
-CLONE = "klon1"                    # naikkan bila cara membuat suara klon berubah
 CHUNK = 350                        # huruf per potongan suara
 
 
@@ -143,7 +142,7 @@ def script(x: ExplainerVideo) -> list[dict]:
 
 def fingerprint(x: ExplainerVideo, voice: str | None) -> str:
     """voice kosong = suara MANABI."""
-    return hashlib.sha256(json.dumps([speech.VERSION, x.lang, [p["text"] for p in script(x)], *([CLONE, voice] if voice else [])], ensure_ascii=False).encode()).hexdigest()
+    return hashlib.sha256(json.dumps([speech.VERSION, x.lang, [p["text"] for p in script(x)], *([clone_voice.CLONE, voice] if voice else [])], ensure_ascii=False).encode()).hexdigest()
 
 
 # ------------------------------------------------------------------ suara
@@ -178,51 +177,6 @@ def voices() -> VoicesOut:
         return VoicesOut(items=[], note=f"Suara dari HeyGen tidak bisa dibaca: {e}")
     return VoicesOut(items=[VoiceOut(id=v.id, name=v.name, preview=v.preview) for v in found],
                      char_price=heygen.VOICE_PRICE, note=None if found else "Belum ada suara di My Voices akun HeyGen ini.")
-
-
-def clone_text(text: str) -> str:
-    """Tanda yang hanya untuk papan tidak ikut dibacakan."""
-    return " ".join(re.sub(r"[〜～]", "", text).split())
-
-
-def _clone_lang(text: str) -> str | None:
-    """Kalimat campuran dibiarkan dikenali HeyGen, supaya bagian Jepangnya tidak dibaca dengan aturan bahasa lain."""
-    return None if re.search(r"[A-Za-zÀ-ÿ]", text) else "ja"
-
-
-def _clone(voice: str, text: str, lang: str, engine: str | None) -> tuple[bytes, str]:
-    """(suara, mesin yang dipakai). Yang sudah pernah dibuat diambil dari penyimpanan, tidak dibayar lagi.
-    engine kosong = potongan pertama. Setelah itu mesinnya tetap, supaya suaranya tidak berganti di tengah video."""
-    say = clone_text(text)
-    hint = _clone_lang(say) or (None if video_board.japanese(say) else lang)
-    st = get_storage()
-    h = hashlib.sha256(json.dumps([CLONE, voice, hint, say], ensure_ascii=False).encode()).hexdigest()
-    keys = {e: f"tts/{CLONE}/{e}/{h[:2]}/{h}.audio" for e in heygen.ENGINES if engine in (None, e)}
-    for e, key in keys.items():
-        try:
-            return st.get(key), e
-        except StorageError:  # belum pernah dibuat
-            continue
-    use, n = engine or heygen.ENGINES[0], 0
-    while True:
-        try:
-            data = heygen.speak(voice, say, hint, use)
-            break
-        except heygen.HeyGenError as e:
-            if e.status == 400 and hint is None:  # bahasanya tidak dikenali
-                hint = lang
-            elif e.status == 400 and engine is None and use == heygen.ENGINES[0]:  # klon lama, ditolak mesin yang sekarang
-                use = heygen.ENGINES[1]
-            elif e.temporary and n < 3:
-                n += 1
-                time.sleep(max(e.wait, 5.0 * n))
-            else:
-                raise
-    try:
-        st.put_at(keys[use], data, "application/octet-stream")
-    except StorageError as e:
-        log.warning("Suara klon tidak tersimpan: %s", e)
-    return data, use
 
 
 def start_track(db: Session, user: User, vid: uuid.UUID, voice: str | None) -> ExplainerVideo:
@@ -284,7 +238,7 @@ def make_track(vid: uuid.UUID) -> None:
             for part in todo:
                 for text in part:
                     if t.get("voice"):
-                        raw, engine = _clone(t["voice"], text, lang, engine)
+                        raw, engine = clone_voice.say(t["voice"], text, lang, engine)
                         a = np.concatenate([speech._tidy(speech._decode(raw)), np.zeros(int(speech.RATE * SENTENCE_GAP), np.float32)])
                     else:
                         a = speech._decode(speech.render(text, _voice_lang(text, lang)))
@@ -602,8 +556,8 @@ def voice_credit(x: ExplainerVideo) -> str | None:
     """Nama mesin suara yang wajib disebut bila video ini memakai suara buatan mesin."""
     clone = state(x) == "done" and bool(((x.gen or {}).get("track") or {}).get("voice"))
     said = [p["text"] for p in x.script] if state(x) == "done" and not clone else []
-    said += [f["text"] for f in x.fixes if f["action"] == "voice"]
-    names = ["HeyGen Voice"] if clone else []
+    said += [f["text"] for f in x.fixes if f["action"] == "voice" and not f.get("by")]
+    names = [clone_voice.CREDIT] if clone or any(f.get("by") for f in x.fixes) else []
     if said:
         names += [tts.credit("male"), *([speech.MULTI_CREDIT] if any(_voice_lang(t, x.lang) != "ja" for t in said) else [])]
     return ", ".join(names) or None

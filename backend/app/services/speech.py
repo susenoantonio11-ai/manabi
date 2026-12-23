@@ -24,7 +24,7 @@ import numpy as np
 import soundfile as sf
 
 from app.core.config import get_settings
-from app.services import storage, tts
+from app.services import clone_voice, heygen, storage, tts
 
 log = logging.getLogger("app.speech")
 Lang = Literal["id", "ja", "en"]
@@ -167,10 +167,12 @@ def _multi(text: str, lang: str, voice: str) -> bytes:
         _multi_lock.release()
 
 
-def compose(text: str, lang: Lang, voice: str = "male") -> bytes:
+def compose(text: str, lang: Lang, voice: str = "male", retries: int = 3) -> bytes:
     """Sintesis semua potongan dan sambung menjadi satu MP3."""
     chunks: list[np.ndarray] = []
-    for t, is_ja, gap in parts(text, lang):
+    if voice.startswith(clone_voice.PREFIX):
+        chunks.append(_tidy(_decode(clone_voice.say(voice.removeprefix(clone_voice.PREFIX), text, lang, retries=retries)[0])))
+    for t, is_ja, gap in parts(text, lang) if not chunks else []:
         raw = tts.synthesize(t, voice=voice) if is_ja else _multi(t, lang, voice)
         a = _tidy(_decode(raw))
         if len(a):
@@ -220,7 +222,7 @@ def _remember(key: str, data: bytes) -> None:
             _mem.popitem(last=False)
 
 
-def render(text: str, lang: Lang, voice: str = "male", *, keep: bool = True) -> bytes:
+def render(text: str, lang: Lang, voice: str = "male", *, keep: bool = True, retries: int = 3) -> bytes:
     """MP3 satu adegan: dari penyimpanan, atau dibuat sekarang (dua permintaan sama hanya dikerjakan sekali).
     keep=False untuk jawaban chat: hanya di memori, tidak memenuhi penyimpanan."""
     text = text[:MAX_CHARS]
@@ -235,7 +237,7 @@ def render(text: str, lang: Lang, voice: str = "male", *, keep: bool = True) -> 
             hit = _stored(key)
             if hit:
                 return hit
-            data = compose(text, lang, voice)
+            data = compose(text, lang, voice, **({"retries": retries} if voice.startswith(clone_voice.PREFIX) else {}))
             _remember(key, data)
             if not keep:
                 return data
@@ -249,19 +251,37 @@ def render(text: str, lang: Lang, voice: str = "male", *, keep: bool = True) -> 
                 _locks.pop(key, None)
 
 
+def narrator() -> str:
+    """Suara pembahasan: suara resmi yang dinyalakan admin (docs/85), atau suara laki-laki di server."""
+    v = clone_voice.official()
+    return f"{clone_voice.PREFIX}{v}" if v else "male"
+
+
+def narrate(text: str, lang: Lang, voice: str | None = None, *, retries: int = 0) -> tuple[bytes, str]:
+    """(suara, suara yang dipakai). Bila HeyGen gagal atau saldonya habis, pelajaran tetap bersuara dengan suara server."""
+    v = voice or narrator()
+    if v.startswith(clone_voice.PREFIX):
+        try:
+            return render(text, lang, v, retries=retries), v
+        except (heygen.HeyGenError, ValueError) as e:
+            log.warning("speech: suara resmi gagal, memakai suara server: %s", e)
+            v = "male"
+    return render(text, lang, v), v
+
+
 # ------------------------------------------------------------------ siapkan lebih awal
 
-_jobs: queue.PriorityQueue[tuple[int, int, str, str]] = queue.PriorityQueue()
+_jobs: queue.PriorityQueue[tuple[int, int, str, str, str]] = queue.PriorityQueue()
 _seq = itertools.count()
 _worker: threading.Thread | None = None
 
 
 def _run() -> None:
     while True:
-        _, _, text, lang = _jobs.get()
+        _, _, text, lang, voice = _jobs.get()
         try:
-            if not exists(text, lang):
-                render(text, lang)  # type: ignore[arg-type]
+            if not exists(text, lang, voice):
+                render(text, lang, voice)  # type: ignore[arg-type]
         except Exception as e:  # noqa: BLE001 - dicoba lagi saat diputar
             log.warning("speech: persiapan suara gagal: %s", e)
         finally:
@@ -281,8 +301,8 @@ def lines(scenes: list[dict]) -> list[tuple[str, str]]:
 
 def progress(scenes: list[dict]) -> dict:
     """Berapa audio yang sudah siap, untuk status di Add Material. working = mesin masih mengerjakan antrean."""
-    todo = lines(scenes) if tts.enabled() else []
-    return {"ready": sum(exists(t, lang) for t, lang in todo), "total": len(todo), "working": _jobs.unfinished_tasks > 0}
+    todo, voice = lines(scenes) if tts.enabled() else [], narrator()
+    return {"ready": sum(exists(t, lang, voice) for t, lang in todo), "total": len(todo), "working": _jobs.unfinished_tasks > 0}
 
 
 def prepare(scenes: list[dict], *, urgent: bool = False) -> None:
@@ -295,9 +315,12 @@ def prepare(scenes: list[dict], *, urgent: bool = False) -> None:
         if _worker is None or not _worker.is_alive():
             _worker = threading.Thread(target=_run, name="speech-prepare", daemon=True)
             _worker.start()
+    voice = narrator()
+    if voice != "male" and not urgent:
+        return  # suara resmi memakai saldo, jadi naskah yang belum disetujui baru dibuatkan suara saat didengarkan
     for text, lang in lines(scenes):
-        if not exists(text, lang):
-            _jobs.put((0 if urgent else 1, next(_seq), text, lang))
+        if not exists(text, lang, voice):
+            _jobs.put((0 if urgent else 1, next(_seq), text, lang, voice))
 
 
 def seconds(text: str, lang: str) -> float:

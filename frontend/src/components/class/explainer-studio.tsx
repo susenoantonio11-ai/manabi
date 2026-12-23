@@ -630,7 +630,7 @@ function usePreviewVoice() {
       voiceRef.current = null;
     };
   }, []);
-  return { voiceRef, figureRef, serverReady: !!server?.available, languages: server?.languages ?? ["ja"], multiCredit: server?.multi_credit ?? null, voice: "male", credit: server?.voices?.find((v) => v.id === "male")?.credit ?? null, onSpeaking: ignore } satisfies PlayerVoice;
+  return { voiceRef, figureRef, serverReady: !!server?.available, languages: server?.languages ?? ["ja"], multiCredit: server?.multi_credit ?? null, narrator: server?.narrator, voice: "male", credit: server?.voices?.find((v) => v.id === "male")?.credit ?? null, onSpeaking: ignore } satisfies PlayerVoice;
 }
 
 function Review({

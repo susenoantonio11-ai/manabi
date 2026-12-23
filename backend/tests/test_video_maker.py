@@ -13,7 +13,7 @@ from pydantic import SecretStr
 from app.ai.providers import get_provider
 from app.core.config import get_settings
 from app.models import ExplainerVideo
-from app.services import ai_keys, speech, video_maker
+from app.services import ai_keys, clone_voice, speech, video_maker
 from app.services import explainer_video as svc
 from app.services.storage import get_storage
 from tests.conftest import register, register_admin
@@ -33,9 +33,11 @@ def fake(monkeypatch):
     monkeypatch.setattr(video_maker, "kick", lambda vid: None)  # dijalankan langsung oleh test
     monkeypatch.setattr(video_maker.time, "sleep", lambda s: None)
     ai_keys.invalidate()
+    clone_voice.forget()
     yield f
     f.server.shutdown()
     ai_keys.invalidate()
+    clone_voice.forget()
 
 
 @pytest.fixture
@@ -366,11 +368,39 @@ def test_old_clone_uses_starfish(ready, fake):
 
 def test_clone_language_hint(monkeypatch):
     seen = []
-    monkeypatch.setattr(video_maker.heygen, "speak", lambda v, t, lang, e: seen.append((t, lang)) or b"x")
-    monkeypatch.setattr(video_maker, "get_storage", lambda: type("S", (), {"get": lambda s, k: (_ for _ in ()).throw(video_maker.StorageError("x")), "put_at": lambda *a: None})())
+    monkeypatch.setattr(clone_voice.heygen, "speak", lambda v, t, lang, e: seen.append((t, lang)) or b"x")
+    monkeypatch.setattr(clone_voice, "get_storage", lambda: type("S", (), {"get": lambda s, k: (_ for _ in ()).throw(clone_voice.StorageError("x")), "put_at": lambda *a: None})())
     for t in ("例文です。", "Halo semua.", "Pola ～間 berarti selama."):
-        video_maker._clone("v", t, "id", None)
+        clone_voice.say("v", t, "id")
     assert seen == [("例文です。", "ja"), ("Halo semua.", "id"), ("Pola 間 berarti selama.", None)]
+
+
+def test_official_voice(client, db, s3, fake, monkeypatch):  # noqa: F811
+    """Suara resmi (docs/85): dinyalakan admin, disimpan sekali, dan pelajaran tetap bersuara saat HeyGen gagal."""
+    url = "/api/v1/admin/official-voice"
+    register_admin(client)
+    server = []
+    monkeypatch.setattr(speech.tts, "enabled", lambda: True)
+    monkeypatch.setattr(speech.tts, "synthesize", lambda t, voice="male", speed=1.0: server.append(t) or fake.sound(5))
+    monkeypatch.setattr(speech, "prepare", lambda *a, **k: None)
+    speech._mem.clear()
+    speech._known.clear()
+    assert client.get(url).json()["items"] == [] and speech.narrator() == "male"  # kunci belum diisi
+    _key(client)
+    assert client.put(url, json={"voice": "lain"}).status_code == 422
+    r = client.put(url, json={"voice": VOICE}).json()
+    assert r["voice"] == VOICE and r["chars"] >= 110 and speech.narrator() == f"klon:{VOICE}"
+    data, used = speech.narrate("これは例文です。", "ja")
+    assert used == f"klon:{VOICE}" and len(fake.spoken) == 1 and not server
+    speech._mem.clear()
+    assert speech.narrate("これは例文です。", "ja") == (data, used) and len(fake.spoken) == 1  # tidak dibayar lagi
+    fake.fail["POST /v3/models/audio/tts"] = [(402, {"code": "insufficient_credit", "message": "x"})]
+    assert speech.narrate("次の例文です。", "ja")[1] == "male" and server == ["次の例文です。"]
+    assert speech.narrate("次の例文です。", "ja")[1] == used  # setelah saldo diisi, suara resminya dibuat
+    assert client.put(url, json={"voice": None}).json()["voice"] is None and speech.narrator() == "male"
+    register(client, email="siswa2@example.com")
+    client.post("/api/v1/auth/login", json={"email": "siswa2@example.com", "password": "Password123"})
+    assert client.put(url, json={"voice": VOICE}).status_code == 403
 
 
 def test_ai_usage_group():

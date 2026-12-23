@@ -20,6 +20,8 @@ export type ServerVoiceStatus = {
   /** Bahasa yang punya suara server. Kosong pada server lama = hanya Jepang. */
   languages?: string[];
   multi_credit?: string;
+  /** Suara resmi pembahasan yang dinyalakan admin (docs/85), menggantikan suara laki-laki server. */
+  narrator?: string | null;
 };
 
 const BASE = "/api/v1/study";
