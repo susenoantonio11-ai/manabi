@@ -66,6 +66,8 @@ const mode = z.enum(["speed", "precision"]);
 const makerSchema = z.object({
   state: z.enum(["idle", "base", "submit", "wait", "fetch", "done"]),
   written: z.boolean(),
+  /** Isi materinya ditulis AI tanpa berkas sumber. */
+  unsourced: z.boolean(),
   /** Alasan percobaan terakhir kembali menjadi naskah. */
   error: z.string().nullable(),
   track: z.object({ id: z.string(), state: z.enum(["making", "ready", "failed"]), done: z.number(), total: z.number(), seconds: z.number().nullable(), error: z.string().nullable() }).nullable(),

@@ -131,6 +131,7 @@ class TrackOut(BaseModel):
 class MakerOut(BaseModel):
     state: Literal["idle", "base", "submit", "wait", "fetch", "done"]
     written: bool
+    unsourced: bool = Field(description="Isi materinya ditulis AI tanpa berkas sumber, jadi perlu diperiksa")
     error: str | None
     mode: MakeMode | None
     base: dict | None

@@ -123,14 +123,15 @@ export function LessonPattern({ program, level, selected, fresh, onTyped, onSave
       setSure(false);
       setForm({ draft: draftSchema.parse(d), ai: Object.entries(d.field_origin).filter(([, o]) => o === "ai_generated").map(([f]) => f), edit: editable.id });
     });
-  const store = async (): Promise<string> => {
+  /** empty: isinya dilengkapi nanti, dari ucapan video atau oleh AI saat naskahnya ditulis. */
+  const store = async (empty = video): Promise<string> => {
     if (!form) throw new Error(px("needMeaning"));
-    if (!form.draft.meaning_id.trim() && (!video || form.edit)) {
+    if (!form.draft.meaning_id.trim() && (!empty || form.edit)) {
       document.querySelector<HTMLElement>(`[data-testid=${id}-form-meaning_id]`)?.focus();
       throw new Error(px("needMeaning"));
     }
     const body = { ...form.draft, examples: form.draft.examples.filter((e) => e.ja.trim()), program, jlpt_level: formLevel, ai_fields: form.ai };
-    return send(form.edit ? `/admin/explainers/patterns/${form.edit}` : "/admin/explainers/patterns", form.edit ? "PUT" : "POST", { ...body, from_video: video });
+    return send(form.edit ? `/admin/explainers/patterns/${form.edit}` : "/admin/explainers/patterns", form.edit ? "PUT" : "POST", { ...body, from_video: empty });
   };
   const send = async (path: string, method: "PUT" | "POST", body: Record<string, unknown>): Promise<string> => {
     const d = await api(path, savedSchema, { method, body });
@@ -145,14 +146,12 @@ export function LessonPattern({ program, level, selected, fresh, onTyped, onSave
   const resolve: PatternResolve = async () => {
     if (form && !form.edit) {
       setError(null);
-      return store();
+      return store(true);
     }
     if (form || !pattern.trim()) return null;
     const key = await known();
     if (key) return key;
-    if (video) return send("/admin/explainers/patterns", "POST", { pattern: pattern.trim(), program, jlpt_level: level, from_video: true });
-    blank();
-    throw new Error(px("needMeaning"));
+    return send("/admin/explainers/patterns", "POST", { pattern: pattern.trim(), program, jlpt_level: level, from_video: true });
   };
   useEffect(() => {
     register(id, resolve);
@@ -190,7 +189,7 @@ export function LessonPattern({ program, level, selected, fresh, onTyped, onSave
                 <textarea rows={2} maxLength={1000} value={request} placeholder={px("requestPlaceholder")} onChange={(e) => setRequest(e.target.value)} data-testid={`${id}-new-request`} />
               </label>
               <div className="exs-actions">
-                <button type="button" className={`mam-btn${video ? "" : " is-primary"}`} onClick={suggest} disabled={!!busy} data-testid={`${id}-new-ai`}>
+                <button type="button" className="mam-btn" onClick={suggest} disabled={!!busy} data-testid={`${id}-new-ai`}>
                   {busy === "ai" ? spin : <Sparkles className="size-4" aria-hidden />} {px(busy === "ai" ? "writing" : "ai")}
                 </button>
                 <button type="button" className="mam-btn" onClick={manual} disabled={!!busy} data-testid={`${id}-new-manual`}>

@@ -55,7 +55,7 @@ const isQuestion = (kind: VideoScene["kind"]) => kind === "question" || kind ===
 const pool = (s: ExplainSource, kind: VideoScene["kind"]) => (kind === "example" ? 9 : isQuestion(kind) ? s.questions.length : 0);
 const kindsFor = (s: ExplainSource) => BOARD_KINDS.filter((kind) => !isQuestion(kind) || s.questions.length > 0);
 
-export function ExplainerVideoStudio({ ensure, picker, onMaterial, tx }: { /** Materi yang dipakai. Pola yang masih ditulis disimpan dulu, dan alasannya dilempar bila belum lengkap. */ ensure: () => Promise<{ key: string; material?: ExplainMaterial }>; /** Pilihan program, level, dan materi yang sama dengan kartu naskah AI. */ picker: ReactNode; onMaterial: (key: string, level: number, program: "jlpt" | "jft") => void; tx: Tx }) {
+export function ExplainerVideoStudio({ ensure, picker, onMaterial, onFilled, tx }: { /** Materi yang dipakai. Pola yang masih ditulis disimpan dulu, dan alasannya dilempar bila belum lengkap. */ ensure: () => Promise<{ key: string; material?: ExplainMaterial }>; /** Pilihan program, level, dan materi yang sama dengan kartu naskah AI. */ picker: ReactNode; onMaterial: (key: string, level: number, program: "jlpt" | "jft") => void; /** AI mungkin baru melengkapi isi materi yang kosong. */ onFilled: () => void; tx: Tx }) {
   const vx = useCallback<Tx>((key, vars) => tx(`video.${key}`, vars), [tx]);
   const [lang, setLang] = useState<ExplainLang>("ja");
   /** auto = dibuat dari MANABI (docs/82), upload = hasil HeyGen yang diunggah sendiri. */
@@ -183,6 +183,7 @@ export function ExplainerVideoStudio({ ensure, picker, onMaterial, tx }: { /** M
         throw e;
       }
       setReplace(null);
+      onFilled();
       return { tone: "ok", text: vx("make.written") };
     });
   /** Simpan naskah yang tampil, lalu buat suaranya. */
@@ -519,6 +520,11 @@ function ScriptEditor({ x, tx, vx, busy, onSave, onDelete, choice, onChoice, onV
         <Status x={x} tx={tx} />
       </header>
       <p className="mam-hint">{vx("scriptHint")}</p>
+      {x.maker?.written && x.maker.unsourced && (
+        <p className="mam-hint is-warn mb-3" role="note" data-testid="exm-unsourced">
+          <AlertTriangle className="inline size-4" aria-hidden /> {vx("make.unsourced")}
+        </p>
+      )}
       {x.board && (
         <p className="mam-hint" data-testid="exm-board">
           {vx("board.title")}: {x.board.filename}, {vx(`board.status.${x.board.status}`)}. {x.board.status === "ready" ? vx("board.waitVideo") : x.board.error}

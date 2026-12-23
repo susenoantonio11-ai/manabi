@@ -5697,7 +5697,8 @@
           "wait": "Being created in HeyGen",
           "fetch": "Collecting the result"
         },
-        "good": "Best gestures detected from {a} to {b}."
+        "good": "Best gestures detected from {a} to {b}.",
+        "unsourced": "AI wrote the material for this topic without a book or source file, so it may contain mistakes. Check the meaning, form and examples. You can correct them with Edit material above. For a more reliable result, attach a material file."
       }
     },
     "program": "Program",
@@ -5705,7 +5706,7 @@
     "request": "Extra instructions for AI (optional)",
     "requestPlaceholder": "Example: explain with asking permission at work, compare the polite and casual forms.",
     "newPattern": {
-      "picked": "Picked from the list, its material is not made yet",
+      "picked": "Pattern picked from the list, AI fills in its material when the script is written",
       "row": "Row {row}",
       "added": "Added patterns",
       "listHint": "{n} patterns for this level. Levels are estimates from several references, because JLPT has not published an official pattern list since 2010.",
@@ -5714,7 +5715,7 @@
       "placeholder": "～てもいいですか",
       "request": "Instructions for AI (optional)",
       "requestPlaceholder": "Example: write example sentences about asking permission at the office and in class.",
-      "where": "This pattern is saved in the {program} program, level N{n}.",
+      "where": "Press the script button below and AI fills in the material too. The pattern is saved in the {program} program, level N{n}. The fields below are optional.",
       "ai": "Fill in with AI",
       "writing": "AI is writing…",
       "manual": "Fill in myself",
@@ -5741,9 +5742,9 @@
       "cancel": "Cancel",
       "needMeaning": "Fill in the Indonesian meaning first, or press Fill the blanks with AI. Then press the button again.",
       "complete": "Fill the blanks with AI",
-      "savedEmpty": "Pattern {p} is saved and selected. Its material will be filled in from the speech in the video.",
-      "whereVideo": "That is all you need. Choose the video file, then press Upload video. The pattern is saved in the {program} program, level N{n}, and its material is filled in automatically from the speech. The fields below are optional.",
-      "checkVideo": "All of these fields are optional. Blanks are filled in automatically from the speech in the video."
+      "savedEmpty": "Pattern {p} is saved and selected. AI fills in its material when the script is written, or it comes from the speech in the uploaded video.",
+      "whereVideo": "That is all you need. The other fields below are optional. The pattern is saved in the {program} program, level N{n}. AI fills in the material when the script is written, or it comes from the speech if you upload a video.",
+      "checkVideo": "All fields are optional. Empty ones are filled in by AI when the script is written, or from the speech in the uploaded video."
     },
     "pickFirst": "Choose the material first, or write a new one.",
     "material": {
@@ -5797,7 +5798,7 @@
       "none": "No material here yet",
       "current": "Material currently open",
       "noLevel": "level not set",
-      "inVideo": "content is in the video",
+      "inVideo": "no content yet",
       "limited": "Showing {n} of {t}. Use the search box to find others.",
       "count": "{n} items available.",
       "lengthNote": "The passage type is estimated from the text length.",
@@ -5817,15 +5818,15 @@
         "conversation": "病院の受付で"
       },
       "requestPlaceholder": "Example: use everyday words and a workplace in Japan.",
-      "where": "The material is saved under the program, level and type chosen above.",
-      "whereVideo": "That is all you need. Choose the video file, then press Upload video. The fields below are optional.",
+      "where": "Press the script button below and AI fills in the material too. It is saved in the program, level and type chosen above. The fields below are optional.",
+      "whereVideo": "That is all you need. The other fields below are optional. AI fills in the material when the script is written, or it comes from the speech if you upload a video.",
       "exists": "{t} already exists, so it was selected.",
       "saved": "{t} is saved and selected. Students see it after its script or video is approved.",
-      "savedEmpty": "{t} is saved and selected. Its content is in the video.",
+      "savedEmpty": "{t} is saved and selected. AI completes it when the script is written, or its content is in the uploaded video.",
       "edit": "Edit this material",
       "check": "Fill in the text or the list. Other fields may stay empty.",
       "checkAi": "This material was written by AI. Check the content and meanings before saving.",
-      "checkVideo": "All of these fields are optional.",
+      "checkVideo": "All fields are optional. Empty ones are filled in by AI when the script is written, or from the speech in the uploaded video.",
       "fields": {
         "text_ja": "Japanese text",
         "meaning_id": "Summary (Indonesian)",

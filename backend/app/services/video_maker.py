@@ -30,9 +30,9 @@ from app.ai import video_script
 from app.core.config import get_settings
 from app.models import ExplainerVideo, User
 from app.schemas.explainer_video import BaseOut, MakeIn, MakerOut, PriceOut, WriteIn
-from app.services import audit, board_material, heygen, media_service, speech, tts, video_board
+from app.services import audit, board_material, heygen, lesson_fill, media_service, speech, tts, video_board
 from app.services.explainer_frame import fixed
-from app.services.explainer_service import MAX_SECONDS, _clean, _err, material_text
+from app.services.explainer_service import MAX_SECONDS, _clean, _err, _hash, material_text
 from app.services.storage import StorageError, get_storage
 
 log = logging.getLogger("app.video_maker")
@@ -101,9 +101,12 @@ def write(db: Session, user: User, vid: uuid.UUID, body: WriteIn) -> ExplainerVi
         raise _err(409, "material_reading", "Berkas materi masih dibaca. Coba lagi sebentar lagi.")
     file = board_material.text_of(x)
     s, lang, before = x.source, x.lang, x.script
-    if not (file or s["text"] or s["examples"] or s["meaning"]["id"] or s["formation"] or s["questions"] or s["facts"]):
-        raise _err(409, "no_material", "Materi ini masih kosong, jadi AI tidak punya bahan. Lampirkan berkas materi atau tulis naskahnya sendiri.")
+    key = x.target_key
     db.commit()  # AI bisa lama, baris jangan dikunci
+    kept = s
+    if not file:  # materi yang baru berupa judul dilengkapi AI dulu
+        s, kept = lesson_fill.complete(db, user, key, s, body.request)
+        db.commit()
     res, _ = _call(db, user, system=video_script.system(lang, body.seconds), content=video_script.prompt(material_text(s), file, body.request.strip()),
                    schema=video_script.VideoScript, prompt_version=video_script.VIDEO_SCRIPT_VERSION, purpose="video_script")
     parts = []
@@ -122,6 +125,8 @@ def write(db: Session, user: User, vid: uuid.UUID, body: WriteIn) -> ExplainerVi
 
     def greet(kind: str) -> dict:
         return {"kind": kind, "ref": None, "focus_option": None, "order": [], "text": fixed(kind)["say"]["ja"]}
+    if s.get("ai_written"):
+        x.source, x.source_hash = s, _hash(kept)
     x.script = [greet("opening"), *parts, greet("closing")]
     _set(x, written=True, error=None)
     audit.record(db, "explainer_video.script_ai", user.id, "explainer_video", str(x.id))
@@ -515,7 +520,7 @@ def out(x: ExplainerVideo) -> MakerOut | None:
     if x.gen is None and x.status != "draft":
         return None
     g, t = x.gen or {}, track(x)
-    return MakerOut(state=state(x), written=bool(g.get("written")), error=g.get("error"), mode=g.get("mode"), base=g.get("base"), seconds=g.get("seconds"),
+    return MakerOut(state=state(x), written=bool(g.get("written")), unsourced=bool(x.source.get("ai_written")) and not x.board_material, error=g.get("error"), mode=g.get("mode"), base=g.get("base"), seconds=g.get("seconds"),
                     track=None if t is None else {k: t[k] for k in ("id", "state", "done", "total", "seconds", "error")})
 
 

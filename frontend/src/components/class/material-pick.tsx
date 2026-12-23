@@ -242,13 +242,14 @@ function TopicForm({ id, kind, program, level, category, selected, same, onSaved
       setTitle(d.title);
       setForm({ draft: { ...draftSchema.parse(d), items: d.items.length ? d.items : [blankItem()] }, edit: { id: d.id, level: d.jlpt_level, category: d.category } });
     });
-  const store = async () => {
+  /** empty: isinya dilengkapi nanti, dari ucapan video atau oleh AI saat naskahnya ditulis. */
+  const store = async (empty = video) => {
     if (!title.trim()) throw new Error(mx("needTitle"));
     const draft = form?.draft ?? EMPTY;
     const items = draft.items.filter((x) => x.ja.trim());
-    if (!draft.text_ja.trim() && !items.length && !video) throw new Error(mx(LISTED.includes(kind) ? "needItems" : "needText"));
+    if (!draft.text_ja.trim() && !items.length && !empty) throw new Error(mx(LISTED.includes(kind) ? "needItems" : "needText"));
     const target = form?.edit;
-    const d = await api(target ? `/admin/explainers/topics/${target.id}` : "/admin/explainers/topics", topicSchema, { method: target ? "PUT" : "POST", body: { ...draft, items, ...place(), from_video: video } });
+    const d = await api(target ? `/admin/explainers/topics/${target.id}` : "/admin/explainers/topics", topicSchema, { method: target ? "PUT" : "POST", body: { ...draft, items, ...place(), from_video: empty } });
     return accept(d.key, mx(d.text_ja || d.items.length ? "saved" : "savedEmpty", { t: d.title }));
   };
   const save = () => run("save", async () => void (await store()));
@@ -256,14 +257,12 @@ function TopicForm({ id, kind, program, level, category, selected, same, onSaved
     if (form?.edit) return null;
     if (form) {
       setError(null);
-      return store();
+      return store(true);
     }
     if (!title.trim()) return null;
     const key = known();
     if (key) return key;
-    if (video) return store();
-    setForm({ draft: { ...EMPTY, items: [blankItem()] }, edit: null });
-    throw new Error(mx(LISTED.includes(kind) ? "needItems" : "needText"));
+    return store(true);
   };
   useEffect(() => {
     register(id, resolve);
@@ -301,7 +300,7 @@ function TopicForm({ id, kind, program, level, category, selected, same, onSaved
                 <textarea rows={2} maxLength={1000} value={request} placeholder={mx("requestPlaceholder")} onChange={(e) => setRequest(e.target.value)} data-testid={`${id}-topic-request`} />
               </label>
               <div className="exs-actions">
-                <button type="button" className={`mam-btn${video ? "" : " is-primary"}`} onClick={suggest} disabled={!!busy} data-testid={`${id}-topic-ai`}>
+                <button type="button" className="mam-btn" onClick={suggest} disabled={!!busy} data-testid={`${id}-topic-ai`}>
                   {busy === "ai" ? spin : <Sparkles className="size-4" aria-hidden />} {px(busy === "ai" ? "writing" : "ai")}
                 </button>
                 <button type="button" className="mam-btn" onClick={manual} disabled={!!busy} data-testid={`${id}-topic-manual`}>
