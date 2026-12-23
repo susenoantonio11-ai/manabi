@@ -8,6 +8,7 @@ Setiap kiriman yang memakai saldo membawa Idempotency-Key, jadi kiriman yang diu
 dua kali (HeyGen mengingatnya 24 jam)."""
 import logging
 import tempfile
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -27,6 +28,7 @@ LIST_PRICE = {"speed": 0.84, "precision": 1.74, "avatar-6-turbo": 3.0, "avatar-6
 VOICE_PRICE = 15 / 1_000_000
 ENGINES = ("heygen-voice-1", "starfish")
 AUDIO_MAX = 40 * 1024 * 1024
+STALL, MIN_SPEED, RETRY = 15.0, 8 * 1024, 1.0  # detik tanpa kemajuan, byte per detik terendah, jeda sebelum menyambung ulang
 
 
 class HeyGenError(Exception):
@@ -151,7 +153,10 @@ def speak(voice: str, text: str, lang: str | None, engine: str) -> bytes:
         d = _call("POST", "/v3/models/audio/tts", timeout=60, json={"model": engine, **body})
     with tempfile.TemporaryDirectory() as tmp:
         dst = Path(tmp) / "suara"
-        download(str(d.get("audio_url") or ""), dst, AUDIO_MAX)
+        try:
+            download(str(d.get("audio_url") or ""), dst, AUDIO_MAX, total=240)
+        except HeyGenError as e:  # ucapannya sudah dibayar, jadi tidak diminta ulang diam-diam
+            raise HeyGenError(f"{e}. Tekan Buat suara lagi, yang sudah jadi tidak diulang", status=e.status) from e
         return dst.read_bytes()
 
 
@@ -196,22 +201,53 @@ def get_video(video_id: str) -> Lipsync:
     return Lipsync(str(d.get("status")), d.get("video_url"), d.get("failure_message") or d.get("failure_code"))
 
 
-def download(url: str, dst: Path, max_bytes: int) -> int:
-    """Unduh hasilnya. Tautannya bertanda tangan, jadi kunci API tidak ikut dikirim."""
+def _slow(started: float, seen: int) -> bool:
+    """Sambungan yang nyaris berhenti. Menyambung ulang jauh lebih cepat daripada menunggunya (23 Des 2026: 1 MB tertahan 8 menit)."""
+    spent = time.monotonic() - started
+    return spent > STALL and seen < spent * MIN_SPEED
+
+
+def download(url: str, dst: Path, max_bytes: int, total: float = 1800) -> int:
+    """Unduh hasilnya. Tautannya bertanda tangan, jadi kunci API tidak ikut dikirim.
+    Sambungan yang putus atau macet disambung ulang dari bagian terakhir, paling lama `total` detik."""
     if not url.startswith("https://") and not get_settings().heygen_base_url.startswith("http://"):
         raise HeyGenError("Tautan hasil dari HeyGen tidak aman")
-    size = 0
-    try:
-        with httpx.stream("GET", url, follow_redirects=True, timeout=httpx.Timeout(120, connect=15)) as r, open(dst, "wb") as f:
-            if r.status_code >= 300:
-                raise HeyGenError(f"Hasil dari HeyGen belum bisa diunduh (HTTP {r.status_code})", temporary=True)
-            for chunk in r.iter_bytes(1024 * 1024):
-                size += len(chunk)
-                if size > max_bytes:
-                    raise HeyGenError("Hasil dari HeyGen terlalu besar")
-                f.write(chunk)
-    except httpx.HTTPError as e:
-        raise HeyGenError(f"Unduhan hasil dari HeyGen terputus ({type(e).__name__})", temporary=True) from e
-    if not size:
-        raise HeyGenError("Hasil dari HeyGen kosong", temporary=True)
-    return size
+    size, refused, end = 0, 0, time.monotonic() + total
+    with open(dst, "wb") as f:
+        while True:
+            headers = {"Accept-Encoding": "identity", **({"Range": f"bytes={size}-"} if size else {})}
+            why = "macet"
+            try:
+                with httpx.stream("GET", url, headers=headers, follow_redirects=True, timeout=httpx.Timeout(STALL, connect=15)) as r:
+                    if r.status_code >= 300:
+                        refused += 1
+                        if refused >= 3:
+                            raise HeyGenError(f"Hasil dari HeyGen belum bisa diunduh (HTTP {r.status_code})", temporary=True)
+                        why = f"HTTP {r.status_code}"
+                    else:
+                        if size and r.status_code != 206:  # servernya mengirim dari awal lagi
+                            size = 0
+                            f.seek(0)
+                            f.truncate()
+                        started, before, window = time.monotonic(), size, (time.monotonic(), size)
+                        want = int(r.headers.get("Content-Length") or 0)
+                        for chunk in r.iter_bytes():
+                            f.write(chunk)
+                            size += len(chunk)
+                            if size > max_bytes:
+                                raise HeyGenError("Hasil dari HeyGen terlalu besar")
+                            if _slow(window[0], size - window[1]):
+                                break
+                            if time.monotonic() - window[0] > STALL:
+                                window = (time.monotonic(), size)
+                        else:
+                            if not size:
+                                raise HeyGenError("Hasil dari HeyGen kosong", temporary=True)
+                            if not want or size - before >= want:
+                                return size
+                        log.info("Unduhan HeyGen disambung ulang setelah %.0f detik, %d byte", time.monotonic() - started, size)
+            except httpx.HTTPError as e:
+                why = type(e).__name__
+            if time.monotonic() > end:
+                raise HeyGenError(f"Unduhan hasil dari HeyGen terputus ({why})", temporary=True)
+            time.sleep(RETRY)

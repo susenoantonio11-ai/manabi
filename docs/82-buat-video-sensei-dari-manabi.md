@@ -43,3 +43,9 @@ User: "suara yang digunakan masih tidak sama". Suara yang dimaksud adalah suara 
 - Biaya: HeyGen menjawab `not_estimable` untuk suara, jadi halaman memakai perkiraan $15 per satu juta huruf dari daftar harga OpenRouter dan mengatakan bahwa angkanya tidak pasti.
 - Potongan suara disimpan di `tts/klon1/`, jadi kalimat yang tidak berubah tidak dibayar lagi.
 - Pelafalan Jepang dan Indonesia dengan suara asli belum diuji, karena itu memakai saldo user. Admin mendengarkan dulu sebelum menekan Buat video.
+
+## Unduhan yang macet (2026-12-23 23:32 WIB)
+Keluhan user: suara klon gagal. Penyebab di server: HeyGen menerima semua permintaan (HTTP 200), tetapi tiga unduhan suara tertahan 4 sampai 8,5 menit. Prosesnya selesai setelah 21,5 menit, sedangkan halaman menganggapnya terhenti setelah 5 menit tanpa kemajuan.
+- `heygen.download` menyambung ulang sambungan yang putus atau lebih lambat dari 8 KB per detik selama 15 detik, dari bagian terakhir. Ucapan yang sudah dibayar tidak diminta ulang diam-diam.
+- Pembuat suara menulis tanda masih bekerja tiap 30 detik, jadi "terhenti" hanya muncul bila prosesnya memang mati.
+- Suara My voices yang di situs HeyGen memakai ElevenLabs dibacakan mesin HeyGen Voice lewat API suara, jadi hasilnya bisa terdengar berbeda.

@@ -13,7 +13,7 @@ from pydantic import SecretStr
 from app.ai.providers import get_provider
 from app.core.config import get_settings
 from app.models import ExplainerVideo
-from app.services import ai_keys, clone_voice, script_marks, speech, video_maker
+from app.services import ai_keys, clone_voice, heygen, script_marks, speech, video_maker
 from app.services import explainer_video as svc
 from app.services.storage import get_storage
 from tests.conftest import register, register_admin
@@ -502,3 +502,68 @@ def test_own_recording(ready, fake, db):
 
 def test_ai_usage_group():
     assert ai_keys._PURPOSE_GROUP["video_script"] == "learning" and get_provider
+
+
+def test_stuck_download_is_resumed(monkeypatch, tmp_path):
+    """Sambungan yang nyaris berhenti disambung ulang dari bagian terakhir, bukan ditunggu."""
+    import threading
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    data, ranges = bytes(range(256)) * 400, []
+
+    class H(BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def do_GET(self):
+            at = int((self.headers.get("Range") or "bytes=0-")[6:-1])
+            ranges.append(at)
+            self.send_response(206 if at else 200)
+            self.send_header("Content-Length", str(len(data) - at))
+            self.end_headers()
+            try:
+                if len(ranges) == 1:  # macet setelah 1000 byte, lalu menetes
+                    self.wfile.write(data[:1000])
+                    for i in range(1000, 1040):
+                        self.wfile.write(data[i:i + 1])
+                        threading.Event().wait(0.05)
+                elif len(ranges) == 2:  # putus di tengah
+                    self.wfile.write(data[at:50000])
+                    self.close_connection = True
+                else:
+                    self.wfile.write(data[at:])
+            except OSError:
+                pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    monkeypatch.setattr(get_settings(), "heygen_base_url", "http://127.0.0.1")
+    monkeypatch.setattr(heygen, "STALL", 0.5)
+    monkeypatch.setattr(heygen, "RETRY", 0)
+    dst = tmp_path / "suara"
+    assert heygen.download(f"http://127.0.0.1:{server.server_address[1]}/a", dst, 10**6) == len(data)
+    assert dst.read_bytes() == data and len(ranges) == 3 and ranges[1] >= 1000 and ranges[2] == 50000
+    server.shutdown()
+
+
+def test_slow_voice_is_not_called_failed(ready, monkeypatch):
+    """Satu potongan yang lama tidak disangka gagal selama prosesnya masih berjalan."""
+    import threading
+    from datetime import timedelta
+
+    from app.db.session import SessionLocal
+    client = ready[0]
+    x = _ready(client, ready[2])
+    monkeypatch.setattr(video_maker, "BEAT", 0.1)
+    monkeypatch.setattr(video_maker, "TRACK_STALE", timedelta(seconds=0.6))
+    real, seen = heygen.speak, []
+
+    def slow(*a):
+        if not seen:
+            for _ in range(12):
+                threading.Event().wait(0.1)
+                with SessionLocal() as db:
+                    seen.append(video_maker.track(db.get(ExplainerVideo, uuid.UUID(x["id"])))["state"])
+        return real(*a)
+    monkeypatch.setattr(heygen, "speak", slow)
+    assert _cloned(client, x)["maker"]["track"]["state"] == "ready"
+    assert set(seen) == {"making"}
