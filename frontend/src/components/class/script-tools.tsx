@@ -1,0 +1,153 @@
+"use client";
+
+/**
+ * Alat naskah video Sensei (docs/86): tag nada, gestur, dan jeda di dalam naskah, gaya bicara, dan perbaikan pelafalan.
+ * Hanya pengaturan yang benar-benar diterima HeyGen atau dikerjakan MANABI yang ditampilkan.
+ */
+import { useLayoutEffect, useRef, useState } from "react";
+import { Hand, Loader2, Mic2, Pause, Plus, Sparkles, Trash2 } from "lucide-react";
+import { STYLES, type SayAs, type ScriptStyle } from "@/lib/explainer-videos";
+import { HAND_TAGS, PAUSES, TONES, insertMark, markSegments, plainText } from "@/lib/script-marks";
+
+type Tx = (key: string, vars?: Record<string, string | number>) => string;
+const squash = (s: string) => plainText(s).replace(/\s+/g, "");
+
+/** Satu bagian naskah. Tag diberi latar warna lewat lapisan di belakang kotak isian, jadi tetap bisa diketik biasa. */
+export function ScriptText({ value, locked, lang, label, testId, showTags, active, onFocus, onChange, mx }: {
+  value: string;
+  /** Salam tetap: hanya tag yang boleh berubah. */
+  locked: boolean;
+  lang: string;
+  label: string;
+  testId: string;
+  showTags: boolean;
+  active: boolean;
+  onFocus: () => void;
+  onChange: (rich: string) => void;
+  mx: Tx;
+}) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  /** Letak kursor sesudah tag disisipkan, dipasang begitu isinya berganti. */
+  const caret = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (caret.current === null) return;
+    ref.current?.focus();
+    ref.current?.setSelectionRange(caret.current, caret.current);
+    caret.current = null;
+  }, [value]);
+  const shown = showTags ? value : plainText(value);
+  const add = (mark: string) => {
+    const el = ref.current;
+    if (!el) return;
+    const next = insertMark(value, el.selectionStart, mark);
+    caret.current = next.caret;
+    onChange(next.text);
+  };
+  const chip = (mark: string, text: string, kind: string) => (
+    <button key={mark} type="button" className={`sct-chip is-${kind}`} onMouseDown={(e) => e.preventDefault()} onClick={() => add(`[${mark}]`)} title={`[${mark}]`} data-mark={mark}>
+      {text}
+    </button>
+  );
+  return (
+    <>
+      <div className="sct-box">
+        <div className="sct-back" aria-hidden>
+          {markSegments(shown).map((s, i) => (s.kind === "say" ? <span key={i}>{s.text}</span> : <mark key={i} className={`is-${s.kind}`}>{s.text}</mark>))}
+          {"\u200b"}
+        </div>
+        <textarea
+          ref={ref}
+          maxLength={5000}
+          lang={lang}
+          value={shown}
+          readOnly={!showTags}
+          aria-label={label}
+          onFocus={onFocus}
+          onChange={(e) => (!locked || squash(e.target.value) === squash(value)) && onChange(e.target.value)}
+          data-testid={testId}
+        />
+      </div>
+      {active && showTags && (
+        <div className="sct-tools" data-testid="sct-tools">
+          <div role="group" aria-label={mx("tone")}>
+            <span><Mic2 className="size-3.5" aria-hidden /> {mx("tone")}</span>
+            {TONES.map((t) => chip(t, mx(`tones.${t}`), "tone"))}
+          </div>
+          <div role="group" aria-label={mx("gesture")}>
+            <span><Hand className="size-3.5" aria-hidden /> {mx("gesture")}</span>
+            {HAND_TAGS.map((t) => chip(t, mx(`hands.${t.replace(" ", "_")}`), "gesture"))}
+          </div>
+          <div role="group" aria-label={mx("pause")}>
+            <span><Pause className="size-3.5" aria-hidden /> {mx("pause")}</span>
+            {PAUSES.map((n) => chip(`pause ${n}s`, mx("seconds", { n }), "pause"))}
+          </div>
+          {locked && <p className="mam-hint">{mx("lockedHint")}</p>}
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Gaya bicara seluruh naskah. AI hanya memilih tag, kalimatnya tidak berubah. */
+export function StylePanel({ saved, busy, blocked, onApply, mx }: { saved: ScriptStyle | null; busy: string | null; blocked: boolean; onApply: (s: ScriptStyle) => void; mx: Tx }) {
+  const [s, setS] = useState<ScriptStyle>(saved ?? { style: "auto", intensity: "subtle", gestures: true, custom: "" });
+  const patch = (p: Partial<ScriptStyle>) => setS((y) => ({ ...y, ...p }));
+  const pair = <V extends string | boolean>(label: string, value: V, items: [V, string][], set: (v: V) => void, id: string) => (
+    <div className="sct-row" role="group" aria-label={label}>
+      <span>{label}</span>
+      <div className="sct-pair">
+        {items.map(([v, text]) => (
+          <button key={String(v)} type="button" aria-pressed={value === v} className={value === v ? "is-active" : ""} onClick={() => set(v)} data-testid={`sct-${id}-${v}`}>
+            {text}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+  const missing = s.style === "custom" && !s.custom.trim();
+  return (
+    <section className="exm-step" aria-labelledby="sct-style" data-testid="sct-style">
+      <h5 id="sct-style">{mx("styleTitle")}</h5>
+      <div className="sct-styles" role="group" aria-label={mx("styleTitle")}>
+        {STYLES.map((v) => (
+          <button key={v} type="button" aria-pressed={s.style === v} className={s.style === v ? "is-active" : ""} onClick={() => patch({ style: v })} data-testid={`sct-style-${v}`}>
+            {mx(`styles.${v}`)}
+          </button>
+        ))}
+      </div>
+      {s.style === "custom" && <textarea className="sct-custom" rows={2} maxLength={400} value={s.custom} placeholder={mx("customPlaceholder")} aria-label={mx("styles.custom")} onChange={(e) => patch({ custom: e.target.value })} data-testid="sct-custom" />}
+      {pair(mx("intensity"), s.intensity, [["subtle", mx("subtle")], ["strong", mx("strong")]], (intensity) => patch({ intensity }), "intensity")}
+      {pair(mx("gesture"), s.gestures, [[false, mx("without")], [true, mx("with")]], (gestures) => patch({ gestures }), "gestures")}
+      <p className="mam-hint">{missing ? mx("customNeed") : blocked ? mx("needText") : mx(s.style === "none" ? "noneHint" : "styleHint")}</p>
+      <div className="exs-actions">
+        <button type="button" className="dk-btn" disabled={!!busy || missing || blocked} onClick={() => onApply(s)} data-testid="sct-apply">
+          {busy === "style" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Sparkles className="size-4" aria-hidden />} {mx(busy === "style" ? "styling" : "apply")}
+        </button>
+      </div>
+    </section>
+  );
+}
+
+/** Kata yang salah dibaca mesin. Papan tetap memakai tulisan aslinya. */
+export function SayList({ says, script, onChange, mx }: { says: SayAs[]; script: string; onChange: (s: SayAs[]) => void; mx: Tx }) {
+  const patch = (i: number, p: Partial<SayAs>) => onChange(says.map((s, j) => (j === i ? { ...s, ...p } : s)));
+  return (
+    <section className="exm-step" aria-labelledby="sct-says" data-testid="sct-says">
+      <h5 id="sct-says">{mx("sayTitle")}</h5>
+      <p className="mam-hint">{mx("sayHint")}</p>
+      {says.map((s, i) => (
+        <div key={i} className="sct-say">
+          <input value={s.word} maxLength={60} placeholder={mx("sayWord")} aria-label={mx("sayWord")} onChange={(e) => patch(i, { word: e.target.value })} data-testid={`sct-word-${i}`} />
+          <input value={s.say} maxLength={120} placeholder={mx("sayAs")} aria-label={mx("sayAs")} onChange={(e) => patch(i, { say: e.target.value })} data-testid={`sct-say-${i}`} />
+          <button type="button" className="mam-icon-btn" onClick={() => onChange(says.filter((_, j) => j !== i))} aria-label={mx("sayRemove", { n: i + 1 })}>
+            <Trash2 className="size-4" aria-hidden />
+          </button>
+          {s.word.trim() && !script.includes(s.word.trim()) && <p className="mam-hint is-warn">{mx("sayMissing")}</p>}
+        </div>
+      ))}
+      <button type="button" className="mam-btn" disabled={says.length >= 60} onClick={() => onChange([...says, { word: "", say: "" }])} data-testid="sct-say-add">
+        <Plus className="size-4" aria-hidden /> {mx("sayAdd")}
+      </button>
+    </section>
+  );
+}

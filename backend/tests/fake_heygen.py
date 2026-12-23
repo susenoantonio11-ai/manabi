@@ -60,7 +60,7 @@ class FakeHeyGen:
             if path.startswith("/files/suara-"):
                 return self.send(h, 200, self.sound(int(path.split("-")[1])), "audio/wav")
             return self.send(h, 200, self.jobs[path.split("/")[2]]["file"], "video/mp4")
-        name = f"{method} {re.sub(r'/lipsyncs/.+', '/lipsyncs/id', path)}"
+        name = f"{method} {re.sub(r'/(lipsyncs|videos)/.+', r'/\1/id', path)}"
         self.calls.append((name, h.headers.get("Idempotency-Key") or ""))
         if h.headers.get("X-Api-Key") != KEY:
             return self.send(h, 401, {"error": {"code": "unauthorized", "message": "Invalid API key"}})
@@ -112,7 +112,18 @@ class FakeHeyGen:
             jid = uuid.uuid4().hex
             self.jobs[jid] = {"left": self.polls, "body": d, "file": self.render(d)}
             return 200, {"data": {"lipsync_id": jid}}
-        if name == "GET /v3/lipsyncs/id":
+        if name == "GET /v3/avatars/looks":
+            assert "ownership=private" in h.path
+            return 200, {"data": [{"id": "look-1", "name": "Sensei jas biru", "avatar_type": "digital_twin", "preview_image_url": "https://x/a.png", "supported_api_engines": ["avatar_iv", "heygen-avatar-6", "heygen-avatar-6-turbo"], "status": "completed"},
+                                  {"id": "look-2", "name": "Lama", "avatar_type": "digital_twin", "supported_api_engines": ["avatar_iii"], "status": "completed"}], "has_more": False}
+        if name == "POST /v3/videos":
+            d = json.loads(body)
+            assert set(d) == {"type", "avatar_id", "audio_asset_id", "engine", "motion_prompt", "resolution", "aspect_ratio", "title"} and d["type"] == "avatar", d
+            assert d["avatar_id"] == "look-1" and d["audio_asset_id"] in self.assets and len(d["motion_prompt"]) <= 1200
+            jid = uuid.uuid4().hex
+            self.jobs[jid] = {"left": self.polls, "body": d, "file": b"\0\0\0\x18ftypmp42avatar"}
+            return 200, {"data": {"video_id": jid, "status": "waiting"}}
+        if name in ("GET /v3/lipsyncs/id", "GET /v3/videos/id"):
             jid = path.rsplit("/", 1)[1]
             j = self.jobs[jid]
             if j["left"] > 0:

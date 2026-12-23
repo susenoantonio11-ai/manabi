@@ -5667,7 +5667,10 @@
         "modeTitle": "Mouth movement quality",
         "modes": {
           "speed": "Fast, cheaper",
-          "precision": "Precise, smoother"
+          "precision": "Precise, smoother",
+          "avatar-6-turbo": "Avatar 6 Turbo, cheaper",
+          "avatar-6": "Avatar 6, smoother",
+          "avatar-v": "Avatar V"
         },
         "credits": "{n} credits",
         "costFor": "for a {t} video.",
@@ -5689,7 +5692,8 @@
           "base": "Preparing gestures from the base video, {n}%. No balance has been used yet.",
           "submit": "Sending the gestures and voice to HeyGen.",
           "wait": "HeyGen is matching the mouth to the voice. You can close this page.",
-          "fetch": "HeyGen has finished, MANABI is collecting the video."
+          "fetch": "HeyGen has finished, MANABI is collecting the video.",
+          "waitAvatar": "HeyGen is creating the avatar's movement and mouth. You can close this page."
         },
         "short": {
           "base": "Preparing gestures",
@@ -5703,7 +5707,87 @@
         "voiceManabi": "MANABI voice",
         "voiceManabiNote": "Machine voice on the MANABI server, no HeyGen balance used. It sounds different from the avatar's voice.",
         "voiceSample": "Voice sample",
-        "voiceCost": "Making this voice uses your HeyGen balance, about {n} for {c} characters. HeyGen does not give an exact figure. Unchanged parts are not charged again."
+        "voiceCost": "Making this voice uses your HeyGen balance, about {n} for {c} characters according to HeyGen's price list. Unchanged parts are not charged again.",
+        "tone": "Tone",
+        "gesture": "Gesture",
+        "pause": "Pause",
+        "seconds": "{n}s",
+        "lockedHint": "This greeting is fixed. Only tags can be added or removed.",
+        "tones": {
+          "warm": "Warm",
+          "happy": "Happy",
+          "excited": "Excited",
+          "calm": "Calm",
+          "serious": "Serious",
+          "surprised": "Surprised",
+          "slowly": "Slowly"
+        },
+        "hands": {
+          "open_arms": "Open arms",
+          "point": "Point",
+          "thumbs_up": "Thumbs up",
+          "ok_sign": "OK sign",
+          "fist_pump": "Fist pump",
+          "peace_sign": "Peace sign"
+        },
+        "showTags": "Show tone and gesture tags",
+        "tagHint": "Click inside the script, then choose a tone, gesture, or pause. Tags are not written on the board.",
+        "tagHidden": "Tags are hidden, so the script is read-only. Show them again to edit.",
+        "styleTitle": "Gestures and tone",
+        "styles": {
+          "none": "No style",
+          "auto": "Auto",
+          "friendly": "Friendly",
+          "confident": "Confident",
+          "excited": "Excited",
+          "sincere": "Sincere",
+          "casual": "Casual",
+          "custom": "Custom"
+        },
+        "customPlaceholder": "Example: like a patient older sibling, a little playful at the start",
+        "customNeed": "Describe the style first.",
+        "intensity": "Intensity",
+        "subtle": "Subtle",
+        "strong": "Strong",
+        "without": "Without",
+        "with": "Include",
+        "styleHint": "AI picks tags for each sentence. The sentences do not change, and old tags are replaced.",
+        "noneHint": "All tone and gesture tags are removed. Pauses stay.",
+        "apply": "Use this style",
+        "styling": "AI is choosing tags",
+        "styled": "Tags added. Check them in the script, then create the voice.",
+        "untagged": "Tone and gesture tags removed.",
+        "sayTitle": "Fix pronunciation",
+        "sayHint": "Write the misread word and how to read it, for example 間 read as あいだ. Only the voice changes.",
+        "sayWord": "Word",
+        "sayAs": "Read as",
+        "sayAdd": "Add word",
+        "sayRemove": "Remove word {n}",
+        "sayMissing": "This word is not in the script.",
+        "source": {
+          "write": "From script",
+          "upload": "Upload audio",
+          "record": "Record"
+        },
+        "ownFile": "Audio file",
+        "ownUploadHint": "MP3, WAV, or M4A, up to 10 minutes. No balance is used for the voice. The script above may be left empty, the board is then built from the speech.",
+        "ownRecordHint": "Read the script above into your microphone, up to 10 minutes. No balance is used for the voice.",
+        "recordStart": "Start recording",
+        "recordStop": "Finish, {t}",
+        "recordDenied": "The microphone is not allowed yet. Allow it for this site in your browser, then try again.",
+        "recordUnsupported": "This browser cannot record. Upload an audio file instead.",
+        "ownSending": "Saving the voice",
+        "ownUnreadable": "This audio file cannot be opened. Try MP3 or WAV.",
+        "needOwn": "Upload or record the voice first.",
+        "toneNote": "Tone tags are only heard in your HeyGen voice. The MANABI voice reads in its normal tone.",
+        "motion": {
+          "base": "From a base video",
+          "avatar": "HeyGen avatar"
+        },
+        "avatarHint": "HeyGen creates new movement that follows the gesture tags and style in the script. HeyGen does not guarantee a gesture on every exact word. It costs more than a base video.",
+        "handNote": "Gesture tags have no effect here, because movement is taken as is from the base video. Choose HeyGen avatar to use gesture tags.",
+        "avatarModeTitle": "Avatar engine",
+        "needAvatar": "Choose a HeyGen avatar first."
       }
     },
     "program": "Program",

@@ -5667,7 +5667,10 @@
         "modeTitle": "Mutu gerak mulut",
         "modes": {
           "speed": "Cepat, lebih murah",
-          "precision": "Presisi, lebih halus"
+          "precision": "Presisi, lebih halus",
+          "avatar-6-turbo": "Avatar 6 Turbo, lebih murah",
+          "avatar-6": "Avatar 6, lebih halus",
+          "avatar-v": "Avatar V"
         },
         "credits": "{n} kredit",
         "costFor": "untuk video {t}.",
@@ -5689,7 +5692,8 @@
           "base": "Menyiapkan gerakan dari video dasar, {n}%. Saldo belum terpakai.",
           "submit": "Mengirim gerakan dan suara ke HeyGen.",
           "wait": "HeyGen sedang menyesuaikan gerak mulut dengan suara. Halaman ini boleh ditutup.",
-          "fetch": "Video selesai di HeyGen, sedang diambil ke MANABI."
+          "fetch": "Video selesai di HeyGen, sedang diambil ke MANABI.",
+          "waitAvatar": "HeyGen sedang membuat gerakan dan mulut avatar. Halaman ini boleh ditutup."
         },
         "short": {
           "base": "Menyiapkan gerakan",
@@ -5703,7 +5707,87 @@
         "voiceManabi": "Suara MANABI",
         "voiceManabiNote": "Suara mesin di server MANABI, tanpa saldo HeyGen. Warna suaranya berbeda dari suara avatar.",
         "voiceSample": "Contoh suara",
-        "voiceCost": "Membuat suara ini memakai saldo HeyGen, kira-kira {n} untuk {c} huruf. HeyGen tidak memberi angka pastinya. Bagian yang tidak berubah tidak dibayar lagi."
+        "voiceCost": "Membuat suara ini memakai saldo HeyGen, kira-kira {n} untuk {c} huruf menurut daftar harga HeyGen. Bagian yang tidak berubah tidak dibayar lagi.",
+        "tone": "Nada",
+        "gesture": "Gestur",
+        "pause": "Jeda",
+        "seconds": "{n} dtk",
+        "lockedHint": "Kalimat salam ini tetap. Hanya tag yang bisa ditambah atau dihapus.",
+        "tones": {
+          "warm": "Hangat",
+          "happy": "Senang",
+          "excited": "Semangat",
+          "calm": "Tenang",
+          "serious": "Serius",
+          "surprised": "Terkejut",
+          "slowly": "Pelan"
+        },
+        "hands": {
+          "open_arms": "Tangan terbuka",
+          "point": "Menunjuk",
+          "thumbs_up": "Jempol",
+          "ok_sign": "Tanda oke",
+          "fist_pump": "Kepalan",
+          "peace_sign": "Tanda damai"
+        },
+        "showTags": "Tampilkan tag nada dan gestur",
+        "tagHint": "Klik di dalam naskah, lalu pilih nada, gestur, atau jeda. Tag tidak ditulis di papan.",
+        "tagHidden": "Tag disembunyikan, jadi naskah hanya bisa dibaca. Tampilkan lagi untuk mengubahnya.",
+        "styleTitle": "Gestur dan nada",
+        "styles": {
+          "none": "Tanpa gaya",
+          "auto": "Otomatis",
+          "friendly": "Ramah",
+          "confident": "Percaya diri",
+          "excited": "Semangat",
+          "sincere": "Tulus",
+          "casual": "Santai",
+          "custom": "Tulis sendiri"
+        },
+        "customPlaceholder": "Contoh: seperti kakak yang sabar, sedikit bercanda di awal",
+        "customNeed": "Tulis dulu gaya yang diinginkan.",
+        "intensity": "Kekuatan",
+        "subtle": "Halus",
+        "strong": "Kuat",
+        "without": "Tanpa",
+        "with": "Pakai",
+        "styleHint": "AI memilih tag untuk tiap kalimat. Kalimatnya tidak berubah, dan tag lama diganti.",
+        "noneHint": "Semua tag nada dan gestur dihapus. Jeda tetap ada.",
+        "apply": "Pakai gaya ini",
+        "styling": "AI sedang memilih tag",
+        "styled": "Tag sudah dipasang. Periksa di naskah, lalu buat suaranya.",
+        "untagged": "Tag nada dan gestur sudah dihapus.",
+        "sayTitle": "Perbaiki pelafalan",
+        "sayHint": "Tulis kata yang salah dibaca dan cara bacanya, misalnya 間 dibaca あいだ. Hanya suaranya yang berubah.",
+        "sayWord": "Kata",
+        "sayAs": "Dibaca",
+        "sayAdd": "Tambah kata",
+        "sayRemove": "Hapus kata {n}",
+        "sayMissing": "Kata ini tidak ada di naskah.",
+        "source": {
+          "write": "Dari naskah",
+          "upload": "Unggah suara",
+          "record": "Rekam"
+        },
+        "ownFile": "Berkas suara",
+        "ownUploadHint": "MP3, WAV, atau M4A, paling lama 10 menit. Tidak memakai saldo untuk suara. Naskah di atas boleh dikosongkan, papan akan disusun dari ucapannya.",
+        "ownRecordHint": "Bacakan naskah di atas lewat mikrofon, paling lama 10 menit. Tidak memakai saldo untuk suara.",
+        "recordStart": "Mulai merekam",
+        "recordStop": "Selesai, {t}",
+        "recordDenied": "Mikrofon belum diizinkan. Izinkan mikrofon untuk situs ini di browser, lalu coba lagi.",
+        "recordUnsupported": "Browser ini tidak bisa merekam. Unggah berkas suaranya.",
+        "ownSending": "Menyimpan suara",
+        "ownUnreadable": "Berkas suara ini tidak bisa dibuka. Coba MP3 atau WAV.",
+        "needOwn": "Unggah atau rekam suaranya dulu.",
+        "toneNote": "Tag nada hanya terdengar pada suara Anda di HeyGen. Suara MANABI membacanya dengan nada biasa.",
+        "motion": {
+          "base": "Dari video dasar",
+          "avatar": "Avatar HeyGen"
+        },
+        "avatarHint": "HeyGen membuat gerakan baru mengikuti tag gestur dan gaya di naskah. HeyGen tidak menjamin gerakannya tepat di setiap kata. Biayanya lebih mahal daripada video dasar.",
+        "handNote": "Tag gestur di naskah tidak berpengaruh di sini, karena gerakannya diambil apa adanya dari video dasar. Pilih Avatar HeyGen untuk memakai tag gestur.",
+        "avatarModeTitle": "Mesin avatar",
+        "needAvatar": "Pilih dulu avatar HeyGen."
       }
     },
     "program": "Program",

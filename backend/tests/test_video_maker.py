@@ -13,7 +13,7 @@ from pydantic import SecretStr
 from app.ai.providers import get_provider
 from app.core.config import get_settings
 from app.models import ExplainerVideo
-from app.services import ai_keys, clone_voice, speech, video_maker
+from app.services import ai_keys, clone_voice, script_marks, speech, video_maker
 from app.services import explainer_video as svc
 from app.services.storage import get_storage
 from tests.conftest import register, register_admin
@@ -401,6 +401,103 @@ def test_official_voice(client, db, s3, fake, monkeypatch):  # noqa: F811
     register(client, email="siswa2@example.com")
     client.post("/api/v1/auth/login", json={"email": "siswa2@example.com", "password": "Password123"})
     assert client.put(url, json={"voice": VOICE}).status_code == 403
+
+
+def _save(client, x, rich, says=None, n=1):
+    """Tulis satu bagian naskah dengan tag."""
+    parts = [{**p, "text": script_marks.plain(rich), "rich": rich} if i == n else p for i, p in enumerate(x["script"])]
+    r = client.put(f"{ADMIN}/{x['id']}/script", json={"parts": parts, **({} if says is None else {"says": says})})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def test_marks():
+    t = "[warm] [open arms] 皆さん、[pause 1s]こんにちは。 [happy] Siap? [bukan tag]"
+    assert script_marks.plain(t) == "皆さん、こんにちは。 Siap? [bukan tag]"
+    assert script_marks.write(script_marks.split(t)) == "[warm] [open arms] 皆さん、 [pause 1s] こんにちは。 [happy] Siap? [bukan tag]"
+    assert script_marks.strip(t, "tone", "gesture", "pause") == script_marks.plain(t)
+    assert script_marks.respell("間と間に", [{"word": "間", "say": "あいだ"}, {"word": "間に", "say": "あいだに"}]) == "あいだとあいだに"
+
+
+def test_tags_reach_the_voice_but_not_the_board(ready, fake, voice):
+    client, db, key, *_ = ready
+    x = _save(client, _script(client, key), "[warm] [happy] 眠いです。 [pause 2s] [open arms] [calm] 会議の間です。", [{"word": "間", "say": "あいだ"}])
+    assert x["script"][1]["text"] == "眠いです。会議の間です。" and x["script"][1]["rich"].startswith("[warm] [happy] 眠い") and x["maker"]["says"] == [{"word": "間", "say": "あいだ"}]
+    y = _cloned(client, x)
+    said = [d for d in fake.spoken if "です。" in d["text"]]
+    assert {"[happy] 眠いです。", "[calm] 会議のあいだです。"} <= {d["text"] for d in said} and all(d["language"] == "ja" for d in said)
+    gen = db.get(ExplainerVideo, uuid.UUID(x["id"]))
+    db.refresh(gen)
+    (at, name), = gen.gen["track"]["gestures"]
+    assert name == "open arms" and at > 2  # sesudah jeda dua detik
+    # Suara MANABI: nada tidak terkirim, jeda dan cara baca tetap dipakai
+    voice.clear()
+    z = client.post(f"{ADMIN}/{x['id']}/track", json={}).json()
+    z = client.get(f"{ADMIN}/{x['id']}").json()
+    assert ("ja", "会議のあいだです。") in voice and not [t for _, t in voice if "[" in t]
+    # Hanya nadanya yang diubah: suara MANABI masih berlaku, suara klon tidak
+    assert _save(client, z, "眠いです。 [pause 2s] [open arms] 会議の間です。")["maker"]["track"] is not None
+    _cloned(client, x)
+    assert _save(client, z, "[serious] 眠いです。 [pause 2s] 会議の間です。")["maker"]["track"] is None
+    # Klien lama yang hanya mengirim kalimat tidak merusak naskah, dan kalimat baru membuang tag lamanya
+    parts = [{**p, "text": "新しい文です。"} if i == 1 else p for i, p in enumerate(y["script"])]
+    w = client.put(f"{ADMIN}/{x['id']}/script", json={"parts": parts}).json()
+    assert w["script"][1]["text"] == "新しい文です。" and "rich" not in w["script"][1] and w["maker"]["says"]
+
+
+def test_style_only_adds_tags(ready):
+    client, _, key, *_ = ready
+    x = _save(client, _script(client, key), "一つ目です。[pause 1s] 二つ目です。")
+    r = client.post(f"{ADMIN}/{x['id']}/style", json={"style": "auto", "intensity": "strong"})
+    assert r.status_code == 200, r.text
+    y = r.json()
+    assert [p["text"] for p in y["script"]] == [p["text"] for p in x["script"]] and y["maker"]["style"]["style"] == "auto"
+    assert "[open arms]" in y["script"][0]["rich"] and "[pause 1s]" in y["script"][1]["rich"] and not y["script"][-1]["rich"].endswith("]")
+    z = client.post(f"{ADMIN}/{x['id']}/style", json={"style": "friendly", "gestures": False}).json()
+    assert not any("[open arms]" in p.get("rich", "") for p in z["script"])
+    n = client.post(f"{ADMIN}/{x['id']}/style", json={"style": "none"}).json()
+    assert n["script"][1]["rich"] == "一つ目です。 [pause 1s] 二つ目です。" and "rich" not in n["script"][0]
+    assert client.post(f"{ADMIN}/{x['id']}/style", json={"style": "custom"}).status_code == 422
+
+
+def test_avatar_moves_by_direction(ready, fake, worker):  # noqa: F811
+    client, db, key, *_ = ready
+    x = _save(client, _script(client, key), "[thumbs up] よくできました。")
+    x = _cloned(client, x)
+    got = client.get(f"{ADMIN}/avatars").json()
+    assert [(a["id"], a["modes"]) for a in got["items"]] == [("look-1", ["avatar-6-turbo", "avatar-6"])]  # avatar lama tidak menerima arahan gerak
+    p = client.get(f"{ADMIN}/{x['id']}/price", params={"mode": "avatar-6-turbo"}).json()
+    assert p["official"] is False and p["note"] is None and p["cost"] == pytest.approx(p["seconds"] / 60 * 3, abs=0.02)
+    body = {"mode": "avatar-6-turbo", "avatar_id": "look-1", "track": x["maker"]["track"]["id"]}
+    assert client.post(f"{ADMIN}/{x['id']}/make", json={**body, "avatar_id": "look-2"}).status_code == 422
+    sent = len(worker)
+    r = client.post(f"{ADMIN}/{x['id']}/make", json=body)
+    assert r.status_code == 202 and r.json()["maker"]["state"] == "submit" and r.json()["maker"]["avatar"]["name"] == "Sensei jas biru" and len(worker) == sent
+    video_maker.run(uuid.UUID(x["id"]))
+    job, = fake.jobs.values()
+    assert "gives a thumbs up" in job["body"]["motion_prompt"] and job["body"]["engine"] == {"type": "heygen-avatar-6-turbo", "motion_expressiveness": "less"}
+    y = client.get(f"{ADMIN}/{x['id']}").json()
+    assert y["maker"]["state"] == "done" and len(worker) == sent + 1  # lanjut ke latar dan papan seperti biasa
+
+
+def test_own_recording(ready, fake, db):
+    client, _, key, base, *_ = ready
+    x = client.post(f"{ADMIN}/draft", json={"key": key, "lang": "id"}).json()
+
+    def send(data):
+        return client.post(f"{ADMIN}/{x['id']}/track-audio", files={"file": ("suara.wav", data, "audio/wav")})
+    assert send(b"bukan suara").status_code == 422
+    quiet = io.BytesIO()
+    sf.write(quiet, np.zeros(speech.RATE * 5), speech.RATE, format="WAV")
+    assert "hening" in send(quiet.getvalue()).text
+    r = send(fake.sound(60))
+    assert r.status_code == 200, r.text
+    t = r.json()["maker"]["track"]
+    assert t["own"] and t["state"] == "ready" and t["seconds"] == pytest.approx(5.3, abs=1)
+    row = db.get(ExplainerVideo, uuid.UUID(x["id"]))
+    db.refresh(row)
+    assert video_maker.voice_credit(row) is None
+    assert client.post(f"{ADMIN}/{x['id']}/make", json={"base_id": base, "mode": "speed", "track": t["id"]}).status_code == 202
 
 
 def test_ai_usage_group():

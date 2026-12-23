@@ -1,0 +1,117 @@
+// E2E alat naskah video Sensei (docs/86): tag, gaya, pelafalan, rekam suara, dan avatar HeyGen. Naskah, gaya, dan rekaman memakai
+// backend lokal sungguhan (AI_PROVIDER=mock). Hanya daftar suara, avatar, dan harga dari HeyGen yang ditiru di browser.
+//   SHOTS=<folder> menyimpan tangkapan layar.
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+let chromium;
+try { ({ chromium } = require("playwright")); } catch { ({ chromium } = require(process.env.PLAYWRIGHT_PATH || "/opt/node-tools/node_modules/playwright")); }
+const B = process.env.BASE_URL || "http://localhost:3000";
+const { SHOTS } = process.env;
+const ok = (c, m) => { if (!c) throw new Error(m); console.log("✓", m); };
+const browser = await chromium.launch({ args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] });
+const errors = [];
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90"><rect width="160" height="90" fill="#eee"/><circle cx="80" cy="34" r="16" fill="#999"/><rect x="50" y="54" width="60" height="36" fill="#456"/></svg>`;
+
+for (const [size, viewport] of [["1440", { width: 1440, height: 900 }], ["390", { width: 390, height: 844 }]]) {
+  const ctx = await browser.newContext({ viewport, locale: "id-ID", deviceScaleFactor: 2 });
+  const page = await ctx.newPage();
+  const at = (id) => page.locator(`[data-testid=${id}]`);
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await page.addInitScript(() => localStorage.setItem("manabi.locale", "id"));
+  await page.goto(`${B}/login`);
+  await page.fill("#identifier", process.env.E2E_EMAIL || "demo@example.com");
+  await page.fill("#password", process.env.E2E_PASSWORD || "DemoPass123!");
+  await page.click("[data-testid=auth-submit]");
+  await page.waitForURL((u) => !u.pathname.startsWith("/login"));
+  const shot = async (name, sel) => {
+    if (!SHOTS) return;
+    await page.locator(sel).first().evaluate((e) => { e.style.scrollMarginTop = "90px"; e.scrollIntoView({ block: "start" }); });
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `${SHOTS}/${name}-${size}.png` });
+  };
+  const fits = async (what) => ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${size}: ${what} tanpa geser samping`);
+  const api = `${B}/api/v1/admin/explainer-videos`;
+  const g = (await (await page.request.get(`${B}/api/v1/grammar`)).json()).find((x) => x.pattern.includes("にほかならない"));
+  const key = `grammar:${g.id}`;
+  for (const v of await (await page.request.get(`${api}?key=${key}`)).json()) await page.request.delete(`${api}/${v.id}`);
+  await page.route(`${api}/voices`, (r) => r.fulfill({ json: { items: [{ id: "klon-1", name: "Suara klon saya", preview: null }], char_price: 0.000015, note: null } }));
+  await page.route(`${api}/avatars`, (r) => r.fulfill({ json: { items: ["Sensei jas biru", "Sensei duduk"].map((name, i) => ({ id: `a${i}`, name, image: `data:image/svg+xml,${encodeURIComponent(svg)}`, modes: ["avatar-6-turbo", "avatar-6"] })), note: null } }));
+  await page.route(`${api}/*/price?*`, (r) => { const m = new URL(r.request().url()).searchParams.get("mode"); return r.fulfill({ json: { mode: m, seconds: 60, cost: { "avatar-6-turbo": 3, "avatar-6": 6 }[m] ?? 1, unit: "usd", official: false, balance: "$12.50", key_ready: true, note: null } }); });
+  let sent = null;
+  await page.route(`${api}/*/make`, (r) => { sent = r.request().postDataJSON(); return r.fulfill({ status: 409, json: { error: { code: "x", message: "berhenti di sini" } } }); });
+
+  await page.goto(`${B}/course/add-material?section=explainer&explain=${encodeURIComponent(key)}`);
+  await page.waitForSelector("[data-testid=exs-source] b");
+  await at("exm-write").click();
+  await page.waitForSelector("[data-testid=exv-notice].is-ok");
+
+  // Tag disisipkan di posisi kursor, salam tetap tidak bisa diubah kalimatnya
+  const text = at("exv-text-1");
+  const before = await text.inputValue();
+  await text.click();
+  await text.evaluate((e) => e.setSelectionRange(0, 0));
+  const chip = (m) => page.locator(`[data-testid=sct-tools] [data-mark="${m}"]`);
+  await chip("warm").click();
+  await chip("open arms").click();
+  await page.keyboard.press("Control+End");
+  await chip("pause 0.5s").click();
+  ok(await text.inputValue() === `[warm] [open arms] ${before} [pause 0.5s] `, `${size}: nada, gestur, dan jeda masuk di posisi kursor (${JSON.stringify([before, await text.inputValue()])})`);
+  const hello = await at("exv-text-0").inputValue();
+  await at("exv-text-0").click();
+  await at("exv-text-0").fill("halo");
+  ok(await at("exv-text-0").inputValue() === hello, `${size}: kalimat salam tidak berubah`);
+  await at("exv-text-0").evaluate((e) => e.setSelectionRange(0, 0));
+  await chip("happy").click();
+  ok((await at("exv-text-0").inputValue()).startsWith("[happy] "), `${size}: salam tetap bisa diberi nada`);
+  await text.click();
+  const align = await text.evaluate((e) => { const b = e.previousElementSibling; const x = getComputedStyle(e), y = getComputedStyle(b); return [Math.abs(e.offsetHeight - b.offsetHeight), Math.abs(e.scrollHeight - e.clientHeight), x.fontSize === y.fontSize && x.lineHeight === y.lineHeight && x.fontFamily === y.fontFamily]; });
+  ok(align[0] <= 1 && align[1] <= 2 && align[2], `${size}: warna tag pas dengan tulisannya ${align}`);
+  await shot("1-tag", "[data-testid=exv-script]");
+  await fits("editor naskah");
+  await at("sct-toggle").uncheck();
+  ok(await text.inputValue() === before && await text.evaluate((e) => e.readOnly), `${size}: tag bisa disembunyikan`);
+  await at("sct-toggle").check();
+
+  await at("sct-say-add").click();
+  await at("sct-word-0").fill("文法");
+  await at("sct-say-0").fill("ぶんぽう");
+  // Gaya: AI hanya menambah tag
+  await at("sct-style-custom").click();
+  ok(await at("sct-apply").isDisabled(), `${size}: gaya sendiri harus ditulis dulu`);
+  await at("sct-style-friendly").click();
+  await at("sct-intensity-strong").click();
+  await at("sct-apply").click();
+  await page.waitForFunction(() => document.querySelector("[data-testid=exv-notice]")?.textContent.includes("Tag sudah dipasang"));
+  const styled = await text.inputValue();
+  ok(styled.includes("[") && styled.replace(/\s*\[[^\]]+\]\s*/g, "") === before, `${size}: kalimat tidak berubah setelah diberi gaya`);
+  ok(await at("sct-word-0").inputValue() === "文法" && await at("sct-intensity-strong").getAttribute("aria-pressed") === "true", `${size}: pelafalan dan gaya tersimpan`);
+  await shot("2-gaya", "[data-testid=exv-script]");
+  await shot("2b-panel-gaya", "[data-testid=sct-style]");
+
+  await at("exm-voice-manabi").locator("input").check();
+  ok(await at("exm-tone-note").isVisible() && await at("exm-hand-note").isVisible(), `${size}: yang tidak berpengaruh dijelaskan`);
+  // Rekam suara sendiri dengan mikrofon tiruan
+  await at("exm-source-record").click();
+  await at("exm-record").click();
+  await page.waitForTimeout(4000);
+  await at("exm-record").click();
+  await at("exm-audio").waitFor({ timeout: 20000 });
+  await page.waitForTimeout(600);
+  ok(!(await at("exm-record").innerText()).includes("Selesai"), `${size}: tombol rekam kembali seperti semula`);
+  ok((await at("exm-audio").getAttribute("src")).length > 5, `${size}: rekaman tersimpan dan bisa didengarkan`);
+  await at("exm-motion-avatar").click();
+  await at("exm-avatar").nth(1).locator("input").check();
+  await page.waitForFunction(() => document.querySelector("[data-testid=exm-make]")?.textContent.includes("$3.00"));
+  await at("exm-mode-avatar-6").check();
+  await page.waitForFunction(() => document.querySelector("[data-testid=exm-make]")?.textContent.includes("$6.00"));
+  await shot("3-suara-avatar", "[data-testid=exm]");
+  await shot("4-avatar-biaya", "[data-testid=exm] section:nth-of-type(2)");
+  await fits("suara dan avatar");
+  ok(!(await page.locator("body").innerText()).includes("explainer.video."), `${size}: semua teks punya terjemahan`);
+  await at("exm-make").click();
+  await page.getByText("berhenti di sini").waitFor();
+  ok(sent.avatar_id === "a1" && sent.mode === "avatar-6" && sent.track && !sent.base_id, `${size}: avatar dan mesin yang dipilih terkirim`);
+  await ctx.close();
+}
+ok(!errors.length, `tidak ada error halaman ${errors.join(" ")}`);
+await browser.close();
