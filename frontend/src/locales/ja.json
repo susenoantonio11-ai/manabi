@@ -5703,7 +5703,6 @@
         },
         "good": "動きが最もよい部分：{a} から {b}。",
         "unsourced": "このテーマの教材は、本や資料なしで AI が書いたため、間違いがあるかもしれません。意味、作り方、例文を確認してください。上の「教材を編集」で直せます。より確実にするには、教材ファイルを添付してください。",
-        "voiceOwn": "HeyGenの自分の声",
         "voiceManabi": "MANABIの声",
         "voiceManabiNote": "MANABIサーバーの機械音声です。HeyGenの残高は使いません。アバターの声とは声質が違います。",
         "voiceSample": "音声サンプル",
@@ -5787,7 +5786,18 @@
         "avatarHint": "HeyGenが台本のジェスチャータグとスタイルに合わせて新しい動きを作ります。すべての言葉にぴったり合うとは限りません。元の動画より高くなります。",
         "handNote": "動きは元の動画をそのまま使うので、ジェスチャータグはここでは効きません。使うにはHeyGenアバターを選んでください。",
         "avatarModeTitle": "アバターのエンジン",
-        "needAvatar": "先にHeyGenアバターを選んでください。"
+        "needAvatar": "先にHeyGenアバターを選んでください。",
+        "voiceSame": "自分の声（HeyGen 動画と同じ）",
+        "voiceSameNote": "{v}。ElevenLabs v4、HeyGen の動画と同じ設定です。",
+        "voiceOther": "自分の声（HeyGen Voice）",
+        "voiceOtherNote": "{v}。早く作れますが、HeyGen の動画とは声の感じが違います。",
+        "sameFirst": "HeyGen はこの声の料金を公開していません。まず一文だけのサンプルを作ってください。仕上がりを聞けて、実際の費用を HeyGen の残高から計算します。",
+        "sameUnknown": "サンプルの費用を HeyGen の残高から読み取れませんでした。全体の音声を作る前に、HeyGen で残高を確認してください。",
+        "sameCost": "計測した費用は音声1分あたり {n}、この原稿でおよそ {t} です。変わらない部分に再び費用はかかりません。",
+        "sampleMake": "サンプルを作る",
+        "sampleMaking": "サンプルを作成中（通常は数分）",
+        "sampleAgain": "サンプルを作り直す",
+        "sampleCost": "このサンプルの費用は HeyGen の残高によると {n} です。"
       },
       "assistant": {
         "title": "AI assistant for smartboard",

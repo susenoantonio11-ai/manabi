@@ -2,10 +2,14 @@
 
 Setiap ucapan baru memakai sedikit saldo, jadi yang sudah pernah dibuat selalu diambil dari penyimpanan."""
 import hashlib
+import io
 import json
 import logging
 import re
+import tempfile
 import time
+import uuid
+from pathlib import Path
 
 from app.services import heygen
 from app.services.storage import StorageError, get_storage
@@ -15,6 +19,9 @@ CLONE = "klon1"            # naikkan bila cara membuat suara klon berubah
 CREDIT = "HeyGen Voice"    # nama mesin yang disebut di halaman
 SETTING = "official_voice"
 PREFIX = "klon:"
+SAME = "#eleven"           # akhiran Voice ID: mesin yang sama dengan video HeyGen milik user (docs/90)
+CREDIT_SAME = "ElevenLabs lewat HeyGen"
+WAIT, POLL = 900.0, 4.0    # detik menunggu satu potongan, dan jeda antar pertanyaan
 _seen: tuple[float, str | None] | None = None
 
 
@@ -88,3 +95,75 @@ def say(voice: str, text: str, lang: str, engine: str | None = None, retries: in
     except StorageError as e:
         log.warning("Suara klon tidak tersimpan: %s", e)
     return data, use
+
+
+def _sound_of(video: Path) -> bytes:
+    """Jalur suara sebuah video sebagai WAV mono."""
+    import av
+    import numpy as np
+    import soundfile as sf
+    with av.open(str(video)) as f:
+        if not f.streams.audio:
+            raise heygen.HeyGenError("Hasil dari HeyGen tidak memuat suara")
+        rate = f.streams.audio[0].codec_context.sample_rate
+        turn = av.AudioResampler(format="s16", layout="mono", rate=rate)
+        parts = [r.to_ndarray().reshape(-1) for frame in f.decode(audio=0) for r in turn.resample(frame)]
+        parts += [r.to_ndarray().reshape(-1) for r in turn.resample(None)]
+    if not parts:
+        raise heygen.HeyGenError("Hasil dari HeyGen tidak memuat suara")
+    buf = io.BytesIO()
+    sf.write(buf, np.concatenate(parts), rate, format="WAV", subtype="PCM_16")
+    return buf.getvalue()
+
+
+def _patient(call, end: float):
+    """Gangguan sementara dicoba lagi dengan kiriman yang sama, jadi tidak ditagih dua kali."""
+    n = 0
+    while True:
+        try:
+            return call()
+        except heygen.HeyGenError as e:
+            n += 1
+            if not e.temporary or time.monotonic() > end:
+                raise
+            time.sleep(max(e.wait, min(30.0, 5.0 * n)))
+
+
+def say_same(voice: str, text: str) -> bytes:
+    """Ucapan yang sama dengan video HeyGen milik user. Setiap potongan dibayar sekali, dan pekerjaan yang terputus dilanjutkan:
+    nomor kirimannya dicatat sebelum dikirim."""
+    words = clone_text(text)
+    st = get_storage()
+    h = hashlib.sha256(json.dumps([voice, heygen.ELEVEN, words], ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+    key, note = (f"tts/klon-video/{h[:2]}/{h}.{end}" for end in ("wav", "json"))
+    try:
+        return st.get(key)
+    except StorageError:  # belum pernah dibuat
+        pass
+    try:
+        job = json.loads(st.get(note))
+    except (StorageError, ValueError):
+        job = None
+    if not job or time.time() - job["at"] > 20 * 3600:  # HeyGen mengingat nomor kiriman 24 jam
+        job = {"nonce": uuid.uuid4().hex, "at": time.time()}
+        st.put_at(note, json.dumps(job).encode(), "application/json")
+    end = time.monotonic() + WAIT
+    try:
+        vid = _patient(lambda: heygen.speak_video(voice, words, f"suara-{job['nonce']}"), end)
+        while (got := _patient(lambda: heygen.get_video(vid), end)).status != "completed" or not got.url:
+            if got.status == "failed":
+                raise heygen.HeyGenError(f"HeyGen gagal membuat suara ini: {(got.message or 'tanpa keterangan').rstrip('. ')}", status=400)
+            if time.monotonic() > end:
+                raise heygen.HeyGenError("HeyGen belum selesai membuat suara ini. Tekan lagi beberapa menit lagi, yang sudah dikirim tidak dibayar lagi")
+            time.sleep(POLL)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "suara.mp4"
+            heygen.download(got.url, path, 200 * 1024 * 1024, total=240)
+            data = _sound_of(path)
+    except heygen.HeyGenError as e:
+        if e.status and not e.temporary:  # ditolak, jadi percobaan berikutnya adalah kiriman baru
+            st.delete(note)
+        raise
+    st.put_at(key, data, "audio/wav")
+    st.delete(note)
+    return data

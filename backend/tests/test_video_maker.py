@@ -323,7 +323,7 @@ def test_own_heygen_voice(ready, fake, voice):
     client, db, key, base = ready[:4]
     x = _ready(client, key)
     got = client.get(f"{ADMIN}/voices").json()
-    assert [v["id"] for v in got["items"]] == [VOICE] and got["char_price"] > 0  # yang belum siap tidak ditawarkan
+    assert [(v["id"], v["same"]) for v in got["items"]] == [(f"{VOICE}#eleven", True), (VOICE, False)] and got["char_price"] > 0  # yang belum siap tidak ditawarkan
     assert x["maker"]["track"]["voice"] is None and not fake.spoken  # suara MANABI tidak memakai saldo
     said = len(voice)
     y = _cloned(client, x)
@@ -567,3 +567,46 @@ def test_slow_voice_is_not_called_failed(ready, monkeypatch):
     monkeypatch.setattr(heygen, "speak", slow)
     assert _cloned(client, x)["maker"]["track"]["state"] == "ready"
     assert set(seen) == {"making"}
+
+
+def test_same_voice_as_heygen_videos(ready, fake, db, monkeypatch):
+    """Suara dengan mesin dan setelan video HeyGen milik user: contoh dulu, biaya terukur, dibayar sekali."""
+    client = ready[0]
+    monkeypatch.setattr(clone_voice, "POLL", 0)
+    x = _ready(client, ready[2])
+    same = f"{VOICE}#eleven"
+    assert client.get(f"{ADMIN}/voices").json()["minute"] is None
+    assert client.post(f"{ADMIN}/{x['id']}/sample", json={"voice": VOICE}).status_code == 422
+    fake.fail["POST /v3/videos"] = [(402, {"code": "insufficient_credit", "message": "x"})]
+    assert client.post(f"{ADMIN}/{x['id']}/sample", json={"voice": same}).status_code == 202
+    s = client.get(f"{ADMIN}/{x['id']}").json()["maker"]["sample"]
+    assert s["state"] == "failed" and "Saldo" in s["error"] and not fake.same
+    fake.fail["POST /v3/videos"] = [(429, {"code": "rate_limit_exceeded", "message": "x"})]
+    client.post(f"{ADMIN}/{x['id']}/sample", json={"voice": same})
+    s = client.get(f"{ADMIN}/{x['id']}").json()["maker"]["sample"]
+    assert s["state"] == "ready" and s["cost"] == {"cost": 0.1, "unit": "usd"} and len(fake.same) == 1
+    minute = client.get(f"{ADMIN}/voices").json()["minute"]
+    assert minute["unit"] == "usd" and 0 < minute["cost"] < 10
+    assert client.get(f"{ADMIN}/{x['id']}/sample-url").status_code == 200
+    # Seluruh naskah: kalimat contoh dipakai lagi, dan API suara biasa tidak dipakai
+    t = _cloned(client, x, same)["maker"]["track"]
+    assert t["state"] == "ready" and t["voice"] == same and t["done"] == t["total"] and t["seconds"] > 3 and not fake.spoken
+    assert len(fake.same) == len(set(fake.same)) > 1 and all("～" not in v for v in fake.same)
+    n = len(fake.same)
+    _cloned(client, x)
+    assert _cloned(client, x, same)["maker"]["track"]["state"] == "ready" and len(fake.same) == n
+    row = db.get(ExplainerVideo, uuid.UUID(x["id"]))
+    db.refresh(row)
+    row.gen = {**row.gen, "state": "done"}
+    assert video_maker.voice_credit(row) == "ElevenLabs lewat HeyGen"
+
+
+def test_same_voice_failure_is_told_and_retried(ready, fake, monkeypatch):
+    client = ready[0]
+    monkeypatch.setattr(clone_voice, "POLL", 0)
+    x = _ready(client, ready[2])
+    fake.result = "failed"
+    t = _cloned(client, x, f"{VOICE}#eleven")["maker"]["track"]
+    assert t["state"] == "failed" and "Face not found" in t["error"]
+    fake.result = "completed"
+    assert _cloned(client, x, f"{VOICE}#eleven")["maker"]["track"]["state"] == "ready"

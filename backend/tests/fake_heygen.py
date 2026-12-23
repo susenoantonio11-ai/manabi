@@ -28,6 +28,8 @@ class FakeHeyGen:
         self.result = "completed"
         self.mux = mux
         self.spoken: list[dict] = []
+        self.same: list[str] = []  # naskah yang dibacakan lewat video satu gambar
+        self.left = 12.5
         self.old_clone = False  # klon lama yang hanya bisa memakai Starfish
         fake = self
 
@@ -83,7 +85,7 @@ class FakeHeyGen:
 
     def reply(self, name, path, body, h):
         if name == "GET /v3/users/me":
-            return 200, {"data": {"username": "x", "billing_type": "wallet", "wallet": {"currency": "usd", "remaining_balance": 12.5}}}
+            return 200, {"data": {"username": "x", "billing_type": "wallet", "wallet": {"currency": "usd", "remaining_balance": self.left}}}
         if name == "POST /v3/pricing/estimate":
             d = json.loads(body)
             assert d["type"] == "POST /v3/lipsyncs" and d["duration_seconds"] > 0
@@ -116,6 +118,16 @@ class FakeHeyGen:
             assert "ownership=private" in h.path
             return 200, {"data": [{"id": "look-1", "name": "Sensei jas biru", "avatar_type": "digital_twin", "preview_image_url": "https://x/a.png", "supported_api_engines": ["avatar_iv", "heygen-avatar-6", "heygen-avatar-6-turbo"], "status": "completed"},
                                   {"id": "look-2", "name": "Lama", "avatar_type": "digital_twin", "supported_api_engines": ["avatar_iii"], "status": "completed"}], "has_more": False}
+        if name == "POST /v3/videos" and json.loads(body)["type"] == "studio":
+            d = json.loads(body)
+            one, = d["scenes"]
+            assert set(one) == {"type", "source", "script", "voice_id", "voice_settings"} and one["type"] == "image" and one["voice_id"] == VOICE
+            assert one["voice_settings"]["engine_settings"] == {"engine_type": "elevenlabs", "model": "eleven_v4", "stability": 0.5}
+            self.same.append(one["script"])
+            self.left -= 0.1
+            jid = uuid.uuid4().hex
+            self.jobs[jid] = {"left": self.polls, "body": d, "file": self.talk(len(one["script"]))}
+            return 200, {"data": {"video_id": jid, "status": "pending"}}
         if name == "POST /v3/videos":
             d = json.loads(body)
             assert set(d) == {"type", "avatar_id", "audio_asset_id", "engine", "motion_prompt", "resolution", "aspect_ratio", "title"} and d["type"] == "avatar", d
@@ -133,6 +145,25 @@ class FakeHeyGen:
                 return 200, {"data": {"id": jid, "status": "failed", "failure_message": "Face not found"}}
             return 200, {"data": {"id": jid, "status": "completed", "video_url": f"{self.url}/files/{jid}"}}
         return 404, {"error": {"code": "not_found", "message": path}}
+
+    @staticmethod
+    def talk(n: int) -> bytes:
+        """Video satu gambar dengan jalur suara AAC, 0,1 detik per huruf."""
+        import io
+        from fractions import Fraction
+
+        import av
+        import numpy as np
+        buf = io.BytesIO()
+        with av.open(buf, "w", format="mp4") as f:
+            s = f.add_stream("aac", rate=44100, layout="mono")
+            tone = (0.2 * np.sin(np.arange(4410 * n) * 0.06)).astype("float32")
+            for i in range(0, len(tone), 1024):
+                fr = av.AudioFrame.from_ndarray(tone[None, i:i + 1024], format="fltp", layout="mono")
+                fr.sample_rate, fr.pts, fr.time_base = 44100, i, Fraction(1, 44100)
+                f.mux(s.encode(fr))
+            f.mux(s.encode(None))
+        return buf.getvalue()
 
     @staticmethod
     def sound(n: int) -> bytes:

@@ -73,7 +73,7 @@ def _official_out(db) -> OfficialVoiceOut:
     scenes = db.scalars(select(LessonExplainer.scenes).where(LessonExplainer.status.in_(("approved", "review")))).all()
     found = voices()
     chars = sum(len(t) for s in scenes for t, _ in speech.lines(s)) + sum(len(t) for t, _ in speech.lines(framed([])))
-    return OfficialVoiceOut(voice=row.value if row else None, items=found.items, note=found.note, chars=chars, cost=round(chars * heygen.VOICE_PRICE, 2))
+    return OfficialVoiceOut(voice=row.value if row else None, items=[v for v in found.items if not v.same], note=found.note, chars=chars, cost=round(chars * heygen.VOICE_PRICE, 2))
 
 
 @router.get("/admin/official-voice", response_model=OfficialVoiceOut)

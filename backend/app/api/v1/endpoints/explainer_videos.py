@@ -114,6 +114,11 @@ def track_url(vid: uuid.UUID, admin: AdminUser, db: DbSession):
     return VideoUrl(url=video_maker.file_url(*video_maker.track_response(db, vid), f"{vid}/track-file"), expires_in=svc.URL_TTL)
 
 
+@admin_router.get("/{vid}/sample-url", response_model=VideoUrl)
+def sample_url(vid: uuid.UUID, admin: AdminUser, db: DbSession):
+    return VideoUrl(url=video_maker.file_url(*video_maker.sample_response(db, vid), f"{vid}/sample-file"), expires_in=svc.URL_TTL)
+
+
 def _file(key: str, mime: str):
     """Hanya development (storage lokal)."""
     if get_settings().resolved_storage_backend != "local":
@@ -129,6 +134,11 @@ def base_file(vid: uuid.UUID, admin: AdminUser, db: DbSession):
 @admin_router.get("/{vid}/track-file")
 def track_file(vid: uuid.UUID, admin: AdminUser, db: DbSession):
     return _file(*video_maker.track_response(db, vid))
+
+
+@admin_router.get("/{vid}/sample-file")
+def sample_file(vid: uuid.UUID, admin: AdminUser, db: DbSession):
+    return _file(*video_maker.sample_response(db, vid))
 
 
 @admin_router.post("/{vid}/write", response_model=VideoAdminOut)
@@ -156,6 +166,15 @@ def own_track(request: Request, vid: uuid.UUID, admin: AdminUser, db: DbSession,
     if len(data) > OWN_VOICE_MB * 1024 * 1024:
         raise HTTPException(413, {"code": "file_too_large", "message": f"Ukuran suara maksimal {OWN_VOICE_MB} MB"})
     return svc.admin_out(db, admin, video_maker.own_track(db, admin, vid, data))
+
+
+@admin_router.post("/{vid}/sample", response_model=VideoAdminOut, status_code=status.HTTP_202_ACCEPTED)
+@limiter.limit("10/minute")
+def make_sample(request: Request, vid: uuid.UUID, body: TrackIn, background: BackgroundTasks, admin: AdminUser, db: DbSession):
+    """Contoh satu kalimat dengan suara yang sama dengan video HeyGen. Memakai sedikit saldo."""
+    x = video_maker.start_sample(db, vid, body.voice or "")
+    background.add_task(video_maker.make_sample, vid)
+    return svc.admin_out(db, admin, x)
 
 
 @admin_router.post("/{vid}/track", response_model=VideoAdminOut, status_code=status.HTTP_202_ACCEPTED)

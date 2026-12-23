@@ -5018,6 +5018,9 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .sct-say .mam-hint { grid-column: 1 / -1; }
 .sct-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .exm-step .exm-ways { margin: 0; }
+.exm-ways svg, .mam-card-head h3 > svg { flex: none; }
+.exm-sample { display: grid; gap: 0.75rem; justify-items: start; }
+.exm-sample audio { width: 100%; }
 .sct-own { display: grid; gap: 0.6rem; }
 .sct-avatars { grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); }
 .exm-base img { width: 100%; aspect-ratio: 16 / 9; border-radius: 8px; background: #f3f3f1; object-fit: contain; }

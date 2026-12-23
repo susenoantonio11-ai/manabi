@@ -5703,7 +5703,6 @@
         },
         "good": "Gestur terbaik terbaca pada {a} sampai {b}.",
         "unsourced": "Isi materi topik ini ditulis AI tanpa buku atau berkas sumber, jadi bisa keliru. Periksa arti, rumus, dan contohnya. Isinya bisa dibetulkan lewat Ubah materi di atas. Untuk hasil yang lebih pasti, lampirkan berkas materi.",
-        "voiceOwn": "Suara saya di HeyGen",
         "voiceManabi": "Suara MANABI",
         "voiceManabiNote": "Suara mesin di server MANABI, tanpa saldo HeyGen. Warna suaranya berbeda dari suara avatar.",
         "voiceSample": "Contoh suara",
@@ -5787,7 +5786,18 @@
         "avatarHint": "HeyGen membuat gerakan baru mengikuti tag gestur dan gaya di naskah. HeyGen tidak menjamin gerakannya tepat di setiap kata. Biayanya lebih mahal daripada video dasar.",
         "handNote": "Tag gestur di naskah tidak berpengaruh di sini, karena gerakannya diambil apa adanya dari video dasar. Pilih Avatar HeyGen untuk memakai tag gestur.",
         "avatarModeTitle": "Mesin avatar",
-        "needAvatar": "Pilih dulu avatar HeyGen."
+        "needAvatar": "Pilih dulu avatar HeyGen.",
+        "voiceSame": "Suara saya, sama dengan video HeyGen",
+        "voiceSameNote": "{v}. Mesin ElevenLabs v4 dengan setelan yang sama seperti video Anda di HeyGen.",
+        "voiceOther": "Suara saya, mesin HeyGen Voice",
+        "voiceOtherNote": "{v}. Lebih cepat, tetapi warna suaranya berbeda dari video HeyGen.",
+        "sameFirst": "HeyGen tidak menulis harga untuk suara ini. Buat contoh satu kalimat dulu: Anda bisa mendengar hasilnya, dan biaya nyatanya diukur dari saldo HeyGen.",
+        "sameUnknown": "Biaya contoh tadi tidak terbaca dari saldo HeyGen. Periksa saldo di HeyGen sebelum membuat seluruh suara.",
+        "sameCost": "Biaya terukur {n} per menit suara, kira-kira {t} untuk naskah ini. Bagian yang tidak berubah tidak dibayar lagi.",
+        "sampleMake": "Buat contoh suara",
+        "sampleMaking": "Membuat contoh, biasanya beberapa menit",
+        "sampleAgain": "Buat contoh lagi",
+        "sampleCost": "Biaya contoh ini {n} menurut saldo HeyGen."
       },
       "assistant": {
         "title": "AI assistant for smartboard",

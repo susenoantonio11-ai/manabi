@@ -38,11 +38,11 @@ for (const [size, viewport] of [["1440", { width: 1440, height: 900 }], ["390", 
 
   // Tiruan: suara, video dasar, harga, dan tahap di HeyGen
   const fake = { track: null, state: "idle", keyReady: false, sent: null };
-  const over = (d) => ({ ...d, status: fake.state === "idle" ? d.status : "processing", progress: 40, maker: { state: fake.state, written: true, unsourced: false, error: null, mode: null, says: d.maker?.says ?? [], style: d.maker?.style ?? null, track: fake.track } });
+  const over = (d) => ({ ...d, status: fake.state === "idle" ? d.status : "processing", progress: 40, maker: { state: fake.state, written: true, unsourced: false, error: null, mode: null, says: d.maker?.says ?? [], style: d.maker?.style ?? null, track: fake.track, sample: null } });
   const api = `${B}/api/v1/admin/explainer-videos`;
   await page.route(`${api}/*`, async (r) => {
     const last = new URL(r.request().url()).pathname.split("/").pop();
-    if (last === "voices") return r.fulfill({ json: { items: [{ id: "klon-1", name: "Suara klon saya", preview: `${B}/__voice.mp3` }], char_price: 0.000015, note: null } });
+    if (last === "voices") return r.fulfill({ json: { items: [{ id: "klon-1", name: "Suara klon saya", preview: `${B}/__voice.mp3`, same: false }], char_price: 0.000015, minute: null, note: null } });
     if (last === "bases") return r.fulfill({ json: [{ id: "00000000-0000-4000-8000-000000000001", title: "～にほかならない", lang: "ja", duration: 60, status: "approved", url: `${B}/__clip.mp4`, good: [12, 48.5] }, { id: "00000000-0000-4000-8000-000000000002", title: "～てもいいですか", lang: "id", duration: 60, status: "approved", url: `${B}/__clip.mp4`, good: null }] });
     if (r.request().method() !== "GET" || last === "draft") return r.continue();
     const res = await r.fetch();
