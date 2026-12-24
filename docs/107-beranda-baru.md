@@ -23,3 +23,10 @@ Beranda = hari pertama di kelas. Pengunjung langsung mencoba lima jam pelajaran 
 - Sumber dan lisensi isi pihak lain ada di `/sources` (terbuka untuk tamu) dan `frontend/public/home/NOTICE.md`. Isi baru dari luar wajib ditambahkan di keduanya.
 
 Tes: `e2e/home.mjs`.
+
+## Perbaikan 2026-12-25
+
+- Animasi goresan 行 diam di situs langsung karena pemadat CSS produksi mengubah `animation: 9s linear infinite` (tanpa nama) menjadi `animation: none`. Tulis `animation-duration`, `animation-timing-function`, dan `animation-iteration-count` terpisah bila nama animasinya dipasang dari komponen. `e2e/home.mjs` kini memeriksa gerakannya, jalankan pada hasil `npm run build`.
+- Setelan "kurangi gerakan" di perangkat: kanji utuh dan diam, bergerak setelah tombol putar ditekan.
+- Keterangan di bawah video Smart Exam Room memakai kalimat dari user (simulasi latihan, bukan ujian resmi, tidak berafiliasi dengan penyelenggaranya).
+- Keterangan itu berada tepat di bawah pemutar video, supaya di ponsel terlihat bersama videonya (12px), bukan di bawah daftar bagian.

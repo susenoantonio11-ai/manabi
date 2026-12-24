@@ -92,7 +92,8 @@
 .hm-kan { display: grid; grid-template-columns: minmax(0, 430px) minmax(0, 1fr); gap: 32px clamp(32px, 5vw, 72px); align-items: start; margin-top: 24px; font-size: 18px; }
 .hm-write { position: relative; }
 .hm-write > svg { display: block; width: 100%; background: #fffdf7; fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.hm-ink { stroke: #111; animation: 9s linear infinite; }
+/* Ditulis terpisah: pemadat CSS produksi mengubah "animation" tanpa nama menjadi none */
+.hm-ink { stroke: #111; animation-duration: 9s; animation-timing-function: linear; animation-iteration-count: infinite; }
 .is-paused .hm-ink { animation-play-state: paused; }
 .hm-kan h3 { font-size: 18px; font-weight: 700; }
 .hm-origin { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 20px 32px; align-items: center; margin: 12px 0 20px; }
@@ -223,11 +224,12 @@
   .hm-words { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
   .hm-words button { font-size: 15px; }
   .hm-audio { padding: 16px; }
+  .hm-src.is-notice { margin-top: 10px; font-size: 12px; line-height: 1.45; }
   .hm-chapters { gap: 0; margin-top: 22px; }
   .hm-attend ol { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .hm-posters a:nth-child(n) { grid-column: 1 / -1; }
   .hm-skills, .hm-footer-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hm *, .hm-ink { animation: none !important; transition: none !important; }
+  .hm *:not(.hm-ink) { animation: none !important; transition: none !important; }
 }

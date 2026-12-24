@@ -129,7 +129,11 @@ export function LessonOne({ H, id, done }: Props) {
 /** 二時間目: animasi goresan yang berjalan sendiri dan asal-usul kanji. Hadir setelah dilihat 6 detik. */
 export function LessonTwo({ H, done }: Props) {
   const ref = useRef<HTMLDivElement>(null);
-  const [run, setRun] = useState(true);
+  const reduced = useReducedMotion();
+  const [auto, setAuto] = useState<boolean | null>(null);
+  // Setelan "kurangi gerakan": kanji utuh dan diam sampai siswa menekan putar
+  const still = auto === null && reduced;
+  const run = auto ?? !reduced;
   const seen = useRef(done);
   useEffect(() => {
     seen.current = done;
@@ -160,17 +164,17 @@ export function LessonTwo({ H, done }: Props) {
         <div className="hm-kan">
           <div>
             <div className="hm-write">
-              <svg className={run ? undefined : "is-paused"} viewBox="0 0 109 109" role="img" aria-label={K.anim}>
+              <svg className={run || still ? undefined : "is-paused"} viewBox="0 0 109 109" role="img" aria-label={K.anim}>
                 <path d="M.5 .5h108v108H.5z" stroke="#cf6a4a" />
                 <path d="M54.5 1v107M1 54.5h107" stroke="#cf6a4a" strokeWidth=".5" strokeDasharray="2.5 2.5" />
                 {KANJI_STROKES.map((d) => (
                   <path key={d} d={d} stroke="#e6dcc6" strokeWidth="6" />
                 ))}
                 {KANJI_STROKES.map((d, i) => (
-                  <path key={d} className="hm-ink" d={d} pathLength={1} strokeWidth="6.4" strokeDasharray="1 1.2" style={{ animationName: `hm-w${i}` }} />
+                  <path key={d} className="hm-ink" d={d} pathLength={1} strokeWidth="6.4" strokeDasharray="1 1.2" style={{ animationName: still ? "none" : `hm-w${i}` }} />
                 ))}
               </svg>
-              <RoundButton on={run} label={run ? K.pause : K.resume} className="is-small" onClick={() => setRun(!run)} testId="hm-kanji-toggle" />
+              <RoundButton on={run} label={run ? K.pause : K.resume} className="is-small" onClick={() => setAuto(!run)} testId="hm-kanji-toggle" />
             </div>
             <p className="hm-src">
               {K.strokes}: <a href="https://kanjivg.tagaini.net/">KanjiVG</a> © Ulrich Apel, <a href={`${BY}by-sa/3.0/`}>CC BY-SA 3.0</a>.
@@ -491,6 +495,7 @@ export function LessonFive({ H, done }: Props) {
             {p.fresh && <RoundButton label={T.playVideo} className="is-center" onClick={p.toggle} testId="hm-exam-play" />}
           </div>
           <PlayerBar p={p} duration={custom?.duration ?? EXAM_VIDEO.duration} T={H} />
+          <p className="hm-src is-notice" data-testid="hm-exam-note">{T.note}</p>
         </div>
         {!custom && (
           <div className="hm-chapters" role="group" aria-label={T.parts}>
@@ -511,7 +516,6 @@ export function LessonFive({ H, done }: Props) {
           </div>
         )}
       </div>
-      <p className="hm-src">{T.note}</p>
     </section>
   );
 }
