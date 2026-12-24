@@ -691,13 +691,18 @@ def update(db: Session, user: User, vid: uuid.UUID, body: VideoPatch) -> Explain
     x = get(db, vid)
     if x.status not in ("review", "rejected", "approved"):
         raise _err(409, "not_editable", "Video ini tidak bisa diedit")
+    old_layout = layout(x)
     x.scenes = [s.model_dump() for s in body.scenes]
     x.captions = _captions([c.model_dump() for c in body.captions], x)
     x.points = "admin"
+    if old_layout == 2 or not _placed(x):
+        x.source = {**x.source, "board_layout": 2}
     if x.board_material and x.board_material["proposal"]:
         x.board_material = {**x.board_material, "proposal": None}
     if x.board_ai and (x.board_ai["proposal"] or x.board_ai["status"] == "failed"):
         x.board_ai = {**x.board_ai, "proposal": None, "status": "ready"} if x.board_ai["proposal"] else None
+    if x.board_ai and x.board_ai.get("auto"):  # sejak disimpan, papannya milik admin
+        x.board_ai = {**x.board_ai, "auto": False} if any(c.get("ai") for c in x.captions) else None
     audit.record(db, "explainer_video.edit", user.id, "explainer_video", str(x.id))
     if x.status == "approved":
         _validate(db, x)
@@ -760,8 +765,17 @@ def delete(db: Session, user: User, vid: uuid.UUID) -> tuple[str, *tuple[str | N
 
 # ------------------------------------------------------------------ siswa
 
+def _placed(x: ExplainerVideo) -> bool:
+    return any((c.get("look") or {}).get("x") is not None for c in x.captions)
+
+
+def layout(x: ExplainerVideo) -> int:
+    """Susunan papan. 1 = papan yang sudah digeser admin sebelum format baru (docs/100), supaya letaknya tidak berubah."""
+    return 1 if _placed(x) and x.source.get("board_layout") != 2 else 2
+
+
 def _out(x: ExplainerVideo) -> VideoOut:
-    return VideoOut(id=x.id, key=x.target_key, title=x.title, lang=x.lang, source=x.source, scenes=x.scenes, captions=board_points.shown(x),
+    return VideoOut(id=x.id, key=x.target_key, title=x.title, lang=x.lang, source={**x.source, "board_layout": layout(x)}, scenes=x.scenes, captions=board_points.shown(x),
                     width=x.width, height=x.height, duration=x.duration, keyed=x.keyed, voice=video_maker.voice_credit(x))
 
 

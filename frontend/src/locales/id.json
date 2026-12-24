@@ -5886,7 +5886,7 @@
         "byFile": "Cocokkan dengan berkas materi",
         "uploadHint": "Cukup unggah videonya, tanpa berkas materi. AI mendengarkan ucapan Sensei lalu menulis papan: judul dan artinya, kegunaan, bentuk, perubahan kata kerja, contoh, dan poin penting. Sapaan dan interaksi tidak ditulis.",
         "uploaded": "Video terkirim. AI menulis papannya otomatis setelah ucapan Sensei terbaca.",
-        "hint": "AI menulis papan dari ucapan video: judul dan artinya, kegunaan, bentuk, perubahan kata kerja, contoh, dan poin penting. Sapaan dan interaksi tidak ditulis. Video dan suaranya tidak berubah.",
+        "hint": "AI menulis papan dari ucapan video: judul dan artinya, kegunaan, bentuk, perubahan kata kerja, contoh, dan poin penting. Sapaan dan interaksi tidak ditulis. Video dan suaranya tidak berubah. Semua video memakai format yang sama: arti, kegunaan, kapan dipakai, rumus dan perubahan kata, contoh, dan satu soal latihan, dengan sketsa kapur.",
         "status": {
           "wait": "AI menulis",
           "ready": "Selesai",
@@ -5935,11 +5935,14 @@
         "note": "Ucapan Sensei tidak berubah, hanya tulisannya. Furigana dihitung setelah disimpan. Papan soal mengikuti Question Bank, jadi tidak bisa diubah di sini.",
         "places": {
           "meaning": "Arti judul",
-          "text": "Arti dan kegunaan",
+          "text": "Kegunaan",
+          "when": "Kapan dipakai",
           "form": "作り方 (rumus)",
           "group": "Tabel: kelompok",
           "change": "Tabel: perubahan kata",
           "example": "例文 (contoh)",
+          "quiz": "練習 (soal)",
+          "key": "練習 (jawaban)",
           "points": "ポイント (catatan)",
           "summary": "まとめ (ringkasan)",
           "art": "Bebas (di mana saja)"
@@ -5979,7 +5982,31 @@
           "triangle": "Segitiga",
           "star": "Bintang",
           "bracket": "Kurung kurawal",
-          "bubble": "Balon ucapan"
+          "bubble": "Balon ucapan",
+          "ask": "Bertanya",
+          "talk": "Berbicara",
+          "person": "Orang",
+          "idea": "Ide",
+          "clock": "Jam",
+          "calendar": "Kalender",
+          "house": "Rumah",
+          "school": "Sekolah",
+          "office": "Tas kerja",
+          "book": "Buku",
+          "pencil": "Pensil",
+          "camera": "Kamera",
+          "food": "Makanan",
+          "drink": "Minuman",
+          "train": "Kereta",
+          "phone": "Ponsel",
+          "money": "Uang",
+          "shopping": "Belanja",
+          "sun": "Matahari",
+          "rain": "Hujan",
+          "heart": "Hati",
+          "stop": "Dilarang",
+          "run": "Berlari",
+          "mountain": "Gunung"
         }
       },
       "download": {
@@ -6131,7 +6158,8 @@
       "needTitle": "Tulis judul materinya dulu.",
       "needText": "Isi teks bahasa Jepangnya dulu, atau tekan Isi yang kosong dengan AI. Setelah itu tekan tombolnya lagi.",
       "needItems": "Isi minimal satu kata dulu, atau tekan Isi yang kosong dengan AI. Setelah itu tekan tombolnya lagi."
-    }
+    },
+    "reveal": "Lihat jawaban"
   },
   "examRoom": {
     "desc": "Ruang ujian terpadu untuk ujian simulasi (latihan) JLPT, JFT, dan evaluasi kelas dengan pengalaman yang cerdas, realistis, dan andal.",

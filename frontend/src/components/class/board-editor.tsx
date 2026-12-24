@@ -9,20 +9,20 @@
  */
 import { useState, type ReactNode, type RefObject } from "react";
 import { ArrowDown, ArrowUp, Check, Clock, Loader2, Minus, Pencil, PenLine, Play, Plus, RotateCcw, RotateCw, Save, Shapes, Trash2, Type, Undo2, X } from "lucide-react";
-import { SHAPE_SIZE, STAGE, addStroke, artPath, moveMarks, paint } from "@/components/class/board-art";
+import { STAGE, addStroke, artPath, moveMarks, paint, sizeOf } from "@/components/class/board-art";
 import type { VideoControl } from "@/components/class/explainer-video-player";
 import { nearest, type BoardEdit, type BoardTarget } from "@/components/class/board-stage";
-import { CHALKS, POINT_ROLES, SHAPES, parseTime, timeText, type BoardArt, type BoardLook, type Chalk, type VideoCaption } from "@/lib/explainer-videos";
+import { CHALKS, POINT_ROLES, SHAPES, SKETCHES, parseTime, timeText, type BoardArt, type BoardLook, type Chalk, type VideoCaption } from "@/lib/explainer-videos";
 
 type Tx = (key: string, vars?: Record<string, string | number>) => string;
 type Role = (typeof POINT_ROLES)[number];
 /** Urutan pilihan sama dengan urutan di papan dari atas ke bawah. */
-const PLACES: Role[] = ["meaning", "text", "form", "group", "change", "example", "points", "summary", "art"];
+const PLACES: Role[] = ["meaning", "text", "when", "form", "group", "change", "example", "quiz", "key", "points", "summary", "art"];
 const PLAIN: BoardLook = { x: null, y: null, size: 1, color: null, marks: [] };
 const isPlain = (l: BoardLook | null) => !l || (l.x === null && l.size === 1 && !l.color && !l.marks.length);
 /** Kosong dan tidak perlu disimpan: tulisan tanpa huruf, atau judul yang tempat dan warnanya sudah kembali seperti semula. */
 const blank = (c: VideoCaption) => c.note && (c.art ? c.art.kind === "label" && isPlain(c.look) : !c.text.trim());
-const DEFAULT: Record<string, Chalk> = { title: "yellow", form: "yellow", example: "yellow", points: "yellow", summary: "yellow" };
+const DEFAULT: Record<string, Chalk> = { title: "yellow", use: "blue", when: "green", form: "yellow", example: "pink", quiz: "orange", points: "yellow", summary: "yellow" };
 
 /** Kotak waktu. Isinya baru dipakai setelah selesai diketik, supaya papan tidak melompat saat mengetik. */
 export function TimeField({ value, label, onChange }: { value: number; label: string; onChange: (t: number) => void }) {
@@ -147,8 +147,8 @@ export function BoardEditor({
     onOpen(kept.length);
   };
   /** Gambar baru muncul bersama tulisan yang terdekat dengannya. */
-  const shape = (kind: (typeof SHAPES)[number], from: HTMLElement) => {
-    const [w, h] = SHAPE_SIZE[kind];
+  const shape = (kind: (typeof SHAPES)[number] | (typeof SKETCHES)[number], from: HTMLElement) => {
+    const [w, h] = sizeOf(kind);
     const x = Math.round((STAGE.w - w) / 2 + (captions.length % 5) * 14);
     const y = Math.round((STAGE.h - h) / 2 + (captions.length % 5) * 10);
     const start = nearest(from.closest(".exp")?.querySelector<HTMLElement>(".exb-stage") ?? null, x + w / 2, y + h / 2) ?? when();
@@ -191,7 +191,7 @@ export function BoardEditor({
 
   const label = now?.art?.kind === "label";
   const drawing = !!now?.art && !label;
-  const color: Chalk = now ? (now.look?.color ?? (now.art ? "yellow" : "white")) : penColor;
+  const color: Chalk = now ? (now.look?.color ?? (now.art ? (DEFAULT[now.art.of ?? ""] ?? "yellow") : "white")) : penColor;
   const hold = (e: { preventDefault: () => void }) => e.preventDefault(); // sorotan huruf di kotak tulis tidak hilang saat warnanya dipilih
   const icon = (name: string, node: ReactNode, onClick: () => void, off = false) => (
     <button type="button" className="mam-icon-btn" onPointerDown={hold} onMouseDown={hold} onClick={onClick} disabled={off} aria-label={wx(name)} title={wx(name)} data-testid={`exw-${name}`}>
@@ -254,7 +254,7 @@ export function BoardEditor({
       </div>
       {shapes && (
         <div className="exw-shapes" role="group" aria-label={wx("symbol")}>
-          {SHAPES.map((kind) => (
+          {[...SHAPES, ...SKETCHES].map((kind) => (
             <button key={kind} type="button" onClick={(e) => shape(kind, e.currentTarget)} aria-label={wx(`shapes.${kind}`)} title={wx(`shapes.${kind}`)} data-testid={`exw-shape-${kind}`}>
               <svg viewBox="-4 -4 40 32" aria-hidden>
                 <path d={artPath({ kind, of: null, w: 32, h: 24, turn: 0, strokes: [] } satisfies BoardArt)} />

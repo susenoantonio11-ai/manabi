@@ -1,4 +1,5 @@
 /** Simbol, sketsa, dan warna kapur di papan video Sensei (docs/98). Semua digambar sebagai garis SVG, jadi tajam di layar apa pun. */
+import { SKETCH, sketchPath, type SketchKind } from "@/components/class/board-sketches";
 import type { BoardArt, BoardLook, Chalk } from "@/lib/explainer-videos";
 import type { ExplainToken } from "@/lib/explainers";
 
@@ -8,7 +9,7 @@ export const STAGE = { w: 780, h: 320 };
 export const LETTER = 27.2;
 const UNIT = 10000;
 
-type Shape = Exclude<BoardArt["kind"], "pen" | "label">;
+type Shape = Exclude<BoardArt["kind"], "pen" | "label" | SketchKind>;
 export const SHAPE_SIZE: Record<Shape, [number, number]> = {
   arrow: [110, 30],
   curve: [100, 56],
@@ -23,6 +24,9 @@ export const SHAPE_SIZE: Record<Shape, [number, number]> = {
   bracket: [22, 90],
   bubble: [170, 80],
 };
+
+const isSketch = (kind: BoardArt["kind"]): kind is SketchKind => kind in SKETCH;
+export const sizeOf = (kind: Exclude<BoardArt["kind"], "pen" | "label">): [number, number] => (isSketch(kind) ? [110, 88] : SHAPE_SIZE[kind]);
 
 const poly = (at: number[][]) => `M${at.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join("L")}`;
 
@@ -70,7 +74,7 @@ export function strokePath(at: number[]): string {
 }
 
 export const artPath = (a: BoardArt, w = a.w, h = a.h) =>
-  a.kind === "pen" ? a.strokes.map((s) => strokePath(s.map((v, i) => Number(((v / UNIT) * (i % 2 ? h : w)).toFixed(1))))).join("") : a.kind === "label" ? "" : shape(a.kind, w, h);
+  a.kind === "pen" ? a.strokes.map((s) => strokePath(s.map((v, i) => Number(((v / UNIT) * (i % 2 ? h : w)).toFixed(1))))).join("") : a.kind === "label" ? "" : isSketch(a.kind) ? sketchPath(a.kind, w, h) : shape(a.kind, w, h);
 
 /** Titik yang hampir segaris dibuang (Douglas-Peucker), supaya sketsa ringan disimpan. */
 function thin(at: number[], slack: number): number[] {

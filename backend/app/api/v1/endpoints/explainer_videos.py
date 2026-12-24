@@ -60,6 +60,8 @@ def list_videos(admin: AdminUser, db: DbSession, background: BackgroundTasks, ke
         background.add_task(board.renew_later, vid)
     for vid in board_points.todo(db):
         background.add_task(board_points.later, vid)
+    for vid in board_assistant.outdated(db, admin):
+        background.add_task(board_assistant.settle, vid)
     gestures.ensure(db)
     return out
 

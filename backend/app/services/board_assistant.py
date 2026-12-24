@@ -3,7 +3,7 @@
 Hasilnya baris papan biasa (captions dengan note, role, dan n), jadi pemutar, Smartboard, dan editornya sama dengan papan lain.
 Ucapan video tidak diubah. Tiap baris memakai detik kalimat yang membahasnya. ai = "said" bila dibahas di video, "added" bila
 ditambahkan AI. Contoh kalimat yang tidak terdengar tidak pernah ditulis. Status ada di explainer_videos.board_ai:
-  {id, status: wait|ready|failed, by, at, request, error, skipped, before, proposal}
+  {id, status: wait|ready|failed, by, at, request, error, skipped, before, proposal, auto}
 Video yang sudah tayang, atau yang diedit sementara AI bekerja, tidak berubah sendiri: hasilnya menjadi `proposal`."""
 import logging
 import re
@@ -11,12 +11,12 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.ai.board_assistant import BOARD_ASSISTANT_SYSTEM, BOARD_ASSISTANT_VERSION, BoardLine, BoardSheet, prompt
 from app.models import ExplainerVideo, User
-from app.schemas.explainer_video import BoardAiOut
+from app.schemas.explainer_video import SKETCHES, BoardAiOut
 from app.services import audit, board_points
 from app.services.explainer_service import RETRY_CODES, _clean, _err
 from app.services.video_board import japanese, norm, part_of, same
@@ -24,7 +24,17 @@ from app.services.video_board import japanese, norm, part_of, same
 log = logging.getLogger("app.board_assistant")
 DONE = ("review", "approved", "rejected")
 STALE = timedelta(minutes=10)   # server dimulai ulang saat AI menulis
-MAX_LINES = 24
+MAX_LINES = 20
+FORMAT = 1                      # format papan yang sama untuk semua video (docs/100). Video di bawah versi ini ditulis ulang satu kali
+AGAIN = timedelta(hours=1)      # AI gagal atau mati saat menyamakan video lama: dicoba lagi setelah ini
+AT_ONCE = 2                     # video lama yang ditulis ulang bersamaan
+# Papan hanya memuat poin penting: paling banyak sebanyak ini tiap bagian
+_CAPS = {"meaning": 1, "text": 1, "when": 1, "form": 4, "group": 4, "change": 6, "example": 3, "points": 4}
+BLANK = "＿＿＿＿"
+SKETCH_SIZE = (110, 88)
+# Bila AI tidak memilih gambar yang ada di daftar
+_GUESS = (("stop", r"larang|dilarang|jangan|tidak boleh|禁止|ないで|don't|must not"), ("ask", r"izin|meminta|minta|permi|bolehkah|許可|お願い|ask"), ("clock", r"waktu|saat|selama|sebelum|sesudah|ketika|時間|間|とき|while|when"),
+          ("talk", r"percakapan|berbicara|mengatakan|会話|話|speak|say"), ("heart", r"perasaan|ingin|suka|気持ち|たい|feel|want"), ("office", r"kerja|kantor|会社|仕事|work"), ("run", r"usaha|berusaha|努力|effort"))
 MAX_TEXT = 160
 MAX_FILE = 8000
 HEARD = 0.6                     # sebagian besar contoh kalimat harus terdengar di sekitar kalimat yang ditunjuk
@@ -48,6 +58,36 @@ def request(x: ExplainerVideo, user: User, text: str = "") -> None:
     old = x.board_ai or {}
     x.board_ai = {"id": uuid.uuid4().hex, "status": "wait", "by": str(user.id), "at": _now(), "request": _clean(text)[:1000], "error": None,
                   "skipped": [], "before": old.get("before"), "proposal": None}
+
+
+def _arranged(x: ExplainerVideo) -> bool:
+    """Admin sudah menyusun, mewarnai, atau menggambar sendiri di papan ini (docs/98)."""
+    return any(c.get("look") for c in x.captions)
+
+
+def outdated(db: Session, user: User) -> list[uuid.UUID]:
+    """Video lama yang papannya belum memakai format yang sama (docs/100), sedikit demi sedikit. Papan yang sudah disusun admin sendiri
+    dilewati. Hasilnya nomor video untuk settle()."""
+    V, now = ExplainerVideo, datetime.now(UTC)
+    a = V.board_ai
+    if (db.scalar(select(func.count()).select_from(V).where(a["auto"].as_boolean(), a["status"].astext == "wait", V.status.in_(DONE))) or 0) >= AT_ONCE:
+        return []
+    rows = db.scalars(select(V).where(V.status.in_(DONE), func.coalesce(V.source["board_format"].as_integer(), 0) < FORMAT, or_(a.is_(None), a["status"].astext != "wait"))
+                      .order_by(V.status != "approved", V.created_at.desc()).limit(200).with_for_update(skip_locked=True)).all()
+    out = []
+    for x in rows:
+        old = x.board_ai or {}
+        if not _speech(x) or _arranged(x) or (x.board_material or {}).get("status") == "reading" or old.get("proposal"):
+            continue
+        if old.get("status") == "failed" and datetime.fromisoformat(old["at"]) > now - AGAIN:
+            continue
+        request(x, user, old.get("request") or "")
+        _set(x, auto=True)
+        out.append(x.id)
+        if len(out) >= AT_ONCE:
+            break
+    db.commit()
+    return out
 
 
 def again(x: ExplainerVideo) -> None:
@@ -134,14 +174,55 @@ def _said(line: BoardLine, i: int | None, speech: list[dict], everything: str) -
     return True
 
 
+def _formula(rows: list[dict], source: dict) -> list[dict]:
+    """Rumus selalu tertulis (user 2026-12-24). Bila AI tidak menulisnya, dipakai rumus dari data materi yang sudah diperiksa."""
+    if source.get("ai_written") or not source["formation"] or any(r["role"] == "form" for r in rows):
+        return rows
+    at = next((i for i, r in enumerate(rows) if r["role"] not in ("meaning", "text", "when")), len(rows))
+    near = rows[min(at, len(rows) - 1)]
+    lines = [t for t in (_clean(t) for t in re.split(r"\s*[\n;；／]\s*", source["formation"])) if t][:_CAPS["form"]]
+    new = [{"start": near["start"], "end": near["end"], "text": t[:MAX_TEXT], "note": True, "role": "form", "ai": "added"} for t in lines]
+    return [{**r, "n": n} for n, r in enumerate([*rows[:at], *new, *rows[at:]])]
+
+
+def _quiz(rows: list[dict], heading: str) -> list[dict]:
+    """Contoh terakhir yang diucapkan Sensei menjadi soal: bunyi polanya dikosongkan. Kuncinya pasti benar karena diambil dari kalimatnya
+    sendiri, jadi tidak ada soal yang dikarang. Kuncinya baru muncul setelah kalimatnya selesai diucapkan."""
+    want = sorted({t for t in re.split(r"[\s・/／、（）()～〜~]+", heading) if japanese(t) and len(t) >= 2}, key=len, reverse=True)
+    examples = [r for r in rows if r["role"] == "example"]
+    last = next((r for r in reversed(examples) if any(w in r["text"] for w in want)), None)
+    if len(examples) < 2 or last is None:
+        return rows
+    word = next(w for w in want if w in last["text"])
+    out = []
+    for r in rows:
+        if r is last:
+            out += [{**r, "role": "quiz", "text": r["text"].replace(word, BLANK, 1)}, {**r, "role": "key", "text": word, "start": r["end"], "end": r["end"] + 0.5}]
+        else:
+            out.append(r)
+    return [{**r, "n": n} for n, r in enumerate(out)]
+
+
+def _sketch(name: str, heading: str, rows: list[dict]) -> list[dict]:
+    """Satu gambar kecil di samping judul."""
+    text = " ".join([heading, *(r["text"] for r in rows if r["role"] in ("meaning", "text", "when"))])
+    kind = name.strip().lower()
+    if kind not in SKETCHES:
+        kind = next((k for k, words in _GUESS if re.search(words, text, re.I)), "idea")
+    w, h = SKETCH_SIZE
+    start = min(r["start"] for r in rows)
+    return [{"start": start, "end": start + 0.5, "text": "", "note": True, "role": "art", "n": None, "look": None, "art": {"kind": kind, "of": None, "w": w, "h": h, "turn": 0, "strokes": []}}]
+
+
 def lay(lines: list[BoardLine], speech: list[dict]) -> tuple[list[dict], list[str]]:
     """(baris papan dengan detiknya, contoh yang tidak ditulis karena tidak terdengar)."""
+    count: dict[str, int] = {}
     everything = "".join(norm(c["text"]) for c in speech)
     out, skipped, seen = [], [], set()
     for line in lines:
         text = re.sub(r"^\s*(?:[-*•・]|#{1,4})\s+", "", _clean(re.sub(r"\*\*|`", "", line.text)))[:MAX_TEXT]
         n = norm(text)
-        if not n or n in seen or len(out) >= MAX_LINES:
+        if not n or n in seen or len(out) >= MAX_LINES or count.get(line.role, 0) >= _CAPS[line.role]:
             continue
         seen.add(n)
         line = line.model_copy(update={"text": text})
@@ -153,6 +234,7 @@ def lay(lines: list[BoardLine], speech: list[dict]) -> tuple[list[dict], list[st
         if line.role == "example" and not (said and japanese(text)):
             skipped.append(text)
             continue
+        count[line.role] = count.get(line.role, 0) + 1
         out.append({"i": i, "said": said, "role": line.role, "text": text})
     # Baris tanpa kalimat sendiri muncul bersama baris yang tertulis tepat di atasnya
     at, rows = 0, []
@@ -193,9 +275,12 @@ def later(vid: uuid.UUID) -> None:
                 raise _err(409, "no_speech", "Tidak ada ucapan yang terdengar di video ini, jadi AI tidak bisa menulis papannya.")
             if user is None:
                 raise _err(409, "no_user", "Akun yang meminta penulisan papan sudah tidak ada. Tekan tombolnya sekali lagi.")
-            rows, skipped = lay(_ask(db, user, x, speech).lines, speech)
+            sheet = _ask(db, user, x, speech)
+            rows, skipped = lay(sheet.lines, speech)
             if not rows:
                 raise _err(502, "ai_empty", "AI tidak menemukan isi yang bisa ditulis di papan. Coba lagi, atau tulis permintaan yang lebih jelas.")
+            rows = _quiz(_formula(rows, x.source), x.source["heading"])
+            rows += _sketch(sheet.sketch, x.source["heading"], rows)
         except HTTPException as e:
             db.rollback()
             error = e.detail["message"] if isinstance(e.detail, dict) else str(e.detail)
@@ -216,7 +301,10 @@ def later(vid: uuid.UUID) -> None:
             spoken = [{k: v for k, v in c.items() if k not in ("role", "n")} for c in x.captions if not c.get("note")]
             new = ev._captions(spoken + rows, x)
             _set(x, status="ready", error=None, skipped=skipped, before=x.board_ai["before"] or {"captions": x.captions, "points": x.points})
-            if x.status == "approved" or x.captions != captions:
+            x.source = {**x.source, "board_format": FORMAT}
+            # Papan yang tayang, yang disimpan admin, atau yang disusun dari berkas guru tidak diganti sendiri
+            keep = x.board_ai.get("auto") and (x.points == "admin" or x.board_material)
+            if x.status == "approved" or x.captions != captions or keep:
                 _set(x, proposal={"scenes": x.scenes, "captions": new})
             else:
                 x.captions, x.points = new, "done"
