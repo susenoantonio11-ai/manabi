@@ -13,6 +13,7 @@ import { BoardEditor, TimeField } from "@/components/class/board-editor";
 import { ExplainerVideoFix } from "@/components/class/explainer-video-fix";
 import { ExplainerVideoPlayer, type VideoControl } from "@/components/class/explainer-video-player";
 import { MY_STYLE, NO_STYLE, SayList, ScriptText, StylePanel, stylePending } from "@/components/class/script-tools";
+import { VideoFolders } from "@/components/class/video-folders";
 import { VideoMaker } from "@/components/class/video-maker";
 import { api, ApiError } from "@/lib/api";
 import {
@@ -64,7 +65,7 @@ const isQuestion = (kind: VideoScene["kind"]) => kind === "question" || kind ===
 const pool = (s: ExplainSource, kind: VideoScene["kind"]) => (kind === "example" ? 9 : isQuestion(kind) ? s.questions.length : 0);
 const kindsFor = (s: ExplainSource) => BOARD_KINDS.filter((kind) => !isQuestion(kind) || s.questions.length > 0);
 
-export function ExplainerVideoStudio({ ensure, picker, onMaterial, onFilled, tx }: { /** Materi yang dipakai. Pola yang masih ditulis disimpan dulu, dan alasannya dilempar bila belum lengkap. */ ensure: () => Promise<{ key: string; material?: ExplainMaterial }>; /** Pilihan program, level, dan materi yang sama dengan kartu naskah AI. */ picker: ReactNode; onMaterial: (key: string, level: number, program: "jlpt" | "jft") => void; /** AI mungkin baru melengkapi isi materi yang kosong. */ onFilled: () => void; tx: Tx }) {
+export function ExplainerVideoStudio({ items, onItems, ensure, picker, onMaterial, onFilled, tx }: { /** Daftar video, juga dipakai pemilih materi untuk menandai yang sudah punya video. null = belum terbaca. */ items: ExplainerVideoItem[] | null; onItems: (d: ExplainerVideoItem[]) => void; /** Materi yang dipakai. Pola yang masih ditulis disimpan dulu, dan alasannya dilempar bila belum lengkap. */ ensure: () => Promise<{ key: string; material?: ExplainMaterial }>; /** Pilihan program, level, dan materi yang sama dengan kartu naskah AI. */ picker: ReactNode; onMaterial: (key: string, level: number, program: "jlpt" | "jft") => void; /** AI mungkin baru melengkapi isi materi yang kosong. */ onFilled: () => void; tx: Tx }) {
   const vx = useCallback<Tx>((key, vars) => tx(`video.${key}`, vars), [tx]);
   const [lang, setLang] = useState<ExplainLang>("ja");
   /** auto = dibuat dari MANABI (docs/82), upload = hasil HeyGen yang diunggah sendiri. */
@@ -82,7 +83,6 @@ export function ExplainerVideoStudio({ ensure, picker, onMaterial, onFilled, tx 
   const [writer, setWriter] = useState<"ai" | "file">("ai");
   const notesInput = useRef<HTMLInputElement>(null);
   const [pct, setPct] = useState<number | null>(null);
-  const [items, setItems] = useState<ExplainerVideoItem[] | null>(null);
   const [current, setCurrent] = useState<ExplainerVideoAdmin | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -96,11 +96,11 @@ export function ExplainerVideoStudio({ ensure, picker, onMaterial, onFilled, tx 
         .then((d) => {
           misses.current = 0;
           setOffline(false);
-          setItems(d);
+          onItems(d);
         })
         // Status dibaca ulang tiap 4 detik. Satu yang gagal belum berarti server terputus.
         .catch(() => setOffline(++misses.current >= 3)),
-    [],
+    [onItems],
   );
   useEffect(() => void refresh(), [refresh]);
 
@@ -520,9 +520,8 @@ export function ExplainerVideoStudio({ ensure, picker, onMaterial, onFilled, tx 
         ) : !items.length ? (
           <p className="mam-note">{vx("listEmpty")}</p>
         ) : (
-          <ul className="exs-items" data-testid="exv-items">
-            {items.map((x) => (
-              <li key={x.id}>
+          <VideoFolders items={items} currentId={current?.id ?? null} tx={tx}>
+            {(x) => (
                 <button type="button" className={x.id === current?.id ? "is-active" : ""} aria-current={x.id === current?.id} onClick={() => void open(x.id)}>
                   {materialCode(x.key, x.kind) && <span className="exs-code">{materialCode(x.key, x.kind)}</span>}
                   <b lang="ja">{x.title}</b>
@@ -531,9 +530,8 @@ export function ExplainerVideoStudio({ ensure, picker, onMaterial, onFilled, tx 
                   <small>{EXPLAIN_LANGS.find((l) => l.id === x.lang)?.label}</small>
                   <Status x={x} tx={tx} />
                 </button>
-              </li>
-            ))}
-          </ul>
+            )}
+          </VideoFolders>
         )}
       </section>
 

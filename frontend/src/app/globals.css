@@ -4899,6 +4899,26 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .exs-items button b { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .exs-items button.is-active, .exs-questions button[aria-pressed="true"] { border-color: var(--mcl-red); background: var(--mcl-red-soft); }
 .exs-questions button { width: 100%; padding: 0.45rem 0.6rem; border: 1px solid var(--mcl-line); border-radius: 9px; background: var(--mcl-paper); color: var(--manabi-ink); text-align: left; font-size: 0.8rem; font-weight: 500; }
+/* Folder video avatar per level lalu jenis materi (docs/96) */
+/* minmax(0, 1fr): nama panjang dipotong, bukan melebarkan daftar di ponsel */
+.exv-folders, .exv-folders ul { grid-template-columns: minmax(0, 1fr); }
+.exv-folders { display: grid; align-content: start; gap: 0.4rem; max-height: 44rem; overflow: auto; }
+.exv-folders ul { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+.exv-folders .exs-items { max-height: none; overflow: visible; }
+.exv-folders h4 { display: flex; justify-content: space-between; margin: 0; font-size: 0.8rem; font-weight: 700; }
+.exv-folders .exs-items + h4 { margin-top: 0.7rem; }
+.exv-folder { display: flex; align-items: center; gap: 0.5rem; width: 100%; min-height: 2.6rem; padding: 0.45rem 0.7rem; border: 1px solid var(--mcl-line); border-radius: 10px; background: var(--mcl-paper); color: var(--manabi-ink); text-align: left; font-size: 0.88rem; font-weight: 700; }
+.exv-folder:hover, .exv-folder[aria-expanded="true"] { background: var(--mcl-soft); }
+.exv-folder svg { flex: none; color: var(--mcl-red); }
+.exv-folder > .is-chev { color: var(--manabi-ink); transition: transform 0.15s; }
+.exv-folder[aria-expanded="true"] > .is-chev { transform: rotate(90deg); }
+.exv-folder > span:not(.exs-code) { flex: 1 1 auto; min-width: 0; }
+.exv-folder .exs-code { margin: 0; min-width: 2.3rem; text-align: center; }
+.exv-folder small { flex: none; font-size: 0.74rem; font-weight: 500; }
+.exv-inside { margin: 0.4rem 0 0.2rem 0.9rem !important; padding-left: 0.7rem !important; border-left: 2px solid var(--mcl-line); }
+.mam-hint.exv-inside { color: #000; }
+.exs-items.exv-inside .exs-code { display: none; }
+@media (max-width: 640px) { .exv-folders { max-height: none; } .exv-inside { margin-left: 0.4rem !important; padding-left: 0.5rem !important; } }
 .exs-status { flex: none; padding: 0.2rem 0.6rem; border: 1px solid var(--mcl-line); border-radius: 999px; background: var(--mcl-soft); font-size: 0.7rem; font-weight: 700; white-space: nowrap; }
 .exs-status.is-approved { border-color: #1f7a45; background: #e8f5ec; }
 .exs-status.is-failed, .exs-status.is-rejected { border-color: var(--mcl-red); }

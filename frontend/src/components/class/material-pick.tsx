@@ -10,6 +10,7 @@ import { z } from "zod";
 import { AlertTriangle, Loader2, PenLine, Plus, Save, Search, Sparkles, Trash2, X } from "lucide-react";
 import type { PatternResolve } from "@/components/class/lesson-pattern";
 import { api } from "@/lib/api";
+import type { VideoMark } from "@/lib/explainer-videos";
 import type { CodeLesson } from "@/lib/explainers";
 import { MATERIAL_CATEGORIES, type MaterialKind, type MaterialProgram } from "@/lib/material-types";
 
@@ -46,7 +47,7 @@ const SEARCHED: MaterialKind[] = ["kanji", "vocabulary"];
 /** Jenis yang isinya daftar kata, tanpa teks utama. */
 const LISTED: MaterialKind[] = ["vocabulary", "kana"];
 
-export function MaterialPick({ id, kind, program, level, onLevel, category, onCategory, value, onPick, lessons, register, tx }: { id: "exs" | "exv"; kind: MaterialKind; program: MaterialProgram; level: number; onLevel: (n: number) => void; category: string | null; onCategory: (c: string | null) => void; value: string | null; onPick: (key: string | null) => void; /** Pertemuan yang isinya ada di kode, sudah disaring untuk program dan jenis ini. */ lessons: CodeLesson[]; register: (id: string, resolve: PatternResolve | null) => void; tx: Tx }) {
+export function MaterialPick({ mark, id, kind, program, level, onLevel, category, onCategory, value, onPick, lessons, register, tx }: { /** Menandai materi yang sudah punya video avatar. */ mark: VideoMark; id: "exs" | "exv"; kind: MaterialKind; program: MaterialProgram; level: number; onLevel: (n: number) => void; category: string | null; onCategory: (c: string | null) => void; value: string | null; onPick: (key: string | null) => void; /** Pertemuan yang isinya ada di kode, sudah disaring untuk program dan jenis ini. */ lessons: CodeLesson[]; register: (id: string, resolve: PatternResolve | null) => void; tx: Tx }) {
   const mx = (key: string, vars?: Record<string, string | number>) => tx(`material.${key}`, vars);
   const [q, setQ] = useState("");
   const [tick, setTick] = useState(0);
@@ -124,7 +125,7 @@ export function MaterialPick({ id, kind, program, level, onLevel, category, onCa
                 .filter((c) => groupLabel(c) === g)
                 .map((c) => (
                   <option key={c.key} value={c.key}>
-                    {text(c)}
+                    {mark(c.key, text(c))}
                   </option>
                 ))}
             </optgroup>
@@ -135,7 +136,7 @@ export function MaterialPick({ id, kind, program, level, onLevel, category, onCa
                 .filter((l) => l.group === g)
                 .map((l) => (
                   <option key={l.key} value={l.key}>
-                    {l.label}
+                    {mark(l.key, l.label)}
                   </option>
                 ))}
             </optgroup>

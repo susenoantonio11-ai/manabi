@@ -31,6 +31,7 @@ import {
   type ExplainerAdmin,
   type ExplainerItem,
 } from "@/lib/explainers";
+import { videoStates, type ExplainerVideoItem, type VideoMark } from "@/lib/explainer-videos";
 import { grammarItemSchema } from "@/lib/grammar-schemas";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { PROGRAMS, type Destination } from "@/lib/material-destinations";
@@ -86,6 +87,15 @@ export function ExplainerStudio({ dest, explainKey, explainType }: { dest: Desti
   const [modes, setModes] = useState<ExplainMode[]>(["quick"]);
   const [minutes, setMinutes] = useState(3);
   const [items, setItems] = useState<ExplainerItem[] | null>(null);
+  const [videos, setVideos] = useState<ExplainerVideoItem[] | null>(null);
+  /** Materi yang sudah punya video avatar ditandai di pemilih kedua kartu (docs/96). */
+  const mark = useMemo<VideoMark>(() => {
+    const state = videoStates(videos ?? []);
+    return (key, label) => {
+      const s = state.get(key);
+      return s ? `${s === "approved" ? "▶\uFE0E " : ""}${label} · ${tx(`video.has.${s}`)}` : label;
+    };
+  }, [videos, tx]);
   const [current, setCurrent] = useState<ExplainerAdmin | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
@@ -258,6 +268,7 @@ export function ExplainerStudio({ dest, explainKey, explainType }: { dest: Desti
         {kind === "grammar" && program !== "foundation" && (
           <GrammarPick
             register={register}
+            mark={mark}
             program={program}
             level={level}
             lessons={classLessons}
@@ -280,7 +291,7 @@ export function ExplainerStudio({ dest, explainKey, explainType }: { dest: Desti
             id={id}
           />
         )}
-        {kind === "question" && <QuestionPick value={key} onPick={setKey} tx={tx} id={id} />}
+        {kind === "question" && <QuestionPick mark={mark} value={key} onPick={setKey} tx={tx} id={id} />}
         {kind !== "grammar" && kind !== "question" && (
           <MaterialPick
             key={`${program}-${kind}`}
@@ -301,6 +312,7 @@ export function ExplainerStudio({ dest, explainKey, explainType }: { dest: Desti
             onPick={setKey}
             lessons={classLessons}
             register={register}
+            mark={mark}
             tx={tx}
           />
         )}
@@ -398,7 +410,7 @@ export function ExplainerStudio({ dest, explainKey, explainType }: { dest: Desti
       {current && (
         <Review key={`${current.id}-${current.status}`} x={current} tx={tx} busy={busy} onSave={(scenes, publish) => act("save", { scenes, publish })} onApprove={() => act("approve")} onReject={(note) => act("reject", { note })} onDelete={remove} />
       )}
-      <ExplainerVideoStudio ensure={() => ensure("exv")} onMaterial={showPattern} onFilled={() => setFilled((n) => n + 1)} picker={picker("exv")} tx={tx} />
+      <ExplainerVideoStudio items={videos} onItems={setVideos} ensure={() => ensure("exv")} onMaterial={showPattern} onFilled={() => setFilled((n) => n + 1)} picker={picker("exv")} tx={tx} />
     </div>
   );
 }
@@ -449,7 +461,7 @@ function SourceCard({ s, code, warnings, tx }: { s: ExplainSource; code: string 
   );
 }
 
-function GrammarPick({ program, level, lessons, onLevel, value, onPick, fresh, onFresh, register, tx, id }: { program: PatternProgram; level: number; /** Pertemuan pola yang isinya ada di kode (kelas JFT). */ lessons: CodeLesson[]; onLevel: (n: number) => void; value: string | null; onPick: (k: string | null) => void; fresh: string | null; onFresh: (pattern: string | null) => void; register: (id: string, resolve: PatternResolve | null) => void; tx: Tx; id: string }) {
+function GrammarPick({ mark, program, level, lessons, onLevel, value, onPick, fresh, onFresh, register, tx, id }: { mark: VideoMark; program: PatternProgram; level: number; /** Pertemuan pola yang isinya ada di kode (kelas JFT). */ lessons: CodeLesson[]; onLevel: (n: number) => void; value: string | null; onPick: (k: string | null) => void; fresh: string | null; onFresh: (pattern: string | null) => void; register: (id: string, resolve: PatternResolve | null) => void; tx: Tx; id: string }) {
   const [items, setItems] = useState<PatternChoice[] | null>(null);
   const [tick, setTick] = useState(0);
   useEffect(() => {
@@ -489,9 +501,7 @@ function GrammarPick({ program, level, lessons, onLevel, value, onPick, fresh, o
                 ?.filter((c) => c.row === row)
                 .map(({ pattern, item }) => (
                   <option key={item?.id ?? pattern} value={item ? `grammar:${item.id}` : NEW + pattern}>
-                    {pattern}
-                    {item && item.jlpt_level !== level ? ` · N${item.jlpt_level}` : ""}
-                    {item ? ` · ${tx("nQuestions", { n: item.question_count })}` : ""}
+                    {item ? mark(`grammar:${item.id}`, `${pattern}${item.jlpt_level !== level ? ` · N${item.jlpt_level}` : ""} · ${tx("nQuestions", { n: item.question_count })}`) : pattern}
                   </option>
                 ))}
             </optgroup>
@@ -500,7 +510,7 @@ function GrammarPick({ program, level, lessons, onLevel, value, onPick, fresh, o
             <optgroup label={lessons[0].group}>
               {lessons.map((l) => (
                 <option key={l.key} value={l.key}>
-                  {l.label}
+                  {mark(l.key, l.label)}
                 </option>
               ))}
             </optgroup>
@@ -534,7 +544,7 @@ function GrammarPick({ program, level, lessons, onLevel, value, onPick, fresh, o
   );
 }
 
-function QuestionPick({ value, onPick, tx, id: pre }: { value: string | null; onPick: (k: string | null) => void; tx: Tx; id: string }) {
+function QuestionPick({ mark, value, onPick, tx, id: pre }: { mark: VideoMark; value: string | null; onPick: (k: string | null) => void; tx: Tx; id: string }) {
   const [q, setQ] = useState("");
   const [items, setItems] = useState<QuestionListItem[] | null>(null);
   useEffect(() => {
@@ -559,7 +569,7 @@ function QuestionPick({ value, onPick, tx, id: pre }: { value: string | null; on
         {items?.map((x) => (
           <li key={x.id}>
             <button type="button" aria-pressed={value === `question:${x.id}`} onClick={() => onPick(`question:${x.id}`)}>
-              <b>{x.code}</b> <span lang="ja">{x.stem_ja}</span>
+              <b>{mark(`question:${x.id}`, x.code ?? "")}</b> <span lang="ja">{x.stem_ja}</span>
             </button>
           </li>
         ))}

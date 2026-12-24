@@ -154,7 +154,7 @@ export const explainerVideoAdminSchema = explainerVideoSchema.extend({
   created_at: z.string(),
 });
 export const explainerVideoItemsSchema = z.array(
-  z.object({ id: z.string(), key: z.string(), kind: z.string(), title: z.string(), lang, status, progress: z.number(), maker: z.enum(MAKING).nullable(), fixed: z.number(), repair: z.boolean().default(false), created_at: z.string() }),
+  z.object({ id: z.string(), key: z.string(), kind: z.string(), title: z.string(), level: z.string().nullish(), lang, status, progress: z.number(), maker: z.enum(MAKING).nullable(), fixed: z.number(), repair: z.boolean().default(false), created_at: z.string() }),
 );
 /** Satu kalimat yang diperbaiki tanpa render ulang (docs/70). */
 export type VideoFix = { line: number; action: "voice" | "cut"; text: string; speak: string; start: number; end: number; exact: boolean };
@@ -163,6 +163,15 @@ const urlSchema = z.object({ url: z.string(), expires_in: z.number() });
 export type ExplainerVideo = z.infer<typeof explainerVideoSchema>;
 export type ExplainerVideoAdmin = z.infer<typeof explainerVideoAdminSchema>;
 export type ExplainerVideoItem = z.infer<typeof explainerVideoItemsSchema>[number];
+/** Menambahkan tanda video avatar ke nama materi di pemilih. */
+export type VideoMark = (key: string, label: string) => string;
+const HAS = ["approved", "review", "processing"] as const;
+/** Keadaan video terbaik tiap materi. Naskah yang belum menjadi video dan video yang gagal atau ditolak tidak dihitung. */
+export function videoStates(items: ExplainerVideoItem[]): Map<string, (typeof HAS)[number]> {
+  const out = new Map<string, (typeof HAS)[number]>();
+  for (const s of [...HAS].reverse()) for (const x of items) if (x.status === s) out.set(x.key, s);
+  return out;
+}
 export type ScriptPart = z.infer<typeof scriptPartSchema>;
 export type VideoScene = z.infer<typeof videoSceneSchema>;
 export type VideoCaption = z.infer<typeof captionSchema>;
