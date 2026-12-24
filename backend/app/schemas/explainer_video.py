@@ -1,8 +1,8 @@
 import uuid
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.schemas.explainer import Issue, TargetIn
 
@@ -63,20 +63,59 @@ class VideoScene(Part):
     checked: bool = Field(default=False, description="Admin sudah mendengarkan dan memastikan ucapan sama dengan papan")
 
 
+ChalkColor = Literal["white", "yellow", "pink", "red", "blue", "green", "orange"]
+Place = Annotated[float, Field(ge=0, le=2000)]
+Stroke = Annotated[list[Annotated[int, Field(ge=0, le=10000)]], Field(min_length=2, max_length=800)]
+
+
+class Mark(BaseModel):
+    """Sebagian huruf yang diwarnai, dihitung dari awal tulisan."""
+    start: int = Field(ge=0, le=600)
+    end: int = Field(ge=1, le=600)
+    color: ChalkColor
+
+
+class Look(BaseModel):
+    """Tempat dan warna tulisan yang diatur admin langsung di papan (docs/98). Satuan tempat = kanvas papan 780 x 320, sama di semua layar."""
+    x: Place | None = Field(default=None, description="Kosong = mengikuti susunan papan")
+    y: Place | None = None
+    size: float = Field(default=1, ge=0.4, le=4)
+    color: ChalkColor | None = None
+    marks: list[Mark] = Field(default_factory=list, max_length=40)
+
+
+class Art(BaseModel):
+    """Simbol atau sketsa tangan di papan. label = tempat dan warna judul atau nama bagian (of), bukan gambar."""
+    kind: Literal["pen", "label", "arrow", "curve", "line", "wave", "circle", "box", "check", "cross", "triangle", "star", "bracket", "bubble"]
+    of: Literal["title", "form", "example", "points", "summary"] | None = None
+    w: float = Field(default=0, ge=0, le=2000)
+    h: float = Field(default=0, ge=0, le=2000)
+    turn: int = Field(default=0, ge=0, le=359)
+    strokes: list[Stroke] = Field(default_factory=list, max_length=80, description="Goresan pena: x, y bergantian, 0 sampai 10000 dari lebar dan tinggi kotaknya")
+
+
 class CaptionIn(BaseModel):
     start: float = Field(ge=0, le=3600)
     end: float = Field(ge=0, le=3600)
     text: str = Field(default="", max_length=600)
     note: bool = Field(default=False, description="Catatan dari berkas materi, dibahas dengan kata lain (docs/75)")
-    role: Literal["meaning", "group", "change", "form", "example", "text", "points", "summary"] | None = Field(default=None, description="Tempat poin materi di papan, kosong = tidak ditulis di papan (docs/78)")
+    role: Literal["meaning", "group", "change", "form", "example", "text", "points", "summary", "art"] | None = Field(default=None, description="Tempat poin materi di papan, kosong = tidak ditulis di papan (docs/78). art = tulisan bebas, simbol, atau sketsa (docs/98)")
     n: int | None = Field(default=None, ge=0, le=5000, description="Urutan baris di berkas materi")
     ai: Literal["said", "added"] | None = Field(default=None, description="Ditulis AI: said = dibahas di video, added = ditambahkan AI (docs/89)")
+    look: Look | None = None
+    art: Art | None = None
 
 
 class VideoPatch(BaseModel):
     scenes: list[VideoScene] = Field(min_length=1, max_length=80)
     captions: list[CaptionIn] = Field(default_factory=list, max_length=600)
     publish: bool = False
+
+    @model_validator(mode="after")
+    def _light(self):
+        if sum(len(s) for c in self.captions if c.art for s in c.art.strokes) > 60000:
+            raise ValueError("Sketsa di papan terlalu banyak. Hapus sebagian lalu simpan lagi.")
+        return self
 
 
 class Fix(BaseModel):

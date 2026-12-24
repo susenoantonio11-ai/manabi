@@ -65,7 +65,7 @@ export function boardPages(explained: Explained, pref: Partial<ExplainPref>, les
       const points = video.captions.filter((c) => c.role);
       const sheet: BoardPage = {
         label: "板書",
-        text: [video.source.heading, ...points.map((c) => c.text)].map(sentence).join(""),
+        text: [video.source.heading, ...points.map((c) => c.text).filter(Boolean)].map(sentence).join(""),
         lang: "ja",
         node: <PointsBoard source={video.source} points={points} lang={video.lang} time={null} />,
       };

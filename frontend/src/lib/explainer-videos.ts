@@ -12,8 +12,20 @@ export const BOARD_KINDS = ["opening", "intro", "pattern", "example", "compare",
 const part = z.object({ kind: z.enum(BOARD_KINDS), ref: z.number().nullable(), focus_option: z.number().nullable(), order: z.array(z.number()) });
 const scriptPartSchema = part.extend({ text: z.string(), /** Kalimat yang sama dengan tag nada, gestur, dan jeda (docs/86). Kosong = tanpa tag. */ rich: z.string().optional() });
 const videoSceneSchema = part.extend({ start: z.number(), checked: z.boolean().default(false) });
-export const POINT_ROLES = ["meaning", "group", "change", "form", "example", "text", "points", "summary"] as const;
-const captionSchema = z.object({ start: z.number(), end: z.number(), text: z.string(), tokens: z.array(token).default([]), big: z.boolean().default(false), /** Catatan dari berkas materi, dibahas dengan kata lain (docs/75). */ note: z.boolean().default(false), /** Tempat poin di papan (docs/78, docs/79). null = hanya diucapkan, tidak ditulis di papan. */ role: z.enum(POINT_ROLES).nullable().default(null), /** Urutan baris di berkas materi. */ n: z.number().nullable().default(null), /** Ditulis AI (docs/89): said = dibahas di video, added = ditambahkan AI. */ ai: z.enum(["said", "added"]).nullable().default(null) });
+export const POINT_ROLES = ["meaning", "group", "change", "form", "example", "text", "points", "summary", /** Tulisan bebas, simbol, atau sketsa (docs/98). */ "art"] as const;
+/** Warna kapur di papan hijau (docs/98). Nilainya hanya di globals.css (--chalk-*). */
+export const CHALKS = ["white", "yellow", "pink", "red", "blue", "green", "orange"] as const;
+export const SHAPES = ["arrow", "curve", "line", "wave", "circle", "box", "check", "cross", "triangle", "star", "bracket", "bubble"] as const;
+export const LABELS = ["title", "form", "example", "points", "summary"] as const;
+const chalk = z.enum(CHALKS);
+/** Tempat dan warna yang diatur admin di papan. x dan y kosong = mengikuti susunan papan. */
+const lookSchema = z.object({ x: z.number().nullable().default(null), y: z.number().nullable().default(null), size: z.number().default(1), color: chalk.nullable().default(null), marks: z.array(z.object({ start: z.number(), end: z.number(), color: chalk })).default([]) });
+const artSchema = z.object({ kind: z.enum(["pen", "label", ...SHAPES]), of: z.enum(LABELS).nullable().default(null), w: z.number().default(0), h: z.number().default(0), turn: z.number().default(0), strokes: z.array(z.array(z.number())).default([]) });
+export type Chalk = z.infer<typeof chalk>;
+export type BoardLook = z.infer<typeof lookSchema>;
+export type BoardArt = z.infer<typeof artSchema>;
+export type BoardLabel = (typeof LABELS)[number];
+const captionSchema = z.object({ start: z.number(), end: z.number(), text: z.string(), tokens: z.array(token).default([]), big: z.boolean().default(false), /** Catatan dari berkas materi, dibahas dengan kata lain (docs/75). */ note: z.boolean().default(false), /** Tempat poin di papan (docs/78, docs/79). null = hanya diucapkan, tidak ditulis di papan. */ role: z.enum(POINT_ROLES).nullable().default(null), /** Urutan baris di berkas materi. */ n: z.number().nullable().default(null), /** Ditulis AI (docs/89): said = dibahas di video, added = ditambahkan AI. */ ai: z.enum(["said", "added"]).nullable().default(null), look: lookSchema.nullable().default(null), art: artSchema.nullable().default(null) });
 export const MATERIAL_MAX_MB = 50;
 const boardSchema = z.object({
   filename: z.string(),

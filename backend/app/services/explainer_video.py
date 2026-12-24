@@ -557,17 +557,26 @@ def _board_tok(text: str, role: str | None) -> list[dict]:
     return [{**t, "r": "けい"} if role == "form" and t["s"] == "形" and i and re.search(r"[ぁ-ん]$", toks[i - 1]["s"]) else t for i, t in enumerate(toks)]
 
 
+def _look(look: dict, text: str) -> dict:
+    """Warna sebagian huruf tidak boleh melewati tulisannya."""
+    marks = [{**m, "end": min(m["end"], len(text))} for m in look.get("marks") or [] if m["start"] < min(m["end"], len(text))]
+    return {**look, "marks": marks}
+
+
 def _captions(items: list[dict], x: ExplainerVideo) -> list[dict]:
     """Kalimat yang diucapkan sekaligus ditulis di papan. big = contoh kalimat dari materi, ditulis besar."""
     out = []
     examples = [video_board.norm(e) for e in [*(e["ja"] for e in x.source["examples"]), *x.source.get("board_examples", [])]]
     for c in sorted(items, key=lambda c: (c["start"], bool(c.get("note")))):
-        if text := _clean(c["text"]):
+        if art := c.get("role") == "art" and c.get("art"):  # simbol, sketsa, atau tempat judul: tanpa tulisan
+            out.append({"start": round(c["start"], 2), "end": round(max(c["start"], c["end"]), 2), "text": "", "tokens": [], "note": True, "role": "art", "n": None, "big": False, "look": c.get("look"), "art": art})
+        elif text := _clean(c["text"]):
             out.append({"start": round(c["start"], 2), "end": round(max(c["start"], c["end"]), 2), "text": text,
                         "tokens": _board_tok(text, c.get("role")) if video_board.japanese(text) else [],
                         **({"note": True} if c.get("note") else {}),
                         **({"role": c["role"], "n": c.get("n")} if c.get("role") else {}),
                         **({"ai": c["ai"]} if c.get("note") and c.get("ai") else {}),
+                        **({"look": _look(c["look"], text)} if c.get("look") else {}),
                         "big": not c.get("note") and video_board.japanese(text) and any(video_board.same(e, video_board.norm(text)) >= 0.75 for e in examples)})
     return out
 

@@ -648,3 +648,32 @@ def test_background_is_removed_again_after_the_recording_is_deleted(client, db, 
     assert redo(svc.LOOK).video_key != before
     assert (row.status, row.look, row.width, row.height, row.redo) == ("review", svc.LOOK, 652, 690, 0)
     assert (row.captions, row.scenes, row.fixes) == text
+
+
+def test_board_look_and_art():
+    """docs/98: tempat, warna, simbol, dan sketsa ikut tersimpan, ucapannya tidak berubah."""
+    from types import SimpleNamespace
+
+    from pydantic import ValidationError
+
+    from app.schemas.explainer_video import CaptionIn, VideoPatch
+    from app.services import explainer_video as ev
+    look = {"x": 40, "y": 12.5, "size": 1.2, "color": "pink", "marks": [{"start": 0, "end": 2, "color": "green"}, {"start": 50, "end": 60, "color": "red"}]}
+    pen = {"kind": "pen", "w": 60, "h": 20, "strokes": [[0, 0, 10000, 10000]]}
+    caps = [CaptionIn(start=1, end=2, text="写真を撮ってもいいですか。", role="example", look=look),
+            CaptionIn(start=1, end=1.5, note=True, role="art", look={"x": 1, "y": 2}, art=pen),
+            CaptionIn(start=3, end=4, text="", note=True, role="art")]
+    x = SimpleNamespace(source=SOURCE, lang="ja")
+    out = ev._captions([c.model_dump() for c in caps], x)
+    assert len(out) == 2, "tulisan kosong dibuang, gambar tidak"
+    said = next(c for c in out if c["text"])
+    assert (said["look"]["x"], said["look"]["color"]) == (40, "pink") and [m["color"] for m in said["look"]["marks"]] == ["green"] and "note" not in said
+    art = next(c for c in out if c.get("art"))
+    assert art["note"] and art["art"]["strokes"] == pen["strokes"]
+    assert ev._captions(out, x) == out, "tidak berubah saat disimpan ulang"
+    for bad in ({"color": "#ff0000"}, {"x": -5}):
+        with pytest.raises(ValidationError):
+            CaptionIn(start=0, end=1, look={**look, **bad})
+    heavy = CaptionIn(start=0, end=1, role="art", art={**pen, "strokes": [[1] * 800] * 80})
+    with pytest.raises(ValidationError):
+        VideoPatch(scenes=[{"kind": "opening", "start": 0}], captions=[heavy])

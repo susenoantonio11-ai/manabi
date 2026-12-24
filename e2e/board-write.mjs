@@ -1,4 +1,4 @@
-// E2E docs/88: tulisan papan video HeyGen diubah langsung di papan saat admin meninjau hasil pencocokan.
+// E2E docs/88, docs/98: tulisan papan video HeyGen diubah langsung di papan saat admin meninjau hasil pencocokan.
 // VIDEO_ID=<video berstatus review di database lokal>. Isi papannya diganti data uji, lalu dikembalikan. SHOTS=<folder> menyimpan tangkapan layar.
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
@@ -72,9 +72,7 @@ try {
   const order = await page.locator(".exb-sheet").innerText();
   ok(order.indexOf("写真") < order.indexOf("ここ") || order.replace(/\s/g, "").indexOf("写") < order.replace(/\s/g, "").indexOf("ここ"), "contoh dipindah ke atas");
   await page.locator("[data-testid=exw-add]").click();
-  await page.selectOption("[data-testid=exw-place]", "points");
   await page.keyboard.press("Escape");
-  await items.first().waitFor();
   await page.locator("[data-testid=exw-add]").click();
   await page.fill("[data-testid=exb-write]", "Lebih sopan: ～てもよろしいですか");
   await page.selectOption("[data-testid=exw-place]", "points");
@@ -84,6 +82,45 @@ try {
   await page.fill("[data-testid=exb-write]", "Kelompok 1");
   await page.keyboard.press("Enter");
   const fits = () => page.evaluate(() => { const b = document.querySelector("[data-testid=exv-review] .exb"), r = b.getBoundingClientRect(), p = parseFloat(getComputedStyle(b).paddingBottom); return [...b.querySelectorAll(".exb-show")].every((e) => e.getBoundingClientRect().bottom <= r.bottom - p + 2); });
+  // Geser, warna, simbol, sketsa (docs/98)
+  const stage = page.locator("[data-testid=exb-stage]");
+  await stage.evaluate((e) => e.scrollIntoView({ block: "center" }));
+  const boxes = (sel) => page.locator(sel).evaluateAll((l) => l.map((e) => { const r = e.getBoundingClientRect(); return [e.textContent, Math.round(r.x), Math.round(r.y)].join("|"); }));
+  const dragBy = async (loc, dx, dy) => { const r = await loc.boundingBox(); const [x, y] = [r.x + Math.min(20, r.width / 2), r.y + r.height / 2]; await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + dx / 2, y + dy / 2, { steps: 4 }); await page.mouse.move(x + dx, y + dy, { steps: 4 }); await page.mouse.up(); };
+  const photo = items.filter({ hasText: "写真" });
+  const others = (l) => l.filter((t) => !t.includes("写"));
+  const stay = others(await boxes("[data-testid=exb-item]"));
+  const from = await photo.boundingBox();
+  await dragBy(photo, 322, -72);
+  const to = await page.locator(".exb-stage > .is-free", { hasText: "写真" }).boundingBox();
+  ok(Math.abs(to.x - from.x - 322) < 8 && Math.abs(to.y - from.y + 72) < 8 && Math.abs(to.height - from.height) < 3, `tulisan mengikuti seretan dan besarnya tetap (${Math.round(to.x - from.x)}, ${Math.round(to.y - from.y)})`);
+  ok(JSON.stringify(others(await boxes("[data-testid=exb-item]"))) === JSON.stringify(stay), "tulisan lain tidak ikut bergeser");
+  await page.click("[data-testid=exw-color-pink]");
+  await items.filter({ hasText: "ここ" }).click();
+  await page.locator("[data-testid=exb-write]").evaluate((e) => { e.focus(); e.setSelectionRange(3, 11); });
+  await page.waitForTimeout(400);
+  ok((await page.getByRole("button", { name: "Kosakata", exact: true }).count()) === 0, "menu Favorit tidak muncul saat huruf disorot untuk diwarnai");
+  await page.click("[data-testid=exw-color-green]");
+  await page.keyboard.press("Enter");
+  await dragBy(page.locator("[data-testid=exb-label-title]"), 90, 0);
+  await page.click("[data-testid=exw-shapes]");
+  await shot("papan-6-simbol-1440", "[data-testid=exv-review] .exp-screen");
+  await page.click("[data-testid=exw-shape-circle]");
+  const art = page.locator("[data-testid=exb-art]");
+  const ring = await art.boundingBox();
+  await page.mouse.move(ring.x + ring.width, ring.y + ring.height); await page.mouse.down(); await page.mouse.move(ring.x + ring.width + 60, ring.y + ring.height - 10, { steps: 4 }); await page.mouse.up();
+  const wide = await art.boundingBox();
+  ok(wide.width > ring.width + 40, "ukuran simbol diubah dari sudutnya");
+  const goal = await page.locator(".exb-stage > .is-free", { hasText: "写真" }).boundingBox();
+  await page.mouse.move(wide.x + wide.width / 2, wide.y + 1); await page.mouse.down(); await page.mouse.move(goal.x + goal.width / 2, goal.y - 3, { steps: 8 }); await page.mouse.up();
+  await page.click("[data-testid=exw-pen]");
+  await page.click("[data-testid=exw-color-blue]");
+  const st = await stage.boundingBox();
+  for (const off of [0, 9]) { await page.mouse.move(st.x + 470, st.y + 272 + off); await page.mouse.down(); for (let i = 1; i <= 30; i++) await page.mouse.move(st.x + 470 + i * 5, st.y + 272 + off + Math.sin(i / 2) * 6); await page.mouse.up(); }
+  ok((await art.count()) === 2, "dua goresan sewarna menjadi satu sketsa");
+  await page.click("[data-testid=exw-back]");
+  await page.click("[data-testid=exw-pen]");
+  ok((await art.count()) === 2, "satu langkah diurungkan tanpa menghapus sketsa");
   await page.waitForTimeout(400);
   ok(await fits(), "tulisan tetap muat di papan");
   await shot("papan-3-hasil-1440", "[data-testid=exv-review] .exp-screen");
@@ -100,10 +137,38 @@ try {
   const find = (t) => x.captions.filter((c) => c.text.includes(t));
   ok(find("Bolehkah saya duduk").length === 1 && find("Bolehkah saya duduk")[0].note && find("Bolehkah saya duduk")[0].role === "example", "tulisan baru tersimpan di papan");
   ok(x.captions.some((c) => c.text === "ここに座ってもいいですか。" && !c.note && !c.role), "ucapan aslinya tetap tersimpan tanpa berubah");
-  ok(find("よろしい")[0]?.role === "points" && !x.captions.some((c) => !c.text.trim()), "catatan baru tersimpan, tulisan kosong dibuang");
+  const photoCap = find("写真")[0];
+  ok(photoCap.look.x > 0 && photoCap.look.color === "pink" && !photoCap.note, "tempat dan warna tersimpan tanpa mengubah ucapan");
+  ok(find("Bolehkah saya duduk")[0].look.marks[0].color === "green", "warna sebagian kata tersimpan");
+  const arts = x.captions.filter((c) => c.art);
+  ok(arts.map((c) => c.art.kind).sort().join() === "circle,label,pen" && arts.find((c) => c.art.kind === "circle").start === photoCap.start, `simbol, sketsa, dan judul tersimpan, lingkaran muncul bersama tulisannya (${arts.map((c) => [c.art.kind, c.start])})`);
+  ok(find("よろしい")[0]?.role === "points" && !x.captions.some((c) => !c.art && !c.text.trim()), "catatan baru tersimpan, tulisan kosong dibuang");
   ok(!find("Dipakai untuk")[0].role && find("Kelompok 1")[0].n === 10, "tulisan dihapus dari papan, urutan tabel tetap");
   ok(x.status === before.status, "status video tidak berubah");
   await page.click("[data-testid=exw-close]");
+  // Yang dilihat siswa: susunannya sama di komputer dan ponsel, dan tidak menutupi Sensei
+  const view = () => page.evaluate(() => {
+    const st = document.querySelector("[data-testid=exv-review] .exb-stage"), r = st.getBoundingClientRect(), s = r.width / 780;
+    const face = document.querySelector("[data-testid=exv-review] .exp-sensei").getBoundingClientRect(), b = st.closest(".exb").getBoundingClientRect();
+    const all = [...st.querySelectorAll("[data-item]:not(.is-ghost)")].map((e) => [e, e.getBoundingClientRect()]);
+    return {
+      at: all.map(([, q]) => [Math.round((q.x - r.x) / s), Math.round((q.y - r.y) / s)]),
+      out: all.filter(([, q]) => q.right > b.right || q.bottom > b.bottom || (q.right > face.left + face.width * 0.12 && q.bottom > face.top + 4)).map(([e]) => e.textContent || e.dataset.kind),
+      letter: Math.round(27.2 * s * 10) / 10,
+    };
+  });
+  await page.waitForTimeout(600);
+  const big = await view();
+  await shot("papan-7-siswa-1440", "[data-testid=exv-review] .exp-screen");
+  for (const [w, h] of [[390, 844], [768, 1024]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForTimeout(700);
+    const small = await view();
+    ok(small.at.every(([a, c], i) => Math.abs(a - big.at[i][0]) < 4 && Math.abs(c - big.at[i][1]) < 4), `susunan sama di ${w}, tinggi huruf ${small.letter}px (komputer ${big.letter}px)`);
+    ok(!small.out.length && !big.out.length, `tidak menutupi Sensei dan tidak keluar papan di ${w} ${small.out} ${big.out}`);
+    await shot(`papan-8-siswa-${w}`, "[data-testid=exv-review] .exp-screen");
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
   ok((await items.count()) === 0 && (await page.locator("[data-testid=exw-open]").isVisible()), "Selesai edit kembali ke pemutar");
   ok(errors.length === 0, `tanpa error halaman ${errors.join(" | ")}`);
 } finally {

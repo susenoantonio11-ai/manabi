@@ -16,7 +16,7 @@ const k = (key: string) => key as I18nKey;
 /** 日本 dibaca にほん seperti di kelas. Kamus analisis memberi にっぽん, termasuk di kalimat yang sudah tersimpan. */
 const natural = (tk: ExplainToken): ExplainToken => (tk.r && tk.s.startsWith("日本") ? { ...tk, r: tk.r.replace(/^にっぽん/, "にほん") } : tk);
 
-export function Ruby({ tokens, mark }: { tokens: ExplainToken[]; mark?: string }) {
+export function Ruby({ tokens, mark }: { tokens: (ExplainToken & { /** Warna kapur (docs/98). */ c?: string })[]; mark?: string }) {
   const needle = (mark ?? "").replace(/[〜～\s]/g, "");
   const full = tokens.map((x) => x.s).join("");
   const from = needle ? full.indexOf(needle) : -1;
@@ -24,6 +24,8 @@ export function Ruby({ tokens, mark }: { tokens: ExplainToken[]; mark?: string }
   const out: ReactNode[] = [];
   let at = 0;
   tokens.map(natural).forEach((tk, i) => {
+    const color = tokens[i].c;
+    const style = color ? { color: `var(--chalk-${color})` } : undefined;
     const start = at;
     at += tk.s.length;
     if (tk.r) {
@@ -34,11 +36,11 @@ export function Ruby({ tokens, mark }: { tokens: ExplainToken[]; mark?: string }
           <rt>{tk.r}</rt>
         </ruby>
       );
-      out.push(hit ? <em key={i}>{node}</em> : <span key={i}>{node}</span>);
+      out.push(hit ? <em key={i}>{node}</em> : <span key={i} style={style}>{node}</span>);
       return;
     }
     if (from < 0 || start >= to || at <= from) {
-      out.push(<span key={i}>{tk.s}</span>);
+      out.push(<span key={i} style={style}>{tk.s}</span>);
       return;
     }
     const a = Math.max(0, from - start);
