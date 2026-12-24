@@ -120,7 +120,7 @@ def test_mixed_speech_is_one_stored_file(monkeypatch, tmp_path):
     assert parts[-1][2] >= 0.3  # titik setelah kata Jepang = jeda akhir kalimat
     calls = []
     monkeypatch.setattr(tts, "synthesize", lambda t, voice="male", speed=1.0: calls.append(("ja", t)) or _wav())
-    monkeypatch.setattr(speech, "_multi", lambda t, lang, voice: calls.append((lang, t)) or _wav())
+    monkeypatch.setattr(speech, "_multi", lambda t, lang, voice, speed=1.0: calls.append((lang, t)) or _wav())
     store = LocalStorage(str(tmp_path))
     monkeypatch.setattr(speech.storage, "get_storage", lambda: store)
     speech._mem.clear()

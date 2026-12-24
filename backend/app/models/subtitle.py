@@ -20,6 +20,7 @@ class ExplainerSubtitle(TimestampMixin, Base):
     lang: Mapped[str] = mapped_column(sa.String(8), nullable=False)
     version: Mapped[str] = mapped_column(sa.String(40), nullable=False, comment="Versi perintah AI, berubah = diterjemahkan ulang")
     lines: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict, server_default="{}", comment="{kalimat asli: terjemahan}")
+    dub: Mapped[dict | None] = mapped_column(JSONB, comment="Sulih suara dari terjemahan ini: {hash, state, done, total, error, credits, at}")
 
     __table_args__ = (
         sa.CheckConstraint("(video_id IS NULL) <> (script_id IS NULL)", name="one_owner"),

@@ -3,7 +3,7 @@ Internal: AI Worker mengambil tugas dan melaporkan hasil (token worker, percobaa
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile, status
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Path, Query, Request, Response, UploadFile, status
 from fastapi.responses import FileResponse
 
 from app.api.deps import AdminUser, CurrentUser, DbSession
@@ -18,12 +18,12 @@ from app.schemas.explainer import KEY_RE, MaterialIn
 from app.schemas.explainer_video import (
     AvatarsOut, BaseOut, BoardAiIn, BoardMaterialIn, DoneIn, DownloadOut, DraftIn, FailedIn, FixIn, GesturesDoneIn, Lang, MakeIn, MakeMode, PriceOut, ProgressIn, RunIn, ScriptIn, StyleIn, TrackIn, VideoAdminOut, VideoIn, VideoItem, VideoOut, VideoPatch, VideoUrl, VoiceIn, VoicesOut, WriteIn,
 )
-from app.schemas.subtitle import SubtitleIn, SubtitlesOut
+from app.schemas.subtitle import DubIn, DubOut, SubtitleIn, SubtitlesOut
 from app.services import board_assistant
 from app.services import board_material as board
 from app.services import board_points
 from app.services import explainer_video as svc
-from app.services import gestures, speech, subtitles, tts, video_download, video_maker
+from app.services import dubbing, gestures, speech, subtitles, tts, video_download, video_maker
 from app.services.media_service import VIDEO_MAX_MB
 from app.services.storage import get_storage
 
@@ -51,6 +51,20 @@ def video_subtitles(request: Request, vid: uuid.UUID, body: SubtitleIn, user: Cu
     """Subtitle dalam bahasa pilihan siswa (docs/102). Suara dan papan tidak berubah."""
     x = svc.playable(db, vid, admin=user.role == UserRole.ADMIN)
     return subtitles.get(db, user, "video", x.id, x.title, [c["text"] for c in x.captions if not c.get("note")], body.lang)
+
+
+@router.post("/{vid}/dub", response_model=DubOut)
+@limiter.limit("60/minute")
+def video_dub(request: Request, vid: uuid.UUID, body: DubIn, user: CurrentUser, db: DbSession):
+    """Suara penjelasan dalam bahasa pilihan siswa (docs/103). Videonya tetap sama."""
+    return dubbing.get(db, user, svc.playable(db, vid, admin=user.role == UserRole.ADMIN), body.lang, retry=body.retry)
+
+
+@router.get("/{vid}/dub/{digest}")
+def local_dub(vid: uuid.UUID, digest: Annotated[str, Path(pattern="^[0-9a-f]{64}$")], user: CurrentUser, db: DbSession):
+    """Hanya development (storage lokal)."""
+    svc.playable(db, vid, admin=user.role == UserRole.ADMIN)
+    return _file(dubbing.key_of(digest), "audio/mpeg")
 
 
 @router.get("/{vid}/file")

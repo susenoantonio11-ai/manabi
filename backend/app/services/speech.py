@@ -32,6 +32,7 @@ VERSION = "v1"  # naikkan bila cara membuat suara berubah, supaya audio lama tid
 RATE = 44100
 MULTI_VOICE = {"male": "M1", "female": "F1"}
 MULTI_CREDIT = "Supertonic 3"
+PACE = {"vi": 1.3}  # tempo bawaan mesin untuk Vietnam terlalu lambat (9 huruf per detik, bahasa lain 15), diukur 2026-12-24
 MAX_CHARS = 1500
 
 _JA_CH = r"\u3040-\u30ff\u3400-\u9fff々"
@@ -146,7 +147,7 @@ def _tidy(a: np.ndarray) -> np.ndarray:
     return a.astype("float32")
 
 
-def _multi(text: str, lang: str, voice: str) -> bytes:
+def _multi(text: str, lang: str, voice: str, speed: float = 1.0) -> bytes:
     url = get_settings().tts_multi_url
     if not url:
         raise tts.TTSUnavailable("Suara Indonesia dan Inggris di server belum dipasang")
@@ -157,14 +158,24 @@ def _multi(text: str, lang: str, voice: str) -> bytes:
         raise tts.TTSUnavailable("Mesin suara sedang sibuk")
     try:
         r = httpx.post(f"{url.rstrip('/')}/v1/tts", timeout=timeout * 2, json={
-            "text": text, "voice": MULTI_VOICE[voice], "lang": lang, "speed": 1.0, "steps": 10, "response_format": "wav"})
+            "text": text, "voice": MULTI_VOICE[voice], "lang": lang, "speed": round(speed * PACE.get(lang, 1.0), 2), "steps": 10, "response_format": "wav"})
         r.raise_for_status()
         return r.content
     except httpx.HTTPError as e:
         log.warning("speech: Supertonic gagal: %s", e)
-        raise tts.TTSUnavailable("Mesin suara Indonesia/Inggris tidak bisa dihubungi") from e
+        raise tts.TTSUnavailable("Mesin suara server tidak bisa dihubungi") from e
     finally:
         _multi_lock.release()
+
+
+def pieces(text: str, lang: str, voice: str = "male", speed: float = 1.0) -> list[np.ndarray]:
+    """Potongan suara satu ucapan dari mesin suara server, beserta jeda sesudahnya."""
+    out: list[np.ndarray] = []
+    for t, is_ja, gap in parts(text, lang):  # type: ignore[arg-type]
+        a = _tidy(_decode(tts.synthesize(t, voice=voice, speed=speed) if is_ja else _multi(t, lang, voice, speed)))  # type: ignore[arg-type]
+        if len(a):
+            out += [a, np.zeros(int(RATE * gap / speed), dtype="float32")]
+    return out
 
 
 def compose(text: str, lang: Lang, voice: str = "male", retries: int = 3) -> bytes:
@@ -172,11 +183,8 @@ def compose(text: str, lang: Lang, voice: str = "male", retries: int = 3) -> byt
     chunks: list[np.ndarray] = []
     if voice.startswith(clone_voice.PREFIX):
         chunks.append(_tidy(_decode(clone_voice.say(voice.removeprefix(clone_voice.PREFIX), text, lang, retries=retries)[0])))
-    for t, is_ja, gap in parts(text, lang) if not chunks else []:
-        raw = tts.synthesize(t, voice=voice) if is_ja else _multi(t, lang, voice)
-        a = _tidy(_decode(raw))
-        if len(a):
-            chunks += [a, np.zeros(int(RATE * gap), dtype="float32")]
+    else:
+        chunks = pieces(text, lang, voice)
     if not chunks:
         raise ValueError("teks kosong")
     buf = io.BytesIO()
