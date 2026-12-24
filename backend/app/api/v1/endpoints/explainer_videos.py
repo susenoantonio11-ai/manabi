@@ -18,11 +18,12 @@ from app.schemas.explainer import KEY_RE, MaterialIn
 from app.schemas.explainer_video import (
     AvatarsOut, BaseOut, BoardAiIn, BoardMaterialIn, DoneIn, DownloadOut, DraftIn, FailedIn, FixIn, GesturesDoneIn, Lang, MakeIn, MakeMode, PriceOut, ProgressIn, RunIn, ScriptIn, StyleIn, TrackIn, VideoAdminOut, VideoIn, VideoItem, VideoOut, VideoPatch, VideoUrl, VoiceIn, VoicesOut, WriteIn,
 )
+from app.schemas.subtitle import SubtitleIn, SubtitlesOut
 from app.services import board_assistant
 from app.services import board_material as board
 from app.services import board_points
 from app.services import explainer_video as svc
-from app.services import gestures, speech, tts, video_download, video_maker
+from app.services import gestures, speech, subtitles, tts, video_download, video_maker
 from app.services.media_service import VIDEO_MAX_MB
 from app.services.storage import get_storage
 
@@ -42,6 +43,14 @@ def published(user: CurrentUser, db: DbSession, key: Annotated[list[str], Query(
 def video_url(vid: uuid.UUID, user: CurrentUser, db: DbSession):
     """Tautan putar bertanda tangan. Bucket tetap private, hak akses diperiksa di sini."""
     return VideoUrl(url=svc.url(svc.playable(db, vid, admin=user.role == UserRole.ADMIN)), expires_in=svc.URL_TTL)
+
+
+@router.post("/{vid}/subtitles", response_model=SubtitlesOut)
+@limiter.limit("60/minute")
+def video_subtitles(request: Request, vid: uuid.UUID, body: SubtitleIn, user: CurrentUser, db: DbSession):
+    """Subtitle dalam bahasa pilihan siswa (docs/102). Suara dan papan tidak berubah."""
+    x = svc.playable(db, vid, admin=user.role == UserRole.ADMIN)
+    return subtitles.get(db, user, "video", x.id, x.title, [c["text"] for c in x.captions if not c.get("note")], body.lang)
 
 
 @router.get("/{vid}/file")

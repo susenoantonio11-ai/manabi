@@ -14,6 +14,7 @@ import { BookOpenCheck, Languages, Lightbulb, Loader2, Pause, Play, Sparkles, Sq
 import { ApiError, api } from "@/lib/api";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { jaVoices, readSentences, speechSupported, type VoiceGender } from "@/lib/speech";
+import { TRANSLATE_LANGS } from "@/lib/translate-langs";
 import { explanationSchema, readerSchema, type Explanation, type ReaderOut } from "@/lib/study-schemas";
 
 const k = (key: string) => key as I18nKey;
@@ -22,20 +23,6 @@ type Prefs = { furigana: boolean; translate: boolean; gender: VoiceGender; rate:
 // Suara default laki-laki (user 2026-12-21). Preferensi lama tanpa versi 2 ikut pindah ke suara laki-laki sekali.
 const DEFAULT_PREFS: Prefs = { furigana: true, translate: false, gender: "male", rate: 1, voice: null, tLang: null };
 const PREFS_VERSION = 2;
-/** Bahasa terjemahan dan Comprehensive Explanation yang bisa dipilih learner (nama ditulis dalam bahasanya sendiri). */
-export const TRANSLATE_LANGS: { code: string; label: string }[] = [
-  { code: "id", label: "Bahasa Indonesia" },
-  { code: "en", label: "English" },
-  { code: "ja", label: "やさしい日本語" },
-  { code: "zh", label: "简体中文" },
-  { code: "ko", label: "한국어" },
-  { code: "vi", label: "Tiếng Việt" },
-  { code: "th", label: "ภาษาไทย" },
-  { code: "tl", label: "Filipino" },
-  { code: "my", label: "မြန်မာ" },
-  { code: "ne", label: "नेपाली" },
-  { code: "es", label: "Español" },
-];
 
 /** "Eddy (Japanese (Japan))" -> "Eddy", "Microsoft Nanami Online (Natural) - Japanese (Japan)" -> "Nanami Online". */
 function shortName(name: string) {

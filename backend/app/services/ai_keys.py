@@ -48,7 +48,7 @@ _PURPOSE_GROUP = {
     "collect": "learning", "vocab_translate": "learning", "kanji_translate": "learning",
     "reader_translate": "learning", "reader_explain": "learning", "kanji_origin": "learning",
     "explainer": "learning", "board_notes": "learning", "board_points": "learning", "board_assistant": "learning",
-    "lesson_topic": "learning", "video_script": "learning", "script_style": "learning",
+    "lesson_topic": "learning", "video_script": "learning", "script_style": "learning", "subtitle": "learning",
 }
 _models_cache: tuple[float, str, list[str]] | None = None
 # PNG 16x16 merah polos, untuk menguji apakah model di gateway OpenAI-compatible menerima gambar

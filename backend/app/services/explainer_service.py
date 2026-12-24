@@ -604,12 +604,17 @@ def _keys_match(db: Session, x: LessonExplainer) -> bool:
     return True
 
 
-def scene_text(db: Session, eid: uuid.UUID, scene: int, lang: str, *, admin: bool) -> tuple[str, str]:
-    """(ucapan, bahasa) satu adegan, nomor 0 = opening. Opening dan penutup selalu Jepang. Ucapan untuk dibuatkan suara. Naskah yang belum tayang hanya untuk admin."""
+def playable(db: Session, eid: uuid.UUID, *, admin: bool) -> LessonExplainer:
+    """Naskah yang boleh diputar pengguna ini. Yang belum tayang hanya untuk admin."""
     x = _get(db, eid)
     if not admin and (x.status != "approved" or not _keys_match(db, x)):
         raise _err(404, "not_found", "Naskah tidak ditemukan")
-    scenes = framed(x.scenes)
+    return x
+
+
+def scene_text(db: Session, eid: uuid.UUID, scene: int, lang: str, *, admin: bool) -> tuple[str, str]:
+    """(ucapan, bahasa) satu adegan, nomor 0 = opening. Opening dan penutup selalu Jepang. Ucapan untuk dibuatkan suara. Naskah yang belum tayang hanya untuk admin."""
+    scenes = framed(playable(db, eid, admin=admin).scenes)
     s = scenes[scene] if 0 <= scene < len(scenes) else None
     text = s["say"].get(lang) if s else None
     if not text:

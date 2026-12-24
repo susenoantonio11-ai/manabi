@@ -10,7 +10,7 @@
  */
 import { useEffect, useState } from "react";
 import { ExternalLink, Languages, Sprout } from "lucide-react";
-import { TRANSLATE_LANGS } from "@/components/class/slide-reader";
+import { TRANSLATE_LANGS } from "@/lib/translate-langs";
 import { ApiError, api } from "@/lib/api";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { kanjiOriginSchema, originTranslateSchema, type KanjiOrigin as Origin, type KanjiOriginPart } from "@/lib/kanji-library-schemas";

@@ -12,14 +12,17 @@ import { SenseiPresenter } from "@/components/class/sensei-presenter";
 import { ExplainerBoard } from "@/components/class/explainer-board";
 import type { BoardEdit } from "@/components/class/board-stage";
 import { PointsBoard } from "@/components/class/video-board";
+import { SubtitlePicker, subtitleLang } from "@/components/class/subtitle-picker";
 import { VideoFigure } from "@/components/class/video-figure";
 import { activeAt, boardScene, isAsked, videoUrl, type ExplainerVideo } from "@/lib/explainer-videos";
 import { clock } from "@/lib/explainers";
+import { useSubtitles } from "@/lib/use-subtitles";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 
 const k = (key: string) => key as I18nKey;
 const SPEEDS = [0.8, 1, 1.2];
 const RETRIES = 3;
+const onlyJapanese = (text: string) => /[ぁ-ゖァ-ヺ一-鿿々]/.test(text) && !/[A-Za-zÀ-ɏ]{2,}/.test(text);
 
 /** Kendali dari luar untuk editor admin: waktu sekarang dan lompat ke detik tertentu. */
 export type VideoControl = { time: () => number; seek: (t: number) => void; /** Putar satu kalimat saja. */ play: (from: number, to: number) => void; pause: () => void };
@@ -40,8 +43,8 @@ export function ExplainerVideoPlayer({
   sound: Pick<PlayerVoice, "voiceRef" | "onSpeaking" | "interruptRef">;
   /** Pilihan bahasa dan tampilan di atas papan. */
   picks?: ReactNode;
-  prefs?: { speed?: number; cc?: boolean };
-  onPrefs?: (p: { speed?: number; cc?: boolean }) => void;
+  prefs?: { speed?: number; cc?: boolean; sub?: string | null };
+  onPrefs?: (p: { speed?: number; cc?: boolean; sub?: string | null }) => void;
   controlRef?: RefObject<VideoControl | null>;
   full?: boolean;
   onFull?: () => void;
@@ -64,6 +67,7 @@ export function ExplainerVideoPlayer({
   const [mute, setMute] = useState(false);
   const [speed, setSpeed] = useState(SPEEDS.includes(prefs?.speed ?? 1) ? (prefs?.speed ?? 1) : 1);
   const [cc, setCc] = useState(prefs?.cc ?? false); // papan hanya memuat poin: teks ucapan hanya bila diminta
+  const [sub, setSub] = useState(subtitleLang(prefs?.sub));
   const tries = useRef(0);
   /** Posisi yang dipulihkan setelah tautan diperbarui. */
   const resume = useRef<{ at: number; play: boolean } | null>(null);
@@ -163,6 +167,13 @@ export function ExplainerVideoPlayer({
   const progress = started ? Math.min(1, Math.max(0, (time - scene.start) / Math.max(0.5, (until - scene.start) * 0.85))) : 1;
   const spoken = useMemo(() => x.captions.filter((c) => !c.note), [x.captions]);
   const caption = spoken[activeAt(spoken, time)];
+  const subtitles = useSubtitles(`/study/explainers/videos/${x.id}`, cc ? sub : null, useMemo(() => spoken.map((c) => c.text).join("\n"), [spoken]));
+  const translated = cc && sub && caption ? subtitles.line(caption.text) : undefined;
+  const pickSubtitle = (p: { cc: boolean; sub?: string | null }) => {
+    setCc(p.cc);
+    if (p.sub !== undefined) setSub(p.sub);
+    onPrefs?.(p);
+  };
   const live = shown && (started || time > 0);
   const width = x.width ?? 9;
   const height = x.height ?? 16;
@@ -248,10 +259,17 @@ export function ExplainerVideoPlayer({
       {tools}
 
       {cc && spoken.length > 0 && (
-        <p className="exp-cc" lang={x.lang} aria-live="polite" data-testid="explainer-caption">
-          {caption.tokens.length ? <Ruby tokens={caption.tokens} /> : caption.text}
+        <p className="exp-cc" lang={translated && sub ? sub : x.lang} aria-live="polite" data-testid="explainer-caption">
+          {translated && sub !== "ja" && onlyJapanese(caption.text) && (
+            // Kalimat contoh Jepang tetap terbaca di atas artinya
+            <span className="exp-cc-ja" lang="ja">
+              {caption.tokens.length ? <Ruby tokens={caption.tokens} /> : caption.text}
+            </span>
+          )}
+          {translated ? translated.tokens.length ? <Ruby tokens={translated.tokens} /> : translated.text : caption.tokens.length ? <Ruby tokens={caption.tokens} /> : caption.text}
         </p>
       )}
+      {spoken.length > 0 && <SubtitlePicker on={cc} lang={sub} subtitles={subtitles} onPick={pickSubtitle} />}
 
       <div className="exp-bar">
         <button type="button" onClick={() => seek(time - scene.start > 2 || index === 0 ? scene.start : x.scenes[index - 1].start)} aria-label={t(k("explainer.prev"))} data-testid="explainer-prev">
@@ -301,10 +319,7 @@ export function ExplainerVideoPlayer({
         </button>
         <button
           type="button"
-          onClick={() => {
-            setCc(!cc);
-            onPrefs?.({ cc: !cc });
-          }}
+          onClick={() => pickSubtitle({ cc: !cc })}
           aria-pressed={cc}
           aria-label={t(k("explainer.captions"))}
         >

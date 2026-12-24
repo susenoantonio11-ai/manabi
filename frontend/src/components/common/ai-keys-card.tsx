@@ -75,6 +75,7 @@ const PURPOSE: Record<string, string> = {
   board_notes: "Smart Classroom: mencocokkan berkas materi dengan ucapan video",
   board_points: "Smart Classroom: memilih poin papan dari ucapan video",
   board_assistant: "Smart Classroom: AI assistant for smartboard",
+  subtitle: "Smart Classroom: terjemahan subtitle video Sensei",
   explainer: "Smart Classroom: naskah video pembahasan",
   video_script: "Smart Classroom: naskah video Sensei otomatis",
 };
