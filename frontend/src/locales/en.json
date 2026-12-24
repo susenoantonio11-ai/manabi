@@ -5479,7 +5479,7 @@
       "retry": "Process again",
       "retryDone": "The video is being processed again.",
       "approveDone": "Video approved and live in the Explainer tab of Smart Classroom.",
-      "approveSaves": "The preview above is not saved yet. This button saves it and makes it live for students.",
+      "approveSaves": "The preview above is not saved yet. The approve button saves it and makes it live for students.",
       "approveBlocked": "It cannot go live yet. Fix the errors listed above first.",
       "rejectDone": "The video is not shown to students.",
       "saveDone": "Changes saved. Students see them once the video is approved.",
