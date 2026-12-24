@@ -640,7 +640,9 @@
     "loginRegister": "Masuk / Daftar",
     "toHome": "Ke Beranda",
     "notifExam": "JLPT: {n} hari lagi menuju ujian",
-    "notifExamSub": "Pengingat {n} hari. Buka JLPT Hub."
+    "notifExamSub": "Pengingat {n} hari. Buka JLPT Hub.",
+    "updateReady": "Versi baru MANABI sudah tersedia.",
+    "updateReload": "Muat ulang"
   },
   "dash": {
     "loadFail": "Gagal memuat dashboard",
@@ -5808,7 +5810,15 @@
         "styleWaiting": "Gaya {s} dipasang otomatis saat Anda membuat contoh atau suara. Untuk memeriksa tagnya dulu, tekan Pakai gaya ini.",
         "previewNote": "Contoh bawaan dari HeyGen, tidak mengikuti gaya yang Anda pilih.",
         "voiceStale": "Gaya atau naskahnya sudah berubah, jadi suara lama tidak dipakai lagi. Buat suaranya lagi supaya nada barunya terdengar.",
-        "sampleOld": "Contoh ini dibuat sebelum gaya atau naskahnya diganti. Buat contoh lagi untuk mendengar nada yang baru."
+        "sampleOld": "Contoh ini dibuat sebelum gaya atau naskahnya diganti. Buat contoh lagi untuk mendengar nada yang baru.",
+        "likeTitle": "Samakan dengan video HeyGen saya",
+        "likeHint": "Nada dan gestur mengikuti video HeyGen Anda yang sudah ada. Saldo HeyGen tidak terpakai.",
+        "likeStyle": "Pasang gayanya",
+        "likeWrite": "Tulis ulang naskahnya juga",
+        "likeSure": "Ya, ganti naskah ini",
+        "likeWarn": "AI menulis cerita baru dari materinya, lalu memasang gayanya. Naskah yang sekarang diganti.",
+        "likeDone": "Naskah baru sudah ditulis dengan gaya video HeyGen Anda.",
+        "nothing": "Naskah ini belum punya nada dan gestur. Pilih salah satu gaya di atas."
       },
       "assistant": {
         "title": "AI assistant for smartboard",

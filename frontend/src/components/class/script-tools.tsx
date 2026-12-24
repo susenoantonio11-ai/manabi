@@ -99,7 +99,7 @@ export const stylePending = (s: ScriptStyle, saved: ScriptStyle | null) => {
 };
 
 /** Gaya bicara seluruh naskah. AI hanya memilih tag, kalimatnya tidak berubah. */
-export function StylePanel({ value: s, pending, busy, blocked, onChange, onApply, mx }: { value: ScriptStyle; /** Dipilih, tetapi belum dipasang di naskah. */ pending: boolean; busy: string | null; blocked: boolean; onChange: (s: ScriptStyle) => void; onApply: (s: ScriptStyle) => void; mx: Tx }) {
+export function StylePanel({ value: s, plain, pending, busy, blocked, onChange, onApply, mx }: { value: ScriptStyle; /** Naskahnya belum bertag nada atau gestur sama sekali. */ plain: boolean; /** Dipilih, tetapi belum dipasang di naskah. */ pending: boolean; busy: string | null; blocked: boolean; onChange: (s: ScriptStyle) => void; onApply: (s: ScriptStyle) => void; mx: Tx }) {
   const patch = (p: Partial<ScriptStyle>) => onChange({ ...s, ...p });
   const pair = <V extends string | boolean>(label: string, value: V, items: [V, string][], set: (v: V) => void, id: string) => (
     <div className="sct-row" role="group" aria-label={label}>
@@ -114,6 +114,10 @@ export function StylePanel({ value: s, pending, busy, blocked, onChange, onApply
     </div>
   );
   const missing = s.style === "custom" && !s.custom.trim();
+  /** Tanpa gaya di naskah tanpa tag: tidak ada yang berubah, jadi tombolnya dimatikan dengan alasannya. */
+  const nothing = s.style === "none" && plain;
+  // Kekuatan dan gestur hanya ada artinya bersama gaya
+  const styled = s.style === "none" ? ({ style: "mine" } as const) : {};
   return (
     <section className="exm-step" aria-labelledby="sct-style" data-testid="sct-style">
       <h5 id="sct-style">{mx("styleTitle")}</h5>
@@ -125,12 +129,12 @@ export function StylePanel({ value: s, pending, busy, blocked, onChange, onApply
         ))}
       </div>
       {s.style === "custom" && <textarea className="sct-custom" rows={2} maxLength={400} value={s.custom} placeholder={mx("customPlaceholder")} aria-label={mx("styles.custom")} onChange={(e) => patch({ custom: e.target.value })} data-testid="sct-custom" />}
-      {pair(mx("intensity"), s.intensity, [["subtle", mx("subtle")], ["strong", mx("strong")]], (intensity) => patch({ intensity }), "intensity")}
-      {pair(mx("gesture"), s.gestures, [[false, mx("without")], [true, mx("with")]], (gestures) => patch({ gestures }), "gestures")}
-      <p className="mam-hint">{missing ? mx("customNeed") : blocked ? mx("needText") : mx(s.style === "none" ? "noneHint" : "styleHint")}</p>
+      {pair(mx("intensity"), s.intensity, [["subtle", mx("subtle")], ["strong", mx("strong")]], (intensity) => patch({ ...styled, intensity }), "intensity")}
+      {pair(mx("gesture"), s.gestures, [[false, mx("without")], [true, mx("with")]], (gestures) => patch({ ...styled, gestures }), "gestures")}
+      <p className={`mam-hint${nothing ? " is-warn" : ""}`}>{nothing ? mx("nothing") : missing ? mx("customNeed") : blocked ? mx("needText") : mx(s.style === "none" ? "noneHint" : "styleHint")}</p>
       {pending && !missing && !blocked && <p className="mam-hint is-warn" role="status" data-testid="sct-waiting">{mx("styleWaiting", { s: mx(`styles.${s.style}`) })}</p>}
       <div className="exs-actions">
-        <button type="button" className="dk-btn" disabled={!!busy || missing || blocked} onClick={() => onApply(s)} data-testid="sct-apply">
+        <button type="button" className="dk-btn" disabled={!!busy || missing || blocked || nothing} onClick={() => onApply(s)} data-testid="sct-apply">
           {busy === "style" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Sparkles className="size-4" aria-hidden />} {mx(busy === "style" ? "styling" : "apply")}
         </button>
       </div>

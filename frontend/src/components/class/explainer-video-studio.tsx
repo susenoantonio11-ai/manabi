@@ -158,6 +158,12 @@ export function ExplainerVideoStudio({ ensure, picker, onMaterial, onFilled, tx 
       await refresh();
       return null;
     });
+  /** AI menulis naskahnya, lalu langsung memasang gaya video HeyGen lama supaya nada dan gesturnya terlihat. */
+  const compose = async (id: string, ask: string, over: boolean) => {
+    setCurrent(await api(`/admin/explainer-videos/${id}/write`, explainerVideoAdminSchema, { method: "POST", body: { request: ask, seconds, replace: over } }));
+    // Gaya yang gagal dipasang tetap terpilih di panel, dan dipasang lagi saat contoh atau suara dibuat
+    await dress(id, MY_STYLE).then(setCurrent).catch(ignore);
+  };
   /** AI menulis naskah dari materi dan berkas yang dilampirkan. */
   const writeAuto = () =>
     run("write", async () => {
@@ -187,7 +193,7 @@ export function ExplainerVideoStudio({ ensure, picker, onMaterial, onFilled, tx 
         return { tone: "error", text: d.board.error ?? tx("failed") };
       }
       try {
-        setCurrent(await api(`/admin/explainer-videos/${d.id}/write`, explainerVideoAdminSchema, { method: "POST", body: { request: request.trim(), seconds, replace: replace === d.id } }));
+        await compose(d.id, request.trim(), replace === d.id);
       } catch (e) {
         if (e instanceof ApiError && e.code === "script_exists") setReplace(d.id);
         throw e;
@@ -206,6 +212,12 @@ export function ExplainerVideoStudio({ ensure, picker, onMaterial, onFilled, tx 
       await put(current.id, d);
       setCurrent(await dress(current.id, style));
       return { tone: "ok", text: vx(style.style === "none" ? "make.untagged" : "make.styled") };
+    });
+  const rewrite = () =>
+    run("rewrite", async () => {
+      if (!current) return null;
+      await compose(current.id, "", true);
+      return { tone: "ok", text: vx("make.likeDone") };
     });
   const ownVoice = (sound: Blob) =>
     run("own", async () => {
@@ -513,7 +525,7 @@ export function ExplainerVideoStudio({ ensure, picker, onMaterial, onFilled, tx 
           <p>{notice.text}</p>
         </div>
       )}
-      {current?.status === "draft" && <ScriptEditor key={`${current.id}-${JSON.stringify(current.script)}`} x={current} tx={tx} vx={vx} busy={busy} onSave={saveScript} onDelete={remove} choice={choice} onChoice={(c) => setChoice((y) => ({ ...y, ...c }))} onVoice={makeVoice} onSample={makeSample} onOwn={ownVoice} onStyle={applyStyle} onMake={makeVideo} />}
+      {current?.status === "draft" && <ScriptEditor key={`${current.id}-${JSON.stringify(current.script)}`} x={current} tx={tx} vx={vx} busy={busy} onSave={saveScript} onDelete={remove} choice={choice} onChoice={(c) => setChoice((y) => ({ ...y, ...c }))} onVoice={makeVoice} onSample={makeSample} onOwn={ownVoice} onStyle={applyStyle} onRewrite={() => void rewrite()} onMake={makeVideo} />}
       {current && current.status !== "draft" && <VideoReview key={current.id} x={current} tx={tx} vx={vx} busy={busy} pct={pct} onBoard={addMaterial} onAssistant={(request) => void assistant(request)} onBoardSync={() => void board("POST")} onBoardRemove={() => void board("DELETE")} onAct={act} onSave={save} onFix={fix} onClosing={closing} onDelete={remove} filling={waiting !== null && waited !== waiting} onFill={fillMaterial} onMaterial={() => onMaterial(current.key, Number(current.source.level?.match(/[1-5]/)?.[0] ?? 5), current.material_program)} />}
     </>
   );
@@ -576,7 +588,7 @@ function PartFields<P extends Omit<ScriptPart, "text">>({ part: p, n, source, tx
 const withTags = (script: ScriptPart[]): ScriptPart[] => script.map((p) => ({ ...p, text: p.rich ?? p.text, rich: undefined }));
 
 /** Satu naskah per bagian. Teks ini dibacakan avatar di HeyGen dan ditulis di papan, jadi keduanya selalu sama. */
-function ScriptEditor({ x, tx, vx, busy, onSave, onDelete, choice, onChoice, onVoice, onSample, onOwn, onStyle, onMake }: { x: ExplainerVideoAdmin; tx: Tx; vx: Tx; busy: string | null; onSave: (d: ScriptDraft, copy: boolean) => void; onDelete: () => void; choice: MakeChoice; onChoice: (c: Partial<MakeChoice>) => void; onVoice: (d: ScriptDraft, voice: string | null, style: ScriptStyle | null) => void; onSample: (d: ScriptDraft, voice: string, style: ScriptStyle | null) => void; onOwn: (sound: Blob) => void; onStyle: (d: ScriptDraft, s: ScriptStyle) => void; onMake: (d: ScriptDraft | null, body: MakeBody) => void }) {
+function ScriptEditor({ x, tx, vx, busy, onSave, onDelete, choice, onChoice, onVoice, onSample, onOwn, onStyle, onRewrite, onMake }: { x: ExplainerVideoAdmin; tx: Tx; vx: Tx; busy: string | null; onSave: (d: ScriptDraft, copy: boolean) => void; onDelete: () => void; choice: MakeChoice; onChoice: (c: Partial<MakeChoice>) => void; onVoice: (d: ScriptDraft, voice: string | null, style: ScriptStyle | null) => void; onSample: (d: ScriptDraft, voice: string, style: ScriptStyle | null) => void; onOwn: (sound: Blob) => void; onStyle: (d: ScriptDraft, s: ScriptStyle) => void; onRewrite: () => void; onMake: (d: ScriptDraft | null, body: MakeBody) => void }) {
   /** text di sini memuat tag. Kalimat tanpa tag untuk papan dihitung saat disimpan. */
   const [parts, setParts] = useState<ScriptPart[]>(() => withTags(x.script));
   const [says, setSays] = useState<SayAs[]>(x.maker?.says ?? []);
@@ -584,6 +596,7 @@ function ScriptEditor({ x, tx, vx, busy, onSave, onDelete, choice, onChoice, onV
   const [showTags, setShowTags] = useState(true);
   const mx: Tx = (key, vars) => vx(`make.${key}`, vars);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmWrite, setConfirmWrite] = useState(false);
   const patch = (i: number, p: Partial<ScriptPart>) => setParts((s) => s.map((y, j) => (j === i ? { ...y, ...p } : y)));
   const insert = (i: number) => setParts((s) => [...s.slice(0, i), { kind: "points", ref: null, focus_option: null, order: [], text: "" }, ...s.slice(i)]);
   const empty = parts.filter((p) => !plainText(p.text)).length;
@@ -614,6 +627,21 @@ function ScriptEditor({ x, tx, vx, busy, onSave, onDelete, choice, onChoice, onV
         <p className="mam-hint" data-testid="exm-board">
           {vx("board.title")}: {x.board.filename}, {vx(`board.status.${x.board.status}`)}. {x.board.status === "ready" ? vx("board.waitVideo") : x.board.error}
         </p>
+      )}
+      {x.maker?.style?.style !== "mine" && (
+        <div className="exv-like" data-testid="exv-like">
+          <h4>{mx("likeTitle")}</h4>
+          <p className="mam-hint">{mx("likeHint")}</p>
+          <div className="exs-actions">
+            <button type="button" className="dk-btn" onClick={() => onStyle(draft, MY_STYLE)} disabled={!!busy || empty > 0} data-testid="exv-like-style">
+              {busy === "style" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Sparkles className="size-4" aria-hidden />} {mx(busy === "style" ? "styling" : "likeStyle")}
+            </button>
+            <button type="button" className="mam-btn" onClick={() => (confirmWrite ? onRewrite() : setConfirmWrite(true))} disabled={!!busy} data-testid="exv-like-write">
+              {busy === "rewrite" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <PenLine className="size-4" aria-hidden />} {mx(busy === "rewrite" ? "writing" : confirmWrite ? "likeSure" : "likeWrite")}
+            </button>
+          </div>
+          {confirmWrite && !busy && <p className="mam-hint is-warn" role="status">{mx("likeWarn")}</p>}
+        </div>
       )}
       <div className="sct-editor">
       <div className="sct-paper">
@@ -646,7 +674,7 @@ function ScriptEditor({ x, tx, vx, busy, onSave, onDelete, choice, onChoice, onV
       {empty > 0 && <p className="mam-hint exv-gap">{vx("emptyParts", { n: empty })}</p>}
       </div>
       <div className="sct-side">
-        <StylePanel value={style} pending={pending} onChange={setStyle} busy={busy} blocked={empty > 0} onApply={(s) => onStyle(draft, s)} mx={mx} />
+        <StylePanel value={style} plain={!tagged("tone") && !tagged("gesture")} pending={pending} onChange={setStyle} busy={busy} blocked={empty > 0} onApply={(s) => onStyle(draft, s)} mx={mx} />
         <SayList says={says} script={draft.parts.map((p) => p.text).join("\n")} onChange={setSays} mx={mx} />
       </div>
       </div>

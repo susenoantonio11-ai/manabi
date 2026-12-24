@@ -9,7 +9,11 @@ if (process.env.VERCEL && !process.env.API_ORIGIN) {
 }
 const API_ORIGIN = (process.env.API_ORIGIN ?? "http://localhost:8000").replace(/\/$/, "");
 
+// Penanda versi build ini, dibekukan ke kode browser dan /build.json (docs/93). Disimpan di env supaya semua proses build memakai nilai yang sama.
+process.env.MANABI_BUILD_STAMP ??= String(Date.now());
+
 const nextConfig: NextConfig = {
+  env: { BUILD_STAMP: process.env.MANABI_BUILD_STAMP },
   cacheComponents: true,
   partialPrefetching: true,
   output: "standalone",
