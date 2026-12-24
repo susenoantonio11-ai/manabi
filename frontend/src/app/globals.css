@@ -1258,7 +1258,7 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgb(230 0 18
   -webkit-mask: url("/brand/manabi-wordmark.svg") center / 100% 100% no-repeat;
   mask: url("/brand/manabi-wordmark.svg") center / 100% 100% no-repeat;
 }
-.manabi-logo-tagline {
+.manabi-logo .manabi-logo-tagline {
   display: flex;
   align-items: center;
   gap: calc(var(--mnb-mark) * 0.05);
@@ -1270,6 +1270,14 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgb(230 0 18
 }
 .manabi-logo-tagline::before,
 .manabi-logo-tagline::after { content: ""; flex: 1 0 calc(var(--mnb-mark) * 0.08); height: max(1.5px, calc(var(--mnb-mark) * 0.026)); background: var(--mnb-brand-red); }
+/* :lang(ja) global memberi jarak baris 1.9 pada setiap anak, di logo jaraknya ikut tagline */
+.manabi-logo .manabi-logo-tagline span { line-height: inherit; }
+/* Ponsel: tagline tetap terlihat (user 2026-12-25), dipecah dua baris sama panjang supaya cukup besar untuk dibaca. */
+@media (max-width: 640px) {
+  .manabi-logo-copy { gap: calc(var(--mnb-mark) * 0.07); }
+  .manabi-logo .manabi-logo-tagline { font-size: max(0.625rem, calc(var(--mnb-mark) * 0.25)); line-height: 1.2; }
+  .manabi-logo-tagline-text > span { display: block; }
+}
 
 .manabi-sidebar-nav {
   display: flex;

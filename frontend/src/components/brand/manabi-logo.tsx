@@ -11,7 +11,9 @@ import { cn } from "@/lib/utils";
  * Lockup lengkap satu berkas: public/brand/manabi-primary-logo.svg. Ukuran hanya dari --mnb-mark (globals.css).
  */
 export const MANABI_MARK_SRC = "/brand/manabi-daun.svg";
-export const MANABI_TAGLINE = "日本語のその先へ、もっと広い世界へ。";
+/** Dua bagian tagline: satu baris di layar lebar, dua baris di ponsel supaya terbaca (user 2026-12-25). */
+const TAGLINE_LINES = ["日本語のその先へ、", "もっと広い世界へ。"] as const;
+export const MANABI_TAGLINE = TAGLINE_LINES.join("");
 
 type LogoSize = "sm" | "md" | "lg";
 
@@ -56,7 +58,11 @@ export function ManabiLogo({
         <span className="manabi-logo-name" />
         {tagline && (
           <span className="manabi-logo-tagline" lang="ja" data-testid={`${testId}-tagline`}>
-            {MANABI_TAGLINE}
+            <span className="manabi-logo-tagline-text">
+              {TAGLINE_LINES.map((line) => (
+                <span key={line}>{line}</span>
+              ))}
+            </span>
           </span>
         )}
       </span>
