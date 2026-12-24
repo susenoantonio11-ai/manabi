@@ -1,0 +1,25 @@
+# Beranda baru "/" (docs/107)
+
+Desain disetujui user 2026-12-25 01:24 WIB, menggantikan isi beranda di docs/56. Kanvas desain: "Desain beranda MANABI". Header, akun, dan pilihan warna dasar dari docs/56 tetap.
+
+## Isi
+Beranda = hari pertama di kelas. Pengunjung langsung mencoba lima jam pelajaran tanpa daftar ("Masuk kelas dulu, daftar belakangan.").
+
+| Bagian | Isi |
+|---|---|
+| Layar pertama | Judul, pemandangan Fuji dengan momiji di kanan, jadwal lima kanji 聞書覚読試. Setelah login tampil sapaan Jepang dan tombol ke program |
+| 1 Smart Classroom | Video ないでください, papan menulis poin pada detik saat diucapkan, subtitle tiga bahasa. Sensei tidak tampil di papan sebelum diputar |
+| 2 Kanji | Goresan 行 bergerak sendiri dan asal-usulnya |
+| 3 Kotoba | Kartu sepuluh kata yang berbalik sendiri, siswa bisa mengambil alih |
+| 4 Berita | Dua kalimat Wikinews dengan hiragana, arti, dan suara |
+| 5 Smart Exam Room | Video kompilasi dengan lima bagian |
+| Kartu hadir | Cap untuk tiap pelajaran yang dicoba, hanya selama halaman terbuka |
+| Program, filosofi, bagian bawah | Poster gambar sendiri, tagline, tautan. Halaman yang belum ada ditulis "Segera" |
+
+## Aturan
+- Tanpa foto atau gambar AI di kartu program, tanpa testimoni, angka siswa, atau cerita pendiri karangan. Cerita dan foto pendiri dipasang setelah user mengirimnya.
+- Teks di `home-text.ts` (ID, EN, JA), isi pelajaran di `home-data.ts`, gaya di `home.css`.
+- Video lewat Kelola Video: `home-classroom` dan `home-exam`. Video pengganti tampil tanpa papan, subtitle, dan daftar bagian bawaan, karena detiknya tidak cocok.
+- Sumber dan lisensi isi pihak lain ada di `/sources` (terbuka untuk tamu) dan `frontend/public/home/NOTICE.md`. Isi baru dari luar wajib ditambahkan di keduanya.
+
+Tes: `e2e/home.mjs`.

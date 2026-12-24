@@ -295,7 +295,7 @@ export function ProgramSelection() {
             <div>
               <h2 id="pg-help-title">{T.helpTitle}</h2>
               <p>{T.helpBody}</p>
-              <Link href="/#pendamping" className="pg-btn pg-btn-outline">
+              <Link href="/#jam1" className="pg-btn pg-btn-outline">
                 {T.helpCta}
               </Link>
             </div>

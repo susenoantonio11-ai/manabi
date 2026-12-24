@@ -7,7 +7,7 @@ export type NavLink = { href: string; key: LinkKey };
 export type NavItem = { key: NavKey; href?: string; children?: NavLink[] };
 
 /** Menu landing page (mockup user): Beranda, Program ▾, Simulasi Ujian, Fitur ▾, Tsunagu. Semua tautan ke route asli. Header ini juga dipakai di SEMUA halaman aplikasi (app-shell, user 2026-12-21), jadi
- * tautan memakai path absolut ("/#simulasi", bukan "#simulasi"). */
+ * tautan memakai path absolut ("/#filosofi", bukan "#filosofi"). */
 export const LANDING_MENU: NavItem[] = [
   { key: "home", href: "/" },
   {
@@ -35,7 +35,7 @@ export const LANDING_MENU: NavItem[] = [
       { href: "/media", key: "mediaLib" },
     ],
   },
-  { key: "community", href: "/#testimoni" },
+  { key: "community", href: "/#filosofi" },
 ];
 
 /** Semua tujuan untuk pencarian header, termasuk Exam Simulation yang tidak punya submenu. */
