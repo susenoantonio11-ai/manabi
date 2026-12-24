@@ -58,6 +58,19 @@ const assistantSchema = z.object({
   undo: z.boolean(),
 });
 export type BoardAssistant = z.infer<typeof assistantSchema>;
+/** Naskah asli yang dibacakan di video, sumber subtitle dan sulih suara (docs/104). */
+const spokenSchema = z.object({
+  /** null = teksnya masih hasil dengar mesin. */
+  origin: z.enum(["manabi", "heygen", "paste", "parent"]).nullable(),
+  exact: z.boolean(),
+  title: z.string(),
+  score: z.number().nullable(),
+  /** Teks yang benar menunggu dipasang. */
+  waiting: z.boolean(),
+  changed: z.array(z.object({ start: z.number(), before: z.string(), after: z.string() })),
+  lines: z.array(z.object({ lang: z.string(), text: z.string() })),
+});
+export type SpokenScript = z.infer<typeof spokenSchema>;
 export type BoardMaterial = z.infer<typeof boardSchema>;
 export type BoardLine = BoardMaterial["lines"][number];
 export const explainerVideoSchema = z.object({
@@ -148,6 +161,7 @@ export const explainerVideoAdminSchema = explainerVideoSchema.extend({
   gestures: gesturesSchema.nullable(),
   board: boardSchema.nullable(),
   assistant: assistantSchema.nullable(),
+  spoken: spokenSchema,
   status,
   filename: z.string(),
   size_bytes: z.number(),
@@ -175,7 +189,7 @@ export const explainerVideoAdminSchema = explainerVideoSchema.extend({
   created_at: z.string(),
 });
 export const explainerVideoItemsSchema = z.array(
-  z.object({ id: z.string(), key: z.string(), kind: z.string(), title: z.string(), level: z.string().nullish(), lang, status, progress: z.number(), maker: z.enum(MAKING).nullable(), fixed: z.number(), repair: z.boolean().default(false), created_at: z.string() }),
+  z.object({ id: z.string(), key: z.string(), kind: z.string(), title: z.string(), level: z.string().nullish(), lang, status, progress: z.number(), maker: z.enum(MAKING).nullable(), fixed: z.number(), repair: z.boolean().default(false), spoken: z.enum(["exact", "fix"]).nullish(), created_at: z.string() }),
 );
 /** Satu kalimat yang diperbaiki tanpa render ulang (docs/70). */
 export type VideoFix = { line: number; action: "voice" | "cut"; text: string; speak: string; start: number; end: number; exact: boolean };

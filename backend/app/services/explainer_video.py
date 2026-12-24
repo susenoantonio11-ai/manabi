@@ -18,7 +18,7 @@ from app.models import ExplainerVideo, LessonExplainer, User
 from app.models.enums import MediaKind, VerificationStatus
 from app.schemas.explainer import Issue, MaterialIn
 from app.schemas.explainer_video import DoneIn, FixIn, Match, ScriptIn, VideoAdminOut, VideoItem, VideoOut, VideoPatch
-from app.services import audit, board_assistant, board_material, board_points, gestures, lesson_pattern, media_service, script_marks, speech, tts, video_board, video_download, video_maker
+from app.services import audit, board_assistant, board_material, board_points, gestures, lesson_pattern, media_service, script_marks, speech, spoken_script, tts, video_board, video_download, video_maker
 from app.services.explainer_frame import CLOSING, FIXED, fixed, framed
 from app.services.explainer_service import AI_WRITTEN, MAX_SECONDS, _clean, _err, _hash, _keys_match, _stale, _tok, build_source
 from app.services.storage import StorageError, get_storage, media_prefix, safe_name
@@ -504,10 +504,11 @@ def finish(db: Session, x: ExplainerVideo, body: DoneIn) -> None:
     x.video_key, x.width, x.height, x.duration, x.keyed = key, body.width, body.height, body.duration, bool(body.keyed)
     if x.script and not any("ようこそ" in s["text"] for s in segments):  # rekaman dengan salam lama tetap memakai teks lamanya
         x.script = _greeted(x.script)
-    scenes, captions, used = video_board.build(x.source, segments, scripts_for(db, x), x.lang)
+    scenes, captions, used = video_board.build(x.source, segments, scripts_for(db, x), x.lang, spoken_script.made(x))
     x.script = used or x.script
     x.scenes, x.captions, x.heard = scenes, _captions(captions, x), segments
     x.status, x.progress, x.error = "review", 100, None
+    spoken_script.fresh(x)
     x.points = None  # settle() memilih poinnya setelah materi dibaca
     board_material.apply(db, x, fresh=True)
     board_assistant.again(x)
@@ -622,8 +623,11 @@ def check(x: ExplainerVideo, match: list[Match] | None = None) -> list[Issue]:
     if all(c.get("note") for c in x.captions):
         add("error", None, "Teks ucapan kosong, jadi papan tidak bisa menampilkan penjelasan yang diucapkan avatar")
         return out
+    # Kalimat dari naskah asli sudah pasti benar: hasil dengar yang berbeda berarti mesinnya yang salah dengar (docs/104)
+    known = {video_board.norm(t) for t in x.spoken["lines"]} if spoken_script.sure(x) else set()
+    unsure = {video_board.part_of(x.scenes, c) for c in x.captions if not c.get("note") and video_board.norm(c["text"]) not in known}
     for n, (sc, m) in enumerate(zip(x.scenes, match, strict=True), 1):
-        if m.score is not None and m.score < MIN_MATCH and not sc.get("checked"):
+        if n - 1 in unsure and m.score is not None and m.score < MIN_MATCH and not sc.get("checked"):
             add("error", n, f"Teks papan baru {m.score}% cocok dengan ucapan avatar. Pakai ucapan video, perbaiki teksnya, atau centang sudah didengarkan bila memang sama.")
     said = "".join(video_board.norm(c["text"], x.lang) for c in x.captions)
     for p in [] if x.fixes else x.script:  # versi perbaikan memang sengaja berbeda dari naskah awal
@@ -663,7 +667,7 @@ def admin_out(db: Session, user: User, x: ExplainerVideo) -> VideoAdminOut:
     ready = x.status in ("review", "approved", "rejected")
     match = compare(x) if ready else []
     g = lesson_pattern.draft_of(db, x.target_key)
-    return VideoAdminOut(board=board_material.out(x), assistant=board_assistant.out(x), maker=video_maker.out(x), gestures=gestures.out(x), material=None if g is None else "auto" if g.meaning_id else "empty", material_program="jft" if g is not None and g.in_jft else "jlpt",
+    return VideoAdminOut(board=board_material.out(x), assistant=board_assistant.out(x), spoken=spoken_script.out(x), maker=video_maker.out(x), gestures=gestures.out(x), material=None if g is None else "auto" if g.meaning_id else "empty", material_program="jft" if g is not None and g.in_jft else "jlpt",
                          **_out(x).model_dump(), status=x.status, filename=x.filename, size_bytes=x.size_bytes, progress=x.progress, ahead=ahead(db, x), error=x.error,
                          issues=check(x, match) if ready else [], script=_greeted(x.script) if x.status == "draft" else x.script, heard=x.heard, match=match,
                          stale=ready and _stale(db, user, x), refreshing=x.redo_at is not None, download=video_download.source(x) is not None, download_board=video_download.has_board(x), version=x.run, parent_id=x.parent_id, fixes=x.fixes, created_at=x.created_at)
@@ -676,7 +680,7 @@ def list_admin(db: Session, key: str | None) -> list[VideoItem]:
         ensure(db, x)
         board_material.ensure(db, x)
     refresh_old(db)
-    return [VideoItem(id=x.id, key=x.target_key, kind=x.source.get("kind") or "", title=x.title, level=x.source.get("level"), lang=x.lang, status=x.status, progress=x.progress, maker=video_maker.state(x) if video_maker.active(x) else None, fixed=len(x.fixes), repair=video_maker.repaired(x), created_at=x.created_at) for x in rows]
+    return [VideoItem(id=x.id, key=x.target_key, kind=x.source.get("kind") or "", title=x.title, level=x.source.get("level"), lang=x.lang, status=x.status, progress=x.progress, maker=video_maker.state(x) if video_maker.active(x) else None, fixed=len(x.fixes), repair=video_maker.repaired(x), spoken="fix" if (x.spoken or {}).get("proposal") else "exact" if spoken_script.sure(x) else None, created_at=x.created_at) for x in rows]
 
 
 def _validate(db: Session, x: ExplainerVideo) -> None:

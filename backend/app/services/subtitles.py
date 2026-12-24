@@ -23,6 +23,7 @@ CHUNK = 30
 # Huruf ini memakan token jauh lebih banyak, jadi jawaban 30 kalimat terpotong di layanan AI
 SMALL = {"my": 8, "km": 8, "ne": 12, "th": 15}
 CONTEXT = 4
+EXACT = "Teks video ini adalah naskah asli yang dibacakan, jadi tidak ada salah dengar. Terjemahkan persis isinya.\n"
 _LATIN = re.compile(r"[A-Za-zÀ-ɏ]{2,}")
 
 
@@ -44,33 +45,33 @@ def _save(db: Session, owner: dict, lang: str, lines: dict) -> None:
     db.commit()
 
 
-def _translate(db: Session, user: User, title: str, texts: list[str], todo: list[str], lang: str) -> dict:
+def _translate(db: Session, user: User, title: str, texts: list[str], todo: list[str], lang: str, sure: bool) -> dict:
     size = min(len(todo), SMALL.get(lang, CHUNK))
     while True:
         try:
-            return _ask(db, user, title, texts, todo[:size], lang)
+            return _ask(db, user, title, texts, todo[:size], lang, sure)
         except HTTPException as e:
             if getattr(e, "ai_code", None) != "ai_too_long" or size <= 2:
                 raise
             size //= 2
 
 
-def _ask(db: Session, user: User, title: str, texts: list[str], part: list[str], lang: str) -> dict:
+def _ask(db: Session, user: User, title: str, texts: list[str], part: list[str], lang: str, sure: bool) -> dict:
     at = texts.index(part[0])
     before = "\n".join(texts[max(0, at - CONTEXT):at])
     end = texts.index(part[-1]) + 1
     after = "\n".join(texts[end:end + CONTEXT])
     body = "\n".join(f"{i}. {t}" for i, t in enumerate(part, 1))
     res, _ = _call(db, user, system=SUBTITLE_SYSTEM, schema=Subtitles, prompt_version=SUBTITLE_PROMPT_VERSION, purpose="subtitle",
-                   content=f"Bahasa target: {LANG_NAME[lang]}\nJudul pelajaran: {title}\n<before>\n{before}\n</before>\n<after>\n{after}\n</after>\n<lines>\n{body}\n</lines>")
+                   content=f"Bahasa target: {LANG_NAME[lang]}\nJudul pelajaran: {title}\n{EXACT if sure else ""}<before>\n{before}\n</before>\n<after>\n{after}\n</after>\n<lines>\n{body}\n</lines>")
     got = {x.n: x.text.strip() for x in res.lines}
     if sum(bool(got.get(i)) for i in range(1, len(part) + 1)) < len(part) * 0.8:
         raise _err(502, "ai_bad_response", "Terjemahan subtitle tidak lengkap. Coba lagi.")
     return {t: got.get(i, "") for i, t in enumerate(part, 1)}  # kosong = pemutar menampilkan ucapan aslinya
 
 
-def get(db: Session, user: User, kind: Literal["video", "script"], owner_id: uuid.UUID, title: str, texts: list[str], lang: str) -> SubtitlesOut:
-    """state making = belum semua kalimat, minta lagi."""
+def get(db: Session, user: User, kind: Literal["video", "script"], owner_id: uuid.UUID, title: str, texts: list[str], lang: str, sure: bool = False) -> SubtitlesOut:
+    """sure = teksnya naskah asli yang dibacakan (docs/104), bukan hasil dengar mesin. state making = belum semua kalimat, minta lagi."""
     owner = {f"{kind}_id": owner_id}
     texts = list(dict.fromkeys(t for t in texts if t.strip() and not (lang == "ja" and _only_japanese(t))))
     done = _find(db, owner, lang)
@@ -79,7 +80,7 @@ def get(db: Session, user: User, kind: Literal["video", "script"], owner_id: uui
         if db.scalar(select(sa.func.pg_try_advisory_xact_lock(sa.func.hashtextextended(f"subtitle:{owner_id}:{lang}", 0)))):
             done = _find(db, owner, lang)
             if todo := [t for t in texts if t not in done]:
-                done |= _translate(db, user, title, texts, todo, lang)
+                done |= _translate(db, user, title, texts, todo, lang, sure)
                 _save(db, owner, lang, {t: done[t] for t in texts if t in done})
     return SubtitlesOut(lang=lang, state="ready" if all(t in done for t in texts) else "making", lines=[
         {"source": t, "text": done[t], "tokens": furigana.tokens(done[t]) if lang == "ja" else []} for t in texts if done.get(t)])

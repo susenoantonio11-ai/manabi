@@ -16,14 +16,14 @@ from app.core.rate_limit import limiter
 from app.models.enums import UserRole
 from app.schemas.explainer import KEY_RE, MaterialIn
 from app.schemas.explainer_video import (
-    AvatarsOut, BaseOut, BoardAiIn, BoardMaterialIn, DoneIn, DownloadOut, DraftIn, FailedIn, FixIn, GesturesDoneIn, Lang, MakeIn, MakeMode, PriceOut, ProgressIn, RunIn, ScriptIn, StyleIn, TrackIn, VideoAdminOut, VideoIn, VideoItem, VideoOut, VideoPatch, VideoUrl, VoiceIn, VoicesOut, WriteIn,
+    AvatarsOut, BaseOut, BoardAiIn, BoardMaterialIn, DoneIn, DownloadOut, DraftIn, FailedIn, FixIn, GesturesDoneIn, Lang, MakeIn, MakeMode, PriceOut, ProgressIn, RunIn, ScriptIn, SpokenAll, SpokenIn, StyleIn, TrackIn, VideoAdminOut, VideoIn, VideoItem, VideoOut, VideoPatch, VideoUrl, VoiceIn, VoicesOut, WriteIn,
 )
 from app.schemas.subtitle import DubIn, DubOut, SubtitleIn, SubtitlesOut
 from app.services import board_assistant
 from app.services import board_material as board
 from app.services import board_points
 from app.services import explainer_video as svc
-from app.services import dubbing, gestures, speech, subtitles, tts, video_download, video_maker
+from app.services import dubbing, gestures, speech, spoken_script, subtitles, tts, video_download, video_maker
 from app.services.media_service import VIDEO_MAX_MB
 from app.services.storage import get_storage
 
@@ -50,7 +50,7 @@ def video_url(vid: uuid.UUID, user: CurrentUser, db: DbSession):
 def video_subtitles(request: Request, vid: uuid.UUID, body: SubtitleIn, user: CurrentUser, db: DbSession):
     """Subtitle dalam bahasa pilihan siswa (docs/102). Suara dan papan tidak berubah."""
     x = svc.playable(db, vid, admin=user.role == UserRole.ADMIN)
-    return subtitles.get(db, user, "video", x.id, x.title, [c["text"] for c in x.captions if not c.get("note")], body.lang)
+    return subtitles.get(db, user, "video", x.id, x.title, [c["text"] for c in x.captions if not c.get("note")], body.lang, spoken_script.sure(x))
 
 
 @router.post("/{vid}/dub", response_model=DubOut)
@@ -79,6 +79,8 @@ def local_file(vid: uuid.UUID, user: CurrentUser, db: DbSession):
 @admin_router.get("", response_model=list[VideoItem])
 def list_videos(admin: AdminUser, db: DbSession, background: BackgroundTasks, key: str | None = Query(default=None, max_length=160)):
     out = svc.list_admin(db, key)
+    for vid in spoken_script.todo(db):
+        background.add_task(spoken_script.later, vid)
     for vid in board.outdated(db):
         background.add_task(board.renew_later, vid)
     for vid in board_points.todo(db):
@@ -404,6 +406,39 @@ def undo_board(vid: uuid.UUID, background: BackgroundTasks, admin: AdminUser, db
     return svc.admin_out(db, admin, x)
 
 
+# Naskah acuan untuk subtitle dan sulih suara (docs/104)
+
+@admin_router.post("/spoken/apply", response_model=SpokenAll)
+def apply_all_spoken(admin: AdminUser, db: DbSession):
+    """Pasang teks ucapan yang benar di semua video yang menunggu."""
+    n = spoken_script.accept_all(db, admin)
+    db.commit()
+    return SpokenAll(videos=n)
+
+
+@admin_router.put("/{vid}/spoken", response_model=VideoAdminOut)
+def paste_spoken(vid: uuid.UUID, body: SpokenIn, admin: AdminUser, db: DbSession):
+    x = spoken_script.paste(db, admin, vid, body.text)
+    db.commit()
+    return svc.admin_out(db, admin, x)
+
+
+@admin_router.post("/{vid}/spoken/find", response_model=VideoAdminOut)
+@limiter.limit("20/minute")
+def find_spoken(request: Request, vid: uuid.UUID, admin: AdminUser, db: DbSession):
+    """Baca naskahnya dari akun HeyGen. Tidak memakai saldo."""
+    x = spoken_script.look(db, admin, vid)
+    db.commit()
+    return svc.admin_out(db, admin, x)
+
+
+@admin_router.post("/{vid}/spoken/apply", response_model=VideoAdminOut)
+def apply_spoken(vid: uuid.UUID, admin: AdminUser, db: DbSession):
+    x = spoken_script.accept(db, admin, vid)
+    db.commit()
+    return svc.admin_out(db, admin, x)
+
+
 @admin_router.post("/voice")
 @limiter.limit("60/minute")
 def preview_voice(request: Request, body: VoiceIn, admin: AdminUser):
@@ -445,6 +480,7 @@ def done(vid: uuid.UUID, body: DoneIn, background: BackgroundTasks, db: DbSessio
     if making:  # video dasarnya siap, sekarang giliran HeyGen
         video_maker.kick(vid)
         return {"ok": True}
+    background.add_task(spoken_script.later, vid)  # lebih dulu, supaya papan dan materinya ditulis dari ucapan yang benar
     background.add_task(board.settle, vid)
     if current:  # worker sudah versi baru: lanjut ke video lama berikutnya tanpa menunggu Add Material dibuka lagi (docs/87)
         svc.refresh_old(db)

@@ -6024,6 +6024,48 @@
         "sending": "Sending the board pictures {n}%. Keep this page open.",
         "makingBoard": "The server is combining the board and the Sensei. The download starts by itself while this page stays open.",
         "boardFailed": "The board could not be drawn or sent. Try again, or use the latest Chrome."
+      },
+      "spoken": {
+        "title": "Original script for subtitles and dubbing",
+        "state": {
+          "fix": "Corrections waiting",
+          "exact": "Text is exact",
+          "heard": "Machine transcription"
+        },
+        "from": {
+          "manabi": "This video was made from a script in MANABI, so every sentence is known and not guessed from the audio.",
+          "heygen": "The script was read directly from the video \"{t}\" in your HeyGen account, at no cost.",
+          "paste": "The script was pasted by an admin and matches the speech in the video.",
+          "parent": "The spoken text was copied from the original video.",
+          "none": "The original script has not been found yet, so subtitles and dubbing still use the machine transcription, which can contain mistakes."
+        },
+        "found": "{n} sentences differ from the script. Struck-through text is what the machine heard, bold text is the correct sentence.",
+        "fixed": "{n} sentences differed from the machine transcription and now use the original script.",
+        "apply": "Correct this video",
+        "applyLive": "The video stays live. Subtitles and dubbing are remade from the correct text when a student opens them.",
+        "applyHint": "What you arranged on the board is kept.",
+        "dirty": "Save your board changes first.",
+        "lines": "Show all sentences with their codes ({n})",
+        "pasteTitle": "Paste the original script",
+        "pasteHint": "Copy the script from the HeyGen editor and paste it here. Tone tags and pauses are removed automatically. The script is only used if it is really spoken in the video.",
+        "placeholder": "Full script of this video",
+        "paste": "Match this script",
+        "find": "Search HeyGen again",
+        "applied": "The spoken text is corrected. Subtitles and dubbing now use the original script.",
+        "ready": "The script matches. Check the differences, then press Correct this video.",
+        "matched": "The script matches and is now the source for subtitles and dubbing.",
+        "allTitle": "{n} videos have misheard sentences",
+        "allHint": "The original scripts were found. Open a video to see what changes, or correct them all at once. The video, voice, and board layout stay the same.",
+        "applyAll": "Correct all videos",
+        "appliedAll": "Corrected the spoken text of {n} videos.",
+        "patternTitle": "Script pattern for other languages",
+        "patternHint": "Each sentence gets a number and a language code. The system uses them for subtitles and dubbing, so sentences are not guessed from the audio.",
+        "patternOk": "{n} sentences follow the pattern.",
+        "issue": {
+          "romaji": "Write \"{w}\" in Japanese script so it is read and translated correctly.",
+          "long": "This sentence is too long. Split it in two.",
+          "end": "End it with a period, question mark, or exclamation mark."
+        }
       }
     },
     "program": "Program",

@@ -206,5 +206,8 @@ if __name__ == "__main__":
     f = FakeHeyGen(int(sys.argv[1]), mux=True)
     f.library = [({"id": "v1", "status": "completed", "title": "～がする", "created_at": 1700000000},
                   {"scenes": [{"elements": [{"type": "avatar", "avatar_id": "look-1", "engine": "avatar_vi"}], "script": [{"text": "a", "voice_id": VOICE}]}]})]
+    if len(sys.argv) > 2:  # naskah satu video lagi: judul di baris pertama, naskah bertag sesudahnya (e2e/spoken-script.mjs)
+        name, text = Path(sys.argv[2]).read_text().split("\n", 1)
+        f.library.append(({"id": "v2", "status": "completed", "title": name, "created_at": 1700000001}, {"scenes": [{"script": [{"text": text, "voice_id": VOICE}]}]}))
     print(f.url, flush=True)
     threading.Event().wait()

@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-VIDEO_SCRIPT_VERSION = "video-script-v3"
+VIDEO_SCRIPT_VERSION = "video-script-v4"
 
 
 class VideoScriptPart(BaseModel):
@@ -41,6 +41,9 @@ Salam pembuka dan penutup ditambahkan sistem, jadi jangan menulis salam, perkena
 Gaya:
 - {lang}
 - Kalimat pendek yang enak diucapkan. Setiap kalimat diakhiri tanda baca.
+- Satu kalimat memakai satu bahasa. Contoh kalimat Jepang selalu berdiri sebagai kalimat sendiri, lalu artinya di kalimat berikutnya.
+  Istilah Jepang di tengah kalimat pengantar paling banyak dua kata dan selalu huruf Jepang (tulis た, ない形, bukan "ta" atau "nai").
+  Pola ini dibaca sistem untuk menerjemahkan suara video ke bahasa lain.
 - Contoh kalimat Jepang ditulis sama persis dengan materi.
 - Tanpa romaji, tanpa simbol seperti +, /, ～, ★, tanpa tanda pisah panjang, titik koma, markdown, atau emoji. Rumus diucapkan
   dengan kata-kata, misalnya "bentuk te ditambah もいいですか".
