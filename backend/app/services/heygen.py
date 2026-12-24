@@ -35,6 +35,7 @@ ENGINES = ("heygen-voice-1", "starfish")
 # Dibaca dari 9 video HeyGen milik user, 2026-12-23 (docs/90). Jangan diubah: inilah yang membuat suaranya sama
 ELEVEN = {"engine_type": "elevenlabs", "model": "eleven_v4", "stability": 0.5}
 AUDIO_MAX = 40 * 1024 * 1024
+UPLOAD_STALL, UPLOAD_MAX = 30.0, 400.0  # detik tanpa kemajuan, dan lama satu unggahan
 STALL, MIN_SPEED, RETRY = 15.0, 8 * 1024, 1.0  # detik tanpa kemajuan, byte per detik terendah, jeda sebelum menyambung ulang
 
 
@@ -94,13 +95,13 @@ def _fail(r: httpx.Response) -> HeyGenError:
     return HeyGenError(f"HeyGen menolak permintaan: {text[:200] or code or f'HTTP {s}'}", status=s)
 
 
-def _call(method: str, path: str, *, key: str | None = None, idem: str | None = None, timeout: float = 30, **kw) -> dict:
+def _call(method: str, path: str, *, key: str | None = None, idem: str | None = None, timeout: float = 30, stall: float | None = None, **kw) -> dict:
     token = key or ai_keys.effective_key("heygen")
     if not token:
         raise HeyGenError("Kunci API HeyGen belum diisi. Admin mengisinya di Settings.")
     headers = {"X-Api-Key": token, **({"Idempotency-Key": idem} if idem else {})}
     try:
-        r = httpx.request(method, f"{get_settings().heygen_base_url.rstrip('/')}{path}", headers=headers, timeout=httpx.Timeout(timeout, connect=15), **kw)
+        r = httpx.request(method, f"{get_settings().heygen_base_url.rstrip('/')}{path}", headers=headers, timeout=httpx.Timeout(timeout, connect=15, write=stall or timeout), **kw)
     except httpx.HTTPError as e:
         raise HeyGenError(f"HeyGen tidak bisa dihubungi ({type(e).__name__})", temporary=True) from e
     if r.status_code >= 300:
@@ -202,9 +203,25 @@ def _blank() -> str:
         return _plain
 
 
-def upload(src: Path, name: str, mime: str, idem: str) -> str:
+class _Timed:
+    """Berkas yang berhenti dibaca setelah batas waktunya. Batas httpx hanya berlaku per potongan, jadi unggahan yang menetes bisa menggantung terus."""
+
+    def __init__(self, f, end: float):
+        self._f, self._end = f, end
+
+    def read(self, n: int = -1) -> bytes:
+        if time.monotonic() > self._end:
+            raise HeyGenError("Kiriman ke HeyGen terlalu lama", temporary=True)
+        return self._f.read(n)
+
+    def __getattr__(self, name):
+        return getattr(self._f, name)
+
+
+def upload(src: Path, name: str, mime: str) -> str:
+    """Tidak memakai saldo, jadi setiap percobaan memakai nomor kiriman baru dan tidak terikat ke kiriman lama yang macet."""
     with open(src, "rb") as f:
-        return _call("POST", "/v3/assets", idem=idem, timeout=300, files={"file": (name, f, mime)})["asset_id"]
+        return _call("POST", "/v3/assets", idem=f"berkas-{uuid.uuid4().hex}", timeout=60, stall=UPLOAD_STALL, files={"file": (name, _Timed(f, time.monotonic() + UPLOAD_MAX), mime)})["asset_id"]
 
 
 def create(video: str, audio: str, mode: str, title: str, idem: str) -> str:

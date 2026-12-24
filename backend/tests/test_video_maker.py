@@ -811,6 +811,68 @@ def test_plain_image_is_uploaded_once_and_replaced(ready, fake, monkeypatch):
     assert client.get(f"{ADMIN}/{x['id']}").json()["maker"]["sample"]["state"] == "ready" and len(fake.assets) == 1
 
 
+def _other_base(client, db, key, worker):  # noqa: F811
+    vid = _base(client, key, worker)
+    row = db.get(ExplainerVideo, uuid.UUID(vid))
+    row.size_bytes += 1  # rekaman lain, bukan berkas yang sama
+    db.commit()
+    return vid
+
+
+def test_repair_from_itself_is_stopped_before_paying(ready, fake, monkeypatch):
+    """Perbaikan yang terlanjur dikirim dengan gerakannya sendiri kembali bisa dipilih ulang, tanpa saldo terpakai."""
+    client, db, key, base, worker, *_ = ready
+    monkeypatch.setattr(clone_voice, "sound_of", lambda path: fake.sound(60))
+    x = client.post(f"{ADMIN}/{base}/repair").json()
+    with monkeypatch.context() as m:
+        m.setattr(video_maker, "_own_moves", lambda *a: set())
+        assert _make(client, x, base).status_code == 202
+    _worker_base(client, worker[-1])
+    video_maker.run(uuid.UUID(x["id"]))
+    y = client.get(f"{ADMIN}/{x['id']}").json()
+    assert y["status"] == "draft" and "Pilih video lain" in y["maker"]["error"] and y["maker"]["track"]["state"] == "ready"
+    assert not fake.jobs and not fake.assets
+
+
+def test_upload_that_stops_is_told_and_continued(ready, fake, monkeypatch):
+    """Berkas yang sudah sampai tidak dikirim ulang, gangguannya terlihat, dan yang tidak pernah sampai kembali menjadi naskah."""
+    client = ready[0]
+    x, seen = _until_submit(ready), []
+    fake.fail["POST /v3/assets"] = [(500, {})]
+    real = heygen.upload
+
+    def upload(src, name, mime):
+        if name == "dasar.mp4" and len([s for s in seen if s[0] == name]) == 0:
+            seen.append((name, client.get(f"{ADMIN}/{x['id']}").json()["maker"]["retry"]))
+            raise heygen.HeyGenError("Kiriman ke HeyGen terlalu lama", temporary=True)
+        seen.append((name, client.get(f"{ADMIN}/{x['id']}").json()["maker"]["retry"]))
+        return real(src, name, mime)
+    monkeypatch.setattr(heygen, "upload", upload)
+    video_maker.run(uuid.UUID(x["id"]))
+    assert [n for n, _ in seen] == ["suara.mp3", "suara.mp3", "dasar.mp4", "dasar.mp4"] and "HTTP 500" in seen[1][1] and "terlalu lama" in seen[3][1]
+    assert client.get(f"{ADMIN}/{x['id']}").json()["maker"]["state"] == "done" and len(fake.jobs) == 1
+
+
+def test_upload_never_arrives(ready, fake):
+    client = ready[0]
+    x = _until_submit(ready)
+    fake.fail["POST /v3/assets"] = [(500, {})] * 20
+    video_maker.run(uuid.UUID(x["id"]))
+    y = client.get(f"{ADMIN}/{x['id']}").json()
+    assert y["status"] == "draft" and "belum terpakai" in y["maker"]["error"] and not fake.jobs
+
+
+def test_upload_has_a_total_limit(fake, db, monkeypatch, tmp_path):
+    monkeypatch.setattr(heygen.ai_keys, "effective_key", lambda p: KEY)
+    f = tmp_path / "a.mp4"
+    f.write_bytes(b"x" * 300_000)
+    assert heygen.upload(f, "a.mp4", "video/mp4")
+    monkeypatch.setattr(heygen, "UPLOAD_MAX", -1)
+    with pytest.raises(heygen.HeyGenError) as e:
+        heygen.upload(f, "a.mp4", "video/mp4")
+    assert e.value.temporary and "terlalu lama" in str(e.value)
+
+
 def test_stiff_gestures_are_replaced(ready, fake, monkeypatch):
     """Gerakan diganti dari video dasar, sedangkan suara, papan, dan video asalnya tidak berubah (docs/95)."""
     client, db, key, base, worker, _, s3 = ready
@@ -828,7 +890,12 @@ def test_stiff_gestures_are_replaced(ready, fake, monkeypatch):
     assert next(v for v in client.get(ADMIN).json() if v["id"] == x["id"])["repair"]
     assert client.get(f"{ADMIN}/{x['id']}/price", params={"mode": "speed"}).json()["cost"] > 0
 
-    assert _make(client, x, base).status_code == 202
+    # Gerakan dari video itu sendiri tidak mengubah apa pun, jadi tidak ditawarkan dan ditolak (laporan user 2026-12-24)
+    other = _other_base(client, db, key, worker)
+    assert {b["id"] for b in client.get(f"{ADMIN}/bases").json()} == {base, other}
+    assert [b["id"] for b in client.get(f"{ADMIN}/bases", params={"repair": x["id"]}).json()] == [other]
+    assert _make(client, x, base).json()["error"]["code"] == "base_same"
+    assert _make(client, x, other).status_code == 202
     _worker_base(client, worker[-1])
     video_maker.run(uuid.UUID(x["id"]))
     job = worker[-1]

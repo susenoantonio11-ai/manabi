@@ -5876,7 +5876,9 @@
         "needPrepare": "Naskah atau gayanya belum disimpan. Siapkan dulu, lalu periksa tag dan biayanya.",
         "prepare": "Siapkan naskah dan hitung biaya",
         "preparing": "Menyimpan naskah dan memasang gaya",
-        "prepared": "Naskah siap. Periksa tag dan biayanya, lalu tekan Buat video."
+        "prepared": "Naskah siap. Periksa tag dan biayanya, lalu tekan Buat video.",
+        "again": "{e}. Sedang dicoba lagi otomatis.",
+        "repairBase": "Pilih video lain yang gerakan tangannya bagus. Video yang sedang diperbaiki tidak ditawarkan, karena gerakannya akan sama saja. Rentang yang dipilih diulang maju dan mundur sampai sepanjang suaranya."
       },
       "assistant": {
         "title": "AI assistant for smartboard",

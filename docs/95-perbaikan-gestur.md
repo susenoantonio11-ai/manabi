@@ -17,3 +17,8 @@ Permintaan user 2026-12-24 08:09 WIB: video hasil HeyGen yang gestur tangannya k
 
 ## Belum terbukti
 Belum pernah dijalankan di HeyGen sungguhan, karena memakai saldo user.
+
+## Hasil tidak berubah (laporan user 2026-12-24 14:07 WIB, ～ことになる)
+Dibaca di server: perbaikannya tidak pernah selesai, dan video dasarnya adalah video itu sendiri.
+- Video asal, induknya, video dasar yang dulu dipakai, dan berkas yang sama tidak lagi ditawarkan sebagai sumber gerakan (`_own_moves`, `GET /bases?repair=`), dan server menolaknya. Kiriman lama yang terlanjur memakainya kembali bisa dipilih ulang sebelum saldo terpakai.
+- Unggahan ke HeyGen dulu bisa menggantung tanpa batas, lalu diambil alih proses lain dan berulang tanpa pesan. Sekarang: 30 detik tanpa kemajuan atau 400 detik total = dicoba lagi dengan nomor kiriman baru, berkas yang sudah sampai tidak dikirim ulang, proses yang masih bekerja menandai dirinya (`_hold`), gangguannya tampil di halaman, dan setelah 8 kali gagal kembali menjadi naskah.

@@ -98,6 +98,8 @@ const makerSchema = z.object({
   error: z.string().nullable(),
   mode: mode.nullable(),
   direct: z.boolean().default(false),
+  /** Gangguan yang sedang dicoba lagi oleh server. */
+  retry: z.string().nullable().default(null),
   says: z.array(sayAsSchema),
   style: styleSchema.nullable(),
   track: z.object({ id: z.string(), state: z.enum(["making", "ready", "failed"]), done: z.number(), total: z.number(), seconds: z.number().nullable(), error: z.string().nullable(), /** Voice ID di HeyGen, kosong = suara MANABI. */ voice: z.string().nullable(), /** Rekaman suara admin sendiri. */ own: z.boolean() }).nullable(),
