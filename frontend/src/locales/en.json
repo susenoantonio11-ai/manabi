@@ -5656,9 +5656,9 @@
       "make": {
         "auto": "Create automatically (new)",
         "upload": "Upload a video",
-        "intro": "The Sensei video is created directly in MANABI. You do not need to open HeyGen, and the gestures come from a video that already looks good.",
+        "intro": "Sensei videos are made directly in MANABI, without opening HeyGen. The movement can come from a base video, or be created new by HeyGen.",
         "step1": "AI writes the script from the material, then you check it.",
-        "step2": "Listen to the voice and choose a base video with good gestures.",
+        "step2": "Choose how: movement from a base video, or new gestures from HeyGen in one process.",
         "step3": "See the estimated cost, press Create video, then review the result before it goes live.",
         "length": "Longest video length",
         "about": "{t} min",
@@ -5859,7 +5859,24 @@
         "repairUnread": "The gestures of this video have not been read yet, or it has no good range. Check the seconds you use yourself.",
         "repairAvatar": "The HeyGen avatar creates new movement, so the hands can be stiff again. A base video is more reliable and cheaper.",
         "repairReady": "The voice and board have been copied. Choose the movement, then check the cost before making the video.",
-        "repairBack": "Back to the original video"
+        "repairBack": "Back to the original video",
+        "routes": "How the movement is made",
+        "route": {
+          "base": "Use a base video",
+          "baseNote": "Movement comes from a video you already have. Cheaper.",
+          "direct": "New gestures from HeyGen",
+          "directNote": "Voice, mouth, and gestures are created from scratch in one process. More expensive."
+        },
+        "directTitle": "Voice and avatar",
+        "directHint": "The script, tones, gestures, and voice are sent once, and HeyGen creates the video from scratch. No movement is taken from old videos. HeyGen does not guarantee a gesture on every exact word, and you hear the voice only after the video is done.",
+        "directPlain": "This script has no tones or gestures yet. Pick a style next to the script so the movement and intonation follow it.",
+        "directCost": "The length is estimated from the script. HeyGen does not say whether the ElevenLabs voice is billed separately.",
+        "likeLast": "Used in your latest HeyGen video: {t}",
+        "needSame": "Your HeyGen voice could not be read. Check the API key in Settings.",
+        "needPrepare": "The script or style is not saved yet. Prepare it first, then check the tags and the cost.",
+        "prepare": "Prepare script and calculate cost",
+        "preparing": "Saving the script and applying the style",
+        "prepared": "The script is ready. Check the tags and the cost, then press Make video."
       },
       "assistant": {
         "title": "AI assistant for smartboard",

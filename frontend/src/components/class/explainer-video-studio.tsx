@@ -245,6 +245,14 @@ export function ExplainerVideoStudio({ items, onItems, ensure, picker, onMateria
       setCurrent(await api(`/admin/explainer-videos/${current.id}/track`, explainerVideoAdminSchema, { method: "POST", body: { voice } }));
       return null;
     });
+  /** Satu proses (docs/97): naskah dan gayanya dipasang dulu supaya bisa diperiksa sebelum saldo terpakai. */
+  const prepare = (d: ScriptDraft, style: ScriptStyle | null) =>
+    run("prepare", async () => {
+      if (!current) return null;
+      await put(current.id, d);
+      setCurrent(style ? await dress(current.id, style) : await api(`/admin/explainer-videos/${current.id}`, explainerVideoAdminSchema));
+      return { tone: "ok", text: vx("make.prepared") };
+    });
   const makeSample = (d: ScriptDraft, voice: string, style: ScriptStyle | null) =>
     run("sample", async () => {
       if (!current) return null;
@@ -547,7 +555,7 @@ export function ExplainerVideoStudio({ items, onItems, ensure, picker, onMateria
         </div>
       )}
       {current?.status === "draft" && current.maker?.repair && <RepairCard key={current.id} x={current} tx={tx} vx={vx} busy={busy} choice={choice} onChoice={(c) => setChoice((y) => ({ ...y, ...c }))} onMake={(body) => void makeVideo(null, body)} onBack={current.parent_id ? () => void open(current.parent_id!) : null} onDelete={remove} />}
-      {current?.status === "draft" && !current.maker?.repair && <ScriptEditor key={`${current.id}-${sheetFor === current.id}-${JSON.stringify(current.script)}`} x={current} blank={sheetFor === current.id} tx={tx} vx={vx} busy={busy} onSave={saveScript} onDelete={remove} choice={choice} onChoice={(c) => setChoice((y) => ({ ...y, ...c }))} onVoice={makeVoice} onSample={makeSample} onOwn={ownVoice} onStyle={applyStyle} onRewrite={() => void rewrite()} onMake={makeVideo} />}
+      {current?.status === "draft" && !current.maker?.repair && <ScriptEditor key={`${current.id}-${sheetFor === current.id}-${JSON.stringify(current.script)}`} x={current} blank={sheetFor === current.id} tx={tx} vx={vx} busy={busy} onSave={saveScript} onDelete={remove} choice={choice} onChoice={(c) => setChoice((y) => ({ ...y, ...c }))} onVoice={makeVoice} onSample={makeSample} onOwn={ownVoice} onPrepare={prepare} onStyle={applyStyle} onRewrite={() => void rewrite()} onMake={makeVideo} />}
       {current && current.status !== "draft" && <VideoReview key={current.id} x={current} tx={tx} vx={vx} busy={busy} pct={pct} onBoard={addMaterial} onAssistant={(request) => void assistant(request)} onBoardSync={() => void board("POST")} onBoardRemove={() => void board("DELETE")} onAct={act} onSave={save} onFix={fix} onRepair={() => void repair()} onClosing={closing} onDelete={remove} filling={waiting !== null && waited !== waiting} onFill={fillMaterial} onMaterial={() => onMaterial(current.key, Number(current.source.level?.match(/[1-5]/)?.[0] ?? 5), current.material_program)} />}
     </>
   );
@@ -638,7 +646,7 @@ function RepairCard({ x, tx, vx, busy, choice, onChoice, onMake, onBack, onDelet
         </h3>
       </header>
       <p className="mam-hint">{vx("make.repairIntro")}</p>
-      <VideoMaker x={x} changed={false} blocked={false} busy={busy} choice={choice} onChoice={onChoice} chars={0} tones={false} hands={false} onVoice={ignore} onSample={ignore} onOwn={ignore} onMake={onMake} vx={vx} />
+      <VideoMaker onPrepare={() => undefined} x={x} changed={false} blocked={false} busy={busy} choice={choice} onChoice={onChoice} chars={0} tones={false} hands={false} onVoice={ignore} onSample={ignore} onOwn={ignore} onMake={onMake} vx={vx} />
       <div className="exs-actions">
         {onBack && (
           <button type="button" className="mam-btn" onClick={onBack} disabled={!!busy} data-testid="exr-back">
@@ -654,7 +662,7 @@ function RepairCard({ x, tx, vx, busy, choice, onChoice, onMake, onBack, onDelet
 }
 
 /** Satu naskah per bagian. Teks ini dibacakan avatar di HeyGen dan ditulis di papan, jadi keduanya selalu sama. */
-function ScriptEditor({ x, blank, tx, vx, busy, onSave, onDelete, choice, onChoice, onVoice, onSample, onOwn, onStyle, onRewrite, onMake }: { x: ExplainerVideoAdmin; /** Dibuka lewat "Naskah utuh". */ blank: boolean; tx: Tx; vx: Tx; busy: string | null; onSave: (d: ScriptDraft, copy: boolean) => void; onDelete: () => void; choice: MakeChoice; onChoice: (c: Partial<MakeChoice>) => void; onVoice: (d: ScriptDraft, voice: string | null, style: ScriptStyle | null) => void; onSample: (d: ScriptDraft, voice: string, style: ScriptStyle | null) => void; onOwn: (sound: Blob) => void; onStyle: (d: ScriptDraft, s: ScriptStyle) => void; onRewrite: () => void; onMake: (d: ScriptDraft | null, body: MakeBody) => void }) {
+function ScriptEditor({ x, blank, tx, vx, busy, onSave, onDelete, choice, onChoice, onVoice, onSample, onOwn, onPrepare, onStyle, onRewrite, onMake }: { x: ExplainerVideoAdmin; /** Dibuka lewat "Naskah utuh". */ blank: boolean; tx: Tx; vx: Tx; busy: string | null; onSave: (d: ScriptDraft, copy: boolean) => void; onDelete: () => void; choice: MakeChoice; onChoice: (c: Partial<MakeChoice>) => void; onVoice: (d: ScriptDraft, voice: string | null, style: ScriptStyle | null) => void; onSample: (d: ScriptDraft, voice: string, style: ScriptStyle | null) => void; onOwn: (sound: Blob) => void; onPrepare: (d: ScriptDraft, style: ScriptStyle | null) => void; onStyle: (d: ScriptDraft, s: ScriptStyle) => void; onRewrite: () => void; onMake: (d: ScriptDraft | null, body: MakeBody) => void }) {
   /** text di sini memuat tag. Kalimat tanpa tag untuk papan dihitung saat disimpan. */
   const [cut, setParts] = useState<ScriptPart[]>(() => withTags(x.script));
   /** Seluruh naskah di satu lembar. null = per bagian. */
@@ -802,7 +810,7 @@ function ScriptEditor({ x, blank, tx, vx, busy, onSave, onDelete, choice, onChoi
           <Trash2 className="size-4" aria-hidden /> {confirmDelete ? tx("deleteSure") : tx("delete")}
         </button>
       </div>
-      <VideoMaker x={x} changed={changed || !!dressing} blocked={empty > 0} busy={busy} choice={choice} onChoice={onChoice} chars={parts.reduce((n, p) => n + p.text.length, 0)} tones={tagged("tone") || (!!dressing && style.style !== "none")} hands={tagged("gesture")} onVoice={(voice) => onVoice(draft, voice, dressing)} onSample={(voice) => onSample(draft, voice, dressing)} onOwn={onOwn} onMake={(body) => onMake(changed ? draft : null, body)} vx={vx} />
+      <VideoMaker x={x} changed={changed || !!dressing} blocked={empty > 0} busy={busy} choice={choice} onChoice={onChoice} chars={parts.reduce((n, p) => n + p.text.length, 0)} tones={tagged("tone") || (!!dressing && style.style !== "none")} hands={tagged("gesture")} onVoice={(voice) => onVoice(draft, voice, dressing)} onSample={(voice) => onSample(draft, voice, dressing)} onOwn={onOwn} onPrepare={() => onPrepare(draft, dressing)} onMake={(body) => onMake(changed ? draft : null, body)} vx={vx} />
     </section>
   );
 }

@@ -31,6 +31,7 @@ class FakeHeyGen:
         self.same: list[str] = []  # naskah yang dibacakan lewat video satu gambar
         self.stability: list[float] = []
         self.left = 12.5
+        self.library: list[tuple[dict, dict | None]] = []  # video yang dibuat user di HeyGen sendiri, beserta susunannya
         self.old_clone = False  # klon lama yang hanya bisa memakai Starfish
         fake = self
 
@@ -115,6 +116,11 @@ class FakeHeyGen:
             jid = uuid.uuid4().hex
             self.jobs[jid] = {"left": self.polls, "body": d, "file": self.render(d)}
             return 200, {"data": {"lipsync_id": jid}}
+        if name == "GET /v3/videos":
+            return 200, {"data": [v for v, _ in self.library], "has_more": False, "next_token": None}
+        if name == "GET /v3/videos/id" and path.endswith("/scenes"):
+            scenes = next((s for v, s in self.library if v["id"] == path.split("/")[3]), None)
+            return (200, {"data": scenes}) if scenes else (404, {"error": {"code": "not_found", "message": "No scenes"}})
         if name == "GET /v3/avatars/looks":
             assert "ownership=private" in h.path
             return 200, {"data": [{"id": "look-1", "name": "Sensei jas biru", "avatar_type": "digital_twin", "preview_image_url": "https://x/a.png", "supported_api_engines": ["avatar_iv", "heygen-avatar-6", "heygen-avatar-6-turbo"], "status": "completed"},
@@ -132,8 +138,13 @@ class FakeHeyGen:
             return 200, {"data": {"video_id": jid, "status": "pending"}}
         if name == "POST /v3/videos":
             d = json.loads(body)
-            assert set(d) == {"type", "avatar_id", "audio_asset_id", "engine", "motion_prompt", "resolution", "aspect_ratio", "title"} and d["type"] == "avatar", d
-            assert d["avatar_id"] == "look-1" and d["audio_asset_id"] in self.assets and len(d["motion_prompt"]) <= 1200
+            sound = {"script", "voice_id", "voice_settings"} if "script" in d else {"audio_asset_id"}  # HeyGen menolak keduanya sekaligus
+            assert set(d) == {"type", "avatar_id", "engine", "motion_prompt", "resolution", "aspect_ratio", "title"} | sound and d["type"] == "avatar", d
+            assert d["avatar_id"] == "look-1" and len(d["motion_prompt"]) <= 1200
+            if "script" in d:
+                assert d["voice_id"] == VOICE and d["script"].strip() and d["voice_settings"] == {"speed": 1, "engine_settings": {"engine_type": "elevenlabs", "model": "eleven_v4", "stability": 0.5}}
+            else:
+                assert d["audio_asset_id"] in self.assets
             jid = uuid.uuid4().hex
             self.jobs[jid] = {"left": self.polls, "body": d, "file": b"\0\0\0\x18ftypmp42avatar"}
             return 200, {"data": {"video_id": jid, "status": "waiting"}}
@@ -193,5 +204,7 @@ class FakeHeyGen:
 
 if __name__ == "__main__":
     f = FakeHeyGen(int(sys.argv[1]), mux=True)
+    f.library = [({"id": "v1", "status": "completed", "title": "～がする", "created_at": 1700000000},
+                  {"scenes": [{"elements": [{"type": "avatar", "avatar_id": "look-1", "engine": "avatar_vi"}], "script": [{"text": "a", "voice_id": VOICE}]}]})]
     print(f.url, flush=True)
     threading.Event().wait()

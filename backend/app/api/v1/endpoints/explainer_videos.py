@@ -188,8 +188,8 @@ def make_track(request: Request, vid: uuid.UUID, body: TrackIn, background: Back
 
 @admin_router.get("/{vid}/price", response_model=PriceOut)
 @limiter.limit("60/minute")
-def price(request: Request, vid: uuid.UUID, mode: MakeMode, admin: AdminUser, db: DbSession):
-    return video_maker.price(db, vid, mode)
+def price(request: Request, vid: uuid.UUID, mode: MakeMode, admin: AdminUser, db: DbSession, voice: str | None = Query(default=None, min_length=1, max_length=128, description="Diisi untuk video satu proses (docs/97)")):
+    return video_maker.price(db, vid, mode, voice)
 
 
 @admin_router.post("/{vid}/make", response_model=VideoAdminOut, status_code=status.HTTP_202_ACCEPTED)

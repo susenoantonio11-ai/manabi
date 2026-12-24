@@ -6,7 +6,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, AudioLines, CheckCircle2, Clapperboard, Film, Loader2, Mic, PenLine, Upload, UserRound, Video } from "lucide-react";
+import { AlertTriangle, AudioLines, CheckCircle2, Clapperboard, Film, Loader2, Mic, PenLine, Sparkles, Upload, UserRound, Video } from "lucide-react";
 import { OwnVoice } from "@/components/class/own-voice";
 import { api } from "@/lib/api";
 import { MIN_BASE, avatarsSchema, makerVoicesSchema, motionBasesSchema, sampleUrl, trackUrl, videoPriceSchema, timeText, parseTime, type ExplainerVideoAdmin, type MakeBody, type MakeChoice, type MakeMode, type MakerAvatars, type MakerVoices, type MotionBase, type VideoPrice } from "@/lib/explainer-videos";
@@ -17,7 +17,7 @@ const CHARS_PER_MINUTE = 330;
 const MODES: MakeMode[] = ["speed", "precision"];
 const msg = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
 
-export function VideoMaker({ x, changed, blocked, busy, choice, onChoice, chars, tones, hands, onVoice, onSample, onOwn, onMake, vx }: {
+export function VideoMaker({ x, changed, blocked, busy, choice, onChoice, chars, tones, hands, onVoice, onSample, onOwn, onPrepare, onMake, vx }: {
   x: ExplainerVideoAdmin;
   /** Naskah atau gaya di layar belum tersimpan, jadi suaranya belum sesuai. */
   changed: boolean;
@@ -35,6 +35,8 @@ export function VideoMaker({ x, changed, blocked, busy, choice, onChoice, chars,
   /** Contoh satu kalimat, sebelum seluruh suara dibuat. */
   onSample: (voice: string) => void;
   onOwn: (sound: Blob) => void;
+  /** Simpan naskah dan pasang gayanya tanpa memakai saldo HeyGen. */
+  onPrepare: () => void;
   onMake: (body: MakeBody) => void;
   vx: Tx;
 }) {
@@ -52,6 +54,8 @@ export function VideoMaker({ x, changed, blocked, busy, choice, onChoice, chars,
   }, [paid]);
   // Suara sendiri di HeyGen didahulukan, supaya sama dengan video HeyGen yang lama
   const voice = choice.voice !== undefined ? choice.voice : (voices?.items[0]?.id ?? null);
+  /** Dua cara berdampingan: gerakan dari video dasar, atau seluruhnya dibuat HeyGen dalam satu proses. */
+  const direct = !x.maker?.repair && !!choice.direct;
   const made = x.maker?.track ?? null;
   const source = choice.source ?? (made?.own ? "upload" : "write");
   /** Suaranya sudah ada di video asal, tinggal memilih gerakannya. */
@@ -106,34 +110,58 @@ export function VideoMaker({ x, changed, blocked, busy, choice, onChoice, chars,
   const motion = choice.motion ?? "base";
   const [avatars, setAvatars] = useState<MakerAvatars | null>(null);
   useEffect(() => {
-    if (motion !== "avatar") return;
+    if (motion !== "avatar" && !direct) return;
     let alive = true;
     api("/admin/explainer-videos/avatars", avatarsSchema)
       .then((d) => alive && setAvatars(d))
-      .catch((e) => alive && setAvatars({ items: [], note: msg(e, "error") }));
+      .catch((e) => alive && setAvatars({ items: [], like: null, note: msg(e, "error") }));
     return () => {
       alive = false;
     };
-  }, [motion]);
-  const avatar = avatars?.items.find((a) => a.id === choice.avatar) ?? avatars?.items[0];
-  const modes = motion === "base" ? MODES : (avatar?.modes ?? []);
-  const mode = motion === "base" ? choice.mode : choice.avatarMode && modes.includes(choice.avatarMode) ? choice.avatarMode : (modes.find((m) => m === "avatar-6") ?? modes[0]);
-  const priceKey = ready && mode ? `${ready}-${mode}` : null;
+  }, [motion, direct]);
+  const like = avatars?.like ?? null;
+  const avatar = avatars?.items.find((a) => a.id === choice.avatar) ?? avatars?.items.find((a) => a.id === like?.avatar) ?? avatars?.items[0];
+  const byAvatar = direct || motion === "avatar";
+  const modes = byAvatar ? (avatar?.modes ?? []) : MODES;
+  const mode = byAvatar ? ([choice.avatarMode, like?.mode, "avatar-6" as const].find((m) => m && modes.includes(m)) ?? modes[0]) : choice.mode;
+  // Satu proses hanya memakai suara yang mesinnya sama dengan video HeyGen
+  const sames = voices?.items.filter((v) => v.same) ?? [];
+  const speaker = sames.find((v) => v.id === choice.voice) ?? sames.find((v) => like?.voice && v.id.startsWith(`${like.voice}#`)) ?? sames[0];
+  const speakerId = speaker?.id;
+  const priceKey = !mode ? null : direct ? (speaker && avatars && !changed && !blocked ? `satu-${mode}-${speaker.id}-${JSON.stringify([x.script, x.maker?.says, x.maker?.style, x.maker?.sheet])}` : null) : ready ? `${ready}-${mode}` : null;
   const [price, setPrice] = useState<{ key: string; data?: VideoPrice; error?: string } | null>(null);
   useEffect(() => {
     if (!priceKey) return;
     let alive = true;
-    api(`/admin/explainer-videos/${x.id}/price?mode=${mode}`, videoPriceSchema)
+    api(`/admin/explainer-videos/${x.id}/price?mode=${mode}${direct && speakerId ? `&voice=${encodeURIComponent(speakerId)}` : ""}`, videoPriceSchema)
       .then((data) => alive && setPrice({ key: priceKey, data }))
       .catch((e) => alive && setPrice({ key: priceKey, error: msg(e, "error") }));
     return () => {
       alive = false;
     };
-  }, [x.id, mode, priceKey]);
+  }, [x.id, mode, priceKey, direct, speakerId]);
   const cost = price && price.key === priceKey ? price : null;
   
   // Alasan tombol belum bisa dipakai selalu tertulis
-  const why = blocked && !own ? mx("needText") : !ready ? mx(own ? "needOwn" : "needVoice") : motion === "avatar" && !avatar ? mx("needAvatar") : motion === "base" && !base ? mx("needBase") : motion === "base" && short ? mx("needRange", { n: MIN_BASE }) : cost?.data && !cost.data.key_ready ? mx("needKey") : cost?.error ? cost.error : !cost?.data ? mx("counting") : null;
+  const costWhy = cost?.data && !cost.data.key_ready ? mx("needKey") : cost?.error ? cost.error : !cost?.data ? mx("counting") : null;
+  const why = direct
+    ? blocked ? mx("needText") : !voices || !avatars ? vx("waiting") : !speaker ? (voices.note ?? mx("needSame")) : !avatar ? (avatars.note ?? mx("needAvatar")) : changed ? mx("needPrepare") : costWhy
+    : blocked && !own ? mx("needText") : !ready ? mx(own ? "needOwn" : "needVoice") : motion === "avatar" && !avatar ? mx("needAvatar") : motion === "base" && !base ? mx("needBase") : motion === "base" && short ? mx("needRange", { n: MIN_BASE }) : costWhy;
+  const avatarCards = (
+    <div className="exm-bases sct-avatars" role="radiogroup" aria-label={mx("motion.avatar")}>
+      {avatars?.items.map((a) => (
+        <div key={a.id} className={`exm-base${a.id === avatar?.id ? " is-active" : ""}`} data-testid="exm-avatar">
+          <label className="exm-pick">
+            <input type="radio" name="exm-avatar" checked={a.id === avatar?.id} onChange={() => onChoice({ avatar: a.id })} />
+            <b>{a.name}</b>
+          </label>
+          {/* eslint-disable-next-line @next/next/no-img-element -- gambar dari akun HeyGen, tautannya bertanda tangan */}
+          {a.image && <img src={a.image} alt="" loading="lazy" />}
+          {a.id === like?.avatar && <p className="mam-hint" data-testid="exm-like">{mx("likeLast", { t: like.title || a.name })}</p>}
+        </div>
+      ))}
+    </div>
+  );
 
   return (
     <div className="exm" data-testid="exm">
@@ -146,6 +174,49 @@ export function VideoMaker({ x, changed, blocked, busy, choice, onChoice, chars,
         </p>
       )}
 
+      {!repair && (
+        <div className="exm-ways exm-routes" role="group" aria-label={mx("routes")}>
+          {([[false, Film, "base"], [true, Sparkles, "direct"]] as const).map(([d, Icon, name]) => (
+            <button key={name} type="button" aria-pressed={direct === d} className={direct === d ? "is-active" : ""} onClick={() => onChoice({ direct: d })} data-testid={`exm-route-${name}`}>
+              <Icon className="size-5" aria-hidden />
+              <span>
+                <b>{mx(`route.${name}`)}</b>
+                <small>{mx(`route.${name}Note`)}</small>
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {direct && (
+        <section className="exm-step" aria-labelledby="exm-direct" data-testid="exm-direct">
+          <h5 id="exm-direct">
+            <span className="exv-no">1</span> {mx("directTitle")}
+          </h5>
+          <p className="mam-hint">{mx("directHint")}</p>
+          {!tones && !hands && !changed && <p className="mam-hint is-warn" data-testid="exm-direct-plain">{mx("directPlain")}</p>}
+          {!voices || !avatars ? (
+            <p className="mam-note">{vx("waiting")}</p>
+          ) : (
+            <>
+              {speaker && (
+                <div className="exm-speaker" role="radiogroup" aria-label={mx("voiceTitle")}>
+                  {sames.map((v) => (
+                    <label key={v.id} className="exm-pick">
+                      <input type="radio" name="exm-speaker" checked={v.id === speaker.id} onChange={() => onChoice({ voice: v.id })} data-testid="exm-speaker" />
+                      <b>{mx("voiceSame")}</b>
+                      <small>{v.name}</small>
+                    </label>
+                  ))}
+                </div>
+              )}
+              {avatarCards}
+            </>
+          )}
+        </section>
+      )}
+
+      {!direct && <>
       <section className="exm-step" aria-labelledby="exm-voice">
         <h5 id="exm-voice">
           <span className="exv-no">1</span> {mx(repair ? "repairVoice" : "voiceTitle")}
@@ -231,18 +302,7 @@ export function VideoMaker({ x, changed, blocked, busy, choice, onChoice, chars,
           ) : (
             <>
               {avatars.note && <p className="mam-hint is-warn" data-testid="exm-avatar-note">{avatars.note}</p>}
-              <div className="exm-bases sct-avatars" role="radiogroup" aria-label={mx("motion.avatar")}>
-                {avatars.items.map((a) => (
-                  <div key={a.id} className={`exm-base${a.id === avatar?.id ? " is-active" : ""}`} data-testid="exm-avatar">
-                    <label className="exm-pick">
-                      <input type="radio" name="exm-avatar" checked={a.id === avatar?.id} onChange={() => onChoice({ avatar: a.id })} />
-                      <b>{a.name}</b>
-                    </label>
-                    {/* eslint-disable-next-line @next/next/no-img-element -- gambar dari akun HeyGen, tautannya bertanda tangan */}
-                    {a.image && <img src={a.image} alt="" loading="lazy" />}
-                  </div>
-                ))}
-              </div>
+              {avatarCards}
             </>
           )
         ) : bases === null ? (
@@ -260,15 +320,17 @@ export function VideoMaker({ x, changed, blocked, busy, choice, onChoice, chars,
         )}
       </section>
 
+      </>}
+
       <section className="exm-step" aria-labelledby="exm-cost">
         <h5 id="exm-cost">
-          <span className="exv-no">3</span> {mx("costTitle")}
+          <span className="exv-no">{direct ? 2 : 3}</span> {mx("costTitle")}
         </h5>
         <fieldset className="mam-mode">
-          <legend>{mx(motion === "base" ? "modeTitle" : "avatarModeTitle")}</legend>
+          <legend>{mx(byAvatar ? "avatarModeTitle" : "modeTitle")}</legend>
           {modes.map((m) => (
             <label key={m}>
-              <input type="radio" name="exm-mode" checked={mode === m} onChange={() => onChoice(motion === "base" ? { mode: m } : { avatarMode: m })} data-testid={`exm-mode-${m}`} /> {mx(`modes.${m}`)}
+              <input type="radio" name="exm-mode" checked={mode === m} onChange={() => onChoice(byAvatar ? { avatarMode: m } : { mode: m })} data-testid={`exm-mode-${m}`} /> {mx(`modes.${m}`)}
             </label>
           ))}
         </fieldset>
@@ -276,16 +338,23 @@ export function VideoMaker({ x, changed, blocked, busy, choice, onChoice, chars,
           <p className="exm-cost" data-testid="exm-cost">
             <b>{money(cost.data)}</b> {mx("costFor", { t: timeText(cost.data.seconds) })} {cost.data.balance && mx("balance", { n: cost.data.balance })}
             <small>{mx(cost.data.official ? "official" : "fromList")}</small>
+            {direct && <small>{mx("directCost")}</small>}
             {cost.data.note && <small>{cost.data.note}</small>}
           </p>
         )}
         {why && (
           <p className="mam-hint is-warn" data-testid="exm-why">
-            {why} {cost?.data && !cost.data.key_ready && ready && <Link href="/settings#heygen">{mx("openSettings")}</Link>}
+            {why} {cost?.data && !cost.data.key_ready && (direct || ready) && <Link href="/settings#heygen">{mx("openSettings")}</Link>}
           </p>
         )}
         <div className="exs-actions">
-          <button type="button" className="dk-btn" disabled={!!busy || !!why} onClick={() => {
+          {direct && changed && (
+            <button type="button" className="dk-btn" disabled={!!busy || blocked} onClick={onPrepare} data-testid="exm-prepare">
+              {busy === "prepare" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <CheckCircle2 className="size-4" aria-hidden />} {mx(busy === "prepare" ? "preparing" : "prepare")}
+            </button>
+          )}
+          <button type="button" className={direct && changed ? "mam-btn" : "dk-btn"} disabled={!!busy || !!why} onClick={() => {
+              if (direct) return avatar && speaker && mode && cost?.data?.mark && onMake({ direct: true, avatar_id: avatar.id, voice: speaker.id, mode, track: cost.data.mark });
               if (!ready || !mode) return;
               if (motion === "avatar") return avatar && onMake({ avatar_id: avatar.id, mode, track: ready });
               if (range) onMake({ base_id: range.id, start: range.start, end: range.end, mode, track: ready });

@@ -277,20 +277,33 @@ def pieces(text: str) -> list[str]:
     return out
 
 
-def _whole(x: ExplainerVideo) -> list[str]:
-    """Naskah untuk ElevenLabs, ditulis seperti di video HeyGen milik user: beberapa bagian dibacakan sekaligus, tag nada pendek, dan jeda
-    di dalam naskah. Salam pembuka sendiri, karena itulah contoh suaranya."""
-    says, out = (x.gen or {}).get("says") or [], []
-    loud = strong(x)
-    for n, p in enumerate(script(x)):
+def _lines(x: ExplainerVideo) -> list[str]:
+    """Naskah tiap bagian untuk ElevenLabs, ditulis seperti di video HeyGen milik user: tag nada pendek dan jeda di dalam naskah."""
+    says, loud, out = (x.gen or {}).get("says") or [], strong(x), []
+    for p in script(x):
         text = ""
         for kind, v in script_marks.split(p.get("rich") or p["text"]):
             if kind == "gesture":
                 continue
             bit = script_marks.respell(v, says) if kind == "say" else f"[{v}]" if kind == "tone" else f'<break time="{float(v):g}s"/>'
             text = script_marks._join(text, bit)
-        if loud:
-            text = script_marks.again(text)
+        out.append(script_marks.again(text) if loud else text)
+    return out
+
+
+def _spoken(text: str) -> bool:
+    return bool(script_marks.plain(re.sub(r"<[^>]*>", "", text)))
+
+
+def one_script(x: ExplainerVideo) -> str:
+    """Seluruh naskah dalam satu kiriman, untuk video yang dibuat HeyGen dalam satu proses (docs/97)."""
+    return "\n\n".join(clone_voice.clone_text(t) for t in _lines(x) if _spoken(t))
+
+
+def _whole(x: ExplainerVideo) -> list[str]:
+    """Beberapa bagian dibacakan sekaligus. Salam pembuka sendiri, karena itulah contoh suaranya."""
+    out: list[str] = []
+    for n, text in enumerate(_lines(x)):
         rows = [text]
         if len(text) > (WHOLE if n else OPEN):  # dipotong di akhir kalimat
             rows = [""]
@@ -299,7 +312,7 @@ def _whole(x: ExplainerVideo) -> list[str]:
                 if rows[-1] and len(rows[-1]) + len(s) > (OPEN if n == 0 and len(rows) == 1 else WHOLE):
                     rows.append("")
                 rows[-1] = script_marks._join(rows[-1], s)
-        for i, row in enumerate(r for r in rows if script_marks.plain(re.sub(r"<[^>]*>", "", r))):
+        for i, row in enumerate(r for r in rows if _spoken(r)):
             if len(out) > 1 and i == 0 and len(out[-1]) + len(row) < WHOLE:
                 out[-1] += f"\n\n{row}"
             else:
@@ -467,14 +480,18 @@ def sample(x: ExplainerVideo) -> dict | None:
     return s
 
 
-def start_track(db: Session, user: User, vid: uuid.UUID, voice: str | None) -> ExplainerVideo:
-    """Buat suara seluruh naskah. voice = Voice ID dari My Voices HeyGen, kosong = suara MANABI tanpa saldo."""
-    x = _draft(db, vid)
+def _filled(x: ExplainerVideo) -> None:
     empty = sum(not p["text"].strip() for p in x.script)
     if empty:
         raise _err(422, "empty_parts", f"{empty} bagian naskah masih kosong. Isi atau hapus dulu.")
     if len(x.script) < (1 if (x.gen or {}).get("sheet") else 3):
         raise _err(422, "empty_parts", "Naskahnya belum berisi pelajaran. Tulis dulu bagian di antara salam pembuka dan penutup.")
+
+
+def start_track(db: Session, user: User, vid: uuid.UUID, voice: str | None) -> ExplainerVideo:
+    """Buat suara seluruh naskah. voice = Voice ID dari My Voices HeyGen, kosong = suara MANABI tanpa saldo."""
+    x = _draft(db, vid)
+    _filled(x)
     name = _voice_name(voice) if voice else None
     mark = fingerprint(x, voice)
     t = (x.gen or {}).get("track") or {}
@@ -712,11 +729,19 @@ def _ready_track(x: ExplainerVideo) -> dict:
     return t
 
 
-def price(db: Session, vid: uuid.UUID, mode: str) -> PriceOut:
+def length(x: ExplainerVideo) -> float:
+    """Perkiraan lama videonya sebelum ada suaranya: ucapan dan jeda di naskah."""
+    return round(sum(speech.seconds(v, x.lang) if kind == "say" else float(v) for p in script(x) for kind, v in script_marks.split(p.get("rich") or p["text"]) if kind in ("say", "pause")), 1)
+
+
+def price(db: Session, vid: uuid.UUID, mode: str, voice: str | None = None) -> PriceOut:
+    """voice diisi = video satu proses, lamanya masih perkiraan dari naskah."""
     x = db.get(ExplainerVideo, vid)
     if x is None:
         raise _err(404, "not_found", "Naskah tidak ditemukan")
-    seconds = _ready_track(x)["seconds"]
+    if voice:
+        _direct_ok(x, mode, voice)
+    seconds, mark = (length(x), fingerprint(x, voice)) if voice else (_ready_track(x)["seconds"], None)
     db.commit()
     cost, unit, official, left, note = heygen.LIST_PRICE[mode] * seconds / 60, "usd", False, None, None
     if heygen.configured():
@@ -730,7 +755,15 @@ def price(db: Session, vid: uuid.UUID, mode: str) -> PriceOut:
             left = heygen.balance()
         except heygen.HeyGenError as e:
             note = note or str(e)
-    return PriceOut(mode=mode, seconds=seconds, cost=round(cost, 2), unit=unit, official=official, balance=left, key_ready=heygen.configured(), note=note)
+    return PriceOut(mode=mode, seconds=seconds, cost=round(cost, 2), unit=unit, official=official, balance=left, key_ready=heygen.configured(), note=note, mark=mark)
+
+
+def _direct_ok(x: ExplainerVideo, mode: str, voice: str) -> None:
+    if repaired(x):
+        raise _err(409, "repair_only", "Perbaikan gestur memakai suara video aslinya, jadi tidak dibuat lewat satu proses.")
+    if mode not in heygen.AVATARS or not _same(voice):
+        raise _err(422, "direct_invalid", "Video satu proses memerlukan avatar HeyGen dan suara yang sama dengan video HeyGen Anda.")
+    _filled(x)
 
 
 # ------------------------------------------------------------------ membuat video
@@ -738,8 +771,14 @@ def price(db: Session, vid: uuid.UUID, mode: str) -> PriceOut:
 def make(db: Session, user: User, vid: uuid.UUID, body: MakeIn) -> ExplainerVideo:
     """Admin menekan Buat video. Inilah persetujuan pemakaian saldonya."""
     x = _draft(db, vid, script=False)
-    t = _ready_track(x)
-    if t["id"] != body.track:
+    if body.direct:
+        _direct_ok(x, body.mode, body.voice or "")
+        if fingerprint(x, body.voice) != body.track:
+            raise _err(409, "script_changed", "Naskah atau gayanya sudah berubah. Periksa lagi biayanya sebelum membuat video.")
+        t = {"seconds": length(x)}
+    else:
+        t = _ready_track(x)
+    if not body.direct and t["id"] != body.track:
         raise _err(409, "voice_changed", "Suaranya sudah berganti. Dengarkan lagi sebelum membuat video.")
     if not heygen.configured():
         raise _err(409, "heygen_key_required", "Kunci API HeyGen belum diisi. Isi dulu di Settings, bagian Video Sensei.")
@@ -754,10 +793,29 @@ def make(db: Session, user: User, vid: uuid.UUID, body: MakeIn) -> ExplainerVide
     if end - body.start < MIN_BASE:
         raise _err(422, "base_short", f"Bagian video dasar minimal {MIN_BASE:.0f} detik")
     g = _set(x, state="base", error=None, mode=body.mode, base={"id": str(base.id), "title": base.title, "start": round(body.start, 2), "end": round(end, 2)},
-             avatar=None, seconds=t["seconds"], nonce=uuid.uuid4().hex, base_key=None, assets=None, lipsync_id=None, submitted_at=None, lease=None, tries=0, by=str(user.id))
+             avatar=None, direct=None, seconds=t["seconds"], nonce=uuid.uuid4().hex, base_key=None, assets=None, lipsync_id=None, submitted_at=None, lease=None, tries=0, by=str(user.id))
     x.status, x.error, x.progress, x.attempts, x.seen_at = "processing", None, 0, 0, None
     audit.record(db, "explainer_video.make", user.id, "explainer_video", str(x.id), meta={"mode": g["mode"], "seconds": g["seconds"], "base": g["base"]["id"]})
     return x
+
+
+_seen: tuple[float, frozenset, dict | None] | None = None
+
+
+def _like(known: set[str]) -> dict | None:
+    """Pengaturan video HeyGen terakhir milik user, supaya pilihan awalnya sama. Diingat 10 menit. Tidak terbaca = tanpa pilihan awal."""
+    global _seen
+    if not known:
+        return None
+    if _seen and _seen[1] == known and time.monotonic() - _seen[0] < 600:
+        return _seen[2]
+    try:
+        found = heygen.last_look(known)
+    except (heygen.HeyGenError, AttributeError, KeyError, TypeError) as e:  # susunan yang tidak dikenali tidak boleh menahan daftar avatar
+        log.warning("Pengaturan video HeyGen terakhir tidak terbaca: %s", e if isinstance(e, heygen.HeyGenError) else type(e).__name__)
+        return None
+    _seen = (time.monotonic(), frozenset(known), found)
+    return found
 
 
 def avatars() -> AvatarsOut:
@@ -767,7 +825,7 @@ def avatars() -> AvatarsOut:
         found = heygen.avatars()
     except heygen.HeyGenError as e:
         return AvatarsOut(items=[], note=f"Avatar dari HeyGen tidak bisa dibaca: {e}")
-    return AvatarsOut(items=[AvatarOut(id=a.id, name=a.name, image=a.image, modes=a.modes) for a in found],
+    return AvatarsOut(items=[AvatarOut(id=a.id, name=a.name, image=a.image, modes=a.modes) for a in found], like=_like({a.id for a in found}),
                       note=None if found else "Belum ada avatar di akun HeyGen ini yang gerakannya bisa diarahkan lewat API.")
 
 
@@ -783,7 +841,8 @@ def motion(x: ExplainerVideo) -> tuple[str, bool]:
     if not s.get("gestures", True):
         return "A friendly teacher speaking to students. Keeps both hands low, relaxed and still. Natural blinking and small head nods.", True
     calm = s.get("style", "none") != "none" and s.get("intensity") == "subtle"
-    moves = [] if ((x.gen or {}).get("track") or {}).get("own") and not repaired(x) else script_marks.anchors([p.get("rich") or p["text"] for p in script(x)])
+    own = ((x.gen or {}).get("track") or {}).get("own") and not (x.gen or {}).get("direct")  # kata di rekaman sendiri belum tentu sama dengan naskahnya
+    moves = [] if own and not repaired(x) else script_marks.anchors([p.get("rich") or p["text"] for p in script(x)])
     for n in range(min(MOVES, len(moves)), 0, -1):  # terlalu banyak = diambil merata dari awal sampai akhir
         some = [moves[round(i * (len(moves) - 1) / max(1, n - 1))] for i in range(n)]
         text = MOVE_HEAD + "; ".join(f"{script_marks.GESTURES[g]} {'when' if k < 2 else f'the {_nth(k)} time'} you say '{w}'" for g, w, k in some) + MOVE_TAIL
@@ -804,10 +863,12 @@ def _make_avatar(db: Session, user: User, x: ExplainerVideo, t: dict, body: Make
         raise _err(503, "heygen_avatar", str(e)) from e
     if a is None or body.mode not in a.modes:
         raise _err(422, "avatar_missing", "Avatar ini tidak ada di akun HeyGen atau tidak mendukung mutu yang dipilih. Pilih yang lain.")
-    _set(x, state="submit", error=None, mode=body.mode, base=None, avatar={"id": a.id, "name": a.name}, seconds=t["seconds"], nonce=uuid.uuid4().hex,
+    voice = body.voice if body.direct else None
+    _set(x, state="submit", error=None, mode=body.mode, base=None, avatar={"id": a.id, "name": a.name},
+         direct={"voice": voice, "voice_name": _voice_name(voice)} if voice else None, seconds=t["seconds"], nonce=uuid.uuid4().hex,
          base_key=None, assets=None, lipsync_id=None, submitted_at=None, waiting_since=None, lease=None, tries=0, by=str(user.id))
     x.status, x.error, x.progress, x.attempts, x.seen_at = "processing", None, 0, 0, None
-    audit.record(db, "explainer_video.make", user.id, "explainer_video", str(x.id), meta={"mode": body.mode, "seconds": t["seconds"], "avatar": a.id})
+    audit.record(db, "explainer_video.make", user.id, "explainer_video", str(x.id), meta={"mode": body.mode, "seconds": t["seconds"], "avatar": a.id, "direct": body.direct})
     return x
 
 
@@ -960,8 +1021,8 @@ def _step(db: Session, vid: uuid.UUID, lease: str) -> float | None:
 def _submit(db: Session, vid: uuid.UUID, lease: str, g: dict, title: str) -> float | None:
     if _age(g, "submitted_at") > IDEM_LIFE and g.get("submitted_at"):
         raise heygen.HeyGenError("Kiriman ini sudah lebih dari sehari dan belum jelas hasilnya. Periksa daftar video di HeyGen sebelum membuat lagi")
-    assets = g.get("assets")
-    if not assets:
+    assets, direct = g.get("assets"), g.get("direct")
+    if not assets and not direct:  # satu proses: tidak ada berkas yang perlu dikirim lebih dulu
         with tempfile.TemporaryDirectory() as tmp:
             st = get_storage()
             video = None if g.get("avatar") else st.download_to(g["base_key"], Path(tmp) / "dasar.mp4")
@@ -972,10 +1033,11 @@ def _submit(db: Session, vid: uuid.UUID, lease: str, g: dict, title: str) -> flo
     if x is None:
         return None
     _set(x, assets=assets, submitted_at=g.get("submitted_at") or _now().isoformat())
-    moves = motion(x)
+    moves, words = motion(x), one_script(x)
     db.commit()
     if g.get("avatar"):
-        made = heygen.create_avatar(g["avatar"]["id"], assets["audio"], g["mode"], *moves, f"MANABI {title}", f"{g['nonce']}-video-baru")
+        sound = heygen.spoken(direct["voice"].removesuffix(clone_voice.SAME), words) if direct else heygen.recorded(assets["audio"])
+        made = heygen.create_avatar(g["avatar"]["id"], sound, g["mode"], *moves, f"MANABI {title}", f"{g['nonce']}-video-baru")
     else:
         made = heygen.create(assets["video"], assets["audio"], g["mode"], f"MANABI {title}", f"{g['nonce']}-video-baru")
     x = _mine(db, vid, lease)
@@ -1000,14 +1062,16 @@ def _fetch(db: Session, vid: uuid.UUID, lease: str, g: dict, user: uuid.UUID | N
     x = _mine(db, vid, lease)
     if x is None:
         return None
-    temp = files(x)
+    temp, t = files(x), x.gen.get("track") or {}
+    if direct := x.gen.get("direct"):  # suaranya lahir bersama videonya, dicatat supaya mesin suaranya tetap disebut
+        t = {"id": g["nonce"], "state": "ready", "hash": "", **direct, "done": 1, "total": 1, "seconds": g["seconds"], "error": None}
     if repaired(x):
         pass  # ucapan dan papannya sudah ada
-    elif x.gen["track"].get("own") and any(not p["text"].strip() for p in x.script):
+    elif t.get("own") and any(not p["text"].strip() for p in x.script):
         x.script = []  # tidak ada naskahnya, jadi papan disusun dari ucapan seperti video yang diunggah
     elif x.gen.get("sheet"):  # satu lembar = satu papan, bukan satu papan per baris
         x.script = [{"kind": "pattern", "ref": None, "focus_option": None, "order": [], "text": " ".join(p["text"] for p in x.script)}]
-    _set(x, state="done", lease=None, tries=0, base_key=None, assets=None, sample=None, track={**x.gen["track"], "key": None})
+    _set(x, state="done", lease=None, tries=0, base_key=None, assets=None, sample=None, track={**t, "key": None})
     x.original_key, x.storage_backend, x.mime_type, x.size_bytes = key, get_settings().resolved_storage_backend, "video/mp4", size
     x.filename = f"{x.title[:60]} (dibuat di MANABI).mp4"
     x.progress, x.attempts, x.seen_at = 0, 0, None
@@ -1023,7 +1087,7 @@ def out(x: ExplainerVideo) -> MakerOut | None:
     if x.gen is None and x.status != "draft":
         return None
     g, t = x.gen or {}, track(x)
-    return MakerOut(state=state(x), written=bool(g.get("written")), unsourced=bool(x.source.get("ai_written")) and not x.board_material, error=g.get("error"), mode=g.get("mode"), base=g.get("base"), avatar=g.get("avatar"), seconds=g.get("seconds"), says=g.get("says") or [], style=g.get("style"), sheet=bool(g.get("sheet")), repair=repaired(x), rates=heygen.LIST_PRICE,
+    return MakerOut(state=state(x), written=bool(g.get("written")), unsourced=bool(x.source.get("ai_written")) and not x.board_material, error=g.get("error"), mode=g.get("mode"), base=g.get("base"), avatar=g.get("avatar"), direct=bool(g.get("direct")), seconds=g.get("seconds"), says=g.get("says") or [], style=g.get("style"), sheet=bool(g.get("sheet")), repair=repaired(x), rates=heygen.LIST_PRICE,
                     track=None if t is None else {k: t[k] for k in ("id", "state", "done", "total", "seconds", "error")} | {"voice": t.get("voice"), "own": bool(t.get("own"))},
                     sample=None if (s := sample(x)) is None else {k: s[k] for k in ("id", "state", "voice", "error", "cost")} | {"old": bool(s.get("old"))},
                     stale=t is None and x.status == "draft" and bool((g.get("track") or {}).get("key")))
