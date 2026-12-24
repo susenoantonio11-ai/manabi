@@ -10,7 +10,7 @@ const results = [];
 const check = (name, ok, extra = "") => { results.push(ok); console.log(`${ok ? "PASS" : "FAIL"} ${name} ${extra}`); };
 
 const browser = await chromium.launch();
-for (const width of [1440, 390]) {
+for (const width of [1440, 390, 360]) {
   const p = await browser.newPage({ viewport: { width, height: 900 } });
   const old = [];
   p.on("request", (r) => OLD.test(r.url()) && old.push(r.url()));
@@ -22,7 +22,9 @@ for (const width of [1440, 390]) {
     const mark = logo.locator("img");
     check(`${width} ${path}: lambang baru termuat`, await mark.evaluate((i) => i.complete && i.naturalWidth > 0 && i.getAttribute("src") === "/brand/manabi-daun.svg"));
     const tag = logo.getByTestId(`${id}-tagline`);
-    check(`${width} ${path}: tagline`, (await tag.textContent()) === TAGLINE && (await tag.isVisible()) === (width > 640));
+    check(`${width} ${path}: tagline`, (await tag.textContent()) === TAGLINE && (await tag.isVisible()));
+    check(`${width} ${path}: tagline terbaca di ponsel`, width > 640 || (await tag.evaluate((t) => parseFloat(getComputedStyle(t).fontSize))) >= 10);
+    check(`${width} ${path}: logo tidak menabrak tombol`, await logo.evaluate((l) => { const n = l.parentElement.lastElementChild.getBoundingClientRect(); const c = l.lastElementChild.getBoundingClientRect(); return c.right <= n.left; }));
     check(`${width} ${path}: tanpa tagline lama`, !/Beyond Japanese|学び続ける/.test(await p.locator("body").innerText()));
     check(`${width} ${path}: tanpa geser samping`, (await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0);
   }

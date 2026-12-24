@@ -103,11 +103,15 @@
 }
 @media (max-width: 640px) {
   .lp-header-row { min-height: 4rem; gap: 0.4rem; }
-  /* HP: tagline terlalu kecil untuk dibaca, jadi hanya emblem dan MANABI */
-  .lp-logo .manabi-logo-tagline { display: none; }
-  .lp-logo.manabi-logo-sm { --mnb-mark: 2.2rem; }
+  /* Lebar logo mengikuti ruang di samping tombol. Tagline dua baris diatur di globals.css. */
+  .lp-logo.manabi-logo-sm { --mnb-mark: clamp(1.9rem, calc((100vw - 13.6rem) / 4.24), 2.7rem); }
   .lp-hide-sm, .lp-lang { display: none; }
   .lp-header-actions { gap: 0.3rem; }
+  .lp-menu-btn { flex: none; }
+}
+@media (max-width: 350px) {
+  .lp-header-actions { gap: 0.2rem; }
+  .lp-header-actions .lp-btn-sm { padding: 0 0.7rem; font-size: 0.8rem; }
 }
 
 /* ---------- Teks Jepang: baris seimbang, tanpa sisa satu huruf ---------- */

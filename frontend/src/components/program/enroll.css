@@ -314,9 +314,10 @@
 .enr-auth-top .manabi-logo { min-width: 0; flex-shrink: 1; }
 @media (max-width: 480px) {
   .enr-auth-top { gap: 0.5rem; }
-  .enr-auth-top .manabi-logo { --mnb-mark: 2.2rem; }
-  .enr-auth-top .manabi-logo-tagline { display: none; }
+  .enr-auth-top .manabi-logo { --mnb-mark: clamp(2.2rem, 11vw, 2.7rem); }
 }
+/* Ponsel: pemilih bahasa cukup bendera, nama bahasa muncul saat dibuka, supaya logo dan tagline utuh */
+@media (max-width: 430px) { .enr-auth-top .manabi-lang select { width: 3.5rem; } }
 .pg-dialog { position: fixed; inset: 0; margin: auto; height: fit-content; }
 @media (max-width: 640px) {
   .pg-progress { flex-wrap: nowrap; }
