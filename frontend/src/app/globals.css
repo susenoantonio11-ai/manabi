@@ -5051,6 +5051,14 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .sct-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .exm-step .exm-ways { margin: 0; }
 .exm-ways svg, .mam-card-head h3 > svg { flex: none; }
+.exm-routes button { justify-content: flex-start; padding: 0.8rem 0.9rem; text-align: left; }
+.exm-routes span { display: grid; gap: 0.2rem; min-width: 0; }
+.exm-routes small { font-size: 0.78rem; font-weight: 400; line-height: 1.45; }
+.exm-routes { margin: 0; }
+.exm-speaker { display: grid; gap: 0.5rem; }
+.exm-speaker .exm-pick { flex-wrap: wrap; }
+.exm-speaker .exm-pick b { flex: 0 1 auto; }
+@media (max-width: 640px) { .exm-routes { grid-template-columns: minmax(0, 1fr); } }
 .exm-sample { display: grid; gap: 0.75rem; justify-items: start; }
 .exm-sample audio { width: 100%; }
 .sct-own { display: grid; gap: 0.6rem; }

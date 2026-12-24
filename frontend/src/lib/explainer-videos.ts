@@ -87,7 +87,7 @@ export type ScriptStyle = z.infer<typeof styleSchema>;
 /** Cara baca satu kata, hanya untuk suara. */
 export type SayAs = z.infer<typeof sayAsSchema>;
 /** Avatar di akun HeyGen yang gerakannya bisa diarahkan. */
-export const avatarsSchema = z.object({ items: z.array(z.object({ id: z.string(), name: z.string(), image: z.string().nullable(), modes: z.array(mode) })), note: z.string().nullable() });
+export const avatarsSchema = z.object({ items: z.array(z.object({ id: z.string(), name: z.string(), image: z.string().nullable(), modes: z.array(mode) })), /** Pengaturan di video terakhir yang dibuat user di HeyGen sendiri. */ like: z.object({ avatar: z.string(), mode: mode.nullable(), voice: z.string().nullable(), title: z.string() }).nullable().default(null), note: z.string().nullable() });
 export type MakerAvatars = z.infer<typeof avatarsSchema>;
 const makerSchema = z.object({
   state: z.enum(["idle", "base", "submit", "wait", "fetch", "done"]),
@@ -97,6 +97,7 @@ const makerSchema = z.object({
   /** Alasan percobaan terakhir kembali menjadi naskah. */
   error: z.string().nullable(),
   mode: mode.nullable(),
+  direct: z.boolean().default(false),
   says: z.array(sayAsSchema),
   style: styleSchema.nullable(),
   track: z.object({ id: z.string(), state: z.enum(["making", "ready", "failed"]), done: z.number(), total: z.number(), seconds: z.number().nullable(), error: z.string().nullable(), /** Voice ID di HeyGen, kosong = suara MANABI. */ voice: z.string().nullable(), /** Rekaman suara admin sendiri. */ own: z.boolean() }).nullable(),
@@ -113,14 +114,14 @@ const makerSchema = z.object({
 export const makerVoicesSchema = z.object({ items: z.array(z.object({ id: z.string(), name: z.string(), preview: z.string().nullable(), same: z.boolean() })), char_price: z.number(), minute: paid.nullable(), note: z.string().nullable() });
 export type MakerVoices = z.infer<typeof makerVoicesSchema>;
 export const motionBasesSchema = z.array(z.object({ id: z.string(), title: z.string(), lang, duration: z.number(), status, url: z.string(), good: z.tuple([z.number(), z.number()]).nullable() }));
-export const videoPriceSchema = z.object({ mode, seconds: z.number(), cost: z.number(), unit: z.string(), official: z.boolean(), balance: z.string().nullable(), key_ready: z.boolean(), note: z.string().nullable() });
+export const videoPriceSchema = z.object({ mode, seconds: z.number(), cost: z.number(), unit: z.string(), official: z.boolean(), balance: z.string().nullable(), key_ready: z.boolean(), note: z.string().nullable(), /** Tanda naskah yang dihitung, dikirim kembali saat Buat video. */ mark: z.string().nullable().default(null) });
 export type MakeMode = z.infer<typeof mode>;
 export type MotionBase = z.infer<typeof motionBasesSchema>[number];
 export type VideoPrice = z.infer<typeof videoPriceSchema>;
 /** Pilihan gerakan dan mutu, tetap tersimpan selama halaman terbuka walau naskahnya disimpan ulang. */
-export type MakeChoice = { base: string | null; range: { id: string; start: number; end: number } | null; mode: MakeMode; /** undefined = belum dipilih, null = suara MANABI. */ voice?: string | null; /** Asal suara: dibuat dari naskah, diunggah, atau direkam. */ source?: "write" | "upload" | "record"; motion?: "base" | "avatar"; avatar?: string; avatarMode?: MakeMode };
+export type MakeChoice = { /** Suara, mulut, dan gestur dibuat HeyGen dalam satu proses (docs/97). */ direct?: boolean; base: string | null; range: { id: string; start: number; end: number } | null; mode: MakeMode; /** undefined = belum dipilih, null = suara MANABI. */ voice?: string | null; /** Asal suara: dibuat dari naskah, diunggah, atau direkam. */ source?: "write" | "upload" | "record"; motion?: "base" | "avatar"; avatar?: string; avatarMode?: MakeMode };
 /** Yang dikirim saat tombol Buat video ditekan. */
-export type MakeBody = { mode: MakeMode; track: string; base_id?: string; start?: number; end?: number; avatar_id?: string };
+export type MakeBody = { mode: MakeMode; track: string; base_id?: string; start?: number; end?: number; avatar_id?: string; direct?: boolean; voice?: string };
 export type ScriptDraft = { parts: ScriptPart[]; says: SayAs[]; sheet: boolean };
 /** Batas lama video dari naskah AI, dalam detik. Sama dengan LIMIT di services/video_maker.py. */
 export const VIDEO_LIMIT = 80;

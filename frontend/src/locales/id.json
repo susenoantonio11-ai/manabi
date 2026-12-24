@@ -5656,9 +5656,9 @@
       "make": {
         "auto": "Buat otomatis (baru)",
         "upload": "Unggah video",
-        "intro": "Video Sensei dibuat langsung dari MANABI. Tidak perlu membuka HeyGen, dan gerakannya memakai video yang gesturnya sudah bagus.",
+        "intro": "Video Sensei dibuat langsung dari MANABI. Tidak perlu membuka HeyGen. Gerakannya bisa dari video dasar, atau dibuat baru oleh HeyGen.",
         "step1": "AI menulis naskah dari materi, lalu Anda periksa.",
-        "step2": "Dengarkan suaranya dan pilih video dasar dengan gerakan yang bagus.",
+        "step2": "Pilih caranya: gerakan dari video dasar, atau gestur baru dari HeyGen dalam satu proses.",
         "step3": "Lihat perkiraan biaya, tekan Buat video, lalu tinjau hasilnya sebelum tayang.",
         "length": "Lama video paling banyak",
         "about": "{t} menit",
@@ -5859,7 +5859,24 @@
         "repairUnread": "Gestur video ini belum dibaca atau tidak punya rentang yang bagus. Periksa sendiri detik yang dipakai.",
         "repairAvatar": "Avatar HeyGen membuat gerakan baru, jadi tangannya bisa kaku lagi. Dari video dasar lebih pasti dan lebih murah.",
         "repairReady": "Suara dan papannya sudah disalin. Pilih gerakannya, lalu lihat biayanya sebelum membuat video.",
-        "repairBack": "Kembali ke video asal"
+        "repairBack": "Kembali ke video asal",
+        "routes": "Cara membuat gerakan",
+        "route": {
+          "base": "Pakai video dasar",
+          "baseNote": "Gerakan diambil dari video Anda yang sudah ada. Lebih murah.",
+          "direct": "Gestur baru dari HeyGen",
+          "directNote": "Suara, mulut, dan gestur dibuat dari nol dalam satu proses. Lebih mahal."
+        },
+        "directTitle": "Suara dan avatar",
+        "directHint": "Naskah, nada, gestur, dan suara dikirim sekali, lalu HeyGen membuat videonya dari nol. Tidak ada gerakan yang diambil dari video lama. HeyGen tidak menjamin gestur tepat di setiap kata, dan suaranya baru terdengar setelah video jadi.",
+        "directPlain": "Naskah ini belum punya nada dan gestur. Pilih gaya di samping naskah supaya gerakan dan intonasinya mengikuti.",
+        "directCost": "Lamanya perkiraan dari naskah. HeyGen tidak menyebut apakah suara ElevenLabs ditagih terpisah.",
+        "likeLast": "Dipakai di video HeyGen Anda yang terakhir: {t}",
+        "needSame": "Suara Anda di HeyGen belum terbaca. Periksa kunci API di Settings.",
+        "needPrepare": "Naskah atau gayanya belum disimpan. Siapkan dulu, lalu periksa tag dan biayanya.",
+        "prepare": "Siapkan naskah dan hitung biaya",
+        "preparing": "Menyimpan naskah dan memasang gaya",
+        "prepared": "Naskah siap. Periksa tag dan biayanya, lalu tekan Buat video."
       },
       "assistant": {
         "title": "AI assistant for smartboard",

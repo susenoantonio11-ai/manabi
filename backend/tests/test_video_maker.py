@@ -30,6 +30,7 @@ KEYS = "/api/v1/admin/ai-keys/heygen"
 @pytest.fixture
 def fake(monkeypatch):
     monkeypatch.setattr(heygen, "_plain", None)
+    monkeypatch.setattr(video_maker, "_seen", None)
     f = FakeHeyGen()
     monkeypatch.setattr(get_settings(), "heygen_base_url", f.url)
     monkeypatch.setattr(video_maker, "POLL", 0.0)
@@ -481,6 +482,74 @@ def test_avatar_moves_by_direction(ready, fake, worker):  # noqa: F811
     assert "giving a thumbs-up gesture when you say" in job["body"]["motion_prompt"] and job["body"]["engine"] == {"type": "heygen-avatar-6-turbo"}
     y = client.get(f"{ADMIN}/{x['id']}").json()
     assert y["maker"]["state"] == "done" and len(worker) == sent + 1  # lanjut ke latar dan papan seperti biasa
+
+
+def _direct(client, x, mode="avatar-6", voice=f"{VOICE}#eleven"):
+    p = client.get(f"{ADMIN}/{x['id']}/price", params={"mode": mode, "voice": voice})
+    assert p.status_code == 200, p.text
+    return p.json(), {"direct": True, "avatar_id": "look-1", "mode": mode, "voice": voice, "track": p.json()["mark"]}
+
+
+def test_one_process(ready, fake, worker, db):  # noqa: F811
+    """Suara, mulut, dan gerakan dari satu kiriman: tidak ada suara atau video dasar yang dibuat lebih dulu (docs/97)."""
+    client, _, key, *_ = ready
+    x = _save(client, _script(client, key), "[happy] [open arms] 一つ目です。 [pause 1s] 二つ目です。")
+    url = f"{ADMIN}/{x['id']}"
+    p, body = _direct(client, x)
+    assert p["official"] is False and p["cost"] == pytest.approx(p["seconds"] / 60 * 6, abs=0.02) and p["seconds"] > 2
+    # Yang ditolak sebelum ada saldo terpakai
+    assert client.get(f"{url}/price", params={"mode": "speed", "voice": f"{VOICE}#eleven"}).status_code == 422
+    assert client.get(f"{url}/price", params={"mode": "avatar-6", "voice": VOICE}).status_code == 422
+    assert client.post(f"{url}/make", json={**body, "voice": "lain#eleven", "track": client.get(f"{url}/price", params={"mode": "avatar-6", "voice": "lain#eleven"}).json()["mark"]}).status_code == 422
+    x = _save(client, x, "[happy] [open arms] 一つ目です。 [pause 1s] 三つ目です。")
+    assert client.post(f"{url}/make", json=body).json()["error"]["code"] == "script_changed"
+    assert not fake.jobs
+    p, body = _direct(client, x)
+    r = client.post(f"{url}/make", json=body)
+    assert r.status_code == 202 and r.json()["maker"]["state"] == "submit" and r.json()["maker"]["direct"], r.text
+    assert client.post(f"{url}/make", json=body).status_code == 409  # tertekan dua kali
+    video_maker.run(uuid.UUID(x["id"]))
+    (job,) = fake.jobs.values()
+    said = job["body"]["script"]
+    assert "[happy] 一つ目です。" in said and '<break time="1s"/>' in said and "open arms" not in said and "[pause" not in said
+    assert "when you say '一つ目です'" in job["body"]["motion_prompt"] and job["body"]["engine"] == {"type": "heygen-avatar-6"}
+    assert not fake.assets and not fake.same and not fake.spoken
+    y = client.get(url).json()
+    assert y["maker"]["state"] == "done" and y["status"] == "processing" and worker[-1]["job_id"] == x["id"]
+    row = db.get(ExplainerVideo, uuid.UUID(x["id"]))
+    db.refresh(row)
+    assert video_maker.voice_credit(row) == "ElevenLabs lewat HeyGen"
+
+
+def test_one_process_refused_returns_script(ready, fake):
+    client, _, key, *_ = ready
+    x = _script(client, key)
+    _, body = _direct(client, x)
+    fake.fail["POST /v3/videos"] = [(400, {"code": "invalid", "message": "Script not accepted"})]
+    assert client.post(f"{ADMIN}/{x['id']}/make", json=body).status_code == 202
+    video_maker.run(uuid.UUID(x["id"]))
+    y = client.get(f"{ADMIN}/{x['id']}").json()
+    assert y["status"] == "draft" and "Script not accepted" in y["maker"]["error"] and y["script"] == x["script"]
+    # Berpindah ke suara dulu tetap jalan sesudahnya
+    x = _cloned(client, x)
+    assert client.post(f"{ADMIN}/{x['id']}/make", json={"mode": "avatar-6", "avatar_id": "look-1", "track": x["maker"]["track"]["id"]}).json()["maker"]["direct"] is False
+
+
+def test_same_settings_as_last_heygen_video(ready, fake, monkeypatch):
+    client = ready[0]
+    assert client.get(f"{ADMIN}/avatars").json()["like"] is None
+
+    def video(n, title, avatar, engine):
+        return ({"id": f"v{n}", "status": "completed", "title": title, "created_at": 1700000000 + n},
+                {"scenes": [{"elements": [{"type": "avatar", "avatar_id": avatar, "engine": engine}], "script": [{"text": "a", "voice_id": VOICE}]}]})
+    fake.library = [video(1, "Lama", "look-1", "avatar_v"), video(2, "～がする", "look-1", "avatar_vi"), video(3, "Avatar umum", "orang-lain", "avatar_vi"),
+                    ({"id": "v4", "status": "completed", "title": "Tanpa susunan", "created_at": 1700000004}, None), video(5, "MANABI ～間", "look-1", "avatar_v")]
+    monkeypatch.setattr(video_maker, "_seen", None)
+    assert client.get(f"{ADMIN}/avatars").json()["like"] == {"avatar": "look-1", "mode": "avatar-6", "voice": VOICE, "title": "～がする"}
+    fake.library = [({"id": "v9", "status": "completed", "title": "Aneh", "created_at": 1}, {"scenes": ["aneh"]})]
+    monkeypatch.setattr(video_maker, "_seen", None)
+    got = client.get(f"{ADMIN}/avatars").json()
+    assert got["like"] is None and got["items"]
 
 
 def test_own_recording(ready, fake, db):

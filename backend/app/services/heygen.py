@@ -23,6 +23,8 @@ from app.services import ai_keys
 log = logging.getLogger("app.heygen")
 # Mode avatar -> mesin di HeyGen
 AVATARS = {"avatar-6-turbo": "heygen-avatar-6-turbo", "avatar-6": "heygen-avatar-6", "avatar-v": "avatar_v"}
+# Nama mesin di susunan video yang sudah jadi -> mode
+SCENE_ENGINES = {"avatar_vi": "avatar-6", **{engine: m for m, engine in AVATARS.items()}}
 MOTION_MAX = 1200                  # huruf arahan gerak
 ASSET_MAX = 50 * 1024 * 1024
 # Dolar per menit, hanya dipakai bila perkiraan resmi dari HeyGen tidak bisa diambil. Dari help.heygen.com, dibaca 2026-12-23
@@ -228,12 +230,41 @@ def avatars() -> list[Avatar]:
     return out
 
 
-def create_avatar(avatar: str, audio: str, mode: str, motion: str, calm: bool, title: str, idem: str) -> str:
-    """Video baru dengan avatar HeyGen: suara dari MANABI, gerakannya mengikuti arahan. Saldo terpakai setelah selesai."""
+def create_avatar(avatar: str, sound: dict, mode: str, motion: str, calm: bool, title: str, idem: str) -> str:
+    """Video baru dengan avatar HeyGen, gerakannya mengikuti arahan. sound = `recorded` atau `spoken`. Saldo terpakai setelah selesai."""
     engine = {"type": AVATARS[mode], **({"motion_expressiveness": "less"} if calm and mode != "avatar-v" else {})}
     return _call("POST", "/v3/videos", idem=idem, timeout=60, json={
-        "type": "avatar", "avatar_id": avatar, "audio_asset_id": audio, "engine": engine, "motion_prompt": motion[:MOTION_MAX],
+        "type": "avatar", "avatar_id": avatar, **sound, "engine": engine, "motion_prompt": motion[:MOTION_MAX],
         "resolution": "1080p", "aspect_ratio": "auto", "title": title[:100]})["video_id"]
+
+
+def recorded(audio: str) -> dict:
+    """Suaranya sudah jadi."""
+    return {"audio_asset_id": audio}
+
+
+def spoken(voice: str, script: str) -> dict:
+    """Suara, mulut, dan gerakan dibuat HeyGen sekaligus dari satu naskah bertag (docs/97)."""
+    return {"script": script, "voice_id": voice, "voice_settings": {"speed": 1, "engine_settings": ELEVEN}}
+
+
+def last_look(known: set[str]) -> dict | None:
+    """Avatar, mesin, dan suara di video terbaru yang dibuat user di HeyGen sendiri. Hanya membaca, tidak memakai saldo."""
+    rows = _call("GET", "/v3/videos?limit=100", timeout=15)
+    mine = [v for v in rows or [] if v.get("status") == "completed" and not str(v.get("title") or "").startswith(("MANABI ", "Suara MANABI"))]
+    for v in sorted(mine, key=lambda v: str(v.get("created_at") or ""), reverse=True)[:6]:
+        try:
+            d = _call("GET", f"/v3/videos/{v['id']}/scenes", timeout=10)
+        except HeyGenError as e:
+            if e.temporary or e.status in (401, 403):
+                raise
+            continue  # video ini tidak menyimpan susunannya
+        for s in d.get("scenes") or []:
+            for a in s.get("elements") or []:
+                if a.get("avatar_id") in known:
+                    voice = next((t["voice_id"] for t in s.get("script") or [] if t.get("voice_id")), None)
+                    return {"avatar": a["avatar_id"], "mode": SCENE_ENGINES.get(str(a.get("engine"))), "voice": voice, "title": str(v.get("title") or "")[:200]}
+    return None
 
 
 def get_video(video_id: str) -> Lipsync:

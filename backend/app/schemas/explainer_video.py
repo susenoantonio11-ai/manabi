@@ -117,7 +117,9 @@ class MakeIn(BaseModel):
     end: float = Field(default=3600, gt=0, le=3600)
     avatar_id: str | None = Field(default=None, min_length=1, max_length=128, description="Avatar di akun HeyGen, untuk mode avatar")
     mode: MakeMode
-    track: str = Field(min_length=1, max_length=64, description="Suara yang sudah didengarkan")
+    track: str = Field(min_length=1, max_length=64, description="Suara yang sudah didengarkan, atau tanda naskah dari perkiraan biaya bila direct")
+    direct: bool = Field(default=False, description="Suara, mulut, dan gerakan dibuat HeyGen dalam satu proses (docs/97)")
+    voice: str | None = Field(default=None, min_length=1, max_length=128, description="Suara di akun HeyGen, untuk direct")
 
 
 class BaseOut(BaseModel):
@@ -141,6 +143,7 @@ class PriceOut(BaseModel):
     balance: str | None
     key_ready: bool
     note: str | None
+    mark: str | None = Field(default=None, description="Tanda naskah yang dihitung, dikirim kembali saat Buat video")
 
 
 class AvatarOut(BaseModel):
@@ -151,8 +154,17 @@ class AvatarOut(BaseModel):
     modes: list[MakeMode]
 
 
+class LikeOut(BaseModel):
+    """Pengaturan di video terakhir yang dibuat user di HeyGen sendiri."""
+    avatar: str
+    mode: MakeMode | None
+    voice: str | None
+    title: str
+
+
 class AvatarsOut(BaseModel):
     items: list[AvatarOut]
+    like: LikeOut | None = None
     note: str | None = Field(description="Alasan avatar tidak tersedia")
 
 
@@ -208,6 +220,7 @@ class MakerOut(BaseModel):
     mode: MakeMode | None
     base: dict | None
     avatar: dict | None
+    direct: bool = Field(default=False, description="Dibuat HeyGen dalam satu proses (docs/97)")
     seconds: float | None
     says: list[Say]
     style: StyleIn | None
