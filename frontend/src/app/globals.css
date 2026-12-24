@@ -4978,6 +4978,7 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .exs-actions .dk-btn, .exs-actions .mam-btn, .exs-actions input { height: 2.6rem; }
 .exs-actions input { flex: 1 1 12rem; min-width: 0; }
 .exs-actions .mam-hint { margin: 0; }
+.exs-actions .exv-download-note { flex-basis: 100%; }
 .exs-actions input, .exs-scenes textarea, .exs-scenes input, .exs-scenes select { padding: 0.5rem 0.65rem; border: 1px solid var(--mcl-line); border-radius: 9px; background: var(--mcl-paper); color: var(--manabi-ink); font-size: 0.85rem; }
 .exs-scenes { display: grid; gap: 0.8rem; margin: 0; padding: 0; list-style: none; }
 .exs-scenes li { display: grid; gap: 0.45rem; }

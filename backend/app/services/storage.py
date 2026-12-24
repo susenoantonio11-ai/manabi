@@ -260,7 +260,8 @@ class S3Storage:
         if filename:
             from urllib.parse import quote
             disp = "attachment" if attachment else "inline"
-            params["ResponseContentDisposition"] = f"{disp}; filename*=UTF-8''{quote(safe_name(filename))}"
+            # Unduhan memakai nama yang dibaca orang, jadi huruf Jepangnya tetap utuh
+            params["ResponseContentDisposition"] = f"{disp}; filename*=UTF-8''{quote(filename if attachment else safe_name(filename), safe='')}"
         return self._signer.generate_presigned_url("get_object", Params=params, ExpiresIn=ttl or self.get_ttl)
 
     def presign_upload(self, key: str, mime: str, max_bytes: int, ttl: int | None = None) -> dict:

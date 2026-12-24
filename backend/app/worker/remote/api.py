@@ -5,6 +5,7 @@ POST /v1/jobs       Authorization: Bearer <WORKER_API_TOKEN>, body JobDispatch -
 POST /v1/documents  Authorization: Bearer <WORKER_API_TOKEN>, body {job_id, run} -> 202 (OCR dokumen scan)
 POST /v1/explainer-videos  sama, body {job_id, run} -> 202 (video avatar papan Pembahasan, docs/65)
 POST /v1/gestures   sama, body {job_id, run} -> 202 (kode gestur dan ekspresi video avatar, docs/83)
+POST /v1/plain-videos  sama, body {job_id, name, url, upload} -> 202 (berkas unduhan video avatar, docs/99)
 GET  /health   tanpa detail sensitif
 """
 import hmac
@@ -94,3 +95,22 @@ def create_gesture_job(body: GestureDispatch, authorization: Annotated[str | Non
     enqueue_gestures(body.job_id, body.run)
     log.info("Gestur video %s percobaan %d masuk antrean", body.job_id, body.run)
     return {"job_id": body.job_id, "status": "queued"}
+
+
+class PlainDispatch(BaseModel):
+    job_id: str = Field(pattern=r"^[0-9a-fA-F-]{36}$")
+    name: str = Field(pattern=r"^[0-9A-Za-z._-]{1,80}$")
+    url: str
+    upload: dict
+
+
+@app.post("/v1/plain-videos", status_code=status.HTTP_202_ACCEPTED)
+def create_plain_job(body: PlainDispatch, authorization: Annotated[str | None, Header()] = None):
+    _check(authorization)
+    from app.worker.remote.tasks import enqueue_plain
+    state = enqueue_plain(body.model_dump())
+    if state == "failed":
+        raise HTTPException(status.HTTP_409_CONFLICT, detail="failed")
+    if state == "queued":
+        log.info("Berkas unduhan video %s masuk antrean", body.job_id)
+    return {"job_id": body.job_id, "status": state}

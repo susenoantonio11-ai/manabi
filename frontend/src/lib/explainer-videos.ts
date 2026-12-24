@@ -161,6 +161,8 @@ export const explainerVideoAdminSchema = explainerVideoSchema.extend({
   parent_id: z.string().nullable(),
   /** Latarnya sedang dirapikan ulang di server dari berkas asli, isi dan statusnya tidak berubah (docs/73). */
   refreshing: z.boolean(),
+  /** Berkas videonya bisa diunduh (docs/99). */
+  download: z.boolean().default(false),
   version: z.number(),
   /** Pola yang dibuat saat mengunggah: empty = belum terisi, auto = diisi AI dari ucapan video, null = sudah diperiksa. */
   material: z.enum(["empty", "auto"]).nullable(),
@@ -194,6 +196,9 @@ export type VideoCaption = z.infer<typeof captionSchema>;
 export const videoUrl = (id: string) => api(`/study/explainers/videos/${id}/url`, urlSchema).then((d) => d.url);
 
 export const sampleUrl = (id: string) => api(`/admin/explainer-videos/${id}/sample-url`, urlSchema).then((d) => d.url);
+const downloadSchema = z.object({ state: z.enum(["ready", "making"]), url: z.string().nullable() });
+/** making = berkasnya sedang dibuatkan server, tanyakan lagi sebentar lagi. */
+export const videoDownload = (id: string) => api(`/admin/explainer-videos/${id}/download`, downloadSchema);
 export const trackUrl = (id: string) => api(`/admin/explainer-videos/${id}/track-url`, urlSchema).then((d) => d.url);
 
 /** Suara rekaman sendiri, sudah berupa WAV. */

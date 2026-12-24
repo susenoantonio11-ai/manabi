@@ -18,7 +18,7 @@ from app.models import ExplainerVideo, LessonExplainer, User
 from app.models.enums import MediaKind, VerificationStatus
 from app.schemas.explainer import Issue, MaterialIn
 from app.schemas.explainer_video import DoneIn, FixIn, Match, ScriptIn, VideoAdminOut, VideoItem, VideoOut, VideoPatch
-from app.services import audit, board_assistant, board_material, board_points, gestures, lesson_pattern, media_service, script_marks, speech, tts, video_board, video_maker
+from app.services import audit, board_assistant, board_material, board_points, gestures, lesson_pattern, media_service, script_marks, speech, tts, video_board, video_download, video_maker
 from app.services.explainer_frame import CLOSING, FIXED, fixed, framed
 from app.services.explainer_service import AI_WRITTEN, MAX_SECONDS, _clean, _err, _hash, _keys_match, _stale, _tok, build_source
 from app.services.storage import StorageError, get_storage, media_prefix, safe_name
@@ -666,7 +666,7 @@ def admin_out(db: Session, user: User, x: ExplainerVideo) -> VideoAdminOut:
     return VideoAdminOut(board=board_material.out(x), assistant=board_assistant.out(x), maker=video_maker.out(x), gestures=gestures.out(x), material=None if g is None else "auto" if g.meaning_id else "empty", material_program="jft" if g is not None and g.in_jft else "jlpt",
                          **_out(x).model_dump(), status=x.status, filename=x.filename, size_bytes=x.size_bytes, progress=x.progress, ahead=ahead(db, x), error=x.error,
                          issues=check(x, match) if ready else [], script=_greeted(x.script) if x.status == "draft" else x.script, heard=x.heard, match=match,
-                         stale=ready and _stale(db, user, x), refreshing=x.redo_at is not None, version=x.run, parent_id=x.parent_id, fixes=x.fixes, created_at=x.created_at)
+                         stale=ready and _stale(db, user, x), refreshing=x.redo_at is not None, download=video_download.source(x) is not None, version=x.run, parent_id=x.parent_id, fixes=x.fixes, created_at=x.created_at)
 
 
 def list_admin(db: Session, key: str | None) -> list[VideoItem]:
@@ -736,10 +736,11 @@ def reject(db: Session, user: User, vid: uuid.UUID) -> ExplainerVideo:
 
 def _remove(backend: str, *keys: str | None) -> None:
     for k in filter(None, keys):
-        try:
-            get_storage(backend).delete(k)
-        except StorageError as e:
-            log.warning("Berkas video tidak terhapus: %s", e)
+        for f in (k, video_download.plain_key(k)) if k.startswith("explainer-videos/") and k.endswith(".mp4") else (k,):
+            try:
+                get_storage(backend).delete(f)
+            except StorageError as e:
+                log.warning("Berkas video tidak terhapus: %s", e)
 
 
 def delete(db: Session, user: User, vid: uuid.UUID) -> tuple[str, *tuple[str | None, ...]]:

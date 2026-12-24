@@ -390,6 +390,7 @@ class VideoAdminOut(VideoOut):
     issues: list[Issue]
     stale: bool
     refreshing: bool = False
+    download: bool = Field(default=False, description="Berkas videonya bisa diunduh (docs/99)")
     version: int = 0
     parent_id: uuid.UUID | None
     fixes: list[dict]
@@ -412,6 +413,11 @@ class VideoItem(BaseModel):
     fixed: int = Field(description="Jumlah kalimat yang diperbaiki di MANABI")
     repair: bool = Field(default=False, description="Versi yang gerakannya diganti")
     created_at: datetime
+
+
+class DownloadOut(BaseModel):
+    state: Literal["ready", "making"] = Field(description="making = AI Worker sedang membuat berkasnya, tanyakan lagi sebentar lagi")
+    url: str | None = None
 
 
 class VideoUrl(BaseModel):

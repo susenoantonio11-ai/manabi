@@ -14,6 +14,7 @@ import { ExplainerVideoFix } from "@/components/class/explainer-video-fix";
 import { ExplainerVideoPlayer, type VideoControl } from "@/components/class/explainer-video-player";
 import { MY_STYLE, NO_STYLE, SayList, ScriptText, StylePanel, stylePending } from "@/components/class/script-tools";
 import { VideoFolders } from "@/components/class/video-folders";
+import { VideoDownload } from "@/components/class/video-download";
 import { VideoMaker } from "@/components/class/video-maker";
 import { api, ApiError } from "@/lib/api";
 import {
@@ -947,6 +948,7 @@ function VideoReview({
             </button>
           )}
           {del}
+          {x.download && <VideoDownload id={x.id} vx={vx} />}
         </div>
       </section>
       {helper}
@@ -1031,6 +1033,7 @@ function VideoReview({
             <XCircle className="size-4" aria-hidden /> {x.status === "approved" ? tx("unpublish") : tx("reject")}
           </button>
           {del}
+          {x.download && <VideoDownload id={x.id} vx={vx} />}
         </div>
       </section>
 

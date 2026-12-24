@@ -5981,6 +5981,14 @@
           "bracket": "Kurung kurawal",
           "bubble": "Balon ucapan"
         }
+      },
+      "download": {
+        "button": "Unduh video",
+        "idle": "Yang diunduh adalah video Sensei dengan suaranya, tanpa papan tulis.",
+        "making": "Berkas unduhan sedang disiapkan, biasanya kurang dari satu menit. Unduhan mulai sendiri.",
+        "done": "Unduhan dimulai. Periksa folder Downloads di perangkat Anda.",
+        "slow": "Berkas unduhan belum selesai disiapkan. Coba lagi beberapa menit lagi.",
+        "failed": "Unduhan gagal dimulai. Periksa koneksi lalu coba lagi."
       }
     },
     "program": "Program",
