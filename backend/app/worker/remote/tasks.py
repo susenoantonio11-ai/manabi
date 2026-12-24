@@ -544,3 +544,34 @@ def read_gestures(job: dict):
             log.error("Laporan gagal gestur %s tidak terkirim: %s", video_id, sent)
     finally:
         shutil.rmtree(work, ignore_errors=True)
+
+
+# ------------------------------------------------------------------ berkas unduhan video Sensei (docs/99)
+
+def enqueue_plain(job: dict) -> str:
+    """queued | duplicate | failed. Halaman bertanya berulang, jadi yang sedang dikerjakan tidak dikirim dua kali."""
+    key = f"manabi:plain:{job['job_id']}:{job['name']}"
+    if not rds().set(key, "wait", nx=True, ex=900):
+        return "failed" if rds().get(key) == b"failed" else "duplicate"
+    plain_video.apply_async(args=[job], queue=QUICK if rds().exists(QUICK_ALIVE) else "transcription")
+    return "queued"
+
+
+@celery_app.task(name="manabi.plain_video", ignore_result=True, time_limit=900, soft_time_limit=840)
+def plain_video(job: dict):
+    from app.worker import sensei_video as sv
+    key = f"manabi:plain:{job['job_id']}:{job['name']}"
+    api = client()
+    Path(cfg.tmp_dir).mkdir(parents=True, exist_ok=True)
+    work = Path(tempfile.mkdtemp(prefix=f"unduh-{job['job_id']}-", dir=cfg.tmp_dir))
+    t0 = time.monotonic()
+    try:
+        src = api.download_url(job["url"], work / "source.mp4")
+        api.upload_form(job["upload"], sv.plain(src, work / "video.mp4"), "video/mp4")
+        rds().delete(key)
+        log.info("Berkas unduhan video %s siap: %.0f dtk proses", job["job_id"], time.monotonic() - t0)
+    except Exception:  # noqa: BLE001 - videonya sendiri tidak terpengaruh, admin bisa mencoba lagi
+        log.error("Berkas unduhan video %s gagal dibuat:\n%s", job["job_id"], traceback.format_exc())
+        rds().set(key, "failed", ex=60)
+    finally:
+        shutil.rmtree(work, ignore_errors=True)

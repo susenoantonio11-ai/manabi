@@ -5981,6 +5981,14 @@
           "bracket": "Curly bracket",
           "bubble": "Speech bubble"
         }
+      },
+      "download": {
+        "button": "Download video",
+        "idle": "This downloads the Sensei video with its sound, without the board.",
+        "making": "Preparing the file, usually in under a minute. The download starts by itself.",
+        "done": "Download started. Check the Downloads folder on your device.",
+        "slow": "The file is not ready yet. Try again in a few minutes.",
+        "failed": "The download could not start. Check your connection and try again."
       }
     },
     "program": "Program",

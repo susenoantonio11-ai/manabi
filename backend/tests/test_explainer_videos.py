@@ -3,6 +3,7 @@ import shutil
 import subprocess
 import uuid
 from pathlib import Path
+from urllib.parse import unquote
 
 import httpx
 import pytest
@@ -677,3 +678,59 @@ def test_board_look_and_art():
     heavy = CaptionIn(start=0, end=1, role="art", art={**pen, "strokes": [[1] * 800] * 80})
     with pytest.raises(ValidationError):
         VideoPatch(scenes=[{"kind": "opening", "start": 0}], captions=[heavy])
+
+
+def test_download_original_or_a_plain_copy_made_by_the_worker(client, db, s3, worker, monkeypatch):  # noqa: F811
+    """Rekaman asli langsung diunduh dengan judulnya. Versi perbaikan dibuatkan video biasa dulu (docs/99)."""
+    gid, _ = _seed(db)
+    register_admin(client)
+    vid = _upload(client, f"grammar:{gid}").json()["id"]
+    assert client.get(f"{ADMIN}/{vid}").json()["download"] is True  # sudah bisa sebelum papannya selesai
+    _process(client, worker[-1])
+    d = client.get(f"{ADMIN}/{vid}/download").json()
+    row = db.get(ExplainerVideo, svc.uuid.UUID(vid))
+    got = httpx.get(d["url"])
+    assert d["state"] == "ready" and got.content == MP4 and row.original_key in d["url"]
+    head = unquote(got.headers["content-disposition"])
+    assert head.startswith("attachment") and "～たい" in head and head.endswith("(ja).mp4")
+
+    row.original_key, row.fixes = None, [{"line": 0, "action": "cut", "text": "", "speak": "", "start": 0, "end": 1, "exact": True}]
+    db.commit()
+    assert client.get(f"{ADMIN}/{vid}/download").json() == {"state": "making", "url": None}
+    job = worker[-1]
+    assert job["job_id"] == vid and job["name"].endswith("-unduh.mp4") and row.video_key in job["url"]
+    assert _browser_upload(job["upload"], "video.mp4", MP4 + b"putih").status_code < 300
+    d = client.get(f"{ADMIN}/{vid}/download").json()
+    assert d["state"] == "ready" and httpx.get(d["url"]).content == MP4 + b"putih"
+    assert worker[-1] is job  # tidak dibuat dua kali
+
+    monkeypatch.setattr(httpx, "post", lambda *a, **k: (_ for _ in ()).throw(httpx.ConnectError("mati")))
+    row.video_key = row.video_key.replace(".mp4", "x.mp4")
+    db.commit()
+    assert client.get(f"{ADMIN}/{vid}/download").json()["error"]["code"] == "worker_unavailable"
+    row.video_key = row.video_key.replace("x.mp4", ".mp4")
+    db.commit()
+    assert client.delete(f"{ADMIN}/{vid}").status_code == 204
+    assert not [k for k in _keys(s3) if k.startswith("explainer-videos/")]
+    register(client, "murid@example.com")
+    assert client.get(f"{ADMIN}/{vid}/download").status_code == 403
+
+
+def test_plain_copy_has_the_sensei_on_white(tmp_path):
+    if not shutil.which("ffmpeg"):
+        pytest.skip("butuh ffmpeg")
+    cv2 = pytest.importorskip("cv2")
+    import numpy as np
+
+    from app.worker import sensei_video as sv
+    f = np.zeros((400, 160, 3), np.uint8)
+    f[:200] = (40, 60, 200)                      # gambar, latar lamanya ikut tersimpan
+    cv2.rectangle(f, (40, 260), (120, 400), (255, 255, 255), -1)  # topeng badan
+    src, out = tmp_path / "a.mp4", tmp_path / "b.mp4"
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", "160x400", "-r", "24", "-i", "-", "-f", "lavfi", "-i", "sine=duration=2",
+                    "-shortest", "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", "-colorspace", "bt709", "-c:v", "libx264", "-c:a", "aac", str(src)],
+                   input=f.tobytes() * 48, check=True)
+    info = sv.probe(sv.plain(src, out))
+    assert (info["width"], info["height"], round(info["fps"])) == (160, 200, 24) and abs(info["duration"] - 2) < 0.15
+    img = next(sv._frames(out, 160, 200, 24)).astype(int)
+    assert img[20, 20].min() > 248 and np.abs(img[130, 80] - (40, 60, 200)).max() < 16

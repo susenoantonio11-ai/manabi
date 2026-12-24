@@ -16,13 +16,13 @@ from app.core.rate_limit import limiter
 from app.models.enums import UserRole
 from app.schemas.explainer import KEY_RE, MaterialIn
 from app.schemas.explainer_video import (
-    AvatarsOut, BaseOut, BoardAiIn, BoardMaterialIn, DoneIn, DraftIn, FailedIn, FixIn, GesturesDoneIn, Lang, MakeIn, MakeMode, PriceOut, ProgressIn, RunIn, ScriptIn, StyleIn, TrackIn, VideoAdminOut, VideoIn, VideoItem, VideoOut, VideoPatch, VideoUrl, VoiceIn, VoicesOut, WriteIn,
+    AvatarsOut, BaseOut, BoardAiIn, BoardMaterialIn, DoneIn, DownloadOut, DraftIn, FailedIn, FixIn, GesturesDoneIn, Lang, MakeIn, MakeMode, PriceOut, ProgressIn, RunIn, ScriptIn, StyleIn, TrackIn, VideoAdminOut, VideoIn, VideoItem, VideoOut, VideoPatch, VideoUrl, VoiceIn, VoicesOut, WriteIn,
 )
 from app.services import board_assistant
 from app.services import board_material as board
 from app.services import board_points
 from app.services import explainer_video as svc
-from app.services import gestures, speech, tts, video_maker
+from app.services import gestures, speech, tts, video_download, video_maker
 from app.services.media_service import VIDEO_MAX_MB
 from app.services.storage import get_storage
 
@@ -124,6 +124,18 @@ def _file(key: str, mime: str):
     if get_settings().resolved_storage_backend != "local":
         raise HTTPException(404, {"code": "not_found", "message": "Tidak ditemukan"})
     return FileResponse(get_storage("local").path_of(key), media_type=mime)
+
+
+@admin_router.get("/{vid}/download", response_model=DownloadOut)
+def download(vid: uuid.UUID, admin: AdminUser, db: DbSession):
+    """Alamat unduhan video Sensei, atau state making selama berkasnya dibuatkan AI Worker (docs/99)."""
+    return video_download.out(svc.get(db, vid))
+
+
+@admin_router.get("/{vid}/download-file")
+def download_file(vid: uuid.UUID, admin: AdminUser, db: DbSession):
+    key, mime, name = video_download.local_file(svc.get(db, vid))
+    return FileResponse(get_storage("local").path_of(key), media_type=mime, filename=name)
 
 
 @admin_router.get("/{vid}/base-file")

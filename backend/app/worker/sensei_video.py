@@ -503,6 +503,18 @@ def picture(src: Path, out: Path) -> Path:
     return out
 
 
+def plain(src: Path, out: Path) -> Path:
+    """Berkas papan (gambar di atas, topeng di bawah) menjadi video biasa berlatar putih untuk diunduh (docs/99)."""
+    info = probe(src)
+    size = f"{info['width']}x{info['height'] // 2}:r={info['fps']:.5f}"
+    graph = (f"[0:v]split[a][b];[a]crop=iw:ih/2:0:0,format=gbrp[c];[b]crop=iw:ih/2:0:ih/2,format=gray[m];[c][m]alphamerge[f];"
+             f"color=white:s={size}[w];[w][f]overlay=shortest=1:format=gbrp,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p[v]")
+    _run(["ffmpeg", "-v", "error", "-nostdin", "-y", "-i", str(src), "-filter_complex", graph, "-map", "[v]", "-map", "0:a:0",
+          "-c:v", "libx264", "-preset", "faster", "-crf", "18", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
+          "-c:a", "copy", "-movflags", "+faststart", str(out)], timeout=800)
+    return out
+
+
 def _whole(wav: Path, total: float, engine, language: str, should_stop, prompt: str | None) -> list[dict]:
     """Video satu bahasa: didengar sekaligus supaya konteks kalimatnya utuh."""
     from app.worker import audio as au
