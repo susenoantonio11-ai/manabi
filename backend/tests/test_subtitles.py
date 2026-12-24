@@ -130,6 +130,9 @@ def test_script_subtitles(client, db, mock_ai):  # noqa: F811
     client.post("/api/v1/auth/login", json={"email": "user@example.com", "password": "Password123"})
     client.post(f"/api/v1/admin/explainers/{e['id']}/approve")
     client.post("/api/v1/auth/login", json={"email": "s@example.com", "password": "Password123"})
-    r = client.post(f"{SCRIPT}/{e['id']}/subtitles", json={"lang": "my"}).json()
+    for _ in range(5):  # Myanmar datang bertahap
+        r = client.post(f"{SCRIPT}/{e['id']}/subtitles", json={"lang": "my"}).json()
+        if r["state"] == "ready":
+            break
     scenes = client.get(SCRIPT, params={"key": f"grammar:{gid}"}).json()[0]["scenes"]
     assert r["state"] == "ready" and {i["source"] for i in r["lines"]} == {s["say"]["id"] for s in scenes}
