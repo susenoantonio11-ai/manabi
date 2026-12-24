@@ -351,6 +351,7 @@ class VideoItem(BaseModel):
     key: str
     kind: str
     title: str
+    level: str | None = Field(default=None, description="Level materi, untuk folder daftar video (docs/96)")
     lang: Lang
     status: str
     progress: int

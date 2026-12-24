@@ -5455,6 +5455,19 @@
       "copied": "Script saved and copied. Paste it into HeyGen without changing the sentences, then upload the video here.",
       "tooBig": "The video is larger than {n} MB. Download the 1080p or 720p version from HeyGen and try again.",
       "uploaded": "Video uploaded. The server is removing the background and building the board.",
+      "has": {
+        "approved": "video live",
+        "review": "video awaiting review",
+        "processing": "video processing"
+      },
+      "folder": {
+        "work": "Not live yet",
+        "live": "Live",
+        "n": "{n} videos",
+        "none": "No live videos in this folder yet.",
+        "kana": "Basic letters",
+        "other": "No level"
+      },
       "listTitle": "Avatar videos",
       "listEmpty": "No avatar videos yet.",
       "processing": "Processing {n}%",

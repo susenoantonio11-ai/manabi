@@ -130,6 +130,8 @@ def test_upload_process_review_approve_student(client, db, s3, worker):  # noqa:
     x = client.get(f"{ADMIN}/{x['id']}").json()
     assert x["status"] == "review" and x["scenes"][0]["kind"] == "opening" and x["captions"][0]["tokens"], x
     assert not [i for i in x["issues"] if i["level"] == "error"]
+    row = client.get(ADMIN).json()[0]  # level untuk folder daftar video (docs/96)
+    assert row["level"] == x["source"]["level"] and row["level"].startswith("N"), row
 
     version = client.get("/api/v1/study/explainers/version", params={"key": key}).json()["version"]
     login = {"email": "siswa@example.com", "password": "Password123"}

@@ -5455,6 +5455,19 @@
       "copied": "Naskah tersimpan dan tersalin. Tempel di kolom script HeyGen tanpa mengubah kalimatnya, lalu unggah videonya di sini.",
       "tooBig": "Ukuran video lebih dari {n} MB. Unduh versi 1080p atau 720p dari HeyGen lalu coba lagi.",
       "uploaded": "Video terunggah. Server sedang menghapus latar dan menyusun papan.",
+      "has": {
+        "approved": "video tayang",
+        "review": "video menunggu tinjauan",
+        "processing": "video diproses"
+      },
+      "folder": {
+        "work": "Belum tayang",
+        "live": "Sudah tayang",
+        "n": "{n} video",
+        "none": "Belum ada video tayang di folder ini.",
+        "kana": "Huruf dasar",
+        "other": "Tanpa level"
+      },
       "listTitle": "Video avatar",
       "listEmpty": "Belum ada video avatar.",
       "processing": "Diproses {n}%",

@@ -661,13 +661,13 @@ def admin_out(db: Session, user: User, x: ExplainerVideo) -> VideoAdminOut:
 
 
 def list_admin(db: Session, key: str | None) -> list[VideoItem]:
-    stmt = select(ExplainerVideo).where(ExplainerVideo.status != "archived").order_by(ExplainerVideo.created_at.desc()).limit(200)
+    stmt = select(ExplainerVideo).where(ExplainerVideo.status != "archived").order_by(ExplainerVideo.created_at.desc()).limit(500)
     rows = list(db.scalars(stmt.where(ExplainerVideo.target_key == key) if key else stmt))
     for x in rows:
         ensure(db, x)
         board_material.ensure(db, x)
     refresh_old(db)
-    return [VideoItem(id=x.id, key=x.target_key, kind=x.source.get("kind") or "", title=x.title, lang=x.lang, status=x.status, progress=x.progress, maker=video_maker.state(x) if video_maker.active(x) else None, fixed=len(x.fixes), repair=video_maker.repaired(x), created_at=x.created_at) for x in rows]
+    return [VideoItem(id=x.id, key=x.target_key, kind=x.source.get("kind") or "", title=x.title, level=x.source.get("level"), lang=x.lang, status=x.status, progress=x.progress, maker=video_maker.state(x) if video_maker.active(x) else None, fixed=len(x.fixes), repair=video_maker.repaired(x), created_at=x.created_at) for x in rows]
 
 
 def _validate(db: Session, x: ExplainerVideo) -> None:
