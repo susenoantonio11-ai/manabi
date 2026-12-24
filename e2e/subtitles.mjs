@@ -51,6 +51,8 @@ await Promise.all([["1440", { width: 1440, height: 900 }], ["390", { width: 390,
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/subtitle-${name}.png` });
   await open();
   ok((await pick.inputValue()) === "vi", `${name}: pilihan bahasa diingat`);
+  await page.evaluate(() => document.documentElement.classList.add("dark"));
+  ok((await page.locator(".exp-sub").evaluate((e) => getComputedStyle(e).color)) === "rgb(17, 17, 17)", `${name}: tulisan tetap hitam di mode gelap`);
   await pick.scrollIntoViewIfNeeded();
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/subtitle-${name}-bawah.png` });
 }));

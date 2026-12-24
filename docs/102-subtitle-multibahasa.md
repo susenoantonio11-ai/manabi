@@ -21,3 +21,7 @@ Perintah AI berubah = naikkan `SUBTITLE_PROMPT_VERSION`, terjemahan lama dibuat 
 - Diuji di Chromium. Safari iPhone belum diuji.
 
 Uji: `backend/tests/test_subtitles.py`, `e2e/subtitles.mjs`.
+
+## Mode gelap
+
+Ruang Smart Classroom selalu berlatar terang. Di perangkat bermode gelap, warna tulisan ClassShell ikut terbawa sehingga label "Subtitle" dan keterangan AI menjadi putih di atas putih. Aturan `.dark .avr` di globals.css mengembalikan warna terang untuk seluruh isi ruang.

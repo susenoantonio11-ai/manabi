@@ -4606,6 +4606,8 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 /* Ruang kelas Smart Classroom (kit MANABI_AI_Virtual_Classroom_E2E_Kit, docs/59). Papan tulis hijau = kapur terang,
    teks lain hitam, merah hanya aksen. Kolom kanan 4 alat dan Learning Progress ClassShell tetap tampil. */
 .avr { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; min-width: 0; padding: 0.9rem; border: 1px solid #f0e2dc; border-radius: 16px; background: linear-gradient(180deg, #fffaf7 0%, #fff 60%); scroll-margin-top: 6rem; }
+/* Ruang selalu berlatar terang, jadi warna gelap ClassShell tidak boleh ikut masuk: tulisannya menjadi putih di atas putih. */
+.dark .avr { --manabi-ink: #111111; --mcl-line: #e5e7eb; --mcl-soft: #f5f6f8; --mcl-red-soft: #fff3f3; --mcl-paper: #fff; --mcl-muted: #4b5563; color: var(--manabi-ink); color-scheme: light; }
 .avr.is-full { position: fixed; inset: 0; z-index: 80; overflow: auto; border-radius: 0; background: #fff; }
 .avr-head { display: flex; align-items: center; gap: 0.9rem 1.25rem; flex-wrap: wrap; padding-bottom: 0.8rem; border-bottom: 1px solid var(--mcl-line); }
 /* Kepala ruang (acuan docs/design/sensei-presenter/acuan-explainer.jpg): tanpa lambang dan tagline, satu baris */
