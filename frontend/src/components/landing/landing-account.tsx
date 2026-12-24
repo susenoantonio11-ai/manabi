@@ -15,6 +15,7 @@ import {
   CreditCard,
   IdCard,
   Bell,
+  Clapperboard,
   Languages,
   Layers,
   LogOut,
@@ -327,7 +328,13 @@ export function ProfileMenu({ acc, open, setOpen }: DdProps & { acc: Extract<Acc
               </Link>
             </div>
           )}
-          {acc.user.role === "admin" && <OfficialBgSwitch />}
+          {acc.user.role === "admin" && (
+            <OfficialBgSwitch>
+              <Link href="/resources/page-videos" role="menuitem" className="lp-profile-item" onClick={() => setOpen(null)} data-testid="lp-page-videos">
+                <Clapperboard aria-hidden /> <span>{A.pageVideos}</span>
+              </Link>
+            </OfficialBgSwitch>
+          )}
           <button type="button" role="menuitem" className="lp-profile-item lp-logout" onClick={logout} data-testid="lp-logout">
             <LogOut aria-hidden /> <span>{A.logout}</span>
           </button>
@@ -337,8 +344,8 @@ export function ProfileMenu({ acc, open, setOpen }: DdProps & { acc: Extract<Acc
   );
 }
 
-/** Pilihan warna dasar landing page, hanya untuk akun official (role admin; backend juga menolak selain admin). */
-function OfficialBgSwitch() {
+/** Bagian Akun Official: Kelola Video dan warna dasar landing page. Hanya role admin, backend juga menolak selain admin. */
+function OfficialBgSwitch({ children }: { children: ReactNode }) {
   const { T } = useLandingText();
   const A = T.account;
   const { bg, setBg } = useLandingTheme();
@@ -363,6 +370,7 @@ function OfficialBgSwitch() {
   return (
     <div className="lp-profile-sec" data-testid="lp-official-bg">
       <p className="lp-profile-sec-title">{A.official}</p>
+      {children}
       <p className="lp-bg-label">{A.pageBg}</p>
       <div className="lp-bg-options" role="radiogroup" aria-label={A.pageBg} aria-busy={busy}>
         {options.map((o) => (

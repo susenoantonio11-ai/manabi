@@ -96,6 +96,7 @@ const MODULE_BANNERS: ModuleBanner[] = [
   { path: "/tutor", exact: true, eyebrow: "TSUNAGU", title: "tutor.title", titleJaKey: "tutor.titleJa", subtitle: "tutor.subtitle" },
   { path: "/resources/content-studio", exact: true, eyebrow: "ACADEMIC", title: "cs.title", subtitle: "cs2.heroSub" },
   { path: "/resources/question-bank", exact: true, eyebrow: "ACADEMIC", title: "qbw.title", titleJa: "問題バンク", subtitle: "qbw.sub" },
+  { path: "/resources/page-videos", exact: true, eyebrow: "ACADEMIC", title: "pageVideos.title", titleJa: "動画管理", subtitle: "pageVideos.sub" },
   { path: "/media", exact: true, eyebrow: "ACADEMIC", title: "mla.title", titleJa: "メディアライブラリ", subtitle: "mla.sub" },
   { path: "/import", exact: true, eyebrow: "ACADEMIC", title: "imp.title", titleJaKey: "imp.titleJa", subtitle: "imp.subtitle" },
   { path: "/grammar/import", exact: true, eyebrow: "ACADEMIC", title: "imp.title", titleJaKey: "imp.titleJa", subtitle: "imp.subtitle" },

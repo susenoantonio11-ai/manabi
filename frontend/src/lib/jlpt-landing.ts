@@ -4,7 +4,7 @@
  */
 const DIR = "/course/jlpt";
 
-/** Video demo di hero. Mengganti video: timpa berkas ini, atau ubah alamatnya di sini (rasio paling pas 21:9). */
+/** Video demo bawaan di hero. Akun official menggantinya di Kelola Video (docs/106), rasio paling pas 1920 x 819. */
 export const JLPT_DEMO_VIDEO = `${DIR}/demo.mp4`;
 
 export const JLPT_SCENE = {

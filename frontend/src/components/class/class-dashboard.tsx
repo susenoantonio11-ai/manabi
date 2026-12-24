@@ -31,6 +31,7 @@ import { SmartClassroomActions, type VirtualFocus } from "@/components/class/ai-
 import { api } from "@/lib/api";
 import { SMART_CLASSROOM, SMART_CLASSROOM_GUIDE } from "@/lib/brand-assets";
 import { INTL_LOCALE, useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
+import { guideSlots, usePageVideo } from "@/lib/page-videos";
 import { hhmm, plannerSchema, type Planner } from "@/lib/planner-schemas";
 import { classHistorySchema } from "@/lib/practice-schemas";
 
@@ -234,21 +235,24 @@ function AccessStrip({ data, session, loading, onEnter }: { data: ClassDashboard
 }
 
 function mmss(s: number) {
-  return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+  const n = Math.round(s);
+  return `${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}`;
 }
 
 function GuideCard() {
   const { t } = useI18n();
   const [playing, setPlaying] = useState(false);
+  const custom = usePageVideo(guideSlots(usePathname()));
+  const guide = custom ? { src: custom.url, poster: custom.poster, seconds: custom.duration, sound: true } : { ...SMART_CLASSROOM_GUIDE, sound: false };
   return (
     <section className="mcl-card cdb-card cdb-guide" aria-labelledby="cdb-guide">
       <button type="button" className="cdb-thumb" onClick={() => setPlaying(true)} aria-label={t(k("classDash.guideCta"))} data-testid="dash-guide-thumb">
-        {/* eslint-disable-next-line @next/next/no-img-element -- cuplikan video panduan dari /public */}
-        <img src={SMART_CLASSROOM_GUIDE.poster} alt="" loading="lazy" />
+                {/* eslint-disable-next-line @next/next/no-img-element -- sampul video panduan, dari /public atau object storage */}
+        {custom !== undefined && <img src={guide.poster} alt="" loading="lazy" />}
         <span className="cdb-play">
           <Play aria-hidden />
         </span>
-        <span className="cdb-time">{mmss(SMART_CLASSROOM_GUIDE.seconds)}</span>
+        <span className="cdb-time">{mmss(guide.seconds)}</span>
       </button>
       <div>
         <h3 id="cdb-guide">
@@ -259,12 +263,14 @@ function GuideCard() {
           {t(k("classDash.guideCta"))} <ArrowRight aria-hidden />
         </button>
       </div>
-      {playing && <GuideDialog onClose={() => setPlaying(false)} />}
+      {playing && custom !== undefined && <GuideDialog guide={guide} onClose={() => setPlaying(false)} />}
     </section>
   );
 }
 
-function GuideDialog({ onClose }: { onClose: () => void }) {
+type Guide = { src: string; poster: string; seconds: number; /** Rekaman bawaan tidak bersuara. */ sound: boolean };
+
+function GuideDialog({ guide, onClose }: { guide: Guide; onClose: () => void }) {
   const { t } = useI18n();
   const [failed, setFailed] = useState(false);
   return (
@@ -279,7 +285,7 @@ function GuideDialog({ onClose }: { onClose: () => void }) {
       data-testid="dash-guide-dialog"
     >
       <div>
-        <video src={SMART_CLASSROOM_GUIDE.src} poster={SMART_CLASSROOM_GUIDE.poster} controls autoPlay muted playsInline onError={() => setFailed(true)} />
+        <video src={guide.src} poster={guide.poster} controls autoPlay muted={!guide.sound} playsInline onError={() => setFailed(true)} />
         {failed && <p role="alert">{t(k("classDash.guideFailed"))}</p>}
         <form method="dialog">
           <button className="mcl-outline-btn">{t(k("classShell.close"))}</button>
