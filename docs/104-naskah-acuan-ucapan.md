@@ -33,3 +33,12 @@ Suara di video dibuat mesin dari sebuah naskah, jadi naskah itulah teks ucapanny
 - Yang diperbaiki teks sumbernya. Terjemahan tetap dibuat AI dan tidak ditinjau guru.
 
 Tes: `backend/tests/test_spoken_script.py` (hasil dengar nyata ～たばかりだ), `e2e/spoken-script.mjs`.
+
+## Perbaikan 24 Des 2026, 22:45 WIB
+
+Dicek langsung di website: naskah asli 12 video tayang terbaca (10 dari akun HeyGen, 2 dari MANABI). Dari hasilnya:
+
+- Naskah HeyGen yang disalin bersama furigananya (`今日きょうの授業じゅぎょう`) dibersihkan, tag gestur sepanjang satu kalimat dibuang, dan sapaan `minnasan` ditulis 皆さん.
+- Video yang kalimatnya pernah diperbaiki: kalimat penutup lama tidak muncul lagi, dan sisa salah dengar di antara dua kalimat naskah dibuang.
+- Papan AI untuk video yang belum tayang tidak lagi tertahan sebagai usulan hanya karena teks ucapannya dibetulkan sistem selagi AI menulis (`board_assistant.land`). Suntingan admin tetap tidak ditimpa.
+- "Setujui dan tayangkan" menyimpan isi pratinjau sekaligus menayangkannya. "Unduh dengan papan" menyimpan dulu bila belum tayang, atau mengunduh papan yang sedang tayang. Bila tombol setujui tidak bisa dipakai, alasannya tertulis di bawahnya.

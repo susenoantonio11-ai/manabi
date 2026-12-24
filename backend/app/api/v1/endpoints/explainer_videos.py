@@ -78,6 +78,7 @@ def local_file(vid: uuid.UUID, user: CurrentUser, db: DbSession):
 
 @admin_router.get("", response_model=list[VideoItem])
 def list_videos(admin: AdminUser, db: DbSession, background: BackgroundTasks, key: str | None = Query(default=None, max_length=160)):
+    board_assistant.land(db)
     out = svc.list_admin(db, key)
     for vid in spoken_script.todo(db):
         background.add_task(spoken_script.later, vid)

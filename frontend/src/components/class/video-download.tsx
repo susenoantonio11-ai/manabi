@@ -17,7 +17,7 @@ type State = "idle" | "asking" | "drawing" | "sending" | "making" | "done";
 const EVERY = 4000;
 const LONGEST = 20 * 60 * 1000;
 
-export function VideoDownload({ id, vx, video, dirty = false }: { id: string; vx: (key: string, vars?: Record<string, string | number>) => string; /** Ada bila papannya bisa ikut diunduh. */ video?: ExplainerVideo; /** Papan sedang diedit dan belum disimpan. */ dirty?: boolean }) {
+export function VideoDownload({ id, vx, video, dirty = false, live = false, onSave }: { id: string; vx: (key: string, vars?: Record<string, string | number>) => string; /** Ada bila papannya bisa ikut diunduh. */ video?: ExplainerVideo; /** Papan di editor berbeda dari yang tersimpan. */ dirty?: boolean; /** Sedang tayang: yang diunduh papan yang dilihat siswa, usulan dan suntingan tidak ikut disimpan diam-diam. */ live?: boolean; /** Simpan papan di editor dulu, supaya yang diunduh sama dengan yang terlihat. */ onSave?: () => Promise<boolean> }) {
   const { locale } = useI18n();
   const [kind, setKind] = useState<Kind | null>(null);
   const [state, setState] = useState<State>("idle");
@@ -37,6 +37,7 @@ export function VideoDownload({ id, vx, video, dirty = false }: { id: string; vx
     setError(null);
     setPct(0);
     setState("asking");
+    if (which === "board" && dirty && !live && onSave && !(await onSave())) return setState("idle");
     const until = Date.now() + LONGEST;
     let drawn = false;
     try {
@@ -84,10 +85,10 @@ export function VideoDownload({ id, vx, video, dirty = false }: { id: string; vx
     if (state === "drawing" || state === "sending") return vx(`download.${state}`, { n: pct });
     if (state === "making") return vx(kind === "board" ? "download.makingBoard" : "download.making");
     if (state === "done") return vx("download.done");
-    return vx(!video ? "download.idle" : dirty ? "download.unsaved" : "download.both");
+    return vx(!video ? "download.idle" : dirty ? (live ? "download.liveBoard" : "download.unsaved") : "download.both");
   };
   const button = (which: Kind) => (
-    <button type="button" className="mam-btn" onClick={() => void start(which)} disabled={busy || (which === "board" && dirty)} data-testid={which === "board" ? "exv-download-board" : "exv-download"} data-state={kind === which ? state : "idle"}>
+    <button type="button" className="mam-btn" onClick={() => void start(which)} disabled={busy} data-testid={which === "board" ? "exv-download-board" : "exv-download"} data-state={kind === which ? state : "idle"}>
       {busy && kind === which ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Download className="size-4" aria-hidden />} {vx(!video ? "download.button" : which === "board" ? "download.board" : "download.plain")}
     </button>
   );
