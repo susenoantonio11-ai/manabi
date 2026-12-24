@@ -214,6 +214,7 @@ class MakerOut(BaseModel):
     track: TrackOut | None
     sample: SampleOut | None = None
     sheet: bool = False
+    repair: bool = Field(default=False, description="Hanya gerakannya yang diganti, suara dan papannya dari video asal (docs/95)")
     rates: dict[str, float] = Field(default_factory=dict, description="Perkiraan dolar per menit tiap mode")
     stale: bool = Field(default=False, description="Suara yang pernah jadi tidak cocok lagi dengan naskah atau gayanya")
 
@@ -355,6 +356,7 @@ class VideoItem(BaseModel):
     progress: int
     maker: str | None = Field(default=None, description="Tahap pembuatan dari MANABI, bila sedang dibuat")
     fixed: int = Field(description="Jumlah kalimat yang diperbaiki di MANABI")
+    repair: bool = Field(default=False, description="Versi yang gerakannya diganti")
     created_at: datetime
 
 

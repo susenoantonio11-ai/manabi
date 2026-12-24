@@ -81,13 +81,20 @@ def active(x: ExplainerVideo) -> bool:
     return x.status == "processing" and state(x) in ACTIVE
 
 
-def _draft(db: Session, vid: uuid.UUID) -> ExplainerVideo:
+def _draft(db: Session, vid: uuid.UUID, script: bool = True) -> ExplainerVideo:
     x = _lock(db, vid)
     if x is None:
         raise _err(404, "not_found", "Naskah tidak ditemukan")
     if x.status != "draft":
         raise _err(409, "not_editable", "Naskah ini sudah menjadi video")
+    if script and repaired(x):
+        raise _err(409, "repair_only", "Perbaikan gestur memakai suara dan papan video aslinya, jadi naskahnya tidak diubah di sini.")
     return x
+
+
+def repaired(x: ExplainerVideo) -> bool:
+    """Gerakannya diganti, sedangkan suara dan papannya milik video asal (docs/95)."""
+    return bool((x.gen or {}).get("repair")) and not x.fixes
 
 
 def files(x: ExplainerVideo) -> list[str]:
@@ -516,6 +523,57 @@ def own_track(db: Session, user: User, vid: uuid.UUID, data: bytes) -> Explainer
     return x
 
 
+def repair(db: Session, user: User, vid: uuid.UUID) -> ExplainerVideo:
+    """Siapkan versi baru dari video yang gestur tangannya kaku (docs/95): suara, ucapan, dan papannya sama persis, gerakannya dipilih admin
+    dari video yang bagus. Belum memakai saldo, dan video asalnya tidak disentuh."""
+    p = db.get(ExplainerVideo, vid)
+    if p is None:
+        raise _err(404, "not_found", "Video tidak ditemukan")
+    if p.status not in ("review", "approved", "rejected") or not p.video_key:
+        raise _err(409, "not_editable", "Video ini belum siap diperbaiki")
+    V = ExplainerVideo
+    old = db.scalar(select(V).where(V.status == "draft", V.gen["repair"]["from"].astext == str(vid)).order_by(V.created_at.desc()).limit(1))
+    if old and (old.scenes, old.captions) == (p.scenes, p.captions):
+        return old
+    kept = {k: getattr(p, k) for k in ("target_key", "title", "lang", "source", "source_hash", "script", "scenes", "captions", "heard")}
+    points, credit = p.points if p.points in ("done", "admin") else None, voice_credit(p)
+    key, backend = p.video_key, p.storage_backend  # suara di hasil olahan sudah memuat perbaikan kalimatnya
+    db.commit()  # unduhannya bisa lama
+    with tempfile.TemporaryDirectory() as tmp:
+        try:
+            sound = clone_voice.sound_of(get_storage(backend).download_to(key, Path(tmp) / "video.mp4"))
+        except StorageError as e:
+            raise _err(503, "storage_unavailable", "Videonya belum bisa dibaca dari penyimpanan. Coba lagi.") from e
+        except Exception as e:  # noqa: BLE001 - pustaka video melempar bermacam-macam kesalahan
+            raise _err(422, "audio_invalid", "Suara di video ini tidak bisa diambil") from e
+    a, rate = sf.read(io.BytesIO(sound), dtype="float32")
+    seconds = len(a) / rate
+    if seconds < 2 or float(np.abs(a).max()) < 0.01:
+        raise _err(422, "audio_empty", "Video ini tidak bersuara, jadi gerak mulutnya tidak bisa dibuat")
+    new, tid = uuid.uuid4(), uuid.uuid4().hex
+    path = f"explainer-videos/{new}/suara-{tid}.mp3"
+    buf = io.BytesIO()
+    sf.write(buf, a, rate, format="MP3", subtype="MPEG_LAYER_III")
+    try:
+        get_storage().put_at(path, buf.getvalue(), "audio/mpeg")
+    except StorageError as e:
+        raise _err(503, "storage_unavailable", "Suaranya belum bisa disimpan. Coba lagi.") from e
+    x = V(id=new, parent_id=vid, status="draft", filename="", size_bytes=0, mime_type="", storage_backend="", points=points, created_by=user.id, **kept,
+          gen={"state": "idle", "written": True, "repair": {"from": str(vid), "credit": credit},
+               "track": {"id": tid, "state": "ready", "hash": "", "own": True, "voice": None, "voice_name": None, "at": _now().isoformat(), "done": 1, "total": 1,
+                         "key": path, "seconds": round(seconds, 2), "error": None}})
+    db.add(x)
+    db.flush()
+    audit.record(db, "explainer_video.repair", user.id, "explainer_video", str(new), meta={"from": str(vid)})
+    db.commit()
+    if old and state(old) == "idle":  # disiapkan sebelum papan video asalnya diubah
+        temp = files(old)
+        db.delete(old)
+        db.commit()
+        _remove(*temp)
+    return x
+
+
 def _all_same(voice: str, texts: list[str], step) -> dict[str, bytes] | None:
     """Beberapa potongan dikerjakan HeyGen bersamaan. step(jumlah) mengembalikan False bila naskahnya sudah diganti."""
     pool, out = ThreadPoolExecutor(TOGETHER), {}
@@ -679,7 +737,7 @@ def price(db: Session, vid: uuid.UUID, mode: str) -> PriceOut:
 
 def make(db: Session, user: User, vid: uuid.UUID, body: MakeIn) -> ExplainerVideo:
     """Admin menekan Buat video. Inilah persetujuan pemakaian saldonya."""
-    x = _draft(db, vid)
+    x = _draft(db, vid, script=False)
     t = _ready_track(x)
     if t["id"] != body.track:
         raise _err(409, "voice_changed", "Suaranya sudah berganti. Dengarkan lagi sebelum membuat video.")
@@ -725,7 +783,7 @@ def motion(x: ExplainerVideo) -> tuple[str, bool]:
     if not s.get("gestures", True):
         return "A friendly teacher speaking to students. Keeps both hands low, relaxed and still. Natural blinking and small head nods.", True
     calm = s.get("style", "none") != "none" and s.get("intensity") == "subtle"
-    moves = [] if ((x.gen or {}).get("track") or {}).get("own") else script_marks.anchors([p.get("rich") or p["text"] for p in script(x)])
+    moves = [] if ((x.gen or {}).get("track") or {}).get("own") and not repaired(x) else script_marks.anchors([p.get("rich") or p["text"] for p in script(x)])
     for n in range(min(MOVES, len(moves)), 0, -1):  # terlalu banyak = diambil merata dari awal sampai akhir
         some = [moves[round(i * (len(moves) - 1) / max(1, n - 1))] for i in range(n)]
         text = MOVE_HEAD + "; ".join(f"{script_marks.GESTURES[g]} {'when' if k < 2 else f'the {_nth(k)} time'} you say '{w}'" for g, w, k in some) + MOVE_TAIL
@@ -943,7 +1001,9 @@ def _fetch(db: Session, vid: uuid.UUID, lease: str, g: dict, user: uuid.UUID | N
     if x is None:
         return None
     temp = files(x)
-    if x.gen["track"].get("own") and any(not p["text"].strip() for p in x.script):
+    if repaired(x):
+        pass  # ucapan dan papannya sudah ada
+    elif x.gen["track"].get("own") and any(not p["text"].strip() for p in x.script):
         x.script = []  # tidak ada naskahnya, jadi papan disusun dari ucapan seperti video yang diunggah
     elif x.gen.get("sheet"):  # satu lembar = satu papan, bukan satu papan per baris
         x.script = [{"kind": "pattern", "ref": None, "focus_option": None, "order": [], "text": " ".join(p["text"] for p in x.script)}]
@@ -963,7 +1023,7 @@ def out(x: ExplainerVideo) -> MakerOut | None:
     if x.gen is None and x.status != "draft":
         return None
     g, t = x.gen or {}, track(x)
-    return MakerOut(state=state(x), written=bool(g.get("written")), unsourced=bool(x.source.get("ai_written")) and not x.board_material, error=g.get("error"), mode=g.get("mode"), base=g.get("base"), avatar=g.get("avatar"), seconds=g.get("seconds"), says=g.get("says") or [], style=g.get("style"), sheet=bool(g.get("sheet")), rates=heygen.LIST_PRICE,
+    return MakerOut(state=state(x), written=bool(g.get("written")), unsourced=bool(x.source.get("ai_written")) and not x.board_material, error=g.get("error"), mode=g.get("mode"), base=g.get("base"), avatar=g.get("avatar"), seconds=g.get("seconds"), says=g.get("says") or [], style=g.get("style"), sheet=bool(g.get("sheet")), repair=repaired(x), rates=heygen.LIST_PRICE,
                     track=None if t is None else {k: t[k] for k in ("id", "state", "done", "total", "seconds", "error")} | {"voice": t.get("voice"), "own": bool(t.get("own"))},
                     sample=None if (s := sample(x)) is None else {k: s[k] for k in ("id", "state", "voice", "error", "cost")} | {"old": bool(s.get("old"))},
                     stale=t is None and x.status == "draft" and bool((g.get("track") or {}).get("key")))
@@ -973,6 +1033,7 @@ def voice_credit(x: ExplainerVideo) -> str | None:
     """Nama mesin suara yang wajib disebut bila video ini memakai suara buatan mesin."""
     t = (x.gen or {}).get("track") or {}
     clone = state(x) == "done" and bool(t.get("voice"))
+    copied = ((x.gen or {}).get("repair") or {}).get("credit")  # suaranya disalin dari video asal
     said = [p["text"] for p in x.script] if state(x) == "done" and not clone and not t.get("own") else []
     said += [f["text"] for f in x.fixes if f["action"] == "voice" and not f.get("by")]
     same = clone and t["voice"].endswith(clone_voice.SAME)
@@ -980,7 +1041,7 @@ def voice_credit(x: ExplainerVideo) -> str | None:
     names += [clone_voice.CREDIT] if (clone and not same) or any(f.get("by") for f in x.fixes) else []
     if said:
         names += [tts.credit("male"), *([speech.MULTI_CREDIT] if any(_voice_lang(t, x.lang) != "ja" for t in said) else [])]
-    return ", ".join(names) or None
+    return ", ".join(dict.fromkeys(n for part in ([copied] if copied else []) + names for n in part.split(", "))) or None
 
 
 def file_url(key: str, mime: str, path: str) -> str:

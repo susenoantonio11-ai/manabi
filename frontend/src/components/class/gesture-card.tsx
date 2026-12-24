@@ -2,7 +2,7 @@
 
 /** Kode gestur dan ekspresi Sensei per detik, dibaca AI Worker dari videonya (docs/83). Hanya di Add Material. */
 import type { RefObject } from "react";
-import { Hand, Loader2, Play } from "lucide-react";
+import { Hand, Loader2, Play, RefreshCw } from "lucide-react";
 import type { VideoControl } from "@/components/class/explainer-video-player";
 import { EXPRESSION_CODES, GESTURE_CODES, timeText, type SenseiGestures } from "@/lib/explainer-videos";
 
@@ -19,7 +19,8 @@ function faceOf(g: SenseiGestures, s: Span) {
   return [...long].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
 }
 
-export function GestureCard({ g, vx, control }: { g: SenseiGestures | null; vx: Tx; control: RefObject<VideoControl | null> }) {
+export function GestureCard({ g, vx, control, busy, onRepair }: { g: SenseiGestures | null; vx: Tx; control: RefObject<VideoControl | null>; busy: string | null; /** Siapkan versi baru dengan gerakan dari video lain (docs/95). */ onRepair: () => void }) {
+  const stiff = g?.gestures.filter((s) => s.quality === "stiff") ?? [];
   const name = (code: string) => vx(`gesture.codes.${code}`);
   const Code = ({ code }: { code: string }) => (
     <span className="exs-code" title={name(code)}>
@@ -38,6 +39,16 @@ export function GestureCard({ g, vx, control }: { g: SenseiGestures | null; vx: 
           <Hand className="size-4" aria-hidden /> {vx("gesture.title")}
         </h3>
       </header>
+      <div className="exg-repair" data-testid="exg-repair-box">
+        <p>
+          <b>{vx("gesture.repairTitle")}</b>
+          {g?.status === "done" && <span data-testid="exg-stiff">{stiff.length ? vx("gesture.stiff", { n: stiff.length, t: stiff.reduce((t, s) => t + s.end - s.start, 0).toFixed(1) }) : vx("gesture.noStiff")}</span>}
+          <span>{vx("gesture.repairHint")}</span>
+        </p>
+        <button type="button" className={stiff.length ? "dk-btn" : "mam-btn"} onClick={onRepair} disabled={!!busy} data-testid="exg-repair">
+          {busy === "repair" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <RefreshCw className="size-4" aria-hidden />} {vx("gesture.repair")}
+        </button>
+      </div>
       {g?.status !== "done" ? (
         <p className="mam-hint" role="status">
           {g?.status === "wait" && <Loader2 className="inline size-4 animate-spin" aria-hidden />} {vx(g?.status === "wait" ? "gesture.wait" : g ? "gesture.failed" : "gesture.none")}

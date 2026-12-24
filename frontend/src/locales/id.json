@@ -5544,7 +5544,12 @@
           "EG": "Gembira, senyum lebar",
           "EA": "Alis terangkat, menekankan atau bertanya",
           "EF": "Serius, alis turun"
-        }
+        },
+        "repairTitle": "Gestur tangannya kaku?",
+        "stiff": "{n} bagian kaku, seluruhnya {t} detik.",
+        "noStiff": "Tidak ada bagian kaku yang terbaca. Tetap bisa diganti bila menurut Anda kurang bagus.",
+        "repairHint": "Gerakannya diganti dengan gerakan dari video HeyGen Anda yang bagus. Suara dan papannya tetap sama, dan video ini tidak berubah.",
+        "repair": "Perbaiki gestur tangan"
       },
       "refreshing": "Latar video sedang dirapikan ulang dari berkas asli. Isi papan dan status tayangnya tidak berubah.",
       "fix": {
@@ -5832,7 +5837,16 @@
         "sheetPlaceholder": "Ketik atau tempel seluruh naskah di sini...",
         "sheetEmpty": "Lembar naskahnya masih kosong.",
         "unknownTags": "Tag ini tidak dikenal dan akan ikut dibacakan: {t}",
-        "asSheetTitle": "Naskah utuh"
+        "asSheetTitle": "Naskah utuh",
+        "repairTitle": "Ganti gerakan tangan",
+        "repairLabel": "Perbaikan gestur",
+        "repairVoice": "Suara dari video aslinya",
+        "repairVoiceHint": "Suaranya diambil dari video asal, jadi tidak ada biaya suara.",
+        "repairIntro": "Yang diganti hanya gerakannya, untuk seluruh video supaya tidak ada sambungan yang melompat. Suara, ucapan, dan papannya sama dengan video asal. Hasilnya versi baru yang perlu Anda setujui.",
+        "repairUnread": "Gestur video ini belum dibaca atau tidak punya rentang yang bagus. Periksa sendiri detik yang dipakai.",
+        "repairAvatar": "Avatar HeyGen membuat gerakan baru, jadi tangannya bisa kaku lagi. Dari video dasar lebih pasti dan lebih murah.",
+        "repairReady": "Suara dan papannya sudah disalin. Pilih gerakannya, lalu lihat biayanya sebelum membuat video.",
+        "repairBack": "Kembali ke video asal"
       },
       "assistant": {
         "title": "AI assistant for smartboard",

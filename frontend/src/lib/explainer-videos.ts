@@ -105,6 +105,8 @@ const makerSchema = z.object({
   stale: z.boolean().default(false),
   /** Naskah ditulis sebagai satu lembar utuh (docs/94). */
   sheet: z.boolean().default(false),
+  /** Hanya gerakannya yang diganti, suara dan papannya dari video asal (docs/95). */
+  repair: z.boolean().default(false),
   /** Perkiraan dolar per menit tiap mode. */
   rates: z.record(z.string(), z.number()).default({}),
 });
@@ -152,7 +154,7 @@ export const explainerVideoAdminSchema = explainerVideoSchema.extend({
   created_at: z.string(),
 });
 export const explainerVideoItemsSchema = z.array(
-  z.object({ id: z.string(), key: z.string(), kind: z.string(), title: z.string(), lang, status, progress: z.number(), maker: z.enum(MAKING).nullable(), fixed: z.number(), created_at: z.string() }),
+  z.object({ id: z.string(), key: z.string(), kind: z.string(), title: z.string(), lang, status, progress: z.number(), maker: z.enum(MAKING).nullable(), fixed: z.number(), repair: z.boolean().default(false), created_at: z.string() }),
 );
 /** Satu kalimat yang diperbaiki tanpa render ulang (docs/70). */
 export type VideoFix = { line: number; action: "voice" | "cut"; text: string; speak: string; start: number; end: number; exact: boolean };

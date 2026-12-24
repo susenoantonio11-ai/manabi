@@ -5050,6 +5050,8 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .exv-material { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-bottom: 0.75rem; padding: 0.6rem 0.75rem; border: 1px solid var(--mcl-line); border-radius: 10px; }
 .exv-material p { flex: 1 1 18rem; margin: 0; font-size: 0.82rem; line-height: 1.5; }
 .exv-material .mam-btn { height: 2.4rem; }
+.exg-repair { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1rem; margin-bottom: 0.9rem; padding: 0.9rem 1rem; border: 1px solid var(--mcl-line); border-left: 3px solid var(--mcl-red); border-radius: 12px; font-size: 0.86rem; }
+.exg-repair p { flex: 1 1 20rem; display: grid; gap: 0.25rem; margin: 0; }
 .exg-sub { margin: 0.9rem 0 0.5rem; font-size: 0.86rem; font-weight: 700; }
 .exg-list { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; font-size: 0.84rem; }
 .exg-list.is-long { max-height: 26rem; overflow: auto; }

@@ -269,6 +269,13 @@ def fix(request: Request, vid: uuid.UUID, body: FixIn, background: BackgroundTas
     return svc.admin_out(db, admin, x)
 
 
+@admin_router.post("/{vid}/repair", response_model=VideoAdminOut, status_code=status.HTTP_201_CREATED)
+@limiter.limit("20/minute")
+def repair(request: Request, vid: uuid.UUID, admin: AdminUser, db: DbSession):
+    """Siapkan penggantian gerakan untuk video yang gestur tangannya kaku. Belum memakai saldo HeyGen (docs/95)."""
+    return svc.admin_out(db, admin, video_maker.repair(db, admin, vid))
+
+
 @admin_router.post("/{vid}/closing", response_model=VideoAdminOut, status_code=status.HTTP_202_ACCEPTED)
 @limiter.limit("20/minute")
 def fix_closing(request: Request, vid: uuid.UUID, background: BackgroundTasks, admin: AdminUser, db: DbSession):

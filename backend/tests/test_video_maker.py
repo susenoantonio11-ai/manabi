@@ -740,3 +740,42 @@ def test_plain_image_is_uploaded_once_and_replaced(ready, fake, monkeypatch):
     assert client.get(f"{ADMIN}/{x['id']}").json()["maker"]["sample"]["state"] == "failed"
     client.post(url, json={"voice": same})
     assert client.get(f"{ADMIN}/{x['id']}").json()["maker"]["sample"]["state"] == "ready" and len(fake.assets) == 1
+
+
+def test_stiff_gestures_are_replaced(ready, fake, monkeypatch):
+    """Gerakan diganti dari video dasar, sedangkan suara, papan, dan video asalnya tidak berubah (docs/95)."""
+    client, db, key, base, worker, _, s3 = ready
+    monkeypatch.setattr(clone_voice, "sound_of", lambda path: fake.sound(60))
+    before = client.get(f"{ADMIN}/{base}").json()
+    script = client.post(f"{ADMIN}/draft", json={"key": key, "lang": before["lang"]}).json()  # naskah lain yang sedang ditulis
+    r = client.post(f"{ADMIN}/{base}/repair")
+    assert r.status_code == 201, r.text
+    x = r.json()
+    assert x["status"] == "draft" and x["maker"]["repair"] and x["parent_id"] == base and x["maker"]["track"]["state"] == "ready"
+    assert not [c for c in fake.calls if c[0] in ("POST /v3/assets", "POST /v3/lipsyncs")]
+    assert client.post(f"{ADMIN}/{base}/repair").json()["id"] == x["id"]  # ditekan dua kali = satu perbaikan
+    assert client.post(f"{ADMIN}/draft", json={"key": key, "lang": before["lang"]}).json()["id"] == script["id"]
+    assert client.post(f"{ADMIN}/{x['id']}/write", json={"request": "", "seconds": 60}).json()["error"]["code"] == "repair_only"
+    assert next(v for v in client.get(ADMIN).json() if v["id"] == x["id"])["repair"]
+    assert client.get(f"{ADMIN}/{x['id']}/price", params={"mode": "speed"}).json()["cost"] > 0
+
+    assert _make(client, x, base).status_code == 202
+    _worker_base(client, worker[-1])
+    video_maker.run(uuid.UUID(x["id"]))
+    job = worker[-1]
+    info = client.post(f"{INTERNAL}/{job['job_id']}/start", json={"run": job["run"]}, headers=W).json()
+    assert info["picture_only"] and _browser_upload(info["upload"], "f.mp4", MP4).status_code < 300
+    assert client.post(f"{INTERNAL}/{job['job_id']}/done", headers=W, json={"run": job["run"], "width": 960, "height": 960, "duration": 5.3, "keyed": True, "segments": [], "look": svc.LOOK}).status_code == 200
+    y = client.get(f"{ADMIN}/{x['id']}").json()
+    assert y["status"] == "review" and all(y[k] == before[k] for k in ("scenes", "heard", "script", "voice"))
+    assert [c["text"] for c in y["captions"]] == [c["text"] for c in before["captions"]]
+    after = client.get(f"{ADMIN}/{base}").json()
+    assert after["status"] == before["status"] and after["version"] == before["version"]
+    # Kalimat di hasilnya tetap bisa diperbaiki seperti video lain
+    line = y["captions"][1]
+    r = client.post(f"{ADMIN}/{x['id']}/fix", json={"fixes": [{"line": 1, "action": "voice", "text": "例文です。", "speak": "", "start": line["start"], "end": line["end"], "exact": False}]})
+    assert r.status_code == 202 and not r.json()["maker"]["repair"], r.text
+    silent = io.BytesIO()
+    sf.write(silent, np.zeros(speech.RATE * 5), speech.RATE, format="WAV")
+    monkeypatch.setattr(clone_voice, "sound_of", lambda path: silent.getvalue())
+    assert client.post(f"{ADMIN}/{base}/repair").status_code == 422

@@ -357,6 +357,14 @@ export function ExplainerVideoStudio({ ensure, picker, onMaterial, onFilled, tx 
       await refresh();
       return { tone: "ok", text: vx("fix.started") };
     });
+  /** Gestur tangan yang kaku: siapkan versi baru yang gerakannya diganti (docs/95). */
+  const repair = () =>
+    run("repair", async () => {
+      if (!current) return null;
+      setCurrent(await api(`/admin/explainer-videos/${current.id}/repair`, explainerVideoAdminSchema, { method: "POST" }));
+      await refresh();
+      return { tone: "ok", text: vx("make.repairReady") };
+    });
   const fix = (fixes: VideoFix[]) =>
     run("fix", async () => {
       if (!current) return null;
@@ -519,6 +527,7 @@ export function ExplainerVideoStudio({ ensure, picker, onMaterial, onFilled, tx 
                   {materialCode(x.key, x.kind) && <span className="exs-code">{materialCode(x.key, x.kind)}</span>}
                   <b lang="ja">{x.title}</b>
                   {x.fixed > 0 && <small data-testid="exv-fixed">{vx("fix.label", { n: x.fixed })}</small>}
+                  {x.repair && <small data-testid="exv-repaired">{vx("make.repairLabel")}</small>}
                   <small>{EXPLAIN_LANGS.find((l) => l.id === x.lang)?.label}</small>
                   <Status x={x} tx={tx} />
                 </button>
@@ -539,8 +548,9 @@ export function ExplainerVideoStudio({ ensure, picker, onMaterial, onFilled, tx 
           <p>{notice.text}</p>
         </div>
       )}
-      {current?.status === "draft" && <ScriptEditor key={`${current.id}-${sheetFor === current.id}-${JSON.stringify(current.script)}`} x={current} blank={sheetFor === current.id} tx={tx} vx={vx} busy={busy} onSave={saveScript} onDelete={remove} choice={choice} onChoice={(c) => setChoice((y) => ({ ...y, ...c }))} onVoice={makeVoice} onSample={makeSample} onOwn={ownVoice} onStyle={applyStyle} onRewrite={() => void rewrite()} onMake={makeVideo} />}
-      {current && current.status !== "draft" && <VideoReview key={current.id} x={current} tx={tx} vx={vx} busy={busy} pct={pct} onBoard={addMaterial} onAssistant={(request) => void assistant(request)} onBoardSync={() => void board("POST")} onBoardRemove={() => void board("DELETE")} onAct={act} onSave={save} onFix={fix} onClosing={closing} onDelete={remove} filling={waiting !== null && waited !== waiting} onFill={fillMaterial} onMaterial={() => onMaterial(current.key, Number(current.source.level?.match(/[1-5]/)?.[0] ?? 5), current.material_program)} />}
+      {current?.status === "draft" && current.maker?.repair && <RepairCard key={current.id} x={current} tx={tx} vx={vx} busy={busy} choice={choice} onChoice={(c) => setChoice((y) => ({ ...y, ...c }))} onMake={(body) => void makeVideo(null, body)} onBack={current.parent_id ? () => void open(current.parent_id!) : null} onDelete={remove} />}
+      {current?.status === "draft" && !current.maker?.repair && <ScriptEditor key={`${current.id}-${sheetFor === current.id}-${JSON.stringify(current.script)}`} x={current} blank={sheetFor === current.id} tx={tx} vx={vx} busy={busy} onSave={saveScript} onDelete={remove} choice={choice} onChoice={(c) => setChoice((y) => ({ ...y, ...c }))} onVoice={makeVoice} onSample={makeSample} onOwn={ownVoice} onStyle={applyStyle} onRewrite={() => void rewrite()} onMake={makeVideo} />}
+      {current && current.status !== "draft" && <VideoReview key={current.id} x={current} tx={tx} vx={vx} busy={busy} pct={pct} onBoard={addMaterial} onAssistant={(request) => void assistant(request)} onBoardSync={() => void board("POST")} onBoardRemove={() => void board("DELETE")} onAct={act} onSave={save} onFix={fix} onRepair={() => void repair()} onClosing={closing} onDelete={remove} filling={waiting !== null && waited !== waiting} onFill={fillMaterial} onMaterial={() => onMaterial(current.key, Number(current.source.level?.match(/[1-5]/)?.[0] ?? 5), current.material_program)} />}
     </>
   );
 }
@@ -617,6 +627,33 @@ const toParts = (sheet: string) => {
   const parts = fromSheet(sheet);
   return parts.map((p, i) => (i === 0 && /皆さん、?\s*こんにちは/.test(p.text) ? row(p.text, "opening") : i === parts.length - 1 && /今日の授業はここまで/.test(p.text) ? row(p.text, "closing") : p));
 };
+
+/** Mengganti gerakan tangan satu video. Suara dan papannya tidak bisa diubah di sini, jadi hanya gerakan dan biayanya yang dipilih. */
+function RepairCard({ x, tx, vx, busy, choice, onChoice, onMake, onBack, onDelete }: { x: ExplainerVideoAdmin; tx: Tx; vx: Tx; busy: string | null; choice: MakeChoice; onChoice: (c: Partial<MakeChoice>) => void; onMake: (body: MakeBody) => void; /** Kembali ke video asalnya. */ onBack: (() => void) | null; onDelete: () => void }) {
+  return (
+    <section className="mam-card exs-wide" aria-labelledby="exr-title" data-testid="exr">
+      <header className="mam-card-head">
+        <h3 id="exr-title">
+          <Video className="size-4" aria-hidden /> <span>
+            {vx("make.repairLabel")}: <span lang="ja">{x.title}</span>
+          </span>
+        </h3>
+      </header>
+      <p className="mam-hint">{vx("make.repairIntro")}</p>
+      <VideoMaker x={x} changed={false} blocked={false} busy={busy} choice={choice} onChoice={onChoice} chars={0} tones={false} hands={false} onVoice={ignore} onSample={ignore} onOwn={ignore} onMake={onMake} vx={vx} />
+      <div className="exs-actions">
+        {onBack && (
+          <button type="button" className="mam-btn" onClick={onBack} disabled={!!busy} data-testid="exr-back">
+            <RotateCcw className="size-4" aria-hidden /> {vx("make.repairBack")}
+          </button>
+        )}
+        <button type="button" className="mam-btn" onClick={onDelete} disabled={!!busy} data-testid="exr-delete">
+          <Trash2 className="size-4" aria-hidden /> {tx("delete")}
+        </button>
+      </div>
+    </section>
+  );
+}
 
 /** Satu naskah per bagian. Teks ini dibacakan avatar di HeyGen dan ditulis di papan, jadi keduanya selalu sama. */
 function ScriptEditor({ x, blank, tx, vx, busy, onSave, onDelete, choice, onChoice, onVoice, onSample, onOwn, onStyle, onRewrite, onMake }: { x: ExplainerVideoAdmin; /** Dibuka lewat "Naskah utuh". */ blank: boolean; tx: Tx; vx: Tx; busy: string | null; onSave: (d: ScriptDraft, copy: boolean) => void; onDelete: () => void; choice: MakeChoice; onChoice: (c: Partial<MakeChoice>) => void; onVoice: (d: ScriptDraft, voice: string | null, style: ScriptStyle | null) => void; onSample: (d: ScriptDraft, voice: string, style: ScriptStyle | null) => void; onOwn: (sound: Blob) => void; onStyle: (d: ScriptDraft, s: ScriptStyle) => void; onRewrite: () => void; onMake: (d: ScriptDraft | null, body: MakeBody) => void }) {
@@ -785,6 +822,7 @@ function VideoReview({
   onAct,
   onSave,
   onFix,
+  onRepair,
   onClosing,
   onDelete,
   filling,
@@ -804,6 +842,7 @@ function VideoReview({
   onAct: (what: "approve" | "reject" | "retry") => void;
   onSave: (scenes: VideoScene[], captions: VideoCaption[], publish: boolean) => void;
   onFix: (fixes: VideoFix[]) => void;
+  onRepair: () => void;
   onClosing: () => void;
   /** AI di server masih mengisi materi pola dari ucapan video. */
   filling: boolean;
@@ -992,7 +1031,7 @@ function VideoReview({
       {helper}
       {material}
 
-      <GestureCard g={x.gestures} vx={vx} control={control} />
+      <GestureCard g={x.gestures} vx={vx} control={control} busy={busy} onRepair={onRepair} />
 
       {x.captions.length > 0 && <ExplainerVideoFix key={`${x.id}-${x.captions.length}`} x={x} vx={vx} busy={busy} dirty={dirty} control={control} onFix={onFix} onClosing={onClosing} />}
 

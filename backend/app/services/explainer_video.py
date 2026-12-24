@@ -48,7 +48,9 @@ def get(db: Session, vid: uuid.UUID) -> ExplainerVideo:
 # ------------------------------------------------------------------ naskah per bagian
 
 def _draft(db: Session, key: str, lang: str) -> ExplainerVideo | None:
-    return db.scalar(select(ExplainerVideo).where(ExplainerVideo.target_key == key, ExplainerVideo.lang == lang, ExplainerVideo.status == "draft")
+    """Naskah yang sedang ditulis. Perbaikan gestur (docs/95) bukan naskah baru, jadi tidak ikut."""
+    return db.scalar(select(ExplainerVideo).where(ExplainerVideo.target_key == key, ExplainerVideo.lang == lang, ExplainerVideo.status == "draft",
+                                                  ExplainerVideo.gen["repair"].astext.is_(None))
                      .order_by(ExplainerVideo.created_at.desc()).limit(1))
 
 
@@ -121,6 +123,8 @@ def save_script(db: Session, user: User, vid: uuid.UUID, body: ScriptIn) -> Expl
     x = get(db, vid)
     if x.status != "draft":
         raise _err(409, "not_editable", "Naskah ini sudah menjadi video. Ubah teksnya di urutan papan.")
+    if video_maker.repaired(x):
+        raise _err(409, "repair_only", "Perbaikan gestur memakai suara dan papan video aslinya.")
     # Satu lembar dibacakan persis seperti yang ditulis, jadi tidak ada bagian yang diganti salam tetap
     x.script = [_part({**p.model_dump(), **({"kind": "points", "ref": None, "focus_option": None, "order": []} if body.sheet else {})}, p.text) for p in body.parts]
     x.gen = {**(x.gen or {"state": "idle"}), "written": True, "sheet": body.sheet, **({} if body.says is None else {"says": [{"word": _clean(s.word), "say": _clean(s.say)} for s in body.says]})}
@@ -324,7 +328,7 @@ def fix_closing(db: Session, user: User, vid: uuid.UUID) -> ExplainerVideo:
 
 
 def _broken_closing(x: ExplainerVideo) -> bool:
-    return not x.fixes and any(video_board.repeated(h["text"], CLOSING["ja"]) for h in x.heard
+    return not x.fixes and not video_maker.repaired(x) and any(video_board.repeated(h["text"], CLOSING["ja"]) for h in x.heard
                                if x.scenes and x.scenes[video_board.part_of(x.scenes, h)]["kind"] == "closing")
 
 
@@ -444,7 +448,7 @@ def job(db: Session, vid: uuid.UUID, run: int) -> dict:
         key, mime = (_copy_text(db, x).video_key, "video/mp4") if x.fixes else (x.original_key, x.mime_type)
     try:
         return {"url": st.presign_get(key, mime=mime), "fixes": [] if alone else fix_jobs(x), "stacked": alone, "lang": x.lang, "max_seconds": MAX_SECONDS, "prompt": spelling(x),
-                "prompts": {z: spelling(x, z) for z in ("ja", "en" if x.lang == "en" else "id")}, "terms": _terms(x), "picture_only": x.redo_at is not None,
+                "prompts": {z: spelling(x, z) for z in ("ja", "en" if x.lang == "en" else "id")}, "terms": _terms(x), "picture_only": x.redo_at is not None or video_maker.repaired(x),
                 "upload": st.presign_upload(result_key(x), "video/mp4", media_service.VIDEO_MAX_MB * 1024 * 1024, ttl=3 * 3600)}
     except tts.TTSUnavailable as e:
         raise _err(503, "tts_unavailable", str(e)) from e
@@ -479,6 +483,12 @@ def finish(db: Session, x: ExplainerVideo, body: DoneIn) -> None:
             x.width, x.height, x.keyed = parent.width, parent.height, parent.keyed
         elif body.width:
             x.width, x.height, x.keyed = body.width, body.height, bool(body.keyed)
+        if old and old != key:
+            _remove(x.storage_backend, old)
+        return
+    if video_maker.repaired(x):  # suaranya sama dengan video asal, jadi papan dan waktunya tidak disusun ulang
+        x.video_key, x.width, x.height, x.duration, x.keyed = key, body.width, body.height, body.duration, bool(body.keyed)
+        x.status, x.progress, x.error = "review", 100, None
         if old and old != key:
             _remove(x.storage_backend, old)
         return
@@ -657,7 +667,7 @@ def list_admin(db: Session, key: str | None) -> list[VideoItem]:
         ensure(db, x)
         board_material.ensure(db, x)
     refresh_old(db)
-    return [VideoItem(id=x.id, key=x.target_key, kind=x.source.get("kind") or "", title=x.title, lang=x.lang, status=x.status, progress=x.progress, maker=video_maker.state(x) if video_maker.active(x) else None, fixed=len(x.fixes), created_at=x.created_at) for x in rows]
+    return [VideoItem(id=x.id, key=x.target_key, kind=x.source.get("kind") or "", title=x.title, lang=x.lang, status=x.status, progress=x.progress, maker=video_maker.state(x) if video_maker.active(x) else None, fixed=len(x.fixes), repair=video_maker.repaired(x), created_at=x.created_at) for x in rows]
 
 
 def _validate(db: Session, x: ExplainerVideo) -> None:
