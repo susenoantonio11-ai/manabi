@@ -103,9 +103,9 @@ def list_avatars(admin: AdminUser):
 
 
 @admin_router.get("/bases", response_model=list[BaseOut])
-def list_bases(admin: AdminUser, db: DbSession):
-    """Video HeyGen asli yang gerakannya bisa dipakai lagi."""
-    return video_maker.bases(db)
+def list_bases(admin: AdminUser, db: DbSession, repair: uuid.UUID | None = None):
+    """Video HeyGen asli yang gerakannya bisa dipakai lagi. repair = versi perbaikan gestur, supaya gerakannya sendiri tidak ditawarkan."""
+    return video_maker.bases(db, repair)
 
 
 @admin_router.get("/{vid}/track-url", response_model=VideoUrl)

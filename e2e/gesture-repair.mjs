@@ -52,14 +52,14 @@ for (const [size, viewport] of [["1440", { width: 1440, height: 900 }], ["390", 
     const json = (j, status = 200) => r.fulfill({ status, json: j });
     if (path === "") return json(rows());
     if (path === "/voices") return json({ items: [], char_price: 0, minute: null, note: null });
-    if (path === "/bases") return json([{ id: OLD, title: "～にほかならない", lang: "ja", duration: 20, status: "review", url: `${B}/__clip.mp4`, good: [9, 19] }, { id: GOOD, title: "～ないでください", lang: "ja", duration: 60, status: "approved", url: `${B}/__clip.mp4`, good: [12, 48.5] }]);
+    if (path === "/bases") return json([...(new URL(r.request().url()).searchParams.get("repair") === NEW ? [] : [{ id: OLD, title: "～にほかならない", lang: "ja", duration: 20, status: "review", url: `${B}/__clip.mp4`, good: [9, 19] }]), { id: GOOD, title: "～ないでください", lang: "ja", duration: 60, status: "approved", url: `${B}/__clip.mp4`, good: [12, 48.5] }]);
     if (path === "/avatars") return json({ items: [], note: null });
     if (path === `/${OLD}`) return json(base);
     if (path === `/${NEW}`) return json(sent ? { ...fixed, status: "processing", maker: { ...fixed.maker, state: "wait", mode: "speed" } } : fixed);
     if (path === `/${OLD}/repair`) { repaired = true; return json(fixed, 201); }
     if (path === `/${NEW}/track-url`) return json({ url: `${B}/__voice.mp3`, expires_in: 3600 });
     if (path === `/${NEW}/price`) return json({ mode: "speed", seconds: 20, cost: 0.28, unit: "usd", official: true, balance: "$5.00", key_ready: true, note: null });
-    if (path === `/${NEW}/make`) { sent = r.request().postDataJSON(); return json({ ...fixed, status: "processing", maker: { ...fixed.maker, state: "wait", mode: "speed" } }, 202); }
+    if (path === `/${NEW}/make`) { sent = r.request().postDataJSON(); return json({ ...fixed, status: "processing", maker: { ...fixed.maker, state: "submit", mode: "speed", retry: "Kiriman ke HeyGen terlalu lama" } }, 202); }
     return r.continue();
   });
   await page.route(`**/study/explainers/videos/*/url`, (r) => r.fulfill({ json: { url: `${B}/__clip.mp4`, expires_in: 3600 } }));
@@ -78,6 +78,7 @@ for (const [size, viewport] of [["1440", { width: 1440, height: 900 }], ["390", 
   await at("exm-audio").waitFor();
   const picked = at("exm-base").filter({ has: page.locator("input:checked") });
   ok((await picked.innerText()).includes("ないでください") && await at("exm-from").inputValue() === "0:12.0", `${size}: gerakan bagus terpanjang terpilih otomatis`);
+  ok(await at("exm-base").filter({ hasText: "にほかならない" }).count() === 0, `${size}: video yang diperbaiki tidak ditawarkan sebagai sumber gerakannya`);
   await page.waitForFunction(() => document.querySelector("[data-testid=exm-make]")?.textContent.includes("$0.28"));
   ok(await at("exm-make").isEnabled(), `${size}: biaya terlihat sebelum tombol ditekan`);
   ok(!(await page.locator("body").innerText()).includes("explainer.video."), `${size}: semua teks punya terjemahan`);
@@ -88,6 +89,7 @@ for (const [size, viewport] of [["1440", { width: 1440, height: 900 }], ["390", 
   await at("exg-repair").click();
   await at("exm-make").click();
   await page.waitForSelector("[data-testid=exv-review][data-status=processing]");
+  ok((await at("exv-again").innerText()).includes("dicoba lagi"), `${size}: gangguan pengiriman terlihat`);
   ok(sent.base_id === GOOD && sent.track === "asli-1" && sent.end === 48.5, `${size}: gerakan dan suara asli terkirim`);
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await page.request.delete(`${api}/${seed.id}`);

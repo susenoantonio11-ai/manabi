@@ -939,6 +939,7 @@ function VideoReview({
           {x.status === "processing" ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <AlertTriangle className="size-5" aria-hidden />}
           {x.status === "processing" ? (making && !(making === "base" && x.ahead !== null) ? vx(making === "wait" && x.maker?.mode?.startsWith("avatar") ? "make.now.waitAvatar" : `make.now.${making}`, { n: x.progress }) : x.ahead !== null ? vx(x.ahead ? "queued" : "next", { n: x.ahead }) : vx(x.fixes.length ? "fix.working" : "working", { n: x.progress })) : (x.error ?? tx("failed"))}
         </p>
+        {x.maker?.retry && <p className="mam-hint is-warn" role="status" data-testid="exv-again">{vx("make.again", { e: x.maker.retry })}</p>}
         <div className="exs-actions">
           {x.status === "failed" && (
             <button type="button" className="dk-btn" onClick={() => onAct("retry")} disabled={!!busy} data-testid="exv-retry">

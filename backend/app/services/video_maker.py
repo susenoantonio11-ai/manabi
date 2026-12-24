@@ -708,9 +708,29 @@ def _base_query():
                            V.status.in_(("review", "approved", "rejected", "archived")), V.storage_backend == get_settings().resolved_storage_backend)
 
 
-def bases(db: Session) -> list[BaseOut]:
-    """Video HeyGen asli yang pernah diunggah. Hasil buatan MANABI tidak dipakai lagi sebagai dasar supaya gambarnya tidak menurun."""
-    rows = db.scalars(_base_query().order_by(ExplainerVideo.created_at.desc()).limit(40))
+def _own_moves(db: Session, x: ExplainerVideo) -> set[uuid.UUID]:
+    """Video yang gerakannya sama dengan video yang sedang diperbaiki gesturnya: video asalnya, induknya, dan video dasar yang dulu dipakai.
+    Mengambil gerakan dari sini tidak mengubah apa pun (laporan user 2026-12-24)."""
+    out: set[uuid.UUID] = set()
+    at = x.parent_id if repaired(x) else None
+    while at and at not in out and (p := db.get(ExplainerVideo, at)):
+        out.add(at)
+        if base := (p.gen or {}).get("base"):
+            out.add(uuid.UUID(base["id"]))
+        if p.size_bytes:  # berkas yang sama diunggah dua kali
+            out |= set(db.scalars(select(ExplainerVideo.id).where(ExplainerVideo.size_bytes == p.size_bytes, ExplainerVideo.duration == p.duration)))
+        at = p.parent_id
+    return out
+
+
+SAME_MOVES = "Video dasar ini adalah video yang sedang diperbaiki, jadi gerakannya tidak akan berubah. Pilih video lain. Saldo HeyGen belum terpakai."
+
+
+def bases(db: Session, vid: uuid.UUID | None = None) -> list[BaseOut]:
+    """Video HeyGen asli yang pernah diunggah. Hasil buatan MANABI tidak dipakai lagi sebagai dasar supaya gambarnya tidak menurun.
+    vid = video yang gesturnya diperbaiki, supaya gerakannya sendiri tidak ditawarkan."""
+    x = db.get(ExplainerVideo, vid) if vid else None
+    rows = db.scalars(_base_query().where(ExplainerVideo.id.not_in(_own_moves(db, x) if x else ())).order_by(ExplainerVideo.created_at.desc()).limit(40))
     return [BaseOut(id=x.id, title=x.title, lang=x.lang, duration=x.duration, status=x.status, url=file_url(x.original_key, x.mime_type, f"{x.id}/base-file"), good=_good_range(x), created_at=x.created_at) for x in rows]
 
 
@@ -789,6 +809,8 @@ def make(db: Session, user: User, vid: uuid.UUID, body: MakeIn) -> ExplainerVide
     base = db.scalar(_base_query().where(ExplainerVideo.id == body.base_id))
     if base is None:
         raise _err(404, "base_missing", "Video dasar ini sudah tidak ada. Pilih yang lain.")
+    if base.id in _own_moves(db, x):
+        raise _err(422, "base_same", SAME_MOVES)
     end = min(body.end, base.duration)
     if end - body.start < MIN_BASE:
         raise _err(422, "base_short", f"Bagian video dasar minimal {MIN_BASE:.0f} detik")
@@ -896,7 +918,7 @@ def base_done(x: ExplainerVideo, key: str) -> None:
 
 def back(x: ExplainerVideo, message: str) -> None:
     """Kembali menjadi naskah beserta alasannya. Suara dan naskahnya tetap ada, jadi tinggal menekan Buat video lagi."""
-    _set(x, state="idle", error=message[:400], lease=None, base_key=None)
+    _set(x, state="idle", error=message[:400], lease=None, base_key=None, assets=None, retry=None)
     x.status, x.error, x.progress, x.seen_at = "draft", None, 0, None
 
 
@@ -935,19 +957,41 @@ def run(vid: uuid.UUID) -> None:
             return
         _set(x, lease=lease, lease_at=_now().isoformat(), waiting_since=x.gen.get("waiting_since") or _now().isoformat())
         db.commit()
-        while True:
-            try:
-                pause = _step(db, vid, lease)
-            except heygen.HeyGenError as e:
-                db.rollback()
-                pause = _trouble(db, vid, lease, e)
-            except Exception as e:  # noqa: BLE001 - satu kesalahan tidak boleh menghilangkan video yang sudah dibayar
-                log.exception("Video %s dari HeyGen terhenti: %s", vid, type(e).__name__)
-                db.rollback()
-                pause = _trouble(db, vid, lease, heygen.HeyGenError("Penyimpanan atau server sedang bermasalah", temporary=True))
-            if pause is None:
-                return
-            time.sleep(pause)
+        stop = threading.Event()
+        threading.Thread(target=_hold, args=(vid, lease, stop), daemon=True).start()
+        try:
+            _work(db, vid, lease)
+        finally:
+            stop.set()
+
+
+def _hold(vid: uuid.UUID, lease: str, stop: threading.Event) -> None:
+    """Selama unggahan atau unduhan berjalan, video ini tetap milik proses ini."""
+    from app.db.session import SessionLocal
+    while not stop.wait(BEAT):
+        try:
+            with SessionLocal() as db:
+                if _mine(db, vid, lease) is None:
+                    return
+                db.commit()
+        except Exception as e:  # noqa: BLE001 - tanda berikutnya dicoba lagi
+            log.warning("Tanda pembuat video gagal ditulis: %s", type(e).__name__)
+
+
+def _work(db: Session, vid: uuid.UUID, lease: str) -> None:
+    while True:
+        try:
+            pause = _step(db, vid, lease)
+        except heygen.HeyGenError as e:
+            db.rollback()
+            pause = _trouble(db, vid, lease, e)
+        except Exception as e:  # noqa: BLE001 - satu kesalahan tidak boleh menghilangkan video yang sudah dibayar
+            log.exception("Video %s dari HeyGen terhenti: %s", vid, type(e).__name__)
+            db.rollback()
+            pause = _trouble(db, vid, lease, heygen.HeyGenError("Penyimpanan atau server sedang bermasalah", temporary=True))
+        if pause is None:
+            return
+        time.sleep(pause)
 
 
 def _mine(db: Session, vid: uuid.UUID, lease: str) -> ExplainerVideo | None:
@@ -967,11 +1011,12 @@ def _trouble(db: Session, vid: uuid.UUID, lease: str, e: heygen.HeyGenError) -> 
     log.warning("Video %s, tahap %s: %s", vid, g["state"], e)
     tries = _set(x, tries=g.get("tries", 0) + 1)["tries"]
     if e.temporary and tries < 8:
+        _set(x, retry=str(e)[:300])
         db.commit()
         return max(e.wait, min(60.0, POLL * tries))
-    if g["state"] == "submit" and not e.temporary:  # ditolak HeyGen, jadi belum ada yang dibuat
+    if g["state"] == "submit" and (not e.temporary or not g.get("submitted_at")):  # ditolak atau berkasnya tidak sampai, jadi belum ada yang dibuat
         base = g.get("base_key")
-        back(x, str(e))
+        back(x, f"{e}. Sudah dicoba {tries} kali, dan saldo HeyGen belum terpakai. Tekan Buat video lagi" if e.temporary else str(e))
         db.commit()
         if base:
             _remove(base)
@@ -1006,13 +1051,13 @@ def _step(db: Session, vid: uuid.UUID, lease: str) -> float | None:
             if _age(g, "waiting_since") > MAX_WAIT:
                 raise heygen.HeyGenError("HeyGen belum selesai setelah 6 jam")
             if g.get("tries") and (x := _mine(db, vid, lease)):
-                _set(x, tries=0)
+                _set(x, tries=0, retry=None)
                 db.commit()
             return POLL
         x = _mine(db, vid, lease)
         if x is None:
             return None
-        _set(x, state="fetch", tries=0)
+        _set(x, state="fetch", tries=0, retry=None)
         db.commit()
         return 0
     return _fetch(db, vid, lease, g, user)
@@ -1021,14 +1066,26 @@ def _step(db: Session, vid: uuid.UUID, lease: str) -> float | None:
 def _submit(db: Session, vid: uuid.UUID, lease: str, g: dict, title: str) -> float | None:
     if _age(g, "submitted_at") > IDEM_LIFE and g.get("submitted_at"):
         raise heygen.HeyGenError("Kiriman ini sudah lebih dari sehari dan belum jelas hasilnya. Periksa daftar video di HeyGen sebelum membuat lagi")
-    assets, direct = g.get("assets"), g.get("direct")
-    if not assets and not direct:  # satu proses: tidak ada berkas yang perlu dikirim lebih dulu
+    assets, direct = g.get("assets") or {}, g.get("direct")
+    if g.get("base") and not g.get("submitted_at") and uuid.UUID(g["base"]["id"]) in _own_moves(db, db.get(ExplainerVideo, vid)):
+        x = _mine(db, vid, lease)
+        if x:  # dikirim sebelum pilihan ini ditolak: dihentikan sebelum saldonya terpakai
+            back(x, SAME_MOVES)
+            db.commit()
+            _remove(g["base_key"])
+        return None
+    db.commit()
+    need = [] if direct else [("audio", g["track"]["key"], "suara.mp3", "audio/mpeg"), *([] if g.get("avatar") else [("video", g["base_key"], "dasar.mp4", "video/mp4")])]
+    for what, key, name, mime in need:  # satu proses: tidak ada berkas yang perlu dikirim lebih dulu
+        if assets.get(what):
+            continue
         with tempfile.TemporaryDirectory() as tmp:
-            st = get_storage()
-            video = None if g.get("avatar") else st.download_to(g["base_key"], Path(tmp) / "dasar.mp4")
-            audio = st.download_to(g["track"]["key"], Path(tmp) / "suara.mp3")
-            assets = {"video": heygen.upload(video, "dasar.mp4", "video/mp4", f"{g['nonce']}-video") if video else None,
-                      "audio": heygen.upload(audio, "suara.mp3", "audio/mpeg", f"{g['nonce']}-audio")}
+            assets = {**assets, what: heygen.upload(get_storage().download_to(key, Path(tmp) / name), name, mime)}
+        x = _mine(db, vid, lease)
+        if x is None:
+            return None
+        _set(x, assets=assets)  # yang sudah sampai tidak dikirim ulang
+        db.commit()
     x = _mine(db, vid, lease)
     if x is None:
         return None
@@ -1044,7 +1101,7 @@ def _submit(db: Session, vid: uuid.UUID, lease: str, g: dict, title: str) -> flo
     if x is None:
         log.error("Video HeyGen %s selesai dikirim tetapi barisnya %s sudah berubah", made, vid)
         return None
-    _set(x, state="wait", lipsync_id=made, tries=0, waiting_since=_now().isoformat())
+    _set(x, state="wait", lipsync_id=made, tries=0, retry=None, waiting_since=_now().isoformat())
     db.commit()
     return POLL
 
@@ -1071,7 +1128,7 @@ def _fetch(db: Session, vid: uuid.UUID, lease: str, g: dict, user: uuid.UUID | N
         x.script = []  # tidak ada naskahnya, jadi papan disusun dari ucapan seperti video yang diunggah
     elif x.gen.get("sheet"):  # satu lembar = satu papan, bukan satu papan per baris
         x.script = [{"kind": "pattern", "ref": None, "focus_option": None, "order": [], "text": " ".join(p["text"] for p in x.script)}]
-    _set(x, state="done", lease=None, tries=0, base_key=None, assets=None, sample=None, track={**t, "key": None})
+    _set(x, state="done", lease=None, tries=0, retry=None, base_key=None, assets=None, sample=None, track={**t, "key": None})
     x.original_key, x.storage_backend, x.mime_type, x.size_bytes = key, get_settings().resolved_storage_backend, "video/mp4", size
     x.filename = f"{x.title[:60]} (dibuat di MANABI).mp4"
     x.progress, x.attempts, x.seen_at = 0, 0, None
@@ -1087,7 +1144,7 @@ def out(x: ExplainerVideo) -> MakerOut | None:
     if x.gen is None and x.status != "draft":
         return None
     g, t = x.gen or {}, track(x)
-    return MakerOut(state=state(x), written=bool(g.get("written")), unsourced=bool(x.source.get("ai_written")) and not x.board_material, error=g.get("error"), mode=g.get("mode"), base=g.get("base"), avatar=g.get("avatar"), direct=bool(g.get("direct")), seconds=g.get("seconds"), says=g.get("says") or [], style=g.get("style"), sheet=bool(g.get("sheet")), repair=repaired(x), rates=heygen.LIST_PRICE,
+    return MakerOut(state=state(x), written=bool(g.get("written")), unsourced=bool(x.source.get("ai_written")) and not x.board_material, error=g.get("error"), mode=g.get("mode"), base=g.get("base"), avatar=g.get("avatar"), direct=bool(g.get("direct")), retry=g.get("retry") if active(x) else None, seconds=g.get("seconds"), says=g.get("says") or [], style=g.get("style"), sheet=bool(g.get("sheet")), repair=repaired(x), rates=heygen.LIST_PRICE,
                     track=None if t is None else {k: t[k] for k in ("id", "state", "done", "total", "seconds", "error")} | {"voice": t.get("voice"), "own": bool(t.get("own"))},
                     sample=None if (s := sample(x)) is None else {k: s[k] for k in ("id", "state", "voice", "error", "cost")} | {"old": bool(s.get("old"))},
                     stale=t is None and x.status == "draft" and bool((g.get("track") or {}).get("key")))

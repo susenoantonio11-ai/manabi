@@ -221,6 +221,7 @@ class MakerOut(BaseModel):
     base: dict | None
     avatar: dict | None
     direct: bool = Field(default=False, description="Dibuat HeyGen dalam satu proses (docs/97)")
+    retry: str | None = Field(default=None, description="Gangguan terakhir yang sedang dicoba lagi")
     seconds: float | None
     says: list[Say]
     style: StyleIn | None

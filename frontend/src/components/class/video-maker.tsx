@@ -96,11 +96,11 @@ export function VideoMaker({ x, changed, blocked, busy, choice, onChoice, chars,
   const [bases, setBases] = useState<MotionBase[] | string | null>(null);
   useEffect(() => {
     let alive = true;
-    api("/admin/explainer-videos/bases", motionBasesSchema).then((d) => alive && setBases(d)).catch((e) => alive && setBases(msg(e, "error")));
+    api(`/admin/explainer-videos/bases${repair ? `?repair=${x.id}` : ""}`, motionBasesSchema).then((d) => alive && setBases(d)).catch((e) => alive && setBases(msg(e, "error")));
     return () => {
       alive = false;
     };
-  }, []);
+  }, [repair, x.id]);
   const list = Array.isArray(bases) ? bases : [];
   const good = (b: MotionBase) => (b.good ? b.good[1] - b.good[0] : 0);
   const base = list.find((b) => b.id === choice.base) ?? (repair ? [...list].sort((a, b) => good(b) - good(a))[0] : list[0]);
@@ -292,7 +292,7 @@ export function VideoMaker({ x, changed, blocked, busy, choice, onChoice, chars,
             </button>
           ))}
         </div>
-        <p className="mam-hint">{mx(motion === "base" ? "baseHint" : "avatarHint")}</p>
+        <p className="mam-hint">{mx(motion === "avatar" ? "avatarHint" : repair ? "repairBase" : "baseHint")}</p>
         {motion === "base" && base && !base.good && repair && <p className="mam-hint is-warn" data-testid="exm-unread">{mx("repairUnread")}</p>}
         {motion === "avatar" && repair && <p className="mam-hint is-warn">{mx("repairAvatar")}</p>}
         {motion === "base" && hands && <p className="mam-hint is-warn" data-testid="exm-hand-note">{mx("handNote")}</p>}

@@ -5876,7 +5876,9 @@
         "needPrepare": "The script or style is not saved yet. Prepare it first, then check the tags and the cost.",
         "prepare": "Prepare script and calculate cost",
         "preparing": "Saving the script and applying the style",
-        "prepared": "The script is ready. Check the tags and the cost, then press Make video."
+        "prepared": "The script is ready. Check the tags and the cost, then press Make video.",
+        "again": "{e}. Trying again automatically.",
+        "repairBase": "Pick another video with good hand movement. The video being repaired is not offered, because its movement would stay the same. The chosen range plays forward and backward until it matches the voice."
       },
       "assistant": {
         "title": "AI assistant for smartboard",
