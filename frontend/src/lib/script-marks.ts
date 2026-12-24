@@ -1,6 +1,6 @@
 /** Tag di dalam naskah video Sensei: nada, gestur, dan jeda (docs/86). Daftarnya sama dengan services/script_marks.py. */
-export const TONES = ["warm", "happy", "excited", "calm", "serious", "surprised", "slowly"] as const;
-export const HAND_TAGS = ["open arms", "point", "thumbs up", "ok sign", "fist pump", "peace sign"] as const;
+export const TONES = ["warm", "happy", "excited", "calm", "serious", "surprised", "slowly", "curious", "nervous", "confident", "frustrated", "as if sharing a secret"] as const;
+export const HAND_TAGS = ["open arms", "hand on heart", "point", "thumbs up", "ok sign", "fist pump", "peace sign"] as const;
 export const PAUSES = [0.3, 0.5, 1, 2] as const;
 export type MarkKind = "say" | "tone" | "gesture" | "pause";
 

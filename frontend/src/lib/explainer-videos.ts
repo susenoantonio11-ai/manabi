@@ -78,7 +78,7 @@ export type SenseiGestures = z.infer<typeof gesturesSchema>;
 /** Tahap membuat video dari MANABI lewat HeyGen (docs/82). */
 export const MAKING = ["base", "submit", "wait", "fetch"] as const;
 const mode = z.enum(["speed", "precision", "avatar-6-turbo", "avatar-6", "avatar-v"]);
-export const STYLES = ["none", "auto", "friendly", "confident", "excited", "sincere", "casual", "custom"] as const;
+export const STYLES = ["none", "mine", "auto", "friendly", "confident", "excited", "sincere", "casual", "custom"] as const;
 const styleSchema = z.object({ style: z.enum(STYLES), intensity: z.enum(["subtle", "strong"]), gestures: z.boolean(), custom: z.string() });
 /** Biaya nyata menurut selisih saldo HeyGen. */
 const paid = z.object({ cost: z.number(), unit: z.string() });

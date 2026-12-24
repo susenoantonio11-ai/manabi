@@ -50,6 +50,7 @@ MIN_BASE = 5.0                     # detik gerak terpendek yang masih enak dilih
 PART_GAP, LEAD = 0.55, 0.35
 SENTENCE_GAP = 0.25                # jeda antar potongan suara klon
 CHUNK = 350                        # huruf per potongan suara
+WHOLE = 1000                       # huruf per kiriman ElevenLabs: beberapa bagian sekaligus, supaya nadanya menyambung (docs/92)
 
 
 def _now() -> datetime:
@@ -143,14 +144,14 @@ def script(x: ExplainerVideo) -> list[dict]:
     return _greeted(x.script)
 
 
+def _same(voice: str | None) -> bool:
+    return bool(voice) and voice.endswith(clone_voice.SAME)
+
+
 def strong(x: ExplainerVideo) -> bool:
     """Nadanya dibuat kuat: gaya berkekuatan Kuat, atau tag yang dipasang sendiri tanpa gaya."""
     s = (x.gen or {}).get("style")
     return (not s or s["style"] == "none" or s["intensity"] == "strong") and any(k == "tone" for p in script(x) for k, _ in script_marks.split(p.get("rich") or p["text"]))
-
-
-def _table(voice: str) -> dict[str, str]:
-    return script_marks.STRONG if voice.endswith(clone_voice.SAME) else script_marks.STRONG_HEYGEN
 
 
 def fingerprint(x: ExplainerVideo, voice: str | None) -> str:
@@ -159,7 +160,7 @@ def fingerprint(x: ExplainerVideo, voice: str | None) -> str:
     texts = [script_marks.respell(p.get("rich") or p["text"], says) for p in script(x)]
     if not voice:  # suara MANABI tidak mengenal nada
         texts = [script_marks.strip(t, "tone") for t in texts]
-    how = [clone_voice.CLONE, voice, *([_table(voice)] if strong(x) else [])] if voice else []
+    how = [clone_voice.CLONE, voice, *([script_marks.STRONG_HEYGEN] if strong(x) else []), *([WHOLE] if _same(voice) else [])] if voice else []
     return hashlib.sha256(json.dumps([speech.VERSION, x.lang, texts, *how], ensure_ascii=False).encode()).hexdigest()
 
 
@@ -239,10 +240,42 @@ def pieces(text: str) -> list[str]:
     return out
 
 
+def _whole(x: ExplainerVideo) -> list[str]:
+    """Naskah untuk ElevenLabs, ditulis seperti di video HeyGen milik user: beberapa bagian dibacakan sekaligus, tag nada pendek, dan jeda
+    di dalam naskah. Salam pembuka sendiri, karena itulah contoh suaranya."""
+    says, out = (x.gen or {}).get("says") or [], []
+    loud = strong(x)
+    for n, p in enumerate(script(x)):
+        text = ""
+        for kind, v in script_marks.split(p.get("rich") or p["text"]):
+            if kind == "gesture":
+                continue
+            bit = script_marks.respell(v, says) if kind == "say" else f"[{v}]" if kind == "tone" else f'<break time="{float(v):g}s"/>'
+            text = script_marks._join(text, bit)
+        if loud:
+            text = script_marks.again(text)
+        rows = [text]
+        if len(text) > WHOLE:  # dipotong di akhir kalimat
+            rows = [""]
+            for s in video_board.sentences(re.sub(r"(?<=\d)\.(?=\ds\"/>)", "\0", text)):  # titik di dalam tag jeda bukan akhir kalimat
+                s = s.replace("\0", ".")
+                if rows[-1] and len(rows[-1]) + len(s) > WHOLE:
+                    rows.append("")
+                rows[-1] = script_marks._join(rows[-1], s)
+        for i, row in enumerate(r for r in rows if script_marks.plain(re.sub(r"<[^>]*>", "", r))):
+            if n > 1 and i == 0 and out and len(out[-1]) + len(row) < WHOLE:
+                out[-1] += f"\n\n{row}"
+            else:
+                out.append(row)
+    return out
+
+
 def takes(x: ExplainerVideo, voice: str | None) -> list[list[tuple[str, str]]]:
     """Tiap bagian menjadi potongan suara: (say, kalimat siap ucap), (pause, detik), atau (gesture, nama)."""
+    if _same(voice):
+        return [[("say", text)] for text in _whole(x)]
     says, out, clone = (x.gen or {}).get("says") or [], [], bool(voice)
-    table = _table(voice) if voice and strong(x) else {}
+    table = script_marks.STRONG_HEYGEN if voice and strong(x) else {}
     for p in script(x):
         row: list[tuple[str, str]] = []
         tone = None
@@ -308,9 +341,8 @@ def _voice_name(voice: str) -> str:
 
 
 def _sample_text(x: ExplainerVideo, voice: str) -> str | None:
-    """Potongan pertama yang bernada, supaya gayanya terdengar di contoh. Tanpa tag = potongan pertama."""
-    said = [v for row in takes(x, voice) for kind, v in row if kind == "say"]
-    return next((v for v in said if v.startswith("[")), said[0] if said else None)
+    """Salam pembuka: pendek, dan bisa langsung dibandingkan dengan salam di video HeyGen yang lama."""
+    return next((v for row in takes(x, voice) for kind, v in row if kind == "say"), None)
 
 
 def start_sample(db: Session, vid: uuid.UUID, voice: str) -> ExplainerVideo:
@@ -325,7 +357,7 @@ def start_sample(db: Session, vid: uuid.UUID, voice: str) -> ExplainerVideo:
     text = _sample_text(x, voice)
     if not text:
         raise _err(422, "empty_parts", "Naskahnya masih kosong.")
-    _set(x, sample={"id": uuid.uuid4().hex, "state": "making", "voice": voice, "text": text, "lively": strong(x), "at": _now().isoformat(), "key": None, "error": None, "cost": None})
+    _set(x, sample={"id": uuid.uuid4().hex, "state": "making", "voice": voice, "text": text, "at": _now().isoformat(), "key": None, "error": None, "cost": None})
     db.commit()
     if s.get("key"):
         _remove(s["key"])
@@ -345,7 +377,7 @@ def make_sample(vid: uuid.UUID) -> None:
         done: dict = {}
         try:
             before = _purse()
-            a = speech._decode(clone_voice.say_same(s["voice"].removesuffix(clone_voice.SAME), s["text"], bool(s.get("lively"))))
+            a = speech._decode(clone_voice.say_same(s["voice"].removesuffix(clone_voice.SAME), s["text"]))
             seconds = len(a) / speech.RATE
             buf = io.BytesIO()
             sf.write(buf, speech._tidy(a), speech.RATE, format="MP3", subtype="MPEG_LAYER_III")
@@ -394,7 +426,7 @@ def sample(x: ExplainerVideo) -> dict | None:
     if s and s["state"] == "making" and _age(s, "at") > TRACK_STALE:
         return {**s, "state": "failed", "error": "Pembuatan contoh terhenti. Tekan lagi, yang sudah dikirim tidak dibayar lagi."}
     if s and x.status == "draft":  # contoh dari sebelum gaya atau naskah diganti
-        return {**s, "old": s["text"] != _sample_text(x, s["voice"]) or bool(s.get("lively")) != strong(x)}
+        return {**s, "old": s["text"] != _sample_text(x, s["voice"])}
     return s
 
 
@@ -454,11 +486,11 @@ def own_track(db: Session, user: User, vid: uuid.UUID, data: bytes) -> Explainer
     return x
 
 
-def _all_same(voice: str, texts: list[str], lively: bool, step) -> dict[str, bytes] | None:
+def _all_same(voice: str, texts: list[str], step) -> dict[str, bytes] | None:
     """Beberapa potongan dikerjakan HeyGen bersamaan. step(jumlah) mengembalikan False bila naskahnya sudah diganti."""
     pool, out = ThreadPoolExecutor(TOGETHER), {}
     try:
-        jobs = {pool.submit(clone_voice.say_same, voice, t, lively): t for t in dict.fromkeys(texts)}
+        jobs = {pool.submit(clone_voice.say_same, voice, t): t for t in dict.fromkeys(texts)}
         for job in as_completed(jobs):
             out[jobs[job]] = job.result()
             if not step(sum(t in out for t in texts)):
@@ -493,7 +525,6 @@ def make_track(vid: uuid.UUID) -> None:
         if not t or t["state"] != "making":
             return
         todo, lang = takes(x, t.get("voice")), x.lang
-        lively = strong(x)
         db.commit()
 
         def note(**changes) -> bool:
@@ -512,7 +543,7 @@ def make_track(vid: uuid.UUID) -> None:
             wave = [np.zeros(int(speech.RATE * LEAD), np.int16)]
             n, engine, moves, same = 0, None, [], None
             if (t.get("voice") or "").endswith(clone_voice.SAME):
-                same = _all_same(t["voice"].removesuffix(clone_voice.SAME), [v for part in todo for kind, v in part if kind == "say"], lively, lambda k: note(done=k))
+                same = _all_same(t["voice"].removesuffix(clone_voice.SAME), [v for part in todo for kind, v in part if kind == "say"], lambda k: note(done=k))
                 if same is None:
                     return
             for part in todo:
@@ -652,21 +683,30 @@ def avatars() -> AvatarsOut:
                       note=None if found else "Belum ada avatar di akun HeyGen ini yang gerakannya bisa diarahkan lewat API.")
 
 
+MOVES = 9                          # gestur terbanyak di satu video HeyGen milik user
+MOVE_HEAD = "Do each of these gestures exactly once, at the stated moment in the script: "
+MOVE_TAIL = ". Raise the hand just before that moment, hold the gesture for about one second, then lower the hand back to rest. Do not repeat them anywhere else."
+
+
 def motion(x: ExplainerVideo) -> tuple[str, bool]:
-    """(arahan gerak untuk HeyGen, gerakannya dibuat tenang). Waktu gestur dari suaranya, HeyGen mengikutinya sebisanya."""
-    g = x.gen or {}
-    s = g.get("style") or {}
+    """(arahan gerak untuk HeyGen, gerakannya dibuat tenang). Gestur diikat ke kata yang diucapkan, dengan kalimat yang sama seperti video
+    HeyGen milik user (docs/92). HeyGen mengikutinya sebisanya."""
+    s = (x.gen or {}).get("style") or {}
     if not s.get("gestures", True):
         return "A friendly teacher speaking to students. Keeps both hands low, relaxed and still. Natural blinking and small head nods.", True
-    calm = s.get("intensity", "subtle") == "subtle"
-    out = ("A friendly teacher presenting a lesson. " + ("Small, relaxed, varied hand gestures" if calm else "Lively, expressive, varied hand gestures")
-           + " that follow the speech. Hands return to a natural resting position between gestures and never freeze in the air.")
-    for at, name in (g.get("track") or {}).get("gestures") or []:
-        line = f" At {int(at // 60)}:{int(at % 60):02d} {script_marks.GESTURES[name]}."
-        if len(out) + len(line) > heygen.MOTION_MAX:
-            break
-        out += line
-    return out, calm
+    calm = s.get("style", "none") != "none" and s.get("intensity") == "subtle"
+    moves = [] if ((x.gen or {}).get("track") or {}).get("own") else script_marks.anchors([p.get("rich") or p["text"] for p in script(x)])
+    for n in range(min(MOVES, len(moves)), 0, -1):  # terlalu banyak = diambil merata dari awal sampai akhir
+        some = [moves[round(i * (len(moves) - 1) / max(1, n - 1))] for i in range(n)]
+        text = MOVE_HEAD + "; ".join(f"{script_marks.GESTURES[g]} {'when' if k < 2 else f'the {_nth(k)} time'} you say '{w}'" for g, w, k in some) + MOVE_TAIL
+        if len(text) <= heygen.MOTION_MAX:
+            return text, calm
+    return ("A friendly teacher presenting a lesson. " + ("Small, relaxed, varied hand gestures" if calm else "Lively, expressive, varied hand gestures")
+            + " that follow the speech. Hands return to a natural resting position between gestures and never freeze in the air."), calm
+
+
+def _nth(n: int) -> str:
+    return {2: "second", 3: "third", 4: "fourth", 5: "fifth"}.get(n) or f"{n}{'th' if 10 < n % 100 < 14 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
 
 
 def _make_avatar(db: Session, user: User, x: ExplainerVideo, t: dict, body: MakeIn) -> ExplainerVideo:

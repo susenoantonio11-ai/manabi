@@ -71,11 +71,11 @@ export function ScriptText({ value, locked, lang, label, testId, showTags, activ
         <div className="sct-tools" data-testid="sct-tools">
           <div role="group" aria-label={mx("tone")}>
             <span><Mic2 className="size-3.5" aria-hidden /> {mx("tone")}</span>
-            {TONES.map((t) => chip(t, mx(`tones.${t}`), "tone"))}
+            {TONES.map((t) => chip(t, mx(`tones.${t.replaceAll(" ", "_")}`), "tone"))}
           </div>
           <div role="group" aria-label={mx("gesture")}>
             <span><Hand className="size-3.5" aria-hidden /> {mx("gesture")}</span>
-            {HAND_TAGS.map((t) => chip(t, mx(`hands.${t.replace(" ", "_")}`), "gesture"))}
+            {HAND_TAGS.map((t) => chip(t, mx(`hands.${t.replaceAll(" ", "_")}`), "gesture"))}
           </div>
           <div role="group" aria-label={mx("pause")}>
             <span><Pause className="size-3.5" aria-hidden /> {mx("pause")}</span>
@@ -89,6 +89,8 @@ export function ScriptText({ value, locked, lang, label, testId, showTags, activ
 }
 
 export const NO_STYLE: ScriptStyle = { style: "none", intensity: "strong", gestures: true, custom: "" };
+/** Pilihan awal untuk naskah yang belum bertag: meniru video HeyGen milik user. */
+export const MY_STYLE: ScriptStyle = { ...NO_STYLE, style: "mine" };
 /** Gaya yang dipilih berbeda dari yang sudah dipasang di naskah. */
 export const stylePending = (s: ScriptStyle, saved: ScriptStyle | null) => {
   const now = saved ?? NO_STYLE;

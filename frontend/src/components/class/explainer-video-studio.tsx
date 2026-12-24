@@ -12,7 +12,7 @@ import { GestureCard } from "@/components/class/gesture-card";
 import { BoardEditor, TimeField } from "@/components/class/board-editor";
 import { ExplainerVideoFix } from "@/components/class/explainer-video-fix";
 import { ExplainerVideoPlayer, type VideoControl } from "@/components/class/explainer-video-player";
-import { NO_STYLE, SayList, ScriptText, StylePanel, stylePending } from "@/components/class/script-tools";
+import { MY_STYLE, NO_STYLE, SayList, ScriptText, StylePanel, stylePending } from "@/components/class/script-tools";
 import { VideoMaker } from "@/components/class/video-maker";
 import { api, ApiError } from "@/lib/api";
 import {
@@ -589,7 +589,7 @@ function ScriptEditor({ x, tx, vx, busy, onSave, onDelete, choice, onChoice, onV
   const empty = parts.filter((p) => !plainText(p.text)).length;
   const draft: ScriptDraft = { parts: parts.map((p) => ({ ...p, text: plainText(p.text), rich: p.text })), says: says.filter((s) => s.word.trim() && s.say.trim()) };
   const changed = JSON.stringify([parts, draft.says]) !== JSON.stringify([withTags(x.script), x.maker?.says ?? []]);
-  const [style, setStyle] = useState<ScriptStyle>(x.maker?.style ?? NO_STYLE);
+  const [style, setStyle] = useState<ScriptStyle>(() => x.maker?.style ?? (x.maker?.track || x.script.some((p) => p.rich) ? NO_STYLE : MY_STYLE));
   const pending = stylePending(style, x.maker?.style ?? null);
   const unwritten = style.style === "custom" && !style.custom.trim();
   const dressing = pending && !unwritten ? style : null;

@@ -5669,7 +5669,7 @@
           "speed": "Cepat, lebih murah",
           "precision": "Presisi, lebih halus",
           "avatar-6-turbo": "Avatar 6 Turbo, lebih murah",
-          "avatar-6": "Avatar 6, lebih halus",
+          "avatar-6": "Avatar 6, sama dengan video HeyGen Anda",
           "avatar-v": "Avatar V"
         },
         "credits": "{n} kredit",
@@ -5719,7 +5719,12 @@
           "calm": "Tenang",
           "serious": "Serius",
           "surprised": "Terkejut",
-          "slowly": "Pelan"
+          "slowly": "Pelan",
+          "curious": "Penasaran",
+          "nervous": "Gugup",
+          "confident": "Yakin",
+          "frustrated": "Kesal",
+          "as_if_sharing_a_secret": "Berbisik rahasia"
         },
         "hands": {
           "open_arms": "Tangan terbuka",
@@ -5727,7 +5732,8 @@
           "thumbs_up": "Jempol",
           "ok_sign": "Tanda oke",
           "fist_pump": "Kepalan",
-          "peace_sign": "Tanda damai"
+          "peace_sign": "Tanda damai",
+          "hand_on_heart": "Tangan di dada"
         },
         "showTags": "Tampilkan tag nada dan gestur",
         "tagHint": "Klik di dalam naskah, lalu pilih nada, gestur, atau jeda. Tag tidak ditulis di papan.",
@@ -5741,7 +5747,8 @@
           "excited": "Semangat",
           "sincere": "Tulus",
           "casual": "Santai",
-          "custom": "Tulis sendiri"
+          "custom": "Tulis sendiri",
+          "mine": "Seperti video HeyGen saya"
         },
         "customPlaceholder": "Contoh: seperti kakak yang sabar, sedikit bercanda di awal",
         "customNeed": "Tulis dulu gaya yang diinginkan.",

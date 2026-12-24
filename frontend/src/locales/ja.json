@@ -5669,7 +5669,7 @@
           "speed": "速い、低価格",
           "precision": "精密、より自然",
           "avatar-6-turbo": "Avatar 6 Turbo、安い",
-          "avatar-6": "Avatar 6、なめらか",
+          "avatar-6": "Avatar 6、HeyGen動画と同じ",
           "avatar-v": "Avatar V"
         },
         "credits": "{n} クレジット",
@@ -5719,7 +5719,12 @@
           "calm": "落ち着いて",
           "serious": "真剣に",
           "surprised": "驚いて",
-          "slowly": "ゆっくり"
+          "slowly": "ゆっくり",
+          "curious": "興味",
+          "nervous": "緊張",
+          "confident": "自信",
+          "frustrated": "いら立ち",
+          "as_if_sharing_a_secret": "内緒話"
         },
         "hands": {
           "open_arms": "両手を広げる",
@@ -5727,7 +5732,8 @@
           "thumbs_up": "親指を立てる",
           "ok_sign": "OKサイン",
           "fist_pump": "こぶし",
-          "peace_sign": "ピース"
+          "peace_sign": "ピース",
+          "hand_on_heart": "胸に手"
         },
         "showTags": "口調とジェスチャーのタグを表示",
         "tagHint": "台本の中をクリックして、口調、ジェスチャー、間を選びます。タグは黒板に書かれません。",
@@ -5741,7 +5747,8 @@
           "excited": "元気な",
           "sincere": "誠実な",
           "casual": "気軽な",
-          "custom": "自由入力"
+          "custom": "自由入力",
+          "mine": "自分のHeyGen動画風"
         },
         "customPlaceholder": "例：やさしい先輩のように、最初は少し楽しく",
         "customNeed": "先にスタイルを書いてください。",
