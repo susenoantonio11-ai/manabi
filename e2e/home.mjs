@@ -105,6 +105,9 @@ const langs = async () => {
     await shoot(p, `home-${l}`);
     const m = await open(390, 844, l);
     await m.waitForFunction((t) => document.querySelector("h1").innerText.replace(/\s+/g, " ").trim() === t, title, { timeout: 5000 });
+    await m.getByTestId("hm-exam-video").scrollIntoViewIfNeeded();
+    const gap = await m.evaluate(() => document.querySelector("[data-testid=hm-exam-note]").getBoundingClientRect().bottom - document.querySelector("[data-testid=hm-exam-video]").getBoundingClientRect().top);
+    ok(gap < 500, `bahasa ${l} di ponsel: keterangan ujian terlihat bersama videonya (${Math.round(gap)}px)`);
     ok((await wide(m)) === 0, `bahasa ${l} di ponsel: tidak ada geser samping`);
   }
 };

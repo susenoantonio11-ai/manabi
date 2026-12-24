@@ -224,6 +224,7 @@
   .hm-words { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
   .hm-words button { font-size: 15px; }
   .hm-audio { padding: 16px; }
+  .hm-src.is-notice { margin-top: 10px; font-size: 12px; line-height: 1.45; }
   .hm-chapters { gap: 0; margin-top: 22px; }
   .hm-attend ol { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .hm-posters a:nth-child(n) { grid-column: 1 / -1; }

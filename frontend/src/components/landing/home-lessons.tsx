@@ -495,6 +495,7 @@ export function LessonFive({ H, done }: Props) {
             {p.fresh && <RoundButton label={T.playVideo} className="is-center" onClick={p.toggle} testId="hm-exam-play" />}
           </div>
           <PlayerBar p={p} duration={custom?.duration ?? EXAM_VIDEO.duration} T={H} />
+          <p className="hm-src is-notice" data-testid="hm-exam-note">{T.note}</p>
         </div>
         {!custom && (
           <div className="hm-chapters" role="group" aria-label={T.parts}>
@@ -515,7 +516,6 @@ export function LessonFive({ H, done }: Props) {
           </div>
         )}
       </div>
-      <p className="hm-src">{T.note}</p>
     </section>
   );
 }
