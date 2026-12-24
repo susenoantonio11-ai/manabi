@@ -11,7 +11,7 @@ Smart Classroom > Pembahasan > pilihan **Subtitle** di bawah papan: Tidak ditamp
 - Subtitle awalnya tetap mati di video Sensei (docs/79).
 
 ## Cara kerja
-`POST /study/explainers/videos/{id}/subtitles` (video) dan `POST /study/explainers/{id}/subtitles` (papan bersuara), isi `{lang}`. AI menerjemahkan saat bahasa itu pertama kali dipilih, paling banyak 30 kalimat per permintaan, lalu hasilnya disimpan di `explainer_subtitles` untuk semua siswa. Bila banyak siswa memilih bahasa yang sama bersamaan, hanya satu yang memanggil AI. Kalimat yang diubah admin diterjemahkan lagi sendiri. Papan bersuara dalam bahasa Indonesia, Jepang, dan Inggris memakai teks naskahnya, tanpa AI.
+`POST /study/explainers/videos/{id}/subtitles` (video) dan `POST /study/explainers/{id}/subtitles` (papan bersuara), isi `{lang}`. AI menerjemahkan saat bahasa itu pertama kali dipilih, paling banyak 30 kalimat per permintaan (Myanmar dan Khmer 8, karena hurufnya memakan lebih banyak token, dan jawaban yang terpotong diminta lagi separuhnya), lalu hasilnya disimpan di `explainer_subtitles` untuk semua siswa. Bila banyak siswa memilih bahasa yang sama bersamaan, hanya satu yang memanggil AI. Kalimat yang diubah admin diterjemahkan lagi sendiri. Papan bersuara dalam bahasa Indonesia, Jepang, dan Inggris memakai teks naskahnya, tanpa AI.
 
 Perintah AI berubah = naikkan `SUBTITLE_PROMPT_VERSION`, terjemahan lama dibuat ulang saat diminta.
 

@@ -89,6 +89,25 @@ def test_incomplete_answer_is_not_stored(client, db, mock_ai, monkeypatch):  # n
     assert db.scalar(sa.select(ExplainerSubtitle)) is None
 
 
+def test_cut_answer_is_asked_again_in_smaller_parts(client, db, mock_ai, monkeypatch):  # noqa: F811
+    """Uji live 2026-12-24: Khmer dan Myanmar gagal karena jawaban 30 kalimat terpotong."""
+    sizes, real = [], subtitles._call
+
+    def call(*a, **kw):
+        n = kw["content"].split("<lines>")[1].count("Kalimat")
+        sizes.append(n)
+        if n > 4:
+            e = subtitles._err(502, "ai_too_long", "terpotong")
+            e.ai_code = "ai_too_long"
+            raise e
+        return real(*a, **kw)
+    monkeypatch.setattr(subtitles, "_call", call)
+    x = _video(db, lines=[f"Kalimat ke {i}." for i in range(10)])
+    register(client)
+    r = client.post(f"{VIDEO}/{x.id}/subtitles", json={"lang": "my"}).json()
+    assert sizes == [8, 4] and r["state"] == "making" and len(r["lines"]) == 4
+
+
 def test_access_and_ai_off(client, db, monkeypatch):
     monkeypatch.setattr(get_settings(), "ai_provider", "none")
     get_provider.cache_clear()
