@@ -54,6 +54,27 @@ for (const [size, viewport] of [["1440", { width: 1440, height: 900 }], ["390", 
 
   // Tag disisipkan di posisi kursor, salam tetap tidak bisa diubah kalimatnya
   const text = at("exv-text-1");
+  // Naskah AI baru langsung memakai gaya video HeyGen lama
+  ok((await text.inputValue()).includes("[") && !(await at("exv-like").count()), `${size}: naskah baru langsung bertag gaya video HeyGen`);
+  ok(await at("sct-style-mine").getAttribute("aria-pressed") === "true", `${size}: gaya awal meniru video HeyGen lama`);
+  await at("sct-style-none").click();
+  await at("sct-apply").click();
+  await at("exv-like").waitFor();
+  ok(await at("sct-apply").isDisabled() && (await at("sct-style").innerText()).includes("belum punya nada"), `${size}: tanpa gaya dan tanpa tag, tombolnya mati dengan alasan`);
+  await shot("0-samakan", "[data-testid=exv-script]");
+  await fits("kartu samakan");
+  await at("exv-like-style").click();
+  await at("exv-like").waitFor({ state: "detached" });
+  ok((await text.inputValue()).includes("["), `${size}: Samakan memasang tag di naskah lama`);
+  await at("sct-style-none").click();
+  await at("sct-apply").click();
+  await at("exv-like-write").click();
+  ok((await at("exv-like").innerText()).includes("diganti"), `${size}: menulis ulang meminta kepastian`);
+  await at("exv-like-write").click();
+  await at("exv-like").waitFor({ state: "detached" });
+  await at("sct-style-none").click();
+  await at("sct-apply").click();
+  await at("exv-like").waitFor();
   const before = await text.inputValue();
   await text.click();
   await text.evaluate((e) => e.setSelectionRange(0, 0));
@@ -83,7 +104,6 @@ for (const [size, viewport] of [["1440", { width: 1440, height: 900 }], ["390", 
   await at("sct-word-0").fill("文法");
   await at("sct-say-0").fill("ぶんぽう");
   // Gaya: AI hanya menambah tag
-  ok(await at("sct-style-mine").getAttribute("aria-pressed") === "true", `${size}: gaya awal meniru video HeyGen lama`);
   await at("sct-style-custom").click();
   ok(await at("sct-apply").isDisabled(), `${size}: gaya sendiri harus ditulis dulu`);
   await at("sct-style-friendly").click();

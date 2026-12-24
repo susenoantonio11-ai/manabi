@@ -134,7 +134,7 @@ def write(db: Session, user: User, vid: uuid.UUID, body: WriteIn) -> ExplainerVi
     if s.get("ai_written"):
         x.source, x.source_hash = s, _hash(kept)
     x.script = [greet("opening"), *parts, greet("closing")]
-    _set(x, written=True, error=None)
+    _set(x, written=True, error=None, style=None)  # naskah baru belum bertag, jadi gaya lama tidak lagi terpasang
     audit.record(db, "explainer_video.script_ai", user.id, "explainer_video", str(x.id))
     return x
 

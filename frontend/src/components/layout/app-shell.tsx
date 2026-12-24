@@ -11,6 +11,7 @@ import { I18nProvider, useI18n, type AuthKey } from "@/lib/i18n/auth-i18n";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { SceneBanner } from "./scene-banner";
+import { UpdateNotice } from "./update-notice";
 import { LandingNav } from "@/components/landing/landing-nav";
 import { LandingAccountProvider } from "@/components/landing/landing-account";
 import "@/components/landing/landing.css";
@@ -53,6 +54,9 @@ function AppShellInner({ children }: { children: ReactNode }) {
               <MainContent>{children}</MainContent>
             </Suspense>
           </main>
+          <Suspense fallback={null}>
+            <UpdateNotice />
+          </Suspense>
         </div>
       </LandingAccountProvider>
     </CollectProvider>
