@@ -6167,7 +6167,17 @@
       "needText": "Isi teks bahasa Jepangnya dulu, atau tekan Isi yang kosong dengan AI. Setelah itu tekan tombolnya lagi.",
       "needItems": "Isi minimal satu kata dulu, atau tekan Isi yang kosong dengan AI. Setelah itu tekan tombolnya lagi."
     },
-    "reveal": "Lihat jawaban"
+    "reveal": "Lihat jawaban",
+    "sub": {
+      "label": "Subtitle",
+      "off": "Tidak ditampilkan",
+      "spoken": "Sesuai ucapan Sensei",
+      "working": "Menerjemahkan subtitle ke {lang}…",
+      "ai": "Subtitle diterjemahkan AI. Suara Sensei tidak berubah.",
+      "aiOff": "Terjemahan subtitle belum tersedia karena AI sedang tidak aktif. Ucapan asli tetap ditampilkan.",
+      "failed": "Terjemahan subtitle gagal dibuat. Ucapan asli tetap ditampilkan.",
+      "retry": "Coba lagi"
+    }
   },
   "examRoom": {
     "desc": "Ruang ujian terpadu untuk ujian simulasi (latihan) JLPT, JFT, dan evaluasi kelas dengan pengalaman yang cerdas, realistis, dan andal.",

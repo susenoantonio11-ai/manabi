@@ -11,9 +11,10 @@ from app.schemas.explainer import (
     PatternSuggestIn, PlayerOut, Program, RejectIn, SourceOut, TargetIn, TopicDraftOut, TopicIn, TopicKind, TopicOut, TopicSuggestIn,
 )
 from app.schemas.grammar import AssistOut
+from app.schemas.subtitle import SubtitleIn, SubtitlesOut
 from app.models.enums import UserRole
 from app.services import explainer_service as svc
-from app.services import lesson_material, lesson_pattern, speech, tts
+from app.services import lesson_material, lesson_pattern, speech, subtitles, tts
 from app.services.explainer_frame import framed
 
 router = APIRouter(prefix="/study/explainers", tags=["explainers"])
@@ -50,6 +51,14 @@ def scene_audio(request: Request, eid: uuid.UUID, scene: int, user: CurrentUser,
     except tts.TTSUnavailable as e:
         raise HTTPException(503, {"code": "tts_unavailable", "message": str(e)}) from e
     return Response(content=data, media_type="audio/mpeg", headers={"cache-control": "private, max-age=86400" if used == want else "no-store"})
+
+
+@router.post("/{eid}/subtitles", response_model=SubtitlesOut)
+@limiter.limit("60/minute")
+def script_subtitles(request: Request, eid: uuid.UUID, body: SubtitleIn, user: CurrentUser, db: DbSession):
+    """Subtitle papan bersuara dalam bahasa di luar naskahnya, diterjemahkan dari teks Indonesia (docs/102)."""
+    x = svc.playable(db, eid, admin=user.role == UserRole.ADMIN)
+    return subtitles.get(db, user, "script", x.id, x.title, [s["say"]["id"] for s in framed(x.scenes)], body.lang)
 
 
 @admin_router.get("", response_model=list[AdminItem])

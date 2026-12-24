@@ -295,3 +295,12 @@ def mock_board_sheet(content: str):
     return BoardSheet(lines=[BoardLine(role="meaning", text="[MOCK] arti pola", sentence=0), *use, BoardLine(role="when", text="Saat meminta izin", sentence=0), BoardLine(role="form", text="動詞て形 ＋ もいいですか", sentence=0),
                              BoardLine(role="group", text="2グループ: る → て", sentence=0), BoardLine(role="change", text="食べる→食べて", sentence=0), *ex,
                              BoardLine(role="example", text="これは動画にない例文です。", sentence=0)], sketch="camera")
+
+
+def mock_subtitles(user_content: str):
+    import re
+
+    from app.ai.subtitles import Subtitles
+    lang = re.search(r"Bahasa target: (.+)", user_content)[1]
+    body = user_content.rsplit("<lines>", 1)[1].split("</lines>")[0]
+    return Subtitles(lines=[{"n": int(n), "text": f"[MOCK {lang}] {t}"} for n, t in re.findall(r"^(\d+)\. (.+)$", body, re.M)])

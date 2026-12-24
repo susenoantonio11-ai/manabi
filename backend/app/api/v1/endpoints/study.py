@@ -12,7 +12,7 @@ from app.services import study_reader as svc
 from app.services import clone_voice, speech, tts
 
 router = APIRouter(prefix="/study", tags=["study"])
-Lang = Literal["id", "en", "ja", "zh", "ko", "vi", "th", "tl", "my", "ne", "es"]
+Lang = Literal["id", "en", "ja", "zh", "ko", "vi", "th", "tl", "my", "km", "ne", "es"]
 
 
 class ReaderIn(BaseModel):

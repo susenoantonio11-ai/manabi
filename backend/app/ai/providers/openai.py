@@ -23,9 +23,9 @@ DEFAULT_MODEL = "sonnet-5"
 DEFAULT_TRANSCRIBE_MODEL = "whisper-1"
 MAX_AUDIO_MB = 25  # batas umum endpoint /audio/transcriptions OpenAI-compatible
 # Naskah pembahasan (tiga bahasa, sampai 10 menit) butuh keluaran lebih panjang daripada fitur lain
-MAX_TOKENS = {"explainer": 32000, "board_notes": 32000, "board_points": 32000, "board_assistant": 32000}
+MAX_TOKENS = {"explainer": 32000, "board_notes": 32000, "board_points": 32000, "board_assistant": 32000, "subtitle": 32000}
 # Jawabannya hanya pasangan nomor. Tanpa batas ini, model yang bernalar menghabiskan jatahnya sebelum menjawab (docs/77)
-EFFORT = {"board_notes": "low", "board_points": "low", "board_assistant": "low"}
+EFFORT = {"board_notes": "low", "board_points": "low", "board_assistant": "low", "subtitle": "low"}
 _FORMATS = ("json_schema", "json_object", "prompt")
 
 

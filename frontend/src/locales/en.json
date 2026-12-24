@@ -6167,7 +6167,17 @@
       "needText": "Fill in the Japanese text first, or fill the empty fields with AI. Then press the button again.",
       "needItems": "Fill in at least one word first, or fill the empty fields with AI. Then press the button again."
     },
-    "reveal": "Show answer"
+    "reveal": "Show answer",
+    "sub": {
+      "label": "Subtitles",
+      "off": "Hidden",
+      "spoken": "As spoken by Sensei",
+      "working": "Translating subtitles into {lang}…",
+      "ai": "Subtitles translated by AI. Sensei's voice stays the same.",
+      "aiOff": "Subtitle translation is not available because AI is off. The original words are still shown.",
+      "failed": "The subtitles could not be translated. The original words are still shown.",
+      "retry": "Try again"
+    }
   },
   "examRoom": {
     "desc": "Integrated examination room for simulation exams (practice) of JLPT, JFT, and class assessments with a smart, realistic, and reliable experience.",

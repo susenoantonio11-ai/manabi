@@ -4770,6 +4770,18 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .exp-cc { min-height: 4.6rem; margin: 0; padding: 0.7rem 1rem; border: 1px solid var(--mcl-line); border-radius: 12px; background: var(--mcl-paper); color: var(--manabi-ink); font-size: 0.98rem; font-weight: 500; line-height: 1.7; }
 .exp-cc[lang="ja"] { line-height: 2.1; }
 .exp-cc rt { font-size: 0.55em; }
+/* Huruf Thai, Myanmar, Khmer, dan Nepal punya tanda di atas dan di bawah */
+.exp-cc:is([lang="th"], [lang="my"], [lang="km"], [lang="ne"]) { line-height: 2; overflow-wrap: anywhere; }
+/* Ponsel tegak dan miring: papan lebih tinggi dari layar, jadi subtitle menempel di bawah layar selama papan ditonton */
+@media (max-width: 760px), (max-height: 600px) {
+  .exp-cc { position: sticky; bottom: 0.5rem; z-index: 6; min-height: 0; font-size: 0.92rem; box-shadow: 0 4px 16px rgb(17 17 17 / 0.18); }
+}
+.exp-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.9rem; min-width: 0; color: var(--manabi-ink); font-size: 0.8rem; }
+.exp-sub label { display: flex; align-items: center; gap: 0.5rem; min-width: 0; font-weight: 600; }
+.exp-sub select { min-width: 0; max-width: 100%; height: 2.4rem; padding: 0 0.6rem; border: 1px solid var(--mcl-line); border-radius: 10px; background: var(--mcl-paper); color: var(--manabi-ink); font-size: 0.85rem; font-weight: 600; }
+.exp-sub select:focus-visible, .exp-sub button:focus-visible { outline: 2px solid var(--mcl-red); outline-offset: 2px; }
+.exp-sub p { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0; }
+.exp-sub button { font-weight: 600; text-decoration: underline; }
 .exp-bar { display: flex; align-items: center; gap: 0.4rem; padding: 0.45rem 0.6rem; border: 1px solid var(--mcl-line); border-radius: 12px; background: var(--mcl-soft); }
 .exp-bar > button, .exp-bar select { flex: none; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border: 1px solid var(--mcl-line); border-radius: 10px; background: var(--mcl-paper); color: var(--manabi-ink); }
 .exp-bar select { width: auto; padding: 0 0.4rem; font-size: 0.78rem; font-weight: 600; }
@@ -5220,6 +5232,8 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
   .exp-pick .avc-seg button { flex: 1 1 auto; padding: 0.45rem 0.4rem; font-size: 0.74rem; }
   .exp-bar { flex-wrap: wrap; justify-content: center; }
   .exp-track { order: -1; flex: 1 0 calc(100% - 1.2rem); }
+  .exp-sub label { flex: 1 1 100%; }
+  .exp-sub select { flex: 1 1 auto; height: 2.75rem; font-size: 1rem; }
   /* Ponsel: isi papan di atas, figur di bawahnya, supaya tulisan tidak terjepit */
   .exp-screen > * { --ft: 10px; --fb: 15px; --stage: 65cqw; --edge: calc(var(--ft) + 2cqw); --fh: min(15.5rem, var(--stage)); }
   .exp-screen .exb { height: 36rem; padding-right: 1rem; }

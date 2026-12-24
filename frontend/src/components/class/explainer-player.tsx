@@ -9,16 +9,18 @@
  * Suara: satu file audio per adegan dari server (docs/61): Jepang = VOICEVOX, Indonesia/Inggris = Supertonic 3. Adegan
  * berikutnya diunduh lebih awal. Suara browser hanya cadangan, dan bila itu pun tidak ada teks tetap berjalan.
  */
-import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Captions, CaptionsOff, Loader2, Lock, Maximize2, Minimize2, MonitorPlay, Pause, Play, RotateCcw, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react";
 import { ExplainerBoard, Ruby } from "@/components/class/explainer-board";
 import { ExplainerVideoPlayer } from "@/components/class/explainer-video-player";
+import { SubtitlePicker, subtitleLang } from "@/components/class/subtitle-picker";
 import { SenseiPresenter } from "@/components/class/sensei-presenter";
 import { EXPLAIN_LANGS, clock, estimateSeconds, isFixedScene, sceneAudioUrl, sceneLang, speechParts, type ExplainLang, type ExplainMode, type Explainer } from "@/lib/explainers";
 import type { ExplainerVideo } from "@/lib/explainer-videos";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import type { SenseiVoice, ServerVoice } from "@/lib/sensei-voice";
 import { speechSupported } from "@/lib/speech";
+import { useSubtitles } from "@/lib/use-subtitles";
 import { pickView, readPref, savePref, type Explained, type ExplainPref } from "@/lib/use-explainers";
 
 const k = (key: string) => key as I18nKey;
@@ -142,6 +144,7 @@ export function ExplainerPlayer({ scripts, sound, draft = false, picks, full, on
   const [lang, setLang] = useState<ExplainLang>(locale === "ja" || locale === "en" ? locale : "id");
   const [speed, setSpeed] = useState(1);
   const [cc, setCc] = useState(true);
+  const [sub, setSub] = useState<string | null>(null);
   const [mute, setMute] = useState(false);
   const [index, setIndex] = useState(0);
   const [progress, setProgress] = useState(1);
@@ -181,6 +184,7 @@ export function ExplainerPlayer({ scripts, sound, draft = false, picks, full, on
     if (p.lang && EXPLAIN_LANGS.some((x) => x.id === p.lang)) setLang(p.lang);
     if (p.speed && SPEEDS.includes(p.speed)) setSpeed(p.speed);
     if (p.cc === false) setCc(false);
+    setSub(subtitleLang(p.sub));
   }, []);
 
   const halt = useCallback(() => {
@@ -318,7 +322,17 @@ export function ExplainerPlayer({ scripts, sound, draft = false, picks, full, on
     if (playing) void play(index, { lang: l });
   };
   const fixed = isFixedScene(scene);
-  const say = scene.say[lang];
+  // Subtitle Indonesia, Jepang, dan Inggris sudah ada di naskah. Bahasa lain diterjemahkan dari teks Indonesianya.
+  const written = sub ? EXPLAIN_LANGS.find((x) => x.id === sub)?.id : lang;
+  const subtitles = useSubtitles(`/study/explainers/${script.id}`, cc && !written ? sub : null, useMemo(() => script.scenes.map((s) => s.say.id).join("\n"), [script]));
+  const translated = written ? undefined : subtitles.line(scene.say.id);
+  const ccLang = translated ? sub! : (written ?? lang);
+  const say = translated?.text ?? scene.say[written ?? lang];
+  const pickSubtitle = (p: { cc: boolean; sub?: string | null }) => {
+    setCc(p.cc);
+    if (p.sub !== undefined) setSub(p.sub);
+    savePref(p);
+  };
   const langLabel = EXPLAIN_LANGS.find((x) => x.id === lang)!.label;
   const onServer = serverReady && languages.includes(lang);
   const source = heard ?? (onServer ? "server" : device === false ? "none" : "device");
@@ -371,21 +385,22 @@ export function ExplainerPlayer({ scripts, sound, draft = false, picks, full, on
       </div>
 
       {cc && (
-        <p className="exp-cc" lang={lang} aria-live="polite" data-testid="explainer-caption">
-          {fixed && lang !== "ja" ? (
+        <p className="exp-cc" lang={ccLang} aria-live="polite" data-testid="explainer-caption">
+          {fixed && ccLang !== "ja" ? (
             <>
               <span className="exp-cc-ja" lang="ja">
                 <Ruby tokens={scene.say_tokens} />
               </span>
               <span className="exp-cc-tr">{say}</span>
             </>
-          ) : lang === "ja" && scene.say_tokens.length ? (
+          ) : ccLang === "ja" && scene.say_tokens.length ? (
             <Ruby tokens={scene.say_tokens} />
           ) : (
             say
           )}
         </p>
       )}
+      <SubtitlePicker on={cc} lang={sub} subtitles={subtitles} onPick={pickSubtitle} />
 
       <div className="exp-bar">
         <button type="button" onClick={() => go(index - 1)} disabled={index === 0} aria-label={t(k("explainer.prev"))} data-testid="explainer-prev">
@@ -445,10 +460,7 @@ export function ExplainerPlayer({ scripts, sound, draft = false, picks, full, on
         </button>
         <button
           type="button"
-          onClick={() => {
-            setCc(!cc);
-            savePref({ cc: !cc });
-          }}
+          onClick={() => pickSubtitle({ cc: !cc })}
           aria-pressed={cc}
           aria-label={t(k("explainer.captions"))}
           data-testid="explainer-cc"

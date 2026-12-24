@@ -40,7 +40,8 @@ import { useClassView, type ClassDashboardData } from "@/components/class/class-
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
 import { RoadmapSource } from "@/components/class/roadmap-source";
 import { SenseiChat } from "@/components/class/sensei-chat";
-import { SlideReader, TRANSLATE_LANGS } from "@/components/class/slide-reader";
+import { SlideReader } from "@/components/class/slide-reader";
+import { TRANSLATE_LANGS } from "@/lib/translate-langs";
 import { useAuth } from "@/components/auth/auth-provider";
 import { ApiError, api } from "@/lib/api";
 import { MANABI_SENSEI } from "@/lib/brand-assets";

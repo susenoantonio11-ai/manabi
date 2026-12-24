@@ -13,7 +13,8 @@ READER_EXPLAIN_PROMPT_VERSION = "reader-explain-v2"
 LANG_NAME = {
     "id": "Bahasa Indonesia", "en": "English", "ja": "やさしい日本語 (Japanese for learners)",
     "zh": "简体中文 (Simplified Chinese)", "ko": "한국어 (Korean)", "vi": "Tiếng Việt (Vietnamese)",
-    "th": "ภาษาไทย (Thai)", "tl": "Filipino (Tagalog)", "my": "မြန်မာဘာသာ (Burmese)", "ne": "नेपाली (Nepali)",
+    "th": "ภาษาไทย (Thai)", "tl": "Filipino (Tagalog)", "my": "မြန်မာဘာသာ (Burmese)", "km": "ភាសាខ្មែរ (Khmer)",
+    "ne": "नेपाली (Nepali)",
     "es": "Español (Spanish)",
 }
 
