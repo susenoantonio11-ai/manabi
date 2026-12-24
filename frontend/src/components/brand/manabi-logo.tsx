@@ -2,14 +2,15 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 /**
- * Identitas resmi MANABI (satu-satunya komponen logo di aplikasi), keputusan user 2026-12-23, docs/74.
- * Semua bentuk ditelusuri langsung dari gambar user (docs/design/brand-2026-12-23/reference-lockup.png):
- * - Emblem: kotak merah dengan daun maple putih (public/brand/manabi-maple.svg).
+ * Identitas resmi MANABI (satu-satunya komponen logo di aplikasi).
+ * - Emblem: Daun MANABI, daun putih yang tumbuh dari buku terbuka di kotak merah
+ *   (public/brand/manabi-daun.svg), pilihan user 2026-12-25, makna dan aturannya di docs/108.
+ * Wordmark dan tagline ditelusuri dari gambar user 2026-12-23 (docs/74):
  * - Wordmark: MANABI hitam (public/brand/manabi-wordmark.svg, dipakai sebagai mask supaya warnanya ikut tema).
  * - Tagline: hanya bahasa Jepang, diapit dua garis merah.
  * Lockup lengkap satu berkas: public/brand/manabi-primary-logo.svg. Ukuran hanya dari --mnb-mark (globals.css).
  */
-export const MANABI_MARK_SRC = "/brand/manabi-maple.svg";
+export const MANABI_MARK_SRC = "/brand/manabi-daun.svg";
 export const MANABI_TAGLINE = "日本語のその先へ、もっと広い世界へ。";
 
 type LogoSize = "sm" | "md" | "lg";

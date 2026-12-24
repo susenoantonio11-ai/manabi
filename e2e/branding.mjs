@@ -1,11 +1,11 @@
-// E2E identitas brand MANABI (docs/74): lambang maple, wordmark, tagline Jepang, favicon, manifest, OG image.
+// E2E identitas brand MANABI (docs/74, docs/108): lambang Daun MANABI, wordmark, tagline Jepang, favicon, manifest, OG image.
 // Tidak butuh backend: BASE=http://localhost:3000 node e2e/branding.mjs
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 const BASE = process.env.BASE ?? "http://localhost:3000";
 const TAGLINE = "日本語のその先へ、もっと広い世界へ。";
-const OLD = /manabi-emblem|manabi-mark|manabi-logo-horizontal|og-image\.jpg/;
+const OLD = /manabi-emblem|manabi-mark|manabi-maple|manabi-logo-horizontal|og-image\.jpg/;
 const results = [];
 const check = (name, ok, extra = "") => { results.push(ok); console.log(`${ok ? "PASS" : "FAIL"} ${name} ${extra}`); };
 
@@ -20,7 +20,7 @@ for (const width of [1440, 390]) {
     await logo.waitFor();
     await p.waitForTimeout(500);
     const mark = logo.locator("img");
-    check(`${width} ${path}: lambang baru termuat`, await mark.evaluate((i) => i.complete && i.naturalWidth > 0 && i.getAttribute("src") === "/brand/manabi-maple.svg"));
+    check(`${width} ${path}: lambang baru termuat`, await mark.evaluate((i) => i.complete && i.naturalWidth > 0 && i.getAttribute("src") === "/brand/manabi-daun.svg"));
     const tag = logo.getByTestId(`${id}-tagline`);
     check(`${width} ${path}: tagline`, (await tag.textContent()) === TAGLINE && (await tag.isVisible()) === (width > 640));
     check(`${width} ${path}: tanpa tagline lama`, !/Beyond Japanese|学び続ける/.test(await p.locator("body").innerText()));

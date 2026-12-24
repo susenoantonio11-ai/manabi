@@ -23,15 +23,15 @@ export const metadata: Metadata = {
   applicationName: SITE_NAME,
   title: { default: "MANABI 学び | Japanese Learning Platform", template: "%s · MANABI 学び" },
   description: DESCRIPTION,
-  // Identitas MANABI (daun maple putih di kotak merah). ?v= dinaikkan saat ikon berganti supaya browser tidak memakai ikon lama. Semua aset ada di public/brand/, kecuali /favicon.ico
+  // Identitas MANABI (daun putih yang tumbuh dari buku terbuka, di kotak merah). ?v= dinaikkan saat ikon berganti supaya browser tidak memakai ikon lama. Semua aset ada di public/brand/, kecuali /favicon.ico
   // (src/app/favicon.ico) yang wajib di root agar browser lama dan Google menemukannya.
   icons: {
     icon: [
-      { url: "/favicon.ico?v=20261223", sizes: "16x16 32x32 48x48" },
-      { url: "/brand/favicon.svg?v=20261223", type: "image/svg+xml" },
-      { url: "/brand/favicon-96x96.png?v=20261223", type: "image/png", sizes: "96x96" },
+      { url: "/favicon.ico?v=20261225", sizes: "16x16 32x32 48x48" },
+      { url: "/brand/favicon.svg?v=20261225", type: "image/svg+xml" },
+      { url: "/brand/favicon-96x96.png?v=20261225", type: "image/png", sizes: "96x96" },
     ],
-    apple: [{ url: "/brand/apple-touch-icon.png?v=20261223", sizes: "180x180" }],
+    apple: [{ url: "/brand/apple-touch-icon.png?v=20261225", sizes: "180x180" }],
   },
   openGraph: {
     type: "website",
@@ -41,13 +41,13 @@ export const metadata: Metadata = {
     url: "/",
     locale: "en_US",
     alternateLocale: ["id_ID", "ja_JP"],
-    images: [{ url: "/brand/og-manabi-maple.jpg", width: 1200, height: 630, alt: "MANABI, 日本語のその先へ、もっと広い世界へ。" }],
+    images: [{ url: "/brand/og-manabi-daun.jpg", width: 1200, height: 630, alt: "MANABI, 日本語のその先へ、もっと広い世界へ。" }],
   },
   twitter: {
     card: "summary_large_image",
     title: "MANABI 学び",
     description: DESCRIPTION,
-    images: ["/brand/og-manabi-maple.jpg"],
+    images: ["/brand/og-manabi-daun.jpg"],
   },
 };
 
