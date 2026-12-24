@@ -59,7 +59,7 @@ const msg = (e: unknown, fallback: string) => (e instanceof Error && e.message ?
 const ignore = () => undefined;
 
 /** Isi yang disimpan. Furigana dan ukuran tulisan dihitung server. */
-const plain = (c: VideoCaption[]) => c.map(({ start, end, text, note, role, n, ai }) => ({ start, end, text, note, role, n, ai }));
+const plain = (c: VideoCaption[]) => c.map(({ start, end, text, note, role, n, ai, look, art }) => ({ start, end, text, note, role, n, ai, look, art }));
 const isQuestion = (kind: VideoScene["kind"]) => kind === "question" || kind === "arrange" || kind === "answer";
 /** Berapa pilihan nomor untuk jenis papan itu. 0 = papan tanpa nomor. */
 const pool = (s: ExplainSource, kind: VideoScene["kind"]) => (kind === "example" ? 9 : isQuestion(kind) ? s.questions.length : 0);
@@ -884,11 +884,11 @@ function VideoReview({
   const now = () => Math.round((control.current?.time() ?? 0) * 10) / 10;
   const sorted = () => preview.scenes;
   /** Tulisan baru di papan pada detik video yang sedang dijeda. */
-  const addNote = (text: string, role: "text" | "example") => setCaptions((all) => [...all, { start: now(), end: now() + 0.5, text, tokens: [], big: false, note: true, role, n: null, ai: null }].sort((a, b) => a.start - b.start));
+  const addNote = (text: string, role: "text" | "example") => setCaptions((all) => [...all, { start: now(), end: now() + 0.5, text, tokens: [], big: false, note: true, role, n: null, ai: null, look: null, art: null }].sort((a, b) => a.start - b.start));
   /** Teks bagian ini diganti dengan yang terdengar di video. */
   const takeHeard = (i: number) =>
     setCaptions((all) =>
-      [...all.filter((c) => c.note || partOf(scenes, c) !== i), ...x.heard.filter((h) => partOf(scenes, h) === i).map((h) => ({ ...h, tokens: [], big: false, note: false, role: null, n: null, ai: null }))].sort((a, b) => a.start - b.start),
+      [...all.filter((c) => c.note || partOf(scenes, c) !== i), ...x.heard.filter((h) => partOf(scenes, h) === i).map((h) => ({ ...h, tokens: [], big: false, note: false, role: null, n: null, ai: null, look: null, art: null }))].sort((a, b) => a.start - b.start),
     );
   /** Kecocokan hanya berlaku untuk isi yang sudah tersimpan. */
   const match = (i: number) => (scenes.length === x.scenes.length && scenes[i].start === x.scenes[i].start ? x.match[i] : undefined);
@@ -1018,7 +1018,6 @@ function VideoReview({
               setCaptions(x.captions);
               setWriting("open");
             }}
-            tx={tx}
             vx={vx}
           >
             {(edit, tools) => <ExplainerVideoPlayer key={x.version} video={preview} sound={{ voiceRef, onSpeaking: ignore }} controlRef={control} edit={edit} tools={tools} />}
@@ -1074,7 +1073,7 @@ function VideoReview({
                   </button>
                 </div>
                 {captions.map((c, j) =>
-                  partOf(scenes, c) !== i ? null : (
+                  partOf(scenes, c) !== i || c.art ? null : (
                     <div key={j} className={`exv-line${c.note ? " is-note" : ""} is-pointed`}>
                       <button type="button" className="mam-btn" onClick={() => control.current?.seek(c.start)} aria-label={vx("captionAt", { t: timeText(c.start) })}>
                         {timeText(c.start)}

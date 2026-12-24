@@ -75,7 +75,8 @@ function readSelection(): Captured | null {
   if (active instanceof HTMLTextAreaElement || (active instanceof HTMLInputElement && active.type === "text")) {
     const zone = active.closest<HTMLElement>("[data-collect-zone]");
     const { selectionStart: s, selectionEnd: e, value } = active;
-    if (!zone || s === null || e === null || s === e) return null;
+    // Kotak tulis di papan yang sedang diedit admin: huruf disorot untuk diwarnai, bukan disimpan (docs/98)
+    if (active.closest("[data-no-collect]") || !zone || s === null || e === null || s === e) return null;
     const text = value.slice(s, e).trim();
     if (!text || text.length > 64 || !JP.test(text)) return null;
     const r = active.getBoundingClientRect();
