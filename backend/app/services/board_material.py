@@ -317,7 +317,7 @@ def outdated(db: Session) -> list[uuid.UUID]:
     from app.services import explainer_video as ev
     V = ExplainerVideo
     m = V.board_material
-    rows = db.scalars(select(V).where(V.status.in_(DONE), V.fixes == [], V.board_ai.is_(None), m["status"].astext == "ready",
+    rows = db.scalars(select(V).where(V.status.in_(DONE), V.fixes == [], or_(V.board_ai.is_(None), V.board_ai["auto"].as_boolean()), m["status"].astext == "ready",
                                       or_(m["rules"].astext.is_(None), m["rules"].astext != str(board_sync.VERSION))).with_for_update(skip_locked=True)).all()
     for x in rows:
         if x.status == "approved" or _edited(db, x) or not apply(db, x):

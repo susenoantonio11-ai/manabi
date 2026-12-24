@@ -34,6 +34,64 @@ def test_lines_follow_the_speech_and_unheard_examples_are_never_written():
     assert skipped == ["窓を開けてもいいですか。", "Contoh tanpa bahasa Jepang"] and all(r["note"] for r in rows) and [r["n"] for r in rows] == list(range(7))
 
 
+def test_board_keeps_only_the_key_points_and_turns_the_last_example_into_a_quiz():
+    speech = [{"start": i * 5.0, "end": i * 5 + 4.0, "text": t} for i, t in enumerate(["ここで写真を撮ってもいいですか。", "窓を開けてもいいですか。", "Itu saja."])]
+    rows, _ = board_assistant.lay([L("text", "Meminta izin", 0), L("text", "Baris kedua", 0), L("when", "Saat bertamu", 0), L("example", EXAMPLE, 1), L("example", "窓を開けてもいいですか。", 2)], speech)
+    assert [r["role"] for r in rows] == ["text", "when", "example", "example"]
+    rows = board_assistant._quiz(rows, "～てもいいですか")
+    assert [(r["role"], r["text"], r["start"]) for r in rows][2:] == [("example", EXAMPLE, 0.0), ("quiz", "窓を開け＿＿＿＿。", 5.0), ("key", "てもいいですか", 9.0)]
+    assert board_assistant._quiz(rows[:3], "～てもいいですか") == rows[:3]  # satu contoh tetap menjadi contoh
+    source = {"formation": "動詞て形 ＋ もいいですか / 名詞 ＋ でもいいですか；い形容詞 ＋ くてもいいですか"}
+    full = board_assistant._formula(rows[:3], source)
+    assert [(r["role"], r["n"]) for r in full] == [("text", 0), ("when", 1), ("form", 2), ("form", 3), ("example", 4)] and full[2]["ai"] == "added"
+    assert board_assistant._formula(full, source) == full and board_assistant._formula(rows, {**source, "ai_written": True}) == rows
+    kind = lambda name: board_assistant._sketch(name, "～てもいいですか", rows)[0]["art"]["kind"]  # noqa: E731
+    assert (kind("Camera"), kind("naga")) == ("camera", "ask")
+
+
+def test_old_videos_get_the_same_format_without_replacing_edited_boards(client, db, s3, worker, ai):  # noqa: F811
+    _, vid = _new(client, db, worker, assistant=False)
+    assert _process(client, worker[0]).status_code == 200
+
+    def old(status, points, **look):
+        x = db.get(ExplainerVideo, uuid.UUID(vid))
+        db.refresh(x)
+        x.status, x.points, x.board_ai = status, points, None
+        x.source = {k: v for k, v in x.source.items() if k != "board_format"}
+        x.captions = [{**c, **look} if i == 1 else c for i, c in enumerate(x.captions)]
+        db.commit()
+    # Belum tayang dan belum disentuh: langsung memakai format baru, satu kali saja
+    client.get(ADMIN)
+    x = _get(client, vid)
+    assert sorted(_board(x["captions"])) == sorted(WRITTEN) and x["assistant"]["proposal"] is None and x["source"]["board_layout"] == 2
+    client.get(ADMIN)
+    assert ai.calls.count("board_assistant") == 1
+    client.delete(f"{ADMIN}/{vid}/assistant")  # dibatalkan admin, jadi tidak ditulis lagi
+    before = _board(_get(client, vid)["captions"])
+    client.get(ADMIN)
+    assert _board(_get(client, vid)["captions"]) == before != sorted(WRITTEN)
+
+    for status, points in (("review", "admin"), ("approved", "done")):  # disimpan admin atau tayang: hanya usulan
+        old(status, points)
+        client.get(ADMIN)
+        x = _get(client, vid)
+        assert _board(x["captions"]) == before and sorted(_board(x["assistant"]["proposal"]["captions"])) == sorted(WRITTEN)
+
+    # Disusun admin di papan: dilewati, dan susunan lamanya tetap
+    old("approved", "admin", role="text", look={"x": 40.0, "y": 40.0, "size": 1, "color": None, "marks": []})
+    n = ai.calls.count("board_assistant")
+    client.get(ADMIN)
+    x = _get(client, vid)
+    assert ai.calls.count("board_assistant") == n and x["assistant"] is None and x["source"]["board_layout"] == 1
+
+    # AI mati: papan lama tetap, dan tidak dicoba terus-menerus
+    old("review", "done", role=None, look=None)
+    ai.fail = "AI belum diaktifkan"
+    client.get(ADMIN)
+    client.get(ADMIN)
+    assert ai.calls.count("board_assistant") == n + 1 and _get(client, vid)["assistant"]["status"] == "failed"
+
+
 @pytest.fixture
 def ai(monkeypatch, mock_ai):  # noqa: F811
     """AI tiruan. calls mencatat tujuan panggilan, fail membuatnya gagal, during dijalankan saat AI bekerja."""
@@ -59,10 +117,10 @@ def _get(client, vid):
 
 
 def _board(captions):
-    return [(c["role"], c["text"]) for c in captions if c.get("role")]
+    return [(c["role"], c["text"]) for c in captions if c.get("role") and c["role"] != "art"]
 
 
-WRITTEN = [("meaning", "Tidak lain adalah"), ("example", "彼が成功したのは、努力の結果にほかならない。")]
+WRITTEN = [("form", "Vます形 + たい"), ("meaning", "Tidak lain adalah"), ("example", "彼が成功したのは、努力の結果にほかならない。")]
 
 
 def _new(client, db, worker, assistant=True):  # noqa: F811
@@ -80,7 +138,7 @@ def test_video_only_upload_gets_a_board_written_by_ai(client, db, s3, worker, ai
     assert _process(client, worker[0]).status_code == 200
     x = _get(client, vid)
     a = x["assistant"]
-    assert (a["status"], a["lines"], a["added"], a["skipped"], a["proposal"], a["undo"]) == ("ready", 2, ["Tidak lain adalah"], ["これは動画にない例文です。"], None, True)
+    assert (a["status"], a["lines"], a["added"], a["skipped"], a["proposal"], a["undo"]) == ("ready", 3, ["Tidak lain adalah", "Vます形 + たい"], ["これは動画にない例文です。"], None, True)
     assert sorted(_board(x["captions"])) == sorted(WRITTEN) and "board_points" not in ai.calls and ai.calls.count("board_assistant") == 1
     # Salam dan penutup tidak ditawarkan, ucapan video tetap utuh, dan kecocokannya tidak berubah
     assert "こんにちは" not in ai.contents[0] and "授業はここまで" not in ai.contents[0]

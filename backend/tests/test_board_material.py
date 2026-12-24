@@ -164,6 +164,8 @@ def test_old_boards_are_arranged_again_unless_edited(client, db, s3, worker, moc
     calls, real = [], ai_service._call
 
     def cut(db_, user, **kw):  # jawaban pertama terpotong, dicoba sekali lagi
+        if kw["purpose"] == "board_assistant":  # format baru (docs/100) hanya mengusulkan untuk papan dari berkas
+            return real(db_, user, **kw)
         calls.append(kw["purpose"])
         if len(calls) == 1:
             e = _err(502, "ai_too_long", "terpotong")

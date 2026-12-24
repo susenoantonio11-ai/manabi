@@ -35,6 +35,8 @@ def test_every_video_shows_only_points(client, db, s3, worker, mock_ai, monkeypa
     calls = []
 
     def call(_db, _user, **kw):
+        if kw["purpose"] == "board_assistant":  # format yang sama untuk video lama, diuji di test_board_assistant
+            return kw["schema"](), None
         calls.append(kw["purpose"])
         rows = kw["content"].splitlines()
         n = next(int(r.split(".")[0]) for r in rows if "接続は二つ" in r)

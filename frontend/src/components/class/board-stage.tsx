@@ -240,14 +240,15 @@ export const Grip = ({ edit }: { edit: BoardEdit }) => (
   </button>
 );
 
-export function ArtItem({ c, id, on, edit }: { c: VideoCaption; id: string; on: boolean; edit?: BoardEdit }) {
+/** flow = gambar yang masih mengikuti susunan papan, di samping judul. */
+export function ArtItem({ c, id, on, edit, flow }: { c: VideoCaption; id: string; on: boolean; edit?: BoardEdit; flow?: boolean }) {
   const art = c.art!;
   const picked = !!edit && edit.selected === c;
   const d = artPath(art);
   return (
     <span
-      className={`exb-art exb-show${on ? " is-on" : ""}${picked ? " is-picked" : ""}`}
-      style={{ left: c.look?.x ?? 0, top: c.look?.y ?? 0, width: art.w, height: art.h, color: `var(--chalk-${c.look?.color ?? "yellow"})` }}
+      className={`exb-art exb-show${on ? " is-on" : ""}${picked ? " is-picked" : ""}${flow ? " is-flow" : ""}`}
+      style={{ ...(flow ? {} : { left: c.look?.x ?? 0, top: c.look?.y ?? 0 }), width: art.w, height: art.h, color: `var(--chalk-${c.look?.color ?? "yellow"})` }}
       data-item={id}
       data-kind={art.kind}
       aria-hidden={edit ? undefined : true}

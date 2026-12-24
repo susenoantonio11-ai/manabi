@@ -292,6 +292,6 @@ def mock_board_sheet(content: str):
     said = [(int(m[1]), m[2]) for m in re.finditer(r"^(\d+)\. (.*)$", content.split("<speech>")[1], re.M)]
     use = [BoardLine(role="text", text=t, sentence=n) for n, t in said if "digunakan" in t or "強調" in t][:2]
     ex = [BoardLine(role="example", text=t, sentence=n) for n, t in said if topic in t and not re.search(r"[a-z]{3}|文法|テーマ", t)][:4]
-    return BoardSheet(lines=[BoardLine(role="meaning", text="[MOCK] arti pola", sentence=0), *use, BoardLine(role="form", text="動詞て形 ＋ もいいですか", sentence=0),
+    return BoardSheet(lines=[BoardLine(role="meaning", text="[MOCK] arti pola", sentence=0), *use, BoardLine(role="when", text="Saat meminta izin", sentence=0), BoardLine(role="form", text="動詞て形 ＋ もいいですか", sentence=0),
                              BoardLine(role="group", text="2グループ: る → て", sentence=0), BoardLine(role="change", text="食べる→食べて", sentence=0), *ex,
-                             BoardLine(role="example", text="これは動画にない例文です。", sentence=0)])
+                             BoardLine(role="example", text="これは動画にない例文です。", sentence=0)], sketch="camera")

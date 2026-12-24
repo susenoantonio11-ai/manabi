@@ -49,6 +49,8 @@ export const explainSourceSchema = z.object({
   examples: z.array(z.object({ ja: z.string(), tokens: z.array(token), id: z.string(), en: z.string() })),
   similar: z.array(z.object({ pattern: z.string(), difference_id: z.string() })),
   questions: z.array(question),
+  /** Papan video: 1 = sudah digeser admin sebelum format yang sama untuk semua video (docs/100). */
+  board_layout: z.number().optional(),
 });
 export const sceneSchema = z.object({
   kind: z.enum(["opening", "closing", "intro", "pattern", "example", "compare", "points", "question", "arrange", "answer", "summary"]),

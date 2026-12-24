@@ -5886,7 +5886,7 @@
         "byFile": "Match with a material file",
         "uploadHint": "Just upload the video, no material file needed. AI listens to Sensei and writes the board: title and meaning, usage, form, verb changes, examples, and key points. Greetings and small talk are not written.",
         "uploaded": "Video sent. AI writes the board automatically once Sensei's speech has been read.",
-        "hint": "AI writes the board from the speech in the video: title and meaning, usage, form, verb changes, examples, and key points. Greetings and small talk are not written. The video and its sound do not change.",
+        "hint": "AI writes the board from the speech in the video: title and meaning, usage, form, verb changes, examples, and key points. Greetings and small talk are not written. The video and its sound do not change. Every video uses the same format: meaning, use, when to use it, form and word changes, examples, and one exercise, with a chalk sketch.",
         "status": {
           "wait": "AI writing",
           "ready": "Done",
@@ -5935,11 +5935,14 @@
         "note": "Sensei's speech does not change, only the writing. Furigana is added after saving. Question boards follow the Question Bank, so they cannot be changed here.",
         "places": {
           "meaning": "Title meaning",
-          "text": "Meaning and use",
+          "text": "What it is for",
+          "when": "When to use it",
           "form": "作り方 (formula)",
           "group": "Table: group",
           "change": "Table: word change",
           "example": "例文 (example)",
+          "quiz": "練習 (exercise)",
+          "key": "練習 (answer)",
           "points": "ポイント (note)",
           "summary": "まとめ (summary)",
           "art": "Free (anywhere)"
@@ -5979,7 +5982,31 @@
           "triangle": "Triangle",
           "star": "Star",
           "bracket": "Curly bracket",
-          "bubble": "Speech bubble"
+          "bubble": "Speech bubble",
+          "ask": "Asking",
+          "talk": "Talking",
+          "person": "Person",
+          "idea": "Idea",
+          "clock": "Clock",
+          "calendar": "Calendar",
+          "house": "House",
+          "school": "School",
+          "office": "Briefcase",
+          "book": "Book",
+          "pencil": "Pencil",
+          "camera": "Camera",
+          "food": "Food",
+          "drink": "Drink",
+          "train": "Train",
+          "phone": "Phone",
+          "money": "Money",
+          "shopping": "Shopping",
+          "sun": "Sun",
+          "rain": "Rain",
+          "heart": "Heart",
+          "stop": "Not allowed",
+          "run": "Running",
+          "mountain": "Mountain"
         }
       },
       "download": {
@@ -6131,7 +6158,8 @@
       "needTitle": "Write the title first.",
       "needText": "Fill in the Japanese text first, or fill the empty fields with AI. Then press the button again.",
       "needItems": "Fill in at least one word first, or fill the empty fields with AI. Then press the button again."
-    }
+    },
+    "reveal": "Show answer"
   },
   "examRoom": {
     "desc": "Integrated examination room for simulation exams (practice) of JLPT, JFT, and class assessments with a smart, realistic, and reliable experience.",

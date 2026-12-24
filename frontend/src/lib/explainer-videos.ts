@@ -12,15 +12,17 @@ export const BOARD_KINDS = ["opening", "intro", "pattern", "example", "compare",
 const part = z.object({ kind: z.enum(BOARD_KINDS), ref: z.number().nullable(), focus_option: z.number().nullable(), order: z.array(z.number()) });
 const scriptPartSchema = part.extend({ text: z.string(), /** Kalimat yang sama dengan tag nada, gestur, dan jeda (docs/86). Kosong = tanpa tag. */ rich: z.string().optional() });
 const videoSceneSchema = part.extend({ start: z.number(), checked: z.boolean().default(false) });
-export const POINT_ROLES = ["meaning", "group", "change", "form", "example", "text", "points", "summary", /** Tulisan bebas, simbol, atau sketsa (docs/98). */ "art"] as const;
+export const POINT_ROLES = ["meaning", "group", "change", "form", "example", "text", "when", /** Soal latihan dan jawabannya (docs/100). */ "quiz", "key", "points", "summary", /** Tulisan bebas, simbol, atau sketsa (docs/98). */ "art"] as const;
 /** Warna kapur di papan hijau (docs/98). Nilainya hanya di globals.css (--chalk-*). */
 export const CHALKS = ["white", "yellow", "pink", "red", "blue", "green", "orange"] as const;
 export const SHAPES = ["arrow", "curve", "line", "wave", "circle", "box", "check", "cross", "triangle", "star", "bracket", "bubble"] as const;
-export const LABELS = ["title", "form", "example", "points", "summary"] as const;
+/** Gambar kapur siap pakai (docs/100), bentuknya di board-sketches.ts. */
+export const SKETCHES = ["ask", "talk", "person", "idea", "clock", "calendar", "house", "school", "office", "book", "pencil", "camera", "food", "drink", "train", "phone", "money", "shopping", "sun", "rain", "heart", "stop", "run", "mountain"] as const;
+export const LABELS = ["title", "use", "when", "form", "example", "quiz", "points", "summary"] as const;
 const chalk = z.enum(CHALKS);
 /** Tempat dan warna yang diatur admin di papan. x dan y kosong = mengikuti susunan papan. */
 const lookSchema = z.object({ x: z.number().nullable().default(null), y: z.number().nullable().default(null), size: z.number().default(1), color: chalk.nullable().default(null), marks: z.array(z.object({ start: z.number(), end: z.number(), color: chalk })).default([]) });
-const artSchema = z.object({ kind: z.enum(["pen", "label", ...SHAPES]), of: z.enum(LABELS).nullable().default(null), w: z.number().default(0), h: z.number().default(0), turn: z.number().default(0), strokes: z.array(z.array(z.number())).default([]) });
+const artSchema = z.object({ kind: z.enum(["pen", "label", ...SHAPES, ...SKETCHES]), of: z.enum(LABELS).nullable().default(null), w: z.number().default(0), h: z.number().default(0), turn: z.number().default(0), strokes: z.array(z.array(z.number())).default([]) });
 export type Chalk = z.infer<typeof chalk>;
 export type BoardLook = z.infer<typeof lookSchema>;
 export type BoardArt = z.infer<typeof artSchema>;

@@ -25,6 +25,7 @@ _SKIP = ("closing", "question", "arrange", "answer")
 _FORM = re.compile(r"[＋+]|プラス|接続|\bplus\b|\bditambah\b", re.I)
 _WORD = re.compile(r"動詞|名詞|形容詞|普通形|辞書形|[てたないます]形|\bkata (?:kerja|benda|sifat)\b|\bbentuk\b|\bverba?\b|\bnoun\b|\badjective\b", re.I)
 _USE = re.compile(r"意味(?:は|です)|とき(?:に|は)?[^。]*使|\bartinya\b|\b(?:di)?(?:gunakan|pakai) (?:untuk|saat|ketika|kalau)\b|\bused (?:to|when|for)\b|\bmeans\b", re.I)
+_WHEN = re.compile(r"とき|場面|\b(?:saat|ketika|kalau|kapan)\b|\bused when\b", re.I)
 _TALK = re.compile(r"[?？]\s*$|(?:か|かな|よね|ですね)[。]?\s*$|ましょう|皆さん|みなさん|例文|今日の|テーマ|見て(?:ください|みて)|聞いて|\b(?:ayo|mari|coba|sekarang|kita lihat|teman-teman|let's|now)\b", re.I)
 
 
@@ -53,7 +54,7 @@ def pick(captions: list[dict], scenes: list[dict], source: dict) -> list[dict]:
         elif _FORM.search(text) and _WORD.search(text) and not re.search(r"[?？]\s*$", text):
             role = "form"
         elif _USE.search(text) and kind in ("opening", "intro", "pattern") and not re.search(r"[?？]\s*$", text):
-            role = "text"
+            role = "when" if _WHEN.search(text) else "text"
         # Kalimat tanya tetap contoh bila polanya sendiri kalimat tanya (～てもいいですか)
         elif whole and uses and "「" not in text and not re.search(r"皆さん|みなさん|例文|今日の|テーマ|文法|意味|ましょう", text):
             role = "example"
