@@ -7,6 +7,7 @@ import uuid
 from typing import Literal
 
 import sqlalchemy as sa
+from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -19,6 +20,8 @@ from app.services.ai_service import _call, _err
 from app.services.video_board import japanese
 
 CHUNK = 30
+# Huruf ini memakan token jauh lebih banyak, jadi jawaban 30 kalimat terpotong di layanan AI
+SMALL = {"my": 8, "km": 8, "ne": 12, "th": 15}
 CONTEXT = 4
 _LATIN = re.compile(r"[A-Za-zÀ-ɏ]{2,}")
 
@@ -42,12 +45,24 @@ def _save(db: Session, owner: dict, lang: str, lines: dict) -> None:
 
 
 def _translate(db: Session, user: User, title: str, texts: list[str], todo: list[str], lang: str) -> dict:
-    part = todo[:CHUNK]
+    size = min(len(todo), SMALL.get(lang, CHUNK))
+    while True:
+        try:
+            return _ask(db, user, title, texts, todo[:size], lang)
+        except HTTPException as e:
+            if getattr(e, "ai_code", None) != "ai_too_long" or size <= 2:
+                raise
+            size //= 2
+
+
+def _ask(db: Session, user: User, title: str, texts: list[str], part: list[str], lang: str) -> dict:
     at = texts.index(part[0])
     before = "\n".join(texts[max(0, at - CONTEXT):at])
+    end = texts.index(part[-1]) + 1
+    after = "\n".join(texts[end:end + CONTEXT])
     body = "\n".join(f"{i}. {t}" for i, t in enumerate(part, 1))
     res, _ = _call(db, user, system=SUBTITLE_SYSTEM, schema=Subtitles, prompt_version=SUBTITLE_PROMPT_VERSION, purpose="subtitle",
-                   content=f"Bahasa target: {LANG_NAME[lang]}\nJudul pelajaran: {title}\n<before>\n{before}\n</before>\n<lines>\n{body}\n</lines>")
+                   content=f"Bahasa target: {LANG_NAME[lang]}\nJudul pelajaran: {title}\n<before>\n{before}\n</before>\n<after>\n{after}\n</after>\n<lines>\n{body}\n</lines>")
     got = {x.n: x.text.strip() for x in res.lines}
     if sum(bool(got.get(i)) for i in range(1, len(part) + 1)) < len(part) * 0.8:
         raise _err(502, "ai_bad_response", "Terjemahan subtitle tidak lengkap. Coba lagi.")
