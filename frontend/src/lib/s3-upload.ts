@@ -22,6 +22,13 @@ export async function uploadToS3(
     method: "POST",
     body: { scope, filename: file.name, size_bytes: file.size },
   });
+  await sendForm(form, file, onPct);
+  onPct?.(100);
+  return form.key;
+}
+
+/** Kirim satu berkas dengan form bertanda tangan dari backend. */
+export async function sendForm(form: { url: string; fields: Record<string, string> }, file: Blob, onPct?: (n: number) => void): Promise<void> {
   const fd = new FormData();
   for (const [k, v] of Object.entries(form.fields)) fd.append(k, v);
   fd.append("file", file); // field file wajib paling akhir
@@ -38,6 +45,4 @@ export async function uploadToS3(
     xhr.onerror = () => reject(new ApiError(0, "network_error", "Tidak dapat terhubung ke penyimpanan file"));
     xhr.send(fd);
   });
-  onPct?.(100);
-  return form.key;
 }

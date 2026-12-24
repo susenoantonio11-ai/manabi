@@ -6,6 +6,7 @@ POST /v1/documents  Authorization: Bearer <WORKER_API_TOKEN>, body {job_id, run}
 POST /v1/explainer-videos  sama, body {job_id, run} -> 202 (video avatar papan Pembahasan, docs/65)
 POST /v1/gestures   sama, body {job_id, run} -> 202 (kode gestur dan ekspresi video avatar, docs/83)
 POST /v1/plain-videos  sama, body {job_id, name, url, upload} -> 202 (berkas unduhan video avatar, docs/99)
+POST /v1/board-videos  sama, ditambah {pictures, stacked} -> 202 (video lengkap dengan papan, docs/101)
 GET  /health   tanpa detail sensitif
 """
 import hmac
@@ -104,9 +105,24 @@ class PlainDispatch(BaseModel):
     upload: dict
 
 
+class BoardVideoDispatch(PlainDispatch):
+    pictures: str
+    stacked: bool
+
+
 @app.post("/v1/plain-videos", status_code=status.HTTP_202_ACCEPTED)
 def create_plain_job(body: PlainDispatch, authorization: Annotated[str | None, Header()] = None):
     _check(authorization)
+    return _plain(body)
+
+
+@app.post("/v1/board-videos", status_code=status.HTTP_202_ACCEPTED)
+def create_board_video_job(body: BoardVideoDispatch, authorization: Annotated[str | None, Header()] = None):
+    _check(authorization)
+    return _plain(body)
+
+
+def _plain(body: PlainDispatch):
     from app.worker.remote.tasks import enqueue_plain
     state = enqueue_plain(body.model_dump())
     if state == "failed":

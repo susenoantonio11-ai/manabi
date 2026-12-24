@@ -6015,7 +6015,15 @@
         "making": "Berkas unduhan sedang disiapkan, biasanya kurang dari satu menit. Unduhan mulai sendiri.",
         "done": "Unduhan dimulai. Periksa folder Downloads di perangkat Anda.",
         "slow": "Berkas unduhan belum selesai disiapkan. Coba lagi beberapa menit lagi.",
-        "failed": "Unduhan gagal dimulai. Periksa koneksi lalu coba lagi."
+        "failed": "Unduhan gagal dimulai. Periksa koneksi lalu coba lagi.",
+        "board": "Unduh dengan papan",
+        "plain": "Unduh Sensei saja",
+        "both": "Dengan papan: papan tulis, Sensei, dan suaranya seperti yang dilihat siswa. Sensei saja: rekaman tanpa papan.",
+        "unsaved": "Simpan perubahan papan dulu supaya ikut di video yang diunduh.",
+        "drawing": "Menggambar papan {n}%. Biarkan halaman ini terbuka.",
+        "sending": "Mengirim gambar papan {n}%. Biarkan halaman ini terbuka.",
+        "makingBoard": "Papan dan Sensei sedang digabungkan di server. Unduhan mulai sendiri bila halaman ini tetap terbuka.",
+        "boardFailed": "Papan tidak bisa digambar atau dikirim. Coba lagi, atau pakai Chrome versi terbaru."
       }
     },
     "program": "Program",

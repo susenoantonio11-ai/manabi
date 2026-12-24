@@ -18,5 +18,4 @@ Berkas papan tidak bisa langsung diunduh, karena isinya dua gambar bertumpuk (ga
 - `sensei_video.plain` dan tugas `manabi.plain_video` di antrean ringan (aturan 47). Tidak ada kolom database baru: berkas disimpan di samping berkas papan (`...-unduh.mp4`) dan ikut terhapus.
 - `components/class/video-download.tsx`, `e2e/video-download.mjs`.
 
-## Versi lengkap dengan papan (belum dibuat)
-Percobaan 2026-12-24: papan bisa disalin menjadi gambar di Chromium, jadi video papan + Sensei bisa direkam di browser. Perekaman berjalan selama durasi videonya dan tab harus tetap terbuka. Safari belum diuji. Sebaiknya dikerjakan setelah format papan yang baru selesai.
+Versi lengkap dengan papan: docs/101.
