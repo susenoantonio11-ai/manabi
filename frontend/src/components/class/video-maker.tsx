@@ -54,7 +54,9 @@ export function VideoMaker({ x, changed, blocked, busy, choice, onChoice, chars,
   const voice = choice.voice !== undefined ? choice.voice : (voices?.items[0]?.id ?? null);
   const made = x.maker?.track ?? null;
   const source = choice.source ?? (made?.own ? "upload" : "write");
-  const own = source !== "write";
+  /** Suaranya sudah ada di video asal, tinggal memilih gerakannya. */
+  const repair = !!x.maker?.repair;
+  const own = repair || source !== "write";
   const track = own ? (made?.own ? made : null) : !changed && voices && made && !made.own && made.voice === voice ? made : null;
   const ready = track?.state === "ready" ? track.id : null;
   const making = track?.state === "making";
@@ -96,7 +98,8 @@ export function VideoMaker({ x, changed, blocked, busy, choice, onChoice, chars,
     };
   }, []);
   const list = Array.isArray(bases) ? bases : [];
-  const base = list.find((b) => b.id === choice.base) ?? list[0];
+  const good = (b: MotionBase) => (b.good ? b.good[1] - b.good[0] : 0);
+  const base = list.find((b) => b.id === choice.base) ?? (repair ? [...list].sort((a, b) => good(b) - good(a))[0] : list[0]);
   const range = base ? (choice.range?.id === base.id ? choice.range : { id: base.id, start: base.good?.[0] ?? 0, end: base.good?.[1] ?? base.duration }) : null;
   const short = !!range && range.end - range.start < MIN_BASE;
 
@@ -135,7 +138,7 @@ export function VideoMaker({ x, changed, blocked, busy, choice, onChoice, chars,
   return (
     <div className="exm" data-testid="exm">
       <h4 className="exm-title">
-        <Clapperboard className="size-4" aria-hidden /> {mx("title")}
+        <Clapperboard className="size-4" aria-hidden /> {mx(repair ? "repairTitle" : "title")}
       </h4>
       {x.maker?.error && (
         <p className="mam-error" role="alert" data-testid="exm-error">
@@ -145,17 +148,18 @@ export function VideoMaker({ x, changed, blocked, busy, choice, onChoice, chars,
 
       <section className="exm-step" aria-labelledby="exm-voice">
         <h5 id="exm-voice">
-          <span className="exv-no">1</span> {mx("voiceTitle")}
+          <span className="exv-no">1</span> {mx(repair ? "repairVoice" : "voiceTitle")}
         </h5>
-        <div className="exm-ways sct-three" role="group" aria-label={mx("voiceTitle")}>
+        {repair && <p className="mam-hint">{mx("repairVoiceHint")}</p>}
+        {!repair && <div className="exm-ways sct-three" role="group" aria-label={mx("voiceTitle")}>
           {([["write", PenLine], ["upload", Upload], ["record", Mic]] as const).map(([s, Icon]) => (
             <button key={s} type="button" aria-pressed={source === s} className={source === s ? "is-active" : ""} onClick={() => onChoice({ source: s })} data-testid={`exm-source-${s}`}>
               <Icon className="size-4" aria-hidden /> {mx(`source.${s}`)}
             </button>
           ))}
-        </div>
+        </div>}
         {!own && <p className="mam-hint">{mx("voiceHint")}</p>}
-        {own ? (
+        {repair ? null : own && source !== "write" ? (
           <OwnVoice key={source} way={source} busy={busy} onSound={onOwn} mx={mx} />
         ) : !voices ? (
           <p className="mam-note">{vx("waiting")}</p>
@@ -218,6 +222,8 @@ export function VideoMaker({ x, changed, blocked, busy, choice, onChoice, chars,
           ))}
         </div>
         <p className="mam-hint">{mx(motion === "base" ? "baseHint" : "avatarHint")}</p>
+        {motion === "base" && base && !base.good && repair && <p className="mam-hint is-warn" data-testid="exm-unread">{mx("repairUnread")}</p>}
+        {motion === "avatar" && repair && <p className="mam-hint is-warn">{mx("repairAvatar")}</p>}
         {motion === "base" && hands && <p className="mam-hint is-warn" data-testid="exm-hand-note">{mx("handNote")}</p>}
         {motion === "avatar" ? (
           !avatars ? (

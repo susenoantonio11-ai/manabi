@@ -5544,7 +5544,12 @@
           "EG": "Happy, wide smile",
           "EA": "Raised brows, emphasis or question",
           "EF": "Serious, lowered brows"
-        }
+        },
+        "repairTitle": "Stiff hand gestures?",
+        "stiff": "{n} stiff parts, {t} seconds in total.",
+        "noStiff": "No stiff part was found. You can still replace the movement if you do not like it.",
+        "repairHint": "The movement is replaced with movement from one of your good HeyGen videos. The voice and the board stay the same, and this video does not change.",
+        "repair": "Fix hand gestures"
       },
       "refreshing": "The video background is being cleaned again from the original file. The board and its status stay the same.",
       "fix": {
@@ -5832,7 +5837,16 @@
         "sheetPlaceholder": "Type or paste the whole script here...",
         "sheetEmpty": "The page is still empty.",
         "unknownTags": "These tags are not recognised and will be read aloud: {t}",
-        "asSheetTitle": "Full script"
+        "asSheetTitle": "Full script",
+        "repairTitle": "Replace the hand movement",
+        "repairLabel": "Gesture fix",
+        "repairVoice": "Voice from the original video",
+        "repairVoiceHint": "The voice comes from the original video, so there is no voice cost.",
+        "repairIntro": "Only the movement is replaced, for the whole video so there is no visible jump. The voice, words and board stay the same as the original. The result is a new version that you need to approve.",
+        "repairUnread": "The gestures of this video have not been read yet, or it has no good range. Check the seconds you use yourself.",
+        "repairAvatar": "The HeyGen avatar creates new movement, so the hands can be stiff again. A base video is more reliable and cheaper.",
+        "repairReady": "The voice and board have been copied. Choose the movement, then check the cost before making the video.",
+        "repairBack": "Back to the original video"
       },
       "assistant": {
         "title": "AI assistant for smartboard",

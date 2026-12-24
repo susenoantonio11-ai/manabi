@@ -97,7 +97,7 @@ def say(voice: str, text: str, lang: str, engine: str | None = None, retries: in
     return data, use
 
 
-def _sound_of(video: Path) -> bytes:
+def sound_of(video: Path) -> bytes:
     """Jalur suara sebuah video sebagai WAV mono."""
     import av
     import numpy as np
@@ -159,7 +159,7 @@ def say_same(voice: str, text: str) -> bytes:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "suara.mp4"
             heygen.download(got.url, path, 200 * 1024 * 1024, total=240)
-            data = _sound_of(path)
+            data = sound_of(path)
     except heygen.HeyGenError as e:
         if e.status and not e.temporary:  # ditolak, jadi percobaan berikutnya adalah kiriman baru
             st.delete(note)
