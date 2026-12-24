@@ -345,6 +345,37 @@ class BoardAiOut(BaseModel):
     undo: bool
 
 
+class SpokenLine(BaseModel):
+    """Satu kalimat naskah acuan dengan kode bahasanya: id, en, ja, id+ja, atau en+ja (docs/104)."""
+    lang: str
+    text: str
+
+
+class SpokenChange(BaseModel):
+    start: float
+    before: str
+    after: str
+
+
+class SpokenOut(BaseModel):
+    """Naskah asli yang dibacakan di video, sumber subtitle dan sulih suara."""
+    origin: Literal["manabi", "heygen", "paste", "parent"] | None = Field(description="Kosong = teksnya masih hasil dengar mesin")
+    exact: bool = Field(description="Suaranya dibuat mesin dari naskah ini")
+    title: str
+    score: int | None
+    waiting: bool = Field(description="Teks yang benar menunggu dipasang admin")
+    changed: list[SpokenChange]
+    lines: list[SpokenLine]
+
+
+class SpokenIn(BaseModel):
+    text: str = Field(min_length=1, max_length=20000)
+
+
+class SpokenAll(BaseModel):
+    videos: int
+
+
 GestureCode = Literal["GS", "GW", "GB", "GD", "GP", "GL", "GT", "GO", "GM", "GJ"]
 ExpressionCode = Literal["EN", "ES", "EG", "EA", "EF"]
 
@@ -384,6 +415,7 @@ class VideoAdminOut(VideoOut):
     gestures: GesturesOut | None = None
     board: BoardMaterialOut | None = None
     assistant: BoardAiOut | None = None
+    spoken: SpokenOut
     maker: MakerOut | None = None
     script: list[dict]
     heard: list[dict]
@@ -420,6 +452,7 @@ class VideoItem(BaseModel):
     maker: str | None = Field(default=None, description="Tahap pembuatan dari MANABI, bila sedang dibuat")
     fixed: int = Field(description="Jumlah kalimat yang diperbaiki di MANABI")
     repair: bool = Field(default=False, description="Versi yang gerakannya diganti")
+    spoken: Literal["exact", "fix"] | None = Field(default=None, description="fix = teks ucapan yang benar menunggu dipasang (docs/104)")
     created_at: datetime
 
 

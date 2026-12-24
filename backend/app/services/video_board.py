@@ -60,8 +60,53 @@ def _scene(start: float, kind: str, ref: int | None = None, **extra) -> dict:
     return {"start": round(max(0.0, start), 2), "kind": kind, "ref": ref, "focus_option": None, "order": [], "checked": False, **extra}
 
 
-def from_script(script: list[dict], segments: list[dict], lang: str) -> tuple[list[dict], list[dict]] | None:
-    """(adegan, teks) bila video mengucapkan naskah ini. script = [{kind, ref, focus_option, order, text}]."""
+def _length(n: str) -> float:
+    """Perkiraan detik untuk mengucapkan satu bentuk pembanding: satu huruf kana jauh lebih lama daripada satu huruf Latin."""
+    return max(0.2, sum(1 / 7 if _JA.match(ch) else 1 / 14 for ch in n))
+
+
+def _fill(found: list[list], free: list[dict], ends: list[float], exact: bool) -> None:
+    """Kalimat naskah yang salah didengar mesin (docs/104) dipasang di antara dua kalimat yang dikenali, menggantikan hasil dengar di
+    celah itu. found = [[adegan, kalimat, pembanding, mulai]], free = hasil dengar di luar naskah, yang terpakai ditandai used."""
+    i = 0
+    while i < len(found):
+        if found[i][3] is not None:
+            i += 1
+            continue
+        j = i
+        while j < len(found) and found[j][3] is None:
+            j += 1
+        lo, hi = found[i - 1][3] if i else 0.0, found[j][3] if j < len(found) else ends[-1]
+        need = [_length(f[2]) for f in found[i:j]]
+        gap = [s for s in free if lo <= (s["start"] + s["end"]) / 2 < hi and not s.get("used")]
+        long = sum(s["end"] - s["start"] for s in gap)
+        if gap and (exact or 0.3 <= long / sum(need) <= 3):
+            at, done = [(s["start"], s["end"] - s["start"]) for s in gap], 0.0
+            for f, n in zip(found[i:j], need, strict=True):
+                left = long * done / sum(need)
+                for a, d in at:
+                    if left < d - 1e-6 or a == at[-1][0]:
+                        f[3] = a + min(left, d)
+                        break
+                    left -= d
+                near = min(at, key=lambda x: abs(x[0] - f[3]))[0]
+                f[3] = near if abs(near - f[3]) < 0.7 else f[3]
+                done += n
+            for s in gap:
+                s["used"] = True
+        elif exact:  # mesin tidak mendengarnya sama sekali: waktunya dibagi dengan kalimat sebelumnya
+            first = [_length(found[i - 1][2])] if i else []
+            at = sum(first)
+            for f, n in zip(found[i:j], need, strict=True):
+                f[3] = lo + (hi - lo) * at / (sum(first) + sum(need))
+                at += n
+        i = j
+
+
+def from_script(script: list[dict], segments: list[dict], lang: str, exact: bool = False, fill: bool = False) -> tuple[list[dict], list[dict]] | None:
+    """(adegan, teks) bila video mengucapkan naskah ini. script = [{kind, ref, focus_option, order, text}].
+    exact = suaranya dibuat mesin dari naskah ini, jadi yang terdengar berbeda pasti salah dengar (docs/104).
+    fill = suaranya sama, tetapi ada kalimat yang dipotong atau diganti sesudahnya."""
     heard, times = "", []
     for s in segments:
         t = norm(s["text"], lang)
@@ -96,8 +141,23 @@ def from_script(script: list[dict], segments: list[dict], lang: str) -> tuple[li
     # Naskah yang hanya kerangka pendek tidak boleh menyingkirkan penjelasan lain yang terdengar di video
     if sum(b.size for b in blocks) / len(heard) < MIN_READ:
         return None
+    free, at = [], 0
+    for s in segments:
+        n = len(norm(s["text"], lang))
+        got = sum(max(0, min(b.b + b.size, at + n) - max(b.b, at)) for b in blocks)
+        if n and got < n * 0.4:
+            free.append({**s, "short": n < 3})
+        at += n
+    last, rows = 0.0, []
+    for (i, text, start), (_, _, n) in zip(found, pieces, strict=True):
+        if start is not None and start < last:
+            start = None
+        last = last if start is None else start
+        rows.append([i, text, n, start])
+    if exact or fill:
+        _fill(rows, free, [s["end"] for s in segments], exact)
     scenes, captions, done = [], [], set()
-    for i, text, start in found:
+    for i, text, _, start in rows:
         if start is None or (captions and start < captions[-1]["start"]):
             continue
         captions.append({"start": round(start, 2), "end": 0.0, "text": text})
@@ -106,13 +166,8 @@ def from_script(script: list[dict], segments: list[dict], lang: str) -> tuple[li
             sc = script[i]
             scenes.append(_scene(start, sc["kind"], sc.get("ref"), focus_option=sc.get("focus_option"), order=list(sc.get("order") or [])))
     # Kalimat yang diucapkan di luar naskah tetap ditulis di papan, karena papan selalu sama dengan ucapan
-    at = 0
-    for s in segments:
-        n = len(norm(s["text"], lang))
-        got = sum(max(0, min(b.b + b.size, at + n) - max(b.b, at)) for b in blocks)
-        if n >= 3 and got < n * 0.4 and s["start"] >= scenes[0]["start"]:
-            captions.append({"start": s["start"], "end": 0.0, "text": s["text"]})
-        at += n
+    if not exact:
+        captions += [{"start": s["start"], "end": 0.0, "text": s["text"]} for s in free if not s.get("used") and not s["short"] and s["start"] >= scenes[0]["start"]]
     captions.sort(key=lambda c: c["start"])
     for a, b in zip(captions, captions[1:] + [{"start": segments[-1]["end"]}], strict=True):
         a["end"] = round(max(a["start"], b["start"]), 2)
@@ -169,12 +224,12 @@ def from_cues(source: dict, segments: list[dict], lang: str) -> list[dict]:
     return out
 
 
-def build(source: dict, segments: list[dict], scripts: list[list[dict]], lang: str) -> tuple[list[dict], list[dict], list[dict] | None]:
+def build(source: dict, segments: list[dict], scripts: list[list[dict]], lang: str, exact: bool = False) -> tuple[list[dict], list[dict], list[dict] | None]:
     """(bagian, teks, naskah yang dibacakan video atau None)."""
     if not segments:
         return [_scene(0, "intro")], [], None
     for script in scripts:
-        if hit := from_script(script, segments, lang):
+        if hit := from_script(script, segments, lang, exact):
             scenes, captions = hit
             scenes[0]["start"] = 0.0
             return scenes, captions, script

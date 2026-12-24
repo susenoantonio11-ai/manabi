@@ -6,6 +6,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AlertTriangle, CheckCircle2, ClipboardCopy, ClipboardList, Clock, Eye, FileText, Loader2, PenLine, Plus, RotateCcw, Sparkles, Save, Trash2, Upload, Video, XCircle } from "lucide-react";
+import { z } from "zod";
 import { BoardAssistantCard } from "@/components/class/board-assistant-card";
 import { BoardMaterialCard, MaterialField } from "@/components/class/board-material-card";
 import { GestureCard } from "@/components/class/gesture-card";
@@ -13,6 +14,7 @@ import { BoardEditor, TimeField } from "@/components/class/board-editor";
 import { ExplainerVideoFix } from "@/components/class/explainer-video-fix";
 import { ExplainerVideoPlayer, type VideoControl } from "@/components/class/explainer-video-player";
 import { MY_STYLE, NO_STYLE, SayList, ScriptText, StylePanel, stylePending } from "@/components/class/script-tools";
+import { ScriptPattern, SpokenCard } from "@/components/class/spoken-card";
 import { VideoFolders } from "@/components/class/video-folders";
 import { VideoDownload } from "@/components/class/video-download";
 import { VideoMaker } from "@/components/class/video-maker";
@@ -49,6 +51,7 @@ import { toWav } from "@/lib/voice-wav";
 import type { SenseiVoice } from "@/lib/sensei-voice";
 
 type Tx = (key: string, vars?: Record<string, string | number>) => string;
+const spokenAllSchema = z.object({ videos: z.number() });
 type Notice = { tone: "ok" | "error"; text: string; /** Kesalahan kartu unggah ditulis di dekat tombolnya. */ near?: boolean };
 const MAX_MB = 250;
 /** Sama dengan MIN_MATCH di services/explainer_video.py. */
@@ -381,6 +384,30 @@ export function ExplainerVideoStudio({ items, onItems, ensure, picker, onMateria
       await refresh();
       return { tone: "ok", text: vx("fix.started") };
     });
+  /** Naskah acuan (docs/104): teks ucapan yang salah didengar mesin diganti naskah yang benar-benar dibacakan. */
+  const spoken = (what: "apply" | "find" | "paste", text = "") =>
+    run("spoken", async () => {
+      if (!current) return null;
+      const d = await api(`/admin/explainer-videos/${current.id}/spoken${what === "paste" ? "" : `/${what}`}`, explainerVideoAdminSchema, what === "paste" ? { method: "PUT", body: { text } } : { method: "POST" });
+      setCurrent(d);
+      await refresh();
+      return { tone: "ok", text: vx(what === "apply" ? "spoken.applied" : d.spoken.waiting ? "spoken.ready" : "spoken.matched") };
+    });
+  const wrong = items?.filter((x) => x.spoken === "fix").length ?? 0;
+  const spokenAll = () =>
+    run("spoken-all", async () => {
+      const { videos } = await api("/admin/explainer-videos/spoken/apply", spokenAllSchema, { method: "POST" });
+      if (current) setCurrent(await api(`/admin/explainer-videos/${current.id}`, explainerVideoAdminSchema));
+      await refresh();
+      return { tone: "ok", text: vx("spoken.appliedAll", { n: videos }) };
+    });
+  // Naskah video lama dicari di server setelah daftar dibuka, jadi daftarnya dibaca lagi dua kali
+  const searching = items?.some((x) => x.status === "approved" && !x.spoken) ?? false;
+  useEffect(() => {
+    if (!searching) return;
+    const ids = [8000, 30000].map((ms) => window.setTimeout(() => void refresh(), ms));
+    return () => ids.forEach((id) => window.clearTimeout(id));
+  }, [searching, refresh]);
   const fillMaterial = () =>
     run("material", async () => {
       if (!current) return null;
@@ -529,6 +556,18 @@ export function ExplainerVideoStudio({ items, onItems, ensure, picker, onMateria
         ) : !items.length ? (
           <p className="mam-note">{vx("listEmpty")}</p>
         ) : (
+          <>
+          {wrong > 0 && (
+            <div className="exv-like" data-testid="spk-all">
+              <h4>{vx("spoken.allTitle", { n: wrong })}</h4>
+              <p className="mam-hint">{vx("spoken.allHint")}</p>
+              <div className="exs-actions">
+                <button type="button" className="dk-btn" onClick={() => void spokenAll()} disabled={!!busy} data-testid="spk-apply-all">
+                  {busy === "spoken-all" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <CheckCircle2 className="size-4" aria-hidden />} {vx("spoken.applyAll")}
+                </button>
+              </div>
+            </div>
+          )}
           <VideoFolders items={items} currentId={current?.id ?? null} tx={tx}>
             {(x) => (
                 <button type="button" className={x.id === current?.id ? "is-active" : ""} aria-current={x.id === current?.id} onClick={() => void open(x.id)}>
@@ -541,6 +580,7 @@ export function ExplainerVideoStudio({ items, onItems, ensure, picker, onMateria
                 </button>
             )}
           </VideoFolders>
+          </>
         )}
       </section>
 
@@ -557,7 +597,7 @@ export function ExplainerVideoStudio({ items, onItems, ensure, picker, onMateria
       )}
       {current?.status === "draft" && current.maker?.repair && <RepairCard key={current.id} x={current} tx={tx} vx={vx} busy={busy} choice={choice} onChoice={(c) => setChoice((y) => ({ ...y, ...c }))} onMake={(body) => void makeVideo(null, body)} onBack={current.parent_id ? () => void open(current.parent_id!) : null} onDelete={remove} />}
       {current?.status === "draft" && !current.maker?.repair && <ScriptEditor key={`${current.id}-${sheetFor === current.id}-${JSON.stringify(current.script)}`} x={current} blank={sheetFor === current.id} tx={tx} vx={vx} busy={busy} onSave={saveScript} onDelete={remove} choice={choice} onChoice={(c) => setChoice((y) => ({ ...y, ...c }))} onVoice={makeVoice} onSample={makeSample} onOwn={ownVoice} onPrepare={prepare} onStyle={applyStyle} onRewrite={() => void rewrite()} onMake={makeVideo} />}
-      {current && current.status !== "draft" && <VideoReview key={current.id} x={current} tx={tx} vx={vx} busy={busy} pct={pct} onBoard={addMaterial} onAssistant={(request) => void assistant(request)} onBoardSync={() => void board("POST")} onBoardRemove={() => void board("DELETE")} onAct={act} onSave={save} onFix={fix} onRepair={() => void repair()} onClosing={closing} onDelete={remove} filling={waiting !== null && waited !== waiting} onFill={fillMaterial} onMaterial={() => onMaterial(current.key, Number(current.source.level?.match(/[1-5]/)?.[0] ?? 5), current.material_program)} />}
+      {current && current.status !== "draft" && <VideoReview key={current.id} x={current} tx={tx} vx={vx} busy={busy} pct={pct} onSpoken={(what, text) => void spoken(what, text)} onBoard={addMaterial} onAssistant={(request) => void assistant(request)} onBoardSync={() => void board("POST")} onBoardRemove={() => void board("DELETE")} onAct={act} onSave={save} onFix={fix} onRepair={() => void repair()} onClosing={closing} onDelete={remove} filling={waiting !== null && waited !== waiting} onFill={fillMaterial} onMaterial={() => onMaterial(current.key, Number(current.source.level?.match(/[1-5]/)?.[0] ?? 5), current.material_program)} />}
     </>
   );
 }
@@ -796,6 +836,7 @@ function ScriptEditor({ x, blank, tx, vx, busy, onSave, onDelete, choice, onChoi
       {empty > 0 && <p className="mam-hint exv-gap">{sheet === null ? vx("emptyParts", { n: empty }) : mx("sheetEmpty")}</p>}
       </div>
       <div className="sct-side">
+        <ScriptPattern parts={parts.map((p) => p.text)} lang={x.lang} title={x.source.heading} vx={vx} />
         <StylePanel value={style} plain={!tagged("tone") && !tagged("gesture")} pending={pending} onChange={setStyle} busy={busy} blocked={empty > 0} onApply={(s) => onStyle(draft, s)} mx={mx} />
         <SayList says={says} script={draft.parts.map((p) => p.text).join("\n")} onChange={setSays} mx={mx} />
       </div>
@@ -822,6 +863,7 @@ function VideoReview({
   vx,
   busy,
   pct,
+  onSpoken,
   onAssistant,
   onBoard,
   onBoardSync,
@@ -841,6 +883,7 @@ function VideoReview({
   vx: Tx;
   busy: string | null;
   pct: number | null;
+  onSpoken: (what: "apply" | "find" | "paste", text?: string) => void;
   /** Minta AI menulis papan, null = kembalikan papan sebelumnya. */
   onAssistant: (request: string | null) => void;
   onBoard: (file: File) => Promise<boolean>;
@@ -1036,6 +1079,19 @@ function VideoReview({
           {x.download && <VideoDownload id={x.id} vx={vx} video={x.download_board ? x : undefined} dirty={dirty} />}
         </div>
       </section>
+
+      <SpokenCard
+        key={`${x.spoken.origin}-${x.spoken.waiting}`}
+        s={x.spoken}
+        live={x.status === "approved"}
+        dirty={dirty && JSON.stringify([scenes, plain(captions)]) !== JSON.stringify([start.scenes, plain(start.captions)])}
+        busy={busy}
+        vx={vx}
+        onPlay={(at) => control.current?.play(at, at + 5)}
+        onApply={() => onSpoken("apply")}
+        onFind={() => onSpoken("find")}
+        onPaste={(text) => onSpoken("paste", text)}
+      />
 
       {helper}
       {material}

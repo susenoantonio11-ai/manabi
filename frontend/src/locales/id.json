@@ -6024,6 +6024,48 @@
         "sending": "Mengirim gambar papan {n}%. Biarkan halaman ini terbuka.",
         "makingBoard": "Papan dan Sensei sedang digabungkan di server. Unduhan mulai sendiri bila halaman ini tetap terbuka.",
         "boardFailed": "Papan tidak bisa digambar atau dikirim. Coba lagi, atau pakai Chrome versi terbaru."
+      },
+      "spoken": {
+        "title": "Naskah asli untuk subtitle dan sulih suara",
+        "state": {
+          "fix": "Ada yang perlu dibetulkan",
+          "exact": "Teks sudah tepat",
+          "heard": "Hasil dengar mesin"
+        },
+        "from": {
+          "manabi": "Video ini dibuat dari naskah di MANABI, jadi setiap kalimatnya sudah diketahui dan tidak ditebak dari suara.",
+          "heygen": "Naskahnya dibaca langsung dari video \"{t}\" di akun HeyGen Anda, tanpa memakai saldo.",
+          "paste": "Naskahnya ditempel oleh admin dan cocok dengan ucapan di video.",
+          "parent": "Teks ucapannya disalin dari video asalnya.",
+          "none": "Naskah aslinya belum ditemukan, jadi subtitle dan sulih suara masih memakai tulisan hasil dengar mesin yang bisa salah."
+        },
+        "found": "{n} kalimat ditulis berbeda dari naskahnya. Yang dicoret adalah hasil dengar mesin, yang tebal adalah kalimat yang benar.",
+        "fixed": "{n} kalimat berbeda dari hasil dengar mesin dan sudah memakai naskah aslinya.",
+        "apply": "Betulkan teks video ini",
+        "applyLive": "Video tetap tayang. Subtitle dan sulih suara dibuat ulang dari teks yang benar saat siswa membukanya.",
+        "applyHint": "Tulisan yang sudah diatur di papan tidak dihapus.",
+        "dirty": "Simpan dulu perubahan papan yang sedang dikerjakan.",
+        "lines": "Lihat semua kalimat dengan kodenya ({n})",
+        "pasteTitle": "Tempel naskah aslinya",
+        "pasteHint": "Salin naskah dari editor HeyGen lalu tempel di sini. Tag nada dan jeda dibersihkan sendiri. Naskah hanya dipakai bila memang terdengar di video.",
+        "placeholder": "Naskah lengkap video ini",
+        "paste": "Cocokkan naskah ini",
+        "find": "Cari lagi di HeyGen",
+        "applied": "Teks ucapan video ini sudah dibetulkan. Subtitle dan sulih suara memakai naskah aslinya.",
+        "ready": "Naskahnya cocok. Periksa kalimat yang berbeda, lalu tekan Betulkan teks video ini.",
+        "matched": "Naskahnya cocok dan sudah menjadi sumber subtitle dan sulih suara.",
+        "allTitle": "{n} video punya kalimat yang salah didengar mesin",
+        "allHint": "Naskah aslinya sudah ditemukan. Buka videonya untuk melihat kalimat yang berubah, atau betulkan semuanya sekaligus. Video, suara, dan susunan papan tidak berubah.",
+        "applyAll": "Betulkan semua video",
+        "appliedAll": "Teks ucapan {n} video sudah dibetulkan.",
+        "patternTitle": "Pola naskah untuk bahasa lain",
+        "patternHint": "Setiap kalimat diberi nomor dan kode bahasa. Kode ini dipakai sistem saat membuat subtitle dan sulih suara, jadi kalimatnya tidak ditebak dari suara video.",
+        "patternOk": "{n} kalimat sudah sesuai pola.",
+        "issue": {
+          "romaji": "Tulis \"{w}\" dengan huruf Jepang supaya dibaca dan diterjemahkan dengan benar.",
+          "long": "Kalimat ini terlalu panjang. Bagi menjadi dua kalimat.",
+          "end": "Akhiri dengan titik, tanda tanya, atau tanda seru."
+        }
       }
     },
     "program": "Program",

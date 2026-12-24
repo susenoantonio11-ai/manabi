@@ -28,7 +28,7 @@ from app.core.config import get_settings
 from app.db.session import SessionLocal
 from app.models import ExplainerSubtitle, ExplainerVideo, User
 from app.schemas.subtitle import DubOut
-from app.services import clone_voice, speech, subtitles, tts
+from app.services import clone_voice, speech, spoken_script, subtitles, tts
 from app.services.ai_service import _err
 from app.services.storage import get_storage
 
@@ -62,10 +62,11 @@ def lines(x: ExplainerVideo, done: dict, lang: str) -> list[dict]:
     Kalimat yang terpotong di beberapa baris disatukan supaya nadanya tidak putus."""
     said = [c for c in x.captions if not c.get("note") and c["text"].strip()]
     total = float(x.duration or (said[-1]["end"] if said else 0))
+    sure = spoken_script.sure(x)
     out: list[dict] = []
     for i, c in enumerate(said):
         start, end = float(c["start"]), float(said[i + 1]["start"]) if i + 1 < len(said) else total
-        if original(c["text"]):
+        if original(c["text"]) or (sure and subtitles._only_japanese(c["text"])):
             out.append({"start": start, "end": end, "text": None, "lang": "ja"})
             continue
         text = done.get(c["text"])
@@ -261,7 +262,7 @@ def get(db: Session, user: User, x: ExplainerVideo, lang: str, *, retry: bool = 
     if lang not in LANGS or lang == x.lang:
         raise _err(422, "dub_unsupported", "Bahasa ini belum punya sulih suara")
     texts = [c["text"] for c in x.captions if not c.get("note")]
-    sub = subtitles.get(db, user, "video", x.id, x.title, texts, lang)
+    sub = subtitles.get(db, user, "video", x.id, x.title, texts, lang, spoken_script.sure(x))
     if sub.state != "ready":
         return DubOut(lang=lang, state="translating", done=len(sub.lines), total=len(set(texts)))  # type: ignore[arg-type]
     row = _row(db, x.id, lang)

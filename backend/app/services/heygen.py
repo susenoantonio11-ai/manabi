@@ -284,6 +284,24 @@ def last_look(known: set[str]) -> dict | None:
     return None
 
 
+def library() -> list[tuple[str, str]]:
+    """[(nomor, judul)] video yang sudah jadi di akun ini, yang terbaru dulu. Hanya membaca, tidak memakai saldo."""
+    rows = _call("GET", "/v3/videos?limit=100", timeout=15)
+    done = [v for v in rows or [] if v.get("status") == "completed" and not str(v.get("title") or "").startswith("Suara MANABI")]
+    return [(str(v["id"]), str(v.get("title") or "")) for v in sorted(done, key=lambda v: str(v.get("created_at") or ""), reverse=True)]
+
+
+def script_of(video_id: str) -> str:
+    """Naskah yang dibacakan avatar di video itu, masih dengan tag nada dan jedanya. Kosong = HeyGen tidak menyimpannya."""
+    try:
+        d = _call("GET", f"/v3/videos/{video_id}/scenes", timeout=10)
+    except HeyGenError as e:
+        if e.temporary or e.status in (401, 403):
+            raise
+        return ""
+    return "\n".join(str(t.get("text") or "") for s in d.get("scenes") or [] for t in s.get("script") or [])
+
+
 def get_video(video_id: str) -> Lipsync:
     d = _call("GET", f"/v3/videos/{video_id}")
     return Lipsync(str(d.get("status")), d.get("video_url"), d.get("failure_message") or d.get("failure_code"))

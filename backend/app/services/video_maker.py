@@ -576,6 +576,7 @@ def repair(db: Session, user: User, vid: uuid.UUID) -> ExplainerVideo:
     except StorageError as e:
         raise _err(503, "storage_unavailable", "Suaranya belum bisa disimpan. Coba lagi.") from e
     x = V(id=new, parent_id=vid, status="draft", filename="", size_bytes=0, mime_type="", storage_backend="", points=points, created_by=user.id, **kept,
+          spoken={"from": "parent", **(p.spoken or {}), "proposal": None},
           gen={"state": "idle", "written": True, "repair": {"from": str(vid), "credit": credit},
                "track": {"id": tid, "state": "ready", "hash": "", "own": True, "voice": None, "voice_name": None, "at": _now().isoformat(), "done": 1, "total": 1,
                          "key": path, "seconds": round(seconds, 2), "error": None}})
