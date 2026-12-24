@@ -5669,7 +5669,7 @@
           "speed": "Fast, cheaper",
           "precision": "Precise, smoother",
           "avatar-6-turbo": "Avatar 6 Turbo, cheaper",
-          "avatar-6": "Avatar 6, smoother",
+          "avatar-6": "Avatar 6, same as your HeyGen videos",
           "avatar-v": "Avatar V"
         },
         "credits": "{n} credits",
@@ -5719,7 +5719,12 @@
           "calm": "Calm",
           "serious": "Serious",
           "surprised": "Surprised",
-          "slowly": "Slowly"
+          "slowly": "Slowly",
+          "curious": "Curious",
+          "nervous": "Nervous",
+          "confident": "Confident",
+          "frustrated": "Frustrated",
+          "as_if_sharing_a_secret": "Sharing a secret"
         },
         "hands": {
           "open_arms": "Open arms",
@@ -5727,7 +5732,8 @@
           "thumbs_up": "Thumbs up",
           "ok_sign": "OK sign",
           "fist_pump": "Fist pump",
-          "peace_sign": "Peace sign"
+          "peace_sign": "Peace sign",
+          "hand_on_heart": "Hand on heart"
         },
         "showTags": "Show tone and gesture tags",
         "tagHint": "Click inside the script, then choose a tone, gesture, or pause. Tags are not written on the board.",
@@ -5741,7 +5747,8 @@
           "excited": "Excited",
           "sincere": "Sincere",
           "casual": "Casual",
-          "custom": "Custom"
+          "custom": "Custom",
+          "mine": "Like my HeyGen videos"
         },
         "customPlaceholder": "Example: like a patient older sibling, a little playful at the start",
         "customNeed": "Describe the style first.",

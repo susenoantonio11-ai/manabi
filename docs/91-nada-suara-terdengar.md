@@ -1,5 +1,7 @@
 # Nada dan gaya benar-benar terdengar (docs/91)
 
+> Diganti docs/92 untuk ElevenLabs: `STRONG` dan stability 0,3 dihapus, tag pendek diulang sesudah koma seperti video HeyGen lama.
+
 Permintaan user 2026-12-24 00:16 WIB: setelah gaya dan gestur dipilih, suaranya harus lebih impresif, happy, dan sesuai gayanya.
 
 ## Penyebab suara tetap datar

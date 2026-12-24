@@ -7,27 +7,19 @@ Nada dibaca mesin suara HeyGen. Gestur menjadi arahan gerak untuk avatar HeyGen.
 untuk semua suara. Hanya tag di daftar ini yang dikenali, supaya tombol yang tidak berpengaruh tidak pernah ada."""
 import re
 
-TONES = ("warm", "happy", "excited", "calm", "serious", "surprised", "slowly")
-# Arahan untuk motion_prompt HeyGen
+TONES = ("warm", "happy", "excited", "calm", "serious", "surprised", "slowly", "curious", "nervous", "confident", "frustrated", "as if sharing a secret")
+# Arahan untuk motion_prompt HeyGen, kata-katanya sama dengan video HeyGen milik user (docs/92)
 GESTURES = {
-    "open arms": "opens both arms in welcome",
-    "point": "points with one hand toward the board",
-    "thumbs up": "gives a thumbs up",
-    "ok sign": "makes an OK sign with one hand",
-    "fist pump": "does a small encouraging fist pump",
-    "peace sign": "makes a peace sign",
+    "open arms": "extending the arms open in a welcoming gesture",
+    "hand on heart": "placing a hand on the heart to convey sincerity",
+    "point": "pointing with the index finger to direct attention",
+    "thumbs up": "giving a thumbs-up gesture",
+    "ok sign": "making an OK sign with thumb and index finger",
+    "fist pump": "performing a fist pump with a raised hand",
+    "peace sign": "making a peace sign with two fingers",
 }
-# Nada kuat (docs/91). ElevenLabs v4 membaca arahan bebas berbahasa Inggris, HeyGen Voice hanya daftar tetapnya dengan awalan "extremely"
-STRONG = {
-    "warm": "very warm, smiling voice",
-    "happy": "very happy, bright smiling voice",
-    "excited": "extremely excited, energetic and cheerful",
-    "calm": "calm, gentle and reassuring",
-    "serious": "serious, firm and confident",
-    "surprised": "genuinely amazed and surprised",
-    "slowly": "slowly, clearly emphasizing each word",
-}
-STRONG_HEYGEN = {t: f"extremely {t}" for t in ("warm", "happy", "excited", "surprised")}
+# Nada kuat di HeyGen Voice (docs/91): hanya awalan "extremely" yang dikenal mesinnya. ElevenLabs memakai `again`
+STRONG_HEYGEN = {t: f"extremely {t}" for t in ("warm", "happy", "excited", "surprised", "curious", "nervous", "confident", "frustrated")}
 PAUSE_MAX = 5.0
 _MARK = re.compile(rf"\s*\[(?:({'|'.join(TONES)})|({'|'.join(GESTURES)})|pause (\d(?:\.\d)?)s)\]\s*")
 _JA = re.compile(r"[\u3000-\u30ff\u3400-\u9fff\uff00-\uff60]")
@@ -77,6 +69,35 @@ def write(items: list[tuple[str, str]]) -> str:
 def direct(text: str, table: dict[str, str]) -> str:
     """Tag nada pendek di naskah menjadi arahan yang dikirim ke mesin suara."""
     return re.sub(rf"\[({'|'.join(TONES)})\]", lambda m: f"[{table.get(m[1], m[1])}]", text)
+
+
+def again(text: str) -> str:
+    """Nada diulang sesudah setiap koma di kalimat yang sama, seperti naskah video HeyGen milik user. Tanpa itu nadanya cepat memudar."""
+    out, tone = [], None
+    for bit in re.split(rf"(\[(?:{'|'.join(TONES)})\]|<[^>]*>|[.!?。！？]|, )", text):
+        if bit[:1] == "[":
+            tone = bit
+        elif bit and bit in ".!?。！？":
+            tone = None
+        out.append(f", {tone} " if bit == ", " and tone else bit)
+    return "".join(out)
+
+
+def anchors(rich: list[str]) -> list[tuple[str, str, int]]:
+    """[(gestur, kata yang sedang diucapkan, kemunculan ke berapa)] untuk arahan gerak."""
+    out, before = [], ""
+    for part in rich:
+        items = split(part)
+        for i, (kind, v) in enumerate(items):
+            if kind == "gesture" and (said := next((t for k, t in items[i + 1:] if k == "say"), None)):
+                words = re.split(r"[.,!?;:。、！？…\"“”]", said.lstrip(" \"“「"))[0].strip()
+                words = words[:14] if _JA.match(words[:1]) else " ".join(words.split()[:3])
+                if words:
+                    out.append((v, words, (before + said[:said.index(words) + len(words)]).lower().count(words.lower())))
+            elif kind == "say":
+                before += f"{v} "
+        before += "\n"
+    return out
 
 
 def respell(text: str, says: list[dict]) -> str:

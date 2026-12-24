@@ -32,8 +32,6 @@ VOICE_PRICE = 15 / 1_000_000
 ENGINES = ("heygen-voice-1", "starfish")
 # Dibaca dari 9 video HeyGen milik user, 2026-12-23 (docs/90). Jangan diubah: inilah yang membuat suaranya sama
 ELEVEN = {"engine_type": "elevenlabs", "model": "eleven_v4", "stability": 0.5}
-# Hanya untuk naskah bernada kuat: suara klonnya sama, tetapi mesinnya diberi ruang untuk memainkan nada (docs/91)
-ELEVEN_LIVELY = {**ELEVEN, "stability": 0.3}
 AUDIO_MAX = 40 * 1024 * 1024
 STALL, MIN_SPEED, RETRY = 15.0, 8 * 1024, 1.0  # detik tanpa kemajuan, byte per detik terendah, jeda sebelum menyambung ulang
 
@@ -170,7 +168,7 @@ def speak(voice: str, text: str, lang: str | None, engine: str) -> bytes:
         return dst.read_bytes()
 
 
-def speak_video(voice: str, text: str, idem: str, lively: bool = False) -> str:
+def speak_video(voice: str, text: str, idem: str) -> str:
     """Ucapan dengan mesin dan setelan yang sama dengan video HeyGen milik user (ELEVEN). API suara HeyGen tidak menyediakan mesin ini,
     jadi yang dibuat adalah video satu gambar polos tanpa avatar, lalu diambil suaranya."""
     global _plain
@@ -179,7 +177,7 @@ def speak_video(voice: str, text: str, idem: str, lively: bool = False) -> str:
         return _call("POST", "/v3/videos", idem=idem, timeout=60, json={
             "type": "studio", "title": "Suara MANABI", "resolution": "720p", "aspect_ratio": "16:9",
             "scenes": [{"type": "image", "source": {"type": "asset_id", "asset_id": image}, "script": text, "voice_id": voice,
-                        "voice_settings": {"speed": 1, "engine_settings": ELEVEN_LIVELY if lively else ELEVEN}}]})["video_id"]
+                        "voice_settings": {"speed": 1, "engine_settings": ELEVEN}}]})["video_id"]
     except HeyGenError as e:
         if not e.temporary:  # mungkin gambarnya sudah tidak ada di HeyGen, jadi percobaan berikutnya mengunggah lagi
             _plain = None

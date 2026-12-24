@@ -46,7 +46,7 @@ class ScriptIn(BaseModel):
     says: list[Say] | None = Field(default=None, max_length=60, description="Kosong = daftar cara baca tidak diubah")
 
 
-Style = Literal["none", "auto", "friendly", "confident", "excited", "sincere", "casual", "custom"]
+Style = Literal["none", "mine", "auto", "friendly", "confident", "excited", "sincere", "casual", "custom"]
 
 
 class StyleIn(BaseModel):

@@ -114,7 +114,7 @@ export function VideoMaker({ x, changed, blocked, busy, choice, onChoice, chars,
   }, [motion]);
   const avatar = avatars?.items.find((a) => a.id === choice.avatar) ?? avatars?.items[0];
   const modes = motion === "base" ? MODES : (avatar?.modes ?? []);
-  const mode = motion === "base" ? choice.mode : choice.avatarMode && modes.includes(choice.avatarMode) ? choice.avatarMode : modes[0];
+  const mode = motion === "base" ? choice.mode : choice.avatarMode && modes.includes(choice.avatarMode) ? choice.avatarMode : (modes.find((m) => m === "avatar-6") ?? modes[0]);
   const priceKey = ready && mode ? `${ready}-${mode}` : null;
   const [price, setPrice] = useState<{ key: string; data?: VideoPrice; error?: string } | null>(null);
   useEffect(() => {

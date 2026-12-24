@@ -83,6 +83,7 @@ for (const [size, viewport] of [["1440", { width: 1440, height: 900 }], ["390", 
   await at("sct-word-0").fill("文法");
   await at("sct-say-0").fill("ぶんぽう");
   // Gaya: AI hanya menambah tag
+  ok(await at("sct-style-mine").getAttribute("aria-pressed") === "true", `${size}: gaya awal meniru video HeyGen lama`);
   await at("sct-style-custom").click();
   ok(await at("sct-apply").isDisabled(), `${size}: gaya sendiri harus ditulis dulu`);
   await at("sct-style-friendly").click();
@@ -123,6 +124,8 @@ for (const [size, viewport] of [["1440", { width: 1440, height: 900 }], ["390", 
   ok((await at("exm-audio").getAttribute("src")).length > 5, `${size}: rekaman tersimpan dan bisa didengarkan`);
   await at("exm-motion-avatar").click();
   await at("exm-avatar").nth(1).locator("input").check();
+  ok(await at("exm-mode-avatar-6").isChecked(), `${size}: Avatar 6 terpilih, sama dengan video HeyGen lama`);
+  await at("exm-mode-avatar-6-turbo").check();
   await page.waitForFunction(() => document.querySelector("[data-testid=exm-make]")?.textContent.includes("$3.00"));
   await at("exm-mode-avatar-6").check();
   await page.waitForFunction(() => document.querySelector("[data-testid=exm-make]")?.textContent.includes("$6.00"));

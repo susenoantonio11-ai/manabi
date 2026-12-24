@@ -3,13 +3,13 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-SCRIPT_STYLE_VERSION = "script-style-v2"
+SCRIPT_STYLE_VERSION = "script-style-v3"
 
 
 class StyleLine(BaseModel):
     n: int = Field(description="Nomor kalimat")
-    tone: Literal["warm", "happy", "excited", "calm", "serious", "surprised", "slowly"] | None = None
-    gesture: Literal["open arms", "point", "thumbs up", "ok sign", "fist pump", "peace sign"] | None = None
+    tone: Literal["warm", "happy", "excited", "calm", "serious", "surprised", "slowly", "curious", "nervous", "confident", "frustrated", "as if sharing a secret"] | None = None
+    gesture: Literal["open arms", "hand on heart", "point", "thumbs up", "ok sign", "fist pump", "peace sign"] | None = None
     pause: bool = Field(default=False, description="Jeda setengah detik sesudah kalimat ini")
 
 
@@ -18,6 +18,12 @@ class ScriptStyle(BaseModel):
 
 
 STYLES = {
+    # Pola tag dari 8 video HeyGen milik user (docs/92)
+    "mine": """Tiru cara Sensei di video HeyGen miliknya, guru yang hidup dan bercerita. Sapaan happy lalu excited. Cerita pembuka memakai
+nada tokohnya: surprised, nervous, frustrated, atau as if sharing a secret. Penjelasan memakai warm dan calm bergantian. Perubahan bentuk kata
+dan rumus memakai slowly. Kalimat Jepang kunci dan peringatan memakai serious. Pertanyaan tebakan memakai curious atau warm, jawabannya excited
+atau happy. Arti kalimat memakai warm. Ajakan mencoba memakai excited. Penutup memakai warm lalu happy. serious paling banyak satu dari enam
+kalimat, dan nada yang sama tidak lebih dari tiga kalimat berurutan""",
     "auto": "Pilih nada yang paling cocok dengan isi tiap kalimat, seperti guru yang hidup dan jelas",
     "friendly": "Ramah dan hangat, dominan warm dan happy",
     "confident": "Yakin dan mantap, dominan serious dan calm, sesekali warm",
@@ -35,11 +41,11 @@ Jeda: true hanya setelah pertanyaan kepada siswa, setelah contoh kalimat yang pe
 slowly dipakai untuk rumus atau kalimat yang perlu disimak. Kalimat tanpa tag tidak perlu ditulis."""
 TONE = {
     "subtle": "secukupnya, hanya saat suasana kalimat berganti. Kira-kira satu dari tiga kalimat.",
-    "strong": "terasa jelas, hampir setiap kalimat diberi nada dan perubahannya kuat. calm dan slowly paling banyak satu dari enam kalimat, kecuali gayanya memang tenang.",
+    "strong": "terasa jelas, hampir setiap kalimat diberi nada dan perubahannya kuat. Setiap kalimat diberi nada. serious paling banyak satu dari enam kalimat, kecuali gayanya memang serius.",
 }
 GESTURE = {
-    "subtle": "paling banyak satu dari lima kalimat, hanya yang sesuai arti: open arms untuk menyambut, point saat menunjuk papan, thumbs up atau ok sign untuk memuji, peace sign untuk berpisah.",
-    "strong": "kira-kira satu dari tiga kalimat, sesuai arti: open arms untuk menyambut atau merentang, point saat menunjuk papan, thumbs up atau ok sign untuk memuji, fist pump untuk menyemangati, peace sign untuk berpisah.",
+    "subtle": "2 sampai 4 gestur untuk seluruh naskah, hanya yang sesuai arti: open arms untuk menyambut, point saat menunjuk papan, thumbs up atau ok sign untuk memuji, peace sign untuk berpisah.",
+    "strong": "6 sampai 9 gestur untuk seluruh naskah, tersebar dari awal sampai akhir, beragam, tidak di dua kalimat berurutan, sesuai arti: hand on heart untuk hal yang tulus atau tentang diri sendiri, open arms untuk menyambut atau merentang, point saat menunjuk papan, thumbs up atau ok sign untuk memuji, fist pump untuk menyemangati, peace sign untuk berpisah.",
     "none": "jangan dipakai sama sekali.",
 }
 

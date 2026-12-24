@@ -478,7 +478,7 @@ def test_avatar_moves_by_direction(ready, fake, worker):  # noqa: F811
     assert r.status_code == 202 and r.json()["maker"]["state"] == "submit" and r.json()["maker"]["avatar"]["name"] == "Sensei jas biru" and len(worker) == sent
     video_maker.run(uuid.UUID(x["id"]))
     job, = fake.jobs.values()
-    assert "gives a thumbs up" in job["body"]["motion_prompt"] and job["body"]["engine"] == {"type": "heygen-avatar-6-turbo", "motion_expressiveness": "less"}
+    assert "giving a thumbs-up gesture when you say" in job["body"]["motion_prompt"] and job["body"]["engine"] == {"type": "heygen-avatar-6-turbo"}
     y = client.get(f"{ADMIN}/{x['id']}").json()
     assert y["maker"]["state"] == "done" and len(worker) == sent + 1  # lanjut ke latar dan papan seperti biasa
 
@@ -630,15 +630,45 @@ def test_strong_style_is_heard(ready, fake, monkeypatch):
     fake.same.clear()
     _cloned(client, x, same)
     assert set(fake.stability) == {0.5} and any(re.search(r"\[[a-z]+\]", t) for t in fake.same)
-    # Gaya kuat: arahan lengkap dan mesin diberi ruang, kalimat tetap sama
-    z = client.post(f"{url}/style", json={"style": "auto", "intensity": "strong"}).json()
-    assert z["maker"]["track"] is None and z["maker"]["stale"] is True and "very" not in json.dumps(z["script"])
-    fake.same.clear()
-    fake.stability.clear()
+    # Gaya kuat: tag diulang di setiap anak kalimat, mesin dan setelannya tetap sama dengan video HeyGen lama
+    z = client.post(f"{url}/style", json={"style": "mine", "intensity": "strong"}).json()
+    assert z["maker"]["style"]["style"] == "mine"
     client.post(f"{url}/sample", json={"voice": same})
     s = client.get(url).json()["maker"]["sample"]
-    assert s["state"] == "ready" and s["old"] is False and fake.stability == [0.3] and any(v in fake.same[0] for v in script_marks.STRONG.values())
-    assert _cloned(client, x, same)["maker"]["stale"] is False and set(fake.stability) == {0.3} and len(fake.same) == len(set(fake.same))
+    assert s["state"] == "ready" and s["old"] is False and any("こんにちは" in t and "[" in t and "一つ目" not in t for t in fake.same)
+    assert _cloned(client, x, same)["maker"]["stale"] is False and set(fake.stability) == {0.5} and len(fake.same) == len(set(fake.same))
+
+
+def test_script_is_read_like_the_old_videos(ready, fake, monkeypatch):
+    """Beberapa bagian dibacakan sekaligus, dengan tag pendek dan jeda di dalam naskah, tanpa tag gestur (docs/92)."""
+    client, db, key, *_ = ready
+    monkeypatch.setattr(clone_voice, "POLL", 0)
+    x = _save(client, _script(client, key), "[surprised] [point] Eh, awas! [pause 0.5s] [warm] [happy] Kamu, coba jawab. Siap?")
+    _cloned(client, x, f"{VOICE}#eleven")
+    body = next(t for t in fake.same if "awas" in t)
+    assert '[surprised] Eh, [surprised] awas! <break time="0.5s"/> [warm] [happy] Kamu, [happy] coba jawab. Siap?' in body
+    assert "point" not in body and "\n\n" in body and len(fake.same) == 2
+    long = " ".join(f"[calm] Kalimat nomor {i}, bagian ini. [pause 0.5s]" for i in range(90))
+    _save(client, x, long)
+    row = db.get(ExplainerVideo, uuid.UUID(x["id"]))
+    db.refresh(row)
+    got = video_maker._whole(row)
+    assert len(got) > 4 and all(len(t) <= video_maker.WHOLE + 5 for t in got) and "".join(got).count('<break time="0.5s"/>') == 90
+
+
+def test_gestures_are_tied_to_words(ready):
+    """Arahan gerak memakai susunan yang sama dengan video HeyGen milik user."""
+    client, db, key, *_ = ready
+    x = _save(client, _script(client, key), "[point] Lihat papan, ya. Kamu bisa. [thumbs up] Kamu bisa! [hand on heart] 触らないでください。")
+    row = db.get(ExplainerVideo, uuid.UUID(x["id"]))
+    db.refresh(row)
+    text, calm = video_maker.motion(row)
+    assert text.startswith("Do each of these gestures exactly once") and not calm
+    assert "attention when you say 'Lihat papan'; giving a thumbs-up gesture the second time you say 'Kamu bisa'; placing a hand on the heart to convey sincerity when you say '触らないでください'." in text
+    _save(client, x, " ".join(f"[point] Kata {i} yang panjang sekali." for i in range(40)))
+    db.refresh(row)
+    text, _ = video_maker.motion(row)
+    assert text.count("when you say") == 9 and len(text) <= heygen.MOTION_MAX and "'Kata 0 yang'" in text and "'Kata 39 yang'" in text
 
 
 def test_plain_image_is_uploaded_once_and_replaced(ready, fake, monkeypatch):
