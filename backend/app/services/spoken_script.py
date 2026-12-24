@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 
 from app.models import ExplainerVideo, User
 from app.schemas.explainer_video import SpokenOut
-from app.services import audit, heygen, video_board
+from app.services import audit, furigana, heygen, video_board
 from app.services.explainer_service import _clean, _err
 
 log = logging.getLogger("app.spoken_script")
@@ -29,7 +29,9 @@ TRIES = 4
 SURE = 0.75                    # bagian naskah yang harus terdengar bila judul videonya tidak sama
 EXACT = 0.8                    # naskah tempelan yang terdengar sebanyak ini dianggap naskah yang dibacakan
 _LATIN = re.compile(r"[A-Za-zÀ-ɏ]{2,}")
-_TAG = re.compile(r"<[^<>]*>|\[[^\[\]]{1,60}\]")
+_TAG = re.compile(r"<[^<>]*>|\[[^\[\]]{1,400}\]")   # tag gestur bisa berupa kalimat panjang
+_RUBY = re.compile(r"([一-鿿々]+)([ぁ-ゖ]+)")
+_GREET = re.compile(r"\bmin+a[ -]?san\b", re.I)
 _FILE = re.compile(r"\.(?:mp4|mov|webm)$|[_ ]\d{3,4}p(?=\W|$)|\(\d+\)|\(dibuat di MANABI\)", re.I)
 
 
@@ -46,10 +48,29 @@ def lang_of(text: str, lang: str) -> str:
     return f"{lang}+ja" if _LATIN.search(text) and lang != "ja" else "ja"
 
 
+def _plain(text: str) -> str:
+    """今日きょうの授業じゅぎょう = teks yang disalin bersama furigananya. Bacaannya dibuang, karena yang tertulis ganda bukan kalimatnya."""
+    def one(m: re.Match) -> str:
+        def read(t: str) -> str:
+            return furigana.kata_to_hira(furigana.reading_text(furigana.tokens(t)))
+        kanji, kana = m.groups()
+        alone = len(read(kanji)) if len(kanji) == 1 and kana.startswith(read(kanji)) else 0  # 次つぎの = 次の, bukan 次ぎの
+        for n in sorted(range(1, len(kana) + 1), key=lambda n: (n != alone, n)):
+            if read(kanji + kana[n:]) == kana:
+                hits.append(n)
+                return kanji + kana[n:]
+        return m.group()
+
+    hits: list[int] = []
+    out = _RUBY.sub(one, text)
+    return out if len(hits) > 1 else text  # satu kebetulan saja belum berarti furigana
+
+
 def split(raw: str) -> list[str]:
-    """Naskah HeyGen atau tempelan menjadi kalimat tanpa tag nada, jeda, dan gestur."""
+    """Naskah HeyGen atau tempelan menjadi kalimat tanpa tag nada, jeda, gestur, dan furigana."""
     out = []
-    for row in _TAG.sub(" ", raw).replace("\\n", "\n").splitlines():
+    raw = _GREET.sub("皆さん", re.sub(r"([。！？!?])\1+", r"\1", _TAG.sub(" ", raw)))
+    for row in _plain(raw).replace("\\n", "\n").splitlines():
         row = re.sub(r"\s+", " ", _clean(row))
         row = re.sub(r"\s+(?=[,.!?、。！？])", "", row)
         row = re.sub(r"(?<=[ぁ-ゖァ-ー一-鿿、。！？])\s(?=[ぁ-ゖァ-ー一-鿿])", "", row)
@@ -87,7 +108,10 @@ def fit(x: ExplainerVideo, lines: list[str], exact: bool) -> list[dict] | None:
     said = {video_board.norm(f["text"]) for f in x.fixes if f.get("action") == "voice"}
     own = [{"start": c["start"], "end": c["end"], "text": c["text"]} for c in x.captions if not c.get("note") and video_board.norm(c["text"]) in said]
     if own:
-        rows = sorted([r for r in rows if not any(o["start"] - 0.05 <= (r["start"] + r["end"]) / 2 < o["end"] for o in own)] + own, key=lambda r: r["start"])
+        def gone(r: dict) -> bool:
+            return any(o["start"] - 0.05 <= (r["start"] + r["end"]) / 2 < o["end"] or
+                       abs(o["start"] - r["start"]) < 5 and video_board.same(video_board.norm(o["text"]), video_board.norm(r["text"])) >= 0.7 for o in own)
+        rows = sorted([r for r in rows if not gone(r)] + own, key=lambda r: r["start"])
     return rows
 
 

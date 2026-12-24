@@ -192,9 +192,34 @@ def test_edits_made_while_ai_writes_are_kept(client, db, s3, worker, ai):  # noq
     def edit():
         x = db.get(ExplainerVideo, uuid.UUID(vid))
         x.captions = [{**c, "text": c["text"] + "（編集）"} if i == 0 else c for i, c in enumerate(x.captions)]
+        x.points = "admin"
         db.commit()
     ai.during = edit
     client.post(f"{ADMIN}/{vid}/assistant", json={})
     x = _get(client, vid)
     assert x["captions"][0]["text"].endswith("（編集）") and not any(c.get("ai") for c in x["captions"])
     assert sorted(_board(x["assistant"]["proposal"]["captions"])) == sorted(WRITTEN)
+
+
+def test_corrected_speech_while_ai_writes_does_not_block_approval(client, db, s3, worker, ai):  # noqa: F811
+    """Teks ucapan yang dibetulkan sistem selagi AI menulis bukan suntingan admin: papannya langsung terpasang (laporan user 24 Des 2026)."""
+    _, vid = _new(client, db, worker, assistant=False)
+    assert _process(client, worker[0]).status_code == 200
+
+    def corrected():
+        x = db.get(ExplainerVideo, uuid.UUID(vid))
+        x.captions, x.points = [{**c, "text": c["text"] + " "} if i == 0 else c for i, c in enumerate(x.captions)], "done"
+        db.commit()
+    ai.during = corrected
+    client.post(f"{ADMIN}/{vid}/assistant", json={})
+    x = _get(client, vid)
+    assert x["assistant"]["proposal"] is None and sorted(_board(x["captions"])) == sorted(WRITTEN)
+
+    # Usulan lama yang terlanjur menggantung dipasang sendiri begitu daftar video dibuka
+    v = db.get(ExplainerVideo, uuid.UUID(vid))
+    v.board_ai = {**v.board_ai, "proposal": {"scenes": v.scenes, "captions": v.captions}}
+    v.captions = [c for c in v.captions if not c.get("note")]
+    db.commit()
+    assert client.get(ADMIN).status_code == 200
+    x = _get(client, vid)
+    assert x["assistant"]["proposal"] is None and sorted(_board(x["captions"])) == sorted(WRITTEN)

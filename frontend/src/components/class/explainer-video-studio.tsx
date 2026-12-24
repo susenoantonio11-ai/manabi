@@ -151,8 +151,10 @@ export function ExplainerVideoStudio({ items, onItems, ensure, picker, onMateria
     try {
       const n = await job();
       setNotice(n && { ...n, near });
+      return true;
     } catch (e) {
       setNotice({ tone: "error", text: msg(e, tx("failed")), near });
+      return false;
     } finally {
       setBusy(null);
     }
@@ -890,7 +892,8 @@ function VideoReview({
   onBoardSync: () => void;
   onBoardRemove: () => void;
   onAct: (what: "approve" | "reject" | "retry") => void;
-  onSave: (scenes: VideoScene[], captions: VideoCaption[], publish: boolean) => void;
+  /** true = tersimpan. */
+  onSave: (scenes: VideoScene[], captions: VideoCaption[], publish: boolean) => Promise<boolean>;
   onFix: (fixes: VideoFix[]) => void;
   onRepair: () => void;
   onClosing: () => void;
@@ -1069,15 +1072,20 @@ function VideoReview({
           </BoardEditor>
         )}
         <div className="exs-actions">
-          <button type="button" className="dk-btn" onClick={() => onAct("approve")} disabled={!!busy || dirty || errors.length > 0 || x.status === "approved"} data-testid="exv-approve">
+          <button type="button" className="dk-btn" onClick={() => (dirty ? void onSave(sorted(), captions, true) : onAct("approve"))} disabled={!!busy || (!dirty && errors.length > 0) || x.status === "approved"} data-testid="exv-approve">
             <CheckCircle2 className="size-4" aria-hidden /> {x.status === "approved" ? tx("isLive") : tx("approve")}
           </button>
           <button type="button" className="mam-btn" onClick={() => onAct("reject")} disabled={!!busy || x.status === "rejected"} data-testid="exv-reject">
             <XCircle className="size-4" aria-hidden /> {x.status === "approved" ? tx("unpublish") : tx("reject")}
           </button>
           {del}
-          {x.download && <VideoDownload id={x.id} vx={vx} video={x.download_board ? x : undefined} dirty={dirty} />}
+          {x.download && <VideoDownload id={x.id} vx={vx} video={x.download_board ? x : undefined} dirty={dirty} live={x.status === "approved"} onSave={() => onSave(sorted(), captions, false)} />}
         </div>
+        {x.status !== "approved" && (dirty || errors.length > 0) && (
+          <p className="mam-hint is-warn" role="status" data-testid="exv-approve-why">
+            <AlertTriangle className="inline size-4" aria-hidden /> {vx(dirty ? "approveSaves" : "approveBlocked")}
+          </p>
+        )}
       </section>
 
       <SpokenCard

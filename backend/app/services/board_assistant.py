@@ -90,6 +90,17 @@ def outdated(db: Session, user: User) -> list[uuid.UUID]:
     return out
 
 
+def land(db: Session) -> None:
+    """Video yang belum tayang dan belum pernah disimpan admin tidak perlu usulan: papannya langsung dipasang, supaya tombol setujui
+    dan unduh tidak menunggu simpan yang tidak pernah diminta."""
+    V = ExplainerVideo
+    for x in db.scalars(select(V).where(V.status.in_(("review", "rejected")), V.board_ai["proposal"]["captions"].astext.is_not(None), V.board_material.is_(None),
+                                        func.coalesce(V.points, "") != "admin").with_for_update(skip_locked=True)).all():
+        x.scenes, x.captions, x.points = x.board_ai["proposal"]["scenes"], x.board_ai["proposal"]["captions"], "done"
+        _set(x, proposal=None)
+    db.commit()
+
+
 def again(x: ExplainerVideo) -> None:
     """Video diproses ulang: papannya ditulis lagi dari ucapan yang baru."""
     if x.board_ai:
@@ -304,7 +315,8 @@ def later(vid: uuid.UUID) -> None:
             x.source = {**x.source, "board_format": FORMAT}
             # Papan yang tayang, yang disimpan admin, atau yang disusun dari berkas guru tidak diganti sendiri
             keep = x.board_ai.get("auto") and (x.points == "admin" or x.board_material)
-            if x.status == "approved" or x.captions != captions or keep:
+            # Teks ucapan yang dibetulkan (docs/104) atau poin yang dipilih otomatis selagi AI menulis bukan suntingan admin
+            if x.status == "approved" or (x.captions != captions and x.points == "admin") or keep:
                 _set(x, proposal={"scenes": x.scenes, "captions": new})
             else:
                 x.captions, x.points = new, "done"

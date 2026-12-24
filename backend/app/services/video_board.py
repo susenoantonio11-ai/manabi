@@ -156,6 +156,9 @@ def from_script(script: list[dict], segments: list[dict], lang: str, exact: bool
         rows.append([i, text, n, start])
     if exact or fill:
         _fill(rows, free, [s["end"] for s in segments], exact)
+    if fill:  # di antara dua kalimat naskah tidak ada ucapan lain, jadi sisanya salah dengar. Sesudah kalimat terakhir bisa ada tambahan
+        last = max(r[3] for r in rows if r[3] is not None)
+        free = [s for s in free if s["start"] > last]
     scenes, captions, done = [], [], set()
     for i, text, _, start in rows:
         if start is None or (captions and start < captions[-1]["start"]):

@@ -130,3 +130,19 @@ def test_replaced_voice_line_is_kept():
                         captions=[{"start": 49.4, "end": 50.5, "text": "Ayo jawab sekarang!"}])
     got = [r["text"] for r in spoken_script.fit(x, SAID, False)]
     assert "Ayo jawab sekarang!" in got and "Coba jawab!" not in got and "Pakai bentuk た, lalu tambah ばかり." in got
+
+
+def test_script_copied_with_furigana_and_long_gesture_tags():
+    """Naskah nyata ～てもいいですか di HeyGen (24 Des 2026)."""
+    raw = "[ ekspresi senyum ramah dengan dua tangan maju ke depan lalu perlahan diturunkan kembali ]まなび先生です。\nminnasan。。。\nminnasan、今日きょうの授業じゅぎょうはここまでです。最後さいごまでよく頑張がんばりましたね。また次つぎの授業じゅぎょうで会あいましょう!!!!"
+    assert spoken_script.split(raw) == ["まなび先生です。", "皆さん。", "皆さん、今日の授業はここまでです。", "最後までよく頑張りましたね。", "また次の授業で会いましょう!"]
+    for plain in ("使う jadi 使って, 休む jadi 休んで.", "この文型は物事の本質や本当の原因を強調するフォーマルな表現で、書き言葉でよく使われます。", *SAID):
+        assert spoken_script._plain(plain) == plain
+
+
+def test_repaired_video_drops_misheard_leftovers_and_old_closing():
+    heard = [*SEGMENTS[:-1], {"start": 53.0, "end": 53.6, "text": "Terima kasih sudah menonton."}, SEGMENTS[-1], {"start": 60.0, "end": 63.0, "text": "皆さん、今日の授業はここまでです。"}]
+    heard.sort(key=lambda s: s["start"])
+    x = SimpleNamespace(heard=heard, lang="id", fixes=[{"action": "voice", "text": "皆さん、今日の授業はここまでです。"}], captions=[{"start": 60.0, "end": 63.0, "text": "皆さん、今日の授業はここまでです。"}])
+    got = [r["text"] for r in spoken_script.fit(x, [*SAID, "今日の授業は、ここまでです。"], False)]
+    assert got[-2:] == ["Sebelum kata benda, tambah の.", "皆さん、今日の授業はここまでです。"] and "Terima kasih sudah menonton." not in got
