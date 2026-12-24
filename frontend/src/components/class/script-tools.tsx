@@ -7,13 +7,15 @@
 import { useLayoutEffect, useRef } from "react";
 import { Hand, Loader2, Mic2, Pause, Plus, Sparkles, Trash2 } from "lucide-react";
 import { STYLES, type SayAs, type ScriptStyle } from "@/lib/explainer-videos";
-import { HAND_TAGS, PAUSES, TONES, insertMark, markSegments, plainText } from "@/lib/script-marks";
+import { HAND_TAGS, PAUSES, TONES, fromHeyGen, insertMark, markSegments, plainText } from "@/lib/script-marks";
 
 type Tx = (key: string, vars?: Record<string, string | number>) => string;
 const squash = (s: string) => plainText(s).replace(/\s+/g, "");
 
 /** Satu bagian naskah. Tag diberi latar warna lewat lapisan di belakang kotak isian, jadi tetap bisa diketik biasa. */
-export function ScriptText({ value, locked, lang, label, testId, showTags, active, onFocus, onChange, mx }: {
+export function ScriptText({ value, locked, lang, label, testId, showTags, active, onFocus, onChange, mx, sheet = false }: {
+  /** Seluruh naskah di satu lembar. Tag bisa ditempel langsung dari HeyGen. */
+  sheet?: boolean;
   value: string;
   /** Salam tetap: hanya tag yang boleh berubah. */
   locked: boolean;
@@ -35,7 +37,7 @@ export function ScriptText({ value, locked, lang, label, testId, showTags, activ
     ref.current?.setSelectionRange(caret.current, caret.current);
     caret.current = null;
   }, [value]);
-  const shown = showTags ? value : plainText(value);
+  const shown = showTags ? value : sheet ? value.split("\n").map(plainText).join("\n") : plainText(value);
   const add = (mark: string) => {
     const el = ref.current;
     if (!el) return;
@@ -50,14 +52,24 @@ export function ScriptText({ value, locked, lang, label, testId, showTags, activ
   );
   return (
     <>
-      <div className="sct-box">
+      <div className={`sct-box${sheet ? " is-sheet" : ""}`}>
         <div className="sct-back" aria-hidden>
           {markSegments(shown).map((s, i) => (s.kind === "say" ? <span key={i}>{s.text}</span> : <mark key={i} className={`is-${s.kind}`}>{s.text}</mark>))}
           {"\u200b"}
         </div>
         <textarea
           ref={ref}
-          maxLength={5000}
+          maxLength={sheet ? 12000 : 5000}
+          placeholder={sheet ? mx("sheetPlaceholder") : undefined}
+          onPaste={(e) => {
+            const text = e.clipboardData.getData("text/plain");
+            const clean = fromHeyGen(text);
+            if (!sheet || clean === text) return;
+            e.preventDefault();
+            const { selectionStart: a, selectionEnd: b } = e.currentTarget;
+            caret.current = a + clean.length;
+            onChange(value.slice(0, a) + clean + value.slice(b));
+          }}
           lang={lang}
           value={shown}
           readOnly={!showTags}
@@ -67,7 +79,7 @@ export function ScriptText({ value, locked, lang, label, testId, showTags, activ
           data-testid={testId}
         />
       </div>
-      {active && showTags && (
+      {(active || sheet) && showTags && (
         <div className="sct-tools" data-testid="sct-tools">
           <div role="group" aria-label={mx("tone")}>
             <span><Mic2 className="size-3.5" aria-hidden /> {mx("tone")}</span>

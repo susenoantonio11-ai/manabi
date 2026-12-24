@@ -121,8 +121,9 @@ def save_script(db: Session, user: User, vid: uuid.UUID, body: ScriptIn) -> Expl
     x = get(db, vid)
     if x.status != "draft":
         raise _err(409, "not_editable", "Naskah ini sudah menjadi video. Ubah teksnya di urutan papan.")
-    x.script = [_part(p.model_dump(), p.text) for p in body.parts]
-    x.gen = {**(x.gen or {"state": "idle"}), "written": True, **({} if body.says is None else {"says": [{"word": _clean(s.word), "say": _clean(s.say)} for s in body.says]})}
+    # Satu lembar dibacakan persis seperti yang ditulis, jadi tidak ada bagian yang diganti salam tetap
+    x.script = [_part({**p.model_dump(), **({"kind": "points", "ref": None, "focus_option": None, "order": []} if body.sheet else {})}, p.text) for p in body.parts]
+    x.gen = {**(x.gen or {"state": "idle"}), "written": True, "sheet": body.sheet, **({} if body.says is None else {"says": [{"word": _clean(s.word), "say": _clean(s.say)} for s in body.says]})}
     audit.record(db, "explainer_video.script", user.id, "explainer_video", str(x.id))
     return x
 

@@ -50,6 +50,9 @@ MIN_BASE = 5.0                     # detik gerak terpendek yang masih enak dilih
 PART_GAP, LEAD = 0.55, 0.35
 SENTENCE_GAP = 0.25                # jeda antar potongan suara klon
 CHUNK = 350                        # huruf per potongan suara
+LIMIT = 80                         # detik, batas naskah AI termasuk salam dan jeda (user 2026-12-24, docs/94)
+PAUSES = 6                         # jeda setengah detik terbanyak yang dipasang gaya
+OPEN = 160                         # huruf terbanyak di kiriman pertama, karena itulah contoh suaranya
 WHOLE = 1000                       # huruf per kiriman ElevenLabs: beberapa bagian sekaligus, supaya nadanya menyambung (docs/92)
 
 
@@ -113,8 +116,15 @@ def write(db: Session, user: User, vid: uuid.UUID, body: WriteIn) -> ExplainerVi
     if not file:  # materi yang baru berupa judul dilengkapi AI dulu
         s, kept = lesson_fill.complete(db, user, key, s, body.request)
         db.commit()
-    res, _ = _call(db, user, system=video_script.system(lang, body.seconds), content=video_script.prompt(material_text(s), file, body.request.strip()),
-                   schema=video_script.VideoScript, prompt_version=video_script.VIDEO_SCRIPT_VERSION, purpose="video_script")
+    # Salam tetap dan jeda ikut dihitung, supaya seluruh videonya tidak melewati batas
+    room = max(20, min(body.seconds, LIMIT) - sum(speech.seconds(fixed(k)["say"]["ja"], "ja") for k in ("opening", "closing")) - PAUSES * 0.5)
+    ask, long = video_script.prompt(material_text(s), file, body.request.strip()), 0.0
+    for again in (False, True):
+        res, _ = _call(db, user, system=video_script.system(lang, int(room)), content=ask + (video_script.shorter(long, room) if again else ""),
+                       schema=video_script.VideoScript, prompt_version=video_script.VIDEO_SCRIPT_VERSION, purpose="video_script")
+        long = sum(speech.seconds(p.text, lang) for p in res.parts)
+        if long <= room:
+            break
     parts = []
     for p in res.parts:
         pool = {"question": s["questions"], "answer": s["questions"], "example": s["examples"]}.get(p.kind)
@@ -123,6 +133,7 @@ def write(db: Session, user: User, vid: uuid.UUID, body: WriteIn) -> ExplainerVi
         ref = p.ref if pool is not None and p.ref and p.ref <= max(len(pool), 9) else None
         if text := _clean(p.text)[:3000]:
             parts.append({"kind": p.kind, "ref": ref, "focus_option": s["questions"][ref - 1]["answer"] if p.kind == "answer" else None, "order": [], "text": text})
+    parts = _fit(parts, lang, room)
     if not parts:
         raise _err(502, "ai_empty", "AI tidak menghasilkan naskah. Coba lagi.")
     x = _draft(db, vid)
@@ -134,9 +145,27 @@ def write(db: Session, user: User, vid: uuid.UUID, body: WriteIn) -> ExplainerVi
     if s.get("ai_written"):
         x.source, x.source_hash = s, _hash(kept)
     x.script = [greet("opening"), *parts, greet("closing")]
-    _set(x, written=True, error=None, style=None)  # naskah baru belum bertag, jadi gaya lama tidak lagi terpasang
+    _set(x, written=True, error=None, style=None, sheet=False)  # naskah baru belum bertag, jadi gaya lama tidak lagi terpasang
     audit.record(db, "explainer_video.script_ai", user.id, "explainer_video", str(x.id))
     return x
+
+
+def _fit(parts: list[dict], lang: str, room: float) -> list[dict]:
+    """Naskah AI yang masih terlalu panjang diringkas tanpa memotong kalimat: bagian yang paling bisa ditinggalkan dilepas dulu."""
+    def over() -> bool:
+        return sum(speech.seconds(p["text"], lang) for p in parts) > room
+    parts = list(parts)
+    for kinds in (("points",), ("compare",), ("question", "answer"), ("example",)):
+        for ref in reversed(list(dict.fromkeys(p["ref"] for p in parts if p["kind"] in kinds))):  # soal dilepas bersama jawabannya
+            if over() and (kinds != ("example",) or sum(p["kind"] == "example" for p in parts) > 1):  # satu contoh selalu disisakan
+                parts = [p for p in parts if p["kind"] not in kinds or p["ref"] != ref]
+    while over():
+        p = max(parts, key=lambda p: len(video_board.sentences(p["text"])))
+        lines = video_board.sentences(p["text"])
+        if len(lines) < 2:
+            break
+        p["text"] = _clean(" ".join(lines[:-1]))
+    return parts
 
 
 def script(x: ExplainerVideo) -> list[dict]:
@@ -191,7 +220,7 @@ def style(db: Session, user: User, vid: uuid.UUID, body: StyleIn) -> ExplainerVi
         if x.script != before:
             raise _err(409, "script_changed", "Naskahnya diubah saat AI bekerja, jadi hasilnya tidak dipakai. Coba lagi.")
     paused = any(kind == "pause" for row in rows for kind, _ in row)  # jeda yang sudah diatur tidak ditambah lagi
-    n, parts, last = 0, [], None
+    n, parts, last, pauses = 0, [], None, 0
     for p, row in zip(script(x), rows, strict=True):
         items: list[tuple[str, str]] = []
         for kind, v in row:
@@ -205,7 +234,8 @@ def style(db: Session, user: User, vid: uuid.UUID, body: StyleIn) -> ExplainerVi
             if m and m.gesture and body.gestures:
                 items.append(("gesture", m.gesture))
             items.append(("say", v))
-            if m and m.pause and not paused:
+            if m and m.pause and not paused and pauses < PAUSES:
+                pauses += 1
                 items.append(("pause", "0.5"))
                 last = (len(parts), len(items) - 1)
         rich = script_marks.write(items)
@@ -255,15 +285,15 @@ def _whole(x: ExplainerVideo) -> list[str]:
         if loud:
             text = script_marks.again(text)
         rows = [text]
-        if len(text) > WHOLE:  # dipotong di akhir kalimat
+        if len(text) > (WHOLE if n else OPEN):  # dipotong di akhir kalimat
             rows = [""]
             for s in video_board.sentences(re.sub(r"(?<=\d)\.(?=\ds\"/>)", "\0", text)):  # titik di dalam tag jeda bukan akhir kalimat
                 s = s.replace("\0", ".")
-                if rows[-1] and len(rows[-1]) + len(s) > WHOLE:
+                if rows[-1] and len(rows[-1]) + len(s) > (OPEN if n == 0 and len(rows) == 1 else WHOLE):
                     rows.append("")
                 rows[-1] = script_marks._join(rows[-1], s)
         for i, row in enumerate(r for r in rows if script_marks.plain(re.sub(r"<[^>]*>", "", r))):
-            if n > 1 and i == 0 and out and len(out[-1]) + len(row) < WHOLE:
+            if len(out) > 1 and i == 0 and len(out[-1]) + len(row) < WHOLE:
                 out[-1] += f"\n\n{row}"
             else:
                 out.append(row)
@@ -436,7 +466,7 @@ def start_track(db: Session, user: User, vid: uuid.UUID, voice: str | None) -> E
     empty = sum(not p["text"].strip() for p in x.script)
     if empty:
         raise _err(422, "empty_parts", f"{empty} bagian naskah masih kosong. Isi atau hapus dulu.")
-    if len(x.script) < 3:
+    if len(x.script) < (1 if (x.gen or {}).get("sheet") else 3):
         raise _err(422, "empty_parts", "Naskahnya belum berisi pelajaran. Tulis dulu bagian di antara salam pembuka dan penutup.")
     name = _voice_name(voice) if voice else None
     mark = fingerprint(x, voice)
@@ -915,6 +945,8 @@ def _fetch(db: Session, vid: uuid.UUID, lease: str, g: dict, user: uuid.UUID | N
     temp = files(x)
     if x.gen["track"].get("own") and any(not p["text"].strip() for p in x.script):
         x.script = []  # tidak ada naskahnya, jadi papan disusun dari ucapan seperti video yang diunggah
+    elif x.gen.get("sheet"):  # satu lembar = satu papan, bukan satu papan per baris
+        x.script = [{"kind": "pattern", "ref": None, "focus_option": None, "order": [], "text": " ".join(p["text"] for p in x.script)}]
     _set(x, state="done", lease=None, tries=0, base_key=None, assets=None, sample=None, track={**x.gen["track"], "key": None})
     x.original_key, x.storage_backend, x.mime_type, x.size_bytes = key, get_settings().resolved_storage_backend, "video/mp4", size
     x.filename = f"{x.title[:60]} (dibuat di MANABI).mp4"
@@ -931,7 +963,7 @@ def out(x: ExplainerVideo) -> MakerOut | None:
     if x.gen is None and x.status != "draft":
         return None
     g, t = x.gen or {}, track(x)
-    return MakerOut(state=state(x), written=bool(g.get("written")), unsourced=bool(x.source.get("ai_written")) and not x.board_material, error=g.get("error"), mode=g.get("mode"), base=g.get("base"), avatar=g.get("avatar"), seconds=g.get("seconds"), says=g.get("says") or [], style=g.get("style"),
+    return MakerOut(state=state(x), written=bool(g.get("written")), unsourced=bool(x.source.get("ai_written")) and not x.board_material, error=g.get("error"), mode=g.get("mode"), base=g.get("base"), avatar=g.get("avatar"), seconds=g.get("seconds"), says=g.get("says") or [], style=g.get("style"), sheet=bool(g.get("sheet")), rates=heygen.LIST_PRICE,
                     track=None if t is None else {k: t[k] for k in ("id", "state", "done", "total", "seconds", "error")} | {"voice": t.get("voice"), "own": bool(t.get("own"))},
                     sample=None if (s := sample(x)) is None else {k: s[k] for k in ("id", "state", "voice", "error", "cost")} | {"old": bool(s.get("old"))},
                     stale=t is None and x.status == "draft" and bool((g.get("track") or {}).get("key")))

@@ -103,6 +103,10 @@ const makerSchema = z.object({
   /** Contoh satu kalimat dengan suara yang sama dengan video HeyGen (docs/90). */
   sample: z.object({ id: z.string(), state: z.enum(["making", "ready", "failed"]), voice: z.string(), error: z.string().nullable(), cost: paid.nullable(), old: z.boolean().default(false) }).nullable(),
   stale: z.boolean().default(false),
+  /** Naskah ditulis sebagai satu lembar utuh (docs/94). */
+  sheet: z.boolean().default(false),
+  /** Perkiraan dolar per menit tiap mode. */
+  rates: z.record(z.string(), z.number()).default({}),
 });
 export const makerVoicesSchema = z.object({ items: z.array(z.object({ id: z.string(), name: z.string(), preview: z.string().nullable(), same: z.boolean() })), char_price: z.number(), minute: paid.nullable(), note: z.string().nullable() });
 export type MakerVoices = z.infer<typeof makerVoicesSchema>;
@@ -115,7 +119,9 @@ export type VideoPrice = z.infer<typeof videoPriceSchema>;
 export type MakeChoice = { base: string | null; range: { id: string; start: number; end: number } | null; mode: MakeMode; /** undefined = belum dipilih, null = suara MANABI. */ voice?: string | null; /** Asal suara: dibuat dari naskah, diunggah, atau direkam. */ source?: "write" | "upload" | "record"; motion?: "base" | "avatar"; avatar?: string; avatarMode?: MakeMode };
 /** Yang dikirim saat tombol Buat video ditekan. */
 export type MakeBody = { mode: MakeMode; track: string; base_id?: string; start?: number; end?: number; avatar_id?: string };
-export type ScriptDraft = { parts: ScriptPart[]; says: SayAs[] };
+export type ScriptDraft = { parts: ScriptPart[]; says: SayAs[]; sheet: boolean };
+/** Batas lama video dari naskah AI, dalam detik. Sama dengan LIMIT di services/video_maker.py. */
+export const VIDEO_LIMIT = 80;
 /** Sama dengan MIN_BASE di services/video_maker.py. */
 export const MIN_BASE = 5;
 export const explainerVideoAdminSchema = explainerVideoSchema.extend({
