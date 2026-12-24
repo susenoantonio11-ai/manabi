@@ -40,6 +40,20 @@ const desktop = async () => {
   const color = await p.evaluate(() => [...document.querySelectorAll(".hm main *")].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && !e.closest("svg, .hm-pts, .hm-join, .hm-cta, .is-black") && getComputedStyle(e).color !== "rgb(17, 17, 17)").map((e) => `${e.className} ${getComputedStyle(e).color}`));
   ok(!color.length, `teks hitam ${[...new Set(color)]}`);
   ok((await at("hm-stamps").innerText()) === "0 dari 5", "kartu hadir masih kosong");
+  // Goresan 行 benar-benar bergerak (dibaca dari gaya yang terpakai, karena pemadat CSS produksi pernah mematikannya)
+  const ink = (pg) => pg.evaluate(() => [...document.querySelectorAll(".hm-ink")].map((e) => { const c = getComputedStyle(e); return `${c.strokeDashoffset} ${c.opacity}`; }).join());
+  const inkMoves = async (pg) => { const a = await ink(pg); await pg.waitForTimeout(700); const b = await ink(pg); await pg.waitForTimeout(1300); return a !== b || b !== (await ink(pg)); };
+  await at("hm-kanji-toggle").scrollIntoViewIfNeeded();
+  ok(await inkMoves(p), "goresan kanji bergerak tanpa diklik");
+  await at("hm-kanji-toggle").click();
+  ok(!(await inkMoves(p)), "goresan kanji berhenti saat dijeda");
+  await at("hm-kanji-toggle").click();
+  const calm = await (await browser.newContext({ reducedMotion: "reduce" })).newPage();
+  await calm.goto(`${B}/`, { waitUntil: "networkidle" });
+  ok(!(await inkMoves(calm)), "setelan kurangi gerakan: kanji diam");
+  await calm.getByTestId("hm-kanji-toggle").click();
+  ok(await inkMoves(calm), "setelan kurangi gerakan: kanji bergerak setelah ditekan putar");
+  await calm.close();
   // Kartu kotoba berjalan sendiri: 10 kata, berbalik, pindah kata
   await at("hm-card").scrollIntoViewIfNeeded();
   ok((await p.locator(".hm-words button").count()) === 10, "sepuluh kosakata");

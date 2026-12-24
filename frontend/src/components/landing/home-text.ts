@@ -79,7 +79,7 @@ const id = {
       ["Rekomendasi", "Bagian terlemah dan latihan berikutnya."],
       ["Analitik", "Perkembangan akurasi dari waktu ke waktu."],
     ],
-    note: "Rekaman layar MANABI dengan soal dan data contoh. Simulasi ini untuk latihan, bukan ujian resmi.",
+    note: "Penting: JLPT dan JFT di MANABI adalah simulasi latihan, bukan ujian resmi, dan tidak berafiliasi dengan penyelenggara resminya.",
   },
   join: {
     title: "Sampai jumpa di hari kedua.",
@@ -205,7 +205,7 @@ const en: HomeText = {
       ["Recommendations", "Your weakest section and what to practise next."],
       ["Analytics", "How your accuracy changes over time."],
     ],
-    note: "Screen recording of MANABI with sample questions and data. This simulation is for practice, not an official exam.",
+    note: "Important: JLPT and JFT on MANABI are practice simulations, not official exams, and are not affiliated with their official organizers.",
   },
   join: {
     title: "See you on day two.",
@@ -330,7 +330,7 @@ const ja: HomeText = {
       ["おすすめ", "苦手な科目と次の練習がわかります。"],
       ["分析", "正答率の変化を確認できます。"],
     ],
-    note: "例題とサンプルデータを使ったMANABIの画面録画です。練習用の模擬試験で、公式の試験ではありません。",
+    note: "重要：MANABIのJLPTとJFTは練習用の模擬試験です。公式の試験ではなく、公式の主催団体とは関係ありません。",
   },
   join: {
     title: "二日目に、また会いましょう。",
