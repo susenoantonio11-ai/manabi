@@ -8,18 +8,18 @@ Di development file dikirim multipart ke backend dan disimpan di disk lokal.
 import uuid
 
 from fastapi import HTTPException
-from sqlalchemy import func, or_, select
+from sqlalchemy import exists, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
-from app.models import Document, MediaAsset, MediaFolder, Question, User
+from app.models import Document, ExamSession, ExamSessionQuestion, MediaAsset, MediaFolder, Question, QuestionOption, User
 from app.models.enums import MediaKind
 from app.schemas.media import (
     AssetBlobIn, AssetLocation, AssetOut, AssetPatch, BrowseOut, CatalogItem, FolderCrumb, FolderDocument, FolderIn, FolderOption, FolderOut,
     FolderPatch, LibraryCard, LibraryLevel, LibraryOut, LibrarySection, MaterialUse,
 )
 from app.services.question_service import visible_clause
-from app.services.storage import StorageError, get_storage, media_prefix, safe_name
+from app.services.storage import StorageError, get_storage, is_sealed, media_prefix, safe_name
 
 MEDIA_MAX_MB = 150
 IMAGE_MAX_MB = 15
@@ -327,6 +327,16 @@ def own_asset(db: Session, user: User, asset_id: uuid.UUID, kind: MediaKind | No
     return a
 
 
+def _in_own_exam(user: User, asset_id: uuid.UUID):
+    """Audio dan gambar soal simulasi: terbuka untuk siswa yang mengerjakan atau pernah mengerjakan soalnya."""
+    return (select(ExamSessionQuestion.question_id).join(ExamSession, ExamSession.id == ExamSessionQuestion.session_id)
+            .join(Question, Question.id == ExamSessionQuestion.question_id)
+            .where(ExamSession.user_id == user.id, Question.exam_program.is_not(None),
+                   or_(Question.audio_asset_id == asset_id, Question.image_asset_id == asset_id,
+                       exists().where(QuestionOption.question_id == Question.id, QuestionOption.image_asset_id == asset_id)))
+            .limit(1))
+
+
 def readable_asset(db: Session, user: User, asset_id: uuid.UUID) -> MediaAsset:
     """Pemilik, atau user yang bisa melihat soal yang memakai media ini (mis. soal contoh sistem)."""
     a = db.get(MediaAsset, asset_id)
@@ -339,7 +349,7 @@ def readable_asset(db: Session, user: User, asset_id: uuid.UUID) -> MediaAsset:
         return a  # bagian materi yang diterbitkan admin (Content Studio)
     used = db.scalar(select(Question.id).where(
         or_(Question.audio_asset_id == a.id, Question.image_asset_id == a.id), visible_clause(user.id)).limit(1))
-    if used is None:
+    if used is None and db.scalar(_in_own_exam(user, a.id)) is None:
         raise _err(404, "media_not_found", "File media tidak ditemukan")
     return a
 
@@ -461,8 +471,8 @@ def delete_asset(db: Session, user: User, asset_id: uuid.UUID) -> None:
 
 def signed_url(backend: str, key: str, filename: str | None, mime: str | None) -> str | None:
     """URL GET bertanda tangan berumur pendek (hanya backend s3). Dibuat setelah cek hak akses."""
-    if backend != "s3":
-        return None
+    if backend != "s3" or is_sealed(key):
+        return None  # berkas buku soal: dibuka lewat server (docs/104)
     try:
         return get_storage("s3").presign_get(key, filename=filename, mime=mime)
     except StorageError as e:

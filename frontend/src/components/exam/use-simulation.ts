@@ -31,6 +31,20 @@ function withPending(s: PracticeSession, pending: Pending): PracticeSession {
   };
 }
 
+/** Bagian yang berjalan hanya bisa maju (menyimak di simulasi JFT): soal yang sudah dilewati tertutup, juga di server. */
+function isOneWay(s: PracticeSession) {
+  const key = s.timer?.sections[s.timer.current]?.key;
+  return s.status === "in_progress" && Array.isArray(s.config.linear) && s.config.linear.includes(key);
+}
+const reachedKey = (id: string) => `manabi.exam.reached.${id}`;
+function readReached(id: string) {
+  try {
+    return window.localStorage.getItem(reachedKey(id));
+  } catch {
+    return null;
+  }
+}
+
 export function useSimulation(id: string) {
   const router = useRouter();
   const [s, setS] = useState<PracticeSession | null>(null);
@@ -64,7 +78,11 @@ export function useSimulation(id: string) {
       if (!alive) return;
       apply(r);
       const key = r.timer?.sections[r.timer.current]?.key;
-      setQid(r.status === "in_progress" ? (r.items.find((x) => x.section === key && !x.answer?.selected_option_id)?.question_id ?? null) : null);
+      const mine = r.items.filter((x) => x.section === key);
+      const first = isOneWay(r)
+        ? mine[Math.max(0, mine.findLastIndex((x) => x.answer?.selected_option_id), mine.findIndex((x) => x.question_id === readReached(id)))]
+        : mine.find((x) => !x.answer?.selected_option_id);
+      setQid(r.status === "in_progress" ? (first?.question_id ?? null) : null);
     })().catch((e) => alive && setError(message(e, tNow("ses.gagal_memuat_ujian"))));
     return () => {
       alive = false;
@@ -176,9 +194,16 @@ export function useSimulation(id: string) {
   }, [remaining, inProgress, tick]);
 
   const current = item?.question_id;
+  const oneWay = !!s && isOneWay(s);
   useEffect(() => {
     shownAt.current = performance.now();
-  }, [current]);
+    if (!oneWay || !current) return;
+    try {
+      window.localStorage.setItem(reachedKey(id), current); // muat ulang halaman tidak membuka soal sebelumnya
+    } catch {
+      // penyimpanan diblokir: server tetap menutup soal sebelum jawaban terakhir
+    }
+  }, [current, oneWay, id]);
 
   function choose(optionId: string) {
     if (!inProgress || !item || !s) return;
@@ -219,5 +244,5 @@ export function useSimulation(id: string) {
     }
   }
 
-  return { s, error, inProgress, sectionIdx, items, index, item, remaining, save, busy, apply, choose, mark, advance, retrySave: flush, open: setQid };
+  return { s, error, inProgress, oneWay, sectionIdx, items, index, item, remaining, save, busy, apply, choose, mark, advance, retrySave: flush, open: setQid };
 }

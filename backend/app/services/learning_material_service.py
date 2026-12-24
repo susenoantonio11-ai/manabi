@@ -38,6 +38,7 @@ from app.schemas.learning_materials import (
 )
 from app.services import audit
 from app.services.question_service import visible_clause
+from app.services.storage import SEALED, is_sealed
 
 LEARNABLE_MEDIA = (MediaKind.AUDIO, MediaKind.VIDEO)
 JOB_ACTIVE = {JobStatus.QUEUED, JobStatus.EXTRACTING, JobStatus.DETECTING, JobStatus.STRUCTURING, JobStatus.ENRICHING}
@@ -60,7 +61,7 @@ def register_document(db: Session, doc: Document) -> None:
 
 
 def register_media(db: Session, asset: MediaAsset) -> None:
-    if asset.kind not in LEARNABLE_MEDIA:
+    if asset.kind not in LEARNABLE_MEDIA or is_sealed(asset.storage_key):  # audio buku soal bukan materi belajar
         return
     db.execute(insert(LearningMaterial).values(id=uuid.uuid4(), owner_id=asset.owner_id, source_kind="media",
                                                media_asset_id=asset.id).on_conflict_do_nothing())
@@ -75,7 +76,7 @@ def sync(db: Session, user: User) -> None:
         db.execute(insert(LearningMaterial).values(id=uuid.uuid4(), owner_id=user.id, source_kind="document",
                                                    document_id=did).on_conflict_do_nothing())
     missing_media = select(MediaAsset.id).where(
-        MediaAsset.owner_id == user.id, MediaAsset.kind.in_(LEARNABLE_MEDIA),
+        MediaAsset.owner_id == user.id, MediaAsset.kind.in_(LEARNABLE_MEDIA), ~MediaAsset.storage_key.startswith(SEALED),
         ~select(LearningMaterial.id).where(LearningMaterial.media_asset_id == MediaAsset.id).exists())
     for mid in db.scalars(missing_media):
         db.execute(insert(LearningMaterial).values(id=uuid.uuid4(), owner_id=user.id, source_kind="media",
@@ -143,6 +144,11 @@ def _units_text(job: ExtractionJob | None) -> list[ReaderPage]:
     return out
 
 
+def _hidden(doc: Document | None, user: User) -> bool:
+    """Teks halaman buku soal bisa memuat kunci jawaban, jadi hanya terlihat oleh pemiliknya (docs/104)."""
+    return doc is not None and doc.exam_book_id is not None and doc.owner_id != user.id
+
+
 class _Facts:
     """Fakta isi per materi, dikumpulkan dengan sedikit query untuk banyak materi sekaligus."""
 
@@ -195,7 +201,7 @@ class _Facts:
                     self.job_latest.setdefault(j.document_id, j)
                 else:
                     self.job_grammar.add(j.document_id)
-                if j.document_id not in self.job_text:
+                if j.document_id not in self.job_text and not _hidden(self.docs.get(j.document_id), user):
                     n = len(_units_text(j))
                     if n:
                         self.job_text[j.document_id] = n
@@ -472,7 +478,7 @@ def detail(db: Session, user: User, mid: uuid.UUID, include_unverified: bool = F
     if m.document_id and "reader" in base.views:
         for j in db.scalars(select(ExtractionJob).where(ExtractionJob.document_id == m.document_id)
                             .order_by(ExtractionJob.created_at.desc())):
-            pages = _units_text(j)
+            pages = [] if _hidden(db.get(Document, m.document_id), user) else _units_text(j)
             if pages:
                 break
     if asset is not None and "transcript" in base.views:

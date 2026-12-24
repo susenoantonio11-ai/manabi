@@ -28,6 +28,7 @@ from sqlalchemy.orm.attributes import flag_modified
 from app.core.config import get_settings
 from app.models import Document, ExtractionJob, User
 from app.models.enums import DocumentStatus, ImportTarget, JobStatus
+from app.services.storage import is_sealed
 
 log = logging.getLogger("manabi.ocr.dispatch")
 STALE_SECONDS = 30 * 60          # tanpa kabar dari worker selama ini: kirim ulang
@@ -162,7 +163,7 @@ def start(db: Session, job_id: uuid.UUID, run: int, worker_id: str) -> dict | No
                  last_at=_now().isoformat(), message="AI Worker membaca halaman scan (OCR lokal)")
         pages = [{"index": u["index"], "page": (u.get("pages") or [1])[0],
                   **({"route": u["route"]} if u.get("route") else {})} for u in worker_units(job)]
-        return {"mime_type": doc.mime_type, "storage_backend": doc.storage_backend,
+        return {"mime_type": doc.mime_type, "storage_backend": doc.storage_backend, "sealed": is_sealed(doc.storage_key),
                 "url": signed_url(doc.storage_backend, doc.storage_key, None, doc.mime_type), "pages": pages}
     finally:
         _unlock(db, job)
@@ -271,4 +272,7 @@ def failed(db: Session, job_id: uuid.UUID, run: int, message: str, fatal: bool) 
         _unlock(db, job)
     if finish:
         _continue(db, job, doc)
+    elif doc.exam_book_id is not None:
+        from app.services import exam_books
+        exam_books.advance(db, doc.exam_book_id)
     return True

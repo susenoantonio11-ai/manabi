@@ -137,7 +137,7 @@ def _gradable_no_audio(user: User, include_unverified: bool):
     origins = [AnswerOrigin.SOURCE_DOCUMENT, AnswerOrigin.USER_VERIFIED]
     if include_unverified:
         origins.append(AnswerOrigin.AI_SUGGESTED)
-    return and_(visible_clause(user.id), Question.verification_status != VerificationStatus.REJECTED,
+    return and_(visible_clause(user.id), Question.exam_program.is_(None), Question.verification_status != VerificationStatus.REJECTED,
                 Question.answer_origin.in_(origins),
                 exists().where(QuestionOption.question_id == Question.id, QuestionOption.is_correct.is_(True)))
 
@@ -241,7 +241,8 @@ def tick(db: Session, user: User, s: ExamSession, *, resume: bool = False) -> No
         cur["used_s"] = round(_live_used(t, cur, now), 2)
     t["last_tick"] = now.isoformat()
     _save(s, t)
-    if cur["used_s"] >= cur["limit_s"]:
+    shared = t.get("shared_s")
+    if (sum(x["used_s"] for x in t["sections"]) >= shared) if shared else (cur["used_s"] >= cur["limit_s"]):
         _advance(db, user, s, expired=True)
 
 
@@ -250,7 +251,7 @@ def _advance(db: Session, user: User, s: ExamSession, *, expired: bool) -> None:
     cur = t["sections"][t["current"]]
     cur["status"] = "done"
     cur["used_s"] = min(cur["used_s"], cur["limit_s"])
-    if t["current"] + 1 >= len(t["sections"]):
+    if t["current"] + 1 >= len(t["sections"]) or (expired and t.get("shared_s")):  # waktu bersama habis = selesai
         t["last_tick"] = None
         _save(s, t)
         submit(db, user, s, expired=expired)
@@ -285,10 +286,12 @@ def timer_out(s: ExamSession) -> TimerOut | None:
     now = datetime.now(UTC)
     running = s.status == ExamStatus.IN_PROGRESS
     secs = []
+    total = sum(_live_used(t, x, now) if running else x["used_s"] for x in t["sections"])
     for x in t["sections"]:
         used = _live_used(t, x, now) if running else x["used_s"]
         secs.append(TimerSectionOut(key=x["key"], title=x["title"], categories=x["categories"], limit_s=x["limit_s"],
-                                    used_s=round(used, 1), remaining_s=max(0, int(x["limit_s"] - used)),
+                                    used_s=round(used, 1), 
+                                    remaining_s=max(0, int((t["shared_s"] - total) if t.get("shared_s") else x["limit_s"] - used)),
                                     status=x["status"] if running else "done"))
     return TimerOut(status=s.status.value, current=t["current"],
                     remaining_seconds=secs[t["current"]].remaining_s if running else None, sections=secs)
@@ -305,7 +308,8 @@ def participants(db: Session, user: User, s: ExamSession) -> ParticipantsOut:
     others = db.scalar(select(func.count(ExamSession.user_id.distinct())).where(
         ExamSession.user_id != user.id, ExamSession.mode == PracticeMode.MOCK,
         ExamSession.status == ExamStatus.IN_PROGRESS,
-        ExamSession.config["level"].astext == str(s.config["level"]),
+        (ExamSession.config["exam_type"].astext == s.config["exam_type"]) if s.config.get("exam_type")
+        else (ExamSession.config["level"].astext == str(s.config["level"])),
         last_tick > datetime.now(UTC) - timedelta(seconds=ACTIVE_S))) or 0
     return ParticipantsOut(display_name=user.display_name, others_active=others)
 
@@ -313,6 +317,9 @@ def participants(db: Session, user: User, s: ExamSession) -> ParticipantsOut:
 # ------------------------------------------------------------------ penilaian
 
 def estimate(db: Session, s: ExamSession, answers: dict[uuid.UUID, UserAnswer]) -> dict:
+    if s.config.get("exam_type") == "jft":
+        from app.services import jft_exam_service
+        return jft_exam_service.estimate(db, s, answers)
     level = s.config["level"]
     cats = {b["category"]: b for b in _breakdown(db, s, answers)}
     sections = []
@@ -360,6 +367,8 @@ def analyze(db: Session, user: User, s: ExamSession) -> None:
         raise _err(409, "not_ready", "Analisis AI tersedia setelah ujian selesai.")
     if s.status == ExamStatus.ABANDONED:
         raise _err(409, "abandoned", "Ujian ditinggalkan, tidak ada hasil untuk dianalisis.")
+    if s.config.get("exam_type"):
+        raise _err(422, "analysis_unavailable", "Analisis AI baru tersedia untuk simulasi JLPT.")
     answers = _answers(db, s)
     rows = db.execute(select(ExamSessionQuestion.question_id, Question.category, Question.question_type, Question.stem_ja)
                       .join(Question, Question.id == ExamSessionQuestion.question_id)

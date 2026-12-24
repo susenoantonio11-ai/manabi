@@ -52,6 +52,7 @@ def _gradable(user: User, include_unverified: bool):
         origins.append(AnswerOrigin.AI_SUGGESTED)
     return and_(
         visible_clause(user.id),
+        Question.exam_program.is_(None),  # soal buku hanya untuk simulasinya sendiri (jft_exam_service)
         # Soal 聴解 hanya bisa dikerjakan bila audionya sudah ditempel dari Media Library
         or_(Question.category != Category.LISTENING, Question.audio_asset_id.is_not(None)),
         Question.verification_status != VerificationStatus.REJECTED,
@@ -227,6 +228,12 @@ def answer(db: Session, user: User, s: ExamSession, qid: uuid.UUID, option_id: u
     if mock.is_v2(s) and item.section != mock.current_key(s):
         db.commit()
         raise _err(409, "section_locked", "Soal ini ada di bagian lain. Kerjakan bagian yang sedang berjalan.")
+    if item.section in (s.config or {}).get("linear", []) and db.scalar(
+            select(ExamSessionQuestion.position).join(UserAnswer, and_(
+                UserAnswer.question_id == ExamSessionQuestion.question_id, UserAnswer.exam_session_id == s.id))
+            .where(ExamSessionQuestion.session_id == s.id, ExamSessionQuestion.section == item.section,
+                   ExamSessionQuestion.position > item.position).limit(1)):
+        raise _err(409, "question_closed", "Di bagian menyimak, soal yang sudah dilewati tidak bisa dibuka lagi.")
     q = db.scalar(select(Question).where(Question.id == qid).options(selectinload(Question.options)))
     opt = next((o for o in q.options if o.id == option_id), None) if option_id else None
     if option_id and opt is None:
@@ -393,7 +400,8 @@ def session_out(db: Session, user: User, s: ExamSession) -> SessionOut:
             passage_ja=q.effective_passage_ja if (q.category != Category.LISTENING or revealed) else None,
             passage_id=q.passage_id if q.category == Category.READING else None,
             stem_ja=q.stem_ja, target_text=q.target_text,
-            options=[OptionPublic(id=o.id, position=o.position, text_ja=o.text_ja) for o in sorted(q.options, key=lambda o: o.position)],
+            prompt_i18n=q.prompt_i18n,
+            options=[OptionPublic(id=o.id, position=o.position, text_ja=o.text_ja, image_asset_id=o.image_asset_id) for o in sorted(q.options, key=lambda o: o.position)],
             furigana=furi.get(q.id), answer=ans, revealed=revealed,
             answer_origin=q.answer_origin if revealed else None,
             explanation=texts.get((q.id, ExplanationKind.CORRECT_ANSWER)) if revealed else None,

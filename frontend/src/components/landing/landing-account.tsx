@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import {
   Database,
   FileUp,
+  BookLock,
   BookOpen,
   ChartColumnIncreasing,
   ChevronDown,
@@ -324,6 +325,9 @@ export function ProfileMenu({ acc, open, setOpen }: DdProps & { acc: Extract<Acc
               </Link>
               <Link href="/resources/question-bank" role="menuitem" className="lp-profile-item" onClick={() => setOpen(null)}>
                 <Database aria-hidden /> <span>{A.questionBank}</span>
+              </Link>
+              <Link href="/resources/exam-books" role="menuitem" className="lp-profile-item" onClick={() => setOpen(null)}>
+                <BookLock aria-hidden /> <span>{A.examBooks}</span>
               </Link>
             </div>
           )}

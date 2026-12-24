@@ -100,6 +100,27 @@ class ParticipantsOut(BaseModel):
     others_active: int
 
 
+class JftBookOut(BaseModel):
+    """Satu paket atau buku soal yang sudah ditayangkan admin."""
+    id: uuid.UUID
+    title: str
+    kind: str
+    questions: int
+
+
+class JftAvailabilityOut(BaseModel):
+    minutes: int
+    minimum: int                       # jumlah soal paling sedikit untuk satu simulasi
+    by_section: dict[str, int]
+    per_section: int                   # jumlah soal per bagian di ujian resmi (sekitar)
+    total: int
+    books: list[JftBookOut]
+
+
+class JftCreate(BaseModel):
+    book_id: uuid.UUID | None = None   # paket yang dikerjakan utuh. None = campuran dari semua yang tayang
+
+
 class QuestionReportIn(BaseModel):
     question_id: uuid.UUID
     reason: Literal["text", "answer", "audio", "furigana", "other"]
@@ -141,6 +162,7 @@ class OptionPublic(BaseModel):
     id: uuid.UUID
     position: int
     text_ja: str
+    image_asset_id: uuid.UUID | None = None
 
 
 class ItemAnswer(BaseModel):
@@ -158,6 +180,7 @@ class SessionItem(BaseModel):
     category: Category
     question_type: str | None
     prompt_ja: str | None
+    prompt_i18n: dict[str, str] | None = None  # instruksi per bahasa (soal JFT)
     passage_ja: str | None
     passage_id: uuid.UUID | None = None  # bacaan bersama, untuk pembahasan bacaannya
     stem_ja: str

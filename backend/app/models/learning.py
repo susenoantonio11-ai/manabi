@@ -7,6 +7,7 @@ from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, TimestampMixin
+from app.db.sealed import SealedJSON
 from app.models.enums import (
     ChatRole, CollectionSource, CollectionStatus, ContentOrigin, ExamKind, ExamStatus, LearningItemType, PlanItemKind, PracticeMode, StudyCardKind, VocabSource, str_enum,
 )
@@ -19,7 +20,7 @@ class QuestionRevision(Base):
     id: Mapped[int] = mapped_column(sa.BigInteger, sa.Identity(), primary_key=True)
     question_id: Mapped[uuid.UUID] = mapped_column(sa.ForeignKey("questions.id", ondelete="CASCADE"), nullable=False, index=True)
     revision_no: Mapped[int] = mapped_column(sa.Integer, nullable=False)
-    snapshot: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    snapshot: Mapped[dict] = mapped_column(SealedJSON, nullable=False)
     changed_by: Mapped[uuid.UUID | None] = mapped_column(sa.ForeignKey("users.id", ondelete="SET NULL"))
     change_note: Mapped[str | None] = mapped_column(sa.String(255))
     created_at: Mapped[datetime] = mapped_column(sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False)

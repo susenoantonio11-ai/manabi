@@ -22,14 +22,16 @@ const estimateSectionSchema = z.object({
   section: z.string(),
   total: z.number(),
   correct: z.number(),
-  scaled_estimate: z.number().nullable(),
-  meets_sectional_19: z.boolean(),
+  scaled_estimate: z.number().nullable().default(null),
+  meets_sectional_19: z.boolean().default(false),
   // v2 (Mock per level)
   key: z.string().optional(),
   tested: z.boolean().optional(),
   max: z.number().optional(),
   min: z.number().optional(),
   meets_min: z.boolean().optional(),
+  // simulasi JFT: hanya persentase benar (docs/104)
+  percent: z.number().nullable().optional(),
 });
 
 const aiAnalysisSchema = z.object({
@@ -45,10 +47,15 @@ export type AiAnalysis = z.infer<typeof aiAnalysisSchema>;
 const estimateSchema = z
   .object({
     sections: z.array(estimateSectionSchema),
-    max_per_section: z.number(),
-    official_pass_total: z.number(),
-    official_sectional_min: z.number(),
-    listening_tested: z.boolean(),
+    // Kosong untuk simulasi JFT: skor resminya memakai penyetaraan, jadi tidak diperkirakan
+    exam_type: z.string().optional(),
+    percent: z.number().optional(),
+    correct: z.number().optional(),
+    total: z.number().optional(),
+    max_per_section: z.number().default(0),
+    official_pass_total: z.number().default(0),
+    official_sectional_min: z.number().default(0),
+    listening_tested: z.boolean().default(false),
     disclaimer: z.string(),
     version: z.number().optional(),
     level: z.number().optional(),
@@ -65,6 +72,16 @@ const estimateSchema = z
   })
   .nullable();
 export type Estimate = NonNullable<z.infer<typeof estimateSchema>>;
+
+export const jftAvailabilitySchema = z.object({
+  minutes: z.number(),
+  minimum: z.number(),
+  by_section: z.record(z.string(), z.number()),
+  per_section: z.number(),
+  total: z.number(),
+  books: z.array(z.object({ id: z.string(), title: z.string(), kind: z.string(), questions: z.number() })),
+});
+export type JftAvailability = z.infer<typeof jftAvailabilitySchema>;
 
 export const timerSchema = z.object({
   status: z.string(),
@@ -169,11 +186,12 @@ export const sessionItemSchema = z.object({
   category: categorySchema,
   question_type: z.string().nullable(),
   prompt_ja: z.string().nullable(),
+  prompt_i18n: z.record(z.string(), z.string()).nullable().optional(),
   passage_ja: z.string().nullable(),
   passage_id: z.string().nullable().optional(),
   stem_ja: z.string(),
   target_text: z.string().nullable(),
-  options: z.array(z.object({ id: z.string(), position: z.number(), text_ja: z.string() })),
+  options: z.array(z.object({ id: z.string(), position: z.number(), text_ja: z.string(), image_asset_id: z.string().nullable().optional() })),
   furigana: z.record(z.string(), z.unknown()).nullable(),
   answer: z
     .object({ selected_option_id: z.string().nullable(), is_correct: z.boolean().nullable(), correct_option_id: z.string().nullable() })

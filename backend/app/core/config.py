@@ -88,6 +88,10 @@ class Settings(BaseSettings):
     # Format key Fernet. Kosong = diturunkan dari JWT_SECRET_KEY (lihat app/core/secret_box.py).
     secrets_encryption_key: SecretStr | None = None
 
+    # Master key isi buku soal: berkas, kunci jawaban, dan hasil baca (app/core/content_crypto.py, docs/104).
+    # 32 byte base64, dibuat sekali oleh deploy/manabi-deploy.sh. Hilang = isinya tidak bisa dibuka lagi.
+    content_encryption_key: SecretStr | None = None
+
     # Storage file user. Target produksi: s3 (object storage S3-compatible di VPS Awan, mis. MinIO).
     # auto = s3 bila S3_BUCKET dan S3_ENDPOINT_URL diisi, lalu vercel_blob bila token Blob ada (masa transisi),
     # selain itu local (hanya development dan test). Di production, local ditolak saat start.

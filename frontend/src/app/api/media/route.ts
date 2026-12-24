@@ -28,7 +28,8 @@ export async function GET(request: Request): Promise<NextResponse> {
   if (loc.storage_backend === "s3") {
     // Object storage VPS Awan: backend sudah memeriksa hak akses dan membuat URL GET bertanda tangan
     // berumur pendek ke host publik bucket. Bucket tetap private.
-    if (!loc.url) return NextResponse.json({ error: { code: "media_unavailable", message: "Gagal membuka file media" } }, { status: 502 });
+    // Berkas buku soal terenkripsi di bucket (docs/104): hanya backend yang bisa membukanya
+    if (!loc.url) return new NextResponse(null, { status: 302, headers: { Location: `/api/v1/media/assets/${id}/file`, "Cache-Control": "private, no-store" } });
     const out = NextResponse.redirect(loc.url, 302);
     out.headers.set("Cache-Control", "private, no-store");
     return out;

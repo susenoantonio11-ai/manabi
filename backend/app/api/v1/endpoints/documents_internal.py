@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 from app.api.deps import DbSession
 from app.api.v1.endpoints.transcriptions_internal import require_worker
 from app.services import ocr_dispatch as od
+from app.services.storage import is_sealed
 
 router = APIRouter(prefix="/internal/documents", tags=["internal"], dependencies=[Depends(require_worker)],
                    include_in_schema=False)
@@ -55,8 +56,8 @@ def start(job_id: uuid.UUID, body: StartIn, db: DbSession):
         raise _busy() from e
     if out is None:
         raise _stale()
-    if out["url"] is None and out["storage_backend"] == "local":
-        out["url"] = f"/api/v1/internal/documents/{job_id}/file"  # development: dilayani backend
+    if out["url"] is None and (out["storage_backend"] == "local" or out["sealed"]):
+        out["url"] = f"/api/v1/internal/documents/{job_id}/file"  # development dan berkas terenkripsi: dilayani backend
     if out["url"] is None:
         raise HTTPException(503, detail={"code": "storage_unavailable", "message": "File sumber tidak bisa dibuka"})
     return out
@@ -64,10 +65,10 @@ def start(job_id: uuid.UUID, body: StartIn, db: DbSession):
 
 @router.get("/{job_id}/file")
 def local_file(job_id: uuid.UUID, db: DbSession):
-    """Hanya development (storage lokal). Di produksi worker mengunduh dari object storage S3 VPS."""
+    """Storage lokal (development) dan berkas buku soal yang didekripsi di sini. Selain itu worker mengunduh dari S3."""
     from app.services.import_service import _load_bytes
     job, doc = od._job(db, job_id)
-    if doc.storage_backend != "local" or job.status not in od.ACTIVE:
+    if (doc.storage_backend != "local" and not is_sealed(doc.storage_key)) or job.status not in od.ACTIVE:
         raise HTTPException(404, detail={"code": "not_found", "message": "Tidak ditemukan"})
     return Response(_load_bytes(doc), media_type=doc.mime_type)
 

@@ -28,6 +28,7 @@ from app.models import (
     CollectionContext, Document, ExtractedQuestion, ExtractionJob, MediaFolder, Question, QuestionExplanation, QuestionOption,
     StudyCard, User,
 )
+from app.db.sealed import MARK, SealedStr
 from app.models.enums import (
     AnswerOrigin, ContentOrigin, DocumentStatus, ExplanationKind, ImportTarget, JobStatus, ReviewStatus, SourceType,
     StudyCardKind, VerificationStatus,
@@ -43,7 +44,7 @@ from app.services.document_reader import (
 from app.services.rule_extractor import extract_with_state as rule_extract_state
 from app.services.figures import FigureError, crop_png
 from app.services.local_ocr import LOW_CONFIDENCE as LOW_OCR_CONFIDENCE, LocalOcrError
-from app.services.storage import StorageError, get_storage, media_prefix, sha256, tmp_cache_path, user_prefix
+from app.services.storage import StorageError, get_storage, is_sealed, media_prefix, put_sealed, sha256, tmp_cache_path, user_prefix
 
 log = logging.getLogger("app.imports")
 STEP_TIME_BUDGET_S = 150  # jangan mulai unit baru setelah ini (maxDuration function 300 dtk)
@@ -165,12 +166,14 @@ def register_blob(db: Session, user: User, pathname: str, filename: str,
 
 def _load_bytes(doc: Document) -> bytes:
     cache = tmp_cache_path(doc.storage_key)
-    if cache.exists():
+    if not is_sealed(doc.storage_key) and cache.exists():
         return cache.read_bytes()
     try:
         data = get_storage(doc.storage_backend).get(doc.storage_key)
     except StorageError as e:
         raise _err(410, "file_missing", "File dokumen tidak ditemukan di storage") from e
+    if is_sealed(doc.storage_key):
+        return data  # isi buku soal tidak ditinggalkan di /tmp
     try:
         cache.write_bytes(data)
     except OSError:
@@ -186,13 +189,14 @@ def own_document(db: Session, user: User, doc_id: uuid.UUID) -> Document:
 
 
 def readable_document(db: Session, user: User, doc_id: uuid.UUID) -> Document:
-    """Pemilik, atau user lain bila dokumen ini bagian materi yang sudah diterbitkan (Content Studio)."""
+    """Pemilik, atau user lain bila dokumen ini bagian materi yang sudah diterbitkan (Content Studio). Buku soal
+    memuat halaman kunci jawaban, jadi berkasnya tidak pernah dibuka untuk siswa walau soalnya sudah terbit."""
     doc = db.get(Document, doc_id)
     if doc is None or doc.deleted_at is not None:
         raise _err(404, "not_found", "Dokumen tidak ditemukan")
     if doc.owner_id != user.id:
         from app.services.content_access import is_published
-        if not is_published(db, document_id=doc.id):
+        if doc.exam_book_id is not None or not is_published(db, document_id=doc.id):
             raise _err(404, "not_found", "Dokumen tidak ditemukan")
     return doc
 
@@ -444,7 +448,8 @@ def resolve_mode(extraction_mode: str | None, use_ai: bool, vision: bool) -> tup
 
 
 def start_job(db: Session, user: User, doc_id: uuid.UUID, *, use_ai: bool, ai_consent: bool,
-              vision: bool = False, extraction_mode: str | None = None) -> ExtractionJob:
+              vision: bool = False, extraction_mode: str | None = None, rule_state: dict | None = None) -> ExtractionJob:
+    """rule_state: konteks halaman terakhir dari bagian buku soal sebelumnya, supaya soal yang terpotong ikut terbaca."""
     doc = own_document(db, user, doc_id)
     active = db.scalar(select(ExtractionJob).where(ExtractionJob.document_id == doc.id, ExtractionJob.status.in_(ACTIVE),
                                                    ExtractionJob.target == ImportTarget.QUESTIONS))
@@ -480,6 +485,12 @@ def start_job(db: Session, user: User, doc_id: uuid.UUID, *, use_ai: bool, ai_co
         llm_model=prov.model if prov else None, prompt_version=PROMPT_VERSION if prov else "rule-v1",
         started_at=datetime.now(UTC),
     )
+    if doc.exam_book_id is not None:
+        job.raw_text = None
+        job.pages = [{**u, MARK: True} for u in job.pages]
+        if rule_state and engine == "rule":
+            job.pages[0]["rule_state_in"] = {**rule_state, "carry_page": None}
+        job.meta = {**job.meta, MARK: True}
     db.add(job)
     db.flush()
     audit.record(db, "import.started", user.id, "extraction_job", str(job.id), meta={"engine": engine, "units": len(units)})
@@ -629,8 +640,11 @@ def step(db: Session, user: User, job_id: uuid.UUID) -> ExtractionJob:
                     q.page = u["pages"][0]
                 detected = q.model_dump(mode="json")
                 detected["unit_index"] = u["index"]  # posisi di dokumen untuk timeline section (pass 2)
+                excerpt = _excerpt(u.get("text", ""), q)
+                if doc.exam_book_id is not None:
+                    detected[MARK], excerpt = True, SealedStr(excerpt)
                 db.add(ExtractedQuestion(
-                    job_id=job.id, sequence_no=seq, page_number=q.page, source_excerpt=_excerpt(u.get("text", ""), q),
+                    job_id=job.id, sequence_no=seq, page_number=q.page, source_excerpt=excerpt,
                     detected=detected, answer_origin=_origin(q.answer.source),
                     confidence=q.confidence, uncertain_spans=q.uncertain_spans or None,
                 ))
@@ -655,6 +669,9 @@ def step(db: Session, user: User, job_id: uuid.UUID) -> ExtractionJob:
         _release(job)
         flag_modified(job, "meta")
         db.commit()
+    if job.status not in ACTIVE and doc.exam_book_id is not None:
+        from app.services import exam_books
+        exam_books.advance(db, doc.exam_book_id)
     return job
 
 
@@ -790,7 +807,7 @@ def _finalize(db: Session, job: ExtractionJob, doc: Document) -> None:
                 c.detected = d
                 c.answer_origin = AnswerOrigin.SOURCE_DOCUMENT
     ocr_text = [u.get("text", "") for u in (job.pages or []) if u.get("method") == "local_ocr" and u.get("text")]
-    if ocr_text:
+    if ocr_text and doc.exam_book_id is None:
         # Teks hasil OCR lokal ikut disimpan apa adanya (raw_text) agar bisa diaudit dan dibaca sebagai teks halaman
         job.raw_text = "\n\n".join(u.get("text", "") for u in job.pages if u.get("text"))[:500_000]
     db.flush()
@@ -902,14 +919,19 @@ def _own_candidate(db: Session, user: User, cid: uuid.UUID) -> tuple[ExtractedQu
 
 
 def edit_candidate(db: Session, user: User, cid: uuid.UUID, data: CandidateData) -> ExtractedQuestion:
-    c, _, _ = _own_candidate(db, user, cid)
+    c, _, doc = _own_candidate(db, user, cid)
     if c.review_status == ReviewStatus.APPROVED:
         raise _err(409, "already_approved", "Soal sudah disimpan ke bank soal. Edit dari Question Bank.")
     from app.services import import_screening
     import_screening.validate_audio_link(db, user, data.audio_asset_id, data.audio_start_ms, data.audio_end_ms)
-    c.edited = data.model_dump(mode="json")
+    c.edited = data.model_dump(mode="json") | ({MARK: True} if doc.exam_book_id else {})
     import_screening.after_edit(c, data)
     return c
+
+
+def exam_program(db: Session, doc: Document) -> str:
+    from app.models import ExamBook
+    return db.get(ExamBook, doc.exam_book_id).program
 
 
 def approve(db: Session, user: User, ids: list[uuid.UUID], tags: list[str]) -> ApproveOut:
@@ -966,7 +988,9 @@ def approve(db: Session, user: User, ids: list[uuid.UUID], tags: list[str]) -> A
             change_note=f"Import dari {doc.original_filename}" + (f" hal. {c.page_number}" if c.page_number else ""),
         )
         q = question_service.create_question(db, user, qin, source_type=SourceType.DOCUMENT, source_document_id=doc.id,
-                                             source_page=c.page_number, answer_origin=origin)
+                                             source_page=c.page_number and c.page_number + doc.page_offset, answer_origin=origin,
+                                             exam_program=doc.exam_book_id and exam_program(db, doc))
+        q.exam_book_id = doc.exam_book_id
         q.folder_id = doc.folder_id  # soal masuk ke folder yang sama dengan dokumennya
         q.source_question_number = (str(c.detected.get("number") or "")[:16]) or None
         if shared is not None:
@@ -1029,7 +1053,8 @@ def _attach_figure(db: Session, user: User, q: Question, c: ExtractedQuestion, d
             from app.models.enums import MediaKind
             backend = get_settings().resolved_storage_backend
             name = f"{doc.original_filename.rsplit('.', 1)[0]}-hal{c.page_number}-{c.detected.get('number') or c.sequence_no}.png"
-            key = get_storage(backend).put(user.id, name, png, prefix=media_prefix(user.id))
+            st, prefix = get_storage(backend), media_prefix(user.id)
+            key = put_sealed(st, prefix, name, png) if doc.exam_book_id else st.put(user.id, name, png, prefix=prefix)
             title = f"Gambar {c.detected.get('section') or ''} {c.detected.get('number') or ''} hal. {c.page_number}".replace("  ", " ")
             asset = MediaAsset(owner_id=user.id, folder_id=doc.folder_id, kind=MediaKind.IMAGE, title=title.strip()[:160],
                                filename=name[:255], mime_type="image/png", size_bytes=len(png), storage_backend=backend,

@@ -253,6 +253,25 @@ deploy_to() {
   log "SELESAI: $SUFFIX sekarang menjalankan $tag"
 }
 
+# Kunci enkripsi isi buku soal (docs/104): dibuat sekali di server, tidak pernah dicetak dan tidak pernah diganti.
+# Kunci yang pernah dibuat lalu hilang TIDAK dibuat ulang, karena berkas lama tidak akan bisa dibuka dengan kunci baru.
+ensure_content_key() {
+  k_env="$ENV_DIR/backend.env"
+  grep -q '^CONTENT_ENCRYPTION_KEY=.' "$k_env" && return 0
+  if [ -f "$STATE/content-key-made" ]; then
+    log "PERINGATAN: CONTENT_ENCRYPTION_KEY hilang dari $k_env, kembalikan dari salinannya. Kunci baru tidak dibuat"; return 0
+  fi
+  k_new=$(head -c 32 /dev/urandom | base64 | tr -d '\n')
+  [ "${#k_new}" -eq 44 ] || { log "PERINGATAN: kunci enkripsi isi gagal dibuat"; return 0; }
+  sed -i '/^CONTENT_ENCRYPTION_KEY=$/d' "$k_env"
+  printf '\nCONTENT_ENCRYPTION_KEY=%s\n' "$k_new" >> "$k_env"
+  unset k_new
+  chmod 600 "$k_env"; touch "$STATE/content-key-made"
+  log "kunci enkripsi isi buku soal dibuat di $k_env. Simpan salinannya di luar server"
+  k_tag="$(current)"
+  [ -z "$k_tag" ] || swap backend "$BACKEND" "$k_tag" "$k_tag" yes || log "PERINGATAN: backend belum sehat setelah kunci dipasang"
+}
+
 # Setelah deploy sukses, pasang versi terbaru skrip ini dan unit systemd dari repo (berlaku di siklus berikutnya)
 self_update() {
   if ! cmp -s "$SRC/deploy/manabi-deploy.sh" /usr/local/bin/manabi-deploy.sh; then
@@ -291,6 +310,7 @@ case "$cmd" in
     ensure_tts || true
     ensure_tts_multi || true
     ensure_quick || true
+    ensure_content_key || true
     git -C "$SRC" fetch -q --depth 20 origin "$BRANCH"
     sha=$(git -C "$SRC" rev-parse FETCH_HEAD); tag=$(printf '%s' "$sha" | cut -c1-12)
     if [ "$cmd" = check ] && [ "$tag" = "$(current)" ]; then exit 0; fi

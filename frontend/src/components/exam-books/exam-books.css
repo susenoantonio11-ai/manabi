@@ -1,0 +1,45 @@
+/* Buku soal simulasi (/resources/exam-books, docs/104). Memakai kartu dan tombol Smart Exam Room, lebar dari .manabi-main. */
+.bks-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-bottom: 0.85rem; }
+.bks-form label { display: grid; align-content: start; gap: 0.35rem; font-size: 0.85rem; }
+.bks-form small { overflow-wrap: anywhere; }
+.bks-check { display: flex; align-items: flex-start; gap: 0.6rem; margin-bottom: 0.75rem; font-size: 0.9rem; line-height: 1.5; }
+.bks-check input { flex: none; width: 1.1rem; height: 1.1rem; margin-top: 0.15rem; accent-color: var(--mcl-red); }
+.exr .bks-wide { width: fit-content; }
+.bks-info { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
+.bks-info svg { flex: none; width: 1rem; height: 1rem; margin-top: 0.15rem; }
+.bks-book { display: grid; gap: 0.85rem; }
+.bks-book .exr-title { margin-bottom: 0; }
+.bks-book .exr-title h2, .bks-book .exr-title p { overflow-wrap: anywhere; }
+.bks-state { display: flex; align-items: center; gap: 0.5rem; margin: 0; font-size: 0.9rem; font-weight: 700; }
+.bks-state svg { width: 1.1rem; height: 1.1rem; }
+.bks-dot { width: 0.7rem; height: 0.7rem; border: 2px solid var(--mcl-line); border-radius: 999px; }
+.bks-dot.is-on { border-color: var(--exr-green); background: var(--exr-green); }
+.bks-sub { margin: 0; font-size: 0.95rem; font-weight: 800; }
+.bks-reading, .bks-audio, .bks-questions { display: grid; justify-items: start; gap: 0.6rem; }
+.bks-check + .bks-actions, .bks-reading .bks-check { margin-bottom: 0; }
+.bks-parts { display: grid; width: 100%; max-height: 22rem; margin: 0; padding: 0; overflow-y: auto; border: 1px solid var(--mcl-line); border-radius: 0.75rem; list-style: none; }
+.bks-parts li { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; padding: 0.6rem 0.85rem; border-left: 3px solid transparent; font-size: 0.86rem; }
+.bks-parts li + li { border-top: 1px solid var(--mcl-line); }
+.bks-parts li[data-status="reading"] { border-left-color: var(--mcl-red); }
+.bks-parts li[data-status="done"] { border-left-color: var(--exr-green); }
+.bks-parts a, .bks-q__head a { margin-left: auto; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.bks-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.bks-sections { display: grid; column-gap: 1.5rem; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; }
+.bks-questions { justify-items: stretch; }
+.bks-questions > button { justify-self: start; }
+.bks-questions ol { display: grid; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.bks-questions ol > li { display: grid; gap: 0.5rem; padding: 0.85rem; border: 1px solid var(--mcl-line); border-radius: 0.75rem; }
+.bks-questions p { margin: 0; }
+.bks-q__head { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; font-size: 0.86rem; }
+.bks-q__text { white-space: pre-wrap; line-height: 1.8; }
+.bks-questions ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.bks-questions ul li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem; border: 1px solid var(--mcl-line); border-radius: 0.6rem; }
+.bks-questions ul li.is-key { border-color: var(--exr-green); background: var(--exr-green-soft); }
+.bks-questions ul li > b { display: flex; align-items: center; gap: 0.25rem; margin-left: auto; font-size: 0.8rem; }
+.bks-questions ul svg { width: 1rem; height: 1rem; color: var(--exr-green); }
+.bks-questions img { width: auto; max-width: 100%; max-height: 10rem; justify-self: start; }
+@media (max-width: 767px) {
+  .bks-form, .bks-questions ul { grid-template-columns: minmax(0, 1fr); }
+  .bks-sections { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .exr .bks-wide { width: 100%; }
+}

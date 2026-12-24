@@ -32,7 +32,7 @@ from app.schemas.transcription_worker import (
     WorkerResult,
 )
 from app.services import transcription_dispatch as dsp
-from app.services.storage import get_storage
+from app.services.storage import get_storage, is_sealed, sealed_response
 from app.worker import jobs as wj
 
 log = logging.getLogger("manabi.transcription.internal")
@@ -93,13 +93,16 @@ def locate(job_id: uuid.UUID, db: DbSession):
     from app.services.media_service import signed_url
     return MediaLocation(storage_backend=m.storage_backend, storage_key=m.storage_key, filename=m.filename,
                          mime_type=m.mime_type, size_bytes=m.size_bytes,
-                         url=signed_url(m.storage_backend, m.storage_key, None, None))
+                         url=f"/api/v1/internal/transcriptions/{job_id}/file" if is_sealed(m.storage_key)
+                         else signed_url(m.storage_backend, m.storage_key, None, None))
 
 
 @router.get("/{job_id}/file")
 def local_file(job_id: uuid.UUID, db: DbSession):
-    """Hanya untuk development (storage lokal). Di produksi file diambil langsung dari Blob."""
+    """Storage lokal (development) dan audio buku soal yang didekripsi di sini. Selain itu worker mengambil dari S3."""
     loc = locate(job_id, db)
+    if is_sealed(loc.storage_key):
+        return sealed_response(loc.storage_backend, loc.storage_key, loc.mime_type or "application/octet-stream", None)
     if loc.storage_backend != "local":
         raise _err(404, "not_local", "File tidak disimpan lokal")
     path = get_storage("local").path_of(loc.storage_key)

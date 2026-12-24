@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Clock, Loader2, Play, RotateCcw, SlidersHorizontal, SquareCheckBig } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { CATEGORIES, EXAM_TYPES, examSetupHref, LEVELS, MAX_COUNT, sessionHref, type ExamType } from "@/lib/exam-room";
@@ -16,7 +17,8 @@ import { localizeTitle } from "@/lib/i18n/server-text";
 import { practiceStartHref } from "@/lib/practice-links";
 import type { Category } from "@/lib/schemas";
 import { CardTitle, ChooseExam } from "./exam-dashboard";
-import { useAvailability, useExamSettings, useJftPool, useQuestionPool, useStartExam, type RoomData } from "./use-exam";
+import { JftSetup } from "./jft-setup";
+import { useAvailability, useExamSettings, useJftPool, useQuestionPool, useStartExam, type JftPool, type RoomData } from "./use-exam";
 
 const k = (s: string) => s as I18nKey;
 const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
@@ -42,7 +44,7 @@ export function ExamSetup({ type: asked, level, category, data }: { type: ExamTy
             text={(x) => t(k(`examRoom.types.${x}`))}
             testId="setup-type"
           />
-          <QuestionSetup key={type} type={type} level={level} category={category} />
+          <Setup key={type} type={type} level={level} category={category} />
         </>
       )}
     </div>
@@ -67,9 +69,19 @@ export function OpenExam({ sessions }: { sessions: RoomData["sessions"] }) {
   );
 }
 
-// ------------------------------------------------------------------ simulasi JFT, Class Exam, Quiz
+type SetupProps = { type: Exclude<ExamType, "jlpt">; level: number | null; category: Category | null };
 
-function QuestionSetup({ type, level: askedLevel, category }: { type: Exclude<ExamType, "jlpt">; level: number | null; category: Category | null }) {
+/** Simulasi JFT memakai buku soal yang ditayangkan admin. Selama belum ada, soal diambil dari materi JFT seperti sebelumnya. */
+function Setup(props: SetupProps) {
+  const jft = useJftPool(props.type === "jft");
+  if (props.type !== "jft") return <QuestionSetup {...props} jft={null} />;
+  if (jft === undefined) return <Skeleton className="h-72 w-full" />;
+  return jft?.room ? <JftSetup pool={jft} room={jft.room} /> : <QuestionSetup {...props} jft={jft} />;
+}
+
+// ------------------------------------------------------------------ simulasi JFT dari materi, Class Exam, Quiz
+
+function QuestionSetup({ type, level: askedLevel, category, jft }: SetupProps & { jft: JftPool | null }) {
   const { t } = useI18n();
   const [settings] = useExamSettings();
   const isJft = type === "jft";
@@ -85,7 +97,6 @@ function QuestionSetup({ type, level: askedLevel, category }: { type: Exclude<Ex
   const minutes = type === "quiz" ? 0 : (pickedMinutes ?? settings.minutes);
   const { busy, start } = useStartExam();
 
-  const jft = useJftPool(isJft);
   const avail = useAvailability(!isJft, unverified);
   const filters = { categories: cats, level, difficulty: diff, include_unverified_keys: unverified };
   const matching = useQuestionPool(isJft ? null : filters);
@@ -259,7 +270,7 @@ export function SwitchRow({ checked, onChange, title, note }: { checked: boolean
   );
 }
 
-function StartButton({ busy, disabled, note, onClick }: { busy: boolean; disabled: boolean; note: string; onClick: () => void }) {
+export function StartButton({ busy, disabled, note, onClick }: { busy: boolean; disabled: boolean; note: string; onClick: () => void }) {
   const { t } = useI18n();
   return (
     <div className="exr-start">

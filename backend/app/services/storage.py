@@ -14,6 +14,7 @@ import re
 import uuid
 from pathlib import Path
 
+from app.core import content_crypto as crypto
 from app.core.config import get_settings
 
 _SAFE = re.compile(r"[^A-Za-z0-9._-]+")
@@ -41,6 +42,82 @@ def user_prefix(user_id: uuid.UUID) -> str:
 def media_prefix(user_id: uuid.UUID) -> str:
     """Folder Blob untuk Media Library (audio dan gambar), terpisah dari dokumen import."""
     return f"media/{user_id}/"
+
+
+SEALED = "sealed/"
+
+
+def is_sealed(key: str | None) -> bool:
+    """Berkas buku soal (docs/104): isinya terenkripsi, jadi tidak pernah dibuka lewat URL langsung ke bucket."""
+    return (key or "").startswith(SEALED)
+
+
+def put_sealed(storage, prefix: str, filename: str, data: bytes) -> str:
+    key = SEALED + new_key(prefix, filename)
+    storage.put_at(key, crypto.seal(data))
+    return key
+
+
+def put_sealed_file(storage, prefix: str, filename: str, src: Path) -> str:
+    """Untuk berkas besar: dienkripsi sepotong demi sepotong lewat berkas sementara."""
+    key = SEALED + new_key(prefix, filename)
+    tmp = src.with_name(f"{src.name}.sealed")
+    try:
+        with open(src, "rb") as f, open(tmp, "wb") as out:
+            crypto.seal_stream(f, out, src.stat().st_size)
+        storage.upload_file(tmp, key)
+    finally:
+        tmp.unlink(missing_ok=True)
+    return key
+
+
+def open_sealed(storage, key: str) -> crypto.Sealed:
+    """Pembaca sebagian isi (geser audio) tanpa membuka seluruh berkas."""
+    return crypto.Sealed(lambda offset, n: storage.read_raw(key, offset, n))
+
+
+def sealed_response(backend: str, key: str, mime: str, range_header: str | None):
+    """Kirim berkas terenkripsi ke browser atau worker: dibuka sepotong demi sepotong, mendukung satu Range."""
+    from fastapi import HTTPException
+    from fastapi.responses import Response, StreamingResponse
+    try:
+        box = open_sealed(get_storage(backend), key)
+    except (StorageError, crypto.ContentCryptoError, OSError) as e:
+        raise HTTPException(410, detail={"code": "file_missing", "message": "Berkas tidak bisa dibuka"}) from e
+    start, end, status = 0, box.size - 1, 200
+    headers = {"Accept-Ranges": "bytes", "Cache-Control": "private, no-store"}
+    m = re.fullmatch(r"bytes=(\d*)-(\d*)", (range_header or "").strip())
+    if m and (m[1] or m[2]):
+        start = int(m[1]) if m[1] else max(0, box.size - int(m[2]))
+        end = min(end, int(m[2])) if m[1] and m[2] else end
+        if start > end:
+            return Response(status_code=416, headers={"Content-Range": f"bytes */{box.size}"})
+        status, headers["Content-Range"] = 206, f"bytes {start}-{end}/{box.size}"
+    headers["Content-Length"] = str(end - start + 1)
+    return StreamingResponse(box.chunks(start, end + 1), status, headers, mime)
+
+
+def _plain(key: str, data: bytes) -> bytes:
+    if not is_sealed(key):
+        return data
+    try:
+        return crypto.unseal(data)
+    except crypto.ContentCryptoError as e:
+        raise StorageError(str(e)) from e
+
+
+def _plain_file(key: str, dst: Path) -> Path:
+    if is_sealed(key):
+        raw = dst.with_name(f"{dst.name}.sealed")
+        dst.replace(raw)
+        try:
+            crypto.unseal_file(raw, dst)
+        except crypto.ContentCryptoError as e:
+            dst.unlink(missing_ok=True)
+            raise StorageError(str(e)) from e
+        finally:
+            raw.unlink(missing_ok=True)
+    return dst
 
 
 class LocalStorage:
@@ -80,6 +157,11 @@ class LocalStorage:
     def upload_file(self, src: Path, key: str, content_type: str | None = None) -> None:
         self.put_at(key, Path(src).read_bytes(), content_type)
 
+    def read_raw(self, key: str, offset: int, n: int) -> bytes:
+        with open(self.path_of(key), "rb") as f:
+            f.seek(offset)
+            return f.read(n)
+
     def path_of(self, key: str) -> Path:
         p = self._path(key)
         if not p.is_file():
@@ -88,14 +170,14 @@ class LocalStorage:
 
     def get(self, key: str) -> bytes:
         try:
-            return self._path(key).read_bytes()
+            return _plain(key, self._path(key).read_bytes())
         except FileNotFoundError as e:
             raise StorageError("File tidak ditemukan di storage") from e
 
     def download_to(self, key: str, dst: Path) -> Path:
         import shutil
         shutil.copyfile(self.path_of(key), dst)
-        return dst
+        return _plain_file(key, Path(dst))
 
     def delete(self, key: str) -> None:
         try:
@@ -215,15 +297,19 @@ class S3Storage:
     def get(self, key: str) -> bytes:
         from botocore.exceptions import BotoCoreError, ClientError
         try:
-            return self._client.get_object(Bucket=self.bucket, Key=key)["Body"].read()
+            return _plain(key, self._client.get_object(Bucket=self.bucket, Key=key)["Body"].read())
         except (BotoCoreError, ClientError) as e:
             raise StorageError(f"Gagal membaca file dari object storage: {type(e).__name__}") from e
 
     def read_head(self, key: str, n: int = 64) -> bytes:
         """Beberapa byte pertama (range GET) untuk cek magic bytes tanpa mengunduh seluruh file."""
+        return self.read_raw(key, 0, n)
+
+    def read_raw(self, key: str, offset: int, n: int) -> bytes:
+        """Potongan berkas apa adanya (range GET), tanpa dekripsi."""
         from botocore.exceptions import BotoCoreError, ClientError
         try:
-            return self._client.get_object(Bucket=self.bucket, Key=key, Range=f"bytes=0-{n - 1}")["Body"].read()
+            return self._client.get_object(Bucket=self.bucket, Key=key, Range=f"bytes={offset}-{offset + n - 1}")["Body"].read()
         except (BotoCoreError, ClientError) as e:
             raise StorageError(f"Gagal membaca file dari object storage: {type(e).__name__}") from e
 
@@ -234,7 +320,7 @@ class S3Storage:
             self._client.download_file(self.bucket, key, str(dst))
         except (BotoCoreError, ClientError) as e:
             raise StorageError(f"Gagal mengunduh file dari object storage: {type(e).__name__}") from e
-        return dst
+        return _plain_file(key, Path(dst))
 
     def upload_file(self, src: Path, key: str, content_type: str | None = None) -> None:
         from botocore.exceptions import BotoCoreError, ClientError
@@ -263,6 +349,8 @@ class S3Storage:
 
     def presign_get(self, key: str, filename: str | None = None, mime: str | None = None,
                     ttl: int | None = None, attachment: bool = False) -> str:
+        if is_sealed(key):
+            raise StorageError("Berkas terenkripsi hanya bisa dibuka lewat server")
         params: dict = {"Bucket": self.bucket, "Key": key, "ResponseCacheControl": "private, no-store"}
         if mime:
             params["ResponseContentType"] = mime

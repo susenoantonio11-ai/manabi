@@ -12,6 +12,7 @@ import { CATEGORY_LABEL } from "@/lib/labels";
 import { mediaUrl } from "@/lib/media-schemas";
 import type { PracticeSession, SessionItem } from "@/lib/practice-schemas";
 import { learnerQuestionPath } from "@/lib/question-links";
+import { Instruction } from "./jft-instruction";
 import { ReportDialog } from "./jlpt-tools";
 
 type Props = {
@@ -23,7 +24,7 @@ type Props = {
   clock: ReactNode;
   onChoose: (optionId: string) => void;
   onMark: () => void;
-  onLater: () => void;
+  onLater?: () => void;
   onPrev?: () => void;
   onNext?: () => void;
   /** Teks tombol di soal terakhir (selesai bagian / selesai ujian). */
@@ -38,6 +39,7 @@ export function JlptQuestion({ s, item, number, total, furigana, clock, onChoose
   const prompt = tokenArrayFrom(f?.prompt);
   const passage = tokenArrayFrom(f?.passage);
   const stem = tokenArrayFrom(f?.tokens);
+  const isJft = s.config.exam_type === "jft";
   const listening = item.category === "listening";
   return (
     <section className="mcl-card sim-question" aria-label={t("ses.soal_number", { number })} data-testid="sim-question">
@@ -61,10 +63,11 @@ export function JlptQuestion({ s, item, number, total, furigana, clock, onChoose
         </span>
       </div>
 
-      <CollectZone className={furigana ? "sim-body" : "sim-body furigana-hidden"} source={{ module: item.category === "reading" ? "reading" : "practice", questionId: item.question_id }}>
+      <CollectZone className={furigana ? "sim-body" : "sim-body furigana-hidden"} source={{ module: item.category === "reading" ? "reading" : "practice", questionId: isJft ? undefined : item.question_id }}>
         {listening && !item.audio_asset_id && <p className="exr-warn">{t("ses.audio_soal_ini_tidak_tersedia")}</p>}
         {item.audio_asset_id && <QuestionAudio s={s} item={item} assetId={item.audio_asset_id} />}
-        {item.prompt_ja && <div className="sim-prompt">{prompt ? <FuriganaText tokens={prompt} /> : <p lang="ja">{item.prompt_ja}</p>}</div>}
+        {item.prompt_i18n && <Instruction texts={item.prompt_i18n} />}
+        {item.prompt_ja && !item.prompt_i18n && <div className="sim-prompt">{prompt ? <FuriganaText tokens={prompt} /> : <p lang="ja">{item.prompt_ja}</p>}</div>}
         {item.image_asset_id && <MediaImage assetId={item.image_asset_id} alt={t("ses.gambar_soal")} />}
         {/* Bacaan 聴解 adalah skrip audio: server baru mengirimnya setelah ujian selesai */}
         {item.passage_ja && (
@@ -72,7 +75,7 @@ export function JlptQuestion({ s, item, number, total, furigana, clock, onChoose
             {passage ? <FuriganaText tokens={passage} inline /> : item.passage_ja}
           </div>
         )}
-        {item.stem_ja && <div className="sim-stem">{stem ? <FuriganaText tokens={stem} target={item.target_text} /> : <StemText text={item.stem_ja} target={item.target_text} />}</div>}
+        {item.stem_ja && item.stem_ja !== item.prompt_i18n?.en && <div className="sim-stem">{stem ? <FuriganaText tokens={stem} target={item.target_text} /> : <StemText text={item.stem_ja} target={item.target_text} />}</div>}
         <fieldset className="sim-answers" disabled={!inProgress}>
           <legend className="sr-only">{t("ses.pilihan_jawaban")}</legend>
           {item.options.map((o, i) => {
@@ -84,21 +87,22 @@ export function JlptQuestion({ s, item, number, total, furigana, clock, onChoose
               <label key={o.id} className={key ? "is-key" : wrong ? "is-wrong" : undefined}>
                 <input type="radio" name={`q-${item.question_id}`} checked={selected} onChange={() => onChoose(o.id)} />
                 <b>{o.position}</b>
-                <span lang="ja">{tokens ? <FuriganaText tokens={tokens} inline /> : o.text_ja}</span>
+                {o.image_asset_id && <MediaImage assetId={o.image_asset_id} alt={t("jftSim.optionImage", { n: o.position })} className="sim-option-image" />}
+                <span lang="ja">{o.image_asset_id && o.text_ja === `絵${o.position}` ? null : tokens ? <FuriganaText tokens={tokens} inline /> : o.text_ja}</span>
                 {key && <CircleCheck aria-label={t("ses.kunci")} />}
                 {wrong && <CircleX aria-label={t("ses.salah")} />}
               </label>
             );
           })}
         </fieldset>
-        {item.revealed && <Explanation item={item} />}
+        {item.revealed && <Explanation item={item} link={!isJft} />}
       </CollectZone>
 
       <div className="sim-actions-row">
         <button type="button" className="sim-tool" disabled={!onPrev} onClick={onPrev}>
           <ArrowLeft aria-hidden /> {t("ses.sebelumnya")}
         </button>
-        {inProgress && (
+        {inProgress && onLater && (
           <button type="button" className="sim-tool is-later" onClick={onLater} data-testid="sim-later">
             <Bookmark aria-hidden /> {t("jlptSim.later")}
           </button>
@@ -112,7 +116,7 @@ export function JlptQuestion({ s, item, number, total, furigana, clock, onChoose
   );
 }
 
-function Explanation({ item }: { item: SessionItem }) {
+function Explanation({ item, link }: { item: SessionItem; link: boolean }) {
   const { t } = useI18n();
   return (
     <div className="sim-explain">
@@ -126,9 +130,11 @@ function Explanation({ item }: { item: SessionItem }) {
           <p lang="ja">{item.transcript_ja}</p>
         </details>
       )}
-      <Link href={learnerQuestionPath(item.question_id)} target="_blank">
-        {t("ses.buka_pembahasan_lengkap")} {item.code}
-      </Link>
+      {link && (
+        <Link href={learnerQuestionPath(item.question_id)} target="_blank">
+          {t("ses.buka_pembahasan_lengkap")} {item.code}
+        </Link>
+      )}
     </div>
   );
 }
@@ -148,36 +154,45 @@ function readPlayed(sessionId: string): string[] {
 function QuestionAudio({ s, item, assetId }: { s: PracticeSession; item: SessionItem; assetId: string }) {
   const { t } = useI18n();
   const clip = item.audio_start_ms != null && item.audio_end_ms != null ? { start: item.audio_start_ms / 1000, end: item.audio_end_ms / 1000 } : null;
-  if (item.revealed || s.config.audio_replay !== "once") return <AudioPlayer assetId={assetId} clip={clip} />;
+  const limit = s.config.audio_replay === "twice" ? 2 : s.config.audio_replay === "once" ? 1 : 0;
+  if (item.revealed || !limit) return <AudioPlayer assetId={assetId} clip={clip} />;
   return (
     <>
-      <OnceAudio assetId={assetId} clip={clip} sessionId={s.id} questionId={item.question_id} />
+      <OnceAudio limit={limit} assetId={assetId} clip={clip} sessionId={s.id} questionId={item.question_id} />
       <p className="mcl-note">{t("ses.skrip_audio_baru_terlihat_setelah")}</p>
     </>
   );
 }
 
-/** Audio diputar satu kali seperti ujian: tanpa jeda dan tanpa mundur. Baru dianggap terpakai setelah terdengar sampai selesai. */
-function OnceAudio({ assetId, clip, sessionId, questionId }: { assetId: string; clip: { start: number; end: number } | null; sessionId: string; questionId: string }) {
+/** Audio diputar satu kali (JLPT) atau dua kali (JFT) seperti ujian: tanpa jeda dan tanpa mundur. Satu pemutaran baru dianggap terpakai setelah terdengar sampai selesai. */
+function OnceAudio({ limit, assetId, clip, sessionId, questionId }: { limit: number; assetId: string; clip: { start: number; end: number } | null; sessionId: string; questionId: string }) {
   const { t } = useI18n();
   const ref = useRef<HTMLAudioElement>(null);
-  const [state, setState] = useState<"ready" | "loading" | "playing" | "used" | "failed">(() => (readPlayed(sessionId).includes(questionId) ? "used" : "ready"));
+  const [plays, setPlays] = useState(() => readPlayed(sessionId).filter((x) => x === questionId).length);
+  const [state, setState] = useState<"ready" | "loading" | "playing" | "used" | "failed">(plays >= limit ? "used" : "ready");
   const [progress, setProgress] = useState(0);
+  const ended = useRef(false); // "ended" dan "timeupdate" bisa datang bersamaan: satu pemutaran dihitung sekali
 
   const start = () => {
     const el = ref.current;
     if (!el) return;
+    ended.current = false;
     if (state === "failed") el.load();
     setState("loading");
     el.play().catch(() => setState("failed"));
   };
   const finish = () => {
+    if (state === "used" || ended.current) return;
+    ended.current = true;
     ref.current?.pause();
-    setState("used");
+    if (ref.current) ref.current.currentTime = clip?.start ?? 0;
+    setProgress(0);
+    setPlays(plays + 1);
+    setState(plays + 1 >= limit ? "used" : "ready");
     try {
-      window.localStorage.setItem(playedKey(sessionId), JSON.stringify([...new Set([...readPlayed(sessionId), questionId])]));
+      window.localStorage.setItem(playedKey(sessionId), JSON.stringify([...readPlayed(sessionId), questionId]));
     } catch {
-      // penyimpanan diblokir: batas sekali putar berlaku sampai halaman ditutup
+      // penyimpanan diblokir: batas putar berlaku sampai halaman ditutup
     }
   };
   return (
@@ -208,7 +223,7 @@ function OnceAudio({ assetId, clip, sessionId, questionId }: { assetId: string; 
       <div className="sim-bar__track" aria-hidden>
         <i style={{ width: `${state === "used" ? 100 : progress}%` }} />
       </div>
-      <p>{t(state === "failed" ? "jlptSim.audioFailed" : "jlptSim.audioOnce")}</p>
+      <p>{t(state === "failed" ? "jlptSim.audioFailed" : limit > 1 ? "jftSim.audioTwice" : "jlptSim.audioOnce", { n: Math.max(0, limit - plays) })}</p>
     </div>
   );
 }

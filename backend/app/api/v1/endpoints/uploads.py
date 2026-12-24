@@ -7,11 +7,12 @@ dan backend memeriksa ulang pemilik path, ukuran, tipe, dan magic bytes sebelum 
 """
 from fastapi import APIRouter, HTTPException, Request
 
-from app.api.deps import AdminUser, CurrentUser
+from app.api.deps import AdminUser
+from app.core import content_crypto
 from app.core.config import get_settings
 from app.core.rate_limit import limiter
 from app.schemas.uploads import PresignIn, PresignOut
-from app.services import board_material, media_service
+from app.services import board_material, exam_books, media_service
 from app.services.document_reader import ALLOWED_EXT, MIME_BY_EXT, ext_of
 from app.services.storage import StorageError, get_storage, media_prefix, new_key, user_prefix
 
@@ -33,6 +34,10 @@ def presign(request: Request, body: PresignIn, user: AdminUser):
         prefix = media_prefix(user.id)
     elif body.scope == "board":  # materi papan video: jenisnya diperiksa dari isi berkas saat dibaca (docs/75)
         mime, limit, prefix = "application/octet-stream", board_material.MAX_MB * 1024 * 1024, board_material.prefix(user.id)
+    elif body.scope == "exam_book":  # potongan buku soal: dienkripsi server lalu potongan ini dihapus (docs/104)
+        if not content_crypto.ready():
+            raise _err(503, "encryption_not_ready", exam_books.NOT_READY)
+        mime, limit, prefix = "application/octet-stream", exam_books.CHUNK_MB * 1024 * 1024, exam_books.prefix(user.id)
     else:
         ext = ext_of(body.filename)
         if ext not in ALLOWED_EXT:

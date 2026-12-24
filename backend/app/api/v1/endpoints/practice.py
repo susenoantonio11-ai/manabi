@@ -5,9 +5,10 @@ from fastapi import APIRouter, Query, status
 from app.api.deps import CurrentUser, DbSession
 from app.models.enums import Category
 from app.schemas.practice import (
-    AnswerIn, AvailabilityOut, ClassHistoryOut, MarkIn, PracticeCountOut, MockAvailabilityOut, MockBlueprintsOut, MockCreate, MockScope,
+    AnswerIn, AvailabilityOut, ClassHistoryOut, JftAvailabilityOut, JftCreate, MarkIn, PracticeCountOut, MockAvailabilityOut, MockBlueprintsOut, MockCreate, MockScope,
     ParticipantsOut, PracticeCreate, QuestionReportIn, SessionBrief, SessionOut, TickIn, TimerOut,
 )
+from app.services import jft_exam_service as jft
 from app.services import mock_blueprint, question_reports
 from app.services import mock_exam_service as mock
 from app.services import practice_service as svc
@@ -59,6 +60,18 @@ def mock_availability(body: MockScope, user: CurrentUser, db: DbSession):
 @router.post("/mock", response_model=SessionOut, status_code=status.HTTP_201_CREATED)
 def create_mock(body: MockCreate, user: CurrentUser, db: DbSession):
     s = mock.create(db, user, body)
+    db.commit()
+    return svc.session_out(db, user, s)
+
+
+@router.get("/mock/jft", response_model=JftAvailabilityOut)
+def jft_availability(user: CurrentUser, db: DbSession):
+    return jft.availability(db)
+
+
+@router.post("/mock/jft", response_model=SessionOut, status_code=status.HTTP_201_CREATED)
+def create_jft(body: JftCreate, user: CurrentUser, db: DbSession):
+    s = jft.create(db, user, body)
     db.commit()
     return svc.session_out(db, user, s)
 

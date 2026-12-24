@@ -12,12 +12,14 @@ from fastapi import HTTPException, status
 from sqlalchemy import Select, and_, case, delete, exists, func, insert, or_, select
 from sqlalchemy.orm import Session, selectinload
 
+from app.core.content_crypto import seal_text
+from app.db.sealed import MARK
 from app.models import (
-    Bookmark, Document, GrammarPattern, MediaAsset, MediaFolder, Question, QuestionExplanation, QuestionOption, QuestionRevision,
+    Bookmark, Document, ExamSession, ExamSessionQuestion, GrammarPattern, MediaAsset, MediaFolder, Question, QuestionExplanation, QuestionOption, QuestionRevision,
     ReadingPassage, StudyNote, Tag, User, UserAnswer, question_grammar, question_tags,
 )
 from app.models.enums import (
-    AnswerOrigin, Category, ContentOrigin, ExplanationKind, MediaKind, SourceType, VerificationStatus,
+    AnswerOrigin, Category, ContentOrigin, ExamStatus, ExplanationKind, MediaKind, SourceType, VerificationStatus,
 )
 from app.schemas.questions import (
     AttemptOut, FacetsOut, FolderBrief, GrammarBrief, MediaRef, NoteIn, NoteOut, QuestionDetail, QuestionHistory, QuestionIn,
@@ -87,9 +89,19 @@ def _escape_like(s: str) -> str:
 def get_visible(db: Session, user: User, qid: uuid.UUID) -> Question:
     q = db.scalar(select(Question).where(Question.id == qid, visible_clause(user.id))
                   .options(selectinload(Question.options), selectinload(Question.grammar_patterns)))
-    if q is None:
+    if q is None or (q.exam_program and q.owner_id != user.id and not _seen_result(db, user, qid)):
         raise not_found()
     return q
+
+
+def _seen_result(db: Session, user: User, qid: uuid.UUID) -> bool:
+    """Halaman soal memuat kuncinya, jadi soal simulasi baru bisa dibuka siswa setelah hasilnya keluar."""
+    closed = select(ExamSessionQuestion.question_id).join(ExamSession, ExamSession.id == ExamSessionQuestion.session_id).where(
+        ExamSessionQuestion.question_id == qid, ExamSession.user_id == user.id,
+        ExamSession.status.in_([ExamStatus.SUBMITTED, ExamStatus.EXPIRED]))
+    open_exam = select(ExamSessionQuestion.question_id).join(ExamSession, ExamSession.id == ExamSessionQuestion.session_id).where(
+        ExamSessionQuestion.question_id == qid, ExamSession.user_id == user.id, ExamSession.status == ExamStatus.IN_PROGRESS)
+    return bool(db.scalar(select(closed.exists() & ~open_exam.exists())))
 
 
 def get_owned(db: Session, user: User, qid: uuid.UUID) -> Question:
@@ -294,6 +306,7 @@ def _media_ref(db: Session, asset_id: uuid.UUID | None) -> MediaRef | None:
 def snapshot(db: Session, q: Question) -> dict:
     expls = db.scalars(select(QuestionExplanation).where(QuestionExplanation.question_id == q.id)).all()
     return {
+        **({MARK: True} if q.exam_program else {}),
         "category": q.category.value, "question_type": q.question_type, "prompt_ja": q.prompt_ja,
         "stem_ja": q.stem_ja, "target_text": q.target_text, "passage_ja": q.passage_ja,
         "passage_id": str(q.passage_id) if q.passage_id else None, "difficulty": q.difficulty,
@@ -374,6 +387,15 @@ def _text_status(origin: ContentOrigin) -> VerificationStatus:
     return VerificationStatus.NEEDS_REVIEW if origin == ContentOrigin.AI_GENERATED else VerificationStatus.UNVERIFIED
 
 
+def set_key(q: Question, position: int | None) -> None:
+    """Tetapkan kunci jawaban. Soal buku (exam_program): disimpan terenkripsi di semua pilihannya (docs/104)."""
+    for o in q.options:
+        right = o.position == position
+        o.is_correct = right and q.exam_program is None
+        o.sealed_correct = (seal_text("1" if right else "0", f"{q.id}:{o.position}")
+                            if position and q.exam_program is not None else None)
+
+
 def _apply(db: Session, user: User, q: Question, data: QuestionIn, *, answer_origin_if_set: AnswerOrigin) -> None:
     q.category = data.category
     q.question_type = data.question_type
@@ -390,9 +412,11 @@ def _apply(db: Session, user: User, q: Question, data: QuestionIn, *, answer_ori
     new = [(o.text_ja, data.correct_position == i + 1) for i, o in enumerate(data.options)]
     if old != new:
         # Hapus dulu agar unique (question_id, position) dan satu-jawaban-benar tidak bentrok saat flush
+        pictures = {o.text_ja: o.image_asset_id for o in q.options if o.image_asset_id}
         q.options.clear()
         db.flush()
-        q.options.extend(QuestionOption(position=i + 1, text_ja=t, is_correct=c) for i, (t, c) in enumerate(new))
+        q.options.extend(QuestionOption(position=i + 1, text_ja=t, image_asset_id=pictures.get(t)) for i, (t, _) in enumerate(new))
+        set_key(q, data.correct_position)
         answer_changed = [c for _, c in old] != [c for _, c in new]
         if answer_changed:
             q.answer_origin = answer_origin_if_set if data.correct_position else AnswerOrigin.UNKNOWN
@@ -424,8 +448,8 @@ def _set_media(db: Session, user: User, q: Question, data: QuestionIn) -> None:
 def create_question(db: Session, user: User, data: QuestionIn, *, source_type: SourceType = SourceType.MANUAL,
                     source_document_id: uuid.UUID | None = None, source_page: int | None = None,
                     answer_origin: AnswerOrigin = AnswerOrigin.USER_VERIFIED,
-                    text_origin: ContentOrigin = ContentOrigin.USER) -> Question:
-    q = Question(owner_id=user.id, created_by=user.id, source_type=source_type, category=data.category,
+                    text_origin: ContentOrigin = ContentOrigin.USER, exam_program: str | None = None) -> Question:
+    q = Question(owner_id=user.id, created_by=user.id, exam_program=exam_program, source_type=source_type, category=data.category,
                  stem_ja=data.stem_ja, source_document_id=source_document_id, source_page=source_page,
                  verification_status=data.verification_status or VerificationStatus.UNVERIFIED,
                  answer_origin=answer_origin if data.correct_position else AnswerOrigin.UNKNOWN)
@@ -483,7 +507,7 @@ def duplicate_question(db: Session, user: User, qid: uuid.UUID) -> Question:
     )
     q = create_question(db, user, data, source_type=src.source_type if src.source_type != SourceType.SEED else SourceType.MANUAL,
                         source_document_id=src.source_document_id, source_page=src.source_page,
-                        answer_origin=src.answer_origin)
+                        answer_origin=src.answer_origin, exam_program=src.exam_program)
     if src.owner_id == user.id and src.passage_id:
         q.passage_id = src.passage_id   # duplikat milik sendiri tetap memakai bacaan bersama yang sama
     q.verification_status = src.verification_status
@@ -501,11 +525,9 @@ def set_verification(db: Session, user: User, qid: uuid.UUID, body: Verification
     if body.correct_position is not None:
         if not 1 <= body.correct_position <= len(q.options):
             raise HTTPException(422, detail={"code": "bad_position", "message": "Posisi jawaban tidak valid"})
-        for o in q.options:
-            o.is_correct = False
+        set_key(q, None)  # satu jawaban benar per soal: kosongkan dulu supaya tidak bentrok saat flush
         db.flush()
-        for o in q.options:
-            o.is_correct = o.position == body.correct_position
+        set_key(q, body.correct_position)
         q.answer_origin = AnswerOrigin.USER_VERIFIED
     if body.verification_status == VerificationStatus.VERIFIED and not any(o.is_correct for o in q.options):
         raise HTTPException(422, detail={"code": "no_answer", "message": "Tentukan kunci jawaban sebelum verifikasi"})

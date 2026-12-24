@@ -12,11 +12,12 @@ import { ClassBackButton } from "@/components/class/class-shell";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { examSetupHref, SMART_EXAM_ROOM } from "@/lib/exam-room";
+import { EXAM_TYPE_JA, examSetupHref, SMART_EXAM_ROOM } from "@/lib/exam-room";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { formatClock, type MockTimer, type SessionItem } from "@/lib/practice-schemas";
 import { CardTitle } from "./exam-dashboard";
 import { exitFullscreen } from "./fullscreen";
+import { JftNotes, JftResult } from "./jft-result";
 import { JlptQuestion } from "./jlpt-question";
 import { JlptResult } from "./jlpt-result";
 import { SimulationTools, useReading } from "./jlpt-tools";
@@ -43,13 +44,15 @@ export function JlptSimulation() {
   useEffect(() => exitFullscreen, []);
 
   const level = s?.level ?? null;
+  const isJft = s?.config.exam_type === "jft";
+  const room = t(isJft ? "jftSim.title" : "jlptSim.title");
   const crumbs = (
     <div className="mcl-crumbs">
       <ClassBackButton fallback="/exam" />
       <nav aria-label="Breadcrumb" className="mcl-crumb-list">
         <Link href="/exam">{SMART_EXAM_ROOM}</Link>
         <span aria-hidden>›</span>
-        <Link href={examSetupHref("jlpt", { level })}>{t("jlptSim.setupTitle")}</Link>
+        <Link href={isJft ? examSetupHref("jft") : examSetupHref("jlpt", { level })}>{t(isJft ? "jftSim.title" : "jlptSim.setupTitle")}</Link>
         <span aria-hidden>›</span>
         <strong aria-current="page">{t(done ? "ses.hasil_ujian" : "jlptSim.room")}</strong>
       </nav>
@@ -83,6 +86,8 @@ export function JlptSimulation() {
   const pct = Math.round((answered / Math.max(1, items.length)) * 100);
   const step = isLastSection ? "finish" : "section";
   const next = items[index + 1];
+  /** Bagian menyimak JFT: soal yang sudah dilewati tidak bisa dibuka lagi. */
+  const oneWay = sim.oneWay;
   const goNext = () => (next ? sim.open(next.question_id) : setConfirm(step));
 
   return (
@@ -90,17 +95,17 @@ export function JlptSimulation() {
       {crumbs}
       <header className="sim-top">
         <div className="sim-id">
-          <span className="sim-tile">N{level}</span>
+          <span className="sim-tile">{isJft ? "A2" : `N${level}`}</span>
           <div>
-            <h1>{t("jlptSim.title")}</h1>
-            <p lang="ja">日本語能力試験 模擬試験</p>
+            <h1>{room}</h1>
+            <p lang="ja">{isJft ? EXAM_TYPE_JA.jft : "日本語能力試験 模擬試験"}</p>
           </div>
         </div>
         {inProgress && <SectionTabs sections={sections} current={sectionIdx} onNext={() => setConfirm("section")} />}
         <SimulationTools s={s} answered={s.items.filter((x) => x.answer?.selected_option_id).length} reading={reading} onReading={setReading} />
       </header>
 
-      {!inProgress && <JlptResult s={s} onUpdate={sim.apply} />}
+      {!inProgress && (isJft ? <JftResult s={s} /> : <JlptResult s={s} onUpdate={sim.apply} />)}
 
       <div className="sim-grid">
         {item ? (
@@ -111,14 +116,14 @@ export function JlptSimulation() {
             number={index + 1}
             total={items.length}
             furigana={reading.furigana}
-            clock={inProgress ? <Countdown seconds={sim.remaining} /> : null}
+            clock={inProgress ? <Countdown seconds={sim.remaining} label={t(isJft ? "jftSim.timeLeft" : "ses.sisa_waktu_bagian_ini")} /> : null}
             onChoose={sim.choose}
             onMark={() => void sim.mark(!item.marked)}
-            onLater={() => {
+            onLater={oneWay ? undefined : () => {
               if (!item.marked) void sim.mark(true);
               if (next) sim.open(next.question_id);
             }}
-            onPrev={index > 0 ? () => sim.open(items[index - 1].question_id) : undefined}
+            onPrev={index > 0 && !oneWay ? () => sim.open(items[index - 1].question_id) : undefined}
             onNext={next || inProgress ? goNext : undefined}
             nextLabel={next ? undefined : t(isLastSection ? "ses.selesaikan_ujian" : "ses.selesai_bagian_ini")}
           />
@@ -144,21 +149,22 @@ export function JlptSimulation() {
               </p>
             </section>
           )}
-          <Navigator items={items} current={item?.question_id} inProgress={inProgress} onOpen={sim.open} />
+          <Navigator items={items} current={item?.question_id} inProgress={inProgress} oneWay={oneWay} onOpen={sim.open} />
           <section className="mcl-card exr-card" aria-labelledby="sim-overview" data-testid="sim-overview">
             <CardTitle id="sim-overview" icon={ChartColumn}>
-              {t("jlptSim.overview", { n: level ?? "" })}
+              {isJft ? t("jftSim.overview") : t("jlptSim.overview", { n: level ?? "" })}
             </CardTitle>
             <ol className="sim-overview">
               {sections.map((x, i) => (
                 <li key={x.key} className={inProgress && i === sectionIdx ? "is-current" : undefined}>
                   <b>{t("jlptSim.sectionN", { n: i + 1 })}</b>
                   <span>{t(k(`jlptSim.section.${x.key}`))}</span>
-                  <b>{x.status === "done" ? t("jlptSim.used", { a: minutes(x.used_s), b: minutes(x.limit_s) }) : t("ses.limit_s_60_mnt", { limit_s_60: minutes(x.limit_s) })}</b>
+                  <b>{isJft ? t("mock.docQuestions", { n: s.items.filter((q) => q.section === x.key).length }) : x.status === "done" ? t("jlptSim.used", { a: minutes(x.used_s), b: minutes(x.limit_s) }) : t("ses.limit_s_60_mnt", { limit_s_60: minutes(x.limit_s) })}</b>
                 </li>
               ))}
             </ol>
           </section>
+          {isJft && <JftNotes s={s} />}
           {inProgress && (
             <section className="mcl-card exr-card sim-actions">
               {!isLastSection && (
@@ -222,11 +228,10 @@ function SectionTabs({ sections, current, onNext }: { sections: MockTimer["secti
   );
 }
 
-function Countdown({ seconds }: { seconds: number | null }) {
-  const { t } = useI18n();
+function Countdown({ seconds, label }: { seconds: number | null; label: string }) {
   const left = Math.max(0, seconds ?? 0);
   return (
-    <span className={`sim-clock${left < 300 ? " is-low" : ""}`} role="timer" aria-label={t("ses.sisa_waktu_bagian_ini")} data-testid="section-timer">
+    <span className={`sim-clock${left < 300 ? " is-low" : ""}`} role="timer" aria-label={label} data-testid="section-timer">
       <Clock aria-hidden /> {formatClock(left)}
     </span>
   );
@@ -248,7 +253,7 @@ function SaveBadge({ state, onRetry }: { state: SaveState; onRetry: () => void }
   );
 }
 
-function Navigator({ items, current, inProgress, onOpen }: { items: SessionItem[]; current?: string; inProgress: boolean; onOpen: (id: string) => void }) {
+function Navigator({ items, current, inProgress, oneWay, onOpen }: { items: SessionItem[]; current?: string; inProgress: boolean; oneWay: boolean; onOpen: (id: string) => void }) {
   const { t } = useI18n();
   const legend = inProgress ? ["current", "answered", "empty", "marked"] : ["current", "correct", "wrong", "marked"];
   const state = (x: SessionItem) => (x.revealed ? (x.answer?.is_correct ? "correct" : "wrong") : x.answer?.selected_option_id ? "answered" : "empty");
@@ -274,6 +279,7 @@ function Navigator({ items, current, inProgress, onOpen }: { items: SessionItem[
                 className={`is-${st}${x.marked ? " is-marked" : ""}`}
                 aria-current={x.question_id === current ? "true" : undefined}
                 aria-label={[t("ses.soal_number", { number: i + 1 }), t(k(`jlptSim.state_${st}`)), x.marked && t("jlptSim.state_marked")].filter(Boolean).join(", ")}
+                disabled={oneWay && x.question_id !== current}
                 onClick={() => onOpen(x.question_id)}
               >
                 {i + 1}

@@ -5,9 +5,12 @@ from datetime import datetime
 import sqlalchemy as sa
 from pgvector.sqlalchemy import Vector
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
+from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.core.content_crypto import unseal_text
 from app.db.base import Base, TimestampMixin
+from app.db.sealed import SealedJSON, SealedText
 from app.models.enums import (
     AnswerOrigin, Category, CollectionStatus, ContentOrigin, DocumentStatus, ExplanationKind, GrammarLevelSource,
     GrammarRelationType, ImportTarget, JobStatus, ReviewStatus, SourceType, VerificationStatus, str_enum,
@@ -36,8 +39,14 @@ class Document(TimestampMixin, Base):
     status: Mapped[DocumentStatus] = mapped_column(str_enum(DocumentStatus, "document_status"), default=DocumentStatus.UPLOADED, nullable=False)
     rights_confirmed: Mapped[bool] = mapped_column(sa.Boolean, default=False, nullable=False, comment="User menyatakan berhak memakai materi ini")
     deleted_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
+    # Bagian dari satu buku soal (exam_books): berkas dan hasil bacanya selalu terenkripsi
+    exam_book_id: Mapped[uuid.UUID | None] = mapped_column(sa.ForeignKey("exam_books.id", ondelete="SET NULL"))
+    part_no: Mapped[int | None] = mapped_column(sa.Integer, comment="Urutan bagian di dalam buku, mulai 1")
+    page_offset: Mapped[int] = mapped_column(sa.Integer, nullable=False, default=0, server_default="0",
+                                             comment="Halaman buku sebelum halaman pertama bagian ini")
 
-    __table_args__ = (sa.UniqueConstraint("owner_id", "sha256", name="uq_documents_owner_sha256"),)
+    __table_args__ = (sa.UniqueConstraint("owner_id", "sha256", name="uq_documents_owner_sha256"),
+                      sa.UniqueConstraint("exam_book_id", "part_no", name="uq_documents_exam_book_part"))
 
 
 class ExtractionJob(TimestampMixin, Base):
@@ -48,7 +57,7 @@ class ExtractionJob(TimestampMixin, Base):
     status: Mapped[JobStatus] = mapped_column(str_enum(JobStatus, "job_status"), default=JobStatus.QUEUED, nullable=False, index=True)
     progress_pct: Mapped[int] = mapped_column(sa.SmallInteger, default=0, nullable=False)
     raw_text: Mapped[str | None] = mapped_column(sa.Text, comment="Teks hasil ekstraksi/OCR apa adanya (dipertahankan)")
-    pages: Mapped[list | None] = mapped_column(JSONB, comment="[{page, text, ocr_confidence}]")
+    pages: Mapped[list | None] = mapped_column(SealedJSON, comment="[{page, text, ocr_confidence}]")
     ocr_engine: Mapped[str | None] = mapped_column(sa.String(64))
     llm_provider: Mapped[str | None] = mapped_column(sa.String(32))
     llm_model: Mapped[str | None] = mapped_column(sa.String(64))
@@ -60,7 +69,7 @@ class ExtractionJob(TimestampMixin, Base):
                                                  comment="questions (bank soal) | grammar (Grammar Library)")
     cursor: Mapped[int] = mapped_column(sa.Integer, nullable=False, server_default="0",
                                         comment="Indeks unit (halaman/potongan) berikutnya yang diproses")
-    meta: Mapped[dict | None] = mapped_column(JSONB, comment="Kunci jawaban terdeteksi, peringatan, statistik")
+    meta: Mapped[dict | None] = mapped_column(SealedJSON, comment="Kunci jawaban terdeteksi, peringatan, statistik")
     error_message: Mapped[str | None] = mapped_column(sa.Text)
     started_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
     finished_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
@@ -122,9 +131,9 @@ class ExtractedQuestion(TimestampMixin, Base):
     job_id: Mapped[uuid.UUID] = mapped_column(sa.ForeignKey("extraction_jobs.id", ondelete="CASCADE"), nullable=False, index=True)
     sequence_no: Mapped[int] = mapped_column(sa.Integer, nullable=False)
     page_number: Mapped[int | None] = mapped_column(sa.Integer)
-    source_excerpt: Mapped[str] = mapped_column(sa.Text, nullable=False, comment="Potongan teks asli dari dokumen")
-    detected: Mapped[dict] = mapped_column(JSONB, nullable=False, comment="Struktur hasil AI (sudah divalidasi skema)")
-    edited: Mapped[dict | None] = mapped_column(JSONB, comment="Versi setelah diedit user")
+    source_excerpt: Mapped[str] = mapped_column(SealedText, nullable=False, comment="Potongan teks asli dari dokumen")
+    detected: Mapped[dict] = mapped_column(SealedJSON, nullable=False, comment="Struktur hasil AI (sudah divalidasi skema)")
+    edited: Mapped[dict | None] = mapped_column(SealedJSON, comment="Versi setelah diedit user")
     answer_origin: Mapped[AnswerOrigin] = mapped_column(str_enum(AnswerOrigin, "answer_origin"), default=AnswerOrigin.UNKNOWN, nullable=False)
     confidence: Mapped[float | None] = mapped_column(sa.Float)
     uncertain_spans: Mapped[list | None] = mapped_column(JSONB, comment="Rentang OCR dengan confidence rendah")
@@ -177,6 +186,11 @@ class Question(TimestampMixin, Base):
         sa.ForeignKey("choukai_questions.id", ondelete="SET NULL"),
         comment="Soal hasil publish materi Choukai (satu baris per soal Choukai)")
     image_asset_id: Mapped[uuid.UUID | None] = mapped_column(sa.ForeignKey("media_assets.id", ondelete="SET NULL"))
+    # Soal simulasi dari buku soal (mis. "jft"): kunci jawabannya terenkripsi dan tidak ikut simulasi JLPT
+    exam_program: Mapped[str | None] = mapped_column(sa.String(8))
+    exam_book_id: Mapped[uuid.UUID | None] = mapped_column(sa.ForeignKey("exam_books.id", ondelete="SET NULL"), index=True)
+    exam_order: Mapped[int | None] = mapped_column(sa.Integer, comment="Urutan soal di dalam paket simulasi")
+    prompt_i18n: Mapped[dict | None] = mapped_column(JSONB, comment="Instruksi soal per bahasa, mis. {en, id, vi}")
     difficulty: Mapped[int] = mapped_column(sa.SmallInteger, default=3, nullable=False)
     answer_origin: Mapped[AnswerOrigin] = mapped_column(str_enum(AnswerOrigin, "answer_origin"), default=AnswerOrigin.UNKNOWN, nullable=False)
     verification_status: Mapped[VerificationStatus] = mapped_column(
@@ -214,6 +228,7 @@ class Question(TimestampMixin, Base):
                            name="audio_clip_range"),
         sa.Index("uq_questions_choukai_question", "choukai_question_id", unique=True,
                  postgresql_where=sa.text("choukai_question_id IS NOT NULL")),
+        sa.Index("ix_questions_exam_program", "exam_program", postgresql_where=sa.text("exam_program IS NOT NULL")),
         sa.Index("ix_questions_category_difficulty", "category", "difficulty"),
         sa.Index("ix_questions_stem_trgm", "stem_ja", postgresql_using="gin", postgresql_ops={"stem_ja": "gin_trgm_ops"}),
     )
@@ -226,9 +241,29 @@ class QuestionOption(Base):
     question_id: Mapped[uuid.UUID] = mapped_column(sa.ForeignKey("questions.id", ondelete="CASCADE"), nullable=False)
     position: Mapped[int] = mapped_column(sa.SmallInteger, nullable=False)
     text_ja: Mapped[str] = mapped_column(sa.Text, nullable=False)
-    is_correct: Mapped[bool] = mapped_column(sa.Boolean, default=False, nullable=False)
+    plain_correct: Mapped[bool] = mapped_column("is_correct", sa.Boolean, default=False, nullable=False)
+    # Soal buku: benar atau tidaknya pilihan ini, terenkripsi. Diisi untuk SEMUA pilihan begitu soalnya punya kunci
+    # (plain_correct tetap false), jadi isi database saja tidak menunjukkan jawabannya.
+    sealed_correct: Mapped[str | None] = mapped_column(sa.Text)
+    image_asset_id: Mapped[uuid.UUID | None] = mapped_column(sa.ForeignKey("media_assets.id", ondelete="SET NULL"))
 
     question: Mapped[Question] = relationship(back_populates="options")
+
+    @hybrid_property
+    def is_correct(self) -> bool:
+        if self.sealed_correct:
+            return unseal_text(self.sealed_correct, f"{self.question_id}:{self.position}") == "1"
+        return bool(self.plain_correct)
+
+    @is_correct.inplace.setter
+    def _set_correct(self, value: bool) -> None:
+        self.plain_correct = value
+
+    @is_correct.inplace.expression
+    @classmethod
+    def _has_key(cls):
+        """Di SQL hanya untuk "soal ini punya kunci". Pilihan mana yang benar hanya terbaca di Python."""
+        return sa.or_(cls.plain_correct, cls.sealed_correct.is_not(None))
 
     __table_args__ = (
         sa.UniqueConstraint("question_id", "position", name="uq_question_options_question_position"),

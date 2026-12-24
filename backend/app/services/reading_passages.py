@@ -279,9 +279,9 @@ def list_grouped(db: Session, user: User, job_id: uuid.UUID, page: int = 1, size
                            "link_source": c.passage_link_source} for c in cs]
         d["pending"] = sum(1 for c in cs if c.review_status == ReviewStatus.PENDING)
         items.append(d)
-    unlinked_reading = db.scalar(select(func.count()).select_from(ExtractedQuestion).where(
-        ExtractedQuestion.job_id == job.id, ExtractedQuestion.passage_id.is_(None),
-        ExtractedQuestion.detected["screening"]["group"].astext == "reading")) or 0
+    # dihitung di Python: isi kolom detected dari buku soal terenkripsi (docs/104)
+    unlinked_reading = sum(((d or {}).get("screening") or {}).get("group") == "reading" for d in db.scalars(
+        select(ExtractedQuestion.detected).where(ExtractedQuestion.job_id == job.id, ExtractedQuestion.passage_id.is_(None))))
     return {"items": items, "total": total, "page": page, "size": size,
             "needs_review": sum(1 for r in recs.values() if r.review_status != "reviewed"),
             "unlinked_reading_questions": unlinked_reading}
@@ -584,8 +584,8 @@ def backfill(db: Session, *, owner_id: uuid.UUID | None = None, rescreen_jobs: b
             stmt = stmt.where(Document.owner_id == owner_id)
         for job, doc in db.execute(stmt).all():
             sc = (job.meta or {}).get("screening") or {}
-            if not sc.get("passages") and not db.scalar(select(func.count()).select_from(ExtractedQuestion).where(
-                    ExtractedQuestion.job_id == job.id, ExtractedQuestion.detected["passage_ja"].astext != "")):
+            if not sc.get("passages") and not any((d or {}).get("passage_ja") for d in db.scalars(
+                    select(ExtractedQuestion.detected).where(ExtractedQuestion.job_id == job.id))):
                 continue
             if job.status in ACTIVE:
                 report["jobs_skipped_active"] += 1

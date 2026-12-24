@@ -10,7 +10,7 @@ import { api } from "@/lib/api";
 import { DEFAULT_SETTINGS, readExamSettings, saveExamSettings, sessionType, type ExamSettings, type ExamType, type Scale } from "@/lib/exam-room";
 import { tNow } from "@/lib/i18n/auth-i18n";
 import { plannerSchema, type Planner } from "@/lib/planner-schemas";
-import { availabilitySchema, mockAvailabilitySchema, mockBlueprintsSchema, practiceCountSchema, sessionBriefSchema, sessionSchema, type Availability, type MockAvailability, type MockBlueprint, type SessionBrief } from "@/lib/practice-schemas";
+import { availabilitySchema, jftAvailabilitySchema, mockAvailabilitySchema, mockBlueprintsSchema, practiceCountSchema, sessionBriefSchema, sessionSchema, type Availability, type JftAvailability, type MockAvailability, type MockBlueprint, type SessionBrief } from "@/lib/practice-schemas";
 import { catalogSessionSchema, learningCatalogSchema } from "@/lib/question-bank-schemas";
 import { studentLoginHref } from "@/lib/student-login";
 
@@ -91,10 +91,14 @@ export function useAllMockAvailability(enabled: boolean): Loaded<MockAvailabilit
   );
 }
 
-export type JftPool = { level: number; ids: string[]; counts: Record<string, number>; total: number };
-/** Soal simulasi JFT = materi terbit yang judul atau foldernya memuat "JFT". Satu sesi memakai satu level materi: yang soalnya terbanyak. */
+export type JftPool = { level: number; ids: string[]; counts: Record<string, number>; total: number; room?: JftAvailability };
+/** Soal yang dipakai simulasi campuran: sekitar 12 per bagian seperti ujian aslinya. */
+export const jftMix = (a: JftAvailability) => Object.values(a.by_section).reduce((n, x) => n + Math.min(x, a.per_section), 0);
+/** Buku atau paket soal yang ditayangkan admin (docs/104) selalu didahulukan. Selama belum ada, dipakai cara lama: soal simulasi JFT = materi terbit yang judul atau foldernya memuat "JFT", satu sesi memakai satu level materi: yang soalnya terbanyak. */
 export function useJftPool(enabled: boolean): Loaded<JftPool> {
   return useLoad(enabled ? "jft" : null, async () => {
+    const room = await api("/practice/mock/jft", jftAvailabilitySchema);
+    if (room.total >= room.minimum) return { level: 4, ids: [], counts: {}, total: jftMix(room), room };
     const levels = await Promise.all([1, 2, 3, 4, 5].map((level) => api(`/learning-materials/catalog?level=${level}`, learningCatalogSchema).then((c) => ({ level, c }))));
     const pools = levels.map(({ level, c }) => {
       const materials = c.materials.filter(isJftMaterial).slice(0, 50);
@@ -141,7 +145,7 @@ export function useExamSettings() {
 
 export type StartRequest =
   | { type: "jlpt"; body: MockScope & { categories: string[]; scale: Scale; custom_minutes?: number | null; ai_analysis: boolean; audio_replay?: "once" | "free" } }
-  | { type: "jft"; pool: JftPool; categories: string[]; count: number; minutes: number; unverified: boolean }
+  | { type: "jft"; pool: JftPool; categories: string[]; count: number; minutes: number; unverified: boolean; bookId?: string }
   | { type: Exclude<ExamType, "jlpt" | "jft">; filters: QuestionFilters; count: number; minutes: number; recommend?: boolean };
 
 async function createSession(r: StartRequest): Promise<string> {
@@ -150,6 +154,10 @@ async function createSession(r: StartRequest): Promise<string> {
       method: "POST",
       body: { ...r.body, time_mode: r.body.custom_minutes ? "custom" : "official" },
     });
+    return `/mock-exam/session/${s.id}`;
+  }
+  if (r.type === "jft" && r.pool.room) {
+    const s = await api("/practice/mock/jft", sessionSchema, { method: "POST", body: { book_id: r.bookId ?? null } });
     return `/mock-exam/session/${s.id}`;
   }
   if (r.type === "jft") {

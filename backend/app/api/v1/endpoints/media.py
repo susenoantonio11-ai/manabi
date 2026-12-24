@@ -1,7 +1,7 @@
 import uuid
 from typing import Literal
 
-from fastapi import APIRouter, File, Form, HTTPException, Query, Response, UploadFile, status
+from fastapi import APIRouter, File, Form, HTTPException, Query, Request, Response, UploadFile, status
 from fastapi.responses import FileResponse
 
 from app.api.deps import AdminUser, CurrentUser, DbSession
@@ -13,7 +13,7 @@ from app.schemas.media import (
 from app.schemas.question_bank import MediaAnalytics
 from app.services import learning_catalog_service as catalog_svc
 from app.services import media_service as svc
-from app.services.storage import StorageError, get_storage
+from app.services.storage import StorageError, get_storage, is_sealed, sealed_response
 
 router = APIRouter(prefix="/media", tags=["media"])
 
@@ -151,9 +151,11 @@ def locate(asset_id: uuid.UUID, user: CurrentUser, db: DbSession):
 
 
 @router.get("/assets/{asset_id}/file")
-def file(asset_id: uuid.UUID, user: CurrentUser, db: DbSession):
-    """Stream file dari storage lokal (mendukung Range untuk seek audio)."""
+def file(request: Request, asset_id: uuid.UUID, user: CurrentUser, db: DbSession):
+    """Stream file dari storage lokal, dan berkas buku soal yang terenkripsi (mendukung Range untuk seek audio)."""
     loc = svc.locate(db, user, asset_id)
+    if is_sealed(loc.storage_key):
+        return sealed_response(loc.storage_backend, loc.storage_key, loc.mime_type, request.headers.get("range"))
     if loc.storage_backend != "local":
         raise HTTPException(400, detail={"code": "use_media_route", "message": "File ini disajikan lewat /api/media"})
     try:

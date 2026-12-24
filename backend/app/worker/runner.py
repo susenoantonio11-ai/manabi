@@ -17,7 +17,7 @@ import psutil
 
 from app.db.session import SessionLocal
 from app.models import MediaAsset
-from app.services.storage import StorageError, get_storage
+from app.services.storage import StorageError, get_storage, is_sealed
 from app.worker import audio as au
 from app.worker.config import WorkerSettings, get_worker_settings
 from app.worker.core import (
@@ -72,7 +72,7 @@ class Worker:
     # ---------------------------------------------------------------- job
     def fetch_source(self, media: MediaAsset, work: Path) -> Path:
         storage = get_storage(media.storage_backend)
-        if media.storage_backend == "local":
+        if media.storage_backend == "local" and not is_sealed(media.storage_key):
             return storage.path_of(media.storage_key)
         dst = work / f"source{Path(media.filename).suffix.lower()[:8] or '.bin'}"
         storage.download_to(media.storage_key, dst)

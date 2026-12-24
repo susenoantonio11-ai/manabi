@@ -107,23 +107,23 @@ function QuickExam({ access }: { access: Access }) {
   const [picked, setPicked] = useState<{ type?: ExamType; level?: number; mode?: string }>({});
   const type = picked.type ?? settings.type;
   const level = picked.level ?? settings.level;
-  const modes = type === "jlpt" ? Object.keys(SCALES) : type === "quiz" ? QUIZ_COUNTS.map(String) : ["timed", "free"];
+  const on = access.access;
+  const jft = useJftPool(on && type === "jft");
+  const modes = jft?.room ? ["timed"] : type === "jlpt" ? Object.keys(SCALES) : type === "quiz" ? QUIZ_COUNTS.map(String) : ["timed", "free"];
   const fallback = type === "jlpt" ? settings.scale : modes[0];
   const mode = picked.mode && modes.includes(picked.mode) ? picked.mode : fallback;
   const { busy, start } = useStartExam();
 
-  const on = access.access;
   const unverified = settings.unverified;
   const cats = groupCategories(ALL_GROUPS);
   const scope = { level, include_unverified_keys: unverified };
   const mock = useMockAvailability(on && type === "jlpt" ? scope : null);
-  const jft = useJftPool(on && type === "jft");
   const filters = { categories: [], level, include_unverified_keys: unverified };
   const pool = useQuestionPool(on && (type === "class" || type === "quiz") ? filters : null);
 
   const source = type === "jlpt" ? mock : type === "jft" ? jft : pool;
   const wanted = type === "quiz" ? Number(mode) : settings.count;
-  const ready = type === "jlpt" ? (mock ? mockPlan(mock, cats, mode as Scale, null).total : 0) : Math.min(wanted, type === "jft" ? (jft?.total ?? 0) : (pool ?? 0));
+  const ready = type === "jlpt" ? (mock ? mockPlan(mock, cats, mode as Scale, null).total : 0) : type === "jft" && jft?.room ? jft.total : Math.min(wanted, type === "jft" ? (jft?.total ?? 0) : (pool ?? 0));
   const enough = ready >= (type === "jlpt" ? MIN_MOCK_QUESTIONS : 1);
   const minutes = mode === "timed" ? settings.minutes || 30 : 0;
 
@@ -133,7 +133,7 @@ function QuickExam({ access }: { access: Access }) {
     return start({ type, filters, count: wanted, minutes });
   }
   const modeLabel = (m: string) =>
-    type === "jlpt" ? t(k(`mock.scale_${m}`)) : type === "quiz" ? t("mock.docQuestions", { n: m }) : m === "timed" ? t("examRoom.timed", { n: settings.minutes || 30 }) : t("examRoom.untimed");
+    type === "jft" && jft?.room ? t("examRoom.timed", { n: jft.room.minutes }) : type === "jlpt" ? t(k(`mock.scale_${m}`)) : type === "quiz" ? t("mock.docQuestions", { n: m }) : m === "timed" ? t("examRoom.timed", { n: settings.minutes || 30 }) : t("examRoom.untimed");
 
   return (
     <section className="mcl-card exr-card exr-quick" aria-labelledby="exr-quick" data-testid="quick-exam">
