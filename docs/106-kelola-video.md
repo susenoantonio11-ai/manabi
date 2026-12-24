@@ -7,6 +7,7 @@ Menu profil > Akun Official > Kelola Video (`/resources/page-videos`, hanya role
 
 | Tempat | Halaman |
 |---|---|
+| Smart Classroom dan Smart Exam Room di beranda | `/`, docs/107 |
 | Video demo halaman JLPT | `/course/jlpt`, pemandangannya tidak berubah |
 | Video panduan semua kelas | halaman awal semua kelas |
 | Khusus satu kelas (10 tempat) | menggantikan video semua kelas hanya di kelas itu |

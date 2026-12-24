@@ -6,7 +6,7 @@ const PUBLIC_PATHS = ["/login", "/register"];
 // Bisa dibuka dengan atau tanpa sesi. Samakan dengan OPEN_APP_PATHS di components/auth/auth-provider.tsx.
 // Dashboard dan About MANABI mengalihkan ke beranda. /program = katalog publik Pilih Program.
 // /exam = Smart Exam Room (Exam Simulation): boleh dilihat tamu, memulai ujian tetap butuh login.
-const OPEN_PATHS = ["/dashboard", "/about-manabi", "/program", "/exam"];
+const OPEN_PATHS = ["/dashboard", "/about-manabi", "/program", "/exam", "/sources"];
 // Halaman utama = landing page "/" (Student Portal lama dihapus, user 2026-12-21)
 const HOME_PATH = "/";
 // Link lama ke Student Portal dialihkan ke beranda
@@ -66,7 +66,8 @@ export const config = {
   matcher: [
     "/api/:path*",
     {
-      source: "/((?!api|_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|.*\\.(?:svg|png|jpg|jpeg|webp|avif|ico|webmanifest|json)$).*)",
+      // home/ = video dan suara beranda (public/home), harus bisa diputar tamu
+      source: "/((?!api|home/|_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|.*\\.(?:svg|png|jpg|jpeg|webp|avif|ico|webmanifest|json)$).*)",
       // Prefetch tidak di-redirect: halaman app tidak memuat data sensitif di payload RSC
       // (semua data diambil lewat API yang diotorisasi backend).
       missing: [

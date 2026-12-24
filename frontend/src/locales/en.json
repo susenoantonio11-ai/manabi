@@ -6452,6 +6452,8 @@
     "perClass": "For one class only",
     "perClassDesc": "A class without its own video uses the guide video for all classes.",
     "slot": {
+      "home-classroom": "Smart Classroom on the home page",
+      "home-exam": "Smart Exam Room on the home page",
       "jlpt-demo": "JLPT page demo video",
       "class-guide": "Guide video for all classes",
       "guide-intro": "Introduce to Japanese",
@@ -6466,6 +6468,8 @@
       "guide-choukai-practice": "Choukai Practice"
     },
     "hint": {
+      "home-classroom": "Best size is 16:9. The built-in board text and subtitles only match the built-in video, so they are not shown.",
+      "home-exam": "Best size is 16:9. The chapter list beside the video only matches the built-in video, so it is not shown.",
       "jlpt-demo": "Best size is 1920 x 819. Other sizes are still shown in full, and the scenery picture stays the same.",
       "class-guide": "Best shape is 16:9. Shown on the first page of every class."
     },

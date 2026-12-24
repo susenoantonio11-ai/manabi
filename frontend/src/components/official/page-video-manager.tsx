@@ -8,6 +8,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowRight, Image as ImageIcon, Play, RotateCcw, Trash2, Upload } from "lucide-react";
+import { EXAM_VIDEO, LESSON_VIDEO } from "@/components/landing/home-data";
 import { ApiError, api } from "@/lib/api";
 import { SMART_CLASSROOM_GUIDE } from "@/lib/brand-assets";
 import { INTL_LOCALE, useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
@@ -17,6 +18,8 @@ import { VIDEO_MAX_MB } from "@/lib/upload-types";
 import "./page-video-manager.css";
 
 const DEFAULTS: Partial<Record<VideoSlot, { url: string; poster: string }>> = {
+  "home-classroom": { url: LESSON_VIDEO.src, poster: LESSON_VIDEO.poster },
+  "home-exam": { url: EXAM_VIDEO.src, poster: EXAM_VIDEO.poster },
   "jlpt-demo": { url: JLPT_DEMO_VIDEO, poster: JLPT_SCENE.src },
   "class-guide": { url: SMART_CLASSROOM_GUIDE.src, poster: SMART_CLASSROOM_GUIDE.poster },
 };
@@ -80,6 +83,8 @@ export function PageVideoManager() {
       <section aria-labelledby="pvm-pages">
         <h2 id="pvm-pages">{tx("pages")}</h2>
         <div className="pvm-main">
+          <SlotCard {...slotProps("home-classroom")} href="/#jam1" />
+          <SlotCard {...slotProps("home-exam")} href="/#jam5" />
           <SlotCard {...slotProps("jlpt-demo")} href="/course/jlpt" />
           <SlotCard {...slotProps("class-guide")} href="/course/introduce-to-japanese" />
         </div>
@@ -358,7 +363,7 @@ function UploadDialog({ slot, tx, onClose, onDone }: { slot: VideoSlot; tx: Tx; 
           <Upload aria-hidden />
           <b>{tx("pick")}</b>
           <span>{tx("pickHint", { mb: VIDEO_MAX_MB })}</span>
-          {(slot === "jlpt-demo" || slot === "class-guide") && <span>{tx(`hint.${slot}`)}</span>}
+          {!slot.startsWith("guide-") && <span>{tx(`hint.${slot}`)}</span>}
         </button>
       )}
       {error && (
