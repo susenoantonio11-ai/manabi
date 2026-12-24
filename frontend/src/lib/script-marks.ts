@@ -39,7 +39,31 @@ export function insertMark(rich: string, at: number, mark: string): { text: stri
     if (s.kind !== "say" && at > pos && at < pos + s.text.length) at = pos + s.text.length;
     pos += s.text.length;
   }
-  const before = rich.slice(0, at).trimEnd();
-  const head = before ? `${before} ${mark} ` : `${mark} `;
-  return { text: head + rich.slice(at).trimStart(), caret: head.length };
+  const before = rich.slice(0, at).replace(/[^\S\n]+$/, "");
+  const head = before && !before.endsWith("\n") ? `${before} ${mark} ` : `${before}${mark} `;
+  return { text: head + rich.slice(at).replace(/^[^\S\n]+/, ""), caret: head.length };
 }
+
+/** Perkiraan lama ucapan dan jeda dalam detik. Hitungannya mengikuti speech.seconds di backend, dan kata Latin di naskah Jepang ikut dihitung. */
+export function speechSeconds(rich: string, lang: string): number {
+  const text = plainText(rich);
+  const ja = text.match(/[\u3040-\u30ff\u3400-\u9fff々]/g)?.length ?? 0;
+  const words = text.match(/[A-Za-zÀ-ÿ0-9]+/g)?.length ?? 0;
+  const rest = markSegments(rich).reduce((n, s) => n + (s.kind === "pause" ? Number(s.text.slice(7, -2)) : 0), 0);
+  return ja / 5.4 + words / (lang === "id" ? 2 : 2.6) + rest;
+}
+
+const isMark = (s: string) => markSegments(s)[0]?.kind !== "say";
+
+/** Naskah yang ditempel dari HeyGen: tag jeda dan penulisan tagnya disamakan dengan tag MANABI. */
+export function fromHeyGen(text: string): string {
+  return text
+    .replace(/<break\s+time="?(\d+(?:\.\d+)?)s"?\s*\/?>/gi, (_, n) => `[pause ${Math.min(5, Math.round(Number(n) * 10) / 10)}s]`)
+    .replace(/\[([^\]\n]{1,40})\]/g, (all, name: string) => {
+      const mark = `[${name.toLowerCase().replace(/[^a-z0-9. ]/g, "").trim()}]`;
+      return isMark(mark) ? mark : all;
+    });
+}
+
+/** Tag yang tidak dikenal MANABI. Tulisannya ikut dibacakan, jadi harus diberi tahu. */
+export const unknownMarks = (rich: string) => [...new Set(markSegments(rich).flatMap((s) => (s.kind === "say" ? (s.text.match(/\[[A-Za-z][^\]\n]{0,40}\]/g) ?? []) : [])))];

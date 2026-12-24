@@ -671,6 +671,60 @@ def test_gestures_are_tied_to_words(ready):
     assert text.count("when you say") == 9 and len(text) <= heygen.MOTION_MAX and "'Kata 0 yang'" in text and "'Kata 39 yang'" in text
 
 
+def test_ai_script_fits_the_limit(ready, monkeypatch):
+    """Video dari naskah AI paling lama 1:20, termasuk salam dan jeda (docs/94)."""
+    from app.ai import mock_enrichment
+    from app.ai.video_script import VideoScript, VideoScriptPart
+    client, _, key, *_ = ready
+    asked = []
+
+    def long(text):
+        asked.append(text)
+        say = "今日はとても大切な文法を一緒に勉強します。"
+        kinds = [("intro", None), ("pattern", None), ("example", 1), ("example", 2), ("points", None), ("compare", None), ("question", 1), ("answer", 1), ("summary", None)]
+        return VideoScript(parts=[VideoScriptPart(kind=k, ref=r, text=say * 6) for k, r in kinds])
+    monkeypatch.setattr(mock_enrichment, "mock_video_script", long)
+    x = client.post(f"{ADMIN}/draft", json={"key": key, "lang": "ja"}).json()
+    y = client.post(f"{ADMIN}/{x['id']}/write", json={"seconds": 300, "replace": True}).json()
+    kinds = [p["kind"] for p in y["script"]]
+    assert len(asked) == 2 and "terlalu panjang" in asked[1]
+    assert sum(speech.seconds(p["text"], "ja") for p in y["script"]) + video_maker.PAUSES * 0.5 <= video_maker.LIMIT
+    assert kinds[0] == "opening" and kinds[-1] == "closing" and kinds.count("example") == 1 and {"intro", "pattern", "summary"} <= set(kinds)
+    assert not {"points", "compare", "question", "answer"} & set(kinds) and all(p["text"].endswith("。") for p in y["script"][1:-1])
+
+
+def test_whole_sheet_is_read_as_written(ready, fake, worker, monkeypatch):  # noqa: F811
+    """Naskah satu lembar: tanpa salam otomatis, satu papan, dan contoh suaranya tetap pendek (docs/94)."""
+    client, db, key, *_ = ready
+    monkeypatch.setattr(clone_voice, "POLL", 0)
+    x = client.post(f"{ADMIN}/draft", json={"key": key, "lang": "id"}).json()
+    lines = ["[happy] [open arms] 皆さん、こんにちは！まなび先生です。", "Hari ini kita main game! [pause 0.5s]", "[calm] 電車に乗っているあいだ、ずっと寝ていました。"]
+    parts = [{"kind": "opening" if i == 0 else "example", "text": video_maker.script_marks.plain(t), "rich": t} for i, t in enumerate(lines)]
+    x = client.put(f"{ADMIN}/{x['id']}/script", json={"parts": parts, "sheet": True}).json()
+    assert x["maker"]["sheet"] and x["maker"]["rates"]["avatar-6"] == 6 and [p["kind"] for p in x["script"]] == ["points"] * 3
+    assert x["script"][0]["rich"] == lines[0]  # salam yang ditulis sendiri tidak diganti
+    x = client.post(f"{ADMIN}/{x['id']}/style", json={"style": "mine", "intensity": "strong"}).json()
+    assert x["maker"]["sheet"] and len(x["script"]) == 3
+    x = _cloned(client, x, f"{VOICE}#eleven")
+    assert len(fake.same) == 2  # dikirim bersamaan, jadi urutannya bebas
+    hello = next(t for t in fake.same if "まなび先生" in t)
+    assert "game" not in hello
+    row = db.get(ExplainerVideo, uuid.UUID(x["id"]))
+    row.script = [{**row.script[0], "text": "Kalimat ini cukup panjang untuk dibaca. " * 60, "rich": ""}]
+    got = video_maker._whole(row)
+    assert len(got[0]) <= video_maker.OPEN and all(len(t) <= video_maker.WHOLE for t in got) and len(got) == 4
+    db.rollback()
+    body = {"mode": "avatar-6-turbo", "avatar_id": "look-1", "track": x["maker"]["track"]["id"]}
+    assert client.post(f"{ADMIN}/{x['id']}/make", json=body).status_code == 202
+    video_maker.run(uuid.UUID(x["id"]))
+    db.expire_all()
+    row = db.get(ExplainerVideo, uuid.UUID(x["id"]))
+    assert len(row.script) == 1 and "game" in row.script[0]["text"] and "[" not in row.script[0]["text"]
+    empty = client.post(f"{ADMIN}/draft", json={"key": key, "lang": "en"}).json()
+    client.put(f"{ADMIN}/{empty['id']}/script", json={"parts": [{"kind": "points", "text": ""}], "sheet": True})
+    assert client.post(f"{ADMIN}/{empty['id']}/track", json={"voice": None}).status_code == 422
+
+
 def test_plain_image_is_uploaded_once_and_replaced(ready, fake, monkeypatch):
     """HeyGen menolak gambar yang ditulis langsung di kiriman studio. Gambarnya diunggah sekali, dan diunggah lagi bila hilang."""
     client = ready[0]

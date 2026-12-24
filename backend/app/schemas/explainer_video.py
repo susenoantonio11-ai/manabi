@@ -44,6 +44,7 @@ class Say(BaseModel):
 class ScriptIn(BaseModel):
     parts: list[ScriptPart] = Field(min_length=1, max_length=80)
     says: list[Say] | None = Field(default=None, max_length=60, description="Kosong = daftar cara baca tidak diubah")
+    sheet: bool = Field(default=False, description="Naskah utuh satu lembar, satu bagian per baris, tanpa salam tetap (docs/94)")
 
 
 Style = Literal["none", "mine", "auto", "friendly", "confident", "excited", "sincere", "casual", "custom"]
@@ -101,7 +102,7 @@ class VoiceIn(BaseModel):
 class WriteIn(BaseModel):
     """AI menulis naskah video (docs/82)."""
     request: str = Field(default="", max_length=1200, description="Permintaan guru tentang fokus atau gaya")
-    seconds: int = Field(default=90, ge=30, le=480, description="Lama video yang dituju")
+    seconds: int = Field(default=80, ge=30, le=480, description="Lama video yang dituju, paling lama 80 detik (docs/94)")
     replace: bool = Field(default=False, description="Ganti naskah yang sudah pernah ditulis")
 
 
@@ -212,6 +213,8 @@ class MakerOut(BaseModel):
     style: StyleIn | None
     track: TrackOut | None
     sample: SampleOut | None = None
+    sheet: bool = False
+    rates: dict[str, float] = Field(default_factory=dict, description="Perkiraan dolar per menit tiap mode")
     stale: bool = Field(default=False, description="Suara yang pernah jadi tidak cocok lagi dengan naskah atau gayanya")
 
 

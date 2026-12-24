@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-VIDEO_SCRIPT_VERSION = "video-script-v2"
+VIDEO_SCRIPT_VERSION = "video-script-v3"
 
 
 class VideoScriptPart(BaseModel):
@@ -44,7 +44,8 @@ Gaya:
 - Contoh kalimat Jepang ditulis sama persis dengan materi.
 - Tanpa romaji, tanpa simbol seperti +, /, ～, ★, tanpa tanda pisah panjang, titik koma, markdown, atau emoji. Rumus diucapkan
   dengan kata-kata, misalnya "bentuk te ditambah もいいですか".
-- Total sekitar {seconds} detik bila diucapkan{size}."""
+- Panjangnya PALING BANYAK {seconds} detik bila diucapkan{size}. Ini batas keras karena biaya video dihitung per detik. Pilih isi yang
+  paling penting saja, lebih baik sedikit dan jelas daripada lengkap. Lewati points, compare, dan soal bila tidak muat."""
 
 LANG = {
     "ja": "Seluruhnya bahasa Jepang yang sopan (です・ます) dan alami, sesuai level materi. Jangan mencampur bahasa lain",
@@ -57,6 +58,10 @@ SIZE = {"ja": 5.4, "id": 2.0, "en": 2.6}  # huruf Jepang atau kata per detik, sa
 def system(lang: str, seconds: int) -> str:
     unit = "huruf Jepang" if lang == "ja" else "kata"
     return SYSTEM.format(lang=LANG[lang], seconds=seconds, size=f", kira-kira {int(seconds * SIZE[lang])} {unit}")
+
+
+def shorter(long: float, room: float) -> str:
+    return f"\n\nPercobaan sebelumnya terlalu panjang: {long:.0f} detik, padahal paling banyak {room:.0f} detik. Tulis lagi yang jauh lebih ringkas."
 
 
 def prompt(material: str, file: str, request: str) -> str:
