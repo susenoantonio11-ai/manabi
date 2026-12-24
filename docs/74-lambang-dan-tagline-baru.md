@@ -1,5 +1,7 @@
 # 74. Lambang dan tagline baru MANABI (user 2026-12-23)
 
+> Lambangnya sudah diganti pada 2026-12-25, lihat docs/108. Wordmark dan tagline di sini masih berlaku.
+
 Acuan: `docs/design/brand-2026-12-23/reference-lockup.png` (gambar user) dan paket `manabi_brand_kit` di folder yang sama.
 Menggantikan lambang 学び, wordmark navy, garis lengkung merah, tagline Inggris, dan 学び続ける、成長する.
 

@@ -38,7 +38,7 @@ async function login(ctxOpts) {
     check(`bagian "${s}" ada`, await p.getByText(s, { exact: true }).first().isVisible());
   check("tidak ada Question Bank Progress", (await p.getByText(/question bank progress/i).count()) === 0);
   check("wordmark sidebar Manabi", (await p.locator(".manabi-sidebar .mnb-sb-brand-name").innerText()).trim() === "Manabi");
-  check("logo header memakai lambang resmi MANABI", ((await p.getByTestId("lp-logo-mark").getAttribute("src")) ?? "").includes("manabi-maple.svg"));
+  check("logo header memakai lambang resmi MANABI", ((await p.getByTestId("lp-logo-mark").getAttribute("src")) ?? "").includes("manabi-daun.svg"));
   const bg = await p.evaluate(() => [".manabi-sidebar", ".manabi-topbar", ".manabi-home .md-stat", ".manabi-home .md-panel", ".md-linkcard:not(.is-featured)"].map((s) => getComputedStyle(document.querySelector(s)).backgroundColor));
   check("sidebar, topbar, kartu putih", bg.every((c) => c === "rgb(255, 255, 255)" || c.startsWith("linear")), bg.join(" "));
   check(await page.locator(".mnb-scene h1:visible").count() >= 1, "banner template (docs/47)");
