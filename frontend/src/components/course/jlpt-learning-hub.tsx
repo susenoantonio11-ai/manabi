@@ -15,6 +15,7 @@ import { COURSE_LABEL_JLPT } from "@/lib/course-labels";
 import { SMART_EXAM_ROOM } from "@/lib/exam-room";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { JLPT_DEMO_VIDEO, JLPT_LEVEL_ART, JLPT_SCENE, jlptLevelHref } from "@/lib/jlpt-landing";
+import { usePageVideo } from "@/lib/page-videos";
 import { jlptOverviewSchema, type JlptOverview } from "@/lib/jlpt-schemas";
 import "./jlpt-learning-hub.css";
 
@@ -58,6 +59,7 @@ function HeroDemo() {
   const { t } = useI18n();
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
+  const custom = usePageVideo(["jlpt-demo"]);
   const playBtn = useRef<HTMLButtonElement>(null);
   const stop = () => {
     setPlaying(false);
@@ -80,7 +82,7 @@ function HeroDemo() {
       {playing ? (
         <>
           <video
-            src={JLPT_DEMO_VIDEO}
+            src={custom === undefined ? undefined : (custom?.url ?? JLPT_DEMO_VIDEO)}
             controls
             autoPlay
             playsInline

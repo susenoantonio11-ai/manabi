@@ -5155,7 +5155,7 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .cdb-dialog { width: min(60rem, calc(100vw - 2rem)); margin: auto; padding: 0; border: 0; border-radius: 16px; background: var(--mcl-paper, #fff); color: var(--manabi-ink); }
 .cdb-dialog::backdrop { background: rgb(17 17 17 / 0.6); }
 .cdb-dialog > div { display: grid; gap: 0.75rem; padding: 1rem; }
-.cdb-dialog video { width: 100%; border-radius: 10px; background: #fff; }
+.cdb-dialog video { width: 100%; max-height: 75vh; border-radius: 10px; background: #fff; }
 .cdb-dialog form { display: flex; justify-content: flex-end; }
 .cdb-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--mcl-line); }
 .cdb-sub { min-width: 0; font-size: 0.8rem; text-align: right; }

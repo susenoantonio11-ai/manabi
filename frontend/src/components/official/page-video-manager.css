@@ -1,0 +1,48 @@
+/* Kelola Video (/resources/page-videos, docs/106). Token .mcl-*; lebar halaman hanya dari .manabi-main (docs/63). */
+.pvm { display: grid; gap: 1.75rem; color: var(--manabi-ink); }
+.pvm section { display: grid; gap: 0.75rem; min-width: 0; }
+.pvm h2 { margin: 0; font-size: 1.2rem; font-weight: 700; }
+.pvm h3 { margin: 0; font-size: 1rem; font-weight: 700; }
+.pvm p { margin: 0; font-size: 0.85rem; line-height: 1.5; overflow-wrap: anywhere; }
+.pvm :is(button, a, summary):focus-visible { outline: 2px solid var(--mcl-red); outline-offset: 2px; }
+.pvm button:disabled { opacity: 0.55; cursor: not-allowed; }
+.pvm-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.pvm-done, .pvm-alert { padding: 0.7rem 1rem; border: 1px solid var(--mcl-line, #e5e7eb); border-left: 4px solid #2f9e33; border-radius: 10px; background: var(--mcl-paper, #fff); }
+.pvm-alert { border-left-color: var(--manabi-red, #d71920); }
+.pvm-main { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.pvm-classes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.pvm-card { display: flex; flex-direction: column; overflow: hidden; }
+.pvm-thumb { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #111; }
+.pvm-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.pvm-thumb > svg { position: relative; width: 3.25rem; height: 3.25rem; padding: 0.9rem; border-radius: 999px; background: rgb(17 17 17 / 0.62); color: #fff; fill: #fff; }
+.pvm-thumb:hover > svg { background: var(--mcl-red); }
+.pvm-thumb > span { position: absolute; right: 0.5rem; bottom: 0.5rem; padding: 0.1rem 0.45rem; border-radius: 6px; background: rgb(17 17 17 / 0.75); color: #fff; font-size: 0.75rem; font-weight: 700; }
+.pvm-body { display: flex; flex: 1; flex-direction: column; gap: 0.5rem; padding: 1rem 1.25rem; }
+.pvm-body > .pvm-actions { margin-top: auto; padding-top: 0.35rem; }
+.pvm-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; font-size: 0.82rem; }
+.pvm summary { cursor: pointer; font-size: 0.82rem; font-weight: 600; }
+.pvm ul { margin: 0; padding: 0; list-style: none; }
+.pvm li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; padding: 0.7rem 0; border-bottom: 1px solid var(--mcl-line); font-size: 0.85rem; }
+.pvm li:last-child { border-bottom: 0; }
+.pvm li > span:first-child { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.pvm .pvm-list { padding: 0.3rem 1.25rem; }
+.pvm-dialog h2 { padding-right: 1rem; }
+.pvm-dialog video { max-height: 55vh; background: #111; }
+.pvm-drop { display: grid; justify-items: center; gap: 0.5rem; width: 100%; padding: 2.5rem 1rem; border: 2px dashed var(--mcl-line); border-radius: 14px; background: var(--mcl-soft); font-size: 0.85rem; text-align: center; }
+.pvm-drop:hover { border-color: var(--mcl-red); }
+.pvm-drop svg { width: 1.8rem; height: 1.8rem; color: var(--mcl-red); }
+.pvm-cover { display: grid; grid-template-columns: 11rem minmax(0, 1fr); align-items: center; gap: 1rem; }
+.pvm-cover > :is(img, span) { width: 100%; aspect-ratio: 16 / 10; border: 1px solid var(--mcl-line); border-radius: 10px; background: var(--mcl-soft); object-fit: cover; object-position: top; }
+.pvm-cover > div { display: grid; justify-items: start; gap: 0.4rem; font-size: 0.85rem; }
+.pvm-skel { min-height: 10rem; border-radius: 16px; background: rgb(127 127 127 / 0.12); }
+@media (max-width: 1024px) { .pvm-classes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) {
+  .pvm-main, .pvm-classes { grid-template-columns: minmax(0, 1fr); }
+  .pvm-cover { grid-template-columns: 7rem minmax(0, 1fr); }
+}
+/* Kartu khusus kelas: sampul kecil di samping, supaya kartu sebaris tetap pendek */
+.pvm-card.is-small { flex-direction: row; }
+.pvm-card.is-small .pvm-thumb { flex: none; align-self: flex-start; width: 6.5rem; margin: 1rem 0 0 1rem; border-radius: 10px; }
+.pvm-card.is-small .pvm-thumb > svg { width: 2rem; height: 2rem; padding: 0.55rem; }
+.pvm-card.is-small .pvm-thumb > span { display: none; }
+.pvm-card.is-small .pvm-body { min-width: 0; }
