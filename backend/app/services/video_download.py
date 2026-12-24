@@ -3,10 +3,13 @@
 Rekaman aslinya langsung diunduh. Versi yang kalimatnya diperbaiki, dan video yang rekaman aslinya sudah dihapus, hanya punya
 berkas papan (separuh atas gambar, separuh bawah topeng) yang tidak bisa ditonton begitu saja. Untuk itu AI Worker membuat
 berkas biasa berlatar putih saat pertama kali diminta. Berkas itu disimpan di samping berkas papannya dan ikut terhapus."""
+import hashlib
+import json
 import logging
 import re
 
 import httpx
+from fastapi import HTTPException
 
 from app.core.config import get_settings
 from app.models import ExplainerVideo
@@ -78,7 +81,60 @@ def _exists(st, key: str) -> bool:
         return False
 
 
-def _make(x: ExplainerVideo, st, key: str) -> None:
+# ------------------------------------------------------------------ lengkap dengan papan (docs/101)
+
+FILM = 1              # naikkan bila cara menyusun videonya di sensei_film.py berubah
+PICTURES_MAX = 400 * 1024 * 1024
+
+
+def has_board(x: ExplainerVideo) -> bool:
+    return bool(x.video_key and x.scenes) and x.status in ("review", "approved", "rejected")
+
+
+def _film_key(x: ExplainerVideo, look: str) -> str:
+    """Satu nama untuk satu isi papan. Papan yang diedit atau tampilannya berubah mendapat berkas baru."""
+    seen = json.dumps([FILM, look, x.video_key, x.lang, x.source, x.scenes, x.captions], sort_keys=True, ensure_ascii=False, default=str)
+    return f"explainer-videos/{x.id}/papan-{hashlib.sha256(seen.encode()).hexdigest()[:16]}.mp4"
+
+
+def films(x: ExplainerVideo) -> list[str]:
+    if x.storage_backend != "s3":
+        return []
+    try:
+        return get_storage("s3").keys(f"explainer-videos/{x.id}/papan-")
+    except StorageError as e:
+        log.warning("Video papan %s tidak terbaca: %s", x.id, e)
+        return []
+
+
+def board(x: ExplainerVideo, look: str) -> DownloadOut:
+    if not has_board(x):
+        raise _err(404, "not_found", "Videonya belum ada. Tunggu sampai selesai dibuat.")
+    if x.storage_backend != "s3":
+        raise _err(503, "storage_unavailable", "Video dengan papan hanya bisa dibuat di object storage")
+    st, key = get_storage("s3"), _film_key(x, look)
+    pictures = key.removesuffix(".mp4") + ".bin"
+    try:
+        if _exists(st, key):
+            for old in films(x):
+                if old != key:
+                    st.delete(old)
+            name = filename(x, "video/mp4").removesuffix(".mp4") + " papan.mp4"
+            return DownloadOut(state="ready", url=st.presign_get(key, name, "video/mp4", attachment=True))
+        if not _exists(st, pictures):
+            return DownloadOut(state="draw", upload=st.presign_upload(pictures, "application/octet-stream", PICTURES_MAX, ttl=QUEUE_TTL))
+        try:
+            _make(x, st, key, pictures)
+        except HTTPException as e:
+            if e.detail["code"] == "download_failed":  # percobaan berikutnya menggambar papannya lagi
+                st.delete(pictures)
+            raise
+        return DownloadOut(state="making")
+    except StorageError as e:
+        raise _err(503, "storage_unavailable", "Object storage tidak tersedia") from e
+
+
+def _make(x: ExplainerVideo, st, key: str, pictures: str | None = None) -> None:
     """Halaman menanyakan lagi sampai berkasnya ada. Kiriman ganda untuk berkas yang sama diabaikan worker."""
     s = get_settings()
     sorry = _err(503, "worker_unavailable", "AI Worker sedang tidak bisa dihubungi, jadi berkas unduhannya belum bisa dibuat. Coba lagi sebentar lagi.")
@@ -86,8 +142,10 @@ def _make(x: ExplainerVideo, st, key: str) -> None:
         raise sorry
     body = {"job_id": str(x.id), "name": key.rsplit("/", 1)[-1], "url": st.presign_get(x.video_key, mime="video/mp4", ttl=QUEUE_TTL),
             "upload": st.presign_upload(key, "video/mp4", media_service.VIDEO_MAX_MB * 1024 * 1024, ttl=QUEUE_TTL)}
+    if pictures:
+        body |= {"pictures": st.presign_get(pictures, ttl=QUEUE_TTL), "stacked": x.keyed}
     try:
-        r = httpx.post(f"{s.ai_worker_url.rstrip('/')}/v1/plain-videos", json=body,
+        r = httpx.post(f"{s.ai_worker_url.rstrip('/')}/v1/{'board' if pictures else 'plain'}-videos", json=body,
                        headers={"Authorization": f"Bearer {s.ai_worker_token.get_secret_value()}"}, timeout=s.ai_worker_dispatch_timeout)
     except httpx.HTTPError as e:
         log.warning("Worker tidak bisa dihubungi untuk unduhan %s: %s", x.id, type(e).__name__)

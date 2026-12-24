@@ -666,7 +666,7 @@ def admin_out(db: Session, user: User, x: ExplainerVideo) -> VideoAdminOut:
     return VideoAdminOut(board=board_material.out(x), assistant=board_assistant.out(x), maker=video_maker.out(x), gestures=gestures.out(x), material=None if g is None else "auto" if g.meaning_id else "empty", material_program="jft" if g is not None and g.in_jft else "jlpt",
                          **_out(x).model_dump(), status=x.status, filename=x.filename, size_bytes=x.size_bytes, progress=x.progress, ahead=ahead(db, x), error=x.error,
                          issues=check(x, match) if ready else [], script=_greeted(x.script) if x.status == "draft" else x.script, heard=x.heard, match=match,
-                         stale=ready and _stale(db, user, x), refreshing=x.redo_at is not None, download=video_download.source(x) is not None, version=x.run, parent_id=x.parent_id, fixes=x.fixes, created_at=x.created_at)
+                         stale=ready and _stale(db, user, x), refreshing=x.redo_at is not None, download=video_download.source(x) is not None, download_board=video_download.has_board(x), version=x.run, parent_id=x.parent_id, fixes=x.fixes, created_at=x.created_at)
 
 
 def list_admin(db: Session, key: str | None) -> list[VideoItem]:
@@ -757,7 +757,7 @@ def delete(db: Session, user: User, vid: uuid.UUID) -> tuple[str, *tuple[str | N
         raise _err(409, "in_use", "Gerakan dari video ini sedang dipakai untuk membuat video baru. Tunggu sebentar.")
     if video_maker.active(x) and video_maker.state(x) != "base":
         raise _err(409, "in_use", "Video ini sedang dibuat di HeyGen. Tunggu sampai selesai supaya biayanya tidak terbuang.")
-    files = (x.storage_backend or get_settings().resolved_storage_backend, x.original_key, x.video_key, *board_material.files(x), *video_maker.files(x))
+    files = (x.storage_backend or get_settings().resolved_storage_backend, x.original_key, x.video_key, *video_download.films(x), *board_material.files(x), *video_maker.files(x))
     audit.record(db, "explainer_video.delete", user.id, "explainer_video", str(x.id), meta={"key": x.target_key})
     db.delete(x)
     return files

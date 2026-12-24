@@ -398,6 +398,7 @@ class VideoAdminOut(VideoOut):
     stale: bool
     refreshing: bool = False
     download: bool = Field(default=False, description="Berkas videonya bisa diunduh (docs/99)")
+    download_board: bool = Field(default=False, description="Bisa diunduh lengkap dengan papannya (docs/101)")
     version: int = 0
     parent_id: uuid.UUID | None
     fixes: list[dict]
@@ -423,8 +424,9 @@ class VideoItem(BaseModel):
 
 
 class DownloadOut(BaseModel):
-    state: Literal["ready", "making"] = Field(description="making = AI Worker sedang membuat berkasnya, tanyakan lagi sebentar lagi")
+    state: Literal["ready", "making", "draw"] = Field(description="making = AI Worker sedang membuat berkasnya, tanyakan lagi sebentar lagi. draw = halaman harus mengirim gambar papannya dulu")
     url: str | None = None
+    upload: dict | None = Field(default=None, description="Form unggah gambar papan, hanya untuk draw")
 
 
 class VideoUrl(BaseModel):

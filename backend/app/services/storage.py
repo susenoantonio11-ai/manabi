@@ -252,6 +252,15 @@ class S3Storage:
             if not self._missing(e):
                 raise StorageError(f"Gagal menghapus file dari object storage: {type(e).__name__}") from e
 
+    def keys(self, prefix: str) -> list[str]:
+        """Paling banyak 1.000 berkas. Hanya untuk folder kecil milik satu data."""
+        from botocore.exceptions import BotoCoreError, ClientError
+        try:
+            r = self._client.list_objects_v2(Bucket=self.bucket, Prefix=prefix)
+        except (BotoCoreError, ClientError) as e:
+            raise StorageError(f"Daftar berkas tidak terbaca: {type(e).__name__}") from e
+        return [o["Key"] for o in r.get("Contents", [])]
+
     def presign_get(self, key: str, filename: str | None = None, mime: str | None = None,
                     ttl: int | None = None, attachment: bool = False) -> str:
         params: dict = {"Bucket": self.bucket, "Key": key, "ResponseCacheControl": "private, no-store"}

@@ -696,7 +696,7 @@ def test_download_original_or_a_plain_copy_made_by_the_worker(client, db, s3, wo
 
     row.original_key, row.fixes = None, [{"line": 0, "action": "cut", "text": "", "speak": "", "start": 0, "end": 1, "exact": True}]
     db.commit()
-    assert client.get(f"{ADMIN}/{vid}/download").json() == {"state": "making", "url": None}
+    assert client.get(f"{ADMIN}/{vid}/download").json() ["state"] == "making"
     job = worker[-1]
     assert job["job_id"] == vid and job["name"].endswith("-unduh.mp4") and row.video_key in job["url"]
     assert _browser_upload(job["upload"], "video.mp4", MP4 + b"putih").status_code < 300
@@ -734,3 +734,76 @@ def test_plain_copy_has_the_sensei_on_white(tmp_path):
     assert (info["width"], info["height"], round(info["fps"])) == (160, 200, 24) and abs(info["duration"] - 2) < 0.15
     img = next(sv._frames(out, 160, 200, 24)).astype(int)
     assert img[20, 20].min() > 248 and np.abs(img[130, 80] - (40, 60, 200)).max() < 16
+
+
+def test_download_with_the_board_is_drawn_once_and_follows_edits(client, db, s3, worker, monkeypatch):  # noqa: F811
+    """Halaman menggambar papannya, worker menyusun videonya. Papan yang berubah dibuatkan video baru (docs/101)."""
+    gid, _ = _seed(db)
+    register_admin(client)
+    vid = _upload(client, f"grammar:{gid}").json()["id"]
+    assert client.get(f"{ADMIN}/{vid}").json()["download_board"] is False
+    assert client.get(f"{ADMIN}/{vid}/download-board").status_code == 404
+    _process(client, worker[-1])
+    assert client.get(f"{ADMIN}/{vid}").json()["download_board"] is True
+    ask = lambda look="a": client.get(f"{ADMIN}/{vid}/download-board", params={"look": look})  # noqa: E731
+    films = lambda: [k for k in _keys(s3) if "/papan-" in k]  # noqa: E731
+    d = ask().json()
+    sent = len(worker)
+    assert d["state"] == "draw" and _browser_upload(d["upload"], "papan.bin", b"gambar").status_code < 300
+    assert ask().json()["state"] == "making" and len(worker) == sent + 1
+    job = worker[-1]
+    assert job["stacked"] is True and httpx.get(job["pictures"]).content == b"gambar" and httpx.get(job["url"]).content == MP4 + b"hasil"
+    assert _browser_upload(job["upload"], "video.mp4", MP4 + b"papan").status_code < 300
+    d = ask().json()
+    got = httpx.get(d["url"])
+    assert d["state"] == "ready" and got.content == MP4 + b"papan" and unquote(got.headers["content-disposition"]).endswith("(ja) papan.mp4")
+    assert len(films()) == 1 and films()[0].endswith(".mp4")  # gambarnya tidak disimpan
+
+    row = db.get(ExplainerVideo, svc.uuid.UUID(vid))
+    row.captions = [{**c, "text": c["text"] + "。"} for c in row.captions]
+    db.commit()
+    d = ask().json()
+    assert d["state"] == "draw" and ask("b").json()["state"] == "draw"
+    _browser_upload(d["upload"], "papan.bin", b"baru")
+    monkeypatch.setattr(httpx, "post", lambda *a, **k: httpx.Response(409, json={}))
+    assert ask().json()["error"]["code"] == "download_failed" and ask().json()["state"] == "draw"  # digambar lagi
+    assert client.delete(f"{ADMIN}/{vid}").status_code == 204 and films() == []
+
+
+@pytest.mark.parametrize("stacked", [True, False])
+def test_board_film_places_the_sensei_and_follows_the_pictures(tmp_path, stacked):
+    if not shutil.which("ffmpeg"):
+        pytest.skip("butuh ffmpeg")
+    cv2 = pytest.importorskip("cv2")
+    import json
+
+    import numpy as np
+
+    from app.worker import sensei_film as film
+    from app.worker import sensei_video as sv
+    from app.worker.audio import AudioError
+    f = np.zeros((400 if stacked else 200, 160, 3), np.uint8)
+    f[:200] = (40, 60, 200)
+    if stacked:
+        cv2.rectangle(f, (40, 260), (120, 400), (255, 255, 255), -1)
+    src = tmp_path / "a.mp4"
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"160x{len(f)}", "-r", "10", "-i", "-", "-f", "lavfi", "-i", "sine=duration=3",
+                    "-shortest", "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", "-colorspace", "bt709", "-c:v", "libx264", "-c:a", "aac", str(src)],
+                   input=f.tobytes() * 30, check=True)
+    pages = [cv2.imencode(".jpg", np.full((240, 640, 3), c, np.uint8))[1].tobytes() for c in ((60, 90, 30), (200, 200, 200))]
+    box = {"x": 440, "y": 60, "w": 160, "h": 200}
+    head = json.dumps({"width": 640, "height": 240, "figure": box, "clip": {**box, "h": 160}, "radius": 0 if stacked else 20,
+                       "states": [{"start": t, "size": len(p)} for t, p in zip((0, 1.5), pages, strict=True)]}).encode()
+    pics = tmp_path / "p.bin"
+    pics.write_bytes(len(head).to_bytes(4, "big") + head + b"".join(pages))
+    out = film.build(src, pics, tmp_path / "o.mp4", stacked)
+    info = sv.probe(out)
+    assert (info["width"], info["height"]) == (640, 240) and abs(info["duration"] - 3) < 0.2
+    got = [x.astype(int) for x in sv._frames(out, 640, 240, 10)]
+    near = lambda px, want: np.abs(px - want).max() < 16  # noqa: E731
+    assert near(got[5][20, 20], (60, 90, 30)) and near(got[25][20, 20], (200, 200, 200))
+    assert near(got[5][180, 520], (40, 60, 200)) and near(got[5][62, 442], (60, 90, 30)) and near(got[5][230, 520], (60, 90, 30))
+    assert 60 < got[16][20, 20][2] < 195  # muncul halus
+    pics.write_bytes(pics.read_bytes()[:-5])
+    with pytest.raises(AudioError):
+        film.build(src, pics, out, stacked)

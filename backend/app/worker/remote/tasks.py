@@ -551,13 +551,13 @@ def read_gestures(job: dict):
 def enqueue_plain(job: dict) -> str:
     """queued | duplicate | failed. Halaman bertanya berulang, jadi yang sedang dikerjakan tidak dikirim dua kali."""
     key = f"manabi:plain:{job['job_id']}:{job['name']}"
-    if not rds().set(key, "wait", nx=True, ex=900):
+    if not rds().set(key, "wait", nx=True, ex=2400 if job.get("pictures") else 900):
         return "failed" if rds().get(key) == b"failed" else "duplicate"
     plain_video.apply_async(args=[job], queue=QUICK if rds().exists(QUICK_ALIVE) else "transcription")
     return "queued"
 
 
-@celery_app.task(name="manabi.plain_video", ignore_result=True, time_limit=900, soft_time_limit=840)
+@celery_app.task(name="manabi.plain_video", ignore_result=True, time_limit=1800, soft_time_limit=1740)
 def plain_video(job: dict):
     from app.worker import sensei_video as sv
     key = f"manabi:plain:{job['job_id']}:{job['name']}"
@@ -567,7 +567,13 @@ def plain_video(job: dict):
     t0 = time.monotonic()
     try:
         src = api.download_url(job["url"], work / "source.mp4")
-        api.upload_form(job["upload"], sv.plain(src, work / "video.mp4"), "video/mp4")
+        out = work / "video.mp4"
+        if job.get("pictures"):  # lengkap dengan papan (docs/101)
+            from app.worker import sensei_film
+            sensei_film.build(src, api.download_url(job["pictures"], work / "papan.bin"), out, job["stacked"])
+        else:
+            sv.plain(src, out)
+        api.upload_form(job["upload"], out, "video/mp4")
         rds().delete(key)
         log.info("Berkas unduhan video %s siap: %.0f dtk proses", job["job_id"], time.monotonic() - t0)
     except Exception:  # noqa: BLE001 - videonya sendiri tidak terpengaruh, admin bisa mencoba lagi

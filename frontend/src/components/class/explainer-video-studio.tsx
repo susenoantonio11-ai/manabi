@@ -1033,7 +1033,7 @@ function VideoReview({
             <XCircle className="size-4" aria-hidden /> {x.status === "approved" ? tx("unpublish") : tx("reject")}
           </button>
           {del}
-          {x.download && <VideoDownload id={x.id} vx={vx} />}
+          {x.download && <VideoDownload id={x.id} vx={vx} video={x.download_board ? x : undefined} dirty={dirty} />}
         </div>
       </section>
 

@@ -6015,7 +6015,15 @@
         "making": "Preparing the file, usually in under a minute. The download starts by itself.",
         "done": "Download started. Check the Downloads folder on your device.",
         "slow": "The file is not ready yet. Try again in a few minutes.",
-        "failed": "The download could not start. Check your connection and try again."
+        "failed": "The download could not start. Check your connection and try again.",
+        "board": "Download with board",
+        "plain": "Download Sensei only",
+        "both": "With board: the board, the Sensei and the sound as learners see them. Sensei only: the recording without the board.",
+        "unsaved": "Save the board changes first so they are included in the download.",
+        "drawing": "Drawing the board {n}%. Keep this page open.",
+        "sending": "Sending the board pictures {n}%. Keep this page open.",
+        "makingBoard": "The server is combining the board and the Sensei. The download starts by itself while this page stays open.",
+        "boardFailed": "The board could not be drawn or sent. Try again, or use the latest Chrome."
       }
     },
     "program": "Program",

@@ -165,6 +165,8 @@ export const explainerVideoAdminSchema = explainerVideoSchema.extend({
   refreshing: z.boolean(),
   /** Berkas videonya bisa diunduh (docs/99). */
   download: z.boolean().default(false),
+  /** Bisa diunduh lengkap dengan papannya (docs/101). */
+  download_board: z.boolean().default(false),
   version: z.number(),
   /** Pola yang dibuat saat mengunggah: empty = belum terisi, auto = diisi AI dari ucapan video, null = sudah diperiksa. */
   material: z.enum(["empty", "auto"]).nullable(),
@@ -198,9 +200,11 @@ export type VideoCaption = z.infer<typeof captionSchema>;
 export const videoUrl = (id: string) => api(`/study/explainers/videos/${id}/url`, urlSchema).then((d) => d.url);
 
 export const sampleUrl = (id: string) => api(`/admin/explainer-videos/${id}/sample-url`, urlSchema).then((d) => d.url);
-const downloadSchema = z.object({ state: z.enum(["ready", "making"]), url: z.string().nullable() });
+const downloadSchema = z.object({ state: z.enum(["ready", "making", "draw"]), url: z.string().nullable(), upload: z.object({ url: z.string(), fields: z.record(z.string(), z.string()) }).nullish() });
 /** making = berkasnya sedang dibuatkan server, tanyakan lagi sebentar lagi. */
 export const videoDownload = (id: string) => api(`/admin/explainer-videos/${id}/download`, downloadSchema);
+/** Lengkap dengan papan (docs/101). draw = papannya digambar halaman ini lalu dikirim. look: tampilan papan berubah di versi situs yang baru. */
+export const boardDownload = (id: string, locale: string) => api(`/admin/explainer-videos/${id}/download-board?look=${encodeURIComponent(`${process.env.BUILD_STAMP ?? ""}-${locale}`)}`, downloadSchema);
 export const trackUrl = (id: string) => api(`/admin/explainer-videos/${id}/track-url`, urlSchema).then((d) => d.url);
 
 /** Suara rekaman sendiri, sudah berupa WAV. */

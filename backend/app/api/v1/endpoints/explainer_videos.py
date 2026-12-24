@@ -134,6 +134,12 @@ def download(vid: uuid.UUID, admin: AdminUser, db: DbSession):
     return video_download.out(svc.get(db, vid))
 
 
+@admin_router.get("/{vid}/download-board", response_model=DownloadOut)
+def download_board(vid: uuid.UUID, admin: AdminUser, db: DbSession, look: str = Query(default="", max_length=60)):
+    """Video lengkap dengan papan (docs/101). look = versi tampilan papan, supaya papan yang berubah dibuatkan video baru."""
+    return video_download.board(svc.get(db, vid), look)
+
+
 @admin_router.get("/{vid}/download-file")
 def download_file(vid: uuid.UUID, admin: AdminUser, db: DbSession):
     key, mime, name = video_download.local_file(svc.get(db, vid))

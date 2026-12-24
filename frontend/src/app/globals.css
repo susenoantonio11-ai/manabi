@@ -5015,6 +5015,8 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .exs-actions input { flex: 1 1 12rem; min-width: 0; }
 .exs-actions .mam-hint { margin: 0; }
 .exs-actions .exv-download-note { flex-basis: 100%; }
+/* Papan digambar di sini untuk diunduh: di luar layar, bukan display none, supaya ukurannya tetap terbaca (docs/101) */
+.exv-film { position: fixed; top: 0; left: -3000px; width: 1280px; height: 800px; border: 0; pointer-events: none; }
 .exs-actions input, .exs-scenes textarea, .exs-scenes input, .exs-scenes select { padding: 0.5rem 0.65rem; border: 1px solid var(--mcl-line); border-radius: 9px; background: var(--mcl-paper); color: var(--manabi-ink); font-size: 0.85rem; }
 .exs-scenes { display: grid; gap: 0.8rem; margin: 0; padding: 0; list-style: none; }
 .exs-scenes li { display: grid; gap: 0.45rem; }
