@@ -17,7 +17,7 @@ const versionSchema = z.object({ version: z.string() });
 
 /** video = video avatar yang diunggah guru (docs/65), voice = papan dengan suara server. */
 export type ExplainView = "video" | "voice";
-export type ExplainPref = { lang: ExplainLang; speed: number; cc: boolean; view: ExplainView; /** Bahasa subtitle, null = sesuai ucapan (docs/102). */ sub: string | null };
+export type ExplainPref = { lang: ExplainLang; speed: number; cc: boolean; view: ExplainView; /** Bahasa subtitle, null = sesuai ucapan (docs/102). */ sub: string | null; /** Bahasa suara video, null = suara asli (docs/103). */ dub: string | null };
 
 export function readPref(): Partial<ExplainPref> {
   try {

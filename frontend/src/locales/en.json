@@ -6168,12 +6168,22 @@
       "needItems": "Fill in at least one word first, or fill the empty fields with AI. Then press the button again."
     },
     "reveal": "Show answer",
+    "dub": {
+      "label": "Voice",
+      "original": "Sensei's original voice",
+      "soon": "Voice not available yet",
+      "translating": "Translating the explanation into {lang}… You can still play the original voice.",
+      "making": "Creating the {lang} voice, {percent}%. You can still play the original voice.",
+      "ready": "Machine-made voice ({credit}) from an AI translation. Japanese example sentences stay in Sensei's voice. The mouth follows the original speech.",
+      "aiOff": "Dubbing is not available because AI is currently off. The original voice still plays.",
+      "failed": "The dubbed voice could not be created. {reason} The original voice still plays."
+    },
     "sub": {
       "label": "Subtitles",
       "off": "Hidden",
       "spoken": "As spoken by Sensei",
       "working": "Translating subtitles into {lang}…",
-      "ai": "Subtitles translated by AI. Sensei's voice stays the same.",
+      "ai": "Subtitles translated by AI.",
       "aiOff": "Subtitle translation is not available because AI is off. The original words are still shown.",
       "failed": "The subtitles could not be translated. The original words are still shown.",
       "retry": "Try again"

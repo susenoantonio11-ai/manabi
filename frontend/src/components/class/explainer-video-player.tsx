@@ -12,17 +12,23 @@ import { SenseiPresenter } from "@/components/class/sensei-presenter";
 import { ExplainerBoard } from "@/components/class/explainer-board";
 import type { BoardEdit } from "@/components/class/board-stage";
 import { PointsBoard } from "@/components/class/video-board";
+import { DubPicker, dubLang } from "@/components/class/dub-picker";
 import { SubtitlePicker, subtitleLang } from "@/components/class/subtitle-picker";
 import { VideoFigure } from "@/components/class/video-figure";
 import { activeAt, boardScene, isAsked, videoUrl, type ExplainerVideo } from "@/lib/explainer-videos";
 import { clock } from "@/lib/explainers";
+import { useDub } from "@/lib/use-dub";
 import { useSubtitles } from "@/lib/use-subtitles";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 
 const k = (key: string) => key as I18nKey;
 const SPEEDS = [0.8, 1, 1.2];
 const RETRIES = 3;
+/** Selisih suara dan gambar yang masih dibiarkan, dalam detik. */
+const DRIFT = 0.25;
 const onlyJapanese = (text: string) => /[ぁ-ゖァ-ヺ一-鿿々]/.test(text) && !/[A-Za-zÀ-ɏ]{2,}/.test(text);
+
+type Prefs = { speed?: number; cc?: boolean; sub?: string | null; /** Bahasa suara penjelasan, null = suara asli (docs/103). */ dub?: string | null };
 
 /** Kendali dari luar untuk editor admin: waktu sekarang dan lompat ke detik tertentu. */
 export type VideoControl = { time: () => number; seek: (t: number) => void; /** Putar satu kalimat saja. */ play: (from: number, to: number) => void; pause: () => void };
@@ -43,8 +49,8 @@ export function ExplainerVideoPlayer({
   sound: Pick<PlayerVoice, "voiceRef" | "onSpeaking" | "interruptRef">;
   /** Pilihan bahasa dan tampilan di atas papan. */
   picks?: ReactNode;
-  prefs?: { speed?: number; cc?: boolean; sub?: string | null };
-  onPrefs?: (p: { speed?: number; cc?: boolean; sub?: string | null }) => void;
+  prefs?: Prefs;
+  onPrefs?: (p: Prefs) => void;
   controlRef?: RefObject<VideoControl | null>;
   full?: boolean;
   onFull?: () => void;
@@ -68,12 +74,18 @@ export function ExplainerVideoPlayer({
   const [speed, setSpeed] = useState(SPEEDS.includes(prefs?.speed ?? 1) ? (prefs?.speed ?? 1) : 1);
   const [cc, setCc] = useState(prefs?.cc ?? false); // papan hanya memuat poin: teks ucapan hanya bila diminta
   const [sub, setSub] = useState(subtitleLang(prefs?.sub));
+  const [dubIn, setDubIn] = useState(dubLang(prefs?.dub, x.lang));
+  const audioRef = useRef<HTMLAudioElement>(null);
   const tries = useRef(0);
   /** Posisi yang dipulihkan setelah tautan diperbarui. */
   const resume = useRef<{ at: number; play: boolean } | null>(null);
   /** Berhenti di detik ini (memutar satu kalimat dari editor). */
   const stopAt = useRef<number | null>(null);
   const total = x.duration ?? 0;
+  const spoken = useMemo(() => x.captions.filter((c) => !c.note), [x.captions]);
+  const said = useMemo(() => spoken.map((c) => c.text).join("\n"), [spoken]);
+  const dub = useDub(x.id, spoken.length ? dubIn : null, said);
+  const dubbed = !!dub.src;
 
   const load = useCallback(
     () =>
@@ -100,7 +112,19 @@ export function ExplainerVideoPlayer({
 
   useEffect(() => {
     if (ref.current) ref.current.playbackRate = speed;
-  }, [speed, src]);
+    if (audioRef.current) audioRef.current.playbackRate = speed;
+  }, [speed, src, dub.src]);
+
+  /** Suara sulih mengikuti gambar: waktu, putar, dan jedanya. */
+  const follow = useCallback(() => {
+    const v = ref.current;
+    const a = audioRef.current;
+    if (!v || !a?.src || a.seeking || a.readyState < 1) return;
+    if (v.ended) return; // kalimat terakhir boleh selesai sesudah gambarnya
+    if (Math.abs(a.currentTime - v.currentTime) > DRIFT) a.currentTime = v.currentTime;
+    if (v.paused || v.seeking || v.readyState < 3) a.pause();
+    else if (a.paused) void a.play().catch((e: unknown) => e instanceof DOMException && e.name === "NotAllowedError" && v.pause()); // browser meminta satu ketukan lagi
+  }, []);
 
   // Garis play dan isi papan mengikuti video, 10 kali per detik
   useEffect(() => {
@@ -109,13 +133,14 @@ export function ExplainerVideoPlayer({
       const v = ref.current;
       if (!v) return;
       setTime(v.currentTime);
+      follow();
       if (stopAt.current !== null && v.currentTime >= stopAt.current) {
         stopAt.current = null;
         v.pause();
       }
     }, 100);
     return () => window.clearInterval(id);
-  }, [playing]);
+  }, [playing, follow]);
 
   const play = () => {
     const v = ref.current;
@@ -130,6 +155,12 @@ export function ExplainerVideoPlayer({
     if (ended) v.currentTime = 0;
     setEnded(false);
     void v.play().catch(() => undefined);
+    // Dijalankan di ketukan yang sama, supaya Safari mengizinkan suaranya
+    const a = audioRef.current;
+    if (a?.src) {
+      a.currentTime = v.currentTime;
+      void a.play().catch(() => undefined);
+    }
   };
   const seek = useCallback(
     (to: number) => {
@@ -137,6 +168,7 @@ export function ExplainerVideoPlayer({
       stopAt.current = null;
       const at = Math.max(0, Math.min(total ? total - 0.05 : to, to));
       if (v) v.currentTime = at;
+      if (audioRef.current?.src) audioRef.current.currentTime = at;
       setTime(at);
       setEnded(false);
     },
@@ -165,9 +197,8 @@ export function ExplainerVideoPlayer({
   const until = x.scenes[index + 1]?.start ?? total;
   // Papan soal: pilihan selesai tersusun sebelum bagian berikutnya. Video belum diputar = papan tampil penuh.
   const progress = started ? Math.min(1, Math.max(0, (time - scene.start) / Math.max(0.5, (until - scene.start) * 0.85))) : 1;
-  const spoken = useMemo(() => x.captions.filter((c) => !c.note), [x.captions]);
   const caption = spoken[activeAt(spoken, time)];
-  const subtitles = useSubtitles(`/study/explainers/videos/${x.id}`, cc ? sub : null, useMemo(() => spoken.map((c) => c.text).join("\n"), [spoken]));
+  const subtitles = useSubtitles(`/study/explainers/videos/${x.id}`, cc ? sub : null, said);
   const translated = cc && sub && caption ? subtitles.line(caption.text) : undefined;
   const pickSubtitle = (p: { cc: boolean; sub?: string | null }) => {
     setCc(p.cc);
@@ -197,7 +228,7 @@ export function ExplainerVideoPlayer({
             crossOrigin="anonymous"
             playsInline
             preload="auto"
-            muted={mute}
+            muted={mute || dubbed}
             className={x.keyed ? "is-source" : ""}
             aria-label={t(k("explainer.video.figure"))}
             onPlay={() => {
@@ -209,12 +240,16 @@ export function ExplainerVideoPlayer({
               tries.current = 0;
               setWaiting(false);
             }}
-            onPause={() => {
+            onPause={(e) => {
+              if (!e.currentTarget.ended) audioRef.current?.pause();
               setPlaying(false);
               setWaiting(false);
               onSpeaking(false);
             }}
-            onWaiting={() => setWaiting(true)}
+            onWaiting={() => {
+              setWaiting(true);
+              audioRef.current?.pause();
+            }}
             onEnded={() => setEnded(true)}
             onLoadedMetadata={(e) => {
               const v = e.currentTarget;
@@ -237,6 +272,7 @@ export function ExplainerVideoPlayer({
             }}
             data-testid="explainer-video"
           />
+          {dub.src && <audio ref={audioRef} src={dub.src} preload="auto" muted={mute} onLoadedMetadata={(e) => (e.currentTarget.playbackRate = speed)} data-testid="explainer-dub" />}
           <VideoFigure videoRef={ref} width={width} height={height} keyed={x.keyed} onReady={() => setShown(true)} />
         </div>
         {!started && !failed && !edit && (
@@ -268,6 +304,17 @@ export function ExplainerVideoPlayer({
           )}
           {translated ? translated.tokens.length ? <Ruby tokens={translated.tokens} /> : translated.text : caption.tokens.length ? <Ruby tokens={caption.tokens} /> : caption.text}
         </p>
+      )}
+      {spoken.length > 0 && (
+        <DubPicker
+          lang={dubIn}
+          spoken={x.lang}
+          dub={dub}
+          onPick={(to) => {
+            setDubIn(to);
+            onPrefs?.({ dub: to });
+          }}
+        />
       )}
       {spoken.length > 0 && <SubtitlePicker on={cc} lang={sub} subtitles={subtitles} onPick={pickSubtitle} />}
 

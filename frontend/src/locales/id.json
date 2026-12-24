@@ -6168,12 +6168,22 @@
       "needItems": "Isi minimal satu kata dulu, atau tekan Isi yang kosong dengan AI. Setelah itu tekan tombolnya lagi."
     },
     "reveal": "Lihat jawaban",
+    "dub": {
+      "label": "Suara",
+      "original": "Suara asli Sensei",
+      "soon": "Suaranya belum tersedia",
+      "translating": "Menerjemahkan penjelasan ke {lang}… Suara asli tetap bisa diputar.",
+      "making": "Membuat suara {lang}, {percent}%. Suara asli tetap bisa diputar.",
+      "ready": "Suara dibuat mesin ({credit}) dari terjemahan AI. Kalimat contoh Jepang tetap suara Sensei. Gerak mulut mengikuti ucapan aslinya.",
+      "aiOff": "Sulih suara belum tersedia karena AI sedang tidak aktif. Suara asli tetap diputar.",
+      "failed": "Sulih suara gagal dibuat. {reason} Suara asli tetap diputar."
+    },
     "sub": {
       "label": "Subtitle",
       "off": "Tidak ditampilkan",
       "spoken": "Sesuai ucapan Sensei",
       "working": "Menerjemahkan subtitle ke {lang}…",
-      "ai": "Subtitle diterjemahkan AI. Suara Sensei tidak berubah.",
+      "ai": "Subtitle diterjemahkan AI.",
       "aiOff": "Terjemahan subtitle belum tersedia karena AI sedang tidak aktif. Ucapan asli tetap ditampilkan.",
       "failed": "Terjemahan subtitle gagal dibuat. Ucapan asli tetap ditampilkan.",
       "retry": "Coba lagi"
