@@ -4328,41 +4328,10 @@
     "start": "Start reading practice"
   },
   "jlptHub": {
-    "subtitle": "JLPT Learning Hub: N5 to N1 exam preparation connected to every MANABI module.",
     "loadFailed": "Could not load the JLPT overview.",
     "retry": "Try again",
-    "loading": "Loading JLPT overview…",
-    "introTitle": "Focused, Measurable Prep Toward Passing the JLPT",
-    "introDesc": "Study every part of the JLPT in one program linked to MANABI materials, practice, review, and mock exams.",
-    "target": "My Target",
-    "editTarget": "Edit target",
-    "examLevel": "Exam Level",
-    "examTarget": "Target Exam",
-    "examDate": "Exam date",
-    "notSet": "Not set",
-    "dateHint": "Pick your own exam date on the calendar.",
-    "cancel": "Cancel",
-    "save": "Save",
-    "saved": "JLPT target saved",
-    "saveFailed": "Could not save",
-    "readiness": "Exam Readiness",
-    "ready": "Ready",
-    "improve": "Needs Improvement",
-    "needWork": "Needs More Practice",
-    "readinessNote": "Estimate from {n} of your practice answers at this level, not a pass guarantee.",
-    "readinessEmpty": "Not enough data yet",
-    "readinessNeed": "{n} of at least {min} {level} practice answers. Practice or take a Mock Exam to see an estimate.",
     "pickLevel": "Choose JLPT Level",
     "progress": "Progress",
-    "materialsCount": "{n} materials",
-    "levelNote": "Materials = published Learning Materials. Progress = vocabulary, kanji, and grammar you have mastered at that level.",
-    "lv5": "Basic",
-    "lv4": "Upper Basic",
-    "lv3": "Intermediate",
-    "lv2": "Upper Intermediate",
-    "lv1": "Advanced",
-    "showRoadmap": "Show Roadmap",
-    "roadmap": "Prep Roadmap",
     "modules": "Integrated Learning Modules (Level {level})",
     "modulesDesc": "Open {level} JLPT material linked directly to MANABI learning modules.",
     "mod": {
@@ -4388,55 +4357,71 @@
       "empty": "No material at this level yet",
       "mockDone": "{n} mock exams done",
       "mockNone": "No mock exam yet"
+    }
+  },
+  "jlptLanding": {
+    "desc": "An integrated exam centre with Smart Exam Room for complete, focused JLPT practice, simulation, and evaluation.",
+    "enter": "Enter {room}",
+    "demoLabel": "Demo Video: {room}",
+    "watch": "Watch the {room} Demo",
+    "demoSub": "JLPT Exam Simulation N5 to N1",
+    "videoFailed": "The video cannot be played yet. Please try again later.",
+    "closeVideo": "Close video",
+    "sceneAlt": "Illustration of Mount Fuji, a pagoda, and maple trees at dusk",
+    "levelsDesc": "Start learning at the level that matches your JLPT goal.",
+    "materials": "Materials",
+    "questions": "Exercises",
+    "start": "Start Learning",
+    "levelTitle": "Study JLPT {level}",
+    "note": "Materials = published Learning Materials. Exercises = questions inside them. Progress = vocabulary, kanji, and grammar you have mastered at that level.",
+    "features": "{room} Key Features",
+    "featuresDesc": "Prepare for the JLPT with complete, smart, and measurable tools.",
+    "lv5": {
+      "name": "Beginner",
+      "desc": "Japanese basics for beginners."
     },
-    "competency": "Progress by Skill ({level})",
-    "answeredOf": "{ok} correct out of {n} answers",
-    "competencyEmpty": "No practice answers at {level} yet. Percentages appear after you practice.",
-    "comp": {
-      "moji_goi": "Moji Goi",
-      "grammar": "Grammar",
-      "reading": "Reading",
-      "listening": "Choukai"
+    "lv4": {
+      "name": "Upper Basic",
+      "desc": "Expand your basic Japanese skills."
     },
-    "last": "Last Studied",
-    "continue": "Continue",
-    "view": "View",
-    "lastEmpty": "No study session yet. Pick a module on the left to start.",
-    "duration": "Duration: {n} min",
-    "answeredProgress": "{a}/{n} answered",
-    "history": "Practice History",
-    "seeAll": "See All",
-    "inProgress": "Ongoing",
-    "historyEmpty": "No practice or mock exam yet.",
-    "sensei": "Manabi Sensei Recommendation",
-    "askSensei": "Ask Manabi Sensei",
-    "and": " and ",
-    "rec": {
-      "weak": "Focus on improving {skills} at {level}. Do extra practice and review the explanations you got wrong.",
-      "untouched": "You have not practiced {skills} at {level} yet. Try one short session so your skill can be measured.",
-      "onTrack": "Your {level} practice results are good in every skill. Test your readiness with a Mock Exam.",
-      "noContent": "{level} material is not available yet. Choose another level or wait for new material.",
-      "start": "Start with a short {level} practice. Recommendations appear once there are enough answers."
+    "lv3": {
+      "name": "Intermediate",
+      "desc": "Understand intermediate texts, conversations, and grammar."
     },
-    "cd": {
-      "defaultLabel": "the JLPT",
-      "upcoming": "{n} Days Until {label}",
-      "milestone": "{n}-day reminder: set your study pace and prioritize weaker skills.",
-      "prepare": "Prepare in a focused, consistent way to reach your passing target.",
-      "today": "{label} is today. Good luck!",
-      "todaySub": "Arrive early and bring your test voucher.",
-      "past": "The exam date {date} has passed",
-      "pastSub": "Pick your next exam date on the calendar to continue the countdown.",
-      "srcUser": "Date you picked",
-      "dateLabel": "Exam Date",
-      "setDate": "Pick Exam Date",
-      "plan": "View Study Plan",
-      "makePlan": "Create Study Plan",
-      "unset": "Exam date not set yet",
-      "unsetSub": "Pick your JLPT exam date on the calendar to start the countdown.",
-      "changeDate": "Change Date"
+    "lv2": {
+      "name": "Upper Intermediate",
+      "desc": "Master formal language and complex texts."
     },
-    "hideRoadmap": "Hide Roadmap"
+    "lv1": {
+      "name": "Advanced",
+      "desc": "Advanced, professional command of Japanese."
+    },
+    "f": {
+      "format": {
+        "title": "JLPT Format Simulation",
+        "desc": "Sections and timing follow the JLPT format. This is practice, not the official exam."
+      },
+      "time": {
+        "title": "Flexible Timing",
+        "desc": "Set the exam duration to fit your practice."
+      },
+      "score": {
+        "title": "Automatic Scoring & Instant Results",
+        "desc": "Get your score and explanations right after the exam."
+      },
+      "review": {
+        "title": "AI Review & Study Recommendations",
+        "desc": "Answer analysis, weak points, and material suggestions for you."
+      },
+      "weak": {
+        "title": "Result Analysis & Weakness Map",
+        "desc": "Evaluation by section: Kotoba, Bunpou, Dokkai, and Choukai."
+      },
+      "bank": {
+        "title": "Integrated Question Bank",
+        "desc": "Practice questions grouped by level and question type."
+      }
+    }
   },
   "sensei": {
     "title": "Chat with マナビ先生",

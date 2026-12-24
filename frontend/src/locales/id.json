@@ -4328,41 +4328,10 @@
     "start": "Mulai latihan membaca"
   },
   "jlptHub": {
-    "subtitle": "JLPT Learning Hub: persiapan ujian JLPT N5 sampai N1 yang terhubung dengan semua modul MANABI.",
     "loadFailed": "Ringkasan JLPT gagal dimuat.",
     "retry": "Coba lagi",
-    "loading": "Memuat ringkasan JLPT…",
-    "introTitle": "Persiapan Terarah, Terukur, dan Target Lulus JLPT",
-    "introDesc": "Belajar seluruh aspek JLPT dalam satu program yang terhubung dengan materi, latihan, evaluasi, dan simulasi ujian MANABI.",
-    "target": "Target Saya",
-    "editTarget": "Ubah target",
-    "examLevel": "Level Ujian",
-    "examTarget": "Target Ujian",
-    "examDate": "Tanggal ujian",
-    "notSet": "Belum diatur",
-    "dateHint": "Pilih tanggal ujian Anda sendiri di kalender.",
-    "cancel": "Batal",
-    "save": "Simpan",
-    "saved": "Target JLPT disimpan",
-    "saveFailed": "Gagal menyimpan",
-    "readiness": "Kesiapan Ujian",
-    "ready": "Siap",
-    "improve": "Perlu Peningkatan",
-    "needWork": "Perlu Banyak Latihan",
-    "readinessNote": "Estimasi dari {n} jawaban latihan Anda di level ini, bukan jaminan lulus.",
-    "readinessEmpty": "Belum cukup data",
-    "readinessNeed": "{n} dari minimal {min} jawaban latihan {level}. Kerjakan latihan atau Mock Exam untuk melihat estimasi.",
     "pickLevel": "Pilih Level JLPT",
     "progress": "Progres",
-    "materialsCount": "{n} materi",
-    "levelNote": "Materi = Learning Materials yang sudah terbit. Progres = kosakata, kanji, dan grammar yang sudah Anda kuasai di level itu.",
-    "lv5": "Dasar",
-    "lv4": "Dasar Lanjut",
-    "lv3": "Menengah",
-    "lv2": "Menengah Lanjut",
-    "lv1": "Mahir",
-    "showRoadmap": "Tampilkan Roadmap",
-    "roadmap": "Roadmap Persiapan",
     "modules": "Modul Pembelajaran Terintegrasi (Level {level})",
     "modulesDesc": "Akses materi JLPT {level} yang terhubung langsung dengan modul pembelajaran MANABI.",
     "mod": {
@@ -4388,55 +4357,71 @@
       "empty": "Belum ada materi di level ini",
       "mockDone": "{n} simulasi selesai",
       "mockNone": "Belum ada simulasi"
+    }
+  },
+  "jlptLanding": {
+    "desc": "Pusat ujian terintegrasi dengan Smart Exam Room untuk latihan, simulasi, dan evaluasi ujian JLPT secara lengkap dan terarah.",
+    "enter": "Masuk {room}",
+    "demoLabel": "Video Demo: {room}",
+    "watch": "Lihat Demo {room}",
+    "demoSub": "Simulasi Ujian JLPT N5 sampai N1",
+    "videoFailed": "Video belum bisa diputar. Coba lagi nanti.",
+    "closeVideo": "Tutup video",
+    "sceneAlt": "Ilustrasi Gunung Fuji, pagoda, dan pohon momiji saat senja",
+    "levelsDesc": "Mulai perjalanan belajarmu sesuai level dan target kelulusan JLPT.",
+    "materials": "Materi",
+    "questions": "Latihan",
+    "start": "Mulai Belajar",
+    "levelTitle": "Belajar JLPT {level}",
+    "note": "Materi = Learning Materials yang sudah terbit. Latihan = soal di dalamnya. Progres = kosakata, kanji, dan grammar yang sudah kamu kuasai di level itu.",
+    "features": "Fitur Unggulan {room}",
+    "featuresDesc": "Persiapkan ujian JLPT dengan fitur lengkap, cerdas, dan terukur.",
+    "lv5": {
+      "name": "Pemula",
+      "desc": "Dasar bahasa Jepang untuk pemula."
     },
-    "competency": "Progres per Kompetensi ({level})",
-    "answeredOf": "{ok} benar dari {n} jawaban",
-    "competencyEmpty": "Belum ada jawaban latihan di level {level}. Persentase muncul setelah Anda berlatih.",
-    "comp": {
-      "moji_goi": "Moji Goi",
-      "grammar": "Grammar",
-      "reading": "Reading",
-      "listening": "Choukai"
+    "lv4": {
+      "name": "Dasar Lanjut",
+      "desc": "Memperluas kemampuan dasar bahasa Jepang."
     },
-    "last": "Terakhir Kali Belajar",
-    "continue": "Lanjutkan",
-    "view": "Lihat",
-    "lastEmpty": "Belum ada sesi belajar. Pilih modul di kiri untuk mulai.",
-    "duration": "Durasi: {n} menit",
-    "answeredProgress": "{a}/{n} soal dijawab",
-    "history": "Riwayat Pengerjaan",
-    "seeAll": "Lihat Semua",
-    "inProgress": "Berjalan",
-    "historyEmpty": "Belum ada latihan atau simulasi yang dikerjakan.",
-    "sensei": "Rekomendasi Manabi Sensei",
-    "askSensei": "Tanya Manabi Sensei",
-    "and": " dan ",
-    "rec": {
-      "weak": "Fokus tingkatkan {skills} di {level}. Kerjakan latihan tambahan dan review pembahasan yang masih salah.",
-      "untouched": "Anda belum berlatih {skills} di {level}. Coba satu sesi singkat supaya kemampuan Anda terukur.",
-      "onTrack": "Hasil latihan {level} Anda sudah baik di semua kompetensi. Uji kesiapan dengan Mock Exam.",
-      "noContent": "Materi {level} belum tersedia. Pilih level lain atau tunggu materi baru dari admin.",
-      "start": "Mulai dengan latihan singkat {level}. Rekomendasi muncul setelah ada cukup jawaban."
+    "lv3": {
+      "name": "Menengah",
+      "desc": "Memahami teks, percakapan, dan tata bahasa menengah."
     },
-    "cd": {
-      "defaultLabel": "Ujian JLPT",
-      "upcoming": "{n} Hari Lagi Menuju {label}",
-      "milestone": "Pengingat {n} hari: atur ritme belajar dan prioritaskan kompetensi yang masih lemah.",
-      "prepare": "Persiapkan diri secara terarah dan konsisten untuk mencapai target kelulusan.",
-      "today": "Hari ini {label}. Semoga sukses!",
-      "todaySub": "Datang lebih awal dan bawa kartu ujian Anda.",
-      "past": "Tanggal ujian {date} sudah lewat",
-      "pastSub": "Pilih tanggal ujian berikutnya di kalender untuk melanjutkan hitung mundur.",
-      "srcUser": "Tanggal pilihan Anda",
-      "dateLabel": "Tanggal Ujian",
-      "setDate": "Pilih Tanggal Ujian",
-      "plan": "Lihat Rencana Belajar",
-      "makePlan": "Buat Rencana Belajar",
-      "unset": "Tanggal ujian belum diatur",
-      "unsetSub": "Pilih tanggal ujian JLPT Anda di kalender untuk memulai hitung mundur.",
-      "changeDate": "Ubah Tanggal"
+    "lv2": {
+      "name": "Menengah Lanjut",
+      "desc": "Menguasai bahasa formal dan teks yang kompleks."
     },
-    "hideRoadmap": "Sembunyikan Roadmap"
+    "lv1": {
+      "name": "Mahir",
+      "desc": "Penguasaan bahasa Jepang tingkat lanjut secara profesional."
+    },
+    "f": {
+      "format": {
+        "title": "Simulasi Format JLPT",
+        "desc": "Bagian dan waktu mengikuti format JLPT. Ini latihan, bukan ujian resmi."
+      },
+      "time": {
+        "title": "Pengaturan Waktu Fleksibel",
+        "desc": "Atur durasi ujian sesuai kebutuhan latihanmu."
+      },
+      "score": {
+        "title": "Koreksi Otomatis & Hasil Instan",
+        "desc": "Dapatkan nilai dan pembahasan segera setelah ujian selesai."
+      },
+      "review": {
+        "title": "AI Review & Rekomendasi Belajar",
+        "desc": "Analisis jawaban, kelemahan, dan saran materi untukmu."
+      },
+      "weak": {
+        "title": "Analisis Hasil & Peta Kelemahan",
+        "desc": "Evaluasi per bagian: Kotoba, Bunpou, Dokkai, dan Choukai."
+      },
+      "bank": {
+        "title": "Bank Soal Terintegrasi",
+        "desc": "Kumpulan soal latihan berdasarkan level dan jenis soal."
+      }
+    }
   },
   "sensei": {
     "title": "Chat マナビ先生",
