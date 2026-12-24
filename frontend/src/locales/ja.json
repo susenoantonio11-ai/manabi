@@ -4328,41 +4328,10 @@
     "start": "読解練習を始める"
   },
   "jlptHub": {
-    "subtitle": "JLPTラーニングハブ：MANABIの全モジュールとつながるN5〜N1の試験対策。",
     "loadFailed": "JLPTの概要を読み込めませんでした。",
     "retry": "再試行",
-    "loading": "JLPTの概要を読み込み中…",
-    "introTitle": "計画的・測定可能なJLPT合格対策",
-    "introDesc": "教材、練習、評価、模擬試験がつながった一つのプログラムでJLPTの全分野を学びます。",
-    "target": "マイ目標",
-    "editTarget": "目標を編集",
-    "examLevel": "受験レベル",
-    "examTarget": "受験予定",
-    "examDate": "試験日",
-    "notSet": "未設定",
-    "dateHint": "カレンダーで試験日を自由に選べます。",
-    "cancel": "キャンセル",
-    "save": "保存",
-    "saved": "JLPTの目標を保存しました",
-    "saveFailed": "保存できませんでした",
-    "readiness": "試験準備度",
-    "ready": "準備OK",
-    "improve": "要改善",
-    "needWork": "練習が必要",
-    "readinessNote": "このレベルの練習解答{n}件からの推定です。合格を保証するものではありません。",
-    "readinessEmpty": "データ不足",
-    "readinessNeed": "{level}の練習解答 {n}/{min}件以上。練習か模擬試験で推定が表示されます。",
     "pickLevel": "JLPTレベルを選択",
     "progress": "進捗",
-    "materialsCount": "教材{n}件",
-    "levelNote": "教材＝公開済みのLearning Materials。進捗＝そのレベルで習得した語彙・漢字・文法。",
-    "lv5": "基礎",
-    "lv4": "基礎発展",
-    "lv3": "中級",
-    "lv2": "中上級",
-    "lv1": "上級",
-    "showRoadmap": "ロードマップを表示",
-    "roadmap": "対策ロードマップ",
     "modules": "統合学習モジュール（{level}）",
     "modulesDesc": "MANABIの学習モジュールと直結した{level}の教材にアクセスできます。",
     "mod": {
@@ -4388,55 +4357,71 @@
       "empty": "このレベルの教材はまだありません",
       "mockDone": "模擬試験{n}回完了",
       "mockNone": "模擬試験はまだありません"
+    }
+  },
+  "jlptLanding": {
+    "desc": "Smart Exam RoomでJLPTの練習、模擬試験、評価をまとめて行える統合試験センターです。",
+    "enter": "{room}に入る",
+    "demoLabel": "デモ動画：{room}",
+    "watch": "{room}のデモを見る",
+    "demoSub": "JLPT模擬試験 N5〜N1",
+    "videoFailed": "動画を再生できません。しばらくしてからもう一度お試しください。",
+    "closeVideo": "動画を閉じる",
+    "sceneAlt": "夕暮れの富士山と五重塔、もみじのイラスト",
+    "levelsDesc": "目標のJLPTレベルに合わせて学習を始めましょう。",
+    "materials": "教材",
+    "questions": "練習問題",
+    "start": "学習を始める",
+    "levelTitle": "JLPT {level}の学習",
+    "note": "教材＝公開済みのLearning Materials。練習問題＝その中の問題数。進捗＝そのレベルで習得した語彙・漢字・文法。",
+    "features": "{room}の主な機能",
+    "featuresDesc": "充実した機能でJLPTの準備を進めましょう。",
+    "lv5": {
+      "name": "初級",
+      "desc": "初心者のための日本語の基礎。"
     },
-    "competency": "分野別の進捗（{level}）",
-    "answeredOf": "{n}件中{ok}件正解",
-    "competencyEmpty": "{level}の練習解答はまだありません。練習すると割合が表示されます。",
-    "comp": {
-      "moji_goi": "文字・語彙",
-      "grammar": "文法",
-      "reading": "読解",
-      "listening": "聴解"
+    "lv4": {
+      "name": "初級後半",
+      "desc": "日本語の基礎力を広げます。"
     },
-    "last": "最近の学習",
-    "continue": "続ける",
-    "view": "見る",
-    "lastEmpty": "学習履歴はまだありません。左のモジュールから始めましょう。",
-    "duration": "所要時間：{n}分",
-    "answeredProgress": "{a}/{n}問回答",
-    "history": "受験履歴",
-    "seeAll": "すべて見る",
-    "inProgress": "進行中",
-    "historyEmpty": "練習や模擬試験の履歴はまだありません。",
-    "sensei": "マナビ先生のおすすめ",
-    "askSensei": "マナビ先生に聞く",
-    "and": "と",
-    "rec": {
-      "weak": "{level}の{skills}を重点的に強化しましょう。追加練習と間違えた問題の解説を復習してください。",
-      "untouched": "{level}の{skills}はまだ練習していません。短い練習で力を測ってみましょう。",
-      "onTrack": "{level}の練習結果はすべての分野で良好です。模擬試験で準備度を確認しましょう。",
-      "noContent": "{level}の教材はまだありません。別のレベルを選ぶか新しい教材をお待ちください。",
-      "start": "まず{level}の短い練習から始めましょう。解答が集まるとおすすめが表示されます。"
+    "lv3": {
+      "name": "中級",
+      "desc": "中級の文章、会話、文法を理解します。"
     },
-    "cd": {
-      "defaultLabel": "JLPT",
-      "upcoming": "{label}まであと{n}日",
-      "milestone": "{n}日前リマインダー：学習ペースを整え、弱い分野を優先しましょう。",
-      "prepare": "合格目標に向けて計画的に、継続して準備しましょう。",
-      "today": "今日は{label}です。頑張ってください！",
-      "todaySub": "早めに会場へ行き、受験票を忘れずに。",
-      "past": "試験日 {date} は過ぎました",
-      "pastSub": "カレンダーで次の試験日を選ぶとカウントダウンが続きます。",
-      "srcUser": "選択した日付",
-      "dateLabel": "試験日",
-      "setDate": "試験日を選ぶ",
-      "plan": "学習計画を見る",
-      "makePlan": "学習計画を作成",
-      "unset": "試験日が未設定です",
-      "unsetSub": "カレンダーで試験日を選ぶとカウントダウンが始まります。",
-      "changeDate": "日付を変更"
+    "lv2": {
+      "name": "中上級",
+      "desc": "改まった表現と複雑な文章を習得します。"
     },
-    "hideRoadmap": "ロードマップを隠す"
+    "lv1": {
+      "name": "上級",
+      "desc": "仕事でも使える高度な日本語力。"
+    },
+    "f": {
+      "format": {
+        "title": "JLPT形式の模擬試験",
+        "desc": "構成と時間はJLPTの形式に沿っています。公式試験ではなく練習用です。"
+      },
+      "time": {
+        "title": "柔軟な時間設定",
+        "desc": "練習に合わせて試験時間を設定できます。"
+      },
+      "score": {
+        "title": "自動採点と即時結果",
+        "desc": "試験終了後すぐに点数と解説を確認できます。"
+      },
+      "review": {
+        "title": "AIレビューと学習のおすすめ",
+        "desc": "解答の分析、弱点、おすすめ教材を提示します。"
+      },
+      "weak": {
+        "title": "結果分析と弱点マップ",
+        "desc": "語彙、文法、読解、聴解の分野別に評価します。"
+      },
+      "bank": {
+        "title": "統合問題バンク",
+        "desc": "レベルと問題の種類ごとの練習問題。"
+      }
+    }
   },
   "sensei": {
     "title": "マナビ先生チャット",

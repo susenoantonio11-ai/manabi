@@ -15,7 +15,8 @@ import { UpdateNotice } from "./update-notice";
 import { LandingNav } from "@/components/landing/landing-nav";
 import { LandingAccountProvider } from "@/components/landing/landing-account";
 import "@/components/landing/landing.css";
-import { COURSE_LABEL_JFT, COURSE_LABEL_JFT_JA, COURSE_LABEL_JLPT, COURSE_LABEL_JLPT_JA } from "@/lib/course-labels";
+import { COURSE_LABEL_JFT, COURSE_LABEL_JFT_JA } from "@/lib/course-labels";
+import { parseJlptLevel } from "@/lib/jlpt-landing";
 
 export function AppShell({ children }: { children: ReactNode }) {
   return (
@@ -116,8 +117,12 @@ function PortalBanner() {
     return <SceneBanner plain={plain} alt={alt} eyebrow={t("course.eyebrow")} title={t("course.title")} subtitle={t("course.subtitle")} />;
   if (pathname === "/course/jft")
     return <SceneBanner plain={plain} alt={alt} eyebrow="JFT CLASS" title={COURSE_LABEL_JFT} titleJa={COURSE_LABEL_JFT_JA} subtitle={t("jft.heroDesc")} />;
-  if (pathname === "/course/jlpt")
-    return <SceneBanner plain={plain} alt={alt} eyebrow="JLPT LEARNING HUB" title={COURSE_LABEL_JLPT} titleJa={COURSE_LABEL_JLPT_JA} subtitle={t("jlptHub.subtitle")} />;
+  // /course/jlpt punya judul sendiri di hero (docs/105), halaman levelnya memakai judul polos
+  const jlptLevel = pathname.startsWith("/course/jlpt/") ? parseJlptLevel(pathname.slice("/course/jlpt/".length)) : null;
+  if (jlptLevel)
+    return (
+      <SceneBanner plain={plain} alt={alt} eyebrow="JLPT LEARNING HUB" title={t("jlptLanding.levelTitle", { level: `N${jlptLevel}` })} subtitle={t(`jlptLanding.lv${jlptLevel}.desc` as AuthKey)} />
+    );
   const page = MODULE_BANNERS.find((b) => (b.exact ? pathname === b.path : pathname === b.path || pathname.startsWith(`${b.path}/`)));
   if (!page) return null;
   return (

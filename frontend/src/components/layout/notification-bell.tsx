@@ -27,7 +27,7 @@ type Note = {
   kind: "plan" | "srs" | "exam";
 };
 
-/** Pengingat ujian JLPT pada jendela 30, 14, 7, 3, 1 hari dari tanggal ujian di Target Saya (JLPT Hub). */
+/** Pengingat ujian JLPT pada jendela 30, 14, 7, 3, 1 hari dari tanggal ujian di Pengaturan atau Study Planner. */
 function examNote(
   examDate: string | null | undefined,
   t: ReturnType<typeof useI18n>["t"],
@@ -40,7 +40,7 @@ function examNote(
   if (!m) return null;
   return {
     id: `exam-${examDate}-${m}`,
-    href: "/course/jlpt",
+    href: "/planner",
     title: t("nav.notifExam", { n: days }),
     sub: t("nav.notifExamSub", { n: m }),
     kind: "exam",

@@ -66,6 +66,8 @@ const nextConfig: NextConfig = {
         destination: "/practice/start",
         permanent: false,
       },
+      // JLPT Hub lama memakai ?level=5, sekarang tiap level punya halaman sendiri (docs/105).
+      { source: "/course/jlpt", has: [{ type: "query", key: "level", value: "(?<lv>[1-5])" }], destination: "/course/jlpt/n:lv", permanent: false },
       { source: "/practice", destination: "/course", permanent: false },
       { source: "/practice/materials", destination: "/course", permanent: false },
       // ?kanji=漢 dibaca Kanji Learning. value ".+" tanpa grup: huruf yang ditangkap ditulis mentah di header Location (500).

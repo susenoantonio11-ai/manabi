@@ -1,5 +1,7 @@
 # 46. JLPT Hub (Course > JLPT, `/course/jlpt`)
 
+> Tampilan ini diganti pada 2026-12-24, lihat docs/105. API dan sumber data di bawah masih berlaku.
+
 Kit: `~/Downloads/MANABI_JLPT_Integration_Package` (salinan di `docs/design/jlpt-hub`). Mockup dan CSS kit dipakai
 sebagai acuan tata letak. JLPT Hub adalah lapisan navigasi, perencanaan, dan evaluasi di atas modul yang sudah ada,
 BUKAN sistem konten kedua. Tidak ada tabel konten baru dan tidak ada salinan soal/materi.
