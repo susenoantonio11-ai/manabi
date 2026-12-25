@@ -132,7 +132,7 @@
 /* Alasan singkat jawaban yang salah, langsung terbaca di halaman hasil */
 .rx-why > p b { font-size: 1.1em; }
 .rx .rx-why ul, .rx .rx-way details ul { margin: 4px 0; padding-left: 1.2em; list-style: disc; }
-.rx .rx-why li, .rx-way details li { display: list-item; padding: 2px 0; border: 0; }
+.rx .rx-why li, .rx .rx-way details li { display: list-item; list-style: disc; padding: 2px 0; border: 0; }
 .rx .rx-why li::after, .rx .rx-way details li::after { content: none; }
 .rx-whycard { width: 100%; scroll-margin-block: 6rem; }
 .rx-whycard h3 { font-size: 18px; font-weight: 700; }
