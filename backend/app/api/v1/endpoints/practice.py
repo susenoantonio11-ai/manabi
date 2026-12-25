@@ -4,12 +4,13 @@ from fastapi import APIRouter, Query, status
 
 from app.api.deps import CurrentUser, DbSession
 from app.models.enums import Category
+from app.schemas.exam_setup import PackagesOut, SavedSet, SetupIn, SetupPlan, SetupStarted
 from app.schemas.practice import (
     AnalysisIn, AnswerIn, AvailabilityOut, ClassHistoryOut, MarkIn, PracticeCountOut, MockAvailabilityOut, MockBlueprintsOut, MockCreate, MockScope,
-    ParticipantsOut, PracticeCreate, QuestionReportIn, SessionBrief, SessionOut, StudyHintIn, StudyHintsOut,
+    OpenPartIn, ParticipantsOut, PracticeCreate, QuestionReportIn, SessionBrief, SessionOut, StudyHintIn, StudyHintsOut,
     StudyQuestionIn, StudyRetryIn, StudyScriptOut, TickIn, TimerOut,
 )
-from app.services import mock_blueprint, question_reports, study_room
+from app.services import exam_setup, mock_blueprint, question_reports, study_room
 from app.services import mock_exam_service as mock
 from app.services import practice_service as svc
 
@@ -171,3 +172,44 @@ def abandon(sid: uuid.UUID, user: CurrentUser, db: DbSession):
     svc.abandon(db, s)
     db.commit()
     return svc.session_out(db, user, s)
+
+
+@router.post("/sessions/{sid}/open-part", response_model=SessionOut)
+def open_part(sid: uuid.UUID, body: OpenPartIn, user: CurrentUser, db: DbSession):
+    s = svc.own(db, user, sid)
+    svc.open_part(db, s, body.key)
+    db.commit()
+    return svc.session_out(db, user, s)
+
+
+# ------------------------------------------------------------------ menu Atur ujianmu (docs/128)
+
+@router.post("/setup/plan", response_model=SetupPlan)
+def setup_plan(body: SetupIn, user: CurrentUser, db: DbSession):
+    """Susunan soal untuk pilihan ini. Tidak memuat isi soal, dan sama persis dengan yang dimulai dengan seed yang sama."""
+    return exam_setup.plan(db, user, body)
+
+
+@router.post("/setup/packages", response_model=PackagesOut)
+def setup_packages(body: SetupIn, user: CurrentUser, db: DbSession):
+    return exam_setup.packages(db, user, body)
+
+
+@router.post("/setup/start", response_model=SetupStarted, status_code=status.HTTP_201_CREATED)
+def setup_start(body: SetupIn, user: CurrentUser, db: DbSession):
+    out = exam_setup.start(db, user, body)
+    db.commit()
+    return out
+
+
+@router.get("/setup/history", response_model=list[SavedSet])
+def setup_history(user: CurrentUser, db: DbSession):
+    """Riwayat soal otomatis milik akun ini, yang terbaru dulu."""
+    return exam_setup.history(db, user)
+
+
+@router.post("/setup/history/{set_id}/resume", response_model=SetupStarted)
+def setup_resume(set_id: uuid.UUID, user: CurrentUser, db: DbSession):
+    out = exam_setup.resume(db, user, set_id)
+    db.commit()
+    return out

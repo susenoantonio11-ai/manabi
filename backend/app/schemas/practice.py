@@ -293,3 +293,7 @@ class AvailabilityOut(BaseModel):
     # Penjelas bila Listening kosong: soal ber-audio tanpa kunci, dan materi Choukai yang belum dipublish
     listening_without_key: int = 0
     choukai_unpublished: int = 0
+
+
+class OpenPartIn(BaseModel):
+    key: str = Field(max_length=40)
