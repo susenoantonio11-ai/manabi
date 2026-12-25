@@ -34,6 +34,9 @@ function readJson<T>(key: string): T | null {
   }
 }
 
+/** Langkah papan bacaan yang sudah selesai milik akun ini, dibaca dari perangkat. */
+export const readBoardSteps = (userId: string) => readJson<Done>(`manabi.reading.board.${userId}`) ?? {};
+
 /** Bacaan berikutnya: bacaan yang belum selesai mulai dari level terakhir, lalu level lain dari N5. null = masih dibaca dari perangkat. */
 export function useNextReading() {
   const { user, status } = useAuth();
@@ -41,7 +44,7 @@ export function useNextReading() {
   const uid = user?.id ?? "guest";
   useEffect(() => {
     if (status === "loading") return;
-    const done = readJson<Done>(`manabi.reading.board.${uid}`) ?? {};
+    const done = readBoardSteps(uid);
     const level = readLevel();
     const open = LESSONS.filter((l) => !isCleared(done, l.id));
     // eslint-disable-next-line react-hooks/set-state-in-effect -- penyimpanan perangkat baru bisa dibaca setelah tampil

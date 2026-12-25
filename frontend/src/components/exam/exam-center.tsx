@@ -25,7 +25,7 @@ import { useExamSettings, type RoomData, type useExamAccess } from "./use-exam";
 import "@/components/course/course-hub.css";
 import "./exam-center.css";
 
-type Props = { asked: { type: ExamType | null; level: number | null; category: Category | null }; access: ReturnType<typeof useExamAccess>; data: RoomData };
+type Props = { asked: { type: ExamType | "prep" | null; level: number | null; category: Category | null }; access: ReturnType<typeof useExamAccess>; data: RoomData };
 
 export function ExamCenter({ asked, access, data }: Props) {
   const { locale } = useI18n();
@@ -36,7 +36,7 @@ export function ExamCenter({ asked, access, data }: Props) {
   const voice = useVoicePlayer((series) => series === ONCE && setHeard(true));
   // Pilihan awal dari alamat, lalu dari pengaturan ujian di perangkat ini
   const ticket: Ticket = {
-    act: "sim", exam: "jlpt", level: asked.level ?? settings.level, target: 2, length: settings.scale, part: 0, cat: asked.category ?? (asked.type ? null : "grammar"), size: 1,
+    act: "sim", exam: "jlpt", level: asked.level ?? settings.level, target: 2, length: settings.scale, part: 0, cat: asked.category ?? (asked.type ? null : "grammar"), size: 1, way: "lesson", minutes: 25, drill: 0,
     ...TICKET_TYPE[asked.type ?? settings.type],
     ...patch,
   };
@@ -75,7 +75,7 @@ export function ExamCenter({ asked, access, data }: Props) {
         <p>{T.lead}</p>
       </header>
       <Unfinished T={T} access={access} data={data} />
-      <ExamPicker T={T} ticket={ticket} set={set} ring={ring} />
+      <ExamPicker T={T} ticket={ticket} set={set} ring={ring} sessions={data.sessions} />
       <ExamClasses T={T} player={player} prepare={set} />
       <ExamTime T={T} prepare={set} ring={ring} />
       <ExamStudio T={T} player={player} prepare={set} heard={heard} setHeard={setHeard} />

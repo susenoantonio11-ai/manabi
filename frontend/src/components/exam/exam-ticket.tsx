@@ -10,21 +10,28 @@ import { useState } from "react";
 import { ArrowRight, Loader2 } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { fill } from "@/components/course/jlpt-text";
-import { COURSE_LABEL_JFT_JA, COURSE_LABEL_JLPT_JA } from "@/lib/course-labels";
 import { EXAM_TYPE_JA, jlptOptionsHref, MIN_MOCK_QUESTIONS, mockPlan, SCALES, type ExamType, type Scale } from "@/lib/exam-room";
+import { useI18n } from "@/lib/i18n/auth-i18n";
 import { openPreview } from "@/lib/exam-preview";
 import { practiceStartHref } from "@/lib/practice-links";
 import type { Category } from "@/lib/schemas";
+import type { PlanLength } from "@/components/class/class-plan";
 import type { Activity, ExamCenterText } from "./exam-center-text";
-import { CLASS_EXAM_MINUTES, CLASS_EXAM_SIZES, CLASS_JA, CLASS_MASTER, countOf, EXAM_CLASSES, JFT_FULL, JFT_PART, JFT_PARTS, JFT_TARGETS, LEVELS_ASC, PAPERS, QUIZ_SIZES } from "./exam-format";
+import { CLASS_EXAM_MINUTES, CLASS_EXAM_SIZES, CLASS_JA, countOf, EXAM_CLASSES, JFT_FULL, JFT_PART, JFT_PARTS, JFT_TARGETS, LEVELS_ASC, PAPERS, QUIZ_SIZES } from "./exam-format";
+import { Options } from "./exam-options";
+import { PrepCard, PrepOptions } from "./exam-prep";
 import { enterFullscreen, exitFullscreen } from "./fullscreen";
-import { useExamAccess, useExamSettings, useJftPool, useMockAvailability, useQuestionPool, useStartExam, type StartRequest } from "./use-exam";
+import { useExamAccess, useExamSettings, useJftPool, useMockAvailability, useQuestionPool, useStartExam, type RoomData, type StartRequest } from "./use-exam";
+import { PREP_TEXT, type PrepWay } from "./prep-text";
+import { usePrep } from "./use-prep";
 
-export type Ticket = { act: Activity; exam: "jlpt" | "jft"; level: number; target: number; length: Scale | "part"; part: number; cat: Category | null; size: number };
-export const TICKET_TYPE: Record<ExamType, Partial<Ticket>> = { jlpt: { act: "sim", exam: "jlpt" }, jft: { act: "sim", exam: "jft" }, class: { act: "class" }, quiz: { act: "quiz" } };
+export type Ticket = { act: Activity; exam: "jlpt" | "jft"; level: number; target: number; length: Scale | "part"; part: number; cat: Category | null; size: number; way: PrepWay; minutes: PlanLength; drill: number };
+export const TICKET_TYPE: Record<ExamType | "prep", Partial<Ticket>> = { prep: { act: "prep" }, jlpt: { act: "sim", exam: "jlpt" }, jft: { act: "sim", exam: "jft" }, class: { act: "class" }, quiz: { act: "quiz" } };
+/** Kegiatan yang memakai kartu ujian. Persiapan punya kartunya sendiri (exam-prep.tsx). */
+type Exam = Exclude<Activity, "prep">;
 const ACTS: Activity[] = ["prep", "sim", "class", "quiz"];
 const JLPT_LENGTHS = [...(Object.keys(SCALES) as Scale[]), "part"] as const;
-const CORNER: Record<Activity, string> = { prep: "準備", sim: "受験票", class: "受験票", quiz: "小テスト" };
+const CORNER: Record<Exam, string> = { sim: "受験票", class: "受験票", quiz: "小テスト" };
 
 type Row = { name: string; ja?: string; value: string };
 type Side = { label: string; value: string };
@@ -35,8 +42,6 @@ type Plan = {
   note: string;
   side: [Side, Side];
   button: string;
-  /** Persiapan membuka halaman, bukan ujian. */
-  href?: string;
   /** Permintaan ke server. null = belum bisa dimulai. */
   start?: StartRequest | null;
   /** Ruang yang sama dengan soal contoh, hanya untuk akun official (docs/123). Belum ada selama soal nyata masih dihitung. */
@@ -44,19 +49,23 @@ type Plan = {
   /** Kabar tentang jumlah soal yang siap. */
   status?: string;
 };
-type Props = { T: ExamCenterText; ticket: Ticket; set: (patch: Partial<Ticket>) => void; ring: () => void };
+type Props = { T: ExamCenterText; ticket: Ticket; set: (patch: Partial<Ticket>) => void; ring: () => void; sessions: RoomData["sessions"] };
 
-export function ExamPicker({ T, ticket, set, ring }: Props) {
+export function ExamPicker({ T, ticket, set, ring, sessions }: Props) {
   const { act, exam } = ticket;
   const byLevel = act === "class" || act === "quiz" || exam === "jlpt";
   const parts = exam === "jlpt" ? PAPERS[ticket.level].map((p) => T.part[p.key]) : T.jftPart;
   const lengths = exam === "jlpt" ? JLPT_LENGTHS : (["full", "part"] as const);
+  const { locale } = useI18n();
+  const { access } = useExamAccess();
   const plan = usePlan(T, ticket);
+  const inPrep = act === "prep";
+  const prep = usePrep({ on: access && inPrep, exam, level: ticket.level, cat: ticket.cat, questions: ticket.way === "exam", sessions });
   return (
     <section id="pilih" className="jh-panel ec-pick" aria-labelledby="ec-pick-title" data-testid="exam-pick">
       <div>
         <h2 id="ec-pick-title" className="jh-serif jh-h2">
-          {T.pickTitle}
+          {inPrep ? PREP_TEXT[locale].title : T.pickTitle}
         </h2>
         <div role="group" aria-label={T.activity} className="ec-set is-acts">
           {ACTS.map((a) => (
@@ -66,12 +75,14 @@ export function ExamPicker({ T, ticket, set, ring }: Props) {
             </button>
           ))}
         </div>
-        {act === "prep" || act === "sim" ? (
+        {inPrep ? (
+          <PrepOptions T={T} ticket={ticket} set={set} prep={prep} />
+        ) : act === "sim" ? (
           <Options title={T.exam} options={["jlpt", "jft"] as const} value={exam} text={(x) => x.toUpperCase()} onPick={(x) => set({ exam: x, length: "full", part: 0 })} testId="pick-exam" />
         ) : (
           <Options title={T.klass} cols={3} options={[...EXAM_CLASSES, "all"] as const} value={ticket.cat ?? "all"} text={(c) => (c === "all" ? T.all : T.cls[c])} onPick={(c) => set({ cat: c === "all" ? null : c })} testId="pick-class" />
         )}
-        {byLevel ? (
+        {inPrep ? null : byLevel ? (
           <Options title={T.level} cols={5} options={LEVELS_ASC} value={ticket.level} text={(l) => `N${l}`} onPick={(level) => set({ level, part: 0 })} testId="pick-level" />
         ) : (
           <Options title={T.target} cols={3} options={[0, 1, 2]} value={ticket.target} text={(i) => JFT_TARGETS[i]} onPick={(target) => set({ target })} testId="pick-target" />
@@ -98,7 +109,7 @@ export function ExamPicker({ T, ticket, set, ring }: Props) {
           </nav>
         )}
       </div>
-      <TicketCard T={T} ticket={ticket} plan={plan} ring={ring} />
+      {plan ? <TicketCard T={T} act={plan.act} plan={plan} ring={ring} /> : <PrepCard T={T} ticket={ticket} set={set} prep={prep} />}
     </section>
   );
 }
@@ -106,23 +117,8 @@ export function ExamPicker({ T, ticket, set, ring }: Props) {
 const lengthOf = (t: Ticket) => (t.exam === "jft" && t.length !== "part" ? "full" : t.length);
 const partOf = (t: Ticket) => Math.min(t.part, (t.exam === "jlpt" ? PAPERS[t.level] : JFT_PARTS).length - 1);
 
-function Options<V extends string | number>({ title, options, value, text, onPick, cols = 2, testId }: { title: string; options: readonly V[]; value: V; text: (v: V) => string; onPick: (v: V) => void; cols?: number; testId: string }) {
-  return (
-    <>
-      <h3>{title}</h3>
-      <div role="group" aria-label={title} className={`ec-set is-${cols}`}>
-        {options.map((o) => (
-          <button key={o} type="button" aria-pressed={o === value} onClick={() => onPick(o)} data-testid={`${testId}-${o}`}>
-            {text(o)}
-          </button>
-        ))}
-      </div>
-    </>
-  );
-}
-
 /** Isi kartu dari pilihan dan jumlah soal nyata. */
-function usePlan(T: ExamCenterText, t: Ticket): Plan {
+function usePlan(T: ExamCenterText, t: Ticket): (Plan & { act: Exam }) | null {
   const { access } = useExamAccess();
   const [settings] = useExamSettings();
   const isMock = t.act === "sim" && t.exam === "jlpt";
@@ -135,23 +131,11 @@ function usePlan(T: ExamCenterText, t: Ticket): Plan {
   const matching = useQuestionPool(access && isClass ? filters : null);
 
   const minutes = (n: number) => fill(T.minutes, { n });
-  const text = T.ticket[t.act];
+  if (t.act === "prep") return null;
+  const act = t.act;
+  const text = T.ticket[act];
   const examName = t.exam === "jlpt" ? `JLPT N${t.level}` : "JFT";
   const loading = (x: unknown) => (!access ? undefined : x === undefined ? T.loading : x === null ? T.loadError : undefined);
-
-  if (t.act === "prep") {
-    const jlpt = t.exam === "jlpt";
-    const goal = jlpt ? `N${t.level}` : JFT_TARGETS[t.target];
-    return {
-      name: fill(text.name, { x: jlpt ? examName : `JFT ${goal}` }),
-      ja: jlpt ? COURSE_LABEL_JLPT_JA : COURSE_LABEL_JFT_JA,
-      rows: EXAM_CLASSES.map((c) => ({ name: T.cls[c], ja: CLASS_JA[c], value: CLASS_MASTER[c] })),
-      note: T.notePrep,
-      side: [{ label: T.study, value: T.fiveClasses }, { label: jlpt ? T.lv : T.target, value: goal }],
-      button: T.openPrep,
-      href: jlpt ? `/course/jlpt/n${t.level}` : "/course/jft",
-    };
-  }
 
   const part = lengthOf(t) === "part";
   if (isMock) {
@@ -164,6 +148,7 @@ function usePlan(T: ExamCenterText, t: Ticket): Plan {
     // Belum bisa dimulai = kartu menampilkan format ujiannya
     const mins = papers.map((p) => ready ? (plan.rows.find((r) => r.key === p.section)?.minutes ?? 0) : Math.round(p.minutes * SCALES[scale]));
     return {
+      act,
       name: fill(text.name, { x: examName }),
       ja: EXAM_TYPE_JA.jlpt,
       rows: papers.map((p, i) => ({ name: T.part[p.key], ja: p.short, value: mins[i] ? minutes(mins[i]) : fill(T.questionsN, { n: 0 }) })),
@@ -184,6 +169,7 @@ function usePlan(T: ExamCenterText, t: Ticket): Plan {
     const got = jft ? Math.min(goal.questions, pool) : goal.questions;
     const mins = got ? Math.max(3, Math.round((goal.minutes * got) / goal.questions)) : goal.minutes;
     return {
+      act,
       name: fill(text.name, { x: examName }),
       ja: EXAM_TYPE_JA.jft,
       rows: chosen.map((p, i) => ({ name: T.jftPart[part ? at : i], ja: p.ja, value: fill(T.partN, { n: (part ? at : i) + 1 }) })),
@@ -200,6 +186,7 @@ function usePlan(T: ExamCenterText, t: Ticket): Plan {
   const got = matching ? Math.min(count, matching) : count;
   const mins = quiz ? 0 : Math.max(3, Math.round((CLASS_EXAM_MINUTES[t.size] * got) / count));
   return {
+    act,
     name: fill(text.name, { x: t.cat ? T.cls[t.cat] : T.all }),
     ja: `${quiz ? "クイズ" : "クラス試験"} ${t.cat ? CLASS_JA[t.cat] : "全科目"}`,
     rows: [[T.lv, `N${t.level}`], ...(quiz ? T.quizRows : T.classRows)].map(([name, value]) => ({ name, value })),
@@ -212,7 +199,7 @@ function usePlan(T: ExamCenterText, t: Ticket): Plan {
   };
 }
 
-function TicketCard({ T, ticket, plan, ring }: { T: ExamCenterText; ticket: Ticket; plan: Plan; ring: () => void }) {
+function TicketCard({ T, act, plan, ring }: { T: ExamCenterText; act: Exam; plan: Plan; ring: () => void }) {
   const { user } = useAuth();
   const { access, loading, gateHref } = useExamAccess();
   const { busy, start } = useStartExam();
@@ -220,7 +207,7 @@ function TicketCard({ T, ticket, plan, ring }: { T: ExamCenterText; ticket: Tick
   const router = useRouter();
   const sample = user?.role === "admin" ? plan.sample : undefined;
   const openSample = () => sample && router.push(openPreview(sample));
-  const gate = !plan.href && !access && !loading;
+  const gate = !access && !loading;
   const go = async () => {
     if (!plan.start) return;
     const mock = plan.start.type === "jlpt";
@@ -231,8 +218,8 @@ function TicketCard({ T, ticket, plan, ring }: { T: ExamCenterText; ticket: Tick
     <div className="ec-ticket" data-testid="exam-ticket">
       <div className="ec-ticket-main">
         <div className="ec-ticket-top">
-          <span lang="ja">{CORNER[ticket.act]}</span>
-          <span>{T.ticket[ticket.act].corner}</span>
+          <span lang="ja">{CORNER[act]}</span>
+          <span>{T.ticket[act].corner}</span>
         </div>
         <p className="jh-serif ec-ticket-name" aria-live="polite" data-testid="ticket-name">
           {plan.name}
@@ -249,8 +236,8 @@ function TicketCard({ T, ticket, plan, ring }: { T: ExamCenterText; ticket: Tick
           ))}
         </dl>
         <p className="ec-ticket-note">{plan.note}</p>
-        {plan.href || gate ? (
-          <Link href={plan.href ?? gateHref} className="jh-btn is-red" data-testid="setup-start">
+        {gate ? (
+          <Link href={gateHref} className="jh-btn is-red" data-testid="setup-start">
             {plan.button} <ArrowRight aria-hidden />
           </Link>
         ) : (

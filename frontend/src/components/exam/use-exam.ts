@@ -15,10 +15,10 @@ import { catalogSessionSchema, learningCatalogSchema } from "@/lib/question-bank
 import { studentLoginHref } from "@/lib/student-login";
 
 /** Hasil satu permintaan. undefined = memuat, null = gagal. */
-type Loaded<T> = T | null | undefined;
+export type Loaded<T> = T | null | undefined;
 
 /** Ambil data sekali per `key`. key null = jangan ambil (tamu atau belum diperlukan). Hasil key lama tidak dipakai. */
-function useLoad<T>(key: string | null, load: () => Promise<T>): Loaded<T> {
+export function useLoad<T>(key: string | null, load: () => Promise<T>): Loaded<T> {
   const [state, setState] = useState<{ key: string; data: T | null } | null>(null);
   useEffect(() => {
     if (key === null) return;

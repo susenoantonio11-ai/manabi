@@ -32,6 +32,12 @@ export function examSetupHref(type: ExamType, opts: { level?: number | null; cat
   if (opts.category) p.set("category", opts.category);
   return `/exam?${p}#pilih`;
 }
+/** Kartu Persiapan di Smart Exam Room (docs/126), pengganti halaman /course/jlpt/n5 sampai n1. */
+export function prepHref(level: number, category?: string) {
+  const p = new URLSearchParams({ type: "prep", level: String(level) });
+  if (category) p.set("category", category);
+  return `/exam?${p}#pilih`;
+}
 /** Pilihan simulasi JLPT yang lengkap: sumber soal, folder audio, waktu sendiri (docs/76). */
 export const jlptOptionsHref = (level: number | null) => (level ? `/exam/jlpt?level=${level}` : "/exam/jlpt");
 
@@ -39,7 +45,7 @@ export const jlptOptionsHref = (level: number | null) => (level ? `/exam/jlpt?le
 export function parseExamRoom(sp: URLSearchParams) {
   const cat = sp.get("category");
   const category = CATEGORIES.find((c) => c === cat) ?? null;
-  const type = EXAM_TYPES.find((x) => x === sp.get("type"));
+  const type = ([...EXAM_TYPES, "prep"] as const).find((x) => x === sp.get("type"));
   const level = Number(sp.get("level"));
   return {
     tab: EXAM_TABS.find((x) => x === sp.get("tab")) ?? ("center" as ExamTab),

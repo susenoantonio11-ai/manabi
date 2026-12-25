@@ -25,6 +25,7 @@ import { IntroRoom } from "./intro-room";
 import { hasClip, useIntroSound, wordClip, type IntroSound } from "./intro-sound";
 import { IntroStreet } from "./intro-street";
 import { INTRO_TEXT, type IntroText } from "./intro-text";
+import { prepHref } from "@/lib/exam-room";
 import { nameRomaji, nameToKana, type NamePart } from "./name-kana";
 import "@/components/course/course-hub.css";
 import "@/components/kanji/kanji-master.css";
@@ -433,7 +434,7 @@ function Goal({ T }: { T: IntroText }) {
           {end.toLocaleDateString(INTL_LOCALE[locale], { day: "numeric", month: "long", year: "numeric" })}
         </p>
         <p className="km-date-note im-goal-note">
-          {fill(T.goalDays, { n: days })} <Link href="/course/jft">{ja ? COURSE_LABEL_JFT_JA : COURSE_LABEL_JFT}</Link> {T.goalOr} <Link href="/course/jlpt/n5">{ja ? COURSE_LABEL_JLPT_JA : COURSE_LABEL_JLPT} N5</Link>
+          {fill(T.goalDays, { n: days })} <Link href="/course/jft">{ja ? COURSE_LABEL_JFT_JA : COURSE_LABEL_JFT}</Link> {T.goalOr} <Link href={prepHref(5)}>{ja ? COURSE_LABEL_JLPT_JA : COURSE_LABEL_JLPT} N5</Link>
           {T.goalEnd}
         </p>
         <Link href={`/planner?${new URLSearchParams({ tab: "buat", level: "5", exam: iso })}`} className="jh-btn is-black" data-testid="intro-plan">

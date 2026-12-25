@@ -4167,56 +4167,6 @@
     "open": "Buka",
     "start": "Mulai latihan membaca"
   },
-  "jlptHub": {
-    "loadFailed": "Ringkasan JLPT gagal dimuat.",
-    "retry": "Coba lagi",
-    "pickLevel": "Pilih Level JLPT",
-    "progress": "Progres",
-    "modules": "Modul Pembelajaran Terintegrasi (Level {level})",
-    "modulesDesc": "Akses materi JLPT {level} yang terhubung langsung dengan modul pembelajaran MANABI.",
-    "mod": {
-      "vocabulary": "Vocabulary",
-      "kanji": "Kanji",
-      "grammar": "Grammar",
-      "reading": "Reading",
-      "choukai": "Choukai",
-      "mock": "Mock Exam"
-    },
-    "modDesc": {
-      "vocabulary": "Kosakata level {level}, contoh, dan latihan.",
-      "kanji": "Kanji level {level}, bacaan, makna, dan urutan goresan.",
-      "grammar": "Pola grammar level {level} dengan penjelasan dan soal.",
-      "reading": "Latihan pemahaman bacaan sesuai format JLPT {level}.",
-      "choukai": "Latihan mendengarkan (choukai) sesuai format JLPT {level}.",
-      "mock": "Simulasi ujian lengkap JLPT {level} dengan batas waktu."
-    },
-    "stat": {
-      "mastered": "{done} dari {n} dikuasai",
-      "reading": "{n} soal 読解 siap",
-      "choukai": "{n} paket audio",
-      "empty": "Belum ada materi di level ini",
-      "mockDone": "{n} simulasi selesai",
-      "mockNone": "Belum ada simulasi"
-    }
-  },
-  "jlptLanding": {
-    "levelTitle": "Belajar JLPT {level}",
-    "lv5": {
-      "desc": "Dasar bahasa Jepang untuk pemula."
-    },
-    "lv4": {
-      "desc": "Memperluas kemampuan dasar bahasa Jepang."
-    },
-    "lv3": {
-      "desc": "Memahami teks, percakapan, dan tata bahasa menengah."
-    },
-    "lv2": {
-      "desc": "Menguasai bahasa formal dan teks yang kompleks."
-    },
-    "lv1": {
-      "desc": "Penguasaan bahasa Jepang tingkat lanjut secara profesional."
-    }
-  },
   "sensei": {
     "title": "Chat マナビ先生",
     "subtitle": "Manabi Sensei (AI Tutor)",

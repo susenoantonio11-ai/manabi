@@ -12,9 +12,9 @@ import { ChevronRight } from "lucide-react";
 import { ClassBackButton } from "@/components/class/class-shell";
 import { api } from "@/lib/api";
 import { COURSE_LABEL_JLPT, PROGRAMS_HREF, PROGRAM_CRUMB } from "@/lib/course-labels";
-import { examSetupHref, sessionScore } from "@/lib/exam-room";
+import { examSetupHref, prepHref, sessionScore } from "@/lib/exam-room";
 import { INTL_LOCALE, useI18n } from "@/lib/i18n/auth-i18n";
-import { JLPT_LEVELS, JLPT_MODULES, jlptLevelHref } from "@/lib/jlpt-landing";
+import { JLPT_LEVELS, JLPT_MODULES } from "@/lib/jlpt-landing";
 import { jlptOverviewSchema, type JlptOverview } from "@/lib/jlpt-schemas";
 import { choukaiExamHref, readingExamHref, grammarExamHref, kanjiExamHref, vocabularyExamHref } from "@/lib/practice-links";
 import type { PracticeSession, SessionBrief } from "@/lib/practice-schemas";
@@ -71,7 +71,7 @@ export function JlptLearningHub() {
               <b>{T.leadBold}</b> {T.lead}
             </p>
             <div className="jh-row">
-              <Link href={jlptLevelHref(level)} className="jh-btn is-red" data-testid="jlpt-start">
+              <Link href={prepHref(level)} className="jh-btn is-red" data-testid="jlpt-start">
                 {T.start}
               </Link>
               <a href="#level" className="jh-btn" data-testid="jlpt-find">
@@ -182,7 +182,7 @@ function Ability({ T, level, data }: { T: JlptText; level: number; data?: JlptOv
               );
             })}
           </div>
-          <Link href={jlptLevelHref(level)} className="jh-btn is-black" data-testid="jlpt-learn">
+          <Link href={prepHref(level)} className="jh-btn is-black" data-testid="jlpt-learn">
             {fill(T.learn, { level: N(level) })}
           </Link>
         </div>
