@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { ArrowRight, Check, Ear, Hand, MessageSquareText, PenLine, Rows3 } from "lucide-react";
 import { fill } from "@/components/course/jlpt-text";
+import { SourceLink } from "@/components/sources/source-link";
 import { VoiceSources } from "@/components/sources/voice-sources";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import type { ClassLesson, ClassModule } from "@/lib/intro-curriculum";
@@ -91,7 +92,7 @@ export function IntroLiveBoard({ module, lesson, done, doneLabel, onDone, onPick
         ))}
       </nav>
       <p className="avc-note">
-        <VoiceSources newTab />
+        {step === "write" ? <SourceLink to="kanjivg" newTab /> : <VoiceSources newTab />}
       </p>
     </div>
   );

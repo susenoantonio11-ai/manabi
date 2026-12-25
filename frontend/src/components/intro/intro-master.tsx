@@ -12,6 +12,7 @@ import { ArrowRight } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { ClassBackButton } from "@/components/class/class-shell";
 import { fill } from "@/components/course/jlpt-text";
+import { SourceLink } from "@/components/sources/source-link";
 import { VoiceSources } from "@/components/sources/voice-sources";
 import { SMART_CLASSROOM } from "@/lib/brand-assets";
 import { COURSE_LABEL_JFT, COURSE_LABEL_JFT_JA, COURSE_LABEL_JLPT, COURSE_LABEL_JLPT_JA } from "@/lib/course-labels";
@@ -384,7 +385,7 @@ function Twins({ T, sound, p, now }: Common & { p: Progress; now: number }) {
       </div>
       <SoundFailed T={T} sound={sound} />
       <p className="jh-source" data-testid="intro-review-note">
-        {own ? T.reviewOwn : T.reviewSample}
+        {own ? T.reviewOwn : T.reviewSample} <SourceLink to="kanjivg" />
       </p>
     </section>
   );
