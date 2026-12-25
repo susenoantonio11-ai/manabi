@@ -116,6 +116,7 @@ ok((await text("intro-cards")).includes("Kartu 2"), "kartu berikutnya muncul set
 
 // Huruf kembar dan tujuan
 ok((await page.getAttribute($("intro-twins"), "data-own")) === "false" && (await text("intro-review-note")).includes("Contoh siswa"), "tanpa catatan: ditandai contoh siswa");
+ok((await page.getAttribute($("source-link"), "href")) === "/sources#kanjivg", "sumber goresan huruf cukup satu tautan");
 ok((await text("intro-legend")).replace(/\s+/g, " ").includes("34 hafal 4 diulang 8 belum"), "keterangan tabel sama dengan isinya");
 await hear("intro-pair-play-1", "ki", "huruf kembar");
 await page.click($("intro-table-katakana"));
@@ -132,6 +133,7 @@ await shot("utama");
 await page.click($("intro-enter-room"));
 await page.waitForSelector($("intro-live-board"));
 await shot("papan-tulis");
+ok((await page.getAttribute($("source-link"), "href")) === "/sources#kanjivg", "papan tulis: satu tautan sumber goresan");
 await page.click($("intro-step-words"));
 await hear(() => page.locator($("intro-word")).first().click(), "w:あめ", "kata di papan");
 await page.click($("intro-board-done"));
