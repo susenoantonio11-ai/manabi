@@ -18,7 +18,7 @@ class SessionFilters(BaseModel):
     source_document_id: uuid.UUID | None = None
     # Soal yang kuncinya masih saran AI (belum diverifikasi) hanya ikut bila diminta
     include_unverified_keys: bool = False
-    # Level JLPT diambil dari level folder soal (media_folders.jlpt_level). Soal di folder tanpa level tidak ikut.
+    # Level JLPT dari materi, koleksi, atau folder soalnya (practice_service.question_level). Soal tanpa level tidak ikut.
     level: int | None = Field(default=None, ge=1, le=5)
     # Kuis ulang dari lembar jawaban: hanya soal ini (tetap dibatasi oleh hak akses dan kunci jawaban)
     question_ids: list[uuid.UUID] = Field(default_factory=list, max_length=100)

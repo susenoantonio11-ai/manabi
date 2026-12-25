@@ -23,7 +23,7 @@ from app.services import audit
 from app.services import mock_blueprint as bp
 from app.services.question_service import visible_clause
 from app.services.practice_service import (
-    MIN_MOCK, _answers, _breakdown, _due, _err, _gradable, _last_wrong, submit,
+    MIN_MOCK, _answers, _breakdown, _due, _err, _gradable, _last_wrong, question_level, submit,
 )
 
 TICK_CAP = 30
@@ -62,17 +62,12 @@ def _folder_tree(db: Session, user: User, roots: list[uuid.UUID]) -> list[uuid.U
 
 
 def _level_clause(level: int, include_unleveled: bool):
-    leveled = exists().where(MediaFolder.id == Question.folder_id, MediaFolder.jlpt_level == level)
-    if not include_unleveled:
-        return leveled
-    unleveled = or_(Question.folder_id.is_(None),
-                    exists().where(MediaFolder.id == Question.folder_id, MediaFolder.jlpt_level.is_(None)))
-    return or_(leveled, unleveled)
+    of = question_level()
+    return or_(of == level, of.is_(None)) if include_unleveled else of == level
 
 
 def _unleveled_clause():
-    return or_(Question.folder_id.is_(None),
-               exists().where(MediaFolder.id == Question.folder_id, MediaFolder.jlpt_level.is_(None)))
+    return question_level().is_(None)
 
 
 def _scope(db: Session, user: User, sc: MockScope, *, with_source: bool = True) -> list:
@@ -108,7 +103,7 @@ def availability(db: Session, user: User, sc: MockScope) -> MockAvailabilityOut:
     folder_rows = db.scalars(select(MediaFolder).where(MediaFolder.owner_id == user.id).order_by(MediaFolder.name))
     folders = [MockFolderOut(id=f.id, name=f.name, jlpt_level=f.jlpt_level, questions=fq.get(f.id, 0))
                for f in folder_rows
-               if f.jlpt_level == sc.level or (sc.include_unleveled and f.jlpt_level is None and fq.get(f.id))]
+               if f.jlpt_level == sc.level or fq.get(f.id)]
 
     dq = db.execute(select(Question.source_document_id, func.count()).where(*level_ok, Question.source_document_id.is_not(None))
                     .group_by(Question.source_document_id)).all()
@@ -177,7 +172,7 @@ def create(db: Session, user: User, data: MockCreate) -> ExamSession:
     if len(picked) < MIN_MOCK:
         raise _err(422, "not_enough_questions",
                    f"Mock N{level} butuh minimal {MIN_MOCK} soal berkunci di level ini. Saat ini tersedia {len(picked)}. "
-                   "Pastikan folder Question Bank sudah diberi level, atau import soal dulu.")
+                   "Pastikan materi atau folder soalnya sudah diberi level, atau import soal dulu.")
 
     if data.time_mode == "official":
         for sec in sections:
