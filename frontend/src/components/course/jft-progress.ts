@@ -13,21 +13,22 @@ export type JftQuiz = { score: number; total: number; at: number };
 export type JftProgress = { done: string[]; activity: JftActivity[]; doneAt: Record<string, number>; quiz: Record<string, JftQuiz> };
 const EMPTY: JftProgress = { done: [], activity: [], doneAt: {}, quiz: {} };
 
+export const jftProgressKey = (userId: string | undefined, scope: "jft" | "lesson" = "jft") => `manabi.${scope}.progress.${userId ?? "guest"}`;
+export function readJftProgress(key: string): JftProgress {
+  try {
+    const v = JSON.parse(window.localStorage.getItem(key) ?? "{}") as Partial<JftProgress>;
+    return { done: Array.isArray(v.done) ? v.done : [], activity: Array.isArray(v.activity) ? v.activity : [], doneAt: v.doneAt ?? {}, quiz: v.quiz ?? {} };
+  } catch {
+    return EMPTY; // data rusak atau storage diblokir: mulai kosong
+  }
+}
+
 /** scope: "lesson" = kelas materi tulisan guru (docs/81), progresnya terpisah dari kelas JFT. */
 export function useJftProgress(userId: string | undefined, scope: "jft" | "lesson" = "jft") {
-  const key = `manabi.${scope}.progress.${userId ?? "guest"}`;
+  const key = jftProgressKey(userId, scope);
   const [state, setState] = useState<{ key: string; p: JftProgress; ready: boolean }>({ key, p: EMPTY, ready: false });
   useEffect(() => {
-    let p = EMPTY;
-    try {
-      const raw = window.localStorage.getItem(key);
-      if (raw) {
-        const v = JSON.parse(raw) as Partial<JftProgress>;
-        p = { done: Array.isArray(v.done) ? v.done : [], activity: Array.isArray(v.activity) ? v.activity : [], doneAt: v.doneAt ?? {}, quiz: v.quiz ?? {} };
-      }
-    } catch {
-      /* data rusak atau storage diblokir: mulai kosong */
-    }
+    const p = readJftProgress(key);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- memulihkan progres dari localStorage setelah hydration
     setState({ key, p, ready: true });
   }, [key]);

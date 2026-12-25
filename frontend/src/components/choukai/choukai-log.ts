@@ -16,19 +16,22 @@ const valid = (id: string, e: unknown): e is Entry => {
   return isTalk(id) && !!x && typeof x.at === "number" && Array.isArray(x.passes) && x.passes.length > 0 && x.passes.every((p) => Array.isArray(p) && p.length === TALKS[id].lines.length);
 };
 
+const keyOf = (userId: string | null) => `manabi.choukai.listen.${userId ?? "guest"}`;
+export function readListenLog(userId: string | null): Log {
+  try {
+    return Object.fromEntries(Object.entries(JSON.parse(window.localStorage.getItem(keyOf(userId)) ?? "{}")).filter(([id, e]) => valid(id, e)));
+  } catch {
+    return {}; // localStorage diblokir atau rusak: mulai dari kosong
+  }
+}
+
 export function useListenLog(userId: string | null) {
-  const key = `manabi.choukai.listen.${userId ?? "guest"}`;
+  const key = keyOf(userId);
   const [log, setLog] = useState<Log | null>(null);
   useEffect(() => {
-    let saved: Log = {};
-    try {
-      saved = Object.fromEntries(Object.entries(JSON.parse(window.localStorage.getItem(key) ?? "{}")).filter(([id, e]) => valid(id, e)));
-    } catch {
-      /* localStorage diblokir atau rusak: mulai dari kosong */
-    }
     // eslint-disable-next-line react-hooks/set-state-in-effect -- dibaca setelah hydration
-    setLog(saved);
-  }, [key]);
+    setLog(readListenLog(userId));
+  }, [userId]);
   const save = useCallback(
     (id: TalkId, passes: boolean[][]) =>
       setLog((cur) => {

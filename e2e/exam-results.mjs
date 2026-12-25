@@ -37,6 +37,9 @@ const SESSIONS = {
       ai: { summary: "Perkiraan nilaimu di atas batas lulus.", strengths: ["Bacaan pendek stabil."], weaknesses: ["Nomor grammar masih sering tertukar."], recommendations: [{ title: "Ulangi pola", detail: "Lima belas menit setiap hari.", category: "grammar" }], model: "model-uji" } } },
   "uji-jft": { ...base, id: "uji-jft", mode: "exam", status: "in_progress", time_limit_seconds: 3600, remaining_seconds: 1025, total_questions: 48, answered: 40, correct_count: null, title: "JFT Simulation", level: 4, source: "jft", items: jft },
 };
+n = 0;
+const jftDone = ["kanji", "grammar", "listening", "reading"].flatMap((c) => Array.from({ length: 12 }, () => item(++n, c, null, null, true))).map((x) => ({ ...x, answer: { ...x.answer, time_spent_ms: 20000 } }));
+SESSIONS["uji-jft-selesai"] = { ...SESSIONS["uji-jft"], id: "uji-jft-selesai", status: "submitted", submitted_at: "2026-12-25T10:20:00Z", answered: 48, correct_count: 36, config: {}, items: jftDone };
 
 const browser = await chromium.launch();
 for (const width of [1440, 390, 360]) {
@@ -45,7 +48,7 @@ for (const width of [1440, 390, 360]) {
   await c.addInitScript(() => { try { localStorage.setItem("manabi.locale", "id"); } catch { /* about:blank */ } });
   await c.request.post(`${B}/api/v1/auth/login`, { data: { email: process.env.E2E_EMAIL || "demo@example.com", password: process.env.E2E_PASSWORD || "DemoPass123!" } });
   const p = await c.newPage();
-  await p.route(/\/practice\/sessions\/uji-/, (r) => r.fulfill({ json: SESSIONS[r.request().url().match(/uji-\w+/)[0]] }));
+  await p.route(/\/practice\/sessions\/uji-/, (r) => r.fulfill({ json: SESSIONS[r.request().url().match(/uji-[\w-]+/)[0]] }));
   const shot = async (name, fullPage = true) => {
     ok((await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, `${name} ${width}: tidak bergeser ke samping`);
     if (OUT) { if (fullPage) await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(400); await p.screenshot({ path: `${OUT}/${name}-${width}.png`, fullPage }); }
@@ -68,6 +71,19 @@ for (const width of [1440, 390, 360]) {
   await p.locator(".rx-pad:visible button.is-yellow").first().click();
   await p.getByTestId("way-home").waitFor();
   await shot("hasil-jlpt-soal", false);
+
+  // Hasil JFT: keterangan, waktu per bagian, dan analisis yang sama dengan JLPT, dibuat setelah hasilnya dibuka
+  let asked = null;
+  await p.route(/uji-jft-selesai\/analysis/, (r) => { asked = r.request().postDataJSON(); r.fulfill({ json: { ...SESSIONS["uji-jft-selesai"], analysis: SESSIONS["uji-jlpt"].estimated_result.ai } }); });
+  await p.goto(`${B}/practice/session/uji-jft-selesai`);
+  await p.getByTestId("jft-result").waitFor();
+  await p.getByText("Lima belas menit setiap hari", { exact: false }).waitFor();
+  const jftAi = await p.getByTestId("ai-analysis").innerText();
+  ok(asked?.lang === "id" && jftAi.startsWith("Analisis Hasil Ujian") && !/Contoh|model-uji/.test(jftAi), `hasil JFT ${width}: analisis dibuat dalam bahasa situs`);
+  ok(/文字と語彙\s*04:00, sekitar 20 detik per soal/.test(await p.getByTestId("paper-time").innerText()), `hasil JFT ${width}: waktu per bagian`);
+  ok((await p.getByTestId("part-scores").innerText()).includes("9/12"), `hasil JFT ${width}: benar per bagian`);
+  ok(!(await cut(".rx .rx-btn, .rx-pad h3, .rx-bars span, .rx-verdict")).length, `hasil JFT ${width}: tidak ada teks terpotong`);
+  await shot("hasil-jft");
 
   await p.goto(`${B}/practice/session/uji-jft`);
   await p.getByTestId("part-strip").waitFor();

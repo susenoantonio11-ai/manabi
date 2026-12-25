@@ -4167,56 +4167,6 @@
     "open": "開く",
     "start": "読解練習を始める"
   },
-  "jlptHub": {
-    "loadFailed": "JLPTの概要を読み込めませんでした。",
-    "retry": "再試行",
-    "pickLevel": "JLPTレベルを選択",
-    "progress": "進捗",
-    "modules": "統合学習モジュール（{level}）",
-    "modulesDesc": "MANABIの学習モジュールと直結した{level}の教材にアクセスできます。",
-    "mod": {
-      "vocabulary": "Vocabulary",
-      "kanji": "Kanji",
-      "grammar": "Grammar",
-      "reading": "Reading",
-      "choukai": "Choukai",
-      "mock": "Mock Exam"
-    },
-    "modDesc": {
-      "vocabulary": "{level}の語彙、例文、練習。",
-      "kanji": "{level}の漢字、読み、意味、書き順。",
-      "grammar": "{level}の文法と解説・問題。",
-      "reading": "JLPT {level}形式の読解練習。",
-      "choukai": "JLPT {level}形式の聴解練習。",
-      "mock": "時間制限付きのJLPT {level}模擬試験。"
-    },
-    "stat": {
-      "mastered": "{n}件中{done}件習得",
-      "reading": "読解問題{n}問",
-      "choukai": "音声{n}セット",
-      "empty": "このレベルの教材はまだありません",
-      "mockDone": "模擬試験{n}回完了",
-      "mockNone": "模擬試験はまだありません"
-    }
-  },
-  "jlptLanding": {
-    "levelTitle": "JLPT {level}の学習",
-    "lv5": {
-      "desc": "初心者のための日本語の基礎。"
-    },
-    "lv4": {
-      "desc": "日本語の基礎力を広げます。"
-    },
-    "lv3": {
-      "desc": "中級の文章、会話、文法を理解します。"
-    },
-    "lv2": {
-      "desc": "改まった表現と複雑な文章を習得します。"
-    },
-    "lv1": {
-      "desc": "仕事でも使える高度な日本語力。"
-    }
-  },
   "sensei": {
     "title": "マナビ先生チャット",
     "subtitle": "マナビ先生（AIチューター）",

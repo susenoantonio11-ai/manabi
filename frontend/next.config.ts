@@ -64,8 +64,9 @@ const nextConfig: NextConfig = {
         destination: "/practice/start",
         permanent: false,
       },
-      // JLPT Hub lama memakai ?level=5, sekarang tiap level punya halaman sendiri (docs/105).
-      { source: "/course/jlpt", has: [{ type: "query", key: "level", value: "(?<lv>[1-5])" }], destination: "/course/jlpt/n:lv", permanent: false },
+      // Halaman persiapan per level dihapus (user 2026-12-25, docs/126), diganti kartu Persiapan di Smart Exam Room.
+      { source: "/course/jlpt", has: [{ type: "query", key: "level", value: "(?<lv>[1-5])" }], destination: "/exam?type=prep&level=:lv#pilih", permanent: false },
+      { source: "/course/jlpt/n:lv([1-5])", destination: "/exam?type=prep&level=:lv#pilih", permanent: false },
       // Halaman daftar Course dihapus (user 2026-12-25, docs/119): daftar program ada di beranda. /course/* tetap ada.
       { source: "/course", destination: "/#program", permanent: false },
       { source: "/practice", destination: "/#program", permanent: false },

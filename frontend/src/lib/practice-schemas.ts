@@ -162,7 +162,7 @@ export const sessionItemSchema = z.object({
   options: z.array(z.object({ id: z.string(), position: z.number(), text_ja: z.string() })),
   furigana: z.record(z.string(), z.unknown()).nullable(),
   answer: z
-    .object({ selected_option_id: z.string().nullable(), is_correct: z.boolean().nullable(), correct_option_id: z.string().nullable() })
+    .object({ selected_option_id: z.string().nullable(), is_correct: z.boolean().nullable(), correct_option_id: z.string().nullable(), time_spent_ms: z.number().nullable().optional() })
     .nullable(),
   revealed: z.boolean(),
   answer_origin: answerOriginSchema.nullable(),
@@ -200,6 +200,8 @@ export const sessionSchema = sessionBriefSchema.extend({
     .array(z.object({ category: z.string(), section: z.string().nullable(), total: z.number(), correct: z.number(), answered: z.number() }))
     .nullable(),
   timer: timerSchema.nullable().optional(),
+  // Analisis Hasil Ujian simulasi JLPT dan JFT, null = belum dibuat
+  analysis: aiAnalysisSchema.nullable().optional(),
 });
 export type PracticeSession = z.infer<typeof sessionSchema>;
 

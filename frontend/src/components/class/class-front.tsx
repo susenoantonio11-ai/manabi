@@ -5,7 +5,7 @@
  * tanggal selesai. Semua angka dari data siswa, yang belum ada ditulis apa adanya. Hanya SATU papan hijau di halaman ini.
  */
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { api } from "@/lib/api";
 import { SMART_CLASSROOM_GUIDE } from "@/lib/brand-assets";
@@ -13,7 +13,7 @@ import { INTL_LOCALE, useI18n } from "@/lib/i18n/auth-i18n";
 import { guideSlots, usePageVideo } from "@/lib/page-videos";
 import { plannerSchema } from "@/lib/planner-schemas";
 import { fill } from "@/components/course/jlpt-text";
-import { STEP_JA } from "@/components/class/class-lesson";
+import { PLAN_COLOR, PLAN_JA, PLAN_LENGTHS, PLANS, planLength, type PlanLength } from "@/components/class/class-plan";
 import { BoardEdge } from "@/components/class/class-board";
 import type { ClassDashboardData, EnterClass } from "@/components/class/class-dashboard";
 import { NotePage, useCourseNotes, type Note } from "@/components/class/class-notes";
@@ -31,23 +31,6 @@ const CLASSES = [
 ] as const;
 const JFT_CLASSES = CLASSES.filter((c) => c.id !== "intro");
 
-type PlanKey = keyof ClassroomText["plan"];
-const PLAN_JA: Record<PlanKey, string> = { ...STEP_JA, video: "先生", ask: "質問" };
-const PLAN_COLOR: Record<PlanKey, [fill: string, ink: string]> = {
-  goal: ["#f3d27a", "#111"],
-  video: ["#c71925", "#fff"],
-  form: ["#1c3f73", "#fff"],
-  scene: ["#7fb2dd", "#111"],
-  try: ["#1f5f46", "#fff"],
-  ask: ["#111111", "#fff"],
-  close: ["#e8a27c", "#111"],
-};
-const PLANS: Record<10 | 25 | 45, [PlanKey, number][]> = {
-  10: [["goal", 1], ["form", 3], ["try", 4], ["close", 2]],
-  25: [["goal", 1], ["video", 2], ["form", 5], ["scene", 5], ["try", 9], ["close", 3]],
-  45: [["goal", 2], ["video", 3], ["form", 8], ["scene", 7], ["try", 15], ["ask", 5], ["close", 5]],
-};
-const LENGTHS = [10, 25, 45] as const;
 const HOURS = ["05:00", "06:00", "07:00", "12:00", "15:00", "18:00", "19:00", "20:00", "21:00", "22:00"];
 const TIMES = [2, 3, 5, 6] as const;
 const two = (n: number) => String(n).padStart(2, "0");
@@ -256,7 +239,9 @@ export function ClassFront({
 }
 
 function TimePlan({ T, ready, onStart }: { T: ClassroomText; ready: boolean; onStart: (minutes: number) => void }) {
-  const [length, setLength] = useState<(typeof LENGTHS)[number]>(25);
+  // Waktu yang dipilih di kartu Persiapan Smart Exam Room terbawa lewat ?minutes= (docs/126)
+  const asked = useSearchParams().get("minutes");
+  const [length, setLength] = useState<PlanLength>(() => planLength(asked));
   const [soon] = useState(() => {
     const d = new Date();
     d.setMinutes(Math.ceil((d.getMinutes() + 1) / 5) * 5);
@@ -310,7 +295,7 @@ function TimePlan({ T, ready, onStart }: { T: ClassroomText; ready: boolean; onS
           </svg>
           <div>
             <div className="scr-lengths" role="group" aria-label={T.timePick}>
-              {LENGTHS.map((n) => (
+              {PLAN_LENGTHS.map((n) => (
                 <button key={n} type="button" className="scr-pick" aria-pressed={n === length} onClick={() => setLength(n)} data-testid={`time-${n}`}>
                   {fill(T.minutes, { n })}
                 </button>

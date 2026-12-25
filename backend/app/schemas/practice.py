@@ -149,6 +149,7 @@ class ItemAnswer(BaseModel):
     selected_option_id: uuid.UUID | None
     is_correct: bool | None = None
     correct_option_id: uuid.UUID | None = None
+    time_spent_ms: int | None = None  # setelah sesi selesai, untuk waktu per bagian
 
 
 class SessionItem(BaseModel):
@@ -234,6 +235,11 @@ class SessionOut(SessionBrief):
     items: list[SessionItem]
     breakdown: list[dict] | None = None
     timer: TimerOut | None = None
+    analysis: dict | None = None  # Analisis Hasil Ujian (JLPT dan JFT), None = belum dibuat
+
+
+class AnalysisIn(BaseModel):
+    lang: Literal["id", "en", "ja"] = "id"  # bahasa situs siswa
 
 
 class AnswerIn(BaseModel):

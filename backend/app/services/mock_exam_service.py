@@ -11,7 +11,10 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import DateTime, and_, case, cast, exists, func, or_, select
 from sqlalchemy.orm import Session
 
-from app.ai.mock_analysis import MOCK_ANALYSIS_VERSION, SYSTEM as ANALYSIS_SYSTEM, MockAnalysis, prompt as analysis_prompt
+from app.ai.mock_analysis import (
+    JFT_SYSTEM, MOCK_ANALYSIS_VERSION, SYSTEM as ANALYSIS_SYSTEM, MockAnalysis, jft_prompt, prompt as analysis_prompt,
+)
+from app.ai.study_reader import LANG_NAME
 from app.models import (
     Document, ExamSession, ExamSessionQuestion, MediaAsset, MediaFolder, Question, QuestionOption, User, UserAnswer,
 )
@@ -349,9 +352,16 @@ def estimate(db: Session, s: ExamSession, answers: dict[uuid.UUID, UserAnswer]) 
     }
 
 
-def analyze(db: Session, user: User, s: ExamSession) -> None:
+# Empat bagian JFT-Basic. Harus sama dengan JFT_PARTS di frontend/src/components/exam/exam-format.ts
+JFT_PARTS = [("文字と語彙", {Category.KANJI, Category.VOCABULARY}), ("会話と表現", {Category.GRAMMAR}),
+             ("聴解", {Category.LISTENING}), ("読解", {Category.READING})]
+
+
+def analyze(db: Session, user: User, s: ExamSession, lang: str = "id") -> None:
+    """Analisis Hasil Ujian untuk Simulasi JLPT (di estimated_result) dan Simulasi JFT (di config, tanpa nilai perkiraan)."""
     from app.services.ai_service import _call
-    if not is_v2(s) or s.status == ExamStatus.IN_PROGRESS or not s.estimated_result:
+    jft = (s.config or {}).get("source") == "jft"
+    if s.status == ExamStatus.IN_PROGRESS or not (jft or (is_v2(s) and s.estimated_result)):
         raise _err(409, "not_ready", "Analisis AI tersedia setelah ujian selesai.")
     if s.status == ExamStatus.ABANDONED:
         raise _err(409, "abandoned", "Ujian ditinggalkan, tidak ada hasil untuk dianalisis.")
@@ -361,8 +371,22 @@ def analyze(db: Session, user: User, s: ExamSession) -> None:
                       .where(ExamSessionQuestion.session_id == s.id).order_by(ExamSessionQuestion.position)).all()
     wrong = [{"category": c.value, "question_type": qt, "stem": stem or "", "unanswered": qid not in answers}
              for qid, c, qt, stem in rows if qid not in answers or not answers[qid].is_correct]
-    content = analysis_prompt(s.config["level"], s.estimated_result, _breakdown(db, s, answers), wrong)
-    res, usage = _call(db, user, system=ANALYSIS_SYSTEM, content=content, schema=MockAnalysis,
+    breakdown = _breakdown(db, s, answers)
+    if jft:
+        parts = []
+        for name, cats in JFT_PARTS:
+            ids = [qid for qid, c, _, _ in rows if c in cats]
+            done = [answers[qid] for qid in ids if qid in answers]
+            if ids:
+                parts.append({"name": name, "total": len(ids), "correct": sum(a.is_correct for a in done),
+                              "seconds": round(sum(a.time_spent_ms or 0 for a in done) / 1000)})
+        content = jft_prompt(parts, breakdown, wrong, LANG_NAME[lang])
+    else:
+        content = analysis_prompt(s.config["level"], s.estimated_result, breakdown, wrong, LANG_NAME[lang])
+    res, usage = _call(db, user, system=JFT_SYSTEM if jft else ANALYSIS_SYSTEM, content=content, schema=MockAnalysis,
                        prompt_version=MOCK_ANALYSIS_VERSION, purpose="mock_analysis")
-    s.estimated_result = {**s.estimated_result, "ai": {**res.model_dump(), "model": usage.model,
-                                                       "generated_at": datetime.now(UTC).isoformat()}}
+    ai = {**res.model_dump(), "model": usage.model, "generated_at": datetime.now(UTC).isoformat()}
+    if jft:
+        s.config = {**s.config, "analysis": ai}
+    else:
+        s.estimated_result = {**s.estimated_result, "ai": ai}

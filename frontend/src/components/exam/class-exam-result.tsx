@@ -1,6 +1,6 @@
 "use client";
 
-/** Hasil ujian kelas, simulasi JFT, dan kuis (docs/125). Setiap jawaban salah punya jalan pulang, nilainya tidak pernah disebut nilai resmi. */
+/** Hasil ujian kelas dan kuis (docs/125). Setiap jawaban salah punya jalan pulang, nilainya tidak pernah disebut nilai resmi. */
 import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
@@ -13,7 +13,7 @@ import type { PracticeSession, SessionItem } from "@/lib/practice-schemas";
 import { useFullView } from "./full-view";
 import { useReading } from "./jlpt-tools";
 import { PreviewNotice } from "./preview-notice";
-import { isJft, isWrong, jftParts, lessonsOf, LessonWhy, OpenedQuestion, roomClass, useNames, useOpened, WhyCard } from "./result-parts";
+import { isWrong, lessonsOf, LessonWhy, OpenedQuestion, roomClass, useNames, useOpened, WhyCard } from "./result-parts";
 import { AnswerPad, numberBlocks, RoomHead, type PadRow } from "./room-parts";
 import { ROOM_TEXT } from "./room-text";
 import { useStartExam } from "./use-exam";
@@ -61,7 +61,6 @@ export function ClassExamResult({ s: raw }: { s: PracticeSession }) {
   const retry = (ids: string[]) => void start({ type: "retry", ids: ids.slice(0, 100) });
   const numberOf = (x: SessionItem) => s.items.indexOf(x) + 1;
   const tone = (x: SessionItem): PadRow["tone"] => (!isWrong(x) ? (quiz ? "green" : undefined) : x.recovered ? "green" : "yellow");
-  const setup = isJft(s) ? examSetupHref("jft") : "/exam#pilih";
   const { item, index } = opened;
 
   const time = s.status === "abandoned" ? T.stopped : s.status === "expired" ? T.timeUp : fill(T.spent, { n: spent ?? 1 });
@@ -75,7 +74,7 @@ export function ClassExamResult({ s: raw }: { s: PracticeSession }) {
       T={T}
       wide={!quiz}
       note={quiz ? fill(T.count, { a: s.items.length - left.length, b: s.items.length }) : T.press}
-      blocks={isJft(s) ? jftParts(s.items).map((p) => ({ ja: p.ja, rows: p.items.map((x) => ({ item: x, no: numberOf(x), tone: tone(x) })) })) : numberBlocks(s.items, tone)}
+      blocks={numberBlocks(s.items, tone)}
       current={item?.question_id}
       onOpen={opened.open}
       legend={quiz ? ["right", "wrong"] : ["wrong", "recovered"]}
@@ -99,7 +98,7 @@ export function ClassExamResult({ s: raw }: { s: PracticeSession }) {
           <p className="rx-actions">
             {redo}
             {quiz && s.mode === "random" && !redo && <NewQuiz s={s} busy={busy} start={start} label={fill(T.quizNew, { n: s.total_questions })} />}
-            <Link href={quiz ? "/exam#pilih" : setup} className="rx-btn">
+            <Link href="/exam#pilih" className="rx-btn">
               {quiz ? T.quizOther : T.another}
             </Link>
           </p>
