@@ -42,7 +42,7 @@ import {
   Timer,
   Volume2,
 } from "lucide-react";
-import type { VirtualLesson } from "@/components/class/ai-virtual-room";
+import type { VirtualLesson } from "@/components/class/class-lesson";
 import { useClassHistory, useClassView, type ClassDashboardData } from "@/components/class/class-dashboard";
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
 import { MaterialExamDrill, type ExamItem } from "@/components/class/material-exam-drill";
@@ -116,22 +116,20 @@ export function ChoukaiLearnClass() {
   );
 
   const catalog = useChoukaiCatalog();
-  // Tanpa ?material= kelas membuka paket Choukai Learning (praktis) pertama; paket JLPT dibuka dari /course/jlpt/choukai.
   const asked = params.get("material");
   const talkParam = params.get("talk");
-  const firstPackage = catalog?.items.find(isPractical)?.id ?? null;
-  // Percakapan MANABI: dipilih lewat ?talk=, dari tombol masuk ruang tanpa paket, atau karena belum ada paket sama sekali.
-  const talkMode = isTalk(talkParam) || (!asked && (!!wantsRoom || (!!catalog && !firstPackage)));
+  // Tanpa ?material= kelas membuka percakapan MANABI, yang punya papan interaktif. Paket dibuka dari daftarnya masing-masing.
+  const talkMode = isTalk(talkParam) || !asked;
   const { log, save: saveLog } = useListenLog(user?.id ?? null);
   // Percakapan tanpa ?talk= dikunci, supaya tidak berganti sendiri saat catatannya selesai.
   const [pinned, setPinned] = useState<TalkId | null>(null);
   if (!pinned && log) setPinned(nextTalk(log) ?? "store");
   const talk = TALKS[isTalk(talkParam) ? talkParam : (pinned ?? "store")];
   const passes = log?.[talk.id]?.passes ?? [];
-  const pickTalk = (id: TalkId) => setParam({ talk: id, material: null, q: null, drill: null, ...(wantsRoom ? {} : { tab: "class" }) });
+  const pickTalk = (id: TalkId) => setParam({ talk: id, material: null, q: null, drill: null });
   const heard = TALK_IDS.filter((id) => (log?.[id]?.passes.length ?? 0) >= PASSES).length;
 
-  const materialId = talkMode ? null : (asked ?? firstPackage);
+  const materialId = talkMode ? null : (asked);
   const meta = catalog?.items.find((x) => x.id === materialId) ?? null;
   const practical = meta ? isPractical(meta) : true;
   const areaItems = (catalog?.items ?? []).filter((m) => isPractical(m) === practical);
@@ -508,7 +506,6 @@ export function ChoukaiLearnClass() {
         />
       ),
     },
-    { id: "materials", title: t("classShell.materials"), content: materialsList },
     {
       id: "assignments",
       title: t("classShell.assignments"),
@@ -857,7 +854,7 @@ export function ChoukaiLearnClass() {
   );
   const tabs = talkMode
     ? [
-        { id: "class", label: "Class", content: <TalkLesson key={talk.id} id={talk.id} onRoom={() => setParam({ talk: talk.id, room: "board", tab: null })} /> },
+        { id: "class", label: "Class", content: <TalkLesson key={talk.id} id={talk.id} onRoom={() => setParam({ talk: talk.id, room: null, tab: "board" })} /> },
         {
           id: "slide",
           label: "Slide",
@@ -885,27 +882,29 @@ export function ChoukaiLearnClass() {
   const extra = () => <SenseiLessonStrip program="jlpt" kinds={["listening", "conversation"]} />;
   const dashboard: ClassDashboardData = talkMode
     ? {
+        course: "choukai",
         level: `N${talk.level}`,
         jlpt: true,
         module: T.talks,
-        meeting: T.talk[talk.id].place,
+        next: { n: TALK_IDS.indexOf(talk.id) + 1, ja: talk.ja, goal: T.talk[talk.id].place },
+        steps: "聞く 答える 読む まねる",
+        lessons: TALK_IDS.map((id, i) => ({ id, n: i + 1, ja: TALKS[id].ja, href: `${pathname}?view=class&tab=board&talk=${id}`, done: (log?.[id]?.passes.length ?? 0) >= PASSES, now: id === talk.id })),
         moduleCount: log && { done: heard, total: TALK_IDS.length, unit: "meeting" },
-        summary: log && { done: heard, total: TALK_IDS.length, unit: "meeting" },
         history,
         historyError,
         average,
-        planKinds: ["listening"],
         enterParams: { talk: talk.id },
         extra,
       }
     : {
-        level: lvl || (catalog ? "–" : null),
+        course: "choukai",
+        level: lvl || null,
         jlpt: true,
         module: q ? `Mondai ${q.mondai_number}` : null,
-        meeting: q ? questionLabel(q) : null,
+        next: q ? { n: null, ja: `問題${kanjiNumber(q.mondai_number)} ${questionLabel(q)}`, goal: meta?.title ?? data?.title ?? "" } : data || noData ? null : undefined,
+        lessons: inMondai.map((x, i) => ({ id: x.id, n: i + 1, ja: questionLabel(x), href: `${pathname}?view=class&tab=class&material=${materialId}&q=${x.id}`, done: answers[x.id] != null, now: x.id === q?.id })),
         minutes: meta?.total_duration ? minutesOf(meta.total_duration) : null,
         moduleCount: data || noData ? { done: inMondai.filter((x) => answers[x.id] != null).length, total: inMondai.length, unit: "question" } : null,
-        summary: data || noData ? { done: answered, total, unit: "question" } : null,
         history: noData
           ? []
           : (attempts?.items.map((a) => ({
@@ -918,7 +917,6 @@ export function ChoukaiLearnClass() {
               href: a.mode === "exam" ? `/practice/choukai/${a.exam_id}/exam` : `${pathname}?view=class&material=${a.exam_id}`,
             })) ?? null),
         historyError: attempts?.error,
-        planKinds: ["listening"],
         enterParams: materialId ? { material: materialId } : undefined,
         extra,
       };
@@ -928,9 +926,6 @@ export function ChoukaiLearnClass() {
         title: `N${talk.level} · ${T.talk[talk.id].place}`,
         board: { heading: talk.ja, reading: null, meaning: T.talk[talk.id].place, examples: talk.lines.map((ja, i) => ({ ja, tr: T.talk[talk.id].lines[i] ?? "" })) },
         objectives: T.goals.map((x) => fill(x, { p: T.talk[talk.id].place })),
-        materials: [],
-        practice: practiceTab,
-        counts: { done: heard, learning: TALK_IDS.filter((id) => log[id]).length - heard, todo: TALK_IDS.filter((id) => !log[id]).length },
         context: talkContext,
         explainPrompt: fill(T.explainPrompt, { l: talk.level }),
         live: {
@@ -938,7 +933,7 @@ export function ChoukaiLearnClass() {
           node: <ChoukaiLiveBoard key={talk.id} talk={talk} passes={passes} passesOf={(id) => log[id]?.passes.length ?? 0} onSave={(p) => saveLog(talk.id, p)} onPick={pickTalk} />,
         },
       }
-    : data && { title: meta?.title ?? data.title, board: null, objectives: [], materials: [], practice: practiceTab, context: chatContext };
+    : data && { title: meta?.title ?? data.title, board: null, objectives: [], context: chatContext };
 
   return (
     <ClassShell
@@ -954,8 +949,6 @@ export function ChoukaiLearnClass() {
               ? { keys: [`choukai:${q.id}`], locked: session.answers[q.id] == null }
               : null
       }
-      room={virtualLesson && wantsRoom ? (wantsRoom === "practice" ? "practice" : "board") : null}
-      onRoomClose={() => setParam({ room: null })}
       backFallback={talkMode ? "/practice/choukai" : listHref}
       crumbs={
         talkMode
@@ -993,10 +986,8 @@ export function ChoukaiLearnClass() {
           </>
         )
       }
-      progress={talkMode ? { done: heard, total: TALK_IDS.length } : { done: answered, total }}
       roadmap={roadmap}
       tabs={tabs}
-      tab={tabs.some((x) => x.id === tab) ? tab : "class"}
       onTab={(id) => setParam({ tab: id, room: null })}
       tools={tools}
       canAddMaterial={user?.role === "admin"}

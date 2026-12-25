@@ -109,7 +109,7 @@ ok(foot.includes("MANABI. All rights reserved."), "bagian copyright tampil");
 for (const p of ["/kanji", "/grammar", "/course/jlpt"]) ok((await footer(p)) === foot, `bagian copyright sama dengan ${p}`);
 
 // Tampilan rapi di komputer dan ponsel, tiga bahasa
-const views = [["/vocabulary", "vocabulary-next-tile", "hub"], ["/vocabulary/learn?tab=class&level=5", "vocabulary-lesson", "kelas"], ["/vocabulary/learn?tab=practice&drill=exam&level=3", "dokkai-option", "soal"], ["/vocabulary/learn?tab=practice&drill=reading&level=5", "vocabulary-quiz-option", "kuis"], ["/vocabulary/learn?tab=practice&drill=flashcard&level=5", "vocabulary-flashcard", "kartu"], ["/vocabulary/learn?level=5", "vocabulary-set-item", "dashboard"], ["/vocabulary/learn?room=board&level=5", "vocabulary-live-board", "papan"]];
+const views = [["/vocabulary", "vocabulary-next-tile", "hub"], ["/vocabulary/learn?tab=class&level=5", "vocabulary-lesson", "kelas"], ["/vocabulary/learn?tab=practice&drill=exam&level=3", "dokkai-option", "soal"], ["/vocabulary/learn?tab=practice&drill=reading&level=5", "vocabulary-quiz-option", "kuis"], ["/vocabulary/learn?tab=practice&drill=flashcard&level=5", "vocabulary-flashcard", "kartu"], ["/vocabulary/learn?level=5", "vocabulary-set-item", "dashboard"], ["/vocabulary/learn?room=board&step=form&level=5", "vocabulary-live-board", "papan"]];
 for (const lang of ["id", "en", "ja"]) { // bergantian, karena bahasa ikut tersimpan di akun
   const c = await browser.newContext({ storageState: await ctx.storageState() });
   await c.addInitScript((l) => localStorage.setItem("manabi.locale", l), lang);
@@ -137,10 +137,12 @@ for (const lang of ["id", "en", "ja"]) { // bergantian, karena bahasa ikut tersi
 // Masuk Smart Classroom langsung dari panel, lalu lima langkah papan
 await page.goto(`${B}/vocabulary`);
 await page.locator($("vocabulary-next-tile")).first().click();
+await page.waitForFunction((words) => words.includes(document.querySelector("[data-testid=virtual-classroom] .scr-head h1")?.textContent.trim()), set1.map((w) => w.term));
+await page.click($("board-step-form")); // papan interaktif ada di langkah Bentuk (docs/121)
 await page.waitForSelector($("vocabulary-live-board"));
 const wid = new URL(page.url()).searchParams.get("word");
 const word = set1.find((w) => w.vocabulary_id === wid);
-ok((await page.innerText(".avr-title")).includes(word.term), "ruang dibuka di kata yang dipilih");
+ok((await page.innerText("[data-testid=virtual-classroom] .scr-head h1")).includes(word.term), "ruang dibuka di kata yang dipilih");
 const step = () => page.getAttribute($("vocabulary-live-board"), "data-step");
 await page.click($("vocabulary-board-next"));
 ok((await step()) === "parts", "langkah kedua: kanji penyusun");
@@ -169,7 +171,7 @@ await page.click($("vocabulary-board-next"));
 await page.click($("vocabulary-board-mastered"));
 await page.waitForFunction(() => !document.querySelector("[data-testid=vocabulary-board-mastered]"));
 ok((await get(`vocab/words/${wid}`)).status === "mastered", "kata ditandai dikuasai dari papan");
-ok(new URL(page.url()).searchParams.get("word") === wid && (await page.innerText(".avr-title")).includes(word.term), "kata yang tampil tidak berganti sendiri");
+ok(new URL(page.url()).searchParams.get("word") === wid && (await page.innerText("[data-testid=virtual-classroom] .scr-head h1")).includes(word.term), "kata yang tampil tidak berganti sendiri");
 await page.click($("vocabulary-board-next-word"));
 await page.waitForFunction((x) => new URLSearchParams(location.search).get("word") !== x, wid);
 await page.locator($("virtual-class-exit")).first().click();
@@ -223,6 +225,7 @@ await page.goto(`${B}/library/vocabulary?word=${encodeURIComponent("電車")}`);
 await page.waitForSelector($("vocabulary-find-item"));
 ok(new URL(page.url()).pathname === "/vocabulary/learn" && (await page.inputValue($("vocabulary-find-input"))) === "電車", "?word= lama menjadi pencarian di dashboard");
 await page.locator($("vocabulary-find-item")).first().click();
+await page.click($("virtual-tab-materials"));
 await page.waitForSelector($("vocabulary-term"));
 ok((await text("vocabulary-term")).includes("電車"), "hasil pencarian membuka kelas di kata itu");
 ok(!!new URL(page.url()).searchParams.get("set"), "set kata ikut terbuka di roadmap");

@@ -26,7 +26,7 @@ await page.click("button[type=submit]");
 await page.waitForURL((u) => u.pathname !== "/login");
 
 await page.goto(`${B}/course`);
-await page.click("[data-testid=course-open-jft]:visible");
+await page.goto(`${B}/course/jft`);
 await page.waitForURL("**/course/jft");
 await page.waitForSelector("[data-testid=jft-hub]:visible");
 const id = (x) => page.locator(`[data-testid=${x}]:visible`);
@@ -99,9 +99,10 @@ const folded = page.locator(".mcl-group-toggle[aria-expanded=false]:visible");
 while (await folded.count()) await folded.first().click();
 await page.click("[data-testid=roadmap-lesson-g3]:visible");
 await page.waitForURL(/lesson=g3/);
+await page.click("[data-testid=virtual-tab-materials]:visible");
 ok((await page.locator("[data-testid=jft-examples]:visible").textContent()).includes("行きたい"), "pertemuan ～たいです tampil");
 if (SHOTS) await page.screenshot({ path: `${SHOTS}/jft-grammar.png`, fullPage: true });
-for (const tool of ["participants", "chat", "materials", "assignments"]) {
+for (const tool of ["participants", "chat", "dictionary", "assignments"]) {
   await page.click(`[data-testid=class-tool-${tool}]`);
   if (tool === "chat") {
     await page.waitForSelector("[data-testid=class-chat-panel]:visible");
@@ -112,23 +113,23 @@ for (const tool of ["participants", "chat", "materials", "assignments"]) {
   await page.click("[data-testid=class-drawer-close]:visible");
 }
 ok(true, "4 alat kelas terbuka");
-await page.click("[data-testid=class-tab-practice]:visible");
+await page.click("[data-testid=virtual-tab-practice]:visible");
 await page.click("[data-testid=quiz-option]:visible >> nth=0");
 ok(await page.locator("[data-testid=quiz-explain]:visible").isVisible(), "latihan grammar dengan pembahasan");
-await page.click("[data-testid=class-tab-class]:visible");
+await page.click("[data-testid=virtual-tab-materials]:visible");
 await page.click("[data-testid=mark-done]:visible");
 ok((await red()).length === 0, "kelas tanpa teks merah");
 
-await page.goto(`${B}/course/jft/vocabulary?view=class`);
+await page.goto(`${B}/course/jft/vocabulary?view=class&tab=class`);
 await page.waitForSelector("[data-testid=jft-words]:visible");
 ok(true, "Vocabulary: daftar kata");
-await page.goto(`${B}/course/jft/reading?view=class`);
+await page.goto(`${B}/course/jft/reading?view=class&tab=class`);
 await page.waitForSelector("[data-testid=jft-reading]:visible");
 ok(true, "Reading: teks");
-await page.goto(`${B}/course/jft/choukai?view=class`);
+await page.goto(`${B}/course/jft/choukai?view=class&tab=class`);
 await page.waitForSelector("[data-testid=jft-choukai-empty]:visible");
 ok(true, "Choukai: status audio belum tersedia");
-await page.goto(`${B}/course/jft/kanji?view=class`);
+await page.goto(`${B}/course/jft/kanji?view=class&tab=class`);
 await page.waitForSelector("[data-testid=vk-stroke-order]:visible");
 await page.waitForSelector("[data-testid=jft-kanji-info] dl, [data-testid=jft-kanji-missing]");
 if (SHOTS) await page.screenshot({ path: `${SHOTS}/jft-kanji.png`, fullPage: true });

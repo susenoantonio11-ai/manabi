@@ -11,7 +11,7 @@ import { Check, ChevronRight, CircleCheck, FileText, LayoutList, PlayCircle } fr
 import { useAuth } from "@/components/auth/auth-provider";
 import type { ClassDashboardData } from "@/components/class/class-dashboard";
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
-import type { VirtualLesson } from "@/components/class/ai-virtual-room";
+import type { VirtualLesson } from "@/components/class/class-lesson";
 import { SenseiChat } from "@/components/class/sensei-chat";
 import { SlideReader } from "@/components/class/slide-reader";
 import { useJftProgress } from "@/components/course/jft-progress";
@@ -47,7 +47,6 @@ export function SenseiLessonClass() {
   const params = useSearchParams();
   const program = (["jlpt", "jft", "foundation"].includes(params.get("program") ?? "") ? params.get("program") : "jlpt") as MaterialProgram;
   const kind = KINDS.includes(params.get("type") as LessonKind) ? (params.get("type") as LessonKind) : "reading";
-  const tab = params.get("tab") ?? "class";
   const data = useSenseiLessons(program, [kind as MaterialKind]);
   const items = useMemo(() => data?.items ?? [], [data]);
   const { p, toggleDone, saveQuiz } = useJftProgress(user?.id, "lesson");
@@ -147,7 +146,6 @@ export function SenseiLessonClass() {
       icon: <img src={MANABI_SENSEI.icon} alt="" className="mcl-sensei" width={34} height={34} />,
       content: <SenseiChat context={`${kindName}${lesson ? ` · ${lesson.source.title}` : ""}`} suggestions={[t("sensei.sugExplain"), t("sensei.sugGrammar"), t("sensei.sugVocab")]} />,
     },
-    { id: "materials", title: t("classShell.materials"), content: materials },
     {
       id: "assignments",
       title: t("classShell.assignments"),
@@ -169,13 +167,15 @@ export function SenseiLessonClass() {
     { id: "practice", label: t("intro.practiceTab"), content: quiz },
   ];
 
+  const groupRows = lesson ? items.filter((l) => groupOf(l) === groupOf(lesson)) : [];
   const dashboard: ClassDashboardData = {
+    course: `sensei-${program}-${kind}`,
     level: lesson?.level ?? null,
     jlpt: program === "jlpt",
     module: lesson ? groupOf(lesson) : null,
-    meeting: lesson?.source.title ?? null,
-    moduleCount: data ? { done: lesson ? items.filter((l) => groupOf(l) === groupOf(lesson) && p.done.includes(l.key)).length : 0, total: lesson ? items.filter((l) => groupOf(l) === groupOf(lesson)).length : 0, unit: "meeting" } : null,
-    summary: data ? { done, total: items.length, unit: "meeting" } : null,
+    next: !data ? undefined : lesson ? { n: groupRows.indexOf(lesson) + 1, ja: lesson.source.heading, goal: tr(lesson.source.meaning, locale) || lesson.source.title } : null,
+    lessons: groupRows.map((l, i) => ({ id: l.key, n: i + 1, ja: l.source.heading, href: `${senseiLessonHref(l)}&view=class`, done: p.done.includes(l.key), now: l === lesson })),
+    moduleCount: data ? { done: groupRows.filter((l) => p.done.includes(l.key)).length, total: groupRows.length, unit: "meeting" } : null,
     history: data
       ? items
           .filter((l) => p.done.includes(l.key) || p.quiz[l.key])
@@ -190,16 +190,17 @@ export function SenseiLessonClass() {
           }))
           .sort((a, b) => (b.at ?? 0) - (a.at ?? 0))
       : null,
-    planKinds: kind === "kana" || kind === "conversation" ? [] : [kind],
     enterParams: lesson ? { lesson: lesson.key } : undefined,
   };
   const virtualLesson: VirtualLesson | null = lesson && {
     title: lesson.source.title,
     board: { heading: lesson.source.heading, reading: lesson.source.reading, meaning: tr(lesson.source.meaning, locale), examples: lesson.source.examples.map((e) => ({ ja: e.ja, tokens: e.tokens, tr: tr(e, locale) })) },
     objectives: [],
-    materials: [],
-    practice: quiz,
     context: `${kindName} · ${lesson.source.title}`,
+    onFinish: () => {
+      if (!params.get("lesson")) setParam({ lesson: lesson.key });
+      if (!p.done.includes(lesson.key)) toggleDone(lesson.key);
+    },
   };
   const lv = levelNumber(lesson);
 
@@ -214,10 +215,8 @@ export function SenseiLessonClass() {
       title={`Class: ${kindName}`}
       titleJa={MATERIAL_JA[kind]}
       subtitle={lesson ? <span lang="ja">{[lesson.level, lesson.source.title].filter(Boolean).join(" · ")}</span> : t("senseiLesson.emptyNote")}
-      progress={{ done, total: items.length }}
       roadmap={roadmap}
       tabs={tabs}
-      tab={tabs.some((x) => x.id === tab) ? tab : "class"}
       onTab={(id) => setParam({ tab: id })}
       tools={tools}
       canAddMaterial={user?.role === "admin"}

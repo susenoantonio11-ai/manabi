@@ -111,6 +111,7 @@ ok(!/HeyGen|ElevenLabs/i.test(await page.innerText("main")), "layanan berbayar t
 // Papan: dengar tiga kali, lalu catatannya tampil di halaman program
 await page.goto(`${B}/practice/choukai`);
 await page.click($("choukai-enter-room"));
+await page.click($("board-step-form")); // papan interaktif ada di langkah Bentuk (docs/121)
 await page.waitForSelector($("choukai-live-board"));
 await page.waitForFunction(() => document.querySelector("[data-testid=choukai-pass]"));
 for (const caught of [[0], [0, 1], [0, 1]]) {
@@ -187,7 +188,7 @@ ok((await footer("/practice/choukai")) === (await footer("/kanji")), "bagian cop
 
 // Tampilan rapi di komputer dan ponsel, tiga bahasa
 const L = "/practice/choukai/learning/class";
-const views = [["/practice/choukai", "choukai-hub", "hub"], [`${L}?talk=clinic&view=class`, "choukai-talk-lesson", "kelas"], [`${L}?talk=clinic&room=board`, "choukai-live-board", "papan"], [`${L}?tab=practice&drill=quick`, "choukai-quick", "cepat"], [`${L}?tab=practice&drill=numbers`, "choukai-numbers", "angka"], [`${L}?tab=practice&drill=exam&exam=3`, "dokkai-option", "ujian"], ["/sources", "sources-voices", "sumber"]];
+const views = [["/practice/choukai", "choukai-hub", "hub"], [`${L}?talk=clinic&view=class&tab=class`, "choukai-talk-lesson", "kelas"], [`${L}?talk=clinic&room=board&step=form`, "choukai-live-board", "papan"], [`${L}?tab=practice&drill=quick`, "choukai-quick", "cepat"], [`${L}?tab=practice&drill=numbers`, "choukai-numbers", "angka"], [`${L}?tab=practice&drill=exam&exam=3`, "dokkai-option", "ujian"], ["/sources", "sources-voices", "sumber"]];
 for (const lang of ["id", "en", "ja"]) { // bergantian, karena bahasa ikut tersimpan di akun
   const c = await browser.newContext({ storageState: await ctx.storageState() });
   await c.addInitScript((l) => localStorage.setItem("manabi.locale", l), lang);

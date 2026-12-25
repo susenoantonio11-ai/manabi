@@ -20,9 +20,7 @@ await page.fill("#password", PASSWORD);
 await page.click("button[type=submit]");
 await page.waitForURL((u) => u.pathname !== "/login");
 
-await page.goto(`${B}/course`);
-await page.click("[data-testid=course-open-intro]");
-await page.waitForURL("**/course/introduce-to-japanese");
+await page.goto(`${B}/course/introduce-to-japanese`);
 await page.waitForSelector("[data-testid=intro-hub]"); // halaman utama program (docs/117), kelasnya di /class
 await page.goto(`${B}/course/introduce-to-japanese/class`);
 await page.waitForSelector("[data-testid=class-shell]");
@@ -33,9 +31,11 @@ ok((await page.locator("[data-testid=class-roadmap]").count()) === 0, "roadmap d
 await page.click("[data-testid=roadmap-show]");
 await page.click("[data-testid=roadmap-lesson-h2]");
 await page.waitForURL(/lesson=h2/);
+await page.click("[data-testid=virtual-tab-materials]");
+await page.waitForSelector("[data-testid=kana-shi]");
 ok((await page.locator("[data-testid=kana-shi]").count()) === 1, "pertemuan 2 tampil");
 await page.waitForSelector("[data-testid=vk-stroke-order]");
-for (const tool of ["participants", "chat", "materials", "assignments"]) {
+for (const tool of ["participants", "chat", "dictionary", "assignments"]) {
   await page.click(`[data-testid=class-tool-${tool}]`);
   if (tool === "chat") {
     await page.waitForSelector("[data-testid=class-chat-panel]");
@@ -46,7 +46,7 @@ for (const tool of ["participants", "chat", "materials", "assignments"]) {
   await page.click("[data-testid=class-drawer-close]");
 }
 ok(true, "4 alat kelas terbuka");
-await page.click("[data-testid=class-tab-practice]");
+await page.click("[data-testid=virtual-tab-practice]");
 await page.click("[data-testid=quiz-option] >> nth=0");
 ok(await page.locator("[data-testid=quiz-next]").isVisible(), "latihan berjalan");
 await page.click("[data-testid=class-back]");

@@ -9,7 +9,10 @@
  */
 import Link from "next/link";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
-import { Loader2, Maximize2, MessageCircle, Minimize2, PanelRightClose, PanelRightOpen, SendHorizontal, X } from "lucide-react";
+import { Loader2, Maximize2, MessageCircle, Mic, Minimize2, PanelRightClose, PanelRightOpen, SendHorizontal, Square, X } from "lucide-react";
+import { ClassroomChatContext } from "@/components/class/class-lesson";
+import { CLASSROOM_TEXT } from "@/components/class/classroom-text";
+import { useMic } from "@/components/class/use-mic";
 import { api } from "@/lib/api";
 import {
   aiStatusSchema,
@@ -43,7 +46,10 @@ export function SenseiChat({
   suggestions: string[];
   compact?: boolean;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const T = CLASSROOM_TEXT[locale];
+  /** Di dalam ruang belajar: tanya soal papan, mikrofon, dan "Tulis di papan" (docs/121). */
+  const room = useContext(ClassroomChatContext);
   const dock = useContext(ChatDockContext);
   const [status, setStatus] = useState<AIStatus | null | "error">(null);
   const [convId, setConvId] = useState<string | null>(null);
@@ -80,7 +86,7 @@ export function SenseiChat({
 
   const configured = status !== null && status !== "error" && status.configured;
 
-  async function send(text: string) {
+  async function send(text: string, aloud = false) {
     const body = text.trim();
     if (!body || sending || !configured) return;
     const content = convId ? body : `[Konteks: ${context}]\n${body}`;
@@ -107,6 +113,8 @@ export function SenseiChat({
       });
       setConvId(d.id);
       setMessages(d.messages);
+      const reply = d.messages.at(-1);
+      if (aloud && reply && reply.role !== "user") room?.say(reply.content);
     } catch (e) {
       setMessages((m) => m.filter((x) => !x.id.startsWith("tmp-")));
       setInput(body);
@@ -115,6 +123,8 @@ export function SenseiChat({
       setSending(false);
     }
   }
+
+  const mic = useMic(room?.speechLang ?? "ja-JP", (text) => void send(text, true));
 
   return (
     <section
@@ -169,6 +179,12 @@ export function SenseiChat({
           <>
             <p className="mss-intro">{t(k("sensei.intro"))}</p>
             <div className="mss-suggest">
+              {room?.explain && (
+                <button type="button" disabled={!configured || sending} onClick={() => void send(room.explain!)} data-testid="virtual-explain-board">
+                  <MessageCircle className="size-4" aria-hidden />
+                  <span>{T.askBoard}</span>
+                </button>
+              )}
               {suggestions.map((s) => (
                 <button
                   key={s}
@@ -191,6 +207,11 @@ export function SenseiChat({
                 className={m.role === "user" ? "is-user" : "is-ai"}
               >
                 {m.content.replace(CTX_RE, "")}
+                {room && m.role !== "user" && (
+                  <button type="button" className="scr-small" disabled={room.written.includes(m.content)} onClick={() => room.toBoard(m.content)} data-testid="chat-to-board">
+                    {room.written.includes(m.content) ? T.written : T.toBoard}
+                  </button>
+                )}
               </li>
             ))}
             {sending && (
@@ -216,6 +237,23 @@ export function SenseiChat({
         )}
       </div>
 
+      {room && (mic.asking || mic.on || mic.error) && (
+        <div className="scr-mic" role={mic.error ? "alert" : "status"} data-testid="virtual-mic-notice">
+          {mic.asking ? (
+            <>
+              <p>{t(k("virtualClass.micConsent"))}</p>
+              <button type="button" className="scr-small" onClick={() => mic.answer(true)}>
+                {t(k("virtualClass.micAgree"))}
+              </button>{" "}
+              <button type="button" className="scr-small" onClick={() => mic.answer(false)}>
+                {t(k("classShell.close"))}
+              </button>
+            </>
+          ) : (
+            <p>{mic.error ?? (mic.heard || t(k("virtualClass.stateListening")))}</p>
+          )}
+        </div>
+      )}
       <form
         className="mss-input"
         onSubmit={(e) => {
@@ -241,6 +279,23 @@ export function SenseiChat({
             }
           }}
         />
+        {room && (
+          <button
+            type="button"
+            className="is-mic"
+            disabled={!configured || sending}
+            aria-pressed={mic.on}
+            aria-label={mic.on ? T.micStop : T.mic}
+            title={mic.on ? T.micStop : T.mic}
+            onClick={() => {
+              room.onMic();
+              mic.toggle();
+            }}
+            data-testid="virtual-mic"
+          >
+            {mic.on ? <Square className="size-4" aria-hidden /> : <Mic className="size-4" aria-hidden />}
+          </button>
+        )}
         <button
           type="submit"
           disabled={!configured || sending || !input.trim()}

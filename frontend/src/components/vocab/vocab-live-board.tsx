@@ -10,7 +10,7 @@
  */
 import { useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowRight, BookText, Check, ChevronLeft, ChevronRight, MessageSquareText, PenLine, RotateCcw, Sprout, Swords, Volume2 } from "lucide-react";
-import { BoardSoundContext } from "@/components/class/ai-virtual-room";
+import { BoardSoundContext } from "@/components/class/class-lesson";
 import { fill } from "@/components/course/jlpt-text";
 import { AiBadge } from "@/components/kanji/kanji-bits";
 import { MatchGame, useBoardDone } from "@/components/kanji/kanji-live-board";

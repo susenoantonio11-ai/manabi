@@ -77,30 +77,30 @@ await at(admin, "pv-publish").click();
 await at(admin, "pv-done").waitFor();
 const guide = async (path) => {
   await student.goto(`${B}${path}`);
-  await at(student, "dash-guide-thumb").locator("img").waitFor();
-  return { time: await student.locator(".cdb-time:visible").innerText(), img: await student.locator(".cdb-thumb:visible img").evaluate((e) => e.decode().then(() => e.naturalWidth)) };
+  await at(student, "dash-guide").click();
+  await student.waitForFunction(() => document.querySelector("[data-testid=dash-guide-dialog] video")?.duration > 0);
+  return student.evaluate(() => { const v = document.querySelector("[data-testid=dash-guide-dialog] video"); return Math.round(v.duration); });
 };
 for (const path of ["/course/introduce-to-japanese/class", "/kanji/learn", "/grammar/learn", "/vocabulary/learn", "/practice/reading/class", "/practice/choukai/learning/class", "/course/jft/grammar"]) {
   const g = await guide(path);
-  ok(g.time === "00:07" && g.img === 1280, `video panduan baru di ${path} (${g.time}, ${g.img})`);
+  ok(g === 7, `video panduan baru di ${path} (${g} detik)`);
 }
-await at(student, "dash-guide").click();
 await student.waitForFunction(() => { const e = document.querySelector("[data-testid=dash-guide-dialog] video"); return e?.currentTime > 0.3 && !e.muted; });
 ok(true, "video panduan berputar dengan suara");
 await slot("guide-kanji-learn").getByTestId("pv-replace").click();
 await upload("jlpt.webm");
 await at(admin, "pv-publish").click();
 await at(admin, "pv-done").waitFor();
-ok((await guide("/kanji/learn")).time === "00:05" && (await guide("/grammar/learn")).time === "00:07", "video khusus Kanji Learning tidak mengubah kelas lain");
+ok((await guide("/kanji/learn")) === 5 && (await guide("/grammar/learn")) === 7, "video khusus Kanji Learning tidak mengubah kelas lain");
 
 // Versi lama, bawaan, hapus
 await slot("class-guide").getByTestId("pv-reset").click();
 await slot("class-guide").getByTestId("pv-saved").waitFor();
-ok((await guide("/grammar/learn")).time === "00:51", "kembali ke video bawaan");
+ok((await guide("/grammar/learn")) > 20, "kembali ke video bawaan");
 await slot("class-guide").locator("summary").click();
 await slot("class-guide").getByTestId("pv-use").click();
 await slot("class-guide").getByTestId("pv-reset").waitFor();
-ok((await guide("/grammar/learn")).time === "00:07", "video tersimpan ditayangkan lagi");
+ok((await guide("/grammar/learn")) === 7, "video tersimpan ditayangkan lagi");
 await slot("jlpt-demo").getByTestId("pv-reset").click();
 await slot("jlpt-demo").locator("summary").click();
 if (SHOTS) await admin.screenshot({ path: `${SHOTS}/kelola-1440.png`, fullPage: true });

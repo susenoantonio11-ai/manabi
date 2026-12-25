@@ -367,11 +367,6 @@ export function AddMaterial() {
   const blocking = item ? item.checklist.filter((c) => c.blocking && !c.ok) : [];
 
   const classHref = r.cls.href;
-  const goTab = (id: string) => {
-    if (id === "material") return;
-    const sep = classHref.includes("?") ? "&" : "?";
-    router.push(`${classHref}${sep}tab=${id}${dest.lesson && r.cls.modules ? `&lesson=${dest.lesson}` : ""}`);
-  };
 
   const workspace = (
     <div className={`mam-grid${wide ? " is-wide" : ""}`} data-testid="add-material">
@@ -865,7 +860,6 @@ export function AddMaterial() {
   return (
     <ClassShell
       backFallback={classHref}
-      virtualClass={false}
       crumbs={crumbs}
       eyebrow={tx("eyebrow")}
       title={tx("title")}
@@ -878,26 +872,19 @@ export function AddMaterial() {
           {tx("subtitle")}
         </>
       }
-      tabs={[
-        { id: "class", label: "Class", content: null },
-        { id: "slide", label: "Slide", content: null },
-        { id: "material", label: t(k("classShell.materials")), content: (
-          <>
-            <div className="mam-method mam-section-pick" role="tablist" aria-label={tx("title")}>
-              {(["material", "explainer"] as const).map((id) => (
-                <button key={id} type="button" role="tab" aria-selected={section === id} className={`mam-method-btn${section === id ? " is-active" : ""}`} onClick={() => pickSection(id)} data-testid={`am-section-${id}`}>
-                  {id === "material" ? <FileText className="size-4" aria-hidden /> : <Clapperboard className="size-4" aria-hidden />}
-                  {t(k(id === "material" ? "explainer.sectionMaterial" : "explainer.sectionExplainer"))}
-                </button>
-              ))}
-            </div>
-            {section === "explainer" ? <ExplainerStudio dest={params.has("program") || dest.program !== "foundation" ? dest : EXPLAIN_DEFAULT} explainKey={params.get("explain")} explainType={params.get("type")} /> : workspace}
-          </>
-        ) },
-        { id: "practice", label: t(k("intro.practiceTab")), content: null },
-      ]}
-      tab="material"
-      onTab={goTab}
+      plain={
+        <>
+          <div className="mam-method mam-section-pick" role="tablist" aria-label={tx("title")}>
+            {(["material", "explainer"] as const).map((id) => (
+              <button key={id} type="button" role="tab" aria-selected={section === id} className={`mam-method-btn${section === id ? " is-active" : ""}`} onClick={() => pickSection(id)} data-testid={`am-section-${id}`}>
+                {id === "material" ? <FileText className="size-4" aria-hidden /> : <Clapperboard className="size-4" aria-hidden />}
+                {t(k(id === "material" ? "explainer.sectionMaterial" : "explainer.sectionExplainer"))}
+              </button>
+            ))}
+          </div>
+          {section === "explainer" ? <ExplainerStudio dest={params.has("program") || dest.program !== "foundation" ? dest : EXPLAIN_DEFAULT} explainKey={params.get("explain")} explainType={params.get("type")} /> : workspace}
+        </>
+      }
       tools={tools}
       canAddMaterial={false}
       addMaterialHref=""

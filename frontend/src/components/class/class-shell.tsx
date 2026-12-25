@@ -1,40 +1,47 @@
 "use client";
 
 /**
- * Shell kelas MANABI (standar permanen, docs/design/introduce-to-japanese/MANABI_CLASS_FEATURE_STANDARD.md).
- * Dipakai ulang oleh setiap halaman kelas: tombol Back, breadcrumb, judul kelas, progres, Roadmap Kelas yang bisa
- * disembunyikan, tab Class/Slide/Materi/Latihan, alat cepat Peserta/Chat/Materi/Tugas, dan Tambah Materi khusus
- * admin (peran diperiksa juga di backend, endpoint Content Studio hanya untuk admin).
- * Semua teks hitam (aturan proyek), merah hanya aksen non-teks.
+ * Shell kelas MANABI (docs/121), dipakai setiap halaman kelas. Kelas dibuka lewat halaman depan (ClassFront), lalu semua
+ * belajarnya di satu ruang (ClassRoom): Smartboard, Pembahasan, Latihan, Materi, Catatan.
  *
- * Aturan tetap user 2026-12-20 (berlaku di semua halaman kelas):
- * - Roadmap Kelas tingginya tetap (setinggi layar), daftar submateri di-scroll di dalam kartu, tidak memanjang ke bawah.
- * - Chat マナビ先生 hanya tampil sebagai panel kanan setelah ikon Chat diklik (klik lagi = tutup), bisa diperlebar
- *   dan dibuka layar penuh untuk jawaban panjang.
- * - Isi pelajaran dibungkus CollectZone: blok teks Jepang lalu simpan ke Favorit (kanji, kosakata, tata bahasa, kalimat).
+ * Aturan tetap user (berlaku di semua halaman kelas):
+ * - Roadmap kelas selalu ada di dalam ruang, tingginya tetap, daftarnya bergulir di dalam panel, dan bisa disembunyikan.
+ * - Chat マナビ先生 hanya tampil setelah alat Chat ditekan, bisa diperlebar dan dibuka layar penuh.
+ * - Isi pelajaran dibungkus CollectZone: blok teks Jepang lalu simpan ke Favorit.
+ * - Tambah Materi hanya untuk admin (peran diperiksa juga di backend).
+ * - Semua teks hitam di atas putih, merah hanya aksen.
  */
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ArrowLeft, Bookmark, ChevronRight, ClipboardList, FileText, ListTree, MonitorPlay, PanelLeftClose, Plus, UsersRound, X, type LucideIcon } from "lucide-react";
-import { AIVirtualClassBanner, lessonJapaneseText, type VirtualFocus } from "@/components/class/ai-virtual-class";
-import { ClassDashboard, DashboardHeading, useClassView, type ClassDashboardData } from "@/components/class/class-dashboard";
-import { AIVirtualRoom, type VirtualLesson } from "@/components/class/ai-virtual-room";
+import { ArrowLeft, Bookmark, ChevronRight, X } from "lucide-react";
+import { useAuth } from "@/components/auth/auth-provider";
 import { CollectZone } from "@/components/collect/collect-provider";
+import { fill } from "@/components/course/jlpt-text";
+import { ClassBoard } from "@/components/class/class-board";
+import { useClassView, type ClassDashboardData, type EnterClass } from "@/components/class/class-dashboard";
+import { ClassDictionary, DictionaryIcon } from "@/components/class/class-dictionary";
+import { ClassFront } from "@/components/class/class-front";
+import { ClassroomChatContext, STEPS, boardDate, type Step, type VirtualLesson } from "@/components/class/class-lesson";
+import { NotePage, useLessonNote } from "@/components/class/class-notes";
+import { ClassRoom, ROOM_TABS, useFullscreen, type RoomTab } from "@/components/class/class-room";
+import { useClassVoice } from "@/components/class/class-voice";
+import { CLASSROOM_TEXT } from "@/components/class/classroom-text";
+import { ExplainerPanel } from "@/components/class/explainer-player";
 import { ChatDockContext, type ChatDockMode } from "@/components/class/sensei-chat";
-import { SMART_CLASSROOM } from "@/lib/brand-assets";
+import { nameToKana } from "@/components/intro/name-kana";
 import type { ExplainTarget } from "@/lib/explainers";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
+import { useExplainers } from "@/lib/use-explainers";
+import "@/components/class/classroom.css";
 
 const k = (key: string) => key as I18nKey;
 const ROADMAP_KEY = "manabi.class.roadmapHidden";
+const NAME_MAX = 12;
 
-/**
- * Tombol Back standar: kembali ke halaman sebelumnya (riwayat router), atau ke rute induk bila dibuka langsung.
- * onBack = tujuan khusus (dari isi kelas kembali ke dashboard kelas).
- */
-export function ClassBackButton({ fallback, onBack }: { fallback: string; onBack?: () => void }) {
+/** Tombol Back standar: kembali ke halaman sebelumnya (riwayat router), atau ke rute induk bila dibuka langsung. */
+export function ClassBackButton({ fallback, onBack }: { fallback: string; /** Tujuan khusus, mis. dari ruang ke halaman depan kelas. */ onBack?: () => void }) {
   const { t } = useI18n();
   const router = useRouter();
   return (
@@ -55,27 +62,30 @@ export function ClassBackButton({ fallback, onBack }: { fallback: string; onBack
   );
 }
 
-/** Layar sempit (<= 1100 px): panel chat tampil sebagai panel kanan di atas halaman (dengan latar gelap). */
-const NARROW = "(max-width: 1100px)";
-function useNarrow() {
-  return useSyncExternalStore(
-    (cb) => {
-      const m = window.matchMedia(NARROW);
-      m.addEventListener("change", cb);
-      return () => m.removeEventListener("change", cb);
-    },
-    () => window.matchMedia(NARROW).matches,
-    () => false,
-  );
-}
+const WIDE = "(min-width: 1180px)";
+const watchWide = (cb: () => void) => {
+  const m = window.matchMedia(WIDE);
+  m.addEventListener("change", cb);
+  return () => m.removeEventListener("change", cb);
+};
 
-/** Drawer alat (Peserta, Materi, Tugas) dipasang langsung di body supaya tidak terpotong induk yang punya transform. */
+/** Panel alat di halaman depan dipasang langsung di body supaya tidak terpotong induknya. */
 function Layer({ children }: { children: ReactNode }) {
   return createPortal(<div className="mcl-scope mcl-layer">{children}</div>, document.body);
 }
 
 export type ClassTab = { id: string; label: string; content: ReactNode };
-export type ClassTool = { id: "participants" | "chat" | "materials" | "assignments"; title: string; content: ReactNode; icon?: ReactNode };
+/** "materials" hanya di Tambah Materi: isi folder tujuan. Di ruang belajar materinya ada di tab Materi. */
+type ToolId = "participants" | "chat" | "dictionary" | "materials" | "assignments";
+export type ClassTool = { id: Exclude<ToolId, "dictionary">; title: string; content: ReactNode; icon?: ReactNode };
+
+const TOOL_PATH = {
+  participants: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M16 3.5a4 4 0 0 1 0 7.2M18.5 14.4A6 6 0 0 1 22 20v1",
+  assignments: "M9 4H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-3M9 2.5h6v4H9zM9 11.5h6M9 15.5h6",
+  chat: "M4 5h16v11H9l-5 4z",
+  materials: "M4 6h6l2 3h8v10H4z",
+};
+const SUB = ["class", "slide", "material"] as const;
 
 export function ClassShell({
   backFallback,
@@ -84,22 +94,19 @@ export function ClassShell({
   title,
   titleJa,
   subtitle,
-  progress,
   roadmap,
-  tabs,
-  tab,
-  onTab,
-  tools,
+  tabs = [],
+  onTab = () => undefined,
+  tools: pageTools,
   addMaterialHref,
   canAddMaterial,
   footer,
   collectModule = "other",
-  virtualClass = true,
+  plain = null,
+  boardText,
   virtualLesson = null,
   explain = null,
   dashboard = null,
-  room = null,
-  onRoomClose,
 }: {
   backFallback: string;
   crumbs: { label: string; href?: string }[];
@@ -107,189 +114,209 @@ export function ClassShell({
   title: string;
   titleJa?: string;
   subtitle: ReactNode;
-  /** Tanpa progress = kartu progres tidak tampil (mis. Artikel & Bacaan). */
-  progress?: { done: number; total: number };
-  /** Tanpa roadmap = halaman tanpa panel Roadmap Kelas (mis. Artikel & Bacaan), isi selebar kolom. */
+  /** Tanpa roadmap = halaman tanpa daftar pelajaran (mis. Artikel & Bacaan). */
   roadmap?: ReactNode;
-  tabs: ClassTab[];
-  tab: string;
-  onTab: (id: string) => void;
+  /** class, slide, dan material tampil di tab Materi, practice di tab Latihan. */
+  tabs?: ClassTab[];
+  onTab?: (id: string) => void;
   tools: ClassTool[];
   addMaterialHref: string;
   canAddMaterial: boolean;
+  /** Keterangan tambahan di bawah tab Materi. */
   footer?: ReactNode;
   /** Modul sumber untuk Favorit (CollectZone). */
   collectModule?: "reading" | "practice" | "other";
-  /** Smart Classroom (banner + tab New + ruang kelas virtual). Default tampil di semua halaman kelas. */
-  virtualClass?: boolean;
-  /** Data pelajaran aktif untuk papan tulis dan Panel Pembelajaran ruang kelas virtual (opsional). */
+  /** Halaman kerja admin memakai kepala kelas saja, tanpa ruang belajar (Tambah Materi). */
+  plain?: ReactNode;
+  /** Teks pelajaran untuk papan bila halaman ini tidak punya data papan (mis. berita). */
+  boardText?: string;
+  /** Data pelajaran aktif untuk papan. */
   virtualLesson?: VirtualLesson | null;
   /** Materi yang sedang dibuka untuk video pembahasan マナビ先生 (docs/60). Wajib diisi setiap halaman kelas baru. */
   explain?: ExplainTarget | null;
-  /** Data dashboard kelas (docs/69). Bila diisi, kelas dibuka lewat dashboard Smart Classroom dulu. */
+  /** Data halaman depan kelas. Bila diisi, kelas dibuka lewat halaman depan dulu. */
   dashboard?: ClassDashboardData | null;
-  /** Bagian ruang Smart Classroom yang langsung dibuka dari alamat (?room=), diisi setelah data pelajarannya siap (docs/112). */
-  room?: VirtualFocus | null;
-  /** Ruang ditutup atau diganti tab kelas: halaman menghapus ?room= dari alamat. */
-  onRoomClose?: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const T = CLASSROOM_TEXT[locale];
+  const { user } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
   const { view, openClass, openDashboard } = useClassView();
-  const onDashboard = !!dashboard && view === "dashboard";
-  const [hidden, setHidden] = useState(false);
-  const [openTool, setOpenTool] = useState<ClassTool["id"] | null>(null);
-  const [chatOpen, setChatOpen] = useState(false);
-  const [chatMode, setChatMode] = useState<ChatDockMode>("normal");
-  // Smart Classroom: teks Jepang materi yang sedang dibuka diambil saat masuk kelas, lalu ditulis di papan.
-  const [virtual, setVirtual] = useState<{ text: string; focus: VirtualFocus } | null>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
-  // Ruang kelas butuh lebar: Roadmap disembunyikan sementara saat masuk, dikembalikan seperti semula saat keluar.
-  const roadmapBefore = useRef(false);
-  const enterVirtual = (focus: VirtualFocus = "board") => {
-    if (!virtual) {
-      roadmapBefore.current = hidden;
-      setHidden(true);
-    }
-    setVirtual((cur) => ({ text: cur ? cur.text : lessonJapaneseText(panelRef.current), focus }));
-  };
-  const exitVirtual = () => {
-    if (virtual) setHidden(roadmapBefore.current);
-    setVirtual(null);
-  };
-  // Dari dashboard: buka isi kelas dulu, lalu ruang Smart Classroom dibuka setelah materinya terpasang di halaman.
-  const pendingFocus = useRef<VirtualFocus | null>(null);
-  const cameFromDashboard = useRef(false);
-  const enterFromDashboard = (focus: VirtualFocus | null, params?: Record<string, string>) => {
-    exitVirtual();
-    pendingFocus.current = focus;
-    cameFromDashboard.current = true;
-    openClass(params ?? dashboard?.enterParams);
-  };
-  useEffect(() => {
-    if (onDashboard || !pendingFocus.current) return;
-    const focus = pendingFocus.current;
-    pendingFocus.current = null;
-    enterVirtual(focus);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- hanya saat berpindah dari dashboard ke isi kelas
-  }, [onDashboard]);
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- ruang dibuka setelah materi dari alamat selesai dimuat
-    if (room && !onDashboard) enterVirtual(room);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- hanya saat permintaan dari alamat berubah
-  }, [room, onDashboard]);
-  const backToDashboard = () => {
-    exitVirtual();
-    if (cameFromDashboard.current) {
-      cameFromDashboard.current = false;
-      router.back();
-    } else openDashboard();
-  };
-  const leaveRoom = () => {
-    if (dashboard && cameFromDashboard.current) return backToDashboard();
-    exitVirtual();
-    if (room) onRoomClose?.();
-  };
-  const pickTab = (id: string) => {
-    exitVirtual();
-    onTab(id);
+  const front = !!dashboard && view === "dashboard";
+  const lesson = virtualLesson;
+
+  const roomRef = useRef<HTMLElement>(null);
+  const full = useFullscreen(roomRef);
+  const voice = useClassVoice();
+  const explained = useExplainers(plain ? null : explain);
+  const lessonKey = explain?.keys.at(-1) ?? (lesson ? `lesson:${lesson.title}` : null);
+  const heading = lesson?.board?.heading ?? lesson?.title ?? title;
+  const here = new URLSearchParams(params.toString());
+  for (const x of ["minutes", "step", "drill", "room"]) here.delete(x);
+  here.set("view", "class");
+  here.set("tab", "board");
+  const note = useLessonNote({
+    course: dashboard?.course ?? collectModule,
+    lessonKey: front || plain ? null : lessonKey?.slice(0, 200) ?? null,
+    title: heading,
+    href: `${pathname}?${here}`,
+    oldKey: `manabi.vc.notes.${title}`,
+  });
+
+  // Tab ruang dibaca langsung dari alamat, jadi tautan lama (?tab=slide, ?room=practice) tetap sampai
+  const raw = params.get("tab");
+  const inBoard = lesson ? !!(lesson.board || lesson.live) : !!dashboard;
+  const tab: RoomTab = ROOM_TABS.includes(raw as RoomTab) && raw !== "material" ? (raw as RoomTab) : raw ? "material" : params.get("room") === "practice" ? "practice" : inBoard ? "board" : "material";
+  const subs = SUB.filter((x) => tabs.some((y) => y.id === x));
+  const sub = subs.find((x) => x === raw) ?? subs[0];
+  const goTab = (x: RoomTab) => {
+    voice.stop();
+    onTab(x === "material" ? sub : x);
   };
 
+  // Langkah papan diingat selama pelajarannya sama, supaya pindah tab tidak mengulang dari awal
+  const asked = params.get("step");
+  const [step, setStep] = useState<{ key: string | null; step: Step }>({ key: null, step: STEPS.find((s) => s === asked) ?? "goal" });
+  const [finished, setFinished] = useState<string | null>(null);
+  // Kuncinya judul papan, bukan lessonKey: kunci pembahasan bisa menyusul setelah isi pelajaran tampil
+  const stepKey = lesson?.board?.heading ?? null;
+  const onStep = useCallback((s: Step) => setStep({ key: stepKey, step: s }), [stepKey]);
+  const [boardWords, setBoardWords] = useState("");
+  const [written, setWritten] = useState<{ key: string | null; text: string[] }>({ key: null, text: [] });
+  const onBoard = written.key === lessonKey ? written.text : [];
+  const [speechLang, setSpeechLang] = useState("ja-JP");
+  const [openTool, setOpenTool] = useState<ToolId | null>(null);
+  const [chatMode, setChatMode] = useState<ChatDockMode>("normal");
+  const [date] = useState(() => boardDate(new Date()));
+  const first = (user?.display_name ?? "").trim().split(/\s+/)[0];
+  const kana = first.length <= NAME_MAX ? nameToKana(first).map((x) => x.kana).join("") : "";
+  const name = kana || first;
+
+  const wide = useSyncExternalStore(watchWide, () => window.matchMedia(WIDE).matches, () => true);
+  const [mapPref, setMapPref] = useState(true);
+  /** Pilihan siswa di layar ini. null = ikut kebiasaan (terbuka di layar lebar, tertutup saat menonton Pembahasan). */
+  const [mapOpen, setMapOpen] = useState<boolean | null>(null);
   useEffect(() => {
     try {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- memulihkan preferensi roadmap setelah hydration
-      setHidden(window.localStorage.getItem(ROADMAP_KEY) === "1");
+      setMapPref(window.localStorage.getItem(ROADMAP_KEY) !== "1");
     } catch {
-      /* localStorage diblokir: pakai default (roadmap tampil) */
+      /* localStorage diblokir: roadmap tampil */
     }
   }, []);
-  const toggleRoadmap = (next: boolean) => {
-    setHidden(next);
+  // Di ponsel roadmap menutup sendiri setelah pelajaran dipilih, dan pindah tab kembali ke kebiasaan
+  const spot = `${lessonKey}|${tab === "explain"}`;
+  const [seen, setSeen] = useState({ spot, had: !!lessonKey });
+  if (seen.spot !== spot) {
+    setSeen({ spot, had: !!lessonKey });
+    if (seen.had && (!wide || seen.spot.split("|").at(-1) !== spot.split("|").at(-1))) setMapOpen(null);
+  }
+  const mapShown = !!roadmap && !openTool && (mapOpen ?? (wide && mapPref && tab !== "explain"));
+  const pickMap = (open: boolean) => {
+    setMapOpen(open);
+    if (open) closeTool();
+    if (!wide) return;
+    setMapPref(open);
     try {
-      window.localStorage.setItem(ROADMAP_KEY, next ? "1" : "0");
+      window.localStorage.setItem(ROADMAP_KEY, open ? "0" : "1");
     } catch {
-      /* abaikan */
+      /* localStorage diblokir */
     }
   };
 
+  const enter: EnterClass = (to, more) => {
+    closeTool();
+    setMapOpen(to === "roadmap" ? true : null);
+    openClass({ ...more, tab: to === "roadmap" ? "board" : to });
+  };
+  const leave = () => {
+    voice.stop();
+    closeTool();
+    if (dashboard) openDashboard(!!finished && finished === lessonKey);
+    else router.push(backFallback);
+  };
+
+  const closeTool = () => {
+    setOpenTool(null);
+    setChatMode("normal");
+  };
   useEffect(() => {
-    if (!openTool && chatMode !== "full") return;
+    if (!openTool) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      if (openTool) setOpenTool(null);
-      else setChatMode("normal");
+      if (chatMode === "full") setChatMode("normal");
+      else if (front) setOpenTool(null);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [openTool, chatMode]);
+  }, [openTool, chatMode, front]);
   useEffect(() => {
-    if (chatMode !== "full" || !chatOpen) return;
+    if (chatMode !== "full" || openTool !== "chat") return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = prev;
     };
-  }, [chatMode, chatOpen]);
-  const closeChat = () => {
-    setChatOpen(false);
-    setChatMode("normal");
-  };
-  const chatTool = tools.find((x) => x.id === "chat") ?? null;
-  const narrow = useNarrow();
-  const chatDock = chatTool && (
-    <ChatDockContext.Provider value={{ mode: chatMode, setMode: setChatMode, close: closeChat }}>
-      <aside
-        className={`mcl-chatdock is-${chatMode}`}
-        aria-label={chatTool.title}
-        role={chatMode === "full" || narrow ? "dialog" : undefined}
-        aria-modal={chatMode === "full" || narrow ? true : undefined}
-        data-testid="class-chat-panel"
+  }, [chatMode, openTool]);
+
+  const words = boardWords || [lesson?.board?.heading, ...(lesson?.board?.examples ?? []).map((x) => x.ja)].filter(Boolean).join("\n") || boardText || "";
+  type Tool = { id: ToolId; title: string; icon: ReactNode; content: ReactNode };
+  const tools: Tool[] = pageTools.map((x) => ({
+    ...x,
+    icon: x.icon ?? (
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d={TOOL_PATH[x.id]} />
+      </svg>
+    ),
+  }));
+  tools.splice(tools.findIndex((x) => x.id === "chat") + 1, 0, { id: "dictionary", title: T.dictionary, icon: <DictionaryIcon />, content: <ClassDictionary boardText={words} hints={lesson?.words} voice={voice} /> });
+  const active = tools.find((x) => x.id === openTool) ?? null;
+  const toolButtons = tools.map((x) => (
+    <button key={x.id} type="button" className="scr-tool" aria-pressed={x.id === openTool} onClick={() => (x.id === openTool ? closeTool() : (setChatMode("normal"), setOpenTool(x.id)))} data-testid={`class-tool-${x.id}`}>
+      {x.icon}
+      {x.title}
+    </button>
+  ));
+
+  const chat = active?.id === "chat" && (
+    <ChatDockContext.Provider value={{ mode: chatMode, setMode: setChatMode, close: closeTool }}>
+      <ClassroomChatContext.Provider
+        value={
+          front || plain
+            ? null
+            : {
+                explain: lesson?.explainPrompt ?? (lesson?.board ? t(k("virtualClass.explainPrompt"), { p: lesson.board.heading }) : words ? t(k("virtualClass.explainPromptText"), { p: words.slice(0, 600) }) : null),
+                speechLang,
+                say: (text) => void voice.speak(text, speechLang),
+                onMic: voice.stop,
+                toBoard: (text) => {
+                  setWritten({ key: lessonKey, text: [...onBoard, text] });
+                  note.patch((p) => ({ sensei: [...p.sensei, text.slice(0, 600)].slice(-10) }));
+                  goTab("board");
+                },
+                written: onBoard,
+              }
+        }
       >
-        {chatTool.content}
-      </aside>
+        {active.content}
+      </ClassroomChatContext.Provider>
     </ChatDockContext.Provider>
   );
 
-  const pct = progress?.total ? Math.round((progress.done / progress.total) * 100) : 0;
-  const active = tools.find((x) => x.id === openTool && x.id !== "chat") ?? null;
-  const toolIcon: Record<ClassTool["id"], LucideIcon> = { participants: UsersRound, chat: UsersRound, materials: FileText, assignments: ClipboardList };
-
   const addMaterial = canAddMaterial && (
-    <Link href={explain?.keys[0] ? `${addMaterialHref}&explain=${encodeURIComponent(explain.keys[0])}` : addMaterialHref} className="mcl-outline-btn" data-testid="class-add-material">
-      <Plus className="size-4" aria-hidden />
+    <Link href={explain?.keys[0] ? `${addMaterialHref}&explain=${encodeURIComponent(explain.keys[0])}` : addMaterialHref} className="scr-small" data-testid="class-add-material">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" strokeWidth="2.6" strokeLinecap="round" aria-hidden>
+        <path d="M12 4v16M4 12h16" />
+      </svg>
       {t(k("classShell.addMaterial"))}
     </Link>
   );
 
-  return (
-    <div className="mcl-scope" data-testid="class-shell">
-      <div className="mcl-crumbs">
-        <ClassBackButton fallback={backFallback} onBack={dashboard && !onDashboard ? backToDashboard : undefined} />
-        <nav aria-label="Breadcrumb" className="mcl-crumb-list">
-          {crumbs.map((c, i) => (
-            <span key={c.label} className="contents">
-              {i > 0 && <ChevronRight className="size-3.5 opacity-60" aria-hidden />}
-              {c.href && i < crumbs.length - 1 ? (
-                <Link href={c.href}>{c.label}</Link>
-              ) : (
-                <strong aria-current={i === crumbs.length - 1 ? "page" : undefined}>{c.label}</strong>
-              )}
-            </span>
-          ))}
-        </nav>
-        {onDashboard && (
-          <div className="cdb-crumb-actions">
-            <button type="button" className="mcl-outline-btn" onClick={() => enterFromDashboard(null)} data-testid="dash-open-class">
-              <ListTree className="size-4" aria-hidden />
-              {t(k("classDash.openClass"))}
-            </button>
-            {addMaterial}
-          </div>
-        )}
-      </div>
-
-      {onDashboard ? <DashboardHeading /> : (
-      <section className="mcl-heading">
+  const materialTab = (
+    <CollectZone source={{ module: collectModule, label: title }}>
+      <div className="mcl-heading">
         <div className="min-w-0">
           <p className="mcl-eyebrow">{eyebrow}</p>
           <h2>
@@ -297,153 +324,201 @@ export function ClassShell({
           </h2>
           <p className="mcl-sub">{subtitle}</p>
         </div>
-        {progress && (
-        <div className="mcl-progress" data-testid="class-progress">
-          <div className="mcl-progress-label">
-            <strong>{t(k("classShell.progress"))}</strong>
-            <b>
-              {progress.done} / {progress.total} ({pct}%)
-            </b>
-          </div>
-          <div className="mcl-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
-            <i style={{ width: `${pct}%` }} />
-          </div>
+      </div>
+      {subs.length > 1 && (
+        <div className="scr-modes" role="tablist" aria-label={T.subLabel}>
+          {subs.map((x) => (
+            <button key={x} type="button" role="tab" aria-selected={x === sub} onClick={() => onTab(x)} data-testid={`class-tab-${x}`}>
+              {T.sub[x]}
+            </button>
+          ))}
         </div>
-        )}
-      </section>
       )}
+      <div data-testid={`class-panel-${sub}`}>{tabs.find((x) => x.id === sub)?.content}</div>
+      {footer}
+      <CollectHint />
+    </CollectZone>
+  );
 
-      {virtualClass && !onDashboard && (
-        <AIVirtualClassBanner open={!!virtual} onEnter={enterVirtual} onExit={leaveRoom} />
-      )}
-
-      <section
-        className={`mcl-workspace${hidden || !roadmap || onDashboard ? " is-roadmap-hidden" : ""}${onDashboard ? " is-dashboard" : ""}${chatOpen && chatTool ? ` has-chat is-chat-${chatMode}` : ""}`}
-        data-testid="class-workspace"
-      >
-        {!hidden && roadmap && !onDashboard && (
-          <aside className="mcl-card mcl-roadmap" data-testid="class-roadmap" aria-label={t(k("classShell.roadmap"))}>
-            <div className="mcl-roadmap-head">
-              <h3>{t(k("classShell.roadmap"))}</h3>
-              <button type="button" className="mcl-text-btn" onClick={() => toggleRoadmap(true)} data-testid="roadmap-hide">
-                <PanelLeftClose className="size-3.5" aria-hidden />
-                {t(k("classShell.hide"))}
-              </button>
-            </div>
-            <div className="mcl-roadmap-body" data-testid="class-roadmap-body">
-              {roadmap}
-            </div>
-          </aside>
-        )}
-
-        {onDashboard ? <ClassDashboard data={dashboard} onEnter={enterFromDashboard} /> : (
-        <section className="mcl-card mcl-lesson">
-          <div className="mcl-toolbar">
-            {hidden && roadmap && (
-              <button type="button" className="mcl-outline-btn" onClick={() => toggleRoadmap(false)} data-testid="roadmap-show">
-                <ListTree className="size-4" aria-hidden />
-                {t(k("classShell.show"))}
-              </button>
-            )}
-            <div className="mcl-tabs" role="tablist" aria-label={t(k("classShell.tabs"))}>
-              {tabs.map((x) => (
-                <button
-                  key={x.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === x.id && !virtual}
-                  className={`mcl-tab${tab === x.id && !virtual ? " is-active" : ""}`}
-                  onClick={() => pickTab(x.id)}
-                  data-testid={`class-tab-${x.id}`}
-                >
-                  {x.label}
-                </button>
-              ))}
-              {virtualClass && (
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={!!virtual}
-                  className={`mcl-tab mcl-tab-virtual${virtual ? " is-active" : ""}`}
-                  onClick={() => enterVirtual()}
-                  data-testid="class-tab-virtual"
-                >
-                  <MonitorPlay className="size-4" aria-hidden />
-                  {SMART_CLASSROOM}
-                  <span className="mcl-tab-new">New</span>
-                </button>
-              )}
-            </div>
-            {addMaterial}
+  const roomBody = () => {
+    if (tab === "board")
+      return (
+        <CollectZone source={{ module: collectModule, label: title }}>
+          <ClassBoard
+            lesson={lesson}
+            lessonKey={lessonKey ?? ""}
+            loading={dashboard?.next === undefined && !!dashboard}
+            text={boardText}
+            explained={explained}
+            voice={voice}
+            note={note}
+            written={onBoard.at(-1) ?? null}
+            date={date}
+            name={name}
+            initial={step.key === null || step.key === stepKey ? step.step : "goal"}
+            onStep={onStep}
+            onText={setBoardWords}
+            onTab={goTab}
+            onFinish={() => {
+              setFinished(lessonKey);
+              lesson?.onFinish?.();
+            }}
+          />
+          <CollectHint />
+        </CollectZone>
+      );
+    if (tab === "explain") return <ExplainerPanel explained={explained} sound={voice.player} full={full.on} onFull={full.toggle} />;
+    if (tab === "practice")
+      return (
+        <CollectZone source={{ module: collectModule, label: title }}>
+          <div data-testid="class-panel-practice">{tabs.find((x) => x.id === "practice")?.content}</div>
+          <CollectHint />
+        </CollectZone>
+      );
+    if (tab === "material") return materialTab;
+    return (
+      <NotePage title={heading} page={note.page} date={note.finishedAt} finished={!!note.finishedAt}>
+        {note.page.wrong.length > 0 && (
+          <div className="scr-actions">
+            <button
+              type="button"
+              className="scr-btn is-line"
+              onClick={() => {
+                onStep("try");
+                goTab("board");
+              }}
+              data-testid="note-redo"
+            >
+              {fill(T.redo, { n: note.page.wrong.length })}
+            </button>
           </div>
-          <CollectZone source={{ module: collectModule, label: title }}>
-            {virtual ? (
-              <div role="tabpanel" data-testid="class-panel-virtual">
-                <AIVirtualRoom
-                  classTitle={title}
-                  lesson={virtualLesson}
-                  lessonText={virtual.text}
-                  focus={virtual.focus}
-                  progress={progress}
-                  materialsNode={tools.find((x) => x.id === "materials")?.content ?? null}
-                  onPractice={tabs.some((x) => x.id === "practice") ? () => pickTab("practice") : null}
-                  onExit={leaveRoom}
-                  explain={explain}
-                />
-              </div>
-            ) : (
-              <div role="tabpanel" ref={panelRef} data-testid={`class-panel-${tab}`}>
-                {tabs.find((x) => x.id === tab)?.content}
-              </div>
-            )}
-          </CollectZone>
-          <p className="mcl-collect-hint" data-testid="class-collect-hint">
-            <Bookmark className="size-3.5" aria-hidden />
-            {t(k("classShell.collectHint"))}
-          </p>
-        </section>
         )}
+        <label className="scr-free">
+          <span className="scr-freelabel">{T.freeNote}</span>
+          <textarea className="scr-field" rows={3} maxLength={5000} value={note.page.free} onChange={(e) => note.patch({ free: e.target.value })} disabled={!lessonKey || note.state === "loading"} data-testid="virtual-notes" />
+        </label>
+        <p role="status">{note.state === "failed" ? T.saveFailed : note.state === "saving" ? T.saving : T.notesHelp}</p>
+      </NotePage>
+    );
+  };
 
-        {chatOpen && chatTool && (narrow || chatMode === "full") && (
-          <div className="mcl-backdrop mcl-chat-backdrop" onClick={closeChat} aria-hidden />
-        )}
-        {chatOpen && chatTool && chatDock}
-        <aside className="mcl-tools" aria-label={t(k("classShell.tools"))}>
-          {tools.map((x) => {
-            const Icon = toolIcon[x.id];
-            return (
-              <button
-                key={x.id}
-                type="button"
-                className={`mcl-tool${x.id === "chat" && chatOpen ? " is-active" : ""}`}
-                aria-pressed={x.id === "chat" ? chatOpen : undefined}
-                onClick={() => (x.id === "chat" ? (chatOpen ? closeChat() : setChatOpen(true)) : setOpenTool(x.id))}
-                data-testid={`class-tool-${x.id}`}
-              >
-                {x.icon ?? <Icon className="size-6" aria-hidden />}
-                {x.title}
-              </button>
-            );
-          })}
-        </aside>
-      </section>
+  return (
+    <div className="mcl-scope scr" data-testid="class-shell">
+      <div className="mcl-crumbs">
+        <ClassBackButton fallback={backFallback} onBack={dashboard && !front ? leave : undefined} />
+        <nav aria-label="Breadcrumb" className="mcl-crumb-list">
+          {crumbs.map((c, i) => (
+            <span key={c.label} className="contents">
+              {i > 0 && <ChevronRight className="size-3.5 opacity-60" aria-hidden />}
+              {c.href && i < crumbs.length - 1 ? <Link href={c.href}>{c.label}</Link> : <strong aria-current={i === crumbs.length - 1 ? "page" : undefined}>{c.label}</strong>}
+            </span>
+          ))}
+        </nav>
+      </div>
 
-      {!onDashboard && footer}
-
-      {active && (
-        <Layer>
-          <div className="mcl-backdrop" onClick={() => setOpenTool(null)} aria-hidden />
-          <aside className="mcl-drawer" role="dialog" aria-modal="true" aria-label={active.title} data-testid="class-drawer">
-            <div className="mcl-drawer-head">
-              <h2>{active.title}</h2>
-              <button type="button" onClick={() => setOpenTool(null)} aria-label={t(k("classShell.close"))} data-testid="class-drawer-close">
-                <X className="size-4" aria-hidden />
-              </button>
+      {plain ? (
+        <>
+          <div className="mcl-heading">
+            <div className="min-w-0">
+              <p className="mcl-eyebrow">{eyebrow}</p>
+              <h2>{title}</h2>
+              <p className="mcl-sub">{subtitle}</p>
             </div>
-            <div className="mcl-drawer-body">{active.content}</div>
-          </aside>
+          </div>
+          <div className="scr-tools is-top">{toolButtons}</div>
+          <div className="mcl-card mcl-lesson">{plain}</div>
+        </>
+      ) : front ? (
+        <ClassFront data={dashboard} hub={crumbs.at(-2)?.label ?? title} ready={explained.state === "ready"} date={date} name={name} addMaterial={addMaterial} tools={<div className="scr-tools">{toolButtons}</div>} onEnter={enter} />
+      ) : (
+        <ClassRoom
+          root={roomRef}
+          full={full}
+          heading={<span lang={lesson?.board ? "ja" : undefined}>{heading}</span>}
+          minutes={Number(params.get("minutes")) || null}
+          addMaterial={addMaterial}
+          tab={tab}
+          onTab={goTab}
+          onExit={leave}
+          voice={voice}
+          speechLang={speechLang}
+          onSpeechLang={setSpeechLang}
+          hasMap={!!roadmap}
+          onMap={pickMap}
+          map={
+            mapShown && (
+              <>
+                <div className="scr-map-head">
+                  <div>
+                    <h2>{T.roadmap}</h2>
+                    <button type="button" onClick={() => pickMap(false)} data-testid="roadmap-hide">
+                      {T.hide}
+                    </button>
+                  </div>
+                </div>
+                <div className="mcl-roadmap-body" data-testid="class-roadmap-body">
+                  {roadmap}
+                </div>
+              </>
+            )
+          }
+          panelKey={active?.id ?? null}
+          chatMode={chatMode}
+          panel={
+            chat ? (
+              <aside className={`scr-panel is-chat${chatMode === "full" ? " is-full" : ""}`} aria-label={active!.title} role={chatMode === "full" ? "dialog" : undefined} aria-modal={chatMode === "full" || undefined} data-testid="class-chat-panel">
+                {chat}
+              </aside>
+            ) : (
+              active && (
+                <aside className="scr-panel" aria-label={active.title} data-testid="class-drawer">
+                  <div className="scr-panel-head">
+                    <h2>{active.title}</h2>
+                    <button type="button" className="scr-small" onClick={closeTool} aria-label={`${T.close} ${active.title}`} data-testid="class-drawer-close">
+                      {T.close}
+                    </button>
+                  </div>
+                  {active.content}
+                </aside>
+              )
+            )
+          }
+          tools={toolButtons}
+        >
+          {roomBody()}
+        </ClassRoom>
+      )}
+
+      {active && (front || plain) && (
+        <Layer>
+          <div className="mcl-backdrop" onClick={closeTool} aria-hidden />
+          {chat ? (
+            <aside className={`mcl-chatdock is-${chatMode}`} aria-label={active.title} role="dialog" aria-modal="true" data-testid="class-chat-panel">
+              {chat}
+            </aside>
+          ) : (
+            <aside className="mcl-drawer" role="dialog" aria-modal="true" aria-label={active.title} data-testid="class-drawer">
+              <div className="mcl-drawer-head">
+                <h2>{active.title}</h2>
+                <button type="button" onClick={closeTool} aria-label={t(k("classShell.close"))} data-testid="class-drawer-close">
+                  <X className="size-4" aria-hidden />
+                </button>
+              </div>
+              <div className="scr">{active.content}</div>
+            </aside>
+          )}
         </Layer>
       )}
     </div>
+  );
+}
+
+function CollectHint() {
+  const { t } = useI18n();
+  return (
+    <p className="scr-collect" data-testid="class-collect-hint">
+      <Bookmark className="size-3.5" aria-hidden />
+      {t(k("classShell.collectHint"))}
+    </p>
   );
 }

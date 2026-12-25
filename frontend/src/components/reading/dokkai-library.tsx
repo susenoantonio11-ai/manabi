@@ -250,7 +250,6 @@ export function DokkaiLibrary() {
         />
       ),
     },
-    { id: "materials", title: t(k("classShell.materials")), content: materialsList },
     {
       id: "assignments",
       title: t(k("classShell.assignments")),
@@ -264,7 +263,6 @@ export function DokkaiLibrary() {
     },
   ];
 
-  const tab = params.get("tab") ?? "class";
   const tabs = [
     { id: "class", label: "Class", content: classTab },
     { id: "slide", label: "Slide", content: slideTab },
@@ -287,12 +285,12 @@ export function DokkaiLibrary() {
         titleJa="読解"
         subtitle={t(k("dokkai.newsDesc"))}
         tabs={tabs}
-        tab={tabs.some((x) => x.id === tab) ? tab : "class"}
         onTab={(id) => setQuery({ tab: id })}
         tools={tools}
         canAddMaterial={user?.role === "admin"}
         addMaterialHref={addMaterialHref({ program: "jlpt", course: "dokkai", cls: "n3" })}
         collectModule="reading"
+        boardText={selected?.paragraphs.join("\n")}
       />
     </div>
   );

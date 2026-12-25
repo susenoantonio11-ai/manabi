@@ -11,7 +11,7 @@
  */
 import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowRight, Check, ChevronLeft, ChevronRight, Eye, PenLine, RotateCcw, Sprout, Swords, Timer, Volume2, WalletCards } from "lucide-react";
-import { BoardSoundContext } from "@/components/class/ai-virtual-room";
+import { BoardSoundContext } from "@/components/class/class-lesson";
 import { StrokeOrder } from "@/components/cards/stroke-order";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import type { KanjiCard, KanjiFull } from "@/lib/kanji-library-schemas";

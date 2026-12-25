@@ -41,6 +41,8 @@ class WordList(BaseModel):
 class BoardIn(BaseModel):
     text: str = Field(min_length=1, max_length=2000)
     lang: Lang = "id"
+    # Kata tulisan kana dan artinya dalam bahasa Inggris dari pelajarannya, supaya あめ (hujan) tidak menjadi permen
+    hints: dict[Annotated[str, StringConstraints(max_length=32)], Annotated[str, StringConstraints(max_length=120)]] = Field(default_factory=dict, max_length=svc.BOARD_LIMIT)
 
 
 class TranslateIn(BaseModel):
@@ -57,7 +59,7 @@ def search(user: CurrentUser, db: DbSession, q: str = Query(min_length=1, max_le
 @router.post("/dictionary/board", response_model=WordList)
 def on_board(body: BoardIn, user: CurrentUser, db: DbSession):
     """Kata yang tertulis di papan. Tanpa AI."""
-    return {"items": svc.on_board(db, body.text, body.lang)}
+    return {"items": svc.on_board(db, body.text, body.lang, body.hints)}
 
 
 @router.post("/dictionary/translate", response_model=WordList)

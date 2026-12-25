@@ -34,7 +34,6 @@ await page.waitForSelector("[data-testid=add-material]");
 ok(await page.locator("[data-testid=am-access]").isVisible(), "label Teacher & Official");
 ok((await page.locator("[data-testid=am-lesson]").inputValue()) === "h2", "konteks pertemuan dari kelas");
 ok((await page.locator("[data-testid=am-level]").inputValue()) === "5", "level awal Foundation N5");
-ok((await page.locator("[data-testid=class-tab-material]:visible").getAttribute("aria-selected")) === "true", "tab Materi aktif");
 ok(await page.locator("[data-testid=am-publish]").isDisabled(), "Publish terkunci sebelum draft");
 for (const tool of ["participants", "materials", "assignments"]) {
   await page.click(`[data-testid=class-tool-${tool}]`);
@@ -43,7 +42,7 @@ for (const tool of ["participants", "materials", "assignments"]) {
 }
 await page.click("[data-testid=class-tool-chat]");
 ok(await page.locator("[data-testid=class-chat-panel]").isVisible(), "chat terbuka saat diklik");
-await page.click("[data-testid=class-tool-chat]");
+await page.click("[data-testid=class-tool-chat]", { force: true }); // latar panelnya menutup chat
 
 // Validasi: simpan tanpa isi -> daftar yang kurang
 await page.click("[data-testid=am-method-manual]");

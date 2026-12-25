@@ -44,9 +44,9 @@ const SOURCES: Source[] = [
     links: [{ label: "EDRDG", url: "https://www.edrdg.org/edrdg/licence.html" }],
     use: { id: "Cara baca, arti bahasa Inggris, jumlah goresan, dan radikal kanji.", en: "Kanji readings, English meanings, stroke counts, and radicals.", ja: "漢字の読み方、英語の意味、画数、部首。" },
     change: {
-      id: "Arti bahasa Indonesia ditulis MANABI dengan bantuan AI.",
-      en: "Indonesian meanings are written by MANABI with the help of AI.",
-      ja: "インドネシア語の意味は、AIの助けを借りてMANABIが書きました。",
+      id: "Arti bahasa Indonesia ditulis MANABI dengan bantuan AI. Di Kamus, arti selain bahasa Inggris diterjemahkan AI dari arti bahasa Inggrisnya.",
+      en: "Indonesian meanings are written by MANABI with the help of AI. In the Dictionary, meanings in other languages are AI translations of the English ones.",
+      ja: "インドネシア語の意味は、AIの助けを借りてMANABIが書きました。辞書の英語以外の意味は、英語の意味をAIが翻訳したものです。",
     },
   },
   {
@@ -56,11 +56,11 @@ const SOURCES: Source[] = [
     license: "CC BY-SA 4.0",
     licenseUrl: `${CC}by-sa/4.0/`,
     links: [{ label: "EDRDG", url: "https://www.edrdg.org/edrdg/licence.html" }],
-    use: { id: "Kosakata, cara baca, dan arti bahasa Inggris.", en: "Vocabulary, readings, and English meanings.", ja: "語彙、読み方、英語の意味。" },
+    use: { id: "Kosakata dan Kamus: kata, cara baca, dan arti bahasa Inggris.", en: "Vocabulary and Dictionary: words, readings, and English meanings.", ja: "語彙と辞書（言葉、読み方、英語の意味）。" },
     change: {
-      id: "Arti bahasa Indonesia ditulis MANABI dengan bantuan AI.",
-      en: "Indonesian meanings are written by MANABI with the help of AI.",
-      ja: "インドネシア語の意味は、AIの助けを借りてMANABIが書きました。",
+      id: "Arti bahasa Indonesia ditulis MANABI dengan bantuan AI. Di Kamus, arti selain bahasa Inggris diterjemahkan AI dari arti bahasa Inggrisnya.",
+      en: "Indonesian meanings are written by MANABI with the help of AI. In the Dictionary, meanings in other languages are AI translations of the English ones.",
+      ja: "インドネシア語の意味は、AIの助けを借りてMANABIが書きました。辞書の英語以外の意味は、英語の意味をAIが翻訳したものです。",
     },
   },
   {

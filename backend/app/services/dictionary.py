@@ -142,11 +142,28 @@ def search(db: Session, q: str, lang: str) -> list[dict]:
     return _words(db, list(dict.fromkeys(ranked))[:LIMIT], lang)
 
 
-def on_board(db: Session, text: str, lang: str) -> list[dict]:
-    """Kata isi yang tertulis di papan, sesuai urutan munculnya."""
+def _hinted(word: str, english: str) -> Pair | None:
+    """Kata kana yang bunyinya sama dipilih menurut arti di pelajarannya. Tidak ada yang cocok = kata yang paling umum."""
+    d = vocab_ref._data()
+    entries = [d["entries"][i] for i in d["index"].get(word, [])]
+    first = re.split(r"[/,;]", english.lower())[0].strip().removeprefix("a ").removeprefix("to ")
+    e = entries[0] if entries else None
+    for want in dict.fromkeys((first, first.split(" ")[-1])):  # "dried seaweed", lalu "seaweed"
+        hit = re.compile(rf"(?:^|[^a-z]){re.escape(want)}(?:$|[^a-z])")
+        match = next((x for x in entries if hit.search("; ".join(x["g"]).lower())), None)
+        if want and match:
+            e = match
+            break
+    return (_pair(e)[0], word if word in e["r"] else e["r"][0]) if e else None
+
+
+def on_board(db: Session, text: str, lang: str, hints: dict[str, str] | None = None) -> list[dict]:
+    """Kata isi yang tertulis di papan, sesuai urutan munculnya. Kata yang artinya sudah diketahui (hints) didahulukan."""
     index = vocab_ref._data()["index"]
+    pairs: list[Pair] = [p for p in (_hinted(w, en) for w, en in (hints or {}).items()) if p]
+    for w in sorted(hints or {}, key=len, reverse=True):
+        text = text.replace(w, "\n")
     ms = furigana.morphemes(text)
-    pairs: list[Pair] = []
     i = 0
     while i < len(ms) and len(set(pairs)) < BOARD_LIMIT:
         m = ms[i]

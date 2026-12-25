@@ -10,6 +10,7 @@ import { isStudentGatedPath } from "@/lib/student-schemas";
 import { I18nProvider, useI18n, type AuthKey } from "@/lib/i18n/auth-i18n";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { useClassView } from "@/components/class/class-dashboard";
 import { SceneBanner } from "./scene-banner";
 import { UpdateNotice } from "./update-notice";
 import { HomeFooter } from "@/components/landing/home-footer";
@@ -65,9 +66,14 @@ function AppShellInner({ children }: { children: ReactNode }) {
   );
 }
 
+const CLASS_PATHS = /^\/(course\/introduce-to-japanese\/class|course\/lesson|course\/jft\/[a-z]+|kanji\/learn|vocabulary\/learn|grammar\/learn|practice\/reading\/class|practice\/choukai\/learning\/class)$/;
+
 /** Halaman yang sudah mengikuti identitas beranda memakai bagian bawah yang sama (docs/109). */
 function PageFooter() {
   const pathname = usePathname();
+  const { view } = useClassView();
+  // Halaman depan Smart Classroom ikut memakainya, ruang belajarnya tidak (docs/121)
+  if (CLASS_PATHS.test(pathname)) return view === "dashboard" ? <HomeFooter /> : null;
   return ["/course/jlpt", "/course/jft", "/kanji", "/grammar", "/vocabulary", "/practice/reading", "/practice/choukai", "/course/introduce-to-japanese", "/exam"].includes(pathname) ? <HomeFooter /> : null;
 }
 

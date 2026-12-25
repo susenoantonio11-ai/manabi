@@ -1,0 +1,217 @@
+"use client";
+
+/**
+ * Buku catatan Smart Classroom (docs/121): satu pelajaran satu halaman, tersimpan di server (/study/notes). Isi papan
+ * disalin sendiri, siswa hanya menulis kalimatnya. Halaman kosong tidak pernah disimpan.
+ */
+import { useCallback, useEffect, useRef, useState } from "react";
+import { z } from "zod";
+import { CLASSROOM_TEXT } from "@/components/class/classroom-text";
+import { STEPS, type Step } from "@/components/class/class-lesson";
+import { api } from "@/lib/api";
+import { INTL_LOCALE, useI18n } from "@/lib/i18n/auth-i18n";
+
+const pageSchema = z.object({
+  meaning: z.string().default(""),
+  form: z.string().default(""),
+  example: z.string().default(""),
+  example_tr: z.string().default(""),
+  sentence: z.string().default(""),
+  wrong: z.array(z.object({ q: z.string(), a: z.string() })).default([]),
+  sensei: z.array(z.string()).default([]),
+  free: z.string().default(""),
+  steps: z.array(z.enum(STEPS)).default([]),
+});
+export type NotePageData = z.infer<typeof pageSchema>;
+export const noteSchema = z.object({
+  course: z.string(),
+  lesson_key: z.string(),
+  title: z.string(),
+  href: z.string(),
+  page: pageSchema,
+  finished_at: z.string().nullable(),
+  updated_at: z.string(),
+});
+export type Note = z.infer<typeof noteSchema>;
+
+const EMPTY = pageSchema.parse({});
+const cut = (s: string, n = 300) => s.slice(0, n);
+const worth = (p: NotePageData) => !!(p.sentence.trim() || p.free.trim() || p.wrong.length || p.sensei.length);
+
+export type LessonNote = {
+  page: NotePageData;
+  finishedAt: string | null;
+  state: "loading" | "ready" | "saving" | "failed";
+  /** Ubah halaman lalu simpan sesaat kemudian. */
+  patch: (p: Partial<NotePageData> | ((cur: NotePageData) => Partial<NotePageData>)) => void;
+  addStep: (s: Step) => void;
+  /** Simpan sekarang dan tandai pelajaran selesai. */
+  finish: () => Promise<boolean>;
+};
+
+/** Catatan pelajaran yang sedang dibuka. lessonKey null = pelajaran belum siap. */
+export function useLessonNote(meta: { course: string; lessonKey: string | null; title: string; href: string; oldKey: string }): LessonNote {
+  const { course, lessonKey, title, href, oldKey } = meta;
+  const [st, setSt] = useState<{ key: string | null; page: NotePageData; finishedAt: string | null; state: LessonNote["state"] }>({ key: null, page: EMPTY, finishedAt: null, state: "loading" });
+  const cur = useRef({ key: null as string | null, page: EMPTY, body: { course, title, href } });
+  const timer = useRef(0);
+
+  const send = useCallback(async (finished: boolean) => {
+    window.clearTimeout(timer.current);
+    timer.current = 0;
+    const { key, page, body } = cur.current;
+    if (!key) return false;
+    setSt((s) => ({ ...s, state: "saving" }));
+    try {
+      const saved = await api("/study/notes", noteSchema, { method: "PUT", body: { ...body, lesson_key: key, page, finished } });
+      setSt((s) => (s.key === key ? { ...s, state: "ready", finishedAt: saved.finished_at } : s));
+      return true;
+    } catch {
+      setSt((s) => (s.key === key ? { ...s, state: "failed" } : s));
+      return false;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!lessonKey) return;
+    let alive = true;
+    const open = (page: NotePageData, finishedAt: string | null) => {
+      if (!alive) return;
+      cur.current = { key: lessonKey, page, body: { course, title: cut(title, 200), href: cut(href, 500) } };
+      setSt({ key: lessonKey, page, finishedAt, state: "ready" });
+    };
+    // Catatan lama yang hanya tersimpan di perangkat dipindahkan ke catatan bebas
+    let old = "";
+    try {
+      old = window.localStorage.getItem(oldKey) ?? "";
+    } catch {
+      /* localStorage diblokir */
+    }
+    api(`/study/notes/one?key=${encodeURIComponent(lessonKey)}`, noteSchema.optional())
+      .then((n) => open(n?.page ?? { ...EMPTY, free: old.slice(0, 5000) }, n?.finished_at ?? null))
+      .catch(() => open({ ...EMPTY, free: old.slice(0, 5000) }, null));
+    return () => {
+      alive = false;
+      // Ketikan terakhir tetap tersimpan saat pelajaran diganti
+      if (timer.current) void send(false);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- judul dan alamat mengikuti kunci pelajaran
+  }, [lessonKey]);
+
+  const patch: LessonNote["patch"] = (p) => {
+    if (!cur.current.key) return;
+    const change = typeof p === "function" ? p(cur.current.page) : p;
+    const page = { ...cur.current.page, ...change };
+    cur.current.page = page;
+    cur.current.body = { course, title: cut(title, 200), href: cut(href, 500) };
+    setSt((s) => ({ ...s, page }));
+    window.clearTimeout(timer.current);
+    timer.current = worth(page) || st.finishedAt ? window.setTimeout(() => void send(false), 900) : 0;
+  };
+  const ready = st.key === lessonKey && !!lessonKey;
+  return {
+    page: ready ? st.page : EMPTY,
+    finishedAt: ready ? st.finishedAt : null,
+    state: ready ? st.state : "loading",
+    patch,
+    addStep: (s) => !cur.current.page.steps.includes(s) && patch((x) => ({ steps: [...x.steps, s] })),
+    finish: () => send(true),
+  };
+}
+
+/** Catatan satu kelas untuk halaman depan. null = memuat. */
+export function useCourseNotes(course: string, enabled: boolean) {
+  const [st, setSt] = useState<{ course: string; items: Note[]; error: boolean } | null>(null);
+  useEffect(() => {
+    if (!enabled) return;
+    let alive = true;
+    api(`/study/notes?course=${encodeURIComponent(course)}&limit=8`, z.array(noteSchema))
+      .then((items) => alive && setSt({ course, items, error: false }))
+      .catch(() => alive && setSt({ course, items: [], error: true }));
+    return () => {
+      alive = false;
+    };
+  }, [course, enabled]);
+  return st?.course === course ? st : null;
+}
+
+export const Stamp = ({ fresh = false }: { fresh?: boolean }) => (
+  <span className={`scr-stamp${fresh ? " is-new" : ""}`} lang="ja">
+    よく
+    <br />
+    でき
+    <br />
+    ました
+  </span>
+);
+
+/** Satu halaman buku. */
+export function NotePage({ title, page, date, finished, children }: { title: string; page: NotePageData; date: string | null; finished: boolean; children?: React.ReactNode }) {
+  const { locale } = useI18n();
+  const T = CLASSROOM_TEXT[locale];
+  const day = date && new Intl.DateTimeFormat(INTL_LOCALE[locale], { day: "numeric", month: "long", year: "numeric" }).format(new Date(date));
+  return (
+    <article className="scr-book" data-testid="class-note-page">
+      <div className="scr-book-head">
+        <div>
+          {day && <p className="scr-book-day">{day}</p>}
+          <h3 className="scr-jp" lang="ja">
+            {title}
+          </h3>
+          {page.meaning && <p className="scr-book-mean">{page.meaning}</p>}
+        </div>
+        {finished && <Stamp />}
+      </div>
+      <div className="scr-book-grid">
+        {page.form && (
+          <div>
+            <h4>{T.form}</h4>
+            <p className="scr-hand" lang="ja">
+              {page.form}
+            </p>
+          </div>
+        )}
+        {page.example && (
+          <div>
+            <h4>{T.onBoard}</h4>
+            <p className="scr-hand" lang="ja">
+              {page.example}
+            </p>
+            {page.example_tr && <p>{page.example_tr}</p>}
+          </div>
+        )}
+        <div>
+          <h4>{T.mine}</h4>
+          <p className={page.sentence ? "scr-hand" : undefined} lang={page.sentence ? "ja" : undefined}>
+            {page.sentence || T.noSentence}
+          </p>
+        </div>
+        <div>
+          <h4>{T.wrong}</h4>
+          {page.wrong.length ? (
+            page.wrong.map((w) => (
+              <p key={w.q}>
+                <span className="scr-hand" lang="ja">
+                  {w.q}
+                </span>
+                <br />
+                {w.a}
+              </p>
+            ))
+          ) : (
+            <p>{T.noWrong}</p>
+          )}
+        </div>
+        {page.sensei.length > 0 && (
+          <div className="is-wide">
+            <h4>{T.fromSensei}</h4>
+            {page.sensei.map((x) => (
+              <p key={x}>{x}</p>
+            ))}
+          </div>
+        )}
+      </div>
+      {children}
+    </article>
+  );
+}

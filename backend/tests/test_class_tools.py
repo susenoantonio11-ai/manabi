@@ -38,6 +38,9 @@ def test_board_words_and_search(client, words):
     assert items["撮る"]["reading"] == "とる" and items["撮る"]["romaji"] == "toru"
     assert items["食べる"]["meaning"] == "makan" and items["食べる"]["ai"] is True
     assert items["食べる"]["example"]["romaji"] == "watashi wa keeki o tabemasu"
+    # Kata kana mengikuti arti di pelajarannya: あめ = hujan, bukan permen
+    out = client.post(f"{API}/dictionary/board", json={"text": "あめ\nいけ", "lang": "en", "hints": {"あめ": "rain / candy", "いけ": "pond"}})
+    assert [x["word"] for x in out.json()["items"]] == ["雨", "池"], out.text
     # Belum ada terjemahan: kosong, bukan tebakan
     assert items["写真"]["meaning"] is None and items["写真"]["en"]
 

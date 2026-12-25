@@ -106,7 +106,7 @@ const sid = JSON.stringify(await enroll.json()).match(/MNB-\d{2}-\d{5}/)[0];
 for (const [name, viewport] of [["1440", { width: 1440, height: 900 }], ["1280", { width: 1280, height: 800 }], ["1024", { width: 1024, height: 768 }], ["768", { width: 768, height: 1024 }], ["390", { width: 390, height: 844 }]]) {
   const s = await session(sid, "Password123", viewport);
   await s.goto(`${B}/grammar/learn?level=${g.jlpt_level}&point=${g.id}`);
-  await s.click("[data-testid=virtual-class-enter]");
+  await s.click("[data-testid=board-step-form]"); // tautan materi langsung ke ruang, papan pembahasan di langkah Bentuk (docs/121)
   // Smartboard = isi dan papan yang sama dengan Pembahasan, tanpa avatar (docs/66)
   await s.waitForSelector("[data-testid=smart-board-note]");
   const plain = (e) => { const c = e.cloneNode(true); c.querySelectorAll("rt").forEach((r) => r.remove()); return c.textContent; };

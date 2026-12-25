@@ -1,0 +1,565 @@
+"use client";
+
+/**
+ * Smartboard dengan lima langkah tetap めあて, 形, 場面, 練習, まとめ (docs/121). Isinya hanya dari data pelajaran dan
+ * Pembahasan yang sudah disetujui. Langkah tanpa data menulisnya apa adanya. Papan TANPA avatar dan tanpa suara otomatis.
+ */
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { BoardSoundContext, STEP_JA, STEPS, formulaRows, type Step, type VirtualBoard, type VirtualExample, type VirtualLesson, type VirtualToken } from "@/components/class/class-lesson";
+import { Stamp, type LessonNote } from "@/components/class/class-notes";
+import { ringBell, type ClassVoice } from "@/components/class/class-voice";
+import { CLASSROOM_TEXT, type ClassroomText } from "@/components/class/classroom-text";
+import { Ruby } from "@/components/class/explainer-board";
+import { FreeBoard } from "@/components/class/free-board";
+import { SlideReader } from "@/components/class/slide-reader";
+import { SmartBoard, boardPages } from "@/components/class/smart-board";
+import { fill } from "@/components/course/jlpt-text";
+import { verbForm, type VerbForm } from "@/components/grammar/grammar-forms";
+import { VERBS } from "@/components/grammar/grammar-master-data";
+import { GRAMMAR_MASTER_TEXT } from "@/components/grammar/grammar-master-text";
+import { api } from "@/lib/api";
+import { useI18n } from "@/lib/i18n/auth-i18n";
+import { readerSchema } from "@/lib/study-schemas";
+import { readPref, type Explained } from "@/lib/use-explainers";
+
+const PLAY = "M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z";
+const STOP = "M6 4h4.5v16H6zM13.5 4H18v16h-4.5z";
+
+/** Pinggir papan: tanggal dan nama siswa sebagai 日直. */
+export function BoardEdge({ date, name }: { date: string; name: string }) {
+  return (
+    <p className="scr-edge" lang="ja" data-testid="board-edge">
+      <span>{date}</span>
+      {name && <span className="is-duty">日直 {name}</span>}
+    </p>
+  );
+}
+
+function ListenButton({ text, voice, T }: { text: string; voice: ClassVoice; T: ClassroomText }) {
+  const on = voice.playing === text;
+  if (!text || !voice.canSpeak) return null;
+  return (
+    <button type="button" className="scr-chalkbtn" onClick={() => voice.toggle(text)} data-testid="virtual-read-board">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+        <path d={on ? STOP : PLAY} />
+      </svg>
+      {on ? T.stop : T.listen}
+    </button>
+  );
+}
+
+/** Kalimat dengan furigana. Contoh tanpa data furigana dibaca server (SudachiPy, tanpa AI). */
+function useTokens(ex: VirtualExample | undefined): VirtualToken[] {
+  const [got, setGot] = useState<Record<string, VirtualToken[]>>({});
+  const ja = ex && !ex.tokens?.length && /[一-鿿]/.test(ex.ja) ? ex.ja : null;
+  const have = !ja || ja in got;
+  useEffect(() => {
+    if (!ja || have) return;
+    let alive = true;
+    api("/study/reader", readerSchema, { method: "POST", body: { text: ja } })
+      .then((r) => alive && setGot((g) => ({ ...g, [ja]: r.sentences.flatMap((s) => s.tokens) })))
+      .catch(() => alive && setGot((g) => ({ ...g, [ja]: [{ s: ja }] })));
+    return () => {
+      alive = false;
+    };
+  }, [ja, have]);
+  if (!ex) return [];
+  return ex.tokens?.length ? ex.tokens : (got[ex.ja] ?? [{ s: ex.ja }]);
+}
+
+/** Bentuk kata kerja di kotak pertama rumus yang bisa dicoba dengan kata kerja lain. */
+function verbSlot(rows: string[][], notes: string[]): { form: VerbForm; stem: boolean } | null {
+  if (rows.length !== 1 || rows[0].length < 2) return null;
+  const [first, second] = rows[0];
+  // ずに dan なければ menempel ke batang ない, jadi hasilnya bukan sekadar disambung
+  if (/^(ず|なけ|なく|ざる|ぬ)/.test(second)) return null;
+  const m = /^(?:V|動詞)(て|た|ない|ます)形$/.exec(first);
+  if (!m) return null;
+  return { form: ({ て: "te", た: "ta", ない: "nai", ます: "masu" } as const)[m[1] as "て"], stem: m[1] === "ます" && notes.some((x) => x.includes("ます")) };
+}
+
+function FormBoard({ board, T, onSay }: { board: VirtualBoard; T: ClassroomText; /** Tulisan yang dibacakan tombol Dengar. */ onSay: (text: string) => void }) {
+  const { locale } = useI18n();
+  const [verb, setVerb] = useState(0);
+  const formula = board.formation ? formulaRows(board.formation) : null;
+  const slot = formula && verbSlot(formula.rows, formula.notes);
+  const v = VERBS[verb];
+  const form = slot && verbForm(v.dict, slot.form);
+  const first = form ? (slot.stem ? form.right.replace(/ます$/, "") : form.right) : null;
+  const rest = formula?.rows[0].slice(1) ?? [];
+  const spoken = first ? `${v.object}${first}${rest.join("")}` : board.reading && !board.reading.includes("・") ? board.reading : board.heading;
+  useEffect(() => onSay(spoken.replace(/[〜～]/g, "")), [spoken, onSay]);
+  return (
+    <>
+      {slot && (
+        <>
+          <p>{T.pickVerb}</p>
+          <div className="scr-verbs" role="group" aria-label={T.verbs}>
+            {VERBS.map((x, i) => (
+              <button key={x.dict} type="button" className="scr-chalkpick" lang="ja" aria-pressed={i === verb} onClick={() => setVerb(i)} data-testid={`board-verb-${i + 1}`}>
+                {x.dict}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      {formula ? (
+        formula.rows.map((row, r) => (
+          <p key={r} className="scr-formula" lang="ja" data-testid="board-formula">
+            {row.map((part, i) => (
+              <span key={i} className="contents">
+                {i > 0 && <i>+</i>}
+                <span className={i === 0 ? "is-blue" : undefined}>{i === 0 && first ? first : part}</span>
+              </span>
+            ))}
+          </p>
+        ))
+      ) : (
+        <>
+          <p className="scr-big scr-jp" lang="ja">
+            {board.heading}
+          </p>
+          {board.reading && (
+            <p className="scr-yellow scr-reading" lang="ja">
+              {board.reading}
+            </p>
+          )}
+          <p className="scr-mean">{board.meaning}</p>
+        </>
+      )}
+      {first && (
+        <p className="scr-yellow scr-reading" lang="ja" aria-live="polite">
+          {v.object}
+          {first}
+          {rest.join("")}
+        </p>
+      )}
+      {form && <p aria-live="polite">{GRAMMAR_MASTER_TEXT[locale].rules[form.rule]}</p>}
+      {!slot && formula && formula.notes.length > 0 && <p lang="ja">{formula.notes.join("、")}</p>}
+      {board.note && <p className="scr-note">{board.note}</p>}
+    </>
+  );
+}
+
+function SceneBoard({ board, T, onSay }: { board: VirtualBoard | null; T: ClassroomText; onSay: (text: string) => void }) {
+  const list = (board?.examples ?? []).slice(0, 8);
+  const [at, setAt] = useState(0);
+  const ex = list[Math.min(at, list.length - 1)];
+  const tokens = useTokens(ex);
+  const said = ex?.ja ?? "";
+  useEffect(() => onSay(said), [said, onSay]);
+  if (!ex) return <p data-testid="board-scene-none">{T.sceneNone}</p>;
+  return (
+    <>
+      <p>{T.sceneAsk}</p>
+      <div className="scr-verbs" role="group" aria-label={T.steps.scene}>
+        {list.map((x, i) => (
+          <button key={i} type="button" className="scr-chalkpick" aria-pressed={x === ex} onClick={() => setAt(i)} aria-label={`${T.example} ${i + 1}`} data-testid={`board-example-${i + 1}`}>
+            {x.ja.length <= 7 ? <span lang="ja">{x.ja}</span> : `${T.example} ${i + 1}`}
+          </button>
+        ))}
+      </div>
+      <p className="scr-sentence" lang="ja" data-testid="board-sentence">
+        <Ruby tokens={tokens} mark={board?.formation ? board.heading : undefined} />
+      </p>
+      <p className="scr-mean">{ex.tr}</p>
+    </>
+  );
+}
+
+type Ask = { ex: VirtualExample; options: string[] };
+const key = (s: string) => [...s].reduce((n, c) => (n * 31 + c.codePointAt(0)!) % 9973, 7);
+/** Soal dari contoh pelajaran ini: pilih arti yang benar di antara arti contoh lainnya. Urutannya tetap, tidak acak. */
+function questions(board: VirtualBoard | null, first: string[]): Ask[] {
+  const list = (board?.examples ?? []).filter((e) => e.tr.trim());
+  const trs = [...new Set(list.map((e) => e.tr))];
+  return [...list]
+    .sort((a, b) => Number(first.includes(b.ja)) - Number(first.includes(a.ja)))
+    .slice(0, 5)
+    .map((ex) => {
+      const others = trs.filter((x) => x !== ex.tr).sort((a, b) => key(a + ex.ja) - key(b + ex.ja)).slice(0, 3);
+      return { ex, options: [ex.tr, ...others].sort((a, b) => key(a + ex.tr) - key(b + ex.tr)) };
+    });
+}
+
+function TryBoard({ board, T, note, onSay, onPractice }: { board: VirtualBoard | null; T: ClassroomText; note: LessonNote; onSay: (text: string) => void; onPractice: () => void }) {
+  // Yang masih salah di catatan ditanyakan lebih dulu, daftarnya tidak berubah selama dikerjakan
+  const [round, setRound] = useState(() => questions(board, note.page.wrong.map((w) => w.q)));
+  const [at, setAt] = useState(0);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [missed, setMissed] = useState<Ask[]>([]);
+  const q = round[at];
+  const tokens = useTokens(q?.ex);
+  const said = q?.ex.ja ?? "";
+  useEffect(() => onSay(said), [said, onSay]);
+  if (!round.length)
+    return (
+      <>
+        <p>{T.sceneNone}</p>
+        <button type="button" className="scr-chalkbtn" onClick={onPractice}>
+          {T.toPractice}
+        </button>
+      </>
+    );
+  if (!q)
+    return (
+      <div data-testid="board-try-end">
+        <p className="scr-mean">{missed.length ? fill(T.tryEnd, { a: round.length - missed.length, n: round.length }) : fill(T.tryAllRight, { n: round.length })}</p>
+        <div className="scr-verbs">
+          {missed.length > 0 && (
+            <button
+              type="button"
+              className="scr-chalkbtn"
+              onClick={() => {
+                setRound(missed);
+                setMissed([]);
+                setAt(0);
+                setPicked(null);
+              }}
+            >
+              {T.tryAgain}
+            </button>
+          )}
+          <button type="button" className="scr-chalkbtn" onClick={onPractice}>
+            {T.toPractice}
+          </button>
+        </div>
+      </div>
+    );
+  const right = picked === q.ex.tr;
+  const answer = (x: string) => {
+    if (picked) return;
+    setPicked(x);
+    if (q.options.length < 2) return;
+    if (x === q.ex.tr) note.patch((p) => ({ wrong: p.wrong.filter((w) => w.q !== q.ex.ja) }));
+    else {
+      setMissed((m) => [...m, q]);
+      note.patch((p) => ({ wrong: [...p.wrong.filter((w) => w.q !== q.ex.ja), { q: q.ex.ja.slice(0, 300), a: q.ex.tr.slice(0, 300) }].slice(-20) }));
+    }
+  };
+  return (
+    <div data-testid="board-try">
+      <p>
+        {fill(T.tryOf, { a: at + 1, n: round.length })}. {q.options.length < 2 ? T.tryRecall : T.tryAsk}
+      </p>
+      <p className="scr-sentence" lang="ja">
+        <Ruby tokens={tokens} />
+      </p>
+      {q.options.length < 2 ? (
+        !picked && (
+          <button type="button" className="scr-chalkbtn" onClick={() => answer(q.ex.tr)}>
+            {T.tryShow}
+          </button>
+        )
+      ) : (
+        <div className="scr-options">
+          {q.options.map((o) => (
+            <button key={o} type="button" className={`scr-chalkpick${picked && o === q.ex.tr ? " is-right" : picked === o ? " is-wrong" : ""}`} onClick={() => answer(o)} aria-disabled={!!picked} data-right={o === q.ex.tr} data-testid="board-option">
+              {o}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="scr-answer" aria-live="polite">
+        {picked && (
+          <>
+            <p>{q.options.length < 2 ? q.ex.tr : right ? T.tryRight : fill(T.tryWrong, { a: q.ex.tr })}</p>
+            <button
+              type="button"
+              className="scr-chalkbtn"
+              onClick={() => {
+                setAt(at + 1);
+                setPicked(null);
+              }}
+              data-testid="board-try-next"
+            >
+              {T.tryNext}
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function ClassBoard({
+  lesson,
+  lessonKey,
+  loading,
+  text,
+  explained,
+  voice,
+  note,
+  written,
+  date,
+  name,
+  initial,
+  onStep,
+  onText,
+  onTab,
+  onFinish,
+}: {
+  lesson: VirtualLesson | null;
+  lessonKey: string;
+  loading: boolean;
+  /** Teks pelajaran untuk papan bila tidak ada data lain. */
+  text?: string;
+  explained: Explained;
+  voice: ClassVoice;
+  note: LessonNote;
+  /** Jawaban Sensei yang ditulis ke papan lewat Chat. */
+  written: string | null;
+  date: string;
+  name: string;
+  initial: Step;
+  onStep: (step: Step) => void;
+  /** Tulisan di papan yang sedang tampil, untuk Kamus. */
+  onText: (text: string) => void;
+  onTab: (tab: "practice" | "material" | "notes") => void;
+  onFinish: () => void;
+}) {
+  const { locale } = useI18n();
+  const T = CLASSROOM_TEXT[locale];
+  const board = lesson?.board ?? null;
+  const [step, setStep] = useState<Step>(initial);
+  const [mode, setMode] = useState<"live" | "lesson" | "draw" | null>(null);
+  const [page, setPage] = useState(0);
+  const [say, setSay] = useState("");
+  const [done, setDone] = useState<"no" | "busy" | "yes">("no");
+  const shell = useRef<HTMLDivElement>(null);
+  // Pelajaran berganti: mulai lagi dari tujuan. Di papan interaktif (mis. kanji berikutnya) langkahnya tetap.
+  const [seen, setSeen] = useState(lessonKey);
+  if (seen !== lessonKey) {
+    setSeen(lessonKey);
+    setPage(0);
+    setSay("");
+    setDone("no");
+    if (!(step === "form" && lesson?.live)) setStep("goal");
+  }
+
+  const ready = explained.state === "ready";
+  const shown = mode ?? (lesson?.live ? "live" : "lesson");
+  const pages = step === "form" && shown === "lesson" && ready ? boardPages(explained, readPref(), null, locale) : [];
+  const at = Math.min(page, Math.max(0, pages.length - 1));
+
+  const examples = board?.examples ?? [];
+  const forDictionary =
+    step === "goal" || step === "close"
+      ? [board?.heading, board?.formation]
+      : step === "form"
+        ? [board?.heading, board?.formation, pages[at]?.text, say, ...(lesson?.live || !board?.formation ? examples.map((e) => e.ja) : [])]
+        : [step === "scene" || step === "try" ? say : ""];
+  const words = forDictionary.filter(Boolean).join("\n") || examples.map((e) => e.ja).join("\n") || text || "";
+  useEffect(() => onText(words), [words, onText]);
+
+  const go = (s: Step) => {
+    voice.stop();
+    note.addStep(step);
+    setSay("");
+    setStep(s);
+    onStep(s);
+    const el = shell.current;
+    if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: "start" });
+  };
+  const next = STEPS[STEPS.indexOf(step) + 1] as Exclude<Step, "goal"> | undefined;
+
+  const finish = async () => {
+    setDone("busy");
+    const ex = board?.examples[0];
+    note.patch((p) => ({
+      meaning: (board?.meaning ?? "").slice(0, 300),
+      form: (board?.formation ?? board?.reading ?? "").slice(0, 300),
+      example: (ex?.ja ?? "").slice(0, 300),
+      example_tr: (ex?.tr ?? "").slice(0, 300),
+      steps: [...new Set([...p.steps, "close" as const])],
+    }));
+    if (!(await note.finish())) return setDone("no");
+    setDone("yes");
+    ringBell();
+    onFinish();
+  };
+
+  const nextButton = next ? (
+    <button type="button" className="scr-chalkbtn is-yellow" onClick={() => go(next)} data-testid="board-next">
+      {T.next[next]}
+    </button>
+  ) : done === "yes" ? (
+    <button type="button" className="scr-chalkbtn is-yellow" onClick={() => onTab("notes")} data-testid="board-to-notes">
+      {T.toNotes}
+    </button>
+  ) : (
+    <button type="button" className="scr-chalkbtn is-yellow" onClick={() => void finish()} disabled={done === "busy" || note.state === "loading"} data-testid="board-finish">
+      {done === "busy" ? T.saving : T.save}
+    </button>
+  );
+
+  const own = (children: ReactNode, listen: string) => (
+    <section className={`avr-chalk scr-board is-${step}`} aria-label={`Smartboard ${STEP_JA[step]}`} data-testid="virtual-chalkboard">
+      {children}
+      {written && (
+        <p className="scr-written" data-testid="board-written">
+          <b>{T.sensei}:</b> {written}
+        </p>
+      )}
+      <div className="scr-boardbar">
+        <ListenButton text={listen} voice={voice} T={T} />
+        {nextButton}
+      </div>
+      <BoardEdge date={date} name={name} />
+    </section>
+  );
+
+  /** Papan yang punya susunannya sendiri: papan interaktif, papan Sensei, dan coret bebas. */
+  const framed = (children: ReactNode, listen: string) => (
+    <section data-testid="virtual-chalkboard">
+      {children}
+      {written && (
+        <p className="scr-written is-paper" data-testid="board-written">
+          <b>{T.sensei}:</b> {written}
+        </p>
+      )}
+      <div className="scr-boardbar is-paper">
+        <ListenButton text={listen} voice={voice} T={T} />
+        {nextButton}
+      </div>
+    </section>
+  );
+
+  const modes = step === "form" && lesson && (
+    <div className="scr-modes" role="tablist" aria-label="Smartboard">
+      {(
+        [
+          ...(lesson.live ? ([["live", lesson.live.label, "live"]] as const) : []),
+          ["lesson", ready ? T.explained : T.steps.form, "lesson"],
+          ["draw", T.free, "free"],
+        ] as ["live" | "lesson" | "draw", string, string][]
+      ).map(([id, label, test]) => (
+        <button key={id} type="button" role="tab" aria-selected={shown === id} onClick={() => setMode(id)} data-testid={`virtual-board-${test}`}>
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+
+  let body: ReactNode;
+  if (!lesson || (!board && !lesson.live && !ready)) {
+    body = loading ? (
+      own(<p>{T.loading}</p>, "")
+    ) : text ? (
+      <div className="avc-chalk">
+        <SlideReader text={text} />
+      </div>
+    ) : (
+      <div className="avr-empty">
+        <p>{T.boardEmpty}</p>
+        <button type="button" className="scr-btn is-line" onClick={() => onTab("material")}>
+          {T.toMaterial}
+        </button>
+      </div>
+    );
+  } else if (step === "goal") {
+    body = own(
+      <>
+        <p>
+          <span className="scr-goal" lang="ja">
+            今日のめあて
+          </span>
+        </p>
+        <p className={`scr-big scr-jp${(board?.heading ?? lesson.title).length > 14 ? " is-long" : ""}`} lang="ja" data-testid="board-heading">
+          {board?.heading ?? lesson.title}
+        </p>
+        {board && <p className="scr-mean">{board.meaning}</p>}
+        {lesson.objectives.length > 0 && (
+          <ol className="scr-goals">
+            {lesson.objectives.map((x) => (
+              <li key={x}>{x}</li>
+            ))}
+          </ol>
+        )}
+      </>,
+      (board?.heading ?? "").replace(/[〜～]/g, ""),
+    );
+  } else if (step === "form") {
+    body =
+      shown === "draw"
+        ? framed(<FreeBoard />, "")
+        : shown === "live" && lesson.live
+          ? framed(<BoardSoundContext.Provider value={{ canSpeak: voice.canSpeak, speak: (x) => void voice.speak(x) }}>{lesson.live.node}</BoardSoundContext.Provider>, "")
+          : pages.length
+            ? framed(<SmartBoard pages={pages} index={at} onPick={setPage} />, pages[at].lang === "ja" ? pages[at].text : "")
+            : explained.state === "loading"
+              ? own(<p>{T.loading}</p>, "")
+              : board
+                ? own(<FormBoard key={lessonKey} board={board} T={T} onSay={setSay} />, say)
+                : own(<p>{T.loading}</p>, "");
+  } else if (step === "scene") {
+    body = own(<SceneBoard key={lessonKey} board={board} T={T} onSay={setSay} />, say);
+  } else if (step === "try") {
+    body = own(note.state === "loading" ? <p>{T.loading}</p> : <TryBoard key={lessonKey} board={board} T={T} note={note} onSay={setSay} onPractice={() => onTab("practice")} />, say);
+  } else {
+    body = own(
+      <>
+        <p>
+          <span className="scr-goal" lang="ja">
+            まとめ
+          </span>
+        </p>
+        <div className="scr-close">
+          <div>
+            <p className="scr-closing scr-jp" lang="ja">
+              {board?.formation ?? board?.heading ?? lesson.title}
+            </p>
+            {board && <p className="scr-mean">{board.meaning}</p>}
+          </div>
+          {done === "yes" && <Stamp fresh />}
+        </div>
+        <label htmlFor="scr-sentence">{board && board.heading.length <= 14 ? fill(T.write, { p: board.heading }) : T.writePlain}</label>
+        <textarea
+          id="scr-sentence"
+          className="scr-write"
+          lang="ja"
+          rows={2}
+          maxLength={300}
+          placeholder={T.writeHint}
+          value={note.page.sentence}
+          onChange={(e) => {
+            note.patch({ sentence: e.target.value });
+            if (done === "yes") setDone("no");
+          }}
+          disabled={note.state === "loading"}
+          data-testid="board-sentence-input"
+        />
+        <p className="scr-status" role="status" aria-live="polite">
+          {note.state === "failed" ? T.saveFailed : done === "yes" ? T.saved : ""}
+        </p>
+      </>,
+      note.page.sentence.trim(),
+    );
+  }
+
+  return (
+    <div ref={shell} className="scr-boards" data-testid="class-board" data-step={step}>
+      {modes}
+      {body}
+      <div className="scr-steps" role="group" aria-label={T.stepsLabel}>
+        {STEPS.map((s) => {
+          const ok = s !== step && note.page.steps.includes(s);
+          return (
+            <button key={s} type="button" aria-pressed={s === step} onClick={() => go(s)} data-testid={`board-step-${s}`}>
+              <span className="scr-jp" lang="ja">
+                {STEP_JA[s]}
+              </span>
+              <span>{T.steps[s]}</span>
+              {ok && (
+                <svg width="22" height="22" viewBox="0 0 24 24" role="img" aria-label={T.done}>
+                  <circle cx="12" cy="12" r="11" fill="#1f5f46" />
+                  <path d="M7 12.5l3.4 3.4L17 9" fill="none" stroke="#fff" strokeWidth="2.6" />
+                </svg>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

@@ -41,4 +41,4 @@ export const CHOUKAI_MASTER_CLASS = "Choukai Master Class";
 export const READING_MASTER_CLASS = "Reading Master Class";
 
 /** Video panduan di dashboard kelas (docs/69): rekaman layar asli, dibuat ulang lewat e2e/record-classroom-guide.mjs. */
-export const SMART_CLASSROOM_GUIDE = { src: "/classroom/guide.mp4", poster: "/classroom/guide-poster.webp", seconds: 51 };
+export const SMART_CLASSROOM_GUIDE = { src: "/classroom/guide.mp4", poster: "/classroom/guide-poster.webp", seconds: 58 };

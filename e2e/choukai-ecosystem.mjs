@@ -48,6 +48,7 @@ await page.waitForURL("**/practice/choukai/learning/class?material=*");
 await page.click("[data-testid=dash-open-class]"); // dari dashboard kelas (docs/69) ke isi kelas
 
 // Kelas Choukai Learning
+await page.click("[data-testid=virtual-tab-materials]");
 await page.waitForSelector("[data-testid=choukai-learn-lesson]");
 ok(await page.locator("[data-testid=class-shell] [data-testid=class-back]").isVisible(), "Back ada");
 ok(await page.locator("[data-testid=choukai-source-1] [data-testid=choukai-learn-q]").count() > 0, "roadmap per sumber: paket aktif berisi soal");
@@ -86,10 +87,11 @@ ok(true, "jawaban tersimpan di sesi Learning Mode (tetap ada setelah muat ulang)
 await page.click("[data-testid=choukai-learn-next]");
 await page.waitForFunction(() => new URL(location.href).searchParams.get("q"));
 ok(await page.locator("[data-testid=choukai-feedback]").count() === 0, "pindah ke soal berikutnya");
+await page.click("[data-testid=virtual-tab-materials]");
 await page.click("[data-testid=class-tab-slide]");
 await page.waitForSelector("[data-testid=class-panel-slide] [data-testid=slide-reader]");
 ok(true, "tab Slide memakai SlideReader");
-await page.click("[data-testid=class-tab-practice]");
+await page.click("[data-testid=virtual-tab-practice]");
 await page.waitForSelector("[data-testid=choukai-learn-summary]");
 ok(await page.locator("[data-testid=choukai-learn-exam]").count() === 1, "Latihan: tautan Exam Mode");
 ok(await page.locator("[data-testid=class-chat-panel]").count() === 0, "chat tidak tampil sebelum diklik");

@@ -131,6 +131,7 @@ await shot("utama");
 
 // Papan Huruf Interaktif, lalu Katakana
 await page.click($("intro-enter-room"));
+await page.click($("board-step-form")); // papan interaktif ada di langkah Bentuk (docs/121)
 await page.waitForSelector($("intro-live-board"));
 await shot("papan-tulis");
 ok((await page.getAttribute($("source-link"), "href")) === "/sources#kanjivg", "papan tulis: satu tautan sumber goresan");
@@ -142,6 +143,7 @@ await page.click($("intro-board-next-lesson"));
 await page.waitForURL(/lesson=h2/);
 ok(true, "papan lanjut ke pertemuan 2");
 await page.goto(`${HUB}/class?lesson=k1&tab=class`);
+await page.click("[data-testid=virtual-tab-materials]");
 await page.waitForSelector($("kana-ka"));
 ok((await page.locator("[data-testid=class-shell] h2", { hasText: "Class:" }).innerText()).includes("Katakana") && (await page.innerText($("kana-ka"))).includes("カ"), "pertemuan Katakana 1 terbuka");
 await page.waitForSelector($("vk-stroke-order"));
@@ -203,6 +205,7 @@ for (const [lang, width] of [["id", 390], ["en", 390], ["ja", 390], ["en", 1440]
 await page.evaluate(() => localStorage.setItem("manabi.locale", "id"));
 await page.setViewportSize({ width: 390, height: 844 });
 await page.goto(`${HUB}/class?lesson=h12&room=board`);
+await page.click($("board-step-form")); // papan interaktif ada di langkah Bentuk (docs/121)
 await page.waitForSelector($("intro-live-board"));
 await noOverflow("papan di ponsel");
 await shot("hp-papan");

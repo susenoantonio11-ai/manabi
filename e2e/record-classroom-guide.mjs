@@ -1,4 +1,4 @@
-// Merekam ulang Video Panduan Smart Classroom (docs/69) dari aplikasi yang berjalan, tanpa suara, dengan teks penjelasan.
+// Merekam ulang Video Panduan Smart Classroom (docs/121) dari aplikasi yang berjalan, tanpa suara, dengan teks penjelasan.
 // Jalankan pada server lokal berisi akun demo berperan learner (backend STUDENT_PORTAL_GATE=false), butuh ffmpeg:
 //   node e2e/record-classroom-guide.mjs   -> frontend/public/classroom/guide.mp4 + guide-poster.webp
 // Setelah itu perbarui SMART_CLASSROOM_GUIDE.seconds di frontend/src/lib/brand-assets.ts sesuai durasi yang dicetak.
@@ -33,7 +33,7 @@ const ctx = await browser.newContext({ viewport: size, storageState, recordVideo
 const page = await ctx.newPage();
 const t0 = Date.now();
 await page.goto(CLASS);
-await page.waitForSelector("[data-testid=dash-progress-pct]");
+await page.waitForSelector("[data-testid=dash-strip]");
 await page.waitForTimeout(800);
 const start = (Date.now() - t0) / 1000;
 
@@ -64,23 +64,25 @@ const step = async (sel, text, { click = false, ms } = {}) => {
   if (click) { await page.click(sel); await page.waitForTimeout(900); }
 };
 
-await say("Ini halaman utama Smart Classroom. Semua ringkasan belajarmu ada di sini.");
-await step("[data-testid=dash-strip]", "Lihat level, modul, pertemuan, dan estimasi waktu belajarmu.");
-await step("[data-testid=dash-history]", "Riwayat Belajar mencatat pertemuan yang sudah kamu kerjakan.");
-await step("[data-testid=dash-schedule]", "Jadwal Belajar diambil dari Study Planner milikmu.");
+await say("Ini halaman depan Smart Classroom. Pelajaran berikutnya sudah tertulis di papan.");
+await step("[data-testid=dash-time]", "Pilih waktu belajarmu: 10, 25, atau 45 menit.");
+await step("[data-testid=dash-notes]", "Setiap pelajaran yang selesai menjadi satu halaman di buku catatanmu.");
 await step("[data-testid=virtual-class-enter]", "Tekan Masuk Smart Classroom untuk mulai belajar.", { click: true });
 await page.waitForSelector("[data-testid=virtual-classroom]");
-await page.locator("[data-testid=virtual-classroom]").evaluate((n) => window.scrollTo({ top: n.getBoundingClientRect().top + scrollY - 100, behavior: "smooth" }));
+await page.locator("[data-testid=virtual-classroom]").evaluate((n) => window.scrollTo({ top: n.getBoundingClientRect().top + scrollY - 80, behavior: "smooth" }));
 await page.waitForTimeout(700);
-await say("Smartboard menampilkan materi pertemuan yang sedang dibuka.");
-await step("[data-testid=virtual-team-input]", "Tulis pertanyaanmu untuk マナビ先生 di sini.");
+await step("[data-testid=class-roadmap]", "Roadmap kelas ada di kiri papan. Pilih pertemuan lain dari sini.");
+await step("[data-testid=board-step-form]", "Pelajarannya lima langkah, dari tujuan sampai rangkuman.", { click: true });
+await say("Papan interaktif menampilkan materi pertemuan yang sedang dibuka.", 3000);
+await step("[data-testid=class-tool-dictionary]", "Ada kata yang belum tahu? Buka Kamus, cari artinya, dan dengarkan bunyinya.", { click: true });
+await say("Kata yang ada di papan tinggal ditekan.", 2600);
+await page.click("[data-testid=class-tool-dictionary]");
+await step("[data-testid=class-tool-chat]", "Tekan Chat untuk bertanya kepada マナビ先生.");
 await step("[data-testid=virtual-tab-practice]", "Buka tab Latihan untuk menguji pemahamanmu.", { click: true });
-await say("Kerjakan latihannya, lalu nilainya masuk ke Riwayat Belajar.", 3000);
+await say("Kerjakan latihannya, lalu nilainya masuk ke Riwayat Belajar.", 2800);
 await step("[data-testid=virtual-class-exit]", "Selesai? Tekan Keluar Smart Classroom untuk kembali.", { click: true });
 await page.waitForSelector("[data-testid=class-dashboard]");
-await step("[data-testid=dash-open-class]", "Buka Roadmap Kelas untuk memilih pertemuan lain.", { click: true });
-await page.waitForSelector("[data-testid=class-roadmap]");
-await say("Selamat belajar bersama MANABI!", 2800);
+await say("Selamat belajar bersama MANABI!", 2600);
 const end = (Date.now() - t0) / 1000;
 const video = page.video();
 await ctx.close();
