@@ -3,6 +3,7 @@
 /** Bagian bawah halaman, sama di beranda dan halaman yang mengikuti identitas beranda (docs/107, docs/109). Tautan tanpa alamat = halamannya belum ada, ditulis "Segera". */
 import Link from "next/link";
 import { ManabiLogo } from "@/components/brand/manabi-logo";
+import { MANABI_SENSEI } from "@/lib/brand-assets";
 import { AUTH_LOCALE_LABELS, AUTH_LOCALES, useI18n, type AuthLocale } from "@/lib/i18n/auth-i18n";
 import { PROGRAM_HREF, type ProgramSlug } from "@/lib/programs";
 import { HOME_TEXT } from "./home-text";
@@ -29,7 +30,7 @@ export function HomeFooter() {
           <ManabiLogo size="sm" tagline testId="lp-footer-logo" />
           <p>
             {/* eslint-disable-next-line @next/next/no-img-element -- foto kecil dari /public */}
-            <img src="/home/sensei.webp" alt="" width={320} height={320} loading="lazy" />
+            <img src={MANABI_SENSEI.icon} alt="" width={MANABI_SENSEI.iconSize} height={MANABI_SENSEI.iconSize} loading="lazy" />
             <span>
               {F.ask}
               <Link href="/tutor">{F.askLink}</Link>

@@ -104,7 +104,7 @@ for (const path of PAGES) {
     ok(label.includes(`Bunpou ${Math.round((part.correct / part.total) * 100)}%`) && label.includes("Choukai belum diuji"), `${path}: analitik sama dengan API (${label})`);
     ok((await at(p, "er-panel").locator("svg").nth(1).locator('circle[fill="#c71925"]:not([fill-opacity])').count()) === missed, `${path}: ${missed} titik salah sama dengan API`);
     const links = await at(p, "er-panel").locator("a").evaluateAll((e) => e.map((x) => x.getAttribute("href")));
-    ok(links[0] === `/mock-exam/session/${s.id}` && links.length === 4 && links[3] === "/exam/jlpt?level=1", `${path}: pembahasan dan tiga langkah terbuka (${links.join(" ")})`);
+    ok(links[0] === `/mock-exam/session/${s.id}` && links.length === 4 && links[3] === "/exam?type=jlpt&level=1#pilih", `${path}: pembahasan dan tiga langkah terbuka (${links.join(" ")})`);
   }
   const m = {};
   for (const w of [1728, 1440, 1280, 1024, 768, 390]) {

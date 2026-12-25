@@ -1,5 +1,4 @@
 import {
-  Bot,
   BookA,
   BookOpen,
   BookOpenText,
@@ -16,6 +15,7 @@ import {
   Layers,
   LibraryBig,
   ListChecks,
+  MessageCircleQuestion,
   MessagesSquare,
   Network,
   ScrollText,
@@ -109,7 +109,7 @@ export const NAV: NavNode[] = [
     children: [
       { id: "tsunaguSensei", icon: MessagesSquare, soon: true },
       { id: "tsunaguStudents", icon: UsersRound, soon: true },
-      { id: "manabiSensei", href: "/tutor", icon: Bot, badge: "AI" },
+      { id: "manabiSensei", href: "/tutor", icon: MessageCircleQuestion, badge: "AI" },
     ],
   },
 ];

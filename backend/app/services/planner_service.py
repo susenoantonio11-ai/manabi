@@ -218,7 +218,7 @@ def _href(item: StudyPlanItem) -> str:
     if item.kind == PlanItemKind.REVIEW:
         return f"/practice/start?mode=review&count={item.target_count or 10}"
     if item.kind == PlanItemKind.MOCK_EXAM:
-        return "/exam?tab=mock"
+        return "/exam?type=jlpt"
     return f"/practice/start?mode=learning&category={item.kind.value}&count={min(item.target_count or 10, 100)}"
 
 

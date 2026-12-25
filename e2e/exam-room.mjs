@@ -1,5 +1,5 @@
-// E2E Smart Exam Room (docs/72): dashboard, Quick Exam, empat jenis ujian, hasil, tamu, redirect halaman lama, container.
-// Butuh akun admin lokal dan AI_PROVIDER=mock. BASE_URL, E2E_EMAIL, E2E_PASSWORD, OUT opsional.
+// E2E Smart Exam Room (docs/120): kartu ujian, jatah detik, kelas, Studio Choukai, lembar jawaban dan jalan pulangnya, tujuan,
+// alamat lama, tamu, tiga bahasa, dan lebar layar. Butuh akun admin lokal. BASE_URL, E2E_EMAIL, E2E_PASSWORD, OUT opsional.
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";
 const require = createRequire(import.meta.url);
@@ -12,113 +12,167 @@ let failed = 0;
 const ok = (c, m) => { console.log(`${c ? "✓" : "✗"} ${m}`); if (!c) failed++; };
 const errors = [];
 const browser = await chromium.launch();
-const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "id-ID" });
-await ctx.addInitScript(() => localStorage.setItem("manabi.locale", "id"));
-const page = await ctx.newPage();
-page.on("pageerror", (e) => errors.push(String(e)));
-const shot = async (n) => OUT && page.screenshot({ path: `${OUT}/${n}.png`, fullPage: true });
+const context = async (locale, more = {}) => {
+  const c = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "id-ID", ...more });
+  c.setDefaultTimeout(20000);
+  await c.addInitScript((l) => { try { localStorage.setItem("manabi.locale", l); } catch { /* about:blank */ } }, locale);
+  c.on("page", (p) => p.on("pageerror", (e) => errors.push(`${p.url()} ${e}`)));
+  return c;
+};
+const open = async (c, path) => { const p = await c.newPage(); await p.goto(`${B}${path}`); await p.getByTestId("exam-room").waitFor(); return p; };
+const text = (p, id) => p.getByTestId(id).innerText();
+const has = (p, id, re) => p.waitForFunction(([i, r]) => new RegExp(r).test(document.querySelector(`[data-testid="${i}"]`)?.textContent ?? ""), [id, re]).then(() => true, () => false);
+
+// Tamu: semua contoh bisa dicoba, memulai ujian mengarah ke login
+const guest = await context("id");
+const g = await open(guest, "/exam");
+ok((await g.getByTestId("exam-sheet").getAttribute("data-sample")) === "true" && (await g.getByTestId("sheet-sample").isVisible()), "tamu: lembar jawaban ditandai contoh");
+const papers = {};
+for (const l of [5, 4, 3, 2, 1]) {
+  await g.getByTestId(`sheet-level-${l}`).click();
+  papers[l] = (await g.locator("[data-testid^=sheet-paper-] b").allInnerTexts()).map((x) => Number(x.split("/").pop().match(/\d+/)[0]));
+}
+ok(JSON.stringify(papers) === JSON.stringify({ 5: [21, 22, 24], 4: [28, 29, 28], 3: [35, 38, 28], 2: [71, 30], 1: [66, 30] }) || Object.values(papers).map((x) => x.reduce((a, b) => a + b)).join() === "96,101,101,85,67", `jumlah soal per kertas ${JSON.stringify(papers)}`);
+await g.getByTestId("sheet-level-3").click();
+// Angka 1 sampai 4 ditulis langsung di atas titik kertas
+const cover = await g.evaluate(() => [...document.querySelectorAll(".ec-sheet-body, .ec-block, .ec-no")].filter((e) => getComputedStyle(e).backgroundColor !== "rgba(0, 0, 0, 0)" && !e.matches("button")).length);
+ok(cover === 0, "titik kertas tidak ditimpa kertas polos");
+ok(!(await g.locator(".ec-block h4").evaluateAll((h) => h.some((x) => /[A-Za-z]{3}/.test(x.textContent)))), "nama 問題 hanya bahasa Jepang");
+const before = await text(g, "sheet-home");
+await g.locator("[data-testid=sheet-miss]:not(.is-back)").first().click();
+await g.getByTestId("path-retry").click();
+await g.getByTestId("path-wrong").click();
+ok(await g.getByTestId("path-right").isVisible(), "jawaban salah: bisa dicoba lagi");
+const back = await g.locator(".ec-no.is-back").count();
+await g.getByTestId("path-right").click();
+await g.waitForFunction((n) => document.querySelectorAll(".ec-no.is-back").length === n + 1, back);
+ok((await text(g, "sheet-home")) !== before, `nomor menjadi hijau dan hitungan naik (${await text(g, "sheet-home")})`);
+for (const c of ["kanji", "grammar", "reading"]) {
+  await g.getByTestId(`class-${c}`).click();
+  await g.getByTestId("class-option-1").click();
+  ok((await text(g, "class-feedback")).trim().length > 10, `contoh kelas ${c} memberi pembahasan`);
+}
+const pace = await text(g, "time-pace");
+await g.getByTestId("time-5-0").click();
+ok((await text(g, "time-pace")) !== pace && /\d/.test(await text(g, "time-pace")), "jatah detik mengikuti level dan bagian");
+await g.getByTestId("studio-play").click();
+ok(await g.waitForFunction(() => document.querySelector("[data-testid=studio-play]").dataset.playing === "true").then(() => true, () => false), "Studio Choukai memutar suara");
+await g.getByTestId("studio-option-1").click();
+ok(/\S/.test(await text(g, "studio-feedback")), "Studio Choukai memberi pembahasan");
+await g.getByTestId("setup-start").click();
+await g.waitForURL(/\/login/);
+ok(true, "tamu yang memulai ujian diarahkan ke login");
+
+// Siswa
+const mine = await context("id");
 const api = async (m, p, data) => {
-  const r = await page.request[m](`${B}/api/v1${p}`, data ? { data } : undefined);
+  const r = await mine.request[m](`${B}/api/v1${p}`, data ? { data } : undefined);
   if (!r.ok()) throw new Error(`${m} ${p}: ${r.status()} ${await r.text()}`);
   return r.json();
 };
-
-// Tamu boleh melihat halaman, mulai ujian mengarah ke login
-await page.goto(`${B}/exam`);
-await page.getByTestId("exam-hero").waitFor();
-ok(new URL(page.url()).pathname === "/exam", "tamu bisa membuka /exam");
-ok((await page.getByTestId("exam-hero").locator("img").evaluate((i) => i.decode().then(() => i.naturalWidth))) > 0, "gambar kartu termuat");
-await page.getByTestId("quick-start").click();
-await page.waitForURL(/\/login/);
-ok(true, "tamu yang memulai ujian diarahkan ke login");
-
 await api("post", "/auth/login", { email: process.env.E2E_EMAIL || "demo@example.com", password: process.env.E2E_PASSWORD || "DemoPass123!" });
-
-// Soal N2 berkunci agar simulasi bisa dimulai
 const folder = await api("post", "/media/folders", { name: `N2 E2E ${Date.now()}`, jlpt_level: 2 });
 for (const category of ["kanji", "vocabulary", "grammar", "reading"])
-  for (let i = 0; i < 3; i++)
-    await api("post", "/questions", { category, stem_ja: `問題${category}${i}（　　）です。`, options: [1, 2, 3, 4].map((j) => ({ text_ja: `選択${i}-${j}` })), correct_position: 1, difficulty: 3, folder_id: folder.id });
+  await Promise.all([0, 1, 2].map((i) => api("post", "/questions", { category, stem_ja: `問題${category}${i}（　　）です。`, options: [1, 2, 3, 4].map((j) => ({ text_ja: `選択${i}-${j}` })), correct_position: 1, difficulty: 3, folder_id: folder.id })));
 
-// Halaman lama sudah tidak ada
-for (const [from, level] of [["/mock-exam", null], ["/mock-exam?level=2", "2"]]) {
-  await page.goto(`${B}${from}`);
-  const u = new URL(page.url());
-  ok(u.pathname === "/exam/jlpt" && u.searchParams.get("level") === level, `${from} dialihkan ke ${u.pathname}${u.search}`);
-}
-
-// Tata letak: bagian kanan sejajar, isi tidak sampai tepi, tanpa teks merah
-await page.goto(`${B}/exam`);
-await page.getByTestId("exam-progress").waitFor();
-await page.waitForTimeout(1000);
-const box = (id) => page.getByTestId(id).boundingBox();
-const [hero, quick, prog, main] = [await box("exam-hero"), await box("quick-exam"), await box("exam-progress"), await box("exam-room")];
-ok(Math.abs(hero.y - quick.y) < 1 && Math.abs(quick.y - prog.y) < 1, "kartu atas mulai pada garis yang sama");
-ok(Math.abs(hero.height - quick.height) < 2, `tinggi kartu gambar = Quick Exam (${Math.round(hero.height)}/${Math.round(quick.height)})`);
-ok(main.x >= 24 && Math.abs(prog.x + prog.width - (main.x + main.width)) < 1, "kiri dan kanan berjarak dari tepi layar");
-const red = await page.evaluate(() => [...document.querySelectorAll("[data-testid=exam-room] *")].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())).filter((e) => { const [r, g, b] = getComputedStyle(e).color.match(/\d+/g).map(Number); return r > 150 && g < 90 && b < 90; }).map((e) => e.textContent));
-ok(!red.length, `tanpa teks merah ${red.join(" | ")}`);
-await shot("dashboard-1440");
-
-// Quick Exam: simulasi JLPT N2 sampai hasil
-await page.selectOption("#quick-type", "jlpt");
-await page.selectOption("#quick-level", "2");
-await page.waitForFunction(() => !document.querySelector("[data-testid=quick-start]")?.disabled);
-await page.getByTestId("quick-start").click();
-await page.waitForURL(/\/mock-exam\/session\//);
-await page.getByTestId("section-timer").waitFor();
-ok(true, "Quick Exam membuka ruang ujian dengan timer");
-const sid = new URL(page.url()).pathname.split("/").pop();
-await page.goto(`${B}/exam`);
-await page.waitForFunction(() => Number(document.querySelector("[data-testid=progress-in_progress]")?.textContent.match(/\d+/)?.[0]) >= 1).catch(() => {});
-ok(/[1-9]/.test(await page.getByTestId("exam-progress").innerText()), "ujian berjalan terhitung di Exam Progress");
-await page.goto(`${B}/mock-exam/session/${sid}`);
-await page.getByRole("button", { name: /Selesaikan ujian/ }).first().click();
-await page.getByRole("dialog").getByRole("button", { name: /Selesaikan ujian/ }).click();
-await page.getByTestId("verdict").waitFor();
-await page.goto(`${B}/exam`);
-await page.getByTestId("last-result").getByText("N2").first().waitFor();
-ok(true, "Last Result menampilkan simulasi N2 yang baru selesai");
-await shot("dashboard-selesai-1440");
-
-// Class Exam: kunci tersembunyi sampai dikumpulkan
+const page = await open(mine, "/mock-exam?level=2");
+ok(new URL(page.url()).pathname === "/exam" && new URL(page.url()).searchParams.get("type") === "jlpt" && (await page.getByTestId("pick-level-2").getAttribute("aria-pressed")) === "true", `alamat Mock Exam lama membuka kartu N2 (${page.url()})`);
 await page.goto(`${B}/exam?tab=mock&type=class&category=grammar&level=2`);
-await page.waitForFunction(() => !document.querySelector("[data-testid=setup-start]")?.disabled);
+ok((await page.getByTestId("pick-act-class").getAttribute("aria-pressed")) === "true" && (await page.getByTestId("pick-class-grammar").getAttribute("aria-pressed")) === "true", "tautan ujian kelas mengisi kartu");
+await page.goto(`${B}/exam?type=jft`);
+ok(await has(page, "ticket-name", "JFT"), "kartu JFT");
+await page.waitForLoadState("networkidle");
+ok(/\S/.test(await text(page, "setup-note")), `JFT: siap atau keadaan kosong yang jujur (${await text(page, "setup-note")})`);
+
+// Simulasi N2 dari kartu sampai lembar jawaban
+await page.goto(`${B}/exam?type=jlpt&level=2`);
+await page.locator("button[data-testid=setup-start]:not([disabled])").waitFor();
+ok(!/\b0 menit/.test(await text(page, "exam-ticket")), `kartu ujian: ${await text(page, "setup-minutes")}, ${await text(page, "setup-got")}`);
+const minutes = parseInt(await text(page, "setup-minutes"));
 await page.getByTestId("setup-start").click();
+await page.waitForURL(/\/mock-exam\/session\//);
+const sid = new URL(page.url()).pathname.split("/").pop();
+await page.getByTestId("section-timer").waitFor();
+await page.goto(`${B}/exam`);
+await page.getByTestId("exam-open").waitFor();
+ok(true, "ujian yang belum selesai bisa dilanjutkan");
+let s = await api("get", `/practice/sessions/${sid}`);
+ok(minutes === s.timer.sections.reduce((a, x) => a + x.limit_s, 0) / 60, `waktu di kartu sama dengan ruang ujian (${minutes} menit)`);
+for (;;) {
+  const i = s.timer?.current ?? 0;
+  const now = s.items.filter((x) => !s.timer || s.timer.sections[i].categories.includes(x.category));
+  await Promise.all(now.slice(1).map((q) => api("post", `/practice/sessions/${sid}/answers`, { question_id: q.question_id, option_id: q.options[1].id })));
+  if (!s.timer || i >= s.timer.sections.length - 1) break;
+  s = await api("post", `/practice/sessions/${sid}/next-section`, {});
+}
+s = await api("post", `/practice/sessions/${sid}/submit`, {});
+const missed = s.items.filter((i) => !i.answer?.is_correct);
+await page.goto(`${B}/exam`);
+await page.getByTestId("sheet-level-2").click();
+ok(await has(page, "sheet-score", `${s.items.length - missed.length}.*${s.items.length}`), `lembar jawaban sama dengan API (${(await text(page, "sheet-score")).split("\n")[0]})`);
+ok((await page.getByTestId("exam-sheet").getAttribute("data-sample")) === "false" && !(await page.getByTestId("sheet-sample").count()), "lembar siswa tidak ditandai contoh");
+if (OUT) await page.screenshot({ path: `${OUT}/hasil-nyata-1440.png`, fullPage: true });
+
+// Jalan pulang: kuis ulang satu soal, dijawab benar, nomornya hijau
+await page.getByTestId("path-retry").click();
+await page.waitForURL(/\/practice\/session\//);
+const rid = new URL(page.url()).pathname.split("/").pop();
+let r = await api("get", `/practice/sessions/${rid}`);
+ok(r.items.length === 1 && missed.some((m) => m.question_id === r.items[0].question_id), "kuis ulang berisi tepat soal yang salah");
+const right = s.items.find((i) => i.question_id === r.items[0].question_id).answer.correct_option_id;
+await api("post", `/practice/sessions/${rid}/answers`, { question_id: r.items[0].question_id, option_id: right });
+await page.goto(`${B}/exam`);
+await page.getByTestId("sheet-level-2").click();
+await page.locator(".ec-no.is-back").first().waitFor();
+ok((await page.locator(".ec-no.is-back").count()) === 1, "nomor yang sudah benar menjadi hijau");
+ok(await has(page, "sheet-home", `1.*${missed.length}`), `hitungan jalan pulang: ${await text(page, "sheet-home")}`);
+await page.getByTestId("sheet-retry-all").click();
+await page.waitForURL(/\/practice\/session\//);
+r = await api("get", `/practice/sessions/${new URL(page.url()).pathname.split("/").pop()}`);
+ok(r.items.length === missed.length - 1, "ulangi semua: hanya nomor yang belum pulang");
+
+// Ujian kelas tidak membocorkan kunci, kuis dimulai
+await page.goto(`${B}/exam?type=class&category=grammar&level=2`);
+await page.locator("button[data-testid=setup-start]:not([disabled])").click();
 await page.waitForURL(/\/practice\/session\//);
 await page.locator("ol li button").first().click();
 await page.waitForTimeout(600);
-ok(!(await page.locator("[aria-label='Benar'], [aria-label='Salah']").count()), "Class Exam tidak membocorkan kunci");
-
-// Quiz dan latihan cepat
-await page.goto(`${B}/exam?tab=mock&type=quiz`);
-for (const m of ["review", "random", "bookmark"]) ok(await page.getByTestId(`exam-quick-${m}`).isVisible().catch(() => false) || (await page.getByTestId(`exam-quick-${m}`).waitFor().then(() => true)), `Quiz: tautan ${m}`);
-await page.waitForFunction(() => !document.querySelector("[data-testid=setup-start]")?.disabled);
-await page.getByTestId("setup-start").click();
+ok(!(await page.locator("[aria-label='Benar'], [aria-label='Salah']").count()), "Ujian kelas tidak membocorkan kunci");
+await page.goto(`${B}/exam?type=quiz&level=2`);
+for (const m of ["review", "random", "bookmark"]) ok(await page.getByTestId(`exam-quick-${m}`).waitFor().then(() => true), `Kuis: tautan ${m}`);
+await page.locator("button[data-testid=setup-start]:not([disabled])").click();
 await page.waitForURL(/\/practice\/session\//);
-ok(true, "Quiz dimulai");
-
-// JFT: jalan bila ada materi JFT, kalau tidak ada pesan jujur
-await page.goto(`${B}/exam?tab=mock&type=jft`);
-await page.getByTestId("jft-empty").or(page.locator("[data-testid=setup-start]:not([disabled])")).first().waitFor();
-ok(true, "Simulasi JFT: siap atau keadaan kosong yang jujur");
-
+ok(true, "Kuis dimulai");
 await page.goto(`${B}/exam?tab=results`);
 await page.getByTestId("result-row").first().waitFor();
-await shot("results-1440");
-await page.goto(`${B}/exam?tab=list`);
-await page.getByTestId("exam-row-n2").waitFor();
 
-for (const w of [1728, 1280, 1024, 768, 390])
-  for (const q of ["", "?tab=list", "?tab=mock", "?tab=results", "?tab=settings"]) {
-    await page.setViewportSize({ width: w, height: 900 });
-    await page.goto(`${B}/exam${q}`);
-    await page.locator(".exr-card").first().waitFor();
-    await page.waitForTimeout(300);
-    const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-    ok(over <= 0, `${w}px ${q || "dashboard"} tanpa geser samping`);
-    if (!q || w === 390) await page.waitForTimeout(700), await shot(`${q.slice(5) || "dashboard"}-${w}`);
+// Tujuan mengisi Study Planner
+await page.goto(`${B}/exam`);
+await page.getByTestId("goal-date").fill("2027-07-04");
+ok(/\d/.test(await text(page, "goal-left")) && (await page.getByTestId("goal-save").getAttribute("href")).includes("2027-07-04"), `tujuan: ${await text(page, "goal-left")}`);
+await page.close();
+
+// Tampilan: tanpa robot, tanpa teks merah, tanpa geser samping
+const measure = (p) => p.evaluate(() => ({
+  over: document.documentElement.scrollWidth - innerWidth,
+  robot: [...document.images].filter((i) => /robot|holding-book|take-simulation/.test(i.src)).length,
+  red: [...document.querySelectorAll("[data-testid=exam-room] *")].filter((e) => !e.closest("svg") && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())).filter((e) => { const [r, g, b] = getComputedStyle(e).color.match(/\d+/g).map(Number); return r > 150 && g < 90 && b < 90; }).map((e) => e.textContent.slice(0, 20)),
+}));
+const state = await mine.storageState();
+await Promise.all(["id", "en", "ja"].map(async (l) => {
+  const c = await context(l, { storageState: state });
+  for (const q of l === "id" ? ["", "?tab=results", "?tab=settings"] : [""]) {
+    const p = await open(c, `/exam${q}`);
+    for (const w of [1728, 1440, 1280, 1024, 768, 390]) {
+      await p.setViewportSize({ width: w, height: 900 });
+      await p.waitForTimeout(200);
+      const m = await measure(p);
+      ok(m.over <= 0 && !m.robot && !m.red.length, `${l} /exam${q} ${w}px ${JSON.stringify(m)}`);
+      if (OUT && [1440, 390].includes(w)) await p.screenshot({ path: `${OUT}/${l}-${q.slice(5) || "utama"}-${w}.png`, fullPage: true });
+    }
+    await p.close();
   }
+}));
 ok(!errors.length, `tanpa error halaman ${errors.join(" | ")}`);
 await browser.close();
 console.log(failed ? `${failed} GAGAL` : "SEMUA OK");

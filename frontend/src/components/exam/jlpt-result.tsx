@@ -2,14 +2,14 @@
 
 /** Hasil Simulasi JLPT: estimasi skor per bagian, per kategori, rekomendasi, dan analisis AI. Selalu disebut hasil latihan MANABI. */
 import Link from "next/link";
-import { ArrowRight, Bot, ChartColumn, CircleCheck, CircleHelp, CircleX, Info, Loader2, RefreshCw, TriangleAlert } from "lucide-react";
+import { ArrowRight, ChartColumn, CircleCheck, CircleHelp, CircleX, Info, Lightbulb, Loader2, RefreshCw, TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { tNow, useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { CATEGORY_LABEL } from "@/lib/labels";
 import { sessionSchema, type AiAnalysis, type PracticeSession } from "@/lib/practice-schemas";
 import type { Category } from "@/lib/schemas";
-import { CardTitle } from "./exam-dashboard";
+import { CardTitle } from "./exam-controls";
 
 const k = (s: string) => s as I18nKey;
 const VERDICT = {
@@ -167,7 +167,7 @@ function Analysis({ s, ai, onUpdate }: { s: PracticeSession; ai?: AiAnalysis; on
   }, [ai, wanted, run]);
   return (
     <section className="mcl-card exr-card" aria-labelledby="sim-ai" aria-live="polite" data-testid="ai-analysis">
-      <CardTitle id="sim-ai" icon={Bot}>
+      <CardTitle id="sim-ai" icon={Lightbulb}>
         {t("ses.analisis_ai_agent")}
       </CardTitle>
       {ai ? (

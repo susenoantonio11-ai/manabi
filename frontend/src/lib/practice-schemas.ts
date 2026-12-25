@@ -2,20 +2,6 @@ import { z } from "zod";
 import { answerOriginSchema } from "./question-schemas";
 import { categorySchema } from "./schemas";
 
-export const availabilitySchema = z.object({
-  total: z.number(),
-  by_category: z.record(z.string(), z.number()),
-  due: z.number(),
-  wrong: z.number(),
-  bookmarked: z.number(),
-  unverified_keys: z.number(),
-  by_level: z.record(z.string(), z.number()).default({}),
-  unleveled: z.number().default(0),
-  listening_without_key: z.number().default(0),
-  choukai_unpublished: z.number().default(0),
-});
-export type Availability = z.infer<typeof availabilitySchema>;
-
 export const practiceCountSchema = z.object({ matching: z.number() });
 
 const estimateSectionSchema = z.object({
@@ -190,6 +176,8 @@ export const sessionItemSchema = z.object({
   // Sumber materi soal (Learning Material / koleksi Question Bank) untuk Roadmap Kelas per sumber
   source_id: z.string().nullable().optional(),
   source_title: z.string().nullable().optional(),
+  // Jawaban salah yang sudah dijawab benar setelah sesi ini (docs/120)
+  recovered: z.boolean().default(false),
 });
 export type SessionItem = z.infer<typeof sessionItemSchema>;
 

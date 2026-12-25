@@ -6,8 +6,7 @@ import { useState } from "react";
 import { EXAM_TYPES, isFinished, scorePct, sessionHref, sessionScore, sessionType, type ExamType } from "@/lib/exam-room";
 import { INTL_LOCALE, useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { localizeTitle } from "@/lib/i18n/server-text";
-import { CardTitle, Verdict } from "./exam-dashboard";
-import { Choices } from "./exam-setup";
+import { CardTitle, Choices, Verdict } from "./exam-controls";
 import type { RoomData } from "./use-exam";
 
 export function ExamResults({ data }: { data: RoomData }) {

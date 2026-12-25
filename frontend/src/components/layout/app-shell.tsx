@@ -68,7 +68,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
 /** Halaman yang sudah mengikuti identitas beranda memakai bagian bawah yang sama (docs/109). */
 function PageFooter() {
   const pathname = usePathname();
-  return ["/course/jlpt", "/course/jft", "/kanji", "/grammar", "/vocabulary", "/practice/reading", "/practice/choukai", "/course/introduce-to-japanese"].includes(pathname) ? <HomeFooter /> : null;
+  return ["/course/jlpt", "/course/jft", "/kanji", "/grammar", "/vocabulary", "/practice/reading", "/practice/choukai", "/course/introduce-to-japanese", "/exam"].includes(pathname) ? <HomeFooter /> : null;
 }
 
 function Loading() {

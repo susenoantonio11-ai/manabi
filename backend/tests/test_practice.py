@@ -160,8 +160,8 @@ def test_mock_level_scope_sections_and_estimate(client, db):
     assert s["total_questions"] == 16 and s["config"]["level"] == 1
     assert {q.folder_id for q in db.scalars(select(Question).where(Question.id.in_(qids)))} == {uuid.UUID(n1)}
     assert s["timer"]["current"] == 0 and len(s["timer"]["sections"]) == 1  # 聴解 tidak ada soalnya
-    # waktu resmi 110 menit, diskalakan karena soal 16 dari target 70
-    assert s["timer"]["sections"][0]["limit_s"] == round(110 * 16 / 70) * 60
+    # waktu resmi 110 menit, diskalakan karena soal 16 dari target 66
+    assert s["timer"]["sections"][0]["limit_s"] == round(110 * 16 / 66) * 60
     items = s["items"]
     for it in items[:8]:
         client.post(f"{P}/sessions/{s['id']}/answers", json={"question_id": it["question_id"], "option_id": _opt(it, 1)})
@@ -323,6 +323,29 @@ def test_mock_blueprints_cover_every_level(client):
     assert r["version"]
     assert {b["level"]: [x["official_minutes"] for x in b["timed_sections"]] for b in r["levels"]} == {
         1: [110, 55], 2: [105, 50], 3: [30, 70, 40], 4: [25, 55, 35], 5: [20, 40, 30]}
+    # Jumlah soal per level mengikuti format JLPT (docs/120)
+    assert {b["level"]: sum(b["target"].values()) for b in r["levels"]} == {1: 96, 2: 101, 3: 101, 4: 85, 5: 67}
+
+
+def test_retry_exact_questions_marks_them_recovered(client):
+    """Kuis ulang hanya berisi soal yang diminta, dan lembar jawaban menandai soal yang kemudian dijawab benar."""
+    register(client)
+    _bank(client, _folder(client, "N2 ulang", 2), 3)
+    s = client.post(f"{P}/mock", json={"level": 2}).json()
+    for it in s["items"]:
+        client.post(f"{P}/sessions/{s['id']}/answers", json={"question_id": it["question_id"], "option_id": _opt(it, 2)})
+    done = client.post(f"{P}/sessions/{s['id']}/submit").json()
+    wrong = [i for i in done["items"] if not i["answer"]["is_correct"]]
+    assert wrong and not any(i["recovered"] for i in done["items"])
+    target = wrong[0]
+    ask = {"mode": "exam", "count": 5, "filters": {"question_ids": [target["question_id"]]}}
+    exam = client.post(f"{P}/sessions", json=ask).json()
+    assert [i["question_id"] for i in exam["items"]] == [target["question_id"]]
+    client.post(f"{P}/sessions/{exam['id']}/answers", json={"question_id": target["question_id"], "option_id": target["answer"]["correct_option_id"]})
+    sheet = lambda: {i["question_id"] for i in client.get(f"{P}/sessions/{s['id']}").json()["items"] if i["recovered"]}  # noqa: E731
+    assert sheet() == set()  # ujian ulang masih berjalan: hasilnya belum boleh terlihat
+    client.post(f"{P}/sessions/{exam['id']}/submit")
+    assert sheet() == {target["question_id"]}
 
 
 def test_mock_participants_counts_others_without_identity(client, db):

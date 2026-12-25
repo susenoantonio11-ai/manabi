@@ -10,7 +10,7 @@ import { api } from "@/lib/api";
 import { DEFAULT_SETTINGS, readExamSettings, saveExamSettings, sessionType, type ExamSettings, type ExamType, type Scale } from "@/lib/exam-room";
 import { tNow } from "@/lib/i18n/auth-i18n";
 import { plannerSchema, type Planner } from "@/lib/planner-schemas";
-import { availabilitySchema, mockAvailabilitySchema, mockBlueprintsSchema, practiceCountSchema, sessionBriefSchema, sessionSchema, type Availability, type MockAvailability, type MockBlueprint, type SessionBrief } from "@/lib/practice-schemas";
+import { mockAvailabilitySchema, mockBlueprintsSchema, practiceCountSchema, sessionBriefSchema, sessionSchema, type MockAvailability, type MockBlueprint, type PracticeSession, type SessionBrief } from "@/lib/practice-schemas";
 import { catalogSessionSchema, learningCatalogSchema } from "@/lib/question-bank-schemas";
 import { studentLoginHref } from "@/lib/student-login";
 
@@ -64,8 +64,9 @@ export function useRoomData(access: boolean): RoomData {
   return { sessions, planner, reload: useCallback(() => setTick((n) => n + 1), []) };
 }
 
-export function useAvailability(enabled: boolean, unverified = false): Loaded<Availability> {
-  return useLoad(enabled ? `a${unverified}` : null, () => api(`/practice/availability?include_unverified_keys=${unverified}`, availabilitySchema));
+/** Satu sesi lengkap dengan jawaban dan kuncinya, untuk lembar jawaban. */
+export function useExamSession(id: string | null): Loaded<PracticeSession> {
+  return useLoad(id, () => api(`/practice/sessions/${id}`, sessionSchema));
 }
 
 export type MockScope = {
@@ -83,12 +84,6 @@ export function useMockAvailability(scope: MockScope | null): Loaded<MockAvailab
 /** Struktur dan waktu semua level, N1 sampai N5. */
 export function useMockBlueprints(enabled: boolean): Loaded<MockBlueprint[]> {
   return useLoad(enabled ? "bp" : null, () => api("/practice/mock/blueprints", mockBlueprintsSchema).then((r) => r.levels));
-}
-/** Kelima level sekaligus (Exam List). */
-export function useAllMockAvailability(enabled: boolean): Loaded<MockAvailability[]> {
-  return useLoad(enabled ? "all" : null, () =>
-    Promise.all([1, 2, 3, 4, 5].map((level) => api("/practice/mock/availability", mockAvailabilitySchema, { method: "POST", body: { level } }))),
-  );
 }
 
 export type JftPool = { level: number; ids: string[]; counts: Record<string, number>; total: number };
@@ -142,6 +137,8 @@ export function useExamSettings() {
 export type StartRequest =
   | { type: "jlpt"; body: MockScope & { categories: string[]; scale: Scale; custom_minutes?: number | null; ai_analysis: boolean; audio_replay?: "once" | "free" } }
   | { type: "jft"; pool: JftPool; categories: string[]; count: number; minutes: number; unverified: boolean }
+  /** Mengerjakan lagi soal yang salah, jawabannya langsung terlihat (docs/120). */
+  | { type: "retry"; ids: string[] }
   | { type: Exclude<ExamType, "jlpt" | "jft">; filters: QuestionFilters; count: number; minutes: number; recommend?: boolean };
 
 async function createSession(r: StartRequest): Promise<string> {
@@ -167,6 +164,13 @@ async function createSession(r: StartRequest): Promise<string> {
       },
     });
     return `/practice/session/${s.session_id}`;
+  }
+  if (r.type === "retry") {
+    const s = await api("/practice/sessions", sessionSchema, {
+      method: "POST",
+      body: { mode: "learning", count: r.ids.length, filters: { question_ids: r.ids, include_unverified_keys: true } },
+    });
+    return `/practice/session/${s.id}`;
   }
   const s = await api("/practice/sessions", sessionSchema, {
     method: "POST",

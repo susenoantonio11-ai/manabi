@@ -7,11 +7,11 @@ import {
   AlertTriangle,
   BookmarkCheck,
   BookmarkPlus,
-  Bot,
   Lightbulb,
   Loader2,
   RefreshCw,
   Sparkles,
+  MessageCircleQuestion,
 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -215,7 +215,7 @@ export function EnrichmentPanel({
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" asChild>
             <Link href={`/tutor?question=${q.id}`}>
-              <Bot /> {tx("ep.tanya_ai_tutor")}
+              <MessageCircleQuestion /> {tx("ep.tanya_ai_tutor")}
             </Link>
           </Button>
           <Button size="sm" onClick={() => void run()} disabled={busy}>

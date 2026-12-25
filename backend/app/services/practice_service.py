@@ -73,6 +73,8 @@ def _due(user: User, now: datetime):
 
 def _filtered(user: User, f: SessionFilters):
     stmt = select(Question.id).where(_gradable(user, f.include_unverified_keys))
+    if f.question_ids:
+        stmt = stmt.where(Question.id.in_(f.question_ids))
     if f.categories:
         stmt = stmt.where(Question.category.in_(f.categories))
     if f.grammar_id:
@@ -352,6 +354,16 @@ def list_sessions(db: Session, user: User, limit: int = 30) -> list[SessionBrief
     return out
 
 
+def _recovered(db: Session, s: ExamSession, qids: list[uuid.UUID]) -> set[uuid.UUID]:
+    """Soal yang dijawab benar sesudah sesi ini selesai. Ujian yang masih berjalan tidak dihitung supaya kuncinya tidak bocor."""
+    if s.submitted_at is None:
+        return set()
+    return set(db.scalars(select(UserAnswer.question_id).join(ExamSession, ExamSession.id == UserAnswer.exam_session_id).where(
+        UserAnswer.user_id == s.user_id, UserAnswer.question_id.in_(qids), UserAnswer.is_correct.is_(True),
+        UserAnswer.answered_at > s.submitted_at, ExamSession.id != s.id,
+        or_(ExamSession.status != ExamStatus.IN_PROGRESS, ExamSession.mode.in_(INSTANT)))))
+
+
 def session_out(db: Session, user: User, s: ExamSession) -> SessionOut:
     items = list(db.scalars(select(ExamSessionQuestion).where(ExamSessionQuestion.session_id == s.id)
                             .order_by(ExamSessionQuestion.position)))
@@ -372,6 +384,7 @@ def session_out(db: Session, user: User, s: ExamSession) -> SessionOut:
     from app.services.learning_catalog_service import question_sources
     sources = question_sources(db, list(qs.values()))
     closed = s.status != ExamStatus.IN_PROGRESS
+    recovered = _recovered(db, s, qids) if closed else set()
     out_items = []
     correct_so_far = 0
     for it in items:
@@ -405,6 +418,7 @@ def session_out(db: Session, user: User, s: ExamSession) -> SessionOut:
             if revealed and q.audio_asset_id and q.audio_start_ms is None else None,
             source_id=sources[q.id][0] if q.id in sources else None,
             source_title=sources[q.id][1] if q.id in sources else None,
+            recovered=q.id in recovered and not (a is not None and a.is_correct),
         ))
     from app.services import mock_exam_service as mock
     timer = mock.timer_out(s)

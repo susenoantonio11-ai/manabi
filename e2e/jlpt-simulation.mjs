@@ -42,9 +42,9 @@ for (const category of ["kanji", "vocabulary", "grammar", "reading", "listening"
     api("post", "/questions", { data: { category, stem_ja: `問題${category}${i}（　　）です。`, options: [1, 2, 3, 4].map((j) => ({ text_ja: `選択${i}-${j}` })), correct_position: 1, difficulty: 3, folder_id: folder.id, ...(category === "listening" ? { audio_asset_id: audio.id } : {}) } })));
 
 // Alur: Smart Exam Room -> persiapan
-await page.goto(`${B}/exam`);
-await id("exam-type-jlpt").click();
-await page.waitForURL(/\/exam\/jlpt$/);
+await page.goto(`${B}/exam?type=jlpt&level=1`);
+await id("exam-options").click();
+await page.waitForURL(/\/exam\/jlpt\?level=1$/);
 await id("sim-format").locator("tbody tr").nth(4).waitFor();
 ok((await id("sim-format").locator("tbody tr").count()) === 5, "tabel format berisi kelima level");
 for (const [level, sections, total] of [[1, 2, 165], [2, 2, 155], [3, 3, 140], [4, 3, 115], [5, 3, 90]]) {
@@ -53,8 +53,7 @@ for (const [level, sections, total] of [[1, 2, 165], [2, 2, 155], [3, 3, 140], [
   await s.getByText(new RegExp(`N${level}\\b`)).first().waitFor();
   ok((await s.locator("[data-testid^=structure-]").count()) === sections && (await s.innerText()).includes(`${total} menit`), `N${level}: ${sections} bagian, ${total} menit`);
 }
-await page.goto(`${B}/exam?tab=mock&type=jlpt&level=3`);
-ok(new URL(page.url()).pathname === "/exam/jlpt", "alamat lama dialihkan ke persiapan baru");
+await page.goto(`${B}/exam/jlpt?level=3`);
 ok((await id("setup-level-3").getAttribute("aria-pressed")) === "true", "level dari alamat terpilih");
 await id("setup-rules").click();
 ok((await id("rules-list").locator("li").count()) === 7, "aturan ujian terbuka");

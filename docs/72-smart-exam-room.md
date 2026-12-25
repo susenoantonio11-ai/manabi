@@ -1,5 +1,7 @@
 # 72. Smart Exam Room (Exam Simulation)
 
+> Halaman utama `/exam` diganti pada 2026-12-25, lihat docs/120. Catatan ini tetap berlaku untuk riwayat dan pengaturan ujian.
+
 Permintaan user 2026-12-22: halaman landing Exam Simulation baru sesuai mockup "Smart Exam Room Dashboard", kartu
 "Take a Simulation Exam" memakai gambar user, dan semua halaman Mock Exam Center dan Exam Class lama dihapus.
 Dokumen 21 dan 22 (tampilan lama) tidak berlaku lagi untuk halaman ini.
