@@ -1,0 +1,84 @@
+/* Smart Exam Room yang sama di beranda, /course/jlpt, dan /course/jft (docs/110). Lebar hanya dari container halamannya. */
+.er { color: #111; font-size: 17px; line-height: 1.6; }
+.er :is(a, button, input, video):focus-visible { outline: 3px solid #2563b8; outline-offset: 3px; }
+.er-head { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 64px; align-items: end; margin-bottom: 28px; }
+.er-head p { max-width: 34em; margin: 0; font-size: 18px; }
+.er .er-jam { display: block; margin-bottom: 8px; font: 700 22px/1.3 var(--font-serif-jp), serif; letter-spacing: 0; }
+.er-grid { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 28px 40px; align-items: start; }
+/* Kendali berada di dalam layar video */
+.er-screen { position: relative; overflow: hidden; border-radius: 10px; background: #111; }
+.er-screen video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; cursor: pointer; }
+.er-bar { position: absolute; right: 0; bottom: 0; left: 0; display: flex; align-items: center; gap: 16px; padding: 44px 20px 16px; background: linear-gradient(transparent, rgb(0 0 0 / 0.74)); color: #fff; pointer-events: none; transition: opacity 0.25s; }
+.er-bar > * { pointer-events: auto; }
+.er-screen.is-idle { cursor: none; }
+.er-screen.is-idle video { cursor: none; }
+.er-screen.is-idle .er-bar:not(:focus-within) { opacity: 0; }
+.er-screen:fullscreen { display: grid; align-items: center; border-radius: 0; }
+.er-screen:fullscreen video { max-height: 100vh; }
+.er-play { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: #c71925; cursor: pointer; }
+.er-play svg { width: 24px; height: 24px; fill: #fff; }
+.er-bar input { --at: 0%; flex: 1; min-width: 0; height: 32px; margin: 0; background: linear-gradient(to right, #e0303c var(--at), rgb(255 255 255 / 0.45) var(--at)) center / 100% 5px no-repeat; cursor: pointer; -webkit-appearance: none; appearance: none; }
+.er-bar input::-webkit-slider-thumb { width: 15px; height: 15px; border: 0; border-radius: 50%; background: #e0303c; -webkit-appearance: none; }
+.er-bar input::-moz-range-thumb { width: 15px; height: 15px; border: 0; border-radius: 50%; background: #e0303c; }
+.er-bar :focus-visible { outline-color: #fff; }
+.er-clock { flex: none; font-size: 15px; font-variant-numeric: tabular-nums; }
+.er-tool { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: 0 -6px; color: #fff; cursor: pointer; }
+.er-tool svg { width: 24px; height: 24px; }
+.er-note { margin: 14px 0 0; font-size: 14px; line-height: 1.5; }
+.er-enter { margin-top: 30px; }
+
+.er-panel { border-top: 4px solid #111; }
+.er-panel[aria-busy="true"] > * { visibility: hidden; }
+.er-panel section { min-width: 0; padding: 5px 0 7px; border-bottom: 1px solid #111; }
+.er-panel section:last-child { padding-bottom: 0; border-bottom: 0; }
+.er-panel h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0; font-size: 18px; font-weight: 700; line-height: 1.35; }
+.er-panel h3 > :is(span, a) { flex: none; font-size: 13px; font-weight: 500; }
+.er-panel :is(h3, .er-text) a { text-decoration: underline; text-underline-offset: 3px; }
+.er-panel svg { display: block; width: 100%; height: auto; overflow: visible; }
+.er-panel svg text { fill: #111; font-family: var(--font-sans-latin), var(--font-sans-jp), sans-serif; }
+.er-panel svg .er-serif, .er-panel svg .er-serif tspan { font-family: var(--font-serif-jp), serif; font-weight: 700; }
+.er .er-radar { margin-top: -20px; }
+.er .er-lens { margin-top: 4px; }
+.er .er-exp { margin-top: -4px; }
+.er .er-sentence { display: -webkit-box; overflow: hidden; margin: 8px 0 0; padding: 4px 0; font: 700 20px/2 var(--font-serif-jp), serif; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.er-sentence mark { display: inline-block; margin: 0 4px; padding: 1px 10px 3px; border: 3px solid #c71925; border-radius: 50%; background: none; color: #111; font: inherit; line-height: 1.4; }
+.er-text { margin: 4px 0 0; font-size: 14px; line-height: 1.5; }
+.er-text.is-why { display: -webkit-box; overflow: hidden; margin-top: 8px; padding-top: 8px; border-top: 1px solid #d5dbe3; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+
+/* Tiga langkah dengan garis penghubung */
+.er-path { display: flex; margin: 7px 0 0; padding: 0; list-style: none; }
+.er-path li { position: relative; display: flex; align-items: center; min-width: 0; }
+.er-path li:not(:last-child) { flex: 1 1 auto; }
+.er-path li:not(:last-child)::after { content: ""; flex: 1; min-width: 8px; height: 2px; margin: 0 8px; background: #111; }
+.er-path li > * { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 13.5px; line-height: 1.35; white-space: nowrap; }
+.er-path b { display: block; font-size: 14.5px; }
+.er .er-path i { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border: 2px solid #111; border-radius: 50%; background: #fff; font: 700 19px/1 var(--font-serif-jp), serif; }
+.er .er-path li:first-child i { border-color: #c71925; background: #c71925; color: #fff; }
+.er-path a:hover b { text-decoration: underline; text-decoration-color: #c71925; text-underline-offset: 3px; }
+
+@media (max-width: 1180px) {
+  .er-grid { grid-template-columns: minmax(0, 1fr); }
+  .er-panel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; }
+  .er-panel section:nth-child(3) { border-bottom: 0; }
+}
+@media (max-width: 820px) {
+  .er-head, .er-panel { grid-template-columns: minmax(0, 1fr); }
+  .er-panel section:nth-child(3) { border-bottom: 1px solid #111; }
+  .er-grid { row-gap: 26px; }
+  .er-head p { font-size: 17px; }
+  .er-bar { gap: 10px; padding: 14px 8px 4px 10px; }
+  .er-play { width: 44px; height: 44px; }
+  .er-play svg { width: 20px; height: 20px; }
+  .er-clock { font-size: 13px; }
+  .er-tool { margin: 0 -8px 0 -4px; }
+  .er-tool svg { width: 21px; height: 21px; }
+  .er-note { margin-top: 10px; font-size: 12px; line-height: 1.45; }
+  .er-path { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 12px; }
+  .er-path li > * { flex-direction: column; align-items: flex-start; gap: 4px; white-space: normal; }
+  .er-path li { display: block; }
+  .er-path li:not(:last-child)::after { position: absolute; top: 18px; left: 46px; right: -4px; margin: 0; }
+  .er-enter { justify-content: center; width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .er-bar { transition: none; }
+}

@@ -1,4 +1,5 @@
-// E2E kelas JFT (docs/45): kartu JFT di /course membuka /course/jft, lima kartu fokus berurutan dengan gambar,
+// E2E JFT (docs/45, docs/110): kartu JFT di /course membuka /course/jft dengan tiga target, satu hari di Jepang, lima bekal,
+// hasil simulasi yang jujur, tujuan ke Study Planner, tiga bahasa, tata letak rata di enam lebar. Lalu
 // tiap kelas memakai ClassShell (Back, Roadmap hide/unhide, pindah pertemuan, 4 alat, Latihan), Kanji memuat
 // pemutar urutan goresan, Choukai menampilkan status audio belum tersedia, dan tidak ada teks merah.
 // Butuh akun admin (lolos gerbang Student Portal). SHOTS=folder untuk menyimpan screenshot.
@@ -13,7 +14,9 @@ const SHOTS = process.env.SHOTS || "";
 const ok = (c, m) => { if (!c) throw new Error(m); console.log("✓", m); };
 
 const browser = await chromium.launch();
-const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "id-ID" })).newPage();
+const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "id-ID" });
+await ctx.addInitScript(() => localStorage.getItem("manabi.locale") ?? localStorage.setItem("manabi.locale", "id"));
+const page = await ctx.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
 await page.goto(`${B}/login`);
@@ -25,12 +28,51 @@ await page.waitForURL((u) => u.pathname !== "/login");
 await page.goto(`${B}/course`);
 await page.click("[data-testid=course-open-jft]:visible");
 await page.waitForURL("**/course/jft");
-await page.waitForSelector("[data-testid=jft-course]:visible");
-const order = await page.locator("[data-testid^=jft-card-]").evaluateAll((els) => els.map((e) => e.dataset.testid.replace("jft-card-", "")));
-ok(order.join(",") === "grammar,vocabulary,reading,choukai,kanji", `urutan kartu ${order.join(",")}`);
-const imgs = await page.locator("[data-testid=jft-cards] img").evaluateAll((els) => els.every((i) => i.complete && i.naturalWidth > 0));
-ok(imgs, "gambar kartu termuat");
-if (SHOTS) await page.screenshot({ path: `${SHOTS}/jft-dashboard.png`, fullPage: true });
+await page.waitForSelector("[data-testid=jft-hub]:visible");
+const id = (x) => page.locator(`[data-testid=${x}]:visible`);
+ok((await page.locator("h1:visible").innerText()).replace(/\s+/g, " ") === "Persiapan & Simulasi Ujian JFT", "judul halaman");
+
+// Satu hari di Jepang: arti baru terlihat setelah ditekan, dan pelajarannya benar-benar ada
+for (let i = 0; i < 6; i++) {
+  await id(`jft-hour-${i}`).click();
+  ok(!(await id("jft-day-study").count()), `jam ${i + 1}: arti belum dibuka`);
+  await id("jft-reveal").click();
+  ok(/^\/course\/jft\/(vocabulary|grammar|reading)\?lesson=[vgr]\d$/.test(await id("jft-day-study").getAttribute("href")), `jam ${i + 1}: membuka pelajarannya`);
+}
+const mods = await id("jft-modules").locator("a").evaluateAll((e) => e.map((x) => x.getAttribute("href")));
+ok(mods.join() === "vocabulary,kanji,grammar,choukai,reading".split(",").map((x) => `/course/jft/${x}`).join(), "lima bekal membuka kelasnya");
+if (!(await (await page.request.get(`${B}/api/v1/practice/sessions?limit=100`)).json()).some((x) => x.source === "jft" && ["submitted", "expired"].includes(x.status))) {
+  await id("jft-no-result").getByText("Belum ada hasil simulasi").waitFor();
+  ok(!/\d+%/.test(await id("jft-result").innerText()), "tanpa simulasi: tidak ada angka karangan");
+}
+for (const key of ["words", "talk", "listening", "reading"]) {
+  await id(`jft-part-${key}`).click();
+  ok((await id("jft-steps").locator("a").count()) === 3, `${key}: tiga langkah belajar`);
+}
+await id("jft-goal-hotel").click();
+await id("jft-level-A1").click();
+ok((await id("jft-sentence").innerText()).includes("お部屋にご案内します") && (await id("jft-promise").innerText()).includes("A1") && (await id("jft-plan").getAttribute("href")).includes("level=5"), "tujuan dan target mengikuti pilihan");
+for (const w of [1728, 1440, 1280, 1024, 768, 390]) {
+  await page.setViewportSize({ width: w, height: 900 });
+  await page.waitForTimeout(200);
+  const r = await page.evaluate(() => {
+    const root = [...document.querySelectorAll(".jh")].find((e) => e.offsetParent), box = root.getBoundingClientRect(), wrap = document.querySelector(".lp-chrome .lp-wrap"), h = wrap.getBoundingClientRect(), pad = parseFloat(getComputedStyle(wrap).paddingLeft);
+    const cut = [...root.querySelectorAll("h1, h2, h3, p, a, dt, dd, b")].filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== "inline").map((e) => e.textContent.trim().slice(0, 30));
+    return { over: document.documentElement.scrollWidth - innerWidth, left: Math.round(box.left - h.left - pad), right: Math.round(h.right - pad - box.right), cut };
+  });
+  ok(r.over <= 0 && !r.left && !r.right && !r.cut.length, `tata letak ${w}px ${JSON.stringify(r)}`);
+  if (SHOTS && [1440, 390].includes(w)) await page.screenshot({ path: `${SHOTS}/jft-hub-${w}.png`, fullPage: true });
+}
+await page.setViewportSize({ width: 1440, height: 900 });
+for (const [l, h] of [["en", "Japanese for your first day"], ["ja", "JFT"]]) {
+  const c = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: "dark", storageState: await page.context().storageState() });
+  await c.addInitScript((x) => localStorage.setItem("manabi.locale", x), l);
+  const p = await c.newPage();
+  await p.goto(`${B}/course/jft`);
+  await p.locator("[data-testid=jft-hub]:visible").getByText(h).first().waitFor();
+  ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && getComputedStyle(document.querySelector(".jh")).backgroundColor === "rgb(255, 255, 255)"), `bahasa ${l}, tema gelap: tetap putih tanpa geser samping`);
+  await c.close();
+}
 
 const red = async () =>
   page.evaluate(() => {
@@ -44,7 +86,7 @@ const red = async () =>
   });
 ok((await red()).length === 0, "dashboard tanpa teks merah");
 
-await page.click("[data-testid=jft-open-grammar]:visible");
+await page.click("[data-testid=jft-mod-grammar]:visible");
 await page.waitForURL("**/course/jft/grammar");
 await page.click("[data-testid=dash-open-class]"); // dari dashboard kelas (docs/69) ke isi kelas
 await page.waitForSelector("[data-testid=class-shell]:visible");
@@ -93,14 +135,10 @@ if (SHOTS) await page.screenshot({ path: `${SHOTS}/jft-kanji.png`, fullPage: tru
 ok(true, "Kanji: data dan urutan goresan");
 
 await page.goto(`${B}/course/jft`);
-await page.waitForSelector("[data-testid=jft-activity]:visible li", { timeout: 10000 });
-ok(true, "aktivitas terakhir tercatat");
+await page.getByText("1 dari 8 pertemuan").waitFor();
+ok((await id("jft-start").getAttribute("href")).startsWith("/course/jft/"), "progres tercatat dan Lanjutkan membuka pelajaran terakhir");
 await page.click("[data-testid=class-back]:visible");
 await page.waitForURL(/\/course$/);
 ok(true, "Back kembali ke Course");
-const mobile = await (await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "id-ID", storageState: await page.context().storageState() })).newPage();
-await mobile.goto(`${B}/course/jft`);
-await mobile.waitForSelector("[data-testid=jft-course]:visible");
-if (SHOTS) await mobile.screenshot({ path: `${SHOTS}/jft-mobile.png`, fullPage: true });
 ok(errors.length === 0, `tanpa error halaman ${errors.join(" | ")}`);
 await browser.close();

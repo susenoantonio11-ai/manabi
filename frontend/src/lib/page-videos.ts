@@ -10,7 +10,7 @@ import { uploadToS3 } from "@/lib/s3-upload";
 import { VIDEO_MAX_MB } from "@/lib/upload-types";
 
 export const SLOTS = [
-  "home-classroom", "home-exam", "jlpt-demo", "class-guide", "guide-intro", "guide-jft", "guide-lesson", "guide-kanji-learn", "guide-kanji-practice",
+  "home-classroom", "home-exam", "jlpt-demo", "jft-demo", "class-guide", "guide-intro", "guide-jft", "guide-lesson", "guide-kanji-learn", "guide-kanji-practice",
   "guide-grammar-learn", "guide-grammar-practice", "guide-reading", "guide-choukai-learn", "guide-choukai-practice",
 ] as const;
 export type VideoSlot = (typeof SLOTS)[number];

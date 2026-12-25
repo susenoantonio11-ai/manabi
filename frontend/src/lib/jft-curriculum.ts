@@ -28,7 +28,6 @@ export type JftClassDef = {
   ja: string;
   /** kategori soal di katalog Learning Materials (Question Bank) */
   catalogCategory: "grammar" | "vocabulary" | "reading" | "listening" | "kanji";
-  image: string;
   desc: Text2;
   modules: JftModule[];
 };
@@ -428,7 +427,6 @@ export const JFT_CLASSES: JftClassDef[] = [
     name: "Grammar JFT",
     ja: "文法",
     catalogCategory: "grammar",
-    image: "/course/jft/grammar.webp",
     desc: t2("Pola tata bahasa, partikel, struktur kalimat, dan ekspresi sehari-hari.", "Grammar patterns, particles, sentence structure and everyday expressions."),
     modules: GRAMMAR,
   },
@@ -438,7 +436,6 @@ export const JFT_CLASSES: JftClassDef[] = [
     name: "Vocabulary JFT",
     ja: "語彙",
     catalogCategory: "vocabulary",
-    image: "/course/jft/vocabulary.webp",
     desc: t2("Kosakata bertema kehidupan, pekerjaan, fasilitas umum, dan komunikasi.", "Themed vocabulary for daily life, work, public facilities and communication."),
     modules: VOCABULARY,
   },
@@ -448,7 +445,6 @@ export const JFT_CLASSES: JftClassDef[] = [
     name: "Reading JFT",
     ja: "読解",
     catalogCategory: "reading",
-    image: "/course/jft/reading.webp",
     desc: t2("Membaca pengumuman, informasi, pesan, dan instruksi dalam bahasa Jepang.", "Reading notices, information, messages and instructions in Japanese."),
     modules: READING,
   },
@@ -458,7 +454,6 @@ export const JFT_CLASSES: JftClassDef[] = [
     name: "Choukai JFT",
     ja: "聴解",
     catalogCategory: "listening",
-    image: "/course/jft/choukai.webp",
     desc: t2("Mendengar percakapan, instruksi, dan pengumuman dalam situasi sehari-hari.", "Listening to conversations, instructions and announcements in daily situations."),
     modules: CHOUKAI,
   },
@@ -468,7 +463,6 @@ export const JFT_CLASSES: JftClassDef[] = [
     name: "Kanji JFT",
     ja: "漢字",
     catalogCategory: "kanji",
-    image: "/course/jft/kanji.webp",
     desc: t2("Kanji dasar yang sering ditemukan dalam kehidupan sehari-hari dan JFT.", "Basic kanji often seen in daily life and on the JFT."),
     modules: KANJI,
   },

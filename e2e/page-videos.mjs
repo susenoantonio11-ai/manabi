@@ -1,6 +1,6 @@
 // E2E Kelola Video (docs/106): akun official mengganti video demo JLPT dan video panduan kelas, siswa langsung melihatnya,
 // versi lama bisa dipakai lagi, format yang tidak didukung ditolak dengan alasan, akun biasa tidak bisa masuk.
-// VIDEOS = folder berisi jlpt.webm (1920x818), guide.webm (7 detik), hevc.mov, h264.mov. Butuh akun admin lokal.
+// VIDEOS = folder berisi jlpt.webm (1920x818), guide.webm (1280x720, 7 detik), hevc.mov, h264.mov. Butuh akun admin lokal.
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";
 const require = createRequire(import.meta.url);
@@ -25,6 +25,8 @@ const open = async (login) => {
 };
 const admin = await open({ email: process.env.E2E_EMAIL || "demo@example.com", password: process.env.E2E_PASSWORD || "DemoPass123!" });
 const student = await open({ email: `siswa-${Date.now()}@example.com`, password: "Password123", display_name: "Siswa" });
+// Halaman kelas hanya terbuka untuk siswa dengan program aktif
+ok((await student.request.post(`${B}/api/v1/programs/enroll`, { data: { program: "jlpt", full_name: "Siswa Uji", target_level: "N5", password: "Password123" } })).ok(), "siswa punya program aktif");
 const at = (page, id) => page.locator(`[data-testid=${id}]:visible`);
 for (const x of await (await admin.request.get(`${B}/api/v1/admin/site/videos`)).json()) {
   await admin.request.delete(`${B}/api/v1/admin/site/videos/slot/${x.slot}`);
@@ -38,7 +40,7 @@ if (SHOTS) await admin.screenshot({ path: `${SHOTS}/menu.png` });
 await at(admin, "lp-page-videos").click();
 await at(admin, "page-videos").waitFor();
 const slot = (s) => admin.locator(`[data-testid=pv-slot-${s}]:visible`);
-ok((await admin.locator("[data-testid^=pv-slot-]:visible").count()) === 14, "14 tempat video, semua dari menu profil official");
+ok((await admin.locator("[data-testid^=pv-slot-]:visible").count()) === 15, "15 tempat video, semua dari menu profil official");
 
 const file = (name) => admin.setInputFiles("[data-testid=pv-file]", `${V}/${name}`);
 await slot("jlpt-demo").getByTestId("pv-replace").click();
@@ -60,12 +62,12 @@ ok((await slot("jlpt-demo").getByTestId("pv-state").innerText()).includes("jlpt.
 
 // Siswa: video baru diputar di tempat sampulnya
 await student.goto(`${B}/course/jlpt`);
-const area = await at(student, "jlpt-demo").boundingBox();
-await at(student, "jlpt-demo-play").click();
-await student.waitForFunction(() => { const v = document.querySelector("[data-testid=jlpt-demo-video]"); return v?.currentTime > 0.3 && v.videoWidth === 1920; });
-const v = await at(student, "jlpt-demo-video").boundingBox();
-ok(Math.abs(v.width - area.width) < 1 && (await student.locator(".jh-video img:visible").count()) === 1, "siswa melihat video baru di tempat sampulnya");
-await student.waitForFunction(() => { const e = document.querySelector("[data-testid=jlpt-demo-video]"); e.currentTime = 3; return e.currentTime >= 3; });
+const area = await at(student, "er-screen").boundingBox();
+await at(student, "er-play").click();
+await student.waitForFunction(() => { const v = document.querySelector("[data-testid=er-video]"); return v?.currentTime > 0.3 && v.videoWidth === 1920; });
+const v = await at(student, "er-video").boundingBox();
+ok(Math.abs(v.width - area.width) < 1, "siswa melihat video baru di tempat sampulnya");
+await student.waitForFunction(() => { const e = document.querySelector("[data-testid=er-video]"); e.currentTime = 3; return e.currentTime >= 3; });
 
 // Video panduan semua kelas, lalu khusus satu kelas
 await slot("class-guide").getByTestId("pv-replace").click();

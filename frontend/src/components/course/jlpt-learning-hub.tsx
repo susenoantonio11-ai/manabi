@@ -7,22 +7,21 @@
  * terakhir milik siswa. Teks di jlpt-text.ts.
  */
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { ChevronRight, Play } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ChevronRight } from "lucide-react";
 import { ClassBackButton } from "@/components/class/class-shell";
-import { EXAM_VIDEO } from "@/components/landing/home-data";
-import { HOME_TEXT } from "@/components/landing/home-text";
 import { api } from "@/lib/api";
 import { COURSE_LABEL_JLPT } from "@/lib/course-labels";
-import { SMART_EXAM_ROOM, examSetupHref, isFinished, sessionScore } from "@/lib/exam-room";
+import { examSetupHref, sessionScore } from "@/lib/exam-room";
 import { INTL_LOCALE, useI18n } from "@/lib/i18n/auth-i18n";
 import { JLPT_LEVELS, JLPT_MODULES, jlptLevelHref } from "@/lib/jlpt-landing";
 import { jlptOverviewSchema, type JlptOverview } from "@/lib/jlpt-schemas";
-import { usePageVideo } from "@/lib/page-videos";
 import { practiceStartHref } from "@/lib/practice-links";
-import { sessionBriefSchema, sessionSchema, type PracticeSession } from "@/lib/practice-schemas";
+import type { PracticeSession, SessionBrief } from "@/lib/practice-schemas";
 import { JLPT_TEXT, fill, type JlptCategory, type JlptGoal, type JlptText } from "./jlpt-text";
-import "./jlpt-learning-hub.css";
+import { ExamRoom } from "@/components/landing/exam-room";
+import { scoreOf, useLastSession } from "./use-last-session";
+import "./course-hub.css";
 
 const N = (level: number) => `N${level}`;
 const pctOf = (done: number, total: number) => (total ? Math.round((done / total) * 100) : 0);
@@ -35,6 +34,7 @@ export function JlptLearningHub() {
   const [picked, setPicked] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
   const [tick, setTick] = useState(0);
+  const last = useLastSession(isMock);
   // Tanpa pilihan, server memakai level target siswa (belum ada target = N5)
   const level = picked ?? first?.level ?? 5;
   useEffect(() => {
@@ -91,8 +91,10 @@ export function JlptLearningHub() {
         )}
       </section>
       <Ability T={T} level={level} data={data[level]} />
-      <ExamRoom T={T} />
-      <Result T={T} level={level} />
+      <section className="jh-sec" aria-labelledby="jh-room">
+        <ExamRoom slot="jlpt-demo" id="jh-room" body={T.roomBody} last={last} href={"/exam"} />
+      </section>
+      <Result T={T} last={last} level={level} />
       <Goal T={T} overview={first} />
     </div>
   );
@@ -193,85 +195,6 @@ function Ability({ T, level, data }: { T: JlptText; level: number; data?: JlptOv
   );
 }
 
-/** Video diputar di tempat sampulnya dan baru dimuat setelah ditekan. */
-function ExamRoom({ T }: { T: JlptText }) {
-  const { locale } = useI18n();
-  const custom = usePageVideo(["jlpt-demo"]);
-  const [playing, setPlaying] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const btn = useRef<HTMLButtonElement>(null);
-  const stop = () => {
-    setPlaying(false);
-    // Tombol baru muncul lagi setelah render
-    requestAnimationFrame(() => btn.current?.focus({ preventScroll: true }));
-  };
-  return (
-    <section className="jh-sec" aria-labelledby="jh-room">
-      <div className="jh-head">
-        <h2 id="jh-room" className="jh-serif jh-h2">
-          {SMART_EXAM_ROOM}
-        </h2>
-        <p>{T.roomBody}</p>
-      </div>
-      <div className="jh-video" data-testid="jlpt-demo">
-        {/* eslint-disable-next-line @next/next/no-img-element -- srcset manual dari /public, sampul pengganti dari penyimpanan */}
-        <img src={custom?.poster ?? EXAM_VIDEO.poster} srcSet={custom ? undefined : EXAM_VIDEO.posterSet} sizes="(max-width: 1440px) 100vw, 1392px" width={1920} height={1080} alt={custom ? "" : T.poster} loading="lazy" />
-        {playing ? (
-          <video
-            src={custom?.url ?? EXAM_VIDEO.src}
-            controls
-            autoPlay
-            playsInline
-            aria-label={T.video}
-            onEnded={stop}
-            onError={() => {
-              setFailed(true);
-              stop();
-            }}
-            data-testid="jlpt-demo-video"
-          />
-        ) : (
-          <button
-            ref={btn}
-            type="button"
-            className="jh-play"
-            disabled={custom === undefined}
-            onClick={() => {
-              setFailed(false);
-              setPlaying(true);
-            }}
-            data-testid="jlpt-demo-play"
-          >
-            <span>
-              <Play aria-hidden />
-            </span>
-            {T.play}
-          </button>
-        )}
-      </div>
-      {failed && (
-        <p className="jh-error" role="alert">
-          {T.videoFailed}
-        </p>
-      )}
-      <p className="jh-note" data-testid="jlpt-note">
-        {HOME_TEXT[locale].exam.note}
-      </p>
-      <ul className="jh-features" data-testid="jlpt-features">
-        {T.features.map(([name, text]) => (
-          <li key={name}>
-            <b>{name}</b>
-            {text}
-          </li>
-        ))}
-      </ul>
-      <Link href="/exam" className="jh-btn is-red" data-testid="jlpt-enter-exam-room">
-        {T.enter}
-      </Link>
-    </section>
-  );
-}
-
 const PARTS: { key: JlptCategory; ja: string; mark: string; study: (lv: number) => string; drill: (lv: number) => string }[] = [
   { key: "kanji", ja: "漢字", mark: "書", study: (lv) => `/kanji/learn?level=${lv}`, drill: (lv) => `/kanji/practice?level=${lv}` },
   { key: "vocabulary", ja: "語彙", mark: "覚", study: (lv) => `/library/vocabulary?tab=jlpt&level=${lv}`, drill: (lv) => practiceStartHref("learning", { category: "vocabulary", level: lv }) },
@@ -280,40 +203,15 @@ const PARTS: { key: JlptCategory; ja: string; mark: string; study: (lv: number) 
   { key: "listening", ja: "聴解", mark: "聞", study: (lv) => `/course/jlpt/choukai?level=${lv}`, drill: (lv) => `/practice/choukai/practice?level=${lv}` },
 ];
 
-/** Simulasi JLPT terakhir milik siswa. undefined = masih dimuat, null = belum ada atau gagal dimuat. */
-function useLastMock() {
-  const [last, setLast] = useState<PracticeSession | null | undefined>(undefined);
-  useEffect(() => {
-    let alive = true;
-    api("/practice/sessions?limit=100", sessionBriefSchema.array())
-      .then((all) => {
-        const at = (s: (typeof all)[number]) => s.submitted_at ?? s.started_at;
-        const mock = all.filter((s) => s.mode === "mock" && s.estimated_result?.level && isFinished(s)).sort((a, b) => at(b).localeCompare(at(a)))[0];
-        return mock ? api(`/practice/sessions/${mock.id}`, sessionSchema) : null;
-      })
-      .catch(() => null)
-      .then((s) => alive && setLast(s));
-    return () => {
-      alive = false;
-    };
-  }, []);
-  return last;
-}
+const isMock = (s: SessionBrief) => s.mode === "mock" && !!s.estimated_result?.level;
 
-function Result({ T, level }: { T: JlptText; level: number }) {
+function Result({ T, last, level }: { T: JlptText; last: PracticeSession | null | undefined; level: number }) {
   const { locale } = useI18n();
-  const last = useLastMock();
   const [picked, setPicked] = useState<JlptCategory | null>(null);
   const est = last?.estimated_result;
   const score = last && sessionScore(last);
   const lv = est?.level ?? level;
-  const got = (key: JlptCategory) => {
-    const rows = last?.breakdown?.filter((b) => b.category === key) ?? [];
-    const n = rows.reduce((a, b) => a + b.total, 0);
-    const c = rows.reduce((a, b) => a + b.correct, 0);
-    return n ? { n, c, pct: pctOf(c, n) } : null;
-  };
-  const rows = PARTS.map((p) => ({ ...p, got: got(p.key) }));
+  const rows = PARTS.map((p) => ({ ...p, got: scoreOf(last, [p.key]) }));
   // Bagian terlemah terbuka lebih dulu, tanpa hasil = Kanji
   const weakest = rows.filter((r) => r.got).sort((a, b) => a.got!.pct - b.got!.pct)[0] ?? rows[0];
   const cur = rows.find((r) => r.key === picked) ?? weakest;

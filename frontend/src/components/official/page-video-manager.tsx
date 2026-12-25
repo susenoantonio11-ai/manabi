@@ -20,6 +20,7 @@ const DEFAULTS: Partial<Record<VideoSlot, { url: string; poster: string }>> = {
   "home-classroom": { url: LESSON_VIDEO.src, poster: LESSON_VIDEO.poster },
   "home-exam": { url: EXAM_VIDEO.src, poster: EXAM_VIDEO.poster },
   "jlpt-demo": { url: EXAM_VIDEO.src, poster: EXAM_VIDEO.poster },
+  "jft-demo": { url: EXAM_VIDEO.src, poster: EXAM_VIDEO.poster },
   "class-guide": { url: SMART_CLASSROOM_GUIDE.src, poster: SMART_CLASSROOM_GUIDE.poster },
 };
 const ADD_SENSEI = "/course/add-material?program=jlpt&section=explainer";
@@ -85,6 +86,7 @@ export function PageVideoManager() {
           <SlotCard {...slotProps("home-classroom")} href="/#jam1" />
           <SlotCard {...slotProps("home-exam")} href="/#jam5" />
           <SlotCard {...slotProps("jlpt-demo")} href="/course/jlpt" />
+          <SlotCard {...slotProps("jft-demo")} href="/course/jft" />
           <SlotCard {...slotProps("class-guide")} href="/course/introduce-to-japanese" />
         </div>
       </section>
@@ -321,19 +323,17 @@ function UploadDialog({ slot, tx, onClose, onDone }: { slot: VideoSlot; tx: Tx; 
             }}
             data-testid="pv-preview"
           />
-          {slot !== "jlpt-demo" && (
-            <div className="pvm-cover">
-              {/* eslint-disable-next-line @next/next/no-img-element -- sampul yang baru diambil dari video */}
-              {cover ? <img src={cover.url} alt={tx("cover")} data-testid="pv-cover" /> : <span aria-busy />}
-              <div>
-                <b>{tx("cover")}</b>
-                <p>{tx("coverHint")}</p>
-                <button type="button" className="mcl-outline-btn" onClick={() => void take()} disabled={sending} data-testid="pv-cover-take">
-                  <ImageIcon className="size-4" aria-hidden /> {tx("coverTake")}
-                </button>
-              </div>
+          <div className="pvm-cover">
+            {/* eslint-disable-next-line @next/next/no-img-element -- sampul yang baru diambil dari video */}
+            {cover ? <img src={cover.url} alt={tx("cover")} data-testid="pv-cover" /> : <span aria-busy />}
+            <div>
+              <b>{tx("cover")}</b>
+              <p>{tx("coverHint")}</p>
+              <button type="button" className="mcl-outline-btn" onClick={() => void take()} disabled={sending} data-testid="pv-cover-take">
+                <ImageIcon className="size-4" aria-hidden /> {tx("coverTake")}
+              </button>
             </div>
-          )}
+          </div>
           <div className="pvm-actions">
             <button type="button" className="cdb-btn" onClick={() => void publish()} disabled={sending || !cover} data-testid="pv-publish">
               {sending ? tx("sending", { n: pct }) : tx("publish")}
