@@ -8,10 +8,12 @@ Diminta user 2026-12-25 20:32 WIB (kerjakan desain ruang yang formatnya sudah ba
 | Ujian kelas, kuis, ruang JFT | `ClassExamRoom` (`components/exam/class-exam-room.tsx`) |
 | Simulasi JLPT saat mengerjakan | `jlpt-simulation.tsx` |
 | Hasil simulasi JLPT | `JlptResult` (`jlpt-result.tsx`) |
-| Hasil ujian kelas, JFT, dan kuis | `ClassExamResult` (`class-exam-result.tsx`) |
+| Hasil ujian kelas dan kuis | `ClassExamResult` (`class-exam-result.tsx`) |
 | Jendela pindah bagian dan kumpulkan | `HandInDialog` (`room-parts.tsx`) |
 
 Bagian bersama ada di `room-parts.tsx` (kepala ruang, alat, buku soal, lembar jawaban, bar bawah ponsel), teksnya di `room-text.ts` (ID, EN, JA), gayanya di `room.css`. Data dan aturan ujian tidak berubah: `session-player.tsx` dan `use-simulation.ts`.
+
+Hasil simulasi JFT ada di `JftResult` (`jft-result.tsx`).
 
 Lima layar terakhir (ruang JFT, layar penuhnya, hasil simulasi JLPT, hasil kuis, jendela kumpulkan) disetujui user 2026-12-25 20:58 WIB dengan syarat tampilan ponselnya rapi. Potongan bersama halaman hasil ada di `result-parts.tsx`. Halaman persiapan `/exam/jlpt` masih tampilan lama dan menunggu desainnya disetujui.
 
@@ -21,7 +23,8 @@ Lima layar terakhir (ruang JFT, layar penuhnya, hasil simulasi JLPT, hasil kuis,
 - Kuis: soal yang salah muncul lagi di akhir sampai benar. Ulangan ini hanya di layar, nilai di server tetap dari jawaban pertama.
 - Pelajaran di hasil dikelompokkan menurut pola grammar soalnya (`grammar_id`, `grammar_ja` di `SessionItem`, baru dikirim setelah jawaban terbuka), kalau tidak ada menurut kelas dan jenis soal.
 
-- JFT: satu waktu 60 menit, empat bagian boleh dibuka bebas. Hasilnya berupa persen per bagian, nilai resmi 10 sampai 250 tidak pernah ditebak.
+- JFT: satu waktu 60 menit, empat bagian boleh dibuka bebas. Hasilnya berupa persen per bagian, nilai resmi 10 sampai 250 tidak pernah ditebak. Sejak user 22:19 WIB isinya sama dengan hasil JLPT: benar per bagian, lembar jawaban, kartu pelajaran, waktu per bagian, dan Analisis Hasil Ujian. Analisisnya ditulis sekali dari hasil siswa dalam bahasa situs saat itu dan disimpan di `config.analysis`.
+- Ruang contoh (JFT dan JLPT) menampilkan Analisis Hasil Ujian yang dihitung dari jawaban di ruang itu tanpa AI (`lib/exam-preview-analysis.ts`) dan ditandai contoh.
 - Hasil JLPT: perkiraan nilai, tiga lembar jawaban, pelajaran yang perlu dibuka, waktu per kertas, dan Analisis Hasil Ujian kalau dinyalakan (nama dipilih user 21:32 WIB, dulu "Analisis AI Agent", keterangan "Ditulis AI" di bawahnya dihapus atas permintaan user).
 - Hasil kuis: soal salah yang sudah dibetulkan ditandai hijau di perangkat siswa (`manabi.quiz.fixed.<id>`).
 - Akun official yang memulai dari `/exam/jlpt` saat soal nyata kurang masuk ke ruang yang sama dengan soal contoh, seperti kartu di `/exam`.

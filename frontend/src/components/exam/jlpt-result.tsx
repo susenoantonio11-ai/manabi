@@ -2,25 +2,24 @@
 
 /** Hasil Simulasi JLPT (docs/125): perkiraan nilai, lembar jawaban semua kertas, pelajaran untuk jawaban yang salah, dan waktu per kertas. */
 import Link from "next/link";
-import { Loader2, RefreshCw } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Loader2 } from "lucide-react";
+import { useState } from "react";
 import { fill } from "@/components/course/jlpt-text";
-import { isPreviewId, sessionApi } from "@/lib/exam-preview";
+import { isPreviewId } from "@/lib/exam-preview";
 import { jlptOptionsHref } from "@/lib/exam-room";
-import { tNow, useI18n } from "@/lib/i18n/auth-i18n";
-import { sessionSchema, type AiAnalysis, type PracticeSession } from "@/lib/practice-schemas";
+import { useI18n } from "@/lib/i18n/auth-i18n";
+import type { PracticeSession } from "@/lib/practice-schemas";
 import { PAPERS } from "./exam-format";
 import { useFullView } from "./full-view";
 import { useReading } from "./jlpt-tools";
 import { PreviewNotice } from "./preview-notice";
-import { isWrong, lessonsOf, LessonWhy, OpenedQuestion, roomClass, useOpened } from "./result-parts";
+import { ResultAnalysis } from "./result-analysis";
+import { isWrong, LessonCards, OpenedQuestion, roomClass, useOpened } from "./result-parts";
 import { mondaiBlocks, PadLegend, PadRows, RoomHead, tagged } from "./room-parts";
 import { ROOM_TEXT } from "./room-text";
 import { useStartExam } from "./use-exam";
 
 const minutes = (seconds: number) => Math.round(seconds / 60);
-/** Pelajaran yang ditampilkan sebagai kartu. Selebihnya tetap bisa dibuka dari lembar jawaban. */
-const LESSONS = 5;
 
 /** Nama pendek setiap kertas, selalu bahasa Jepang. */
 export const paperNames = (s: PracticeSession) => s.timer?.sections.map((x) => (s.level && PAPERS[s.level]?.find((p) => p.section === x.key)?.short) || x.title) ?? [];
@@ -147,21 +146,7 @@ export function JlptResult({ s, onUpdate }: { s: PracticeSession; onUpdate: (s: 
       <OpenedQuestion T={T} s={s} items={s.items} opened={opened} view={view} reading={reading} onReading={setReading} label={now?.b.ja ?? ""} note={now ? fill(T.of, { a: now.r.no, b: now.r.item.category === "listening" ? now.b.rows.length : now.p.items.length }) : ""} no={tagOf.get(opened.item?.question_id ?? "") ?? ""} busy={busy} onRetry={retry} />
 
       <div className="rx-cards is-result" data-testid="result-lessons">
-        {lessonsOf(s.items)
-          .slice(0, LESSONS)
-          .map(([name, wrong]) => {
-            const back = wrong.filter((x) => x.recovered).length;
-            const same = s.items.filter((x) => x.category === wrong[0].category && x.question_type === wrong[0].question_type && x.grammar_ja === wrong[0].grammar_ja).length;
-            return (
-              <section key={name}>
-                <h2 lang="ja">{name}</h2>
-                <p>
-                  {fill(T.wrongOf, { n: wrong.length - back, t: same })} {back > 0 && fill(T.fixedN, { n: back })}
-                </p>
-                <LessonWhy T={T} s={s} wrong={wrong} tagOf={(x) => tagOf.get(x.question_id) ?? ""} onDeeper={opened.open} />
-              </section>
-            );
-          })}
+        <LessonCards T={T} s={s} tagOf={(x) => tagOf.get(x.question_id) ?? ""} onDeeper={opened.open} />
         <section data-testid="paper-time">
           <h2 className="jh-serif">{T.paperTime}</h2>
           <dl>
@@ -175,81 +160,7 @@ export function JlptResult({ s, onUpdate }: { s: PracticeSession; onUpdate: (s: 
           {tight && <p>{fill(T.ranOut, { x: tight.ja })}</p>}
         </section>
       </div>
-      {est && s.status !== "abandoned" && !isPreviewId(s.id) && <Analysis s={s} ai={est.ai} onUpdate={onUpdate} />}
+      {est && s.status !== "abandoned" && <ResultAnalysis T={T} s={s} tagOf={(x) => tagOf.get(x.question_id) ?? ""} onUpdate={onUpdate} />}
     </div>
-  );
-}
-
-function Analysis({ s, ai, onUpdate }: { s: PracticeSession; ai?: AiAnalysis; onUpdate: (s: PracticeSession) => void }) {
-  const { t } = useI18n();
-  const wanted = s.config.ai_analysis !== false;
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const asked = useRef(false);
-  const run = useCallback(async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      onUpdate(await sessionApi(`/practice/sessions/${s.id}/analysis`, sessionSchema, { method: "POST" }));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : tNow("ses.analisis_ai_gagal"));
-    } finally {
-      setBusy(false);
-    }
-  }, [s.id, onUpdate]);
-  useEffect(() => {
-    if (ai || !wanted || asked.current) return;
-    asked.current = true;
-    void run();
-  }, [ai, wanted, run]);
-  return (
-    <section className="rx-ai is-result" aria-labelledby="sim-ai" aria-live="polite" data-testid="ai-analysis">
-      <h2 id="sim-ai" className="jh-serif">
-        {t("ses.analisis_hasil_ujian")}
-      </h2>
-      {ai ? (
-        <>
-          <p>{ai.summary}</p>
-          <div>
-            {(["strengths", "weaknesses"] as const).map(
-              (x) =>
-                !!ai[x].length && (
-                  <div key={x}>
-                    <h3>{t(x === "strengths" ? "ses.kekuatan" : "ses.kelemahan")}</h3>
-                    <ul>
-                      {ai[x].map((line) => (
-                        <li key={line}>{line}</li>
-                      ))}
-                    </ul>
-                  </div>
-                ),
-            )}
-            {!!ai.recommendations.length && (
-              <div>
-                <h3>{t("ses.rekomendasi_ai")}</h3>
-                <ul>
-                  {ai.recommendations.map((r) => (
-                    <li key={r.title}>
-                      <b>{r.title}</b>: {r.detail}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-        </>
-      ) : busy ? (
-        <p>
-          <Loader2 className="inline size-4 animate-spin" aria-hidden /> {t("ses.ai_sedang_menganalisis_hasil")}
-        </p>
-      ) : (
-        <>
-          <p role={error ? "alert" : undefined}>{error ?? t(wanted ? "ses.analisis_belum_tersedia" : "ses.analisis_ai_dimatikan_saat_ujian")}</p>
-          <button type="button" className="rx-btn" onClick={() => void run()}>
-            <RefreshCw aria-hidden /> {t(error ? "ses.coba_lagi" : "ses.buat_analisis_ai")}
-          </button>
-        </>
-      )}
-    </section>
   );
 }

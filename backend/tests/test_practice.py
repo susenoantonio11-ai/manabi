@@ -234,6 +234,36 @@ def test_mock_analysis_uses_ai_after_submit(client, mock_ai):
     ai = r.json()["estimated_result"]["ai"]
     assert ai["summary"] and ai["recommendations"] and ai["model"] == "mock-1"
     assert r.json()["estimated_result"]["verdict"]  # skor dan status tidak diubah AI
+    assert r.json()["analysis"] == ai
+
+
+def test_jft_result_has_time_per_question_and_analysis_without_official_score(client, db, mock_ai):
+    from app.ai.mock_analysis import jft_prompt
+    from app.models import ExamSession
+    register(client)
+    _make(client, 2, "grammar")
+    s = client.post(f"{P}/sessions", json={"mode": "exam", "count": 2, "filters": {"categories": ["grammar"]}}).json()
+    row = db.get(ExamSession, uuid.UUID(s["id"]))
+    row.config = {**row.config, "source": "jft"}  # sama seperti sesi dari /learning-materials/session
+    db.commit()
+    q = s["items"][0]
+    r = client.post(f"{P}/sessions/{s['id']}/answers", json={"question_id": q["question_id"], "option_id": _opt(q, 1), "time_spent_ms": 4000}).json()
+    assert r["items"][0]["answer"]["time_spent_ms"] is None  # baru terbuka setelah selesai
+    assert client.post(f"{P}/sessions/{s['id']}/analysis").status_code == 409
+    done = client.post(f"{P}/sessions/{s['id']}/submit").json()
+    assert done["items"][0]["answer"]["time_spent_ms"] == 4000 and done["analysis"] is None
+    r = client.post(f"{P}/sessions/{s['id']}/analysis", json={"lang": "en"})
+    assert r.status_code == 200 and r.json()["analysis"]["summary"] and r.json()["estimated_result"] is None
+    text = jft_prompt([{"name": "会話と表現", "correct": 1, "total": 2, "seconds": 4}], [], [], "English")
+    assert "<language>English</language>" in text and "会話と表現: benar 1/2, waktu menjawab 4 detik" in text
+
+
+def test_analysis_is_only_for_simulations(client, mock_ai):
+    register(client)
+    _make(client, 1)
+    s = client.post(f"{P}/sessions", json={"mode": "exam", "count": 1}).json()
+    client.post(f"{P}/sessions/{s['id']}/submit")
+    assert client.post(f"{P}/sessions/{s['id']}/analysis").status_code == 409
 
 
 def test_mock_needs_enough_questions_and_document_source(client):
