@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Soal JLPT dan JFT di tab Latihan Kanji Master Class (docs/112) dan Grammar Master Class (docs/113), pengganti halaman
- * Kanji Practice dan Grammar Practice, serta Vocabulary Master Class (docs/114). Soal nyata dari Learning Materials (use-material-session.ts), dilanjutkan otomatis,
+ * Soal JLPT dan JFT di tab Latihan Kanji, Grammar, Vocabulary, dan Reading Master Class (docs/112 sampai docs/115),
+ * pengganti halaman Practice yang lama. Soal nyata dari Learning Materials (use-material-session.ts), dilanjutkan otomatis,
  * kunci dan pembahasan baru tampil setelah menjawab. Belum ada materi = status kosong yang jujur.
  */
 import Link from "next/link";
@@ -10,7 +10,7 @@ import { useEffect } from "react";
 import { BookOpenText, ChevronLeft, ChevronRight, RotateCcw, Settings2 } from "lucide-react";
 import { SlideReader } from "@/components/class/slide-reader";
 import { useMaterialSession } from "@/components/class/use-material-session";
-import { firstOpen, QuestionBlock } from "@/components/reading/dokkai-class";
+import { firstOpen, QuestionBlock } from "@/components/reading/question-block";
 import { DOKKAI_LEVELS } from "@/components/reading/dokkai-data";
 import { examSetupHref } from "@/lib/exam-room";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
@@ -21,7 +21,11 @@ const ECO = {
   kanji: { ns: "kanjiEco", jft: "/course/jft/kanji" },
   grammar: { ns: "grammarEco", jft: "/course/jft/grammar" },
   vocabulary: { ns: "vocabEco", jft: "/course/jft/vocabulary" },
+  reading: { ns: "dokkai", jft: "/course/jft/reading" },
 } as const;
+
+/** passage = bacaan soal ini bila semua soalnya sudah dijawab, karena pembahasan bacaan membuka semua jawabannya. */
+export type ExamItem = { id: string; answered: boolean; passage: string | null };
 
 export function MaterialExamDrill({
   category,
@@ -41,7 +45,7 @@ export function MaterialExamDrill({
   /** Nomor soal dari alamat (?q=). Kosong = soal pertama yang belum dijawab. */
   position: number | null;
   onParams: (patch: Record<string, string | null>) => void;
-  onItem: (item: { id: string; answered: boolean } | null) => void;
+  onItem: (item: ExamItem | null) => void;
   manage: boolean;
 }) {
   const { t } = useI18n();
@@ -57,7 +61,8 @@ export function MaterialExamDrill({
 
   const id = item?.question_id ?? null;
   const done = !!item?.answer?.selected_option_id;
-  useEffect(() => onItem(id ? { id, answered: done } : null), [id, done, onItem]);
+  const passage = item?.passage_id && items.every((x) => x.passage_id !== item.passage_id || x.answer) ? item.passage_id : null;
+  useEffect(() => onItem(id ? { id, answered: done, passage } : null), [id, done, passage, onItem]);
 
   const go = (n: number) => onParams({ q: String(n) });
   return (
@@ -155,8 +160,8 @@ export function MaterialExamDrill({
               {answerError}
             </p>
           )}
-          {/* Furigana membuka cara baca, jadi pembaca baru ditawarkan setelah menjawab */}
-          {done && (
+          {/* Furigana membuka cara baca, jadi pembaca baru ditawarkan setelah menjawab. Di soal membaca bukan cara bacanya yang diuji. */}
+          {(done || category === "reading") && (
             <details className="kj-exam__reader" data-testid={`${category}-exam-reader`}>
               <summary>{t(k("kanjiEco.examReader"))}</summary>
               <SlideReader text={item.passage_ja?.trim() ? `${item.passage_ja}\n${item.stem_ja}` : item.stem_ja} questionId={item.question_id} />

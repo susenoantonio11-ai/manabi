@@ -1,5 +1,7 @@
 # 48. Dokkai 読解 (Learning Center > Dokkai)
 
+> Halaman utama dan Dokkai Practice di dokumen ini sudah diganti Reading Master Class, lihat docs/115.
+
 Paket desain: `~/Downloads/MANABI_Dokkai_Complete_Package_v2` (5 mockup) + gambar desain dari user (2026-12-20).
 
 ## Rute

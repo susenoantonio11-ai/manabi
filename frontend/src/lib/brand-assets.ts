@@ -45,6 +45,7 @@ export const KANJI_MASTER_CLASS = "Kanji Master Class";
 export const GRAMMAR_MASTER_CLASS = "Grammar Master Class";
 /** Nama program kosakata (docs/114, user 2026-12-25). Kelasnya tetap Smart Classroom. */
 export const VOCABULARY_MASTER_CLASS = "Vocabulary Master Class";
+export const READING_MASTER_CLASS = "Reading Master Class";
 
 /** Video panduan di dashboard kelas (docs/69): rekaman layar asli, dibuat ulang lewat e2e/record-classroom-guide.mjs. */
 export const SMART_CLASSROOM_GUIDE = { src: "/classroom/guide.mp4", poster: "/classroom/guide-poster.webp", seconds: 51 };

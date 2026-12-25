@@ -68,7 +68,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
 /** Halaman yang sudah mengikuti identitas beranda memakai bagian bawah yang sama (docs/109). */
 function PageFooter() {
   const pathname = usePathname();
-  return ["/course/jlpt", "/course/jft", "/kanji", "/grammar", "/vocabulary"].includes(pathname) ? <HomeFooter /> : null;
+  return ["/course/jlpt", "/course/jft", "/kanji", "/grammar", "/vocabulary", "/practice/reading"].includes(pathname) ? <HomeFooter /> : null;
 }
 
 function Loading() {
@@ -91,7 +91,6 @@ function Loading() {
  */
 type ModuleBanner = { path: string; exact?: boolean; eyebrow: string; title: AuthKey; titleJa?: string; titleJaKey?: AuthKey; subtitle?: AuthKey };
 const MODULE_BANNERS: ModuleBanner[] = [
-  { path: "/practice/reading", exact: true, eyebrow: "MANABI STUDIO", title: "dokkai.bannerTitle", titleJa: "読解", subtitle: "dokkai.bannerSub" },
   { path: "/cards", exact: true, eyebrow: "MANABI STUDIO", title: "hero.cards.title", titleJaKey: "hero.cards.sub", subtitle: "hero.cards.desc" },
   { path: "/practice/choukai", exact: true, eyebrow: "MANABI STUDIO", title: "nav.item.choukai", titleJa: "聴解", subtitle: "choukaiEco.bannerSub" },
   { path: "/practice/choukai/learning", exact: true, eyebrow: "MANABI STUDIO", title: "choukaiEco.learnTitle", titleJa: "聴解", subtitle: "ckl.bannerSub" },

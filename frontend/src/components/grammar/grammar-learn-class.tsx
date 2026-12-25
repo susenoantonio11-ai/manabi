@@ -40,7 +40,7 @@ import { SenseiChat } from "@/components/class/sensei-chat";
 import { SlideReader } from "@/components/class/slide-reader";
 import { useAuth } from "@/components/auth/auth-provider";
 import { FuriganaText } from "@/components/questions/japanese-text";
-import { QuestionBlock } from "@/components/reading/dokkai-class";
+import { QuestionBlock } from "@/components/reading/question-block";
 import { ApiError, api } from "@/lib/api";
 import { GRAMMAR_MASTER_CLASS, MANABI_SENSEI } from "@/lib/brand-assets";
 import { grammarStateSchema, STATUS_LABEL, type GrammarDetail, type GrammarItem, type GrammarStatus } from "@/lib/grammar-schemas";

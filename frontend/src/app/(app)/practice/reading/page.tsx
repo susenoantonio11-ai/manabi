@@ -1,14 +1,9 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
-import { DokkaiHub } from "@/components/reading/dokkai-hub";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ReadingMasterClass } from "@/components/reading/reading-master-class";
+import { READING_MASTER_CLASS } from "@/lib/brand-assets";
 
-export const metadata: Metadata = { title: "Dokkai 読解" };
+export const metadata: Metadata = { title: `${READING_MASTER_CLASS} · 読解マスタークラス` };
 
 export default function Page() {
-  return (
-    <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-      <DokkaiHub />
-    </Suspense>
-  );
+  return <ReadingMasterClass />;
 }

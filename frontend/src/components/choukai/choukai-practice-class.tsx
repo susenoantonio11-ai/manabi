@@ -52,7 +52,7 @@ import {
   type DokkaiLevel,
   type ReadingMaterial,
 } from "@/components/reading/dokkai-data";
-import { QuestionBlock, firstOpen } from "@/components/reading/dokkai-class";
+import { QuestionBlock, firstOpen } from "@/components/reading/question-block";
 import { PracticeAudio } from "./practice-audio";
 import { readChoukaiLevel as readSavedLevel, saveChoukaiLevel as saveLevel } from "./choukai-eco-data";
 

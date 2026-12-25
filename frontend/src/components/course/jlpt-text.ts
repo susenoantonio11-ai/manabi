@@ -76,7 +76,7 @@ const id = {
     kanji: ["Latihan Kanji {level}", "Soal dengan pembahasan"],
     vocabulary: ["Latihan Kotoba {level}", "Dua puluh soal cepat"],
     grammar: ["Latihan Bunpou {level}", "Dengan penjelasan tiap soal"],
-    reading: ["Latihan Dokkai {level}", "Dengan pembahasan tiap bacaan"],
+    reading: ["Soal membaca {level}", "Dengan pembahasan tiap bacaan"],
     listening: ["Latihan Choukai {level}", "Transkrip muncul setelah menjawab"],
   },
   goalTitle: "Lulus JLPT, lalu ke mana?",

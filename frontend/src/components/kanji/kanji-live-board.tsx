@@ -30,8 +30,8 @@ const STEPS = [
 type Step = (typeof STEPS)[number]["id"];
 const PAIRS = 5;
 
-/** Langkah papan yang sudah selesai per kanji atau per kata, disimpan di perangkat ini per akun. */
-export function useBoardDone<S extends string>(board: "kanji" | "vocabulary", userId: string) {
+/** Langkah papan yang sudah selesai per kanji, kata, atau bacaan, disimpan di perangkat ini per akun. */
+export function useBoardDone<S extends string>(board: "kanji" | "vocabulary" | "reading", userId: string) {
   type Done = Record<string, S[]>;
   const key = `manabi.${board}.board.${userId}`;
   const [done, setDone] = useState<Done>({});

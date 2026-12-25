@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import { ArrowRight, BookMarked, BookOpenText, ChartNoAxesColumnIncreasing, CircleCheck, ClipboardList, History, Languages, Lightbulb, Search, Star, WholeWord, Zap } from "lucide-react";
 import { fill } from "@/components/course/jlpt-text";
 import type { DokkaiLevel } from "@/components/reading/dokkai-data";
-import { LevelBar } from "@/components/reading/dokkai-hub";
+import { LevelBar } from "@/components/class/level-bar";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import type { VocabDetail, VocabSet, VocabWord } from "@/lib/vocab-schemas";
 import { AiTag } from "./vocab-bits";
