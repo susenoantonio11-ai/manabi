@@ -166,6 +166,27 @@ export function lessonsOf(items: SessionItem[]): [name: string, wrong: SessionIt
   return [...groups.entries()].sort((a, b) => b[1].length - a[1].length);
 }
 
+/** Pelajaran yang ditampilkan sebagai kartu. Selebihnya tetap bisa dibuka dari lembar jawaban. */
+const LESSONS = 5;
+/** Kartu pelajaran di hasil simulasi JLPT dan JFT: berapa yang salah, dan alasan singkatnya. */
+export function LessonCards({ T, s, tagOf, onDeeper }: { T: RoomText; s: PracticeSession; tagOf: (x: SessionItem) => string; onDeeper: (id: string) => void }) {
+  return lessonsOf(s.items)
+    .slice(0, LESSONS)
+    .map(([name, wrong]) => {
+      const back = wrong.filter((x) => x.recovered).length;
+      const same = s.items.filter((x) => x.category === wrong[0].category && x.question_type === wrong[0].question_type && x.grammar_ja === wrong[0].grammar_ja).length;
+      return (
+        <section key={name}>
+          <h2 lang="ja">{name}</h2>
+          <p>
+            {fill(T.wrongOf, { n: wrong.length - back, t: same })} {back > 0 && fill(T.fixedN, { n: back })}
+          </p>
+          <LessonWhy T={T} s={s} wrong={wrong} tagOf={tagOf} onDeeper={onDeeper} />
+        </section>
+      );
+    });
+}
+
 /** Kenapa salah secara singkat, penjelasan panjang dan pelajarannya, lalu dicoba lagi. */
 export function WayHome({ T, s, item, no, children }: { T: RoomText; s: PracticeSession; item: SessionItem; no: number | string; children: ReactNode }) {
   const { t, locale } = useI18n();

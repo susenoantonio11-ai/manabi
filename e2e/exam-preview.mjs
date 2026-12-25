@@ -163,7 +163,15 @@ for (const width of [1440, 390]) {
   await p.locator(".is-fullview").waitFor({ state: "detached" });
   await askHandIn();
   await p.getByTestId("hand-in-go").click();
-  await p.getByTestId("class-exam-result").waitFor();
+  const analysis = async (name) => {
+    const text = await p.getByTestId("ai-analysis").filter({ visible: true }).innerText();
+    ok(/^Analisis Hasil Ujian\s+Contoh analisis/.test(text) && ["Kelemahan", "Rekomendasi"].every((x) => text.includes(x)) && !/undefined|NaN/.test(text), `${name} ${width}: Analisis Hasil Ujian tampil dan ditandai contoh`);
+  };
+  await p.getByTestId("jft-result").waitFor();
+  ok((await p.getByTestId("part-scores").locator("li").count()) === 4, `jft ${width}: nilai benar per bagian`);
+  ok(/detik per soal/.test(await p.getByTestId("paper-time").innerText()) && /Belum tercatat/.test(await p.getByTestId("paper-time").innerText()), `jft ${width}: waktu per bagian`);
+  await analysis("jft");
+  ok(!/\/ ?250/.test(await p.getByTestId("jft-result").innerText()), `jft ${width}: nilai resmi tidak ditebak`);
   ok((await p.getByTestId("answer-pad").locator("h3").count()) === 4, `jft ${width}: hasil dibagi empat bagian`);
   await shot("jft-hasil");
 
@@ -186,6 +194,7 @@ for (const width of [1440, 390]) {
   await p.getByTestId("hand-in-go").click();
   await p.getByTestId("mock-result").waitFor();
   ok(/合格|判定|基準点/.test(await p.getByTestId("verdict").innerText()), "simulasi: hasil muncul");
+  await analysis("simulasi");
   await shot("simulasi-hasil");
 
   await p.goto(`${B}/exam/jlpt?level=1`);
