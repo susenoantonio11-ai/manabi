@@ -22,7 +22,7 @@ const k = (s: string) => s as I18nKey;
 type Access = ReturnType<typeof useExamAccess>;
 /** Halaman belajar per kategori, tujuan Study Recommendation. */
 const CATEGORY_HREF: Record<Category, string> = {
-  vocabulary: "/library/vocabulary",
+  vocabulary: "/vocabulary",
   kanji: "/kanji",
   grammar: "/grammar",
   reading: "/practice/reading",

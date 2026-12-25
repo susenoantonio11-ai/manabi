@@ -107,7 +107,7 @@ export function VocabDetailDialog({
                 ) : (
                   <p className="text-muted-foreground text-sm">{tx("kt.belum_ada_lengkapi_lewat_tombol")}</p>
                 )}
-                {d.meaning_id_origin === "ai_generated" && <p className="mt-1 text-[11px] text-amber-700">{tx("kt.dibuat_ai_perlu_dicek")}</p>}
+                {d.meaning_id_origin === "ai_generated" && <p className="mt-1 text-[11px]">{tx("kt.dibuat_ai_perlu_dicek")}</p>}
               </section>
               <section className="rounded-lg border p-3">
                 <h3 className="text-muted-foreground mb-1 text-xs font-semibold tracking-wide uppercase">{tx("kt.meaning_english")}</h3>
@@ -136,7 +136,7 @@ export function VocabDetailDialog({
                       <SpeakButton text={ex.ja} label={tx("kt.dengarkan_kalimat")} />
                     </div>
                     {ex.reading && (
-                      <p lang="ja" className="text-sm text-sky-700 dark:text-sky-300" title={tx("kt.bacaan_otomatis_bisa_keliru")}>
+                      <p lang="ja" className="text-sm" title={tx("kt.bacaan_otomatis_bisa_keliru")}>
                         {ex.reading}
                       </p>
                     )}

@@ -59,6 +59,8 @@ export type VocabWord = z.infer<typeof wordSchema>;
 export const wordListSchema = z.object({ items: z.array(wordSchema), total: z.number() });
 
 export const detailSchema = wordSchema.extend({
+  /** Set di database tempat kata ini berada (set_id bisa berupa set pribadi kartu). */
+  library_set_id: z.string().nullable().optional(),
   pos: z.array(z.string()),
   examples: z.array(exampleSchema),
   questions: z.array(z.object({ id: z.string(), code: z.string().nullable(), snippet: z.string(), sentence: z.string().nullable().optional() })),

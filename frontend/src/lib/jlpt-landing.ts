@@ -5,7 +5,7 @@ export const JLPT_LEVELS = [5, 4, 3, 2, 1];
 
 /** Enam pintu ke modul MANABI di satu level, dipakai /course/jlpt dan halaman levelnya. key sama dengan GET /jlpt/overview. */
 export const JLPT_MODULES = [
-  { key: "vocabulary", ja: "語彙", short: "語彙", href: (lv: number) => `/library/vocabulary?tab=jlpt&level=${lv}` },
+  { key: "vocabulary", ja: "語彙", short: "語彙", href: (lv: number) => `/vocabulary/learn?level=${lv}` },
   { key: "kanji", ja: "漢字", short: "漢字", href: (lv: number) => `/kanji/learn?level=${lv}` },
   { key: "grammar", ja: "文法", short: "文法", href: (lv: number) => `/grammar?level=${lv}` },
   { key: "reading", ja: "読解", short: "読解", href: (lv: number) => `/practice/reading?level=${lv}` },

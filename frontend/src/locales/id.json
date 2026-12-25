@@ -4175,17 +4175,20 @@
     "unitDone": {
       "meeting": "{n} Pertemuan selesai",
       "question": "{n} Soal selesai",
-      "kanji": "{n} Kanji dikuasai"
+      "kanji": "{n} Kanji dikuasai",
+      "word": "{n} Kata dikuasai"
     },
     "unitLeft": {
       "meeting": "{n} Pertemuan belum",
       "question": "{n} Soal belum",
-      "kanji": "{n} Kanji belum"
+      "kanji": "{n} Kanji belum",
+      "word": "{n} Kata belum"
     },
     "unitTotal": {
       "meeting": "Total Pertemuan",
       "question": "Total Soal",
-      "kanji": "Total Kanji"
+      "kanji": "Total Kanji",
+      "word": "Total Kata"
     }
   },
   "classShell": {
@@ -6329,7 +6332,8 @@
       "guide-grammar-practice": "Grammar Practice",
       "guide-reading": "Dokkai Practice",
       "guide-choukai-learn": "Choukai Learning",
-      "guide-choukai-practice": "Choukai Practice"
+      "guide-choukai-practice": "Choukai Practice",
+      "guide-vocabulary-learn": "Vocabulary Master Class"
     },
     "hint": {
       "home-classroom": "Ukuran paling pas 16:9. Papan tulis dan subtitle bawaan hanya cocok untuk video bawaan, jadi tidak ikut tampil.",
@@ -6379,5 +6383,12 @@
     "senseiReview": "Menunggu ditinjau",
     "senseiEdit": "Ganti",
     "showAll": "Tampilkan semua ({n})"
+  },
+  "vocabEco": {
+    "allMaterials": "Semua materi 語彙 di level ini",
+    "examEmptyTitle": "Soal kosakata {level} segera hadir",
+    "jftEmpty": "Belum ada materi soal kosakata JFT di Learning Materials. Sementara itu, pelajari kosakata JFT di kelasnya.",
+    "emptyLevel": "Belum ada materi {level} yang berisi soal kosakata di Learning Materials. Pilih level lain atau pakai Kuis cara baca.",
+    "openJft": "Buka kelas JFT Vocabulary"
   }
 }

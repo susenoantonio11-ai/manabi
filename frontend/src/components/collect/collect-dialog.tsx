@@ -296,7 +296,7 @@ export function CollectDialog({
   const dup = preview?.duplicate ?? null;
   const d = preview?.dictionary;
   const src = SOURCE_LABEL[captured.source.module] ?? captured.source.module;
-  const libUrl = preview ? (preview.kind === "kanji" ? `/library/kanji/${encodeURIComponent(preview.term)}` : `/library/vocabulary?tab=my&q=${encodeURIComponent(preview.term)}`) : "#";
+  const libUrl = preview ? (preview.kind === "kanji" ? `/library/kanji/${encodeURIComponent(preview.term)}` : `/vocabulary/learn?view=dashboard&word=${encodeURIComponent(preview.term)}`) : "#";
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>

@@ -27,7 +27,7 @@ const ATTEND_KEY = "manabi.home.attendance";
 const PROGRAMS: ProgramSlug[] = ["jlpt", "jft", "daily", "business", "kanji"];
 const SKILLS = [
   { ja: "文法", key: "grammar", href: "/grammar" },
-  { ja: "語彙", key: "vocab", href: "/library/vocabulary" },
+  { ja: "語彙", key: "vocab", href: "/vocabulary" },
   { ja: "読解", key: "reading", href: "/practice/reading" },
   { ja: "聴解", key: "choukai", href: "/practice/choukai" },
 ] as const;

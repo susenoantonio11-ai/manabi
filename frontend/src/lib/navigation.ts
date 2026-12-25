@@ -66,7 +66,7 @@ export const NAV: NavNode[] = [
           // Course = dashboard program (/course). Materi, sesi, dan
           // Kosakata & Kanji (/cards) yang dibuka dari kartu program tetap menyorot Course.
           { id: "course", href: "/course", icon: BookOpenText, match: ["/practice", "/cards"] },
-          { id: "vocabulary", href: "/library/vocabulary", icon: BookA },
+          { id: "vocabulary", href: "/vocabulary", icon: BookA },
           { id: "kanji", href: "/kanji", icon: SquareLibrary, match: ["/library/kanji"] },
           { id: "grammar", href: "/grammar", icon: Languages },
           { id: "choukai", href: "/practice/choukai", icon: Headphones },

@@ -4175,17 +4175,20 @@
     "unitDone": {
       "meeting": "{n}レッスン完了",
       "question": "{n}問完了",
-      "kanji": "{n}字習得"
+      "kanji": "{n}字習得",
+      "word": "{n}語 習得済み"
     },
     "unitLeft": {
       "meeting": "残り{n}レッスン",
       "question": "残り{n}問",
-      "kanji": "残り{n}字"
+      "kanji": "残り{n}字",
+      "word": "残り{n}語"
     },
     "unitTotal": {
       "meeting": "全レッスン",
       "question": "全問題",
-      "kanji": "全漢字"
+      "kanji": "全漢字",
+      "word": "合計単語数"
     }
   },
   "classShell": {
@@ -6329,7 +6332,8 @@
       "guide-grammar-practice": "Grammar Practice",
       "guide-reading": "Dokkai Practice",
       "guide-choukai-learn": "Choukai Learning",
-      "guide-choukai-practice": "Choukai Practice"
+      "guide-choukai-practice": "Choukai Practice",
+      "guide-vocabulary-learn": "Vocabulary Master Class"
     },
     "hint": {
       "home-classroom": "16:9が最適です。黒板の文字と字幕は標準の動画用なので、表示されません。",
@@ -6379,5 +6383,12 @@
     "senseiReview": "確認待ち",
     "senseiEdit": "差し替え",
     "showAll": "すべて表示 ({n})"
+  },
+  "vocabEco": {
+    "allMaterials": "このレベルの語彙教材すべて",
+    "examEmptyTitle": "{level}の語彙問題は準備中です",
+    "jftEmpty": "JFTの語彙問題はまだ学習教材にありません。JFT語彙のクラスで学習できます。",
+    "emptyLevel": "{level}の語彙問題を含む学習教材はまだありません。別のレベルを選ぶか、読み方クイズをお使いください。",
+    "openJft": "JFT語彙クラスを開く"
   }
 }

@@ -17,6 +17,7 @@ const errors = [];
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: "id-ID", acceptDownloads: true });
+await ctx.addInitScript(() => localStorage.setItem("manabi.locale", "id"));
 const page = await ctx.newPage();
 page.on("pageerror", (e) => errors.push(String(e)));
 page.on("console", (m) => m.type() === "error" && !/Failed to load resource|status of 409|instant navigation/.test(m.text()) && errors.push(m.text()));
@@ -26,54 +27,27 @@ const get = async (p) => (await page.request.get(`${B}/api/v1${p}`)).json();
 await page.goto(`${B}/login`);
 let r = await page.request.post(`${B}/api/v1/auth/register`, { data: { email: EMAIL, password: "Password123", display_name: "Tes Kosakata" } });
 assert(r.ok(), `register ${r.status()}`);
+// Data belajar hanya untuk siswa yang punya program aktif dan login memakai ID Siswa (docs/57)
+const enrolled = await page.request.post(`${B}/api/v1/programs/enroll`, { data: { program: "jlpt", full_name: "Tes Kosakata", target_level: "N1", password: "Password123" } });
+const sid = JSON.stringify(await enrolled.json()).match(/MNB-\d{2}-\d{5}/)[0];
+await page.request.post(`${B}/api/v1/auth/login`, { data: { email: sid, password: "Password123" } });
 await page.request.post(`${B}/api/v1/ai/consent`, { data: { consent: true } });
 const grammarBefore = (await get("/grammar/facets")).total ?? JSON.stringify(await get("/grammar/facets"));
 
-// TEST 1: semua level N5-N1
-await page.goto(`${B}/library/vocabulary`);
-await page.waitForSelector("[data-testid=set-item]");
-const counts = {};
-for (const n of [5, 4, 3, 2, 1]) {
-  await page.click(`[data-testid=level-n${n}]`);
-  await page.waitForSelector(`[data-testid=set-list] >> text=JLPT N${n} – Vocabulary Set`);
-  await page.waitForSelector("[data-testid=set-item]");
-  counts[n] = await page.locator("[data-testid=set-item]").count();
-}
-assert(Object.values(counts).every((c) => c >= 1), `level tanpa set: ${JSON.stringify(counts)}`);
-const total = await page.textContent("[data-testid=stat-total]");
-assert(await page.locator(".mnb-scene h1:visible").count() >= 1, "banner template (docs/47)");
-assert(await page.locator(".manabi-omatsuri.manabi-kotoba").count() === 1, "format Kosakata & Kanji");
-assert(await page.locator("[data-testid=stats] article").count() === 4, "4 statistik");
-assert(await page.evaluate(() => { const st = document.querySelector("[data-testid=stats]"); const at = document.querySelector("[data-testid=attribution]"); const lv = document.querySelector("[data-testid=level-tabs]"); return !!(st && lv && (lv.compareDocumentPosition(st) & 4) && (st.compareDocumentPosition(at) & 4)); }), "statistik ada di bawah konten");
-pass(1, `tab N5-N1 bisa dibuka, total database ${total} kata, jumlah set per level ${JSON.stringify(counts)}`);
+// Halaman, set, kelas, kuis, dan flashcard diperiksa di vocabulary-master.mjs. Di sini dashboard kelas: koleksi dan CSV.
+const CENTER = `${B}/vocabulary/learn?view=dashboard`;
+const set1 = (await get("/vocab/sets?level=1")).items[0];
+const first = (await get(`/vocab/sets/${set1.id}/words`)).items[0];
+assert(set1.word_count === 100, "Set 01 N1 berisi 100 kata");
 
-// TEST 2 + 3: N1 punya banyak set, set default 100 kata
-assert(counts[1] > 5, "N1 harus punya banyak set");
-await page.locator("[data-testid=set-item]").first().click();
-await page.waitForSelector("[data-testid=set-title] >> text=Vocabulary Set 01 (JLPT N1)");
-await page.waitForFunction(() => document.querySelectorAll("[data-testid=word-row]").length === 100);
-const sub = await page.textContent("[data-testid=set-panel] p");
-assert(sub.includes("100 kosakata"), sub);
-await page.screenshot({ path: `${out}/v-01-jlpt-n1-set01.png`, fullPage: true });
-pass(2, `JLPT N1 punya ${counts[1]} set yang bisa dipilih`);
-pass(3, `Vocabulary Set 01 N1 berisi 100 kata (${sub.trim()})`);
-
-// TEST 4: data Jepang + Indonesia + Inggris (arti Indonesia dilengkapi AI mock, berlabel)
-// Arti Indonesia disimpan di database bersama: run sebelumnya mungkin sudah melengkapi set ini
-if (await page.isVisible("[data-testid=translate-set]")) await page.click("[data-testid=translate-set]");
-await page.waitForFunction(() => ![...document.querySelectorAll("[data-testid=row-meaning-id]")].some((td) => td.textContent.includes("belum ada")), null, { timeout: 30000 });
-await page.locator("[data-testid=word-row]").first().click();
-await page.waitForSelector("[data-testid=vocab-detail] [data-testid=meaning-en]");
-const det = await page.textContent("[data-testid=vocab-detail]");
-assert(/Arti \(Indonesia\)/.test(det) && det.includes("[MOCK]") && det.includes("Dibuat AI, perlu dicek"), "arti Indonesia AI harus berlabel");
-const ex = await page.locator("[data-testid=vocab-detail] [data-testid=example]").count();
-await page.screenshot({ path: `${out}/v-02-detail.png` });
-pass(4, `detail kata menampilkan kanji, hiragana, romaji, arti Indonesia (AI, berlabel), arti Inggris JMdict, ${ex} contoh kalimat dengan bacaan + terjemahan`);
-
-// TEST 8 (bagian 1): tandai Mastered dan bookmark dari detail
-await page.click("[data-testid=vocab-detail] [data-testid=mark-mastered]");
-await page.waitForSelector("[data-testid=vocab-detail] >> text=Dikuasai");
-await page.keyboard.press("Escape");
+// TEST 4: arti Indonesia dilengkapi AI mock dan berlabel
+await page.goto(`${B}/vocabulary/learn?tab=material&level=1&set=${set1.id}`);
+await page.waitForSelector("[data-testid=vocabulary-materials] li");
+const fillId = page.locator("[data-testid=vocabulary-translate]").first();
+if (await fillId.count()) { await fillId.click(); await fillId.waitFor({ state: "detached", timeout: 60000 }); }
+const det = await get(`/vocab/words/${first.vocabulary_id}`);
+assert(det.meaning_id && det.meaning_id_origin === "ai_generated", "arti Indonesia dari AI ditandai");
+pass(4, "arti Indonesia satu set dilengkapi AI dari tab Materi dan ditandai buatan AI");
 
 // TEST 5: simpan dari Bank Soal dengan highlight + pilih level
 r = await page.request.post(`${B}/api/v1/questions`, { data: { category: "vocabulary", stem_ja: SENT, correct_position: 1, options: [{ text_ja: "しゅうい" }, { text_ja: "しゅうえ" }, { text_ja: "しゅい" }, { text_ja: "すうい" }] } });
@@ -101,8 +75,9 @@ await page.waitForSelector("[data-testid=collect-dialog]");
 await page.selectOption("[data-testid=collect-jlpt]", "3");
 await page.screenshot({ path: `${out}/v-03-save-from-question.png`, fullPage: true });
 await page.click("[data-testid=collect-save]");
-await page.waitForSelector("text=周囲 disimpan ke Master Kotoba");
-await page.goto(`${B}/library/vocabulary?tab=my&q=${encodeURIComponent("周囲")}`);
+await page.waitForSelector("text=周囲 disimpan ke").catch(async (e) => { await page.screenshot({ path: `${out}/err.png` }); throw e; });
+await page.goto(`${B}/vocabulary/learn?view=dashboard&q=${encodeURIComponent("周囲")}`);
+await page.getByRole("tab", { name: "Koleksi saya" }).click();
 await page.waitForSelector("[data-testid=word-row] >> text=周囲");
 await page.locator("[data-testid=word-row]").first().click();
 await page.waitForSelector("[data-testid=vocab-detail] [data-testid=question-refs]");
@@ -113,15 +88,14 @@ await page.keyboard.press("Escape");
 pass(5, "周囲 disorot di Bank Soal, level N3 dipilih, tersimpan di My Vocabulary (Manual) dengan kalimat dan tautan ke soal asal");
 
 // TEST 6: database otomatis bisa dicari dan diambil ke koleksi
-await page.click("[data-testid=global-search]");
-await page.fill("[data-testid=global-search]", "taberu");
-await page.waitForSelector("[data-testid=global-hits] >> text=食べる");
-await page.locator("[data-testid=global-hits] button", { hasText: "食べる" }).first().click();
-await page.waitForSelector("[data-testid=vocab-detail] >> text=Database JLPT");
-await page.click("[data-testid=vocab-detail] [data-testid=collect]");
-await page.waitForSelector("[data-testid=vocab-detail] >> text=Otomatis (database JLPT)");
-await page.keyboard.press("Escape");
-pass(6, "pencarian romaji 'taberu' menemukan 食べる (N5) di database otomatis dan kata itu bisa disimpan ke koleksi");
+await page.fill("[data-testid=vocabulary-find-input]", "taberu");
+await page.locator("[data-testid=vocabulary-find-item]", { hasText: "食べる" }).first().click();
+await page.waitForSelector("[data-testid=vocabulary-term] >> text=食べる");
+await page.click("[data-testid=vocabulary-bookmark]");
+await page.waitForSelector("[data-testid=vocabulary-bookmark][aria-pressed=true]");
+await page.goto(CENTER);
+await page.locator("[data-testid=word-row]", { hasText: "食べる" }).first().waitFor();
+pass(6, "pencarian romaji 'taberu' menemukan 食べる dan menyimpannya ke favorit memasukkannya ke My Vocabulary");
 
 // TEST 7: duplikat dicegah (tambah manual 食べる lagi -> ditolak, tetap 1 kartu)
 await page.click("[data-testid=add-word]");
@@ -136,53 +110,7 @@ const r7 = await page.request.post(`${B}/api/v1/collect`, { data: { kind: "vocab
 assert(dupCount === 1 && r7.status() === 409, `duplikat lolos: ${dupCount} / ${r7.status()}`);
 pass(7, "tambah manual 食べる yang sudah ada ditolak (toast duplikat), simpan ulang 周囲 dari Bank Soal mendapat 409, tetap 1 kartu");
 
-// TEST 8: progres tersimpan setelah reload
-await page.goto(`${B}/library/vocabulary?level=1`);
-await page.waitForSelector("[data-testid=set-item]");
-await page.reload();
-await page.waitForSelector("[data-testid=set-item] >> nth=0");
-const pct = await page.locator("[data-testid=set-item]").first().locator("[data-testid=set-pct]").textContent();
-const mastered = await page.textContent("[data-testid=stat-mastered]");
-assert(pct.trim() === "1%" && mastered.trim() === "1", `progres tidak tersimpan: ${pct} / ${mastered}`);
-pass(8, `setelah reload Set 01 N1 menunjukkan progres ${pct.trim()} dan statistik Sudah Dikuasai = ${mastered.trim()}`);
-
-// TEST 9: flashcard + SRS
-await page.locator("[data-testid=set-item]").first().click();
-await page.click("[data-testid=start-set]");
-await page.waitForSelector("[data-testid=flashcard]");
-const c1 = await page.textContent("[data-testid=study-count]");
-await page.click("[data-testid=flashcard]");
-await page.waitForSelector("[data-testid=flashcard-back]");
-await page.click("[data-testid=toggle-example]");
-assert(!(await page.isVisible("[data-testid=flashcard-example]")), "contoh harus tersembunyi");
-await page.click("[data-testid=toggle-example]");
-await page.screenshot({ path: `${out}/v-05-flashcard.png`, fullPage: true });
-const firstTerm = (await get(`/vocab/study?mode=set&set_id=${new URL(page.url()).searchParams.get("set")}&limit=1`)).items[0].term;
-await page.click("[data-testid=grade-again]");
-await page.waitForFunction((t) => document.querySelector("[data-testid=study-count]")?.textContent !== t, c1);
-for (let k = 0; k < 2; k++) {
-  await page.click("[data-testid=flashcard]");
-  await page.click("[data-testid=grade-good]");
-  await page.waitForTimeout(300);
-}
-const wrong = await get("/vocab/study?mode=incorrect");
-assert(wrong.items.length === 1 && wrong.items[0].term === firstTerm, `mode salah: ${JSON.stringify(wrong.items.map((w) => w.term))}`);
-await page.selectOption("[data-testid=study-mode]", "incorrect");
-await page.waitForSelector("[data-testid=study-count] >> text=Kartu 1 / 1");
-await page.click("[data-testid=flashcard]");
-await page.click("[data-testid=grade-easy]");
-await page.waitForSelector("[data-testid=study-done]");
-const prog = await get("/vocab/progress");
-assert(prog.overview.reviewed_today === 3, `reviewed_today ${prog.overview.reviewed_today}`);
-pass(9, `flashcard set: balik kartu, sembunyikan contoh, nilai Lupa/Ingat (3 kartu tersimpan SM-2), mode Ulangi yang salah memunculkan ${firstTerm}`);
-
-// Learning Progress
-await page.click("[data-testid=tab-progress]");
-await page.waitForSelector("[data-testid=level-distribution]");
-await page.screenshot({ path: `${out}/v-06-progress.png`, fullPage: true });
-
 // CSV export + import
-await page.click("[data-testid=tab-my]");
 await page.waitForSelector("[data-testid=export-csv]");
 const [dl] = await Promise.all([page.waitForEvent("download"), page.click("[data-testid=export-csv]")]);
 const csvPath = `${out}/files/kosakata-saya.csv`;
@@ -207,7 +135,7 @@ pass(10, "Grammar tetap terpisah: data grammar sebelum/sesudah sama dan halaman 
 // Mobile
 const m = await browser.newContext({ ...devices["iPhone 13"], storageState: await ctx.storageState() });
 const mp = await m.newPage();
-await mp.goto(`${B}/library/vocabulary?level=1`);
+await mp.goto(`${B}/vocabulary/learn?view=dashboard`);
 await mp.waitForSelector("[data-testid=word-row]");
 await mp.screenshot({ path: `${out}/v-08-mobile.png`, fullPage: true });
 const overflow = await mp.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);

@@ -2,7 +2,7 @@
 
 /**
  * Soal JLPT dan JFT di tab Latihan Kanji Master Class (docs/112) dan Grammar Master Class (docs/113), pengganti halaman
- * Kanji Practice dan Grammar Practice. Soal nyata dari Learning Materials (use-material-session.ts), dilanjutkan otomatis,
+ * Kanji Practice dan Grammar Practice, serta Vocabulary Master Class (docs/114). Soal nyata dari Learning Materials (use-material-session.ts), dilanjutkan otomatis,
  * kunci dan pembahasan baru tampil setelah menjawab. Belum ada materi = status kosong yang jujur.
  */
 import Link from "next/link";
@@ -20,6 +20,7 @@ const k = (key: string) => key as I18nKey;
 const ECO = {
   kanji: { ns: "kanjiEco", jft: "/course/jft/kanji" },
   grammar: { ns: "grammarEco", jft: "/course/jft/grammar" },
+  vocabulary: { ns: "vocabEco", jft: "/course/jft/vocabulary" },
 } as const;
 
 export function MaterialExamDrill({

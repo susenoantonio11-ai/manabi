@@ -83,6 +83,14 @@ const nextConfig: NextConfig = {
       { source: "/kanji/practice", destination: "/kanji/learn?tab=practice&drill=exam", permanent: false },
       // Grammar Practice menjadi jenis latihan di Grammar Master Class (user 2026-12-25, docs/113).
       { source: "/grammar/practice", destination: "/grammar/learn?tab=practice&drill=exam", permanent: false },
+      // Halaman Vocabulary Library lama diganti Vocabulary Master Class (user 2026-12-25, docs/114). ?word= dan ?q= dibaca
+      // dashboard kelasnya. value ".+" tanpa grup, alasannya sama dengan /library/kanji di atas.
+      { source: "/library/vocabulary", has: [{ type: "query", key: "word", value: ".+" }], destination: "/vocabulary/learn?view=dashboard", permanent: false },
+      { source: "/library/vocabulary", has: [{ type: "query", key: "view", value: "found" }], destination: "/vocabulary/learn?view=dashboard&list=found", permanent: false },
+      { source: "/library/vocabulary", has: [{ type: "query", key: "tab", value: "my|progress" }], destination: "/vocabulary/learn?view=dashboard", permanent: false },
+      { source: "/library/vocabulary", has: [{ type: "query", key: "tab", value: "study" }], destination: "/vocabulary/learn?tab=practice&drill=flashcard", permanent: false },
+      { source: "/library/vocabulary", has: [{ type: "query", key: "level", value: "[1-5]" }], destination: "/vocabulary/learn?view=dashboard", permanent: false },
+      { source: "/library/vocabulary", destination: "/vocabulary", permanent: false },
       // Tautan lama ke satu pola di hub Grammar.
       { source: "/grammar", has: [{ type: "query", key: "id", value: "(?<point>.+)" }], destination: "/grammar/learn?point=:point", permanent: false },
       { source: "/grammar", has: [{ type: "query", key: "focus", value: "(?<point>.+)" }], destination: "/grammar/learn?point=:point", permanent: false },

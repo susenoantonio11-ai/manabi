@@ -284,7 +284,7 @@ export function FeaturedVocab({
       ) : state.error ? (
         <p className="text-muted-foreground text-sm">{tx("cards.gagal_memuat_kosakata")}</p>
       ) : !w ? (
-        <EmptyHint level={level} q={q} kind="vocabulary" href="/library/vocabulary" cta={tx("cards.buka_master_kotoba")} />
+        <EmptyHint level={level} q={q} kind="vocabulary" href="/vocabulary" cta={tx("cards.buka_master_kotoba")} />
       ) : (
         <div className="flex gap-3 sm:gap-4">
           <button

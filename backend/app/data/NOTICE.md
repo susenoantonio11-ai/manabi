@@ -36,6 +36,7 @@ Kolom entri: k=bentuk kanji, r=bacaan, p=kelas kata ringkas, g=arti Inggris per 
 - Bacaan hiragana contoh kalimat: SudachiPy (analisis otomatis, bisa keliru, mis. 私 dibaca わたくし).
 - Arti dan terjemahan Indonesia TIDAK ada di file ini. Diisi AI saat user menekan "Lengkapi arti Indonesia" (berlabel).
 - Skrip pembuat: `backend/scripts/data_build/build_jlpt_vocab.py`.
+- 2026-12-25: arti 38 kata kana yang tertukar dengan kata lain berbunyi sama dibetulkan memakai arti di daftar JLPT di atas (docs/114).
 
 Kolom entri: t=kata, r=bacaan, l=level (1=N1), g=arti Inggris per makna, p=kelas kata, f=pita frekuensi (kecil = sering),
 s=nomor entri JMdict, x=contoh {ja, en, id, r=bacaan}.
