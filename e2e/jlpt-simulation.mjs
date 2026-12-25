@@ -133,7 +133,8 @@ await closePanel();
 // Pindah bagian sampai 聴解, audio sekali putar
 for (const n of [2, 3]) {
   await page.locator(".rx-papers button").nth(n - 1).click();
-  await page.getByRole("dialog").getByRole("button", { name: /Lanjut ke bagian/ }).click();
+  await id("hand-in").getByText(/nomor masih kosong/).waitFor();
+  await id("hand-in-go").click();
   await page.getByRole("dialog").waitFor({ state: "detached" });
   await page.waitForFunction((x) => document.querySelectorAll(".rx-papers button")[x - 1]?.getAttribute("aria-current") === "step", n);
 }
@@ -147,10 +148,10 @@ ok(await id("once-play").isDisabled(), "audio hanya sekali putar, juga setelah m
 // Waktu habis: server mengumpulkan sendiri diuji di backend. Di sini dikumpulkan manual.
 await navs.last().click();
 await id("sim-next").click();
-await page.getByRole("dialog").getByRole("button", { name: /Selesaikan ujian/ }).click();
+await id("hand-in-go").click();
 await id("verdict").waitFor();
 ok(/bukan skor atau sertifikat JLPT resmi/.test(await id("mock-result").innerText()), "hasil berlabel latihan MANABI");
-ok((await navs.count()) === 20 && (await page.locator(".sim-answers .is-key").count()) === 1, "pembahasan semua soal terbuka");
+ok((await navs.count()) === 20 && (await navs.last().click(), await id("result-question").waitFor(), true) && (await page.locator(".sim-answers .is-key").count()) === 1, "pembahasan semua soal terbuka");
 await shot("hasil-1440");
 await page.setViewportSize({ width: 390, height: 844 });
 await shot("hasil-390");

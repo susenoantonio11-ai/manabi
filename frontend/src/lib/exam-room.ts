@@ -97,7 +97,7 @@ export const MOCK_GROUPS = [
 ] as const;
 export type MockGroup = (typeof MOCK_GROUPS)[number]["key"];
 export const ALL_GROUPS: MockGroup[] = MOCK_GROUPS.map((g) => g.key);
-export const groupCategories = (groups: MockGroup[]): string[] => MOCK_GROUPS.filter((g) => groups.includes(g.key)).flatMap((g) => [...g.cats]);
+export const groupCategories = (groups: MockGroup[]): Category[] => MOCK_GROUPS.filter((g) => groups.includes(g.key)).flatMap((g) => [...g.cats]);
 
 /** Pratinjau simulasi: soal yang akan terambil dan waktu per bagian (rumus sama dengan mock_blueprint.py di backend). */
 export function mockPlan(avail: MockAvailability, cats: string[], scale: Scale, customMinutes: number | null) {

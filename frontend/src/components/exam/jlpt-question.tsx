@@ -1,59 +1,18 @@
 "use client";
 
-/** Isi soal semua ruang ujian (petunjuk, bacaan, soal, pilihan radio yang bisa dengan keyboard, audio) dan kartu pembahasan simulasi. */
+/** Isi soal semua ruang ujian (petunjuk, bacaan, soal, pilihan radio yang bisa dengan keyboard, audio) dan pembahasannya. */
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, CircleAlert, CircleCheck, CircleX, Loader2, Play } from "lucide-react";
+import { CircleCheck, CircleX, Loader2, Play } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { CollectZone } from "@/components/collect/collect-provider";
 import { AudioPlayer, MediaImage } from "@/components/media/audio-player";
 import { FuriganaText, StemText, tokenArrayFrom } from "@/components/questions/japanese-text";
 import { isPreviewId } from "@/lib/exam-preview";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
-import { CATEGORY_LABEL } from "@/lib/labels";
 import { mediaUrl } from "@/lib/media-schemas";
 import type { PracticeSession, SessionItem } from "@/lib/practice-schemas";
 import { learnerQuestionPath } from "@/lib/question-links";
 import { ReadSplit } from "./full-view";
-import { ReportDialog } from "./jlpt-tools";
-
-type Props = { s: PracticeSession; item: SessionItem; number: number; total: number; furigana: boolean; onPrev?: () => void; onNext?: () => void };
-
-/** Soal dan pembahasannya di hasil simulasi. Saat mengerjakan, ruangnya memakai PaperQuestion di room-parts.tsx (docs/125). */
-export function JlptQuestion({ s, item, number, total, furigana, onPrev, onNext }: Props) {
-  const { t } = useI18n();
-  const [report, setReport] = useState(false);
-  return (
-    <section className="mcl-card sim-question" aria-label={t("ses.soal_number", { number })} data-testid="sim-question">
-      <div className="sim-meta">
-        <span className="sim-count">
-          {t("ses.soal")} <b>{number}</b> / {total}
-        </span>
-        <span className="sim-chip">
-          {t(`practice.cat_${item.category}` as I18nKey)} <span lang="ja">({CATEGORY_LABEL[item.category].ja})</span>
-        </span>
-        <span className="sim-meta__tools">
-          <button type="button" className="sim-tool" onClick={() => setReport(true)} data-testid="sim-report">
-            <CircleAlert aria-hidden /> {t("jlptSim.report")}
-          </button>
-        </span>
-      </div>
-
-      <QuestionContent s={s} item={item} furigana={furigana} onChoose={() => undefined}>
-        {item.revealed && <Explanation item={item} />}
-      </QuestionContent>
-
-      <div className="sim-actions-row">
-        <button type="button" className="sim-tool" disabled={!onPrev} onClick={onPrev}>
-          <ArrowLeft aria-hidden /> {t("ses.sebelumnya")}
-        </button>
-        <button type="button" className="exr-btn" disabled={!onNext} onClick={onNext} data-testid="sim-next">
-          {t("ses.selanjutnya")} <ArrowRight aria-hidden />
-        </button>
-      </div>
-      <ReportDialog open={report} onOpenChange={setReport} sessionId={s.id} questionId={item.question_id} />
-    </section>
-  );
-}
 
 /** Isi soal yang sama di semua ruang: audio, petunjuk, bacaan, soal, dan pilihan. children = pembahasannya. */
 export function QuestionContent({ s, item, furigana, onChoose, tags, children }: { s: PracticeSession; item: SessionItem; furigana: boolean; onChoose: (optionId: string) => void; /** Tulis "Jawaban benar" dan "Jawabanmu", bukan ikon. */ tags?: { key: string; mine: string }; children?: ReactNode }) {
