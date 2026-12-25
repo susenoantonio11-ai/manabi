@@ -4144,8 +4144,6 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 /* ===================================================================== Kanji ecosystem (kj-*), docs/55
    Hub /kanji, Kanji Learning /kanji/learn, Kanji Practice /kanji/practice. Teks hitam, merah hanya aksen,
    grid 1rem, kartu sejajar (CLAUDE.md 1, 12). Gambar kartu tidak lebih lebar dari setengah piksel aslinya. */
-.kj-hero__art { grid-row: 1 / span 2; display: flex; align-items: center; justify-content: center; min-height: 11rem; border-radius: 12px; background: linear-gradient(160deg, #fdf3e7 0%, #f7e3cf 100%); overflow: hidden; }
-.kj-art { display: block; width: 100%; height: auto; border-radius: 10px; box-shadow: 0 6px 16px rgb(80 40 20 / 0.14); }
 .kj-feature__demo { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem; margin-top: 1rem; align-items: start; }
 .kj-feature__char { display: grid; place-items: center; width: 5.5rem; height: 5.5rem; border: 1px solid var(--mcl-line); border-radius: 12px; background: var(--mcl-paper); font-family: var(--font-serif-jp, serif); font-size: 3.4rem; font-weight: 700; line-height: 1; }
 .kj-modules { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
@@ -4199,11 +4197,21 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .kj-tile.is-done { background: var(--mcl-soft); }
 .kj-tile.is-on, .kj-tile:hover { border-color: var(--mcl-red); box-shadow: inset 0 0 0 1px var(--mcl-red); }
 .kj-drill { display: grid; gap: 0.8rem; }
+/* Soal JLPT dan JFT di tab Latihan (docs/112) */
+.kj-exam { display: grid; gap: 0.9rem; min-width: 0; }
+.kj-exam__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1.25rem; }
+.kj-exam__material { display: flex; align-items: center; gap: 0.5rem; min-width: 0; font-size: 0.85rem; font-weight: 600; }
+.kj-exam__material select { min-width: 0; max-width: 20rem; height: 2.5rem; padding: 0 0.6rem; border: 1px solid var(--mcl-line); border-radius: 9px; background: var(--mcl-paper); font-weight: 500; }
+.kj-exam__empty { display: grid; gap: 0.6rem; padding: 1.25rem; border: 1px dashed var(--mcl-line); border-radius: 12px; background: var(--mcl-paper); }
+.kj-exam__empty p { margin: 0; max-width: 44rem; }
+.kj-exam__reader { border: 1px solid var(--mcl-line); border-radius: 12px; background: var(--mcl-paper); }
+.kj-exam__reader summary { padding: 0.75rem 1rem; font-weight: 600; cursor: pointer; }
+.kj-exam__reader[open] { padding-bottom: 1rem; }
+.kj-exam__reader > :not(summary) { margin-inline: 1rem; }
 @media (max-width: 900px) {
   .kj-top, .kj-info-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 640px) {
-  .kj-hero__art { grid-row: auto; min-height: 8rem; }
   .kj-feature__demo { grid-template-columns: 1fr; }
   .kj-char { font-size: 5rem; }
   .kj-info dl div { grid-template-columns: 7rem minmax(0, 1fr); }

@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Modul Kanji di dashboard Smart Classroom Kanji Learning (user 2026-12-23, docs/71). Pindahan seluruh isi belajar dari
+ * Modul Kanji di dashboard Smart Classroom Kanji Master Class (user 2026-12-23, docs/71). Pindahan seluruh isi belajar dari
  * hub /kanji: 45 modul x 50 kanji, saringan level, asal-usul kanji, pencarian + favorit, progres per level, akses cepat,
  * dan tips. Pilih modul = 50 kanjinya langsung terbuka di sini, ketuk satu kanji = masuk ruang Smart Classroom.
  * Data nyata dari /kanji-library (modules, modules/{n}, overview), tanpa angka contoh.
@@ -13,6 +13,7 @@ import {
   BookOpenText,
   ChartNoAxesColumnIncreasing,
   CircleCheck,
+  ClipboardList,
   Lightbulb,
   ListOrdered,
   ListTree,
@@ -85,6 +86,7 @@ export function KanjiModuleCenter({
   const open = (char?: string) =>
     enter("board", { module: String(moduleNo), ...(char ? { char } : current ? { char: current.character } : {}) });
   const drills = [
+    { drill: "exam", icon: ClipboardList, label: "kanji.view.exam" },
     { drill: "flashcard", icon: BookOpenText, label: "kanjiEco.quickFlash" },
     { drill: "quiz", icon: Target, label: "kanjiEco.quickQuiz" },
     { drill: "writing", icon: PenLine, label: "kanjiEco.quickWriting" },

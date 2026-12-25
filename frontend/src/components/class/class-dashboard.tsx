@@ -77,7 +77,7 @@ export type ClassDashboardData = {
 export type EnterClass = (focus: VirtualFocus | null, params?: Record<string, string>) => void;
 
 /** Parameter URL yang menunjuk langsung ke isi kelas: tautan seperti ini melewati dashboard. */
-const DEEP = ["tab", "drill", "lesson", "point", "char", "kanji", "q"];
+const DEEP = ["tab", "drill", "room", "lesson", "point", "char", "kanji", "q"];
 
 /** Halaman kelas sedang menampilkan dashboard atau isi kelas (?view=dashboard|class). */
 export function useClassView() {
@@ -99,6 +99,7 @@ export function useClassView() {
     const q = new URLSearchParams(params.toString());
     q.delete("tab");
     q.delete("drill");
+    q.delete("room");
     q.set("view", "dashboard");
     router.replace(`${pathname}?${q}`);
   }, [params, pathname, router]);

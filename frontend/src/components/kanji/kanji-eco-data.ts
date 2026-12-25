@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Data ekosistem Kanji (hub, Kanji Learning, Kanji Practice). Semua dari API Kanji Library yang sudah ada:
+ * Data Kanji Master Class (/kanji dan kelasnya, /kanji/learn). Semua dari API Kanji Library yang sudah ada:
  * - GET /kanji-library/modules: kanji berlevel dikelompokkan per 50 (urut N5 -> N1, frekuensi, goresan).
  * - GET /kanji-library/modules/{n}: isi satu modul + status belajar learner.
  * - GET /kanji-library/overview: progres per level.
@@ -59,7 +59,7 @@ function useApi<T>(path: string | null, schema: z.ZodType<T>): Loaded<T> {
 export const useKanjiModules = (): Loaded<KanjiModuleList> => useApi("/kanji-library/modules", moduleListSchema);
 export const useKanjiModule = (n: number | null): Loaded<KanjiModuleDetail> =>
   useApi(n ? `/kanji-library/modules/${n}` : null, moduleDetailSchema);
-export const useKanjiList = (query: string) => useApi(`/kanji-library/kanji?${query}`, kanjiCardListSchema);
+export const useKanjiList = (query: string | null) => useApi(query === null ? null : `/kanji-library/kanji?${query}`, kanjiCardListSchema);
 export const useKanjiOverview = (): Loaded<KanjiOverview> => useApi("/kanji-library/overview", kanjiOverviewSchema);
 
 export function readKanjiLevel(allowAll = true): DokkaiLevel | null {

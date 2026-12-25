@@ -32,6 +32,8 @@ const REDIRECTS = [
   [`/library/kanji?kanji=${encodeURIComponent("森")}`, `/kanji/learn?kanji=${encodeURIComponent("森")}`],
   [`/library/kanji?q=${encodeURIComponent("森")}`, "/kanji"],
   ["/library/kanji?view=writing&level=4", "/kanji/learn?tab=practice&drill=writing"],
+  ["/kanji/practice", "/kanji/learn?tab=practice&drill=exam"],
+  ["/kanji/practice?level=3", "/kanji/learn?tab=practice&drill=exam&level=3"],
 ];
 for (const [from, to] of REDIRECTS) {
   const r = await page.request.get(`${B}${from}`, { maxRedirects: 0 });

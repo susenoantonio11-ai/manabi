@@ -1,14 +1,9 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
-import { KanjiHub } from "@/components/kanji/kanji-hub";
-import { Skeleton } from "@/components/ui/skeleton";
+import { KanjiMasterClass } from "@/components/kanji/kanji-master-class";
+import { KANJI_MASTER_CLASS } from "@/lib/brand-assets";
 
-export const metadata: Metadata = { title: "Kanji" };
+export const metadata: Metadata = { title: `${KANJI_MASTER_CLASS} · 漢字マスタークラス` };
 
 export default function Page() {
-  return (
-    <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-      <KanjiHub />
-    </Suspense>
-  );
+  return <KanjiMasterClass />;
 }

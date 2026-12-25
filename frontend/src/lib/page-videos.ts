@@ -9,6 +9,7 @@ import { importConfigSchema } from "@/lib/import-schemas";
 import { uploadToS3 } from "@/lib/s3-upload";
 import { VIDEO_MAX_MB } from "@/lib/upload-types";
 
+// guide-kanji-practice: halamannya sudah dihapus (docs/112), tetapi videonya mungkin masih tersimpan, jadi namanya tetap dikenal.
 export const SLOTS = [
   "home-classroom", "home-exam", "jlpt-demo", "jft-demo", "class-guide", "guide-intro", "guide-jft", "guide-lesson", "guide-kanji-learn", "guide-kanji-practice",
   "guide-grammar-learn", "guide-grammar-practice", "guide-reading", "guide-choukai-learn", "guide-choukai-practice",
@@ -21,7 +22,6 @@ export const CLASS_GUIDES: { slot: VideoSlot; path: string; href: string }[] = [
   { slot: "guide-jft", path: "/course/jft/", href: "/course/jft" },
   { slot: "guide-lesson", path: "/course/lesson", href: "/course" },
   { slot: "guide-kanji-learn", path: "/kanji/learn", href: "/kanji/learn" },
-  { slot: "guide-kanji-practice", path: "/kanji/practice", href: "/kanji/practice" },
   { slot: "guide-grammar-learn", path: "/grammar/learn", href: "/grammar/learn" },
   { slot: "guide-grammar-practice", path: "/grammar/practice", href: "/grammar/practice" },
   { slot: "guide-reading", path: "/practice/reading/class", href: "/practice/reading/class" },

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { CheckCircle2, Eye, Layers, PenLine, RotateCcw, Target, XCircle } from "lucide-react";
+import { CheckCircle2, ClipboardList, Eye, Layers, PenLine, RotateCcw, Target, XCircle } from "lucide-react";
 import { StrokeOrder } from "@/components/cards/stroke-order";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -24,7 +24,7 @@ import { localizedList } from "@/lib/i18n/runtime";
 import { AiBadge, StatusPill } from "./kanji-bits";
 import { tNow, useI18n } from "@/lib/i18n/auth-i18n";
 
-export type PracticeMode = "flashcard" | "quiz" | "writing";
+export type PracticeMode = "exam" | "quiz" | "flashcard" | "writing";
 
 export async function sendReview(char: string, grade: Grade, mode: "flashcard" | "meaning" | "reading" | "writing") {
   const r = await api(`/kanji-library/kanji/${encodeURIComponent(char)}/review`, reviewOutSchema, { method: "POST", body: { grade, mode } });
@@ -99,9 +99,9 @@ function GradeButtons({ onGrade, disabled }: { onGrade: (g: Grade) => void; disa
 const SOURCES = localizedList("kanji.src", "v", [{ v: "due" }, { v: "new" }, { v: "bookmark" }, { v: "all" }] as const);
 type Source = (typeof SOURCES)[number]["v"];
 
-function Flashcards({ level }: { level: number }) {
+function Flashcards({ level, from }: { level: number; from: Source }) {
   const { t: tx } = useI18n();
-  const [source, setSource] = useState<Source>("due");
+  const [source, setSource] = useState<Source>(from);
   const [reload, setReload] = useState(0);
   const list = useStudyList(level, source, reload);
   const [i, setI] = useState(0);
@@ -424,18 +424,19 @@ function Writing({ level }: { level: number }) {
 }
 
 export const PRACTICE_TABS: { key: PracticeMode; label: string; icon: typeof Layers }[] = localizedList("kanji.view", "key", [
-  { key: "flashcard" as PracticeMode, icon: Layers },
+  { key: "exam" as PracticeMode, icon: ClipboardList },
   { key: "quiz" as PracticeMode, icon: Target },
+  { key: "flashcard" as PracticeMode, icon: Layers },
   { key: "writing" as PracticeMode, icon: PenLine },
 ]);
 
-/** Kuis satu modul 50 kanji (Kanji Learning, tab Latihan): pengecoh dari modul yang sama. */
+/** Kuis satu modul 50 kanji (tab Latihan): pengecoh dari modul yang sama. */
 export function KanjiModuleQuiz({ moduleNo, level }: { moduleNo: number; level: number }) {
   return <Quiz key={`m${moduleNo}`} level={level || 5} moduleNo={moduleNo} />;
 }
 
-/** Flashcard dan latihan menulis satu level JLPT (Kanji Learning, tab Latihan). */
-export function KanjiPractice({ mode, level }: { mode: Exclude<PracticeMode, "quiz">; level: number }) {
+/** Flashcard dan latihan menulis satu level JLPT (tab Latihan). source = sumber kartu awal dari alamat. */
+export function KanjiPractice({ mode, level, source }: { mode: "flashcard" | "writing"; level: number; source?: string | null }) {
   if (mode === "writing") return <Writing key={level} level={level} />;
-  return <Flashcards key={level} level={level} />;
+  return <Flashcards key={level} level={level} from={SOURCES.find((x) => x.v === source)?.v ?? "due"} />;
 }

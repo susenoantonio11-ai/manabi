@@ -1,7 +1,7 @@
-// E2E ekosistem Kanji (docs/55): hub /kanji (banner, dua kartu, modul, fitur Asal-usul Kanji), Kanji Learning di
+// E2E ekosistem Kanji (docs/55, docs/112): halaman /kanji (Kanji Master Class), kelas kanji di
 // ClassShell (roadmap per modul 50 kanji, hanya modul aktif terbuka, 5 pertemuan, urutan goresan KanjiVG, asal-usul
 // dari Wiktionary dengan sumber/lisensi/revisi atau status kosong jujur, status belajar tersimpan, Latihan per modul,
-// Chat hanya saat diklik), Kanji Practice (Learning Materials kategori kanji atau status kosong), Kanji Library lama
+// Chat hanya saat diklik), Soal JLPT dan JFT di tab Latihan (Learning Materials kategori kanji atau status kosong), Kanji Library lama
 // dialihkan ke hub, label sidebar "Kanji" tidak berubah, dan tidak ada teks merah.
 // Butuh akun admin (gerbang Student Portal) dan data Kanji Library (scripts.seed).
 import { createRequire } from "node:module";
@@ -32,11 +32,10 @@ ok(mods.modules.at(-1).levels.at(-1) === 1, "modul terakhir berakhir di N1");
 // Hub
 await page.goto(`${B}/kanji`);
 await page.waitForSelector("[data-testid=kanji-hub]");
-ok(await page.locator(".mnb-scene").count() === 1, "banner pemandangan tetap di hub");
 // Modul, asal-usul, progres, dan pencarian ada di dashboard Kanji Learning (docs/71, e2e/kanji-classroom.mjs)
-for (const id of ["kanji-card-learning", "kanji-card-practice", "kanji-plan"])
+for (const id of ["kanji-door", "kanji-enter-room", "kanji-room-demo", "kanji-plan"])
   ok(await page.locator(`[data-testid=${id}]`).isVisible(), `hub: ${id}`);
-ok((await page.locator("[data-testid=kanji-plan] a").first().getAttribute("href")) === "/planner", "jadwal ke Jadwal Belajar");
+ok((await page.locator("[data-testid=kanji-plan]").getAttribute("href")).startsWith("/planner?"), "rencana ke Jadwal Belajar");
 
 // Learning
 await page.goto(`${B}/kanji/learn?module=1&view=class`);
@@ -73,10 +72,10 @@ await page.click("[data-testid=class-tab-practice]");
 await page.waitForSelector("[data-testid=quiz], [data-testid=kanji-drill]");
 ok(true, "tab Latihan memuat kuis modul");
 
-// Practice
+// Soal JLPT dan JFT (pengganti halaman Kanji Practice, rincian: e2e/kanji-master.mjs)
 await page.goto(`${B}/kanji/practice?level=5&view=class`);
-await page.waitForSelector("[data-testid=class-shell]");
-ok(await page.locator("[data-testid=kanji-practice-empty], [data-testid=dokkai-option], [data-testid=practice-empty], [data-testid^=kanji-]").count() > 0, "Kanji Practice tampil (materi nyata atau status kosong)");
+await page.waitForSelector("[data-testid=kanji-exam-empty], [data-testid=dokkai-option]");
+ok(new URL(page.url()).pathname === "/kanji/learn", "Soal JLPT dan JFT tampil di tab Latihan (materi nyata atau status kosong)");
 
 // Kanji Library lama dihapus, alamatnya dialihkan (rincian: e2e/removed-pages.mjs)
 await page.goto(`${B}/library/kanji`);

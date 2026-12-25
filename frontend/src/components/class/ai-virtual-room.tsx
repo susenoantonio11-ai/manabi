@@ -534,7 +534,7 @@ export function AIVirtualRoom({
           </Link>
         ) : (
           onPractice && (
-            <button type="button" className="dk-btn" onClick={onPractice}>
+            <button type="button" className="dk-btn" onClick={() => (lesson?.practice ? setTab("practice") : onPractice())}>
               <ClipboardList className="size-4" aria-hidden /> {t(k("virtualClass.openPractice"))}
             </button>
           )

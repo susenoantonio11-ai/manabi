@@ -27,13 +27,13 @@ const api = async (p) => (await page.request.get(`${B}/api/v1/kanji-library/${p}
 const first = [...(await api("modules")).modules[0].chars][0];
 await page.request.post(`${B}/api/v1/kanji-library/kanji/${encodeURIComponent(first)}/status`, { data: { status: "not_started" } });
 
-// Hub: tinggal dua kartu dan jadwal
+// Halaman program: pintu ke kelas, tanpa daftar modul (docs/112, rincian: e2e/kanji-master.mjs)
 await page.goto(`${B}/kanji`);
-await page.waitForSelector($("kanji-card-learning"));
-for (const x of ["kanji-card-practice", "kanji-plan"]) ok(await page.locator($(x)).isVisible(), `hub: ${x}`);
+await page.waitForSelector($("kanji-door"));
+for (const x of ["kanji-enter-room", "kanji-plan"]) ok(await page.locator($(x)).isVisible(), `hub: ${x}`);
 for (const x of ["kanji-modules", "kanji-finder", "kanji-origin-feature", "kanji-progress"]) ok(!(await page.locator($(x)).count()), `hub tidak lagi memuat ${x}`);
 await shot("hub-desktop");
-await page.click($("kanji-hub-level-5"));
+await page.goto(`${B}/kanji/learn?level=5&view=dashboard`);
 
 // Dashboard: semua fitur pindahan
 await page.waitForSelector($("kanji-open-tile"));

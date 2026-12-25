@@ -35,24 +35,13 @@ import { ClassShell, type ClassTool } from "@/components/class/class-shell";
 import { RoadmapSource, groupBySource } from "@/components/class/roadmap-source";
 import { SenseiChat } from "@/components/class/sensei-chat";
 import { SlideReader } from "@/components/class/slide-reader";
+import { useMaterialSession } from "@/components/class/use-material-session";
 import { useAuth } from "@/components/auth/auth-provider";
 import { examSetupHref } from "@/lib/exam-room";
-import { ApiError, api } from "@/lib/api";
 import { MANABI_SENSEI } from "@/lib/brand-assets";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
-import {
-  sessionSchema,
-  type PracticeSession,
-  type SessionItem,
-} from "@/lib/practice-schemas";
-import { catalogSessionSchema } from "@/lib/question-bank-schemas";
-import {
-  DOKKAI_LEVELS,
-  isJftMaterial,
-  useCategoryMaterials,
-  type DokkaiLevel,
-  type ReadingMaterial,
-} from "@/components/reading/dokkai-data";
+import type { SessionItem } from "@/lib/practice-schemas";
+import { DOKKAI_LEVELS, type DokkaiLevel } from "@/components/reading/dokkai-data";
 import { DokkaiImg } from "@/components/reading/dokkai-images";
 import { QuestionBlock, firstOpen } from "@/components/reading/dokkai-class";
 import { readGrammarLevel as readSavedLevel, saveGrammarLevel as saveLevel } from "./grammar-eco-data";
@@ -60,11 +49,6 @@ import { readGrammarLevel as readSavedLevel, saveGrammarLevel as saveLevel } fro
 const k = (key: string) => key as I18nKey;
 
 type Group = { index: number; passage: string | null; items: SessionItem[] };
-type SessionState = {
-  key: string;
-  data: PracticeSession | null;
-  error: "empty" | "failed" | null;
-};
 
 const SET_SIZE = 10;
 
@@ -86,23 +70,7 @@ function groupItems(items: SessionItem[]): Group[] {
   return out;
 }
 
-/** Konfigurasi kelas latihan per modul Studio (Grammar, Kanji). Mesin sesi dan tampilan sama, hanya kategori dan teks. */
-export type PracticeClassConfig = {
-  category: "grammar" | "kanji";
-  ns: "grammarEco" | "kanjiEco";
-  base: string; // hub modul, mis. /grammar
-  hubLabel: string; // breadcrumb hub, mis. "Grammar (文法)"
-  name: string; // "Grammar" | "Kanji"
-  titleJa: string;
-  jftHref: string;
-  testPrefix: string;
-  /** Latihan pengganti saat belum ada materi (Kanji: kuis modul di Kanji Learning). */
-  drillHref?: string;
-  readLevel: (fallback?: boolean) => DokkaiLevel | null;
-  saveLevel: (l: DokkaiLevel) => void;
-};
-
-export const GRAMMAR_PRACTICE: PracticeClassConfig = {
+const cfg = {
   category: "grammar",
   ns: "grammarEco",
   base: "/grammar",
@@ -111,11 +79,9 @@ export const GRAMMAR_PRACTICE: PracticeClassConfig = {
   titleJa: "文法",
   jftHref: "/course/jft/grammar",
   testPrefix: "grammar",
-  readLevel: (f) => readSavedLevel(f) as DokkaiLevel | null,
-  saveLevel: (l) => saveLevel(l as never),
-};
+} as const;
 
-export function GrammarPracticeClass({ cfg = GRAMMAR_PRACTICE }: { cfg?: PracticeClassConfig } = {}) {
+export function GrammarPracticeClass() {
   const { t } = useI18n();
   const { user } = useAuth();
   const router = useRouter();
@@ -137,88 +103,18 @@ export function GrammarPracticeClass({ cfg = GRAMMAR_PRACTICE }: { cfg?: Practic
   );
 
   // Level kelas: ?level, lalu level tersimpan, lalu level pertama (N5 -> N1) yang punya materi 読解.
-  const urlLevel = Number(params.get("level"));
   const [saved, setSaved] = useState<DokkaiLevel | null>(null);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- level tersimpan dibaca setelah hydration
-    setSaved(cfg.readLevel(false));
-  }, [cfg]);
-  const all = useCategoryMaterials(0, cfg.category);
-  // Kategori JFT (user 2026-12-20): materi 読解 nyata yang judul/foldernya memuat "JFT" (JFT-Basic setara A2).
-  const isJft = params.get("level") === "jft";
-  const jftMaterials = useMemo(
-    () => (all?.items ?? []).filter(isJftMaterial),
-    [all],
-  );
-  const level: number | null = isJft
-    ? all
-      ? (jftMaterials[0]?.level ?? 4)
-      : null
-    : urlLevel >= 1 && urlLevel <= 5
-      ? urlLevel
-      : saved
-        ? saved
-        : all
-          ? (DOKKAI_LEVELS.find((l) => all.items.some((m) => m.level === l)) ??
-            5)
-          : null;
-  const levelMaterials: ReadingMaterial[] = useMemo(
-    () =>
-      (isJft ? jftMaterials : (all?.items ?? [])).filter(
-        (m) => m.level === level,
-      ),
-    [all, level, isJft, jftMaterials],
-  );
+    setSaved(readSavedLevel(false) as DokkaiLevel | null);
+  }, []);
+  const { ready, isJft, level, materials: levelMaterials, session, loading, error, busy, answer, answerError, restart } = useMaterialSession({
+    category: cfg.category,
+    levelParam: params.get("level"),
+    savedLevel: saved,
+    materialId,
+  });
   const material = levelMaterials.find((m) => m.id === materialId) ?? null;
-
-  // Sesi latihan (dilanjutkan bila ada). Dibuat hanya bila level ini punya materi 読解.
-  const sessKey = `${isJft ? "jft" : level}|${materialId ?? ""}`;
-  const [sess, setSess] = useState<SessionState | null>(null);
-  const [restartTick, setRestartTick] = useState(0);
-  const hasMaterials = levelMaterials.length > 0;
-  useEffect(() => {
-    if (level === null || !all) return;
-    if (!hasMaterials) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- tidak ada materi: status kosong tanpa membuat sesi
-      setSess({ key: sessKey, data: null, error: "empty" });
-      return;
-    }
-    let alive = true;
-    const body = {
-      level,
-      categories: [cfg.category],
-      mode: "learning",
-      restart: restartTick > 0,
-      material_ids: materialId
-        ? [materialId]
-        : isJft
-          ? levelMaterials.map((m) => m.id)
-          : [],
-    };
-    api("/learning-materials/session", catalogSessionSchema, {
-      method: "POST",
-      body,
-    })
-      .then((r) => api(`/practice/sessions/${r.session_id}`, sessionSchema))
-      .then((data) => alive && setSess({ key: sessKey, data, error: null }))
-      .catch(
-        (e) =>
-          alive &&
-          setSess({
-            key: sessKey,
-            data: null,
-            error:
-              e instanceof ApiError && e.status === 422 ? "empty" : "failed",
-          }),
-      );
-    return () => {
-      alive = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- levelMaterials sudah terwakili oleh sessKey + all
-  }, [sessKey, level, materialId, all, hasMaterials, restartTick]);
-
-  const session = sess?.key === sessKey ? sess.data : null;
-  const loading = !sess || sess.key !== sessKey;
   const groups = useMemo(() => groupItems(session?.items ?? []), [session]);
   const pos = Math.max(
     1,
@@ -233,7 +129,6 @@ export function GrammarPracticeClass({ cfg = GRAMMAR_PRACTICE }: { cfg?: Practic
     groups.find((g) => g.items.some((x) => x.position === item?.position)) ??
     null;
 
-  const [busy, setBusy] = useState(false);
   /** Grup bacaan di roadmap yang dibuka/ditutup (default: hanya grup yang sedang aktif yang terbuka). */
   const [expanded, setExpanded] = useState<Record<number, boolean>>({});
   /** Roadmap per sumber materi (CLAUDE.md rule 23): satu entri per sumber, default hanya sumber aktif terbuka. */
@@ -242,34 +137,13 @@ export function GrammarPracticeClass({ cfg = GRAMMAR_PRACTICE }: { cfg?: Practic
     [groups],
   );
   const [srcOpen, setSrcOpen] = useState<Record<string, boolean>>({});
-  const [answerError, setAnswerError] = useState<string | null>(null);
-  async function answer(optionId: string) {
-    if (!session || !item || busy || item.answer) return;
-    setBusy(true);
-    setAnswerError(null);
-    try {
-      const data = await api(
-        `/practice/sessions/${session.id}/answers`,
-        sessionSchema,
-        {
-          method: "POST",
-          body: { question_id: item.question_id, option_id: optionId },
-        },
-      );
-      setSess({ key: sessKey, data, error: null });
-      // Tetap di soal ini agar umpan balik terlihat (tanpa ?q posisi akan lompat ke soal belum dijawab).
-      if (!params.get("q")) setParam({ q: String(item.position) });
-    } catch (e) {
-      setAnswerError(
-        e instanceof Error ? e.message : t(k("dokkai.answerFailed")),
-      );
-    } finally {
-      setBusy(false);
-    }
+  // Tetap di soal ini agar umpan balik terlihat (tanpa ?q posisi akan lompat ke soal belum dijawab).
+  async function answerItem(optionId: string) {
+    if (item && (await answer(item, optionId)) && !params.get("q")) setParam({ q: String(item.position) });
   }
 
   const pickLevel = (l: number | "jft") => {
-    if (l !== "jft") cfg.saveLevel(l as DokkaiLevel);
+    if (l !== "jft") saveLevel(l as never);
     setParam({ level: String(l), material: null, q: null });
   };
 
@@ -282,7 +156,7 @@ export function GrammarPracticeClass({ cfg = GRAMMAR_PRACTICE }: { cfg?: Practic
 
   const materialsList = (
     <div className="mcl-drawer-stack" data-testid={`${cfg.testPrefix}-practice-materials`}>
-      {!all ? (
+      {!ready ? (
         <div className="dk-skeleton h-16" />
       ) : levelMaterials.length === 0 ? (
         <p className="mcl-note">{t(k(`${cfg.ns}.emptyLevel`), { level: lvl })}</p>
@@ -522,16 +396,16 @@ export function GrammarPracticeClass({ cfg = GRAMMAR_PRACTICE }: { cfg?: Practic
         <DokkaiImg name="library" className="dk-class-empty__img" />
         <div>
           <b>
-            {sess?.error === "failed"
+            {error === "failed"
               ? t("reading.errorTitle")
               : t(k(`${cfg.ns}.classEmptyTitle`), { level: lvl })}
           </b>
           <p>
-            {sess?.error === "failed"
+            {error === "failed"
               ? t("reading.errorBody")
               : t(k(`${cfg.ns}.emptyLevel`), { level: lvl })}
           </p>
-          {isJft && sess?.error !== "failed" && (
+          {isJft && error !== "failed" && (
             <p data-testid={`${cfg.testPrefix}-jft-empty`}>{t(k(`${cfg.ns}.jftEmpty`))}</p>
           )}
           <div className="mcl-actions">
@@ -539,11 +413,6 @@ export function GrammarPracticeClass({ cfg = GRAMMAR_PRACTICE }: { cfg?: Practic
               <BookOpenText className="size-4" aria-hidden />{" "}
               {t(k(`${cfg.ns}.backHub`))}
             </Link>
-            {cfg.drillHref && !isJft && (
-              <Link href={`${cfg.drillHref}${level ? `&level=${level}` : ""}`} className="mcl-outline-btn" data-testid={`${cfg.testPrefix}-empty-drill`}>
-                <BookOpenText className="size-4" aria-hidden /> {t(k(`${cfg.ns}.drillTitle`))}
-              </Link>
-            )}
             {isJft && (
               <Link href={cfg.jftHref} className="mcl-outline-btn">
                 <BookOpenText className="size-4" aria-hidden />{" "}
@@ -619,7 +488,7 @@ export function GrammarPracticeClass({ cfg = GRAMMAR_PRACTICE }: { cfg?: Practic
           <QuestionBlock
             item={item}
             busy={busy}
-            onAnswer={(id) => void answer(id)}
+            onAnswer={(id) => void answerItem(id)}
           />
           {answerError && (
             <p className="mcl-note" role="alert">
@@ -717,7 +586,7 @@ export function GrammarPracticeClass({ cfg = GRAMMAR_PRACTICE }: { cfg?: Practic
               type="button"
               className="mcl-outline-btn"
               onClick={() => {
-                setRestartTick((n) => n + 1);
+                restart();
                 setParam({ q: null, tab: "class" });
               }}
               data-testid={`${cfg.testPrefix}-restart`}
