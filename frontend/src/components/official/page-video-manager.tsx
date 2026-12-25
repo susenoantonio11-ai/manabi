@@ -87,7 +87,7 @@ export function PageVideoManager() {
           <SlotCard {...slotProps("home-exam")} href="/#jam5" />
           <SlotCard {...slotProps("jlpt-demo")} href="/course/jlpt" />
           <SlotCard {...slotProps("jft-demo")} href="/course/jft" />
-          <SlotCard {...slotProps("class-guide")} href="/course/introduce-to-japanese" />
+          <SlotCard {...slotProps("class-guide")} href="/course/introduce-to-japanese/class" />
         </div>
       </section>
       <section aria-labelledby="pvm-class">

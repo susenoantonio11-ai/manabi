@@ -91,6 +91,9 @@ const nextConfig: NextConfig = {
       { source: "/library/vocabulary", has: [{ type: "query", key: "tab", value: "study" }], destination: "/vocabulary/learn?tab=practice&drill=flashcard", permanent: false },
       { source: "/library/vocabulary", has: [{ type: "query", key: "level", value: "[1-5]" }], destination: "/vocabulary/learn?view=dashboard", permanent: false },
       { source: "/library/vocabulary", destination: "/vocabulary", permanent: false },
+      // Kelas Introduce to Japanese pindah ke /class, alamat lamanya menjadi halaman utama program (user 2026-12-25, docs/117).
+      // Tautan lama yang membuka satu bagian kelas diteruskan beserta query-nya.
+      ...["lesson", "view", "tab", "room", "drill"].map((key) => ({ source: "/course/introduce-to-japanese", has: [{ type: "query" as const, key, value: ".+" }], destination: "/course/introduce-to-japanese/class", permanent: false })),
       // Tautan lama ke satu pola di hub Grammar.
       { source: "/grammar", has: [{ type: "query", key: "id", value: "(?<point>.+)" }], destination: "/grammar/learn?point=:point", permanent: false },
       { source: "/grammar", has: [{ type: "query", key: "focus", value: "(?<point>.+)" }], destination: "/grammar/learn?point=:point", permanent: false },

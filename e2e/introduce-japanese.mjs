@@ -1,4 +1,4 @@
-// E2E halaman Introduce to Japanese (docs/44): panah kartu Intro di /course membuka halaman kelas,
+// E2E kelas Introduce to Japanese (docs/44): panah kartu Intro di /course membuka halaman kelas,
 // Back, Roadmap hide/unhide, pindah pertemuan (URL ?lesson), progres, 4 alat kelas, tab Latihan, dan tidak ada teks merah.
 // Butuh akun admin (lolos gerbang Student Portal).
 import { createRequire } from "node:module";
@@ -23,6 +23,8 @@ await page.waitForURL((u) => u.pathname !== "/login");
 await page.goto(`${B}/course`);
 await page.click("[data-testid=course-open-intro]");
 await page.waitForURL("**/course/introduce-to-japanese");
+await page.waitForSelector("[data-testid=intro-hub]"); // halaman utama program (docs/117), kelasnya di /class
+await page.goto(`${B}/course/introduce-to-japanese/class`);
 await page.waitForSelector("[data-testid=class-shell]");
 await page.click("[data-testid=dash-open-class]"); // dari dashboard kelas (docs/69) ke isi kelas
 ok(await page.locator("[data-testid=class-back]").isVisible(), "tombol Back");
@@ -50,7 +52,7 @@ ok(await page.locator("[data-testid=quiz-next]").isVisible(), "latihan berjalan"
 await page.click("[data-testid=class-back]");
 await page.waitForSelector("[data-testid=class-dashboard]");
 await page.click("[data-testid=class-back]");
-await page.waitForURL(/\/course$/);
-ok(true, "Back kembali ke Course");
+await page.waitForURL(/\/course\/introduce-to-japanese$/);
+ok(true, "Back kembali ke halaman utama program");
 ok(errors.length === 0, `tanpa error halaman ${errors.join(" | ")}`);
 await browser.close();

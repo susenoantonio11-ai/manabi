@@ -63,9 +63,9 @@ export const PROGRAMS: DestProgram[] = [
         classes: [
           {
             id: "hiragana",
-            label: "Hiragana",
-            ja: "ひらがな",
-            href: "/course/introduce-to-japanese",
+            label: "Hiragana & Katakana",
+            ja: "ひらがな・カタカナ",
+            href: "/course/introduce-to-japanese/class",
             level: undefined,
             modules: INTRO_MODULES.map((m) => ({
               id: m.id,

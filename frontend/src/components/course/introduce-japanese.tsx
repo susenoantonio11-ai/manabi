@@ -1,10 +1,11 @@
 "use client";
 
 /**
- * Halaman utama Introduce to Japanese (handoff MANABI_Introduce_to_Japanese_Handoff, docs/44).
- * Dibuka dari tombol panah kartu Introduce di /course. Memakai ClassShell (standar kelas permanen).
- * - Pertemuan aktif disimpan di URL (?lesson=h1) agar Back dan reload tetap di pertemuan yang sama.
- * - Progres (selesai, perlu review, bookmark) disimpan di perangkat ini per akun (localStorage), belum di server.
+ * Kelas Introduce to Japanese (/course/introduce-to-japanese/class, docs/44 dan docs/117), dibuka dari halaman utamanya
+ * (components/intro/intro-master.tsx). Memakai ClassShell (standar kelas permanen).
+ * - Pertemuan aktif disimpan di URL (?lesson=h1, k1 = Katakana) agar Back dan reload tetap di pertemuan yang sama.
+ * - ?room=board membuka papan Huruf Interaktif, ?room=practice atau ?tab=practice membuka latihan (?drill=, ?cards=).
+ * - Progres disimpan di perangkat ini per akun (components/intro/intro-progress.ts), belum di server.
  * - Urutan goresan memakai pemutar StrokeOrder yang sama dengan Kanji Library (data KanjiVG, ada kontrol putar,
  *   jeda, ulang, dan kecepatan). Bila data huruf tidak ada, komponen itu menampilkan status "belum tersedia".
  */
@@ -24,66 +25,19 @@ import { StrokeOrder } from "@/components/cards/stroke-order";
 import { useAuth } from "@/components/auth/auth-provider";
 import { api } from "@/lib/api";
 import { introLessonKey } from "@/lib/explainers";
-import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
+import { useI18n, type AuthLocale, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { learningCatalogSchema, type LearningCatalog } from "@/lib/question-bank-schemas";
-import { HIRAGANA_LESSONS, INTRO_MODULES, INTRO_TOTAL_LESSONS, findLesson, type ClassLesson, type Kana } from "@/lib/intro-curriculum";
+import { meaningOf } from "@/components/intro/intro-exercises";
+import { IntroDrills } from "@/components/intro/intro-drills";
+import { IntroLiveBoard } from "@/components/intro/intro-live-board";
+import { useIntroProgress, type Progress, type ProgressList } from "@/components/intro/intro-progress";
+import type { Script } from "@/components/intro/intro-data";
+import { INTRO_TEXT } from "@/components/intro/intro-text";
+import { INTRO_MODULES, INTRO_TOTAL_LESSONS, findLesson, type ClassLesson, type Kana } from "@/lib/intro-curriculum";
 
 const k = (key: string) => key as I18nKey;
-type Quiz = { score: number; total: number; at: number };
-/** doneAt dan quiz (nilai latihan terakhir per pertemuan) mengisi Riwayat Belajar di dashboard kelas. */
-type Progress = { done: string[]; review: string[]; bookmark: string[]; doneAt: Record<string, number>; quiz: Record<string, Quiz> };
-type ProgressList = "done" | "review" | "bookmark";
-const EMPTY: Progress = { done: [], review: [], bookmark: [], doneAt: {}, quiz: {} };
-
-function useLocalProgress(userId: string | undefined) {
-  const key = `manabi.intro.progress.${userId ?? "guest"}`;
-  const [state, setState] = useState<{ key: string; p: Progress }>({ key, p: EMPTY });
-  useEffect(() => {
-    let p = EMPTY;
-    try {
-      const raw = window.localStorage.getItem(key);
-      if (raw) p = { ...EMPTY, ...(JSON.parse(raw) as Partial<Progress>) };
-    } catch {
-      /* data rusak atau storage diblokir: mulai kosong */
-    }
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- memulihkan progres dari localStorage setelah hydration
-    setState({ key, p });
-  }, [key]);
-  const p = state.key === key ? state.p : EMPTY;
-  const update = useCallback(
-    (fn: (p: Progress) => Progress) => {
-      setState((s) => {
-        const next = fn(s.key === key ? s.p : EMPTY);
-        try {
-          window.localStorage.setItem(key, JSON.stringify(next));
-        } catch {
-          /* abaikan */
-        }
-        return { key, p: next };
-      });
-    },
-    [key],
-  );
-  const toggle = useCallback(
-    (field: ProgressList, id: string) =>
-      update((cur) => {
-        const on = !cur[field].includes(id);
-        const next = { ...cur, [field]: on ? [...cur[field], id] : cur[field].filter((x) => x !== id) };
-        if (field === "done") {
-          next.doneAt = { ...cur.doneAt };
-          if (on) next.doneAt[id] = Date.now();
-          else delete next.doneAt[id];
-        }
-        return next;
-      }),
-    [update],
-  );
-  const saveQuiz = useCallback(
-    (id: string, score: number, total: number) => update((cur) => ({ ...cur, quiz: { ...cur.quiz, [id]: { score, total, at: Date.now() } } })),
-    [update],
-  );
-  return { p, toggle, saveQuiz };
-}
+const INTRO_HREF = "/course/introduce-to-japanese";
+const SCRIPT_JA: Record<Script, string> = { hiragana: "ひらがな", katakana: "カタカナ" };
 
 export function IntroduceJapanese() {
   const { t, locale } = useI18n();
@@ -93,15 +47,22 @@ export function IntroduceJapanese() {
   const params = useSearchParams();
   const { module, lesson } = findLesson(params.get("lesson"));
   const tab = params.get("tab") ?? "class";
-  const { p, toggle, saveQuiz } = useLocalProgress(user?.id);
+  const { p, now, ready, toggle, saveQuiz, grade, answer } = useIntroProgress(user?.id);
+  const T = INTRO_TEXT[locale];
+  const script: Script = module.key === "katakana" ? "katakana" : "hiragana";
+  const scriptName = script === "katakana" ? "Katakana" : "Hiragana";
+  const wantsRoom = params.get("room");
   /** Modul roadmap yang dibuka/ditutup (default: hanya modul yang sedang dipelajari). */
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const isAdmin = user?.role === "admin";
 
   const setParam = useCallback(
-    (patch: Record<string, string>) => {
+    (patch: Record<string, string | null>) => {
       const q = new URLSearchParams(params.toString());
-      for (const [a, b] of Object.entries(patch)) q.set(a, b);
+      for (const [a, b] of Object.entries(patch)) {
+        if (b === null) q.delete(a);
+        else q.set(a, b);
+      }
       router.replace(`${pathname}?${q}`, { scroll: false });
     },
     [params, pathname, router],
@@ -148,7 +109,7 @@ export function IntroduceJapanese() {
       icon: <img src={MANABI_SENSEI.icon} alt="" className="mcl-sensei" width={34} height={34} />,
       content: (
         <SenseiChat
-          context={`Introduce to Japanese · Hiragana ${lesson.range}`}
+          context={`Introduce to Japanese · ${scriptName} ${lesson.range}`}
           suggestions={[t(k("sensei.sugExplain")), t(k("sensei.sugGrammar")), t(k("sensei.sugVocab"))]}
         />
       ),
@@ -228,11 +189,25 @@ export function IntroduceJapanese() {
     </div>
   );
 
+  const practice = (
+    <IntroDrills
+      lesson={lesson}
+      drill={params.get("drill")}
+      cards={params.get("cards")}
+      onChange={setParam}
+      progress={p}
+      now={now}
+      ready={ready}
+      onAnswer={answer}
+      onGrade={grade}
+      onFinish={(score, total) => saveQuiz(lesson.id, score, total)}
+    />
+  );
   const tabs = [
-    { id: "class", label: "Class", content: <LessonClass lesson={lesson} progress={p} toggle={toggle} locale={locale} /> },
+    { id: "class", label: "Class", content: <LessonClass lesson={lesson} progress={p} toggle={toggle} locale={locale} script={script} /> },
     { id: "slide", label: "Slide", content: <LessonSlides lesson={lesson} locale={locale} /> },
     { id: "material", label: t(k("classShell.materials")), content: materials },
-    { id: "practice", label: t(k("intro.practiceTab")), content: <LessonQuiz key={lesson.id} lesson={lesson} onFinish={(score, total) => saveQuiz(lesson.id, score, total)} /> },
+    { id: "practice", label: t(k("intro.practiceTab")), content: practice },
   ];
 
   const stats = (
@@ -256,10 +231,10 @@ export function IntroduceJapanese() {
     </section>
   );
 
-  // Dashboard: pertemuan di URL, atau pertemuan pertama yang belum selesai.
-  const next = params.get("lesson") ? lesson : (HIRAGANA_LESSONS.find((l) => !p.done.includes(l.id)) ?? lesson);
-  const dashModule = INTRO_MODULES.find((m) => m.lessons.includes(next)) ?? module;
   const allLessons = INTRO_MODULES.flatMap((m) => m.lessons);
+  // Dashboard: pertemuan di URL, atau pertemuan pertama yang belum selesai.
+  const next = params.get("lesson") ? lesson : (allLessons.find((l) => !p.done.includes(l.id)) ?? lesson);
+  const dashModule = INTRO_MODULES.find((m) => m.lessons.includes(next)) ?? module;
   const dashboard: ClassDashboardData = {
     level: "0",
     module: `${t(k("intro.module"), { n: String(dashModule.number).padStart(2, "0") })}: ${t(k(`intro.modules.${dashModule.key}`))}`,
@@ -284,20 +259,24 @@ export function IntroduceJapanese() {
 
   // Papan Smartboard: huruf pertemuan ini dan contoh katanya, dari kurikulum yang sama dengan tab Class.
   const virtualLesson: VirtualLesson = {
-    title: `Hiragana ${lesson.range}`,
+    title: `${scriptName} ${lesson.range}`,
     board: {
       heading: lesson.range,
       meaning: lessonTitle,
       // Baris huruf dulu, lalu contoh katanya
       examples: [
         ...lesson.rows.map((r) => ({ ja: r.map((x) => x.kana).join("　"), tr: r.map((x) => x.romaji).join(" · ") })),
-        ...lesson.examples.map((w) => ({ ja: w.word, tr: `${w.romaji}: ${meaning(w, locale)}` })),
+        ...lesson.examples.map((w) => ({ ja: w.word, tr: `${w.romaji}: ${meaningOf(w, locale)}` })),
       ],
     },
     objectives: [t(k("intro.cando1"), { range: lesson.range }), t(k("intro.cando2")), t(k("intro.cando3"))],
     materials: [],
-    practice: <LessonQuiz key={lesson.id} lesson={lesson} onFinish={(score, total) => saveQuiz(lesson.id, score, total)} />,
-    context: `Introduce to Japanese · Hiragana ${lesson.range}`,
+    practice,
+    live: {
+      label: T.boardTitle,
+      node: <IntroLiveBoard key={lesson.id} module={module} lesson={lesson} done={p.done} doneLabel={t(k(p.done.includes(lesson.id) ? "intro.markedDone" : "intro.markDone"))} onDone={() => toggle("done", lesson.id)} onPick={(id) => setParam({ lesson: id })} />,
+    },
+    context: `Introduce to Japanese · ${scriptName} ${lesson.range}`,
   };
 
   return (
@@ -305,22 +284,24 @@ export function IntroduceJapanese() {
       dashboard={dashboard}
       virtualLesson={virtualLesson}
       explain={{ keys: [introLessonKey(lesson.id)] }}
-      backFallback="/course"
-      crumbs={[{ label: "Course", href: "/course" }, { label: "Introduce to Japanese" }]}
+      backFallback={INTRO_HREF}
+      crumbs={[{ label: "Course", href: "/course" }, { label: "Introduce to Japanese", href: INTRO_HREF }, { label: "Class" }]}
       eyebrow={t(k("intro.eyebrow"))}
-      title="Class: Hiragana"
-      titleJa="ひらがな"
+      title={`Class: ${scriptName}`}
+      titleJa={SCRIPT_JA[script]}
+      room={wantsRoom ? (wantsRoom === "practice" ? "practice" : "board") : null}
+      onRoomClose={() => setParam({ room: null })}
       subtitle={
         <>
           {t(k("intro.module"), { n: String(module.number).padStart(2, "0") })}: {t(k(`intro.modules.${module.key}`))} <span className="mcl-sep">|</span>{" "}
           {t(k("intro.meeting"), { n: lesson.number })} – {lessonTitle}
         </>
       }
-      progress={{ done: p.done.filter((id) => HIRAGANA_LESSONS.some((l) => l.id === id)).length, total: HIRAGANA_LESSONS.length }}
+      progress={{ done: module.lessons.filter((l) => p.done.includes(l.id)).length, total: module.lessons.length }}
       roadmap={roadmap}
       tabs={tabs}
       tab={tabs.some((x) => x.id === tab) ? tab : "class"}
-      onTab={(id) => setParam({ tab: id })}
+      onTab={(id) => setParam({ tab: id, room: null })}
       tools={tools}
       canAddMaterial={isAdmin}
       addMaterialHref={addMaterialHref({ program: "foundation", course: "intro", cls: "hiragana", module: module.id, lesson: lesson.id })}
@@ -329,12 +310,9 @@ export function IntroduceJapanese() {
   );
 }
 
-function meaning(w: { id: string; en: string }, locale: string) {
-  return locale === "id" ? w.id : w.en;
-}
-
-function LessonClass({ lesson, progress, toggle, locale }: { lesson: ClassLesson; progress: Progress; toggle: (f: ProgressList, id: string) => void; locale: string }) {
+function LessonClass({ lesson, progress, toggle, locale, script }: { lesson: ClassLesson; progress: Progress; toggle: (f: ProgressList, id: string) => void; locale: AuthLocale; script: Script }) {
   const { t } = useI18n();
+  const name = script === "katakana" ? "Katakana" : "Hiragana";
   const [selected, setSelected] = useState<Kana>(lesson.rows[0][0]);
   const sel = lesson.rows.flat().some((x) => x.kana === selected.kana) ? selected : lesson.rows[0][0];
   const chars = Array.from(sel.kana);
@@ -347,9 +325,9 @@ function LessonClass({ lesson, progress, toggle, locale }: { lesson: ClassLesson
       <div className="mcl-banner">
         <div>
           <h2>
-            Hiragana <span lang="ja">(ひらがな)</span>
+            {name} <span lang="ja">({SCRIPT_JA[script]})</span>
           </h2>
-          <p>{t(k("intro.hiraganaDesc"))}</p>
+          <p>{INTRO_TEXT[locale].kanaDesc[script]}</p>
         </div>
         <div className="mcl-cando">
           <strong>
@@ -361,7 +339,7 @@ function LessonClass({ lesson, progress, toggle, locale }: { lesson: ClassLesson
         </div>
       </div>
 
-      <h3 className="mcl-section">Hiragana: {lesson.range}</h3>
+      <h3 className="mcl-section">{name}: {lesson.range}</h3>
       <div className="mcl-learning">
         <div className="mcl-kana-rows" data-testid="kana-table">
           {lesson.rows.map((r, i) => (
@@ -402,7 +380,7 @@ function LessonClass({ lesson, progress, toggle, locale }: { lesson: ClassLesson
             <b lang="ja">
               {w.word} <span>({w.romaji})</span>
             </b>
-            <small>{meaning(w, locale)}</small>
+            <small>{meaningOf(w, locale)}</small>
           </div>
         ))}
       </div>
@@ -426,7 +404,7 @@ function LessonClass({ lesson, progress, toggle, locale }: { lesson: ClassLesson
   );
 }
 
-function LessonSlides({ lesson, locale }: { lesson: ClassLesson; locale: string }) {
+function LessonSlides({ lesson, locale }: { lesson: ClassLesson; locale: AuthLocale }) {
   const { t } = useI18n();
   const all = lesson.rows.flat();
   const [i, setI] = useState(0);
@@ -440,7 +418,7 @@ function LessonSlides({ lesson, locale }: { lesson: ClassLesson; locale: string 
         <span>{x.romaji}</span>
         {example && (
           <p>
-            <b lang="ja">{example.word}</b> ({example.romaji}) · {meaning(example, locale)}
+            <b lang="ja">{example.word}</b> ({example.romaji}) · {meaningOf(example, locale)}
           </p>
         )}
       </div>
@@ -456,98 +434,6 @@ function LessonSlides({ lesson, locale }: { lesson: ClassLesson; locale: string 
           {t(k("intro.next"))} <ChevronRight className="size-4" aria-hidden />
         </button>
       </div>
-    </div>
-  );
-}
-
-function shuffle<T>(xs: T[]): T[] {
-  const a = [...xs];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
-function buildQuiz(lesson: ClassLesson) {
-  const all = lesson.rows.flat();
-  // romaji unik (じ/ぢ = ji, ず/づ = zu) agar pilihan tidak kembar
-  const pool = all.filter((x, i) => all.findIndex((y) => y.romaji === x.romaji) === i);
-  return shuffle(all).map((q) => ({ q, options: shuffle([q, ...shuffle(pool.filter((x) => x.romaji !== q.romaji)).slice(0, 3)]) }));
-}
-
-/** Latihan cepat: kenali romaji dari huruf pertemuan ini (pilihan ganda, diacak di perangkat). */
-function LessonQuiz({ lesson, onFinish }: { lesson: ClassLesson; onFinish: (score: number, total: number) => void }) {
-  const { t } = useI18n();
-  // Soal dan pilihan diacak sekali saat latihan dimulai (initializer state, bukan saat render)
-  const [order, setOrder] = useState(() => buildQuiz(lesson));
-  const [n, setN] = useState(0);
-  const [picked, setPicked] = useState<string | null>(null);
-  const [score, setScore] = useState(0);
-  const options = n < order.length ? order[n].options : [];
-
-  if (n >= order.length)
-    return (
-      <div className="mcl-empty" data-testid="quiz-result">
-        <CircleCheck className="size-6" aria-hidden />
-        <b>{t(k("intro.quizDone"), { score, total: order.length })}</b>
-        <button
-          type="button"
-          className="mcl-primary-btn"
-          onClick={() => {
-            setOrder(buildQuiz(lesson));
-            setN(0);
-            setScore(0);
-            setPicked(null);
-          }}
-        >
-          {t(k("intro.quizAgain"))}
-        </button>
-      </div>
-    );
-  const q = order[n].q;
-  return (
-    <div className="mcl-quiz" data-testid="quiz">
-      <p className="mcl-note">
-        {t(k("intro.quizPrompt"))} · {n + 1} / {order.length}
-      </p>
-      <strong lang="ja" className="mcl-quiz-kana" data-testid="quiz-kana">
-        {q.kana}
-      </strong>
-      <div className="mcl-quiz-options">
-        {options.map((o) => {
-          const state = picked ? (o.romaji === q.romaji ? " is-right" : o.romaji === picked ? " is-wrong" : "") : "";
-          return (
-            <button
-              key={o.romaji}
-              type="button"
-              className={`mcl-quiz-option${state}`}
-              disabled={!!picked}
-              onClick={() => {
-                setPicked(o.romaji);
-                if (o.romaji === q.romaji) setScore((s) => s + 1);
-              }}
-              data-testid="quiz-option"
-            >
-              {o.romaji}
-            </button>
-          );
-        })}
-      </div>
-      {picked && (
-        <button
-          type="button"
-          className="mcl-primary-btn"
-          onClick={() => {
-            setPicked(null);
-            if (n + 1 === order.length) onFinish(score, order.length);
-            setN(n + 1);
-          }}
-          data-testid="quiz-next"
-        >
-          {t(k("intro.next"))}
-        </button>
-      )}
     </div>
   );
 }

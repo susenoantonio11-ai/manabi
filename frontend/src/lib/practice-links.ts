@@ -36,6 +36,9 @@ export const choukaiRoomHref = (p: { talk?: string; room?: "board" | "practice";
 /** Soal listening JLPT dan JFT di tab Latihan Choukai Master Class (docs/116), pengganti /practice/choukai/practice. */
 export const choukaiExamHref = (level: number | "jft") => `/practice/choukai/learning/class?tab=practice&drill=exam&exam=${level}`;
 
+/** Kelas Introduce to Japanese dengan ruang Smart Classroom terbuka: papan Huruf Interaktif atau tab Latihan (docs/117). */
+export const introRoomHref = (p: { lesson?: string; room?: "board" | "practice"; drill?: string; cards?: string } = {}) => `/course/introduce-to-japanese/class?${new URLSearchParams({ room: "board", ...p })}`;
+
 /** Isi alamat /practice/start. `cats` (dipisah koma) dari tautan Learning Center lama tetap dibaca. */
 export function parsePracticeStart(sp: URLSearchParams) {
   const raw = [...(sp.get("cats") ?? "").split(","), sp.get("category") ?? ""];

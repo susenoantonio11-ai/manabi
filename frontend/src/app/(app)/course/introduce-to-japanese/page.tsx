@@ -1,13 +1,8 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
-import { IntroduceJapanese } from "@/components/course/introduce-japanese";
+import { IntroMaster } from "@/components/intro/intro-master";
 
 export const metadata: Metadata = { title: "Introduce to Japanese" };
 
 export default function IntroduceToJapanesePage() {
-  return (
-    <Suspense fallback={null}>
-      <IntroduceJapanese />
-    </Suspense>
-  );
+  return <IntroMaster />;
 }

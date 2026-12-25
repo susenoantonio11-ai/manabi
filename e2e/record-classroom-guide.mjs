@@ -15,7 +15,7 @@ const B = process.env.BASE_URL || "http://localhost:3000";
 const OUT = fileURLToPath(new URL("../frontend/public/classroom/", import.meta.url));
 const tmp = mkdtempSync(join(tmpdir(), "guide-"));
 const size = { width: 1280, height: 800 };
-const CLASS = `${B}/course/introduce-to-japanese`;
+const CLASS = `${B}/course/introduce-to-japanese/class`;
 
 const browser = await chromium.launch();
 const login = await browser.newContext({ viewport: size });
