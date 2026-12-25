@@ -34,6 +34,7 @@ export const STUDENT_GATED_PREFIXES = [
   "/cards",
   "/library",
   "/grammar",
+  "/kanji",
   "/questions",
   "/mock-exam",
   "/analytics",

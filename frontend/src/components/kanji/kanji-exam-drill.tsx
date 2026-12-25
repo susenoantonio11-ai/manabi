@@ -1,0 +1,183 @@
+"use client";
+
+/**
+ * Soal JLPT dan JFT di tab Latihan Kanji Master Class (docs/112), pengganti halaman Kanji Practice (/kanji/practice, dihapus).
+ * Mesin sesinya sama dengan Grammar Practice (use-material-session.ts): soal nyata dari Learning Materials kategori kanji,
+ * dilanjutkan otomatis, kunci dan pembahasan baru tampil setelah menjawab. Belum ada materi = status kosong yang jujur.
+ */
+import Link from "next/link";
+import { useEffect } from "react";
+import { BookOpenText, ChevronLeft, ChevronRight, RotateCcw, Settings2 } from "lucide-react";
+import { SlideReader } from "@/components/class/slide-reader";
+import { useMaterialSession } from "@/components/class/use-material-session";
+import { firstOpen, QuestionBlock } from "@/components/reading/dokkai-class";
+import { DOKKAI_LEVELS } from "@/components/reading/dokkai-data";
+import { examSetupHref } from "@/lib/exam-room";
+import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
+
+const k = (key: string) => key as I18nKey;
+
+export function KanjiExamDrill({
+  levelParam,
+  defaultLevel,
+  materialId,
+  position,
+  onParams,
+  onItem,
+  manage,
+}: {
+  levelParam: string | null;
+  /** Level modul yang sedang dipelajari, dipakai sebelum siswa memilih level. */
+  defaultLevel: number;
+  materialId: string | null;
+  /** Nomor soal dari alamat (?q=). Kosong = soal pertama yang belum dijawab. */
+  position: number | null;
+  onParams: (patch: Record<string, string | null>) => void;
+  onItem: (item: { id: string; answered: boolean } | null) => void;
+  manage: boolean;
+}) {
+  const { t } = useI18n();
+  const { isJft, level, materials, session, loading, error, busy, answer, answerError, restart } = useMaterialSession({ category: "kanji", levelParam, savedLevel: defaultLevel, materialId });
+  const items = session?.items ?? [];
+  const total = items.length;
+  const pos = Math.max(1, Math.min(position ?? firstOpen(session), total || 1));
+  const item = items.find((x) => x.position === pos) ?? null;
+  const label = isJft ? "JFT" : `N${level}`;
+  const answered = items.filter((x) => x.answer?.selected_option_id).length;
+  const correct = items.filter((x) => x.answer?.is_correct).length;
+
+  const id = item?.question_id ?? null;
+  const done = !!item?.answer?.selected_option_id;
+  useEffect(() => onItem(id ? { id, answered: done } : null), [id, done, onItem]);
+
+  const go = (n: number) => onParams({ q: String(n) });
+  return (
+    <div className="kj-exam" data-testid="kanji-exam">
+      <div className="kj-exam__bar">
+        <div className="dk-roadmap-levels" role="group" aria-label={t(k("dokkai.pickLevel"))}>
+          {[...DOKKAI_LEVELS.map(String), "jft"].map((l) => {
+            const on = l === "jft" ? isJft : !isJft && level === Number(l);
+            return (
+              <button
+                key={l}
+                type="button"
+                aria-pressed={on}
+                className={`dk-level is-sm${on ? " is-on" : ""}`}
+                onClick={() => onParams({ level: l, material: null, q: null })}
+                data-testid={`kanji-exam-level-${l}`}
+              >
+                {l === "jft" ? "JFT" : `N${l}`}
+              </button>
+            );
+          })}
+        </div>
+        {materials.length > 1 && (
+          <label className="kj-exam__material">
+            <span>{t(k("kanjiEco.examMaterial"))}</span>
+            <select value={materialId ?? ""} onChange={(e) => onParams({ material: e.target.value || null, q: null })} data-testid="kanji-exam-material">
+              <option value="">{t(k("kanjiEco.allMaterials"))}</option>
+              {materials.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.title} ({t("reading.questions", { n: m.readingCount })})
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </div>
+
+      {loading ? (
+        <div className="grid gap-3" aria-busy="true">
+          <div className="dk-skeleton h-10" />
+          <div className="dk-skeleton h-48" />
+        </div>
+      ) : !item ? (
+        <div className="kj-exam__empty" role="status" data-testid="kanji-exam-empty">
+          <b>{error === "failed" ? t("reading.errorTitle") : t(k("kanjiEco.examEmptyTitle"), { level: label })}</b>
+          <p>{error === "failed" ? t("reading.errorBody") : t(k(isJft ? "kanjiEco.jftEmpty" : "kanjiEco.emptyLevel"), { level: label })}</p>
+          <div className="mcl-actions">
+            {isJft && (
+              <Link href="/course/jft/kanji" className="mcl-outline-btn">
+                <BookOpenText className="size-4" aria-hidden /> {t(k("kanjiEco.openJft"))}
+              </Link>
+            )}
+            {manage && (
+              <Link href="/resources/question-bank" className="mcl-outline-btn">
+                <Settings2 className="size-4" aria-hidden /> {t(k("dokkai.manage"))}
+              </Link>
+            )}
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="dk-practice__head">
+            <span data-testid="kanji-exam-progress">{t(k("kanjiEco.examProgress"), { a: answered, n: total, c: correct })}</span>
+            <div className="dk-qnav">
+              <button type="button" className="dk-icon-btn" disabled={pos <= 1} onClick={() => go(pos - 1)} aria-label={t(k("dokkai.prev"))}>
+                <ChevronLeft className="size-4" aria-hidden />
+              </button>
+              <span>{t(k("dokkai.questionOf"), { n: pos, total })}</span>
+              <button type="button" className="dk-icon-btn" disabled={pos >= total} onClick={() => go(pos + 1)} aria-label={t(k("dokkai.next"))} data-testid="kanji-exam-next">
+                <ChevronRight className="size-4" aria-hidden />
+              </button>
+            </div>
+          </div>
+          {item.source_title && <p className="dk-muted">{item.source_title}</p>}
+          {item.prompt_ja && (
+            <p className="gr-question-head__prompt" lang="ja">
+              {item.prompt_ja}
+            </p>
+          )}
+          {item.passage_ja && (
+            <article className="dk-passage" lang="ja">
+              {item.passage_ja}
+            </article>
+          )}
+          <QuestionBlock
+            item={item}
+            busy={busy}
+            onAnswer={(option) =>
+              // Nomornya ditulis di alamat supaya umpan balik tetap terlihat (tanpa ?q soal lompat ke yang belum dijawab)
+              void answer(item, option).then((saved) => saved && !position && go(pos))
+            }
+          />
+          {answerError && (
+            <p className="mcl-note" role="alert">
+              {answerError}
+            </p>
+          )}
+          {/* Furigana membuka cara baca, jadi pembaca baru ditawarkan setelah menjawab */}
+          {done && (
+            <details className="kj-exam__reader" data-testid="kanji-exam-reader">
+              <summary>{t(k("kanjiEco.examReader"))}</summary>
+              <SlideReader text={item.passage_ja?.trim() ? `${item.passage_ja}\n${item.stem_ja}` : item.stem_ja} questionId={item.question_id} />
+            </details>
+          )}
+          <div className="mcl-actions">
+            {done && pos < total && (
+              <button type="button" className="dk-btn" onClick={() => go(pos + 1)} data-testid="kanji-exam-continue">
+                {t(k("dokkai.nextQuestion"))} <ChevronRight className="size-4" aria-hidden />
+              </button>
+            )}
+            {answered > 0 && (
+              <button
+                type="button"
+                className="mcl-outline-btn"
+                onClick={() => {
+                  restart();
+                  onParams({ q: null });
+                }}
+                data-testid="kanji-exam-restart"
+              >
+                <RotateCcw className="size-4" aria-hidden /> {t(k("dokkai.restart"))}
+              </button>
+            )}
+            <Link href={examSetupHref("class", { level, category: "kanji" })} className="mcl-outline-btn">
+              {t(k("dokkai.examMode"))}
+            </Link>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

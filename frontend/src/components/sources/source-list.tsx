@@ -13,7 +13,7 @@ const SOURCES: { name: string; url: string; license: string; licenseUrl: string;
     license: "CC BY-SA 3.0",
     licenseUrl: `${CC}by-sa/3.0/`,
     use: { id: "Urutan goresan kanji dan kana.", en: "Stroke order of kanji and kana.", ja: "漢字とかなの書き順。" },
-    change: { id: "Goresannya dibuat bergerak.", en: "The strokes are animated.", ja: "書き順を動かして表示しています。" },
+    change: { id: "Goresannya dibuat bergerak, dan di Kanji Master Class akar kanjinya diberi warna.", en: "The strokes are animated, and Kanji Master Class colours the root of each kanji.", ja: "書き順を動かして表示し、Kanji Master Classでは漢字の部分に色を付けています。" },
   },
   {
     name: "Wiktionary",
@@ -22,9 +22,9 @@ const SOURCES: { name: string; url: string; license: string; licenseUrl: string;
     licenseUrl: `${CC}by-sa/4.0/`,
     use: { id: "Asal-usul kanji (字源).", en: "Kanji origins (字源).", ja: "漢字の字源。" },
     change: {
-      id: "Di beranda, bagian tentang 行 diringkas dan diterjemahkan dengan bantuan AI, lalu gambar persimpangannya dibuat MANABI.",
-      en: "On the home page, the entry for 行 is shortened and translated with the help of AI, and MANABI drew the crossroads.",
-      ja: "トップページの「行」の説明は、AIの助けを借りて要約、翻訳しました。十字路の絵はMANABIが描きました。",
+      id: "Di beranda, bagian tentang 行 diringkas dan diterjemahkan dengan bantuan AI, lalu gambar persimpangannya dibuat MANABI. Di Kanji Master Class, asal-usul 25 kanji diringkas dan diterjemahkan dengan cara yang sama.",
+      en: "On the home page, the entry for 行 is shortened and translated with the help of AI, and MANABI drew the crossroads. In Kanji Master Class, the origins of 25 kanji are shortened and translated the same way.",
+      ja: "トップページの「行」の説明は、AIの助けを借りて要約、翻訳しました。十字路の絵はMANABIが描きました。Kanji Master Classの25字の字源も、同じ方法で要約、翻訳しています。",
     },
   },
   {
@@ -70,9 +70,9 @@ const SOURCES: { name: string; url: string; license: string; licenseUrl: string;
     licenseUrl: `${CC}by/4.0/`,
     use: { id: "Berita untuk latihan membaca.", en: "News for reading practice.", ja: "読む練習のためのニュース。" },
     change: {
-      id: "Teks Jepangnya tidak diubah, tetapi beranda hanya memuat dua kalimat pertama. Hiragana, terjemahan, dan suara ditambahkan MANABI dengan bantuan mesin.",
-      en: "The Japanese text is unchanged, but the home page shows only the first two sentences. MANABI added hiragana, translations, and audio with the help of machines.",
-      ja: "日本語の本文は変更していませんが、トップページには最初の二文だけを載せています。ひらがな、訳、音声は機械の助けを借りてMANABIが加えました。",
+      id: "Teks Jepangnya tidak diubah, tetapi beranda hanya memuat dua kalimat pertama. Hiragana, terjemahan, dan suara ditambahkan MANABI dengan bantuan mesin. Kanji Master Class memuat satu paragraf, dan kanji di atas level yang dipilih ditutup.",
+      en: "The Japanese text is unchanged, but the home page shows only the first two sentences. MANABI added hiragana, translations, and audio with the help of machines. Kanji Master Class shows one paragraph and covers the kanji above the chosen level.",
+      ja: "日本語の本文は変更していませんが、トップページには最初の二文だけを載せています。ひらがな、訳、音声は機械の助けを借りてMANABIが加えました。Kanji Master Classでは一段落だけを載せ、選んだレベルより上の漢字を隠しています。",
     },
   },
   {

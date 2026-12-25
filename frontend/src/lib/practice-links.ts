@@ -18,6 +18,9 @@ export function practiceStartHref(mode: StartMode, opts: { category?: Category; 
   return `/practice/start?${p}`;
 }
 
+/** Soal kanji JLPT dan JFT di tab Latihan Kanji Master Class (docs/112), pengganti /kanji/practice. */
+export const kanjiExamHref = (level: number | "jft") => `/kanji/learn?tab=practice&drill=exam&level=${level}`;
+
 /** Isi alamat /practice/start. `cats` (dipisah koma) dari tautan Learning Center lama tetap dibaca. */
 export function parsePracticeStart(sp: URLSearchParams) {
   const raw = [...(sp.get("cats") ?? "").split(","), sp.get("category") ?? ""];

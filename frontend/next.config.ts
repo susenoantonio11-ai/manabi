@@ -79,6 +79,8 @@ const nextConfig: NextConfig = {
         permanent: false,
       },
       { source: "/library/kanji", destination: "/kanji", permanent: false },
+      // Kanji Practice menjadi jenis latihan di Kanji Master Class (user 2026-12-25, docs/112). Level, soal, dan materi ikut terbawa.
+      { source: "/kanji/practice", destination: "/kanji/learn?tab=practice&drill=exam", permanent: false },
     ];
   },
   async rewrites() {

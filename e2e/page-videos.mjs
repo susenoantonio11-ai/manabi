@@ -40,7 +40,7 @@ if (SHOTS) await admin.screenshot({ path: `${SHOTS}/menu.png` });
 await at(admin, "lp-page-videos").click();
 await at(admin, "page-videos").waitFor();
 const slot = (s) => admin.locator(`[data-testid=pv-slot-${s}]:visible`);
-ok((await admin.locator("[data-testid^=pv-slot-]:visible").count()) === 15, "15 tempat video, semua dari menu profil official");
+ok((await admin.locator("[data-testid^=pv-slot-]:visible").count()) === 14, "14 tempat video, semua dari menu profil official");
 
 const file = (name) => admin.setInputFiles("[data-testid=pv-file]", `${V}/${name}`);
 await slot("jlpt-demo").getByTestId("pv-replace").click();
@@ -80,7 +80,7 @@ const guide = async (path) => {
   await at(student, "dash-guide-thumb").locator("img").waitFor();
   return { time: await student.locator(".cdb-time:visible").innerText(), img: await student.locator(".cdb-thumb:visible img").evaluate((e) => e.decode().then(() => e.naturalWidth)) };
 };
-for (const path of ["/course/introduce-to-japanese", "/kanji/learn", "/kanji/practice", "/grammar/learn", "/grammar/practice", "/practice/reading/class", "/practice/choukai/practice", "/course/jft/grammar"]) {
+for (const path of ["/course/introduce-to-japanese", "/kanji/learn", "/grammar/learn", "/grammar/practice", "/practice/reading/class", "/practice/choukai/practice", "/course/jft/grammar"]) {
   const g = await guide(path);
   ok(g.time === "00:07" && g.img === 1280, `video panduan baru di ${path} (${g.time}, ${g.img})`);
 }

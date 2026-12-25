@@ -98,6 +98,8 @@ export function ClassShell({
   virtualLesson = null,
   explain = null,
   dashboard = null,
+  room = null,
+  onRoomClose,
 }: {
   backFallback: string;
   crumbs: { label: string; href?: string }[];
@@ -126,6 +128,10 @@ export function ClassShell({
   explain?: ExplainTarget | null;
   /** Data dashboard kelas (docs/69). Bila diisi, kelas dibuka lewat dashboard Smart Classroom dulu. */
   dashboard?: ClassDashboardData | null;
+  /** Bagian ruang Smart Classroom yang langsung dibuka dari alamat (?room=), diisi setelah data pelajarannya siap (docs/112). */
+  room?: VirtualFocus | null;
+  /** Ruang ditutup atau diganti tab kelas: halaman menghapus ?room= dari alamat. */
+  onRoomClose?: () => void;
 }) {
   const { t } = useI18n();
   const router = useRouter();
@@ -167,6 +173,11 @@ export function ClassShell({
     enterVirtual(focus);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- hanya saat berpindah dari dashboard ke isi kelas
   }, [onDashboard]);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- ruang dibuka setelah materi dari alamat selesai dimuat
+    if (room && !onDashboard) enterVirtual(room);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- hanya saat permintaan dari alamat berubah
+  }, [room, onDashboard]);
   const backToDashboard = () => {
     exitVirtual();
     if (cameFromDashboard.current) {
@@ -174,7 +185,11 @@ export function ClassShell({
       router.back();
     } else openDashboard();
   };
-  const leaveRoom = () => (dashboard && cameFromDashboard.current ? backToDashboard() : exitVirtual());
+  const leaveRoom = () => {
+    if (dashboard && cameFromDashboard.current) return backToDashboard();
+    exitVirtual();
+    if (room) onRoomClose?.();
+  };
   const pickTab = (id: string) => {
     exitVirtual();
     onTab(id);
