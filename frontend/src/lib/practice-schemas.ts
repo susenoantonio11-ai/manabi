@@ -178,6 +178,9 @@ export const sessionItemSchema = z.object({
   source_title: z.string().nullable().optional(),
   // Jawaban salah yang sudah dijawab benar setelah sesi ini (docs/120)
   recovered: z.boolean().default(false),
+  // Pola grammar soal, terisi setelah jawabannya dibuka (docs/125)
+  grammar_id: z.string().nullable().optional(),
+  grammar_ja: z.string().nullable().optional(),
 });
 export type SessionItem = z.infer<typeof sessionItemSchema>;
 

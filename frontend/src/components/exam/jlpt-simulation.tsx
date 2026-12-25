@@ -1,26 +1,32 @@
 "use client";
 
 /**
- * Ruang Simulasi JLPT (/mock-exam/session/[id]), kit user "MANABI_JLPT_Simulation_Kit" (docs/76): bagian berwaktu di atas,
- * soal di kiri, progres dan navigasi di kanan. Setelah selesai, halaman yang sama menampilkan hasil dan pembahasan.
+ * Ruang Simulasi JLPT (/mock-exam/session/[id]), kit user "MANABI_JLPT_Simulation_Kit" (docs/76): kertas berwaktu di atas,
+ * buku soal di kiri, lembar jawaban di kanan (docs/125). Setelah selesai, halaman yang sama menampilkan hasil dan pembahasan.
  */
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ChartColumn, Clock, Cloud, CloudOff, List, Loader2, LockKeyhole, Send, SkipForward } from "lucide-react";
+import { ChartColumn, Cloud, CloudOff, List, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { fill } from "@/components/course/jlpt-text";
 import { ClassBackButton } from "@/components/class/class-shell";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { jlptOptionsHref, SMART_EXAM_ROOM } from "@/lib/exam-room";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
-import { formatClock, type MockTimer, type SessionItem } from "@/lib/practice-schemas";
+import type { MockTimer, PracticeSession, SessionItem } from "@/lib/practice-schemas";
+import { roomClass } from "./class-exam-room";
 import { CardTitle } from "./exam-controls";
+import { PAPERS } from "./exam-format";
+import { useFullView } from "./full-view";
 import { exitFullscreen } from "./fullscreen";
-import { JlptQuestion } from "./jlpt-question";
+import { JlptQuestion, QuestionContent } from "./jlpt-question";
 import { JlptResult } from "./jlpt-result";
 import { PreviewNotice } from "./preview-notice";
 import { SimulationTools, useReading } from "./jlpt-tools";
+import { AnswerPad, mondaiBlocks, PadDock, PaperQuestion, RoomHead, RoomTools } from "./room-parts";
+import { ROOM_TEXT, type RoomText } from "./room-text";
 import { useSimulation, type SaveState } from "./use-simulation";
 import "./exam-room.css";
 import "./jlpt-simulation.css";
@@ -29,7 +35,9 @@ const k = (s: string) => s as I18nKey;
 const minutes = (seconds: number) => Math.round(seconds / 60);
 
 export function JlptSimulation() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const T = ROOM_TEXT[locale];
+  const view = useFullView(true);
   const { id } = useParams<{ id: string }>();
   const sim = useSimulation(id);
   const { s, item, items, index, inProgress, sectionIdx } = sim;
@@ -79,103 +87,124 @@ export function JlptSimulation() {
     );
 
   const { sections } = s.timer;
+  if (!inProgress)
+    return (
+      <div className="mcl-scope exr sim" data-testid="jlpt-simulation" data-size={reading.size}>
+        {crumbs}
+        <PreviewNotice id={s.id} />
+        <header className="sim-top">
+          <div className="sim-id">
+            <span className="sim-tile">N{level}</span>
+            <div>
+              <h1>{t("jlptSim.title")}</h1>
+              <p lang="ja">日本語能力試験 模擬試験</p>
+            </div>
+          </div>
+          <SimulationTools s={s} reading={reading} onReading={setReading} />
+        </header>
+        <JlptResult s={s} onUpdate={sim.apply} />
+        <div className="sim-grid">
+          {item ? (
+            <JlptQuestion key={item.question_id} s={s} item={item} number={index + 1} total={items.length} furigana={reading.furigana} onPrev={index > 0 ? () => sim.open(items[index - 1].question_id) : undefined} onNext={index + 1 < items.length ? () => sim.open(items[index + 1].question_id) : undefined} />
+          ) : (
+            <div />
+          )}
+          <aside className="exr-stack">
+            <Navigator items={items} current={item?.question_id} onOpen={sim.open} />
+            <section className="mcl-card exr-card" aria-labelledby="sim-overview" data-testid="sim-overview">
+              <CardTitle id="sim-overview" icon={ChartColumn}>
+                {t("jlptSim.overview", { n: level ?? "" })}
+              </CardTitle>
+              <ol className="sim-overview">
+                {sections.map((x, i) => (
+                  <li key={x.key}>
+                    <b>{t("jlptSim.sectionN", { n: i + 1 })}</b>
+                    <span>{t(k(`jlptSim.section.${x.key}`))}</span>
+                    <b>{t("jlptSim.used", { a: minutes(x.used_s), b: minutes(x.limit_s) })}</b>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          </aside>
+        </div>
+      </div>
+    );
+
   const isLastSection = sectionIdx >= sections.length - 1;
   const answered = items.filter((x) => x.answer?.selected_option_id).length;
-  const pct = Math.round((answered / Math.max(1, items.length)) * 100);
   const step = isLastSection ? "finish" : "section";
   const next = items[index + 1];
-  const goNext = () => (next ? sim.open(next.question_id) : setConfirm(step));
+  const blocks = mondaiBlocks(items, (x) => (x.marked ? "yellow" : undefined));
+  const block = blocks.find((b) => b.rows.some((r) => r.item === item));
+  const row = block?.rows.find((r) => r.item === item);
+  const names = sections.map((x) => (level && PAPERS[level]?.find((p) => p.section === x.key)?.short) || x.title);
+  const pad = (close?: () => void) => (
+    <AnswerPad
+      T={T}
+      title={names[sectionIdx]}
+      note={fill(T.count, { a: answered, b: items.length })}
+      blocks={blocks}
+      current={item?.question_id}
+      onOpen={(q) => {
+        sim.open(q);
+        close?.();
+      }}
+      legend={["filled", "later"]}
+    >
+      <SaveBadge state={sim.save} onRetry={() => void sim.retrySave()} />
+      <button
+        type="button"
+        className="rx-btn is-wide"
+        disabled={sim.busy}
+        onClick={() => {
+          close?.();
+          setConfirm(step);
+        }}
+      >
+        {isLastSection ? T.finishExam : T.finishPart}
+      </button>
+    </AnswerPad>
+  );
 
   return (
-    <div className="mcl-scope exr sim" data-testid="jlpt-simulation" data-size={reading.size}>
-      {crumbs}
-      <PreviewNotice id={s.id} />
-      <header className="sim-top">
-        <div className="sim-id">
-          <span className="sim-tile">N{level}</span>
-          <div>
-            <h1>{t("jlptSim.title")}</h1>
-            <p lang="ja">日本語能力試験 模擬試験</p>
-          </div>
-        </div>
-        {inProgress && <SectionTabs sections={sections} current={sectionIdx} onNext={() => setConfirm("section")} />}
-        <SimulationTools s={s} answered={s.items.filter((x) => x.answer?.selected_option_id).length} reading={reading} onReading={setReading} />
-      </header>
-
-      {!inProgress && <JlptResult s={s} onUpdate={sim.apply} />}
-
-      <div className="sim-grid">
-        {item ? (
-          <JlptQuestion
-            key={item.question_id}
-            s={s}
-            item={item}
-            number={index + 1}
-            total={items.length}
-            furigana={reading.furigana}
-            clock={inProgress ? <Countdown seconds={sim.remaining} /> : null}
-            onChoose={sim.choose}
-            onMark={() => void sim.mark(!item.marked)}
-            onLater={() => {
-              if (!item.marked) void sim.mark(true);
-              if (next) sim.open(next.question_id);
-            }}
+    <div className={roomClass(view.on, !!item?.passage_ja)} data-testid="jlpt-simulation" data-size={reading.size}>
+      <RoomHead T={T} title={`${t("jlptSim.title")} N${level}`} ja="日本語能力試験　模擬試験" crumbs={[[jlptOptionsHref(level), t("jlptSim.setupTitle")]]} here={t("jlptSim.room")} seconds={sim.remaining}>
+        <PreviewNotice id={s.id} />
+      </RoomHead>
+      <Papers T={T} s={s} sections={sections} names={names} current={sectionIdx} onNext={() => setConfirm("section")} />
+      <RoomTools T={T} s={s} item={item} reading={reading} onReading={setReading} answered={s.items.filter((x) => x.answer?.selected_option_id).length} participants>
+        <button type="button" className="rx-btn is-end" onClick={() => setConfirm("finish")} disabled={sim.busy} data-testid="room-finish">
+          {T.finishExam}
+        </button>
+      </RoomTools>
+      <div className="rx-grid">
+        {item && block && row ? (
+          <PaperQuestion
+            T={T}
+            view={view}
+            label={block.ja}
+            note={fill(T.of, { a: row.no, b: item.category === "listening" ? block.rows.length : items.length })}
             onPrev={index > 0 ? () => sim.open(items[index - 1].question_id) : undefined}
-            onNext={next || inProgress ? goNext : undefined}
-            nextLabel={next ? undefined : t(isLastSection ? "ses.selesaikan_ujian" : "ses.selesai_bagian_ini")}
-          />
+            onNext={() => (next ? sim.open(next.question_id) : setConfirm(step))}
+            nextLabel={next ? undefined : isLastSection ? T.finishExam : T.finishPart}
+            later={{
+              on: item.marked,
+              toggle: () => {
+                void sim.mark(!item.marked);
+                if (!item.marked && next) sim.open(next.question_id);
+              },
+            }}
+          >
+            <QuestionContent s={s} item={item} furigana={reading.furigana} onChoose={sim.choose} />
+          </PaperQuestion>
         ) : (
           <div />
         )}
-
-        <aside className="exr-stack">
-          {inProgress && (
-            <section className="mcl-card exr-card" aria-labelledby="sim-progress" data-testid="sim-progress">
-              <CardTitle id="sim-progress" icon={ChartColumn} sub={t("jlptSim.sectionOf", { a: sectionIdx + 1, b: sections.length })}>
-                {t("examRoom.progress")}
-              </CardTitle>
-              <div className="sim-bar">
-                <div role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-labelledby="sim-progress">
-                  <i style={{ width: `${pct}%` }} />
-                </div>
-                <b>{pct}%</b>
-              </div>
-              <p className="sim-bar__note">
-                {t("ses.answeredinsection_length_dijawab_di_bagi", { answeredInSection: answered, length: items.length })}
-                <SaveBadge state={sim.save} onRetry={() => void sim.retrySave()} />
-              </p>
-            </section>
-          )}
-          <Navigator items={items} current={item?.question_id} inProgress={inProgress} onOpen={sim.open} />
-          <section className="mcl-card exr-card" aria-labelledby="sim-overview" data-testid="sim-overview">
-            <CardTitle id="sim-overview" icon={ChartColumn}>
-              {t("jlptSim.overview", { n: level ?? "" })}
-            </CardTitle>
-            <ol className="sim-overview">
-              {sections.map((x, i) => (
-                <li key={x.key} className={inProgress && i === sectionIdx ? "is-current" : undefined}>
-                  <b>{t("jlptSim.sectionN", { n: i + 1 })}</b>
-                  <span>{t(k(`jlptSim.section.${x.key}`))}</span>
-                  <b>{x.status === "done" ? t("jlptSim.used", { a: minutes(x.used_s), b: minutes(x.limit_s) }) : t("ses.limit_s_60_mnt", { limit_s_60: minutes(x.limit_s) })}</b>
-                </li>
-              ))}
-            </ol>
-          </section>
-          {inProgress && (
-            <section className="mcl-card exr-card sim-actions">
-              {!isLastSection && (
-                <button type="button" className="sim-outline" onClick={() => setConfirm("section")} disabled={sim.busy}>
-                  <SkipForward aria-hidden /> {t("ses.selesai_bagian_ini")}
-                </button>
-              )}
-              <button type="button" className={isLastSection ? "exr-btn" : "sim-outline"} onClick={() => setConfirm("finish")} disabled={sim.busy}>
-                <Send aria-hidden /> {t("ses.selesaikan_ujian")}
-              </button>
-              <p className="mcl-note">{t("ses.jawaban_tersimpan_setiap_kali_dipilih")}</p>
-            </section>
-          )}
-        </aside>
+        {pad()}
       </div>
+      <PadDock T={T} seconds={sim.remaining} count={answered} total={items.length}>
+        {pad}
+      </PadDock>
 
       <Dialog open={confirm !== null && inProgress} onOpenChange={(o) => !o && setConfirm(null)}>
         <DialogContent>
@@ -201,36 +230,27 @@ export function JlptSimulation() {
   );
 }
 
-/** Bagian yang sudah lewat dan yang belum waktunya terkunci, seperti ujian. Bagian berikutnya bisa dibuka dengan konfirmasi. */
-function SectionTabs({ sections, current, onNext }: { sections: MockTimer["sections"]; current: number; onNext: () => void }) {
+/** Tiga kertas ujian. Yang sudah lewat dan yang belum waktunya terkunci, yang berikutnya bisa dibuka dengan konfirmasi. */
+function Papers({ T, s, sections, names, current, onNext }: { T: RoomText; s: PracticeSession; sections: MockTimer["sections"]; names: string[]; current: number; onNext: () => void }) {
   const { t } = useI18n();
   return (
-    <ol className="sim-tabs" aria-label={t("ses.bagian_ujian")}>
-      {sections.map((x, i) => (
-        <li key={x.key}>
-          <button type="button" aria-current={i === current ? "step" : undefined} disabled={i !== current && i !== current + 1} onClick={() => i === current + 1 && onNext()}>
-            {i !== current ? <LockKeyhole aria-hidden /> : <i aria-hidden />}
-            <span>
-              <b>
-                {t("jlptSim.sectionN", { n: i + 1 })}
-                {x.status === "done" && ` (${t("examRoom.completed")})`}
-              </b>
-              <small>{t(k(`jlptSim.section.${x.key}`))}</small>
-            </span>
-          </button>
-        </li>
-      ))}
+    <ol className="rx-papers" aria-label={t("ses.bagian_ujian")}>
+      {sections.map((x, i) => {
+        const of = s.items.filter((q) => q.section === x.key);
+        const state = i === current ? T.partNow : x.status === "done" ? T.partDone : T.partNext;
+        return (
+          <li key={x.key}>
+            <button type="button" aria-current={i === current ? "step" : undefined} disabled={i !== current && i !== current + 1} onClick={() => i === current + 1 && onNext()}>
+              <b lang="ja">{names[i]}</b>
+              <strong>
+                {of.filter((q) => q.answer?.selected_option_id).length}/{of.length}
+              </strong>
+              <span>{fill(state, { n: minutes(x.limit_s) })}</span>
+            </button>
+          </li>
+        );
+      })}
     </ol>
-  );
-}
-
-function Countdown({ seconds }: { seconds: number | null }) {
-  const { t } = useI18n();
-  const left = Math.max(0, seconds ?? 0);
-  return (
-    <span className={`sim-clock${left < 300 ? " is-low" : ""}`} role="timer" aria-label={t("ses.sisa_waktu_bagian_ini")} data-testid="section-timer">
-      <Clock aria-hidden /> {formatClock(left)}
-    </span>
   );
 }
 
@@ -250,10 +270,10 @@ function SaveBadge({ state, onRetry }: { state: SaveState; onRetry: () => void }
   );
 }
 
-function Navigator({ items, current, inProgress, onOpen }: { items: SessionItem[]; current?: string; inProgress: boolean; onOpen: (id: string) => void }) {
+function Navigator({ items, current, onOpen }: { items: SessionItem[]; current?: string; onOpen: (id: string) => void }) {
   const { t } = useI18n();
-  const legend = inProgress ? ["current", "answered", "empty", "marked"] : ["current", "correct", "wrong", "marked"];
-  const state = (x: SessionItem) => (x.revealed ? (x.answer?.is_correct ? "correct" : "wrong") : x.answer?.selected_option_id ? "answered" : "empty");
+  const legend = ["current", "correct", "wrong", "marked"];
+  const state = (x: SessionItem) => (x.answer?.is_correct ? "correct" : "wrong");
   return (
     <section className="mcl-card exr-card" aria-labelledby="sim-nav">
       <CardTitle id="sim-nav" icon={List}>

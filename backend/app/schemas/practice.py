@@ -181,6 +181,9 @@ class SessionItem(BaseModel):
     source_title: str | None = None
     # Salah di sesi ini, lalu dijawab benar di sesi lain sesudahnya (docs/120)
     recovered: bool = False
+    # Pola grammar soal ini, untuk mengelompokkan jawaban salah per pelajaran (docs/125). Hanya setelah jawaban dibuka
+    grammar_id: uuid.UUID | None = None
+    grammar_ja: str | None = None
 
 
 class SessionBrief(BaseModel):

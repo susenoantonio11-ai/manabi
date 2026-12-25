@@ -1,8 +1,8 @@
 "use client";
 
-/** Kartu soal ruang Simulasi JLPT: petunjuk, bacaan, soal, pilihan (radio, bisa dengan keyboard), dan pembahasan setelah selesai. */
+/** Isi soal semua ruang ujian (petunjuk, bacaan, soal, pilihan radio yang bisa dengan keyboard, audio) dan kartu pembahasan simulasi. */
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Bookmark, CircleAlert, CircleCheck, CircleX, Loader2, Play } from "lucide-react";
+import { ArrowLeft, ArrowRight, CircleAlert, CircleCheck, CircleX, Loader2, Play } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { CollectZone } from "@/components/collect/collect-provider";
 import { AudioPlayer, MediaImage } from "@/components/media/audio-player";
@@ -13,33 +13,15 @@ import { CATEGORY_LABEL } from "@/lib/labels";
 import { mediaUrl } from "@/lib/media-schemas";
 import type { PracticeSession, SessionItem } from "@/lib/practice-schemas";
 import { learnerQuestionPath } from "@/lib/question-links";
+import { ReadSplit } from "./full-view";
 import { ReportDialog } from "./jlpt-tools";
 
-type Props = {
-  s: PracticeSession;
-  item: SessionItem;
-  number: number;
-  total: number;
-  furigana: boolean;
-  clock: ReactNode;
-  onChoose: (optionId: string) => void;
-  onMark: () => void;
-  onLater: () => void;
-  onPrev?: () => void;
-  onNext?: () => void;
-  /** Teks tombol di soal terakhir (selesai bagian / selesai ujian). */
-  nextLabel?: string;
-};
+type Props = { s: PracticeSession; item: SessionItem; number: number; total: number; furigana: boolean; onPrev?: () => void; onNext?: () => void };
 
-export function JlptQuestion({ s, item, number, total, furigana, clock, onChoose, onMark, onLater, onPrev, onNext, nextLabel }: Props) {
+/** Soal dan pembahasannya di hasil simulasi. Saat mengerjakan, ruangnya memakai PaperQuestion di room-parts.tsx (docs/125). */
+export function JlptQuestion({ s, item, number, total, furigana, onPrev, onNext }: Props) {
   const { t } = useI18n();
   const [report, setReport] = useState(false);
-  const inProgress = s.status === "in_progress";
-  const f = item.furigana;
-  const prompt = tokenArrayFrom(f?.prompt);
-  const passage = tokenArrayFrom(f?.passage);
-  const stem = tokenArrayFrom(f?.tokens);
-  const listening = item.category === "listening";
   return (
     <section className="mcl-card sim-question" aria-label={t("ses.soal_number", { number })} data-testid="sim-question">
       <div className="sim-meta">
@@ -49,32 +31,60 @@ export function JlptQuestion({ s, item, number, total, furigana, clock, onChoose
         <span className="sim-chip">
           {t(`practice.cat_${item.category}` as I18nKey)} <span lang="ja">({CATEGORY_LABEL[item.category].ja})</span>
         </span>
-        {clock}
         <span className="sim-meta__tools">
-          {inProgress && (
-            <button type="button" className="sim-tool" aria-pressed={item.marked} onClick={onMark} data-testid="sim-mark">
-              <Bookmark aria-hidden /> {t(item.marked ? "ses.ditandai" : "ses.tandai")}
-            </button>
-          )}
           <button type="button" className="sim-tool" onClick={() => setReport(true)} data-testid="sim-report">
             <CircleAlert aria-hidden /> {t("jlptSim.report")}
           </button>
         </span>
       </div>
 
-      <CollectZone className={furigana ? "sim-body" : "sim-body furigana-hidden"} source={{ module: item.category === "reading" ? "reading" : "practice", questionId: isPreviewId(s.id) ? undefined : item.question_id }}>
-        {listening && !item.audio_asset_id && <p className="exr-warn">{t("ses.audio_soal_ini_tidak_tersedia")}</p>}
-        {item.audio_asset_id && <QuestionAudio s={s} item={item} assetId={item.audio_asset_id} />}
-        {item.prompt_ja && <div className="sim-prompt">{prompt ? <FuriganaText tokens={prompt} /> : <p lang="ja">{item.prompt_ja}</p>}</div>}
-        {item.image_asset_id && <MediaImage assetId={item.image_asset_id} alt={t("ses.gambar_soal")} />}
-        {/* Bacaan 聴解 adalah skrip audio: server baru mengirimnya setelah ujian selesai */}
-        {item.passage_ja && (
-          <div className="sim-passage" lang="ja" tabIndex={0}>
-            {passage ? <FuriganaText tokens={passage} inline /> : item.passage_ja}
-          </div>
-        )}
+      <QuestionContent s={s} item={item} furigana={furigana} onChoose={() => undefined}>
+        {item.revealed && <Explanation item={item} />}
+      </QuestionContent>
+
+      <div className="sim-actions-row">
+        <button type="button" className="sim-tool" disabled={!onPrev} onClick={onPrev}>
+          <ArrowLeft aria-hidden /> {t("ses.sebelumnya")}
+        </button>
+        <button type="button" className="exr-btn" disabled={!onNext} onClick={onNext} data-testid="sim-next">
+          {t("ses.selanjutnya")} <ArrowRight aria-hidden />
+        </button>
+      </div>
+      <ReportDialog open={report} onOpenChange={setReport} sessionId={s.id} questionId={item.question_id} />
+    </section>
+  );
+}
+
+/** Isi soal yang sama di semua ruang: audio, petunjuk, bacaan, soal, dan pilihan. children = pembahasannya. */
+export function QuestionContent({ s, item, furigana, onChoose, tags, children }: { s: PracticeSession; item: SessionItem; furigana: boolean; onChoose: (optionId: string) => void; /** Tulis "Jawaban benar" dan "Jawabanmu", bukan ikon. */ tags?: { key: string; mine: string }; children?: ReactNode }) {
+  const { t } = useI18n();
+  const f = item.furigana;
+  const prompt = tokenArrayFrom(f?.prompt);
+  const passage = tokenArrayFrom(f?.passage);
+  const stem = tokenArrayFrom(f?.tokens);
+  const listening = item.category === "listening";
+  const shown = !listening || item.revealed ? item.passage_ja : null;
+  return (
+    <CollectZone className={furigana ? "sim-body" : "sim-body furigana-hidden"} source={{ module: item.category === "reading" ? "reading" : "practice", questionId: isPreviewId(s.id) ? undefined : item.question_id }}>
+      <ReadSplit
+        passage={shown}
+        read={
+          <>
+            {listening && !item.audio_asset_id && <p className="exr-warn">{t("ses.audio_soal_ini_tidak_tersedia")}</p>}
+            {item.audio_asset_id && <QuestionAudio key={item.question_id} s={s} item={item} assetId={item.audio_asset_id} />}
+            {item.prompt_ja && <div className="sim-prompt">{prompt ? <FuriganaText tokens={prompt} /> : <p lang="ja">{item.prompt_ja}</p>}</div>}
+            {item.image_asset_id && <MediaImage assetId={item.image_asset_id} alt={t("ses.gambar_soal")} />}
+            {/* Bacaan 聴解 adalah skrip audio: server baru mengirimnya setelah ujian selesai */}
+            {shown && (
+              <div className="sim-passage" lang="ja" tabIndex={0}>
+                {passage ? <FuriganaText tokens={passage} inline /> : shown}
+              </div>
+            )}
+          </>
+        }
+      >
         {item.stem_ja && <div className="sim-stem">{stem ? <FuriganaText tokens={stem} target={item.target_text} /> : <StemText text={item.stem_ja} target={item.target_text} />}</div>}
-        <fieldset className="sim-answers" disabled={!inProgress}>
+        <fieldset className="sim-answers" disabled={s.status !== "in_progress" || item.revealed}>
           <legend className="sr-only">{t("ses.pilihan_jawaban")}</legend>
           {item.options.map((o, i) => {
             const tokens = tokenArrayFrom((f?.options as unknown[] | undefined)?.[i]);
@@ -85,35 +95,21 @@ export function JlptQuestion({ s, item, number, total, furigana, clock, onChoose
               <label key={o.id} className={key ? "is-key" : wrong ? "is-wrong" : undefined}>
                 <input type="radio" name={`q-${item.question_id}`} checked={selected} onChange={() => onChoose(o.id)} />
                 <b>{o.position}</b>
-                <span lang="ja">{tokens ? <FuriganaText tokens={tokens} inline /> : o.text_ja}</span>
-                {key && <CircleCheck aria-label={t("ses.kunci")} />}
-                {wrong && <CircleX aria-label={t("ses.salah")} />}
+                <span lang="ja">{tokens ? <FuriganaText tokens={tokens} inline /> : o.text_ja.trim() === String(o.position) ? "（音声）" : o.text_ja}</span>
+                {tags && (key || wrong) && <em>{key ? tags.key : tags.mine}</em>}
+                {!tags && key && <CircleCheck aria-label={t("ses.kunci")} />}
+                {!tags && wrong && <CircleX aria-label={t("ses.salah")} />}
               </label>
             );
           })}
         </fieldset>
-        {item.revealed && <Explanation item={item} />}
-      </CollectZone>
-
-      <div className="sim-actions-row">
-        <button type="button" className="sim-tool" disabled={!onPrev} onClick={onPrev}>
-          <ArrowLeft aria-hidden /> {t("ses.sebelumnya")}
-        </button>
-        {inProgress && (
-          <button type="button" className="sim-tool is-later" onClick={onLater} data-testid="sim-later">
-            <Bookmark aria-hidden /> {t("jlptSim.later")}
-          </button>
-        )}
-        <button type="button" className="exr-btn" disabled={!onNext} onClick={onNext} data-testid="sim-next">
-          {nextLabel ?? t("ses.selanjutnya")} <ArrowRight aria-hidden />
-        </button>
-      </div>
-      <ReportDialog open={report} onOpenChange={setReport} sessionId={s.id} questionId={item.question_id} />
-    </section>
+        {children}
+      </ReadSplit>
+    </CollectZone>
   );
 }
 
-function Explanation({ item }: { item: SessionItem }) {
+export function Explanation({ item }: { item: SessionItem }) {
   const { t } = useI18n();
   return (
     <div className="sim-explain">
@@ -208,10 +204,20 @@ function OnceAudio({ assetId, clip, sessionId, questionId }: { assetId: string; 
       <button type="button" className="exr-btn" onClick={start} disabled={state !== "ready" && state !== "failed"} data-testid="once-play">
         {state === "loading" ? <Loader2 className="animate-spin" aria-hidden /> : <Play aria-hidden />} {t(`jlptSim.audio_${state}` as I18nKey)}
       </button>
-      <div className="sim-bar__track" aria-hidden>
-        <i style={{ width: `${state === "used" ? 100 : progress}%` }} />
-      </div>
+      <SoundBar value={state === "used" ? 100 : progress} />
       <p>{t(state === "failed" ? "jlptSim.audioFailed" : "jlptSim.audioOnce")}</p>
     </div>
+  );
+}
+
+/** Batang suara sebagai penunjuk maju. Bentuknya hiasan tetap, bukan gelombang rekaman, jadi tidak dibacakan pembaca layar. */
+const BARS = Array.from({ length: 75 }, (_, i) => 6 + Math.abs(Math.sin(i * 1.7) * Math.cos(i * 0.31)) * 32);
+function SoundBar({ value }: { value: number }) {
+  return (
+    <svg className="sim-sound" viewBox="0 0 300 40" preserveAspectRatio="none" aria-hidden>
+      {BARS.map((h, i) => (
+        <rect key={i} x={i * 4} y={20 - h / 2} width={2.4} height={h} className={(i / BARS.length) * 100 < value ? "is-on" : undefined} />
+      ))}
+    </svg>
   );
 }

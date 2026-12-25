@@ -126,7 +126,7 @@ function sessionOf(s: State): PracticeSession {
     id: s.id, kind: jlpt ? "mock" : "practice", mode: jlpt ? "mock" : instant ? "random" : "exam", status: closed ? "submitted" : "in_progress",
     started_at: new Date(s.started).toISOString(), submitted_at: s.submitted ? new Date(s.submitted).toISOString() : null,
     time_limit_seconds: s.minutes ? s.minutes * 60 : null, total_questions: items.length, answered: Object.keys(s.answers).length,
-    correct_count: closed ? items.filter((x) => x.answer?.is_correct).length : null, title: s.title, level: s.level, source: null,
+    correct_count: closed ? items.filter((x) => x.answer?.is_correct).length : null, title: s.title, level: s.level, source: s.type === "jft" ? "jft" : null,
     estimated_result: closed && jlpt ? estimate(s.level, tally, breakdown!, l) : null, instant_feedback: instant,
     remaining_seconds: !jlpt && !closed && s.minutes ? Math.max(0, s.minutes * 60 - secondsSince(s.started)) : null,
     config: { ai_analysis: false, audio_replay: "once" }, items, breakdown, timer: jlpt ? timerOf(s) : null,

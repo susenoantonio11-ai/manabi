@@ -45,6 +45,7 @@ import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/components/auth/auth-provider";
+import { ClassExamResult, ClassExamRoom } from "@/components/exam/class-exam-room";
 import { PreviewNotice } from "@/components/exam/preview-notice";
 import { isPreviewId, sessionApi } from "@/lib/exam-preview";
 import { CATEGORY_LABEL } from "@/lib/labels";
@@ -201,6 +202,42 @@ export function SessionPlayer() {
 
   const closed = s.status !== "in_progress";
   const backHref = s.mode === "mock" || s.mode === "exam" ? "/exam" : PROGRAMS_HREF;
+
+  const askSubmit = (
+    <Dialog open={confirm} onOpenChange={setConfirm}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{tx("ses.kumpulkan_jawaban")}</DialogTitle>
+          <DialogDescription>
+            {answered < s.items.length
+              ? tx("ses.length_answered_soal_belum_dijawab", { length_answered: s.items.length - answered })
+              : tx("ses.semua_soal_sudah_dijawab")}{" "}
+            {s.items.some((x) => x.marked) &&
+              tx("ses.masih_ada_soal_yang_kamu")}
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setConfirm(false)}>
+            {tx("ses.kembali")}
+          </Button>
+          <Button onClick={() => void submit()} disabled={busy}>
+            {busy && <Loader2 className="animate-spin" />} {tx("ses.kumpulkan")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+
+  // Ruang JFT, hasil kuis, dan mock lama tanpa waktu per bagian masih memakai tampilan lama di bawah (docs/125)
+  const newRoom = s.source !== "jft" && s.mode !== "mock" && (inProgress || !s.instant_feedback);
+  if (newRoom && !inProgress) return <ClassExamResult s={s} />;
+  if (newRoom)
+    return (
+      <>
+        <ClassExamRoom s={s} index={idx} onIndex={setIdx} remaining={remaining} busy={busy} onChoose={(it, o) => void choose(it, o)} onMark={(it) => void toggleMark(it)} onAsk={() => setConfirm(true)} onSubmit={() => void submit()} />
+        {askSubmit}
+      </>
+    );
 
   return (
     <>
@@ -463,28 +500,7 @@ export function SessionPlayer() {
         </Card>
       </div>
 
-      <Dialog open={confirm} onOpenChange={setConfirm}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{tx("ses.kumpulkan_jawaban")}</DialogTitle>
-            <DialogDescription>
-              {answered < s.items.length
-                ? tx("ses.length_answered_soal_belum_dijawab", { length_answered: s.items.length - answered })
-                : tx("ses.semua_soal_sudah_dijawab")}{" "}
-              {s.items.some((x) => x.marked) &&
-                tx("ses.masih_ada_soal_yang_kamu")}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirm(false)}>
-              {tx("ses.kembali")}
-            </Button>
-            <Button onClick={() => void submit()} disabled={busy}>
-              {busy && <Loader2 className="animate-spin" />} {tx("ses.kumpulkan")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {askSubmit}
     </>
   );
 }
@@ -524,7 +540,7 @@ export function QuestionBody({ item }: { item: SessionItem }) {
       {item.passage_ja && showPassage && (
         <div
           lang="ja"
-          className="bg-muted/50 max-h-[50vh] overflow-y-auto rounded-md p-4 text-base leading-loose whitespace-pre-wrap"
+          className="fv-passage bg-muted/50 max-h-[50vh] overflow-y-auto rounded-md p-4 text-base leading-loose whitespace-pre-wrap"
         >
           {passage ? <FuriganaText tokens={passage} inline /> : item.passage_ja}
         </div>

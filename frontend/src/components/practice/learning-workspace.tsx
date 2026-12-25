@@ -19,6 +19,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { AudioPlayer } from "@/components/media/audio-player";
+import { FullArea } from "@/components/exam/full-view";
 import { QuestionBody } from "@/components/practice/session-player";
 import { AnswerOriginBadge, CategoryBadge } from "@/components/questions/badges";
 import { FuriganaText, tokenArrayFrom } from "@/components/questions/japanese-text";
@@ -509,7 +510,7 @@ function QuizView({ m, aiKeys }: { m: MaterialDetail; aiKeys: boolean }) {
         />
       ))}
       center={
-        <div className="space-y-4" data-testid="lw-question">
+        <FullArea testId="lw-question">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="pc-heading text-2xl font-bold">{t("lw.question", { n: String(idx + 1).padStart(2, "0") })}</h2>
             <CategoryBadge category={item.category} />
@@ -585,7 +586,10 @@ function QuizView({ m, aiKeys }: { m: MaterialDetail; aiKeys: boolean }) {
               )
             )}
           </div>
-        </div>
+          <div className="fv-only">
+            <NextButton disabled={idx >= total - 1} onClick={() => setIdx((i) => Math.min(total - 1, i + 1))} />
+          </div>
+        </FullArea>
       }
       panel={
         <>

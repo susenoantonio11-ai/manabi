@@ -379,6 +379,26 @@ def test_retry_exact_questions_marks_them_recovered(client):
     assert sheet() == {target["question_id"]}
 
 
+def test_grammar_pattern_is_sent_only_after_the_answer_is_open(client, db):
+    """Nama pola membocorkan jawaban soal grammar, jadi baru dikirim setelah sesinya selesai (docs/125)."""
+    from app.models import GrammarPattern
+    from app.models.content import ContentOrigin, question_grammar
+    register(client)
+    _make(client, 1, "grammar")
+    s = client.post(f"{P}/sessions", json={"mode": "exam", "count": 1, "filters": {"categories": ["grammar"]}}).json()
+    qid = s["items"][0]["question_id"]
+    g = GrammarPattern(pattern="～おかげで", reading="おかげで", meaning_id="berkat", formation="普通形+おかげで", jlpt_level=3,
+                       origin=ContentOrigin.USER)
+    db.add(g)
+    db.flush()
+    db.execute(question_grammar.insert().values(question_id=uuid.UUID(qid), grammar_id=g.id))
+    db.commit()
+    item = client.get(f"{P}/sessions/{s['id']}").json()["items"][0]
+    assert item["grammar_id"] is None and item["grammar_ja"] is None
+    item = client.post(f"{P}/sessions/{s['id']}/submit").json()["items"][0]
+    assert (item["grammar_id"], item["grammar_ja"]) == (str(g.id), "～おかげで")
+
+
 def test_mock_participants_counts_others_without_identity(client, db):
     register(client, email="a@example.com", name="Peserta A")
     _bank(client, _folder(client, "N2 a", 2), 3)
