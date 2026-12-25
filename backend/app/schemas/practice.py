@@ -20,6 +20,8 @@ class SessionFilters(BaseModel):
     include_unverified_keys: bool = False
     # Level JLPT diambil dari level folder soal (media_folders.jlpt_level). Soal di folder tanpa level tidak ikut.
     level: int | None = Field(default=None, ge=1, le=5)
+    # Kuis ulang dari lembar jawaban: hanya soal ini (tetap dibatasi oleh hak akses dan kunci jawaban)
+    question_ids: list[uuid.UUID] = Field(default_factory=list, max_length=100)
 
 
 class PracticeCreate(BaseModel):
@@ -177,6 +179,8 @@ class SessionItem(BaseModel):
     # Sumber materi soal (Learning Material atau koleksi Question Bank), untuk Roadmap Kelas per sumber
     source_id: uuid.UUID | None = None
     source_title: str | None = None
+    # Salah di sesi ini, lalu dijawab benar di sesi lain sesudahnya (docs/120)
+    recovered: bool = False
 
 
 class SessionBrief(BaseModel):

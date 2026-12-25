@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import { SourceLink } from "@/components/sources/source-link";
 import { VoiceSources } from "@/components/sources/voice-sources";
 import { useLastSession } from "@/components/course/use-last-session";
+import { MANABI_SENSEI } from "@/lib/brand-assets";
 import { sessionType } from "@/lib/exam-room";
 import type { SessionBrief } from "@/lib/practice-schemas";
 import { ExamRoom } from "./exam-room";
@@ -65,7 +66,7 @@ export function LessonOne({ H, id, done }: Props) {
       <Head body={H.lesson.body}>
         <div className="hm-sensei">
           {/* eslint-disable-next-line @next/next/no-img-element -- foto kecil dari /public */}
-          <img src="/home/sensei.webp" alt={H.lesson.sensei} width={320} height={320} />
+          <img src={MANABI_SENSEI.icon} alt={H.lesson.sensei} width={MANABI_SENSEI.iconSize} height={MANABI_SENSEI.iconSize} />
           <Heading id="hm-t1" jam="一時間目" title="Smart Classroom" />
         </div>
       </Head>

@@ -12,10 +12,10 @@ import { ClassBackButton } from "@/components/class/class-shell";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { examSetupHref, SMART_EXAM_ROOM } from "@/lib/exam-room";
+import { jlptOptionsHref, SMART_EXAM_ROOM } from "@/lib/exam-room";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { formatClock, type MockTimer, type SessionItem } from "@/lib/practice-schemas";
-import { CardTitle } from "./exam-dashboard";
+import { CardTitle } from "./exam-controls";
 import { exitFullscreen } from "./fullscreen";
 import { JlptQuestion } from "./jlpt-question";
 import { JlptResult } from "./jlpt-result";
@@ -49,7 +49,7 @@ export function JlptSimulation() {
       <nav aria-label="Breadcrumb" className="mcl-crumb-list">
         <Link href="/exam">{SMART_EXAM_ROOM}</Link>
         <span aria-hidden>›</span>
-        <Link href={examSetupHref("jlpt", { level })}>{t("jlptSim.setupTitle")}</Link>
+        <Link href={jlptOptionsHref(level)}>{t("jlptSim.setupTitle")}</Link>
         <span aria-hidden>›</span>
         <strong aria-current="page">{t(done ? "ses.hasil_ujian" : "jlptSim.room")}</strong>
       </nav>

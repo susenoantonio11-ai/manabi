@@ -45,6 +45,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api";
+import { MANABI_SENSEI } from "@/lib/brand-assets";
 import {
   aiStatusSchema,
   conversationDetailSchema,
@@ -57,7 +58,6 @@ import { questionDetailSchema } from "@/lib/question-schemas";
 import { I18nProvider, INTL_LOCALE, useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { cn } from "@/lib/utils";
 import { z } from "zod";
-import { TutorMascot } from "./tutor-mascot";
 
 const LEVELS = [1, 2, 3, 4, 5] as const;
 type Topic = "grammar" | "kotoba" | "kanji" | "choukai" | "dokkai";
@@ -523,7 +523,8 @@ function TutorChatInner() {
                 </div>
               ) : messages.length === 0 && !sending ? (
                 <div className="flex flex-col items-center py-1 text-center">
-                  <TutorMascot pose="wave" className="size-20 sm:size-24 lg:size-14" />
+                  {/* eslint-disable-next-line @next/next/no-img-element -- foto resmi Sensei dari /public */}
+                  <img src={MANABI_SENSEI.icon} alt="" width={MANABI_SENSEI.iconSize} height={MANABI_SENSEI.iconSize} className="size-20 rounded-full sm:size-24 lg:size-14" />
                   <h2 lang="ja" className="font-serif-jp mt-1 text-2xl leading-snug font-bold sm:text-3xl lg:text-[26px]">
                     {t("tutor.helloLine1")}
                     <br className="lg:hidden" />

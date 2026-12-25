@@ -46,9 +46,7 @@ Keep these requirements in this file and reference them from the root `CLAUDE.md
 - Implemented globally in `frontend/src/app/globals.css` (section "Aturan permanen MANABI").
 
 ## Official Manabi Sensei icon (NEW – mandatory, antonio 2026-12-20)
-- The official Manabi Sensei icon is the robot in a red-cream kimono holding a red MANABI book with both hands and raising a finger (kit `docs/design/why-manabi-refresh`).
-- Assets: `frontend/public/brand/manabi-sensei-holding-book.webp` (full figure) and `frontend/public/brand/manabi-sensei-holding-book-icon.webp` (square icon). Use them through `MANABI_SENSEI` in `frontend/src/lib/brand-assets.ts` on every page (Why MANABI card, class Chat tool, avatars, future chat entries).
-- The old finger-only robot is retired. Do not redraw the mascot.
+- The kimono robot was removed from every page (user 2026-12-25, docs/120). Use the round photo of Sensei through `MANABI_SENSEI` in `frontend/src/lib/brand-assets.ts`. Do not draw a mascot.
 - No sakura decoration on touched UI; momiji only.
 - 2026-12-23 (replaces all earlier emblem decisions): official MANABI emblem = red rounded square with a white maple leaf (`public/brand/manabi-maple.svg`), black MANABI wordmark, Japanese tagline only. See `docs/74-lambang-dan-tagline-baru.md`.
 - 2026-12-25 (replaces the 2026-12-23 emblem, wordmark and tagline stay): official emblem = Daun MANABI, a white leaf growing from an open book on a red rounded square (`public/brand/manabi-daun.svg`). See `docs/108-lambang-daun-manabi.md`.

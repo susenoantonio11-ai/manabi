@@ -3,7 +3,7 @@
 /**
  * Template Chat マナビ先生 (Manabi Sensei AI Tutor) untuk halaman kelas. Wajib ada di semua halaman kelas
  * (aturan user 2026-12-20), walau tidak tampak di contoh desain. Memakai API tutor yang sudah ada
- * (POST /ai/tutor/messages, percakapan tersimpan dan bisa dilanjutkan di /tutor), ikon resmi dari MANABI_SENSEI.
+ * (POST /ai/tutor/messages, percakapan tersimpan dan bisa dilanjutkan di /tutor), foto Sensei dari MANABI_SENSEI.
  * Soal yang sedang dibuka dikirim sebagai question_id supaya jawaban AI memakai konteks soal dan bacaannya.
  * Bila AI belum diaktifkan admin, panel menampilkan status jujur, tanpa jawaban palsu.
  */

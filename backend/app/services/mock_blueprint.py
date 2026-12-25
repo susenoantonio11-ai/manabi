@@ -7,13 +7,14 @@ Angka resmi (diperiksa 2026-12-13, situs jlpt.jp sedang maintenance, jadi dicek 
 - Batas lulus total: N1 100, N2 90, N3 95, N4 90, N5 80 dari 180. Batas per bagian 19 (N4-N5: 38 untuk
   言語知識・読解 dan 19 untuk 聴解).
 
-TARGET jumlah soal BUKAN angka resmi. Jumlah soal resmi berbeda tiap tes, jadi ini target simulasi MANABI
-yang kemudian dibatasi oleh soal berkunci yang benar-benar tersedia.
+TARGET mengikuti susunan 問題 format JLPT (user 2026-12-25, docs/120): N5 67, N4 85, N3 101, N2 101, N1 96 soal. 漢字 = 漢字読み +
+表記, sisanya 語彙. Jumlah soal resmi bisa sedikit berbeda tiap tes, dan simulasi tetap dibatasi oleh soal berkunci yang
+benar-benar tersedia. Susunan per 問題 ada di frontend/src/components/exam/exam-format.ts, jumlahnya harus sama.
 """
 from app.models.enums import Category
 
 # Versi struktur dan waktu ujian. Naikkan bila tabel di bawah berubah, sesi lama menyimpan versi yang dipakainya.
-BLUEPRINT_VERSION = "2022-12"
+BLUEPRINT_VERSION = "2026-12"
 
 K, V, G, R, L = Category.KANJI, Category.VOCABULARY, Category.GRAMMAR, Category.READING, Category.LISTENING
 CATEGORY_ORDER = [K, V, G, R, L]
@@ -40,13 +41,13 @@ SCORING: dict[int, list[tuple[str, str, list[Category], int, int]]] = {1: _N1_3,
 PASS_TOTAL = {1: 100, 2: 90, 3: 95, 4: 90, 5: 80}
 TOTAL_MAX = 180
 
-# Target simulasi MANABI per kategori (bukan jumlah resmi)
+# Target simulasi MANABI per kategori, mengikuti susunan 問題 format JLPT
 TARGET: dict[int, dict[Category, int]] = {
-    1: {K: 6, V: 19, G: 20, R: 25, L: 30},
-    2: {K: 10, V: 18, G: 22, R: 21, L: 30},
-    3: {K: 14, V: 21, G: 23, R: 16, L: 28},
-    4: {K: 12, V: 16, G: 21, R: 7, L: 24},
-    5: {K: 12, V: 10, G: 16, R: 6, L: 24},
+    1: {K: 6, V: 19, G: 19, R: 22, L: 30},
+    2: {K: 10, V: 20, G: 21, R: 20, L: 30},
+    3: {K: 14, V: 21, G: 22, R: 16, L: 28},
+    4: {K: 12, V: 16, G: 21, R: 8, L: 28},
+    5: {K: 12, V: 9, G: 17, R: 5, L: 24},
 }
 SCALES = {"full": 1.0, "half": 0.5, "mini": 0.25}
 

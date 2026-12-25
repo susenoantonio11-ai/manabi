@@ -5,7 +5,8 @@ import type { Category } from "@/lib/schemas";
 export const SMART_EXAM_ROOM = "Smart Exam Room";
 export const SMART_EXAM_ROOM_JA = "スマート試験ルーム";
 
-export const EXAM_TABS = ["dashboard", "list", "mock", "results", "settings"] as const;
+/** center = halaman utama. Dua tab lainnya halaman kerja sendiri. */
+export const EXAM_TABS = ["center", "results", "settings"] as const;
 export type ExamTab = (typeof EXAM_TABS)[number];
 export const EXAM_TYPES = ["jlpt", "jft", "class", "quiz"] as const;
 export type ExamType = (typeof EXAM_TYPES)[number];
@@ -23,27 +24,26 @@ export const SCALES = { full: 1, half: 0.5, mini: 0.25 } as const;
 export type Scale = keyof typeof SCALES;
 /** Backend menolak simulasi dengan soal kurang dari ini. */
 export const MIN_MOCK_QUESTIONS = 10;
-/** Batas jumlah soal per sesi dari API (PracticeCreate.count le=100). */
-export const MAX_COUNT = 100;
 
-/** Alamat persiapan ujian. Simulasi JLPT punya halaman sendiri (docs/76). Tanpa level = memakai level di Exam Settings. */
+/** Kartu ujian di Smart Exam Room dengan pilihan yang sudah terisi (docs/120). Tanpa level = memakai level di Exam Settings. */
 export function examSetupHref(type: ExamType, opts: { level?: number | null; category?: string } = {}) {
-  if (type === "jlpt") return opts.level ? `/exam/jlpt?level=${opts.level}` : "/exam/jlpt";
-  const p = new URLSearchParams({ tab: "mock", type });
+  const p = new URLSearchParams({ type });
   if (opts.level) p.set("level", String(opts.level));
   if (opts.category) p.set("category", opts.category);
-  return `/exam?${p}`;
+  return `/exam?${p}#pilih`;
 }
+/** Pilihan simulasi JLPT yang lengkap: sumber soal, folder audio, waktu sendiri (docs/76). */
+export const jlptOptionsHref = (level: number | null) => (level ? `/exam/jlpt?level=${level}` : "/exam/jlpt");
 
-/** Isi alamat /exam. Tautan lama Exam Class (?category=…, ?mode=exam) membuka persiapan Class Exam. */
+/** Isi alamat /exam. Tautan lama (?tab=mock, ?category=…, ?mode=exam) membuka kartu ujian dengan pilihan yang sama. */
 export function parseExamRoom(sp: URLSearchParams) {
   const cat = sp.get("category");
   const category = CATEGORIES.find((c) => c === cat) ?? null;
-  const oldClass = !sp.get("tab") && (!!category || sp.get("mode") === "exam");
+  const type = EXAM_TYPES.find((x) => x === sp.get("type"));
   const level = Number(sp.get("level"));
   return {
-    tab: oldClass ? "mock" : (EXAM_TABS.find((x) => x === sp.get("tab")) ?? ("dashboard" as ExamTab)),
-    type: oldClass ? ("class" as ExamType) : (EXAM_TYPES.find((x) => x === sp.get("type")) ?? null),
+    tab: EXAM_TABS.find((x) => x === sp.get("tab")) ?? ("center" as ExamTab),
+    type: type ?? (category || sp.get("mode") === "exam" ? ("class" as ExamType) : null),
     level: level >= 1 && level <= 5 ? level : null,
     category,
   };
@@ -55,13 +55,10 @@ export type ExamSettings = {
   type: ExamType;
   level: number;
   scale: Scale;
-  count: number;
-  /** Batas waktu Class Exam dan simulasi JFT, menit. 0 = tanpa batas. */
-  minutes: number;
   aiAnalysis: boolean;
   unverified: boolean;
 };
-export const DEFAULT_SETTINGS: ExamSettings = { type: "jlpt", level: 1, scale: "full", count: 20, minutes: 30, aiAnalysis: true, unverified: false };
+export const DEFAULT_SETTINGS: ExamSettings = { type: "jlpt", level: 1, scale: "full", aiAnalysis: true, unverified: false };
 const SETTINGS_KEY = "manabi.exam.settings";
 const clamp = (v: unknown, min: number, max: number, fallback: number) =>
   typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : fallback;
@@ -74,8 +71,6 @@ export function readExamSettings(): ExamSettings {
       type: EXAM_TYPES.find((x) => x === s.type) ?? d.type,
       level: clamp(s.level, 1, 5, d.level),
       scale: s.scale && s.scale in SCALES ? s.scale : d.scale,
-      count: clamp(s.count, 1, MAX_COUNT, d.count),
-      minutes: clamp(s.minutes, 0, 240, d.minutes),
       aiAnalysis: s.aiAnalysis ?? d.aiAnalysis,
       unverified: s.unverified ?? d.unverified,
     };
