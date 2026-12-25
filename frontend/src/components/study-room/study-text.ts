@@ -72,9 +72,9 @@ const id = {
   paceN: "Jatah soal ini {n} detik",
   onTime: "Tepat waktu",
   late: "Lewat waktu",
-  board: "Belum paham? Masuk Smart Classroom",
+  board: "Mau pelajaran lengkapnya?",
   boardLesson: "Pelajaran di kelas ini",
-  openLesson: "Buka pelajaran ini",
+  openLesson: "Buka Smart Classroom",
   video: "Video Sensei",
   live: "Papan interaktif",
   boardBack: "Setelah selesai, kamu kembali ke soal ini.",
@@ -162,7 +162,8 @@ const id = {
     exam: ["Ujian kelas {x}", "Tanpa bantuan dan dengan waktu. Disarankan setelah {n} dari {m} soal bisa sendiri.", "Buka ujian kelas"],
     examJft: ["Simulasi JFT", "Tanpa bantuan dan dengan waktu. Disarankan setelah {n} dari {m} soal bisa sendiri.", "Buka simulasi"],
     more: ["{n} soal berikutnya", "Soal yang pernah salah dan yang belum pernah kamu kerjakan didahulukan.", "Mulai"],
-  } as Record<"again" | "helped" | "words" | "lesson" | "exam" | "examJft" | "more", [string, string, string]>,
+    prep: ["Lihat analisis {x}", "Lembar soal dan analisisnya sudah mengikuti jawabanmu.", "Buka persiapan"],
+  } as Record<"again" | "helped" | "words" | "lesson" | "exam" | "examJft" | "more" | "prep", [string, string, string]>,
 };
 export type StudyText = typeof id;
 
@@ -236,9 +237,9 @@ const en: StudyText = {
   paceN: "Time for this question: {n} s",
   onTime: "On time",
   late: "Over time",
-  board: "Still unsure? Enter Smart Classroom",
+  board: "Want the full lesson?",
   boardLesson: "The lesson in this class",
-  openLesson: "Open this lesson",
+  openLesson: "Open Smart Classroom",
   video: "Sensei video",
   live: "Interactive board",
   boardBack: "When you finish, you come back to this question.",
@@ -326,6 +327,7 @@ const en: StudyText = {
     exam: ["Class exam {x}", "Without help and with a timer. Best after {n} of {m} questions on your own.", "Open class exam"],
     examJft: ["JFT simulation", "Without help and with a timer. Best after {n} of {m} questions on your own.", "Open simulation"],
     more: ["Next {n} questions", "Questions you got wrong and ones you have not done come first.", "Start"],
+    prep: ["See your {x} analysis", "The sheet and the analysis now include your answers.", "Open preparation"],
   },
 };
 
@@ -399,9 +401,9 @@ const ja: StudyText = {
   paceN: "この問題の目安 {n}秒",
   onTime: "時間内",
   late: "時間超過",
-  board: "まだ分からない時は Smart Classroom へ",
+  board: "授業でくわしく学びますか？",
   boardLesson: "このクラスのレッスン",
-  openLesson: "このレッスンを開く",
+  openLesson: "Smart Classroomを開く",
   video: "先生の動画",
   live: "黒板で練習",
   boardBack: "終わったら、この問題に戻ります。",
@@ -489,6 +491,7 @@ const ja: StudyText = {
     exam: ["クラス試験 {x}", "ヒントなし、時間制限あり。{m}問中{n}問を自分で解けた後がおすすめです。", "試験を開く"],
     examJft: ["JFT 模擬試験", "ヒントなし、時間制限あり。{m}問中{n}問を自分で解けた後がおすすめです。", "模擬試験を開く"],
     more: ["次の{n}問", "間違えた問題と、まだ解いていない問題が先に出ます。", "始める"],
+    prep: ["{x}の分析を見る", "今の答えが問題シートと分析に入りました。", "対策ページを開く"],
   },
 };
 

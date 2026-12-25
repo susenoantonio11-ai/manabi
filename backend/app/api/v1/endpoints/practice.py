@@ -1,16 +1,18 @@
 import uuid
 
 from fastapi import APIRouter, Query, status
+from sqlalchemy import select
 
 from app.api.deps import CurrentUser, DbSession
 from app.models.enums import Category
+from app.models.learning import ExamSessionQuestion
 from app.schemas.practice import (
     AnalysisIn, AnswerIn, AvailabilityOut, ClassHistoryOut, MarkIn, PracticeCountOut, MockAvailabilityOut, MockBlueprintsOut, MockCreate, MockScope,
-    ParticipantsOut, PracticeCreate, QuestionReportIn, SessionBrief, SessionOut, StudyHintIn, StudyHintsOut,
+    ParticipantsOut, PracticeCreate, PrepExam, PrepMissesOut, PrepOut, PrepSessionIn, PrepSessionOut, QuestionReportIn, SessionBrief, SessionOut, StudyHintIn, StudyHintsOut,
     StudyQuestionIn, StudyRetryIn, StudyScriptOut, TickIn, TimerOut,
 )
 from app.schemas.material_practice import ClozeOut, MaterialKind, MaterialOverview, MaterialScope, MaterialScore, MaterialStart
-from app.services import exam_program, material_practice, mock_blueprint, question_reports, study_room
+from app.services import exam_prep, exam_program, material_practice, mock_blueprint, question_reports, study_room
 from app.services import mock_exam_service as mock
 from app.services import practice_service as svc
 
@@ -44,6 +46,26 @@ def create(body: PracticeCreate, user: CurrentUser, db: DbSession):
     s = svc.create_practice(db, user, body)
     db.commit()
     return svc.session_out(db, user, s)
+
+
+@router.get("/prep", response_model=PrepOut)
+def prep(user: CurrentUser, db: DbSession, exam: PrepExam = "jlpt", level: int = Query(default=5, ge=1, le=5)):
+    """Halaman Persiapan (docs/129): jumlah soal per 問題 dengan hasil terakhirnya, dan analisisnya. Tanpa isi soal dan kunci."""
+    return exam_prep.overview(db, user, exam, level)
+
+
+@router.get("/prep/misses", response_model=PrepMissesOut)
+def prep_misses(user: CurrentUser, db: DbSession, exam: PrepExam = "jlpt", level: int = Query(default=5, ge=1, le=5),
+                category: list[Category] = Query(default=[]), limit: int = Query(default=3, ge=1, le=100)):
+    return exam_prep.misses(db, user, exam, level, category, limit)
+
+
+@router.post("/prep/session", response_model=PrepSessionOut, status_code=status.HTTP_201_CREATED)
+def prep_session(body: PrepSessionIn, user: CurrentUser, db: DbSession):
+    s = exam_prep.start(db, user, body)
+    first = db.scalar(select(ExamSessionQuestion.question_id).where(ExamSessionQuestion.session_id == s.id, ExamSessionQuestion.position == 1))
+    db.commit()
+    return PrepSessionOut(session_id=s.id, question_id=first)
 
 
 @router.get("/material/exams", response_model=list[exam_program.Exam])
@@ -144,6 +166,8 @@ def get_session(sid: uuid.UUID, user: CurrentUser, db: DbSession):
 def answer(sid: uuid.UUID, body: AnswerIn, user: CurrentUser, db: DbSession):
     s = svc.own(db, user, sid)
     svc.answer(db, user, s, body.question_id, body.option_id, body.time_spent_ms)
+    if body.heard:
+        study_room.mark_heard(db, s, body.question_id, body.heard)
     db.commit()
     return svc.session_out(db, user, s)
 

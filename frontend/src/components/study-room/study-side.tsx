@@ -3,7 +3,7 @@
 /** Samping soal di Ruang Belajar (docs/127): panel ke Smart Classroom, meja belajar, catatan 20 soal, dan kata yang ditandai. */
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { ClassDictionary } from "@/components/class/class-dictionary";
 import { useLessonNote } from "@/components/class/class-notes";
 import type { ClassVoice } from "@/components/class/class-voice";
@@ -15,7 +15,7 @@ import { COLLECT_SAVED_EVENT, recentSchema } from "@/lib/collect-schemas";
 import { isPreviewId } from "@/lib/exam-preview";
 import { withReturn } from "@/lib/exam-return";
 import type { PracticeSession, SessionItem } from "@/lib/practice-schemas";
-import { stateOf, type Room } from "./study-data";
+import { prepOf, stateOf, type Room } from "./study-data";
 import { Covered, SpeakerIcon } from "./study-lines";
 import type { StudyText } from "./study-text";
 
@@ -23,7 +23,7 @@ import type { StudyText } from "./study-text";
 export function spotHref(room: Room, sid: string, question: string) {
   const q = new URLSearchParams({ exam: room.exam });
   if (room.exam === "jlpt") q.set("level", String(room.level));
-  q.set("class", room.cat);
+  q.set("class", room.all ? "all" : room.cat);
   q.set("s", sid);
   q.set("q", question);
   return `/exam/study?${q}`;
@@ -128,21 +128,36 @@ function Notes({ T, id, label, href }: { T: StudyText; id: string; label: string
 export function StudyNumbers({ T, s, current, onOpen, onRepeat, onResult }: { T: StudyText; s: PracticeSession; current: string; onOpen: (i: number) => void; onRepeat: () => void; onResult: () => void }) {
   const states = s.items.map((i) => stateOf(s, i));
   const again = states.filter((x) => x === "again").length;
+  // Sesi dari halaman Persiapan dikelompokkan per 問題, urutan soalnya tidak berubah
+  const mondai = prepOf(s)?.mondai;
+  const groups: { ja: string | null; from: number; items: typeof s.items }[] = [];
+  s.items.forEach((i, n) => {
+    const ja = mondai?.[i.question_id] ?? null;
+    const last = groups.at(-1);
+    if (last && last.ja === ja) last.items.push(i);
+    else groups.push({ ja, from: n, items: [i] });
+  });
   return (
     <section className="rb-numbers" data-testid="study-numbers">
       <h2 className="jh-serif">{fill(T.score, { n: s.items.length })}</h2>
-      <ol>
-        {s.items.map((i, n) => {
-          const state = states[n];
-          return (
-            <li key={i.question_id}>
-              <button type="button" className={[state && `is-${state}`, i.marked && "is-flagged"].filter(Boolean).join(" ") || undefined} aria-current={i.question_id === current ? "true" : undefined} aria-label={[n + 1, state && T[state], i.marked && T.flagged].filter(Boolean).join(", ")} onClick={() => onOpen(n)} data-testid={`study-no-${n + 1}`}>
-                {n + 1}
-              </button>
-            </li>
-          );
-        })}
-      </ol>
+      {groups.map((g) => (
+        <Fragment key={g.from}>
+          {g.ja && <h3 lang="ja">{g.ja}</h3>}
+          <ol>
+            {g.items.map((i, k) => {
+              const n = g.from + k;
+              const state = states[n];
+              return (
+                <li key={i.question_id}>
+                  <button type="button" className={[state && `is-${state}`, i.marked && "is-flagged"].filter(Boolean).join(" ") || undefined} aria-current={i.question_id === current ? "true" : undefined} aria-label={[n + 1, state && T[state], i.marked && T.flagged].filter(Boolean).join(", ")} onClick={() => onOpen(n)} data-testid={`study-no-${n + 1}`}>
+                    {n + 1}
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </Fragment>
+      ))}
       <ul className="rb-legend">
         {(["alone", "helped", "again"] as const).map((x) => (
           <li key={x}>

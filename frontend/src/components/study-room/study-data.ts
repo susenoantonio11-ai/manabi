@@ -5,6 +5,7 @@
  * dengan jawaban. Semua permintaan sesi lewat sessionApi, jadi soal contoh akun official tidak pernah sampai ke server.
  */
 import { useCallback, useEffect, useState } from "react";
+import { EXAM_CLASSES } from "@/components/exam/exam-format";
 import { isJftMaterial } from "@/components/reading/dokkai-data";
 import { api, ApiError } from "@/lib/api";
 import { isPreviewId, sessionApi } from "@/lib/exam-preview";
@@ -17,9 +18,9 @@ export const SESSION_SIZE = 20;
 /** Siap ujian kelas: 16 dari 20 soal bisa sendiri. */
 export const readyAt = (total: number) => Math.ceil(total * 0.8);
 
-export type Room = { exam: "jlpt" | "jft"; level: number; cat: Category };
+export type Room = { exam: "jlpt" | "jft"; level: number; cat: Category; /** Sesi campuran dari halaman Persiapan. cat = kelas soal yang sedang dibuka. */ all?: boolean };
 /** Empat bagian JFT: kanji dan kosakata satu bagian. */
-export const roomCats = (r: Room): Category[] => (r.exam === "jft" && r.cat === "vocabulary" ? ["kanji", "vocabulary"] : [r.cat]);
+export const roomCats = (r: Room): Category[] => (r.all ? [...EXAM_CLASSES] : r.exam === "jft" && r.cat === "vocabulary" ? ["kanji", "vocabulary"] : [r.cat]);
 
 // ------------------------------------------------------------------ sesi
 
@@ -45,7 +46,7 @@ async function openSession(room: Room, restart: boolean): Promise<PracticeSessio
 /** sid = sesi di alamat halaman, supaya muat ulang dan pulang dari pelajaran membuka soal yang sama. */
 export function useStudySession(room: Room, sid: string | null, enabled: boolean, onOpen: (s: PracticeSession) => void) {
   const [tries, setTries] = useState(0);
-  const key = `${room.exam}|${room.exam === "jlpt" ? room.level : ""}|${room.cat}|${tries}`;
+  const key = `${room.exam}|${room.exam === "jlpt" ? room.level : ""}|${room.all ? "all" : room.cat}|${tries}`;
   const [state, setState] = useState<Loaded | null>(null);
   const settle = (work: Promise<PracticeSession | null>, alive: () => boolean) =>
     work
@@ -76,6 +77,8 @@ export function useStudySession(room: Room, sid: string | null, enabled: boolean
   };
 }
 
+/** config.prep: sesi yang disusun di halaman Persiapan (docs/129), dengan 問題 setiap soalnya. */
+export const prepOf = (s: PracticeSession | null) => (s?.config.prep ?? null) as { mondai: Record<string, string> } | null;
 export const studyOf = (s: PracticeSession) => (s.config.study ?? {}) as Study;
 /** Hasil satu soal, rumusnya sama dengan state_of di study_room.py. null = belum dijawab. */
 export function stateOf(s: PracticeSession, i: SessionItem): StudyState | null {

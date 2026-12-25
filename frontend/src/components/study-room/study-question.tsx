@@ -24,7 +24,7 @@ import { sessionSchema, studyHintsSchema, studyScriptSchema, type PracticeSessio
 import { TRANSLATE_LANGS } from "@/lib/translate-langs";
 import { StudyAudio } from "./study-audio";
 import { StudyBreak } from "./study-break";
-import { coveredWord, evidenceOf, sampleRoom, spoken, stateOf, studyOf, useLines, type Line, type Room } from "./study-data";
+import { coveredWord, evidenceOf, prepOf, sampleRoom, spoken, stateOf, studyOf, useLines, type Line, type Room } from "./study-data";
 import { Covered, Ruby, SpeakerIcon, StudyLines, useBoardWords, useKeyWords } from "./study-lines";
 import { spotHref, StudyBoard, StudyDesk, StudyMarked, StudyNumbers, type DeskTab, type useMarked } from "./study-side";
 import type { StudyText } from "./study-text";
@@ -64,6 +64,8 @@ const STEM = 1000;
 const OPTION = 2000;
 const SPEEDS = [0.5, 0.75, 1, 1.25];
 const SIZES = ["m", "l"] as const;
+/** Milidetik sejak soal dibuka, server menerima paling lama satu jam. */
+const since = (t: number) => Math.min(3_600_000, Math.max(0, Date.now() - t));
 /** Nama pembicara tidak dibacakan. */
 const noSpeaker = (x: string) => x.replace(/^[「『　\s]*[^：:。、]{1,8}[：:]\s*/, "");
 
@@ -103,6 +105,7 @@ export function StudyQuestion(p: Props) {
   const helping = useRef<Promise<unknown>>(Promise.resolve());
   const run = useRef(0);
   const book = useRef<HTMLElement>(null);
+  const [opened] = useState(() => Date.now());
 
   // Soal baru mulai dari atas bukunya, juga saat tombolnya ditekan dari bawah halaman yang panjang
   useEffect(() => {
@@ -201,7 +204,7 @@ export function StudyQuestion(p: Props) {
     quiet();
     try {
       await helping.current;
-      const [path, body] = retry ? ["study/retry", { question_id: id, option_id: option, helped: helped.current }] : ["answers", { question_id: id, option_id: option }];
+      const [path, body] = retry ? ["study/retry", { question_id: id, option_id: option, helped: helped.current }] : ["answers", { question_id: id, option_id: option, time_spent_ms: since(opened), ...(listening && heard > 0 && { heard: Math.min(heard, 99) }) }];
       onSession(await sessionApi(`${base}/${path}`, sessionSchema, { method: "POST", body }));
       if (retry) p.onRetry({ ...retry, picked: option });
       setDesk((d) => ({ ...d, open: false }));
@@ -221,7 +224,8 @@ export function StudyQuestion(p: Props) {
 
   // ---------------------------------------------------------------- tampilan
 
-  const kind = (item.question_type && TYPE_JA[item.question_type]) || CLASS_JA[item.category];
+  const named = prepOf(s)?.mondai[id];
+  const kind = (named && named !== "その他" && named) || (item.question_type && TYPE_JA[item.question_type]) || CLASS_JA[item.category];
   const paper = room.exam === "jlpt" ? PAPERS[room.level].find((x) => x.cats.includes(item.category)) : null;
   // JFT-Basic: 60 menit untuk sekitar 50 soal
   const pace = listening ? null : paper ? Math.round((paper.minutes * 60) / countOf(paper)) : 72;
@@ -477,6 +481,7 @@ export function StudyQuestion(p: Props) {
       </div>
 
       <aside className="rb-side">
+        <StudyNumbers T={T} s={s} current={id} onOpen={p.onOpen} onRepeat={p.onRepeat} onResult={p.onResult} />
         {closed ? (
           <section className="rb-closed" data-testid="study-closed">
             <h2 className="jh-serif">{T.closedTitle}</h2>
@@ -484,11 +489,10 @@ export function StudyQuestion(p: Props) {
           </section>
         ) : (
           <>
-            <StudyBoard T={T} room={room} sid={s.id} item={item} name={p.name} ja={p.ja} />
             <StudyDesk T={T} {...desk} onTab={(tab) => setDesk({ ...desk, tab })} onClose={() => setDesk((d) => ({ ...d, open: false }))} item={item} sample={sampleRoom(s)} boardText={boardText} label={p.label} href={spotHref(room, s.id, id)} voice={voice} onHelp={help} />
+            <StudyBoard T={T} room={room} sid={s.id} item={item} name={p.name} ja={p.ja} />
           </>
         )}
-        <StudyNumbers T={T} s={s} current={id} onOpen={p.onOpen} onRepeat={p.onRepeat} onResult={p.onResult} />
       </aside>
     </div>
   );
