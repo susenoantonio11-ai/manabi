@@ -13,6 +13,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { useClassView } from "@/components/class/class-dashboard";
 import { SceneBanner } from "./scene-banner";
 import { UpdateNotice } from "./update-notice";
+import { SenseiFloat } from "@/components/tutor/sensei-float";
 import { HomeFooter } from "@/components/landing/home-footer";
 import { LandingNav } from "@/components/landing/landing-nav";
 import { LandingAccountProvider } from "@/components/landing/landing-account";
@@ -59,6 +60,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
           <Suspense fallback={null}>
             <PageFooter />
             <UpdateNotice />
+            <SenseiFloat />
           </Suspense>
         </div>
       </LandingAccountProvider>

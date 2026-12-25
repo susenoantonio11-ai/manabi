@@ -1,5 +1,6 @@
 import { IdCard, Layers, UserRoundPlus } from "lucide-react";
 import { AuthSteps, AuthTopbar } from "@/components/auth/auth-chrome";
+import { SenseiFloat } from "@/components/tutor/sensei-float";
 import { AuthI18nProvider } from "@/lib/i18n/auth-i18n";
 
 /**
@@ -17,6 +18,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
           <AuthSteps icons={[<UserRoundPlus key="a" />, <Layers key="b" />, <IdCard key="c" />]} />
           <div className="enr-auth-card-wrap">{children}</div>
         </main>
+        <SenseiFloat />
       </div>
     </AuthI18nProvider>
   );

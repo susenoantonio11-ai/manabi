@@ -33,12 +33,13 @@ def _err(status: int, code: str, message: str, headers: dict | None = None) -> H
     return HTTPException(status, detail={"code": code, "message": message}, headers=headers)
 
 
-def ensure_ai(db: Session, user: User) -> None:
+def ensure_ai(db: Session, user: User | None) -> None:
+    """user None = tamu, batasnya dijaga pemanggil (services/site_guide.py)."""
     s = get_settings()
     if s.resolved_ai_provider == "none":
         raise _err(503, "ai_not_configured", AI_NOT_CONFIGURED_MSG)
     limit = s.ai_daily_limit_per_user
-    if limit > 0:
+    if user is not None and limit > 0:
         since = datetime.now(UTC) - timedelta(days=1)
         used = db.scalar(select(func.count()).select_from(AuditLog).where(
             AuditLog.user_id == user.id, AuditLog.action == AI_CALL, AuditLog.created_at >= since)) or 0
@@ -46,13 +47,14 @@ def ensure_ai(db: Session, user: User) -> None:
             raise _err(429, "ai_daily_limit", f"Batas {limit} permintaan AI per 24 jam tercapai. Coba lagi besok.")
 
 
-def _call(db: Session, user: User, *, system: str, content: str, schema, prompt_version: str, purpose: str,
-          attachments: list[Attachment] | None = None, upload_large: tuple[str, bytes] | None = None):
+def _call(db: Session, user: User | None, *, system: str, content: str, schema, prompt_version: str, purpose: str,
+          attachments: list[Attachment] | None = None, upload_large: tuple[str, bytes] | None = None,
+          ip: str | None = None):
     ensure_ai(db, user)
     audio = upload_large is not None or any(a.mime_type.startswith("audio/") for a in attachments or [])
     prov = get_provider("audio" if audio else None)
     try:
-        with ai_context(user_id=user.id, purpose=purpose):
+        with ai_context(user_id=user.id if user else None, purpose=purpose):
             if upload_large is not None:
                 mime, data = upload_large
                 if prov.name == "openai":
@@ -70,7 +72,7 @@ def _call(db: Session, user: User, *, system: str, content: str, schema, prompt_
         err = _err(status, e.code, e.message, headers)
         err.ai_code, err.ai_usage = e.code, tuple(e.details.get("usage") or (0, 0))  # untuk pencatatan token saat gagal
         raise err from e
-    audit.record(db, AI_CALL, user.id, meta={"purpose": purpose, "model": usage.model,
+    audit.record(db, AI_CALL, user.id if user else None, ip=ip, meta={"purpose": purpose, "model": usage.model,
                                              "in": usage.input_tokens, "out": usage.output_tokens})
     return result, usage
 

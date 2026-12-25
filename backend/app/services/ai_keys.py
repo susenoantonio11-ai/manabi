@@ -43,7 +43,7 @@ MODEL_GROUPS = {
 }
 _PURPOSE_GROUP = {
     "content_studio_extract": "extract", "grammar_extract": "extract", "grammar_enrich": "extract",
-    "tutor": "tutor", "mock_analysis": "mock_analysis", "transcribe": "transcribe_format",
+    "tutor": "tutor", "site_guide": "tutor", "mock_analysis": "mock_analysis", "transcribe": "transcribe_format",
     "enrich": "learning", "assist": "learning", "grammar_assist": "learning", "kanji": "learning",
     "collect": "learning", "vocab_translate": "learning", "kanji_translate": "learning",
     "reader_translate": "learning", "reader_explain": "learning", "kanji_origin": "learning",
