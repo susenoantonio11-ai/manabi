@@ -29,12 +29,12 @@ export const boardTag = ({ kind, ref }: Pick<VideoScene, "kind" | "ref">) =>
   kind === "answer" ? `答え ${ref ?? ""}`.trim() : kind === "question" || kind === "arrange" ? `問題 ${ref ?? ""}`.trim() : `${TAG[kind]}${ref && (kind === "example" || kind === "compare") ? ` ${ref}` : ""}`;
 
 /** Tulisan dibuat sebesar mungkin, lalu dikecilkan sampai seluruh kalimat bagian itu muat di papan. */
-function useFit(on: boolean, box: RefObject<HTMLElement | null>) {
+function useFit(on: boolean, box: RefObject<HTMLElement | null>, text: string) {
   useLayoutEffect(() => {
     const el = box.current?.closest<HTMLElement>(".exb");
     if (!on || !el) return;
     const fit = () => {
-      for (let n = 1; n > 0.5; n -= 0.05) {
+      for (let n = 1; n > 0.35; n -= 0.02) {
         el.style.setProperty("--fit", n.toFixed(2));
         if (el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth) return;
       }
@@ -44,7 +44,7 @@ function useFit(on: boolean, box: RefObject<HTMLElement | null>) {
     watch.observe(el);
     void document.fonts?.ready.then(fit);
     return () => watch.disconnect();
-  }, [on, box]);
+  }, [on, box, text]);
 }
 
 const JA = /[ぁ-ゖァ-ヺ一-鿿々]/;
@@ -109,7 +109,7 @@ export function PointsBoard({ source, points, lang, time, edit }: { source: Expl
   const staged = !!edit || points.some((c) => c.look?.x != null);
   // Papan yang digeser admin sebelum format ini memakai susunan lamanya, supaya letaknya tidak berubah
   const old = source.board_layout === 1 && points.some((c) => c.look?.x != null);
-  useFit(!staged, box);
+  useFit(!staged, box, points.map((c) => c.text).join("\n"));
   const stage = useStage(staged, staged ? JSON.stringify([edit?.typing, points.map((c) => [c.role, c.n, c.text, c.look, c.art?.w, c.art?.h])]) : "");
   const seen = (c: VideoCaption) => time === null || c.start <= time + 0.05;
   const shown = points.filter(seen);
