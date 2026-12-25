@@ -79,6 +79,9 @@ const id = {
   loadError: "Jumlah soal belum bisa dihitung. Coba muat ulang halaman ini.",
   fewer: "Baru {n} soal yang siap dari {m}. Waktunya ikut menyesuaikan.",
   fewerPlain: "Baru {n} soal yang siap dari {m}.",
+  sampleTag: "contoh",
+  sampleOpen: "Akun official: tombol di atas membuka ruangnya dengan soal contoh, tidak masuk riwayat.",
+  sampleSee: "Lihat ruang dengan soal contoh",
   tooFew: "Soal untuk pilihan ini belum cukup, baru {n}. Coba level atau bagian lain.",
   gate: "Masuk dan aktifkan program dulu untuk memulai.",
 
@@ -284,6 +287,9 @@ const en: ExamCenterText = {
   loadError: "The questions could not be counted. Please reload this page.",
   fewer: "Only {n} of {m} questions are ready. The time is adjusted to match.",
   fewerPlain: "Only {n} of {m} questions are ready.",
+  sampleTag: "sample",
+  sampleOpen: "Official account: the button above opens the room with sample questions, nothing is added to your history.",
+  sampleSee: "See the room with sample questions",
   tooFew: "Not enough questions for this choice yet, only {n}. Try another level or section.",
   gate: "Sign in and activate a program to start.",
 
@@ -488,6 +494,9 @@ const ja: ExamCenterText = {
   loadError: "問題数を確認できませんでした。ページを再読み込みしてください。",
   fewer: "{m}問のうち、今は{n}問が用意できています。時間も合わせて短くなります。",
   fewerPlain: "{m}問のうち、今は{n}問が用意できています。",
+  sampleTag: "見本",
+  sampleOpen: "公式アカウント：上のボタンで見本の問題の部屋が開きます。履歴には残りません。",
+  sampleSee: "見本の問題で部屋を見る",
   tooFew: "この内容の問題はまだ{n}問しかありません。別のレベルか部分を選んでください。",
   gate: "始めるには、ログインしてプログラムを有効にしてください。",
 

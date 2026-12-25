@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { ArrowRight, ChartColumn, CircleCheck, CircleHelp, CircleX, Info, Lightbulb, Loader2, RefreshCw, TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api } from "@/lib/api";
+import { sessionApi } from "@/lib/exam-preview";
 import { tNow, useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { CATEGORY_LABEL } from "@/lib/labels";
 import { sessionSchema, type AiAnalysis, type PracticeSession } from "@/lib/practice-schemas";
@@ -153,7 +153,7 @@ function Analysis({ s, ai, onUpdate }: { s: PracticeSession; ai?: AiAnalysis; on
     setBusy(true);
     setError(null);
     try {
-      onUpdate(await api(`/practice/sessions/${s.id}/analysis`, sessionSchema, { method: "POST" }));
+      onUpdate(await sessionApi(`/practice/sessions/${s.id}/analysis`, sessionSchema, { method: "POST" }));
     } catch (e) {
       setError(e instanceof Error ? e.message : tNow("ses.analisis_ai_gagal"));
     } finally {
