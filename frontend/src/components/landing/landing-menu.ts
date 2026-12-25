@@ -20,7 +20,7 @@ export const LANDING_MENU: NavItem[] = [
       { href: "/course/jft", key: "jft" },
       { href: "/kanji", key: "kanji" },
       { href: "/grammar", key: "grammar" },
-      { href: "/library/vocabulary", key: "vocab" },
+      { href: "/vocabulary", key: "vocab" },
       { href: "/practice/reading", key: "reading" },
       { href: "/practice/choukai", key: "choukai" },
     ],

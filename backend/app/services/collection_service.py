@@ -29,7 +29,7 @@ FUNC_POS = {"助詞", "助動詞", "補助記号", "空白", "記号"}
 SUDACHI_POS = {"名詞": "noun", "動詞": "verb", "形容詞": "i-adj", "形状詞": "na-adj", "副詞": "adverb",
                "連体詞": "pre-noun", "接続詞": "conjunction", "感動詞": "interjection", "代名詞": "pronoun",
                "接尾辞": "suffix", "接頭辞": "prefix"}
-LIB_URL = {"vocabulary": "/library/vocabulary?tab=my&q={term}", "kanji": "/library/kanji/{term}"}
+LIB_URL = {"vocabulary": "/vocabulary/learn?view=dashboard&word={term}", "kanji": "/library/kanji/{term}"}
 
 
 def _clean(text: str) -> str:

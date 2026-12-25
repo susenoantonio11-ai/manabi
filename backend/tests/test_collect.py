@@ -97,7 +97,7 @@ def test_save_vocabulary_from_question_with_context(client, mock_ai):
     card = out["card"]
     assert out["created"] and out["context_added"] and card["origin"] == "ai_generated" and card["status"] == "new"
     assert card["reading"] == "しゅうい" and card["details"]["meaning_en"].startswith("surroundings")
-    assert card["context_count"] == 1 and out["library_url"].startswith("/library/vocabulary")
+    assert card["context_count"] == 1 and out["library_url"].startswith("/vocabulary/learn")
     # muncul di Kosakata Library (dengan status, kelas kata) dan detailnya menyimpan konteks
     lib = client.get("/api/v1/library/vocabulary?q=周囲").json()["items"]
     assert lib[0]["word"] == "周囲" and lib[0]["status"] == "new" and lib[0]["pos"] == "noun"

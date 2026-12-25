@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 # Tempat video di halaman. Nama dan alamat halamannya di frontend/src/lib/page-videos.ts, keduanya harus sama.
 # "class-guide" = video panduan semua kelas, "guide-*" = pengganti khusus satu kelas.
 Slot = Literal["home-classroom", "home-exam", "jlpt-demo", "jft-demo", "class-guide", "guide-intro", "guide-jft", "guide-lesson", "guide-kanji-learn", "guide-kanji-practice",
-               "guide-grammar-learn", "guide-grammar-practice", "guide-reading", "guide-choukai-learn", "guide-choukai-practice"]
+               "guide-grammar-learn", "guide-grammar-practice", "guide-vocabulary-learn", "guide-reading", "guide-choukai-learn", "guide-choukai-practice"]
 
 
 class PageVideoFacts(BaseModel):

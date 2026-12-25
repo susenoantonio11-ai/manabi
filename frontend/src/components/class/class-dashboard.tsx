@@ -38,7 +38,7 @@ import { classHistorySchema } from "@/lib/practice-schemas";
 const k = (key: string) => key as I18nKey;
 
 /** Satuan yang dihitung kelas ini. */
-export type DashUnit = "meeting" | "question" | "kanji";
+export type DashUnit = "meeting" | "question" | "kanji" | "word";
 export type DashCount = { done: number; total: number; unit: DashUnit };
 export type DashHistoryItem = {
   id: string;
@@ -77,7 +77,7 @@ export type ClassDashboardData = {
 export type EnterClass = (focus: VirtualFocus | null, params?: Record<string, string>) => void;
 
 /** Parameter URL yang menunjuk langsung ke isi kelas: tautan seperti ini melewati dashboard. */
-const DEEP = ["tab", "drill", "room", "lesson", "point", "char", "kanji", "q"];
+const DEEP = ["tab", "drill", "room", "lesson", "point", "char", "kanji", "set", "word", "q"];
 
 /** Halaman kelas sedang menampilkan dashboard atau isi kelas (?view=dashboard|class). */
 export function useClassView() {

@@ -1,0 +1,40 @@
+/* Papan Kosakata Interaktif (docs/114). Papan dan langkahnya dari .avr-chalk dan .kjb di globals.css, di sini hanya bagian khas kosakata. */
+.vb-meaning { display: grid; justify-items: center; text-align: center; }
+.vb-meaning p { margin: 0; }
+.vb-term { font-family: var(--font-serif-jp), serif; font-size: clamp(3.2rem, 12cqw, 7.5rem); font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.vb-reading { display: flex; align-items: center; gap: 0.7rem; font-size: 1.5rem; }
+.kjb-board .vb-meaning .kjb-meaning { margin: 1rem 0 0.4rem; }
+.vb-parts { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.4rem 2.4rem; }
+.vb-parts > div { display: grid; align-content: start; justify-items: center; gap: 0.4rem; max-width: 13rem; text-align: center; }
+.vb-parts b { font-size: 1.15rem; }
+.vb-sentences { display: grid; gap: 1.1rem; }
+.vb-sentences ul { display: grid; gap: 0.8rem; margin: 0; padding: 0; list-style: none; }
+.vb-sentences li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.8rem; }
+.vb-sentences li > button:first-child { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: center; gap: 0.3rem 1.4rem; min-height: 5rem; padding: 0.7rem 1.1rem; border: 2px dashed rgb(247 243 232 / 0.55); border-radius: 14px; background: rgb(3 30 19 / 0.28); text-align: left; }
+.vb-sentences li > button[aria-expanded="true"] { border-style: solid; background: rgb(255 255 255 / 0.1); }
+.vb-sentences li > button:first-child:hover { border-color: #f7e463; }
+.vb-sentences span[lang], .vb-cloze { font-family: var(--font-serif-jp), serif; font-weight: 700; line-height: 1.5; word-break: auto-phrase; }
+.vb-sentences span[lang] { font-size: 1.35rem; }
+.vb-use { display: grid; justify-items: center; gap: 0.9rem; text-align: center; }
+.vb-use p { margin: 0; }
+.vb-cloze { font-size: clamp(1.4rem, 4.4cqw, 2.3rem); }
+.mcl-scope .kjb-board .vb-cloze b { color: #f7e463; }
+.vb-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; width: 100%; max-width: 40rem; }
+.vb-options button { min-height: 3.5rem; padding: 0.35rem 0.8rem; border: 2px solid rgb(247 243 232 / 0.6); border-radius: 12px; background: rgb(3 30 19 / 0.28); color: #fbfaf4; font-family: var(--font-serif-jp), serif; font-size: 1.5rem; font-weight: 700; line-height: 1.3; }
+.vb-options button:hover:not(:disabled) { border-color: #f7e463; }
+.vb-options .is-right { border-color: #8fe0b2; background: rgb(143 224 178 / 0.25); }
+.vb-options .is-wrong { border-style: dashed; border-color: #ffb4a8; }
+.vb-verdict { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.6rem 1rem; min-height: 2.6rem; font-weight: 700; }
+.vb-seal { padding: 0.3em 0.6em; border: 3px solid rgb(247 243 232 / 0.4); border-radius: 999px; font-family: var(--font-serif-jp), serif; font-size: 2.6rem; font-weight: 700; line-height: 1.3; }
+.vb-seal.is-clear { border-color: #f7e463; }
+/* Kata lebih panjang dari satu kanji: kotaknya dibagi lima per baris dan hurufnya lebih kecil */
+.vb-strip.kjb-strip ol { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.vb-strip .kj-tile { padding: 0 0.2rem; font-size: 1.05rem; line-height: 1.15; overflow-wrap: anywhere; }
+@container (max-width: 42rem) {
+  .vb-parts { gap: 1rem 1.2rem; }
+  .vb-parts > div { max-width: 8rem; }
+  .vb-sentences li > button:first-child { grid-template-columns: minmax(0, 1fr); padding: 0.7rem 0.8rem; }
+  .vb-sentences span[lang] { font-size: 1.1rem; }
+  .vb-options button { font-size: 1.15rem; }
+  .vb-strip.kjb-strip ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

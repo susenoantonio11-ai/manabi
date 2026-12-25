@@ -97,12 +97,31 @@ def freq_rank(tags: set[str]) -> int:
     return 60
 
 
-def match(term: str, reading: str) -> int | None:
+# Kata kana ("いつ", "ここ") punya banyak kata lain dengan bunyi yang sama (五, 九). Yang dipilih adalah yang artinya paling
+# cocok dengan arti di daftar JLPT, bukan yang paling sering muncul di koran (docs/114).
+usually_kana = {i for i, t in db.execute("select s.idseq,m.text from Sense s join misc m on m.sid=s.ID") if "kana alone" in t}
+STOP = set("to the a an of be in on or and is for it with one as at by e g esp etc i into from up out not something someone".split())
+
+
+def words_of(text: str) -> set[str]:
+    return {re.sub(r"(?<=...)(ing|ed|es|s|ly)$", "", w) for w in re.findall(r"[a-z]+", text.lower()) if w not in STOP}
+
+
+def meaning_score(idseq: int, meaning: str) -> float:
+    want = words_of(meaning)
+    got = [len(want & words_of(" ".join(gloss.get(sid, [])))) / max(1, len(want)) - 0.03 * i
+           for i, sid in enumerate(senses.get(idseq, [])[:6])]
+    return round(max([0.0, *got]), 1)
+
+
+def match(term: str, reading: str, meaning: str) -> int | None:
     cands = by_form.get(term, set())
     both = [i for i in cands if reading in kana.get(i, [])]
     pool = both or ([i for i in cands if term in kana.get(i, [])] if term == reading else [])
     if not pool:
         return None
+    if term == reading:
+        return min(pool, key=lambda i: (-meaning_score(i, meaning), i not in usually_kana and bool(kanji.get(i)), freq_rank(prio[i]), i))
     return min(pool, key=lambda i: (freq_rank(prio[i]), i))
 
 
@@ -152,7 +171,7 @@ for (t, r) in rows:
 
 out = []
 for (term, reading), row in rows.items():
-    seq = match(term, reading)
+    seq = match(term, reading, row["m"])
     gl, ps = [], []
     if seq is not None:
         for sid in senses.get(seq, [])[:4]:

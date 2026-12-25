@@ -17,7 +17,7 @@
 .km-door-go .jh-btn svg { width: 22px; height: 22px; stroke-width: 2.6; }
 .km-door-go a:not(.jh-btn) { display: inline-flex; align-items: center; min-height: 44px; font-size: 17px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .jh .km-door :focus-visible { outline-color: #fff; }
-.km-next > p { margin: 0 0 14px; font-size: 18px; }
+.km-door .km-next > p { margin: 0 0 14px; font-size: 18px; }
 .km-next-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .km-next-tiles > * { display: grid; place-items: center; aspect-ratio: 1; border: 1px solid rgb(251 250 244 / 0.6); border-radius: 8px; background: rgb(4 38 24 / 0.28); font-size: clamp(36px, 4.2vw, 60px); line-height: 1; }
 .jh .km-door .km-next-tiles a:hover { background: #fbfaf4; color: #111; }

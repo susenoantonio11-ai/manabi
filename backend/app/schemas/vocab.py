@@ -159,6 +159,7 @@ class QuestionRef(BaseModel):
 
 
 class WordDetail(VocabWord):
+    library_set_id: uuid.UUID | None = None  # set database JLPT, juga untuk kata yang kartunya ada di set pribadi
     pos: list[str]
     examples: list[VocabExampleOut]
     questions: list[QuestionRef]

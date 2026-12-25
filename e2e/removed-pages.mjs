@@ -1,4 +1,5 @@
-// E2E halaman lama yang dihapus (user 2026-12-22): Learning Center (/practice) dan Kanji Library (/library/kanji).
+// E2E halaman lama yang dihapus (user 2026-12-22): Learning Center (/practice) Kanji Library (/library/kanji),
+// dan Vocabulary Library (/library/vocabulary, diganti Vocabulary Master Class 2026-12-25).
 // Alamat lama dialihkan (tidak 404), tidak ada tautan ke sana, dan fungsinya ada di tempat baru: Review/Acak/Bookmark
 // lewat /practice/start, flashcard + menulis di Kanji Learning, pencarian + favorit di Kanji Hub.
 import { createRequire } from "node:module";
@@ -35,6 +36,11 @@ const REDIRECTS = [
   ["/kanji/practice", "/kanji/learn?tab=practice&drill=exam"],
   ["/kanji/practice?level=3", "/kanji/learn?tab=practice&drill=exam&level=3"],
   ["/grammar/practice", "/grammar/learn?tab=practice&drill=exam"],
+  ["/library/vocabulary", "/vocabulary"],
+  [`/library/vocabulary?word=${encodeURIComponent("電車")}`, `/vocabulary/learn?view=dashboard&word=${encodeURIComponent("電車")}`],
+  ["/library/vocabulary?tab=my&view=found", "/vocabulary/learn?view=dashboard&list=found"],
+  ["/library/vocabulary?tab=study", "/vocabulary/learn?tab=practice&drill=flashcard"],
+  ["/library/vocabulary?tab=jlpt&level=3", "/vocabulary/learn?view=dashboard&level=3"],
   ["/grammar/practice?level=jft", "/grammar/learn?tab=practice&drill=exam&level=jft"],
 ];
 for (const [from, to] of REDIRECTS) {
@@ -45,8 +51,8 @@ for (const [from, to] of REDIRECTS) {
 }
 
 // Tidak ada tautan ke halaman lama
-const old = () => page.evaluate(() => [...document.querySelectorAll("a[href]")].map((a) => a.getAttribute("href")).filter((h) => /^\/(practice|library\/kanji|kanji\/practice|grammar\/practice)\/?([?#]|$)/.test(h)));
-for (const p of ["/", "/course", "/course/jlpt", "/course/jft", "/course/jft/kanji", "/course/introduce-to-japanese", "/kanji", "/kanji/learn?module=1", "/grammar", "/grammar/learn", "/practice/reading", "/practice/choukai", "/practice/choukai/learning", "/exam", "/mock-exam", "/planner", "/analytics", "/cards", "/library/vocabulary", "/library/kanji/日"]) {
+const old = () => page.evaluate(() => [...document.querySelectorAll("a[href]")].map((a) => a.getAttribute("href")).filter((h) => /^\/(practice|library\/kanji|library\/vocabulary|kanji\/practice|grammar\/practice)\/?([?#]|$)/.test(h)));
+for (const p of ["/", "/course", "/course/jlpt", "/course/jft", "/course/jft/kanji", "/course/introduce-to-japanese", "/kanji", "/kanji/learn?module=1", "/grammar", "/grammar/learn", "/practice/reading", "/practice/choukai", "/practice/choukai/learning", "/exam", "/mock-exam", "/planner", "/analytics", "/cards", "/vocabulary", "/vocabulary/learn", "/library/kanji/日"]) {
   const r = await page.goto(`${B}${p}`);
   await page.waitForTimeout(900);
   const found = await old();

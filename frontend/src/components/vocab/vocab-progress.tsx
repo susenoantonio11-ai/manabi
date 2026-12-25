@@ -86,7 +86,7 @@ export function LearningProgress() {
           {p.due_by_day.map((d, k) => (
             <div key={d.date} className="flex flex-1 flex-col items-center gap-1">
               <span className="text-xs font-medium">{d.due}</span>
-              <div className="w-full rounded-t-md bg-blue-500" style={{ height: `${(d.due / maxDue) * 110}px`, minHeight: d.due ? 4 : 1 }} />
+              <div className="w-full rounded-t-md bg-red-600" style={{ height: `${(d.due / maxDue) * 110}px`, minHeight: d.due ? 4 : 1 }} />
               <span className="text-muted-foreground text-[11px]">
                 {k === 0 ? tx("kt.hari_ini") : new Date(d.date).toLocaleDateString(activeIntl(), { weekday: "short", day: "numeric" })}
               </span>

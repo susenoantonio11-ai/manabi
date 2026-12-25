@@ -1,6 +1,6 @@
 import type { JlptCategory } from "@/components/course/jlpt-text";
 import type { AuthLocale } from "@/lib/i18n/auth-i18n";
-import { grammarExamHref, kanjiExamHref, practiceStartHref } from "@/lib/practice-links";
+import { grammarExamHref, kanjiExamHref, vocabularyExamHref } from "@/lib/practice-links";
 import type { PracticeSession, SessionItem } from "@/lib/practice-schemas";
 
 /** Urutan baris di diagram. radar = urutan sudut segi lima searah jarum jam dari atas. */
@@ -110,7 +110,7 @@ export function nextSteps(cat: JlptCategory, exam: "jlpt" | "jft", level: number
   }
   return {
     kanji: [`/kanji/learn?level=${level}`, kanjiExamHref(level)],
-    vocabulary: [`/library/vocabulary?tab=jlpt&level=${level}`, practiceStartHref("learning", { category: "vocabulary", level })],
+    vocabulary: [`/vocabulary/learn?level=${level}`, vocabularyExamHref(level)],
     grammar: [`/grammar/learn?level=${level}`, grammarExamHref(level)],
     reading: ["/practice/reading/library", `/practice/reading/class?level=${level}`],
     listening: [`/course/jlpt/choukai?level=${level}`, `/practice/choukai/practice?level=${level}`],

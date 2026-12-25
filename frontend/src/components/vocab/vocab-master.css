@@ -1,0 +1,107 @@
+/* Vocabulary Master Class (/vocabulary), docs/114. Dasarnya course-hub.css (.jh), kanji-master.css (.km-*), dan grammar-master.css (.gm-*). */
+.jh :is(.vm-pairs span[lang], .vm-scene-words b, .vm-meaning p[lang], .vm-word > p:first-child, .vm-origin b, .vm-blank, .vm-huge) { font-family: var(--font-serif-jp), serif; font-weight: 700; }
+
+/* Satu kata Indonesia, lima kata Jepang */
+.jh .vm-words b { font-size: 21px; }
+.vm-words button { flex-wrap: wrap; gap: 0 10px; }
+.gm-forms .vm-words { margin-bottom: 28px; }
+.vm-pairs { border-top-width: 2px; }
+.vm-pairs button { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 22px 10px 24px; }
+.vm-pairs svg { max-width: 132px; aspect-ratio: auto; overflow: visible; }
+.vm-pairs span[lang] { font-size: clamp(20px, 1.8vw, 26px); line-height: 1.5; }
+.vm-pairs span[lang] > span { display: block; font: inherit; }
+.vm-pairs mark { white-space: nowrap; }
+.jh .gm-change > svg[role="img"] { width: 100%; max-width: 230px; height: auto; overflow: visible; stroke-width: 3.4; }
+.jh .vm-kana { margin: 6px 0 0; font-size: 18px; }
+
+/* Satu stasiun */
+.jh .vm-station { margin-top: 84px; }
+.vm-station .vm-words { gap: 8px; margin-bottom: 14px; }
+.vm-station .vm-words button { min-height: 54px; }
+.vm-scene { position: relative; overflow: hidden; border: 2px solid #111; border-radius: 8px; background: #d9e6f4; }
+.vm-scene > svg { display: block; width: 100%; height: auto; }
+.vm-scene > button { position: absolute; display: grid; place-items: center; min-width: 44px; height: 44px; padding: 0 6px; border: 3px solid #111; border-radius: 25px; background: #fff; font-size: 19px; font-weight: 700; line-height: 1; white-space: nowrap; transform: translate(-50%, -50%); cursor: pointer; }
+.vm-scene > button:hover { background: #f3d27a; }
+.jh .vm-scene > [aria-pressed="true"] { z-index: 2; height: 50px; padding: 0 18px; border-color: #fff; background: #c71925; box-shadow: 0 0 0 3px #111; color: #fff; font-size: 24px; }
+.vm-scene-words { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: 14px; overflow: hidden; border-radius: 8px; background: #fff; }
+.vm-scene-words button { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 12px; align-items: center; min-height: 88px; padding: 14px 16px; font-size: 16px; line-height: 1.3; text-align: left; cursor: pointer; }
+.vm-scene-words button + button { border-left: 1px solid #d9d5cc; }
+.vm-scene-words button:hover { background: #f6f4ef; }
+.vm-scene-words [aria-pressed="true"] { box-shadow: inset 0 -5px 0 #c71925; }
+.vm-scene-words i { grid-row: span 2; font-size: 17px; font-style: normal; font-weight: 700; }
+.vm-scene-words b { font-size: 22px; line-height: 1.35; }
+.vm-meaning { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 6fr) auto; gap: 14px 40px; align-items: center; margin-top: 26px; }
+.jh .vm-meaning p { margin: 0; font-size: 18px; }
+.jh .vm-meaning p[lang] { font-size: clamp(22px, 2.1vw, 30px); line-height: 1.5; }
+.jh .vm-meaning > :first-child p[lang] { font-size: clamp(38px, 4.4vw, 64px); line-height: 1.3; }
+
+/* Belajar dan latihan */
+.jh .vm-word > p:first-child { font-size: clamp(64px, 8vw, 120px); line-height: 1.2; }
+.vm-word > p:nth-child(2) { font-size: 24px; }
+.vm-word .km-big { margin: 12px 0 16px; }
+.vm-word > p:nth-child(4) { max-width: 620px; margin-bottom: 26px; font-size: 19px; }
+.vm-origin, .vm-origin > div { display: flex; align-items: center; }
+.vm-origin { flex-wrap: wrap; gap: 14px 26px; }
+.vm-origin > div { gap: 26px; }
+.vm-origin i { font-size: clamp(26px, 3vw, 44px); font-style: normal; }
+.vm-origin p { text-align: center; font-size: 18px; }
+.vm-origin b { display: block; margin-bottom: 14px; font-size: clamp(58px, 7.4vw, 108px); line-height: 1.15; }
+.jh .vm-origin-body { max-width: 620px; margin-top: 26px; font-size: 19px; }
+.jh .vm-blank { font-size: clamp(38px, 5vw, 72px); line-height: 1.3; }
+.jh .vm-blank span { display: inline-block; width: 2.4em; height: 1em; margin-left: 0.15em; border-bottom: 4px solid #111; }
+.jh .vm-partners-ask { margin-top: 14px; font-size: 19px; }
+.vm-partners { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 26px 0; }
+.vm-partners button { min-height: 64px; padding: 8px 10px; font-size: clamp(19px, 2.1vw, 28px); font-weight: 700; line-height: 1.3; }
+.km-work .vm-partners .is-yes { border-color: #1f5f46; background: #1f5f46; color: #fff; }
+.km-work .vm-partners .is-no { border-style: dashed; background: none; text-decoration: line-through; }
+.jh .vm-huge { font-size: clamp(56px, 7vw, 104px); line-height: 1.35; }
+
+/* Diulang sebelum lupa */
+.vm-boxes { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 5px; margin: 4px 0 16px; }
+.vm-boxes span { aspect-ratio: 1; }
+.vm-boxes span, .vm-legend i { border: 1px solid #111; border-radius: 4px; background: #fff; }
+.vm-boxes .is-done, .vm-legend .is-done { background: #1f5f46; }
+.vm-boxes .is-learning, .vm-legend .is-learning { background: #f3d27a; }
+.jh .vm-legend { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 0 0 26px; font-size: 16px; }
+.vm-legend span { display: inline-flex; align-items: center; gap: 8px; }
+.vm-legend i { width: 18px; height: 18px; }
+.gm-rows button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 54px; padding: 6px 18px; border-radius: 8px; background: #fff; font-size: 16px; line-height: 1.35; text-align: left; cursor: pointer; }
+.gm-rows button:hover { background: #f6f4ef; }
+.gm-rows button[aria-pressed="true"] { background: #fffaf0; }
+.gm-rows button b { flex: none; }
+.gm-rows button > span { flex: 0 1 auto; text-align: right; }
+
+@media (max-width: 1100px) {
+  .vm-meaning { grid-template-columns: minmax(0, 1fr) auto; }
+  .vm-meaning > :nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+}
+@media (max-width: 820px) {
+  .jh .vm-words b { font-size: 15px; }
+  .vm-words button { flex-wrap: nowrap; min-height: 48px; padding: 4px 2px; font-size: 11px; line-height: 1.25; text-align: center; }
+  .vm-pairs { grid-template-columns: minmax(0, 1fr); }
+  .vm-pairs li + li { border-top: 1px solid #111; border-left: 0; }
+  .vm-pairs button { flex-direction: row; min-height: 84px; padding: 8px 10px; text-align: left; }
+  .vm-pairs svg { flex: none; width: 78px; margin: 0; }
+  .vm-pairs span[lang] { font-size: 21px; }
+  .vm-pairs span[lang] > span { display: inline; }
+  .vm-pairs [aria-pressed="true"] { box-shadow: inset 6px 0 0 #c71925; }
+  .jh .gm-change > svg[role="img"] { max-width: 190px; transform: none; }
+  .jh .vm-station { margin-top: 64px; }
+  .vm-station .vm-words { gap: 5px; }
+  .vm-scene > button { min-width: 26px; height: 26px; padding: 0 4px; border-width: 2px; font-size: 13px; }
+  .jh .vm-scene > [aria-pressed="true"] { height: 32px; padding: 0 10px; box-shadow: 0 0 0 2px #111; font-size: 15px; }
+  .vm-scene-words { grid-template-columns: minmax(0, 1fr); }
+  .vm-scene-words button { grid-template-columns: 22px 118px minmax(0, 1fr); min-height: 52px; padding: 6px 12px; }
+  .vm-scene-words button + button { border-top: 1px solid #d9d5cc; border-left: 0; }
+  .vm-scene-words i { grid-row: auto; }
+  .vm-scene-words b { font-size: 19px; }
+  .vm-scene-words [aria-pressed="true"] { box-shadow: inset 5px 0 0 #c71925; }
+  .vm-meaning { grid-template-columns: minmax(0, 1fr); }
+  .vm-meaning > :nth-child(2) { grid-row: auto; }
+  .vm-origin { gap: 8px 12px; }
+  .vm-origin > div { gap: 12px; }
+  .vm-origin p { font-size: 15px; }
+  .vm-origin b { font-size: 48px; }
+  .vm-partners { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .vm-boxes { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+}

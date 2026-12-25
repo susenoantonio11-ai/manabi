@@ -33,7 +33,7 @@ REC = {
     "kanji": ("Perkuat bacaan kanji", "Ulangi kanji dari soal yang salah di Kanji Learning dan latih bacaan on/kun.",
               "/kanji"),
     "vocabulary": ("Tambah kosakata level ini", "Belajar satu set kosakata per hari di Master Kotoba lalu ulangi lewat flashcard.",
-                   "/library/vocabulary"),
+                   "/vocabulary"),
     "grammar": ("Ulangi pola grammar", "Buka Grammar Learning untuk pola yang keliru dan kerjakan latihan kategori 文法.",
                 "/grammar"),
     "reading": ("Latihan membaca berwaktu", "Kerjakan latihan 読解 mode ujian dengan timer untuk melatih kecepatan baca.",

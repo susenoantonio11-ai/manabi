@@ -16,7 +16,7 @@ import { examSetupHref, sessionScore } from "@/lib/exam-room";
 import { INTL_LOCALE, useI18n } from "@/lib/i18n/auth-i18n";
 import { JLPT_LEVELS, JLPT_MODULES, jlptLevelHref } from "@/lib/jlpt-landing";
 import { jlptOverviewSchema, type JlptOverview } from "@/lib/jlpt-schemas";
-import { grammarExamHref, kanjiExamHref, practiceStartHref } from "@/lib/practice-links";
+import { grammarExamHref, kanjiExamHref, vocabularyExamHref } from "@/lib/practice-links";
 import type { PracticeSession, SessionBrief } from "@/lib/practice-schemas";
 import { JLPT_TEXT, fill, type JlptCategory, type JlptGoal, type JlptText } from "./jlpt-text";
 import { ExamRoom } from "@/components/landing/exam-room";
@@ -197,7 +197,7 @@ function Ability({ T, level, data }: { T: JlptText; level: number; data?: JlptOv
 
 const PARTS: { key: JlptCategory; ja: string; mark: string; study: (lv: number) => string; drill: (lv: number) => string }[] = [
   { key: "kanji", ja: "漢字", mark: "書", study: (lv) => `/kanji/learn?level=${lv}`, drill: kanjiExamHref },
-  { key: "vocabulary", ja: "語彙", mark: "覚", study: (lv) => `/library/vocabulary?tab=jlpt&level=${lv}`, drill: (lv) => practiceStartHref("learning", { category: "vocabulary", level: lv }) },
+  { key: "vocabulary", ja: "語彙", mark: "覚", study: (lv) => `/vocabulary/learn?level=${lv}`, drill: vocabularyExamHref },
   { key: "grammar", ja: "文法", mark: "学", study: (lv) => `/grammar/learn?level=${lv}`, drill: grammarExamHref },
   { key: "reading", ja: "読解", mark: "読", study: () => "/practice/reading/library", drill: (lv) => `/practice/reading/class?level=${lv}` },
   { key: "listening", ja: "聴解", mark: "聞", study: (lv) => `/course/jlpt/choukai?level=${lv}`, drill: (lv) => `/practice/choukai/practice?level=${lv}` },

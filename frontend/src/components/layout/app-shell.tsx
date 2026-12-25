@@ -68,7 +68,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
 /** Halaman yang sudah mengikuti identitas beranda memakai bagian bawah yang sama (docs/109). */
 function PageFooter() {
   const pathname = usePathname();
-  return ["/course/jlpt", "/course/jft", "/kanji", "/grammar"].includes(pathname) ? <HomeFooter /> : null;
+  return ["/course/jlpt", "/course/jft", "/kanji", "/grammar", "/vocabulary"].includes(pathname) ? <HomeFooter /> : null;
 }
 
 function Loading() {
@@ -91,7 +91,6 @@ function Loading() {
  */
 type ModuleBanner = { path: string; exact?: boolean; eyebrow: string; title: AuthKey; titleJa?: string; titleJaKey?: AuthKey; subtitle?: AuthKey };
 const MODULE_BANNERS: ModuleBanner[] = [
-  { path: "/library/vocabulary", exact: true, eyebrow: "MANABI STUDIO", title: "hero.kotoba.title", titleJaKey: "hero.kotoba.sub", subtitle: "hero.kotoba.desc" },
   { path: "/practice/reading", exact: true, eyebrow: "MANABI STUDIO", title: "dokkai.bannerTitle", titleJa: "読解", subtitle: "dokkai.bannerSub" },
   { path: "/cards", exact: true, eyebrow: "MANABI STUDIO", title: "hero.cards.title", titleJaKey: "hero.cards.sub", subtitle: "hero.cards.desc" },
   { path: "/practice/choukai", exact: true, eyebrow: "MANABI STUDIO", title: "nav.item.choukai", titleJa: "聴解", subtitle: "choukaiEco.bannerSub" },
@@ -121,7 +120,7 @@ function PortalBanner() {
   const plain = !SCENERY_PATHS.has(pathname);
   if (pathname === "/course")
     return <SceneBanner plain={plain} alt={alt} eyebrow={t("course.eyebrow")} title={t("course.title")} subtitle={t("course.subtitle")} />;
-  // /course/jlpt, /course/jft, /kanji, dan /grammar punya judul sendiri (docs/109, docs/110, docs/112, docs/113), halaman levelnya memakai judul polos
+  // /course/jlpt, /course/jft, /kanji, /grammar, dan /vocabulary punya judul sendiri (docs/109, docs/110, docs/112 sampai docs/114), halaman levelnya memakai judul polos
   const jlptLevel = pathname.startsWith("/course/jlpt/") ? parseJlptLevel(pathname.slice("/course/jlpt/".length)) : null;
   if (jlptLevel)
     return (

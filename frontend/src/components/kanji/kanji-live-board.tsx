@@ -28,12 +28,12 @@ const STEPS = [
   { id: "match", ja: "勝負", icon: Swords },
 ] as const;
 type Step = (typeof STEPS)[number]["id"];
-type Done = Record<string, Step[]>;
 const PAIRS = 5;
 
-/** Langkah yang sudah selesai per kanji, disimpan di perangkat ini per akun. */
-function useDone(userId: string) {
-  const key = `manabi.kanji.board.${userId}`;
+/** Langkah papan yang sudah selesai per kanji atau per kata, disimpan di perangkat ini per akun. */
+export function useBoardDone<S extends string>(board: "kanji" | "vocabulary", userId: string) {
+  type Done = Record<string, S[]>;
+  const key = `manabi.${board}.board.${userId}`;
   const [done, setDone] = useState<Done>({});
   useEffect(() => {
     try {
@@ -43,7 +43,7 @@ function useDone(userId: string) {
       /* localStorage diblokir atau rusak: mulai dari kosong */
     }
   }, [key]);
-  const mark = (char: string, step: Step) =>
+  const mark = (char: string, step: S) =>
     setDone((cur) => {
       if (cur[char]?.includes(step)) return cur;
       const next = { ...cur, [char]: [...(cur[char] ?? []), step] };
@@ -85,7 +85,7 @@ export function KanjiLiveBoard({
 }) {
   const { t } = useI18n();
   const sound = useContext(BoardSoundContext);
-  const { done, mark } = useDone(userId);
+  const { done, mark } = useBoardDone<Step>("kanji", userId);
   const [at, setAt] = useState<{ char: string; step: Step | "finish" }>({ char: card.character, step: "look" });
   const reviewed = useRef(new Set<string>());
   const char = card.character;
@@ -171,11 +171,11 @@ export function KanjiLiveBoard({
     if (step === "words") return <Words key={char} d={d} listen={listen} onAll={() => mark(char, "words")} />;
     if (step === "match")
       return (
-        <Match
+        <MatchGame
           key={char}
-          card={card}
-          pool={meeting}
-          meaning={meaning}
+          current={char}
+          cards={meeting.map((c) => ({ id: c.character, front: c.character, meaning: meaning(c), reading: [c.onyomi[0], c.kunyomi[0]].filter(Boolean).join("・") }))}
+          lead={t(k("kanjiLive.matchLead"))}
           onResult={(c, right) => {
             if (reviewed.current.has(c)) return Promise.resolve();
             reviewed.current.add(c);
@@ -349,37 +349,39 @@ const shuffle = <T,>(xs: T[]) => {
   return a;
 };
 type Mode = "meaning" | "reading";
-type Pair = { char: string; label: string };
+export type MatchCard = { id: string; front: string; meaning: string; reading: string };
 
-/** Lima kanji dari pertemuan ini, kanji yang sedang dipelajari selalu ikut. Label kembar dilewati supaya jawabannya tunggal. */
-function deal(card: KanjiCard, pool: KanjiCard[], label: (c: KanjiCard) => string): { left: Pair[]; right: Pair[] } {
-  const pairs: Pair[] = [];
-  for (const c of [card, ...shuffle(pool.filter((x) => x.character !== card.character))]) {
-    const l = label(c);
-    if (l && !pairs.some((p) => p.label === l) && pairs.length < PAIRS) pairs.push({ char: c.character, label: l });
+/** Lima kartu dari pertemuan ini, yang sedang dipelajari selalu ikut. Label atau tulisan kembar dilewati supaya jawabannya tunggal. */
+function deal(cards: MatchCard[], current: string, mode: Mode): { left: MatchCard[]; right: MatchCard[] } {
+  const picked: MatchCard[] = [];
+  for (const c of [...cards.filter((x) => x.id === current), ...shuffle(cards.filter((x) => x.id !== current))]) {
+    // Kata yang ditulis dengan kana tidak punya tantangan bacaan, karena jawabannya sudah terlihat
+    const fits = c[mode] && c[mode] !== c.front && !picked.some((p) => p[mode] === c[mode] || p.front === c.front);
+    if (fits && picked.length < PAIRS) picked.push(c);
   }
-  return { left: shuffle(pairs), right: shuffle(pairs) };
+  return { left: shuffle(picked), right: shuffle(picked) };
 }
 
-/** Cocokkan kanji dengan arti atau bacaannya. Waktu berjalan sejak ketukan pertama. */
-function Match({
-  card,
-  pool,
-  meaning,
+/** Cocokkan kanji atau kata dengan arti atau bacaannya. Waktu berjalan sejak ketukan pertama. */
+export function MatchGame({
+  cards,
+  current,
+  lead,
+  prefix = "kanji",
   onResult,
   onDone,
 }: {
-  card: KanjiCard;
-  pool: KanjiCard[];
-  meaning: (c: KanjiCard) => string;
-  onResult: (char: string, right: boolean) => Promise<void>;
+  cards: MatchCard[];
+  current: string;
+  lead: string;
+  prefix?: string;
+  onResult: (id: string, right: boolean) => Promise<void>;
   onDone: () => void;
 }) {
   const { t } = useI18n();
   const [mode, setMode] = useState<Mode>("meaning");
-  const labelOf = (m: Mode) => (c: KanjiCard) => (m === "meaning" ? meaning(c) : [c.onyomi[0], c.kunyomi[0]].filter(Boolean).join("・"));
-  const [round, setRound] = useState(() => deal(card, pool, labelOf("meaning")));
-  const [pick, setPick] = useState<{ side: "l" | "r"; char: string } | null>(null);
+  const [round, setRound] = useState(() => deal(cards, current, "meaning"));
+  const [pick, setPick] = useState<{ side: "l" | "r"; id: string } | null>(null);
   const [solved, setSolved] = useState<string[]>([]);
   const [missed, setMissed] = useState<string[]>([]);
   const [misses, setMisses] = useState(0);
@@ -388,7 +390,7 @@ function Match({
   const [seconds, setSeconds] = useState(0);
   const [failed, setFailed] = useState(false);
   const total = round.left.length;
-  const over = solved.length === total;
+  const over = total > 0 && solved.length === total;
   const running = !over && (pick !== null || solved.length > 0 || misses > 0);
   useEffect(() => {
     if (!running) return;
@@ -403,7 +405,7 @@ function Match({
 
   const restart = (m: Mode) => {
     setMode(m);
-    setRound(deal(card, pool, labelOf(m)));
+    setRound(deal(cards, current, m));
     setPick(null);
     setSolved([]);
     setMissed([]);
@@ -411,10 +413,10 @@ function Match({
     setCombo({ now: 0, best: 0 });
     setSeconds(0);
   };
-  const tap = (side: "l" | "r", char: string) => {
-    if (!pick || pick.side === side) return setPick({ side, char });
-    const l = side === "l" ? char : pick.char;
-    const r = side === "r" ? char : pick.char;
+  const tap = (side: "l" | "r", id: string) => {
+    if (!pick || pick.side === side) return setPick({ side, id });
+    const l = side === "l" ? id : pick.id;
+    const r = side === "r" ? id : pick.id;
     setPick(null);
     if (l !== r) {
       setMissed((m) => [...m, l]);
@@ -429,26 +431,26 @@ function Match({
     onResult(l, !missed.includes(l)).catch(() => setFailed(true));
     if (n.length === total) onDone();
   };
-  const cell = (side: "l" | "r", p: Pair) => {
-    const ok = solved.includes(p.char);
+  const cell = (side: "l" | "r", p: MatchCard) => {
+    const ok = solved.includes(p.id);
     return (
       <button
-        key={side + p.char}
+        key={side + p.id}
         type="button"
         disabled={ok}
-        aria-pressed={pick?.side === side && pick.char === p.char}
-        className={`${ok ? "is-ok" : ""}${wrong?.[side] === p.char ? " is-wrong" : ""}`}
+        aria-pressed={pick?.side === side && pick.id === p.id}
+        className={`${ok ? "is-ok" : ""}${wrong?.[side] === p.id ? " is-wrong" : ""}`}
         lang={side === "l" || mode === "reading" ? "ja" : undefined}
-        onClick={() => tap(side, p.char)}
-        data-testid={`kanji-match-${side}`}
-        data-char={p.char}
+        onClick={() => tap(side, p.id)}
+        data-testid={`${prefix}-match-${side}`}
+        data-char={p.id}
       >
-        {side === "l" ? p.char : p.label}
+        {side === "l" ? p.front : p[mode]}
       </button>
     );
   };
   return (
-    <div className="kjb-match" data-testid="kanji-match">
+    <div className="kjb-match" data-testid={`${prefix}-match`}>
       <div className="kjb-match__bar">
         <div className="kjb-seg" role="group" aria-label={t(k("kanjiLive.match"))}>
           {(["meaning", "reading"] as const).map((m) => (
@@ -464,7 +466,7 @@ function Match({
         <span>{t(k("kanjiLive.misses"), { n: misses })}</span>
       </div>
       {over ? (
-        <div className="kjb-finish" data-testid="kanji-match-over" role="status">
+        <div className="kjb-finish" data-testid={`${prefix}-match-over`} role="status">
           <p className="kjb-praise" lang="ja">
             {misses ? "よくできました！" : "満点！"}
           </p>
@@ -475,7 +477,7 @@ function Match({
         </div>
       ) : (
         <>
-          <p className="kjb-lead">{t(k("kanjiLive.matchLead"))}</p>
+          <p className="kjb-lead">{lead}</p>
           <div className="kjb-match__grid">
             <div className="is-kanji">{round.left.map((p) => cell("l", p))}</div>
             <div>{round.right.map((p) => cell("r", p))}</div>

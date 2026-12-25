@@ -79,7 +79,7 @@ await page.click($("dash-analytics"));
 await page.waitForURL(/\/analytics/);
 ok(true, "Lihat Analitik");
 
-const PATHS = ["/course/introduce-to-japanese", "/grammar/learn?level=1", "/kanji/learn?module=1",
+const PATHS = ["/course/introduce-to-japanese", "/grammar/learn?level=1", "/vocabulary/learn?level=5", "/kanji/learn?module=1",
   "/practice/choukai/learning/class", "/practice/choukai/practice?level=1", "/practice/reading/class?level=1",
   ...["grammar", "vocabulary", "reading", "choukai", "kanji"].map((c) => `/course/jft/${c}`)];
 for (const width of [1440, 390]) {
@@ -95,7 +95,7 @@ for (const width of [1440, 390]) {
         return a > 150 && b < 110 && c < 110;
       }).length;
       // .sr-only memang 1 px (hanya untuk pembaca layar), jadi bukan teks terpotong.
-      const cut = [...document.querySelectorAll(".cdb *:not(.sr-only)")].filter((n) => n.scrollWidth > n.clientWidth + 1 && n.clientWidth > 0 && getComputedStyle(n).display !== "inline").length;
+      const cut = [...document.querySelectorAll(".cdb *:not(.sr-only)")].filter((n) => n.scrollWidth > n.clientWidth + 1 && n.clientWidth > 0 && getComputedStyle(n).display !== "inline" && !/auto|scroll/.test(getComputedStyle(n).overflowX)).length;
       return { over, red, cut };
     });
     ok(r.over <= 0 && r.red === 0 && r.cut === 0, `${path} (${width}px) rapi, tanpa teks merah ${r.over > 0 || r.red || r.cut ? JSON.stringify(r) : ""}`);

@@ -4175,17 +4175,20 @@
     "unitDone": {
       "meeting": "{n} lessons completed",
       "question": "{n} questions completed",
-      "kanji": "{n} kanji mastered"
+      "kanji": "{n} kanji mastered",
+      "word": "{n} Words mastered"
     },
     "unitLeft": {
       "meeting": "{n} lessons remaining",
       "question": "{n} questions remaining",
-      "kanji": "{n} kanji remaining"
+      "kanji": "{n} kanji remaining",
+      "word": "{n} Words left"
     },
     "unitTotal": {
       "meeting": "Total Lessons",
       "question": "Total Questions",
-      "kanji": "Total Kanji"
+      "kanji": "Total Kanji",
+      "word": "Total Words"
     }
   },
   "classShell": {
@@ -6329,7 +6332,8 @@
       "guide-grammar-practice": "Grammar Practice",
       "guide-reading": "Dokkai Practice",
       "guide-choukai-learn": "Choukai Learning",
-      "guide-choukai-practice": "Choukai Practice"
+      "guide-choukai-practice": "Choukai Practice",
+      "guide-vocabulary-learn": "Vocabulary Master Class"
     },
     "hint": {
       "home-classroom": "Best size is 16:9. The built-in board text and subtitles only match the built-in video, so they are not shown.",
@@ -6379,5 +6383,12 @@
     "senseiReview": "Waiting for review",
     "senseiEdit": "Replace",
     "showAll": "Show all ({n})"
+  },
+  "vocabEco": {
+    "allMaterials": "All 語彙 materials at this level",
+    "examEmptyTitle": "{level} vocabulary questions are coming soon",
+    "jftEmpty": "There are no JFT vocabulary questions in Learning Materials yet. In the meantime, study JFT vocabulary in its class.",
+    "emptyLevel": "There are no {level} materials with vocabulary questions in Learning Materials yet. Choose another level or use the reading quiz.",
+    "openJft": "Open the JFT Vocabulary class"
   }
 }

@@ -16,7 +16,7 @@ export function Term({ term, reading, size = "md" }: { term: string; reading: st
     <span className={cn("inline-flex items-baseline gap-x-2", size !== "md" && "flex-wrap")} lang="ja">
       <span className={cn("font-jp font-semibold", big)}>{term}</span>
       {reading && reading !== term && (
-        <span className={cn("text-sky-700 dark:text-sky-300", size === "md" ? "text-sm" : "text-lg")}>（{reading}）</span>
+        <span className={cn(size === "md" ? "text-sm" : "text-lg")}>（{reading}）</span>
       )}
     </span>
   );
@@ -42,7 +42,7 @@ export function AiTag({ origin }: { origin: string | null | undefined }) {
   const { t: tx } = useI18n();
   if (origin !== "ai_generated") return null;
   return (
-    <span className="ml-1 rounded border border-amber-400 px-1 text-[10px] font-medium text-amber-700 dark:text-amber-300" title={tx("kt.dibuat_ai_perlu_dicek")}>
+    <span className="ml-1 rounded border border-amber-400 px-1 text-[10px] font-medium" title={tx("kt.dibuat_ai_perlu_dicek")}>
       AI
     </span>
   );
@@ -53,7 +53,7 @@ export function SpeakButton({ text, label }: { text: string; label?: string }) {
   label ??= tx("kt.dengarkan");
   return (
     <Button type="button" variant="ghost" size="icon" aria-label={label} title={label} onClick={() => speakJa(text)}>
-      <Volume2 className="size-4 text-blue-600" />
+      <Volume2 className="size-4" />
     </Button>
   );
 }
@@ -72,7 +72,7 @@ export function BookmarkButton({ on, onToggle, disabled }: { on: boolean; onTogg
       onClick={onToggle}
       data-testid="bookmark"
     >
-      {on ? <BookmarkCheck className="size-4 fill-blue-600 text-blue-600" /> : <Bookmark className="size-4" />}
+      {on ? <BookmarkCheck className="size-4 fill-red-600 text-red-600" /> : <Bookmark className="size-4" />}
     </Button>
   );
 }
@@ -96,7 +96,7 @@ export function Ring({ pct }: { pct: number }) {
         cx="40"
         cy="40"
         r={r}
-        className="stroke-blue-600"
+        className="stroke-red-600"
         strokeWidth="8"
         fill="none"
         strokeLinecap="round"

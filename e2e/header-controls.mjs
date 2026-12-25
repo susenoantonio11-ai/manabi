@@ -8,7 +8,7 @@ const OUT = process.env.OUT ?? "/tmp";
 const results = [];
 const check = (name, ok, extra = "") => { results.push({ name, ok }); console.log(`${ok ? "PASS" : "FAIL"} ${name} ${extra}`); };
 const ROUTES = ["/dashboard", "/exam", "/tutor", "/cards", "/questions", "/import", "/media", "/grammar",
-  "/kanji", "/library/vocabulary", "/analytics", "/planner", "/settings"];
+  "/kanji", "/vocabulary", "/analytics", "/planner", "/settings"];
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
