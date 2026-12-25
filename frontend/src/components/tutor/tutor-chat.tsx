@@ -25,6 +25,7 @@ import {
   Trash2,
   Type,
 } from "lucide-react";
+import { SafeText } from "@/components/tutor/safe-text";
 import { CollectZone } from "@/components/collect/collect-provider";
 import { SceneBackdrop } from "@/components/theme/scene-backdrop";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -113,24 +114,6 @@ const GROUP_ORDER = ["today", "yesterday", "week", "older"];
 
 /** Batas percakapan yang isinya ikut dicari (detail diambil dari API yang sudah ada, lalu disimpan di memori). */
 const CONTENT_SEARCH_CAP = 30;
-
-/** Render jawaban dengan aman: hanya **tebal** dan `kode`, semua lewat elemen React (tanpa HTML mentah). */
-function SafeText({ text }: { text: string }) {
-  const parts = text.split(/(\*\*[^*\n]+\*\*|`[^`\n]+`)/g);
-  return (
-    <>
-      {parts.map((p, i) =>
-        p.startsWith("**") && p.endsWith("**") && p.length > 4 ? (
-          <strong key={i}>{p.slice(2, -2)}</strong>
-        ) : p.startsWith("`") && p.endsWith("`") && p.length > 2 ? (
-          <code key={i}>{p.slice(1, -1)}</code>
-        ) : (
-          p
-        ),
-      )}
-    </>
-  );
-}
 
 export function TutorChat() {
   return (
@@ -233,7 +216,7 @@ function TutorChatInner() {
     try {
       const d = await api("/ai/tutor/messages", conversationDetailSchema, {
         method: "POST",
-        body: { content, conversation_id: convId, question_id: convId ? null : questionId },
+        body: { content, conversation_id: convId, question_id: convId ? null : questionId, lang: locale },
       });
       setMessages(d.messages);
       setContentIdx((x) => ({ ...x, [d.id]: d.messages.map((m) => m.content).join("\n").toLowerCase() }));
