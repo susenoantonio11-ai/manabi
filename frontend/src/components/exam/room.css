@@ -36,7 +36,8 @@
 /* Buku soal */
 .rx-book { overflow: clip; min-width: 0; border: 2px solid #111; border-radius: 8px; background: #fff; scroll-margin-top: 5.5rem; }
 .rx-book > header { display: flex; align-items: center; gap: 8px 18px; padding: 10px 14px 10px 28px; background: var(--navy); color: #fff; }
-.rx-book > header h2 { flex: 1; min-width: 0; font: 700 23px / 1.35 var(--font-serif-jp), serif; }
+.rx-book > header p { min-width: 0; }
+.rx-book > header h2 { flex: 1; min-width: min-content; font: 700 23px / 1.35 var(--font-serif-jp), serif; }
 .rx-full { display: inline-flex; flex: none; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 2px solid #fff; border-radius: 8px; color: #fff; font-size: 15px; font-weight: 700; }
 .rx-full:hover { background: rgb(255 255 255 / 0.16); }
 .rx-full svg { width: 1.15rem; height: 1.15rem; }
@@ -252,7 +253,7 @@
   .rx-sheets > .is-long { grid-column: auto; }
   .rx-sheets .rx-pad, .rx-sheets > .is-long .rx-pad { columns: 3; }
   .rx-grid { grid-template-columns: minmax(0, 1fr); }
-  .rx-grid:not(.is-result) > .rx-sheet, .rx-top .rx-clock { display: none; }
+  .rx-grid:not(.is-result) > .rx-sheet, .is-fullview .rx-grid:not(.is-result) > .rx-sheet:not(.is-wide), .rx-top .rx-clock { display: none; }
   .rx-grid.is-quiz > .rx-sheet { position: static; }
   .rx-dock, .is-fullview.has-passage .rx-dock { position: fixed; z-index: 40; inset: auto 0 0; display: flex; align-items: center; justify-content: flex-start; gap: 14px; margin: 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); border-top: 2px solid #111; background: #fff; }
   .rx-dock > .rx-btn { flex: 1; }
@@ -353,3 +354,15 @@
   .rx-book > footer .is-red svg { display: none; }
   .rx-tools > .rx-btn { font-size: 13px; }
 }
+
+/* Bantuan membaca dan tanda "dengan bantuan" dari menu Atur ujianmu (docs/130) */
+.rx-aids { display: grid; gap: 12px; margin-top: 18px; }
+.rx-aids > [role="group"] { display: flex; flex-wrap: wrap; gap: 8px; }
+.rx-aids .rx-btn { min-height: 44px; }
+.rx-aids .rx-btn[aria-pressed="true"] { background: #fbecc0; }
+.rx-aid-tr { padding: 14px 16px; border-radius: 8px; background: #f6f4ef; }
+.rx-aid-tr label { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 600; }
+.rx-aid-tr select { min-height: 44px; padding: 0 10px; border: 1.5px solid #111; border-radius: 8px; background: #fff; color: #111; }
+.rx-aid-tr ol { display: grid; gap: 10px; margin: 12px 0 0; padding: 0; list-style: none; }
+.rx-aid-tr li > span { display: block; overflow-wrap: anywhere; }
+.rx-aided { margin: 14px 0 0; padding: 12px 18px; border-radius: 8px; background: #fbecc0; }

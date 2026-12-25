@@ -173,6 +173,13 @@ if (!ONLY || ONLY === "real") {
 }
 // ------------------------------------------------------------------ tamu dan rapi di semua layar
 if (!ONLY || ONLY === "look") {
+  // Selalu ada satu soal salah per kelas, supaya kartu pembahasan ikut diperiksa walau tes ini sudah sering dijalankan
+  const { rows } = await prepOf(main.api);
+  for (const x of ["grammar", "kanji", "vocabulary", "reading"]) {
+    const { session_id } = await main.api("practice/prep/session", { exam: "jlpt", level: 3, take: [{ category: x, mondai: rows.find((r) => r.category === x).mondai, count: 1 }] });
+    const z = await main.api(`practice/sessions/${session_id}`);
+    await main.api(`practice/sessions/${z.id}/answers`, { question_id: z.items[0].question_id, option_id: z.items[0].options[x === "reading" ? 0 : 1].id, time_spent_ms: 9000 });
+  }
   const guest = await open(390, "id", false);
   await guest.p.goto(`${B}/exam/prep?exam=jlpt&level=3&class=grammar`);
   await guest.t("prep-sample-note").waitFor();

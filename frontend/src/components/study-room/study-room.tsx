@@ -18,6 +18,8 @@ import { PreviewNotice } from "@/components/exam/preview-notice";
 import { useExamAccess } from "@/components/exam/use-exam";
 import { newPreview, sessionApi } from "@/lib/exam-preview";
 import { SMART_EXAM_ROOM, studyRoomHref } from "@/lib/exam-room";
+import { sessionRules } from "@/lib/exam-setup";
+import { SETUP_TEXT } from "@/components/exam/setup/setup-text";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { prepPageHref } from "@/lib/prep-links";
 import { sessionSchema, type PracticeSession } from "@/lib/practice-schemas";
@@ -39,7 +41,7 @@ function roomOf(params: URLSearchParams): Room {
   const exam = params.get("exam") === "jft" ? "jft" : "jlpt";
   const cat = EXAM_CLASSES.find((x) => x === params.get("class")) ?? "vocabulary";
   const level = Number(params.get("level"));
-  return { exam, level: level >= 1 && level <= 5 ? Math.floor(level) : 5, cat: exam === "jft" && cat === "kanji" ? "vocabulary" : cat, all: exam === "jlpt" && params.get("class") === "all" };
+  return { exam, level: level >= 1 && level <= 5 ? Math.floor(level) : 5, cat: exam === "jft" && cat === "kanji" ? "vocabulary" : cat, all: params.get("class") === "all" };
 }
 /** Tulis sesi dan soal di alamat tanpa menambah riwayat. */
 function put(values: Record<string, string>) {
@@ -65,7 +67,7 @@ export function StudyRoom() {
   const { access, loading, gateHref } = useExamAccess();
   const asked = roomOf(params);
   const jft = asked.exam === "jft";
-  const [bare, setBare] = useState(false);
+  const [alone, setBare] = useState(false);
   const [retry, setRetry] = useState<Retry | null>(null);
   const session = useStudySession(asked, params.get("s"), access, (opened) => {
     // Pilihan "Tanpa bantuan" dari halaman Persiapan hanya dibaca saat sesinya dibuka
@@ -87,14 +89,18 @@ export function StudyRoom() {
   const index = Math.max(0, s?.items.findIndex((i) => i.question_id === params.get("q")) ?? 0);
   const item = s?.items[index];
   // Sesi semua kelas: kelasnya mengikuti soal yang sedang dibuka
-  const room = asked.all && item ? { ...asked, cat: item.category } : asked;
+  const cat = asked.all && item ? item.category : asked.cat;
+  const room = { ...asked, cat: jft && cat === "kanji" ? ("vocabulary" as const) : cat };
   const prep = prepOf(s);
   const prepHere = prep && prepPageHref({ exam: room.exam, level: room.level, cat: room.all ? null : room.cat });
   const P = PREP_PAGE_TEXT[locale];
+  // Bantuan yang dipilih di menu Atur ujianmu (docs/130). Tanpa bantuan = tidak bisa dinyalakan lagi di sini
+  const rules = s && sessionRules(s);
+  const bare = alone || rules?.aids.length === 0;
 
   const cls = (jft ? T.jftCls : T.cls)[room.cat];
   const ja = jft ? JFT_TABS.find((x) => x.cat === room.cat)!.ja : `${CLASS_JA[room.cat]} N${room.level}`;
-  const name = jft ? cls : `${room.all ? P.allName : cls} N${room.level}`;
+  const name = jft ? (room.all ? SETUP_TEXT[locale].allParts : cls) : `${room.all ? P.allName : cls} N${room.level}`;
   const label = `${T.room}, ${jft ? "JFT " : ""}${name}`;
   const marked = useMarked(s, label);
 
@@ -110,11 +116,11 @@ export function StudyRoom() {
     leave();
     if (s) put({ q: s.items[i].question_id });
   };
-  const repeat = (state: "again" | "helped", alone: boolean) => {
+  const repeat = (state: "again" | "helped", bareNow: boolean) => {
     const [first, ...queue] = s!.items.filter((i) => stateOf(s!, i) === state).map((i) => i.question_id);
     if (!first) return;
     leave();
-    setBare(alone);
+    setBare(bareNow);
     setRetry({ id: first, picked: null, queue, turn: Date.now() });
     put({ q: first });
   };
@@ -143,7 +149,7 @@ export function StudyRoom() {
   };
 
   const tabs = jft ? JFT_TABS : EXAM_CLASSES.map((cat) => ({ cat, ja: CLASS_JA[cat] }));
-  const classes = ["jh mcl-scope rb", view.on && "is-fullview", !prefs.furigana && "is-plain-kanji", prefs.red && "is-red-sheet", prefs.size === "l" && "is-large"].filter(Boolean).join(" ");
+  const classes = ["jh mcl-scope rb", view.on && "is-fullview", (!prefs.furigana || (rules && !rules.aids.includes("furigana"))) && "is-plain-kanji", prefs.red && "is-red-sheet", prefs.size === "l" && "is-large"].filter(Boolean).join(" ");
   const note = (text: string, extra?: React.ReactNode) => (
     <section className="rb-empty" data-testid="study-empty">
       <p role="status">{text}</p>
@@ -178,11 +184,11 @@ export function StudyRoom() {
             <div>
               <h1 className="jh-serif">{ended ? T.doneTitle : jft ? T.jftTitle : name}</h1>
               <p lang="ja">
-                自習室　{room.all ? `全科目 N${room.level}` : ja}
+                自習室　{room.all ? (jft ? "全分野" : `全科目 N${room.level}`) : ja}
                 {ended && "　まとめ"}
               </p>
             </div>
-            {s && !ended && (
+            {s && !ended && rules?.aids.length !== 0 && (
               <div>
                 <p id="rb-how">{T.how}</p>
                 <div className="rb-mode" role="group" aria-labelledby="rb-how">

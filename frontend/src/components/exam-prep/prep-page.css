@@ -175,3 +175,5 @@
   .pp-when .rb-btn { width: 100%; }
   .pp-scale span + span { white-space: nowrap; }
 }
+.pp-links { display: flex; flex-wrap: wrap; gap: 2px 20px; margin-top: 10px; }
+.pp-links a { display: inline-flex; align-items: center; min-height: 44px; font-size: 16px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }

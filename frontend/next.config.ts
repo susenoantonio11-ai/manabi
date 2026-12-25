@@ -58,6 +58,8 @@ const nextConfig: NextConfig = {
       // Mock Exam Center lama dihapus (user 2026-12-22), diganti kartu ujian di Smart Exam Room (docs/120). Query level ikut terbawa.
       // /mock-exam/session/[id] (ruang mengerjakan dan hasil) tetap ada.
       { source: "/mock-exam", destination: "/exam?type=jlpt", permanent: false },
+      // Pengaturan simulasi JLPT lama diganti menu Atur ujianmu (docs/128)
+      { source: "/exam/jlpt", destination: "/exam/setup?type=jlpt", permanent: false },
       {
         source: "/practice",
         has: [{ type: "query", key: "mode", value: "(?:learning|random|review|bookmark)" }],

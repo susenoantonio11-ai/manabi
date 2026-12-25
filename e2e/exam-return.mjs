@@ -103,6 +103,7 @@ for (const width of [1440, 390]) {
     const tab = await c.newPage();
     await tab.route(/\/practice\/sessions\/uji-/, (r) => r.fulfill({ json: s }));
     await tab.goto(B + (await home.getByTestId("open-lesson").getAttribute("href")));
+    await tab.waitForLoadState("networkidle"); // tombol dari server baru berfungsi setelah halamannya hidup
     await tab.getByTestId("class-back").filter({ visible: true }).click();
     ok(await tab.waitForURL(`${B}${result}?q=soal-1`).then(() => true, () => false), `${at}: tab baru, Kembali tetap ke hasil`);
     await c.close();

@@ -197,8 +197,8 @@ for (const width of [1440, 390]) {
   await analysis("simulasi");
   await shot("simulasi-hasil");
 
-  await p.goto(`${B}/exam/jlpt?level=1`);
-  await p.locator("[data-testid=setup-start]:not([disabled])").click();
+  await p.goto(`${B}/exam/setup?type=jlpt&level=1`);
+  await p.locator("[data-testid=setup-go]:visible:not([disabled])").first().click();
   await sim.waitFor();
   ok(/\/mock-exam\/session\//.test(p.url()), `atur lebih rinci ${width}: masuk ke ruang simulasi yang sama`);
   await c.close();

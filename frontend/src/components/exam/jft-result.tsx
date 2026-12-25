@@ -11,6 +11,7 @@ import { formatClock, type PracticeSession } from "@/lib/practice-schemas";
 import { useFullView } from "./full-view";
 import { useReading } from "./jlpt-tools";
 import { PreviewNotice } from "./preview-notice";
+import { AidedNote } from "./room-aids";
 import { ResultAnalysis } from "./result-analysis";
 import { isWrong, jftParts, LessonCards, OpenedQuestion, roomClass, useNames, useOpened } from "./result-parts";
 import { AnswerPad, RoomHead } from "./room-parts";
@@ -44,6 +45,7 @@ export function JftResult({ s, onUpdate }: { s: PracticeSession; onUpdate: (s: P
       <RoomHead T={T} title={fill(T.result, { x: title })} ja={ja} here={T.simResult}>
         <PreviewNotice id={s.id} />
       </RoomHead>
+      <AidedNote s={s} />
       <section className="rx-score is-sim">
         <div>
           <h2 lang="ja">正解数</h2>

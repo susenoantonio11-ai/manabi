@@ -21,7 +21,7 @@ from app.schemas.practice import PrepAnalysis, PrepBar, PrepHeard, PrepMissesOut
 from app.schemas.question_bank import CatalogSessionIn
 from app.services import learning_catalog_service as catalog
 from app.services.lesson_material import _MONDAI, LISTENING, reading_type
-from app.services.practice_service import INSTANT, _err, _store, session_items
+from app.services.practice_service import _err, _store, reveal_of, session_items
 from app.services.study_room import Entry, State, entry_state
 
 K, V, G, R, L = Category.KANJI, Category.VOCABULARY, Category.GRAMMAR, Category.READING, Category.LISTENING
@@ -124,7 +124,7 @@ def load(db: Session, user: User, exam: str, level: int) -> list[Item]:
     for a in answers:
         s = sessions.get(a.exam_session_id) if a.exam_session_id else None
         # Ujian yang masih berjalan tidak ikut, supaya hasilnya tidak bocor lewat halaman ini
-        if s is not None and s.mode not in INSTANT and s.status == ExamStatus.IN_PROGRESS:
+        if s is not None and reveal_of(s) != "each" and s.status == ExamStatus.IN_PROGRESS:
             continue
         config = (s.config if s else None) or {}
         it = items[a.question_id]

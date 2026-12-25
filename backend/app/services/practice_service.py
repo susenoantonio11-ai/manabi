@@ -40,6 +40,43 @@ MODE_TITLE = {"learning": "Latihan belajar", "exam": "Latihan mode ujian", "revi
 MIN_MOCK = 10
 
 
+def reveal_of(s: ExamSession) -> str:
+    """Kapan jawaban dibuka (menu Atur ujianmu, docs/130): each = setiap soal, part = setiap bagian, end = setelah selesai.
+    Sesi tanpa aturan memakai kebiasaan modenya."""
+    rules = (s.config or {}).get("rules")
+    return rules["reveal"] if rules else "each" if s.mode in INSTANT else "end"
+
+
+def _opened(s: ExamSession, items: list[ExamSessionQuestion]) -> set[uuid.UUID]:
+    """Soal di bagian yang sudah ditutup, jawabannya sudah boleh terlihat."""
+    if reveal_of(s) != "part":
+        return set()
+    cfg = s.config
+    if "timer" in cfg:
+        done = {x["key"] for x in cfg["timer"]["sections"] if x["status"] == "done"}
+        return {i.question_id for i in items if i.section in done}
+    out, at, opened = set(), 0, set(cfg["rules"]["opened"])
+    ordered = sorted(items, key=lambda i: i.position)
+    for part in cfg["rules"]["parts"]:
+        if part["key"] in opened:
+            out |= {i.question_id for i in ordered[at:at + part["n"]]}
+        at += part["n"]
+    return out
+
+
+def open_part(db: Session, s: ExamSession, key: str) -> None:
+    """Tutup satu bagian dan buka jawabannya. Jawaban di bagian itu tidak bisa diganti lagi."""
+    db.refresh(s, with_for_update=True)
+    rules = (s.config or {}).get("rules")
+    if s.status != ExamStatus.IN_PROGRESS or not rules or rules["reveal"] != "part" or "timer" in s.config:
+        raise _err(409, "not_by_part", "Jawaban sesi ini tidak dibuka per bagian.")
+    if key not in {p["key"] for p in rules["parts"]}:
+        raise _err(404, "no_part", "Bagian tidak ditemukan")
+    if key not in rules["opened"]:
+        s.config = {**s.config, "rules": {**rules, "opened": [*rules["opened"], key]}}
+    db.flush()
+
+
 def _err(status: int, code: str, message: str) -> HTTPException:
     return HTTPException(status, detail={"code": code, "message": message})
 
@@ -259,7 +296,11 @@ def answer(db: Session, user: User, s: ExamSession, qid: uuid.UUID, option_id: u
     if option_id and opt is None:
         raise _err(422, "bad_option", "Pilihan tidak valid")
     existing = db.scalar(select(UserAnswer).where(UserAnswer.exam_session_id == s.id, UserAnswer.question_id == qid))
-    if s.mode in INSTANT:
+    if qid in _opened(s, list(db.scalars(select(ExamSessionQuestion).where(ExamSessionQuestion.session_id == s.id)))
+                      if reveal_of(s) == "part" else []):
+        raise _err(409, "part_opened", "Jawaban bagian ini sudah dibuka, jadi tidak bisa diganti lagi.")
+    each = reveal_of(s) == "each"
+    if each:
         if existing is not None:
             raise _err(409, "already_answered", "Soal ini sudah dijawab")
         if opt is None:
@@ -277,7 +318,7 @@ def answer(db: Session, user: User, s: ExamSession, qid: uuid.UUID, option_id: u
             db.add(UserAnswer(user_id=user.id, question_id=qid, exam_session_id=s.id, selected_option_id=opt.id,
                               is_correct=opt.is_correct, time_spent_ms=total_ms, mode=s.mode))
     db.flush()
-    if s.mode in INSTANT and len(_answers(db, s)) >= s.total_questions:
+    if each and s.mode in INSTANT and len(_answers(db, s)) >= s.total_questions:
         submit(db, user, s)
 
 
@@ -309,7 +350,7 @@ def submit(db: Session, user: User, s: ExamSession, *, expired: bool = False) ->
         return s
     answers = _answers(db, s)
     now = datetime.now(UTC)
-    if s.mode not in INSTANT:
+    if reveal_of(s) != "each":
         for a in answers.values():  # SRS untuk mode ujian dihitung saat dikumpulkan
             srs.record(db, user.id, a.question_id, a.is_correct, a.time_spent_ms, now)
     s.correct_count = sum(1 for a in answers.values() if a.is_correct)
@@ -361,7 +402,7 @@ def brief(s: ExamSession, answered: int) -> SessionBrief:
     return SessionBrief(id=s.id, kind=s.kind.value, mode=s.mode.value, status=s.status.value, started_at=s.started_at,
                         submitted_at=s.submitted_at, time_limit_seconds=s.time_limit_seconds,
                         total_questions=s.total_questions, answered=answered,
-                        correct_count=s.correct_count if s.status != ExamStatus.IN_PROGRESS or s.mode in INSTANT else None,
+                        correct_count=s.correct_count if s.status != ExamStatus.IN_PROGRESS or reveal_of(s) == "each" else None,
                         title=_title(s), estimated_result=s.estimated_result,
                         level=(s.config or {}).get("level"), source=(s.config or {}).get("source"))
 
@@ -386,13 +427,15 @@ def _recovered(db: Session, s: ExamSession, qids: list[uuid.UUID]) -> set[uuid.U
     return set(db.scalars(select(UserAnswer.question_id).join(ExamSession, ExamSession.id == UserAnswer.exam_session_id).where(
         UserAnswer.user_id == s.user_id, UserAnswer.question_id.in_(qids), UserAnswer.is_correct.is_(True),
         UserAnswer.answered_at > s.submitted_at, ExamSession.id != s.id,
-        or_(ExamSession.status != ExamStatus.IN_PROGRESS, ExamSession.mode.in_(INSTANT)))))
+        or_(ExamSession.status != ExamStatus.IN_PROGRESS,
+            and_(ExamSession.mode.in_(INSTANT), func.coalesce(ExamSession.config["rules"]["reveal"].astext, "each") == "each")))))
 
 
 def session_items(db: Session, items: list[ExamSessionQuestion], answers: dict[uuid.UUID, UserAnswer], *, closed: bool, instant: bool,
-                  recovered: frozenset[uuid.UUID] | set[uuid.UUID] = frozenset()) -> list[SessionItem]:
+                  recovered: frozenset[uuid.UUID] | set[uuid.UUID] = frozenset(),
+                  opened: frozenset[uuid.UUID] | set[uuid.UUID] = frozenset()) -> list[SessionItem]:
     """Isi soal untuk halaman. Kunci dan penjelasan hanya ikut bila sesinya selesai (closed) atau soalnya sudah dijawab di mode
-    umpan balik langsung (instant). Dipakai juga oleh pembahasan di halaman Persiapan (exam_prep.py)."""
+    umpan balik langsung (instant), atau bagiannya sudah dibuka (opened). Dipakai juga oleh pembahasan di halaman Persiapan (exam_prep.py)."""
     qids = [i.question_id for i in items]
     qs = {q.id: q for q in db.scalars(select(Question).where(Question.id.in_(qids)).options(selectinload(Question.options)))}
     expl = db.scalars(select(QuestionExplanation).where(QuestionExplanation.question_id.in_(qids), QuestionExplanation.kind.in_(
@@ -428,11 +471,11 @@ def session_items(db: Session, items: list[ExamSessionQuestion], answers: dict[u
     for it in items:
         q = qs[it.question_id]
         a = answers.get(q.id)
-        revealed = closed or (instant and a is not None)
+        revealed = closed or (instant and a is not None) or q.id in opened
         correct_opt = next((o.id for o in q.options if o.is_correct), None)
         note = {o.id: notes.get(q.id, {}).get(o.position) for o in q.options} if revealed else {}
         ans = None
-        if a is not None or closed:
+        if a is not None or revealed:
             ans = ItemAnswer(selected_option_id=a.selected_option_id if a else None,
                              is_correct=(a.is_correct if a else False) if revealed else None,
                              correct_option_id=correct_opt if revealed else None,
@@ -473,7 +516,8 @@ def session_out(db: Session, user: User, s: ExamSession) -> SessionOut:
                             .order_by(ExamSessionQuestion.position)))
     answers = _answers(db, s)
     closed = s.status != ExamStatus.IN_PROGRESS
-    out_items = session_items(db, items, answers, closed=closed, instant=s.mode in INSTANT,
+    instant = reveal_of(s) == "each"
+    out_items = session_items(db, items, answers, closed=closed, instant=instant, opened=_opened(s, items),
                               recovered=_recovered(db, s, [i.question_id for i in items]) if closed else set())
     from app.services import mock_exam_service as mock
     timer = mock.timer_out(s)
@@ -483,9 +527,9 @@ def session_out(db: Session, user: User, s: ExamSession) -> SessionOut:
     else:
         remaining = max(0, int((dl - datetime.now(UTC)).total_seconds())) if dl and not closed else None
     b = brief(s, len(answers))
-    if s.mode in INSTANT and not closed:
+    if instant and not closed:
         b.correct_count = sum(1 for a in answers.values() if a.is_correct)
-    return SessionOut(**b.model_dump(), instant_feedback=s.mode in INSTANT, remaining_seconds=remaining,
+    return SessionOut(**b.model_dump(), instant_feedback=instant, remaining_seconds=remaining,
                       config=s.config or {}, items=out_items,
                       breakdown=_breakdown(db, s, answers) if closed else None, timer=timer,
                       analysis=(s.estimated_result or {}).get("ai") or (s.config or {}).get("analysis"))

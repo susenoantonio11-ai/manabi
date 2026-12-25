@@ -8,6 +8,7 @@ import { fill } from "@/components/course/jlpt-text";
 import { TYPE_JA } from "@/components/landing/exam-room-data";
 import { isPreviewId } from "@/lib/exam-preview";
 import { readSpot, saveSpot, withReturn, type Spot } from "@/lib/exam-return";
+import { sessionRules } from "@/lib/exam-setup";
 import { useI18n, type AuthLocale, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { localizeTitle } from "@/lib/i18n/server-text";
 import type { PracticeSession, SessionItem } from "@/lib/practice-schemas";
@@ -18,6 +19,7 @@ import { Explanation, QuestionContent } from "./jlpt-question";
 import type { Reading } from "./jlpt-tools";
 import { PaperQuestion, RoomTools } from "./room-parts";
 import type { RoomText } from "./room-text";
+import { SETUP_TEXT } from "./setup/setup-text";
 
 export const isWrong = (i: SessionItem) => i.revealed && !i.answer?.is_correct;
 export const isJft = (s: PracticeSession) => s.source === "jft";
@@ -46,16 +48,21 @@ export function jftOrder(items: SessionItem[]): SessionItem[] {
   });
 }
 
+/** Ujian asal soalnya. Persiapan JFT dari menu Atur ujianmu tidak punya level JLPT. */
+const examOf = (s: PracticeSession): "jlpt" | "jft" => (isJft(s) || (sessionRules(s) && !s.level) ? "jft" : "jlpt");
 export function useNames(s: PracticeSession, T: RoomText) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   if (isJft(s)) return { kind: T.jft, title: T.jft, ja: "国際交流基金日本語基礎テスト　模擬試験" };
   const cats = [...new Set(s.items.map((x) => x.category))];
-  const kind = s.instant_feedback ? T.quiz : T.classExam;
+  const quiz = s.mode !== "exam" && s.instant_feedback;
+  const rules = sessionRules(s);
+  const prep = rules?.kind === "prep";
+  const kind = prep ? SETUP_TEXT[locale].kinds.prep : s.mode === "random" || quiz ? T.quiz : T.classExam;
   const named = s.mode === "exam" || s.mode === "random";
   return {
     kind,
-    title: named ? [kind, cats.length === 1 && t(`practice.cat_${cats[0]}` as I18nKey), s.level && `N${s.level}`].filter(Boolean).join(" ") : localizeTitle(s.title),
-    ja: `${s.instant_feedback ? "クイズ" : "クラス試験"}　${cats.length === 1 ? CLASS_JA[cats[0]] : "全科目"}`,
+    title: named ? [kind, cats.length === 1 && t(`practice.cat_${cats[0]}` as I18nKey), s.level ? `N${s.level}` : examOf(s) === "jft" && "JFT"].filter(Boolean).join(" ") : localizeTitle(s.title),
+    ja: `${prep ? "準備" : kind === T.quiz ? "クイズ" : "クラス試験"}　${cats.length === 1 ? CLASS_JA[cats[0]] : "全科目"}`,
   };
 }
 
@@ -80,7 +87,7 @@ const optionText = (o: SessionItem["options"][number]) => (o.text_ja.trim() === 
 function LessonLink({ T, s, item, at }: { T: RoomText; s: PracticeSession; item: SessionItem; at: Spot }) {
   const path = usePathname();
   return (
-    <Link href={withReturn(lessonHref(item, isJft(s) ? "jft" : "jlpt", s.level ?? null), `${path}?${at}=${item.question_id}`)} onClick={() => saveSpot(at, item.question_id)} className="rx-btn" data-testid="open-lesson">
+    <Link href={withReturn(lessonHref(item, examOf(s), s.level ?? null), `${path}?${at}=${item.question_id}`)} onClick={() => saveSpot(at, item.question_id)} className="rx-btn" data-testid="open-lesson">
       {T.openLesson}
     </Link>
   );

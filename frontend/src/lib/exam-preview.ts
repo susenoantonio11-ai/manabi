@@ -4,11 +4,12 @@
  * permintaannya yang dijawab di sini lewat `sessionApi`.
  */
 import type { z } from "zod";
-import { CLASS_HREF, CLASS_MASTER, EXAM_CLASSES, PAPERS } from "@/components/exam/exam-format";
+import { CLASS_HREF, CLASS_JA, CLASS_MASTER, EXAM_CLASSES, PAPERS } from "@/components/exam/exam-format";
 import { EXAM_CENTER_TEXT } from "@/components/exam/exam-center-text";
 import { TALKS } from "@/components/choukai/choukai-master-data";
 import { api, ApiError } from "@/lib/api";
 import type { ExamType } from "@/lib/exam-room";
+import type { Aid, SetupKind } from "@/lib/exam-setup";
 import { getActiveLocale, type RuntimeLocale } from "@/lib/i18n/runtime";
 import type { PracticeSession, SessionItem, Study } from "@/lib/practice-schemas";
 import type { Category } from "@/lib/schemas";
@@ -46,7 +47,8 @@ const SAMPLES: Sample[] = [
   { cat: "listening", prompt: LISTEN, stem: "頼まれたことは何ですか。", audio: "/choukai/g3.mp3", script: TALKS.office.lines.join("\n"), options: TALKS.office.options, key: TALKS.office.answer, why: { id: "Tanggal rapat tetap. Yang diminta adalah mengirim bahan sebelum hari rapat.", en: "The meeting date stays. The request is to send the material by the day before.", ja: "会議の日は変わりません。前日までに資料を送るように頼まれました。" } },
 ];
 
-type State = { id: string; type: ExamType; level: number; title: string; cats: Category[]; minutes: number; started: number; submitted: number | null; answers: Record<string, string>; marked: string[]; section: number; sectionStart: number; used: number[]; /** Milidetik menjawab per soal. */ spent?: Record<string, number>; /** Catatan Ruang Belajar (docs/127), sama dengan config.study di server. */ study?: Study };
+type State = { id: string; type: ExamType; level: number; title: string; cats: Category[]; minutes: number; started: number; submitted: number | null; answers: Record<string, string>; marked: string[]; section: number; sectionStart: number; used: number[]; /** Milidetik menjawab per soal. */ spent?: Record<string, number>; /** Catatan Ruang Belajar (docs/127), sama dengan config.study di server. */ study?: Study; /** Aturan dari menu Atur ujianmu (docs/130). */ rules?: SampleRules; opened?: string[] };
+type SampleRules = { kind: SetupKind; reveal: "each" | "part" | "end"; aids: Aid[]; audio: "once" | "free" };
 
 const save = (s: State) => window.sessionStorage.setItem(s.id, JSON.stringify(s));
 function load(id: string): State {
@@ -70,11 +72,11 @@ export function previewMisses(cats: Category[], limit: number): SessionItem[] {
 }
 
 /** Buka ruang contoh. Mengembalikan alamat halamannya. */
-export function openPreview(p: Pick<State, "type" | "level" | "title" | "cats" | "minutes">): string {
+export function openPreview(p: Pick<State, "type" | "level" | "title" | "cats" | "minutes" | "rules">): string {
   return `${p.type === "jlpt" ? "/mock-exam" : "/practice"}/session/${newPreview(p)}`;
 }
 /** Sesi contoh baru, mengembalikan nomornya. Dipakai langsung oleh Ruang Belajar. */
-export function newPreview(p: Pick<State, "type" | "level" | "title" | "cats" | "minutes">): string {
+export function newPreview(p: Pick<State, "type" | "level" | "title" | "cats" | "minutes" | "rules">): string {
   const now = Date.now();
   const id = `${PREFIX}${p.type}-${now}`;
   save({ ...p, cats: p.cats.length ? p.cats : [...EXAM_CLASSES], id, started: now, submitted: null, answers: {}, marked: [], section: 0, sectionStart: now, used: [] });
@@ -131,16 +133,18 @@ function timerOf(s: State) {
 function sessionOf(s: State): PracticeSession {
   const l = getActiveLocale();
   const jlpt = s.type === "jlpt";
-  const instant = s.type === "quiz";
+  const reveal = s.rules?.reveal ?? (s.type === "quiz" ? "each" : "end");
+  const instant = reveal === "each";
   const closed = !!s.submitted;
   const items: SessionItem[] = SAMPLES.flatMap((q, n) => {
     if (!s.cats.includes(q.cat)) return [];
     const id = `${PREFIX}${n}`;
     const picked = s.answers[id] ?? null;
-    const revealed = closed || (instant && !!picked);
+    const section = jlpt ? papersOf(s).find((p) => p.cats.includes(q.cat))!.section : null;
+    const revealed = closed || (instant && !!picked) || (reveal === "part" && (jlpt ? papersOf(s).findIndex((p) => p.section === section) < s.section : !!s.opened?.includes(q.cat)));
     const key = `${id}-${q.key}`;
     return [{
-      position: 0, question_id: id, code: "", section: jlpt ? papersOf(s).find((p) => p.cats.includes(q.cat))!.section : null, marked: s.marked.includes(id), category: q.cat, question_type: null,
+      position: 0, question_id: id, code: "", section, marked: s.marked.includes(id), category: q.cat, question_type: null,
       prompt_ja: q.prompt ?? null, passage_ja: q.passage ?? null, stem_ja: q.stem, target_text: q.target ?? null,
       options: q.options.map((text_ja, i) => ({ id: `${id}-${i}`, position: i + 1, text_ja })), furigana: null,
       answer: picked || revealed ? { selected_option_id: picked, is_correct: revealed ? picked === key : null, correct_option_id: revealed ? key : null, time_spent_ms: closed ? (s.spent?.[id] ?? null) : null } : null,
@@ -148,19 +152,23 @@ function sessionOf(s: State): PracticeSession {
       audio_asset_id: q.audio ?? null, transcript_ja: revealed ? (q.script ?? null) : null, recovered: false,
     }];
   }).map((x, i) => ({ ...x, position: i + 1 }));
+  const parts = EXAM_CLASSES.flatMap((c) => {
+    const n = items.filter((x) => x.category === c).length;
+    return n ? [{ key: c, ja: CLASS_JA[c], n }] : [];
+  });
   const tally = (cats: Category[]) => {
     const of = items.filter((x) => cats.includes(x.category));
     return { total: of.length, correct: of.filter((x) => x.answer?.is_correct).length, answered: of.filter((x) => x.answer?.selected_option_id).length };
   };
   const breakdown = closed ? EXAM_CLASSES.filter((c) => s.cats.includes(c)).map((category) => ({ category, section: null, ...tally([category]) })) : null;
   return {
-    id: s.id, kind: jlpt ? "mock" : "practice", mode: jlpt ? "mock" : instant ? "random" : "exam", status: closed ? "submitted" : "in_progress",
+    id: s.id, kind: jlpt ? "mock" : "practice", mode: jlpt ? "mock" : s.type === "quiz" ? "random" : "exam", status: closed ? "submitted" : "in_progress",
     started_at: new Date(s.started).toISOString(), submitted_at: s.submitted ? new Date(s.submitted).toISOString() : null,
     time_limit_seconds: s.minutes ? s.minutes * 60 : null, total_questions: items.length, answered: Object.keys(s.answers).length,
     correct_count: closed ? items.filter((x) => x.answer?.is_correct).length : null, title: s.title, level: s.level, source: s.type === "jft" ? "jft" : null,
     estimated_result: closed && jlpt ? estimate(s.level, tally, breakdown!, l) : null, instant_feedback: instant,
     remaining_seconds: !jlpt && !closed && s.minutes ? Math.max(0, s.minutes * 60 - secondsSince(s.started)) : null,
-    config: { ai_analysis: false, audio_replay: "once", study: s.study }, items, breakdown, timer: jlpt ? timerOf(s) : null,
+    config: { ai_analysis: false, audio_replay: s.rules?.audio ?? "once", study: s.study, rules: s.rules && { ...s.rules, parts, opened: s.opened ?? [] } }, items, breakdown, timer: jlpt ? timerOf(s) : null,
   };
 }
 
@@ -207,6 +215,7 @@ export async function sessionApi<T>(path: string, schema: z.ZodType<T> | null, o
   if (!s.submitted) {
     if (action === "answers") s = { ...s, answers: { ...s.answers, [body.question_id]: body.option_id }, spent: { ...s.spent, [body.question_id]: (s.spent?.[body.question_id] ?? 0) + (body.time_spent_ms ?? 0) } };
     if (action === "mark") s = { ...s, marked: [...s.marked.filter((x) => x !== body.question_id), ...(body.marked ? [body.question_id] : [])] };
+    if (action === "open-part") s = { ...s, opened: [...(s.opened ?? []), (opts.body as { key: string }).key] };
     if (action === "next-section") s = nextSection(s);
     if (action === "submit") s = { ...s, used: s.type === "jlpt" ? [...s.used, secondsSince(s.sectionStart)] : [], submitted: Date.now() };
   }

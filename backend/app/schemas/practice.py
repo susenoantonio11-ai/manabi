@@ -296,6 +296,10 @@ class AvailabilityOut(BaseModel):
     choukai_unpublished: int = 0
 
 
+class OpenPartIn(BaseModel):
+    key: str = Field(max_length=40)
+
+
 # ------------------------------------------------------------------ halaman Persiapan per kategori (docs/129)
 
 PrepExam = Literal["jlpt", "jft"]

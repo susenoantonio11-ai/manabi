@@ -2,11 +2,12 @@
 
 /**
  * Panel "Susun soalmu" (docs/129). Berdiri sendiri: menerima baris soal dan pilihan, mengembalikan permintaan sesi lewat onStart.
- * Kalau desain pengaturan universal disetujui, cukup komponen ini yang diganti.
+ * Pilihan lainnya (paket, waktu, jawaban dibuka) dan riwayat soal otomatis ada di menu Atur ujianmu (docs/130), jangan dibuat ulang di sini.
  */
 import { ArrowRight, Loader2, Minus, Plus } from "lucide-react";
 import Link from "next/link";
 import { fill } from "@/components/course/jlpt-text";
+import { examOptionsHref } from "@/lib/exam-setup";
 import { PREP_AMOUNTS, PREP_SCOPES, type PrepAmount, type PrepAt, type PrepScope } from "@/lib/prep-links";
 import type { PrepPageText } from "./page-text";
 import { examCount, minutesOf, mixOf, type Mix, type SheetRow } from "./prep-data";
@@ -94,6 +95,15 @@ export function PrepSetup({ T, at, rows, value, onChange, ready, busy, onStart, 
         <button type="button" className="rb-btn is-red" disabled={!count || busy} onClick={() => onStart({ scope: scope === "weak" ? "all" : scope, take: mix.flatMap((x) => x.take) })} data-testid="prep-start">
           {count ? fill(T.start, { n: count }) : T.noFit} {busy ? <Loader2 className="animate-spin" aria-hidden /> : <ArrowRight aria-hidden />}
         </button>
+      )}
+      {!gate && (
+        <p className="pp-links">
+          {[false, true].map((mine) => (
+            <Link key={String(mine)} href={examOptionsHref("prep", { exam: at.exam, level: at.level, category: at.cat, mine })} data-testid={mine ? "prep-saved" : "prep-options"}>
+              {mine ? T.saved : T.options}
+            </Link>
+          ))}
+        </p>
       )}
       {sample && (
         <Link href={sample} className="rb-btn" data-testid="prep-sample">

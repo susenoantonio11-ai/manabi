@@ -19,6 +19,7 @@ import { TYPE_JA } from "@/components/landing/exam-room-data";
 import { MediaImage } from "@/components/media/audio-player";
 import { VoiceSources } from "@/components/sources/voice-sources";
 import { sessionApi } from "@/lib/exam-preview";
+import { sessionRules, type Aid } from "@/lib/exam-setup";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { sessionSchema, studyHintsSchema, studyScriptSchema, type PracticeSession, type SessionItem, type StudyHints } from "@/lib/practice-schemas";
 import { TRANSLATE_LANGS } from "@/lib/translate-langs";
@@ -91,6 +92,9 @@ export function StudyQuestion(p: Props) {
       : { ...original, revealed: false, answer: null, passage_ja: listening ? null : original.passage_ja, transcript_ja: null, grammar_id: null, grammar_ja: null, explanation: null, translation_id: null, why_options: undefined };
   const revealed = item.revealed;
   const closed = bare && !revealed;
+  // Bantuan yang dipilih di menu Atur ujianmu. Sesi biasa memakai semuanya (docs/130)
+  const rules = sessionRules(s);
+  const allow = (x: Aid) => !rules || rules.aids.includes(x);
 
   const [busy, setBusy] = useState(false);
   const [shown, setShown] = useState<boolean | null>(null);
@@ -127,14 +131,14 @@ export function StudyQuestion(p: Props) {
       });
   };
 
-  const translate = !closed && (shown ?? (revealed && prefs.translate));
+  const translate = !closed && allow("translation") && (shown ?? (revealed && prefs.translate));
   const text = listening ? (revealed ? (item.transcript_ja ?? item.passage_ja) : ladder >= 2 ? (script?.text ?? null) : null) : item.passage_ja;
   const { lines, translating, trError } = useLines(item, text, prefs.lang, translate || (!closed && ladder === 3));
   const covered = revealed ? null : coveredWord(item);
   const target = item.category === "kanji" || item.category === "vocabulary" ? item.target_text : null;
   const full = [item.passage_ja && !listening ? item.passage_ja : text, item.stem_ja].filter(Boolean).join("\n");
   const boardText = covered ? full.replaceAll(covered, "　") : full;
-  const words = useBoardWords(boardText, !closed);
+  const words = useBoardWords(boardText, !closed && allow("dictionary"));
   const keys = useKeyWords(!revealed && ladder === 1 ? (script?.text ?? null) : null, locale);
   const evidence = evidenceOf(item, lines.passage);
 
@@ -251,12 +255,14 @@ export function StudyQuestion(p: Props) {
 
           {!closed && (
             <div className={more ? "rb-tools is-more" : "rb-tools"} role="group" aria-label={T.tools} data-testid="study-tools">
-              <Switch id="hiragana" on={prefs.furigana} label={T.hiragana} onClick={() => onPrefs({ furigana: !prefs.furigana })} />
-              <button type="button" aria-pressed={line !== null} disabled={!voice.canSpeak} onClick={() => (line !== null ? quiet() : readAll())} data-testid="study-listen">
-                <SpeakerIcon size={24} />
-                {line !== null ? T.stop : T.listen}
-              </button>
-              <Switch
+              {allow("furigana") && <Switch id="hiragana" on={prefs.furigana} label={T.hiragana} onClick={() => onPrefs({ furigana: !prefs.furigana })} />}
+              {allow("reader") && (
+                <button type="button" aria-pressed={line !== null} disabled={!voice.canSpeak} onClick={() => (line !== null ? quiet() : readAll())} data-testid="study-listen">
+                  <SpeakerIcon size={24} />
+                  {line !== null ? T.stop : T.listen}
+                </button>
+              )}
+              {allow("translation") && <Switch
                 id="translate"
                 on={translate}
                 label={T.translation}
@@ -265,8 +271,8 @@ export function StudyQuestion(p: Props) {
                   setShown(!translate);
                   onPrefs({ translate: !translate });
                 }}
-              />
-              <button
+              />}
+              {allow("dictionary") && <button
                 type="button"
                 aria-pressed={desk.open && desk.tab === "dict"}
                 onClick={() => {
@@ -277,7 +283,7 @@ export function StudyQuestion(p: Props) {
               >
                 <DictionaryIcon size={22} />
                 {T.dictionary}
-              </button>
+              </button>}
               <button type="button" className="is-more-key" aria-expanded={more} aria-pressed={more} onClick={() => setMore(!more)} data-testid="study-more">
                 <Ellipsis aria-hidden />
                 {T.more}
@@ -375,13 +381,13 @@ export function StudyQuestion(p: Props) {
                     </ul>
                   )}
                   {text && (
-                    <StudyLines {...shared} small lines={lines.passage} reading={reading(0)} onSpeak={closed || !voice.canSpeak ? undefined : (i) => void read([{ at: i, ja: lines.passage[i].ja }])} translate={translate || ladder === 3} evidence={evidence} />
+                    <StudyLines {...shared} small lines={lines.passage} reading={reading(0)} onSpeak={closed || !allow("reader") || !voice.canSpeak ? undefined : (i) => void read([{ at: i, ja: lines.passage[i].ja }])} translate={translate || ladder === 3} evidence={evidence} />
                   )}
                 </>
               }
             >
               {lines.stem.length > 0 && (
-                <StudyLines {...shared} lines={lines.stem} target={target} cover={!!covered} reading={reading(STEM)} onSpeak={closed || !voice.canSpeak ? undefined : (i) => void read([{ at: STEM + i, ja: lines.stem[i].ja }])} translate={translate} />
+                <StudyLines {...shared} lines={lines.stem} target={target} cover={!!covered} reading={reading(STEM)} onSpeak={closed || !allow("reader") || !voice.canSpeak ? undefined : (i) => void read([{ at: STEM + i, ja: lines.stem[i].ja }])} translate={translate} />
               )}
               {translate && translating && <p role="status">{T.translating}</p>}
               {translate && trError && <p role="alert">{trError === "off" ? T.aiOff : T.trFailed}</p>}

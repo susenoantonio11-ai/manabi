@@ -44,27 +44,21 @@ for (const category of ["kanji", "vocabulary", "grammar", "reading", "listening"
 // Alur: Smart Exam Room -> persiapan
 await page.goto(`${B}/exam?type=jlpt&level=1`);
 await id("exam-options").click();
-await page.waitForURL(/\/exam\/jlpt\?level=1$/);
-await id("sim-format").locator("tbody tr").nth(4).waitFor();
-ok((await id("sim-format").locator("tbody tr").count()) === 5, "tabel format berisi kelima level");
-for (const [level, sections, total] of [[1, 2, 165], [2, 2, 155], [3, 3, 140], [4, 3, 115], [5, 3, 90]]) {
+await page.waitForURL(/\/exam\/setup\?type=jlpt&level=1$/);
+const rows = page.locator("[data-testid^=setup-row-]");
+for (const [level, papers, total] of [[1, 2, 165], [2, 2, 155], [3, 3, 140], [4, 3, 115], [5, 3, 90]]) {
   await id(`setup-level-${level}`).click();
-  const s = id("sim-structure");
-  await s.getByText(new RegExp(`N${level}\\b`)).first().waitFor();
-  ok((await s.locator("[data-testid^=structure-]").count()) === sections && (await s.innerText()).includes(`${total} menit`), `N${level}: ${sections} bagian, ${total} menit`);
+  await page.waitForFunction((n) => document.querySelectorAll("[data-testid^=setup-row-]").length === n, papers);
+  ok((await rows.count()) === papers, `N${level}: ${papers} kertas (waktu resmi ${total} menit)`);
 }
 await page.goto(`${B}/exam/jlpt?level=3`);
-ok((await id("setup-level-3").getAttribute("aria-pressed")) === "true", "level dari alamat terpilih");
-await id("setup-rules").click();
-ok((await id("rules-list").locator("li").count()) === 7, "aturan ujian terbuka");
-await page.keyboard.press("Escape");
-await id("sim-options").locator("summary").click();
-await page.getByText(folder.name).click();
-await page.waitForFunction(() => document.querySelector("[data-testid=setup-got]")?.textContent === "20");
-ok(true, "ringkasan memakai jumlah soal nyata");
+await page.waitForURL(/\/exam\/setup\?/);
+ok((await id("setup-level-3").getAttribute("aria-pressed")) === "true", "alamat lama membuka menu Atur ujianmu di level yang sama");
+await page.locator("[data-testid=setup-go]:visible:not([disabled])").first().waitFor();
+ok(Number(await rows.first().getAttribute("data-got")) > 0, "ringkasan memakai jumlah soal nyata");
 
 // Mulai: layar penuh lalu ruang simulasi
-await id("setup-start").click();
+await page.locator("[data-testid=setup-go]:visible:not([disabled])").first().click();
 await page.waitForURL(/\/mock-exam\/session\//);
 await id("section-timer").waitFor();
 const full = () => page.evaluate(() => !!document.fullscreenElement);
@@ -74,7 +68,9 @@ await page.waitForFunction(() => !document.fullscreenElement);
 ok(true, "tombol layar penuh bisa keluar");
 ok(!(await page.getByText(/calculator|kalkulator/i).count()), "tidak ada kalkulator");
 const navs = id("question-nav").locator("button");
-ok((await navs.count()) === 8, "bagian 1 berisi 8 soal");
+const sizes = async () => { const { items, timer } = await session(); return timer.sections.map((x) => items.filter((i) => x.categories.includes(i.category)).length); };
+const [first] = await sizes();
+ok(first >= 8 && (await navs.count()) === first, `lembar bagian 1 berisi ${first} soal`);
 const radios = id("sim-question").locator("input[type=radio]");
 
 // Jawab dengan keyboard, tersimpan di server, kunci tidak bocor
@@ -151,7 +147,8 @@ await id("sim-next").click();
 await id("hand-in-go").click();
 await id("verdict").waitFor();
 ok(/bukan skor atau sertifikat JLPT resmi/.test(await id("mock-result").innerText()), "hasil berlabel latihan MANABI");
-ok((await navs.count()) === 20 && (await navs.last().click(), await id("result-question").waitFor(), true) && (await page.locator(".sim-answers .is-key").count()) === 1, "pembahasan semua soal terbuka");
+const all = (await sizes()).reduce((a, x) => a + x, 0);
+ok((await navs.count()) === all && (await navs.last().click(), await id("result-question").waitFor(), true) && (await page.locator(".sim-answers .is-key").count()) === 1, "pembahasan semua soal terbuka");
 await shot("hasil-1440");
 await page.setViewportSize({ width: 390, height: 844 });
 await shot("hasil-390");
@@ -166,9 +163,9 @@ await row.getByTestId("report-resolve").click();
 await page.waitForFunction((n) => document.querySelectorAll("[data-testid=question-reports] li").length === n - 1, before);
 ok(true, "laporan soal terbaca dan bisa ditutup admin");
 
-// Tata letak kedua halaman di semua lebar: garis container bersama, tanpa geser samping, tanpa teks merah
+// Tata letak ruang di semua lebar (menunya di exam-setup.mjs): garis container bersama, tanpa geser samping, tanpa teks merah
 const mock = await api("post", "/practice/mock", { data: { level: Number(process.env.SHOT_LEVEL || 3) } });
-for (const [name, path, ready] of [["persiapan", `/exam/jlpt?level=${process.env.SHOT_LEVEL || 3}`, "sim-format"], ["ruang", `/mock-exam/session/${mock.id}`, "sim-question"]])
+for (const [name, path, ready] of [["ruang", `/mock-exam/session/${mock.id}`, "sim-question"]])
   for (const w of [1728, 1440, 1280, 1024, 768, 390]) {
     await page.setViewportSize({ width: w, height: 900 });
     await page.goto(`${B}${path}`);

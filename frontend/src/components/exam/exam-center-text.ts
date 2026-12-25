@@ -40,6 +40,7 @@ const id = {
   questionsN: "{n} soal",
   partPick: "Bagian yang dilatih",
   detail: "Atur lebih rinci",
+  savedSets: "Lanjutkan soal yang sudah dibuat",
   again: "Latihan cepat",
   againLinks: { review: "Ulangi yang salah", random: "Soal acak", bookmark: "Soal yang ditandai" },
   ticket: {
@@ -244,6 +245,7 @@ const en: ExamCenterText = {
   questionsN: "{n} questions",
   partPick: "Section to practise",
   detail: "More options",
+  savedSets: "Continue questions already made",
   again: "Quick practice",
   againLinks: { review: "Repeat mistakes", random: "Random questions", bookmark: "Bookmarked questions" },
   ticket: {
@@ -447,6 +449,7 @@ const ja: ExamCenterText = {
   questionsN: "{n}問",
   partPick: "練習する部分",
   detail: "詳しく設定する",
+  savedSets: "作った問題を続ける",
   again: "すぐに練習",
   againLinks: { review: "間違えた問題", random: "ランダム", bookmark: "しおりの問題" },
   ticket: {
