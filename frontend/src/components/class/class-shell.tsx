@@ -276,7 +276,7 @@ export function ClassShell({
   const toolButtons = tools.map((x) => (
     <button key={x.id} type="button" className="scr-tool" aria-pressed={x.id === openTool} onClick={() => (x.id === openTool ? closeTool() : (setChatMode("normal"), setOpenTool(x.id)))} data-testid={`class-tool-${x.id}`}>
       {x.icon}
-      {x.title}
+      <span>{x.title}</span>
     </button>
   ));
 

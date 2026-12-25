@@ -30,3 +30,9 @@ Bingkai kayu terang tipis (`public/classroom/frame.webp`), hijaunya tetap hijau 
 
 ## Tes
 `e2e/class-dashboard.mjs` (halaman depan, lima langkah, Kamus, catatan), tes setiap kelas, `backend/tests/test_class_tools.py`. Video panduan direkam ulang dengan `e2e/record-classroom-guide.mjs`.
+
+## Perbaikan 2026-12-25 19:35 WIB (user)
+
+- Alat kanan di dalam ruang (Peserta, Chat, Kamus, Tugas) kira-kira 1 cm, 40 px, hanya lambang. Namanya muncul saat disorot, dan selalu tertulis di ponsel karena tidak ada sorotan. Papan memakai ruang yang tersisa.
+- Roadmap tidak lagi berwarna merah muda. Warnanya mengikuti papan: krem kertas untuk modul yang dibuka, kuning kapur untuk pelajaran sekarang (sama dengan langkah めあて yang aktif), dan hijau papan untuk tanda serta progres.
+- Papan poin yang isinya banyak dikecilkan sampai benar-benar muat (`useFit`), jadi judulnya tidak lagi terpotong bingkai atas.
