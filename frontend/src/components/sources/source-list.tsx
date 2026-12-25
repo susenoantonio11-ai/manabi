@@ -1,15 +1,20 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
+import { Suspense, type ReactNode } from "react";
+import { DOKKAI_NEWS } from "@/lib/dokkai-news";
 import { useI18n, type AuthLocale } from "@/lib/i18n/auth-i18n";
+import type { SourceId } from "./source-link";
 
 /** Isi pihak lain yang tampil di beranda dan pelajaran: nama, tautan, lisensi, dan perubahan yang dibuat MANABI. */
 const CC = "https://creativecommons.org/licenses/";
 const PHOTO = "https://pd12m.s3.us-west-2.amazonaws.com/images/";
 type Local = Record<AuthLocale, string>;
-/** terms = kewajiban lisensi yang harus diteruskan ke pembaca. links = lisensi lain yang ikut berlaku. */
-type Source = { name: string; ja?: boolean; url: string; license: string; licenseUrl: string; links?: { label: string; url: string }[]; use: Local; change: Local; terms?: Local };
+/** id = tujuan tautan SourceLink. terms = kewajiban lisensi yang harus diteruskan ke pembaca. links = lisensi lain yang ikut berlaku. */
+type Source = { id?: SourceId; name: string; ja?: boolean; url: string; license: string; licenseUrl: string; links?: { label: string; url: string }[]; use: Local; change: Local; terms?: Local };
 const SOURCES: Source[] = [
   {
+    id: "kanjivg",
     name: "KanjiVG © Ulrich Apel",
     url: "https://kanjivg.tagaini.net/",
     license: "CC BY-SA 3.0",
@@ -18,22 +23,39 @@ const SOURCES: Source[] = [
     change: { id: "Goresannya dibuat bergerak, dan di Kanji Master Class akar kanjinya diberi warna. Di Introduce to Japanese, angka koordinat hurufnya dibulatkan.", en: "The strokes are animated, and Kanji Master Class colours the root of each kanji. In Introduce to Japanese, the coordinates of the kana are rounded.", ja: "書き順を動かして表示し、Kanji Master Classでは漢字の部分に色を付けています。Introduce to Japaneseでは、かなの座標を丸めています。" },
   },
   {
+    id: "wiktionary",
     name: "Wiktionary",
     url: "https://en.wiktionary.org/",
     license: "CC BY-SA 4.0",
     licenseUrl: `${CC}by-sa/4.0/`,
     use: { id: "Asal-usul kanji (字源).", en: "Kanji origins (字源).", ja: "漢字の字源。" },
     change: {
-      id: "Di beranda, bagian tentang 行 diringkas dan diterjemahkan dengan bantuan AI, lalu gambar persimpangannya dibuat MANABI. Di Kanji Master Class, asal-usul 25 kanji diringkas dan diterjemahkan dengan cara yang sama.",
-      en: "On the home page, the entry for 行 is shortened and translated with the help of AI, and MANABI drew the crossroads. In Kanji Master Class, the origins of 25 kanji are shortened and translated the same way.",
-      ja: "トップページの「行」の説明は、AIの助けを借りて要約、翻訳しました。十字路の絵はMANABIが描きました。Kanji Master Classの25字の字源も、同じ方法で要約、翻訳しています。",
+      id: "Di beranda, bagian tentang 行 diringkas dan diterjemahkan dengan bantuan AI, lalu gambar persimpangannya dibuat MANABI. Di Kanji Master Class, asal-usul 25 kanji diringkas dan diterjemahkan dengan cara yang sama. Di Kanji Learning, isi teks aslinya tidak diubah. Hanya bentuknya yang menjadi teks biasa, tabel bentuk lama tidak dimuat, dan catatan kakinya dipisah.",
+      en: "On the home page, the entry for 行 is shortened and translated with the help of AI, and MANABI drew the crossroads. In Kanji Master Class, the origins of 25 kanji are shortened and translated the same way. In Kanji Learning, the wording is unchanged. The page is converted to plain text, tables of historical forms are left out, and footnotes are separated.",
+      ja: "トップページの「行」の説明は、AIの助けを借りて要約、翻訳しました。十字路の絵はMANABIが描きました。Kanji Master Classの25字の字源も、同じ方法で要約、翻訳しています。Kanji Learningでは本文の内容を変更せず、文字だけの形にし、古い字形の表を省き、脚注を分けています。",
     },
   },
   {
+    id: "kanjidic2",
+    name: "KANJIDIC2, Electronic Dictionary Research and Development Group",
+    url: "https://www.edrdg.org/wiki/index.php/KANJIDIC_Project",
+    license: "CC BY-SA 4.0",
+    licenseUrl: `${CC}by-sa/4.0/`,
+    links: [{ label: "EDRDG", url: "https://www.edrdg.org/edrdg/licence.html" }],
+    use: { id: "Cara baca, arti bahasa Inggris, jumlah goresan, dan radikal kanji.", en: "Kanji readings, English meanings, stroke counts, and radicals.", ja: "漢字の読み方、英語の意味、画数、部首。" },
+    change: {
+      id: "Arti bahasa Indonesia ditulis MANABI dengan bantuan AI.",
+      en: "Indonesian meanings are written by MANABI with the help of AI.",
+      ja: "インドネシア語の意味は、AIの助けを借りてMANABIが書きました。",
+    },
+  },
+  {
+    id: "jmdict",
     name: "JMdict, Electronic Dictionary Research and Development Group",
     url: "https://www.edrdg.org/jmdict/j_jmdict.html",
     license: "CC BY-SA 4.0",
     licenseUrl: `${CC}by-sa/4.0/`,
+    links: [{ label: "EDRDG", url: "https://www.edrdg.org/edrdg/licence.html" }],
     use: { id: "Kosakata, cara baca, dan arti bahasa Inggris.", en: "Vocabulary, readings, and English meanings.", ja: "語彙、読み方、英語の意味。" },
     change: {
       id: "Arti bahasa Indonesia ditulis MANABI dengan bantuan AI.",
@@ -42,18 +64,20 @@ const SOURCES: Source[] = [
     },
   },
   {
+    id: "tatoeba",
     name: "Tanaka Corpus, Tatoeba",
     url: "https://tatoeba.org/",
     license: "CC BY 2.0 FR",
     licenseUrl: `${CC}by/2.0/fr/`,
-    use: { id: "Contoh kalimat kosakata.", en: "Example sentences for vocabulary.", ja: "語彙の例文。" },
+    use: { id: "Contoh kalimat kosakata dan kanji.", en: "Example sentences for vocabulary and kanji.", ja: "語彙と漢字の例文。" },
     change: {
-      id: "Kalimat Jepangnya tidak diubah. Terjemahan bahasa Indonesia dibuat dengan bantuan AI.",
-      en: "The Japanese sentences are unchanged. Indonesian translations are made with the help of AI.",
-      ja: "日本語の文は変更していません。インドネシア語訳はAIの助けを借りて作成しました。",
+      id: "Kalimat Jepangnya tidak diubah. Terjemahan bahasa Indonesia dibuat dengan bantuan AI. Cara bacanya dari analisis otomatis, jadi bisa keliru.",
+      en: "The Japanese sentences are unchanged. Indonesian translations are made with the help of AI. Readings come from automatic analysis and may be wrong.",
+      ja: "日本語の文は変更していません。インドネシア語訳はAIの助けを借りて作成しました。読み方は自動解析のため、誤りがあるかもしれません。",
     },
   },
   {
+    id: "level",
     name: "open-anki-jlpt-decks, Jonathan Waller (tanos.co.uk)",
     url: "https://github.com/jamsinclair/open-anki-jlpt-decks",
     license: "MIT",
@@ -66,15 +90,29 @@ const SOURCES: Source[] = [
     change: { id: "Kata yang muncul di dua level memakai level termudah.", en: "Words listed at two levels use the easier one.", ja: "二つのレベルにある語は、やさしいほうにしています。" },
   },
   {
+    name: "JLPT Resources, Jonathan Waller (tanos.co.uk)",
+    url: "https://www.tanos.co.uk/jlpt/",
+    license: "CC BY",
+    licenseUrl: "https://www.tanos.co.uk/jlpt/sharing/",
+    use: {
+      id: "Perkiraan level kanji N5 sampai N1, bukan daftar resmi JLPT. JLPT tidak menerbitkan daftar per level sejak 2010.",
+      en: "Estimated N5 to N1 kanji levels, not an official JLPT list. JLPT has not published lists by level since 2010.",
+      ja: "N5からN1の漢字レベルの目安。JLPTの公式リストではありません。JLPTは2010年以降、レベル別のリストを公表していません。",
+    },
+    change: { id: "Daftarnya tidak diubah, dan diambil lewat kanji-data (MIT).", en: "The list is unchanged and comes through kanji-data (MIT).", ja: "リストは変更せず、kanji-data（MIT）を通して利用しています。" },
+    links: [{ label: "kanji-data (MIT)", url: "https://github.com/davidluzgouveia/kanji-data" }],
+  },
+  {
+    id: "wikinews",
     name: "ウィキニュース日本語版 (Wikinews)",
     url: "https://ja.wikinews.org/",
     license: "CC BY 4.0",
     licenseUrl: `${CC}by/4.0/`,
     use: { id: "Berita untuk latihan membaca.", en: "News for reading practice.", ja: "読む練習のためのニュース。" },
     change: {
-      id: "Teks Jepangnya tidak diubah, tetapi beranda hanya memuat dua kalimat pertama. Hiragana, terjemahan, dan suara ditambahkan MANABI dengan bantuan mesin. Kanji Master Class memuat satu paragraf, dan kanji di atas level yang dipilih ditutup.",
-      en: "The Japanese text is unchanged, but the home page shows only the first two sentences. MANABI added hiragana, translations, and audio with the help of machines. Kanji Master Class shows one paragraph and covers the kanji above the chosen level.",
-      ja: "日本語の本文は変更していませんが、トップページには最初の二文だけを載せています。ひらがな、訳、音声は機械の助けを借りてMANABIが加えました。Kanji Master Classでは一段落だけを載せ、選んだレベルより上の漢字を隠しています。",
+      id: "Teks Jepangnya tidak diubah, tetapi beranda hanya memuat dua kalimat pertama. Hiragana, terjemahan, dan suara ditambahkan MANABI dengan bantuan mesin. Kanji Master Class memuat satu paragraf, dan kanji di atas level yang dipilih ditutup. Artikel & Bacaan hanya memuat paragraf isinya, tanpa baris tanggal, daftar sumber, dan artikel terkait.",
+      en: "The Japanese text is unchanged, but the home page shows only the first two sentences. MANABI added hiragana, translations, and audio with the help of machines. Kanji Master Class shows one paragraph and covers the kanji above the chosen level. Articles & Reading shows the paragraphs only, without the date line, sources, and related articles.",
+      ja: "日本語の本文は変更していませんが、トップページには最初の二文だけを載せています。ひらがな、訳、音声は機械の助けを借りてMANABIが加えました。Kanji Master Classでは一段落だけを載せ、選んだレベルより上の漢字を隠しています。読み物のページには本文の段落だけを載せ、日付行、情報源、関連記事は省いています。",
     },
   },
   {
@@ -173,11 +211,11 @@ const VOICES: Source[] = [
     change: { id: "Musiknya disusun MANABI.", en: "MANABI arranged the music.", ja: "曲はMANABIが作りました。" },
   },
 ];
-type Text = { title: string; body: string; use: string; change: string; license: string; terms: string; voices: string; voicesBody: string; sensei: string };
+type Text = { title: string; body: string; use: string; change: string; license: string; terms: string; voices: string; voicesBody: string; sensei: string; sentence: string; origin: string; news: string };
 const TEXT: Record<AuthLocale, Text> = {
-  id: { title: "Sumber & Lisensi", body: "Sebagian isi MANABI berasal dari karya terbuka. Terima kasih kepada semua pembuatnya.", use: "Dipakai untuk", change: "Perubahan", license: "Lisensi", terms: "Ketentuan", voices: "Suara", voicesBody: "Semua suara berikut dibuat mesin, bukan rekaman orang. Percakapan dan gambar di Choukai Master Class dibuat MANABI, dan levelnya adalah perkiraan. Nama dan ketentuannya ditulis sesuai permintaan pemiliknya.", sensei: "Video dan suara Sensei dibuat dengan bantuan AI." },
-  en: { title: "Sources & Licences", body: "Some of what you see in MANABI comes from open works. Thank you to everyone who made them.", use: "Used for", change: "Changes", license: "Licence", terms: "Terms", voices: "Voices and sound", voicesBody: "All of these voices are machine-generated, not recorded by a person. MANABI made the conversations and drawings in Choukai Master Class, and their levels are estimates. Names and terms are shown as their owners require.", sensei: "Sensei videos and the Sensei voice are made with the help of AI." },
-  ja: { title: "出典とライセンス", body: "MANABIの一部は、公開されている作品を利用しています。作者の皆さまに感謝します。", use: "用途", change: "変更点", license: "ライセンス", terms: "利用条件", voices: "音声", voicesBody: "次の音声はすべて機械で作成したもので、人の録音ではありません。Choukai Master Classの会話と絵はMANABIが作り、レベルは目安です。名前と条件は、権利者の規約に沿って表示しています。", sensei: "Senseiの動画と声は、AIの助けを借りて作っています。" },
+  id: { title: "Sumber & Lisensi", body: "Sebagian isi MANABI berasal dari karya terbuka. Terima kasih kepada semua pembuatnya.", use: "Dipakai untuk", change: "Perubahan", license: "Lisensi", terms: "Ketentuan", voices: "Suara", voicesBody: "Semua suara berikut dibuat mesin, bukan rekaman orang. Percakapan dan gambar di Choukai Master Class dibuat MANABI, dan levelnya adalah perkiraan. Nama dan ketentuannya ditulis sesuai permintaan pemiliknya.", sensei: "Video dan suara Sensei dibuat dengan bantuan AI.", sentence: "Kalimat di halaman yang kamu buka tadi", origin: "Asal-usul yang kamu buka tadi", news: "Berita yang dimuat" },
+  en: { title: "Sources & Licences", body: "Some of what you see in MANABI comes from open works. Thank you to everyone who made them.", use: "Used for", change: "Changes", license: "Licence", terms: "Terms", voices: "Voices and sound", voicesBody: "All of these voices are machine-generated, not recorded by a person. MANABI made the conversations and drawings in Choukai Master Class, and their levels are estimates. Names and terms are shown as their owners require.", sensei: "Sensei videos and the Sensei voice are made with the help of AI.", sentence: "Sentences on the page you came from", origin: "Origin you were reading", news: "Articles used" },
+  ja: { title: "出典とライセンス", body: "MANABIの一部は、公開されている作品を利用しています。作者の皆さまに感謝します。", use: "用途", change: "変更点", license: "ライセンス", terms: "利用条件", voices: "音声", voicesBody: "次の音声はすべて機械で作成したもので、人の録音ではありません。Choukai Master Classの会話と絵はMANABIが作り、レベルは目安です。名前と条件は、権利者の規約に沿って表示しています。", sensei: "Senseiの動画と声は、AIの助けを借りて作っています。", sentence: "先ほどのページの例文", origin: "先ほど読んでいた字源", news: "掲載しているニュース" },
 };
 
 export function SourceList() {
@@ -204,7 +242,7 @@ function List({ items, T, locale }: { items: Source[]; T: Text; locale: AuthLoca
   return (
     <ul className="mt-6 border-t">
       {items.map((s) => (
-        <li key={s.url} className="grid gap-x-8 gap-y-1 border-b py-5 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <li key={s.url} id={s.id} className="grid scroll-mt-24 gap-x-8 gap-y-1 border-b py-5 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <div>
             <a href={s.url} className={`font-bold ${LINK}`} lang={s.ja ? "ja" : undefined}>
               {s.name}
@@ -233,9 +271,59 @@ function List({ items, T, locale }: { items: Source[]; T: Text; locale: AuthLoca
                 <b>{T.terms}:</b> {s.terms[locale]}
               </p>
             )}
+            {s.id === "wikinews" && <Articles T={T} />}
+            {(s.id === "tatoeba" || s.id === "wiktionary") && (
+              <Suspense>
+                <Opened id={s.id} T={T} />
+              </Suspense>
+            )}
           </div>
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Setiap berita dengan revisi yang dikutip. */
+function Articles({ T }: { T: Text }) {
+  return (
+    <>
+      <p>
+        <b>{T.news}:</b>
+      </p>
+      <ul className="list-disc pl-5" lang="ja" translate="no">
+        {DOKKAI_NEWS.map((n) => (
+          <li key={n.id} id={`berita-${n.id}`} className="scroll-mt-24">
+            <a href={n.source.url} className={LINK}>
+              {n.title}
+            </a>{" "}
+            ({n.date})
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+/** Kalimat atau asal-usul yang sedang dibuka siswa saat menekan tautan sumber (SourceLink), langsung ke halaman aslinya. */
+function Opened({ id, T }: { id: "tatoeba" | "wiktionary"; T: Text }) {
+  const params = useSearchParams();
+  const links: [label: string, url: string][] =
+    id === "tatoeba"
+      ? [...(params.get("kalimat") ?? "").matchAll(/(?:^|,)(\d{1,12})(?=,|$)/g)].map(([, n]) => [`#${n}`, `https://tatoeba.org/sentences/show/${n}`])
+      : [...(params.get("kanji") ?? "").matchAll(/(?:^|,)(\p{Script=Han})\.(\d{1,12})(?=,|$)/gu)].map(([, c, rev]) => [`${c} (${rev})`, `https://en.wiktionary.org/w/index.php?title=${encodeURIComponent(c)}&oldid=${rev}`]);
+  if (!links.length) return null;
+  return (
+    <p data-testid={`source-opened-${id}`}>
+      <b>{id === "tatoeba" ? T.sentence : T.origin}:</b>{" "}
+      {links.map(([label, url], i): ReactNode => (
+        <span key={url}>
+          {i > 0 && ", "}
+          <a href={url} className={LINK}>
+            {label}
+          </a>
+        </span>
+      ))}
+    </p>
   );
 }

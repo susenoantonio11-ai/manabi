@@ -4,6 +4,7 @@
  * "Belajar dan latihan di satu kelas" di halaman Kanji Master Class (docs/112): contoh isi Smart Classroom dengan kanji 休,
  * tanpa papan hijau kedua (user 2026-12-25). Hanya contoh, tidak disimpan. Latihan aslinya di tab Latihan (/kanji/learn).
  */
+import { SourceLink } from "@/components/sources/source-link";
 import Link from "next/link";
 import { useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { fill } from "@/components/course/jlpt-text";
@@ -57,7 +58,9 @@ export function KanjiMasterRoom({ T }: { T: KanjiMasterText }) {
           人<span>＋</span>木<span>＝</span>休
         </p>
         <p>{T.originLine}</p>
-        <small>{T.originSource}</small>
+        <small>
+          <SourceLink to="wiktionary" />
+        </small>
       </div>
     ),
     words: <Words T={T} />,

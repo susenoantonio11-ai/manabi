@@ -1,7 +1,7 @@
 "use client";
 
+import { SourceLink } from "@/components/sources/source-link";
 import Link from "next/link";
-import { localizeAttribution } from "@/lib/i18n/server-text";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import type { ReactNode } from "react";
@@ -379,7 +379,9 @@ export function KanjiDetailPage() {
           )}
         </Section>
       </div>
-      <p className="vk-hero-shadow text-muted-foreground text-[11px]">{localizeAttribution(k.attribution)}</p>
+      <p className="vk-hero-shadow text-muted-foreground text-[11px]">
+        <SourceLink to="kanjidic2" estimate />
+      </p>
     </div>
   );
 }
@@ -387,7 +389,6 @@ export function KanjiDetailPage() {
 /* ---------- Detail kosakata ---------- */
 
 const EX_SOURCE: Record<string, string> = {
-  tatoeba: "Tatoeba (CC BY 2.0 FR)",
   ...localizedMap("cards2.exSource", ["ai", "user", "question"]),
 };
 
@@ -511,7 +512,7 @@ export function WordDetailPage() {
                   )}
                   {ex.en && <p className="text-muted-foreground text-sm">{ex.en}</p>}
                   <p className="text-muted-foreground mt-1 text-[11px]">
-                    {tx("cards2.sumber")} {EX_SOURCE[ex.source] ?? ex.source}
+                    {ex.source !== "tatoeba" && `${tx("cards2.sumber")} ${EX_SOURCE[ex.source] ?? ex.source} `}
                     {ex.tokens.length ? tx("cards2.furigana_otomatis_bisa_keliru") : ""}
                   </p>
                 </li>
@@ -537,7 +538,9 @@ export function WordDetailPage() {
           {w.note && <p className="mt-3 text-sm italic">{tx("cards2.catatan")} {w.note}</p>}
         </Section>
       </div>
-      <p className={cn("vk-hero-shadow text-muted-foreground text-[11px]")}>{localizeAttribution(w.attribution)}</p>
+      <p className={cn("vk-hero-shadow text-muted-foreground text-[11px]")}>
+        <SourceLink to="jmdict" sentences={w.examples.map((ex) => (ex.source === "tatoeba" ? ex.source_ref : null))} estimate />
+      </p>
     </div>
   );
 }

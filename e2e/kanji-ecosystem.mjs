@@ -54,8 +54,8 @@ await page.goto(`${B}/kanji/learn?char=${encodeURIComponent("森")}`);
 await page.waitForSelector("[data-testid=kanji-origin]");
 const org = page.locator("[data-testid=kanji-origin]");
 await org.locator(".kj-origin__license").waitFor();
-ok(/CC BY-SA 4\.0/.test(await org.innerText()), "asal-usul 森 menampilkan lisensi CC BY-SA 4.0");
-ok(await org.locator("a[href*='oldid=']").count() >= 1, "asal-usul menautkan revisi Wiktionary");
+const originLink = await org.locator("[data-testid=source-link]").getAttribute("href");
+ok(/^\/sources\?kanji=.+\.\d+#wiktionary$/.test(decodeURIComponent(originLink)), "asal-usul 森 menautkan Sumber & Lisensi beserta revisinya");
 ok(await page.locator("[data-testid=kanji-row][aria-current=step]").count() === 1, "kanji aktif ditandai di roadmap");
 
 // Status tersimpan
