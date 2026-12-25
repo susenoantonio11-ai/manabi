@@ -6,13 +6,14 @@ import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { fill } from "@/components/course/jlpt-text";
 import { isPreviewId } from "@/lib/exam-preview";
-import { jlptOptionsHref } from "@/lib/exam-room";
+import { examOptionsHref } from "@/lib/exam-setup";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import type { PracticeSession } from "@/lib/practice-schemas";
 import { PAPERS } from "./exam-format";
 import { useFullView } from "./full-view";
 import { useReading } from "./jlpt-tools";
 import { PreviewNotice } from "./preview-notice";
+import { AidedNote } from "./room-aids";
 import { ResultAnalysis } from "./result-analysis";
 import { isWrong, LessonCards, OpenedQuestion, roomClass, useOpened } from "./result-parts";
 import { mondaiBlocks, PadLegend, PadRows, RoomHead, tagged } from "./room-parts";
@@ -57,9 +58,10 @@ export function JlptResult({ s, onUpdate }: { s: PracticeSession; onUpdate: (s: 
 
   return (
     <div className={roomClass(view.on, !!opened.item?.passage_ja)} data-size={reading.size} data-testid="jlpt-simulation">
-      <RoomHead T={T} title={fill(T.result, { x: fill(T.sim, { n: level }) })} ja="日本語能力試験　模擬試験" crumbs={[[jlptOptionsHref(level), t("jlptSim.setupTitle")]]} here={T.simResult}>
+      <RoomHead T={T} title={fill(T.result, { x: fill(T.sim, { n: level }) })} ja="日本語能力試験　模擬試験" crumbs={[[examOptionsHref("jlpt", { level }), t("jlptSim.setupTitle")]]} here={T.simResult}>
         <PreviewNotice id={s.id} />
       </RoomHead>
+      <AidedNote s={s} />
       {s.status === "abandoned" ? (
         <p className="rx-said" role="status">
           {T.stopped}

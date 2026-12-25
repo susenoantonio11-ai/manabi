@@ -11,16 +11,17 @@ import { useEffect, useState } from "react";
 import { fill } from "@/components/course/jlpt-text";
 import { ClassBackButton } from "@/components/class/class-shell";
 import { Skeleton } from "@/components/ui/skeleton";
-import { jlptOptionsHref, SMART_EXAM_ROOM } from "@/lib/exam-room";
+import { SMART_EXAM_ROOM } from "@/lib/exam-room";
+import { examOptionsHref, sessionRules } from "@/lib/exam-setup";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { formatClock } from "@/lib/practice-schemas";
 import { useFullView } from "./full-view";
 import { exitFullscreen } from "./fullscreen";
-import { QuestionContent } from "./jlpt-question";
+import { Explanation, QuestionContent } from "./jlpt-question";
 import { JlptResult, paperNames } from "./jlpt-result";
 import { PreviewNotice } from "./preview-notice";
 import { useReading } from "./jlpt-tools";
-import { roomClass } from "./result-parts";
+import { isWrong, roomClass, WayHome } from "./result-parts";
 import { AnswerPad, HandInDialog, mondaiBlocks, PadDock, PaperQuestion, PartStrip, RoomHead, RoomTools, tagged } from "./room-parts";
 import { ROOM_TEXT } from "./room-text";
 import { useSimulation, type SaveState } from "./use-simulation";
@@ -35,9 +36,11 @@ export function JlptSimulation() {
   const view = useFullView(true);
   const { id } = useParams<{ id: string }>();
   const sim = useSimulation(id);
-  const { s, item, items, index, inProgress, sectionIdx } = sim;
+  const { s, inProgress, sectionIdx } = sim;
   const [confirm, setConfirm] = useState<null | "section" | "finish">(null);
   const [reading, setReading] = useReading();
+  /** Soal di kertas yang sudah ditutup, bila jawabannya dibuka per kertas atau per soal (docs/128). */
+  const [look, setLook] = useState<string | null>(null);
 
   // Keluar dari layar penuh begitu selesai atau halaman ditinggalkan
   const done = !!s && !inProgress;
@@ -53,7 +56,7 @@ export function JlptSimulation() {
       <nav aria-label="Breadcrumb" className="mcl-crumb-list">
         <Link href="/exam">{SMART_EXAM_ROOM}</Link>
         <span aria-hidden>›</span>
-        <Link href={jlptOptionsHref(level)}>{t("jlptSim.setupTitle")}</Link>
+        <Link href={examOptionsHref("jlpt", { level })}>{t("jlptSim.setupTitle")}</Link>
         <span aria-hidden>›</span>
         <strong aria-current="page">{t("jlptSim.room")}</strong>
       </nav>
@@ -84,11 +87,18 @@ export function JlptSimulation() {
   if (!inProgress) return <JlptResult s={s} onUpdate={sim.apply} />;
 
   const { sections } = s.timer;
+  const seen = s.items.find((x) => x.question_id === look && x.section !== sections[sectionIdx].key);
+  const items = seen ? s.items.filter((x) => x.section === seen.section) : sim.items;
+  const item = seen ?? sim.item;
+  const index = seen ? items.indexOf(seen) : sim.index;
+  const open = seen ? setLook : sim.open;
+  const paper = seen ? sections.findIndex((x) => x.key === seen.section) : sectionIdx;
+  const reveal = sessionRules(s)?.reveal ?? "end";
   const isLastSection = sectionIdx >= sections.length - 1;
   const answered = items.filter((x) => x.answer?.selected_option_id).length;
   const step = isLastSection ? "finish" : "section";
   const next = items[index + 1];
-  const blocks = mondaiBlocks(items, (x) => (x.marked ? "yellow" : undefined));
+  const blocks = mondaiBlocks(items, (x) => ((x.revealed ? isWrong(x) : x.marked) ? "yellow" : undefined));
   const block = blocks.find((b) => b.rows.some((r) => r.item === item));
   const row = block?.rows.find((r) => r.item === item);
   const names = paperNames(s);
@@ -96,12 +106,12 @@ export function JlptSimulation() {
   const pad = (close?: () => void) => (
     <AnswerPad
       T={T}
-      title={names[sectionIdx]}
+      title={names[paper]}
       note={fill(T.count, { a: answered, b: items.length })}
       blocks={blocks}
       current={item?.question_id}
       onOpen={(q) => {
-        sim.open(q);
+        open(q);
         close?.();
       }}
       legend={["filled", "later"]}
@@ -113,32 +123,40 @@ export function JlptSimulation() {
         disabled={sim.busy}
         onClick={() => {
           close?.();
-          setConfirm(step);
+          if (seen) setLook(null);
+          else setConfirm(step);
         }}
+        data-testid={seen ? "back-now" : undefined}
       >
-        {isLastSection ? T.finishExam : T.finishPart}
+        {seen ? T.backNow : isLastSection ? T.finishExam : T.finishPart}
       </button>
     </AnswerPad>
   );
 
   return (
     <div className={roomClass(view.on, !!item?.passage_ja)} data-testid="jlpt-simulation" data-size={reading.size}>
-      <RoomHead T={T} title={`${t("jlptSim.title")} N${level}`} ja="日本語能力試験　模擬試験" crumbs={[[jlptOptionsHref(level), t("jlptSim.setupTitle")]]} here={t("jlptSim.room")} seconds={sim.remaining}>
+      <RoomHead T={T} title={`${t("jlptSim.title")} N${level}`} ja="日本語能力試験　模擬試験" crumbs={[[examOptionsHref("jlpt", { level }), t("jlptSim.setupTitle")]]} here={t("jlptSim.room")} seconds={sim.remaining}>
         <PreviewNotice id={s.id} />
       </RoomHead>
       {/* Kertas yang sudah lewat dan yang belum waktunya terkunci, yang berikutnya dibuka lewat konfirmasi */}
       <PartStrip
         label={t("ses.bagian_ujian")}
-        current={sectionIdx}
+        current={paper}
         parts={sections.map((x, i) => {
           const of = s.items.filter((q) => q.section === x.key);
-          const state = i === sectionIdx ? T.partNow : x.status === "done" ? T.partDone : T.partNext;
-          return { key: x.key, ja: names[i], count: of.filter((q) => q.answer?.selected_option_id).length, total: of.length, state: fill(state, { n: minutes(x.limit_s) }), disabled: i !== sectionIdx && i !== sectionIdx + 1 };
+          const state = i === sectionIdx ? T.partNow : x.status === "done" ? (reveal === "end" ? T.partDone : T.partOpen) : T.partNext;
+          return { key: x.key, ja: names[i], count: of.filter((q) => q.answer?.selected_option_id).length, total: of.length, state: fill(state, { n: minutes(x.limit_s) }), disabled: i < sectionIdx ? reveal === "end" || !of.length : i > sectionIdx + 1 };
         })}
-        onOpen={() => setConfirm("section")}
+        onOpen={(i) => {
+          if (i > sectionIdx) return setConfirm("section");
+          setLook(i < sectionIdx ? s.items.find((x) => x.section === sections[i].key)!.question_id : null);
+        }}
       />
       <RoomTools T={T} s={s} item={item} reading={reading} onReading={setReading} answered={s.items.filter((x) => x.answer?.selected_option_id).length} participants>
-        <button type="button" className="rx-btn is-end" onClick={() => setConfirm("finish")} disabled={sim.busy} data-testid="room-finish">
+        <button type="button" className="rx-btn is-end" onClick={() => {
+            setLook(null);
+            setConfirm("finish");
+          }} disabled={sim.busy} data-testid="room-finish">
           {T.finishExam}
         </button>
       </RoomTools>
@@ -149,10 +167,10 @@ export function JlptSimulation() {
             view={view}
             label={block.ja}
             note={fill(T.of, { a: row.no, b: item.category === "listening" ? block.rows.length : items.length })}
-            onPrev={index > 0 ? () => sim.open(items[index - 1].question_id) : undefined}
-            onNext={() => (next ? sim.open(next.question_id) : setConfirm(step))}
-            nextLabel={next ? undefined : isLastSection ? T.finishExam : T.finishPart}
-            later={{
+            onPrev={index > 0 ? () => open(items[index - 1].question_id) : undefined}
+            onNext={() => (next ? open(next.question_id) : seen ? setLook(null) : setConfirm(step))}
+            nextLabel={next ? undefined : seen ? T.backNow : isLastSection ? T.finishExam : T.finishPart}
+            later={seen ? undefined : {
               on: item.marked,
               toggle: () => {
                 void sim.mark(!item.marked);
@@ -160,7 +178,9 @@ export function JlptSimulation() {
               },
             }}
           >
-            <QuestionContent s={s} item={item} furigana={reading.furigana} onChoose={sim.choose} />
+            <QuestionContent s={s} item={item} furigana={reading.furigana} onChoose={sim.choose} tags={{ key: T.key, mine: T.mine }}>
+              {isWrong(item) ? <WayHome T={T} s={s} item={item} no={row.no}>{T.retryLater}</WayHome> : item.revealed && <Explanation item={item} />}
+            </QuestionContent>
           </PaperQuestion>
         ) : (
           <div />
@@ -173,7 +193,7 @@ export function JlptSimulation() {
 
       <HandInDialog
         T={T}
-        open={confirm !== null && inProgress}
+        open={confirm !== null && inProgress && !seen}
         title={confirm === "finish" ? T.handIn : fill(T.closePaper, { x: names[sectionIdx] })}
         note={confirm === "finish" ? (isLastSection ? T.handNote : `${T.handEarly} ${T.handNote}`) : T.closeNote}
         from={{ label: <span lang="ja">{names[sectionIdx]}</span>, value: `${answered}/${items.length}`, note: confirm === "finish" ? undefined : fill(T.leftN, { x: formatClock(Math.max(0, sim.remaining ?? 0)) }) }}

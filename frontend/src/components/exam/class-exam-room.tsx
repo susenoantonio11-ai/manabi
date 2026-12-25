@@ -16,6 +16,7 @@ import { useReading } from "./jlpt-tools";
 import { PreviewNotice } from "./preview-notice";
 import { isJft, isWrong, jftParts, roomClass, useNames, WayHome } from "./result-parts";
 import { AnswerPad, numberBlocks, Pace, PadDock, PaperQuestion, PartStrip, RoomHead, RoomTools } from "./room-parts";
+import { OpenPart } from "./room-aids";
 import { ROOM_TEXT } from "./room-text";
 
 type Props = {
@@ -30,15 +31,17 @@ type Props = {
   /** Tanya dulu sebelum mengumpulkan. */
   onAsk: () => void;
   onSubmit: () => void;
+  /** Buka jawaban satu bagian (menu Atur ujianmu). */
+  onOpenPart: (key: string) => void;
 };
 
-export function ClassExamRoom({ s, index, onIndex, remaining, busy, onChoose, onMark, onAsk, onSubmit }: Props) {
+export function ClassExamRoom({ s, index, onIndex, remaining, busy, onChoose, onMark, onAsk, onSubmit, onOpenPart }: Props) {
   const { locale } = useI18n();
   const T = ROOM_TEXT[locale];
   const { kind, title, ja } = useNames(s, T);
   const [reading, setReading] = useReading();
   const view = useFullView();
-  const quiz = s.instant_feedback;
+  const quiz = s.mode === "random";
   // Kuis: soal yang salah muncul lagi di akhir sampai benar. Nilainya tetap dari jawaban pertama.
   const [again, setAgain] = useState<{ id: string; picked: string | null } | null>(null);
   const [fixed, fix] = useFixed(s.id);
@@ -87,7 +90,7 @@ export function ClassExamRoom({ s, index, onIndex, remaining, busy, onChoose, on
         ? [repeat, T.toRepeat]
         : [finish, endLabel];
 
-  const tone = (x: SessionItem) => (!quiz ? (x.marked ? "yellow" : undefined) : !x.revealed ? undefined : isWrong(x) && !fixed.includes(x.question_id) ? "yellow" : "green");
+  const tone = (x: SessionItem) => (!quiz && !x.revealed ? (x.marked ? "yellow" : undefined) : !x.revealed ? undefined : isWrong(x) && !fixed.includes(x.question_id) ? "yellow" : "green");
   const right = s.items.filter((x) => x.answer?.is_correct || fixed.includes(x.question_id)).length;
   const pad = (close?: () => void) => (
     <AnswerPad
@@ -103,6 +106,7 @@ export function ClassExamRoom({ s, index, onIndex, remaining, busy, onChoose, on
       legend={quiz ? ["right", "again"] : ["filled", "later"]}
     >
       {quiz && answered > 0 && <p data-testid="quiz-sum">{fill(left.length ? T.quizSum : T.quizClear, { a: right, b: left.length })}</p>}
+      <OpenPart s={s} item={item} busy={busy} onOpen={onOpenPart} />
       <button
         type="button"
         className="rx-btn is-wide"
@@ -171,7 +175,7 @@ export function ClassExamRoom({ s, index, onIndex, remaining, busy, onChoose, on
               )
             ) : isWrong(item) ? (
               <WayHome T={T} s={s} item={item} no={index + 1}>
-                {fixed.includes(item.question_id) ? fill(T.retryRight, { n: index + 1 }) : T.retryBody}
+                {!quiz ? T.retryLater : fixed.includes(item.question_id) ? fill(T.retryRight, { n: index + 1 }) : T.retryBody}
               </WayHome>
             ) : (
               item.revealed && <Explanation item={item} />

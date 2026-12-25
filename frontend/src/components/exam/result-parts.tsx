@@ -50,12 +50,13 @@ export function useNames(s: PracticeSession, T: RoomText) {
   const { t } = useI18n();
   if (isJft(s)) return { kind: T.jft, title: T.jft, ja: "国際交流基金日本語基礎テスト　模擬試験" };
   const cats = [...new Set(s.items.map((x) => x.category))];
-  const kind = s.instant_feedback ? T.quiz : T.classExam;
+  const quiz = s.mode !== "exam" && s.instant_feedback;
+  const kind = s.mode === "random" || quiz ? T.quiz : T.classExam;
   const named = s.mode === "exam" || s.mode === "random";
   return {
     kind,
     title: named ? [kind, cats.length === 1 && t(`practice.cat_${cats[0]}` as I18nKey), s.level && `N${s.level}`].filter(Boolean).join(" ") : localizeTitle(s.title),
-    ja: `${s.instant_feedback ? "クイズ" : "クラス試験"}　${cats.length === 1 ? CLASS_JA[cats[0]] : "全科目"}`,
+    ja: `${kind === T.quiz ? "クイズ" : "クラス試験"}　${cats.length === 1 ? CLASS_JA[cats[0]] : "全科目"}`,
   };
 }
 

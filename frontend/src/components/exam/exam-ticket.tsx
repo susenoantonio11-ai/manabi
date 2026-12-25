@@ -10,9 +10,10 @@ import { useState } from "react";
 import { ArrowRight, Loader2 } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { fill } from "@/components/course/jlpt-text";
-import { EXAM_TYPE_JA, jlptOptionsHref, MIN_MOCK_QUESTIONS, mockPlan, SCALES, type ExamType, type Scale } from "@/lib/exam-room";
+import { EXAM_TYPE_JA, MIN_MOCK_QUESTIONS, mockPlan, SCALES, type ExamType, type Scale } from "@/lib/exam-room";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { openPreview } from "@/lib/exam-preview";
+import { examOptionsHref, type SetupKind } from "@/lib/exam-setup";
 import { practiceStartHref } from "@/lib/practice-links";
 import type { Category } from "@/lib/schemas";
 import type { PlanLength } from "@/components/class/class-plan";
@@ -60,6 +61,7 @@ export function ExamPicker({ T, ticket, set, ring, sessions }: Props) {
   const { access } = useExamAccess();
   const plan = usePlan(T, ticket);
   const inPrep = act === "prep";
+  const setup: SetupKind = act === "sim" ? exam : act;
   const prep = usePrep({ on: access && inPrep, exam, level: ticket.level, cat: ticket.cat, questions: ticket.way === "exam", sessions });
   return (
     <section id="pilih" className="jh-panel ec-pick" aria-labelledby="ec-pick-title" data-testid="exam-pick">
@@ -92,13 +94,14 @@ export function ExamPicker({ T, ticket, set, ring, sessions }: Props) {
         {(act === "class" || act === "quiz") && (
           <Options title={T.length} cols={3} options={[0, 1, 2]} value={ticket.size} text={(i) => fill(T.questionsN, { n: (act === "quiz" ? QUIZ_SIZES : CLASS_EXAM_SIZES)[i] })} onPick={(size) => set({ size })} testId="pick-size" />
         )}
-        {act === "sim" && exam === "jlpt" && (
-          <p className="ec-links">
-            <Link href={jlptOptionsHref(ticket.level)} data-testid="exam-options">
-              {T.detail}
-            </Link>
-          </p>
-        )}
+        <p className="ec-links">
+          <Link href={examOptionsHref(setup, { exam, level: ticket.level, category: act === "sim" ? null : ticket.cat })} data-testid="exam-options">
+            {T.detail}
+          </Link>
+          <Link href={examOptionsHref(setup, { exam, level: ticket.level, category: act === "sim" ? null : ticket.cat, mine: true })} data-testid="exam-saved">
+            {T.savedSets}
+          </Link>
+        </p>
         {act === "quiz" && (
           <nav className="ec-links" aria-label={T.again}>
             {(["review", "random", "bookmark"] as const).map((m) => (

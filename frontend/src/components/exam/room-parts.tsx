@@ -17,6 +17,7 @@ import { formatClock, type PracticeSession, type SessionItem } from "@/lib/pract
 import { CLASS_JA } from "./exam-format";
 import { FullButton, type FullView } from "./full-view";
 import { FontMenu, NotesPanel, ParticipantsPanel, ReportDialog, type Reading } from "./jlpt-tools";
+import { furiganaAllowed } from "./room-aids";
 import type { RoomText } from "./room-text";
 import "@/components/course/course-hub.css";
 import "./exam-room.css";
@@ -63,9 +64,11 @@ export function RoomTools({ T, s, item, reading, onReading, answered, participan
   const [report, setReport] = useState(false);
   return (
     <div className="rx-tools" role="group" aria-label={T.tools}>
-      <button type="button" className="rx-btn" aria-pressed={reading.furigana} onClick={() => onReading({ furigana: !reading.furigana })} data-testid="tool-furigana">
-        {T.furigana}
-      </button>
+      {(furiganaAllowed(s) || item?.revealed) && (
+        <button type="button" className="rx-btn" aria-pressed={reading.furigana} onClick={() => onReading({ furigana: !reading.furigana })} data-testid="tool-furigana">
+          {T.furigana}
+        </button>
+      )}
       <FontMenu reading={reading} onReading={onReading} className="rx-btn" />
       <NotesPanel s={s} className="rx-btn" />
       {participants && <ParticipantsPanel s={s} answered={answered} className="rx-btn is-icon" />}

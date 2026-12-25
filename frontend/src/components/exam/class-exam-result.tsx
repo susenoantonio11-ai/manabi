@@ -13,6 +13,7 @@ import type { PracticeSession, SessionItem } from "@/lib/practice-schemas";
 import { useFullView } from "./full-view";
 import { useReading } from "./jlpt-tools";
 import { PreviewNotice } from "./preview-notice";
+import { AidedNote } from "./room-aids";
 import { isWrong, lessonsOf, LessonWhy, OpenedQuestion, roomClass, useNames, useOpened, WhyCard } from "./result-parts";
 import { AnswerPad, numberBlocks, RoomHead, type PadRow } from "./room-parts";
 import { ROOM_TEXT } from "./room-text";
@@ -49,7 +50,7 @@ export function ClassExamResult({ s: raw }: { s: PracticeSession }) {
   const view = useFullView();
   const { busy, start } = useStartExam();
   const [fixed] = useFixed(raw.id);
-  const quiz = raw.instant_feedback;
+  const quiz = raw.mode === "random";
   const s: PracticeSession = { ...raw, items: raw.items.map((x) => (fixed.includes(x.question_id) && isWrong(x) ? { ...x, recovered: true } : x)) };
   const opened = useOpened(s.items);
 
@@ -86,6 +87,7 @@ export function ClassExamResult({ s: raw }: { s: PracticeSession }) {
       <RoomHead T={T} title={fill(T.result, { x: title })} ja={ja} here={fill(T.result, { x: kind })}>
         <PreviewNotice id={s.id} />
       </RoomHead>
+      <AidedNote s={s} />
       <section className="rx-score">
         <strong className="jh-serif" data-testid="class-score">
           {right}

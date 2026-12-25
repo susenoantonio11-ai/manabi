@@ -103,7 +103,7 @@ export function SessionPlayer() {
 
   async function choose(it: SessionItem, optionId: string) {
     if (!s || s.status !== "in_progress" || busy) return;
-    if (s.instant_feedback && it.answer?.selected_option_id) return;
+    if (it.revealed) return;
     setBusy(true);
     try {
       const next = await sessionApi(
@@ -125,6 +125,17 @@ export function SessionPlayer() {
       sessionApi(`/practice/sessions/${id}`, sessionSchema)
         .then(apply)
         .catch(() => undefined);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function openPart(key: string) {
+    setBusy(true);
+    try {
+      apply(await sessionApi(`/practice/sessions/${id}/open-part`, sessionSchema, { method: "POST", body: { key } }));
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : tx("ses.gagal"));
     } finally {
       setBusy(false);
     }
@@ -160,7 +171,7 @@ export function SessionPlayer() {
   if (!inProgress) return isJft(s) ? <JftResult s={s} onUpdate={apply} /> : <ClassExamResult s={s} />;
   return (
     <>
-      <ClassExamRoom s={s} index={idx} onIndex={setIdx} remaining={remaining} busy={busy} onChoose={(it, o) => void choose(it, o)} onMark={(it) => void toggleMark(it)} onAsk={() => setConfirm(true)} onSubmit={() => void submit()} />
+      <ClassExamRoom s={s} index={idx} onIndex={setIdx} remaining={remaining} busy={busy} onChoose={(it, o) => void choose(it, o)} onMark={(it) => void toggleMark(it)} onAsk={() => setConfirm(true)} onSubmit={() => void submit()} onOpenPart={(key) => void openPart(key)} />
       <HandInDialog
         T={T}
         open={confirm}

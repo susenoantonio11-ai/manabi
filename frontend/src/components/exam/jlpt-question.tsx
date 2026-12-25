@@ -13,6 +13,7 @@ import { mediaUrl } from "@/lib/media-schemas";
 import type { PracticeSession, SessionItem } from "@/lib/practice-schemas";
 import { learnerQuestionPath } from "@/lib/question-links";
 import { ReadSplit } from "./full-view";
+import { furiganaAllowed, RoomAids } from "./room-aids";
 
 /** Isi soal yang sama di semua ruang: audio, petunjuk, bacaan, soal, dan pilihan. children = pembahasannya. */
 export function QuestionContent({ s, item, furigana, onChoose, tags, children }: { s: PracticeSession; item: SessionItem; furigana: boolean; onChoose: (optionId: string) => void; /** Tulis "Jawaban benar" dan "Jawabanmu", bukan ikon. */ tags?: { key: string; mine: string }; children?: ReactNode }) {
@@ -24,7 +25,7 @@ export function QuestionContent({ s, item, furigana, onChoose, tags, children }:
   const listening = item.category === "listening";
   const shown = !listening || item.revealed ? item.passage_ja : null;
   return (
-    <CollectZone className={furigana ? "sim-body" : "sim-body furigana-hidden"} source={{ module: item.category === "reading" ? "reading" : "practice", questionId: isPreviewId(s.id) ? undefined : item.question_id }}>
+    <CollectZone className={furigana && (item.revealed || furiganaAllowed(s)) ? "sim-body" : "sim-body furigana-hidden"} source={{ module: item.category === "reading" ? "reading" : "practice", questionId: isPreviewId(s.id) ? undefined : item.question_id }}>
       <ReadSplit
         passage={shown}
         read={
@@ -62,6 +63,7 @@ export function QuestionContent({ s, item, furigana, onChoose, tags, children }:
             );
           })}
         </fieldset>
+        {s.status === "in_progress" && <RoomAids s={s} item={item} />}
         {children}
       </ReadSplit>
     </CollectZone>

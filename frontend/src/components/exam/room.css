@@ -353,3 +353,15 @@
   .rx-book > footer .is-red svg { display: none; }
   .rx-tools > .rx-btn { font-size: 13px; }
 }
+
+/* Bantuan membaca dan tanda "dengan bantuan" dari menu Atur ujianmu (docs/128) */
+.rx-aids { display: grid; gap: 12px; margin-top: 18px; }
+.rx-aids > [role="group"] { display: flex; flex-wrap: wrap; gap: 8px; }
+.rx-aids .rx-btn { min-height: 44px; }
+.rx-aids .rx-btn[aria-pressed="true"] { background: #fbecc0; }
+.rx-aid-tr { padding: 14px 16px; border-radius: 8px; background: #f6f4ef; }
+.rx-aid-tr label { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 600; }
+.rx-aid-tr select { min-height: 44px; padding: 0 10px; border: 1.5px solid #111; border-radius: 8px; background: #fff; color: #111; }
+.rx-aid-tr ol { display: grid; gap: 10px; margin: 12px 0 0; padding: 0; list-style: none; }
+.rx-aid-tr li > span { display: block; overflow-wrap: anywhere; }
+.rx-aided { margin: 14px 0 0; padding: 12px 18px; border-radius: 8px; background: #fbecc0; }

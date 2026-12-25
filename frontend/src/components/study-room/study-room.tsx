@@ -17,6 +17,8 @@ import { PreviewNotice } from "@/components/exam/preview-notice";
 import { useExamAccess } from "@/components/exam/use-exam";
 import { newPreview, sessionApi } from "@/lib/exam-preview";
 import { SMART_EXAM_ROOM, studyRoomHref } from "@/lib/exam-room";
+import { examOptionsHref, sessionRules } from "@/lib/exam-setup";
+import { SETUP_TEXT } from "@/components/exam/setup/setup-text";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { sessionSchema, type PracticeSession } from "@/lib/practice-schemas";
 import type { Category } from "@/lib/schemas";
@@ -67,13 +69,18 @@ export function StudyRoom() {
   const voice = useClassVoice();
   const view = useFullView();
   const [prefs, setPrefs] = usePrefs();
-  const [bare, setBare] = useState(false);
+  const [alone, setBare] = useState(false);
   const [retry, setRetry] = useState<Retry | null>(null);
   const [done, setDone] = useState<string | null>(null);
 
-  const cls = (jft ? T.jftCls : T.cls)[room.cat];
-  const ja = jft ? JFT_TABS.find((x) => x.cat === room.cat)!.ja : `${CLASS_JA[room.cat]} N${room.level}`;
+  // Soal dari menu Atur ujianmu bisa memuat semua kelas, dan bantuannya sudah dipilih di sana (docs/128)
+  const rules = s && sessionRules(s);
+  const mixed = !!rules && !params.get("class");
+  const S = SETUP_TEXT[locale];
+  const cls = mixed ? (jft ? S.allParts : S.allOf) : (jft ? T.jftCls : T.cls)[room.cat];
+  const ja = mixed ? (jft ? "全分野" : `全科目 N${room.level}`) : jft ? JFT_TABS.find((x) => x.cat === room.cat)!.ja : `${CLASS_JA[room.cat]} N${room.level}`;
   const name = jft ? cls : `${cls} N${room.level}`;
+  const bare = alone || rules?.aids.length === 0;
   const label = `${T.room}, ${jft ? "JFT " : ""}${name}`;
   const marked = useMarked(s, label);
 
@@ -91,11 +98,11 @@ export function StudyRoom() {
     leave();
     if (s) put({ q: s.items[i].question_id });
   };
-  const repeat = (state: "again" | "helped", alone: boolean) => {
+  const repeat = (state: "again" | "helped", bareNow: boolean) => {
     const [first, ...queue] = s!.items.filter((i) => stateOf(s!, i) === state).map((i) => i.question_id);
     if (!first) return;
     leave();
-    setBare(alone);
+    setBare(bareNow);
     setRetry({ id: first, picked: null, queue, turn: Date.now() });
     put({ q: first });
   };
@@ -124,7 +131,7 @@ export function StudyRoom() {
   };
 
   const tabs = jft ? JFT_TABS : EXAM_CLASSES.map((cat) => ({ cat, ja: CLASS_JA[cat] }));
-  const classes = ["jh mcl-scope rb", view.on && "is-fullview", !prefs.furigana && "is-plain-kanji", prefs.red && "is-red-sheet", prefs.size === "l" && "is-large"].filter(Boolean).join(" ");
+  const classes = ["jh mcl-scope rb", view.on && "is-fullview", (!prefs.furigana || (rules && !rules.aids.includes("furigana"))) && "is-plain-kanji", prefs.red && "is-red-sheet", prefs.size === "l" && "is-large"].filter(Boolean).join(" ");
   const note = (text: string, extra?: React.ReactNode) => (
     <section className="rb-empty" data-testid="study-empty">
       <p role="status">{text}</p>
@@ -155,7 +162,7 @@ export function StudyRoom() {
                 {ended && "　まとめ"}
               </p>
             </div>
-            {s && !ended && (
+            {s && !ended && rules?.aids.length !== 0 && (
               <div>
                 <p id="rb-how">{T.how}</p>
                 <div className="rb-mode" role="group" aria-labelledby="rb-how">
@@ -183,9 +190,9 @@ export function StudyRoom() {
                 <button
                   key={x.cat}
                   type="button"
-                  aria-pressed={x.cat === room.cat}
+                  aria-pressed={!mixed && x.cat === room.cat}
                   onClick={() => {
-                    if (x.cat === room.cat) return;
+                    if (!mixed && x.cat === room.cat) return;
                     leave();
                     router.replace(studyRoomHref({ exam: room.exam, level: room.level, category: x.cat }), { scroll: false });
                   }}
@@ -237,7 +244,7 @@ export function StudyRoom() {
       ) : !s || !item ? (
         note(T.loading)
       ) : ended ? (
-        <StudyDone T={T} s={s} room={room} name={name} words={marked.items.length} onRepeat={() => repeat("again", false)} onAlone={() => repeat("helped", true)} onMore={() => void session.renew().then(leave)} onBack={leave} />
+        <StudyDone T={T} s={s} room={room} name={name} words={marked.items.length} onRepeat={() => repeat("again", false)} onAlone={() => repeat("helped", true)} onMore={() => (rules ? router.push(examOptionsHref("prep", { exam: room.exam, level: room.level, category: mixed ? null : room.cat })) : void session.renew().then(leave))} onBack={leave} />
       ) : (
         <StudyQuestion
           key={`${item.question_id}:${again?.turn ?? ""}`}

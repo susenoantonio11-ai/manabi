@@ -20,7 +20,7 @@ import "./sensei-float.css";
 const HIDDEN = [
   /^\/(course\/introduce-to-japanese\/class|course\/lesson|course\/add-material|course\/jft\/[^/]+|kanji\/learn|vocabulary\/learn|grammar\/learn|practice\/reading\/(class|library)|practice\/choukai\/learning\/class)$/,
   /^\/tutor$/,
-  /^\/exam\/study$/,
+  /^\/exam\/(study|setup)$/,
   /^\/(mock-exam|practice)\/(session|start|materials|questions)(\/|$)/,
   /^\/practice\/choukai\/[^/]+\/(exam|learn|studio)$/,
   /^\/cards\/study$/,

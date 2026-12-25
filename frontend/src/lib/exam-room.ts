@@ -45,9 +45,6 @@ export function prepHref(level: number, category?: string) {
   if (category) p.set("category", category);
   return `/exam?${p}#pilih`;
 }
-/** Pilihan simulasi JLPT yang lengkap: sumber soal, folder audio, waktu sendiri (docs/76). */
-export const jlptOptionsHref = (level: number | null) => (level ? `/exam/jlpt?level=${level}` : "/exam/jlpt");
-
 /** Isi alamat /exam. Tautan lama (?tab=mock, ?category=…, ?mode=exam) membuka kartu ujian dengan pilihan yang sama. */
 export function parseExamRoom(sp: URLSearchParams) {
   const cat = sp.get("category");
