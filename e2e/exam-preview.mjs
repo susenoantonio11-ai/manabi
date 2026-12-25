@@ -1,4 +1,4 @@
-// E2E ruang ujian dengan soal contoh untuk akun official (docs/123, docs/125): simulasi, ujian kelas, kuis, layar penuh, dan JFT bisa dibuka tanpa soal di
+// E2E ruang ujian dengan soal contoh untuk akun official (docs/123, docs/125): simulasi, ujian kelas, kuis, layar penuh, JFT, dan semua hasilnya bisa dibuka tanpa soal di
 // Question Bank, selalu ditandai contoh, dan tidak mengirim apa pun ke server. Butuh akun admin lokal. BASE_URL, OUT opsional.
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";
@@ -45,6 +45,11 @@ for (const width of [1440, 390]) {
     if (phone && (await p.getByRole("dialog").count())) await p.keyboard.press("Escape");
     if (phone) await p.getByRole("dialog").waitFor({ state: "detached" });
   };
+  const askHandIn = async () => {
+    if (!phone) return p.getByTestId("room-finish").click();
+    await p.getByTestId("pad-open").click();
+    await p.getByRole("dialog").locator(".rx-btn.is-wide").click();
+  };
   const view = (name) => OUT && p.screenshot({ path: `${OUT}/${name}-${width}.png` });
 
   // Ujian kelas: lembar terisi, tinjau nanti, dimuat ulang, dikumpulkan, hasil dengan jalan pulang
@@ -61,8 +66,16 @@ for (const width of [1440, 390]) {
   ok((await p.getByTestId("pad-count").first().textContent()) === "1 dari 4" && (await p.getByTestId("question-count").innerText()).startsWith("Soal 2"), `ujian kelas ${width}: lanjut dari soal pertama yang belum dijawab`);
   await p.getByTestId("sim-later").click();
   await pad(async (box) => ok((await box.locator(".is-marked.is-yellow").count()) === 1, `ujian kelas ${width}: tinjau nanti menjadi kuning`));
-  await p.getByTestId("room-finish").click();
-  await p.getByRole("dialog").getByRole("button", { name: "Kumpulkan" }).click();
+  await askHandIn();
+  await p.getByTestId("hand-in").waitFor();
+  ok(/3 nomor masih kosong/.test(await p.getByTestId("hand-in").innerText()), `ujian kelas ${width}: jendela kumpulkan menyebut nomor kosong`);
+  await p.waitForTimeout(300);
+  await view("jendela-kumpulkan");
+  await p.getByTestId("hand-in").getByRole("button", { name: "Soal 3, belum dijawab" }).click();
+  await p.getByRole("dialog").waitFor({ state: "detached" });
+  ok((await p.getByTestId("question-count").innerText()).startsWith("Soal 3"), `ujian kelas ${width}: nomor kosong di jendela membuka soalnya`);
+  await askHandIn();
+  await p.getByTestId("hand-in-go").click();
   await p.getByTestId("class-exam-result").waitFor();
   await p.getByTestId("answer-pad").locator("button.is-yellow").first().click();
   await p.getByTestId("way-home").waitFor();
@@ -82,8 +95,10 @@ for (const width of [1440, 390]) {
   await p.getByText("Nomor 1 sekarang hijau", { exact: false }).waitFor();
   await pad(async (box) => ok((await box.locator("button.is-green").count()) === 4 && !(await box.locator("button.is-yellow").count()), `kuis ${width}: semua nomor hijau`));
   await next.click();
-  await p.getByText("Skor", { exact: false }).first().waitFor();
-  ok(/3\/4/.test(await p.getByText("Skor", { exact: false }).first().innerText()), `kuis ${width}: nilai tetap dari jawaban pertama`);
+  await p.getByTestId("quiz-result").waitFor();
+  ok(/^3\s*\/ 4/.test(await p.getByTestId("class-score").innerText()), `kuis ${width}: nilai tetap dari jawaban pertama`);
+  ok((await p.getByTestId("quiz-result").locator("button.is-green").count()) === 5, `kuis ${width}: hasilnya semua hijau`); // empat di lembar, satu di daftar perbaikan
+  await shot("kuis-hasil");
 
   // Layar penuh di soal membaca: bacaan dan soal bersama, jawaban dan waktu tetap berjalan
   await enter("type=class&level=1&category=reading");
@@ -123,8 +138,28 @@ for (const width of [1440, 390]) {
   await p.keyboard.press("Escape");
   await p.locator(".is-fullview").waitFor({ state: "detached" });
 
+  // JFT: empat bagian, pindah bagian, layar penuh, dikumpulkan, hasil per bagian
   await enter("type=jft");
+  const parts = p.getByTestId("part-strip").getByRole("button");
+  ok((await parts.count()) === 4 && (await parts.first().getAttribute("aria-current")) === "step", `jft ${width}: empat bagian ujian`);
+  for (let i = 0; i < 8; i++) { await answers.nth(1).click(); await next.click(); }
+  ok(/会話と表現/.test(await p.getByTestId("sim-question").locator("h2").innerText()), `jft ${width}: lanjut ke bagian berikutnya`);
+  await parts.nth(3).click();
+  ok(/読解/.test(await p.getByTestId("sim-question").locator("h2").innerText()), `jft ${width}: bagian bisa dibuka`);
+  await answers.nth(1).click();
+  await pad(async (box) => ok(/^読解/.test(await box.innerText()) && (await box.getByTestId("pad-count").innerText()) === "1 dari 4", `jft ${width}: lembar memuat bagian yang dibuka`));
   await shot("jft-soal");
+  await p.getByTestId("tool-fullscreen").click();
+  await p.locator(".is-fullview").waitFor();
+  await p.waitForTimeout(400);
+  await view("jft-layar-penuh");
+  await p.getByTestId("tool-fullscreen").click();
+  await p.locator(".is-fullview").waitFor({ state: "detached" });
+  await askHandIn();
+  await p.getByTestId("hand-in-go").click();
+  await p.getByTestId("class-exam-result").waitFor();
+  ok((await p.getByTestId("answer-pad").locator("h3").count()) === 4, `jft ${width}: hasil dibagi empat bagian`);
+  await shot("jft-hasil");
 
   await enter("type=jlpt&level=3");
   const sim = p.getByTestId("sim-question");
@@ -132,8 +167,8 @@ for (const width of [1440, 390]) {
   for (let i = 0; i < 8; i++) { await sim.locator("fieldset label").nth(1).click(); if (i === 2) { await p.getByTestId("sim-later").click(); await pad((box) => box.locator(".rx-pad button").nth(2).click()); } if (i < 7) await p.getByTestId("sim-next").click(); if (i === 3) await shot("simulasi-soal"); }
   for (let part = 0; part < 2; part++) {
     await p.getByTestId("sim-next").click();
-    if (!part && OUT) await p.screenshot({ path: `${OUT}/simulasi-pindah-bagian-${width}.png` });
-    await p.getByRole("dialog").getByRole("button").nth(1).click();
+    if (!part && OUT) await p.waitForTimeout(300), await p.screenshot({ path: `${OUT}/simulasi-pindah-bagian-${width}.png` });
+    await p.getByTestId("hand-in-go").click();
     await p.getByRole("dialog").waitFor({ state: "hidden" });
     if (part) break;
     for (let i = 0; i < 8; i++) { await sim.locator("fieldset label").nth(i % 3).click(); if (i === 7) break; await p.getByTestId("sim-next").click(); if (i === 5) await shot("simulasi-bacaan"); }
@@ -142,10 +177,15 @@ for (const width of [1440, 390]) {
   ok(await p.waitForFunction(() => ["playing", "used"].includes(document.querySelector("[data-testid=once-audio]")?.dataset.state)).then(() => true, () => false), "simulasi: suara 聴解 terdengar");
   await shot("simulasi-suara");
   for (let i = 0; i < 4; i++) { await sim.locator("fieldset label").nth(1).click(); await p.getByTestId("sim-next").click(); }
-  await p.getByRole("dialog").getByRole("button").nth(1).click();
+  await p.getByTestId("hand-in-go").click();
   await p.getByTestId("mock-result").waitFor();
-  ok(/合格|判定/.test(await p.getByTestId("verdict").innerText()), "simulasi: hasil muncul");
+  ok(/合格|判定|基準点/.test(await p.getByTestId("verdict").innerText()), "simulasi: hasil muncul");
   await shot("simulasi-hasil");
+
+  await p.goto(`${B}/exam/jlpt?level=1`);
+  await p.locator("[data-testid=setup-start]:not([disabled])").click();
+  await sim.waitFor();
+  ok(/\/mock-exam\/session\//.test(p.url()), `atur lebih rinci ${width}: masuk ke ruang simulasi yang sama`);
   await c.close();
 }
 ok(!sent.length, `tidak ada jawaban contoh yang dikirim ke server ${sent.join(" ")}`);

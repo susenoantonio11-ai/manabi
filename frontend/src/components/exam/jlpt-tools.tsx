@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
-  DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger,
+  DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
@@ -56,22 +56,12 @@ export function useReading() {
   return [reading, update] as const;
 }
 
-/** Alat di hasil simulasi. Saat mengerjakan, alatnya di RoomTools (docs/125). */
-export function SimulationTools({ s, reading, onReading }: { s: PracticeSession; reading: Reading; onReading: (patch: Partial<Reading>) => void }) {
-  return (
-    <div className="sim-tools">
-      <NotesPanel s={s} className="sim-tool" />
-      <FontMenu reading={reading} onReading={onReading} className="sim-tool" withFurigana />
-    </div>
-  );
-}
-
-export function FontMenu({ reading, onReading, className, withFurigana }: { reading: Reading; onReading: (patch: Partial<Reading>) => void; className: string; withFurigana?: boolean }) {
+export function FontMenu({ reading, onReading, className }: { reading: Reading; onReading: (patch: Partial<Reading>) => void; className: string }) {
   const { t } = useI18n();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className={className} data-testid="tool-font">
-        {t("jlptSim.font")} <span lang="ja">Aあ</span>
+        <span className="rx-long">{t("jlptSim.font")}</span> <span lang="ja">Aあ</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuLabel>{t("jlptSim.fontSize")}</DropdownMenuLabel>
@@ -82,14 +72,6 @@ export function FontMenu({ reading, onReading, className, withFurigana }: { read
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
-        {withFurigana && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuCheckboxItem checked={reading.furigana} onCheckedChange={(furigana) => onReading({ furigana })}>
-              {t("ses.furigana")}
-            </DropdownMenuCheckboxItem>
-          </>
-        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -118,7 +100,7 @@ export function ParticipantsPanel({ s, answered, className }: { s: PracticeSessi
   return (
     <>
       <button type="button" className={className} onClick={() => setOpen(true)} data-testid="tool-participants">
-        <Users aria-hidden /> {t("jlptSim.participants")}
+        <Users aria-hidden /> <span>{t("jlptSim.participants")}</span>
       </button>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent className="overflow-y-auto">

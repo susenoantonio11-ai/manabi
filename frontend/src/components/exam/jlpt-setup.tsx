@@ -5,12 +5,13 @@
  * lalu ruang simulasi. Struktur dan waktu semua level dari server (mock_blueprint.py), jumlah soal dari Question Bank.
  */
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowRight, BookOpen, ChartColumn, CircleCheck, ClipboardCheck, Clock, FileText, GraduationCap, Headphones, Info, Layers, List, Loader2, Monitor, Play,
   Settings2, TriangleAlert, Type, type LucideIcon,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { useAuth } from "@/components/auth/auth-provider";
 import { ClassBackButton } from "@/components/class/class-shell";
 import { StudentGateNotice } from "@/components/portal/student-gate";
 import { AdminLink } from "@/components/questions/admin-link";
@@ -19,10 +20,12 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ALL_GROUPS, groupCategories, LEVELS, MIN_MOCK_QUESTIONS, MOCK_GROUPS, mockPlan, SCALES, SMART_EXAM_ROOM, type MockGroup, type Scale } from "@/lib/exam-room";
+import { openPreview } from "@/lib/exam-preview";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { CATEGORY_LABEL } from "@/lib/labels";
 import type { MockAvailability, MockBlueprint } from "@/lib/practice-schemas";
 import type { Category } from "@/lib/schemas";
+import { EXAM_CENTER_TEXT } from "./exam-center-text";
 import { CardTitle, Choices, OpenExam, Row, SwitchRow } from "./exam-controls";
 import { enterFullscreen, exitFullscreen } from "./fullscreen";
 import { useExamAccess, useExamSettings, useMockAvailability, useMockBlueprints, useRoomData, useStartExam } from "./use-exam";
@@ -58,7 +61,7 @@ export function JlptSetup() {
 type Source = "bank" | "auto" | "document";
 
 function SetupForm({ asked }: { asked: number | null }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [settings] = useExamSettings();
   const data = useRoomData(true);
   const [pickedLevel, setPickedLevel] = useState(asked);
@@ -80,6 +83,8 @@ function SetupForm({ asked }: { asked: number | null }) {
   const ai = pickedAi ?? settings.aiAnalysis;
   const [rules, setRules] = useState(false);
   const { busy, start } = useStartExam();
+  const router = useRouter();
+  const { user } = useAuth();
 
   const scope = {
     level,
@@ -112,6 +117,9 @@ function SetupForm({ asked }: { asked: number | null }) {
             ? t("mock.needMin", { n: plan.total })
             : null;
 
+  // Soal nyata belum cukup: akun official tetap masuk ke ruang yang sama dengan soal contoh (docs/123)
+  const sample = user?.role === "admin" && !failed && !!groups.length && !needDoc && !badTime && !!plan && plan.total < MIN_MOCK_QUESTIONS;
+
   // Folder dan dokumen milik level lama tidak berlaku di level baru
   const pickLevel = (l: number) => {
     setPickedLevel(l);
@@ -119,6 +127,7 @@ function SetupForm({ asked }: { asked: number | null }) {
     setDoc("");
   };
   const begin = async () => {
+    if (sample) return router.push(openPreview({ type: "jlpt", level, title: "", cats, minutes: 0 }));
     enterFullscreen(); // harus langsung dari klik, sebelum menunggu server
     const ok = await start({ type: "jlpt", body: { ...scope, categories: cats, scale, custom_minutes: custom, ai_analysis: ai, audio_replay: replay } });
     if (!ok) exitFullscreen();
@@ -260,14 +269,14 @@ function SetupForm({ asked }: { asked: number | null }) {
           </section>
 
           <section className="mcl-card exr-card sim-actions">
-            <button type="button" className="exr-btn" onClick={begin} disabled={busy || !plan || !!blocker} data-testid="setup-start">
+            <button type="button" className="exr-btn" onClick={begin} disabled={busy || !plan || (!!blocker && !sample)} data-testid="setup-start">
               {busy ? <Loader2 className="animate-spin" aria-hidden /> : <Play aria-hidden />} {t("jlptSim.start", { n: level })} <ArrowRight aria-hidden />
             </button>
             <button type="button" className="sim-outline" onClick={() => setRules(true)} data-testid="setup-rules">
               <BookOpen aria-hidden /> {t("jlptSim.rules")}
             </button>
             <p className="mcl-note" aria-live="polite" data-testid="setup-note">
-              {blocker ?? t("mock.estimateNote")}
+              {blocker ?? t("mock.estimateNote")} {sample && EXAM_CENTER_TEXT[locale].sampleOpen}
             </p>
           </section>
         </aside>

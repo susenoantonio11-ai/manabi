@@ -5,13 +5,15 @@ Diminta user 2026-12-25 20:32 WIB (kerjakan desain ruang yang formatnya sudah ba
 ## Yang memakai tampilan baru
 | Layar | Komponen |
 | --- | --- |
-| Ujian kelas, kuis | `ClassExamRoom` (`components/exam/class-exam-room.tsx`) |
-| Hasil ujian kelas | `ClassExamResult` (berkas yang sama) |
+| Ujian kelas, kuis, ruang JFT | `ClassExamRoom` (`components/exam/class-exam-room.tsx`) |
 | Simulasi JLPT saat mengerjakan | `jlpt-simulation.tsx` |
+| Hasil simulasi JLPT | `JlptResult` (`jlpt-result.tsx`) |
+| Hasil ujian kelas, JFT, dan kuis | `ClassExamResult` (`class-exam-result.tsx`) |
+| Jendela pindah bagian dan kumpulkan | `HandInDialog` (`room-parts.tsx`) |
 
 Bagian bersama ada di `room-parts.tsx` (kepala ruang, alat, buku soal, lembar jawaban, bar bawah ponsel), teksnya di `room-text.ts` (ID, EN, JA), gayanya di `room.css`. Data dan aturan ujian tidak berubah: `session-player.tsx` dan `use-simulation.ts`.
 
-Ruang JFT, hasil simulasi JLPT, hasil kuis, dan jendela konfirmasi masih tampilan lama sampai user menyetujui desainnya.
+Lima layar terakhir (ruang JFT, layar penuhnya, hasil simulasi JLPT, hasil kuis, jendela kumpulkan) disetujui user 2026-12-25 20:58 WIB dengan syarat tampilan ponselnya rapi. Potongan bersama halaman hasil ada di `result-parts.tsx`. Halaman persiapan `/exam/jlpt` masih tampilan lama dan menunggu desainnya disetujui.
 
 ## Aturan isi
 - Lembar jawaban simulasi mengelompokkan nomor per 問題. Nomor 聴解 mulai lagi di setiap 問題. Soal dengan 問題 yang sama diurutkan berdampingan (`arrange`).
@@ -19,8 +21,16 @@ Ruang JFT, hasil simulasi JLPT, hasil kuis, dan jendela konfirmasi masih tampila
 - Kuis: soal yang salah muncul lagi di akhir sampai benar. Ulangan ini hanya di layar, nilai di server tetap dari jawaban pertama.
 - Pelajaran di hasil dikelompokkan menurut pola grammar soalnya (`grammar_id`, `grammar_ja` di `SessionItem`, baru dikirim setelah jawaban terbuka), kalau tidak ada menurut kelas dan jenis soal.
 
+- JFT: satu waktu 60 menit, empat bagian boleh dibuka bebas. Hasilnya berupa persen per bagian, nilai resmi 10 sampai 250 tidak pernah ditebak.
+- Hasil JLPT: perkiraan nilai, tiga lembar jawaban, pelajaran yang perlu dibuka, waktu per kertas, dan analisis AI kalau dinyalakan.
+- Hasil kuis: soal salah yang sudah dibetulkan ditandai hijau di perangkat siswa (`manabi.quiz.fixed.<id>`).
+- Akun official yang memulai dari `/exam/jlpt` saat soal nyata kurang masuk ke ruang yang sama dengan soal contoh, seperti kartu di `/exam`.
+
+## Ponsel
+Alat ruang dan tombol soal masing-masing satu baris, tombol kumpulkan berada di dalam laci Lembar jawaban, hasil JLPT menampilkan satu kertas pada satu waktu, dan jendela muat dalam satu layar. Diperiksa di 390 dan 360 px.
+
 ## Layar penuh
 `full-view.tsx`. Halaman soal menutupi seluruh jendela, lalu browser diminta masuk layar penuh. iPhone tidak punya layar penuh browser, jadi di sana cukup menutupi jendela. `ReadSplit` menaruh bacaan di kiri dan soal di kanan, di ponsel berpindah lewat tombol Bacaan dan Soal. Dipakai juga di tab Latihan lima kelas (`material-exam-drill.tsx`) dan halaman materi (`learning-workspace.tsx`).
 
 ## Tes
-`e2e/exam-preview.mjs`, `e2e/jlpt-simulation.mjs`, `e2e/exam-room.mjs`, `e2e/reading-master.mjs`, `backend/tests/test_practice.py`.
+`e2e/exam-preview.mjs`, `e2e/exam-results.mjs`, `e2e/jlpt-simulation.mjs`, `e2e/exam-room.mjs`, `e2e/reading-master.mjs`, `backend/tests/test_practice.py`.
