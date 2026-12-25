@@ -13,7 +13,7 @@ Beranda = hari pertama di kelas. Pengunjung langsung mencoba lima jam pelajaran 
 | 3 Kotoba | Kartu sepuluh kata yang berbalik sendiri, siswa bisa mengambil alih |
 | 4 Berita | Dua kalimat Wikinews dengan hiragana, arti, dan suara |
 | 5 Smart Exam Room | Video dan contoh hasil simulasi, sama dengan halaman JLPT dan JFT (docs/110) |
-| Kartu hadir | Cap untuk tiap pelajaran yang dicoba, hanya selama halaman terbuka |
+| Kartu hadir | Lingkaran memuat kanji pelajarannya (聞書覚読試, bukan angka), menjadi cap 済 setelah dicoba. Cap tersimpan di perangkat, tidak hilang saat dimuat ulang (user 2026-12-25 09:55 WIB) |
 | Program, filosofi, bagian bawah | Poster gambar sendiri, tagline, tautan. Halaman yang belum ada ditulis "Segera" |
 
 ## Aturan

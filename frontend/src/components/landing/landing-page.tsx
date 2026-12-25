@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AuthI18nProvider } from "@/lib/i18n/auth-i18n";
 import { PROGRAM_HREF, type ProgramSlug } from "@/lib/programs";
 import { HomeFooter } from "./home-footer";
@@ -21,6 +21,9 @@ import "./home.css";
  * bisa dicoba tanpa daftar, lalu kartu hadir, pilihan program, dan alasan MANABI ada. Teks di home-text.ts, isi di home-data.ts.
  */
 const LESSONS = [LessonOne, LessonTwo, LessonThree, LessonFour, LessonFive];
+/** Satu kanji per pelajaran, sama di jadwal layar pertama dan lingkaran kartu hadir. */
+const DAY_KANJI = [..."聞書覚読試"];
+const ATTEND_KEY = "manabi.home.attendance";
 const PROGRAMS: ProgramSlug[] = ["jlpt", "jft", "daily", "business", "kanji"];
 const SKILLS = [
   { ja: "文法", key: "grammar", href: "/grammar" },
@@ -41,11 +44,38 @@ export function LandingPage() {
   );
 }
 
+/** Pelajaran yang sudah dicoba, tersimpan di perangkat supaya cap 済 tidak hilang saat halaman dimuat ulang. */
+function useAttendance() {
+  const [done, setDone] = useState<number[]>([]);
+  useEffect(() => {
+    try {
+      const saved: unknown = JSON.parse(window.localStorage.getItem(ATTEND_KEY) ?? "[]");
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- memulihkan cap dari localStorage setelah hydration
+      if (Array.isArray(saved)) setDone(LESSONS.map((_, i) => i).filter((i) => saved.includes(i)));
+    } catch {
+      // penyimpanan browser diblokir atau isinya rusak: kartu mulai kosong
+    }
+  }, []);
+  const add = useCallback((i: number) => {
+    setDone((d) => {
+      if (d.includes(i)) return d;
+      const next = [...d, i];
+      try {
+        window.localStorage.setItem(ATTEND_KEY, JSON.stringify(next));
+      } catch {
+        // cap tetap tampil sampai halaman ditutup
+      }
+      return next;
+    });
+  }, []);
+  return [done, add] as const;
+}
+
 function LandingBody() {
   const { T, locale, setLocale } = useLandingText();
   const { bg } = useLandingTheme();
   const acc = useLandingAccount();
-  const [done, setDone] = useState<number[]>([]);
+  const [done, setDone] = useAttendance();
   const H = HOME_TEXT[locale];
   const start = journeyHref(acc);
   const user = acc.state === "user" ? acc.user : null;
@@ -98,7 +128,7 @@ function LandingBody() {
             />
           </div>
           <ol className="hm-days">
-            {[..."聞書覚読試"].map((k, i) => (
+            {DAY_KANJI.map((k, i) => (
               <li key={k}>
                 <a href={`#jam${i + 1}`}>
                   <span className="hm-day-jam" lang="ja">
@@ -118,7 +148,7 @@ function LandingBody() {
         </section>
 
         {LESSONS.map((Lesson, i) => (
-          <Lesson key={i} H={H} id={locale === "id"} done={() => setDone((d) => (d.includes(i) ? d : [...d, i]))} />
+          <Lesson key={i} H={H} id={locale === "id"} done={() => setDone(i)} />
         ))}
 
         <section className="lp-wrap hm-sec" aria-labelledby="hm-join">
@@ -142,7 +172,7 @@ function LandingBody() {
                   <li key={name}>
                     <a href={`#jam${i + 1}`} aria-label={done.includes(i) ? H.join.stamped.replace("{name}", name) : name}>
                       <span className={done.includes(i) ? "is-stamped" : undefined} lang="ja">
-                        {done.includes(i) ? "済" : i + 1}
+                        {done.includes(i) ? "済" : DAY_KANJI[i]}
                       </span>
                       {name}
                     </a>

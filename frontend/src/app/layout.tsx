@@ -14,6 +14,7 @@ const playfair = Playfair_Display({ variable: "--font-display", subsets: ["latin
 const brandSerif = Libre_Baskerville({ variable: "--font-brand", subsets: ["latin"], weight: ["400", "700"], style: ["normal", "italic"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
+import { keepJapanese } from "@/lib/keep-japanese";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 const DESCRIPTION = "MANABI 学び, an AI-powered platform for learning Japanese and preparing for the JLPT N5 to N1.";
@@ -71,6 +72,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${inter.variable} ${notoJp.variable} ${notoSerifJp.variable} ${playfair.variable} ${brandSerif.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full">
+        {/* Tulisan Jepang tidak ikut terjemahan otomatis browser, lihat docs/111. */}
+        <script dangerouslySetInnerHTML={{ __html: `(${keepJapanese.toString()})(${process.env.NODE_ENV !== "production"})` }} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd).replace(/</g, "\\u003c") }}
