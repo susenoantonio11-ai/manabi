@@ -344,7 +344,7 @@ function Review({ T, lesson, failed, finished }: Current & { T: KanjiMasterText 
           ) : (
             <p>{overview?.data ? T.dueNone : overview?.error ? T.failed : "…"}</p>
           )}
-          <Link href={roomHref({ room: "practice", drill: "flashcard", ...(start ? { level: start.level } : { source: "new" }) })} className="jh-btn is-black km-btn" data-testid="kanji-due-go">
+          <Link href={roomHref({ room: "practice", drill: "flashcard", ...(start ? { level: start.level, source: "due" } : { source: "new" }) })} className="jh-btn is-black km-btn" data-testid="kanji-due-go">
             {start ? fill(T.dueGo, { n: Math.min(start.review, SESSION_CARDS) }) : T.dueNew}
           </Link>
         </div>

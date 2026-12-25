@@ -71,13 +71,8 @@ ok(await page.locator(".mcl-chat-dock, [data-testid=sensei-chat]").count() === 0
 
 // Latihan per modul
 await page.click("[data-testid=virtual-tab-practice]");
-await page.waitForSelector("[data-testid=quiz], [data-testid=kanji-drill]");
-ok(true, "tab Latihan memuat kuis modul");
-
-// Soal JLPT dan JFT (pengganti halaman Kanji Practice, rincian: e2e/kanji-master.mjs)
-await page.goto(`${B}/kanji/practice?level=5&view=class`);
-await page.waitForSelector("[data-testid=kanji-exam-empty], [data-testid=dokkai-option]");
-ok(new URL(page.url()).pathname === "/kanji/learn", "Soal JLPT dan JFT tampil di tab Latihan (materi nyata atau status kosong)");
+await page.waitForSelector("[data-testid=kanji-drill-exam-jlpt]");
+ok(true, "tab Latihan memuat latihan per materi (rincian: e2e/material-practice.mjs)");
 
 // Kanji Library lama dihapus, alamatnya dialihkan (rincian: e2e/removed-pages.mjs)
 await page.goto(`${B}/library/kanji`);

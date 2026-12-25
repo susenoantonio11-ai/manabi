@@ -28,26 +28,25 @@ import {
   MessageSquareText,
   LayoutList,
   PlayCircle,
-  RotateCcw,
   Star,
   Volume2,
 } from "lucide-react";
 import { useClassHistory, useClassView, type ClassDashboardData } from "@/components/class/class-dashboard";
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
-import type { VirtualLesson } from "@/components/class/class-lesson";
-import { MaterialExamDrill } from "@/components/class/material-exam-drill";
+import type { VirtualBoard, VirtualLesson } from "@/components/class/class-lesson";
+import { RowScore } from "@/components/class/material-practice/practice-sheet";
+import { useMaterialScores } from "@/components/class/material-practice/practice-store";
+import type { RunItem } from "@/components/class/material-practice/practice-run";
 import { SenseiChat } from "@/components/class/sensei-chat";
 import { SlideReader } from "@/components/class/slide-reader";
 import { useAuth } from "@/components/auth/auth-provider";
 import { FuriganaText } from "@/components/questions/japanese-text";
-import { QuestionBlock } from "@/components/reading/question-block";
 import { PROGRAM_CRUMB } from "@/lib/course-labels";
-import { ApiError, api } from "@/lib/api";
+import { api } from "@/lib/api";
 import { GRAMMAR_MASTER_CLASS, MANABI_SENSEI } from "@/lib/brand-assets";
-import { grammarStateSchema, STATUS_LABEL, type GrammarDetail, type GrammarItem, type GrammarStatus } from "@/lib/grammar-schemas";
+import { grammarStateSchema, STATUS_LABEL, type GrammarItem, type GrammarStatus } from "@/lib/grammar-schemas";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { addMaterialHref } from "@/lib/material-destinations";
-import { sessionSchema, type PracticeSession } from "@/lib/practice-schemas";
 import { speakJa } from "@/lib/speech";
 import {
   emitGrammarChanged,
@@ -60,27 +59,22 @@ import {
   useGrammarPoints,
   type GrammarLevel,
 } from "./grammar-eco-data";
-import { FormQuiz, PatternCards } from "./grammar-drills";
-import { GRAMMAR_MASTER_TEXT } from "./grammar-master-text";
+import { grammarMaterial, GrammarPractice } from "./grammar-practice";
 import { GrammarPatternCenter } from "./grammar-pattern-center";
 
 const k = (key: string) => key as I18nKey;
-/** Jenis latihan di tab Latihan (docs/113). */
-const DRILLS = ["exam", "form", "pattern", "flashcard"] as const;
 const LEVELS = [5, 4, 3, 2, 1] as const;
 const STATUSES: GrammarStatus[] = ["new", "learning", "familiar", "mastered"];
 
 export function GrammarLearnClass() {
   const { t, locale } = useI18n();
-  const T = GRAMMAR_MASTER_TEXT[locale];
   const { user } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const wantsRoom = params.get("room");
-  const tab = params.get("tab") ?? (wantsRoom === "practice" ? "practice" : "class");
   /** Soal JLPT dan JFT yang sedang dibuka di tab Latihan, untuk Chat dan video pembahasannya. */
-  const [examItem, setExamItem] = useState<{ id: string; answered: boolean } | null>(null);
+  const [examItem, setExamItem] = useState<RunItem | null>(null);
+  const scoreOf = useMaterialScores("grammar");
 
   const setParam = useCallback(
     (patch: Record<string, string | null>) => {
@@ -297,6 +291,7 @@ export function GrammarLearnClass() {
                         <span lang="ja">{x.pattern}</span> · {meaning(x).slice(0, 24)}
                       </small>
                     </span>
+                    <RowScore score={scoreOf(grammarMaterial(x.id))} />
                   </button>
                 );
               })}
@@ -642,38 +637,20 @@ export function GrammarLearnClass() {
     </div>
   );
 
-  // Pola tanpa soal terhubung langsung menawarkan Kuis bentuk, bukan halaman kosong.
-  const drill = DRILLS.find((x) => x === params.get("drill")) ?? (d && !d.question_count ? "form" : "pattern");
-  const inExam = drill === "exam" && (tab === "practice" || !!wantsRoom);
+  const board: VirtualBoard | null = d
+    ? {
+        heading: d.pattern,
+        reading: d.reading && d.reading !== d.pattern ? d.reading : null,
+        meaning: meaning(d),
+        formation: d.formation || null,
+        note: explanation,
+        examples: d.examples.map((ex) => ({ ja: ex.ja, tokens: ex.tokens, tr: tr(ex) })),
+      }
+    : null;
+  const addHref = addMaterialHref({ program: "jlpt", course: "grammar", cls: `n${level}` });
   const practiceTab = (
-    <div className="kj-drill" data-testid="grammar-practice">
-      <div className="gd-modes" role="group" aria-label={T.drillModes}>
-        {DRILLS.map((x) => (
-          <button key={x} type="button" aria-pressed={drill === x} onClick={() => setParam({ drill: x, exam: null, q: null, material: null, source: null })} data-testid={`grammar-drill-${x}`}>
-            <b>{T.act[({ exam: "exam", form: "quiz", pattern: "drill", flashcard: "card" } as const)[x]]}</b>
-            <span>{T.drills[x]}</span>
-          </button>
-        ))}
-      </div>
-      {drill === "exam" ? (
-        <MaterialExamDrill
-          category="grammar"
-          // Level soal disimpan di ?exam= supaya pola yang sedang dipelajari tidak ikut pindah level.
-          levelParam={params.get("exam") ?? params.get("level")}
-          defaultLevel={level}
-          materialId={params.get("material")}
-          position={Number(params.get("q")) || null}
-          onParams={({ level: l, ...rest }) => setParam({ ...rest, ...(l ? { exam: l } : {}) })}
-          onItem={setExamItem}
-          manage={user?.role === "admin"}
-        />
-      ) : drill === "form" ? (
-        <FormQuiz />
-      ) : drill === "flashcard" ? (
-        <PatternCards level={level} source={params.get("source")} />
-      ) : (
-        (notReady ?? (d && <PatternDrill key={d.id} g={d} onExam={() => setParam({ drill: "exam" })} />))
-      )}
+    <div data-testid="grammar-practice">
+      {notReady ?? (d && <GrammarPractice g={d} level={level} board={board} mode={params.get("drill")} source={params.get("source")} onParams={setParam} onItem={setExamItem} addHref={user?.role === "admin" ? addHref : null} />)}
     </div>
   );
 
@@ -706,7 +683,7 @@ export function GrammarLearnClass() {
       content: (
         <SenseiChat
           key={current?.id ?? "none"}
-          questionId={inExam ? examItem?.id : undefined}
+          questionId={examItem?.id}
           context={d ? `Grammar JLPT ${lvl}: ${d.pattern} (${d.reading}), ${d.meaning_id}. Rumus: ${d.formation}` : `Grammar JLPT ${lvl}`}
           suggestions={[t(k("grammarEco.ask1")), t(k("grammarEco.ask2")), t(k("grammarEco.ask3")), t(k("grammarEco.ask4"))]}
         />
@@ -729,14 +706,7 @@ export function GrammarLearnClass() {
   const virtualLesson: VirtualLesson | null = d
     ? {
         title: `Grammar ${lvl} – ${d.pattern}`,
-        board: {
-          heading: d.pattern,
-          reading: d.reading && d.reading !== d.pattern ? d.reading : null,
-          meaning: meaning(d),
-          formation: d.formation || null,
-          note: explanation,
-          examples: d.examples.map((ex) => ({ ja: ex.ja, tokens: ex.tokens, tr: tr(ex) })),
-        },
+        board,
         objectives: [
           t(k("virtualClass.objMeaning"), { p: d.pattern }),
           ...(d.formation ? [t(k("virtualClass.objFormation"), { f: d.formation })] : []),
@@ -794,7 +764,7 @@ export function GrammarLearnClass() {
     <ClassShell
       dashboard={dashboard}
       // Pembahasan soal hanya ikut dicari setelah soalnya dijawab (docs/60), kalau belum ada tetap pembahasan polanya.
-      explain={d ? { keys: [...(inExam && examItem?.answered ? [`question:${examItem.id}`] : []), `grammar:${d.id}`] } : null}
+      explain={d ? { keys: [...(examItem?.answered ? [`question:${examItem.id}`] : []), `grammar:${d.id}`] } : null}
       backFallback="/grammar"
       crumbs={[
         PROGRAM_CRUMB,
@@ -822,135 +792,9 @@ export function GrammarLearnClass() {
       onTab={(id) => setParam({ tab: id, room: null })}
       tools={tools}
       canAddMaterial={user?.role === "admin"}
-      addMaterialHref={addMaterialHref({ program: "jlpt", course: "grammar", cls: `n${level}` })}
+      addMaterialHref={addHref}
       collectModule="other"
       virtualLesson={virtualLesson}
     />
-  );
-}
-
-/** Latihan satu pola: soal Question Bank yang terhubung ke pola ini (mesin sesi latihan yang sudah ada). */
-function PatternDrill({ g, onExam }: { g: GrammarDetail; onExam: () => void }) {
-  const { t } = useI18n();
-  const [session, setSession] = useState<PracticeSession | null>(null);
-  const [state, setState] = useState<"idle" | "busy" | "empty" | "failed">("idle");
-  const [pos, setPos] = useState(1);
-  const [busy, setBusy] = useState(false);
-
-  async function start() {
-    setState("busy");
-    try {
-      const s = await api("/practice/sessions", sessionSchema, {
-        method: "POST",
-        body: { mode: "learning", count: Math.min(Math.max(g.question_count, 1), 20), filters: { grammar_id: g.id } },
-      });
-      setSession(s);
-      setPos(1);
-      setState("idle");
-    } catch (e) {
-      setState(e instanceof ApiError && e.status === 422 ? "empty" : "failed");
-    }
-  }
-
-  async function answer(optionId: string) {
-    const item = session?.items.find((x) => x.position === pos);
-    if (!session || !item || busy || item.answer) return;
-    setBusy(true);
-    try {
-      setSession(
-        await api(`/practice/sessions/${session.id}/answers`, sessionSchema, {
-          method: "POST",
-          body: { question_id: item.question_id, option_id: optionId },
-        }),
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const goPractice = (
-    <button type="button" className="mcl-outline-btn" onClick={onExam}>
-      {t(k("grammarEco.goPractice"))} <ChevronRight className="size-4" aria-hidden />
-    </button>
-  );
-
-  if (!session)
-    return (
-      <div className="dk-summary" data-testid="grammar-drill">
-        <h3>
-          {t(k("grammarEco.drillTitle"))} <span lang="ja">{g.pattern}</span>
-        </h3>
-        {g.question_count === 0 || state === "empty" ? (
-          <p className="mcl-note" role="status">
-            {t(k(state === "empty" ? "grammarEco.drillEmpty" : "grammarEco.drillNone"))}
-          </p>
-        ) : (
-          <p className="dk-muted">{t(k("grammarEco.drillCount"), { n: g.question_count })}</p>
-        )}
-        {state === "failed" && (
-          <p className="mcl-note" role="alert">
-            {t("reading.errorBody")}
-          </p>
-        )}
-        <div className="mcl-actions">
-          {g.question_count > 0 && state !== "empty" && (
-            <button type="button" className="dk-btn" disabled={state === "busy"} onClick={() => void start()} data-testid="grammar-drill-start">
-              <PlayCircle className="size-4" aria-hidden /> {t(k("grammarEco.drillStart"))}
-            </button>
-          )}
-          {goPractice}
-        </div>
-      </div>
-    );
-
-  const total = session.items.length;
-  const item = session.items.find((x) => x.position === pos) ?? session.items[0];
-  const answered = session.items.filter((x) => x.answer?.selected_option_id).length;
-  const correct = session.items.filter((x) => x.answer?.is_correct).length;
-  return (
-    <div className="dk-practice" data-testid="grammar-drill">
-      <div className="dk-practice__main">
-        <div className="dk-practice__head">
-          <h3>
-            {t(k("grammarEco.drillTitle"))} <span lang="ja">{g.pattern}</span>
-          </h3>
-          <div className="dk-qnav">
-            <button type="button" className="dk-icon-btn" disabled={pos <= 1} onClick={() => setPos(pos - 1)} aria-label={t(k("dokkai.prev"))}>
-              <ChevronLeft className="size-4" aria-hidden />
-            </button>
-            <span>{t(k("dokkai.questionOf"), { n: item.position, total })}</span>
-            <button type="button" className="dk-icon-btn" disabled={pos >= total} onClick={() => setPos(pos + 1)} aria-label={t(k("dokkai.next"))}>
-              <ChevronRight className="size-4" aria-hidden />
-            </button>
-          </div>
-        </div>
-        {item.prompt_ja && (
-          <p className="dk-instruction">
-            <span lang="ja">{item.prompt_ja}</span>
-          </p>
-        )}
-        <QuestionBlock item={item} busy={busy} onAnswer={(id) => void answer(id)} />
-        {answered === total ? (
-          <div className="mcl-actions">
-            <p className="dk-muted" role="status">
-              {t(k("grammarEco.drillDone"), { a: correct, n: total })}
-            </p>
-            <button type="button" className="mcl-outline-btn" onClick={() => setSession(null)}>
-              <RotateCcw className="size-4" aria-hidden /> {t(k("grammarEco.drillAgain"))}
-            </button>
-            {goPractice}
-          </div>
-        ) : (
-          item.answer?.selected_option_id &&
-          pos < total && (
-            <div className="mcl-actions">
-              <button type="button" className="dk-btn" onClick={() => setPos(pos + 1)}>
-                {t(k("dokkai.nextQuestion"))} <ChevronRight className="size-4" aria-hidden />
-              </button>
-            </div>
-          )
-        )}
-      </div>
-    </div>
   );
 }

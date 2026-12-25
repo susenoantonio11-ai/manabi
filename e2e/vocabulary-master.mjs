@@ -109,7 +109,7 @@ ok(foot.includes("MANABI. All rights reserved."), "bagian copyright tampil");
 for (const p of ["/kanji", "/grammar", "/course/jlpt"]) ok((await footer(p)) === foot, `bagian copyright sama dengan ${p}`);
 
 // Tampilan rapi di komputer dan ponsel, tiga bahasa
-const views = [["/vocabulary", "vocabulary-next-tile", "hub"], ["/vocabulary/learn?tab=class&level=5", "vocabulary-lesson", "kelas"], ["/vocabulary/learn?tab=practice&drill=exam&level=3", "dokkai-option", "soal"], ["/vocabulary/learn?tab=practice&drill=reading&level=5", "vocabulary-quiz-option", "kuis"], ["/vocabulary/learn?tab=practice&drill=flashcard&level=5", "vocabulary-flashcard", "kartu"], ["/vocabulary/learn?level=5", "vocabulary-set-item", "dashboard"], ["/vocabulary/learn?room=board&step=form&level=5", "vocabulary-live-board", "papan"]];
+const views = [["/vocabulary", "vocabulary-next-tile", "hub"], ["/vocabulary/learn?tab=class&level=5", "vocabulary-lesson", "kelas"], ["/vocabulary/learn?tab=practice&drill=reading&level=5", "practice-setup-reading", "kuis"], ["/vocabulary/learn?level=5", "vocabulary-set-item", "dashboard"], ["/vocabulary/learn?room=board&step=form&level=5", "vocabulary-live-board", "papan"]];
 for (const lang of ["id", "en", "ja"]) { // bergantian, karena bahasa ikut tersimpan di akun
   const c = await browser.newContext({ storageState: await ctx.storageState() });
   await c.addInitScript((l) => localStorage.setItem("manabi.locale", l), lang);
@@ -192,34 +192,7 @@ if (psql) {
   ok((await get("vocab/overview")).due_now === before - 1, "nilai Ingat memajukan jadwal ulang");
 } else console.log("- bagian Perlu diulang dilewati (E2E_PSQL kosong)");
 
-// Dua kuis sampai selesai: semua jawaban benar
-for (const mode of ["reading", "meaning"]) {
-  await page.goto(`${B}/vocabulary/learn?tab=practice&drill=${mode}&level=5`);
-  await page.waitForSelector($(`vocabulary-quiz-${mode}`));
-  let n = 0;
-  while (!(await page.locator($("vocabulary-quiz-result")).count())) {
-    ok((await page.locator($("vocabulary-quiz-option")).count()) === 4, `kuis ${mode} soal ${++n} punya empat pilihan`);
-    await page.locator(`${$("vocabulary-quiz-option")}[data-right]`).click();
-    ok(/^Benar\./.test(await text("vocabulary-quiz-why")), `kuis ${mode} soal ${n} benar`);
-    await page.click($("vocabulary-quiz-next"));
-  }
-  ok(new RegExp(`benar ${n} dari ${n}`).test(await text("vocabulary-quiz-result")), `hasil kuis ${mode}`);
-}
-
-// Soal JLPT dan JFT
-await page.click($("vocabulary-drill-exam"));
-await page.click($("vocabulary-exam-level-3"));
-await page.waitForSelector($("dokkai-option"));
-const restart = page.locator($("vocabulary-exam-restart"));
-if (await restart.count()) { await restart.click(); await page.waitForFunction(() => /^0 dari/.test(document.querySelector("[data-testid=vocabulary-exam-progress]")?.textContent ?? "")); }
-ok((await page.locator($("dokkai-feedback")).count()) === 0, "kunci dan pembahasan belum tampil");
-await page.locator($("dokkai-option")).nth(1).click();
-await page.waitForSelector($("dokkai-feedback"));
-ok(/Jawabannya/.test(await text("dokkai-feedback")), "pembahasan tampil setelah menjawab");
-await page.click($("vocabulary-exam-level-jft"));
-await page.waitForSelector($("vocabulary-exam-empty"));
-ok(true, "JFT tanpa materi: status kosong yang jujur");
-
+// Isi tab Latihan diperiksa di e2e/material-practice.mjs (docs/128)
 // Dashboard: pencarian, tambah kata, dan alamat lama
 await page.goto(`${B}/library/vocabulary?word=${encodeURIComponent("電車")}`);
 await page.waitForSelector($("vocabulary-find-item"));

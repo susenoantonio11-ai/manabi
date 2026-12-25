@@ -3,9 +3,7 @@ import type { AuthLocale } from "@/lib/i18n/auth-i18n";
 import type { VocabExample, VocabWord } from "@/lib/vocab-schemas";
 import { kanjiOf, meaningOf } from "./vocab-class-data";
 
-export type QuizMode = "reading" | "meaning";
 export type QuizItem = { word: VocabWord; options: string[]; answer: number };
-export const QUIZ_SIZE = 10;
 
 export function shuffle<T>(xs: T[]): T[] {
   const a = [...xs];
@@ -60,27 +58,35 @@ export function readingItem(w: VocabWord, pool: VocabWord[]): QuizItem | null {
   return o && { word: w, ...o };
 }
 
+const partsOf = (x: VocabWord) => [...x.meanings_en, ...(x.meaning_id ?? "").split(/[,;/]/)].map((s) => s.trim().toLowerCase()).filter(Boolean);
+
 export function meaningItem(w: VocabWord, pool: VocabWord[], locale: AuthLocale): QuizItem | null {
   const answer = meaningOf(w, locale);
   if (!answer) return null;
   // Kata yang artinya beririsan (misalnya sinonim) dilewati, supaya jawabannya hanya satu
-  const parts = (x: VocabWord) => [...x.meanings_en, ...(x.meaning_id ?? "").split(/[,;/]/)].map((s) => s.trim().toLowerCase()).filter(Boolean);
-  const mine = new Set(parts(w));
-  const rest = shuffle(pool.filter((x) => x.term !== w.term && !parts(x).some((p) => mine.has(p))));
+  const mine = new Set(partsOf(w));
+  const rest = shuffle(pool.filter((x) => x.term !== w.term && !partsOf(x).some((p) => mine.has(p))));
   const o = options(answer, [...rest.filter((x) => x.category === w.category), ...rest].map((x) => meaningOf(x, locale)));
   return o && { word: w, ...o };
 }
 
-/** Sepuluh soal: kata yang sudah waktunya diulang atau belum dikuasai didahulukan. */
-export function buildQuiz(mode: QuizMode, pool: VocabWord[], locale: AuthLocale): QuizItem[] {
-  const order = [...shuffle(pool.filter((w) => w.status !== "mastered")), ...shuffle(pool.filter((w) => w.status === "mastered"))];
-  const out: QuizItem[] = [];
-  for (const w of order) {
-    const q = mode === "reading" ? readingItem(w, pool) : meaningItem(w, pool, locale);
-    if (q) out.push(q);
-    if (out.length === QUIZ_SIZE) break;
-  }
-  return out;
+/** Bacaan ke tulisan. Kata lain yang bacaannya sama tidak boleh menjadi pengecoh. */
+export function writingItem(w: VocabWord, pool: VocabWord[]): QuizItem | null {
+  if (!kanjiOf(w.term).length) return null;
+  const mine = kanjiOf(w.term);
+  const rest = shuffle(pool.filter((x) => kanjiOf(x.term).length && x.reading !== w.reading));
+  const near = (x: VocabWord) => (kanjiOf(x.term).some((c) => mine.includes(c)) ? 0 : x.term.length === w.term.length ? 1 : 2);
+  const o = options(w.term, rest.sort((a, b) => near(a) - near(b)).map((x) => x.term));
+  return o && { word: w, ...o };
+}
+
+/** Arti ke kata Jepang. Kata yang artinya beririsan dilewati, sama dengan meaningItem. */
+export function wordItem(w: VocabWord, pool: VocabWord[], locale: AuthLocale): QuizItem | null {
+  if (!meaningOf(w, locale)) return null;
+  const mine = new Set(partsOf(w));
+  const rest = shuffle(pool.filter((x) => x.term !== w.term && !partsOf(x).some((p) => mine.has(p))));
+  const o = options(w.term, [...rest.filter((x) => x.category === w.category), ...rest].map((x) => x.term));
+  return o && { word: w, ...o };
 }
 
 export type Cloze = { before: string; mark: string; after: string; changed: boolean; example: VocabExample };

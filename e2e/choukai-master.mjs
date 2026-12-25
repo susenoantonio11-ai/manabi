@@ -140,46 +140,12 @@ ok(new URL(await page.getAttribute($("choukai-enter-room"), "href"), B).searchPa
 const plan = new URL(await page.getAttribute($("choukai-plan"), "href"), B);
 ok(/^\d{4}-\d\d-\d\d$/.test(plan.searchParams.get("exam")), "tanggal selesai diteruskan ke Study Planner");
 
-// Tab Latihan: alamat lama, soal dengan audio, naskah setelah menjawab
+// Alamat Choukai Practice lama
 const mat = (await N3())[0].material_id ?? (await N3())[0].id;
 await page.goto(`${B}/practice/choukai/practice?level=3&material=${mat}&q=2`);
-await page.waitForURL((x) => x.pathname === "/practice/choukai/learning/class");
-const u = new URL(page.url());
-ok(u.pathname === "/practice/choukai/learning/class" && u.searchParams.get("drill") === "exam", `Choukai Practice lama dialihkan ke ${u.pathname}${u.search}`);
-await page.waitForSelector($("dokkai-option"));
-const restart = page.locator($("listening-exam-restart"));
-if (await restart.count()) { await restart.click(); await page.waitForFunction(() => /^0 dari/.test(document.querySelector("[data-testid=listening-exam-progress]")?.textContent ?? "")); }
-ok((await page.locator(`${$("dokkai-feedback")}, ${$("listening-exam-script")}`).count()) === 0, "kunci dan naskah belum tampil");
-await page.waitForFunction(() => document.querySelector("[data-testid=clip-play]")?.disabled === false);
-await hear("clip-play", "audio soal");
-if (OUT) await page.screenshot({ path: `${OUT}/soal.png`, fullPage: true });
-await page.locator($("dokkai-option")).nth(1).click();
-await page.waitForSelector($("dokkai-feedback"));
-ok(/Jawabannya/.test(await text("dokkai-feedback")), "pembahasan tampil setelah menjawab");
-await page.click($("listening-exam-level-jft"));
-await page.waitForSelector($("listening-exam-empty"));
-ok(true, "JFT tanpa materi: status kosong yang jujur");
-
-// Jawab cepat, dikte angka, flashcard
-await page.click($("choukai-drill-quick"));
-await hear("choukai-quick-play", "jawab cepat");
-let n = 0;
-while (!(await page.locator($("choukai-quick-result")).count())) {
-  await page.click($("choukai-quick-0"));
-  await page.locator(`${$("choukai-quick")} .is-right`).waitFor();
-  n++;
-  await page.click($("choukai-quick-next"));
-}
-ok(n >= 5 && (await text("choukai-quick-result")).includes(String(n)), `${n} nomor jawab cepat sampai hasil`);
-await page.click($("choukai-drill-numbers"));
-await page.waitForSelector($("choukai-numbers"));
-await page.click($("choukai-key-1"));
-ok((await text("choukai-typed")).includes("1"), "angka yang diketik tampil");
-await page.click($("choukai-numbers-show"));
-ok(await page.locator($("choukai-numbers-next")).isEnabled(), "jawaban angka bisa dibuka lalu lanjut");
-await page.click($("choukai-drill-flashcard"));
-await page.waitForSelector(`${$("vocabulary-card-listen")}, ${$("vocabulary-flashcard")}`);
-ok(true, "flashcard terbuka");
+await page.waitForURL((x) => x.pathname === `/practice/materials/${mat}`);
+ok(true, "Choukai Practice lama membuka materinya");
+// Isi tab Latihan diperiksa di e2e/material-practice.mjs (docs/128)
 
 ok(sounds.length >= 10 && sounds.every((s) => [200, 206, 304].includes(s.status) && (s.status === 304 || s.type === "audio/mpeg")), `${sounds.length} permintaan suara berhasil sebagai audio/mpeg`);
 
@@ -189,7 +155,7 @@ ok((await footer("/practice/choukai")) === (await footer("/kanji")), "bagian cop
 
 // Tampilan rapi di komputer dan ponsel, tiga bahasa
 const L = "/practice/choukai/learning/class";
-const views = [["/practice/choukai", "choukai-hub", "hub"], [`${L}?talk=clinic&view=class&tab=class`, "choukai-talk-lesson", "kelas"], [`${L}?talk=clinic&room=board&step=form`, "choukai-live-board", "papan"], [`${L}?tab=practice&drill=quick`, "choukai-quick", "cepat"], [`${L}?tab=practice&drill=numbers`, "choukai-numbers", "angka"], [`${L}?tab=practice&drill=exam&exam=3`, "dokkai-option", "ujian"], ["/sources", "sources-voices", "sumber"]];
+const views = [["/practice/choukai", "choukai-hub", "hub"], [`${L}?talk=clinic&view=class&tab=class`, "choukai-talk-lesson", "kelas"], [`${L}?talk=clinic&room=board&step=form`, "choukai-live-board", "papan"], [`${L}?tab=practice&drill=quick`, "practice-setup-quick", "cepat"], [`${L}?tab=practice&drill=numbers`, "practice-setup-numbers", "angka"], ["/sources", "sources-voices", "sumber"]];
 for (const lang of ["id", "en", "ja"]) { // bergantian, karena bahasa ikut tersimpan di akun
   const c = await browser.newContext({ storageState: await ctx.storageState() });
   await c.addInitScript((l) => localStorage.setItem("manabi.locale", l), lang);

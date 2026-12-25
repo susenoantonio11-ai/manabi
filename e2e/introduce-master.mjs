@@ -151,23 +151,19 @@ await page.waitForSelector($("vk-stroke-order"));
 
 // Tab Latihan mencatat huruf yang salah
 await page.goto(`${HUB}/class?lesson=h2&tab=practice`);
-await page.waitForSelector($("quiz"));
-const kana = await text("quiz-kana");
-await page.locator($("quiz-option")).first().click();
-const right = await page.locator(`${$("quiz-option")}.is-right`).innerText();
-if (!(await page.locator(`${$("quiz-option")}.is-wrong`).count())) {
-  await page.click($("quiz-next"));
-}
-// Jawab salah dengan sengaja sampai satu huruf tercatat
+await page.click($("practice-start"));
 const saved = () => page.evaluate(() => Object.entries(localStorage).filter(([k]) => k.startsWith("manabi.intro.progress")).map(([, v]) => JSON.parse(v))[0]);
-while (!Object.values((await saved()).letters).some((x) => !x.right)) {
-  if (await page.locator($("quiz-next")).count()) await page.click($("quiz-next"));
-  await page.locator($("quiz-option")).last().click();
-}
-ok(!!(await saved()).letters[kana] && !!right, "jawaban tercatat per huruf");
-await page.click($("intro-drill-listen"));
-await hear("intro-listen-play", { さ: "sa", し: "shi", す: "su", せ: "se", そ: "so" }[await page.getAttribute($("intro-listen"), "data-answer")] ?? "sa", "dengar dan pilih");
+// Pilihan pertama terus dipilih sampai satu huruf tercatat salah
+do {
+  if (await page.locator($("practice-why")).count()) await page.click($("practice-next"));
+  await page.locator($("practice-option")).first().click();
+  await page.waitForSelector($("practice-why"));
+} while (!Object.values((await saved()).letters).some((x) => !x.right));
+ok(true, "jawaban tercatat per huruf");
+await page.click($("practice-end"));
+await page.click($("practice-fresh"));
 await page.click($("intro-drill-cards"));
+await page.click($("practice-more"));
 await page.click($("intro-cards-missed"));
 await page.waitForURL(/cards=missed/);
 ok(await page.locator($("intro-card")).isVisible(), "flashcard huruf yang masih salah");

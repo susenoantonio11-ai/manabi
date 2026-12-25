@@ -47,8 +47,9 @@ for (const tool of ["participants", "chat", "dictionary", "assignments"]) {
 }
 ok(true, "4 alat kelas terbuka");
 await page.click("[data-testid=virtual-tab-practice]");
-await page.click("[data-testid=quiz-option] >> nth=0");
-ok(await page.locator("[data-testid=quiz-next]").isVisible(), "latihan berjalan");
+await page.click("[data-testid=practice-start]");
+await page.click("[data-testid=practice-option] >> nth=0");
+ok(await page.locator("[data-testid=practice-next]").isVisible(), "latihan berjalan");
 await page.click("[data-testid=class-back]");
 await page.waitForSelector("[data-testid=class-dashboard]");
 await page.click("[data-testid=class-back]");

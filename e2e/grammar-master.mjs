@@ -95,7 +95,7 @@ const plan = new URL(await page.locator($("grammar-plan")).getAttribute("href"),
 ok(plan.searchParams.get("level") === "5" && /^\d{4}-\d\d-\d\d$/.test(plan.searchParams.get("exam")), "level dan tanggal diteruskan ke Study Planner");
 
 // Tampilan rapi di komputer dan ponsel, tiga bahasa
-const views = [["/grammar", "grammar-next-tile", "hub"], ["/grammar/learn?tab=practice&drill=exam&level=3", "dokkai-option", "soal"], ["/grammar/learn?tab=practice&drill=form&level=5", "grammar-form-option", "bentuk"], ["/grammar/learn?tab=practice&drill=flashcard&level=5", "grammar-flashcard", "kartu"], ["/grammar/learn?level=5", "grammar-center", "dashboard"]];
+const views = [["/grammar", "grammar-next-tile", "hub"], ["/grammar/learn?tab=practice&drill=form&level=5", "practice-setup-form", "bentuk"], ["/grammar/learn?level=5", "grammar-center", "dashboard"]];
 for (const lang of ["id", "en", "ja"]) {
   const c = await browser.newContext({ storageState: await ctx.storageState() });
   await c.addInitScript((l) => localStorage.setItem("manabi.locale", l), lang);
@@ -144,43 +144,12 @@ await page.click($("grammar-grade-2"));
 await page.waitForFunction((c) => document.querySelector("[data-testid=grammar-flashcard] span[lang=ja]")?.textContent.trim() !== c, card);
 ok((await get(`grammar/${graded.id}`)).state.status === "familiar", "nilai Ingat tersimpan sebagai dipahami");
 
-// Kuis bentuk sampai selesai: semua jawaban benar
-await page.click($("grammar-drill-form"));
-await page.click($("grammar-form-quiz-ta"));
-for (let i = 0; i < 10; i++) {
-  await page.locator(`${$("grammar-form-option")}[data-right]`).click();
-  ok(/^Benar\./.test(await page.innerText($("grammar-form-why"))), `kuis bentuk soal ${i + 1}`);
-  await page.click($("grammar-form-next"));
-}
-ok(/10 dari 10/.test(await page.innerText($("grammar-form-result"))), "hasil kuis bentuk 10 dari 10");
-
-// Soal JLPT dan JFT di panel latihan ruang
-await page.click($("grammar-drill-exam"));
-await page.click($("grammar-exam-level-3"));
-await page.waitForSelector($("dokkai-option"));
-ok(await page.locator($("virtual-classroom")).isVisible(), "memilih level soal tidak menutup ruang");
-const restart = page.locator($("grammar-exam-restart"));
-if (await restart.count()) { await restart.click(); await page.waitForFunction(() => /^0 dari/.test(document.querySelector("[data-testid=grammar-exam-progress]")?.textContent ?? "")); }
-ok((await page.locator($("dokkai-feedback")).count()) === 0, "kunci dan pembahasan belum tampil");
-await page.locator($("dokkai-option")).nth(1).click();
-await page.waitForSelector($("dokkai-feedback"));
-ok(/Jawabannya/.test(await page.innerText($("dokkai-feedback"))), "pembahasan tampil setelah menjawab");
-if (OUT) await page.screenshot({ path: `${OUT}/ruang-latihan.png`, fullPage: true });
-await page.reload();
-await page.waitForSelector($("dokkai-feedback"));
-ok(/^1 dari/.test(await page.innerText($("grammar-exam-progress"))), "jawaban tersimpan dan sesi dilanjutkan");
-await page.click($("grammar-exam-level-jft"));
-await page.waitForSelector($("grammar-exam-empty"));
-ok(true, "JFT tanpa materi: status kosong yang jujur");
-
+// Isi tab Latihan diperiksa di e2e/material-practice.mjs (docs/128)
 // Alamat lama
-await page.goto(`${B}/grammar/practice?level=3`);
-await page.waitForSelector($("dokkai-option"));
-const u = new URL(page.url());
-ok(u.pathname === "/grammar/learn" && u.searchParams.get("drill") === "exam", "/grammar/practice?level=3 dialihkan ke Soal JLPT dan JFT");
-ok((await page.locator($("grammar-exam-level-3")).getAttribute("aria-pressed")) === "true", "level dari alamat lama dipakai");
-await page.goto(`${B}/grammar/practice?level=jft`);
-await page.waitForSelector($("grammar-exam-empty"));
-ok((await page.locator($("grammar-exam-level-jft")).getAttribute("aria-pressed")) === "true", "JFT dari alamat lama dipakai");
+for (const [from, exam] of [["level=3", "jlpt"], ["level=jft", "jft"]]) {
+  await page.goto(`${B}/grammar/practice?${from}`);
+  const u = new URL(page.url());
+  ok(u.pathname === "/exam/study" && u.searchParams.get("exam") === exam, `/grammar/practice?${from} dialihkan ke Ruang Belajar`);
+}
 ok(errors.length === 0, `tanpa error halaman ${errors.join(" | ")}`);
 await browser.close();

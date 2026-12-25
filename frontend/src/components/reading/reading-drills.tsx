@@ -1,11 +1,9 @@
 "use client";
 
 /**
- * Baca cepat dan Kuis isi bacaan di tab Latihan Reading Master Class (docs/115). Bacaannya yang sedang dibuka di kelas.
- * Hasilnya hanya di perangkat ini, sedangkan nilai soal ujian (MaterialExamDrill) tersimpan di server.
+ * Baca cepat di tab Latihan Reading Master Class (docs/115). Bacaannya yang sedang dibuka di kelas, hasilnya hanya di perangkat ini.
  */
-import { useEffect, useRef, useState } from "react";
-import { ChevronRight, RotateCcw } from "lucide-react";
+import { useRef, useState } from "react";
 import { fill } from "@/components/course/jlpt-text";
 import { INTL_LOCALE, useI18n } from "@/lib/i18n/auth-i18n";
 import { useSpeed } from "./reading-class-data";
@@ -64,84 +62,6 @@ export function SpeedDrill({ lesson }: { lesson: ReadingLesson }) {
         <p className="dk-muted" data-testid="reading-speed-last">
           {fill(T.speedLast, { a: speed.last, b: speed.best })}
         </p>
-      )}
-    </div>
-  );
-}
-
-/** key komponen ini = bacaannya. */
-export function ReadingQuiz({ lesson }: { lesson: ReadingLesson }) {
-  const { locale } = useI18n();
-  const T = READING_MASTER_TEXT[locale];
-  const [picked, setPicked] = useState<number[]>([]);
-  const [at, setAt] = useState(0);
-  const head = useRef<HTMLParagraphElement>(null);
-  const q = lesson.quiz[at];
-  const answer = picked[at];
-  const total = lesson.quiz.length;
-  useEffect(() => {
-    if (at > 0) head.current?.focus();
-  }, [at]);
-  return (
-    <div className="gd" data-testid="reading-quiz">
-      <p className="dk-muted">{fill(T.quizFrom, { l: lesson.level, t: say(lesson.name, locale) })}</p>
-      {q ? (
-        <>
-          <p className="rd-passage" lang="ja">
-            {textOf(lesson).join("\n")}
-          </p>
-          <p className="dk-muted" ref={head} tabIndex={-1}>
-            {fill(T.questionOf, { n: at + 1, total })}
-          </p>
-          <p className="gd-ask" lang="ja">
-            {q.ask}
-          </p>
-          <div className="gd-options">
-            {q.options.map((o, i) => (
-              <button
-                key={o}
-                type="button"
-                disabled={answer !== undefined}
-                aria-pressed={answer === i}
-                className={answer === undefined ? undefined : i === q.answer ? "is-right" : i === answer ? "is-wrong" : undefined}
-                onClick={() => setPicked([...picked, i])}
-                data-right={i === q.answer || undefined}
-                data-testid="reading-quiz-option"
-              >
-                <b>{i + 1}</b> <span lang="ja">{o}</span>
-              </button>
-            ))}
-          </div>
-          <p className="gd-why" aria-live="polite" data-testid="reading-quiz-why">
-            {answer !== undefined && (
-              <>
-                <b>{answer === q.answer ? T.right : fill(T.wrong, { a: q.options[q.answer] })}</b> {say(q.why, locale)}
-              </>
-            )}
-          </p>
-          {answer !== undefined && (
-            <div className="mcl-actions">
-              <button type="button" className="dk-btn" onClick={() => setAt(at + 1)} data-testid="reading-quiz-next">
-                {at + 1 < total ? T.nextQuestion : T.seeResult} <ChevronRight className="size-4" aria-hidden />
-              </button>
-            </div>
-          )}
-        </>
-      ) : (
-        <div className="gd-result" role="status" data-testid="reading-quiz-result">
-          <b>{fill(T.quizResult, { a: lesson.quiz.filter((x, i) => picked[i] === x.answer).length, n: total })}</b>
-          <p>{T.quizNote}</p>
-          <button
-            type="button"
-            className="mcl-outline-btn"
-            onClick={() => {
-              setPicked([]);
-              setAt(0);
-            }}
-          >
-            <RotateCcw className="size-4" aria-hidden /> {T.quizAgain}
-          </button>
-        </div>
       )}
     </div>
   );
