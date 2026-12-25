@@ -28,6 +28,13 @@ export function usePlayer<T extends HTMLMediaElement>(ref: RefObject<T | null>, 
     seek,
     play,
     toggle: () => (ref.current?.paused === false ? ref.current.pause() : play()),
+    /** Kembali ke sampul, seperti belum pernah diputar. */
+    restart: () => {
+      ref.current?.load();
+      setTime(0);
+      setPlaying(false);
+      setFresh(true);
+    },
     reset: () => {
       ref.current?.pause();
       setTime(0);
@@ -50,8 +57,8 @@ export function usePlayer<T extends HTMLMediaElement>(ref: RefObject<T | null>, 
   };
 }
 
-const PLAY = "M7 4l14 8-14 8z";
-const PAUSE = "M6 4h4v16H6zM14 4h4v16h-4z";
+export const PLAY = "M7 4l14 8-14 8z";
+export const PAUSE = "M6 4h4v16H6zM14 4h4v16h-4z";
 
 /** Tombol bulat putar atau jeda. */
 export function RoundButton({ on, label, className, onClick, testId }: { on?: boolean; label: string; className: string; onClick: () => void; testId?: string }) {

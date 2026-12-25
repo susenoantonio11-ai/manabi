@@ -67,18 +67,6 @@
 .jh-source { margin: 26px 0 0; font-size: 14px; }
 .jh-source a { text-decoration: underline; text-underline-offset: 2px; }
 
-/* Smart Exam Room */
-.jh-video { position: relative; overflow: hidden; border-radius: 10px; background: #111; }
-.jh-video img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
-.jh-video video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #111; }
-.jh-play { position: absolute; bottom: 7%; left: 4%; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 22px 0 8px; border-radius: 30px; background: #111; color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; }
-.jh-play span { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #c71925; }
-.jh-play svg { width: 16px; height: 16px; fill: #fff; }
-.jh-note { margin: 14px 0 0; font-size: 16px; line-height: 1.5; }
-.jh-features { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px 24px; margin: 32px 0 30px; padding: 0; font-size: 16px; line-height: 1.5; list-style: none; }
-.jh-features li { padding-top: 14px; border-top: 4px solid #cbd3dd; }
-.jh-features b { display: block; font-size: 18px; }
-
 /* Hasil dan langkah berikutnya */
 .jh-score { display: flex; align-items: center; gap: 24px; margin-bottom: 18px; }
 .jh-score svg { flex: none; width: 118px; height: 118px; fill: none; stroke: #c71925; }
@@ -122,12 +110,11 @@
   .jh-mods a { grid-template-columns: 60px minmax(0, 1fr) minmax(60px, 90px) 48px 20px; gap: 12px; }
   .jh-panel, .jh-panel.is-red { padding: 34px; }
   .jh-two, .jh-head, .jh-hero { column-gap: 36px; }
-  .jh-features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 820px) {
   .jh-hero, .jh-two, .jh-head, .jh-panel.is-red { grid-template-columns: minmax(0, 1fr); }
   .jh-hero { padding-top: 20px; }
-  .jh-levels, .jh-features { grid-template-columns: minmax(0, 1fr); }
+  .jh-levels { grid-template-columns: minmax(0, 1fr); }
   .jh-levels button { flex-direction: row; align-items: center; gap: 16px; padding: 10px 10px 10px 14px; }
   .jh-levels li + li button { border-top: 1px solid #111; border-left: 0; }
   .jh-levels [aria-pressed="true"] { box-shadow: inset 6px 0 0 #c71925; }
@@ -141,9 +128,6 @@
   .jh-btn { width: 100%; }
   .jh-chips.is-levels { gap: 8px; }
   .jh-chips.is-levels button { flex: 1; padding: 0; }
-  .jh-play { bottom: 5%; gap: 8px; min-height: 40px; padding: 0 14px 0 5px; font-size: 14px; }
-  .jh-play span { width: 30px; height: 30px; }
-  .jh-note { margin-top: 10px; font-size: 12px; }
   .jh-promise, .jh-card { padding: 22px 18px; }
 }
 @media (max-width: 480px) {

@@ -1,8 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useLastSession } from "@/components/course/use-last-session";
+import { sessionType } from "@/lib/exam-room";
+import type { SessionBrief } from "@/lib/practice-schemas";
+import { ExamRoom } from "./exam-room";
+import { useLandingAccount } from "./landing-account";
 import { usePageVideo } from "@/lib/page-videos";
-import { EXAM_CHAPTERS, EXAM_VIDEO, HOME_WORDS, KANJI_STROKES, LESSON_CUES, LESSON_VIDEO, NEWS_AUDIO, NEWS_LINES } from "./home-data";
+import { HOME_WORDS, KANJI_STROKES, LESSON_CUES, LESSON_VIDEO, NEWS_AUDIO, NEWS_LINES } from "./home-data";
 import { clock, PlayerBar, RoundButton, usePlayer } from "./home-player";
 import type { HomeText } from "./home-text";
 
@@ -466,63 +471,15 @@ export function LessonFour({ H, id, done }: Props) {
   );
 }
 
-/** 五時間目: video kompilasi Smart Exam Room, bisa diganti akun official (docs/106). */
+const isExam = (s: SessionBrief) => sessionType(s) === "jft" || (s.mode === "mock" && !!s.estimated_result?.level);
+
+/** 五時間目: Smart Exam Room, bagian yang sama dengan /course/jlpt dan /course/jft (docs/110). */
 export function LessonFive({ H, done }: Props) {
-  const ref = useRef<HTMLVideoElement>(null);
-  const custom = usePageVideo(["home-exam"]);
-  const p = usePlayer(ref, (_, on) => on && done());
-  const T = H.exam;
-  const now = EXAM_CHAPTERS.findLastIndex((s) => p.time >= s - 0.05);
+  const acc = useLandingAccount();
+  const last = useLastSession(isExam, acc.state === "user");
   return (
     <section id="jam5" className="lp-wrap hm-sec" aria-labelledby="hm-t5">
-      <Head body={T.body}>
-        <Heading id="hm-t5" jam="五時間目" title="Smart Exam Room" />
-      </Head>
-      <div className={custom ? undefined : "hm-exam"}>
-        <div>
-          <div className="hm-screen">
-            <video
-              ref={ref}
-              src={custom === undefined ? undefined : (custom?.url ?? EXAM_VIDEO.src)}
-              poster={custom?.poster ?? EXAM_VIDEO.poster}
-              preload="metadata"
-              playsInline
-              aria-label={T.video}
-              onClick={p.toggle}
-              {...p.bind}
-              data-testid="hm-exam-video"
-            />
-            {p.fresh && (
-              <button type="button" className="hm-pill" onClick={p.toggle} data-testid="hm-exam-play">
-                <svg viewBox="0 0 24 24" aria-hidden>
-                  <path d="M7 4l14 8-14 8z" />
-                </svg>
-                {T.playVideo}
-              </button>
-            )}
-          </div>
-          <PlayerBar p={p} duration={custom?.duration ?? EXAM_VIDEO.duration} T={H} />
-          <p className="hm-src is-notice" data-testid="hm-exam-note">{T.note}</p>
-        </div>
-        {!custom && (
-          <div className="hm-chapters" role="group" aria-label={T.parts}>
-            {T.chapters.map(([name, body], i) => (
-              <button
-                key={name}
-                type="button"
-                aria-pressed={!p.fresh && now === i}
-                onClick={() => {
-                  p.seek(EXAM_CHAPTERS[i]);
-                  if (!p.playing) p.play();
-                }}
-              >
-                <b>{name}</b>
-                {body}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+      <ExamRoom slot="home-exam" id="hm-t5" jam="五時間目" body={H.exam.body} last={acc.state === "loading" ? undefined : last} onDone={done} />
     </section>
   );
 }

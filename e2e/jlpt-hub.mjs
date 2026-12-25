@@ -1,5 +1,5 @@
 // E2E Persiapan & Simulasi Ujian JLPT (docs/109): lima level mengubah kemampuan dan enam bekal, angkanya sama dengan API,
-// video diputar di tempat sampulnya, kalimat Penting terlihat bersama videonya di ponsel, hasil simulasi atau keadaan kosong
+// kalimat Penting terlihat bersama videonya di ponsel, hasil simulasi atau keadaan kosong
 // yang jujur, tujuan mengisi Study Planner, tiga bahasa, halaman level, tanpa teks merah, tata letak rata container.
 // Butuh akun admin lokal. SHOTS=folder untuk menyimpan screenshot.
 import { createRequire } from "node:module";
@@ -63,26 +63,15 @@ await id("jlpt-no-result").getByText("Belum ada hasil simulasi").waitFor();
 ok(!/\d+%/.test(await id("jlpt-part-kanji").innerText()), "tanpa simulasi: tidak ada angka karangan");
 await page.unroute("**/api/v1/practice/sessions?limit=100");
 
-// Video: belum dimuat sebelum ditekan, gagal = pesan, diputar di tempat sampulnya, selesai = kembali ke sampul
-const FILM = "**/home/smart-exam-room.mp4";
-ok(!(await page.locator("[data-testid=jlpt-demo] video").count()), "video belum dimuat sebelum ditekan");
-ok((await id("jlpt-note").innerText()).startsWith("Penting: JLPT dan JFT di MANABI adalah simulasi latihan"), "kalimat Penting di bawah video");
-const area = await id("jlpt-demo").boundingBox();
-await page.route(FILM, (r) => r.abort());
-await id("jlpt-demo-play").click();
+// Video: gagal = pesan. Kendali dan panel hasilnya diuji di exam-room-section.mjs
+ok((await id("er-note").innerText()).startsWith("Penting: JLPT dan JFT di MANABI adalah simulasi latihan"), "kalimat Penting di bawah video");
+await page.route("**/home/smart-exam-room.mp4", (r) => r.abort());
+await page.reload();
 await page.getByText("Video belum bisa diputar").waitFor();
-ok(await id("jlpt-demo-play").isVisible(), "video gagal: kembali ke sampul dengan pesan");
-await page.unroute(FILM);
-const h264 = await page.evaluate(() => document.createElement("video").canPlayType('video/mp4; codecs="avc1.42E01E"'));
-if (h264) {
-  await id("jlpt-demo-play").click();
-  await page.waitForFunction(() => document.querySelector("[data-testid=jlpt-demo-video]")?.currentTime > 0.5);
-  const v = await id("jlpt-demo-video").boundingBox();
-  ok(Math.abs(v.width - area.width) < 1 && Math.abs(v.height - area.height) < 1, "video diputar di tempat sampulnya");
-  await page.evaluate(() => { const e = document.querySelector("[data-testid=jlpt-demo-video]"); e.currentTime = e.duration - 0.3; });
-  await id("jlpt-demo-play").waitFor();
-  ok(true, "selesai diputar: kembali ke sampul");
-} else console.log("- Chromium ini tanpa H.264, pemutaran dilewati");
+ok(await id("er-play").isVisible(), "video gagal: sampul tetap terlihat dengan pesan");
+await page.unroute("**/home/smart-exam-room.mp4");
+await page.reload();
+await id("er-screen").waitFor();
 
 // Tata letak di semua lebar: rata container, tanpa geser samping, kartu sebaris sama tinggi, tanpa teks merah
 const layout = async (name) => {
@@ -105,8 +94,8 @@ const layout = async (name) => {
 };
 await layout("hub");
 await page.setViewportSize({ width: 390, height: 844 });
-const gap = await page.evaluate(() => document.querySelector("[data-testid=jlpt-note]").getBoundingClientRect().bottom - document.querySelector("[data-testid=jlpt-demo]").getBoundingClientRect().top);
-ok(gap < 400 && (await id("jlpt-note").evaluate((e) => getComputedStyle(e).fontSize)) === "12px", `ponsel: kalimat Penting terlihat bersama videonya (${Math.round(gap)}px)`);
+const gap = await page.evaluate(() => document.querySelector("[data-testid=er-note]").getBoundingClientRect().bottom - document.querySelector("[data-testid=er-screen]").getBoundingClientRect().top);
+ok(gap < 400 && (await id("er-note").evaluate((e) => getComputedStyle(e).fontSize)) === "12px", `ponsel: kalimat Penting terlihat bersama videonya (${Math.round(gap)}px)`);
 await page.setViewportSize({ width: 1440, height: 900 });
 
 // Tujuan -> Study Planner dengan level dan tanggal yang dipilih
@@ -148,7 +137,7 @@ await id("jlpt-module-mock").click();
 await page.waitForURL(/\/exam\/jlpt\?level=3/);
 ok(true, "Mock Exam terbuka dengan level");
 await page.goto(`${B}/course/jlpt`);
-await id("jlpt-enter-exam-room").click();
+await id("er-enter").click();
 await page.waitForURL("**/exam");
 ok(true, "Masuk Smart Exam Room membuka /exam");
 ok(!errors.length, `tanpa error halaman ${errors.join(" | ")}`);

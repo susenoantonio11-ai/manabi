@@ -16,8 +16,8 @@ import { COURSE_LABEL_JFT } from "@/lib/course-labels";
 import { examSetupHref, sessionHref, sessionScore, sessionType } from "@/lib/exam-room";
 import { INTL_LOCALE, useI18n } from "@/lib/i18n/auth-i18n";
 import { classLessons, jftClass, type JftCategory } from "@/lib/jft-curriculum";
-import type { SessionBrief } from "@/lib/practice-schemas";
-import { ExamRoomSection } from "./exam-room-section";
+import type { PracticeSession, SessionBrief } from "@/lib/practice-schemas";
+import { ExamRoom } from "@/components/landing/exam-room";
 import { useJftProgress, type JftProgress } from "./jft-progress";
 import { JFT_TEXT, type JftGoal, type JftPart, type JftText } from "./jft-text";
 import { fill } from "./jlpt-text";
@@ -39,7 +39,8 @@ export function JftHub() {
   const { user } = useAuth();
   const { p } = useJftProgress(user?.id);
   const [level, setLevel] = useState(2);
-  const last = p.activity[0];
+  const recent = p.activity[0];
+  const last = useLastSession(isJft);
   return (
     <div className="jh" data-testid="jft-hub">
       <div className="mcl-crumbs">
@@ -60,8 +61,8 @@ export function JftHub() {
               <b>{T.leadBold}</b> {T.lead}
             </p>
             <div className="jh-row">
-              <Link href={last ? lessonHref(last.cat, last.lesson) : lessonHref("vocabulary")} className="jh-btn is-red" data-testid="jft-start">
-                {last ? T.resume : T.start}
+              <Link href={recent ? lessonHref(recent.cat, recent.lesson) : lessonHref("vocabulary")} className="jh-btn is-red" data-testid="jft-start">
+                {recent ? T.resume : T.start}
               </Link>
               <a href="#hari" className="jh-btn" data-testid="jft-try-day">
                 {T.tryDay}
@@ -103,18 +104,14 @@ export function JftHub() {
       <div className="jf-strip">
         <SenseiLessonStrip program="jft" kinds={["vocabulary", "reading", "listening", "conversation"]} />
       </div>
-      <ExamRoomSection
-        slot="jft-demo"
-        prefix="jft"
-        href={examSetupHref("jft")}
-        features={T.features}
-        body={
-          <>
-            <b>{T.roomBold}</b> {T.roomBody}
-          </>
-        }
-      />
-      <Result T={T} />
+      <section className="jh-sec" aria-labelledby="jh-room">
+        <ExamRoom slot="jft-demo" id="jh-room" body={
+            <>
+              <b>{T.roomBold}</b> {T.roomBody}
+            </>
+          } last={last} href={examSetupHref("jft")} />
+      </section>
+      <Result T={T} last={last} />
       <Goal T={T} level={level} pick={setLevel} />
     </div>
   );
@@ -330,9 +327,8 @@ function Parts({ T, progress }: { T: JftText; progress: JftProgress }) {
 
 const isJft = (s: SessionBrief) => sessionType(s) === "jft";
 
-function Result({ T }: { T: JftText }) {
+function Result({ T, last }: { T: JftText; last: PracticeSession | null | undefined }) {
   const { locale } = useI18n();
-  const last = useLastSession(isJft);
   const [picked, setPicked] = useState<JftPart | null>(null);
   const score = last && sessionScore(last);
   const rows = PARTS.map((x) => ({ ...x, got: scoreOf(last, x.cats) }));

@@ -52,6 +52,7 @@ def test_wrong_files_never_replace(client, s3):  # noqa: F811
     assert _add(client, slot="lain").status_code == 422
     assert _add(client, name="suara.mp3", data=b"ID3" + b"\x00" * 50).status_code == 415
     assert client.get(SITE).json() == []
+    assert _add(client, slot="jft-demo").status_code == 201
 
 
 def test_only_official(client):

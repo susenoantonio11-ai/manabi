@@ -6,9 +6,10 @@ import { isFinished } from "@/lib/exam-room";
 import { sessionBriefSchema, sessionSchema, type PracticeSession, type SessionBrief } from "@/lib/practice-schemas";
 
 /** Simulasi selesai terakhir milik siswa yang cocok. undefined = masih dimuat, null = belum ada atau gagal dimuat. match harus fungsi tetap di luar komponen. */
-export function useLastSession(match: (s: SessionBrief) => boolean) {
+export function useLastSession(match: (s: SessionBrief) => boolean, on = true) {
   const [last, setLast] = useState<PracticeSession | null | undefined>(undefined);
   useEffect(() => {
+    if (!on) return;
     let alive = true;
     api("/practice/sessions?limit=100", sessionBriefSchema.array())
       .then((all) => {
@@ -21,8 +22,8 @@ export function useLastSession(match: (s: SessionBrief) => boolean) {
     return () => {
       alive = false;
     };
-  }, [match]);
-  return last;
+  }, [match, on]);
+  return on ? last : null;
 }
 
 /** Jumlah soal dan jawaban benar untuk beberapa kategori. null = kategori itu tidak diuji. */

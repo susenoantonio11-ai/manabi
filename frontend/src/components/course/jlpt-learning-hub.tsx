@@ -17,9 +17,9 @@ import { INTL_LOCALE, useI18n } from "@/lib/i18n/auth-i18n";
 import { JLPT_LEVELS, JLPT_MODULES, jlptLevelHref } from "@/lib/jlpt-landing";
 import { jlptOverviewSchema, type JlptOverview } from "@/lib/jlpt-schemas";
 import { practiceStartHref } from "@/lib/practice-links";
-import type { SessionBrief } from "@/lib/practice-schemas";
+import type { PracticeSession, SessionBrief } from "@/lib/practice-schemas";
 import { JLPT_TEXT, fill, type JlptCategory, type JlptGoal, type JlptText } from "./jlpt-text";
-import { ExamRoomSection } from "./exam-room-section";
+import { ExamRoom } from "@/components/landing/exam-room";
 import { scoreOf, useLastSession } from "./use-last-session";
 import "./course-hub.css";
 
@@ -34,6 +34,7 @@ export function JlptLearningHub() {
   const [picked, setPicked] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
   const [tick, setTick] = useState(0);
+  const last = useLastSession(isMock);
   // Tanpa pilihan, server memakai level target siswa (belum ada target = N5)
   const level = picked ?? first?.level ?? 5;
   useEffect(() => {
@@ -90,8 +91,10 @@ export function JlptLearningHub() {
         )}
       </section>
       <Ability T={T} level={level} data={data[level]} />
-      <ExamRoomSection slot="jlpt-demo" prefix="jlpt" body={T.roomBody} features={T.features} href="/exam" />
-      <Result T={T} level={level} />
+      <section className="jh-sec" aria-labelledby="jh-room">
+        <ExamRoom slot="jlpt-demo" id="jh-room" body={T.roomBody} last={last} href={"/exam"} />
+      </section>
+      <Result T={T} last={last} level={level} />
       <Goal T={T} overview={first} />
     </div>
   );
@@ -202,9 +205,8 @@ const PARTS: { key: JlptCategory; ja: string; mark: string; study: (lv: number) 
 
 const isMock = (s: SessionBrief) => s.mode === "mock" && !!s.estimated_result?.level;
 
-function Result({ T, level }: { T: JlptText; level: number }) {
+function Result({ T, last, level }: { T: JlptText; last: PracticeSession | null | undefined; level: number }) {
   const { locale } = useI18n();
-  const last = useLastSession(isMock);
   const [picked, setPicked] = useState<JlptCategory | null>(null);
   const est = last?.estimated_result;
   const score = last && sessionScore(last);

@@ -82,8 +82,5 @@ export const LESSON_VIDEO = { src: "/home/lesson.mp4", poster: "/home/lesson.web
 export const EXAM_VIDEO = {
   src: "/home/smart-exam-room.mp4",
   poster: "/home/smart-exam-cover.webp",
-  posterSet: "/home/smart-exam-cover-960.webp 960w, /home/smart-exam-cover.webp 1920w",
   duration: 57.6,
 };
-/** Detik mulai tiap bagian video Smart Exam Room, urutannya sama dengan exam.chapters di home-text.ts. */
-export const EXAM_CHAPTERS = [0, 7.95, 13.5, 20.35, 25.72];

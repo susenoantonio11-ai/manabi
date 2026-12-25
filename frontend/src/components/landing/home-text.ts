@@ -69,16 +69,6 @@ const id = {
   },
   exam: {
     body: "Berlatih dengan pembahasan di setiap soal, lalu ikuti simulasi berwaktu dan lihat bagian mana yang perlu diperkuat.",
-    video: "Video Smart Exam Room",
-    playVideo: "Putar dengan suara",
-    parts: "Bagian video",
-    chapters: [
-      ["Tujuh hari lagi", "Kanji masih tertukar dan mulai ragu."],
-      ["Sapaan Sensei", "Hari ini juga, ayo belajar bersama."],
-      ["Simulasi berwaktu", "Soal, waktu, dan mendengar seperti saat ujian."],
-      ["Nilai dan saran", "Perkiraan nilai, lalu latihan berikutnya."],
-      ["Hari ujian", "Saat harinya tiba, kamu sudah siap."],
-    ],
     note: "Penting: JLPT dan JFT di MANABI adalah simulasi latihan, bukan ujian resmi, dan tidak berafiliasi dengan penyelenggara resminya.",
   },
   join: {
@@ -195,16 +185,6 @@ const en: HomeText = {
   },
   exam: {
     body: "Practise with an explanation for every question, then take a timed simulation and see which part needs more work.",
-    video: "Smart Exam Room video",
-    playVideo: "Play with sound",
-    parts: "Video chapters",
-    chapters: [
-      ["Seven days to go", "Kanji still get mixed up, and doubt creeps in."],
-      ["A word from Sensei", "Let's study together again today."],
-      ["Timed simulation", "Questions, timing, and listening like the real day."],
-      ["Score and advice", "An estimated score, then what to practise next."],
-      ["Exam day", "When the day comes, you are ready."],
-    ],
     note: "Important: JLPT and JFT on MANABI are practice simulations, not official exams, and are not affiliated with their official organizers.",
   },
   join: {
@@ -320,16 +300,6 @@ const ja: HomeText = {
   },
   exam: {
     body: "一問ごとに解説を読みながら練習し、時間を計る模擬試験で、力をつけたいところを確かめます。",
-    video: "Smart Exam Roomの紹介動画",
-    playVideo: "音声つきで再生",
-    parts: "動画の章",
-    chapters: [
-      ["試験まであと七日", "漢字をまだ間違えて、少し不安。"],
-      ["先生のあいさつ", "今日も一緒に、勉強していきましょう。"],
-      ["時間を計る模擬試験", "問題も時間も聴解も、本番のように。"],
-      ["得点とおすすめ", "得点の目安と、次の練習がわかります。"],
-      ["試験の日", "その日が来たら、もう準備はできています。"],
-    ],
     note: "重要：MANABIのJLPTとJFTは練習用の模擬試験です。公式の試験ではなく、公式の主催団体とは関係ありません。",
   },
   join: {

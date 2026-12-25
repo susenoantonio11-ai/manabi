@@ -37,7 +37,7 @@ const desktop = async () => {
   ok((await wide(p)) === 0, "komputer: tidak ada geser samping");
   const dead = await p.evaluate(() => [...document.querySelectorAll('.hm a[href*="#"]')].map((a) => a.hash).filter((h) => !document.querySelector(h)));
   ok(!dead.length, `semua tautan di dalam halaman punya tujuan ${dead}`);
-  const color = await p.evaluate(() => [...document.querySelectorAll(".hm main *")].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && !e.closest("svg, .hm-pts, .hm-join, .hm-cta, .hm-pill, .is-black") && getComputedStyle(e).color !== "rgb(17, 17, 17)").map((e) => `${e.className} ${getComputedStyle(e).color}`));
+  const color = await p.evaluate(() => [...document.querySelectorAll(".hm main *")].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && !e.closest("svg, .hm-pts, .hm-join, .hm-cta, .er-bar, .er-path i, .is-black") && getComputedStyle(e).color !== "rgb(17, 17, 17)").map((e) => `${e.className} ${getComputedStyle(e).color}`));
   ok(!color.length, `teks hitam ${[...new Set(color)]}`);
   ok((await at("hm-stamps").innerText()) === "0 dari 5", "kartu hadir masih kosong");
   // Goresan 行 benar-benar bergerak (dibaca dari gaya yang terpakai, karena pemadat CSS produksi pernah mematikannya)
@@ -72,13 +72,13 @@ const desktop = async () => {
   await at("hm-meaning").click();
   ok(!(await p.getByText("Menjelang pembukaan resmi").count()), "arti disembunyikan");
   // Video: hanya satu yang berbunyi
-  await at("hm-exam-play").click();
-  await p.waitForFunction(() => document.querySelector("[data-testid=hm-exam-video]").currentTime > 0.3, null, { timeout: 15000 });
-  await p.getByRole("button", { name: /^Nilai dan saran/ }).click();
-  await p.waitForFunction(() => document.querySelector("[data-testid=hm-exam-video]").currentTime >= 20.3, null, { timeout: 15000 });
-  ok(true, "video Smart Exam Room berputar dan bagian bisa dipilih");
+  await at("er-play").click();
+  await p.waitForFunction(() => document.querySelector("[data-testid=er-video]").currentTime > 0.3, null, { timeout: 15000 });
+  await at("er-seek").fill("20.4");
+  await p.waitForFunction(() => document.querySelector("[data-testid=er-video]").currentTime >= 20.3, null, { timeout: 15000 });
+  ok(true, "video Smart Exam Room berputar dan garis waktunya bisa digeser");
   await at("hm-lesson-play").click();
-  await p.waitForFunction(() => { const v = document.querySelector("[data-testid=hm-lesson-video]"); return v.currentTime > 0.3 && document.querySelector("[data-testid=hm-exam-video]").paused; }, null, { timeout: 15000 });
+  await p.waitForFunction(() => { const v = document.querySelector("[data-testid=hm-lesson-video]"); return v.currentTime > 0.3 && document.querySelector("[data-testid=er-video]").paused; }, null, { timeout: 15000 });
   ok((await at("hm-cue").innerText()) === "Konnichiwa, saya Manabi Sensei.", "subtitle mengikuti video, video lain berhenti");
   await p.getByLabel("Posisi video").first().fill("45");
   await p.waitForFunction(() => document.querySelector("[data-testid=hm-stamps]").innerText === "5 dari 5", null, { timeout: 20000 }).catch(() => {});
@@ -105,8 +105,8 @@ const langs = async () => {
     await shoot(p, `home-${l}`);
     const m = await open(390, 844, l);
     await m.waitForFunction((t) => document.querySelector("h1").innerText.replace(/\s+/g, " ").trim() === t, title, { timeout: 5000 });
-    await m.getByTestId("hm-exam-video").scrollIntoViewIfNeeded();
-    const gap = await m.evaluate(() => document.querySelector("[data-testid=hm-exam-note]").getBoundingClientRect().bottom - document.querySelector("[data-testid=hm-exam-video]").getBoundingClientRect().top);
+    await m.getByTestId("er-video").scrollIntoViewIfNeeded();
+    const gap = await m.evaluate(() => document.querySelector("[data-testid=er-note]").getBoundingClientRect().bottom - document.querySelector("[data-testid=er-video]").getBoundingClientRect().top);
     ok(gap < 500, `bahasa ${l} di ponsel: keterangan ujian terlihat bersama videonya (${Math.round(gap)}px)`);
     ok((await wide(m)) === 0, `bahasa ${l} di ponsel: tidak ada geser samping`);
   }

@@ -5,10 +5,7 @@ Mengikuti standar kelas permanen (`CLAUDE.md`, docs/44): ClassShell, semua teks 
 
 ## Rute
 - Kartu JFT di `/course` (panah) membuka `/course/jft` (sebelumnya sementara ke Learning Center level N4).
-- `/course/jft`: dashboard. Back + breadcrumb, hero kampus (aset resmi `public/portal/campus-winter.webp`),
-  ringkasan (progres, 5 modul, total pertemuan, pertemuan selesai), 5 kartu fokus berurutan Grammar, Vocabulary,
-  Reading, Choukai, Kanji dengan gambar dari kit (`public/course/jft/*.webp`), JFT Mock Examination (ke `/mock-exam`),
-  aktivitas terakhir, target JFT.
+- `/course/jft`: halaman program, tampilannya di docs/110 (dashboard lima kartu dari kit sudah dihapus).
 - `/course/jft/{grammar|vocabulary|reading|choukai|kanji}`: halaman kelas memakai `ClassShell`
   (Back ke riwayat atau `/course/jft`, Roadmap Kelas hide/unhide, tab Class/Slide/Materi/Latihan,
   Peserta/Chat MANABI Sensei/Materi/Tugas, Tambah Materi hanya admin ke Content Studio yang admin-only di backend).
