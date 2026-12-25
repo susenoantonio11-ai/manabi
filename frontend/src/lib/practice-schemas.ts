@@ -181,6 +181,11 @@ export const sessionItemSchema = z.object({
   // Pola grammar soal, terisi setelah jawabannya dibuka (docs/125)
   grammar_id: z.string().nullable().optional(),
   grammar_ja: z.string().nullable().optional(),
+  grammar_meaning: z.record(z.string(), z.string()).nullable().optional(),
+  // Alasan singkat dari penjelasan yang tersimpan: catatan pilihan yang benar, catatan pilihan siswa, dan poin kunci
+  why_key: z.string().nullable().optional(),
+  why_mine: z.string().nullable().optional(),
+  why_points: z.array(z.string()).optional(),
 });
 export type SessionItem = z.infer<typeof sessionItemSchema>;
 

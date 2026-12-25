@@ -395,11 +395,21 @@ def session_out(db: Session, user: User, s: ExamSession) -> SessionOut:
     qids = [i.question_id for i in items]
     qs = {q.id: q for q in db.scalars(select(Question).where(Question.id.in_(qids)).options(selectinload(Question.options)))}
     expl = db.scalars(select(QuestionExplanation).where(QuestionExplanation.question_id.in_(qids), QuestionExplanation.kind.in_(
-        [ExplanationKind.FURIGANA, ExplanationKind.CORRECT_ANSWER, ExplanationKind.TRANSLATION_ID])))
+        [ExplanationKind.FURIGANA, ExplanationKind.CORRECT_ANSWER, ExplanationKind.TRANSLATION_ID,
+         ExplanationKind.DISTRACTORS, ExplanationKind.EXAM_STRATEGY])))
     furi: dict[uuid.UUID, dict] = {}
     texts: dict[tuple[uuid.UUID, ExplanationKind], str] = {}
+    notes: dict[uuid.UUID, dict[int, str]] = {}
+    points: dict[uuid.UUID, list[str]] = {}
     for e in expl:
-        if e.kind == ExplanationKind.FURIGANA and e.language == "ja":
+        if e.kind in (ExplanationKind.DISTRACTORS, ExplanationKind.EXAM_STRATEGY):
+            if e.language != "id" or e.content.get("stale"):
+                continue  # ditulis untuk isi soal yang sudah berubah
+            if e.kind == ExplanationKind.DISTRACTORS:
+                notes[e.question_id] = {n["position"]: n["note_id"] for n in e.content.get("options") or [] if n.get("note_id")}
+            else:
+                points[e.question_id] = [x for x in e.content.get("key_points") or [] if x]
+        elif e.kind == ExplanationKind.FURIGANA and e.language == "ja":
             furi[e.question_id] = e.content
         elif e.language == "id" and isinstance(e.content.get("text"), str):
             texts[(e.question_id, e.kind)] = e.content["text"]
@@ -410,11 +420,12 @@ def session_out(db: Session, user: User, s: ExamSession) -> SessionOut:
     sources = question_sources(db, list(qs.values()))
     closed = s.status != ExamStatus.IN_PROGRESS
     recovered = _recovered(db, s, qids) if closed else set()
-    patterns: dict[uuid.UUID, tuple[uuid.UUID, str]] = {}
-    for qid, gid, name in db.execute(select(question_grammar.c.question_id, GrammarPattern.id, GrammarPattern.pattern).join(
+    patterns: dict[uuid.UUID, tuple[uuid.UUID, str, dict[str, str]]] = {}
+    for qid, gid, name, m_id, m_en in db.execute(select(
+            question_grammar.c.question_id, GrammarPattern.id, GrammarPattern.pattern, GrammarPattern.meaning_id, GrammarPattern.meaning_en).join(
             GrammarPattern, GrammarPattern.id == question_grammar.c.grammar_id).where(
             question_grammar.c.question_id.in_(qids)).order_by(GrammarPattern.pattern)):
-        patterns.setdefault(qid, (gid, name))
+        patterns.setdefault(qid, (gid, name, {k: v for k, v in (("id", m_id), ("en", m_en)) if v}))
     out_items = []
     correct_so_far = 0
     for it in items:
@@ -422,6 +433,7 @@ def session_out(db: Session, user: User, s: ExamSession) -> SessionOut:
         a = answers.get(q.id)
         revealed = closed or (s.mode in INSTANT and a is not None)
         correct_opt = next((o.id for o in q.options if o.is_correct), None)
+        note = {o.id: notes.get(q.id, {}).get(o.position) for o in q.options} if revealed else {}
         ans = None
         if a is not None or closed:
             ans = ItemAnswer(selected_option_id=a.selected_option_id if a else None,
@@ -451,6 +463,10 @@ def session_out(db: Session, user: User, s: ExamSession) -> SessionOut:
             recovered=q.id in recovered and not (a is not None and a.is_correct),
             grammar_id=patterns[q.id][0] if revealed and q.id in patterns else None,
             grammar_ja=patterns[q.id][1] if revealed and q.id in patterns else None,
+            grammar_meaning=patterns[q.id][2] if revealed and q.id in patterns else None,
+            why_key=note.get(correct_opt),
+            why_mine=note.get(a.selected_option_id) if a and a.selected_option_id != correct_opt else None,
+            why_points=points.get(q.id, []) if revealed else [],
         ))
     from app.services import mock_exam_service as mock
     timer = mock.timer_out(s)

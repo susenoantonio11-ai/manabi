@@ -44,6 +44,7 @@ import { FuriganaText } from "@/components/questions/japanese-text";
 import { PROGRAM_CRUMB } from "@/lib/course-labels";
 import { api } from "@/lib/api";
 import { KANJI_MASTER_CLASS, MANABI_SENSEI } from "@/lib/brand-assets";
+import { withReturn } from "@/lib/exam-return";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import {
   kanjiFullSchema,
@@ -172,10 +173,13 @@ export function KanjiLearnClass() {
   }, [list, urlModule, charParam, urlLevel, last, drill]);
   // Kanji di luar daftar N5-N1 tidak ada di modul mana pun: buka halaman detailnya, bukan modul lain tanpa penjelasan.
   const { view } = useClassView();
+  const from = params.get("from");
   const outside = !!list && !!charParam && !list.modules.some((x) => x.chars.includes(charParam));
   useEffect(() => {
-    if (outside && charParam) router.replace(`/library/kanji/${encodeURIComponent(charParam)}`);
-  }, [outside, charParam, router]);
+    if (!outside || !charParam) return;
+    const href = `/library/kanji/${encodeURIComponent(charParam)}`;
+    router.replace(from ? withReturn(href, from) : href);
+  }, [outside, charParam, from, router]);
   useEffect(() => {
     if (!moduleNo) return;
     saveLastModule(moduleNo);

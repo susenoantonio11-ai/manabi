@@ -32,6 +32,7 @@ import { ExplainerPanel } from "@/components/class/explainer-player";
 import { ChatDockContext, type ChatDockMode } from "@/components/class/sensei-chat";
 import { nameToKana } from "@/components/intro/name-kana";
 import type { ExplainTarget } from "@/lib/explainers";
+import { returnToResult } from "@/lib/exam-return";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { useExplainers } from "@/lib/use-explainers";
 import "@/components/class/classroom.css";
@@ -50,6 +51,7 @@ export function ClassBackButton({ fallback, onBack }: { fallback: string; /** Tu
       className="mcl-back"
       data-testid="class-back"
       onClick={() => {
+        if (returnToResult(router.replace)) return;
         if (onBack) return onBack();
         const sameOrigin = typeof document !== "undefined" && document.referrer.startsWith(window.location.origin);
         if (window.history.length > 1 && sameOrigin) router.back();

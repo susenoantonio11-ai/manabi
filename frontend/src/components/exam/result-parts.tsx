@@ -2,14 +2,17 @@
 
 /** Bagian yang sama di semua hasil ujian dan kuis (docs/125): nama ruang, jalan pulang, kartu pelajaran, dan soal yang dibuka lagi. */
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { fill } from "@/components/course/jlpt-text";
-import { nextSteps, TYPE_JA } from "@/components/landing/exam-room-data";
+import { TYPE_JA } from "@/components/landing/exam-room-data";
 import { isPreviewId } from "@/lib/exam-preview";
-import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
+import { readSpot, saveSpot, withReturn, type Spot } from "@/lib/exam-return";
+import { useI18n, type AuthLocale, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { localizeTitle } from "@/lib/i18n/server-text";
 import type { PracticeSession, SessionItem } from "@/lib/practice-schemas";
-import { CLASS_HREF, CLASS_JA, JFT_PARTS } from "./exam-format";
+import type { Category } from "@/lib/schemas";
+import { CLASS_JA, JFT_PARTS } from "./exam-format";
 import type { FullView } from "./full-view";
 import { Explanation, QuestionContent } from "./jlpt-question";
 import type { Reading } from "./jlpt-tools";
@@ -56,9 +59,104 @@ export function useNames(s: PracticeSession, T: RoomText) {
   };
 }
 
-/** Halaman pelajaran untuk satu soal: polanya bila tercatat, kalau tidak kelasnya di level atau program yang sama. */
-export const lessonHref = (i: SessionItem, s: PracticeSession) =>
-  i.grammar_id ? `/grammar/learn?point=${i.grammar_id}` : isJft(s) ? nextSteps(i.category, "jft", 0)[0] : s.level ? nextSteps(i.category, "jlpt", s.level)[0] : CLASS_HREF[i.category];
+/** Kelas yang langsung membuka pelajarannya, tidak lewat halaman depan Smart Classroom. */
+export function lessonPage(cat: Category, exam: "jlpt" | "jft", level: number | null) {
+  if (cat === "listening") return "/practice/choukai/learning/class?view=class"; // tanpa paket, kelas membuka percakapan MANABI
+  if (exam === "jft") return `/course/jft/${cat}?view=class`;
+  return `${{ kanji: "/kanji/learn", vocabulary: "/vocabulary/learn", grammar: "/grammar/learn", reading: "/practice/reading/class" }[cat]}?${level ? `level=${level}&` : ""}view=class`;
+}
+/** Pelajaran untuk satu soal: polanya, kanjinya, atau kelasnya di level atau program yang sama. */
+function lessonHref(i: SessionItem, s: PracticeSession) {
+  if (i.grammar_id) return `/grammar/learn?point=${i.grammar_id}&view=class`;
+  const kanji = i.category === "kanji" && `${i.target_text ?? ""}${keyOf(i)?.text_ja ?? ""}`.match(/\p{Script=Han}/u)?.[0];
+  if (kanji && kanji !== "々") return `/kanji/learn?char=${encodeURIComponent(kanji)}&view=class`;
+  return lessonPage(i.category, isJft(s) ? "jft" : "jlpt", s.level ?? null);
+}
+const keyOf = (i: SessionItem) => i.options.find((o) => o.id === i.answer?.correct_option_id);
+/** Pilihan 聴解 yang hanya diucapkan ditulis nomornya saja. */
+const optionText = (o: SessionItem["options"][number]) => (o.text_ja.trim() === `${o.position}` ? `${o.position}` : `${o.position}　${o.text_ja}`);
+
+/** Tautan pelajaran yang membawa alamat hasil dan soalnya, supaya Kembali pulang ke soal yang sama. */
+function LessonLink({ T, s, item, at }: { T: RoomText; s: PracticeSession; item: SessionItem; at: Spot }) {
+  const path = usePathname();
+  return (
+    <Link href={withReturn(lessonHref(item, s), `${path}?${at}=${item.question_id}`)} onClick={() => saveSpot(at, item.question_id)} className="rx-btn" data-testid="open-lesson">
+      {T.openLesson}
+    </Link>
+  );
+}
+
+/** Dua kalimat pertama penjelasan yang tersimpan. */
+const brief = (text: string) => (text.match(/[^.。!?！？\n]+[.。!?！？\n]*/g) ?? [text]).slice(0, 2).join("").trim();
+/** Alasan singkat dari data soal: pola yang diuji, lalu catatan yang sudah tertulis. Tidak pernah dikarang. */
+function reasonsOf(i: SessionItem, locale: AuthLocale, T: RoomText) {
+  const meaning = locale === "ja" ? null : (i.grammar_meaning?.[locale] ?? i.grammar_meaning?.id);
+  const pattern = i.grammar_ja && [fill(T.usesPattern, { x: i.grammar_ja }), meaning].filter(Boolean).join(": ");
+  const text = i.explanation?.trim();
+  const written = [i.why_key ?? (text && brief(text)), i.why_mine, ...(i.why_points ?? [])].filter((x): x is string => !!x);
+  return { list: [pattern, ...written.slice(0, 3)].filter((x): x is string => !!x), more: written.slice(3), text: text && text !== written[0] ? text : null, written: written.length > 0 };
+}
+
+/** Pilihan pertama untuk setiap jawaban salah: jawaban yang benar dan alasannya, langsung terbaca. */
+export function ShortWhy({ T, item }: { T: RoomText; item: SessionItem }) {
+  const { t, locale } = useI18n();
+  const key = keyOf(item);
+  const { list, written } = reasonsOf(item, locale, T);
+  return (
+    <div className="rx-why" data-testid="short-why">
+      {key && (
+        <p>
+          {T.key}: <b lang="ja">{optionText(key)}</b>
+        </p>
+      )}
+      {list.length > 0 && (
+        <ul>
+          {list.map((x) => (
+            <li key={x}>{x}</li>
+          ))}
+        </ul>
+      )}
+      {!written && <p>{T.noWhy}</p>}
+      {item.answer_origin === "ai_suggested" && <p>{t("ses.kunci_masih_saran_ai_belum")}</p>}
+    </div>
+  );
+}
+
+/** Alasan singkat di kartu hasil, lalu dua pilihan yang lebih dalam: penjelasan panjang di soalnya, dan pelajarannya. */
+export function WhyCard({ T, s, item, no, onDeeper }: { T: RoomText; s: PracticeSession; item: SessionItem; no: string; onDeeper: () => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (readSpot("why") === item.question_id) box.current?.scrollIntoView({ block: "center" });
+  }, [item.question_id]);
+  const mine = item.options.find((o) => o.id === item.answer?.selected_option_id);
+  return (
+    <div ref={box} className="rx-whycard" data-testid="why-card">
+      <h3>{fill(T.whyNo, { n: no })}</h3>
+      <p lang="ja">{item.stem_ja}</p>
+      <p>{mine ? fill(T.picked, { x: mine.text_ja }) : T.skipped}</p>
+      <ShortWhy T={T} item={item} />
+      <p className="rx-actions">
+        <button type="button" className="rx-btn" onClick={onDeeper} data-testid="deeper">
+          {T.deeper}
+        </button>
+        <LessonLink T={T} s={s} item={item} at="why" />
+      </p>
+    </div>
+  );
+}
+
+/** Kartu satu pelajaran: nomor yang salah, dan alasan singkat untuk nomor yang dipilih. */
+export function LessonWhy({ T, s, wrong, tagOf, onDeeper }: { T: RoomText; s: PracticeSession; wrong: SessionItem[]; tagOf: (x: SessionItem) => string; onDeeper: (id: string) => void }) {
+  const [id, pick] = useState(() => readSpot("why"));
+  const item = wrong.find((x) => x.question_id === id) ?? wrong.find((x) => !x.recovered) ?? wrong[0];
+  return (
+    <>
+      {wrong.length > 1 && <Numbers rows={wrong.map((x) => ({ id: x.question_id, tag: tagOf(x), green: x.recovered }))} current={item.question_id} label={T.whyNo} onOpen={pick} />}
+      <WhyCard key={item.question_id} T={T} s={s} item={item} no={tagOf(item)} onDeeper={() => onDeeper(item.question_id)} />
+    </>
+  );
+}
+
 const lessonName = (i: SessionItem) => i.grammar_ja ?? [CLASS_JA[i.category], i.question_type && TYPE_JA[i.question_type]].filter(Boolean).join("　");
 
 /** Jawaban salah dikelompokkan menurut pelajarannya, yang terbanyak dulu. */
@@ -68,10 +166,10 @@ export function lessonsOf(items: SessionItem[]): [name: string, wrong: SessionIt
   return [...groups.entries()].sort((a, b) => b[1].length - a[1].length);
 }
 
-/** Kenapa salah, pelajarannya, lalu dicoba lagi. */
+/** Kenapa salah secara singkat, penjelasan panjang dan pelajarannya, lalu dicoba lagi. */
 export function WayHome({ T, s, item, no, children }: { T: RoomText; s: PracticeSession; item: SessionItem; no: number | string; children: ReactNode }) {
-  const { t } = useI18n();
-  const key = item.options.find((o) => o.id === item.answer?.correct_option_id)?.text_ja ?? "";
+  const { t, locale } = useI18n();
+  const { text, more } = reasonsOf(item, locale, T);
   return (
     <section className="rx-way" data-testid="way-home">
       <h3 className="jh-serif">{fill(T.way, { n: no })}</h3>
@@ -80,13 +178,25 @@ export function WayHome({ T, s, item, no, children }: { T: RoomText; s: Practice
           <i aria-hidden>{no}</i>
           <div>
             <b>{T.why}</b>
-            <p>{item.explanation?.trim() || fill(T.noWhy, { x: key })}</p>
-            {item.answer_origin === "ai_suggested" && <p>{t("ses.kunci_masih_saran_ai_belum")}</p>}
-            {item.translation_id && <p>{item.translation_id}</p>}
-            {item.transcript_ja && (
-              <details>
-                <summary>{t("ses.skrip_audio")}</summary>
-                <p lang="ja">{item.transcript_ja}</p>
+            <ShortWhy T={T} item={item} />
+            {(text || more.length > 0 || item.translation_id || item.transcript_ja) && (
+              <details data-testid="long-why">
+                <summary>{T.deeper}</summary>
+                {text && <p>{text}</p>}
+                {more.length > 0 && (
+                  <ul>
+                    {more.map((x) => (
+                      <li key={x}>{x}</li>
+                    ))}
+                  </ul>
+                )}
+                {item.translation_id && <p>{item.translation_id}</p>}
+                {item.transcript_ja && (
+                  <>
+                    <b>{t("ses.skrip_audio")}</b>
+                    <p lang="ja">{item.transcript_ja}</p>
+                  </>
+                )}
               </details>
             )}
           </div>
@@ -99,9 +209,7 @@ export function WayHome({ T, s, item, no, children }: { T: RoomText; s: Practice
             <b>{T.lesson}</b>
             <p lang="ja">{lessonName(item)}</p>
           </div>
-          <Link href={lessonHref(item, s)} target="_blank" className="rx-btn">
-            {T.openLesson}
-          </Link>
+          <LessonLink T={T} s={s} item={item} at="q" />
         </li>
         <li>
           <i lang="ja" className="is-again" aria-hidden>
@@ -117,12 +225,16 @@ export function WayHome({ T, s, item, no, children }: { T: RoomText; s: Practice
   );
 }
 
-/** Soal yang dibuka dari lembar jawaban. Layar bergulir ke soalnya saat pertama dibuka. */
+/** Soal yang dibuka dari lembar jawaban, tercatat di alamat halaman. Layar bergulir ke soalnya saat dibuka dan saat pulang dari pelajaran. */
 export function useOpened(items: SessionItem[]) {
-  const [id, open] = useState<string | null>(null);
+  const [id, setId] = useState(() => readSpot("q"));
   const card = useRef<HTMLDivElement>(null);
+  const open = (next: string | null) => {
+    setId(next);
+    saveSpot("q", next);
+  };
   useEffect(() => {
-    if (id) card.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+    if (id && readSpot("q") === id) card.current?.scrollIntoView({ block: "start", behavior: "smooth" });
   }, [id]);
   const index = items.findIndex((x) => x.question_id === id);
   return { card, open, index, item: items[index] as SessionItem | undefined };
@@ -162,11 +274,11 @@ export function OpenedQuestion({ T, s, items, opened, view, reading, onReading, 
 }
 
 /** Tombol nomor soal, kuning = salah, hijau = sudah benar setelah diulang. */
-export function Numbers({ T, rows, onOpen }: { T: RoomText; rows: { id: string; tag: string; green: boolean }[]; onOpen: (id: string) => void }) {
+export function Numbers({ rows, current, label, onOpen }: { rows: { id: string; tag: string; green: boolean }[]; /** Nomor yang alasannya sedang tampil. */ current?: string; /** Nama tombol, {n} = nomornya. */ label: string; onOpen: (id: string) => void }) {
   return (
     <p className="rx-nums">
       {rows.map((x) => (
-        <button key={x.id} type="button" className={x.green ? "is-green" : undefined} onClick={() => onOpen(x.id)} aria-label={`${T.openQ} ${x.tag}`}>
+        <button key={x.id} type="button" className={x.green ? "is-green" : undefined} aria-pressed={current ? current === x.id : undefined} onClick={() => onOpen(x.id)} aria-label={fill(label, { n: x.tag })}>
           {x.tag}
         </button>
       ))}

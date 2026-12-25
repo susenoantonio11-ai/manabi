@@ -14,6 +14,7 @@ import { AudioPlayer, MediaImage } from "@/components/media/audio-player";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { sessionApi } from "@/lib/exam-preview";
+import { readSpot, saveSpot } from "@/lib/exam-return";
 import { tNow, useI18n } from "@/lib/i18n/auth-i18n";
 import { formatClock, sessionSchema, type PracticeSession, type SessionItem } from "@/lib/practice-schemas";
 
@@ -46,8 +47,9 @@ export function SessionPlayer() {
         }
         apply(r);
         // Lanjutkan dari soal pertama yang belum dijawab
-        const first = (isJft(r) ? jftOrder(r.items) : r.items).findIndex((x) => !x.answer?.selected_option_id);
-        setIdx(first >= 0 && r.status === "in_progress" ? first : 0);
+        const list = isJft(r) ? jftOrder(r.items) : r.items;
+        const spot = list.findIndex((x) => x.question_id === readSpot("q")); // pulang dari pelajaran ke soal yang tadi
+        setIdx(r.status === "in_progress" ? Math.max(0, spot >= 0 ? spot : list.findIndex((x) => !x.answer?.selected_option_id)) : 0);
       })
       .catch((e) =>
         setError(e instanceof Error ? e.message : tNow("ses.gagal_memuat_sesi")),
@@ -67,6 +69,7 @@ export function SessionPlayer() {
         }),
       );
       setConfirm(false);
+      saveSpot("q", null);
       setIdx(0);
       window.scrollTo({ top: 0 });
     } catch (e) {
