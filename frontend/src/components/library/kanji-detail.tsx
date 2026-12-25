@@ -2,7 +2,7 @@
 
 import { SourceLink } from "@/components/sources/source-link";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import {
@@ -33,6 +33,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api } from "@/lib/api";
 import { cardSchema } from "@/lib/card-schemas";
 import { kanjiDetailSchema, type KanjiDetail, type KanjiNote } from "@/lib/library-schemas";
+import { returnToResult } from "@/lib/exam-return";
 import { cn } from "@/lib/utils";
 import { OriginTag, QuestionLinks } from "./library-bits";
 import { tNow, useI18n } from "@/lib/i18n/auth-i18n";
@@ -561,9 +562,10 @@ export function KanjiDetailView() {
 
 function BackLink() {
   const { t: tx } = useI18n();
+  const router = useRouter();
   return (
     <Button variant="ghost" size="sm" asChild>
-      <Link href="/kanji">
+      <Link href="/kanji" onClick={(e) => returnToResult(router.replace) && e.preventDefault()}>
         <ArrowLeft /> {tx("kd.kembali_ke_kanji_library")}
       </Link>
     </Button>

@@ -184,6 +184,11 @@ class SessionItem(BaseModel):
     # Pola grammar soal ini, untuk mengelompokkan jawaban salah per pelajaran (docs/125). Hanya setelah jawaban dibuka
     grammar_id: uuid.UUID | None = None
     grammar_ja: str | None = None
+    grammar_meaning: dict[str, str] | None = None  # arti pola per bahasa (id, en), dari Grammar Library
+    # Alasan singkat dari penjelasan yang tersimpan (docs/125), hanya setelah jawaban dibuka. Kosong = belum ditulis
+    why_key: str | None = None      # catatan pilihan yang benar
+    why_mine: str | None = None     # catatan pilihan siswa yang salah
+    why_points: list[str] = []      # poin kunci soal
 
 
 class SessionBrief(BaseModel):

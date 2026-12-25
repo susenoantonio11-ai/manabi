@@ -9,7 +9,8 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ArrowRight, Check, Loader2 } from "lucide-react";
 import { fill } from "@/components/course/jlpt-text";
-import { nextSteps, TYPE_JA } from "@/components/landing/exam-room-data";
+import { TYPE_JA } from "@/components/landing/exam-room-data";
+import { withReturn } from "@/lib/exam-return";
 import { isFinished, sessionHref } from "@/lib/exam-room";
 import type { PracticeSession, SessionItem } from "@/lib/practice-schemas";
 import type { Category } from "@/lib/schemas";
@@ -17,6 +18,7 @@ import type { ExamCenterText } from "./exam-center-text";
 import { CLASS_JA, CLASS_MASTER, countOf, LEVELS_ASC, PAPERS, SAMPLE_LEVEL, SAMPLE_MISSES, type Paper } from "./exam-format";
 import { Section } from "./exam-studio";
 import { GOUKAKU_DOTS } from "./goukaku";
+import { lessonPage } from "./result-parts";
 import { useExamSession, useStartExam, type RoomData } from "./use-exam";
 
 type Miss = {
@@ -111,7 +113,7 @@ function realRow(T: ExamCenterText, i: SessionItem, level: number, mondai: numbe
       correct: i.options[answer].text_ja,
       why: i.explanation,
       lesson: fill(T.lessonFor, { x: T.cls[i.category], l: `N${level}` }),
-      href: nextSteps(i.category, "jlpt", level)[0],
+      href: lessonPage(i.category, "jlpt", level),
       back: i.recovered,
     },
   };
@@ -153,7 +155,7 @@ export function ExamSheet({ T, data, signedIn }: { T: ExamCenterText; data: Room
         correct: m.keyText,
         why: T.misses[i][0],
         lesson: T.misses[i][1],
-        href: nextSteps(m.cat, "jlpt", SAMPLE_LEVEL)[0],
+        href: lessonPage(m.cat, "jlpt", SAMPLE_LEVEL),
         back: !!m.back || solved.includes(`sample-${i}`),
       })),
     );
@@ -333,7 +335,7 @@ function Path({ T, miss, busy, resultHref, onRetry, onSolved }: { T: ExamCenterT
             <br />
             {miss.lesson}
           </p>
-          <Link href={miss.href} className="ec-btn is-dark" data-testid="path-lesson">
+          <Link href={withReturn(miss.href, "/exam")} className="ec-btn is-dark" data-testid="path-lesson">
             {T.openLesson} <ArrowRight aria-hidden />
           </Link>
         </li>

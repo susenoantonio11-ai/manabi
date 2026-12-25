@@ -122,11 +122,24 @@
 .rx-lessons { padding: 22px 24px 8px; border: 2px solid #111; border-radius: 8px; }
 .rx-lessons h2 { padding-bottom: 14px; font-size: 24px; }
 .rx-lessons > p { padding-bottom: 14px; }
-.rx-lessons li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; align-items: center; padding: 16px 0; border-top: 1px solid var(--line); }
-.rx-lessons li b[lang] { font-size: 18px; }
+.rx-lessons > ul > li { padding: 16px 0; border-top: 1px solid var(--line); }
+.rx-lessons > ul > li > b { font-size: 18px; }
 .rx-nums { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px !important; }
 .rx-nums button { min-width: 40px; height: 36px; padding: 0 8px; border-radius: 6px; background: var(--yellow); font-size: 15px; font-weight: 700; }
 .rx-nums button.is-green { background: #a9d6bf; }
+.rx-nums button[aria-pressed="true"] { outline: 2px solid #111; outline-offset: -2px; }
+
+/* Alasan singkat jawaban yang salah, langsung terbaca di halaman hasil */
+.rx-why > p b { font-size: 1.1em; }
+.rx .rx-why ul, .rx .rx-way details ul { margin: 4px 0; padding-left: 1.2em; list-style: disc; }
+.rx .rx-why li, .rx .rx-way details li { display: list-item; list-style: disc; padding: 2px 0; border: 0; }
+.rx .rx-why li::after, .rx .rx-way details li::after { content: none; }
+.rx-whycard { width: 100%; scroll-margin-block: 6rem; }
+.rx-whycard h3 { font-size: 18px; font-weight: 700; }
+.rx-whycard > p[lang] { font: 700 17px/1.7 var(--font-serif-jp), serif; }
+.rx-whycard .rx-why { margin-top: 8px; padding: 10px 14px; border-left: 4px solid var(--yellow); background: #fffaf0; }
+.rx-lessons li.is-green .rx-why { border-color: var(--green); }
+.rx-way summary { width: fit-content; min-height: 44px; padding-block: 8px; font-weight: 700; text-decoration: underline; cursor: pointer; }
 .rx-opened { margin-top: 28px; scroll-margin-top: 5.5rem; }
 
 .rx-grid.is-quiz { margin-bottom: 8px; }
@@ -156,7 +169,8 @@
 .rx-cards > section { display: flex; flex-direction: column; align-items: flex-start; padding: 18px 22px 20px; border: 2px solid #111; border-radius: 8px; background: #fff; }
 .rx-cards h2 { margin-bottom: 6px; font-size: 22px; line-height: 1.4; }
 .rx-cards h2[lang] { font-family: var(--font-serif-jp), serif; font-weight: 700; }
-.rx-cards .rx-btn { margin-top: auto; }
+.rx-cards .rx-whycard { display: flex; flex: 1; flex-direction: column; }
+.rx-cards .rx-whycard .rx-actions { margin-top: auto; padding-top: 16px; }
 .rx-cards .rx-nums { margin-block: 10px 16px !important; }
 .rx-cards dl { width: 100%; margin: 0 0 8px; }
 .rx-cards dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--line); }
@@ -313,8 +327,6 @@
   .rx-actions { display: grid; }
   .rx-actions .rx-btn { width: 100%; min-height: 50px; white-space: normal; }
   .rx-lessons { padding: 16px 16px 4px; }
-  .rx-grid.is-quiz .rx-lessons li { grid-template-columns: minmax(0, 1fr); }
-  .rx-grid.is-quiz .rx-lessons li > .rx-btn { width: 100%; margin-top: 8px; }
   .rx-cards { grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 18px; }
   .rx-cards > section { padding: 16px; }
   .rx-cards .rx-btn { width: 100%; }
