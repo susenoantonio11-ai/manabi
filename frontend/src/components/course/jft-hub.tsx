@@ -16,6 +16,7 @@ import { COURSE_LABEL_JFT } from "@/lib/course-labels";
 import { examSetupHref, sessionHref, sessionScore, sessionType } from "@/lib/exam-room";
 import { INTL_LOCALE, useI18n } from "@/lib/i18n/auth-i18n";
 import { classLessons, jftClass, type JftCategory } from "@/lib/jft-curriculum";
+import { grammarExamHref } from "@/lib/practice-links";
 import type { PracticeSession, SessionBrief } from "@/lib/practice-schemas";
 import { ExamRoom } from "@/components/landing/exam-room";
 import { useJftProgress, type JftProgress } from "./jft-progress";
@@ -275,7 +276,7 @@ function Day({ T }: { T: JftText }) {
 
 const PARTS: { key: JftPart; kanji: string; mark: string; cats: string[]; mods: JftCategory[]; learn: string; drill: string }[] = [
   { key: "words", kanji: "字", mark: "覚", cats: ["vocabulary", "kanji"], mods: ["vocabulary", "kanji"], learn: lessonHref("vocabulary"), drill: lessonHref("kanji") },
-  { key: "talk", kanji: "話", mark: "学", cats: ["grammar"], mods: ["grammar"], learn: lessonHref("grammar"), drill: "/grammar/practice?level=jft" },
+  { key: "talk", kanji: "話", mark: "学", cats: ["grammar"], mods: ["grammar"], learn: lessonHref("grammar"), drill: grammarExamHref("jft") },
   { key: "listening", kanji: "聴", mark: "聞", cats: ["listening"], mods: ["choukai"], learn: "/practice/choukai/learning", drill: "/practice/choukai/practice?level=jft" },
   { key: "reading", kanji: "読", mark: "読", cats: ["reading"], mods: ["reading"], learn: lessonHref("reading"), drill: "/practice/reading/class?level=jft" },
 ];

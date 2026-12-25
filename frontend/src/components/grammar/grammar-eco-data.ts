@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Data ekosistem Grammar (文法), dipakai Grammar Hub, Grammar Learning, dan Grammar Practice. Semua data nyata:
+ * Data ekosistem Grammar (文法), dipakai halaman Grammar Master Class dan kelasnya. Semua data nyata:
  * - Pola: Grammar Library (GET /grammar?level=N, GET /grammar/facets, GET /grammar/{id}), status belajar per learner
  *   (PUT /grammar/{id}/state).
  * - Latihan: katalog Learning Materials kategori "grammar" + sesi Learning Materials (sama seperti Dokkai).
@@ -126,6 +126,12 @@ export function useGrammarDetail(id: string | null) {
 /** "Sudah dipahami" = status familiar atau mastered di Grammar Library. */
 export function isUnderstood(g: Pick<GrammarItem, "state">) {
   return g.state.status === "familiar" || g.state.status === "mastered";
+}
+
+/** "Perlu diulang" = pernah dibuka tetapi belum dipahami, dan belum dipelajari lagi hari ini. */
+export function isDue(g: Pick<GrammarItem, "state">) {
+  const { status, last_studied_at: at } = g.state;
+  return status === "learning" && (!at || new Date(at).toDateString() !== new Date().toDateString());
 }
 
 /**

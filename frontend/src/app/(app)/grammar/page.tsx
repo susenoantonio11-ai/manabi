@@ -1,14 +1,9 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
-import { GrammarHub } from "@/components/grammar/grammar-hub";
-import { Skeleton } from "@/components/ui/skeleton";
+import { GrammarMasterClass } from "@/components/grammar/grammar-master-class";
+import { GRAMMAR_MASTER_CLASS } from "@/lib/brand-assets";
 
-export const metadata: Metadata = { title: "Grammar" };
+export const metadata: Metadata = { title: `${GRAMMAR_MASTER_CLASS} · 文法マスタークラス` };
 
 export default function Page() {
-  return (
-    <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-      <GrammarHub />
-    </Suspense>
-  );
+  return <GrammarMasterClass />;
 }

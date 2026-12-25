@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Soal JLPT dan JFT di tab Latihan Kanji Master Class (docs/112), pengganti halaman Kanji Practice (/kanji/practice, dihapus).
- * Mesin sesinya sama dengan Grammar Practice (use-material-session.ts): soal nyata dari Learning Materials kategori kanji,
- * dilanjutkan otomatis, kunci dan pembahasan baru tampil setelah menjawab. Belum ada materi = status kosong yang jujur.
+ * Soal JLPT dan JFT di tab Latihan Kanji Master Class (docs/112) dan Grammar Master Class (docs/113), pengganti halaman
+ * Kanji Practice dan Grammar Practice. Soal nyata dari Learning Materials (use-material-session.ts), dilanjutkan otomatis,
+ * kunci dan pembahasan baru tampil setelah menjawab. Belum ada materi = status kosong yang jujur.
  */
 import Link from "next/link";
 import { useEffect } from "react";
@@ -17,7 +17,13 @@ import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 
 const k = (key: string) => key as I18nKey;
 
-export function KanjiExamDrill({
+const ECO = {
+  kanji: { ns: "kanjiEco", jft: "/course/jft/kanji" },
+  grammar: { ns: "grammarEco", jft: "/course/jft/grammar" },
+} as const;
+
+export function MaterialExamDrill({
+  category,
   levelParam,
   defaultLevel,
   materialId,
@@ -26,8 +32,9 @@ export function KanjiExamDrill({
   onItem,
   manage,
 }: {
+  category: keyof typeof ECO;
   levelParam: string | null;
-  /** Level modul yang sedang dipelajari, dipakai sebelum siswa memilih level. */
+  /** Level pelajaran yang sedang dipelajari, dipakai sebelum siswa memilih level. */
   defaultLevel: number;
   materialId: string | null;
   /** Nomor soal dari alamat (?q=). Kosong = soal pertama yang belum dijawab. */
@@ -37,7 +44,8 @@ export function KanjiExamDrill({
   manage: boolean;
 }) {
   const { t } = useI18n();
-  const { isJft, level, materials, session, loading, error, busy, answer, answerError, restart } = useMaterialSession({ category: "kanji", levelParam, savedLevel: defaultLevel, materialId });
+  const { ns, jft } = ECO[category];
+  const { isJft, level, materials, session, loading, error, busy, answer, answerError, restart } = useMaterialSession({ category, levelParam, savedLevel: defaultLevel, materialId });
   const items = session?.items ?? [];
   const total = items.length;
   const pos = Math.max(1, Math.min(position ?? firstOpen(session), total || 1));
@@ -52,7 +60,7 @@ export function KanjiExamDrill({
 
   const go = (n: number) => onParams({ q: String(n) });
   return (
-    <div className="kj-exam" data-testid="kanji-exam">
+    <div className="kj-exam" data-testid={`${category}-exam`}>
       <div className="kj-exam__bar">
         <div className="dk-roadmap-levels" role="group" aria-label={t(k("dokkai.pickLevel"))}>
           {[...DOKKAI_LEVELS.map(String), "jft"].map((l) => {
@@ -64,7 +72,7 @@ export function KanjiExamDrill({
                 aria-pressed={on}
                 className={`dk-level is-sm${on ? " is-on" : ""}`}
                 onClick={() => onParams({ level: l, material: null, q: null })}
-                data-testid={`kanji-exam-level-${l}`}
+                data-testid={`${category}-exam-level-${l}`}
               >
                 {l === "jft" ? "JFT" : `N${l}`}
               </button>
@@ -74,8 +82,8 @@ export function KanjiExamDrill({
         {materials.length > 1 && (
           <label className="kj-exam__material">
             <span>{t(k("kanjiEco.examMaterial"))}</span>
-            <select value={materialId ?? ""} onChange={(e) => onParams({ material: e.target.value || null, q: null })} data-testid="kanji-exam-material">
-              <option value="">{t(k("kanjiEco.allMaterials"))}</option>
+            <select value={materialId ?? ""} onChange={(e) => onParams({ material: e.target.value || null, q: null })} data-testid={`${category}-exam-material`}>
+              <option value="">{t(k(`${ns}.allMaterials`))}</option>
               {materials.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.title} ({t("reading.questions", { n: m.readingCount })})
@@ -92,13 +100,13 @@ export function KanjiExamDrill({
           <div className="dk-skeleton h-48" />
         </div>
       ) : !item ? (
-        <div className="kj-exam__empty" role="status" data-testid="kanji-exam-empty">
-          <b>{error === "failed" ? t("reading.errorTitle") : t(k("kanjiEco.examEmptyTitle"), { level: label })}</b>
-          <p>{error === "failed" ? t("reading.errorBody") : t(k(isJft ? "kanjiEco.jftEmpty" : "kanjiEco.emptyLevel"), { level: label })}</p>
+        <div className="kj-exam__empty" role="status" data-testid={`${category}-exam-empty`}>
+          <b>{error === "failed" ? t("reading.errorTitle") : t(k(`${ns}.examEmptyTitle`), { level: label })}</b>
+          <p>{error === "failed" ? t("reading.errorBody") : t(k(`${ns}.${isJft ? "jftEmpty" : "emptyLevel"}`), { level: label })}</p>
           <div className="mcl-actions">
             {isJft && (
-              <Link href="/course/jft/kanji" className="mcl-outline-btn">
-                <BookOpenText className="size-4" aria-hidden /> {t(k("kanjiEco.openJft"))}
+              <Link href={jft} className="mcl-outline-btn">
+                <BookOpenText className="size-4" aria-hidden /> {t(k(`${ns}.openJft`))}
               </Link>
             )}
             {manage && (
@@ -111,13 +119,13 @@ export function KanjiExamDrill({
       ) : (
         <>
           <div className="dk-practice__head">
-            <span data-testid="kanji-exam-progress">{t(k("kanjiEco.examProgress"), { a: answered, n: total, c: correct })}</span>
+            <span data-testid={`${category}-exam-progress`}>{t(k("kanjiEco.examProgress"), { a: answered, n: total, c: correct })}</span>
             <div className="dk-qnav">
               <button type="button" className="dk-icon-btn" disabled={pos <= 1} onClick={() => go(pos - 1)} aria-label={t(k("dokkai.prev"))}>
                 <ChevronLeft className="size-4" aria-hidden />
               </button>
               <span>{t(k("dokkai.questionOf"), { n: pos, total })}</span>
-              <button type="button" className="dk-icon-btn" disabled={pos >= total} onClick={() => go(pos + 1)} aria-label={t(k("dokkai.next"))} data-testid="kanji-exam-next">
+              <button type="button" className="dk-icon-btn" disabled={pos >= total} onClick={() => go(pos + 1)} aria-label={t(k("dokkai.next"))} data-testid={`${category}-exam-next`}>
                 <ChevronRight className="size-4" aria-hidden />
               </button>
             </div>
@@ -148,14 +156,14 @@ export function KanjiExamDrill({
           )}
           {/* Furigana membuka cara baca, jadi pembaca baru ditawarkan setelah menjawab */}
           {done && (
-            <details className="kj-exam__reader" data-testid="kanji-exam-reader">
+            <details className="kj-exam__reader" data-testid={`${category}-exam-reader`}>
               <summary>{t(k("kanjiEco.examReader"))}</summary>
               <SlideReader text={item.passage_ja?.trim() ? `${item.passage_ja}\n${item.stem_ja}` : item.stem_ja} questionId={item.question_id} />
             </details>
           )}
           <div className="mcl-actions">
             {done && pos < total && (
-              <button type="button" className="dk-btn" onClick={() => go(pos + 1)} data-testid="kanji-exam-continue">
+              <button type="button" className="dk-btn" onClick={() => go(pos + 1)} data-testid={`${category}-exam-continue`}>
                 {t(k("dokkai.nextQuestion"))} <ChevronRight className="size-4" aria-hidden />
               </button>
             )}
@@ -167,12 +175,12 @@ export function KanjiExamDrill({
                   restart();
                   onParams({ q: null });
                 }}
-                data-testid="kanji-exam-restart"
+                data-testid={`${category}-exam-restart`}
               >
                 <RotateCcw className="size-4" aria-hidden /> {t(k("dokkai.restart"))}
               </button>
             )}
-            <Link href={examSetupHref("class", { level, category: "kanji" })} className="mcl-outline-btn">
+            <Link href={examSetupHref("class", { level, category })} className="mcl-outline-btn">
               {t(k("dokkai.examMode"))}
             </Link>
           </div>

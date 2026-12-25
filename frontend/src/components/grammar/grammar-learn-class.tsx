@@ -1,15 +1,16 @@
 "use client";
 
 /**
- * Kelas Grammar Learning (/grammar/learn?level=N&point=ID&tab=…). Mockup 02_Grammar_Learning_Class diseragamkan
+ * Kelas Grammar Master Class (/grammar/learn?level=N&point=ID&tab=…&drill=…&room=board|practice, docs/113). Mockup 02_Grammar_Learning_Class diseragamkan
  * dengan ClassShell standar (sama seperti Dokkai): Back, breadcrumb, progres, Roadmap Kelas hide/unhide (scroll di
  * dalam kartu, modul bisa dibuka/tutup), tab Class/Slide/Materi/Latihan, alat Peserta/Chat/Materi/Tugas, Tambah Materi
  * hanya admin, Favorit lewat CollectZone, Chat マナビ先生 hanya saat ikon Chat diklik.
  * Tab "Pembahasan" di mockup tidak dibuat terpisah: pembahasan muncul setelah menjawab di tab Latihan (format kelas tetap).
  *
  * Data nyata: pola Grammar Library per level (modul = kategori pola), detail pola (arti, rumus, penjelasan, nuansa,
- * contoh, pola mirip, kesalahan umum, tips), status belajar learner (PUT /grammar/{id}/state), latihan = soal Question
- * Bank yang terhubung ke pola (POST /practice/sessions filters.grammar_id).
+ * contoh, pola mirip, kesalahan umum, tips), status belajar learner (PUT /grammar/{id}/state), latihan = Soal JLPT
+ * dan JFT (Learning Materials), Kuis bentuk, Drill pola (soal Question Bank yang terhubung ke pola, POST
+ * /practice/sessions filters.grammar_id), dan Flashcard.
  */
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -34,13 +35,14 @@ import {
 import { useClassHistory, useClassView, type ClassDashboardData } from "@/components/class/class-dashboard";
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
 import type { VirtualLesson } from "@/components/class/ai-virtual-room";
+import { MaterialExamDrill } from "@/components/class/material-exam-drill";
 import { SenseiChat } from "@/components/class/sensei-chat";
 import { SlideReader } from "@/components/class/slide-reader";
 import { useAuth } from "@/components/auth/auth-provider";
 import { FuriganaText } from "@/components/questions/japanese-text";
 import { QuestionBlock } from "@/components/reading/dokkai-class";
 import { ApiError, api } from "@/lib/api";
-import { MANABI_SENSEI } from "@/lib/brand-assets";
+import { GRAMMAR_MASTER_CLASS, MANABI_SENSEI } from "@/lib/brand-assets";
 import { grammarStateSchema, STATUS_LABEL, type GrammarDetail, type GrammarItem, type GrammarStatus } from "@/lib/grammar-schemas";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { addMaterialHref } from "@/lib/material-destinations";
@@ -57,18 +59,27 @@ import {
   useGrammarPoints,
   type GrammarLevel,
 } from "./grammar-eco-data";
+import { FormQuiz, PatternCards } from "./grammar-drills";
+import { GRAMMAR_MASTER_TEXT } from "./grammar-master-text";
+import { GrammarPatternCenter } from "./grammar-pattern-center";
 
 const k = (key: string) => key as I18nKey;
+/** Jenis latihan di tab Latihan (docs/113). */
+const DRILLS = ["exam", "form", "pattern", "flashcard"] as const;
 const LEVELS = [5, 4, 3, 2, 1] as const;
 const STATUSES: GrammarStatus[] = ["new", "learning", "familiar", "mastered"];
 
 export function GrammarLearnClass() {
   const { t, locale } = useI18n();
+  const T = GRAMMAR_MASTER_TEXT[locale];
   const { user } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const tab = params.get("tab") ?? "class";
+  const wantsRoom = params.get("room");
+  const tab = params.get("tab") ?? (wantsRoom === "practice" ? "practice" : "class");
+  /** Soal JLPT dan JFT yang sedang dibuka di tab Latihan, untuk Chat dan video pembahasannya. */
+  const [examItem, setExamItem] = useState<{ id: string; answered: boolean } | null>(null);
 
   const setParam = useCallback(
     (patch: Record<string, string | null>) => {
@@ -194,7 +205,7 @@ export function GrammarLearnClass() {
 
   const pickLevel = (l: number) => {
     saveGrammarLevel(l as GrammarLevel);
-    setParam({ level: String(l), point: null });
+    setParam({ level: String(l), point: null, exam: null });
   };
   const go = (g: GrammarItem | undefined) => g && setParam({ point: g.id });
   const meaning = (g: { meaning_id: string; meaning_en: string | null }) => (locale === "id" ? g.meaning_id : g.meaning_en || g.meaning_id);
@@ -206,7 +217,7 @@ export function GrammarLearnClass() {
     <div data-testid="grammar-roadmap">
       <div className="mcl-foundation">
         <strong>{t(k("grammarEco.programTitle"), { level: lvl })}</strong>
-        <span>{t(k("grammarEco.learnTitle"))}</span>
+        <span>{GRAMMAR_MASTER_CLASS}</span>
         <div className="gr-classprog" data-testid="grammar-class-progress">
           <span>
             {t(k("grammarEco.classProgress"))} <b>{items.length ? Math.round((understood / items.length) * 100) : 0}%</b>
@@ -630,7 +641,40 @@ export function GrammarLearnClass() {
     </div>
   );
 
-  const practiceTab = notReady ?? (d && <PatternDrill key={d.id} g={d} level={level} />);
+  // Pola tanpa soal terhubung langsung menawarkan Kuis bentuk, bukan halaman kosong.
+  const drill = DRILLS.find((x) => x === params.get("drill")) ?? (d && !d.question_count ? "form" : "pattern");
+  const inExam = drill === "exam" && (tab === "practice" || !!wantsRoom);
+  const practiceTab = (
+    <div className="kj-drill" data-testid="grammar-practice">
+      <div className="gd-modes" role="group" aria-label={T.drillModes}>
+        {DRILLS.map((x) => (
+          <button key={x} type="button" aria-pressed={drill === x} onClick={() => setParam({ drill: x, exam: null, q: null, material: null, source: null })} data-testid={`grammar-drill-${x}`}>
+            <b>{T.act[({ exam: "exam", form: "quiz", pattern: "drill", flashcard: "card" } as const)[x]]}</b>
+            <span>{T.drills[x]}</span>
+          </button>
+        ))}
+      </div>
+      {drill === "exam" ? (
+        <MaterialExamDrill
+          category="grammar"
+          // Level soal disimpan di ?exam= supaya pola yang sedang dipelajari tidak ikut pindah level.
+          levelParam={params.get("exam") ?? params.get("level")}
+          defaultLevel={level}
+          materialId={params.get("material")}
+          position={Number(params.get("q")) || null}
+          onParams={({ level: l, ...rest }) => setParam({ ...rest, ...(l ? { exam: l } : {}) })}
+          onItem={setExamItem}
+          manage={user?.role === "admin"}
+        />
+      ) : drill === "form" ? (
+        <FormQuiz />
+      ) : drill === "flashcard" ? (
+        <PatternCards level={level} source={params.get("source")} />
+      ) : (
+        (notReady ?? (d && <PatternDrill key={d.id} g={d} onExam={() => setParam({ drill: "exam" })} />))
+      )}
+    </div>
+  );
 
   const tools: ClassTool[] = [
     {
@@ -661,6 +705,7 @@ export function GrammarLearnClass() {
       content: (
         <SenseiChat
           key={current?.id ?? "none"}
+          questionId={inExam ? examItem?.id : undefined}
           context={d ? `Grammar JLPT ${lvl}: ${d.pattern} (${d.reading}), ${d.meaning_id}. Rumus: ${d.formation}` : `Grammar JLPT ${lvl}`}
           suggestions={[t(k("grammarEco.ask1")), t(k("grammarEco.ask2")), t(k("grammarEco.ask3")), t(k("grammarEco.ask4"))]}
         />
@@ -697,11 +742,8 @@ export function GrammarLearnClass() {
           ...(d.examples.length ? [t(k("virtualClass.objExamples"), { n: d.examples.length, p: d.pattern })] : []),
           ...(d.similar.length ? [t(k("virtualClass.objSimilar"), { p: d.pattern, q: d.similar[0].pattern })] : []),
         ],
-        materials: [
-          { label: `Grammar Practice ${lvl}`, href: `/grammar/practice?level=${level}` },
-        ],
-        practice: <PatternDrill g={d} level={level} />,
-        quizHref: `/grammar/practice?level=${level}`,
+        materials: [],
+        practice: practiceTab,
         counts: {
           done: understood,
           learning: items.filter((x) => x.state.status === "learning").length,
@@ -745,21 +787,24 @@ export function GrammarLearnClass() {
     average,
     planKinds: ["grammar"],
     enterParams: current ? { level: String(level), point: current.id } : undefined,
+    extra: () => <GrammarPatternCenter level={level} onLevel={pickLevel} />,
   };
 
   return (
     <ClassShell
       dashboard={dashboard}
-      explain={d ? { keys: [`grammar:${d.id}`] } : null}
+      // Pembahasan soal hanya ikut dicari setelah soalnya dijawab (docs/60), kalau belum ada tetap pembahasan polanya.
+      explain={d ? { keys: [...(inExam && examItem?.answered ? [`question:${examItem.id}`] : []), `grammar:${d.id}`] } : null}
+      room={virtualLesson && wantsRoom ? (wantsRoom === "practice" ? "practice" : "board") : null}
+      onRoomClose={() => setParam({ room: null })}
       backFallback="/grammar"
       crumbs={[
         { label: "Course", href: "/course" },
-        { label: "Grammar (文法)", href: "/grammar" },
-        { label: "Grammar Learning" },
+        { label: GRAMMAR_MASTER_CLASS, href: "/grammar" },
         { label: lvl },
       ]}
       eyebrow={`MANABI GRAMMAR · ${lvl}`}
-      title={`${t(k("grammarEco.learnClassTitle"))} – JLPT ${lvl}`}
+      title={`${GRAMMAR_MASTER_CLASS} – JLPT ${lvl}`}
       titleJa="文法"
       subtitle={
         <>
@@ -778,7 +823,7 @@ export function GrammarLearnClass() {
       roadmap={roadmap}
       tabs={tabs}
       tab={tabs.some((x) => x.id === tab) ? tab : "class"}
-      onTab={(id) => setParam({ tab: id })}
+      onTab={(id) => setParam({ tab: id, room: null })}
       tools={tools}
       canAddMaterial={user?.role === "admin"}
       addMaterialHref={addMaterialHref({ program: "jlpt", course: "grammar", cls: `n${level}` })}
@@ -789,7 +834,7 @@ export function GrammarLearnClass() {
 }
 
 /** Latihan satu pola: soal Question Bank yang terhubung ke pola ini (mesin sesi latihan yang sudah ada). */
-function PatternDrill({ g, level }: { g: GrammarDetail; level: number }) {
+function PatternDrill({ g, onExam }: { g: GrammarDetail; onExam: () => void }) {
   const { t } = useI18n();
   const [session, setSession] = useState<PracticeSession | null>(null);
   const [state, setState] = useState<"idle" | "busy" | "empty" | "failed">("idle");
@@ -828,9 +873,9 @@ function PatternDrill({ g, level }: { g: GrammarDetail; level: number }) {
   }
 
   const goPractice = (
-    <Link href={`/grammar/practice?level=${level}`} className="mcl-outline-btn">
+    <button type="button" className="mcl-outline-btn" onClick={onExam}>
       {t(k("grammarEco.goPractice"))} <ChevronRight className="size-4" aria-hidden />
-    </Link>
+    </button>
   );
 
   if (!session)

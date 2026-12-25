@@ -34,6 +34,7 @@ import {
 import { useClassHistory, useClassView, type ClassDashboardData } from "@/components/class/class-dashboard";
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
 import type { VirtualLesson } from "@/components/class/ai-virtual-room";
+import { MaterialExamDrill } from "@/components/class/material-exam-drill";
 import { SenseiChat } from "@/components/class/sensei-chat";
 import { SlideReader } from "@/components/class/slide-reader";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -56,7 +57,6 @@ import { addMaterialHref } from "@/lib/material-destinations";
 import { speakJa } from "@/lib/speech";
 import { readerSchema, type ReaderOut } from "@/lib/study-schemas";
 import { AiBadge } from "./kanji-bits";
-import { KanjiExamDrill } from "./kanji-exam-drill";
 import { KanjiLiveBoard } from "./kanji-live-board";
 import { KanjiModuleCenter } from "./kanji-module-center";
 import { KanjiOrigin } from "./kanji-origin";
@@ -753,7 +753,8 @@ export function KanjiLearnClass() {
         </div>
         <p className="dk-muted">{t(k(`kanjiEco.${{ exam: "drillExamNote", quiz: "drillNote", flashcard: "drillLevelNote", writing: "drillLevelNote" }[drill]}`), { level: drillLevel })}</p>
         {drill === "exam" ? (
-          <KanjiExamDrill
+          <MaterialExamDrill
+            category="kanji"
             levelParam={params.get("level")}
             defaultLevel={levelOfModule}
             materialId={params.get("material")}
