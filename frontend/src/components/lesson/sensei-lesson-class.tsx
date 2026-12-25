@@ -16,7 +16,7 @@ import { SenseiChat } from "@/components/class/sensei-chat";
 import { SlideReader } from "@/components/class/slide-reader";
 import { useJftProgress } from "@/components/course/jft-progress";
 import { MANABI_SENSEI } from "@/lib/brand-assets";
-import { COURSE_LABEL_JFT } from "@/lib/course-labels";
+import { COURSE_LABEL_JFT, PROGRAM_CRUMB } from "@/lib/course-labels";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { addMaterialHref } from "@/lib/material-destinations";
 import { MATERIAL_CODES, MATERIAL_JA, type MaterialKind, type MaterialProgram } from "@/lib/material-types";
@@ -209,7 +209,7 @@ export function SenseiLessonClass() {
       virtualLesson={virtualLesson}
       explain={lesson ? { keys: [lesson.key] } : null}
       backFallback={home.href}
-      crumbs={[{ label: "Course", href: "/course" }, home, { label: t("senseiLesson.stripTitle") }]}
+      crumbs={[PROGRAM_CRUMB, home, { label: t("senseiLesson.stripTitle") }]}
       eyebrow={t("senseiLesson.stripTitle")}
       title={`Class: ${kindName}`}
       titleJa={MATERIAL_JA[kind]}

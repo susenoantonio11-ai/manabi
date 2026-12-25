@@ -2943,136 +2943,6 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgb(230 0 18
 .sp-gate-cta:hover { filter: brightness(1.06); }
 .sp-gate-cta:focus-visible { outline: 3px solid rgb(189 31 45 / 0.35); outline-offset: 2px; }
 
-/* =====================================================================================
- * Course dashboard (Learning > Manabi Studio > Course), MANABI_Course_Redesign_Kit Des 2026.
- * Semua selector di bawah namespace .manabi-course / .manabi-course-hero / banner --course,
- * jadi tidak menyentuh halaman lain. Gambar program: public/course/*.webp.
- * ===================================================================================== */
-.manabi-campus-banner--course { position: relative; overflow: hidden; }
-.manabi-campus-banner--course::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, rgb(255 255 255 / 0.94) 0%, rgb(255 255 255 / 0.86) 24%, rgb(255 255 255 / 0.35) 44%, transparent 58%);
-}
-.manabi-campus-banner--course::after {
-  /* gelombang seigaiha emas tipis di kiri bawah, seperti mockup */
-  --sg: rgb(225 178 96 / 0.5);
-  content: "";
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 46%;
-  height: 2.2rem;
-  pointer-events: none;
-  background:
-    radial-gradient(circle at 50% 100%, transparent 38%, var(--sg) 39%, var(--sg) 44%, transparent 45%, transparent 56%, var(--sg) 57%, var(--sg) 62%, transparent 63%) 0 0 / 34px 17px,
-    radial-gradient(circle at 50% 100%, transparent 38%, var(--sg) 39%, var(--sg) 44%, transparent 45%, transparent 56%, var(--sg) 57%, var(--sg) 62%, transparent 63%) 17px 8.5px / 34px 17px;
-  mask-image: linear-gradient(90deg, #000 55%, transparent), linear-gradient(180deg, transparent, #000 60%);
-  mask-composite: intersect;
-  -webkit-mask-image: linear-gradient(90deg, #000 55%, transparent);
-}
-.manabi-course-hero { position: relative; z-index: 1; display: flex; flex-direction: column; justify-content: center; height: 100%; max-width: 34rem; padding: 0 clamp(1.25rem, 5vw, 5.5rem); }
-.manabi-course-hero__eyebrow { margin: 0 0 0.35rem; color: var(--manabi-ink); font-size: 0.7rem; font-weight: 800; letter-spacing: 0.16em; }
-.manabi-course-hero h1 { margin: 0; color: #17213a; font-family: var(--font-serif-latin, Georgia), "Times New Roman", serif; font-size: clamp(2.4rem, 4.2vw, 3.6rem); font-weight: 700; letter-spacing: -0.01em; line-height: 1; }
-.manabi-course-hero__subtitle { margin: 0.55rem 0 0; max-width: 26rem; color: #2b3242; font-size: clamp(0.85rem, 1.1vw, 1rem); line-height: 1.45; }
-.dark .manabi-campus-banner--course::before { background: linear-gradient(90deg, rgb(12 16 26 / 0.92) 0%, rgb(12 16 26 / 0.8) 26%, rgb(12 16 26 / 0.3) 46%, transparent 60%); }
-.dark .manabi-course-hero h1 { color: #f3f4f8; }
-.dark .manabi-course-hero__subtitle { color: #d3d7e0; }
-@media (max-width: 640px) {
-  .manabi-campus-banner--course::before { background: linear-gradient(90deg, rgb(255 255 255 / 0.95) 0%, rgb(255 255 255 / 0.8) 45%, rgb(255 255 255 / 0.2) 75%, transparent); }
-  .dark .manabi-campus-banner--course::before { background: linear-gradient(90deg, rgb(12 16 26 / 0.92) 0%, rgb(12 16 26 / 0.75) 45%, transparent 80%); }
-  .manabi-course-hero__eyebrow { display: none; }
-  .manabi-course-hero__subtitle { max-width: 15rem; font-size: 0.78rem; }
-}
-
-.manabi-course {
-  --mc-red: #d71920;
-  --mc-red-dark: #b3121d;
-  --mc-ink: var(--manabi-ink);
-  --mc-text: #2b3242;
-  --mc-line: #e7e9ee;
-  --mc-card: #ffffff;
-  --mc-fade: 255 255 255;
-  --mc-pink: #ffe1e2;
-  color: var(--mc-ink);
-}
-.dark .manabi-course {
-  --mc-ink: #eef0f5;
-  --mc-text: #c9ced9;
-  --mc-line: #2a3142;
-  --mc-card: #161c2a;
-  --mc-fade: 22 28 42;
-  --mc-pink: #4a2229;
-}
-.manabi-course__toolbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
-.manabi-course__tabs { display: flex; flex-wrap: wrap; gap: 0.6rem; }
-.manabi-course__tab {
-  display: inline-flex; align-items: center; gap: 0.5rem;
-  padding: 0.6rem 1.6rem; border: 1px solid var(--mc-line); border-radius: 999px;
-  background: var(--mc-card); color: var(--mc-ink); font-size: 0.95rem; font-weight: 600;
-  box-shadow: 0 2px 5px rgb(20 30 50 / 0.06); cursor: pointer; transition: background-color 0.15s, color 0.15s;
-}
-.manabi-course__tab:hover { border-color: #f0b9bd; }
-.manabi-course__tab.is-active { background: linear-gradient(180deg, #e4313a, #b8131f); border-color: #c51e2b; color: #fff; box-shadow: 0 4px 10px rgb(190 24 38 / 0.2); }
-.manabi-course__view { display: flex; gap: 0.25rem; padding: 0.25rem; border: 1px solid var(--mc-line); border-radius: 0.85rem; background: var(--mc-card); }
-.manabi-course__view-btn { display: inline-flex; align-items: center; justify-content: center; width: 2.6rem; height: 2.1rem; border-radius: 0.6rem; color: var(--mc-ink); cursor: pointer; }
-.manabi-course__view-btn.is-active { background: var(--mc-red); color: #fff; }
-.manabi-course__tab:focus-visible, .manabi-course__view-btn:focus-visible, .manabi-course-card__action:focus-visible { outline: 2px solid var(--mc-red); outline-offset: 2px; }
-
-.manabi-course__grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1rem; }
-.manabi-course-card {
-  grid-column: span 2; min-width: 0; display: flex; flex-direction: column; overflow: hidden;
-  border: 1px solid var(--mc-line); border-radius: 1.15rem; background: var(--mc-card);
-  box-shadow: 0 4px 12px rgb(25 35 55 / 0.09); transition: transform 0.18s ease, box-shadow 0.18s ease;
-}
-.manabi-course-card:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgb(25 35 55 / 0.13); }
-.manabi-course-card.is-wide { grid-column: span 3; }
-.manabi-course-card__head { position: relative; flex: 1; min-height: 9.6rem; padding: 0.9rem 1.1rem 0.7rem; }
-.manabi-course-card__art { position: absolute; inset: 0 0 0 auto; width: 70%; background-position: right center; background-size: cover; background-repeat: no-repeat; }
-.manabi-course-card.is-wide .manabi-course-card__art { width: 66%; }
-.manabi-course-card__art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(var(--mc-fade)) 0%, rgb(var(--mc-fade) / 0.82) 26%, rgb(var(--mc-fade) / 0.25) 55%, transparent 72%); }
-.manabi-course-card__art--intro { background-image: url("/course/intro.webp"); }
-.manabi-course-card__art--jft { background-image: url("/course/jft.webp"); }
-.manabi-course-card__art--jlpt { background-image: url("/course/jlpt.webp"); }
-.manabi-course-card__art--intermediate { background-image: url("/course/intermediate.webp"); }
-.manabi-course-card__art--advanced { background-image: url("/course/advanced.webp"); }
-.manabi-course-card__text { position: relative; z-index: 1; max-width: 63%; }
-.manabi-course-card.is-wide .manabi-course-card__text { max-width: 60%; }
-/* Judul program sengaja TANPA ikon dekoratif di kiri/kanan */
-.manabi-course-card h2 { margin: 0; color: var(--mc-ink); font-family: var(--font-serif-latin, Georgia), "Times New Roman", serif; font-size: clamp(1.35rem, 1.9vw, 1.85rem); font-weight: 700; line-height: 1.05; letter-spacing: -0.01em; }
-/* Nama program panjang (Persiapan & Simulasi Ujian JFT/JLPT, aturan merek) tetap 2 baris rapi */
-.manabi-course-card h2.is-long { font-size: clamp(1.15rem, 1.45vw, 1.5rem); line-height: 1.1; }
-.manabi-course-card__jp { margin: 0.3rem 0 0.45rem; color: var(--mc-ink); font-family: var(--font-serif-jp), "Hiragino Mincho ProN", "Yu Mincho", serif; font-size: 1rem; font-weight: 700; letter-spacing: 0.06em; }
-.manabi-course-card__description { margin: 0; color: var(--mc-text); font-size: 0.82rem; line-height: 1.42; text-shadow: 0 0 6px rgb(var(--mc-fade)), 0 0 2px rgb(var(--mc-fade)); }
-.manabi-course-card__footer { position: relative; z-index: 1; display: flex; align-items: center; gap: 0.75rem; min-height: 2.9rem; padding: 0.45rem 0.75rem 0.45rem 1.1rem; border-top: 1px solid var(--mc-line); background: var(--mc-card); color: var(--mc-ink); font-size: 0.8rem; font-weight: 600; }
-.manabi-course-card__features { display: flex; flex-wrap: wrap; gap: 0.35rem 1rem; min-width: 0; }
-.manabi-course-card__footer span { display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; }
-.manabi-course-card__footer svg { color: var(--mc-red); flex-shrink: 0; }
-.manabi-course-card__action { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 2.75rem; width: 2.75rem; height: 1.8rem; margin-left: auto; border-radius: 999px; background: linear-gradient(180deg, #e52d36, #b71422); box-shadow: 0 3px 6px rgb(190 20 35 / 0.22); }
-.manabi-course-card__footer .manabi-course-card__action svg { color: #fff; }
-.manabi-course-card__action:hover { filter: brightness(1.08); }
-
-
-/* Tampilan daftar */
-.manabi-course__grid.is-list { grid-template-columns: 1fr; }
-.manabi-course__grid.is-list .manabi-course-card { grid-column: 1; }
-.manabi-course__grid.is-list .manabi-course-card__head { min-height: 8.5rem; }
-.manabi-course__grid.is-list .manabi-course-card__art { width: 50%; }
-.manabi-course__grid.is-list .manabi-course-card__text { max-width: 62%; }
-
-@media (max-width: 1100px) {
-  .manabi-course__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .manabi-course-card, .manabi-course-card.is-wide { grid-column: span 1; }
-  .manabi-course-card.manabi-course-card--advanced { grid-column: span 2; }
-}
-@media (max-width: 680px) {
-  .manabi-course__tab { padding: 0.5rem 1rem; font-size: 0.85rem; }
-  .manabi-course__grid { grid-template-columns: 1fr; }
-  .manabi-course-card, .manabi-course-card.is-wide, .manabi-course-card.manabi-course-card--advanced { grid-column: 1; }
-  .manabi-course-card__text, .manabi-course-card.is-wide .manabi-course-card__text { max-width: 78%; }
-}
-
 /* ============================================================================================
    Aturan permanen MANABI (2026-12-20): semua warna font hitam, tidak ada teks merah di halaman mana pun.
    Utilitas Tailwind yang mewarnai teks merah (text-primary di tema merah, text-destructive, text-red-*, text-rose-*)
@@ -3093,9 +2963,6 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgb(230 0 18
  * aksen non-teks: garis, indikator, ikon, progres.
  * ===================================================================================== */
 .manabi-campus-banner--class { height: 15rem; }
-.manabi-course-hero__note { margin: 0.4rem 0 0; max-width: 28rem; color: var(--manabi-ink); font-size: 0.82rem; line-height: 1.45; }
-.manabi-course-hero h1 { color: var(--manabi-ink); }
-.manabi-course-hero__subtitle { color: var(--manabi-ink); }
 .mcl-scope { --mcl-line: #e5e7eb; --mcl-soft: #f5f6f8; --mcl-red: var(--manabi-red, #d71920); --mcl-red-soft: #fff3f3; --mcl-paper: #fff; --mcl-muted: #4b5563;
   display: grid; gap: 1rem; color: var(--manabi-ink); }
 .dark .mcl-scope { --mcl-line: rgb(255 255 255 / 0.12); --mcl-soft: rgb(255 255 255 / 0.05); --mcl-red-soft: rgb(215 25 32 / 0.16); --mcl-paper: rgb(20 22 30 / 0.92); --mcl-muted: #c8ccd4; }
@@ -3247,7 +3114,6 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgb(230 0 18
   .mcl-tabs { order: 2; flex-basis: 100%; min-width: 0; }
   .mcl-tab { padding: 0.55rem 0.4rem; }
   .manabi-campus-banner--class { height: 12rem; }
-  .manabi-course-hero__note { display: none; }
 }
 
 /* Warna teks merah tertulis langsung di komponen (text-[#hex]) ikut dipaksa hitam, lihat aturan di atas. */
@@ -3269,8 +3135,6 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgb(230 0 18
 [class*="text-[#ff9aa2]"],
 [class*="text-[#ffb3b9]"] { color: var(--manabi-ink); }
 .mcl-stroke .vk-red, .kj-stroke .vk-red, .kj-drill .vk-red { border: 1px solid var(--mcl-red); background: var(--mcl-red-soft); color: var(--manabi-ink) !important; }
-.manabi-campus-banner--class .manabi-course-hero { max-width: 40rem; }
-.manabi-campus-banner--class .manabi-course-hero h1 { font-size: clamp(2rem, 3.1vw, 2.75rem); }
 /* Toast error (sonner richColors) juga bertinta hitam; latar dan garis merah muda tetap sebagai penanda. */
 html [data-rich-colors="true"][data-sonner-toast][data-type="error"],
 html [data-rich-colors="true"][data-sonner-toast][data-type="error"] [data-close-button] { color: var(--manabi-ink); }

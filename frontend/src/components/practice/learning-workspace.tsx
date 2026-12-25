@@ -25,6 +25,7 @@ import { FuriganaText, tokenArrayFrom } from "@/components/questions/japanese-te
 import { SceneBackdrop } from "@/components/theme/scene-backdrop";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
+import { PROGRAMS_HREF } from "@/lib/course-labels";
 import { api } from "@/lib/api";
 import { I18nProvider, useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import {
@@ -151,7 +152,7 @@ function NotReady({ title, reason, source }: { title: string; reason: string | n
 function BackLink() {
   const { t } = useI18n();
   return (
-    <Link href="/course" className="inline-flex items-center gap-1.5 font-semibold text-[var(--pc-accent)]" data-testid="lw-back">
+    <Link href={PROGRAMS_HREF} className="inline-flex items-center gap-1.5 font-semibold text-[var(--pc-accent)]" data-testid="lw-back">
       <ArrowLeft className="size-4" aria-hidden /> {t("lw.back")}
     </Link>
   );

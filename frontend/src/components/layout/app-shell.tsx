@@ -81,7 +81,7 @@ function Loading() {
 }
 
 /**
- * Banner di bawah header. Student Portal, Course dan halaman utama kelas memakai template banner TETAP
+ * Banner di bawah header. Halaman utama kelas memakai template banner TETAP
  * (SceneBanner, docs/47) = judul di kiri + setengah kanan gedung sekolah dengan momiji.
  * Halaman lain tidak memakai banner.
  */
@@ -116,8 +116,6 @@ function PortalBanner() {
   const pathname = usePathname();
   const alt = t("course.sceneAlt");
   const plain = !SCENERY_PATHS.has(pathname);
-  if (pathname === "/course")
-    return <SceneBanner plain={plain} alt={alt} eyebrow={t("course.eyebrow")} title={t("course.title")} subtitle={t("course.subtitle")} />;
   // /course/jlpt, /course/jft, /kanji, /grammar, dan /vocabulary punya judul sendiri (docs/109, docs/110, docs/112 sampai docs/114), halaman levelnya memakai judul polos
   const jlptLevel = pathname.startsWith("/course/jlpt/") ? parseJlptLevel(pathname.slice("/course/jlpt/".length)) : null;
   if (jlptLevel)

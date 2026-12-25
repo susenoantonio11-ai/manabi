@@ -14,7 +14,6 @@ export const LANDING_MENU: NavItem[] = [
     key: "program",
     // Menu Materi dihapus dari header (user 2026-12-21); isinya pindah ke sini, program/course lebih dulu.
     children: [
-      { href: "/course", key: "course" },
       { href: "/course/introduce-to-japanese", key: "intro" },
       { href: "/course/jlpt", key: "jlpt" },
       { href: "/course/jft", key: "jft" },

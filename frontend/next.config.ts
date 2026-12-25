@@ -68,8 +68,10 @@ const nextConfig: NextConfig = {
       },
       // JLPT Hub lama memakai ?level=5, sekarang tiap level punya halaman sendiri (docs/105).
       { source: "/course/jlpt", has: [{ type: "query", key: "level", value: "(?<lv>[1-5])" }], destination: "/course/jlpt/n:lv", permanent: false },
-      { source: "/practice", destination: "/course", permanent: false },
-      { source: "/practice/materials", destination: "/course", permanent: false },
+      // Halaman daftar Course dihapus (user 2026-12-25, docs/118): daftar program ada di beranda. /course/* tetap ada.
+      { source: "/course", destination: "/#program", permanent: false },
+      { source: "/practice", destination: "/#program", permanent: false },
+      { source: "/practice/materials", destination: "/#program", permanent: false },
       // ?kanji=漢 dibaca Kanji Learning. value ".+" tanpa grup: huruf yang ditangkap ditulis mentah di header Location (500).
       { source: "/library/kanji", has: [{ type: "query", key: "kanji", value: ".+" }], destination: "/kanji/learn", permanent: false },
       {

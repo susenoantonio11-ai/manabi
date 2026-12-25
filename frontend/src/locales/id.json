@@ -145,7 +145,7 @@
     "evidence": "Dasar data: {e}",
     "emptyTitle": "Belum ada data di rentang ini",
     "emptyText": "Statistik akan muncul setelah kamu menjawab soal latihan.",
-    "emptyCta": "Buka Course",
+    "emptyCta": "Lihat program",
     "forecastTitle": "Perkiraan review 14 hari",
     "forecastHint": "Hari ini sudah termasuk yang terlambat.",
     "due": "Jatuh tempo",
@@ -234,7 +234,7 @@
     "startEmpty_review": "Tidak ada soal yang salah atau jatuh tempo. Kerjakan latihan dulu, lalu soal yang perlu diulang muncul di sini.",
     "startEmpty_bookmark": "Kamu belum menandai soal. Tekan ikon bookmark di sebuah soal untuk menyimpannya.",
     "startEmpty_other": "Belum ada soal terbit dengan kunci jawaban yang cocok dengan pilihan ini.",
-    "toCourse": "Buka Course"
+    "toCourse": "Lihat program"
   },
   "mock": {
     "subtitle": "Simulasi N5 sampai N1 dengan bagian dan waktu seperti ujian. Skor yang keluar adalah estimasi.",
@@ -1098,7 +1098,7 @@
     "riwayat_jawabanmu": "Riwayat jawabanmu",
     "time_spent_ms_1000_dtk": "· {sec} dtk",
     "riwayat_revisi": "Riwayat revisi",
-    "kembali_ke_learning_center": "Kembali ke Course",
+    "kembali_ke_learning_center": "Kembali ke program",
     "learning_center": "halaman kelas"
   },
   "qb2": {
@@ -3143,7 +3143,7 @@
   },
   "lw": {
     "title": "Learning Workspace",
-    "back": "Kembali ke Course",
+    "back": "Kembali ke program",
     "progress": "Progres",
     "save": "Simpan progres",
     "saved": "Progres disimpan",
@@ -3301,7 +3301,7 @@
     "denied": {
       "title": "Akses ditolak",
       "body": "Halaman ini khusus admin MANABI. Materi yang sudah terbit tersedia di halaman kelas dan Media Library.",
-      "back": "Ke Course"
+      "back": "Ke daftar program"
     },
     "back": "Kembali ke Content Studio",
     "notFound": "Konten tidak ditemukan.",
@@ -4084,49 +4084,6 @@
     "bannerSubtitle": "Satu pintu untuk belajar, ujian, dan komunitas MANABI."
   },
   "course": {
-    "eyebrow": "MANABI LEARNING CENTER",
-    "title": "Course",
-    "subtitle": "Program pembelajaran bahasa Jepang yang tersusun secara sistematis sesuai tujuan belajar Anda.",
-    "bannerAlt": "Kampus MANABI di musim dingin dengan Gunung Fuji, pohon Momiji, dan Sakura",
-    "filterLabel": "Filter program",
-    "tabProgram": "Program Course",
-    "tabAll": "Semua Program",
-    "viewLabel": "Tampilan program",
-    "viewGrid": "Tampilan grid",
-    "viewList": "Tampilan daftar",
-    "open": "Buka {name}",
-    "intro": {
-      "desc": "Program dasar untuk mengenal bahasa Jepang dari nol (huruf, tata bahasa, kosakata, dan percakapan sehari-hari).",
-      "f1": "Modul Terstruktur",
-      "f2": "Latihan & Kuis",
-      "art": "Gunung Fuji dan pagoda Jepang dengan bunga Sakura"
-    },
-    "jft": {
-      "desc": "Program persiapan JFT (Japan Foundation Test) untuk kebutuhan kerja dan tinggal di Jepang.",
-      "f1": "Materi Inti JFT",
-      "f2": "Simulasi Ujian",
-      "art": "Pemandangan kota Jepang saat matahari terbit"
-    },
-    "jlpt": {
-      "desc": "Program persiapan ujian JLPT (N5–N1) dengan materi lengkap, latihan soal, dan pembahasan.",
-      "f1": "Materi per Level",
-      "f2": "Bank Soal & Try Out",
-      "art": "Pagoda tradisional Jepang di antara bunga Sakura"
-    },
-    "intermediate": {
-      "desc": "Program bahasa Jepang tingkat menengah untuk memperkuat tata bahasa, kosakata, serta kemampuan komunikasi dalam berbagai situasi.",
-      "f1": "Materi Menengah",
-      "f2": "Praktik Percakapan",
-      "f3": "Studi Kasus",
-      "art": "Kastil Jepang dengan pepohonan Momiji"
-    },
-    "advanced": {
-      "desc": "Program tingkat lanjut untuk menguasai bahasa Jepang secara lebih mendalam, termasuk pemahaman teks kompleks, ekspresi formal, dan keterampilan profesional.",
-      "f1": "Materi Lanjutan",
-      "f2": "Analisis Teks",
-      "f3": "Presentasi & Diskusi",
-      "art": "Gunung Fuji, danau, dan pohon Momiji"
-    },
     "sceneAlt": "Gedung 学び日本語学校 bersalju dengan pohon momiji"
   },
   "classDash": {

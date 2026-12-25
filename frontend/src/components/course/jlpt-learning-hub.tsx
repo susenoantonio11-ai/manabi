@@ -11,7 +11,7 @@ import { useEffect, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { ClassBackButton } from "@/components/class/class-shell";
 import { api } from "@/lib/api";
-import { COURSE_LABEL_JLPT } from "@/lib/course-labels";
+import { COURSE_LABEL_JLPT, PROGRAMS_HREF, PROGRAM_CRUMB } from "@/lib/course-labels";
 import { examSetupHref, sessionScore } from "@/lib/exam-room";
 import { INTL_LOCALE, useI18n } from "@/lib/i18n/auth-i18n";
 import { JLPT_LEVELS, JLPT_MODULES, jlptLevelHref } from "@/lib/jlpt-landing";
@@ -54,9 +54,9 @@ export function JlptLearningHub() {
   return (
     <div className="jh" data-testid="jlpt-hub">
       <div className="mcl-crumbs">
-        <ClassBackButton fallback="/course" />
+        <ClassBackButton fallback={PROGRAMS_HREF} />
         <nav aria-label="Breadcrumb" className="mcl-crumb-list">
-          <Link href="/course">Course</Link>
+          <Link href={PROGRAM_CRUMB.href}>{PROGRAM_CRUMB.label}</Link>
           <span aria-hidden>›</span>
           <strong aria-current="page">{COURSE_LABEL_JLPT}</strong>
         </nav>

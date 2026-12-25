@@ -24,6 +24,7 @@ import {
   UsersRound,
   type LucideIcon,
 } from "lucide-react";
+import { PROGRAMS_HREF } from "@/lib/course-labels";
 
 /**
  * Struktur sidebar MANABI (Student Portal, Des 2026), mengikuti paket desain
@@ -65,7 +66,7 @@ export const NAV: NavNode[] = [
         children: [
           // Course = dashboard program (/course). Materi, sesi, dan
           // Kosakata & Kanji (/cards) yang dibuka dari kartu program tetap menyorot Course.
-          { id: "course", href: "/course", icon: BookOpenText, match: ["/practice", "/cards"] },
+          { id: "course", href: PROGRAMS_HREF, icon: BookOpenText, match: ["/practice", "/cards"] },
           { id: "vocabulary", href: "/vocabulary", icon: BookA },
           { id: "kanji", href: "/kanji", icon: SquareLibrary, match: ["/library/kanji"] },
           { id: "grammar", href: "/grammar", icon: Languages },

@@ -6,7 +6,7 @@ Permintaan user (2026-12-22): "hapus juga halaman learning center lama, dan kanj
 
 | Alamat lama | Tujuan |
 |---|---|
-| `/practice`, `/practice/materials` | `/course` |
+| `/practice`, `/practice/materials` | `/#program` (sejak 2026-12-25, dulu `/course`, docs/118) |
 | `/practice?mode=exam` | `/exam` |
 | `/practice?mode=review|random|bookmark|learning` | `/practice/start` (query terbawa) |
 | `/library/kanji` | `/kanji` |

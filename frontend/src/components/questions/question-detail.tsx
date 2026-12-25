@@ -31,6 +31,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { PROGRAMS_HREF } from "@/lib/course-labels";
 import { api } from "@/lib/api";
 import { enrichOutSchema } from "@/lib/ai-schemas";
 import { qbQuestionRecordSchema } from "@/lib/question-bank-schemas";
@@ -90,7 +91,7 @@ export function QuestionDetailView() {
       .then((r) => setRecordId(r.record_id))
       .catch(() => setRecordId(null));
   }, [manage, id]);
-  const backHref = manage ? (recordId ? questionBankRecordPath(recordId) : QUESTION_BANK_HOME) : "/course";
+  const backHref = manage ? (recordId ? questionBankRecordPath(recordId) : QUESTION_BANK_HOME) : PROGRAMS_HREF;
 
   // Furigana dibuat otomatis (analisis morfologi di server, tanpa AI) saat pertama kali dibutuhkan
   const needsFurigana = !!q && showFurigana && !q.explanations.some((e) => e.kind === "furigana" && e.language === "ja");
@@ -111,7 +112,7 @@ export function QuestionDetailView() {
         <AlertDescription>
           {error || tx("qd.gagal_memuat_soal")}
           <Button size="sm" variant="outline" className="mt-2" asChild>
-            <Link href={manage ? QUESTION_BANK_HOME : "/course"}>
+            <Link href={manage ? QUESTION_BANK_HOME : PROGRAMS_HREF}>
               {manage ? tx("qd.kembali_ke_question_bank") : tx("qd.kembali_ke_learning_center")}
             </Link>
           </Button>

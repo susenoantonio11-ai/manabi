@@ -24,6 +24,7 @@ import { fill } from "@/components/course/jlpt-text";
 import { AiBadge } from "@/components/kanji/kanji-bits";
 import { SenseiLessonStrip } from "@/components/lesson/sensei-lesson-strip";
 import { FuriganaText } from "@/components/questions/japanese-text";
+import { PROGRAM_CRUMB } from "@/lib/course-labels";
 import { api, ApiError } from "@/lib/api";
 import { MANABI_SENSEI, VOCABULARY_MASTER_CLASS } from "@/lib/brand-assets";
 import { INTL_LOCALE, useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
@@ -789,7 +790,7 @@ export function VocabLearnClass() {
       room={virtualLesson && wantsRoom ? (wantsRoom === "practice" ? "practice" : "board") : null}
       onRoomClose={() => setParam({ room: null })}
       backFallback="/vocabulary"
-      crumbs={[{ label: "Course", href: "/course" }, { label: VOCABULARY_MASTER_CLASS, href: "/vocabulary" }, ...(setName ? [{ label: `${lvl} · ${setName}` }] : [])]}
+      crumbs={[PROGRAM_CRUMB, { label: VOCABULARY_MASTER_CLASS, href: "/vocabulary" }, ...(setName ? [{ label: `${lvl} · ${setName}` }] : [])]}
       eyebrow={`MANABI VOCABULARY${lvl ? ` · ${lvl}` : ""}`}
       title={`${VOCABULARY_MASTER_CLASS}${setName ? ` – ${setName}` : ""}`}
       titleJa="語彙"

@@ -40,6 +40,7 @@ import { SlideReader } from "@/components/class/slide-reader";
 import { useAuth } from "@/components/auth/auth-provider";
 import { StrokeOrder } from "@/components/cards/stroke-order";
 import { FuriganaText } from "@/components/questions/japanese-text";
+import { PROGRAM_CRUMB } from "@/lib/course-labels";
 import { api } from "@/lib/api";
 import { KANJI_MASTER_CLASS, MANABI_SENSEI } from "@/lib/brand-assets";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
@@ -918,7 +919,7 @@ export function KanjiLearnClass() {
       onRoomClose={() => setParam({ room: null })}
       backFallback="/kanji"
       crumbs={[
-        { label: "Course", href: "/course" },
+        PROGRAM_CRUMB,
         { label: KANJI_MASTER_CLASS, href: "/kanji" },
         ...(moduleNo ? [{ label: t(k("kanjiEco.moduleN"), { n: pad(moduleNo) }) }] : []),
       ]}

@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { ClassBackButton } from "@/components/class/class-shell";
 import { ApiError, api } from "@/lib/api";
-import { COURSE_LABEL_JLPT } from "@/lib/course-labels";
+import { COURSE_LABEL_JLPT, PROGRAM_CRUMB } from "@/lib/course-labels";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { JLPT_LEVELS, JLPT_MODULES, jlptLevelHref } from "@/lib/jlpt-landing";
 import { jlptOverviewSchema, type JlptOverview } from "@/lib/jlpt-schemas";
@@ -46,7 +46,7 @@ export function JlptLevel({ level }: { level: number }) {
       <div className="mcl-crumbs">
         <ClassBackButton fallback="/course/jlpt" />
         <nav aria-label="Breadcrumb" className="mcl-crumb-list">
-          <Link href="/course">Course</Link>
+          <Link href={PROGRAM_CRUMB.href}>{PROGRAM_CRUMB.label}</Link>
           <span aria-hidden>›</span>
           <Link href="/course/jlpt">{COURSE_LABEL_JLPT}</Link>
           <span aria-hidden>›</span>

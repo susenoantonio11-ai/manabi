@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { ShieldAlert } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PROGRAMS_HREF } from "@/lib/course-labels";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 
 /**
@@ -31,7 +32,7 @@ export function AdminGate({ children }: { children: ReactNode }) {
         <h1 className="mt-1 font-serif text-2xl font-semibold text-[#3a2f2a] dark:text-white">{t("cs.denied.title")}</h1>
         <p className="mt-2 text-sm text-[#6b5d55] dark:text-white/75">{t("cs.denied.body")}</p>
         <Link
-          href="/course"
+          href={PROGRAMS_HREF}
           className="mt-6 inline-flex h-10 items-center rounded-full bg-[#a94b3f] px-5 text-sm font-semibold text-white hover:brightness-105"
         >
           {t("cs.denied.back")}

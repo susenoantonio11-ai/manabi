@@ -32,7 +32,7 @@ import {
   type ChoukaiWorkspace,
 } from "@/lib/choukai-schemas";
 import { isPractical } from "@/lib/choukai-categories";
-import { COURSE_LABEL_JLPT } from "@/lib/course-labels";
+import { COURSE_LABEL_JLPT, PROGRAM_CRUMB } from "@/lib/course-labels";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { cn } from "@/lib/utils";
 import { ClipPlayerBar } from "./clip-player-bar";
@@ -127,7 +127,7 @@ export function ChoukaiMaterials() {
       <div className="mcl-crumbs">
         <ClassBackButton fallback="/course/jlpt" />
         <nav aria-label="Breadcrumb" className="mcl-crumb-list">
-          <Link href="/course">Course</Link>
+          <Link href={PROGRAM_CRUMB.href}>{PROGRAM_CRUMB.label}</Link>
           <span aria-hidden>›</span>
           <Link href="/course/jlpt">{COURSE_LABEL_JLPT}</Link>
           <span aria-hidden>›</span>

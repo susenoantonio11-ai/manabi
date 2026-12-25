@@ -13,6 +13,7 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { ClassBackButton } from "@/components/class/class-shell";
 import { fill } from "@/components/course/jlpt-text";
 import { meaningOf } from "@/components/vocab/vocab-class-data";
+import { PROGRAMS_HREF, PROGRAM_CRUMB } from "@/lib/course-labels";
 import { api } from "@/lib/api";
 import { READING_MASTER_CLASS, SMART_CLASSROOM } from "@/lib/brand-assets";
 import { DOKKAI_NEWS } from "@/lib/dokkai-news";
@@ -41,9 +42,9 @@ export function ReadingMasterClass() {
   return (
     <div className="jh" data-testid="reading-hub">
       <div className="mcl-crumbs">
-        <ClassBackButton fallback="/course" />
+        <ClassBackButton fallback={PROGRAMS_HREF} />
         <nav aria-label="Breadcrumb" className="mcl-crumb-list">
-          <Link href="/course">Course</Link>
+          <Link href={PROGRAM_CRUMB.href}>{PROGRAM_CRUMB.label}</Link>
           <span aria-hidden>›</span>
           <strong aria-current="page">{READING_MASTER_CLASS}</strong>
         </nav>

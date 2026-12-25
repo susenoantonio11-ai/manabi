@@ -10,6 +10,7 @@
  *   jeda, ulang, dan kecepatan). Bila data huruf tidak ada, komponen itu menampilkan status "belum tersedia".
  */
 import { SenseiLessonStrip } from "@/components/lesson/sensei-lesson-strip";
+import { PROGRAM_CRUMB } from "@/lib/course-labels";
 import { addMaterialHref } from "@/lib/material-destinations";
 import Link from "next/link";
 import { MANABI_SENSEI } from "@/lib/brand-assets";
@@ -285,7 +286,7 @@ export function IntroduceJapanese() {
       virtualLesson={virtualLesson}
       explain={{ keys: [introLessonKey(lesson.id)] }}
       backFallback={INTRO_HREF}
-      crumbs={[{ label: "Course", href: "/course" }, { label: "Introduce to Japanese", href: INTRO_HREF }, { label: "Class" }]}
+      crumbs={[PROGRAM_CRUMB, { label: "Introduce to Japanese", href: INTRO_HREF }, { label: "Class" }]}
       eyebrow={t(k("intro.eyebrow"))}
       title={`Class: ${scriptName}`}
       titleJa={SCRIPT_JA[script]}

@@ -145,7 +145,7 @@
     "evidence": "Based on: {e}",
     "emptyTitle": "No data in this range yet",
     "emptyText": "Statistics will appear after you answer practice questions.",
-    "emptyCta": "Open Course",
+    "emptyCta": "View programs",
     "forecastTitle": "Review forecast, 14 days",
     "forecastHint": "Today includes overdue items.",
     "due": "Due",
@@ -234,7 +234,7 @@
     "startEmpty_review": "No wrong or due questions. Practice first, then questions to review will appear here.",
     "startEmpty_bookmark": "You have no bookmarked questions. Tap the bookmark icon on a question to save it.",
     "startEmpty_other": "There are no published questions with an answer key that match this choice yet.",
-    "toCourse": "Open Course"
+    "toCourse": "View programs"
   },
   "mock": {
     "subtitle": "N5 to N1 simulation with real exam sections and timing. The score is an estimate.",
@@ -1098,7 +1098,7 @@
     "riwayat_jawabanmu": "Your answer history",
     "time_spent_ms_1000_dtk": "· {sec} s",
     "riwayat_revisi": "Revision history",
-    "kembali_ke_learning_center": "Back to Course",
+    "kembali_ke_learning_center": "Back to programs",
     "learning_center": "class pages"
   },
   "qb2": {
@@ -3143,7 +3143,7 @@
   },
   "lw": {
     "title": "Learning Workspace",
-    "back": "Back to Course",
+    "back": "Back to programs",
     "progress": "Progress",
     "save": "Save progress",
     "saved": "Progress saved",
@@ -3301,7 +3301,7 @@
     "denied": {
       "title": "Access denied",
       "body": "This page is for MANABI admins only. Published materials are available on the class pages and Media Library.",
-      "back": "Go to Course"
+      "back": "Go to programs"
     },
     "back": "Back to Content Studio",
     "notFound": "Content not found.",
@@ -4084,49 +4084,6 @@
     "bannerSubtitle": "One place for your MANABI learning, exams, and community."
   },
   "course": {
-    "eyebrow": "MANABI LEARNING CENTER",
-    "title": "Course",
-    "subtitle": "Japanese language programs, structured step by step around your learning goals.",
-    "bannerAlt": "MANABI campus in winter with Mount Fuji, Momiji trees, and Sakura",
-    "filterLabel": "Program filter",
-    "tabProgram": "Course Programs",
-    "tabAll": "All Programs",
-    "viewLabel": "Program view",
-    "viewGrid": "Grid view",
-    "viewList": "List view",
-    "open": "Open {name}",
-    "intro": {
-      "desc": "A foundation program to learn Japanese from zero (kana, grammar, vocabulary, and everyday conversation).",
-      "f1": "Structured Modules",
-      "f2": "Practice & Quizzes",
-      "art": "Mount Fuji and a Japanese pagoda with Sakura"
-    },
-    "jft": {
-      "desc": "JFT (Japan Foundation Test) preparation for working and living in Japan.",
-      "f1": "JFT Core Material",
-      "f2": "Exam Simulation",
-      "art": "A Japanese city skyline at sunrise"
-    },
-    "jlpt": {
-      "desc": "JLPT (N5–N1) exam preparation with complete material, practice questions, and explanations.",
-      "f1": "Material per Level",
-      "f2": "Question Bank & Try Out",
-      "art": "A traditional Japanese pagoda among Sakura blossoms"
-    },
-    "intermediate": {
-      "desc": "An intermediate program to strengthen grammar, vocabulary, and communication across many situations.",
-      "f1": "Intermediate Material",
-      "f2": "Conversation Practice",
-      "f3": "Case Studies",
-      "art": "A Japanese castle with Momiji trees"
-    },
-    "advanced": {
-      "desc": "An advanced program to master Japanese in depth, including complex texts, formal expressions, and professional skills.",
-      "f1": "Advanced Material",
-      "f2": "Text Analysis",
-      "f3": "Presentation & Discussion",
-      "art": "Mount Fuji, a lake, and Momiji trees"
-    },
     "sceneAlt": "Snowy 学び日本語学校 school building with momiji trees"
   },
   "classDash": {

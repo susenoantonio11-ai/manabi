@@ -24,6 +24,7 @@ import { fill } from "@/components/course/jlpt-text";
 import { useBoardDone } from "@/components/kanji/kanji-live-board";
 import { SenseiLessonStrip } from "@/components/lesson/sensei-lesson-strip";
 import { VocabCards } from "@/components/vocab/vocab-drills";
+import { PROGRAM_CRUMB } from "@/lib/course-labels";
 import { MANABI_SENSEI, READING_MASTER_CLASS } from "@/lib/brand-assets";
 import { readingLessonKey } from "@/lib/explainers";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
@@ -493,7 +494,7 @@ export function ReadingLearnClass() {
       room={wantsRoom ? (wantsRoom === "practice" ? "practice" : "board") : null}
       onRoomClose={() => setParam({ room: null })}
       backFallback="/practice/reading"
-      crumbs={[{ label: "Course", href: "/course" }, { label: READING_MASTER_CLASS, href: "/practice/reading" }, { label: `N${level} · ${lessonName}` }]}
+      crumbs={[PROGRAM_CRUMB, { label: READING_MASTER_CLASS, href: "/practice/reading" }, { label: `N${level} · ${lessonName}` }]}
       eyebrow={`MANABI READING · N${level}`}
       title={`${READING_MASTER_CLASS} – ${lessonName}`}
       titleJa="読解"
