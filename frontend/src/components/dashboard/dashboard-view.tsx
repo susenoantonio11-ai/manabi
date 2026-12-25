@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { InlineNote, LinkCard, Panel, SectionTitle, SkeletonBlock, StatTile } from "@/components/manabi";
 import { SceneBackdrop } from "@/components/theme/scene-backdrop";
+import { PROGRAMS_HREF } from "@/lib/course-labels";
 import { api } from "@/lib/api";
 import { INTL_LOCALE, useI18n, type I18nKey, type TVars } from "@/lib/i18n/auth-i18n";
 import { localizeTitle } from "@/lib/i18n/server-text";
@@ -186,7 +187,7 @@ function DashboardBody({ data, sessions }: { data: Dashboard; sessions: SessionB
           {MODES.map((m, i) => (
             <LinkCard
               key={m.id}
-              href={m.id === "learning" ? "/course" : `/practice/start?mode=${m.id}`}
+              href={m.id === "learning" ? PROGRAMS_HREF : `/practice/start?mode=${m.id}`}
               icon={m.icon}
               title={t(`lc.mode_${m.id}` as I18nKey)}
               description={t(`lc.modeDesc_${m.id}` as I18nKey)}

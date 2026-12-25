@@ -11,6 +11,7 @@ import { useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { ClassBackButton } from "@/components/class/class-shell";
 import { fill } from "@/components/course/jlpt-text";
+import { PROGRAMS_HREF, PROGRAM_CRUMB } from "@/lib/course-labels";
 import { SMART_CLASSROOM, VOCABULARY_MASTER_CLASS } from "@/lib/brand-assets";
 import { INTL_LOCALE, useI18n, type AuthLocale } from "@/lib/i18n/auth-i18n";
 import type { VocabWord } from "@/lib/vocab-schemas";
@@ -35,9 +36,9 @@ export function VocabularyMasterClass() {
   return (
     <div className="jh" data-testid="vocabulary-hub">
       <div className="mcl-crumbs">
-        <ClassBackButton fallback="/course" />
+        <ClassBackButton fallback={PROGRAMS_HREF} />
         <nav aria-label="Breadcrumb" className="mcl-crumb-list">
-          <Link href="/course">Course</Link>
+          <Link href={PROGRAM_CRUMB.href}>{PROGRAM_CRUMB.label}</Link>
           <span aria-hidden>›</span>
           <strong aria-current="page">{VOCABULARY_MASTER_CLASS}</strong>
         </nav>

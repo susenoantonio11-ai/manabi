@@ -1,5 +1,6 @@
 // E2E halaman lama yang dihapus (user 2026-12-22): Learning Center (/practice) Kanji Library (/library/kanji),
 // dan Vocabulary Library (/library/vocabulary, diganti Vocabulary Master Class 2026-12-25).
+// Halaman daftar Course (/course) dihapus 2026-12-25, diganti daftar program di beranda (docs/119).
 // Alamat lama dialihkan (tidak 404), tidak ada tautan ke sana, dan fungsinya ada di tempat baru: Review/Acak/Bookmark
 // lewat /practice/start, flashcard + menulis di Kanji Learning, pencarian + favorit di Kanji Hub.
 import { createRequire } from "node:module";
@@ -22,9 +23,10 @@ ok(login.ok(), "login");
 
 // Pengalihan alamat lama
 const REDIRECTS = [
-  ["/practice", "/course"],
-  ["/practice?level=1", "/course?level=1"],
-  ["/practice/materials", "/course"],
+  ["/course", "/#program"],
+  ["/practice", "/#program"],
+  ["/practice?level=1", "/?level=1#program"],
+  ["/practice/materials", "/#program"],
   ["/mock-exam", "/exam/jlpt"],
   ["/practice?mode=exam&level=2", "/exam?mode=exam&level=2"],
   ["/practice?mode=review&count=10", "/practice/start?mode=review&count=10"],
@@ -47,17 +49,26 @@ for (const [from, to] of REDIRECTS) {
   const r = await page.request.get(`${B}${from}`, { maxRedirects: 0 });
   const loc = new URL(r.headers().location ?? "/", B);
   const want = new URL(to, B);
-  ok(r.status() === 307 && loc.pathname === want.pathname && [...want.searchParams].every(([a, b]) => loc.searchParams.get(a) === b), `${decodeURIComponent(from)} -> ${decodeURIComponent(loc.pathname + loc.search)}`);
+  ok(r.status() === 307 && loc.pathname === want.pathname && loc.hash === want.hash && [...want.searchParams].every(([a, b]) => loc.searchParams.get(a) === b), `${decodeURIComponent(from)} -> ${decodeURIComponent(loc.pathname + loc.search + loc.hash)}`);
 }
 
 // Tidak ada tautan ke halaman lama
-const old = () => page.evaluate(() => [...document.querySelectorAll("a[href]")].map((a) => a.getAttribute("href")).filter((h) => /^\/(practice|library\/kanji|library\/vocabulary|kanji\/practice|grammar\/practice)\/?([?#]|$)/.test(h)));
-for (const p of ["/", "/course", "/course/jlpt", "/course/jft", "/course/jft/kanji", "/course/introduce-to-japanese", "/course/introduce-to-japanese/class", "/kanji", "/kanji/learn?module=1", "/grammar", "/grammar/learn", "/practice/reading", "/practice/choukai", "/practice/choukai/learning", "/exam", "/mock-exam", "/planner", "/analytics", "/cards", "/vocabulary", "/vocabulary/learn", "/library/kanji/日"]) {
+const old = () => page.evaluate(() => [...document.querySelectorAll("a[href]")].map((a) => a.getAttribute("href")).filter((h) => /^\/(course|practice|library\/kanji|library\/vocabulary|kanji\/practice|grammar\/practice)\/?([?#]|$)/.test(h)));
+for (const p of ["/", "/course/jlpt", "/course/jlpt/n3", "/course/jlpt/n1", "/program", "/course/jft", "/course/jft/kanji", "/course/introduce-to-japanese", "/course/introduce-to-japanese/class", "/kanji", "/kanji/learn?module=1", "/grammar", "/grammar/learn", "/practice/reading", "/practice/choukai", "/practice/choukai/learning", "/exam", "/mock-exam", "/planner", "/analytics", "/cards", "/vocabulary", "/vocabulary/learn", "/library/kanji/日"]) {
   const r = await page.goto(`${B}${p}`);
   await page.waitForTimeout(900);
   const found = await old();
   ok(r.status() < 400 && found.length === 0, `${p} tanpa tautan lama ${found.join(" ")}`);
 }
+
+// Daftar Course diganti daftar program di beranda, halaman program di bawahnya tetap terbuka
+await page.goto(`${B}/course`);
+ok(new URL(page.url()).hash === "#program" && (await page.locator("#program").isVisible()), "/course membuka daftar program di beranda");
+await page.goto(`${B}/course/jlpt/n3`);
+await page.locator(".mcl-crumb-list a").first().click();
+await page.waitForURL(/\/#program$/);
+await page.waitForFunction(() => Math.abs(document.querySelector("#program").getBoundingClientRect().top) < 300);
+ok(true, "breadcrumb Program menuju daftar program");
 
 // Latihan cepat dari Smart Exam Room (jenis Kuis)
 await page.goto(`${B}/exam?tab=mock&type=quiz`);

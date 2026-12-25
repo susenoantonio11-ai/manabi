@@ -1,5 +1,5 @@
 // E2E satu container (docs/63): isi, judul, dan header sejajar kiri dan kanan di semua halaman utama, tanpa geser samping.
-// Setiap halaman juga dibuka lewat perpindahan dari /course, karena Next menyimpan halaman lama tersembunyi di DOM.
+// Setiap halaman juga dibuka lewat perpindahan dari /exam, karena Next menyimpan halaman lama tersembunyi di DOM.
 // Butuh akun admin. BASE_URL, E2E_EMAIL, E2E_PASSWORD opsional.
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
@@ -8,7 +8,7 @@ try { ({ chromium } = require("playwright")); } catch { ({ chromium } = require(
 const B = process.env.BASE_URL || "http://localhost:3000";
 const EMAIL = process.env.E2E_EMAIL || "demo@example.com";
 const PASSWORD = process.env.E2E_PASSWORD || "DemoPass123!";
-const PATHS = ["/course", "/kanji", "/grammar", "/practice/choukai", "/practice/reading", "/vocabulary", "/vocabulary/learn", "/library/kanji/日",
+const PATHS = ["/kanji", "/grammar", "/practice/choukai", "/practice/reading", "/vocabulary", "/vocabulary/learn", "/library/kanji/日",
   "/course/jft", "/course/jlpt", "/course/introduce-to-japanese", "/course/introduce-to-japanese/class", "/course/add-material", "/program", "/exam",
   "/exam/jlpt", "/exam?tab=list", "/exam?tab=mock", "/exam?tab=results", "/exam?tab=settings", "/planner", "/analytics", "/tutor", "/cards", "/cards/study", "/settings", "/media", "/resources/question-bank",
   "/resources/content-studio"];
@@ -24,12 +24,12 @@ await Promise.all([1728, 1440, 768, 390].map(async (width) => {
   await page.click("button[type=submit]");
   await page.waitForURL((u) => u.pathname !== "/login");
   for (const path of PATHS) {
-    for (const via of ["langsung", "dari /course"]) {
+    for (const via of ["langsung", "dari /exam"]) {
       if (via === "langsung") await page.goto(`${B}${path}`);
       else {
-        if (path === "/course") continue;
-        await page.goto(`${B}/course`);
-        await page.waitForSelector(".manabi-course");
+        if (path === "/exam") continue;
+        await page.goto(`${B}/exam`);
+        await page.waitForSelector(".mnb-page-enter");
         await page.evaluate((p) => window.next.router.push(p), path);
         await page.waitForURL((u) => decodeURI(u.pathname + u.search) === path);
       }

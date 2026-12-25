@@ -40,7 +40,7 @@ import {
   type KanjiLesson,
 } from "@/lib/jft-curriculum";
 import { useJftProgress } from "./jft-progress";
-import { COURSE_LABEL_JFT } from "@/lib/course-labels";
+import { COURSE_LABEL_JFT, PROGRAM_CRUMB } from "@/lib/course-labels";
 
 const k = (key: string) => key as I18nKey;
 type Catalog = { data: LearningCatalog | null; error: boolean } | null;
@@ -298,7 +298,7 @@ export function JftClass({ def: base }: { def: JftClassDef }) {
       dashboard={dashboard}
       explain={lesson ? { keys: [lesson.explain ?? jftLessonKey(def.id, lesson.id)] } : null}
       backFallback="/course/jft"
-      crumbs={[{ label: "Course", href: "/course" }, { label: COURSE_LABEL_JFT, href: "/course/jft" }, { label: def.name }]}
+      crumbs={[PROGRAM_CRUMB, { label: COURSE_LABEL_JFT, href: "/course/jft" }, { label: def.name }]}
       eyebrow="MANABI JFT · JFT-BASIC COURSE"
       title={`Class: ${def.name}`}
       titleJa={def.ja}

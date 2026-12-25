@@ -75,7 +75,7 @@ import { readSentences, speechSupported } from "@/lib/speech";
 import { readerSchema, type ReaderOut } from "@/lib/study-schemas";
 import { ClipPlayerBar } from "./clip-player-bar";
 import { categoryOf, isPractical } from "@/lib/choukai-categories";
-import { COURSE_LABEL_JLPT } from "@/lib/course-labels";
+import { COURSE_LABEL_JLPT, PROGRAM_CRUMB } from "@/lib/course-labels";
 import { choukaiLearnClass, readChoukaiView, saveChoukaiView, DEFAULT_VIEW, minutesOf, useChoukaiCatalog, type ChoukaiView } from "./choukai-eco-data";
 import { ChoukaiDrills, pickDrill } from "./choukai-drills";
 import { PlayError, PlayTalk, SlowButton, TalkLines } from "./choukai-exercises";
@@ -959,15 +959,15 @@ export function ChoukaiLearnClass() {
       backFallback={talkMode ? "/practice/choukai" : listHref}
       crumbs={
         talkMode
-          ? [{ label: "Course", href: "/course" }, { label: CHOUKAI_MASTER_CLASS, href: "/practice/choukai" }, { label: `N${talk.level} · ${T.talk[talk.id].place}` }]
+          ? [PROGRAM_CRUMB, { label: CHOUKAI_MASTER_CLASS, href: "/practice/choukai" }, { label: `N${talk.level} · ${T.talk[talk.id].place}` }]
           : practical
             ? [
-                { label: "Course", href: "/course" },
+                PROGRAM_CRUMB,
                 { label: CHOUKAI_MASTER_CLASS, href: "/practice/choukai" },
                 { label: "Choukai Learning", href: "/practice/choukai/learning" },
                 { label: meta?.title ?? data?.title ?? "…" },
               ]
-            : [{ label: "Course", href: "/course" }, { label: COURSE_LABEL_JLPT, href: "/course/jlpt" }, { label: t("ckl.jlptListTitle"), href: "/course/jlpt/choukai" }, { label: meta?.title ?? data?.title ?? "…" }]
+            : [PROGRAM_CRUMB, { label: COURSE_LABEL_JLPT, href: "/course/jlpt" }, { label: t("ckl.jlptListTitle"), href: "/course/jlpt/choukai" }, { label: meta?.title ?? data?.title ?? "…" }]
       }
       eyebrow={`MANABI CHOUKAI · ${talkMode ? `N${talk.level}` : practical ? (meta ? (categoryOf(meta)?.name ?? "LISTENING").toUpperCase() : "LISTENING") : lvl ? `JLPT ${lvl}` : "LISTENING"}`}
       title={talkMode ? `${CHOUKAI_MASTER_CLASS} – ${T.talk[talk.id].place}` : (meta?.title ?? data?.title ?? t("choukaiEco.learnTitle"))}

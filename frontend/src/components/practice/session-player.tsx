@@ -1,5 +1,6 @@
 "use client";
 
+import { PROGRAMS_HREF } from "@/lib/course-labels";
 import { localizeTitle } from "@/lib/i18n/server-text";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -198,7 +199,7 @@ export function SessionPlayer() {
   if (!s || !item) return <Skeleton className="h-96 w-full" />;
 
   const closed = s.status !== "in_progress";
-  const backHref = s.mode === "mock" || s.mode === "exam" ? "/exam" : "/course";
+  const backHref = s.mode === "mock" || s.mode === "exam" ? "/exam" : PROGRAMS_HREF;
 
   return (
     <>

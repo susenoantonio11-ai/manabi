@@ -48,6 +48,7 @@ import { ExplainerStudio } from "@/components/class/explainer-studio";
 import { SenseiChat } from "@/components/class/sensei-chat";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useUploadMode } from "@/components/media/media-picker";
+import { PROGRAM_CRUMB } from "@/lib/course-labels";
 import { api, ApiError } from "@/lib/api";
 import { MANABI_SENSEI } from "@/lib/brand-assets";
 import { JLPT_CATEGORIES, studioDetailSchema, studioListSchema, processOutSchema, type Category, type StudioDetail, type StudioItem } from "@/lib/content-studio-schemas";
@@ -855,8 +856,7 @@ export function AddMaterial() {
   ];
 
   const crumbs = [
-    { label: "Course", href: "/course" },
-    { label: "Course", href: "/course" },
+    PROGRAM_CRUMB,
     { label: r.course.label, href: r.course.href },
     { label: `Class: ${r.cls.label}`, href: classHref },
     { label: tx("title") },

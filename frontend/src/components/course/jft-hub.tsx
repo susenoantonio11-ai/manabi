@@ -12,7 +12,7 @@ import { ArrowLeft, ArrowRight, ChevronRight } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { ClassBackButton } from "@/components/class/class-shell";
 import { SenseiLessonStrip } from "@/components/lesson/sensei-lesson-strip";
-import { COURSE_LABEL_JFT } from "@/lib/course-labels";
+import { COURSE_LABEL_JFT, PROGRAMS_HREF, PROGRAM_CRUMB } from "@/lib/course-labels";
 import { examSetupHref, sessionHref, sessionScore, sessionType } from "@/lib/exam-room";
 import { INTL_LOCALE, useI18n } from "@/lib/i18n/auth-i18n";
 import { classLessons, jftClass, type JftCategory } from "@/lib/jft-curriculum";
@@ -45,9 +45,9 @@ export function JftHub() {
   return (
     <div className="jh" data-testid="jft-hub">
       <div className="mcl-crumbs">
-        <ClassBackButton fallback="/course" />
+        <ClassBackButton fallback={PROGRAMS_HREF} />
         <nav aria-label="Breadcrumb" className="mcl-crumb-list">
-          <Link href="/course">Course</Link>
+          <Link href={PROGRAM_CRUMB.href}>{PROGRAM_CRUMB.label}</Link>
           <span aria-hidden>›</span>
           <strong aria-current="page">{COURSE_LABEL_JFT}</strong>
         </nav>

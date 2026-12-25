@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { NativeSelect } from "@/components/ui/native-select";
+import { PROGRAMS_HREF } from "@/lib/course-labels";
 import {
   ALL_GROUPS, accuracyPct, CATEGORIES, EXAM_TYPE_JA, EXAM_TYPES, examSetupHref, groupCategories, isFinished, LEVELS, MIN_MOCK_QUESTIONS, mockPlan, SCALES,
   sessionHref, sessionScore, type ExamType, type Scale,
@@ -420,7 +421,7 @@ function SmartFeatures({ data }: { data: RoomData }) {
     {
       key: "study",
       icon: BookOpen,
-      href: weakest ? CATEGORY_HREF[weakest] : "/course",
+      href: weakest ? CATEGORY_HREF[weakest] : PROGRAMS_HREF,
       body: weakest ? t("examRoom.feature.studyWeakest", { name: t(k(`practice.cat_${weakest}`)) }) : t("examRoom.feature.studyBody"),
     },
   ];

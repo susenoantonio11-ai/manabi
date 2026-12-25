@@ -1,5 +1,6 @@
 "use client";
 
+import { PROGRAMS_HREF } from "@/lib/course-labels";
 import { localizeReason } from "@/lib/i18n/server-text";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -226,7 +227,7 @@ function AnalyticsInner() {
                 <p className="text-sm text-[var(--an-muted)]">{t("analytics.emptyText")}</p>
               </div>
               <Button asChild className="vk-red rounded-full">
-                <Link href="/course">{t("analytics.emptyCta")}</Link>
+                <Link href={PROGRAMS_HREF}>{t("analytics.emptyCta")}</Link>
               </Button>
             </section>
           )}

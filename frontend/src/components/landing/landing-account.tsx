@@ -28,6 +28,7 @@ import {
   User as UserIcon,
   type LucideIcon,
 } from "lucide-react";
+import { PROGRAMS_HREF } from "@/lib/course-labels";
 import { api } from "@/lib/api";
 import { AUTH_LOCALE_LABELS, AUTH_LOCALES, INTL_LOCALE } from "@/lib/i18n/auth-i18n";
 import { studentLoginHref } from "@/lib/student-login";
@@ -89,7 +90,7 @@ export function journeyHref(acc: Account): string {
   if (acc.state !== "user") return "/register";
   const active = acc.data?.enrollments.find((e) => e.status === "active");
   if (!active) return "/program";
-  return PROGRAM_HREF[active.program as ProgramSlug] ?? "/course";
+  return PROGRAM_HREF[active.program as ProgramSlug] ?? PROGRAMS_HREF;
 }
 
 type DdProps = { open: string | null; setOpen: (v: string | null) => void };
@@ -128,7 +129,7 @@ export function MyLearning({ acc, open, setOpen }: DdProps & { acc: Account }) {
         <div className="lp-dd-menu is-right lp-ml-menu" role="menu">
           <p className="lp-ml-head">{active.length ? A.activePrograms.replace("{n}", String(active.length)) : A.noActive}</p>
           {active.map((e) => (
-            <Link key={e.id} href={PROGRAM_HREF[e.program as ProgramSlug] ?? "/course"} role="menuitem" className="lp-ml-item" onClick={() => setOpen(null)}>
+            <Link key={e.id} href={PROGRAM_HREF[e.program as ProgramSlug] ?? PROGRAMS_HREF} role="menuitem" className="lp-ml-item" onClick={() => setOpen(null)}>
               <b>
                 {programName(locale, e.program)}
                 {e.level ? ` ${e.level}` : ""}
@@ -181,7 +182,7 @@ const SECTIONS: { key: "account" | "programs" | "settings"; items: Item[] }[] = 
     items: [
       { key: "profile", icon: UserIcon, href: "/settings" },
       { key: "studentId", icon: IdCard, href: studentLoginHref("/") },
-      { key: "myLearning", icon: BookOpen, href: "/course" },
+      { key: "myLearning", icon: BookOpen, href: "/program" },
       { key: "notifications", icon: Bell },
       { key: "messages", icon: MessageCircle },
     ],
@@ -273,7 +274,9 @@ export function ProfileMenu({ acc, open, setOpen }: DdProps & { acc: Extract<Acc
           {SECTIONS.map((sec) => (
             <div key={sec.key} className="lp-profile-sec">
               <p className="lp-profile-sec-title">{A.sections[sec.key]}</p>
-              {sec.items.map((it) => {
+              {sec.items.map((item) => {
+                // Belajar Saya langsung membuka program yang sedang aktif
+                const it = item.key === "myLearning" ? { ...item, href: journeyHref(acc) } : item;
                 const Icon = it.icon;
                 if (it.key === "language") {
                   return (

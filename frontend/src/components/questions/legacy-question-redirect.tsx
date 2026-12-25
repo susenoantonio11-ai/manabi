@@ -4,6 +4,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PROGRAMS_HREF } from "@/lib/course-labels";
 import { adminQuestionPath, learnerQuestionPath, QUESTION_BANK_HOME } from "@/lib/question-links";
 
 /**
@@ -18,7 +19,7 @@ export function LegacyQuestionRedirect({ target }: { target: "list" | "detail" |
     if (status === "loading" || (status === "authenticated" && !user)) return;
     const admin = user?.role === "admin";
     const id = params?.id;
-    let href = admin ? QUESTION_BANK_HOME : "/course";
+    let href = admin ? QUESTION_BANK_HOME : PROGRAMS_HREF;
     if (id && (target === "detail" || target === "edit")) {
       href = admin ? adminQuestionPath(id, target === "edit" ? "/edit" : "") : learnerQuestionPath(id);
     } else if (target === "new" && admin) {

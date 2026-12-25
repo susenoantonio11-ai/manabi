@@ -15,7 +15,7 @@ import { fill } from "@/components/course/jlpt-text";
 import { SourceLink } from "@/components/sources/source-link";
 import { VoiceSources } from "@/components/sources/voice-sources";
 import { SMART_CLASSROOM } from "@/lib/brand-assets";
-import { COURSE_LABEL_JFT, COURSE_LABEL_JFT_JA, COURSE_LABEL_JLPT, COURSE_LABEL_JLPT_JA } from "@/lib/course-labels";
+import { COURSE_LABEL_JFT, COURSE_LABEL_JFT_JA, COURSE_LABEL_JLPT, COURSE_LABEL_JLPT_JA, PROGRAMS_HREF, PROGRAM_CRUMB } from "@/lib/course-labels";
 import { INTL_LOCALE, useI18n } from "@/lib/i18n/auth-i18n";
 import { introRoomHref } from "@/lib/practice-links";
 import { BASE_TABLE, LESSONS, opensAt, PAIRS, romajiOf, SAMPLE_LESSON, SAMPLE_NAMES, SAMPLE_REVIEW, SAMPLE_UNSEEN, SHOPS, strokesOf, type PairId, type Script } from "./intro-data";
@@ -43,9 +43,9 @@ export function IntroMaster() {
   return (
     <div className="jh" data-testid="intro-hub">
       <div className="mcl-crumbs">
-        <ClassBackButton fallback="/course" />
+        <ClassBackButton fallback={PROGRAMS_HREF} />
         <nav aria-label="Breadcrumb" className="mcl-crumb-list">
-          <Link href="/course">Course</Link>
+          <Link href={PROGRAM_CRUMB.href}>{PROGRAM_CRUMB.label}</Link>
           <span aria-hidden>›</span>
           <strong aria-current="page">Introduce to Japanese</strong>
         </nav>

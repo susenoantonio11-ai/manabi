@@ -6,6 +6,7 @@
  * Isi = berita Jepang nyata 3 sampai 5 menit baca dari lib/dokkai-news.ts (Wikinews, CC BY 4.0), bukan lagi kumpulan
  * soal reading. Sumber, lisensi dan catatan perubahan selalu tampil di akhir bacaan.
  */
+import { PROGRAM_CRUMB } from "@/lib/course-labels";
 import { SourceLink } from "@/components/sources/source-link";
 import { addMaterialHref } from "@/lib/material-destinations";
 import Link from "next/link";
@@ -277,7 +278,7 @@ export function DokkaiLibrary() {
         explain={selected ? { keys: [articleKey(selected.id)] } : null}
         backFallback="/practice/reading"
         crumbs={[
-          { label: "Course", href: "/course" },
+          PROGRAM_CRUMB,
           { label: READING_MASTER_CLASS, href: "/practice/reading" },
           { label: t(k("dokkai.articlesTitle")) },
         ]}

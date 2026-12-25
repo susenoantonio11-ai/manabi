@@ -40,6 +40,7 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
+import { PROGRAMS_HREF, PROGRAM_CRUMB } from "@/lib/course-labels";
 import { api } from "@/lib/api";
 import {
   CARD_KIND_LABEL,
@@ -387,8 +388,8 @@ export function StudyCards() {
               ) : (
                 <>
                   {tx("cards.belum_ada_kartu_buka_soal")}{" "}
-                  <Link href="/course" className="underline">
-                    Course
+                  <Link href={PROGRAMS_HREF} className="underline">
+                    {PROGRAM_CRUMB.label}
                   </Link>
                   {tx("cards3.tekan_jelaskan_dengan_ai_lalu")}
                 </>

@@ -10,6 +10,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, ListChecks, Loader2, RotateCcw } from "lucide-react";
+import { PROGRAMS_HREF } from "@/lib/course-labels";
 import { api, ApiError } from "@/lib/api";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { parsePracticeStart } from "@/lib/practice-links";
@@ -76,7 +77,7 @@ export function PracticeStart() {
                 <RotateCcw className="size-4" aria-hidden /> {t("practice.retry")}
               </button>
             )}
-            <Link href="/course" className="mcl-outline-btn">
+            <Link href={PROGRAMS_HREF} className="mcl-outline-btn">
               {t("practice.toCourse")} <ArrowRight className="size-4" aria-hidden />
             </Link>
           </div>

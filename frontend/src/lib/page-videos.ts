@@ -4,6 +4,7 @@
  */
 import { useEffect, useState } from "react";
 import { z } from "zod";
+import { PROGRAMS_HREF } from "@/lib/course-labels";
 import { api, ApiError } from "@/lib/api";
 import { importConfigSchema } from "@/lib/import-schemas";
 import { uploadToS3 } from "@/lib/s3-upload";
@@ -20,7 +21,7 @@ export type VideoSlot = (typeof SLOTS)[number];
 export const CLASS_GUIDES: { slot: VideoSlot; path: string; href: string }[] = [
   { slot: "guide-intro", path: "/course/introduce-to-japanese/class", href: "/course/introduce-to-japanese/class" },
   { slot: "guide-jft", path: "/course/jft/", href: "/course/jft" },
-  { slot: "guide-lesson", path: "/course/lesson", href: "/course" },
+  { slot: "guide-lesson", path: "/course/lesson", href: PROGRAMS_HREF },
   { slot: "guide-kanji-learn", path: "/kanji/learn", href: "/kanji/learn" },
   { slot: "guide-grammar-learn", path: "/grammar/learn", href: "/grammar/learn" },
   { slot: "guide-vocabulary-learn", path: "/vocabulary/learn", href: "/vocabulary/learn" },

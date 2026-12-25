@@ -50,7 +50,7 @@ import {
   type ChoukaiStage,
 } from "@/lib/choukai-categories";
 import { CHOUKAI_ADMIN, attemptSummarySchema, type AttemptSummary, type CatalogItem } from "@/lib/choukai-schemas";
-import { COURSE_LABEL_JLPT } from "@/lib/course-labels";
+import { COURSE_LABEL_JLPT, PROGRAM_CRUMB } from "@/lib/course-labels";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { choukaiLearnClass, inBand, minutesOf, useChoukaiCatalog, type DurationBand } from "./choukai-eco-data";
 
@@ -340,7 +340,7 @@ export function ChoukaiLearningCenter() {
       <div className="mcl-crumbs">
         <ClassBackButton fallback="/practice/choukai" />
         <nav aria-label="Breadcrumb" className="mcl-crumb-list">
-          <Link href="/course">Course</Link>
+          <Link href={PROGRAM_CRUMB.href}>{PROGRAM_CRUMB.label}</Link>
           <span aria-hidden>›</span>
           <Link href="/practice/choukai">
             Choukai <span lang="ja">(聴解)</span>
