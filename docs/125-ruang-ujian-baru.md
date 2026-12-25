@@ -22,7 +22,7 @@ Lima layar terakhir (ruang JFT, layar penuhnya, hasil simulasi JLPT, hasil kuis,
 - Pelajaran di hasil dikelompokkan menurut pola grammar soalnya (`grammar_id`, `grammar_ja` di `SessionItem`, baru dikirim setelah jawaban terbuka), kalau tidak ada menurut kelas dan jenis soal.
 
 - JFT: satu waktu 60 menit, empat bagian boleh dibuka bebas. Hasilnya berupa persen per bagian, nilai resmi 10 sampai 250 tidak pernah ditebak.
-- Hasil JLPT: perkiraan nilai, tiga lembar jawaban, pelajaran yang perlu dibuka, waktu per kertas, dan analisis AI kalau dinyalakan.
+- Hasil JLPT: perkiraan nilai, tiga lembar jawaban, pelajaran yang perlu dibuka, waktu per kertas, dan Analisis Hasil Ujian kalau dinyalakan (nama dipilih user 21:32 WIB, dulu "Analisis AI Agent", keterangan "Ditulis AI" di bawahnya dihapus atas permintaan user).
 - Hasil kuis: soal salah yang sudah dibetulkan ditandai hijau di perangkat siswa (`manabi.quiz.fixed.<id>`).
 - Akun official yang memulai dari `/exam/jlpt` saat soal nyata kurang masuk ke ruang yang sama dengan soal contoh, seperti kartu di `/exam`.
 

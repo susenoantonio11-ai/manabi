@@ -33,7 +33,8 @@ const SESSIONS = {
   "uji-jlpt": { ...base, id: "uji-jlpt", kind: "mock", mode: "mock", status: "submitted", submitted_at: "2026-12-25T12:20:00Z", time_limit_seconds: 8400, total_questions: 101, answered: 101, correct_count: right, title: "Mock N3", level: 3, source: null, items: jlpt,
     timer: { status: "submitted", current: 2, remaining_seconds: null, sections: N3.map(([key, limit, used]) => ({ key, title: key, categories: [], limit_s: limit * 60, used_s: used * 60, remaining_s: 0, status: "done" })) },
     estimated_result: { version: 2, level: 3, sections: [["language", "言語知識（文字・語彙・文法）", 57, 43, 45], ["reading", "読解", 16, 12, 45], ["listening", "聴解", 28, 21, 45]].map(([key, section, total, correct, x]) => ({ key, section, total, correct, scaled_estimate: x, meets_sectional_19: true, tested: true, max: 60, min: 19, meets_min: true })),
-      max_per_section: 60, official_pass_total: 95, official_sectional_min: 19, listening_tested: true, disclaimer: "", total_estimate: 135, total_max: 180, pass_total: 95, all_sections_tested: true, verdict: "pass", weakest_category: "grammar", recommendations: [] } },
+      max_per_section: 60, official_pass_total: 95, official_sectional_min: 19, listening_tested: true, disclaimer: "", total_estimate: 135, total_max: 180, pass_total: 95, all_sections_tested: true, verdict: "pass", weakest_category: "grammar", recommendations: [],
+      ai: { summary: "Perkiraan nilaimu di atas batas lulus.", strengths: ["Bacaan pendek stabil."], weaknesses: ["Nomor grammar masih sering tertukar."], recommendations: [{ title: "Ulangi pola", detail: "Lima belas menit setiap hari.", category: "grammar" }], model: "model-uji" } } },
   "uji-jft": { ...base, id: "uji-jft", mode: "exam", status: "in_progress", time_limit_seconds: 3600, remaining_seconds: 1025, total_questions: 48, answered: 40, correct_count: null, title: "JFT Simulation", level: 4, source: "jft", items: jft },
 };
 
@@ -55,6 +56,8 @@ for (const width of [1440, 390, 360]) {
   await p.goto(`${B}/mock-exam/session/uji-jlpt`);
   await p.getByTestId("mock-result").waitFor();
   await shot("hasil-jlpt");
+  const ai = await p.getByTestId("ai-analysis").innerText();
+  ok(ai.startsWith("Analisis Hasil Ujian") && !/AI|model-uji/.test(ai), `hasil JLPT ${width}: Analisis Hasil Ujian tanpa keterangan AI`);
   ok((await p.locator(".rx-pad button").count()) === 101, `hasil JLPT ${width}: semua nomor ada`);
   ok(!(await cut(".rx .rx-btn, .rx-pad h3, .rx-tabs button, .rx-verdict")).length, `hasil JLPT ${width}: tidak ada teks terpotong`);
   if (width < 1024) {

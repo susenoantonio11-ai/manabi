@@ -208,7 +208,7 @@ function Analysis({ s, ai, onUpdate }: { s: PracticeSession; ai?: AiAnalysis; on
   return (
     <section className="rx-ai is-result" aria-labelledby="sim-ai" aria-live="polite" data-testid="ai-analysis">
       <h2 id="sim-ai" className="jh-serif">
-        {t("ses.analisis_ai_agent")}
+        {t("ses.analisis_hasil_ujian")}
       </h2>
       {ai ? (
         <>
@@ -240,7 +240,6 @@ function Analysis({ s, ai, onUpdate }: { s: PracticeSession; ai?: AiAnalysis; on
               </div>
             )}
           </div>
-          <p>{t("ses.aiWritten", { model: ai.model ?? "AI" })}</p>
         </>
       ) : busy ? (
         <p>
