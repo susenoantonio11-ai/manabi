@@ -47,13 +47,8 @@ await page.click("[data-testid=class-tab-slide]");
 await page.waitForSelector("[data-testid=class-panel-slide]");
 await page.click("[data-testid=virtual-tab-practice]");
 await page.click("[data-testid=grammar-drill-pattern]");
-await page.waitForSelector("[data-testid=grammar-drill]");
-if (await page.locator("[data-testid=grammar-drill-start]").count()) {
-  await page.click("[data-testid=grammar-drill-start]");
-  await page.locator("[data-testid=grammar-drill] [data-testid=dokkai-option]").first().click();
-  await page.waitForSelector("[data-testid=grammar-drill] [data-testid=dokkai-feedback]");
-  ok(true, "latihan pola: soal terhubung ke pola dinilai");
-} else ok(true, "pola tanpa soal terhubung: pesan jujur");
+await page.waitForSelector("[data-testid=practice-setup-pattern], [data-testid=practice-empty-pattern]");
+ok(true, "drill pola: kalimat contoh atau pesan jujur");
 ok(await page.locator("[data-testid=class-chat-panel]").count() === 0, "chat tidak tampil sebelum diklik");
 await page.click("[data-testid=class-tool-chat]");
 await page.waitForSelector("[data-testid=class-chat-panel]");

@@ -1,4 +1,4 @@
-/** Teks kartu Persiapan (docs/126, docs/128) dalam tiga bahasa. */
+/** Teks kartu Persiapan (docs/126, docs/129) dalam tiga bahasa. */
 import type { AuthLocale } from "@/lib/i18n/auth-i18n";
 import type { PrepAmount, PrepScope } from "@/lib/prep-links";
 

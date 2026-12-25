@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Pilihan dan kartu Persiapan 準備 di Smart Exam Room (docs/126, docs/128): ujian, kelas, level, bentuk soal, dan banyaknya dipilih di
+ * Pilihan dan kartu Persiapan 準備 di Smart Exam Room (docs/126, docs/129): ujian, kelas, level, bentuk soal, dan banyaknya dipilih di
  * tempat, kartunya langsung ikut berubah, lalu semuanya terbawa ke halaman persiapan. Tujuan tombolnya hanya di lib/prep-links.ts.
  */
 import Link from "next/link";

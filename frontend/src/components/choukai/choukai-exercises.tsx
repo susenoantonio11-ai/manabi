@@ -238,6 +238,48 @@ export function NumberDictation({ T, player, locale, count = NUMBERS.length }: C
   );
 }
 
+/** Papan angka untuk satu nomor di tab Latihan. Hanya yang benar tanpa jawaban salah lebih dulu yang dihitung benar. */
+export function NumberPad({ T, q, locale, done, answered }: { T: ChoukaiMasterText; q: (typeof NUMBERS)[number]; locale: string; done: (right: boolean) => void; answered: boolean }) {
+  const [digits, setDigits] = useState("");
+  const [missed, setMissed] = useState(false);
+  const type = (d: string) => {
+    if (answered || digits.length >= 6 || (d === "0" && !digits)) return;
+    const next = digits + d;
+    setDigits(next);
+    if (next === q.digits) done(!missed);
+    else if (next.length >= q.digits.length) setMissed(true);
+  };
+  return (
+    <div className="cm-ex" data-testid="choukai-numbers" data-kind={q.kind} data-answer={answered ? q.digits : undefined}>
+      <p className="cm-typed" aria-live="polite" data-testid="choukai-typed">
+        {typed(q.kind, digits, locale)} <span lang="ja">{UNIT[q.kind]}</span>
+      </p>
+      <div className="cm-keys" role="group" aria-label={T.digits}>
+        {[..."1234567890"].map((d) => (
+          <button key={d} type="button" className="cm-btn" disabled={answered} onClick={() => type(d)} data-testid={`choukai-key-${d}`}>
+            {d}
+          </button>
+        ))}
+      </div>
+      {!answered && (
+        <>
+          <p className="cm-say" aria-live="polite" data-testid="choukai-numbers-say">
+            {digits.length >= q.digits.length ? T.numberWrong : !digits && T.typeIt}
+          </p>
+          <div className="cm-row">
+            <button type="button" className="cm-btn" disabled={!digits} onClick={() => setDigits(digits.slice(0, -1))}>
+              {T.erase}
+            </button>
+            <button type="button" className="cm-btn" onClick={() => done(false)} data-testid="choukai-numbers-show">
+              {T.showAnswer}
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 /** Percakapan per baris: tanpa teks tampil gelombangnya, dengan teks tampil kalimat dan artinya. */
 export function TalkLines({ T, player, talk, translations, text, marks, onMark }: Common & { talk: Talk; translations: string[]; text: boolean; marks?: boolean[]; onMark?: (i: number) => void }) {
   const whole = player.now?.series === `talk-${talk.id}` ? player.now.index : -1;

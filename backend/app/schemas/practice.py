@@ -296,7 +296,7 @@ class AvailabilityOut(BaseModel):
     choukai_unpublished: int = 0
 
 
-# ------------------------------------------------------------------ halaman Persiapan per kategori (docs/128)
+# ------------------------------------------------------------------ halaman Persiapan per kategori (docs/129)
 
 PrepExam = Literal["jlpt", "jft"]
 

@@ -1,4 +1,4 @@
-/** Teks halaman Persiapan per kategori (docs/128) dalam tiga bahasa. Nama 問題 selalu bahasa Jepang, artinya di bawahnya. */
+/** Teks halaman Persiapan per kategori (docs/129) dalam tiga bahasa. Nama 問題 selalu bahasa Jepang, artinya di bawahnya. */
 import type { AuthLocale } from "@/lib/i18n/auth-i18n";
 import type { PrepAmount, PrepScope } from "@/lib/prep-links";
 import type { Category } from "@/lib/schemas";

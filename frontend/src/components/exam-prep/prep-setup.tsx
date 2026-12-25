@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Panel "Susun soalmu" (docs/128). Berdiri sendiri: menerima baris soal dan pilihan, mengembalikan permintaan sesi lewat onStart.
+ * Panel "Susun soalmu" (docs/129). Berdiri sendiri: menerima baris soal dan pilihan, mengembalikan permintaan sesi lewat onStart.
  * Kalau desain pengaturan universal disetujui, cukup komponen ini yang diganti.
  */
 import { ArrowRight, Loader2, Minus, Plus } from "lucide-react";

@@ -1,4 +1,4 @@
-/** Bentuk data halaman Persiapan per kategori (docs/128), sama dengan PrepOut dan PrepMissesOut di backend/app/schemas/practice.py. */
+/** Bentuk data halaman Persiapan per kategori (docs/129), sama dengan PrepOut dan PrepMissesOut di backend/app/schemas/practice.py. */
 import { z } from "zod";
 import { sessionItemSchema } from "./practice-schemas";
 import { categorySchema } from "./schemas";

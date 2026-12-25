@@ -11,7 +11,8 @@ from app.schemas.practice import (
     ParticipantsOut, PracticeCreate, PrepExam, PrepMissesOut, PrepOut, PrepSessionIn, PrepSessionOut, QuestionReportIn, SessionBrief, SessionOut, StudyHintIn, StudyHintsOut,
     StudyQuestionIn, StudyRetryIn, StudyScriptOut, TickIn, TimerOut,
 )
-from app.services import exam_prep, mock_blueprint, question_reports, study_room
+from app.schemas.material_practice import ClozeOut, MaterialKind, MaterialOverview, MaterialScope, MaterialScore, MaterialStart
+from app.services import exam_prep, exam_program, material_practice, mock_blueprint, question_reports, study_room
 from app.services import mock_exam_service as mock
 from app.services import practice_service as svc
 
@@ -49,7 +50,7 @@ def create(body: PracticeCreate, user: CurrentUser, db: DbSession):
 
 @router.get("/prep", response_model=PrepOut)
 def prep(user: CurrentUser, db: DbSession, exam: PrepExam = "jlpt", level: int = Query(default=5, ge=1, le=5)):
-    """Halaman Persiapan (docs/128): jumlah soal per 問題 dengan hasil terakhirnya, dan analisisnya. Tanpa isi soal dan kunci."""
+    """Halaman Persiapan (docs/129): jumlah soal per 問題 dengan hasil terakhirnya, dan analisisnya. Tanpa isi soal dan kunci."""
     return exam_prep.overview(db, user, exam, level)
 
 
@@ -65,6 +66,35 @@ def prep_session(body: PrepSessionIn, user: CurrentUser, db: DbSession):
     first = db.scalar(select(ExamSessionQuestion.question_id).where(ExamSessionQuestion.session_id == s.id, ExamSessionQuestion.position == 1))
     db.commit()
     return PrepSessionOut(session_id=s.id, question_id=first)
+
+
+@router.get("/material/exams", response_model=list[exam_program.Exam])
+def material_exams(user: CurrentUser, db: DbSession):
+    """Ujian yang soalnya boleh dikerjakan di Latihan per materi, menurut program siswa."""
+    return exam_program.exams_of(db, user)
+
+
+@router.post("/material/overview", response_model=MaterialOverview)
+def material_overview(body: MaterialScope, user: CurrentUser, db: DbSession):
+    """Latihan per materi di Smart Classroom (docs/128): jumlah soal per bentuk dan asalnya, tanpa kunci jawaban."""
+    return material_practice.overview(db, user, body)
+
+
+@router.post("/material/start", response_model=SessionOut, status_code=status.HTTP_201_CREATED)
+def material_start(body: MaterialStart, user: CurrentUser, db: DbSession):
+    s = material_practice.start(db, user, body)
+    db.commit()
+    return svc.session_out(db, user, s)
+
+
+@router.get("/material/scores", response_model=list[MaterialScore])
+def material_scores(user: CurrentUser, db: DbSession, kind: MaterialKind):
+    return material_practice.scores(db, user, kind)
+
+
+@router.get("/material/cloze/{gid}", response_model=ClozeOut)
+def material_cloze(gid: uuid.UUID, user: CurrentUser, db: DbSession):
+    return material_practice.cloze(db, user, gid)
 
 
 @router.get("/mock/blueprints", response_model=MockBlueprintsOut)

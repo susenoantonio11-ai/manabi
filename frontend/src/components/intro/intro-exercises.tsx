@@ -421,7 +421,7 @@ export function ListenPick({ T, sound, letters, onAnswer }: Common & { letters: 
 }
 
 const TILES = 5;
-const tilesOf = (word: string, letters: Kana[]) => {
+export const tilesOf = (word: string, letters: Kana[]) => {
   const own = [...word];
   const other = shuffle(letters.map((x) => x.kana).filter((c) => [...c].length === 1 && !own.includes(c)));
   return shuffle([...own, ...other.slice(0, Math.max(1, TILES - own.length))]);

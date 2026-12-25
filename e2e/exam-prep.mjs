@@ -1,4 +1,4 @@
-// E2E kartu Persiapan di Smart Exam Room (docs/126, docs/128): pilihan muncul di tempat, angkanya sama dengan API, semuanya terbawa
+// E2E kartu Persiapan di Smart Exam Room (docs/126, docs/129): pilihan muncul di tempat, angkanya sama dengan API, semuanya terbawa
 // ke halaman persiapan, level tanpa soal punya jalan lain, saran dari simulasi terakhir, tamu, tiga bahasa, dan lebar layar.
 // Butuh akun admin lokal dan soal N3 dari e2e/prep-page.mjs. BASE_URL, E2E_EMAIL, E2E_PASSWORD, OUT opsional.
 import { createRequire } from "node:module";

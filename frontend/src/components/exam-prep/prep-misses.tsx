@@ -1,6 +1,6 @@
 "use client";
 
-/** Pembahasan soal yang salah (docs/128): alasan setiap pilihan langsung terbaca, dengan bantuan membaca yang sama dengan Ruang Belajar. */
+/** Pembahasan soal yang salah (docs/129): alasan setiap pilihan langsung terbaca, dengan bantuan membaca yang sama dengan Ruang Belajar. */
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { ClassDictionary, DictionaryIcon } from "@/components/class/class-dictionary";

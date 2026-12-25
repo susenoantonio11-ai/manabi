@@ -1,4 +1,4 @@
-/** Contoh hasil di halaman Persiapan (docs/128), dipakai hanya selama siswa belum menjawab soal dan selalu ditandai contoh. */
+/** Contoh hasil di halaman Persiapan (docs/129), dipakai hanya selama siswa belum menjawab soal dan selalu ditandai contoh. */
 import type { AuthLocale } from "@/lib/i18n/auth-i18n";
 import type { PrepAnalysis, PrepPick } from "@/lib/prep-schemas";
 import type { Category } from "@/lib/schemas";

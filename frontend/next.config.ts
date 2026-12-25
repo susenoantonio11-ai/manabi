@@ -80,10 +80,9 @@ const nextConfig: NextConfig = {
         permanent: false,
       },
       { source: "/library/kanji", destination: "/kanji", permanent: false },
-      // Kanji Practice menjadi jenis latihan di Kanji Master Class (user 2026-12-25, docs/112). Level, soal, dan materi ikut terbawa.
-      { source: "/kanji/practice", destination: "/kanji/learn?tab=practice&drill=exam", permanent: false },
-      // Grammar Practice menjadi jenis latihan di Grammar Master Class (user 2026-12-25, docs/113).
-      { source: "/grammar/practice", destination: "/grammar/learn?tab=practice&drill=exam", permanent: false },
+      // Kanji Practice dan Grammar Practice lama: soal satu level dari semua materi ada di Ruang Belajar (docs/128). ?level= ikut.
+      { source: "/:cls(kanji|grammar)/practice", has: [{ type: "query", key: "level", value: "jft" }], destination: "/exam/study?exam=jft&class=:cls", permanent: false },
+      { source: "/:cls(kanji|grammar)/practice", destination: "/exam/study?exam=jlpt&class=:cls", permanent: false },
       // Halaman Vocabulary Library lama diganti Vocabulary Master Class (user 2026-12-25, docs/114). ?word= dan ?q= dibaca
       // dashboard kelasnya. value ".+" tanpa grup, alasannya sama dengan /library/kanji di atas.
       { source: "/library/vocabulary", has: [{ type: "query", key: "word", value: ".+" }], destination: "/vocabulary/learn?view=dashboard", permanent: false },

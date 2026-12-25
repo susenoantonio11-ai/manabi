@@ -1,4 +1,4 @@
-/* Persiapan ujian per kategori (docs/128). Memakai dasar Ruang Belajar (.rb), kuning = boleh dibantu. Lebar halaman hanya dari .manabi-main. */
+/* Persiapan ujian per kategori (docs/129). Memakai dasar Ruang Belajar (.rb), kuning = boleh dibantu. Lebar halaman hanya dari .manabi-main. */
 .pp .rb-head h1 { font-size: clamp(34px, 5vw, 72px); line-height: 1.1; }
 .pp .is-alone { border-color: var(--green); background: #8cc7aa; }
 .pp .is-helped { border-color: var(--green); background: #fff; }

@@ -1,6 +1,6 @@
 "use client";
 
-/** Lembar semua soal (docs/128): satu baris per 問題 atau per kelas, satu lingkaran per soal dengan hasil terakhirnya. */
+/** Lembar semua soal (docs/129): satu baris per 問題 atau per kelas, satu lingkaran per soal dengan hasil terakhirnya. */
 import { fill } from "@/components/course/jlpt-text";
 import { INTL_LOCALE, useI18n } from "@/lib/i18n/auth-i18n";
 import type { PrepAt } from "@/lib/prep-links";

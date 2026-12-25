@@ -1,4 +1,4 @@
-/** Semua tujuan halaman dan kartu Persiapan (docs/128) hanya ditulis di sini, supaya komponennya tidak menyimpan alamat sendiri. */
+/** Semua tujuan halaman dan kartu Persiapan (docs/129) hanya ditulis di sini, supaya komponennya tidak menyimpan alamat sendiri. */
 import { studyRoomHref } from "@/lib/exam-room";
 import { classFrontHref } from "@/lib/practice-links";
 import type { Category } from "@/lib/schemas";

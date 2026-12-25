@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Persiapan ujian per kategori (docs/128, desain disetujui user 2026-12-26): semua soal dari semua materi di satu lembar, susunan soal,
+ * Persiapan ujian per kategori (docs/129, desain disetujui user 2026-12-26): semua soal dari semua materi di satu lembar, susunan soal,
  * analisis, pembahasan, dan kapan siap ujian. Alamatnya memuat ujian, level, dan kategori. Mengerjakannya di Ruang Belajar.
  */
 import { ArrowRight } from "lucide-react";

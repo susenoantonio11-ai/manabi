@@ -1,6 +1,6 @@
 "use client";
 
-/** Analisis per kategori (docs/128). Belum ada jawaban = contoh yang ditandai contoh, tidak pernah tercampur dengan data siswa. */
+/** Analisis per kategori (docs/129). Belum ada jawaban = contoh yang ditandai contoh, tidak pernah tercampur dengan data siswa. */
 import { fill } from "@/components/course/jlpt-text";
 import { CLASS_JA } from "@/components/exam/exam-format";
 import { useI18n } from "@/lib/i18n/auth-i18n";

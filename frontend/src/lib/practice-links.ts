@@ -1,3 +1,4 @@
+import { studyRoomHref } from "@/lib/exam-room";
 import type { Category } from "@/lib/schemas";
 
 /** Mode latihan cepat. Ujian (simulasi JLPT/JFT, Class Exam, Quiz) ada di Smart Exam Room, /exam. */
@@ -18,23 +19,22 @@ export function practiceStartHref(mode: StartMode, opts: { category?: Category; 
   return `/practice/start?${p}`;
 }
 
-/** Soal kanji JLPT dan JFT di tab Latihan Kanji Master Class (docs/112), pengganti /kanji/practice. */
-export const kanjiExamHref = (level: number | "jft") => `/kanji/learn?tab=practice&drill=exam&level=${level}`;
+/**
+ * Soal ujian satu level dari semua materi (JLPT dan JFT) ada di Ruang Belajar (docs/127). Tab Latihan di kelas hanya tentang
+ * materi yang sedang dibuka (docs/128), jadi tautan selevel tidak lagi ke sana.
+ */
+const levelExam = (category: Category) => (level: number | "jft") => studyRoomHref(level === "jft" ? { exam: "jft", category } : { exam: "jlpt", level, category });
+export const kanjiExamHref = levelExam("kanji");
+export const vocabularyExamHref = levelExam("vocabulary");
+export const grammarExamHref = levelExam("grammar");
+export const readingExamHref = levelExam("reading");
+export const choukaiExamHref = levelExam("listening");
 
-/** Soal grammar JLPT dan JFT di tab Latihan Grammar Master Class (docs/113), pengganti /grammar/practice. */
-export const grammarExamHref = (level: number | "jft") => `/grammar/learn?tab=practice&drill=exam&level=${level}`;
-
-/** Soal kosakata JLPT dan JFT di tab Latihan Vocabulary Master Class (docs/114). */
-export const vocabularyExamHref = (level: number | "jft") => `/vocabulary/learn?tab=practice&drill=exam&level=${level}`;
-
-/** Soal membaca JLPT dan JFT di tab Latihan Reading Master Class (docs/115), pengganti Dokkai Practice. */
-export const readingExamHref = (level: number | "jft") => `/practice/reading/class?tab=practice&drill=exam&${level === "jft" ? "exam" : "level"}=${level}`;
+/** Soal dari satu bahan Learning Materials. */
+export const materialHref = (id: string) => `/practice/materials/${id}`;
 
 /** Kelas Choukai Master Class dengan ruang Smart Classroom terbuka: papan percakapan (docs/116) atau tab Latihan. */
 export const choukaiRoomHref = (p: { talk?: string; room?: "board" | "practice"; drill?: string }) => `/practice/choukai/learning/class?${new URLSearchParams({ room: "board", ...p })}`;
-
-/** Soal listening JLPT dan JFT di tab Latihan Choukai Master Class (docs/116), pengganti /practice/choukai/practice. */
-export const choukaiExamHref = (level: number | "jft") => `/practice/choukai/learning/class?tab=practice&drill=exam&exam=${level}`;
 
 /** Kelas Introduce to Japanese dengan ruang Smart Classroom terbuka: papan Huruf Interaktif atau tab Latihan (docs/117). */
 export const introRoomHref = (p: { lesson?: string; room?: "board" | "practice"; drill?: string; cards?: string } = {}) => `/course/introduce-to-japanese/class?${new URLSearchParams({ room: "board", ...p })}`;

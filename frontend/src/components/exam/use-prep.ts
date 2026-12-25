@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Data kartu Persiapan (docs/126, docs/128): semua soal yang siap beserta hasil siswa dari GET /practice/prep, dan kelas terlemah di
+ * Data kartu Persiapan (docs/126, docs/129): semua soal yang siap beserta hasil siswa dari GET /practice/prep, dan kelas terlemah di
  * simulasi terakhir pada level yang sama. Tidak ada angka karangan.
  */
 import { catsOf, usePrepOverview } from "@/components/exam-prep/prep-data";

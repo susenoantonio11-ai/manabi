@@ -34,8 +34,10 @@ import {
 } from "lucide-react";
 import { useClassHistory, useClassView, type ClassDashboardData } from "@/components/class/class-dashboard";
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
-import type { VirtualLesson } from "@/components/class/class-lesson";
-import { MaterialExamDrill } from "@/components/class/material-exam-drill";
+import type { VirtualBoard, VirtualLesson } from "@/components/class/class-lesson";
+import { RowScore } from "@/components/class/material-practice/practice-sheet";
+import { useMaterialScores } from "@/components/class/material-practice/practice-store";
+import type { RunItem } from "@/components/class/material-practice/practice-run";
 import { SenseiChat } from "@/components/class/sensei-chat";
 import { SlideReader } from "@/components/class/slide-reader";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -63,7 +65,7 @@ import { AiBadge } from "./kanji-bits";
 import { KanjiLiveBoard } from "./kanji-live-board";
 import { KanjiModuleCenter } from "./kanji-module-center";
 import { KanjiOrigin } from "./kanji-origin";
-import { KanjiModuleQuiz, KanjiPractice, PRACTICE_TABS } from "./kanji-practice";
+import { kanjiMaterial, KanjiMaterialPractice } from "./kanji-material-practice";
 import {
   firstModuleOfLevel,
   KANJI_FURIGANA_KEY,
@@ -125,12 +127,10 @@ export function KanjiLearnClass() {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const wantsRoom = params.get("room");
-  const tab = params.get("tab") ?? (wantsRoom === "practice" ? "practice" : "class");
-  // Latihan modul: kuis (50 kanji modul), flashcard dan menulis (level modul), pindahan dari Kanji Library lama
-  const drill = PRACTICE_TABS.find((x) => x.key === params.get("drill"))?.key ?? "quiz";
+  const tab = params.get("tab") ?? (params.get("room") === "practice" ? "practice" : "class");
   /** Soal JLPT dan JFT yang sedang dibuka di tab Latihan, untuk Chat dan video pembahasannya. */
-  const [examItem, setExamItem] = useState<{ id: string; answered: boolean } | null>(null);
+  const [examItem, setExamItem] = useState<RunItem | null>(null);
+  const scoreOf = useMaterialScores("kanji");
 
   const setParam = useCallback(
     (patch: Record<string, string | null>) => {
@@ -166,11 +166,10 @@ export function KanjiLearnClass() {
       const m = list.modules.find((x) => x.chars.includes(charParam));
       if (m) return m.number;
     }
-    // Di Soal JLPT dan JFT, level adalah level soalnya, modul yang sedang dipelajari tidak ikut pindah.
-    if (drill !== "exam" && urlLevel >= 1 && urlLevel <= 5) return firstModuleOfLevel(list, urlLevel) ?? 1;
+    if (urlLevel >= 1 && urlLevel <= 5) return firstModuleOfLevel(list, urlLevel) ?? 1;
     if (last && last <= max) return last;
     return max ? 1 : null;
-  }, [list, urlModule, charParam, urlLevel, last, drill]);
+  }, [list, urlModule, charParam, urlLevel, last]);
   // Kanji di luar daftar N5-N1 tidak ada di modul mana pun: buka halaman detailnya, bukan modul lain tanpa penjelasan.
   const { view } = useClassView();
   const from = params.get("from");
@@ -283,8 +282,6 @@ export function KanjiLearnClass() {
   const mastered = items.filter(isDone).length;
   const levelOfModule = m?.levels[0] ?? 5;
   /** Flashcard dan menulis: level dari alamat (mis. kanji yang perlu diulang), kalau tidak ada level modul ini. */
-  const drillLevel = urlLevel >= 1 && urlLevel <= 5 ? urlLevel : levelOfModule;
-  const inExam = drill === "exam" && tab === "practice";
 
   const roadmap = (
     <div data-testid="kanji-roadmap">
@@ -362,6 +359,7 @@ export function KanjiLearnClass() {
                         <b>{t(k("kanjiEco.meetingN"), { n: no })}</b>
                         <small lang="ja">{part.map((c) => c.character).join("・")}</small>
                       </span>
+                      {moduleNo && <RowScore score={scoreOf(kanjiMaterial(moduleNo, no))} />}
                     </button>
                     {open &&
                       part.map((c) => {
@@ -734,47 +732,36 @@ export function KanjiLearnClass() {
     </div>
   );
 
+  const board: VirtualBoard | null = d
+    ? {
+        heading: d.character,
+        reading: [...d.on, ...d.kun].slice(0, 4).map((r) => r.reading).join("・") || null,
+        meaning: meaning(d),
+        examples: [
+          ...d.words.slice(0, 3).map((w) => ({ ja: w.ja, tokens: [{ s: w.ja, r: w.reading }], tr: exTr(w) ?? "" })),
+          ...d.sentences.slice(0, 2).map((s) => ({ ja: s.ja, tr: exTr(s) ?? "" })),
+        ],
+      }
+    : null;
+  const addHref = addMaterialHref({ program: "jlpt", course: "kanji", cls: `n${levelOfModule}` });
   const practiceTab =
-    !moduleNo ? (
+    !moduleNo || !m ? (
       loadingView
     ) : (
-      <div className="kj-drill" data-testid="kanji-drill">
-        <div className="dk-practice__head">
-          <h3>
-            {drill === "exam" ? t(k("kanji.view.exam")) : t(k("kanjiEco.drillModule"), { n: pad(moduleNo) })} {drill !== "exam" && <span className="dk-tag">{lvl}</span>}
-          </h3>
-        </div>
-        <div className="dk-roadmap-levels" role="group" aria-label={t(k("kanjiEco.drillModes"))}>
-          {PRACTICE_TABS.map(({ key, label, icon: Icon }) => (
-            <button
-              key={key}
-              type="button"
-              aria-pressed={drill === key}
-              className={`mcl-outline-btn${drill === key ? " is-on" : ""}`}
-              onClick={() => setParam({ drill: key, level: null, q: null, material: null, source: null })}
-              data-testid={`kanji-drill-${key}`}
-            >
-              <Icon className="size-4" aria-hidden /> {label}
-            </button>
-          ))}
-        </div>
-        <p className="dk-muted">{t(k(`kanjiEco.${{ exam: "drillExamNote", quiz: "drillNote", flashcard: "drillLevelNote", writing: "drillLevelNote" }[drill]}`), { level: drillLevel })}</p>
-        {drill === "exam" ? (
-          <MaterialExamDrill
-            category="kanji"
-            levelParam={params.get("level")}
-            defaultLevel={levelOfModule}
-            materialId={params.get("material")}
-            position={Number(params.get("q")) || null}
-            onParams={setParam}
-            onItem={setExamItem}
-            manage={user?.role === "admin"}
-          />
-        ) : drill === "quiz" ? (
-          <KanjiModuleQuiz moduleNo={moduleNo} level={levelOfModule} />
-        ) : (
-          <KanjiPractice mode={drill} level={drillLevel} source={params.get("source")} />
-        )}
+      <div data-testid="kanji-drill">
+        <KanjiMaterialPractice
+          module={moduleNo}
+          meeting={meeting}
+          meetingName={`${t(k("kanjiEco.moduleN"), { n: pad(moduleNo) })}, ${t(k("kanjiEco.meetingN"), { n: meeting })}`}
+          cards={items.slice((meeting - 1) * MEETING_SIZE, meeting * MEETING_SIZE)}
+          level={levelOfModule}
+          board={board}
+          mode={params.get("drill")}
+          source={params.get("source")}
+          onParams={setParam}
+          onItem={setExamItem}
+          addHref={user?.role === "admin" ? addHref : null}
+        />
       </div>
     );
 
@@ -807,7 +794,7 @@ export function KanjiLearnClass() {
       content: (
         <SenseiChat
           key={current?.character ?? "none"}
-          questionId={inExam ? examItem?.id : undefined}
+          questionId={examItem?.id}
           context={
             d
               ? `Kanji ${d.character} (JLPT ${d.level ? `N${d.level}` : "-"}, modul ${moduleNo}). On: ${d.on.map((r) => r.reading).join(", ")}. Kun: ${d.kun
@@ -879,17 +866,7 @@ export function KanjiLearnClass() {
     m && current
       ? {
           title: `${t(k("kanjiEco.moduleN"), { n: pad(m.number) })} · ${t(k("kanjiEco.meetingN"), { n: meeting })} – ${current.character}`,
-          board: d
-            ? {
-                heading: d.character,
-                reading: [...d.on, ...d.kun].slice(0, 4).map((r) => r.reading).join("・") || null,
-                meaning: meaning(d),
-                examples: [
-                  ...d.words.slice(0, 3).map((w) => ({ ja: w.ja, tokens: [{ s: w.ja, r: w.reading }], tr: exTr(w) ?? "" })),
-                  ...d.sentences.slice(0, 2).map((s) => ({ ja: s.ja, tr: exTr(s) ?? "" })),
-                ],
-              }
-            : null,
+          board,
           objectives: ["look", "write", "origin", "words", "match"].map((x) => t(k(`kanjiLive.goal_${x}`), { char: current.character })),
           context: `Kanji ${current.character} (JLPT ${lvl}), arti: ${current.meanings_en.join(", ")}. On: ${current.onyomi.join(", ")}. Kun: ${current.kunyomi.join(", ")}`,
           explainPrompt: t(k("kanjiLive.explainPrompt"), { char: current.character }),
@@ -918,7 +895,7 @@ export function KanjiLearnClass() {
       dashboard={dashboard}
       virtualLesson={virtualLesson}
       // Pembahasan soal hanya ikut dicari setelah soalnya dijawab (docs/60), kalau belum ada tetap pembahasan kanjinya.
-      explain={d ? { keys: [...(inExam && examItem?.answered ? [`question:${examItem.id}`] : []), `kanji:${d.character}`] } : null}
+      explain={d ? { keys: [...(examItem?.answered ? [`question:${examItem.id}`] : []), `kanji:${d.character}`] } : null}
       backFallback="/kanji"
       crumbs={[
         PROGRAM_CRUMB,
@@ -944,7 +921,7 @@ export function KanjiLearnClass() {
       onTab={(id) => setParam({ tab: id, room: null })}
       tools={tools}
       canAddMaterial={user?.role === "admin"}
-      addMaterialHref={addMaterialHref({ program: "jlpt", course: "kanji", cls: `n${levelOfModule}` })}
+      addMaterialHref={addHref}
       collectModule="other"
     />
   );

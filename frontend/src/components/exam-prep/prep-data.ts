@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Data dan hitungan halaman Persiapan (docs/128). Semua angka dari GET /practice/prep. Jumlah soal di ujian dari PAPERS (JLPT) dan
+ * Data dan hitungan halaman Persiapan (docs/129). Semua angka dari GET /practice/prep. Jumlah soal di ujian dari PAPERS (JLPT) dan
  * JFT_PART, jadi susunan soal di halaman ini sama dengan format ujiannya.
  */
 import { useRouter } from "next/navigation";

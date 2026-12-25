@@ -61,7 +61,7 @@ const TEXT: Record<RuntimeLocale, { gone: string; off: string; again: string }> 
   ja: { gone: "この見本の部屋は閉じられました。Smart Exam Roomからもう一度開いてください。", off: "この機能は見本の部屋では使えません。", again: "このクラスでもう一度学びましょう。" },
 };
 
-/** Contoh soal yang dijawab salah beserta alasannya, untuk pembahasan di halaman Persiapan (docs/128). */
+/** Contoh soal yang dijawab salah beserta alasannya, untuk pembahasan di halaman Persiapan (docs/129). */
 export function previewMisses(cats: Category[], limit: number): SessionItem[] {
   const answers = Object.fromEntries(SAMPLES.map((q, n) => [`${PREFIX}${n}`, `${PREFIX}${n}-${(q.key + 1) % q.options.length}`]));
   const items = sessionOf({ id: PREFIX, type: "quiz", level: 3, title: "", cats, minutes: 0, started: 0, submitted: null, answers, marked: [], section: 0, sectionStart: 0, used: [] }).items;

@@ -77,7 +77,7 @@ export function useStudySession(room: Room, sid: string | null, enabled: boolean
   };
 }
 
-/** config.prep: sesi yang disusun di halaman Persiapan (docs/128), dengan 問題 setiap soalnya. */
+/** config.prep: sesi yang disusun di halaman Persiapan (docs/129), dengan 問題 setiap soalnya. */
 export const prepOf = (s: PracticeSession | null) => (s?.config.prep ?? null) as { mondai: Record<string, string> } | null;
 export const studyOf = (s: PracticeSession) => (s.config.study ?? {}) as Study;
 /** Hasil satu soal, rumusnya sama dengan state_of di study_room.py. null = belum dijawab. */

@@ -1,5 +1,5 @@
 /**
- * Jalan pulang dari pelajaran ke halaman hasil ujian (docs/125) ke Ruang Belajar (docs/127), dan ke halaman Persiapan (docs/128).
+ * Jalan pulang dari pelajaran ke halaman hasil ujian (docs/125) ke Ruang Belajar (docs/127), dan ke halaman Persiapan (docs/129).
  * Soal yang sedang dibuka ditulis di alamat hasil (?q= soal yang dibuka, ?why= alasan singkat di kartu), dan tautan pelajaran membawa
  * alamat itu di ?from=, jadi tombol Kembali dan tombol kembali browser sama-sama pulang ke soal yang tadi.
  */

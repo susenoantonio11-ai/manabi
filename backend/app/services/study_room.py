@@ -20,7 +20,7 @@ MAX_HINTS = 3
 
 
 class Entry(TypedDict):
-    """heard = berapa kali audionya selesai didengar sebelum menjawab, script = naskahnya dibuka lebih dulu (docs/128)."""
+    """heard = berapa kali audionya selesai didengar sebelum menjawab, script = naskahnya dibuka lebih dulu (docs/129)."""
     help: NotRequired[bool]
     heard: NotRequired[int]
     script: NotRequired[bool]

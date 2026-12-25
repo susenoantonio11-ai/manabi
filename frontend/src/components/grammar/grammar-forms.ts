@@ -1,10 +1,10 @@
 /**
- * Bentuk kata kerja (て, ない, た, ます) untuk Kuis bentuk di tab Latihan Grammar Master Class (docs/113). Semuanya dihitung
+ * Bentuk kata kerja (て, ない, た, ます) untuk Kuis bentuk di tab Latihan Grammar Master Class (docs/113, docs/128). Semuanya dihitung
  * dari aturan, tanpa AI, dan pilihan yang salah dibuat dari kesalahan yang umum (salah aturan akhiran).
  */
 export const VERB_FORMS = ["te", "nai", "ta", "masu"] as const;
 export type VerbForm = (typeof VERB_FORMS)[number];
-type Group = "godan" | "ichidan" | "irregular";
+export type Group = "godan" | "ichidan" | "irregular";
 /** Kunci penjelasan aturan di grammar-master-text.ts. */
 export type FormRule = "tte" | "nde" | "ite" | "ide" | "shite" | "iku" | "ichidan" | "irregular" | "aRow" | "wa" | "iRow";
 
@@ -56,25 +56,22 @@ export function verbForm(verb: string, form: VerbForm): { right: string; rule: F
   return found ? conjugate(verb, found[1], form) : null;
 }
 
-export type FormQuestion = { verb: string; form: VerbForm; options: string[]; answer: number; rule: FormRule };
+export type FormQuestion = { verb: string; group: Group; form: VerbForm; options: string[]; rule: FormRule };
 
-const shuffle = <T,>(list: T[]) => {
-  const out = [...list];
-  for (let n = out.length - 1; n > 0; n--) {
-    const m = Math.floor(Math.random() * (n + 1));
-    [out[n], out[m]] = [out[m], out[n]];
-  }
-  return out;
+/** Semua kata kerja dalam bentuk yang diminta. Pilihan pertama selalu yang benar, urutan tampilnya diacak di layar latihan. */
+export const formQuestions = (forms: readonly VerbForm[]): FormQuestion[] =>
+  forms.flatMap((form) =>
+    VERBS.map(([verb, group]) => {
+      const { right, rule, wrong } = conjugate(verb, group, form);
+      return { verb, group, form, rule, options: [right, ...[...new Set(wrong)].filter((x) => x !== right).slice(0, 3)] };
+    }),
+  );
+
+const MARKS: Record<VerbForm, RegExp> = {
+  te: /て形|テ形|[VＶ](?:erb)?[\s-]*て/,
+  nai: /ない形|ナイ形|[VＶ][\s-]*ない/,
+  ta: /た形|タ形|[VＶ][\s-]*た(?!い)/,
+  masu: /ます形|マス形|[VＶ][\s-]*ます/,
 };
-
-/** Soal acak tanpa kata kerja yang berulang. form null = bentuknya campur. */
-export function formQuiz(form: VerbForm | null, count = 10): FormQuestion[] {
-  return shuffle(VERBS)
-    .slice(0, count)
-    .map(([verb, group], n) => {
-      const f = form ?? VERB_FORMS[n % VERB_FORMS.length];
-      const { right, rule, wrong } = conjugate(verb, group, f);
-      const options = shuffle([right, ...[...new Set(wrong)].filter((x) => x !== right).slice(0, 3)]);
-      return { verb, form: f, options, answer: options.indexOf(right), rule };
-    });
-}
+/** Bentuk kata kerja yang tertulis di rumus pola. Kosong = polanya tidak terikat satu bentuk. */
+export const formsIn = (formation: string): VerbForm[] => VERB_FORMS.filter((f) => MARKS[f].test(formation));

@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { CheckCircle2, ClipboardList, Eye, Layers, PenLine, RotateCcw, Target, XCircle } from "lucide-react";
+import { Eye, PenLine, RotateCcw } from "lucide-react";
 import { StrokeOrder } from "@/components/cards/stroke-order";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -11,20 +11,16 @@ import {
   GRADES,
   levelLabel,
   notifyKanjiChanged,
-  quizSchema,
   reviewOutSchema,
   shortMeaning,
   studyListSchema,
   type Grade,
   type KanjiFull,
-  type KanjiQuiz,
 } from "@/lib/kanji-library-schemas";
 import { cn } from "@/lib/utils";
 import { localizedList } from "@/lib/i18n/runtime";
 import { AiBadge, StatusPill } from "./kanji-bits";
 import { tNow, useI18n } from "@/lib/i18n/auth-i18n";
-
-export type PracticeMode = "exam" | "quiz" | "flashcard" | "writing";
 
 export async function sendReview(char: string, grade: Grade, mode: "flashcard" | "meaning" | "reading" | "writing") {
   const r = await api(`/kanji-library/kanji/${encodeURIComponent(char)}/review`, reviewOutSchema, { method: "POST", body: { grade, mode } });
@@ -198,159 +194,6 @@ function Flashcards({ level, from }: { level: number; from: Source }) {
   );
 }
 
-function Quiz({ level, moduleNo }: { level: number; moduleNo: number }) {
-  const { t: tx } = useI18n();
-  const [mode, setMode] = useState<"meaning" | "reading">("meaning");
-  const [source, setSource] = useState<"all" | "wrong" | "bookmark" | "studied">("all");
-  const [quiz, setQuiz] = useState<KanjiQuiz | null>(null);
-  const [i, setI] = useState(0);
-  const [picked, setPicked] = useState<number | null>(null);
-  const [score, setScore] = useState({ right: 0, wrong: [] as string[] });
-
-  const load = useCallback(() => {
-    setQuiz(null);
-    setI(0);
-    setPicked(null);
-    setScore({ right: 0, wrong: [] });
-    api(`/kanji-library/quiz?level=${level}&mode=${mode}&source=${source}&n=10&module=${moduleNo}`, quizSchema)
-      .then(setQuiz)
-      .catch((e) => {
-        toast.error(e instanceof Error ? e.message : tNow("kj.gagal_memuat_kuis"));
-        setQuiz({ questions: [], pool: 0 });
-      });
-  }, [level, mode, source, moduleNo]);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- muat kuis baru saat pilihan berubah
-    load();
-  }, [load]);
-
-  const q = quiz?.questions[i];
-  const answer = (idx: number) => {
-    if (!q || picked !== null) return;
-    setPicked(idx);
-    const ok = idx === q.answer_index;
-    setScore((s) => (ok ? { ...s, right: s.right + 1 } : { ...s, wrong: [...s.wrong, q.character] }));
-    // Jawaban salah = "Lupa" (kanji masuk Perlu diulang), benar = "Ingat"
-    sendReview(q.character, ok ? "good" : "again", q.mode).catch(() => toast.error(tx("kj.nilai_kuis_gagal_disimpan")));
-  };
-
-  return (
-    <div className="space-y-4" data-testid="quiz">
-      <div className="flex flex-wrap items-center gap-3">
-        <Pills
-          label={tx("kj.jenis_kuis")}
-          value={mode}
-          onChange={setMode}
-          options={[
-            { v: "meaning", label: tx("kanji.quizType.meaning") },
-            { v: "reading", label: tx("kanji.quizType.reading") },
-          ]}
-        />
-        <Pills
-          label={tx("kj.sumber_soal")}
-          value={source}
-          onChange={setSource}
-          options={[
-            { v: "all", label: tx("kanji.quizSrc.all") },
-            { v: "studied", label: tx("kanji.quizSrc.studied") },
-            { v: "wrong", label: tx("kanji.quizSrc.wrong") },
-            { v: "bookmark", label: tx("kanji.quizSrc.bookmark") },
-          ]}
-        />
-      </div>
-      {!quiz ? (
-        <Skeleton className="h-72 w-full rounded-3xl" />
-      ) : quiz.questions.length === 0 ? (
-        <Empty text={source === "wrong" ? tx("kj.belum_ada_kanji_yang_perlu") : tx("kj.belum_ada_kanji_yang_cocok")} />
-      ) : !q ? (
-        <div className="bg-card mx-auto max-w-xl space-y-3 rounded-3xl border p-6 text-center" data-testid="quiz-result">
-          <p className="text-2xl font-bold">
-            {score.right} / {quiz.questions.length} benar
-          </p>
-          {score.wrong.length > 0 && (
-            <p className="text-sm">
-              {tx("kj.perlu_diulang")}{" "}
-              <span lang="ja" className="font-serif-jp text-lg">
-                {score.wrong.join(" ")}
-              </span>
-            </p>
-          )}
-          <div className="flex justify-center gap-2">
-            <Button variant="outline" onClick={load}>
-              <RotateCcw className="size-4" /> {tx("kj.kuis_baru")}
-            </Button>
-            {score.wrong.length > 0 && (
-              <Button className="vk-red border-transparent text-white" onClick={() => setSource("wrong")} data-testid="quiz-review-wrong">
-                {tx("kj.ulangi_yang_salah")}
-              </Button>
-            )}
-          </div>
-        </div>
-      ) : (
-        <div className="bg-card mx-auto max-w-xl space-y-4 rounded-3xl border p-5 sm:p-6" data-testid="quiz-question">
-          <div className="text-muted-foreground flex justify-between text-xs">
-            <span>
-              {tx("kj.soal")} {i + 1} / {quiz.questions.length}
-            </span>
-            <span>{tx("kj.benar")} {score.right}</span>
-          </div>
-          <div className="text-center">
-            <p lang="ja" className="font-serif-jp text-7xl">
-              {q.character}
-            </p>
-            <p className="mt-2 text-sm font-medium">{q.prompt}</p>
-          </div>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {q.options.map((o, idx) => {
-              const state = picked === null ? null : idx === q.answer_index ? "right" : idx === picked ? "wrong" : null;
-              return (
-                <button
-                  key={o + idx}
-                  type="button"
-                  data-testid={`quiz-option-${idx}`}
-                  data-correct={idx === q.answer_index ? "1" : undefined}
-                  disabled={picked !== null}
-                  onClick={() => answer(idx)}
-                  lang={q.mode === "reading" ? "ja" : undefined}
-                  className={cn(
-                    "flex items-center justify-between gap-2 rounded-2xl border px-4 py-3 text-left text-sm transition-colors",
-                    state === "right" && "border-emerald-500 bg-emerald-50 dark:bg-emerald-900/30",
-                    state === "wrong" && "border-red-500 bg-red-50 dark:bg-red-900/30",
-                    !state && "bg-white/85 hover:border-[#bd252d] dark:bg-white/5",
-                  )}
-                >
-                  {o}
-                  {state === "right" && <CheckCircle2 className="size-4 text-emerald-600" />}
-                  {state === "wrong" && <XCircle className="size-4 text-red-600" />}
-                </button>
-              );
-            })}
-          </div>
-          {picked !== null && (
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-muted-foreground text-xs" lang="ja">
-                {q.hint}
-              </p>
-              <Button
-                data-testid="quiz-next"
-                className="vk-red border-transparent text-white"
-                onClick={() => {
-                  setI((x) => x + 1);
-                  setPicked(null);
-                }}
-              >
-                {tx("kj.lanjut")}
-              </Button>
-            </div>
-          )}
-        </div>
-      )}
-      {quiz && <p className="text-muted-foreground text-center text-[11px]">{tx("kj.pengecoh_diambil_dari_kanji_lain")}</p>}
-    </div>
-  );
-}
-
 function Writing({ level }: { level: number }) {
   const { t: tx } = useI18n();
   const [source, setSource] = useState<Source>("all");
@@ -421,18 +264,6 @@ function Writing({ level }: { level: number }) {
       )}
     </div>
   );
-}
-
-export const PRACTICE_TABS: { key: PracticeMode; label: string; icon: typeof Layers }[] = localizedList("kanji.view", "key", [
-  { key: "exam" as PracticeMode, icon: ClipboardList },
-  { key: "quiz" as PracticeMode, icon: Target },
-  { key: "flashcard" as PracticeMode, icon: Layers },
-  { key: "writing" as PracticeMode, icon: PenLine },
-]);
-
-/** Kuis satu modul 50 kanji (tab Latihan): pengecoh dari modul yang sama. */
-export function KanjiModuleQuiz({ moduleNo, level }: { moduleNo: number; level: number }) {
-  return <Quiz key={`m${moduleNo}`} level={level || 5} moduleNo={moduleNo} />;
 }
 
 /** Flashcard dan latihan menulis satu level JLPT (tab Latihan). source = sumber kartu awal dari alamat. */
