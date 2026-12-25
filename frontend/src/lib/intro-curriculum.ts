@@ -204,10 +204,37 @@ export const HIRAGANA_LESSONS: ClassLesson[] = [
   },
 ];
 
+/** Hiragana menjadi katakana. Tanda lain (spasi, –) tidak berubah. */
+export const toKatakana = (s: string) => s.replace(/[ぁ-ゖ]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60));
+
+/** Kata serapan sehari-hari untuk tiap pertemuan Katakana, urut pertemuan 1 sampai 12 (docs/117). */
+const KATAKANA_WORDS: ExampleWord[][] = [
+  [ex("アイス", "aisu", "es krim", "ice cream"), ex("カメラ", "kamera", "kamera", "camera"), ex("ケーキ", "kēki", "kue", "cake"), ex("ココア", "kokoa", "cokelat panas", "cocoa"), ex("キウイ", "kiui", "kiwi", "kiwi")],
+  [ex("サッカー", "sakkā", "sepak bola", "football"), ex("シャツ", "shatsu", "kemeja", "shirt"), ex("スープ", "sūpu", "sup", "soup"), ex("セーター", "sētā", "sweter", "sweater"), ex("ソース", "sōsu", "saus", "sauce")],
+  [ex("タクシー", "takushī", "taksi", "taxi"), ex("チーズ", "chīzu", "keju", "cheese"), ex("ツアー", "tsuā", "tur wisata", "tour"), ex("テレビ", "terebi", "televisi", "television"), ex("トマト", "tomato", "tomat", "tomato")],
+  [ex("ナイフ", "naifu", "pisau", "knife"), ex("テニス", "tenisu", "tenis", "tennis"), ex("カヌー", "kanū", "kano", "canoe"), ex("ネクタイ", "nekutai", "dasi", "necktie"), ex("ノート", "nōto", "buku catatan", "notebook")],
+  [ex("ハンカチ", "hankachi", "sapu tangan", "handkerchief"), ex("コーヒー", "kōhī", "kopi", "coffee"), ex("フォーク", "fōku", "garpu", "fork"), ex("ヘルメット", "herumetto", "helm", "helmet"), ex("ホテル", "hoteru", "hotel", "hotel")],
+  [ex("マスク", "masuku", "masker", "face mask"), ex("ミルク", "miruku", "susu", "milk"), ex("ゲーム", "gēmu", "permainan", "game"), ex("メニュー", "menyū", "menu", "menu"), ex("モデル", "moderu", "model", "model")],
+  [ex("タイヤ", "taiya", "ban", "tyre"), ex("ユーモア", "yūmoa", "humor", "humour"), ex("ヨーグルト", "yōguruto", "yogurt", "yogurt"), ex("ヨガ", "yoga", "yoga", "yoga"), ex("ヨット", "yotto", "kapal layar", "sailing boat")],
+  [ex("ラジオ", "rajio", "radio", "radio"), ex("リモコン", "rimokon", "remote", "remote control"), ex("ルール", "rūru", "aturan", "rule"), ex("レストラン", "resutoran", "restoran", "restaurant"), ex("ロボット", "robotto", "robot", "robot")],
+  [ex("ワイン", "wain", "anggur (minuman)", "wine"), ex("パン", "pan", "roti", "bread"), ex("ボタン", "botan", "kancing / tombol", "button"), ex("スプーン", "supūn", "sendok", "spoon"), ex("ワンピース", "wanpīsu", "gaun terusan", "dress")],
+  [ex("ガラス", "garasu", "kaca", "glass"), ex("ギター", "gitā", "gitar", "guitar"), ex("バス", "basu", "bus", "bus"), ex("ビザ", "biza", "visa", "visa"), ex("ドア", "doa", "pintu", "door")],
+  [ex("パスポート", "pasupōto", "paspor", "passport"), ex("ピアノ", "piano", "piano", "piano"), ex("プール", "pūru", "kolam renang", "swimming pool"), ex("ペン", "pen", "pulpen", "pen"), ex("ポスト", "posuto", "kotak pos", "postbox")],
+  [ex("キャベツ", "kyabetsu", "kubis", "cabbage"), ex("シャワー", "shawā", "pancuran mandi", "shower"), ex("チョコレート", "chokorēto", "cokelat", "chocolate"), ex("ジュース", "jūsu", "jus", "juice"), ex("ニュース", "nyūsu", "berita", "news")],
+];
+/** Pertemuan Katakana mengikuti urutan baris yang sama dengan Hiragana, jadi bunyinya sudah dikenal. */
+export const KATAKANA_LESSONS: ClassLesson[] = HIRAGANA_LESSONS.map((l, i) => ({
+  id: `k${l.number}`,
+  number: l.number,
+  range: toKatakana(l.range),
+  rows: l.rows.map((r) => r.map((x) => ({ kana: toKatakana(x.kana), romaji: x.romaji }))),
+  examples: KATAKANA_WORDS[i],
+}));
+
 export const INTRO_MODULES: ClassModule[] = [
   { id: "m1", number: 1, key: "basics", lessons: [] },
   { id: "m2", number: 2, key: "hiragana", lessons: HIRAGANA_LESSONS },
-  { id: "m3", number: 3, key: "katakana", lessons: [] },
+  { id: "m3", number: 3, key: "katakana", lessons: KATAKANA_LESSONS },
   { id: "m4", number: 4, key: "pronunciation", lessons: [] },
   { id: "m5", number: 5, key: "vocabulary", lessons: [] },
 ];

@@ -4,8 +4,9 @@
 .jh .km-title-ja { margin: 14px 0 0; font-size: clamp(18px, 1.7vw, 24px); line-height: 1.4; }
 .jh .km-btn { min-height: 52px; padding: 0 22px; font-size: 17px; }
 .km-stroke { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.km-stroke.is-drawn { stroke-dasharray: 1; animation: km-draw 0.42s ease-out backwards; }
-@keyframes km-draw { from { stroke-dashoffset: 1; } }
+.km-stroke.is-drawn { stroke-dasharray: 1 2; animation: km-draw 0.42s ease-out backwards; }
+/* Lebih dari 1 supaya ujung bulat goresan yang belum ditulis tidak terlihat sebagai titik */
+@keyframes km-draw { from { stroke-dashoffset: 1.2; } }
 
 /* Panel masuk Smart Classroom */
 .jh .km-door { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 32px 64px; align-items: center; min-height: 380px; padding: 34px 48px 70px; font-size: 18px; line-height: 1.6; }

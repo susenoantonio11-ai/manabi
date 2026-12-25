@@ -18,7 +18,7 @@ export type VideoSlot = (typeof SLOTS)[number];
 
 /** Halaman kelas yang boleh punya video panduan sendiri. path = awal alamat kelasnya, href = halaman yang dibuka dari Kelola Video. */
 export const CLASS_GUIDES: { slot: VideoSlot; path: string; href: string }[] = [
-  { slot: "guide-intro", path: "/course/introduce-to-japanese", href: "/course/introduce-to-japanese" },
+  { slot: "guide-intro", path: "/course/introduce-to-japanese/class", href: "/course/introduce-to-japanese/class" },
   { slot: "guide-jft", path: "/course/jft/", href: "/course/jft" },
   { slot: "guide-lesson", path: "/course/lesson", href: "/course" },
   { slot: "guide-kanji-learn", path: "/kanji/learn", href: "/kanji/learn" },

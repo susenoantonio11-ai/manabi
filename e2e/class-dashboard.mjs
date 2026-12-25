@@ -18,9 +18,8 @@ await page.fill("#password", process.env.E2E_PASSWORD || "DemoPass123!");
 await page.click("button[type=submit]");
 await page.waitForURL((u) => u.pathname !== "/login");
 
-const INTRO = `${B}/course/introduce-to-japanese`;
-await page.goto(`${B}/course`);
-await page.click($("course-open-intro"));
+const INTRO = `${B}/course/introduce-to-japanese/class`;
+await page.goto(INTRO);
 await page.waitForSelector($("class-dashboard"));
 ok((await page.locator("h1").allInnerTexts()).join() === "Smart Classroom", "satu judul: Smart Classroom");
 ok((await page.getByText("your personal study assistant").count()) === 1, "tagline tampil tepat sekali");
@@ -39,8 +38,8 @@ await page.keyboard.press("Escape");
 
 // Ruang Smart Classroom dari dashboard, papan berisi materi, lalu keluar kembali ke dashboard
 await page.click($("virtual-class-enter"));
-await page.waitForSelector($("smart-board"));
-ok((await page.innerText($("smart-board"))).includes("あ"), "Smartboard berisi materi pertemuan");
+await page.waitForSelector($("intro-live-board"));
+ok((await page.innerText($("intro-live-board"))).includes("あ"), "Smartboard berisi materi pertemuan");
 await page.click($("virtual-class-exit"));
 await page.waitForSelector($("class-dashboard"));
 ok(true, "keluar dari ruang kembali ke dashboard");
@@ -67,7 +66,7 @@ await page.waitForSelector($("class-dashboard"));
 ok((await page.innerText($("dash-progress-pct"))) === "8%", "1 dari 12 pertemuan selesai = 8%");
 ok(/2/.test(await page.innerText($("dash-meeting"))), "pertemuan berikutnya tampil");
 await page.click($("class-back"));
-await page.waitForURL(/\/course$/);
+await page.waitForURL(/\/course\/introduce-to-japanese$/);
 ok(true, "Back dari dashboard ke Course");
 
 await page.goto(`${INTRO}?lesson=h2`);
@@ -79,7 +78,7 @@ await page.click($("dash-analytics"));
 await page.waitForURL(/\/analytics/);
 ok(true, "Lihat Analitik");
 
-const PATHS = ["/course/introduce-to-japanese", "/grammar/learn?level=1", "/vocabulary/learn?level=5", "/kanji/learn?module=1",
+const PATHS = ["/course/introduce-to-japanese/class", "/grammar/learn?level=1", "/vocabulary/learn?level=5", "/kanji/learn?module=1",
   "/practice/choukai/learning/class", "/practice/reading/class?level=1",
   ...["grammar", "vocabulary", "reading", "choukai", "kanji"].map((c) => `/course/jft/${c}`)];
 for (const width of [1440, 390]) {

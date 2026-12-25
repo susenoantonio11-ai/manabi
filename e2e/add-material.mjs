@@ -16,10 +16,10 @@ const browser = await chromium.launch();
 async function login(ctx, email, password) {
   const page = await ctx.newPage();
   await page.goto(`${B}/login`);
-  await page.fill("#email", email);
+  await page.fill("#identifier", email);
   await page.fill("#password", password);
   await page.click("button[type=submit]");
-  await page.waitForURL((u) => u.pathname === "/");
+  await page.waitForURL((u) => u.pathname !== "/login");
   return page;
 }
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: "id-ID" });
@@ -27,7 +27,7 @@ const page = await login(ctx, EMAIL, PASSWORD);
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
 
-await page.goto(`${B}/course/introduce-to-japanese?lesson=h2`);
+await page.goto(`${B}/course/introduce-to-japanese/class?lesson=h2`);
 await page.click("[data-testid=class-add-material]");
 await page.waitForURL(/\/course\/add-material\?program=foundation&course=intro&class=hiragana&module=m2&lesson=h2/);
 await page.waitForSelector("[data-testid=add-material]");

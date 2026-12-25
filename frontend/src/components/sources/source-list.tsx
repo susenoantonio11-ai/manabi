@@ -15,7 +15,7 @@ const SOURCES: Source[] = [
     license: "CC BY-SA 3.0",
     licenseUrl: `${CC}by-sa/3.0/`,
     use: { id: "Urutan goresan kanji dan kana.", en: "Stroke order of kanji and kana.", ja: "漢字とかなの書き順。" },
-    change: { id: "Goresannya dibuat bergerak, dan di Kanji Master Class akar kanjinya diberi warna.", en: "The strokes are animated, and Kanji Master Class colours the root of each kanji.", ja: "書き順を動かして表示し、Kanji Master Classでは漢字の部分に色を付けています。" },
+    change: { id: "Goresannya dibuat bergerak, dan di Kanji Master Class akar kanjinya diberi warna. Di Introduce to Japanese, angka koordinat hurufnya dibulatkan.", en: "The strokes are animated, and Kanji Master Class colours the root of each kanji. In Introduce to Japanese, the coordinates of the kana are rounded.", ja: "書き順を動かして表示し、Kanji Master Classでは漢字の部分に色を付けています。Introduce to Japaneseでは、かなの座標を丸めています。" },
   },
   {
     name: "Wiktionary",
@@ -108,9 +108,9 @@ const VOICES: Source[] = [
     licenseUrl: "https://www.virvoxproject.com/voicevox%E3%81%AE%E5%88%A9%E7%94%A8%E8%A6%8F%E7%B4%84",
     links: VOICEVOX_LINKS,
     use: {
-      id: "Suara laki-laki bahasa Jepang: percakapan dan latihan Choukai Master Class, pelajaran di Smart Classroom, dan bacaan.",
-      en: "Male Japanese voice: conversations and exercises in Choukai Master Class, Smart Classroom lessons, and reading aloud.",
-      ja: "日本語の男性の声。Choukai Master Classの会話と練習、Smart Classroomの授業、読み上げに使っています。",
+      id: "Suara laki-laki bahasa Jepang: percakapan dan latihan Choukai Master Class, huruf dan kata di Introduce to Japanese, pelajaran di Smart Classroom, dan bacaan.",
+      en: "Male Japanese voice: conversations and exercises in Choukai Master Class, letters and words in Introduce to Japanese, Smart Classroom lessons, and reading aloud.",
+      ja: "日本語の男性の声。Choukai Master Classの会話と練習、Introduce to Japaneseの文字と言葉、Smart Classroomの授業、読み上げに使っています。",
     },
     change: {
       id: "Naskah percakapannya ditulis MANABI. Kecepatan, jeda, dan cara baca disesuaikan, lalu suaranya disimpan sebagai berkas audio.",
@@ -131,9 +131,9 @@ const VOICES: Source[] = [
     licenseUrl: "https://www.meimeihimari.com/terms-of-use",
     links: VOICEVOX_LINKS,
     use: {
-      id: "Suara perempuan bahasa Jepang: percakapan dan latihan Choukai Master Class, dan pilihan suara perempuan di pelajaran.",
-      en: "Female Japanese voice: conversations and exercises in Choukai Master Class, and the female voice option in lessons.",
-      ja: "日本語の女性の声。Choukai Master Classの会話と練習、授業で選べる女性の声に使っています。",
+      id: "Suara perempuan bahasa Jepang: percakapan dan latihan Choukai Master Class, salam dan kata di Introduce to Japanese, dan pilihan suara perempuan di pelajaran.",
+      en: "Female Japanese voice: conversations and exercises in Choukai Master Class, greetings and words in Introduce to Japanese, and the female voice option in lessons.",
+      ja: "日本語の女性の声。Choukai Master Classの会話と練習、Introduce to Japaneseのあいさつと言葉、授業で選べる女性の声に使っています。",
     },
     change: {
       id: "Naskah percakapannya ditulis MANABI. Kecepatan, jeda, dan cara baca disesuaikan, lalu suaranya disimpan sebagai berkas audio.",
