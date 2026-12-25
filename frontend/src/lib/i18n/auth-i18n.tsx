@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { isBrowserTranslated } from "@/lib/keep-japanese";
 import { DICTS, interpolate, lookup, setActiveLocale, tNowRaw, type Dict, type TVars } from "./runtime";
 
 /**
@@ -93,8 +94,11 @@ function RootI18nProvider({ children, defaultLocale = DEFAULT_AUTH_LOCALE }: { c
       window.localStorage.setItem(AUTH_LOCALE_STORAGE_KEY, l);
     } catch {
       // abaikan, pilihan tetap berlaku sampai halaman ditutup
+      return;
     }
-  }, []);
+    // Terjemahan browser mengganti teks di luar kendali React, jadi teks lama tertinggal dan bahasanya bercampur.
+    if (l !== locale && isBrowserTranslated()) window.location.reload();
+  }, [locale]);
 
   const value = useMemo<Ctx>(
     () => ({

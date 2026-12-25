@@ -40,6 +40,8 @@ const desktop = async () => {
   const color = await p.evaluate(() => [...document.querySelectorAll(".hm main *")].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && !e.closest("svg, .hm-pts, .hm-join, .hm-cta, .er-bar, .er-path i, .is-black") && getComputedStyle(e).color !== "rgb(17, 17, 17)").map((e) => `${e.className} ${getComputedStyle(e).color}`));
   ok(!color.length, `teks hitam ${[...new Set(color)]}`);
   ok((await at("hm-stamps").innerText()) === "0 dari 5", "kartu hadir masih kosong");
+  const circles = () => p.locator(".hm-attend a > span").allInnerTexts().then((t) => t.join(""));
+  ok((await circles()) === "聞書覚読試", "lingkaran kartu hadir memuat kanji tiap pelajaran");
   // Goresan 行 benar-benar bergerak (dibaca dari gaya yang terpakai, karena pemadat CSS produksi pernah mematikannya)
   const ink = (pg) => pg.evaluate(() => [...document.querySelectorAll(".hm-ink")].map((e) => { const c = getComputedStyle(e); return `${c.strokeDashoffset} ${c.opacity}`; }).join());
   const inkMoves = async (pg) => { const a = await ink(pg); await pg.waitForTimeout(700); const b = await ink(pg); await pg.waitForTimeout(1300); return a !== b || b !== (await ink(pg)); };
@@ -85,7 +87,10 @@ const desktop = async () => {
   await p.locator("#jam2").scrollIntoViewIfNeeded();
   await p.locator(".hm-write").scrollIntoViewIfNeeded();
   await p.waitForFunction(() => document.querySelector("[data-testid=hm-stamps]").innerText === "5 dari 5", null, { timeout: 12000 });
-  ok(true, "lima cap hadir setelah semua pelajaran dicoba");
+  ok((await circles()) === "済済済済済", "lima cap hadir setelah semua pelajaran dicoba");
+  await p.reload();
+  await p.waitForFunction(() => document.querySelector("[data-testid=hm-stamps]").innerText === "5 dari 5");
+  ok((await circles()) === "済済済済済", "cap hadir tetap ada setelah halaman dimuat ulang");
   ok((await p.getByTestId("lp-cta").getAttribute("href")) === "/register", "tamu diarahkan ke pendaftaran");
   await p.goto(`${B}/sources`);
   await p.getByTestId("sources").waitFor();
