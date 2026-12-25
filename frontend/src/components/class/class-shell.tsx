@@ -23,7 +23,8 @@ import { ClassBoard } from "@/components/class/class-board";
 import { useClassView, type ClassDashboardData, type EnterClass } from "@/components/class/class-dashboard";
 import { ClassDictionary, DictionaryIcon } from "@/components/class/class-dictionary";
 import { ClassFront } from "@/components/class/class-front";
-import { ClassroomChatContext, STEPS, boardDate, type Step, type VirtualLesson } from "@/components/class/class-lesson";
+import { ScoreNote } from "./material-practice/practice-sheet";
+import { ClassPracticeContext, ClassroomChatContext, STEPS, boardDate, type Step, type VirtualLesson } from "@/components/class/class-lesson";
 import { NotePage, useLessonNote } from "@/components/class/class-notes";
 import { ClassRoom, ROOM_TABS, useFullscreen, type RoomTab } from "@/components/class/class-room";
 import { useClassVoice } from "@/components/class/class-voice";
@@ -373,7 +374,9 @@ export function ClassShell({
     if (tab === "practice")
       return (
         <CollectZone source={{ module: collectModule, label: title }}>
-          <div data-testid="class-panel-practice">{tabs.find((x) => x.id === "practice")?.content}</div>
+          <ClassPracticeContext.Provider value={{ name, askSensei: tools.some((x) => x.id === "chat") ? () => setOpenTool("chat") : null }}>
+            <div data-testid="class-panel-practice">{tabs.find((x) => x.id === "practice")?.content}</div>
+          </ClassPracticeContext.Provider>
           <CollectHint />
         </CollectZone>
       );
@@ -460,6 +463,7 @@ export function ClassShell({
                 </div>
                 <div className="mcl-roadmap-body" data-testid="class-roadmap-body">
                   {roadmap}
+                  <ScoreNote />
                 </div>
               </>
             )

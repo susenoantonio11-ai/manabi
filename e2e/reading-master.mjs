@@ -153,24 +153,9 @@ await page.waitForFunction(() => !document.querySelector(".km-next-tiles") && do
 ok(true, "semua bacaan selesai: panel masuk tidak menawarkan bacaan lagi");
 await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("manabi.reading.board")).forEach((k) => localStorage.removeItem(k)));
 
-// Kuis isi semua bacaan
-for (const id of LESSONS) {
-  await page.goto(`${B}/practice/reading/class?tab=practice&drill=quiz&level=${id[1]}&lesson=${id}`);
-  await page.waitForSelector($("reading-quiz-option"));
-  let n = 0;
-  while (!(await page.locator($("reading-quiz-result")).count())) {
-    n++;
-    const texts = await page.locator($("reading-quiz-option")).allInnerTexts();
-    if (texts.length !== 4 || new Set(texts.map((x) => x.replace(/^\d\s*/, ""))).size !== 4) throw new Error(`${id} soal ${n}: pilihan tidak lengkap`);
-    await page.locator(`${$("reading-quiz-option")}[data-right]`).click();
-    if (!/^Benar\./.test(await text("reading-quiz-why"))) throw new Error(`${id} soal ${n}: tanpa pembahasan`);
-    await page.click($("reading-quiz-next"));
-  }
-  ok(new RegExp(`${n} dari ${n}`).test(await text("reading-quiz-result")), `kuis isi ${id}: ${n} soal`);
-}
-
+// Isi tab Latihan diperiksa di e2e/material-practice.mjs (docs/128)
 // Baca cepat: terlalu cepat ditolak, hasil wajar tersimpan
-await page.click($("reading-drill-speed"));
+await page.goto(`${B}/practice/reading/class?tab=practice&drill=speed&level=4`);
 await page.click($("reading-speed-go")); await page.click($("reading-speed-go"));
 ok((await page.locator($("reading-speed-last")).count()) === 0, "baca terlalu cepat tidak dicatat");
 await page.click($("reading-speed-go"));
@@ -183,31 +168,13 @@ await page.goto(`${B}/practice/reading`);
 await page.waitForSelector(`${$(`reading-pace-${pace}`)}[aria-pressed=true]`);
 ok(true, "hitungan jumlah huruf memakai kecepatan siswa");
 
-// Soal JLPT dan JFT, dan tautan Dokkai Practice lama
+// Tautan Dokkai Practice lama
 await page.goto(`${B}/practice/reading/class?level=3&material=${material.id}`);
-await page.waitForSelector($("dokkai-option"));
-const u = new URL(page.url()).searchParams;
-ok(u.get("tab") === "practice" && u.get("drill") === "exam" && u.get("material") === material.id, "tautan materi lama membuka Soal JLPT dan JFT");
-const restart = page.locator($("reading-exam-restart"));
-if (await restart.count()) { await restart.click(); await page.waitForFunction(() => /^0 dari/.test(document.querySelector("[data-testid=reading-exam-progress]")?.textContent ?? "")); }
-ok((await page.locator($("dokkai-feedback")).count()) === 0, "kunci dan pembahasan belum tampil");
-// Bank lokal bisa berisi soal N3 tanpa bacaan dari tes lain: maju sampai soal yang punya bacaan
-for (let i = 0; i < 80 && !(await page.locator(".dk-passage").count()); i++) await page.click($("reading-exam-next"));
-ok(/駅前の店|雨の日/.test(await text("reading-exam")), "teks bacaan tampil sebelum menjawab");
-// Layar penuh di soal (docs/125): bacaan dan soal berdampingan, menutupi seluruh layar, lalu keluar lagi
-await page.locator($("reading-exam-full")).locator($("tool-fullscreen")).click();
-await page.waitForSelector(".is-fullview");
-await page.waitForTimeout(400);
-ok(await page.evaluate(() => { const r = document.querySelector(".is-fullview").getBoundingClientRect(), a = document.querySelector(".is-fullview .fv-read").getBoundingClientRect(), b = document.querySelector(".is-fullview .fv-ask").getBoundingClientRect(); return r.top === 0 && r.width === innerWidth && Math.abs(r.height - innerHeight) < 1 && !!document.elementFromPoint(innerWidth / 2, 6)?.closest(".is-fullview") && b.left >= a.right; }), "layar penuh: bacaan dan soal berdampingan di seluruh layar");
-if (process.env.FULL_SHOT) await page.screenshot({ path: process.env.FULL_SHOT });
-await page.locator($("reading-exam-full")).locator($("tool-fullscreen")).click();
-await page.waitForSelector(".is-fullview", { state: "detached" });
-await page.locator($("dokkai-option")).nth(1).click();
-await page.waitForSelector($("dokkai-feedback"));
-ok(/Jawabannya/.test(await text("dokkai-feedback")), "pembahasan tampil setelah menjawab");
+await page.waitForURL((u) => u.pathname === `/practice/materials/${material.id}`);
+ok(true, "tautan materi lama membuka materinya");
 await page.goto(`${B}/practice/reading/class?level=jft`);
-await page.waitForSelector($("reading-exam-empty"));
-ok(new URL(page.url()).searchParams.get("exam") === "jft", "tautan JFT lama: status kosong yang jujur");
+await page.waitForURL((u) => u.pathname === "/exam/study" && u.searchParams.get("exam") === "jft");
+ok(true, "tautan JFT lama membuka Ruang Belajar JFT");
 
 // Dashboard dan roadmap
 await page.goto(`${B}/practice/reading/class?level=5`);
@@ -228,7 +195,7 @@ ok(true, "materi soal N3 tampil sebagai sumber di roadmap");
 }
 
 // Tampilan rapi di komputer dan ponsel, tiga bahasa
-const views = [["/practice/reading", "reading-next-tile", "hub"], ["/practice/reading/class?tab=class&level=4", "reading-lesson", "kelas"], ["/practice/reading/class?tab=practice&drill=exam&level=3", "dokkai-option", "soal"], ["/practice/reading/class?tab=practice&drill=quiz&level=1", "reading-quiz-option", "kuis"], ["/practice/reading/class?tab=practice&drill=speed&level=2", "reading-speed-go", "cepat"], ["/practice/reading/class?tab=practice&drill=flashcard", "vocabulary-cards", "kartu"], ["/practice/reading/class?level=5", "reading-center", "dashboard"], ["/practice/reading/class?room=board&step=form&level=1&lesson=n1-1", "reading-live-board", "papan"], ["/practice/reading/library", "dokkai-library", "berita"]];
+const views = [["/practice/reading", "reading-next-tile", "hub"], ["/practice/reading/class?tab=class&level=4", "reading-lesson", "kelas"], ["/practice/reading/class?tab=practice&drill=quiz&level=1", "practice-setup-quiz", "kuis"], ["/practice/reading/class?tab=practice&drill=speed&level=2", "reading-speed-go", "cepat"], ["/practice/reading/class?tab=practice&drill=flashcard", "practice-setup-flashcard", "kartu"], ["/practice/reading/class?level=5", "reading-center", "dashboard"], ["/practice/reading/class?room=board&step=form&level=1&lesson=n1-1", "reading-live-board", "papan"], ["/practice/reading/library", "dokkai-library", "berita"]];
 for (const lang of ["id", "en", "ja"]) { // bahasa bergantian karena tersimpan di akun, kedua ukuran layar bersamaan
   await Promise.all([1440, 390].map(async (w) => {
     const c = await browser.newContext({ storageState: await ctx.storageState(), viewport: { width: w, height: 900 } });

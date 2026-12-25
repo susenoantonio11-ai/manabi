@@ -316,7 +316,7 @@ def _reading(k: Kanji) -> str:
 
 
 def quiz(db: Session, user: User, level: int, mode: str, source: str, n: int, seed: int | None = None,
-         module: int | None = None) -> QuizOut:
+         module: int | None = None, chars: str | None = None) -> QuizOut:
     """Soal pilihan ganda tebak arti atau tebak bacaan. Pengecoh diambil dari kanji di level (atau modul) yang sama."""
     rng = random.Random(seed)
     st = _UserState(db, user)
@@ -331,6 +331,9 @@ def quiz(db: Session, user: User, level: int, mode: str, source: str, n: int, se
         pool = [k for k in ks if st.status(k.character) != "not_started"]
     else:
         pool = ks
+    if chars:
+        # Latihan per materi: hanya kanji pertemuan ini yang ditanyakan, pengecohnya tetap dari modulnya
+        pool = [k for k in pool if k.character in chars]
     get = _meaning if mode == "meaning" else _reading
     questions = []
     for k in rng.sample(pool, min(n, len(pool))):

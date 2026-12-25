@@ -15,10 +15,12 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { BookOpenText, Bookmark, ChevronLeft, ChevronRight, CircleCheck, CircleDot, FileText, Info, Languages, LayoutList, PlayCircle, Sprout, Volume2 } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
-import type { VirtualLesson } from "@/components/class/class-lesson";
+import type { VirtualBoard, VirtualLesson } from "@/components/class/class-lesson";
 import { useClassHistory, useClassView, type ClassDashboardData } from "@/components/class/class-dashboard";
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
-import { MaterialExamDrill } from "@/components/class/material-exam-drill";
+import { RowScore } from "@/components/class/material-practice/practice-sheet";
+import { useMaterialScores } from "@/components/class/material-practice/practice-store";
+import type { RunItem } from "@/components/class/material-practice/practice-run";
 import { SenseiChat } from "@/components/class/sensei-chat";
 import { SlideReader } from "@/components/class/slide-reader";
 import { fill } from "@/components/course/jlpt-text";
@@ -50,14 +52,12 @@ import {
   useWordDetail,
   useWordKanji,
 } from "./vocab-class-data";
-import { VocabCards, VocabQuiz } from "./vocab-drills";
+import { VocabPractice, vocabMaterial } from "./vocab-practice";
 import { exampleTr, VocabLiveBoard } from "./vocab-live-board";
 import { VOCAB_MASTER_TEXT } from "./vocab-master-text";
 import { VocabWordCenter } from "./vocab-word-center";
 
 const k = (key: string) => key as I18nKey;
-const DRILLS = ["exam", "reading", "meaning", "flashcard"] as const;
-const DRILL_NAME = { exam: "exam", reading: "reading", meaning: "quiz", flashcard: "card" } as const;
 const STATUSES = ["new", "learning", "familiar", "mastered"] as const;
 const FURIGANA_KEY = "manabi.vocabulary.furigana";
 const UUID = /^[0-9a-f]{8}-[0-9a-f-]{27}$/i;
@@ -70,9 +70,8 @@ export function VocabLearnClass() {
   const pathname = usePathname();
   const params = useSearchParams();
   const { view } = useClassView();
-  const wantsRoom = params.get("room");
-  const tab = params.get("tab") ?? (wantsRoom === "practice" ? "practice" : "class");
-  const [examItem, setExamItem] = useState<{ id: string; answered: boolean } | null>(null);
+  const [examItem, setExamItem] = useState<RunItem | null>(null);
+  const scoreOf = useMaterialScores("vocabulary");
 
   const setParam = useCallback(
     (patch: Record<string, string | null>) => {
@@ -286,6 +285,7 @@ export function VocabLearnClass() {
                         <b>{meetingName(no)}</b>
                         <small lang="ja">{part.slice(0, 3).map((w) => w.term).join("・")}</small>
                       </span>
+                      <RowScore score={scoreOf(vocabMaterial(s.id, no))} />
                     </button>
                     {open &&
                       part.map((w) => {
@@ -631,38 +631,34 @@ export function VocabLearnClass() {
     </div>
   );
 
-  const drill = DRILLS.find((x) => x === params.get("drill")) ?? "reading";
-  const inExam = drill === "exam" && (tab === "practice" || !!wantsRoom);
+  const board: VirtualBoard | null = d
+    ? {
+        heading: d.term,
+        reading: d.reading !== d.term ? d.reading : null,
+        meaning: mean(d),
+        examples: d.examples.map((ex) => ({ ja: ex.ja, tokens: ex.tokens.length ? ex.tokens : undefined, tr: exampleTr(ex, locale) ?? "" })),
+      }
+    : null;
+  const addHref = addMaterialHref({ program: "jlpt", course: "vocabulary", cls: `n${level ?? 5}` });
   const practiceTab = (
-    <div className="kj-drill" data-testid="vocabulary-practice">
-      <div className="gd-modes" role="group" aria-label={T.drillModes}>
-        {DRILLS.map((x) => (
-          <button key={x} type="button" aria-pressed={drill === x} onClick={() => setParam({ drill: x, exam: null, q: null, material: null, source: null })} data-testid={`vocabulary-drill-${x}`}>
-            <b>{T.act[DRILL_NAME[x]]}</b>
-            <span>{T.drills[x]}</span>
-          </button>
-        ))}
-      </div>
-      {drill === "exam" ? (
-        level && (
-          <MaterialExamDrill
-            category="vocabulary"
-            // Level soal disimpan di ?exam= supaya set yang sedang dipelajari tidak ikut pindah level.
-            levelParam={params.get("exam") ?? params.get("level")}
-            defaultLevel={level}
-            materialId={params.get("material")}
-            position={Number(params.get("q")) || null}
-            onParams={({ level: l, ...rest }) => setParam({ ...rest, ...(l ? { exam: l } : {}) })}
-            onItem={setExamItem}
-            manage={user?.role === "admin"}
-          />
-        )
-      ) : drill === "flashcard" && level ? (
-        <VocabCards setId={setId} level={level} source={params.get("source")} />
-      ) : failedNow || noWords ? (
+    <div data-testid="vocabulary-practice">
+      {failedNow || noWords ? (
         emptyView
-      ) : set && level && items.length ? (
-        <VocabQuiz key={`${drill}|${setId}|${locale}`} mode={drill === "meaning" ? "meaning" : "reading"} words={items} level={level} setNumber={set.number} />
+      ) : set && level && meetingWords.length ? (
+        <VocabPractice
+          setId={set.id}
+          meeting={meeting}
+          name={`${setName} · ${meetingName(meeting)}`}
+          words={meetingWords}
+          pool={items}
+          level={level}
+          board={board}
+          mode={params.get("drill")}
+          source={params.get("source")}
+          onParams={setParam}
+          onItem={setExamItem}
+          addHref={user?.role === "admin" ? addHref : null}
+        />
       ) : (
         loadingView
       )}
@@ -698,7 +694,7 @@ export function VocabLearnClass() {
         // eslint-disable-next-line @next/next/no-img-element -- aset resmi MANABI Sensei dari /public
         <img src={MANABI_SENSEI.icon} alt="" className="mcl-sensei" width={34} height={34} />
       ),
-      content: <SenseiChat key={shownId ?? "none"} questionId={inExam ? examItem?.id : undefined} context={context} suggestions={T.askSensei} />,
+      content: <SenseiChat key={shownId ?? "none"} questionId={examItem?.id} context={context} suggestions={T.askSensei} />,
     },
     {
       id: "assignments",
@@ -753,14 +749,7 @@ export function VocabLearnClass() {
     shown && set
       ? {
           title: `${setName} · ${meetingName(meeting)} – ${shown.term}`,
-          board: d
-            ? {
-                heading: d.term,
-                reading: d.reading !== d.term ? d.reading : null,
-                meaning: mean(d),
-                examples: d.examples.map((ex) => ({ ja: ex.ja, tokens: ex.tokens.length ? ex.tokens : undefined, tr: exampleTr(ex, locale) ?? "" })),
-              }
-            : null,
+          board,
           objectives: T.goals.map((x) => fill(x, { c: shown.term })),
           context,
           explainPrompt: fill(T.explainPrompt, { c: shown.term }),
@@ -790,7 +779,7 @@ export function VocabLearnClass() {
       dashboard={dashboard}
       virtualLesson={virtualLesson}
       // Pembahasan soal hanya ikut dicari setelah soalnya dijawab (docs/60), kalau belum ada tetap pembahasan katanya.
-      explain={shownId ? { keys: [...(inExam && examItem?.answered ? [`question:${examItem.id}`] : []), `vocab:${shownId}`] } : null}
+      explain={shownId ? { keys: [...(examItem?.answered ? [`question:${examItem.id}`] : []), `vocab:${shownId}`] } : null}
       backFallback="/vocabulary"
       crumbs={[PROGRAM_CRUMB, { label: VOCABULARY_MASTER_CLASS, href: "/vocabulary" }, ...(setName ? [{ label: `${lvl} · ${setName}` }] : [])]}
       eyebrow={`MANABI VOCABULARY${lvl ? ` · ${lvl}` : ""}`}
@@ -812,7 +801,7 @@ export function VocabLearnClass() {
       onTab={(id) => setParam({ tab: id, room: null })}
       tools={tools}
       canAddMaterial={user?.role === "admin"}
-      addMaterialHref={addMaterialHref({ program: "jlpt", course: "vocabulary", cls: `n${level ?? 5}` })}
+      addMaterialHref={addHref}
       collectModule="other"
     />
   );

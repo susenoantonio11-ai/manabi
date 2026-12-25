@@ -1,5 +1,5 @@
 // E2E Kanji Master Class (docs/112): halaman /kanji (panel masuk, akar kanji, berita per level, contoh belajar dan latihan,
-// kanji yang perlu diulang, hitungan tanggal selesai) dan Soal JLPT dan JFT di tab Latihan (pengganti /kanji/practice).
+// kanji yang perlu diulang, hitungan tanggal selesai).
 // Mengubah data: jalankan di lingkungan lokal, bukan produksi. Butuh akun admin dan seed. OUT=folder menyimpan tangkapan layar.
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
@@ -127,9 +127,9 @@ ok(plan.searchParams.get("level") === "5" && /^\d{4}-\d\d-\d\d$/.test(plan.searc
 // Tampilan rapi di komputer dan ponsel
 for (const [w, h] of [[1440, 900], [390, 844]]) {
   await page.setViewportSize({ width: w, height: h });
-  for (const path of ["/kanji", "/kanji/learn?tab=practice&drill=exam&level=3"]) {
+  for (const path of ["/kanji", "/kanji/learn?tab=practice&drill=quiz&module=1"]) {
     await page.goto(`${B}${path}`);
-    await page.waitForSelector(path === "/kanji" ? `${$("kanji-next-lesson")} a` : $("dokkai-option"));
+    await page.waitForSelector(path === "/kanji" ? `${$("kanji-next-lesson")} a` : $("practice-setup-quiz"));
     await page.waitForTimeout(700);
     const r = await page.evaluate(() => ({
       over: document.documentElement.scrollWidth - innerWidth,
@@ -161,30 +161,10 @@ await page.waitForSelector($("flashcard"));
 ok(await page.locator($("virtual-classroom")).isVisible(), "Ulangi membuka panel latihan di ruang Smart Classroom");
 ok(first.slice(20, 22).includes((await page.innerText(`${$("flashcard")} span[lang=ja]`)).trim()), "flashcard dimulai dari kanji yang perlu diulang");
 
-// Soal JLPT dan JFT di panel latihan ruang
-await page.click($("kanji-drill-exam"));
-await page.click($("kanji-exam-level-3"));
-await page.waitForSelector($("dokkai-option"));
-const restart = page.locator($("kanji-exam-restart"));
-if (await restart.count()) { await restart.click(); await page.waitForFunction(() => /^0 dari/.test(document.querySelector("[data-testid=kanji-exam-progress]")?.textContent ?? "")); }
-ok((await page.locator($("dokkai-feedback")).count()) === 0 && (await page.locator($("kanji-exam-reader")).count()) === 0, "kunci dan pembahasan belum tampil");
-await page.locator($("dokkai-option")).nth(1).click();
-await page.waitForSelector($("dokkai-feedback"));
-ok(/Dibaca/.test(await page.innerText($("dokkai-feedback"))), "pembahasan tampil setelah menjawab");
-if (OUT) await page.screenshot({ path: `${OUT}/ruang-latihan.png`, fullPage: true });
-await page.reload();
-await page.waitForSelector($("dokkai-feedback"));
-ok(/^1 dari/.test(await page.innerText($("kanji-exam-progress"))), "jawaban tersimpan dan sesi dilanjutkan");
-ok(await page.locator($("virtual-classroom")).isVisible(), "muat ulang tetap di ruang yang sama");
-await page.click($("kanji-exam-level-jft"));
-await page.waitForSelector($("kanji-exam-empty"));
-ok(true, "JFT tanpa materi: status kosong yang jujur");
-
+// Isi tab Latihan diperiksa di e2e/material-practice.mjs (docs/128)
 // Alamat lama dan tautan dari halaman lain
 await page.goto(`${B}/kanji/practice?level=3`);
-await page.waitForSelector($("dokkai-option"));
 const u = new URL(page.url());
-ok(u.pathname === "/kanji/learn" && u.searchParams.get("drill") === "exam" && u.searchParams.get("level") === "3", "/kanji/practice?level=3 dialihkan ke Soal JLPT dan JFT N3");
-ok((await page.locator($("kanji-exam-level-3")).getAttribute("aria-pressed")) === "true", "level dari alamat lama dipakai");
+ok(u.pathname === "/exam/study" && u.searchParams.get("class") === "kanji", "/kanji/practice?level=3 dialihkan ke Ruang Belajar");
 ok(errors.length === 0, `tanpa error halaman ${errors.join(" | ")}`);
 await browser.close();

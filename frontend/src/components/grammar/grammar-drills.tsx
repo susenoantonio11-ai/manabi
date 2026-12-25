@@ -1,109 +1,19 @@
 "use client";
 
 /**
- * Kuis bentuk dan Flashcard di tab Latihan Grammar Master Class (docs/113). Kuis bentuk dihitung di perangkat dari aturan
- * (grammar-forms.ts) dan tidak mengubah status belajar. Flashcard memakai pola nyata, nilainya menjadi status pola itu.
+ * Kartu pola di luar pola yang sedang dibuka (perlu diulang, satu level, favorit), dibuka dari Flashcard di tab Latihan
+ * Grammar Master Class (docs/113, docs/128). Memakai pola nyata, nilainya menjadi status pola itu.
  */
 import { useEffect, useState } from "react";
-import { ChevronRight, RotateCcw } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import { z } from "zod";
 import { fill } from "@/components/course/jlpt-text";
 import { api } from "@/lib/api";
 import { grammarItemSchema, grammarStateSchema, type GrammarItem, type GrammarStatus } from "@/lib/grammar-schemas";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { emitGrammarChanged, isDue, useGrammarDetail } from "./grammar-eco-data";
-import { formQuiz, VERB_FORMS, type VerbForm } from "./grammar-forms";
 import { GRAMMAR_MASTER_TEXT } from "./grammar-master-text";
 import "./grammar-drills.css";
-
-const FORM_LABEL: Record<VerbForm, string> = { te: "て", nai: "ない", ta: "た", masu: "ます" };
-
-export function FormQuiz() {
-  const { locale } = useI18n();
-  const T = GRAMMAR_MASTER_TEXT[locale];
-  const [form, setForm] = useState<VerbForm | null>(null);
-  const [quiz, setQuiz] = useState(() => formQuiz(null));
-  const [picked, setPicked] = useState<number[]>([]);
-  const [at, setAt] = useState(0);
-  const start = (f: VerbForm | null) => {
-    setForm(f);
-    setQuiz(formQuiz(f));
-    setPicked([]);
-    setAt(0);
-  };
-  const q = quiz[at];
-  const answer = picked[at];
-  const missed = quiz.filter((x, i) => picked[i] !== x.answer);
-  return (
-    <div className="gd" data-testid="grammar-form-quiz">
-      <div className="dk-roadmap-levels" role="group" aria-label={T.pickForm}>
-        {[null, ...VERB_FORMS].map((f) => (
-          <button key={f ?? "all"} type="button" aria-pressed={form === f} className={`dk-level is-sm${form === f ? " is-on" : ""}`} onClick={() => start(f)} data-testid={`grammar-form-quiz-${f ?? "all"}`}>
-            {f ? <span lang="ja">{FORM_LABEL[f]}</span> : T.mixed}
-          </button>
-        ))}
-      </div>
-      {q ? (
-        <>
-          <p className="dk-muted">{fill(T.questionOf, { n: at + 1, total: quiz.length })}</p>
-          <p className="gd-ask">{fill(T.askForm, { f: FORM_LABEL[q.form] })}</p>
-          <p className="gd-big" lang="ja">
-            {q.verb}
-          </p>
-          <div className="gd-options">
-            {q.options.map((o, i) => (
-              <button
-                key={o}
-                type="button"
-                disabled={answer !== undefined}
-                aria-pressed={answer === i}
-                className={answer === undefined ? undefined : i === q.answer ? "is-right" : i === answer ? "is-wrong" : undefined}
-                onClick={() => setPicked([...picked, i])}
-                data-right={i === q.answer || undefined}
-                data-testid="grammar-form-option"
-              >
-                <b>{i + 1}</b> <span lang="ja">{o}</span>
-              </button>
-            ))}
-          </div>
-          <p className="gd-why" aria-live="polite" data-testid="grammar-form-why">
-            {answer !== undefined && (
-              <>
-                <b>{answer === q.answer ? T.right : fill(T.wrong, { a: q.options[q.answer] })}</b> {T.rules[q.rule]} {q.form === "ta" && T.taRule}
-              </>
-            )}
-          </p>
-          {answer !== undefined && (
-            <div className="mcl-actions">
-              <button type="button" className="dk-btn" onClick={() => setAt(at + 1)} data-testid="grammar-form-next">
-                {at + 1 < quiz.length ? T.nextQuestion : T.seeResult} <ChevronRight className="size-4" aria-hidden />
-              </button>
-            </div>
-          )}
-        </>
-      ) : (
-        <div className="gd-result" role="status" data-testid="grammar-form-result">
-          <b>{fill(T.result, { a: quiz.length - missed.length, n: quiz.length })}</b>
-          {missed.length > 0 && (
-            <>
-              <p>{T.resultMissed}</p>
-              <ul lang="ja">
-                {missed.map((x) => (
-                  <li key={x.verb}>
-                    {x.verb} → {x.options[x.answer]}
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-          <button type="button" className="mcl-outline-btn" onClick={() => start(form)}>
-            <RotateCcw className="size-4" aria-hidden /> {T.newQuiz}
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}
 
 const SOURCES = ["review", "level", "favorite"] as const;
 type Source = (typeof SOURCES)[number];

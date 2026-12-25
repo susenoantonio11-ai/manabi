@@ -125,7 +125,7 @@ await page.waitForSelector(".scr-board");
 await page.click($("virtual-board-free"));
 await page.waitForSelector($("virtual-board-canvas"));
 await page.click($("virtual-tab-practice"));
-for (const x of ["flashcard", "writing", "quiz"]) { await page.click($(`kanji-drill-${x}`)); await page.waitForSelector($(x === "flashcard" ? "flashcards" : x)); }
+for (const x of ["flashcard", "writing", "quiz"]) { await page.click($(`kanji-drill-${x}`)); await page.waitForSelector($(`practice-setup-${x}`)); }
 ok(await page.locator($("virtual-classroom")).isVisible(), "flashcard, menulis, dan kuis bisa dipakai di dalam ruang");
 await page.click($("virtual-class-exit"));
 await page.waitForSelector($("class-dashboard"));
