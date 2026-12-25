@@ -1,4 +1,4 @@
-// E2E ruang ujian dengan soal contoh untuk akun official (docs/122): simulasi, ujian kelas, kuis, dan JFT bisa dibuka tanpa soal di
+// E2E ruang ujian dengan soal contoh untuk akun official (docs/123): simulasi, ujian kelas, kuis, dan JFT bisa dibuka tanpa soal di
 // Question Bank, selalu ditandai contoh, dan tidak mengirim apa pun ke server. Butuh akun admin lokal. BASE_URL, OUT opsional.
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";

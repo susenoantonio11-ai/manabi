@@ -5,6 +5,7 @@ from app.ai.providers import get_provider
 from app.core.config import get_settings
 from app.models import GrammarPattern
 from app.models.enums import ContentOrigin, VerificationStatus
+from app.services import ai_service
 from tests.conftest import register
 
 
@@ -157,6 +158,30 @@ def test_tutor_conversation(client, mock_ai):
     register(client, email="other@example.com")
     assert client.get(f"/api/v1/ai/tutor/conversations/{c['id']}").status_code == 404
     assert client.post("/api/v1/ai/tutor/messages", json={"content": "x", "conversation_id": c["id"]}).status_code == 404
+
+
+def test_tutor_answers_in_site_language(client, mock_ai, monkeypatch):
+    """Laporan user 2026-12-25: situs English tetapi マナビ先生 menjawab dalam bahasa Indonesia."""
+    register(client)
+    seen = []
+    real = ai_service._call
+
+    def spy(*a, **kw):
+        seen.append((kw["system"], kw["content"]))
+        return real(*a, **kw)
+
+    monkeypatch.setattr(ai_service, "_call", spy)
+    url, cid = "/api/v1/ai/tutor/messages", None
+    # Bahasa boleh diganti di tengah percakapan
+    for lang, name in (("id", "Bahasa Indonesia"), ("en", "English"), ("ja", "日本語")):
+        r = client.post(url, json={"content": "例文?", "conversation_id": cid, "lang": lang})
+        assert r.status_code == 200, r.text
+        cid = r.json()["id"]
+        tail = seen[-1][1].split("<answer_language>")[-1]
+        assert name in tail and "</student>" not in tail
+    assert "Jawab dalam Bahasa Indonesia" not in seen[-1][0]
+    assert client.post(url, json={"content": "例文?"}).status_code == 200
+    assert client.post(url, json={"content": "x", "lang": "xx"}).status_code == 422
 
 
 def test_grammar_library(client, db):

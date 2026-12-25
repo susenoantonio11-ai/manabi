@@ -1,5 +1,5 @@
 /**
- * Ruang ujian dengan soal contoh, khusus akun official (docs/122). Semuanya berjalan di tab ini: tidak ada sesi, jawaban, atau nilai
+ * Ruang ujian dengan soal contoh, khusus akun official (docs/123). Semuanya berjalan di tab ini: tidak ada sesi, jawaban, atau nilai
  * yang dikirim ke server, jadi riwayat dan analitik tidak berubah. Ruangnya komponen yang sama dengan ruang siswa, hanya
  * permintaannya yang dijawab di sini lewat `sessionApi`.
  */

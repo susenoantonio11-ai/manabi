@@ -39,7 +39,7 @@ type Plan = {
   href?: string;
   /** Permintaan ke server. null = belum bisa dimulai. */
   start?: StartRequest | null;
-  /** Ruang yang sama dengan soal contoh, hanya untuk akun official (docs/122). Belum ada selama soal nyata masih dihitung. */
+  /** Ruang yang sama dengan soal contoh, hanya untuk akun official (docs/123). Belum ada selama soal nyata masih dihitung. */
   sample?: Parameters<typeof openPreview>[0];
   /** Kabar tentang jumlah soal yang siap. */
   status?: string;

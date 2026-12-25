@@ -10,7 +10,7 @@ const TEXT: Record<AuthLocale, [string, string, string]> = {
   ja: ["見本の部屋です。", "ここの問題はすべてMANABIが作った見本です。解答と点数は履歴に残りません。", "Smart Exam Roomに戻る"],
 };
 
-/** Penanda di setiap ruang yang memakai soal contoh (docs/122). */
+/** Penanda di setiap ruang yang memakai soal contoh (docs/123). */
 export function PreviewNotice({ id }: { id: string }) {
   const { locale } = useI18n();
   if (!isPreviewId(id)) return null;
