@@ -116,8 +116,9 @@ export function usePrep({ on, exam, level, cat, questions, sessions }: { on: boo
   });
   const ready = jft ? (jftPool && jftPool.counts) : catalog;
 
+  const loaded = questions ? ready : study;
   const has = (c: Category) => (questions ? !!ready?.[c] : !!study?.[c].total);
-  const target = cat ?? (weakest && has(weakest) ? weakest : (EXAM_CLASSES.find(has) ?? "kanji"));
+  const target = cat ?? (weakest && (!loaded || has(weakest)) ? weakest : (EXAM_CLASSES.find(has) ?? "kanji"));
   const own = study?.[target].next;
   const remote = useLoad(on && !jft && !questions && (target === "kanji" || target === "vocabulary" || target === "grammar") ? `${uid}:${target}:${level}` : null, () => serverNext(target, level));
   return { study, next: own === undefined ? remote : own, ready, weakest, cat: target };
