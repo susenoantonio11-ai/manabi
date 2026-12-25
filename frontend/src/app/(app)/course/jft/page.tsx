@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { JftCourse } from "@/components/course/jft-course";
-import { COURSE_LABEL_JFT } from "@/lib/course-labels";
+import { JftHub } from "@/components/course/jft-hub";
+import { COURSE_LABEL_JFT, COURSE_LABEL_JFT_JA } from "@/lib/course-labels";
 
-export const metadata: Metadata = { title: COURSE_LABEL_JFT };
+export const metadata: Metadata = { title: `${COURSE_LABEL_JFT} · ${COURSE_LABEL_JFT_JA}` };
 
 export default function JftCoursePage() {
-  return <JftCourse />;
+  return <JftHub />;
 }

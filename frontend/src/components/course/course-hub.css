@@ -1,4 +1,4 @@
-/* Persiapan & Simulasi Ujian JLPT (/course/jlpt, docs/109), identitas sama dengan beranda (home.css). Lebar halaman hanya
+/* Halaman program /course/jlpt (docs/109) dan /course/jft (docs/110), identitas sama dengan beranda (home.css). Lebar halaman hanya
    dari .manabi-main (docs/63). Teks hitam; putih hanya di atas panel merah dan tombol hitam atau merah. */
 /* Selalu putih seperti beranda, juga di perangkat bertema gelap: warna gelap .mcl-* tidak boleh masuk. Putihnya melebar ke
    tepi layar lewat bayangan, bukan dengan mengubah .manabi-main (docs/63). */
@@ -71,9 +71,9 @@
 .jh-video { position: relative; overflow: hidden; border-radius: 10px; background: #111; }
 .jh-video img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
 .jh-video video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #111; }
-.jh-play { position: absolute; bottom: 7%; left: 4%; display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 0 26px 0 10px; border-radius: 30px; background: #111; color: #fff; font-size: 17px; font-weight: 700; cursor: pointer; }
-.jh-play span { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: #c71925; }
-.jh-play svg { width: 18px; height: 18px; fill: #fff; }
+.jh-play { position: absolute; bottom: 7%; left: 4%; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 22px 0 8px; border-radius: 30px; background: #111; color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; }
+.jh-play span { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #c71925; }
+.jh-play svg { width: 16px; height: 16px; fill: #fff; }
 .jh-note { margin: 14px 0 0; font-size: 16px; line-height: 1.5; }
 .jh-features { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px 24px; margin: 32px 0 30px; padding: 0; font-size: 16px; line-height: 1.5; list-style: none; }
 .jh-features li { padding-top: 14px; border-top: 4px solid #cbd3dd; }
@@ -141,8 +141,8 @@
   .jh-btn { width: 100%; }
   .jh-chips.is-levels { gap: 8px; }
   .jh-chips.is-levels button { flex: 1; padding: 0; }
-  .jh-play { gap: 8px; min-height: 46px; padding: 0 16px 0 6px; font-size: 15px; }
-  .jh-play span { width: 34px; height: 34px; }
+  .jh-play { bottom: 5%; gap: 8px; min-height: 40px; padding: 0 14px 0 5px; font-size: 14px; }
+  .jh-play span { width: 30px; height: 30px; }
   .jh-note { margin-top: 10px; font-size: 12px; }
   .jh-promise, .jh-card { padding: 22px 18px; }
 }

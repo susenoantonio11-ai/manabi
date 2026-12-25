@@ -78,11 +78,11 @@ export const NEWS_AUDIO = [
   { src: "/home/news-female.m4a", duration: 32.3, second: 18 },
 ];
 export const LESSON_VIDEO = { src: "/home/lesson.mp4", poster: "/home/lesson.webp", duration: 78 };
-/** Video animasi Smart Exam Room, dipakai di beranda dan /course/jlpt (docs/109). */
+/** Video animasi Smart Exam Room, dipakai di beranda, /course/jlpt, dan /course/jft. Sampul = lambang MANABI tepat di tengah (docs/110). */
 export const EXAM_VIDEO = {
   src: "/home/smart-exam-room.mp4",
-  poster: "/home/smart-exam-room.webp",
-  posterSet: "/home/smart-exam-room-960.webp 960w, /home/smart-exam-room.webp 1920w",
+  poster: "/home/smart-exam-cover.webp",
+  posterSet: "/home/smart-exam-cover-960.webp 960w, /home/smart-exam-cover.webp 1920w",
   duration: 57.6,
 };
 /** Detik mulai tiap bagian video Smart Exam Room, urutannya sama dengan exam.chapters di home-text.ts. */

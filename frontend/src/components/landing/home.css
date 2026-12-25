@@ -205,6 +205,8 @@
 .hm-footer-end select { min-height: 44px; padding: 0 12px; border: 1px solid #111; border-radius: 8px; background: #fff; color: #111; font-weight: 600; }
 
 @media (max-width: 820px) {
+  .hm-pill { bottom: 5%; gap: 8px; min-height: 40px; padding: 0 14px 0 5px; font-size: 14px; }
+  .hm-pill svg { width: 30px; height: 30px; padding: 8px; }
   .hm-sec { padding-top: 72px; }
   .hm-hero { padding: 44px 0 0; }
   .hm-hero > .hm-fuji { position: static; display: block; width: 100%; height: auto; margin-top: 28px; -webkit-mask-image: none; mask-image: none; }

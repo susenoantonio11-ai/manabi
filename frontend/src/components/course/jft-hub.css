@@ -1,0 +1,102 @@
+/* Persiapan & Simulasi Ujian JFT (/course/jft, docs/110). Dasarnya course-hub.css (.jh-*), di sini hanya bagian khusus JFT. */
+.jh-btn.is-small { flex: none; min-height: 48px; padding: 0 20px; font-size: 16px; }
+
+/* Tiga target */
+.jh .jf-levels { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.jf-levels button { padding: 18px 24px 26px; }
+.jf-lv-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 16px; }
+.jf-lv-mid { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px; align-items: center; margin: 10px 0 16px; line-height: 1.5; }
+.jf-lv-mid > span > * { display: block; }
+.jf-lv-mid b { margin-bottom: 4px; font-size: 24px; line-height: 1.3; }
+.jh .jf-lv-k { font: 700 clamp(72px, 8vw, 116px) / 1.2 var(--font-serif-jp), serif; }
+.jf-lv-use { min-height: 63px; margin-top: auto; padding-top: 14px; border-top: 1px solid #111; font-size: 16px; line-height: 1.5; }
+.jf-source { margin-top: 14px; }
+
+/* Satu hari di Jepang */
+.jh .jf-daybox { margin-top: 72px; }
+.jf-day { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 32px 48px; }
+.jf-hours { display: grid; border-top: 1px solid #111; }
+.jf-hours button { display: flex; align-items: center; gap: 18px; min-height: 64px; padding: 8px 14px; border-bottom: 1px solid #111; font-size: 18px; line-height: 1.3; text-align: left; cursor: pointer; }
+.jf-hours b { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.jf-hours button:hover { background: #fffaf0; }
+.jf-hours [aria-pressed="true"] { background: #fff; box-shadow: inset 6px 0 0 #c71925; }
+.jf-stage { display: flex; flex-direction: column; overflow: hidden; border-radius: 8px; background: #fff; }
+.jf-scene { display: flex; align-items: center; justify-content: center; height: 380px; padding: 32px; word-break: auto-phrase; }
+.jf-board { width: 100%; max-width: 540px; padding: 24px 28px 26px; background: #fff; }
+.jf-board.is-green { max-width: 440px; border-top: 18px solid #2f7a4f; }
+.jf-board b { display: block; font-size: 20px; }
+.jf-board .jf-board-t { font-size: clamp(23px, 2.3vw, 32px); line-height: 1.35; }
+.jf-board dl { display: grid; grid-template-columns: 88px 1fr; gap: 8px 16px; margin: 14px 0; font-size: 21px; line-height: 1.4; }
+.jf-board dt { font-weight: 700; }
+.jf-board dd { margin: 0; }
+.jf-field { display: grid; grid-template-columns: 90px 1fr; margin-top: 22px; border: 2px solid #111; font-size: 20px; }
+.jf-field span:first-child { padding: 14px; border-right: 2px solid #111; background: #eef1f4; }
+.jf-signs { width: 100%; max-width: 600px; }
+.jf-signs b { display: flex; align-items: center; gap: 22px; padding: 20px 26px; background: #ffd21f; font-size: clamp(38px, 5vw, 66px); line-height: 1.2; }
+.jf-signs b + b { justify-content: flex-end; background: #fff; font-size: clamp(28px, 3.6vw, 46px); }
+.jf-signs svg { flex: none; width: 1em; height: 1em; stroke-width: 2.6; }
+.jf-chat { width: 100%; max-width: 480px; }
+.jf-chat b { display: block; margin: 0 0 8px 6px; }
+.jf-chat p { margin: 0; padding: 20px 24px; border-radius: 4px 22px 22px; background: #fff; font-size: 20px; line-height: 1.75; }
+.jh .jf-talk { display: grid; gap: 18px; width: 100%; max-width: 620px; font-size: clamp(25px, 3vw, 43px); line-height: 1.4; }
+.jf-talk p { margin: 0; font: inherit; }
+.jf-talk p + p { font-size: 0.8em; text-align: right; }
+.jf-shop { width: 100%; max-width: 460px; padding: 30px; border-radius: 6px; background: #1f3a5f; color: #fff; font-size: 21px; text-align: center; }
+.jf-shop > * { display: block; }
+.jf-shop b { font-size: clamp(32px, 4.2vw, 54px); line-height: 1.3; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.jf-shop b + span { margin-top: 16px; padding-top: 16px; border-top: 1px solid #fff; }
+.jf-mean { display: flex; flex: 1; align-items: center; justify-content: space-between; gap: 16px 28px; min-height: 112px; padding: 18px 28px; }
+.jf-mean p { margin: 0; line-height: 1.5; }
+.jf-mean .is-ask { font-size: 19px; font-weight: 700; }
+
+/* Empat bagian, lima bekal */
+.jf-parts { border-top: 2px solid #111; }
+.jf-part { display: grid; grid-template-columns: 120px minmax(0, 1fr) minmax(0, 1fr); gap: 8px 32px; align-items: center; padding: 14px 0; border-bottom: 1px solid #111; }
+.jh .jf-part-k { font: 700 84px / 1.2 var(--font-serif-jp), serif; }
+.jf-part h3 { margin: 0; font-size: 22px; font-weight: 700; line-height: 1.3; }
+.jf-part p { margin: 4px 0 0; line-height: 1.5; }
+.jf-mods a { display: grid; grid-template-columns: 110px minmax(0, 1fr) 172px 20px; gap: 16px; align-items: center; min-height: 56px; }
+.jf-mods b { font-size: 18px; }
+.jf-mods .jf-val { grid-column: 3; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.jf-mods svg { width: 20px; height: 20px; stroke-width: 2.4; }
+.jf-mods a:hover b { text-decoration: underline; text-decoration-color: #c71925; text-underline-offset: 4px; }
+.jf-strip:not(:empty) { margin-top: 48px; }
+
+/* Hasil dan tujuan */
+.jf-score { margin: 0 0 18px; }
+.jf-score > * { display: block; }
+.jh-promise .jf-first { margin: 0; font-size: clamp(22px, 2.05vw, 29px); line-height: 1.45; }
+.jh-promise .jf-first-mean { margin: 6px 0 18px; font-size: 18px; line-height: 1.6; }
+.jh-promise .jf-vow { margin: 0 0 18px; padding-top: 18px; border-top: 1px solid #111; font-size: 18px; line-height: 1.6; }
+.jh-promise .jf-plan-note { margin: 12px 0 0; font-size: 14px; line-height: 1.5; }
+
+@media (max-width: 1100px) {
+  .jf-lv-mid { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .jf-day { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); column-gap: 28px; }
+  .jf-hours button { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; font-size: 16px; }
+  .jf-hours b { font-size: 21px; }
+  .jf-part { grid-template-columns: 84px minmax(0, 1fr) minmax(0, 1fr); column-gap: 20px; }
+  .jh .jf-part-k { font-size: 64px; }
+  .jf-mods a { grid-template-columns: minmax(0, 1fr) auto 20px; }
+  .jf-mods .jh-bar { display: none; }
+  .jf-mods .jf-val { grid-column: auto; }
+}
+@media (max-width: 820px) {
+  .jh .jf-levels { grid-template-columns: minmax(0, 1fr); }
+  .jf-levels button { flex-direction: column; align-items: stretch; gap: 0; padding: 16px 8px 18px 16px; }
+  .jf-levels .jh-lv-n { order: 0; }
+  .jf-lv-mid { grid-template-columns: auto minmax(0, 1fr); gap: 20px; }
+  .jf-lv-use { min-height: 0; }
+  .jh .jf-daybox { margin-top: 56px; }
+  .jf-day { grid-template-columns: minmax(0, 1fr); }
+  .jf-hours { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; border-top: 0; }
+  .jf-hours button { min-height: 72px; padding: 8px 12px; border: 1px solid #111; border-radius: 8px; font-size: 15px; }
+  .jf-scene { height: 350px; padding: 18px; }
+  .jf-board { padding: 18px 18px 20px; }
+  .jf-board b { font-size: 16px; }
+  .jf-mean { flex-direction: column; align-items: stretch; min-height: 210px; padding: 18px; }
+  .jf-part { grid-template-columns: 60px minmax(0, 1fr); gap: 8px 14px; padding: 16px 0; }
+  .jh .jf-part-k { font-size: 54px; }
+  .jf-mods { grid-column: 1 / -1; }
+  .jf-mods a { min-height: 50px; }
+}

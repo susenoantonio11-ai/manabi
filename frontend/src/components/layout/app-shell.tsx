@@ -16,7 +16,6 @@ import { HomeFooter } from "@/components/landing/home-footer";
 import { LandingNav } from "@/components/landing/landing-nav";
 import { LandingAccountProvider } from "@/components/landing/landing-account";
 import "@/components/landing/landing.css";
-import { COURSE_LABEL_JFT, COURSE_LABEL_JFT_JA } from "@/lib/course-labels";
 import { parseJlptLevel } from "@/lib/jlpt-landing";
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -68,7 +67,8 @@ function AppShellInner({ children }: { children: ReactNode }) {
 
 /** Halaman yang sudah mengikuti identitas beranda memakai bagian bawah yang sama (docs/109). */
 function PageFooter() {
-  return usePathname() === "/course/jlpt" ? <HomeFooter /> : null;
+  const pathname = usePathname();
+  return pathname === "/course/jlpt" || pathname === "/course/jft" ? <HomeFooter /> : null;
 }
 
 function Loading() {
@@ -123,9 +123,7 @@ function PortalBanner() {
   const plain = !SCENERY_PATHS.has(pathname);
   if (pathname === "/course")
     return <SceneBanner plain={plain} alt={alt} eyebrow={t("course.eyebrow")} title={t("course.title")} subtitle={t("course.subtitle")} />;
-  if (pathname === "/course/jft")
-    return <SceneBanner plain={plain} alt={alt} eyebrow="JFT CLASS" title={COURSE_LABEL_JFT} titleJa={COURSE_LABEL_JFT_JA} subtitle={t("jft.heroDesc")} />;
-  // /course/jlpt punya judul sendiri di hero (docs/105), halaman levelnya memakai judul polos
+  // /course/jlpt dan /course/jft punya judul sendiri (docs/109, docs/110), halaman levelnya memakai judul polos
   const jlptLevel = pathname.startsWith("/course/jlpt/") ? parseJlptLevel(pathname.slice("/course/jlpt/".length)) : null;
   if (jlptLevel)
     return (
