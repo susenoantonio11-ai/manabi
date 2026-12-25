@@ -101,7 +101,8 @@ ok(minutes === s.timer.sections.reduce((a, x) => a + x.limit_s, 0) / 60, `waktu 
 for (;;) {
   const i = s.timer?.current ?? 0;
   const now = s.items.filter((x) => !s.timer || s.timer.sections[i].categories.includes(x.category));
-  await Promise.all(now.slice(1).map((q) => api("post", `/practice/sessions/${sid}/answers`, { question_id: q.question_id, option_id: q.options[1].id })));
+  // Satu per satu seperti ruang ujian: puluhan jawaban sekaligus ke sesi yang sama menghabiskan koneksi database
+  for (const q of now.slice(1)) await api("post", `/practice/sessions/${sid}/answers`, { question_id: q.question_id, option_id: q.options[1].id });
   if (!s.timer || i >= s.timer.sections.length - 1) break;
   s = await api("post", `/practice/sessions/${sid}/next-section`, {});
 }

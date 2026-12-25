@@ -38,7 +38,7 @@ for (const width of [1440, 390]) {
   await p.locator("ol button[aria-pressed=true]").waitFor();
   await shot("ujian-kelas-soal");
   await p.reload();
-  ok(await p.locator("ol button[aria-pressed=true]").waitFor().then(() => true, () => false), "ujian kelas: tetap terbuka setelah dimuat ulang");
+  ok(await p.getByText("1/4 dijawab").waitFor().then(() => true, () => false), "ujian kelas: tetap terbuka setelah dimuat ulang");
   await p.getByRole("button", { name: "Kumpulkan" }).last().click();
   await p.getByRole("dialog").getByRole("button", { name: "Kumpulkan" }).click();
   await p.getByText("Skor", { exact: false }).first().waitFor();

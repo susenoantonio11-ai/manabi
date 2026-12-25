@@ -39,7 +39,7 @@ type Plan = {
   href?: string;
   /** Permintaan ke server. null = belum bisa dimulai. */
   start?: StartRequest | null;
-  /** Ruang yang sama dengan soal contoh, hanya untuk akun official (docs/122). */
+  /** Ruang yang sama dengan soal contoh, hanya untuk akun official (docs/122). Belum ada selama soal nyata masih dihitung. */
   sample?: Parameters<typeof openPreview>[0];
   /** Kabar tentang jumlah soal yang siap. */
   status?: string;
@@ -171,7 +171,7 @@ function usePlan(T: ExamCenterText, t: Ticket): Plan {
       side: [{ label: T.time, value: minutes(mins.reduce((a, m) => a + m, 0)) }, { label: T.count, value: fill(ready ? T.questionsN : T.about, { n: ready ? plan.total : want }) }],
       button: T.enter,
       start: ready ? { type: "jlpt", body: { level: t.level, categories: cats, scale, ai_analysis: settings.aiAnalysis, include_unverified_keys: unverified, audio_replay: "once" } } : null,
-      sample: { type: "jlpt", level: t.level, title: "", cats, minutes: 0 },
+      sample: avail === undefined ? undefined : { type: "jlpt", level: t.level, title: "", cats, minutes: 0 },
       status: loading(avail) ?? (!plan ? undefined : !ready ? fill(T.tooFew, { n: plan.total }) : plan.total < want ? fill(T.fewer, { n: plan.total, m: want }) : undefined),
     };
   }
@@ -191,7 +191,7 @@ function usePlan(T: ExamCenterText, t: Ticket): Plan {
       side: [{ label: part ? T.timeAbout : T.time, value: minutes(mins) }, { label: T.count, value: fill(got && jft ? T.questionsN : T.about, { n: got || goal.questions }) }],
       button: T.enter,
       start: jft && pool ? { type: "jft", pool: jft, categories: cats, count: got, minutes: mins, unverified } : null,
-      sample: { type: "jft", level: 5, title: `${EXAM_TYPE_JA.jft} (${T.sampleTag})`, cats: chosen.flatMap((p) => p.cats), minutes: goal.minutes },
+      sample: jft === undefined ? undefined : { type: "jft", level: 5, title: `${EXAM_TYPE_JA.jft} (${T.sampleTag})`, cats: chosen.flatMap((p) => p.cats), minutes: goal.minutes },
       status: loading(jft) ?? (!jft ? undefined : !pool ? fill(T.tooFew, { n: 0 }) : got < goal.questions ? fill(T.fewer, { n: got, m: goal.questions }) : undefined),
     };
   }
@@ -207,7 +207,7 @@ function usePlan(T: ExamCenterText, t: Ticket): Plan {
     side: [{ label: T.time, value: quiz ? T.relaxed : minutes(mins) }, { label: T.count, value: fill(T.questionsN, { n: got }) }],
     button: quiz ? T.startQuiz : T.enter,
     start: matching ? { type: quiz ? "quiz" : "class", filters, count: got, minutes: mins } : null,
-    sample: { type: quiz ? "quiz" : "class", level: t.level, title: `${fill(text.name, { x: t.cat ? T.cls[t.cat] : T.all })} N${t.level} (${T.sampleTag})`, cats: t.cat ? [t.cat] : [], minutes: quiz ? 0 : CLASS_EXAM_MINUTES[t.size] },
+    sample: matching === undefined ? undefined : { type: quiz ? "quiz" : "class", level: t.level, title: `${fill(text.name, { x: t.cat ? T.cls[t.cat] : T.all })} N${t.level} (${T.sampleTag})`, cats: t.cat ? [t.cat] : [], minutes: quiz ? 0 : CLASS_EXAM_MINUTES[t.size] },
     status: loading(matching) ?? (matching === 0 ? fill(T.tooFew, { n: 0 }) : matching && matching < count ? fill(quiz ? T.fewerPlain : T.fewer, { n: matching, m: count }) : undefined),
   };
 }
