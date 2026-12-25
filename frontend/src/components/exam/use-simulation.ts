@@ -7,7 +7,8 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { api, ApiError } from "@/lib/api";
+import { ApiError } from "@/lib/api";
+import { sessionApi } from "@/lib/exam-preview";
 import { tNow } from "@/lib/i18n/auth-i18n";
 import { sessionSchema, timerSchema, type PracticeSession, type SessionItem } from "@/lib/practice-schemas";
 
@@ -49,17 +50,17 @@ export function useSimulation(id: string) {
     setS(withPending(next, pending.current));
     setRemaining(next.timer?.remaining_seconds ?? null);
   }, []);
-  const reload = useCallback(async () => apply(await api(`/practice/sessions/${id}`, sessionSchema)), [id, apply]);
+  const reload = useCallback(async () => apply(await sessionApi(`/practice/sessions/${id}`, sessionSchema)), [id, apply]);
 
   // Buka atau lanjutkan: resume = waktu selama pergi tidak dihitung
   useEffect(() => {
     let alive = true;
     (async () => {
-      let r = await api(`/practice/sessions/${id}`, sessionSchema);
+      let r = await sessionApi(`/practice/sessions/${id}`, sessionSchema);
       if (!r.timer) return router.replace(`/practice/session/${id}`); // simulasi lama tanpa timer per bagian
       if (r.status === "in_progress") {
-        await api(`/practice/sessions/${id}/tick`, timerSchema, { method: "POST", body: { resume: true } });
-        r = await api(`/practice/sessions/${id}`, sessionSchema);
+        await sessionApi(`/practice/sessions/${id}/tick`, timerSchema, { method: "POST", body: { resume: true } });
+        r = await sessionApi(`/practice/sessions/${id}`, sessionSchema);
       }
       if (!alive) return;
       apply(r);
@@ -88,7 +89,7 @@ export function useSimulation(id: string) {
       try {
         for (let next = pending.current.entries().next(); !next.done; next = pending.current.entries().next()) {
           const [question_id, a] = next.value;
-          const r = await api(`/practice/sessions/${id}/answers`, sessionSchema, { method: "POST", body: { question_id, ...a } });
+          const r = await sessionApi(`/practice/sessions/${id}/answers`, sessionSchema, { method: "POST", body: { question_id, ...a } });
           if (pending.current.get(question_id) === a) pending.current.delete(question_id);
           apply(r);
         }
@@ -116,7 +117,7 @@ export function useSimulation(id: string) {
       if (ticking.current) return;
       ticking.current = true;
       try {
-        const t = await api(`/practice/sessions/${id}/tick`, timerSchema, { method: "POST", body: {}, keepalive });
+        const t = await sessionApi(`/practice/sessions/${id}/tick`, timerSchema, { method: "POST", body: {}, keepalive });
         setRemaining(t.remaining_seconds);
         if (t.status === "in_progress" && t.current === sectionIdx) return;
         // Bagian berganti atau simulasi selesai karena waktu habis
@@ -193,7 +194,7 @@ export function useSimulation(id: string) {
   async function mark(marked: boolean) {
     if (!item) return;
     try {
-      apply(await api(`/practice/sessions/${id}/mark`, sessionSchema, { method: "POST", body: { question_id: item.question_id, marked } }));
+      apply(await sessionApi(`/practice/sessions/${id}/mark`, sessionSchema, { method: "POST", body: { question_id: item.question_id, marked } }));
     } catch (e) {
       toast.error(message(e, tNow("ses.gagal_menandai_soal")));
     }
@@ -207,7 +208,7 @@ export function useSimulation(id: string) {
         toast.error(tNow("jlptSim.unsaved"));
         return false;
       }
-      apply(await api(`/practice/sessions/${id}/${step === "section" ? "next-section" : "submit"}`, sessionSchema, { method: "POST" }));
+      apply(await sessionApi(`/practice/sessions/${id}/${step === "section" ? "next-section" : "submit"}`, sessionSchema, { method: "POST" }));
       setQid(null);
       window.scrollTo({ top: 0 });
       return true;

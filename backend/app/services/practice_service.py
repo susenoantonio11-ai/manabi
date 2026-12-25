@@ -71,6 +71,32 @@ def _due(user: User, now: datetime):
                           LearningProgress.item_id == Question.id, LearningProgress.due_at <= now)
 
 
+def question_level():
+    """Level JLPT satu soal, urutannya sama dengan Learning Materials: level yang dikonfirmasi pada materinya (file utama,
+    lalu file paket), level koleksi Question Bank, folder soal, lalu folder dokumennya. NULL = belum diberi level."""
+    from app.models import Document, LearningMaterial
+    from app.models.learning_material import LearningMaterialAsset as Asset
+    from app.models.question_bank import QuestionBankRecord, QuestionBankRecordQuestion
+
+    def one(col, *where):
+        return select(col).where(*where, col.is_not(None)).order_by(col).limit(1).correlate(Question).scalar_subquery()
+
+    own = or_(LearningMaterial.document_id == Question.source_document_id,
+              LearningMaterial.media_asset_id == Question.audio_asset_id)
+    package = LearningMaterial.id.in_(select(Asset.material_id).where(
+        or_(Asset.document_id == Question.source_document_id, Asset.media_asset_id == Question.audio_asset_id))
+        .correlate(Question))
+    return func.coalesce(
+        one(LearningMaterial.jlpt_level, own),
+        one(LearningMaterial.jlpt_level, package),
+        one(QuestionBankRecord.jlpt_level, QuestionBankRecord.status == "saved",
+            QuestionBankRecord.id == QuestionBankRecordQuestion.record_id,
+            QuestionBankRecordQuestion.question_id == Question.id),
+        one(MediaFolder.jlpt_level, MediaFolder.id == Question.folder_id),
+        one(MediaFolder.jlpt_level, MediaFolder.id == Document.folder_id, Document.id == Question.source_document_id),
+    )
+
+
 def _filtered(user: User, f: SessionFilters):
     stmt = select(Question.id).where(_gradable(user, f.include_unverified_keys))
     if f.question_ids:
@@ -83,7 +109,7 @@ def _filtered(user: User, f: SessionFilters):
     if f.difficulty:
         stmt = stmt.where(Question.difficulty.in_(f.difficulty))
     if f.level:
-        stmt = stmt.where(exists().where(MediaFolder.id == Question.folder_id, MediaFolder.jlpt_level == f.level))
+        stmt = stmt.where(question_level() == f.level)
     if f.source_document_id:
         stmt = stmt.where(Question.source_document_id == f.source_document_id)
     if f.tag:
@@ -97,9 +123,8 @@ def availability(db: Session, user: User, include_unverified: bool) -> Availabil
     base = _gradable(user, include_unverified)
     by_cat = dict(db.execute(select(Question.category, func.count()).where(base).group_by(Question.category)).all())
     count = lambda *w: db.scalar(select(func.count()).select_from(Question).where(base, *w)) or 0  # noqa: E731
-    by_level = dict(db.execute(select(MediaFolder.jlpt_level, func.count()).select_from(Question)
-                               .join(MediaFolder, MediaFolder.id == Question.folder_id)
-                               .where(base, MediaFolder.jlpt_level.is_not(None)).group_by(MediaFolder.jlpt_level)).all())
+    leveled = select(question_level().label("lv")).where(base).subquery()
+    by_level = dict(db.execute(select(leveled.c.lv, func.count()).where(leveled.c.lv.is_not(None)).group_by(leveled.c.lv)).all())
     unverified = db.scalar(select(func.count()).select_from(Question).where(
         _gradable(user, True), Question.answer_origin == AnswerOrigin.AI_SUGGESTED)) or 0
     listening_any = db.scalar(select(func.count()).select_from(Question).where(
@@ -444,14 +469,13 @@ def class_history(db: Session, user: User, category: Category, level: int | None
     Mock exam dan sesi campuran tidak ikut supaya data antar kelas tidak tercampur."""
     cat = func.bool_and(Question.category == category)
     agg = (select(UserAnswer.exam_session_id.label("sid"),
-                  func.bool_and(func.coalesce(MediaFolder.jlpt_level == level, False)).label("at_level"))
+                  func.bool_and(func.coalesce(question_level() == level, False)).label("at_level"))
            .join(Question, Question.id == UserAnswer.question_id)
-           .outerjoin(MediaFolder, MediaFolder.id == Question.folder_id)
            .where(UserAnswer.user_id == user.id, UserAnswer.exam_session_id.is_not(None))
            .group_by(UserAnswer.exam_session_id).having(cat).subquery())
     where = [ExamSession.user_id == user.id, ExamSession.mode != PracticeMode.MOCK, ExamSession.status != ExamStatus.ABANDONED]
     if level is not None:
-        # Level sesi: dari filter saat sesi dibuat, dari pola grammar yang dilatih, atau dari folder soal yang dijawab
+        # Level sesi: dari filter saat sesi dibuat, dari pola grammar yang dilatih, atau dari soal yang dijawab
         filters = ExamSession.config["filters"]
         pattern = exists().where(cast(GrammarPattern.id, String) == filters["grammar_id"].astext,
                                  GrammarPattern.jlpt_level == level)

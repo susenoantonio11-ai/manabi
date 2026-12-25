@@ -123,7 +123,8 @@ export const mediaRefSchema = z.object({
 });
 export type MediaRef = z.infer<typeof mediaRefSchema>;
 
-export const mediaUrl = (id: string) => `/api/media?id=${id}`;
+/** Alamat yang diawali / adalah berkas situs sendiri (suara soal contoh), selain itu id berkas di Media Library. */
+export const mediaUrl = (id: string) => (id.startsWith("/") ? id : `/api/media?id=${id}`);
 
 export function fmtDuration(s: number | null | undefined): string {
   if (s == null) return "";

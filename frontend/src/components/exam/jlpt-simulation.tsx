@@ -19,6 +19,7 @@ import { CardTitle } from "./exam-controls";
 import { exitFullscreen } from "./fullscreen";
 import { JlptQuestion } from "./jlpt-question";
 import { JlptResult } from "./jlpt-result";
+import { PreviewNotice } from "./preview-notice";
 import { SimulationTools, useReading } from "./jlpt-tools";
 import { useSimulation, type SaveState } from "./use-simulation";
 import "./exam-room.css";
@@ -88,6 +89,7 @@ export function JlptSimulation() {
   return (
     <div className="mcl-scope exr sim" data-testid="jlpt-simulation" data-size={reading.size}>
       {crumbs}
+      <PreviewNotice id={s.id} />
       <header className="sim-top">
         <div className="sim-id">
           <span className="sim-tile">N{level}</span>

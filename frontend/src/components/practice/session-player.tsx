@@ -45,7 +45,8 @@ import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/components/auth/auth-provider";
-import { api } from "@/lib/api";
+import { PreviewNotice } from "@/components/exam/preview-notice";
+import { isPreviewId, sessionApi } from "@/lib/exam-preview";
 import { CATEGORY_LABEL } from "@/lib/labels";
 import { isStartMode, practiceStartHref } from "@/lib/practice-links";
 import {
@@ -82,7 +83,7 @@ export function SessionPlayer() {
   }, []);
 
   useEffect(() => {
-    api(`/practice/sessions/${id}`, sessionSchema)
+    sessionApi(`/practice/sessions/${id}`, sessionSchema)
       .then((r) => {
         // Mock per level (timer per bagian) punya halaman ujian sendiri
         if (r.timer) {
@@ -107,7 +108,7 @@ export function SessionPlayer() {
     setBusy(true);
     try {
       apply(
-        await api(`/practice/sessions/${id}/submit`, sessionSchema, {
+        await sessionApi(`/practice/sessions/${id}/submit`, sessionSchema, {
           method: "POST",
         }),
       );
@@ -147,7 +148,7 @@ export function SessionPlayer() {
     if (s.instant_feedback && it.answer?.selected_option_id) return;
     setBusy(true);
     try {
-      const next = await api(
+      const next = await sessionApi(
         `/practice/sessions/${id}/answers`,
         sessionSchema,
         {
@@ -163,7 +164,7 @@ export function SessionPlayer() {
       shownAt.current = nowMs();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : tx("ses.gagal_menyimpan_jawaban"));
-      api(`/practice/sessions/${id}`, sessionSchema)
+      sessionApi(`/practice/sessions/${id}`, sessionSchema)
         .then(apply)
         .catch(() => undefined);
     } finally {
@@ -174,7 +175,7 @@ export function SessionPlayer() {
   async function toggleMark(it: SessionItem) {
     try {
       apply(
-        await api(`/practice/sessions/${id}/mark`, sessionSchema, {
+        await sessionApi(`/practice/sessions/${id}/mark`, sessionSchema, {
           method: "POST",
           body: { question_id: it.question_id, marked: !it.marked },
         }),
@@ -224,6 +225,8 @@ export function SessionPlayer() {
         }
       />
 
+      <PreviewNotice id={s.id} />
+
       {closed && <ResultSummary s={s} onRetry={() => router.push(isStartMode(s.mode) ? practiceStartHref(s.mode) : backHref)} />}
 
       <div className="grid gap-4 lg:grid-cols-[1fr_16rem]">
@@ -265,7 +268,7 @@ export function SessionPlayer() {
           >
             <CollectZone
               className="space-y-4"
-              source={{ module: item.category === "reading" ? "reading" : "practice", questionId: item.question_id }}
+              source={{ module: item.category === "reading" ? "reading" : "practice", questionId: isPreviewId(s.id) ? undefined : item.question_id }}
             >
             <QuestionBody item={item} />
             <ol className="space-y-2">
@@ -366,13 +369,15 @@ export function SessionPlayer() {
                     </p>
                   </details>
                 )}
-                <Link
-                  className="text-primary text-xs underline"
-                  href={learnerQuestionPath(item.question_id)}
-                  target="_blank"
-                >
-                  {tx("ses.buka_pembahasan_lengkap")} {item.code}
-                </Link>
+                {!isPreviewId(s.id) && (
+                  <Link
+                    className="text-primary text-xs underline"
+                    href={learnerQuestionPath(item.question_id)}
+                    target="_blank"
+                  >
+                    {tx("ses.buka_pembahasan_lengkap")} {item.code}
+                  </Link>
+                )}
               </div>
             )}
 

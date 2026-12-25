@@ -56,6 +56,8 @@
 .ec-ticket-main .ec-ticket-note { padding-top: 12px; border-top: 1px solid #cfc6b0; font-size: 15px; line-height: 1.5; }
 .ec-ticket-main .jh-btn { min-height: 62px; margin-top: 20px; font-size: 20px; }
 .ec-ticket-main .ec-ticket-status { min-height: 3em; padding-top: 10px; font-size: 15px; line-height: 1.45; }
+.ec-ticket-main .ec-ticket-sample { padding-top: 6px; font-size: 15px; line-height: 1.45; }
+.ec-ticket-sample button { min-height: 32px; font-weight: 700; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
 .ec-stub { position: relative; display: flex; flex-direction: column; padding: 28px 22px; border-left: 3px dashed var(--navy); }
 .ec-stub::before, .ec-stub::after { content: ""; position: absolute; left: -15px; width: 27px; height: 27px; border-radius: 50%; background: var(--navy); }
 .ec-stub::before { top: -14px; }
