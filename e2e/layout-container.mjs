@@ -10,7 +10,7 @@ const EMAIL = process.env.E2E_EMAIL || "demo@example.com";
 const PASSWORD = process.env.E2E_PASSWORD || "DemoPass123!";
 const PATHS = ["/kanji", "/grammar", "/practice/choukai", "/practice/reading", "/vocabulary", "/vocabulary/learn", "/library/kanji/日",
   "/course/jft", "/course/jlpt", "/course/introduce-to-japanese", "/course/introduce-to-japanese/class", "/course/add-material", "/program", "/exam",
-  "/exam/jlpt", "/exam?tab=results", "/exam?tab=settings", "/planner", "/analytics", "/tutor", "/cards", "/cards/study", "/settings", "/media", "/resources/question-bank",
+  "/exam/setup", "/exam?tab=results", "/exam?tab=settings", "/planner", "/analytics", "/tutor", "/cards", "/cards/study", "/settings", "/media", "/resources/question-bank",
   "/resources/content-studio"];
 
 const browser = await chromium.launch();

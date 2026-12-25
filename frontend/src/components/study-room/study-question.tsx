@@ -90,7 +90,7 @@ export function StudyQuestion(p: Props) {
       : { ...original, revealed: false, answer: null, passage_ja: listening ? null : original.passage_ja, transcript_ja: null, grammar_id: null, grammar_ja: null, explanation: null, translation_id: null, why_options: undefined };
   const revealed = item.revealed;
   const closed = bare && !revealed;
-  // Bantuan yang dipilih di menu Atur ujianmu. Sesi biasa memakai semuanya (docs/129)
+  // Bantuan yang dipilih di menu Atur ujianmu. Sesi biasa memakai semuanya (docs/130)
   const rules = sessionRules(s);
   const allow = (x: Aid) => !rules || rules.aids.includes(x);
 

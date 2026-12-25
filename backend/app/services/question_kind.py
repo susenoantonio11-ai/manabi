@@ -1,4 +1,4 @@
-"""Mengenali jenis satu soal menurut format ujian resmi (docs/129, user 2026-12-26 05:48 WIB): soal gambar, cara baca kanji, pola
+"""Mengenali jenis satu soal menurut format ujian resmi (docs/130, user 2026-12-26 05:48 WIB): soal gambar, cara baca kanji, pola
 kalimat, percakapan, pengumuman, dan seterusnya. Tidak ada AI dan tidak ada yang ditulis ke database.
 
 Jenis yang sudah tertulis di Question Bank dipakai langsung. Selain itu dihitung dengan naive Bayes dari ciri soalnya (gambar, bagian

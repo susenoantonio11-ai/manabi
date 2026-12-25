@@ -1,4 +1,4 @@
-"""Menu "Atur ujianmu" (docs/129): satu susunan pilihan untuk Persiapan, simulasi JLPT, simulasi JFT, ujian kelas, dan kuis."""
+"""Menu "Atur ujianmu" (docs/130): satu susunan pilihan untuk Persiapan, simulasi JLPT, simulasi JFT, ujian kelas, dan kuis."""
 import uuid
 from datetime import datetime
 from typing import Literal

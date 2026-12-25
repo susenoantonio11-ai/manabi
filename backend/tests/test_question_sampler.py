@@ -1,4 +1,4 @@
-"""Rumus peluang soal otomatis (docs/129): jatah, undian dari beberapa paket, riwayat, dan pengenal pola."""
+"""Rumus peluang soal otomatis (docs/130): jatah, undian dari beberapa paket, riwayat, dan pengenal pola."""
 import math
 from collections import Counter
 

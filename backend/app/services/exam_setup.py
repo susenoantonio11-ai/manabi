@@ -1,4 +1,4 @@
-"""Menu "Atur ujianmu" (docs/129): kumpulan soal, susunan menurut format resmi, paket, dan memulai sesinya.
+"""Menu "Atur ujianmu" (docs/130): kumpulan soal, susunan menurut format resmi, paket, dan memulai sesinya.
 
 Halaman hanya menampilkan hasil dari sini. Rencana dan sesi memakai hitungan dan seed yang sama, jadi susunan yang terlihat di
 halaman sama dengan yang dikerjakan. Peluangnya di question_sampler.py, pengenal jenis soalnya di question_kind.py.
@@ -403,7 +403,7 @@ def start(db: Session, user: User, b: SetupIn) -> SetupStarted:
         name = "JFT Simulation" if b.kind == "jft" else f"{TITLE[b.kind]} {CLASS_TITLE[b.category.value if b.category else None]} {'JFT' if jft else f'N{b.level}'}"
         s = ExamSession(kind=ExamKind.PRACTICE, mode=PracticeMode.LEARNING if study else PracticeMode.RANDOM if b.kind == "quiz" else PracticeMode.EXAM,
                         time_limit_seconds=p.minutes * 60 if p.minutes else None, config={
-                            **common, "title": name, "source": "jft" if b.kind == "jft" else None,
+                            **common, "title": name, "source": "jft" if b.kind == "jft" else None, "level": None if jft else b.level,
                             "filters": {"categories": [b.category.value] if b.category else [], "level": None if jft else b.level,
                                         "include_unverified_keys": b.unverified}})
     s.user_id, s.status, s.total_questions = user.id, ExamStatus.IN_PROGRESS, p.total

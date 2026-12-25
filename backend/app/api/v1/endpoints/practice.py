@@ -212,7 +212,7 @@ def open_part(sid: uuid.UUID, body: OpenPartIn, user: CurrentUser, db: DbSession
     return svc.session_out(db, user, s)
 
 
-# ------------------------------------------------------------------ menu Atur ujianmu (docs/129)
+# ------------------------------------------------------------------ menu Atur ujianmu (docs/130)
 
 @router.post("/setup/plan", response_model=SetupPlan)
 def setup_plan(body: SetupIn, user: CurrentUser, db: DbSession):

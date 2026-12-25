@@ -91,6 +91,7 @@ export function ClassExamRoom({ s, index, onIndex, remaining, busy, onChoose, on
         : [finish, endLabel];
 
   const tone = (x: SessionItem) => (!quiz && !x.revealed ? (x.marked ? "yellow" : undefined) : !x.revealed ? undefined : isWrong(x) && !fixed.includes(x.question_id) ? "yellow" : "green");
+  const opened = (part?.items ?? s.items).some((x) => x.revealed);
   const right = s.items.filter((x) => x.answer?.is_correct || fixed.includes(x.question_id)).length;
   const pad = (close?: () => void) => (
     <AnswerPad
@@ -103,7 +104,7 @@ export function ClassExamRoom({ s, index, onIndex, remaining, busy, onChoose, on
         open(s.items.findIndex((x) => x.question_id === id));
         close?.();
       }}
-      legend={quiz ? ["right", "again"] : ["filled", "later"]}
+      legend={quiz ? ["right", "again"] : opened ? ["right", "wrong"] : ["filled", "later"]}
     >
       {quiz && answered > 0 && <p data-testid="quiz-sum">{fill(left.length ? T.quizSum : T.quizClear, { a: right, b: left.length })}</p>}
       <OpenPart s={s} item={item} busy={busy} onOpen={onOpenPart} />
@@ -148,7 +149,7 @@ export function ClassExamRoom({ s, index, onIndex, remaining, busy, onChoose, on
         <PaperQuestion
           T={T}
           view={view}
-          label={part ? part.ja : `問 ${index + 1}`}
+          label={part ? part.ja : `問\u00a0${index + 1}`}
           note={repeating ? fill(T.repeat, { a: fixed.length + (solved ? 0 : 1), b: fixed.length + left.length }) : part ? fill(T.of, { a: part.items.indexOf(item) + 1, b: part.items.length }) : fill(s.time_limit_seconds ? T.of : T.ofFree, { a: index + 1, b: total })}
           pace={pace && <Pace key={item.question_id} T={T} seconds={pace} />}
           onPrev={index > 0 && !repeating ? () => open(index - 1) : undefined}

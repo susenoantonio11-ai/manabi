@@ -36,7 +36,8 @@
 /* Buku soal */
 .rx-book { overflow: clip; min-width: 0; border: 2px solid #111; border-radius: 8px; background: #fff; scroll-margin-top: 5.5rem; }
 .rx-book > header { display: flex; align-items: center; gap: 8px 18px; padding: 10px 14px 10px 28px; background: var(--navy); color: #fff; }
-.rx-book > header h2 { flex: 1; min-width: 0; font: 700 23px / 1.35 var(--font-serif-jp), serif; }
+.rx-book > header p { min-width: 0; }
+.rx-book > header h2 { flex: 1; min-width: min-content; font: 700 23px / 1.35 var(--font-serif-jp), serif; }
 .rx-full { display: inline-flex; flex: none; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 2px solid #fff; border-radius: 8px; color: #fff; font-size: 15px; font-weight: 700; }
 .rx-full:hover { background: rgb(255 255 255 / 0.16); }
 .rx-full svg { width: 1.15rem; height: 1.15rem; }
@@ -354,7 +355,7 @@
   .rx-tools > .rx-btn { font-size: 13px; }
 }
 
-/* Bantuan membaca dan tanda "dengan bantuan" dari menu Atur ujianmu (docs/129) */
+/* Bantuan membaca dan tanda "dengan bantuan" dari menu Atur ujianmu (docs/130) */
 .rx-aids { display: grid; gap: 12px; margin-top: 18px; }
 .rx-aids > [role="group"] { display: flex; flex-wrap: wrap; gap: 8px; }
 .rx-aids .rx-btn { min-height: 44px; }

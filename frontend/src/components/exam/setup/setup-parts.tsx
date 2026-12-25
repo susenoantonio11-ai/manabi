@@ -1,6 +1,6 @@
 "use client";
 
-/** Tombol kecil yang dipakai di seluruh menu Atur ujianmu (docs/129). */
+/** Tombol kecil yang dipakai di seluruh menu Atur ujianmu (docs/130). */
 import type { ReactNode } from "react";
 import type { SetupText } from "./setup-text";
 

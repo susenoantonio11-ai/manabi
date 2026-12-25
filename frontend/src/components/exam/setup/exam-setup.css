@@ -1,4 +1,4 @@
-/* Menu Atur ujianmu (/exam/setup), docs/129. Dasarnya .jh dari course-hub.css, lebar halaman hanya dari .manabi-main (docs/63).
+/* Menu Atur ujianmu (/exam/setup), docs/130. Dasarnya .jh dari course-hub.css, lebar halaman hanya dari .manabi-main (docs/63).
    Kuning = Persiapan, biru = ujian dan kuis. */
 .at :focus-visible { outline: 3px solid #2563b8; outline-offset: 3px; }
 .at { font-size: 17px; font-weight: 500; line-height: 1.5; color: #111; padding-bottom: 72px; }
@@ -19,7 +19,7 @@
 .at .a-pn .s12 { grid-column: span 12; }
 .at .a-pn .s7 { grid-column: span 7; }
 .at .a-pn .s5 { grid-column: span 5; }
-.at .a-pn h2 { font-size: 16px; font-weight: 700; line-height: 1.4; margin-bottom: 8px; }
+.at .a-pn h2 { color: inherit; font-size: 16px; font-weight: 700; line-height: 1.4; margin-bottom: 8px; }
 .at .a-sg { display: flex; gap: 8px; }
 .at .a-sg button { flex: 1 1 0; min-width: 0; min-height: 50px; padding: 4px 6px; border: 2px solid #111; border-radius: 8px; background: #fff; font-weight: 700; line-height: 1.25; }
 .at .a-sg button:hover { background: #f6f4ef; }
@@ -209,7 +209,7 @@
 .at .a-mx p b { display: block; font-size: 19px; }
 .at .a-mx button { flex: none; }
 .at .a-bars { display: grid; gap: 2px; }
-.at .a-bars li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(80px, 200px) 84px; align-items: center; gap: 16px; min-height: 38px; font-size: 16px; }
+.at .a-bars li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(80px, 200px) minmax(84px, auto); align-items: center; gap: 16px; min-height: 38px; font-size: 16px; }
 .at .a-bars span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .at .a-bars li > i { height: 12px; border-radius: 6px; background: #dfd8c8; }
 .at .a-bars i i { display: block; height: 100%; border-radius: 6px; background: #1c3f73; }
@@ -232,7 +232,7 @@
   .at .a-sg.k2 button { flex: none; min-height: 48px; }
   .at .a-mx { flex-direction: column; align-items: stretch; }
   .at .a-kd, .at .a-sh { grid-column: 1 / -1; font-size: 15px; }
-  .at .a-bars li { grid-template-columns: minmax(0, 1fr) 74px; gap: 2px 10px; padding: 4px 0; }
+  .at .a-bars li { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 4px 0; }
   .at .a-bars li > i { grid-column: 1 / -1; grid-row: 2; height: 8px; }
   .at .a-hs button { grid-template-columns: 22px minmax(0, 1fr); padding: 10px 12px; }
   .at .a-hs em { grid-column: 2; justify-self: start; font-size: 15px; }

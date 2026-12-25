@@ -1,6 +1,6 @@
 "use client";
 
-/** Asal soal: disusun otomatis dari banyak paket beserta riwayatnya, paket berikutnya, atau paket pilihan (docs/129). */
+/** Asal soal: disusun otomatis dari banyak paket beserta riwayatnya, paket berikutnya, atau paket pilihan (docs/130). */
 import { Shuffle } from "lucide-react";
 import { useState } from "react";
 import { fill } from "@/components/course/jlpt-text";

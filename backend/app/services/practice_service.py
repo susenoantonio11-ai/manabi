@@ -41,7 +41,7 @@ MIN_MOCK = 10
 
 
 def reveal_of(s: ExamSession) -> str:
-    """Kapan jawaban dibuka (menu Atur ujianmu, docs/129): each = setiap soal, part = setiap bagian, end = setelah selesai.
+    """Kapan jawaban dibuka (menu Atur ujianmu, docs/130): each = setiap soal, part = setiap bagian, end = setelah selesai.
     Sesi tanpa aturan memakai kebiasaan modenya."""
     rules = (s.config or {}).get("rules")
     return rules["reveal"] if rules else "each" if s.mode in INSTANT else "end"
@@ -478,7 +478,7 @@ def session_out(db: Session, user: User, s: ExamSession) -> SessionOut:
         correct_opt = next((o.id for o in q.options if o.is_correct), None)
         note = {o.id: notes.get(q.id, {}).get(o.position) for o in q.options} if revealed else {}
         ans = None
-        if a is not None or closed:
+        if a is not None or revealed:
             ans = ItemAnswer(selected_option_id=a.selected_option_id if a else None,
                              is_correct=(a.is_correct if a else False) if revealed else None,
                              correct_option_id=correct_opt if revealed else None,

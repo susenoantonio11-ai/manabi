@@ -1,4 +1,4 @@
-/** Teks menu Atur ujianmu (docs/129) dalam tiga bahasa. Nama 問題 dan bagian ujian selalu bahasa Jepang. */
+/** Teks menu Atur ujianmu (docs/130) dalam tiga bahasa. Nama 問題 dan bagian ujian selalu bahasa Jepang. */
 import type { AuthLocale } from "@/lib/i18n/auth-i18n";
 import type { Aid, SetupKind } from "@/lib/exam-setup";
 

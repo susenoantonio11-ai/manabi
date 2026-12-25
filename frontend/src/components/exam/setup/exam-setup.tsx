@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Menu Atur ujianmu 試験の設定 (/exam/setup), desain disetujui user 2026-12-26 (docs/129): satu menu untuk Persiapan, simulasi JLPT,
+ * Menu Atur ujianmu 試験の設定 (/exam/setup), desain disetujui user 2026-12-26 (docs/130): satu menu untuk Persiapan, simulasi JLPT,
  * simulasi JFT, ujian kelas, dan kuis. Semua jumlah dan menit dari server, jadi yang terlihat di sini sama dengan yang dikerjakan.
  */
 import Link from "next/link";
@@ -173,7 +173,7 @@ function SetupForm({ kind, asked, T, locale }: { kind: SetupKind; asked: URLSear
         [T.source, c.source === "pick" ? fill(T.nPackages, { n: c.packages.length }) : T.sources[c.source]],
       ];
   const warn = continuing
-    ? !chosen && history && T.pickSet
+    ? !chosen && !!history?.length && T.pickSet
     : failed
       ? T.failed
       : !plan || !fresh

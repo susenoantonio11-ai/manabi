@@ -1,4 +1,4 @@
-"""Menu Atur ujianmu (docs/129): susunan menurut format resmi, paket, aturan main, dan kunci yang tidak bocor."""
+"""Menu Atur ujianmu (docs/130): susunan menurut format resmi, paket, aturan main, dan kunci yang tidak bocor."""
 import json
 import uuid
 from collections import Counter

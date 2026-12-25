@@ -39,7 +39,7 @@ export function JlptSimulation() {
   const { s, inProgress, sectionIdx } = sim;
   const [confirm, setConfirm] = useState<null | "section" | "finish">(null);
   const [reading, setReading] = useReading();
-  /** Soal di kertas yang sudah ditutup, bila jawabannya dibuka per kertas atau per soal (docs/129). */
+  /** Soal di kertas yang sudah ditutup, bila jawabannya dibuka per kertas atau per soal (docs/130). */
   const [look, setLook] = useState<string | null>(null);
 
   // Keluar dari layar penuh begitu selesai atau halaman ditinggalkan
@@ -98,7 +98,7 @@ export function JlptSimulation() {
   const answered = items.filter((x) => x.answer?.selected_option_id).length;
   const step = isLastSection ? "finish" : "section";
   const next = items[index + 1];
-  const blocks = mondaiBlocks(items, (x) => ((x.revealed ? isWrong(x) : x.marked) ? "yellow" : undefined));
+  const blocks = mondaiBlocks(items, (x) => (x.revealed ? (isWrong(x) ? "yellow" : "green") : x.marked ? "yellow" : undefined));
   const block = blocks.find((b) => b.rows.some((r) => r.item === item));
   const row = block?.rows.find((r) => r.item === item);
   const names = paperNames(s);
@@ -114,7 +114,7 @@ export function JlptSimulation() {
         open(q);
         close?.();
       }}
-      legend={["filled", "later"]}
+      legend={items.some((x) => x.revealed) ? ["right", "wrong"] : ["filled", "later"]}
     >
       <SaveBadge state={sim.save} onRetry={() => void sim.retrySave()} />
       <button

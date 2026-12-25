@@ -73,7 +73,7 @@ export function StudyRoom() {
   const [retry, setRetry] = useState<Retry | null>(null);
   const [done, setDone] = useState<string | null>(null);
 
-  // Soal dari menu Atur ujianmu bisa memuat semua kelas, dan bantuannya sudah dipilih di sana (docs/129)
+  // Soal dari menu Atur ujianmu bisa memuat semua kelas, dan bantuannya sudah dipilih di sana (docs/130)
   const rules = s && sessionRules(s);
   const mixed = !!rules && !params.get("class");
   const S = SETUP_TEXT[locale];

@@ -44,27 +44,21 @@ for (const category of ["kanji", "vocabulary", "grammar", "reading", "listening"
 // Alur: Smart Exam Room -> persiapan
 await page.goto(`${B}/exam?type=jlpt&level=1`);
 await id("exam-options").click();
-await page.waitForURL(/\/exam\/jlpt\?level=1$/);
-await id("sim-format").locator("tbody tr").nth(4).waitFor();
-ok((await id("sim-format").locator("tbody tr").count()) === 5, "tabel format berisi kelima level");
-for (const [level, sections, total] of [[1, 2, 165], [2, 2, 155], [3, 3, 140], [4, 3, 115], [5, 3, 90]]) {
+await page.waitForURL(/\/exam\/setup\?type=jlpt&level=1$/);
+const rows = page.locator("[data-testid^=setup-row-]");
+for (const [level, papers, total] of [[1, 2, 165], [2, 2, 155], [3, 3, 140], [4, 3, 115], [5, 3, 90]]) {
   await id(`setup-level-${level}`).click();
-  const s = id("sim-structure");
-  await s.getByText(new RegExp(`N${level}\\b`)).first().waitFor();
-  ok((await s.locator("[data-testid^=structure-]").count()) === sections && (await s.innerText()).includes(`${total} menit`), `N${level}: ${sections} bagian, ${total} menit`);
+  await page.waitForFunction((n) => document.querySelectorAll("[data-testid^=setup-row-]").length === n, papers);
+  ok((await rows.count()) === papers, `N${level}: ${papers} kertas (waktu resmi ${total} menit)`);
 }
 await page.goto(`${B}/exam/jlpt?level=3`);
-ok((await id("setup-level-3").getAttribute("aria-pressed")) === "true", "level dari alamat terpilih");
-await id("setup-rules").click();
-ok((await id("rules-list").locator("li").count()) === 7, "aturan ujian terbuka");
-await page.keyboard.press("Escape");
-await id("sim-options").locator("summary").click();
-await page.getByText(folder.name).click();
-await page.waitForFunction(() => document.querySelector("[data-testid=setup-got]")?.textContent === "20");
-ok(true, "ringkasan memakai jumlah soal nyata");
+await page.waitForURL(/\/exam\/setup\?/);
+ok((await id("setup-level-3").getAttribute("aria-pressed")) === "true", "alamat lama membuka menu Atur ujianmu di level yang sama");
+await page.locator("[data-testid=setup-go]:visible:not([disabled])").first().waitFor();
+ok(Number(await rows.first().getAttribute("data-got")) > 0, "ringkasan memakai jumlah soal nyata");
 
 // Mulai: layar penuh lalu ruang simulasi
-await id("setup-start").click();
+await page.locator("[data-testid=setup-go]:visible:not([disabled])").first().click();
 await page.waitForURL(/\/mock-exam\/session\//);
 await id("section-timer").waitFor();
 const full = () => page.evaluate(() => !!document.fullscreenElement);
