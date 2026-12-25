@@ -44,6 +44,8 @@ const REDIRECTS = [
   ["/library/vocabulary?tab=study", "/vocabulary/learn?tab=practice&drill=flashcard"],
   ["/library/vocabulary?tab=jlpt&level=3", "/vocabulary/learn?view=dashboard&level=3"],
   ["/grammar/practice?level=jft", "/grammar/learn?tab=practice&drill=exam&level=jft"],
+  ["/course/jlpt?level=2", "/exam?type=prep&level=2#pilih"],
+  ...[5, 4, 3, 2, 1].map((l) => [`/course/jlpt/n${l}`, `/exam?type=prep&level=${l}#pilih`]),
 ];
 for (const [from, to] of REDIRECTS) {
   const r = await page.request.get(`${B}${from}`, { maxRedirects: 0 });
@@ -53,8 +55,8 @@ for (const [from, to] of REDIRECTS) {
 }
 
 // Tidak ada tautan ke halaman lama
-const old = () => page.evaluate(() => [...document.querySelectorAll("a[href]")].map((a) => a.getAttribute("href")).filter((h) => /^\/(course|practice|library\/kanji|library\/vocabulary|kanji\/practice|grammar\/practice)\/?([?#]|$)/.test(h)));
-for (const p of ["/", "/course/jlpt", "/course/jlpt/n3", "/course/jlpt/n1", "/program", "/course/jft", "/course/jft/kanji", "/course/introduce-to-japanese", "/course/introduce-to-japanese/class", "/kanji", "/kanji/learn?module=1", "/grammar", "/grammar/learn", "/practice/reading", "/practice/choukai", "/practice/choukai/learning", "/exam", "/mock-exam", "/planner", "/analytics", "/cards", "/vocabulary", "/vocabulary/learn", "/library/kanji/日"]) {
+const old = () => page.evaluate(() => [...document.querySelectorAll("a[href]")].map((a) => a.getAttribute("href")).filter((h) => /^\/(course|course\/jlpt\/n[1-5]|practice|library\/kanji|library\/vocabulary|kanji\/practice|grammar\/practice)\/?([?#]|$)/.test(h)));
+for (const p of ["/", "/course/jlpt", "/program", "/course/jft", "/course/jft/kanji", "/course/introduce-to-japanese", "/course/introduce-to-japanese/class", "/kanji", "/kanji/learn?module=1", "/grammar", "/grammar/learn", "/practice/reading", "/practice/choukai", "/practice/choukai/learning", "/exam", "/exam?type=prep&level=3", "/mock-exam", "/planner", "/analytics", "/cards", "/vocabulary", "/vocabulary/learn", "/library/kanji/日"]) {
   const r = await page.goto(`${B}${p}`);
   await page.waitForTimeout(900);
   const found = await old();
@@ -64,7 +66,7 @@ for (const p of ["/", "/course/jlpt", "/course/jlpt/n3", "/course/jlpt/n1", "/pr
 // Daftar Course diganti daftar program di beranda, halaman program di bawahnya tetap terbuka
 await page.goto(`${B}/course`);
 ok(new URL(page.url()).hash === "#program" && (await page.locator("#program").isVisible()), "/course membuka daftar program di beranda");
-await page.goto(`${B}/course/jlpt/n3`);
+await page.goto(`${B}/course/jlpt/choukai`);
 await page.locator(".mcl-crumb-list a").first().click();
 await page.waitForURL(/\/#program$/);
 await page.waitForFunction(() => Math.abs(document.querySelector("#program").getBoundingClientRect().top) < 300);
@@ -89,7 +91,7 @@ if (av.bookmarked === 0) {
 }
 
 await page.goto(`${B}/library/kanji?kanji=${encodeURIComponent("森")}`);
-await page.locator("[data-testid=kanji-char]", { hasText: "森" }).waitFor();
+await page.locator("[data-testid=virtual-classroom] h1, [data-testid=virtual-classroom] h2, [data-testid=virtual-classroom] [lang=ja]", { hasText: "森" }).first().waitFor();
 ok(true, "tautan lama satu kanji membuka kanji itu");
 const outside = (await (await page.request.get(`${B}/api/v1/kanji-library/kanji?level=0&page_size=1`)).json()).items[0].character;
 await page.goto(`${B}/kanji/learn?char=${encodeURIComponent(outside)}`);

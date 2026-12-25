@@ -4167,56 +4167,6 @@
     "open": "Open",
     "start": "Start reading practice"
   },
-  "jlptHub": {
-    "loadFailed": "Could not load the JLPT overview.",
-    "retry": "Try again",
-    "pickLevel": "Choose JLPT Level",
-    "progress": "Progress",
-    "modules": "Integrated Learning Modules (Level {level})",
-    "modulesDesc": "Open {level} JLPT material linked directly to MANABI learning modules.",
-    "mod": {
-      "vocabulary": "Vocabulary",
-      "kanji": "Kanji",
-      "grammar": "Grammar",
-      "reading": "Reading",
-      "choukai": "Choukai",
-      "mock": "Mock Exam"
-    },
-    "modDesc": {
-      "vocabulary": "{level} vocabulary, examples, and practice.",
-      "kanji": "{level} kanji, readings, meanings, and stroke order.",
-      "grammar": "{level} grammar patterns with explanations and questions.",
-      "reading": "Reading comprehension practice in JLPT {level} format.",
-      "choukai": "Listening (choukai) practice in JLPT {level} format.",
-      "mock": "Full timed JLPT {level} mock exam."
-    },
-    "stat": {
-      "mastered": "{done} of {n} mastered",
-      "reading": "{n} 読解 questions ready",
-      "choukai": "{n} audio sets",
-      "empty": "No material at this level yet",
-      "mockDone": "{n} mock exams done",
-      "mockNone": "No mock exam yet"
-    }
-  },
-  "jlptLanding": {
-    "levelTitle": "Study JLPT {level}",
-    "lv5": {
-      "desc": "Japanese basics for beginners."
-    },
-    "lv4": {
-      "desc": "Expand your basic Japanese skills."
-    },
-    "lv3": {
-      "desc": "Understand intermediate texts, conversations, and grammar."
-    },
-    "lv2": {
-      "desc": "Master formal language and complex texts."
-    },
-    "lv1": {
-      "desc": "Advanced, professional command of Japanese."
-    }
-  },
   "sensei": {
     "title": "Chat with マナビ先生",
     "subtitle": "Manabi Sensei (AI Tutor)",

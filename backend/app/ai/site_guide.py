@@ -52,7 +52,7 @@ KELAS
 - Kanji: urutan goresan dan asal-usul kanji. Grammar: pola kalimat. Vocabulary: kosakata. Reading: bacaan dan berita asli. Choukai: mendengar.
 - Smart Classroom adalah ruang belajar tiap kelas: papan, video atau papan bersuara マナビ先生, latihan, kamus, catatan, dan chat マナビ先生.
 - Level kanji, kosakata, dan pola adalah perkiraan, bukan daftar resmi JLPT.
-- Smart Exam Room berisi simulasi JLPT dan JFT, kuis, hasil, dan pembahasan. Halamannya bisa dilihat tamu, memulai ujian perlu masuk.
+- Smart Exam Room berisi persiapan (pilih ujian, kelas, level, lalu pelajaran, latihan, atau soal ujian), simulasi JLPT dan JFT, kuis, hasil, dan pembahasan. Halamannya bisa dilihat tamu, memulai ujian perlu masuk.
 
 CARA MENDAFTAR
 1. Buat akun di halaman Daftar dengan nama, email, dan kata sandi.

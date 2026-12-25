@@ -18,7 +18,6 @@ import { HomeFooter } from "@/components/landing/home-footer";
 import { LandingNav } from "@/components/landing/landing-nav";
 import { LandingAccountProvider } from "@/components/landing/landing-account";
 import "@/components/landing/landing.css";
-import { parseJlptLevel } from "@/lib/jlpt-landing";
 
 export function AppShell({ children }: { children: ReactNode }) {
   return (
@@ -124,12 +123,7 @@ function PortalBanner() {
   const pathname = usePathname();
   const alt = t("course.sceneAlt");
   const plain = !SCENERY_PATHS.has(pathname);
-  // /course/jlpt, /course/jft, /kanji, /grammar, dan /vocabulary punya judul sendiri (docs/109, docs/110, docs/112 sampai docs/114), halaman levelnya memakai judul polos
-  const jlptLevel = pathname.startsWith("/course/jlpt/") ? parseJlptLevel(pathname.slice("/course/jlpt/".length)) : null;
-  if (jlptLevel)
-    return (
-      <SceneBanner plain={plain} alt={alt} eyebrow="JLPT LEARNING HUB" title={t("jlptLanding.levelTitle", { level: `N${jlptLevel}` })} subtitle={t(`jlptLanding.lv${jlptLevel}.desc` as AuthKey)} />
-    );
+  // /course/jlpt, /course/jft, /kanji, /grammar, dan /vocabulary punya judul sendiri (docs/109, docs/110, docs/112 sampai docs/114)
   const page = MODULE_BANNERS.find((b) => (b.exact ? pathname === b.path : pathname === b.path || pathname.startsWith(`${b.path}/`)));
   if (!page) return null;
   return (

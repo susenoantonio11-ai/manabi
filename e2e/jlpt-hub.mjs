@@ -1,6 +1,6 @@
 // E2E Persiapan & Simulasi Ujian JLPT (docs/109): lima level mengubah kemampuan dan enam bekal, angkanya sama dengan API,
 // kalimat Penting terlihat bersama videonya di ponsel, hasil simulasi atau keadaan kosong
-// yang jujur, tujuan mengisi Study Planner, tiga bahasa, halaman level, tanpa teks merah, tata letak rata container.
+// yang jujur, tujuan mengisi Study Planner, tiga bahasa, jalan ke kartu Persiapan, tanpa teks merah, tata letak rata container.
 // Butuh akun admin lokal. SHOTS=folder untuk menyimpan screenshot.
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";
@@ -41,7 +41,7 @@ for (const lv of [5, 4, 3, 2, 1]) {
   const pct = Math.floor(d.levels.find((x) => x.level === lv).progress_pct ?? 0);
   ok((await id(`jlpt-state-${lv}`).innerText()) === (pct >= 100 ? "Sudah dikuasai" : pct ? `${pct}% dikuasai` : "Belum dimulai"), `N${lv}: status dan Kotoba ${want} dari API`);
   const hrefs = await id("jlpt-modules").locator("a").evaluateAll((els) => els.map((e) => e.getAttribute("href")));
-  ok(hrefs.length === 6 && hrefs.every((h) => h.includes(`level=${lv}`)) && (await id("jlpt-learn").getAttribute("href")) === `/course/jlpt/n${lv}`, `N${lv}: enam bekal membuka level yang sama`);
+  ok(hrefs.length === 6 && hrefs.every((h) => h.includes(`level=${lv}`)) && (await id("jlpt-learn").getAttribute("href")) === `/exam?type=prep&level=${lv}#pilih`, `N${lv}: enam bekal membuka level yang sama`);
 }
 await id("jlpt-level-4").click();
 
@@ -77,7 +77,7 @@ const layout = async (name) => {
     await page.setViewportSize({ width: w, height: 900 });
     await page.waitForTimeout(250);
     const r = await page.evaluate(() => {
-      const root = [...document.querySelectorAll(".jh, .jlh")].find((e) => e.offsetParent), box = root.getBoundingClientRect();
+      const root = [...document.querySelectorAll(".jh")].find((e) => e.offsetParent), box = root.getBoundingClientRect();
       const wrap = document.querySelector(".lp-chrome .lp-wrap"), h = wrap.getBoundingClientRect(), css = getComputedStyle(wrap);
       const rows = {};
       for (const c of root.querySelectorAll(".jh-levels button")) { const b = c.getBoundingClientRect(); (rows[Math.round(b.top)] ??= new Set()).add(Math.round(b.height)); }
@@ -124,16 +124,9 @@ for (const [l, h] of [["en", "Pass the JLPT, then where?"], ["ja", "JLPTに合�
 
 await id("jlpt-level-4").click();
 await id("jlpt-start").click();
-await page.waitForURL("**/course/jlpt/n4");
-await id("jlpt-level-page").waitFor();
-const hrefs = await page.locator("[data-testid=jlpt-level-page] [data-testid^=jlpt-module-]").evaluateAll((els) => els.map((e) => e.getAttribute("href")));
-ok(hrefs.length === 6 && hrefs.every((h) => h.includes("level=4")), `enam modul N4: ${hrefs.join(" ")}`);
-await layout("level");
-await page.goto(`${B}/course/jlpt?level=3`);
-ok(new URL(page.url()).pathname === "/course/jlpt/n3", "alamat lama ?level=3 dialihkan ke /course/jlpt/n3");
-await id("jlpt-module-mock").click();
-await page.waitForURL(/\/exam\?type=jlpt&level=3/);
-ok(true, "Mock Exam terbuka dengan level");
+await page.waitForURL(/\/exam\?type=prep&level=4/);
+await page.waitForFunction(() => document.querySelector("[data-testid=ticket-name]")?.textContent === "Semua kelas N4");
+ok(true, "Mulai Belajar membuka kartu Persiapan N4 di Smart Exam Room");
 await page.goto(`${B}/course/jlpt`);
 await id("er-enter").click();
 await page.waitForURL("**/exam");
