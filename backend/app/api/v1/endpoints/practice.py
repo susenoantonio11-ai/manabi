@@ -5,7 +5,7 @@ from fastapi import APIRouter, Query, status
 from app.api.deps import CurrentUser, DbSession
 from app.models.enums import Category
 from app.schemas.practice import (
-    AnswerIn, AvailabilityOut, ClassHistoryOut, MarkIn, PracticeCountOut, MockAvailabilityOut, MockBlueprintsOut, MockCreate, MockScope,
+    AnalysisIn, AnswerIn, AvailabilityOut, ClassHistoryOut, MarkIn, PracticeCountOut, MockAvailabilityOut, MockBlueprintsOut, MockCreate, MockScope,
     ParticipantsOut, PracticeCreate, QuestionReportIn, SessionBrief, SessionOut, TickIn, TimerOut,
 )
 from app.services import mock_blueprint, question_reports
@@ -94,9 +94,9 @@ def report_question(sid: uuid.UUID, body: QuestionReportIn, user: CurrentUser, d
 
 
 @router.post("/sessions/{sid}/analysis", response_model=SessionOut)
-def analysis(sid: uuid.UUID, user: CurrentUser, db: DbSession):
+def analysis(sid: uuid.UUID, user: CurrentUser, db: DbSession, body: AnalysisIn | None = None):
     s = svc.own(db, user, sid)
-    mock.analyze(db, user, s)
+    mock.analyze(db, user, s, body.lang if body else "id")
     db.commit()
     return svc.session_out(db, user, s)
 

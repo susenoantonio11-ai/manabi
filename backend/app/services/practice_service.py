@@ -438,7 +438,8 @@ def session_out(db: Session, user: User, s: ExamSession) -> SessionOut:
         if a is not None or closed:
             ans = ItemAnswer(selected_option_id=a.selected_option_id if a else None,
                              is_correct=(a.is_correct if a else False) if revealed else None,
-                             correct_option_id=correct_opt if revealed else None)
+                             correct_option_id=correct_opt if revealed else None,
+                             time_spent_ms=a.time_spent_ms if a and closed else None)
         if a is not None and a.is_correct:
             correct_so_far += 1
         out_items.append(SessionItem(
@@ -480,7 +481,8 @@ def session_out(db: Session, user: User, s: ExamSession) -> SessionOut:
         b.correct_count = correct_so_far
     return SessionOut(**b.model_dump(), instant_feedback=s.mode in INSTANT, remaining_seconds=remaining,
                       config=s.config or {}, items=out_items,
-                      breakdown=_breakdown(db, s, answers) if closed else None, timer=timer)
+                      breakdown=_breakdown(db, s, answers) if closed else None, timer=timer,
+                      analysis=(s.estimated_result or {}).get("ai") or (s.config or {}).get("analysis"))
 
 
 HISTORY_LIMIT = 50

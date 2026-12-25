@@ -46,7 +46,7 @@ const SAMPLES: Sample[] = [
   { cat: "listening", prompt: LISTEN, stem: "頼まれたことは何ですか。", audio: "/choukai/g3.mp3", script: TALKS.office.lines.join("\n"), options: TALKS.office.options, key: TALKS.office.answer, why: { id: "Tanggal rapat tetap. Yang diminta adalah mengirim bahan sebelum hari rapat.", en: "The meeting date stays. The request is to send the material by the day before.", ja: "会議の日は変わりません。前日までに資料を送るように頼まれました。" } },
 ];
 
-type State = { id: string; type: ExamType; level: number; title: string; cats: Category[]; minutes: number; started: number; submitted: number | null; answers: Record<string, string>; marked: string[]; section: number; sectionStart: number; used: number[] };
+type State = { id: string; type: ExamType; level: number; title: string; cats: Category[]; minutes: number; started: number; submitted: number | null; answers: Record<string, string>; marked: string[]; section: number; sectionStart: number; used: number[]; /** Milidetik menjawab per soal. */ spent?: Record<string, number> };
 
 const save = (s: State) => window.sessionStorage.setItem(s.id, JSON.stringify(s));
 function load(id: string): State {
@@ -112,7 +112,7 @@ function sessionOf(s: State): PracticeSession {
       position: 0, question_id: id, code: "", section: jlpt ? papersOf(s).find((p) => p.cats.includes(q.cat))!.section : null, marked: s.marked.includes(id), category: q.cat, question_type: null,
       prompt_ja: q.prompt ?? null, passage_ja: q.passage ?? null, stem_ja: q.stem, target_text: q.target ?? null,
       options: q.options.map((text_ja, i) => ({ id: `${id}-${i}`, position: i + 1, text_ja })), furigana: null,
-      answer: picked || revealed ? { selected_option_id: picked, is_correct: revealed ? picked === key : null, correct_option_id: revealed ? key : null } : null,
+      answer: picked || revealed ? { selected_option_id: picked, is_correct: revealed ? picked === key : null, correct_option_id: revealed ? key : null, time_spent_ms: closed ? (s.spent?.[id] ?? null) : null } : null,
       revealed, answer_origin: null, explanation: revealed ? why(q.why, l) : null, translation_id: null,
       audio_asset_id: q.audio ?? null, transcript_ja: revealed ? (q.script ?? null) : null, recovered: false,
     }];
@@ -165,11 +165,11 @@ export async function sessionApi<T>(path: string, schema: z.ZodType<T> | null, o
   const [, id, action = ""] = path.match(/^\/practice\/sessions\/([^/]+)\/?(.*)$/) ?? [];
   if (!id || !isPreviewId(id)) return api(path, schema, opts);
   let s = settle(load(id));
-  const body = (opts.body ?? {}) as { question_id: string; option_id: string; marked: boolean };
+  const body = (opts.body ?? {}) as { question_id: string; option_id: string; marked: boolean; time_spent_ms?: number };
   if (action === "participants") return { display_name: "MANABI", others_active: 0 } as T;
   if (action === "report" || action === "analysis") throw new ApiError(409, "preview", TEXT[getActiveLocale()].off);
   if (!s.submitted) {
-    if (action === "answers") s = { ...s, answers: { ...s.answers, [body.question_id]: body.option_id } };
+    if (action === "answers") s = { ...s, answers: { ...s.answers, [body.question_id]: body.option_id }, spent: { ...s.spent, [body.question_id]: (s.spent?.[body.question_id] ?? 0) + (body.time_spent_ms ?? 0) } };
     if (action === "mark") s = { ...s, marked: [...s.marked.filter((x) => x !== body.question_id), ...(body.marked ? [body.question_id] : [])] };
     if (action === "next-section") s = nextSection(s);
     if (action === "submit") s = { ...s, used: s.type === "jlpt" ? [...s.used, secondsSince(s.sectionStart)] : [], submitted: Date.now() };

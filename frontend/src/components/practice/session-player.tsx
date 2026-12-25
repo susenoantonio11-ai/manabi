@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { FuriganaText, StemText, tokenArrayFrom } from "@/components/questions/japanese-text";
 import { ClassExamResult } from "@/components/exam/class-exam-result";
+import { JftResult } from "@/components/exam/jft-result";
 import { ClassExamRoom } from "@/components/exam/class-exam-room";
 import { isJft, jftOrder } from "@/components/exam/result-parts";
 import { HandInDialog, numberBlocks, tagged } from "@/components/exam/room-parts";
@@ -156,7 +157,7 @@ export function SessionPlayer() {
     );
   if (!s || !item) return <Skeleton className="h-96 w-full" />;
 
-  if (!inProgress) return <ClassExamResult s={s} />;
+  if (!inProgress) return isJft(s) ? <JftResult s={s} onUpdate={apply} /> : <ClassExamResult s={s} />;
   return (
     <>
       <ClassExamRoom s={s} index={idx} onIndex={setIdx} remaining={remaining} busy={busy} onChoose={(it, o) => void choose(it, o)} onMark={(it) => void toggleMark(it)} onAsk={() => setConfirm(true)} onSubmit={() => void submit()} />
