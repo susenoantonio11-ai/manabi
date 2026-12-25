@@ -1,7 +1,7 @@
 "use client";
 
-/** Alat ruang Simulasi JLPT: Peserta, Catatan, Huruf, Layar penuh, dan Laporkan soal (docs/76). Tanpa kalkulator. */
-import { Loader2, Maximize, Minimize, NotebookPen, UserRound, Users } from "lucide-react";
+/** Alat semua ruang ujian: Peserta (hanya simulasi), Catatan, Huruf, dan Laporkan soal (docs/76, docs/125). Tanpa kalkulator. */
+import { Loader2, NotebookPen, UserRound, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { sessionApi } from "@/lib/exam-preview";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { participantsSchema, REPORT_REASONS, type PracticeSession } from "@/lib/practice-schemas";
-import { enterFullscreen, exitFullscreen, useIsFullscreen } from "./fullscreen";
 
 const k = (s: string) => s as I18nKey;
 const SIZES = ["s", "m", "l"] as const;
@@ -57,57 +56,76 @@ export function useReading() {
   return [reading, update] as const;
 }
 
-export function SimulationTools({ s, answered, reading, onReading }: { s: PracticeSession; answered: number; reading: Reading; onReading: (patch: Partial<Reading>) => void }) {
-  const { t } = useI18n();
-  const [panel, setPanel] = useState<null | "participants" | "notes">(null);
-  const full = useIsFullscreen();
-  const inProgress = s.status === "in_progress";
+/** Alat di hasil simulasi. Saat mengerjakan, alatnya di RoomTools (docs/125). */
+export function SimulationTools({ s, reading, onReading }: { s: PracticeSession; reading: Reading; onReading: (patch: Partial<Reading>) => void }) {
   return (
     <div className="sim-tools">
-      {inProgress && (
-        <button type="button" className="sim-tool is-accent" onClick={() => setPanel("participants")} data-testid="tool-participants">
-          <Users aria-hidden /> {t("jlptSim.participants")}
-        </button>
-      )}
-      <button type="button" className="sim-tool" onClick={() => setPanel("notes")} data-testid="tool-notes">
+      <NotesPanel s={s} className="sim-tool" />
+      <FontMenu reading={reading} onReading={onReading} className="sim-tool" withFurigana />
+    </div>
+  );
+}
+
+export function FontMenu({ reading, onReading, className, withFurigana }: { reading: Reading; onReading: (patch: Partial<Reading>) => void; className: string; withFurigana?: boolean }) {
+  const { t } = useI18n();
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger className={className} data-testid="tool-font">
+        {t("jlptSim.font")} <span lang="ja">Aあ</span>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuLabel>{t("jlptSim.fontSize")}</DropdownMenuLabel>
+        <DropdownMenuRadioGroup value={reading.size} onValueChange={(size) => onReading({ size: size as Reading["size"] })}>
+          {SIZES.map((x) => (
+            <DropdownMenuRadioItem key={x} value={x}>
+              {t(k(`jlptSim.size_${x}`))}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+        {withFurigana && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuCheckboxItem checked={reading.furigana} onCheckedChange={(furigana) => onReading({ furigana })}>
+              {t("ses.furigana")}
+            </DropdownMenuCheckboxItem>
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+export function NotesPanel({ s, className }: { s: PracticeSession; className: string }) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className={className} onClick={() => setOpen(true)} data-testid="tool-notes">
         <NotebookPen aria-hidden /> {t("jlptSim.notes")}
       </button>
-      <DropdownMenu>
-        <DropdownMenuTrigger className="sim-tool" data-testid="tool-font">
-          {t("jlptSim.font")} <span lang="ja">Aあ</span>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuLabel>{t("jlptSim.fontSize")}</DropdownMenuLabel>
-          <DropdownMenuRadioGroup value={reading.size} onValueChange={(size) => onReading({ size: size as Reading["size"] })}>
-            {SIZES.map((x) => (
-              <DropdownMenuRadioItem key={x} value={x}>
-                {t(k(`jlptSim.size_${x}`))}
-              </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
-          <DropdownMenuSeparator />
-          <DropdownMenuCheckboxItem checked={reading.furigana} onCheckedChange={(furigana) => onReading({ furigana })}>
-            {t("ses.furigana")}
-          </DropdownMenuCheckboxItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-      {inProgress && (
-        <button type="button" className="sim-tool" onClick={full ? exitFullscreen : enterFullscreen} aria-label={t(full ? "jlptSim.exitFullscreen" : "jlptSim.fullscreen")} data-testid="tool-fullscreen">
-          {full ? <Minimize aria-hidden /> : <Maximize aria-hidden />}
-        </button>
-      )}
-
-      <Sheet open={panel === "participants"} onOpenChange={(o) => !o && setPanel(null)}>
-        <SheetContent className="overflow-y-auto">
-          <Participants s={s} answered={answered} />
-        </SheetContent>
-      </Sheet>
-      <Sheet open={panel === "notes"} onOpenChange={(o) => !o && setPanel(null)}>
+      <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent className="overflow-y-auto">
           <Notes sessionId={s.id} />
         </SheetContent>
       </Sheet>
-    </div>
+    </>
+  );
+}
+
+export function ParticipantsPanel({ s, answered, className }: { s: PracticeSession; answered: number; className: string }) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className={className} onClick={() => setOpen(true)} data-testid="tool-participants">
+        <Users aria-hidden /> {t("jlptSim.participants")}
+      </button>
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent className="overflow-y-auto">
+          <Participants s={s} answered={answered} />
+        </SheetContent>
+      </Sheet>
+    </>
   );
 }
 

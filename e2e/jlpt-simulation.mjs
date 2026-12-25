@@ -132,12 +132,12 @@ await closePanel();
 
 // Pindah bagian sampai 聴解, audio sekali putar
 for (const n of [2, 3]) {
-  await page.locator(".sim-tabs button").nth(n - 1).click();
+  await page.locator(".rx-papers button").nth(n - 1).click();
   await page.getByRole("dialog").getByRole("button", { name: /Lanjut ke bagian/ }).click();
   await page.getByRole("dialog").waitFor({ state: "detached" });
-  await page.waitForFunction((x) => document.querySelectorAll(".sim-tabs button")[x - 1]?.getAttribute("aria-current") === "step", n);
+  await page.waitForFunction((x) => document.querySelectorAll(".rx-papers button")[x - 1]?.getAttribute("aria-current") === "step", n);
 }
-ok(await page.locator(".sim-tabs button").first().isDisabled(), "bagian yang sudah lewat terkunci");
+ok(await page.locator(".rx-papers button").first().isDisabled(), "bagian yang sudah lewat terkunci");
 await id("once-play").click();
 await page.waitForFunction(() => document.querySelector("[data-testid=once-audio]")?.dataset.state === "used");
 await page.reload();
@@ -167,7 +167,7 @@ ok(true, "laporan soal terbaca dan bisa ditutup admin");
 
 // Tata letak kedua halaman di semua lebar: garis container bersama, tanpa geser samping, tanpa teks merah
 const mock = await api("post", "/practice/mock", { data: { level: Number(process.env.SHOT_LEVEL || 3) } });
-for (const [name, path, ready] of [["persiapan", `/exam/jlpt?level=${process.env.SHOT_LEVEL || 3}`, "sim-format"], ["ruang", `/mock-exam/session/${mock.id}`, "section-timer"]])
+for (const [name, path, ready] of [["persiapan", `/exam/jlpt?level=${process.env.SHOT_LEVEL || 3}`, "sim-format"], ["ruang", `/mock-exam/session/${mock.id}`, "sim-question"]])
   for (const w of [1728, 1440, 1280, 1024, 768, 390]) {
     await page.setViewportSize({ width: w, height: 900 });
     await page.goto(`${B}${path}`);

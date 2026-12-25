@@ -1,0 +1,220 @@
+/* Ruang ujian kelas, kuis, simulasi JLPT, dan hasil ujian kelas (docs/125). Di atas .jh dan .sim; lebar hanya dari .manabi-main (docs/63).
+   Teks hitam, putih hanya di atas biru tua, hitam, dan tombol merah. */
+.rx { --navy: #1c3f73; --green: #1f5f46; --yellow: #f3d27a; --line: #d9d5cc; --red: #c71925; --paper: radial-gradient(circle, #fffdf6 0 36%, #d6c188 42% 46%, transparent 52%) right top / 6px 6px #f5ecd7; line-height: 1.5; }
+.rx :where(h1, h2, h3, p:not([role="note"]), ol, ul, li) { margin: 0; padding: 0; list-style: none; }
+.rx-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 46px; padding: 4px 16px; border: 2px solid #111; border-radius: 8px; background: #fff; color: #111; font-size: 16px; font-weight: 700; white-space: nowrap; }
+.rx-btn:hover:not(:disabled) { background: #f6f4ef; }
+.rx-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.rx-btn svg { width: 1.1rem; height: 1.1rem; }
+.rx-btn[aria-pressed="true"] { background: #111; color: #fff; }
+.rx-btn.is-later[aria-pressed="true"] { background: var(--yellow); color: #111; }
+.rx-btn.is-red { padding-inline: 26px; border-color: var(--red); background: var(--red); color: #fff; font-size: 18px; }
+.rx-btn.is-red:hover:not(:disabled) { background: #a9131e; }
+.rx-btn.is-wide { width: 100%; margin-top: 12px; }
+
+.rx-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 28px; align-items: end; margin-top: 14px; padding: 14px 0 16px; border-top: 2px solid #111; }
+.rx-top h1 { font-size: 40px; }
+.rx-top p[lang] { margin-top: 4px; font: 700 19px / 1.4 var(--font-serif-jp), serif; }
+.rx-clock { display: flex; align-items: baseline; gap: 14px; white-space: nowrap; }
+.rx-clock strong { font: 700 46px / 1 var(--mnb-brand-font), serif; font-variant-numeric: tabular-nums; }
+.rx-clock.is-low strong { padding: 2px 10px 4px; border-radius: 8px; background: var(--yellow); }
+.rx-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 24px; padding: 12px 0; border-block: 1px solid var(--line); }
+.rx-tools .is-end { margin-left: auto; }
+
+.rx-papers { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 16px; }
+.rx-papers button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; width: 100%; height: 100%; padding: 12px 18px; border: 2px solid #b9b2a2; border-radius: 8px; background: #efece4; text-align: left; }
+.rx :is(.rx-book > header h2, .rx-score :is(strong, small, h2, p), .rx-papers [aria-current] :is(b, strong)) { color: #fff; }
+.rx-papers b { font: 700 20px / 1.4 var(--font-serif-jp), serif; }
+.rx-papers strong { font-size: 20px; font-variant-numeric: tabular-nums; }
+.rx-papers span { grid-column: 1 / -1; font-size: 15px; }
+.rx-papers button:disabled { cursor: not-allowed; }
+.rx-papers button:not(:disabled) { border-color: #111; background: #fff; }
+.rx-papers button[aria-current] { border-color: var(--navy); background: var(--navy); color: #fff; cursor: default; }
+
+.rx-grid { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 32px; align-items: start; }
+
+/* Buku soal */
+.rx-book { overflow: clip; min-width: 0; border: 2px solid #111; border-radius: 8px; background: #fff; scroll-margin-top: 5.5rem; }
+.rx-book > header { display: flex; align-items: center; gap: 8px 18px; padding: 10px 14px 10px 28px; background: var(--navy); color: #fff; }
+.rx-book > header h2 { flex: 1; min-width: 0; font: 700 23px / 1.35 var(--font-serif-jp), serif; }
+.rx-full { display: inline-flex; flex: none; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 2px solid #fff; border-radius: 8px; color: #fff; font-size: 15px; font-weight: 700; }
+.rx-full:hover { background: rgb(255 255 255 / 0.16); }
+.rx-full svg { width: 1.15rem; height: 1.15rem; }
+.rx-pace { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 12px 28px; border-bottom: 1px solid var(--line); font-size: 15px; }
+.rx-pace > i { overflow: hidden; height: 10px; border-radius: 5px; background: #e9e4d8; }
+.rx-pace > i > i { display: block; height: 100%; background: var(--green); transition: width 1s linear; }
+.rx-pace.is-late b { padding: 0 8px; border-radius: 6px; background: var(--yellow); }
+.rx-q { padding: 28px; }
+.rx-book > footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding: 18px 28px 22px; border-top: 1px solid var(--line); }
+
+.rx { --sim-size: 23px; }
+.rx[data-size="s"] { --sim-size: 20px; }
+.rx[data-size="l"] { --sim-size: 29px; }
+.rx .sim-body { gap: 18px; margin: 0; }
+.rx .sim-prompt { padding: 0; border: 0; font-size: max(16px, calc(var(--sim-size) * 0.74)); line-height: 1.9; }
+.rx .sim-passage { padding: 16px 20px; border: 2px solid #cfc6b0; border-radius: 8px; background: #fffaf0; font-family: var(--font-serif-jp), serif; font-size: calc(var(--sim-size) * 0.87); }
+.rx .sim-stem { padding: 0; background: none; font: 700 calc(var(--sim-size) * 1.42) / 1.9 var(--font-serif-jp), serif; }
+.rx .has-passage .sim-stem, .rx .fv-split:not(.is-plain) .sim-stem { font-size: calc(var(--sim-size) * 1.08); }
+.rx .sim-stem :is(p, span) { font-family: inherit; }
+.rx .sim-answers { gap: 12px; }
+.rx .sim-answers label { position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 18px; min-height: 66px; padding: 6px 20px; border: 2px solid #cfc6b0; border-radius: 8px; background: #fff; line-height: 1.7; }
+.rx .sim-answers:not(:disabled) label:hover { border-color: #111; }
+.rx .sim-answers input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.rx .sim-answers label > b { display: grid; place-items: center; width: 30px; height: 42px; margin: auto; border: 2px solid var(--red); border-radius: 50%; font: 700 17px / 1 sans-serif; }
+.rx .sim-answers label:has(:checked) { border-color: #111; background: #fffaf0; }
+.rx .sim-answers label:has(:checked) > b { border-color: #111; background: #111; color: #fff; }
+.rx .sim-answers label:has(:focus-visible) { outline: 3px solid #2563b8; outline-offset: 3px; }
+.rx .sim-answers label.is-key { border-color: var(--green); background: #e4f1ea; }
+.rx .sim-answers label.is-key > b { border: 4px solid var(--green); background: #fff; color: #111; }
+.rx .sim-answers label.is-wrong { background: #fbecc0; }
+.rx .sim-answers em { font-size: 16px; font-style: normal; font-weight: 700; }
+.rx .sim-audio { padding: 16px 20px; border: 2px solid #111; border-radius: 8px; background: #fffaf0; }
+.rx .sim-audio p, .rx .mcl-note { font-size: 15px; }
+.rx .sim-explain { border: 2px solid var(--green); border-radius: 8px; font-size: 17px; }
+
+.rx-way { padding-top: 18px; border-top: 2px solid #111; }
+.rx-way h3 { margin-bottom: 6px; font-size: 25px; }
+.rx-way li { position: relative; display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 12px 0; }
+.rx-way li:not(:last-child)::after { content: ""; position: absolute; top: calc(50% + 23px); left: 21px; height: calc(100% - 46px); border-left: 4px solid #111; }
+.rx-way li > i { display: grid; place-items: center; width: 46px; height: 46px; border: 2px solid #111; border-radius: 8px; background: var(--yellow); font: 700 19px / 1 var(--font-serif-jp), serif; }
+.rx-way li > i.is-again { border: 3px solid var(--red); border-radius: 50%; background: #fff; }
+.rx-way p { white-space: pre-line; }
+.rx-said { padding: 12px 18px; border: 2px solid #111; border-radius: 8px; background: #fffaf0; font-weight: 700; }
+
+/* Lembar jawaban di kertas bertitik. Titiknya selalu terlihat, tulisannya diberi pinggiran warna kertas supaya terbaca. */
+.rx-sheet { min-width: 0; padding: 20px 20px 22px; border-radius: 8px; background: var(--paper); }
+.rx-sheet :is(h2, h3, p, li, b) { text-shadow: 0 0 2px #f8f0dc, 0 0 3px #f8f0dc, 0 0 4px #f8f0dc; }
+.rx-sheet-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 2px solid #111; }
+.rx-sheet h2 { font: 700 28px / 1.3 var(--font-serif-jp), serif; white-space: nowrap; }
+.rx-grid > .rx-sheet:not(.is-wide) { position: sticky; top: 6rem; }
+.rx-pad { columns: 2; column-gap: 20px; }
+.rx-grid > .rx-sheet:not(.is-wide) .rx-pad { overflow-y: auto; max-height: max(20rem, calc(100vh - 21rem)); }
+.rx-sheet.is-wide .rx-pad { columns: 4 230px; }
+.rx-pad > li { break-inside: avoid; margin-bottom: 12px; }
+.rx-pad h3 { margin-bottom: 4px; padding: 0 4px 4px; border-bottom: 2px solid var(--red); font-size: 15px; font-weight: 700; }
+.rx-pad button { display: grid; grid-template-columns: 30px repeat(4, 1fr); align-items: center; width: 100%; min-height: 31px; padding: 0 4px; border: 2px solid transparent; border-radius: 6px; font-size: 15px; text-align: left; }
+.rx-pad button:hover { border-color: #111; }
+.rx-pad button:focus-visible { outline-offset: -2px; }
+.rx-pad button > i { display: grid; place-items: center; width: 17px; height: 24px; margin: auto; border: 1.5px solid var(--red); border-radius: 50%; font: 700 11px / 1 sans-serif; text-shadow: none; }
+.rx-pad button > i.is-mine { border-color: #111; background: #111; color: #fff; }
+.rx-pad button > i.is-key { border: 3px solid var(--green); }
+.rx-pad button > i.is-mine.is-key { border: 1.5px solid #111; }
+.rx-pad button.is-yellow { background: rgb(247 212 98 / 0.65); }
+.rx-pad button.is-green { background: rgb(120 190 150 / 0.55); }
+.rx-pad button[aria-current] { border-color: #111; }
+.rx-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px !important; font-size: 15px; }
+.rx-legend i { display: inline-block; width: 16px; height: 16px; margin-right: 2px; border: 2px solid #111; border-radius: 4px; background: var(--yellow); vertical-align: -2px; }
+.rx-legend i.is-filled { background: #111; }
+.rx-legend i:is(.is-right, .is-recovered) { background: #a9d6bf; }
+.rx-sheet > p { margin-top: 14px; font-size: 15px; }
+.rx-sheet .sim-save { margin-top: 10px; font-size: 15px; }
+.rx-dock { display: none; }
+.rx.rx-drawer { overflow-y: auto; max-height: 88dvh; padding: 0; border: 0; background: var(--paper); color: #111; }
+.rx-drawer .rx-sheet { background: none; }
+.rx-drawer .rx-sheet-top { padding-right: 40px; }
+
+/* Hasil ujian kelas */
+.rx-score { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 36px; align-items: center; margin-bottom: 28px; padding: 30px 36px; border-radius: 8px; background: var(--navy); color: #fff; }
+.rx-score > strong { font-size: 84px; line-height: 1; white-space: nowrap; }
+.rx-score small { font-size: 34px; }
+.rx-score h2 { margin-bottom: 4px; font-size: 25px; line-height: 1.4; }
+.rx-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+.rx-lessons { padding: 22px 24px 8px; border: 2px solid #111; border-radius: 8px; }
+.rx-lessons h2 { padding-bottom: 14px; font-size: 24px; }
+.rx-lessons > p { padding-bottom: 14px; }
+.rx-lessons li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; align-items: center; padding: 16px 0; border-top: 1px solid var(--line); }
+.rx-lessons li p { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.rx-lessons li button { min-width: 36px; height: 32px; padding: 0 6px; border-radius: 6px; background: var(--yellow); font-size: 15px; font-weight: 700; }
+.rx-lessons li button.is-green { background: #a9d6bf; }
+.rx-opened { margin-top: 28px; scroll-margin-top: 5.5rem; }
+
+/* Layar penuh: buku soal mengisi layar. Lembar jawabannya tetap di samping, kecuali soal berbacaan: bacaan di kiri, soal di kanan, dan
+   lembarnya dibuka dari bar bawah. */
+.rx.is-fullview { display: flex; flex-direction: column; box-shadow: none; clip-path: none; }
+.is-fullview > :is(.mcl-crumbs, [data-testid="preview-notice"], .rx-score, .is-result), .is-fullview .rx-top p[lang] { display: none; }
+.is-fullview .rx-top { margin: 0; padding: 0 0 8px; border: 0; }
+.is-fullview .rx-top h1 { font-size: 26px; }
+.is-fullview .rx-clock strong { font-size: 34px; }
+.is-fullview .rx-papers { margin-bottom: 8px; }
+.is-fullview.has-passage .rx-papers { display: none; }
+.is-fullview .rx-papers button { padding-block: 6px; }
+.is-fullview .rx-tools { margin-bottom: 14px; padding: 8px 0; }
+.is-fullview .rx-grid, .is-fullview .rx-opened { flex: 1; min-height: 0; }
+.is-fullview .rx-opened { display: flex; flex-direction: column; margin: 0; }
+.is-fullview .rx-grid { grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+.is-fullview .rx-book { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.is-fullview .rx-q { flex: 1; overflow-y: auto; min-height: 0; padding-block: 20px; }
+.is-fullview .rx-book > footer { padding-block: 12px; }
+.is-fullview .rx-grid > .rx-sheet:not(.is-wide) { position: static; display: flex; flex-direction: column; min-height: 0; }
+.is-fullview .rx-grid > .rx-sheet:not(.is-wide) .rx-pad { flex: 1; max-height: none; min-height: 0; }
+.is-fullview.has-passage .rx-grid { grid-template-columns: minmax(0, 1fr); }
+.is-fullview.has-passage .rx-grid > .rx-sheet:not(.is-wide) { display: none; }
+.is-fullview.has-passage .rx-dock { position: static; display: flex; justify-content: flex-end; margin-top: 10px; }
+.is-fullview.has-passage .rx-dock .rx-clock { display: none; }
+@media (min-width: 900px) {
+  .is-fullview.has-passage .rx-q { overflow: hidden; }
+  .is-fullview.has-passage :is(.sim-body, .fv-split) { grid-template-rows: minmax(0, 1fr); height: 100%; }
+  .is-fullview.has-passage :is(.fv-read, .fv-ask) { align-content: start; overflow-y: auto; height: 100%; padding: 4px; }
+}
+
+@media (max-width: 1279.98px) {
+  .rx-grid { grid-template-columns: minmax(0, 1fr) 390px; gap: 20px; }
+  .rx-sheet { padding-inline: 14px; }
+  .rx-pad { column-gap: 12px; }
+}
+@media (max-width: 1023.98px) {
+  .rx { font-size: 16px; padding-bottom: 5.5rem; }
+  .rx-grid { grid-template-columns: minmax(0, 1fr); }
+  .rx-grid > .rx-sheet:not(.is-wide), .rx-top .rx-clock { display: none; }
+  .rx-dock, .is-fullview.has-passage .rx-dock { position: fixed; z-index: 40; inset: auto 0 0; display: flex; align-items: center; justify-content: flex-start; gap: 14px; margin: 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); border-top: 2px solid #111; background: #fff; }
+  .rx-dock > .rx-btn { flex: 1; }
+  .rx-dock .rx-clock span { display: none; }
+  .rx-dock .rx-clock strong { font-size: 27px; }
+  .rx-dock .rx-clock, .is-fullview.has-passage .rx-dock .rx-clock { display: flex; }
+  .rx.is-fullview { padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 699.98px) {
+  .rx-top { grid-template-columns: minmax(0, 1fr); padding: 10px 0; }
+  .rx-top h1 { font-size: 29px; }
+  .rx-btn { padding-inline: 10px; font-size: 14px; }
+  /* Satu baris yang bisa digeser, supaya soalnya tidak terdorong ke bawah */
+  .rx-tools { flex-wrap: nowrap; gap: 8px; overflow-x: auto; margin: 0 calc(-1 * var(--mnb-page-gutter)) 14px; padding-inline: var(--mnb-page-gutter); scrollbar-width: none; }
+  .rx-tools > * { flex: none; }
+  .rx-tools .is-end { margin-left: 0; }
+  .rx-papers { gap: 6px; margin-bottom: 8px; }
+  .rx-papers button { grid-template-columns: minmax(0, 1fr); align-content: start; padding: 8px 10px; }
+  .rx-papers b { font-size: 15px; }
+  .rx-papers strong { font-size: 17px; }
+  .rx-papers span { font-size: 12px; line-height: 1.35; }
+  .rx-book > header { gap: 8px 12px; padding: 8px 8px 8px 16px; font-size: 14px; }
+  .rx-book > header h2 { font-size: 18px; }
+  .rx-full { width: 44px; justify-content: center; padding: 0; }
+  .rx-full span { position: absolute; overflow: hidden; width: 1px; height: 1px; clip-path: inset(50%); }
+  .rx-pace { gap: 10px; padding: 10px 16px; font-size: 14px; }
+  .rx-q { padding: 18px 16px; }
+  .rx-book > footer { gap: 8px; padding: 14px 16px; }
+  .rx-book > footer .rx-btn { flex: 1; }
+  .rx-btn.is-red { padding-inline: 12px; font-size: 15px; }
+  .rx { --sim-size: 19px; }
+  .rx[data-size="s"] { --sim-size: 17px; }
+  .rx[data-size="l"] { --sim-size: 24px; }
+  .rx .sim-stem { font-size: calc(var(--sim-size) * 1.25); line-height: 1.8; }
+  .rx .sim-answers label { grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; min-height: 58px; padding: 6px 12px; }
+  .rx .sim-answers em { font-size: 14px; }
+  .rx .sim-passage { padding: 12px 14px; }
+  .rx-way li { grid-template-columns: 46px minmax(0, 1fr); align-items: start; }
+  .rx-way li:not(:last-child)::after { top: 58px; height: calc(100% - 46px); }
+  .rx-way li > .rx-btn { grid-column: 2; justify-self: start; }
+  .rx-sheet { padding: 16px 12px; }
+  .rx-sheet-top { flex-wrap: wrap; }
+  .rx-pad, .rx-sheet.is-wide .rx-pad { columns: 2; column-gap: 10px; }
+  .rx-pad button { grid-template-columns: 26px repeat(4, 1fr); min-height: 38px; }
+  .rx-score { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 22px 18px; }
+  .rx-score > strong { font-size: 64px; }
+  .rx-score h2 { font-size: 20px; }
+  .rx-lessons { padding: 16px 16px 4px; }
+  .is-fullview .rx-top h1, .is-fullview .rx-papers, .is-fullview .rx-tools :is(.is-report, .is-end) { display: none; }
+  .is-fullview .rx-top { display: none; }
+  .is-fullview .rx-tools { margin-bottom: 8px; padding-block: 0 8px; border-top: 0; }
+  .is-fullview .rx-q { padding-block: 12px; }
+}

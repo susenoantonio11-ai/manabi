@@ -410,6 +410,11 @@ def session_out(db: Session, user: User, s: ExamSession) -> SessionOut:
     sources = question_sources(db, list(qs.values()))
     closed = s.status != ExamStatus.IN_PROGRESS
     recovered = _recovered(db, s, qids) if closed else set()
+    patterns: dict[uuid.UUID, tuple[uuid.UUID, str]] = {}
+    for qid, gid, name in db.execute(select(question_grammar.c.question_id, GrammarPattern.id, GrammarPattern.pattern).join(
+            GrammarPattern, GrammarPattern.id == question_grammar.c.grammar_id).where(
+            question_grammar.c.question_id.in_(qids)).order_by(GrammarPattern.pattern)):
+        patterns.setdefault(qid, (gid, name))
     out_items = []
     correct_so_far = 0
     for it in items:
@@ -444,6 +449,8 @@ def session_out(db: Session, user: User, s: ExamSession) -> SessionOut:
             source_id=sources[q.id][0] if q.id in sources else None,
             source_title=sources[q.id][1] if q.id in sources else None,
             recovered=q.id in recovered and not (a is not None and a.is_correct),
+            grammar_id=patterns[q.id][0] if revealed and q.id in patterns else None,
+            grammar_ja=patterns[q.id][1] if revealed and q.id in patterns else None,
         ))
     from app.services import mock_exam_service as mock
     timer = mock.timer_out(s)

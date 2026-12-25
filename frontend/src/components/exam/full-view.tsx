@@ -1,0 +1,96 @@
+"use client";
+
+/**
+ * Layar penuh di halaman soal, sama untuk semua jenis soal dan semua ruang (docs/125). Halamannya menutupi seluruh jendela, lalu
+ * browser diminta masuk layar penuh juga. iPhone tidak punya layar penuh browser, jadi di sana hanya halamannya yang menutupi layar.
+ */
+import { Maximize, Minimize } from "lucide-react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useI18n, type AuthLocale } from "@/lib/i18n/auth-i18n";
+import { exitFullscreen } from "./fullscreen";
+import "./full-view.css";
+
+const TEXT: Record<AuthLocale, { full: string; exit: string; passage: string; question: string; part: string }> = {
+  id: { full: "Layar penuh", exit: "Keluar layar penuh", passage: "Bacaan", question: "Soal", part: "Bagian yang tampil" },
+  en: { full: "Full screen", exit: "Exit full screen", passage: "Passage", question: "Question", part: "Part on screen" },
+  ja: { full: "全画面", exit: "全画面を終わる", passage: "文章", question: "問題", part: "表示する部分" },
+};
+
+export type FullView = { on: boolean; toggle: () => void };
+
+/** startOn = simulasi yang dimulai dalam layar penuh browser langsung memakai tampilan ini. */
+export function useFullView(startOn = false): FullView {
+  const [on, setOn] = useState(() => startOn && typeof document !== "undefined" && !!document.fullscreenElement);
+  useEffect(() => {
+    if (!on) return;
+    const { overflow } = document.body.style;
+    document.body.style.overflow = "hidden";
+    const native = () => !document.fullscreenElement && setOn(false);
+    // Tanpa layar penuh browser, Esc keluar dari sini. Esc untuk menutup jendela atau panel tidak ikut dihitung.
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.defaultPrevented && !document.fullscreenElement && !document.querySelector("[role=dialog], [role=menu]")) setOn(false);
+    };
+    document.addEventListener("fullscreenchange", native);
+    window.addEventListener("keydown", key, true);
+    return () => {
+      document.body.style.overflow = overflow;
+      document.removeEventListener("fullscreenchange", native);
+      window.removeEventListener("keydown", key, true);
+    };
+  }, [on]);
+  const toggle = useCallback(() => {
+    setOn(!on);
+    if (on) exitFullscreen();
+    else if (document.fullscreenEnabled && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => undefined);
+  }, [on]);
+  return { on, toggle };
+}
+
+export function FullButton({ view, className }: { view: FullView; className: string }) {
+  const { locale } = useI18n();
+  const label = TEXT[locale][view.on ? "exit" : "full"];
+  return (
+    <button type="button" className={className} aria-label={label} title={label} aria-pressed={view.on} onClick={view.toggle} data-testid="tool-fullscreen">
+      {view.on ? <Minimize aria-hidden /> : <Maximize aria-hidden />} <span>{label}</span>
+    </button>
+  );
+}
+
+/** Pembungkus untuk halaman soal di luar ruang ujian, misalnya tab Latihan di kelas. */
+export function FullArea({ children, className = "", testId }: { children: ReactNode; className?: string; testId?: string }) {
+  const view = useFullView();
+  return (
+    <div className={`fv ${className}${view.on ? " is-fullview" : ""}`} data-testid={testId}>
+      <div className="fv-bar">
+        <FullButton view={view} className="fv-btn" />
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * Bacaan dan soalnya. Di layar penuh keduanya berdampingan dan digulir sendiri-sendiri, di ponsel berpindah lewat dua tombol.
+ * passage = isi bacaannya, supaya soal berikutnya dari bacaan yang sama tetap di bagian yang sedang dibuka siswa.
+ */
+export function ReadSplit({ passage, read, children }: { passage: string | null; read: ReactNode; children: ReactNode }) {
+  const { locale } = useI18n();
+  const T = TEXT[locale];
+  const [picked, setPicked] = useState<{ passage: string | null; part: "read" | "ask" }>({ passage, part: "read" });
+  const part = picked.passage === passage ? picked.part : "read";
+  return (
+    <div className={passage ? `fv-split is-${part}` : "fv-split is-plain"}>
+      {passage && (
+        <div className="fv-switch" role="group" aria-label={T.part}>
+          {(["read", "ask"] as const).map((x) => (
+            <button key={x} type="button" aria-pressed={part === x} onClick={() => setPicked({ passage, part: x })} data-testid={`split-${x}`}>
+              {x === "read" ? T.passage : T.question}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="fv-read">{read}</div>
+      <div className="fv-ask">{children}</div>
+    </div>
+  );
+}

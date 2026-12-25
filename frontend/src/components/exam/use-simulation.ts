@@ -11,6 +11,7 @@ import { ApiError } from "@/lib/api";
 import { sessionApi } from "@/lib/exam-preview";
 import { tNow } from "@/lib/i18n/auth-i18n";
 import { sessionSchema, timerSchema, type PracticeSession, type SessionItem } from "@/lib/practice-schemas";
+import { arrange } from "./room-parts";
 
 const TICK_MS = 15_000;
 export type SaveState = "idle" | "saving" | "saved" | "error";
@@ -47,7 +48,7 @@ export function useSimulation(id: string) {
 
   const apply = useCallback((next: PracticeSession) => {
     if (next.status !== "in_progress") pending.current.clear();
-    setS(withPending(next, pending.current));
+    setS(withPending({ ...next, items: arrange(next.items) }, pending.current));
     setRemaining(next.timer?.remaining_seconds ?? null);
   }, []);
   const reload = useCallback(async () => apply(await sessionApi(`/practice/sessions/${id}`, sessionSchema)), [id, apply]);

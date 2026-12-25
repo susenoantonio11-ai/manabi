@@ -136,9 +136,9 @@ ok(r.items.length === missed.length - 1, "ulangi semua: hanya nomor yang belum p
 await page.goto(`${B}/exam?type=class&category=grammar&level=2`);
 await page.locator("button[data-testid=setup-start]:not([disabled])").click();
 await page.waitForURL(/\/practice\/session\//);
-await page.locator("ol li button").first().click();
+await page.getByTestId("sim-question").locator("fieldset label").first().click();
 await page.waitForTimeout(600);
-ok(!(await page.locator("[aria-label='Benar'], [aria-label='Salah']").count()), "Ujian kelas tidak membocorkan kunci");
+ok(!(await page.locator(".sim-answers .is-key, .rx-pad .is-key").count()), "Ujian kelas tidak membocorkan kunci");
 await page.goto(`${B}/exam?type=quiz&level=2`);
 for (const m of ["review", "random", "bookmark"]) ok(await page.getByTestId(`exam-quick-${m}`).waitFor().then(() => true), `Kuis: tautan ${m}`);
 await page.locator("button[data-testid=setup-start]:not([disabled])").click();

@@ -191,7 +191,17 @@ ok(u.get("tab") === "practice" && u.get("drill") === "exam" && u.get("material")
 const restart = page.locator($("reading-exam-restart"));
 if (await restart.count()) { await restart.click(); await page.waitForFunction(() => /^0 dari/.test(document.querySelector("[data-testid=reading-exam-progress]")?.textContent ?? "")); }
 ok((await page.locator($("dokkai-feedback")).count()) === 0, "kunci dan pembahasan belum tampil");
+// Bank lokal bisa berisi soal N3 tanpa bacaan dari tes lain: maju sampai soal yang punya bacaan
+for (let i = 0; i < 80 && !(await page.locator(".dk-passage").count()); i++) await page.click($("reading-exam-next"));
 ok(/駅前の店|雨の日/.test(await text("reading-exam")), "teks bacaan tampil sebelum menjawab");
+// Layar penuh di soal (docs/125): bacaan dan soal berdampingan, menutupi seluruh layar, lalu keluar lagi
+await page.locator($("reading-exam-full")).locator($("tool-fullscreen")).click();
+await page.waitForSelector(".is-fullview");
+await page.waitForTimeout(400);
+ok(await page.evaluate(() => { const r = document.querySelector(".is-fullview").getBoundingClientRect(), a = document.querySelector(".is-fullview .fv-read").getBoundingClientRect(), b = document.querySelector(".is-fullview .fv-ask").getBoundingClientRect(); return r.top === 0 && r.width === innerWidth && Math.abs(r.height - innerHeight) < 1 && !!document.elementFromPoint(innerWidth / 2, 6)?.closest(".is-fullview") && b.left >= a.right; }), "layar penuh: bacaan dan soal berdampingan di seluruh layar");
+if (process.env.FULL_SHOT) await page.screenshot({ path: process.env.FULL_SHOT });
+await page.locator($("reading-exam-full")).locator($("tool-fullscreen")).click();
+await page.waitForSelector(".is-fullview", { state: "detached" });
 await page.locator($("dokkai-option")).nth(1).click();
 await page.waitForSelector($("dokkai-feedback"));
 ok(/Jawabannya/.test(await text("dokkai-feedback")), "pembahasan tampil setelah menjawab");

@@ -1,0 +1,31 @@
+/* Layar penuh di halaman soal (docs/125). z-index 50 sama dengan header situs dan jendela Radix: menutupi header karena sesudahnya di
+   DOM, dan tetap di bawah jendela serta panel yang dipasang di akhir body. */
+.fv-split, .fv-read, .fv-ask { display: grid; grid-template-columns: minmax(0, 1fr); gap: inherit; min-width: 0; }
+.fv-read:empty { display: none; }
+.fv-switch, .fv:not(.is-fullview) .fv-only { display: none; }
+.fv { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; min-width: 0; }
+.fv-bar { display: flex; justify-content: flex-end; }
+.fv-btn { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 1rem; border: 1px solid #111; border-radius: 8px; background: #fff; color: #111; font-size: 1rem; font-weight: 600; }
+.fv-btn:hover { background: #f6f4ef; }
+.fv-btn svg { width: 1.15rem; height: 1.15rem; }
+
+.is-fullview.is-fullview { position: fixed; inset: 0; z-index: 50; overflow-y: auto; margin: 0; padding: 1rem 1.5rem; background: #fff; color: #111; color-scheme: light; overscroll-behavior: contain; }
+.is-fullview.fv { align-content: start; }
+.is-fullview .fv-switch button { flex: 1; min-height: 2.9rem; border: 2px solid #111; background: #fff; font-size: 1.05rem; font-weight: 700; }
+.is-fullview .fv-switch button:first-child { border-radius: 8px 0 0 8px; }
+.is-fullview .fv-switch button:last-child { margin-left: -2px; border-radius: 0 8px 8px 0; }
+.is-fullview .fv-switch button[aria-pressed="true"] { background: #111; color: #fff; }
+.is-fullview :is(.sim-passage, .dk-passage, .fv-passage) { max-height: none; }
+
+@media (min-width: 900px) {
+  .is-fullview .fv-split:not(.is-plain) { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 2rem; align-items: start; }
+  .is-fullview.fv .fv-split:not(.is-plain) > :is(.fv-read, .fv-ask) { overflow-y: auto; max-height: calc(100dvh - 11rem); padding: 4px; }
+}
+@media (max-width: 899.98px) {
+  .is-fullview.is-fullview { padding: 0.75rem 1rem; }
+  .is-fullview .fv-switch { position: sticky; top: 0; z-index: 2; display: flex; padding-block: 0.25rem; background: #fff; }
+  .is-fullview .fv-split.is-read > .fv-ask, .is-fullview .fv-split.is-ask > .fv-read { display: none; }
+}
+/* Tab Latihan di kelas: tulisan soalnya ikut membesar di layar penuh */
+.is-fullview .dk-passage { font-size: clamp(1.1rem, 1.6vw, 1.4rem); }
+.is-fullview.fv :is(.dk-question__stem, .dk-option) { font-size: clamp(1.05rem, 1.3vw, 1.25rem); }
