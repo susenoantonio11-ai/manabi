@@ -42,7 +42,7 @@ export function GrammarPatternCenter({ level, onLevel }: { level: number; onLeve
   ];
   return (
     <div className="dk-scope gr-scope kj-center" data-testid="grammar-center">
-      <LevelBar level={level as DokkaiLevel} onPick={(l) => l && onLevel(l)} hint={t(k("grammarEco.levelHint"))} />
+      <LevelBar level={level as DokkaiLevel} onPick={onLevel} allowAll={false} hint={t(k("grammarEco.levelHint"))} />
       <div className="dk-grid">
         <div className="dk-main">
           <section className="dk-card dk-recs" aria-labelledby="gr-find-title" data-testid="grammar-finder">
