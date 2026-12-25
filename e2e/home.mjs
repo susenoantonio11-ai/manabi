@@ -37,7 +37,7 @@ const desktop = async () => {
   ok((await wide(p)) === 0, "komputer: tidak ada geser samping");
   const dead = await p.evaluate(() => [...document.querySelectorAll('.hm a[href*="#"]')].map((a) => a.hash).filter((h) => !document.querySelector(h)));
   ok(!dead.length, `semua tautan di dalam halaman punya tujuan ${dead}`);
-  const color = await p.evaluate(() => [...document.querySelectorAll(".hm main *")].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && !e.closest("svg, .hm-pts, .hm-join, .hm-cta, .is-black") && getComputedStyle(e).color !== "rgb(17, 17, 17)").map((e) => `${e.className} ${getComputedStyle(e).color}`));
+  const color = await p.evaluate(() => [...document.querySelectorAll(".hm main *")].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && !e.closest("svg, .hm-pts, .hm-join, .hm-cta, .hm-pill, .is-black") && getComputedStyle(e).color !== "rgb(17, 17, 17)").map((e) => `${e.className} ${getComputedStyle(e).color}`));
   ok(!color.length, `teks hitam ${[...new Set(color)]}`);
   ok((await at("hm-stamps").innerText()) === "0 dari 5", "kartu hadir masih kosong");
   // Goresan 行 benar-benar bergerak (dibaca dari gaya yang terpakai, karena pemadat CSS produksi pernah mematikannya)
@@ -74,8 +74,8 @@ const desktop = async () => {
   // Video: hanya satu yang berbunyi
   await at("hm-exam-play").click();
   await p.waitForFunction(() => document.querySelector("[data-testid=hm-exam-video]").currentTime > 0.3, null, { timeout: 15000 });
-  await p.getByRole("button", { name: /^Skor/ }).click();
-  await p.waitForFunction(() => document.querySelector("[data-testid=hm-exam-video]").currentTime >= 47, null, { timeout: 15000 });
+  await p.getByRole("button", { name: /^Nilai dan saran/ }).click();
+  await p.waitForFunction(() => document.querySelector("[data-testid=hm-exam-video]").currentTime >= 20.3, null, { timeout: 15000 });
   ok(true, "video Smart Exam Room berputar dan bagian bisa dipilih");
   await at("hm-lesson-play").click();
   await p.waitForFunction(() => { const v = document.querySelector("[data-testid=hm-lesson-video]"); return v.currentTime > 0.3 && document.querySelector("[data-testid=hm-exam-video]").paused; }, null, { timeout: 15000 });

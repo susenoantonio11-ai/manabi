@@ -7,21 +7,12 @@ import { ChevronRight } from "lucide-react";
 import { ClassBackButton } from "@/components/class/class-shell";
 import { ApiError, api } from "@/lib/api";
 import { COURSE_LABEL_JLPT } from "@/lib/course-labels";
-import { examSetupHref } from "@/lib/exam-room";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
-import { JLPT_LEVEL_ART, jlptLevelHref } from "@/lib/jlpt-landing";
+import { JLPT_LEVELS, JLPT_MODULES, jlptLevelHref } from "@/lib/jlpt-landing";
 import { jlptOverviewSchema, type JlptOverview } from "@/lib/jlpt-schemas";
-import "./jlpt-learning-hub.css";
+import "./jlpt-level.css";
 
 const k = (key: string) => key as I18nKey;
-const MODULES = [
-  { key: "vocabulary", ja: "語彙", href: (lv: number) => `/library/vocabulary?tab=jlpt&level=${lv}` },
-  { key: "kanji", ja: "漢字", href: (lv: number) => `/kanji/learn?level=${lv}` },
-  { key: "grammar", ja: "文法", href: (lv: number) => `/grammar?level=${lv}` },
-  { key: "reading", ja: "読解", href: (lv: number) => `/practice/reading?level=${lv}` },
-  { key: "choukai", ja: "聴解", href: (lv: number) => `/course/jlpt/choukai?level=${lv}` },
-  { key: "mock", ja: "模擬試験", href: (lv: number) => examSetupHref("jlpt", { level: lv }) },
-];
 
 export function JlptLevel({ level }: { level: number }) {
   const { t } = useI18n();
@@ -63,9 +54,9 @@ export function JlptLevel({ level }: { level: number }) {
         </nav>
       </div>
       <nav className="jlh-tabs" aria-label={t(k("jlptHub.pickLevel"))}>
-        {JLPT_LEVEL_ART.map((x) => (
-          <Link key={x.level} href={jlptLevelHref(x.level)} aria-current={x.level === level ? "page" : undefined}>
-            N{x.level}
+        {JLPT_LEVELS.map((x) => (
+          <Link key={x} href={jlptLevelHref(x)} aria-current={x === level ? "page" : undefined}>
+            N{x}
           </Link>
         ))}
       </nav>
@@ -83,7 +74,7 @@ export function JlptLevel({ level }: { level: number }) {
           </p>
         )}
         <div className="jlh-modules">
-          {MODULES.map((m) => (
+          {JLPT_MODULES.map((m) => (
             <Link key={m.key} href={m.href(level)} data-testid={`jlpt-module-${m.key}`}>
               <strong>
                 {t(k(`jlptHub.mod.${m.key}`))} <span lang="ja">（{m.ja}）</span>

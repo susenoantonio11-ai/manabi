@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { SceneBanner } from "./scene-banner";
 import { UpdateNotice } from "./update-notice";
+import { HomeFooter } from "@/components/landing/home-footer";
 import { LandingNav } from "@/components/landing/landing-nav";
 import { LandingAccountProvider } from "@/components/landing/landing-account";
 import "@/components/landing/landing.css";
@@ -56,12 +57,18 @@ function AppShellInner({ children }: { children: ReactNode }) {
             </Suspense>
           </main>
           <Suspense fallback={null}>
+            <PageFooter />
             <UpdateNotice />
           </Suspense>
         </div>
       </LandingAccountProvider>
     </CollectProvider>
   );
+}
+
+/** Halaman yang sudah mengikuti identitas beranda memakai bagian bawah yang sama (docs/109). */
+function PageFooter() {
+  return usePathname() === "/course/jlpt" ? <HomeFooter /> : null;
 }
 
 function Loading() {

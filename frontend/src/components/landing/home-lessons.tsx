@@ -492,7 +492,14 @@ export function LessonFive({ H, done }: Props) {
               {...p.bind}
               data-testid="hm-exam-video"
             />
-            {p.fresh && <RoundButton label={T.playVideo} className="is-center" onClick={p.toggle} testId="hm-exam-play" />}
+            {p.fresh && (
+              <button type="button" className="hm-pill" onClick={p.toggle} data-testid="hm-exam-play">
+                <svg viewBox="0 0 24 24" aria-hidden>
+                  <path d="M7 4l14 8-14 8z" />
+                </svg>
+                {T.playVideo}
+              </button>
+            )}
           </div>
           <PlayerBar p={p} duration={custom?.duration ?? EXAM_VIDEO.duration} T={H} />
           <p className="hm-src is-notice" data-testid="hm-exam-note">{T.note}</p>

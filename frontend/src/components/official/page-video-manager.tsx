@@ -12,7 +12,6 @@ import { EXAM_VIDEO, LESSON_VIDEO } from "@/components/landing/home-data";
 import { ApiError, api } from "@/lib/api";
 import { SMART_CLASSROOM_GUIDE } from "@/lib/brand-assets";
 import { INTL_LOCALE, useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
-import { JLPT_DEMO_VIDEO, JLPT_SCENE } from "@/lib/jlpt-landing";
 import { CLASS_GUIDES, checkVideo, clock, pageVideoAdminSchema, posterOf, publishPageVideo, senseiVideosSchema, type BadVideo, type PageVideoAdmin, type SenseiVideoItem, type VideoSlot } from "@/lib/page-videos";
 import { VIDEO_MAX_MB } from "@/lib/upload-types";
 import "./page-video-manager.css";
@@ -20,7 +19,7 @@ import "./page-video-manager.css";
 const DEFAULTS: Partial<Record<VideoSlot, { url: string; poster: string }>> = {
   "home-classroom": { url: LESSON_VIDEO.src, poster: LESSON_VIDEO.poster },
   "home-exam": { url: EXAM_VIDEO.src, poster: EXAM_VIDEO.poster },
-  "jlpt-demo": { url: JLPT_DEMO_VIDEO, poster: JLPT_SCENE.src },
+  "jlpt-demo": { url: EXAM_VIDEO.src, poster: EXAM_VIDEO.poster },
   "class-guide": { url: SMART_CLASSROOM_GUIDE.src, poster: SMART_CLASSROOM_GUIDE.poster },
 };
 const ADD_SENSEI = "/course/add-material?program=jlpt&section=explainer";

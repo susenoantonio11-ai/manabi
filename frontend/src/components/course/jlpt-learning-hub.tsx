@@ -1,30 +1,58 @@
 "use client";
 
 /**
- * Persiapan & Simulasi Ujian JLPT (/course/jlpt), docs/105. Desain user 2026-12-24 (kit MANABI_JLPT_Learning_Hub_Kit)
- * menggantikan JLPT Hub lama (docs/46). Satu halaman: hero dengan video demo di atas pemandangan, kartu level N5 sampai
- * N1, dan enam fitur Smart Exam Room. Jumlah materi, latihan, dan progres hanya dari GET /jlpt/overview, angka di gambar
- * contoh tidak dipakai. Semua teks hitam, warna level hanya di aksen; putih hanya di atas foto dan tombol merah.
+ * Persiapan & Simulasi Ujian JLPT (/course/jlpt), docs/109. Desain disetujui user 2026-12-25, mengikuti identitas beranda:
+ * lima kotak level 始 歩 登 望 頂, kemampuan dan enam bekal per level, video Smart Exam Room, hasil simulasi yang memberi
+ * langkah belajar, lalu tujuan yang menjadi rencana belajar. Semua angka hanya dari GET /jlpt/overview dan simulasi
+ * terakhir milik siswa. Teks di jlpt-text.ts.
  */
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, BookOpen, BrainCircuit, ChartColumnIncreasing, ClipboardCheck, Layers, MonitorCheck, Play, Timer, Video, X } from "lucide-react";
+import { ChevronRight, Play } from "lucide-react";
 import { ClassBackButton } from "@/components/class/class-shell";
-import { ApiError, api } from "@/lib/api";
+import { EXAM_VIDEO } from "@/components/landing/home-data";
+import { HOME_TEXT } from "@/components/landing/home-text";
+import { api } from "@/lib/api";
 import { COURSE_LABEL_JLPT } from "@/lib/course-labels";
-import { SMART_EXAM_ROOM } from "@/lib/exam-room";
-import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
-import { JLPT_DEMO_VIDEO, JLPT_LEVEL_ART, JLPT_SCENE, jlptLevelHref } from "@/lib/jlpt-landing";
-import { usePageVideo } from "@/lib/page-videos";
+import { SMART_EXAM_ROOM, examSetupHref, isFinished, sessionScore } from "@/lib/exam-room";
+import { INTL_LOCALE, useI18n } from "@/lib/i18n/auth-i18n";
+import { JLPT_LEVELS, JLPT_MODULES, jlptLevelHref } from "@/lib/jlpt-landing";
 import { jlptOverviewSchema, type JlptOverview } from "@/lib/jlpt-schemas";
+import { usePageVideo } from "@/lib/page-videos";
+import { practiceStartHref } from "@/lib/practice-links";
+import { sessionBriefSchema, sessionSchema, type PracticeSession } from "@/lib/practice-schemas";
+import { JLPT_TEXT, fill, type JlptCategory, type JlptGoal, type JlptText } from "./jlpt-text";
 import "./jlpt-learning-hub.css";
 
-const k = (key: string) => key as I18nKey;
+const N = (level: number) => `N${level}`;
+const pctOf = (done: number, total: number) => (total ? Math.round((done / total) * 100) : 0);
 
 export function JlptLearningHub() {
-  const { t } = useI18n();
+  const { locale } = useI18n();
+  const T = JLPT_TEXT[locale];
+  const [data, setData] = useState<Record<number, JlptOverview>>({});
+  const [first, setFirst] = useState<JlptOverview | null>(null);
+  const [picked, setPicked] = useState<number | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [tick, setTick] = useState(0);
+  // Tanpa pilihan, server memakai level target siswa (belum ada target = N5)
+  const level = picked ?? first?.level ?? 5;
+  useEffect(() => {
+    let alive = true;
+    api(picked ? `/jlpt/overview?level=${picked}` : "/jlpt/overview", jlptOverviewSchema)
+      .then((d) => {
+        if (!alive) return;
+        setData((x) => ({ ...x, [d.level]: d }));
+        setFirst((x) => x ?? d);
+        setFailed(false);
+      })
+      .catch(() => alive && setFailed(true));
+    return () => {
+      alive = false;
+    };
+  }, [picked, tick]);
   return (
-    <div className="jlh mcl-scope" data-testid="jlpt-hub">
+    <div className="jh" data-testid="jlpt-hub">
       <div className="mcl-crumbs">
         <ClassBackButton fallback="/course" />
         <nav aria-label="Breadcrumb" className="mcl-crumb-list">
@@ -33,60 +61,168 @@ export function JlptLearningHub() {
           <strong aria-current="page">{COURSE_LABEL_JLPT}</strong>
         </nav>
       </div>
-      <section className="jlh-hero" aria-labelledby="jlh-title">
-        <div className="jlh-copy">
-          <p className="jlh-eyebrow">JLPT Learning Hub</p>
-          <h1 id="jlh-title">{COURSE_LABEL_JLPT}</h1>
-          <p className="jlh-desc">{t(k("jlptLanding.desc"))}</p>
-          <Link href="/exam" className="jlh-cta" data-testid="jlpt-enter-exam-room">
-            <Play aria-hidden />
-            {t(k("jlptLanding.enter"), { room: SMART_EXAM_ROOM })}
-            <ArrowRight aria-hidden />
-          </Link>
+      <section aria-labelledby="jh-title">
+        <div className="jh-hero">
+          <h1 id="jh-title" className="jh-serif">
+            <span>{T.title[0]}</span> <span>{T.title[1]}</span>
+          </h1>
+          <div>
+            <p>
+              <b>{T.leadBold}</b> {T.lead}
+            </p>
+            <div className="jh-row">
+              <Link href={jlptLevelHref(level)} className="jh-btn is-red" data-testid="jlpt-start">
+                {T.start}
+              </Link>
+              <a href="#level" className="jh-btn" data-testid="jlpt-find">
+                {T.find}
+              </a>
+            </div>
+          </div>
         </div>
-        <HeroDemo />
+        <Levels T={T} level={level} pick={setPicked} levels={first?.levels} />
+        {failed && (
+          <p className="jh-error" role="alert" data-testid="jlpt-error">
+            {T.failed}{" "}
+            <button type="button" onClick={() => setTick((x) => x + 1)}>
+              {T.retry}
+            </button>
+          </p>
+        )}
       </section>
-      <div className="jlh-panel">
-        <LevelGrid />
-        <Features />
-      </div>
+      <Ability T={T} level={level} data={data[level]} />
+      <ExamRoom T={T} />
+      <Result T={T} level={level} />
+      <Goal T={T} overview={first} />
     </div>
   );
 }
 
-/** Pemandangan dengan tombol putar. Video diputar di area yang sama dan baru dimuat setelah ditekan. */
-function HeroDemo() {
-  const { t } = useI18n();
-  const [playing, setPlaying] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const custom = usePageVideo(["jlpt-demo"]);
-  const playBtn = useRef<HTMLButtonElement>(null);
-  const stop = () => {
-    setPlaying(false);
-    // Tombol putar baru muncul lagi setelah render
-    requestAnimationFrame(() => playBtn.current?.focus({ preventScroll: true }));
+const STEP_KANJI = ["始", "歩", "登", "望", "頂"];
+
+function Levels({ T, level, pick, levels }: { T: JlptText; level: number; pick: (l: number) => void; levels?: JlptOverview["levels"] }) {
+  const state = (lv: number) => {
+    const c = levels?.find((x) => x.level === lv);
+    if (!c) return "–";
+    // Dibulatkan ke bawah supaya "Sudah dikuasai" hanya muncul saat benar-benar selesai
+    const pct = Math.floor(c.progress_pct ?? 0);
+    return pct >= 100 ? T.mastered : pct > 0 ? fill(T.progress, { n: pct }) : T.fresh;
   };
   return (
-    <div className={`jlh-scene${playing ? " is-playing" : ""}`} data-testid="jlpt-demo">
-      {/* eslint-disable-next-line @next/next/no-img-element -- srcset manual dari /public supaya tajam di semua layar */}
-      <img
-        className="jlh-scene__art"
-        src={JLPT_SCENE.src}
-        srcSet={JLPT_SCENE.srcSet}
-        sizes="(max-width: 1000px) 100vw, 930px"
-        width={JLPT_SCENE.width}
-        height={JLPT_SCENE.height}
-        alt={t(k("jlptLanding.sceneAlt"))}
-        fetchPriority="high"
-      />
-      {playing ? (
-        <>
+    <ol className="jh-levels" aria-label={T.levels}>
+      {JLPT_LEVELS.map((lv, i) => (
+        <li key={lv}>
+          <button type="button" aria-pressed={lv === level} onClick={() => pick(lv)} data-testid={`jlpt-level-${lv}`}>
+            <span className="jh-lv-n">{N(lv)}</span>
+            <span className="jh-lv-k" lang="ja" aria-hidden>
+              {STEP_KANJI[i]}
+            </span>
+            <span className="jh-lv-t">
+              <b>{T.steps[i]}</b>
+              <span>{T.names[i]}</span>
+              <span data-testid={`jlpt-state-${lv}`}>{state(lv)}</span>
+            </span>
+          </button>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Kemampuan di level terpilih dan enam pintu ke modul MANABI yang sudah ada. */
+function Ability({ T, level, data }: { T: JlptText; level: number; data?: JlptOverview }) {
+  const i = JLPT_LEVELS.indexOf(level);
+  const stat = (key: string): { pct?: number; text: string } => {
+    const m = data?.modules.find((x) => x.key === key);
+    if (!m) return { text: "–" };
+    if (key === "mock") return { text: m.done ? fill(T.mocks, { n: m.done }) : T.noMock };
+    if (!m.total) return { text: T.empty };
+    if (m.done == null) return { text: fill(key === "reading" ? T.reading : T.listening, { n: m.total }) };
+    const pct = pctOf(m.done, m.total);
+    return { pct, text: `${pct}%` };
+  };
+  return (
+    <section id="level" className="jh-panel is-cream" aria-labelledby="jh-ability" aria-busy={!data}>
+      <div className="jh-two">
+        <div>
+          <h2 id="jh-ability" className="jh-serif jh-h2">
+            {fill(T.can, { level: N(level) })}
+          </h2>
+          <dl className="jh-can">
+            {([["読", T.readTitle, T.read[i]], ["聞", T.hearTitle, T.hear[i]]] as const).map(([ja, name, text]) => (
+              <div key={ja}>
+                <span lang="ja" aria-hidden>
+                  {ja}
+                </span>
+                <dt>{name}</dt>
+                <dd>{text}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+        <div>
+          <h3 className="jh-h3">{fill(T.modules, { level: N(level) })}</h3>
+          <div className="jh-mods" data-testid="jlpt-modules">
+            {JLPT_MODULES.map((m) => {
+              const s = stat(m.key);
+              return (
+                <Link key={m.key} href={m.href(level)} data-testid={`jlpt-mod-${m.key}`}>
+                  <span lang="ja">{m.short}</span>
+                  <b>{T.mod[m.key === "choukai" ? "listening" : m.key]}</b>
+                  {s.pct != null && (
+                    <span className="jh-bar" aria-hidden>
+                      <i style={{ width: `${s.pct}%` }} />
+                    </span>
+                  )}
+                  <span className={s.pct != null ? "jh-val" : "jh-val is-text"}>{s.text}</span>
+                  <ChevronRight aria-hidden />
+                </Link>
+              );
+            })}
+          </div>
+          <Link href={jlptLevelHref(level)} className="jh-btn is-black" data-testid="jlpt-learn">
+            {fill(T.learn, { level: N(level) })}
+          </Link>
+        </div>
+      </div>
+      <p className="jh-source">
+        {T.source[0]} <a href="https://www.jlpt.jp/e/about/levelsummary.html">jlpt.jp</a>
+        {T.source[1]}
+      </p>
+    </section>
+  );
+}
+
+/** Video diputar di tempat sampulnya dan baru dimuat setelah ditekan. */
+function ExamRoom({ T }: { T: JlptText }) {
+  const { locale } = useI18n();
+  const custom = usePageVideo(["jlpt-demo"]);
+  const [playing, setPlaying] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const btn = useRef<HTMLButtonElement>(null);
+  const stop = () => {
+    setPlaying(false);
+    // Tombol baru muncul lagi setelah render
+    requestAnimationFrame(() => btn.current?.focus({ preventScroll: true }));
+  };
+  return (
+    <section className="jh-sec" aria-labelledby="jh-room">
+      <div className="jh-head">
+        <h2 id="jh-room" className="jh-serif jh-h2">
+          {SMART_EXAM_ROOM}
+        </h2>
+        <p>{T.roomBody}</p>
+      </div>
+      <div className="jh-video" data-testid="jlpt-demo">
+        {/* eslint-disable-next-line @next/next/no-img-element -- srcset manual dari /public, sampul pengganti dari penyimpanan */}
+        <img src={custom?.poster ?? EXAM_VIDEO.poster} srcSet={custom ? undefined : EXAM_VIDEO.posterSet} sizes="(max-width: 1440px) 100vw, 1392px" width={1920} height={1080} alt={custom ? "" : T.poster} loading="lazy" />
+        {playing ? (
           <video
-            src={custom === undefined ? undefined : (custom?.url ?? JLPT_DEMO_VIDEO)}
+            src={custom?.url ?? EXAM_VIDEO.src}
             controls
             autoPlay
             playsInline
-            aria-label={t(k("jlptLanding.demoLabel"), { room: SMART_EXAM_ROOM })}
+            aria-label={T.video}
             onEnded={stop}
             onError={() => {
               setFailed(true);
@@ -94,151 +230,229 @@ function HeroDemo() {
             }}
             data-testid="jlpt-demo-video"
           />
-          <button type="button" className="jlh-close" onClick={stop} aria-label={t(k("jlptLanding.closeVideo"))} data-testid="jlpt-demo-close">
-            <X aria-hidden />
-          </button>
-        </>
-      ) : (
-        <>
-          <p className="jlh-tag">
-            <Video aria-hidden /> {t(k("jlptLanding.demoLabel"), { room: SMART_EXAM_ROOM })}
-          </p>
+        ) : (
           <button
-            ref={playBtn}
+            ref={btn}
             type="button"
-            className="jlh-play"
+            className="jh-play"
+            disabled={custom === undefined}
             onClick={() => {
               setFailed(false);
               setPlaying(true);
             }}
-            aria-label={t(k("jlptLanding.watch"), { room: SMART_EXAM_ROOM })}
             data-testid="jlpt-demo-play"
           >
-            <Play aria-hidden />
+            <span>
+              <Play aria-hidden />
+            </span>
+            {T.play}
           </button>
-          <div className="jlh-caption">
-            <b>{t(k("jlptLanding.watch"), { room: SMART_EXAM_ROOM })}</b>
-            <span role={failed ? "alert" : undefined}>{t(k(failed ? "jlptLanding.videoFailed" : "jlptLanding.demoSub"))}</span>
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
-
-function LevelGrid() {
-  const { t } = useI18n();
-  const [data, setData] = useState<JlptOverview | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [tick, setTick] = useState(0);
-  useEffect(() => {
-    let alive = true;
-    api("/jlpt/overview", jlptOverviewSchema)
-      .then((d) => {
-        if (!alive) return;
-        setData(d);
-        setError(null);
-      })
-      .catch((e) => alive && setError(e instanceof ApiError ? e.message : t(k("jlptHub.loadFailed"))));
-    return () => {
-      alive = false;
-    };
-  }, [tick, t]);
-  // Tombol penuh menandai level target siswa, tanpa target = N5 seperti di desain
-  const main = data?.target_level ?? 5;
-  return (
-    <section aria-labelledby="jlh-levels" aria-busy={!data && !error}>
-      <div className="jlh-title">
-        <Torii />
-        <h2 id="jlh-levels">{t(k("jlptHub.pickLevel"))}</h2>
-        <p>{t(k("jlptLanding.levelsDesc"))}</p>
+        )}
       </div>
-      {error && !data && (
-        <p className="jlh-error" role="alert" data-testid="jlpt-error">
-          {error}{" "}
-          <button type="button" onClick={() => setTick((x) => x + 1)}>
-            {t(k("jlptHub.retry"))}
-          </button>
+      {failed && (
+        <p className="jh-error" role="alert">
+          {T.videoFailed}
         </p>
       )}
-      <div className="jlh-levels">
-        {JLPT_LEVEL_ART.map(({ level, src, srcSet }) => {
-          const c = data?.levels.find((x) => x.level === level);
-          const pct = c?.progress_pct != null ? Math.round(c.progress_pct) : null;
-          return (
-            <article key={level} className={`jlh-level is-n${level}`} data-testid={`jlpt-level-${level}`}>
-              {/* eslint-disable-next-line @next/next/no-img-element -- hiasan kartu, srcset manual dari /public */}
-              <img src={src} srcSet={srcSet} sizes="(max-width: 640px) 60vw, 220px" alt="" loading="lazy" />
-              <h3>N{level}</h3>
-              <span className="jlh-badge">{t(k(`jlptLanding.lv${level}.name`))}</span>
-              <p>{t(k(`jlptLanding.lv${level}.desc`))}</p>
-              <dl>
-                <div>
-                  <BookOpen aria-hidden />
-                  <dd data-testid={`jlpt-materials-${level}`}>{c ? c.materials : "–"}</dd>
-                  <dt>{t(k("jlptLanding.materials"))}</dt>
-                </div>
-                <div>
-                  <Layers aria-hidden />
-                  <dd data-testid={`jlpt-questions-${level}`}>{c ? c.questions : "–"}</dd>
-                  <dt>{t(k("jlptLanding.questions"))}</dt>
-                </div>
-              </dl>
-              <div className="jlh-progress">
-                <span role="progressbar" aria-label={`${t(k("jlptHub.progress"))} N${level}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct ?? 0}>
-                  <i style={{ width: `${pct ?? 0}%` }} />
-                </span>
-                <b>{pct != null ? `${pct}%` : "–"}</b>
-              </div>
-              <Link href={jlptLevelHref(level)} className={`jlh-start${level === main ? " is-main" : ""}`} aria-label={`${t(k("jlptLanding.start"))} N${level}`} data-testid={`jlpt-start-${level}`}>
-                {t(k("jlptLanding.start"))} <ArrowRight aria-hidden />
-              </Link>
-            </article>
-          );
-        })}
-      </div>
-      <p className="jlh-note">{t(k("jlptLanding.note"))}</p>
-    </section>
-  );
-}
-
-const FEATURES = [
-  { key: "format", icon: MonitorCheck },
-  { key: "time", icon: Timer },
-  { key: "score", icon: ClipboardCheck },
-  { key: "review", icon: BrainCircuit },
-  { key: "weak", icon: ChartColumnIncreasing },
-  { key: "bank", icon: Layers },
-] as const;
-
-function Features() {
-  const { t } = useI18n();
-  return (
-    <section aria-labelledby="jlh-features">
-      <div className="jlh-title">
-        <Layers aria-hidden />
-        <h2 id="jlh-features">{t(k("jlptLanding.features"), { room: SMART_EXAM_ROOM })}</h2>
-        <p>{t(k("jlptLanding.featuresDesc"))}</p>
-      </div>
-      <ul className="jlh-features" data-testid="jlpt-features">
-        {FEATURES.map(({ key, icon: Icon }) => (
-          <li key={key}>
-            <span>
-              <Icon aria-hidden />
-            </span>
-            <h3>{t(k(`jlptLanding.f.${key}.title`))}</h3>
-            <p>{t(k(`jlptLanding.f.${key}.desc`))}</p>
+      <p className="jh-note" data-testid="jlpt-note">
+        {HOME_TEXT[locale].exam.note}
+      </p>
+      <ul className="jh-features" data-testid="jlpt-features">
+        {T.features.map(([name, text]) => (
+          <li key={name}>
+            <b>{name}</b>
+            {text}
           </li>
         ))}
       </ul>
+      <Link href="/exam" className="jh-btn is-red" data-testid="jlpt-enter-exam-room">
+        {T.enter}
+      </Link>
     </section>
   );
 }
 
-function Torii() {
+const PARTS: { key: JlptCategory; ja: string; mark: string; study: (lv: number) => string; drill: (lv: number) => string }[] = [
+  { key: "kanji", ja: "漢字", mark: "書", study: (lv) => `/kanji/learn?level=${lv}`, drill: (lv) => `/kanji/practice?level=${lv}` },
+  { key: "vocabulary", ja: "語彙", mark: "覚", study: (lv) => `/library/vocabulary?tab=jlpt&level=${lv}`, drill: (lv) => practiceStartHref("learning", { category: "vocabulary", level: lv }) },
+  { key: "grammar", ja: "文法", mark: "学", study: (lv) => `/grammar/learn?level=${lv}`, drill: (lv) => `/grammar/practice?level=${lv}` },
+  { key: "reading", ja: "読解", mark: "読", study: () => "/practice/reading/library", drill: (lv) => `/practice/reading/class?level=${lv}` },
+  { key: "listening", ja: "聴解", mark: "聞", study: (lv) => `/course/jlpt/choukai?level=${lv}`, drill: (lv) => `/practice/choukai/practice?level=${lv}` },
+];
+
+/** Simulasi JLPT terakhir milik siswa. undefined = masih dimuat, null = belum ada atau gagal dimuat. */
+function useLastMock() {
+  const [last, setLast] = useState<PracticeSession | null | undefined>(undefined);
+  useEffect(() => {
+    let alive = true;
+    api("/practice/sessions?limit=100", sessionBriefSchema.array())
+      .then((all) => {
+        const at = (s: (typeof all)[number]) => s.submitted_at ?? s.started_at;
+        const mock = all.filter((s) => s.mode === "mock" && s.estimated_result?.level && isFinished(s)).sort((a, b) => at(b).localeCompare(at(a)))[0];
+        return mock ? api(`/practice/sessions/${mock.id}`, sessionSchema) : null;
+      })
+      .catch(() => null)
+      .then((s) => alive && setLast(s));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return last;
+}
+
+function Result({ T, level }: { T: JlptText; level: number }) {
+  const { locale } = useI18n();
+  const last = useLastMock();
+  const [picked, setPicked] = useState<JlptCategory | null>(null);
+  const est = last?.estimated_result;
+  const score = last && sessionScore(last);
+  const lv = est?.level ?? level;
+  const got = (key: JlptCategory) => {
+    const rows = last?.breakdown?.filter((b) => b.category === key) ?? [];
+    const n = rows.reduce((a, b) => a + b.total, 0);
+    const c = rows.reduce((a, b) => a + b.correct, 0);
+    return n ? { n, c, pct: pctOf(c, n) } : null;
+  };
+  const rows = PARTS.map((p) => ({ ...p, got: got(p.key) }));
+  // Bagian terlemah terbuka lebih dulu, tanpa hasil = Kanji
+  const weakest = rows.filter((r) => r.got).sort((a, b) => a.got!.pct - b.got!.pct)[0] ?? rows[0];
+  const cur = rows.find((r) => r.key === picked) ?? weakest;
+  const vars = { level: N(lv), part: T.mod[cur.key] };
+  const tip = !cur.got ? T.tip.none : cur.got.pct >= 80 ? T.tip.strong : cur.got.pct >= 60 ? T.tip.good : T.tip.weak;
+  const wrong = !!last && !!cur.got && cur.got.c < cur.got.n;
+  const steps = [
+    wrong ? { mark: "見", text: T.review, href: `/mock-exam/session/${last.id}` } : { mark: cur.mark, text: T.study[cur.key], href: cur.study(lv) },
+    { mark: "練", text: T.drill[cur.key], href: cur.drill(lv) },
+    { mark: "試", text: last ? T.again : T.first, href: examSetupHref("jlpt", { level: lv }) },
+  ];
   return (
-    <svg viewBox="0 0 32 28" fill="currentColor" aria-hidden>
-      <path d="M1 1c10 2.4 20 2.4 30 0l-1.2 5H2.2zM4 10h24v3H4zM7 6h4l-1 21H6zM21 6h4l1 21h-4zM14.5 6h3v5h-3z" />
-    </svg>
+    <section className="jh-panel is-blue" aria-labelledby="jh-result" aria-busy={last === undefined} data-testid="jlpt-result">
+      <div className="jh-head">
+        <h2 id="jh-result" className="jh-serif jh-h2 is-small">
+          {T.resultTitle}
+        </h2>
+        <p>{T.resultBody}</p>
+      </div>
+      <div className="jh-two">
+        <div>
+          <div className="jh-score">
+            <svg viewBox="0 0 120 120" aria-hidden>
+              <circle cx="60" cy="60" r="55" strokeWidth="6" />
+              <circle cx="60" cy="60" r="47" strokeWidth="2" />
+              <text x="60" y="75" textAnchor="middle">
+                {est?.verdict === "pass" ? "合格" : N(lv)}
+              </text>
+            </svg>
+            {last && score ? (
+              <p>
+                <b>{fill(T.latest, { level: N(lv), date: new Date(last.submitted_at ?? last.started_at).toLocaleDateString(INTL_LOCALE[locale], { day: "numeric", month: "long", year: "numeric" }) })}</b>
+                <span className="jh-big" data-testid="jlpt-score">
+                  {score.value} <small>/ {score.max}</small>
+                </span>
+                {est?.verdict && fill(T.verdict[est.verdict], { n: est.pass_total ?? est.official_pass_total })}
+              </p>
+            ) : (
+              <p data-testid="jlpt-no-result">
+                <b>{last === undefined ? "–" : T.noResult}</b>
+                {last === null && <span>{T.noResultBody}</span>}
+              </p>
+            )}
+          </div>
+          <div className="jh-parts" role="group" aria-label={T.parts}>
+            {rows.map((r) => (
+              <button key={r.key} type="button" aria-pressed={r.key === cur.key} onClick={() => setPicked(r.key)} data-testid={`jlpt-part-${r.key}`}>
+                <span lang="ja">{r.ja}</span>
+                <b>{T.mod[r.key]}</b>
+                <b>{r.got ? `${r.got.pct}%` : "–"}</b>
+                <span className={r.got && r.got.pct >= 70 ? "jh-bar is-ink" : "jh-bar"} aria-hidden>
+                  <i style={{ width: `${r.got?.pct ?? 0}%` }} />
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="jh-card" aria-live="polite" data-testid="jlpt-steps">
+          <h3 className="jh-serif">{fill(tip, vars)}</h3>
+          <p>{cur.got ? fill(T.tipBody, cur.got) : T.tipNone[cur.key]}</p>
+          {steps.map((s) => (
+            <Link key={s.href} href={s.href}>
+              <span lang="ja" aria-hidden>
+                {s.mark}
+              </span>
+              <span>
+                <b>{fill(s.text[0], vars)}</b>
+                {s.text[1]}
+              </span>
+              <ChevronRight aria-hidden />
+            </Link>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const GOALS: JlptGoal[] = ["work", "study", "live", "culture"];
+const GOAL_KEY = "manabi.jlpt.goal";
+
+/** Tujuan disimpan di perangkat, level dan tanggalnya diteruskan ke Study Planner. */
+function Goal({ T, overview }: { T: JlptText; overview: JlptOverview | null }) {
+  const [goal, setGoal] = useState<JlptGoal>("work");
+  const [target, setTarget] = useState<number | null>(null);
+  const [date, setDate] = useState<string | null>(null);
+  useEffect(() => {
+    try {
+      const saved = GOALS.find((g) => g === window.localStorage.getItem(GOAL_KEY));
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- penyimpanan perangkat baru bisa dibaca setelah tampil
+      if (saved) setGoal(saved);
+    } catch {
+      // penyimpanan diblokir: pilihan berlaku sampai halaman ditutup
+    }
+  }, []);
+  const lv = target ?? overview?.target_level ?? 5;
+  const day = date ?? overview?.target_exam_date ?? "";
+  const plan = new URLSearchParams({ tab: "buat", level: String(lv), ...(day && { exam: day }) });
+  const choose = (g: JlptGoal) => {
+    setGoal(g);
+    try {
+      window.localStorage.setItem(GOAL_KEY, g);
+    } catch {
+      // abaikan
+    }
+  };
+  return (
+    <section className="jh-panel is-red" aria-labelledby="jh-goal" data-testid="jlpt-goal">
+      <div>
+        <h2 id="jh-goal" className="jh-serif jh-h2 is-big">
+          {T.goalTitle}
+        </h2>
+        <p>{T.goalBody}</p>
+        <div className="jh-chips" role="group" aria-label={T.goalGroup}>
+          {GOALS.map((g) => (
+            <button key={g} type="button" aria-pressed={g === goal} onClick={() => choose(g)}>
+              {T.goals[g]}
+            </button>
+          ))}
+        </div>
+        <div className="jh-chips is-levels" role="group" aria-label={T.targetGroup}>
+          {JLPT_LEVELS.map((x) => (
+            <button key={x} type="button" aria-pressed={x === lv} onClick={() => setTarget(x)}>
+              {N(x)}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="jh-promise">
+        <b>{T.promise}</b>
+        <p className="jh-serif" data-testid="jlpt-promise">
+          {fill(T.sentence[goal], { level: N(lv) })}
+        </p>
+        <label htmlFor="jh-date">{T.date}</label>
+        <input id="jh-date" type="date" min={overview?.today} value={day} onChange={(e) => setDate(e.target.value)} />
+        <Link href={`/planner?${plan}`} className="jh-btn is-black" data-testid="jlpt-plan">
+          {T.plan}
+        </Link>
+      </div>
+    </section>
   );
 }

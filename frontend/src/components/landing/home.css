@@ -31,6 +31,8 @@
 .hm-round.is-small { position: absolute; z-index: 2; right: 12px; bottom: 12px; width: 48px; height: 48px; background: #111; }
 .hm-round.is-audio { flex: none; width: 68px; height: 68px; }
 .hm-round.is-film { position: absolute; z-index: 2; right: 5%; bottom: 9%; }
+.hm-pill { position: absolute; bottom: 7%; left: 4%; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 22px 0 8px; border-radius: 30px; background: #111; color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; }
+.hm-pill svg { width: 36px; height: 36px; padding: 10px; border-radius: 50%; background: #c71925; fill: #fff; }
 .hm-round.is-center { position: absolute; inset: 0; margin: auto; }
 .hm-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 22px; }
 .hm-bar .hm-btn { min-width: 116px; }
@@ -187,7 +189,7 @@
 .hm-why h2 { font-size: clamp(27px, 3vw, 42px); line-height: 1.28; }
 
 /* Bagian bawah */
-.hm-footer { border-top: 1px solid #e8e4df; background: #f6f4ef; font-size: 16px; }
+.hm-footer { --mnb-brand-ink: #050505; color: #111; color-scheme: light; border-top: 1px solid #e8e4df; background: #f6f4ef; font-size: 16px; }
 .hm-footer > .lp-wrap { padding-block: 48px 32px; }
 .hm-footer-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px; }
 .hm-footer-top p { display: flex; align-items: center; gap: 14px; }

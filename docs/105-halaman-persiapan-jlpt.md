@@ -1,5 +1,7 @@
 # Halaman Persiapan & Simulasi Ujian JLPT (docs/105)
 
+> Tampilan `/course/jlpt` diganti docs/109 (2026-12-25). Yang masih berlaku dari sini: halaman level dan alamat lama `?level=`.
+
 Permintaan user 2026-12-24 21:53 WIB: tampilan JLPT Hub (docs/46) dihapus dan diganti desain "JLPT Smart Exam Learning Dashboard" (kit `MANABI_JLPT_Learning_Hub_Kit`), margin kiri dan kanan tetap seperti format sekarang, videonya bisa diputar dan nanti diganti video sungguhan.
 
 ## Halaman

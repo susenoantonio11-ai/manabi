@@ -38,11 +38,14 @@ type Intensity = keyof typeof INTENSITY;
 export const pill =
   "h-10 rounded-full border bg-white/90 px-4 font-semibold text-[#a3172a] shadow-sm hover:bg-white dark:bg-white/10 dark:text-[#ffb3b9]";
 
-export function PlanGenerator({ data, onSaved }: { data: Planner; onSaved: (p: Planner) => void }) {
+/** ask = level dan tanggal ujian dari alamat (?level=4&exam=2027-07-04), misalnya dari kartu tujuan di /course/jlpt. */
+type Ask = { level: string | null; exam: string | null };
+
+export function PlanGenerator({ data, ask, onSaved }: { data: Planner; ask?: Ask; onSaved: (p: Planner) => void }) {
   const { t: tx } = useI18n();
   const pr = data.plan?.weekly_schedule;
-  const [level, setLevel] = useState(pr?.jlpt_level ?? 1);
-  const [exam, setExam] = useState(data.plan?.ends_on ?? addDays(data.today, 120));
+  const [level, setLevel] = useState(/^[1-5]$/.test(ask?.level ?? "") ? Number(ask?.level) : (pr?.jlpt_level ?? 1));
+  const [exam, setExam] = useState(/^\d{4}-\d\d-\d\d$/.test(ask?.exam ?? "") && ask!.exam! > data.today ? ask!.exam! : (data.plan?.ends_on ?? addDays(data.today, 120)));
   const [days, setDays] = useState<number[]>(pr?.study_days ?? [0, 1, 2, 3, 4, 5]);
   const [startTime, setStartTime] = useState(pr?.start_time ?? "19:00");
   const [session, setSession] = useState(pr?.session_minutes ?? 45);
