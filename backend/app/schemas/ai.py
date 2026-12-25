@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -49,6 +50,8 @@ class TutorIn(BaseModel):
     content: str = Field(min_length=1, max_length=4000)
     conversation_id: uuid.UUID | None = None
     question_id: uuid.UUID | None = None
+    # Bahasa situs yang dipilih siswa. Kosong (tab versi lama) = mengikuti bahasa pesan siswa.
+    lang: Literal["id", "en", "ja"] | None = None
 
 
 class MessageOut(BaseModel):

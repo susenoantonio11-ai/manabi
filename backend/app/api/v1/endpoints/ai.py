@@ -77,6 +77,6 @@ def delete_conversation(cid: uuid.UUID, user: CurrentUser, db: DbSession):
 @router.post("/ai/tutor/messages", response_model=ConversationDetail)
 def tutor_message(body: TutorIn, user: CurrentUser, db: DbSession):
     c, msgs = svc.tutor_message(db, user, text=body.content, conversation_id=body.conversation_id,
-                                question_id=body.question_id)
+                                question_id=body.question_id, lang=body.lang)
     db.commit()
     return _detail(c, msgs)
