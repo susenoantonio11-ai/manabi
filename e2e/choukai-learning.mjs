@@ -24,10 +24,10 @@ await page.click("button[type=submit]");
 await page.waitForURL((u) => u.pathname !== "/login");
 const shot = async (p, name) => SHOTS && p.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true });
 
-// Hub: kartu Choukai Learning memuat enam kategori, kartu Practice menautkan paket JLPT
+// Halaman program (docs/116): pintu ke Choukai Learning dan paket JLPT
 await page.goto(`${B}/practice/choukai`);
 await page.waitForSelector("[data-testid=choukai-hub]");
-ok(await page.locator("[data-testid^=choukai-hub-cat-]").count() === 6, "hub: enam chip kategori Choukai Learning");
+ok(await page.locator("[data-testid=choukai-open-learning]").isVisible(), "halaman program: tautan Choukai Learning");
 ok(await page.locator("[data-testid=choukai-hub-jlpt-packages]").isVisible(), "hub: tautan paket listening JLPT");
 
 // Ringkasan

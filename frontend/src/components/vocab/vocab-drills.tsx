@@ -4,12 +4,14 @@
  * Kuis cara baca, Kuis arti, dan Flashcard di tab Latihan Vocabulary Master Class (docs/114). Katanya dari set yang sedang
  * dibuka, pengecohnya dihitung di perangkat (vocab-quiz.ts), dan hasilnya masuk ke jadwal ulang yang sama (SM-2).
  */
-import { useEffect, useState } from "react";
-import { ChevronRight, RotateCcw } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ChevronRight, RotateCcw, Volume2 } from "lucide-react";
 import { fill } from "@/components/course/jlpt-text";
 import { AiBadge } from "@/components/kanji/kanji-bits";
 import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n/auth-i18n";
+import { SenseiVoice, serverVoiceStatus } from "@/lib/sensei-voice";
+import { speakJa } from "@/lib/speech";
 import { studySchema, wordListSchema, type VocabWord } from "@/lib/vocab-schemas";
 import { gradeWord, isAiMeaning, isReviewTime, meaningOf, pad, recordAnswer } from "./vocab-class-data";
 import { VOCAB_MASTER_TEXT } from "./vocab-master-text";
@@ -137,7 +139,22 @@ async function loadCards(source: CardSource, setId: string | null, level: number
   return [...items].sort((a, b) => rank(a) - rank(b));
 }
 
-export function VocabCards({ setId, level, source: asked, sources = SOURCES }: { setId: string | null; level: number; source: string | null; sources?: readonly CardSource[] }) {
+/** Kata dibacakan suara server, atau suara perangkat kalau server sedang tidak bisa. */
+function useWordVoice() {
+  const voice = useRef<SenseiVoice | null>(null);
+  useEffect(() => {
+    void serverVoiceStatus();
+    return () => voice.current?.stop();
+  }, []);
+  return async (text: string) => {
+    const v = (voice.current ??= new SenseiVoice(() => undefined));
+    v.unlock();
+    if (!(await serverVoiceStatus()).available || (await v.speakServer([text])) === "failed") speakJa(text);
+  };
+}
+
+/** listen = katanya didengar dulu, tulisannya baru tampil setelah kartu dibalik (kelas Choukai, docs/116). */
+export function VocabCards({ setId, level, source: asked, sources = SOURCES, listen = false }: { setId: string | null; level: number; source: string | null; sources?: readonly CardSource[]; listen?: boolean }) {
   const { locale } = useI18n();
   const T = VOCAB_MASTER_TEXT[locale];
   const [source, setSource] = useState<CardSource>(sources.find((x) => x === asked) ?? (sources.includes("set") ? "set" : sources[0]));
@@ -147,6 +164,7 @@ export function VocabCards({ setId, level, source: asked, sources = SOURCES }: {
   const [deck, setDeck] = useState<{ key: string; items: VocabWord[]; failed: boolean } | null>(null);
   const [at, setAt] = useState(0);
   const [flipped, setFlipped] = useState(false);
+  const say = useWordVoice();
   const [saving, setSaving] = useState<"busy" | "failed" | null>(null);
   useEffect(() => {
     let alive = true;
@@ -197,12 +215,21 @@ export function VocabCards({ setId, level, source: asked, sources = SOURCES }: {
       ) : w ? (
         <>
           <p className="dk-muted">
-            {fill(T.cardOf, { n: at + 1, total: ready.items.length })}. {T.cardAsk}
+            {fill(T.cardOf, { n: at + 1, total: ready.items.length })}. {listen ? T.cardListen : T.cardAsk}
           </p>
+          {listen && (
+            <div className="mcl-actions">
+              <button type="button" className="mcl-outline-btn" onClick={() => void say(w.term)} data-testid="vocabulary-card-listen">
+                <Volume2 className="size-4" aria-hidden /> {T.listen}
+              </button>
+            </div>
+          )}
           <button type="button" className="gd-card" aria-pressed={flipped} onClick={() => setFlipped(!flipped)} data-testid="vocabulary-flashcard">
-            <span className="gd-card__pattern" lang="ja">
-              {w.term}
-            </span>
+            {(flipped || !listen) && (
+              <span className="gd-card__pattern" lang="ja">
+                {w.term}
+              </span>
+            )}
             {flipped ? (
               <>
                 <span lang="ja">{w.reading}</span>

@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ChoukaiLearnClass } from "@/components/choukai/choukai-learn-class";
 
-export const metadata: Metadata = { title: "Choukai Learning" };
+export const metadata: Metadata = { title: "Choukai Master Class" };
 
 export default function Page() {
   return (

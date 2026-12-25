@@ -6,7 +6,9 @@ import { useI18n, type AuthLocale } from "@/lib/i18n/auth-i18n";
 const CC = "https://creativecommons.org/licenses/";
 const PHOTO = "https://pd12m.s3.us-west-2.amazonaws.com/images/";
 type Local = Record<AuthLocale, string>;
-const SOURCES: { name: string; url: string; license: string; licenseUrl: string; use: Local; change: Local }[] = [
+/** terms = kewajiban lisensi yang harus diteruskan ke pembaca. links = lisensi lain yang ikut berlaku. */
+type Source = { name: string; ja?: boolean; url: string; license: string; licenseUrl: string; links?: { label: string; url: string }[]; use: Local; change: Local; terms?: Local };
+const SOURCES: Source[] = [
   {
     name: "KanjiVG © Ulrich Apel",
     url: "https://kanjivg.tagaini.net/",
@@ -92,10 +94,90 @@ const SOURCES: { name: string; url: string; license: string; licenseUrl: string;
     change: { id: "Digabungkan dengan foto Gunung Fuji, beberapa ranting digambar.", en: "Combined with the Mount Fuji photo, with some twigs drawn in.", ja: "富士山の写真と合わせ、枝を少し描き足しました。" },
   },
 ];
-const TEXT: Record<AuthLocale, { title: string; body: string; use: string; change: string; license: string }> = {
-  id: { title: "Sumber & Lisensi", body: "Sebagian isi MANABI berasal dari karya terbuka. Terima kasih kepada semua pembuatnya.", use: "Dipakai untuk", change: "Perubahan", license: "Lisensi" },
-  en: { title: "Sources & Licences", body: "Some of what you see in MANABI comes from open works. Thank you to everyone who made them.", use: "Used for", change: "Changes", license: "Licence" },
-  ja: { title: "出典とライセンス", body: "MANABIの一部は、公開されている作品を利用しています。作者の皆さまに感謝します。", use: "用途", change: "変更点", license: "ライセンス" },
+const VOICEVOX_LINKS = [
+  { label: "VOICEVOX", url: "https://voicevox.hiroshiba.jp/term/" },
+  { label: "VOICEVOX ENGINE (LGPL v3)", url: "https://github.com/VOICEVOX/voicevox_engine/blob/master/LICENSE" },
+];
+/** Suara yang dipakai MANABI. Kredit VOICEVOX wajib ditulis persis seperti nama di bawah ini. */
+const VOICES: Source[] = [
+  {
+    name: "VOICEVOX:玄野武宏",
+    ja: true,
+    url: "https://www.virvoxproject.com/voicevox%E3%81%AE%E5%88%A9%E7%94%A8%E8%A6%8F%E7%B4%84",
+    license: "VirVox Project",
+    licenseUrl: "https://www.virvoxproject.com/voicevox%E3%81%AE%E5%88%A9%E7%94%A8%E8%A6%8F%E7%B4%84",
+    links: VOICEVOX_LINKS,
+    use: {
+      id: "Suara laki-laki bahasa Jepang: percakapan dan latihan Choukai Master Class, pelajaran di Smart Classroom, dan bacaan.",
+      en: "Male Japanese voice: conversations and exercises in Choukai Master Class, Smart Classroom lessons, and reading aloud.",
+      ja: "日本語の男性の声。Choukai Master Classの会話と練習、Smart Classroomの授業、読み上げに使っています。",
+    },
+    change: {
+      id: "Naskah percakapannya ditulis MANABI. Kecepatan, jeda, dan cara baca disesuaikan, lalu suaranya disimpan sebagai berkas audio.",
+      en: "MANABI wrote the conversation scripts. Speed, pauses, and readings are adjusted, and the result is stored as audio files.",
+      ja: "会話の台本はMANABIが書きました。速さ、間、読み方を調整し、音声ファイルとして保存しています。",
+    },
+    terms: {
+      id: "Boleh dipakai untuk tujuan komersial dan nonkomersial dengan mencantumkan kredit ini.",
+      en: "Commercial and non-commercial use is allowed when this credit is shown.",
+      ja: "このクレジットを表示すれば、商用、非商用で利用できます。",
+    },
+  },
+  {
+    name: "VOICEVOX:冥鳴ひまり",
+    ja: true,
+    url: "https://www.meimeihimari.com/terms-of-use",
+    license: "冥鳴ひまり",
+    licenseUrl: "https://www.meimeihimari.com/terms-of-use",
+    links: VOICEVOX_LINKS,
+    use: {
+      id: "Suara perempuan bahasa Jepang: percakapan dan latihan Choukai Master Class, dan pilihan suara perempuan di pelajaran.",
+      en: "Female Japanese voice: conversations and exercises in Choukai Master Class, and the female voice option in lessons.",
+      ja: "日本語の女性の声。Choukai Master Classの会話と練習、授業で選べる女性の声に使っています。",
+    },
+    change: {
+      id: "Naskah percakapannya ditulis MANABI. Kecepatan, jeda, dan cara baca disesuaikan, lalu suaranya disimpan sebagai berkas audio.",
+      en: "MANABI wrote the conversation scripts. Speed, pauses, and readings are adjusted, and the result is stored as audio files.",
+      ja: "会話の台本はMANABIが書きました。速さ、間、読み方を調整し、音声ファイルとして保存しています。",
+    },
+    terms: {
+      id: "Boleh dipakai perorangan dan perusahaan dengan mencantumkan kredit ini, selama mengikuti ketentuan pemilik suaranya.",
+      en: "Individuals and companies may use it when this credit is shown and the voice owner's terms are followed.",
+      ja: "このクレジットを表示し、声の権利者の規約を守れば、個人も企業も利用できます。",
+    },
+  },
+  {
+    name: "Supertonic 3 © 2026 Supertone Inc.",
+    url: "https://huggingface.co/Supertone/supertonic-3",
+    license: "BigScience Open RAIL-M",
+    licenseUrl: "https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE",
+    links: [{ label: "Supertonic (MIT)", url: "https://github.com/supertone-inc/supertonic/blob/main/LICENSE" }],
+    use: {
+      id: "Suara penjelasan selain bahasa Jepang, misalnya bahasa Indonesia dan Inggris, dan sulih suara video Sensei.",
+      en: "Explanations in languages other than Japanese, such as Indonesian and English, and the dubbing of Sensei videos.",
+      ja: "インドネシア語や英語など、日本語以外の説明の音声と、Senseiの動画の吹き替え。",
+    },
+    change: { id: "Modelnya tidak diubah.", en: "The model is unchanged.", ja: "モデルは変更していません。" },
+    terms: {
+      id: "Suara ini dibuat mesin, bukan rekaman orang. Batasan penggunaan di Attachment A lisensinya juga berlaku untuk setiap pengguna MANABI.",
+      en: "This voice is generated by a machine, not recorded by a person. The use restrictions in Attachment A of the licence also apply to every MANABI user.",
+      ja: "この音声は機械が作ったもので、人の録音ではありません。ライセンスのAttachment Aにある利用制限は、MANABIの利用者にも適用されます。",
+    },
+  },
+  {
+    name: "FluidR3 GM, Frank Wen",
+    url: "https://github.com/Jacalz/fluid-soundfont",
+    license: "MIT",
+    licenseUrl: "https://github.com/Jacalz/fluid-soundfont/blob/master/original-files/COPYING",
+    use: { id: "Bunyi alat musik di video Smart Exam Room.", en: "Instrument sounds in the Smart Exam Room video.", ja: "Smart Exam Roomの動画の楽器の音。" },
+    change: { id: "Musiknya disusun MANABI.", en: "MANABI arranged the music.", ja: "曲はMANABIが作りました。" },
+  },
+];
+type Text = { title: string; body: string; use: string; change: string; license: string; terms: string; voices: string; voicesBody: string; sensei: string };
+const TEXT: Record<AuthLocale, Text> = {
+  id: { title: "Sumber & Lisensi", body: "Sebagian isi MANABI berasal dari karya terbuka. Terima kasih kepada semua pembuatnya.", use: "Dipakai untuk", change: "Perubahan", license: "Lisensi", terms: "Ketentuan", voices: "Suara", voicesBody: "Suara berikut dibuat dengan mesin suara. Nama dan ketentuannya ditulis sesuai permintaan pemiliknya.", sensei: "Video dan suara Sensei dibuat dengan bantuan AI." },
+  en: { title: "Sources & Licences", body: "Some of what you see in MANABI comes from open works. Thank you to everyone who made them.", use: "Used for", change: "Changes", license: "Licence", terms: "Terms", voices: "Voices and sound", voicesBody: "These voices are made with speech engines. Names and terms are shown as their owners require.", sensei: "Sensei videos and the Sensei voice are made with the help of AI." },
+  ja: { title: "出典とライセンス", body: "MANABIの一部は、公開されている作品を利用しています。作者の皆さまに感謝します。", use: "用途", change: "変更点", license: "ライセンス", terms: "利用条件", voices: "音声", voicesBody: "次の音声は音声合成で作りました。名前と条件は、権利者の規約に沿って表示しています。", sensei: "Senseiの動画と声は、AIの助けを借りて作っています。" },
 };
 
 export function SourceList() {
@@ -105,31 +187,55 @@ export function SourceList() {
     <div className="text-[#111] dark:text-foreground" data-testid="sources">
       <h1 className="text-3xl font-bold">{T.title}</h1>
       <p className="mt-2">{T.body}</p>
-      <ul className="mt-6 border-t">
-        {SOURCES.map((s) => (
-          <li key={s.url} className="grid gap-x-8 gap-y-1 border-b py-5 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-            <div>
-              <a href={s.url} className="font-bold underline underline-offset-4">
-                {s.name}
-              </a>
-              <p>
-                {T.license}:{" "}
-                <a href={s.licenseUrl} className="underline underline-offset-4">
-                  {s.license}
-                </a>
-              </p>
-            </div>
-            <div>
-              <p>
-                <b>{T.use}:</b> {s.use[locale]}
-              </p>
-              <p>
-                <b>{T.change}:</b> {s.change[locale]}
-              </p>
-            </div>
-          </li>
-        ))}
-      </ul>
+      <List items={SOURCES} T={T} locale={locale} />
+      <section id="suara" className="mt-14 scroll-mt-24" data-testid="sources-voices">
+        <h2 className="text-2xl font-bold">{T.voices}</h2>
+        <p className="mt-2">{T.voicesBody}</p>
+        <List items={VOICES} T={T} locale={locale} />
+        <p className="mt-5">{T.sensei}</p>
+      </section>
     </div>
+  );
+}
+
+const LINK = "underline underline-offset-4";
+
+function List({ items, T, locale }: { items: Source[]; T: Text; locale: AuthLocale }) {
+  return (
+    <ul className="mt-6 border-t">
+      {items.map((s) => (
+        <li key={s.url} className="grid gap-x-8 gap-y-1 border-b py-5 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          <div>
+            <a href={s.url} className={`font-bold ${LINK}`} lang={s.ja ? "ja" : undefined}>
+              {s.name}
+            </a>
+            <p>
+              {T.license}:{" "}
+              {[{ label: s.license, url: s.licenseUrl }, ...(s.links ?? [])].map((l, i) => (
+                <span key={l.url}>
+                  {i > 0 && ", "}
+                  <a href={l.url} className={LINK}>
+                    {l.label}
+                  </a>
+                </span>
+              ))}
+            </p>
+          </div>
+          <div>
+            <p>
+              <b>{T.use}:</b> {s.use[locale]}
+            </p>
+            <p>
+              <b>{T.change}:</b> {s.change[locale]}
+            </p>
+            {s.terms && (
+              <p>
+                <b>{T.terms}:</b> {s.terms[locale]}
+              </p>
+            )}
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }

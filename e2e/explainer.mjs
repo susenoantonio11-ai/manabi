@@ -142,7 +142,7 @@ if ((await (await s.request.get(`${B}/api/v1/study/tts/status`)).json()).availab
 }
 
 // Fitur sama di semua kelas
-const pages = ["/course/introduce-to-japanese", "/course/jft/grammar", "/course/jft/vocabulary", "/course/jft/reading", "/course/jft/kanji", "/kanji/learn", "/grammar/learn?level=5", "/vocabulary/learn?level=5", "/practice/reading/class?level=5", "/practice/reading/library", "/practice/choukai/practice?level=5", "/practice/choukai/learning/class"];
+const pages = ["/course/introduce-to-japanese", "/course/jft/grammar", "/course/jft/vocabulary", "/course/jft/reading", "/course/jft/kanji", "/kanji/learn", "/grammar/learn?level=5", "/vocabulary/learn?level=5", "/practice/reading/class?level=5", "/practice/reading/library", "/practice/choukai/learning/class"];
 for (const p of pages) {
   await s.goto(`${B}${p}`);
   await s.click("[data-testid=virtual-class-enter]", { timeout: 15000 });

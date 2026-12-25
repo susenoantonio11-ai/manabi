@@ -1,15 +1,8 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
-import { Skeleton } from "@/components/ui/skeleton";
-import { ChoukaiHub } from "@/components/choukai/choukai-hub";
+import { ChoukaiMasterClass } from "@/components/choukai/choukai-master-class";
 
-export const metadata: Metadata = { title: "Choukai" };
+export const metadata: Metadata = { title: "Choukai Master Class" };
 
-/** Choukai Hub (docs/53): dua cabang Choukai Learning dan Choukai Practice. */
 export default function Page() {
-  return (
-    <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-      <ChoukaiHub />
-    </Suspense>
-  );
+  return <ChoukaiMasterClass />;
 }
