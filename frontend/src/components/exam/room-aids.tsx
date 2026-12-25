@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Aturan dari menu Atur ujianmu di dalam ruang ujian (docs/128): bantuan membaca yang dipilih, membuka jawaban per bagian, dan
+ * Aturan dari menu Atur ujianmu di dalam ruang ujian (docs/129): bantuan membaca yang dipilih, membuka jawaban per bagian, dan
  * tanda "dengan bantuan" di hasilnya. Sesi tanpa aturan tidak menampilkan apa pun dari sini.
  */
 import { BookOpenCheck, Languages } from "lucide-react";

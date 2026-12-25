@@ -1,4 +1,4 @@
-"""Peluang soal yang disusun otomatis dari beberapa paket (docs/128, user 2026-12-26). Tanpa database.
+"""Peluang soal yang disusun otomatis dari beberapa paket (docs/129, user 2026-12-26). Tanpa database.
 
 1. Jumlah per jenis soal mengikuti format ujian resmi (`allocate`): sisa terbesar, tidak melebihi soal yang ada.
 2. Undian acak berlapis tanpa pengembalian di dalam setiap jenis (`draw`), dua tahap:

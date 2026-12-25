@@ -3109,7 +3109,7 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgb(230 0 18
 [class*="text-[#ff8f99]"],
 [class*="text-[#ff9aa2]"],
 [class*="text-[#ffb3b9]"] { color: var(--manabi-ink); }
-.mcl-stroke .vk-red, .kj-stroke .vk-red, .kj-drill .vk-red { border: 1px solid var(--mcl-red); background: var(--mcl-red-soft); color: var(--manabi-ink) !important; }
+.mcl-stroke .vk-red, .mpr-write .vk-red, .kj-stroke .vk-red, .kj-drill .vk-red { border: 1px solid var(--mcl-red); background: var(--mcl-red-soft); color: var(--manabi-ink) !important; }
 /* Toast error (sonner richColors) juga bertinta hitam; latar dan garis merah muda tetap sebagai penanda. */
 html [data-rich-colors="true"][data-sonner-toast][data-type="error"],
 html [data-rich-colors="true"][data-sonner-toast][data-type="error"] [data-close-button] { color: var(--manabi-ink); }

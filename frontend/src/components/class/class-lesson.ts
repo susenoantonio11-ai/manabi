@@ -56,6 +56,9 @@ export type ClassroomChat = {
 };
 export const ClassroomChatContext = createContext<ClassroomChat | null>(null);
 
+/** Dipakai latihan per materi (docs/128): nama siswa di kertas latihan, dan tombol yang membuka alat Chat. */
+export const ClassPracticeContext = createContext<{ name: string; askSensei: (() => void) | null }>({ name: "", askSensei: null });
+
 const DIGITS = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九"];
 const kanjiNumber = (n: number) => `${n >= 20 ? DIGITS[Math.floor(n / 10)] : ""}${n >= 10 ? "十" : ""}${DIGITS[n % 10]}`;
 /** Tanggal di pinggir papan, mis. 十二月二十五日 金曜日. */

@@ -1,11 +1,11 @@
 "use client";
 
 /**
- * Kuis cara baca, Kuis arti, dan Flashcard di tab Latihan Vocabulary Master Class (docs/114). Katanya dari set yang sedang
- * dibuka, pengecohnya dihitung di perangkat (vocab-quiz.ts), dan hasilnya masuk ke jadwal ulang yang sama (SM-2).
+ * Kartu kosakata di luar pertemuan yang sedang dibuka (perlu diulang, satu set, favorit), dibuka dari Flashcard di tab Latihan
+ * (docs/114, docs/128). Nilainya masuk ke jadwal ulang yang sama (SM-2).
  */
 import { useEffect, useRef, useState } from "react";
-import { ChevronRight, RotateCcw, Volume2 } from "lucide-react";
+import { RotateCcw, Volume2 } from "lucide-react";
 import { fill } from "@/components/course/jlpt-text";
 import { AiBadge } from "@/components/kanji/kanji-bits";
 import { VoiceSources } from "@/components/sources/voice-sources";
@@ -14,113 +14,9 @@ import { useI18n } from "@/lib/i18n/auth-i18n";
 import { SenseiVoice, serverVoiceStatus } from "@/lib/sensei-voice";
 import { speakJa } from "@/lib/speech";
 import { studySchema, wordListSchema, type VocabWord } from "@/lib/vocab-schemas";
-import { gradeWord, isAiMeaning, isReviewTime, meaningOf, pad, recordAnswer } from "./vocab-class-data";
+import { gradeWord, isAiMeaning, isReviewTime, meaningOf } from "./vocab-class-data";
 import { VOCAB_MASTER_TEXT } from "./vocab-master-text";
-import { buildQuiz, type QuizMode } from "./vocab-quiz";
 import "@/components/grammar/grammar-drills.css";
-
-/** key komponen ini = mode dan set, jadi soalnya dibuat sekali dan tidak berubah saat nilai katanya diperbarui. */
-export function VocabQuiz({ mode, words, level, setNumber }: { mode: QuizMode; words: VocabWord[]; level: number; setNumber: number }) {
-  const { locale } = useI18n();
-  const T = VOCAB_MASTER_TEXT[locale];
-  const [quiz, setQuiz] = useState(() => buildQuiz(mode, words, locale));
-  const [picked, setPicked] = useState<number[]>([]);
-  const [at, setAt] = useState(0);
-  const [failed, setFailed] = useState(false);
-  const q = quiz[at];
-  const answer = picked[at];
-  const missed = quiz.filter((x, i) => picked[i] !== x.answer);
-  const restart = () => {
-    setQuiz(buildQuiz(mode, words, locale));
-    setPicked([]);
-    setAt(0);
-    setFailed(false);
-  };
-  if (!quiz.length)
-    return (
-      <p className="mcl-note" role="status">
-        {T.quizNone}
-      </p>
-    );
-  return (
-    <div className="gd" data-testid={`vocabulary-quiz-${mode}`}>
-      <p className="dk-muted">{fill(T.quizFrom, { l: level, s: pad(setNumber) })}</p>
-      {q ? (
-        <>
-          <p className="dk-muted">{fill(T.questionOf, { n: at + 1, total: quiz.length })}</p>
-          <p className="gd-ask">{mode === "reading" ? T.askReading : T.askMeaning}</p>
-          <p className="gd-big" lang="ja">
-            {q.word.term}
-          </p>
-          <div className="gd-options">
-            {q.options.map((o, i) => (
-              <button
-                key={o}
-                type="button"
-                disabled={answer !== undefined}
-                aria-pressed={answer === i}
-                className={answer === undefined ? undefined : i === q.answer ? "is-right" : i === answer ? "is-wrong" : undefined}
-                onClick={() => {
-                  setPicked([...picked, i]);
-                  recordAnswer(q.word, i === q.answer).catch(() => setFailed(true));
-                }}
-                data-right={i === q.answer || undefined}
-                data-testid="vocabulary-quiz-option"
-              >
-                <b>{i + 1}</b> <span lang={mode === "reading" ? "ja" : undefined}>{o}</span>
-              </button>
-            ))}
-          </div>
-          <p className="gd-why" aria-live="polite" data-testid="vocabulary-quiz-why">
-            {answer !== undefined && (
-              <>
-                <b>{answer === q.answer ? T.right : fill(T.wrong, { a: q.options[q.answer] })}</b>{" "}
-                <span lang="ja">
-                  {q.word.term}（{q.word.reading}）
-                </span>{" "}
-                {meaningOf(q.word, locale)} {isAiMeaning(q.word, locale) && <AiBadge />}
-              </>
-            )}
-          </p>
-          {answer !== undefined && (
-            <div className="mcl-actions">
-              <button type="button" className="dk-btn" onClick={() => setAt(at + 1)} data-testid="vocabulary-quiz-next">
-                {at + 1 < quiz.length ? T.nextQuestion : T.seeResult} <ChevronRight className="size-4" aria-hidden />
-              </button>
-            </div>
-          )}
-        </>
-      ) : (
-        <div className="gd-result" role="status" data-testid="vocabulary-quiz-result">
-          <b>{fill(T.result, { a: quiz.length - missed.length, n: quiz.length })}</b>
-          {missed.length > 0 && (
-            <>
-              <p>{T.resultMissed}</p>
-              <ul>
-                {missed.map((x) => (
-                  <li key={x.word.vocabulary_id}>
-                    <span lang="ja">
-                      {x.word.term}（{x.word.reading}）
-                    </span>{" "}
-                    {meaningOf(x.word, locale)}
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-          <button type="button" className="mcl-outline-btn" onClick={restart}>
-            <RotateCcw className="size-4" aria-hidden /> {T.newQuiz}
-          </button>
-        </div>
-      )}
-      {failed && (
-        <p className="mcl-note" role="alert">
-          {T.saveFailed}
-        </p>
-      )}
-    </div>
-  );
-}
 
 const SOURCES = ["review", "set", "incorrect", "random", "favorite"] as const;
 /** mine = semua kata yang disimpan siswa, dipakai Flashcard di kelas Reading (docs/115). */

@@ -1,4 +1,4 @@
-"""Menu "Atur ujianmu" (docs/128): kumpulan soal, susunan menurut format resmi, paket, dan memulai sesinya.
+"""Menu "Atur ujianmu" (docs/129): kumpulan soal, susunan menurut format resmi, paket, dan memulai sesinya.
 
 Halaman hanya menampilkan hasil dari sini. Rencana dan sesi memakai hitungan dan seed yang sama, jadi susunan yang terlihat di
 halaman sama dengan yang dikerjakan. Peluangnya di question_sampler.py, pengenal jenis soalnya di question_kind.py.
@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from types import SimpleNamespace
 
-from sqlalchemy import func, select
+from sqlalchemy import func, not_, select
 from sqlalchemy.orm import Session
 
 from app.models import (
@@ -19,7 +19,7 @@ from app.models import (
 from app.models.enums import Category, ExamKind, ExamStatus, PracticeMode
 from app.models.question_bank import QuestionBankRecord
 from app.schemas.exam_setup import PackageOut, PackagesOut, SavedPart, SavedSet, SetupIn, SetupKind, SetupPackage, SetupPlan, SetupRow, SetupStarted
-from app.services import audit
+from app.services import audit, exam_program
 from app.services import learning_material_service as lms
 from app.services import mock_blueprint as bp
 from app.services import mock_exam_service as mock
@@ -147,10 +147,6 @@ def _folders(db: Session, ids: list[uuid.UUID]) -> dict[uuid.UUID, str | None]:
     return out
 
 
-def _is_jft(title: str, folder: str | None) -> bool:
-    return bool(re.search(r"(?<![A-Za-z])JFT(?![A-Za-z])", f"{title} {folder or ''}", re.I))
-
-
 def _slots(b: SetupIn) -> list[Slot]:
     """Format resmi untuk pilihan ini. Baris simulasi JLPT = kertasnya, JFT = empat bagian, satu kelas = 問題 di kelas itu."""
     if b.is_jft:
@@ -186,15 +182,14 @@ def load(db: Session, user: User, b: SetupIn) -> Pool:
             .outerjoin(ReadingPassage, ReadingPassage.id == Question.passage_id).where(_gradable(user, b.unverified)))
     if cats:
         stmt = stmt.where(Question.category.in_(cats))
-    if not b.is_jft:
-        stmt = stmt.where(question_level() == b.level)
+    # Pemisah soal JFT dan JLPT sama dengan latihan di Smart Classroom
+    jft = exam_program.is_jft(db)
+    stmt = stmt.where(jft) if b.is_jft else stmt.where(not_(jft), question_level() == b.level)
     rows = db.execute(stmt.order_by(Question.code)).all()
     # question_sources hanya membaca tiga kolom ini
     sources = question_sources(db, [SimpleNamespace(id=r.id, source_document_id=r.source_document_id, audio_asset_id=r.audio_asset_id) for r in rows])
     found = {pid: title for pid, title in sources.values()}
     folders = _folders(db, list(found)) if found else {}
-    jft = {pid for pid, title in found.items() if _is_jft(title, folders.get(pid))}
-    rows = [r for r in rows if (r.id in sources and sources[r.id][0] in jft) == b.is_jft]
     kinds = _kinds(db, rows, b.level, b.is_jft)
 
     now = datetime.now(UTC)

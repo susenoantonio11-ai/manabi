@@ -110,7 +110,7 @@ export const PROGRAMS: DestProgram[] = [
       { id: "kanji", label: "Kanji", href: "/kanji", subject: "kanji", classes: levelClasses("/kanji/learn", "kanji", (lv) => `?tab=practice&drill=exam&level=${lv}`) },
       { id: "vocabulary", label: "Vocabulary", href: "/vocabulary", subject: "vocabulary", classes: levelClasses("/vocabulary/learn", "vocabulary", (lv) => `?level=${lv}`) },
       { id: "grammar", label: "Grammar", href: "/grammar", subject: "grammar", classes: levelClasses("/grammar/learn", "grammar", (lv) => `?level=${lv}`) },
-      { id: "choukai", label: "Choukai", href: "/practice/choukai", subject: "listening", classes: levelClasses("/practice/choukai/learning/class", "listening", (lv) => `?tab=practice&drill=exam&exam=${lv}`) },
+      { id: "choukai", label: "Choukai", href: "/practice/choukai", subject: "listening", classes: levelClasses("/practice/choukai/learning/class", "listening", (lv) => `?tab=practice&drill=exam&level=${lv}`) },
       {
         id: "dokkai",
         label: "Reading",

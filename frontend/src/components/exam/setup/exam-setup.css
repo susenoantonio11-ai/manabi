@@ -1,4 +1,4 @@
-/* Menu Atur ujianmu (/exam/setup), docs/128. Dasarnya .jh dari course-hub.css, lebar halaman hanya dari .manabi-main (docs/63).
+/* Menu Atur ujianmu (/exam/setup), docs/129. Dasarnya .jh dari course-hub.css, lebar halaman hanya dari .manabi-main (docs/63).
    Kuning = Persiapan, biru = ujian dan kuis. */
 .at :focus-visible { outline: 3px solid #2563b8; outline-offset: 3px; }
 .at { font-size: 17px; font-weight: 500; line-height: 1.5; color: #111; padding-bottom: 72px; }

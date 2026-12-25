@@ -39,7 +39,7 @@ export function JlptSimulation() {
   const { s, inProgress, sectionIdx } = sim;
   const [confirm, setConfirm] = useState<null | "section" | "finish">(null);
   const [reading, setReading] = useReading();
-  /** Soal di kertas yang sudah ditutup, bila jawabannya dibuka per kertas atau per soal (docs/128). */
+  /** Soal di kertas yang sudah ditutup, bila jawabannya dibuka per kertas atau per soal (docs/129). */
   const [look, setLook] = useState<string | null>(null);
 
   // Keluar dari layar penuh begitu selesai atau halaman ditinggalkan

@@ -354,7 +354,7 @@
   .rx-tools > .rx-btn { font-size: 13px; }
 }
 
-/* Bantuan membaca dan tanda "dengan bantuan" dari menu Atur ujianmu (docs/128) */
+/* Bantuan membaca dan tanda "dengan bantuan" dari menu Atur ujianmu (docs/129) */
 .rx-aids { display: grid; gap: 12px; margin-top: 18px; }
 .rx-aids > [role="group"] { display: flex; flex-wrap: wrap; gap: 8px; }
 .rx-aids .rx-btn { min-height: 44px; }

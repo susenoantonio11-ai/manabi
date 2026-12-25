@@ -19,7 +19,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Bookmark, BookmarkCheck, Check, ChevronLeft, ChevronRight, CircleCheck, Clock3, FileText, LayoutList, Lock, PlayCircle, RotateCcw, Target } from "lucide-react";
 import type { ClassDashboardData } from "@/components/class/class-dashboard";
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
-import type { VirtualLesson } from "@/components/class/class-lesson";
+import type { VirtualBoard, VirtualLesson } from "@/components/class/class-lesson";
 import { SenseiChat } from "@/components/class/sensei-chat";
 import { SlideReader } from "@/components/class/slide-reader";
 import { StrokeOrder } from "@/components/cards/stroke-order";
@@ -29,7 +29,9 @@ import { introLessonKey } from "@/lib/explainers";
 import { useI18n, type AuthLocale, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { learningCatalogSchema, type LearningCatalog } from "@/lib/question-bank-schemas";
 import { meaningOf } from "@/components/intro/intro-exercises";
-import { IntroDrills } from "@/components/intro/intro-drills";
+import { RowScore } from "@/components/class/material-practice/practice-sheet";
+import { useMaterialScores } from "@/components/class/material-practice/practice-store";
+import { IntroDrills, introMaterial } from "@/components/intro/intro-drills";
 import { IntroLiveBoard } from "@/components/intro/intro-live-board";
 import { useIntroProgress, type Progress, type ProgressList } from "@/components/intro/intro-progress";
 import type { Script } from "@/components/intro/intro-data";
@@ -49,6 +51,7 @@ export function IntroduceJapanese() {
   const { module, lesson } = findLesson(params.get("lesson"));
   const { p, now, ready, toggle, saveQuiz, grade, answer } = useIntroProgress(user?.id);
   const T = INTRO_TEXT[locale];
+  const scoreOf = useMaterialScores("intro");
   const script: Script = module.key === "katakana" ? "katakana" : "hiragana";
   const scriptName = script === "katakana" ? "Katakana" : "Hiragana";
   /** Modul roadmap yang dibuka/ditutup (default: hanya modul yang sedang dipelajari). */
@@ -179,6 +182,7 @@ export function IntroduceJapanese() {
                     <b>{t(k("intro.meeting"), { n: l.number })}</b>
                     <small>{t(k("intro.lessonTitle"), { range: l.range })}</small>
                   </span>
+                  <RowScore score={scoreOf(introMaterial(l.id))} />
                 </button>
               ))}
           </div>
@@ -187,9 +191,19 @@ export function IntroduceJapanese() {
     </div>
   );
 
+  const board: VirtualBoard = {
+    heading: lesson.range,
+    meaning: lessonTitle,
+    // Baris huruf dulu, lalu contoh katanya
+    examples: [
+      ...lesson.rows.map((r) => ({ ja: r.map((x) => x.kana).join("　"), tr: r.map((x) => x.romaji).join(" · ") })),
+      ...lesson.examples.map((w) => ({ ja: w.word, tr: `${w.romaji}: ${meaningOf(w, locale)}` })),
+    ],
+  };
   const practice = (
     <IntroDrills
       lesson={lesson}
+      board={board}
       drill={params.get("drill")}
       cards={params.get("cards")}
       onChange={setParam}
@@ -262,15 +276,7 @@ export function IntroduceJapanese() {
   const virtualLesson: VirtualLesson = {
     title: `${scriptName} ${lesson.range}`,
     words: Object.fromEntries(lesson.examples.slice(0, 12).map((w) => [w.word, w.en])),
-    board: {
-      heading: lesson.range,
-      meaning: lessonTitle,
-      // Baris huruf dulu, lalu contoh katanya
-      examples: [
-        ...lesson.rows.map((r) => ({ ja: r.map((x) => x.kana).join("　"), tr: r.map((x) => x.romaji).join(" · ") })),
-        ...lesson.examples.map((w) => ({ ja: w.word, tr: `${w.romaji}: ${meaningOf(w, locale)}` })),
-      ],
-    },
+    board,
     objectives: [t(k("intro.cando1"), { range: lesson.range }), t(k("intro.cando2")), t(k("intro.cando3"))],
     live: {
       label: T.boardTitle,

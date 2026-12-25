@@ -1,5 +1,5 @@
 /**
- * Menu Atur ujianmu (docs/128): satu menu untuk Persiapan, simulasi JLPT, simulasi JFT, ujian kelas, dan kuis. Susunan soal, jumlah
+ * Menu Atur ujianmu (docs/129): satu menu untuk Persiapan, simulasi JLPT, simulasi JFT, ujian kelas, dan kuis. Susunan soal, jumlah
  * per jenis, dan waktunya selalu dihitung server. Di sini hanya bentuk pilihan dan jawabannya.
  */
 import { z } from "zod";

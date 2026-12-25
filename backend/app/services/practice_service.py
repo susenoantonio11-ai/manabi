@@ -41,7 +41,7 @@ MIN_MOCK = 10
 
 
 def reveal_of(s: ExamSession) -> str:
-    """Kapan jawaban dibuka (menu Atur ujianmu, docs/128): each = setiap soal, part = setiap bagian, end = setelah selesai.
+    """Kapan jawaban dibuka (menu Atur ujianmu, docs/129): each = setiap soal, part = setiap bagian, end = setelah selesai.
     Sesi tanpa aturan memakai kebiasaan modenya."""
     rules = (s.config or {}).get("rules")
     return rules["reveal"] if rules else "each" if s.mode in INSTANT else "end"

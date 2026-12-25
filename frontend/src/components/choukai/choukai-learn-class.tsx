@@ -5,8 +5,7 @@
  * - ?talk=store|clinic|… = percakapan buatan MANABI (choukai-master-data.ts) dengan papan Percakapan Interaktif di Smartboard.
  *   Dibuka juga bila belum ada paket yang dipublikasikan. Catatannya di perangkat siswa (choukai-log.ts).
  * - ?material=ID&q=QID = paket listening dari Content Studio, isinya dijelaskan di bawah.
- * Tab Latihan (?drill=) sama untuk keduanya. Soal ujian memakai ?exam= (level), ?em= (materi), ?eq= (nomor), supaya paket yang
- * sedang dibuka tidak ikut berpindah.
+ * Tab Latihan (?drill=) sama untuk keduanya: hanya tentang percakapan atau paket yang sedang dibuka (docs/128).
  *
  * Kelas ini sama seperti kelas Dokkai dan Grammar:
  * Back, breadcrumb, progres, Roadmap Kelas per SUMBER (satu paket listening = satu entri, isinya Mondai -> soal),
@@ -42,10 +41,12 @@ import {
   Timer,
   Volume2,
 } from "lucide-react";
-import type { VirtualLesson } from "@/components/class/class-lesson";
+import type { VirtualBoard, VirtualLesson } from "@/components/class/class-lesson";
 import { useClassHistory, useClassView, type ClassDashboardData } from "@/components/class/class-dashboard";
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
-import { MaterialExamDrill, type ExamItem } from "@/components/class/material-exam-drill";
+import { RowScore } from "@/components/class/material-practice/practice-sheet";
+import { useMaterialScores } from "@/components/class/material-practice/practice-store";
+import type { RunItem } from "@/components/class/material-practice/practice-run";
 import { RoadmapSource } from "@/components/class/roadmap-source";
 import { SenseiChat } from "@/components/class/sensei-chat";
 import { SlideReader } from "@/components/class/slide-reader";
@@ -77,7 +78,7 @@ import { ClipPlayerBar } from "./clip-player-bar";
 import { categoryOf, isPractical } from "@/lib/choukai-categories";
 import { COURSE_LABEL_JLPT, PROGRAM_CRUMB } from "@/lib/course-labels";
 import { choukaiLearnClass, readChoukaiView, saveChoukaiView, DEFAULT_VIEW, minutesOf, useChoukaiCatalog, type ChoukaiView } from "./choukai-eco-data";
-import { ChoukaiDrills, pickDrill } from "./choukai-drills";
+import { ChoukaiDrills, packageMaterial, talkMaterial } from "./choukai-drills";
 import { PlayError, PlayTalk, SlowButton, TalkLines } from "./choukai-exercises";
 import { ChoukaiLiveBoard } from "./choukai-live-board";
 import { nextTalk, PASSES, useListenLog } from "./choukai-log";
@@ -99,9 +100,8 @@ export function ChoukaiLearnClass() {
   const pathname = usePathname();
   const params = useSearchParams();
   const T = CHOUKAI_MASTER_TEXT[locale];
-  const wantsRoom = params.get("room");
-  const tab = params.get("tab") ?? (wantsRoom === "practice" ? "practice" : "class");
-  const [examItem, setExamItem] = useState<ExamItem | null>(null);
+  const [examItem, setExamItem] = useState<RunItem | null>(null);
+  const scoreOf = useMaterialScores("listening");
 
   const setParam = useCallback(
     (patch: Record<string, string | null>) => {
@@ -124,7 +124,7 @@ export function ChoukaiLearnClass() {
   // Percakapan tanpa ?talk= dikunci, supaya tidak berganti sendiri saat catatannya selesai.
   const [pinned, setPinned] = useState<TalkId | null>(null);
   if (!pinned && log) setPinned(nextTalk(log) ?? "store");
-  const talk = TALKS[isTalk(talkParam) ? talkParam : (pinned ?? "store")];
+  const talk = TALKS[isTalk(talkParam) ? talkParam : (TALK_IDS.find((id) => `${TALKS[id].level}` === params.get("level")) ?? pinned ?? "store")];
   const passes = log?.[talk.id]?.passes ?? [];
   const pickTalk = (id: TalkId) => setParam({ talk: id, material: null, q: null, drill: null });
   const heard = TALK_IDS.filter((id) => (log?.[id]?.passes.length ?? 0) >= PASSES).length;
@@ -331,6 +331,7 @@ export function ChoukaiLearnClass() {
                 </b>
                 <small>{fill(T.passesOf, { a: Math.min(n, PASSES), n: PASSES })}</small>
               </span>
+              <RowScore score={scoreOf(talkMaterial(id))} />
             </button>
           );
         })}
@@ -360,6 +361,7 @@ export function ChoukaiLearnClass() {
                   <b>{t("choukaiEco.openThis")}</b>
                   <small>{minutesOf(m.total_duration) ? t("lst.minutes", { n: minutesOf(m.total_duration)! }) : ""}</small>
                 </span>
+                <RowScore score={scoreOf(packageMaterial(m.id))} />
               </Link>
             ) : (
               (data?.sections ?? []).map((s) => {
@@ -462,8 +464,6 @@ export function ChoukaiLearnClass() {
   );
 
   const talkContext = `${CHOUKAI_MASTER_CLASS} N${talk.level}, percakapan「${talk.ja}」buatan MANABI: ${talk.lines.join(" ")}`;
-  const drill = pickDrill(params.get("drill"), !talkMode);
-  const inExam = drill === "exam" && (tab === "practice" || !!wantsRoom);
   const chatContext = talkMode
     ? talkContext
     : q
@@ -500,7 +500,7 @@ export function ChoukaiLearnClass() {
       content: (
         <SenseiChat
           key={talkMode ? talk.id : (q?.id ?? "none")}
-          questionId={inExam ? examItem?.id : undefined}
+          questionId={examItem?.id}
           context={chatContext}
           suggestions={[t("choukaiEco.ask1"), t("choukaiEco.ask2"), t("choukaiEco.ask3"), t("choukaiEco.ask4")]}
         />
@@ -832,25 +832,24 @@ export function ChoukaiLearnClass() {
   );
 
   const level = talkMode ? talk.level : (meta?.jlpt_level ?? 4);
+  const board: VirtualBoard | null = talkMode ? { heading: talk.ja, reading: null, meaning: T.talk[talk.id].place, examples: talk.lines.map((ja, i) => ({ ja, tr: T.talk[talk.id].lines[i] ?? "" })) } : null;
+  const addHref = addMaterialHref({ program: "jlpt", course: "choukai", cls: `n${talkMode ? talk.level : (meta?.jlpt_level ?? 5)}` });
   const practiceTab = (
-    <ChoukaiDrills
-      drill={drill}
-      onDrill={(x) => setParam({ drill: x, exam: null, em: null, eq: null })}
-      pack={talkMode ? null : packageSummary}
-      level={level}
-      exam={
-        <MaterialExamDrill
-          category="listening"
-          levelParam={params.get("exam")}
-          defaultLevel={level}
-          materialId={params.get("em")}
-          position={Number(params.get("eq")) || null}
-          onParams={(p) => setParam(Object.fromEntries(Object.entries(p).map(([a, b]) => [{ level: "exam", material: "em", q: "eq" }[a] ?? a, b])))}
+    <div data-testid="choukai-practice">
+      {!talkMode && !materialId ? null : (
+        <ChoukaiDrills
+          talk={talkMode ? talk : null}
+          pack={talkMode ? null : { id: materialId!, title: meta?.title ?? data?.title ?? "", questions: questions.map((x) => x.id), summary: packageSummary }}
+          level={level}
+          board={board}
+          mode={params.get("drill")}
+          source={params.get("source")}
+          onParams={setParam}
           onItem={setExamItem}
-          manage={user?.role === "admin"}
+          addHref={user?.role === "admin" ? addHref : null}
         />
-      }
-    />
+      )}
+    </div>
   );
   const tabs = talkMode
     ? [
@@ -924,7 +923,7 @@ export function ChoukaiLearnClass() {
   const virtualLesson: VirtualLesson | null = talkMode
     ? log && {
         title: `N${talk.level} · ${T.talk[talk.id].place}`,
-        board: { heading: talk.ja, reading: null, meaning: T.talk[talk.id].place, examples: talk.lines.map((ja, i) => ({ ja, tr: T.talk[talk.id].lines[i] ?? "" })) },
+        board,
         objectives: T.goals.map((x) => fill(x, { p: T.talk[talk.id].place })),
         context: talkContext,
         explainPrompt: fill(T.explainPrompt, { l: talk.level }),
@@ -941,7 +940,7 @@ export function ChoukaiLearnClass() {
       virtualLesson={virtualLesson}
       // Pembahasan soal ujian hanya ikut dicari setelah soalnya dijawab (docs/60)
       explain={
-        inExam && examItem?.answered
+        examItem?.answered
           ? { keys: [`question:${examItem.id}`, ...(talkMode ? [choukaiTalkKey(talk.id)] : [])] }
           : talkMode
             ? { keys: [choukaiTalkKey(talk.id)] }
@@ -991,7 +990,7 @@ export function ChoukaiLearnClass() {
       onTab={(id) => setParam({ tab: id, room: null })}
       tools={tools}
       canAddMaterial={user?.role === "admin"}
-      addMaterialHref={addMaterialHref({ program: "jlpt", course: "choukai", cls: `n${talkMode ? talk.level : (meta?.jlpt_level ?? 5)}` })}
+      addMaterialHref={addHref}
       collectModule="practice"
     />
   );

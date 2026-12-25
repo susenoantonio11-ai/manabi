@@ -6,43 +6,42 @@
  *
  * Roadmap = level, bacaan MANABI (satu bacaan satu pertemuan), lalu materi soal nyata per sumber dari Learning Materials.
  * Latihan = Soal JLPT dan JFT, Baca cepat, Kuis isi bacaan, dan Flashcard kata tersimpan.
- * Tautan lama tetap jalan: ?level=jft, ?material=, dan ?q= langsung membuka Soal JLPT dan JFT.
+ * Tautan lama ?level=jft dan ?material= diteruskan ke Ruang Belajar dan ke halaman bahannya.
  */
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { BookOpenText, ChevronLeft, ChevronRight, CircleCheck, CircleDot, FileText, KeyRound, Languages, LayoutList, PlayCircle, Settings2, Volume2 } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
-import type { VirtualLesson } from "@/components/class/class-lesson";
+import type { VirtualBoard, VirtualLesson } from "@/components/class/class-lesson";
 import { useClassHistory, type ClassDashboardData } from "@/components/class/class-dashboard";
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
-import { MaterialExamDrill, type ExamItem } from "@/components/class/material-exam-drill";
+import { RowScore } from "@/components/class/material-practice/practice-sheet";
+import { useMaterialScores } from "@/components/class/material-practice/practice-store";
+import type { RunItem } from "@/components/class/material-practice/practice-run";
 import { RoadmapSource } from "@/components/class/roadmap-source";
 import { SenseiChat } from "@/components/class/sensei-chat";
 import { SlideReader } from "@/components/class/slide-reader";
 import { fill } from "@/components/course/jlpt-text";
 import { useBoardDone } from "@/components/kanji/kanji-live-board";
 import { SenseiLessonStrip } from "@/components/lesson/sensei-lesson-strip";
-import { VocabCards } from "@/components/vocab/vocab-drills";
 import { PROGRAM_CRUMB } from "@/lib/course-labels";
 import { MANABI_SENSEI, READING_MASTER_CLASS } from "@/lib/brand-assets";
 import { readingLessonKey } from "@/lib/explainers";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
+import { studyRoomHref } from "@/lib/exam-room";
+import { materialHref } from "@/lib/practice-links";
 import { addMaterialHref } from "@/lib/material-destinations";
 import { speakJa } from "@/lib/speech";
 import { DOKKAI_LEVELS, saveLevel, useReadingMaterials, type DokkaiLevel } from "./dokkai-data";
 import { ReadingCenter } from "./reading-center";
 import { isCleared, pad, readLevel, stepsDone, type StepId } from "./reading-class-data";
-import { ReadingQuiz, SpeedDrill } from "./reading-drills";
+import { readingMaterial, ReadingPractice } from "./reading-practice";
 import { lessonById, LESSONS, lessonsOf, plain, say, textOf, translate, type ReadingLesson } from "./reading-lessons";
 import { LessonSource, ReadingLiveBoard } from "./reading-live-board";
 import { READING_MASTER_TEXT } from "./reading-master-text";
 
 const k = (key: string) => key as I18nKey;
-const DRILLS = ["exam", "speed", "quiz", "flashcard"] as const;
-const DRILL_NAME = { exam: "exam", speed: "speed", quiz: "quiz", flashcard: "card" } as const;
-const CARDS = ["mine", "review", "favorite"] as const;
-const NO_EXAM = { exam: null, material: null, q: null, source: null };
 
 export function ReadingLearnClass() {
   const { t, locale } = useI18n();
@@ -51,8 +50,6 @@ export function ReadingLearnClass() {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const wantsRoom = params.get("room");
-  const tab = params.get("tab") ?? (wantsRoom === "practice" ? "practice" : "class");
 
   const setParam = useCallback(
     (patch: Record<string, string | null>) => {
@@ -66,12 +63,13 @@ export function ReadingLearnClass() {
     [params, pathname, router],
   );
 
-  // Tautan Dokkai Practice lama: levelnya pindah ke ?exam=, supaya level bacaan yang sedang dipelajari tidak ikut berubah.
+  // Tautan lama ke soal ujian: JFT ada di Ruang Belajar, dan satu bahan Question Bank punya halamannya sendiri (docs/128)
   const urlLevel = params.get("level");
-  const oldLink = urlLevel === "jft" || ((params.has("material") || params.has("q")) && tab !== "practice");
+  const oldMaterial = params.get("material");
+  const moved = oldMaterial ? materialHref(oldMaterial) : urlLevel === "jft" || params.get("exam") === "jft" ? studyRoomHref({ exam: "jft", category: "reading" }) : null;
   useEffect(() => {
-    if (oldLink) setParam({ tab: "practice", drill: "exam", exam: params.get("exam") ?? urlLevel, ...(urlLevel === "jft" ? { level: null } : {}) });
-  }, [oldLink, urlLevel, params, setParam]);
+    if (moved) router.replace(moved);
+  }, [moved, router]);
 
   const [saved, setSaved] = useState<number | null>(null);
   useEffect(() => {
@@ -97,7 +95,7 @@ export function ReadingLearnClass() {
   const pickLevel = (l: number) => {
     saveLevel(l as DokkaiLevel);
     setSaved(l);
-    setParam({ level: String(l), lesson: null, ...NO_EXAM });
+    setParam({ level: String(l), lesson: null });
   };
   /** Bacaan yang langkahnya baru selesai ditulis di alamat, supaya yang tampil tidak berpindah sendiri setelah kelima langkahnya selesai. */
   const markStep = (step: StepId) => {
@@ -106,11 +104,8 @@ export function ReadingLearnClass() {
   };
 
   const [showTr, setShowTr] = useState(true);
-  const [examItem, setExamItem] = useState<ExamItem | null>(null);
-  const drill = DRILLS.find((x) => x === params.get("drill")) ?? "quiz";
-  const inExam = drill === "exam" && tab === "practice";
-  const examLevel = params.get("exam") ?? String(level);
-  const openExam = (exam: string, material: string | null) => setParam({ tab: "practice", drill: "exam", exam, material, q: null, room: null });
+  const [examItem, setExamItem] = useState<RunItem | null>(null);
+  const scoreOf = useMaterialScores("reading");
 
   const catalog = useReadingMaterials(level as DokkaiLevel);
   const materials = catalog?.items ?? [];
@@ -135,22 +130,22 @@ export function ReadingLearnClass() {
               {`N${l}`}
             </button>
           ))}
-          <button type="button" aria-pressed={inExam && examLevel === "jft"} className={`dk-level is-sm${inExam && examLevel === "jft" ? " is-on" : ""}`} onClick={() => openExam("jft", null)} data-testid="reading-level-jft">
+          <Link href={studyRoomHref({ exam: "jft", category: "reading" })} className="dk-level is-sm" data-testid="reading-level-jft">
             JFT
-          </button>
+          </Link>
         </div>
       </div>
       <RoadmapSource
         title={T.lessonsSource}
         meta={fill(T.doneOf, { a: cleared, n: list.length })}
         done={cleared === list.length}
-        current={!inExam}
+        current
         open={open.manabi ?? true}
         onToggle={() => setOpen({ ...open, manabi: !(open.manabi ?? true) })}
         testId="reading-source-manabi"
       >
         {list.map((l) => {
-          const active = l === lesson && !inExam;
+          const active = l === lesson;
           return (
             <button
               key={l.id}
@@ -159,7 +154,7 @@ export function ReadingLearnClass() {
               aria-current={active ? "step" : undefined}
               onClick={() => {
                 saveLevel(l.level as DokkaiLevel);
-                setParam({ lesson: l.id, level: String(l.level), room: null, ...(inExam ? { tab: "board" } : {}), ...NO_EXAM });
+                setParam({ lesson: l.id, level: String(l.level), room: null });
               }}
               data-testid="reading-row"
             >
@@ -176,29 +171,28 @@ export function ReadingLearnClass() {
                 <b>{`${pad(l.number)}. ${say(l.name, locale)}`}</b>
                 <small lang="ja">{l.title}</small>
               </span>
+              <RowScore score={scoreOf(readingMaterial(l.id))} />
             </button>
           );
         })}
       </RoadmapSource>
       {materials.map((m, i) => {
-        const current = inExam && params.get("material") === m.id;
-        const isOpen = open[m.id] ?? current;
+        const isOpen = open[m.id] ?? false;
         return (
           <RoadmapSource
             key={m.id}
             title={m.title}
             meta={fill(T.materialMeta, { n: m.readingCount })}
-            current={current}
             open={isOpen}
             onToggle={() => setOpen({ ...open, [m.id]: !isOpen })}
             testId={`reading-source-${i + 1}`}
           >
-            <button type="button" className={`mcl-lesson-row${current ? " is-active" : ""}`} onClick={() => openExam(String(level), m.id)} data-testid="reading-source-open">
+            <Link href={materialHref(m.id)} className="mcl-lesson-row" data-testid="reading-source-open">
               <PlayCircle className="size-4" aria-hidden />
               <span>
                 <b>{T.materialOpen}</b>
               </span>
-            </button>
+            </Link>
           </RoadmapSource>
         );
       })}
@@ -334,7 +328,7 @@ export function ReadingLearnClass() {
         <ul className="mcl-materials">
           {materials.map((m) => (
             <li key={m.id}>
-              <Link href={`/practice/reading/class?tab=practice&drill=exam&level=${level}&exam=${level}&material=${m.id}`}>
+              <Link href={materialHref(m.id)}>
                 <FileText className="size-4" aria-hidden />
                 <span>{m.title}</span>
                 <small>{fill(T.materialMeta, { n: m.readingCount })}</small>
@@ -353,42 +347,17 @@ export function ReadingLearnClass() {
     </div>
   );
 
+  const board: VirtualBoard = {
+    heading: lesson.title,
+    reading: null,
+    meaning: name,
+    examples: lesson.lines.map(([line, ...meaning]) => ({ ja: plain(line), tr: translate(meaning, locale) })),
+  };
+  const addHref = addMaterialHref({ program: "jlpt", course: "dokkai", cls: `n${level}` });
   const practiceTab = (
-    <div className="kj-drill" data-testid="reading-practice">
-      <div className="gd-modes" role="group" aria-label={T.drillModes}>
-        {DRILLS.map((x) => (
-          <button key={x} type="button" aria-pressed={drill === x} onClick={() => setParam({ drill: x, ...NO_EXAM })} data-testid={`reading-drill-${x}`}>
-            <b>{T.act[DRILL_NAME[x]]}</b>
-            <span>{T.drills[x]}</span>
-          </button>
-        ))}
-      </div>
-      {drill === "exam" ? (
-        <MaterialExamDrill
-          category="reading"
-          levelParam={examLevel}
-          defaultLevel={level}
-          materialId={params.get("material")}
-          position={Number(params.get("q")) || null}
-          onParams={({ level: l, ...rest }) => setParam({ ...rest, ...(l ? { exam: l } : {}) })}
-          onItem={setExamItem}
-          manage={user?.role === "admin"}
-        />
-      ) : drill === "flashcard" ? (
-        <VocabCards setId={null} level={level} source={params.get("source")} sources={CARDS} />
-      ) : (
-        <>
-          {drill === "speed" ? <SpeedDrill key={lesson.id} lesson={lesson} /> : <ReadingQuiz key={lesson.id} lesson={lesson} />}
-          <div className="mcl-actions" data-testid="reading-drill-lessons">
-            {list.map((l) => (
-              <button key={l.id} type="button" className={`mcl-outline-btn${l === lesson ? " is-on" : ""}`} aria-pressed={l === lesson} onClick={() => go(l)}>
-                {say(l.name, locale)}
-              </button>
-            ))}
-          </div>
-          <LessonSource lesson={lesson} />
-        </>
-      )}
+    <div data-testid="reading-practice">
+      <ReadingPractice lesson={lesson} board={board} mode={params.get("drill")} source={params.get("source")} onParams={setParam} onItem={setExamItem} addHref={user?.role === "admin" ? addHref : null} />
+      <LessonSource lesson={lesson} />
     </div>
   );
 
@@ -419,7 +388,7 @@ export function ReadingLearnClass() {
         // eslint-disable-next-line @next/next/no-img-element -- aset resmi MANABI Sensei dari /public
         <img src={MANABI_SENSEI.icon} alt="" className="mcl-sensei" width={34} height={34} />
       ),
-      content: <SenseiChat key={lesson.id} questionId={inExam ? examItem?.id : undefined} context={context} suggestions={T.askSensei} />,
+      content: <SenseiChat key={lesson.id} questionId={examItem?.id} context={context} suggestions={T.askSensei} />,
     },
     {
       id: "assignments",
@@ -464,12 +433,7 @@ export function ReadingLearnClass() {
 
   const virtualLesson: VirtualLesson = {
     title: `N${level} · ${lessonName}: ${name}`,
-    board: {
-      heading: lesson.title,
-      reading: null,
-      meaning: name,
-      examples: lesson.lines.map(([line, ...meaning]) => ({ ja: plain(line), tr: translate(meaning, locale) })),
-    },
+    board,
     objectives: T.goals,
     context,
     explainPrompt: T.explainPrompt,
@@ -485,7 +449,7 @@ export function ReadingLearnClass() {
       virtualLesson={virtualLesson}
       // Pembahasan soal hanya ikut dicari setelah soalnya dijawab (docs/60), kalau belum ada tetap pembahasan bacaannya.
       explain={{
-        keys: [...(inExam && examItem?.answered ? [`question:${examItem.id}`, ...(examItem.passage ? [`passage:${examItem.passage}`] : [])] : []), readingLessonKey(lesson.id)],
+        keys: [...(examItem?.answered ? [`question:${examItem.id}`, ...(examItem.passage ? [`passage:${examItem.passage}`] : [])] : []), readingLessonKey(lesson.id)],
       }}
       backFallback="/practice/reading"
       crumbs={[PROGRAM_CRUMB, { label: READING_MASTER_CLASS, href: "/practice/reading" }, { label: `N${level} · ${lessonName}` }]}
@@ -501,10 +465,10 @@ export function ReadingLearnClass() {
       }
       roadmap={roadmap}
       tabs={tabs}
-      onTab={(id) => setParam({ tab: id, room: null, ...(id === "practice" ? {} : NO_EXAM) })}
+      onTab={(id) => setParam({ tab: id, room: null })}
       tools={tools}
       canAddMaterial={user?.role === "admin"}
-      addMaterialHref={addMaterialHref({ program: "jlpt", course: "dokkai", cls: `n${level}` })}
+      addMaterialHref={addHref}
       collectModule="reading"
     />
   );

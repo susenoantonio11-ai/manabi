@@ -94,7 +94,7 @@ export function useCategorySessions(category: CatalogCategory) {
   return state;
 }
 
-/** Materi kategori JFT: materi 読解 nyata yang judul atau foldernya memuat "JFT" (tidak ada label JFT terpisah di backend). */
+/** Materi kategori JFT: materi 読解 nyata yang judul atau foldernya memuat "JFT" (aturan yang sama di backend: exam_program.py). */
 export function isJftMaterial(m: { title: string; folder_path?: string | null }) {
-  return /\bjft\b/i.test(`${m.title} ${m.folder_path ?? ""}`);
+  return /(?<![a-z])jft(?![a-z])/i.test(`${m.title} ${m.folder_path ?? ""}`);
 }

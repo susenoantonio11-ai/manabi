@@ -47,7 +47,7 @@ const SAMPLES: Sample[] = [
   { cat: "listening", prompt: LISTEN, stem: "頼まれたことは何ですか。", audio: "/choukai/g3.mp3", script: TALKS.office.lines.join("\n"), options: TALKS.office.options, key: TALKS.office.answer, why: { id: "Tanggal rapat tetap. Yang diminta adalah mengirim bahan sebelum hari rapat.", en: "The meeting date stays. The request is to send the material by the day before.", ja: "会議の日は変わりません。前日までに資料を送るように頼まれました。" } },
 ];
 
-type State = { id: string; type: ExamType; level: number; title: string; cats: Category[]; minutes: number; started: number; submitted: number | null; answers: Record<string, string>; marked: string[]; section: number; sectionStart: number; used: number[]; /** Milidetik menjawab per soal. */ spent?: Record<string, number>; /** Catatan Ruang Belajar (docs/127), sama dengan config.study di server. */ study?: Study; /** Aturan dari menu Atur ujianmu (docs/128). */ rules?: SampleRules; opened?: string[] };
+type State = { id: string; type: ExamType; level: number; title: string; cats: Category[]; minutes: number; started: number; submitted: number | null; answers: Record<string, string>; marked: string[]; section: number; sectionStart: number; used: number[]; /** Milidetik menjawab per soal. */ spent?: Record<string, number>; /** Catatan Ruang Belajar (docs/127), sama dengan config.study di server. */ study?: Study; /** Aturan dari menu Atur ujianmu (docs/129). */ rules?: SampleRules; opened?: string[] };
 type SampleRules = { kind: SetupKind; reveal: "each" | "part" | "end"; aids: Aid[]; audio: "once" | "free" };
 
 const save = (s: State) => window.sessionStorage.setItem(s.id, JSON.stringify(s));

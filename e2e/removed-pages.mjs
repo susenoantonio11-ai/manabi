@@ -35,15 +35,15 @@ const REDIRECTS = [
   [`/library/kanji?kanji=${encodeURIComponent("森")}`, `/kanji/learn?kanji=${encodeURIComponent("森")}`],
   [`/library/kanji?q=${encodeURIComponent("森")}`, "/kanji"],
   ["/library/kanji?view=writing&level=4", "/kanji/learn?tab=practice&drill=writing"],
-  ["/kanji/practice", "/kanji/learn?tab=practice&drill=exam"],
-  ["/kanji/practice?level=3", "/kanji/learn?tab=practice&drill=exam&level=3"],
-  ["/grammar/practice", "/grammar/learn?tab=practice&drill=exam"],
+  ["/kanji/practice", "/exam/study?exam=jlpt&class=kanji"],
+  ["/kanji/practice?level=3", "/exam/study?exam=jlpt&class=kanji&level=3"],
+  ["/grammar/practice", "/exam/study?exam=jlpt&class=grammar"],
   ["/library/vocabulary", "/vocabulary"],
   [`/library/vocabulary?word=${encodeURIComponent("電車")}`, `/vocabulary/learn?view=dashboard&word=${encodeURIComponent("電車")}`],
   ["/library/vocabulary?tab=my&view=found", "/vocabulary/learn?view=dashboard&list=found"],
   ["/library/vocabulary?tab=study", "/vocabulary/learn?tab=practice&drill=flashcard"],
   ["/library/vocabulary?tab=jlpt&level=3", "/vocabulary/learn?view=dashboard&level=3"],
-  ["/grammar/practice?level=jft", "/grammar/learn?tab=practice&drill=exam&level=jft"],
+  ["/grammar/practice?level=jft", "/exam/study?exam=jft&class=grammar"],
   ["/course/jlpt?level=2", "/exam?type=prep&level=2#pilih"],
   ...[5, 4, 3, 2, 1].map((l) => [`/course/jlpt/n${l}`, `/exam?type=prep&level=${l}#pilih`]),
 ];
@@ -100,13 +100,13 @@ ok(true, `kanji di luar daftar (${outside}) membuka halaman detail`);
 
 // Kanji: flashcard + menulis di Kanji Learning, pencarian + favorit di hub
 await page.goto(`${B}/library/kanji?view=writing&level=5`);
-await page.waitForSelector("[data-testid=writing]");
+await page.waitForSelector("[data-testid=practice-setup-writing]");
 ok(true, "tautan lama latihan menulis membuka Kanji Learning");
 await page.getByTestId("kanji-drill-flashcard").click();
-await page.waitForSelector("[data-testid=flashcards]");
+await page.waitForSelector("[data-testid=practice-setup-flashcard]");
 if (OUT) await page.screenshot({ path: `${OUT}/drill.png` });
 await page.getByTestId("kanji-drill-quiz").click();
-await page.waitForSelector("[data-testid=quiz]");
+await page.waitForSelector("[data-testid=practice-setup-quiz]");
 ok(true, "flashcard, menulis, dan kuis di tab Latihan");
 const bm = (v) => page.request.post(`${B}/api/v1/kanji-library/kanji/${encodeURIComponent("森")}/bookmark`, { data: { bookmarked: v } });
 await bm(true);
