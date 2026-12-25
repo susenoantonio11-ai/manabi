@@ -136,7 +136,49 @@ def mock_video_script(text: str):
     return VideoScript(parts=[*parts, VideoScriptPart(kind="summary", text="まとめです。たくさん使ってください。")])
 
 
+def mock_quiz(user_content: str):
+    """Soal tiruan yang lolos pemeriksaan isi, satu untuk setiap jenis yang diminta."""
+    import re
+    from app.ai.quiz import KINDS, QuizBatch, QuizQuestion
+    out = []
+    used = user_content.count("\n- ")
+    for i, kind in enumerate(re.findall(r"^\d+\. kind=(\w+)", user_content, re.M), used + 1):
+        k = KINDS[kind]
+        stem, target, order = f"[MOCK] {i}番の話で、二人は何と言っていますか。", "", []
+        passage = f"女：明日の会議は{i}時からですね。\n男：いいえ、午後からです。" if k.category == "listening" else f"明日の会議は{i}時から始まります。（　　）、資料を読んでください。"
+        options = [f"会議の話{n}" for n in "一二三四"][:k.options]
+        if kind == "sentence_order":
+            stem, options, order = f"[MOCK{i}] 日本へ ＿＿ ＿＿ ★ ＿＿ です。", ["行き", "友だちと", "たい", "いっしょに"], [2, 4, 1, 3]
+        elif kind == "usage":
+            stem = target = f"会議{i}"
+        elif k.target:
+            stem, target = f"[MOCK{i}] 明日、会議があります。", "会議"
+        elif k.blank and not k.passage:
+            stem = f"[MOCK{i}] 明日、（　　）があります。"
+        out.append(QuizQuestion(kind=kind, passage_ja=passage if k.passage else "", stem_ja=stem, target_text=target, options=options, answer=1, order=order,
+                                translation_id="[MOCK] Besok ada rapat.", explanation_id="[MOCK] Isi teksnya membahas rapat.",
+                                option_notes=[f"[MOCK] Catatan {o}" for o in options], key_point="[MOCK] Perhatikan waktunya."))
+    return QuizBatch(questions=out)
+
+
+def mock_quiz_check(user_content: str):
+    """Pemeriksa tiruan: jawaban soal pertama di setiap kelompok dibuat ragu supaya tampilan "berbeda" bisa diuji."""
+    from app.ai.quiz import CheckedAnswer, QuizCheck
+    out = []
+    for n, body in enumerate(user_content.split("SOAL ")[1:], 1):
+        lines = [x for x in body.splitlines() if x[:3] in ("1. ", "2. ", "3. ", "4. ")]
+        right = next((i for i, x in enumerate(lines, 1) if x[3:] in ("会議の話一", "行き")), 0)
+        out.append(CheckedAnswer(n=n, answer=right, others=[2 if right == 1 else 1] if n == 1 and len(lines) == 4 else [],
+                                 problem="[MOCK] Dua pilihan bisa dianggap benar." if n == 1 and len(lines) == 4 else ""))
+    return QuizCheck(answers=out)
+
+
 def mock_for(schema, user_content: str):
+    from app.ai.quiz import QuizBatch, QuizCheck
+    if schema is QuizBatch:
+        return mock_quiz(user_content)
+    if schema is QuizCheck:
+        return mock_quiz_check(user_content)
     from app.ai.video_script import VideoScript
     if schema is VideoScript:
         return mock_video_script(user_content)
