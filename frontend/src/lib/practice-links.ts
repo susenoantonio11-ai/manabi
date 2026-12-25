@@ -27,6 +27,9 @@ export const grammarExamHref = (level: number | "jft") => `/grammar/learn?tab=pr
 /** Soal kosakata JLPT dan JFT di tab Latihan Vocabulary Master Class (docs/114). */
 export const vocabularyExamHref = (level: number | "jft") => `/vocabulary/learn?tab=practice&drill=exam&level=${level}`;
 
+/** Soal membaca JLPT dan JFT di tab Latihan Reading Master Class (docs/115), pengganti Dokkai Practice. */
+export const readingExamHref = (level: number | "jft") => `/practice/reading/class?tab=practice&drill=exam&${level === "jft" ? "exam" : "level"}=${level}`;
+
 /** Isi alamat /practice/start. `cats` (dipisah koma) dari tautan Learning Center lama tetap dibaca. */
 export function parsePracticeStart(sp: URLSearchParams) {
   const raw = [...(sp.get("cats") ?? "").split(","), sp.get("category") ?? ""];

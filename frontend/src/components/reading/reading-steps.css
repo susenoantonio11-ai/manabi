@@ -1,0 +1,60 @@
+/* Langkah memahami bacaan (docs/115): warna dasar untuk kertas (.km-work dan tab Latihan), lalu warna kapur di papan hijau. */
+.rd-step { --rd-line: #111; --rd-paper: #fff; --rd-hover: #fffaf0; --rd-on: #f3d27a; --rd-yes: #1f5f46; min-width: 0; }
+.rd-step p { margin: 0; }
+.rd-step .rd-ask { margin-bottom: 16px; font-size: 19px; line-height: 1.5; }
+.rd-step .rd-text { font: 500 clamp(20px, 2vw, 29px) / 2.05 var(--font-serif-jp), serif; line-break: strict; }
+.rd-step .rd-text :is(button, mark, span) { font: inherit; }
+.rd-step .is-lines > * { display: table; }
+.rd-step .rd-text button { display: inline; padding: 0.08em 0.1em; border: 0; border-radius: 6px; background: none; line-height: 1.5; text-align: left; cursor: pointer; }
+.rd-step .is-lines > button { display: table; margin: 0.16em 0; }
+.rd-step .rd-text button:hover { background: var(--rd-hover); }
+.rd-step .rd-text button[aria-pressed="true"] { background: var(--rd-on); color: #111; }
+.rd-step .rd-text button.rd-word { margin: 0 0.12em; padding: 0 0.3em; border: 2px solid var(--rd-line); background: var(--rd-paper); }
+.rd-step .rd-text button.is-yes { background: var(--rd-yes); color: #fff; }
+.rd-step .rd-text button.is-no { border-style: dashed; background: none; color: inherit; }
+.rd-step mark { padding: 0.06em 0.2em; border-radius: 6px; background: var(--rd-on); color: #111; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.rd-step .rd-answer { min-height: 3.1em; margin: 18px 0; font-size: 19px; line-height: 1.55; }
+.rd-step .rd-answer:last-child { margin-bottom: 0; }
+.rd-list { display: grid; gap: 10px; }
+.rd-step .rd-list button { display: flex; align-items: center; gap: 6px 16px; width: 100%; min-height: 60px; padding: 8px 18px; border: 2px solid var(--rd-line); border-radius: 8px; background: var(--rd-paper); font-size: 18px; line-height: 1.4; text-align: left; cursor: pointer; }
+.rd-step .rd-list button:hover { background: var(--rd-hover); }
+.rd-step .rd-event b { flex: none; width: 1.4em; font-size: 20px; }
+.rd-step .rd-event[aria-pressed="true"] { border-color: var(--rd-yes); background: var(--rd-yes); color: #fff; }
+.rd-step .rd-event[aria-pressed="true"] :is(b, span) { color: #fff; }
+.rd-step .rd-list .rd-title { flex-wrap: wrap; justify-content: space-between; min-height: 76px; }
+.rd-step .rd-title span[lang] { font: 700 clamp(19px, 2vw, 27px) / 1.45 var(--font-serif-jp), serif; word-break: auto-phrase; }
+.rd-step .rd-list .is-yes { border-color: var(--rd-yes); background: var(--rd-yes); }
+.rd-step .rd-list .is-yes span { color: #fff; }
+.rd-step .rd-list .is-no { border-style: dashed; background: none; }
+.rd-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 20px; }
+.rd-step .rd-foot p { flex: 1 1 260px; font-size: 18px; line-height: 1.5; }
+.rd-step .rd-btn { min-height: 48px; padding: 0 20px; border: 2px solid var(--rd-line); border-radius: 8px; background: var(--rd-paper); font-size: 17px; font-weight: 700; cursor: pointer; }
+.rd-step .rd-btn:hover { background: var(--rd-hover); }
+.rd-step .rd-btn:disabled { opacity: 0.45; cursor: default; }
+
+/* Kapur di papan hijau */
+.kjb-board .rd-step { --rd-line: rgb(247 243 232 / 0.65); --rd-paper: rgb(3 30 19 / 0.28); --rd-hover: rgb(255 255 255 / 0.14); --rd-on: #f7e463; --rd-yes: #2f8a63; width: min(100%, 52rem); margin: 0 auto; color: #fbfaf4; }
+.mcl-scope .kjb-board .rd-step button { color: #fbfaf4; }
+.mcl-scope .kjb-board .rd-step .rd-text button[aria-pressed="true"]:not(.rd-word) { color: #111; }
+.kjb-board .rd-text .is-seen:not([aria-pressed="true"]) { text-decoration: underline dotted rgb(247 243 232 / 0.6) 2px; text-underline-offset: 0.35em; }
+.kjb-board .rd-step .rd-text { font-size: clamp(1.15rem, 3.3cqw, 1.7rem); }
+.kjb-board .rd-step .rd-answer { margin: 0.9rem 0; font-size: 1.05rem; }
+.kjb-board .rd-step .rd-ask { font-size: 1.05rem; }
+.mcl-scope .kjb-board .rd-ask b { color: #f7e463; }
+.kjb-board .rd-seal { border-radius: 14px; font-size: clamp(1.4rem, 5cqw, 2.4rem); }
+.rd-strip.kjb-strip ol { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.rd-strip .kj-tile { padding: 0 0.4rem; font-family: inherit; font-size: 0.85rem; font-weight: 600; line-height: 1.2; }
+
+@media (max-width: 820px) {
+  .rd-step .rd-ask, .rd-step .rd-answer { font-size: 17px; }
+  .rd-step .rd-text { font-size: 19px; }
+  .rd-step .rd-list button { min-height: 54px; padding: 8px 12px; font-size: 16px; }
+}
+
+/* Nama langkah tiga huruf (ことば, 指示語) tetap satu baris di ponsel */
+@media (max-width: 40rem) {
+  .rd-board .kjb-steps b {
+    font-size: 0.82rem;
+    white-space: nowrap;
+  }
+}

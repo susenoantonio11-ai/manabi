@@ -83,7 +83,7 @@ const id = {
     words: ["Tulis kanji dasarnya", "Dengan urutan goresan"],
     talk: ["Latihan Bunpou", "Dengan penjelasan tiap soal"],
     listening: ["Latihan Choukai", "Transkrip muncul setelah menjawab"],
-    reading: ["Latihan Dokkai", "Dengan pembahasan tiap bacaan"],
+    reading: ["Soal membaca", "Dengan pembahasan tiap bacaan"],
   } as Record<JftPart, [string, string]>,
   goalTitle: "Kalimat pertamamu di tempat kerja",
   goalBody: "Pilih tempat yang kamu tuju. MANABI menyusun rencana belajar mingguan sampai hari ujian yang kamu pilih.",

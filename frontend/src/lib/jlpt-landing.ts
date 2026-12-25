@@ -8,7 +8,7 @@ export const JLPT_MODULES = [
   { key: "vocabulary", ja: "語彙", short: "語彙", href: (lv: number) => `/vocabulary/learn?level=${lv}` },
   { key: "kanji", ja: "漢字", short: "漢字", href: (lv: number) => `/kanji/learn?level=${lv}` },
   { key: "grammar", ja: "文法", short: "文法", href: (lv: number) => `/grammar?level=${lv}` },
-  { key: "reading", ja: "読解", short: "読解", href: (lv: number) => `/practice/reading?level=${lv}` },
+  { key: "reading", ja: "読解", short: "読解", href: (lv: number) => `/practice/reading/class?level=${lv}` },
   { key: "choukai", ja: "聴解", short: "聴解", href: (lv: number) => `/course/jlpt/choukai?level=${lv}` },
   { key: "mock", ja: "模擬試験", short: "模試", href: (lv: number) => examSetupHref("jlpt", { level: lv }) },
 ] as const;

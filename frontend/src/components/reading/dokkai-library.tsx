@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Dokkai: Artikel & Bacaan (/practice/reading/library). Format sama dengan Dokkai Practice (ClassShell, tab Class /
+ * Dokkai: Artikel & Bacaan (/practice/reading/library). Format sama dengan kelas Reading Master Class (ClassShell, tab Class /
  * Slide / Materi / Latihan, alat Slide, Favorit, Chat) tanpa Roadmap (user 2026-12-20).
  * Isi = berita Jepang nyata 3 sampai 5 menit baca dari lib/dokkai-news.ts (Wikinews, CC BY 4.0), bukan lagi kumpulan
  * soal reading. Sumber, lisensi dan catatan perubahan selalu tampil di akhir bacaan.
@@ -15,11 +15,12 @@ import { ClassShell, type ClassTool } from "@/components/class/class-shell";
 import { SenseiChat } from "@/components/class/sensei-chat";
 import { SlideReader } from "@/components/class/slide-reader";
 import { useAuth } from "@/components/auth/auth-provider";
-import { MANABI_SENSEI } from "@/lib/brand-assets";
+import { MANABI_SENSEI, READING_MASTER_CLASS } from "@/lib/brand-assets";
 import { DOKKAI_NEWS, type DokkaiNews } from "@/lib/dokkai-news";
 import { markReachedEnd, useTrackReading } from "@/lib/dokkai-read-progress";
 import { articleKey } from "@/lib/explainers";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
+import { readingExamHref } from "@/lib/practice-links";
 import { DOKKAI_THUMBS, DokkaiImg } from "./dokkai-images";
 
 const k = (key: string) => key as I18nKey;
@@ -218,7 +219,7 @@ export function DokkaiLibrary() {
       <div>
         <b>{t(k("dokkai.newsPracticeTitle"))}</b>
         <p>{t(k("dokkai.newsPracticeBody"))}</p>
-        <Link href="/practice/reading/class" className="dk-btn" data-testid="dokkai-practice-tab-start">
+        <Link href={readingExamHref(3)} className="dk-btn" data-testid="dokkai-practice-tab-start">
           {t(k("dokkai.goPractice"))} <ArrowRight className="size-4" aria-hidden />
         </Link>
       </div>
@@ -285,11 +286,11 @@ export function DokkaiLibrary() {
         backFallback="/practice/reading"
         crumbs={[
           { label: "Course", href: "/course" },
-          { label: "Dokkai (読解)", href: "/practice/reading" },
+          { label: READING_MASTER_CLASS, href: "/practice/reading" },
           { label: t(k("dokkai.articlesTitle")) },
         ]}
-        eyebrow="MANABI DOKKAI · ARTICLES & READING"
-        title={`Dokkai – ${t(k("dokkai.articlesTitle"))}`}
+        eyebrow="MANABI READING"
+        title={`${READING_MASTER_CLASS} – ${t(k("dokkai.articlesTitle"))}`}
         titleJa="読解"
         subtitle={t(k("dokkai.newsDesc"))}
         tabs={tabs}

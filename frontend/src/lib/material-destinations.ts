@@ -116,7 +116,7 @@ export const PROGRAMS: DestProgram[] = [
         label: "Reading",
         href: "/practice/reading",
         subject: "reading",
-        classes: levelClasses("/practice/reading/class", "reading", (lv) => `?level=${lv}`),
+        classes: levelClasses("/practice/reading/class", "reading", (lv) => `?tab=practice&drill=exam&level=${lv}`),
       },
     ],
   },

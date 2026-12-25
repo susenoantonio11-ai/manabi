@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Data Dokkai (読解) bersama untuk halaman utama, Artikel & Bacaan, dan kelas. Semua data nyata:
+ * Data materi per kategori soal, dipakai kelas Reading dan kelas lain. Semua data nyata:
  * - Materi: katalog Learning Materials (GET /learning-materials/catalog?level=N), hanya materi published
  *   yang punya soal kategori "reading". "Semua" = gabungan N5 sampai N1.
  * - Progres: sesi Learning Materials kategori reading milik learner (GET /practice/sessions).
@@ -18,17 +18,6 @@ export type DokkaiLevel = 0 | 1 | 2 | 3 | 4 | 5; // 0 = Semua
 export const LEVEL_KEY = "manabi.reading.level";
 
 export type ReadingMaterial = LearningCatalog["materials"][number] & { level: number; readingCount: number };
-
-export function readSavedLevel(allowAll = true): DokkaiLevel | null {
-  if (typeof window === "undefined") return null;
-  const fromUrl = new URLSearchParams(window.location.search).get("level");
-  const raw = fromUrl ?? window.localStorage.getItem(LEVEL_KEY);
-  if (raw === null) return null;
-  const n = Number(raw);
-  if (n >= 1 && n <= 5) return n as DokkaiLevel;
-  if (allowAll && n === 0) return 0;
-  return null;
-}
 
 export function saveLevel(l: DokkaiLevel) {
   try {
@@ -103,11 +92,6 @@ export function useCategorySessions(category: CatalogCategory) {
     };
   }, [category]);
   return state;
-}
-
-/** Sesi latihan Dokkai milik learner (kategori reading saja), terbaru dulu. */
-export function useDokkaiSessions() {
-  return useCategorySessions("reading");
 }
 
 /** Materi kategori JFT: materi 読解 nyata yang judul atau foldernya memuat "JFT" (tidak ada label JFT terpisah di backend). */

@@ -3,10 +3,11 @@
  *
  * Kunci materi (target key) sama di halaman kelas dan di Add Material:
  *   grammar:<id> | question:<id> | choukai:<id> | kanji:<huruf> | vocab:<id> | passage:<id> | topic:<id> -> isi diambil backend dari database
- *   lesson:intro-<id> | lesson:jft-<kelas>-<id> | article:<revisi> -> isi dikirim dari kurikulum di file ini
+ *   lesson:intro-<id> | lesson:jft-<kelas>-<id> | lesson:reading-<id> | article:<revisi> -> isi dikirim dari kurikulum di file ini
  */
 import { z } from "zod";
 import { DOKKAI_NEWS } from "@/lib/dokkai-news";
+import { LESSONS, plain, textOf } from "@/components/reading/reading-lessons";
 import { INTRO_MODULES } from "@/lib/intro-curriculum";
 import { JFT_CLASSES, type JftLessonBody } from "@/lib/jft-curriculum";
 import { kindOfKey, type MaterialKind } from "@/lib/material-types";
@@ -103,6 +104,7 @@ export type ExplainTarget = { keys: string[]; locked?: boolean };
 
 export const introLessonKey = (id: string) => `lesson:intro-${id}`;
 export const jftLessonKey = (cls: string, id: string) => `lesson:jft-${cls}-${id}`;
+export const readingLessonKey = (id: string) => `lesson:reading-${id}`;
 export const articleKey = (id: string) => `article:${id}`;
 
 export type ExplainMaterial = {
@@ -158,13 +160,26 @@ export function codeLessons(): CodeLesson[] {
       m.lessons.map((l) => ({ key: jftLessonKey(c.id, l.id), label: `${l.number}. ${l.body.title.id}`, group: `JFT · ${c.name}`, material: jftMaterial(l.body) })),
     ),
   );
+  const readings = LESSONS.map((l) => ({
+    key: readingLessonKey(l.id),
+    label: `N${l.level}. ${l.title}`,
+    group: "Reading Master Class",
+    material: {
+      title: l.title,
+      level: `N${l.level}`,
+      meaning: { id: l.name[0], en: l.name[1] },
+      text: textOf(l).join("\n"),
+      examples: l.lines.map(([line, id, en]) => ({ ja: plain(line), id, en })),
+      questions: l.quiz.map((q) => ({ stem: q.ask, options: q.options, answer: q.answer + 1 })),
+    },
+  }));
   const news = DOKKAI_NEWS.map((n) => ({
     key: articleKey(n.id),
     label: n.title,
     group: "Dokkai",
     material: { title: n.title, text: n.paragraphs.join("\n").slice(0, 6000) },
   }));
-  return [...intro, ...jft, ...news].map((l) => {
+  return [...intro, ...jft, ...readings, ...news].map((l) => {
     const kind = kindOfKey(l.key);
     return { ...l, kind, category: kind === "reading" ? (l.key.startsWith("article:") ? "long" : "short") : undefined };
   });

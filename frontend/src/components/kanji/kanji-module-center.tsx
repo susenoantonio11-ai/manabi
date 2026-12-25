@@ -26,7 +26,7 @@ import {
 import Link from "next/link";
 import type { EnterClass } from "@/components/class/class-dashboard";
 import type { DokkaiLevel } from "@/components/reading/dokkai-data";
-import { LevelBar } from "@/components/reading/dokkai-hub";
+import { LevelBar } from "@/components/class/level-bar";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { moduleLevels, STATUS_LABEL, STATUS_ORDER, type KanjiCard, type KanjiModuleDetail, type KanjiModuleList } from "@/lib/kanji-library-schemas";
 import { MEETING_SIZE, saveKanjiLevel, useKanjiOverview } from "./kanji-eco-data";

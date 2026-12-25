@@ -48,6 +48,7 @@ export function kindOfKey(key: string, source?: string | null): MaterialKind | n
   if (BY_PREFIX[head]) return BY_PREFIX[head];
   if (head === "lesson") {
     if (rest.startsWith("intro-")) return "kana";
+    if (rest.startsWith("reading-")) return "reading";
     const cls = rest.match(/^jft-(grammar|vocabulary|reading|choukai|kanji)-/)?.[1];
     return cls === "choukai" ? "listening" : ((cls as MaterialKind | undefined) ?? null);
   }

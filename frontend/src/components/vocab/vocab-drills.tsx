@@ -120,11 +120,13 @@ export function VocabQuiz({ mode, words, level, setNumber }: { mode: QuizMode; w
 }
 
 const SOURCES = ["review", "set", "incorrect", "random", "favorite"] as const;
-type Source = (typeof SOURCES)[number];
+/** mine = semua kata yang disimpan siswa, dipakai Flashcard di kelas Reading (docs/115). */
+export type CardSource = (typeof SOURCES)[number] | "mine";
 /** Urutannya sama dengan T.grades: Lupa, Sulit, Ingat, Mudah. */
 const GRADES = ["again", "hard", "good", "easy"] as const;
 
-async function loadCards(source: Source, setId: string | null, level: number): Promise<VocabWord[]> {
+async function loadCards(source: CardSource, setId: string | null, level: number): Promise<VocabWord[]> {
+  if (source === "mine") return (await api("/vocab/my?limit=100", wordListSchema)).items;
   if (source === "favorite") return (await api("/vocab/my?bookmarked=true&limit=100", wordListSchema)).items;
   if (source === "set" && !setId) return [];
   const query = { review: "mode=due&limit=100", set: `mode=set&limit=100&set_id=${setId}`, incorrect: "mode=incorrect&limit=50", random: `mode=random&limit=20&level=${level}` }[source];
@@ -135,10 +137,10 @@ async function loadCards(source: Source, setId: string | null, level: number): P
   return [...items].sort((a, b) => rank(a) - rank(b));
 }
 
-export function VocabCards({ setId, level, source: asked }: { setId: string | null; level: number; source: string | null }) {
+export function VocabCards({ setId, level, source: asked, sources = SOURCES }: { setId: string | null; level: number; source: string | null; sources?: readonly CardSource[] }) {
   const { locale } = useI18n();
   const T = VOCAB_MASTER_TEXT[locale];
-  const [source, setSource] = useState<Source>(SOURCES.find((x) => x === asked) ?? "set");
+  const [source, setSource] = useState<CardSource>(sources.find((x) => x === asked) ?? (sources.includes("set") ? "set" : sources[0]));
   const [reload, setReload] = useState(0);
   const key = `${source}|${source === "set" ? setId : ""}|${source === "random" ? level : ""}|${reload}`;
   // Kartunya disimpan sekali per sesi, supaya urutannya tidak berubah setiap kali satu kartu dinilai.
@@ -184,7 +186,7 @@ export function VocabCards({ setId, level, source: asked }: { setId: string | nu
   return (
     <div className="gd" data-testid="vocabulary-cards">
       <div className="dk-roadmap-levels" role="group" aria-label={T.cardSource}>
-        {SOURCES.map((x) => (
+        {sources.map((x) => (
           <button key={x} type="button" aria-pressed={source === x} className={`dk-level is-sm${source === x ? " is-on" : ""}`} onClick={() => setSource(x)} data-testid={`vocabulary-cards-${x}`}>
             {T.sources[x]}
           </button>

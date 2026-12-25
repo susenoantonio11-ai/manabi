@@ -28,7 +28,7 @@ import {
   Zap,
 } from "lucide-react";
 import { ClassBackButton } from "@/components/class/class-shell";
-import { LevelBar } from "@/components/reading/dokkai-hub";
+import { LevelBar } from "@/components/class/level-bar";
 import { useCategoryMaterials, useCategorySessions } from "@/components/reading/dokkai-data";
 import { CHOUKAI_CATEGORIES, isPractical } from "@/lib/choukai-categories";
 import type { CatalogItem } from "@/lib/choukai-schemas";
