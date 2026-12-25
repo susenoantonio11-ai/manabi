@@ -13,7 +13,7 @@ import type { PracticeSession, SessionItem } from "@/lib/practice-schemas";
 import { useFullView } from "./full-view";
 import { useReading } from "./jlpt-tools";
 import { PreviewNotice } from "./preview-notice";
-import { isJft, isWrong, jftParts, lessonHref, lessonsOf, Numbers, OpenedQuestion, roomClass, useNames, useOpened } from "./result-parts";
+import { isJft, isWrong, jftParts, lessonsOf, LessonWhy, OpenedQuestion, roomClass, useNames, useOpened, WhyCard } from "./result-parts";
 import { AnswerPad, numberBlocks, RoomHead, type PadRow } from "./room-parts";
 import { ROOM_TEXT } from "./room-text";
 import { useStartExam } from "./use-exam";
@@ -60,7 +60,6 @@ export function ClassExamResult({ s: raw }: { s: PracticeSession }) {
   const sample = isPreviewId(s.id);
   const retry = (ids: string[]) => void start({ type: "retry", ids: ids.slice(0, 100) });
   const numberOf = (x: SessionItem) => s.items.indexOf(x) + 1;
-  const numbers = (list: SessionItem[]) => list.map((x) => ({ id: x.question_id, tag: `${numberOf(x)}`, green: x.recovered }));
   const tone = (x: SessionItem): PadRow["tone"] => (!isWrong(x) ? (quiz ? "green" : undefined) : x.recovered ? "green" : "yellow");
   const setup = isJft(s) ? examSetupHref("jft") : "/exam#pilih";
   const { item, index } = opened;
@@ -114,28 +113,14 @@ export function ClassExamResult({ s: raw }: { s: PracticeSession }) {
           <ul>
             {quiz
               ? [...misses].sort((a, b) => Number(a.recovered) - Number(b.recovered)).map((x) => (
-                  <li key={x.question_id}>
-                    <div>
-                      <b lang="ja">{x.stem_ja}</b>
-                      <p>
-                        {x.answer?.selected_option_id ? fill(T.picked, { x: x.options.find((o) => o.id === x.answer?.selected_option_id)?.text_ja ?? "" }) : T.skipped} {x.explanation}
-                      </p>
-                      <Numbers T={T} rows={numbers([x])} onOpen={opened.open} />
-                    </div>
-                    <button type="button" className="rx-btn" onClick={() => opened.open(x.question_id)}>
-                      {T.openQ}
-                    </button>
+                  <li key={x.question_id} className={x.recovered ? "is-green" : undefined}>
+                    <WhyCard T={T} s={s} item={x} no={`${numberOf(x)}`} onDeeper={() => opened.open(x.question_id)} />
                   </li>
                 ))
               : lessonsOf(s.items).map(([name, list]) => (
                   <li key={name}>
-                    <div>
-                      <b lang="ja">{name}</b>
-                      <Numbers T={T} rows={numbers(list)} onOpen={opened.open} />
-                    </div>
-                    <Link href={lessonHref(list[0], s)} className="rx-btn">
-                      {T.open}
-                    </Link>
+                    <b lang="ja">{name}</b>
+                    <LessonWhy T={T} s={s} wrong={list} tagOf={(x) => `${numberOf(x)}`} onDeeper={opened.open} />
                   </li>
                 ))}
             {quiz && misses.length > 0 && (

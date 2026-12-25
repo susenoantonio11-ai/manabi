@@ -13,7 +13,7 @@ import { PAPERS } from "./exam-format";
 import { useFullView } from "./full-view";
 import { useReading } from "./jlpt-tools";
 import { PreviewNotice } from "./preview-notice";
-import { isWrong, lessonHref, lessonsOf, Numbers, OpenedQuestion, roomClass, useOpened } from "./result-parts";
+import { isWrong, lessonsOf, LessonWhy, OpenedQuestion, roomClass, useOpened } from "./result-parts";
 import { mondaiBlocks, PadLegend, PadRows, RoomHead, tagged } from "./room-parts";
 import { ROOM_TEXT } from "./room-text";
 import { useStartExam } from "./use-exam";
@@ -158,10 +158,7 @@ export function JlptResult({ s, onUpdate }: { s: PracticeSession; onUpdate: (s: 
                 <p>
                   {fill(T.wrongOf, { n: wrong.length - back, t: same })} {back > 0 && fill(T.fixedN, { n: back })}
                 </p>
-                <Numbers T={T} rows={wrong.map((x) => ({ id: x.question_id, tag: tagOf.get(x.question_id) ?? "", green: x.recovered }))} onOpen={opened.open} />
-                <Link href={lessonHref(wrong[0], s)} className="rx-btn">
-                  {T.openLesson}
-                </Link>
+                <LessonWhy T={T} s={s} wrong={wrong} tagOf={(x) => tagOf.get(x.question_id) ?? ""} onDeeper={opened.open} />
               </section>
             );
           })}

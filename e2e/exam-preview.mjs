@@ -80,6 +80,12 @@ for (const width of [1440, 390]) {
   await p.getByTestId("answer-pad").locator("button.is-yellow").first().click();
   await p.getByTestId("way-home").waitFor();
   await shot("ujian-kelas-hasil");
+  await p.getByTestId("way-home").getByTestId("open-lesson").click();
+  await p.waitForURL(/\/learn\?.*from=/);
+  await p.getByTestId("virtual-class-exit").filter({ visible: true }).waitFor();
+  await p.getByTestId("class-back").filter({ visible: true }).click();
+  await p.waitForURL(/\/practice\/session\/contoh-class-\d+\?q=/);
+  ok(await p.getByTestId("way-home").filter({ visible: true }).isVisible(), `ujian kelas ${width}: Kembali dari pelajaran pulang ke soal yang tadi`);
 
   // Kuis: salah = jalan pulang, diulang di akhir, nomornya menjadi hijau
   await enter("type=quiz&level=3&category=vocabulary");
@@ -97,7 +103,7 @@ for (const width of [1440, 390]) {
   await next.click();
   await p.getByTestId("quiz-result").waitFor();
   ok(/^3\s*\/ 4/.test(await p.getByTestId("class-score").innerText()), `kuis ${width}: nilai tetap dari jawaban pertama`);
-  ok((await p.getByTestId("quiz-result").locator("button.is-green").count()) === 5, `kuis ${width}: hasilnya semua hijau`); // empat di lembar, satu di daftar perbaikan
+  ok((await p.getByTestId("quiz-result").locator(".is-green").count()) === 5, `kuis ${width}: hasilnya semua hijau`); // empat di lembar, satu di daftar perbaikan
   await shot("kuis-hasil");
 
   // Layar penuh di soal membaca: bacaan dan soal bersama, jawaban dan waktu tetap berjalan

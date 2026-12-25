@@ -396,7 +396,30 @@ def test_grammar_pattern_is_sent_only_after_the_answer_is_open(client, db):
     item = client.get(f"{P}/sessions/{s['id']}").json()["items"][0]
     assert item["grammar_id"] is None and item["grammar_ja"] is None
     item = client.post(f"{P}/sessions/{s['id']}/submit").json()["items"][0]
-    assert (item["grammar_id"], item["grammar_ja"]) == (str(g.id), "～おかげで")
+    assert (item["grammar_id"], item["grammar_ja"], item["grammar_meaning"]) == (str(g.id), "～おかげで", {"id": "berkat"})
+
+
+def test_short_reason_comes_from_saved_notes_after_the_answer_is_open(client, db):
+    """Alasan singkat hanya dari penjelasan yang tersimpan, tidak dikirim sebelum dijawab, dan catatan yang usang dilewati (docs/125)."""
+    from app.models import QuestionExplanation
+    from app.models.enums import ContentOrigin, ExplanationKind
+    register(client)
+    _make(client, 1, "grammar")
+    s = client.post(f"{P}/sessions", json={"mode": "exam", "count": 1, "filters": {"categories": ["grammar"]}}).json()
+    q = s["items"][0]
+    notes = QuestionExplanation(question_id=uuid.UUID(q["question_id"]), kind=ExplanationKind.DISTRACTORS, origin=ContentOrigin.AI_GENERATED,
+                                content={"options": [{"position": n, "note_id": f"catatan {n}"} for n in (1, 2, 3, 4)]})
+    db.add_all([notes, QuestionExplanation(question_id=notes.question_id, kind=ExplanationKind.EXAM_STRATEGY, origin=ContentOrigin.AI_GENERATED,
+                                           content={"text": "strategi", "key_points": ["poin satu", "poin dua"]})])
+    db.commit()
+    client.post(f"{P}/sessions/{s['id']}/answers", json={"question_id": q["question_id"], "option_id": _opt(q, 2)})
+    hidden = client.get(f"{P}/sessions/{s['id']}").json()["items"][0]
+    assert (hidden["why_key"], hidden["why_mine"], hidden["why_points"]) == (None, None, [])
+    shown = client.post(f"{P}/sessions/{s['id']}/submit").json()["items"][0]
+    assert (shown["why_key"], shown["why_mine"], shown["why_points"]) == ("catatan 1", "catatan 2", ["poin satu", "poin dua"])
+    notes.content = {**notes.content, "stale": True}
+    db.commit()
+    assert client.get(f"{P}/sessions/{s['id']}").json()["items"][0]["why_key"] is None
 
 
 def test_mock_participants_counts_others_without_identity(client, db):

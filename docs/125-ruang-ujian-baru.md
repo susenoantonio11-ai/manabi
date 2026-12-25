@@ -26,6 +26,12 @@ Lima layar terakhir (ruang JFT, layar penuhnya, hasil simulasi JLPT, hasil kuis,
 - Hasil kuis: soal salah yang sudah dibetulkan ditandai hijau di perangkat siswa (`manabi.quiz.fixed.<id>`).
 - Akun official yang memulai dari `/exam/jlpt` saat soal nyata kurang masuk ke ruang yang sama dengan soal contoh, seperti kartu di `/exam`.
 
+## Jawaban salah: alasan dulu, pelajaran sesudahnya (user 2026-12-25 21:54 WIB)
+- Pilihan pertama selalu alasan singkat yang langsung terbaca di halaman hasil (`ShortWhy`, `WhyCard`): jawaban yang benar, pola yang dipakai, dan paling banyak tiga poin. Pilihan kedua "Penjelasan lebih dalam" (penjelasan panjang di soalnya) dan "Buka pelajaran".
+- Isinya hanya dari penjelasan yang tersimpan di Question Bank (`why_key`, `why_mine`, `why_points`, `explanation`, arti pola dari Grammar Library), dikirim setelah jawaban terbuka. Belum ada = "Penjelasan soal ini belum ditulis.", tidak pernah dikarang. Catatan AI yang usang karena soalnya berubah tidak dipakai.
+- "Buka pelajaran" langsung ke pelajarannya (`lessonPage`, `view=class`), tidak lewat halaman depan Smart Classroom, dan di tab yang sama.
+- Pulang: soal yang dibuka tercatat di alamat hasil (`?q=` atau `?why=`), tautan pelajaran membawa `?from=`, dan tombol Kembali kelas memeriksa itu lebih dulu (`lib/exam-return.ts`). Dulu tombol Kembali di dalam ruang selalu menuju halaman depan kelas dan soal yang dibuka tidak tercatat. Halaman pelajaran baru wajib mempertahankan parameter alamat yang ada, dan tautan pelajaran baru dari hasil wajib lewat `withReturn`.
+
 ## Ponsel
 Alat ruang dan tombol soal masing-masing satu baris, tombol kumpulkan berada di dalam laci Lembar jawaban, hasil JLPT menampilkan satu kertas pada satu waktu, dan jendela muat dalam satu layar. Diperiksa di 390 dan 360 px.
 
@@ -33,4 +39,4 @@ Alat ruang dan tombol soal masing-masing satu baris, tombol kumpulkan berada di 
 `full-view.tsx`. Halaman soal menutupi seluruh jendela, lalu browser diminta masuk layar penuh. iPhone tidak punya layar penuh browser, jadi di sana cukup menutupi jendela. `ReadSplit` menaruh bacaan di kiri dan soal di kanan, di ponsel berpindah lewat tombol Bacaan dan Soal. Dipakai juga di tab Latihan lima kelas (`material-exam-drill.tsx`) dan halaman materi (`learning-workspace.tsx`).
 
 ## Tes
-`e2e/exam-preview.mjs`, `e2e/exam-results.mjs`, `e2e/jlpt-simulation.mjs`, `e2e/exam-room.mjs`, `e2e/reading-master.mjs`, `backend/tests/test_practice.py`.
+`e2e/exam-preview.mjs`, `e2e/exam-results.mjs`, `e2e/exam-return.mjs`, `e2e/jlpt-simulation.mjs`, `e2e/exam-room.mjs`, `e2e/reading-master.mjs`, `backend/tests/test_practice.py`.
