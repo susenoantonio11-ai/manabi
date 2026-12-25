@@ -1,6 +1,6 @@
 // E2E Kelola Video (docs/106): akun official mengganti video demo JLPT dan video panduan kelas, siswa langsung melihatnya,
 // versi lama bisa dipakai lagi, format yang tidak didukung ditolak dengan alasan, akun biasa tidak bisa masuk.
-// VIDEOS = folder berisi jlpt.webm (1920x818), guide.webm (7 detik), hevc.mov, h264.mov. Butuh akun admin lokal.
+// VIDEOS = folder berisi jlpt.webm (1920x818), guide.webm (1280x720, 7 detik), hevc.mov, h264.mov. Butuh akun admin lokal.
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";
 const require = createRequire(import.meta.url);
@@ -25,6 +25,8 @@ const open = async (login) => {
 };
 const admin = await open({ email: process.env.E2E_EMAIL || "demo@example.com", password: process.env.E2E_PASSWORD || "DemoPass123!" });
 const student = await open({ email: `siswa-${Date.now()}@example.com`, password: "Password123", display_name: "Siswa" });
+// Halaman kelas hanya terbuka untuk siswa dengan program aktif
+ok((await student.request.post(`${B}/api/v1/programs/enroll`, { data: { program: "jlpt", full_name: "Siswa Uji", target_level: "N5", password: "Password123" } })).ok(), "siswa punya program aktif");
 const at = (page, id) => page.locator(`[data-testid=${id}]:visible`);
 for (const x of await (await admin.request.get(`${B}/api/v1/admin/site/videos`)).json()) {
   await admin.request.delete(`${B}/api/v1/admin/site/videos/slot/${x.slot}`);
