@@ -1,0 +1,30 @@
+/* Kuis bentuk dan Flashcard di tab Latihan Grammar Master Class (docs/113). Teks hitam, warna hanya di latar dan garis. */
+.gd { display: grid; gap: 0.9rem; min-width: 0; }
+.gd p { margin: 0; }
+.gd-ask { font-weight: 600; }
+.gd-big { font: 700 clamp(3rem, 7vw, 5rem) / 1.2 var(--font-serif-jp), serif; }
+.gd-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+.gd-options button { display: flex; align-items: center; gap: 0.8rem; min-height: 3.4rem; padding: 0.5rem 1rem; border: 1px solid var(--mcl-line); border-radius: 10px; background: var(--mcl-paper); font-size: 1.15rem; text-align: left; cursor: pointer; }
+.gd-options button:hover:enabled { background: var(--mcl-soft); }
+.gd-options button:disabled { cursor: default; }
+.gd-options .is-right { border-color: #1f7a4d; background: #e3f3ea; box-shadow: inset 0 0 0 1px #1f7a4d; }
+.gd-options .is-wrong { border-color: var(--mcl-red); background: var(--mcl-red-soft); }
+.gd .gd-why { min-height: 3.2em; line-height: 1.6; }
+.gd-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6rem; width: 100%; min-height: 15rem; padding: 1.5rem 1rem; border: 1px solid var(--mcl-line); border-radius: 14px; background: var(--mcl-paper); line-height: 1.6; text-align: center; cursor: pointer; }
+.gd-card b { font-size: 1.25rem; }
+.gd-card .gd-card__pattern { font: 700 clamp(1.7rem, 4.5vw, 3rem) / 1.35 var(--font-serif-jp), serif; overflow-wrap: anywhere; }
+.gd-grades { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; }
+.gd-grades button { height: auto; min-height: 2.75rem; padding: 0 0.25rem; justify-content: center; }
+.gd-result { display: grid; justify-items: start; gap: 0.7rem; padding: 1.25rem; border: 1px solid var(--mcl-line); border-radius: 12px; background: var(--mcl-paper); }
+.gd-result ul { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; margin: 0; padding: 0; list-style: none; }
+.gd-modes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.6rem; }
+.gd-modes button { display: flex; flex-direction: column; justify-content: center; gap: 0.15rem; min-height: 4.4rem; padding: 0.6rem 0.9rem; border: 1px solid var(--mcl-line); border-radius: 10px; background: var(--mcl-paper); font-size: 0.8rem; line-height: 1.4; text-align: left; cursor: pointer; }
+.gd-modes b { font-size: 0.95rem; }
+.gd-modes button:hover { background: var(--mcl-soft); }
+.gd-modes [aria-pressed="true"] { border-color: var(--mcl-red); background: var(--mcl-red-soft); box-shadow: inset 0 0 0 1px var(--mcl-red); }
+@media (max-width: 900px) { .gd-modes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+  .gd-modes button { min-height: 3rem; }
+  .gd-modes span { display: none; }
+  .gd-options { grid-template-columns: minmax(0, 1fr); }
+}

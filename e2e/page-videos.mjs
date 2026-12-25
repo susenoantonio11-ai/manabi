@@ -80,7 +80,7 @@ const guide = async (path) => {
   await at(student, "dash-guide-thumb").locator("img").waitFor();
   return { time: await student.locator(".cdb-time:visible").innerText(), img: await student.locator(".cdb-thumb:visible img").evaluate((e) => e.decode().then(() => e.naturalWidth)) };
 };
-for (const path of ["/course/introduce-to-japanese", "/kanji/learn", "/grammar/learn", "/grammar/practice", "/practice/reading/class", "/practice/choukai/practice", "/course/jft/grammar"]) {
+for (const path of ["/course/introduce-to-japanese", "/kanji/learn", "/grammar/learn", "/practice/reading/class", "/practice/choukai/practice", "/course/jft/grammar"]) {
   const g = await guide(path);
   ok(g.time === "00:07" && g.img === 1280, `video panduan baru di ${path} (${g.time}, ${g.img})`);
 }

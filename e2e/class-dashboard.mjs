@@ -79,7 +79,7 @@ await page.click($("dash-analytics"));
 await page.waitForURL(/\/analytics/);
 ok(true, "Lihat Analitik");
 
-const PATHS = ["/course/introduce-to-japanese", "/grammar/learn?level=1", "/grammar/practice?level=1", "/kanji/learn?module=1",
+const PATHS = ["/course/introduce-to-japanese", "/grammar/learn?level=1", "/kanji/learn?module=1",
   "/practice/choukai/learning/class", "/practice/choukai/practice?level=1", "/practice/reading/class?level=1",
   ...["grammar", "vocabulary", "reading", "choukai", "kanji"].map((c) => `/course/jft/${c}`)];
 for (const width of [1440, 390]) {

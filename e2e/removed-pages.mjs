@@ -34,6 +34,8 @@ const REDIRECTS = [
   ["/library/kanji?view=writing&level=4", "/kanji/learn?tab=practice&drill=writing"],
   ["/kanji/practice", "/kanji/learn?tab=practice&drill=exam"],
   ["/kanji/practice?level=3", "/kanji/learn?tab=practice&drill=exam&level=3"],
+  ["/grammar/practice", "/grammar/learn?tab=practice&drill=exam"],
+  ["/grammar/practice?level=jft", "/grammar/learn?tab=practice&drill=exam&level=jft"],
 ];
 for (const [from, to] of REDIRECTS) {
   const r = await page.request.get(`${B}${from}`, { maxRedirects: 0 });
@@ -43,7 +45,7 @@ for (const [from, to] of REDIRECTS) {
 }
 
 // Tidak ada tautan ke halaman lama
-const old = () => page.evaluate(() => [...document.querySelectorAll("a[href]")].map((a) => a.getAttribute("href")).filter((h) => /^\/(practice|library\/kanji)\/?([?#]|$)/.test(h)));
+const old = () => page.evaluate(() => [...document.querySelectorAll("a[href]")].map((a) => a.getAttribute("href")).filter((h) => /^\/(practice|library\/kanji|kanji\/practice|grammar\/practice)\/?([?#]|$)/.test(h)));
 for (const p of ["/", "/course", "/course/jlpt", "/course/jft", "/course/jft/kanji", "/course/introduce-to-japanese", "/kanji", "/kanji/learn?module=1", "/grammar", "/grammar/learn", "/practice/reading", "/practice/choukai", "/practice/choukai/learning", "/exam", "/mock-exam", "/planner", "/analytics", "/cards", "/library/vocabulary", "/library/kanji/日"]) {
   const r = await page.goto(`${B}${p}`);
   await page.waitForTimeout(900);

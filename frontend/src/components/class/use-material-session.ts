@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Sesi latihan satu kategori Learning Materials (docs/52, docs/112), dipakai Grammar Practice dan tab Latihan Kanji:
+ * Sesi latihan satu kategori Learning Materials (docs/52, docs/112), dipakai tab Latihan Kanji dan Grammar Master Class:
  * pilih materi terbit per level atau JFT, lanjutkan sesi yang ada (POST /learning-materials/session), simpan jawaban.
  */
 import { useEffect, useMemo, useRef, useState } from "react";

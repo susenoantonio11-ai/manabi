@@ -1,9 +1,7 @@
-// E2E ekosistem Grammar (docs/51): hub /grammar (banner, level, dua kartu, jadwal, progres), Grammar Learning di
-// ClassShell (roadmap hide/unhide, pindah pola, status belajar tersimpan, furigana on/off, tab Slide/Latihan, Chat
-// hanya saat diklik), Grammar Practice (QuestionBlock bersama Dokkai, testid dokkai-option) (soal 文法 dari Learning Materials, pilihan di bawah soal, umpan balik setelah
-// menjawab), tautan lama (/grammar?id=, /grammar/library) diteruskan ke Grammar Learning atau hub, dan tidak ada teks merah.
-// Butuh akun admin (gerbang Student Portal) dan pola di Grammar Library (scripts.seed). Grammar Practice memakai
-// materi 文法 yang sudah dipublikasikan; tanpa materi, halaman harus menampilkan status kosong yang jujur.
+// E2E kelas Grammar (docs/52, docs/113): ClassShell (roadmap hide/unhide, status belajar tersimpan, furigana on/off, tab
+// Slide/Latihan, Chat hanya saat diklik), tautan lama (/grammar?id=, /grammar/library), dan tidak ada teks merah.
+// Halaman /grammar dan jenis latihan yang baru diuji di grammar-master.mjs.
+// Butuh akun admin (gerbang Student Portal) dan pola (scripts.seed).
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 let chromium;
@@ -24,18 +22,8 @@ await page.fill("#password", PASSWORD);
 await page.click("[data-testid=auth-submit]");
 await page.waitForURL((u) => !u.pathname.startsWith("/login"));
 
-// Hub
-await page.goto(`${B}/grammar?level=${LEVEL}`);
-await page.waitForSelector("[data-testid=grammar-hub]");
-ok(await page.locator(".mnb-scene").count() === 1, "banner pemandangan tetap di hub");
-ok(await page.locator(`[data-testid=dokkai-level-${LEVEL}][aria-checked=true]`).count() === 1, `level N${LEVEL} terpilih dari URL`);
-for (const id of ["grammar-card-learning", "grammar-card-practice", "grammar-plan", "grammar-progress", "grammar-history", "grammar-next"])
-  ok(await page.locator(`[data-testid=${id}]`).isVisible(), `hub: ${id}`);
-ok((await page.locator("[data-testid=grammar-plan] a").getAttribute("href")) === "/planner", "jadwal ke Jadwal Belajar yang sudah ada");
-
-// Learning
-await page.click("[data-testid=grammar-open-learning]");
-await page.waitForURL(`**/grammar/learn?level=${LEVEL}`);
+// Kelas
+await page.goto(`${B}/grammar/learn?level=${LEVEL}`);
 await page.click("[data-testid=dash-open-class]"); // dari dashboard kelas (docs/69) ke isi kelas
 await page.waitForSelector("[data-testid=grammar-lesson]");
 ok(await page.locator("[data-testid=class-shell] [data-testid=class-back]").isVisible(), "Back ada");
@@ -56,6 +44,7 @@ await page.click("[data-testid=grammar-furigana]");
 await page.click("[data-testid=class-tab-slide]");
 await page.waitForSelector("[data-testid=class-panel-slide]");
 await page.click("[data-testid=class-tab-practice]");
+await page.click("[data-testid=grammar-drill-pattern]");
 await page.waitForSelector("[data-testid=grammar-drill]");
 if (await page.locator("[data-testid=grammar-drill-start]").count()) {
   await page.click("[data-testid=grammar-drill-start]");
@@ -68,29 +57,17 @@ await page.click("[data-testid=class-tool-chat]");
 await page.waitForSelector("[data-testid=class-chat-panel]");
 ok(true, "chat terbuka setelah ikon Chat diklik");
 
-// Practice
-await page.goto(`${B}/grammar/practice?level=${LEVEL}&view=class`);
-await page.waitForSelector("[data-testid=dokkai-option], [data-testid=grammar-practice-empty]");
-if (await page.locator("[data-testid=dokkai-option]").count()) {
-  await page.locator("[data-testid=dokkai-option]").first().click();
-  await page.waitForSelector("[data-testid=dokkai-feedback]");
-  ok(true, "jawaban dinilai mesin sesi latihan + umpan balik");
-} else ok(true, "tidak ada materi 文法: status kosong jujur");
-await page.goto(`${B}/grammar/practice?level=jft&view=class`);
-await page.waitForSelector("[data-testid=dokkai-option], [data-testid=grammar-practice-empty]");
-ok(true, "kategori JFT terbuka");
-
 // Tautan lama
 await page.goto(`${B}/grammar?id=${id}`);
-await page.waitForURL(`**/grammar/learn?point=${id}&level=${LEVEL}`);
-ok(true, "tautan lama /grammar?id= dibuka di Grammar Learning dengan level yang benar");
-await page.goto(`${B}/grammar/library?id=${id}`);
-await page.waitForURL((u) => u.pathname === "/grammar/learn" && u.searchParams.get("point") === id && u.searchParams.get("level") === LEVEL);
 await page.waitForSelector("[data-testid=grammar-pattern]");
-ok(true, "/grammar/library?id= dialihkan ke Grammar Learning");
+ok(new URL(page.url()).searchParams.get("point") === id && (await page.locator("[data-testid=grammar-pattern]").innerText()).startsWith(first.slice(0, 3)), "tautan lama /grammar?id= dibuka di kelas pada pola yang benar");
+await page.goto(`${B}/grammar/library?id=${id}`);
+await page.waitForURL((u) => u.pathname === "/grammar/learn" && u.searchParams.get("point") === id);
+await page.waitForSelector("[data-testid=grammar-pattern]");
+ok(true, "/grammar/library?id= dialihkan ke kelas");
 await page.goto(`${B}/grammar/library?level=1`);
 await page.waitForURL((u) => u.pathname === "/grammar");
-await page.waitForSelector("[data-testid=grammar-favorites]");
+await page.waitForSelector("[data-testid=grammar-hub]");
 ok(await page.locator('a[href*="/grammar/library"]').count() === 0, "/grammar/library dialihkan ke hub, tidak ada tautan ke halaman lama");
 
 // Teks merah

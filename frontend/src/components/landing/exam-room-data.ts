@@ -1,6 +1,6 @@
 import type { JlptCategory } from "@/components/course/jlpt-text";
 import type { AuthLocale } from "@/lib/i18n/auth-i18n";
-import { kanjiExamHref, practiceStartHref } from "@/lib/practice-links";
+import { grammarExamHref, kanjiExamHref, practiceStartHref } from "@/lib/practice-links";
 import type { PracticeSession, SessionItem } from "@/lib/practice-schemas";
 
 /** Urutan baris di diagram. radar = urutan sudut segi lima searah jarum jam dari atas. */
@@ -105,13 +105,13 @@ const JFT_CLASS: Record<JlptCategory, string> = { kanji: "kanji", vocabulary: "v
 /** Pelajaran dan latihan untuk kemampuan yang paling lemah. */
 export function nextSteps(cat: JlptCategory, exam: "jlpt" | "jft", level: number) {
   if (exam === "jft") {
-    const drill = { kanji: kanjiExamHref("jft"), vocabulary: "/course/jft/vocabulary", grammar: "/grammar/practice?level=jft", reading: "/practice/reading/class?level=jft", listening: "/practice/choukai/practice?level=jft" };
+    const drill = { kanji: kanjiExamHref("jft"), vocabulary: "/course/jft/vocabulary", grammar: grammarExamHref("jft"), reading: "/practice/reading/class?level=jft", listening: "/practice/choukai/practice?level=jft" };
     return [cat === "listening" ? "/practice/choukai/learning" : `/course/jft/${JFT_CLASS[cat]}`, drill[cat]];
   }
   return {
     kanji: [`/kanji/learn?level=${level}`, kanjiExamHref(level)],
     vocabulary: [`/library/vocabulary?tab=jlpt&level=${level}`, practiceStartHref("learning", { category: "vocabulary", level })],
-    grammar: [`/grammar/learn?level=${level}`, `/grammar/practice?level=${level}`],
+    grammar: [`/grammar/learn?level=${level}`, grammarExamHref(level)],
     reading: ["/practice/reading/library", `/practice/reading/class?level=${level}`],
     listening: [`/course/jlpt/choukai?level=${level}`, `/practice/choukai/practice?level=${level}`],
   }[cat];

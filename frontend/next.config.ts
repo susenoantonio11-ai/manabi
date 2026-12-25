@@ -81,6 +81,11 @@ const nextConfig: NextConfig = {
       { source: "/library/kanji", destination: "/kanji", permanent: false },
       // Kanji Practice menjadi jenis latihan di Kanji Master Class (user 2026-12-25, docs/112). Level, soal, dan materi ikut terbawa.
       { source: "/kanji/practice", destination: "/kanji/learn?tab=practice&drill=exam", permanent: false },
+      // Grammar Practice menjadi jenis latihan di Grammar Master Class (user 2026-12-25, docs/113).
+      { source: "/grammar/practice", destination: "/grammar/learn?tab=practice&drill=exam", permanent: false },
+      // Tautan lama ke satu pola di hub Grammar.
+      { source: "/grammar", has: [{ type: "query", key: "id", value: "(?<point>.+)" }], destination: "/grammar/learn?point=:point", permanent: false },
+      { source: "/grammar", has: [{ type: "query", key: "focus", value: "(?<point>.+)" }], destination: "/grammar/learn?point=:point", permanent: false },
     ];
   },
   async rewrites() {

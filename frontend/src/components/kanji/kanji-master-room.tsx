@@ -248,7 +248,9 @@ function Match({ T }: { T: KanjiMasterText }) {
   );
 }
 
-function Question({ no, ask, text, options, lang, answer, why, T }: { no: string; ask: string; text: ReactNode; options: string[]; lang?: string; answer: number; why: string; T: KanjiMasterText }) {
+type QuestionText = { pickAnswer: string; right: string; wrong: string };
+/** Soal contoh dengan pembahasan, dipakai juga di Grammar Master Class. */
+export function Question({ no, ask, text, options, lang, answer, why, T, prefix = "kanji" }: { no: string; ask: string; text: ReactNode; options: string[]; lang?: string; answer: number; why: string; T: QuestionText; prefix?: string }) {
   const [picked, setPicked] = useState<number | null>(null);
   return (
     <div className="km-question">
@@ -257,13 +259,13 @@ function Question({ no, ask, text, options, lang, answer, why, T }: { no: string
       <p className="km-sentence">{text}</p>
       <div className="km-options">
         {options.map((o, i) => (
-          <button key={o} type="button" aria-pressed={i === picked} onClick={() => setPicked(i)} data-testid={`kanji-sample-${i}`}>
+          <button key={o} type="button" aria-pressed={i === picked} onClick={() => setPicked(i)} data-testid={`${prefix}-sample-${i}`}>
             <b>{i + 1}</b>
             <span lang={lang}>{o}</span>
           </button>
         ))}
       </div>
-      <p className="km-why" aria-live="polite" data-testid="kanji-sample-why">
+      <p className="km-why" aria-live="polite" data-testid={`${prefix}-sample-why`}>
         {picked === null ? (
           T.pickAnswer
         ) : (
