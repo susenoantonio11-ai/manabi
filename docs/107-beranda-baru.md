@@ -12,7 +12,7 @@ Beranda = hari pertama di kelas. Pengunjung langsung mencoba lima jam pelajaran 
 | 2 Kanji | Goresan 行 bergerak sendiri dan asal-usulnya |
 | 3 Kotoba | Kartu sepuluh kata yang berbalik sendiri, siswa bisa mengambil alih |
 | 4 Berita | Dua kalimat Wikinews dengan hiragana, arti, dan suara |
-| 5 Smart Exam Room | Video kompilasi dengan lima bagian |
+| 5 Smart Exam Room | Video animasi dengan lima bagian (docs/109) |
 | Kartu hadir | Cap untuk tiap pelajaran yang dicoba, hanya selama halaman terbuka |
 | Program, filosofi, bagian bawah | Poster gambar sendiri, tagline, tautan. Halaman yang belum ada ditulis "Segera" |
 

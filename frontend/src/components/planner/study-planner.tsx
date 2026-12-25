@@ -237,6 +237,7 @@ function StudyPlannerInner() {
           ) : tab === "buat" ? (
             <PlanGenerator
               data={p}
+              ask={{ level: params.get("level"), exam: params.get("exam") }}
               onSaved={(np) => {
                 setBase(np);
                 setTab("beranda");

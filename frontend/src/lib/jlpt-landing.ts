@@ -1,25 +1,17 @@
-/**
- * Gambar dan video halaman Persiapan & Simulasi Ujian JLPT (docs/105). Pemandangan hero dari user, gambar kartu ilustrasi baru,
- * sumbernya dicatat di public/course/jlpt/NOTICE.md. Foto acuan pihak ketiga tidak pernah dimasukkan ke repo.
- */
-const DIR = "/course/jlpt";
+import { examSetupHref } from "@/lib/exam-room";
 
-/** Video demo bawaan di hero. Akun official menggantinya di Kelola Video (docs/106), rasio paling pas 1920 x 819. */
-export const JLPT_DEMO_VIDEO = `${DIR}/demo.mp4`;
+/** Level JLPT dari yang termudah. */
+export const JLPT_LEVELS = [5, 4, 3, 2, 1];
 
-export const JLPT_SCENE = {
-  src: `${DIR}/scene-960.webp`,
-  srcSet: `${DIR}/scene-960.webp 960w, ${DIR}/scene-1920.webp 1920w`,
-  width: 1920,
-  height: 819,
-};
-
-/** Urutan kartu dari termudah. Gambar: torii, pagoda musim dingin, kastil, momiji, pagoda senja. */
-export const JLPT_LEVEL_ART = [5, 4, 3, 2, 1].map((level) => ({
-  level,
-  src: `${DIR}/n${level}-320.webp`,
-  srcSet: `${DIR}/n${level}-320.webp 320w, ${DIR}/n${level}-640.webp 640w`,
-}));
+/** Enam pintu ke modul MANABI di satu level, dipakai /course/jlpt dan halaman levelnya. key sama dengan GET /jlpt/overview. */
+export const JLPT_MODULES = [
+  { key: "vocabulary", ja: "語彙", short: "語彙", href: (lv: number) => `/library/vocabulary?tab=jlpt&level=${lv}` },
+  { key: "kanji", ja: "漢字", short: "漢字", href: (lv: number) => `/kanji/learn?level=${lv}` },
+  { key: "grammar", ja: "文法", short: "文法", href: (lv: number) => `/grammar?level=${lv}` },
+  { key: "reading", ja: "読解", short: "読解", href: (lv: number) => `/practice/reading?level=${lv}` },
+  { key: "choukai", ja: "聴解", short: "聴解", href: (lv: number) => `/course/jlpt/choukai?level=${lv}` },
+  { key: "mock", ja: "模擬試験", short: "模試", href: (lv: number) => examSetupHref("jlpt", { level: lv }) },
+] as const;
 
 export const jlptLevelHref = (level: number) => `/course/jlpt/n${level}`;
 /** "n5" -> 5, selain n1 sampai n5 -> null. */

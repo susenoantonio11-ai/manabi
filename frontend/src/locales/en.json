@@ -4360,67 +4360,21 @@
     }
   },
   "jlptLanding": {
-    "desc": "An integrated exam centre with Smart Exam Room for complete, focused JLPT practice, simulation, and evaluation.",
-    "enter": "Enter {room}",
-    "demoLabel": "Demo Video: {room}",
-    "watch": "Watch the {room} Demo",
-    "demoSub": "JLPT Exam Simulation N5 to N1",
-    "videoFailed": "The video cannot be played yet. Please try again later.",
-    "closeVideo": "Close video",
-    "sceneAlt": "Illustration of Mount Fuji, a pagoda, and maple trees at dusk",
-    "levelsDesc": "Start learning at the level that matches your JLPT goal.",
-    "materials": "Materials",
-    "questions": "Exercises",
-    "start": "Start Learning",
     "levelTitle": "Study JLPT {level}",
-    "note": "Materials = published Learning Materials. Exercises = questions inside them. Progress = vocabulary, kanji, and grammar you have mastered at that level.",
-    "features": "{room} Key Features",
-    "featuresDesc": "Prepare for the JLPT with complete, smart, and measurable tools.",
     "lv5": {
-      "name": "Beginner",
       "desc": "Japanese basics for beginners."
     },
     "lv4": {
-      "name": "Upper Basic",
       "desc": "Expand your basic Japanese skills."
     },
     "lv3": {
-      "name": "Intermediate",
       "desc": "Understand intermediate texts, conversations, and grammar."
     },
     "lv2": {
-      "name": "Upper Intermediate",
       "desc": "Master formal language and complex texts."
     },
     "lv1": {
-      "name": "Advanced",
       "desc": "Advanced, professional command of Japanese."
-    },
-    "f": {
-      "format": {
-        "title": "JLPT Format Simulation",
-        "desc": "Sections and timing follow the JLPT format. This is practice, not the official exam."
-      },
-      "time": {
-        "title": "Flexible Timing",
-        "desc": "Set the exam duration to fit your practice."
-      },
-      "score": {
-        "title": "Automatic Scoring & Instant Results",
-        "desc": "Get your score and explanations right after the exam."
-      },
-      "review": {
-        "title": "AI Review & Study Recommendations",
-        "desc": "Answer analysis, weak points, and material suggestions for you."
-      },
-      "weak": {
-        "title": "Result Analysis & Weakness Map",
-        "desc": "Evaluation by section: Kotoba, Bunpou, Dokkai, and Choukai."
-      },
-      "bank": {
-        "title": "Integrated Question Bank",
-        "desc": "Practice questions grouped by level and question type."
-      }
     }
   },
   "sensei": {
@@ -6470,7 +6424,7 @@
     "hint": {
       "home-classroom": "Best size is 16:9. The built-in board text and subtitles only match the built-in video, so they are not shown.",
       "home-exam": "Best size is 16:9. The chapter list beside the video only matches the built-in video, so it is not shown.",
-      "jlpt-demo": "Best size is 1920 x 819. Other sizes are still shown in full, and the scenery picture stays the same.",
+      "jlpt-demo": "Best size is 16:9. Other sizes are still shown in full.",
       "class-guide": "Best shape is 16:9. Shown on the first page of every class."
     },
     "live": "Live: {name}",

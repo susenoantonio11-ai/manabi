@@ -78,6 +78,12 @@ export const NEWS_AUDIO = [
   { src: "/home/news-female.m4a", duration: 32.3, second: 18 },
 ];
 export const LESSON_VIDEO = { src: "/home/lesson.mp4", poster: "/home/lesson.webp", duration: 78 };
-export const EXAM_VIDEO = { src: "/home/exam.mp4", poster: "/home/exam.webp", duration: 66.2 };
+/** Video animasi Smart Exam Room, dipakai di beranda dan /course/jlpt (docs/109). */
+export const EXAM_VIDEO = {
+  src: "/home/smart-exam-room.mp4",
+  poster: "/home/smart-exam-room.webp",
+  posterSet: "/home/smart-exam-room-960.webp 960w, /home/smart-exam-room.webp 1920w",
+  duration: 57.6,
+};
 /** Detik mulai tiap bagian video Smart Exam Room, urutannya sama dengan exam.chapters di home-text.ts. */
-export const EXAM_CHAPTERS = [0, 13.6, 47.2, 51.6, 57.1];
+export const EXAM_CHAPTERS = [0, 7.95, 13.5, 20.35, 25.72];

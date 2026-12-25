@@ -17,6 +17,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+await ctx.addInitScript(() => localStorage.setItem("manabi.locale", "id"));
 const page = await ctx.newPage();
 page.on("console", (m) => m.type() === "error" && !/Failed to load resource|instant navigation/.test(m.text()) && errors.push(m.text()));
 await page.goto(`${B}/login`);
@@ -27,7 +28,8 @@ await page.goto(`${B}/planner`);
 await page.getByTestId("empty-create").waitFor();
 assert(await page.locator(".mnb-scene h1:visible").count() >= 1, "banner template (docs/47)");
 const tabsTop = await page.getByRole("tablist").evaluate((e) => e.getBoundingClientRect().top / window.innerHeight);
-assert(tabsTop > 0.33 && tabsTop < 0.5, `workspace mulai di ${(tabsTop * 100).toFixed(1)}%`);
+assert(tabsTop < 0.5, // judul polos sejak pemandangan dihapus (CLAUDE.md 11)
+  `workspace mulai di ${(tabsTop * 100).toFixed(1)}%`);
 const stats = await page.getByTestId("planner-stat-value").allInnerTexts();
 assert(stats.length === 4 && stats[1] === "0" && stats[2] === "0", `statistik awal nyata ${stats}`);
 pass("halaman kosong: hero JP, tema Hatsumode, 40/60, 4 statistik bawah dari data nyata (0)");
@@ -112,15 +114,16 @@ pass("tampilan HP tanpa scroll horizontal");
 await mp.screenshot({ path: `${out}/sp-08-mobile.png` });
 await mp.screenshot({ path: `${out}/sp-08b-mobile-full.png`, fullPage: true });
 
-// Pemilih bahasa id/en/ja (kerangka halaman)
+// Pemilih bahasa id/en/ja (header)
+const lang = async (l) => { await page.locator("[data-testid=lp-lang]:visible").click(); await page.locator(`[data-testid=lp-lang-${l}]:visible`).click(); };
 await page.goto(`${B}/planner`);
 await page.getByTestId("tab-beranda").waitFor();
-await page.selectOption("#login-language", "en");
+await lang("en");
 await page.getByRole("tab", { name: "Calendar Integration" }).waitFor();
 assert((await page.getByTestId("planner-stats").innerText()).includes("Study Streak"), "statistik en");
-await page.selectOption("#login-language", "ja");
+await lang("ja");
 await page.getByRole("tab", { name: "カレンダー連携" }).waitFor();
-await page.selectOption("#login-language", "id");
+await lang("id");
 await page.getByRole("tab", { name: "Integrasi Kalender" }).waitFor();
 pass("pemilih bahasa id/en/ja");
 
