@@ -8,8 +8,9 @@
  * bahasa terjemahan (daftar yang sama dengan alat Slide); terjemahan memakai AI, diberi label AI, dan teks asli tetap
  * tampil di atasnya. Kanji tanpa data = status kosong yang jujur, MANABI tidak mengarang etimologi.
  */
+import { SourceLink } from "@/components/sources/source-link";
 import { useEffect, useState } from "react";
-import { ExternalLink, Languages, Sprout } from "lucide-react";
+import { Languages, Sprout } from "lucide-react";
 import { TRANSLATE_LANGS } from "@/lib/translate-langs";
 import { ApiError, api } from "@/lib/api";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
@@ -112,12 +113,6 @@ export function KanjiOrigin({ char, compact = false }: { char: string; compact?:
           <OriginText text={translated} lang={lang} />
         </div>
       )}
-      <p className="kj-origin__src">
-        {t(k("kanjiEco.originSource"), { char: p.character, rev: p.revision_id })}{" "}
-        <a href={p.url} target="_blank" rel="noreferrer">
-          Wiktionary <ExternalLink className="inline size-3" aria-hidden />
-        </a>
-      </p>
     </div>
   );
 
@@ -179,7 +174,7 @@ export function KanjiOrigin({ char, compact = false }: { char: string; compact?:
             </p>
           )}
           <p className="kj-origin__license">
-            {t(k("kanjiEco.originLicense"), { license: o.license, date: o.retrieved_on })} {t(k("kanjiEco.originChanges"))}
+            <SourceLink to="wiktionary" kanji={[o.main, o.variant].flatMap((p) => (p ? [{ character: p.character, revision: p.revision_id }] : []))} newTab />
           </p>
         </>
       )}

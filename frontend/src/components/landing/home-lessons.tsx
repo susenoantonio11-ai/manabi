@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { SourceLink } from "@/components/sources/source-link";
 import { VoiceSources } from "@/components/sources/voice-sources";
 import { useLastSession } from "@/components/course/use-last-session";
 import { sessionType } from "@/lib/exam-room";
@@ -13,7 +14,6 @@ import { clock, PlayerBar, RoundButton, usePlayer } from "./home-player";
 import type { HomeText } from "./home-text";
 
 type Props = { H: HomeText; id: boolean; done: () => void };
-const BY = "https://creativecommons.org/licenses/";
 
 function reducedQuery() {
   return window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -182,9 +182,6 @@ export function LessonTwo({ H, done }: Props) {
               </svg>
               <RoundButton on={run} label={run ? K.pause : K.resume} className="is-small" onClick={() => setAuto(!run)} testId="hm-kanji-toggle" />
             </div>
-            <p className="hm-src">
-              {K.strokes}: <a href="https://kanjivg.tagaini.net/">KanjiVG</a> © Ulrich Apel, <a href={`${BY}by-sa/3.0/`}>CC BY-SA 3.0</a>.
-            </p>
           </div>
           <div>
             <h3>
@@ -200,7 +197,7 @@ export function LessonTwo({ H, done }: Props) {
             </div>
             <p>{K.originBody}</p>
             <p className="hm-src">
-              {H.source}: <a href="https://en.wiktionary.org/w/index.php?title=%E8%A1%8C&oldid=96348976">Wiktionary</a>, <a href={`${BY}by-sa/4.0/`}>CC BY-SA 4.0</a>.
+              <SourceLink to="kanjivg" kanji={[{ character: "行", revision: 96348976 }]} />
             </p>
           </div>
         </div>
@@ -333,8 +330,7 @@ export function LessonThree({ H, id, done }: Props) {
           ))}
         </div>
         <p className="hm-src">
-          {H.source}: <a href="https://www.edrdg.org/jmdict/j_jmdict.html">JMdict</a>, <a href={`${BY}by-sa/4.0/`}>CC BY-SA 4.0</a>. {T.example}: <a href="https://tatoeba.org/">Tatoeba</a>,{" "}
-          <a href={`${BY}by/2.0/fr/`}>CC BY 2.0 FR</a>.
+          <SourceLink to="jmdict" />
         </p>
       </div>
     </section>
@@ -468,7 +464,7 @@ export function LessonFour({ H, id, done }: Props) {
         </div>
       </div>
       <p className="hm-src">
-        {H.source}: <a href="https://ja.wikinews.org/w/index.php?oldid=200131">{T.source}</a>, <a href={`${BY}by/4.0/`}>CC BY 4.0</a>.
+        <SourceLink to="berita-200131" />
       </p>
     </section>
   );

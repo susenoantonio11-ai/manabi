@@ -1,7 +1,7 @@
 "use client";
 
+import { SourceLink } from "@/components/sources/source-link";
 import Link from "next/link";
-import { localizeAttribution } from "@/lib/i18n/server-text";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -187,7 +187,7 @@ export function KanjiDetailView() {
   const kunPlain = k.kunyomi_plain.length ? k.kunyomi_plain : k.kunyomi;
   const firstTip = note?.tips[0];
   const otherWords = [
-    ...k.common_words.map((w) => ({ word: w.word, reading: w.reading, meaning: w.meaning_en, src: "JMdict" })),
+    ...k.common_words.map((w) => ({ word: w.word, reading: w.reading, meaning: w.meaning_en, src: "" })),
     ...k.vocabulary
       .filter((v) => !k.common_words.some((w) => w.word === v.word))
       .map((v) => ({ word: v.word, reading: v.reading, meaning: v.meaning_id, src: tx("kd.soal_kamu") })),
@@ -552,7 +552,9 @@ export function KanjiDetailView() {
         <QuestionLinks items={k.questions} />
       </Section>
 
-      {k.attribution && <p className="text-muted-foreground text-[11px]">{localizeAttribution(k.attribution)}</p>}
+      <p className="text-muted-foreground text-[11px]">
+        <SourceLink to="kanjidic2" estimate />
+      </p>
     </div>
   );
 }

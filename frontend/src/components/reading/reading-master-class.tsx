@@ -6,6 +6,7 @@
  * keterangannya bisa dilepas, lima kertas dengan jawaban di satu baris, contoh belajar dan latihan (reading-master-room.tsx),
  * berita Jepang asli dan kata tersimpan milik siswa, dan hitungan jumlah huruf. Teks di reading-master-text.ts.
  */
+import { SourceLink } from "@/components/sources/source-link";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowRight, Check, Plus } from "lucide-react";
@@ -249,22 +250,8 @@ function Papers({ T, locale }: { T: ReadingMasterText; locale: AuthLocale }) {
         </div>
       </div>
       <p className="jh-source" data-testid="reading-paper-source">
-        {s ? (
-          <>
-            {T.fromNews}{" "}
-            <a href={s.url} target="_blank" rel="noopener noreferrer">
-              {s.name}
-            </a>
-            ,{" "}
-            <a href={s.licenseUrl} target="_blank" rel="noopener noreferrer">
-              {s.license}
-            </a>
-            , {T.unchanged}
-          </>
-        ) : (
-          T.byManabi
-        )}{" "}
-        {T.levelNote}
+        {!s && `${T.byManabi} `}
+        {T.levelNote} {s && <SourceLink to={`berita-${s.revision}`} />}
       </p>
     </section>
   );
@@ -300,7 +287,6 @@ function News({ T, locale }: { T: ReadingMasterText; locale: AuthLocale }) {
   // Yang sedang dibaca dulu, lalu yang belum dibuka, lalu yang sudah selesai
   const rank = (x: (typeof list)[number]) => (x.done ? 2 : x.seconds ? 0 : 1);
   list.sort((a, b) => rank(a) - rank(b));
-  const source = DOKKAI_NEWS[0].source;
   return (
     <section className="jh-panel is-blue" aria-labelledby="rm-news-title" data-testid="reading-news">
       <div className="jh-head">
@@ -359,11 +345,7 @@ function News({ T, locale }: { T: ReadingMasterText; locale: AuthLocale }) {
         </div>
       </div>
       <p className="jh-source">
-        {T.newsSource}{" "}
-        <a href={source.licenseUrl} target="_blank" rel="noopener noreferrer">
-          {source.license}
-        </a>
-        . {T.newsDevice}
+        {T.newsDevice} <SourceLink to="wikinews" />
       </p>
     </section>
   );

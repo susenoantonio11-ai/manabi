@@ -9,6 +9,7 @@
  * ulang. Latihan = Soal JLPT dan JFT (Learning Materials), Kuis cara baca, Kuis arti, dan Flashcard.
  * Membuka kata TIDAK mengubah statusnya, karena kata yang berstatus otomatis masuk ke My Vocabulary.
  */
+import { SourceLink } from "@/components/sources/source-link";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -27,7 +28,6 @@ import { FuriganaText } from "@/components/questions/japanese-text";
 import { api, ApiError } from "@/lib/api";
 import { MANABI_SENSEI, VOCABULARY_MASTER_CLASS } from "@/lib/brand-assets";
 import { INTL_LOCALE, useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
-import { localizeAttribution } from "@/lib/i18n/server-text";
 import { addMaterialHref } from "@/lib/material-destinations";
 import { learnerQuestionPath } from "@/lib/question-links";
 import { speakJa } from "@/lib/speech";
@@ -493,11 +493,11 @@ export function VocabLearnClass() {
                         {exampleTr(ex, locale)} {locale === "id" && ex.id && ex.id_origin === "ai_generated" && <AiBadge />}
                       </p>
                     )}
-                    <small className="kj-src">
-                      {ex.source === "tatoeba"
-                        ? `Tatoeba #${ex.source_ref?.split("_")[0] ?? ""} (CC BY 2.0 FR)`
-                        : t(k(ex.source === "question" ? "kt.dari_soal_yang_kamu_simpan" : ex.source === "ai" ? "kt.dibuat_ai_perlu_dicek2" : "kt.ditulis_sendiri"))}
-                    </small>
+                    {ex.source !== "tatoeba" && (
+                      <small className="kj-src">
+                        {t(k(ex.source === "question" ? "kt.dari_soal_yang_kamu_simpan" : ex.source === "ai" ? "kt.dibuat_ai_perlu_dicek2" : "kt.ditulis_sendiri"))}
+                      </small>
+                    )}
                   </div>
                   <button type="button" className="gr-play" onClick={() => speakJa(ex.ja)} aria-label={T.listen}>
                     <PlayCircle className="size-5" aria-hidden />
@@ -547,7 +547,9 @@ export function VocabLearnClass() {
             </p>
           )}
           <p className="dk-muted">{T.levelEstimate}</p>
-          <p className="dk-muted kj-src">{localizeAttribution(d.attribution)}</p>
+          <p className="dk-muted kj-src">
+            <SourceLink to="jmdict" sentences={d.examples.map((ex) => (ex.source === "tatoeba" ? ex.source_ref : null))} newTab />
+          </p>
         </section>
 
         <div className="gr-toolbar" role="toolbar" aria-label={t(k("kanjiEco.toolbar"))} data-testid="vocabulary-toolbar">

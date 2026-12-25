@@ -4142,8 +4142,7 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .kj-origin__text ul { margin: 0; padding-left: 1.1rem; font-size: 0.8rem; line-height: 1.5; }
 .kj-origin__tr { padding: 0.6rem 0.75rem; border-radius: 10px; background: var(--mcl-soft); }
 .kj-ai { display: inline-flex; align-items: center; height: 1.3rem; margin-bottom: 0.3rem; padding: 0 0.5rem; border: 1px solid #f3c9c7; border-radius: 999px; background: #fff; font-size: 0.7rem; font-weight: 800; }
-.kj-origin__src, .kj-origin__license { margin: 0; font-size: 0.74rem; line-height: 1.5; color: var(--mcl-muted); }
-.kj-origin__src a { color: var(--manabi-ink); text-decoration: underline; text-decoration-color: var(--mcl-red); }
+.kj-origin__license { margin: 0; font-size: 0.74rem; line-height: 1.5; color: var(--mcl-muted); }
 .kj-origin__refs summary { cursor: pointer; font-size: 0.78rem; font-weight: 700; }
 .kj-origin__refs ul { margin: 0.3rem 0 0; padding-left: 1.1rem; font-size: 0.74rem; line-height: 1.5; }
 .kj-origin__tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }

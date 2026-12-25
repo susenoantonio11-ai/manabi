@@ -6,6 +6,7 @@
  * (kanji-master-room.tsx), kanji yang perlu diulang, dan hitungan tanggal selesai. Papan hijau hanya di panel masuk (user).
  * Pelajaran berikutnya, kanji yang perlu diulang, dan sisa kanji dari data siswa. Teks di kanji-master-text.ts.
  */
+import { SourceLink } from "@/components/sources/source-link";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowRight } from "lucide-react";
@@ -14,7 +15,7 @@ import { fill } from "@/components/course/jlpt-text";
 import { INTL_LOCALE, useI18n } from "@/lib/i18n/auth-i18n";
 import { KANJI_MASTER_CLASS, SMART_CLASSROOM } from "@/lib/brand-assets";
 import { MEETING_SIZE, readKanjiLevel, readLastModule, useKanjiList, useKanjiModule, useKanjiModules, useKanjiOverview } from "./kanji-eco-data";
-import { KANJI_LEVELS_ASC, KANJI_UP_TO, NEWS_RUNS, NEWS_URL, newsReadable, ROOTS } from "./kanji-master-data";
+import { KANJI_LEVELS_ASC, KANJI_UP_TO, NEWS_RUNS, newsReadable, ROOTS } from "./kanji-master-data";
 import { KanjiMasterRoom } from "./kanji-master-room";
 import { KANJI_MASTER_TEXT, type KanjiMasterText } from "./kanji-master-text";
 import { AnimatedStrokes, StrokePaths, useStrokes } from "./kanji-strokes";
@@ -217,8 +218,7 @@ function Roots({ T }: { T: KanjiMasterText }) {
         </div>
       </div>
       <p className="jh-source">
-        {T.rootsSource[0]} <a href={`https://en.wiktionary.org/wiki/${encodeURIComponent(picked.char)}`}>Wiktionary</a> {T.rootsSource[1]} <a href="https://kanjivg.tagaini.net/">KanjiVG</a>{" "}
-        {T.rootsSource[2]}
+        {T.rootsNote} <SourceLink to="wiktionary" />
       </p>
     </section>
   );
@@ -271,8 +271,7 @@ function News({ T }: { T: KanjiMasterText }) {
         </div>
       </div>
       <p className="jh-source">
-        {T.newsSource[0]} <a href={NEWS_URL}>{T.newsSource[1]}</a>
-        {T.newsSource[2]}
+        {T.newsNote} <SourceLink to="berita-200131" />
       </p>
     </section>
   );

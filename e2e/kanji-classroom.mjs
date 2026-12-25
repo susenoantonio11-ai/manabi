@@ -83,8 +83,8 @@ const write = async () => {
 await write();
 ok(true, `menulis ${first} sampai selesai tercatat`);
 await page.click($("kanji-board-next"));
-await page.waitForSelector(`${$("kanji-live-board")} ${$("kanji-origin")} >> text=/CC BY-SA|tidak mengarang/`);
-ok(true, "asal-usul tampil dengan lisensi (atau status kosong jujur)");
+await page.waitForSelector(`${$("kanji-live-board")} ${$("kanji-origin")} >> text=/Sumber dan lisensi|Sources and licences|出典とライセンス|tidak mengarang/`);
+ok(true, "asal-usul tampil dengan tautan sumber (atau status kosong jujur)");
 await shot("ruang-asal-desktop", $("kanji-live-board"));
 await page.click($("kanji-board-next"));
 await page.waitForSelector($("kanji-board-word"));

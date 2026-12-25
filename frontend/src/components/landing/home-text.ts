@@ -32,7 +32,6 @@ const id = {
     anim: "Animasi urutan goresan kanji 行, enam goresan",
     pause: "Jeda animasi",
     resume: "Lanjutkan animasi",
-    strokes: "Urutan goresan",
     origin: "Asal-usul kanji",
     originTitle: "Dulu, kanji ini adalah gambar persimpangan jalan.",
     originAlt: "Ilustrasi persimpangan jalan dilihat dari atas",
@@ -50,9 +49,7 @@ const id = {
     group: "Sepuluh kosakata",
     known: "{word}, sudah hafal",
     done: ["lulus", "Semua kata sudah kamu hafal."],
-    example: "Contoh kalimat",
   },
-  source: "Sumber",
   news: {
     title: "Baca berita aslinya",
     body: "Bantuannya muncul saat kamu perlu: hiragana di atas kanji, suara pembaca, dan arti di bawah setiap kalimat.",
@@ -64,7 +61,6 @@ const id = {
     pause: "Jeda audio",
     position: "Posisi audio",
     voices: ["Suara laki-laki", "Suara perempuan"],
-    source: "Wikinews Jepang",
   },
   exam: {
     body: "Berlatih dengan pembahasan di setiap soal, lalu ikuti simulasi berwaktu dan lihat bagian mana yang perlu diperkuat.",
@@ -147,7 +143,6 @@ const en: HomeText = {
     anim: "Stroke order animation of the kanji 行, six strokes",
     pause: "Pause animation",
     resume: "Resume animation",
-    strokes: "Stroke order",
     origin: "Kanji origin",
     originTitle: "This kanji began as a picture of a crossroads.",
     originAlt: "Illustration of a crossroads seen from above",
@@ -165,9 +160,7 @@ const en: HomeText = {
     group: "Ten words",
     known: "{word}, learned",
     done: ["passed", "You have learned every word."],
-    example: "Example sentences",
   },
-  source: "Source",
   news: {
     title: "Read the real news",
     body: "Help appears when you need it: hiragana above the kanji, a voice that reads aloud, and the meaning under each sentence.",
@@ -179,7 +172,6 @@ const en: HomeText = {
     pause: "Pause audio",
     position: "Audio position",
     voices: ["Male voice", "Female voice"],
-    source: "Japanese Wikinews",
   },
   exam: {
     body: "Practise with an explanation for every question, then take a timed simulation and see which part needs more work.",
@@ -261,7 +253,6 @@ const ja: HomeText = {
     anim: "漢字「行」の書き順アニメーション、六画",
     pause: "アニメーションを止める",
     resume: "アニメーションを再開",
-    strokes: "書き順",
     origin: "漢字の成り立ち",
     originTitle: "もとは、十字路をかたどった絵でした。",
     originAlt: "上から見た十字路のイラスト",
@@ -279,9 +270,7 @@ const ja: HomeText = {
     group: "十の言葉",
     known: "{word}、覚えた",
     done: ["passed", "全部覚えました。"],
-    example: "例文",
   },
-  source: "出典",
   news: {
     title: "本物のニュースを読む",
     body: "必要なときだけ助けを借りられます。漢字の上のひらがな、読み上げの音声、そして文ごとの訳です。",
@@ -293,7 +282,6 @@ const ja: HomeText = {
     pause: "音声を一時停止",
     position: "音声の位置",
     voices: ["男性の声", "女性の声"],
-    source: "ウィキニュース日本語版",
   },
   exam: {
     body: "一問ごとに解説を読みながら練習し、時間を計る模擬試験で、力をつけたいところを確かめます。",

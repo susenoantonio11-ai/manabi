@@ -12,6 +12,7 @@
  * Fitur lama tetap: urutan goresan KanjiVG (StrokeOrder), status belajar, bookmark, contoh kata JMdict, contoh
  * kalimat Tatoeba, kuis/flashcard/menulis Kanji Library.
  */
+import { SourceLink } from "@/components/sources/source-link";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -611,7 +612,6 @@ export function KanjiLearnClass() {
                         {exTr(s)} {locale === "id" && s.id && s.id_origin === "ai_generated" && <AiBadge />}
                       </p>
                     )}
-                    {s.source_ref && <small className="kj-src">Tatoeba #{s.source_ref} (CC BY 2.0 FR)</small>}
                   </div>
                   <button type="button" className="gr-play" onClick={() => speakJa(s.ja)} aria-label={t(k("kanjiEco.listen"))}>
                     <PlayCircle className="size-5" aria-hidden />
@@ -646,7 +646,9 @@ export function KanjiLearnClass() {
             </p>
           )}
           <p className="dk-muted">{d.level_note}</p>
-          <p className="dk-muted kj-src">{d.sources.map((s) => `${s.name}${s.version ? ` ${s.version}` : ""} (${s.license})`).join(" · ")}</p>
+          <p className="dk-muted kj-src">
+            <SourceLink to="kanjidic2" sentences={d.sentences.map((s) => s.source_ref)} newTab />
+          </p>
         </section>
 
         <div className="gr-toolbar" role="toolbar" aria-label={t(k("kanjiEco.toolbar"))} data-testid="kanji-toolbar">
