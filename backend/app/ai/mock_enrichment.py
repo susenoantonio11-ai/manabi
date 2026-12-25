@@ -180,6 +180,7 @@ def mock_for(schema, user_content: str):
             strengths=["[MOCK] Kekuatan contoh."], weaknesses=["[MOCK] Kelemahan contoh."],
             recommendations=[Recommendation(title="[MOCK] Ulangi soal yang salah", detail="[MOCK] Detail.",
                                             category="general")])
+    from app.ai.site_guide import GuideReply
     from app.ai.enrichment import (
         AssistResult, Enrichment, GrammarItem, KanjiItem, OptionNote, PatternSegment, ReadingGuide, SentencePattern,
         TutorReply, VocabItem,
@@ -221,6 +222,9 @@ def mock_for(schema, user_content: str):
     if schema is KanjiOriginTranslation:
         body = user_content.split("<origin>", 1)[-1].split("</origin>", 1)[0].strip()
         return KanjiOriginTranslation(text=f"[MOCK] Terjemahan asal-usul: {body[:200]}")
+    if schema is GuideReply:
+        last = user_content.rsplit("<visitor>", 1)[-1].split("</visitor>", 1)[0].strip()
+        return GuideReply(reply=f"[MOCK] **Kamu bertanya:** {last[:200]}", links=["register", "tidak-ada", "program"])
     if schema is TutorReply:
         last = user_content.rsplit("<student>", 1)[-1].split("</student>", 1)[0].strip()
         return TutorReply(reply=f"[MOCK] Kamu bertanya: {last[:200]}")

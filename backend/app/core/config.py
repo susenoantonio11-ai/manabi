@@ -78,6 +78,9 @@ class Settings(BaseSettings):
     ai_effort: Literal["low", "medium", "high", "xhigh", "max"] = "high"
     # Batas panggilan AI per user per hari (melindungi kuota free tier). 0 = tanpa batas.
     ai_daily_limit_per_user: int = 150
+    # Chat mengambang untuk tamu (docs/123): per alamat IP dan untuk semua tamu bersama, per 24 jam.
+    ai_guest_daily_limit_per_ip: int = 40
+    ai_guest_daily_limit_total: int = 400
     gemini_api_key: SecretStr | None = None
     anthropic_api_key: SecretStr | None = None
     openai_api_key: SecretStr | None = None

@@ -43,6 +43,17 @@ def get_current_user(request: Request, db: DbSession) -> User:
 CurrentUser = Annotated[User, Depends(get_current_user)]
 
 
+def get_optional_user(request: Request, db: DbSession) -> User | None:
+    """Untuk endpoint publik: akun bila sesinya sah, selain itu tamu."""
+    try:
+        return get_current_user(request, db)
+    except HTTPException:
+        return None
+
+
+OptionalUser = Annotated[User | None, Depends(get_optional_user)]
+
+
 def require_role(*roles: UserRole):
     def checker(user: CurrentUser) -> User:
         if user.role not in roles:

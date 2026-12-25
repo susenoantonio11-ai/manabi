@@ -11,6 +11,7 @@ import { POSTERS } from "./home-posters";
 import { LandingNav } from "./landing-nav";
 import { LandingThemeProvider, useLandingTheme } from "./landing-theme";
 import { journeyHref, LandingAccountProvider, useLandingAccount } from "./landing-account";
+import { SenseiFloat } from "@/components/tutor/sensei-float";
 import { useLandingText } from "./use-landing-text";
 import { WelcomeBack } from "./welcome-back";
 import "./landing.css";
@@ -218,6 +219,7 @@ function LandingBody() {
         </section>
       </main>
       <HomeFooter />
+      <SenseiFloat />
     </div>
   );
 }

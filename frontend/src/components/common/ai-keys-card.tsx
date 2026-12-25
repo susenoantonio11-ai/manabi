@@ -62,6 +62,7 @@ const PURPOSE: Record<string, string> = {
   enrich: "Penjelasan soal",
   grammar_assist: "Grammar Library: penjelasan pola",
   collect: "Collect: lengkapi kartu belajar",
+  site_guide: "Tanya Sensei: tombol chat di semua halaman",
   kanji: "Kanji Library: penjelasan kanji",
   assist: "AI Assistant soal",
   tutor: "Manabi Sensei",
