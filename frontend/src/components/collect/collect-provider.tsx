@@ -231,7 +231,7 @@ export function CollectProvider({ children }: { children: ReactNode }) {
 
   let style: React.CSSProperties | undefined;
   if (cap && typeof window !== "undefined") {
-    const width = 380;
+    const width = Math.min(380, window.innerWidth - 16);
     const left = Math.min(Math.max(8, (cap.rect.left + cap.rect.right) / 2 - width / 2), window.innerWidth - width - 8);
     // HP: di bawah seleksi supaya tidak bertabrakan dengan menu salin bawaan. Desktop: di atas bila muat.
     const below = coarse || cap.rect.top < 64;
@@ -249,7 +249,7 @@ export function CollectProvider({ children }: { children: ReactNode }) {
           data-testid="collect-toolbar"
           data-text={cap.text}
           data-ready={ident ? "true" : undefined}
-          className="bg-popover text-popover-foreground fixed z-50 flex items-center gap-0.5 rounded-lg border p-1 shadow-lg"
+          className="bg-popover text-popover-foreground fixed z-50 flex items-center gap-0.5 rounded-lg border p-1 shadow-lg max-sm:gap-0 max-sm:[&_button]:min-h-11 max-sm:[&_button]:px-2"
           style={style}
           onPointerDown={(e) => {
             pressing.current = true;

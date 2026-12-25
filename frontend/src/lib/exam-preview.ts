@@ -10,7 +10,7 @@ import { TALKS } from "@/components/choukai/choukai-master-data";
 import { api, ApiError } from "@/lib/api";
 import type { ExamType } from "@/lib/exam-room";
 import { getActiveLocale, type RuntimeLocale } from "@/lib/i18n/runtime";
-import type { PracticeSession, SessionItem } from "@/lib/practice-schemas";
+import type { PracticeSession, SessionItem, Study } from "@/lib/practice-schemas";
 import type { Category } from "@/lib/schemas";
 
 const PREFIX = "contoh-";
@@ -46,7 +46,7 @@ const SAMPLES: Sample[] = [
   { cat: "listening", prompt: LISTEN, stem: "頼まれたことは何ですか。", audio: "/choukai/g3.mp3", script: TALKS.office.lines.join("\n"), options: TALKS.office.options, key: TALKS.office.answer, why: { id: "Tanggal rapat tetap. Yang diminta adalah mengirim bahan sebelum hari rapat.", en: "The meeting date stays. The request is to send the material by the day before.", ja: "会議の日は変わりません。前日までに資料を送るように頼まれました。" } },
 ];
 
-type State = { id: string; type: ExamType; level: number; title: string; cats: Category[]; minutes: number; started: number; submitted: number | null; answers: Record<string, string>; marked: string[]; section: number; sectionStart: number; used: number[] };
+type State = { id: string; type: ExamType; level: number; title: string; cats: Category[]; minutes: number; started: number; submitted: number | null; answers: Record<string, string>; marked: string[]; section: number; sectionStart: number; used: number[]; /** Catatan Ruang Belajar (docs/127), sama dengan config.study di server. */ study?: Study };
 
 const save = (s: State) => window.sessionStorage.setItem(s.id, JSON.stringify(s));
 function load(id: string): State {
@@ -63,10 +63,33 @@ const TEXT: Record<RuntimeLocale, { gone: string; off: string; again: string }> 
 
 /** Buka ruang contoh. Mengembalikan alamat halamannya. */
 export function openPreview(p: Pick<State, "type" | "level" | "title" | "cats" | "minutes">): string {
+  return `${p.type === "jlpt" ? "/mock-exam" : "/practice"}/session/${newPreview(p)}`;
+}
+/** Sesi contoh baru, mengembalikan nomornya. Dipakai langsung oleh Ruang Belajar. */
+export function newPreview(p: Pick<State, "type" | "level" | "title" | "cats" | "minutes">): string {
   const now = Date.now();
   const id = `${PREFIX}${p.type}-${now}`;
   save({ ...p, cats: p.cats.length ? p.cats : [...EXAM_CLASSES], id, started: now, submitted: null, answers: {}, marked: [], section: 0, sectionStart: now, used: [] });
-  return `${p.type === "jlpt" ? "/mock-exam" : "/practice"}/session/${id}`;
+  return id;
+}
+
+/** Bantuan Ruang Belajar di sesi contoh, aturannya sama dengan study_room.py. */
+function studyPreview(s: State, step: string, body: { question_id: string; option_id: string; step?: number; helped?: boolean }): { s: State; out?: unknown } {
+  const id = body.question_id;
+  const q = SAMPLES[Number(id.slice(PREFIX.length))];
+  const old = s.study?.[id];
+  const write = (change: Study[string]) => ({ ...s, study: { ...s.study, [id]: { ...old, ...change } } });
+  const right = (option: string | undefined) => option === `${id}-${q.key}`;
+  if (step === "retry") {
+    const state = old?.state ?? (!right(s.answers[id]) ? "again" : old?.help ? "helped" : "alone");
+    return { s: write({ state: !right(body.option_id) ? "again" : state === "alone" || (state === "helped" && !body.helped) ? "alone" : "helped" }) };
+  }
+  const helped = s.answers[id] ? s : write({ help: true });
+  if (step === "script") return { s: helped, out: { text: q.script ?? null } };
+  if (step !== "hint") return { s: helped };
+  const wrong = q.options.map((_, i) => i).filter((i) => i !== q.key).slice(0, q.options.length - 2);
+  const hints = [{ kind: "look", text: null, option_id: null }, ...wrong.map((i) => ({ kind: "strike", text: null, option_id: `${id}-${i}` }))].slice(0, 3);
+  return { s: helped, out: { hints: hints.slice(0, body.step), total: hints.length } };
 }
 
 const papersOf = (s: State) => PAPERS[s.level].filter((p) => p.cats.some((c) => s.cats.includes(c)));
@@ -129,7 +152,7 @@ function sessionOf(s: State): PracticeSession {
     correct_count: closed ? items.filter((x) => x.answer?.is_correct).length : null, title: s.title, level: s.level, source: s.type === "jft" ? "jft" : null,
     estimated_result: closed && jlpt ? estimate(s.level, tally, breakdown!, l) : null, instant_feedback: instant,
     remaining_seconds: !jlpt && !closed && s.minutes ? Math.max(0, s.minutes * 60 - secondsSince(s.started)) : null,
-    config: { ai_analysis: false, audio_replay: "once" }, items, breakdown, timer: jlpt ? timerOf(s) : null,
+    config: { ai_analysis: false, audio_replay: "once", study: s.study }, items, breakdown, timer: jlpt ? timerOf(s) : null,
   };
 }
 
@@ -168,6 +191,11 @@ export async function sessionApi<T>(path: string, schema: z.ZodType<T> | null, o
   const body = (opts.body ?? {}) as { question_id: string; option_id: string; marked: boolean };
   if (action === "participants") return { display_name: "MANABI", others_active: 0 } as T;
   if (action === "report" || action === "analysis") throw new ApiError(409, "preview", TEXT[getActiveLocale()].off);
+  if (action.startsWith("study/")) {
+    const r = studyPreview(s, action.slice(6), body);
+    save(r.s);
+    return (r.out ?? sessionOf(r.s)) as T;
+  }
   if (!s.submitted) {
     if (action === "answers") s = { ...s, answers: { ...s.answers, [body.question_id]: body.option_id } };
     if (action === "mark") s = { ...s, marked: [...s.marked.filter((x) => x !== body.question_id), ...(body.marked ? [body.question_id] : [])] };

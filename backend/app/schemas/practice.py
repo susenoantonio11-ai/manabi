@@ -189,6 +189,7 @@ class SessionItem(BaseModel):
     why_key: str | None = None      # catatan pilihan yang benar
     why_mine: str | None = None     # catatan pilihan siswa yang salah
     why_points: list[str] = []      # poin kunci soal
+    why_options: dict[uuid.UUID, str] = {}  # catatan setiap pilihan (docs/127)
 
 
 class SessionBrief(BaseModel):
@@ -239,6 +240,34 @@ class AnswerIn(BaseModel):
     question_id: uuid.UUID
     option_id: uuid.UUID | None
     time_spent_ms: int | None = Field(default=None, ge=0, le=3_600_000)
+
+
+class StudyQuestionIn(BaseModel):
+    question_id: uuid.UUID
+
+
+class StudyHintIn(StudyQuestionIn):
+    step: int = Field(default=1, ge=1, le=3)
+
+
+class StudyHint(BaseModel):
+    kind: Literal["look", "point", "strike"]
+    text: str | None
+    option_id: uuid.UUID | None
+
+
+class StudyHintsOut(BaseModel):
+    hints: list[StudyHint]
+    total: int
+
+
+class StudyScriptOut(BaseModel):
+    text: str | None
+
+
+class StudyRetryIn(StudyQuestionIn):
+    option_id: uuid.UUID
+    helped: bool = False
 
 
 class MarkIn(BaseModel):

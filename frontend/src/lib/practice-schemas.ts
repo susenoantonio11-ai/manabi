@@ -186,6 +186,8 @@ export const sessionItemSchema = z.object({
   why_key: z.string().nullable().optional(),
   why_mine: z.string().nullable().optional(),
   why_points: z.array(z.string()).optional(),
+  /** Catatan setiap pilihan (docs/127), kuncinya id pilihan. */
+  why_options: z.record(z.string(), z.string()).optional(),
 });
 export type SessionItem = z.infer<typeof sessionItemSchema>;
 
@@ -217,3 +219,15 @@ export function formatClock(sec: number): string {
   const ss = String(s).padStart(2, "0");
   return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 }
+
+// ------------------------------------------------------------------ Ruang Belajar (docs/127)
+
+export type StudyState = "alone" | "helped" | "again";
+/** config.study: bantuan yang dipakai dan hasil terakhir per soal. */
+export type Study = Record<string, { help?: boolean; state?: StudyState }>;
+export const studyHintsSchema = z.object({
+  hints: z.array(z.object({ kind: z.enum(["look", "point", "strike"]), text: z.string().nullable(), option_id: z.string().nullable() })),
+  total: z.number(),
+});
+export type StudyHints = z.infer<typeof studyHintsSchema>;
+export const studyScriptSchema = z.object({ text: z.string().nullable() });

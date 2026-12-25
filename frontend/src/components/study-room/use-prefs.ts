@@ -1,0 +1,35 @@
+"use client";
+
+/** Pilihan alat Ruang Belajar, diingat di perangkat (docs/127). */
+import { useEffect, useState } from "react";
+import { useI18n } from "@/lib/i18n/auth-i18n";
+import { TRANSLATE_LANGS } from "@/lib/translate-langs";
+
+export type Prefs = { furigana: boolean; translate: boolean; red: boolean; size: "m" | "l"; speed: number; lang: string };
+const KEY = "manabi.study.prefs";
+
+export function usePrefs() {
+  const { locale } = useI18n();
+  const [saved, setSaved] = useState<Partial<Prefs>>({});
+  useEffect(() => {
+    try {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- pilihan perangkat dipulihkan setelah hydration
+      setSaved(JSON.parse(window.localStorage.getItem(KEY) ?? "{}") as Partial<Prefs>);
+    } catch {
+      /* localStorage diblokir atau isinya rusak: pilihan awal */
+    }
+  }, []);
+  // Bahasa terjemahan mengikuti bahasa situs sampai siswa memilih sendiri
+  const lang = TRANSLATE_LANGS.some((x) => x.code === saved.lang) ? saved.lang! : locale;
+  const prefs: Prefs = { furigana: saved.furigana ?? true, translate: saved.translate ?? false, red: saved.red ?? false, size: saved.size === "l" ? "l" : "m", speed: saved.speed || 1, lang };
+  const update = (p: Partial<Prefs>) => {
+    const next = { ...saved, ...p };
+    setSaved(next);
+    try {
+      window.localStorage.setItem(KEY, JSON.stringify(next));
+    } catch {
+      /* localStorage diblokir: berlaku sampai halaman ditutup */
+    }
+  };
+  return [prefs, update] as const;
+}

@@ -32,6 +32,13 @@ export function examSetupHref(type: ExamType, opts: { level?: number | null; cat
   if (opts.category) p.set("category", opts.category);
   return `/exam?${p}#pilih`;
 }
+/** Ruang Belajar 自習室 (docs/127): soal ujian dengan bantuan. JFT tidak punya kelas kanji sendiri, jadi dibuka di bagian 文字と語彙. */
+export function studyRoomHref(p: { exam: "jlpt" | "jft"; level?: number | null; category?: Category | null }) {
+  const q = new URLSearchParams({ exam: p.exam });
+  if (p.exam === "jlpt" && p.level) q.set("level", String(p.level));
+  if (p.category) q.set("class", p.exam === "jft" && p.category === "kanji" ? "vocabulary" : p.category);
+  return `/exam/study?${q}`;
+}
 /** Pilihan simulasi JLPT yang lengkap: sumber soal, folder audio, waktu sendiri (docs/76). */
 export const jlptOptionsHref = (level: number | null) => (level ? `/exam/jlpt?level=${level}` : "/exam/jlpt");
 
