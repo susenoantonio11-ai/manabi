@@ -288,6 +288,37 @@ def test_practice_level_filter_count_and_recommend(client):
     assert rec["items"][0]["question_id"] == loose[0] and "rekomendasi" in rec["title"]
 
 
+def test_level_follows_material_and_collection(client, db):
+    """Level soal sama dengan Learning Materials: materi, lalu koleksi, lalu folder (bug: Grammar N1 tertulis 0 soal)."""
+    from app.models import Document, LearningMaterial
+    from app.models.question_bank import QuestionBankRecord, QuestionBankRecordQuestion as Link
+
+    register(client)
+    ids = _make(client, 12, "grammar")
+    count = lambda lv: client.post(f"{P}/count", json={  # noqa: E731
+        "mode": "exam", "count": 1, "filters": {"categories": ["grammar"], "level": lv}}).json()["matching"]
+    assert count(1) == 0
+    rec = db.scalar(select(QuestionBankRecord).join(Link, Link.record_id == QuestionBankRecord.id).where(
+        Link.question_id == uuid.UUID(ids[0])))
+    rec.jlpt_level = 1
+    db.commit()
+    assert count(1) == 12
+    mock = client.post(f"{P}/mock/availability", json={"level": 1}).json()
+    assert mock["by_category"] == {"grammar": 12} and mock["unleveled"] == 0
+
+    q = db.get(Question, uuid.UUID(ids[0]))
+    doc = Document(owner_id=q.owner_id, original_filename="n4.pdf", storage_key="t/n4.pdf", mime_type="application/pdf",
+                   size_bytes=1, sha256="0" * 64)
+    db.add(doc)
+    db.flush()
+    db.add(LearningMaterial(owner_id=q.owner_id, source_kind="document", document_id=doc.id, jlpt_level=4))
+    q.source_document_id = doc.id
+    db.commit()
+    assert (count(1), count(4)) == (11, 1)
+    levels = client.get(f"{P}/availability").json()["by_level"]
+    assert levels == {"1": 11, "4": 1}
+
+
 def test_class_history_scoped_by_category_level_and_user(client):
     register(client)
     _make(client, 2)

@@ -17,7 +17,7 @@ import { VoiceSources } from "@/components/sources/voice-sources";
 import { SMART_CLASSROOM } from "@/lib/brand-assets";
 import { COURSE_LABEL_JFT, COURSE_LABEL_JFT_JA, COURSE_LABEL_JLPT, COURSE_LABEL_JLPT_JA, PROGRAMS_HREF, PROGRAM_CRUMB } from "@/lib/course-labels";
 import { INTL_LOCALE, useI18n } from "@/lib/i18n/auth-i18n";
-import { introRoomHref } from "@/lib/practice-links";
+import { classFrontHref, introRoomHref } from "@/lib/practice-links";
 import { BASE_TABLE, LESSONS, opensAt, PAIRS, romajiOf, SAMPLE_LESSON, SAMPLE_NAMES, SAMPLE_REVIEW, SAMPLE_UNSEEN, SHOPS, strokesOf, type PairId, type Script } from "./intro-data";
 import { glyphOf, Guides, PlayIcon, SoundFailed } from "./intro-exercises";
 import { dueLetters, hasProgress, letterStatus, missedLetters, nextLesson, useIntroProgress, type Progress } from "./intro-progress";
@@ -85,7 +85,7 @@ function Door({ T, sound, p }: Common & { p: Progress }) {
         <h2 className="jh-serif">{SMART_CLASSROOM}</h2>
         <p>{T.doorBody}</p>
         <div className="km-door-go">
-          <Link href={introRoomHref({ lesson: lesson.id })} className="jh-btn is-red" data-testid="intro-enter-room">
+          <Link href={classFrontHref("/course/introduce-to-japanese/class", { lesson: lesson.id })} className="jh-btn is-red" data-testid="intro-enter-room">
             {T.enter} <ArrowRight aria-hidden />
           </Link>
           <a href="#ruang">{T.look}</a>
@@ -343,7 +343,7 @@ function Twins({ T, sound, p, now }: Common & { p: Progress; now: number }) {
               </span>
             ))}
           </p>
-          <Link href={introRoomHref({ lesson: (nextLesson(p) ?? LESSONS[0]).id })} className="jh-btn is-black km-btn">
+          <Link href={classFrontHref("/course/introduce-to-japanese/class", { lesson: (nextLesson(p) ?? LESSONS[0]).id })} className="jh-btn is-black km-btn">
             {T.resume}
           </Link>
         </div>

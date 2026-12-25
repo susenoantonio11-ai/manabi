@@ -1,4 +1,4 @@
-"""Instruksi dan fakta situs untuk chat mengambang マナビ先生 (docs/123).
+"""Instruksi dan fakta situs untuk chat mengambang マナビ先生 (docs/124).
 
 Fakta di sini adalah satu-satunya bahan jawaban tentang MANABI. Setiap kali alur atau fitur situs berubah, ubah juga di sini.
 """

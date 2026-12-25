@@ -1,4 +1,4 @@
-// E2E chat mengambang マナビ先生 (docs/123): tamu bertanya dari beranda, komputer dan ponsel, tiga bahasa, dan halaman tanpa tombol.
+// E2E chat mengambang マナビ先生 (docs/124): tamu bertanya dari beranda, komputer dan ponsel, tiga bahasa, dan halaman tanpa tombol.
 // Butuh backend dengan AI_PROVIDER=mock.
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";

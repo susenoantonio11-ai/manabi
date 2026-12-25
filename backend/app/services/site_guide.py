@@ -1,4 +1,4 @@
-"""Chat mengambang マナビ先生 untuk semua pengunjung, juga tanpa akun (docs/123).
+"""Chat mengambang マナビ先生 untuk semua pengunjung, juga tanpa akun (docs/124).
 
 Percakapannya tidak disimpan di server: browser mengirim ulang beberapa pesan terakhir. Yang tercatat hanya pemakaian AI.
 """

@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Tombol chat マナビ先生 di pojok kanan bawah semua halaman (docs/123, user 2026-12-25), juga untuk pengunjung tanpa akun.
+ * Tombol chat マナビ先生 di pojok kanan bawah semua halaman (docs/124, user 2026-12-25), juga untuk pengunjung tanpa akun.
  * Menjawab pertanyaan tentang MANABI dan bahasa Jepang lewat POST /site/sensei/messages. Percakapan hanya tersimpan di tab
  * browser ini. Tidak tampil di kelas (sudah punya alat Chat), di halaman AI Tutor, saat ujian atau latihan, dan di alat admin.
  */

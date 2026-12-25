@@ -36,3 +36,8 @@ Bingkai kayu terang tipis (`public/classroom/frame.webp`), hijaunya tetap hijau 
 - Alat kanan di dalam ruang (Peserta, Chat, Kamus, Tugas) kira-kira 1 cm, 40 px, hanya lambang. Namanya muncul saat disorot, dan selalu tertulis di ponsel karena tidak ada sorotan. Papan memakai ruang yang tersisa.
 - Roadmap tidak lagi berwarna merah muda. Warnanya mengikuti papan: krem kertas untuk modul yang dibuka, kuning kapur untuk pelajaran sekarang (sama dengan langkah めあて yang aktif), dan hijau papan untuk tanda serta progres.
 - Papan poin yang isinya banyak dikecilkan sampai benar-benar muat (`useFit`), jadi judulnya tidak lagi terpotong bingkai atas.
+
+## Masuk selalu lewat halaman depan (user 2026-12-25 20:07 WIB)
+
+- Semua tombol "Masuk Smart Classroom" di halaman program, juga "Lanjutkan" dan "Masuk kelas N5" sampai "N1", membuka halaman depan kelasnya dulu lewat `classFrontHref()` (`lib/practice-links.ts`). Pelajaran yang disarankan ikut terbawa ke papan pembuka, dan siswa masuk ke ruang dari sana.
+- Tautan yang menunjuk satu isi (satu kanji, pola, kata, bacaan, atau latihan) tetap langsung membukanya.

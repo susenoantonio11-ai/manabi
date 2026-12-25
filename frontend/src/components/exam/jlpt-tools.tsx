@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
-import { api } from "@/lib/api";
+import { sessionApi } from "@/lib/exam-preview";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { participantsSchema, REPORT_REASONS, type PracticeSession } from "@/lib/practice-schemas";
 import { enterFullscreen, exitFullscreen, useIsFullscreen } from "./fullscreen";
@@ -117,7 +117,7 @@ function Participants({ s, answered }: { s: PracticeSession; answered: number })
   const [data, setData] = useState<{ display_name: string; others_active: number } | null | undefined>(undefined);
   useEffect(() => {
     let alive = true;
-    api(`/practice/sessions/${s.id}/participants`, participantsSchema)
+    sessionApi(`/practice/sessions/${s.id}/participants`, participantsSchema)
       .then((r) => alive && setData(r))
       .catch(() => alive && setData(null));
     return () => {
@@ -186,7 +186,7 @@ export function ReportDialog({ open, onOpenChange, sessionId, questionId }: { op
   async function send() {
     setBusy(true);
     try {
-      await api(`/practice/sessions/${sessionId}/report`, null, { method: "POST", body: { question_id: questionId, reason, note } });
+      await sessionApi(`/practice/sessions/${sessionId}/report`, null, { method: "POST", body: { question_id: questionId, reason, note } });
       toast.success(t("jlptSim.reportSent"));
       onOpenChange(false);
     } catch (e) {

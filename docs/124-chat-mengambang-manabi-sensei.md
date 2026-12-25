@@ -1,4 +1,4 @@
-# 123. Chat mengambang マナビ先生
+# 124. Chat mengambang マナビ先生
 
 Permintaan user 2026-12-25 20:21 WIB: tombol chat Manabi Sensei di pojok kanan bawah, supaya orang yang baru pertama kali membuka situs langsung menemukan tempat bertanya. Tampil juga di ponsel (20:21 WIB).
 

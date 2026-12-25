@@ -1,4 +1,4 @@
-/* Chat mengambang マナビ先生 (docs/123). z-index di bawah pemberitahuan versi baru dan panel kelas (80), di atas header (50). */
+/* Chat mengambang マナビ先生 (docs/124). z-index di bawah pemberitahuan versi baru dan panel kelas (80), di atas header (50). */
 .snf, .snf-panel { position: fixed; z-index: 58; right: max(1.5rem, env(safe-area-inset-right)); bottom: calc(1.5rem + env(safe-area-inset-bottom)); color: #111; color-scheme: light; font-size: 16px; }
 .snf { display: flex; align-items: center; gap: 12px; pointer-events: none; }
 .snf > * { pointer-events: auto; }

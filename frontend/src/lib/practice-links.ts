@@ -50,3 +50,9 @@ export function parsePracticeStart(sp: URLSearchParams) {
     count: Math.max(1, Math.min(MAX_COUNT, Math.floor(Number(sp.get("count"))) || DEFAULT_COUNT)),
   };
 }
+
+/**
+ * Tombol "Masuk Smart Classroom" di semua halaman program (docs/121): selalu ke halaman depan kelasnya dulu, dengan pelajaran
+ * yang disarankan di papan pembuka. Tautan ke satu kanji, pola, kata, bacaan, atau latihan tertentu tetap langsung ke isinya.
+ */
+export const classFrontHref = (path: string, p: Record<string, string | number> = {}) => `${path}?${new URLSearchParams({ view: "dashboard", ...Object.fromEntries(Object.entries(p).map(([a, b]) => [a, String(b)])) })}`;

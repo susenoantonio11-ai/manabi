@@ -1,4 +1,4 @@
-"""Chat mengambang マナビ先生. Publik: tamu juga boleh bertanya, dengan batas pemakaian (docs/123)."""
+"""Chat mengambang マナビ先生. Publik: tamu juga boleh bertanya, dengan batas pemakaian (docs/124)."""
 from fastapi import APIRouter, Request
 
 from app.api.deps import DbSession, OptionalUser

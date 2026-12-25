@@ -21,6 +21,7 @@ import { DOKKAI_NEWS } from "@/lib/dokkai-news";
 import { useReadProgress } from "@/lib/dokkai-read-progress";
 import { INTL_LOCALE, useI18n, type AuthLocale } from "@/lib/i18n/auth-i18n";
 import { wordListSchema, type VocabWord } from "@/lib/vocab-schemas";
+import { classFrontHref } from "@/lib/practice-links";
 import { BridgeScene } from "./bridge-scene";
 import { pad, useNextReading, useSpeed } from "./reading-class-data";
 import { letters, plain, say, translate, type ReadingLesson } from "./reading-lessons";
@@ -34,6 +35,7 @@ import "@/components/vocab/vocab-master.css";
 import "./reading-master.css";
 
 const roomHref = (p: Record<string, string | number> = {}) => `/practice/reading/class?${new URLSearchParams(Object.entries({ room: "board", ...p }).map(([a, b]) => [a, String(b)]))}`;
+const frontHref = (p: Record<string, string | number> = {}) => classFrontHref("/practice/reading/class", p);
 const lessonHref = (l: ReadingLesson) => roomHref({ level: l.level, lesson: l.id });
 
 export function ReadingMasterClass() {
@@ -81,7 +83,7 @@ function Door({ T, next }: { T: ReadingMasterText; next: ReturnType<typeof useNe
         <h2 className="jh-serif">{SMART_CLASSROOM}</h2>
         <p>{T.doorBody}</p>
         <div className="km-door-go">
-          <Link href={lesson ? lessonHref(lesson) : roomHref()} className="jh-btn is-red" data-testid="reading-enter-room">
+          <Link href={lesson ? frontHref({ level: lesson.level, lesson: lesson.id }) : frontHref()} className="jh-btn is-red" data-testid="reading-enter-room">
             {T.enter} <ArrowRight aria-hidden />
           </Link>
           <a href="#ruang">{T.look}</a>

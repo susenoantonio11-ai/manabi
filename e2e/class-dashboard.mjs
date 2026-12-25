@@ -122,5 +122,19 @@ for (const width of [1440, 390]) {
     ok(r.over <= 0 && r.red === 0 && r.cut === 0, `${path} (${width}px) rapi, tanpa teks merah ${r.over > 0 || r.red || r.cut ? JSON.stringify(r) : ""}`);
   }
 }
+// Masuk Smart Classroom di setiap halaman program selalu lewat halaman depan kelasnya dulu (user 2026-12-25)
+await page.setViewportSize({ width: 1440, height: 900 });
+for (const [hub, id] of [["/kanji", "kanji-enter-room"], ["/grammar", "grammar-enter-room"], ["/vocabulary", "vocabulary-enter-room"], ["/practice/reading", "reading-enter-room"], ["/practice/choukai", "choukai-enter-room"], ["/course/introduce-to-japanese", "intro-enter-room"], ["/course/jft", "jft-start"]]) {
+  await page.goto(B + hub);
+  await page.waitForLoadState("networkidle");
+  await page.click($(id));
+  await page.waitForSelector($("virtual-class-enter"));
+  ok((await page.locator($("virtual-classroom")).count()) === 0, `${hub}: tombol masuk membuka halaman depan dulu`);
+  await page.click($("virtual-class-enter"));
+  await page.waitForSelector($("virtual-classroom"));
+  await page.goBack();
+  await page.waitForSelector($("virtual-class-enter"));
+  ok(true, `${hub}: dari halaman depan masuk ke ruang, Kembali ke halaman depan`);
+}
 ok(errors.length === 0, `tanpa error halaman ${errors.join(" | ")}`);
 await browser.close();

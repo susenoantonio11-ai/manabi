@@ -18,7 +18,7 @@ import { CHOUKAI_MASTER_CLASS, SMART_CLASSROOM } from "@/lib/brand-assets";
 import { isPractical } from "@/lib/choukai-categories";
 import { VoiceSources } from "@/components/sources/voice-sources";
 import { INTL_LOCALE, useI18n } from "@/lib/i18n/auth-i18n";
-import { choukaiRoomHref } from "@/lib/practice-links";
+import { classFrontHref } from "@/lib/practice-links";
 import { ChoukaiBuilding } from "./choukai-building";
 import { choukaiLearnClass, isStarted, readChoukaiLevel, useChoukaiCatalog } from "./choukai-eco-data";
 import { PlayError, SlowButton } from "./choukai-exercises";
@@ -91,7 +91,7 @@ function Door({ T, player, log }: Common & { log: Log }) {
         <h2 className="jh-serif">{SMART_CLASSROOM}</h2>
         <p>{T.doorBody}</p>
         <div className="km-door-go">
-          <Link href={choukaiRoomHref({ talk: id ?? "store" })} className="jh-btn is-red" data-testid="choukai-enter-room">
+          <Link href={classFrontHref("/practice/choukai/learning/class", { talk: id ?? "store" })} className="jh-btn is-red" data-testid="choukai-enter-room">
             {T.enter} <ArrowRight aria-hidden />
           </Link>
           <a href="#ruang">{T.look}</a>
@@ -211,7 +211,7 @@ function Building({ T, player }: Common) {
             <button type="button" className="jh-btn km-btn" onClick={() => setText(!text)} data-testid="choukai-floor-toggle">
               {text ? T.hideText : T.showText}
             </button>
-            <Link href={choukaiRoomHref({ talk: floor.talk })} className="jh-btn is-black km-btn" data-testid="choukai-floor-enter">
+            <Link href={classFrontHref("/practice/choukai/learning/class", { talk: floor.talk })} className="jh-btn is-black km-btn" data-testid="choukai-floor-enter">
               {fill(T.enterLevel, { n: talk.level })}
             </Link>
           </div>
@@ -367,7 +367,7 @@ function Review({ T, player, log }: Common & { log: Log }) {
               );
             })}
           </ol>
-          <Link href={choukaiRoomHref({ talk: own && passes.length < PASSES ? own : (nextTalk(log) ?? "store") })} className="jh-btn is-black km-btn">
+          <Link href={classFrontHref("/practice/choukai/learning/class", { talk: own && passes.length < PASSES ? own : (nextTalk(log) ?? "store") })} className="jh-btn is-black km-btn">
             {T.resume}
           </Link>
         </div>

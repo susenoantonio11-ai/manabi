@@ -1,4 +1,4 @@
-"""Chat mengambang マナビ先生 untuk semua pengunjung (docs/123)."""
+"""Chat mengambang マナビ先生 untuk semua pengunjung (docs/124)."""
 import pytest
 
 from app.ai.providers.mock import MockProvider

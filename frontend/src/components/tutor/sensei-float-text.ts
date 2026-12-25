@@ -1,4 +1,4 @@
-// Teks dan tujuan tautan chat mengambang マナビ先生 (docs/123). Kunci tautan sama dengan GuideLink di backend/app/ai/site_guide.py.
+// Teks dan tujuan tautan chat mengambang マナビ先生 (docs/124). Kunci tautan sama dengan GuideLink di backend/app/ai/site_guide.py.
 import {
   CHOUKAI_MASTER_CLASS,
   GRAMMAR_MASTER_CLASS,

@@ -7,6 +7,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { CollectZone } from "@/components/collect/collect-provider";
 import { AudioPlayer, MediaImage } from "@/components/media/audio-player";
 import { FuriganaText, StemText, tokenArrayFrom } from "@/components/questions/japanese-text";
+import { isPreviewId } from "@/lib/exam-preview";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { CATEGORY_LABEL } from "@/lib/labels";
 import { mediaUrl } from "@/lib/media-schemas";
@@ -61,7 +62,7 @@ export function JlptQuestion({ s, item, number, total, furigana, clock, onChoose
         </span>
       </div>
 
-      <CollectZone className={furigana ? "sim-body" : "sim-body furigana-hidden"} source={{ module: item.category === "reading" ? "reading" : "practice", questionId: item.question_id }}>
+      <CollectZone className={furigana ? "sim-body" : "sim-body furigana-hidden"} source={{ module: item.category === "reading" ? "reading" : "practice", questionId: isPreviewId(s.id) ? undefined : item.question_id }}>
         {listening && !item.audio_asset_id && <p className="exr-warn">{t("ses.audio_soal_ini_tidak_tersedia")}</p>}
         {item.audio_asset_id && <QuestionAudio s={s} item={item} assetId={item.audio_asset_id} />}
         {item.prompt_ja && <div className="sim-prompt">{prompt ? <FuriganaText tokens={prompt} /> : <p lang="ja">{item.prompt_ja}</p>}</div>}
@@ -126,9 +127,11 @@ function Explanation({ item }: { item: SessionItem }) {
           <p lang="ja">{item.transcript_ja}</p>
         </details>
       )}
-      <Link href={learnerQuestionPath(item.question_id)} target="_blank">
-        {t("ses.buka_pembahasan_lengkap")} {item.code}
-      </Link>
+      {!isPreviewId(item.question_id) && (
+        <Link href={learnerQuestionPath(item.question_id)} target="_blank">
+          {t("ses.buka_pembahasan_lengkap")} {item.code}
+        </Link>
+      )}
     </div>
   );
 }
