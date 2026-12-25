@@ -69,6 +69,7 @@ const PURPOSE: Record<string, string> = {
   mock_analysis: "Analisis Mock Exam",
   vocab_translate: "Terjemahan kosakata",
   kanji_translate: "Terjemahan kanji",
+  dictionary: "Terjemahan Kamus kelas",
   reader_translate: "Kelas Slide: terjemahan per kalimat",
   reader_explain: "Kelas Slide: Comprehensive Explanation",
   kanji_origin: "Kanji Learning: terjemahan asal-usul kanji",

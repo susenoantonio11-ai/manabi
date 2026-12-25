@@ -30,3 +30,4 @@ from app.models.explainer_video import ExplainerVideo  # noqa: F401
 from app.models.subtitle import ExplainerSubtitle  # noqa: F401
 from app.models.lesson_topic import LessonTopic  # noqa: F401
 from app.models.question_report import QuestionReport  # noqa: F401
+from app.models.class_tools import ClassNote, DictionaryGloss  # noqa: F401

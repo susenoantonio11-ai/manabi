@@ -2,7 +2,7 @@ from fastapi import APIRouter
 
 from app.api.deps import StudentGate
 
-from app.api.v1.endpoints import ai, ai_keys, explainer_videos, explainers, study, analytics, auth, choukai, collect, content_studio, mail_settings, page_videos, site_settings, student_portal, dashboard, grammar, health, imports, jlpt, kanji_library, learning_materials, library, media, planner, practice, programs, question_bank, questions, study_cards, transcriptions, transcriptions_internal, documents_internal, uploads, users, vocab
+from app.api.v1.endpoints import ai, ai_keys, class_tools, explainer_videos, explainers, study, analytics, auth, choukai, collect, content_studio, mail_settings, page_videos, site_settings, student_portal, dashboard, grammar, health, imports, jlpt, kanji_library, learning_materials, library, media, planner, practice, programs, question_bank, questions, study_cards, transcriptions, transcriptions_internal, documents_internal, uploads, users, vocab
 
 api_router = APIRouter()
 # Fitur belajar (Manabi Studio, Academic, Tsunagu) butuh login Student Portal. Admin selalu lolos.
@@ -19,6 +19,7 @@ api_router.include_router(questions.notes_router, dependencies=[STUDENT])
 api_router.include_router(imports.router)
 api_router.include_router(ai.router, dependencies=[STUDENT])
 api_router.include_router(study.router, dependencies=[STUDENT])
+api_router.include_router(class_tools.router, dependencies=[STUDENT])
 api_router.include_router(explainer_videos.router, dependencies=[STUDENT])
 api_router.include_router(explainer_videos.admin_router)
 api_router.include_router(explainer_videos.internal_router)

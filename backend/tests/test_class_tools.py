@@ -1,0 +1,86 @@
+"""Kamus dan buku catatan Smart Classroom (docs/121)."""
+import pytest
+
+from app.ai.providers import get_provider
+from app.core.config import get_settings
+from app.models import DictionaryGloss, VocabExample, Vocabulary
+from app.models.enums import ContentOrigin
+from tests.conftest import register
+
+API = "/api/v1/study"
+
+
+@pytest.fixture
+def ai(monkeypatch):
+    def use(name):
+        monkeypatch.setattr(get_settings(), "ai_provider", name)
+        get_provider.cache_clear()
+    yield use
+    get_provider.cache_clear()
+
+
+@pytest.fixture
+def words(db):
+    v = Vocabulary(lemma="食べる", reading="たべる", romaji="taberu", meaning_id="makan", meaning_id_origin=ContentOrigin.AI_GENERATED,
+                   meanings_en=["to eat"], part_of_speech="verb", pos=["verb"], jlpt_level=5, origin=ContentOrigin.SOURCE)
+    db.add(v)
+    db.flush()
+    db.add(VocabExample(vocabulary_id=v.id, sentence_ja="私はケーキを食べます。", translation_en="I eat cake.", source="tatoeba"))
+    db.commit()
+
+
+def test_board_words_and_search(client, words):
+    register(client)
+    out = client.post(f"{API}/dictionary/board", json={"text": "ここで写真を撮らないでください。\nケーキを食べました。", "lang": "id"})
+    assert out.status_code == 200, out.text
+    items = {x["word"]: x for x in out.json()["items"]}
+    assert {"写真", "撮る", "食べる"} <= set(items)
+    assert items["撮る"]["reading"] == "とる" and items["撮る"]["romaji"] == "toru"
+    assert items["食べる"]["meaning"] == "makan" and items["食べる"]["ai"] is True
+    assert items["食べる"]["example"]["romaji"] == "watashi wa keeki o tabemasu"
+    # Belum ada terjemahan: kosong, bukan tebakan
+    assert items["写真"]["meaning"] is None and items["写真"]["en"]
+
+    def first(q, lang="id"):
+        return [x["word"] for x in client.get(f"{API}/dictionary", params={"q": q, "lang": lang}).json()["items"]]
+    assert first("食べる")[0] == "食べる"
+    assert first("taberu")[0] == "食べる"
+    assert "食べる" in first("makan")
+    assert "食べる" in first("to eat", "en")[:3]
+    assert first("tidakadakataini") == []
+
+
+def test_translation_is_made_once_for_everyone(client, words, ai, db):
+    register(client)
+    ai("none")
+    body = {"words": [["食べる", "たべる"], ["写真", "しゃしん"]], "lang": "vi"}
+    assert client.post(f"{API}/dictionary/translate", json=body).status_code == 503
+    ai("mock")
+    out = client.post(f"{API}/dictionary/translate", json=body).json()["items"]
+    assert out[0]["meaning"].startswith("[MOCK]") and out[0]["ai"] and out[0]["example"]["translation"] == "[MOCK] terjemahan contoh"
+    ai("none")  # sudah tersimpan, jadi tidak memanggil AI lagi
+    assert client.post(f"{API}/dictionary/translate", json=body).json()["items"] == out
+    assert db.query(DictionaryGloss).count() == 2
+    # Inggris langsung dari kamus, tanpa AI
+    en = client.post(f"{API}/dictionary/translate", json={**body, "lang": "en"}).json()["items"]
+    assert en[0]["meaning"] == "to eat" and en[0]["ai"] is False
+
+
+def test_notes_belong_to_one_student(client):
+    register(client)
+    note = {"course": "grammar", "lesson_key": "grammar:1", "title": "〜ないでください", "href": "/grammar/learn?point=1",
+            "page": {"form": "ない形 + でください", "sentence": "食べないでください。", "wrong": [{"q": "入る", "a": "入らないで"}], "steps": ["goal", "form"]}}
+    assert client.get(f"{API}/notes/one", params={"key": "grammar:1"}).status_code == 204
+    first = client.put(f"{API}/notes", json=note)
+    assert first.status_code == 200, first.text
+    assert first.json()["finished_at"] is None
+    done = client.put(f"{API}/notes", json={**note, "finished": True}).json()
+    assert done["finished_at"] and done["page"]["wrong"] == [{"q": "入る", "a": "入らないで"}]
+    # Dibuka lagi tanpa "finished": tanggal selesainya tidak hilang
+    assert client.put(f"{API}/notes", json=note).json()["finished_at"] == done["finished_at"]
+    assert [x["lesson_key"] for x in client.get(f"{API}/notes", params={"course": "grammar"}).json()] == ["grammar:1"]
+    assert client.put(f"{API}/notes", json={**note, "href": "https://luar.example"}).status_code == 422
+    assert client.put(f"{API}/notes", json={**note, "href": "//luar.example"}).status_code == 422
+    client.post("/api/v1/auth/logout")
+    register(client, email="lain@example.com")
+    assert client.get(f"{API}/notes", params={"course": "grammar"}).json() == []

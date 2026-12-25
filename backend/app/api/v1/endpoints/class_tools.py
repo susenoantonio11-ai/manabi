@@ -1,0 +1,146 @@
+"""Alat ruang Smart Classroom (docs/121): Kamus dan buku catatan siswa."""
+from datetime import UTC, datetime
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Query, Request, Response, status
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+
+from app.api.deps import CurrentUser, DbSession
+from app.api.v1.endpoints.study import Lang
+from app.core.rate_limit import limiter
+from app.models import ClassNote
+from app.services import dictionary as svc
+
+router = APIRouter(prefix="/study", tags=["study"])
+
+
+class Example(BaseModel):
+    ja: str
+    romaji: str
+    en: str | None
+    translation: str | None
+
+
+class Word(BaseModel):
+    word: str
+    reading: str
+    romaji: str
+    pos: str
+    en: list[str]
+    meaning: str | None = Field(description="Arti dalam bahasa yang dipilih. Kosong = belum diterjemahkan")
+    ai: bool
+    example: Example | None
+
+
+class WordList(BaseModel):
+    items: list[Word]
+
+
+class BoardIn(BaseModel):
+    text: str = Field(min_length=1, max_length=2000)
+    lang: Lang = "id"
+
+
+class TranslateIn(BaseModel):
+    words: list[tuple[Annotated[str, StringConstraints(max_length=64)], Annotated[str, StringConstraints(max_length=128)]]] = Field(min_length=1, max_length=svc.BATCH)
+    lang: Lang
+
+
+@router.get("/dictionary", response_model=WordList)
+def search(user: CurrentUser, db: DbSession, q: str = Query(min_length=1, max_length=64), lang: Lang = "id"):
+    """Cari kata dengan tulisan Jepang, romaji, bahasa Inggris, atau bahasa siswa."""
+    return {"items": svc.search(db, q, lang)}
+
+
+@router.post("/dictionary/board", response_model=WordList)
+def on_board(body: BoardIn, user: CurrentUser, db: DbSession):
+    """Kata yang tertulis di papan. Tanpa AI."""
+    return {"items": svc.on_board(db, body.text, body.lang)}
+
+
+@router.post("/dictionary/translate", response_model=WordList)
+@limiter.limit("30/minute")
+def translate(request: Request, body: TranslateIn, user: CurrentUser, db: DbSession):
+    """Terjemahkan arti yang belum ada di bahasa ini (AI, disimpan untuk semua siswa)."""
+    out = svc.translate(db, user, body.words, body.lang)
+    db.commit()
+    return {"items": out}
+
+
+Short = Annotated[str, StringConstraints(max_length=300)]
+Step = Literal["goal", "form", "scene", "try", "close"]
+
+
+class Wrong(BaseModel):
+    q: Short
+    a: Short
+
+
+class NotePage(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    meaning: Short = ""
+    form: Short = ""
+    example: Short = ""
+    example_tr: Short = ""
+    sentence: Short = ""
+    wrong: list[Wrong] = Field(default_factory=list, max_length=20)
+    sensei: list[Annotated[str, StringConstraints(max_length=600)]] = Field(default_factory=list, max_length=10)
+    free: str = Field(default="", max_length=5000)
+    steps: list[Step] = Field(default_factory=list, max_length=5)
+
+
+class NoteIn(BaseModel):
+    course: str = Field(min_length=1, max_length=40)
+    lesson_key: str = Field(min_length=1, max_length=200)
+    title: str = Field(min_length=1, max_length=200)
+    href: str = Field(pattern=r"^/[^/\\]", max_length=500)
+    page: NotePage
+    finished: bool = False
+
+
+class NoteOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    course: str
+    lesson_key: str
+    title: str
+    href: str
+    page: NotePage
+    finished_at: datetime | None
+    updated_at: datetime
+
+
+@router.get("/notes", response_model=list[NoteOut])
+def notes(user: CurrentUser, db: DbSession, course: str = Query(max_length=40), limit: int = Query(default=20, ge=1, le=100)):
+    """Catatan satu kelas, yang terbaru dulu."""
+    return list(db.scalars(select(ClassNote).where(ClassNote.user_id == user.id, ClassNote.course == course)
+                           .order_by(ClassNote.updated_at.desc()).limit(limit)))
+
+
+@router.get("/notes/one", response_model=NoteOut, responses={204: {"description": "Belum ada catatan"}})
+def note(user: CurrentUser, db: DbSession, key: str = Query(max_length=200)):
+    row = db.scalar(select(ClassNote).where(ClassNote.user_id == user.id, ClassNote.lesson_key == key))
+    return row or Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.put("/notes", response_model=NoteOut)
+def save_note(body: NoteIn, user: CurrentUser, db: DbSession):
+    find = select(ClassNote).where(ClassNote.user_id == user.id, ClassNote.lesson_key == body.lesson_key)
+    row = db.scalar(find)
+    if row is None:
+        row = ClassNote(user_id=user.id, lesson_key=body.lesson_key, course=body.course, title=body.title, href=body.href)
+        try:
+            with db.begin_nested():
+                db.add(row)
+        except IntegrityError:  # dua penyimpanan pertama tiba bersamaan
+            row = db.scalar(find)
+    row.course, row.title, row.href, row.page = body.course, body.title, body.href, body.page.model_dump()
+    row.updated_at = datetime.now(UTC)
+    if body.finished and row.finished_at is None:
+        row.finished_at = datetime.now(UTC)
+    db.commit()
+    db.refresh(row)
+    return row
