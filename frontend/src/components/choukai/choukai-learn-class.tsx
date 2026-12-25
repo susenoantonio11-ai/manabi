@@ -1,8 +1,14 @@
 "use client";
 
 /**
- * Kelas Choukai Learning (/practice/choukai/learning/class?material=ID&q=QID&tab=…). Mockup 02 (detail materi) dan
- * 05 (Kontrol Pembelajaran) di atas ClassShell standar, sama seperti kelas Dokkai dan Grammar:
+ * Kelas Choukai Master Class (/practice/choukai/learning/class), docs/116. Dua macam pelajaran di atas ClassShell standar:
+ * - ?talk=store|clinic|… = percakapan buatan MANABI (choukai-master-data.ts) dengan papan Percakapan Interaktif di Smartboard.
+ *   Dibuka juga bila belum ada paket yang dipublikasikan. Catatannya di perangkat siswa (choukai-log.ts).
+ * - ?material=ID&q=QID = paket listening dari Content Studio, isinya dijelaskan di bawah.
+ * Tab Latihan (?drill=) sama untuk keduanya. Soal ujian memakai ?exam= (level), ?em= (materi), ?eq= (nomor), supaya paket yang
+ * sedang dibuka tidak ikut berpindah.
+ *
+ * Kelas ini sama seperti kelas Dokkai dan Grammar:
  * Back, breadcrumb, progres, Roadmap Kelas per SUMBER (satu paket listening = satu entri, isinya Mondai -> soal),
  * tab Class/Slide/Materi/Latihan, alat Peserta/Chat (hanya saat diklik)/Materi/Tugas, Tambah Materi hanya admin,
  * Favorit lewat CollectZone.
@@ -36,15 +42,19 @@ import {
   Timer,
   Volume2,
 } from "lucide-react";
-import { useClassView, type ClassDashboardData } from "@/components/class/class-dashboard";
+import type { VirtualLesson } from "@/components/class/ai-virtual-room";
+import { useClassHistory, useClassView, type ClassDashboardData } from "@/components/class/class-dashboard";
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
+import { MaterialExamDrill, type ExamItem } from "@/components/class/material-exam-drill";
 import { RoadmapSource } from "@/components/class/roadmap-source";
 import { SenseiChat } from "@/components/class/sensei-chat";
 import { SlideReader } from "@/components/class/slide-reader";
 import { TRANSLATE_LANGS } from "@/lib/translate-langs";
 import { useAuth } from "@/components/auth/auth-provider";
 import { ApiError, api } from "@/lib/api";
-import { MANABI_SENSEI } from "@/lib/brand-assets";
+import { fill } from "@/components/course/jlpt-text";
+import { SenseiLessonStrip } from "@/components/lesson/sensei-lesson-strip";
+import { CHOUKAI_MASTER_CLASS, MANABI_SENSEI } from "@/lib/brand-assets";
 import {
   attemptSummarySchema,
   CHOUKAI_ADMIN,
@@ -58,6 +68,7 @@ import {
   type LearningQuestion,
   type LearningView,
 } from "@/lib/choukai-schemas";
+import { choukaiTalkKey } from "@/lib/explainers";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { addMaterialHref } from "@/lib/material-destinations";
 import { readSentences, speechSupported } from "@/lib/speech";
@@ -66,6 +77,13 @@ import { ClipPlayerBar } from "./clip-player-bar";
 import { categoryOf, isPractical } from "@/lib/choukai-categories";
 import { COURSE_LABEL_JLPT } from "@/lib/course-labels";
 import { choukaiLearnClass, readChoukaiView, saveChoukaiView, DEFAULT_VIEW, minutesOf, useChoukaiCatalog, type ChoukaiView } from "./choukai-eco-data";
+import { ChoukaiDrills, pickDrill } from "./choukai-drills";
+import { PlayError, PlayTalk, SlowButton, TalkLines } from "./choukai-exercises";
+import { ChoukaiLiveBoard } from "./choukai-live-board";
+import { nextTalk, PASSES, useListenLog } from "./choukai-log";
+import { isTalk, TALK_IDS, TALKS, type TalkId } from "./choukai-master-data";
+import { CHOUKAI_MASTER_TEXT } from "./choukai-master-text";
+import { useVoicePlayer } from "./choukai-play";
 import { SaveIndicator } from "./save-indicator";
 import { useChoukaiAttempt } from "./use-choukai-attempt";
 import { useClipPlayer } from "./use-clip-player";
@@ -80,7 +98,10 @@ export function ChoukaiLearnClass() {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const tab = params.get("tab") ?? "class";
+  const T = CHOUKAI_MASTER_TEXT[locale];
+  const wantsRoom = params.get("room");
+  const tab = params.get("tab") ?? (wantsRoom === "practice" ? "practice" : "class");
+  const [examItem, setExamItem] = useState<ExamItem | null>(null);
 
   const setParam = useCallback(
     (patch: Record<string, string | null>) => {
@@ -96,7 +117,21 @@ export function ChoukaiLearnClass() {
 
   const catalog = useChoukaiCatalog();
   // Tanpa ?material= kelas membuka paket Choukai Learning (praktis) pertama; paket JLPT dibuka dari /course/jlpt/choukai.
-  const materialId = params.get("material") ?? catalog?.items.find(isPractical)?.id ?? null;
+  const asked = params.get("material");
+  const talkParam = params.get("talk");
+  const firstPackage = catalog?.items.find(isPractical)?.id ?? null;
+  // Percakapan MANABI: dipilih lewat ?talk=, dari tombol masuk ruang tanpa paket, atau karena belum ada paket sama sekali.
+  const talkMode = isTalk(talkParam) || (!asked && (!!wantsRoom || (!!catalog && !firstPackage)));
+  const { log, save: saveLog } = useListenLog(user?.id ?? null);
+  // Percakapan tanpa ?talk= dikunci, supaya tidak berganti sendiri saat catatannya selesai.
+  const [pinned, setPinned] = useState<TalkId | null>(null);
+  if (!pinned && log) setPinned(nextTalk(log) ?? "store");
+  const talk = TALKS[isTalk(talkParam) ? talkParam : (pinned ?? "store")];
+  const passes = log?.[talk.id]?.passes ?? [];
+  const pickTalk = (id: TalkId) => setParam({ talk: id, material: null, q: null, drill: null, ...(wantsRoom ? {} : { tab: "class" }) });
+  const heard = TALK_IDS.filter((id) => (log?.[id]?.passes.length ?? 0) >= PASSES).length;
+
+  const materialId = talkMode ? null : (asked ?? firstPackage);
   const meta = catalog?.items.find((x) => x.id === materialId) ?? null;
   const practical = meta ? isPractical(meta) : true;
   const areaItems = (catalog?.items ?? []).filter((m) => isPractical(m) === practical);
@@ -108,9 +143,7 @@ export function ChoukaiLearnClass() {
     let alive = true;
     api(`/choukai/exams/${materialId}/learning`, learningViewSchema)
       .then((data) => alive && setView({ id: materialId, data, error: null }))
-      .catch(
-        (e) => alive && setView({ id: materialId, data: null, error: e instanceof ApiError ? e.message : t("choukai.loadFailed") }),
-      );
+      .catch((e) => alive && setView({ id: materialId, data: null, error: e instanceof ApiError ? e.message : t("choukai.loadFailed") }));
     return () => {
       alive = false;
     };
@@ -128,7 +161,7 @@ export function ChoukaiLearnClass() {
     const next = questions[Math.max(0, Math.min(i, questions.length - 1))];
     if (!next) return;
     session.moveTo(next.id);
-    setParam({ q: next.id, tab: "class" });
+    setParam({ q: next.id, tab: "class", talk: null, material: materialId });
   };
 
   // Preferensi tampilan (transkrip, furigana, terjemahan) + bahasa terjemahan bersama alat Slide.
@@ -164,10 +197,7 @@ export function ChoukaiLearnClass() {
   // Audio: satu file asli, klip per soal.
   const audioRef = useRef<HTMLAudioElement>(null);
   const [loop, setLoop] = useState(false);
-  const clip = useMemo(
-    () => (q && q.audio_start != null && q.audio_end != null ? { start: q.audio_start, end: q.audio_end } : null),
-    [q],
-  );
+  const clip = useMemo(() => (q && q.audio_start != null && q.audio_end != null ? { start: q.audio_start, end: q.audio_end } : null), [q]);
   const loopRef = useRef(loop);
   useEffect(() => {
     loopRef.current = loop;
@@ -191,9 +221,7 @@ export function ChoukaiLearnClass() {
   const segments = useMemo(() => q?.segments ?? [], [q]);
   const lines = useMemo(() => segments.map((s) => s.text.replace(/\s*\n\s*/g, " ").trim()), [segments]);
   const transcriptText = lines.join("\n");
-  const activeSeg = segments.findIndex(
-    (s, i) => player.time >= s.start_time && (i === segments.length - 1 || player.time < segments[i + 1].start_time),
-  );
+  const activeSeg = segments.findIndex((s, i) => player.time >= s.start_time && (i === segments.length - 1 || player.time < segments[i + 1].start_time));
   const activeLine = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (player.playing) activeLine.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -275,13 +303,40 @@ export function ChoukaiLearnClass() {
   // Roadmap: satu entri per paket (sumber); paket aktif berisi Mondai -> soal.
   const [srcOpen, setSrcOpen] = useState<Record<string, boolean>>({});
   const [mondaiOpen, setMondaiOpen] = useState<Record<number, boolean>>({});
+  // Tanpa paket yang dibuka: semua paket praktis jadi pilihan di bawah percakapan.
   const sameLevel = areaItems.filter((m) => !meta?.jlpt_level || m.jlpt_level === meta.jlpt_level);
+  const talksOpen = srcOpen.talks ?? talkMode;
   const roadmap = (
     <div data-testid="choukai-learn-roadmap">
       <div className="mcl-foundation">
-        <strong>Choukai Learning {lvl}</strong>
-        <span>{meta?.title ?? data?.title ?? "…"}</span>
+        <strong>{CHOUKAI_MASTER_CLASS}</strong>
+        <span>{talkMode ? `N${talk.level} · ${T.talk[talk.id].place}` : [lvl, meta?.title ?? data?.title ?? "…"].filter(Boolean).join(" · ")}</span>
       </div>
+      <RoadmapSource
+        title={T.talks}
+        meta={fill(T.talksDone, { a: heard, n: TALK_IDS.length })}
+        done={heard === TALK_IDS.length}
+        current={talkMode}
+        open={talksOpen}
+        onToggle={() => setSrcOpen((o) => ({ ...o, talks: !talksOpen }))}
+        testId="choukai-source-talks"
+      >
+        {TALK_IDS.map((id) => {
+          const on = talkMode && id === talk.id;
+          const n = log?.[id]?.passes.length ?? 0;
+          return (
+            <button key={id} type="button" className={`mcl-lesson-row${on ? " is-active" : ""}`} aria-current={on ? "step" : undefined} onClick={() => pickTalk(id)} data-testid={`choukai-row-${id}`}>
+              {n >= PASSES ? <CircleCheck className="size-4" aria-hidden /> : on ? <PlayCircle className="size-4" aria-hidden /> : <span className="mcl-dot" aria-hidden />}
+              <span>
+                <b>
+                  N{TALKS[id].level} · {T.talk[id].place}
+                </b>
+                <small>{fill(T.passesOf, { a: Math.min(n, PASSES), n: PASSES })}</small>
+              </span>
+            </button>
+          );
+        })}
+      </RoadmapSource>
       {sameLevel.map((m, si) => {
         const current = m.id === materialId;
         const open = srcOpen[m.id] ?? current;
@@ -305,9 +360,7 @@ export function ChoukaiLearnClass() {
                 <PlayCircle className="size-4" aria-hidden />
                 <span>
                   <b>{t("choukaiEco.openThis")}</b>
-                  <small>
-                    {minutesOf(m.total_duration) ? t("lst.minutes", { n: minutesOf(m.total_duration)! }) : ""}
-                  </small>
+                  <small>{minutesOf(m.total_duration) ? t("lst.minutes", { n: minutesOf(m.total_duration)! }) : ""}</small>
                 </span>
               </Link>
             ) : (
@@ -325,9 +378,7 @@ export function ChoukaiLearnClass() {
                       onClick={() => setMondaiOpen((o) => ({ ...o, [s.mondai_number]: !mOpen }))}
                       data-testid={`choukai-mondai-${s.mondai_number}`}
                     >
-                      <span className={`mcl-status${done ? " is-done" : ""}`}>
-                        {done ? <CircleCheck className="size-3" /> : <ChevronRight className="size-3" />}
-                      </span>
+                      <span className={`mcl-status${done ? " is-done" : ""}`}>{done ? <CircleCheck className="size-3" /> : <ChevronRight className="size-3" />}</span>
                       <div>
                         <b>
                           Mondai {s.mondai_number} <span lang="ja">問題{kanjiNumber(s.mondai_number)}</span>
@@ -362,11 +413,7 @@ export function ChoukaiLearnClass() {
                             )}
                             <span>
                               <b lang="ja">{questionLabel(x)}</b>
-                              <small>
-                                {x.audio_start != null && x.audio_end != null
-                                  ? `${clock(x.audio_start)}–${clock(x.audio_end)}`
-                                  : t("choukai.clipMissing")}
-                              </small>
+                              <small>{x.audio_start != null && x.audio_end != null ? `${clock(x.audio_start)}–${clock(x.audio_end)}` : t("choukai.clipMissing")}</small>
                             </span>
                           </button>
                         );
@@ -416,11 +463,16 @@ export function ChoukaiLearnClass() {
     </div>
   );
 
-  const chatContext = q
-    ? `Choukai Learning ${lvl} · ${data?.title ?? ""} · Mondai ${q.mondai_number} ${questionLabel(q)}` +
-      (q.question_text ? ` · 質問: ${q.question_text}` : "") +
-      (transcriptText ? ` · Transkrip audio: ${transcriptText.slice(0, 1200)}` : "")
-    : `Choukai Learning ${lvl}`;
+  const talkContext = `${CHOUKAI_MASTER_CLASS} N${talk.level}, percakapan「${talk.ja}」buatan MANABI: ${talk.lines.join(" ")}`;
+  const drill = pickDrill(params.get("drill"), !talkMode);
+  const inExam = drill === "exam" && (tab === "practice" || !!wantsRoom);
+  const chatContext = talkMode
+    ? talkContext
+    : q
+      ? `Choukai Learning ${lvl} · ${data?.title ?? ""} · Mondai ${q.mondai_number} ${questionLabel(q)}` +
+        (q.question_text ? ` · 質問: ${q.question_text}` : "") +
+        (transcriptText ? ` · Transkrip audio: ${transcriptText.slice(0, 1200)}` : "")
+      : `Choukai Learning ${lvl}`;
   const tools: ClassTool[] = [
     {
       id: "participants",
@@ -449,7 +501,8 @@ export function ChoukaiLearnClass() {
       ),
       content: (
         <SenseiChat
-          key={q?.id ?? "none"}
+          key={talkMode ? talk.id : (q?.id ?? "none")}
+          questionId={inExam ? examItem?.id : undefined}
           context={chatContext}
           suggestions={[t("choukaiEco.ask1"), t("choukaiEco.ask2"), t("choukaiEco.ask3"), t("choukaiEco.ask4")]}
         />
@@ -503,14 +556,7 @@ export function ChoukaiLearnClass() {
         <ChevronLeft className="size-4" aria-hidden />
       </button>
       <span>{t("dokkai.questionOf", { n: index + 1, total })}</span>
-      <button
-        type="button"
-        className="dk-icon-btn"
-        disabled={index >= total - 1}
-        onClick={() => goTo(index + 1)}
-        aria-label={t("dokkai.next")}
-        data-testid="choukai-learn-next"
-      >
+      <button type="button" className="dk-icon-btn" disabled={index >= total - 1} onClick={() => goTo(index + 1)} aria-label={t("dokkai.next")} data-testid="choukai-learn-next">
         <ChevronRight className="size-4" aria-hidden />
       </button>
     </div>
@@ -571,8 +617,7 @@ export function ChoukaiLearnClass() {
       <div className="ck-learn" data-testid="choukai-learn-lesson">
         <div className="dk-practice__head">
           <h3>
-            Mondai {q.mondai_number} <span lang="ja">問題{kanjiNumber(q.mondai_number)}</span>{" "}
-            <span className="dk-tag">{lvl || "JLPT"}</span>
+            Mondai {q.mondai_number} <span lang="ja">問題{kanjiNumber(q.mondai_number)}</span> <span className="dk-tag">{lvl || "JLPT"}</span>
           </h3>
           {nav}
         </div>
@@ -637,11 +682,7 @@ export function ChoukaiLearnClass() {
           {revealed && (
             <div className="dk-feedback" role="status" data-testid="choukai-feedback">
               <b>
-                {q.correct_option == null
-                  ? t("choukai.noKey")
-                  : choice === q.correct_option
-                    ? t("dokkai.correct")
-                    : `${t("dokkai.wrong")} ${t("choukai.correctAnswer", { opt: OPTION_LABELS[q.correct_option - 1] })}`}
+                {q.correct_option == null ? t("choukai.noKey") : choice === q.correct_option ? t("dokkai.correct") : `${t("dokkai.wrong")} ${t("choukai.correctAnswer", { opt: OPTION_LABELS[q.correct_option - 1] })}`}
               </b>
               {q.explanation ? <p>{q.explanation}</p> : <p>{t("choukai.noExplanation")}</p>}
             </div>
@@ -717,171 +758,282 @@ export function ChoukaiLearnClass() {
           </h3>
           {nav}
         </div>
-        {transcriptText || q.question_text ? (
-          <SlideReader text={[transcriptText, q.question_text].filter(Boolean).join("\n")} />
-        ) : (
-          <p className="mcl-note">{t("choukai.noTranscript")}</p>
-        )}
+        {transcriptText || q.question_text ? <SlideReader text={[transcriptText, q.question_text].filter(Boolean).join("\n")} /> : <p className="mcl-note">{t("choukai.noTranscript")}</p>}
       </div>
     );
 
-  const practiceTab =
-    !data ? (
-      empty
-    ) : (
-      <div className="dk-summary" data-testid="choukai-learn-summary">
-        <div className="mcl-stats">
-          <article>
-            <span>
-              <ClipboardList className="size-5" aria-hidden />
-            </span>
-            <div>
-              <small>{t("dokkai.statTotal")}</small>
-              <b>{total}</b>
-            </div>
-          </article>
-          <article>
-            <span>
-              <PlayCircle className="size-5" aria-hidden />
-            </span>
-            <div>
-              <small>{t("dokkai.statAnswered")}</small>
-              <b>{answered}</b>
-            </div>
-          </article>
-          <article>
-            <span>
-              <CircleCheck className="size-5" aria-hidden />
-            </span>
-            <div>
-              <small>{t("dokkai.statCorrect")}</small>
-              <b>{correct}</b>
-            </div>
-          </article>
-          <article>
-            <span>
-              <Timer className="size-5" aria-hidden />
-            </span>
-            <div>
-              <small>{t("choukaiEco.statExams")}</small>
-              <b>{meta?.exam_attempts ?? 0}</b>
-            </div>
-          </article>
-        </div>
-        <div className="mcl-actions">
-          <button
-            type="button"
-            className="dk-btn"
-            onClick={() => {
-              const open = questions.findIndex((x) => answers[x.id] == null);
-              goTo(open < 0 ? 0 : open);
-            }}
-          >
-            {t("dokkai.continue")} <ChevronRight className="size-4" aria-hidden />
-          </button>
-          <button
-            type="button"
-            className="mcl-outline-btn"
-            onClick={() => {
-              void session.start(true);
-              setParam({ q: null, tab: "class" });
-            }}
-            data-testid="choukai-learn-restart"
-          >
-            <RotateCcw className="size-4" aria-hidden /> {t("dokkai.restart")}
-          </button>
-          <Link href={`/practice/choukai/${materialId}/exam`} className="mcl-outline-btn" data-testid="choukai-learn-exam">
-            <Timer className="size-4" aria-hidden /> Exam Mode
-          </Link>
-        </div>
-        <p className="mcl-note">{t("lst.examDesc")}</p>
+  const packageSummary = !data ? (
+    empty
+  ) : (
+    <div className="dk-summary" data-testid="choukai-learn-summary">
+      <div className="mcl-stats">
+        <article>
+          <span>
+            <ClipboardList className="size-5" aria-hidden />
+          </span>
+          <div>
+            <small>{t("dokkai.statTotal")}</small>
+            <b>{total}</b>
+          </div>
+        </article>
+        <article>
+          <span>
+            <PlayCircle className="size-5" aria-hidden />
+          </span>
+          <div>
+            <small>{t("dokkai.statAnswered")}</small>
+            <b>{answered}</b>
+          </div>
+        </article>
+        <article>
+          <span>
+            <CircleCheck className="size-5" aria-hidden />
+          </span>
+          <div>
+            <small>{t("dokkai.statCorrect")}</small>
+            <b>{correct}</b>
+          </div>
+        </article>
+        <article>
+          <span>
+            <Timer className="size-5" aria-hidden />
+          </span>
+          <div>
+            <small>{t("choukaiEco.statExams")}</small>
+            <b>{meta?.exam_attempts ?? 0}</b>
+          </div>
+        </article>
       </div>
-    );
+      <div className="mcl-actions">
+        <button
+          type="button"
+          className="dk-btn"
+          onClick={() => {
+            const open = questions.findIndex((x) => answers[x.id] == null);
+            goTo(open < 0 ? 0 : open);
+          }}
+        >
+          {t("dokkai.continue")} <ChevronRight className="size-4" aria-hidden />
+        </button>
+        <button
+          type="button"
+          className="mcl-outline-btn"
+          onClick={() => {
+            void session.start(true);
+            setParam({ q: null, tab: "class" });
+          }}
+          data-testid="choukai-learn-restart"
+        >
+          <RotateCcw className="size-4" aria-hidden /> {t("dokkai.restart")}
+        </button>
+        <Link href={`/practice/choukai/${materialId}/exam`} className="mcl-outline-btn" data-testid="choukai-learn-exam">
+          <Timer className="size-4" aria-hidden /> Exam Mode
+        </Link>
+      </div>
+      <p className="mcl-note">{t("lst.examDesc")}</p>
+    </div>
+  );
 
-  const tabs = [
-    { id: "class", label: "Class", content: classTab },
-    { id: "slide", label: "Slide", content: slideTab },
-    { id: "material", label: t("classShell.materials"), content: materialsList },
-    { id: "practice", label: t("intro.practiceTab"), content: practiceTab },
-  ];
+  const level = talkMode ? talk.level : (meta?.jlpt_level ?? 4);
+  const practiceTab = (
+    <ChoukaiDrills
+      drill={drill}
+      onDrill={(x) => setParam({ drill: x, exam: null, em: null, eq: null })}
+      pack={talkMode ? null : packageSummary}
+      level={level}
+      exam={
+        <MaterialExamDrill
+          category="listening"
+          levelParam={params.get("exam")}
+          defaultLevel={level}
+          materialId={params.get("em")}
+          position={Number(params.get("eq")) || null}
+          onParams={(p) => setParam(Object.fromEntries(Object.entries(p).map(([a, b]) => [{ level: "exam", material: "em", q: "eq" }[a] ?? a, b])))}
+          onItem={setExamItem}
+          manage={user?.role === "admin"}
+        />
+      }
+    />
+  );
+  const tabs = talkMode
+    ? [
+        { id: "class", label: "Class", content: <TalkLesson key={talk.id} id={talk.id} onRoom={() => setParam({ talk: talk.id, room: "board", tab: null })} /> },
+        {
+          id: "slide",
+          label: "Slide",
+          content: (
+            <div className="dk-slide">
+              <SlideReader key={talk.id} text={talk.lines.join("\n")} />
+            </div>
+          ),
+        },
+        { id: "material", label: t("classShell.materials"), content: materialsList },
+        { id: "practice", label: t("intro.practiceTab"), content: practiceTab },
+      ]
+    : [
+        { id: "class", label: "Class", content: classTab },
+        { id: "slide", label: "Slide", content: slideTab },
+        { id: "material", label: t("classShell.materials"), content: materialsList },
+        { id: "practice", label: t("intro.practiceTab"), content: practiceTab },
+      ];
 
   const { view: classView } = useClassView();
+  const { history, average, historyError } = useClassHistory(talkMode ? "listening" : null, talk.level);
   const attempts = useExamAttempts(classView === "dashboard" ? materialId : null);
   const inMondai = q ? questions.filter((x) => x.mondai_number === q.mondai_number) : [];
   const noData = !!loadError || (!!catalog && !materialId);
-  const dashboard: ClassDashboardData = {
-    level: lvl || (catalog ? "–" : null),
-    jlpt: true,
-    module: q ? `Mondai ${q.mondai_number}` : null,
-    meeting: q ? questionLabel(q) : null,
-    minutes: meta?.total_duration ? minutesOf(meta.total_duration) : null,
-    moduleCount: data || noData ? { done: inMondai.filter((x) => answers[x.id] != null).length, total: inMondai.length, unit: "question" } : null,
-    summary: data || noData ? { done: answered, total, unit: "question" } : null,
-    history: noData
-      ? []
-      : (attempts?.items.map((a) => ({
-          id: a.id,
-          title: `${a.mode === "exam" ? "Exam Mode" : "Choukai Learning"} (${a.answered}/${a.total_questions})`,
-          done: true,
-          at: a.submitted_at,
-          minutes: null,
-          score: a.accuracy == null ? null : Math.round(a.accuracy * 100),
-          href: a.mode === "exam" ? `/practice/choukai/${a.exam_id}/exam` : `${pathname}?view=class&material=${a.exam_id}`,
-        })) ?? null),
-    historyError: attempts?.error,
-    planKinds: ["listening"],
-  };
+  const extra = () => <SenseiLessonStrip program="jlpt" kinds={["listening", "conversation"]} />;
+  const dashboard: ClassDashboardData = talkMode
+    ? {
+        level: `N${talk.level}`,
+        jlpt: true,
+        module: T.talks,
+        meeting: T.talk[talk.id].place,
+        moduleCount: log && { done: heard, total: TALK_IDS.length, unit: "meeting" },
+        summary: log && { done: heard, total: TALK_IDS.length, unit: "meeting" },
+        history,
+        historyError,
+        average,
+        planKinds: ["listening"],
+        enterParams: { talk: talk.id },
+        extra,
+      }
+    : {
+        level: lvl || (catalog ? "–" : null),
+        jlpt: true,
+        module: q ? `Mondai ${q.mondai_number}` : null,
+        meeting: q ? questionLabel(q) : null,
+        minutes: meta?.total_duration ? minutesOf(meta.total_duration) : null,
+        moduleCount: data || noData ? { done: inMondai.filter((x) => answers[x.id] != null).length, total: inMondai.length, unit: "question" } : null,
+        summary: data || noData ? { done: answered, total, unit: "question" } : null,
+        history: noData
+          ? []
+          : (attempts?.items.map((a) => ({
+              id: a.id,
+              title: `${a.mode === "exam" ? "Exam Mode" : "Choukai Learning"} (${a.answered}/${a.total_questions})`,
+              done: true,
+              at: a.submitted_at,
+              minutes: null,
+              score: a.accuracy == null ? null : Math.round(a.accuracy * 100),
+              href: a.mode === "exam" ? `/practice/choukai/${a.exam_id}/exam` : `${pathname}?view=class&material=${a.exam_id}`,
+            })) ?? null),
+        historyError: attempts?.error,
+        planKinds: ["listening"],
+        enterParams: materialId ? { material: materialId } : undefined,
+        extra,
+      };
+
+  const virtualLesson: VirtualLesson | null = talkMode
+    ? log && {
+        title: `N${talk.level} · ${T.talk[talk.id].place}`,
+        board: { heading: talk.ja, reading: null, meaning: T.talk[talk.id].place, examples: talk.lines.map((ja, i) => ({ ja, tr: T.talk[talk.id].lines[i] ?? "" })) },
+        objectives: T.goals.map((x) => fill(x, { p: T.talk[talk.id].place })),
+        materials: [],
+        practice: practiceTab,
+        counts: { done: heard, learning: TALK_IDS.filter((id) => log[id]).length - heard, todo: TALK_IDS.filter((id) => !log[id]).length },
+        context: talkContext,
+        explainPrompt: fill(T.explainPrompt, { l: talk.level }),
+        live: {
+          label: T.board,
+          node: <ChoukaiLiveBoard key={talk.id} talk={talk} passes={passes} passesOf={(id) => log[id]?.passes.length ?? 0} onSave={(p) => saveLog(talk.id, p)} onPick={pickTalk} />,
+        },
+      }
+    : data && { title: meta?.title ?? data.title, board: null, objectives: [], materials: [], practice: practiceTab, context: chatContext };
 
   return (
     <ClassShell
       dashboard={dashboard}
-      explain={q ? { keys: [`choukai:${q.id}`], locked: session.answers[q.id] == null } : null}
-      backFallback={listHref}
+      virtualLesson={virtualLesson}
+      // Pembahasan soal ujian hanya ikut dicari setelah soalnya dijawab (docs/60)
+      explain={
+        inExam && examItem?.answered
+          ? { keys: [`question:${examItem.id}`, ...(talkMode ? [choukaiTalkKey(talk.id)] : [])] }
+          : talkMode
+            ? { keys: [choukaiTalkKey(talk.id)] }
+            : q
+              ? { keys: [`choukai:${q.id}`], locked: session.answers[q.id] == null }
+              : null
+      }
+      room={virtualLesson && wantsRoom ? (wantsRoom === "practice" ? "practice" : "board") : null}
+      onRoomClose={() => setParam({ room: null })}
+      backFallback={talkMode ? "/practice/choukai" : listHref}
       crumbs={
-        practical
-          ? [
-              { label: "Course", href: "/course" },
-              { label: "Choukai (聴解)", href: "/practice/choukai" },
-              { label: "Choukai Learning", href: "/practice/choukai/learning" },
-              { label: meta?.title ?? data?.title ?? "…" },
-            ]
-          : [
-              { label: "Course", href: "/course" },
-              { label: COURSE_LABEL_JLPT, href: "/course/jlpt" },
-              { label: t("ckl.jlptListTitle"), href: "/course/jlpt/choukai" },
-              { label: meta?.title ?? data?.title ?? "…" },
-            ]
+        talkMode
+          ? [{ label: "Course", href: "/course" }, { label: CHOUKAI_MASTER_CLASS, href: "/practice/choukai" }, { label: `N${talk.level} · ${T.talk[talk.id].place}` }]
+          : practical
+            ? [
+                { label: "Course", href: "/course" },
+                { label: CHOUKAI_MASTER_CLASS, href: "/practice/choukai" },
+                { label: "Choukai Learning", href: "/practice/choukai/learning" },
+                { label: meta?.title ?? data?.title ?? "…" },
+              ]
+            : [{ label: "Course", href: "/course" }, { label: COURSE_LABEL_JLPT, href: "/course/jlpt" }, { label: t("ckl.jlptListTitle"), href: "/course/jlpt/choukai" }, { label: meta?.title ?? data?.title ?? "…" }]
       }
-      eyebrow={`MANABI CHOUKAI · ${practical ? (meta ? (categoryOf(meta)?.name ?? "LISTENING").toUpperCase() : "LISTENING") : lvl ? `JLPT ${lvl}` : "LISTENING"}`}
-      title={meta?.title ?? data?.title ?? t("choukaiEco.learnTitle")}
-      titleJa={(meta?.title ?? data?.title ?? "").includes("聴解") ? undefined : "聴解"}
+      eyebrow={`MANABI CHOUKAI · ${talkMode ? `N${talk.level}` : practical ? (meta ? (categoryOf(meta)?.name ?? "LISTENING").toUpperCase() : "LISTENING") : lvl ? `JLPT ${lvl}` : "LISTENING"}`}
+      title={talkMode ? `${CHOUKAI_MASTER_CLASS} – ${T.talk[talk.id].place}` : (meta?.title ?? data?.title ?? t("choukaiEco.learnTitle"))}
+      titleJa={talkMode ? "聴解" : (meta?.title ?? data?.title ?? "").includes("聴解") ? undefined : "聴解"}
       subtitle={
-        <>
-          {meta?.source_label ?? t("choukaiEco.learnTitle")}
-          {meta?.total_duration ? (
-            <>
-              <span className="mcl-sep">|</span>
-              {t("lst.minutes", { n: minutesOf(meta.total_duration)! })}
-            </>
-          ) : null}
-          {q && (
-            <>
-              <span className="mcl-sep">|</span>
-              Mondai {q.mondai_number} · <span lang="ja">{questionLabel(q)}</span>
-            </>
-          )}
-        </>
+        talkMode ? (
+          fill(T.levelGuess, { l: talk.level })
+        ) : (
+          <>
+            {meta?.source_label ?? t("choukaiEco.learnTitle")}
+            {meta?.total_duration ? (
+              <>
+                <span className="mcl-sep">|</span>
+                {t("lst.minutes", { n: minutesOf(meta.total_duration)! })}
+              </>
+            ) : null}
+            {q && (
+              <>
+                <span className="mcl-sep">|</span>
+                Mondai {q.mondai_number} · <span lang="ja">{questionLabel(q)}</span>
+              </>
+            )}
+          </>
+        )
       }
-      progress={{ done: answered, total }}
+      progress={talkMode ? { done: heard, total: TALK_IDS.length } : { done: answered, total }}
       roadmap={roadmap}
       tabs={tabs}
       tab={tabs.some((x) => x.id === tab) ? tab : "class"}
-      onTab={(id) => setParam({ tab: id })}
+      onTab={(id) => setParam({ tab: id, room: null })}
       tools={tools}
       canAddMaterial={user?.role === "admin"}
-      addMaterialHref={addMaterialHref({ program: "jlpt", course: "choukai", cls: meta?.jlpt_level ? `n${meta.jlpt_level}` : "n5" })}
+      addMaterialHref={addMaterialHref({ program: "jlpt", course: "choukai", cls: `n${talkMode ? talk.level : (meta?.jlpt_level ?? 5)}` })}
       collectModule="practice"
     />
+  );
+}
+
+/** Tab Class untuk percakapan MANABI: dengar dulu, teks dan artinya dibuka sendiri oleh siswa. */
+function TalkLesson({ id, onRoom }: { id: TalkId; onRoom: () => void }) {
+  const { locale } = useI18n();
+  const T = CHOUKAI_MASTER_TEXT[locale];
+  const player = useVoicePlayer();
+  const [text, setText] = useState(false);
+  const talk = TALKS[id];
+  return (
+    <div className="cm-ex" data-testid="choukai-talk-lesson">
+      <h3>
+        {T.talk[id].place} <span className="dk-tag">N{talk.level}</span>
+      </h3>
+      <p>{T.listenAsk}</p>
+      <div className="cm-row">
+        <PlayTalk T={T} player={player} talk={talk} />
+        <SlowButton T={T} player={player} />
+        <button type="button" className="cm-btn" aria-pressed={text} onClick={() => setText(!text)} data-testid="choukai-talk-text">
+          {text ? T.textOff : T.textOn}
+        </button>
+      </div>
+      <TalkLines T={T} player={player} talk={talk} translations={T.talk[id].lines} text={text} />
+      <PlayError T={T} player={player} />
+      <div className="cm-row">
+        <button type="button" className="cm-btn is-main" onClick={onRoom} data-testid="choukai-talk-room">
+          {T.toBoard}
+        </button>
+      </div>
+    </div>
   );
 }
 

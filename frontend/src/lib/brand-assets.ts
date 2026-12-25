@@ -45,6 +45,8 @@ export const KANJI_MASTER_CLASS = "Kanji Master Class";
 export const GRAMMAR_MASTER_CLASS = "Grammar Master Class";
 /** Nama program kosakata (docs/114, user 2026-12-25). Kelasnya tetap Smart Classroom. */
 export const VOCABULARY_MASTER_CLASS = "Vocabulary Master Class";
+/** Nama program mendengar (/practice/choukai), disetujui user 2026-12-25 (docs/116). Label menu tetap "Choukai". */
+export const CHOUKAI_MASTER_CLASS = "Choukai Master Class";
 export const READING_MASTER_CLASS = "Reading Master Class";
 
 /** Video panduan di dashboard kelas (docs/69): rekaman layar asli, dibuat ulang lewat e2e/record-classroom-guide.mjs. */

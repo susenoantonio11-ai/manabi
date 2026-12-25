@@ -30,6 +30,12 @@ export const vocabularyExamHref = (level: number | "jft") => `/vocabulary/learn?
 /** Soal membaca JLPT dan JFT di tab Latihan Reading Master Class (docs/115), pengganti Dokkai Practice. */
 export const readingExamHref = (level: number | "jft") => `/practice/reading/class?tab=practice&drill=exam&${level === "jft" ? "exam" : "level"}=${level}`;
 
+/** Kelas Choukai Master Class dengan ruang Smart Classroom terbuka: papan percakapan (docs/116) atau tab Latihan. */
+export const choukaiRoomHref = (p: { talk?: string; room?: "board" | "practice"; drill?: string }) => `/practice/choukai/learning/class?${new URLSearchParams({ room: "board", ...p })}`;
+
+/** Soal listening JLPT dan JFT di tab Latihan Choukai Master Class (docs/116), pengganti /practice/choukai/practice. */
+export const choukaiExamHref = (level: number | "jft") => `/practice/choukai/learning/class?tab=practice&drill=exam&exam=${level}`;
+
 /** Isi alamat /practice/start. `cats` (dipisah koma) dari tautan Learning Center lama tetap dibaca. */
 export function parsePracticeStart(sp: URLSearchParams) {
   const raw = [...(sp.get("cats") ?? "").split(","), sp.get("category") ?? ""];

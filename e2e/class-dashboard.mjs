@@ -80,7 +80,7 @@ await page.waitForURL(/\/analytics/);
 ok(true, "Lihat Analitik");
 
 const PATHS = ["/course/introduce-to-japanese", "/grammar/learn?level=1", "/vocabulary/learn?level=5", "/kanji/learn?module=1",
-  "/practice/choukai/learning/class", "/practice/choukai/practice?level=1", "/practice/reading/class?level=1",
+  "/practice/choukai/learning/class", "/practice/reading/class?level=1",
   ...["grammar", "vocabulary", "reading", "choukai", "kanji"].map((c) => `/course/jft/${c}`)];
 for (const width of [1440, 390]) {
   await page.setViewportSize({ width, height: 900 });

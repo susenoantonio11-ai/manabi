@@ -9,7 +9,7 @@ import { importConfigSchema } from "@/lib/import-schemas";
 import { uploadToS3 } from "@/lib/s3-upload";
 import { VIDEO_MAX_MB } from "@/lib/upload-types";
 
-// guide-kanji-practice dan guide-grammar-practice: halamannya sudah dihapus (docs/112, docs/113), tetapi videonya mungkin masih tersimpan, jadi namanya tetap dikenal.
+// guide-kanji-practice, guide-grammar-practice, dan guide-choukai-practice: halamannya sudah dihapus (docs/112, docs/113, docs/116), tetapi videonya mungkin masih tersimpan, jadi namanya tetap dikenal.
 export const SLOTS = [
   "home-classroom", "home-exam", "jlpt-demo", "jft-demo", "class-guide", "guide-intro", "guide-jft", "guide-lesson", "guide-kanji-learn", "guide-kanji-practice",
   "guide-grammar-learn", "guide-grammar-practice", "guide-vocabulary-learn", "guide-reading", "guide-choukai-learn", "guide-choukai-practice",
@@ -26,7 +26,6 @@ export const CLASS_GUIDES: { slot: VideoSlot; path: string; href: string }[] = [
   { slot: "guide-vocabulary-learn", path: "/vocabulary/learn", href: "/vocabulary/learn" },
   { slot: "guide-reading", path: "/practice/reading/class", href: "/practice/reading/class" },
   { slot: "guide-choukai-learn", path: "/practice/choukai/learning/class", href: "/practice/choukai/learning" },
-  { slot: "guide-choukai-practice", path: "/practice/choukai/practice", href: "/practice/choukai/practice" },
 ];
 /** Video panduan untuk halaman kelas ini: khusus kelasnya, lalu video semua kelas. */
 export const guideSlots = (pathname: string): VideoSlot[] => [...CLASS_GUIDES.filter((c) => pathname.startsWith(c.path)).map((c) => c.slot), "class-guide"];
