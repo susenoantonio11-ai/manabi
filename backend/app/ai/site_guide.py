@@ -53,6 +53,7 @@ KELAS
 - Smart Classroom adalah ruang belajar tiap kelas: papan, video atau papan bersuara マナビ先生, latihan, kamus, catatan, dan chat マナビ先生.
 - Level kanji, kosakata, dan pola adalah perkiraan, bukan daftar resmi JLPT.
 - Smart Exam Room berisi persiapan (pilih ujian, kelas, level, lalu pelajaran, latihan, atau soal ujian), simulasi JLPT dan JFT, kuis, hasil, dan pembahasan. Halamannya bisa dilihat tamu, memulai ujian perlu masuk.
+- Soal ujian di pilihan Persiapan dibuka di Ruang Belajar: soal seperti ujian dengan hiragana, audio, terjemahan, kamus, petunjuk bertahap, alasan setiap pilihan, dan jalan ke Smart Classroom. Tombol Tanpa bantuan untuk mencoba seperti ujian. Kata yang diblok lalu disimpan ke Favorit tampil di bawah soal.
 
 CARA MENDAFTAR
 1. Buat akun di halaman Daftar dengan nama, email, dan kata sandi.

@@ -85,7 +85,7 @@ await shot(p, "latihan");
 await pick("class-all");
 for (const d of [0, 1, 2]) { await pick(`drill-${d}`); ok(/^\/practice\/start\?.*level=3/.test(await href()), `Semua: latihan ${d} ${await href()}`); }
 
-// Soal ujian: jumlahnya dari katalog, kosong = tombol mati dengan jalan lain
+// Soal ujian: jumlahnya dari katalog, tujuannya Ruang Belajar (docs/127). Kosong = jalan lain, akun official tetap bisa masuk
 await pick("way-exam");
 for (const level of [3, 1]) {
   await pick(`level-${level}`);
@@ -95,7 +95,7 @@ for (const level of [3, 1]) {
     await pick(`class-${c}`);
     const n = counts[c] ?? 0;
     ok(await has(p, "setup-minutes", n ? `^${n} soal` : "Belum ada"), `N${level} ${c}: ${n} soal siap`);
-    ok((await p.getByTestId("setup-start").isDisabled()) === !n && (n ? /drill=exam/.test(await href()) : await p.getByTestId("prep-instead").isVisible()), `N${level} ${c}: tombol sesuai jumlah soalnya`);
+    ok((await p.getByTestId("setup-start").isEnabled()) && (await href()) === `/exam/study?exam=jlpt&level=${level}&class=${c}` && (n > 0 || (await p.getByTestId("prep-instead").isVisible())), `N${level} ${c}: tombol sesuai jumlah soalnya`);
   }
 }
 await shot(p, "soal-ujian");

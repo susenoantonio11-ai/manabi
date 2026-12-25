@@ -1,9 +1,10 @@
-import { choukaiExamHref, classFrontHref, grammarExamHref, kanjiExamHref, practiceStartHref, readingExamHref, vocabularyExamHref } from "@/lib/practice-links";
+import { studyRoomHref } from "@/lib/exam-room";
+import { classFrontHref, practiceStartHref } from "@/lib/practice-links";
 import type { Category } from "@/lib/schemas";
 
 /**
- * Tujuan setiap pilihan di kartu Persiapan (docs/126). Semua alamatnya hanya di sini, jadi bila tujuannya berganti, misalnya ke
- * ruang belajar persiapan, cukup berkas ini yang diubah.
+ * Tujuan setiap pilihan di kartu Persiapan (docs/126). Semua alamatnya hanya di sini, jadi bila tujuannya berganti, cukup
+ * berkas ini yang diubah.
  */
 export type PrepExam = "jlpt" | "jft";
 /** next = parameter pelajaran berikutnya di kelas itu, mis. { module: "20" }. */
@@ -33,5 +34,5 @@ export const prepDrillHref = ({ exam, cat, level, next }: At, drill: number) =>
     : `${CLASS_PATH[cat]}?${new URLSearchParams({ level: String(level), ...next, tab: "practice", drill: PREP_DRILLS[cat][drill] })}`;
 export const prepMixedHref = (drill: number, level: number) => practiceStartHref(PREP_MIXED[drill], { level });
 
-const EXAM_HREF: Record<Category, (level: number | "jft") => string> = { kanji: kanjiExamHref, vocabulary: vocabularyExamHref, grammar: grammarExamHref, reading: readingExamHref, listening: choukaiExamHref };
-export const prepExamHref = ({ exam, cat, level }: At) => EXAM_HREF[cat](exam === "jft" ? "jft" : level);
+/** Soal ujian dibuka di Ruang Belajar 自習室 (docs/127), bukan lagi di tab Latihan kelas. */
+export const prepExamHref = ({ exam, cat, level }: At) => studyRoomHref({ exam, level, category: cat });

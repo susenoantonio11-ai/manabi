@@ -54,11 +54,11 @@ function Speaker({ on, label, plain, onClick }: { on: boolean; label: string; pl
   );
 }
 
-export function ClassDictionary({ boardText, hints, voice }: { boardText: string; hints?: Record<string, string>; voice: ClassVoice }) {
+export function ClassDictionary({ boardText, hints, voice, start = "", source }: { boardText: string; hints?: Record<string, string>; voice: ClassVoice; /** Kata yang langsung dicari saat kamus dibuka. */ start?: string; /** Soal yang sedang dibuka, dicatat bersama kata yang disimpan. */ source?: { questionId?: string; label: string } }) {
   const { locale } = useI18n();
   const T = CLASSROOM_TEXT[locale];
   const [lang, setLang] = useState<string>(locale);
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(start);
   const [list, setList] = useState<{ key: string; items: Word[]; error: boolean } | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [aiOff, setAiOff] = useState(false);
@@ -118,7 +118,7 @@ export function ClassDictionary({ boardText, hints, voice }: { boardText: string
 
   const favorite = async (w: Word) => {
     try {
-      const out = await api("/collect/quick", quickSaveOutSchema, { method: "POST", body: { text: w.word, kind: "vocabulary", context: { selected_text: w.word, source_module: "library", source_label: T.dictionary } } });
+      const out = await api("/collect/quick", quickSaveOutSchema, { method: "POST", body: { text: w.word, kind: "vocabulary", context: { selected_text: w.word, source_module: source ? "practice" : "library", source_label: source?.label ?? T.dictionary, question_id: source?.questionId ?? null } } });
       window.dispatchEvent(new CustomEvent(COLLECT_SAVED_EVENT));
       setSaved({ id: idOf(w), text: out.status === "saved" ? T.favSaved : T.favExists });
     } catch {

@@ -66,11 +66,11 @@ export function lessonPage(cat: Category, exam: "jlpt" | "jft", level: number | 
   return `${{ kanji: "/kanji/learn", vocabulary: "/vocabulary/learn", grammar: "/grammar/learn", reading: "/practice/reading/class" }[cat]}?${level ? `level=${level}&` : ""}view=class`;
 }
 /** Pelajaran untuk satu soal: polanya, kanjinya, atau kelasnya di level atau program yang sama. */
-function lessonHref(i: SessionItem, s: PracticeSession) {
+export function lessonHref(i: SessionItem, exam: "jlpt" | "jft", level: number | null) {
   if (i.grammar_id) return `/grammar/learn?point=${i.grammar_id}&view=class`;
   const kanji = i.category === "kanji" && `${i.target_text ?? ""}${keyOf(i)?.text_ja ?? ""}`.match(/\p{Script=Han}/u)?.[0];
   if (kanji && kanji !== "々") return `/kanji/learn?char=${encodeURIComponent(kanji)}&view=class`;
-  return lessonPage(i.category, isJft(s) ? "jft" : "jlpt", s.level ?? null);
+  return lessonPage(i.category, exam, level);
 }
 const keyOf = (i: SessionItem) => i.options.find((o) => o.id === i.answer?.correct_option_id);
 /** Pilihan 聴解 yang hanya diucapkan ditulis nomornya saja. */
@@ -80,7 +80,7 @@ const optionText = (o: SessionItem["options"][number]) => (o.text_ja.trim() === 
 function LessonLink({ T, s, item, at }: { T: RoomText; s: PracticeSession; item: SessionItem; at: Spot }) {
   const path = usePathname();
   return (
-    <Link href={withReturn(lessonHref(item, s), `${path}?${at}=${item.question_id}`)} onClick={() => saveSpot(at, item.question_id)} className="rx-btn" data-testid="open-lesson">
+    <Link href={withReturn(lessonHref(item, isJft(s) ? "jft" : "jlpt", s.level ?? null), `${path}?${at}=${item.question_id}`)} onClick={() => saveSpot(at, item.question_id)} className="rx-btn" data-testid="open-lesson">
       {T.openLesson}
     </Link>
   );

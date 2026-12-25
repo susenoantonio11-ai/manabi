@@ -468,6 +468,7 @@ def session_out(db: Session, user: User, s: ExamSession) -> SessionOut:
             why_key=note.get(correct_opt),
             why_mine=note.get(a.selected_option_id) if a and a.selected_option_id != correct_opt else None,
             why_points=points.get(q.id, []) if revealed else [],
+            why_options={k: v for k, v in note.items() if v},
         ))
     from app.services import mock_exam_service as mock
     timer = mock.timer_out(s)

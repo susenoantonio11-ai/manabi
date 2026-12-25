@@ -17,7 +17,7 @@ Diminta user 2026-12-25 21:36 WIB, konsepnya "seperti class exam saja, ketika di
 | Saran kelas | simulasi JLPT terakhir di level yang dipilih |
 
 ## Mengganti tujuan tombol
-Semua alamat ada di `frontend/src/lib/prep-links.ts`: `prepLessonHref`, `prepDrillHref`, `prepMixedHref`, `prepExamHref`. Bila ruang belajar persiapan nanti disetujui, cukup berkas itu yang diubah.
+Semua alamat ada di `frontend/src/lib/prep-links.ts`: `prepLessonHref`, `prepDrillHref`, `prepMixedHref`, `prepExamHref`. Soal ujian dibuka di Ruang Belajar (docs/127).
 
 ## Belum ada
 - Audio Choukai JFT: tombol mati, diarahkan ke Choukai N5.

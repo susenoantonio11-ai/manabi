@@ -128,7 +128,8 @@ function usePrepCard({ T, ticket, set, prep }: Props) {
     note: !cat ? P.examAll : jft ? P.examNoteJft : fill(P.examNote, { x: T.cls[cat], l: goal }),
     button: fill(P.openExam, { x: E }),
     href: prepExamHref(at),
-    disabled: none,
+    // Akun official tetap bisa masuk, di dalamnya ada tombol soal contoh (docs/123)
+    disabled: none && user?.role !== "admin",
     status: !access ? undefined : ready === undefined ? T.loading : ready === null ? P.loadErrorExam : none ? (jft && cat === "listening" ? P.noAudio : fill(P.noExam, { x: E })) : undefined,
     instead: !none ? undefined : jft && cat === "listening" ? toN5 : { text: P.useDrill, go: () => set({ way: "drill", drill: 0 }) },
     side: [{ label: P.ready, value: total ? fill(T.questionsN, { n: num(total) }) : none ? P.notYet : "…" }, card.side[1]],

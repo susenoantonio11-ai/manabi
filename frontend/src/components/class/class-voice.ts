@@ -48,7 +48,7 @@ export function useClassVoice() {
   }, []);
 
   const speak = useCallback(
-    async (text: string, lang = "ja-JP") => {
+    async (text: string, lang = "ja-JP", speed = 1) => {
       const player = voiceRef.current;
       if (!player || !text.trim()) return;
       interruptRef.current?.();
@@ -57,9 +57,9 @@ export function useClassVoice() {
       let result: "done" | "stopped" | "failed" = "failed";
       const code = lang.slice(0, 2).toLowerCase();
       if (serverSpeaks(server, lang) && (code !== "ja" || suitsServerVoice(text, lang))) {
-        result = await player.speakServer(splitForVoice(text, code === "ja" ? undefined : 220), { voice, lang: code });
+        result = await player.speakServer(splitForVoice(text, code === "ja" ? undefined : 220), { voice, lang: code, speed });
       }
-      if (result === "failed" && speechSupported()) result = await player.speakDevice(text, lang);
+      if (result === "failed" && speechSupported()) result = await player.speakDevice(text, lang, speed);
       if (result !== "stopped") setPlaying((p) => (p === text ? null : p));
     },
     [server, voice],

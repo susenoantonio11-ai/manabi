@@ -6,9 +6,10 @@ from app.api.deps import CurrentUser, DbSession
 from app.models.enums import Category
 from app.schemas.practice import (
     AnalysisIn, AnswerIn, AvailabilityOut, ClassHistoryOut, MarkIn, PracticeCountOut, MockAvailabilityOut, MockBlueprintsOut, MockCreate, MockScope,
-    ParticipantsOut, PracticeCreate, QuestionReportIn, SessionBrief, SessionOut, TickIn, TimerOut,
+    ParticipantsOut, PracticeCreate, QuestionReportIn, SessionBrief, SessionOut, StudyHintIn, StudyHintsOut,
+    StudyQuestionIn, StudyRetryIn, StudyScriptOut, TickIn, TimerOut,
 )
-from app.services import mock_blueprint, question_reports
+from app.services import mock_blueprint, question_reports, study_room
 from app.services import mock_exam_service as mock
 from app.services import practice_service as svc
 
@@ -121,6 +122,37 @@ def answer(sid: uuid.UUID, body: AnswerIn, user: CurrentUser, db: DbSession):
 def mark(sid: uuid.UUID, body: MarkIn, user: CurrentUser, db: DbSession):
     s = svc.own(db, user, sid)
     svc.mark(db, s, body.question_id, body.marked)
+    db.commit()
+    return svc.session_out(db, user, s)
+
+
+@router.post("/sessions/{sid}/study/help", response_model=SessionOut)
+def study_help(sid: uuid.UUID, body: StudyQuestionIn, user: CurrentUser, db: DbSession):
+    """Ruang Belajar: siswa membuka hiragana, terjemahan, kamus, atau Sensei sebelum menjawab (docs/127)."""
+    s = svc.own(db, user, sid)
+    study_room.mark_help(db, s, body.question_id)
+    db.commit()
+    return svc.session_out(db, user, s)
+
+
+@router.post("/sessions/{sid}/study/hint", response_model=StudyHintsOut)
+def study_hint(sid: uuid.UUID, body: StudyHintIn, user: CurrentUser, db: DbSession):
+    found, total = study_room.hints(db, svc.own(db, user, sid), body.question_id, body.step)
+    db.commit()
+    return {"hints": found, "total": total}
+
+
+@router.post("/sessions/{sid}/study/script", response_model=StudyScriptOut)
+def study_script(sid: uuid.UUID, body: StudyQuestionIn, user: CurrentUser, db: DbSession):
+    text = study_room.script(db, svc.own(db, user, sid), body.question_id)
+    db.commit()
+    return {"text": text}
+
+
+@router.post("/sessions/{sid}/study/retry", response_model=SessionOut)
+def study_retry(sid: uuid.UUID, body: StudyRetryIn, user: CurrentUser, db: DbSession):
+    s = svc.own(db, user, sid)
+    study_room.retry(db, s, body.question_id, body.option_id, body.helped)
     db.commit()
     return svc.session_out(db, user, s)
 

@@ -1,0 +1,258 @@
+"use client";
+
+/**
+ * Ruang Belajar 自習室 (docs/127, disetujui user 2026-12-25): soal persiapan ujian dengan bantuan untuk lima kelas JLPT dan empat
+ * bagian JFT. Alamatnya memuat ujian, level, kelas, sesi, dan soal, jadi pulang dari pelajaran membuka soal yang sama.
+ */
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useState } from "react";
+import { useAuth } from "@/components/auth/auth-provider";
+import { ClassBackButton } from "@/components/class/class-shell";
+import { useClassVoice } from "@/components/class/class-voice";
+import { fill } from "@/components/course/jlpt-text";
+import { CLASS_JA, EXAM_CLASSES, JFT_PARTS } from "@/components/exam/exam-format";
+import { useFullView } from "@/components/exam/full-view";
+import { PreviewNotice } from "@/components/exam/preview-notice";
+import { useExamAccess } from "@/components/exam/use-exam";
+import { newPreview, sessionApi } from "@/lib/exam-preview";
+import { SMART_EXAM_ROOM, studyRoomHref } from "@/lib/exam-room";
+import { useI18n } from "@/lib/i18n/auth-i18n";
+import { sessionSchema, type PracticeSession } from "@/lib/practice-schemas";
+import type { Category } from "@/lib/schemas";
+import { roomCats, stateOf, useStudySession, type Room } from "./study-data";
+import { StudyDone } from "./study-done";
+import { StudyQuestion, type Retry } from "./study-question";
+import { useMarked } from "./study-side";
+import { STUDY_TEXT } from "./study-text";
+import { usePrefs } from "./use-prefs";
+import "@/components/course/course-hub.css";
+import "@/components/class/classroom.css";
+import "./study-room.css";
+
+/** Kelas JFT dalam urutan ujiannya. */
+const JFT_TABS: { cat: Category; ja: string }[] = JFT_PARTS.map((x) => ({ cat: x.cats.at(-1)!, ja: x.ja }));
+
+function roomOf(params: URLSearchParams): Room {
+  const exam = params.get("exam") === "jft" ? "jft" : "jlpt";
+  const cat = EXAM_CLASSES.find((x) => x === params.get("class")) ?? "vocabulary";
+  const level = Number(params.get("level"));
+  return { exam, level: level >= 1 && level <= 5 ? Math.floor(level) : 5, cat: exam === "jft" && cat === "kanji" ? "vocabulary" : cat };
+}
+/** Tulis sesi dan soal di alamat tanpa menambah riwayat. */
+function put(values: Record<string, string>) {
+  const url = new URL(window.location.href);
+  for (const [k, v] of Object.entries(values)) url.searchParams.set(k, v);
+  if (url.href !== window.location.href) window.history.replaceState(null, "", url);
+}
+
+/** Sesi baru dibuka: soal di alamat dipakai bila ada di sesi ini, selain itu dilanjutkan dari soal pertama yang belum dijawab. */
+function show(s: PracticeSession) {
+  const asked = new URLSearchParams(window.location.search).get("q");
+  const item = s.items.find((i) => i.question_id === asked) ?? s.items.find((i) => !i.answer?.selected_option_id) ?? s.items[0];
+  put({ s: s.id, ...(item && { q: item.question_id }) });
+}
+
+export function StudyRoom() {
+  const { locale } = useI18n();
+  const T = STUDY_TEXT[locale];
+  const params = useSearchParams();
+  const router = useRouter();
+  const { user } = useAuth();
+  const { access, loading, gateHref } = useExamAccess();
+  const room = roomOf(params);
+  const jft = room.exam === "jft";
+  const session = useStudySession(room, params.get("s"), access, show);
+  const s = session.s;
+  const voice = useClassVoice();
+  const view = useFullView();
+  const [prefs, setPrefs] = usePrefs();
+  const [bare, setBare] = useState(false);
+  const [retry, setRetry] = useState<Retry | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+
+  const cls = (jft ? T.jftCls : T.cls)[room.cat];
+  const ja = jft ? JFT_TABS.find((x) => x.cat === room.cat)!.ja : `${CLASS_JA[room.cat]} N${room.level}`;
+  const name = jft ? cls : `${cls} N${room.level}`;
+  const label = `${T.room}, ${jft ? "JFT " : ""}${name}`;
+  const marked = useMarked(s, label);
+
+  const ended = !!s && done === s.id;
+  const index = Math.max(0, s?.items.findIndex((i) => i.question_id === params.get("q")) ?? 0);
+  const item = s?.items[index];
+  const again = retry && item && retry.id === item.question_id ? retry : null;
+
+  const leave = () => {
+    voice.stop();
+    setRetry(null);
+    setDone(null);
+  };
+  const open = (i: number) => {
+    leave();
+    if (s) put({ q: s.items[i].question_id });
+  };
+  const repeat = (state: "again" | "helped", alone: boolean) => {
+    const [first, ...queue] = s!.items.filter((i) => stateOf(s!, i) === state).map((i) => i.question_id);
+    if (!first) return;
+    leave();
+    setBare(alone);
+    setRetry({ id: first, picked: null, queue, turn: Date.now() });
+    put({ q: first });
+  };
+  const finish = () => {
+    leave();
+    if (view.on) view.toggle();
+    setDone(s!.id);
+    window.scrollTo({ top: 0 });
+  };
+  const next = () => {
+    if (again) {
+      const [id, ...queue] = again.queue;
+      if (!id) return finish();
+      voice.stop();
+      setRetry({ id, picked: null, queue, turn: again.turn + 1 });
+      return put({ q: id });
+    }
+    if (index < s!.items.length - 1) open(index + 1);
+    else finish();
+  };
+  const sample = async () => {
+    const id = newPreview({ type: "quiz", level: jft ? 5 : room.level, title: name, cats: roomCats(room), minutes: 0 });
+    const data = await sessionApi(`/practice/sessions/${id}`, sessionSchema);
+    show(data);
+    session.set(data);
+  };
+
+  const tabs = jft ? JFT_TABS : EXAM_CLASSES.map((cat) => ({ cat, ja: CLASS_JA[cat] }));
+  const classes = ["jh mcl-scope rb", view.on && "is-fullview", !prefs.furigana && "is-plain-kanji", prefs.red && "is-red-sheet", prefs.size === "l" && "is-large"].filter(Boolean).join(" ");
+  const note = (text: string, extra?: React.ReactNode) => (
+    <section className="rb-empty" data-testid="study-empty">
+      <p role="status">{text}</p>
+      {extra}
+    </section>
+  );
+
+  return (
+    <div className={classes} data-testid="study-room">
+      {!view.on && (
+        <>
+          <div className="mcl-crumbs">
+            <ClassBackButton fallback="/exam" />
+            <nav aria-label="Breadcrumb" className="mcl-crumb-list">
+              <span className="contents">
+                <Link href="/exam">{SMART_EXAM_ROOM}</Link>
+                <span aria-hidden>›</span>
+              </span>
+              <strong aria-current="page">{T.room}</strong>
+            </nav>
+          </div>
+          {s && <PreviewNotice id={s.id} />}
+          <header className="rb-head">
+            <div>
+              <h1 className="jh-serif">{ended ? T.doneTitle : jft ? T.jftTitle : name}</h1>
+              <p lang="ja">
+                自習室　{ja}
+                {ended && "　まとめ"}
+              </p>
+            </div>
+            {s && !ended && (
+              <div>
+                <p id="rb-how">{T.how}</p>
+                <div className="rb-mode" role="group" aria-labelledby="rb-how">
+                  {[false, true].map((x) => (
+                    <button
+                      key={String(x)}
+                      type="button"
+                      aria-pressed={bare === x}
+                      onClick={() => {
+                        voice.stop();
+                        setBare(x);
+                      }}
+                      data-testid={x ? "mode-bare" : "mode-help"}
+                    >
+                      {x ? T.noHelp : T.withHelp}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </header>
+          {!ended && (
+            <div className={jft ? "rb-tabs is-four" : "rb-tabs"} role="group" aria-label={T.classes}>
+              {tabs.map((x) => (
+                <button
+                  key={x.cat}
+                  type="button"
+                  aria-pressed={x.cat === room.cat}
+                  onClick={() => {
+                    if (x.cat === room.cat) return;
+                    leave();
+                    router.replace(studyRoomHref({ exam: room.exam, level: room.level, category: x.cat }), { scroll: false });
+                  }}
+                  data-testid={`study-tab-${x.cat}`}
+                >
+                  <b lang="ja">{x.ja}</b>
+                  {(jft ? T.jftCls : T.cls)[x.cat]}
+                </button>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+      {!access ? (
+        loading ? (
+          note(T.loading)
+        ) : (
+          note(
+            T.gate,
+            <Link href={gateHref} className="rb-btn is-red">
+              {T.gateButton}
+            </Link>,
+          )
+        )
+      ) : session.error === "failed" ? (
+        note(
+          T.failed,
+          <button type="button" className="rb-btn" onClick={session.retry}>
+            {T.tryAgain}
+          </button>,
+        )
+      ) : session.error === "empty" || (s && !item) ? (
+        note(
+          fill(T.empty, { x: jft ? `JFT ${name}` : name }),
+          <>
+            <p>{T.emptyNote}</p>
+            {user?.role === "admin" && (
+              <div>
+                <button type="button" className="rb-btn is-red" onClick={() => void sample()} data-testid="study-sample">
+                  {T.sampleOpen}
+                </button>
+                <Link href="/resources/question-bank" className="rb-btn">
+                  {T.addQuestions}
+                </Link>
+              </div>
+            )}
+          </>,
+        )
+      ) : !s || !item ? (
+        note(T.loading)
+      ) : ended ? (
+        <StudyDone T={T} s={s} room={room} name={name} words={marked.items.length} onRepeat={() => repeat("again", false)} onAlone={() => repeat("helped", true)} onMore={() => void session.renew().then(leave)} onBack={leave} />
+      ) : (
+        <StudyQuestion
+          key={`${item.question_id}:${again?.turn ?? ""}`}
+          {...{ T, room, s, item, index, bare, name, ja, label, view, voice, prefs, marked }}
+          retry={again}
+          onRetry={setRetry}
+          onPrefs={setPrefs}
+          onSession={session.set}
+          onOpen={open}
+          onNext={next}
+          nextLabel={again ? (again.queue.length ? T.next : T.finish) : index < s.items.length - 1 ? T.next : T.finish}
+          onRepeat={() => repeat("again", false)}
+          onResult={finish}
+        />
+      )}
+    </div>
+  );
+}
