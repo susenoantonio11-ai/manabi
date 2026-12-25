@@ -36,7 +36,7 @@ export function ExamCenter({ asked, access, data }: Props) {
   const voice = useVoicePlayer((series) => series === ONCE && setHeard(true));
   // Pilihan awal dari alamat, lalu dari pengaturan ujian di perangkat ini
   const ticket: Ticket = {
-    act: "sim", exam: "jlpt", level: asked.level ?? settings.level, target: 2, length: settings.scale, part: 0, cat: asked.category ?? (asked.type ? null : "grammar"), size: 1, way: "lesson", minutes: 25, drill: 0,
+    act: "sim", exam: "jlpt", level: asked.level ?? settings.level, target: 2, length: settings.scale, part: 0, cat: asked.category ?? (asked.type ? null : "grammar"), size: 1, scope: "all", amount: "20",
     ...TICKET_TYPE[asked.type ?? settings.type],
     ...patch,
   };

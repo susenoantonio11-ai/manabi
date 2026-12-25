@@ -25,7 +25,7 @@ const id = {
   pickTitle: "Hari ini mau ujian apa?",
   activity: "Jenis kegiatan",
   acts: {
-    prep: ["Persiapan", "Belajar dulu, dari kelas yang tepat"],
+    prep: ["Persiapan", "Semua soal per kategori, dengan pembahasan"],
     sim: ["Simulasi ujian", "Waktu dan urutan seperti hari ujian"],
     class: ["Ujian kelas", "Menguji satu modul yang selesai"],
     quiz: ["Kuis", "Beberapa soal, langsung ketahuan"],
@@ -229,7 +229,7 @@ const en: ExamCenterText = {
   pickTitle: "Which exam today?",
   activity: "Type of activity",
   acts: {
-    prep: ["Preparation", "Study first, in the right class"],
+    prep: ["Preparation", "Every question by category, with explanations"],
     sim: ["Exam simulation", "Timing and order as on exam day"],
     class: ["Class exam", "Tests one finished module"],
     quiz: ["Quiz", "A few questions, answers at once"],
@@ -432,7 +432,7 @@ const ja: ExamCenterText = {
   pickTitle: "今日はどの試験を受けますか",
   activity: "活動の種類",
   acts: {
-    prep: ["試験対策", "まず、合う教室で学ぶ"],
+    prep: ["試験対策", "科目ごとの全問題と解説"],
     sim: ["模擬試験", "時間も順番も本番と同じ"],
     class: ["クラス試験", "終わった単元を確かめる"],
     quiz: ["クイズ", "数問だけ、すぐに答え合わせ"],

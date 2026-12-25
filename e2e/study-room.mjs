@@ -3,6 +3,7 @@
 // Butuh akun admin lokal dan soal grammar yang sudah tayang. BASE_URL, OUT, ONLY=phone|desktop|real opsional.
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";
+import { messy as findMessy } from "./messy.mjs";
 const require = createRequire(import.meta.url);
 let chromium;
 try { ({ chromium } = require("playwright")); } catch { ({ chromium } = require(process.env.PLAYWRIGHT_PATH || "/opt/node-tools/node_modules/playwright")); }
@@ -13,37 +14,7 @@ if (OUT) mkdirSync(OUT, { recursive: true });
 let failed = 0;
 const ok = (c, m) => { console.log(`${c ? "✓" : "✗"} ${m}`); if (!c) failed++; };
 
-/** Tulisan yang keluar layar, keluar kotaknya, atau bertumpuk. */
-const messy = (p, root = ".rb") => p.evaluate((root) => {
-  const out = [], rects = [];
-  const vis = (e) => { for (let x = e; x; x = x.parentElement) { const s = getComputedStyle(x); if (s.display === "none" || s.visibility === "hidden" || s.opacity === "0" || s.clipPath !== "none") return false; } return true; };
-  const layer = (e) => { for (let x = e; x; x = x.parentElement) { const q = getComputedStyle(x).position; if (q === "fixed" || q === "sticky") return x; } return null; };
-  const W = innerWidth;
-  for (const R of document.querySelectorAll(root)) {
-    const w = document.createTreeWalker(R, NodeFilter.SHOW_TEXT);
-    for (let n; (n = w.nextNode()); ) {
-      const t = n.textContent.trim(); const e = n.parentElement;
-      if (!t || e.closest(".sr-only, option, [aria-hidden] text, rt") || !vis(e)) continue;
-      const r = document.createRange(); r.selectNodeContents(n);
-      for (const b of r.getClientRects()) {
-        if (b.width < 1) continue;
-        if (b.left < -0.5 || b.right > W + 0.5) out.push(`KELUAR LAYAR "${t.slice(0, 30)}" ${Math.round(b.left)}..${Math.round(b.right)}`);
-        const box = e.closest("button, .rb-btn, li, label, p, h1, h2, h3, .rb-ln, dd, dt, section, header, td");
-        if (box) { const c = box.getBoundingClientRect(); if (b.left < c.left - 1 || b.right > c.right + 1 || (box.matches("button, .rb-btn") && (b.top < c.top - 1 || b.bottom > c.bottom + 1))) out.push(`KELUAR KOTAK "${t.slice(0, 30)}" di ${box.className || box.tagName}`); }
-        const sc = e.closest(".rb-desk, .scr-dict-words, .mss-body"); if (sc) { const c = sc.getBoundingClientRect(); if (b.bottom > c.bottom || b.top < c.top) continue; }
-        rects.push({ b, e, t, l: layer(e) });
-      }
-    }
-  }
-  for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) {
-    const A = rects[i], B = rects[j]; if (A.l !== B.l || A.e === B.e || (A.e.closest("ruby") && A.e.closest("ruby") === B.e.closest("ruby"))) continue;
-    const x = Math.min(A.b.right, B.b.right) - Math.max(A.b.left, B.b.left), y = Math.min(A.b.bottom, B.b.bottom) - Math.max(A.b.top, B.b.top);
-    const h = Math.min(A.b.height, B.b.height);
-    if (x > 2 && y > h * 0.35) out.push(`TUMPUK "${A.t.slice(0, 20)}" x "${B.t.slice(0, 20)}" ${Math.round(x)}x${Math.round(y)}`);
-  }
-  if (document.documentElement.scrollWidth > innerWidth) out.push("GESER SAMPING " + document.documentElement.scrollWidth);
-  return [...new Set(out)].slice(0, 12);
-}, root);
+const messy = (p, root = ".rb") => p.evaluate(findMessy, root);
 
 const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
 async function open(W, lang) {
@@ -65,7 +36,7 @@ async function tour(W, lang, cats) {
   const look = async (n, full = true) => { await p.waitForTimeout(450); const m = await messy(p); ok(!m.length, `${n} ${W} ${lang}: rapi ${m.join(" | ")}`); if (OUT) await p.screenshot({ path: `${OUT}/${n}-${W}-${lang}.png`, fullPage: full }); };
   for (const cat of cats) {
     const [exam, k] = cat.includes(":") ? cat.split(":") : ["jlpt", cat]; const n = (x) => `${exam}-${k}-${x}`;
-    await p.goto(`${B}/exam/study?exam=${exam}&level=3&class=${k}`);
+    await p.goto(`${B}/exam/study?exam=${exam}&level=2&class=${k}`);
     await t("study-sample").click(); await t("study-question").waitFor(); await p.waitForTimeout(900);
     if (k === "listening") { for (const i of [1, 2]) { await t("study-play").click(); await p.waitForFunction((i) => !document.querySelector(`[data-testid="ladder-${i}"]`).disabled, i, { timeout: 15000 }); }
       await t("ladder-1").click(); await p.waitForTimeout(500); await look(n("kunci")); await t("ladder-3").click(); await p.waitForTimeout(500); await look(n("naskah")); }

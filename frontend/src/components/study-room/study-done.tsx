@@ -7,8 +7,9 @@ import { fill } from "@/components/course/jlpt-text";
 import { lessonHref } from "@/components/exam/result-parts";
 import { examSetupHref } from "@/lib/exam-room";
 import { withReturn } from "@/lib/exam-return";
+import { prepPageHref } from "@/lib/prep-links";
 import type { PracticeSession } from "@/lib/practice-schemas";
-import { readyAt, SESSION_SIZE, stateOf, type Room } from "./study-data";
+import { prepOf, readyAt, SESSION_SIZE, stateOf, type Room } from "./study-data";
 import { spotHref } from "./study-side";
 import type { StudyText } from "./study-text";
 
@@ -36,8 +37,10 @@ export function StudyDone({ T, s, room, name, words, onRepeat, onAlone, onMore, 
   if (helped.length) steps.push({ key: "helped", vars: { n: helped.length }, to: onAlone });
   if (words) steps.push({ key: "words", vars: { n: words }, to: "/cards/study" });
   if (lesson) steps.push({ key: "lesson", vars: { x: lesson[1].name, n: lesson[1].ids.length }, to: withReturn(lesson[0], spotHref(room, s.id, lesson[1].ids[0])) });
-  steps.push(jft ? { key: "examJft", vars: { n: need, m: s.items.length }, to: examSetupHref("jft") } : { key: "exam", vars: { x: name, n: need, m: s.items.length }, to: examSetupHref("class", { level: room.level, category: room.cat }) });
-  steps.push({ key: "more", vars: { n: SESSION_SIZE }, to: onMore });
+  steps.push(jft ? { key: "examJft", vars: { n: need, m: s.items.length }, to: examSetupHref("jft") } : { key: "exam", vars: { x: name, n: need, m: s.items.length }, to: examSetupHref("class", { level: room.level, category: room.all ? undefined : room.cat }) });
+  // Sesi dari halaman Persiapan pulang ke analisisnya, soal berikutnya disusun di sana
+  if (prepOf(s)) steps.push({ key: "prep", vars: { x: name }, to: prepPageHref({ exam: room.exam, level: room.level, cat: room.all ? null : room.cat }) });
+  else steps.push({ key: "more", vars: { n: SESSION_SIZE }, to: onMore });
 
   const button = (to: string | (() => void), main: boolean, key: Step, label: ReactNode) => {
     const props = { className: main ? "rb-btn is-red" : "rb-btn", "data-testid": `done-${key}` };

@@ -1,11 +1,11 @@
 /**
- * Jalan pulang dari pelajaran ke halaman hasil ujian (docs/125) dan ke Ruang Belajar (docs/127).
+ * Jalan pulang dari pelajaran ke halaman hasil ujian (docs/125) ke Ruang Belajar (docs/127), dan ke halaman Persiapan (docs/128).
  * Soal yang sedang dibuka ditulis di alamat hasil (?q= soal yang dibuka, ?why= alasan singkat di kartu), dan tautan pelajaran membawa
  * alamat itu di ?from=, jadi tombol Kembali dan tombol kembali browser sama-sama pulang ke soal yang tadi.
  */
 export type Spot = "q" | "why";
 
-const RESULT = /^\/(exam(\/study\?[\w=&-]+)?|(practice|mock-exam)\/session\/[\w-]+(\?(q|why)=[\w-]+)?)$/;
+const RESULT = /^\/(exam(\/(study|prep)\?[\w=&-]+)?|(practice|mock-exam)\/session\/[\w-]+(\?(q|why)=[\w-]+)?)$/;
 
 type NavigationApi = { currentEntry: { index: number } | null; entries: () => { url: string | null }[] };
 

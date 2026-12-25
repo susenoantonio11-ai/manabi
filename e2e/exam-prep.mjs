@@ -1,6 +1,6 @@
-// E2E kartu Persiapan di Smart Exam Room (docs/126): pilihan muncul di tempat, angkanya sama dengan API, tujuan setiap tombol
-// benar-benar terbuka, waktu terbawa ke halaman depan kelas, saran dari simulasi terakhir, tamu, tiga bahasa, dan lebar layar.
-// Butuh akun admin lokal. BASE_URL, E2E_EMAIL, E2E_PASSWORD, OUT opsional.
+// E2E kartu Persiapan di Smart Exam Room (docs/126, docs/128): pilihan muncul di tempat, angkanya sama dengan API, semuanya terbawa
+// ke halaman persiapan, level tanpa soal punya jalan lain, saran dari simulasi terakhir, tamu, tiga bahasa, dan lebar layar.
+// Butuh akun admin lokal dan soal N3 dari e2e/prep-page.mjs. BASE_URL, E2E_EMAIL, E2E_PASSWORD, OUT opsional.
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";
 const require = createRequire(import.meta.url);
@@ -42,84 +42,49 @@ const num = (n) => n.toLocaleString("id-ID");
 await pick("act-prep");
 ok((await p.locator("#ec-pick-title").innerText()) === "Hari ini mau belajar apa?", "Persiapan mengganti judul dan pilihannya di tempat");
 
-// Angka sama dengan API di semua level
-const levels = (await get("/jlpt/overview")).levels;
-for (const { level, ...l } of levels) {
+// Jumlah soal sama dengan API di semua level, dan tombolnya membawa pilihannya ke halaman persiapan
+const CATS = ["kanji", "vocabulary", "grammar", "reading", "listening"];
+const stock = {};
+for (const level of [5, 4, 3, 2, 1]) {
+  const rows = (await get(`/practice/prep?exam=jlpt&level=${level}`)).rows;
+  stock[level] = Object.fromEntries(CATS.map((c) => [c, rows.filter((r) => r.category === c).reduce((n, r) => n + r.alone + r.helped + r.again + r.fresh, 0)]));
   await pick(`level-${level}`);
   await pick("class-all");
-  const want = [["kanji", l.kanji_mastered, l.kanji_total, "kanji"], ["vocabulary", l.vocab_mastered, l.vocab_total, "kata"], ["grammar", l.grammar_mastered, l.grammar_total, "pola"]];
   const bad = [];
-  for (const [c, a, b, unit] of want) if (!(await has(p, `prep-row-${c}`, b ? `^${num(a)} dari ${num(b)} ${unit}`.replaceAll(".", "\\.") : "Belum ada materi"))) bad.push(c);
-  ok(!bad.length && (await has(p, "prep-row-reading", "bacaan")) && (await has(p, "prep-row-listening", "percakapan")), `N${level}: isi lima kelas dari data siswa ${bad.join()}`);
+  for (const c of CATS) if (!(await has(p, `prep-row-${c}`, stock[level][c] ? `^${num(stock[level][c])} soal`.replaceAll(".", "\\.") : "^Belum ada"))) bad.push(c);
+  ok(!bad.length, `N${level}: soal siap di lima kelas ${JSON.stringify(stock[level])} ${bad.join()}`);
 }
-await shot(p, "semua-n1");
-
-// Setiap pilihan membuka isinya
-const reach = async (name, check) => {
-  const to = await href();
-  const q = await mine.newPage();
-  const r = await q.goto(`${B}${to}`);
-  const good = r.status() < 400 && (await check(q).then(() => true, () => false));
-  ok(good, `${name} -> ${to}`);
-  await q.close();
-};
-const front = (n) => async (q) => {
-  await q.waitForFunction((x) => [...document.querySelectorAll("button[aria-pressed=true]")].some((b) => b.offsetParent && b.textContent.trim().startsWith(String(x))), n);
-};
 await pick("level-3");
-for (const c of ["kanji", "vocabulary", "grammar", "reading", "listening"]) {
+await shot(p, "semua-n3");
+ok((await href()) === "/exam/prep?exam=jlpt&level=3&class=all", "Semua kelas N3");
+for (const c of CATS) {
   await pick(`class-${c}`);
-  await pick("way-lesson");
-  await pick("minutes-45");
-  await has(p, "prep-rows", "Berikutnya");
-  ok((await href()).includes("minutes=45") && (await href()).includes("level=3"), `${c}: level dan waktu ada di alamatnya`);
-  await reach(`${c}: halaman depan kelas dengan 45 menit`, front(45));
-  await pick("way-drill");
-  for (const d of [0, 1, 2]) {
-    await pick(`drill-${d}`);
-    const drill = new URL(await href(), B).searchParams.get("drill");
-    await reach(`${c}: ${await p.getByTestId(`pick-drill-${d}`).innerText()}`, (q) => q.waitForFunction((x) => [...document.querySelectorAll(`[data-testid$="-drill-${x}"]`)].some((e) => e.offsetParent && e.getAttribute("aria-pressed") === "true"), drill));
-  }
+  ok((await href()) === `/exam/prep?exam=jlpt&level=3&class=${c}`, `${c}: ${await href()}`);
 }
-await shot(p, "latihan");
-await pick("class-all");
-for (const d of [0, 1, 2]) { await pick(`drill-${d}`); ok(/^\/practice\/start\?.*level=3/.test(await href()), `Semua: latihan ${d} ${await href()}`); }
+await pick("class-grammar");
+ok(await has(p, "prep-rows", "文の文法１.*Di ujian 13 soal"), "kartu menulis jumlah soal di ujian per bentuk soal");
+await pick("scope-weak");
+await pick("amount-exam");
+ok((await href()).endsWith("&take=weak&count=exam"), "bentuk soal dan banyaknya terbawa");
+await pick("scope-all");
+await pick("amount-10");
+ok((await p.getByTestId("setup-count").innerText()) === "10", "jumlah soal di kartu mengikuti pilihan");
+await shot(p, "grammar");
+const q0 = await mine.newPage();
+await q0.goto(`${B}${await href()}`);
+await q0.getByTestId("prep-page").waitFor();
+ok((await q0.getByTestId("count-10").getAttribute("aria-pressed")) === "true", "halaman persiapan terbuka dengan 10 soal");
+await q0.close();
 
-// Soal ujian: jumlahnya dari katalog, tujuannya Ruang Belajar (docs/127). Kosong = jalan lain, akun official tetap bisa masuk
-await pick("way-exam");
-for (const level of [3, 1]) {
-  await pick(`level-${level}`);
-  const counts = {};
-  for (const m of (await get(`/learning-materials/catalog?level=${level}`)).materials) for (const [c, n] of Object.entries(m.category_counts)) counts[c] = (counts[c] ?? 0) + n;
-  for (const c of ["kanji", "reading"]) {
-    await pick(`class-${c}`);
-    const n = counts[c] ?? 0;
-    ok(await has(p, "setup-minutes", n ? `^${n} soal` : "Belum ada"), `N${level} ${c}: ${n} soal siap`);
-    ok((await p.getByTestId("setup-start").isEnabled()) && (await href()) === `/exam/study?exam=jlpt&level=${level}&class=${c}` && (n > 0 || (await p.getByTestId("prep-instead").isVisible())), `N${level} ${c}: tombol sesuai jumlah soalnya`);
-  }
-}
-await shot(p, "soal-ujian");
-if (await p.getByTestId("prep-instead").count()) {
-  await p.getByTestId("prep-instead").click();
-  ok((await p.getByTestId("pick-way-drill").getAttribute("aria-pressed")) === "true", "Pakai Latihan dulu berpindah ke Latihan");
-}
-
-// JFT: tanpa level, pertemuan berikutnya, dan Choukai yang belum punya audio
-await pick("exam-jft");
-await pick("way-lesson");
-ok(!(await p.getByTestId("pick-level-5").count()), "JFT: tanpa pilihan level");
-for (const c of ["kanji", "vocabulary", "grammar", "reading"]) {
-  await pick(`class-${c}`);
-  ok(await has(p, "prep-rows", "0 dari \\d+ pertemuan.*Pertemuan 1"), `JFT ${c}: pertemuan berikutnya`);
-  await reach(`JFT ${c}`, front(45));
-}
-await shot(p, "jft");
-await pick("way-drill");
-await reach("JFT: latihan", (q) => q.waitForFunction(() => [...document.querySelectorAll("[role=tab][aria-selected=true]")].some((e) => e.offsetParent && /Latihan/.test(e.textContent))));
-await pick("class-listening");
-ok((await has(p, "setup-note", "Audio Choukai JFT belum ada")) && (await p.getByTestId("setup-start").isDisabled()), "JFT Choukai: jujur belum ada audio");
+// Level tanpa soal: jujur, dan jalan ke level terdekat yang sudah ada soalnya
+await pick("level-2");
+ok(await has(p, "setup-note", "[Bb]elum ada"), "N2: tertulis belum ada soal");
 await p.getByTestId("prep-instead").click();
-ok((await p.getByTestId("ticket-name").innerText()) === "Choukai N5", "Pakai Choukai N5 dulu");
+ok((await p.getByTestId("ticket-name").innerText()) === "Grammar N3", "berpindah ke level yang ada soalnya");
+await pick("exam-jft");
+ok(!(await p.getByTestId("pick-level-5").count()) && !(await p.getByTestId("pick-class-all").count()), "JFT: empat bagian, tanpa level");
+for (const c of CATS.slice(1)) { await pick(`class-${c}`); ok((await href()) === `/exam/prep?exam=jft&class=${c}&count=10`, `JFT ${c}`); }
+await shot(p, "jft");
 
 // Jalan ke ujian berpindah kegiatan di kartu yang sama
 await p.getByTestId("prep-road-class").click();
@@ -134,7 +99,6 @@ await s.route("**/api/v1/practice/sessions?limit=100", (r) => r.fulfill({ json: 
 await s.route(`**/api/v1/practice/sessions/${brief.id}`, (r) => r.fulfill({ json: { ...brief, instant_feedback: false, remaining_seconds: null, config: {}, items: [], breakdown: [part("kanji", 4), part("reading", 2)] } }));
 await s.goto(`${B}/exam?type=prep&level=2`);
 ok(await has(s, "prep-suggest", "Disarankan Reading"), "saran kelas terlemah dari simulasi terakhir");
-ok(/reading\/class/.test(await s.getByTestId("setup-start").getAttribute("href")), "Semua: tombolnya mulai dari kelas terlemah");
 if (OUT) await s.getByTestId("exam-pick").screenshot({ path: `${OUT}/saran.png` });
 await s.getByTestId("pick-level-3").click();
 ok(!(await s.getByTestId("prep-suggest").count()), "level lain: tanpa saran");
@@ -144,9 +108,9 @@ const state = await mine.storageState();
 for (const locale of ["id", "en", "ja"]) for (const width of [1440, 1024, 390, 360]) {
   const c = await context(locale, { viewport: { width, height: 844 }, storageState: state });
   const q = await open(c, "/exam?type=prep&level=1&category=kanji");
-  await q.getByTestId("prep-rows").locator(".ec-meter").waitFor();
+  await q.getByTestId("prep-rows").waitFor();
   const bad = [];
-  for (const id of ["way-lesson", "way-drill", "way-exam", "class-all", "way-lesson"]) {
+  for (const id of ["scope-again", "amount-own", "class-all", "exam-jft"]) {
     await q.getByTestId(`pick-${id}`).click();
     await q.waitForTimeout(300);
     const r = await q.evaluate(() => ({
@@ -157,7 +121,8 @@ for (const locale of ["id", "en", "ja"]) for (const width of [1440, 1024, 390, 3
   }
   ok(!bad.length, `${locale} ${width}px tanpa geser samping dan tanpa teks terpotong ${bad.join(" ")}`);
   if (OUT && (width === 1440 || width === 390)) {
-    await q.getByTestId("pick-class-kanji").click();
+    await q.getByTestId("pick-exam-jlpt").click();
+    await q.getByTestId("pick-class-grammar").click();
     await q.waitForTimeout(600);
     await q.getByTestId("exam-pick").screenshot({ path: `${OUT}/${locale}-${width}.png` });
   }

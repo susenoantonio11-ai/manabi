@@ -20,7 +20,10 @@ MAX_HINTS = 3
 
 
 class Entry(TypedDict):
+    """heard = berapa kali audionya selesai didengar sebelum menjawab, script = naskahnya dibuka lebih dulu (docs/128)."""
     help: NotRequired[bool]
+    heard: NotRequired[int]
+    script: NotRequired[bool]
     state: NotRequired[State]
 
 
@@ -58,6 +61,12 @@ def mark_help(db: Session, s: ExamSession, qid: uuid.UUID) -> None:
     _open(db, s, qid)
     if _answered(db, s, qid) is None:
         _write(db, s, qid, {"help": True})
+
+
+def mark_heard(db: Session, s: ExamSession, qid: uuid.UUID, times: int) -> None:
+    """Dengaran ke berapa soal 聴解 dijawab, untuk analisis di halaman Persiapan."""
+    if s.mode == PracticeMode.LEARNING:
+        _write(db, s, qid, {"heard": times})
 
 
 def build_hints(q: Question, notes: dict[int, str], points: list[str]) -> list[Hint]:
@@ -104,7 +113,8 @@ def script(db: Session, s: ExamSession, qid: uuid.UUID) -> str | None:
     text = q.effective_passage_ja
     if not text and q.audio_asset_id and q.audio_start_ms is None:
         text = db.scalar(select(MediaAsset.transcript_ja).where(MediaAsset.id == q.audio_asset_id))
-    mark_help(db, s, qid)
+    if _answered(db, s, qid) is None:
+        _write(db, s, qid, {"help": True, "script": True})
     return text or None
 
 
@@ -132,5 +142,8 @@ def retry(db: Session, s: ExamSession, qid: uuid.UUID, option_id: uuid.UUID, hel
 
 def state_of(s: ExamSession, a: UserAnswer) -> State:
     """Hasil satu soal. Rumus yang sama dipakai halaman (`stateOf` di study-data.ts)."""
-    e: Entry = ((s.config or {}).get("study") or {}).get(str(a.question_id), {})
-    return e.get("state") or ("again" if not a.is_correct else "helped" if e.get("help") else "alone")
+    return entry_state(((s.config or {}).get("study") or {}).get(str(a.question_id), {}), a.is_correct)
+
+
+def entry_state(e: Entry, correct: bool) -> State:
+    return e.get("state") or ("again" if not correct else "helped" if e.get("help") else "alone")

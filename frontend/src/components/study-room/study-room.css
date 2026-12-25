@@ -21,7 +21,7 @@
 
 /* ---------- kepala ---------- */
 .rb-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 32px; align-items: end; padding: 10px 0 24px; }
-.rb-head h1 { font-size: clamp(34px, 4.4vw, 62px); line-height: 1.12; }
+.rb-head h1 { margin-top: 14px; font-size: clamp(34px, 4.4vw, 62px); line-height: 1.12; }
 .rb-head h1 + p { margin-top: 8px; font: 700 clamp(17px, 1.5vw, 21px)/1.4 var(--font-serif-jp), serif; }
 #rb-how { margin-bottom: 8px; font-size: 15px; }
 .rb-mode { display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; border: 2px solid #111; border-radius: 8px; }
@@ -198,6 +198,8 @@
 .rb-numbers, .rb-marked { padding: 18px 20px; border: 2px solid #111; border-radius: 8px; }
 .rb :is(.rb-numbers, .rb-marked, .rb-closed) h2 { font-size: 20px; line-height: 1.35; }
 .rb-numbers ol { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; margin: 14px 0 12px; }
+.rb-numbers h3 { margin-top: 14px; font: 700 16px/1.5 var(--font-serif-jp), serif; }
+.rb-numbers h3 + ol { margin-top: 6px; }
 .rb-numbers ol button { position: relative; display: grid; place-items: center; width: 100%; height: 34px; border: 2px solid #cfc6b0; border-radius: 5px; background: #fff; font-size: 14px; font-weight: 700; }
 .rb .is-alone { border-color: var(--green); background: #8cc7aa; }
 .rb .is-helped { border-color: var(--green); background: #fff; }

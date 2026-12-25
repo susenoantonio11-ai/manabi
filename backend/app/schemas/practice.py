@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.models.enums import AnswerOrigin, Category
 
@@ -246,6 +246,7 @@ class AnswerIn(BaseModel):
     question_id: uuid.UUID
     option_id: uuid.UUID | None
     time_spent_ms: int | None = Field(default=None, ge=0, le=3_600_000)
+    heard: int | None = Field(default=None, ge=1, le=99)  # Ruang Belajar: dengaran ke berapa soal 聴解 ini dijawab
 
 
 class StudyQuestionIn(BaseModel):
@@ -293,3 +294,95 @@ class AvailabilityOut(BaseModel):
     # Penjelas bila Listening kosong: soal ber-audio tanpa kunci, dan materi Choukai yang belum dipublish
     listening_without_key: int = 0
     choukai_unpublished: int = 0
+
+
+# ------------------------------------------------------------------ halaman Persiapan per kategori (docs/128)
+
+PrepExam = Literal["jlpt", "jft"]
+
+
+class PrepRow(BaseModel):
+    """Jumlah soal satu 問題 menurut hasil terakhirnya. fresh = belum dikerjakan."""
+    category: Category
+    mondai: str
+    alone: int = 0
+    helped: int = 0
+    again: int = 0
+    fresh: int = 0
+
+
+class PrepBar(BaseModel):
+    key: str
+    right: int
+    total: int
+
+
+class PrepPick(BaseModel):
+    """Satu hal yang masih sering salah. other = pilihan yang tertukar dengan key, ids = soal untuk melatihnya."""
+    key: str
+    other: str | None = None
+    kind: str | None = None  # jenis jebakan kanji, sama dengan key di bars
+    wrong: int
+    total: int
+    note: str | None = None
+    ids: list[uuid.UUID]
+
+
+class PrepTime(BaseModel):
+    mondai: str
+    seconds: int
+    count: int
+
+
+class PrepHeard(BaseModel):
+    mondai: str
+    once: int = 0
+    twice: int = 0
+    script: int = 0
+    wrong: int = 0
+
+
+class PrepAnalysis(BaseModel):
+    bars: list[PrepBar] = []
+    picks: list[PrepPick] = []
+    times: list[PrepTime] = []
+    heard: list[PrepHeard] = []
+
+
+class PrepOut(BaseModel):
+    exam: PrepExam
+    level: int
+    rows: list[PrepRow]
+    analysis: dict[str, PrepAnalysis]
+
+
+class PrepMissesOut(BaseModel):
+    total: int
+    items: list[SessionItem]
+    mondai: dict[uuid.UUID, str]
+
+
+class PrepTake(BaseModel):
+    category: Category
+    mondai: str = Field(max_length=32)
+    count: int = Field(ge=1, le=200)
+
+
+class PrepSessionIn(BaseModel):
+    """take = berapa soal dari setiap 問題, disusun di halaman supaya sama dengan yang dilihat siswa. question_ids = soal tertentu saja."""
+    exam: PrepExam
+    level: int = Field(ge=1, le=5)
+    scope: Literal["all", "again", "fresh"] = "all"
+    take: list[PrepTake] = Field(default_factory=list, max_length=40)
+    question_ids: list[uuid.UUID] = Field(default_factory=list, max_length=200)
+
+    @model_validator(mode="after")
+    def _limit(self):
+        if sum(t.count for t in self.take) > 200:
+            raise ValueError("at most 200 questions")
+        return self
+
+
+class PrepSessionOut(BaseModel):
+    session_id: uuid.UUID
+    question_id: uuid.UUID
