@@ -59,10 +59,10 @@
 .hm-day-text b { display: block; font-size: 19px; line-height: 1.35; }
 .hm-day-text > span { display: block; margin-top: 2px; font-size: 16px; line-height: 1.45; }
 
-/* 一時間目: bingkai dan papan yang sama dengan Smart Classroom (rule 39) */
+/* 一時間目: bingkai dan papan yang sama dengan Smart Classroom (rule 92) */
 .hm-sensei { display: flex; align-items: center; gap: clamp(14px, 1.8vw, 26px); }
 .hm-sensei img { flex: none; width: clamp(84px, 9vw, 128px); height: auto; border-radius: 50%; background: #dfe6ec; }
-.hm-board { border: 24px solid #8f4f1f; border-image: url("/classroom/frame.webp") 40 40 43 40 stretch; box-shadow: 0 24px 40px -24px rgb(40 20 5 / 0.55); }
+.hm-board { border: 13px solid #dabe8e; border-bottom-width: 23px; border-image: url("/classroom/board-frame.webp") 26 26 46 26 stretch; border-radius: 2px; box-shadow: 0 3px 7px rgb(60 45 20 / 0.22); }
 .hm-film { position: relative; container-type: inline-size; overflow: hidden; background: #1f4d3a; }
 .hm-film video { display: block; width: 100%; height: auto; aspect-ratio: 1440 / 640; }
 .hm-film.is-custom video { aspect-ratio: 16 / 9; object-fit: contain; }
@@ -203,7 +203,7 @@
   .hm-days li + li a { border-left: 0; border-top: 1px solid #111; }
   .hm .hm-day-jam { order: 3; margin-left: auto; white-space: nowrap; }
   .hm .hm-day-kanji { margin: 0; font-size: 48px; }
-  .hm-board { border-width: 14px; margin: 0 -6px; }
+  .hm-board { border-width: 9px 9px 16px; margin: 0 -6px; }
   /* Ponsel: tulisan papan di atas, Sensei di bawahnya */
   .hm-film:not(.is-custom) { background: #1f4d3a url("/classroom/surface-tall.webp") 0 0 / 100% 100%; }
   .hm-film:not(.is-custom) video { height: 250px; aspect-ratio: auto; object-fit: cover; object-position: 100% 100%; -webkit-mask-image: linear-gradient(transparent, #000 22%); mask-image: linear-gradient(transparent, #000 22%); }

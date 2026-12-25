@@ -9,7 +9,7 @@
  */
 import { type ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import type { VirtualBoard } from "@/components/class/ai-virtual-room";
+import type { VirtualBoard } from "@/components/class/class-lesson";
 import { ExplainerBoard } from "@/components/class/explainer-board";
 import { PointsBoard, boardTag } from "@/components/class/video-board";
 import { boardScene, isAsked } from "@/lib/explainer-videos";

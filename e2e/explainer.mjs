@@ -31,6 +31,7 @@ const classUrl = `/grammar/learn?level=${g.jlpt_level}&point=${g.id}`;
 
 // Tombol Tambah Materi membawa materi yang sedang dibuka
 await admin.goto(`${B}${classUrl}`);
+await admin.click("[data-testid=virtual-tab-materials]");
 await admin.waitForSelector("[data-testid=grammar-lesson]");
 const href = await admin.locator("[data-testid=class-add-material]").getAttribute("href");
 ok(href.includes(encodeURIComponent(`grammar:${g.id}`)), "Add Material menerima materi aktif");
@@ -74,10 +75,9 @@ await s.waitForTimeout(1500);
 ok((await s.locator("[data-testid=explainer-studio]").count()) === 0, "halaman pembuatan tidak tampil untuk siswa");
 await s.goto(`${B}${classUrl}`);
 ok((await s.locator("[data-testid=class-add-material]").count()) === 0, "tombol Tambah Materi tidak ada di halaman siswa");
-await s.click("[data-testid=virtual-class-enter]");
 await s.click("[data-testid=virtual-tab-explain]");
 await s.waitForSelector("[data-testid=explainer-player]");
-ok((await s.locator("[data-testid=class-tool-chat]").isVisible()) && (await s.locator("[data-testid=class-progress]").count()) === 1, "4 alat kanan dan progres tetap ada");
+ok((await s.locator("[data-testid=class-tool-chat]").isVisible()) && (await s.locator("[data-testid=class-tool-dictionary]").isVisible()), "4 alat kanan tetap ada");
 ok((await s.locator("[data-testid^=explainer-mode-]").count()) === 0 && !/Mode penjelasan/.test(await s.locator("[data-testid=explainer-player]").innerText()), "mode penjelasan tidak tampil di halaman siswa");
 const live = await (await s.request.get(`${B}/api/v1/study/explainers?key=grammar:${g.id}`)).json();
 ok(live[0].mode === lastMode, `siswa mendapat naskah yang terakhir disetujui (${lastMode})`);
@@ -145,7 +145,7 @@ if ((await (await s.request.get(`${B}/api/v1/study/tts/status`)).json()).availab
 const pages = ["/course/introduce-to-japanese/class", "/course/jft/grammar", "/course/jft/vocabulary", "/course/jft/reading", "/course/jft/kanji", "/kanji/learn", "/grammar/learn?level=5", "/vocabulary/learn?level=5", "/practice/reading/class?level=5", "/practice/reading/library", "/practice/choukai/learning/class"];
 for (const p of pages) {
   await s.goto(`${B}${p}`);
-  await s.click("[data-testid=virtual-class-enter]", { timeout: 15000 });
+  if (p !== "/practice/reading/library") await s.click("[data-testid=virtual-class-enter]", { timeout: 15000 }); // Artikel & Bacaan langsung ke ruangnya
   await s.click("[data-testid=virtual-tab-explain]");
   await s.waitForSelector("[data-testid=explainer-empty], [data-testid=explainer-player]");
   ok(true, `tab Pembahasan ada di ${p}`);
@@ -154,7 +154,6 @@ for (const p of pages) {
 // Ponsel
 const m = await session(sid, "Password123", { width: 390, height: 844 });
 await m.goto(`${B}${classUrl}`);
-await m.click("[data-testid=virtual-class-enter]");
 await m.click("[data-testid=virtual-tab-explain]");
 await m.waitForSelector("[data-testid=explainer-player]");
 await m.locator("[data-testid=explainer-player]").evaluate((e) => e.scrollIntoView());

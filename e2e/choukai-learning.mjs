@@ -63,6 +63,7 @@ await shot(page, "learning-materials-d");
 await page.locator("[data-testid=ckl-material]", { hasText: "レストラン" }).click();
 await page.waitForURL("**/practice/choukai/learning/class?material=*");
 await page.click("[data-testid=dash-open-class]"); // dari dashboard kelas (docs/69) ke isi kelas
+await page.click("[data-testid=virtual-tab-materials]");
 await page.waitForSelector("[data-testid=choukai-learn-lesson]");
 const crumbs = await page.locator("[data-testid=class-shell]").innerText();
 ok(crumbs.includes("Choukai Learning"), "kelas: breadcrumb Choukai Learning");

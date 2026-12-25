@@ -83,7 +83,7 @@ def _exists(st, key: str) -> bool:
 
 # ------------------------------------------------------------------ lengkap dengan papan (docs/101)
 
-FILM = 1              # naikkan bila cara menyusun videonya di sensei_film.py berubah
+FILM = 2              # naikkan bila cara menyusun videonya di sensei_film.py berubah
 PICTURES_MAX = 400 * 1024 * 1024
 
 

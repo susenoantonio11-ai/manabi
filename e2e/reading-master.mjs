@@ -108,6 +108,7 @@ const isDone = async (s) => (await page.getAttribute($(`reading-step-${s}`), "da
 const news = readdirSync(new URL("../frontend/src/content/dokkai-news/", import.meta.url)).map((f) => readFileSync(new URL(`../frontend/src/content/dokkai-news/${encodeURIComponent(f)}`, import.meta.url), "utf8")).join("\n");
 for (const id of LESSONS) {
   await page.goto(`${B}/practice/reading/class?room=board&level=${id[1]}&lesson=${id}`);
+  await page.click($("board-step-form")); // papan interaktif ada di langkah Bentuk (docs/121)
   await page.waitForSelector($("reading-live-board"));
   const lines = page.locator("[data-testid^=reading-board-line-]:not([data-testid$=meaning])");
   if (id === "n1-1") for (const x of await lines.allInnerTexts()) ok(news.includes(x.trim()), `n1-1: kalimat berita tidak diubah (${x.slice(0, 12)}…)`);
@@ -208,6 +209,7 @@ for (const [lv, n] of Object.entries(COUNT)) {
 }
 await page.click($("dokkai-level-3"));
 await page.locator($("reading-lesson-item")).first().click();
+await page.click("[data-testid=virtual-tab-materials]");
 await page.waitForSelector($("reading-lesson"));
 ok(await page.locator($("reading-roadmap")).isVisible(), "bacaan dibuka di kelas bersama roadmap");
 await page.waitForSelector($("reading-source-1"));
@@ -216,7 +218,7 @@ ok(true, "materi soal N3 tampil sebagai sumber di roadmap");
 }
 
 // Tampilan rapi di komputer dan ponsel, tiga bahasa
-const views = [["/practice/reading", "reading-next-tile", "hub"], ["/practice/reading/class?tab=class&level=4", "reading-lesson", "kelas"], ["/practice/reading/class?tab=practice&drill=exam&level=3", "dokkai-option", "soal"], ["/practice/reading/class?tab=practice&drill=quiz&level=1", "reading-quiz-option", "kuis"], ["/practice/reading/class?tab=practice&drill=speed&level=2", "reading-speed-go", "cepat"], ["/practice/reading/class?tab=practice&drill=flashcard", "vocabulary-cards", "kartu"], ["/practice/reading/class?level=5", "reading-center", "dashboard"], ["/practice/reading/class?room=board&level=1&lesson=n1-1", "reading-live-board", "papan"], ["/practice/reading/library", "dokkai-library", "berita"]];
+const views = [["/practice/reading", "reading-next-tile", "hub"], ["/practice/reading/class?tab=class&level=4", "reading-lesson", "kelas"], ["/practice/reading/class?tab=practice&drill=exam&level=3", "dokkai-option", "soal"], ["/practice/reading/class?tab=practice&drill=quiz&level=1", "reading-quiz-option", "kuis"], ["/practice/reading/class?tab=practice&drill=speed&level=2", "reading-speed-go", "cepat"], ["/practice/reading/class?tab=practice&drill=flashcard", "vocabulary-cards", "kartu"], ["/practice/reading/class?level=5", "reading-center", "dashboard"], ["/practice/reading/class?room=board&step=form&level=1&lesson=n1-1", "reading-live-board", "papan"], ["/practice/reading/library", "dokkai-library", "berita"]];
 for (const lang of ["id", "en", "ja"]) { // bahasa bergantian karena tersimpan di akun, kedua ukuran layar bersamaan
   await Promise.all([1440, 390].map(async (w) => {
     const c = await browser.newContext({ storageState: await ctx.storageState(), viewport: { width: w, height: 900 } });

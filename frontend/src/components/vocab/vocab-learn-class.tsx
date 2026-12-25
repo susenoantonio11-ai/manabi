@@ -15,7 +15,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { BookOpenText, Bookmark, ChevronLeft, ChevronRight, CircleCheck, CircleDot, FileText, Info, Languages, LayoutList, PlayCircle, Sprout, Volume2 } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
-import type { VirtualLesson } from "@/components/class/ai-virtual-room";
+import type { VirtualLesson } from "@/components/class/class-lesson";
 import { useClassHistory, useClassView, type ClassDashboardData } from "@/components/class/class-dashboard";
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
 import { MaterialExamDrill } from "@/components/class/material-exam-drill";
@@ -295,7 +295,7 @@ export function VocabLearnClass() {
                             key={w.vocabulary_id}
                             type="button"
                             className={`mcl-lesson-row kj-row${active ? " is-active" : ""}`}
-                            onClick={() => setParam({ word: w.vocabulary_id, set: s.id, level: String(level), tab: "class" })}
+                            onClick={() => setParam({ word: w.vocabulary_id, set: s.id, level: String(level) })}
                             aria-current={active ? "step" : undefined}
                             data-testid="vocabulary-row"
                           >
@@ -700,7 +700,6 @@ export function VocabLearnClass() {
       ),
       content: <SenseiChat key={shownId ?? "none"} questionId={inExam ? examItem?.id : undefined} context={context} suggestions={T.askSensei} />,
     },
-    { id: "materials", title: t(k("classShell.materials")), content: materialsList },
     {
       id: "assignments",
       title: t(k("classShell.assignments")),
@@ -722,19 +721,25 @@ export function VocabLearnClass() {
 
   // Satu pertemuan = 10 kata, selesai bila semuanya dikuasai. Riwayat = latihan kosakata level ini yang tersimpan di server.
   const { history, average, historyError } = useClassHistory("vocabulary", level);
-  const meetingsDone = Array.from({ length: meetings }, (_, i) => items.slice(i * MEETING_SIZE, (i + 1) * MEETING_SIZE)).filter((x) => x.every(isMastered)).length;
+  const groups = Array.from({ length: meetings }, (_, i) => items.slice(i * MEETING_SIZE, (i + 1) * MEETING_SIZE));
+  const meetingsDone = groups.filter((x) => x.every(isMastered)).length;
+  const few = (list: VocabWord[], n: number) => list.slice(0, n).map((w) => w.term).join("、");
   const search = wordId ? "" : (wordParam ?? (view === "dashboard" ? (params.get("q") ?? "") : ""));
   const dashboard: ClassDashboardData = {
+    course: "vocabulary",
     level: lvl || null,
     jlpt: true,
     module: setName,
-    meeting: shown ? `${meetingName(meeting)}: ${shown.term}` : null,
+    next: shown ? { n: meeting, ja: few(meetingWords, 3), goal: meetingWords.slice(0, 3).map((w) => mean(w).split(/[,;]/)[0]).filter(Boolean).join(", ") } : loadError || (setItems && !setItems.length) ? null : undefined,
+    steps: "意味 漢字 例文 使う 勝負",
+    lessons: groups.map((g, i) => {
+      const first = g.find((w) => !isMastered(w)) ?? g[0];
+      return { id: String(i), n: i + 1, ja: few(g, 2), href: `${pathname}?view=class&tab=board&level=${level}&set=${setId}&word=${first.vocabulary_id}`, done: g.every(isMastered), now: i + 1 === meeting };
+    }),
     moduleCount: items.length ? { done: meetingsDone, total: meetings, unit: "meeting" } : null,
-    summary: items.length ? { done: mastered, total: items.length, unit: "word" } : null,
     history,
     historyError,
     average,
-    planKinds: ["vocabulary"],
     enterParams: setId && shownId ? { level: String(level), set: setId, word: shownId } : undefined,
     extra: () => (
       <>
@@ -757,9 +762,6 @@ export function VocabLearnClass() {
               }
             : null,
           objectives: T.goals.map((x) => fill(x, { c: shown.term })),
-          materials: [],
-          practice: practiceTab,
-          counts: { done: mastered, learning: items.filter((w) => isStarted(w) && !isMastered(w)).length, todo: items.filter((w) => !isStarted(w)).length },
           context,
           explainPrompt: fill(T.explainPrompt, { c: shown.term }),
           live: {
@@ -789,8 +791,6 @@ export function VocabLearnClass() {
       virtualLesson={virtualLesson}
       // Pembahasan soal hanya ikut dicari setelah soalnya dijawab (docs/60), kalau belum ada tetap pembahasan katanya.
       explain={shownId ? { keys: [...(inExam && examItem?.answered ? [`question:${examItem.id}`] : []), `vocab:${shownId}`] } : null}
-      room={virtualLesson && wantsRoom ? (wantsRoom === "practice" ? "practice" : "board") : null}
-      onRoomClose={() => setParam({ room: null })}
       backFallback="/vocabulary"
       crumbs={[PROGRAM_CRUMB, { label: VOCABULARY_MASTER_CLASS, href: "/vocabulary" }, ...(setName ? [{ label: `${lvl} · ${setName}` }] : [])]}
       eyebrow={`MANABI VOCABULARY${lvl ? ` · ${lvl}` : ""}`}
@@ -807,10 +807,8 @@ export function VocabLearnClass() {
           )}
         </>
       }
-      progress={{ done: mastered, total: items.length }}
       roadmap={roadmap}
       tabs={tabs}
-      tab={tabs.some((x) => x.id === tab) ? tab : "class"}
       onTab={(id) => setParam({ tab: id, room: null })}
       tools={tools}
       canAddMaterial={user?.role === "admin"}

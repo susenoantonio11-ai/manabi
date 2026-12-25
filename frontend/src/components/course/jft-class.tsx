@@ -19,6 +19,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { z } from "zod";
 import { Check, ChevronLeft, ChevronRight, CircleCheck, FileText, Headphones, LayoutList, Lock, PlayCircle, Target } from "lucide-react";
 import { useClassView, type ClassDashboardData } from "@/components/class/class-dashboard";
+import type { VirtualBoard, VirtualLesson } from "@/components/class/class-lesson";
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
 import { SenseiChat } from "@/components/class/sensei-chat";
 import { SlideReader } from "@/components/class/slide-reader";
@@ -27,7 +28,7 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { api } from "@/lib/api";
 import { jftLessonKey } from "@/lib/explainers";
 import { grammarDetailSchema, grammarItemSchema, type GrammarDetail } from "@/lib/grammar-schemas";
-import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
+import { useI18n, type AuthLocale, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { kanjiFullSchema, type KanjiFull } from "@/lib/kanji-library-schemas";
 import { learningCatalogSchema, type LearningCatalog } from "@/lib/question-bank-schemas";
 import {
@@ -104,7 +105,6 @@ export function JftClass({ def: base }: { def: JftClassDef }) {
   const params = useSearchParams();
   const found = findJftLesson(def, params.get("lesson"));
   const lesson = found?.lesson ?? null;
-  const tab = params.get("tab") ?? "class";
   const { p, toggleDone, visit, saveQuiz } = useJftProgress(user?.id);
   const lessonsAll = classLessons(def);
   const doneHere = lessonsAll.filter((l) => p.done.includes(l.id)).length;
@@ -172,7 +172,6 @@ export function JftClass({ def: base }: { def: JftClassDef }) {
         />
       ),
     },
-    { id: "materials", title: t(k("classShell.materials")), content: materials },
     {
       id: "assignments",
       title: t(k("classShell.assignments")),
@@ -267,16 +266,18 @@ export function JftClass({ def: base }: { def: JftClassDef }) {
   // Dashboard: pertemuan di URL, atau pertemuan pertama yang belum selesai.
   const nextId = params.get("lesson") ? lesson?.id : (lessonsAll.find((l) => !p.done.includes(l.id))?.id ?? lesson?.id);
   const next = nextId ? findJftLesson(def, nextId) : null;
+  const lessonHref = (id: string) => `${pathname}?view=class&tab=board&lesson=${id}`;
   const dashboard: ClassDashboardData = {
+    course: `jft-${def.id}`,
     level: "A2",
     module: next ? `${t(k("intro.module"), { n: String(next.module.number).padStart(2, "0") })}: ${pick(next.module.title, locale)}` : null,
-    meeting: next ? `${t(k("intro.meeting"), { n: next.lesson.number })}: ${pick(next.lesson.body.title, locale)}` : null,
+    next: next ? { n: next.lesson.number, ja: headingOf(next.lesson), goal: pick(next.lesson.body.title, locale) } : loading ? undefined : null,
+    lessons: (next?.module.lessons ?? []).map((l) => ({ id: l.id, n: l.number, ja: headingOf(l), href: lessonHref(l.id), done: p.done.includes(l.id), now: l.id === nextId })),
     moduleCount: {
       done: next ? next.module.lessons.filter((l) => p.done.includes(l.id)).length : 0,
       total: next?.module.lessons.length ?? 0,
       unit: "meeting",
     },
-    summary: { done: doneHere, total: lessonsAll.length, unit: "meeting" },
     history: lessonsAll
       .filter((l) => p.done.includes(l.id) || p.quiz[l.id])
       .map((l) => ({
@@ -286,16 +287,27 @@ export function JftClass({ def: base }: { def: JftClassDef }) {
         at: Math.max(p.doneAt[l.id] ?? 0, p.quiz[l.id]?.at ?? 0) || null,
         minutes: null,
         score: p.quiz[l.id] ? Math.round((p.quiz[l.id].score / p.quiz[l.id].total) * 100) : null,
-        href: `${pathname}?view=class&lesson=${l.id}`,
+        href: lessonHref(l.id),
       }))
       .sort((a, b) => (b.at ?? 0) - (a.at ?? 0)),
-    planKinds: [def.catalogCategory],
     enterParams: next ? { lesson: next.lesson.id } : undefined,
+  };
+  const board = lesson && boardOf(lesson, kanji, locale);
+  const virtualLesson: VirtualLesson | null = board && {
+    title: board.heading,
+    board,
+    objectives: [],
+    context: `JFT ${def.name} · ${pick(lesson.body.title, "id")}`,
+    onFinish: () => {
+      if (!params.get("lesson")) setParam({ lesson: lesson.id });
+      if (!p.done.includes(lesson.id)) toggleDone(lesson.id);
+    },
   };
 
   return (
     <ClassShell
       dashboard={dashboard}
+      virtualLesson={virtualLesson}
       explain={lesson ? { keys: [lesson.explain ?? jftLessonKey(def.id, lesson.id)] } : null}
       backFallback="/course/jft"
       crumbs={[PROGRAM_CRUMB, { label: COURSE_LABEL_JFT, href: "/course/jft" }, { label: def.name }]}
@@ -312,10 +324,8 @@ export function JftClass({ def: base }: { def: JftClassDef }) {
           t(k("jft.choukaiSoonSub"))
         )
       }
-      progress={{ done: doneHere, total: lessonsAll.length }}
       roadmap={roadmap}
       tabs={tabs}
-      tab={tabs.some((x) => x.id === tab) ? tab : "class"}
       onTab={(id) => setParam({ tab: id })}
       tools={tools}
       canAddMaterial={user?.role === "admin"}
@@ -323,6 +333,29 @@ export function JftClass({ def: base }: { def: JftClassDef }) {
       collectModule="practice"
     />
   );
+}
+
+/** Tulisan Jepang yang mewakili satu pertemuan di papan pembuka. */
+function headingOf({ body }: JftLesson): string {
+  if (body.kind === "grammar") return body.pattern;
+  if (body.kind === "vocabulary") return body.words.slice(0, 3).map((w) => w.ja).join("、");
+  return body.kind === "reading" ? body.label : body.chars.join("");
+}
+
+/** Papan pertemuan ini dari kurikulum yang sama dengan tab Materi. Kata contoh kanji dari Kanji Library. */
+function boardOf(lesson: JftLesson, kanji: KanjiMap | null, locale: AuthLocale): VirtualBoard {
+  const { body } = lesson;
+  const base = { heading: headingOf(lesson), meaning: pick(body.title, locale) };
+  if (body.kind === "grammar") return { ...base, note: pick(body.explain, locale), examples: body.examples.map((e) => ({ ja: e.ja, tr: pick(e, locale) })) };
+  if (body.kind === "vocabulary") return { ...base, examples: body.words.map((w) => ({ ja: w.ja, tokens: [{ s: w.ja, r: w.kana === w.ja ? null : w.kana }], tr: pick(w, locale) })) };
+  if (body.kind === "reading") return { ...base, note: pick(body.translation, locale), examples: body.text.map((ja) => ({ ja, tr: "" })) };
+  return {
+    ...base,
+    examples: body.chars.flatMap((c) => {
+      const w = kanji?.[c]?.words[0];
+      return w ? [{ ja: w.ja, tokens: [{ s: w.ja, r: w.reading }], tr: (locale === "id" ? w.id : w.en) || w.en || "" }] : [];
+    }),
+  };
 }
 
 /** Data Kanji Library untuk huruf pertemuan ini. null = huruf tidak ada di Kanji Library. */

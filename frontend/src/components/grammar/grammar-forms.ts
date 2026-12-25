@@ -50,6 +50,12 @@ function conjugate(verb: string, group: Group, form: VerbForm): { right: string;
   return { right: `${stem}${i}ます`, rule: "iRow", wrong: [`${verb}ます`, `${stem}${a}ます`, `${stem}${o}ます`] };
 }
 
+/** Satu kata kerja dari daftar di atas dalam bentuk yang diminta, dengan kunci aturannya. */
+export function verbForm(verb: string, form: VerbForm): { right: string; rule: FormRule } | null {
+  const found = VERBS.find(([v]) => v === verb);
+  return found ? conjugate(verb, found[1], form) : null;
+}
+
 export type FormQuestion = { verb: string; form: VerbForm; options: string[]; answer: number; rule: FormRule };
 
 const shuffle = <T,>(list: T[]) => {

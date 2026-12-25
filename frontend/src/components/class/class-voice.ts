@@ -1,0 +1,124 @@
+"use client";
+
+/**
+ * Suara Smart Classroom (docs/59, docs/121), dipasang sekali di ClassShell dan dipakai papan, Kamus, Chat, dan Pembahasan.
+ * Suara server dulu (Jepang VOICEVOX, Indonesia dan Inggris Supertonic 3), suara perangkat hanya cadangan.
+ */
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { PlayerVoice } from "@/components/class/explainer-player";
+import { SenseiVoice, serverSpeaks, serverVoiceStatus, splitForVoice, suitsServerVoice, type ServerVoice, type ServerVoiceStatus } from "@/lib/sensei-voice";
+import { speechSupported } from "@/lib/speech";
+
+const VOICE_KEY = "manabi.vc.voice";
+
+export function useClassVoice() {
+  const voiceRef = useRef<SenseiVoice | null>(null);
+  const figureRef = useRef<HTMLSpanElement>(null);
+  /** Diisi pemutar video Pembahasan: dihentikan saat suara lain mulai (docs/65). */
+  const interruptRef = useRef<(() => void) | null>(null);
+  const [server, setServer] = useState<ServerVoiceStatus | null>(null);
+  const [device, setDevice] = useState(false);
+  const [voice, setVoice] = useState<ServerVoice>("male");
+  /** Teks yang sedang dibacakan, untuk tombol "Dengar" yang berubah menjadi "Berhenti". */
+  const [playing, setPlaying] = useState<string | null>(null);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- dukungan suara dan pilihan suara hanya bisa dibaca di browser
+    setDevice(speechSupported());
+    try {
+      if (window.localStorage.getItem(VOICE_KEY) === "female") setVoice("female");
+    } catch {
+      /* localStorage diblokir: suara bawaan */
+    }
+    const player = new SenseiVoice((v) => figureRef.current?.style.setProperty("--mouth", v.toFixed(3)));
+    voiceRef.current = player;
+    let alive = true;
+    void serverVoiceStatus().then((st) => alive && setServer(st));
+    return () => {
+      alive = false;
+      player.dispose();
+      voiceRef.current = null;
+    };
+  }, []);
+
+  const stop = useCallback(() => {
+    interruptRef.current?.();
+    voiceRef.current?.stop();
+    setPlaying(null);
+  }, []);
+
+  const speak = useCallback(
+    async (text: string, lang = "ja-JP") => {
+      const player = voiceRef.current;
+      if (!player || !text.trim()) return;
+      interruptRef.current?.();
+      player.unlock();
+      setPlaying(text);
+      let result: "done" | "stopped" | "failed" = "failed";
+      const code = lang.slice(0, 2).toLowerCase();
+      if (serverSpeaks(server, lang) && (code !== "ja" || suitsServerVoice(text, lang))) {
+        result = await player.speakServer(splitForVoice(text, code === "ja" ? undefined : 220), { voice, lang: code });
+      }
+      if (result === "failed" && speechSupported()) result = await player.speakDevice(text, lang);
+      if (result !== "stopped") setPlaying((p) => (p === text ? null : p));
+    },
+    [server, voice],
+  );
+
+  const pickVoice = (v: ServerVoice) => {
+    setVoice(v);
+    try {
+      window.localStorage.setItem(VOICE_KEY, v);
+    } catch {
+      /* localStorage diblokir */
+    }
+  };
+
+  const onSpeaking = useCallback((on: boolean) => on && setPlaying(null), []);
+  const player: PlayerVoice = {
+    voiceRef,
+    figureRef,
+    serverReady: !!server?.available,
+    languages: server?.languages ?? ["ja"],
+    narrator: server?.narrator,
+    voice,
+    onSpeaking,
+    interruptRef,
+  };
+  return {
+    player,
+    playing,
+    speak,
+    /** Tekan sekali = dengar, tekan lagi = berhenti. */
+    toggle: (text: string, lang?: string) => (playing === text ? stop() : void speak(text, lang)),
+    stop,
+    voice,
+    voices: server?.available ? (server.voices ?? []) : [],
+    pickVoice,
+    canSpeak: !!server?.available || device,
+  };
+}
+export type ClassVoice = ReturnType<typeof useClassVoice>;
+
+/** Bel sekolah ウェストミンスターの鐘 dari osilator browser, tanpa berkas suara. */
+export function ringBell() {
+  const Ctx = window.AudioContext;
+  if (!Ctx) return;
+  const ctx = new Ctx();
+  let at = ctx.currentTime + 0.05;
+  [659.26, 523.25, 587.33, 392, 392, 587.33, 659.26, 523.25].forEach((hz, i) => {
+    [0.16, 0.05, 0.02].forEach((level, h) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.frequency.value = hz * (h + 1);
+      gain.gain.setValueAtTime(0, at);
+      gain.gain.linearRampToValueAtTime(level, at + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + 1.3);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(at);
+      osc.stop(at + 1.35);
+    });
+    at += i === 3 ? 0.97 : 0.52;
+  });
+  window.setTimeout(() => void ctx.close(), (at - ctx.currentTime + 1.6) * 1000);
+}

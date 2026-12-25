@@ -34,7 +34,7 @@ import {
 } from "lucide-react";
 import { useClassHistory, useClassView, type ClassDashboardData } from "@/components/class/class-dashboard";
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
-import type { VirtualLesson } from "@/components/class/ai-virtual-room";
+import type { VirtualLesson } from "@/components/class/class-lesson";
 import { MaterialExamDrill } from "@/components/class/material-exam-drill";
 import { SenseiChat } from "@/components/class/sensei-chat";
 import { SlideReader } from "@/components/class/slide-reader";
@@ -278,7 +278,7 @@ export function GrammarLearnClass() {
                     key={x.id}
                     type="button"
                     className={`mcl-lesson-row${active ? " is-active" : ""}`}
-                    onClick={() => setParam({ point: x.id, tab: "class" })}
+                    onClick={() => setParam({ point: x.id })}
                     aria-current={active ? "step" : undefined}
                     data-testid="grammar-point-row"
                   >
@@ -712,7 +712,6 @@ export function GrammarLearnClass() {
         />
       ),
     },
-    { id: "materials", title: t(k("classShell.materials")), content: materialsList },
     {
       id: "assignments",
       title: t(k("classShell.assignments")),
@@ -735,7 +734,8 @@ export function GrammarLearnClass() {
           reading: d.reading && d.reading !== d.pattern ? d.reading : null,
           meaning: meaning(d),
           formation: d.formation || null,
-          examples: d.examples.map((ex) => ({ ja: ex.ja, tokens: ex.tokens, tr: ex.en })),
+          note: explanation,
+          examples: d.examples.map((ex) => ({ ja: ex.ja, tokens: ex.tokens, tr: tr(ex) })),
         },
         objectives: [
           t(k("virtualClass.objMeaning"), { p: d.pattern }),
@@ -743,14 +743,12 @@ export function GrammarLearnClass() {
           ...(d.examples.length ? [t(k("virtualClass.objExamples"), { n: d.examples.length, p: d.pattern })] : []),
           ...(d.similar.length ? [t(k("virtualClass.objSimilar"), { p: d.pattern, q: d.similar[0].pattern })] : []),
         ],
-        materials: [],
-        practice: practiceTab,
-        counts: {
-          done: understood,
-          learning: items.filter((x) => x.state.status === "learning").length,
-          todo: items.filter((x) => x.state.status === "new").length,
-        },
         context: `Grammar JLPT ${lvl}: ${d.pattern} (${d.reading}), ${d.meaning_id}. Rumus: ${d.formation}`,
+        onFinish: () => {
+          // Alamatnya dikunci dulu, supaya papan tidak berpindah ke pola berikutnya begitu statusnya berubah
+          if (pointId !== d.id) setParam({ point: d.id, level: String(level) });
+          if (!isUnderstood(d)) void saveState({ status: "familiar" });
+        },
       }
     : null;
 
@@ -763,13 +761,15 @@ export function GrammarLearnClass() {
 
   // Riwayat = pola yang pernah dibuka (Grammar Library), nilai rata-rata = latihan grammar level ini yang selesai.
   const { average } = useClassHistory("grammar", level);
+  const lessonHref = (g: GrammarItem) => `${pathname}?view=class&tab=board&level=${level}&point=${g.id}`;
   const dashboard: ClassDashboardData = {
+    course: "grammar",
     level: lvl,
     jlpt: true,
     module: group ? `${t(k("grammarEco.moduleN"), { n: String(group.index).padStart(2, "0") })}: ${groupLabel(group)}` : null,
-    meeting: group && current ? `${t(k("grammarEco.meetingN"), { n: group.items.indexOf(current) + 1 })}: ${current.pattern}` : null,
+    next: !points ? undefined : group && current ? { n: group.items.indexOf(current) + 1, ja: current.pattern, goal: meaning(current) } : null,
+    lessons: (group?.items ?? []).map((g, i) => ({ id: g.id, n: i + 1, ja: g.pattern, href: lessonHref(g), done: isUnderstood(g), now: g.id === current?.id })),
     moduleCount: points ? { done: group?.items.filter(isUnderstood).length ?? 0, total: group?.items.length ?? 0, unit: "meeting" } : null,
-    summary: points ? { done: understood, total: items.length, unit: "meeting" } : null,
     history: points
       ? items
           .filter((g) => g.state.last_studied_at)
@@ -781,12 +781,11 @@ export function GrammarLearnClass() {
             at: g.state.last_studied_at,
             minutes: null,
             score: null,
-            href: `${pathname}?view=class&level=${level}&point=${g.id}`,
+            href: lessonHref(g),
           }))
       : null,
     historyError: points?.error,
     average,
-    planKinds: ["grammar"],
     enterParams: current ? { level: String(level), point: current.id } : undefined,
     extra: () => <GrammarPatternCenter level={level} onLevel={pickLevel} />,
   };
@@ -796,8 +795,6 @@ export function GrammarLearnClass() {
       dashboard={dashboard}
       // Pembahasan soal hanya ikut dicari setelah soalnya dijawab (docs/60), kalau belum ada tetap pembahasan polanya.
       explain={d ? { keys: [...(inExam && examItem?.answered ? [`question:${examItem.id}`] : []), `grammar:${d.id}`] } : null}
-      room={virtualLesson && wantsRoom ? (wantsRoom === "practice" ? "practice" : "board") : null}
-      onRoomClose={() => setParam({ room: null })}
       backFallback="/grammar"
       crumbs={[
         PROGRAM_CRUMB,
@@ -820,10 +817,8 @@ export function GrammarLearnClass() {
           )}
         </>
       }
-      progress={{ done: understood, total: items.length }}
       roadmap={roadmap}
       tabs={tabs}
-      tab={tabs.some((x) => x.id === tab) ? tab : "class"}
       onTab={(id) => setParam({ tab: id, room: null })}
       tools={tools}
       canAddMaterial={user?.role === "admin"}

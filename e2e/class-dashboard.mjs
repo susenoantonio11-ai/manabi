@@ -1,5 +1,5 @@
-// E2E Dashboard Smart Classroom (docs/69): Introduce to Japanese dari dashboard sampai riwayat, lalu semua kelas lain,
-// tautan langsung ke isi kelas, tombol Back, dan lebar halaman. Butuh akun admin (atau STUDENT_PORTAL_GATE=false).
+// E2E halaman depan dan ruang Smart Classroom (docs/121): Introduce to Japanese dari dashboard sampai riwayat, lalu semua kelas lain,
+// tautan langsung ke isi kelas, tombol Back, dan lebar halaman. Butuh backend STUDENT_PORTAL_GATE=false.
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 let chromium;
@@ -12,64 +12,83 @@ const browser = await chromium.launch();
 const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "id-ID" })).newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
+await page.addInitScript(() => { if (!localStorage.getItem("manabi.locale")) localStorage.setItem("manabi.locale", "id"); });
+// Akun baru, supaya buku catatan dan progresnya benar-benar kosong (backend lokal STUDENT_PORTAL_GATE=false)
+const mail = `kelas-${Date.now()}@example.com`;
+ok((await page.request.post(`${B}/api/v1/auth/register`, { data: { email: mail, password: "Password123", display_name: "Rizki" } })).ok(), "akun baru dibuat");
 await page.goto(`${B}/login`);
-await page.fill("#identifier", process.env.E2E_EMAIL || "demo@example.com");
-await page.fill("#password", process.env.E2E_PASSWORD || "DemoPass123!");
-await page.click("button[type=submit]");
-await page.waitForURL((u) => u.pathname !== "/login");
+if (page.url().includes("/login")) {
+  await page.fill("#identifier", mail);
+  await page.fill("#password", "Password123");
+  await page.click("button[type=submit]");
+  await page.waitForURL((u) => u.pathname !== "/login");
+}
 
 const INTRO = `${B}/course/introduce-to-japanese/class`;
 await page.goto(INTRO);
 await page.waitForSelector($("class-dashboard"));
-ok((await page.locator("h1").allInnerTexts()).join() === "Smart Classroom", "satu judul: Smart Classroom");
-ok((await page.getByText("your personal study assistant").count()) === 1, "tagline tampil tepat sekali");
-ok((await page.locator(".mcl-tabs, [data-testid=class-roadmap]").count()) === 0, "tab dan roadmap tidak tampil di dashboard");
-for (const x of ["participants", "chat", "materials", "assignments"]) ok(await page.locator($(`class-tool-${x}`)).isVisible(), `alat samping ${x} tetap ada`);
-ok((await page.innerText($("dash-progress-pct"))) === "0%", "belum ada pertemuan selesai = 0%");
+ok((await page.locator("h1").allInnerTexts()).join().replace(/\s+/g, " ") === "Smart Classroom", "satu judul: Smart Classroom");
+ok((await page.locator(".avr-chalk").count()) === 1, "satu papan hijau di halaman depan");
+ok((await page.locator("[role=tab], [data-testid=class-roadmap]").count()) === 0, "tab dan roadmap tidak tampil di halaman depan");
+for (const x of ["participants", "chat", "dictionary", "assignments"]) ok(await page.locator($(`class-tool-${x}`)).isVisible(), `alat samping ${x} tetap ada`);
+ok(/0 dari 12/.test(await page.innerText($("dash-progress"))), "belum ada pertemuan selesai = 0 dari 12");
 ok(await page.locator($("dash-history-empty")).isVisible(), "riwayat kosong ditulis apa adanya");
-ok(!/%/.test(await page.innerText($("dash-average"))), "rata-rata kuis tidak dikarang");
+await page.waitForSelector($("notes-empty"));
+ok(true, "buku catatan kosong ditulis apa adanya");
 
 await page.click($("dash-guide"));
 await page.waitForFunction(() => document.querySelector("[data-testid=dash-guide-dialog] video")?.duration > 10);
 const real = await page.evaluate(() => document.querySelector("[data-testid=dash-guide-dialog] video").duration);
-const [m, s] = (await page.innerText(".cdb-time")).split(":").map(Number);
-ok(Math.abs(m * 60 + s - real) <= 1, `video panduan berputar, durasi kartu benar (${real.toFixed(1)} detik)`);
+ok(real > 10, `video panduan berputar (${real.toFixed(1)} detik)`);
 await page.keyboard.press("Escape");
 
-// Ruang Smart Classroom dari dashboard, papan berisi materi, lalu keluar kembali ke dashboard
-await page.click($("virtual-class-enter"));
+// Jam belajar: pilihan waktu mengubah isi jam dan jam selesai
+await page.click($("time-10"));
+ok(/10/.test(await page.innerText($("time-start"))), "10 menit dipilih");
+await page.click($("time-start"));
+
+// Ruang: lima langkah, papan berisi pertemuan, sisa waktu berjalan mundur
+await page.waitForSelector($("virtual-classroom"));
+ok((await page.innerText($("board-heading"))).includes("あ"), "Smartboard berisi materi pertemuan");
+ok((await page.locator("[role=tab]").allInnerTexts()).slice(0, 5).join() === "Smartboard,Pembahasan,Latihan,Materi,Catatan", "lima tab");
+ok(await page.locator($("class-roadmap")).isVisible(), "roadmap kelas ada di kiri papan");
+await page.click($("board-step-form"));
 await page.waitForSelector($("intro-live-board"));
-ok((await page.innerText($("intro-live-board"))).includes("あ"), "Smartboard berisi materi pertemuan");
-await page.click($("virtual-class-exit"));
-await page.waitForSelector($("class-dashboard"));
-ok(true, "keluar dari ruang kembali ke dashboard");
+await page.click($("board-step-scene"));
+await page.locator($("board-sentence")).first().waitFor();
 
-// Tombol Latihan Interaktif: kerjakan kuis sampai selesai, nilai masuk dashboard
-await page.click($("virtual-class-feature-practice"));
-await page.waitForSelector($("quiz"));
-while (await page.locator($("quiz-option")).count()) {
-  await page.locator($("quiz-option")).first().click();
-  await page.click($("quiz-next"));
-}
-await page.waitForSelector($("quiz-result"));
-await page.click($("virtual-class-exit"));
-await page.waitForSelector($("dash-history-item"));
-ok(/%/.test(await page.innerText($("dash-average"))), "nilai kuis masuk rata-rata");
-ok((await page.innerText($("dash-progress-pct"))) === "0%", "kuis saja belum menyelesaikan pertemuan");
+// Kamus: kata di papan ini mengikuti arti di pelajarannya
+await page.click($("class-tool-dictionary"));
+await page.waitForSelector($("dictionary-word"));
+await page.locator($("dictionary-word"), { hasText: "あめ" }).click();
+ok((await page.innerText($("dictionary-card"))).includes("雨"), "あめ di pelajaran hujan = 雨");
+await page.click($("class-tool-dictionary"));
 
-// Isi kelas: tandai selesai, Back ke dashboard, progres naik dan pertemuan berikutnya disarankan
-await page.click($("dash-open-class"));
-await page.waitForSelector($("class-roadmap"));
-await page.click($("mark-done"));
-await page.click($("class-back"));
-await page.waitForSelector($("class-dashboard"));
-ok((await page.innerText($("dash-progress-pct"))) === "8%", "1 dari 12 pertemuan selesai = 8%");
+// Coba dan Rangkum, lalu catatannya tersimpan
+await page.click($("board-step-try"));
+await page.locator("[data-testid=board-option][data-right=true]").click();
+await page.click($("board-step-close"));
+await page.fill($("board-sentence-input"), "あめが ふります。");
+await page.click($("board-finish"));
+await page.click($("virtual-tab-notes"));
+await page.waitForFunction(() => document.querySelector("[data-testid=virtual-panel-notes]")?.innerText.includes("あめが ふります。"));
+ok(true, "kalimat siswa masuk ke Catatan");
+await page.click($("virtual-class-exit"));
+await page.waitForSelector($("note-row"));
+ok(/1 dari 12/.test(await page.innerText($("dash-progress"))), "pertemuan selesai = 1 dari 12");
 ok(/2/.test(await page.innerText($("dash-meeting"))), "pertemuan berikutnya tampil");
+ok((await page.innerText($("dash-notes"))).includes("あめが ふります。"), "buku catatan di halaman depan berisi kalimatnya");
+await page.reload();
+await page.waitForSelector($("note-row"));
+ok(true, "catatan tetap ada setelah dimuat ulang");
+await page.click($("goal-5"));
+ok(/5/.test(await page.innerText($("dash-goal"))), "tujuan mingguan dihitung");
 await page.click($("class-back"));
 await page.waitForURL(/\/course\/introduce-to-japanese$/);
-ok(true, "Back dari dashboard ke Course");
+ok(true, "Back dari halaman depan ke halaman program");
 
 await page.goto(`${INTRO}?lesson=h2`);
+await page.click("[data-testid=virtual-tab-materials]");
 await page.waitForSelector($("kana-shi"));
 await page.click($("class-back"));
 await page.waitForSelector($("class-dashboard"));
@@ -85,16 +104,16 @@ for (const width of [1440, 390]) {
   await page.setViewportSize({ width, height: 900 });
   for (const path of PATHS) {
     await page.goto(`${B}${path}`);
-    await page.waitForSelector($("dash-summary"));
-    await page.waitForFunction(() => !document.querySelector(".cdb-skel"));
+    await page.waitForSelector($("dash-time"));
+    await page.waitForTimeout(600);
     const r = await page.evaluate(() => {
       const over = document.documentElement.scrollWidth - window.innerWidth;
-      const red = [...document.querySelectorAll(".mcl-scope *")].filter((n) => [...n.childNodes].some((c) => c.nodeType === 3 && c.data.trim())).filter((n) => {
+      const red = [...document.querySelectorAll(".mcl-scope *")].filter((n) => !n.matches(".scr-stamp") && [...n.childNodes].some((c) => c.nodeType === 3 && c.data.trim())).filter((n) => { // cap よくできました memang merah
         const [a, b, c] = getComputedStyle(n).color.match(/\d+/g).map(Number);
         return a > 150 && b < 110 && c < 110;
       }).length;
       // .sr-only memang 1 px (hanya untuk pembaca layar), jadi bukan teks terpotong.
-      const cut = [...document.querySelectorAll(".cdb *:not(.sr-only)")].filter((n) => n.scrollWidth > n.clientWidth + 1 && n.clientWidth > 0 && getComputedStyle(n).display !== "inline" && !/auto|scroll/.test(getComputedStyle(n).overflowX)).length;
+      const cut = [...document.querySelectorAll(".scr-front *:not(.sr-only)")].filter((n) => !n.matches(".scr-edge, .scr-door > div, .scr-book-head, svg *") && n.scrollWidth > n.clientWidth + 1 && n.clientWidth > 0 && getComputedStyle(n).display !== "inline" && !/auto|scroll/.test(getComputedStyle(n).overflowX)).length;
       return { over, red, cut };
     });
     ok(r.over <= 0 && r.red === 0 && r.cut === 0, `${path} (${width}px) rapi, tanpa teks merah ${r.over > 0 || r.red || r.cut ? JSON.stringify(r) : ""}`);

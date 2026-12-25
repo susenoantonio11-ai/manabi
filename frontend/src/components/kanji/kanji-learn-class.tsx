@@ -34,7 +34,7 @@ import {
 } from "lucide-react";
 import { useClassHistory, useClassView, type ClassDashboardData } from "@/components/class/class-dashboard";
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
-import type { VirtualLesson } from "@/components/class/ai-virtual-room";
+import type { VirtualLesson } from "@/components/class/class-lesson";
 import { MaterialExamDrill } from "@/components/class/material-exam-drill";
 import { SenseiChat } from "@/components/class/sensei-chat";
 import { SlideReader } from "@/components/class/slide-reader";
@@ -124,7 +124,8 @@ export function KanjiLearnClass() {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const tab = params.get("tab") ?? "class";
+  const wantsRoom = params.get("room");
+  const tab = params.get("tab") ?? (wantsRoom === "practice" ? "practice" : "class");
   // Latihan modul: kuis (50 kanji modul), flashcard dan menulis (level modul), pindahan dari Kanji Library lama
   const drill = PRACTICE_TABS.find((x) => x.key === params.get("drill"))?.key ?? "quiz";
   /** Soal JLPT dan JFT yang sedang dibuka di tab Latihan, untuk Chat dan video pembahasannya. */
@@ -279,8 +280,7 @@ export function KanjiLearnClass() {
   const levelOfModule = m?.levels[0] ?? 5;
   /** Flashcard dan menulis: level dari alamat (mis. kanji yang perlu diulang), kalau tidak ada level modul ini. */
   const drillLevel = urlLevel >= 1 && urlLevel <= 5 ? urlLevel : levelOfModule;
-  const wantsRoom = params.get("room");
-  const inExam = drill === "exam" && (tab === "practice" || !!wantsRoom);
+  const inExam = drill === "exam" && tab === "practice";
 
   const roadmap = (
     <div data-testid="kanji-roadmap">
@@ -367,7 +367,7 @@ export function KanjiLearnClass() {
                             key={c.character}
                             type="button"
                             className={`mcl-lesson-row kj-row${active ? " is-active" : ""}`}
-                            onClick={() => setParam({ char: c.character, module: String(moduleNo), tab: "class" })}
+                            onClick={() => setParam({ char: c.character, module: String(moduleNo) })}
                             aria-current={active ? "step" : undefined}
                             data-testid="kanji-row"
                           >
@@ -815,7 +815,6 @@ export function KanjiLearnClass() {
         />
       ),
     },
-    { id: "materials", title: t(k("classShell.materials")), content: materialsList },
     {
       id: "assignments",
       title: t(k("classShell.assignments")),
@@ -838,18 +837,24 @@ export function KanjiLearnClass() {
 
   // Satu pertemuan = 10 kanji, selesai bila semuanya dikuasai. Riwayat = latihan kanji level ini yang tersimpan di server.
   const { history, average, historyError } = useClassHistory("kanji", m ? levelOfModule : null);
-  const meetingsDone = Array.from({ length: meetings }, (_, i) => items.slice(i * MEETING_SIZE, (i + 1) * MEETING_SIZE)).filter((x) => x.every(isDone)).length;
+  const groups = Array.from({ length: meetings }, (_, i) => items.slice(i * MEETING_SIZE, (i + 1) * MEETING_SIZE));
+  const meetingsDone = groups.filter((x) => x.every(isDone)).length;
+  const meetingChars = groups[meeting - 1] ?? [];
   const dashboard: ClassDashboardData = {
+    course: "kanji",
     level: lvl || null,
     jlpt: true,
     module: moduleNo ? t(k("kanjiEco.moduleN"), { n: pad(moduleNo) }) : null,
-    meeting: current ? `${t(k("kanjiEco.meetingN"), { n: meeting })}: ${current.character}` : null,
+    next: !m && !mod?.error && !mods?.error ? undefined : current ? { n: meeting, ja: meetingChars.map((x) => x.character).join(""), goal: meetingChars.map((x) => meaning(x).split(/[,;]/)[0]).join(", ") } : null,
+    steps: "見る 書く 字源 ことば 勝負",
+    lessons: groups.map((g, i) => {
+      const first = g.find((x) => !isDone(x)) ?? g[0];
+      return { id: String(i), n: i + 1, ja: g.map((x) => x.character).join(""), href: `${pathname}?view=class&tab=board&module=${moduleNo}&char=${encodeURIComponent(first.character)}`, done: g.every(isDone), now: i + 1 === meeting };
+    }),
     moduleCount: m ? { done: meetingsDone, total: meetings, unit: "meeting" } : null,
-    summary: m ? { done: mastered, total: items.length, unit: "kanji" } : null,
     history,
     historyError,
     average,
-    planKinds: ["kanji"],
     enterParams: moduleNo && current ? { module: String(moduleNo), char: current.character } : undefined,
     extra: (enter) => (
       <KanjiModuleCenter
@@ -882,13 +887,6 @@ export function KanjiLearnClass() {
               }
             : null,
           objectives: ["look", "write", "origin", "words", "match"].map((x) => t(k(`kanjiLive.goal_${x}`), { char: current.character })),
-          materials: [],
-          practice: practiceTab,
-          counts: {
-            done: mastered,
-            learning: items.filter((c) => c.status === "learning" || c.status === "review").length,
-            todo: items.filter((c) => c.status === "not_started").length,
-          },
           context: `Kanji ${current.character} (JLPT ${lvl}), arti: ${current.meanings_en.join(", ")}. On: ${current.onyomi.join(", ")}. Kun: ${current.kunyomi.join(", ")}`,
           explainPrompt: t(k("kanjiLive.explainPrompt"), { char: current.character }),
           live: {
@@ -917,8 +915,6 @@ export function KanjiLearnClass() {
       virtualLesson={virtualLesson}
       // Pembahasan soal hanya ikut dicari setelah soalnya dijawab (docs/60), kalau belum ada tetap pembahasan kanjinya.
       explain={d ? { keys: [...(inExam && examItem?.answered ? [`question:${examItem.id}`] : []), `kanji:${d.character}`] } : null}
-      room={virtualLesson && wantsRoom ? (wantsRoom === "practice" ? "practice" : "board") : null}
-      onRoomClose={() => setParam({ room: null })}
       backFallback="/kanji"
       crumbs={[
         PROGRAM_CRUMB,
@@ -939,10 +935,8 @@ export function KanjiLearnClass() {
           )}
         </>
       }
-      progress={{ done: mastered, total: items.length }}
       roadmap={roadmap}
       tabs={tabs}
-      tab={tabs.some((x) => x.id === tab) ? tab : "class"}
       onTab={(id) => setParam({ tab: id, room: null })}
       tools={tools}
       canAddMaterial={user?.role === "admin"}

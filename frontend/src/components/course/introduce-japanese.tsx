@@ -19,7 +19,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Bookmark, BookmarkCheck, Check, ChevronLeft, ChevronRight, CircleCheck, Clock3, FileText, LayoutList, Lock, PlayCircle, RotateCcw, Target } from "lucide-react";
 import type { ClassDashboardData } from "@/components/class/class-dashboard";
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
-import type { VirtualLesson } from "@/components/class/ai-virtual-room";
+import type { VirtualLesson } from "@/components/class/class-lesson";
 import { SenseiChat } from "@/components/class/sensei-chat";
 import { SlideReader } from "@/components/class/slide-reader";
 import { StrokeOrder } from "@/components/cards/stroke-order";
@@ -47,12 +47,10 @@ export function IntroduceJapanese() {
   const pathname = usePathname();
   const params = useSearchParams();
   const { module, lesson } = findLesson(params.get("lesson"));
-  const tab = params.get("tab") ?? "class";
   const { p, now, ready, toggle, saveQuiz, grade, answer } = useIntroProgress(user?.id);
   const T = INTRO_TEXT[locale];
   const script: Script = module.key === "katakana" ? "katakana" : "hiragana";
   const scriptName = script === "katakana" ? "Katakana" : "Hiragana";
-  const wantsRoom = params.get("room");
   /** Modul roadmap yang dibuka/ditutup (default: hanya modul yang sedang dipelajari). */
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const isAdmin = user?.role === "admin";
@@ -115,7 +113,6 @@ export function IntroduceJapanese() {
         />
       ),
     },
-    { id: "materials", title: t(k("classShell.materials")), content: materials },
     {
       id: "assignments",
       title: t(k("classShell.assignments")),
@@ -236,12 +233,15 @@ export function IntroduceJapanese() {
   // Dashboard: pertemuan di URL, atau pertemuan pertama yang belum selesai.
   const next = params.get("lesson") ? lesson : (allLessons.find((l) => !p.done.includes(l.id)) ?? lesson);
   const dashModule = INTRO_MODULES.find((m) => m.lessons.includes(next)) ?? module;
+  const lessonHref = (id: string) => `${pathname}?view=class&tab=board&lesson=${id}`;
   const dashboard: ClassDashboardData = {
+    course: "intro",
     level: "0",
     module: `${t(k("intro.module"), { n: String(dashModule.number).padStart(2, "0") })}: ${t(k(`intro.modules.${dashModule.key}`))}`,
-    meeting: `${t(k("intro.meeting"), { n: next.number })} (${next.range})`,
+    next: { n: next.number, ja: next.range, goal: t(k("intro.lessonTitle"), { range: next.range }) },
+    steps: "書く 聞く ことば 拍 あいさつ",
+    lessons: dashModule.lessons.map((l) => ({ id: l.id, n: l.number, ja: l.range, href: lessonHref(l.id), done: p.done.includes(l.id), now: l.id === next.id })),
     moduleCount: { done: dashModule.lessons.filter((l) => p.done.includes(l.id)).length, total: dashModule.lessons.length, unit: "meeting" },
-    summary: { done: allLessons.filter((l) => p.done.includes(l.id)).length, total: allLessons.length, unit: "meeting" },
     history: allLessons
       .filter((l) => p.done.includes(l.id) || p.quiz[l.id])
       .map((l) => ({
@@ -251,7 +251,7 @@ export function IntroduceJapanese() {
         at: Math.max(p.doneAt[l.id] ?? 0, p.quiz[l.id]?.at ?? 0) || null,
         minutes: null,
         score: p.quiz[l.id] ? Math.round((p.quiz[l.id].score / p.quiz[l.id].total) * 100) : null,
-        href: `${pathname}?view=class&lesson=${l.id}`,
+        href: lessonHref(l.id),
       }))
       .sort((a, b) => (b.at ?? 0) - (a.at ?? 0)),
     enterParams: { lesson: next.id },
@@ -261,6 +261,7 @@ export function IntroduceJapanese() {
   // Papan Smartboard: huruf pertemuan ini dan contoh katanya, dari kurikulum yang sama dengan tab Class.
   const virtualLesson: VirtualLesson = {
     title: `${scriptName} ${lesson.range}`,
+    words: Object.fromEntries(lesson.examples.slice(0, 12).map((w) => [w.word, w.en])),
     board: {
       heading: lesson.range,
       meaning: lessonTitle,
@@ -271,13 +272,15 @@ export function IntroduceJapanese() {
       ],
     },
     objectives: [t(k("intro.cando1"), { range: lesson.range }), t(k("intro.cando2")), t(k("intro.cando3"))],
-    materials: [],
-    practice,
     live: {
       label: T.boardTitle,
       node: <IntroLiveBoard key={lesson.id} module={module} lesson={lesson} done={p.done} doneLabel={t(k(p.done.includes(lesson.id) ? "intro.markedDone" : "intro.markDone"))} onDone={() => toggle("done", lesson.id)} onPick={(id) => setParam({ lesson: id })} />,
     },
     context: `Introduce to Japanese · ${scriptName} ${lesson.range}`,
+    onFinish: () => {
+      if (!params.get("lesson")) setParam({ lesson: lesson.id });
+      if (!p.done.includes(lesson.id)) toggle("done", lesson.id);
+    },
   };
 
   return (
@@ -290,18 +293,14 @@ export function IntroduceJapanese() {
       eyebrow={t(k("intro.eyebrow"))}
       title={`Class: ${scriptName}`}
       titleJa={SCRIPT_JA[script]}
-      room={wantsRoom ? (wantsRoom === "practice" ? "practice" : "board") : null}
-      onRoomClose={() => setParam({ room: null })}
       subtitle={
         <>
           {t(k("intro.module"), { n: String(module.number).padStart(2, "0") })}: {t(k(`intro.modules.${module.key}`))} <span className="mcl-sep">|</span>{" "}
           {t(k("intro.meeting"), { n: lesson.number })} – {lessonTitle}
         </>
       }
-      progress={{ done: module.lessons.filter((l) => p.done.includes(l.id)).length, total: module.lessons.length }}
       roadmap={roadmap}
       tabs={tabs}
-      tab={tabs.some((x) => x.id === tab) ? tab : "class"}
       onTab={(id) => setParam({ tab: id, room: null })}
       tools={tools}
       canAddMaterial={isAdmin}

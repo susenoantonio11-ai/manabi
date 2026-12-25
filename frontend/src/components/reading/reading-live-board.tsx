@@ -8,7 +8,7 @@
 import { SourceLink } from "@/components/sources/source-link";
 import { useContext, useState, type ReactNode } from "react";
 import { ArrowRight, BookOpenText, Check, ChevronLeft, ChevronRight, ListOrdered, MousePointerClick, RotateCcw, Target, WalletCards } from "lucide-react";
-import { BoardSoundContext } from "@/components/class/ai-virtual-room";
+import { BoardSoundContext } from "@/components/class/class-lesson";
 import { fill } from "@/components/course/jlpt-text";
 import { MatchGame } from "@/components/kanji/kanji-live-board";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";

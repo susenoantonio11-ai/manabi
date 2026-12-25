@@ -13,7 +13,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { BookOpenText, ChevronLeft, ChevronRight, CircleCheck, CircleDot, FileText, KeyRound, Languages, LayoutList, PlayCircle, Settings2, Volume2 } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
-import type { VirtualLesson } from "@/components/class/ai-virtual-room";
+import type { VirtualLesson } from "@/components/class/class-lesson";
 import { useClassHistory, type ClassDashboardData } from "@/components/class/class-dashboard";
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
 import { MaterialExamDrill, type ExamItem } from "@/components/class/material-exam-drill";
@@ -32,7 +32,7 @@ import { addMaterialHref } from "@/lib/material-destinations";
 import { speakJa } from "@/lib/speech";
 import { DOKKAI_LEVELS, saveLevel, useReadingMaterials, type DokkaiLevel } from "./dokkai-data";
 import { ReadingCenter } from "./reading-center";
-import { isCleared, pad, readLevel, STEP_IDS, stepsDone, type StepId } from "./reading-class-data";
+import { isCleared, pad, readLevel, stepsDone, type StepId } from "./reading-class-data";
 import { ReadingQuiz, SpeedDrill } from "./reading-drills";
 import { lessonById, LESSONS, lessonsOf, plain, say, textOf, translate, type ReadingLesson } from "./reading-lessons";
 import { LessonSource, ReadingLiveBoard } from "./reading-live-board";
@@ -108,8 +108,7 @@ export function ReadingLearnClass() {
   const [showTr, setShowTr] = useState(true);
   const [examItem, setExamItem] = useState<ExamItem | null>(null);
   const drill = DRILLS.find((x) => x === params.get("drill")) ?? "quiz";
-  const inPractice = tab === "practice" || !!wantsRoom;
-  const inExam = drill === "exam" && inPractice;
+  const inExam = drill === "exam" && tab === "practice";
   const examLevel = params.get("exam") ?? String(level);
   const openExam = (exam: string, material: string | null) => setParam({ tab: "practice", drill: "exam", exam, material, q: null, room: null });
 
@@ -160,7 +159,7 @@ export function ReadingLearnClass() {
               aria-current={active ? "step" : undefined}
               onClick={() => {
                 saveLevel(l.level as DokkaiLevel);
-                setParam({ lesson: l.id, level: String(l.level), tab: "class", room: null, ...NO_EXAM });
+                setParam({ lesson: l.id, level: String(l.level), room: null, ...(inExam ? { tab: "board" } : {}), ...NO_EXAM });
               }}
               data-testid="reading-row"
             >
@@ -285,7 +284,7 @@ export function ReadingLearnClass() {
         {nav}
       </div>
       <div className="mcl-actions">
-        <button type="button" className="dk-btn" onClick={() => setParam({ room: "board", lesson: lesson.id, level: String(level), tab: null })} data-testid="reading-to-board">
+        <button type="button" className="dk-btn" onClick={() => setParam({ room: null, lesson: lesson.id, level: String(level), tab: "board" })} data-testid="reading-to-board">
           <PlayCircle className="size-4" aria-hidden /> {T.toBoard}
         </button>
         <button type="button" className="mcl-outline-btn" onClick={() => setParam({ tab: "practice", drill: "quiz", lesson: lesson.id, level: String(level) })}>
@@ -422,7 +421,6 @@ export function ReadingLearnClass() {
       ),
       content: <SenseiChat key={lesson.id} questionId={inExam ? examItem?.id : undefined} context={context} suggestions={T.askSensei} />,
     },
-    { id: "materials", title: t(k("classShell.materials")), content: materialsList },
     {
       id: "assignments",
       title: t(k("classShell.assignments")),
@@ -444,16 +442,17 @@ export function ReadingLearnClass() {
 
   const { history, average, historyError } = useClassHistory("reading", level);
   const dashboard: ClassDashboardData = {
+    course: "reading",
     level: `N${level}`,
     jlpt: true,
     module: T.lessonsSource,
-    meeting: `${lessonName}: ${name}`,
+    next: { n: idx + 1, ja: lesson.title, goal: name },
+    steps: "読む ことば 指示語 順番 要点",
+    lessons: list.map((l, i) => ({ id: l.id, n: i + 1, ja: l.title, href: `${pathname}?view=class&tab=board&level=${l.level}&lesson=${l.id}`, done: isCleared(done, l.id), now: l === lesson })),
     moduleCount: { done: cleared, total: list.length, unit: "meeting" },
-    summary: { done: LESSONS.filter((l) => isCleared(done, l.id)).length, total: LESSONS.length, unit: "meeting" },
     history,
     historyError,
     average,
-    planKinds: ["reading"],
     enterParams: { level: String(level), lesson: lesson.id },
     extra: () => (
       <>
@@ -472,9 +471,6 @@ export function ReadingLearnClass() {
       examples: lesson.lines.map(([line, ...meaning]) => ({ ja: plain(line), tr: translate(meaning, locale) })),
     },
     objectives: T.goals,
-    materials: [],
-    practice: practiceTab,
-    counts: { done: stepsDone(done, lesson.id), learning: 0, todo: STEP_IDS.length - stepsDone(done, lesson.id) },
     context,
     explainPrompt: T.explainPrompt,
     live: {
@@ -491,8 +487,6 @@ export function ReadingLearnClass() {
       explain={{
         keys: [...(inExam && examItem?.answered ? [`question:${examItem.id}`, ...(examItem.passage ? [`passage:${examItem.passage}`] : [])] : []), readingLessonKey(lesson.id)],
       }}
-      room={wantsRoom ? (wantsRoom === "practice" ? "practice" : "board") : null}
-      onRoomClose={() => setParam({ room: null })}
       backFallback="/practice/reading"
       crumbs={[PROGRAM_CRUMB, { label: READING_MASTER_CLASS, href: "/practice/reading" }, { label: `N${level} · ${lessonName}` }]}
       eyebrow={`MANABI READING · N${level}`}
@@ -505,10 +499,8 @@ export function ReadingLearnClass() {
           {name}
         </>
       }
-      progress={{ done: cleared, total: list.length }}
       roadmap={roadmap}
       tabs={tabs}
-      tab={tabs.some((x) => x.id === tab) ? tab : "class"}
       onTab={(id) => setParam({ tab: id, room: null, ...(id === "practice" ? {} : NO_EXAM) })}
       tools={tools}
       canAddMaterial={user?.role === "admin"}

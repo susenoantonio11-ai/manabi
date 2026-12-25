@@ -39,6 +39,7 @@ ok((await page.locator("[data-testid=kanji-plan]").getAttribute("href")).startsW
 
 // Learning
 await page.goto(`${B}/kanji/learn?module=1&view=class`);
+await page.click("[data-testid=virtual-tab-materials]");
 await page.waitForSelector("[data-testid=kanji-lesson]");
 ok(await page.locator("[data-testid=class-shell] [data-testid=class-back]").isVisible(), "Back ada");
 ok(await page.locator(".mcl-group-toggle[aria-expanded=true]").count() === 1, "hanya modul aktif terbuka");
@@ -51,6 +52,7 @@ await page.waitForSelector("[data-testid=class-roadmap]");
 
 // Asal-usul: 森 punya data asli, dengan sumber + lisensi + revisi
 await page.goto(`${B}/kanji/learn?char=${encodeURIComponent("森")}`);
+await page.click("[data-testid=virtual-tab-materials]");
 await page.waitForSelector("[data-testid=kanji-origin]");
 const org = page.locator("[data-testid=kanji-origin]");
 await org.locator(".kj-origin__license").waitFor();
@@ -68,7 +70,7 @@ ok(st.status === "learning" || st.state?.status === "learning", "status belajar 
 ok(await page.locator(".mcl-chat-dock, [data-testid=sensei-chat]").count() === 0, "chat tidak tampil sebelum diklik");
 
 // Latihan per modul
-await page.click("[data-testid=class-tab-practice]");
+await page.click("[data-testid=virtual-tab-practice]");
 await page.waitForSelector("[data-testid=quiz], [data-testid=kanji-drill]");
 ok(true, "tab Latihan memuat kuis modul");
 

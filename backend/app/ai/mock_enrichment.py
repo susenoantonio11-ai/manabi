@@ -248,6 +248,16 @@ def mock_vocab_translation(user_content: str):
     return VocabTranslation(items=items)
 
 
+def mock_glosses(user_content: str):
+    """Tiruan terjemahan Kamus: arti Inggris disalin berlabel [MOCK]."""
+    import re
+
+    from app.ai.dictionary import GlossItem, Glosses
+    return Glosses(items=[
+        GlossItem(index=int(m.group(1)), meaning=f"[MOCK] {m.group(2).strip()[:60]}", example="[MOCK] terjemahan contoh" if m.group(3) else "")
+        for m in re.finditer(r"^\[(\d+)\] .*?\| EN: ([^|\n]+)(\| contoh: )?", user_content, re.M)])
+
+
 def mock_kanji_translation(user_content: str):
     """Tiruan terjemahan kanji: arti Inggris disalin berlabel [MOCK], jumlah kata/kalimat sesuai input."""
     import re

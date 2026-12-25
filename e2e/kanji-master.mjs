@@ -144,9 +144,10 @@ await page.setViewportSize({ width: 1440, height: 900 });
 // Masuk Smart Classroom langsung dari panel
 await page.goto(`${B}/kanji`);
 await page.locator(`${$("kanji-next-lesson")} a`).first().click();
+await page.click($("board-step-form")); // papan interaktif ada di langkah Bentuk (docs/121)
 await page.waitForSelector($("vk-stroke-svg"));
 ok(await page.locator($("virtual-classroom")).isVisible(), "kanji di panel langsung membuka ruang Smart Classroom");
-ok((await page.innerText(".avr-title")).includes(first[2]), "ruang dibuka di kanji yang dipilih");
+ok((await page.innerText("[data-testid=virtual-classroom] .scr-head h1")).includes(first[2]), "ruang dibuka di kanji yang dipilih");
 if (OUT) await page.screenshot({ path: `${OUT}/ruang.png`, fullPage: true });
 await page.locator($("virtual-class-exit")).first().click();
 await page.waitForFunction(() => !new URLSearchParams(location.search).has("room"));

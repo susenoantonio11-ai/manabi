@@ -117,7 +117,7 @@ export function KanjiModuleCenter({
                       {moduleNo ? t(k("kanjiEco.moduleN"), { n: pad(moduleNo) }) : "…"} {summary && <span className="dk-tag">{moduleLevels(summary.levels)}</span>}
                     </h3>
                     <div className="kj-open__cta">
-                      <button type="button" className="mcl-outline-btn" onClick={() => enter(null, { module: String(moduleNo) })} disabled={!detail} data-testid="kanji-open-roadmap">
+                      <button type="button" className="mcl-outline-btn" onClick={() => enter("roadmap", { module: String(moduleNo) })} disabled={!detail} data-testid="kanji-open-roadmap">
                         <ListTree className="size-4" aria-hidden /> {t(k("classDash.openClass"))}
                       </button>
                       <button type="button" className="dk-btn" onClick={() => open()} disabled={!detail} data-testid="kanji-open-room">

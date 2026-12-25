@@ -1,0 +1,88 @@
+/**
+ * Tipe bersama Smart Classroom (docs/121): data pelajaran yang dikirim halaman kelas ke papan, dan konteks ruang belajar
+ * yang dipakai papan interaktif, Chat, dan Kamus.
+ */
+import { createContext, type ReactNode } from "react";
+
+export type VirtualToken = { s: string; r?: string | null };
+export type VirtualExample = { ja: string; tokens?: VirtualToken[]; tr: string };
+/** Isi papan dari data pelajaran nyata. */
+export type VirtualBoard = {
+  heading: string;
+  reading?: string | null;
+  meaning: string;
+  /** Rumus pola, bagiannya dipisah tanda "+" (Grammar). */
+  formation?: string | null;
+  /** Penjelasan singkat dalam bahasa siswa. */
+  note?: string | null;
+  examples: VirtualExample[];
+};
+export type VirtualLesson = {
+  /** Kata kana di pelajaran ini dan arti Inggrisnya, supaya Kamus tidak salah pilih kata yang bunyinya sama. */
+  words?: Record<string, string>;
+  /** Judul singkat pelajaran, mis. "Grammar N5: ～たい". */
+  title: string;
+  board: VirtualBoard | null;
+  /** Tujuan pembelajaran dari data pelajaran (bukan contoh mockup). */
+  objectives: string[];
+  /** Konteks singkat untuk AI tutor. */
+  context: string;
+  /** Pertanyaan tombol "Sensei, jelaskan". Kosong = kalimat umum untuk pola atau teks papan. */
+  explainPrompt?: string;
+  /** Papan interaktif khusus kelas ini (mis. Kanji, docs/71), tampil pertama di langkah 形. Suara hanya saat siswa menekan tombol. */
+  live?: { label: string; node: ReactNode };
+  /** Pelajaran selesai lewat "Simpan dan selesai": halaman kelas mencatatnya di progres modul. */
+  onFinish?: () => void;
+};
+
+/** Suara ruang kelas untuk papan interaktif (lesson.live). */
+export const BoardSoundContext = createContext<{ canSpeak: boolean; speak: (text: string) => void }>({ canSpeak: false, speak: () => undefined });
+
+/** Lima langkah satu pelajaran, urutannya tetap. Nilainya sama dengan backend (endpoints/class_tools.py). */
+export const STEPS = ["goal", "form", "scene", "try", "close"] as const;
+export type Step = (typeof STEPS)[number];
+export const STEP_JA: Record<Step, string> = { goal: "めあて", form: "形", scene: "場面", try: "練習", close: "まとめ" };
+
+/** Dipakai SenseiChat di dalam ruang belajar: tanya soal papan, mikrofon, dan "Tulis di papan". null = di luar ruang. */
+export type ClassroomChat = {
+  /** Pertanyaan siap pakai tentang isi papan. */
+  explain: string | null;
+  speechLang: string;
+  /** Jawaban atas pertanyaan lewat mikrofon dibacakan. */
+  say: (text: string) => void;
+  onMic: () => void;
+  toBoard: (text: string) => void;
+  written: string[];
+};
+export const ClassroomChatContext = createContext<ClassroomChat | null>(null);
+
+const DIGITS = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九"];
+const kanjiNumber = (n: number) => `${n >= 20 ? DIGITS[Math.floor(n / 10)] : ""}${n >= 10 ? "十" : ""}${DIGITS[n % 10]}`;
+/** Tanggal di pinggir papan, mis. 十二月二十五日 金曜日. */
+export const boardDate = (d: Date) => `${kanjiNumber(d.getMonth() + 1)}月${kanjiNumber(d.getDate())}日 ${"日月火水木金土"[d.getDay()]}曜日`;
+
+const PLACES = /\s*[（(]([^（()）]*)[)）]/g;
+/**
+ * Rumus menjadi baris kotak: "N + にほかならない / 普通形 + にほかならない" = dua baris. Garis miring tanpa "+" di kirinya adalah
+ * pilihan di dalam kotak yang sama. Keterangan dalam kurung dipindah ke bawah.
+ */
+export function formulaRows(formation: string): { rows: string[][]; notes: string[] } {
+  const rows: string[][] = [];
+  const notes: string[] = [];
+  let open = "";
+  for (const part of formation.split(/\s+\/\s+/)) {
+    open = open ? `${open} / ${part}` : part;
+    if (!/[+＋]/.test(part)) continue;
+    rows.push(split(open));
+    open = "";
+  }
+  if (open) rows.push(split(open));
+  return { rows, notes: [...new Set(notes)] };
+  function split(row: string) {
+    const clean = row.replace(PLACES, (_, inner: string) => {
+      notes.push(inner.trim());
+      return "";
+    });
+    return clean.split(/\s*[+＋]\s*/).map((x) => x.trim()).filter(Boolean);
+  }
+}

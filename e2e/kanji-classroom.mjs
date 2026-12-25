@@ -51,6 +51,7 @@ await shot("dashboard-desktop");
 // Ruang: ketuk kanji di dashboard langsung membuka papan Kanji Interaktif
 await page.goto(`${B}/kanji/learn?module=1&view=dashboard`);
 await page.locator($("kanji-open-tile")).first().click();
+await page.click($("board-step-form")); // papan interaktif ada di langkah Bentuk (docs/121)
 await page.waitForSelector($("vk-stroke-svg"));
 ok((await page.locator($("kanji-board-tile")).count()) === 10, "10 kanji pertemuan ada di bawah papan");
 ok(await page.locator($("virtual-board-live")).getAttribute("aria-selected") === "true", "Kanji Interaktif tampil pertama");
@@ -120,7 +121,7 @@ ok(await page.locator($("virtual-classroom")).isVisible(), "kanji berikutnya tan
 
 // Tab lain di ruang tetap bekerja
 await page.click($("virtual-board-lesson"));
-await page.waitForSelector($("smart-board"));
+await page.waitForSelector(".scr-board");
 await page.click($("virtual-board-free"));
 await page.waitForSelector($("virtual-board-canvas"));
 await page.click($("virtual-tab-practice"));
@@ -139,6 +140,7 @@ for (const [name, path] of [["hub-hp", "/kanji"], ["dashboard-hp", "/kanji/learn
   await shot(name);
 }
 await page.locator($("kanji-open-tile")).nth(2).click();
+await page.click($("board-step-form")); // papan interaktif ada di langkah Bentuk (docs/121)
 await page.waitForSelector($("vk-stroke-svg"));
 await page.waitForTimeout(2500);
 for (const s of ["look", "write", "origin", "words", "match"]) {

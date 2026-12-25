@@ -25,6 +25,7 @@ await page.waitForURL((u) => !u.pathname.startsWith("/login"));
 // Kelas
 await page.goto(`${B}/grammar/learn?level=${LEVEL}`);
 await page.click("[data-testid=dash-open-class]"); // dari dashboard kelas (docs/69) ke isi kelas
+await page.click("[data-testid=virtual-tab-materials]");
 await page.waitForSelector("[data-testid=grammar-lesson]");
 ok(await page.locator("[data-testid=class-shell] [data-testid=class-back]").isVisible(), "Back ada");
 const first = await page.locator("[data-testid=grammar-pattern]").innerText();
@@ -41,9 +42,10 @@ ok(st.status === "familiar" && st.last_studied_at, "status belajar tersimpan di 
 await page.click("[data-testid=grammar-furigana]");
 ok(await page.locator("[data-testid=grammar-example] rt").count() === 0, "furigana bisa disembunyikan");
 await page.click("[data-testid=grammar-furigana]");
+await page.click("[data-testid=virtual-tab-materials]");
 await page.click("[data-testid=class-tab-slide]");
 await page.waitForSelector("[data-testid=class-panel-slide]");
-await page.click("[data-testid=class-tab-practice]");
+await page.click("[data-testid=virtual-tab-practice]");
 await page.click("[data-testid=grammar-drill-pattern]");
 await page.waitForSelector("[data-testid=grammar-drill]");
 if (await page.locator("[data-testid=grammar-drill-start]").count()) {
@@ -59,10 +61,12 @@ ok(true, "chat terbuka setelah ikon Chat diklik");
 
 // Tautan lama
 await page.goto(`${B}/grammar?id=${id}`);
+await page.click("[data-testid=virtual-tab-materials]");
 await page.waitForSelector("[data-testid=grammar-pattern]");
 ok(new URL(page.url()).searchParams.get("point") === id && (await page.locator("[data-testid=grammar-pattern]").innerText()).startsWith(first.slice(0, 3)), "tautan lama /grammar?id= dibuka di kelas pada pola yang benar");
 await page.goto(`${B}/grammar/library?id=${id}`);
 await page.waitForURL((u) => u.pathname === "/grammar/learn" && u.searchParams.get("point") === id);
+await page.click("[data-testid=virtual-tab-materials]");
 await page.waitForSelector("[data-testid=grammar-pattern]");
 ok(true, "/grammar/library?id= dialihkan ke kelas");
 await page.goto(`${B}/grammar/library?level=1`);
