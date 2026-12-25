@@ -20,7 +20,7 @@ export function examOptionsHref(type: SetupKind, opts: { exam?: "jlpt" | "jft"; 
   const p = new URLSearchParams({ type });
   if (type === "prep" && opts.exam === "jft") p.set("exam", "jft");
   if (opts.level) p.set("level", String(opts.level));
-  if (opts.category) p.set("category", opts.category);
+  if (opts.category !== undefined && !isSim(type)) p.set("category", opts.category ?? "all");
   if (opts.mine) p.set("from", "saved");
   return `/exam/setup?${p}`;
 }
@@ -157,7 +157,7 @@ export function roomHref(started: z.infer<typeof setupStartedSchema>, setup: { e
   if (started.room === "exam") return `/practice/session/${started.id}`;
   const q = new URLSearchParams({ exam: setup.exam });
   if (setup.exam === "jlpt") q.set("level", String(setup.level));
-  if (setup.category) q.set("class", setup.exam === "jft" && setup.category === "kanji" ? "vocabulary" : setup.category);
+  q.set("class", setup.exam === "jft" && setup.category === "kanji" ? "vocabulary" : (setup.category ?? "all"));
   q.set("s", started.id);
   return `/exam/study?${q}`;
 }

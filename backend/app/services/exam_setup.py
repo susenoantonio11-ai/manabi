@@ -256,6 +256,7 @@ def _fits(i: Item, focus: list[str], weak: set[str]) -> bool:
 class Built:
     plan: SetupPlan
     picked: list[tuple[uuid.UUID, str, str]]        # (soal, kunci baris, kelas) sesuai urutan
+    names: dict[str, str]                           # {soal: nama 問題}
 
 
 def build(db: Session, user: User, b: SetupIn) -> Built:
@@ -333,6 +334,8 @@ def build(db: Session, user: User, b: SetupIn) -> Built:
     drawn.sort(key=lambda c: (rows_at[row_of[c.stratum]], rank[c.stratum]))
     got_kind = Counter(c.stratum for c in drawn)
     picked = [(c.id, row_of[c.stratum], by_id[c.id].category) for c in drawn]
+    ja_of = {s.kind: s.ja for s in slots}
+    names = {str(c.id): ja_of.get(c.stratum, "その他") for c in drawn}
     got_row = Counter(r for _, r, _ in picked)
 
     rows_out = []
@@ -347,7 +350,7 @@ def build(db: Session, user: User, b: SetupIn) -> Built:
     per = Counter(by_id[q].package for q, _, _ in picked)
     used = [SetupPackage(id=p, title=pool.packages[p][0], count=n) for p, n in per.most_common() if p in pool.packages]
     return Built(SetupPlan(rows=rows_out, want=sum(r.want for r in rows_out if r.on), total=total, minutes=limit, pace_minutes=pace, pool=len(items),
-                           packages_total=len(pool.packages), packages=used, matched=matched), picked)
+                           packages_total=len(pool.packages), packages=used, matched=matched), picked, names)
 
 
 def _minutes(b: SetupIn, rows: list[SetupRow], total: int) -> tuple[int | None, int]:
@@ -405,7 +408,9 @@ def start(db: Session, user: User, b: SetupIn) -> SetupStarted:
                         time_limit_seconds=p.minutes * 60 if p.minutes else None, config={
                             **common, "title": name, "source": "jft" if b.kind == "jft" else None, "level": None if jft else b.level,
                             "filters": {"categories": [b.category.value] if b.category else [], "level": None if jft else b.level,
-                                        "include_unverified_keys": b.unverified}})
+                                        "include_unverified_keys": b.unverified},
+                            # Ruang Belajar mengelompokkan nomornya per 問題 dan pulang ke halaman Persiapan (docs/129)
+                            **({"prep": {"exam": "jft" if jft else "jlpt", "level": b.level, "mondai": built.names}} if study else {})})
     s.user_id, s.status, s.total_questions = user.id, ExamStatus.IN_PROGRESS, p.total
     db.add(s)
     db.flush()

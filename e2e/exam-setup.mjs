@@ -143,8 +143,10 @@ async function jlpt(w) {
   if (await tab.isVisible()) {
     await tab.click();
     await look("ruang-jlpt-lihat");
-    await t("back-now").first().click();
-    ok(!(await t("back-now").count()), "kembali ke kertas sekarang");
+    // Ponsel: lewat kertas yang sedang berjalan, komputer: lewat tombol di lembar jawaban
+    if (await t("back-now").first().isVisible()) await t("back-now").first().click();
+    else await t("part-strip").getByRole("button").nth(1).click();
+    ok(await p.waitForFunction(() => !document.querySelector("[data-testid=sim-question] label.is-key")).then(() => true, () => false), "kembali ke kertas sekarang");
   } else ok(w < 1000, "pembahasan kertas sebelumnya bisa dibuka");
   await c.close();
 }

@@ -115,3 +115,14 @@ def test_official_format_tables_agree():
             total[cat[kind]] += n
         assert dict(total) == {c.value: n for c, n in bp.TARGET[level].items()}
     assert sum(n for *_, kinds in bp.JFT_FORMAT for *_, n in kinds) == 50
+
+
+def test_reading_without_a_clue_is_comprehension_not_information_search():
+    """Soal bacaan dengan pilihan pendek tanpa petunjuk 情報検索 dulu terbaca sebagai 情報検索."""
+    text = "駅の近くに新しい図書館ができて、多くの人が毎日ここで本を読んでいる。" * 5
+    for options in (("勉強して", "食べて", "走って", "寝て"), ("駅が近いから", "本が好きな人が多いから", "静かだから", "新しいから")):
+        for jft, want in ((False, "comprehension"), (True, "content")):
+            p = qk.chances(qk.Facts("reading", None, "", "筆者は何が言いたいか。", text, "", options, False, 3), jft)
+            assert max(p, key=p.get) == want
+    info = qk.chances(qk.Facts("reading", None, "右のページは図書館の案内である。答えとして最もよいものを選びなさい。", "何時に行くか。", text, "", ("10時", "11時", "12時", "13時"), False, 3))
+    assert max(info, key=info.get) == "info_retrieval"

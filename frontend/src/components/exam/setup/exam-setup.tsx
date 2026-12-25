@@ -85,7 +85,7 @@ function SetupForm({ kind, asked, T, locale }: { kind: SetupKind; asked: URLSear
     const base = readChoice(kind, settings);
     const level = Number(asked.get("level"));
     const cat = CATEGORIES.find((x) => x === asked.get("category"));
-    return { ...base, ...(level >= 1 && level <= 5 && { level }), ...(cat && { cat }), ...(asked.get("exam") === "jft" && { exam: "jft" as const }) };
+    return { ...base, ...(level >= 1 && level <= 5 && { level }), ...(cat ? { cat } : asked.get("category") === "all" && { cat: null }), ...(asked.get("exam") === "jft" && { exam: "jft" as const }) };
   });
   const [seed, setSeed] = useState(newSeed);
   const [keep, setKeep] = useState(() => isRemembered(kind));

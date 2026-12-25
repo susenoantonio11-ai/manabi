@@ -172,6 +172,8 @@ def test_prep_opens_the_study_room_and_plan_has_no_question_text(client, db):
     body = {"kind": "prep", "level": 2, "category": "vocabulary", "count": 5, "reveal": "each"}
     s, room = _start(client, **body)
     assert room == "study" and s["mode"] == "learning" and s["total_questions"] == 5
+    # Ruang Belajar memakai nama 問題 setiap soal dan pulang ke halaman Persiapan
+    assert s["config"]["prep"]["exam"] == "jlpt" and set(s["config"]["prep"]["mondai"]) == {i["question_id"] for i in s["items"]}
     assert _start(client, **{**body, "minutes": 10})[1] == "exam"
     text = json.dumps(client.post(f"{P}/setup/plan", json=body).json(), ensure_ascii=False)
     assert "問題" not in text and "選択" not in text

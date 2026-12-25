@@ -431,9 +431,11 @@ def _recovered(db: Session, s: ExamSession, qids: list[uuid.UUID]) -> set[uuid.U
             and_(ExamSession.mode.in_(INSTANT), func.coalesce(ExamSession.config["rules"]["reveal"].astext, "each") == "each")))))
 
 
-def session_out(db: Session, user: User, s: ExamSession) -> SessionOut:
-    items = list(db.scalars(select(ExamSessionQuestion).where(ExamSessionQuestion.session_id == s.id)
-                            .order_by(ExamSessionQuestion.position)))
+def session_items(db: Session, items: list[ExamSessionQuestion], answers: dict[uuid.UUID, UserAnswer], *, closed: bool, instant: bool,
+                  recovered: frozenset[uuid.UUID] | set[uuid.UUID] = frozenset(),
+                  opened: frozenset[uuid.UUID] | set[uuid.UUID] = frozenset()) -> list[SessionItem]:
+    """Isi soal untuk halaman. Kunci dan penjelasan hanya ikut bila sesinya selesai (closed) atau soalnya sudah dijawab di mode
+    umpan balik langsung (instant), atau bagiannya sudah dibuka (opened). Dipakai juga oleh pembahasan di halaman Persiapan (exam_prep.py)."""
     qids = [i.question_id for i in items]
     qs = {q.id: q for q in db.scalars(select(Question).where(Question.id.in_(qids)).options(selectinload(Question.options)))}
     expl = db.scalars(select(QuestionExplanation).where(QuestionExplanation.question_id.in_(qids), QuestionExplanation.kind.in_(
@@ -457,12 +459,8 @@ def session_out(db: Session, user: User, s: ExamSession) -> SessionOut:
             texts[(e.question_id, e.kind)] = e.content["text"]
     audio_ids = [q.audio_asset_id for q in qs.values() if q.audio_asset_id]
     transcripts = dict(db.execute(select(MediaAsset.id, MediaAsset.transcript_ja).where(MediaAsset.id.in_(audio_ids))).all()) if audio_ids else {}
-    answers = _answers(db, s)
     from app.services.learning_catalog_service import question_sources
     sources = question_sources(db, list(qs.values()))
-    closed = s.status != ExamStatus.IN_PROGRESS
-    each, opened = reveal_of(s) == "each", _opened(s, items)
-    recovered = _recovered(db, s, qids) if closed else set()
     patterns: dict[uuid.UUID, tuple[uuid.UUID, str, dict[str, str]]] = {}
     for qid, gid, name, m_id, m_en in db.execute(select(
             question_grammar.c.question_id, GrammarPattern.id, GrammarPattern.pattern, GrammarPattern.meaning_id, GrammarPattern.meaning_en).join(
@@ -470,11 +468,10 @@ def session_out(db: Session, user: User, s: ExamSession) -> SessionOut:
             question_grammar.c.question_id.in_(qids)).order_by(GrammarPattern.pattern)):
         patterns.setdefault(qid, (gid, name, {k: v for k, v in (("id", m_id), ("en", m_en)) if v}))
     out_items = []
-    correct_so_far = 0
     for it in items:
         q = qs[it.question_id]
         a = answers.get(q.id)
-        revealed = closed or (each and a is not None) or q.id in opened
+        revealed = closed or (instant and a is not None) or q.id in opened
         correct_opt = next((o.id for o in q.options if o.is_correct), None)
         note = {o.id: notes.get(q.id, {}).get(o.position) for o in q.options} if revealed else {}
         ans = None
@@ -483,8 +480,6 @@ def session_out(db: Session, user: User, s: ExamSession) -> SessionOut:
                              is_correct=(a.is_correct if a else False) if revealed else None,
                              correct_option_id=correct_opt if revealed else None,
                              time_spent_ms=a.time_spent_ms if a and closed else None)
-        if a is not None and a.is_correct:
-            correct_so_far += 1
         out_items.append(SessionItem(
             position=it.position, question_id=q.id, code=q.code, section=it.section, marked=it.marked_for_review,
             category=q.category, question_type=q.question_type, prompt_ja=q.prompt_ja,
@@ -513,6 +508,17 @@ def session_out(db: Session, user: User, s: ExamSession) -> SessionOut:
             why_points=points.get(q.id, []) if revealed else [],
             why_options={k: v for k, v in note.items() if v},
         ))
+    return out_items
+
+
+def session_out(db: Session, user: User, s: ExamSession) -> SessionOut:
+    items = list(db.scalars(select(ExamSessionQuestion).where(ExamSessionQuestion.session_id == s.id)
+                            .order_by(ExamSessionQuestion.position)))
+    answers = _answers(db, s)
+    closed = s.status != ExamStatus.IN_PROGRESS
+    instant = reveal_of(s) == "each"
+    out_items = session_items(db, items, answers, closed=closed, instant=instant, opened=_opened(s, items),
+                              recovered=_recovered(db, s, [i.question_id for i in items]) if closed else set())
     from app.services import mock_exam_service as mock
     timer = mock.timer_out(s)
     dl = _deadline(s)
@@ -521,9 +527,9 @@ def session_out(db: Session, user: User, s: ExamSession) -> SessionOut:
     else:
         remaining = max(0, int((dl - datetime.now(UTC)).total_seconds())) if dl and not closed else None
     b = brief(s, len(answers))
-    if each and not closed:
-        b.correct_count = correct_so_far
-    return SessionOut(**b.model_dump(), instant_feedback=each, remaining_seconds=remaining,
+    if instant and not closed:
+        b.correct_count = sum(1 for a in answers.values() if a.is_correct)
+    return SessionOut(**b.model_dump(), instant_feedback=instant, remaining_seconds=remaining,
                       config=s.config or {}, items=out_items,
                       breakdown=_breakdown(db, s, answers) if closed else None, timer=timer,
                       analysis=(s.estimated_result or {}).get("ai") or (s.config or {}).get("analysis"))

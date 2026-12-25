@@ -11,18 +11,20 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { ClassBackButton } from "@/components/class/class-shell";
 import { useClassVoice } from "@/components/class/class-voice";
 import { fill } from "@/components/course/jlpt-text";
+import { PREP_PAGE_TEXT } from "@/components/exam-prep/page-text";
 import { CLASS_JA, EXAM_CLASSES, JFT_PARTS } from "@/components/exam/exam-format";
 import { useFullView } from "@/components/exam/full-view";
 import { PreviewNotice } from "@/components/exam/preview-notice";
 import { useExamAccess } from "@/components/exam/use-exam";
 import { newPreview, sessionApi } from "@/lib/exam-preview";
 import { SMART_EXAM_ROOM, studyRoomHref } from "@/lib/exam-room";
-import { examOptionsHref, sessionRules } from "@/lib/exam-setup";
+import { sessionRules } from "@/lib/exam-setup";
 import { SETUP_TEXT } from "@/components/exam/setup/setup-text";
 import { useI18n } from "@/lib/i18n/auth-i18n";
+import { prepPageHref } from "@/lib/prep-links";
 import { sessionSchema, type PracticeSession } from "@/lib/practice-schemas";
 import type { Category } from "@/lib/schemas";
-import { roomCats, stateOf, useStudySession, type Room } from "./study-data";
+import { prepOf, roomCats, stateOf, useStudySession, type Room } from "./study-data";
 import { StudyDone } from "./study-done";
 import { StudyQuestion, type Retry } from "./study-question";
 import { useMarked } from "./study-side";
@@ -39,11 +41,12 @@ function roomOf(params: URLSearchParams): Room {
   const exam = params.get("exam") === "jft" ? "jft" : "jlpt";
   const cat = EXAM_CLASSES.find((x) => x === params.get("class")) ?? "vocabulary";
   const level = Number(params.get("level"));
-  return { exam, level: level >= 1 && level <= 5 ? Math.floor(level) : 5, cat: exam === "jft" && cat === "kanji" ? "vocabulary" : cat };
+  return { exam, level: level >= 1 && level <= 5 ? Math.floor(level) : 5, cat: exam === "jft" && cat === "kanji" ? "vocabulary" : cat, all: params.get("class") === "all" };
 }
 /** Tulis sesi dan soal di alamat tanpa menambah riwayat. */
 function put(values: Record<string, string>) {
   const url = new URL(window.location.href);
+  url.searchParams.delete("alone");
   for (const [k, v] of Object.entries(values)) url.searchParams.set(k, v);
   if (url.href !== window.location.href) window.history.replaceState(null, "", url);
 }
@@ -62,31 +65,46 @@ export function StudyRoom() {
   const router = useRouter();
   const { user } = useAuth();
   const { access, loading, gateHref } = useExamAccess();
-  const room = roomOf(params);
-  const jft = room.exam === "jft";
-  const session = useStudySession(room, params.get("s"), access, show);
-  const s = session.s;
+  const asked = roomOf(params);
+  const jft = asked.exam === "jft";
+  const [alone, setBare] = useState(false);
+  const [retry, setRetry] = useState<Retry | null>(null);
+  const session = useStudySession(asked, params.get("s"), access, (opened) => {
+    // Pilihan "Tanpa bantuan" dari halaman Persiapan hanya dibaca saat sesinya dibuka
+    const alone = new URLSearchParams(window.location.search).get("alone");
+    if (alone !== null) {
+      setBare(alone === "1");
+      setRetry(null);
+    }
+    show(opened);
+  });
+  // Halaman ini tetap tersimpan saat siswa pindah, jadi sesi lama tidak boleh tampil di alamat sesi yang baru
+  const sid = params.get("s");
+  const s = session.s && (!sid || session.s.id === sid) ? session.s : null;
   const voice = useClassVoice();
   const view = useFullView();
   const [prefs, setPrefs] = usePrefs();
-  const [alone, setBare] = useState(false);
-  const [retry, setRetry] = useState<Retry | null>(null);
   const [done, setDone] = useState<string | null>(null);
 
-  // Soal dari menu Atur ujianmu bisa memuat semua kelas, dan bantuannya sudah dipilih di sana (docs/130)
+  const index = Math.max(0, s?.items.findIndex((i) => i.question_id === params.get("q")) ?? 0);
+  const item = s?.items[index];
+  // Sesi semua kelas: kelasnya mengikuti soal yang sedang dibuka
+  const cat = asked.all && item ? item.category : asked.cat;
+  const room = { ...asked, cat: jft && cat === "kanji" ? ("vocabulary" as const) : cat };
+  const prep = prepOf(s);
+  const prepHere = prep && prepPageHref({ exam: room.exam, level: room.level, cat: room.all ? null : room.cat });
+  const P = PREP_PAGE_TEXT[locale];
+  // Bantuan yang dipilih di menu Atur ujianmu (docs/130). Tanpa bantuan = tidak bisa dinyalakan lagi di sini
   const rules = s && sessionRules(s);
-  const mixed = !!rules && !params.get("class");
-  const S = SETUP_TEXT[locale];
-  const cls = mixed ? (jft ? S.allParts : S.allOf) : (jft ? T.jftCls : T.cls)[room.cat];
-  const ja = mixed ? (jft ? "全分野" : `全科目 N${room.level}`) : jft ? JFT_TABS.find((x) => x.cat === room.cat)!.ja : `${CLASS_JA[room.cat]} N${room.level}`;
-  const name = jft ? cls : `${cls} N${room.level}`;
   const bare = alone || rules?.aids.length === 0;
+
+  const cls = (jft ? T.jftCls : T.cls)[room.cat];
+  const ja = jft ? JFT_TABS.find((x) => x.cat === room.cat)!.ja : `${CLASS_JA[room.cat]} N${room.level}`;
+  const name = jft ? (room.all ? SETUP_TEXT[locale].allParts : cls) : `${room.all ? P.allName : cls} N${room.level}`;
   const label = `${T.room}, ${jft ? "JFT " : ""}${name}`;
   const marked = useMarked(s, label);
 
   const ended = !!s && done === s.id;
-  const index = Math.max(0, s?.items.findIndex((i) => i.question_id === params.get("q")) ?? 0);
-  const item = s?.items[index];
   const again = retry && item && retry.id === item.question_id ? retry : null;
 
   const leave = () => {
@@ -144,13 +162,21 @@ export function StudyRoom() {
       {!view.on && (
         <>
           <div className="mcl-crumbs">
-            <ClassBackButton fallback="/exam" />
+            <ClassBackButton fallback={prepHere ?? "/exam"} />
             <nav aria-label="Breadcrumb" className="mcl-crumb-list">
               <span className="contents">
                 <Link href="/exam">{SMART_EXAM_ROOM}</Link>
                 <span aria-hidden>›</span>
               </span>
-              <strong aria-current="page">{T.room}</strong>
+              {prepHere && (
+                <span className="contents">
+                  <Link href={prepHere} data-testid="study-to-prep">
+                    {P.crumb}
+                  </Link>
+                  <span aria-hidden>›</span>
+                </span>
+              )}
+              <strong aria-current="page">{prep ? fill(P.n, { n: s!.items.length }) : T.room}</strong>
             </nav>
           </div>
           {s && <PreviewNotice id={s.id} />}
@@ -158,7 +184,7 @@ export function StudyRoom() {
             <div>
               <h1 className="jh-serif">{ended ? T.doneTitle : jft ? T.jftTitle : name}</h1>
               <p lang="ja">
-                自習室　{ja}
+                自習室　{room.all ? (jft ? "全分野" : `全科目 N${room.level}`) : ja}
                 {ended && "　まとめ"}
               </p>
             </div>
@@ -184,15 +210,15 @@ export function StudyRoom() {
               </div>
             )}
           </header>
-          {!ended && (
+          {!ended && !prep && !asked.all && (
             <div className={jft ? "rb-tabs is-four" : "rb-tabs"} role="group" aria-label={T.classes}>
               {tabs.map((x) => (
                 <button
                   key={x.cat}
                   type="button"
-                  aria-pressed={!mixed && x.cat === room.cat}
+                  aria-pressed={x.cat === room.cat}
                   onClick={() => {
-                    if (!mixed && x.cat === room.cat) return;
+                    if (x.cat === room.cat) return;
                     leave();
                     router.replace(studyRoomHref({ exam: room.exam, level: room.level, category: x.cat }), { scroll: false });
                   }}
@@ -244,7 +270,7 @@ export function StudyRoom() {
       ) : !s || !item ? (
         note(T.loading)
       ) : ended ? (
-        <StudyDone T={T} s={s} room={room} name={name} words={marked.items.length} onRepeat={() => repeat("again", false)} onAlone={() => repeat("helped", true)} onMore={() => (rules ? router.push(examOptionsHref("prep", { exam: room.exam, level: room.level, category: mixed ? null : room.cat })) : void session.renew().then(leave))} onBack={leave} />
+        <StudyDone T={T} s={s} room={room} name={name} words={marked.items.length} onRepeat={() => repeat("again", false)} onAlone={() => repeat("helped", true)} onMore={() => void session.renew().then(leave)} onBack={leave} />
       ) : (
         <StudyQuestion
           key={`${item.question_id}:${again?.turn ?? ""}`}

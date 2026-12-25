@@ -16,17 +16,17 @@ import { openPreview } from "@/lib/exam-preview";
 import { examOptionsHref, type SetupKind } from "@/lib/exam-setup";
 import { practiceStartHref } from "@/lib/practice-links";
 import type { Category } from "@/lib/schemas";
-import type { PlanLength } from "@/components/class/class-plan";
+import type { PrepAmount, PrepScope } from "@/lib/prep-links";
 import type { Activity, ExamCenterText } from "./exam-center-text";
 import { CLASS_EXAM_MINUTES, CLASS_EXAM_SIZES, CLASS_JA, countOf, EXAM_CLASSES, JFT_FULL, JFT_PART, JFT_PARTS, JFT_TARGETS, LEVELS_ASC, PAPERS, QUIZ_SIZES } from "./exam-format";
 import { Options } from "./exam-options";
 import { PrepCard, PrepOptions } from "./exam-prep";
 import { enterFullscreen, exitFullscreen } from "./fullscreen";
 import { useExamAccess, useExamSettings, useJftPool, useMockAvailability, useQuestionPool, useStartExam, type RoomData, type StartRequest } from "./use-exam";
-import { PREP_TEXT, type PrepWay } from "./prep-text";
+import { PREP_TEXT } from "./prep-text";
 import { usePrep } from "./use-prep";
 
-export type Ticket = { act: Activity; exam: "jlpt" | "jft"; level: number; target: number; length: Scale | "part"; part: number; cat: Category | null; size: number; way: PrepWay; minutes: PlanLength; drill: number };
+export type Ticket = { act: Activity; exam: "jlpt" | "jft"; level: number; target: number; length: Scale | "part"; part: number; cat: Category | null; size: number; scope: PrepScope; amount: PrepAmount };
 export const TICKET_TYPE: Record<ExamType | "prep", Partial<Ticket>> = { prep: { act: "prep" }, jlpt: { act: "sim", exam: "jlpt" }, jft: { act: "sim", exam: "jft" }, class: { act: "class" }, quiz: { act: "quiz" } };
 /** Kegiatan yang memakai kartu ujian. Persiapan punya kartunya sendiri (exam-prep.tsx). */
 type Exam = Exclude<Activity, "prep">;
@@ -62,7 +62,7 @@ export function ExamPicker({ T, ticket, set, ring, sessions }: Props) {
   const plan = usePlan(T, ticket);
   const inPrep = act === "prep";
   const setup: SetupKind = act === "sim" ? exam : act;
-  const prep = usePrep({ on: access && inPrep, exam, level: ticket.level, cat: ticket.cat, questions: ticket.way === "exam", sessions });
+  const prep = usePrep({ on: access && inPrep, exam, level: ticket.level, cat: ticket.cat, sessions });
   return (
     <section id="pilih" className="jh-panel ec-pick" aria-labelledby="ec-pick-title" data-testid="exam-pick">
       <div>

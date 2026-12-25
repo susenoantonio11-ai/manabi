@@ -253,7 +253,7 @@
   .rx-sheets > .is-long { grid-column: auto; }
   .rx-sheets .rx-pad, .rx-sheets > .is-long .rx-pad { columns: 3; }
   .rx-grid { grid-template-columns: minmax(0, 1fr); }
-  .rx-grid:not(.is-result) > .rx-sheet, .rx-top .rx-clock { display: none; }
+  .rx-grid:not(.is-result) > .rx-sheet, .is-fullview .rx-grid:not(.is-result) > .rx-sheet:not(.is-wide), .rx-top .rx-clock { display: none; }
   .rx-grid.is-quiz > .rx-sheet { position: static; }
   .rx-dock, .is-fullview.has-passage .rx-dock { position: fixed; z-index: 40; inset: auto 0 0; display: flex; align-items: center; justify-content: flex-start; gap: 14px; margin: 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); border-top: 2px solid #111; background: #fff; }
   .rx-dock > .rx-btn { flex: 1; }
