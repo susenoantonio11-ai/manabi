@@ -1,7 +1,6 @@
 /* Choukai Master Class (/practice/choukai), docs/116. Dasarnya course-hub.css (.jh) dan kanji-master.css (.km-*). Bagian .cm-ex
    (latihan suara) juga dipakai di papan hijau dan tab Latihan kelas Choukai, jadi garisnya mengikuti warna teks. */
 .jh :is(.cm-next button, .cm-say-ja, .cm-card-word), .cm-shadow-line, .cm-gap { font-family: var(--font-serif-jp), serif; font-weight: 700; }
-.cm-nowrap { white-space: nowrap; }
 
 /* Pemutar */
 .cm-play { flex: none; display: grid; place-items: center; width: 68px; height: 68px; border: 0; border-radius: 50%; background: #111; color: #fff; cursor: pointer; }
@@ -76,7 +75,7 @@
 .cm-pair .is-long { background: #bcd6ee; }
 .cm-pair .is-short { background: #f3d27a; }
 .cm-length { display: flex; align-items: center; gap: 16px; }
-.cm-length > span { flex: none; display: flex; }
+.cm-length > span { flex: none; width: calc(var(--long) * 74%); display: flex; }
 .cm-length .cm-wave { height: 46px; }
 .cm-length b { font-size: 17px; white-space: nowrap; }
 .cm-rule { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) auto; gap: 16px 48px; align-items: center; margin-top: 28px; }
@@ -192,6 +191,7 @@
   .cm-pair > div { grid-template-columns: 58px minmax(0, 1fr); gap: 14px; padding: 18px 0; }
   .jh .cm-pair .cm-say-ja { font-size: 23px; }
   .cm-length { gap: 10px; }
+  .cm-length > span { width: calc(var(--long) * 58%); }
   .cm-length .cm-wave { height: 36px; }
   .cm-length b { font-size: 14px; }
   .cm-rule { grid-template-columns: minmax(0, 1fr); }

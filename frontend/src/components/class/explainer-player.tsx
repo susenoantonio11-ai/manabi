@@ -11,6 +11,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Captions, CaptionsOff, Loader2, Lock, Maximize2, Minimize2, MonitorPlay, Pause, Play, RotateCcw, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react";
+import { VoiceSources } from "@/components/sources/voice-sources";
 import { ExplainerBoard, Ruby } from "@/components/class/explainer-board";
 import { ExplainerVideoPlayer } from "@/components/class/explainer-video-player";
 import { SubtitlePicker, subtitleLang } from "@/components/class/subtitle-picker";
@@ -51,8 +52,6 @@ export type PlayerVoice = {
   /** Bahasa yang dibacakan suara server. */
   languages: string[];
   voice: ServerVoice;
-  credit: string | null;
-  multiCredit: string | null;
   narrator?: string | null;
   onSpeaking: (on: boolean) => void;
   /** Diisi pemutar video: dipanggil ruang kelas saat suara lain mulai (docs/65). */
@@ -140,7 +139,7 @@ function ExplainerStage({ scripts, videos, sound, full, onFull }: { scripts: Exp
 
 export function ExplainerPlayer({ scripts, sound, draft = false, picks, full, onFull }: { scripts: Explainer[]; sound: PlayerVoice; /** Pilihan tambahan di samping pilihan bahasa. */ picks?: ReactNode; /** Pratinjau admin: naskah belum tentu disetujui. */ draft?: boolean; full?: boolean; onFull?: () => void }) {
   const { t, locale } = useI18n();
-  const { voiceRef, figureRef, serverReady, languages, voice, credit, multiCredit, narrator, onSpeaking } = sound;
+  const { voiceRef, figureRef, serverReady, languages, voice, narrator, onSpeaking } = sound;
   const [lang, setLang] = useState<ExplainLang>(locale === "ja" || locale === "en" ? locale : "id");
   const [speed, setSpeed] = useState(1);
   const [cc, setCc] = useState(true);
@@ -341,11 +340,7 @@ export function ExplainerPlayer({ scripts, sound, draft = false, picks, full, on
       ? t(k("explainer.voiceNone"), { lang: langLabel })
       : source === "device" || !onServer
         ? t(k("explainer.voiceDevice"))
-        : narrator && voice === "male"
-          ? t(k("explainer.video.voiceBy"), { credit: narrator })
-          : lang === "ja" || fixed
-          ? t(k("explainer.voiceJa"), { credit: credit ?? "VOICEVOX" })
-          : t(k("explainer.voiceMixed"), { credit: credit ?? "VOICEVOX", multi: multiCredit ?? "Supertonic 3" });
+        : null;
   const total = clock(estimateSeconds(script.scenes, lang) / speed);
   // Satu garis play: tiap adegan memakai bagian garis sesuai perkiraan lamanya
   const weights = script.scenes.map((s) => Math.max(1, estimateSeconds([s], lang)));
@@ -490,7 +485,7 @@ export function ExplainerPlayer({ scripts, sound, draft = false, picks, full, on
         )}
       </div>
       <p className="avc-note" data-testid="explainer-voice-note" lang={locale} title={speechLang}>
-        {voiceNote} {!draft && t(k("explainer.origin"))}
+        {voiceNote} {!draft && t(k("explainer.origin"))} <VoiceSources machine={source === "server"} newTab />
       </p>
     </section>
   );

@@ -64,7 +64,6 @@ const id = {
     pause: "Jeda audio",
     position: "Posisi audio",
     voices: ["Suara laki-laki", "Suara perempuan"],
-    machine: "Suara dibuat mesin: Supertonic 3.",
     source: "Wikinews Jepang",
   },
   exam: {
@@ -180,7 +179,6 @@ const en: HomeText = {
     pause: "Pause audio",
     position: "Audio position",
     voices: ["Male voice", "Female voice"],
-    machine: "Machine-generated voice: Supertonic 3.",
     source: "Japanese Wikinews",
   },
   exam: {
@@ -295,7 +293,6 @@ const ja: HomeText = {
     pause: "音声を一時停止",
     position: "音声の位置",
     voices: ["男性の声", "女性の声"],
-    machine: "音声は機械で作成しました（Supertonic 3）。",
     source: "ウィキニュース日本語版",
   },
   exam: {

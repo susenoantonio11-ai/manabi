@@ -8,20 +8,21 @@
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { type CSSProperties, useEffect, useMemo, useState } from "react";
 import { ArrowRight, Play, Square } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { ClassBackButton } from "@/components/class/class-shell";
 import { fill } from "@/components/course/jlpt-text";
 import { CHOUKAI_MASTER_CLASS, SMART_CLASSROOM } from "@/lib/brand-assets";
 import { isPractical } from "@/lib/choukai-categories";
+import { VoiceSources } from "@/components/sources/voice-sources";
 import { INTL_LOCALE, useI18n } from "@/lib/i18n/auth-i18n";
 import { choukaiRoomHref } from "@/lib/practice-links";
 import { ChoukaiBuilding } from "./choukai-building";
 import { choukaiLearnClass, isStarted, readChoukaiLevel, useChoukaiCatalog } from "./choukai-eco-data";
 import { PlayError, SlowButton } from "./choukai-exercises";
 import { lastTalk, nextTalk, PASSES, useListenLog } from "./choukai-log";
-import { FLOORS, KEYWORDS, LEVELS_ASC, LISTENING_MINUTES, SAMPLE_MISSED, SAMPLE_PASSES, secondsOf, SPEAKERS, SPOKEN, TALKS, waveOf, type Cut } from "./choukai-master-data";
+import { FLOORS, KEYWORDS, LEVELS_ASC, LISTENING_MINUTES, SAMPLE_MISSED, SAMPLE_PASSES, secondsOf, SPOKEN, TALKS, waveOf, type Cut } from "./choukai-master-data";
 import { ChoukaiMasterRoom } from "./choukai-master-room";
 import { CHOUKAI_MASTER_TEXT, type ChoukaiMasterText } from "./choukai-master-text";
 import { PlayButton, secondsText, useVoicePlayer, Wave, type VoicePlayer } from "./choukai-play";
@@ -183,10 +184,12 @@ function Building({ T, player }: Common) {
             <>
               <p className="jh-serif cm-question">{t.ask}</p>
               <div className="cm-options">
-                {t.options.map((o, i) => (
+                {talk.options.map((o, i) => (
                   <button key={o} type="button" className={`cm-option${picked === i ? (right ? " is-right" : " is-wrong") : ""}`} aria-pressed={picked === i} onClick={() => setPicked(i)} data-testid={`choukai-floor-option-${i}`}>
                     <b>{i + 1}</b>
-                    <span>{o}</span>
+                    <span lang="ja" translate="no">
+                      {o}
+                    </span>
                   </button>
                 ))}
               </div>
@@ -214,15 +217,7 @@ function Building({ T, player }: Common) {
         </div>
       </div>
       <p className="jh-source" data-testid="choukai-credit">
-        {T.credit}{" "}
-        <span lang="ja" className="cm-nowrap">
-          {SPEAKERS[0]}
-        </span>
-        ,{" "}
-        <span lang="ja" className="cm-nowrap">
-          {SPEAKERS[1]}
-        </span>
-        . <Link href="/sources#suara">{T.sources}</Link>
+        <VoiceSources />
       </p>
     </section>
   );
@@ -276,7 +271,7 @@ function Spoken({ T, player }: Common) {
               </p>
               <div className="cm-length">
                 {/* Lebar gelombang sebanding dengan lama suaranya */}
-                <span style={{ width: `${(secondsOf(r.cut) / LONGEST) * 74}%` }}>
+                <span style={{ "--long": secondsOf(r.cut) / LONGEST } as CSSProperties}>
                   <Wave player={player} cut={r.cut} />
                 </span>
                 <b>{fill(T.seconds, { n: secondsText(r.cut, INTL_LOCALE[locale]) })}</b>

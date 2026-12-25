@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronRight, RotateCcw, Volume2 } from "lucide-react";
 import { fill } from "@/components/course/jlpt-text";
 import { AiBadge } from "@/components/kanji/kanji-bits";
+import { VoiceSources } from "@/components/sources/voice-sources";
 import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { SenseiVoice, serverVoiceStatus } from "@/lib/sensei-voice";
@@ -222,6 +223,7 @@ export function VocabCards({ setId, level, source: asked, sources = SOURCES, lis
               <button type="button" className="mcl-outline-btn" onClick={() => void say(w.term)} data-testid="vocabulary-card-listen">
                 <Volume2 className="size-4" aria-hidden /> {T.listen}
               </button>
+              <VoiceSources newTab />
             </div>
           )}
           <button type="button" className="gd-card" aria-pressed={flipped} onClick={() => setFlipped(!flipped)} data-testid="vocabulary-flashcard">

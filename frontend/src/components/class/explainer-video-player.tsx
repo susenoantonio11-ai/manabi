@@ -6,6 +6,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Captions, CaptionsOff, Loader2, Maximize2, Minimize2, Pause, Play, RotateCcw, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react";
+import { VoiceSources } from "@/components/sources/voice-sources";
 import { Ruby } from "@/components/class/explainer-board";
 import type { PlayerVoice } from "@/components/class/explainer-player";
 import { SenseiPresenter } from "@/components/class/sensei-presenter";
@@ -393,7 +394,7 @@ export function ExplainerVideoPlayer({
         )}
       </div>
       <p className="avc-note" data-testid="explainer-video-note">
-        {t(k("explainer.video.origin"))} {x.voice && t(k("explainer.video.voiceBy"), { credit: x.voice })}
+        {t(k("explainer.video.origin"))} <VoiceSources newTab />
       </p>
     </section>
   );

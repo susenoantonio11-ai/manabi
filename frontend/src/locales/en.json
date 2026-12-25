@@ -5057,7 +5057,6 @@
     "objFormation": "Build sentences with the formation {f}",
     "objExamples": "Read and understand {n} example sentences with {p}",
     "objSimilar": "Tell {p} and {q} apart",
-    "voiceServer": "Voice {credit}, machine-generated.",
     "voiceDevice": "Device voice.",
     "voiceDeviceNoServer": "Server voice engine not active yet, using your device voice.",
     "voicePick": "Sensei voice",
@@ -5091,8 +5090,6 @@
     "failedNote": "Check your internet connection, then open this tab again.",
     "lockedTitle": "Answer the question first",
     "lockedNote": "The explainer opens after you answer this question in the Practice or Class tab, so the key stays hidden until then.",
-    "voiceJa": "Voice: {credit}, machine-generated. The mouth follows the sound.",
-    "voiceMixed": "Voice: {multi} for the explanation and {credit} for Japanese, both machine-generated. The mouth follows the sound.",
     "voiceDevice": "The server voice is off, so your device voice is used.",
     "preparing": "Preparing the voice…",
     "length": "Estimated length",
@@ -5404,7 +5401,6 @@
         "note": "Note from the material",
         "removeNote": "Delete this note"
       },
-      "voiceBy": "Machine-made voice: {credit}.",
       "make": {
         "auto": "Create automatically (new)",
         "upload": "Upload a video",
@@ -5969,7 +5965,7 @@
       "soon": "Voice not available yet",
       "translating": "Translating the explanation into {lang}… You can still play the original voice.",
       "making": "Creating the {lang} voice, {percent}%. You can still play the original voice.",
-      "ready": "Machine-made voice ({credit}) from an AI translation. Japanese example sentences stay in Sensei's voice. The mouth follows the original speech.",
+      "ready": "Machine-made voice from an AI translation. Japanese example sentences stay in Sensei's voice. The mouth follows the original speech.",
       "aiOff": "Dubbing is not available because AI is currently off. The original voice still plays.",
       "failed": "The dubbed voice could not be created. {reason} The original voice still plays."
     },

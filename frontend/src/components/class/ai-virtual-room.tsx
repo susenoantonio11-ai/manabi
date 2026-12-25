@@ -58,6 +58,7 @@ import {
   VideoOff,
   Volume2,
 } from "lucide-react";
+import { VoiceSources } from "@/components/sources/voice-sources";
 import { FreeBoard, type VirtualFocus } from "@/components/class/ai-virtual-class";
 import { ExplainerPanel, type PlayerVoice } from "@/components/class/explainer-player";
 import { SmartBoard, boardPages } from "@/components/class/smart-board";
@@ -255,10 +256,8 @@ export function AIVirtualRoom({
     figureRef: avatarRef,
     serverReady: !!server?.available,
     languages: server?.languages ?? ["ja"],
-    multiCredit: server?.multi_credit ?? null,
     narrator: server?.narrator,
     voice,
-    credit: server?.voices?.find((v) => v.id === voice)?.credit ?? null,
     onSpeaking: onExplainerSpeaking,
     interruptRef,
   };
@@ -632,7 +631,7 @@ export function AIVirtualRoom({
             <>
               <small data-testid="virtual-voice-source">
                 {source === "server"
-                  ? t(k("virtualClass.voiceServer"), { credit: [serverSpeaks(server, "id") ? server?.multi_credit : null, server?.voices?.find((v) => v.id === voice)?.credit ?? "VOICEVOX"].filter(Boolean).join(", ") })
+                  ? <VoiceSources machine newTab />
                   : t(k(server?.available ? "virtualClass.voiceDevice" : "virtualClass.voiceDeviceNoServer"))}
               </small>
               <button type="button" className="avc-chip" onClick={stopVoice} data-testid="virtual-voice-stop">
