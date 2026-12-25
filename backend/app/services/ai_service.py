@@ -15,6 +15,7 @@ from app.ai.providers import (
     AI_NOT_CONFIGURED_MSG, Attachment, LLMProviderError, ai_context, get_provider,
 )
 from app.ai.providers.base import AUDIO_UNSUPPORTED_MSG
+from app.ai.study_reader import LANG_NAME
 from app.ai.transcription import TRANSCRIBE_PROMPT_VERSION, TRANSCRIBE_SYSTEM, Transcript
 from app.core.config import get_settings
 from app.models import AuditLog, GrammarPattern, MediaAsset, Question, QuestionExplanation, User
@@ -301,7 +302,7 @@ def delete_conversation(db: Session, user: User, cid: uuid.UUID) -> None:
 
 
 def tutor_message(db: Session, user: User, *, text: str, conversation_id: uuid.UUID | None,
-                  question_id: uuid.UUID | None) -> tuple[AIConversation, list[AIMessage]]:
+                  question_id: uuid.UUID | None, lang: str | None = None) -> tuple[AIConversation, list[AIMessage]]:
     ensure_ai(db, user)
     if conversation_id:
         c = _conv(db, user, conversation_id)
@@ -326,7 +327,9 @@ def tutor_message(db: Session, user: User, *, text: str, conversation_id: uuid.U
         tag = "student" if m.role == ChatRole.USER else "tutor"
         parts.append(f"<{tag}>{m.content}</{tag}>")
     parts.append(f"<student>{text}</student>")
-    parts.append("Balas pesan terakhir siswa.")
+    # Ditulis paling akhir supaya jawaban lama dalam bahasa lain tidak ikut ditiru
+    answer_lang = LANG_NAME[lang] if lang else "bahasa yang dipakai siswa di pesan terakhirnya"
+    parts.append(f"<answer_language>{answer_lang}</answer_language>\nBalas pesan terakhir siswa.")
     res, usage = _call(db, user, system=TUTOR_SYSTEM, content="\n".join(parts), schema=TutorReply,
                        prompt_version=TUTOR_PROMPT_VERSION, purpose="tutor")
     now = datetime.now(UTC)  # waktu eksplisit: now() Postgres sama untuk satu transaksi

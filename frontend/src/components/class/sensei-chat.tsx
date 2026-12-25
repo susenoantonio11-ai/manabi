@@ -5,6 +5,7 @@
  * (aturan user 2026-12-20), walau tidak tampak di contoh desain. Memakai API tutor yang sudah ada
  * (POST /ai/tutor/messages, percakapan tersimpan dan bisa dilanjutkan di /tutor), foto Sensei dari MANABI_SENSEI.
  * Soal yang sedang dibuka dikirim sebagai question_id supaya jawaban AI memakai konteks soal dan bacaannya.
+ * Jawaban mengikuti bahasa situs yang dipilih siswa (`lang`, docs/122).
  * Bila AI belum diaktifkan admin, panel menampilkan status jujur, tanpa jawaban palsu.
  */
 import Link from "next/link";
@@ -12,6 +13,7 @@ import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { Loader2, Maximize2, MessageCircle, Mic, Minimize2, PanelRightClose, PanelRightOpen, SendHorizontal, Square, X } from "lucide-react";
 import { ClassroomChatContext } from "@/components/class/class-lesson";
 import { CLASSROOM_TEXT } from "@/components/class/classroom-text";
+import { SafeText, plainText } from "@/components/tutor/safe-text";
 import { useMic } from "@/components/class/use-mic";
 import { api } from "@/lib/api";
 import {
@@ -109,12 +111,13 @@ export function SenseiChat({
           content,
           conversation_id: convId,
           question_id: convId ? null : (questionId ?? null),
+          lang: locale,
         },
       });
       setConvId(d.id);
       setMessages(d.messages);
       const reply = d.messages.at(-1);
-      if (aloud && reply && reply.role !== "user") room?.say(reply.content);
+      if (aloud && reply && reply.role !== "user") room?.say(plainText(reply.content));
     } catch (e) {
       setMessages((m) => m.filter((x) => !x.id.startsWith("tmp-")));
       setInput(body);
@@ -206,10 +209,10 @@ export function SenseiChat({
                 key={m.id}
                 className={m.role === "user" ? "is-user" : "is-ai"}
               >
-                {m.content.replace(CTX_RE, "")}
+                {m.role === "user" ? m.content.replace(CTX_RE, "") : <SafeText text={m.content} />}
                 {room && m.role !== "user" && (
-                  <button type="button" className="scr-small" disabled={room.written.includes(m.content)} onClick={() => room.toBoard(m.content)} data-testid="chat-to-board">
-                    {room.written.includes(m.content) ? T.written : T.toBoard}
+                  <button type="button" className="scr-small" disabled={room.written.includes(plainText(m.content))} onClick={() => room.toBoard(plainText(m.content))} data-testid="chat-to-board">
+                    {room.written.includes(plainText(m.content)) ? T.written : T.toBoard}
                   </button>
                 )}
               </li>
