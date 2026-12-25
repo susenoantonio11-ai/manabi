@@ -57,6 +57,7 @@
 .ec-plan li { display: grid; grid-template-columns: 44px 76px minmax(0, 1fr); gap: 14px; align-items: center; min-height: 38px; font-size: 15px; line-height: 1.35; }
 .ec-plan li > b { display: grid; place-items: center; height: 30px; border-radius: 4px; font-size: 16px; }
 .ec-plan [lang="ja"] { font: 700 17px / 1.35 var(--font-serif-jp), serif; white-space: nowrap; }
+.ec-stub.is-prep dd.jh-serif { font-size: 32px; } /* "questions" muat di dalam garis tepi kartu */
 .ec-road { margin-top: auto; }
 .ec-road ol { margin-top: 8px; }
 .ec-road li { position: relative; }
