@@ -7,6 +7,7 @@
  * soal reading. Sumber, lisensi dan catatan perubahan selalu tampil di akhir bacaan.
  */
 import { PROGRAM_CRUMB } from "@/lib/course-labels";
+import { SourceLink } from "@/components/sources/source-link";
 import { addMaterialHref } from "@/lib/material-destinations";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -27,9 +28,8 @@ import { DOKKAI_THUMBS, DokkaiImg } from "./dokkai-images";
 const k = (key: string) => key as I18nKey;
 const SIZES = [1, 1.15, 1.3] as const;
 
-/** Sumber berita di akhir bacaan (atribusi CC BY 4.0: judul, sumber, lisensi, perubahan). */
+/** Sumber berita di akhir bacaan (atribusi CC BY 4.0: judul, sumber, lisensi, dan perubahannya ada di /sources). */
 export function NewsSource({ n, onSeen }: { n: DokkaiNews; onSeen?: () => void }) {
-  const { t } = useI18n();
   const ref = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -40,15 +40,7 @@ export function NewsSource({ n, onSeen }: { n: DokkaiNews; onSeen?: () => void }
   }, [onSeen]);
   return (
     <p ref={ref} className="dk-news-source" data-collect-ignore data-testid="dokkai-news-source">
-      {t(k("dokkai.newsSource"))}:{" "}
-      <a href={n.source.url} target="_blank" rel="noopener noreferrer">
-        {n.source.name}「<span lang="ja">{n.title}</span>」
-      </a>{" "}
-      ({n.date}),{" "}
-      <a href={n.source.licenseUrl} target="_blank" rel="noopener noreferrer">
-        {n.source.license}
-      </a>
-      . <span lang="ja">{n.source.changes}</span>
+      <SourceLink to={`berita-${n.source.revision}`} newTab />
     </p>
   );
 }

@@ -80,7 +80,7 @@ for (const lv of [5, 4, 3, 2, 1]) {
   const good = await text("reading-paper-verdict");
   ok(new Set([before, wrong, good]).size === 3, `kertas N${lv} menanggapi baris yang ditekan`);
 }
-ok((await text("reading-paper-source")).includes("CC BY"), "sumber berita N1 tampil");
+ok(/#berita-\d+$/.test(await page.getAttribute(`${$("reading-paper-source")} a`, "href")), "berita N1 menautkan sumbernya");
 
 // Contoh belajar dan latihan
 for (const a of ["read", "words", "point", "order", "gist", "exam", "speed", "quiz", "card"]) { await page.click($(`reading-act-${a}`)); ok(await page.locator($(`reading-work-${a}`)).isVisible(), `contoh ${a}`); }

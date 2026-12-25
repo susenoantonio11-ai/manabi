@@ -1,7 +1,7 @@
 "use client";
 
+import { SourceLink } from "@/components/sources/source-link";
 import Link from "next/link";
-import { localizeAttribution } from "@/lib/i18n/server-text";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Pencil, Plus, Trash2 } from "lucide-react";
@@ -153,7 +153,7 @@ export function VocabDetailDialog({
                     )}
                     <p className="text-muted-foreground mt-1 text-[11px]">
                       {ex.source === "tatoeba"
-                        ? `Tatoeba #${ex.source_ref?.split("_")[0] ?? ""} (CC BY 2.0 FR) · ${tx("kt.autoReading")}`
+                        ? tx("kt.autoReading")
                         : ex.source === "question"
                           ? tx("kt.dari_soal_yang_kamu_simpan")
                           : ex.source === "ai"
@@ -237,7 +237,7 @@ export function VocabDetailDialog({
               )}
             </div>
             <p className="text-muted-foreground text-[11px] leading-snug">
-              {tx("kt.statusLine", { status: d.status ? STATUS_LABEL[d.status] : tx("kt.belum_dikoleksi") })} {localizeAttribution(d.attribution)}
+              {tx("kt.statusLine", { status: d.status ? STATUS_LABEL[d.status] : tx("kt.belum_dikoleksi") })} <SourceLink to="jmdict" sentences={d.examples.map((ex) => (ex.source === "tatoeba" ? ex.source_ref : null))} estimate newTab />
             </p>
           </>
         )}

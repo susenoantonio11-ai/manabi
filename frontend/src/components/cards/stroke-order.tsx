@@ -6,6 +6,7 @@
  * Animasi otomatis hanya untuk data yang jumlah coretannya cocok dengan KANJIDIC2 (ok=true).
  */
 
+import { SourceLink } from "@/components/sources/source-link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { Eye, Hash, Pause, PenLine, Play, RotateCcw, SkipBack, SkipForward } from "lucide-react";
@@ -129,11 +130,7 @@ export function StrokeOrder({
         </>
       )}
       <p className="text-muted-foreground mt-3 text-[11px]">
-        {tx("cards2.data_coretan")}{" "}
-        <a href="https://kanjivg.tagaini.net" target="_blank" rel="noreferrer" className="underline">
-          KanjiVG
-        </a>{" "}
-        © Ulrich Apel, CC BY-SA 3.0.
+        <SourceLink to="kanjivg" newTab />
       </p>
     </div>
   );

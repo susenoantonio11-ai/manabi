@@ -78,7 +78,6 @@ export const ROOTS: KanjiRoot[] = [
 ];
 
 /** Satu paragraf berita "2025大阪・関西万博開会式開く", Wikinews Jepang, revisi 200131, CC BY 4.0, teks tidak diubah. */
-export const NEWS_URL = "https://ja.wikinews.org/w/index.php?oldid=200131";
 export const NEWS =
   "一般公開は4月13日から10月13日までの半年間（184日間）にわたり行われ、国内での大規模な万博としては1970年大阪・2005年愛知での万博に次いで20年ぶり3度目となる。万博協会は期間中の来場者は2820万人程度を見込み、一般公開初日の13日はそのうち14万人以上が来場する見込みと予想している。";
 const NEWS_KANJI: Record<number, string> = {

@@ -1,7 +1,7 @@
 "use client";
 
+import { SourceLink } from "@/components/sources/source-link";
 import Link from "next/link";
-import { localizeAttribution } from "@/lib/i18n/server-text";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AlertTriangle, BookOpenText, Languages, Sparkles } from "lucide-react";
@@ -616,7 +616,11 @@ export function CollectDialog({
             </Button>
           )}
         </DialogFooter>
-        {d?.attribution && <p className="text-muted-foreground text-[11px]">{localizeAttribution(d.attribution)}</p>}
+        {d?.attribution && (
+          <p className="text-muted-foreground text-[11px]">
+            <SourceLink to={kind === "kanji" ? "kanjidic2" : "jmdict"} estimate newTab />
+          </p>
+        )}
       </DialogContent>
     </Dialog>
   );

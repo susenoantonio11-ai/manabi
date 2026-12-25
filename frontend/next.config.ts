@@ -68,7 +68,7 @@ const nextConfig: NextConfig = {
       },
       // JLPT Hub lama memakai ?level=5, sekarang tiap level punya halaman sendiri (docs/105).
       { source: "/course/jlpt", has: [{ type: "query", key: "level", value: "(?<lv>[1-5])" }], destination: "/course/jlpt/n:lv", permanent: false },
-      // Halaman daftar Course dihapus (user 2026-12-25, docs/118): daftar program ada di beranda. /course/* tetap ada.
+      // Halaman daftar Course dihapus (user 2026-12-25, docs/119): daftar program ada di beranda. /course/* tetap ada.
       { source: "/course", destination: "/#program", permanent: false },
       { source: "/practice", destination: "/#program", permanent: false },
       { source: "/practice/materials", destination: "/#program", permanent: false },

@@ -5,6 +5,7 @@
  * langkah di papan hijau yang sama: 読む (arti per kalimat), ことば (empat kata kunci), 指示語 (hal yang tidak ditulis ulang),
  * 順番 (urutan isi), 要点 (judul yang paling pas). Suara hanya saat ditekan (docs/64). Tanda selesai tersimpan di perangkat.
  */
+import { SourceLink } from "@/components/sources/source-link";
 import { useContext, useState, type ReactNode } from "react";
 import { ArrowRight, BookOpenText, Check, ChevronLeft, ChevronRight, ListOrdered, MousePointerClick, RotateCcw, Target, WalletCards } from "lucide-react";
 import { BoardSoundContext } from "@/components/class/ai-virtual-room";
@@ -160,20 +161,7 @@ export function LessonSource({ lesson, note }: { lesson: ReadingLesson; note?: s
   const s = lesson.source;
   return (
     <p className="avc-note" data-collect-ignore data-testid="reading-lesson-source">
-      {s && (
-        <>
-          {T.fromNews}{" "}
-          <a href={s.url} target="_blank" rel="noopener noreferrer">
-            {s.name}
-          </a>
-          ,{" "}
-          <a href={s.licenseUrl} target="_blank" rel="noopener noreferrer">
-            {s.license}
-          </a>
-          , {T.unchanged}{" "}
-        </>
-      )}
-      {s ? T.aiExercise : T.aiNote} {note}
+      {s ? T.aiExercise : T.aiNote} {note} {s && <SourceLink to={`berita-${s.revision}`} newTab />}
     </p>
   );
 }

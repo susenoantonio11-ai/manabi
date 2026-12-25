@@ -1,4 +1,4 @@
-# 118. Halaman daftar Course dihapus
+# 119. Halaman daftar Course dihapus
 
 Permintaan user (2026-12-25 15:44 WIB, tangkapan layar `/course`): "hapus halaman lama learning center." Data dan API tidak dihapus.
 

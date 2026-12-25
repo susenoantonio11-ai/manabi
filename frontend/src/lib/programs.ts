@@ -108,7 +108,7 @@ export const PROGRAM_TEXT: Record<Locale, Record<ProgramSlug, ProgramText>> = {
     kanji: {
       name: "Kanji Master Class",
       body: "Pelajari kanji secara bertahap, sistematis, dan sesuai level kemampuan.",
-      scope: ["Modul 50 kanji dari N5 sampai N1", "Urutan goresan KanjiVG dan asal-usul kanji", "Latihan, flashcard, dan kuis"],
+      scope: ["Modul 50 kanji dari N5 sampai N1", "Urutan goresan dan asal-usul kanji", "Latihan, flashcard, dan kuis"],
     },
   },
   en: {
@@ -135,7 +135,7 @@ export const PROGRAM_TEXT: Record<Locale, Record<ProgramSlug, ProgramText>> = {
     kanji: {
       name: "Kanji Master Class",
       body: "Learn kanji step by step, systematically, and at your level.",
-      scope: ["Modules of 50 kanji from N5 to N1", "KanjiVG stroke order and kanji origins", "Practice, flashcards, and quizzes"],
+      scope: ["Modules of 50 kanji from N5 to N1", "Stroke order and kanji origins", "Practice, flashcards, and quizzes"],
     },
   },
   ja: {
@@ -162,7 +162,7 @@ export const PROGRAM_TEXT: Record<Locale, Record<ProgramSlug, ProgramText>> = {
     kanji: {
       name: "Kanji Master Class",
       body: "レベルに合わせて、段階的・体系的に漢字を学びます。",
-      scope: ["N5〜N1の50字モジュール", "KanjiVGの筆順と字源", "練習・フラッシュカード・クイズ"],
+      scope: ["N5〜N1の50字モジュール", "筆順と字源", "練習・フラッシュカード・クイズ"],
     },
   },
 };

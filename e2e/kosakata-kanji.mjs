@@ -157,7 +157,7 @@ pass(9, "detail kanji 祭: 11画, onyomi/kunyomi/hiragana, radikal 示, kosakata
 await page.getByTestId("vk-stroke-section").scrollIntoViewIfNeeded();
 await page.waitForFunction(() => /Coretan \d+ \/ 11/.test(document.querySelector("[data-testid=vk-stroke-counter]")?.textContent || ""));
 await page.waitForFunction(() => document.querySelector("[data-testid=vk-stroke-counter]")?.textContent.includes("11 / 11"), null, { timeout: 25000 });
-assert((await page.getByTestId("vk-stroke-section").innerText()).includes("KanjiVG"), "atribusi KanjiVG");
+assert((await page.getByTestId("vk-stroke-section").getByTestId("source-link").getAttribute("href")).endsWith("#kanjivg"), "tautan sumber goresan");
 await page.getByTestId("vk-stroke-replay").click();
 await page.getByTestId("vk-stroke-play").click(); // jeda
 await page.waitForFunction(() => document.querySelector("[data-testid=vk-stroke-play]")?.textContent.includes("Putar"));

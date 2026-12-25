@@ -10,7 +10,7 @@ export const COURSE_LABEL_JLPT = "Persiapan & Simulasi Ujian JLPT";
 export const COURSE_LABEL_JFT_JA = "JFT 試験対策・模擬試験";
 export const COURSE_LABEL_JLPT_JA = "JLPT 試験対策・模擬試験";
 
-/** Daftar program di beranda. Pengganti halaman /course yang dihapus (user 2026-12-25, docs/118). */
+/** Daftar program di beranda. Pengganti halaman /course yang dihapus (user 2026-12-25, docs/119). */
 export const PROGRAMS_HREF = "/#program";
 /** Awal breadcrumb semua halaman program dan kelas. */
 export const PROGRAM_CRUMB = { label: "Program", href: PROGRAMS_HREF };

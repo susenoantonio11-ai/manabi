@@ -1,6 +1,6 @@
 // E2E halaman lama yang dihapus (user 2026-12-22): Learning Center (/practice) Kanji Library (/library/kanji),
 // dan Vocabulary Library (/library/vocabulary, diganti Vocabulary Master Class 2026-12-25).
-// Halaman daftar Course (/course) dihapus 2026-12-25, diganti daftar program di beranda (docs/118).
+// Halaman daftar Course (/course) dihapus 2026-12-25, diganti daftar program di beranda (docs/119).
 // Alamat lama dialihkan (tidak 404), tidak ada tautan ke sana, dan fungsinya ada di tempat baru: Review/Acak/Bookmark
 // lewat /practice/start, flashcard + menulis di Kanji Learning, pencarian + favorit di Kanji Hub.
 import { createRequire } from "node:module";
