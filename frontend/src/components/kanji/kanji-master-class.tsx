@@ -15,6 +15,7 @@ import { fill } from "@/components/course/jlpt-text";
 import { PROGRAMS_HREF, PROGRAM_CRUMB } from "@/lib/course-labels";
 import { INTL_LOCALE, useI18n } from "@/lib/i18n/auth-i18n";
 import { KANJI_MASTER_CLASS, SMART_CLASSROOM } from "@/lib/brand-assets";
+import { classFrontHref } from "@/lib/practice-links";
 import { MEETING_SIZE, readKanjiLevel, readLastModule, useKanjiList, useKanjiModule, useKanjiModules, useKanjiOverview } from "./kanji-eco-data";
 import { KANJI_LEVELS_ASC, KANJI_UP_TO, NEWS_RUNS, newsReadable, ROOTS } from "./kanji-master-data";
 import { KanjiMasterRoom } from "./kanji-master-room";
@@ -24,6 +25,7 @@ import "@/components/course/course-hub.css";
 import "./kanji-master.css";
 
 const roomHref = (p: Record<string, string | number>) => `/kanji/learn?${new URLSearchParams(Object.entries({ room: "board", ...p }).map(([a, b]) => [a, String(b)]))}`;
+const frontHref = (p: Record<string, string | number> = {}) => classFrontHref("/kanji/learn", p);
 
 type Lesson = { module: number; meeting: number; chars: { char: string; done: boolean }[]; started: boolean };
 
@@ -101,7 +103,7 @@ function Door({ T, lesson, failed, finished }: Current & { T: KanjiMasterText })
         <h2 className="jh-serif">{SMART_CLASSROOM}</h2>
         <p>{T.doorBody}</p>
         <div className="km-door-go">
-          <Link href={lesson && todo[0] ? roomHref({ module: lesson.module, char: todo[0].char }) : roomHref({})} className="jh-btn is-red" data-testid="kanji-enter-room">
+          <Link href={lesson && todo[0] ? frontHref({ module: lesson.module, char: todo[0].char }) : frontHref()} className="jh-btn is-red" data-testid="kanji-enter-room">
             {T.enter} <ArrowRight aria-hidden />
           </Link>
           <a href="#ruang">{T.look}</a>
@@ -265,7 +267,7 @@ function News({ T }: { T: KanjiMasterText }) {
             <p aria-live="polite">
               <b>{fill(T.readable, { p: newsReadable(level) })}</b> {T.news[level]}
             </p>
-            <Link href={roomHref({ level })} className="jh-btn is-black km-btn" data-testid="kanji-news-enter">
+            <Link href={frontHref({ level })} className="jh-btn is-black km-btn" data-testid="kanji-news-enter">
               {fill(T.enterLevel, { n: level })}
             </Link>
           </div>
@@ -320,7 +322,7 @@ function Review({ T, lesson, failed, finished }: Current & { T: KanjiMasterText 
           ) : (
             <p>{finished ? T.allDone : failed ? T.failed : "…"}</p>
           )}
-          <Link href={lesson && next ? roomHref({ module: lesson.module, char: next.char }) : roomHref({})} className="jh-btn is-black km-btn">
+          <Link href={lesson && next ? frontHref({ module: lesson.module, char: next.char }) : frontHref()} className="jh-btn is-black km-btn">
             {T.resume}
           </Link>
         </div>

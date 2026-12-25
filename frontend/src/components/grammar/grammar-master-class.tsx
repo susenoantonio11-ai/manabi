@@ -15,6 +15,7 @@ import { PROGRAMS_HREF, PROGRAM_CRUMB } from "@/lib/course-labels";
 import { GRAMMAR_MASTER_CLASS, SMART_CLASSROOM } from "@/lib/brand-assets";
 import type { GrammarItem } from "@/lib/grammar-schemas";
 import { INTL_LOCALE, useI18n } from "@/lib/i18n/auth-i18n";
+import { classFrontHref } from "@/lib/practice-links";
 import { groupByCategory, isDue, isUnderstood, readGrammarLevel, useGrammarDetail, useGrammarPoints } from "./grammar-eco-data";
 import { FORMS, LEVELS_ASC, PATTERNS_UP_TO, REASONS, VERBS } from "./grammar-master-data";
 import { GrammarMasterRoom } from "./grammar-master-room";
@@ -24,6 +25,7 @@ import "@/components/kanji/kanji-master.css";
 import "./grammar-master.css";
 
 const roomHref = (p: Record<string, string | number>) => `/grammar/learn?${new URLSearchParams(Object.entries({ room: "board", ...p }).map(([a, b]) => [a, String(b)]))}`;
+const frontHref = (p: Record<string, string | number> = {}) => classFrontHref("/grammar/learn", p);
 const pointHref = (g: GrammarItem) => roomHref({ level: g.jlpt_level, point: g.id });
 
 type Lesson = { level: number; group: { index: number; name: string; items: GrammarItem[] }; next: GrammarItem };
@@ -112,7 +114,7 @@ function Door({ T, items, failed, lesson }: Lessons & { T: GrammarMasterText }) 
         <h2 className="jh-serif">{SMART_CLASSROOM}</h2>
         <p>{T.doorBody}</p>
         <div className="km-door-go">
-          <Link href={lesson ? pointHref(lesson.next) : roomHref({})} className="jh-btn is-red" data-testid="grammar-enter-room">
+          <Link href={lesson ? frontHref({ level: lesson.next.jlpt_level, point: lesson.next.id }) : frontHref()} className="jh-btn is-red" data-testid="grammar-enter-room">
             {T.enter} <ArrowRight aria-hidden />
           </Link>
           <a href="#ruang">{T.look}</a>
@@ -268,7 +270,7 @@ function Reasons({ T }: { T: GrammarMasterText }) {
           </div>
           <div className="km-paper-foot">
             <p>{note}</p>
-            <Link href={roomHref({ level })} className="jh-btn is-black km-btn" data-testid="grammar-reason-enter">
+            <Link href={frontHref({ level })} className="jh-btn is-black km-btn" data-testid="grammar-reason-enter">
               {fill(T.enterLevel, { n: level })}
             </Link>
           </div>
@@ -320,7 +322,7 @@ function Review({ T, items, failed, lesson }: Lessons & { T: GrammarMasterText }
           ) : (
             <p>{reason(T, { items, failed })}</p>
           )}
-          <Link href={lesson ? pointHref(lesson.next) : roomHref({})} className="jh-btn is-black km-btn">
+          <Link href={lesson ? frontHref({ level: lesson.next.jlpt_level, point: lesson.next.id }) : frontHref()} className="jh-btn is-black km-btn">
             {T.resume}
           </Link>
         </div>

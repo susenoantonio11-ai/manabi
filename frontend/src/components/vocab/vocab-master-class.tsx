@@ -15,6 +15,7 @@ import { PROGRAMS_HREF, PROGRAM_CRUMB } from "@/lib/course-labels";
 import { SMART_CLASSROOM, VOCABULARY_MASTER_CLASS } from "@/lib/brand-assets";
 import { INTL_LOCALE, useI18n, type AuthLocale } from "@/lib/i18n/auth-i18n";
 import type { VocabWord } from "@/lib/vocab-schemas";
+import { classFrontHref } from "@/lib/practice-links";
 import { StationScene } from "./station-scene";
 import { isMastered, isStarted, LEVELS_ASC, meaningOf, pad, useDueWords, useNextLesson, type NextLesson } from "./vocab-class-data";
 import { ICONS } from "./vocab-icons";
@@ -27,7 +28,8 @@ import "@/components/grammar/grammar-master.css";
 import "./vocab-master.css";
 
 const roomHref = (p: Record<string, string | number> = {}) => `/vocabulary/learn?${new URLSearchParams(Object.entries({ room: "board", ...p }).map(([a, b]) => [a, String(b)]))}`;
-const wordHref = (n: NextLesson, w: VocabWord) => roomHref({ level: n.level!, set: n.set!.id, word: w.vocabulary_id! });
+const frontHref = (p: Record<string, string | number> = {}) => classFrontHref("/vocabulary/learn", p);
+const wordHref = (n: NextLesson, w: VocabWord, to = roomHref) => to({ level: n.level!, set: n.set!.id, word: w.vocabulary_id! });
 
 export function VocabularyMasterClass() {
   const { locale } = useI18n();
@@ -79,7 +81,7 @@ function Door({ T, next }: { T: VocabMasterText; next: NextLesson }) {
         <h2 className="jh-serif">{SMART_CLASSROOM}</h2>
         <p>{T.doorBody}</p>
         <div className="km-door-go">
-          <Link href={tiles.length ? wordHref(next, tiles[0]) : roomHref()} className="jh-btn is-red" data-testid="vocabulary-enter-room">
+          <Link href={tiles.length ? wordHref(next, tiles[0], frontHref) : frontHref()} className="jh-btn is-red" data-testid="vocabulary-enter-room">
             {T.enter} <ArrowRight aria-hidden />
           </Link>
           <a href="#ruang">{T.look}</a>
@@ -246,7 +248,7 @@ function Station({ T, locale }: { T: VocabMasterText; locale: AuthLocale }) {
           <p lang="ja">{word.sentence}</p>
           {sentence && <p>{sentence}</p>}
         </div>
-        <Link href={roomHref({ level: at.level })} className="jh-btn is-black km-btn" data-testid="vocabulary-station-enter">
+        <Link href={frontHref({ level: at.level })} className="jh-btn is-black km-btn" data-testid="vocabulary-station-enter">
           {fill(T.enterLevel, { n: at.level })}
         </Link>
       </div>
@@ -308,7 +310,7 @@ function Review({ T, next, locale }: { T: VocabMasterText; next: NextLesson; loc
           ) : (
             <p>{reason(T, next) ?? "…"}</p>
           )}
-          <Link href={next.todo[0] ? wordHref(next, next.todo[0]) : roomHref()} className="jh-btn is-black km-btn">
+          <Link href={next.todo[0] ? wordHref(next, next.todo[0], frontHref) : frontHref()} className="jh-btn is-black km-btn">
             {T.resume}
           </Link>
         </div>

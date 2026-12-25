@@ -111,6 +111,7 @@ ok(!/HeyGen|ElevenLabs/i.test(await page.innerText("main")), "layanan berbayar t
 // Papan: dengar tiga kali, lalu catatannya tampil di halaman program
 await page.goto(`${B}/practice/choukai`);
 await page.click($("choukai-enter-room"));
+await page.click($("virtual-class-enter")); // halaman depan kelas dulu (docs/121)
 await page.click($("board-step-form")); // papan interaktif ada di langkah Bentuk (docs/121)
 await page.waitForSelector($("choukai-live-board"));
 await page.waitForFunction(() => document.querySelector("[data-testid=choukai-pass]"));

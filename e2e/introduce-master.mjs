@@ -131,6 +131,7 @@ await shot("utama");
 
 // Papan Huruf Interaktif, lalu Katakana
 await page.click($("intro-enter-room"));
+await page.click($("virtual-class-enter")); // halaman depan kelas dulu (docs/121)
 await page.click($("board-step-form")); // papan interaktif ada di langkah Bentuk (docs/121)
 await page.waitForSelector($("intro-live-board"));
 await shot("papan-tulis");

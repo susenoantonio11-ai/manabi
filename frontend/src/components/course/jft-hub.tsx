@@ -16,7 +16,7 @@ import { COURSE_LABEL_JFT, PROGRAMS_HREF, PROGRAM_CRUMB } from "@/lib/course-lab
 import { examSetupHref, sessionHref, sessionScore, sessionType } from "@/lib/exam-room";
 import { INTL_LOCALE, useI18n } from "@/lib/i18n/auth-i18n";
 import { classLessons, jftClass, type JftCategory } from "@/lib/jft-curriculum";
-import { choukaiExamHref, readingExamHref, grammarExamHref } from "@/lib/practice-links";
+import { choukaiExamHref, classFrontHref, grammarExamHref, readingExamHref } from "@/lib/practice-links";
 import type { PracticeSession, SessionBrief } from "@/lib/practice-schemas";
 import { ExamRoom } from "@/components/landing/exam-room";
 import { useJftProgress, type JftProgress } from "./jft-progress";
@@ -62,7 +62,7 @@ export function JftHub() {
               <b>{T.leadBold}</b> {T.lead}
             </p>
             <div className="jh-row">
-              <Link href={recent ? lessonHref(recent.cat, recent.lesson) : lessonHref("vocabulary")} className="jh-btn is-red" data-testid="jft-start">
+              <Link href={classFrontHref(`/course/jft/${recent?.cat ?? "vocabulary"}`, recent?.lesson ? { lesson: recent.lesson } : {})} className="jh-btn is-red" data-testid="jft-start">
                 {recent ? T.resume : T.start}
               </Link>
               <a href="#hari" className="jh-btn" data-testid="jft-try-day">
