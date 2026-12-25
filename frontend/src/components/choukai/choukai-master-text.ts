@@ -4,7 +4,7 @@ import type { NumberKind, TalkId } from "./choukai-master-data";
 
 export type Activity = "listen" | "keywords" | "gap" | "decision" | "shadow" | "exam" | "quick" | "numbers" | "card";
 /** Terjemahan kosong di versi Jepang karena kalimat aslinya sudah tampil. */
-type TalkText = { place: string; ask: string; options: string[]; why: string; lines: string[] };
+type TalkText = { place: string; ask: string; why: string; lines: string[] };
 
 const id = {
   title: ["Choukai", "Master Class"],
@@ -37,8 +37,6 @@ const id = {
   showText: "Lihat teks",
   hideText: "Kembali ke soal",
   enterLevel: "Masuk kelas N{n}",
-  credit: "Percakapan dan gambar dibuat MANABI. Level adalah perkiraan. Suaranya dibuat mesin,",
-  sources: "Sumber dan lisensi suara",
   spokenTitle: "Ditulis panjang, diucapkan pendek",
   spokenBody: "Kamu mungkin tahu katanya, tetapi tidak mengenalinya saat diucapkan. Dengarkan keduanya, lalu bandingkan panjang suaranya.",
   pickForm: "Pilih bentuk",
@@ -182,7 +180,6 @@ const id = {
   passesOf: "Didengar {a} dari {n} kali",
   levelGuess: "Percakapan buatan MANABI, level N{l} adalah perkiraan",
   toBoard: "Buka papan Percakapan Interaktif",
-  boardNote: "Percakapan dibuat MANABI, level adalah perkiraan. Suaranya dibuat mesin,",
   classTitle: "Kelas mendengar",
   drillModes: "Jenis latihan",
   drills: { package: "Ringkasan dan Exam Mode paket ini", exam: "Soal ujian per level, dengan pembahasan", quick: "Satu kalimat, tiga jawaban, tanpa tulisan", numbers: "Harga, jam, dan tanggal", flashcard: "Dengar katanya dulu, tulisannya belakangan" },
@@ -190,12 +187,12 @@ const id = {
   explainPrompt: "Jelaskan percakapan ini untuk pelajar level N{l}: apa intinya, kata mana yang menentukan, dan ungkapan lisan apa yang dipakai.",
   goals: ["Menangkap inti percakapan di {p} tanpa teks", "Mengenali kata yang menentukan jawabannya", "Menirukan kalimatnya dengan kecepatan asli"],
   talk: {
-    store: { place: "Minimarket", ask: "Apa yang diminta pembeli?", options: ["Dua kotak bento", "Dua pasang sumpit", "Dua kantong belanja"], why: "Pembeli bilang お箸を二つください. Bentonya sudah dibawa ke kasir.", lines: ["Bentonya mau dihangatkan?", "Ya, tolong. Lalu, minta dua pasang sumpit.", "Dua pasang sumpit, ya."] },
-    clinic: { place: "Klinik gigi", ask: "Kapan pasien akan datang?", options: ["Besok jam tiga", "Lusa jam tiga", "Lusa jam setengah lima"], why: "Jam tiga lusa sudah penuh, jadi pasien memilih 四時半.", lines: ["Ya, Klinik Gigi Manabi.", "Maaf, janji besok jam tiga mau saya pindah ke lusa.", "Lusa, ya. Jam tiga penuh, tetapi jam setengah lima kosong.", "Kalau begitu, jam setengah lima."] },
-    phone: { place: "Telepon", ask: "Jam berapa mereka bertemu?", options: ["Jam dua belas", "Jam satu", "Jam setengah tiga"], why: "Jam satu diusulkan terakhir, lalu disetujui dengan いいよ.", lines: ["Halo, buat film besok, kita ketemu jam berapa?", "Filmnya mulai jam tiga, jadi bagaimana kalau setengah tiga?", "Hmm, sebelum itu makan siang dulu, yuk?", "Boleh. Kalau begitu, jam dua belas di stasiun.", "Aduh, maaf. Jam dua belas aku masih kerja. Jam satu boleh?", "Boleh. Jadi, jam satu di depan stasiun, ya."] },
-    home: { place: "Rumah", ask: "Apa yang akan mereka masak?", options: ["Omelet", "Panekuk", "Tidak jadi memasak"], why: "Susunya lupa dibeli, jadi panekuk diganti オムレツ. Telurnya ada.", lines: ["Eh, susunya sudah dibelikan?", "Ah, lupa. Telurnya sih sudah.", "Ya sudah. Hari ini jangan panekuk, kita bikin omelet saja.", "Maaf, besok aku belikan."] },
-    office: { place: "Kantor", ask: "Apa yang harus dilakukan bawahannya?", options: ["Mengundur jadwal rapat", "Mengirim bahan sebelum hari rapat", "Menemani kepala divisi dinas"], why: "Jadwalnya tetap. Atasannya hanya meminta 前日までに送っておいて.", lines: ["Soal bahan rapat minggu depan, kepala divisi mendadak harus dinas.", "Berarti rapatnya diundur?", "Tidak, jadwalnya tetap, beliau ikut secara daring. Jadi, bahannya tolong dikirim paling lambat sehari sebelumnya, ya?", "Baik."] },
-    radio: { place: "Studio radio", ask: "Menurut penyiar, apa yang sebenarnya kurang?", options: ["Alat yang lebih praktis", "Waktu luang", "Kerelaan untuk tidak melakukan apa-apa"], why: "Kuncinya setelah ではなく, yaitu 何もしない時間を許す気持ち.", lines: ["Kalau alat praktis bertambah, hidup seharusnya lebih longgar. Nyatanya, waktu kosong langsung terisi rencana lain.", "Yang kurang mungkin bukan waktunya, melainkan kerelaan memberi diri waktu untuk tidak melakukan apa-apa."] },
+    store: { place: "Minimarket", ask: "Apa yang diminta pembeli?", why: "Pembeli bilang お箸を二つください. Bentonya sudah dibawa ke kasir.", lines: ["Bentonya mau dihangatkan?", "Ya, tolong. Lalu, minta dua pasang sumpit.", "Dua pasang sumpit, ya."] },
+    clinic: { place: "Klinik gigi", ask: "Kapan pasien akan datang?", why: "Jam tiga lusa sudah penuh, jadi pasien memilih 四時半.", lines: ["Ya, Klinik Gigi Manabi.", "Maaf, janji besok jam tiga mau saya pindah ke lusa.", "Lusa, ya. Jam tiga penuh, tetapi jam setengah lima kosong.", "Kalau begitu, jam setengah lima."] },
+    phone: { place: "Telepon", ask: "Jam berapa mereka bertemu?", why: "Jam satu diusulkan terakhir, lalu disetujui dengan いいよ.", lines: ["Halo, buat film besok, kita ketemu jam berapa?", "Filmnya mulai jam tiga, jadi bagaimana kalau setengah tiga?", "Hmm, sebelum itu makan siang dulu, yuk?", "Boleh. Kalau begitu, jam dua belas di stasiun.", "Aduh, maaf. Jam dua belas aku masih kerja. Jam satu boleh?", "Boleh. Jadi, jam satu di depan stasiun, ya."] },
+    home: { place: "Rumah", ask: "Apa yang akan mereka masak?", why: "Susunya lupa dibeli, jadi panekuk diganti オムレツ. Telurnya ada.", lines: ["Eh, susunya sudah dibelikan?", "Ah, lupa. Telurnya sih sudah.", "Ya sudah. Hari ini jangan panekuk, kita bikin omelet saja.", "Maaf, besok aku belikan."] },
+    office: { place: "Kantor", ask: "Apa yang harus dilakukan bawahannya?", why: "Jadwalnya tetap. Atasannya hanya meminta 前日までに送っておいて.", lines: ["Soal bahan rapat minggu depan, kepala divisi mendadak harus dinas.", "Berarti rapatnya diundur?", "Tidak, jadwalnya tetap, beliau ikut secara daring. Jadi, bahannya tolong dikirim paling lambat sehari sebelumnya, ya?", "Baik."] },
+    radio: { place: "Studio radio", ask: "Menurut penyiar, apa yang sebenarnya kurang?", why: "Kuncinya setelah ではなく, yaitu 何もしない時間を許す気持ち.", lines: ["Kalau alat praktis bertambah, hidup seharusnya lebih longgar. Nyatanya, waktu kosong langsung terisi rencana lain.", "Yang kurang mungkin bukan waktunya, melainkan kerelaan memberi diri waktu untuk tidak melakukan apa-apa."] },
   } as Record<TalkId, TalkText>,
 };
 export type ChoukaiMasterText = typeof id;
@@ -231,8 +228,6 @@ const en: ChoukaiMasterText = {
   showText: "Show the text",
   hideText: "Back to the question",
   enterLevel: "Enter the N{n} class",
-  credit: "Conversations and drawing made by MANABI. Levels are estimates. The voices are machine-made,",
-  sources: "Voice sources and licences",
   spokenTitle: "Written long, spoken short",
   spokenBody: "You may know the word but miss it when someone says it. Listen to both, then compare how long they take.",
   pickForm: "Choose a form",
@@ -366,7 +361,6 @@ const en: ChoukaiMasterText = {
   passesOf: "Heard {a} of {n} times",
   levelGuess: "A conversation made by MANABI, N{l} is an estimated level",
   toBoard: "Open the Interactive Conversation board",
-  boardNote: "Conversations made by MANABI, levels are estimates. The voices are machine-made,",
   classTitle: "Listening class",
   drillModes: "Practice types",
   drills: { package: "Summary and Exam Mode of this package", exam: "Exam questions by level, with explanations", quick: "One sentence, three replies, no text", numbers: "Prices, times, and dates", flashcard: "Hear the word first, see it later" },
@@ -374,12 +368,12 @@ const en: ChoukaiMasterText = {
   explainPrompt: "Explain this conversation in English to an N{l} learner: its main point, the words that decide the answer, and the spoken expressions it uses.",
   goals: ["Catch the point of the conversation ({p}) without text", "Recognise the words that decide the answer", "Repeat the sentences at natural speed"],
   talk: {
-    store: { place: "Convenience store", ask: "What does the customer ask for?", options: ["Two bento boxes", "Two pairs of chopsticks", "Two shopping bags"], why: "The customer says お箸を二つください. The bento is already at the till.", lines: ["Shall I heat up the bento?", "Yes, please. And two pairs of chopsticks, please.", "Two pairs of chopsticks, right."] },
-    clinic: { place: "Dental clinic", ask: "When will the patient come?", options: ["Tomorrow at three", "The day after tomorrow at three", "The day after tomorrow at half past four"], why: "Three o'clock is full that day, so the patient takes 四時半.", lines: ["Hello, Manabi Dental Clinic.", "Excuse me, I would like to move my appointment from three tomorrow to the day after.", "The day after tomorrow. Three o'clock is full, but half past four is free.", "Then half past four, please."] },
-    phone: { place: "Phone call", ask: "When do they meet?", options: ["At twelve", "At one", "At half past two"], why: "One o'clock is suggested last and accepted with いいよ.", lines: ["Hello, about the film tomorrow, what time shall we meet?", "The film starts at three, so how about half past two?", "Hmm, shall we have lunch before that?", "Sounds good. Then twelve at the station.", "Oh, sorry. I am still at my part-time job at twelve. Is one all right?", "Sure. Then one o'clock in front of the station."] },
-    home: { place: "Home", ask: "What will they cook?", options: ["Omelettes", "Pancakes", "They will not cook"], why: "They forgot the milk, so pancakes become オムレツ. They do have eggs.", lines: ["Oh, did you buy the milk?", "Ah, I forgot. I did buy eggs, though.", "Oh well. Then let's make omelettes today instead of pancakes.", "Sorry, I will buy it tomorrow."] },
-    office: { place: "Office", ask: "What does the employee have to do?", options: ["Postpone the meeting", "Send the documents before the meeting day", "Go on the business trip with the department head"], why: "The date stays the same. The boss only asks 前日までに送っておいて.", lines: ["About the documents for next week's meeting, the department head suddenly has to travel.", "Will the meeting be postponed, then?", "No, the date stays the same and they will join online. So could you send the documents by the day before?", "Certainly."] },
-    radio: { place: "Radio studio", ask: "According to the presenter, what is really missing?", options: ["More convenient tools", "Free time", "Allowing ourselves to do nothing"], why: "The key comes after ではなく: 何もしない時間を許す気持ち.", lines: ["With more convenient tools, life was supposed to become more relaxed. Yet the free time quickly fills up with other plans.", "Perhaps what we lack is not time itself, but the willingness to allow time for doing nothing."] },
+    store: { place: "Convenience store", ask: "What does the customer ask for?", why: "The customer says お箸を二つください. The bento is already at the till.", lines: ["Shall I heat up the bento?", "Yes, please. And two pairs of chopsticks, please.", "Two pairs of chopsticks, right."] },
+    clinic: { place: "Dental clinic", ask: "When will the patient come?", why: "Three o'clock is full that day, so the patient takes 四時半.", lines: ["Hello, Manabi Dental Clinic.", "Excuse me, I would like to move my appointment from three tomorrow to the day after.", "The day after tomorrow. Three o'clock is full, but half past four is free.", "Then half past four, please."] },
+    phone: { place: "Phone call", ask: "When do they meet?", why: "One o'clock is suggested last and accepted with いいよ.", lines: ["Hello, about the film tomorrow, what time shall we meet?", "The film starts at three, so how about half past two?", "Hmm, shall we have lunch before that?", "Sounds good. Then twelve at the station.", "Oh, sorry. I am still at my part-time job at twelve. Is one all right?", "Sure. Then one o'clock in front of the station."] },
+    home: { place: "Home", ask: "What will they cook?", why: "They forgot the milk, so pancakes become オムレツ. They do have eggs.", lines: ["Oh, did you buy the milk?", "Ah, I forgot. I did buy eggs, though.", "Oh well. Then let's make omelettes today instead of pancakes.", "Sorry, I will buy it tomorrow."] },
+    office: { place: "Office", ask: "What does the employee have to do?", why: "The date stays the same. The boss only asks 前日までに送っておいて.", lines: ["About the documents for next week's meeting, the department head suddenly has to travel.", "Will the meeting be postponed, then?", "No, the date stays the same and they will join online. So could you send the documents by the day before?", "Certainly."] },
+    radio: { place: "Radio studio", ask: "According to the presenter, what is really missing?", why: "The key comes after ではなく: 何もしない時間を許す気持ち.", lines: ["With more convenient tools, life was supposed to become more relaxed. Yet the free time quickly fills up with other plans.", "Perhaps what we lack is not time itself, but the willingness to allow time for doing nothing."] },
   },
 };
 
@@ -414,8 +408,6 @@ const ja: ChoukaiMasterText = {
   showText: "文字を見る",
   hideText: "質問に戻る",
   enterLevel: "N{n}の教室に入る",
-  credit: "会話と絵はMANABIが作りました。レベルは目安です。音声は機械で作成しました。",
-  sources: "音声の出典とライセンス",
   spokenTitle: "書くと長い、話すと短い",
   spokenBody: "知っている言葉でも、話されると気づかないことがあります。両方を聞いて、長さを比べましょう。",
   pickForm: "形を選ぶ",
@@ -549,7 +541,6 @@ const ja: ChoukaiMasterText = {
   passesOf: "{n}回中{a}回聞きました",
   levelGuess: "MANABIが作った会話です。N{l}は目安です",
   toBoard: "会話インタラクティブを開く",
-  boardNote: "会話はMANABIが作りました。レベルは目安です。音声は機械で作成しました。",
   classTitle: "聴解の教室",
   drillModes: "練習の種類",
   drills: { package: "このパッケージのまとめと試験モード", exam: "レベル別の試験問題と解説", quick: "一つの文、三つの返事、文字なし", numbers: "値段、時刻、日付", flashcard: "先に聞いて、後で文字を見る" },
@@ -557,12 +548,12 @@ const ja: ChoukaiMasterText = {
   explainPrompt: "この会話をN{l}の学習者に、やさしい日本語で説明してください。要点、答えを決める言葉、話し言葉の表現を教えてください。",
   goals: ["{p}の会話の要点を文字なしで聞き取る", "答えを決める言葉に気づく", "文を自然な速さでまねする"],
   talk: {
-    store: { place: "コンビニ", ask: "お客さんは何を頼みましたか。", options: ["お弁当を二つ", "お箸を二つ", "袋を二つ"], why: "「お箸を二つください」と言っています。お弁当はもうレジにあります。", lines: [] },
-    clinic: { place: "歯医者", ask: "患者さんはいつ来ますか。", options: ["明日の三時", "あさっての三時", "あさっての四時半"], why: "あさっての三時はいっぱいなので、四時半にしました。", lines: [] },
-    phone: { place: "電話", ask: "二人は何時に会いますか。", options: ["十二時", "一時", "二時半"], why: "一時という案が最後に出て、「いいよ」と決まりました。", lines: [] },
-    home: { place: "家", ask: "二人は何を作りますか。", options: ["オムレツ", "ホットケーキ", "何も作らない"], why: "牛乳を買い忘れたので、ホットケーキをやめました。卵はあります。", lines: [] },
-    office: { place: "会社", ask: "部下は何をしなければなりませんか。", options: ["会議を延期する", "会議の前日までに資料を送る", "部長の出張に同行する"], why: "日程はそのままで、「前日までに送っておいて」と頼まれています。", lines: [] },
-    radio: { place: "ラジオのスタジオ", ask: "話し手によると、本当に足りないものは何ですか。", options: ["もっと便利な道具", "空いた時間", "何もしないことを許す気持ち"], why: "「ではなく」の後が大切です。「何もしない時間を許す気持ち」と言っています。", lines: [] },
+    store: { place: "コンビニ", ask: "お客さんは何を頼みましたか。", why: "「お箸を二つください」と言っています。お弁当はもうレジにあります。", lines: [] },
+    clinic: { place: "歯医者", ask: "患者さんはいつ来ますか。", why: "あさっての三時はいっぱいなので、四時半にしました。", lines: [] },
+    phone: { place: "電話", ask: "二人は何時に会いますか。", why: "一時という案が最後に出て、「いいよ」と決まりました。", lines: [] },
+    home: { place: "家", ask: "二人は何を作りますか。", why: "牛乳を買い忘れたので、ホットケーキをやめました。卵はあります。", lines: [] },
+    office: { place: "会社", ask: "部下は何をしなければなりませんか。", why: "日程はそのままで、「前日までに送っておいて」と頼まれています。", lines: [] },
+    radio: { place: "ラジオのスタジオ", ask: "話し手によると、本当に足りないものは何ですか。", why: "「ではなく」の後が大切です。「何もしない時間を許す気持ち」と言っています。", lines: [] },
   },
 };
 

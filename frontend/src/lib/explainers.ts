@@ -177,7 +177,7 @@ export function codeLessons(): CodeLesson[] {
     },
   }));
   const talks = TALK_IDS.map((id) => {
-    const { level, ja, lines, answer } = TALKS[id];
+    const { level, ja, lines, options, answer } = TALKS[id];
     const [idn, en, jp] = (["id", "en", "ja"] as const).map((l) => CHOUKAI_MASTER_TEXT[l].talk[id]);
     return {
       key: choukaiTalkKey(id),
@@ -189,7 +189,7 @@ export function codeLessons(): CodeLesson[] {
         meaning: { id: idn.place, en: en.place },
         text: lines.join("\n"),
         examples: lines.map((line, i) => ({ ja: line, id: idn.lines[i], en: en.lines[i] })),
-        questions: [{ stem: jp.ask, options: jp.options, answer: answer + 1 }],
+        questions: [{ stem: jp.ask, options, answer: answer + 1 }],
       },
     };
   });

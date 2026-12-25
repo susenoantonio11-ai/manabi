@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { VoiceSources } from "@/components/sources/voice-sources";
 import { useLastSession } from "@/components/course/use-last-session";
 import { sessionType } from "@/lib/exam-room";
 import type { SessionBrief } from "@/lib/practice-schemas";
@@ -440,7 +441,9 @@ export function LessonFour({ H, id, done }: Props) {
                   </button>
                 ))}
               </div>
-              <p className="hm-src">{T.machine}</p>
+              <p className="hm-src">
+                <VoiceSources machine />
+              </p>
             </div>
           </div>
           <div>

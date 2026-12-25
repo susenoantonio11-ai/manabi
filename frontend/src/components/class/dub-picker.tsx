@@ -2,6 +2,7 @@
 
 /** Pilihan bahasa suara penjelasan di bawah papan video Sensei (docs/103). */
 import { Languages, Loader2 } from "lucide-react";
+import { VoiceSources } from "@/components/sources/voice-sources";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { TRANSLATE_LANGS } from "@/lib/translate-langs";
 import { DUB_LANGS, type Dub } from "@/lib/use-dub";
@@ -42,7 +43,9 @@ export function DubPicker({ lang, spoken, dub, onPick }: { lang: string | null; 
               <Loader2 className="size-4 animate-spin" aria-hidden /> {t(k(`explainer.dub.${state}`), { lang: name, percent: String(dub.percent) })}
             </>
           ) : state === "ready" ? (
-            t(k("explainer.dub.ready"), { credit: dub.credits.join(", ") })
+            <>
+              {t(k("explainer.dub.ready"))} <VoiceSources newTab />
+            </>
           ) : (
             <>
               {error?.code === "ai_not_configured" ? t(k("explainer.dub.aiOff")) : t(k("explainer.dub.failed"), { reason: error?.message ? `${error.message}.`.replace(/\.\.$/, ".") : "" })}{" "}

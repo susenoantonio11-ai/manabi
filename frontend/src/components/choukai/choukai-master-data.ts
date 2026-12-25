@@ -20,13 +20,12 @@ export const waveOf = (c: Cut) => {
   return wave.slice(at(c.from ?? 0), Math.max(at(c.from ?? 0) + 1, at(endOf(c))));
 };
 export const cutId = (c: Cut) => `${c.clip}${c.from ?? ""}`;
-export const SPEAKERS = ["VOICEVOX:玄野武宏", "VOICEVOX:冥鳴ひまり"];
 
 export const LEVELS_ASC = [5, 4, 3, 2, 1] as const;
 
 export const TALK_IDS = ["store", "clinic", "phone", "home", "office", "radio"] as const;
 export type TalkId = (typeof TALK_IDS)[number];
-export type Talk = { id: TalkId; level: number; ja: string; lines: string[]; cuts: Cut[]; answer: number };
+export type Talk = { id: TalkId; level: number; ja: string; lines: string[]; cuts: Cut[]; /** Selalu bahasa Jepang di semua bahasa situs (user 2026-12-25). */ options: string[]; answer: number };
 
 /** Satu berkas berisi beberapa ucapan: tiap baris diputar dari awal ucapannya sampai sebelum ucapan berikutnya. */
 const parts = (clip: ClipName): Cut[] => {
@@ -34,15 +33,15 @@ const parts = (clip: ClipName): Cut[] => {
   return starts.map((s, i) => ({ clip, from: Math.max(0, s - 0.05), ...(i + 1 < starts.length ? { to: starts[i + 1] - 0.1 } : {}) }));
 };
 export const TALKS: Record<TalkId, Talk> = {
-  store: { id: "store", level: 5, ja: "コンビニ", cuts: parts("g0"), answer: 1, lines: ["お弁当、温めますか。", "はい、お願いします。それと、お箸を二つください。", "お箸を二つですね。"] },
-  clinic: { id: "clinic", level: 4, ja: "歯医者", cuts: parts("g1"), answer: 2, lines: ["はい、まなび歯科です。", "すみません、明日の三時の予約を、あさってに変えたいんですが。", "あさってですね。三時はいっぱいですが、四時半なら空いています。", "じゃあ、四時半にお願いします。"] },
+  store: { id: "store", level: 5, ja: "コンビニ", cuts: parts("g0"), answer: 1, options: ["お弁当を二つ", "お箸を二つ", "袋を二つ"], lines: ["お弁当、温めますか。", "はい、お願いします。それと、お箸を二つください。", "お箸を二つですね。"] },
+  clinic: { id: "clinic", level: 4, ja: "歯医者", cuts: parts("g1"), answer: 2, options: ["明日の三時", "あさっての三時", "あさっての四時半"], lines: ["はい、まなび歯科です。", "すみません、明日の三時の予約を、あさってに変えたいんですが。", "あさってですね。三時はいっぱいですが、四時半なら空いています。", "じゃあ、四時半にお願いします。"] },
   phone: {
-    id: "phone", level: 4, ja: "電話", cuts: (["c0", "c1", "c2", "c3", "c4", "c5"] as const).map((clip) => ({ clip })), answer: 1,
+    id: "phone", level: 4, ja: "電話", cuts: (["c0", "c1", "c2", "c3", "c4", "c5"] as const).map((clip) => ({ clip })), answer: 1, options: ["十二時", "一時", "二時半"],
     lines: ["もしもし、明日の映画、何時に会う？", "映画は三時からだから、二時半はどう？", "うーん、その前にお昼を食べない？", "いいね。じゃあ、十二時に駅で。", "あ、ごめん。十二時はまだアルバイトなんだ。一時でもいい？", "いいよ。じゃあ、一時に駅の前でね。"],
   },
-  home: { id: "home", level: 3, ja: "家", cuts: parts("g2"), answer: 0, lines: ["あれ、牛乳買ってきてくれた？", "あ、忘れてた。卵は買ったんだけど。", "もう、しょうがないな。じゃあ、今日はホットケーキじゃなくて、オムレツにしよう。", "ごめん、明日買っておくよ。"] },
-  office: { id: "office", level: 2, ja: "会社", cuts: parts("g3"), answer: 1, lines: ["来週の会議の資料だけど、部長が急に出張になってね。", "では、会議は延期でしょうか。", "いや、日程はそのままで、部長はオンラインで参加するそうだ。だから、資料は前日までに送っておいてくれる？", "承知しました。"] },
-  radio: { id: "radio", level: 1, ja: "ラジオ", cuts: parts("g4"), answer: 2, lines: ["便利な道具が増えれば、暮らしに余裕が生まれるはずでした。ところが、空いた時間は、すぐに別の予定で埋まってしまう。", "足りないのは時間そのものではなく、何もしない時間を許す気持ちなのかもしれません。"] },
+  home: { id: "home", level: 3, ja: "家", cuts: parts("g2"), answer: 0, options: ["オムレツ", "ホットケーキ", "何も作らない"], lines: ["あれ、牛乳買ってきてくれた？", "あ、忘れてた。卵は買ったんだけど。", "もう、しょうがないな。じゃあ、今日はホットケーキじゃなくて、オムレツにしよう。", "ごめん、明日買っておくよ。"] },
+  office: { id: "office", level: 2, ja: "会社", cuts: parts("g3"), answer: 1, options: ["会議を延期する", "会議の前日までに資料を送る", "部長の出張に同行する"], lines: ["来週の会議の資料だけど、部長が急に出張になってね。", "では、会議は延期でしょうか。", "いや、日程はそのままで、部長はオンラインで参加するそうだ。だから、資料は前日までに送っておいてくれる？", "承知しました。"] },
+  radio: { id: "radio", level: 1, ja: "ラジオ", cuts: parts("g4"), answer: 2, options: ["もっと便利な道具", "空いた時間", "何もしないことを許す気持ち"], lines: ["便利な道具が増えれば、暮らしに余裕が生まれるはずでした。ところが、空いた時間は、すぐに別の予定で埋まってしまう。", "足りないのは時間そのものではなく、何もしない時間を許す気持ちなのかもしれません。"] },
 };
 export const isTalk = (id: string | null): id is TalkId => (TALK_IDS as readonly string[]).includes(id ?? "");
 

@@ -20,7 +20,8 @@ Kode: `components/choukai/choukai-master-*.tsx`, `choukai-building.tsx`, `chouka
 
 84 berkas mp3 di `frontend/public/choukai/`, dibuat dengan VOICEVOX (玄野武宏 dan 冥鳴ひまり) dari naskah yang ditulis MANABI. Daftar
 panjang dan bentuk gelombangnya di `choukai-sound.json`. Pemutarnya satu, `useVoicePlayer` (`choukai-play.tsx`): satu suara pada
-satu waktu, bisa diperlambat, dan menampilkan pesan bila gagal. Kredit wajib tampil di halaman dan di `/sources#suara`.
+satu waktu, bisa diperlambat, dan menampilkan pesan bila gagal. Kreditnya ditulis di `/sources#suara`, halaman cukup
+menampilkan tautannya lewat `VoiceSources` (user 14:48 WIB). Opsi jawaban selalu bahasa Jepang di semua bahasa situs.
 Guru sebaiknya meninjau naskah percakapannya.
 
 ## Sumber & Lisensi (user 2026-12-25 13:49 dan 13:51 WIB)

@@ -86,6 +86,7 @@ for (const [lv, right] of [[5, 1], [4, 2], [3, 0], [2, 1], [1, 2]]) {
   await page.click($(`choukai-floor-option-${right}`));
   ok(/^(Benar|Betul|Tepat)/.test(await text("choukai-floor-say")), `N${lv}: jawaban benar dijelaskan`);
 }
+ok((await page.innerText($("choukai-credit"))).trim() === "Sumber dan lisensi suara", "keterangan suara cukup satu tautan");
 await page.click($("choukai-floor-toggle"));
 ok(/何もしない時間/.test(await text("choukai-floor-text")), "teks percakapan baru tampil setelah diminta");
 // Suara berhenti saat ditekan lagi, dan lebih pelan saat diminta
@@ -205,6 +206,10 @@ for (const lang of ["id", "en", "ja"]) { // bergantian, karena bahasa ikut tersi
         red: [...document.querySelectorAll("main *")].filter((e) => [...e.childNodes].some((x) => x.nodeType === 3 && x.data.trim())).filter((e) => { const [a, b, c] = getComputedStyle(e).color.match(/\d+/g).map(Number); return a > 150 && b < 90 && c < 90; }).length,
       }));
       ok(r.over <= 0 && r.red === 0 && !r.raw, `${lang} ${name} (${w}px) rapi ${JSON.stringify(r)}`);
+      if (name === "hub") {
+        const opts = await p.locator("[data-testid^=choukai-floor-option-] span").evaluateAll((e) => e.map((x) => [x.textContent, x.translate]));
+        ok(opts.length === 3 && opts.every(([x, tr]) => /[ぁ-んァ-ン一-龯]/.test(x) && !tr), `${lang} opsi jawaban bahasa Jepang dan tidak diterjemahkan`);
+      }
       if (OUT) await p.screenshot({ path: `${OUT}/${name}-${lang}-${w}.png`, fullPage: true });
     }
   }

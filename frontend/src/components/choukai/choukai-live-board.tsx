@@ -4,14 +4,14 @@
  * Papan Percakapan Interaktif di Smartboard Choukai (docs/116), pasangan papan Kanji dan Kosakata: 聞く (dengar tiga kali dan
  * tandai kalimat yang tertangkap), 答える, 読む, まねる. Catatannya di perangkat (choukai-log.ts). Suara hanya saat ditekan.
  */
-import Link from "next/link";
 import { useState } from "react";
 import { ArrowRight, Check, Ear, Mic, ScrollText, SquareCheck } from "lucide-react";
+import { VoiceSources } from "@/components/sources/voice-sources";
 import { fill } from "@/components/course/jlpt-text";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { PlayError, PlayTalk, Shadow, SlowButton, TalkLines } from "./choukai-exercises";
 import { PASSES } from "./choukai-log";
-import { SPEAKERS, TALK_IDS, TALKS, type Talk, type TalkId } from "./choukai-master-data";
+import { TALK_IDS, TALKS, type Talk, type TalkId } from "./choukai-master-data";
 import { CHOUKAI_MASTER_TEXT, type ChoukaiMasterText } from "./choukai-master-text";
 import { useVoicePlayer, type VoicePlayer } from "./choukai-play";
 import "./choukai-master.css";
@@ -102,7 +102,7 @@ export function ChoukaiLiveBoard({ talk, passes, passesOf, onSave, onPick }: { t
         ))}
       </nav>
       <p className="avc-note">
-        {T.boardNote} <span lang="ja">{SPEAKERS.join("、")}</span>. <Link href="/sources#suara">{T.sources}</Link>
+        <VoiceSources newTab />
       </p>
     </div>
   );
@@ -165,10 +165,12 @@ function Answer({ T, player, talk }: { T: ChoukaiMasterText; player: VoicePlayer
         <PlayTalk T={T} player={player} talk={talk} />
       </div>
       <div className="cm-options">
-        {text.options.map((o, i) => (
+        {talk.options.map((o, i) => (
           <button key={o} type="button" className={`cm-option${picked === i ? (i === talk.answer ? " is-right" : " is-wrong") : ""}`} aria-pressed={picked === i} onClick={() => setPicked(i)} data-testid={`choukai-board-option-${i}`}>
             <b>{i + 1}</b>
-            <span>{o}</span>
+            <span lang="ja" translate="no">
+              {o}
+            </span>
           </button>
         ))}
       </div>

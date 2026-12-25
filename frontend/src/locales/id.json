@@ -5057,7 +5057,6 @@
     "objFormation": "Membentuk kalimat dengan rumus {f}",
     "objExamples": "Membaca dan memahami {n} contoh kalimat {p}",
     "objSimilar": "Membedakan {p} dan {q}",
-    "voiceServer": "Suara {credit}, dibuat mesin.",
     "voiceDevice": "Suara perangkat.",
     "voiceDeviceNoServer": "Mesin suara server belum aktif, dipakai suara perangkat.",
     "voicePick": "Suara Sensei",
@@ -5091,8 +5090,6 @@
     "failedNote": "Periksa koneksi internet lalu buka tab ini lagi.",
     "lockedTitle": "Jawab soalnya dulu",
     "lockedNote": "Pembahasan terbuka setelah kamu menjawab soal ini di tab Latihan atau Class, supaya kuncinya tidak terlihat lebih dulu.",
-    "voiceJa": "Suara: {credit}, dibuat mesin. Mulut mengikuti bunyi suara.",
-    "voiceMixed": "Suara: {multi} untuk penjelasan dan {credit} untuk bahasa Jepang, keduanya dibuat mesin. Mulut mengikuti bunyi suara.",
     "voiceDevice": "Suara server sedang tidak aktif, dibacakan suara perangkat.",
     "preparing": "Menyiapkan suara…",
     "length": "Perkiraan lama pembahasan",
@@ -5404,7 +5401,6 @@
         "note": "Catatan dari materi",
         "removeNote": "Hapus catatan ini"
       },
-      "voiceBy": "Suara dibuat mesin: {credit}.",
       "make": {
         "auto": "Buat otomatis (baru)",
         "upload": "Unggah video",
@@ -5969,7 +5965,7 @@
       "soon": "Suaranya belum tersedia",
       "translating": "Menerjemahkan penjelasan ke {lang}… Suara asli tetap bisa diputar.",
       "making": "Membuat suara {lang}, {percent}%. Suara asli tetap bisa diputar.",
-      "ready": "Suara dibuat mesin ({credit}) dari terjemahan AI. Kalimat contoh Jepang tetap suara Sensei. Gerak mulut mengikuti ucapan aslinya.",
+      "ready": "Suara dibuat mesin dari terjemahan AI. Kalimat contoh Jepang tetap suara Sensei. Gerak mulut mengikuti ucapan aslinya.",
       "aiOff": "Sulih suara belum tersedia karena AI sedang tidak aktif. Suara asli tetap diputar.",
       "failed": "Sulih suara gagal dibuat. {reason} Suara asli tetap diputar."
     },

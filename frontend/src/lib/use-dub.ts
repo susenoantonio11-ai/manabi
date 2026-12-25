@@ -10,7 +10,6 @@ const schema = z.object({
   done: z.number(),
   total: z.number(),
   url: z.string().nullable(),
-  credits: z.array(z.string()),
   message: z.string().nullable(),
 });
 export type Dub = {
@@ -19,7 +18,6 @@ export type Dub = {
   percent: number;
   /** Berkas suara sepanjang video, sudah diunduh utuh supaya tidak tersendat. */
   src: string | null;
-  credits: string[];
   error: { code: string; message: string } | null;
   retry: () => void;
 };
@@ -41,7 +39,7 @@ export function useDub(videoId: string, lang: string | null, texts: string): Dub
     let timer = 0;
     let src: string | null = null;
     let seen = 0;
-    const put = (x: Partial<Now> & Pick<Now, "state">) => alive && setData({ key, percent: 0, src: null, credits: [], error: null, ...x });
+    const put = (x: Partial<Now> & Pick<Now, "state">) => alive && setData({ key, percent: 0, src: null, error: null, ...x });
     const ask = async (n: number) => {
       try {
         const r = await api(`/study/explainers/videos/${videoId}/dub`, schema, { method: "POST", body: { lang, retry: n === 1 && attempt > 0 } });
@@ -52,7 +50,7 @@ export function useDub(videoId: string, lang: string | null, texts: string): Dub
           const blob = await file.blob();
           if (!alive) return;
           src = URL.createObjectURL(blob);
-          return void put({ state: "ready", percent: 100, src, credits: r.credits });
+          return void put({ state: "ready", percent: 100, src });
         }
         if (r.state === "failed" || n >= TRIES) return void put({ state: "failed", error: { code: "", message: r.message ?? "" } });
         put({ state: r.state === "translating" ? "translating" : "making", percent: r.total ? Math.round((r.done / r.total) * 100) : 0 });
@@ -76,7 +74,6 @@ export function useDub(videoId: string, lang: string | null, texts: string): Dub
     state: !lang ? "idle" : (now?.state ?? "making"),
     percent: now?.percent ?? 0,
     src: now?.src ?? null,
-    credits: now?.credits ?? [],
     error: now?.error ?? null,
     retry: () => setAttempt((n) => n + 1),
   };

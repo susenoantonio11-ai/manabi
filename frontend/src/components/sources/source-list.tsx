@@ -153,9 +153,9 @@ const VOICES: Source[] = [
     licenseUrl: "https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE",
     links: [{ label: "Supertonic (MIT)", url: "https://github.com/supertone-inc/supertonic/blob/main/LICENSE" }],
     use: {
-      id: "Suara penjelasan selain bahasa Jepang, misalnya bahasa Indonesia dan Inggris, dan sulih suara video Sensei.",
-      en: "Explanations in languages other than Japanese, such as Indonesian and English, and the dubbing of Sensei videos.",
-      ja: "インドネシア語や英語など、日本語以外の説明の音声と、Senseiの動画の吹き替え。",
+      id: "Berita di beranda, suara penjelasan selain bahasa Jepang, misalnya bahasa Indonesia dan Inggris, dan sulih suara video Sensei.",
+      en: "The news on the home page, explanations in languages other than Japanese, such as Indonesian and English, and the dubbing of Sensei videos.",
+      ja: "トップページのニュース、インドネシア語や英語など日本語以外の説明の音声、Senseiの動画の吹き替え。",
     },
     change: { id: "Modelnya tidak diubah.", en: "The model is unchanged.", ja: "モデルは変更していません。" },
     terms: {
@@ -175,9 +175,9 @@ const VOICES: Source[] = [
 ];
 type Text = { title: string; body: string; use: string; change: string; license: string; terms: string; voices: string; voicesBody: string; sensei: string };
 const TEXT: Record<AuthLocale, Text> = {
-  id: { title: "Sumber & Lisensi", body: "Sebagian isi MANABI berasal dari karya terbuka. Terima kasih kepada semua pembuatnya.", use: "Dipakai untuk", change: "Perubahan", license: "Lisensi", terms: "Ketentuan", voices: "Suara", voicesBody: "Suara berikut dibuat dengan mesin suara. Nama dan ketentuannya ditulis sesuai permintaan pemiliknya.", sensei: "Video dan suara Sensei dibuat dengan bantuan AI." },
-  en: { title: "Sources & Licences", body: "Some of what you see in MANABI comes from open works. Thank you to everyone who made them.", use: "Used for", change: "Changes", license: "Licence", terms: "Terms", voices: "Voices and sound", voicesBody: "These voices are made with speech engines. Names and terms are shown as their owners require.", sensei: "Sensei videos and the Sensei voice are made with the help of AI." },
-  ja: { title: "出典とライセンス", body: "MANABIの一部は、公開されている作品を利用しています。作者の皆さまに感謝します。", use: "用途", change: "変更点", license: "ライセンス", terms: "利用条件", voices: "音声", voicesBody: "次の音声は音声合成で作りました。名前と条件は、権利者の規約に沿って表示しています。", sensei: "Senseiの動画と声は、AIの助けを借りて作っています。" },
+  id: { title: "Sumber & Lisensi", body: "Sebagian isi MANABI berasal dari karya terbuka. Terima kasih kepada semua pembuatnya.", use: "Dipakai untuk", change: "Perubahan", license: "Lisensi", terms: "Ketentuan", voices: "Suara", voicesBody: "Semua suara berikut dibuat mesin, bukan rekaman orang. Percakapan dan gambar di Choukai Master Class dibuat MANABI, dan levelnya adalah perkiraan. Nama dan ketentuannya ditulis sesuai permintaan pemiliknya.", sensei: "Video dan suara Sensei dibuat dengan bantuan AI." },
+  en: { title: "Sources & Licences", body: "Some of what you see in MANABI comes from open works. Thank you to everyone who made them.", use: "Used for", change: "Changes", license: "Licence", terms: "Terms", voices: "Voices and sound", voicesBody: "All of these voices are machine-generated, not recorded by a person. MANABI made the conversations and drawings in Choukai Master Class, and their levels are estimates. Names and terms are shown as their owners require.", sensei: "Sensei videos and the Sensei voice are made with the help of AI." },
+  ja: { title: "出典とライセンス", body: "MANABIの一部は、公開されている作品を利用しています。作者の皆さまに感謝します。", use: "用途", change: "変更点", license: "ライセンス", terms: "利用条件", voices: "音声", voicesBody: "次の音声はすべて機械で作成したもので、人の録音ではありません。Choukai Master Classの会話と絵はMANABIが作り、レベルは目安です。名前と条件は、権利者の規約に沿って表示しています。", sensei: "Senseiの動画と声は、AIの助けを借りて作っています。" },
 };
 
 export function SourceList() {
