@@ -455,7 +455,7 @@ def process(db: Session, admin: User, mid: uuid.UUID, body: ProcessIn) -> Proces
             if latest is not None and latest.status in EXTRACTION_ACTIVE:
                 started.append(ProcessStarted(kind="extraction", file_id=f.file_id, job_id=latest.id, status="running"))
                 continue
-            if latest is not None and latest.status != JobStatus.FAILED and latest.status != JobStatus.CANCELLED:
+            if latest is not None and latest.status not in (JobStatus.FAILED, JobStatus.CANCELLED) and not body.again:
                 started.append(ProcessStarted(kind="extraction", file_id=f.file_id, job_id=latest.id, status="skipped",
                                               message="Already processed"))
                 continue

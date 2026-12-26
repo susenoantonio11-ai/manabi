@@ -123,6 +123,7 @@ class ProcessIn(BaseModel):
     # Menu ekstraksi untuk admin: "local" = tanpa AI, "ai" = AI eksternal (akurasi tinggi, mis. 読解). Bila diisi,
     # menggantikan use_ai. Mode "ai" ditolak dengan pesan jelas bila API key AI belum diisi di server.
     extraction_mode: Literal["local", "ai"] | None = None
+    again: bool = Field(default=False, description="Baca ulang dokumen yang sudah pernah diproses. Soal yang sudah disetujui tetap ada")
 
 
 class ProcessStarted(BaseModel):

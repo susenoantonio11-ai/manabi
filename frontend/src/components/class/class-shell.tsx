@@ -130,7 +130,7 @@ export function ClassShell({
   /** Modul sumber untuk Favorit (CollectZone). */
   collectModule?: "reading" | "practice" | "other";
   /** Halaman kerja admin memakai kepala kelas saja, tanpa ruang belajar (Tambah Materi). */
-  plain?: ReactNode;
+  plain?: ((tools: ReactNode) => ReactNode) | null;
   /** Teks pelajaran untuk papan bila halaman ini tidak punya data papan (mis. berita). */
   boardText?: string;
   /** Data pelajaran aktif untuk papan. */
@@ -422,17 +422,7 @@ export function ClassShell({
       </div>
 
       {plain ? (
-        <>
-          <div className="mcl-heading">
-            <div className="min-w-0">
-              <p className="mcl-eyebrow">{eyebrow}</p>
-              <h2>{title}</h2>
-              <p className="mcl-sub">{subtitle}</p>
-            </div>
-          </div>
-          <div className="scr-tools is-top">{toolButtons}</div>
-          <div className="mcl-card mcl-lesson">{plain}</div>
-        </>
+        plain(<div className="scr-tools is-top">{toolButtons}</div>)
       ) : front ? (
         <ClassFront data={dashboard} hub={crumbs.at(-2)?.label ?? title} ready={explained.state === "ready"} date={date} name={name} addMaterial={addMaterial} tools={<div className="scr-tools">{toolButtons}</div>} onEnter={enter} />
       ) : (
