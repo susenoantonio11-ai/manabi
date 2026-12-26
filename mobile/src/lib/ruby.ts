@@ -15,3 +15,16 @@ export function tokens(s: string): Token[] {
   if (at < s.length) out.push({ s: s.slice(at) });
   return out;
 }
+export type Glyph = { s: string; r?: string; /** Tanda baca penutup yang tidak boleh turun baris sendirian. */ tail: string; /** Nomor katanya. */ at: number };
+/** Dipotong per huruf supaya kalimat panjang bisa turun baris. Angka dan huruf Latin tetap utuh, dan 。 selalu menempel pada huruf sebelumnya. */
+export function glyphs(list: readonly Token[]): Glyph[] {
+  const out: Glyph[] = [];
+  list.forEach((k, at) => {
+    for (const s of k.r ? [k.s] : (k.s.match(/[A-Za-z0-9０-９.,%]+|./gu) ?? [])) {
+      const last = out[out.length - 1];
+      if (!k.r && last && /^[、。」』）！？ー]$/.test(s)) last.tail += s;
+      else out.push({ s, r: k.r, tail: "", at });
+    }
+  });
+  return out;
+}

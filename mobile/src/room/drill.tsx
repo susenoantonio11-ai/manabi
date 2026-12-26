@@ -7,7 +7,7 @@ import type { Clip } from "@/lib/clips";
 import { useSay } from "@/lib/i18n";
 import { plain } from "@/lib/ruby";
 import { stop, useSound } from "@/lib/sound";
-import { Bar, Card, Sign } from "@/ui/kit";
+import { Bar, Card, Chips, Sign } from "@/ui/kit";
 import { Foot } from "@/ui/page";
 import { Button, Icon, Notice, T, Tap } from "@/ui/parts";
 import { C } from "@/ui/theme";
@@ -19,7 +19,7 @@ export type ServerRun = Session;
 const media = (id: string) => `${SITE}/api/media?id=${id}`;
 
 export const localItems = (quiz: Question[]): Item[] =>
-  quiz.map((q, i) => ({ id: String(i), ask: q.ask, passage: q.stem && [...q.stem].length > 24 ? q.stem : undefined, stem: q.stem && [...q.stem].length <= 24 ? q.stem : undefined, sub: q.stemSub, listen: q.listen, options: q.options.map((text, j) => ({ id: String(j), text, sub: q.sub?.[j] })), answer: String(q.answer), why: q.why ?? [q.full, q.meaning].filter(Boolean).join("  ") }));
+  quiz.map((q, i) => ({ id: String(i), ask: q.ask, passage: q.passage ?? (q.stem && [...q.stem].length > 24 ? q.stem : undefined), stem: q.passage || (q.stem && [...q.stem].length <= 24) ? q.stem : undefined, sub: q.stemSub, listen: q.listen, options: q.options.map((text, j) => ({ id: String(j), text, sub: q.sub?.[j] })), answer: String(q.answer), why: q.why ?? [q.full, q.meaning].filter(Boolean).join("  ") }));
 const serverItems = (s: Session): Item[] =>
   s.items.map((x) => ({
     id: x.question_id,
@@ -34,12 +34,17 @@ const serverItems = (s: Session): Item[] =>
     script: x.transcript_ja ? plain(x.transcript_ja) : undefined,
   }));
 
+/** Bacaan panjang dan soalnya dibuka bergantian, supaya keduanya terbaca di layar kecil. */
+const long = (x: Item) => !!x.passage && !!x.stem && [...x.passage].length > 60;
+
 export function Drill({ quiz, session, feedback, title, close }: { quiz?: Question[]; session?: Session; feedback: "each" | "end"; title: string; close: () => void }) {
   const { t } = useSay();
   const sound = useSound();
   const [items, setItems] = useState(() => (session ? serverItems(session) : localItems(quiz ?? [])));
   const [picks, setPicks] = useState<Record<string, Pick>>(() => Object.fromEntries((session?.items ?? []).flatMap((x) => (x.answer?.selected_option_id ? [[x.question_id, { picked: x.answer.selected_option_id, right: x.answer.is_correct }]] : []))));
   const [at, setAt] = useState(() => Math.max(0, items.findIndex((x) => !picks[x.id])));
+  /** Soal yang bacaannya sedang dibuka, untuk bacaan panjang. */
+  const [reading, setReading] = useState<string | null>(() => (long(items[at]) && !picks[items[at].id] ? items[at].id : null));
   const [ended, setEnded] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -54,6 +59,8 @@ export function Drill({ quiz, session, feedback, title, close }: { quiz?: Questi
   const q = items[at];
   const mark = picks[q.id] as Pick | undefined;
   const shown = !!mark && feedback === "each";
+  const split = long(q);
+  const read = split && reading === q.id;
   const pick = async (id: string) => {
     if (busy || (mark && feedback === "each")) return;
     if (!session) return setPicks({ ...picks, [q.id]: { picked: id, right: id === q.answer } });
@@ -72,7 +79,11 @@ export function Drill({ quiz, session, feedback, title, close }: { quiz?: Questi
   };
   const next = async () => {
     stop();
-    if (at + 1 < items.length) return setAt(at + 1);
+    if (at + 1 < items.length) {
+      const x = items[at + 1];
+      if (long(x) && x.passage !== q.passage && !picks[x.id]) setReading(x.id); // bacaan baru dibaca dulu
+      return setAt(at + 1);
+    }
     if (session) {
       setBusy("end");
       setError(null);
@@ -112,20 +123,21 @@ export function Drill({ quiz, session, feedback, title, close }: { quiz?: Questi
   }
   return (
     <>
-      <ScrollView key={q.id} contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 90 }}>
+      <ScrollView key={q.id + String(read)} contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 90 }}>
         <View style={{ gap: 6 }}><T size={14}>{t(`Soal ${at + 1} dari ${items.length}`, `Question ${at + 1} of ${items.length}`, `${items.length}問中${at + 1}問目`)}</T><Bar value={(at + (mark ? 1 : 0)) / items.length} /></View>
+        {split && <Chips testID="drill-view" list={[{ id: "read", label: t("Lihat bacaan", "Read the text", "文章") }, { id: "ask", label: t("Soal", "Question", "問題") }]} value={read ? "read" : "ask"} set={(v) => setReading(v === "read" ? q.id : null)} />}
         <Sign style={{ gap: 12 }}>
           {q.ask ? <T jp size={18}>{q.ask}</T> : null}
-          {q.passage && <T size={17} style={{ lineHeight: 30 }}>{q.passage}</T>}
+          {q.passage && (read || !split) && <T jp size={18} style={{ lineHeight: 31 }}>{q.passage}</T>}
           {q.image && <Picture id={q.image} />}
           {q.listen && (
             <Tap testID="drill-hear" accessibilityLabel={t("Dengarkan", "Listen", "聞く")} onPress={() => sound.toggle(`d${q.id}`, q.listen!)} style={{ alignSelf: "center", width: 70, height: 70, borderRadius: 35, backgroundColor: C.yellow, alignItems: "center", justifyContent: "center" }}><Icon name={sound.now === `d${q.id}` ? "stop" : "sound"} size={30} /></Tap>
           )}
-          {q.stem && <T jp size={[...q.stem].length > 14 ? 20 : 32} style={{ textAlign: [...q.stem].length > 14 ? "left" : "center" }}>{q.stem}</T>}
+          {q.stem && !read && <T jp size={[...q.stem].length > 14 ? 20 : 32} style={{ textAlign: [...q.stem].length > 14 ? "left" : "center" }}>{q.stem}</T>}
           {q.sub && <T>{q.sub}</T>}
         </Sign>
         {sound.failed && <Notice>{t("Suaranya belum bisa diputar. Periksa internetmu.", "This audio can't play yet. Check your connection.", "音声を再生できません。通信を確認してください。")}</Notice>}
-        <View style={{ gap: 9 }}>
+        {!read && <View style={{ gap: 9 }}>
           {q.options.map((o, i) => {
             const good = shown && o.id === q.answer;
             const mine = mark?.picked === o.id;
@@ -137,9 +149,9 @@ export function Drill({ quiz, session, feedback, title, close }: { quiz?: Questi
               </Tap>
             );
           })}
-        </View>
+        </View>}
         {!!error && <Notice>{reason(error, t)}</Notice>}
-        {shown && (
+        {shown && !read && (
           <Card style={{ padding: 16, gap: 6 }}>
             <T testID="drill-say" jp size={18}>{mark.right ? t("Benar.", "Correct.", "正解です。") : t("Belum tepat.", "Not quite.", "ちがいます。")}</T>
             <T>{q.why || t("Penjelasannya belum ada.", "No explanation yet.", "説明はまだありません。")}</T>
@@ -147,7 +159,7 @@ export function Drill({ quiz, session, feedback, title, close }: { quiz?: Questi
           </Card>
         )}
       </ScrollView>
-      <Foot><Button testID="drill-next" icon="next" busy={busy === "end"} disabled={!mark || (!!busy && busy !== "end")} label={at + 1 < items.length ? t("Lanjut", "Next", "次へ") : t("Lihat hasil", "See results", "結果を見る")} onPress={() => void next()} /></Foot>
+      <Foot>{read ? <Button testID="drill-ask" icon="next" label={t("Ke soalnya", "To the question", "問題へ")} onPress={() => setReading(null)} /> : <Button testID="drill-next" icon="next" busy={busy === "end"} disabled={!mark || (!!busy && busy !== "end")} label={at + 1 < items.length ? t("Lanjut", "Next", "次へ") : t("Lihat hasil", "See results", "結果を見る")} onPress={() => void next()} />}</Foot>
     </>
   );
 }

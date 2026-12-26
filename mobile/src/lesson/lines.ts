@@ -6,6 +6,7 @@ import READING from "@/content/reading.json";
 import { load, type ApiError } from "@/lib/api";
 import { atom, useAtom } from "@/lib/atom";
 import { say, pick, useSay, type Lang, type Say } from "@/lib/i18n";
+import { boardsAtom } from "@/lib/texts";
 import { useSession } from "@/lib/session";
 
 export const LINES = ["intro", "vocabulary", "kanji", "grammar", "reading", "choukai"] as const;
@@ -20,7 +21,7 @@ export const LINE: Record<LineId, { sign: string; name: string; color: string; a
   choukai: { sign: "話", name: "Daily Conversation Class", color: "#a8d5f5", about: (t) => t("Mendengar percakapan sehari-hari", "Listening to everyday conversations", "毎日の会話を聞く") },
 };
 
-export type Stop = { id: string; /** Kunci catatan di server, jadi selesai di sini juga selesai di web. */ key: string; title: string; sub: string; done: boolean; /** Bagian Roadmap Kelas tempat pelajaran ini. */ group: string };
+export type Stop = { id: string; /** Kunci catatan di server, jadi selesai di sini juga selesai di web. */ key: string; title: string; sub: string; done: boolean; /** Bagian Roadmap Kelas tempat pelajaran ini. */ group: string; /** Keterangan kecil di kanan, misalnya papan yang sudah selesai. */ mark?: string };
 export type SetRow = { id: string; level: number; number: number; word_count: number; mastered: number };
 export type ModuleRow = { number: number; levels: number[]; size: number; chars: string; mastered: number };
 export type GrammarRow = { id: string; pattern: string; meaning_id: string; meaning_en: string | null; jlpt_level: number; state: { status: string } };
@@ -52,6 +53,10 @@ export function stopsOf(line: LineId, data: Data, done: readonly string[], lang:
   const t = say(lang);
   const has = new Set(done);
   const lesson = (n: number) => t(`Pertemuan ${n}`, `Lesson ${n}`, `第${n}回`);
+  const boards = (id: string) => {
+    const n = boardsAtom.get()[id]?.length;
+    return n ? t(`${n} dari 5`, `${n} of 5`, `5つ中${n}`) : undefined;
+  };
   const module = (n: number) => {
     const m = INTRO.modules.find((x) => n >= x.days[0] && n <= x.days[1])!;
     if (m.key === "hiragana" || m.key === "katakana") return m.key === "hiragana" ? "Hiragana" : "Katakana";
@@ -81,7 +86,7 @@ export function stopsOf(line: LineId, data: Data, done: readonly string[], lang:
     );
   if (line === "grammar")
     return (data.grammar ?? []).map((g) => ({ id: g.id, key: `grammar:${g.id}`, title: g.pattern, sub: (lang === "id" && g.meaning_id) || g.meaning_en || g.meaning_id, done: has.has(`grammar:${g.id}`) || g.state.status === "familiar" || g.state.status === "mastered", group: `N${g.jlpt_level}` }));
-  if (line === "reading") return READING.map((r) => ({ id: r.id, key: `lesson:reading-${r.id}`, title: r.title.replace(/\u3000/g, ""), sub: `N${r.level}, ${pick(lang, r.name)}`, done: has.has(`lesson:reading-${r.id}`), group: `N${r.level}` }));
+  if (line === "reading") return READING.map((r) => ({ id: r.id, mark: boards(r.id), key: `lesson:reading-${r.id}`, title: r.title.replace(/\u3000/g, ""), sub: `N${r.level}, ${pick(lang, r.name)}`, done: has.has(`lesson:reading-${r.id}`), group: `N${r.level}` }));
   return CHOUKAI.map((c) => ({ id: c.id, key: `lesson:choukai-${c.id}`, title: c.ja, sub: `N${c.level}, ${pick(lang, c.place)}`, done: has.has(`lesson:choukai-${c.id}`), group: `N${c.level}` }));
 }
 export const currentOf = (stops: Stop[]) => {

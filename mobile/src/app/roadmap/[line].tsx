@@ -30,7 +30,8 @@ export default function Roadmap() {
   }, [stops]);
   const now = stops?.[at];
   const [open, setOpen] = useState<Record<string, boolean>>({});
-  const isOpen = (g: string) => open[g] ?? g === now?.group;
+  const here = stops?.find((x) => x.id === p.id);
+  const isOpen = (g: string) => open[g] ?? (g === now?.group || g === here?.group);
   const enter = (id: string) => {
     const to = { pathname: "/kelas/[line]/[id]", params: { line, id } } as const;
     if (p.id) router.dismissTo(to);
@@ -74,7 +75,7 @@ export default function Roadmap() {
               <Tap testID={here ? "stop-now" : `stop-${no}`} accessibilityLabel={`${x.title}. ${x.sub}. ${x.done ? t("Selesai", "Done", "終わりました") : t("Belum dipelajari", "Not studied yet", "まだです")}`} onPress={() => enter(x.id)} style={[s.row, here && { backgroundColor: C.yellow }]}>
                 <View style={[s.no, x.done && { backgroundColor: C.green, borderColor: C.green }]}>{x.done ? <Icon name="check" size={16} color={C.white} weight={3} /> : <T bold size={no > 98 ? 11 : 13} style={{ lineHeight: 17 }} maxFontSizeMultiplier={1}>{String(no + 1)}</T>}</View>
                 <View style={{ flex: 1 }}><T jp size={17} numberOfLines={1}>{x.title}</T><T size={14} numberOfLines={2}>{x.sub}</T></View>
-                {here && <T bold size={14}>{t("Sekarang", "Now", "今")}</T>}
+                {(x.mark || here) && <View style={{ alignItems: "flex-end" }}>{here && <T bold size={14}>{t("Sekarang", "Now", "今")}</T>}{x.mark && <T size={14}>{x.mark}</T>}</View>}
               </Tap>
             );
           }}

@@ -3,6 +3,9 @@ import { INTRO_MODULES } from "@/lib/intro-curriculum";
 import CLIPS from "@/components/intro/intro-sound.json";
 import STROKES from "@/components/intro/kana-strokes.json";
 import { LESSONS, plain } from "@/components/reading/reading-lessons";
+import { PAPERS, PARTS, sentenceJa, sentenceTr } from "@/components/reading/reading-master-data";
+import { READING_MASTER_TEXT as RT } from "@/components/reading/reading-master-text";
+import { DOKKAI_NEWS } from "@/lib/dokkai-news";
 import { TALKS, TALK_IDS, QUICK, NUMBERS } from "@/components/choukai/choukai-master-data";
 import { CHOUKAI_MASTER_TEXT as T } from "@/components/choukai/choukai-master-text";
 import { PROGRAM_TEXT } from "@/lib/programs";
@@ -14,8 +17,20 @@ export const strokes = STROKES;
 export const reading = LESSONS.map((l) => ({
   id: l.id, level: l.level, number: l.number, title: l.title, name: l.name,
   lines: l.lines.map(([ja, ...tr]) => [plain(ja), ...tr]),
-  words: l.words, gist: l.gist, quiz: l.quiz, titles: l.titles, sourced: !!l.source,
+  words: l.words, gist: l.gist, quiz: l.quiz, titles: l.titles, revision: l.source?.revision ?? null,
+  /** Baris bertanda untuk papan kata tunjuk: [kata] = pilihan, [*kata] = jawaban, {kata} = yang ditanyakan. */
+  marked: l.lines.map((x) => x[0]), point: l.point, events: l.events,
 }));
+/** Halaman Reading Master Class. Kalimat jembatan ditulis untuk setiap gabungan keterangan (bit ke-i = keterangan ke-i). */
+export const readpage = {
+  parts: PARTS.map((p, i) => ({ id: p.id, color: p.color, ask: L.map((x) => RT[x].parts[i]) })),
+  bridge: Array.from({ length: 2 ** PARTS.length }, (_, bits) => {
+    const on = PARTS.filter((_p, i) => bits & (1 << i)).map((p) => p.id);
+    return { ja: sentenceJa(on), id: sentenceTr(on, 0), en: sentenceTr(on, 1) };
+  }),
+  papers: PAPERS.map((p, i) => ({ id: p.lesson.id, answer: p.answer, ask: L.map((x) => RT[x].papers[i][0]), hint: L.map((x) => RT[x].papers[i][1]) })),
+};
+export const news = DOKKAI_NEWS.map((n) => ({ id: n.id, title: n.title, date: n.date, chars: n.chars, minutes: n.minutes, paragraphs: n.paragraphs }));
 export const choukai = TALK_IDS.map((id) => ({
   id, level: TALKS[id].level, ja: TALKS[id].ja, options: TALKS[id].options, answer: TALKS[id].answer,
   lines: TALKS[id].lines.map((ja, i) => ({ ja, cut: TALKS[id].cuts[i], tr: L.map((x) => T[x].talk[id].lines[i] ?? "") })),

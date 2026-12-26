@@ -8,9 +8,13 @@ import { ttsClip } from "@/lib/clips";
 import { useSay } from "@/lib/i18n";
 import { langName, LANGS, meanAtom, meanLang } from "@/lib/langs";
 import type { Token } from "@/lib/ruby";
-import { useSound } from "@/lib/sound";
+import { stop, useSound } from "@/lib/sound";
+import { Explained } from "@/ui/explained";
+import { VoiceSheet, voiceName } from "@/ui/voice";
+import { voiceAtom } from "@/lib/voice";
+import { router } from "expo-router";
 import { Choose } from "@/ui/choose";
-import { Card, Label } from "@/ui/kit";
+import { Card, Label, Row } from "@/ui/kit";
 import { Icon, Notice, Ruby, Sources, T, Tap } from "@/ui/parts";
 import { C } from "@/ui/theme";
 
@@ -20,21 +24,25 @@ export function Material({ lesson }: { lesson: Lesson }) {
   const sound = useSound();
   const [kana, setKana] = useState(true);
   const [mean, setMean] = useState(true);
+  const voice = useAtom(voiceAtom);
+  const [tune, setTune] = useState(false);
+  const [why, setWhy] = useState(false);
+  const text = lesson.reading;
   const own = useAtom(meanAtom);
   const to = meanLang(own);
   const [read, setRead] = useState<{ to: string; lines: (Sentence[] | null)[] } | null>(null);
   const [error, setError] = useState<unknown>(null);
   // Cara baca dan terjemahan selain bahasa aplikasi diminta ke server, disimpan untuk semua siswa
-  const text = JSON.stringify(lesson.scene.map((l) => l.ja));
+  const lines = JSON.stringify(lesson.scene.map((l) => l.ja));
   const ask = to !== lang && mean;
   useEffect(() => {
     let alive = true;
     setError(null);
-    const lines = JSON.parse(text) as string[];
-    if (!lines.length) return;
+    const rows = JSON.parse(lines) as string[];
+    if (!rows.length) return;
     void (async () => {
       const out: (Sentence[] | null)[] = [];
-      for (const l of lines) {
+      for (const l of rows) {
         try {
           out.push((await api<{ sentences: Sentence[] }>("/study/reader", { method: "POST", body: { text: l, translate: ask, lang: to } })).sentences);
         } catch (e) {
@@ -48,7 +56,7 @@ export function Material({ lesson }: { lesson: Lesson }) {
     return () => {
       alive = false;
     };
-  }, [text, ask, to]);
+  }, [lines, ask, to]);
   const all = lesson.scene.map((l) => l.clip ?? ttsClip(l.ja));
   const hear = (id: string, ja: string, press: () => void) => <Tap testID="hear" accessibilityLabel={t(`Dengarkan ${ja}`, `Listen to ${ja}`, `「${ja}」を聞く`)} onPress={press} style={{ width: 42, height: 42, alignItems: "center", justifyContent: "center" }}><Icon name={sound.now === id ? "stop" : "sound"} size={21} /></Tap>;
   const Switch = ({ on, label, press, testID }: { on: boolean; label: string; press: () => void; testID: string }) => <Tap testID={testID} accessibilityState={{ selected: on }} accessibilityLabel={label} onPress={press} style={{ flex: 1, minHeight: 42, borderRadius: 21, borderWidth: 1.5, borderColor: on ? C.yellow : C.edge, backgroundColor: on ? C.yellow : C.white, alignItems: "center", justifyContent: "center" }}><T bold size={14}>{label}</T></Tap>;
@@ -93,9 +101,20 @@ export function Material({ lesson }: { lesson: Lesson }) {
           </Card>
         </>
       )}
+      <Card>
+        {text && <Row first testID="mat-full" title={t("Baca dan dengar, layar penuh", "Read and listen, full screen", "全画面で読んで聞く")} sub={t("Tekan kata, atur huruf, dan dengar sampai habis", "Tap words, change the size, and listen through", "ことばを押す、文字の大きさ、通し再生")} onPress={() => { stop(); router.push({ pathname: "/baca/[id]", params: { id: text.id, full: "1" } }); }} />}
+        <Row first={!text} testID="mat-voice" title={t("Suara dan kecepatan", "Voice and speed", "声と速さ")} sub={voiceName(t, voice)} onPress={() => setTune(true)} />
+      </Card>
+      <VoiceSheet open={tune} close={() => setTune(false)} />
       {!!error && ask && <Notice>{reason(error, t)}</Notice>}
       {lesson.scene.length > 0 && <Card><Choose first testID="mean-lang" title={t("Bahasa terjemahan kalimat", "Sentence translation language", "文の翻訳言語")} sub={langName(to)} list={LANGS.map((l) => ({ id: l.code, label: l.label }))} value={to} set={(c) => meanAtom.set(c === lang ? null : c)} /></Card>}
       {ask && <T size={14}>{t("Terjemahan bahasa ini dibuat AI.", "This translation is made by AI.", "この翻訳はAIによるものです。")}</T>}
+      {lesson.scene.length > 0 && (
+        <>
+          <Label>{t("Penjelasan lengkap", "Full explanation", "くわしい解説")}</Label>
+          {why ? <Explained id={text?.id ?? `${lesson.href}:${lesson.scene.length}`} body={lesson.scene.map((l) => l.ja).join("\n")} /> : <Card><Row first testID="mat-why" title={t("Jelaskan bacaan ini", "Explain this text", "この文章を解説")} sub={t("Tata bahasa, kosakata, dan tips menjawab, ditulis AI", "Grammar, vocabulary, and tips, written by AI", "文法、語彙、コツ（AI作成）")} onPress={() => setWhy(true)} /></Card>}
+        </>
+      )}
       <Sources kind={lesson.sources} />
     </ScrollView>
   );

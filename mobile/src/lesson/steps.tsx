@@ -191,6 +191,7 @@ export function TryStep({ q, no, of, mark, onPick }: { q: Question; no: number; 
   const { t } = useSay();
   const sound = useSound();
   const right = mark?.picked === q.answer;
+  const wide = !!q.passage || [...(q.stem ?? "")].length > 24;
   const small = q.options.every((o) => [...o].length <= 5) && !q.sub;
   const chosen = mark ? q.options[mark.picked] : "";
   return (
@@ -202,7 +203,8 @@ export function TryStep({ q, no, of, mark, onPick }: { q: Question; no: number; 
           <Hear id={`q:${no}`} clips={q.listen} sound={sound} big />
         </View>
       )}
-      {q.stem && <T jp size={[...q.stem].length > 24 ? 19 : 34} style={{ textAlign: [...q.stem].length > 24 ? "left" : "center", lineHeight: [...q.stem].length > 24 ? 32 : 46 }}>{q.stem}</T>}
+      {q.passage && <T jp size={18} style={{ lineHeight: 31 }}>{q.passage}</T>}
+      {q.stem && <T jp size={wide ? 19 : 34} style={{ textAlign: wide ? "left" : "center", lineHeight: wide ? 32 : 46 }}>{q.stem}</T>}
       {q.stemSub && <T style={{ textAlign: "center" }}>{q.stemSub}</T>}
       <View style={s.options}>
         {q.options.map((o, i) => {

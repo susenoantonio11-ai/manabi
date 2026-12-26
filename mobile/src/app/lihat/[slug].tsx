@@ -5,7 +5,6 @@ import { nameToKana } from "../../../../frontend/src/components/intro/name-kana"
 import CHOUKAI from "@/content/choukai.json";
 import PEEK from "@/content/peek.json";
 import PROGRAMS from "@/content/programs.json";
-import READING from "@/content/reading.json";
 import { isLine, LINE, LINES, lineAtom, type LineId } from "@/lesson/lines";
 import { talkClip, ttsClip } from "@/lib/clips";
 import { go, web } from "@/lib/go";
@@ -13,38 +12,35 @@ import { pick, useSay, type Say } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
 import { useSound } from "@/lib/sound";
 import { Dots } from "@/ui/dots";
+import { Enter } from "@/ui/enter";
 import { Card, Chips, kit, Label, Row } from "@/ui/kit";
 import { examName } from "@/ui/marquee";
 import { Page } from "@/ui/page";
+import { Reading } from "@/ui/reading";
 import { Button, Icon, Sources, T, Tap } from "@/ui/parts";
 import { C, F } from "@/ui/theme";
+
+/** Reading punya halamannya sendiri. */
+type Shown = Exclude<LineId, "reading">;
 
 /** Penjelasan satu kelas, satu persiapan ujian, atau Flash Card. Bisa dibuka tanpa akun. */
 export default function Detail() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   if (slug === "jlpt" || slug === "jft") return <Exam kind={slug} />;
   if (slug === "kartu") return <CardsInfo />;
-  return <ClassInfo line={isLine(slug) ? slug : "intro"} />;
+  if (slug === "reading") return <Reading />;
+  return <ClassInfo line={isLine(slug) && slug !== "reading" ? slug : "intro"} />;
 }
 
-/** Tanpa akun menuju pendaftaran, siswa menuju tempatnya. */
-function Enter({ label, to }: { label: string; to: () => void }) {
-  const { t } = useSay();
-  const { state } = useSession();
-  if (state === "in") return <Button testID="detail-enter" icon="next" label={label} onPress={to} />;
-  if (state === "out") return <Button testID="detail-enter" icon="next" label={t("Daftar untuk mulai", "Sign up to start", "登録して始める")} onPress={() => router.push("/daftar")} />;
-  return <Button testID="detail-enter" icon="next" label={t("Lanjutkan pendaftaran", "Continue signing up", "登録を続ける")} onPress={() => router.replace("/")} />;
-}
-const learn = (t: Say): Record<LineId, string[]> => ({
+const learn = (t: Say): Record<Shown, string[]> => ({
   intro: [t("Hiragana dan katakana, goresan demi goresan", "Hiragana and katakana, stroke by stroke", "ひらがなとカタカナを一画ずつ"), t("65 hari pelajaran setelah hurufnya", "65 days of lessons after the letters", "文字のあとに65日の授業"), t("Kata, percakapan, dan mendengar", "Words, conversations, and listening", "ことば、会話、聞く練習"), t("Menulis dengan jari di layar", "Writing with your finger", "指で書く練習")],
   vocabulary: [t("Sepuluh kata setiap pertemuan", "Ten words in every lesson", "毎回10語ずつ"), t("Cara baca, arti, dan contoh kalimat", "Reading, meaning, and example sentences", "読み方、意味、例文"), t("Kuis arti dan kuis mendengar", "Meaning and listening quizzes", "意味と聞き取りのクイズ"), t("Flash Card untuk mengulang", "Flash Card for review", "フラッシュカードで復習")],
   kanji: [t("Sepuluh kanji setiap pertemuan", "Ten kanji in every lesson", "毎回10字ずつ"), t("Arti, cara baca, dan urutan goresan", "Meaning, readings, and stroke order", "意味、読み方、書き順"), t("Menulis dengan jari di layar", "Writing with your finger", "指で書く練習"), t("Latihan dan Flash Card untuk mengulang", "Practice and Flash Card for review", "練習とフラッシュカード")],
   grammar: [t("Satu pola kalimat setiap pertemuan", "One sentence pattern in every lesson", "毎回ひとつの文型"), t("Susunan, kegunaan, dan contoh kalimat", "Form, use, and examples", "作り方、使い方、例文"), t("Kalimatnya bisa didengarkan", "Listen to every sentence", "文を音声で確認"), t("Soal dari pola yang baru dipelajari", "Questions on the pattern you just learned", "学んだ文型の問題")],
-  reading: [t("Bacaan pendek, dari pengumuman sampai berita", "Short texts, from notices to the news", "お知らせからニュースまで"), t("Kata pentingnya dikenali dulu", "Key words first", "大切なことばから"), t("Setiap baris bisa didengar dan diterjemahkan", "Hear and translate every line", "一行ずつ音声と訳"), t("Soal isi bacaan dengan alasannya", "Questions with reasons", "理由つきの問題")],
   choukai: [t("Percakapan di tempat sehari-hari", "Conversations in everyday places", "毎日の場面の会話"), t("Dengar dulu, baru lihat tulisannya", "Listen first, then read", "まず聞いて、それから読む"), t("Terjemahan di bawah setiap kalimat", "A translation under every line", "文の下に訳"), t("Soal mendengar dengan alasannya", "Listening questions with reasons", "理由つきの聞き取り問題")],
 });
 
-function ClassInfo({ line }: { line: LineId }) {
+function ClassInfo({ line }: { line: Shown }) {
   const { t } = useSay();
   const L = LINE[line];
   const at = LINES.indexOf(line);
@@ -73,7 +69,7 @@ const Fact = ({ a, b }: { a: string; b: string }) => <View style={{ flexDirectio
 const White = ({ children, onPress, label }: { children: React.ReactNode; onPress?: () => void; label?: string }) => <Tap disabled={!onPress} accessibilityLabel={label} onPress={onPress} style={{ backgroundColor: C.white, borderRadius: 12, minHeight: 50, paddingHorizontal: 14, paddingVertical: 9, flexDirection: "row", alignItems: "center", gap: 10 }}>{children}</Tap>;
 
 /** Satu hal yang langsung bisa dicoba, sama dengan halaman kelas ini di web. */
-function Try({ line }: { line: LineId }) {
+function Try({ line }: { line: Shown }) {
   const { lang, t } = useSay();
   const sound = useSound();
   const { user } = useSession();
@@ -131,16 +127,6 @@ function Try({ line }: { line: LineId }) {
             <View style={{ flex: 1 }}><T jp size={18}>{v.object}<T jp size={18} style={{ backgroundColor: C.yellow }}>{v.te}</T>{e}</T><T size={14}>{m}</T></View>{hear(e)}
           </White>
         ))}
-      </>
-    );
-  }
-  if (line === "reading") {
-    const r = READING[0];
-    return (
-      <>
-        <T jp size={18}>{pick(lang, r.name)}</T>
-        {r.lines.map(([ja, id, en], i) => <White key={ja} label={ja} onPress={() => sound.toggle(`r${i}`, [ttsClip(ja)])}><View style={{ flex: 1 }}><T jp size={17}>{ja}</T>{lang !== "ja" && <T size={14}>{lang === "id" ? id : en}</T>}</View>{hear(`r${i}`)}</White>)}
-        <T size={14}>{t("Suara bacaan ini perlu akun dan internet.", "Audio for this text needs an account and internet.", "この音声には登録と通信が必要です。")}</T>
       </>
     );
   }

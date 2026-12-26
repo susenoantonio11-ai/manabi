@@ -4,7 +4,7 @@ import { ActivityIndicator, Image, Linking, Pressable, StyleSheet, Text as Raw, 
 import Svg, { Path } from "react-native-svg";
 import { SITE } from "@/lib/api";
 import { useSay } from "@/lib/i18n";
-import type { Token } from "@/lib/ruby";
+import { glyphs, type Token } from "@/lib/ruby";
 import { C, F } from "./theme";
 
 /** Warna tulisan di dalam satu bidang. Papan hijau memakai putih kapur, selain itu hitam. */
@@ -45,6 +45,12 @@ export const ICON = {
   pause: "M9 6v12M15 6v12",
   star: "M12 4l2.500 5.200 5.700.8-4.100 4 1 5.700-5.100-2.700-5.100 2.700 1-5.700-4.100-4 5.700-.8Z",
   big: "M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7",
+  ear: "M4.500 14.500V12a7.500 7.500 0 0 1 15 0v2.500M4.500 14h3v5.500H6A1.500 1.500 0 0 1 4.500 18ZM19.500 14h-3v5.500H18a1.500 1.500 0 0 0 1.500-1.500Z",
+  lang: "M3 5.500h10M8 3.500v2M11 5.500q-1.500 5.500-7.500 8.500M5.500 8.500q2 4 6 5.500M11.500 20.500l4.500-10.500 4.500 10.500M13 17h6",
+  full: "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5",
+  before: "M11.500 6l-6 6 6 6M18.500 6l-6 6 6 6",
+  after: "M5.500 6l6 6-6 6M12.500 6l6 6-6 6",
+  tune: "M4 8h9M18 8h2M15.500 5.500v5M4 16h2M11 16h9M8.500 13.500v5",
 } as const;
 export type IconName = keyof typeof ICON;
 export const Icon = ({ name, size = 22, color = C.ink, weight = 2.2, fill = "none" }: { name: IconName; size?: number; color?: string; weight?: number; fill?: string }) => (
@@ -93,19 +99,27 @@ export const Notice = ({ children, tone = "warn" }: { children: ReactNode; tone?
 
 /** Huruf Jepang dengan cara baca di atasnya. */
 export function Ruby({ ruby, size = 28, color, align = "flex-start" }: { ruby: Token[]; size?: number; color?: string; align?: "flex-start" | "center" }) {
-  // Tanpa kanji dipotong per huruf, supaya kalimat panjang bisa turun baris
-  const parts = ruby.flatMap((k): Token[] => (k.r ? [k] : [...k.s].map((x) => ({ s: x }))));
   return (
     <View accessible accessibilityLabel={ruby.map((k) => k.s).join("")} style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "flex-end", justifyContent: align }}>
-      {parts.map((k, i) => (
-        <View key={i} style={{ alignItems: "center" }}>
-          {k.r ? <T size={Math.max(11, size * 0.42)} color={color} style={{ fontFamily: F.y, lineHeight: Math.max(15, size * 0.55) }}>{k.r}</T> : null}
-          <T jp size={size} color={color}>{k.s}</T>
-        </View>
-      ))}
+      {glyphs(ruby).map((k, i) =>
+        k.r ? (
+          <View key={i} style={{ flexDirection: "row", alignItems: "flex-end" }}>
+            <View style={{ alignItems: "center" }}>
+              <T size={Math.max(11, size * 0.42)} color={color} style={{ fontFamily: F.y, lineHeight: Math.max(15, size * 0.55) }}>{k.r}</T>
+              <T jp size={size} color={color}>{k.s}</T>
+            </View>
+            {k.tail ? <T jp size={size} color={color}>{k.tail}</T> : null}
+          </View>
+        ) : (
+          <T key={i} jp size={size} color={color}>{k.s + k.tail}</T>
+        ),
+      )}
     </View>
   );
 }
+
+/** Tautan bergaris bawah ke halaman web MANABI. */
+export const WebLink = ({ label, href, color }: { label: string; href: string; color?: string }) => <Link label={label} href={href} color={color} />;
 
 /** Aturan MANABI: pemilik dan lisensi isi pihak lain hanya ditulis di satu halaman, layar lain menautkannya. */
 export function Sources({ kind, color }: { kind: "all" | "voice"; color?: string }) {

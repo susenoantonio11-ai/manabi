@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { build } from "@/lesson/build";
 import { isLine, LINE, lineAtom, markDone, minutesAtom, useLine, type LineId } from "@/lesson/lines";
 import { STEP, stepsOf, type Built, type Lesson, type StepId } from "@/lesson/model";
+import { Boards } from "@/lesson/boards";
 import { SKIN, Stage } from "@/lesson/stage";
 import { CloseStep, FormStep, Goal, SceneStep, TryStep, type Mark } from "@/lesson/steps";
 import { reason } from "@/lib/api";
@@ -15,6 +16,7 @@ import { useSay } from "@/lib/i18n";
 import { queue } from "@/lib/outbox";
 import { schedule } from "@/lib/remind";
 import { stop } from "@/lib/sound";
+import { BOARDS, type Board } from "@/lib/texts";
 import { Explain } from "@/room/explain";
 import { RoomHead, TABS, type Tab, type Tool } from "@/room/head";
 import { Material } from "@/room/material";
@@ -29,7 +31,7 @@ import { Button, T, Tap } from "@/ui/parts";
 import { C } from "@/ui/theme";
 
 export default function LessonScreen() {
-  const p = useLocalSearchParams<{ line: string; id: string; tab?: string }>();
+  const p = useLocalSearchParams<{ line: string; id: string; tab?: string; drill?: string }>();
   const { lang, t } = useSay();
   const line: LineId = isLine(p.line) ? p.line : "intro";
   const minutes = useAtom(minutesAtom);
@@ -47,7 +49,7 @@ export default function LessonScreen() {
       alive = false;
     };
   }, [line, p.id, lang, minutes, round]);
-  if (got && "lesson" in got && got.lesson) return <Room key={`${p.id}-${round}`} lesson={got.lesson} line={line} id={p.id} start={TABS.find((x) => x === p.tab) ?? "board"} />;
+  if (got && "lesson" in got && got.lesson) return <Room key={`${p.id}-${round}`} lesson={got.lesson} line={line} id={p.id} start={TABS.find((x) => x === p.tab) ?? "board"} drill={p.drill} />;
   return (
     <View style={{ flex: 1, backgroundColor: C.white, paddingTop: inset.top }}>
       <StatusBar style="dark" />
@@ -65,7 +67,7 @@ export default function LessonScreen() {
   );
 }
 
-function Room({ lesson, line, id, start }: { lesson: Lesson; line: LineId; id: string; start: Tab }) {
+function Room({ lesson, line, id, start, drill }: { lesson: Lesson; line: LineId; id: string; start: Tab; drill?: string }) {
   const { t } = useSay();
   const inset = useSafeAreaInsets();
   const [tab, setTab] = useState<Tab>(start);
@@ -80,6 +82,7 @@ function Room({ lesson, line, id, start }: { lesson: Lesson; line: LineId; id: s
   const [at, setAt] = useState(0);
   const [marks, setMarks] = useState<Mark[]>([]);
   const [q, setQ] = useState(0);
+  const [board, setBoard] = useState<Board>("read");
   const step: StepId = steps[at];
   const saved = useRef(false);
   const move = (i: number) => {
@@ -95,12 +98,13 @@ function Room({ lesson, line, id, start }: { lesson: Lesson; line: LineId; id: s
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
       if (tab !== "board") show("board");
+      else if (step === "form" && lesson.reading && board !== BOARDS[0]) turn(BOARDS[BOARDS.indexOf(board) - 1]);
       else if (at) move(at - 1);
       else return false;
       return true;
     });
     return () => sub.remove();
-  }, [at, tab]);
+  }, [at, tab, board]);
   const right = marks.filter((m, i) => m?.picked === lesson.quiz[i].answer).length;
   const answered = marks.filter(Boolean).length;
 
@@ -117,7 +121,13 @@ function Room({ lesson, line, id, start }: { lesson: Lesson; line: LineId; id: s
   }, [step, lesson, line, id, marks, steps]);
 
   const last = q + 1 >= lesson.quiz.length;
-  const forward = () => (step === "try" && !last ? (stop(), setQ(q + 1)) : move(at + 1));
+  // Lima papan bacaan dilewati satu per satu, baru ke Situasi
+  const nextBoard = step === "form" && lesson.reading ? BOARDS[BOARDS.indexOf(board) + 1] : undefined;
+  const turn = (b: Board) => {
+    stop();
+    setBoard(b);
+  };
+  const forward = () => (nextBoard ? turn(nextBoard) : step === "try" && !last ? (stop(), setQ(q + 1)) : move(at + 1));
   const names = STEP;
   return (
     <KeyboardAvoidingView behavior="padding" enabled={tab === "note" || tool === "dict"} style={{ flex: 1, backgroundColor: C.bg, paddingTop: inset.top }}>
@@ -136,11 +146,11 @@ function Room({ lesson, line, id, start }: { lesson: Lesson; line: LineId; id: s
                 ))}
               </View>
             }
-            board={step === "goal" ? <Goal lesson={lesson} /> : step === "form" ? <FormStep lesson={lesson} /> : step === "scene" ? <SceneStep lesson={lesson} /> : step === "try" ? <TryStep key={q} q={lesson.quiz[q]} no={q + 1} of={lesson.quiz.length} mark={marks[q]} onPick={(i) => setMarks((m) => { const n = [...m]; n[q] = { picked: i }; return n; })} /> : <CloseStep lesson={lesson} right={right} of={answered} />}
+            board={step === "goal" ? <Goal lesson={lesson} /> : step === "form" && lesson.reading ? <Boards text={lesson.reading} at={board} set={turn} /> : step === "form" ? <FormStep lesson={lesson} /> : step === "scene" ? <SceneStep lesson={lesson} /> : step === "try" ? <TryStep key={q} q={lesson.quiz[q]} no={q + 1} of={lesson.quiz.length} mark={marks[q]} onPick={(i) => setMarks((m) => { const n = [...m]; n[q] = { picked: i }; return n; })} /> : <CloseStep lesson={lesson} right={right} of={answered} />}
           />
           <Foot>
             {step !== "close" ? (
-              <Button testID="next" icon="next" label={step === "try" && !marks[q] ? t("Lewati", "Skip", "とばす") : t("Lanjut", "Next", "次へ")} onPress={forward} />
+              <Button testID="next" icon="next" label={step === "try" && !marks[q] ? t("Lewati", "Skip", "とばす") : step === "form" && lesson.reading && !nextBoard ? t("Lanjut ke Situasi", "On to the scene", "場面へ") : t("Lanjut", "Next", "次へ")} onPress={forward} />
             ) : (
               <View style={{ flexDirection: "row", gap: 10 }}>
                 {lesson.cards.length > 0 && <Button testID="to-cards" tone="line" style={{ flex: 1, paddingHorizontal: 8 }} label="Flash Card" onPress={() => { stop(); router.push({ pathname: "/kartu", params: { dari: "pelajaran", ids: lesson.cards.map((c) => c.id).join("|") } }); }} />}
@@ -152,7 +162,7 @@ function Room({ lesson, line, id, start }: { lesson: Lesson; line: LineId; id: s
       ) : tab === "explain" ? (
         <Explain keys={explainKeys(line, id, lesson)} />
       ) : tab === "practice" ? (
-        <Practice line={line} id={id} lesson={lesson} level={level} />
+        <Practice line={line} id={id} lesson={lesson} level={level} start={drill} />
       ) : tab === "material" ? (
         <Material lesson={lesson} />
       ) : (
