@@ -40,6 +40,7 @@ export const STUDENT_GATED_PREFIXES = [
   "/mock-exam",
   "/analytics",
   "/planner",
+  "/my-learning",
   "/media",
   "/resources/media-library",
   "/tutor",

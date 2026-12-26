@@ -37,6 +37,7 @@ sources: sumber dan lisensi isi serta suara"""
 FACTS = """TENTANG
 - MANABI adalah situs belajar bahasa Jepang, dari pemula sampai N1. Bahasa tampilan: Indonesia, English, 日本語 (diganti lewat header).
 - Beranda memuat lima pelajaran pendek yang bisa dicoba tanpa mendaftar.
+- My Learning (menu di kanan atas, perlu masuk): satu rapor untuk semua program yang diikuti, absensi (hari, jam mulai, jam selesai), kelemahan, dan langkah hari ini. Rapor bisa diunduh PDF atau dibagikan lewat tautan yang bisa dimatikan. Setiap program punya sertifikat kelulusan MANABI yang terbit setelah lima syarat di halaman itu terpenuhi: semua materi dipelajari, hadir minimal 80%, nilai setiap pelajaran minimal 70, tugas selesai minimal 90%, ujian akhir minimal 70%. Sertifikat ini dari MANABI, bukan sertifikat resmi JLPT atau JFT.
 - MANABI tidak berafiliasi dengan penyelenggara JLPT dan JFT. Simulasinya latihan, bukan ujian resmi, dan tidak memberi sertifikat resmi.
 
 PROGRAM YANG BISA DIPILIH SAAT MENDAFTAR

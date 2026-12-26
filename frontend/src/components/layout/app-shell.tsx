@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { useClassView } from "@/components/class/class-dashboard";
 import { SceneBanner } from "./scene-banner";
+import { StudyPresence } from "@/components/my-learning/presence";
 import { UpdateNotice } from "./update-notice";
 import { SenseiFloat } from "@/components/tutor/sensei-float";
 import { HomeFooter } from "@/components/landing/home-footer";
@@ -75,7 +76,7 @@ function PageFooter() {
   const { view } = useClassView();
   // Halaman depan Smart Classroom ikut memakainya, ruang belajarnya tidak (docs/121)
   if (CLASS_PATHS.test(pathname)) return view === "dashboard" ? <HomeFooter /> : null;
-  return ["/course/jlpt", "/course/jft", "/kanji", "/grammar", "/vocabulary", "/practice/reading", "/practice/choukai", "/course/introduce-to-japanese", "/exam", "/exam/study", "/exam/prep"].includes(pathname) ? <HomeFooter /> : null;
+  return ["/course/jlpt", "/course/jft", "/kanji", "/grammar", "/vocabulary", "/practice/reading", "/practice/choukai", "/course/introduce-to-japanese", "/exam", "/exam/study", "/exam/prep", "/my-learning"].includes(pathname) || /^\/(rapor|sertifikat)\//.test(pathname) ? <HomeFooter /> : null;
 }
 
 function Loading() {
@@ -166,6 +167,12 @@ function MainContent({ children }: { children: ReactNode }) {
     if (student.loading) return <Loading />;
     if (!student.access) return <StudentGateNotice />;
   }
-  if (status === "authenticated" || openPath) return <div className="mnb-page-enter w-full">{children}</div>;
+  if (status === "authenticated" || openPath)
+    return (
+      <div className="mnb-page-enter w-full">
+        {status === "authenticated" && <StudyPresence />}
+        {children}
+      </div>
+    );
   return <Loading />;
 }
