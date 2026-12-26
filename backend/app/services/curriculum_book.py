@@ -3,22 +3,30 @@ object storage, lalu dibuka siswa satu bagian demi satu bagian. Paket baru langs
 import json
 import re
 import tempfile
+import threading
 import uuid
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from fastapi import HTTPException
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from app.models import CurriculumBook, SiteSetting, User
-from app.schemas.curriculum import CurriculumBookOut
+from app.models import CurriculumBook, CurriculumFile, SiteSetting, StudentAccount, User
+from app.models.enums import UserRole
+from app.schemas.curriculum import CurriculumBookOut, CurriculumFileOut
 from app.services import audit
-from app.services.storage import StorageError, get_storage
+from app.services.storage import StorageError, get_storage, new_key
 
 SLUG = "introduce-to-japanese"  # satu-satunya buku sekarang
 ACCESS_KEY = "curriculum_access"
+DOWNLOAD_KEY = "curriculum_download"
+# Nama berkas yang diterima pengunduh, jenisnya, dan tanda pengenal di awal isinya
+DOWNLOADS = {
+    "pdf": ("Introduce to Japanese - MANABI.pdf", "application/pdf", b"%pdf-", "Berkas ini bukan PDF"),
+    "voiced": ("Introduce to Japanese - MANABI (bersuara).html", "text/html", b"<!doctype html", "Berkas ini bukan versi bersuara (.html)"),
+}
 FORMAT = "manabi-book/1"
 MAX_MB = 200
 MAX_OPEN_MB = 400  # ukuran setelah dibuka, supaya ZIP yang sengaja dibuat meledak ditolak
@@ -51,13 +59,19 @@ def access(db: Session) -> str:
     return row.value if row and row.value in ("students", "public") else "students"
 
 
-def set_access(db: Session, user: User, value: str) -> None:
-    row = db.get(SiteSetting, ACCESS_KEY)
+def download_access(db: Session) -> str:
+    """Siswa hanya bisa mengunduh PDF, dengan nama dan ID Siswa di setiap halamannya. Akun official selalu bisa mengunduh semuanya."""
+    row = db.get(SiteSetting, DOWNLOAD_KEY)
+    return "official" if row and row.value == "official" else "students"
+
+
+def set_access(db: Session, user: User, value: str, key: str = ACCESS_KEY) -> None:
+    row = db.get(SiteSetting, key)
     if row is None:
-        row = SiteSetting(key=ACCESS_KEY, value=value)
+        row = SiteSetting(key=key, value=value)
         db.add(row)
     row.value, row.updated_by = value, user.id
-    audit.record(db, "curriculum.access_set", user.id, "site_setting", ACCESS_KEY, meta={"access": value})
+    audit.record(db, "curriculum.access_set", user.id, "site_setting", key, meta={"access": value})
 
 
 # ---------- membaca ----------
@@ -182,3 +196,125 @@ def use(db: Session, user: User, book_id: uuid.UUID) -> CurriculumBook:
     audit.record(db, "curriculum.use", user.id, "curriculum_book", str(b.id), meta={"edition": b.edition})
     db.flush()
     return b
+
+
+# ---------- berkas utuh untuk diunduh ----------
+STUDENT_KINDS = ("pdf",)  # versi bersuara tidak bisa ditandai per siswa, jadi hanya untuk akun official
+_stamping = threading.Lock()  # PyMuPDF tidak aman dipakai beberapa thread sekaligus, dan satu buku memakai sekitar 300 MB memori
+
+
+def can_download(user: User, kind: str) -> bool:
+    return user.role == UserRole.ADMIN or kind in STUDENT_KINDS
+
+
+def downloads(db: Session, user: User) -> list[CurriculumFileOut]:
+    found = {f.kind: f for f in db.scalars(select(CurriculumFile))}
+    return [CurriculumFileOut(kind=k, filename=f.filename, size_bytes=f.size_bytes, updated_at=f.updated_at) for k in DOWNLOADS if (f := found.get(k)) and can_download(user, k)]
+
+
+def download(db: Session, kind: str) -> CurriculumFile:
+    f = db.get(CurriculumFile, kind)
+    if f is None:
+        raise _err(404, "not_found", "Berkas ini belum diunggah")
+    return f
+
+
+def stamp(pdf: bytes, text: str) -> bytes:
+    """Satu baris kecil di tepi bawah setiap halaman."""
+    import pymupdf
+
+    with _stamping, pymupdf.open(stream=pdf, filetype="pdf") as doc:
+        font, size = pymupdf.Font("cjk"), 7  # memuat huruf Latin dan Jepang
+        width = font.text_length(text, size)
+        for page in doc:
+            page.wrap_contents()  # sebagian PDF meninggalkan skala sendiri, tulisannya bisa mengecil dan pindah tempat
+            line = pymupdf.TextWriter(page.rect)
+            line.append(((page.rect.width - width) / 2, page.rect.height - size), text, font=font, fontsize=size)
+            line.write_text(page)
+        return doc.tobytes(deflate=True)
+
+
+def _own_copy(db: Session, f: CurriculumFile, user: User) -> str:
+    """PDF milik satu siswa, dibuat sekali untuk setiap berkas dan disimpan sampai bukunya diganti."""
+    student = db.scalar(select(StudentAccount).where(StudentAccount.user_id == user.id))
+    who = f"{student.full_name}, {student.student_id}" if student else user.display_name
+    folder = f"curriculum-copy/{user.id}/"
+    key = f"{folder}{uuid.uuid5(uuid.NAMESPACE_URL, f'{f.key} {who}')}.pdf"
+    storage = get_storage(f.storage_backend)
+    try:
+        storage.head(key)
+        return key
+    except StorageError:
+        pass
+    try:
+        data = stamp(storage.get(f.key), f"{who}. Salinan pribadi, dilarang disebarkan. © MANABI")
+        for old in storage.keys(folder) if f.storage_backend == "s3" else ():
+            storage.delete(old)
+        storage.put_at(key, data, "application/pdf")
+    except StorageError as e:
+        raise _err(503, "storage_unavailable", "Penyimpanan file tidak tersedia. Coba lagi.") from e
+    return key
+
+
+def download_key(db: Session, f: CurriculumFile, user: User) -> str:
+    return f.key if user.role == UserRole.ADMIN else _own_copy(db, f, user)
+
+
+def download_url(db: Session, f: CurriculumFile, user: User) -> str:
+    if f.storage_backend != "s3":  # hanya development
+        return f"/api/v1/site/curriculum/downloads/{f.kind}/file"
+    key = download_key(db, f, user)
+    name, mime, *_ = DOWNLOADS[f.kind]
+    try:
+        return get_storage("s3").presign_get(key, name, mime, attachment=True)
+    except StorageError as e:
+        raise _err(503, "storage_unavailable", "Penyimpanan file tidak tersedia. Coba lagi.") from e
+
+
+def _save_download(db: Session, user: User, kind: str, filename: str, size: int, head: bytes, key: str, backend: str) -> tuple[str, str] | None:
+    """Mengembalikan berkas lama yang harus dihapus setelah commit."""
+    *_, magic, wrong = DOWNLOADS[kind]
+    if not head.lstrip(b"\xef\xbb\xbf \r\n").lower().startswith(magic):
+        raise _bad(wrong)
+    if size > MAX_MB * 1024 * 1024:
+        raise _err(413, "file_too_large", f"Ukuran file maksimal {MAX_MB} MB")
+    f = db.get(CurriculumFile, kind)
+    old = (f.storage_backend, f.key) if f and f.key != key else None
+    if f is None:
+        f = CurriculumFile(kind=kind)
+        db.add(f)
+    f.filename, f.size_bytes, f.storage_backend, f.key, f.created_by, f.updated_at = filename, size, backend, key, user.id, func.now()
+    audit.record(db, "curriculum.download_upload", user.id, "curriculum_file", kind, meta={"filename": filename, "size_bytes": size})
+    db.flush()
+    return old
+
+
+def register_download(db: Session, user: User, kind: str, key: str, filename: str) -> tuple[str, str] | None:
+    if not key.startswith(upload_prefix(user.id)) or ".." in key:
+        raise _err(403, "forbidden", "File bukan milik akun ini")
+    storage = get_storage("s3")
+    try:
+        size, _ = storage.head(key)
+        head = storage.read_head(key)
+    except StorageError as e:
+        raise _err(404, "blob_not_found", "File upload tidak ditemukan. Ulangi upload.") from e
+    try:
+        return _save_download(db, user, kind, filename, size, head, key, "s3")
+    except HTTPException:
+        drop(("s3", key))
+        raise
+
+
+def register_download_local(db: Session, user: User, kind: str, data: bytes, filename: str) -> tuple[str, str] | None:
+    """Hanya development (storage lokal)."""
+    key = new_key(upload_prefix(user.id), filename)
+    get_storage("local").put_at(key, data)
+    return _save_download(db, user, kind, filename, len(data), data[:64], key, "local")
+
+
+def drop(old: tuple[str, str] | None) -> None:
+    if old:
+        try:
+            get_storage(old[0]).delete(old[1])
+        except StorageError:
+            pass  # berkas yatim tidak mengganggu siapa pun

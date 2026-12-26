@@ -3,6 +3,8 @@ import io
 import json
 import zipfile
 
+import httpx
+import pymupdf
 import pytest
 
 from app.core.config import get_settings
@@ -36,7 +38,7 @@ def _add(client, data=None):
 
 
 def test_publish_read_and_switch_edition(client, s3):  # noqa: F811
-    assert client.get(SITE).json() == {"version": None, "access": "students", "blocked": "login_required", "anchors": {}}
+    assert client.get(SITE).json() == {"version": None, "access": "students", "blocked": "login_required", "anchors": {}, "download_access": "students", "downloads": None}
     register_admin(client)
     r = _add(client)
     assert r.status_code == 201, r.text
@@ -44,7 +46,7 @@ def test_publish_read_and_switch_edition(client, s3):  # noqa: F811
     assert (first["sections"], first["audio"], first["active"]) == (2, 1, True)
     assert len(_keys(s3)) == 4  # css, dua bagian, satu suara. Paket ZIP-nya sudah dihapus
     info = client.get(SITE).json()
-    assert info == {"version": first["id"], "access": "students", "blocked": None, "anchors": {"latihan-1": "hari-1"}}
+    assert info == {"version": first["id"], "access": "students", "blocked": None, "anchors": {"latihan-1": "hari-1"}, "download_access": "students", "downloads": []}
     base = f"{SITE}/{first['id']}"
     part = client.get(f"{base}/sections/hari-1")
     assert part.json()["day"] == 1 and "あ" in part.json()["html"] and part.headers["cache-control"].startswith("private")
@@ -98,3 +100,61 @@ def test_only_students_unless_opened(client, s3, monkeypatch):  # noqa: F811
 def test_other_account_file_refused(client, s3):  # noqa: F811
     register_admin(client)
     assert client.post(ADMIN, json={"key": "media/lain/buku.zip", "filename": "buku.zip"}).status_code == 403
+
+
+def _pdf(text):
+    with pymupdf.open() as d:
+        for _ in range(2):
+            d.new_page().insert_text((72, 72), text)
+        return d.tobytes()
+
+
+PDF, NEWER, VOICED = _pdf("lama"), _pdf("edisi baru"), b"<!DOCTYPE html><html><script>1</script></html>"
+
+
+def _file(client, kind, data, name):
+    form = client.post("/api/v1/uploads/presign", json={"scope": "book", "filename": name, "size_bytes": len(data)}).json()
+    assert _browser_upload(form, name, data).status_code < 300
+    return client.put(f"{ADMIN}/downloads/{kind}", json={"key": form["key"], "filename": name})
+
+
+def test_download_files(client, s3, monkeypatch):  # noqa: F811
+    register_admin(client)
+    get = lambda kind: client.get(f"{SITE}/downloads/{kind}")  # noqa: E731
+    assert get("pdf").status_code == 404
+    assert _file(client, "pdf", VOICED, "salah.pdf").status_code == _file(client, "voiced", PDF, "salah.html").status_code == 422
+    assert _keys(s3) == []  # berkas yang ditolak tidak ditinggalkan
+    assert _file(client, "pdf", PDF, "buku.pdf").status_code == 200
+    r = _file(client, "voiced", VOICED, "buku.html")
+    assert [(f["kind"], f["filename"]) for f in r.json()] == [("pdf", "buku.pdf"), ("voiced", "buku.html")]
+    assert _file(client, "pdf", NEWER, "baru.pdf").json()[0]["size_bytes"] == len(NEWER)
+    assert len(_keys(s3)) == 2  # yang lama diganti
+    for kind, data, mime in (("pdf", NEWER, "application/pdf"), ("voiced", VOICED, "text/html")):
+        got = httpx.get(get(kind).json()["url"])
+        assert got.content == data and got.headers["content-type"].startswith(mime)
+        assert got.headers["content-disposition"].startswith("attachment; filename*=UTF-8''Introduce%20to%20Japanese")
+
+    # Siswa dengan program aktif mengunduh PDF bertanda namanya. Versi bersuara dan tamu ditolak, juga saat isi buku dibuka untuk umum.
+    monkeypatch.setattr(get_settings(), "student_portal_gate", True)
+    assert client.put(f"{ADMIN}/access", json={"access": "public"}).status_code == 204
+    client.cookies.clear()
+    assert get("pdf").status_code == 401 and client.get(SITE).json()["downloads"] is None
+    register(client, email="siswa@example.com")
+    assert get("pdf").status_code == 403
+    r = client.post("/api/v1/programs/enroll", json={"program": "jlpt", "full_name": "鈴木 Siswa", "target_level": "N5", "password": "Password123"})
+    assert r.status_code < 300
+    assert [f["kind"] for f in client.get(SITE).json()["downloads"]] == ["pdf"] and get("voiced").status_code == 403
+    for _ in range(2):  # unduhan kedua memakai salinan yang sama
+        with pymupdf.open(stream=httpx.get(get("pdf").json()["url"]).content) as d:
+            assert len(d) == 2 and all("edisi baru" in p.get_text() and "鈴木 Siswa, " in p.get_text() for p in d)
+        assert len(_keys(s3)) == 3
+    for call in (client.put(f"{ADMIN}/download-access", json={"access": "students"}), client.put(f"{ADMIN}/downloads/pdf", json={"key": "x", "filename": "x"})):
+        assert call.status_code == 403
+
+    student = dict(client.cookies)
+    client.cookies.clear()
+    register_admin(client, email="official2@example.com")
+    assert client.put(f"{ADMIN}/download-access", json={"access": "official"}).status_code == 204 and get("pdf").status_code == 200
+    client.cookies.clear()
+    client.cookies.update(student)
+    assert get("pdf").status_code == 403 and client.get(SITE).json()["downloads"] is None

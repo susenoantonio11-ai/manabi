@@ -15,6 +15,7 @@ import { useI18n } from "@/lib/i18n/auth-i18n";
 import { useCurriculumInfo, type CurriculumInfo } from "./curriculum-api";
 import { CurriculumBook } from "./curriculum-book";
 import { CURRICULUM_PATH, DAYS, FACTS, LETTERS, sectionOf, STAGES, WEEKS, type Section, type StageId, type Week } from "./curriculum-data";
+import { CurriculumDownload } from "./curriculum-download";
 import { CurriculumOfficial } from "./curriculum-official";
 import { CURRICULUM_TEXT, type CurriculumText } from "./curriculum-text";
 import "@/components/course/course-hub.css";
@@ -65,7 +66,7 @@ export function CurriculumPage() {
         <CurriculumBook T={T} section={section} target={decodeURIComponent(hash.slice(1))} info={info} onReload={reload} onRead={(id) => localStorage.setItem(LAST, id)} />
       ) : (
         <>
-          <Explained T={T} info={info} />
+          <Explained T={T} info={info} official={user?.role === "admin"} onChange={reload} />
           {user?.role === "admin" && <CurriculumOfficial T={T} access={info?.access ?? "students"} onChange={reload} />}
         </>
       )}
@@ -73,7 +74,8 @@ export function CurriculumPage() {
   );
 }
 
-function Explained({ T, info }: { T: CurriculumText; info: CurriculumInfo | null | undefined }) {
+function Explained({ T, info, official, onChange }: { T: CurriculumText; info: CurriculumInfo | null | undefined; official: boolean; onChange: () => void }) {
+  const downloads = !!info?.downloads && (official || info.downloads.length > 0);
   const last = sectionOf(useSyncExternalStore(noStore, readLast, () => ""));
   return (
     <>
@@ -95,6 +97,11 @@ function Explained({ T, info }: { T: CurriculumText; info: CurriculumInfo | null
                 {fill(T.resume, { title: last.kind === "day" ? fill(T.day, { n: last.n }) : sectionLabel(last, T) })}
               </a>
             )}
+            {downloads && (
+              <a className="jh-btn" href="#unduh" data-testid="cu-to-download">
+                {T.download}
+              </a>
+            )}
           </div>
         </div>
         {/* eslint-disable-next-line @next/next/no-img-element -- srcset sendiri, gambar statis dari /public */}
@@ -108,6 +115,8 @@ function Explained({ T, info }: { T: CurriculumText; info: CurriculumInfo | null
           ))}
         </dl>
       </section>
+
+      {downloads && <CurriculumDownload T={T} info={info} official={official} onChange={onChange} />}
 
       <section className="jh-sec" aria-labelledby="cu-map">
         <div className="jh-head">
