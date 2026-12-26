@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, Globe, LayoutGrid, Menu, X } from "lucide-react";
+import { ChevronDown, Globe, House, LayoutGrid, Menu, X } from "lucide-react";
 import { ManabiLogo } from "@/components/brand/manabi-logo";
 import { AUTH_LOCALE_LABELS, AUTH_LOCALES } from "@/lib/i18n/auth-i18n";
 import { MANABI_SENSEI } from "@/lib/brand-assets";
@@ -80,6 +80,11 @@ export function LandingNav() {
     };
   }, []);
 
+  const home = (
+    <Link href="/" className="lp-home" aria-label={T.nav.home} aria-current={pathname === "/" ? "page" : undefined} onClick={close} data-testid="lp-home">
+      <House className="size-4" aria-hidden /> <span>{T.nav.home}</span>
+    </Link>
+  );
   const explore = (
     <button type="button" className="lp-explore" aria-expanded={exploring} aria-controls="lp-panel" onClick={toggle} data-testid="lp-explore">
       <LayoutGrid className="size-4" aria-hidden /> {T.nav.explore} <ChevronDown className="size-4" aria-hidden />
@@ -92,6 +97,7 @@ export function LandingNav() {
       <header className="lp-header" data-testid="lp-header">
         <div className="lp-wrap lp-header-row">
           <ManabiLogo size="sm" tagline href="/" className="lp-logo" testId="lp-logo" />
+          {home}
           {explore}
           <LandingSearch id="search" open={open} setOpen={setOpen} />
           <div className="lp-header-actions">
@@ -154,6 +160,10 @@ export function LandingNav() {
         {exploring && (
           <nav id="lp-panel" className="lp-panel" aria-label={T.nav.aria} data-testid="lp-panel">
             <div className="lp-wrap lp-panel-grid">
+              {/* Halaman kelas dan ujian di ponsel tidak punya baris kedua, jadi Beranda juga ada di sini */}
+              <Link href="/" className="lp-panel-home" onClick={close} data-testid="lp-panel-home">
+                <House className="size-5" aria-hidden /> {T.nav.home}
+              </Link>
               <section>
                 <h2>{T.nav.program}</h2>
                 <PanelLinks items={PROGRAM_LINKS} numbered current={current} onPick={close} />
@@ -198,6 +208,7 @@ export function LandingNav() {
       </header>
       {!isFocusPage(pathname) && (
         <div className="lp-wrap lp-tools">
+          {home}
           {explore}
           <LandingSearch id="search-phone" open={open} setOpen={setOpen} />
         </div>

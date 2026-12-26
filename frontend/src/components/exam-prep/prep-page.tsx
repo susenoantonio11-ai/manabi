@@ -9,7 +9,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
-import { ClassBackButton } from "@/components/class/class-shell";
+import { ClassBackButton } from "@/components/layout/page-back";
 import { fill } from "@/components/course/jlpt-text";
 import { CLASS_JA, EXAM_CLASSES, JFT_PARTS, LEVELS_ASC } from "@/components/exam/exam-format";
 import { lessonHref } from "@/components/exam/result-parts";

@@ -10,7 +10,7 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, ChevronRight } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
-import { ClassBackButton } from "@/components/class/class-shell";
+import { ClassBackButton } from "@/components/layout/page-back";
 import { SenseiLessonStrip } from "@/components/lesson/sensei-lesson-strip";
 import { COURSE_LABEL_JFT, PROGRAMS_HREF, PROGRAM_CRUMB } from "@/lib/course-labels";
 import { examSetupHref, sessionHref, sessionScore, sessionType } from "@/lib/exam-room";

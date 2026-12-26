@@ -6,10 +6,12 @@
  * tanda #-nya tidak boleh diubah.
  */
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useSyncExternalStore } from "react";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { fill } from "@/components/course/jlpt-text";
+import { ClassBackButton } from "@/components/layout/page-back";
 import { SourceLink } from "@/components/sources/source-link";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { useCurriculumInfo, type CurriculumInfo } from "./curriculum-api";
@@ -51,16 +53,20 @@ export function CurriculumPage() {
   const T = CURRICULUM_TEXT[locale];
   const { info, reload } = useCurriculumInfo();
   const hash = useHash();
+  const router = useRouter();
   const section = sectionOf(hash, info?.anchors);
   return (
     <div className="jh cu" data-testid="curriculum">
-      <nav aria-label="Breadcrumb" className="mcl-crumbs mcl-crumb-list cu-crumbs">
-        <Link href="/">{locale === "id" ? "Beranda" : locale === "ja" ? "ホーム" : "Home"}</Link>
-        <span aria-hidden>›</span>
-        <Link href="/#filosofi">{T.about}</Link>
-        <span aria-hidden>›</span>
-        {section ? <Link href={CURRICULUM_PATH}>{T.crumb}</Link> : <strong aria-current="page">{T.crumb}</strong>}
-      </nav>
+      <div className="mcl-crumbs cu-crumbs">
+        <ClassBackButton fallback="/" onBack={section ? () => router.push(CURRICULUM_PATH) : undefined} />
+        <nav aria-label="Breadcrumb" className="mcl-crumb-list">
+          <Link href="/">{locale === "id" ? "Beranda" : locale === "ja" ? "ホーム" : "Home"}</Link>
+          <span aria-hidden>›</span>
+          <Link href="/#filosofi">{T.about}</Link>
+          <span aria-hidden>›</span>
+          {section ? <Link href={CURRICULUM_PATH}>{T.crumb}</Link> : <strong aria-current="page">{T.crumb}</strong>}
+        </nav>
+      </div>
       {section ? (
         <CurriculumBook T={T} section={section} target={decodeURIComponent(hash.slice(1))} info={info} onReload={reload} onRead={(id) => localStorage.setItem(LAST, id)} />
       ) : (

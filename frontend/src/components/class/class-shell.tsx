@@ -15,7 +15,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ArrowLeft, Bookmark, ChevronRight, X } from "lucide-react";
+import { Bookmark, ChevronRight, X } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { CollectZone } from "@/components/collect/collect-provider";
 import { fill } from "@/components/course/jlpt-text";
@@ -33,7 +33,7 @@ import { ExplainerPanel } from "@/components/class/explainer-player";
 import { ChatDockContext, type ChatDockMode } from "@/components/class/sensei-chat";
 import { nameToKana } from "@/components/intro/name-kana";
 import type { ExplainTarget } from "@/lib/explainers";
-import { returnToResult } from "@/lib/exam-return";
+import { ClassBackButton } from "@/components/layout/page-back";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { useExplainers } from "@/lib/use-explainers";
 import "@/components/class/classroom.css";
@@ -41,29 +41,6 @@ import "@/components/class/classroom.css";
 const k = (key: string) => key as I18nKey;
 const ROADMAP_KEY = "manabi.class.roadmapHidden";
 const NAME_MAX = 12;
-
-/** Tombol Back standar: kembali ke halaman sebelumnya (riwayat router), atau ke rute induk bila dibuka langsung. */
-export function ClassBackButton({ fallback, onBack }: { fallback: string; /** Tujuan khusus, mis. dari ruang ke halaman depan kelas. */ onBack?: () => void }) {
-  const { t } = useI18n();
-  const router = useRouter();
-  return (
-    <button
-      type="button"
-      className="mcl-back"
-      data-testid="class-back"
-      onClick={() => {
-        if (returnToResult(router.replace)) return;
-        if (onBack) return onBack();
-        const sameOrigin = typeof document !== "undefined" && document.referrer.startsWith(window.location.origin);
-        if (window.history.length > 1 && sameOrigin) router.back();
-        else router.push(fallback);
-      }}
-    >
-      <ArrowLeft className="size-4" aria-hidden />
-      {t(k("classShell.back"))}
-    </button>
-  );
-}
 
 const WIDE = "(min-width: 1180px)";
 const watchWide = (cb: () => void) => {

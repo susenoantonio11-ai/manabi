@@ -3273,6 +3273,9 @@ html [data-rich-colors="true"][data-sonner-toast][data-type="error"] [data-close
    lengket di atas. Banner berada di bawah header, selebar baris konten (90rem) supaya rata dengan header dan isi.
    Gambar sekolah HANYA di hub dua jalur (Kanji, Grammar, Choukai, Reading) dan diperkecil: tinggi pas gambar (tidak
    dipotong atas-bawah), yang terlihat bagian kanan = gedung sekolah + batu 学び日本語学校. Halaman lain .is-plain. */
+/* Tombol Kembali di atas judul, sejajar dengan isi halaman (docs/140) */
+.mnb-page-back { width: 100%; max-width: var(--mnb-page-max); margin-inline: auto; padding: 1.5rem var(--mnb-page-gutter) 0; color: var(--manabi-ink); }
+@media print { .mnb-page-back { display: none; } }
 .mnb-scene { --scene-h: 12rem; position: relative; display: flex; align-items: center; flex-shrink: 0; width: 100%; max-width: var(--mnb-page-max); height: var(--scene-h);
   margin-inline: auto; padding-inline: var(--mnb-page-gutter); overflow: hidden; }
 .mnb-scene__art { position: absolute; top: 0; right: var(--mnb-page-gutter); bottom: 0; width: calc(var(--scene-h) * 1.62); border-radius: 0 0 1rem 1rem;

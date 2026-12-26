@@ -178,10 +178,6 @@ export function ContentDetail() {
     <div className="manabi-glass manabi-studio relative pt-4" data-testid="content-detail">
       <SceneBackdrop theme="fuji-koi" />
       <VkOrnaments />
-      <Link href="/course/add-material" className="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-[var(--cs-accent)] hover:underline">
-        <ArrowLeft className="size-4" aria-hidden /> {t("cs.back")}
-      </Link>
-
       <header className="cs-card mb-5 flex flex-col gap-4 p-5 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex min-w-0 items-start gap-3">
           <span className="cs-icon size-12!">

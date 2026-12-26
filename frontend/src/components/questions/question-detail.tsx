@@ -6,7 +6,6 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { toast } from "sonner";
 import {
   AlertCircle,
-  ArrowLeft,
   BadgeCheck,
   Bookmark,
   BookmarkCheck,
@@ -183,12 +182,7 @@ export function QuestionDetailView() {
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <Button variant="ghost" size="sm" asChild>
-          <Link href={backHref}>
-            <ArrowLeft /> {manage ? tx("qd.question_bank") : tx("qd.learning_center")}
-          </Link>
-        </Button>
+      <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={() => void toggleBookmark()} aria-pressed={q.is_bookmarked}>
             {q.is_bookmarked ? <BookmarkCheck className="text-primary" /> : <Bookmark />} {q.is_bookmarked ? tx("qd.di_bookmark") : tx("qd.bookmark")}

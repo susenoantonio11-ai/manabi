@@ -6,7 +6,7 @@
  */
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ClassBackButton } from "@/components/class/class-shell";
+import { ClassBackButton } from "@/components/layout/page-back";
 import { StudentGateNotice } from "@/components/portal/student-gate";
 import { Skeleton } from "@/components/ui/skeleton";
 import { parseExamRoom, SMART_EXAM_ROOM } from "@/lib/exam-room";

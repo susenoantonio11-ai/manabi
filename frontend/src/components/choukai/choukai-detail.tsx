@@ -8,7 +8,6 @@ import {
   AlertTriangle,
   BookOpen,
   Check,
-  ChevronRight,
   Layers,
   Loader2,
   Pencil,
@@ -128,11 +127,6 @@ export function ChoukaiDetail() {
           }
         }} />
       <div className="bg-card/85 mb-5 rounded-3xl border p-4 shadow-sm backdrop-blur sm:p-5 [&>div]:mb-0">
-      <nav className="text-muted-foreground mb-3 flex items-center gap-1 text-sm">
-        <Link href="/course/add-material" className="hover:underline">Content Studio</Link> <ChevronRight className="size-3" />
-        <Link href={CHOUKAI_ADMIN} className="hover:underline">Choukai</Link> <ChevronRight className="size-3" />
-        <span>{exam.title}</span>
-      </nav>
       <PageHeader title={exam.title}
         description={`${t("choukai.detectedOf", { n: exam.detected_questions, total: exam.total_questions })} · ${clock(exam.total_duration)}`}
         actions={<>

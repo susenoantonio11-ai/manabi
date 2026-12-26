@@ -5896,5 +5896,14 @@
     "jftEmpty": "Belum ada materi soal kosakata JFT di Learning Materials. Sementara itu, pelajari kosakata JFT di kelasnya.",
     "emptyLevel": "Belum ada materi {level} yang berisi soal kosakata di Learning Materials. Pilih level lain atau pakai Kuis cara baca.",
     "openJft": "Buka kelas JFT Vocabulary"
+  },
+  "pageBack": {
+    "home": "Beranda",
+    "sources": "Sumber & Lisensi",
+    "report": "Rapor",
+    "certificate": "Sertifikat",
+    "card": "Kartu",
+    "question": "Soal",
+    "material": "Materi"
   }
 }

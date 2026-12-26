@@ -6,7 +6,7 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, Bookmark, BookmarkCheck, Loader2, PenLine, Sparkles, Star, Volume2 } from "lucide-react";
+import { Bookmark, BookmarkCheck, Loader2, PenLine, Sparkles, Star, Volume2 } from "lucide-react";
 import { StrokeOrder } from "@/components/cards/stroke-order";
 import { FuriganaText } from "@/components/questions/japanese-text";
 import { Button } from "@/components/ui/button";
@@ -33,17 +33,6 @@ const kun = (r: string) => {
 };
 
 /* ---------- potongan bersama ---------- */
-
-function Back() {
-  return (
-    <Link
-      href="/my-learning"
-      className="vk-hero-shadow inline-flex items-center gap-1.5 text-sm font-semibold text-[#a3172a] hover:underline dark:text-[#ffb3b9]"
-    >
-      <ArrowLeft className="size-4" /> My Learning
-    </Link>
-  );
-}
 
 function Section({ title, children, testid, aside }: { title: ReactNode; children: ReactNode; testid?: string; aside?: ReactNode }) {
   return (
@@ -195,7 +184,6 @@ export function KanjiDetailPage() {
   if (error)
     return (
       <div className="space-y-4 pt-6">
-        <Back />
         <p className="bg-card text-destructive rounded-2xl border p-4 text-sm">{error}</p>
       </div>
     );
@@ -230,7 +218,6 @@ export function KanjiDetailPage() {
 
   return (
     <div className="space-y-5" data-testid="vk-kanji-detail">
-      <Back />
       <section className="bg-card grid gap-5 rounded-3xl border p-5 sm:p-6 lg:grid-cols-[auto_1fr_auto]">
         <div className="flex flex-col items-center gap-3">
           <span lang="ja" className="font-serif-jp text-[7.5rem] leading-none sm:text-[9rem]">
@@ -399,7 +386,6 @@ export function WordDetailPage() {
   if (error)
     return (
       <div className="space-y-4 pt-6">
-        <Back />
         <p className="bg-card text-destructive rounded-2xl border p-4 text-sm">{error}</p>
       </div>
     );
@@ -414,7 +400,6 @@ export function WordDetailPage() {
   const kanji = [...new Set([...w.term].filter((c) => KANJI.test(c)))];
   return (
     <div className="space-y-5" data-testid="vk-word-detail">
-      <Back />
       <section className="bg-card grid gap-5 rounded-3xl border p-5 sm:p-6 lg:grid-cols-[auto_1fr_auto]">
         <div className="flex flex-col items-center gap-3 lg:min-w-48">
           <ruby lang="ja" className="font-jp text-5xl font-semibold sm:text-6xl">

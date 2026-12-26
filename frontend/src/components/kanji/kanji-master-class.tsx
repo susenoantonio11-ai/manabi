@@ -10,7 +10,7 @@ import { SourceLink } from "@/components/sources/source-link";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowRight } from "lucide-react";
-import { ClassBackButton } from "@/components/class/class-shell";
+import { ClassBackButton } from "@/components/layout/page-back";
 import { fill } from "@/components/course/jlpt-text";
 import { PROGRAMS_HREF, PROGRAM_CRUMB } from "@/lib/course-labels";
 import { INTL_LOCALE, useI18n } from "@/lib/i18n/auth-i18n";
