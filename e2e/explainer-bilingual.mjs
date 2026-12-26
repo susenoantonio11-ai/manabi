@@ -36,8 +36,8 @@ for (const g of await get("/grammar")) if (g.pattern === NAME) {
 }
 
 await page.goto(`${B}/course/add-material?section=explainer`);
-await page.waitForSelector("[data-testid=exv-program]");
-await page.selectOption("[data-testid=exv-level]", "4");
+await page.waitForSelector("[data-testid=exv-desk]");
+await page.click("[data-testid=desk-level-4]");
 await page.fill("[data-testid=exv-new-pattern]", NAME);
 await page.click("[data-testid=exv-way-upload]");
 await page.click("[data-testid=exv-writer-file]");

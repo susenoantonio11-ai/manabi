@@ -45,29 +45,32 @@ for (const [size, viewport] of [["1440", { width: 1440, height: 900 }], ["390", 
 
   // Pola yang hanya ada namanya di daftar: kartu video dulu, persis seperti laporan user
   await page.goto(`${B}/course/add-material?section=explainer`);
-  await at("exs-level").waitFor();
-  await at("exs-level").selectOption("4");
+  await at("exv-way-board").waitFor();
+  await at("desk-level-4").click();
   await page.waitForFunction((p) => [...document.querySelector("[data-testid=exv-grammar]").options].some((o) => o.text === p), PATTERN);
   await at("exv-grammar").selectOption({ label: PATTERN });
-  await at("exm-write").click();
+  await page.locator("[data-testid^=exm-write]:visible").click();
   await at("exm-unsourced").waitFor();
-  ok(await at("exv-script").isVisible(), `${size}: ${PATTERN} di kartu video langsung mendapat naskah`);
+  ok(await at("exv-script").isVisible(), `${size}: ${PATTERN} di meja video langsung mendapat naskah`);
   await shot("1-naskah-video", "exm-unsourced");
+  await at("exv-back").click();
+  await at("exv-way-board").click();
   await page.waitForFunction(() => document.querySelector("[data-testid=exs-source]")?.textContent.includes("ditulis AI"));
-  ok(true, `${size}: kartu materi ikut terisi dan ditandai belum ada sumbernya`);
+  ok(true, `${size}: cara Papan bersuara ikut terisi dan ditandai belum ada sumbernya`);
   await shot("2-materi-terisi", "exs-source");
-  await at("exs-generate").click();
+  await page.locator("[data-testid^=exs-generate]:visible").click();
   await page.locator("[data-testid=exs-review] [data-testid=exs-approve]:not([disabled])").waitFor({ timeout: 60000 });
-  ok((await at("exs-review").innerText()).includes("ditulis AI"), `${size}: ${PATTERN} di kartu naskah juga jadi, dengan peringatan`);
+  ok((await at("exs-review").innerText()).includes("ditulis AI"), `${size}: ${PATTERN} di Papan bersuara juga jadi, dengan peringatan`);
   await shot("3-naskah-papan", "exs-review");
 
   // Jenis lain: cukup judulnya
   for (const [kind, title] of TOPICS) {
     await page.goto(`${B}/course/add-material?section=explainer`);
-    await at("exs-kind").selectOption(kind);
-    await at("exs-level").selectOption("3");
+    await at(`desk-kind-${kind}`).click();
+    await at("desk-level-3").click();
+    await at("exv-way-board").click();
     await at("exs-topic-title").fill(title);
-    await at("exs-generate").click();
+    await page.locator("[data-testid^=exs-generate]:visible").click();
     await page.locator("[data-testid=exs-review] [data-testid=exs-approve]:not([disabled])").waitFor({ timeout: 60000 });
     const key = await at("exs-material").inputValue();
     ok(key.startsWith("topic:") && !(await api(`/study/explainers/lessons?program=jlpt&kind=${kind}`)).some((x) => x.key === key), `${size}: ${kind} cukup dari judul, belum terlihat siswa`);

@@ -38,26 +38,26 @@ const cleanup = async () => {
 await cleanup();
 
 await page.goto(`${B}/course/add-material?section=explainer`);
-await at("exs-kind").waitFor();
-await at("exs-program").selectOption("jlpt");
-for (const id of ["exs", "exv"]) {
-  const names = await at(`${id}-kind`).locator("option").allInnerTexts();
-  for (const c of ["BP", "KJ", "KK", "DK", "CK", "KW"]) ok(names.some((n) => n.startsWith(`${c} · `)), `${id}: jenis materi ${c} (${names.find((n) => n.startsWith(c))})`);
-}
+await at("exv-way-board").waitFor();
+await at("desk-program-jlpt").click();
+const names = await page.locator("[data-testid^=desk-kind-]").allInnerTexts();
+for (const c of ["BP", "KJ", "KK", "DK", "CK", "KW"]) ok(names.some((n) => n.includes(c)), `jenis materi ${c}`);
 for (const [k, v] of [["listening", "integrated"], ["conversation", "hospital"]]) {
-  await at("exs-kind").selectOption(k);
-  await at("exs-category").selectOption(v);
-  ok((await at("exv-category").inputValue()) === v, `${k}: jenis berlaku di kedua kartu`);
+  await at(`desk-kind-${k}`).click();
+  await at("exv-way-upload").click();
+  await at("exv-category").selectOption(v);
+  await at("exv-way-board").click();
+  ok((await at("exs-category").inputValue()) === v, `${k}: pilihan tetap sama saat cara membuat diganti`);
 }
-await at("exs-kind").selectOption("vocabulary");
-await at("exs-level").selectOption("5");
+await at("desk-kind-vocabulary").click();
+await at("desk-level-5").click();
 await page.waitForFunction(() => document.querySelector("[data-testid=exs-material]").options.length > 100);
 await at("exs-material-search").fill("学生");
 await page.waitForFunction(() => { const o = [...document.querySelector("[data-testid=exs-material]").options]; return o.length < 20 && o.some((x) => x.text.startsWith("学生")); });
 ok(true, "kosakata bisa dicari");
 
-await at("exs-kind").selectOption("reading");
-await at("exs-level").selectOption("4");
+await at("desk-kind-reading").click();
+await at("desk-level-4").click();
 await at("exs-category").selectOption("short");
 await at("exs-topic-title").fill(TITLE);
 await at("exs-topic-manual").click();
@@ -65,19 +65,19 @@ await at("exs-topic-complete").click();
 await page.waitForFunction(() => document.querySelector("[data-testid=exs-topic-text_ja]").value.length > 5);
 await shot("reading-tulis-materi-1440", "explainer-studio");
 await at("exs-topic-save").click();
-await page.waitForFunction(() => document.querySelector("[data-testid=exv-material]").value.startsWith("topic:"));
+await page.waitForFunction(() => document.querySelector("[data-testid=exs-material]").value.startsWith("topic:"));
 const key = await at("exs-material").inputValue();
-ok(true, "bacaan baru tersimpan dan terpilih di kedua kartu");
+ok(true, "bacaan baru tersimpan dan terpilih");
 await page.waitForFunction(() => document.querySelector("[data-testid=exs-source] [data-testid=material-code]")?.textContent === "DK");
 ok(true, "kartu sumber memakai kode DK");
 await shot("reading-terpilih-1440", "explainer-studio");
 ok(!(await api("/study/explainers/lessons?program=jlpt&kind=reading")).some((x) => x.key === key), "belum disetujui tidak terlihat siswa");
 await at("exs-generate").click();
 await page.locator("[data-testid=exs-review] [data-testid=exs-approve]:not([disabled])").waitFor({ timeout: 40000 });
-await page.waitForFunction((t) => [...document.querySelectorAll("[data-testid=exs-items] > *")].some((e) => e.textContent.includes(t) && e.textContent.includes("DK")), TITLE);
+await page.waitForFunction((t) => [...document.querySelectorAll("[data-testid=exs-open]")].some((e) => e.textContent.includes(t) && e.textContent.includes("DK")), TITLE);
 ok(true, "daftar naskah memakai kode DK");
 await at("exs-approve").click();
-await page.locator("[data-testid=exs-review] [data-status=approved]").waitFor();
+await page.locator("[data-testid=exs-review][data-status=approved]").waitFor();
 
 await page.goto(`${B}/practice/reading/class?view=dashboard`);
 await at("sensei-lessons").waitFor();
@@ -105,8 +105,9 @@ await shot("dashboard-1440");
 
 const href = await (async () => { await page.goto(`${B}/course/lesson?program=jlpt&type=reading&lesson=${key}&view=class&tab=class`); await at("sensei-lesson").waitFor(); return at("class-add-material").getAttribute("href"); })();
 await page.goto(`${B}${href}&section=explainer`);
+await at("exv-way-board").click();
 await page.waitForFunction((k) => document.querySelector("[data-testid=exs-material]")?.value === k, key);
-ok((await at("exs-kind").inputValue()) === "reading", "Tambah Materi dari kelas membuka materi yang sama");
+ok((await at("desk-kind-reading").getAttribute("aria-pressed")) === "true", "Tambah Materi dari kelas membuka materi yang sama");
 await page.setViewportSize({ width: 390, height: 844 });
 ok(await fits(), "Add Material di ponsel: tidak ada geser samping");
 await shot("reading-390", "explainer-studio");

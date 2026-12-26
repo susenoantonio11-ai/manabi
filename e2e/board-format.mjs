@@ -51,9 +51,11 @@ const base = [
 await put({ scenes: before.scenes, captions: base });
 const open = async () => {
   await page.goto(`${B}/course/add-material?section=explainer`);
-  await page.locator("[data-testid=exv-items] button", { hasText: before.title }).first().waitFor();
-  for (const b of await page.locator("[data-testid=exv-items] button", { hasText: before.title }).all()) {
-    await b.click();
+  await page.locator("[data-testid=exv-open]", { hasText: before.title }).first().waitFor();
+  const rows = page.locator("[data-testid=exv-open]", { hasText: before.title });
+  for (let i = 0, n = await rows.count(); i < n; i++) {
+    if (i) await page.click("[data-testid=exv-back]");
+    await rows.nth(i).click();
     await page.waitForSelector("[data-testid=exv-review]");
     await page.waitForTimeout(500);
     if (await page.locator("[data-testid=exv-editor] textarea", { hasText: "Halo semuanya, kita belajar lagi." }).count()) return;

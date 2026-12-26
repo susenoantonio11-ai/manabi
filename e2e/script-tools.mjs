@@ -48,8 +48,8 @@ for (const [size, viewport] of [["1440", { width: 1440, height: 900 }], ["390", 
   await page.route(`${api}/*/make`, (r) => { sent = r.request().postDataJSON(); return r.fulfill({ status: 409, json: { error: { code: "x", message: "berhenti di sini" } } }); });
 
   await page.goto(`${B}/course/add-material?section=explainer&explain=${encodeURIComponent(key)}`);
-  await page.waitForSelector("[data-testid=exs-source] b");
-  await at("exm-write").click();
+  await page.waitForSelector("[data-testid=exv-source] b");
+  await page.locator("[data-testid^=exm-write]:visible").click();
   await page.waitForSelector("[data-testid=exv-notice].is-ok");
 
   // Tag disisipkan di posisi kursor, salam tetap tidak bisa diubah kalimatnya
@@ -99,9 +99,9 @@ for (const [size, viewport] of [["1440", { width: 1440, height: 900 }], ["390", 
   ok(await page1.inputValue() === "皆さん、こんにちは！\nHari ini kita main game!", `${size}: lembar tersimpan apa adanya`);
   await at("exv-parts").click();
   ok(await at("exv-text-1").isVisible(), `${size}: cara per bagian tetap ada`);
-  await at("exm-write").click();
-  await page.waitForFunction(() => document.querySelector("[data-testid=exm-write]")?.textContent.includes("anti"));
-  await at("exm-write").click();
+  await at("exv-back").click();
+  await page.locator("[data-testid^=exm-write]:visible").click();
+  await at("exm-replace").click();
   await page.waitForSelector("[data-testid=exv-notice].is-ok");
   await at("sct-style-none").click();
   await at("sct-apply").click();

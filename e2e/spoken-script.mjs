@@ -45,7 +45,7 @@ for (const { page, at, shot, size } of [wide, narrow]) {
   await at("spk-all").waitFor();
   await shot("naskah-semua", "spk-all");
   for (const d of await page.locator("details:not([open]) > summary").all()) await d.click().catch(() => undefined);
-  await page.locator(".exs-list button[aria-current]").first().click();
+  await at("exv-open").filter({ has: page.locator("[data-status=approved]") }).first().click();
   await at("spk-changes").waitFor();
   ok((await at("spk-card").getAttribute("data-origin")) === "heygen" && (await at("spk-changes").locator("li").count()) >= 3, `${size}: kalimat yang salah dengar ditunjukkan`);
   ok(await at("spk-apply").isEnabled(), `${size}: tombol betulkan bisa ditekan walau papan AI masih diusulkan`);
@@ -62,8 +62,8 @@ const draft = await (await wide.page.request.post(`${list}/draft`, { headers: { 
 await wide.page.request.put(`${list}/${draft.id}/script`, { headers: { Origin: B }, data: { parts: [{ kind: "intro", text: "Hari ini kita belajar melarang. Tambahkan nai di belakangnya" }, { kind: "example", text: "触らないでください。 Tolong jangan disentuh." }] } });
 for (const { page, at, shot, size } of [wide, narrow]) {
   await page.reload();
-  await at("exv-write").waitFor();
-  await page.locator("[data-testid=exv-lang]").selectOption("id");
+  await at("exv-way-upload").click();
+  await at("exv-lang-id").click();
   await at("exv-write").click();
   await at("spk-pattern").waitFor();
   ok((await at("spk-pattern").getAttribute("data-bad")) === "1" && (await at("spk-pattern").innerText()).includes("02 ID"), `${size}: romaji diperingatkan sebelum video dibuat`);

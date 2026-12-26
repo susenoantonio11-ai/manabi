@@ -38,8 +38,8 @@ for (const [size, viewport] of [["1440", { width: 1440, height: 900 }], ["390", 
     const key = `grammar:${g.id}`;
     for (const v of await (await page.request.get(`${api}?key=${key}`)).json()) await page.request.delete(`${api}/${v.id}`);
     await page.goto(`${B}/course/add-material?section=explainer&explain=${encodeURIComponent(key)}`);
-    await page.waitForSelector("[data-testid=exs-source] b");
-    await at("exm-write").click();
+    await page.waitForSelector("[data-testid=exv-source] b");
+    await page.locator("[data-testid^=exm-write]:visible").click();
     await page.waitForSelector("[data-testid=exv-notice].is-ok");
 
     ok(await at("exm-route-base").getAttribute("aria-pressed") === "true" && await at("exm-route-direct").isVisible() && await at("exm-motion-base").isVisible(), `${size}: dua pilihan berdampingan, video dasar tetap utuh`);

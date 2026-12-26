@@ -18,7 +18,7 @@ await page.fill("#password", process.env.E2E_PASSWORD || "DemoPass123!");
 await page.click("[data-testid=auth-submit]");
 await page.waitForURL((u) => !u.pathname.startsWith("/login"));
 await page.goto(`${B}/course/add-material?section=explainer`);
-await page.click("[data-testid=exv-items] button");
+await page.click("[data-testid=exv-open]");
 const card = page.locator("[data-testid=exg][data-status=done]");
 await card.waitFor({ timeout: 60000 });
 ok((await card.locator("[data-testid=exg-list] li").count()) > 0, "daftar gestur tampil");

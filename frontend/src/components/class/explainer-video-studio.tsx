@@ -5,7 +5,7 @@
  * videonya, periksa ucapan dan papan sama, setujui. Khusus guru/official/admin, semua endpoint /admin/explainer-videos = AdminUser.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { AlertTriangle, CheckCircle2, ClipboardCopy, ClipboardList, Clock, Eye, FileText, Loader2, PenLine, Plus, RotateCcw, Sparkles, Save, Trash2, Upload, Video, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ClipboardCopy, Clock, Eye, Loader2, PenLine, Plus, RotateCcw, Sparkles, Save, Trash2, Video, XCircle } from "lucide-react";
 import { z } from "zod";
 import { BoardAssistantCard } from "@/components/class/board-assistant-card";
 import { BoardMaterialCard, MaterialField } from "@/components/class/board-material-card";
@@ -15,6 +15,9 @@ import { ExplainerVideoFix } from "@/components/class/explainer-video-fix";
 import { ExplainerVideoPlayer, type VideoControl } from "@/components/class/explainer-video-player";
 import { MY_STYLE, NO_STYLE, SayList, ScriptText, StylePanel, stylePending } from "@/components/class/script-tools";
 import { ScriptPattern, SpokenCard } from "@/components/class/spoken-card";
+import type { DeskText } from "@/components/class/material-desk/desk-text";
+import { Head, Pick, Rule } from "@/components/class/material-desk/parts";
+import { Jump, MainButton, RoomHead, Ticket, Ways, WorkList, WorkRow, type BoardDesk, type VideoWay } from "@/components/class/video-desk";
 import { VideoFolders } from "@/components/class/video-folders";
 import { VideoDownload } from "@/components/class/video-download";
 import { VideoMaker } from "@/components/class/video-maker";
@@ -45,7 +48,6 @@ import {
 } from "@/lib/explainer-videos";
 import { EXPLAIN_LANGS, type ExplainLang, type ExplainMaterial, type ExplainSource } from "@/lib/explainers";
 import { importConfigSchema } from "@/lib/import-schemas";
-import { materialCode } from "@/lib/material-types";
 import { hasMark, plainText, speechSeconds, unknownMarks } from "@/lib/script-marks";
 import { toWav } from "@/lib/voice-wav";
 import type { SenseiVoice } from "@/lib/sensei-voice";
@@ -69,11 +71,32 @@ const isQuestion = (kind: VideoScene["kind"]) => kind === "question" || kind ===
 const pool = (s: ExplainSource, kind: VideoScene["kind"]) => (kind === "example" ? 9 : isQuestion(kind) ? s.questions.length : 0);
 const kindsFor = (s: ExplainSource) => BOARD_KINDS.filter((kind) => !isQuestion(kind) || s.questions.length > 0);
 
-export function ExplainerVideoStudio({ items, onItems, ensure, picker, onMaterial, onFilled, tx }: { /** Daftar video, juga dipakai pemilih materi untuk menandai yang sudah punya video. null = belum terbaca. */ items: ExplainerVideoItem[] | null; onItems: (d: ExplainerVideoItem[]) => void; /** Materi yang dipakai. Pola yang masih ditulis disimpan dulu, dan alasannya dilempar bila belum lengkap. */ ensure: () => Promise<{ key: string; material?: ExplainMaterial }>; /** Pilihan program, level, dan materi yang sama dengan kartu naskah AI. */ picker: ReactNode; onMaterial: (key: string, level: number, program: "jlpt" | "jft") => void; /** AI mungkin baru melengkapi isi materi yang kosong. */ onFilled: () => void; tx: Tx }) {
+type StudioProps = {
+  T: DeskText;
+  /** Daftar video, juga dipakai pemilih materi untuk menandai yang sudah punya video. null = belum terbaca. */
+  items: ExplainerVideoItem[] | null;
+  onItems: (d: ExplainerVideoItem[]) => void;
+  /** Materi yang dipakai. Pola yang masih ditulis disimpan dulu, dan alasannya dilempar bila belum lengkap. */
+  ensure: () => Promise<{ key: string; material?: ExplainMaterial }>;
+  /** Pilihan program, level, dan materi, sama untuk semua cara. */
+  picker: ReactNode;
+  way: VideoWay;
+  onWay: (w: VideoWay) => void;
+  /** Materi yang terpilih, untuk kartu 動画票. title null = belum dipilih. */
+  subject: { title: string | null; place: string };
+  /** Papan bersuara: naskah AI tanpa avatar. */
+  board: BoardDesk;
+  onMaterial: (key: string, level: number, program: "jlpt" | "jft") => void;
+  /** AI mungkin baru melengkapi isi materi yang kosong. */
+  onFilled: () => void;
+  tx: Tx;
+};
+
+export function ExplainerVideoStudio({ T, items, onItems, ensure, picker, way, onWay, subject, board: desk, onMaterial, onFilled, tx }: StudioProps) {
   const vx = useCallback<Tx>((key, vars) => tx(`video.${key}`, vars), [tx]);
   const [lang, setLang] = useState<ExplainLang>("ja");
-  /** auto = dibuat dari MANABI (docs/82), upload = hasil HeyGen yang diunggah sendiri. */
-  const [way, setWay] = useState<"auto" | "upload">("auto");
+  /** Video yang sedang dibuka di ruang tinjauan. Tetap terpasang saat kembali ke meja, supaya isian yang belum disimpan tidak hilang. */
+  const [opened, setOpened] = useState(false);
   const [seconds, setSeconds] = useState(VIDEO_LIMIT);
   /** Naskah yang dibuka sebagai satu lembar kosong. */
   const [sheetFor, setSheetFor] = useState<string | null>(null);
@@ -166,6 +189,7 @@ export function ExplainerVideoStudio({ items, onItems, ensure, picker, onMateria
       const d = await api("/admin/explainer-videos/draft", explainerVideoAdminSchema, { method: "POST", body: { ...use, lang } });
       setSheetFor(sheet ? d.id : null);
       setCurrent(d);
+      setOpened(true);
       await refresh();
       return null;
     });
@@ -192,6 +216,7 @@ export function ExplainerVideoStudio({ items, onItems, ensure, picker, onMateria
         if (notesInput.current) notesInput.current.value = "";
       }
       setCurrent(d);
+      setOpened(true);
       await refresh();
       // Hasil pindai dibaca beberapa detik di server. AI menulis setelah berkasnya terbaca
       for (let i = 0; d.board?.status === "reading" && i < 60; i++) {
@@ -301,6 +326,7 @@ export function ExplainerVideoStudio({ items, onItems, ensure, picker, onMateria
       try {
         const d = await uploadExplainerVideo(file, { ...use, lang, assistant }, mode, setPct);
         setCurrent(d);
+        setOpened(true);
         // Videonya sudah aman diproses. Berkas materi yang gagal terkirim bisa diunggah lagi dari tinjauan
         if (sheet) await uploadBoardMaterial(d.id, sheet, mode, setPct).then(setCurrent).catch((e) => (lost = msg(e, tx("failed"))));
       } finally {
@@ -346,6 +372,7 @@ export function ExplainerVideoStudio({ items, onItems, ensure, picker, onMateria
   const open = (id: string) =>
     run("open", async () => {
       setCurrent(await api(`/admin/explainer-videos/${id}`, explainerVideoAdminSchema));
+      setOpened(true);
       return null;
     });
   const act = (what: "approve" | "reject" | "retry") =>
@@ -421,186 +448,249 @@ export function ExplainerVideoStudio({ items, onItems, ensure, picker, onMateria
       if (!current) return null;
       await api(`/admin/explainer-videos/${current.id}`, null, { method: "DELETE" });
       setCurrent(null);
+      setOpened(false);
       await refresh();
       return null;
     });
 
+  const room = desk.open ? "board" : opened && current ? "video" : null;
+  const back = () => {
+    if (desk.open) return desk.onClose();
+    setOpened(false);
+    setReplace(null);
+    setNotice(null);
+  };
+  const langName = (id: ExplainLang) => EXPLAIN_LANGS.find((l) => l.id === id)?.label ?? id;
+  const videoRow = (x: ExplainerVideoItem) => (
+    <WorkRow
+      T={T}
+      title={x.title}
+      code={x.key}
+      kind={x.kind}
+      note={[T.video.videoKind, langName(x.lang), x.fixed > 0 && vx("fix.label", { n: x.fixed }), x.repair && vx("make.repairLabel")].filter(Boolean).join(", ")}
+      mark={x.repair ? "exv-repaired" : x.fixed > 0 ? "exv-fixed" : undefined}
+      chip={<Status x={x} tx={tx} />}
+      active={x.id === current?.id}
+      onOpen={() => void open(x.id)}
+      testId="exv-open"
+    />
+  );
+  const boardRow = (x: NonNullable<BoardDesk["items"]>[number]) => (
+    <WorkRow
+      T={T}
+      title={x.title}
+      code={x.key}
+      kind={x.kind}
+      note={`${T.video.boardKind}, ${tx(`modes.${x.mode}`)}`}
+      chip={
+        <span className={`exs-status is-${x.status}`} data-status={x.status}>
+          {tx(`status.${x.status}`)}
+        </span>
+      }
+      active={x.id === desk.currentId}
+      onOpen={() => desk.onOpen(x.id)}
+      testId="exs-open"
+    />
+  );
+  const work = [
+    ...(items ?? []).filter((x) => x.status !== "approved").map((x) => ({ id: x.id, at: x.created_at, row: videoRow(x) })),
+    ...(desk.items ?? []).filter((x) => x.status !== "approved").map((x) => ({ id: x.id, at: x.created_at, row: boardRow(x) })),
+  ].sort((a, b) => b.at.localeCompare(a.at));
+  const liveBoards = (desk.items ?? []).filter((x) => x.status === "approved").map((x) => ({ id: x.id, row: boardRow(x) }));
+  const liveVideos = (items ?? []).filter((x) => x.status === "approved");
+  const steps = way === "board" ? T.video.boardSteps : [1, 2, 3].map((n) => vx(way === "auto" ? `make.step${n}` : writer === "ai" ? `assistant.step${n}` : `step${n}`));
+  /** Tombol merah untuk cara yang dipilih. id berbeda di bar bawah ponsel. */
+  const main = (bar = "") =>
+    way === "board" ? (
+      <MainButton busy={desk.writing} disabled={desk.busy || !desk.ready} onClick={desk.onWrite} testId={`exs-generate${bar}`}>
+        {tx("generate")}
+      </MainButton>
+    ) : way === "auto" ? (
+      <MainButton busy={busy === "write"} disabled={!!busy} onClick={() => void writeAuto()} testId={`exm-write${bar}`}>
+        {vx(busy === "write" ? "make.writing" : "make.write")}
+      </MainButton>
+    ) : (
+      <MainButton busy={busy === "upload"} disabled={!!busy} onClick={() => void upload()} testId={`exv-upload${bar}`}>
+        {vx("upload")}
+      </MainButton>
+    );
+  const told = room === "board" || (!room && desk.notice?.tone === "error" && way === "board") ? desk.notice : null;
+  const near = !room && notice?.tone === "error" && notice.near;
+  const say = (n: { tone: "ok" | "error"; text: string }, id: string) => (
+    <div className={`mam-notice is-${n.tone}`} role={n.tone === "error" ? "alert" : "status"} data-testid={id}>
+      {n.tone === "ok" ? <CheckCircle2 className="size-5" aria-hidden /> : <AlertTriangle className="size-5" aria-hidden />}
+      <p>{n.text}</p>
+    </div>
+  );
+
   return (
-    <>
-      <section className="mam-card exs-make" aria-labelledby="exv-title" data-testid="exv-make">
-        <header className="mam-card-head">
-          <h3 id="exv-title">
-            <Video className="size-4" aria-hidden /> {vx("title")}
-          </h3>
-        </header>
-        <div className="exm-ways" role="group" aria-label={vx("title")}>
-          {(["auto", "upload"] as const).map((w) => (
-            <button key={w} type="button" aria-pressed={way === w} className={way === w ? "is-active" : ""} onClick={() => setWay(w)} data-testid={`exv-way-${w}`}>
-              {w === "auto" ? <Sparkles className="size-4" aria-hidden /> : <Upload className="size-4" aria-hidden />} {vx(`make.${w}`)}
-            </button>
-          ))}
-        </div>
-        <p className="mam-hint">{vx(way === "auto" ? "make.intro" : writer === "ai" ? "assistant.intro" : "intro")}</p>
-        <ol className="exv-steps">
-          {[1, 2, 3].map((n) => (
-            <li key={n}>{vx(way === "auto" ? `make.step${n}` : writer === "ai" ? `assistant.step${n}` : `step${n}`)}</li>
-          ))}
-        </ol>
-        {picker}
-        <div className="mam-fields exs-fields">
-          <label className="mam-field is-wide">
-            <span>{vx("lang")}</span>
-            <select value={lang} onChange={(e) => setLang(e.target.value as ExplainLang)} data-testid="exv-lang">
-              {EXPLAIN_LANGS.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          {way === "auto" ? (
-            <label className="mam-field is-wide">
-              <span>{vx("make.length")}</span>
-              <select value={seconds} onChange={(e) => setSeconds(Number(e.target.value))} data-testid="exm-length">
-                {LENGTHS.map((n) => (
-                  <option key={n} value={n}>
-                    {vx("make.about", { t: clock(n) })}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : (
-            <label className="mam-field is-wide">
-              <span>{vx("file")}</span>
-              <input ref={input} type="file" accept={ACCEPT} onChange={(e) => {
-                  setFile(e.target.files?.[0] ?? null);
-                  setNotice(null);
-                }} data-testid="exv-file" />
-            </label>
-          )}
-        </div>
-        {way === "upload" && <p className="mam-hint">{vx("tips", { n: MAX_MB })}</p>}
-        {way === "upload" && (
-          <>
-            <p className="exm-h" id="exa-choice">
-              {vx("assistant.choice")}
-            </p>
-            <div className="exm-ways" role="group" aria-labelledby="exa-choice">
-              {(["ai", "file"] as const).map((w) => (
-                <button key={w} type="button" aria-pressed={writer === w} className={writer === w ? "is-active" : ""} onClick={() => setWriter(w)} data-testid={`exv-writer-${w}`}>
-                  {w === "ai" ? <Sparkles className="size-4" aria-hidden /> : <FileText className="size-4" aria-hidden />} {vx(w === "ai" ? "assistant.title" : "assistant.byFile")}
-                </button>
-              ))}
-            </div>
-          </>
-        )}
-        {way === "upload" && writer === "ai" ? (
-          <p className="mam-hint">{vx("assistant.uploadHint")}</p>
-        ) : (
-          <>
-        <div className="mam-fields exs-fields">
-          <MaterialField label={vx("board.fileOptional")} file={notes} inputRef={notesInput} testId="exv-material-file" onPick={(f) => {
-              setNotes(f);
-              setNotice(null);
-            }} />
-        </div>
-        <p className="mam-hint">
-          {vx(way === "auto" ? "make.fileHint" : "board.hint")} {vx("board.formats", { n: MATERIAL_MAX_MB })}
-        </p>
-          </>
-        )}
-        {way === "auto" && (
-          <label className="mam-field exs-request">
-            <span>{tx("request")}</span>
-            <textarea rows={2} maxLength={1200} value={request} placeholder={tx("requestPlaceholder")} onChange={(e) => setRequest(e.target.value)} data-testid="exm-request" />
-          </label>
-        )}
-        {pct !== null && (
-          <p className="exs-audio" role="status">
-            <Loader2 className="size-4 animate-spin" aria-hidden /> {vx("uploading", { n: Math.round(pct) })}
-          </p>
-        )}
-        {notice?.tone === "error" && notice.near && (
-          <p className="mam-error" role="alert" data-testid="exv-make-error">
-            <AlertTriangle className="inline size-4" aria-hidden /> {notice.text}
-          </p>
-        )}
-        <div className="exs-actions">
-          {way === "auto" && (
-            <button type="button" className="mam-btn" onClick={() => void write(true)} disabled={!!busy} data-testid="exv-write-sheet">
-              {busy === "sheet" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <FileText className="size-4" aria-hidden />} {vx("make.writeSheet")}
-            </button>
-          )}
-          <button type="button" className="mam-btn" onClick={() => void write()} disabled={!!busy} data-testid="exv-write">
-            {busy === "draft" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <PenLine className="size-4" aria-hidden />} {vx(way === "auto" ? "make.writeSelf" : "write")}
-          </button>
-          {way === "auto" ? (
-            <button type="button" className="dk-btn" onClick={writeAuto} disabled={!!busy} data-testid="exm-write">
-              {busy === "write" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Sparkles className="size-4" aria-hidden />} {vx(busy === "write" ? "make.writing" : replace && replace === current?.id ? "make.replace" : "make.write")}
-            </button>
-          ) : (
-          <button type="button" className="dk-btn" onClick={upload} disabled={!!busy} data-testid="exv-upload">
-            {busy === "upload" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Upload className="size-4" aria-hidden />} {vx("upload")}
-          </button>
-          )}
-        </div>
-      </section>
-
-      <section className="mam-card exs-list" aria-labelledby="exv-list-title">
-        <header className="mam-card-head">
-          <h3 id="exv-list-title">
-            <ClipboardList className="size-4" aria-hidden /> {vx("listTitle")}
-          </h3>
-          <span className="mam-chip">{tx("waiting", { n: items?.filter((x) => x.status === "review").length ?? 0 })}</span>
-        </header>
-        {!items ? (
-          <p className="mam-note">{tx("loading")}</p>
-        ) : !items.length ? (
-          <p className="mam-note">{vx("listEmpty")}</p>
-        ) : (
-          <>
-          {wrong > 0 && (
-            <div className="exv-like" data-testid="spk-all">
-              <h4>{vx("spoken.allTitle", { n: wrong })}</h4>
-              <p className="mam-hint">{vx("spoken.allHint")}</p>
-              <div className="exs-actions">
-                <button type="button" className="dk-btn" onClick={() => void spokenAll()} disabled={!!busy} data-testid="spk-apply-all">
-                  {busy === "spoken-all" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <CheckCircle2 className="size-4" aria-hidden />} {vx("spoken.applyAll")}
-                </button>
-              </div>
-            </div>
-          )}
-          <VideoFolders items={items} currentId={current?.id ?? null} tx={tx}>
-            {(x) => (
-                <button type="button" className={x.id === current?.id ? "is-active" : ""} aria-current={x.id === current?.id} onClick={() => void open(x.id)}>
-                  {materialCode(x.key, x.kind) && <span className="exs-code">{materialCode(x.key, x.kind)}</span>}
-                  <b lang="ja">{x.title}</b>
-                  {x.fixed > 0 && <small data-testid="exv-fixed">{vx("fix.label", { n: x.fixed })}</small>}
-                  {x.repair && <small data-testid="exv-repaired">{vx("make.repairLabel")}</small>}
-                  <small>{EXPLAIN_LANGS.find((l) => l.id === x.lang)?.label}</small>
-                  <Status x={x} tx={tx} />
-                </button>
-            )}
-          </VideoFolders>
-          </>
-        )}
-      </section>
-
+    <div className="exs" data-testid="explainer-studio">
       {offline && (
-        <p className="mam-hint is-warn exs-wide" role="status" data-testid="exv-offline">
+        <p className="mam-hint is-warn" role="status" data-testid="exv-offline">
           {vx("offline")}
         </p>
       )}
-      {notice && !(notice.near && notice.tone === "error") && (
-        <div className={`mam-notice exs-wide is-${notice.tone}`} role={notice.tone === "error" ? "alert" : "status"} data-testid="exv-notice">
-          {notice.tone === "ok" ? <CheckCircle2 className="size-4" aria-hidden /> : <AlertTriangle className="size-4" aria-hidden />}
-          <p>{notice.text}</p>
+      <div hidden={!!room} data-testid="exv-desk">
+        {notice && !near && !room && say(notice, "exv-notice")}
+        <div className="t-gd">
+          <div className="t-main">
+            <section className="t-sc" data-testid="exv-work-card">
+              <Head title={T.video.work} note={T.video.workNote} />
+              {wrong > 0 && (
+                <div className="exv-like" data-testid="spk-all">
+                  <h4>{vx("spoken.allTitle", { n: wrong })}</h4>
+                  <p className="mam-hint">{vx("spoken.allHint")}</p>
+                  <div className="exs-actions">
+                    <button type="button" className="mam-btn" onClick={() => void spokenAll()} disabled={!!busy} data-testid="spk-apply-all">
+                      {busy === "spoken-all" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <CheckCircle2 className="size-4" aria-hidden />} {vx("spoken.applyAll")}
+                    </button>
+                  </div>
+                </div>
+              )}
+              {!items || !desk.items ? <p className="t-em">{tx("loading")}</p> : work.length ? <WorkList T={T} rows={work} testId="exv-work" /> : <p className="t-em">{T.video.workEmpty}</p>}
+            </section>
+
+            <section className="t-sc" data-testid="exv-make">
+              <Head title={T.video.make} note={T.video.makeNote} />
+              <Ways T={T} value={way} onPick={onWay} />
+              <h3 className="v-sub jh-serif">{T.video.about}</h3>
+              {picker}
+              <h3 className="v-sub jh-serif">{T.video.setup}</h3>
+              {way === "board" ? (
+                desk.options
+              ) : (
+                <>
+                  <Rule title={vx("lang")}>
+                    <Pick label={vx("lang")} options={EXPLAIN_LANGS.map((l) => l.id)} value={lang} text={langName} onPick={setLang} testId="exv-lang" />
+                  </Rule>
+                  {way === "auto" ? (
+                    <Rule title={vx("make.length")}>
+                      <Pick label={vx("make.length")} options={LENGTHS} value={seconds} text={(n) => vx("make.about", { t: clock(n) })} onPick={setSeconds} testId="exm-length" />
+                    </Rule>
+                  ) : (
+                    <>
+                      <label className="mam-field v-file">
+                        <span>{vx("file")}</span>
+                        <input
+                          ref={input}
+                          type="file"
+                          accept={ACCEPT}
+                          onChange={(e) => {
+                            setFile(e.target.files?.[0] ?? null);
+                            setNotice(null);
+                          }}
+                          data-testid="exv-file"
+                        />
+                        <small>{vx("tips", { n: MAX_MB })}</small>
+                      </label>
+                      <Rule title={vx("assistant.choice")}>
+                        <Pick label={vx("assistant.choice")} options={["ai", "file"] as const} value={writer} text={(w) => vx(w === "ai" ? "assistant.title" : "assistant.byFile")} onPick={setWriter} className="is-long" testId="exv-writer" />
+                        {writer === "ai" && <p className="mam-hint">{vx("assistant.uploadHint")}</p>}
+                      </Rule>
+                    </>
+                  )}
+                  {(way === "auto" || writer === "file") && (
+                    <div className="v-file">
+                      <MaterialField
+                        label={vx("board.fileOptional")}
+                        file={notes}
+                        inputRef={notesInput}
+                        testId="exv-material-file"
+                        onPick={(f) => {
+                          setNotes(f);
+                          setNotice(null);
+                        }}
+                      />
+                      <p className="mam-hint">
+                        {vx(way === "auto" ? "make.fileHint" : "board.hint")} {vx("board.formats", { n: MATERIAL_MAX_MB })}
+                      </p>
+                    </div>
+                  )}
+                  {way === "auto" && (
+                    <label className="mam-field exs-request">
+                      <span>{tx("request")}</span>
+                      <textarea rows={2} maxLength={1200} value={request} placeholder={tx("requestPlaceholder")} onChange={(e) => setRequest(e.target.value)} data-testid="exm-request" />
+                    </label>
+                  )}
+                </>
+              )}
+            </section>
+          </div>
+
+          <Ticket
+            facts={[
+              [T.video.facts.material, subject.title ? <span lang="ja">{subject.title}</span> : T.video.unpicked],
+              [T.video.facts.place, subject.place],
+              [T.video.facts.way, T.video.ways[way].name],
+              ...(way === "board" ? [] : ([[T.video.facts.lang, langName(lang)]] as [string, ReactNode][])),
+              ...(way === "upload" ? ([[T.video.facts.file, file?.name ?? T.video.unpicked]] as [string, ReactNode][]) : []),
+            ]}
+            steps={steps}
+          >
+            {pct !== null && (
+              <p className="exs-audio" role="status">
+                <Loader2 className="size-5 animate-spin" aria-hidden /> {vx("uploading", { n: Math.round(pct) })}
+              </p>
+            )}
+            {main()}
+            {way === "auto" && (
+              <button type="button" className="t-kc is-wide" onClick={() => void write(true)} disabled={!!busy} data-testid="exv-write-sheet">
+                {vx("make.writeSheet")}
+              </button>
+            )}
+            {way !== "board" && (
+              <button type="button" className="t-kc is-wide" onClick={() => void write()} disabled={!!busy} data-testid="exv-write">
+                {vx(way === "auto" ? "make.writeSelf" : "write")}
+              </button>
+            )}
+            {near && notice && say(notice, "exv-make-error")}
+            {told && !room && say(told, "exs-notice")}
+            {way === "board" && <p className="t-kt">{tx("tokenHint")}</p>}
+          </Ticket>
+          <div className="t-br">
+            <p>
+              <b>{subject.title ?? T.video.unpicked}</b>
+              {T.video.ways[way].name}
+            </p>
+            {main("-bar")}
+          </div>
         </div>
-      )}
+
+        <section className="t-sc v-live" data-testid="exv-live">
+          <Head title={`${T.video.live} (${liveVideos.length})`} note={T.video.liveNote} />
+          {!items ? <p className="t-em">{tx("loading")}</p> : liveVideos.length ? <VideoFolders items={items} currentId={current?.id ?? null} tx={tx}>{videoRow}</VideoFolders> : <p className="t-em">{vx("listEmpty")}</p>}
+        </section>
+        {liveBoards.length > 0 && (
+          <section className="t-sc" data-testid="exs-live">
+            <Head title={`${T.video.liveBoard} (${liveBoards.length})`} />
+            <WorkList T={T} rows={liveBoards} testId="exs-items" />
+          </section>
+        )}
+      </div>
+
+      <div className="v-room" hidden={room !== "board"}>
+        {desk.open && <RoomHead T={T} title={desk.open.title} note={T.video.boardKind} steps={T.video.boardStages} now={desk.open.status === "generating" ? 0 : desk.open.status === "approved" ? 2 : 1} onBack={back} />}
+        {told && room && say(told, "exs-notice")}
+        {desk.review}
+      </div>
+      <div className="v-room" hidden={room !== "video"}>
+        {current && <RoomHead T={T} title={current.title} note={`${T.video.videoKind}, ${langName(current.lang)}`} steps={T.video.stages} now={{ draft: 0, processing: 1, approved: 3 }[current.status as string] ?? 2} onBack={back} />}
+        {busy === "write" && (
+          <p className="exs-wait" role="status" data-testid="exv-writing">
+            <Loader2 className="size-5 animate-spin" aria-hidden /> {vx("make.writing")}
+          </p>
+        )}
+        {notice && room === "video" && say(notice, "exv-notice")}
+        {replace && replace === current?.id && busy !== "write" && (
+          <button type="button" className="t-kc is-hi" onClick={() => void writeAuto()} disabled={!!busy} data-testid="exm-replace">
+            {vx("make.replace")}
+          </button>
+        )}
       {current?.status === "draft" && current.maker?.repair && <RepairCard key={current.id} x={current} tx={tx} vx={vx} busy={busy} choice={choice} onChoice={(c) => setChoice((y) => ({ ...y, ...c }))} onMake={(body) => void makeVideo(null, body)} onBack={current.parent_id ? () => void open(current.parent_id!) : null} onDelete={remove} />}
       {current?.status === "draft" && !current.maker?.repair && <ScriptEditor key={`${current.id}-${sheetFor === current.id}-${JSON.stringify(current.script)}`} x={current} blank={sheetFor === current.id} tx={tx} vx={vx} busy={busy} onSave={saveScript} onDelete={remove} choice={choice} onChoice={(c) => setChoice((y) => ({ ...y, ...c }))} onVoice={makeVoice} onSample={makeSample} onOwn={ownVoice} onPrepare={prepare} onStyle={applyStyle} onRewrite={() => void rewrite()} onMake={makeVideo} />}
-      {current && current.status !== "draft" && <VideoReview key={current.id} x={current} tx={tx} vx={vx} busy={busy} pct={pct} onSpoken={(what, text) => void spoken(what, text)} onBoard={addMaterial} onAssistant={(request) => void assistant(request)} onBoardSync={() => void board("POST")} onBoardRemove={() => void board("DELETE")} onAct={act} onSave={save} onFix={fix} onRepair={() => void repair()} onClosing={closing} onDelete={remove} filling={waiting !== null && waited !== waiting} onFill={fillMaterial} onMaterial={() => onMaterial(current.key, Number(current.source.level?.match(/[1-5]/)?.[0] ?? 5), current.material_program)} />}
-    </>
+      {current && current.status !== "draft" && <VideoReview key={current.id} T={T} away={room !== "video"} x={current} tx={tx} vx={vx} busy={busy} pct={pct} onSpoken={(what, text) => void spoken(what, text)} onBoard={addMaterial} onAssistant={(request) => void assistant(request)} onBoardSync={() => void board("POST")} onBoardRemove={() => void board("DELETE")} onAct={act} onSave={save} onFix={fix} onRepair={() => void repair()} onClosing={closing} onDelete={remove} filling={waiting !== null && waited !== waiting} onFill={fillMaterial} onMaterial={() => onMaterial(current.key, Number(current.source.level?.match(/[1-5]/)?.[0] ?? 5), current.material_program)} />}
+      </div>
+    </div>
   );
 }
 
@@ -860,6 +950,8 @@ function ScriptEditor({ x, blank, tx, vx, busy, onSave, onDelete, choice, onChoi
 }
 
 function VideoReview({
+  T,
+  away,
   x,
   tx,
   vx,
@@ -880,6 +972,9 @@ function VideoReview({
   onFill,
   onMaterial,
 }: {
+  T: DeskText;
+  /** Ruangnya sedang ditutup: pemutar dilepas supaya suaranya berhenti, isian tetap ada. */
+  away: boolean;
   x: ExplainerVideoAdmin;
   tx: Tx;
   vx: Tx;
@@ -1004,6 +1099,18 @@ function VideoReview({
 
   return (
     <>
+      <Jump
+        T={T}
+        parts={[
+          ["exv-review", T.video.parts.player],
+          ["spk-card", T.video.parts.spoken],
+          ["exa-card", T.video.parts.assistant],
+          ["exb-card", T.video.parts.material],
+          ["exg", T.video.parts.gesture],
+          ...(x.captions.length > 0 ? ([["exv-fix", T.video.parts.fix]] as [string, string][]) : []),
+          ["exv-editor", T.video.parts.order],
+        ]}
+      />
       <section className="mam-card exs-wide" aria-labelledby="exv-review-title" data-testid="exv-review" data-status={x.status}>
         <header className="mam-card-head">
           <h3 id="exv-review-title">
@@ -1047,7 +1154,7 @@ function VideoReview({
             <Loader2 className="size-5 animate-spin" aria-hidden /> {vx("refreshing")}
           </p>
         )}
-        {scenes.length > 0 && (
+        {scenes.length > 0 && !away && (
           <BoardEditor
             captions={captions}
             onCaptions={setCaptions}

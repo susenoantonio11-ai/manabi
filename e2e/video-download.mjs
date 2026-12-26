@@ -68,7 +68,7 @@ for (const [size, viewport] of [["1440", { width: 1440, height: 900 }], ["390", 
   await page.route("**/__clip.mp4", (r) => r.fulfill({ contentType: "video/mp4", body: clip }));
 
   await page.goto(`${B}/course/add-material?section=explainer&explain=${encodeURIComponent(key)}`);
-  await at("exv-items").locator("button").first().click();
+  await at("exv-open").first().click();
   await at("exv-download").waitFor();
   ok((await at("exv-download-note").innerText()).includes("tanpa papan tulis"), `${size}: isi berkas unduhan dijelaskan`);
   await page.waitForTimeout(1500);

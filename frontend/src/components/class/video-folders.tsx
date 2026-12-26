@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Daftar video avatar di Add Material (docs/96): yang belum tayang tetap di atas supaya mudah dilanjutkan, yang sudah tayang
- * masuk folder level (N5 sampai N1) lalu folder jenis materi (Bunpou, Kanji, Kosakata, Dokkai, Choukai, Kaiwa).
+ * Video avatar yang sudah tayang (docs/96): folder level (N5 sampai N1) lalu folder jenis materi (Bunpou, Kanji, Kosakata,
+ * Dokkai, Choukai, Kaiwa). Yang belum tayang ada di "Perlu kamu lanjutkan" paling atas (docs/132).
  */
 import { useState, type ReactNode } from "react";
 import { ChevronRight, Folder, FolderOpen } from "lucide-react";
@@ -20,7 +20,6 @@ export function VideoFolders({ items, currentId, tx, children: row }: { items: E
   /** Folder yang dibuka atau ditutup sendiri. Selain itu, folder video yang sedang dibuka (atau yang terbaru tayang) terbuka. */
   const [chosen, setChosen] = useState<Record<string, boolean>>({});
   const live = items.filter((x) => x.status === "approved");
-  const work = items.filter((x) => x.status !== "approved");
   const at = live.find((x) => x.id === currentId) ?? live[0];
   const auto = at ? [levelOf(at), `${levelOf(at)}/${kindOf(at)}`] : [];
   const isOpen = (path: string) => chosen[path] ?? auto.includes(path);
@@ -42,8 +41,8 @@ export function VideoFolders({ items, currentId, tx, children: row }: { items: E
       </li>
     );
   };
-  const list = (rows: ExplainerVideoItem[], inside = false) => (
-    <ul className={`exs-items${inside ? " exv-inside" : ""}`}>
+  const list = (rows: ExplainerVideoItem[]) => (
+    <ul className="v-list exv-inside">
       {rows.map((x) => (
         <li key={x.id}>{row(x)}</li>
       ))}
@@ -51,18 +50,7 @@ export function VideoFolders({ items, currentId, tx, children: row }: { items: E
   );
 
   return (
-    <div className="exv-folders" data-testid="exv-items">
-      {work.length > 0 && (
-        <>
-          <h4>
-            {fx("work")} <span>{work.length}</span>
-          </h4>
-          {list(work)}
-        </>
-      )}
-      <h4>
-        {fx("live")} <span>{live.length}</span>
-      </h4>
+    <div className="exv-folders" data-testid="exv-folders">
       <ul>
         {[...LEVELS, ...extra].map((l) => {
           const here = live.filter((x) => levelOf(x) === l);
@@ -79,7 +67,7 @@ export function VideoFolders({ items, currentId, tx, children: row }: { items: E
                     <span>{tx(`kinds.${k}`)}</span>
                   </>,
                   rows.length,
-                  () => (rows.length ? list(rows, true) : <p className="mam-hint exv-inside">{fx("none")}</p>),
+                  () => (rows.length ? list(rows) : <p className="mam-hint exv-inside">{fx("none")}</p>),
                 );
               })}
             </ul>

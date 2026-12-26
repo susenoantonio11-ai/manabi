@@ -6,10 +6,14 @@
  * jadi siswa ditolak 403 walau memanggil API langsung. Siswa hanya menerima naskah yang sudah disetujui.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, CheckCircle2, ClipboardList, Eye, FileText, Loader2, Lock, PenLine, RotateCcw, Save, Search, Sparkles, Trash2, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Eye, FileText, Loader2, Lock, PenLine, RotateCcw, Save, Search, Trash2, XCircle } from "lucide-react";
 import { ExplainerPlayer, type PlayerVoice } from "@/components/class/explainer-player";
 import { ExplainerVideoStudio } from "@/components/class/explainer-video-studio";
+import { LevelPick } from "@/components/class/level-pick";
 import { LessonPattern, type PatternProgram, type PatternResolve } from "@/components/class/lesson-pattern";
+import type { DeskText } from "@/components/class/material-desk/desk-text";
+import { Pick, Rule } from "@/components/class/material-desk/parts";
+import type { VideoWay } from "@/components/class/video-desk";
 import { MaterialPick } from "@/components/class/material-pick";
 import { api } from "@/lib/api";
 import {
@@ -35,7 +39,7 @@ import { videoStates, type ExplainerVideoItem, type VideoMark } from "@/lib/expl
 import { grammarItemSchema } from "@/lib/grammar-schemas";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { PROGRAMS, type Destination } from "@/lib/material-destinations";
-import { MATERIAL_CODES, PROGRAM_KINDS, kindOfKey, materialCode, type MaterialKind } from "@/lib/material-types";
+import { MATERIAL_CODES, MATERIAL_JA, PROGRAM_KINDS, kindOfKey, materialCode, type MaterialKind } from "@/lib/material-types";
 import { questionListSchema, type QuestionListItem } from "@/lib/question-schemas";
 import { SenseiVoice, serverVoiceStatus, type ServerVoiceStatus } from "@/lib/sensei-voice";
 import { z } from "zod";
@@ -66,7 +70,7 @@ function initialKey(param: string | null, dest: Destination): string | null {
 const kindOf = (key: string | null, type: string | null, dest: Destination): MaterialKind =>
   (key ? kindOfKey(key, type) : null) ?? (type as MaterialKind | null) ?? (dest.subject === "auto" ? "grammar" : (dest.subject as MaterialKind));
 
-export function ExplainerStudio({ dest, explainKey, explainType }: { dest: Destination; explainKey: string | null; /** ?type=, jenis materi yang ditulis guru. */ explainType: string | null }) {
+export function ExplainerStudio({ T, dest, explainKey, explainType }: { T: DeskText; dest: Destination; explainKey: string | null; /** ?type=, jenis materi yang ditulis guru. */ explainType: string | null }) {
   const { t } = useI18n();
   const tx = useCallback((key: string, vars?: Record<string, string | number>) => t(k(`explainer.${key}`), vars), [t]);
   const [key, setKey] = useState<string | null>(() => initialKey(explainKey, dest));
@@ -99,6 +103,10 @@ export function ExplainerStudio({ dest, explainKey, explainType }: { dest: Desti
   const [current, setCurrent] = useState<ExplainerAdmin | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  /** Cara membuatnya: video avatar otomatis, unggah video, atau papan bersuara tanpa avatar. */
+  const [way, setWay] = useState<VideoWay>("auto");
+  /** Naskah papan bersuara sedang dibuka di ruang tinjauan. */
+  const [opened, setOpened] = useState(false);
 
   const refresh = useCallback(
     () =>
@@ -139,6 +147,7 @@ export function ExplainerStudio({ dest, explainKey, explainType }: { dest: Desti
     setNotice(null);
     try {
       setCurrent(await api(`/admin/explainers/${id}`, explainerAdminSchema));
+      setOpened(true);
     } catch (e) {
       setNotice({ tone: "error", text: msg(e, tx("failed")) });
     }
@@ -164,7 +173,6 @@ export function ExplainerStudio({ dest, explainKey, explainType }: { dest: Desti
     setLevel(n);
     setKey(id);
     setFresh(null);
-    document.querySelector("[data-testid=exv-make]")?.scrollIntoView({ block: "start", behavior: "smooth" });
   };
 
   const generate = async () => {
@@ -175,6 +183,7 @@ export function ExplainerStudio({ dest, explainKey, explainType }: { dest: Desti
       const use = await ensure("exs");
       const rows = await api("/admin/explainers", adminList, { method: "POST", body: { ...use, modes, minutes, request: request.trim() } });
       setCurrent(rows[0]);
+      setOpened(true);
       setNotice({ tone: "ok", text: tx("generating") });
       await refresh();
     } catch (e) {
@@ -207,6 +216,7 @@ export function ExplainerStudio({ dest, explainKey, explainType }: { dest: Desti
     try {
       await api(`/admin/explainers/${current.id}`, null, { method: "DELETE" });
       setCurrent(null);
+      setOpened(false);
       await refresh();
     } catch (e) {
       setNotice({ tone: "error", text: msg(e, tx("failed")) });
@@ -217,54 +227,42 @@ export function ExplainerStudio({ dest, explainKey, explainType }: { dest: Desti
 
   const src = source && source.key === key ? source : null;
   const classLessons = lessons.filter((l) => l.kind === kind && programOf(l.key, dest) === program);
-  const kindLabel = (x: MaterialKind) => [MATERIAL_CODES[x], tx(`kinds.${x}`)].filter(Boolean).join(" · ");
-  /** Pilihan materi yang sama untuk naskah AI (exs) dan video HeyGen (exv): memilih di satu kartu berlaku di keduanya. */
-  const picker = (id: "exs" | "exv") => (
+  /** Pemilih yang sama untuk semua cara. exs = papan bersuara, exv = video Sensei (materi boleh dilengkapi dari ucapan video). */
+  const id = way === "board" ? "exs" : "exv";
+  const chooseProgram = (p: Program) => {
+    setProgram(p);
+    if (!PROGRAM_KINDS[p].includes(kind)) {
+      setKind(PROGRAM_KINDS[p][0]);
+      setCategory(null);
+    }
+    if (p === "jft" && level < 4) setLevel(4);
+    setKey(null);
+    setFresh(null);
+  };
+  const chooseKind = (x: MaterialKind) => {
+    setKind(x);
+    setKey(null);
+    setCategory(null);
+    setFresh(null);
+  };
+  const picker = (
     <>
+      <Rule title={tx("program")}>
+        <Pick label={tx("program")} options={PROGRAMS.map((p) => p.id)} value={program} text={(p) => PROGRAMS.find((x) => x.id === p)?.label} onPick={chooseProgram} className="is-long" testId="desk-program" />
+      </Rule>
+      <Rule title={tx("sourceType")}>
+        <div className="t-tp" role="group" aria-label={tx("sourceType")}>
+          {PROGRAM_KINDS[program].map((x) => (
+            <button key={x} type="button" aria-pressed={kind === x} onClick={() => chooseKind(x)} data-testid={`desk-kind-${x}`}>
+              <span lang="ja">{MATERIAL_JA[x]}</span>
+              <b>
+                {MATERIAL_CODES[x] && <i>{MATERIAL_CODES[x]}</i>} {T.video.kinds[x]}
+              </b>
+            </button>
+          ))}
+        </div>
+      </Rule>
       <div className="mam-fields exs-fields">
-        <label className="mam-field is-wide">
-          <span>{tx("program")}</span>
-          <select
-            value={program}
-            onChange={(e) => {
-              const p = e.target.value as Program;
-              setProgram(p);
-              if (!PROGRAM_KINDS[p].includes(kind)) {
-                setKind(PROGRAM_KINDS[p][0]);
-                setCategory(null);
-              }
-              if (p === "jft" && level < 4) setLevel(4);
-              setKey(null);
-              setFresh(null);
-            }}
-            data-testid={`${id}-program`}
-          >
-            {PROGRAMS.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="mam-field is-wide">
-          <span>{tx("sourceType")}</span>
-          <select
-            value={kind}
-            onChange={(e) => {
-              setKind(e.target.value as MaterialKind);
-              setKey(null);
-              setCategory(null);
-              setFresh(null);
-            }}
-            data-testid={`${id}-kind`}
-          >
-            {PROGRAM_KINDS[program].map((x) => (
-              <option key={x} value={x}>
-                {kindLabel(x)}
-              </option>
-            ))}
-          </select>
-        </label>
         {kind === "grammar" && program !== "foundation" && (
           <GrammarPick
             register={register}
@@ -291,7 +289,7 @@ export function ExplainerStudio({ dest, explainKey, explainType }: { dest: Desti
             id={id}
           />
         )}
-        {kind === "question" && <QuestionPick mark={mark} value={key} onPick={setKey} tx={tx} id={id} />}
+        {kind === "question" && <QuestionPick key={id} mark={mark} value={key} onPick={setKey} tx={tx} id={id} />}
         {kind !== "grammar" && kind !== "question" && (
           <MaterialPick
             key={`${program}-${kind}`}
@@ -331,87 +329,67 @@ export function ExplainerStudio({ dest, explainKey, explainType }: { dest: Desti
       )}
     </>
   );
-  return (
-    <div className="exs" data-testid="explainer-studio">
-      <section className="mam-card exs-make" aria-labelledby="exs-make-title">
-        <header className="mam-card-head">
-          <h3 id="exs-make-title">
-            <Sparkles className="size-4" aria-hidden /> {tx("makeTitle")}
-          </h3>
-        </header>
-        {picker("exs")}
-
-        <fieldset className="mam-mode exs-modes">
-          <legend>{tx("modesTitle")}</legend>
+  /** Pengaturan papan bersuara: naskah ditulis AI, papannya dibacakan suara mesin, tanpa avatar. */
+  const options = (
+    <>
+      <Rule title={tx("modesTitle")}>
+        <div className="t-mm" role="group" aria-label={tx("modesTitle")}>
           {EXPLAIN_MODES.map((m) => (
-            <label key={m}>
-              <input type="checkbox" checked={modes.includes(m)} onChange={() => setModes((x) => EXPLAIN_MODES.filter((y) => (y === m ? !x.includes(m) : x.includes(y))))} data-testid={`exs-mode-${m}`} />
+            <button key={m} type="button" aria-pressed={modes.includes(m)} onClick={() => setModes((x) => EXPLAIN_MODES.filter((y) => (y === m ? !x.includes(m) : x.includes(y))))} data-testid={`exs-mode-${m}`}>
+              <i aria-hidden />
               {tx(`modes.${m}`)}
-            </label>
+            </button>
           ))}
-        </fieldset>
-        <p className="mam-hint" data-testid="exs-mode-hint">{tx("modesHint")}</p>
-        {modes.includes("deep") && (
-          <fieldset className="mam-mode exs-modes">
-            <legend>{tx("minutesTitle")}</legend>
-            {[3, 5, 10].map((n) => (
-              <label key={n}>
-                <input type="radio" name="exs-minutes" checked={minutes === n} onChange={() => setMinutes(n)} data-testid={`exs-minutes-${n}`} />
-                {tx("minutes", { n })}
-              </label>
-            ))}
-          </fieldset>
-        )}
-        <label className="mam-field exs-request">
-          <span>{tx("request")}</span>
-          <textarea rows={2} maxLength={1200} value={request} placeholder={tx("requestPlaceholder")} onChange={(e) => setRequest(e.target.value)} data-testid="exs-request" />
-        </label>
-        <p className="mam-hint">{tx("tokenHint")}</p>
-        <button type="button" className="dk-btn" onClick={generate} disabled={!modes.length || !!busy} data-testid="exs-generate">
-          {busy === "generate" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Sparkles className="size-4" aria-hidden />}
-          {tx("generate")}
-        </button>
-      </section>
-
-      <section className="mam-card exs-list" aria-labelledby="exs-list-title">
-        <header className="mam-card-head">
-          <h3 id="exs-list-title">
-            <ClipboardList className="size-4" aria-hidden /> {tx("listTitle")}
-          </h3>
-          <span className="mam-chip">{tx("waiting", { n: items?.filter((x) => x.status === "review").length ?? 0 })}</span>
-        </header>
-        {!items ? (
-          <p className="mam-note">{tx("loading")}</p>
-        ) : !items.length ? (
-          <p className="mam-note">{tx("listEmpty")}</p>
-        ) : (
-          <ul className="exs-items" data-testid="exs-items">
-            {items.map((x) => (
-              <li key={x.id}>
-                <button type="button" className={x.id === current?.id ? "is-active" : ""} aria-current={x.id === current?.id} onClick={() => void open(x.id)}>
-                  {materialCode(x.key, x.kind) && <MaterialCode code={materialCode(x.key, x.kind)!} />}
-                  <b lang="ja">{x.title}</b>
-                  <small>{tx(`modes.${x.mode}`)}</small>
-                  <StatusChip status={x.status} tx={tx} />
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      {notice && (
-        <div className={`mam-notice exs-wide is-${notice.tone}`} role={notice.tone === "error" ? "alert" : "status"} data-testid="exs-notice">
-          {notice.tone === "ok" ? <CheckCircle2 className="size-4" aria-hidden /> : <AlertTriangle className="size-4" aria-hidden />}
-          <p>{notice.text}</p>
         </div>
+        <p className="mam-hint" data-testid="exs-mode-hint">
+          {tx("modesHint")}
+        </p>
+      </Rule>
+      {modes.includes("deep") && (
+        <Rule title={tx("minutesTitle")}>
+          <Pick label={tx("minutesTitle")} options={[3, 5, 10]} value={minutes} text={(n) => tx("minutes", { n })} onPick={setMinutes} testId="exs-minutes" />
+        </Rule>
       )}
-
-      {current && (
-        <Review key={`${current.id}-${current.status}`} x={current} tx={tx} busy={busy} onSave={(scenes, publish) => act("save", { scenes, publish })} onApprove={() => act("approve")} onReject={(note) => act("reject", { note })} onDelete={remove} />
-      )}
-      <ExplainerVideoStudio items={videos} onItems={setVideos} ensure={() => ensure("exv")} onMaterial={showPattern} onFilled={() => setFilled((n) => n + 1)} picker={picker("exv")} tx={tx} />
-    </div>
+      <label className="mam-field exs-request">
+        <span>{tx("request")}</span>
+        <textarea rows={2} maxLength={1200} value={request} placeholder={tx("requestPlaceholder")} onChange={(e) => setRequest(e.target.value)} data-testid="exs-request" />
+      </label>
+    </>
+  );
+  const title = src?.source?.title ?? fresh;
+  return (
+    <ExplainerVideoStudio
+      T={T}
+      items={videos}
+      onItems={setVideos}
+      ensure={() => ensure("exv")}
+      onMaterial={showPattern}
+      onFilled={() => setFilled((n) => n + 1)}
+      picker={picker}
+      way={way}
+      onWay={setWay}
+      subject={{ title: title ?? null, place: [T.video.kinds[kind], kind === "kana" || kind === "question" ? "" : `N${level}`].filter(Boolean).join(", ") }}
+      board={{
+        items,
+        options,
+        busy: busy !== null,
+        writing: busy === "generate",
+        ready: modes.length > 0,
+        notice,
+        open: opened && current ? { title: current.title, status: current.status } : null,
+        currentId: current?.id ?? null,
+        review: current && (
+          <Review key={`${current.id}-${current.status}`} x={current} tx={tx} busy={busy} onSave={(scenes, publish) => act("save", { scenes, publish })} onApprove={() => act("approve")} onReject={(note) => act("reject", { note })} onDelete={remove} away={!opened} />
+        ),
+        onWrite: () => void generate(),
+        onOpen: (x) => void open(x),
+        onClose: () => {
+          setOpened(false);
+          setNotice(null);
+        },
+      }}
+      tx={tx}
+    />
   );
 }
 
@@ -422,14 +400,6 @@ function MaterialCode({ code }: { code: string }) {
   return (
     <span className="exs-code" data-testid="material-code">
       {code}
-    </span>
-  );
-}
-
-function StatusChip({ status, tx }: { status: ExplainerItem["status"]; tx: Tx }) {
-  return (
-    <span className={`exs-status is-${status}`} data-status={status}>
-      {tx(`status.${status}`)}
     </span>
   );
 }
@@ -477,17 +447,8 @@ function GrammarPick({ mark, program, level, lessons, onLevel, value, onPick, fr
   const NEW = "new:";
   return (
     <>
-      <label className="mam-field">
-        <span>{tx("level")}</span>
-        <select value={level} onChange={(e) => onLevel(Number(e.target.value))} data-testid={`${id}-level`}>
-          {(program === "jft" ? [5, 4] : [5, 4, 3, 2, 1]).map((n) => (
-            <option key={n} value={n}>
-              {program === "jft" ? `${n === 5 ? "A1" : "A2"} (N${n})` : `N${n}`}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="mam-field">
+      <LevelPick program={program} level={level} onLevel={onLevel} label={tx("level")} />
+      <label className="mam-field is-wide">
         <span>{tx("pattern")}</span>
         <select
           value={value ?? (fresh ? NEW + fresh : "")}
@@ -651,7 +612,10 @@ function Review({
   onApprove,
   onReject,
   onDelete,
+  away,
 }: {
+  /** Ruangnya sedang ditutup: pemutar dilepas supaya suaranya berhenti. */
+  away: boolean;
   x: ExplainerAdmin;
   tx: Tx;
   busy: string | null;
@@ -678,7 +642,7 @@ function Review({
 
   if (x.status === "generating" || x.status === "failed")
     return (
-      <section className="mam-card exs-wide" data-testid="exs-review">
+      <section className="mam-card exs-wide" data-testid="exs-review" data-status={x.status}>
         <p className="exs-wait">
           {x.status === "generating" ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <AlertTriangle className="size-5" aria-hidden />}
           {x.status === "generating" ? tx("writing", { m: tx(`modes.${x.mode}`) }) : x.error}
@@ -688,12 +652,11 @@ function Review({
 
   return (
     <>
-      <section className="mam-card exs-wide" aria-labelledby="exs-review-title" data-testid="exs-review">
+      <section className="mam-card exs-wide" aria-labelledby="exs-review-title" data-testid="exs-review" data-status={x.status}>
         <header className="mam-card-head">
           <h3 id="exs-review-title">
             <Eye className="size-4" aria-hidden /> {tx("reviewTitle")}: <span lang="ja">{x.title}</span> · {tx(`modes.${x.mode}`)}
           </h3>
-          <StatusChip status={x.status} tx={tx} />
         </header>
         {(x.issues.length > 0 || x.stale) && (
           <ul className="exs-issues" data-testid="exs-issues">
@@ -713,7 +676,7 @@ function Review({
             ))}
           </ul>
         )}
-        {x.scenes.length > 0 && (
+        {x.scenes.length > 0 && !away && (
             <ExplainerPlayer key={x.id} scripts={shown} sound={sound} draft={x.status !== "approved"} />
         )}
         <p className="mam-hint" data-testid="exs-tokens">
