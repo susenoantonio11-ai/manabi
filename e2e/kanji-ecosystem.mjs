@@ -33,9 +33,8 @@ ok(mods.modules.at(-1).levels.at(-1) === 1, "modul terakhir berakhir di N1");
 await page.goto(`${B}/kanji`);
 await page.waitForSelector("[data-testid=kanji-hub]");
 // Modul, asal-usul, progres, dan pencarian ada di dashboard Kanji Learning (docs/71, e2e/kanji-classroom.mjs)
-for (const id of ["kanji-door", "kanji-enter-room", "kanji-room-demo", "kanji-plan"])
+for (const id of ["kanji-door", "kanji-enter-room", "kanji-room-demo"])
   ok(await page.locator(`[data-testid=${id}]`).isVisible(), `hub: ${id}`);
-ok((await page.locator("[data-testid=kanji-plan]").getAttribute("href")).startsWith("/planner?"), "rencana ke Jadwal Belajar");
 
 // Learning
 await page.goto(`${B}/kanji/learn?module=1&view=class`);

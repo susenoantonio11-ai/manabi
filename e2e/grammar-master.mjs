@@ -91,8 +91,6 @@ for (const [lv, i] of [["5", 1], ["4", 1], ["3", 2], ["2", 0], ["1", 2], ["jft",
 // Hitungan tanggal selesai mengisi Study Planner
 await page.locator($("grammar-goal")).getByRole("button", { name: "N5", exact: true }).click();
 ok(/42 pola sampai N5/.test(await page.innerText($("grammar-goal"))), "sisa pola dikurangi pola yang sudah dipahami");
-const plan = new URL(await page.locator($("grammar-plan")).getAttribute("href"), B);
-ok(plan.searchParams.get("level") === "5" && /^\d{4}-\d\d-\d\d$/.test(plan.searchParams.get("exam")), "level dan tanggal diteruskan ke Study Planner");
 
 // Tampilan rapi di komputer dan ponsel, tiga bahasa
 const views = [["/grammar", "grammar-next-tile", "hub"], ["/grammar/learn?tab=practice&drill=form&level=5", "practice-setup-form", "bentuk"], ["/grammar/learn?level=5", "grammar-center", "dashboard"]];

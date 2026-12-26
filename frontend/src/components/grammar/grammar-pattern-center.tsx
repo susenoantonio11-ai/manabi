@@ -6,7 +6,7 @@
  */
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRight, BookMarked, BookOpenText, ChartNoAxesColumnIncreasing, CircleCheck, ClipboardList, History, Lightbulb, PenLine, Search, Target, Zap } from "lucide-react";
+import { ArrowRight, BookMarked, BookOpenText, ChartNoAxesColumnIncreasing, CircleCheck, ClipboardList, Lightbulb, PenLine, Search, Target, Zap } from "lucide-react";
 import { fill } from "@/components/course/jlpt-text";
 import type { DokkaiLevel } from "@/components/reading/dokkai-data";
 import { LevelBar } from "@/components/class/level-bar";
@@ -134,11 +134,6 @@ export function GrammarPatternCenter({ level, onLevel }: { level: number; onLeve
                   </Link>
                 </li>
               ))}
-              <li>
-                <Link href="/analytics">
-                  <History className="size-4" aria-hidden /> <span>{t(k("grammarEco.quickHistory"))}</span> <ArrowRight className="size-4" aria-hidden />
-                </Link>
-              </li>
             </ul>
           </section>
           <section className="dk-card dk-tips">

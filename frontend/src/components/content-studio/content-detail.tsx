@@ -152,7 +152,7 @@ export function ContentDetail() {
         <div role="alert" className="cs-empty mt-10">
           <AlertTriangle className="mx-auto mb-2 size-6 text-[var(--cs-accent)]" aria-hidden />
           <p className="font-semibold">{err.status === 404 ? t("cs.notFound") : t("cs.loadError")}</p>
-          <Link href="/resources/content-studio" className="cs-ghost mx-auto mt-4">
+          <Link href="/course/add-material" className="cs-ghost mx-auto mt-4">
             <ArrowLeft className="size-4" aria-hidden /> {t("cs.back")}
           </Link>
         </div>

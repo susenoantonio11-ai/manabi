@@ -390,7 +390,6 @@ function Goal({ T, items, saved }: Lessons & { T: GrammarMasterText }) {
   const days = Math.ceil(left / pace);
   const end = new Date();
   end.setDate(end.getDate() + days - 1);
-  const iso = `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, "0")}-${String(end.getDate()).padStart(2, "0")}`;
   const num = (n: number) => n.toLocaleString(INTL_LOCALE[locale]);
   return (
     <section className="jh-panel is-red" aria-labelledby="gm-goal-title" data-testid="grammar-goal">
@@ -424,10 +423,6 @@ function Goal({ T, items, saved }: Lessons & { T: GrammarMasterText }) {
             <p className="km-date-note">
               {fill(T.days, { n: num(days) })} {T.estimate}
             </p>
-            <Link href={`/planner?${new URLSearchParams({ tab: "buat", level: String(level), exam: iso })}`} className="jh-btn is-black" data-testid="grammar-plan">
-              {T.plan}
-            </Link>
-            <small>{T.planNote}</small>
           </>
         ) : (
           <>

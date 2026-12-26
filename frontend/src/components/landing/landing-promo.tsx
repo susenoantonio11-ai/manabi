@@ -56,7 +56,7 @@ export function LandingPromo({ ready, items }: { ready: boolean; items: Notice[]
       ? { ja: "復", text: due.text, go: due.go, href: due.href }
       : slug
         ? { ja: "続", text: P.resume.replace("{name}", PROGRAM_TEXT[locale][slug]?.name ?? slug), go: P.resumeGo, href: PROGRAM_HREF[slug] ?? PROGRAMS_HREF }
-        : { ja: "選", text: P.choose, go: P.chooseGo, href: "/program" };
+        : { ja: "選", text: P.choose, go: P.chooseGo, href: PROGRAMS_HREF };
   const messages: Message[] = [
     own ?? { ja: "書", text: P.write, go: P.writeGo, href: "/#jam1" },
     { ja: "試", text: P.exam, go: P.examGo, href: "/exam" },

@@ -14,7 +14,7 @@ for (const width of [1440, 390, 360]) {
   const p = await browser.newPage({ viewport: { width, height: 900 } });
   const old = [];
   p.on("request", (r) => OLD.test(r.url()) && old.push(r.url()));
-  for (const [path, id] of [["/", "lp-logo"], ["/program", "lp-logo"], ["/login", "lp-logo"], ["/register", "lp-logo"]]) {
+  for (const [path, id] of [["/", "lp-logo"], ["/login", "lp-logo"], ["/register", "lp-logo"]]) {
     await p.goto(`${BASE}${path}`);
     const logo = p.getByTestId(id).first();
     await logo.waitFor();

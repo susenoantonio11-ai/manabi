@@ -26,7 +26,7 @@ export const CLASS_GUIDES: { slot: VideoSlot; path: string; href: string }[] = [
   { slot: "guide-grammar-learn", path: "/grammar/learn", href: "/grammar/learn" },
   { slot: "guide-vocabulary-learn", path: "/vocabulary/learn", href: "/vocabulary/learn" },
   { slot: "guide-reading", path: "/practice/reading/class", href: "/practice/reading/class" },
-  { slot: "guide-choukai-learn", path: "/practice/choukai/learning/class", href: "/practice/choukai/learning" },
+  { slot: "guide-choukai-learn", path: "/practice/choukai/learning/class", href: "/practice/choukai/learning/class" },
 ];
 /** Video panduan untuk halaman kelas ini: khusus kelasnya, lalu video semua kelas. */
 export const guideSlots = (pathname: string): VideoSlot[] => [...CLASS_GUIDES.filter((c) => pathname.startsWith(c.path)).map((c) => c.slot), "class-guide"];

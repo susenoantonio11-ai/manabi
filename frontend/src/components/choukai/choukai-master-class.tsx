@@ -42,10 +42,10 @@ export function ChoukaiMasterClass() {
   const player = useVoicePlayer();
   const { log } = useListenLog(user?.id ?? null);
 
-  // Tautan lama Listening Studio (/practice/choukai?material=ID, paket JLPT) diteruskan ke daftar paket JLPT.
+  // Tautan lama Listening Studio (/practice/choukai?material=ID, paket JLPT) diteruskan ke kelasnya.
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
-    if (p.get("material")) router.replace(`/course/jlpt/choukai?${p}`);
+    if (p.get("material")) router.replace(`/practice/choukai/learning/class?${p}`);
   }, [router]);
 
   return (
@@ -299,24 +299,17 @@ function Spoken({ T, player }: Common) {
   );
 }
 
-/** Materi mendengar yang sudah diterbitkan: Choukai Learning (praktis) dan paket JLPT. */
+/** Materi mendengar praktis berikutnya yang sudah diterbitkan. */
 function More({ T }: { T: ChoukaiMasterText }) {
   const catalog = useChoukaiCatalog();
   const items = catalog?.items.filter(isPractical) ?? [];
   const next = items.find((m) => m.learning_in_progress) ?? items.find((m) => !isStarted(m));
+  if (!next) return null;
   return (
     <nav className="cm-more" aria-label={T.moreTitle}>
       <h3>{T.moreTitle}</h3>
-      {next && (
-        <Link href={choukaiLearnClass(next.id)} data-testid="choukai-next-package">
-          {T.morePackage}: {next.title}
-        </Link>
-      )}
-      <Link href="/practice/choukai/learning" data-testid="choukai-open-learning">
-        {T.moreLearning}
-      </Link>
-      <Link href="/course/jlpt/choukai" data-testid="choukai-hub-jlpt-packages">
-        {T.moreJlpt}
+      <Link href={choukaiLearnClass(next.id)} data-testid="choukai-next-package">
+        {T.morePackage}: {next.title}
       </Link>
     </nav>
   );
@@ -444,7 +437,6 @@ function Goal({ T }: { T: ChoukaiMasterText }) {
   const total = DAYS * minutes;
   const end = new Date();
   end.setDate(end.getDate() + DAYS - 1);
-  const iso = `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, "0")}-${String(end.getDate()).padStart(2, "0")}`;
   return (
     <section className="jh-panel is-red" aria-labelledby="cm-goal-title" data-testid="choukai-goal">
       <div>
@@ -474,9 +466,6 @@ function Goal({ T }: { T: ChoukaiMasterText }) {
           {fill(T.hours, { n: (total / 60).toLocaleString(INTL_LOCALE[locale]) })}
         </p>
         <p className="km-date-note">{fill(T.goalNote, { l: level, k: Math.floor(total / LISTENING_MINUTES[level]), m: LISTENING_MINUTES[level] })}</p>
-        <Link href={`/planner?${new URLSearchParams({ tab: "buat", level: String(level), exam: iso })}`} className="jh-btn is-black" data-testid="choukai-plan">
-          {T.plan}
-        </Link>
       </div>
     </section>
   );

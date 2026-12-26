@@ -6,13 +6,13 @@ import {
   READING_MASTER_CLASS,
   VOCABULARY_MASTER_CLASS,
 } from "@/lib/brand-assets";
-import { COURSE_LABEL_JFT, COURSE_LABEL_JFT_JA, COURSE_LABEL_JLPT, COURSE_LABEL_JLPT_JA } from "@/lib/course-labels";
+import { PROGRAMS_HREF, COURSE_LABEL_JFT, COURSE_LABEL_JFT_JA, COURSE_LABEL_JLPT, COURSE_LABEL_JLPT_JA } from "@/lib/course-labels";
 import type { AuthLocale } from "@/lib/i18n/auth-i18n";
 
 export const GUIDE_HREF = {
   register: "/register",
   login: "/login",
-  program: "/program",
+  program: PROGRAMS_HREF,
   intro: "/course/introduce-to-japanese",
   jlpt: "/course/jlpt",
   jft: "/course/jft",
@@ -22,7 +22,6 @@ export const GUIDE_HREF = {
   reading: "/practice/reading",
   choukai: "/practice/choukai",
   exam: "/exam",
-  planner: "/planner",
   curriculum: "/about/kurikulum",
   sources: "/sources",
 } as const;
@@ -42,7 +41,6 @@ const SAME = {
   reading: READING_MASTER_CLASS,
   choukai: DAILY_CONVERSATION_CLASS,
   exam: "Smart Exam Room",
-  planner: "Study Planner",
 };
 
 export const GUIDE_TEXT: Record<AuthLocale, GuideText> = {

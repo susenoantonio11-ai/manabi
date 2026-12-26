@@ -63,7 +63,7 @@ export function ChoukaiAdminList() {
           {exams?.length === 0 && (
             <p className="text-muted-foreground text-sm">
               {t("lst.adminEmpty")}{" "}
-              <Link href="/resources/content-studio" className="text-primary underline">Content Studio</Link>
+              <Link href="/course/add-material" className="text-primary underline">Content Studio</Link>
             </p>
           )}
           {!!exams?.length && <div className="mnb-scroll space-y-2">{exams.map((e) => (

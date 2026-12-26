@@ -9,9 +9,8 @@ const B = process.env.BASE_URL || "http://localhost:3000";
 const EMAIL = process.env.E2E_EMAIL || "demo@example.com";
 const PASSWORD = process.env.E2E_PASSWORD || "DemoPass123!";
 const PATHS = ["/kanji", "/grammar", "/practice/choukai", "/practice/reading", "/vocabulary", "/vocabulary/learn", "/library/kanji/日",
-  "/course/jft", "/course/jlpt", "/course/introduce-to-japanese", "/course/introduce-to-japanese/class", "/course/add-material", "/program", "/exam",
-  "/exam?tab=results", "/exam?tab=settings", "/planner", "/analytics", "/tutor", "/cards", "/cards/study", "/settings", "/media", "/resources/question-bank",
-  "/resources/content-studio"];
+  "/course/jft", "/course/jlpt", "/course/introduce-to-japanese", "/course/introduce-to-japanese/class", "/course/add-material", "/exam",
+  "/exam?tab=results", "/exam?tab=settings", "/my-learning", "/tutor", "/cards/study", "/settings", "/resources/question-bank"];
 
 const browser = await chromium.launch();
 let failed = 0;

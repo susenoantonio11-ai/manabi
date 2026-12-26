@@ -41,7 +41,7 @@ try {
   ok("cookie sesi httpOnly + Secure", !!access && access.httpOnly && (access.secure || B.startsWith("http://")),
      access ? `httpOnly=${access.httpOnly} secure=${access.secure} sameSite=${access.sameSite}` : "tidak ada");
 
-  for (const path of ["/questions", "/exam", "/analytics", "/settings"]) {
+  for (const path of ["/questions", "/exam", "/my-learning", "/settings"]) {
     const r = await page.goto(`${B}${path}`, { waitUntil: "networkidle" });
     ok(`halaman ${path}`, !!r && r.status() < 400 && page.url().endsWith(path));
   }

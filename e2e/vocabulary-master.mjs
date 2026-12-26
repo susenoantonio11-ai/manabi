@@ -99,8 +99,6 @@ for (const [lv, i] of [["5", 1], ["4", 1], ["3", 2], ["2", 0], ["1", 2]]) {
 await page.locator($("vocabulary-goal")).getByRole("button", { name: "N5", exact: true }).click();
 const n5 = (await get("vocab/overview")).levels.find((l) => l.level === 5);
 ok((await text("vocabulary-goal")).includes(`${n5.database_total - n5.mastered} kata sampai N5`), "sisa kata dikurangi kata yang sudah dikuasai");
-const plan = new URL(await page.locator($("vocabulary-plan")).getAttribute("href"), B);
-ok(plan.searchParams.get("level") === "5" && /^\d{4}-\d\d-\d\d$/.test(plan.searchParams.get("exam")), "level dan tanggal diteruskan ke Study Planner");
 
 // Bagian copyright sama persis dengan halaman lain
 const footer = async (path) => { await page.goto(`${B}${path}`); await page.waitForSelector("footer"); return page.evaluate(() => { const f = [...document.querySelectorAll("footer")].at(-1); const s = getComputedStyle(f); const r = f.getBoundingClientRect(); return JSON.stringify([f.innerText, f.className, r.left, r.width, r.height, s.backgroundColor, s.borderTop, s.fontSize]); }); };

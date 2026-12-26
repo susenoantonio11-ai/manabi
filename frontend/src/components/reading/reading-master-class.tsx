@@ -70,7 +70,7 @@ export function ReadingMasterClass() {
       <Papers T={T} locale={locale} />
       <ReadingMasterRoom T={T} locale={locale} />
       <News T={T} locale={locale} />
-      <Goal T={T} locale={locale} level={next?.level ?? null} />
+      <Goal T={T} locale={locale} />
     </div>
   );
 }
@@ -360,7 +360,7 @@ const DAYS = 90;
 /** Rata-rata panjang satu berita di halaman ini. */
 const NEWS_LETTERS = DOKKAI_NEWS.reduce((n, x) => n + x.chars, 0) / DOKKAI_NEWS.length;
 
-function Goal({ T, locale, level }: { T: ReadingMasterText; locale: AuthLocale; level: number | null }) {
+function Goal({ T, locale }: { T: ReadingMasterText; locale: AuthLocale }) {
   const [speed] = useSpeed();
   const [minutes, setMinutes] = useState(10);
   const [picked, setPicked] = useState<number | null>(null);
@@ -404,9 +404,6 @@ function Goal({ T, locale, level }: { T: ReadingMasterText; locale: AuthLocale; 
             {T.goalMeasure}
           </Link>
         </p>
-        <Link href={`/planner?${new URLSearchParams({ tab: "buat", ...(level ? { level: String(level) } : {}) })}`} className="jh-btn is-black" data-testid="reading-plan">
-          {T.plan}
-        </Link>
       </div>
     </section>
   );

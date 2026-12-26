@@ -12,6 +12,7 @@ import { useStudyPresence } from "@/components/my-learning/presence";
 import { SourceLink } from "@/components/sources/source-link";
 import { VoiceSources } from "@/components/sources/voice-sources";
 import { ApiError } from "@/lib/api";
+import { PROGRAMS_HREF } from "@/lib/course-labels";
 import { studentLoginHref } from "@/lib/student-login";
 import { BookPlayer, mainAction, type BookPart, type PlayerNote } from "./book-player";
 import { BookQuiz } from "./book-quiz";
@@ -125,7 +126,7 @@ function Waiting({ T, section, label, info, failed, onRetry }: { T: CurriculumTe
           </Link>
         )}
         {why === "enrollment_required" && (
-          <Link className="jh-btn is-red" href="/program">
+          <Link className="jh-btn is-red" href={PROGRAMS_HREF}>
             {T.choose}
           </Link>
         )}

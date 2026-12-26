@@ -370,7 +370,6 @@ function Goal({ T, next, locale }: { T: VocabMasterText; next: NextLesson; local
   const days = Math.ceil((left ?? 0) / pace);
   const end = new Date();
   end.setDate(end.getDate() + days - 1);
-  const iso = `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, "0")}-${String(end.getDate()).padStart(2, "0")}`;
   const num = (n: number) => n.toLocaleString(INTL_LOCALE[locale]);
   return (
     <section className="jh-panel is-red" aria-labelledby="vm-goal-title" data-testid="vocabulary-goal">
@@ -406,10 +405,6 @@ function Goal({ T, next, locale }: { T: VocabMasterText; next: NextLesson; local
             <p className="km-date-note">
               {fill(T.days, { n: num(days) })} {T.estimate}
             </p>
-            <Link href={`/planner?${new URLSearchParams({ tab: "buat", level: String(level), exam: iso })}`} className="jh-btn is-black" data-testid="vocabulary-plan">
-              {T.plan}
-            </Link>
-            <small>{T.planNote}</small>
           </>
         ) : (
           <>

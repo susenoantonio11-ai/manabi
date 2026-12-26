@@ -5,6 +5,7 @@ import { ArrowRight, Check, Printer } from "lucide-react";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { fill } from "@/components/course/jlpt-text";
+import { PROGRAMS_HREF } from "@/lib/course-labels";
 import { api, ApiError } from "@/lib/api";
 import { INTL_LOCALE, type AuthLocale } from "@/lib/i18n/auth-i18n";
 import { certificateSchema, formatDay, type Certificate, type ProgramProgress, type Report } from "@/lib/my-learning";
@@ -46,12 +47,6 @@ export function ProgramList(props: Props) {
           <p>{P.noneBody}</p>
         </div>
       )}
-      <p className="ml-more">
-        <span>{programs.length ? P.another : ""}</span>
-        <Link href="/program" className="ml-btn">
-          {P.all}
-        </Link>
-      </p>
     </section>
   );
 }
@@ -76,7 +71,7 @@ function ProgramItem({ p, T, locale, student, today, onIssued }: Props & { p: Pr
           <br />
           {fill(P.lessons, { n: p.lessons })}
         </p>
-        <Link href={PROGRAM_HREF[p.program as ProgramSlug] ?? "/program"} className="ml-btn">
+        <Link href={PROGRAM_HREF[p.program as ProgramSlug] ?? PROGRAMS_HREF} className="ml-btn">
           {P.go} <ArrowRight aria-hidden />
         </Link>
       </div>

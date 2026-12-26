@@ -80,7 +80,7 @@ const id = {
     listening: ["Latihan Choukai {level}", "Transkrip muncul setelah menjawab"],
   },
   goalTitle: "Lulus JLPT, lalu ke mana?",
-  goalBody: "Tulis tujuanmu. MANABI menyusun rencana belajar mingguan sampai hari ujian yang kamu pilih.",
+  goalBody: "Tulis tujuanmu.",
   goalGroup: "Tujuan belajar",
   targetGroup: "Target level",
   goals: { work: "Bekerja di Jepang", study: "Kuliah di Jepang", live: "Tinggal di Jepang", culture: "Memahami budayanya" },
@@ -91,8 +91,6 @@ const id = {
     live: "Aku belajar bahasa Jepang untuk tinggal di Jepang. Langkah berikutnya, {level}.",
     culture: "Aku belajar bahasa Jepang untuk memahami budayanya. Langkah berikutnya, {level}.",
   },
-  date: "Tanggal ujian yang kamu pilih",
-  plan: "Buat rencana belajar",
 };
 export type JlptText = typeof id;
 
@@ -171,7 +169,7 @@ const en: JlptText = {
     listening: ["Practise {level} listening", "The transcript appears after you answer"],
   },
   goalTitle: "Pass the JLPT, then where?",
-  goalBody: "Write down your goal. MANABI builds a weekly study plan up to the exam day you choose.",
+  goalBody: "Write down your goal.",
   goalGroup: "Study goal",
   targetGroup: "Target level",
   goals: { work: "Work in Japan", study: "Study in Japan", live: "Live in Japan", culture: "Understand the culture" },
@@ -182,8 +180,6 @@ const en: JlptText = {
     live: "I'm learning Japanese to live in Japan. Next step, {level}.",
     culture: "I'm learning Japanese to understand the culture. Next step, {level}.",
   },
-  date: "The exam date you choose",
-  plan: "Create a study plan",
 };
 
 const ja: JlptText = {
@@ -261,7 +257,7 @@ const ja: JlptText = {
     listening: ["{level}の聴解を練習する", "答えたあとにスクリプトが出ます"],
   },
   goalTitle: "JLPTに合格したら、どこへ？",
-  goalBody: "目標を書きましょう。選んだ試験日まで、MANABIが毎週の学習計画を作ります。",
+  goalBody: "目標を書きましょう。",
   goalGroup: "学習の目標",
   targetGroup: "目標レベル",
   goals: { work: "日本で働く", study: "日本で学ぶ", live: "日本で暮らす", culture: "文化を知る" },
@@ -272,8 +268,6 @@ const ja: JlptText = {
     live: "日本で暮らすために、日本語を学ぶ。次の一歩は{level}。",
     culture: "日本の文化を知るために、日本語を学ぶ。次の一歩は{level}。",
   },
-  date: "自分で選ぶ試験日",
-  plan: "学習計画を作る",
 };
 
 export const JLPT_TEXT: Record<AuthLocale, JlptText> = { id, en, ja };

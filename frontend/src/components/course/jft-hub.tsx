@@ -277,7 +277,7 @@ function Day({ T }: { T: JftText }) {
 const PARTS: { key: JftPart; kanji: string; mark: string; cats: string[]; mods: JftCategory[]; learn: string; drill: string }[] = [
   { key: "words", kanji: "字", mark: "覚", cats: ["vocabulary", "kanji"], mods: ["vocabulary", "kanji"], learn: lessonHref("vocabulary"), drill: lessonHref("kanji") },
   { key: "talk", kanji: "話", mark: "学", cats: ["grammar"], mods: ["grammar"], learn: lessonHref("grammar"), drill: grammarExamHref("jft") },
-  { key: "listening", kanji: "聴", mark: "聞", cats: ["listening"], mods: ["choukai"], learn: "/practice/choukai/learning", drill: choukaiExamHref("jft") },
+  { key: "listening", kanji: "聴", mark: "聞", cats: ["listening"], mods: ["choukai"], learn: "/practice/choukai", drill: choukaiExamHref("jft") },
   { key: "reading", kanji: "読", mark: "読", cats: ["reading"], mods: ["reading"], learn: lessonHref("reading"), drill: readingExamHref("jft") },
 ];
 
@@ -413,16 +413,13 @@ const GOALS: Record<JftGoal, string> = {
 const GOAL_LIST = Object.keys(GOALS) as JftGoal[];
 const GOAL_KEY = "manabi.jft.goal";
 
-/** Tempat tujuan disimpan di perangkat, level dan tanggalnya diteruskan ke Study Planner. */
+/** Tempat tujuan disimpan di perangkat. */
 function Goal({ T, level, pick }: { T: JftText; level: number; pick: (i: number) => void }) {
   const [goal, setGoal] = useState<JftGoal>("care");
-  const [day, setDay] = useState("");
-  const [today, setToday] = useState<string>();
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- tanggal perangkat hanya tersedia di klien
-    setToday(new Date().toLocaleDateString("sv-SE"));
     try {
       const saved = GOAL_LIST.find((g) => g === window.localStorage.getItem(GOAL_KEY));
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- penyimpanan perangkat baru bisa dibaca setelah tampil
       if (saved) setGoal(saved);
     } catch {
       // penyimpanan diblokir: pilihan berlaku sampai halaman ditutup
@@ -437,7 +434,6 @@ function Goal({ T, level, pick }: { T: JftText; level: number; pick: (i: number)
     }
   };
   const lv = JFT_LEVELS[level];
-  const plan = new URLSearchParams({ tab: "buat", level: String(lv.plan), ...(day && { exam: day }) });
   return (
     <section className="jh-panel is-red" aria-labelledby="jh-goal" data-testid="jft-goal">
       <div>
@@ -468,12 +464,6 @@ function Goal({ T, level, pick }: { T: JftText; level: number; pick: (i: number)
         <p className="jf-vow" data-testid="jft-promise">
           <b>{T.promise}</b> {fill(T.sentence, { goal: T.goal[goal][2], level: lv.name })}
         </p>
-        <label htmlFor="jh-date">{T.date}</label>
-        <input id="jh-date" type="date" min={today} value={day} onChange={(e) => setDay(e.target.value)} />
-        <Link href={`/planner?${plan}`} className="jh-btn is-black" data-testid="jft-plan">
-          {T.plan}
-        </Link>
-        <p className="jf-plan-note">{fill(T.planNote, { level: `N${lv.plan}` })}</p>
       </div>
     </section>
   );

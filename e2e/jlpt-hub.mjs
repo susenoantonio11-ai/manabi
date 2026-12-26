@@ -96,16 +96,11 @@ const gap = await page.evaluate(() => document.querySelector("[data-testid=er-no
 ok(gap < 400 && (await id("er-note").evaluate((e) => getComputedStyle(e).fontSize)) === "12px", `ponsel: kalimat Penting terlihat bersama videonya (${Math.round(gap)}px)`);
 await page.setViewportSize({ width: 1440, height: 900 });
 
-// Tujuan -> Study Planner dengan level dan tanggal yang dipilih
-const day = new Date(Date.now() + 200 * 864e5).toISOString().slice(0, 10);
+// Tujuan belajar
 await id("jlpt-goal").getByRole("button", { name: "Kuliah di Jepang" }).click();
 await id("jlpt-goal").getByRole("button", { name: "N3" }).click();
-await id("jlpt-goal").locator("input[type=date]").fill(day);
 ok((await id("jlpt-promise").innerText()) === "Aku belajar bahasa Jepang untuk kuliah di Jepang. Langkah berikutnya, N3.", "janji belajar mengikuti pilihan");
-await id("jlpt-plan").click();
-await page.waitForURL(/\/planner\?/);
-await page.locator("#gen-exam").waitFor();
-ok((await page.locator("#gen-exam").inputValue()) === day && (await page.locator("#gen-level").inputValue()) === "3", "Study Planner terisi level dan tanggal pilihan");
+await page.goto(`${B}/exam`);
 await page.goBack();
 await id("jlpt-hub").waitFor();
 ok(/kuliah/.test(await id("jlpt-promise").innerText()), "tujuan diingat di perangkat");

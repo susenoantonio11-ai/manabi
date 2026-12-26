@@ -63,7 +63,7 @@ const locked = await context(390, { role: "learner", access: false });
 for (const path of ["/kanji/learn", "/tutor"]) jobs.push(() => check(locked, path, 390, " belum login siswa"));
 for (const width of [1440, 360]) {
   const guest = await context(width, { login: false });
-  for (const path of ["/login", "/register", "/program", "/sources"]) jobs.push(() => check(guest, path, width, " tamu"));
+  for (const path of ["/login", "/register", "/sources"]) jobs.push(() => check(guest, path, width, " tamu"));
 }
 await Promise.all(Array.from({ length: 4 }, async () => { for (let j; (j = jobs.shift()); ) await j(); }));
 ok(!failed.length, `satu tombol Kembali yang sejajar di ${PAGES.length + 2} halaman${failed.length ? "\n" + failed.join("\n") : ""}`);

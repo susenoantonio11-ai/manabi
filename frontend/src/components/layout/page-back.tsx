@@ -53,14 +53,14 @@ type Here = { text: string } | { key: string } | "last";
 type Place = { at: RegExp; up?: Crumb[]; here: Here };
 
 const PROGRAM: Crumb = { href: PROGRAMS_HREF, text: PROGRAM_CRUMB.label };
-const STUDIO: Crumb = { href: "/resources/content-studio", key: "cs.title" };
+const STUDIO: Crumb = { href: "/course/add-material", key: "cs.title" };
 const BANK: Crumb = { href: "/resources/question-bank", key: "qbw.title" };
 const CHOUKAI_ADMIN: Crumb = { href: "/resources/content-studio/choukai", text: "Choukai" };
-const CARDS: Crumb = { href: "/cards", key: "hero.cards.title" };
+const CARDS: Crumb = { href: "/my-learning", text: "My Learning" };
 
 /**
  * Tombol Kembali dan jalur halaman untuk halaman yang tidak memasangnya sendiri (docs/140). Halaman Master Class, kelas, ujian,
- * My Learning, Kurikulum, dan Pilih Program memakai ClassBackButton langsung. Halaman baru: pilih salah satu.
+ * My Learning, dan Kurikulum memakai ClassBackButton langsung. Halaman baru: pilih salah satu.
  * Tujuan bila halaman dibuka langsung = jalur terakhir sebelum halaman ini, atau beranda.
  */
 const PLACES: Place[] = [
@@ -71,23 +71,18 @@ const PLACES: Place[] = [
   { at: /^\/practice\/choukai\/[^/]+\/exam$/, up: [PROGRAM, { href: "/practice/choukai", text: DAILY_CONVERSATION_CLASS }], here: { text: "Exam Mode" } },
   { at: /^\/practice\/(materials|start|questions)(\/|$)/, up: [PROGRAM], here: { key: "lw.title" } },
   { at: /^\/tutor$/, here: { key: "tutor.title" } },
-  { at: /^\/planner$/, here: { key: "planner.title" } },
-  { at: /^\/analytics$/, here: { key: "analytics.title" } },
   { at: /^\/settings$/, here: { key: "nav.settings" } },
   { at: /^\/sources$/, here: { key: "pageBack.sources" } },
   { at: /^\/rapor\//, here: { key: "pageBack.report" } },
   { at: /^\/sertifikat\//, here: { key: "pageBack.certificate" } },
-  { at: /^\/cards$/, here: { key: "hero.cards.title" } },
   { at: /^\/cards\/study$/, up: [CARDS], here: { key: "cards2.hafalan" } },
   { at: /^\/cards\/(word|kanji)\//, up: [CARDS], here: { key: "pageBack.card" } },
-  { at: /^\/media$/, here: { key: "mla.title" } },
   { at: /^\/media\/chokai$/, up: [{ href: "/resources/content-studio/files", key: "hero.media.title" }], here: { key: "media2.import_soal_choukai" } },
   { at: /^\/import$/, here: { key: "imp.title" } },
   { at: /^\/import\/jobs\//, up: [{ href: "/import", key: "imp.title" }], here: { key: "imx.review_hasil_import" } },
   { at: /^\/resources\/page-videos$/, here: { key: "pageVideos.title" } },
   { at: /^\/resources\/question-bank$/, here: { key: "qbw.title" } },
   { at: /^\/resources\/question-bank\/questions\//, up: [BANK], here: { key: "pageBack.question" } },
-  { at: /^\/resources\/content-studio$/, here: { key: "cs.title" } },
   { at: /^\/resources\/content-studio\/files$/, up: [STUDIO], here: { key: "hero.media.title" } },
   { at: /^\/resources\/content-studio\/choukai$/, up: [STUDIO], here: { text: "Choukai" } },
   { at: /^\/resources\/content-studio\/choukai\/[^/]+$/, up: [STUDIO, CHOUKAI_ADMIN], here: { key: "pageBack.material" } },

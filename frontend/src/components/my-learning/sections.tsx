@@ -44,7 +44,6 @@ export function Today({ T, locale, data, today }: Base & { data: MyLearningData;
     ...(due ? [{ text: D.due, vars: { n: due }, href: "/cards/study" }] : []),
     ...(data.last_lesson ? [{ text: D.last, vars: { x: data.last_lesson.title }, href: data.last_lesson.href }] : []),
     questions,
-    ...(r.tasks.of ? [{ text: D.plan, vars: {}, href: "/planner" }] : []),
   ];
   const share = SHARE[minutes].slice(-items.length);
   const plan = items.slice(0, SHARE[minutes].length).map((x, i) => ({ ...x, minutes: share[i] }));
@@ -125,7 +124,7 @@ export function Today({ T, locale, data, today }: Base & { data: MyLearningData;
               </span>
             </>
           ) : (
-            <Link href="/planner?tab=buat" className="ml-btn">
+            <Link href="/settings" className="ml-btn">
               {D.setDate}
             </Link>
           )}
@@ -452,7 +451,7 @@ export function Review({ T, locale, data }: Base & { data: MyLearningData }) {
             </ul>
           </>
         )}
-        <Link href={data.due[0]?.count ? "/cards/study" : "/cards"} className="ml-btn">
+        <Link href="/cards/study" className="ml-btn">
           {data.due[0]?.count ? fill(V.go, { n: data.due[0].count }) : V.open}
         </Link>
       </section>
@@ -535,9 +534,6 @@ export function ExamRoad({ T, locale, data, today }: Base & { data: MyLearningDa
         ) : (
           <p>{E.noPace}</p>
         )}
-        <Link href="/planner?tab=buat" className="jh-btn is-red">
-          {E.plan}
-        </Link>
       </div>
     </section>
   );
@@ -546,7 +542,7 @@ export function ExamRoad({ T, locale, data, today }: Base & { data: MyLearningDa
 export function Shelf({ T, locale, data }: Base & { data: MyLearningData }) {
   const s = data.shelf;
   const intl = INTL_LOCALE[locale];
-  const rows: [number, string?][] = [[s.lessons], [s.notes], [s.words, "/cards"], [s.kanji, "/cards"], [s.bookmarks, practiceStartHref("bookmark")], [data.report.simulations.total, "/exam?tab=results"]];
+  const rows: [number, string?][] = [[s.lessons], [s.notes], [s.words, "/vocabulary/learn?view=dashboard"], [s.kanji, "/kanji/learn?view=dashboard"], [s.bookmarks, practiceStartHref("bookmark")], [data.report.simulations.total, "/exam?tab=results"]];
   return (
     <section className="jh-sec" id="rak" aria-labelledby="ml-shelf-title" data-testid="shelf">
       <div className="jh-head">

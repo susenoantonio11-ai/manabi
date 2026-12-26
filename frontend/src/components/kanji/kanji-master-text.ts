@@ -126,8 +126,6 @@ const id = {
   finishedSub: "Pilih target berikutnya.",
   days: "{n} hari belajar.",
   paceNote: { 5: "Satu pertemuan dibagi menjadi dua hari.", 10: "Satu hari sama dengan satu pertemuan di Smart Classroom.", 20: "Dua pertemuan setiap hari." } as Record<number, string>,
-  plan: "Buat rencana belajar",
-  planNote: "Tanggal ini terisi di Study Planner sebagai tanggal ujian dan bisa kamu ubah di sana.",
   roots: [
     {
       name: "Pohon",
@@ -301,8 +299,6 @@ const en: KanjiMasterText = {
   finishedSub: "Choose your next target.",
   days: "{n} days of study.",
   paceNote: { 5: "One lesson is split over two days.", 10: "One day equals one lesson in Smart Classroom.", 20: "Two lessons every day." },
-  plan: "Make a study plan",
-  planNote: "This date is filled in as the exam date in Study Planner, and you can change it there.",
   roots: [
     {
       name: "Tree",
@@ -475,8 +471,6 @@ const ja: KanjiMasterText = {
   finishedSub: "次の目標を選びましょう。",
   days: "学習日数{n}日。",
   paceNote: { 5: "一回の授業を二日に分けます。", 10: "一日がSmart Classroomの授業一回分です。", 20: "毎日、授業二回分です。" },
-  plan: "学習計画を作る",
-  planNote: "この日付は学習プランナーに試験日として入ります。そこで変更できます。",
   roots: [
     {
       name: "木",
