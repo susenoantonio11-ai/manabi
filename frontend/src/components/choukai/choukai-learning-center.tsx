@@ -37,7 +37,7 @@ import {
 } from "lucide-react";
 import { z } from "zod";
 import { useAuth } from "@/components/auth/auth-provider";
-import { ClassBackButton } from "@/components/class/class-shell";
+import { ClassBackButton } from "@/components/layout/page-back";
 import { api } from "@/lib/api";
 import {
   CHOUKAI_CATEGORIES,

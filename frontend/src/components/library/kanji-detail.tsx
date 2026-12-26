@@ -2,11 +2,10 @@
 
 import { SourceLink } from "@/components/sources/source-link";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import {
-  ArrowLeft,
   ArrowLeftRight,
   BookmarkCheck,
   BookmarkPlus,
@@ -33,7 +32,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api } from "@/lib/api";
 import { cardSchema } from "@/lib/card-schemas";
 import { kanjiDetailSchema, type KanjiDetail, type KanjiNote } from "@/lib/library-schemas";
-import { returnToResult } from "@/lib/exam-return";
 import { cn } from "@/lib/utils";
 import { OriginTag, QuestionLinks } from "./library-bits";
 import { tNow, useI18n } from "@/lib/i18n/auth-i18n";
@@ -177,7 +175,6 @@ export function KanjiDetailView() {
   if (error)
     return (
       <div className="space-y-3">
-        <BackLink />
         <p className="text-destructive text-sm">{error}</p>
       </div>
     );
@@ -196,7 +193,6 @@ export function KanjiDetailView() {
 
   return (
     <div className="space-y-5" data-testid="kanji-detail">
-      <BackLink />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 lang="ja" className="text-2xl font-bold tracking-tight text-[var(--manabi-ink)]">漢字</h1>
@@ -557,17 +553,5 @@ export function KanjiDetailView() {
         <SourceLink to="kanjidic2" estimate />
       </p>
     </div>
-  );
-}
-
-function BackLink() {
-  const { t: tx } = useI18n();
-  const router = useRouter();
-  return (
-    <Button variant="ghost" size="sm" asChild>
-      <Link href="/kanji" onClick={(e) => returnToResult(router.replace) && e.preventDefault()}>
-        <ArrowLeft /> {tx("kd.kembali_ke_kanji_library")}
-      </Link>
-    </Button>
   );
 }

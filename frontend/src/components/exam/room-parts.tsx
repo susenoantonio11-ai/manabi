@@ -7,7 +7,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, Flag, Loader2 } from "lucide-react";
-import { ClassBackButton } from "@/components/class/class-shell";
+import { ClassBackButton } from "@/components/layout/page-back";
 import { fill } from "@/components/course/jlpt-text";
 import { TYPE_JA } from "@/components/landing/exam-room-data";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";

@@ -8,7 +8,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
-import { ClassBackButton } from "@/components/class/class-shell";
+import { ClassBackButton } from "@/components/layout/page-back";
 import { useClassVoice } from "@/components/class/class-voice";
 import { fill } from "@/components/course/jlpt-text";
 import { PREP_PAGE_TEXT } from "@/components/exam-prep/page-text";
