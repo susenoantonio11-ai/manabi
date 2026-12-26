@@ -641,7 +641,7 @@ def publish(db: Session, admin: User, did: uuid.UUID) -> QuizDraft:
             category=Category(k.category), question_type=x["kind"], prompt_ja=x["prompt_ja"], stem_ja=x["stem_ja"],
             target_text=x["target_text"] or None, passage_ja=x["passage_ja"] or None, options=[{"text_ja": o} for o in x["options"]],
             correct_position=x["answer"], difficulty=d.difficulty, translation_id=x["translation_id"] or None, explanation=x["explanation_id"] or None,
-            grammar_ids=patterns, verification_status=VerificationStatus.VERIFIED, generated_fields=generated,
+            grammar_ids=[uuid.UUID(x["grammar_id"])] if x.get("grammar_id") else patterns, verification_status=VerificationStatus.VERIFIED, generated_fields=generated,
             audio_asset_id=x["audio"]["asset_id"] if x.get("audio") else None, change_note="Dari kuis Tambah Materi"),
             source_type=SourceType.MANUAL, answer_origin=AnswerOrigin.USER_VERIFIED)
         db.add(QuestionBankRecordQuestion(question_id=q.id, record_id=record.id, origin="manual"))

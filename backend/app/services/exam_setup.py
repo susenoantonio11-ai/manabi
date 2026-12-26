@@ -25,6 +25,7 @@ from app.services import mock_blueprint as bp
 from app.services import mock_exam_service as mock
 from app.services import question_bank_service as qb
 from app.services import question_kind as qk
+from app.services.grammar_book import not_printed
 from app.services.learning_catalog_service import question_sources
 from app.services.practice_service import SECTION, _err, _gradable, question_level
 from app.services.question_sampler import Candidate, allocate, draw, freshness
@@ -182,6 +183,8 @@ def load(db: Session, user: User, b: SetupIn) -> Pool:
             .outerjoin(ReadingPassage, ReadingPassage.id == Question.passage_id).where(_gradable(user, b.unverified)))
     if cats:
         stmt = stmt.where(Question.category.in_(cats))
+    if b.is_sim:
+        stmt = stmt.where(not_printed())
     # Pemisah soal JFT dan JLPT sama dengan latihan di Smart Classroom
     jft = exam_program.is_jft(db)
     stmt = stmt.where(jft) if b.is_jft else stmt.where(not_(jft), question_level() == b.level)

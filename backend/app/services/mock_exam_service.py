@@ -23,6 +23,7 @@ from app.schemas.practice import (
     MockAvailabilityOut, MockCreate, MockDocumentOut, MockFolderOut, MockScope, ParticipantsOut, TimerOut, TimerSectionOut,
 )
 from app.services import audit
+from app.services.grammar_book import not_printed
 from app.services import mock_blueprint as bp
 from app.services.question_service import visible_clause
 from app.services.practice_service import (
@@ -74,7 +75,7 @@ def _unleveled_clause():
 
 
 def _scope(db: Session, user: User, sc: MockScope, *, with_source: bool = True) -> list:
-    conds = [_gradable(user, sc.include_unverified_keys), _level_clause(sc.level, sc.include_unleveled)]
+    conds = [_gradable(user, sc.include_unverified_keys), _level_clause(sc.level, sc.include_unleveled), not_printed()]
     if with_source:
         if sc.source == "bank" and sc.folder_ids:
             conds.append(Question.folder_id.in_(_folder_tree(db, user, sc.folder_ids) or [uuid.uuid4()]))

@@ -11,22 +11,23 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { useStudyPresence } from "@/components/my-learning/presence";
 import { SourceLink } from "@/components/sources/source-link";
 import { VoiceSources } from "@/components/sources/voice-sources";
+import { fill } from "@/components/course/jlpt-text";
 import { ApiError } from "@/lib/api";
 import { studentLoginHref } from "@/lib/student-login";
 import { BookPlayer, mainAction, type BookPart, type PlayerNote } from "./book-player";
 import { BookQuiz } from "./book-quiz";
 import { bookPart, bookSound, bookStyle, type CurriculumInfo } from "./curriculum-api";
-import { CURRICULUM_PATH, GROUPS, SECTIONS, type Section } from "./curriculum-data";
+import { CURRICULUM_PATH, type Book, type Group, type Section } from "./curriculum-data";
 import { sectionLabel } from "./curriculum-page";
 import type { CurriculumText } from "./curriculum-text";
 
 /** Lebar satu halaman buku. Dua halaman berdampingan bila tempatnya cukup, mulai dari halaman kiri seperti buku cetaknya. */
 const PAGE = 665;
 
-type Props = { T: CurriculumText; section: Section; target: string; info: CurriculumInfo | null | undefined; onReload: () => void; onRead: (id: string) => void };
+type Props = { T: CurriculumText; book: Book; section: Section; target: string; info: CurriculumInfo | null | undefined; onReload: () => void; onRead: (id: string) => void };
 type Loaded = { id: string; css: string; part: BookPart };
 
-export function CurriculumBook({ T, section, target, info, onReload, onRead }: Props) {
+export function CurriculumBook({ T, book, section, target, info, onReload, onRead }: Props) {
   const { user } = useAuth();
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -43,7 +44,7 @@ export function CurriculumBook({ T, section, target, info, onReload, onRead }: P
         if (!alive) return;
         setFailed(null);
         setLoaded({ id: section.id, css, part });
-        const next = SECTIONS[SECTIONS.indexOf(section) + 1];
+        const next = book.sections[book.sections.indexOf(section) + 1];
         if (next) bookPart(version, next.id).catch(() => undefined);
       })
       .catch((e: ApiError) => {
@@ -55,7 +56,7 @@ export function CurriculumBook({ T, section, target, info, onReload, onRead }: P
     return () => {
       alive = false;
     };
-  }, [version, section, round, onReload]);
+  }, [version, book, section, round, onReload]);
 
   const ready = version && loaded?.id === section.id ? loaded : null;
   // Belajar dari buku dihitung hadir, hanya selama isinya benar-benar terbuka
@@ -71,14 +72,14 @@ export function CurriculumBook({ T, section, target, info, onReload, onRead }: P
     <div className="cu-book" ref={top} data-testid="cu-book" data-section={section.id} data-ready={!!ready}>
       <h1 className="sr-only">{label}</h1>
       {ready ? (
-        <Pages key={section.id} T={T} section={section} target={target} loaded={ready} version={version!} />
+        <Pages key={section.id} T={T} book={book} section={section} target={target} loaded={ready} version={version!} />
       ) : (
         <>
           <div className="cu-wait">
-            <Waiting T={T} section={section} label={label} info={info} failed={failed === section.id} onRetry={() => (info ? setRound((n) => n + 1) : onReload())} />
+            <Waiting T={T} book={book} section={section} label={label} info={info} failed={failed === section.id} onRetry={() => (info ? setRound((n) => n + 1) : onReload())} />
           </div>
           <Bar T={T}>
-            <PartNav T={T} section={section} />
+            <PartNav T={T} book={book} section={section} />
           </Bar>
         </>
       )}
@@ -86,7 +87,7 @@ export function CurriculumBook({ T, section, target, info, onReload, onRead }: P
   );
 }
 
-function Waiting({ T, section, label, info, failed, onRetry }: { T: CurriculumText; section: Section; label: string; info: CurriculumInfo | null | undefined; failed: boolean; onRetry: () => void }) {
+function Waiting({ T, book, section, label, info, failed, onRetry }: { T: CurriculumText; book: Book; section: Section; label: string; info: CurriculumInfo | null | undefined; failed: boolean; onRetry: () => void }) {
   const back = `${CURRICULUM_PATH}#${section.id}`;
   const next = encodeURIComponent(back);
   if (info === undefined || (info?.version && !info.blocked && !failed)) return <p role="status">{T.loading}</p>;
@@ -129,7 +130,7 @@ function Waiting({ T, section, label, info, failed, onRetry }: { T: CurriculumTe
             {T.choose}
           </Link>
         )}
-        <Link className="jh-btn" href={CURRICULUM_PATH}>
+        <Link className="jh-btn" href={CURRICULUM_PATH + book.home}>
           {T.overview}
         </Link>
       </div>
@@ -173,22 +174,23 @@ function Bar({ T, children }: { T: CurriculumText; children: ReactNode }) {
 }
 
 /** Pilih, mundur, dan maju satu bagian. */
-function PartNav({ T, section }: { T: CurriculumText; section: Section }) {
-  const at = SECTIONS.indexOf(section);
+function PartNav({ T, book, section }: { T: CurriculumText; book: Book; section: Section }) {
+  const { sections, groups } = book;
+  const at = sections.indexOf(section);
   const go = (s?: Section) => {
     if (s) window.location.hash = s.id;
   };
-  const groupName = (k: (typeof GROUPS)[number]["key"]) => (typeof k === "number" ? `${k}. ${T.stages[k]}` : T.groups[k]);
+  const groupName = (k: Group["key"]) => (typeof k === "number" ? `${k}. ${T.stages[k]}` : k === "open" || k === "end" ? T.groups[k] : fill(T.week, { n: Number(k.slice(1)) }));
   return (
     <div className="cu-nav">
-      <Link href={CURRICULUM_PATH} aria-label={T.overview} title={T.overview} data-testid="cu-overview">
+      <Link href={CURRICULUM_PATH + book.home} aria-label={T.overview} title={T.overview} data-testid="cu-overview">
         <List aria-hidden />
       </Link>
-      <button type="button" onClick={() => go(SECTIONS[at - 1])} disabled={!at} aria-label={T.previous} title={T.previous}>
+      <button type="button" onClick={() => go(sections[at - 1])} disabled={!at} aria-label={T.previous} title={T.previous}>
         <ChevronLeft aria-hidden />
       </button>
-      <select value={section.id} onChange={(e) => go(SECTIONS.find((s) => s.id === e.target.value))} aria-label={T.part} data-testid="cu-part">
-        {GROUPS.map((g) => (
+      <select value={section.id} onChange={(e) => go(sections.find((s) => s.id === e.target.value))} aria-label={T.part} data-testid="cu-part">
+        {groups.map((g) => (
           <optgroup key={g.key} label={groupName(g.key)}>
             {g.sections.map((s) => (
               <option key={s.id} value={s.id}>
@@ -199,24 +201,21 @@ function PartNav({ T, section }: { T: CurriculumText; section: Section }) {
           </optgroup>
         ))}
       </select>
-      <button type="button" onClick={() => go(SECTIONS[at + 1])} disabled={at === SECTIONS.length - 1} aria-label={T.next} title={T.next} data-testid="cu-next">
+      <button type="button" onClick={() => go(sections[at + 1])} disabled={at === sections.length - 1} aria-label={T.next} title={T.next} data-testid="cu-next">
         <ChevronRight aria-hidden />
       </button>
     </div>
   );
 }
 
-function Pages({ T, section, target, loaded, version }: { T: CurriculumText; section: Section; target: string; loaded: Loaded; version: string }) {
-  const { css, part } = loaded;
+/** Halaman buku di dalam shadow root beserta pemutarnya. Dipakai pembaca di halaman Kurikulum dan tab Materi di Smart Classroom. */
+export function useBookPages(css: string, part: BookPart, version: string, label: string) {
   const host = useRef<HTMLDivElement>(null);
   const audio = useRef<HTMLAudioElement>(null);
   const player = useRef<BookPlayer | null>(null);
   const [playing, setPlaying] = useState(false);
   const [note, setNote] = useState<PlayerNote>(null);
-  const [slow, setSlow] = useState(false);
-  const [quiz, setQuiz] = useState(false);
-  const label = `Introduce to Japanese, ${sectionLabel(section, T)}`;
-
+  const [slow, setSlowState] = useState(false);
   useLayoutEffect(() => {
     const el = host.current!;
     const root = el.shadowRoot ?? el.attachShadow({ mode: "open" });
@@ -242,6 +241,18 @@ function Pages({ T, section, target, loaded, version }: { T: CurriculumText; sec
     };
   }, [css, part, version, label]);
 
+  const setSlow = (v: boolean) => {
+    setSlowState(v);
+    player.current?.setSlow(v);
+  };
+  return { host, audio, player, playing, note, slow, setSlow };
+}
+
+function Pages({ T, book: edition, section, target, loaded, version }: { T: CurriculumText; book: Book; section: Section; target: string; loaded: Loaded; version: string }) {
+  const { css, part } = loaded;
+  const [quiz, setQuiz] = useState(false);
+  const { host, audio, player, playing, note, slow, setSlow } = useBookPages(css, part, version, `${edition.name}, ${sectionLabel(section, T)}`);
+
   // Tujuan di dalam bagian ini, misalnya #latihan-16 atau #ref-12
   useEffect(() => {
     if (target === section.id) return;
@@ -249,7 +260,7 @@ function Pages({ T, section, target, loaded, version }: { T: CurriculumText; sec
     go();
     const again = setTimeout(go, 350); // tinggi halaman yang belum terlihat baru pasti setelah digambar
     return () => clearTimeout(again);
-  }, [target, section.id]);
+  }, [target, section.id, host]);
 
   const action = mainAction(part);
   return (
@@ -275,10 +286,7 @@ function Pages({ T, section, target, loaded, version }: { T: CurriculumText; sec
           <button
             type="button"
             aria-pressed={slow}
-            onClick={() => {
-              setSlow(!slow);
-              player.current?.setSlow(!slow);
-            }}
+            onClick={() => setSlow(!slow)}
             data-testid="cu-slow"
           >
             {T.slow}
@@ -296,7 +304,7 @@ function Pages({ T, section, target, loaded, version }: { T: CurriculumText; sec
             {T.quiz}
           </button>
         )}
-        <PartNav T={T} section={section} />
+        <PartNav T={T} book={edition} section={section} />
       </Bar>
       {quiz && (
         <BookQuiz

@@ -2,6 +2,11 @@
 .cu { --cu-1: #f6b79c; --cu-2: #f3c94e; --cu-3: #a7d3b8; --cu-4: #7fb2dd; }
 .cu-crumbs { min-height: 2.25rem; }
 .cu-crumbs a { display: inline-flex; align-items: center; min-height: 2.25rem; }
+/* Pilihan buku */
+.cu-books { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 6px; }
+.cu-books a { display: inline-flex; align-items: center; min-height: 48px; padding: 6px 20px; border: 2px solid #111; border-radius: 8px; background: #fff; font-weight: 700; }
+.cu-books a:hover { background: #f6f4ef; }
+.cu-books a[aria-current] { background: var(--cu-2); }
 .cu-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 380px); gap: 0 72px; align-items: center; padding-top: 24px; }
 .cu-hero h1 { font-size: clamp(38px, 5.6vw, 84px); line-height: 1.12; letter-spacing: -0.03em; }
 .jh .cu-ja { margin: 14px 0 26px; font: 700 clamp(18px, 1.7vw, 24px) / 1.4 var(--font-serif-jp), serif; }
@@ -48,6 +53,7 @@
 
 /* Satu hari */
 .cu-sessions { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin: 0; padding: 0; border-top: 2px solid #111; border-bottom: 1px solid #111; list-style: none; }
+@media (min-width: 1101px) { .cu-sessions.is-five { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 .cu-sessions li { padding: 14px 18px 24px; }
 .cu-sessions li + li { border-left: 1px solid #111; }
 .cu-sessions b { font-size: 44px; font-weight: 800; line-height: 1.2; }

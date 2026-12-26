@@ -6,8 +6,10 @@ import { api, ApiError, tryRefresh } from "@/lib/api";
 import { importConfigSchema } from "@/lib/import-schemas";
 import { uploadToS3 } from "@/lib/s3-upload";
 import type { BookPart } from "./book-player";
+import type { BookSlug } from "./curriculum-data";
 
-const fileSchema = z.object({ kind: z.enum(["pdf", "voiced"]), filename: z.string(), size_bytes: z.number(), updated_at: z.string() });
+const FILE_KINDS = ["pdf", "voiced", "n4-pdf-1", "n4-pdf-2", "n4-pdf-3", "n4-pdf-4", "n4-voiced-1", "n4-voiced-2", "n4-voiced-3", "n4-voiced-4"] as const;
+const fileSchema = z.object({ kind: z.enum(FILE_KINDS), filename: z.string(), size_bytes: z.number(), updated_at: z.string() });
 export type BookFile = z.infer<typeof fileSchema>;
 export type FileKind = BookFile["kind"];
 const infoSchema = z.object({
@@ -17,6 +19,8 @@ const infoSchema = z.object({
   anchors: z.record(z.string(), z.string()),
   /** Paketnya memuat isi untuk Smart Classroom (docs/142). */
   lessons: z.boolean().default(false),
+  /** Buku tata bahasa (docs/144): urutan polanya dan pasangannya di Grammar Library. */
+  patterns: z.array(z.object({ n: z.number(), week: z.number(), grammar_id: z.string() })).default([]),
   download_access: z.enum(["official", "students"]),
   /** null = akun ini tidak boleh mengunduh */
   downloads: z.array(fileSchema).nullable(),
@@ -26,22 +30,22 @@ export type BookAccess = CurriculumInfo["access"];
 export type DownloadAccess = CurriculumInfo["download_access"];
 
 /** undefined = masih dimuat, null = server tidak menjawab. */
-export function useCurriculumInfo() {
+export function useCurriculumInfo(book: BookSlug = "introduce-to-japanese", wanted = true) {
   const { status, user } = useAuth();
-  const [info, setInfo] = useState<CurriculumInfo | null>();
+  const [got, setGot] = useState<{ book: BookSlug; info: CurriculumInfo | null }>();
   const [round, setRound] = useState(0);
   useEffect(() => {
     // Tunggu status login, supaya token yang kedaluwarsa sudah diperbarui dan siswa tidak dianggap tamu
-    if (status === "loading") return;
+    if (status === "loading" || !wanted) return;
     let alive = true;
-    api("/site/curriculum", infoSchema)
-      .then((r) => alive && setInfo(r))
-      .catch(() => alive && setInfo(null));
+    api(`/site/curriculum?book=${book}`, infoSchema)
+      .then((r) => alive && setGot({ book, info: r }))
+      .catch(() => alive && setGot({ book, info: null }));
     return () => {
       alive = false;
     };
-  }, [status, user?.id, round]);
-  return { info, reload: useCallback(() => setRound((n) => n + 1), []) };
+  }, [status, user?.id, round, book, wanted]);
+  return { info: got?.book === book ? got.info : undefined, reload: useCallback(() => setRound((n) => n + 1), []) };
 }
 
 async function open(path: string, retry = true): Promise<Response> {
@@ -72,7 +76,7 @@ export const bookSound = (version: string, file: string) => once(`${version}/aud
 export const downloadUrl = async (kind: FileKind) => (await api(`/site/curriculum/downloads/${kind}`, z.object({ url: z.string() }))).url;
 
 // ---------- akun official ----------
-const editionSchema = z.object({ id: z.string(), title: z.string(), edition: z.string(), filename: z.string(), size_bytes: z.number(), sections: z.number(), audio: z.number(), active: z.boolean(), created_at: z.string() });
+const editionSchema = z.object({ id: z.string(), slug: z.string(), title: z.string(), edition: z.string(), filename: z.string(), size_bytes: z.number(), sections: z.number(), audio: z.number(), active: z.boolean(), created_at: z.string() });
 export type Edition = z.infer<typeof editionSchema>;
 export const editions = () => api("/admin/curriculum", z.array(editionSchema));
 export const setAccess = (access: BookAccess) => api("/admin/curriculum/access", null, { method: "PUT", body: { access } });

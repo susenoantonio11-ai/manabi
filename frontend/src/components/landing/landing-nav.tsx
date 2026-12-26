@@ -24,23 +24,22 @@ function currentHref(pathname: string) {
 }
 
 /** Kotak huruf atau foto Sensei, nama, dan satu baris keterangan. */
-function PanelLinks({ items, numbered, current, onPick }: { items: PanelLink[]; numbered?: boolean; current?: string; onPick: () => void }) {
+function PanelLinks({ items, group, current, onPick }: { items: PanelLink[]; group: "program" | "features"; current?: string; onPick: () => void }) {
   const { T } = useLandingText();
   return (
-    <div className={`lp-panel-list ${numbered ? "is-program" : "is-features"}`}>
-      {items.map((c, i) => (
+    <div className={`lp-panel-list is-${group}`}>
+      {items.map((c) => (
         <Link key={c.key} href={c.href} className="lp-panel-link" aria-current={c.href === current ? "page" : undefined} onClick={onPick} data-testid={`lp-menu-${c.key}`}>
           {c.ja ? (
-            <span className="lp-panel-ja" lang="ja" aria-hidden>
+            <span className="lp-panel-ja" lang="ja" style={{ background: c.bg }} aria-hidden>
               {c.ja}
             </span>
           ) : (
             // eslint-disable-next-line @next/next/no-img-element -- foto kecil dari /public
-            <img className="lp-panel-ja" src={MANABI_SENSEI.icon} alt="" width={MANABI_SENSEI.iconSize} height={MANABI_SENSEI.iconSize} />
+            <img className="lp-panel-ja" style={{ background: c.bg }} src={MANABI_SENSEI.icon} alt="" width={MANABI_SENSEI.iconSize} height={MANABI_SENSEI.iconSize} />
           )}
           <span className="lp-panel-text">
             <b>
-              {numbered && `${i + 1}. `}
               {T.links[c.key]}
               {c.isNew && <span className="lp-new">{T.isNew}</span>}
             </b>
@@ -52,7 +51,10 @@ function PanelLinks({ items, numbered, current, onPick }: { items: PanelLink[]; 
   );
 }
 
-/** Header semua halaman (desain C, docs/138): baris kabar, lambang, Jelajahi, pencarian, bahasa, My Learning, lonceng, dan akun. */
+/**
+ * Header semua halaman (docs/143): pita pengumuman, lalu papan nama stasiun berisi lambang, Beranda, Jelajahi, pencarian, bahasa,
+ * My Learning, lonceng, dan akun. Di beranda papannya bersudut bulat di atas warna kuning.
+ */
 export function LandingNav() {
   const { T, locale, setLocale } = useLandingText();
   const acc = useLandingAccount();
@@ -94,7 +96,7 @@ export function LandingNav() {
   return (
     <div className="contents" ref={ref}>
       <LandingPromo {...notices} />
-      <header className="lp-header" data-testid="lp-header">
+      <header className={pathname === "/" ? "lp-header is-sign" : "lp-header"} data-testid="lp-header">
         <div className="lp-wrap lp-header-row">
           <ManabiLogo size="sm" tagline href="/" className="lp-logo" testId="lp-logo" />
           {home}
@@ -159,55 +161,57 @@ export function LandingNav() {
         </div>
         {exploring && (
           <nav id="lp-panel" className="lp-panel" aria-label={T.nav.aria} data-testid="lp-panel">
-            <div className="lp-wrap lp-panel-grid">
-              {/* Halaman kelas dan ujian di ponsel tidak punya baris kedua, jadi Beranda juga ada di sini */}
-              <Link href="/" className="lp-panel-home" onClick={close} data-testid="lp-panel-home">
-                <House className="size-5" aria-hidden /> {T.nav.home}
-              </Link>
-              <section>
-                <h2>{T.nav.program}</h2>
-                <PanelLinks items={PROGRAM_LINKS} numbered current={current} onPick={close} />
-              </section>
-              <section>
-                <h2>{T.nav.features}</h2>
-                <PanelLinks items={FEATURE_LINKS} current={current} onPick={close} />
-              </section>
-              <div className="lp-panel-side">
-                <Link href={TSUNAGU_HREF} className="lp-panel-tsunagu" onClick={close} data-testid="lp-menu-tsunagu">
-                  <span lang="ja" aria-hidden>
-                    繋
-                  </span>
-                  <b>{T.nav.community}</b>
-                  <small>{T.nav.communityAbout}</small>
+            <div className="lp-wrap">
+              <div className="lp-panel-grid">
+                {/* Halaman kelas dan ujian di ponsel tidak punya baris kedua, jadi Beranda juga ada di sini */}
+                <Link href="/" className="lp-panel-home" onClick={close} data-testid="lp-panel-home">
+                  <House className="size-5" aria-hidden /> {T.nav.home}
                 </Link>
                 <section>
-                  <h2>{T.nav.aboutManabi}</h2>
-                  {ABOUT_LINKS.map((c) => (
-                    <Link key={c.key} href={c.href} className="lp-panel-link" aria-current={c.href === current ? "page" : undefined} onClick={close} data-testid={`lp-menu-${c.key}`}>
-                      {T.links[c.key]}
-                    </Link>
-                  ))}
+                  <h2>{T.nav.program}</h2>
+                  <PanelLinks items={PROGRAM_LINKS} group="program" current={current} onPick={close} />
                 </section>
-              </div>
-              {/* Ponsel: pilihan bahasa dan tombol Masuk tidak muat di header */}
-              <div className="lp-panel-foot">
-                {AUTH_LOCALES.map((l) => (
-                  <button key={l} type="button" lang={l} aria-pressed={locale === l} onClick={() => setLocale(l)} data-testid={`lp-panel-lang-${l}`}>
-                    {AUTH_LOCALE_LABELS[l]}
-                  </button>
-                ))}
-                {acc.state !== "user" && (
-                  <Link href="/login" className="lp-btn lp-btn-outline lp-btn-sm" onClick={close}>
-                    {T.nav.login}
+                <section>
+                  <h2>{T.nav.features}</h2>
+                  <PanelLinks items={FEATURE_LINKS} group="features" current={current} onPick={close} />
+                </section>
+                <div className="lp-panel-side">
+                  <Link href={TSUNAGU_HREF} className="lp-panel-tsunagu" onClick={close} data-testid="lp-menu-tsunagu">
+                    <span lang="ja" aria-hidden>
+                      繋
+                    </span>
+                    <b>{T.nav.community}</b>
+                    <small>{T.nav.communityAbout}</small>
                   </Link>
-                )}
+                  <section>
+                    <h2>{T.nav.aboutManabi}</h2>
+                    {ABOUT_LINKS.map((c) => (
+                      <Link key={c.key} href={c.href} className="lp-panel-link" aria-current={c.href === current ? "page" : undefined} onClick={close} data-testid={`lp-menu-${c.key}`}>
+                        {T.links[c.key]}
+                      </Link>
+                    ))}
+                  </section>
+                </div>
+                {/* Ponsel: pilihan bahasa dan tombol Masuk tidak muat di header */}
+                <div className="lp-panel-foot">
+                  {AUTH_LOCALES.map((l) => (
+                    <button key={l} type="button" lang={l} aria-pressed={locale === l} onClick={() => setLocale(l)} data-testid={`lp-panel-lang-${l}`}>
+                      {AUTH_LOCALE_LABELS[l]}
+                    </button>
+                  ))}
+                  {acc.state !== "user" && (
+                    <Link href="/login" className="lp-btn lp-btn-outline lp-btn-sm" onClick={close}>
+                      {T.nav.login}
+                    </Link>
+                  )}
+                </div>
               </div>
             </div>
           </nav>
         )}
       </header>
       {!isFocusPage(pathname) && (
-        <div className="lp-wrap lp-tools">
+        <div className={pathname === "/" ? "lp-wrap lp-tools is-sign" : "lp-wrap lp-tools"}>
           {home}
           {explore}
           <LandingSearch id="search-phone" open={open} setOpen={setOpen} />

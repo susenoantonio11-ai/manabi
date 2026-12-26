@@ -17,8 +17,8 @@ from app.core.config import get_settings
 from app.models import ExplainerVideo, LessonExplainer, User
 from app.models.enums import MediaKind, VerificationStatus
 from app.schemas.explainer import Issue, MaterialIn
-from app.schemas.explainer_video import DoneIn, FixIn, Match, ScriptIn, VideoAdminOut, VideoItem, VideoOut, VideoPatch
-from app.services import audit, board_assistant, board_material, board_points, gestures, lesson_pattern, media_service, script_marks, speech, spoken_script, tts, video_board, video_download, video_maker
+from app.schemas.explainer_video import DoneIn, FixIn, Match, ReadyScript, ScriptIn, VideoAdminOut, VideoItem, VideoOut, VideoPatch
+from app.services import audit, board_assistant, board_material, board_points, gestures, grammar_book, lesson_pattern, media_service, script_marks, speech, spoken_script, tts, video_board, video_download, video_maker
 from app.services.explainer_frame import CLOSING, FIXED, fixed, framed
 from app.services.explainer_service import AI_WRITTEN, MAX_SECONDS, _clean, _err, _hash, _keys_match, _stale, _tok, build_source
 from app.services.storage import StorageError, get_storage, media_prefix, safe_name
@@ -97,8 +97,45 @@ def _example(e: dict, lang: str) -> str:
     return e["ja"] if lang == "ja" or not e.get(lang) else f"{e['ja']} {'Artinya' if lang == 'id' else 'It means'}: {e[lang]}"
 
 
-def draft(db: Session, user: User, key: str, lang: str, material: MaterialIn | None) -> ExplainerVideo:
+def _book_draft(db: Session, key: str) -> ExplainerVideo | None:
+    return db.scalar(select(ExplainerVideo).where(ExplainerVideo.target_key == key, ExplainerVideo.status == "draft", ExplainerVideo.gen["book"].astext == "true")
+                     .order_by(ExplainerVideo.created_at.desc()).limit(1))
+
+
+def _said(lines: list[str]) -> float:
+    return sum(float(v) if k == "pause" else speech.seconds(v, "id") if k == "say" else 0 for line in lines for k, v in script_marks.split(line))
+
+
+def ready(db: Session, key: str) -> ReadyScript | None:
+    """Naskah siap pakai dari buku (docs/144). Pola yang sudah punya video dibiarkan, jadi tidak ditawari lagi."""
+    s = None if grammar_book.has_video(db, key) else grammar_book.script_of(db, key)
+    if s is None:
+        return None
+    x = _book_draft(db, key)
+    return ReadyScript(style=s.style, text="\n".join(s.lines), seconds=round(_said(s.lines), 1), draft_id=x.id if x else None)
+
+
+def _from_book(db: Session, user: User, key: str) -> ExplainerVideo:
+    """Naskah buku menjadi satu lembar, jadi salam pembukanya tidak ditambah salam tetap lagi. Naskah lain untuk pola ini tidak disentuh."""
+    if x := _book_draft(db, key):
+        return x
+    s = None if grammar_book.has_video(db, key) else grammar_book.script_of(db, key)
+    if s is None:
+        raise _err(404, "no_book_script", "Buku kurikulum belum punya naskah untuk pola ini, atau videonya sudah ada")
+    blank = {"kind": "points", "ref": None, "focus_option": None, "order": []}
+    source = build_source(db, user, key, None, allow_empty=True)
+    x = ExplainerVideo(target_key=key, title=source["title"], lang="id", status="draft", source=source, source_hash=_hash(source), filename="", size_bytes=0, mime_type="",
+                       storage_backend="", script=[_part({**blank, "rich": line}, script_marks.plain(line)) for line in s.lines], scenes=[], captions=[], heard=[],
+                       gen={"state": "idle", "written": True, "sheet": True, "book": True}, created_by=user.id)
+    db.add(x)
+    db.flush()
+    return x
+
+
+def draft(db: Session, user: User, key: str, lang: str, material: MaterialIn | None, book: bool = False) -> ExplainerVideo:
     """Naskah per bagian yang siap diedit. Diisi dari naskah pembahasan, atau kerangka dari materi bila belum ada."""
+    if book:
+        return _from_book(db, user, key)
     if x := _draft(db, key, lang):
         return x
     source = build_source(db, user, key, material, allow_empty=True)
