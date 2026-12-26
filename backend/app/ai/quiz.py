@@ -131,12 +131,15 @@ def write_prompt(*, kinds: list[str], exam: str, level: int, difficulty: int, to
     return "\n".join(lines)
 
 
-def check_prompt(items: list[dict]) -> str:
-    out = []
-    for n, x in enumerate(items, 1):
-        out.append(f"SOAL {n}\n{x['prompt_ja']}")
-        if x["passage_ja"]:
-            out.append(x["passage_ja"])
-        out.append(x["stem_ja"] + (f"\n（＿＿ = {x['target_text']}）" if x["target_text"] else ""))
-        out += [f"{i}. {o}" for i, o in enumerate(x["options"], 1)]
+def question_text(n: int, x: dict) -> str:
+    """Satu soal apa adanya, tanpa kuncinya."""
+    out = [f"SOAL {n}\n{x['prompt_ja']}"]
+    if x["passage_ja"]:
+        out.append(x["passage_ja"])
+    out.append(x["stem_ja"] + (f"\n（＿＿ = {x['target_text']}）" if x["target_text"] else ""))
+    out += [f"{i}. {o}" for i, o in enumerate(x["options"], 1)]
     return "\n".join(out)
+
+
+def check_prompt(items: list[dict]) -> str:
+    return "\n".join(question_text(n, x) for n, x in enumerate(items, 1))

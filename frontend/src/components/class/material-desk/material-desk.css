@@ -176,7 +176,10 @@
 .tm .t-why dd { max-width: 68ch; }
 .tm .t-look { margin-top: 10px !important; padding: 10px 14px !important; border-radius: 8px; background: #fbecc0; font-weight: 600; }
 .tm .t-audio { margin-top: 12px; }
+.tm .t-media { display: grid; gap: 12px; margin-bottom: 14px; }
+.tm .t-media img { max-width: 100%; }
 .tm .t-audio audio { width: 100%; max-width: 480px; }
+.tm .t-opt-edit input[readonly] { border-color: #cfc6b0; background: #f6f4ef; }
 .tm .t-form { display: grid; gap: 16px; }
 .tm .t-form fieldset { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
 .tm .t-form legend { margin-bottom: 6px; padding: 0; font-weight: 700; }
@@ -214,6 +217,8 @@
 .tm .t-shelf button { width: 100%; min-height: 58px; border: 2px solid #a9d3bd; border-radius: 8px; background: #d6ebdf; font-size: 20px !important; font-weight: 700 !important; font-variant-numeric: tabular-nums; }
 .tm .t-shelf .is-few { border-color: #e3bf5c; background: #f8e3a6; }
 .tm .t-shelf .is-none { border: 2px dashed #111; background: #fff; }
+.tm .t-shelf.is-why .is-none { border: 2px solid #e2dccd; color: #5b564b; }
+.tm .t-shelf.is-why [aria-pressed="true"] { border-color: #111; background: #111; color: #fff; }
 .tm .t-shelf button:hover { border-color: #111; }
 .tm .t-find { width: 320px; }
 .tm .t-sf { display: flex; flex-wrap: wrap; gap: 8px; padding: 16px 0 6px; }

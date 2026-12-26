@@ -15,9 +15,10 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 from fastapi import HTTPException
-from sqlalchemy import func, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
+from app.ai.providers.base import Attachment
 from app.ai.quiz import (
     CHECK_SYSTEM, KINDS, QUIZ_CHECK_VERSION, QUIZ_VERSION, WRITE_SYSTEM, QuizBatch, QuizCheck, QuizQuestion, check_prompt,
     kinds_for, write_prompt,
@@ -230,17 +231,22 @@ def setup() -> QuizSetup:
                      kinds={e: {c: kinds_for(e, c.value) for c in Category} for e in ("jlpt", "jft")})
 
 
+def student_ready():
+    """Syarat SQL: soal yang benar-benar bisa dikerjakan siswa sekarang."""
+    return and_(
+        Question.deleted_at.is_(None), or_(Question.owner_id.is_(None), question_service.published_question_clause()),
+        or_(Question.category != Category.LISTENING, Question.audio_asset_id.is_not(None)),
+        Question.verification_status != VerificationStatus.REJECTED,
+        Question.answer_origin.in_([AnswerOrigin.SOURCE_DOCUMENT, AnswerOrigin.USER_VERIFIED]),
+        select(QuestionOption.id).where(QuestionOption.question_id == Question.id, QuestionOption.is_correct.is_(True)).exists())
+
+
 def shelf(db: Session) -> list[ShelfCell]:
     """Soal yang benar-benar bisa dikerjakan siswa, per ujian, level, dan kelas."""
     from app.services import exam_program
     from app.services.practice_service import question_level
     jft, level = exam_program.is_jft(db).label("jft"), question_level().label("level")
-    rows = select(jft, level, Question.category.label("category")).where(
-        Question.deleted_at.is_(None), or_(Question.owner_id.is_(None), question_service.published_question_clause()),
-        or_(Question.category != Category.LISTENING, Question.audio_asset_id.is_not(None)),
-        Question.verification_status != VerificationStatus.REJECTED,
-        Question.answer_origin.in_([AnswerOrigin.SOURCE_DOCUMENT, AnswerOrigin.USER_VERIFIED]),
-        select(QuestionOption.id).where(QuestionOption.question_id == Question.id, QuestionOption.is_correct.is_(True)).exists()).subquery()
+    rows = select(jft, level, Question.category.label("category")).where(student_ready()).subquery()
     return [ShelfCell(exam="jft" if j else "jlpt", level=lv, category=c, questions=n) for j, lv, c, n in db.execute(
         select(rows.c.jft, rows.c.level, rows.c.category, func.count()).group_by(rows.c.jft, rows.c.level, rows.c.category))]
 
@@ -325,13 +331,14 @@ def _write(db: Session, user: User, d: QuizDraft, kinds: list[str], note: str = 
     return made, usage.model
 
 
-def _check(db: Session, user: User, items: list[dict]) -> None:
+def check_keys(db: Session, user: User, items: list[dict], attachments: list[Attachment] | None = None) -> None:
     """AI mengerjakan soalnya lagi tanpa kunci. Gagal memeriksa = ditulis belum diperiksa, soalnya tetap ada."""
     from app.services.ai_service import _call
     if not items:
         return
     try:
-        res, _ = _call(db, user, system=CHECK_SYSTEM, content=check_prompt(items), schema=QuizCheck, prompt_version=QUIZ_CHECK_VERSION, purpose="quiz_check")
+        res, _ = _call(db, user, system=CHECK_SYSTEM, content=check_prompt(items), schema=QuizCheck, prompt_version=QUIZ_CHECK_VERSION,
+                       purpose="quiz_check", attachments=attachments)
     except HTTPException as e:
         log.warning("kuis: kunci belum bisa diperiksa (%s)", _message(e))
         return
@@ -359,7 +366,7 @@ def run_writing(did: uuid.UUID, user_id: uuid.UUID, note: str = "") -> None:
                 kinds = [d.kinds[(start + i) % len(d.kinds)] for i in range(min(BATCH, left))]
                 try:
                     made, model = _write(db, user, d, kinds, note)
-                    _check(db, user, made)
+                    check_keys(db, user, made)
                     empty = 0 if made else empty + 1
                 except HTTPException as e:
                     error = _message(e)
@@ -442,7 +449,7 @@ def rewrite(db: Session, admin: User, did: uuid.UUID, iid: str, note: str) -> Qu
     made, model = _write(db, admin, d, [x["kind"]], note, text)
     if not made:
         raise _err(502, "ai_empty", "AI belum memberi soal yang bisa dipakai. Coba lagi atau ubah permintaannya.")
-    _check(db, admin, made)
+    check_keys(db, admin, made)
     db.commit()
     d = get(db, did, lock=True)
     items, x = _open_item(d, iid)
@@ -462,7 +469,7 @@ def recheck(db: Session, admin: User, did: uuid.UUID) -> QuizDraft:
     from app.services.ai_service import ensure_ai
     ensure_ai(db, admin)
     for i in range(0, len(todo), BATCH * 2):
-        _check(db, admin, todo[i:i + BATCH * 2])
+        check_keys(db, admin, todo[i:i + BATCH * 2])
     if all(x["key_check"]["state"] == "none" for x in todo):
         raise _err(502, "check_failed", "Kunci belum bisa diperiksa AI. Coba lagi sebentar.")
     db.commit()
