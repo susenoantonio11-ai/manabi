@@ -319,7 +319,7 @@ export function IntroduceJapanese() {
     title: lesson.kind === "day" ? `${className}: ${lesson.title}` : `${className} ${lesson.range}`,
     words: lesson.kind === "letters" ? Object.fromEntries(lesson.examples.slice(0, 12).map((w) => [w.word, w.en])) : Object.fromEntries((day?.words ?? []).map(([ja, id]) => [plain(ja), id])),
     board,
-    objectives: lesson.kind === "day" ? [lesson.title, ...(day ? [day.goal] : [])] : [t(k("intro.cando1"), { range: lesson.range }), t(k("intro.cando2")), t(k("intro.cando3"))],
+    objectives: lesson.kind === "day" ? (day && day.goal !== lesson.title ? [day.goal] : []) : [t(k("intro.cando1"), { range: lesson.range }), t(k("intro.cando2")), t(k("intro.cando3"))],
     live,
     context: about,
     onFinish: () => {

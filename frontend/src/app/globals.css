@@ -3122,7 +3122,7 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgb(230 0 18
 [class*="text-[#ff8f99]"],
 [class*="text-[#ff9aa2]"],
 [class*="text-[#ffb3b9]"] { color: var(--manabi-ink); }
-.mcl-stroke .vk-red, .mpr-write .vk-red, .kj-stroke .vk-red, .kj-drill .vk-red { border: 1px solid var(--mcl-red); background: var(--mcl-red-soft); color: var(--manabi-ink) !important; }
+.mcl-stroke .vk-red, .im-stroke .vk-red, .mpr-write .vk-red, .kj-stroke .vk-red, .kj-drill .vk-red { border: 1px solid var(--mcl-red); background: var(--mcl-red-soft); color: var(--manabi-ink) !important; }
 /* Toast error (sonner richColors) juga bertinta hitam; latar dan garis merah muda tetap sebagai penanda. */
 html [data-rich-colors="true"][data-sonner-toast][data-type="error"],
 html [data-rich-colors="true"][data-sonner-toast][data-type="error"] [data-close-button] { color: var(--manabi-ink); }
@@ -4378,7 +4378,7 @@ button.kj-module { width: 100%; text-align: left; }
 .so-board svg[viewBox="0 0 109 109"] path[stroke="#c62835"], .so-board svg polyline { stroke: #f7e463; }
 .so-board svg[viewBox="0 0 109 109"] text { fill: #f7e463; }
 .so-board button { border-color: #fff !important; background: #fff !important; color: var(--manabi-ink) !important; }
-.so-board button[aria-pressed="true"] { border-color: #f7e463 !important; background: #f7e463 !important; }
+.so-board button[aria-pressed="true"], .so-board button[aria-selected="true"] { border-color: #f7e463 !important; background: #f7e463 !important; }
 .so-board .vk-red:not(button) { background: #f7e463 !important; }
 .so-board .bg-muted { background: rgb(255 255 255 / 0.22); }
 .so-board input[type="checkbox"] { accent-color: #f7e463; }

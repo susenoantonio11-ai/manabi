@@ -231,8 +231,8 @@ export const KATAKANA_LESSONS = letters("katakana", KATAKANA);
 export const LETTER_LESSONS: ClassLesson[] = [...HIRAGANA_LESSONS, ...KATAKANA_LESSONS];
 export const DAY_LESSONS: DayLesson[] = outline.days.map((d) => ({ kind: "day", id: `hari-${d.n}`, number: d.n, day: d.n, title: d.t, sign: d.k }));
 
-/** Urutan buku: halaman harinya dulu, lalu pertemuan huruf di hari itu. */
-const between = (from: number, to: number): IntroLesson[] => DAY_LESSONS.slice(from - 1, to).flatMap((d) => [d, ...LETTER_LESSONS.filter((l) => l.day === d.day)]);
+/** Huruf di hari itu dulu, lalu pelajaran harinya: kata dan percakapannya memakai huruf yang baru dipelajari. */
+const between = (from: number, to: number): IntroLesson[] => DAY_LESSONS.slice(from - 1, to).flatMap((d) => [...LETTER_LESSONS.filter((l) => l.day === d.day), d]);
 const MODULES: [id: string, key: ClassModule["key"], from: number, to: number][] = [
   ["m2", "hiragana", 1, 8],
   ["m3", "katakana", 9, 15],

@@ -213,7 +213,7 @@ export function ClassFront({
             </h2>
             <p>{fill(meetings ? T.leftLead : T.leftLeadQ, { m: data.module ?? hub, n: count.total, a: count.done })}</p>
           </div>
-          <ol className="scr-lessons">
+          <ol className="scr-lessons mnb-scroll">
             {data.lessons.map((x) => (
               <li key={x.id}>
                 <Link href={x.href} className={x.done ? "is-done" : x.now ? "is-now" : undefined} data-testid="dash-lesson">

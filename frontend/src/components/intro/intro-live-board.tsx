@@ -38,7 +38,7 @@ export function IntroLiveBoard({ module, lesson, part, done, doneLabel, onDone, 
   const [step, setStep] = useState<BoardStep>("write");
   const sound = useIntroSound();
   const at = steps.findIndex((s) => s.id === step);
-  const next = module.lessons[module.lessons.indexOf(lesson) + 1];
+  const next = module.lessons[module.lessons.findIndex((l) => l.id === lesson.id) + 1];
   const common = { T, sound };
   const go = (s: BoardStep) => {
     sound.stop();

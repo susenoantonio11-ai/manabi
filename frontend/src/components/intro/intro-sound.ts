@@ -27,8 +27,6 @@ export const hasClip = (id: string) => !!clipOf(id);
 export const wordClip = (w: string | { word: string; clip?: string }) => (typeof w === "string" ? `w:${w}` : (w.clip ?? `w:${w.word}`));
 /** Suara satu huruf. Suara bawaan dulu, yang belum ada di sana dari buku. */
 export const kanaClip = (x: { romaji: string; clip?: string }) => (x.romaji in CLIPS ? x.romaji : (x.clip ?? x.romaji));
-/** Memuat suara satu hari sebelum tombolnya ditekan. */
-export const warmBook = (day: number) => void clipOf(`book:j:${day}:v0`)?.load().catch(() => undefined);
 // WAV kosong: iPhone hanya mengizinkan suara yang dimulai langsung dari ketukan, jadi pemutarnya dibuka dulu selagi berkasnya dimuat
 const SILENCE = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
 

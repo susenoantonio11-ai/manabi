@@ -67,6 +67,8 @@ async function run(width, height) {
   await page.waitForFunction(() => document.querySelector("[data-testid=exv-folders]").scrollTop > 100);
   ok(true, `${width}: digulir dengan roda tetikus`);
 
+  await page.goto(`${B}/course/introduce-to-japanese/class`);
+  await check(page.locator("[data-testid=dash-lessons] ol"), "pertemuan Introduce to Japanese");
   await page.goto(`${B}/vocabulary/learn?level=1`);
   await check(at("vocabulary-sets").locator(".dk-rec-grid"), "set kosakata");
   await page.goto(`${B}/kanji/learn`);

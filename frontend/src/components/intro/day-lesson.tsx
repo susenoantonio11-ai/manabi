@@ -9,7 +9,6 @@ import { useState, type ReactNode } from "react";
 import { ArrowRight, BookOpen, Check, Ear, Hand, Languages, MessagesSquare, Puzzle, WalletCards } from "lucide-react";
 import { StrokeOrder } from "@/components/cards/stroke-order";
 import type { VirtualBoard } from "@/components/class/class-lesson";
-import { fill } from "@/components/course/jlpt-text";
 import { RubyLine } from "@/components/questions/ruby-line";
 import { SourceLink } from "@/components/sources/source-link";
 import { VoiceSources } from "@/components/sources/voice-sources";
@@ -17,7 +16,7 @@ import { useI18n } from "@/lib/i18n/auth-i18n";
 import type { DayLesson } from "@/lib/intro-curriculum";
 import { isJa, plain, rubyTokens } from "@/lib/ruby-text";
 import { bookClip, type PackDay, type PackLetters, type PackState } from "./class-pack";
-import { DAY_STEP_JA, DAY_STEPS, DAY_TEXT, type DayStep, type DayText } from "./day-text";
+import { DAY_STEP_JA, DAY_STEPS, DAY_TEXT, type DayStep } from "./day-text";
 import { PlayIcon, SoundFailed } from "./intro-exercises";
 import { useIntroSound, type IntroSound } from "./intro-sound";
 import { INTRO_TEXT } from "./intro-text";
@@ -40,21 +39,21 @@ export function Lines({ lines, sound, meanings = true }: { lines: Line[]; sound:
   const all = `all-${lines[0].clip}`;
   return (
     <>
-      <div className="im-row">
-        {lines.length > 1 && (
+      {lines.length > 1 && (
+        <div className="im-row">
           <button type="button" className="im-btn is-main" onClick={() => sound.toggle(all, lines.map((x) => x.clip))} data-testid="day-play-all">
             {sound.now === all ? D.stop : D.playAll}
           </button>
-        )}
-        <button type="button" className="im-btn" aria-pressed={sound.slow} onClick={() => sound.setSlow(!sound.slow)} data-testid="day-slow">
-          {D.slow}
-        </button>
-        {meanings && (
-          <button type="button" className="im-btn" aria-pressed={hidden} onClick={() => setHidden(!hidden)} data-testid="day-hide">
-            {hidden ? D.showMeaning : D.hide}
+          <button type="button" className="im-btn" aria-pressed={sound.slow} onClick={() => sound.setSlow(!sound.slow)} data-testid="day-slow">
+            {D.slow}
           </button>
-        )}
-      </div>
+          {meanings && (
+            <button type="button" className="im-btn" aria-pressed={hidden} onClick={() => setHidden(!hidden)} data-testid="day-hide">
+              {hidden ? D.showMeaning : D.hide}
+            </button>
+          )}
+        </div>
+      )}
       <div className="im-list is-lines">
         {lines.map((x) => (
           <button key={x.clip} type="button" data-playing={sound.now === x.clip} onClick={() => sound.toggle(x.clip)} data-testid="day-line">
@@ -100,7 +99,9 @@ function KanjiWriter({ day, sound, board = false }: { day: PackDay; sound: Intro
           </span>
         </button>
       </div>
-      <StrokeOrder key={char} char={char} board={board} />
+      <div className="im-stroke">
+        <StrokeOrder key={char} char={char} board={board} />
+      </div>
     </>
   );
 }
@@ -406,4 +407,3 @@ export function dayBoard(lesson: DayLesson, day: PackDay | null): VirtualBoard {
 /** Semua kalimat Jepang hari itu sebagai satu teks, untuk tab Slide. */
 export const dayText = (day: PackDay) => [...day.phrases.map((x) => x[0]), ...day.talk.map((x) => x[1]), ...day.patterns.map((x) => x[2]), ...(day.read?.lines ?? [])].filter(isJa).map(plain).join("\n");
 
-export const dayTitle = (T: DayText, n: number) => fill(T.dayPart, { n });

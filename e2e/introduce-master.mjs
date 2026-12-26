@@ -58,7 +58,7 @@ ok((await page.locator(".jh .avr-chalk").count()) === 1, "hanya satu papan hijau
 ok((await page.locator($("lp-footer")).count()) === 1, "footer sama dengan beranda");
 ok((await page.locator(".jh a[href='/sources#suara']").count()) === 1, "sumber suara hanya satu tautan");
 ok((await text("intro-next-lesson")).includes("Coba dengar dulu"), "tanpa catatan: diajak mendengar dulu");
-ok((await page.getAttribute($("intro-enter-room"), "href")).includes("lesson=h1"), "Masuk Smart Classroom membuka pertemuan 1");
+ok((await page.getAttribute($("intro-enter-room"), "href")).includes("lesson=bh1"), "Masuk Smart Classroom membuka pertemuan 1");
 await hear("intro-door-a", "a", "huruf di panel masuk");
 
 // Nama
@@ -76,8 +76,8 @@ await page.click($("intro-name-Rizki"));
 const open = () => page.locator(`${$("intro-street")} [data-open=true]`).count();
 await page.click($("intro-street-1"));
 ok((await open()) === 0, "setelah pertemuan 1 belum ada toko yang terbuka");
-await page.click($("intro-street-12"));
-ok((await open()) === 8, "setelah pertemuan 12 semua toko terbuka");
+await page.click($("intro-street-19"));
+ok((await open()) === 8, "setelah pertemuan 19 semua toko terbuka");
 await page.click($("intro-street-7"));
 await hear("intro-shop-0", "w:すし", "papan nama toko");
 await page.click($("intro-shop-6"));
@@ -137,16 +137,20 @@ await page.waitForSelector($("intro-live-board"));
 await shot("papan-tulis");
 ok((await page.getAttribute($("source-link"), "href")) === "/sources#kanjivg", "papan tulis: satu tautan sumber goresan");
 await page.click($("intro-step-words"));
-await hear(() => page.locator($("intro-word")).first().click(), "w:あめ", "kata di papan");
+await page.locator($("intro-word")).first().click(); // suaranya dari paket buku bila sudah diunggah
+await page.waitForSelector(`${$("intro-word")}[data-playing=true]`);
+ok(true, "kata di papan terdengar");
 await page.click($("intro-board-done"));
-for (const s of ["beats", "greet"]) { await page.click($("intro-board-next")); await page.waitForSelector(`${$("intro-live-board")}[data-step=${s}]`); }
+for (const s of ["talk", "beats", "greet"]) {
+  if (s === "talk" && !(await page.locator($("intro-step-talk")).count())) continue; // percakapan dari paket buku
+  await page.click($("intro-board-next")); await page.waitForSelector(`${$("intro-live-board")}[data-step=${s}]`); }
 await page.click($("intro-board-next-lesson"));
-await page.waitForURL(/lesson=h2/);
-ok(true, "papan lanjut ke pertemuan 2");
+await page.waitForURL(/lesson=hari-1/);
+ok(true, "papan lanjut ke Hari 1, sesudah hurufnya dipelajari");
 await page.goto(`${HUB}/class?lesson=k1&tab=class`);
 await page.click("[data-testid=virtual-tab-materials]");
-await page.waitForSelector($("kana-ka"));
-ok((await page.locator("[data-testid=class-shell] h2", { hasText: "Class:" }).innerText()).includes("Katakana") && (await page.innerText($("kana-ka"))).includes("カ"), "pertemuan Katakana 1 terbuka");
+await page.waitForSelector($("kana-a"));
+ok((await page.locator("[data-testid=class-shell] h2", { hasText: "Class:" }).innerText()).includes("Katakana") && (await page.innerText($("kana-a"))).includes("ア"), "alamat pertemuan Katakana 1 yang lama tetap membuka pertemuan 1");
 await page.waitForSelector($("vk-stroke-order"));
 
 // Tab Latihan mencatat huruf yang salah
