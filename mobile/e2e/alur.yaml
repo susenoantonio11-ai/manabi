@@ -1,0 +1,110 @@
+# Alur utama siswa baru di ponsel: daftar, memilih program, kelas, menulis, pengingat, lalu menghapus akun.
+appId: id.nexstudio.manabi
+---
+- launchApp
+- extendedWaitUntil: { visible: { id: "to-register" }, timeout: 60000 }
+- takeScreenshot: 01-mulai
+- tapOn: { id: "explore" }
+- extendedWaitUntil: { visible: { id: "explore-register" }, timeout: 10000 }
+- takeScreenshot: 01-explore
+- back
+- tapOn: { id: "to-register" }
+- tapOn: { id: "name" }
+- inputText: "Siti Aminah"
+- tapOn: { id: "email" }
+- inputText: ${EMAIL}
+- tapOn: { id: "password" }
+- inputText: "Password123"
+- hideKeyboard
+- tapOn: { id: "submit" }
+- extendedWaitUntil: { visible: { id: "program-jlpt" }, timeout: 20000 }
+- tapOn: { id: "program-jlpt" }
+- takeScreenshot: 02-program
+- scrollUntilVisible: { element: { id: "student-password" }, centerElement: true }
+- tapOn: { id: "student-password" }
+- inputText: "Siswa12345"
+- hideKeyboard
+- scrollUntilVisible: { element: { id: "enroll" } }
+- tapOn: { id: "enroll" }
+- extendedWaitUntil: { visible: { id: "enter" }, timeout: 20000 }
+- takeScreenshot: 03-beranda
+- tapOn: { id: "tab-jelajahi" }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: 04-jelajahi
+- tapOn: { id: "tab-exam" }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: 05-exam
+- tapOn: { id: "tab-classroom" }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: 06-classroom
+- tapOn: { id: "tab-index" }
+- tapOn: { id: "enter" }
+- extendedWaitUntil: { visible: { id: "start" }, timeout: 20000 }
+- takeScreenshot: 07-depan
+- tapOn: { id: "start" }
+- extendedWaitUntil: { visible: { id: "next" }, timeout: 20000 }
+- takeScreenshot: 08-tujuan
+- tapOn: { id: "room-explain" }
+- extendedWaitUntil: { visible: { id: "explain-none" }, timeout: 20000 }
+- tapOn: { id: "room-material" }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: 09-materi
+- tapOn: { id: "tool-dict" }
+- extendedWaitUntil: { visible: { id: "dict" }, timeout: 20000 }
+- takeScreenshot: 10-kamus
+- tapOn: { id: "tools-close" }
+- tapOn: { id: "room-practice" }
+- extendedWaitUntil: { visible: { id: "drill-start" }, timeout: 20000 }
+- takeScreenshot: 11-latihan
+- tapOn: { id: "room-board" }
+- tapOn: { id: "next" }
+- waitForAnimationToEnd: { timeout: 3000 }
+- tapOn: { id: "hear", index: 0 }
+- takeScreenshot: 12-bentuk
+- tapOn: { id: "next" }
+- tapOn: { id: "option-0" }
+- takeScreenshot: 13-soal
+- repeat:
+    while: { notVisible: { id: "to-cards" } }
+    commands:
+      - tapOn: { id: "next" }
+- takeScreenshot: 14-rangkum
+- tapOn: { id: "to-cards" }
+- extendedWaitUntil: { visible: { id: "card" }, timeout: 15000 }
+- tapOn: { id: "flip" }
+- extendedWaitUntil: { visible: { id: "grade-good" }, timeout: 10000 }
+- takeScreenshot: 15-kartu
+- tapOn: { id: "grade-good" }
+- launchApp
+- extendedWaitUntil: { visible: { id: "enter" }, timeout: 60000 }
+- scrollUntilVisible: { element: { id: "tile-write" }, centerElement: true }
+- tapOn: { id: "tile-write" }
+- extendedWaitUntil: { visible: { id: "pad" }, timeout: 10000 }
+- takeScreenshot: 16-tulis
+- back
+- tapOn: { id: "chat" }
+- extendedWaitUntil: { visible: { id: "chat-close" }, timeout: 10000 }
+- takeScreenshot: 17-chat
+- tapOn: { id: "chat-close" }
+- tapOn: { id: "tab-profil" }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: 18-profil
+- scrollUntilVisible: { element: { id: "me-pengingat" }, centerElement: true }
+- tapOn: { id: "me-pengingat" }
+- scrollUntilVisible: { element: { id: "save-reminder" } }
+- tapOn: { id: "save-reminder" }
+- extendedWaitUntil: { visible: "(Tersimpan|Saved).*", timeout: 10000 }
+- takeScreenshot: 19-pengingat
+- back
+- scrollUntilVisible: { element: { id: "me-akun" }, centerElement: true }
+- tapOn: { id: "me-akun" }
+- scrollUntilVisible: { element: { id: "delete-open" } }
+- tapOn: { id: "delete-open" }
+- scrollUntilVisible: { element: { id: "delete-password" }, centerElement: true }
+- tapOn: { id: "delete-password" }
+- inputText: "Password123"
+- hideKeyboard
+- scrollUntilVisible: { element: { id: "delete" } }
+- takeScreenshot: 20-hapus
+- tapOn: { id: "delete" }
+- extendedWaitUntil: { visible: { id: "to-register" }, timeout: 20000 }
