@@ -26,3 +26,16 @@ class CurriculumBook(Base):
     manifest: Mapped[dict] = mapped_column(JSONB, nullable=False)
     created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), sa.ForeignKey("users.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False)
+
+
+class CurriculumFile(Base):
+    """Berkas buku utuh yang bisa diunduh, satu untuk setiap jenis. Berkas baru menggantikan yang lama."""
+    __tablename__ = "curriculum_files"
+
+    kind: Mapped[str] = mapped_column(sa.String(16), primary_key=True)
+    filename: Mapped[str] = mapped_column(sa.String(255), nullable=False)
+    size_bytes: Mapped[int] = mapped_column(sa.BigInteger, nullable=False)
+    storage_backend: Mapped[str] = mapped_column(sa.String(16), nullable=False)
+    key: Mapped[str] = mapped_column(sa.String(512), nullable=False)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), sa.ForeignKey("users.id", ondelete="SET NULL"))
+    updated_at: Mapped[datetime] = mapped_column(sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False)
