@@ -57,6 +57,8 @@ async function flow() {
   const { c, p, t, shot } = await open(1440, "id", "MNB-TEST-0001");
   await p.goto(`${B}/my-learning#rapor`); await t("report-front").waitFor(); ok(true, "tautan #rapor langsung membuka rapor");
   await t("report-open").click(); ok(!(await t("report-body").count()), "panel rapor bisa ditutup lagi");
+  const back = await p.evaluate(() => { document.documentElement.classList.add("dark"); const c = getComputedStyle(document.querySelector(".ml .mcl-back")).backgroundColor; document.documentElement.classList.remove("dark"); return c; });
+  ok(back === "rgb(255, 255, 255)", `tombol Kembali tetap putih di mode gelap (${back})`);
   await p.locator('.ml-nav a[href="#rapor"]').click(); await t("report-front").waitFor(); ok(true, "menu Rapor membuka panelnya");
   // Absensi: hari, jam mulai, jam selesai
   ok(!(await t("att-db").isVisible().catch(() => false)), "database absensi tertutup sebelum diklik");
