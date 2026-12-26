@@ -5751,7 +5751,6 @@
     "scaleNote": "Untuk simulasi JLPT."
   },
   "jlptSim": {
-    "setupTitle": "Atur ujianmu",
     "title": "Simulasi JLPT",
     "room": "Mulai Simulasi",
     "noFullscreen": "Layar penuh tidak tersedia di perangkat ini. Simulasi tetap berjalan seperti biasa.",

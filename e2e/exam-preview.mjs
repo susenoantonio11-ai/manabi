@@ -107,6 +107,8 @@ for (const width of [1440, 390]) {
   await shot("kuis-hasil");
 
   // Layar penuh di soal membaca: bacaan dan soal bersama, jawaban dan waktu tetap berjalan
+  // Hiragana di ruang ujian hanya ada kalau siswa menyalakannya di pengaturan (docs/132)
+  await p.evaluate(() => localStorage.setItem("manabi.exam.rules", JSON.stringify({ class: { at: "N1:reading", rules: { aids: ["furigana"] } } })));
   await enter("type=class&level=1&category=reading");
   await p.getByTestId("tool-fullscreen").click();
   await p.locator(".is-fullview").waitFor();
@@ -197,8 +199,8 @@ for (const width of [1440, 390]) {
   await analysis("simulasi");
   await shot("simulasi-hasil");
 
-  await p.goto(`${B}/exam/setup?type=jlpt&level=1`);
-  await p.locator("[data-testid=setup-go]:visible:not([disabled])").first().click();
+  await p.goto(`${B}/exam?type=jlpt&level=1`);
+  await p.locator("[data-testid=setup-start]:not([disabled])").click();
   await sim.waitFor();
   ok(/\/mock-exam\/session\//.test(p.url()), `atur lebih rinci ${width}: masuk ke ruang simulasi yang sama`);
   await c.close();

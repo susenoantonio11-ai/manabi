@@ -1,6 +1,6 @@
 "use client";
 
-/** Tombol kecil yang dipakai di seluruh menu Atur ujianmu (docs/130). */
+/** Tombol kecil yang dipakai di panel "Atur lebih rinci" (docs/132). */
 import type { ReactNode } from "react";
 import type { SetupText } from "./setup-text";
 
@@ -47,15 +47,12 @@ export function Stepper({ T, value, text, min, max, onChange, testId }: { T: Set
   );
 }
 
-export function Rule({ title, note, wide, children }: { title: string; note?: string | false | null; /** Isi selebar bagian ini, di bawah pilihannya. */ wide?: ReactNode; children: ReactNode }) {
+export function Rule({ title, note, children }: { title: string; note?: string | false | null; children: ReactNode }) {
   return (
     <div className="a-rl">
-      <h3>{title}</h3>
-      <div>
-        {children}
-        {note && <p className="a-kt">{note}</p>}
-      </div>
-      {wide}
+      <h4>{title}</h4>
+      {children}
+      {note && <p className="a-kt">{note}</p>}
     </div>
   );
 }

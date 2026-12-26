@@ -2,12 +2,7 @@
 
 Diminta user 2026-12-26 05:00 WIB (satu pengaturan untuk semua jenis ujian), dikoreksi 05:22, dan disuruh kerjakan 05:43 WIB. Koreksi 05:48: jumlah soal dari format ujian resmi, bukan dari pola soal. Tambahan 05:54 dan 05:55: riwayat soal otomatis, buat baru atau lanjutkan.
 
-## Halaman `/exam/setup`
-`?type=prep|jlpt|jft|class|quiz`, dengan `level`, `category` (`all` = semua kelas), `exam=jft` untuk Persiapan, dan `from=saved` untuk membuka riwayat. `/exam/jlpt` lama dihapus dan dialihkan ke sini.
-
-1. **Jadwal**: kertas atau bagian ujian, jumlah tiap 問題, dan jam selesainya. Bagian bisa dimatikan.
-2. **Aturan main**: asal soal, soal yang diambil, waktu, suara, bantuan membaca, jawaban dibuka, kunci jawaban, analisis.
-3. **Kartu**: ringkasan yang ikut berubah. Pilihan bisa diingat di perangkat siswa.
+**Tampilannya diganti docs/132:** halaman `/exam/setup` dihapus, pengaturannya menjadi panel di Smart Exam Room. Isi di bawah ini tetap berlaku.
 
 ## Susun otomatis
 1. **Jumlah per jenis soal** dari `MONDAI` (JLPT) dan `JFT_FORMAT` di `mock_blueprint.py`. JFT-Basic hanya mengumumkan empat bagian, jadi pembagian per jenisnya dibagi rata dan selalu disebut perkiraan.

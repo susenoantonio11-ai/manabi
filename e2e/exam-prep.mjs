@@ -63,10 +63,14 @@ for (const c of CATS) {
 }
 await pick("class-grammar");
 ok(await has(p, "prep-rows", "文の文法１.*Di ujian 13 soal"), "kartu menulis jumlah soal di ujian per bentuk soal");
-await pick("scope-weak");
+await p.getByTestId("exam-options").click();
+await p.getByTestId("setup-focus-weak").click();
+ok(!(await href().catch(() => null)) && (await p.getByTestId("setup-start").isDisabled()), "belum disimpan: kartu terkunci");
+await p.getByTestId("rules-save").click();
 await pick("amount-exam");
 ok((await href()).endsWith("&take=weak&count=exam"), "bentuk soal dan banyaknya terbawa");
-await pick("scope-all");
+await p.getByTestId("setup-reset").click();
+await p.getByTestId("exam-options").click();
 await pick("amount-10");
 ok((await p.getByTestId("setup-count").innerText()) === "10", "jumlah soal di kartu mengikuti pilihan");
 await shot(p, "grammar");
@@ -110,7 +114,7 @@ for (const locale of ["id", "en", "ja"]) for (const width of [1440, 1024, 390, 3
   const q = await open(c, "/exam?type=prep&level=1&category=kanji");
   await q.getByTestId("prep-rows").waitFor();
   const bad = [];
-  for (const id of ["scope-again", "amount-own", "class-all", "exam-jft"]) {
+  for (const id of ["amount-own", "class-all", "exam-jft"]) {
     await q.getByTestId(`pick-${id}`).click();
     await q.waitForTimeout(300);
     const r = await q.evaluate(() => ({

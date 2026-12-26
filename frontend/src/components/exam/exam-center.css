@@ -75,15 +75,19 @@
 .ec-ticket-main .ec-ticket-name { margin: 20px 0 4px; font-size: clamp(30px, 3.1vw, 45px); }
 .ec-ticket dl { margin: 0; }
 .ec-ticket-main dl { margin: 18px 0 auto; }
-.ec-ticket-main dl > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; align-items: baseline; padding: 13px 0; border-top: 1px solid #cfc6b0; line-height: 1.4; }
+.ec-ticket-main dl > div { display: grid; grid-template-columns: minmax(min-content, 1fr) auto; gap: 2px 16px; align-items: baseline; padding: 13px 0; border-top: 1px solid #cfc6b0; line-height: 1.4; }
 .ec-ticket-main dt { font-weight: 700; }
 .ec-ticket-main dt span { display: inline-block; font-size: 15px; font-weight: 400; }
-.ec-ticket-main dd { margin: 0; font-size: 15px; text-align: right; }
+.ec-ticket-main dd { min-width: 0; margin: 0; font-size: 15px; text-align: right; }
 .ec-ticket-main .ec-ticket-note { padding-top: 12px; border-top: 1px solid #cfc6b0; font-size: 15px; line-height: 1.5; }
 .ec-ticket-main .jh-btn { min-height: 62px; margin-top: 20px; font-size: 20px; }
 .ec-ticket-main .ec-ticket-status { min-height: 3em; padding-top: 10px; font-size: 15px; line-height: 1.45; }
 .ec-ticket-main .ec-ticket-sample { padding-top: 6px; font-size: 15px; line-height: 1.45; }
 .ec-ticket-sample button { min-height: 32px; font-weight: 700; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+.ec-mine { padding: 3px 12px; border-radius: 6px; background: var(--green); color: #fff; font-size: 15px; }
+.ec-ticket-main .jh-btn.is-lock { border-color: #767064; background: #767064; opacity: 1; }
+/* Panel pengaturan yang panjang tidak menarik kartunya, kartunya ikut terlihat selama diatur */
+@media (min-width: 1181px) { .ec-pick.is-open .ec-ticket { position: sticky; top: 96px; align-self: start; } }
 .ec-stub { position: relative; display: flex; flex-direction: column; padding: 28px 22px; border-left: 3px dashed var(--navy); }
 .ec-stub::before, .ec-stub::after { content: ""; position: absolute; left: -15px; width: 27px; height: 27px; border-radius: 50%; background: var(--navy); }
 .ec-stub::before { top: -14px; }

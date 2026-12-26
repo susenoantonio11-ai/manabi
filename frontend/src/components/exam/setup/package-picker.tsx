@@ -13,9 +13,9 @@ const stateOf = (p: Package) => (!p.answered ? 1 : p.score !== null && p.score <
 const TONE = ["", "", " ok", " lm"];
 const FILTERS = [0, 1, 2, 3] as const;
 
-type Props = { T: SetupText; packages: Package[]; value: string[]; onChange: (ids: string[]) => void; onDone: () => void };
+type Props = { T: SetupText; packages: Package[]; value: string[]; onChange: (ids: string[]) => void };
 
-export function PackagePicker({ T, packages, value, onChange, onDone }: Props) {
+export function PackagePicker({ T, packages, value, onChange }: Props) {
   const [folder, setFolder] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState(0);
@@ -170,9 +170,6 @@ export function PackagePicker({ T, packages, value, onChange, onDone }: Props) {
       </div>
       <div className="bw">
         <b>{total.length ? fill(T.picked, { n: total.length, q: total.reduce((a, p) => a + p.questions, 0) }) : T.pickedNone}</b>
-        <button type="button" className="a-kc hi" onClick={onDone} data-testid="package-done">
-          {T.usePicked}
-        </button>
       </div>
     </div>
   );

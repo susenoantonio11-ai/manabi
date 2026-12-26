@@ -2,12 +2,18 @@
 
 /**
  * Panel "Susun soalmu" (docs/129). Berdiri sendiri: menerima baris soal dan pilihan, mengembalikan permintaan sesi lewat onStart.
- * Pilihan lainnya (paket, waktu, jawaban dibuka) dan riwayat soal otomatis ada di menu Atur ujianmu (docs/130), jangan dibuat ulang di sini.
+ * Pilihan lainnya (paket, waktu, jawaban dibuka) dan riwayat soal otomatis ada di panel "Atur lebih rinci" di Smart Exam Room (docs/132), jangan dibuat ulang di sini.
+ * Pengaturan yang disimpan di sana dipakai di sini oleh PrepMine.
  */
 import { ArrowRight, Loader2, Minus, Plus } from "lucide-react";
 import Link from "next/link";
 import { fill } from "@/components/course/jlpt-text";
-import { examOptionsHref } from "@/lib/exam-setup";
+import { ruleFacts, runWarning } from "@/components/exam/setup/setup-facts";
+import { setWhen } from "@/components/exam/setup/setup-source";
+import type { SetupText } from "@/components/exam/setup/setup-text";
+import { useSetupRun } from "@/components/exam/setup/use-setup";
+import type { AuthLocale } from "@/lib/i18n/auth-i18n";
+import { examOptionsHref, type Quick, type Rules } from "@/lib/exam-setup";
 import { PREP_AMOUNTS, PREP_SCOPES, type PrepAmount, type PrepAt, type PrepScope } from "@/lib/prep-links";
 import type { PrepPageText } from "./page-text";
 import { examCount, minutesOf, mixOf, type Mix, type SheetRow } from "./prep-data";
@@ -96,20 +102,76 @@ export function PrepSetup({ T, at, rows, value, onChange, ready, busy, onStart, 
           {count ? fill(T.start, { n: count }) : T.noFit} {busy ? <Loader2 className="animate-spin" aria-hidden /> : <ArrowRight aria-hidden />}
         </button>
       )}
-      {!gate && (
-        <p className="pp-links">
-          {[false, true].map((mine) => (
-            <Link key={String(mine)} href={examOptionsHref("prep", { exam: at.exam, level: at.level, category: at.cat, mine })} data-testid={mine ? "prep-saved" : "prep-options"}>
-              {mine ? T.saved : T.options}
-            </Link>
-          ))}
-        </p>
-      )}
+      {!gate && <OptionLinks T={T} at={at} />}
       {sample && (
         <Link href={sample} className="rb-btn" data-testid="prep-sample">
           {T.sampleRoom}
         </Link>
       )}
+    </section>
+  );
+}
+
+function OptionLinks({ T, at, edit }: { T: PrepPageText; at: PrepAt; edit?: string }) {
+  return (
+    <p className="pp-links">
+      {[false, true].map((mine) => (
+        <Link key={String(mine)} href={examOptionsHref("prep", { exam: at.exam, level: at.level, category: at.cat, mine })} data-testid={mine ? "prep-saved" : "prep-options"}>
+          {mine ? T.saved : (edit ?? T.options)}
+        </Link>
+      ))}
+    </p>
+  );
+}
+
+/** Pengaturan siswa dari panel "Atur lebih rinci" (docs/132): di sini tinggal dimulai. */
+export function PrepMine({ T, S, locale, at, quick, rules, onQuick }: { T: PrepPageText; S: SetupText; locale: AuthLocale; at: PrepAt; quick: Quick; rules: Rules; onQuick: () => void }) {
+  const run = useSetupRun({ kind: "prep", quick, rules, on: true, failed: S.startFailed });
+  const { plan, chosen, busy } = run;
+  const listening = !!plan?.rows.some((r) => r.on && r.listening);
+  const time = rules.time === "own" ? fill(S.minutes, { n: rules.minutes }) : S.timeFree;
+  const facts: [string, string][] = chosen
+    ? [[S.tMade, setWhen(chosen, locale)], [S.tDone, chosen.in_progress ? fill(S.tPartsN, { a: chosen.answered, b: chosen.total }) : chosen.score === null ? S.setEnded : fill(S.scoreN, { n: chosen.score })]]
+    : [...ruleFacts(S, rules, listening), [S.focus, rules.focus.length ? rules.focus.map((x) => S.focuses[x]).join(", ") : S.focusAll], [S.time, time]];
+  const total = chosen ? chosen.total : (plan?.total ?? 0);
+  return (
+    <section className="pp-setup" aria-labelledby="pp-setup" data-testid="prep-mine">
+      <h2 id="pp-setup" className="jh-serif">
+        {S.mine}
+      </h2>
+      <dl className="pp-mine">
+        {facts.map(([name, value]) => (
+          <div key={name}>
+            <dt>{name}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {!chosen && plan && (
+        <dl data-testid="prep-mix">
+          {plan.rows.map((r) => (
+            <div key={r.key}>
+              <dt lang="ja">{r.ja}</dt>
+              <dd>{r.on ? fill(T.n, { n: r.got }) : S.off}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <p className="pp-setup-note" aria-live="polite" data-testid="prep-note">
+        {runWarning(S, run) ?? (chosen ? (chosen.in_progress ? S.resumeNote : S.againNote) : S.inUsePrep)}{" "}
+        {run.failed && (
+          <button type="button" className="ec-instead" onClick={run.retry}>
+            {S.tryAgain}
+          </button>
+        )}
+      </p>
+      <button type="button" className="rb-btn is-red" disabled={busy || !run.ready} onClick={() => void run.start()} data-testid="prep-start">
+        {chosen ? (chosen.in_progress ? S.goResume : S.goAgain) : fill(T.start, { n: total })} {busy ? <Loader2 className="animate-spin" aria-hidden /> : <ArrowRight aria-hidden />}
+      </button>
+      <OptionLinks T={T} at={at} edit={S.editMine} />
+      <button type="button" className="pp-quick" onClick={onQuick} data-testid="prep-quick">
+        {S.quickMode}
+      </button>
     </section>
   );
 }

@@ -69,10 +69,8 @@ export const JFT_PARTS: { ja: string; cats: Category[] }[] = [
 ];
 export const JFT_TARGETS = ["A1", "A2.1", "A2.2"] as const;
 export const JFT_FULL = { questions: 50, minutes: 60 };
-export const JFT_PART = { questions: 12, minutes: 15 };
-export const QUIZ_SIZES = [10, 20, 30];
-export const CLASS_EXAM_SIZES = [20, 40, 60];
-export const CLASS_EXAM_MINUTES = [15, 30, 60];
+/** Jumlah soal di empat bagian JFT, sama dengan JFT_FORMAT di mock_blueprint.py. */
+export const JFT_COUNTS: Record<Category, number> = { kanji: 13, vocabulary: 13, grammar: 13, listening: 12, reading: 12 };
 
 /** Contoh soal per kelas, dibuat MANABI. Urutannya sama dengan EXAM_CLASSES, pertanyaan dan penjelasannya di teks. */
 export const CLASS_SAMPLES: { before: string; mark: string; after: string; options: string[]; answer: number; clip?: ClipName }[] = [

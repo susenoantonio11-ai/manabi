@@ -19,13 +19,14 @@ import { countOf, LEVELS_ASC, PAPERS } from "./exam-format";
 import { ExamGoal } from "./exam-goal";
 import { ExamSheet } from "./exam-sheet";
 import { ExamClasses, ExamStudio, ONCE, Section } from "./exam-studio";
-import { ExamPicker, TICKET_TYPE, type Ticket } from "./exam-ticket";
+import { ExamPicker, TICKET_TYPE, type Opened, type Ticket } from "./exam-ticket";
+import { savedRulesOf, storeRules } from "./setup/use-setup";
 import { ringBell, stopBell } from "./school-bell";
 import { useExamSettings, type RoomData, type useExamAccess } from "./use-exam";
 import "@/components/course/course-hub.css";
 import "./exam-center.css";
 
-type Props = { asked: { type: ExamType | "prep" | null; level: number | null; category: Category | null }; access: ReturnType<typeof useExamAccess>; data: RoomData };
+type Props = { asked: { type: ExamType | "prep" | null; level: number | null; category: Category | null; exam: "jft" | null; open: Opened }; access: ReturnType<typeof useExamAccess>; data: RoomData };
 
 export function ExamCenter({ asked, access, data }: Props) {
   const { locale } = useI18n();
@@ -36,11 +37,17 @@ export function ExamCenter({ asked, access, data }: Props) {
   const voice = useVoicePlayer((series) => series === ONCE && setHeard(true));
   // Pilihan awal dari alamat, lalu dari pengaturan ujian di perangkat ini
   const ticket: Ticket = {
-    act: "sim", exam: "jlpt", level: asked.level ?? settings.level, target: 2, length: settings.scale, part: 0, cat: asked.category ?? (asked.type ? null : "grammar"), size: 1, scope: "all", amount: "20",
+    act: "sim", exam: "jlpt", level: asked.level ?? settings.level, target: 2, length: settings.scale, cat: asked.category ?? (asked.type ? null : "grammar"), size: 1, own: 20, amount: "20",
     ...TICKET_TYPE[asked.type ?? settings.type],
+    ...(asked.exam && { exam: asked.exam }),
     ...patch,
   };
   const set = (p: Partial<Ticket>) => setPatch((x) => ({ ...x, ...p }));
+  /** Satu kertas saja: kertas lain dimatikan di pengaturan yang tersimpan, jadi terlihat di kartu dan di panelnya. */
+  const trainPaper = (level: number, section: string) => {
+    storeRules("jlpt", `N${level}`, { ...savedRulesOf("jlpt")?.rules, source: "auto", packages: [], resume: null, off: PAPERS[level].map((x) => x.section).filter((x) => x !== section) });
+    set({ act: "sim", exam: "jlpt", level, length: "full" });
+  };
   const ring = () => {
     voice.stop();
     ringBell();
@@ -75,9 +82,9 @@ export function ExamCenter({ asked, access, data }: Props) {
         <p>{T.lead}</p>
       </header>
       <Unfinished T={T} access={access} data={data} />
-      <ExamPicker T={T} ticket={ticket} set={set} ring={ring} sessions={data.sessions} />
+      <ExamPicker T={T} ticket={ticket} set={set} ring={ring} sessions={data.sessions} opened={asked.open} />
       <ExamClasses T={T} player={player} prepare={set} />
-      <ExamTime T={T} prepare={set} ring={ring} />
+      <ExamTime T={T} prepare={set} trainPaper={trainPaper} ring={ring} />
       <ExamStudio T={T} player={player} prepare={set} heard={heard} setHeard={setHeard} />
       <ExamSheet T={T} data={data} signedIn={access.access} />
       <ExamGoal T={T} ticket={ticket} planner={data.planner} />
@@ -124,7 +131,7 @@ const LEVELS_DESC = [...LEVELS_ASC].reverse();
 const LONGEST = Math.max(...LEVELS_ASC.map((l) => PAPERS[l].reduce((a, p) => a + p.minutes, 0)));
 
 /** Jatah detik per soal. level 0 = JFT. */
-function ExamTime({ T, prepare, ring }: { T: ExamCenterText; prepare: (p: Partial<Ticket>) => void; ring: () => void }) {
+function ExamTime({ T, prepare, trainPaper, ring }: { T: ExamCenterText; prepare: (p: Partial<Ticket>) => void; trainPaper: (level: number, section: string) => void; ring: () => void }) {
   const [at, setAt] = useState({ level: 3, part: 1 });
   const paper = at.level ? PAPERS[at.level][at.part] : null;
   const count = paper && countOf(paper);
@@ -180,7 +187,7 @@ function ExamTime({ T, prepare, ring }: { T: ExamCenterText; prepare: (p: Partia
             <button type="button" className="jh-btn is-line" onClick={ring} data-testid="time-bell">
               {T.bell}
             </button>
-            <a href="#pilih" className="jh-btn is-black" onClick={() => prepare(paper ? { act: "sim", exam: "jlpt", level: at.level, length: "part", part: at.part } : { act: "sim", exam: "jft", length: "full", part: 0 })} data-testid="time-train">
+            <a href="#pilih" className="jh-btn is-black" onClick={() => (paper ? trainPaper(at.level, paper.section) : prepare({ act: "sim", exam: "jft", length: "full" }))} data-testid="time-train">
               {T.trainPart}
             </a>
           </div>

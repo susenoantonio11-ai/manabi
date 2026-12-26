@@ -1,9 +1,9 @@
 /**
- * Menu Atur ujianmu (docs/130): satu menu untuk Persiapan, simulasi JLPT, simulasi JFT, ujian kelas, dan kuis. Susunan soal, jumlah
+ * Pengaturan ujian (docs/130, docs/132): satu bentuk pilihan untuk Persiapan, simulasi JLPT, simulasi JFT, ujian kelas, dan kuis. Susunan soal, jumlah
  * per jenis, dan waktunya selalu dihitung server. Di sini hanya bentuk pilihan dan jawabannya.
  */
 import { z } from "zod";
-import { EXAM_TYPES, SCALES, type ExamSettings, type ExamType, type Scale } from "@/lib/exam-room";
+import { EXAM_TYPES, type ExamSettings, type ExamType, type Scale } from "@/lib/exam-room";
 import type { PracticeSession, SessionItem } from "@/lib/practice-schemas";
 import type { Category } from "@/lib/schemas";
 
@@ -15,28 +15,23 @@ export const REVEALS = ["each", "part", "end"] as const;
 export const SOURCES = ["auto", "next", "pick"] as const;
 export type Aid = (typeof AIDS)[number];
 
-/** Halaman pengaturan dengan pilihan yang sudah terisi. */
+/** Panel "Atur lebih rinci" di kartu Smart Exam Room, terbuka dengan pilihan yang sudah terisi. mine = langsung ke riwayat soal otomatis. */
 export function examOptionsHref(type: SetupKind, opts: { exam?: "jlpt" | "jft"; level?: number | null; category?: Category | null; mine?: boolean } = {}) {
   const p = new URLSearchParams({ type });
   if (type === "prep" && opts.exam === "jft") p.set("exam", "jft");
   if (opts.level) p.set("level", String(opts.level));
   if (opts.category !== undefined && !isSim(type)) p.set("category", opts.category ?? "all");
-  if (opts.mine) p.set("from", "saved");
-  return `/exam/setup?${p}`;
+  p.set("open", opts.mine ? "saved" : "rules");
+  return `/exam?${p}#pilih`;
 }
 
 // ------------------------------------------------------------------ pilihan
 
-/** time: usual = seperti ujian, own = minutes, free = tanpa batas. */
-export type Choice = {
-  exam: "jlpt" | "jft";
-  level: number;
-  cat: Category | null;
-  target: number;
-  scale: Scale;
-  count: number;
-  /** Banyaknya soal diisi sendiri. */
-  own: boolean;
+/** Pilihan cepat di kartu. Langsung berlaku, tidak perlu disimpan. */
+export type Quick = { exam: "jlpt" | "jft"; level: number; cat: Category | null; scale: Scale; count: number };
+/** Isi panel "Atur lebih rinci". Baru berlaku setelah siswa menekan Simpan. time: usual = seperti ujian, own = minutes, free = tanpa batas. */
+export type Rules = {
+  /** Kertas, bagian, kelas, atau bentuk soal yang tidak ikut. */
   off: string[];
   focus: (typeof FOCUSES)[number][];
   time: "usual" | "own" | "free";
@@ -46,61 +41,62 @@ export type Choice = {
   reveal: (typeof REVEALS)[number];
   source: (typeof SOURCES)[number];
   packages: string[];
+  /** Susunan otomatis yang dilanjutkan. null = buat soal baru, "" = riwayat dibuka tetapi belum ada yang dipilih. */
+  resume: string | null;
   unverified: boolean;
   ai: boolean;
 };
 
 export const isSim = (kind: SetupKind) => kind === "jlpt" || kind === "jft";
 export const isRelaxed = (kind: SetupKind) => kind === "prep" || kind === "quiz";
-export const isJftSetup = (kind: SetupKind, c: Choice) => kind === "jft" || (kind === "prep" && c.exam === "jft");
-/** Banyaknya soal yang ditawarkan. Persiapan juga menawarkan jumlah di ujian aslinya, lihat exam-setup.tsx. */
-export const COUNTS: Record<"prep" | "class" | "quiz", number[]> = { prep: [10, 20], class: [20, 40, 60], quiz: [10, 20, 30] };
+export const COUNTS: Record<"class" | "quiz", number[]> = { class: [20, 40, 60], quiz: [10, 20, 30] };
 
-/** Aturan yang dikembalikan tombol "Kembalikan ke awal". */
-export const rulesOf = (kind: SetupKind, s: ExamSettings): Pick<Choice, "off" | "focus" | "time" | "minutes" | "audio" | "aids" | "reveal" | "source" | "packages" | "unverified" | "ai"> => ({
+/** Aturan sebelum siswa mengubah apa pun. */
+export const rulesOf = (kind: SetupKind, s: ExamSettings): Rules => ({
   off: [], focus: [], time: isRelaxed(kind) ? "free" : "usual", minutes: 0, audio: isRelaxed(kind) ? "free" : "once", aids: kind === "prep" ? [...AIDS] : [],
-  reveal: isRelaxed(kind) ? "each" : "end", source: "auto", packages: [], unverified: s.unverified, ai: s.aiAnalysis,
-});
-export const firstChoice = (kind: SetupKind, s: ExamSettings): Choice => ({
-  exam: "jlpt", level: s.level, cat: "grammar", target: 2, scale: kind === "jlpt" ? s.scale : "full", count: 20, own: false, ...rulesOf(kind, s),
+  reveal: isRelaxed(kind) ? "each" : "end", source: "auto", packages: [], resume: null, unverified: s.unverified, ai: s.aiAnalysis,
 });
 
-const KEY = "manabi.exam.setup";
-type Saved = Partial<Record<SetupKind, Partial<Choice>>>;
-function readAll(): Saved {
+/** Tempat berlakunya bagian, paket, dan riwayat yang dipilih. Level atau kelas lain punya susunan lain. */
+export const placeOf = (kind: SetupKind, q: Pick<Quick, "exam" | "level" | "cat">) =>
+  kind === "jft" ? "jft" : kind === "jlpt" ? `N${q.level}` : `${q.exam === "jft" && kind === "prep" ? "jft" : `N${q.level}`}:${q.cat ?? "all"}`;
+export type Stored = { at: string; rules: Partial<Rules> };
+export function fitRules(stored: Stored | undefined, at: string, base: Rules): Rules {
+  if (!stored) return base;
+  const r = { ...base, ...stored.rules };
+  return stored.at === at ? r : { ...r, off: [], packages: [], resume: null, source: r.source === "pick" ? "auto" : r.source };
+}
+
+/** Banyaknya hal yang berbeda, satu untuk setiap pilihan yang terlihat di panel. */
+export function rulesDiff(a: Rules, b: Rules) {
+  const same = (...keys: (keyof Rules)[]) => keys.every((k) => JSON.stringify(a[k]) === JSON.stringify(b[k]));
+  const list = (x: Rules) => JSON.stringify([...x.off].sort());
+  // Melanjutkan soal lama memakai aturannya sendiri, jadi pilihan lain tidak dihitung
+  if (a.resume !== null || b.resume !== null) return a.resume === b.resume ? 0 : 1;
+  const packs = a.source === "pick" ? same("packages") : true;
+  return [list(a) === list(b), same("source") && packs, same("focus"), same("time") && (a.time !== "own" || same("minutes")), same("audio"), same("aids"), same("reveal"), same("unverified"), same("ai")].filter((x) => !x).length;
+}
+
+const KEY = "manabi.exam.rules";
+export type SavedRules = Partial<Record<SetupKind, Stored>>;
+export function readSavedRules(): SavedRules {
   try {
-    return (JSON.parse(window.localStorage.getItem(KEY) ?? "{}") as Saved) ?? {};
+    const all = (JSON.parse(window.localStorage.getItem(KEY) ?? "{}") as SavedRules) ?? {};
+    const list = (x: unknown) => x === undefined || Array.isArray(x);
+    return Object.fromEntries(Object.entries(all).filter(([, v]) => v?.rules && list(v.rules.off) && list(v.rules.packages) && list(v.rules.aids) && list(v.rules.focus)));
   } catch {
     return {};
   }
 }
-/** Pilihan terakhir untuk jenis ini di perangkat ini. Paket dan bagian yang dimatikan tidak diingat, karena isinya berganti. */
-export function readChoice(kind: SetupKind, s: ExamSettings): Choice {
-  const base = firstChoice(kind, s);
-  const old = readAll()[kind];
-  if (!old) return base;
-  return {
-    ...base, ...old, off: [], packages: [],
-    level: [1, 2, 3, 4, 5].includes(old.level ?? 0) ? old.level! : base.level,
-    scale: old.scale && old.scale in SCALES ? old.scale : base.scale,
-    aids: AIDS.filter((x) => (old.aids ?? base.aids).includes(x)),
-    focus: FOCUSES.filter((x) => (old.focus ?? []).includes(x)),
-    source: old.source === "next" ? "next" : "auto",
-  };
-}
-export const isRemembered = (kind: SetupKind) => kind in readAll();
-export function saveChoice(kind: SetupKind, c: Choice | null) {
-  const all = readAll();
-  if (c) all[kind] = c;
-  else delete all[kind];
+export function writeSavedRules(all: SavedRules) {
   try {
     window.localStorage.setItem(KEY, JSON.stringify(all));
   } catch {
-    // penyimpanan diblokir: pilihannya berlaku sampai halaman ditutup
+    // penyimpanan diblokir: pengaturannya berlaku sampai halaman ditutup
   }
 }
 
-export function setupBody(kind: SetupKind, c: Choice, seed: number) {
+export function setupBody(kind: SetupKind, c: Quick & Rules, seed: number) {
   return {
     kind, exam: c.exam, level: c.level, category: isSim(kind) ? null : c.cat, scale: c.scale, count: c.count, off: c.off, focus: c.focus,
     minutes: c.time === "own" && c.minutes ? c.minutes : null, no_limit: c.time === "free", audio: c.audio, aids: c.aids, reveal: c.reveal,

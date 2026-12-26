@@ -5751,7 +5751,6 @@
     "scaleNote": "JLPT模擬試験用。"
   },
   "jlptSim": {
-    "setupTitle": "試験の設定",
     "title": "JLPT シミュレーション",
     "room": "模擬試験を受ける",
     "noFullscreen": "この端末では全画面表示を使えません。模擬試験はそのまま受けられます。",
