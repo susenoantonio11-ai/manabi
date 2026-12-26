@@ -5,7 +5,6 @@ import { signUp } from "@/lib/session";
 import { strong, useSubmit } from "@/ui/form";
 import { Page } from "@/ui/page";
 import { Button, Field, Notice, T } from "@/ui/parts";
-import { C } from "@/ui/theme";
 
 export default function SignUp() {
   const { t } = useSay();
@@ -16,7 +15,7 @@ export default function SignUp() {
   const ready = name.trim().length > 0 && /^\S+@\S+\.\S+$/.test(email.trim()) && strong(password, 10);
   const go = () => ready && void submit(() => signUp(name, email, password));
   return (
-    <Page color={C.coral} title={t("Daftar akun baru", "Create an account", "新しく登録する")} about={t("Akunnya juga berlaku di web.", "The account works on the web too.", "ウェブでも同じアカウントが使えます。")}>
+    <Page title={t("Daftar akun baru", "Create an account", "新しく登録する")} about={t("Akunnya juga berlaku di web.", "The account works on the web too.", "ウェブでも同じアカウントが使えます。")}>
       <Field testID="name" label={t("Nama", "Name", "お名前")} value={name} onChangeText={setName} autoComplete="name" maxLength={80} />
       <Field testID="email" label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} autoComplete="email" keyboardType="email-address" />
       <Field testID="password" label={t("Kata sandi", "Password", "パスワード")} value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoComplete="new-password" returnKeyType="go" onSubmitEditing={go} />

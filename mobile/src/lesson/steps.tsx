@@ -38,13 +38,13 @@ const Failed = ({ sound }: { sound: Sound }) => {
 };
 
 export function Goal({ lesson }: { lesson: Lesson }) {
-  const { short } = useScale();
+  const { short, width } = useScale();
   const long = Math.max(...lesson.goal.big.split("\n").map((l) => [...l].length));
-  const size = Math.min(92, Math.floor(330 / Math.max(3, long)), Math.floor((short ? 190 : 270) / lesson.goal.big.split("\n").length));
+  const size = Math.min(92, Math.floor((width - 72) / Math.max(3, long)), Math.floor((short ? 130 : 270) / lesson.goal.big.split("\n").length));
   return (
     <Page middle>
       <Head>{lesson.goal.head}</Head>
-      <T jp size={Math.max(26, size)} style={{ textAlign: "center", marginVertical: 26 }}>
+      <T jp size={Math.max(26, size)} style={{ textAlign: "center", marginVertical: short ? 12 : 26 }}>
         {lesson.goal.big}
       </T>
       {lesson.goal.note && (
@@ -253,7 +253,7 @@ export function CloseStep({ lesson, right, of }: { lesson: Lesson; right: number
           );
         })}
       </View>
-      {n > 0 && <T style={{ textAlign: "center" }}>{t(`${n} kartu dari pelajaran ini masuk ke Latihan.`, `${n} cards from this lesson are now in Practice.`, `この授業のカード${n}枚を練習に入れました。`)}</T>}
+      {n > 0 && <T style={{ textAlign: "center" }}>{t(`${n} kartu dari pelajaran ini masuk ke Flash Card.`, `${n} cards from this lesson are now in Flash Card.`, `この授業のカード${n}枚をフラッシュカードに入れました。`)}</T>}
       <Sources kind={lesson.sources} />
     </Page>
   );

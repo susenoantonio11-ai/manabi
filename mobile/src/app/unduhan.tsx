@@ -56,7 +56,7 @@ export default function Downloads() {
   };
   const mb = (size / 1_048_576).toLocaleString(lang === "id" ? "id-ID" : "en-US", { maximumFractionDigits: 1 });
   return (
-    <Page color={C.sky} title={t("Unduhan", "Downloads", "ダウンロード")} about={t("Belajar di kereta atau di mana pun tanpa internet.", "Study on the train or anywhere without internet.", "電車の中でも、通信なしで学べます。")}>
+    <Page title={t("Unduhan", "Downloads", "ダウンロード")} about={t("Belajar di kereta atau di mana pun tanpa internet.", "Study on the train or anywhere without internet.", "電車の中でも、通信なしで学べます。")}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         {LINES.map((l) => (
           <Tap key={l} disabled={!!run} accessibilityLabel={LINE[l].name} accessibilityState={{ selected: l === line }} onPress={() => { lineAtom.set(l); setSay(null); }} style={{ width: 50, height: 50, borderRadius: 25, alignItems: "center", justifyContent: "center", backgroundColor: LINE[l].color, borderWidth: l === line ? 4 : 0, borderColor: C.indigo }}>

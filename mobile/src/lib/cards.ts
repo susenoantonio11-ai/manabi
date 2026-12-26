@@ -35,11 +35,19 @@ export function graded(card: Kept, known: boolean, now = Date.now()): Kept {
   const step = Math.min(card.step + 1, LADDER.length - 1);
   return { ...card, step, due: midnight(now) + LADDER[step] * DAY };
 }
-export function answer(id: string, known: boolean) {
+export type Grade = "again" | "hard" | "good" | "easy";
+/** Kartu dari server yang baru dinilai ikut disimpan di ponsel, jadi pengingatnya jalan juga. */
+export function answer(card0: Card, grade: Grade) {
+  const id = card0.id;
+  const known = grade === "good" || grade === "easy";
+  if (!cardsAtom.get()[id]) addCards([card0]);
   const card = cardsAtom.get()[id];
   if (!card) return;
-  cardsAtom.set((all) => ({ ...all, [id]: graded(card, known) }));
-  if (card.grade) queue({ kind: "send", path: card.grade.path, method: "POST", body: { ...card.grade.body, grade: known ? "good" : "again" } });
+  const next = graded(card, known);
+  // Sulit: diulang besok tanpa turun ke awal. Mudah: naik satu tangga lagi
+  const step = grade === "hard" ? Math.max(1, card.step) : grade === "easy" ? Math.min(next.step + 1, LADDER.length - 1) : next.step;
+  cardsAtom.set((all) => ({ ...all, [id]: grade === "hard" ? { ...card, step, due: midnight(Date.now()) + DAY } : grade === "easy" ? { ...next, step, due: midnight(Date.now()) + LADDER[step] * DAY } : next }));
+  if (card.grade) queue({ kind: "send", path: card.grade.path, method: "POST", body: { ...card.grade.body, grade } });
 }
 export const dueCards = (all: Record<string, Kept>, at = Date.now()) =>
   Object.values(all)
@@ -48,7 +56,7 @@ export const dueCards = (all: Record<string, Kept>, at = Date.now()) =>
 
 export type Word = { vocabulary_id: string | null; card_id: string | null; term: string; reading: string; meaning_id: string | null; meanings_en: string[]; example: { ja: string; reading: string | null; id: string | null; en: string | null } | null };
 /** Arti Inggris di kamus sering berderet panjang. Kartu cukup dua yang pertama, tanpa keterangan nomor radikal. */
-const brief = (list: string[]) => [...new Set(list.filter((m) => !/radical/.test(m)).map((m) => m.split(";")[0].trim()))].slice(0, 2).join(", ");
+export const brief = (list: string[]) => [...new Set(list.filter((m) => !/radical/.test(m)).map((m) => m.split(";")[0].trim()))].slice(0, 2).join(", ");
 export const wordMean = (w: Pick<Word, "meaning_id" | "meanings_en">, lang: string) => (lang === "id" && w.meaning_id) || brief(w.meanings_en) || w.meaning_id || "";
 export const wordCard = (w: Word, lang: string, from: string): Card => ({
   id: `vocab:${w.vocabulary_id ?? w.card_id}`,

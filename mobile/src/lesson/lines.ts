@@ -1,4 +1,4 @@
-/** Enam kelas sebagai jalur kereta. Setiap stasiun satu pertemuan, isinya dari data yang sama dengan web. */
+/** Enam kelas dan daftar pertemuannya (Roadmap Kelas). Isinya dari data yang sama dengan web. */
 import { useEffect, useState } from "react";
 import CHOUKAI from "@/content/choukai.json";
 import INTRO from "@/content/intro.json";
@@ -20,12 +20,12 @@ export const LINE: Record<LineId, { sign: string; name: string; color: string; a
   choukai: { sign: "話", name: "Daily Conversation Class", color: "#a8d5f5", about: (t) => t("Mendengar percakapan sehari-hari", "Listening to everyday conversations", "毎日の会話を聞く") },
 };
 
-export type Stop = { id: string; /** Kunci catatan di server, jadi selesai di sini juga selesai di web. */ key: string; title: string; sub: string; done: boolean };
+export type Stop = { id: string; /** Kunci catatan di server, jadi selesai di sini juga selesai di web. */ key: string; title: string; sub: string; done: boolean; /** Bagian Roadmap Kelas tempat pelajaran ini. */ group: string };
 export type SetRow = { id: string; level: number; number: number; word_count: number; mastered: number };
 export type ModuleRow = { number: number; levels: number[]; size: number; chars: string; mastered: number };
 export type GrammarRow = { id: string; pattern: string; meaning_id: string; meaning_en: string | null; jlpt_level: number; state: { status: string } };
-type Letters = { kind: "letters"; id: string; was?: string; range: string; number: number; script: string };
-type DayRow = { kind: "day"; id: string; number: number; title: string };
+type Letters = { kind: "letters"; day: number; id: string; was?: string; range: string; number: number; script: string };
+type DayRow = { kind: "day"; day: number; id: string; number: number; title: string };
 export const TEN = 10;
 
 /** Kunci pelajaran yang selesai, dari server dan dari ponsel ini. */
@@ -52,32 +52,37 @@ export function stopsOf(line: LineId, data: Data, done: readonly string[], lang:
   const t = say(lang);
   const has = new Set(done);
   const lesson = (n: number) => t(`Pertemuan ${n}`, `Lesson ${n}`, `第${n}回`);
+  const module = (n: number) => {
+    const m = INTRO.modules.find((x) => n >= x.days[0] && n <= x.days[1])!;
+    if (m.key === "hiragana" || m.key === "katakana") return m.key === "hiragana" ? "Hiragana" : "Katakana";
+    return t(`Hari ${m.days[0]} sampai ${m.days[1]}`, `Days ${m.days[0]} to ${m.days[1]}`, `${m.days[0]}〜${m.days[1]}日目`);
+  };
   if (line === "intro")
     return (INTRO.lessons as (Letters | DayRow)[]).map((l) => {
       const key = `lesson:intro-${l.id}`;
-      if (l.kind === "day") return { id: l.id, key, title: t(`Hari ${l.number}`, `Day ${l.number}`, `${l.number}日目`), sub: l.title, done: has.has(key) };
+      if (l.kind === "day") return { id: l.id, key, title: t(`Hari ${l.number}`, `Day ${l.number}`, `${l.number}日目`), sub: l.title, done: has.has(key), group: module(l.day) };
       const name = l.script === "hiragana" ? "Hiragana" : "Katakana";
-      return { id: l.id, key, title: l.range, sub: `${name}, ${lesson(l.number)}`, done: has.has(key) || (!!l.was && has.has(`lesson:intro-${l.was}`)) };
+      return { id: l.id, key, title: l.range, sub: `${name}, ${lesson(l.number)}`, done: has.has(key) || (!!l.was && has.has(`lesson:intro-${l.was}`)), group: module(l.day) };
     });
   if (line === "vocabulary")
     return (data.sets ?? []).flatMap((s) =>
       Array.from({ length: Math.ceil(s.word_count / TEN) }, (_, i) => {
         const key = `lesson:vocab-${s.id}-${i + 1}`;
         const [a, b] = [i * TEN + 1, Math.min(s.word_count, (i + 1) * TEN)];
-        return { id: `${s.id}.${i + 1}`, key, title: t(`Kata ${a} – ${b}`, `Words ${a} – ${b}`, `${a} – ${b}語`), sub: `N${s.level}, Set ${s.number}, ${lesson(i + 1)}`, done: has.has(key) || s.mastered >= s.word_count };
+        return { id: `${s.id}.${i + 1}`, key, title: t(`Kata ${a} – ${b}`, `Words ${a} – ${b}`, `${a} – ${b}語`), sub: `N${s.level}, Set ${s.number}, ${lesson(i + 1)}`, done: has.has(key) || s.mastered >= s.word_count, group: `N${s.level}, Set ${s.number}` };
       }),
     );
   if (line === "kanji")
     return (data.modules ?? []).flatMap((m) =>
       Array.from({ length: Math.ceil(m.size / TEN) }, (_, i) => {
         const key = `lesson:kanji-${m.number}-${i + 1}`;
-        return { id: `${m.number}.${i + 1}`, key, title: [...m.chars].slice(i * TEN, i * TEN + 5).join(""), sub: `N${m.levels[0]}, ${t(`Modul ${m.number}`, `Module ${m.number}`, `モジュール${m.number}`)}, ${lesson(i + 1)}`, done: has.has(key) || m.mastered >= m.size };
+        return { id: `${m.number}.${i + 1}`, key, title: [...m.chars].slice(i * TEN, i * TEN + 5).join(""), sub: `N${m.levels[0]}, ${t(`Modul ${m.number}`, `Module ${m.number}`, `モジュール${m.number}`)}, ${lesson(i + 1)}`, done: has.has(key) || m.mastered >= m.size, group: `${t(`Modul ${m.number}`, `Module ${m.number}`, `モジュール${m.number}`)}, N${m.levels[0]}` };
       }),
     );
   if (line === "grammar")
-    return (data.grammar ?? []).map((g) => ({ id: g.id, key: `grammar:${g.id}`, title: g.pattern, sub: (lang === "id" && g.meaning_id) || g.meaning_en || g.meaning_id, done: has.has(`grammar:${g.id}`) || g.state.status === "familiar" || g.state.status === "mastered" }));
-  if (line === "reading") return READING.map((r) => ({ id: r.id, key: `lesson:reading-${r.id}`, title: r.title.replace(/\u3000/g, ""), sub: `N${r.level}, ${pick(lang, r.name)}`, done: has.has(`lesson:reading-${r.id}`) }));
-  return CHOUKAI.map((c) => ({ id: c.id, key: `lesson:choukai-${c.id}`, title: c.ja, sub: `N${c.level}, ${pick(lang, c.place)}`, done: has.has(`lesson:choukai-${c.id}`) }));
+    return (data.grammar ?? []).map((g) => ({ id: g.id, key: `grammar:${g.id}`, title: g.pattern, sub: (lang === "id" && g.meaning_id) || g.meaning_en || g.meaning_id, done: has.has(`grammar:${g.id}`) || g.state.status === "familiar" || g.state.status === "mastered", group: `N${g.jlpt_level}` }));
+  if (line === "reading") return READING.map((r) => ({ id: r.id, key: `lesson:reading-${r.id}`, title: r.title.replace(/\u3000/g, ""), sub: `N${r.level}, ${pick(lang, r.name)}`, done: has.has(`lesson:reading-${r.id}`), group: `N${r.level}` }));
+  return CHOUKAI.map((c) => ({ id: c.id, key: `lesson:choukai-${c.id}`, title: c.ja, sub: `N${c.level}, ${pick(lang, c.place)}`, done: has.has(`lesson:choukai-${c.id}`), group: `N${c.level}` }));
 }
 export const currentOf = (stops: Stop[]) => {
   const i = stops.findIndex((s) => !s.done);
@@ -107,6 +112,6 @@ export function useLine(line: LineId) {
   const stops = data ? stopsOf(line, data, done, lang) : null;
   return { stops, at: stops ? currentOf(stops) : 0, error: st.line === line ? st.error : undefined, retry: () => setRound((n) => n + 1) };
 }
-/** Kelas yang terakhir dipilih siswa, dipakai Hari ini dan pengingat. */
+/** Kelas yang terakhir dipilih siswa, dipakai Beranda dan pengingat. */
 export const minutesAtom = atom<10 | 25 | 45>("minutes", 10);
 export const lineAtom = atom<LineId>("line", "intro", true);

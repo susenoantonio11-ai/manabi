@@ -22,7 +22,7 @@ export default function Account() {
   const out = useSubmit();
   const del = useSubmit();
   return (
-    <Page color={C.coral} title={t("Akun", "Account", "アカウント")} about={[user?.email, student?.student_id].filter(Boolean).join("\n")}>
+    <Page title={t("Akun", "Account", "アカウント")} about={[user?.email, student?.student_id].filter(Boolean).join("\n")}>
       <T jp size={20}>{t("Bahasa aplikasi", "App language", "アプリの言語")}</T>
       <View>
         {LANGS.map((l) => (

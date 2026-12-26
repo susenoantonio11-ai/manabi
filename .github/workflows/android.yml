@@ -31,7 +31,7 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: npx expo prebuild --platform android --no-install
-      # APK untuk dicoba langsung, ditandatangani kunci debug. Google Play memakai kunci unggahan sendiri (docs/144)
+      # APK untuk dicoba langsung, ditandatangani kunci debug. Google Play memakai kunci unggahan sendiri (docs/145)
       - run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
         working-directory: mobile/android
       - uses: actions/upload-artifact@v4

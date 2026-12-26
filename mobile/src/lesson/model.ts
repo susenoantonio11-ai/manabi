@@ -33,7 +33,7 @@ export type Question = {
   why?: string;
 };
 export type StepId = "goal" | "form" | "scene" | "try" | "close";
-export const STEP_JA: Record<StepId, string> = { goal: "めあて", form: "形", scene: "場面", try: "練習", close: "まとめ" };
+export const STEP: Record<StepId, readonly [id: string, en: string, ja: string]> = { goal: ["Tujuan", "Goal", "めあて"], form: ["Bentuk", "Form", "形"], scene: ["Situasi", "Scene", "場面"], try: ["Coba", "Try", "練習"], close: ["Rangkum", "Wrap up", "まとめ"] };
 export type Lesson = {
   title: string;
   sub: string;

@@ -2,7 +2,7 @@
 import { api, ApiError, offline } from "./api";
 import { atom } from "./atom";
 
-export type Job = { kind: "note"; course: string; key: string; title: string; href: string; page: Record<string, unknown>; steps: string[] } | { kind: "send"; path: string; method: "POST" | "PUT"; body: unknown };
+export type Job = { kind: "note"; course: string; key: string; title: string; href: string; page: Record<string, unknown>; steps: string[]; /** Yang baru ditulis siswa di ponsel ini, menang atas isi lama. */ own?: { sentence?: string; free?: string }; /** Pelajarannya belum tentu selesai. */ open?: boolean } | { kind: "send"; path: string; method: "POST" | "PUT"; body: unknown };
 export const outbox = atom<Job[]>("outbox", [], true);
 
 type Note = { page: Record<string, unknown> & { steps?: string[]; sentence?: string; free?: string } };
@@ -12,7 +12,7 @@ const run: { [K in Job["kind"]]: (job: Extract<Job, { kind: K }>) => Promise<unk
     const old = await api<Note | null>(`/study/notes/one?key=${encodeURIComponent(j.key)}`);
     const mine = Object.fromEntries(Object.entries(old?.page ?? {}).filter(([, v]) => (Array.isArray(v) ? v.length : v)));
     const steps = [...new Set([...(old?.page.steps ?? []), ...j.steps])];
-    return api("/study/notes", { method: "PUT", body: { course: j.course, lesson_key: j.key, title: j.title.slice(0, 200), href: j.href, page: { ...j.page, ...mine, steps }, finished: true } });
+    return api("/study/notes", { method: "PUT", body: { course: j.course, lesson_key: j.key, title: j.title.slice(0, 200), href: j.href, page: { ...j.page, ...mine, ...j.own, steps }, finished: !j.open } });
   },
   send: (j) => api(j.path, { method: j.method, body: j.body }),
 };

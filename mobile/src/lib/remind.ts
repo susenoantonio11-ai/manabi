@@ -11,7 +11,7 @@ import { langAtom, say } from "./i18n";
 
 export type Plan = { on: boolean; /** Menit sejak tengah malam. */ at: number; /** Senin sampai Minggu. */ days: boolean[]; lesson: boolean; cards: boolean };
 export const planAtom = atom<Plan>("reminder", { on: false, at: 19 * 60 + 30, days: [true, true, true, true, true, true, false], lesson: true, cards: true });
-/** Pertemuan berikutnya, diisi oleh layar Hari ini. */
+/** Pertemuan berikutnya, diisi oleh Beranda. */
 export const nextAtom = atom<{ title: string; url: string } | null>("next", null, true);
 
 const CHANNEL = "belajar";
@@ -76,7 +76,7 @@ export async function schedule() {
         body: [t("Sepuluh menit saja sudah cukup.", "Ten minutes is enough.", "10分だけでも大丈夫です。"), waiting].filter(Boolean).join(" "),
         data: { url: next?.url ?? "/" },
       };
-    else if (due) content = { title: t("Waktunya mengulang kartu", "Time to review your cards", "カードの復習の時間です"), body: waiting, data: { url: "/latihan" } };
+    else if (due) content = { title: t("Waktunya mengulang kartu", "Time to review your cards", "カードの復習の時間です"), body: waiting, data: { url: "/kartu?ulang=1" } };
     else continue;
     await Notifications.scheduleNotificationAsync({ content: { ...content, categoryIdentifier: CATEGORY }, trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date, channelId: CHANNEL } });
   }

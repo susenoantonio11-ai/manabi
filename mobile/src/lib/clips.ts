@@ -3,7 +3,7 @@ import CLIPS from "@/content/clips.json";
 import { raw } from "./api";
 import { keep, kept } from "./files";
 
-export type Clip = { from?: number; to?: number } & ({ kana: true } | { talk: string } | { book: string; version: string } | { tts: string });
+export type Clip = { from?: number; to?: number } & ({ kana: true } | { talk: string } | { book: string; version: string } | { tts: string } | { /** Suara lain dari server, disimpan dengan nama ini. */ file: string; name: string });
 
 /* eslint-disable @typescript-eslint/no-require-imports -- Metro membaca berkas suara lewat require */
 const KANA = require("../../../frontend/public/intro/suara.m4a") as number;
@@ -55,5 +55,6 @@ export async function source(c: Clip): Promise<number | string> {
   if ("kana" in c) return KANA;
   if ("talk" in c) return TALK[c.talk];
   if ("book" in c) return once(`buku-${c.version}-${c.book}.m4a`, () => raw(`/site/curriculum/${c.version}/audio/${c.book}`));
+  if ("file" in c) return once(c.name, () => raw(c.file));
   return once(`tts-${hash(c.tts)}.wav`, () => raw("/study/tts", { method: "POST", body: { text: c.tts, voice: "male", speed: 1, lang: "ja" } }));
 }

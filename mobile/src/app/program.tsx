@@ -33,7 +33,7 @@ export default function ChooseProgram() {
       await check();
     });
   return (
-    <Page back={false} color={C.peach} title={t("Pilih program belajarmu", "Choose your program", "プログラムを選ぶ")} about={t("Programnya bisa ditambah lagi nanti di web.", "You can add more later on the web.", "あとからウェブで追加できます。")}>
+    <Page back={false} title={t("Pilih program belajarmu", "Choose your program", "プログラムを選ぶ")} about={t("Programnya bisa ditambah lagi nanti di web.", "You can add more later on the web.", "あとからウェブで追加できます。")}>
       {!data && (failed ? (<><Notice>{reason(failed, t)}</Notice><Button tone="indigo" label={t("Coba lagi", "Try again", "もう一度")} onPress={reload} /></>) : <ActivityIndicator size="large" color={C.indigo} />)}
       {known.map((x) => {
         const on = x.slug === slug;

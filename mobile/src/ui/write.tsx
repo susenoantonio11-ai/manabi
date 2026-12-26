@@ -29,13 +29,15 @@ function useItems(): Item[] {
   }, [done, cards]);
 }
 
-export function Write() {
+export function Write({ only }: { /** Hanya huruf ini, misalnya kanji dari Flash Card yang baru selesai. */ only?: string }) {
   const { t } = useSay();
-  const items = useItems();
+  const own = useItems();
+  const cards = useAtom(cardsAtom);
+  const items = useMemo(() => (only ? [...only].map((c): Item => ({ c, read: cards[`kanji:${c}`]?.mean ?? c, from: cards[`kanji:${c}`]?.read ?? "" })) : own), [only, own, cards]);
   const [at, setAt] = useState(0);
   const item = items[Math.min(at, items.length - 1)];
   return (
-    <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: 16 }} scrollEnabled showsVerticalScrollIndicator={false}>
+    <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: 90 }} scrollEnabled showsVerticalScrollIndicator={false}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 20, paddingVertical: 14 }}>
         {items.map((x, i) => (
           <Tap key={`${x.c}${i}`} testID={`write-${i}`} accessibilityLabel={x.c} accessibilityState={{ selected: i === at }} onPress={() => setAt(i)} style={[s.pick, i === at && { backgroundColor: C.indigo }]}>

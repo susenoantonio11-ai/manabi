@@ -25,7 +25,7 @@ export default function ReportScreen() {
     [t("Simulasi", "Simulations", "模擬試験"), String(r.simulations.month)],
   ] as const);
   return (
-    <Page color={C.lilac} title={t("Rapor", "Report", "成績表")} about={month}>
+    <Page title={t("Rapor", "Report", "成績表")} about={month}>
       {!r && (error ? (<><Notice>{reason(error, t)}</Notice><Button tone="indigo" label={t("Coba lagi", "Try again", "もう一度")} onPress={reload} /></>) : <ActivityIndicator size="large" color={C.indigo} />)}
       {r && rows && (
         <>

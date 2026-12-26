@@ -1,22 +1,26 @@
-# 144. Aplikasi Android MANABI
+# 145. Aplikasi Android MANABI
 
 Diminta user 2026-12-26 18:17 WIB, rancangan disetujui 18:27 WIB, papan kelas dipilih 18:52 WIB (J, papan stasiun hijau). Aturan tetapnya di `mobile/CLAUDE.md`.
 
 React Native dengan Expo di folder `mobile/`. Paketnya `id.nexstudio.manabi`. Kode yang sama nanti bisa dipakai untuk iPhone.
 
-## Isi versi pertama
+## Isi versi 1.1
+
+User menolak susunan versi 1.0 pada 20:32 WIB karena membingungkan dan tidak menampilkan Smart Classroom serta Smart Exam Room. Susunan baru disetujui 23:24 WIB dan dibuat bertahap.
 
 | Layar | Isinya |
 | --- | --- |
-| Pembuka, masuk, daftar, pilih program | Akun dan aturan yang sama dengan web |
-| Hari ini | Pertemuan berikutnya, 10, 25, atau 45 menit, gambar mengikuti jam |
-| Kelas | Enam kelas sebagai jalur kereta. Tanda selesai sama dengan web |
-| Smart Classroom | めあて, 形, 場面, 練習, まとめ di papan stasiun hijau |
-| Latihan | Kartu kata yang diulang berkala, dan menulis huruf dengan jari |
-| Sensei | AI Tutor yang sama, menjawab dalam bahasa aplikasi, bisa bertanya dengan suara |
-| Saya | Kehadiran, rapor, unduhan, pengingat, bahasa, keluar, hapus akun |
+| Layar pertama | Kereta MANABI yang selalu bergerak, pita promosi berisi semua program, tombol Explore, kartu sapaan yang membuka chat Sensei |
+| Beranda | Pelajaran berikutnya, Smart Exam Room, Flash Card, menulis huruf |
+| Jelajahi | Semua kelas, persiapan ujian, dan fitur. Setiap program punya halaman penjelasan yang bisa dicoba |
+| Classroom | Halaman depan kelas, roadmap, lalu ruang dengan Smartboard, Pembahasan, Latihan, Materi, Catatan, dan alat Kamus, Peserta, Tugas |
+| Exam Room | Penjelasan dan tautan ke web. Ruang ujiannya dikerjakan di tahap 3 |
+| 私 Profil | Kehadiran, rapor, favorit, program, pengingat, unduhan, akun |
+| Flash Card | Kanji dan kotoba, kartu baru, perlu diulang, atau favorit. Nilainya empat: Lupa, Sulit, Ingat, Mudah |
 
-Smart Exam Room belum ada di versi ini.
+Masih terbuka di web: Artikel & Bacaan (tahap 2), ujian (tahap 3), Kurikulum, Tsunagu, Analitik, Study Planner, serta favorit pola dan kalimat.
+
+Video Sensei di aplikasi tampil di dalam bingkai, tidak berdiri di depan papan seperti di web, karena pemutar video Android tidak bisa menembuskan latarnya.
 
 ## Server
 
@@ -50,4 +54,4 @@ APK itu ditandatangani kunci debug. Untuk Google Play perlu kunci unggahan sendi
 ## Belum diperiksa
 
 - Suara, mikrofon, dan pengingat di ponsel asli dengan berbagai merek.
-- Isi Jepang tetap mengikuti web, jadi yang belum diperiksa penutur asli di web juga belum diperiksa di sini.
+- Isi Jepangnya mengikuti web, jadi yang belum diperiksa penutur asli di web juga belum diperiksa di sini.

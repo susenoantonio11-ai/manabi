@@ -7,7 +7,6 @@ import { signIn } from "@/lib/session";
 import { useSubmit } from "@/ui/form";
 import { Page } from "@/ui/page";
 import { Button, Field, Notice, T, Tap } from "@/ui/parts";
-import { C } from "@/ui/theme";
 
 export default function SignIn() {
   const { t } = useSay();
@@ -17,7 +16,7 @@ export default function SignIn() {
   const ready = who.trim().length > 2 && password.length > 0;
   const go = () => ready && void submit(() => signIn(who, password));
   return (
-    <Page color={C.yellow} title={t("Masuk", "Sign in", "ログイン")} about={t("Pakai akun MANABI yang sama dengan di web.", "Use the same MANABI account as on the web.", "ウェブと同じアカウントでどうぞ。")}>
+    <Page title={t("Masuk", "Sign in", "ログイン")} about={t("Pakai akun MANABI yang sama dengan di web.", "Use the same MANABI account as on the web.", "ウェブと同じアカウントでどうぞ。")}>
       <Field testID="who" label={t("Email atau ID Siswa", "Email or Student ID", "メールまたは学生ID")} value={who} onChangeText={setWho} autoCapitalize="none" autoCorrect={false} autoComplete="username" keyboardType="email-address" returnKeyType="next" />
       <Field testID="password" label={t("Kata sandi", "Password", "パスワード")} value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoComplete="current-password" returnKeyType="go" onSubmitEditing={go} />
       {error && <Notice>{error}</Notice>}

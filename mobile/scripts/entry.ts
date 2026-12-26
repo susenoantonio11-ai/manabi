@@ -22,3 +22,15 @@ export const choukai = TALK_IDS.map((id) => ({
   place: L.map((x) => T[x].talk[id].place), ask: L.map((x) => T[x].talk[id].ask), why: L.map((x) => T[x].talk[id].why),
 }));
 export const programs = Object.fromEntries(Object.keys(PROGRAM_TEXT.id).map((s) => [s, { name: L.map((x) => PROGRAM_TEXT[x][s as "jlpt"].name), body: L.map((x) => PROGRAM_TEXT[x][s as "jlpt"].body) }]));
+
+import { VERBS } from "@/components/grammar/grammar-master-data";
+import { ROOTS } from "@/components/kanji/kanji-master-data";
+import { KANJI_MASTER_TEXT as KT } from "@/components/kanji/kanji-master-text";
+import { WORDS } from "@/components/vocab/vocab-master-data";
+import { VOCAB_MASTER_TEXT as VT } from "@/components/vocab/vocab-master-text";
+/** Contoh yang bisa dicoba di halaman penjelasan kelas, sama dengan halaman Master Class di web. */
+export const peek = {
+  roots: ROOTS.map((r, i) => ({ char: r.char, kanji: r.kanji.map((k, j) => ({ char: k.char, reading: k.reading, word: k.word, mean: L.map((x) => KT[x].roots[i].kanji[j][0]), why: L.map((x) => KT[x].roots[i].kanji[j][2]) })) })),
+  words: WORDS.map((w, i) => ({ word: w.word, pairs: w.pairs.map((p, j) => ({ object: p.object, verb: p.verb, ja: p.before + p.used + "。", tr: L.map((x) => VT[x].pairs[i][j][1]), why: L.map((x) => VT[x].pairs[i][j][2]) })) })),
+  verbs: VERBS.map((v) => ({ dict: v.dict, object: v.object, te: v.te })),
+};
