@@ -4,12 +4,9 @@ Sumber: bagian "Glyph origin" English Wiktionary (https://en.wiktionary.org), li
 apa adanya di app/data/kanji_origin.json bersama nomor revisi halaman, jadi setiap kutipan bisa dilacak ke versi
 aslinya. Perubahan hanya format: HTML menjadi teks biasa, tabel bentuk historis dan catatan kaki dipisah.
 Tidak ada etimologi yang dikarang: kanji tanpa data = status kosong yang jujur di UI.
-Terjemahan ke bahasa learner memakai AI (label AI di UI), di-cache di memori proses.
+Terjemahan ke bahasa learner memakai AI (label AI di UI), disimpan permanen (services/ai_store.py).
 """
-import hashlib
 import json
-import threading
-from collections import OrderedDict
 from functools import lru_cache
 from pathlib import Path
 from urllib.parse import quote
@@ -20,6 +17,7 @@ from app.ai.kanji_origin import KANJI_ORIGIN_PROMPT_VERSION, ORIGIN_SYSTEM, Kanj
 from app.ai.study_reader import LANG_NAME
 from app.models import User
 from app.schemas.kanji_library import KanjiOriginOut, OriginPart, OriginTranslateOut
+from app.services import ai_store
 
 DATA = Path(__file__).resolve().parent.parent / "data" / "kanji_origin.json"
 LICENSE = "CC BY-SA 4.0"
@@ -56,38 +54,16 @@ def get(ch: str) -> KanjiOriginOut:
                           retrieved_on=meta.get("retrieved_on", ""))
 
 
-class _LRU:
-    def __init__(self, size: int):
-        self.size, self.data, self.lock = size, OrderedDict(), threading.Lock()
-
-    def get(self, k):
-        with self.lock:
-            if k in self.data:
-                self.data.move_to_end(k)
-                return self.data[k]
-        return None
-
-    def put(self, k, v):
-        with self.lock:
-            self.data[k] = v
-            self.data.move_to_end(k)
-            while len(self.data) > self.size:
-                self.data.popitem(last=False)
-
-
-_cache = _LRU(1024)
-
-
 def _tr(db: Session, user: User, text: str, lang: str) -> str:
-    k = hashlib.sha256("\x1f".join((KANJI_ORIGIN_PROMPT_VERSION, lang, text)).encode()).hexdigest()
-    hit = _cache.get(k)
-    if hit is not None:
-        return hit
-    from app.services.ai_service import _call
-    res, _ = _call(db, user, system=ORIGIN_SYSTEM, content=f"Bahasa target: {LANG_NAME[lang]}\n<origin>\n{text}\n</origin>",
-                   schema=KanjiOriginTranslation, prompt_version=KANJI_ORIGIN_PROMPT_VERSION, purpose="kanji_origin")
-    out = res.text.strip()
-    _cache.put(k, out)
+    def make():
+        from app.services.ai_service import _call
+        res, usage = _call(db, user, system=ORIGIN_SYSTEM, content=f"Bahasa target: {LANG_NAME[lang]}\n<origin>\n{text}\n</origin>",
+                           schema=KanjiOriginTranslation, prompt_version=KANJI_ORIGIN_PROMPT_VERSION, purpose="kanji_origin")
+        out = res.text.strip()
+        return {"text": out}, usage.model, bool(out)
+
+    out = ai_store.once(db, "kanji_origin", KANJI_ORIGIN_PROMPT_VERSION, lang, [text], make)["text"]
+    db.commit()
     return out
 
 

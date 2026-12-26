@@ -40,7 +40,7 @@ tidak masuk modul, tetap ada di Kanji Library.
 - Kanji tanpa data = status kosong yang jujur ("MANABI tidak mengarang asal-usul kanji").
 - Terjemahan: learner memilih bahasa (11 bahasa, sama dengan alat Slide, disimpan di `manabi.slide.reader`).
   POST `/kanji-library/kanji/{char}/origin/translate?lang=` memakai AI pusat (`get_provider`, purpose
-  `kanji_origin` di `_PURPOSE_GROUP`), di-cache di memori, berlabel "Terjemahan AI, perlu dicek". Teks asli tetap
+  `kanji_origin` di `_PURPOSE_GROUP`), disimpan permanen (docs/135), berlabel "Terjemahan AI, perlu dicek". Teks asli tetap
   di atasnya. AI mati = pesan jujur.
 - Data: `backend/app/data/kanji_origin.json`, dibangun dengan
   `scripts/data_build/fetch_kanji_origin.py` (HTML `?action=render` per kanji, jeda antar permintaan, User-Agent

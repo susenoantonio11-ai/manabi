@@ -1202,6 +1202,7 @@
     "simpan_ke_kosakata_kanji": "Save to Vocabulary & Kanji",
     "cardsSaved": "{created} new cards{updated} in Vocabulary & Kanji",
     "cardsUpdated": ", {n} updated",
+    "belum_ada_penjelasan_siswa": "There is no detailed explanation for this question yet. You can ask the AI Tutor.",
     "ai_akan_menerjemahkan_soal_menjelaskan": "The AI will translate the question and explain each choice, the vocabulary, grammar, and strategy. Results are marked \"AI generated\" and never change the answer key.",
     "simpan_kosakata_dan_kanji_ke": "Save vocabulary and kanji to the Vocabulary & Kanji menu to memorize them with flashcards."
   },

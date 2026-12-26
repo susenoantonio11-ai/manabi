@@ -1,12 +1,13 @@
 """Phase 4: furigana analisis morfologi, pengayaan AI (mock), AI Assistant, AI Tutor, Grammar Library."""
 import pytest
+from sqlalchemy import func, select
 
 from app.ai.providers import get_provider
 from app.core.config import get_settings
-from app.models import GrammarPattern
+from app.models import AuditLog, GrammarPattern
 from app.models.enums import ContentOrigin, VerificationStatus
 from app.services import ai_service
-from tests.conftest import register
+from tests.conftest import register, register_admin
 
 
 @pytest.fixture
@@ -54,15 +55,25 @@ def test_furigana_works_without_ai(client, no_ai):
 
 
 def test_enrich_requires_ai(client, no_ai):
-    register(client)
+    register_admin(client)
     q = _q(client)
     r = client.post(f"/api/v1/questions/{q['id']}/enrich")
     assert r.status_code == 503 and r.json()["error"]["code"] == "ai_not_configured"
     assert client.get("/api/v1/ai/status").json()["configured"] is False
 
 
-def test_enrich_with_mock_keeps_human_content_and_key(client, mock_ai, db):
+def test_enrich_is_admin_only(client, mock_ai, db):
+    """Siswa tidak bisa membuat penjelasan soal tanpa persetujuan, dan tidak memakai token (docs/135)."""
     register(client)
+    q = _q(client)
+    r = client.post(f"/api/v1/questions/{q['id']}/enrich")
+    assert r.status_code == 403 and r.json()["error"]["code"] == "admin_required"
+    assert db.scalar(select(func.count()).select_from(AuditLog).where(AuditLog.action == ai_service.AI_CALL)) == 0
+    assert _expl(client.get(f"/api/v1/questions/{q['id']}").json(), "correct_answer") is None
+
+
+def test_enrich_with_mock_keeps_human_content_and_key(client, mock_ai, db):
+    register_admin(client)
     db.add(GrammarPattern(pattern="〜ものの", reading="ものの", meaning_id="walaupun", formation="V普通形+ものの",
                           jlpt_level=2, origin=ContentOrigin.USER, verification_status=VerificationStatus.VERIFIED))
     db.commit()
@@ -95,7 +106,7 @@ def test_enrich_with_mock_keeps_human_content_and_key(client, mock_ai, db):
 
 
 def test_enrich_reading_gets_reading_guide(client, mock_ai):
-    register(client)
+    register_admin(client)
     q = _q(client, category="reading", passage_ja="日本の働き方は変わりつつある。しかし課題も多い。")
     d = client.post(f"/api/v1/questions/{q['id']}/enrich").json()["question"]
     sa = _expl(d, "sentence_analysis")["content"]
@@ -105,7 +116,7 @@ def test_enrich_reading_gets_reading_guide(client, mock_ai):
 
 
 def test_enrich_without_key_is_ai_suggested(client, mock_ai):
-    register(client)
+    register_admin(client)
     q = _q(client, correct_position=None)
     out = client.post(f"/api/v1/questions/{q['id']}/enrich").json()
     assert out["key_status"] == "ai_suggested"
@@ -115,7 +126,7 @@ def test_enrich_without_key_is_ai_suggested(client, mock_ai):
 
 
 def test_edit_marks_ai_stale_and_drops_furigana(client, mock_ai):
-    register(client)
+    register_admin(client)
     q = _q(client)
     client.post(f"/api/v1/questions/{q['id']}/enrich")
     body = {"category": "grammar", "stem_ja": "全く別の文になった。",
