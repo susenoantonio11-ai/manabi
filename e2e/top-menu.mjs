@@ -7,7 +7,7 @@ try { ({ chromium } = require("playwright")); } catch { ({ chromium } = require(
 const B = process.env.BASE_URL || "http://localhost:3000";
 const ok = (c, m) => { if (!c) throw new Error(m); console.log("✓", m); };
 const PROGRAM = [["Introduce to Japanese", "/course/introduce-to-japanese"], ["Vocabulary Master Class", "/vocabulary"], ["Kanji Master Class", "/kanji"], ["Grammar Master Class", "/grammar"], ["Reading Master Class", "/practice/reading"], ["Daily Conversation Class", "/practice/choukai"]];
-const FEATURES = ["/#jam1", "/exam", "/practice/reading/library", "/tutor"];
+const FEATURES = ["/#jam1", "/exam", "/practice/reading/library", "/kanji/learn?tab=practice&drill=flashcard", "/vocabulary/learn?tab=practice&drill=flashcard", "/tutor"];
 const USER = { id: "3f2b8c1e-0000-4000-8000-000000000001", email: "siswa@example.com", display_name: "Oki", role: "learner", is_demo: false, created_at: "2026-12-01T00:00:00Z", settings: null };
 
 const browser = await chromium.launch();
@@ -21,7 +21,8 @@ const open = async (width, { locale = "id", login = true, path = "/" } = {}) => 
   await p.route("**/api/v1/**", (r) => {
     const url = r.request().url();
     if (login && url.endsWith("/users/me")) return r.fulfill({ json: USER });
-    if (login && url.endsWith("/programs/enrollments")) return r.fulfill({ json: { enrollments: [], student: null, has_active: false } });
+    if (login && url.endsWith("/programs/enrollments")) return r.fulfill({ json: { enrollments: [{ id: "e1", program: "kanji", level: null, status: "active", price_idr: null, package_id: null, activated_at: null, expires_at: new Date(Date.now() + 5 * 864e5).toISOString(), created_at: "2026-12-01T00:00:00Z" }], student: null, has_active: true } });
+    if (login && url.endsWith("/cards/stats")) return r.fulfill({ json: { vocabulary: 9, kanji: 9, due_now: 7, new: 0, reviewed_today: 0 } });
     if (login && url.endsWith("/student-portal/me")) return r.fulfill({ json: { enrolled: true, signed_in: true, access: true, student: null } });
     return r.fulfill({ status: login ? 404 : 401, json: { detail: "-" } });
   });
@@ -40,10 +41,14 @@ const program = await links(p.locator("[data-testid=lp-panel-program] a"));
 ok(JSON.stringify(program) === JSON.stringify(PROGRAM.map(([n, h], i) => [`${i + 1}. ${n}`, h])), "urutan Program 1 sampai 6");
 await p.locator(".lp-nav-item", { hasText: "Fitur" }).click();
 const features = await links(p.locator("[data-testid=lp-panel-features] a"));
-ok(features.map((f) => f[1]).join() === FEATURES.join(), "empat Fitur baru, yang lama tidak ada");
+ok(features.map((f) => f[1]).join() === FEATURES.join(), "enam Fitur, yang lama tidak ada");
 await p.getByTestId("lp-menu-classroom").click();
 await p.waitForFunction(() => location.hash === "#jam1" && Math.abs(document.querySelector("#jam1").getBoundingClientRect().top) < 200);
 ok(true, "Smart Classroom membuka pelajarannya di beranda");
+await p.getByTestId("lp-bell").click();
+const notices = await p.getByTestId("lp-notices").innerText();
+ok(notices.includes("7 kartu perlu diulang hari ini") && notices.includes("Kanji Master Class aktif sampai"), "lonceng memuat kartu ulangan dan masa aktif");
+ok((await p.getByTestId("lp-bell").innerText()) === "2", "angka lonceng sama dengan isinya");
 ok((await p.locator(".hm-skills").innerText()).includes("Daily Conversation Class"), "nama baru di beranda");
 await p.getByTestId("lp-search-field").fill("JLPT");
 ok((await p.locator(".lp-search a").getAttribute("href")) === "/course/jlpt", "program ujian tetap bisa dicari");
@@ -57,7 +62,7 @@ const visit = async (path, menu) => {
   await q.context().close();
 };
 await Promise.all(PROGRAM.map(([, path]) => visit(path, "Program")));
-await Promise.all(FEATURES.slice(1).map((path) => visit(path, "Fitur")));
+await Promise.all(FEATURES.filter((x) => !/[#?]/.test(x)).map((path) => visit(path, "Fitur")));
 
 const tidy = async (locale, login, width) => {
   const q = await open(width, { locale, login });
@@ -68,12 +73,13 @@ const tidy = async (locale, login, width) => {
     return [overlap && "bertumpuk", document.documentElement.scrollWidth > innerWidth && "meluber", out && "panel keluar layar"].filter(Boolean).join();
   });
   let why = await bad();
+  if (login) { await q.getByTestId("lp-bell").click(); why ||= await bad(); }
   if (width >= 1280) for (const i of [0, 1]) { await q.locator(".lp-nav button").nth(i).click(); why ||= await bad(); }
   else {
     await q.locator(".lp-menu-btn").click();
     for (const s of await q.locator("#lp-mobile-nav summary").all()) await s.click();
     why ||= await bad();
-    if ((await q.locator("#lp-mobile-nav .lp-panel-link").count()) !== 10) why ||= "isi menu ponsel tidak lengkap";
+    if ((await q.locator("#lp-mobile-nav .lp-panel-link").count()) !== 12) why ||= "isi menu ponsel tidak lengkap";
   }
   ok(!why, `header rapi ${width} ${locale} ${login ? "siswa" : "tamu"} ${why}`);
   await q.context().close();

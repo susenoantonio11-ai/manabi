@@ -30,6 +30,9 @@ export const LANDING_MENU: NavItem[] = [
       { href: "/#jam1", key: "classroom", ja: "教" },
       { href: "/exam", key: "examRoom", ja: "試" },
       { href: "/practice/reading/library", key: "articles", ja: "記" },
+      // Kartu di tab Latihan kelasnya (docs/128), bukan halaman Kosakata & Kanji lama
+      { href: "/kanji/learn?tab=practice&drill=flashcard", key: "kanjiCards", ja: "字" },
+      { href: "/vocabulary/learn?tab=practice&drill=flashcard", key: "vocabCards", ja: "札" },
       { href: "/tutor", key: "tutor", isNew: true },
     ],
   },

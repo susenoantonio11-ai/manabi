@@ -69,9 +69,7 @@
 .lp-dd-menu a:hover, .lp-dd-option:hover { background: #fbefe9; }
 .lp-dd-option.is-on { font-weight: 700; box-shadow: inset 3px 0 0 var(--lp-red); }
 /* Panel Program dan Fitur: dua kolom, urutannya turun ke bawah dulu */
-.lp-panel { top: 100%; grid-template-columns: repeat(2, 22.5rem); grid-auto-flow: column; gap: 0.25rem; padding: 0.75rem; border-color: #e4ddd3; border-radius: 0 0 0.8rem 0.8rem; }
-.lp-panel[data-testid="lp-panel-program"] { grid-template-rows: repeat(3, 1fr); }
-.lp-panel[data-testid="lp-panel-features"] { grid-template-rows: repeat(2, 1fr); }
+.lp-panel { top: 100%; grid-template-columns: repeat(2, 24rem); grid-auto-flow: column; grid-template-rows: repeat(3, 1fr); gap: 0.25rem; padding: 0.75rem; border-color: #e4ddd3; border-radius: 0 0 0.8rem 0.8rem; }
 .lp-dd-menu .lp-panel-link, .lp-mobile-nav details .lp-panel-link { display: flex; align-items: center; gap: 0.85rem; padding: 0.7rem; border-radius: 0.6rem; color: var(--lp-ink); white-space: normal; }
 .lp-dd-menu .lp-panel-link:hover { background: #f8f4ed; }
 .lp-panel-ja { flex: none; display: grid; place-items: center; width: 2.9rem; height: 2.9rem; border: 1.5px solid var(--lp-ink); border-radius: 0.5rem; background: #fff; font: 700 1.5rem/1 var(--font-serif-jp), serif; }
@@ -233,3 +231,15 @@ html[lang="ja"] .lp h1, html[lang="ja"] .lp h2 { word-break: auto-phrase; line-b
 .lp-welcome h1 * { font-family: inherit; }
 .lp-welcome-name { overflow-wrap: anywhere; }
 .lp-welcome .lp-hero-sub { line-height: 1.7; font-family: var(--font-jp), sans-serif; word-break: auto-phrase; }
+
+/* Lonceng pemberitahuan (docs/138) */
+.lp-notices { min-width: 19rem; }
+.lp-notices > p { padding: 0.6rem 0.75rem; font-size: 0.9rem; color: var(--lp-ink); }
+.lp-dd-menu .lp-notice { display: grid; gap: 0.1rem; white-space: normal; }
+.lp-notice b { font-size: 0.9rem; }
+.lp-notice small { font-size: 0.8rem; text-decoration: underline; text-underline-offset: 2px; }
+@media (max-width: 640px) {
+  .lp-header-actions .lp-notices { position: fixed; top: 4rem; right: 1rem; left: 1rem; min-width: 0; }
+  .lp-header-actions .lp-bell { min-width: 2rem; padding: 0; }
+  .lp-ml-btn .lp-count { display: none; } /* jumlah program ada di dalam menunya, ruangnya untuk logo utuh */
+}

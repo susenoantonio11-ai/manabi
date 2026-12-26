@@ -8,7 +8,7 @@ import { ManabiLogo } from "@/components/brand/manabi-logo";
 import { AUTH_LOCALE_LABELS, AUTH_LOCALES } from "@/lib/i18n/auth-i18n";
 import { MANABI_SENSEI } from "@/lib/brand-assets";
 import { ALL_LINKS, LANDING_MENU, type NavItem } from "./landing-menu";
-import { MyLearning, ProfileMenu, QuickIcons, useLandingAccount } from "./landing-account";
+import { MyLearning, Notices, ProfileMenu, QuickIcons, useLandingAccount } from "./landing-account";
 import type { LandingText } from "./landing-i18n";
 import { useLandingText } from "./use-landing-text";
 
@@ -189,7 +189,10 @@ export function LandingNav() {
           <MyLearning acc={acc} open={open} setOpen={setOpen} />
           <QuickIcons acc={acc} />
           {acc.state === "user" ? (
-            <ProfileMenu acc={acc} open={open} setOpen={setOpen} />
+            <>
+              <Notices acc={acc} open={open} setOpen={setOpen} />
+              <ProfileMenu acc={acc} open={open} setOpen={setOpen} />
+            </>
           ) : (
             <>
               <Link href="/login" className="lp-btn lp-btn-outline lp-btn-sm lp-hide-sm" data-testid="lp-login" onClick={() => setLocale(locale)}>
@@ -206,7 +209,10 @@ export function LandingNav() {
             aria-expanded={mobile}
             aria-controls="lp-mobile-nav"
             aria-label={mobile ? T.nav.closeMenu : T.nav.openMenu}
-            onClick={() => setMobile((v) => !v)}
+            onClick={() => {
+              setOpen(null); // panel lonceng atau profil tidak boleh menutupi menu
+              setMobile((v) => !v);
+            }}
           >
             {mobile ? <X className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />}
           </button>

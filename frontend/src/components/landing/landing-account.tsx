@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import { PROGRAMS_HREF } from "@/lib/course-labels";
 import { api } from "@/lib/api";
+import { cardStatsSchema } from "@/lib/card-schemas";
 import { AUTH_LOCALE_LABELS, AUTH_LOCALES, INTL_LOCALE } from "@/lib/i18n/auth-i18n";
 import { studentLoginHref } from "@/lib/student-login";
 import { myEnrollmentsSchema, PROGRAM_HREF, PROGRAM_TEXT, type MyEnrollments, type ProgramSlug } from "@/lib/programs";
@@ -178,6 +179,66 @@ export function QuickIcons({ acc }: { acc: Account }) {
         {pending > 0 && <span className="lp-count is-dot">{pending}</span>}
       </Link>
     </>
+  );
+}
+
+const SOON_DAYS = 14;
+
+/** Lonceng: kartu yang perlu diulang, pembayaran yang menunggu, dan masa aktif yang hampir habis. Hanya data nyata akun ini. */
+export function Notices({ acc, open, setOpen }: DdProps & { acc: Extract<Account, { state: "user" }> }) {
+  const { T, locale } = useLandingText();
+  const N = T.notices;
+  const active = acc.data?.has_active ?? false;
+  const [due, setDue] = useState(0);
+  const [now] = useState(() => Date.now());
+  useEffect(() => {
+    if (!active) return;
+    let alive = true;
+    api("/cards/stats", cardStatsSchema)
+      .then((s) => alive && setDue(s.due_now))
+      .catch(() => undefined); // belum login ID Siswa atau server sibuk: lonceng tetap tanpa kartu
+    return () => {
+      alive = false;
+    };
+  }, [active]);
+  const all = acc.data?.enrollments ?? [];
+  const pending = all.filter((e) => e.status === "payment_pending").length;
+  const fmt = new Intl.DateTimeFormat(INTL_LOCALE[locale], { day: "numeric", month: "short", year: "numeric" });
+  const items = [
+    ...(due ? [{ id: "due", text: N.due.replace("{n}", String(due)), go: N.dueGo, href: "/cards/study" }] : []),
+    ...(pending ? [{ id: "payment", text: N.payment.replace("{n}", String(pending)), go: N.paymentGo, href: "/program" }] : []),
+    ...all
+      .filter((e) => e.status === "active" && e.expires_at && Date.parse(e.expires_at) > now && Date.parse(e.expires_at) - now < SOON_DAYS * 86_400_000)
+      .map((e) => ({ id: e.id, text: N.expiry.replace("{name}", programName(locale, e.program)).replace("{date}", fmt.format(new Date(e.expires_at!))), go: N.expiryGo, href: "/program" })),
+  ];
+  return (
+    <div className="lp-dd">
+      <button
+        type="button"
+        className="lp-icon-btn lp-has-count lp-bell"
+        aria-label={items.length ? N.unread.replace("{n}", String(items.length)) : N.title}
+        title={N.title}
+        aria-expanded={open === "notices"}
+        aria-haspopup="true"
+        onClick={() => setOpen(open === "notices" ? null : "notices")}
+        data-testid="lp-bell"
+      >
+        <Bell className="size-5" aria-hidden />
+        {items.length > 0 && <span className="lp-count is-dot">{items.length}</span>}
+      </button>
+      {open === "notices" && (
+        <div className="lp-dd-menu is-right lp-notices" role="menu" aria-label={N.title} data-testid="lp-notices">
+          <p className="lp-ml-head">{N.title}</p>
+          {items.map((x) => (
+            <Link key={x.id} href={x.href} role="menuitem" className="lp-notice" onClick={() => setOpen(null)}>
+              <b>{x.text}</b>
+              <small>{x.go}</small>
+            </Link>
+          ))}
+          {!items.length && <p>{N.none}</p>}
+        </div>
+      )}
+    </div>
   );
 }
 
