@@ -20,7 +20,7 @@ from app.services import audit, grammar_book
 from app.services.storage import StorageError, get_storage, new_key
 
 SLUG = "introduce-to-japanese"
-BOOKS = (SLUG, grammar_book.SLUG)
+BOOKS = (SLUG, *grammar_book.BOOKS)
 ACCESS_KEY = "curriculum_access"
 DOWNLOAD_KEY = "curriculum_download"
 # Nama berkas yang diterima pengunduh, jenisnya, dan tanda pengenal di awal isinya
@@ -28,9 +28,10 @@ DOWNLOADS = {
     "pdf": ("Introduce to Japanese - MANABI.pdf", "application/pdf", b"%pdf-", "Berkas ini bukan PDF"),
     "voiced": ("Introduce to Japanese - MANABI (bersuara).html", "text/html", b"<!doctype html", "Berkas ini bukan versi bersuara (.html)"),
 }
-for _n in range(1, 5):  # buku tata bahasa N4 terdiri dari empat jilid
-    DOWNLOADS[f"n4-pdf-{_n}"] = (f"Bunpou N4 jilid {_n} - MANABI.pdf", *DOWNLOADS["pdf"][1:])
-    DOWNLOADS[f"n4-voiced-{_n}"] = (f"Bunpou N4 jilid {_n} - MANABI (bersuara).html", *DOWNLOADS["voiced"][1:])
+VOLUMES = [(level, n) for level in grammar_book.BOOKS.values() for n in range(1, 5)]  # setiap buku tata bahasa terdiri dari empat jilid
+for _level, _n in VOLUMES:
+    DOWNLOADS[f"n{_level}-pdf-{_n}"] = (f"Bunpou N{_level} jilid {_n} - MANABI.pdf", *DOWNLOADS["pdf"][1:])
+    DOWNLOADS[f"n{_level}-voiced-{_n}"] = (f"Bunpou N{_level} jilid {_n} - MANABI (bersuara).html", *DOWNLOADS["voiced"][1:])
 FORMAT = "manabi-book/1"
 LESSONS = "kelas.json"  # isi untuk Smart Classroom (docs/142), boleh tidak ada di paket lama
 LESSONS_FORMAT = "manabi-class/1"
@@ -154,7 +155,7 @@ def _check(z: zipfile.ZipFile) -> dict:
     if lessons := head["slug"] == SLUG and LESSONS in names:
         _check_lessons(z.read(LESSONS), audio)
     manifest = {"sections": sections, "audio": audio, "anchors": anchors, "lessons": lessons}
-    if head["slug"] == grammar_book.SLUG:
+    if head["slug"] in grammar_book.BOOKS:
         if grammar_book.FILE not in names:
             raise _bad(f"Paket tidak lengkap, {grammar_book.FILE} tidak ada")
         manifest["teacher"] = True
@@ -186,7 +187,7 @@ def _publish(db: Session, user: User, path: Path, filename: str, backend: str) -
     db.execute(update(CurriculumBook).where(CurriculumBook.slug == book.slug, CurriculumBook.active).values(active=False))
     db.add(book)
     if teacher:
-        book.manifest = {**book.manifest, "patterns": grammar_book.sync(db, user, teacher)}
+        book.manifest = {**book.manifest, "patterns": grammar_book.sync(db, user, book.slug, teacher)}
     audit.record(db, "curriculum.upload", user.id, "curriculum_book", str(book.id), meta={"edition": book.edition})
     db.flush()
     return book
@@ -239,7 +240,7 @@ def use(db: Session, user: User, book_id: uuid.UUID) -> CurriculumBook:
 
 
 # ---------- berkas utuh untuk diunduh ----------
-STUDENT_KINDS = ("pdf", *(f"n4-pdf-{n}" for n in range(1, 5)))  # versi bersuara tidak bisa ditandai per siswa, jadi hanya untuk akun official
+STUDENT_KINDS = ("pdf", *(f"n{level}-pdf-{n}" for level, n in VOLUMES))  # versi bersuara tidak bisa ditandai per siswa, jadi hanya untuk akun official
 _stamping = threading.Lock()  # PyMuPDF tidak aman dipakai beberapa thread sekaligus, dan satu buku memakai sekitar 300 MB memori
 
 
@@ -254,7 +255,7 @@ def downloads(db: Session, user: User, slug: str = SLUG) -> list[CurriculumFileO
 
 
 def book_of(kind: str) -> str:
-    return grammar_book.SLUG if kind.startswith("n4-") else SLUG
+    return next((slug for slug, level in grammar_book.BOOKS.items() if kind.startswith(f"n{level}-")), SLUG)
 
 
 def download(db: Session, kind: str) -> CurriculumFile:

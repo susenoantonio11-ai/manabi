@@ -8,7 +8,7 @@ import { fill } from "@/components/course/jlpt-text";
 import { INTL_LOCALE, useI18n } from "@/lib/i18n/auth-i18n";
 import { AccessChoice } from "./curriculum-access";
 import { downloadUrl, publishFile, setDownloadAccess, type CurriculumInfo, type FileKind } from "./curriculum-api";
-import { BUNPOU, N4_VOLUMES, type Book } from "./curriculum-data";
+import { VOLUMES, type Book, type GrammarBook } from "./curriculum-data";
 import type { CurriculumText } from "./curriculum-text";
 
 const TYPES = {
@@ -17,14 +17,14 @@ const TYPES = {
 } as const;
 type Row = { kind: FileKind; type: keyof typeof TYPES; volume?: number };
 const INTRO_ROWS: Row[] = [{ kind: "pdf", type: "pdf" }, { kind: "voiced", type: "voiced" }];
-const N4_ROWS: Row[] = N4_VOLUMES.flatMap((volume) => (["pdf", "voiced"] as const).map((type): Row => ({ kind: `n4-${type}-${volume}`, type, volume })));
+const volumeRows = (b: GrammarBook): Row[] => VOLUMES.flatMap((volume) => (["pdf", "voiced"] as const).map((type): Row => ({ kind: `${b.prefix}-${type}-${volume}`, type, volume })));
 
-export function CurriculumDownload({ T, book, info, official, onChange }: { T: CurriculumText; book: Book; info: CurriculumInfo; official: boolean; onChange: () => void }) {
+export function CurriculumDownload({ T, book, info, official, onChange }: { T: CurriculumText; book: Book | GrammarBook; info: CurriculumInfo; official: boolean; onChange: () => void }) {
   const { locale } = useI18n();
   const [busy, setBusy] = useState<{ kind: FileKind; pct?: number } | null>(null);
   const [error, setError] = useState<{ kind: FileKind; text: string } | null>(null);
   const files = info.downloads ?? [];
-  const n4 = book === BUNPOU;
+  const grammar = "prefix" in book ? book : null;
 
   async function run(kind: FileKind, work: () => Promise<unknown>) {
     setBusy({ kind });
@@ -46,15 +46,15 @@ export function CurriculumDownload({ T, book, info, official, onChange }: { T: C
     });
 
   return (
-    <section id={n4 ? "unduh-n4" : "unduh"} className="cu-get" aria-labelledby="cu-get" data-testid="cu-download">
+    <section id={grammar ? `unduh-${grammar.prefix}` : "unduh"} className="cu-get" aria-labelledby="cu-get" data-testid="cu-download">
       <div className="jh-head">
         <h2 id="cu-get" className="jh-serif jh-h2 is-small">
           {T.download}
         </h2>
-        <p>{n4 ? (official ? T.downloadLeadN4 : T.downloadStudentN4) : official ? T.downloadLead : T.downloadStudent}</p>
+        <p>{grammar ? (official ? T.downloadLeadVolumes : T.downloadStudentVolumes) : official ? T.downloadLead : T.downloadStudent}</p>
       </div>
       <ul>
-        {(n4 ? N4_ROWS : INTRO_ROWS).filter((k) => official || files.some((f) => f.kind === k.kind)).map(({ kind, type, volume }) => {
+        {(grammar ? volumeRows(grammar) : INTRO_ROWS).filter((k) => official || files.some((f) => f.kind === k.kind)).map(({ kind, type, volume }) => {
           const { accept, Icon } = TYPES[type];
           const file = files.find((f) => f.kind === kind);
           const mine = busy?.kind === kind ? busy : null;

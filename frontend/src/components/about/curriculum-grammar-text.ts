@@ -1,4 +1,4 @@
-/** Teks penjelasan buku 文法 N4 (docs/144). Judul pola dan isi bukunya tetap bahasa Indonesia dan Jepang seperti bukunya. */
+/** Teks penjelasan buku 文法 N4 dan N3 (docs/144, docs/146). Judul pola dan isi bukunya tetap bahasa Indonesia dan Jepang seperti bukunya. */
 import type { AuthLocale } from "@/lib/i18n/auth-i18n";
 
 const id = {
@@ -30,9 +30,9 @@ const id = {
   contents: "Buka daftar pola",
   program: "Lihat kelas grammar",
 };
-export type CurriculumN4Text = typeof id;
+export type CurriculumGrammarText = typeof id;
 
-const en: CurriculumN4Text = {
+const en: CurriculumGrammarText = {
   title: "N4 grammar",
   ja: "文法 N4",
   lead: "This book covers one pattern per lesson, from the reason to use it to the way to answer exam questions about it. It is planned for 12 weeks of study.",
@@ -62,7 +62,7 @@ const en: CurriculumN4Text = {
   program: "See the grammar class",
 };
 
-const ja: CurriculumN4Text = {
+const ja: CurriculumGrammarText = {
   title: "N4の文法",
   ja: "文法 N4",
   lead: "一つの課で一つの文型を、使う理由から問題の解き方まで学びます。12週間で終わるように組んであります。",
@@ -92,4 +92,43 @@ const ja: CurriculumN4Text = {
   program: "文法クラスを見る",
 };
 
-export const CURRICULUM_N4_TEXT: Record<AuthLocale, CurriculumN4Text> = { id, en, ja };
+const n4: Record<AuthLocale, CurriculumGrammarText> = { id, en, ja };
+
+/** Kalimat yang memuat level, jumlah minggu, atau isi bukunya. Selebihnya sama dengan buku N4. */
+const n3: Record<AuthLocale, CurriculumGrammarText> = {
+  id: {
+    ...id,
+    title: "Tata bahasa N3",
+    ja: "文法 N3",
+    lead: "Buku ini melanjutkan buku N4. Satu pola per pelajaran, dari alasan memakainya sampai cara menjawab soalnya, untuk 15 minggu belajar.",
+    coverAlt: "Sampul buku 文法 N3, siswa mendayung perahu di bawah bulan",
+    facts: { patterns: "pola kalimat", weeks: "minggu, 75 pertemuan", questions: "soal latihan bergaya JLPT N3", volumes: "jilid" },
+    mapTitle: "Lima belas minggu, empat jilid",
+    stageAims: { 1: "Alasan, waktu, sudut pandang, dan perbandingan", 2: "Kesimpulan, dugaan, perandaian, dan nasihat", 3: "Akhiran kata, perubahan, acara, dan perasaan", 4: "Bahasa pengumuman, menulis pendapat, dan simulasi" },
+    steps: id.steps.map(([a, b]) => [a, b.replace("N4", "N3")]),
+  },
+  en: {
+    ...en,
+    title: "N3 grammar",
+    ja: "文法 N3",
+    lead: "This book continues from the N4 book. One pattern per lesson, from the reason to use it to the way to answer exam questions about it, for 15 weeks of study.",
+    coverAlt: "Cover of the book 文法 N3, a student rowing a boat under the moon",
+    facts: { patterns: "sentence patterns", weeks: "weeks, 75 sessions", questions: "practice questions in the JLPT N3 style", volumes: "volumes" },
+    mapTitle: "Fifteen weeks, four volumes",
+    stageAims: { 1: "Reasons, time, points of view, and comparison", 2: "Conclusions, guesses, conditions, and advice", 3: "Word endings, change, events, and feelings", 4: "Language of notices, writing opinions, and mock tests" },
+    steps: en.steps.map(([a, b]) => [a, b.replace("N4", "N3")]),
+  },
+  ja: {
+    ...ja,
+    title: "N3の文法",
+    ja: "文法 N3",
+    lead: "N4の教科書の続きです。一つの課で一つの文型を、使う理由から問題の解き方まで学びます。15週間で終わるように組んであります。",
+    coverAlt: "教科書『文法 N3』の表紙。月の下で舟をこぐ学生",
+    facts: { patterns: "文型", weeks: "週間、75回の授業", questions: "JLPT N3形式の練習問題", volumes: "巻" },
+    mapTitle: "15週間、全4巻",
+    stageAims: { 1: "理由、時間、立場、比較", 2: "結論、推量、条件、助言", 3: "接尾語、変化、行事、気持ち", 4: "お知らせの言葉、意見文、模擬試験" },
+    steps: ja.steps.map(([a, b]) => [a, b.replace("N4", "N3")]),
+  },
+};
+
+export const CURRICULUM_GRAMMAR_TEXT = { 4: n4, 3: n3 };

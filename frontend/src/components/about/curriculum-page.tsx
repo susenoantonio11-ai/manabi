@@ -16,9 +16,9 @@ import { SourceLink } from "@/components/sources/source-link";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { useCurriculumInfo, type CurriculumInfo } from "./curriculum-api";
 import { CurriculumBook } from "./curriculum-book";
-import { bookOfHash, BOOKS, CURRICULUM_PATH, DAYS, FACTS, INTRO, LETTERS, sectionOf, STAGES, WEEKS, type Book, type Section, type StageId, type Week } from "./curriculum-data";
+import { bookOfHash, BOOKS, CURRICULUM_PATH, DAYS, FACTS, INTRO, LETTERS, sectionOf, STAGES, WEEKS, type Book, type GrammarBook, type Section, type StageId, type Week } from "./curriculum-data";
 import { CurriculumDownload } from "./curriculum-download";
-import { CurriculumN4 } from "./curriculum-n4";
+import { CurriculumGrammar } from "./curriculum-grammar";
 import { CurriculumOfficial } from "./curriculum-official";
 import { CURRICULUM_TEXT, type CurriculumText } from "./curriculum-text";
 import "@/components/course/course-hub.css";
@@ -89,7 +89,7 @@ export function CurriculumPage() {
               </Link>
             ))}
           </nav>
-          {book === INTRO ? <Explained T={T} info={info} official={user?.role === "admin"} onChange={reload} /> : <CurriculumN4 key={book.slug} T={T} info={info} official={user?.role === "admin"} onChange={reload} />}
+          {book === INTRO ? <Explained T={T} info={info} official={user?.role === "admin"} onChange={reload} /> : <CurriculumGrammar key={book.slug} T={T} book={book as GrammarBook} info={info} official={user?.role === "admin"} onChange={reload} />}
           {user?.role === "admin" && <CurriculumOfficial T={T} access={info?.access ?? "students"} onChange={reload} />}
         </>
       )}

@@ -8,7 +8,7 @@ Repo ini publik dan isi bukunya berhak cipta, jadi repo hanya menyimpan judul (`
 
 | Tempat | Isinya | Kode |
 | --- | --- | --- |
-| Halaman Kurikulum | Penjelasan di `#bunpou-n4`, bukunya di `#n4-1` sampai `#n4-120` | `curriculum-n4.tsx`, `curriculum-book.tsx`, `book-player.ts` |
+| Halaman Kurikulum | Penjelasan di `#bunpou-n4`, bukunya di `#n4-1` sampai `#n4-120` | `curriculum-grammar.tsx`, `curriculum-book.tsx`, `book-player.ts` |
 | Grammar Library | Pola yang belum ada dibuat, kolom kosong diisi. Tulisan yang sudah ada tidak ditimpa | `services/grammar_book.py` |
 | Tambah Materi, Soal dan kuis | Satu draf per minggu, terbit setelah akun official menandainya sudah diperiksa | `quiz_drafts`, `quiz_service.publish` |
 | Grammar Smart Classroom N4 | Roadmap menurut minggu di buku, tab Materi berisi bagian bukunya beserta suara | `groupByBook`, `book-lesson.tsx` |

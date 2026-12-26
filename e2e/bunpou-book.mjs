@@ -1,5 +1,5 @@
-// Buku kurikulum 文法 N4 (docs/144): 120 alamat QR, penjelasan, pemutar suara, soal di halaman, susunan Grammar Smart Classroom, dan naskah siap di Tambah Materi.
-// Siapkan: cd backend && python -m scripts.e2e_my_learning, akun admin lokal (E2E_EMAIL, E2E_PASSWORD), dan paket buku (BOOK=buku-bunpou-n4.zip).
+// Buku kurikulum 文法 N4 dan N3 (docs/144, docs/146), LEVEL=4 (bawaan) atau LEVEL=3: 120 atau 152 alamat QR, penjelasan, pemutar suara, soal di halaman, susunan Grammar Smart Classroom, dan naskah siap di Tambah Materi.
+// Siapkan: cd backend && python -m scripts.e2e_my_learning, akun admin lokal (E2E_EMAIL, E2E_PASSWORD), dan paket buku (BOOK=buku-bunpou-n4.zip atau buku-bunpou-n3.zip).
 // Isi buku berhak cipta dan tidak ada di repo. Tanpa BOOK hanya penjelasan dan keadaan belum tersedia yang diuji. OUT, WIDTHS, BASE_URL opsional.
 import { createRequire } from "node:module";
 import { mkdirSync, readFileSync } from "node:fs";
@@ -13,8 +13,15 @@ const { OUT = "", BOOK = "" } = process.env;
 const WIDTHS = (process.env.WIDTHS || "1440,390,360").split(",").map(Number);
 const PASSWORD = process.env.E2E_PASSWORD || "DemoPass123!";
 const ADMIN = process.env.E2E_EMAIL || "admin-e2e@example.com";
+const LV = process.env.LEVEL || "4";
+/** Yang berbeda di setiap buku. `many` = bagian yang diperiksa satu per satu. */
+const { lessons: QRS, weeks: WEEKS, many: SPOTS } = {
+  4: { lessons: 120, weeks: 12, many: ["cara", "minggu-1", "9", "daftar-1", "93", "lisensi"] },
+  3: { lessons: 152, weeks: 15, many: ["penerbit", "cara", "minggu-1", "pertemuan-1", "10", "46", "daftar-1", "100", "144", "152", "daftar-4", "lisensi"] },
+}[LV];
+const N = `n${LV}`;
 const STUDENT = "MNB-TEST-0001";
-const OUTLINE = JSON.parse(readFileSync(new URL("../frontend/src/components/about/curriculum-n4-outline.json", import.meta.url)));
+const OUTLINE = JSON.parse(readFileSync(new URL(`../frontend/src/components/about/curriculum-n${LV}-outline.json`, import.meta.url)));
 if (OUT) mkdirSync(OUT, { recursive: true });
 let failed = 0;
 const ok = (c, m) => { console.log(`${c ? "✓" : "✗"} ${m}`); if (!c) failed++; };
@@ -39,9 +46,9 @@ const ready = (p, id) => p.locator(`[data-testid=cu-book][data-section="${id}"][
 
 async function overview(W, lang) {
   const { c, p, t, shot, tidy, wide } = await open(W, null, lang);
-  await p.goto(`${PAGE}#bunpou-n4`);
-  await t("cu-n4").waitFor();
-  ok((await p.locator(".cu-week").count()) === 12, `${W} ${lang}: dua belas minggu`);
+  await p.goto(`${PAGE}#bunpou-${N}`);
+  await t(`cu-${N}`).waitFor();
+  ok((await p.locator(".cu-week").count()) === WEEKS, `${W} ${lang}: ${WEEKS} minggu`);
   await t("cu-week-3").locator("summary").click();
   ok((await t("cu-week-3").locator("li a").count()) === OUTLINE.lessons.filter((l) => l.w === 3).length, `${W} ${lang}: isi minggu 3`);
   await wide(`penjelasan ${lang}`);
@@ -55,30 +62,30 @@ async function overview(W, lang) {
 
 async function qr() {
   const { c, p } = await open(390, null);
-  await p.goto(`${PAGE}#n4-1`);
+  await p.goto(`${PAGE}#${N}-1`);
   const bad = [];
   for (const l of OUTLINE.lessons) {
-    await p.evaluate((n) => { location.hash = `n4-${n}`; }, l.n);
-    await p.locator(`[data-testid=cu-book][data-section="n4-${l.n}"]`).waitFor().catch(() => bad.push(l.n));
+    await p.evaluate((n) => { location.hash = n; }, `${N}-${l.n}`);
+    await p.locator(`[data-testid=cu-book][data-section="${N}-${l.n}"]`).waitFor().catch(() => bad.push(l.n));
   }
-  ok(OUTLINE.lessons.length === 120 && !bad.length, `120 alamat QR dikenali tanpa login ${bad.join(",")}`);
+  ok(OUTLINE.lessons.length === QRS && !bad.length, `${QRS} alamat QR dikenali tanpa login ${bad.join(",")}`);
   await c.close();
 }
 
 async function upload() {
   const { c, p, t } = await open(1440, ADMIN);
-  await p.goto(`${PAGE}#bunpou-n4`);
+  await p.goto(`${PAGE}#bunpou-${N}`);
   await t("cu-upload").setInputFiles(BOOK);
   const done = await p.getByText(/Buku sudah tayang/).waitFor({ timeout: 110000 }).then(() => true, () => false);
   ok(done, `paket diunggah ${done ? "" : await p.locator(".cu-error").allInnerTexts()}`);
-  ok((await t("cu-file-n4-pdf-4").count()) === 1 && (await t("cu-file-pdf").count()) === 0, "panel unduh berisi empat jilid N4 saja");
+  ok((await t(`cu-file-${N}-pdf-4`).count()) === 1 && (await t("cu-file-pdf").count()) === 0, `panel unduh berisi empat jilid N${LV} saja`);
   await c.close();
 }
 
 async function reader(W) {
   const { c, p, t, shot, wide } = await open(W, STUDENT);
-  await p.goto(`${PAGE}#n4-1`);
-  await ready(p, "n4-1");
+  await p.goto(`${PAGE}#${N}-1`);
+  await ready(p, `${N}-1`);
   await p.waitForTimeout(500);
   await wide("buku");
   await shot("buku");
@@ -97,16 +104,16 @@ async function reader(W) {
   ok((await p.locator(".skor[data-t]").first().textContent()).includes("Benar 0 dari 1"), `${W} skor dari jawaban pertama`);
   await shot("soal");
   await t("cu-next").click();
-  await ready(p, "n4-2");
+  await ready(p, `${N}-2`);
   await p.goBack();
-  await ready(p, "n4-1");
-  for (const id of ["n4-cara", "n4-minggu-1", "n4-9", "n4-daftar-1", "n4-93", "n4-lisensi"]) {
+  await ready(p, `${N}-1`);
+  for (const id of SPOTS.map((x) => `${N}-${x}`)) {
     await p.evaluate((x) => { location.hash = x; }, id);
     await ready(p, id);
     await p.waitForTimeout(200);
     await wide(id);
   }
-  await p.evaluate(() => { location.hash = "bunpou-n4"; });
+  await p.evaluate((x) => { location.hash = x; }, `bunpou-${N}`);
   await t("cu-resume").waitFor();
   ok(true, `${W} tombol lanjutkan ada`);
   await c.close();
@@ -114,22 +121,22 @@ async function reader(W) {
 
 async function classroom(W) {
   const { c, p, t, shot, wide } = await open(W, STUDENT);
-  await p.goto(`${B}/grammar/learn?view=class&tab=material&level=4`);
+  await p.goto(`${B}/grammar/learn?view=class&tab=material&level=${LV}`);
   await t("class-shell").waitFor();
   await t("book-lesson").waitFor();
   await p.waitForTimeout(500);
   const id = await t("book-lesson").getAttribute("data-section");
-  ok(id === "n4-1", `${W} kelas mulai dari pola 1 di buku (${id})`);
+  ok(id === `${N}-1`, `${W} kelas mulai dari pola 1 di buku (${id})`);
   await t("book-lesson-play").click();
   ok(await p.waitForFunction(() => document.querySelector("[data-testid=book-lesson-pages]").shadowRoot.querySelector(".dlg .on"), null, { timeout: 8000 }).then(() => true, () => false), `${W} suara buku di kelas`);
   await wide("kelas");
   await shot("kelas-materi");
   if (W > 1000) {
     const names = await p.locator("[data-testid^=grammar-group-]").allInnerTexts();
-    ok(names.length >= 12 && names[0].includes(OUTLINE.weeks[0].t), `roadmap menurut minggu di buku (${names.length})`);
+    ok(names.length >= WEEKS && names[0].includes(OUTLINE.weeks[0].t), `roadmap menurut minggu di buku (${names.length})`);
     ok((await t("grammar-book-extra").count()) >= 1, "bengkel mingguan ada di roadmap");
   }
-  await p.goto(`${B}/grammar/learn?view=class&tab=board&level=4`);
+  await p.goto(`${B}/grammar/learn?view=class&tab=board&level=${LV}`);
   await t("class-shell").waitFor();
   await p.waitForTimeout(800);
   await shot("kelas-papan");
@@ -138,11 +145,11 @@ async function classroom(W) {
 
 async function script(W, lang) {
   const { c, p, t, shot, tidy, wide } = await open(W, ADMIN, lang);
-  const info = await (await c.request.get(`${B}/api/v1/site/curriculum?book=bunpou-n4`)).json();
+  const info = await (await c.request.get(`${B}/api/v1/site/curriculum?book=bunpou-${N}`)).json();
   await p.goto(`${B}/course/add-material?section=explainer`);
   await t("exv-make").waitFor();
   const id = info.patterns[W % 100].grammar_id;
-  await t("desk-level-4").click();
+  await t(`desk-level-${LV}`).click();
   await p.waitForFunction((v) => [...document.querySelector("[data-testid=exv-grammar]").options].some((o) => o.value === v), `grammar:${id}`);
   await t("exv-grammar").selectOption(`grammar:${id}`);
   await t("exv-ready").waitFor();
