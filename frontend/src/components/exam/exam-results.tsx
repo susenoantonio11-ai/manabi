@@ -53,7 +53,7 @@ export function ExamResults({ data }: { data: RoomData }) {
               {t("examRoom.lastEmpty")}
             </p>
           ) : (
-            <div className="exr-scroll">
+            <div className="exr-scroll mnb-scroll">
               <table className="exr-table is-roomy">
                 <thead>
                   <tr>

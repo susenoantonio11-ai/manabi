@@ -62,7 +62,6 @@ const id = {
     none: "Belum ada absensi. Hari pertamamu tercatat begitu kamu belajar.",
     total: "{n} hari hadir, {t} belajar",
     rule: "Hadir tercatat saat kamu mengerjakan soal, membuka kartu, mencatat pelajaran, atau berada minimal 5 menit di halaman belajar. Jeda lebih dari 30 menit dicatat sebagai baris baru. Tidak hadir berarti ada jadwal di Study Planner, tetapi tidak ada kegiatan belajar. Jam mengikuti zona waktu {z}.",
-    more: "Tampilkan lebih banyak",
     failed: "Absensinya belum bisa dibuka.",
   },
   today: {
@@ -267,7 +266,6 @@ const en: MyLearningText = {
     none: "No attendance yet. Your first day is recorded as soon as you study.",
     total: "{n} days present, {t} of study",
     rule: "You are present when you answer questions, review cards, take lesson notes, or stay at least 5 minutes on a study page. A break longer than 30 minutes starts a new row. Absent means there was a Study Planner schedule but no study activity. Times follow the {z} time zone.",
-    more: "Show more",
     failed: "The attendance records could not be opened.",
   },
   today: {
@@ -471,7 +469,6 @@ const ja: MyLearningText = {
     none: "出席記録はまだありません。学習を始めると最初の日が記録されます。",
     total: "出席{n}日、学習{t}",
     rule: "問題を解く、カードを見る、授業のノートを取る、または学習ページに5分以上いると出席になります。30分を超える休憩のあとは新しい行になります。欠席は、学習計画に予定があるのに学習していない日です。時刻は{z}の時間帯です。",
-    more: "もっと表示",
     failed: "出席記録を開けませんでした。",
   },
   today: {

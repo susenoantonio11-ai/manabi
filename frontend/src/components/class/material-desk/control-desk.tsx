@@ -16,7 +16,6 @@ const CAT_JA: Record<Category, string> = { kanji: "漢字", vocabulary: "語彙"
 const STAGES = ["todo", "working", "review", "ready", "live", "off"] as const;
 type Stage = (typeof STAGES)[number];
 type Row = { id: string; quiz: boolean; title: string; sub: string; stage: Stage; failed: boolean; at: string };
-const STEP = 20;
 
 const ofItem = (x: StudioItem): Stage => ({ uploaded: "todo", failed: "todo", processing: "working", needs_review: "review", ready_to_publish: "ready", published: "live", unpublished: "off", archived: "off" } as const)[x.stage];
 const ofQuiz = (x: QuizSummary): Stage => (x.status === "writing" ? "working" : x.status === "published" ? (x.published < x.total ? "review" : "live") : x.status === "withdrawn" ? "off" : x.total && x.checked === x.total ? "ready" : "review");
@@ -27,7 +26,6 @@ export function ControlDesk({ T, onItem, onQuiz, onFill, onWhy }: { T: DeskText;
   const [failed, setFailed] = useState(false);
   const [stage, setStage] = useState<Stage | null>(null);
   const [q, setQ] = useState("");
-  const [shown, setShown] = useState(STEP);
   useEffect(() => {
     let alive = true;
     Promise.all([api("/content-studio/items", studioListSchema), api(QUIZ_URL, quizListSchema), api(`${QUIZ_URL}/shelf`, shelfSchema)])
@@ -129,16 +127,11 @@ export function ControlDesk({ T, onItem, onQuiz, onFill, onWhy }: { T: DeskText;
           ))}
         </div>
         {list.length ? (
-          <ul className="t-rows" data-testid="control-list">
-            {list.slice(0, shown).map(row)}
+          <ul className="t-rows mnb-scroll" data-testid="control-list">
+            {list.map(row)}
           </ul>
         ) : (
           <p className="t-em">{T.noItems}</p>
-        )}
-        {list.length > shown && (
-          <button type="button" className="t-kc" onClick={() => setShown((n) => n + STEP)}>
-            {fill(T.moreRows, { n: Math.min(STEP, list.length - shown) })}
-          </button>
         )}
       </section>
     </div>

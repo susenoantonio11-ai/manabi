@@ -291,7 +291,7 @@ function Articles({ T }: { T: Text }) {
       <p>
         <b>{T.news}:</b>
       </p>
-      <ul className="list-disc pl-5" lang="ja" translate="no">
+      <ul className="mnb-scroll list-disc pl-5" lang="ja" translate="no">
         {DOKKAI_NEWS.map((n) => (
           <li key={n.id} id={`berita-${n.id}`} className="scroll-mt-24">
             <a href={n.source.url} className={LINK}>

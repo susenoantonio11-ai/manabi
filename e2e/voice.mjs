@@ -12,6 +12,15 @@ const MAX_GAP = Number(process.env.MAX_GAP || 6);
 const ok = (c, m) => { if (!c) throw new Error(m); console.log("✓", m); };
 const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
 const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "id-ID" })).newPage();
+// Keras-pelan suara dibaca dari analisis audio pemutar (papannya tanpa foto Sensei sejak docs/139)
+await page.addInitScript(() => {
+  const read = AnalyserNode.prototype.getFloatTimeDomainData;
+  AnalyserNode.prototype.getFloatTimeDomainData = function (buf) {
+    read.call(this, buf);
+    window.__level = Math.sqrt(buf.reduce((n, x) => n + x * x, 0) / buf.length) * 11;
+    window.__levelAt = performance.now();
+  };
+});
 const seen = {};
 let n = 0;
 page.on("response", (r) => { if (r.url().includes("/audio/")) seen[r.status()] = (seen[r.status()] || 0) + 1; });
@@ -27,11 +36,11 @@ await page.click("[data-testid=virtual-tab-explain]");
 await page.click(`[data-testid=explainer-lang-${LANG_ID}]`);
 await page.selectOption(".exp-bar select", SPEED);
 await page.evaluate(() => {
-  // Catat tiap 100 ms: adegan, posisi, mulut
+  // Catat tiap 100 ms: adegan, posisi, keras suara
   window.__v = [];
   setInterval(() => {
     const p = document.querySelector("[data-testid=explainer-player]");
-    const m = Number(getComputedStyle(document.querySelector("[data-testid=explainer-sensei]")).getPropertyValue("--mouth")) || 0;
+    const m = performance.now() - (window.__levelAt || -1000) < 200 ? window.__level : 0;
     window.__v.push({ t: performance.now(), m, on: p.dataset.playing === "true", v: p.dataset.voice, s: document.querySelector(".exp-count").textContent });
   }, 100);
 });

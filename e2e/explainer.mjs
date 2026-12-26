@@ -82,7 +82,7 @@ ok((await s.locator("[data-testid=class-tool-chat]").isVisible()) && (await s.lo
 ok((await s.locator("[data-testid^=explainer-mode-]").count()) === 0 && !/Mode penjelasan/.test(await s.locator("[data-testid=explainer-player]").innerText()), "mode penjelasan tidak tampil di halaman siswa");
 const live = await (await s.request.get(`${B}/api/v1/study/explainers?key=grammar:${g.id}`)).json();
 ok(live[0].mode === lastMode, `siswa mendapat naskah yang terakhir disetujui (${lastMode})`);
-ok((await s.locator("[data-testid=virtual-teacher]").count()) === 0 && (await s.locator("[data-testid=explainer-sensei]").count()) === 1, "avatar lama hilang, figur baru ada di papan Pembahasan");
+ok((await s.locator("[data-testid=virtual-teacher]").count()) === 0 && (await s.locator("[data-testid=explainer-sensei]").count()) === 0, "papan bersuara tanpa foto Sensei (docs/139)");
 ok((await s.locator("[data-testid=explainer-track]").getAttribute("data-at")) === "0.000", "garis play mulai dari awal");
 for (const l of ["id", "en", "ja"]) {
   await s.click(`[data-testid=explainer-lang-${l}]`);
@@ -91,16 +91,6 @@ for (const l of ["id", "en", "ja"]) {
 ok((await s.getAttribute("[data-testid=explainer-board]", "data-scene")) === "opening" && (await s.locator("[data-testid=explainer-caption]").evaluate((e) => { const c = e.cloneNode(true); c.querySelectorAll("rt, rp").forEach((x) => x.remove()); return c.textContent; })).includes("一緒に"), "video dibuka dengan opening tetap");
 await s.click("[data-testid=explainer-start]");
 await s.waitForSelector("[data-testid=explainer-player][data-playing=true]");
-let mouth = 0;
-const figure = () => s.locator("[data-testid=explainer-sensei] img").boundingBox();
-const still = JSON.stringify(await figure());
-for (let i = 0; i < 40; i++) {
-  mouth = Math.max(mouth, await s.evaluate(() => Number(getComputedStyle(document.querySelector("[data-testid=explainer-sensei]")).getPropertyValue("--mouth")) || 0));
-  await s.waitForTimeout(150);
-}
-const tts = (await (await s.request.get(`${B}/api/v1/study/tts/status`)).json()).available;
-ok(!tts || mouth > 0.2, tts ? `mulut mengikuti suara (puncak ${mouth.toFixed(2)})` : "server suara mati di lingkungan ini, teks tetap berjalan");
-ok(JSON.stringify(await figure()) === still, "badan Sensei diam saat berbicara");
 await s.waitForSelector("[data-testid=explainer-board][data-scene=pattern]", { timeout: 90000 });
 ok(true, "adegan berpindah otomatis");
 await s.click("[data-testid=explainer-play]");

@@ -547,7 +547,7 @@ export function ExplainerVideoStudio({ T, items, onItems, ensure, picker, way, o
                   </div>
                 </div>
               )}
-              {!items || !desk.items ? <p className="t-em">{tx("loading")}</p> : work.length ? <WorkList T={T} rows={work} testId="exv-work" /> : <p className="t-em">{T.video.workEmpty}</p>}
+              {!items || !desk.items ? <p className="t-em">{tx("loading")}</p> : work.length ? <WorkList rows={work} testId="exv-work" /> : <p className="t-em">{T.video.workEmpty}</p>}
             </section>
 
             <section className="t-sc" data-testid="exv-make">
@@ -663,7 +663,7 @@ export function ExplainerVideoStudio({ T, items, onItems, ensure, picker, way, o
         {liveBoards.length > 0 && (
           <section className="t-sc" data-testid="exs-live">
             <Head title={`${T.video.liveBoard} (${liveBoards.length})`} />
-            <WorkList T={T} rows={liveBoards} testId="exs-items" />
+            <WorkList rows={liveBoards} testId="exs-items" />
           </section>
         )}
       </div>

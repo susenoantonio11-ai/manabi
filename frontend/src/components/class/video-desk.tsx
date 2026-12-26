@@ -4,10 +4,9 @@
  * Tampilan meja Video Sensei (動画) di Tambah Materi (docs/133): tiga cara membuat, daftar pekerjaan yang belum tayang,
  * kartu 動画票, dan kepala ruang tinjauan. Hanya tampilan. Alurnya tetap di explainer-studio.tsx dan explainer-video-studio.tsx.
  */
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { ArrowLeft, Check, Loader2 } from "lucide-react";
 import type { DeskText } from "@/components/class/material-desk/desk-text";
-import { fill } from "@/components/course/jlpt-text";
 import type { ExplainerItem } from "@/lib/explainers";
 import { MATERIAL_CODES, kindOfKey } from "@/lib/material-types";
 
@@ -64,23 +63,14 @@ export function WorkRow({ T, title, code, kind, note, mark, chip, active, onOpen
   );
 }
 
-const SHOWN = 6;
-/** Daftar yang panjang dipotong dulu, sisanya dibuka lewat satu tombol. */
-export function WorkList({ T, rows, testId }: { T: DeskText; rows: { id: string; row: ReactNode }[]; testId: string }) {
-  const [all, setAll] = useState(false);
+/** Daftar setinggi beberapa baris, sisanya digulir di dalamnya (docs/139). */
+export function WorkList({ rows, testId }: { rows: { id: string; row: ReactNode }[]; testId: string }) {
   return (
-    <>
-      <ul className="v-list" data-testid={testId}>
-        {(all ? rows : rows.slice(0, SHOWN)).map((x) => (
-          <li key={x.id}>{x.row}</li>
-        ))}
-      </ul>
-      {rows.length > SHOWN && !all && (
-        <button type="button" className="t-ln" onClick={() => setAll(true)} data-testid={`${testId}-all`}>
-          {fill(T.video.all, { n: rows.length })}
-        </button>
-      )}
-    </>
+    <ul className="v-list mnb-scroll" data-testid={testId}>
+      {rows.map((x) => (
+        <li key={x.id}>{x.row}</li>
+      ))}
+    </ul>
   );
 }
 

@@ -240,7 +240,7 @@ export function GrammarImportHistory({ refreshKey = 0 }: { refreshKey?: number }
   if (!jobs.length) return <p className="text-muted-foreground text-sm">{tx("gi.belum_ada_dokumen_grammar_yang")}</p>;
   return (
     <Card className="py-0">
-      <CardContent className="overflow-x-auto px-0">
+      <CardContent className="mnb-scroll px-0">
         <Table data-testid="grammar-history">
           <TableHeader>
             <TableRow>
