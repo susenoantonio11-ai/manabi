@@ -111,6 +111,15 @@ await page.click("[data-testid=quiz-q-1-edit]");
 await page.fill("[data-testid=quiz-q-1-why]", "Kegiatan yang sedang berlangsung memakai ～ている.");
 await page.click("[data-testid=quiz-q-1-save]");
 await page.waitForSelector("[data-testid=quiz-q-1-edit]");
+// Satu klik menandai semua soal, satu klik lagi membatalkannya
+const ticks = page.locator("[data-testid^=quiz-q-][data-testid$=-checked]:checked");
+await page.click("[data-testid=ticket-check-all]");
+await page.waitForFunction(() => document.querySelectorAll("[data-testid^=quiz-q-][data-testid$=-checked]:checked").length === 5);
+ok(await page.locator("[data-testid=ticket-check-all]").isChecked(), "satu klik menandai kelima soal");
+await shot(page, "5-periksa-semua");
+await page.click("[data-testid=ticket-check-all]");
+await page.waitForFunction(() => !document.querySelectorAll("[data-testid^=quiz-q-][data-testid$=-checked]:checked").length);
+ok((await ticks.count()) === 0 && (await page.locator("[data-testid=quiz-publish]").isDisabled()), "klik lagi membatalkan semuanya");
 await page.click("[data-testid=quiz-q-1-checked]");
 await page.waitForSelector("[data-testid=quiz-publish]:not([disabled])");
 await shot(page, "5-tinjau-kuis");
@@ -166,12 +175,13 @@ for (const width of [390, 360]) {
     ok(wide <= 1, `${name} tanpa geser samping di ${width} px (${wide})`);
     if (width === 390) await shot(mp, `ponsel-${name}`);
   }
-  if (width === 390) {
+  {
     await mp.goto(`${B}/course/add-material?section=quiz`);
     await mp.locator("[data-testid^=quiz-open-]").first().click();
     await mp.waitForSelector("[data-testid=quiz-q-1]");
-    ok((await mp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 1, "tinjau kuis tanpa geser samping");
-    await shot(mp, "ponsel-tinjau-kuis");
+    ok((await mp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 1, `tinjau kuis tanpa geser samping di ${width} px`);
+    ok(await mp.locator("[data-testid=list-check-all]").isVisible(), "tombol periksa semua di atas daftar soal");
+    await shot(mp, `ponsel-tinjau-kuis-${width}`);
   }
   await m.close();
 }

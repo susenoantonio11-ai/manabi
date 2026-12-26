@@ -117,6 +117,9 @@
 .tm .t-tk .t-f { margin: 12px 0 14px; }
 .tm .t-tk dl div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid #cfc6b0; }
 .tm .t-tk dd { font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+.tm .t-all { padding: 6px 16px 8px; border: 2px solid #1f5f46; border-radius: 8px; background: #fff; }
+.tm .t-all .t-tick { font-weight: 700; }
+.tm .t-all.is-list { display: none; margin: 16px 0; }
 .tm .t-tk .p2 { display: grid; gap: 12px; padding: 20px 24px 24px; border-top: 3px dashed #111; }
 .tm .t-tk .p2 .t-kt { margin-top: 0 !important; }
 .tm .t-steps { display: grid; gap: 4px; margin-bottom: 6px !important; }
@@ -240,6 +243,7 @@
   .tm .t-top .scr-tool { min-width: 0; }
   .tm .t-gd { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .tm .t-side { position: static; }
+  .tm .t-all.is-list { display: block; }
 }
 @media (max-width: 700px) {
   .tm { font-size: 16px; padding-bottom: 0; }

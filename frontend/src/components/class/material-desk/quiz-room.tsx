@@ -69,6 +69,10 @@ export function QuizRoom({ T, id, setup, onBack }: { T: DeskText; id: string; se
   const off = !!busy || working;
   const ready = quiz.items.filter(isReady);
   const good = quiz.items.filter(isGood);
+  const open = quiz.items.filter((x) => !x.question_id);
+  const markable = open.filter((x) => !hasError(x));
+  const allChecked = !!markable.length && markable.every((x) => x.checked);
+  const doubtful = markable.filter((x) => x.key_check.state === "differ").length;
   const mute = quiz.category === "listening" ? quiz.items.filter((x) => !x.audio && !x.question_id && x.passage_ja.trim()) : [];
   const unsure = setup.ai ? quiz.items.filter((x) => !x.question_id && x.key_check.state === "none" && !hasError(x)) : [];
   const live = quiz.items.filter((x) => x.question_id).length;
@@ -79,6 +83,24 @@ export function QuizRoom({ T, id, setup, onBack }: { T: DeskText; id: string; se
       {busy === "publish" ? T.publishing : fill(T.publishN, { n: ready.length })}
     </button>
   );
+
+  /** Satu klik menandai (atau membatalkan) semua soal yang belum terbit. Soal yang isinya masih salah tidak bisa ditandai, sama seperti di server. */
+  const checkAll = (at: string) =>
+    !!open.length &&
+    !writing && (
+      <div className={`t-all is-${at}`}>
+        <Tick
+          checked={allChecked}
+          disabled={off || !markable.length}
+          onChange={(v) => act("all", "/check", "POST", { ids: markable.filter((x) => x.checked !== v).map((x) => x.id), checked: v })}
+          testId={`${at}-check-all`}
+        >
+          {fill(T.checkAll, { n: markable.length })}
+        </Tick>
+        {!!doubtful && <p className="t-kt">{fill(T.checkAllDoubt, { n: doubtful })}</p>}
+        {open.length > markable.length && <p className="t-kt">{fill(T.checkAllWrong, { n: open.length - markable.length })}</p>}
+      </div>
+    );
 
   return (
     <div className="t-gd" data-testid="quiz-room" data-status={quiz.status}>
@@ -107,6 +129,7 @@ export function QuizRoom({ T, id, setup, onBack }: { T: DeskText; id: string; se
               <Pick label={T.show} options={SHOWS} value={show} text={(s) => T.shows[s]} onPick={setShow} testId="quiz-show" />
             </div>
           )}
+          {checkAll("list")}
           {!rows.length && !writing && <p className="t-em">{T.nothingHere}</p>}
           {rows.map(({ x, no }) => {
             const look = x.issues.filter((i) => T.issue[i.code] !== "" && !(i.code === "no_audio" && !x.passage_ja.trim()));
@@ -246,6 +269,7 @@ export function QuizRoom({ T, id, setup, onBack }: { T: DeskText; id: string; se
             )}
           </div>
           <div className="p2">
+            {checkAll("ticket")}
             {!!good.length && (
               <>
                 <button type="button" className="t-kc is-wide" disabled={off} onClick={() => act("mark", "/check", "POST", { ids: good.map((x) => x.id), checked: true })} data-testid="quiz-mark-good">
