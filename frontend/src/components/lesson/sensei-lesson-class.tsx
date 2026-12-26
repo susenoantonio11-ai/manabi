@@ -15,7 +15,7 @@ import type { VirtualLesson } from "@/components/class/class-lesson";
 import { SenseiChat } from "@/components/class/sensei-chat";
 import { SlideReader } from "@/components/class/slide-reader";
 import { useJftProgress } from "@/components/course/jft-progress";
-import { MANABI_SENSEI } from "@/lib/brand-assets";
+import { DAILY_CONVERSATION_CLASS, MANABI_SENSEI } from "@/lib/brand-assets";
 import { COURSE_LABEL_JFT, PROGRAM_CRUMB } from "@/lib/course-labels";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { addMaterialHref } from "@/lib/material-destinations";
@@ -28,8 +28,8 @@ const KINDS: LessonKind[] = ["vocabulary", "reading", "listening", "kana", "conv
 const HOME: Record<LessonKind, { label: string; href: string }> = {
   vocabulary: { label: "Vocabulary", href: "/vocabulary" },
   reading: { label: "Reading", href: "/practice/reading" },
-  listening: { label: "Choukai", href: "/practice/choukai" },
-  conversation: { label: "Choukai", href: "/practice/choukai" },
+  listening: { label: DAILY_CONVERSATION_CLASS, href: "/practice/choukai" },
+  conversation: { label: DAILY_CONVERSATION_CLASS, href: "/practice/choukai" },
   kana: { label: "Introduce to Japanese", href: "/course/introduce-to-japanese" },
 };
 const COURSE: Record<LessonKind, string> = { vocabulary: "vocabulary", reading: "dokkai", listening: "choukai", conversation: "choukai", kana: "intro" };

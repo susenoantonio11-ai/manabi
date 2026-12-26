@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Choukai Master Class (/practice/choukai), docs/116. Desain disetujui user 2026-12-25, identitasnya sama dengan Kanji, Grammar,
+ * Daily Conversation Class (/practice/choukai), docs/116. Desain disetujui user 2026-12-25, identitasnya sama dengan Kanji, Grammar,
  * dan Vocabulary Master Class: panel masuk Smart Classroom (satu-satunya papan hijau), satu gedung lima suara, bentuk tulis dan
  * bentuk ucap, contoh belajar dan latihan (choukai-master-room.tsx), catatan dengar tiga kali, dan hitungan waktu mendengar.
  * Percakapan berikutnya dan kalimat yang terlewat dari catatan siswa di perangkat ini. Belum ada = contoh yang ditandai.
@@ -14,7 +14,7 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { ClassBackButton } from "@/components/class/class-shell";
 import { fill } from "@/components/course/jlpt-text";
 import { PROGRAMS_HREF, PROGRAM_CRUMB } from "@/lib/course-labels";
-import { CHOUKAI_MASTER_CLASS, SMART_CLASSROOM } from "@/lib/brand-assets";
+import { DAILY_CONVERSATION_CLASS, SMART_CLASSROOM } from "@/lib/brand-assets";
 import { isPractical } from "@/lib/choukai-categories";
 import { VoiceSources } from "@/components/sources/voice-sources";
 import { INTL_LOCALE, useI18n } from "@/lib/i18n/auth-i18n";
@@ -55,7 +55,7 @@ export function ChoukaiMasterClass() {
         <nav aria-label="Breadcrumb" className="mcl-crumb-list">
           <Link href={PROGRAM_CRUMB.href}>{PROGRAM_CRUMB.label}</Link>
           <span aria-hidden>›</span>
-          <strong aria-current="page">{CHOUKAI_MASTER_CLASS}</strong>
+          <strong aria-current="page">{DAILY_CONVERSATION_CLASS}</strong>
         </nav>
       </div>
       <section aria-labelledby="cm-title">
@@ -65,7 +65,7 @@ export function ChoukaiMasterClass() {
               <span>{T.title[0]}</span> <span>{T.title[1]}</span>
             </h1>
             <p className="km-title-ja" lang="ja">
-              聴解マスタークラス
+              日常会話クラス
             </p>
           </div>
           <p>{T.lead}</p>

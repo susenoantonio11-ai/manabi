@@ -30,7 +30,7 @@ const SKILLS = [
   { ja: "文法", key: "grammar", href: "/grammar" },
   { ja: "語彙", key: "vocab", href: "/vocabulary" },
   { ja: "読解", key: "reading", href: "/practice/reading" },
-  { ja: "聴解", key: "choukai", href: "/practice/choukai" },
+  { ja: "会話", key: "conversation", href: "/practice/choukai" },
 ] as const;
 
 export function LandingPage() {

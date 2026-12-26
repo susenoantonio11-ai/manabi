@@ -1,5 +1,5 @@
 /**
- * Isi Jepang Choukai Master Class (docs/116). Semua percakapan dan soal dibuat MANABI, level hanya perkiraan. Terjemahan dan
+ * Isi Jepang Daily Conversation Class (docs/116). Semua percakapan dan soal dibuat MANABI, level hanya perkiraan. Terjemahan dan
  * penjelasannya di choukai-master-text.ts dengan urutan yang sama. Suaranya di /public/choukai (sumber: NOTICE.md di sana),
  * lama, gelombang, dan awal tiap ucapan di choukai-sound.json.
  */

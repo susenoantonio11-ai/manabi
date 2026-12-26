@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Pemutar suara Choukai Master Class (docs/116): satu <audio> per halaman, jadi suara baru selalu menghentikan yang lama dan
+ * Pemutar suara Daily Conversation Class (docs/116): satu <audio> per halaman, jadi suara baru selalu menghentikan yang lama dan
  * rangkaian kalimat tetap boleh berjalan di iPhone. Hanya berbunyi saat ditekan. Gagal = pesan yang terlihat, bukan diam.
  */
 import { useCallback, useEffect, useRef, useState } from "react";

@@ -182,7 +182,7 @@ export function codeLessons(): CodeLesson[] {
     return {
       key: choukaiTalkKey(id),
       label: `N${level}. ${idn.place}`,
-      group: "Choukai Master Class",
+      group: "Daily Conversation Class",
       material: {
         title: ja,
         level: `N${level}`,

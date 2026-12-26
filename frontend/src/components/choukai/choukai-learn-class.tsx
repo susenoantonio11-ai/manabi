@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Kelas Choukai Master Class (/practice/choukai/learning/class), docs/116. Dua macam pelajaran di atas ClassShell standar:
+ * Kelas Daily Conversation Class (/practice/choukai/learning/class), docs/116. Dua macam pelajaran di atas ClassShell standar:
  * - ?talk=store|clinic|… = percakapan buatan MANABI (choukai-master-data.ts) dengan papan Percakapan Interaktif di Smartboard.
  *   Dibuka juga bila belum ada paket yang dipublikasikan. Catatannya di perangkat siswa (choukai-log.ts).
  * - ?material=ID&q=QID = paket listening dari Content Studio, isinya dijelaskan di bawah.
@@ -55,7 +55,7 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { ApiError, api } from "@/lib/api";
 import { fill } from "@/components/course/jlpt-text";
 import { SenseiLessonStrip } from "@/components/lesson/sensei-lesson-strip";
-import { CHOUKAI_MASTER_CLASS, MANABI_SENSEI } from "@/lib/brand-assets";
+import { DAILY_CONVERSATION_CLASS, MANABI_SENSEI } from "@/lib/brand-assets";
 import {
   attemptSummarySchema,
   CHOUKAI_ADMIN,
@@ -306,7 +306,7 @@ export function ChoukaiLearnClass() {
   const roadmap = (
     <div data-testid="choukai-learn-roadmap">
       <div className="mcl-foundation">
-        <strong>{CHOUKAI_MASTER_CLASS}</strong>
+        <strong>{DAILY_CONVERSATION_CLASS}</strong>
         <span>{talkMode ? `N${talk.level} · ${T.talk[talk.id].place}` : [lvl, meta?.title ?? data?.title ?? "…"].filter(Boolean).join(" · ")}</span>
       </div>
       <RoadmapSource
@@ -451,7 +451,7 @@ export function ChoukaiLearnClass() {
       )}
       <div className="mcl-actions">
         <Link href="/practice/choukai" className="mcl-outline-btn">
-          <Headphones className="size-4" aria-hidden /> {CHOUKAI_MASTER_CLASS}
+          <Headphones className="size-4" aria-hidden /> {DAILY_CONVERSATION_CLASS}
         </Link>
         {user?.role === "admin" && (
           <Link href={CHOUKAI_ADMIN} className="mcl-outline-btn">
@@ -462,7 +462,7 @@ export function ChoukaiLearnClass() {
     </div>
   );
 
-  const talkContext = `${CHOUKAI_MASTER_CLASS} N${talk.level}, percakapan「${talk.ja}」buatan MANABI: ${talk.lines.join(" ")}`;
+  const talkContext = `${DAILY_CONVERSATION_CLASS} N${talk.level}, percakapan「${talk.ja}」buatan MANABI: ${talk.lines.join(" ")}`;
   const chatContext = talkMode
     ? talkContext
     : q
@@ -947,20 +947,20 @@ export function ChoukaiLearnClass() {
               ? { keys: [`choukai:${q.id}`], locked: session.answers[q.id] == null }
               : null
       }
-      backFallback={"/practice/choukai"}
+      backFallback="/practice/choukai"
       crumbs={
         talkMode
-          ? [PROGRAM_CRUMB, { label: CHOUKAI_MASTER_CLASS, href: "/practice/choukai" }, { label: `N${talk.level} · ${T.talk[talk.id].place}` }]
+          ? [PROGRAM_CRUMB, { label: DAILY_CONVERSATION_CLASS, href: "/practice/choukai" }, { label: `N${talk.level} · ${T.talk[talk.id].place}` }]
           : practical
             ? [
                 PROGRAM_CRUMB,
-                { label: CHOUKAI_MASTER_CLASS, href: "/practice/choukai" },
+                { label: DAILY_CONVERSATION_CLASS, href: "/practice/choukai" },
                 { label: meta?.title ?? data?.title ?? "…" },
               ]
             : [PROGRAM_CRUMB, { label: COURSE_LABEL_JLPT, href: "/course/jlpt" }, { label: meta?.title ?? data?.title ?? "…" }]
       }
       eyebrow={`MANABI CHOUKAI · ${talkMode ? `N${talk.level}` : practical ? (meta ? (categoryOf(meta)?.name ?? "LISTENING").toUpperCase() : "LISTENING") : lvl ? `JLPT ${lvl}` : "LISTENING"}`}
-      title={talkMode ? `${CHOUKAI_MASTER_CLASS} – ${T.talk[talk.id].place}` : (meta?.title ?? data?.title ?? t("choukaiEco.learnTitle"))}
+      title={talkMode ? `${DAILY_CONVERSATION_CLASS} – ${T.talk[talk.id].place}` : (meta?.title ?? data?.title ?? t("choukaiEco.learnTitle"))}
       titleJa={talkMode ? "聴解" : (meta?.title ?? data?.title ?? "").includes("聴解") ? undefined : "聴解"}
       subtitle={
         talkMode ? (

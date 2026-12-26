@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * "Belajar dan latihan di satu kelas" di halaman Choukai Master Class (docs/116): contoh isi Smart Classroom dengan percakapan
+ * "Belajar dan latihan di satu kelas" di halaman Daily Conversation Class (docs/116): contoh isi Smart Classroom dengan percakapan
  * telepon N4, tanpa papan hijau kedua. Hanya contoh, tidak disimpan. Latihan lengkapnya di tab Latihan kelas Choukai.
  */
 import Link from "next/link";

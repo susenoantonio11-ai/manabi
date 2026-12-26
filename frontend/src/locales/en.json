@@ -4147,9 +4147,9 @@
     "quizMeaning": "Choose the correct meaning",
     "noQuiz": "Practice for this lesson is not available yet.",
     "choukaiSoon": "JFT Choukai audio is not available yet",
-    "choukaiSoonNote": "JFT audio materials are being prepared. Meanwhile, practice listening with MANABI Choukai.",
+    "choukaiSoonNote": "JFT audio materials are being prepared. Meanwhile, practice listening in Daily Conversation Class.",
     "choukaiSoonSub": "JFT audio materials coming soon",
-    "choukaiOpen": "Open Choukai",
+    "choukaiOpen": "Open Daily Conversation Class",
     "noMaterialsNote": "N4 materials published from Content Studio for this category will appear here."
   },
   "reading": {
@@ -4552,7 +4552,7 @@
     "openClass": "Open Choukai Learning class",
     "openThis": "Open this material",
     "backLibrary": "Choukai Learning list",
-    "backHub": "Back to Choukai",
+    "backHub": "Back to Daily Conversation Class",
     "learnSourceMeta": "{mondai} Mondai · {done}/{total} answered",
     "sourceMetaShort": "{mondai} Mondai · {total} questions",
     "controls": "Learning controls",
