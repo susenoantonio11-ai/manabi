@@ -1,0 +1,100 @@
+"""Buku kurikulum (docs/138): paket diperiksa, isi hanya untuk siswa yang masuk atau semua orang sesuai pengaturan, edisi lama bisa dipakai lagi."""
+import io
+import json
+import zipfile
+
+import pytest
+
+from app.core.config import get_settings
+from tests.conftest import register, register_admin
+from tests.test_s3_storage import MP3, _browser_upload, _keys, s3, s3_server  # noqa: F401
+
+ADMIN, SITE = "/api/v1/admin/curriculum", "/api/v1/site/curriculum"
+
+
+def _part(html="<section id='hari-1'>あ</section>"):
+    return json.dumps({"html": html, "symbols": "", "day": 1, "strokes": None, "words": [], "sound": {}}, ensure_ascii=False)
+
+
+def _pack(edition="2026-12-26", drop=None, html=None, **manifest):
+    m = {"format": "manabi-book/1", "slug": "introduce-to-japanese", "title": "Introduce to Japanese", "edition": edition,
+         "sections": [{"id": "hari-1", "title": "Hari 1"}, {"id": "h1", "title": "Hiragana 1"}], "anchors": {"latihan-1": "hari-1"}, "audio": ["j1"]} | manifest
+    files = {"manabi-book.json": json.dumps(m), "buku.css": "#buku>p{color:#000}".replace(">", " "), "bagian/hari-1.json": _part(html) if html else _part(), "bagian/h1.json": _part(), "suara/j1.mp3": MP3}
+    b = io.BytesIO()
+    with zipfile.ZipFile(b, "w") as z:
+        for name, data in files.items():
+            if name != drop:
+                z.writestr(name, data)
+    return b.getvalue()
+
+
+def _add(client, data=None):
+    data = data or _pack()
+    form = client.post("/api/v1/uploads/presign", json={"scope": "book", "filename": "buku.zip", "size_bytes": len(data)}).json()
+    assert _browser_upload(form, "buku.zip", data).status_code < 300
+    return client.post(ADMIN, json={"key": form["key"], "filename": "buku.zip"})
+
+
+def test_publish_read_and_switch_edition(client, s3):  # noqa: F811
+    assert client.get(SITE).json() == {"version": None, "access": "students", "blocked": "login_required", "anchors": {}}
+    register_admin(client)
+    r = _add(client)
+    assert r.status_code == 201, r.text
+    first = r.json()
+    assert (first["sections"], first["audio"], first["active"]) == (2, 1, True)
+    assert len(_keys(s3)) == 4  # css, dua bagian, satu suara. Paket ZIP-nya sudah dihapus
+    info = client.get(SITE).json()
+    assert info == {"version": first["id"], "access": "students", "blocked": None, "anchors": {"latihan-1": "hari-1"}}
+    base = f"{SITE}/{first['id']}"
+    part = client.get(f"{base}/sections/hari-1")
+    assert part.json()["day"] == 1 and "あ" in part.json()["html"] and part.headers["cache-control"].startswith("private")
+    sound = client.get(f"{base}/audio/j1")
+    assert sound.content == MP3 and sound.headers["content-type"] == "audio/mpeg"
+    assert client.get(f"{base}/style").status_code == 200
+    assert client.get(f"{base}/sections/hari-99").status_code == client.get(f"{base}/audio/j9").status_code == 404
+
+    second = _add(client, _pack("2027-01-10")).json()
+    assert client.get(SITE).json()["version"] == second["id"]
+    assert client.get(f"{base}/sections/hari-1").status_code == 404  # halaman lama diminta memuat ulang
+    assert client.post(f"{ADMIN}/{first['id']}/use").json()["active"] is True
+    assert [(x["id"], x["active"]) for x in client.get(ADMIN).json()] == [(first["id"], True), (second["id"], False)]
+
+
+@pytest.mark.parametrize("data", [
+    b"PK bukan zip", _pack(drop="suara/j1.mp3"), _pack(drop="manabi-book.json"), _pack(format="lain/1"), _pack(slug="buku-lain"),
+    _pack(html="<p>a</p><script>1</script>"), _pack(html="<p onclick='x()'>a</p>"), _pack(html="<a href='javascript:x'>a</a>"),
+    _pack(sections=[{"id": "../x", "title": "x"}]), _pack(anchors={"a": "tidak-ada"}),
+], ids=["rusak", "kurang", "tanpa-daftar", "format", "buku-lain", "script", "onclick", "javascript", "nama", "tujuan"])
+def test_wrong_package_never_goes_live(client, s3, data):  # noqa: F811
+    register_admin(client)
+    r = _add(client, data)
+    assert r.status_code == 422 and r.json()["error"]["code"] == "book_rejected", r.text
+    assert client.get(SITE).json()["version"] is None and _keys(s3) == []
+
+
+def test_only_students_unless_opened(client, s3, monkeypatch):  # noqa: F811
+    register_admin(client)
+    base = f"{SITE}/{_add(client).json()['id']}"
+    monkeypatch.setattr(get_settings(), "student_portal_gate", True)
+    assert client.get(f"{base}/sections/hari-1").status_code == 200  # akun official
+    paths = ["sections/hari-1", "audio/j1", "style"]
+    client.cookies.clear()
+    assert [client.get(f"{base}/{p}").status_code for p in paths] == [401] * 3
+    register(client, email="siswa@example.com")
+    assert client.get(SITE).json()["blocked"] == "student_login_required"
+    assert [client.get(f"{base}/{p}").status_code for p in paths] == [403] * 3
+    assert client.post("/api/v1/programs/enroll", json={"program": "jlpt", "full_name": "Siswa Uji", "target_level": "N5", "password": "Password123"}).status_code < 300
+    assert client.get(SITE).json()["blocked"] is None and client.get(f"{base}/sections/h1").status_code == 200
+
+    for call in (client.get(ADMIN), client.put(f"{ADMIN}/access", json={"access": "public"}), client.post(ADMIN, json={"key": "x", "filename": "x"})):
+        assert call.status_code == 403
+    client.cookies.clear()
+    client.post("/api/v1/auth/login", json={"email": "user@example.com", "password": "Password123"})
+    assert client.put(f"{ADMIN}/access", json={"access": "public"}).status_code == 204
+    client.cookies.clear()
+    assert client.get(SITE).json()["blocked"] is None and client.get(f"{base}/sections/hari-1").status_code == 200
+
+
+def test_other_account_file_refused(client, s3):  # noqa: F811
+    register_admin(client)
+    assert client.post(ADMIN, json={"key": "media/lain/buku.zip", "filename": "buku.zip"}).status_code == 403

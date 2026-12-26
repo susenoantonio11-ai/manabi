@@ -2,7 +2,7 @@
 import type { LandingText } from "./landing-i18n";
 
 export type LinkKey = keyof LandingText["links"];
-export type NavKey = "home" | "program" | "exam" | "features" | "community";
+export type NavKey = "home" | "program" | "exam" | "features" | "community" | "about";
 export type NavLink = { href: string; key: LinkKey };
 export type NavItem = { key: NavKey; href?: string; children?: NavLink[] };
 
@@ -35,6 +35,15 @@ export const LANDING_MENU: NavItem[] = [
     ],
   },
   { key: "community", href: "/#filosofi" },
+  {
+    // About MANABI kembali ke header karena bagian Kurikulum (user 2026-12-26, docs/138)
+    key: "about",
+    children: [
+      { href: "/about/kurikulum", key: "curriculum" },
+      { href: "/#filosofi", key: "why" },
+      { href: "/sources", key: "sources" },
+    ],
+  },
 ];
 
 /** Semua tujuan untuk pencarian header, termasuk Exam Simulation yang tidak punya submenu. */

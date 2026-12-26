@@ -11,7 +11,7 @@ from app.api.deps import AdminUser, CurrentUser
 from app.core.config import get_settings
 from app.core.rate_limit import limiter
 from app.schemas.uploads import PresignIn, PresignOut
-from app.services import board_material, media_service
+from app.services import board_material, curriculum_book, media_service
 from app.services.document_reader import ALLOWED_EXT, MIME_BY_EXT, ext_of
 from app.services.storage import StorageError, get_storage, media_prefix, new_key, user_prefix
 
@@ -33,6 +33,8 @@ def presign(request: Request, body: PresignIn, user: AdminUser):
         prefix = media_prefix(user.id)
     elif body.scope == "board":  # materi papan video: jenisnya diperiksa dari isi berkas saat dibaca (docs/75)
         mime, limit, prefix = "application/octet-stream", board_material.MAX_MB * 1024 * 1024, board_material.prefix(user.id)
+    elif body.scope == "book":  # paket buku kurikulum, isinya diperiksa saat didaftarkan (docs/138)
+        mime, limit, prefix = curriculum_book.MIME, curriculum_book.MAX_MB * 1024 * 1024, curriculum_book.upload_prefix(user.id)
     else:
         ext = ext_of(body.filename)
         if ext not in ALLOWED_EXT:

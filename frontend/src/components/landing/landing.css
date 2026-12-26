@@ -82,7 +82,8 @@
 /* Kolom pencarian menyusut mengikuti ruang tersisa (maks 15rem, min 8rem) supaya header tidak pernah meluber */
 .lp-searchbox { flex: 1 1 15rem; max-width: 15rem; min-width: 7.5rem; }
 .lp-header-actions { flex: 1 1 auto; justify-content: flex-end; min-width: 0; }
-@media (max-width: 900px) {
+/* Kolom pencarian menjadi ikon bila menu header (termasuk About MANABI, docs/138) tidak menyisakan tempat */
+@media (max-width: 900px), (min-width: 1341px) and (max-width: 1560px) {
   .lp-search-field { display: none; }
   .lp-searchbox { flex: none; min-width: 0; }
   .lp-searchbox .lp-search-icon { display: inline-flex; }

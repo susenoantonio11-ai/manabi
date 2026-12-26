@@ -70,6 +70,27 @@ function sourceOf(zone: HTMLElement): CollectSource {
 
 const BLOCK = "p, li, blockquote, td, th, h1, h2, h3, h4, dd, [data-collect-block]";
 
+type ShadowSelection = Selection & { getComposedRanges?: (o: { shadowRoots: ShadowRoot[] }) => StaticRange[] };
+
+/** Teks yang disorot, juga di dalam shadow root buku kurikulum (docs/138), yang tidak terlihat lewat getSelection biasa. */
+function selectedRange(): Range | null {
+  let sel: ShadowSelection | null = window.getSelection();
+  const root = document.activeElement?.shadowRoot ?? [...document.querySelectorAll("[data-collect-shadow]")].find((h) => h.shadowRoot)?.shadowRoot;
+  if (root && sel?.getComposedRanges) {
+    const at = sel.getComposedRanges({ shadowRoots: [root] })[0];
+    if (at && !at.collapsed && root.contains(at.startContainer) && root.contains(at.endContainer)) {
+      const range = document.createRange();
+      range.setStart(at.startContainer, at.startOffset);
+      range.setEnd(at.endContainer, at.endOffset);
+      return range;
+    }
+  } else if (root) {
+    const inside = (root as ShadowRoot & { getSelection?: () => Selection | null }).getSelection?.();
+    if (inside && !inside.isCollapsed) sel = inside;
+  }
+  return sel && !sel.isCollapsed && sel.rangeCount > 0 ? sel.getRangeAt(0) : null;
+}
+
 function readSelection(): Captured | null {
   const active = document.activeElement;
   if (active instanceof HTMLTextAreaElement || (active instanceof HTMLInputElement && active.type === "text")) {
@@ -82,9 +103,8 @@ function readSelection(): Captured | null {
     const r = active.getBoundingClientRect();
     return { text, sentence: sentenceAround(value, s, e), source: sourceOf(zone), rect: { top: r.top, bottom: r.top + 40, left: r.left, right: r.right } };
   }
-  const sel = window.getSelection();
-  if (!sel || sel.isCollapsed || sel.rangeCount === 0) return null;
-  const range = sel.getRangeAt(0);
+  const range = selectedRange();
+  if (!range) return null;
   const anc = range.commonAncestorContainer;
   const el = anc instanceof Element ? anc : anc.parentElement;
   const zone = el?.closest<HTMLElement>("[data-collect-zone]");

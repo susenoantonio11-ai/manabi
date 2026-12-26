@@ -1,0 +1,119 @@
+"""Halaman Kurikulum di About MANABI (docs/138). Penjelasannya publik dan ada di frontend, isi buku lewat sini."""
+import tempfile
+import uuid
+from pathlib import Path as FilePath
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, File, HTTPException, Path, Request, Response, UploadFile, status
+from sqlalchemy.orm import Session
+
+from app.api.deps import AdminUser, DbSession, OptionalUser, require_student
+from app.core.config import get_settings
+from app.core.rate_limit import limiter
+from app.models import CurriculumBook, User
+from app.schemas.curriculum import BookBlock, CurriculumAccessIn, CurriculumBookIn, CurriculumBookOut, CurriculumOut
+from app.services import curriculum_book as svc
+
+router = APIRouter(prefix="/site/curriculum", tags=["curriculum"])
+admin_router = APIRouter(prefix="/admin/curriculum", tags=["curriculum"])
+Name = Annotated[str, Path(pattern=r"^[a-z0-9-]{1,40}$")]
+
+
+def _blocked(request: Request, db: Session, user: User | None) -> BookBlock | None:
+    """Aturan siswa sama dengan fitur belajar lain (ID Siswa dan program aktif). Admin selalu boleh."""
+    if svc.access(db) == "public":
+        return None
+    if user is None:
+        return "login_required"
+    try:
+        require_student(request, user, db)
+    except HTTPException as e:
+        return e.detail["code"]
+    return None
+
+
+@router.get("", response_model=CurriculumOut)
+def curriculum(request: Request, user: OptionalUser, db: DbSession):
+    book, blocked = svc.live(db), _blocked(request, db, user)
+    return CurriculumOut(version=book.id if book else None, access=svc.access(db), blocked=blocked, anchors=book.manifest["anchors"] if book and not blocked else {})
+
+
+def open_book(version: uuid.UUID, request: Request, user: OptionalUser, db: DbSession) -> CurriculumBook:
+    if why := _blocked(request, db, user):
+        raise HTTPException(401 if why == "login_required" else 403, {"code": why, "message": "Masuk sebagai siswa untuk membuka isi buku"})
+    book = svc.live(db)
+    if book is None or book.id != version:
+        raise HTTPException(404, {"code": "book_changed", "message": "Buku ini sudah diganti edisi baru. Muat ulang halaman."})
+    return book
+
+
+OpenBook = Annotated[CurriculumBook, Depends(open_book)]
+
+
+def _send(book: CurriculumBook, name: str, mime: str) -> Response:
+    # Alamatnya memuat edisi, jadi isinya tidak pernah berubah. private: tidak boleh disimpan perantara.
+    return Response(svc.read(book, name), media_type=mime, headers={"Cache-Control": "private, max-age=86400"})
+
+
+@router.get("/{version}/style")
+def style(book: OpenBook):
+    return _send(book, "buku.css", "text/css")
+
+
+@router.get("/{version}/sections/{sid}")
+@limiter.limit("120/minute")
+def section(request: Request, sid: Name, book: OpenBook):
+    if not svc.has_section(book, sid):
+        raise HTTPException(404, {"code": "not_found", "message": "Bagian buku tidak ditemukan"})
+    return _send(book, f"bagian/{sid}.json", "application/json")
+
+
+@router.get("/{version}/audio/{name}")
+@limiter.limit("120/minute")
+def audio(request: Request, name: Name, book: OpenBook):
+    if not svc.has_audio(book, name):
+        raise HTTPException(404, {"code": "not_found", "message": "Suara tidak ditemukan"})
+    return _send(book, f"suara/{name}.mp3", "audio/mpeg")
+
+
+@admin_router.get("", response_model=list[CurriculumBookOut])
+def editions(admin: AdminUser, db: DbSession):
+    return svc.editions(db)
+
+
+@admin_router.put("/access", status_code=status.HTTP_204_NO_CONTENT)
+@limiter.limit("20/minute")
+def set_access(request: Request, body: CurriculumAccessIn, admin: AdminUser, db: DbSession):
+    svc.set_access(db, admin, body.access)
+    db.commit()
+
+
+@admin_router.post("", response_model=CurriculumBookOut, status_code=status.HTTP_201_CREATED)
+@limiter.limit("10/minute")
+def register(request: Request, body: CurriculumBookIn, admin: AdminUser, db: DbSession):
+    book = svc.register(db, admin, body.key, body.filename)
+    db.commit()
+    return svc.out(book)
+
+
+@admin_router.post("/upload", response_model=CurriculumBookOut, status_code=status.HTTP_201_CREATED)
+def upload_local(admin: AdminUser, db: DbSession, file: UploadFile = File(...)):
+    """HANYA development. Di produksi browser mengunggah langsung ke object storage."""
+    if get_settings().resolved_storage_backend != "local":
+        raise HTTPException(400, {"code": "use_blob_upload", "message": "Di server ini buku diunggah langsung ke object storage"})
+    with tempfile.TemporaryDirectory() as d:
+        path = FilePath(d) / "buku.zip"
+        with path.open("wb") as f:
+            while chunk := file.file.read(1024 * 1024):
+                f.write(chunk)
+        book = svc.register_local(db, admin, path, file.filename or "buku.zip")
+    db.commit()
+    return svc.out(book)
+
+
+@admin_router.post("/{book_id}/use", response_model=CurriculumBookOut)
+@limiter.limit("20/minute")
+def use(request: Request, book_id: uuid.UUID, admin: AdminUser, db: DbSession):
+    book = svc.use(db, admin, book_id)
+    db.commit()
+    return svc.out(book)
