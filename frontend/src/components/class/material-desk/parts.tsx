@@ -77,11 +77,11 @@ export function Notice({ tone, text, list, testId = "am-notice" }: NoticeData & 
 }
 
 /** Tombol yang tidak bisa dibatalkan bertanya dulu di tempatnya, bukan lewat jendela browser. */
-export function Sure({ T, label, ask, onYes, disabled, testId }: { T: DeskText; label: ReactNode; ask: string; onYes: () => void; disabled?: boolean; testId: string }) {
+export function Sure({ T, label, ask, onYes, disabled, testId, className = "t-ln" }: { T: DeskText; label: ReactNode; ask: string; onYes: () => void; disabled?: boolean; testId: string; className?: string }) {
   const [open, setOpen] = useState(false);
   if (!open)
     return (
-      <button type="button" className="t-ln" disabled={disabled} onClick={() => setOpen(true)} data-testid={testId}>
+      <button type="button" className={className} disabled={disabled} onClick={() => setOpen(true)} data-testid={testId}>
         {label}
       </button>
     );

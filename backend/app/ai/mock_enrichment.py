@@ -173,7 +173,21 @@ def mock_quiz_check(user_content: str):
     return QuizCheck(answers=out)
 
 
+def mock_answer_why(user_content: str):
+    from app.ai.answer_why import AnswerWhy, AnswerWhyBatch
+    out = []
+    for n, body in enumerate(re.split(r"^SOAL \d+$", user_content, flags=re.M)[1:], 1):
+        key = re.search(r"^KUNCI: \d+\. (.*)$", body, re.M).group(1)
+        count = len(re.findall(r"^[1-6]\. ", body, re.M))
+        out.append(AnswerWhy(n=n, explanation_id=f"[MOCK] {key} cocok dengan kalimatnya.", option_notes=[f"[MOCK] Catatan pilihan {i}." for i in range(1, count + 1)],
+                             key_point="[MOCK] Perhatikan kata di sekitarnya.", translation_id="[MOCK] Terjemahan soalnya."))
+    return AnswerWhyBatch(answers=out)
+
+
 def mock_for(schema, user_content: str):
+    from app.ai.answer_why import AnswerWhyBatch
+    if schema is AnswerWhyBatch:
+        return mock_answer_why(user_content)
     from app.ai.quiz import QuizBatch, QuizCheck
     if schema is QuizBatch:
         return mock_quiz(user_content)

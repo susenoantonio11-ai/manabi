@@ -19,7 +19,7 @@ export type QuestionText = {
   point?: string;
 };
 
-export function QuestionCard({ T, no, tags, q, kind, listening, hasPassage, wholeSentence, locked, busy, checks, actions, onAnswer, onSave, testId, tone, lockPassage }: {
+export function QuestionCard({ T, no, tags, q, kind, listening, hasPassage, media, fixed, wholeSentence, locked, busy, checks, actions, onAnswer, onSave, testId, tone, lockPassage }: {
   T: DeskText;
   no: number;
   tags?: ReactNode;
@@ -28,6 +28,10 @@ export function QuestionCard({ T, no, tags, q, kind, listening, hasPassage, whol
   listening?: boolean;
   /** Bacaan atau naskah bisa diisi di soal ini. */
   hasPassage: boolean;
+  /** Audio atau gambar soal, tampil sebelum bacaannya. */
+  media?: ReactNode;
+  /** Soal, pilihan, dan kuncinya tidak diubah di sini, hanya penjelasannya. */
+  fixed?: boolean;
   /** Bacaan milik bersama beberapa soal, tidak diubah dari satu soal. */
   lockPassage?: boolean;
   wholeSentence?: string | null;
@@ -35,7 +39,7 @@ export function QuestionCard({ T, no, tags, q, kind, listening, hasPassage, whol
   busy: boolean;
   checks?: ReactNode;
   actions?: ReactNode;
-  onAnswer: (n: number) => void;
+  onAnswer?: (n: number) => void;
   onSave: (q: QuestionText) => Promise<boolean>;
   testId: string;
   tone?: "ok" | "look";
@@ -43,6 +47,17 @@ export function QuestionCard({ T, no, tags, q, kind, listening, hasPassage, whol
   const [draft, setDraft] = useState<QuestionText | null>(null);
   const set = (p: Partial<QuestionText>) => setDraft((d) => d && { ...d, ...p });
   const put = (list: string[], i: number, v: string) => q.options.map((_, j) => (j === i ? v : (list[j] ?? "")));
+  const source = (
+    <>
+      {media}
+      {q.passage && (
+        <div className="t-pas" tabIndex={0} role="region" aria-label={listening ? T.script : T.passage}>
+          <small>{listening ? T.script : T.passage}</small>
+          <p lang="ja">{q.passage}</p>
+        </div>
+      )}
+    </>
+  );
   return (
     <article className={`t-q${tone ? ` is-${tone}` : ""}`} data-testid={testId}>
       <header>
@@ -58,16 +73,23 @@ export function QuestionCard({ T, no, tags, q, kind, listening, hasPassage, whol
             if (await onSave(draft)) setDraft(null);
           }}
         >
-          {hasPassage && !lockPassage && (
+          {hasPassage && !lockPassage && !fixed && (
             <Field label={listening ? T.script : T.passage} wide>
               <textarea lang="ja" rows={5} value={draft.passage} onChange={(e) => set({ passage: e.target.value })} data-testid={`${testId}-passage`} />
               {listening && <small>{T.scriptNote}</small>}
             </Field>
           )}
-          <Field label={T.stem} wide>
-            <textarea lang="ja" rows={2} value={draft.stem} onChange={(e) => set({ stem: e.target.value })} data-testid={`${testId}-stem`} />
-          </Field>
-          {(q.target || draft.target) && (
+          {fixed ? (
+            <div>
+              {source}
+              <StemText text={q.stem} target={q.target || null} className="t-stem" />
+            </div>
+          ) : (
+            <Field label={T.stem} wide>
+              <textarea lang="ja" rows={2} value={draft.stem} onChange={(e) => set({ stem: e.target.value })} data-testid={`${testId}-stem`} />
+            </Field>
+          )}
+          {!fixed && (q.target || draft.target) && (
             <Field label={T.target} wide>
               <input lang="ja" value={draft.target} onChange={(e) => set({ target: e.target.value })} />
             </Field>
@@ -76,10 +98,10 @@ export function QuestionCard({ T, no, tags, q, kind, listening, hasPassage, whol
             <legend>{T.options}</legend>
             {draft.options.map((o, i) => (
               <div key={i} className="t-opt-edit">
-                <input type="radio" name={`${testId}-key`} aria-label={`${T.right} ${i + 1}`} checked={draft.answer === i + 1} onChange={() => set({ answer: i + 1 })} />
+                <input type="radio" name={`${testId}-key`} aria-label={`${T.right} ${i + 1}`} checked={draft.answer === i + 1} disabled={fixed} onChange={() => set({ answer: i + 1 })} />
                 <b>{i + 1}</b>
-                <input lang="ja" aria-label={`${T.options} ${i + 1}`} value={o} onChange={(e) => set({ options: put(draft.options, i, e.target.value) })} data-testid={`${testId}-option-${i + 1}`} />
-                {draft.notes && <input aria-label={`${T.whyOption} ${i + 1}`} placeholder={`${T.whyOption} ${i + 1}`} value={draft.notes[i] ?? ""} onChange={(e) => set({ notes: put(draft.notes ?? [], i, e.target.value) })} />}
+                <input lang="ja" aria-label={`${T.options} ${i + 1}`} value={o} readOnly={fixed} onChange={(e) => set({ options: put(draft.options, i, e.target.value) })} data-testid={`${testId}-option-${i + 1}`} />
+                {draft.notes && <input aria-label={`${T.whyOption} ${i + 1}`} placeholder={`${T.whyOption} ${i + 1}`} value={draft.notes[i] ?? ""} onChange={(e) => set({ notes: put(draft.notes ?? [], i, e.target.value) })} data-testid={`${testId}-note-${i + 1}`} />}
               </div>
             ))}
           </fieldset>
@@ -107,17 +129,12 @@ export function QuestionCard({ T, no, tags, q, kind, listening, hasPassage, whol
         </form>
       ) : (
         <>
-          {q.passage && (
-            <div className="t-pas" tabIndex={0} role="region" aria-label={listening ? T.script : T.passage}>
-              <small>{listening ? T.script : T.passage}</small>
-              <p lang="ja">{q.passage}</p>
-            </div>
-          )}
+          {source}
           {q.stem && <StemText text={q.stem} target={q.target || null} className="t-stem" />}
           <ol className="t-ops">
             {q.options.map((o, i) => (
               <li key={i}>
-                <button type="button" aria-pressed={q.answer === i + 1} disabled={locked || busy} title={locked ? undefined : T.setRight} onClick={() => q.answer !== i + 1 && onAnswer(i + 1)} data-testid={`${testId}-pick-${i + 1}`}>
+                <button type="button" aria-pressed={q.answer === i + 1} disabled={locked || busy || fixed} title={locked || fixed ? undefined : T.setRight} onClick={() => q.answer !== i + 1 && onAnswer?.(i + 1)} data-testid={`${testId}-pick-${i + 1}`}>
                   <i>{i + 1}</i>
                   <span lang="ja">{o || "…"}</span>
                   {q.answer === i + 1 && <em>{T.right}</em>}

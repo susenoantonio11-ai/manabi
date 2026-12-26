@@ -87,12 +87,12 @@ def _answer(q: Question) -> tuple[int | None, str]:
 
 def _upsert(db: Session, user: User, q: Question, kind: ExplanationKind, content: dict, origin: ContentOrigin,
             *, language: str = "id", model: str | None = None, prompt_version: str | None = None,
-            protect_human: bool = True) -> bool:
-    """Simpan pengayaan. Konten dari sumber/user tidak pernah ditimpa AI."""
+            protect_human: bool = True, status: VerificationStatus | None = None) -> bool:
+    """Simpan pengayaan. Konten dari sumber/user tidak pernah ditimpa AI. status = sudah ditinjau admin."""
     cur = db.scalar(select(QuestionExplanation).where(QuestionExplanation.question_id == q.id,
                                                       QuestionExplanation.kind == kind,
                                                       QuestionExplanation.language == language))
-    status = VerificationStatus.NEEDS_REVIEW if origin == ContentOrigin.AI_GENERATED else VerificationStatus.UNVERIFIED
+    status = status or (VerificationStatus.NEEDS_REVIEW if origin == ContentOrigin.AI_GENERATED else VerificationStatus.UNVERIFIED)
     if cur is not None:
         if protect_human and cur.origin in (ContentOrigin.SOURCE, ContentOrigin.USER):
             return False

@@ -15,6 +15,7 @@ import { ControlDesk } from "@/components/class/material-desk/control-desk";
 import { DESK_TEXT, SECTIONS, SECTION_JA, type DeskText, type Section } from "@/components/class/material-desk/desk-text";
 import { ImportDesk } from "@/components/class/material-desk/import-desk";
 import { QuizDesk } from "@/components/class/material-desk/quiz-desk";
+import { WhyDesk } from "@/components/class/material-desk/why-desk";
 import { SenseiChat } from "@/components/class/sensei-chat";
 import { useAuth } from "@/components/auth/auth-provider";
 import { api } from "@/lib/api";
@@ -52,7 +53,7 @@ export function AddMaterial() {
       if (v === null) q.delete(key);
       else q.set(key, v);
     }
-    router.push(`${pathname}?${q}`, { scroll: "quiz" in p || "item" in p });
+    router.push(`${pathname}?${q}`, { scroll: "quiz" in p || "item" in p || !!p.why });
   };
   const newQuiz = { section: "quiz", quiz: null, exam: null, lv: null, kelas: null, from: null };
 
@@ -123,7 +124,7 @@ export function AddMaterial() {
           </div>
           <div className="t-tb" role="tablist" aria-label={T.title}>
             {SECTIONS.map((id) => (
-              <button key={id} type="button" role="tab" aria-selected={section === id} onClick={() => go({ section: id === "material" ? null : id })} data-testid={`am-section-${id}`}>
+              <button key={id} type="button" role="tab" aria-selected={section === id} onClick={() => go({ section: id === "material" ? null : id, why: null })} data-testid={`am-section-${id}`}>
                 {locale !== "ja" && <span lang="ja">{SECTION_JA[id]}</span>}
                 {T.tabs[id]}
               </button>
@@ -145,9 +146,11 @@ export function AddMaterial() {
               />
             </div>
             {section === "quiz" && <QuizDesk key={`${params.get("exam")}-${params.get("lv")}-${params.get("kelas")}-${params.get("from")}`} T={T} go={go} />}
-            {section === "all" && (
+            {section === "all" && params.has("why") && <WhyDesk T={T} onBack={() => go({ why: null })} />}
+            {section === "all" && !params.has("why") && (
               <ControlDesk
                 T={T}
+                onWhy={() => go({ why: "1" })}
                 onItem={(id) => {
                   if (id !== params.get("item")) setFresh((n) => n + 1);
                   go({ section: null, item: id });
