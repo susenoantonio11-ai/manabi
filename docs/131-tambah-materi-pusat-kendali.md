@@ -12,7 +12,7 @@ tidak bisa diproses dari halaman ini.
 |---|---|
 | 教材 Materi (bawaan) | bahan, tujuan, jenis, isi, cara membaca, lalu kartu 教材票 dengan langkah Proses, Tinjau, Terbitkan |
 | 問題 Soal dan kuis (`quiz`) | AI menulis soal, admin meninjau, terbit, tarik. `&quiz=<id>` membuka satu kuis |
-| 動画 Video Sensei (`explainer`) | studio lama, tidak diubah |
+| 動画 Video Sensei (`explainer`) | buat, tinjau, dan tayangkan video Sensei dan Papan bersuara, desainnya di docs/133 |
 | 管理 Semua materi (`all`) | yang menunggu admin, persediaan soal per level dan kelas, daftar materi dan kuis |
 
 ## Proses

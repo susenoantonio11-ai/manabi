@@ -25,6 +25,7 @@ import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { destinationFrom, folderChain, resolve, type Destination } from "@/lib/material-destinations";
 import "@/components/course/course-hub.css";
 import "@/components/class/material-desk/material-desk.css";
+import "@/components/class/video-desk.css";
 
 const k = (key: string) => key as I18nKey;
 /** Dibuka langsung tanpa konteks kelas: mulai dari pola kalimat JLPT N5, bukan pertemuan pertama kelas pengantar. */
@@ -156,8 +157,8 @@ export function AddMaterial() {
               />
             )}
             {section === "explainer" && (
-              <div className="t-old">
-                <ExplainerStudio dest={params.has("program") || dest.program !== "foundation" ? dest : EXPLAIN_DEFAULT} explainKey={params.get("explain")} explainType={params.get("type")} />
+              <div className="t-video">
+                <ExplainerStudio T={T} dest={params.has("program") || dest.program !== "foundation" ? dest : EXPLAIN_DEFAULT} explainKey={params.get("explain")} explainType={params.get("type")} />
               </div>
             )}
           </div>

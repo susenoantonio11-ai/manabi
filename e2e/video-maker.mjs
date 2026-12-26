@@ -57,17 +57,17 @@ for (const [size, viewport] of [["1440", { width: 1440, height: 900 }], ["390", 
   await page.route("**/__voice.mp3", (r) => r.fulfill({ contentType: "audio/mpeg", body: voice }));
 
   await page.goto(`${B}/course/add-material?section=explainer&explain=${encodeURIComponent(key)}`);
-  await page.waitForSelector("[data-testid=exs-source] b");
+  await page.waitForSelector("[data-testid=exv-source] b");
   ok(await at("exv-way-auto").getAttribute("aria-pressed") === "true" && await at("exv-file").count() === 0, `${size}: Buat otomatis menjadi pilihan pertama`);
   await at("exm-request").fill("Tekankan bedanya dengan ～にすぎない");
   await at("exv-way-upload").click();
-  ok(await at("exv-file").isVisible() && await at("exv-upload").isVisible() && await at("exv-write").isVisible(), `${size}: cara lama (unggah dan tulis naskah) tetap lengkap`);
+  ok(await at("exv-file").isVisible() && await page.locator("[data-testid^=exv-upload]:visible").count() > 0 && await at("exv-write").isVisible(), `${size}: cara lama (unggah dan tulis naskah) tetap lengkap`);
   await at("exv-way-auto").click();
   ok((await at("exm-request").inputValue()).includes("にすぎない"), `${size}: isian tidak hilang saat berpindah`);
   await shot("1-buat-otomatis", ".exm-ways");
   await fits("kartu");
 
-  await at("exm-write").click();
+  await page.locator("[data-testid^=exm-write]:visible").click();
   await page.waitForSelector("[data-testid=exv-notice].is-ok");
   ok((await at("exv-text-1").inputValue()).length > 5 && (await (async () => { const v = await at("exv-text-0").inputValue(); await at("exv-text-0").fill("x"); return await at("exv-text-0").inputValue() === v; })()), `${size}: AI menulis naskah, salam pembuka tetap`);
   ok(await at("exm-make").isDisabled() && (await at("exm-why").innerText()).includes("suara"), `${size}: Buat video menunggu suara, alasannya tertulis`);

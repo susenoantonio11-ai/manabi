@@ -105,7 +105,7 @@ for (const [size, viewport] of [["1440", { width: 1440, height: 900 }], ["390", 
   await page.route("**/__clip.mp4", (r) => r.fulfill({ contentType: "video/mp4", body: clip }));
 
   await page.goto(`${B}/course/add-material?section=explainer&explain=${encodeURIComponent(key)}`);
-  await at("exv-items").locator("button").first().click();
+  await at("exv-open").first().click();
   await at("exv-download-board").waitFor();
   ok(await at("exv-download").count() === 1, `${size}: unduhan Sensei saja tetap ada`);
   await at("exv-download-board").scrollIntoViewIfNeeded();

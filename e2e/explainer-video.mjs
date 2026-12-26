@@ -58,7 +58,8 @@ await admin.waitForSelector("[data-testid=exv-script]");
 ok(await admin.locator("[data-testid=exv-text-0]").evaluate((e) => e.readOnly && e.value.includes("マナビ先生")), "naskah dibuka dengan opening tetap");
 const id = (await (await admin.request.post(`${B}/api/v1/admin/explainer-videos/draft`, { data: { key, lang: "ja" } })).json()).id;
 ok((await admin.request.put(`${B}/api/v1/admin/explainer-videos/${id}/script`, { data: { parts } })).ok(), "naskah per bagian tersimpan");
-await admin.locator("[data-testid=exv-items] button").first().click();
+await admin.click("[data-testid=exv-back]");
+await admin.locator("[data-testid=exv-open]").first().click();
 await admin.waitForFunction(() => document.querySelector("[data-testid=exv-text-1]")?.value.includes("今日の文法"));
 await admin.fill("[data-testid=exv-text-1]", PARTS[0][1]);
 await admin.click("[data-testid=exv-copy]");
@@ -76,7 +77,7 @@ console.log(execFileSync(PYTHON, ["-m", "scripts.process_explainer_video", id, .
 
 }
 await admin.reload();
-await admin.locator("[data-testid=exv-items] button").first().click();
+await admin.locator("[data-testid=exv-open]").first().click();
 await admin.waitForSelector("[data-testid=exv-review][data-status]");
 const scores = await admin.locator("[data-testid^=exv-match-]").evaluateAll((e) => e.map((x) => Number(x.dataset.score)));
 ok(scores.length === parts.length && scores.every((n) => n >= 75), `ucapan dan papan cocok di ${scores.length} bagian (${scores.join(", ")}%)`);

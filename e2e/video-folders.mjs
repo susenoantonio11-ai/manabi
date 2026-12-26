@@ -39,10 +39,11 @@ for (const [size, viewport] of [["1440", { width: 1440, height: 900 }], ["390", 
   await page.route(/\/api\/v1\/admin\/explainer-videos(\?|$)/, (r) => r.fulfill({ json: rows }));
 
   await page.goto(`${B}/course/add-material?section=explainer`);
-  await at("exs-program").selectOption("jlpt");
-  await at("exs-kind").selectOption("grammar");
-  await at("exs-level").selectOption("1");
-  for (const id of ["exs", "exv"]) {
+  await at("desk-program-jlpt").click();
+  await at("desk-kind-grammar").click();
+  await at("desk-level-1").click();
+  for (const [id, way] of [["exs", "board"], ["exv", "auto"]]) {
+    await at(`exv-way-${way}`).click();
     await page.waitForFunction(([s, k]) => [...document.querySelector(s).options].some((o) => o.value === k && o.text.startsWith("▶")), [`[data-testid=${id}-grammar]`, rows[2].key]);
     const names = Object.fromEntries(await at(`${id}-grammar`).locator("option").evaluateAll((o) => o.map((x) => [x.value, x.text])));
     ok(names[rows[2].key].includes("video tayang"), `${size} ${id}: ${names[rows[2].key]}`);
@@ -51,7 +52,7 @@ for (const [size, viewport] of [["1440", { width: 1440, height: 900 }], ["390", 
   }
   await at("exv-grammar").selectOption(rows[2].key);
 
-  const top = await page.locator("[data-testid=exv-items] > .exs-items").first().innerText();
+  const top = await at("exv-work").innerText();
   ok(top.includes(g[1].pattern) && top.includes(g[2].pattern) && !top.includes("～間"), `${size}: yang belum tayang di atas`);
   const paths = () => at("exv-folder").evaluateAll((o) => o.map((x) => x.dataset.path));
   ok((await paths()).filter((p) => !p.includes("/")).join() === "N5,N4,N3,N2,N1,kana,other", `${size}: folder level berurutan`);
@@ -65,9 +66,9 @@ for (const [size, viewport] of [["1440", { width: 1440, height: 900 }], ["390", 
   ok((await folder("N4/listening").locator("xpath=..").innerText()).includes("もんだい1"), `${size}: video choukai di folder Choukai`);
   ok((await folder("N4/reading").locator("xpath=..").innerText()).includes("Belum ada video tayang"), `${size}: folder kosong ditulis jujur`);
   ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${size}: tanpa geser samping`);
-  ok(await at("exv-items").evaluate((e) => e.scrollWidth <= e.clientWidth + 1), `${size}: isi folder tidak terpotong ke samping`);
+  ok(await at("exv-folders").evaluate((e) => e.scrollWidth <= e.clientWidth + 1), `${size}: isi folder tidak terpotong ke samping`);
   if (SHOTS) {
-    const card = page.locator(size === "390" ? "[aria-labelledby=exv-list-title]" : "[data-testid=exv-make]");
+    const card = at("exv-live");
     await card.evaluate((e) => { e.style.scrollMarginTop = "90px"; e.scrollIntoView({ block: "start" }); });
     await page.waitForTimeout(400);
     await page.screenshot({ path: `${SHOTS}/folder-video-${size}.png` });

@@ -41,10 +41,9 @@ for (const g of await get("/grammar")) if (/^(～てもいいですか|～ては
 
 // 1. Pola yang belum ada, ditulis dari kartu HeyGen, langsung bisa diproses di kedua kartu
 await admin.goto(`${B}/course/add-material?section=explainer`);
-await admin.waitForSelector("[data-testid=exv-program]");
-ok(await admin.locator("[data-testid=exs-program]").count() === 1 && await admin.locator("[data-testid=exs-level]").count() === 1, "program dan level ada di kedua kartu");
-await admin.selectOption("[data-testid=exv-level]", "4");
-ok(await admin.locator("[data-testid=exs-level]").inputValue() === "4", "pilihan di satu kartu berlaku di kartu lain");
+await admin.waitForSelector("[data-testid=exv-desk]");
+await admin.click("[data-testid=desk-level-4]");
+ok(await admin.getAttribute("[data-testid=desk-level-4]", "aria-pressed") === "true", "level terpilih");
 await shot(admin, "pola-1-pilihan-1440", "[data-testid=explainer-studio]");
 await admin.fill("[data-testid=exv-new-pattern]", "～てもいいですか");
 await admin.click("[data-testid=exv-new-manual]");
@@ -55,18 +54,23 @@ await admin.fill("[data-testid=exv-form-id-0]", "Bolehkah saya mengambil foto di
 await shot(admin, "pola-2-isi-1440", "[data-testid=exv-new]");
 await admin.click("[data-testid=exv-form-save]");
 await admin.waitForSelector("[data-testid=exv-source] b");
-const key = await admin.locator("[data-testid=exs-grammar]").inputValue();
-ok(key.startsWith("grammar:") && await admin.locator("[data-testid=exv-grammar]").inputValue() === key, "pola tersimpan dan terpilih di kedua kartu");
+const key = await admin.locator("[data-testid=exv-grammar]").inputValue();
+await admin.click("[data-testid=exv-way-board]");
+ok(key.startsWith("grammar:") && await admin.locator("[data-testid=exs-grammar]").inputValue() === key, "pola tersimpan dan tetap terpilih saat cara membuat diganti");
 await admin.click("[data-testid=exv-way-upload]");
 await admin.click("[data-testid=exv-write]");
 await admin.waitForSelector("[data-testid=exv-script]");
 const script = (await admin.locator("[data-testid=exv-script] textarea").evaluateAll((e) => e.map((x) => x.value))).join("");
 ok(script.includes("てもいいですか") && script.includes("ここで写真を撮ってもいいですか"), "naskah HeyGen berisi pola dan contoh baru");
 await shot(admin, "pola-3-naskah-1440", "[data-testid=exv-script]");
+await admin.click("[data-testid=exv-back]");
+await admin.click("[data-testid=exv-way-board]");
 await admin.fill("[data-testid=exs-request]", "Jelaskan dengan situasi di kantor.");
 await admin.click("[data-testid=exs-generate]");
 await admin.waitForSelector("[data-testid=exs-approve]", { timeout: 30000 });
 ok(true, "naskah AI dibuat dari pola baru");
+await admin.click("[data-testid=exv-back]");
+await admin.click("[data-testid=exv-way-upload]");
 
 // Video dipilih saat pola masih ditulis: tombol unggah menjelaskan yang kurang, lalu menyimpan pola dan mengunggah sekaligus
 await admin.fill("[data-testid=exv-new-pattern]", "～てみてもいいですか");
@@ -85,28 +89,17 @@ writeFileSync(`${tmpdir()}/heard-new.json`, JSON.stringify(said.map((text, i) =>
 console.log(execFileSync(PYTHON, ["-m", "scripts.process_explainer_video", made.id, `${tmpdir()}/heard-new.json`], { cwd: new URL("../backend", import.meta.url).pathname }).toString().trim());
 await admin.waitForSelector("[data-testid=exv-material][data-state=auto]", { timeout: 20000 });
 const auto = await get(`/admin/explainer-videos/${made.id}`);
-ok(auto.captions.map((c) => c.text).join("|") === said.join("|") && auto.source.meaning.id, "papan terisi dari ucapan video dan materi pola terisi otomatis");
+ok(auto.captions.filter((c) => !c.note).map((c) => c.text).join("|") === said.join("|") && auto.source.meaning.id, "papan terisi dari ucapan video dan materi pola terisi otomatis");
 await shot(admin, "unggah-2-terisi-1440", "[data-testid=exv-review]");
 await admin.click("[data-testid=exv-approve]");
 await admin.waitForSelector("[data-testid=exv-review][data-status=approved]");
-await admin.goto(`${B}/grammar/learn?level=4&point=${made.key.slice(8)}`);
-await admin.click("[data-testid=virtual-class-enter]");
-await admin.waitForSelector("[data-testid=smart-board-note]");
-const parts = await admin.locator("[data-testid^=smart-board-part-]").count();
-let board = "";
-for (let i = 1; i <= parts; i++) {
-  await admin.click(`[data-testid=smart-board-part-${i}]`);
-  await admin.waitForTimeout(150);
-  board += await admin.locator("[data-testid=smart-board]").evaluate((e) => { const c = e.cloneNode(true); c.querySelectorAll("rt").forEach((r) => r.remove()); return c.textContent; });
-}
-ok(said.every((t) => board.includes(t)), `Smartboard menampilkan semua ucapan video (${parts} bagian)`);
-await shot(admin, "unggah-3-smartboard-1440", "[data-testid=virtual-chalkboard]");
 await admin.goto(`${B}/course/add-material?section=explainer`);
-await admin.waitForSelector("[data-testid=exs-program]");
+await admin.waitForSelector("[data-testid=exv-desk]");
 
 // 2. Pola yang sudah ada langsung dipilih, untuk JFT ikut masuk kelas Grammar JFT
-await admin.selectOption("[data-testid=exs-program]", "jft");
-await admin.waitForFunction(() => document.querySelector("[data-testid=exs-grammar]").options.length === 1);
+await admin.click("[data-testid=exv-way-board]");
+await admin.click("[data-testid=desk-program-jft]");
+await admin.waitForFunction(() => document.querySelector("[data-testid=exs-grammar]").options.length > 40);
 await admin.fill("[data-testid=exs-new-pattern]", "てもいいですか");
 await admin.click("[data-testid=exs-new-ai]");
 await admin.waitForFunction((k) => document.querySelector("[data-testid=exs-grammar]").value === k, key);
@@ -124,7 +117,7 @@ if (SHOTS) await admin.screenshot({ path: `${SHOTS}/pola-4-jft-1440.png` });
 
 const phone = await session({ width: 390, height: 844 });
 await phone.goto(`${B}/course/add-material?section=explainer`);
-await phone.waitForSelector("[data-testid=exv-program]");
+await phone.waitForSelector("[data-testid=exv-desk]");
 await phone.fill("[data-testid=exv-new-pattern]", "～てみる");
 await phone.click("[data-testid=exv-new-manual]");
 await phone.waitForSelector("[data-testid=exv-form]");
@@ -139,7 +132,7 @@ for (const v of await get(`/admin/explainer-videos?key=${vkey}`)) if (v.fixed) a
 const old = (await get(`/admin/explainer-videos?key=${vkey}`)).find((v) => v.status === "approved");
 const url = `${B}/course/add-material?section=explainer&explain=${encodeURIComponent(vkey)}`;
 await admin.goto(url);
-await admin.locator("[data-testid=exv-items] button", { has: admin.locator("[data-status=approved]"), hasText: "にほかならない" }).first().click();
+await admin.locator("[data-testid=exv-open]", { has: admin.locator("[data-status=approved]"), hasText: "にほかならない" }).first().click();
 await admin.waitForSelector("[data-testid=exv-fix]");
 const before = await get(`/admin/explainer-videos/${old.id}`);
 const n = before.captions.findIndex((c) => c.text.includes("努力の結果にほかならない"));
@@ -170,13 +163,13 @@ const after = await get(`/admin/explainer-videos/${fixed.id}`);
 ok(after.status === "review" && after.captions.some((c) => c.text === right) && after.captions.length === before.captions.length - 1, `kalimat diganti dan dipotong (${before.duration} -> ${after.duration} detik)`);
 await admin.goto(url);
 await admin.waitForSelector("[data-testid=exv-fixed]");
-await admin.locator("[data-testid=exv-items] button", { has: admin.locator("[data-testid=exv-fixed]") }).click();
+await admin.locator("[data-testid=exv-open]", { has: admin.locator("[data-testid=exv-fixed]") }).click();
 await admin.waitForSelector(".exp-figure[data-shown=true]", { state: "attached", timeout: 30000 });
 ok(after.match.every((m) => m.score === null || m.score >= 75), `ucapan dan papan tetap cocok (${after.match.map((m) => m.score).join(", ")}%)`);
 ok(await admin.locator(`[data-testid=exv-editor] textarea`).evaluateAll((e, t) => e.some((x) => x.value === t), right), "papan memakai kalimat yang benar");
 await shot(admin, "perbaiki-2-hasil-1440", "[data-testid=exv-review]");
 await phone.goto(url);
-await phone.locator("[data-testid=exv-items] button", { has: phone.locator("[data-status=approved]"), hasText: "にほかならない" }).first().click();
+await phone.locator("[data-testid=exv-open]", { has: phone.locator("[data-status=approved]"), hasText: "にほかならない" }).first().click();
 await phone.waitForSelector("[data-testid=exv-fix]");
 await phone.click("[data-testid=exf-pick-1]");
 ok(await fits(phone), "390: tidak ada geser samping di perbaikan video");

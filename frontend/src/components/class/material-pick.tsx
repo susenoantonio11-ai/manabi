@@ -8,6 +8,7 @@
 import { useEffect, useState } from "react";
 import { z } from "zod";
 import { AlertTriangle, Loader2, PenLine, Plus, Save, Search, Sparkles, Trash2, X } from "lucide-react";
+import { LevelPick } from "@/components/class/level-pick";
 import type { PatternResolve } from "@/components/class/lesson-pattern";
 import { api } from "@/lib/api";
 import type { VideoMark } from "@/lib/explainer-videos";
@@ -82,16 +83,7 @@ export function MaterialPick({ mark, id, kind, program, level, onLevel, category
   return (
     <>
       {kind !== "kana" && (
-        <label className="mam-field">
-          <span>{tx("level")}</span>
-          <select value={level} onChange={(e) => onLevel(Number(e.target.value))} data-testid={`${id}-level`}>
-            {(program === "jft" ? [5, 4] : [5, 4, 3, 2, 1]).map((n) => (
-              <option key={n} value={n}>
-                {program === "jft" ? `${n === 5 ? "A1" : "A2"} (N${n})` : `N${n}`}
-              </option>
-            ))}
-          </select>
-        </label>
+        <LevelPick program={program} level={level} onLevel={onLevel} label={tx("level")} />
       )}
       {cats && (
         <label className="mam-field">

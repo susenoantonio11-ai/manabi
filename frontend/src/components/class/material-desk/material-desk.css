@@ -1,5 +1,5 @@
 /* Tambah Materi (/course/add-material), docs/131. Identitas beranda: hitam di atas putih, tab map, kartu krem 票, satu tombol merah.
-   Lebar halaman hanya dari .manabi-main (docs/63). Kelas .mam-* di globals.css tetap milik kartu Video Sensei. */
+   Lebar halaman hanya dari .manabi-main (docs/63). Gaya meja Video Sensei ada di video-desk.css (docs/133). */
 .tm { color: #111; font-size: 17px; font-weight: 500; line-height: 1.5; padding-bottom: 72px; }
 .tm * { box-sizing: border-box; }
 .tm :is(.t-top, .t-gd, .t-sc) :is(p, h1, h2, h3, dl, dd, ul, ol) { margin: 0; padding: 0; list-style: none; }
@@ -227,7 +227,7 @@
 .tm .t-pv-media :is(video, audio, iframe) { display: block; width: 100%; border: 0; border-radius: 8px; }
 .tm .t-pv-media iframe { height: 460px; }
 .tm .t-br { display: none; }
-.tm .t-old { container-type: inline-size; }
+
 
 @media (max-width: 1100px) {
   .tm .t-top { flex-direction: column; align-items: stretch; }

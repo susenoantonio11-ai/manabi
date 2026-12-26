@@ -67,7 +67,7 @@ for (const [size, viewport] of [["1440", { width: 1440, height: 900 }], ["390", 
   await page.route("**/__voice.mp3", (r) => r.fulfill({ contentType: "audio/mpeg", body: voice }));
 
   await page.goto(`${B}/course/add-material?section=explainer&explain=${encodeURIComponent(key)}`);
-  await at("exv-items").locator("button").first().click();
+  await at("exv-open").first().click();
   await at("exg-repair").waitFor();
   ok((await at("exg-stiff").innerText()).includes("1 bagian kaku"), `${size}: bagian yang kaku disebutkan`);
   await shot("1-kartu-gestur", "[data-testid=exg]");

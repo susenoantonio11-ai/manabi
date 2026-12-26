@@ -157,7 +157,7 @@ for (const width of [390, 360]) {
     ["materi", "program=jft&course=jft&class=grammar", "[data-testid=bar-process]"],
     ["kuis", "section=quiz", "[data-testid=quiz-topic]"],
     ["semua", "section=all", "[data-testid=control-list]"],
-    ["video", "section=explainer", ".t-old > *"],
+    ["video", "section=explainer", "[data-testid=exv-make]"],
   ]) {
     await mp.goto(`${B}/course/add-material?${query}`);
     await mp.waitForSelector(ready);
