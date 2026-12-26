@@ -4147,9 +4147,9 @@
     "quizMeaning": "Pilih arti yang benar",
     "noQuiz": "Latihan untuk pertemuan ini belum tersedia.",
     "choukaiSoon": "Audio Choukai JFT belum tersedia",
-    "choukaiSoonNote": "Materi audio JFT sedang disusun. Sementara itu, latih kemampuan mendengar lewat Choukai MANABI.",
+    "choukaiSoonNote": "Materi audio JFT sedang disusun. Sementara itu, latih kemampuan mendengar lewat Daily Conversation Class.",
     "choukaiSoonSub": "Materi audio JFT segera hadir",
-    "choukaiOpen": "Buka Choukai",
+    "choukaiOpen": "Buka Daily Conversation Class",
     "noMaterialsNote": "Materi N4 yang dipublikasikan dari Content Studio untuk kategori ini akan tampil di sini."
   },
   "reading": {
@@ -4552,7 +4552,7 @@
     "openClass": "Buka kelas Choukai Learning",
     "openThis": "Buka materi ini",
     "backLibrary": "Daftar Choukai Learning",
-    "backHub": "Kembali ke Choukai",
+    "backHub": "Kembali ke Daily Conversation Class",
     "learnSourceMeta": "{mondai} Mondai · {done}/{total} soal dijawab",
     "sourceMetaShort": "{mondai} Mondai · {total} soal",
     "controls": "Kontrol pembelajaran",

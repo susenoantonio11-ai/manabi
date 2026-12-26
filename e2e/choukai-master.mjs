@@ -1,4 +1,4 @@
-// E2E Choukai Master Class (docs/116): halaman /practice/choukai (panel masuk, gedung lima lantai, bentuk tulis dan ucap, contoh
+// E2E Daily Conversation Class (docs/116): halaman /practice/choukai (panel masuk, gedung lima lantai, bentuk tulis dan ucap, contoh
 // belajar dan latihan, dengar tiga kali, hitungan jam mendengar), papan Percakapan Interaktif, lima latihan di tab Latihan,
 // alamat lama Choukai Practice, dan sumber suara di /sources. Suara benar-benar diputar, bukan hanya tombolnya yang diperiksa.
 // Mengubah data: jalankan di lingkungan lokal, bukan produksi. Butuh akun admin. OUT=folder menyimpan tangkapan layar.
@@ -72,7 +72,7 @@ await page.waitForSelector($("choukai-hub"));
 await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("manabi.choukai.listen")).forEach((k) => localStorage.removeItem(k)));
 await page.reload();
 await page.waitForSelector($("choukai-door"));
-ok((await page.title()).startsWith("Choukai Master Class"), "judul halaman Choukai Master Class");
+ok((await page.title()).startsWith("Daily Conversation Class"), "judul halaman Daily Conversation Class");
 ok((await page.locator(".avr-chalk").count()) === 1, "hanya satu papan hijau di halaman ini");
 ok((await page.getAttribute($("choukai-review"), "data-own")) === "false", "belum pernah mendengar: contoh yang ditandai");
 await hear("choukai-door-k0", "kata di papan");

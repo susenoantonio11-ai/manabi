@@ -72,7 +72,7 @@ const BLOCK = "p, li, blockquote, td, th, h1, h2, h3, h4, dd, [data-collect-bloc
 
 type ShadowSelection = Selection & { getComposedRanges?: (o: { shadowRoots: ShadowRoot[] }) => StaticRange[] };
 
-/** Teks yang disorot, juga di dalam shadow root buku kurikulum (docs/138), yang tidak terlihat lewat getSelection biasa. */
+/** Teks yang disorot, juga di dalam shadow root buku kurikulum (docs/139), yang tidak terlihat lewat getSelection biasa. */
 function selectedRange(): Range | null {
   let sel: ShadowSelection | null = window.getSelection();
   const root = document.activeElement?.shadowRoot ?? [...document.querySelectorAll("[data-collect-shadow]")].find((h) => h.shadowRoot)?.shadowRoot;

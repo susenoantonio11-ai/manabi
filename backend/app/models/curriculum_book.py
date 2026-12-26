@@ -1,4 +1,4 @@
-"""Buku kurikulum yang dibuka di /about/kurikulum (docs/138). Isinya di object storage, tabel ini hanya metadata.
+"""Buku kurikulum yang dibuka di /about/kurikulum (docs/139). Isinya di object storage, tabel ini hanya metadata.
 
 Isi buku berhak cipta dan repo ini publik, jadi buku diunggah akun official, tidak pernah ditulis di repo."""
 import uuid

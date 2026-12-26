@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Halaman Kurikulum di About MANABI (/about/kurikulum), docs/138. Satu alamat, dua tampilan: tanpa tanda # = penjelasan kurikulum untuk
+ * Halaman Kurikulum di About MANABI (/about/kurikulum), docs/139. Satu alamat, dua tampilan: tanpa tanda # = penjelasan kurikulum untuk
  * semua orang, dengan #hari-12, #h3, #k5, dan seterusnya = bukunya. Alamat itu TERCETAK sebagai QR di buku, jadi alamat halaman dan
  * tanda #-nya tidak boleh diubah.
  */

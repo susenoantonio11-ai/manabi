@@ -1,4 +1,4 @@
-"""Buku kurikulum di /about/kurikulum (docs/138)."""
+"""Buku kurikulum di /about/kurikulum (docs/139)."""
 import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 

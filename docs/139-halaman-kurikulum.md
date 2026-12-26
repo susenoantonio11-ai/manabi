@@ -1,6 +1,6 @@
 # Halaman Kurikulum di About MANABI
 
-Permintaan user 2026-12-26 14:04 dan 14:15 WIB. Alamat: `/about/kurikulum`, menu About MANABI > Kurikulum.
+Permintaan user 2026-12-26 14:04 dan 14:15 WIB. Alamat: `/about/kurikulum`, panel Jelajahi > About MANABI > Kurikulum, dan di bagian bawah halaman.
 
 ## Alamat QR tidak boleh diubah
 Buku cetak Introduce to Japanese memuat 101 kode QR ke `https://manabi.nexstudio.id/about/kurikulum` dengan tanda `#hari-1` sampai `#hari-65`, `#h1` sampai `#h19`, dan `#k1` sampai `#k17`. Halaman ini harus terbuka tanpa login, dan setiap tanda `#` membuka bagiannya. Nama bagian ada di `components/about/curriculum-outline.json`.

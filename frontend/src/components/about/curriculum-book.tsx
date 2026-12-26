@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Buku kurikulum di halaman Kurikulum (docs/138): satu bagian per layar, pemutar tetap di bawah. Judul bagian selalu tampil walau
+ * Buku kurikulum di halaman Kurikulum (docs/139): satu bagian per layar, pemutar tetap di bawah. Judul bagian selalu tampil walau
  * isinya terkunci, supaya yang memindai QR tahu bahwa ia sudah di tempat yang benar.
  */
 import Link from "next/link";

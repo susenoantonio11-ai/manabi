@@ -1,4 +1,4 @@
-// Halaman Kurikulum (docs/138): 101 alamat QR di buku cetak, tamu, siswa, akun official, pemutar suara, latihan, komputer sampai ponsel 360 px.
+// Halaman Kurikulum (docs/139): 101 alamat QR di buku cetak, tamu, siswa, akun official, pemutar suara, latihan, komputer sampai ponsel 360 px.
 // Siapkan dulu: cd backend && python -m scripts.e2e_my_learning, akun admin lokal (E2E_EMAIL, E2E_PASSWORD), dan paket buku (BOOK=buku.zip).
 // Isi buku berhak cipta dan tidak ada di repo. Tanpa BOOK hanya bagian publik dan keadaan terkunci yang diuji. BASE_URL dan OUT opsional.
 import { createRequire } from "node:module";
@@ -66,7 +66,7 @@ async function guest() {
     const v = (await (await c.request.get(`${B}/api/v1/site/curriculum`)).json()).version;
     ok((await c.request.get(`${B}/api/v1/site/curriculum/${v}/sections/hari-12`)).status() === 401, "tamu: isi buku ditolak server");
     await t("cu-login").click(); await p.waitForURL(/\/login/);
-    await p.locator("form input").first().fill("MNB-TEST-0001"); await p.locator('form input[type="password"]').first().fill(PASSWORD); await p.locator('form button[type="submit"]').click();
+    await p.locator('form:has(input[type="password"]) input').first().fill("MNB-TEST-0001"); await p.locator('form input[type="password"]').first().fill(PASSWORD); await p.locator('form:has(input[type="password"]) button[type="submit"]').click();
     await ready(p, "hari-12"); ok(true, "sesudah masuk langsung kembali ke hari 12");
   }
   await c.close();
@@ -134,7 +134,8 @@ async function read(W) {
   const float = await p.locator(".snf-open:visible").boundingBox(); const bar = await p.locator(".cu-bar").boundingBox();
   ok(!float || float.y + float.height <= bar.y + 1, `${W}: chat Sensei tidak menutupi pemutar`);
   await t("cu-overview").click(); await t("cu-resume").waitFor(); ok((await t("cu-resume").getAttribute("href")) === "#sampul", `${W}: Lanjutkan ke bagian terakhir`);
-  if (W > 1340) { await p.locator(".lp-nav").getByText("About MANABI").click(); await p.locator('.lp-nav a[href="/about/kurikulum"]').waitFor(); await shot("menu"); }
+  await p.locator('[data-testid="lp-explore"]:visible, .lp-menu-btn:visible').first().click(); await t("lp-menu-curriculum").waitFor();
+  ok((await t("lp-menu-curriculum").getAttribute("href")) === "/about/kurikulum", `${W}: Kurikulum ada di panel Jelajahi`); await shot("menu");
   await c.close();
 }
 

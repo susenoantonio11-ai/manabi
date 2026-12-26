@@ -1,6 +1,6 @@
 "use client";
 
-/** Kelola buku kurikulum, hanya akun official (docs/138). Paketnya dibuat dari sumber buku dengan alat/paket.py. */
+/** Kelola buku kurikulum, hanya akun official (docs/139). Paketnya dibuat dari sumber buku dengan alat/paket.py. */
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { fill } from "@/components/course/jlpt-text";

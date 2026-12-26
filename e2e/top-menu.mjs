@@ -1,0 +1,129 @@
+// E2E panel menu atas (docs/138): urutan Program, isi Fitur, tujuan tautan, nama Daily Conversation Class, dan header yang tidak
+// bertumpuk atau meluber di tiga bahasa. Jawaban API ditiru, jadi tidak butuh akun dan tidak mengubah data.
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+let chromium;
+try { ({ chromium } = require("playwright")); } catch { ({ chromium } = require(process.env.PLAYWRIGHT_PATH || "/opt/node-tools/node_modules/playwright")); }
+const B = process.env.BASE_URL || "http://localhost:3000";
+const ok = (c, m) => { if (!c) throw new Error(m); console.log("✓", m); };
+const PROGRAM = [["Introduce to Japanese", "/course/introduce-to-japanese"], ["Vocabulary Master Class", "/vocabulary"], ["Kanji Master Class", "/kanji"], ["Grammar Master Class", "/grammar"], ["Reading Master Class", "/practice/reading"], ["Daily Conversation Class", "/practice/choukai"]];
+const FEATURES = ["/#jam1", "/exam", "/practice/reading/library", "/kanji/learn?tab=practice&drill=flashcard", "/vocabulary/learn?tab=practice&drill=flashcard", "/tutor"];
+const USER = { id: "3f2b8c1e-0000-4000-8000-000000000001", email: "siswa@example.com", display_name: "Oki", role: "learner", is_demo: false, created_at: "2026-12-01T00:00:00Z", settings: null };
+
+const browser = await chromium.launch();
+const errors = [];
+const open = async (width, { locale = "id", login = true, path = "/" } = {}) => {
+  const ctx = await browser.newContext({ viewport: { width, height: 800 } });
+  if (login) await ctx.addCookies([{ name: "jlpt_session", value: "1", url: B }]);
+  await ctx.addInitScript((l) => localStorage.setItem("manabi.locale", l), locale);
+  const p = await ctx.newPage();
+  p.on("pageerror", (e) => errors.push(`${path} ${e}`));
+  await p.route("**/api/v1/**", (r) => {
+    const url = r.request().url();
+    if (login && url.endsWith("/users/me")) return r.fulfill({ json: USER });
+    if (login && url.endsWith("/programs/enrollments")) return r.fulfill({ json: { enrollments: [{ id: "e1", program: "kanji", level: null, status: "active", price_idr: null, package_id: null, activated_at: null, expires_at: new Date(Date.now() + 5 * 864e5).toISOString(), created_at: "2026-12-01T00:00:00Z" }], student: null, has_active: true } });
+    if (login && url.endsWith("/cards/stats")) return r.fulfill({ json: { vocabulary: 9, kanji: 9, due_now: 7, new: 0, reviewed_today: 0 } });
+    if (login && url.endsWith("/student-portal/me")) return r.fulfill({ json: { enrolled: true, signed_in: true, access: true, student: null } });
+    return r.fulfill({ status: login ? 404 : 401, json: { detail: "-" } });
+  });
+  await p.goto(`${B}${path}`);
+  await p.getByTestId("lp-header").waitFor();
+  await p.getByTestId(login ? "lp-profile" : "lp-register").waitFor();
+  await p.evaluate(() => document.fonts.ready);
+  return p;
+};
+const links = (loc) => loc.evaluateAll((a) => a.map((e) => [e.querySelector("b").firstChild.data + (e.querySelector("b").childNodes[1]?.data ?? ""), e.getAttribute("href")]));
+
+const hrefs = (loc) => loc.evaluateAll((a) => a.map((e) => e.getAttribute("href")));
+const at = (loc) => loc.evaluate((e) => Math.round(e.getBoundingClientRect().top));
+
+const p = await open(1440);
+await p.getByTestId("lp-explore").first().click();
+ok(JSON.stringify(await links(p.locator(".is-program a"))) === JSON.stringify(PROGRAM.map(([n, h], i) => [`${i + 1}. ${n}`, h])), "urutan Program 1 sampai 6");
+ok((await hrefs(p.locator(".is-features a"))).join() === FEATURES.join(), "enam Fitur, yang lama tidak ada");
+ok((await p.locator(".lp-panel-ja").evaluateAll((e) => e.filter((x) => x.tagName !== "IMG" && getComputedStyle(x).fontWeight !== "900").length)) === 0, "kanji di Jelajahi tebal");
+ok((await p.locator(".lp-panel img").count()) === 1 && (await p.getByTestId("lp-menu-tutor").locator("img").evaluate((e) => e.naturalWidth > 0)), "AI Study Assistant memakai foto Manabi Sensei");
+ok(!/langganan|Rp|gratis/i.test(await p.getByTestId("lp-panel").innerText()), "tanpa paket atau harga yang belum ada");
+await p.getByTestId("lp-menu-classroom").click();
+await p.waitForFunction(() => location.hash === "#jam1" && Math.abs(document.querySelector("#jam1").getBoundingClientRect().top) < 200);
+ok((await p.getByTestId("lp-panel").count()) === 0, "Smart Classroom membuka pelajarannya di beranda");
+ok((await at(p.getByTestId("lp-header"))) === 0 && !(await p.getByTestId("lp-promo").evaluate((e) => e.getBoundingClientRect().bottom > 0)), "header menempel, baris kabar ikut tergulung");
+await p.getByTestId("lp-bell").click();
+const notices = await p.getByTestId("lp-notices").innerText();
+ok(notices.includes("7 kartu perlu diulang hari ini") && notices.includes("Kanji Master Class aktif sampai"), "lonceng memuat kartu ulangan dan masa aktif");
+ok((await p.getByTestId("lp-bell").innerText()) === "2", "angka lonceng sama dengan isinya");
+ok((await p.locator(".hm-skills").innerText()).includes("Daily Conversation Class"), "nama baru di beranda");
+const find = async (text) => {
+  await p.getByTestId("lp-search-field").first().fill(text);
+  return p.getByTestId("lp-search-results").locator("a");
+};
+ok((await hrefs(await find("JLPT")))[0] === "/course/jlpt", "program ujian tetap bisa dicari");
+ok((await hrefs(await find("行")))[0] === `/library/kanji/${encodeURIComponent("行")}`, "kanji bisa dicari");
+await (await find("万博")).filter({ hasText: "Artikel" }).first().waitFor();
+ok(true, "judul artikel bisa dicari");
+await find("flashcard");
+await p.getByTestId("lp-search-field").first().press("Enter");
+await p.waitForURL("**/kanji/learn?**");
+ok(true, "Enter membuka hasil pertama");
+await p.context().close();
+
+const promo = async (login, text) => {
+  const q = await open(1440, { login });
+  ok((await q.getByTestId("lp-promo").innerText()).includes(text), `baris kabar ${login ? "siswa" : "tamu"}`);
+  await q.getByTestId("lp-promo-close").click();
+  await q.reload();
+  await q.getByTestId(login ? "lp-profile" : "lp-register").waitFor();
+  await q.waitForTimeout(800);
+  ok((await q.getByTestId("lp-promo").count()) === 0, "baris kabar yang ditutup tidak kembali");
+  await q.goto(`${B}/tutor`);
+  await q.getByTestId("lp-header").waitFor();
+  ok((await q.getByTestId("lp-promo").count()) === 0, "tanpa baris kabar di halaman fokus");
+  await q.context().close();
+};
+await Promise.all([promo(true, "7 kartu perlu diulang"), promo(false, "tanpa daftar")]);
+
+const visit = async (path) => {
+  const q = await open(1440, { path });
+  ok(new URL(q.url()).pathname === path, `${path} terbuka`);
+  await q.getByTestId("lp-explore").first().click();
+  ok((await hrefs(q.locator(".lp-panel-link[aria-current]"))).join() === path, `${path} ditandai di Jelajahi`);
+  if (path === "/practice/choukai") ok((await q.locator("#cm-title").innerText()).replace(/\s+/g, " ") === "Daily Conversation Class" && (await q.title()).startsWith("Daily Conversation Class"), "judul halaman Daily Conversation Class");
+  await q.context().close();
+};
+await Promise.all(PROGRAM.map(([, path]) => visit(path)));
+await Promise.all(FEATURES.filter((x) => !/[#?]/.test(x)).map(visit));
+
+const TITLE = { id: "Fitur", en: "Features", ja: "機能" };
+const tidy = async (locale, login, width) => {
+  const q = await open(width, { locale, login });
+  await q.getByTestId("lp-promo").waitFor();
+  const bad = () => q.evaluate(() => {
+    const over = (sel) => {
+      const box = [...document.querySelectorAll(sel)].map((e) => e.getBoundingClientRect()).filter((r) => r.width);
+      return box.some((r, i) => i && r.left < box[i - 1].right - 1);
+    };
+    const out = [...document.querySelectorAll(".lp-panel, .lp-dd-menu, .lp-promo-row > *, .lp-tools > *")].some((e) => { const r = e.getBoundingClientRect(); return r.right > innerWidth + 1 || r.left < -1; });
+    const cut = [...document.querySelectorAll(".lp-panel-text b, .lp-panel-text small, .lp-promo span")].some((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== "inline");
+    return [(over(".lp-logo, .lp-header-row > .lp-explore, .lp-header-row > .lp-searchbox, .lp-header-actions > *") || over(".lp-tools > *")) && "bertumpuk", document.documentElement.scrollWidth > innerWidth && "meluber", out && "keluar layar", cut && "terpotong"].filter(Boolean).join();
+  });
+  let why = await bad();
+  const search = q.getByTestId("lp-search-field").locator("visible=true");
+  if ((await search.evaluate((e) => e.getBoundingClientRect().width)) < 120) why ||= "pencarian terlalu sempit";
+  await search.click();
+  why ||= await bad();
+  if (login) for (const id of ["lp-bell", "lp-profile"]) { await q.getByTestId(id).click(); why ||= await bad(); }
+  await q.keyboard.press("Escape"); // di ponsel menu profil menutupi baris Jelajahi
+  await q.getByTestId("lp-explore").locator("visible=true").click();
+  why ||= await bad();
+  if ((await q.locator(".lp-panel-link").count()) !== 15) why ||= "isi Jelajahi tidak lengkap";
+  if (!(await q.getByTestId("lp-panel").innerText()).includes(TITLE[locale])) why ||= "bahasa panel salah";
+  if (width < 640) {
+    await q.getByTestId("lp-panel-lang-en").click();
+    if (!(await q.getByTestId("lp-panel").innerText()).includes("Features")) why ||= "bahasa tidak berganti";
+  }
+  ok(!why, `header rapi ${width} ${locale} ${login ? "siswa" : "tamu"} ${why}`);
+  await q.context().close();
+};
+for (const locale of ["id", "en", "ja"]) await Promise.all([true, false].flatMap((login) => [1440, 1280, 1024, 768, 390, 360].map((w) => tidy(locale, login, w))));
+ok(!errors.length, `tanpa kesalahan halaman ${errors.slice(0, 3)}`);
+await browser.close();

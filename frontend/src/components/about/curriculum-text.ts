@@ -1,4 +1,4 @@
-/** Teks halaman Kurikulum (docs/138). Judul hari dan isi buku tetap bahasa Indonesia karena bukunya berbahasa Indonesia. */
+/** Teks halaman Kurikulum (docs/139). Judul hari dan isi buku tetap bahasa Indonesia karena bukunya berbahasa Indonesia. */
 import type { AuthLocale } from "@/lib/i18n/auth-i18n";
 
 const id = {

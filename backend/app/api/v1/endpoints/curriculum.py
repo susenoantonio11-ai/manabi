@@ -1,4 +1,4 @@
-"""Halaman Kurikulum di About MANABI (docs/138). Penjelasannya publik dan ada di frontend, isi buku lewat sini."""
+"""Halaman Kurikulum di About MANABI (docs/139). Penjelasannya publik dan ada di frontend, isi buku lewat sini."""
 import tempfile
 import uuid
 from pathlib import Path as FilePath

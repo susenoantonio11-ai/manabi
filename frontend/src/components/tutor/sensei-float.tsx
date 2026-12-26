@@ -13,19 +13,10 @@ import { z } from "zod";
 import { SafeText } from "@/components/tutor/safe-text";
 import { api, ApiError } from "@/lib/api";
 import { MANABI_SENSEI } from "@/lib/brand-assets";
+import { isFocusPage } from "@/lib/focus-pages";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { GUIDE_HREF, GUIDE_TEXT, isGuideLink } from "./sensei-float-text";
 import "./sensei-float.css";
-
-const HIDDEN = [
-  /^\/(course\/introduce-to-japanese\/class|course\/lesson|course\/add-material|course\/jft\/[^/]+|kanji\/learn|vocabulary\/learn|grammar\/learn|practice\/reading\/(class|library)|practice\/choukai\/learning\/class)$/,
-  /^\/tutor$/,
-  /^\/exam\/(study|setup)$/,
-  /^\/(mock-exam|practice)\/(session|start|materials|questions)(\/|$)/,
-  /^\/practice\/choukai\/[^/]+\/(exam|learn|studio)$/,
-  /^\/cards\/study$/,
-  /^\/(resources|import|grammar\/import|questions|media)(\/|$)/,
-];
 
 const messageSchema = z.object({ role: z.enum(["user", "assistant"]), content: z.string(), links: z.array(z.string()).optional() });
 type Message = z.infer<typeof messageSchema>;
@@ -56,7 +47,7 @@ function saveTalk(talk: Message[]) {
 
 export function SenseiFloat() {
   const pathname = usePathname();
-  return HIDDEN.some((r) => r.test(pathname)) ? null : <Float />;
+  return isFocusPage(pathname) ? null : <Float />;
 }
 
 function Float() {

@@ -33,7 +33,7 @@ def presign(request: Request, body: PresignIn, user: AdminUser):
         prefix = media_prefix(user.id)
     elif body.scope == "board":  # materi papan video: jenisnya diperiksa dari isi berkas saat dibaca (docs/75)
         mime, limit, prefix = "application/octet-stream", board_material.MAX_MB * 1024 * 1024, board_material.prefix(user.id)
-    elif body.scope == "book":  # paket buku kurikulum, isinya diperiksa saat didaftarkan (docs/138)
+    elif body.scope == "book":  # paket buku kurikulum, isinya diperiksa saat didaftarkan (docs/139)
         mime, limit, prefix = curriculum_book.MIME, curriculum_book.MAX_MB * 1024 * 1024, curriculum_book.upload_prefix(user.id)
     else:
         ext = ext_of(body.filename)

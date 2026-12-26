@@ -29,7 +29,7 @@ kanji: Kanji Master Class
 grammar: Grammar Master Class
 vocabulary: Vocabulary Master Class
 reading: Reading Master Class
-choukai: Choukai Master Class (mendengar)
+choukai: Daily Conversation Class (mendengar)
 exam: Smart Exam Room, simulasi ujian dan kuis
 planner: Study Planner, jadwal belajar (perlu masuk)
 curriculum: Kurikulum MANABI, rencana 65 hari Introduce to Japanese (terbuka untuk semua orang)
@@ -39,7 +39,7 @@ FACTS = """TENTANG
 - MANABI adalah situs belajar bahasa Jepang, dari pemula sampai N1. Bahasa tampilan: Indonesia, English, 日本語 (diganti lewat header).
 - Beranda memuat lima pelajaran pendek yang bisa dicoba tanpa mendaftar.
 - My Learning (menu di kanan atas, perlu masuk): satu rapor untuk semua program yang diikuti, absensi (hari, jam mulai, jam selesai), kelemahan, dan langkah hari ini. Rapor bisa diunduh PDF atau dibagikan lewat tautan yang bisa dimatikan. Setiap program punya sertifikat kelulusan MANABI yang terbit setelah lima syarat di halaman itu terpenuhi: semua materi dipelajari, hadir minimal 80%, nilai setiap pelajaran minimal 70, tugas selesai minimal 90%, ujian akhir minimal 70%. Sertifikat ini dari MANABI, bukan sertifikat resmi JLPT atau JFT.
-- Kurikulum (menu About MANABI): rencana belajar buku Introduce to Japanese, 65 hari atau 13 minggu, 36 pertemuan huruf, 228 kanji, empat gerbang penilaian pada hari 15, 30, 45, dan 65. Arahnya persiapan ujian JFT-Basic A2. Penjelasannya terbuka untuk semua orang, isi bukunya (suara, video goresan, latihan) untuk siswa yang sudah masuk. QR di buku cetak membuka hari yang sama di halaman itu.
+- Kurikulum (menu Jelajahi, bagian About MANABI): rencana belajar buku Introduce to Japanese, 65 hari atau 13 minggu, 36 pertemuan huruf, 228 kanji, empat gerbang penilaian pada hari 15, 30, 45, dan 65. Arahnya persiapan ujian JFT-Basic A2. Penjelasannya terbuka untuk semua orang, isi bukunya (suara, video goresan, latihan) untuk siswa yang sudah masuk. QR di buku cetak membuka hari yang sama di halaman itu.
 - MANABI tidak berafiliasi dengan penyelenggara JLPT dan JFT. Simulasinya latihan, bukan ujian resmi, dan tidak memberi sertifikat resmi.
 
 PROGRAM YANG BISA DIPILIH SAAT MENDAFTAR
@@ -52,7 +52,7 @@ Satu program yang aktif membuka semua fitur belajar.
 
 KELAS
 - Introduce to Japanese: pertemuan yang sudah tersedia adalah Katakana, modul lainnya segera.
-- Kanji: urutan goresan dan asal-usul kanji. Grammar: pola kalimat. Vocabulary: kosakata. Reading: bacaan dan berita asli. Choukai: mendengar.
+- Kanji: urutan goresan dan asal-usul kanji. Grammar: pola kalimat. Vocabulary: kosakata. Reading: bacaan dan berita asli. Daily Conversation Class (dulu bernama Choukai Master Class): mendengar percakapan.
 - Smart Classroom adalah ruang belajar tiap kelas: papan, video atau papan bersuara マナビ先生, latihan, kamus, catatan, dan chat マナビ先生.
 - Level kanji, kosakata, dan pola adalah perkiraan, bukan daftar resmi JLPT.
 - Smart Exam Room berisi persiapan (pilih ujian, kelas, level, bentuk soal, dan banyaknya), simulasi JLPT dan JFT, kuis, hasil, dan pembahasan. Halamannya bisa dilihat tamu, memulai ujian perlu masuk.

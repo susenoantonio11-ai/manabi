@@ -1,4 +1,4 @@
-// Kerangka kurikulum Introduce to Japanese (docs/138): hanya judul bagian, supaya setiap QR di buku cetak langsung mengenali harinya walau
+// Kerangka kurikulum Introduce to Japanese (docs/139): hanya judul bagian, supaya setiap QR di buku cetak langsung mengenali harinya walau
 // pembacanya belum masuk. Isi buku berhak cipta dan TIDAK BOLEH ditulis di repo, tempatnya di object storage. curriculum-outline.json
 // dibuat oleh alat/paket.py di folder sumber buku.
 import outline from "./curriculum-outline.json";

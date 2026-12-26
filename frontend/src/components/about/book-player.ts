@@ -1,5 +1,5 @@
 /**
- * Pemutar buku kurikulum (docs/138), dipindahkan dari versi digital bukunya. Satu pemutar untuk satu bagian yang sedang terbuka: suara
+ * Pemutar buku kurikulum (docs/139), dipindahkan dari versi digital bukunya. Satu pemutar untuk satu bagian yang sedang terbuka: suara
  * per kalimat, video goresan, menulis di layar, dan soal di halaman. Halamannya berada di shadow root, jadi gaya situs dan gaya buku
  * tidak saling mengubah.
  */

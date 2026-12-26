@@ -1,6 +1,6 @@
 // Teks dan tujuan tautan chat mengambang マナビ先生 (docs/124). Kunci tautan sama dengan GuideLink di backend/app/ai/site_guide.py.
 import {
-  CHOUKAI_MASTER_CLASS,
+  DAILY_CONVERSATION_CLASS,
   GRAMMAR_MASTER_CLASS,
   KANJI_MASTER_CLASS,
   READING_MASTER_CLASS,
@@ -40,7 +40,7 @@ const SAME = {
   grammar: GRAMMAR_MASTER_CLASS,
   vocabulary: VOCABULARY_MASTER_CLASS,
   reading: READING_MASTER_CLASS,
-  choukai: CHOUKAI_MASTER_CLASS,
+  choukai: DAILY_CONVERSATION_CLASS,
   exam: "Smart Exam Room",
   planner: "Study Planner",
 };

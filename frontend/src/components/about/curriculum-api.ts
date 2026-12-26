@@ -1,4 +1,4 @@
-/** Isi buku kurikulum dari server (docs/138). Isinya dijaga hak akses, jadi setiap berkas diambil lewat sini, tidak lewat alamat langsung. */
+/** Isi buku kurikulum dari server (docs/139). Isinya dijaga hak akses, jadi setiap berkas diambil lewat sini, tidak lewat alamat langsung. */
 import { useCallback, useEffect, useState } from "react";
 import { z } from "zod";
 import { useAuth } from "@/components/auth/auth-provider";

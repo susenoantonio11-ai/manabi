@@ -45,17 +45,10 @@
 .lp-btn-outline:hover { background: #fff3f1; }
 
 /* ---------- Header ---------- */
-.lp-header { position: sticky; top: 0; z-index: 50; background: rgb(255 255 255 / 0.96); backdrop-filter: blur(10px); box-shadow: 0 1px 0 #f0e4d6; }
-.lp-header-row { display: flex; align-items: center; gap: 1rem; min-height: 5rem; }
+/* Desain panel atas (docs/138): menu di kiri setelah logo, alat di kanan, halaman aktif ditandai garis merah di tepi bawah. */
+.lp-header { position: sticky; top: 0; z-index: 50; background: #fff; box-shadow: 0 1px 0 #e4ddd3; }
+.lp-header-row { display: flex; align-items: center; gap: 1.75rem; min-height: 5rem; }
 .lp-logo { flex: none; }
-.lp-nav { display: flex; flex: none; align-items: center; gap: 0.15rem; margin-left: auto; }
-.lp-nav-item {
-  white-space: nowrap; display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.55rem 0.6rem; border-radius: 0.6rem;
-  font-size: 0.9rem; font-weight: 600; color: var(--lp-ink); background: none; border: 0; cursor: pointer;
-}
-.lp-nav-item:hover { background: #fbefe9; }
-.lp-nav-item.is-active { background: #fde5e1; }
-.lp-nav-item.is-active svg { color: var(--lp-red); }
 .lp-dd { position: relative; }
 .lp-dd-menu {
   position: absolute; top: calc(100% + 0.4rem); left: 0; z-index: 60; min-width: 15rem; padding: 0.4rem;
@@ -66,49 +59,101 @@
 .lp-dd-option { background: none; border: 0; cursor: pointer; font: inherit; font-size: 0.9rem; }
 .lp-dd-menu a:hover, .lp-dd-option:hover { background: #fbefe9; }
 .lp-dd-option.is-on { font-weight: 700; box-shadow: inset 3px 0 0 var(--lp-red); }
-.lp-search { min-width: 18rem; }
-.lp-search input { margin: 0.2rem 0.2rem 0.4rem; padding: 0.55rem 0.75rem; border: 1px solid var(--lp-line); border-radius: 0.6rem; font-size: 0.9rem; color: var(--lp-ink); }
-.lp-search-empty { padding: 0.5rem 0.75rem; font-size: 0.85rem; }
-.lp-search { max-height: min(70vh, 30rem); overflow-y: auto; }
+/* Panel dan menu profil yang terbuka tidak tertutup tombol chat Sensei */
+.lp .lp-header:has(.lp-panel, .lp-profile-menu) { z-index: 80; }
+/* Tombol Jelajahi dan panel selebar layar (desain C, docs/138). Biru nila hanya di baris kabar dan tombol ini. */
+.lp-explore { flex: none; display: inline-flex; align-items: center; gap: 0.5rem; height: 2.9rem; padding: 0 1.1rem; border: 0; border-radius: 0.6rem; background: #e3e9f8; color: var(--lp-ink); font: inherit; font-size: 0.95rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.lp-explore:hover { background: #d5def4; }
+.lp-explore[aria-expanded="true"] { background: #1f2f5c; color: #fff; }
+.lp-explore svg:last-child { transition: transform 0.15s; }
+.lp-explore[aria-expanded="true"] svg:last-child { transform: rotate(180deg); }
+.lp-panel { position: absolute; top: 100%; left: 0; right: 0; max-height: calc(100dvh - 5rem); overflow-y: auto; background: #fff; border-top: 1px solid #e4ddd3; box-shadow: 0 30px 40px -24px rgb(0 0 0 / 0.45); color: var(--lp-ink); }
+.lp-panel-grid { display: grid; grid-template-columns: minmax(0, 1fr) 24rem 14rem; gap: 2rem; padding-block: 1.5rem 1.75rem; }
+.lp-panel h2 { margin: 0 0 0.6rem 0.6rem; font: 700 1.3rem/1.4 var(--mnb-brand-font), var(--font-serif-jp), serif; color: var(--lp-ink); }
+.lp-panel-list { display: grid; gap: 0.2rem; }
+.lp-panel-list.is-program { grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, auto); grid-auto-flow: column; column-gap: 1rem; }
+.lp-panel-link { display: flex; align-items: center; gap: 0.85rem; padding: 0.55rem 0.6rem; border-radius: 0.6rem; color: var(--lp-ink); }
+.lp-panel-link:hover { background: #f1f4fc; }
+.lp-panel-link[aria-current] { background: #e3e9f8; }
+.lp-panel-side { display: grid; align-content: start; gap: 1.25rem; }
+.lp-panel-side .lp-panel-link { min-height: 2.75rem; font-size: 0.95rem; font-weight: 700; }
+.lp-panel-tsunagu { display: grid; gap: 0.35rem; padding: 1.25rem; border-radius: 0.8rem; background: #fdf6ee; color: var(--lp-ink); }
+.lp-panel-tsunagu:hover { background: #f8ecdd; }
+.lp-panel-tsunagu span { font: 900 1.6rem/1.2 var(--font-serif-jp), serif; }
+.lp-panel-tsunagu b { font-size: 1.05rem; }
+.lp-panel-tsunagu small { font-size: 0.85rem; line-height: 1.45; }
+.lp-panel-foot { display: none; }
+.lp-panel-ja { flex: none; display: grid; place-items: center; width: 2.9rem; height: 2.9rem; border: 1.5px solid var(--lp-ink); border-radius: 0.5rem; background: #fff; font: 900 1.6rem/1 var(--font-serif-jp), serif; }
+img.lp-panel-ja { border-radius: 50%; border: 0; background: #dfe6ec; }
+.lp-panel-text { min-width: 0; display: grid; gap: 0.1rem; }
+.lp-panel-text b { font-size: 0.95rem; line-height: 1.35; }
+.lp-panel-text small { font-size: 0.82rem; line-height: 1.4; color: var(--lp-body); }
+.lp-new { display: inline-block; margin-left: 0.45rem; padding: 0.05rem 0.45rem; border: 1px solid var(--lp-red); border-radius: 999px; font-size: 0.7rem; font-weight: 700; line-height: 1.4; vertical-align: 0.08em; white-space: nowrap; }
+.lp-searchbox { flex: 1 1 12rem; min-width: 0; }
 .lp-search-field {
-  display: flex; align-items: center; gap: 0.5rem; width: 100%; height: 2.4rem; padding: 0 0.85rem;
-  border: 1px solid var(--lp-line); border-radius: 999px; background: #fff; color: var(--lp-ink); cursor: text;
+  display: flex; align-items: center; gap: 0.6rem; width: 100%; height: 2.9rem; padding: 0 1rem;
+  border: 1.5px solid #b9b0a2; border-radius: 0.6rem; background: #fff; color: var(--lp-ink); cursor: text;
 }
-.lp-search-field:focus-within { border-color: #e7b4a6; box-shadow: 0 0 0 3px #fbe7e1; }
-.lp-search-field svg { flex: none; color: #6b6b6b; }
-.lp-search-field input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font-size: 0.88rem; color: var(--lp-ink); }
+.lp-search-field:focus-within { border-color: #1f2f5c; box-shadow: 0 0 0 3px #e3e9f8; }
+.lp-search-field svg { flex: none; }
+.lp-search-field input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font-size: 0.92rem; color: var(--lp-ink); text-overflow: ellipsis; }
+.lp-search-field input::placeholder { color: #4b5563; opacity: 1; }
 .lp-search-field input::-webkit-search-cancel-button { display: none; }
-.lp-searchbox .lp-search-icon, .lp-search .lp-search-inner { display: none; }
-/* Kolom pencarian menyusut mengikuti ruang tersisa (maks 15rem, min 8rem) supaya header tidak pernah meluber */
-.lp-searchbox { flex: 1 1 15rem; max-width: 15rem; min-width: 7.5rem; }
-.lp-header-actions { flex: 1 1 auto; justify-content: flex-end; min-width: 0; }
-/* Kolom pencarian menjadi ikon bila menu header (termasuk About MANABI, docs/138) tidak menyisakan tempat */
-@media (max-width: 900px), (min-width: 1341px) and (max-width: 1560px) {
-  .lp-search-field { display: none; }
-  .lp-searchbox { flex: none; min-width: 0; }
-  .lp-searchbox .lp-search-icon { display: inline-flex; }
-  .lp-search .lp-search-inner { display: block; }
-}
-.lp-header-actions { display: flex; align-items: center; gap: 0.35rem; margin-left: 0.5rem; }
+.lp-search { right: 0; max-height: min(70vh, 30rem); overflow-y: auto; }
+.lp-dd-menu.lp-search a { display: flex; align-items: baseline; gap: 0.6rem; white-space: normal; }
+.lp-search small { flex: none; font-size: 0.75rem; }
+.lp-search-empty { padding: 0.5rem 0.75rem; font-size: 0.85rem; }
+.lp-header-actions { display: flex; flex: none; align-items: center; gap: 0.6rem; }
 .lp-icon-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.3rem; height: 2.4rem; min-width: 2.4rem; padding: 0 0.4rem; border-radius: 0.6rem; background: none; border: 0; color: var(--lp-ink); font-weight: 700; font-size: 0.9rem; cursor: pointer; }
 .lp-icon-btn:hover { background: #fbefe9; }
 .lp-menu-btn { display: none; width: 2.5rem; height: 2.5rem; align-items: center; justify-content: center; border-radius: 0.75rem; border: 1px solid var(--lp-line); background: #fff; color: var(--lp-ink); }
-.lp-mobile-nav { display: none; }
-@media (max-width: 1340px) {
-  .lp-nav { display: none; }
+/* Baris kedua di ponsel: Jelajahi dan pencarian. Tidak ikut menempel di atas, supaya isi halaman tetap luas. */
+.lp-tools { display: none; }
+@media (max-width: 1400px) { .lp-header-row { gap: 1.1rem; } }
+@media (max-width: 1200px) {
+  .lp-panel-grid { grid-template-columns: 1fr; gap: 1.25rem; }
+  .lp-panel-list.is-features { grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, auto); grid-auto-flow: column; column-gap: 1rem; }
+}
+
+/* Baris kabar (docs/138): di atas header, ikut tergulung, bisa ditutup */
+.lp-promo { background: #e3e9f8; color: var(--lp-ink); }
+.lp-promo-row { position: relative; display: flex; align-items: center; justify-content: center; gap: 0.9rem; min-height: 2.75rem; font-size: 0.92rem; font-weight: 600; line-height: 1.35; }
+.lp-promo-row > i { flex: none; padding: 0.05rem 0.45rem; border: 1.5px solid var(--lp-red); border-radius: 0.25rem; background: #fff; font: 700 0.8rem/1.5 var(--font-serif-jp), serif; }
+.lp-promo a { flex: none; margin-right: 2.5rem; font-weight: 700; text-decoration: underline; text-decoration-color: var(--lp-red); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.lp-promo button { position: absolute; right: calc(var(--mnb-page-gutter) - 0.5rem); display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border: 0; border-radius: 0.5rem; background: none; color: var(--lp-ink); cursor: pointer; }
+.lp-promo button:hover { background: #d5def4; }
+
+/* Tablet dan ponsel: Jelajahi dan pencarian pindah ke baris kedua */
+@media (max-width: 900px) {
+  .lp-header-row > .lp-explore, .lp-header-row > .lp-searchbox { display: none; }
   .lp-header-actions { margin-left: auto; }
-  .lp-menu-btn { display: inline-flex; }
-  .lp-mobile-nav { display: grid; padding: 0.5rem 1rem 1rem; border-top: 1px solid #f0e6d8; background: #fff; }
-  .lp-mobile-nav > a, .lp-mobile-nav summary { padding: 0.8rem 0.5rem; font-weight: 600; color: var(--lp-ink); border-bottom: 1px solid #f5ede2; cursor: pointer; }
-  .lp-mobile-nav details a { display: block; padding: 0.6rem 1.25rem; font-size: 0.92rem; color: var(--lp-ink); }
+  .lp-tools { position: relative; display: flex; gap: 0.5rem; padding-block: 0.6rem 0.75rem; background: #fff; border-bottom: 1px solid #e4ddd3; }
+  .lp-tools .lp-searchbox { position: static; }
+  .lp-tools .lp-search { left: var(--mnb-page-gutter); right: var(--mnb-page-gutter); min-width: 0; }
+  .lp-tools .lp-explore { height: 2.7rem; padding: 0 0.8rem; }
+  .lp-tools .lp-search-field { height: 2.7rem; padding: 0 0.75rem; }
+  .lp-tools .lp-search-field input { font-size: 1rem; } /* 16px: iPhone tidak memperbesar halaman saat mengetik */
 }
 @media (max-width: 640px) {
   .lp-header-row { min-height: 4rem; gap: 0.4rem; }
   /* Lebar logo mengikuti ruang di samping tombol. Tagline dua baris diatur di globals.css. */
   .lp-logo.manabi-logo-sm { --mnb-mark: clamp(1.9rem, calc((100vw - 13.6rem) / 4.24), 2.7rem); }
-  .lp-hide-sm, .lp-lang { display: none; }
+  .lp-hide-sm, .lp-lang, .lp-header-actions .lp-ml { display: none; }
   .lp-header-actions { gap: 0.3rem; }
-  .lp-menu-btn { flex: none; }
+  .lp-menu-btn { flex: none; display: inline-flex; }
+  /* Menu lonceng dan profil selebar layar, menempel di bawah header */
+  .lp-header-actions .lp-dd { position: static; }
+  .lp-header-actions .lp-dd-menu { top: 100%; left: 1rem; right: 1rem; width: auto; min-width: 0; }
+  .lp-panel { max-height: calc(100dvh - 4rem); }
+  .lp-panel-grid { padding-block: 1rem 1.25rem; }
+  .lp-panel-list.is-program, .lp-panel-list.is-features { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-flow: row; }
+  .lp-panel-link { padding-inline: 0; }
+  .lp-panel h2 { margin-left: 0; }
+  .lp-panel-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding-top: 1rem; border-top: 1px solid #e4ddd3; }
+  .lp-panel-foot button { padding: 0.5rem 0.75rem; border: 1px solid #d9d2c7; border-radius: 0.5rem; background: #fff; color: var(--lp-ink); font-size: 0.9rem; }
+  .lp-panel-foot button[aria-pressed="true"] { border-color: #1f2f5c; background: #e3e9f8; font-weight: 700; }
+  .lp-promo-row { justify-content: flex-start; gap: 0.6rem; font-size: 0.82rem; }
+  .lp-promo-row > i { display: none; }
 }
 @media (max-width: 350px) {
   .lp-header-actions { gap: 0.2rem; }
@@ -121,11 +166,11 @@ html[lang="ja"] .lp h1, html[lang="ja"] .lp h2 { word-break: auto-phrase; line-b
 
 /* ---------- Header: My Learning, analitik, keranjang, menu profil (user 2026-12-21) ---------- */
 .lp-ml-btn {
-  position: relative; display: inline-flex; align-items: center; gap: 0.4rem; height: 2.4rem; padding: 0 0.8rem;
-  border-radius: 0.75rem; border: 1px solid #f1c9c4; background: #fdeeea; color: var(--lp-ink); font-weight: 700; font-size: 0.9rem; white-space: nowrap; cursor: pointer;
+  position: relative; display: inline-flex; align-items: center; gap: 0.4rem; height: 2.4rem; padding: 0 0.6rem;
+  border-radius: 0.5rem; border: 0; background: none; color: var(--lp-ink); font-weight: 700; font-size: 0.9rem; white-space: nowrap; cursor: pointer;
 }
 .lp-ml-btn svg { width: 1.1rem; height: 1.1rem; color: var(--lp-red); }
-.lp-ml-btn:hover { background: #fbe2dc; }
+.lp-ml-btn:hover { background: #f8f4ed; }
 .lp-count {
   display: inline-grid; place-items: center; min-width: 1.25rem; height: 1.25rem; padding: 0 0.3rem; border-radius: 999px;
   background: var(--lp-red); color: #fff; font-size: 0.72rem; font-weight: 800; line-height: 1;
@@ -176,15 +221,10 @@ html[lang="ja"] .lp h1, html[lang="ja"] .lp h2 { word-break: auto-phrase; line-b
 .lp-logout { margin-top: 0.3rem; font-weight: 700; }
 .lp-logout > svg { color: var(--lp-red); }
 
-/* Header lebih sempit: label My Learning disembunyikan dulu, lalu ikon analitik */
-@media (max-width: 1499px) { .lp-ml-btn.is-anon .lp-ml-label { display: none; } .lp-ml-btn.is-anon { padding: 0 0.6rem; } }
-@media (max-width: 1420px) { .lp-ml-label { display: none; } .lp-ml-btn { padding: 0 0.6rem; } }
-@media (max-width: 640px) { .lp-header-actions [data-testid="lp-analytics"], .lp-header-actions [data-testid="lp-cart"] { display: none; } }
+@media (max-width: 1100px) { .lp-ml-label { display: none; } }
 .lp-student-id { white-space: nowrap; }
 @media (max-width: 640px) {
-  .lp-header-actions > .lp-dd:first-child { display: none; } /* pencarian: ada di menu tiga garis lewat daftar menu */
   .lp-avatar-btn > svg { display: none; }
-  .lp-ml-btn { height: 2.3rem; padding: 0 0.5rem; }
   .lp-avatar { width: 2.2rem; height: 2.2rem; }
 }
 
@@ -218,3 +258,33 @@ html[lang="ja"] .lp h1, html[lang="ja"] .lp h2 { word-break: auto-phrase; line-b
 .lp-welcome h1 * { font-family: inherit; }
 .lp-welcome-name { overflow-wrap: anywhere; }
 .lp-welcome .lp-hero-sub { line-height: 1.7; font-family: var(--font-jp), sans-serif; word-break: auto-phrase; }
+
+/* Lonceng pemberitahuan (docs/138) */
+.lp-notices { min-width: 19rem; }
+.lp-notices > p { padding: 0.6rem 0.75rem; font-size: 0.9rem; color: var(--lp-ink); }
+.lp-dd-menu .lp-notice { display: grid; gap: 0.1rem; white-space: normal; }
+.lp-notice b { font-size: 0.9rem; }
+.lp-notice small { font-size: 0.8rem; text-decoration: underline; text-underline-offset: 2px; }
+@media (max-width: 640px) {
+  .lp-header-actions .lp-bell { min-width: 2rem; padding: 0; }
+}
+
+/* Tulisan panel atas sedikit lebih kecil di ponsel (user 2026-12-26 14:18 WIB). Ditulis terakhir supaya menang atas ukuran dasar. */
+@media (max-width: 640px) {
+  .lp-promo-row { font-size: 0.77rem; }
+  .lp-explore { gap: 0.4rem; font-size: 0.86rem; }
+  .lp-tools .lp-explore { padding: 0 0.7rem; }
+  .lp-tools .lp-search-field { gap: 0.45rem; padding: 0 0.65rem; }
+  .lp-search-field input::placeholder { font-size: 0.8rem; } /* hanya petunjuknya, huruf yang diketik tetap 16px */
+  .lp-header .lp-btn-sm { min-height: 2.25rem; padding: 0 1rem; font-size: 0.84rem; }
+  .lp-panel h2 { font-size: 1.12rem; }
+  .lp-panel-link { gap: 0.75rem; padding-block: 0.45rem; }
+  .lp-panel-ja { width: 2.55rem; height: 2.55rem; font-size: 1.35rem; }
+  .lp-panel-text b { font-size: 0.87rem; }
+  .lp-panel-text small, .lp-panel-tsunagu small { font-size: 0.76rem; }
+  .lp-panel-tsunagu span { font-size: 1.35rem; }
+  .lp-panel-tsunagu b { font-size: 0.95rem; }
+  .lp-panel-foot button { font-size: 0.82rem; }
+  .lp-dd-menu a, .lp-dd-option, .lp-dd-menu .lp-profile-item, .lp-notice b, .lp-notices > p { font-size: 0.84rem; }
+  .lp-notice small { font-size: 0.76rem; }
+}

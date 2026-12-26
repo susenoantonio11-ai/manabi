@@ -1,4 +1,4 @@
-// Teks Choukai Master Class (docs/116) dalam tiga bahasa. Urutannya sama dengan choukai-master-data.ts.
+// Teks Daily Conversation Class (docs/116) dalam tiga bahasa. Urutannya sama dengan choukai-master-data.ts.
 import type { AuthLocale } from "@/lib/i18n/auth-i18n";
 import type { NumberKind, TalkId } from "./choukai-master-data";
 
@@ -7,7 +7,7 @@ export type Activity = "listen" | "keywords" | "gap" | "decision" | "shadow" | "
 type TalkText = { place: string; ask: string; why: string; lines: string[] };
 
 const id = {
-  title: ["Choukai", "Master Class"],
+  title: ["Daily Conversation", "Class"],
   lead: "Dari kasir minimarket sampai siaran radio. Di sini kamu belajar menangkap maksud orang Jepang saat mereka bicara dengan kecepatan sehari-hari.",
   doorBody: "Semua pelajaran mendengar berlangsung di kelas ini: mendengar dulu, menangkap intinya, menirukan, lalu berlatih.",
   enter: "Masuk Smart Classroom",
@@ -198,7 +198,7 @@ const id = {
 export type ChoukaiMasterText = typeof id;
 
 const en: ChoukaiMasterText = {
-  title: ["Choukai", "Master Class"],
+  title: ["Daily Conversation", "Class"],
   lead: "From a convenience store till to a radio broadcast. Here you learn to catch what Japanese people mean when they speak at everyday speed.",
   doorBody: "Every listening lesson happens in this class: listen first, catch the point, repeat it aloud, then practise.",
   enter: "Enter Smart Classroom",
@@ -378,7 +378,7 @@ const en: ChoukaiMasterText = {
 };
 
 const ja: ChoukaiMasterText = {
-  title: ["Choukai", "Master Class"],
+  title: ["Daily Conversation", "Class"],
   lead: "コンビニのレジからラジオ放送まで。日本人が普段の速さで話すとき、言いたいことを聞き取る力を身につけます。",
   doorBody: "聴解の授業は、すべてこの教室で行います。まず聞き、要点をつかみ、声に出してまねをし、練習します。",
   enter: "Smart Classroomに入る",

@@ -1,4 +1,4 @@
-"""Buku kurikulum (docs/138): paket diperiksa, isi hanya untuk siswa yang masuk atau semua orang sesuai pengaturan, edisi lama bisa dipakai lagi."""
+"""Buku kurikulum (docs/139): paket diperiksa, isi hanya untuk siswa yang masuk atau semua orang sesuai pengaturan, edisi lama bisa dipakai lagi."""
 import io
 import json
 import zipfile

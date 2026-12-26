@@ -1,6 +1,6 @@
 "use client";
 
-/** Latihan kata dari satu bagian buku (docs/138): bergantian mendengar lalu mencocokkan tulisan, dan membaca lalu memilih artinya. */
+/** Latihan kata dari satu bagian buku (docs/139): bergantian mendengar lalu mencocokkan tulisan, dan membaca lalu memilih artinya. */
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { fill } from "@/components/course/jlpt-text";
