@@ -61,6 +61,14 @@ async function guest() {
   await p.goto(`${B}/`); await p.goto(`${PAGE}#hari-12`);
   await p.locator('[data-testid^="cu-locked-"]').waitFor();
   ok((await p.locator(".cu-here").innerText()).startsWith("Hari 12."), "tamu: judul hari 12 tetap terlihat"); await shot("terkunci");
+  for (const y of [0, 60, 150, 300]) {
+    const over = await p.evaluate(async (y) => {
+      scrollTo(0, y); await new Promise((r) => setTimeout(r, 250));
+      const bar = document.querySelector(".cu-bar").getBoundingClientRect(), chat = document.querySelector(".snf")?.getBoundingClientRect();
+      return !!chat && bar.top < chat.bottom - 1 && chat.top < bar.bottom - 1;
+    }, y);
+    ok(!over, `tamu: chat tidak menutupi tombol pindah bagian pada gulir ${y}`);
+  }
   if (BOOK) {
     ok((await t("cu-login").getAttribute("href")) === "/login?next=%2Fabout%2Fkurikulum%23hari-12", "tamu: tombol Masuk kembali ke hari 12");
     const v = (await (await c.request.get(`${B}/api/v1/site/curriculum`)).json()).version;

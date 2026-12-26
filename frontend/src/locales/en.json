@@ -5895,5 +5895,14 @@
     "jftEmpty": "There are no JFT vocabulary questions in Learning Materials yet. In the meantime, study JFT vocabulary in its class.",
     "emptyLevel": "There are no {level} materials with vocabulary questions in Learning Materials yet. Choose another level or use the reading quiz.",
     "openJft": "Open the JFT Vocabulary class"
+  },
+  "pageBack": {
+    "home": "Home",
+    "sources": "Sources & Licences",
+    "report": "Report card",
+    "certificate": "Certificate",
+    "card": "Card",
+    "question": "Question",
+    "material": "Material"
   }
 }

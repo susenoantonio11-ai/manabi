@@ -82,7 +82,7 @@ ok((await s.locator("[data-testid=class-tool-chat]").isVisible()) && (await s.lo
 ok((await s.locator("[data-testid^=explainer-mode-]").count()) === 0 && !/Mode penjelasan/.test(await s.locator("[data-testid=explainer-player]").innerText()), "mode penjelasan tidak tampil di halaman siswa");
 const live = await (await s.request.get(`${B}/api/v1/study/explainers?key=grammar:${g.id}`)).json();
 ok(live[0].mode === lastMode, `siswa mendapat naskah yang terakhir disetujui (${lastMode})`);
-ok((await s.locator("[data-testid=virtual-teacher]").count()) === 0 && (await s.locator("[data-testid=explainer-sensei]").count()) === 0, "papan bersuara tanpa foto Sensei (docs/140)");
+ok((await s.locator("[data-testid=virtual-teacher]").count()) === 0 && (await s.locator("[data-testid=explainer-sensei]").count()) === 0, "papan bersuara tanpa foto Sensei (docs/141)");
 ok((await s.locator("[data-testid=explainer-track]").getAttribute("data-at")) === "0.000", "garis play mulai dari awal");
 for (const l of ["id", "en", "ja"]) {
   await s.click(`[data-testid=explainer-lang-${l}]`);

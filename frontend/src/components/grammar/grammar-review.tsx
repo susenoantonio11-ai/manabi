@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { AlertTriangle, ArrowLeft, CheckCheck, Loader2, Pencil, X } from "lucide-react";
+import { AlertTriangle, CheckCheck, Loader2, Pencil, X } from "lucide-react";
 import { z } from "zod";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -161,13 +161,6 @@ export function GrammarImportReview() {
       <PageHeader
         title={tx("gi.review_import_grammar")}
         description={job ? job.document_filename : tx("gi.memuat")}
-        actions={
-          <Button asChild variant="outline" size="sm">
-            <Link href="/grammar/import">
-              <ArrowLeft /> {tx("gi.riwayat_import")}
-            </Link>
-          </Button>
-        }
       />
       {error && <p className="text-destructive mb-3 text-sm">{error}</p>}
       {job && (

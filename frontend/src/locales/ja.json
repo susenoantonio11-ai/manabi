@@ -5895,5 +5895,14 @@
     "jftEmpty": "JFTの語彙問題はまだ学習教材にありません。JFT語彙のクラスで学習できます。",
     "emptyLevel": "{level}の語彙問題を含む学習教材はまだありません。別のレベルを選ぶか、読み方クイズをお使いください。",
     "openJft": "JFT語彙クラスを開く"
+  },
+  "pageBack": {
+    "home": "ホーム",
+    "sources": "出典とライセンス",
+    "report": "成績表",
+    "certificate": "修了証書",
+    "card": "カード",
+    "question": "問題",
+    "material": "教材"
   }
 }

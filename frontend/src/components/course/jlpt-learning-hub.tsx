@@ -9,7 +9,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ChevronRight } from "lucide-react";
-import { ClassBackButton } from "@/components/class/class-shell";
+import { ClassBackButton } from "@/components/layout/page-back";
 import { api } from "@/lib/api";
 import { COURSE_LABEL_JLPT, PROGRAMS_HREF, PROGRAM_CRUMB } from "@/lib/course-labels";
 import { examSetupHref, prepHref, sessionScore } from "@/lib/exam-room";

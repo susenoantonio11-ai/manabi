@@ -1,6 +1,7 @@
 "use client";
 
 /** Sesi latihan, ujian kelas, kuis, dan simulasi JFT: data dan waktunya di sini, tampilannya di components/exam (docs/125). */
+import { BackIfMissing } from "@/components/layout/page-back";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -161,10 +162,13 @@ export function SessionPlayer() {
 
   if (error)
     return (
-      <Alert variant="destructive">
-        <AlertTitle>{tx("ses.sesi_tidak_bisa_dibuka")}</AlertTitle>
-        <AlertDescription>{error}</AlertDescription>
-      </Alert>
+      <div className="grid gap-4">
+        <BackIfMissing fallback="/exam" />
+        <Alert variant="destructive">
+          <AlertTitle>{tx("ses.sesi_tidak_bisa_dibuka")}</AlertTitle>
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      </div>
     );
   if (!s || !item) return <Skeleton className="h-96 w-full" />;
 

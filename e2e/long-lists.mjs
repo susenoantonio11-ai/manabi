@@ -1,4 +1,4 @@
-// E2E docs/140: daftar yang terus bertambah tetap setinggi beberapa baris dan digulir naik turun di dalamnya, di komputer dan ponsel.
+// E2E docs/141: daftar yang terus bertambah tetap setinggi beberapa baris dan digulir naik turun di dalamnya, di komputer dan ponsel.
 // Data panjang ditiru di browser, jadi database tidak berubah. Akun demo harus admin. SHOTS=<folder> menyimpan tangkapan layar.
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);

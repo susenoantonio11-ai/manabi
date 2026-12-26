@@ -11,7 +11,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowRight, Check, Plus } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
-import { ClassBackButton } from "@/components/class/class-shell";
+import { ClassBackButton } from "@/components/layout/page-back";
 import { fill } from "@/components/course/jlpt-text";
 import { meaningOf } from "@/components/vocab/vocab-class-data";
 import { PROGRAMS_HREF, PROGRAM_CRUMB } from "@/lib/course-labels";

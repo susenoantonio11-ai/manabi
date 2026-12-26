@@ -10,7 +10,7 @@ import Link from "next/link";
 import { useState, type CSSProperties } from "react";
 import { ArrowRight } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
-import { ClassBackButton } from "@/components/class/class-shell";
+import { ClassBackButton } from "@/components/layout/page-back";
 import { fill } from "@/components/course/jlpt-text";
 import { SourceLink } from "@/components/sources/source-link";
 import { VoiceSources } from "@/components/sources/voice-sources";

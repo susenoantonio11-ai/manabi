@@ -3062,7 +3062,7 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgb(230 0 18
 .mcl-empty { display: grid; justify-items: center; gap: 0.5rem; padding: 1.5rem 1rem; text-align: center; }
 .mcl-empty svg { color: var(--mcl-red); }
 .mcl-empty p { margin: 0; font-size: 0.8rem; color: var(--mcl-muted); }
-/* Daftar yang terus bertambah (docs/140): setinggi beberapa baris, sisanya digulir naik turun di dalamnya. Batang gulirnya
+/* Daftar yang terus bertambah (docs/141): setinggi beberapa baris, sisanya digulir naik turun di dalamnya. Batang gulirnya
    selalu terlihat, juga di Mac yang biasanya menyembunyikannya. Tinggi lain lewat --scroll-h. */
 .mnb-scroll, .mcl-materials, .mam-dest-list { max-height: var(--scroll-h, min(26rem, 62dvh)); overflow: auto; }
 .mnb-scroll :focus-visible, .mcl-materials :focus-visible, .mam-dest-list :focus-visible { outline-offset: -3px; }
@@ -3285,6 +3285,9 @@ html [data-rich-colors="true"][data-sonner-toast][data-type="error"] [data-close
    lengket di atas. Banner berada di bawah header, selebar baris konten (90rem) supaya rata dengan header dan isi.
    Gambar sekolah HANYA di hub dua jalur (Kanji, Grammar, Choukai, Reading) dan diperkecil: tinggi pas gambar (tidak
    dipotong atas-bawah), yang terlihat bagian kanan = gedung sekolah + batu 学び日本語学校. Halaman lain .is-plain. */
+/* Tombol Kembali di atas judul, sejajar dengan isi halaman (docs/140) */
+.mnb-page-back { width: 100%; max-width: var(--mnb-page-max); margin-inline: auto; padding: 1.5rem var(--mnb-page-gutter) 0; color: var(--manabi-ink); }
+@media print { .mnb-page-back { display: none; } }
 .mnb-scene { --scene-h: 12rem; position: relative; display: flex; align-items: center; flex-shrink: 0; width: 100%; max-width: var(--mnb-page-max); height: var(--scene-h);
   margin-inline: auto; padding-inline: var(--mnb-page-gutter); overflow: hidden; }
 .mnb-scene__art { position: absolute; top: 0; right: var(--mnb-page-gutter); bottom: 0; width: calc(var(--scene-h) * 1.62); border-radius: 0 0 1rem 1rem;
@@ -4051,7 +4054,7 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .exp-sensei i { position: absolute; background-repeat: no-repeat; opacity: clamp(0, var(--mouth, 0) * var(--steps) - var(--from), 1); }
 .exp-start { position: absolute; right: 30cqw; bottom: calc(var(--fb) + 2.75rem); left: 0; margin: 0 auto; display: grid; place-items: center; width: 4rem; height: 4rem; border: 0; border-radius: 999px; background: var(--mcl-red); color: #fff; box-shadow: 0 8px 24px rgb(0 0 0 / 0.35); }
 @container (max-width: 56rem) { .exp-screen > * { --stage: 30cqw; --edge: calc(var(--ft) + 1.5cqw); } .exp-screen .exb { height: clamp(25rem, 33.4cqw + 38px, 27rem); padding-right: calc(32cqw + 0.5rem); } .exp-start { right: 32cqw; } }
-/* Papan bersuara tanpa foto Sensei (docs/140): tulisannya memakai seluruh lebar papan */
+/* Papan bersuara tanpa foto Sensei (docs/141): tulisannya memakai seluruh lebar papan */
 .exp-screen.is-plain .exb { padding-right: 2.75rem; }
 .exp-screen.is-plain .exp-start { right: 0; left: 0; }
 .exp-start svg { margin-left: 0.2rem; }

@@ -11,7 +11,7 @@ import { useRouter } from "next/navigation";
 import { type CSSProperties, useEffect, useMemo, useState } from "react";
 import { ArrowRight, Play, Square } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
-import { ClassBackButton } from "@/components/class/class-shell";
+import { ClassBackButton } from "@/components/layout/page-back";
 import { fill } from "@/components/course/jlpt-text";
 import { PROGRAMS_HREF, PROGRAM_CRUMB } from "@/lib/course-labels";
 import { DAILY_CONVERSATION_CLASS, SMART_CLASSROOM } from "@/lib/brand-assets";

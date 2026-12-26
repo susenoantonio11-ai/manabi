@@ -5,7 +5,6 @@ import { useParams, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
-  ArrowLeft,
   ArrowRight,
   CheckCircle2,
   ChevronLeft,
@@ -26,7 +25,6 @@ import { FuriganaText, tokenArrayFrom } from "@/components/questions/japanese-te
 import { SceneBackdrop } from "@/components/theme/scene-backdrop";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { PROGRAMS_HREF } from "@/lib/course-labels";
 import { api } from "@/lib/api";
 import { I18nProvider, useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import {
@@ -139,7 +137,6 @@ function NotReady({ title, reason, source }: { title: string; reason: string | n
       </p>
       {reason && <p className="mt-1 text-sm text-[var(--pc-text)]">{reason}</p>}
       <div className="mt-4 flex flex-wrap gap-3 text-sm">
-        <BackLink />
         {source && (
           <Link href={source === "document" ? "/import" : "/resources/content-studio/files"} className="font-semibold text-[var(--pc-accent)] underline-offset-2 hover:underline">
             {t("lw.manage", { source: t(k(`lm.source_${source}`)) })}
@@ -147,15 +144,6 @@ function NotReady({ title, reason, source }: { title: string; reason: string | n
         )}
       </div>
     </div>
-  );
-}
-
-function BackLink() {
-  const { t } = useI18n();
-  return (
-    <Link href={PROGRAMS_HREF} className="inline-flex items-center gap-1.5 font-semibold text-[var(--pc-accent)]" data-testid="lw-back">
-      <ArrowLeft className="size-4" aria-hidden /> {t("lw.back")}
-    </Link>
   );
 }
 
@@ -212,7 +200,6 @@ function Shell({
   return (
     <>
       <div className="pc-card mb-4 flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-        <BackLink />
         <div className="flex min-w-40 flex-1 items-center gap-3 sm:max-w-sm" data-testid="lw-progress">
           <span className="text-sm font-bold whitespace-nowrap text-[var(--pc-title)]">
             {t("lw.progress")} {String(Math.min(pos + 1, total)).padStart(2, "0")} / {String(total).padStart(2, "0")}
@@ -428,9 +415,6 @@ function QuizView({ m, aiKeys }: { m: MaterialDetail; aiKeys: boolean }) {
     return (
       <div className="pc-card p-5" role="alert">
         <p className="font-semibold text-[var(--pc-accent)]">{err}</p>
-        <div className="mt-3">
-          <BackLink />
-        </div>
       </div>
     );
   if (!s) return <Skeleton className="h-96 w-full rounded-2xl" />;

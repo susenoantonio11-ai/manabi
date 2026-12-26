@@ -6,7 +6,7 @@
  */
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ClassBackButton } from "@/components/class/class-shell";
+import { ClassBackButton } from "@/components/layout/page-back";
 import { SourceLink } from "@/components/sources/source-link";
 import { Spinner } from "@/components/ui/spinner";
 import { api } from "@/lib/api";

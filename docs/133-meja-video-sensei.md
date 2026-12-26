@@ -4,7 +4,7 @@ Diminta user 2026-12-26 07:23 WIB ("design untuk video senseinya juga harus di u
 Semua fitur video lama tetap ada, dan API serta datanya tidak berubah.
 
 ## Meja (`?section=explainer`)
-1. **Perlu kamu lanjutkan**: naskah dan video yang belum tayang, daftar pendek yang digulung naik turun (docs/140).
+1. **Perlu kamu lanjutkan**: naskah dan video yang belum tayang, daftar pendek yang digulung naik turun (docs/141).
 2. **Buat pembahasan baru**: satu pemilih materi untuk tiga cara, kartu 動画票, dan satu tombol merah (di ponsel di bilah bawah).
 
 | Cara | Isi |
