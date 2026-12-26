@@ -1,5 +1,5 @@
-"""Buku kurikulum bersuara (docs/139). Akun official mengunggah satu paket ZIP `manabi-book/1`, isinya dipecah per bagian di
-object storage, lalu dibuka siswa satu bagian demi satu bagian. Paket baru langsung tayang, edisi lama disimpan."""
+"""Buku kurikulum bersuara (docs/139, docs/143). Akun official mengunggah satu paket ZIP `manabi-book/1` untuk setiap buku, isinya
+dipecah per bagian di object storage, lalu dibuka siswa satu bagian demi satu bagian. Paket baru langsung tayang, edisi lama disimpan."""
 import json
 import re
 import tempfile
@@ -16,10 +16,11 @@ from sqlalchemy.orm import Session
 from app.models import CurriculumBook, CurriculumFile, SiteSetting, StudentAccount, User
 from app.models.enums import UserRole
 from app.schemas.curriculum import CurriculumBookOut, CurriculumFileOut
-from app.services import audit
+from app.services import audit, grammar_book
 from app.services.storage import StorageError, get_storage, new_key
 
-SLUG = "introduce-to-japanese"  # satu-satunya buku sekarang
+SLUG = "introduce-to-japanese"
+BOOKS = (SLUG, grammar_book.SLUG)
 ACCESS_KEY = "curriculum_access"
 DOWNLOAD_KEY = "curriculum_download"
 # Nama berkas yang diterima pengunduh, jenisnya, dan tanda pengenal di awal isinya
@@ -27,6 +28,9 @@ DOWNLOADS = {
     "pdf": ("Introduce to Japanese - MANABI.pdf", "application/pdf", b"%pdf-", "Berkas ini bukan PDF"),
     "voiced": ("Introduce to Japanese - MANABI (bersuara).html", "text/html", b"<!doctype html", "Berkas ini bukan versi bersuara (.html)"),
 }
+for _n in range(1, 5):  # buku tata bahasa N4 terdiri dari empat jilid
+    DOWNLOADS[f"n4-pdf-{_n}"] = (f"Bunpou N4 jilid {_n} - MANABI.pdf", *DOWNLOADS["pdf"][1:])
+    DOWNLOADS[f"n4-voiced-{_n}"] = (f"Bunpou N4 jilid {_n} - MANABI (bersuara).html", *DOWNLOADS["voiced"][1:])
 FORMAT = "manabi-book/1"
 LESSONS = "kelas.json"  # isi untuk Smart Classroom (docs/142), boleh tidak ada di paket lama
 LESSONS_FORMAT = "manabi-class/1"
@@ -77,8 +81,8 @@ def set_access(db: Session, user: User, value: str, key: str = ACCESS_KEY) -> No
 
 
 # ---------- membaca ----------
-def live(db: Session) -> CurriculumBook | None:
-    return db.scalar(select(CurriculumBook).where(CurriculumBook.slug == SLUG, CurriculumBook.active))
+def live(db: Session, slug: str = SLUG) -> CurriculumBook | None:
+    return db.scalar(select(CurriculumBook).where(CurriculumBook.slug == slug, CurriculumBook.active))
 
 
 def read(book: CurriculumBook, name: str) -> bytes:
@@ -98,6 +102,10 @@ def has_audio(book: CurriculumBook, name: str) -> bool:
 
 def has_lessons(book: CurriculumBook) -> bool:
     return bool(book.manifest.get("lessons"))
+
+
+def patterns(book: CurriculumBook | None) -> list[dict]:
+    return (book.manifest.get("patterns") or []) if book else []
 
 
 # ---------- mengunggah ----------
@@ -125,7 +133,7 @@ def _check(z: zipfile.ZipFile) -> dict:
         head = {"slug": m["slug"], "title": str(m["title"])[:255], "edition": str(m["edition"])[:32]}
     except (KeyError, TypeError, ValueError) as e:
         raise _bad("Ini bukan paket buku MANABI (manabi-book.json tidak ada atau tidak lengkap)") from e
-    if m.get("format") != FORMAT or head["slug"] != SLUG:
+    if m.get("format") != FORMAT or head["slug"] not in BOOKS:
         raise _bad("Paket ini untuk buku atau format lain")
     ids = [s["id"] for s in sections]
     if not ids or not all(isinstance(x, str) and _NAME.fullmatch(x) for x in [*ids, *audio, *anchors]) or not set(anchors.values()) <= set(ids):
@@ -143,9 +151,18 @@ def _check(z: zipfile.ZipFile) -> dict:
             raise _bad(f"Bagian {i} memuat kode yang tidak diizinkan")
     if "<" in z.read("buku.css").decode("utf-8", "replace"):
         raise _bad("Gaya buku tidak bisa dibaca")
-    if lessons := LESSONS in names:
+    if lessons := head["slug"] == SLUG and LESSONS in names:
         _check_lessons(z.read(LESSONS), audio)
-    return head | {"manifest": {"sections": sections, "audio": audio, "anchors": anchors, "lessons": lessons}}
+    manifest = {"sections": sections, "audio": audio, "anchors": anchors, "lessons": lessons}
+    if head["slug"] == grammar_book.SLUG:
+        if grammar_book.FILE not in names:
+            raise _bad(f"Paket tidak lengkap, {grammar_book.FILE} tidak ada")
+        manifest["teacher"] = True
+        try:
+            grammar_book.parse(z.read(grammar_book.FILE))
+        except ValueError as e:
+            raise _bad(f"Isi untuk kelas dan guru di paket ini ({grammar_book.FILE}) tidak bisa dibaca") from e
+    return head | {"manifest": manifest}
 
 
 def _publish(db: Session, user: User, path: Path, filename: str, backend: str) -> CurriculumBook:
@@ -158,15 +175,18 @@ def _publish(db: Session, user: User, path: Path, filename: str, backend: str) -
             facts = _check(z)
             book = CurriculumBook(id=uuid.uuid4(), filename=filename, size_bytes=path.stat().st_size, storage_backend=backend, created_by=user.id, **facts)
             storage, m = get_storage(backend), facts["manifest"]
-            files = [("buku.css", "text/css"), *((f"bagian/{s['id']}.json", "application/json") for s in m["sections"]), *((f"suara/{a}.mp3", "audio/mpeg") for a in m["audio"]), *([(LESSONS, "application/json")] if m["lessons"] else [])]
+            files = [("buku.css", "text/css"), *((f"bagian/{s['id']}.json", "application/json") for s in m["sections"]), *((f"suara/{a}.mp3", "audio/mpeg") for a in m["audio"]), *([(LESSONS, "application/json")] if m["lessons"] else []), *([(grammar_book.FILE, "application/json")] if m.get("teacher") else [])]
             with ThreadPoolExecutor(4) as pool:  # membaca ZIP bergantian (dijaga zipfile), menyimpannya bersamaan
                 list(pool.map(lambda f: storage.put_at(_base(book.id) + f[0], z.read(f[0]), f[1]), files))
+            teacher = grammar_book.parse(z.read(grammar_book.FILE)) if m.get("teacher") else None
         except (zipfile.BadZipFile, RuntimeError, NotImplementedError) as e:
             if isinstance(e, StorageError):
                 raise _err(503, "storage_unavailable", "Penyimpanan file tidak tersedia. Coba lagi.") from e
             raise _bad("Sebagian isi ZIP rusak. Unduh ulang paketnya, lalu coba lagi.") from e
     db.execute(update(CurriculumBook).where(CurriculumBook.slug == book.slug, CurriculumBook.active).values(active=False))
     db.add(book)
+    if teacher:
+        book.manifest = {**book.manifest, "patterns": grammar_book.sync(db, user, teacher)}
     audit.record(db, "curriculum.upload", user.id, "curriculum_book", str(book.id), meta={"edition": book.edition})
     db.flush()
     return book
@@ -199,7 +219,7 @@ def register_local(db: Session, user: User, path: Path, filename: str) -> Curric
 
 
 def out(b: CurriculumBook) -> CurriculumBookOut:
-    return CurriculumBookOut(id=b.id, title=b.title, edition=b.edition, filename=b.filename, size_bytes=b.size_bytes, active=b.active, created_at=b.created_at,
+    return CurriculumBookOut(id=b.id, slug=b.slug, title=b.title, edition=b.edition, filename=b.filename, size_bytes=b.size_bytes, active=b.active, created_at=b.created_at,
                              sections=len(b.manifest["sections"]), audio=len(b.manifest["audio"]))
 
 
@@ -219,7 +239,7 @@ def use(db: Session, user: User, book_id: uuid.UUID) -> CurriculumBook:
 
 
 # ---------- berkas utuh untuk diunduh ----------
-STUDENT_KINDS = ("pdf",)  # versi bersuara tidak bisa ditandai per siswa, jadi hanya untuk akun official
+STUDENT_KINDS = ("pdf", *(f"n4-pdf-{n}" for n in range(1, 5)))  # versi bersuara tidak bisa ditandai per siswa, jadi hanya untuk akun official
 _stamping = threading.Lock()  # PyMuPDF tidak aman dipakai beberapa thread sekaligus, dan satu buku memakai sekitar 300 MB memori
 
 
@@ -227,9 +247,14 @@ def can_download(user: User, kind: str) -> bool:
     return user.role == UserRole.ADMIN or kind in STUDENT_KINDS
 
 
-def downloads(db: Session, user: User) -> list[CurriculumFileOut]:
+def downloads(db: Session, user: User, slug: str = SLUG) -> list[CurriculumFileOut]:
     found = {f.kind: f for f in db.scalars(select(CurriculumFile))}
-    return [CurriculumFileOut(kind=k, filename=f.filename, size_bytes=f.size_bytes, updated_at=f.updated_at) for k in DOWNLOADS if (f := found.get(k)) and can_download(user, k)]
+    mine = [k for k in DOWNLOADS if book_of(k) == slug]
+    return [CurriculumFileOut(kind=k, filename=f.filename, size_bytes=f.size_bytes, updated_at=f.updated_at) for k in mine if (f := found.get(k)) and can_download(user, k)]
+
+
+def book_of(kind: str) -> str:
+    return grammar_book.SLUG if kind.startswith("n4-") else SLUG
 
 
 def download(db: Session, kind: str) -> CurriculumFile:
@@ -258,7 +283,7 @@ def _own_copy(db: Session, f: CurriculumFile, user: User) -> str:
     """PDF milik satu siswa, dibuat sekali untuk setiap berkas dan disimpan sampai bukunya diganti."""
     student = db.scalar(select(StudentAccount).where(StudentAccount.user_id == user.id))
     who = f"{student.full_name}, {student.student_id}" if student else user.display_name
-    folder = f"curriculum-copy/{user.id}/"
+    folder = f"curriculum-copy/{user.id}/{'' if f.kind == 'pdf' else f.kind + '/'}"
     key = f"{folder}{uuid.uuid5(uuid.NAMESPACE_URL, f'{f.key} {who}')}.pdf"
     storage = get_storage(f.storage_backend)
     try:
@@ -269,7 +294,8 @@ def _own_copy(db: Session, f: CurriculumFile, user: User) -> str:
     try:
         data = stamp(storage.get(f.key), f"{who}. Salinan pribadi, dilarang disebarkan. © MANABI")
         for old in storage.keys(folder) if f.storage_backend == "s3" else ():
-            storage.delete(old)
+            if "/" not in old.removeprefix(folder):  # salinan jilid lain ada di folder di bawahnya
+                storage.delete(old)
         storage.put_at(key, data, "application/pdf")
     except StorageError as e:
         raise _err(503, "storage_unavailable", "Penyimpanan file tidak tersedia. Coba lagi.") from e

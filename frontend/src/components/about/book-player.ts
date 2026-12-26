@@ -28,7 +28,7 @@ const all = <T extends Element>(root: ParentNode, q: string) => [...root.querySe
 export function mainAction(part: BookPart): MainAction {
   if (!part.day) return null;
   if (part.strokes) return part.strokes.split(":").length === 3 ? "strokes" : "letters";
-  return Object.keys(part.sound[part.day]?.j ?? {}).some((k) => k[0] === "d") ? "talk" : null;
+  return Object.keys(part.sound[part.day]?.j ?? {}).some((k) => k[0] === "d") || (part.sound[part.day] && /data-seq="[^"]*,/.test(part.html)) ? "talk" : null;
 }
 
 export class BookPlayer {
@@ -157,6 +157,7 @@ export class BookPlayer {
   async sequence(seq: string, withFilm = false, button?: Element) {
     this.stop();
     const run = this.run;
+    if (seq.includes(",") || !/^\d+:[a-z](:|$)/.test(seq)) return this.list(seq.split(","), run, button);
     const [day, kind, range] = seq.split(":");
     const [from, to] = range ? range.split("-").map(Number) : [0, Infinity];
     const nth = (k: string) => Number(k.slice(1));
@@ -182,7 +183,26 @@ export class BookPlayer {
     if (run === this.run) this.stop();
   }
 
+  /** Daftar ucapan yang tertulis di tombolnya, dipakai buku tata bahasa (docs/143): "1:ja1,1:jb2". */
+  private async list(refs: string[], run: number, button?: Element) {
+    this.on.playing(true);
+    button?.classList.add("on");
+    for (const ref of refs) {
+      const el = this.root.querySelector(`.dlg .t[data-a="${ref}"], .pb .t[data-a="${ref}"]`);
+      if (!(await this.clip(ref, el ?? button ?? null, run))) break;
+      await wait(320);
+      if (run !== this.run) return;
+    }
+    if (run === this.run) this.stop();
+  }
+
   main() {
+    const lists = all<HTMLElement>(this.root, "[data-seq]").filter((b) => b.dataset.seq!.includes(","));
+    const talk = lists.find((b) => b.closest(".blk")?.querySelector(".dlg")) ?? lists[0];
+    if (talk) {
+      talk.scrollIntoView({ block: "center" });
+      return this.sequence(talk.dataset.seq!, false, talk);
+    }
     const kind = mainAction(this.part);
     if (kind === "talk") return this.sequence(`${this.part.day}:d`);
     if (kind) return this.sequence(this.part.strokes!, true);
@@ -325,7 +345,31 @@ export class BookPlayer {
       }
       return void this.say(say.dataset.a!, say);
     }
-    this.answer(on);
+    if (!this.choice(on)) this.answer(on);
+  }
+
+  /** Soal pilihan di buku tata bahasa. Skornya dari jawaban pertama, pembahasannya terbuka setelah benar. */
+  private first = new Map<string, boolean>();
+  private choice(on: (q: string) => HTMLElement | null): boolean {
+    const b = on(".pil button");
+    if (!b) return false;
+    const box = b.closest<HTMLElement>(".pil")!;
+    const right = b.dataset.n === box.dataset.kunci;
+    all(box, "button").forEach((x) => x.classList.remove("salah"));
+    b.classList.add(right ? "benar" : "salah");
+    const id = box.dataset.soal;
+    if (id === undefined) return true;
+    if (!this.first.has(id)) this.first.set(id, right);
+    const why = box.parentElement!.querySelector<HTMLElement>(".jw");
+    if (right && why) {
+      why.hidden = false;
+      const said = why.querySelector("strong");
+      if (said) said.textContent = "Benar.";
+    }
+    const done = [...this.first.values()];
+    const score = this.root.querySelector<HTMLElement>(".skor[data-t]");
+    if (score) score.textContent = `Benar ${done.filter(Boolean).length} dari ${done.length === Number(score.dataset.t) ? done.length : `${done.length} yang dijawab`}`;
+    return true;
   }
 
   private answer(on: (q: string) => HTMLElement | null) {

@@ -51,6 +51,7 @@ import { speakJa } from "@/lib/speech";
 import {
   emitGrammarChanged,
   FURIGANA_KEY,
+  groupByBook,
   groupByCategory,
   isUnderstood,
   readGrammarLevel,
@@ -61,6 +62,9 @@ import {
 } from "./grammar-eco-data";
 import { grammarMaterial, GrammarPractice } from "./grammar-practice";
 import { GrammarPatternCenter } from "./grammar-pattern-center";
+import { BookLesson } from "@/components/about/book-lesson";
+import { useCurriculumInfo } from "@/components/about/curriculum-api";
+import { BUNPOU, CURRICULUM_PATH, N4_LESSONS } from "@/components/about/curriculum-data";
 
 const k = (key: string) => key as I18nKey;
 const LEVELS = [5, 4, 3, 2, 1] as const;
@@ -110,9 +114,13 @@ export function GrammarLearnClass() {
   }, [linkedLevel, linkedFailed, setParam]);
 
   // Selama level tautan belum diketahui, daftar belum dimuat supaya pola lain tidak ikut tercatat dipelajari.
-  const points = useGrammarPoints(lookup ? null : `level=${level}`);
-  const items = useMemo(() => points?.items ?? [], [points]);
-  const groups = useMemo(() => groupByCategory(items), [items]);
+  // Level 4 mengikuti susunan buku 文法 N4 bila bukunya sudah diunggah (docs/143). Sebagian polanya tercatat di level lain.
+  const { info: book } = useCurriculumInfo(BUNPOU.slug, level === 4);
+  const plan = useMemo(() => (level === 4 && book?.patterns.length ? new Map(book.patterns.map((p) => [p.grammar_id, p])) : null), [level, book]);
+  const waiting = level === 4 && book === undefined;
+  const points = useGrammarPoints(lookup || waiting ? null : plan ? "" : `level=${level}`);
+  const items = useMemo(() => (points?.items ?? []).filter((g) => g.jlpt_level === level || plan?.has(g.id)), [points, level, plan]);
+  const groups = useMemo(() => (plan ? groupByBook(items, plan) : groupByCategory(items)), [items, plan]);
   const ordered = useMemo(() => groups.flatMap((g) => g.items), [groups]);
   const current: GrammarItem | null =
     ordered.find((g) => g.id === pointId) ?? ordered.find((g) => !isUnderstood(g)) ?? ordered[0] ?? null;
@@ -120,6 +128,8 @@ export function GrammarLearnClass() {
   const group = groups.find((g) => g.items.some((x) => x.id === current?.id)) ?? null;
   const { detail, patch } = useGrammarDetail(current?.id ?? null);
   const d = detail?.data ?? null;
+
+  const inBook = current ? plan?.get(current.id) : undefined;
 
   const [expanded, setExpanded] = useState<Record<number, boolean>>({});
   const [showTr, setShowTr] = useState(true);
@@ -295,6 +305,17 @@ export function GrammarLearnClass() {
                   </button>
                 );
               })}
+            {open &&
+              "week" in g &&
+              N4_LESSONS.filter((l) => l.w === g.week && l.k !== "p").map((l) => (
+                <Link key={l.n} href={`${CURRICULUM_PATH}#n4-${l.n}`} className="mcl-lesson-row" data-testid="grammar-book-extra">
+                  <BookOpenText className="size-4" aria-hidden />
+                  <span>
+                    <b>{l.p}</b>
+                    <small>{l.t}</small>
+                  </span>
+                </Link>
+              ))}
           </div>
         );
       })}
@@ -609,6 +630,7 @@ export function GrammarLearnClass() {
 
   const materialsList = (
     <div className="mcl-drawer-stack" data-testid="grammar-materials">
+      {inBook && book?.version && !book.blocked && <BookLesson version={book.version} id={`n4-${inBook.n}`} label={`${BUNPOU.name}, ${current!.pattern}`} />}
       <b>{t(k("grammarEco.materialsTitle"))}</b>
       {!points ? (
         <div className="dk-skeleton h-16" />

@@ -34,6 +34,7 @@ class QuizDraft(TimestampMixin, Base):
     items: Mapped[list] = mapped_column(JSONB, nullable=False, default=list, server_default="[]")
     model: Mapped[str | None] = mapped_column(sa.String(64))
     record_id: Mapped[uuid.UUID | None] = mapped_column(sa.ForeignKey("question_bank_records.id", ondelete="SET NULL"))
+    book_key: Mapped[str | None] = mapped_column(sa.String(40), unique=True, comment="Soal dari buku kurikulum, misalnya bunpou-n4:3 (docs/143). Tidak dipakai di simulasi")
     published_at: Mapped[sa.DateTime | None] = mapped_column(sa.DateTime(timezone=True))
 
     __table_args__ = (

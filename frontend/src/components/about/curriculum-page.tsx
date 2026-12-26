@@ -16,8 +16,9 @@ import { SourceLink } from "@/components/sources/source-link";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { useCurriculumInfo, type CurriculumInfo } from "./curriculum-api";
 import { CurriculumBook } from "./curriculum-book";
-import { CURRICULUM_PATH, DAYS, FACTS, LETTERS, sectionOf, STAGES, WEEKS, type Section, type StageId, type Week } from "./curriculum-data";
+import { bookOfHash, BOOKS, CURRICULUM_PATH, DAYS, FACTS, INTRO, LETTERS, sectionOf, STAGES, WEEKS, type Book, type Section, type StageId, type Week } from "./curriculum-data";
 import { CurriculumDownload } from "./curriculum-download";
+import { CurriculumN4 } from "./curriculum-n4";
 import { CurriculumOfficial } from "./curriculum-official";
 import { CURRICULUM_TEXT, type CurriculumText } from "./curriculum-text";
 import "@/components/course/course-hub.css";
@@ -37,42 +38,58 @@ function onHash(changed: () => void) {
 }
 const useHash = () => useSyncExternalStore(onHash, () => (window.location.pathname === CURRICULUM_PATH ? window.location.hash : ""), () => "");
 
-const LAST = "manabi.curriculum.last";
 const noStore = () => () => undefined;
-const readLast = () => {
-  try {
-    return localStorage.getItem(LAST) ?? "";
-  } catch {
-    return "";
-  }
-};
-export const sectionLabel = (s: Section, T: CurriculumText) => (s.kind === "day" ? `${fill(T.day, { n: s.n })}. ${s.title}` : s.kind === "letters" ? `${s.id.startsWith("h") ? "Hiragana" : "Katakana"} ${s.n}. ${s.title}` : s.title);
+/** Bagian terakhir yang dibaca di perangkat ini. */
+export function useLastRead(book: Book) {
+  const id = useSyncExternalStore(
+    noStore,
+    () => {
+      try {
+        return localStorage.getItem(book.last) ?? "";
+      } catch {
+        return "";
+      }
+    },
+    () => "",
+  );
+  const last = sectionOf(id);
+  return last && last.id !== book.first ? last : null;
+}
+export const sectionLabel = (s: Section, T: CurriculumText) => (s.kind === "day" ? `${fill(T.day, { n: s.n })}. ${s.title}` : s.kind === "letters" ? `${s.id.startsWith("h") ? "Hiragana" : "Katakana"} ${s.n}. ${s.title}` : s.kind === "lesson" ? `${s.n}. ${s.title}` : s.title);
 
 export function CurriculumPage() {
   const { locale } = useI18n();
   const { user } = useAuth();
   const T = CURRICULUM_TEXT[locale];
-  const { info, reload } = useCurriculumInfo();
   const hash = useHash();
+  const book = bookOfHash(hash);
+  const { info, reload } = useCurriculumInfo(book.slug);
   const router = useRouter();
   const section = sectionOf(hash, info?.anchors);
   return (
     <div className="jh cu" data-testid="curriculum">
       <div className="mcl-crumbs cu-crumbs">
-        <ClassBackButton fallback="/" onBack={section ? () => router.push(CURRICULUM_PATH) : undefined} />
+        <ClassBackButton fallback="/" onBack={section ? () => router.push(CURRICULUM_PATH + book.home) : undefined} />
         <nav aria-label="Breadcrumb" className="mcl-crumb-list">
           <Link href="/">{locale === "id" ? "Beranda" : locale === "ja" ? "ホーム" : "Home"}</Link>
           <span aria-hidden>›</span>
           <Link href="/#filosofi">{T.about}</Link>
           <span aria-hidden>›</span>
-          {section ? <Link href={CURRICULUM_PATH}>{T.crumb}</Link> : <strong aria-current="page">{T.crumb}</strong>}
+          {section ? <Link href={CURRICULUM_PATH + book.home}>{T.crumb}</Link> : <strong aria-current="page">{T.crumb}</strong>}
         </nav>
       </div>
       {section ? (
-        <CurriculumBook T={T} section={section} target={decodeURIComponent(hash.slice(1))} info={info} onReload={reload} onRead={(id) => localStorage.setItem(LAST, id)} />
+        <CurriculumBook T={T} book={book} section={section} target={decodeURIComponent(hash.slice(1))} info={info} onReload={reload} onRead={(id) => localStorage.setItem(book.last, id)} />
       ) : (
         <>
-          <Explained T={T} info={info} official={user?.role === "admin"} onChange={reload} />
+          <nav className="cu-books" aria-label={T.books} data-testid="cu-books">
+            {BOOKS.map((b) => (
+              <Link key={b.slug} href={CURRICULUM_PATH + b.home} aria-current={b === book ? "page" : undefined}>
+                {b.name}
+              </Link>
+            ))}
+          </nav>
+          {book === INTRO ? <Explained T={T} info={info} official={user?.role === "admin"} onChange={reload} /> : <CurriculumN4 key={book.slug} T={T} info={info} official={user?.role === "admin"} onChange={reload} />}
           {user?.role === "admin" && <CurriculumOfficial T={T} access={info?.access ?? "students"} onChange={reload} />}
         </>
       )}
@@ -82,7 +99,7 @@ export function CurriculumPage() {
 
 function Explained({ T, info, official, onChange }: { T: CurriculumText; info: CurriculumInfo | null | undefined; official: boolean; onChange: () => void }) {
   const downloads = !!info?.downloads && (official || info.downloads.length > 0);
-  const last = sectionOf(useSyncExternalStore(noStore, readLast, () => ""));
+  const last = useLastRead(INTRO);
   return (
     <>
       <section className="cu-hero" aria-labelledby="cu-title">
@@ -98,7 +115,7 @@ function Explained({ T, info, official, onChange }: { T: CurriculumText; info: C
             <a className="jh-btn is-red" href="#hari-1" data-testid="cu-start">
               {T.start}
             </a>
-            {last && last.id !== "hari-1" && (
+            {last && (
               <a className="jh-btn cu-resume" href={`#${last.id}`} data-testid="cu-resume">
                 {fill(T.resume, { title: last.kind === "day" ? fill(T.day, { n: last.n }) : sectionLabel(last, T) })}
               </a>
@@ -122,7 +139,7 @@ function Explained({ T, info, official, onChange }: { T: CurriculumText; info: C
         </dl>
       </section>
 
-      {downloads && <CurriculumDownload T={T} info={info} official={official} onChange={onChange} />}
+      {downloads && <CurriculumDownload T={T} book={INTRO} info={info} official={official} onChange={onChange} />}
 
       <section className="jh-sec" aria-labelledby="cu-map">
         <div className="jh-head">

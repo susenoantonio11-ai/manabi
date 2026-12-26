@@ -20,6 +20,15 @@ class VideoIn(TargetIn):
 
 class DraftIn(TargetIn):
     lang: Lang
+    book: bool = Field(default=False, description="Pakai naskah siap dari buku kurikulum (docs/143)")
+
+
+class ReadyScript(BaseModel):
+    """Naskah dari buku kurikulum untuk satu pola. Kosong bila polanya sudah punya video."""
+    style: str
+    text: str
+    seconds: float
+    draft_id: uuid.UUID | None = Field(description="Naskah buku yang sudah pernah dibuka dan disimpan")
 
 
 class Part(BaseModel):

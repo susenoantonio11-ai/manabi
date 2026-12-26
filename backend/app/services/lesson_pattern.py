@@ -12,7 +12,7 @@ from app.models import ExplainerVideo, GrammarPattern, GrammarUserState, LessonE
 from app.models.enums import ContentOrigin, GrammarLevelSource, VerificationStatus
 from app.schemas.explainer import PatternChoice, PatternIn, PatternOut, PatternSuggestIn
 from app.schemas.grammar import AssistIn, AssistOut, GrammarDraft
-from app.services import audit, grammar_catalog
+from app.services import audit, grammar_book, grammar_catalog
 from app.services import grammar_service as gs
 from app.services.explainer_service import _err
 
@@ -49,7 +49,8 @@ def choices(db: Session, user: User, program: str, level: int) -> list[PatternCh
         # Pola yang belum dipakai JFT tetap tampil dengan nama yang sudah ada, dan ditandai JFT saat guru memakainya
         ready = item if item is not None and (item.in_jft or not jft) else None
         listed.append(PatternChoice(pattern=item.pattern if item else e.pattern, row=e.row, item=ready))
-    extra = [g for g in items if g.jlpt_level == level and g.id not in used and (g.in_jft or not jft)]
+    book = grammar_book.grammar_ids(db) if level == grammar_book.LEVEL and not jft else set()  # pola buku N4 yang levelnya lain (docs/143)
+    extra = [g for g in items if (g.jlpt_level == level or g.id in book) and g.id not in used and (g.in_jft or not jft)]
     return [PatternChoice(pattern=g.pattern, row="", item=g) for g in extra] + listed
 
 

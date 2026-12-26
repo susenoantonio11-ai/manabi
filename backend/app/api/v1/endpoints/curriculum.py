@@ -4,7 +4,7 @@ import uuid
 from pathlib import Path as FilePath
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, HTTPException, Path, Request, Response, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Path, Query, Request, Response, UploadFile, status
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
@@ -15,6 +15,7 @@ from app.models import CurriculumBook, User
 from app.models.enums import UserRole
 from app.schemas.curriculum import (
     BookBlock,
+    BookSlug,
     CurriculumAccessIn,
     CurriculumBookIn,
     CurriculumBookOut,
@@ -56,10 +57,10 @@ def _may_download(request: Request, db: Session, user: User | None) -> bool:
 
 
 @router.get("", response_model=CurriculumOut)
-def curriculum(request: Request, user: OptionalUser, db: DbSession):
-    book, blocked = svc.live(db), _blocked(request, db, user)
+def curriculum(request: Request, user: OptionalUser, db: DbSession, slug: Annotated[BookSlug, Query(alias="book")] = svc.SLUG):
+    book, blocked = svc.live(db, slug), _blocked(request, db, user)
     return CurriculumOut(version=book.id if book else None, access=svc.access(db), blocked=blocked, anchors=book.manifest["anchors"] if book and not blocked else {},
-                         lessons=bool(book and svc.has_lessons(book)), download_access=svc.download_access(db), downloads=svc.downloads(db, user) if _may_download(request, db, user) else None)
+                         lessons=bool(book and svc.has_lessons(book)), download_access=svc.download_access(db), patterns=svc.patterns(book), downloads=svc.downloads(db, user, slug) if _may_download(request, db, user) else None)
 
 
 def may_download(request: Request, kind: DownloadKind, user: OptionalUser, db: DbSession) -> User:
@@ -90,8 +91,8 @@ def download_local(kind: DownloadKind, user: Downloader, db: DbSession):
 def open_book(version: uuid.UUID, request: Request, user: OptionalUser, db: DbSession) -> CurriculumBook:
     if why := _blocked(request, db, user):
         raise HTTPException(401 if why == "login_required" else 403, {"code": why, "message": "Masuk sebagai siswa untuk membuka isi buku"})
-    book = svc.live(db)
-    if book is None or book.id != version:
+    book = db.get(CurriculumBook, version)
+    if book is None or not book.active:
         raise HTTPException(404, {"code": "book_changed", "message": "Buku ini sudah diganti edisi baru. Muat ulang halaman."})
     return book
 
@@ -158,7 +159,7 @@ def put_download(request: Request, kind: DownloadKind, body: CurriculumBookIn, a
     old = svc.register_download(db, admin, kind, body.key, body.filename)
     db.commit()
     svc.drop(old)
-    return svc.downloads(db, admin)
+    return svc.downloads(db, admin, svc.book_of(kind))
 
 
 @admin_router.post("/downloads/{kind}/upload", response_model=list[CurriculumFileOut])
@@ -168,7 +169,7 @@ def put_download_local(kind: DownloadKind, admin: AdminUser, db: DbSession, file
     old = svc.register_download_local(db, admin, kind, file.file.read(), file.filename or kind)
     db.commit()
     svc.drop(old)
-    return svc.downloads(db, admin)
+    return svc.downloads(db, admin, svc.book_of(kind))
 
 
 def _local_only() -> None:

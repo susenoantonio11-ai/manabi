@@ -42,7 +42,7 @@ const plays = async (p, name, press) => {
 
 async function withoutBook() {
   const { c, p, t, shot } = await open(1440, ADMIN);
-  await p.route("**/api/v1/site/curriculum", async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, json: { ...(await res.json()), lessons: false } }); });
+  await p.route("**/api/v1/site/curriculum?*", async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, json: { ...(await res.json()), lessons: false } }); });
   await lesson(p, "hari-16");
   await t("pack-missing").first().waitFor();
   ok((await t("pack-missing").first().innerText()).includes("Kurikulum"), "tanpa isi kelas: akun official diberi jalan ke halaman Kurikulum");
