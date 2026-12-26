@@ -1,9 +1,8 @@
 /* =====================================================================================
-   Login Siswa / Daftar Siswa Baru + Pilih Program Belajar (paket Program Selection 2026-12-21, docs/57).
+   Pilih Program Belajar (paket Program Selection 2026-12-21, docs/57).
    Putih/ivory, ornamen minimal. Semua teks hitam (rule 1); merah hanya aksen non-teks: latar tombol utama
    (teks putih di atas merah seperti tombol lain), garis, ikon, centang. Grid jarak 1rem. Gambar utuh.
    ===================================================================================== */
-.enr-auth,
 .pg {
   --enr-ink: #111111;
   --enr-body: #1f2430;
@@ -18,130 +17,28 @@
   color: var(--enr-body);
   font-family: var(--font-sans-latin), var(--font-sans-jp), system-ui, sans-serif;
 }
-.enr-auth *:focus-visible,
 .pg *:focus-visible { outline: 3px solid rgb(199 25 37 / 0.4); outline-offset: 2px; }
 
-/* ------------------------------------------------------------------ auth shell */
-.enr-auth {
-  color-scheme: light;
-  --mnb-brand-ink: #050505;
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  background: #fff;
-}
-.enr-auth-top {
-  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
-  width: 100%; max-width: 76rem; margin-inline: auto; padding: 1rem 1.5rem;
-}
-.enr-auth-main {
-  flex: 1;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 33rem);
-  align-items: center;
-  gap: 3rem;
-  width: 100%; max-width: 76rem; margin-inline: auto; padding: 1rem 1.5rem 3rem;
-}
-.enr-auth-steps ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2rem; }
-.enr-auth-steps li { display: grid; grid-template-columns: 4.25rem 1fr; align-items: center; gap: 1.1rem; }
-.enr-step-icon {
-  display: grid; place-items: center; width: 4.25rem; height: 4.25rem; border-radius: 999px;
-  background: var(--enr-soft); color: var(--enr-red);
-}
-.enr-step-icon svg { width: 1.9rem; height: 1.9rem; stroke-width: 1.8; }
-.enr-auth-steps strong { display: block; color: var(--enr-ink); font-size: 1.3rem; font-weight: 800; line-height: 1.25; }
-.enr-auth-steps li span span { display: block; margin-top: 0.2rem; color: var(--enr-muted); font-size: 1rem; }
-.enr-auth-home { display: inline-block; margin-top: 2.25rem; color: var(--enr-ink); font-weight: 600; font-size: 0.92rem; text-decoration: underline; text-underline-offset: 3px; }
-
-.enr-auth-card {
-  background: #fff;
-  border: 1px solid #efebe8;
-  border-radius: 1.6rem;
-  box-shadow: var(--enr-shadow);
-  padding: 2.5rem 2.25rem 2rem;
-}
-.enr-tabs {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 0.25rem;
-  padding: 0.25rem; border: 1px solid var(--enr-line); border-radius: 0.9rem; background: #faf8f7;
-}
-.enr-tab {
-  display: grid; place-items: center; min-height: 3rem; border-radius: 0.7rem;
-  color: var(--enr-ink); font-weight: 700; font-size: 1.05rem; text-align: center; line-height: 1.2; padding-inline: 0.5rem;
-  transition: background-color 0.15s;
-}
-.enr-tab:hover { background: #fff; }
-.enr-tab[aria-current="page"] { background: var(--enr-red); color: #fff; box-shadow: 0 6px 14px -8px rgb(168 18 29 / 0.6); }
-.enr-auth-head { margin: 2rem 0 1.4rem; text-align: center; }
-.enr-auth-head h1 { margin: 0; color: var(--enr-ink); font-weight: 800; font-size: clamp(1.6rem, 1.2rem + 1vw, 2rem); line-height: 1.2; letter-spacing: -0.01em; }
-.enr-auth-head p { margin: 0.6rem auto 0; max-width: 26rem; color: var(--enr-muted); font-size: 1.02rem; line-height: 1.5; }
-
-.enr-form { display: grid; gap: 1rem; }
-.enr-field label { display: flex; align-items: center; gap: 0.55rem; margin-bottom: 0.45rem; color: var(--enr-ink); font-weight: 700; font-size: 1rem; }
-.enr-field-icon svg { width: 1.2rem; height: 1.2rem; color: var(--enr-ink); stroke-width: 2; }
-.enr-input { position: relative; }
-.enr-input input {
-  width: 100%; height: 3.2rem; padding: 0 1rem; border: 1px solid #d9d6d3; border-radius: 0.75rem;
-  background: #fff; color: var(--enr-ink); font-size: 1rem; transition: border-color 0.15s, box-shadow 0.15s;
-}
-.enr-input input:has(+ .enr-eye) { padding-right: 3rem; }
-.enr-input input::placeholder { color: #6b7080; }
-.enr-input input:focus { outline: none; border-color: var(--enr-red); box-shadow: 0 0 0 3px rgb(199 25 37 / 0.14); }
-.enr-input input[aria-invalid="true"] { border-color: var(--enr-red); }
-.enr-eye {
-  position: absolute; top: 50%; right: 0.4rem; transform: translateY(-50%);
-  display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 0.6rem; color: var(--enr-muted);
-}
-.enr-eye:hover { background: #f4f2f1; color: var(--enr-ink); }
-.enr-field-err { margin: 0.35rem 0 0; color: var(--enr-ink); font-size: 0.85rem; font-weight: 600; padding-left: 0.6rem; border-left: 3px solid var(--enr-red); }
-.enr-field-hint { margin: 0.35rem 0 0; color: var(--enr-muted); font-size: 0.82rem; }
-.enr-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
-.enr-check { display: inline-flex; align-items: center; gap: 0.6rem; min-height: 2.5rem; color: var(--enr-ink); font-weight: 500; cursor: pointer; }
-.enr-check input, .pg-check input { width: 1.25rem; height: 1.25rem; accent-color: var(--enr-red); }
-.enr-link { min-height: 2.5rem; color: var(--enr-ink); font-weight: 600; text-decoration: underline; text-decoration-color: var(--enr-red); text-underline-offset: 4px; text-decoration-thickness: 2px; }
-.enr-note, .pg-note {
+.pg-check input { width: 1.25rem; height: 1.25rem; accent-color: var(--enr-red); }
+.pg-note {
   display: flex; gap: 0.55rem; margin: 0; padding: 0.75rem 0.9rem; border-radius: 0.75rem;
   background: var(--enr-ivory); border: 1px solid #f0e6dc; color: var(--enr-ink); font-size: 0.88rem; line-height: 1.5;
 }
-.enr-alert, .pg-alert {
+.pg-alert {
   display: flex; align-items: flex-start; gap: 0.55rem; margin: 0 0 1rem; padding: 0.75rem 0.9rem; border-radius: 0.75rem;
   background: #fff5f5; border: 1px solid #f3c9cc; border-left: 4px solid var(--enr-red); color: var(--enr-ink); font-size: 0.92rem;
 }
-.enr-alert svg, .pg-alert svg { color: var(--enr-red); margin-top: 0.15rem; }
-
-.enr-btn, .pg-btn {
+.pg-alert svg { color: var(--enr-red); margin-top: 0.15rem; }
+.pg-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.55rem;
   min-height: 3.2rem; padding: 0 1.4rem; border-radius: 999px; font-weight: 700; font-size: 1.08rem;
   transition: background-color 0.15s, box-shadow 0.15s, transform 0.15s; cursor: pointer; text-align: center;
 }
-.enr-btn { width: 100%; }
-.enr-btn-primary, .pg-btn-primary { background: var(--enr-red); color: #fff; box-shadow: 0 10px 22px -14px rgb(168 18 29 / 0.8); }
-.enr-btn-primary:hover:not(:disabled), .pg-btn-primary:hover:not(:disabled) { background: var(--enr-red-dark); }
-.enr-btn-primary:disabled, .pg-btn:disabled { opacity: 0.6; cursor: not-allowed; }
-.enr-btn-outline, .pg-btn-outline { background: #fff; color: var(--enr-ink); border: 1.5px solid var(--enr-red); }
-.enr-btn-outline:hover, .pg-btn-outline:hover { background: var(--enr-soft); }
-.enr-btn-outline svg { color: var(--enr-red); }
-.enr-or { display: flex; align-items: center; gap: 1rem; margin: 1.25rem 0; color: var(--enr-muted); font-size: 0.95rem; }
-.enr-or::before, .enr-or::after { content: ""; flex: 1; height: 1px; background: var(--enr-line); }
-.enr-disclaimer { margin: 1.25rem 0 0; text-align: center; color: var(--enr-muted); font-size: 0.8rem; }
-
-@media (max-width: 900px) {
-  .enr-auth-main { grid-template-columns: 1fr; gap: 2rem; max-width: 36rem; padding-top: 0.5rem; }
-  /* HP/tablet: kartu dulu, langkah di bawah */
-  .enr-auth-card-wrap { order: -1; }
-  .enr-auth-steps ol { gap: 1.25rem; }
-  .enr-auth-steps li { grid-template-columns: 3.25rem 1fr; }
-  .enr-step-icon { width: 3.25rem; height: 3.25rem; }
-  .enr-step-icon svg { width: 1.5rem; height: 1.5rem; }
-  .enr-auth-steps strong { font-size: 1.08rem; }
-  .enr-auth-steps li span span { font-size: 0.92rem; }
-}
-@media (max-width: 480px) {
-  .enr-auth-top { padding: 0.75rem 1rem; }
-  .enr-auth-main { padding-inline: 1rem; }
-  .enr-auth-card { padding: 1.25rem 1rem 1.5rem; border-radius: 1.25rem; }
-  .enr-tab { font-size: 0.95rem; min-height: 2.8rem; }
-  .enr-auth-head { margin: 1.4rem 0 1.1rem; }
-}
+.pg-btn-primary { background: var(--enr-red); color: #fff; box-shadow: 0 10px 22px -14px rgb(168 18 29 / 0.8); }
+.pg-btn-primary:hover:not(:disabled) { background: var(--enr-red-dark); }
+.pg-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.pg-btn-outline { background: #fff; color: var(--enr-ink); border: 1.5px solid var(--enr-red); }
+.pg-btn-outline:hover { background: var(--enr-soft); }
 
 /* ------------------------------------------------------------------ Pilih Program */
 .pg { color-scheme: light; padding-bottom: 1.5rem; }
@@ -311,13 +208,6 @@
 .pg { scroll-margin-top: 5rem; }
 .pg-flow li.is-done.is-current .pg-flow-icon { color: #fff; }
 .pg-help .pg-btn { font-size: 0.9rem; padding-inline: 0.75rem; }
-.enr-auth-top .manabi-logo { min-width: 0; flex-shrink: 1; }
-@media (max-width: 480px) {
-  .enr-auth-top { gap: 0.5rem; }
-  .enr-auth-top .manabi-logo { --mnb-mark: clamp(2.2rem, 11vw, 2.7rem); }
-}
-/* Ponsel: pemilih bahasa cukup bendera, nama bahasa muncul saat dibuka, supaya logo dan tagline utuh */
-@media (max-width: 430px) { .enr-auth-top .manabi-lang select { width: 3.5rem; } }
 .pg-dialog { position: fixed; inset: 0; margin: auto; height: fit-content; }
 @media (max-width: 640px) {
   .pg-progress { flex-wrap: nowrap; }
