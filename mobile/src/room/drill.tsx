@@ -16,7 +16,7 @@ export type Item = { id: string; ask: string; passage?: string; stem?: string; s
 export type Pick = { picked: string; right: boolean | null };
 type Session = { id: string; items: { question_id: string; prompt_ja: string | null; passage_ja: string | null; stem_ja: string; options: { id: string; text_ja: string }[]; answer: { selected_option_id: string | null; is_correct: boolean | null; correct_option_id: string | null } | null; explanation: string | null; audio_asset_id: string | null; audio_start_ms: number | null; audio_end_ms: number | null; image_asset_id: string | null; transcript_ja: string | null }[] };
 export type ServerRun = Session;
-const media = (id: string) => `${SITE}/api/media?id=${id}`;
+export const media = (id: string) => `${SITE}/api/media?id=${id}`;
 
 export const localItems = (quiz: Question[]): Item[] =>
   quiz.map((q, i) => ({ id: String(i), ask: q.ask, passage: q.passage ?? (q.stem && [...q.stem].length > 24 ? q.stem : undefined), stem: q.passage || (q.stem && [...q.stem].length <= 24) ? q.stem : undefined, sub: q.stemSub, listen: q.listen, options: q.options.map((text, j) => ({ id: String(j), text, sub: q.sub?.[j] })), answer: String(q.answer), why: q.why ?? [q.full, q.meaning].filter(Boolean).join("  ") }));
@@ -164,7 +164,7 @@ export function Drill({ quiz, session, feedback, title, close }: { quiz?: Questi
   );
 }
 /** Gambar soal: servernya memeriksa hak akses dulu. */
-function Picture({ id }: { id: string }) {
+export function Picture({ id }: { id: string }) {
   const { t } = useSay();
   const [uri, setUri] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);

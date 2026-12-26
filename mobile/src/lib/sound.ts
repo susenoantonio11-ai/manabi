@@ -4,7 +4,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { source, type Clip } from "./clips";
 import { voiceAtom } from "./voice";
 
-type State = { now: string | null; failed: string | null };
+type State = { now: string | null; failed: string | null; /** Yang terakhir terdengar sampai selesai. */ done?: string | null };
 let state: State = { now: null, failed: null };
 const listeners = new Set<() => void>();
 const set = (s: State) => {
@@ -14,6 +14,9 @@ const set = (s: State) => {
 let player: AudioPlayer | null = null;
 let loaded: number | string | null = null;
 let turn = 0;
+let range = { from: 0, to: 0 };
+/** Sudah sampai mana suara yang sedang diputar, 0 sampai 1. */
+export const progress = () => (state.now && player && range.to > range.from ? Math.min(1, Math.max(0, (player.currentTime - range.from) / (range.to - range.from))) : 0);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Pembaca artikel ikut berhenti saat suara lain ditekan, supaya tidak pernah dua suara sekaligus. */
@@ -52,6 +55,7 @@ async function run(id: string, clips: Clip[]) {
       }
       const from = c.from ?? 0;
       const to = Math.min(c.to ?? Infinity, p.duration);
+      range = { from, to };
       await p.seekTo(from, 0, 0);
       if (!live()) return;
       const rate = "tts" in c ? voiceAtom.get().rate : 1;
@@ -64,7 +68,7 @@ async function run(id: string, clips: Clip[]) {
       p.pause();
       await sleep(120);
     }
-    if (live()) set({ now: null, failed: null });
+    if (live()) set({ now: null, failed: null, done: id });
   } catch {
     loaded = null;
     if (live()) set({ now: null, failed: id });

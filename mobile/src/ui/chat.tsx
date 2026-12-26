@@ -33,7 +33,7 @@ const PLACE: Record<string, { name: (t: Say) => string; href: string; web?: true
   jlpt: { name: (t) => examName(t, "jlpt"), href: "/lihat/jlpt" },
   jft: { name: (t) => examName(t, "jft"), href: "/lihat/jft" },
   ...Object.fromEntries((["intro", "kanji", "grammar", "vocabulary", "reading", "choukai"] as const).map((l) => [l, { name: () => LINE[l].name, href: `/lihat/${l}` }])),
-  exam: { name: () => "Smart Exam Room", href: "/exam", web: true },
+  exam: { name: () => "Smart Exam Room", href: "/exam" },
   planner: { name: () => "Study Planner", href: "/planner", web: true },
   curriculum: { name: (t) => t("Kurikulum MANABI", "MANABI curriculum", "カリキュラム"), href: "/about/kurikulum", web: true },
   sources: { name: (t) => t("Sumber dan lisensi", "Sources and licences", "出典とライセンス"), href: "/sources", web: true },
@@ -48,8 +48,8 @@ export function Answer({ text, color = C.ink }: { text: string; color?: string }
   ));
 }
 
-type Props = { about?: string; guest: boolean; full: boolean; grow: () => void; close: () => void };
-export function Chat({ about, guest, full, grow, close }: Props) {
+type Props = { about?: string; /** Soal yang sedang dibuka. rule = aturan sebelum soalnya dijawab, supaya Sensei hanya memberi petunjuk. */ question?: { id: string; rule?: string; quick: string[] }; guest: boolean; full: boolean; grow: () => void; close: () => void };
+export function Chat({ about, question, guest, full, grow, close }: Props) {
   const { lang, t } = useSay();
   const inset = useSafeAreaInsets();
   const box = guest ? guestAtom : talkAtom;
@@ -77,7 +77,7 @@ export function Chat({ about, guest, full, grow, close }: Props) {
         guestAtom.set({ id: null, messages: [...messages, { id: `a${Date.now()}`, role: "assistant", content: r.reply, links: r.links }].slice(-40) });
       } else {
         const id = talkAtom.get().id;
-        const r = await api<{ id: string; messages: Message[] }>("/ai/tutor/messages", { method: "POST", body: { content, lang, ...(id && { conversation_id: id }) } });
+        const r = await api<{ id: string; messages: Message[] }>("/ai/tutor/messages", { method: "POST", body: { content: question?.rule ? `${content}\n\n(${question.rule})` : content, lang, ...(question && { question_id: question.id }), ...(id && { conversation_id: id }) } });
         talkAtom.set({ id: r.id, messages: r.messages.map(({ id, role, content }) => ({ id, role, content })) });
       }
     } catch (e) {
@@ -87,7 +87,7 @@ export function Chat({ about, guest, full, grow, close }: Props) {
       setAsked(null);
     }
   };
-  const quick = guest
+  const quick = question ? question.quick : guest
     ? [t("Saya mulai dari mana?", "Where do I start?", "どこから始めればいいですか"), t("Program apa saja di MANABI?", "What programs does MANABI have?", "MANABIにはどんなプログラムがありますか"), t("Ajari saya satu sapaan Jepang", "Teach me a Japanese greeting", "あいさつをひとつ教えてください")]
     : about
       ? [t(`Jelaskan ${about} dengan mudah`, `Explain ${about} simply`, `「${about}」をやさしく説明してください`), t(`Beri contoh memakai ${about}`, `Give examples using ${about}`, `「${about}」の例を教えてください`), t(`Kesalahan yang sering terjadi dengan ${about}`, `Common mistakes with ${about}`, `「${about}」でよくある間違いは？`)]
@@ -114,7 +114,7 @@ export function Chat({ about, guest, full, grow, close }: Props) {
         {empty && <View style={s.answer}><T>{t("Halo! Mau tanya apa tentang bahasa Jepang atau MANABI?", "Hello! What would you like to ask about Japanese or MANABI?", "こんにちは！日本語やMANABIについて、何でも聞いてください。")}</T></View>}
         {talk.messages.map((m) =>
           m.role === "user" ? (
-            <Mine key={m.id} text={m.content} />
+            <Mine key={m.id} text={m.content.split("\n\n(")[0]} />
           ) : (
             <View key={m.id} style={s.answer}>
               <Answer text={m.content} />

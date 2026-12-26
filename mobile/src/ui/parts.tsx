@@ -50,6 +50,8 @@ export const ICON = {
   full: "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5",
   before: "M11.500 6l-6 6 6 6M18.500 6l-6 6 6 6",
   after: "M5.500 6l6 6-6 6M12.500 6l6 6-6 6",
+  flag: "M6 21V4.500M6 5h11.500l-2.500 4 2.500 4H6",
+  clock: "M12 3.500a8.500 8.500 0 1 0 0 17a8.500 8.500 0 1 0 0-17ZM12 7.500V12l3 2",
   tune: "M4 8h9M18 8h2M15.500 5.500v5M4 16h2M11 16h9M8.500 13.500v5",
 } as const;
 export type IconName = keyof typeof ICON;
