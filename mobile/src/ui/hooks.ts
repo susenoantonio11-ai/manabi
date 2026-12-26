@@ -42,7 +42,7 @@ let touched = Date.now();
 export const touch = () => {
   touched = Date.now();
 };
-export function usePresence(activity: "class" | "practice" | "listening" | "cards" | null) {
+export function usePresence(activity: "class" | "practice" | "listening" | "cards" | "exam" | null) {
   useEffect(() => {
     if (!activity) return;
     touch();

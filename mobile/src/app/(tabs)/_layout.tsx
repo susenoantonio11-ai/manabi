@@ -26,7 +26,7 @@ export default function TabsLayout() {
                 <View style={[s.pill, on && { backgroundColor: C.indigo }]}>
                   {icon ? <Icon name={icon} size={23} weight={2} color={on ? C.yellow : C.ink} /> : <T jp size={21} color={on ? C.yellow : C.ink} style={{ lineHeight: 28 }} maxFontSizeMultiplier={1}>私</T>}
                 </View>
-                <T bold={on} size={12.5} maxFontSizeMultiplier={1.1} numberOfLines={1}>{name[r.name]}</T>
+                <T bold={on} size={12.5} maxFontSizeMultiplier={1.1} numberOfLines={1} adjustsFontSizeToFit>{name[r.name]}</T>
               </Tap>
             );
           })}

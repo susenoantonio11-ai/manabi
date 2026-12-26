@@ -15,3 +15,4 @@ Aturan tetap untuk folder `mobile/` (docs/145). Rancangannya disetujui user 2026
 11. Data milik siswa disimpan lewat `atom(..., true)` supaya ikut terhapus saat keluar atau akun dihapus.
 12. Hapus akun wajib tetap ada di Profil > Akun (syarat Google Play).
 13. Reading di aplikasi wajib punya semua fitur Reading di web (user 20:54 WIB), dan Artikel & Bacaan wajib punya audio reader (user 21:13 WIB). Pembaca bacaan hanya satu, `app/baca/[id].tsx` dengan pemutar `lib/player.ts`, jangan membuat pembaca kedua. Menutup bacaan selalu menghentikan suaranya.
+14. Smart Exam Room di aplikasi memakai hitungan, format, dan teks yang sama dengan web: teksnya lewat `npm run content`, hitungannya di `src/exam`. Tombol masuk ruang ujian hanya di kartu 受験票, pengaturan hanya Simpan lalu Tersimpan. Kunci jawaban tidak pernah ditampilkan sebelum server mengirimnya, jawaban dengan bantuan tidak pernah dihitung bisa sendiri, dan chat tidak tampil di ruang ujian.

@@ -4,7 +4,7 @@ Diminta user 2026-12-26 18:17 WIB, rancangan disetujui 18:27 WIB, papan kelas di
 
 React Native dengan Expo di folder `mobile/`. Paketnya `id.nexstudio.manabi`. Kode yang sama nanti bisa dipakai untuk iPhone.
 
-## Isi versi 1.2
+## Isi versi 1.3
 
 User menolak susunan versi 1.0 pada 20:32 WIB karena membingungkan dan tidak menampilkan Smart Classroom serta Smart Exam Room. Susunan baru disetujui 23:24 WIB dan dibuat bertahap.
 
@@ -14,7 +14,7 @@ User menolak susunan versi 1.0 pada 20:32 WIB karena membingungkan dan tidak men
 | Beranda | Pelajaran berikutnya, Smart Exam Room, Flash Card, menulis huruf |
 | Jelajahi | Semua kelas, persiapan ujian, dan fitur. Setiap program punya halaman penjelasan yang bisa dicoba |
 | Classroom | Halaman depan kelas, roadmap, lalu ruang dengan Smartboard, Pembahasan, Latihan, Materi, Catatan, dan alat Kamus, Peserta, Tugas |
-| Exam Room | Penjelasan dan tautan ke web. Ruang ujiannya dikerjakan di tahap 3 |
+| Exam Room | Simulasi, Persiapan, Ujian kelas, dan Kuis dengan kartu 受験票, lalu daftar ujian yang belum selesai dan hasilnya |
 | 私 Profil | Kehadiran, rapor, favorit, program, pengingat, unduhan, akun |
 | Flash Card | Kanji dan kotoba, kartu baru, perlu diulang, atau favorit. Nilainya empat: Lupa, Sulit, Ingat, Mudah |
 
@@ -26,7 +26,14 @@ Reading (tahap 2) mengikuti Reading Master Class dan Artikel & Bacaan di web:
 - Pahami bacaan (`app/paham`): penjelasan AI, latihan dari isi bacaan itu, dan daftar kata per paragraf.
 - Furigana, terjemahan, dan penjelasan diminta sekali lalu disimpan di ponsel (`once`). Menit membaca, berita tersimpan, papan yang selesai, dan hasil Baca cepat hanya tercatat di ponsel, sama seperti di web yang hanya tercatat di perangkatnya.
 
-Masih terbuka di web: Persiapan dan ujian (tahap 3), Kurikulum, Tsunagu, Analitik, Study Planner, serta favorit pola dan kalimat.
+Smart Exam Room (tahap 3) memakai API, format ujian, dan teks yang sama dengan web (`src/exam`, teksnya disalin `npm run content` ke `src/content/exam.json`):
+
+- Atur lebih rinci (`app/atur`): asal soal, bentuk soal, jumlah, waktu, suara, bantuan membaca, dan kapan jawaban dibuka. Tombolnya hanya Simpan lalu Tersimpan.
+- Ruang ujian (`app/ujian`): satu soal satu layar, bacaan dan soal bergantian, waktu per bagian dari server, lembar jawaban di kertas titik-titik krem. Chat Sensei tidak tampil. Suara simulasi hanya diputar sekali.
+- Hasil (`app/hasil`, `app/analisis`): nomor yang salah membuka alasan singkatnya, soal lengkap, dan pelajarannya. Analisis Hasil Ujian ada di JLPT dan JFT.
+- Persiapan (`app/persiapan`) dan Ruang Belajar (`app/belajar`): petunjuk bertahap, hiragana, dengar, terjemahan, kamus, lembar merah, tangga bantuan mendengar, bongkar soal, Tanya Sensei, dan catatan. Jawaban dengan bantuan tidak dihitung bisa sendiri.
+
+Masih terbuka di web: Studio Choukai, ruang contoh dan alat akun official, tujuan ujian ke Study Planner, Kurikulum, Tsunagu, Analitik, Study Planner, serta favorit pola dan kalimat.
 
 Video Sensei di aplikasi tampil di dalam bingkai, tidak berdiri di depan papan seperti di web, karena pemutar video Android tidak bisa menembuskan latarnya.
 

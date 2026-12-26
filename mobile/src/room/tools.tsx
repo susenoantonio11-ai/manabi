@@ -39,7 +39,7 @@ export function Tools({ tool, set, close, line, id, lesson, go: open }: { tool: 
       </View>
       <ScrollView contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 90 }} keyboardShouldPersistTaps="handled">
         <Chips testID="tools" list={TOOLS.map((x) => ({ id: x, label: names[x] }))} value={tool} set={set} />
-        {tool === "dict" ? <Dictionary lesson={lesson} /> : tool === "team" ? <Team /> : <Tasks line={line} id={id} lesson={lesson} open={open} />}
+        {tool === "dict" ? <Dictionary text={[...lesson.items.map((x) => x.ja), ...lesson.scene.map((x) => x.ja)].join("\n")} from={lesson.title} /> : tool === "team" ? <Team /> : <Tasks line={line} id={id} lesson={lesson} open={open} />}
       </ScrollView>
     </View>
   );
@@ -65,14 +65,15 @@ function Tasks({ line, id, lesson, open }: { line: LineId; id: string; lesson: L
   return <Card>{list.map((x, n) => <Row key={x.title} first={!n} title={x.title} sub={x.sub} now={!x.done && !list.slice(0, n).some((y) => !y.done)} onPress={x.press} end={x.done ? <Icon name="check" weight={3} /> : undefined} />)}</Card>;
 }
 
-function Dictionary({ lesson }: { lesson: Lesson }) {
+/** text = tulisan yang kata-katanya langsung didaftar, from = asal kata yang disimpan ke Favorit. */
+export function Dictionary({ text: all, from }: { text: string; from: string }) {
   const { lang, t } = useSay();
   const sound = useSound();
   const own = useAtom(meanAtom);
   const to = meanLang(own);
   const [q, setQ] = useState("");
   const query = q.trim().slice(0, 64);
-  const text = [...lesson.items.map((x) => x.ja), ...lesson.scene.map((x) => x.ja)].join("\n").slice(0, 2000);
+  const text = all.slice(0, 2000);
   const key = `${to}|${query || `papan:${text}`}`;
   const [got, setGot] = useState<{ key: string; items: Entry[]; error?: unknown }>({ key: "", items: [] });
   const [at, setAt] = useState<string | null>(null);
@@ -104,7 +105,7 @@ function Dictionary({ lesson }: { lesson: Lesson }) {
   const mean = w && meanOf(w);
   const keep = async () => {
     try {
-      setSaid((await favorite(w, lesson.title)) ? t("Tersimpan di Favorit.", "Saved to Favorites.", "お気に入りに保存しました。") : t("Sudah ada di Favorit.", "Already in Favorites.", "もう保存されています。"));
+      setSaid((await favorite(w, from)) ? t("Tersimpan di Favorit.", "Saved to Favorites.", "お気に入りに保存しました。") : t("Sudah ada di Favorit.", "Already in Favorites.", "もう保存されています。"));
     } catch (e) {
       setSaid(reason(e, t));
     }
