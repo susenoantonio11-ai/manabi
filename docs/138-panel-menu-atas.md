@@ -25,6 +25,8 @@ Desain C (satu baris ringkas, biru nila) dipilih user 2026-12-26 14:02 WIB dari 
 - Baris kabar ikut tergulung, header tetap menempel. Yang ditutup tidak kembali, kecuali kartu ulangan di hari berikutnya. Tidak tampil di
   kelas, ujian, latihan, alat admin (`lib/focus-pages.ts`), login, dan daftar.
 - Ponsel: baris kedua berisi Jelajahi dan pencarian. Pilihan bahasa dan tombol Masuk ada di bagian bawah panel Jelajahi.
+- Tulisan panel di ponsel sedikit lebih kecil daripada di komputer (user 2026-12-26 14:18 WIB), paling kecil 12 px. Huruf yang diketik di pencarian tetap
+  16 px supaya iPhone tidak memperbesar halaman.
 - Tidak ada harga, klaim gratis, atau paket langganan, karena belum ditetapkan user.
 
 ## Pemberitahuan (user 2026-12-26 13:37 WIB)

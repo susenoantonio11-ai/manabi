@@ -266,3 +266,23 @@ html[lang="ja"] .lp h1, html[lang="ja"] .lp h2 { word-break: auto-phrase; line-b
 @media (max-width: 640px) {
   .lp-header-actions .lp-bell { min-width: 2rem; padding: 0; }
 }
+
+/* Tulisan panel atas sedikit lebih kecil di ponsel (user 2026-12-26 14:18 WIB). Ditulis terakhir supaya menang atas ukuran dasar. */
+@media (max-width: 640px) {
+  .lp-promo-row { font-size: 0.77rem; }
+  .lp-explore { gap: 0.4rem; font-size: 0.86rem; }
+  .lp-tools .lp-explore { padding: 0 0.7rem; }
+  .lp-tools .lp-search-field { gap: 0.45rem; padding: 0 0.65rem; }
+  .lp-search-field input::placeholder { font-size: 0.8rem; } /* hanya petunjuknya, huruf yang diketik tetap 16px */
+  .lp-header .lp-btn-sm { min-height: 2.25rem; padding: 0 1rem; font-size: 0.84rem; }
+  .lp-panel h2 { font-size: 1.12rem; }
+  .lp-panel-link { gap: 0.75rem; padding-block: 0.45rem; }
+  .lp-panel-ja { width: 2.55rem; height: 2.55rem; font-size: 1.35rem; }
+  .lp-panel-text b { font-size: 0.87rem; }
+  .lp-panel-text small, .lp-panel-tsunagu small { font-size: 0.76rem; }
+  .lp-panel-tsunagu span { font-size: 1.35rem; }
+  .lp-panel-tsunagu b { font-size: 0.95rem; }
+  .lp-panel-foot button { font-size: 0.82rem; }
+  .lp-dd-menu a, .lp-dd-option, .lp-dd-menu .lp-profile-item, .lp-notice b, .lp-notices > p { font-size: 0.84rem; }
+  .lp-notice small { font-size: 0.76rem; }
+}
