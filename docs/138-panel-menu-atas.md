@@ -12,7 +12,7 @@ Desain C (satu baris ringkas, biru nila) dipilih user 2026-12-26 14:02 WIB dari 
 | --- | --- |
 | Baris kabar | Pengunjung: lima pelajaran pertama di beranda. Akun tanpa program: pilih program. Siswa: kartu yang perlu diulang, atau lanjutkan programnya |
 | Jelajahi, Program | 1. Introduce to Japanese, 2. Vocabulary Master Class, 3. Kanji Master Class, 4. Grammar Master Class, 5. Reading Master Class, 6. Daily Conversation Class |
-| Jelajahi, Fitur | Smart Classroom (`/#jam1`), Smart Exam Room (`/exam`), Artikel & Bacaan (`/practice/reading/library`), Kanji Flashcard dan Vocabulary Flashcard (tab Latihan di `/kanji/learn` dan `/vocabulary/learn`), AI Study Assistant (`/tutor`, bertanda Baru) |
+| Jelajahi, Fitur | Smart Classroom (halaman depan kelas dengan pilihan enam kelas, `SMART_CLASSROOM_HREF`, sejak 2026-12-27, dulu `/#jam1`), Smart Exam Room (`/exam`), Artikel & Bacaan (`/practice/reading/library`), Kanji Flashcard dan Vocabulary Flashcard (tab Latihan di `/kanji/learn` dan `/vocabulary/learn`), AI Study Assistant (`/tutor`, bertanda Baru) |
 | Jelajahi, Tsunagu | `/#filosofi` |
 | Pencarian | Kelas dan fitur, halaman kanji (`/library/kanji/[char]`), judul artikel. Enter membuka hasil pertama |
 
