@@ -198,7 +198,7 @@ export class BookPlayer {
 
   main() {
     const lists = all<HTMLElement>(this.root, "[data-seq]").filter((b) => b.dataset.seq!.includes(","));
-    const talk = lists.find((b) => b.closest(".blk")?.querySelector(".dlg")) ?? lists[0];
+    const talk = lists.find((b) => b.closest(".blk, .pg")?.querySelector(".dlg")) ?? lists[0];
     if (talk) {
       talk.scrollIntoView({ block: "center" });
       return this.sequence(talk.dataset.seq!, false, talk);

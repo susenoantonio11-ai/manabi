@@ -1,4 +1,4 @@
-"""Buku tata bahasa N4 (docs/144): satu paket mengisi pembaca buku, Grammar Library, draf soal, dan naskah video. Isi di sini contoh, bukan isi buku."""
+"""Buku tata bahasa N4 dan N3 (docs/144, docs/146): satu paket mengisi pembaca buku, Grammar Library, draf soal, dan naskah video. Isi di sini contoh, bukan isi buku."""
 import io
 import json
 import uuid
@@ -30,9 +30,9 @@ def _teacher(**change):
             "scripts": {"1": {"style": "tebak dulu", "lines": [OPENING, "Hari ini kita belajar contoh. [pause 0.5s]", "またね。"]}}} | change
 
 
-def _pack(teacher):
-    m = {"format": "manabi-book/1", "slug": "bunpou-n4", "title": "文法 N4", "edition": "1", "sections": [{"id": "n4-1", "title": "1"}], "anchors": {}, "audio": ["j1"]}
-    files = {"manabi-book.json": json.dumps(m), "buku.css": "p{color:#000}", "bagian/n4-1.json": part(), "suara/j1.mp3": MP3, "guru.json": json.dumps(teacher, ensure_ascii=False)}
+def _pack(teacher, level=4):
+    m = {"format": "manabi-book/1", "slug": f"bunpou-n{level}", "title": f"文法 N{level}", "edition": "1", "sections": [{"id": f"n{level}-1", "title": "1"}], "anchors": {}, "audio": ["j1"]}
+    files = {"manabi-book.json": json.dumps(m), "buku.css": "p{color:#000}", f"bagian/n{level}-1.json": part(), "suara/j1.mp3": MP3, "guru.json": json.dumps(teacher, ensure_ascii=False)}
     b = io.BytesIO()
     with zipfile.ZipFile(b, "w") as z:
         for name, data in files.items():
@@ -67,6 +67,29 @@ def test_one_package_fills_everything_and_never_overwrites(client, db, s3):  # n
     assert db.scalar(select(func.count()).select_from(QuizDraft)) == 1
     assert [x["checked"] for x in db.scalar(select(QuizDraft)).items] == [True, False]
     assert [x.meaning_id for x in db.scalars(select(GrammarPattern).where(GrammarPattern.pattern == "～テスト形"))] == ["contoh arti"]
+
+
+def test_n3_book_lives_beside_the_n4_book(client, db, s3):  # noqa: F811
+    register_admin(client)
+    n4 = _add(client, _pack(_teacher())).json()
+    t = _teacher(weeks=[{"n": 1, "title": "Contoh", "questions": [_question(3), _question(4), _question(5)]}])
+    t["patterns"][0]["draft"]["pattern"] = "～テスト三級"
+    n3 = _add(client, _pack(t, 3)).json()
+    a, b = (client.get(f"{SITE}?book=bunpou-n{level}").json() for level in (4, 3))
+    assert (a["version"], b["version"]) == (n4["id"], n3["id"])
+    # pola baru masuk di level bukunya, pola yang sudah ada di Grammar Library dipakai bersama dan tidak menjadi ganda
+    assert a["patterns"][1]["grammar_id"] == b["patterns"][1]["grammar_id"]
+    ga, gb = (client.get(f"/api/v1/grammar/{x['patterns'][0]['grammar_id']}").json() for x in (a, b))
+    assert (ga["pattern"], ga["jlpt_level"], gb["pattern"], gb["jlpt_level"]) == ("～テスト形", 4, "～テスト三級", 3)
+    assert sorted(len(d.items) for d in db.scalars(select(QuizDraft))) == [2, 3]
+    for x in (a, b):
+        key = f"grammar:{x['patterns'][0]['grammar_id']}"
+        assert client.get(f"{VIDEOS}/ready-script", params={"key": key}).json()["style"] == "tebak dulu"
+    # memperbarui satu buku tidak menyentuh yang lain
+    assert _add(client, _pack(t, 3)).status_code == 201
+    assert client.get(f"{SITE}?book=bunpou-n4").json()["version"] == n4["id"]
+    db.expire_all()
+    assert len(list(db.scalars(select(QuizDraft)))) == 2
 
 
 def test_broken_teacher_file_never_goes_live(client, s3):  # noqa: F811

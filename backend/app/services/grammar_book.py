@@ -1,4 +1,4 @@
-"""Buku kurikulum tata bahasa (文法 N4) di dalam MANABI (docs/144). Isi bukunya dibaca di halaman Kurikulum lewat curriculum_book,
+"""Buku kurikulum tata bahasa (文法 N4 dan N3) di dalam MANABI (docs/144, docs/146). Isi bukunya dibaca di halaman Kurikulum lewat curriculum_book,
 sedangkan berkas `guru.json` di paket yang sama mengisi tiga tempat saat paketnya diunggah akun official:
 
 - Grammar Library: pola yang belum ada dibuat, kolom yang masih kosong diisi. Tulisan yang sudah ada tidak pernah ditimpa.
@@ -22,10 +22,9 @@ from app.schemas.quiz import MAX_BOOK_ITEMS, KeyCheck
 from app.services import grammar_catalog
 from app.services import grammar_service as gs
 
-SLUG = "bunpou-n4"
+BOOKS = {"bunpou-n4": 4, "bunpou-n3": 3}  # slug dan level polanya
 FILE = "guru.json"
 FORMAT = "manabi-grammar/1"
-LEVEL = 4
 
 
 class BookLesson(BaseModel):
@@ -85,11 +84,11 @@ def _keys(name: str) -> set[str]:
     return next((set(e.keys) for e in grammar_catalog.entries() if key in e.keys), {key})
 
 
-def _pattern(db: Session, d: GrammarDraft) -> GrammarPattern:
+def _pattern(db: Session, d: GrammarDraft, level: int) -> GrammarPattern:
     g = db.scalar(select(GrammarPattern).where(GrammarPattern.owner_id.is_(None), GrammarPattern.normalized.in_(_keys(d.pattern)))
                   .order_by(GrammarPattern.normalized != gs.normalize(d.pattern), GrammarPattern.jlpt_level, GrammarPattern.code).limit(1))
     if g is None:
-        g = GrammarPattern(owner_id=None, jlpt_level=LEVEL, level_source=GrammarLevelSource.USER, level_needs_review=False, origin=ContentOrigin.AI_GENERATED,
+        g = GrammarPattern(owner_id=None, jlpt_level=level, level_source=GrammarLevelSource.USER, level_needs_review=False, origin=ContentOrigin.AI_GENERATED,
                            verification_status=VerificationStatus.VERIFIED, sources=[], meaning_id="", formation="", reading="")
         gs.apply_draft(g, d)
         g.reading = g.reading or gs.example_reading(g.pattern) or g.pattern
@@ -138,12 +137,12 @@ def _merge(old: list[dict], new: list[dict]) -> list[dict]:
     return out + [x for x in have.values() if x.get("question_id") or x["edited"]]
 
 
-def _quiz(db: Session, user: User, w: BookWeek, ids: dict[int, str]) -> None:
-    key = f"{SLUG}:{w.n}"
+def _quiz(db: Session, user: User, slug: str, w: BookWeek, ids: dict[int, str]) -> None:
+    key, level = f"{slug}:{w.n}", BOOKS[slug]
     items = [_item(q, ids.get(q.n)) for q in w.questions]
     d = db.scalar(select(QuizDraft).where(QuizDraft.book_key == key).with_for_update())
     if d is None:
-        db.add(QuizDraft(book_key=key, created_by=user.id, title=f"Buku 文法 N4, minggu {w.n}: {w.title}"[:120], exam="jlpt", jlpt_level=LEVEL, category="grammar",
+        db.add(QuizDraft(book_key=key, created_by=user.id, title=f"Buku 文法 N{level}, minggu {w.n}: {w.title}"[:120], exam="jlpt", jlpt_level=level, category="grammar",
                          kinds=list(dict.fromkeys(q.kind for q in w.questions)), topic="", source_text="", difficulty=3, status="draft", wanted=len(items), items=items))
     else:
         d.items = _merge(d.items, items)
@@ -155,37 +154,34 @@ def not_printed():
                               .where(QuizDraft.book_key.is_not(None)))
 
 
-def sync(db: Session, user: User, b: GrammarBook) -> list[dict]:
+def sync(db: Session, user: User, slug: str, b: GrammarBook) -> list[dict]:
     """Dipanggil saat paket diunggah. Mengembalikan urutan pola di buku beserta pasangannya di Grammar Library."""
-    ids = {p.n: str(_pattern(db, p.draft).id) for p in b.patterns}
+    ids = {p.n: str(_pattern(db, p.draft, BOOKS[slug]).id) for p in b.patterns}
     for w in b.weeks:
         if w.questions:
-            _quiz(db, user, w, ids)
+            _quiz(db, user, slug, w, ids)
     db.flush()
     return [{"n": p.n, "week": p.week, "grammar_id": ids[p.n]} for p in b.patterns]
 
 
 # ---------- naskah video siap pakai ----------
-def order_of(db: Session) -> list[dict]:
+def grammar_ids(db: Session, level: int) -> set[uuid.UUID]:
+    """Pola yang ada di buku level itu, termasuk yang di Grammar Library tercatat di level lain."""
     from app.services import curriculum_book
-    return curriculum_book.patterns(curriculum_book.live(db, SLUG))
+    return {uuid.UUID(p["grammar_id"]) for slug, n in BOOKS.items() if n == level for p in curriculum_book.patterns(curriculum_book.live(db, slug))}
 
 
 def script_of(db: Session, key: str) -> BookScript | None:
     """Naskah buku untuk satu pola, kunci materinya `grammar:<id>`."""
     from app.services import curriculum_book
     kind, _, ref = key.partition(":")
-    book = curriculum_book.live(db, SLUG) if kind == "grammar" else None
-    n = next((str(p["n"]) for p in curriculum_book.patterns(book) if p["grammar_id"] == ref), None)
-    if n is None:
-        return None
-    found = json.loads(curriculum_book.read(book, FILE)).get("scripts", {}).get(n)
-    return BookScript.model_validate(found) if found else None
+    for slug in BOOKS if kind == "grammar" else ():
+        book = curriculum_book.live(db, slug)
+        n = next((str(p["n"]) for p in curriculum_book.patterns(book) if p["grammar_id"] == ref), None)
+        if n and (found := json.loads(curriculum_book.read(book, FILE)).get("scripts", {}).get(n)):
+            return BookScript.model_validate(found)
+    return None
 
 
 def has_video(db: Session, key: str) -> bool:
     return db.scalar(select(ExplainerVideo.id).where(ExplainerVideo.target_key == key, ExplainerVideo.status.not_in(("draft", "failed", "archived"))).limit(1)) is not None
-
-
-def grammar_ids(db: Session) -> set[uuid.UUID]:
-    return {uuid.UUID(p["grammar_id"]) for p in order_of(db)}

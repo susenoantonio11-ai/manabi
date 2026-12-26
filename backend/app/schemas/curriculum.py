@@ -6,8 +6,9 @@ from pydantic import BaseModel, Field
 
 BookAccess = Literal["students", "public"]
 DownloadAccess = Literal["official", "students"]
-DownloadKind = Literal["pdf", "voiced", "n4-pdf-1", "n4-pdf-2", "n4-pdf-3", "n4-pdf-4", "n4-voiced-1", "n4-voiced-2", "n4-voiced-3", "n4-voiced-4"]
-BookSlug = Literal["introduce-to-japanese", "bunpou-n4"]
+DownloadKind = Literal["pdf", "voiced", "n4-pdf-1", "n4-pdf-2", "n4-pdf-3", "n4-pdf-4", "n4-voiced-1", "n4-voiced-2", "n4-voiced-3", "n4-voiced-4",
+                       "n3-pdf-1", "n3-pdf-2", "n3-pdf-3", "n3-pdf-4", "n3-voiced-1", "n3-voiced-2", "n3-voiced-3", "n3-voiced-4"]
+BookSlug = Literal["introduce-to-japanese", "bunpou-n4", "bunpou-n3"]
 BookBlock = Literal["login_required", "student_login_required", "enrollment_required"]
 
 
@@ -20,7 +21,7 @@ class CurriculumFileOut(BaseModel):
 
 class BookPattern(BaseModel):
     """Satu pola di buku tata bahasa dan pasangannya di Grammar Library."""
-    n: int = Field(description="Nomor di buku, sama dengan QR #n4-<n>")
+    n: int = Field(description="Nomor di buku, sama dengan QR #n4-<n> atau #n3-<n>")
     week: int
     grammar_id: uuid.UUID
 
