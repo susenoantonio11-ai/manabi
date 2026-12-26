@@ -1,7 +1,7 @@
 # Alur utama siswa baru di ponsel: daftar, memilih program, kelas, menulis, pengingat, lalu menghapus akun.
 appId: id.nexstudio.manabi
 ---
-- launchApp: { clearState: true }
+- launchApp
 - extendedWaitUntil: { visible: { id: "to-register" }, timeout: 60000 }
 - takeScreenshot: 01-mulai
 - tapOn: { id: "to-register" }
@@ -57,8 +57,7 @@ appId: id.nexstudio.manabi
 - tapOn: { id: "me-pengingat" }
 - scrollUntilVisible: { element: { id: "save-reminder" } }
 - tapOn: { id: "save-reminder" }
-- tapOn: { text: "Allow", optional: true }
-- extendedWaitUntil: { visible: "Tersimpan.*", timeout: 10000 }
+- extendedWaitUntil: { visible: "(Tersimpan|Saved).*", timeout: 10000 }
 - takeScreenshot: 13-pengingat
 - back
 - scrollUntilVisible: { element: { id: "me-akun" } }
