@@ -23,6 +23,7 @@ export const GUIDE_HREF = {
   choukai: "/practice/choukai",
   exam: "/exam",
   planner: "/planner",
+  curriculum: "/about/kurikulum",
   sources: "/sources",
 } as const;
 type GuideLink = keyof typeof GUIDE_HREF;
@@ -63,7 +64,7 @@ export const GUIDE_TEXT: Record<AuthLocale, GuideText> = {
     guestLimit: "Batas pertanyaan tanpa akun untuk hari ini sudah tercapai. Masuk ke akunmu untuk melanjutkan, atau coba lagi besok.",
     dayLimit: "Batas pertanyaanmu untuk hari ini sudah tercapai. Coba lagi besok.",
     tooFast: "Pertanyaannya terlalu cepat. Tunggu satu menit, lalu coba lagi.",
-    links: { ...SAME, register: "Daftar", login: "Masuk", program: "Pilih Program", jlpt: COURSE_LABEL_JLPT, jft: COURSE_LABEL_JFT, sources: "Sumber dan lisensi" },
+    links: { ...SAME, register: "Daftar", login: "Masuk", program: "Pilih Program", jlpt: COURSE_LABEL_JLPT, jft: COURSE_LABEL_JFT, curriculum: "Kurikulum MANABI", sources: "Sumber dan lisensi" },
   },
   en: {
     open: "Ask Manabi Sensei",
@@ -83,7 +84,7 @@ export const GUIDE_TEXT: Record<AuthLocale, GuideText> = {
     guestLimit: "Today's limit for questions without an account has been reached. Sign in to continue, or try again tomorrow.",
     dayLimit: "You've reached today's question limit. Please try again tomorrow.",
     tooFast: "That was a bit fast. Wait a minute, then try again.",
-    links: { ...SAME, register: "Sign up", login: "Sign in", program: "Choose a program", jlpt: COURSE_LABEL_JLPT, jft: COURSE_LABEL_JFT, sources: "Sources and licences" },
+    links: { ...SAME, register: "Sign up", login: "Sign in", program: "Choose a program", jlpt: COURSE_LABEL_JLPT, jft: COURSE_LABEL_JFT, curriculum: "The MANABI Curriculum", sources: "Sources and licences" },
   },
   ja: {
     open: "マナビ先生に聞く",
@@ -103,6 +104,6 @@ export const GUIDE_TEXT: Record<AuthLocale, GuideText> = {
     guestLimit: "アカウントなしで質問できる今日の回数に達しました。ログインして続けるか、明日もう一度お試しください。",
     dayLimit: "今日の質問回数の上限に達しました。明日もう一度お試しください。",
     tooFast: "質問が早すぎます。1分待ってから、もう一度お試しください。",
-    links: { ...SAME, register: "新規登録", login: "ログイン", program: "プログラムを選ぶ", jlpt: COURSE_LABEL_JLPT_JA, jft: COURSE_LABEL_JFT_JA, sources: "出典とライセンス" },
+    links: { ...SAME, register: "新規登録", login: "ログイン", program: "プログラムを選ぶ", jlpt: COURSE_LABEL_JLPT_JA, jft: COURSE_LABEL_JFT_JA, curriculum: "MANABIのカリキュラム", sources: "出典とライセンス" },
   },
 };

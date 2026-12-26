@@ -115,7 +115,7 @@ const tidy = async (locale, login, width) => {
   await q.keyboard.press("Escape"); // di ponsel menu profil menutupi baris Jelajahi
   await q.getByTestId("lp-explore").locator("visible=true").click();
   why ||= await bad();
-  if ((await q.locator(".lp-panel-link").count()) !== 12) why ||= "isi Jelajahi tidak lengkap";
+  if ((await q.locator(".lp-panel-link").count()) !== 15) why ||= "isi Jelajahi tidak lengkap";
   if (!(await q.getByTestId("lp-panel").innerText()).includes(TITLE[locale])) why ||= "bahasa panel salah";
   if (width < 640) {
     await q.getByTestId("lp-panel-lang-en").click();

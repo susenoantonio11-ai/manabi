@@ -21,8 +21,8 @@ const PAGES: [RegExp, Activity][] = [
 ];
 export const activityOf = (path: string) => PAGES.find(([re]) => re.test(path))?.[1] ?? null;
 
-export function StudyPresence() {
-  const activity = activityOf(usePathname());
+/** Catat hadir selama activity terisi. Halaman yang isinya berganti di alamat yang sama memakainya langsung. */
+export function useStudyPresence(activity: Activity | null) {
   useEffect(() => {
     if (!activity) return;
     let used = Date.now();
@@ -44,5 +44,9 @@ export function StudyPresence() {
       events.forEach((e) => window.removeEventListener(e, touch, { capture: true }));
     };
   }, [activity]);
+}
+
+export function StudyPresence() {
+  useStudyPresence(activityOf(usePathname()));
   return null;
 }

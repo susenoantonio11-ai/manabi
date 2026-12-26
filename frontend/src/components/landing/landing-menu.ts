@@ -29,10 +29,18 @@ export const FEATURE_LINKS: PanelLink[] = [
 
 export const TSUNAGU_HREF = "/#filosofi";
 
+/** About MANABI di bawah kartu Tsunagu. Kurikulum diminta user 2026-12-26 14:04 WIB (docs/139). */
+export const ABOUT_LINKS: NavLink[] = [
+  { href: "/about/kurikulum", key: "curriculum" },
+  { href: "/#filosofi", key: "why" },
+  { href: "/sources", key: "sources" },
+];
+
 /** Semua tujuan untuk pencarian header. Program ujian tidak ada di menu, tetapi tetap bisa dicari. */
 export const ALL_LINKS: NavLink[] = [
   ...PROGRAM_LINKS,
   ...FEATURE_LINKS,
+  ...ABOUT_LINKS,
   { href: "/course/jlpt", key: "jlpt" },
   { href: "/course/jft", key: "jft" },
 ];
