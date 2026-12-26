@@ -158,7 +158,8 @@ appId: id.nexstudio.manabi
 - extendedWaitUntil: { visible: { id: "result-score" }, timeout: 20000 }
 - takeScreenshot: 34-hasil
 - back
-- extendedWaitUntil: { visible: { id: "act-prep" }, timeout: 10000 }
+- extendedWaitUntil: { visible: { id: "exam-go" }, timeout: 10000 }
+- scrollUntilVisible: { element: { id: "act-prep" }, direction: UP }
 - tapOn: { id: "act-prep" }
 - scrollUntilVisible: { element: { id: "exam-go" }, centerElement: true }
 - tapOn: { id: "exam-go" }
