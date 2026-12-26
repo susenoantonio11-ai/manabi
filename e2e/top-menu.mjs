@@ -34,56 +34,96 @@ const open = async (width, { locale = "id", login = true, path = "/" } = {}) => 
 };
 const links = (loc) => loc.evaluateAll((a) => a.map((e) => [e.querySelector("b").firstChild.data + (e.querySelector("b").childNodes[1]?.data ?? ""), e.getAttribute("href")]));
 
+const hrefs = (loc) => loc.evaluateAll((a) => a.map((e) => e.getAttribute("href")));
+const at = (loc) => loc.evaluate((e) => Math.round(e.getBoundingClientRect().top));
+
 const p = await open(1440);
-ok((await p.locator(".lp-nav-item").allInnerTexts()).map((t) => t.trim()).join() === "Beranda,Program,Fitur,Tsunagu", "empat menu, tanpa Simulasi Ujian");
-await p.locator(".lp-nav-item", { hasText: "Program" }).click();
-const program = await links(p.locator("[data-testid=lp-panel-program] a"));
-ok(JSON.stringify(program) === JSON.stringify(PROGRAM.map(([n, h], i) => [`${i + 1}. ${n}`, h])), "urutan Program 1 sampai 6");
-await p.locator(".lp-nav-item", { hasText: "Fitur" }).click();
-const features = await links(p.locator("[data-testid=lp-panel-features] a"));
-ok(features.map((f) => f[1]).join() === FEATURES.join(), "enam Fitur, yang lama tidak ada");
+await p.getByTestId("lp-explore").first().click();
+ok(JSON.stringify(await links(p.locator(".is-program a"))) === JSON.stringify(PROGRAM.map(([n, h], i) => [`${i + 1}. ${n}`, h])), "urutan Program 1 sampai 6");
+ok((await hrefs(p.locator(".is-features a"))).join() === FEATURES.join(), "enam Fitur, yang lama tidak ada");
+ok((await p.locator(".lp-panel-ja").evaluateAll((e) => e.filter((x) => x.tagName !== "IMG" && getComputedStyle(x).fontWeight !== "900").length)) === 0, "kanji di Jelajahi tebal");
+ok((await p.locator(".lp-panel img").count()) === 1 && (await p.getByTestId("lp-menu-tutor").locator("img").evaluate((e) => e.naturalWidth > 0)), "AI Study Assistant memakai foto Manabi Sensei");
+ok(!/langganan|Rp|gratis/i.test(await p.getByTestId("lp-panel").innerText()), "tanpa paket atau harga yang belum ada");
 await p.getByTestId("lp-menu-classroom").click();
 await p.waitForFunction(() => location.hash === "#jam1" && Math.abs(document.querySelector("#jam1").getBoundingClientRect().top) < 200);
-ok(true, "Smart Classroom membuka pelajarannya di beranda");
+ok((await p.getByTestId("lp-panel").count()) === 0, "Smart Classroom membuka pelajarannya di beranda");
+ok((await at(p.getByTestId("lp-header"))) === 0 && !(await p.getByTestId("lp-promo").evaluate((e) => e.getBoundingClientRect().bottom > 0)), "header menempel, baris kabar ikut tergulung");
 await p.getByTestId("lp-bell").click();
 const notices = await p.getByTestId("lp-notices").innerText();
 ok(notices.includes("7 kartu perlu diulang hari ini") && notices.includes("Kanji Master Class aktif sampai"), "lonceng memuat kartu ulangan dan masa aktif");
 ok((await p.getByTestId("lp-bell").innerText()) === "2", "angka lonceng sama dengan isinya");
 ok((await p.locator(".hm-skills").innerText()).includes("Daily Conversation Class"), "nama baru di beranda");
-await p.getByTestId("lp-search-field").fill("JLPT");
-ok((await p.locator(".lp-search a").getAttribute("href")) === "/course/jlpt", "program ujian tetap bisa dicari");
+const find = async (text) => {
+  await p.getByTestId("lp-search-field").first().fill(text);
+  return p.getByTestId("lp-search-results").locator("a");
+};
+ok((await hrefs(await find("JLPT")))[0] === "/course/jlpt", "program ujian tetap bisa dicari");
+ok((await hrefs(await find("行")))[0] === `/library/kanji/${encodeURIComponent("行")}`, "kanji bisa dicari");
+await (await find("万博")).filter({ hasText: "Artikel" }).first().waitFor();
+ok(true, "judul artikel bisa dicari");
+await find("flashcard");
+await p.getByTestId("lp-search-field").first().press("Enter");
+await p.waitForURL("**/kanji/learn?**");
+ok(true, "Enter membuka hasil pertama");
 await p.context().close();
 
-const visit = async (path, menu) => {
+const promo = async (login, text) => {
+  const q = await open(1440, { login });
+  ok((await q.getByTestId("lp-promo").innerText()).includes(text), `baris kabar ${login ? "siswa" : "tamu"}`);
+  await q.getByTestId("lp-promo-close").click();
+  await q.reload();
+  await q.getByTestId(login ? "lp-profile" : "lp-register").waitFor();
+  await q.waitForTimeout(800);
+  ok((await q.getByTestId("lp-promo").count()) === 0, "baris kabar yang ditutup tidak kembali");
+  await q.goto(`${B}/tutor`);
+  await q.getByTestId("lp-header").waitFor();
+  ok((await q.getByTestId("lp-promo").count()) === 0, "tanpa baris kabar di halaman fokus");
+  await q.context().close();
+};
+await Promise.all([promo(true, "7 kartu perlu diulang"), promo(false, "tanpa daftar")]);
+
+const visit = async (path) => {
   const q = await open(1440, { path });
   ok(new URL(q.url()).pathname === path, `${path} terbuka`);
-  ok((await q.locator(".lp-nav-item.is-active").innerText()).trim() === menu, `${path} menandai menu ${menu}`);
+  await q.getByTestId("lp-explore").first().click();
+  ok((await hrefs(q.locator(".lp-panel-link[aria-current]"))).join() === path, `${path} ditandai di Jelajahi`);
   if (path === "/practice/choukai") ok((await q.locator("#cm-title").innerText()).replace(/\s+/g, " ") === "Daily Conversation Class" && (await q.title()).startsWith("Daily Conversation Class"), "judul halaman Daily Conversation Class");
   await q.context().close();
 };
-await Promise.all(PROGRAM.map(([, path]) => visit(path, "Program")));
-await Promise.all(FEATURES.filter((x) => !/[#?]/.test(x)).map((path) => visit(path, "Fitur")));
+await Promise.all(PROGRAM.map(([, path]) => visit(path)));
+await Promise.all(FEATURES.filter((x) => !/[#?]/.test(x)).map(visit));
 
+const TITLE = { id: "Fitur", en: "Features", ja: "機能" };
 const tidy = async (locale, login, width) => {
   const q = await open(width, { locale, login });
+  await q.getByTestId("lp-promo").waitFor();
   const bad = () => q.evaluate(() => {
-    const box = [...document.querySelectorAll(".lp-logo, .lp-nav, .lp-header-actions > *")].map((e) => e.getBoundingClientRect()).filter((r) => r.width);
-    const overlap = box.some((r, i) => i && r.left < box[i - 1].right - 1);
-    const out = [...document.querySelectorAll(".lp-panel")].some((e) => e.getBoundingClientRect().right > innerWidth);
-    return [overlap && "bertumpuk", document.documentElement.scrollWidth > innerWidth && "meluber", out && "panel keluar layar"].filter(Boolean).join();
+    const over = (sel) => {
+      const box = [...document.querySelectorAll(sel)].map((e) => e.getBoundingClientRect()).filter((r) => r.width);
+      return box.some((r, i) => i && r.left < box[i - 1].right - 1);
+    };
+    const out = [...document.querySelectorAll(".lp-panel, .lp-dd-menu, .lp-promo-row > *, .lp-tools > *")].some((e) => { const r = e.getBoundingClientRect(); return r.right > innerWidth + 1 || r.left < -1; });
+    const cut = [...document.querySelectorAll(".lp-panel-text b, .lp-panel-text small, .lp-promo span")].some((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== "inline");
+    return [(over(".lp-logo, .lp-header-row > .lp-explore, .lp-header-row > .lp-searchbox, .lp-header-actions > *") || over(".lp-tools > *")) && "bertumpuk", document.documentElement.scrollWidth > innerWidth && "meluber", out && "keluar layar", cut && "terpotong"].filter(Boolean).join();
   });
   let why = await bad();
-  if (login) { await q.getByTestId("lp-bell").click(); why ||= await bad(); }
-  if (width >= 1280) for (const i of [0, 1]) { await q.locator(".lp-nav button").nth(i).click(); why ||= await bad(); }
-  else {
-    await q.locator(".lp-menu-btn").click();
-    for (const s of await q.locator("#lp-mobile-nav summary").all()) await s.click();
-    why ||= await bad();
-    if ((await q.locator("#lp-mobile-nav .lp-panel-link").count()) !== 12) why ||= "isi menu ponsel tidak lengkap";
+  const search = q.getByTestId("lp-search-field").locator("visible=true");
+  if ((await search.evaluate((e) => e.getBoundingClientRect().width)) < 120) why ||= "pencarian terlalu sempit";
+  await search.click();
+  why ||= await bad();
+  if (login) for (const id of ["lp-bell", "lp-profile"]) { await q.getByTestId(id).click(); why ||= await bad(); }
+  await q.keyboard.press("Escape"); // di ponsel menu profil menutupi baris Jelajahi
+  await q.getByTestId("lp-explore").locator("visible=true").click();
+  why ||= await bad();
+  if ((await q.locator(".lp-panel-link").count()) !== 12) why ||= "isi Jelajahi tidak lengkap";
+  if (!(await q.getByTestId("lp-panel").innerText()).includes(TITLE[locale])) why ||= "bahasa panel salah";
+  if (width < 640) {
+    await q.getByTestId("lp-panel-lang-en").click();
+    if (!(await q.getByTestId("lp-panel").innerText()).includes("Features")) why ||= "bahasa tidak berganti";
   }
   ok(!why, `header rapi ${width} ${locale} ${login ? "siswa" : "tamu"} ${why}`);
   await q.context().close();
 };
-for (const locale of ["id", "en", "ja"]) for (const login of [true, false]) await Promise.all([1440, 1280, 1024, 390, 360].map((w) => tidy(locale, login, w)));
+for (const locale of ["id", "en", "ja"]) await Promise.all([true, false].flatMap((login) => [1440, 1280, 1024, 768, 390, 360].map((w) => tidy(locale, login, w))));
 ok(!errors.length, `tanpa kesalahan halaman ${errors.slice(0, 3)}`);
 await browser.close();

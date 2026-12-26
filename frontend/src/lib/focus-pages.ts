@@ -1,0 +1,12 @@
+/** Kelas, ujian, latihan, AI Tutor, dan alat admin: tanpa chat mengambang (docs/124) dan tanpa baris kabar di header (docs/138). */
+const HIDDEN = [
+  /^\/(course\/introduce-to-japanese\/class|course\/lesson|course\/add-material|course\/jft\/[^/]+|kanji\/learn|vocabulary\/learn|grammar\/learn|practice\/reading\/(class|library)|practice\/choukai\/learning\/class)$/,
+  /^\/tutor$/,
+  /^\/exam\/(study|setup)$/,
+  /^\/(mock-exam|practice)\/(session|start|materials|questions)(\/|$)/,
+  /^\/practice\/choukai\/[^/]+\/(exam|learn|studio)$/,
+  /^\/cards\/study$/,
+  /^\/(resources|import|grammar\/import|questions|media)(\/|$)/,
+];
+
+export const isFocusPage = (pathname: string) => HIDDEN.some((r) => r.test(pathname));
