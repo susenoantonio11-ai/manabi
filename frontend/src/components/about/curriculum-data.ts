@@ -69,10 +69,19 @@ export type GrammarBook = Book & {
 function grammarBook(level: 4 | 3, slug: BookSlug, questions: number, { weeks, lessons, parts }: typeof n4): GrammarBook {
   const prefix = `n${level}` as const;
   const named = (id: string): Section => ({ id, kind: "part", n: 0, title: parts.find((p) => p.id === id)?.t ?? id });
+  const parted = (keys: string) => parts.filter((p) => new RegExp(`^n\\d-(${keys})`).test(p.id)).map((p) => named(p.id));
+  const known = new Set(parts.map((p) => p.id));
+  /** Pelajaran satu minggu. Halaman pemanasan (hanya di buku N3) berada tepat sebelum pola pertama pertemuannya. */
+  const lessonsOf = (week: number) =>
+    lessons.filter((l) => l.w === week).flatMap((l, i, own): Section[] => {
+      const opening = `${prefix}-pertemuan-${l.m}`;
+      const lesson: Section = { id: `${prefix}-${l.n}`, kind: "lesson", n: l.n, title: l.p };
+      return own[i - 1]?.m !== l.m && known.has(opening) ? [named(opening), lesson] : [lesson];
+    });
   const groups: Group[] = [
-    { key: "open", sections: [named(`${prefix}-cara`)] },
-    ...weeks.map((w): Group => ({ key: `w${w.n}`, sections: [named(`${prefix}-minggu-${w.n}`), ...lessons.filter((l) => l.w === w.n).map((l): Section => ({ id: `${prefix}-${l.n}`, kind: "lesson", n: l.n, title: l.p }))] })),
-    { key: "end", sections: parts.filter((p) => /^n\d-(daftar|rujukan|lisensi)/.test(p.id)).map((p) => named(p.id)) },
+    { key: "open", sections: parted("penerbit|cara") },
+    ...weeks.map((w): Group => ({ key: `w${w.n}`, sections: [named(`${prefix}-minggu-${w.n}`), ...lessonsOf(w.n)] })),
+    { key: "end", sections: parted("daftar|rujukan|lisensi") },
   ];
   return {
     slug, level, prefix, weeks, lessons, groups,
