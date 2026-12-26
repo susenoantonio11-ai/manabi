@@ -40,7 +40,7 @@ if (SHOTS) await admin.screenshot({ path: `${SHOTS}/menu.png` });
 await at(admin, "lp-page-videos").click();
 await at(admin, "page-videos").waitFor();
 const slot = (s) => admin.locator(`[data-testid=pv-slot-${s}]:visible`);
-ok((await admin.locator("[data-testid^=pv-slot-]:visible").count()) === 13, "13 tempat video, semua dari menu profil official");
+ok((await admin.locator("[data-testid^=pv-slot-]:visible").count()) === 14, "14 tempat video, semua dari menu profil official");
 
 const file = (name) => admin.setInputFiles("[data-testid=pv-file]", `${V}/${name}`);
 await slot("jlpt-demo").getByTestId("pv-replace").click();
@@ -68,6 +68,21 @@ await student.waitForFunction(() => { const v = document.querySelector("[data-te
 const v = await at(student, "er-video").boundingBox();
 ok(Math.abs(v.width - area.width) < 1, "siswa melihat video baru di tempat sampulnya");
 await student.waitForFunction(() => { const e = document.querySelector("[data-testid=er-video]"); e.currentTime = 3; return e.currentTime >= 3; });
+
+// Beranda: video pembuka di layar besar, lalu rekaman kelas yang berulang tanpa suara
+for (const [s, name] of [["home-film", "jlpt.webm"], ["home-classroom", "guide.webm"]]) {
+  await slot(s).getByTestId("pv-replace").click();
+  await upload(name);
+  await at(admin, "pv-publish").click();
+  await at(admin, "pv-done").waitFor();
+}
+await student.goto(`${B}/`);
+await at(student, "ht-film-play").click();
+await student.waitForFunction(() => { const v = document.querySelector("[data-testid=ht-film]"); return v?.currentTime > 0.3 && v.videoWidth === 1920 && !v.muted; });
+ok(true, "beranda: video pembuka baru diputar dengan suara");
+await at(student, "ht-clip-home-classroom").scrollIntoViewIfNeeded();
+await student.waitForFunction(() => { const v = document.querySelector("[data-testid=ht-clip-home-classroom]"); return v.currentTime > 0.3 && v.videoWidth === 1280 && v.muted && v.loop; });
+ok(true, "beranda: rekaman kelas baru berputar sendiri tanpa suara");
 
 // Video panduan semua kelas, lalu khusus satu kelas
 await slot("class-guide").getByTestId("pv-replace").click();

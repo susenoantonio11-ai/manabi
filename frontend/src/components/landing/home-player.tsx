@@ -35,11 +35,6 @@ export function usePlayer<T extends HTMLMediaElement>(ref: RefObject<T | null>, 
       setPlaying(false);
       setFresh(true);
     },
-    reset: () => {
-      ref.current?.pause();
-      setTime(0);
-      setPlaying(false);
-    },
     bind: {
       onTimeUpdate: () => {
         const el = ref.current;
@@ -68,20 +63,5 @@ export function RoundButton({ on, label, className, onClick, testId }: { on?: bo
         <path d={on ? PAUSE : PLAY} />
       </svg>
     </button>
-  );
-}
-
-/** Baris kendali di bawah video: putar, garis waktu, jam. */
-export function PlayerBar({ p, duration, T }: { p: ReturnType<typeof usePlayer>; duration: number; T: { play: string; pause: string; position: string } }) {
-  return (
-    <div className="hm-bar">
-      <button type="button" className="hm-btn is-black" onClick={p.toggle}>
-        {p.playing ? T.pause : T.play}
-      </button>
-      <input type="range" min={0} max={duration} step={0.1} value={Math.min(p.time, duration)} onChange={(e) => p.seek(Number(e.target.value))} aria-label={T.position} />
-      <span className="hm-clock">
-        {clock(p.time)} / {clock(duration)}
-      </span>
-    </div>
   );
 }

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist_Mono, Inter, Klee_One, Noto_Sans_JP, Noto_Serif_JP, Playfair_Display, Zen_Kaku_Gothic_New, Libre_Baskerville } from "next/font/google";
+import { Geist_Mono, Inter, Kaushan_Script, Klee_One, Noto_Sans_JP, Noto_Serif_JP, Playfair_Display, Zen_Kaku_Gothic_New, Libre_Baskerville } from "next/font/google";
 import { ThemeProvider } from "@/components/common/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
@@ -10,8 +10,10 @@ const notoJp = Noto_Sans_JP({ variable: "--font-sans-jp", weight: ["400", "500",
 const notoSerifJp = Noto_Serif_JP({ variable: "--font-serif-jp", weight: ["500", "600", "700", "900"], preload: false });
 // Tulisan tangan di buku catatan Smart Classroom (docs/121)
 const klee = Klee_One({ variable: "--font-klee", weight: ["600"], preload: false });
-// Huruf buku kurikulum (docs/139)
+// Huruf buku kurikulum (docs/139), judul beranda, dan panel atas (docs/143)
 const zenKaku = Zen_Kaku_Gothic_New({ variable: "--bk-zen", subsets: ["latin"], weight: ["500", "700", "900"], preload: false });
+// Kuas untuk "Sekarang giliranmu!" di beranda (docs/143)
+const brush = Kaushan_Script({ variable: "--font-brush", subsets: ["latin"], weight: "400", preload: false });
 // Serif display untuk judul Student Portal (Manabi Sensei, Login Student Portal, kartu pintasan)
 const playfair = Playfair_Display({ variable: "--font-display", subsets: ["latin"], weight: ["600", "700", "800"], style: ["normal", "italic"] });
 // Serif judul brand (Libre Baskerville). Wordmark MANABI sendiri memakai SVG, lihat components/brand/manabi-logo.tsx.
@@ -73,7 +75,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${inter.variable} ${notoJp.variable} ${notoSerifJp.variable} ${klee.variable} ${zenKaku.variable} ${playfair.variable} ${brandSerif.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${inter.variable} ${notoJp.variable} ${notoSerifJp.variable} ${klee.variable} ${zenKaku.variable} ${brush.variable} ${playfair.variable} ${brandSerif.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full">
         {/* Tulisan Jepang tidak ikut terjemahan otomatis browser, lihat docs/111. */}
