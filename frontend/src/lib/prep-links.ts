@@ -1,5 +1,6 @@
 /** Semua tujuan halaman dan kartu Persiapan (docs/129) hanya ditulis di sini, supaya komponennya tidak menyimpan alamat sendiri. */
 import { studyRoomHref } from "@/lib/exam-room";
+import type { Rules } from "@/lib/exam-setup";
 import { classFrontHref } from "@/lib/practice-links";
 import type { Category } from "@/lib/schemas";
 
@@ -9,6 +10,9 @@ export type PrepAt = { exam: PrepExam; level: number; cat: Category | null };
 /** Soal yang diambil. weak = bentuk soal dengan jawaban benar paling sedikit. */
 export const PREP_SCOPES = ["all", "weak", "again", "fresh"] as const;
 export type PrepScope = (typeof PREP_SCOPES)[number];
+const SCOPE_OF: Record<Rules["focus"][number], PrepScope> = { weak: "weak", wrong: "again", new: "fresh", marked: "all" };
+/** "Soal yang diambil" di panel pengaturan sebagai pilihan cepat di halaman Persiapan. */
+export const scopeOf = (r: Rules): PrepScope => (r.focus.length === 1 ? SCOPE_OF[r.focus[0]] : "all");
 /** Banyaknya soal. exam = seperti ujian, own = diisi sendiri. */
 export const PREP_AMOUNTS = ["10", "20", "exam", "own"] as const;
 export type PrepAmount = (typeof PREP_AMOUNTS)[number];

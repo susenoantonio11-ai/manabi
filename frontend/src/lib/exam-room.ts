@@ -1,4 +1,4 @@
-import type { MockAvailability, SessionBrief } from "@/lib/practice-schemas";
+import type { SessionBrief } from "@/lib/practice-schemas";
 import type { Category } from "@/lib/schemas";
 
 /** Nama resmi halaman Exam Simulation (mockup user 2026-12-22), sama di semua bahasa. */
@@ -56,6 +56,9 @@ export function parseExamRoom(sp: URLSearchParams) {
     type: type ?? (category || sp.get("mode") === "exam" ? ("class" as ExamType) : null),
     level: level >= 1 && level <= 5 ? level : null,
     category,
+    exam: sp.get("exam") === "jft" ? ("jft" as const) : null,
+    /** Panel "Atur lebih rinci" langsung terbuka, saved = di riwayat soal otomatis. */
+    open: sp.get("open") === "saved" || sp.get("from") === "saved" ? ("saved" as const) : sp.has("open") ? ("rules" as const) : null,
   };
 }
 
@@ -108,26 +111,6 @@ export const MOCK_GROUPS = [
 export type MockGroup = (typeof MOCK_GROUPS)[number]["key"];
 export const ALL_GROUPS: MockGroup[] = MOCK_GROUPS.map((g) => g.key);
 export const groupCategories = (groups: MockGroup[]): Category[] => MOCK_GROUPS.filter((g) => groups.includes(g.key)).flatMap((g) => [...g.cats]);
-
-/** Pratinjau simulasi: soal yang akan terambil dan waktu per bagian (rumus sama dengan mock_blueprint.py di backend). */
-export function mockPlan(avail: MockAvailability, cats: string[], scale: Scale, customMinutes: number | null) {
-  const bp = avail.blueprint;
-  const want = (c: string) => Math.max(1, Math.round((bp.target[c] ?? 0) * SCALES[scale]));
-  const rows = bp.timed_sections.map((s) => {
-    const chosen = s.categories.filter((c) => cats.includes(c));
-    const target = chosen.reduce((a, c) => a + want(c), 0);
-    const got = chosen.reduce((a, c) => a + Math.min(want(c), avail.by_category[c] ?? 0), 0);
-    const full = s.categories.reduce((a, c) => a + (bp.target[c] ?? 0), 0);
-    const minutes = !got ? 0 : got >= full ? s.official_minutes : Math.max(3, Math.round((s.official_minutes * got) / full));
-    return { key: s.key, title: s.title, official: s.official_minutes, on: chosen.length > 0, target, got, minutes };
-  });
-  const active = rows.filter((r) => r.got > 0);
-  if (customMinutes) {
-    const weight = active.reduce((a, r) => a + r.official, 0) || 1;
-    for (const r of active) r.minutes = Math.max(1, Math.round((customMinutes * r.official) / weight));
-  }
-  return { rows, total: active.reduce((a, r) => a + r.got, 0), minutes: active.reduce((a, r) => a + r.minutes, 0) };
-}
 
 // ------------------------------------------------------------------ riwayat
 

@@ -1,4 +1,4 @@
-// E2E menu Atur ujianmu (docs/130): kelima jenis ujian, jumlah menurut format resmi, undian dari banyak paket, pemilih paket, riwayat soal
+// E2E pengaturan ujian satu pintu di /exam (docs/130, docs/132): panel di tempat, Simpan lalu Tersimpan, kunci di kartu, kelima jenis ujian, jumlah menurut format resmi, undian dari banyak paket, pemilih paket, riwayat soal
 // otomatis (buat baru atau lanjutkan), aturan main di dalam ruang ujian, kunci yang tidak bocor, dan tampilan sampai 360 px.
 // Butuh akun demo lokal dan data dari e2e/exam-setup-seed.py. BASE_URL, OUT, ONLY=look|run opsional.
 import { createRequire } from "node:module";
@@ -41,28 +41,46 @@ async function open(w, lang) {
   const p = await c.newPage();
   p.on("pageerror", (e) => errors.push(`${p.url()} ${e}`));
   const t = (x) => p.getByTestId(x);
-  const look = async (n, root = "main") => { await p.mouse.move(0, 0); await p.waitForTimeout(400); const m = await messy(p, root); ok(!m.length, `${n} ${w} ${lang}: rapi ${m.join(" | ")}`); if (OUT) await p.screenshot({ path: `${OUT}/${n}-${w}-${lang}.png`, fullPage: true }); };
-  const go = () => p.locator("[data-testid=setup-go]:visible:not([disabled])").first();
-  const setup = async (q) => { await p.goto(`${B}/exam/setup?${q}`); await t("setup-plan").waitFor(); await go().waitFor(); };
+  const look = async (n, root = "main") => { await p.mouse.move(0, 0); await p.waitForTimeout(400); const m = await messy(p, root); ok(!m.length, `${n} ${w} ${lang}: rapi ${m.join(" | ")}`); if (OUT) await p.screenshot({ path: `${OUT}/${n}-${w}-${lang}.png`, fullPage: root === "main" }); };
+  /** Pemilih dan kartunya saja, supaya gambarnya terbaca. */
+  const pick = async (n) => { await p.waitForTimeout(400); const m = await messy(p, "#pilih"); ok(!m.length, `${n} ${w} ${lang}: rapi ${m.join(" | ")}`); if (OUT) await p.locator("#pilih").screenshot({ path: `${OUT}/${n}-${w}-${lang}.png` }); };
+  const go = () => p.locator("[data-testid=setup-start]:not([disabled])");
+  /** Halaman utama dengan pengaturan awal dan panel terbuka. */
+  const setup = async (q) => {
+    await p.goto(`${B}/exam?${q}&open=rules#pilih`);
+    await p.evaluate(() => localStorage.removeItem("manabi.exam.rules"));
+    await p.reload();
+    await t("rules-save").waitFor();
+    if (!q.includes("prep")) await go().waitFor();
+  };
+  const row = async (id) => { const b = t(`rules-${id}`); if ((await b.getAttribute("aria-expanded")) !== "true") await b.click(); };
+  const save = async () => { await p.locator("[data-testid=rules-save]:not([disabled])").click(); await p.waitForFunction(() => /Tersimpan|Saved|保存済み/.test(document.querySelector("[data-testid=rules-save]").innerText)); };
   const session = async () => (await c.request.get(`${B}/api/v1/practice/sessions/${new URL(p.url()).searchParams.get("s") ?? new URL(p.url()).pathname.split("/").pop()}`)).json();
-  const got = async () => Number((await p.getByTestId("setup-ticket").innerText()).match(/\n\s*(\d+)\s*\n/)?.[1]);
-  return { c, p, t, look, go, setup, session, got };
+  return { c, p, t, look, pick, go, setup, session, row, save };
 }
 
 async function pages(w, lang) {
-  const { c, p, t, look, setup } = await open(w, lang);
+  const { c, p, t, pick: look, setup, row, save } = await open(w, lang);
   for (const kind of ["prep", "jlpt", "jft", "class", "quiz"]) {
     await setup(`type=${kind}&level=3`);
-    await look(kind);
+    for (const id of ["join", "source", "time", "help"]) {
+      await row(id);
+      await look(`${kind}-${id}`);
+    }
   }
   await setup("type=class&level=3&category=grammar");
+  await row("source");
   await t("setup-source-pick").click();
   await t("package-picker").waitFor();
+  ok(await t("rules-save").isDisabled(), "Pilih paket tanpa paket belum bisa disimpan");
   await t("package-number").first().click();
   await look("pilih-paket");
   await t("package-search").fill("3");
   await t("package-row").first().waitFor();
   await look("cari-paket");
+  await save();
+  await look("tersimpan");
+  await row("source");
   await t("setup-source-auto").click();
   await t("auto-old").click();
   await t("auto-history").waitFor();
@@ -70,22 +88,55 @@ async function pages(w, lang) {
   await c.close();
 }
 
-async function kelas() {
-  const { c, p, t, go, setup, session, look } = await open(1440, "id");
+/** Satu pintu: hanya kartu ujian yang bisa masuk, dan terkunci selama ada yang belum disimpan (user 2026-12-26 07:10 WIB). */
+async function satuPintu() {
+  const { c, p, t, setup, row, save, go } = await open(1440, "id");
+  await p.goto(`${B}/exam/setup?type=class&level=3&category=grammar`);
+  await p.waitForFunction(() => /Grammar N3/.test(document.querySelector("[data-testid=ticket-name]")?.innerText));
+  ok(new URL(p.url()).pathname === "/exam" && /Grammar N3/.test(await t("ticket-name").innerText()), "alamat lama membuka panelnya di /exam dengan pilihan yang sama");
   await setup("type=class&level=3&category=grammar");
-  await t("setup-count-22").click().catch(() => {});
-  await p.waitForTimeout(700);
+  const at = p.url();
+  await t("exam-options").click();
+  ok(!(await t("rules-save").count()) && (await t("exam-options").getAttribute("aria-expanded")) === "false", "panel bisa ditutup");
+  await t("exam-options").click();
+  ok(p.url() === at, "Atur lebih rinci terbuka tanpa pindah halaman");
+  ok((await p.getByRole("button", { name: /Masuk ruang ujian|Mulai/ }).count()) === 1, "hanya ada satu tombol masuk");
+  ok((await t("rules-note").innerText()) === "Belum ada yang diubah" && (await t("rules-save").isDisabled()), "belum ada perubahan: Simpan mati");
+  await row("help");
+  await t("setup-aids-furigana").click();
+  await t("setup-reveal-each").click();
+  ok((await t("rules-note").innerText()) === "2 perubahan belum disimpan", "jumlah perubahan tertulis");
+  ok((await t("setup-start").innerText()) === "Simpan dulu" && (await t("setup-start").isDisabled()), "kartu terkunci: Simpan dulu");
+  await t("rules-undo").click();
+  ok(await go().isVisible(), "Batalkan membuka kembali tombol masuk");
+  await t("setup-aids-furigana").click();
+  await save();
+  await go().waitFor();
+  ok((await t("ticket-mine").innerText()) === "Pengaturanmu" && /1 dari 4/.test(await t("ticket-rows").innerText()), "Tersimpan: kartu memakai pengaturanmu");
+  await p.reload();
+  await t("ticket-mine").waitFor();
+  ok(true, "pengaturan tetap ada setelah halaman dimuat ulang");
+  await t("pick-act-quiz").click();
+  ok(!(await t("ticket-mine").count()), "pengaturan ujian kelas tidak terbawa ke kuis");
+  await t("pick-act-class").click();
+  await t("setup-reset").click();
+  await p.waitForFunction(() => !document.querySelector("[data-testid=ticket-mine]"));
+  ok(true, "Kembalikan ke awal");
+  await c.close();
+}
+
+async function kelas() {
+  const { c, p, t, row, save, go, setup, session, look } = await open(1440, "id");
+  await setup("type=class&level=3&category=grammar");
+  await row("source");
+  await p.waitForFunction(() => /\d/.test(document.querySelector("[data-testid=auto-mix]").innerText));
   const packs = Number((await t("auto-mix").innerText()).match(/\d+/)[0]);
   ok(packs > 5, `ujian kelas: soal diundi dari ${packs} paket`);
-  const mix = () => p.locator(".a-bars").innerText();
-  const before = await mix();
-  await t("auto-shuffle").click();
-  await p.waitForFunction((b) => document.querySelector(".a-bars").innerText !== b, before);
-  ok(true, "Acak ulang memberi susunan lain");
+  await row("help");
   await t("setup-aids-furigana").click();
   await t("setup-aids-dictionary").click();
   await t("setup-reveal-each").click();
-  await p.waitForTimeout(700);
+  await save();
   await go().click();
   await p.waitForURL(/\/practice\/session\//);
   await t("sim-question").waitFor();
@@ -102,15 +153,19 @@ async function kelas() {
   // Riwayat: tersimpan, lalu dilanjutkan
   const id = s.id;
   await setup("type=class&level=3&category=grammar");
+  await row("source");
   await t("auto-old").click();
   await t("history-set").first().waitFor();
+  await save();
   await go().click();
   await p.waitForURL(/\/practice\/session\//);
   ok((await session()).id === id, "riwayat: lanjut ke soal yang sama");
   await c.request.post(`${B}/api/v1/practice/sessions/${id}/submit`, { data: {} });
   await setup("type=class&level=3&category=grammar");
+  await row("source");
   await t("auto-old").click();
   await t("history-set").first().waitFor();
+  await save();
   await go().click();
   await p.waitForURL(/\/practice\/session\//);
   const again = await session();
@@ -119,14 +174,17 @@ async function kelas() {
 }
 
 async function jlpt(w) {
-  const { c, p, t, go, setup, session, look } = await open(w, "id");
+  const { c, p, t, row, save, go, setup, session, look } = await open(w, "id");
   await setup("type=jlpt&level=3");
+  await row("join");
+  await p.locator("[data-testid^=setup-row-]").first().waitFor();
   const counts = await p.locator("[data-testid^=setup-row-]").evaluateAll((e) => e.map((x) => Number(x.dataset.got)));
   ok(counts.join() === "35,38,28", `N3 penuh: jumlah per kertas sama dengan format resmi (${counts})`);
-  await t("setup-scale-mini").click();
+  await t("pick-length-mini").click();
+  await row("help");
   await t("setup-reveal-part").click();
   await t("setup-aids-translation").click();
-  await p.waitForTimeout(800);
+  await save();
   await go().click();
   await p.waitForURL(/\/mock-exam\/session\//);
   await t("sim-question").waitFor();
@@ -152,12 +210,15 @@ async function jlpt(w) {
 }
 
 async function jft() {
-  const { c, p, t, go, setup, session, look } = await open(1440, "id");
+  const { c, p, t, row, save, go, setup, session, look } = await open(1440, "id");
   await setup("type=jft");
+  await row("join");
+  await p.locator("[data-testid^=setup-row-]").first().waitFor();
   const counts = await p.locator("[data-testid^=setup-row-]").evaluateAll((e) => e.map((x) => Number(x.dataset.got)));
   ok(counts.join() === "13,13,12,12", `JFT: jumlah per bagian ${counts}`);
+  await row("help");
   await t("setup-reveal-part").click();
-  await p.waitForTimeout(700);
+  await save();
   await go().click();
   await p.waitForURL(/\/practice\/session\//);
   await t("sim-question").waitFor();
@@ -174,20 +235,31 @@ async function jft() {
 }
 
 async function persiapan(w) {
-  const { c, p, t, go, setup, look } = await open(w, "id");
+  const { c, p, t, row, save, go, setup, look } = await open(w, "id");
   await setup("type=prep&level=3&category=vocabulary");
+  await row("help");
   await t("setup-aids-translation").click();
-  await p.waitForTimeout(600);
+  await save();
+  ok(/^\/exam\/prep\?/.test(await go().getAttribute("href")), "Persiapan: kartu tetap membuka halaman persiapan");
   await go().click();
+  await t("prep-mine").waitFor();
+  await p.locator("[data-testid=prep-start]:not([disabled])").waitFor();
+  await look("persiapan-halaman", ".pp-book");
+  await t("prep-quick").click();
+  ok(await t("prep-setup").isVisible(), "Persiapan: pilihan cepat tetap bisa dipakai");
+  await p.reload();
+  await p.locator("[data-testid=prep-mine] [data-testid=prep-start]:not([disabled])").click();
   await p.waitForURL(/\/exam\/study/);
   await t("study-question").waitFor();
   ok((await t("study-dict").count()) === 1 && !(await t("study-translate").count()), "Persiapan: Ruang Belajar memakai bantuan yang dipilih saja");
   await look("persiapan-ruang");
   await setup("type=prep&level=3");
-  if (await t("setup-class-all").count()) await t("setup-class-all").click();
+  await t("pick-class-all").click();
+  await row("help");
   await t("setup-reveal-end").click();
-  await p.waitForTimeout(700);
+  await save();
   await go().click();
+  await p.locator("[data-testid=prep-mine] [data-testid=prep-start]:not([disabled])").click();
   await p.waitForURL(/\/practice\/session\//);
   await t("sim-question").waitFor();
   await look("persiapan-ujian");
@@ -195,7 +267,7 @@ async function persiapan(w) {
 }
 
 if (ONLY !== "run") await Promise.all([[1440, "id"], [390, "id"], [360, "en"], [820, "ja"]].map((x) => pages(...x)));
-if (ONLY !== "look") for (const r of await Promise.allSettled([kelas(), jlpt(1440), jlpt(360), jft(), persiapan(1440), persiapan(360)])) if (r.status === "rejected") ok(false, String(r.reason).slice(0, 400));
+if (ONLY !== "look") for (const r of await Promise.allSettled([satuPintu(), kelas(), jlpt(1440), jlpt(360), jft(), persiapan(1440), persiapan(360)])) if (r.status === "rejected") ok(false, String(r.reason).slice(0, 400));
 ok(!errors.length, `tanpa error halaman ${errors.join(" | ")}`);
 await browser.close();
 console.log(failed ? `${failed} GAGAL` : "SEMUA OK");

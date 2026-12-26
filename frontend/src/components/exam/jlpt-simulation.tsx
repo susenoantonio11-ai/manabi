@@ -12,7 +12,7 @@ import { fill } from "@/components/course/jlpt-text";
 import { ClassBackButton } from "@/components/class/class-shell";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SMART_EXAM_ROOM } from "@/lib/exam-room";
-import { examOptionsHref, sessionRules } from "@/lib/exam-setup";
+import { sessionRules } from "@/lib/exam-setup";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { formatClock } from "@/lib/practice-schemas";
 import { useFullView } from "./full-view";
@@ -55,8 +55,6 @@ export function JlptSimulation() {
       <ClassBackButton fallback="/exam" />
       <nav aria-label="Breadcrumb" className="mcl-crumb-list">
         <Link href="/exam">{SMART_EXAM_ROOM}</Link>
-        <span aria-hidden>›</span>
-        <Link href={examOptionsHref("jlpt", { level })}>{t("jlptSim.setupTitle")}</Link>
         <span aria-hidden>›</span>
         <strong aria-current="page">{t("jlptSim.room")}</strong>
       </nav>
@@ -135,7 +133,7 @@ export function JlptSimulation() {
 
   return (
     <div className={roomClass(view.on, !!item?.passage_ja)} data-testid="jlpt-simulation" data-size={reading.size}>
-      <RoomHead T={T} title={`${t("jlptSim.title")} N${level}`} ja="日本語能力試験　模擬試験" crumbs={[[examOptionsHref("jlpt", { level }), t("jlptSim.setupTitle")]]} here={t("jlptSim.room")} seconds={sim.remaining}>
+      <RoomHead T={T} title={`${t("jlptSim.title")} N${level}`} ja="日本語能力試験　模擬試験" here={t("jlptSim.room")} seconds={sim.remaining}>
         <PreviewNotice id={s.id} />
       </RoomHead>
       {/* Kertas yang sudah lewat dan yang belum waktunya terkunci, yang berikutnya dibuka lewat konfirmasi */}

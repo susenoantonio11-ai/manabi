@@ -2,12 +2,12 @@
 
 /**
  * Data dan hitungan halaman Persiapan (docs/129). Semua angka dari GET /practice/prep. Jumlah soal di ujian dari PAPERS (JLPT) dan
- * JFT_PART, jadi susunan soal di halaman ini sama dengan format ujiannya.
+ * JFT_COUNTS, jadi susunan soal di halaman ini sama dengan format ujiannya.
  */
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
-import { countOf, EXAM_CLASSES, JFT_PART, PAPERS } from "@/components/exam/exam-format";
+import { countOf, EXAM_CLASSES, JFT_COUNTS, PAPERS } from "@/components/exam/exam-format";
 import { useLoad, type Loaded } from "@/components/exam/use-exam";
 import { api } from "@/lib/api";
 import { prepRoomHref, type PrepAt, type PrepScope } from "@/lib/prep-links";
@@ -45,7 +45,7 @@ const JFT_MONDAI: Partial<Record<Category, [Category, string][]>> = {
 function formatOf(at: PrepAt): [Category, string, number][] {
   if (at.exam === "jlpt") return PAPERS[at.level].flatMap((p) => p.mondai).filter((m) => !at.cat || m[2] === at.cat).map(([ja, n, cat]) => [cat, ja, n]);
   const own = JFT_MONDAI[at.cat ?? "vocabulary"] ?? [];
-  return own.map(([cat, ja]) => [cat, ja, JFT_PART.questions / own.length]);
+  return own.map(([cat, ja]) => [cat, ja, JFT_COUNTS[at.cat ?? "vocabulary"] / own.length]);
 }
 
 export function sheetOf(at: PrepAt, data: PrepOverview | null | undefined): SheetRow[] {

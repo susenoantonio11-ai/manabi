@@ -5,13 +5,11 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import { toast } from "sonner";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useStudent } from "@/components/portal/student-session";
-import { isJftMaterial } from "@/components/reading/dokkai-data";
 import { api } from "@/lib/api";
-import { DEFAULT_SETTINGS, readExamSettings, saveExamSettings, sessionType, type ExamSettings, type ExamType, type Scale } from "@/lib/exam-room";
+import { DEFAULT_SETTINGS, readExamSettings, saveExamSettings, sessionType, type ExamSettings, type ExamType } from "@/lib/exam-room";
 import { tNow } from "@/lib/i18n/auth-i18n";
 import { plannerSchema, type Planner } from "@/lib/planner-schemas";
-import { mockAvailabilitySchema, mockBlueprintsSchema, practiceCountSchema, sessionBriefSchema, sessionSchema, type MockAvailability, type MockBlueprint, type PracticeSession, type SessionBrief } from "@/lib/practice-schemas";
-import { catalogSessionSchema, learningCatalogSchema } from "@/lib/question-bank-schemas";
+import { sessionBriefSchema, sessionSchema, type PracticeSession, type SessionBrief } from "@/lib/practice-schemas";
 import { studentLoginHref } from "@/lib/student-login";
 
 /** Hasil satu permintaan. undefined = memuat, null = gagal. */
@@ -69,45 +67,7 @@ export function useExamSession(id: string | null): Loaded<PracticeSession> {
   return useLoad(id, () => api(`/practice/sessions/${id}`, sessionSchema));
 }
 
-export type MockScope = {
-  level: number;
-  source?: "bank" | "auto" | "document";
-  folder_ids?: string[];
-  source_document_id?: string | null;
-  audio_folder_id?: string | null;
-  include_unverified_keys?: boolean;
-  include_unleveled?: boolean;
-};
-export function useMockAvailability(scope: MockScope | null): Loaded<MockAvailability> {
-  return useLoad(scope && JSON.stringify(scope), () => api("/practice/mock/availability", mockAvailabilitySchema, { method: "POST", body: scope }));
-}
-/** Struktur dan waktu semua level, N1 sampai N5. */
-export function useMockBlueprints(enabled: boolean): Loaded<MockBlueprint[]> {
-  return useLoad(enabled ? "bp" : null, () => api("/practice/mock/blueprints", mockBlueprintsSchema).then((r) => r.levels));
-}
-
-export type JftPool = { level: number; ids: string[]; counts: Record<string, number>; total: number };
-/** Soal simulasi JFT = materi terbit yang judul atau foldernya memuat "JFT". Satu sesi memakai satu level materi: yang soalnya terbanyak. */
-export function useJftPool(enabled: boolean): Loaded<JftPool> {
-  return useLoad(enabled ? "jft" : null, async () => {
-    const levels = await Promise.all([1, 2, 3, 4, 5].map((level) => api(`/learning-materials/catalog?level=${level}`, learningCatalogSchema).then((c) => ({ level, c }))));
-    const pools = levels.map(({ level, c }) => {
-      const materials = c.materials.filter(isJftMaterial).slice(0, 50);
-      const counts: Record<string, number> = {};
-      for (const m of materials) for (const [cat, n] of Object.entries(m.category_counts)) counts[cat] = (counts[cat] ?? 0) + n;
-      return { level, ids: materials.map((m) => m.id), counts, total: Object.values(counts).reduce((a, b) => a + b, 0) };
-    });
-    return pools.reduce((a, b) => (b.total > a.total ? b : a));
-  });
-}
-
 export type QuestionFilters = { categories: string[]; level: number | null; difficulty?: number[]; include_unverified_keys: boolean };
-/** Jumlah soal yang cocok untuk Class Exam dan Quiz, dihitung server dengan aturan yang sama seperti saat sesi dibuat. */
-export function useQuestionPool(filters: QuestionFilters | null): Loaded<number> {
-  return useLoad(filters && JSON.stringify(filters), () =>
-    api("/practice/count", practiceCountSchema, { method: "POST", body: { mode: "exam", count: 1, filters } }).then((r) => r.matching),
-  );
-}
 
 // ------------------------------------------------------------------ pengaturan
 
@@ -135,36 +95,11 @@ export function useExamSettings() {
 // ------------------------------------------------------------------ mulai ujian
 
 export type StartRequest =
-  | { type: "jlpt"; body: MockScope & { categories: string[]; scale: Scale; custom_minutes?: number | null; ai_analysis: boolean; audio_replay?: "once" | "free" } }
-  | { type: "jft"; pool: JftPool; categories: string[]; count: number; minutes: number; unverified: boolean }
   /** Mengerjakan lagi soal yang salah, jawabannya langsung terlihat (docs/120). */
   | { type: "retry"; ids: string[] }
   | { type: Exclude<ExamType, "jlpt" | "jft">; filters: QuestionFilters; count: number; minutes: number; recommend?: boolean };
 
 async function createSession(r: StartRequest): Promise<string> {
-  if (r.type === "jlpt") {
-    const s = await api("/practice/mock", sessionSchema, {
-      method: "POST",
-      body: { ...r.body, time_mode: r.body.custom_minutes ? "custom" : "official" },
-    });
-    return `/mock-exam/session/${s.id}`;
-  }
-  if (r.type === "jft") {
-    const s = await api("/learning-materials/session", catalogSessionSchema, {
-      method: "POST",
-      body: {
-        level: r.pool.level,
-        material_ids: r.pool.ids,
-        categories: r.categories,
-        mode: "exam",
-        exam_type: "jft",
-        count: r.count,
-        time_limit_minutes: r.minutes || null,
-        include_unverified_keys: r.unverified,
-      },
-    });
-    return `/practice/session/${s.session_id}`;
-  }
   if (r.type === "retry") {
     const s = await api("/practice/sessions", sessionSchema, {
       method: "POST",

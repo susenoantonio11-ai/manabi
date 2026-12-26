@@ -12,20 +12,21 @@ import { fill } from "@/components/course/jlpt-text";
 import { examCount, mixOf, sheetOf, tally } from "@/components/exam-prep/prep-data";
 import { STUDY_TEXT } from "@/components/study-room/study-text";
 import { INTL_LOCALE, useI18n } from "@/lib/i18n/auth-i18n";
-import { PREP_AMOUNTS, prepPageHref } from "@/lib/prep-links";
+import type { Rules } from "@/lib/exam-setup";
+import { PREP_AMOUNTS, prepPageHref, scopeOf, type PrepAmount } from "@/lib/prep-links";
 import type { Category } from "@/lib/schemas";
 import type { ExamCenterText } from "./exam-center-text";
 import { CLASS_JA, EXAM_CLASSES, JFT_PARTS, LEVELS_ASC } from "./exam-format";
 import { Options } from "./exam-options";
 import type { Ticket } from "./exam-ticket";
 import { PREP_TEXT } from "./prep-text";
+import type { SetupText } from "./setup/setup-text";
 import { useExamAccess } from "./use-exam";
 import type { Prep } from "./use-prep";
 
 type Props = { T: ExamCenterText; ticket: Ticket; set: (patch: Partial<Ticket>) => void; prep: Prep };
 type Row = { name?: string; ja?: string; value: string; pick?: Category };
 const ROAD = [["準備", "prep"], ["クラス試験", "class"], ["模擬試験", "sim"]] as const;
-const SCOPES = ["all", "weak", "again"] as const;
 const FEATURES = ["分析", "解説", "音声", "辞書"];
 const JFT_CATS = JFT_PARTS.map((p) => p.cats.at(-1)!);
 
@@ -39,11 +40,11 @@ export function PrepOptions({ T, ticket, set, prep }: Props) {
   const [before, after] = P.suggest.split("{x}");
   return (
     <>
-      <Options title={T.exam} options={["jlpt", "jft"] as const} value={exam} text={(x) => x.toUpperCase()} onPick={(x) => set({ exam: x, length: "full", part: 0, scope: "all" })} testId="pick-exam" />
+      <Options title={T.exam} options={["jlpt", "jft"] as const} value={exam} text={(x) => x.toUpperCase()} onPick={(x) => set({ exam: x, length: "full" })} testId="pick-exam" />
       {jft ? (
         <Options title={T.klass} options={JFT_CATS} value={cat!} text={(c) => STUDY_TEXT[locale].jftCls[c]} onPick={(c) => set({ cat: c })} testId="pick-class" />
       ) : (
-        <Options title={T.klass} cols={3} options={[...EXAM_CLASSES, "all"] as const} value={cat ?? "all"} text={(c) => (c === "all" ? T.all : T.cls[c])} onPick={(c) => set(c === "all" ? { cat: null, scope: "all" } : { cat: c })} testId="pick-class" />
+        <Options title={T.klass} cols={3} options={[...EXAM_CLASSES, "all"] as const} value={cat ?? "all"} text={(c) => (c === "all" ? T.all : T.cls[c])} onPick={(c) => set({ cat: c === "all" ? null : c })} testId="pick-class" />
       )}
       {weakest && weakest !== cat && (
         <p className="ec-suggest" data-testid="prep-suggest">
@@ -55,15 +56,21 @@ export function PrepOptions({ T, ticket, set, prep }: Props) {
           </button>
         </p>
       )}
-      {!jft && <Options title={T.level} cols={5} options={LEVELS_ASC} value={ticket.level} text={(l) => `N${l}`} onPick={(level) => set({ level, part: 0 })} testId="pick-level" />}
-      {!jft && cat && <Options title={P.scope} cols={3} options={SCOPES} value={ticket.scope as (typeof SCOPES)[number]} text={(x) => P.scopes[x]} onPick={(scope) => set({ scope })} testId="pick-scope" />}
+      {!jft && <Options title={T.level} cols={5} options={LEVELS_ASC} value={ticket.level} text={(l) => `N${l}`} onPick={(level) => set({ level })} testId="pick-level" />}
       <Options title={P.amount} cols={4} options={PREP_AMOUNTS} value={ticket.amount} text={(x) => P.amounts[x]} onPick={(amount) => set({ amount })} testId="pick-amount" />
     </>
   );
 }
 
+/** Banyaknya soal untuk susunan di server. "Isi sendiri" diisi di halaman persiapan. */
+export function prepCount(prep: Prep, amount: PrepAmount) {
+  if (amount !== "exam") return amount === "own" ? 20 : Number(amount);
+  return Math.min(100, Math.max(5, Math.round(examCount(sheetOf(prep.at, prep.data)))));
+}
+
+type CardProps = Props & { S: SetupText; rules: Rules; /** Memakai pengaturan siswa sendiri. */ custom: boolean; /** Ada perubahan yang belum disimpan. */ locked: boolean };
 /** Isi kartu dari pilihan dan soal yang benar-benar siap. */
-function usePrepCard({ T, ticket, set, prep }: Props) {
+function usePrepCard({ T, S, ticket, set, prep, rules, custom }: CardProps) {
   const { locale } = useI18n();
   const { user } = useAuth();
   const { access } = useExamAccess();
@@ -76,10 +83,11 @@ function usePrepCard({ T, ticket, set, prep }: Props) {
   const n = (template: string, x: number) => fill(template, { n: num(x) });
 
   const sheet = sheetOf(at, data);
+  const scope = scopeOf(rules);
   const total = data ? tally(sheet.flatMap((r) => r.mondai)).total : undefined;
   const none = total === 0;
   const want = ticket.amount === "exam" ? Math.round(examCount(sheet)) : Number(ticket.amount);
-  const count = ticket.amount === "own" ? null : data && total ? mixOf(sheet, ticket.scope, null, want).count : none ? 0 : want;
+  const count = ticket.amount === "own" ? null : data && total ? mixOf(sheet, scope, null, want).count : none ? 0 : want;
 
   const owner: Row = { name: T.owner, value: user?.display_name ?? T.ownerEmpty };
   const rows: Row[] = [owner];
@@ -96,7 +104,7 @@ function usePrepCard({ T, ticket, set, prep }: Props) {
 
   const label = jft ? cls(at.cat!) : at.cat ? `${cls(at.cat)} ${goal}` : goal;
   const official = user?.role === "admin";
-  const back = prep.other && { exam: "jlpt" as const, level: prep.other, cat: at.cat, scope: "all" as const };
+  const back = prep.other && { exam: "jlpt" as const, level: prep.other, cat: at.cat };
   return {
     P,
     name: at.cat ? `${cls(at.cat)} ${goal}` : `${P.all} ${goal}`,
@@ -104,7 +112,7 @@ function usePrepCard({ T, ticket, set, prep }: Props) {
     rows,
     note: fill(at.cat ? P.note : P.noteAll, { x: jft ? `${label} JFT` : label }),
     button: fill(P.open, { x: at.cat ? cls(at.cat) : goal }),
-    href: prepPageHref(at, { scope: ticket.scope, amount: ticket.amount }),
+    href: prepPageHref(at, { scope, amount: ticket.amount }),
     // Belum ada soal: tombolnya mati, kecuali untuk akun official yang perlu melihat halamannya
     disabled: none && !official,
     status: !access ? undefined : data === undefined ? P.loading : data === null ? P.loadError : none ? [fill(P.none, { x: at.exam.toUpperCase() }), official && P.official].filter(Boolean).join(" ") : undefined,
@@ -112,13 +120,13 @@ function usePrepCard({ T, ticket, set, prep }: Props) {
     side: [
       { label: T.count, value: count === null ? P.own : num(count) },
       { label: jft ? P.exam : T.lv, value: goal },
-      { label: P.help, value: P.helpOn },
+      { label: P.help, value: !custom ? P.helpOn : rules.aids.length ? fill(S.nOfFour, { n: rules.aids.length }) : S.unused },
     ],
   };
 }
 
-export function PrepCard(props: Props) {
-  const { T, set } = props;
+export function PrepCard(props: CardProps) {
+  const { T, S, set, custom, locked } = props;
   const { access, loading, gateHref } = useExamAccess();
   const card = usePrepCard(props);
   const { P } = card;
@@ -133,7 +141,7 @@ export function PrepCard(props: Props) {
       <div className="ec-ticket-main">
         <div className="ec-ticket-top">
           <span lang="ja">準備</span>
-          <span>{T.ticket.prep.corner}</span>
+          {custom ? <b className="ec-mine" data-testid="ticket-mine">{S.mine}</b> : <span>{T.ticket.prep.corner}</span>}
         </div>
         <p className="jh-serif ec-ticket-name" aria-live="polite" data-testid="ticket-name">
           {card.name}
@@ -171,7 +179,11 @@ export function PrepCard(props: Props) {
           </div>
         )}
         <p className="ec-ticket-note">{card.note}</p>
-        {!gate && card.disabled ? (
+        {!gate && locked ? (
+          <button type="button" className="jh-btn is-red is-lock" disabled data-testid="setup-start">
+            {S.saveFirst}
+          </button>
+        ) : !gate && card.disabled ? (
           <button type="button" className="jh-btn is-red" disabled data-testid="setup-start">
             {label}
           </button>
@@ -181,8 +193,8 @@ export function PrepCard(props: Props) {
           </Link>
         )}
         <p className="ec-ticket-status" aria-live="polite" data-testid="setup-note">
-          {gate ? T.gate : card.status}{" "}
-          {!gate && card.instead && (
+          {gate ? T.gate : locked ? S.saveFirstNote : card.status}{" "}
+          {!gate && !locked && card.instead && (
             <button type="button" className="ec-instead" onClick={card.instead.go} data-testid="prep-instead">
               {card.instead.text}
             </button>

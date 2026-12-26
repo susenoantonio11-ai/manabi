@@ -16,6 +16,9 @@ import { lessonHref } from "@/components/exam/result-parts";
 import { useExamAccess } from "@/components/exam/use-exam";
 import { VoiceSources } from "@/components/sources/voice-sources";
 import { STUDY_TEXT } from "@/components/study-room/study-text";
+import { SETUP_TEXT } from "@/components/exam/setup/setup-text";
+import { useRules } from "@/components/exam/setup/use-setup";
+import { placeOf as rulesPlace, type Quick } from "@/lib/exam-setup";
 import { examSetupHref, SMART_EXAM_ROOM } from "@/lib/exam-room";
 import { withReturn } from "@/lib/exam-return";
 import { INTL_LOCALE, useI18n } from "@/lib/i18n/auth-i18n";
@@ -24,9 +27,9 @@ import { PREP_AMOUNTS, PREP_SCOPES, prepClassHref, prepPageHref, prepSampleHref,
 import type { Category } from "@/lib/schemas";
 import { PREP_PAGE_TEXT, type PrepPageText } from "./page-text";
 import { PrepAnalysisView } from "./prep-analysis";
-import { READY, sheetOf, tally, usePrepMisses, usePrepOverview, useStartPrep, weakestRow, type SheetRow } from "./prep-data";
+import { examCount, READY, sheetOf, tally, usePrepMisses, usePrepOverview, useStartPrep, weakestRow, type SheetRow } from "./prep-data";
 import { PrepMissList } from "./prep-misses";
-import { PrepSetup, type SetupValue } from "./prep-setup";
+import { PrepMine, PrepSetup, type SetupValue } from "./prep-setup";
 import { PrepSheet } from "./prep-sheet";
 import "@/components/course/course-hub.css";
 import "@/components/class/classroom.css";
@@ -67,6 +70,9 @@ export function PrepPage() {
   const [limit, setLimit] = useState({ at: here, n: FIRST_MISSES });
   const misses = usePrepMisses(access ? at : null, limit.at === here ? limit.n : FIRST_MISSES);
   const start = useStartPrep(at, T.startFailed);
+  // Pengaturan dari panel "Atur lebih rinci" dipakai lebih dulu, kecuali siswa memilih cara cepat
+  const { rules, custom } = useRules("prep", rulesPlace("prep", at));
+  const [fast, setFast] = useState(false);
 
   const cls = (c: Category) => (jft ? S.jftCls : S.cls)[c];
   const goal = jft ? "JFT" : `N${at.level}`;
@@ -78,9 +84,13 @@ export function PrepPage() {
   const go = (to: PrepAt) => window.history.replaceState(null, "", prepPageHref(to));
   const value: SetupValue = { ...pick, only: only?.at === here ? only.key : null };
   const change = ({ only: key, ...rest }: Partial<SetupValue>) => {
+    if (key) setFast(true);
     if (key !== undefined) setOnly(key === null ? null : { at: here, key });
     setPick((p) => ({ ...p, ...rest }));
   };
+
+  const wanted = pick.amount === "exam" ? examCount(rows) : pick.amount === "own" ? pick.own : Number(pick.amount);
+  const quick: Quick = { ...at, scale: "full", count: Math.min(100, Math.max(5, Math.round(wanted))) };
 
   return (
     <div className="jh mcl-scope rb pp" data-testid="prep-page">
@@ -130,18 +140,22 @@ export function PrepPage() {
           onRetry={() => setTurn((n) => n + 1)}
           rowName={(r) => (r.ja ? { ja: r.ja, text: T.mondai[r.ja] } : { ja: CLASS_JA[r.cat], text: cls(r.cat) })}
         />
-        <PrepSetup
-          T={T}
-          at={at}
-          rows={rows}
-          value={value}
-          onChange={change}
-          ready={!!data}
-          busy={start.busy === "set"}
-          onStart={(body) => void start.start("set", body, value.alone)}
-          gate={!access && !loading ? gateHref : null}
-          sample={admin && data && !all.total ? prepSampleHref(at) : null}
-        />
+        {access && custom && !fast ? (
+          <PrepMine key={here} T={T} S={SETUP_TEXT[locale]} locale={locale} at={at} quick={quick} rules={rules} onQuick={() => setFast(true)} />
+        ) : (
+          <PrepSetup
+            T={T}
+            at={at}
+            rows={rows}
+            value={value}
+            onChange={change}
+            ready={!!data}
+            busy={start.busy === "set"}
+            onStart={(body) => void start.start("set", body, value.alone)}
+            gate={!access && !loading ? gateHref : null}
+            sample={admin && data && !all.total ? prepSampleHref(at) : null}
+          />
+        )}
       </div>
 
       <PrepAnalysisView T={T} at={at} rows={rows} data={data} busy={start.busy} onDrill={(key, body) => void start.start(key, body)} />

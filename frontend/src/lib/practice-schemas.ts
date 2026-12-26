@@ -2,8 +2,6 @@ import { z } from "zod";
 import { answerOriginSchema } from "./question-schemas";
 import { categorySchema } from "./schemas";
 
-export const practiceCountSchema = z.object({ matching: z.number() });
-
 const estimateSectionSchema = z.object({
   section: z.string(),
   total: z.number(),
@@ -70,20 +68,6 @@ export const timerSchema = z.object({
 });
 export type MockTimer = z.infer<typeof timerSchema>;
 
-const mockFolderSchema = z.object({ id: z.string(), name: z.string(), jlpt_level: z.number().nullable(), questions: z.number() });
-
-const mockBlueprintSchema = z.object({
-  level: z.number(),
-  timed_sections: z.array(z.object({ key: z.string(), title: z.string(), categories: z.array(categorySchema), official_minutes: z.number() })),
-  scoring_sections: z.array(z.object({ key: z.string(), title: z.string(), categories: z.array(z.string()), max: z.number(), min: z.number() })),
-  pass_total: z.number(),
-  total_max: z.number(),
-  target: z.record(z.string(), z.number()),
-  official_total_minutes: z.number(),
-});
-export type MockBlueprint = z.infer<typeof mockBlueprintSchema>;
-export const mockBlueprintsSchema = z.object({ version: z.string(), levels: z.array(mockBlueprintSchema) });
-
 export const participantsSchema = z.object({ display_name: z.string(), others_active: z.number() });
 
 export const REPORT_REASONS = ["text", "answer", "audio", "furigana", "other"] as const;
@@ -97,19 +81,6 @@ export const questionReportSchema = z.object({
   created_at: z.string(),
 });
 export type QuestionReport = z.infer<typeof questionReportSchema>;
-
-export const mockAvailabilitySchema = z.object({
-  level: z.number(),
-  blueprint: mockBlueprintSchema,
-  by_category: z.record(z.string(), z.number()),
-  total: z.number(),
-  listening_without_audio: z.number(),
-  unleveled: z.number(),
-  folders: z.array(mockFolderSchema),
-  documents: z.array(z.object({ id: z.string(), filename: z.string(), folder_name: z.string().nullable(), questions: z.number() })),
-  audio_folders: z.array(mockFolderSchema),
-});
-export type MockAvailability = z.infer<typeof mockAvailabilitySchema>;
 
 export const sessionBriefSchema = z.object({
   id: z.string(),

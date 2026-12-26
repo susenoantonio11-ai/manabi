@@ -1,11 +1,9 @@
 /** Teks kartu Persiapan (docs/126, docs/129) dalam tiga bahasa. */
 import type { AuthLocale } from "@/lib/i18n/auth-i18n";
-import type { PrepAmount, PrepScope } from "@/lib/prep-links";
+import type { PrepAmount } from "@/lib/prep-links";
 
 const id = {
   title: "Hari ini mau belajar apa?",
-  scope: "Bentuk soalnya",
-  scopes: { all: "Semua bentuk", weak: "Paling lemah", again: "Pernah salah", fresh: "Belum dikerjakan" } as Record<PrepScope, string>,
   amount: "Banyaknya",
   amounts: { "10": "10 soal", "20": "20 soal", exam: "Seperti ujian", own: "Isi sendiri" } as Record<PrepAmount, string>,
   suggest: "Disarankan {x}, paling lemah di simulasi terakhirmu.",
@@ -37,8 +35,6 @@ export type PrepText = typeof id;
 
 const en: PrepText = {
   title: "What will you study today?",
-  scope: "Question types",
-  scopes: { all: "All types", weak: "Weakest", again: "Got wrong", fresh: "Not done yet" },
   amount: "How many",
   amounts: { "10": "10", "20": "20", exam: "Like the exam", own: "Your number" },
   suggest: "{x} is suggested, your weakest part in the last simulation.",
@@ -69,8 +65,6 @@ const en: PrepText = {
 
 const ja: PrepText = {
   title: "今日は何を学びますか。",
-  scope: "問題の形式",
-  scopes: { all: "全形式", weak: "一番弱い形式", again: "間違えた問題", fresh: "まだの問題" },
   amount: "問題数",
   amounts: { "10": "10問", "20": "20問", exam: "試験と同じ", own: "自分で決める" },
   suggest: "おすすめは{x}です。前回の模擬試験で一番弱かった科目です。",
