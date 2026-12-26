@@ -134,7 +134,7 @@ const s = StyleSheet.create({
   under: { position: "absolute", left: 10, right: 10, borderRadius: 28 },
   card: { position: "absolute", left: 0, right: 0, top: 0, borderRadius: 28, overflow: "hidden", alignItems: "center", justifyContent: "center", padding: 24, gap: 12 },
   ghost: { position: "absolute", right: -30, top: -50 },
-  hint: { position: "absolute", left: 0, right: 0, bottom: 22, textAlign: "center" },
+  hint: { position: "absolute", left: 70, right: 70, bottom: 22, textAlign: "center" },
   buttons: { flexDirection: "row", gap: 12, paddingHorizontal: 20, paddingVertical: 12 },
   segment: { flexDirection: "row", height: 52, marginHorizontal: 20, borderRadius: 16, padding: 4 },
   seg: { flex: 1, borderRadius: 12, alignItems: "center", justifyContent: "center" },

@@ -12,9 +12,9 @@ export function Page({ title, about, color, back = true, children }: { title: st
   const { t } = useSay();
   const inset = useSafeAreaInsets();
   return (
-    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: color }}>
+    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: color, paddingTop: inset.top }}>
       <StatusBar style="dark" />
-      <ScrollView contentContainerStyle={{ flexGrow: 1, paddingTop: inset.top + 4 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ flexGrow: 1, paddingTop: 4 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <View style={{ minHeight: 48, paddingHorizontal: 12 }}>{back && <Round icon="back" label={t("Kembali", "Back", "もどる")} onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} testID="back" />}</View>
         <View style={{ paddingHorizontal: 24, paddingBottom: 22, gap: 4 }}>
           <T jp size={30} accessibilityRole="header">{title}</T>

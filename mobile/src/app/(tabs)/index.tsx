@@ -40,7 +40,7 @@ export default function Today() {
   return (
     <View style={{ flex: 1, backgroundColor: dark ? C.night : "#f3cdbc" }}>
       <StatusBar style={dark ? "light" : "dark"} />
-      <ScrollView contentContainerStyle={{ paddingTop: inset.top + 10, flexGrow: 1 }} showsVerticalScrollIndicator={false}>
+      <ScrollView style={{ marginTop: inset.top }} contentContainerStyle={{ paddingTop: 10, flexGrow: 1 }} showsVerticalScrollIndicator={false}>
         <View style={s.head}>
           <View style={{ flex: 1 }}>
             <T jp size={30} color={ink}>{greeting(now)}</T>
