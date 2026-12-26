@@ -92,7 +92,7 @@ async function pages(w, lang) {
 async function satuPintu() {
   const { c, p, t, setup, row, save, go } = await open(1440, "id");
   await p.goto(`${B}/exam/setup?type=class&level=3&category=grammar`);
-  await p.waitForFunction(() => /Grammar/.test(document.querySelector("[data-testid=ticket-name]")?.innerText));
+  await p.waitForFunction(() => /Grammar N3/.test(document.querySelector("[data-testid=ticket-name]")?.innerText));
   ok(new URL(p.url()).pathname === "/exam" && /Grammar N3/.test(await t("ticket-name").innerText()), "alamat lama membuka panelnya di /exam dengan pilihan yang sama");
   await setup("type=class&level=3&category=grammar");
   const at = p.url();

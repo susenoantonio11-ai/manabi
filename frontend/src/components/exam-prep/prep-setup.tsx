@@ -158,7 +158,7 @@ export function PrepMine({ T, S, locale, at, quick, rules, onQuick }: { T: PrepP
         </dl>
       )}
       <p className="pp-setup-note" aria-live="polite" data-testid="prep-note">
-        {runWarning(S, run) ?? (chosen ? (chosen.in_progress ? S.resumeNote : S.againNote) : S.inUsePrep)}{" "}
+        {runWarning(S, run) ?? (chosen ? (chosen.in_progress ? S.resumeNote : S.againNote) : null)}{" "}
         {run.failed && (
           <button type="button" className="ec-instead" onClick={run.retry}>
             {S.tryAgain}

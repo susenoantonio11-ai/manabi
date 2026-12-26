@@ -175,7 +175,7 @@
   .pp-when .rb-btn { width: 100%; }
   .pp-scale span + span { white-space: nowrap; }
 }
-.pp-quick { min-height: 44px; padding: 0; border: 0; background: none; color: #111; font-size: 16px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.pp-quick { justify-self: start; align-self: flex-start; min-height: 44px; padding: 0; border: 0; background: none; color: #111; font-size: 16px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 .pp-setup .pp-mine dd { text-align: right; white-space: normal; }
 .pp-links { display: flex; flex-wrap: wrap; gap: 2px 20px; margin-top: 10px; }
 .pp-links a { display: inline-flex; align-items: center; min-height: 44px; font-size: 16px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
