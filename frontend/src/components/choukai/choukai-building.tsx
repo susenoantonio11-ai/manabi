@@ -1,4 +1,4 @@
-/* Gedung lima lantai di halaman Choukai Master Class (docs/116), digambar MANABI. Lantai yang dipilih terang dan bersuara. */
+/* Gedung lima lantai di halaman Daily Conversation Class (docs/116), digambar MANABI. Lantai yang dipilih terang dan bersuara. */
 export function ChoukaiBuilding({ floor, label }: { floor: number; label: string }) {
   const dark = (n: number) => (n === floor ? 0 : 0.52);
   const sound = (n: number) => (n === floor ? 1 : 0);

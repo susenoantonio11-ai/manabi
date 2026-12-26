@@ -26,7 +26,7 @@ await page.click("button[type=submit]");
 await page.waitForURL((u) => u.pathname !== "/login");
 const shot = async (name) => SHOTS && page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true });
 
-// Halaman program sekarang Choukai Master Class (docs/116, diuji di choukai-master.mjs): tautan paket JLPT tetap ada
+// Halaman program sekarang Daily Conversation Class (docs/116, diuji di choukai-master.mjs): tautan paket JLPT tetap ada
 await page.goto(`${B}/practice/choukai`);
 await page.waitForSelector("[data-testid=choukai-hub]");
 

@@ -4147,9 +4147,9 @@
     "quizMeaning": "正しい意味を選んでください",
     "noQuiz": "このレッスンの練習はまだありません。",
     "choukaiSoon": "JFT聴解の音声はまだありません",
-    "choukaiSoonNote": "JFT用の音声教材を準備中です。それまではMANABIの聴解で練習できます。",
+    "choukaiSoonNote": "JFT用の音声教材を準備中です。それまではDaily Conversation Classで練習できます。",
     "choukaiSoonSub": "JFT音声教材は準備中",
-    "choukaiOpen": "聴解を開く",
+    "choukaiOpen": "Daily Conversation Classを開く",
     "noMaterialsNote": "このカテゴリでContent Studioから公開されたN4教材がここに表示されます。"
   },
   "reading": {
@@ -4552,7 +4552,7 @@
     "openClass": "聴解ラーニングのクラスを開く",
     "openThis": "この教材を開く",
     "backLibrary": "聴解ラーニング一覧",
-    "backHub": "聴解に戻る",
+    "backHub": "Daily Conversation Classに戻る",
     "learnSourceMeta": "問題 {mondai} · {total}問中{done}問回答",
     "sourceMetaShort": "問題 {mondai} · {total}問",
     "controls": "学習コントロール",

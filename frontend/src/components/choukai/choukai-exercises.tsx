@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Latihan suara Choukai Master Class (docs/116), dipakai di contoh halaman /practice/choukai, di papan Percakapan Interaktif, dan
+ * Latihan suara Daily Conversation Class (docs/116), dipakai di contoh halaman /practice/choukai, di papan Percakapan Interaktif, dan
  * di tab Latihan Smart Classroom: menirukan, jawab cepat, dan dikte angka. Suaranya rekaman tetap di /public/choukai.
  */
 import { useState } from "react";

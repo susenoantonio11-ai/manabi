@@ -146,9 +146,9 @@ const VOICES: Source[] = [
     licenseUrl: "https://www.virvoxproject.com/voicevox%E3%81%AE%E5%88%A9%E7%94%A8%E8%A6%8F%E7%B4%84",
     links: VOICEVOX_LINKS,
     use: {
-      id: "Suara laki-laki bahasa Jepang: percakapan dan latihan Choukai Master Class, huruf dan kata di Introduce to Japanese, pelajaran di Smart Classroom, dan bacaan.",
-      en: "Male Japanese voice: conversations and exercises in Choukai Master Class, letters and words in Introduce to Japanese, Smart Classroom lessons, and reading aloud.",
-      ja: "日本語の男性の声。Choukai Master Classの会話と練習、Introduce to Japaneseの文字と言葉、Smart Classroomの授業、読み上げに使っています。",
+      id: "Suara laki-laki bahasa Jepang: percakapan dan latihan Daily Conversation Class, huruf dan kata di Introduce to Japanese, pelajaran di Smart Classroom, dan bacaan.",
+      en: "Male Japanese voice: conversations and exercises in Daily Conversation Class, letters and words in Introduce to Japanese, Smart Classroom lessons, and reading aloud.",
+      ja: "日本語の男性の声。Daily Conversation Classの会話と練習、Introduce to Japaneseの文字と言葉、Smart Classroomの授業、読み上げに使っています。",
     },
     change: {
       id: "Naskah percakapannya ditulis MANABI. Kecepatan, jeda, dan cara baca disesuaikan, lalu suaranya disimpan sebagai berkas audio.",
@@ -169,9 +169,9 @@ const VOICES: Source[] = [
     licenseUrl: "https://www.meimeihimari.com/terms-of-use",
     links: VOICEVOX_LINKS,
     use: {
-      id: "Suara perempuan bahasa Jepang: percakapan dan latihan Choukai Master Class, salam dan kata di Introduce to Japanese, dan pilihan suara perempuan di pelajaran.",
-      en: "Female Japanese voice: conversations and exercises in Choukai Master Class, greetings and words in Introduce to Japanese, and the female voice option in lessons.",
-      ja: "日本語の女性の声。Choukai Master Classの会話と練習、Introduce to Japaneseのあいさつと言葉、授業で選べる女性の声に使っています。",
+      id: "Suara perempuan bahasa Jepang: percakapan dan latihan Daily Conversation Class, salam dan kata di Introduce to Japanese, dan pilihan suara perempuan di pelajaran.",
+      en: "Female Japanese voice: conversations and exercises in Daily Conversation Class, greetings and words in Introduce to Japanese, and the female voice option in lessons.",
+      ja: "日本語の女性の声。Daily Conversation Classの会話と練習、Introduce to Japaneseのあいさつと言葉、授業で選べる女性の声に使っています。",
     },
     change: {
       id: "Naskah percakapannya ditulis MANABI. Kecepatan, jeda, dan cara baca disesuaikan, lalu suaranya disimpan sebagai berkas audio.",
@@ -213,9 +213,9 @@ const VOICES: Source[] = [
 ];
 type Text = { title: string; body: string; use: string; change: string; license: string; terms: string; voices: string; voicesBody: string; sensei: string; sentence: string; origin: string; news: string };
 const TEXT: Record<AuthLocale, Text> = {
-  id: { title: "Sumber & Lisensi", body: "Sebagian isi MANABI berasal dari karya terbuka. Terima kasih kepada semua pembuatnya.", use: "Dipakai untuk", change: "Perubahan", license: "Lisensi", terms: "Ketentuan", voices: "Suara", voicesBody: "Semua suara berikut dibuat mesin, bukan rekaman orang. Percakapan dan gambar di Choukai Master Class dibuat MANABI, dan levelnya adalah perkiraan. Nama dan ketentuannya ditulis sesuai permintaan pemiliknya.", sensei: "Video dan suara Sensei dibuat dengan bantuan AI.", sentence: "Kalimat di halaman yang kamu buka tadi", origin: "Asal-usul yang kamu buka tadi", news: "Berita yang dimuat" },
-  en: { title: "Sources & Licences", body: "Some of what you see in MANABI comes from open works. Thank you to everyone who made them.", use: "Used for", change: "Changes", license: "Licence", terms: "Terms", voices: "Voices and sound", voicesBody: "All of these voices are machine-generated, not recorded by a person. MANABI made the conversations and drawings in Choukai Master Class, and their levels are estimates. Names and terms are shown as their owners require.", sensei: "Sensei videos and the Sensei voice are made with the help of AI.", sentence: "Sentences on the page you came from", origin: "Origin you were reading", news: "Articles used" },
-  ja: { title: "出典とライセンス", body: "MANABIの一部は、公開されている作品を利用しています。作者の皆さまに感謝します。", use: "用途", change: "変更点", license: "ライセンス", terms: "利用条件", voices: "音声", voicesBody: "次の音声はすべて機械で作成したもので、人の録音ではありません。Choukai Master Classの会話と絵はMANABIが作り、レベルは目安です。名前と条件は、権利者の規約に沿って表示しています。", sensei: "Senseiの動画と声は、AIの助けを借りて作っています。", sentence: "先ほどのページの例文", origin: "先ほど読んでいた字源", news: "掲載しているニュース" },
+  id: { title: "Sumber & Lisensi", body: "Sebagian isi MANABI berasal dari karya terbuka. Terima kasih kepada semua pembuatnya.", use: "Dipakai untuk", change: "Perubahan", license: "Lisensi", terms: "Ketentuan", voices: "Suara", voicesBody: "Semua suara berikut dibuat mesin, bukan rekaman orang. Percakapan dan gambar di Daily Conversation Class dibuat MANABI, dan levelnya adalah perkiraan. Nama dan ketentuannya ditulis sesuai permintaan pemiliknya.", sensei: "Video dan suara Sensei dibuat dengan bantuan AI.", sentence: "Kalimat di halaman yang kamu buka tadi", origin: "Asal-usul yang kamu buka tadi", news: "Berita yang dimuat" },
+  en: { title: "Sources & Licences", body: "Some of what you see in MANABI comes from open works. Thank you to everyone who made them.", use: "Used for", change: "Changes", license: "Licence", terms: "Terms", voices: "Voices and sound", voicesBody: "All of these voices are machine-generated, not recorded by a person. MANABI made the conversations and drawings in Daily Conversation Class, and their levels are estimates. Names and terms are shown as their owners require.", sensei: "Sensei videos and the Sensei voice are made with the help of AI.", sentence: "Sentences on the page you came from", origin: "Origin you were reading", news: "Articles used" },
+  ja: { title: "出典とライセンス", body: "MANABIの一部は、公開されている作品を利用しています。作者の皆さまに感謝します。", use: "用途", change: "変更点", license: "ライセンス", terms: "利用条件", voices: "音声", voicesBody: "次の音声はすべて機械で作成したもので、人の録音ではありません。Daily Conversation Classの会話と絵はMANABIが作り、レベルは目安です。名前と条件は、権利者の規約に沿って表示しています。", sensei: "Senseiの動画と声は、AIの助けを借りて作っています。", sentence: "先ほどのページの例文", origin: "先ほど読んでいた字源", news: "掲載しているニュース" },
 };
 
 export function SourceList() {

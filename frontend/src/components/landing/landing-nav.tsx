@@ -3,23 +3,49 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, Globe, House, Menu, Search, X } from "lucide-react";
+import { ChevronDown, Globe, Menu, Search, X } from "lucide-react";
 import { ManabiLogo } from "@/components/brand/manabi-logo";
 import { AUTH_LOCALE_LABELS, AUTH_LOCALES } from "@/lib/i18n/auth-i18n";
-import { ALL_LINKS, LANDING_MENU } from "./landing-menu";
+import { MANABI_SENSEI } from "@/lib/brand-assets";
+import { ALL_LINKS, LANDING_MENU, type NavItem } from "./landing-menu";
 import { MyLearning, ProfileMenu, QuickIcons, useLandingAccount } from "./landing-account";
+import type { LandingText } from "./landing-i18n";
 import { useLandingText } from "./use-landing-text";
+
+/** Isi panel Program dan Fitur: huruf atau foto Sensei, nama, dan satu baris keterangan. Sama di komputer dan ponsel. */
+function PanelLinks({ item, T, onPick, menu }: { item: NavItem; T: LandingText; onPick: () => void; menu?: boolean }) {
+  return item.children?.map((c, i) => (
+    <Link key={c.key} href={c.href} role={menu ? "menuitem" : undefined} className="lp-panel-link" onClick={onPick} data-testid={`lp-menu-${c.key}`}>
+      {c.ja ? (
+        <span className="lp-panel-ja" lang="ja" aria-hidden>
+          {c.ja}
+        </span>
+      ) : (
+        // eslint-disable-next-line @next/next/no-img-element -- foto kecil dari /public
+        <img className="lp-panel-ja" src={MANABI_SENSEI.icon} alt="" width={MANABI_SENSEI.iconSize} height={MANABI_SENSEI.iconSize} />
+      )}
+      <span className="lp-panel-text">
+        <b>
+          {item.numbered && `${i + 1}. `}
+          {T.links[c.key]}
+          {c.isNew && <span className="lp-new">{T.isNew}</span>}
+        </b>
+        <small>{T.about[c.key]}</small>
+      </span>
+    </Link>
+  ));
+}
 
 export function LandingNav() {
   const { T, locale, setLocale } = useLandingText();
   const acc = useLandingAccount();
   const pathname = usePathname();
   // Menu aktif: Beranda hanya di "/"; selain itu menu yang memuat tautan paling spesifik untuk halaman ini
-  // (mis. /practice/choukai milik Program, bukan Fitur > Bank Soal /practice).
+  // (mis. /practice/reading/library milik Fitur, /practice/reading milik Program).
   const under = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   const owner = LANDING_MENU.filter((m) => m.key !== "home").flatMap((m) => [...(m.children ?? []), ...(m.href ? [{ href: m.href }] : [])].filter((c) => under(c.href)).map((c) => ({ key: m.key, len: c.href.length })))
     .sort((a, b) => b.len - a.len)[0]?.key;
-  const isActive = (m: (typeof LANDING_MENU)[number]) => (m.key === "home" ? pathname === "/" : m.key === owner || (m.key === "exam" && under("/mock-exam"))); // ruang ujian ikut menu Simulasi Ujian
+  const isActive = (m: (typeof LANDING_MENU)[number]) => (m.key === "home" ? pathname === "/" : m.key === owner || (m.key === "features" && under("/mock-exam"))); // ruang ujian ikut Smart Exam Room
   const [mobile, setMobile] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [q, setQ] = useState("");
@@ -54,7 +80,7 @@ export function LandingNav() {
       <div className="lp-wrap lp-header-row" ref={ref}>
         <ManabiLogo size="sm" tagline href="/" className="lp-logo" testId="lp-logo" />
         <nav className="lp-nav" aria-label={T.nav.aria}>
-          {LANDING_MENU.map((m, i) =>
+          {LANDING_MENU.map((m) =>
             m.children ? (
               <div key={m.key} className="lp-dd">
                 <button
@@ -67,12 +93,8 @@ export function LandingNav() {
                   {T.nav[m.key]} <ChevronDown className="size-4" aria-hidden />
                 </button>
                 {open === m.key && (
-                  <div className="lp-dd-menu" role="menu">
-                    {m.children.map((c) => (
-                      <Link key={c.href} href={c.href} role="menuitem" onClick={() => setOpen(null)}>
-                        {T.links[c.key]}
-                      </Link>
-                    ))}
+                  <div className="lp-dd-menu lp-panel" role="menu" aria-label={T.nav[m.key]} data-testid={`lp-panel-${m.key}`}>
+                    <PanelLinks item={m} T={T} onPick={() => setOpen(null)} menu />
                   </div>
                 )}
               </div>
@@ -84,7 +106,6 @@ export function LandingNav() {
                 aria-current={isActive(m) ? "page" : undefined}
                 onClick={() => setOpen(null)}
               >
-                {i === 0 && <House className="size-4" aria-hidden />}
                 {T.nav[m.key]}
               </Link>
             ),
@@ -197,11 +218,7 @@ export function LandingNav() {
             m.children ? (
               <details key={m.key}>
                 <summary>{T.nav[m.key]}</summary>
-                {m.children.map((c) => (
-                  <Link key={c.href} href={c.href} onClick={() => setMobile(false)}>
-                    {T.links[c.key]}
-                  </Link>
-                ))}
+                <PanelLinks item={m} T={T} onPick={() => setMobile(false)} />
               </details>
             ) : (
               <Link key={m.key} href={m.href ?? "/"} onClick={() => setMobile(false)}>

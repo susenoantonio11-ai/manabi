@@ -3,13 +3,13 @@
  * JLPT dan jumlah per kategori harus sama dengan TARGET di backend/app/services/mock_blueprint.py. Teks tiga bahasa di exam-center-text.ts.
  */
 import type { ClipName } from "@/components/choukai/choukai-master-data";
-import { CHOUKAI_MASTER_CLASS, GRAMMAR_MASTER_CLASS, KANJI_MASTER_CLASS, READING_MASTER_CLASS, VOCABULARY_MASTER_CLASS } from "@/lib/brand-assets";
+import { DAILY_CONVERSATION_CLASS, GRAMMAR_MASTER_CLASS, KANJI_MASTER_CLASS, READING_MASTER_CLASS, VOCABULARY_MASTER_CLASS } from "@/lib/brand-assets";
 import type { Category } from "@/lib/schemas";
 
 export const LEVELS_ASC = [5, 4, 3, 2, 1] as const;
 export const EXAM_CLASSES = ["kanji", "vocabulary", "grammar", "reading", "listening"] as const satisfies Category[];
 export const CLASS_JA: Record<Category, string> = { kanji: "漢字", vocabulary: "語彙", grammar: "文法", reading: "読解", listening: "聴解" };
-export const CLASS_MASTER: Record<Category, string> = { kanji: KANJI_MASTER_CLASS, vocabulary: VOCABULARY_MASTER_CLASS, grammar: GRAMMAR_MASTER_CLASS, reading: READING_MASTER_CLASS, listening: CHOUKAI_MASTER_CLASS };
+export const CLASS_MASTER: Record<Category, string> = { kanji: KANJI_MASTER_CLASS, vocabulary: VOCABULARY_MASTER_CLASS, grammar: GRAMMAR_MASTER_CLASS, reading: READING_MASTER_CLASS, listening: DAILY_CONVERSATION_CLASS };
 export const CLASS_HREF: Record<Category, string> = { kanji: "/kanji", vocabulary: "/vocabulary", grammar: "/grammar", reading: "/practice/reading", listening: "/practice/choukai" };
 
 export type PartKey = "words" | "grammar_reading" | "language" | "listening";

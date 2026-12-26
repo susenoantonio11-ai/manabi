@@ -1,7 +1,27 @@
 // Teks header semua halaman dalam tiga bahasa (mengikuti language switcher global MANABI, localStorage "manabi.locale").
 // Nama program ujian selalu lewat COURSE_LABEL_* (CLAUDE.md rule 24), versi Jepang lewat COURSE_LABEL_*_JA.
 import { COURSE_LABEL_JFT, COURSE_LABEL_JFT_JA, COURSE_LABEL_JLPT, COURSE_LABEL_JLPT_JA } from "@/lib/course-labels";
+import {
+  DAILY_CONVERSATION_CLASS,
+  GRAMMAR_MASTER_CLASS,
+  KANJI_MASTER_CLASS,
+  READING_MASTER_CLASS,
+  SMART_CLASSROOM,
+  VOCABULARY_MASTER_CLASS,
+} from "@/lib/brand-assets";
 import type { AuthLocale } from "@/lib/i18n/auth-i18n";
+
+/** Nama kelas sama di semua bahasa (docs/138). */
+const NAMES = {
+  intro: "Introduce to Japanese",
+  vocab: VOCABULARY_MASTER_CLASS,
+  kanji: KANJI_MASTER_CLASS,
+  grammar: GRAMMAR_MASTER_CLASS,
+  reading: READING_MASTER_CLASS,
+  conversation: DAILY_CONVERSATION_CLASS,
+  classroom: SMART_CLASSROOM,
+  examRoom: "Smart Exam Room",
+};
 
 const id = {
   skip: "Lewati ke konten",
@@ -25,20 +45,26 @@ const id = {
     closeMenu: "Tutup menu",
   },
   links: {
-    kanji: "Kanji Program",
-    grammar: "Grammar Program",
-    vocab: "Vocabulary Program",
-    reading: "Reading Program",
-    choukai: "Choukai Program",
-    intro: "Introduce to Japanese",
+    ...NAMES,
+    articles: "Artikel & Bacaan",
+    tutor: "AI Study Assistant (マナビ先生)",
     jlpt: COURSE_LABEL_JLPT,
     jft: COURSE_LABEL_JFT,
-    examRoom: "Simulasi Ujian",
-    planner: "Study Planner",
-    analytics: "Analitik Belajar",
-    tutor: "マナビ先生 (AI Assistant)",
-    mediaLib: "Media Library",
   },
+  /** Satu baris keterangan di panel Program dan Fitur. */
+  about: {
+    intro: "Langkah pertama: mengenal huruf Jepang",
+    vocab: "Kata baru, sepuluh kata per pertemuan",
+    kanji: "Urutan goresan dan asal-usul kanji",
+    grammar: "Pola kalimat dan cara memakainya",
+    reading: "Dari kalimat pendek sampai berita asli",
+    conversation: "Mendengar percakapan sehari-hari",
+    classroom: "Papan interaktif bersama Manabi Sensei",
+    examRoom: "Persiapan, simulasi ujian, dan kuis",
+    articles: "Berita Jepang yang dibaca sampai paham",
+    tutor: "Tanya bahasa Jepang, dijawab AI",
+  },
+  isNew: "Baru",
   account: {
     myLearning: "My Learning",
     report: "Rapor belajarmu",
@@ -116,20 +142,26 @@ const en: LandingText = {
     closeMenu: "Close menu",
   },
   links: {
-    kanji: "Kanji Program",
-    grammar: "Grammar Program",
-    vocab: "Vocabulary Program",
-    reading: "Reading Program",
-    choukai: "Choukai Program",
-    intro: "Introduce to Japanese",
+    ...NAMES,
+    articles: "Articles & Reading",
+    tutor: "AI Study Assistant (マナビ先生)",
     jlpt: COURSE_LABEL_JLPT,
     jft: COURSE_LABEL_JFT,
-    examRoom: "Exam Simulation",
-    planner: "Study Planner",
-    analytics: "Learning Analytics",
-    tutor: "マナビ先生 (AI Assistant)",
-    mediaLib: "Media Library",
   },
+  /** Satu baris keterangan di panel Program dan Fitur. */
+  about: {
+    intro: "Your first step: Japanese letters",
+    vocab: "New words, ten in each lesson",
+    kanji: "Stroke order and where kanji come from",
+    grammar: "Sentence patterns and how to use them",
+    reading: "From short sentences to real news",
+    conversation: "Listening to everyday conversations",
+    classroom: "An interactive board with Manabi Sensei",
+    examRoom: "Preparation, exam simulations, and quizzes",
+    articles: "Japanese news, read until it makes sense",
+    tutor: "Ask about Japanese, answered by AI",
+  },
+  isNew: "New",
   account: {
     myLearning: "My Learning",
     report: "Your study report",
@@ -205,20 +237,26 @@ const ja: LandingText = {
     closeMenu: "メニューを閉じる",
   },
   links: {
-    kanji: "漢字プログラム",
-    grammar: "文法プログラム",
-    vocab: "語彙プログラム",
-    reading: "読解プログラム",
-    choukai: "聴解プログラム",
-    intro: "はじめての日本語",
+    ...NAMES,
+    articles: "記事と読み物",
+    tutor: "AI学習アシスタント（マナビ先生）",
     jlpt: COURSE_LABEL_JLPT_JA,
     jft: COURSE_LABEL_JFT_JA,
-    examRoom: "模擬試験",
-    planner: "学習プランナー",
-    analytics: "学習分析",
-    tutor: "マナビ先生（AIアシスタント）",
-    mediaLib: "メディアライブラリ",
   },
+  /** Satu baris keterangan di panel Program dan Fitur. */
+  about: {
+    intro: "はじめの一歩、日本語の文字",
+    vocab: "一回に十語ずつ、新しい言葉",
+    kanji: "筆順と漢字の成り立ち",
+    grammar: "文型とその使い方",
+    reading: "短い文から本物のニュースまで",
+    conversation: "毎日の会話を聞き取る",
+    classroom: "マナビ先生と学ぶインタラクティブな黒板",
+    examRoom: "試験対策、模擬試験、クイズ",
+    articles: "日本語のニュースをじっくり読む",
+    tutor: "日本語の質問にAIが答えます",
+  },
+  isNew: "新着",
   account: {
     myLearning: "マイラーニング",
     report: "成績表",

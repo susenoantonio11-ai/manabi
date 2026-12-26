@@ -1,41 +1,44 @@
-// Data menu landing page (dipakai header dan footer). Label diambil dari LANDING_TEXT[locale] lewat key.
+// Data menu header semua halaman (docs/138). Label dan keterangan diambil dari LANDING_TEXT[locale] lewat key.
 import type { LandingText } from "./landing-i18n";
 
 export type LinkKey = keyof LandingText["links"];
-export type NavKey = "home" | "program" | "exam" | "features" | "community";
+export type NavKey = "home" | "program" | "features" | "community";
 export type NavLink = { href: string; key: LinkKey };
-export type NavItem = { key: NavKey; href?: string; children?: NavLink[] };
+/** ja = huruf di kotak panel, tanpa ja = foto Manabi Sensei. */
+export type PanelLink = { href: string; key: keyof LandingText["about"]; ja?: string; isNew?: boolean };
+export type NavItem = { key: NavKey; href?: string; numbered?: boolean; children?: PanelLink[] };
 
-/** Menu landing page (mockup user): Beranda, Program ▾, Simulasi Ujian, Fitur ▾, Tsunagu. Semua tautan ke route asli. Header ini juga dipakai di SEMUA halaman aplikasi (app-shell, user 2026-12-21), jadi
- * tautan memakai path absolut ("/#filosofi", bukan "#filosofi"). */
+/** Urutan Program dan isi Fitur ditetapkan user 2026-12-26. Header dipakai di SEMUA halaman (app-shell), jadi tautan ke bagian
+ * beranda memakai path absolut ("/#filosofi", bukan "#filosofi"). */
 export const LANDING_MENU: NavItem[] = [
   { key: "home", href: "/" },
   {
     key: "program",
-    // Menu Materi dihapus dari header (user 2026-12-21); isinya pindah ke sini, program/course lebih dulu.
+    numbered: true,
     children: [
-      { href: "/course/introduce-to-japanese", key: "intro" },
-      { href: "/course/jlpt", key: "jlpt" },
-      { href: "/course/jft", key: "jft" },
-      { href: "/kanji", key: "kanji" },
-      { href: "/grammar", key: "grammar" },
-      { href: "/vocabulary", key: "vocab" },
-      { href: "/practice/reading", key: "reading" },
-      { href: "/practice/choukai", key: "choukai" },
+      { href: "/course/introduce-to-japanese", key: "intro", ja: "あ" },
+      { href: "/vocabulary", key: "vocab", ja: "語" },
+      { href: "/kanji", key: "kanji", ja: "漢" },
+      { href: "/grammar", key: "grammar", ja: "文" },
+      { href: "/practice/reading", key: "reading", ja: "読" },
+      { href: "/practice/choukai", key: "conversation", ja: "話" },
     ],
   },
-  { key: "exam", href: "/exam" },
   {
     key: "features",
     children: [
-      { href: "/planner", key: "planner" },
-      { href: "/analytics", key: "analytics" },
-      { href: "/tutor", key: "tutor" },
-      { href: "/media", key: "mediaLib" },
+      { href: "/#jam1", key: "classroom", ja: "教" },
+      { href: "/exam", key: "examRoom", ja: "試" },
+      { href: "/practice/reading/library", key: "articles", ja: "記" },
+      { href: "/tutor", key: "tutor", isNew: true },
     ],
   },
   { key: "community", href: "/#filosofi" },
 ];
 
-/** Semua tujuan untuk pencarian header, termasuk Exam Simulation yang tidak punya submenu. */
-export const ALL_LINKS: NavLink[] = [...LANDING_MENU.flatMap((m) => m.children ?? []), { href: "/exam", key: "examRoom" }];
+/** Semua tujuan untuk pencarian header. Program ujian tidak ada di menu, tetapi tetap bisa dicari. */
+export const ALL_LINKS: NavLink[] = [
+  ...LANDING_MENU.flatMap((m) => m.children ?? []),
+  { href: "/course/jlpt", key: "jlpt" },
+  { href: "/course/jft", key: "jft" },
+];

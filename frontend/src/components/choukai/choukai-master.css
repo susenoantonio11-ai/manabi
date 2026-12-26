@@ -1,4 +1,4 @@
-/* Choukai Master Class (/practice/choukai), docs/116. Dasarnya course-hub.css (.jh) dan kanji-master.css (.km-*). Bagian .cm-ex
+/* Daily Conversation Class (/practice/choukai), docs/116. Dasarnya course-hub.css (.jh) dan kanji-master.css (.km-*). Bagian .cm-ex
    (latihan suara) juga dipakai di papan hijau dan tab Latihan kelas Choukai, jadi garisnya mengikuti warna teks. */
 .jh :is(.cm-next button, .cm-say-ja, .cm-card-word), .cm-shadow-line, .cm-gap { font-family: var(--font-serif-jp), serif; font-weight: 700; }
 
