@@ -41,20 +41,23 @@ const pdfPages = async (p, click) => {
 
 async function student(W, lang) {
   const { c, p, t, tidy, shot } = await open(W, lang, "MNB-TEST-0001");
-  await p.goto(`${B}/my-learning`); await t("report-front").waitFor(); await p.waitForTimeout(500);
+  await p.goto(`${B}/my-learning`); await t("report-open").waitFor(); await p.waitForTimeout(500);
+  ok(!(await t("report-body").count()), `${W} ${lang}: rapor tertutup sebelum diklik`); await tidy("tertutup");
   const top = await p.evaluate(() => { const y = (id) => document.querySelector(`[data-testid="${id}"]`).getBoundingClientRect().top; return ["report-panel", "att-panel", "today", "programs", "skills", "misses", "stamps", "road", "shelf"].map(y); });
   ok(top.every((y, i) => !i || y > top[i - 1]), `${W} ${lang}: rapor paling atas, lalu absensi`);
-  await tidy("halaman"); ok(!(await spill(p, "[data-testid=report-panel] .mlp")).length, `${W} ${lang}: isi rapor di dalam kertas`);
+  await t("report-open").click(); await t("report-front").waitFor(); await p.waitForTimeout(400); await tidy("halaman"); ok(!(await spill(p, "[data-testid=report-panel] .mlp")).length, `${W} ${lang}: isi rapor di dalam kertas`);
   await t("report-back").click(); await p.waitForTimeout(300); ok(!(await spill(p, "[data-testid=report-panel] .mlp")).length, `${W} ${lang}: halaman belakang di dalam kertas`); await shot("belakang", false);
   await t("att-open").click(); await t("att-table").waitFor(); await tidy("absensi");
   if (W < 700) { await t("report-zoom").click(); await t("paper-zoom").waitFor(); await p.waitForTimeout(400); await shot("perbesar", false); await t("paper-zoom-close").click(); }
-  await p.getByTestId("program-jlpt").getByTestId("cert-sample").click(); await p.waitForTimeout(500); ok(!(await spill(p, "[data-testid=paper-zoom] .mlp")).length, `${W} ${lang}: contoh sertifikat di dalam kertas`); await shot("contoh-sertifikat", false);
+  await p.getByTestId("program-jlpt").getByTestId("cert-view").click(); await p.waitForTimeout(500); ok(!(await spill(p, "[data-testid=paper-zoom] .mlp")).length, `${W} ${lang}: sertifikat kosong di dalam kertas`); await shot("sertifikat-kosong", false);
   await c.close();
 }
 
 async function flow() {
   const { c, p, t, shot } = await open(1440, "id", "MNB-TEST-0001");
-  await p.goto(`${B}/my-learning`); await t("report-front").waitFor();
+  await p.goto(`${B}/my-learning#rapor`); await t("report-front").waitFor(); ok(true, "tautan #rapor langsung membuka rapor");
+  await t("report-open").click(); ok(!(await t("report-body").count()), "panel rapor bisa ditutup lagi");
+  await p.locator('.ml-nav a[href="#rapor"]').click(); await t("report-front").waitFor(); ok(true, "menu Rapor membuka panelnya");
   // Absensi: hari, jam mulai, jam selesai
   ok(!(await t("att-db").isVisible().catch(() => false)), "database absensi tertutup sebelum diklik");
   await t("att-open").click(); await t("att-table").waitFor();
@@ -79,15 +82,16 @@ async function flow() {
   await t("report-unshare").click(); await t("report-share").waitFor();
   await g.p.reload(); await g.p.waitForTimeout(1500); ok((await g.t("public-paper").getAttribute("data-state")) === "none", "tautan yang dimatikan tidak bisa dibuka"); await g.shot("rapor-mati", false);
   // Sertifikat
-  const card = p.getByTestId("program-kanji");
+  const card = p.getByTestId("program-kanji"), paper = card.getByTestId("cert-view");
+  ok((await paper.getAttribute("data-filled")) === "false" && !/ブディ|Budi/.test(await paper.innerText()), "sertifikat kosong sebelum program selesai");
   await card.getByTestId("cert-kana").fill("Budi"); await card.getByTestId("cert-issue").click(); await p.waitForTimeout(500); ok(await card.getByTestId("cert-form").isVisible(), "nama bukan katakana ditolak");
-  await card.getByTestId("cert-kana").fill("ブディ・サントソ"); await card.getByTestId("cert-issue").click(); await card.getByTestId("cert-pdf").waitFor();
+  await card.getByTestId("cert-kana").fill("ブディ・サントソ"); await card.getByTestId("cert-issue").click(); await card.getByTestId("cert-pdf").waitFor(); ok(/ブディ/.test(await paper.innerText()), "sertifikat terisi setelah program selesai");
   await p.waitForTimeout(500); await shot("sertifikat-terbit");
-  const s = await pdfPages(p, () => card.getByTestId("cert-pdf").click()); ok(s.n === 3, `PDF sertifikat ${s.n} halaman`);
+  const s = await pdfPages(p, () => card.getByTestId("cert-pdf").click()); ok(s.n === 1, `PDF sertifikat ${s.n} halaman`);
   if (OUT) (await import("node:fs")).writeFileSync(`${OUT}/sertifikat.pdf`, s.pdf);
   const cert = await p.evaluate(async () => (await (await fetch("/api/v1/my-learning")).json()).programs.find((x) => x.certificate).certificate.code);
   await g.p.goto(`${B}/sertifikat/${cert}`); await g.t("public-paper").waitFor(); await g.tidy("sertifikat-tamu", "main");
-  await p.goto(`${B}/sertifikat/${cert}`); await t("public-paper").waitFor(); await p.waitForTimeout(600); ok(!(await spill(p, ".mlp")).length, "sertifikat muat di kertas"); await shot("sertifikat-publik");
+  await p.goto(`${B}/sertifikat/${cert}`); await t("public-paper").waitFor(); await p.waitForTimeout(600); ok((await p.locator(".mlp").count()) === 1 && !(await spill(p, ".mlp")).length, "sertifikat satu lembar dan muat di kertas"); await shot("sertifikat-publik");
   ok((await p.request.get(`${API}/my-learning/students`)).status() === 403, "siswa tidak bisa membuka absensi siswa lain");
   // Hadir tercatat saat membuka kelas
   const seen = p.waitForResponse((x) => x.url().includes("/my-learning/presence"), { timeout: 15000 }).then((x) => x.status(), () => 0);
@@ -97,7 +101,7 @@ async function flow() {
 
 async function fresh() {
   const { c, p, t, tidy } = await open(360, "id", "MNB-TEST-0002");
-  await p.goto(`${B}/my-learning`); await t("report-front").waitFor(); await tidy("siswa-baru"); await t("att-open").click(); await t("att-db").waitFor(); await tidy("absensi-kosong"); await c.close();
+  await p.goto(`${B}/my-learning`); await t("report-open").click(); await t("report-front").waitFor(); await tidy("siswa-baru"); await t("att-open").click(); await t("att-db").waitFor(); await tidy("absensi-kosong"); await c.close();
 }
 async function admin() {
   const { c, p, t, tidy } = await open(1440, "id", process.env.E2E_EMAIL || "demo@example.com");

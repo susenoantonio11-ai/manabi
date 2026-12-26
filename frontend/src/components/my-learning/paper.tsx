@@ -101,7 +101,7 @@ function Dots({ shape }: { shape: Shape }) {
 /**
  * Satu lembar A4. Isinya selalu disusun di ukuran asli lalu diperkecil utuh selebar tempatnya, jadi layar, ponsel, dan cetakan sama.
  */
-export function Sheet({ shape = "portrait", className = "", label, lang, sample = false, children }: { shape?: Shape; className?: string; label: string; lang: string; sample?: boolean; children: ReactNode }) {
+export function Sheet({ shape = "portrait", className = "", label, lang, children }: { shape?: Shape; className?: string; label: string; lang: string; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0);
   const [w, h] = SIZE[shape];
@@ -118,11 +118,6 @@ export function Sheet({ shape = "portrait", className = "", label, lang, sample 
         <Dots shape={shape} />
         <div className="mlp-frame" />
         {children}
-        {sample && (
-          <p className="mlp-sample" lang="ja">
-            見本<span lang="id">CONTOH</span>
-          </p>
-        )}
       </article>
     </div>
   );

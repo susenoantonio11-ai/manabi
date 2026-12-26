@@ -28,7 +28,10 @@ export function MyLearningPage() {
   const [turn, setTurn] = useState(0);
   const [other, setOther] = useState<Report | null>(null); // rapor bulan lain
   const [busy, setBusy] = useState(false);
-  const [open, setOpen] = useState(() => typeof window !== "undefined" && window.location.hash === "#absensi");
+  // Rapor dan absensi berupa panel yang baru terbuka setelah diklik, atau lewat tautan #rapor dan #absensi
+  const [asked] = useState(() => (typeof window === "undefined" ? "" : window.location.hash));
+  const [paper, setPaper] = useState(asked === "#rapor");
+  const [book, setBook] = useState(asked === "#absensi");
   const attendance = useAttendance(null, turn);
 
   useEffect(() => {
@@ -46,6 +49,17 @@ export function MyLearningPage() {
   useEffect(() => {
     if (ready && window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
   }, [ready]);
+
+  // Menu My Learning di header juga menuju halaman ini, jadi klik tautannya didengar di seluruh halaman
+  useEffect(() => {
+    const click = (e: MouseEvent) => {
+      const href = e.target instanceof Element ? e.target.closest("a")?.getAttribute("href") : null;
+      if (href?.endsWith("#rapor")) setPaper(true);
+      if (href?.endsWith("#absensi")) setBook(true);
+    };
+    document.addEventListener("click", click);
+    return () => document.removeEventListener("click", click);
+  }, []);
 
   const retry = () => {
     setData(undefined);
@@ -96,13 +110,13 @@ export function MyLearningPage() {
         <>
           <nav className="ml-nav" aria-label="My Learning">
             {nav.map(([id, label]) => (
-              <a key={id} href={`#${id}`} onClick={() => id === "absensi" && setOpen(true)}>
+              <a key={id} href={`#${id}`}>
                 {label}
               </a>
             ))}
           </nav>
-          <ReportPanel {...base} report={report} months={data.months} busy={busy} share={data.share} onMonth={(m) => void month(m)} onShare={(share) => setData({ ...data, share })} />
-          <AttendancePanel {...base} mine={attendance} month={data.report.attendance.month} open={open} onOpen={setOpen} onRetry={() => setTurn((n) => n + 1)} />
+          <ReportPanel {...base} open={paper} onOpen={setPaper} report={report} months={data.months} busy={busy} share={data.share} onMonth={(m) => void month(m)} onShare={(share) => setData({ ...data, share })} />
+          <AttendancePanel {...base} mine={attendance} month={data.report.attendance.month} open={book} onOpen={setBook} onRetry={() => setTurn((n) => n + 1)} />
           <Today {...base} data={data} today={today} />
           <ProgramList
             {...base}
