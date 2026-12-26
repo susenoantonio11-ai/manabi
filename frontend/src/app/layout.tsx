@@ -7,7 +7,7 @@ import "./globals.css";
 const inter = Inter({ variable: "--font-sans-latin", subsets: ["latin"] });
 const notoJp = Noto_Sans_JP({ variable: "--font-sans-jp", weight: ["400", "500", "700"], preload: false });
 // Serif Jepang untuk aksen brand (学び, ログイン, slogan). preload false: hanya diunduh bila dipakai.
-const notoSerifJp = Noto_Serif_JP({ variable: "--font-serif-jp", weight: ["500", "600", "700"], preload: false });
+const notoSerifJp = Noto_Serif_JP({ variable: "--font-serif-jp", weight: ["500", "600", "700", "900"], preload: false });
 // Tulisan tangan di buku catatan Smart Classroom (docs/121)
 const klee = Klee_One({ variable: "--font-klee", weight: ["600"], preload: false });
 // Serif display untuk judul Student Portal (Manabi Sensei, Login Student Portal, kartu pintasan)

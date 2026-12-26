@@ -3299,7 +3299,9 @@ html [data-rich-colors="true"][data-sonner-toast][data-type="error"] [data-close
   .mnb-scene__subtitle { font-size: 0.85rem; }
 }
 /* Header landing di dalam aplikasi: tanpa latar penuh layar dan lengket di atas */
-.lp.lp-chrome { position: sticky; top: 0; z-index: 40; min-height: 0; overflow: visible; background: transparent; }
+/* Tanpa kotak sendiri: hanya .lp-header yang menempel di atas, baris kabar di atasnya ikut tergulung (docs/138) */
+.lp.lp-chrome { display: contents; }
+.lp-chrome > .contents > .lp-header { z-index: 40; }
 /* SATU container untuk semua halaman (user 2026-12-22, docs/63): header, judul, dan isi memakai lebar dan jarak tepi yang
    sama lewat token --mnb-page-*. JANGAN mengubah lebar atau padding .manabi-main per halaman, terutama lewat
    `:has(.kelas-halaman)`: Next menyimpan halaman sebelumnya tersembunyi di DOM saat pindah halaman, jadi aturan :has()

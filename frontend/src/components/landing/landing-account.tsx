@@ -23,13 +23,13 @@ import {
   ReceiptText,
   Settings,
   ShieldCheck,
-  ShoppingCart,
   CalendarClock,
   User as UserIcon,
   type LucideIcon,
 } from "lucide-react";
 import { PROGRAMS_HREF } from "@/lib/course-labels";
 import { api } from "@/lib/api";
+import { cardStatsSchema } from "@/lib/card-schemas";
 import { AUTH_LOCALE_LABELS, AUTH_LOCALES, INTL_LOCALE } from "@/lib/i18n/auth-i18n";
 import { studentLoginHref } from "@/lib/student-login";
 import { myEnrollmentsSchema, PROGRAM_HREF, PROGRAM_TEXT, type MyEnrollments, type ProgramSlug } from "@/lib/programs";
@@ -47,7 +47,7 @@ import { useLandingText } from "./use-landing-text";
 type Account =
   | { state: "loading" }
   | { state: "anon" }
-  | { state: "user"; user: User; data: MyEnrollments | null };
+  | { state: "user"; user: User; data: MyEnrollments | null; loadedAt: number };
 
 function useAccountLoader() {
   const [acc, setAcc] = useState<Account>({ state: "loading" });
@@ -57,7 +57,7 @@ function useAccountLoader() {
       try {
         const user = await api("/users/me", userSchema);
         const data = await api("/programs/enrollments", myEnrollmentsSchema).catch(() => null);
-        if (alive) setAcc({ state: "user", user, data });
+        if (alive) setAcc({ state: "user", user, data, loadedAt: Date.now() });
       } catch {
         // 401 (belum login) atau server tidak terjangkau: tampilkan kontrol untuk pengunjung
         if (alive) setAcc({ state: "anon" });
@@ -100,16 +100,9 @@ function programName(locale: keyof typeof PROGRAM_TEXT, slug: string) {
 }
 
 /** My Learning: badge = jumlah program aktif; dropdown berisi program aktif (nama, level, masa aktif). */
-export function MyLearning({ acc, open, setOpen }: DdProps & { acc: Account }) {
+export function MyLearning({ acc, open, setOpen }: DdProps & { acc: Extract<Account, { state: "user" }> }) {
   const { T, locale } = useLandingText();
   const A = T.account;
-  if (acc.state !== "user") {
-    return (
-      <Link href="/login" className="lp-ml-btn is-anon" title={A.loginFirst} data-testid="lp-my-learning">
-        <BookOpen aria-hidden /> <span className="lp-ml-label">{A.myLearning}</span>
-      </Link>
-    );
-  }
   const active = (acc.data?.enrollments ?? []).filter((e) => e.status === "active");
   const fmt = new Intl.DateTimeFormat(INTL_LOCALE[locale], { day: "numeric", month: "short", year: "numeric" });
   return (
@@ -158,26 +151,75 @@ export function MyLearning({ acc, open, setOpen }: DdProps & { acc: Account }) {
   );
 }
 
-/** Ikon Analitik Belajar dan keranjang program (badge = enrollment menunggu pembayaran, data nyata). */
-export function QuickIcons({ acc }: { acc: Account }) {
-  const { T } = useLandingText();
-  const pending = acc.state === "user" ? (acc.data?.enrollments ?? []).filter((e) => e.status === "payment_pending").length : 0;
+const SOON_DAYS = 14;
+
+export type Notice = { id: string; text: string; go: string; href: string };
+
+/** Kartu yang perlu diulang, pembayaran yang menunggu, dan masa aktif yang hampir habis. Hanya data nyata akun ini.
+ * Dipakai lonceng dan baris kabar, jadi datanya diambil sekali. */
+export function useNotices(acc: Account): { ready: boolean; items: Notice[] } {
+  const { T, locale } = useLandingText();
+  const N = T.notices;
+  const data = acc.state === "user" ? acc.data : null;
+  const active = data?.has_active ?? false;
+  const [due, setDue] = useState<number | null>(null);
+  const now = acc.state === "user" ? acc.loadedAt : 0; // jam dibaca saat data dimuat, bukan saat halaman dirender
+  useEffect(() => {
+    if (!active) return;
+    let alive = true;
+    api("/cards/stats", cardStatsSchema)
+      .then((s) => alive && setDue(s.due_now))
+      .catch(() => alive && setDue(0)); // belum login ID Siswa atau server sibuk: lonceng tetap tanpa kartu
+    return () => {
+      alive = false;
+    };
+  }, [active]);
+  const all = data?.enrollments ?? [];
+  const pending = all.filter((e) => e.status === "payment_pending").length;
+  const fmt = new Intl.DateTimeFormat(INTL_LOCALE[locale], { day: "numeric", month: "short", year: "numeric" });
+  return {
+    ready: acc.state === "anon" || (acc.state === "user" && (!active || due !== null)),
+    items: [
+      ...(due ? [{ id: "due", text: N.due.replace("{n}", String(due)), go: N.dueGo, href: "/cards/study" }] : []),
+      ...(pending ? [{ id: "payment", text: N.payment.replace("{n}", String(pending)), go: N.paymentGo, href: "/program" }] : []),
+      ...all
+        .filter((e) => e.status === "active" && e.expires_at && Date.parse(e.expires_at) > now && Date.parse(e.expires_at) - now < SOON_DAYS * 86_400_000)
+        .map((e) => ({ id: e.id, text: N.expiry.replace("{name}", programName(locale, e.program)).replace("{date}", fmt.format(new Date(e.expires_at!))), go: N.expiryGo, href: "/program" })),
+    ],
+  };
+}
+
+/** Ikon lonceng dengan daftar pemberitahuan. Tidak ada isi = ditulis jujur, tanpa angka. */
+export function Notices({ items, open, setOpen }: DdProps & { items: Notice[] }) {
+  const N = useLandingText().T.notices;
   return (
-    <>
-      <Link href="/analytics" className="lp-icon-btn" aria-label={T.account.analytics} title={T.account.analytics} data-testid="lp-analytics">
-        <ChartColumnIncreasing className="size-5" aria-hidden />
-      </Link>
-      <Link
-        href="/program"
-        className="lp-icon-btn lp-has-count"
-        aria-label={pending ? `${T.account.cart}: ${T.account.cartPending.replace("{n}", String(pending))}` : T.account.cart}
-        title={T.account.cart}
-        data-testid="lp-cart"
+    <div className="lp-dd">
+      <button
+        type="button"
+        className="lp-icon-btn lp-has-count lp-bell"
+        aria-label={items.length ? N.unread.replace("{n}", String(items.length)) : N.title}
+        title={N.title}
+        aria-expanded={open === "notices"}
+        aria-haspopup="true"
+        onClick={() => setOpen(open === "notices" ? null : "notices")}
+        data-testid="lp-bell"
       >
-        <ShoppingCart className="size-5" aria-hidden />
-        {pending > 0 && <span className="lp-count is-dot">{pending}</span>}
-      </Link>
-    </>
+        <Bell className="size-5" aria-hidden />
+        {items.length > 0 && <span className="lp-count is-dot">{items.length}</span>}
+      </button>
+      {open === "notices" && (
+        <div className="lp-dd-menu is-right lp-notices" role="menu" aria-label={N.title} data-testid="lp-notices">
+          <p className="lp-ml-head">{N.title}</p>
+          {items.map((x) => (
+            <Link key={x.id} href={x.href} role="menuitem" className="lp-notice" onClick={() => setOpen(null)}>
+              <b>{x.text}</b>
+              <small>{x.go}</small>
+            </Link>
+          ))}
+          {!items.length && <p>{N.none}</p>}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -195,7 +237,7 @@ const SECTIONS: { key: "account" | "programs" | "settings"; items: Item[] }[] = 
       { key: "profile", icon: UserIcon, href: "/settings" },
       { key: "studentId", icon: IdCard, href: studentLoginHref("/") },
       { key: "myLearning", icon: BookOpen, href: "/my-learning" },
-      { key: "notifications", icon: Bell },
+      { key: "analytics", icon: ChartColumnIncreasing, href: "/analytics" },
       { key: "messages", icon: MessageCircle },
     ],
   },

@@ -29,7 +29,7 @@ kanji: Kanji Master Class
 grammar: Grammar Master Class
 vocabulary: Vocabulary Master Class
 reading: Reading Master Class
-choukai: Choukai Master Class (mendengar)
+choukai: Daily Conversation Class (mendengar)
 exam: Smart Exam Room, simulasi ujian dan kuis
 planner: Study Planner, jadwal belajar (perlu masuk)
 sources: sumber dan lisensi isi serta suara"""
@@ -50,7 +50,7 @@ Satu program yang aktif membuka semua fitur belajar.
 
 KELAS
 - Introduce to Japanese: pertemuan yang sudah tersedia adalah Katakana, modul lainnya segera.
-- Kanji: urutan goresan dan asal-usul kanji. Grammar: pola kalimat. Vocabulary: kosakata. Reading: bacaan dan berita asli. Choukai: mendengar.
+- Kanji: urutan goresan dan asal-usul kanji. Grammar: pola kalimat. Vocabulary: kosakata. Reading: bacaan dan berita asli. Daily Conversation Class (dulu bernama Choukai Master Class): mendengar percakapan.
 - Smart Classroom adalah ruang belajar tiap kelas: papan, video atau papan bersuara マナビ先生, latihan, kamus, catatan, dan chat マナビ先生.
 - Level kanji, kosakata, dan pola adalah perkiraan, bukan daftar resmi JLPT.
 - Smart Exam Room berisi persiapan (pilih ujian, kelas, level, bentuk soal, dan banyaknya), simulasi JLPT dan JFT, kuis, hasil, dan pembahasan. Halamannya bisa dilihat tamu, memulai ujian perlu masuk.

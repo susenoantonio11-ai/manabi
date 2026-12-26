@@ -2,35 +2,72 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, Globe, House, Menu, Search, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ChevronDown, Globe, LayoutGrid, Menu, X } from "lucide-react";
 import { ManabiLogo } from "@/components/brand/manabi-logo";
 import { AUTH_LOCALE_LABELS, AUTH_LOCALES } from "@/lib/i18n/auth-i18n";
-import { ALL_LINKS, LANDING_MENU } from "./landing-menu";
-import { MyLearning, ProfileMenu, QuickIcons, useLandingAccount } from "./landing-account";
+import { MANABI_SENSEI } from "@/lib/brand-assets";
+import { isFocusPage } from "@/lib/focus-pages";
+import { FEATURE_LINKS, PROGRAM_LINKS, TSUNAGU_HREF, type PanelLink } from "./landing-menu";
+import { MyLearning, Notices, ProfileMenu, useLandingAccount, useNotices } from "./landing-account";
+import { LandingPromo } from "./landing-promo";
+import { LandingSearch } from "./landing-search";
 import { useLandingText } from "./use-landing-text";
 
+/** Halaman aktif = tautan paling spesifik (/practice/reading/library milik Artikel, bukan Reading Master Class). */
+function currentHref(pathname: string) {
+  if (pathname.startsWith("/mock-exam")) return "/exam"; // ruang simulasi ikut Smart Exam Room
+  return [...PROGRAM_LINKS, ...FEATURE_LINKS]
+    .map((c) => c.href)
+    .filter((href) => pathname === href || pathname.startsWith(`${href}/`))
+    .sort((a, b) => b.length - a.length)[0];
+}
+
+/** Kotak huruf atau foto Sensei, nama, dan satu baris keterangan. */
+function PanelLinks({ items, numbered, current, onPick }: { items: PanelLink[]; numbered?: boolean; current?: string; onPick: () => void }) {
+  const { T } = useLandingText();
+  return (
+    <div className={`lp-panel-list ${numbered ? "is-program" : "is-features"}`}>
+      {items.map((c, i) => (
+        <Link key={c.key} href={c.href} className="lp-panel-link" aria-current={c.href === current ? "page" : undefined} onClick={onPick} data-testid={`lp-menu-${c.key}`}>
+          {c.ja ? (
+            <span className="lp-panel-ja" lang="ja" aria-hidden>
+              {c.ja}
+            </span>
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element -- foto kecil dari /public
+            <img className="lp-panel-ja" src={MANABI_SENSEI.icon} alt="" width={MANABI_SENSEI.iconSize} height={MANABI_SENSEI.iconSize} />
+          )}
+          <span className="lp-panel-text">
+            <b>
+              {numbered && `${i + 1}. `}
+              {T.links[c.key]}
+              {c.isNew && <span className="lp-new">{T.isNew}</span>}
+            </b>
+            <small>{T.about[c.key]}</small>
+          </span>
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+/** Header semua halaman (desain C, docs/138): baris kabar, lambang, Jelajahi, pencarian, bahasa, My Learning, lonceng, dan akun. */
 export function LandingNav() {
   const { T, locale, setLocale } = useLandingText();
   const acc = useLandingAccount();
+  const notices = useNotices(acc);
   const pathname = usePathname();
-  // Menu aktif: Beranda hanya di "/"; selain itu menu yang memuat tautan paling spesifik untuk halaman ini
-  // (mis. /practice/choukai milik Program, bukan Fitur > Bank Soal /practice).
-  const under = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
-  const owner = LANDING_MENU.filter((m) => m.key !== "home").flatMap((m) => [...(m.children ?? []), ...(m.href ? [{ href: m.href }] : [])].filter((c) => under(c.href)).map((c) => ({ key: m.key, len: c.href.length })))
-    .sort((a, b) => b.len - a.len)[0]?.key;
-  const isActive = (m: (typeof LANDING_MENU)[number]) => (m.key === "home" ? pathname === "/" : m.key === owner || (m.key === "exam" && under("/mock-exam"))); // ruang ujian ikut menu Simulasi Ujian
-  const [mobile, setMobile] = useState(false);
+  const current = currentHref(pathname);
   const [open, setOpen] = useState<string | null>(null);
-  const [q, setQ] = useState("");
   const ref = useRef<HTMLDivElement>(null);
+  const close = () => setOpen(null);
+  const exploring = open === "explore";
+  const toggle = () => setOpen(exploring ? null : "explore");
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setOpen(null);
-        setMobile(false);
-      }
+      if (e.key === "Escape") setOpen(null);
     };
     const onClick = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(null);
@@ -43,191 +80,118 @@ export function LandingNav() {
     };
   }, []);
 
-  const results = useMemo(() => {
-    const t = q.trim().toLowerCase();
-    const list = ALL_LINKS.map((l) => ({ href: l.href, label: T.links[l.key] }));
-    return t ? list.filter((l) => l.label.toLowerCase().includes(t)) : list;
-  }, [q, T]);
+  const explore = (
+    <button type="button" className="lp-explore" aria-expanded={exploring} aria-controls="lp-panel" onClick={toggle} data-testid="lp-explore">
+      <LayoutGrid className="size-4" aria-hidden /> {T.nav.explore} <ChevronDown className="size-4" aria-hidden />
+    </button>
+  );
 
   return (
-    <header className="lp-header" data-testid="lp-header">
-      <div className="lp-wrap lp-header-row" ref={ref}>
-        <ManabiLogo size="sm" tagline href="/" className="lp-logo" testId="lp-logo" />
-        <nav className="lp-nav" aria-label={T.nav.aria}>
-          {LANDING_MENU.map((m, i) =>
-            m.children ? (
-              <div key={m.key} className="lp-dd">
-                <button
-                  type="button"
-                  className={isActive(m) ? "lp-nav-item is-active" : "lp-nav-item"}
-                  aria-expanded={open === m.key}
-                  aria-haspopup="true"
-                  onClick={() => setOpen(open === m.key ? null : m.key)}
-                >
-                  {T.nav[m.key]} <ChevronDown className="size-4" aria-hidden />
-                </button>
-                {open === m.key && (
-                  <div className="lp-dd-menu" role="menu">
-                    {m.children.map((c) => (
-                      <Link key={c.href} href={c.href} role="menuitem" onClick={() => setOpen(null)}>
-                        {T.links[c.key]}
-                      </Link>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ) : (
-              <Link
-                key={m.key}
-                href={m.href ?? "/"}
-                className={isActive(m) ? "lp-nav-item is-active" : "lp-nav-item"}
-                aria-current={isActive(m) ? "page" : undefined}
-                onClick={() => setOpen(null)}
+    <div className="contents" ref={ref}>
+      <LandingPromo {...notices} />
+      <header className="lp-header" data-testid="lp-header">
+        <div className="lp-wrap lp-header-row">
+          <ManabiLogo size="sm" tagline href="/" className="lp-logo" testId="lp-logo" />
+          {explore}
+          <LandingSearch id="search" open={open} setOpen={setOpen} />
+          <div className="lp-header-actions">
+            <div className="lp-dd lp-lang">
+              <button
+                type="button"
+                className="lp-icon-btn is-wide"
+                aria-label={`${T.nav.language}: ${AUTH_LOCALE_LABELS[locale]}`}
+                aria-expanded={open === "lang"}
+                onClick={() => setOpen(open === "lang" ? null : "lang")}
+                data-testid="lp-lang"
               >
-                {i === 0 && <House className="size-4" aria-hidden />}
-                {T.nav[m.key]}
-              </Link>
-            ),
-          )}
-        </nav>
-        <div className="lp-header-actions">
-          {/* Kolom pencarian memanjang (user 2026-12-21: ruang bekas menu Materi). Layar sempit: ikon saja. */}
-          <div className="lp-dd lp-searchbox">
-            <label className="lp-search-field">
-              <Search className="size-4" aria-hidden />
-              <input
-                type="search"
-                value={q}
-                onChange={(e) => {
-                  setQ(e.target.value);
-                  setOpen("search");
-                }}
-                onFocus={() => setOpen("search")}
-                placeholder={T.nav.searchPlaceholder}
-                aria-label={T.nav.searchKeyword}
-                data-testid="lp-search-field"
-              />
-            </label>
-            <button
-              type="button"
-              className="lp-icon-btn lp-search-icon"
-              aria-label={T.nav.search}
-              aria-expanded={open === "search"}
-              onClick={() => setOpen(open === "search" ? null : "search")}
-            >
-              <Search className="size-5" aria-hidden />
-            </button>
-            {open === "search" && (
-              <div className="lp-dd-menu is-right lp-search" role="dialog" aria-label={T.nav.search}>
-                <input className="lp-search-inner" value={q} onChange={(e) => setQ(e.target.value)} placeholder={T.nav.searchPlaceholder} aria-label={T.nav.searchKeyword} />
-                {results.length ? (
-                  results.map((r) => (
-                    <Link key={r.href + r.label} href={r.href} onClick={() => setOpen(null)}>
-                      {r.label}
-                    </Link>
-                  ))
-                ) : (
-                  <p className="lp-search-empty">{T.nav.noResult}</p>
-                )}
-              </div>
+                <Globe className="size-5" aria-hidden /> {locale.toUpperCase()} <ChevronDown className="size-4" aria-hidden />
+              </button>
+              {open === "lang" && (
+                <div className="lp-dd-menu is-right" role="menu">
+                  {AUTH_LOCALES.map((l) => (
+                    <button
+                      key={l}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={locale === l}
+                      lang={l}
+                      className={locale === l ? "lp-dd-option is-on" : "lp-dd-option"}
+                      onClick={() => {
+                        setLocale(l);
+                        setOpen(null);
+                      }}
+                      data-testid={`lp-lang-${l}`}
+                    >
+                      {AUTH_LOCALE_LABELS[l]}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            {acc.state === "user" ? (
+              <>
+                <div className="lp-ml">
+                  <MyLearning acc={acc} open={open} setOpen={setOpen} />
+                </div>
+                <Notices items={notices.items} open={open} setOpen={setOpen} />
+                <ProfileMenu acc={acc} open={open} setOpen={setOpen} />
+              </>
+            ) : (
+              <>
+                <Link href="/login" className="lp-btn lp-btn-outline lp-btn-sm lp-hide-sm" data-testid="lp-login" onClick={() => setLocale(locale)}>
+                  {T.nav.login}
+                </Link>
+                <Link href="/register" className="lp-btn lp-btn-red lp-btn-sm" data-testid="lp-register" onClick={() => setLocale(locale)}>
+                  {T.nav.register}
+                </Link>
+              </>
             )}
-          </div>
-          <div className="lp-dd lp-lang">
-            <button
-              type="button"
-              className="lp-icon-btn is-wide"
-              aria-label={`${T.nav.language}: ${AUTH_LOCALE_LABELS[locale]}`}
-              aria-expanded={open === "lang"}
-              onClick={() => setOpen(open === "lang" ? null : "lang")}
-              data-testid="lp-lang"
-            >
-              <Globe className="size-5" aria-hidden /> {locale.toUpperCase()} <ChevronDown className="size-4" aria-hidden />
+            <button type="button" className="lp-menu-btn" aria-expanded={exploring} aria-controls="lp-panel" aria-label={exploring ? T.nav.closeMenu : T.nav.openMenu} onClick={toggle}>
+              {exploring ? <X className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />}
             </button>
-            {open === "lang" && (
-              <div className="lp-dd-menu is-right" role="menu">
+          </div>
+        </div>
+        {exploring && (
+          <nav id="lp-panel" className="lp-panel" aria-label={T.nav.aria} data-testid="lp-panel">
+            <div className="lp-wrap lp-panel-grid">
+              <section>
+                <h2>{T.nav.program}</h2>
+                <PanelLinks items={PROGRAM_LINKS} numbered current={current} onPick={close} />
+              </section>
+              <section>
+                <h2>{T.nav.features}</h2>
+                <PanelLinks items={FEATURE_LINKS} current={current} onPick={close} />
+              </section>
+              <Link href={TSUNAGU_HREF} className="lp-panel-tsunagu" onClick={close} data-testid="lp-menu-tsunagu">
+                <span lang="ja" aria-hidden>
+                  繋
+                </span>
+                <b>{T.nav.community}</b>
+                <small>{T.nav.communityAbout}</small>
+              </Link>
+              {/* Ponsel: pilihan bahasa dan tombol Masuk tidak muat di header */}
+              <div className="lp-panel-foot">
                 {AUTH_LOCALES.map((l) => (
-                  <button
-                    key={l}
-                    type="button"
-                    role="menuitemradio"
-                    aria-checked={locale === l}
-                    lang={l}
-                    className={locale === l ? "lp-dd-option is-on" : "lp-dd-option"}
-                    onClick={() => {
-                      setLocale(l);
-                      setOpen(null);
-                    }}
-                    data-testid={`lp-lang-${l}`}
-                  >
+                  <button key={l} type="button" lang={l} aria-pressed={locale === l} onClick={() => setLocale(l)} data-testid={`lp-panel-lang-${l}`}>
                     {AUTH_LOCALE_LABELS[l]}
                   </button>
                 ))}
-              </div>
-            )}
-          </div>
-          <MyLearning acc={acc} open={open} setOpen={setOpen} />
-          <QuickIcons acc={acc} />
-          {acc.state === "user" ? (
-            <ProfileMenu acc={acc} open={open} setOpen={setOpen} />
-          ) : (
-            <>
-              <Link href="/login" className="lp-btn lp-btn-outline lp-btn-sm lp-hide-sm" data-testid="lp-login" onClick={() => setLocale(locale)}>
-                {T.nav.login}
-              </Link>
-              <Link href="/register" className="lp-btn lp-btn-red lp-btn-sm" data-testid="lp-register" onClick={() => setLocale(locale)}>
-                {T.nav.register}
-              </Link>
-            </>
-          )}
-          <button
-            type="button"
-            className="lp-menu-btn"
-            aria-expanded={mobile}
-            aria-controls="lp-mobile-nav"
-            aria-label={mobile ? T.nav.closeMenu : T.nav.openMenu}
-            onClick={() => setMobile((v) => !v)}
-          >
-            {mobile ? <X className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />}
-          </button>
-        </div>
-      </div>
-      {mobile && (
-        <nav id="lp-mobile-nav" className="lp-mobile-nav" aria-label={T.nav.ariaMobile}>
-          {LANDING_MENU.map((m) =>
-            m.children ? (
-              <details key={m.key}>
-                <summary>{T.nav[m.key]}</summary>
-                {m.children.map((c) => (
-                  <Link key={c.href} href={c.href} onClick={() => setMobile(false)}>
-                    {T.links[c.key]}
+                {acc.state !== "user" && (
+                  <Link href="/login" className="lp-btn lp-btn-outline lp-btn-sm" onClick={close}>
+                    {T.nav.login}
                   </Link>
-                ))}
-              </details>
-            ) : (
-              <Link key={m.key} href={m.href ?? "/"} onClick={() => setMobile(false)}>
-                {T.nav[m.key]}
-              </Link>
-            ),
-          )}
-          <Link href="/analytics" onClick={() => setMobile(false)}>
-            {T.account.analytics}
-          </Link>
-          <Link href="/program" onClick={() => setMobile(false)}>
-            {T.account.cart}
-          </Link>
-          {acc.state !== "user" && (
-            <Link
-              href="/login"
-              onClick={() => {
-                setLocale(locale);
-                setMobile(false);
-              }}
-            >
-              {T.nav.login}
-            </Link>
-          )}
-        </nav>
+                )}
+              </div>
+            </div>
+          </nav>
+        )}
+      </header>
+      {!isFocusPage(pathname) && (
+        <div className="lp-wrap lp-tools">
+          {explore}
+          <LandingSearch id="search-phone" open={open} setOpen={setOpen} />
+        </div>
       )}
-    </header>
+    </div>
   );
 }

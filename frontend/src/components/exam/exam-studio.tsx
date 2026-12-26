@@ -12,7 +12,7 @@ import { TALKS, type TalkId, secondsOf } from "@/components/choukai/choukai-mast
 import { CHOUKAI_MASTER_TEXT } from "@/components/choukai/choukai-master-text";
 import { Wave, type VoicePlayer } from "@/components/choukai/choukai-play";
 import { VoiceSources } from "@/components/sources/voice-sources";
-import { CHOUKAI_MASTER_CLASS } from "@/lib/brand-assets";
+import { DAILY_CONVERSATION_CLASS } from "@/lib/brand-assets";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import type { ExamCenterText } from "./exam-center-text";
 import { CLASS_HREF, CLASS_JA, CLASS_MASTER, CLASS_SAMPLES, EXAM_CLASSES, LEVELS_ASC } from "./exam-format";
@@ -245,7 +245,7 @@ export function ExamStudio({ T, player, prepare, heard, setHeard }: Common & { h
               {fill(T.trainChoukai, { x: `N${level}` })}
             </a>
             <Link href={CLASS_HREF.listening} className="jh-btn is-line">
-              {fill(T.open, { x: CHOUKAI_MASTER_CLASS })} <ArrowRight aria-hidden />
+              {fill(T.open, { x: DAILY_CONVERSATION_CLASS })} <ArrowRight aria-hidden />
             </Link>
           </div>
         </div>
