@@ -5825,6 +5825,7 @@
     "perClass": "クラス別の動画",
     "perClassDesc": "専用の動画がないクラスでは、全クラス共通のガイド動画を使います。",
     "slot": {
+      "home-film": "トップページの紹介動画",
       "home-classroom": "トップページのSmart Classroom",
       "home-exam": "トップページのSmart Exam Room",
       "jlpt-demo": "JLPTページのデモ動画",
@@ -5843,8 +5844,9 @@
       "guide-vocabulary-learn": "Vocabulary Master Class"
     },
     "hint": {
-      "home-classroom": "16:9が最適です。黒板の文字と字幕は標準の動画用なので、表示されません。",
-      "home-exam": "16:9が最適です。動画の横の章は標準の動画用なので、表示されません。",
+      "home-film": "16:9が最適です。「動画を見る」を押すと、町の大きな画面で音声つきで再生されます。",
+      "home-classroom": "16:9が最適です。Smart Classroomの説明の横で、音声なしで繰り返し再生されます。",
+      "home-exam": "16:9が最適です。試験カードの下で、音声なしで繰り返し再生されます。",
       "jlpt-demo": "最適なサイズは16:9です。ほかのサイズも全体が表示されます。",
       "jft-demo": "最適なサイズは16:9です。ほかのサイズも全体が表示されます。",
       "class-guide": "最適な比率は16:9です。各クラスの最初のページに表示されます。"

@@ -1,4 +1,4 @@
-// E2E bagian Smart Exam Room yang sama di beranda, /course/jlpt, dan /course/jft (docs/110): tamu melihat contoh yang ditandai,
+// E2E bagian Smart Exam Room yang sama di /course/jlpt dan /course/jft (docs/110, sejak docs/143 tidak lagi di beranda): siswa baru melihat contoh yang ditandai,
 // siswa melihat simulasi terakhirnya sendiri dengan angka yang sama dengan API, kendali video ada di dalam layar dan
 // menghilang saat diputar, 100 soal tetap muat di diagram, tiga bahasa, komputer dan ponsel.
 // Membuat satu simulasi untuk akun E2E. Butuh backend dengan seed. SHOTS=folder untuk menyimpan screenshot.
@@ -11,7 +11,7 @@ const B = process.env.BASE_URL || "http://localhost:3000";
 const SHOTS = process.env.SHOTS || "";
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 const ok = (c, m) => { if (!c) throw new Error(m); console.log("✓", m); };
-const PAGES = ["/", "/course/jlpt", "/course/jft"];
+const PAGES = ["/course/jlpt", "/course/jft"];
 
 const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
 const errors = [];
@@ -39,42 +39,44 @@ const measure = (p) => p.evaluate(() => {
   return { over: document.documentElement.scrollWidth - innerWidth, screen: [Math.round(s.width), Math.round(s.height)], panel: Math.round(b.width), gap: Math.round(Math.abs(n.bottom - b.bottom)), out };
 });
 
-// Tamu: contoh yang ditandai, tanpa tautan
+// Siswa baru tanpa simulasi: contoh yang ditandai, tanpa tautan
 const guest = await context("id");
-const home = await open(guest, "/");
-ok((await at(home, "er-source").innerText()) === "Contoh hasil" && !(await at(home, "er-panel").locator("a").count()), "tamu: contoh hasil ditandai dan tanpa tautan");
-const text = await at(home, "er-panel").innerText();
+ok((await guest.request.post(`${B}/api/v1/auth/register`, { data: { email: `siswa-er-${Date.now()}@example.com`, password: "Password123", display_name: "Siswa" } })).ok(), "siswa baru");
+ok((await guest.request.post(`${B}/api/v1/programs/enroll`, { data: { program: "jlpt", full_name: "Siswa Uji", target_level: "N5", password: "Password123" } })).ok(), "program aktif");
+const page = await open(guest, "/course/jlpt");
+ok((await at(page, "er-source").innerText()) === "Contoh hasil" && !(await at(page, "er-panel").locator("a").count()), "siswa baru: contoh hasil ditandai dan tanpa tautan");
+const text = await at(page, "er-panel").innerText();
 ok(["Analitik Ujian", "Analisis Titik Lemah", "Pembahasan Ujian", "Rekomendasi Belajar"].every((x) => text.includes(x)) && !/\bAI\b/.test(text), "empat bagian, tanpa kata AI");
-ok(!(await at(home, "er-bar").innerText()).match(/Putar/) && (await at(home, "er-play").getAttribute("aria-label")) === "Putar video dengan suara", "tombol putar hanya ikon");
+ok(!(await at(page, "er-bar").innerText()).match(/Putar/) && (await at(page, "er-play").getAttribute("aria-label")) === "Putar video dengan suara", "tombol putar hanya ikon");
 
 // Kendali di dalam layar video
-const inside = await home.evaluate(() => { const [s, b] = ["er-screen", "er-bar"].map((t) => document.querySelector(`[data-testid=${t}]`).getBoundingClientRect()); return b.top > s.top && b.bottom <= s.bottom + 0.5 && b.left >= s.left && b.right <= s.right + 0.5; });
+const inside = await page.evaluate(() => { const [s, b] = ["er-screen", "er-bar"].map((t) => document.querySelector(`[data-testid=${t}]`).getBoundingClientRect()); return b.top > s.top && b.bottom <= s.bottom + 0.5 && b.left >= s.left && b.right <= s.right + 0.5; });
 ok(inside, "garis waktu di dalam layar video");
-await at(home, "er-mute").click();
-ok(await at(home, "er-video").evaluate((v) => v.muted), "suara bisa dimatikan");
-await at(home, "er-mute").click();
-if (await home.evaluate(() => document.createElement("video").canPlayType('video/mp4; codecs="avc1.42E01E"'))) {
-  await at(home, "er-play").click();
-  await home.waitForFunction(() => document.querySelector("[data-testid=er-video]").currentTime > 0.3);
-  await home.mouse.move(5, 5);
-  await home.evaluate(() => document.activeElement.blur());
-  await home.waitForFunction(() => getComputedStyle(document.querySelector("[data-testid=er-bar]")).opacity === "0", null, { timeout: 8000 });
-  if (SHOTS) await at(home, "er-screen").screenshot({ path: `${SHOTS}/diputar.png` });
-  await at(home, "er-screen").hover();
-  await home.waitForFunction(() => getComputedStyle(document.querySelector("[data-testid=er-bar]")).opacity === "1");
+await at(page, "er-mute").click();
+ok(await at(page, "er-video").evaluate((v) => v.muted), "suara bisa dimatikan");
+await at(page, "er-mute").click();
+if (await page.evaluate(() => document.createElement("video").canPlayType('video/mp4; codecs="avc1.42E01E"'))) {
+  await at(page, "er-play").click();
+  await page.waitForFunction(() => document.querySelector("[data-testid=er-video]").currentTime > 0.3);
+  await page.mouse.move(5, 5);
+  await page.evaluate(() => document.activeElement.blur());
+  await page.waitForFunction(() => getComputedStyle(document.querySelector("[data-testid=er-bar]")).opacity === "0", null, { timeout: 8000 });
+  if (SHOTS) await at(page, "er-screen").screenshot({ path: `${SHOTS}/diputar.png` });
+  await at(page, "er-screen").hover();
+  await page.waitForFunction(() => getComputedStyle(document.querySelector("[data-testid=er-bar]")).opacity === "1");
   ok(true, "kendali menghilang saat diputar dan kembali saat kursor bergerak");
-  await at(home, "er-seek").fill("20");
-  await home.waitForFunction(() => document.querySelector("[data-testid=er-video]").currentTime >= 20);
-  await at(home, "er-video").click({ position: { x: 300, y: 100 } });
-  ok(await at(home, "er-video").evaluate((v) => v.paused), "garis waktu bisa digeser, ketuk video = jeda");
-  await at(home, "er-play").click();
-  await home.evaluate(() => { const v = document.querySelector("[data-testid=er-video]"); v.currentTime = v.duration - 0.2; });
-  await home.waitForFunction(() => { const v = document.querySelector("[data-testid=er-video]"); return v.paused && v.currentTime === 0; });
+  await at(page, "er-seek").fill("20");
+  await page.waitForFunction(() => document.querySelector("[data-testid=er-video]").currentTime >= 20);
+  await at(page, "er-video").click({ position: { x: 300, y: 100 } });
+  ok(await at(page, "er-video").evaluate((v) => v.paused), "garis waktu bisa digeser, ketuk video = jeda");
+  await at(page, "er-play").click();
+  await page.evaluate(() => { const v = document.querySelector("[data-testid=er-video]"); v.currentTime = v.duration - 0.2; });
+  await page.waitForFunction(() => { const v = document.querySelector("[data-testid=er-video]"); return v.paused && v.currentTime === 0; });
   ok(true, "selesai diputar: kembali ke sampul");
-  await at(home, "er-full").click();
-  await home.waitForFunction(() => document.fullscreenElement?.dataset.testid === "er-screen");
-  await at(home, "er-full").click();
-  await home.waitForFunction(() => !document.fullscreenElement);
+  await at(page, "er-full").click();
+  await page.waitForFunction(() => document.fullscreenElement?.dataset.testid === "er-screen");
+  await at(page, "er-full").click();
+  await page.waitForFunction(() => !document.fullscreenElement);
   ok(true, "layar penuh dibuka dan ditutup");
 } else console.log("- Chromium ini tanpa H.264, pemutaran dilewati");
 
@@ -112,12 +114,12 @@ for (const path of PAGES) {
     await p.waitForTimeout(150);
     m[w] = await measure(p);
     ok(m[w].over <= 0 && !m[w].out.length, `${path} ${w}px ${JSON.stringify(m[w])}`);
-    if (SHOTS && [1440, 1024, 390].includes(w)) await at(p, "exam-room").screenshot({ path: `${SHOTS}/${path === "/" ? "beranda" : path.slice(8)}-${w}.png` });
+    if (SHOTS && [1440, 1024, 390].includes(w)) await at(p, "exam-room").screenshot({ path: `${SHOTS}/${path.slice(8)}-${w}.png` });
   }
   PAGES[path] = JSON.stringify([m[1440].screen, m[1440].panel, m[390].screen]);
   await p.close();
 }
-ok(new Set(PAGES.map((x) => PAGES[x])).size === 1, `ukuran sama di tiga halaman ${PAGES["/"]}`);
+ok(new Set(PAGES.map((x) => PAGES[x])).size === 1, `ukuran sama di dua halaman ${PAGES["/course/jlpt"]}`);
 
 // 100 soal dan kalimat panjang tetap muat
 const big = await context("id", { storageState: await mine.storageState() });
@@ -137,9 +139,9 @@ for (const w of [1440, 390]) {
 }
 
 for (const [l, title] of [["en", "Weak Point Analysis"], ["ja", "弱点の分析"]]) {
-  const c = await context(l, { colorScheme: "dark" });
+  const c = await context(l, { colorScheme: "dark", storageState: await mine.storageState() });
   for (const w of [1440, 390]) {
-    const p = await open(c, "/");
+    const p = await open(c, "/course/jlpt");
     await p.setViewportSize({ width: w, height: 900 });
     await p.waitForTimeout(150);
     const m = await measure(p);
