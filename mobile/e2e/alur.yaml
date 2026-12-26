@@ -1,0 +1,75 @@
+# Alur utama siswa baru di ponsel: daftar, memilih program, kelas, menulis, pengingat, lalu menghapus akun.
+appId: id.nexstudio.manabi
+---
+- launchApp: { clearState: true }
+- extendedWaitUntil: { visible: { id: "to-register" }, timeout: 60000 }
+- takeScreenshot: 01-mulai
+- tapOn: { id: "to-register" }
+- tapOn: { id: "name" }
+- inputText: "Siti Aminah"
+- tapOn: { id: "email" }
+- inputText: ${EMAIL}
+- tapOn: { id: "password" }
+- inputText: "Password123"
+- hideKeyboard
+- tapOn: { id: "submit" }
+- extendedWaitUntil: { visible: { id: "program-jlpt" }, timeout: 20000 }
+- tapOn: { id: "program-jlpt" }
+- takeScreenshot: 02-program
+- scrollUntilVisible: { element: { id: "student-password" }, centerElement: true }
+- tapOn: { id: "student-password" }
+- inputText: "Siswa12345"
+- hideKeyboard
+- scrollUntilVisible: { element: { id: "enroll" } }
+- tapOn: { id: "enroll" }
+- extendedWaitUntil: { visible: { id: "enter" }, timeout: 20000 }
+- takeScreenshot: 03-hari-ini
+- tapOn: { id: "enter" }
+- extendedWaitUntil: { visible: { id: "next" }, timeout: 20000 }
+- takeScreenshot: 04-tujuan
+- tapOn: { id: "next" }
+- waitForAnimationToEnd: { timeout: 3000 }
+- tapOn: { id: "hear", index: 0 }
+- takeScreenshot: 05-bentuk
+- tapOn: { id: "next" }
+- tapOn: { id: "option-0" }
+- takeScreenshot: 06-soal
+- repeat:
+    while: { notVisible: { id: "to-cards" } }
+    commands:
+      - tapOn: { id: "next" }
+- takeScreenshot: 07-bawa-pulang
+- tapOn: { id: "to-cards" }
+- extendedWaitUntil: { visible: { id: "card" }, timeout: 10000 }
+- tapOn: { id: "card" }
+- takeScreenshot: 08-kartu
+- tapOn: { id: "known" }
+- tapOn: { id: "mode-tulis" }
+- extendedWaitUntil: { visible: { id: "pad" }, timeout: 10000 }
+- takeScreenshot: 09-tulis
+- tapOn: { id: "tab-kelas" }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: 10-kelas
+- tapOn: { id: "tab-sensei" }
+- takeScreenshot: 11-sensei
+- tapOn: { id: "tab-saya" }
+- takeScreenshot: 12-saya
+- tapOn: { id: "me-pengingat" }
+- scrollUntilVisible: { element: { id: "save-reminder" } }
+- tapOn: { id: "save-reminder" }
+- tapOn: { text: "Allow", optional: true }
+- extendedWaitUntil: { visible: "Tersimpan.*", timeout: 10000 }
+- takeScreenshot: 13-pengingat
+- back
+- scrollUntilVisible: { element: { id: "me-akun" } }
+- tapOn: { id: "me-akun" }
+- scrollUntilVisible: { element: { id: "delete-open" } }
+- tapOn: { id: "delete-open" }
+- scrollUntilVisible: { element: { id: "delete-password" }, centerElement: true }
+- tapOn: { id: "delete-password" }
+- inputText: "Password123"
+- hideKeyboard
+- scrollUntilVisible: { element: { id: "delete" } }
+- takeScreenshot: 14-hapus
+- tapOn: { id: "delete" }
+- extendedWaitUntil: { visible: { id: "to-register" }, timeout: 20000 }

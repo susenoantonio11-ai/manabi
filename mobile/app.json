@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "MANABI",
+    "slug": "manabi",
+    "scheme": "manabi",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#ffd45e",
+    "android": {
+      "package": "id.nexstudio.manabi",
+      "versionCode": 1,
+      "adaptiveIcon": { "backgroundColor": "#D00206", "foregroundImage": "./assets/icon-depan.png", "monochromeImage": "./assets/icon-satu-warna.png" },
+      "softwareKeyboardLayoutMode": "resize",
+      "predictiveBackGestureEnabled": false,
+      "permissions": ["android.permission.POST_NOTIFICATIONS", "android.permission.RECORD_AUDIO", "android.permission.SCHEDULE_EXACT_ALARM"],
+      "allowBackup": false
+    },
+    "web": { "favicon": "./assets/icon.png", "bundler": "metro", "output": "single" },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-sqlite",
+      ["expo-audio", { "microphonePermission": false, "recordAudioAndroid": false }],
+      ["expo-notifications", { "icon": "./assets/icon-satu-warna.png", "color": "#C71925" }],
+      ["expo-speech-recognition", { "androidSpeechServicePackages": ["com.google.android.googlequicksearchbox"] }],
+      ["expo-splash-screen", { "backgroundColor": "#ffd45e", "image": "./assets/icon-bulat.png", "imageWidth": 160 }],
+      "expo-web-browser"
+    ],
+    "experiments": { "typedRoutes": false, "reactCompiler": false }
+  }
+}
