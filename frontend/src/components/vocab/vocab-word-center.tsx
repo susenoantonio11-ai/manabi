@@ -6,7 +6,7 @@
  */
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRight, BookMarked, BookOpenText, ChartNoAxesColumnIncreasing, CircleCheck, ClipboardList, History, Languages, Lightbulb, Search, Star, WholeWord, Zap } from "lucide-react";
+import { ArrowRight, BookMarked, BookOpenText, ChartNoAxesColumnIncreasing, CircleCheck, ClipboardList, Languages, Lightbulb, Search, Star, WholeWord, Zap } from "lucide-react";
 import { fill } from "@/components/course/jlpt-text";
 import type { DokkaiLevel } from "@/components/reading/dokkai-data";
 import { LevelBar } from "@/components/class/level-bar";
@@ -154,11 +154,6 @@ export function VocabWordCenter({
                 <a href="#vc-mine">
                   <Star className="size-4" aria-hidden /> <span>{T.mine}</span> <ArrowRight className="size-4" aria-hidden />
                 </a>
-              </li>
-              <li>
-                <Link href="/analytics">
-                  <History className="size-4" aria-hidden /> <span>{T.history}</span> <ArrowRight className="size-4" aria-hidden />
-                </Link>
               </li>
             </ul>
           </section>

@@ -121,7 +121,6 @@ const id = {
   goalSame: "Panjangnya kira-kira sama dengan {n} berita di atas.",
   goalUnknown: "Belum tahu kecepatanmu?",
   goalMeasure: "Ukur dengan Baca cepat",
-  plan: "Buat rencana belajar",
   // Kelas
   readingN: "Bacaan {s}",
   classProgress: "Progres N{l}",
@@ -287,7 +286,6 @@ const en: ReadingMasterText = {
   goalSame: "That is about as long as {n} of the articles above.",
   goalUnknown: "Not sure how fast you read?",
   goalMeasure: "Measure it with Speed reading",
-  plan: "Make a study plan",
   readingN: "Reading {s}",
   classProgress: "N{l} progress",
   lessonsSource: "MANABI readings",
@@ -450,7 +448,6 @@ const ja: ReadingMasterText = {
   goalSame: "上のニュース約{n}本分の長さです。",
   goalUnknown: "自分の速さがわからないときは、",
   goalMeasure: "速読で測る",
-  plan: "学習計画を作る",
   readingN: "読み物{s}",
   classProgress: "N{l}の進み具合",
   lessonsSource: "MANABIの読み物",

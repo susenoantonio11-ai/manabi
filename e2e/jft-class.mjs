@@ -51,7 +51,7 @@ for (const key of ["words", "talk", "listening", "reading"]) {
 }
 await id("jft-goal-hotel").click();
 await id("jft-level-A1").click();
-ok((await id("jft-sentence").innerText()).includes("お部屋にご案内します") && (await id("jft-promise").innerText()).includes("A1") && (await id("jft-plan").getAttribute("href")).includes("level=5"), "tujuan dan target mengikuti pilihan");
+ok((await id("jft-sentence").innerText()).includes("お部屋にご案内します") && (await id("jft-promise").innerText()).includes("A1"), "tujuan dan target mengikuti pilihan");
 for (const w of [1728, 1440, 1280, 1024, 768, 390]) {
   await page.setViewportSize({ width: w, height: 900 });
   await page.waitForTimeout(200);

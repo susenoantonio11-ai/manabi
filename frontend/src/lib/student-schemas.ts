@@ -38,11 +38,8 @@ export const STUDENT_GATED_PREFIXES = [
   "/vocabulary",
   "/questions",
   "/mock-exam",
-  "/analytics",
-  "/planner",
   "/my-learning",
   "/media",
-  "/resources/media-library",
   "/tutor",
 ];
 export const isStudentGatedPath = (path: string) =>

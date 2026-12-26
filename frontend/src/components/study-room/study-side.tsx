@@ -258,9 +258,6 @@ export function StudyMarked({ T, marked, redSheet, voice }: { T: StudyText; mark
         </>
       )}
       {failed && <p role="alert">{T.removeFailed}</p>}
-      <Link href="/cards" className="rb-link is-all">
-        {T.allFav}
-      </Link>
     </section>
   );
 }

@@ -110,7 +110,7 @@ export function VocabularyLibrary({ embedded = false }: { embedded?: boolean }) 
         description={tx("kd.semua_kosakata_yang_muncul_di")}
         actions={
           <Button variant="outline" asChild>
-            <Link href="/cards">
+            <Link href="/cards/study">
               <Languages /> {tx("kd.kartu_hafalan")}
             </Link>
           </Button>

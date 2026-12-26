@@ -4,9 +4,7 @@ import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import {
   Database,
-  FileUp,
   BookOpen,
-  ChartColumnIncreasing,
   ChevronDown,
   ChevronRight,
   CircleCheck,
@@ -23,7 +21,6 @@ import {
   ReceiptText,
   Settings,
   ShieldCheck,
-  ShoppingCart,
   CalendarClock,
   User as UserIcon,
   type LucideIcon,
@@ -39,7 +36,7 @@ import { useLandingText } from "./use-landing-text";
 
 /**
  * Kontrol akun di header landing (user 2026-12-21, acuan "MANABI Japanese Learning Dashboard"):
- * My Learning (badge = jumlah enrollment aktif), ikon Analitik Belajar, keranjang program, dan menu profil.
+ * My Learning (badge = jumlah enrollment aktif), dan menu profil.
  * Semua angka dari data nyata: GET /users/me dan GET /programs/enrollments. Tidak ada badge palsu
  * (Notifikasi/Pesan tidak diberi angka karena belum ada datanya). Item tanpa halaman ditandai "Segera".
  */
@@ -84,12 +81,12 @@ export function useLandingAccount() {
 
 /**
  * Tujuan tombol "Mulai Perjalanan Belajar" (user 2026-12-21): pengunjung -> daftar; sudah login tanpa program aktif ->
- * Pilih Program; sudah punya program aktif -> program aktif pertama (My Learning).
+ * daftar program di beranda; sudah punya program aktif -> program aktif pertama (My Learning).
  */
 export function journeyHref(acc: Account): string {
   if (acc.state !== "user") return "/register";
   const active = acc.data?.enrollments.find((e) => e.status === "active");
-  if (!active) return "/program";
+  if (!active) return PROGRAMS_HREF;
   return PROGRAM_HREF[active.program as ProgramSlug] ?? PROGRAMS_HREF;
 }
 
@@ -149,35 +146,12 @@ export function MyLearning({ acc, open, setOpen }: DdProps & { acc: Account }) {
               <small>{e.expires_at ? A.activeUntil.replace("{date}", fmt.format(new Date(e.expires_at))) : A.noExpiry}</small>
             </Link>
           ))}
-          <Link href="/program" role="menuitem" className="lp-ml-all" onClick={() => setOpen(null)}>
+          <Link href={PROGRAMS_HREF} role="menuitem" className="lp-ml-all" onClick={() => setOpen(null)}>
             {active.length ? A.viewAll : A.choose} <ChevronRight aria-hidden />
           </Link>
         </div>
       )}
     </div>
-  );
-}
-
-/** Ikon Analitik Belajar dan keranjang program (badge = enrollment menunggu pembayaran, data nyata). */
-export function QuickIcons({ acc }: { acc: Account }) {
-  const { T } = useLandingText();
-  const pending = acc.state === "user" ? (acc.data?.enrollments ?? []).filter((e) => e.status === "payment_pending").length : 0;
-  return (
-    <>
-      <Link href="/analytics" className="lp-icon-btn" aria-label={T.account.analytics} title={T.account.analytics} data-testid="lp-analytics">
-        <ChartColumnIncreasing className="size-5" aria-hidden />
-      </Link>
-      <Link
-        href="/program"
-        className="lp-icon-btn lp-has-count"
-        aria-label={pending ? `${T.account.cart}: ${T.account.cartPending.replace("{n}", String(pending))}` : T.account.cart}
-        title={T.account.cart}
-        data-testid="lp-cart"
-      >
-        <ShoppingCart className="size-5" aria-hidden />
-        {pending > 0 && <span className="lp-count is-dot">{pending}</span>}
-      </Link>
-    </>
   );
 }
 
@@ -202,10 +176,10 @@ const SECTIONS: { key: "account" | "programs" | "settings"; items: Item[] }[] = 
   {
     key: "programs",
     items: [
-      { key: "myPrograms", icon: Layers, href: "/program" },
+      { key: "myPrograms", icon: Layers, href: "/my-learning#program" },
       { key: "payments", icon: CreditCard },
       { key: "invoices", icon: ReceiptText },
-      { key: "period", icon: CalendarClock, href: "/program" },
+      { key: "period", icon: CalendarClock, href: "/my-learning#program" },
     ],
   },
   {
@@ -333,9 +307,6 @@ export function ProfileMenu({ acc, open, setOpen }: DdProps & { acc: Extract<Acc
             // Menu admin yang dulu ada di sidebar (dihapus user 2026-12-21). Backend tetap menolak selain admin.
             <div className="lp-profile-sec" data-testid="lp-admin-tools">
               <p className="lp-profile-sec-title">{A.adminTools}</p>
-              <Link href="/resources/content-studio" role="menuitem" className="lp-profile-item" onClick={() => setOpen(null)}>
-                <FileUp aria-hidden /> <span>{A.contentStudio}</span>
-              </Link>
               <Link href="/resources/question-bank" role="menuitem" className="lp-profile-item" onClick={() => setOpen(null)}>
                 <Database aria-hidden /> <span>{A.questionBank}</span>
               </Link>

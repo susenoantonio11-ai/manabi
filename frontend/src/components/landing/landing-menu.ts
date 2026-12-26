@@ -28,10 +28,7 @@ export const LANDING_MENU: NavItem[] = [
   {
     key: "features",
     children: [
-      { href: "/planner", key: "planner" },
-      { href: "/analytics", key: "analytics" },
       { href: "/tutor", key: "tutor" },
-      { href: "/media", key: "mediaLib" },
     ],
   },
   { key: "community", href: "/#filosofi" },

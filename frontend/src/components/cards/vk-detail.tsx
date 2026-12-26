@@ -35,13 +35,12 @@ const kun = (r: string) => {
 /* ---------- potongan bersama ---------- */
 
 function Back() {
-  const { t: tx } = useI18n();
   return (
     <Link
-      href="/cards"
+      href="/my-learning"
       className="vk-hero-shadow inline-flex items-center gap-1.5 text-sm font-semibold text-[#a3172a] hover:underline dark:text-[#ffb3b9]"
     >
-      <ArrowLeft className="size-4" /> {tx("cards2.kosakata_kanji")}
+      <ArrowLeft className="size-4" /> My Learning
     </Link>
   );
 }

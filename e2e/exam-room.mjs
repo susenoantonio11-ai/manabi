@@ -147,10 +147,10 @@ ok(true, "Kuis dimulai");
 await page.goto(`${B}/exam?tab=results`);
 await page.getByTestId("result-row").first().waitFor();
 
-// Tujuan mengisi Study Planner
+// Tujuan menghitung sisa hari
 await page.goto(`${B}/exam`);
 await page.getByTestId("goal-date").fill("2027-07-04");
-ok(/\d/.test(await text(page, "goal-left")) && (await page.getByTestId("goal-save").getAttribute("href")).includes("2027-07-04"), `tujuan: ${await text(page, "goal-left")}`);
+ok(/\d/.test(await text(page, "goal-left")), `tujuan: ${await text(page, "goal-left")}`);
 await page.close();
 
 // Tampilan: tanpa robot, tanpa teks merah, tanpa geser samping

@@ -121,8 +121,6 @@ await page.locator($("kanji-goal")).getByRole("button", { name: "N5", exact: tru
 await page.locator($("kanji-goal")).getByRole("button", { name: "20 sehari" }).click();
 const lv5 = (await get("kanji-library/overview")).levels.find((x) => x.level === 5);
 ok((await page.innerText($("kanji-goal"))).includes(`${lv5.total - lv5.mastered} kanji sampai N5`), "sisa kanji dari data siswa");
-const plan = new URL(await page.locator($("kanji-plan")).getAttribute("href"), B);
-ok(plan.searchParams.get("level") === "5" && /^\d{4}-\d\d-\d\d$/.test(plan.searchParams.get("exam")), "level dan tanggal diteruskan ke Study Planner");
 
 // Tampilan rapi di komputer dan ponsel
 for (const [w, h] of [[1440, 900], [390, 844]]) {

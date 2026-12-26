@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import { toast } from "sonner";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useStudent } from "@/components/portal/student-session";
+import { PROGRAMS_HREF } from "@/lib/course-labels";
 import { api } from "@/lib/api";
 import { DEFAULT_SETTINGS, readExamSettings, saveExamSettings, sessionType, type ExamSettings, type ExamType } from "@/lib/exam-room";
 import { tNow } from "@/lib/i18n/auth-i18n";
@@ -44,7 +45,7 @@ export function useExamAccess() {
   const gateHref = !signedIn
     ? "/login?next=%2Fexam"
     : s && (!s.enrolled || (s.signed_in && !s.has_active_enrollment))
-      ? "/program"
+      ? PROGRAMS_HREF
       : studentLoginHref("/exam");
   return { access, signedIn, loading: signedIn && student.loading, gateHref };
 }

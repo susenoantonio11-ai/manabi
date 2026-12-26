@@ -106,14 +106,14 @@ const JFT_CLASS: Record<JlptCategory, string> = { kanji: "kanji", vocabulary: "v
 export function nextSteps(cat: JlptCategory, exam: "jlpt" | "jft", level: number) {
   if (exam === "jft") {
     const drill = { kanji: kanjiExamHref("jft"), vocabulary: "/course/jft/vocabulary", grammar: grammarExamHref("jft"), reading: readingExamHref("jft"), listening: choukaiExamHref("jft") };
-    return [cat === "listening" ? "/practice/choukai/learning" : `/course/jft/${JFT_CLASS[cat]}`, drill[cat]];
+    return [cat === "listening" ? "/practice/choukai" : `/course/jft/${JFT_CLASS[cat]}`, drill[cat]];
   }
   return {
     kanji: [`/kanji/learn?level=${level}`, kanjiExamHref(level)],
     vocabulary: [`/vocabulary/learn?level=${level}`, vocabularyExamHref(level)],
     grammar: [`/grammar/learn?level=${level}`, grammarExamHref(level)],
     reading: [`/practice/reading/class?level=${level}`, readingExamHref(level)],
-    listening: [`/course/jlpt/choukai?level=${level}`, choukaiExamHref(level)],
+    listening: [`/practice/choukai/learning/class?level=${level}`, choukaiExamHref(level)],
   }[cat];
 }
 

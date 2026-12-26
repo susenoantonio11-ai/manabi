@@ -133,7 +133,6 @@ export function ChoukaiLearnClass() {
   const meta = catalog?.items.find((x) => x.id === materialId) ?? null;
   const practical = meta ? isPractical(meta) : true;
   const areaItems = (catalog?.items ?? []).filter((m) => isPractical(m) === practical);
-  const listHref = practical ? "/practice/choukai/learning" : "/course/jlpt/choukai";
 
   const [view, setView] = useState<{ id: string; data: LearningView | null; error: string | null } | null>(null);
   useEffect(() => {
@@ -451,8 +450,8 @@ export function ChoukaiLearnClass() {
         </ul>
       )}
       <div className="mcl-actions">
-        <Link href={listHref} className="mcl-outline-btn">
-          <Headphones className="size-4" aria-hidden /> {practical ? t("choukaiEco.backLibrary") : t("ckl.jlptListTitle")}
+        <Link href="/practice/choukai" className="mcl-outline-btn">
+          <Headphones className="size-4" aria-hidden /> {CHOUKAI_MASTER_CLASS}
         </Link>
         {user?.role === "admin" && (
           <Link href={CHOUKAI_ADMIN} className="mcl-outline-btn">
@@ -948,7 +947,7 @@ export function ChoukaiLearnClass() {
               ? { keys: [`choukai:${q.id}`], locked: session.answers[q.id] == null }
               : null
       }
-      backFallback={talkMode ? "/practice/choukai" : listHref}
+      backFallback={"/practice/choukai"}
       crumbs={
         talkMode
           ? [PROGRAM_CRUMB, { label: CHOUKAI_MASTER_CLASS, href: "/practice/choukai" }, { label: `N${talk.level} · ${T.talk[talk.id].place}` }]
@@ -956,10 +955,9 @@ export function ChoukaiLearnClass() {
             ? [
                 PROGRAM_CRUMB,
                 { label: CHOUKAI_MASTER_CLASS, href: "/practice/choukai" },
-                { label: "Choukai Learning", href: "/practice/choukai/learning" },
                 { label: meta?.title ?? data?.title ?? "…" },
               ]
-            : [PROGRAM_CRUMB, { label: COURSE_LABEL_JLPT, href: "/course/jlpt" }, { label: t("ckl.jlptListTitle"), href: "/course/jlpt/choukai" }, { label: meta?.title ?? data?.title ?? "…" }]
+            : [PROGRAM_CRUMB, { label: COURSE_LABEL_JLPT, href: "/course/jlpt" }, { label: meta?.title ?? data?.title ?? "…" }]
       }
       eyebrow={`MANABI CHOUKAI · ${talkMode ? `N${talk.level}` : practical ? (meta ? (categoryOf(meta)?.name ?? "LISTENING").toUpperCase() : "LISTENING") : lvl ? `JLPT ${lvl}` : "LISTENING"}`}
       title={talkMode ? `${CHOUKAI_MASTER_CLASS} – ${T.talk[talk.id].place}` : (meta?.title ?? data?.title ?? t("choukaiEco.learnTitle"))}

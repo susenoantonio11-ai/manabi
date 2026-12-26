@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 SITE_GUIDE_VERSION = "site-guide-v1"
 
 GuideLink = Literal["register", "login", "program", "intro", "jlpt", "jft", "kanji", "grammar", "vocabulary", "reading",
-                    "choukai", "exam", "planner", "sources"]
+                    "choukai", "exam", "sources"]
 LINKS: tuple[str, ...] = get_args(GuideLink)
 
 
@@ -21,7 +21,7 @@ class GuideReply(BaseModel):
 
 PAGES = """register: membuat akun baru
 login: masuk dengan email atau ID Siswa
-program: katalog program dan pendaftarannya
+program: daftar program di beranda
 intro: Introduce to Japanese, untuk pemula yang belum bisa membaca huruf Jepang
 jlpt: Persiapan & Simulasi Ujian JLPT, N5 sampai N1
 jft: Persiapan & Simulasi Ujian JFT
@@ -31,7 +31,6 @@ vocabulary: Vocabulary Master Class
 reading: Reading Master Class
 choukai: Choukai Master Class (mendengar)
 exam: Smart Exam Room, simulasi ujian dan kuis
-planner: Study Planner, jadwal belajar (perlu masuk)
 sources: sumber dan lisensi isi serta suara"""
 
 FACTS = """TENTANG
@@ -58,11 +57,11 @@ KELAS
 
 CARA MENDAFTAR
 1. Buat akun di halaman Daftar dengan nama, email, dan kata sandi.
-2. Pilih program di halaman Program, lengkapi data, buat kata sandi ID Siswa, lalu konfirmasi.
-3. ID Siswa (diawali MNB-) terbit saat program pertama aktif. Satu akun memiliki satu ID Siswa untuk seterusnya.
-4. Fitur belajar dibuka dengan masuk memakai ID Siswa dan kata sandinya.
+2. ID Siswa (diawali MNB-) terbit saat program pertama aktif. Satu akun memiliki satu ID Siswa untuk seterusnya.
+3. Fitur belajar dibuka dengan masuk memakai ID Siswa dan kata sandinya.
 
 BELUM TERSEDIA
+- Pendaftaran program baru lewat situs. Siswa perlu menghubungi pengelola MANABI.
 - Reset kata sandi lewat email. Siswa perlu menghubungi pengelola MANABI.
 - Halaman kontak, bantuan, kebijakan privasi, serta syarat dan ketentuan. Jangan memberi alamat, nomor, atau email apa pun."""
 

@@ -97,6 +97,19 @@ const nextConfig: NextConfig = {
       // Kelas Introduce to Japanese pindah ke /class, alamat lamanya menjadi halaman utama program (user 2026-12-25, docs/117).
       // Tautan lama yang membuka satu bagian kelas diteruskan beserta query-nya.
       ...["lesson", "view", "tab", "room", "drill"].map((key) => ({ source: "/course/introduce-to-japanese", has: [{ type: "query" as const, key, value: ".+" }], destination: "/course/introduce-to-japanese/class", permanent: false })),
+      // Delapan halaman lama dihapus (user 2026-12-26). Hanya alamat persisnya, sub-halamannya tetap (/cards/study, /media/chokai,
+      // /resources/content-studio/[id], /practice/choukai/learning/class). ?material= membuka paketnya di kelas.
+      { source: "/planner", destination: "/my-learning", permanent: false },
+      { source: "/analytics", destination: "/my-learning", permanent: false },
+      { source: "/program", destination: "/#program", permanent: false },
+      { source: "/cards", destination: "/cards/study", permanent: false },
+      { source: "/media", destination: "/", permanent: false },
+      { source: "/resources/media-library", destination: "/", permanent: false },
+      { source: "/resources/content-studio", destination: "/course/add-material", permanent: false },
+      ...["/practice/choukai/learning", "/course/jlpt/choukai"].flatMap((source) => [
+        { source, has: [{ type: "query" as const, key: "material", value: ".+" }], destination: "/practice/choukai/learning/class", permanent: false },
+        { source, destination: "/practice/choukai", permanent: false },
+      ]),
       // Tautan lama ke satu pola di hub Grammar.
       { source: "/grammar", has: [{ type: "query", key: "id", value: "(?<point>.+)" }], destination: "/grammar/learn?point=:point", permanent: false },
       { source: "/grammar", has: [{ type: "query", key: "focus", value: "(?<point>.+)" }], destination: "/grammar/learn?point=:point", permanent: false },

@@ -7,7 +7,7 @@ import { ChevronDown, Globe, House, Menu, Search, X } from "lucide-react";
 import { ManabiLogo } from "@/components/brand/manabi-logo";
 import { AUTH_LOCALE_LABELS, AUTH_LOCALES } from "@/lib/i18n/auth-i18n";
 import { ALL_LINKS, LANDING_MENU } from "./landing-menu";
-import { MyLearning, ProfileMenu, QuickIcons, useLandingAccount } from "./landing-account";
+import { MyLearning, ProfileMenu, useLandingAccount } from "./landing-account";
 import { useLandingText } from "./use-landing-text";
 
 export function LandingNav() {
@@ -166,7 +166,6 @@ export function LandingNav() {
             )}
           </div>
           <MyLearning acc={acc} open={open} setOpen={setOpen} />
-          <QuickIcons acc={acc} />
           {acc.state === "user" ? (
             <ProfileMenu acc={acc} open={open} setOpen={setOpen} />
           ) : (
@@ -209,12 +208,6 @@ export function LandingNav() {
               </Link>
             ),
           )}
-          <Link href="/analytics" onClick={() => setMobile(false)}>
-            {T.account.analytics}
-          </Link>
-          <Link href="/program" onClick={() => setMobile(false)}>
-            {T.account.cart}
-          </Link>
           {acc.state !== "user" && (
             <Link
               href="/login"

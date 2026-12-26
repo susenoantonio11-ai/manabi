@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
 import { AlertCircle, Eye, EyeOff, Info, Lock, LogIn, Mail, UserRound, UserRoundPlus } from "lucide-react";
 import { Spinner } from "@/components/ui/spinner";
+import { PROGRAMS_HREF } from "@/lib/course-labels";
 import { api, ApiError } from "@/lib/api";
 import { ENROLL_TEXT } from "@/lib/enroll-i18n";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
@@ -32,7 +33,7 @@ function safeNext(raw: string | null): string | null {
  * Kartu Login Siswa / Daftar Siswa Baru. Memakai sistem auth yang sudah ada (tidak ada auth paralel):
  * - Email + password akun -> POST /auth/login.
  * - ID Siswa + password Student ID -> POST /student-portal/login (sekaligus membuka sesi akun).
- * - Daftar -> POST /auth/register, lalu ke Pilih Program. Akun baru belum punya ID Siswa: ID Siswa
+ * - Daftar -> POST /auth/register, lalu ke daftar program di beranda. Akun baru belum punya ID Siswa: ID Siswa
  *   terbit setelah enrollment program aktif.
  */
 export function StudentAuthForm({ mode }: { mode: Mode }) {
@@ -66,10 +67,10 @@ export function StudentAuthForm({ mode }: { mode: Mode }) {
 
   async function afterAccountLogin() {
     if (next) return next;
-    // Akun tanpa enrollment aktif diarahkan ke Pilih Program, bukan ke fitur siswa
+    // Akun tanpa enrollment aktif diarahkan ke daftar program di beranda, bukan ke fitur siswa
     try {
       const mine = await api("/programs/enrollments", myEnrollmentsSchema);
-      return mine.has_active ? "/" : "/program";
+      return mine.has_active ? "/" : PROGRAMS_HREF;
     } catch {
       return "/";
     }
@@ -139,8 +140,8 @@ export function StudentAuthForm({ mode }: { mode: Mode }) {
     setPending(true);
     try {
       await api("/auth/register", userSchema, { method: "POST", body: parsed.data });
-      // Akun baru belum punya program: lanjut ke Pilih Program (atau ke program yang tadi dipilih)
-      router.replace(next?.startsWith("/program") ? next : "/program");
+      // Akun baru belum punya program: lanjut ke daftar program di beranda
+      router.replace(PROGRAMS_HREF);
       router.refresh();
     } catch (err) {
       if (err instanceof ApiError && err.fields?.length) {

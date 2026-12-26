@@ -44,7 +44,7 @@ export function ChoukaiAdminList() {
     <div className="manabi-glass manabi-omatsuri relative" data-testid="choukai-admin">
       <SceneBackdrop theme="fuji-temple" />
       <div className="bg-card/85 mb-5 rounded-3xl border p-4 shadow-sm backdrop-blur sm:p-5 [&>div]:mb-0">
-        <Link href="/resources/content-studio" className="text-primary mb-2 inline-flex items-center gap-1 text-sm font-medium hover:underline">
+        <Link href="/course/add-material" className="text-primary mb-2 inline-flex items-center gap-1 text-sm font-medium hover:underline">
           <ArrowLeft className="size-4" aria-hidden /> Content Studio
         </Link>
         <PageHeader accent title={<>Choukai 聴解 · Content Studio</>} description={t("lst.adminDesc")} />
@@ -66,7 +66,7 @@ export function ChoukaiAdminList() {
           {exams?.length === 0 && (
             <p className="text-muted-foreground text-sm">
               {t("lst.adminEmpty")}{" "}
-              <Link href="/resources/content-studio" className="text-primary underline">Content Studio</Link>
+              <Link href="/course/add-material" className="text-primary underline">Content Studio</Link>
             </p>
           )}
           {exams?.map((e) => (

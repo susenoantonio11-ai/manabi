@@ -403,7 +403,6 @@ function Goal({ T }: { T: IntroText }) {
   const days = Math.ceil(total / pace);
   const end = new Date();
   end.setDate(end.getDate() + days - 1);
-  const iso = `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, "0")}-${String(end.getDate()).padStart(2, "0")}`;
   const ja = locale === "ja";
   return (
     <section className="jh-panel is-red" aria-labelledby="im-goal-title" data-testid="intro-goal">
@@ -437,9 +436,6 @@ function Goal({ T }: { T: IntroText }) {
           {fill(T.goalDays, { n: days })} <Link href="/course/jft">{ja ? COURSE_LABEL_JFT_JA : COURSE_LABEL_JFT}</Link> {T.goalOr} <Link href={prepHref(5)}>{ja ? COURSE_LABEL_JLPT_JA : COURSE_LABEL_JLPT} N5</Link>
           {T.goalEnd}
         </p>
-        <Link href={`/planner?${new URLSearchParams({ tab: "buat", level: "5", exam: iso })}`} className="jh-btn is-black" data-testid="intro-plan">
-          {T.plan}
-        </Link>
       </div>
     </section>
   );

@@ -109,10 +109,10 @@ export function StudyCenter() {
     <div className="space-y-5" data-testid="vk-study">
       <div className="space-y-2">
         <Link
-          href="/cards"
+          href="/my-learning"
           className="vk-hero-shadow inline-flex items-center gap-1.5 text-sm font-semibold text-[#a3172a] hover:underline dark:text-[#ffb3b9]"
         >
-          <ArrowLeft className="size-4" /> {tx("cards2.kosakata_kanji")}
+          <ArrowLeft className="size-4" /> My Learning
         </Link>
         <h1 className="vk-hero-shadow font-serif-jp text-3xl font-bold text-[#811c25] sm:text-4xl dark:text-[#ffd9dc]">
           {tx("cards2.hafalan")} <span lang="ja">暗記</span>
