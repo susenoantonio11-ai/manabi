@@ -11,6 +11,7 @@
 .snf-open:hover { box-shadow: 0 0 0 3px #111, 0 6px 18px rgb(0 0 0 / 0.24); }
 .snf-hello { display: flex; align-items: center; margin: 0; border: 1px solid #111; border-radius: 12px; background: #fff; box-shadow: 0 6px 18px rgb(0 0 0 / 0.14); font-weight: 600; }
 .snf-hello > button:first-child { min-height: 44px; padding: 8px 0 8px 14px; text-align: left; }
+.snf-quiet .snf-hello { display: none; }
 .snf-x { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 10px; }
 .snf-x:hover { background: #f1ede4; }
 
