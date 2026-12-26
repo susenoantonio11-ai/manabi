@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
-import { AlertCircle, Eye, EyeOff, Info, Lock, LogIn, Mail, UserRound, UserRoundPlus } from "lucide-react";
+import { useEffect, useId, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { Eye, EyeOff } from "lucide-react";
+import { nameToKana } from "@/components/intro/name-kana";
 import { Spinner } from "@/components/ui/spinner";
 import { PROGRAMS_HREF } from "@/lib/course-labels";
 import { api, ApiError } from "@/lib/api";
@@ -23,6 +24,10 @@ const VALIDATION_KEYS: (keyof AuthFormMessages)[] = [
 // ID Siswa resmi: MNB-YY-NNNNN. Isian tanpa "@" juga diperlakukan sebagai ID Siswa.
 const looksLikeStudentId = (v: string) => /^mnb-/i.test(v) || !v.includes("@");
 
+/** Tanggal di kertas, mengikuti jam perangkat siswa. Kosong saat dirender server supaya tidak berbeda hari. */
+const subscribeNever = () => () => undefined;
+const jaToday = () => new Intl.DateTimeFormat("ja-JP", { year: "numeric", month: "long", day: "numeric", weekday: "short" }).format(new Date());
+
 function safeNext(raw: string | null): string | null {
   // Cegah open redirect: hanya path internal
   if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/\\")) return null;
@@ -30,7 +35,7 @@ function safeNext(raw: string | null): string | null {
 }
 
 /**
- * Kartu Login Siswa / Daftar Siswa Baru. Memakai sistem auth yang sudah ada (tidak ada auth paralel):
+ * Login Siswa / Daftar Akun Baru sebagai kertas formulir Jepang (docs/137): 出席票 dan 受講申込書. Memakai sistem auth yang sudah ada (tidak ada auth paralel):
  * - Email + password akun -> POST /auth/login.
  * - ID Siswa + password Student ID -> POST /student-portal/login (sekaligus membuka sesi akun).
  * - Daftar -> POST /auth/register, lalu ke daftar program di beranda. Akun baru belum punya ID Siswa: ID Siswa
@@ -47,6 +52,8 @@ export function StudentAuthForm({ mode }: { mode: Mode }) {
   const [errs, setErrs] = useState<FieldErrors>({});
   const [showPw, setShowPw] = useState(false);
   const [showReset, setShowReset] = useState(false);
+  const today = useSyncExternalStore(subscribeNever, jaToday, () => "");
+  const [name, setName] = useState("");
   const resetId = useId();
   const next = safeNext(params.get("next"));
   const qs = next ? `?next=${encodeURIComponent(next)}` : "";
@@ -155,154 +162,179 @@ export function StudentAuthForm({ mode }: { mode: Mode }) {
     }
   }
 
-  return (
-    <section className="enr-auth-card" aria-labelledby="auth-title" data-testid={isLogin ? "auth-login" : "auth-register"}>
-      <nav className="enr-tabs" aria-label={T.tablist}>
-        <Link href={`/login${qs}`} className="enr-tab" aria-current={isLogin ? "page" : undefined} data-testid="tab-login">
-          {T.tabLogin}
-        </Link>
-        <Link href={`/register${qs}`} className="enr-tab" aria-current={!isLogin ? "page" : undefined} data-testid="tab-register">
-          {T.tabRegister}
-        </Link>
-      </nav>
+  const first = name.trim().split(/\s+/)[0] ?? "";
+  const kana = nameToKana(first).map((part) => part.kana).join("");
 
-      <header className="enr-auth-head">
-        <h1 id="auth-title" data-testid="auth-title">
+  return (
+    <main id="lp-main" className="lp-wrap gk" data-testid={isLogin ? "auth-login" : "auth-register"}>
+      <header className="gk-title">
+        <h1 id="auth-title" className="hm-h1" data-testid="auth-title">
           {isLogin ? T.loginTitle : T.registerTitle}
         </h1>
+        {locale !== "ja" && (
+          <p className="gk-ja" lang="ja">
+            {isLogin ? "おかえりなさい。" : "はじめまして。"}
+          </p>
+        )}
         <p>{isLogin ? T.loginSub : T.registerSub}</p>
       </header>
 
-      {isLogin && params.get("student") === "1" && (
-        <p className="enr-note" data-testid="student-login-hint">
-          {T.studentHint}
-        </p>
-      )}
-      {formError && (
-        <p role="alert" className="enr-alert">
-          <AlertCircle className="size-4 shrink-0" aria-hidden /> {formError}
-        </p>
-      )}
+      <section className="gk-form" aria-labelledby="auth-title">
+        <nav className="gk-tabs" aria-label={T.tablist}>
+          <Link href={`/login${qs}`} aria-current={isLogin ? "page" : undefined} data-testid="tab-login">
+            {T.tabLogin}
+          </Link>
+          <Link href={`/register${qs}`} aria-current={!isLogin ? "page" : undefined} data-testid="tab-register">
+            {T.tabRegister}
+          </Link>
+        </nav>
 
-      <form onSubmit={onSubmit} noValidate className="enr-form" aria-busy={pending}>
-        {isLogin ? (
-          <Field id="identifier" label={T.identifier} icon={<Mail />} error={errs.identifier} hint={T.identifierHelp}>
-            <input
-              id="identifier"
-              name="identifier"
-              type="text"
-              inputMode="email"
-              autoComplete="username"
-              autoCapitalize="none"
-              spellCheck={false}
-              placeholder={T.identifierPh}
-              aria-invalid={!!errs.identifier || undefined}
-              aria-describedby="identifier-msg"
-            />
-          </Field>
-        ) : (
-          <>
-            <Field id="display_name" label={T.name} icon={<UserRound />} error={errs.display_name}>
-              <input id="display_name" name="display_name" autoComplete="name" placeholder={T.namePh}
-                aria-invalid={!!errs.display_name || undefined} aria-describedby={errs.display_name ? "display_name-msg" : undefined} />
+        <form onSubmit={onSubmit} noValidate aria-busy={pending}>
+          <div className="gk-paper-head">
+            <h2>
+              <span lang="ja">{isLogin ? "出席票" : "受講申込書"}</span>
+              {isLogin ? T.loginPaper : T.registerPaper}
+            </h2>
+            <p lang="ja">{today}</p>
+            <span className="gk-stamp" lang="ja" aria-hidden>
+              {isLogin ? "出席" : "受付"}
+            </span>
+          </div>
+
+          {isLogin && params.get("student") === "1" && (
+            <p className="gk-note" data-testid="student-login-hint">
+              {T.studentHint}
+            </p>
+          )}
+          {formError && (
+            <p role="alert" className="gk-note is-err">
+              {formError}
+            </p>
+          )}
+
+          <div className="gk-rows">
+            {isLogin ? (
+              <Field id="identifier" ja="ID・メール" label={T.identifier} error={errs.identifier} hint={T.identifierHelp}>
+                <input
+                  id="identifier"
+                  name="identifier"
+                  type="text"
+                  inputMode="email"
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  placeholder={T.identifierPh}
+                  aria-invalid={!!errs.identifier || undefined}
+                  aria-describedby="identifier-msg"
+                />
+              </Field>
+            ) : (
+              <>
+                <div className="gk-field gk-kana">
+                  <p>
+                    <span lang="ja">フリガナ</span>
+                    {T.reading}
+                  </p>
+                  <div>
+                    <output lang="ja" htmlFor="display_name" data-testid="auth-kana">
+                      {kana}
+                    </output>
+                    <small>{kana ? T.readingNote : T.readingEmpty}</small>
+                  </div>
+                </div>
+                <Field id="display_name" ja="氏名" label={T.name} error={errs.display_name}>
+                  <input id="display_name" name="display_name" autoComplete="name" onChange={(e) => setName(e.target.value)}
+                    aria-invalid={!!errs.display_name || undefined} aria-describedby={errs.display_name ? "display_name-msg" : undefined} />
+                </Field>
+                <Field id="email" ja="メール" label={T.email} error={errs.email}>
+                  <input id="email" name="email" type="email" inputMode="email" autoComplete="email" placeholder={T.emailPh}
+                    aria-invalid={!!errs.email || undefined} aria-describedby={errs.email ? "email-msg" : undefined} />
+                </Field>
+              </>
+            )}
+            <Field
+              id="password"
+              ja="パスワード"
+              label={T.password}
+              error={errs.password}
+              hint={!isLogin ? T.passwordHint : undefined}
+              trailing={
+                <button type="button" onClick={() => setShowPw((on) => !on)} aria-label={showPw ? T.hide : T.show} aria-pressed={showPw} aria-controls="password">
+                  {showPw ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}
+                </button>
+              }
+            >
+              <input
+                id="password"
+                name="password"
+                type={showPw ? "text" : "password"}
+                autoComplete={isLogin ? "current-password" : "new-password"}
+                aria-invalid={!!errs.password || undefined}
+                aria-describedby={errs.password || !isLogin ? "password-msg" : undefined}
+              />
             </Field>
-            <Field id="email" label={T.email} icon={<Mail />} error={errs.email}>
-              <input id="email" name="email" type="email" inputMode="email" autoComplete="email" placeholder={T.emailPh}
-                aria-invalid={!!errs.email || undefined} aria-describedby={errs.email ? "email-msg" : undefined} />
-            </Field>
-          </>
-        )}
+          </div>
 
-        <Field
-          id="password"
-          label={T.password}
-          icon={<Lock />}
-          error={errs.password}
-          hint={!isLogin ? T.passwordHint : undefined}
-          trailing={
-            <button type="button" className="enr-eye" onClick={() => setShowPw((v) => !v)} aria-label={showPw ? T.hide : T.show}
-              aria-pressed={showPw} aria-controls="password">
-              {showPw ? <EyeOff className="size-[18px]" aria-hidden /> : <Eye className="size-[18px]" aria-hidden />}
-            </button>
-          }
-        >
-          <input
-            id="password"
-            name="password"
-            type={showPw ? "text" : "password"}
-            autoComplete={isLogin ? "current-password" : "new-password"}
-            placeholder={T.passwordPh}
-            aria-invalid={!!errs.password || undefined}
-            aria-describedby={errs.password || !isLogin ? "password-msg" : undefined}
-          />
-        </Field>
-
-        {isLogin && (
-          <>
-            <div className="enr-row">
-              <label className="enr-check">
-                <input type="checkbox" name="remember" defaultChecked />
-                <span>{T.remember}</span>
+          {isLogin && (
+            <div className="gk-row">
+              <label>
+                <input type="checkbox" name="remember" defaultChecked /> {T.remember}
               </label>
-              <button type="button" className="enr-link" onClick={() => setShowReset((v) => !v)} aria-expanded={showReset} aria-controls={resetId}>
+              <button type="button" className="gk-link" onClick={() => setShowReset((on) => !on)} aria-expanded={showReset} aria-controls={resetId}>
                 {T.forgot}
               </button>
             </div>
-            {showReset && (
-              <p id={resetId} role="status" className="enr-note">
-                <Info className="mt-0.5 size-4 shrink-0" aria-hidden /> {T.forgotInfo}
-              </p>
-            )}
-          </>
-        )}
+          )}
+          {isLogin && showReset && (
+            <p id={resetId} role="status" className="gk-note">
+              {T.forgotInfo}
+            </p>
+          )}
+          <button type="submit" className="hm-cta" disabled={pending} data-testid="auth-submit">
+            {pending && <Spinner />}
+            {pending ? (isLogin ? T.loadingLogin : T.loadingRegister) : isLogin ? T.submitLogin : T.submitRegister}
+          </button>
+        </form>
+        <p className="gk-small">{T.disclaimer}</p>
+      </section>
 
-        <button type="submit" className="enr-btn enr-btn-primary" disabled={pending} data-testid="auth-submit">
-          {pending ? <Spinner /> : isLogin ? <LogIn className="size-5" aria-hidden /> : <UserRoundPlus className="size-5" aria-hidden />}
-          {pending ? (isLogin ? T.loadingLogin : T.loadingRegister) : isLogin ? T.submitLogin : T.submitRegister}
-        </button>
-      </form>
-
-      <div className="enr-or" aria-hidden>
-        <span>{T.or}</span>
-      </div>
-      {isLogin ? (
-        <Link href={`/register${qs}`} className="enr-btn enr-btn-outline" data-testid="auth-to-register">
-          <UserRoundPlus className="size-5" aria-hidden /> {T.toRegister}
-        </Link>
-      ) : (
-        <Link href={`/login${qs}`} className="enr-btn enr-btn-outline" data-testid="auth-to-login">
-          <LogIn className="size-5" aria-hidden /> {T.toLogin}
-        </Link>
-      )}
-      <p className="enr-disclaimer">{T.disclaimer}</p>
-    </section>
+      <ol className="gk-steps" aria-label={T.stepsLabel} data-testid="auth-steps">
+        {T.steps.map((step, i) => (
+          <li key={step.title}>
+            <span lang="ja" aria-hidden>
+              {"一二三"[i]}
+            </span>
+            <b>{step.title}</b>
+            <span>{step.body}</span>
+          </li>
+        ))}
+      </ol>
+    </main>
   );
 }
 
-function Field({ id, label, icon, error, hint, trailing, children }: {
-  id: string; label: string; icon: ReactNode; error?: string; hint?: string; trailing?: ReactNode; children: ReactNode;
+/** Baris formulir: istilah Jepang di atas nama isiannya. Dalam bahasa Jepang cukup satu nama. */
+function Field({ id, ja, label, error, hint, trailing, children }: {
+  id: string; ja: string; label: string; error?: string; hint?: string; trailing?: ReactNode; children: ReactNode;
 }) {
+  const { locale } = useI18n();
   return (
-    <div className="enr-field">
+    <div className="gk-field">
       <label htmlFor={id}>
-        <span className="enr-field-icon" aria-hidden>
-          {icon}
+        <span lang="ja" aria-hidden={locale !== "ja" || undefined}>
+          {ja}
         </span>
-        {label}
+        {locale !== "ja" && label}
       </label>
-      <div className="enr-input">
+      <div className="gk-input">
         {children}
         {trailing}
       </div>
-      {error ? (
-        <p id={`${id}-msg`} className="enr-field-err">
-          {error}
+      {(error || hint) && (
+        <p id={`${id}-msg`} className={error ? "gk-msg is-err" : "gk-msg"}>
+          {error ?? hint}
         </p>
-      ) : hint ? (
-        <p id={`${id}-msg`} className="enr-field-hint">
-          {hint}
-        </p>
-      ) : null}
+      )}
     </div>
   );
 }

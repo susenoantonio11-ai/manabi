@@ -39,7 +39,6 @@
 
 /* Ruang di ujung halaman supaya tombol tidak menutupi pilihan bahasa di bagian bawah */
 body:has(.snf-open, .snf-panel) .hm-footer-end { padding-bottom: 5.5rem; }
-body:has(.snf-open, .snf-panel) .enr-auth-main { padding-bottom: 7rem; }
 
 @media (max-width: 640px) {
   .snf { right: 1rem; bottom: calc(1rem + env(safe-area-inset-bottom)); }
