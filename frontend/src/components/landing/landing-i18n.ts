@@ -31,6 +31,7 @@ const id = {
     program: "Program",
     features: "Fitur",
     community: "Tsunagu",
+    aboutManabi: "About MANABI",
     explore: "Jelajahi",
     search: "Cari",
     searchPlaceholder: "Cari kelas, kanji, atau artikel",
@@ -52,6 +53,9 @@ const id = {
     tutor: "AI Study Assistant (マナビ先生)",
     jlpt: COURSE_LABEL_JLPT,
     jft: COURSE_LABEL_JFT,
+    curriculum: "Kurikulum",
+    why: "Mengapa MANABI hadir",
+    sources: "Sumber & Lisensi",
   },
   /** Satu baris keterangan di panel Program dan Fitur. */
   about: {
@@ -148,6 +152,7 @@ const en: LandingText = {
     program: "Programs",
     features: "Features",
     community: "Tsunagu",
+    aboutManabi: "About MANABI",
     explore: "Explore",
     search: "Search",
     searchPlaceholder: "Search classes, kanji, or articles",
@@ -169,6 +174,9 @@ const en: LandingText = {
     tutor: "AI Study Assistant (マナビ先生)",
     jlpt: COURSE_LABEL_JLPT,
     jft: COURSE_LABEL_JFT,
+    curriculum: "Curriculum",
+    why: "Why MANABI exists",
+    sources: "Sources & Licences",
   },
   about: {
     intro: "Your first step: Japanese letters",
@@ -262,6 +270,7 @@ const ja: LandingText = {
     program: "プログラム",
     features: "機能",
     community: "つなぐ",
+    aboutManabi: "MANABIについて",
     explore: "さがす",
     search: "検索",
     searchPlaceholder: "クラス・漢字・記事を検索",
@@ -289,6 +298,9 @@ const ja: LandingText = {
     tutor: "AI学習アシスタント（マナビ先生）",
     jlpt: COURSE_LABEL_JLPT_JA,
     jft: COURSE_LABEL_JFT_JA,
+    curriculum: "カリキュラム",
+    why: "MANABIが生まれた理由",
+    sources: "出典とライセンス",
   },
   about: {
     intro: "はじめの一歩、日本語の文字",

@@ -75,7 +75,9 @@
 .lp-panel-link { display: flex; align-items: center; gap: 0.85rem; padding: 0.55rem 0.6rem; border-radius: 0.6rem; color: var(--lp-ink); }
 .lp-panel-link:hover { background: #f1f4fc; }
 .lp-panel-link[aria-current] { background: #e3e9f8; }
-.lp-panel-tsunagu { align-self: start; display: grid; gap: 0.35rem; padding: 1.25rem; border-radius: 0.8rem; background: #fdf6ee; color: var(--lp-ink); }
+.lp-panel-side { display: grid; align-content: start; gap: 1.25rem; }
+.lp-panel-side .lp-panel-link { min-height: 2.75rem; font-size: 0.95rem; font-weight: 700; }
+.lp-panel-tsunagu { display: grid; gap: 0.35rem; padding: 1.25rem; border-radius: 0.8rem; background: #fdf6ee; color: var(--lp-ink); }
 .lp-panel-tsunagu:hover { background: #f8ecdd; }
 .lp-panel-tsunagu span { font: 900 1.6rem/1.2 var(--font-serif-jp), serif; }
 .lp-panel-tsunagu b { font-size: 1.05rem; }

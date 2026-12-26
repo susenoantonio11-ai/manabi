@@ -21,7 +21,7 @@ export function HomeFooter() {
     { title: F.features, links: [["Smart Classroom", "/#jam1"], ["Smart Exam Room", "/exam"], [F.writeKanji, "/kanji"], [F.articles, "/practice/reading"]] },
     { title: F.settings, links: [[F.account, "/settings"], [F.security, "/settings"], [F.notifications]] },
     { title: F.legal, links: [[F.privacy], [F.terms], [F.sources, "/sources"]] },
-    { title: F.about, links: [[F.why, "/#filosofi"], [F.help], [F.contact]] },
+    { title: F.about, links: [[F.curriculum, "/about/kurikulum"], [F.why, "/#filosofi"], [F.help], [F.contact]] },
   ];
   return (
     <footer className="hm-footer" data-testid="lp-footer">
