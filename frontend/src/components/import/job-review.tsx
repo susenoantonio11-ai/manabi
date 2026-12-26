@@ -6,7 +6,6 @@ import { Fragment, type ReactNode, useCallback, useEffect, useMemo, useRef, useS
 import { toast } from "sonner";
 import {
   AlertTriangle,
-  ArrowLeft,
   Check,
   ChevronDown,
   ChevronUp,
@@ -269,13 +268,6 @@ export function JobReview() {
           <span className="inline-flex items-center gap-1">
             <FileText className="size-4" /> {job.document_filename}
           </span>
-        }
-        actions={
-          <Button variant="outline" asChild>
-            <Link href="/import">
-              <ArrowLeft /> {tx("imx.semua_dokumen")}
-            </Link>
-          </Button>
         }
       />
 

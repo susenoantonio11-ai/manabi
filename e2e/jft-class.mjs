@@ -139,7 +139,7 @@ await page.goto(`${B}/course/jft`);
 await page.getByText("1 dari 8 pertemuan").waitFor();
 ok((await id("jft-start").getAttribute("href")).startsWith("/course/jft/"), "progres tercatat dan Lanjutkan membuka pelajaran terakhir");
 await page.click("[data-testid=class-back]:visible");
-await page.waitForURL(/\/#program$/);
-ok(true, "Back kembali ke daftar program di beranda");
+await page.waitForURL(/\/course\/jft\/kanji/);
+ok(true, "Back kembali ke halaman sebelumnya"); // dibuka langsung = daftar program, diuji di page-back.mjs
 ok(errors.length === 0, `tanpa error halaman ${errors.join(" | ")}`);
 await browser.close();

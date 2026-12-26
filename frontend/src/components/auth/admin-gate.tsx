@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ShieldAlert } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
+import { BackIfMissing } from "@/components/layout/page-back";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PROGRAMS_HREF } from "@/lib/course-labels";
 import { useI18n } from "@/lib/i18n/auth-i18n";
@@ -20,6 +21,8 @@ export function AdminGate({ children }: { children: ReactNode }) {
   }
   if (user?.role !== "admin") {
     return (
+      <>
+        <BackIfMissing />
       <section
         role="alert"
         data-testid="access-denied"
@@ -38,6 +41,7 @@ export function AdminGate({ children }: { children: ReactNode }) {
           {t("cs.denied.back")}
         </Link>
       </section>
+      </>
     );
   }
   return <>{children}</>;

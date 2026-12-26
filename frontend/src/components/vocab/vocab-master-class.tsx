@@ -9,7 +9,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowRight } from "lucide-react";
-import { ClassBackButton } from "@/components/class/class-shell";
+import { ClassBackButton } from "@/components/layout/page-back";
 import { fill } from "@/components/course/jlpt-text";
 import { PROGRAMS_HREF, PROGRAM_CRUMB } from "@/lib/course-labels";
 import { SMART_CLASSROOM, VOCABULARY_MASTER_CLASS } from "@/lib/brand-assets";

@@ -16,7 +16,7 @@ import {
   Timer,
 } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
-import { ClassBackButton } from "@/components/class/class-shell";
+import { ClassBackButton } from "@/components/layout/page-back";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
