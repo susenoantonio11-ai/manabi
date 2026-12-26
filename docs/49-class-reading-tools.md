@@ -9,7 +9,7 @@ Permintaan user 2026-12-20 (aturan tetap, CLAUDE.md 16 sampai 21). Semua lewat k
 ## Tab Slide (`components/class/slide-reader.tsx`)
 - Furigana: POST `/api/v1/study/reader {text}` memecah teks per kalimat dan memberi bacaan hiragana tiap token (SudachiPy, tanpa AI).
 - Audio reader: Web Speech API di browser (gratis, tanpa server, tanpa biaya API). Pilihan suara perempuan/laki-laki dari suara Jepang di perangkat. Tidak ada suara laki-laki = suara ditiru dengan nada rendah dan UI memberi tahu. Kalimat yang dibaca ditandai, klik dua kali kalimat untuk membaca dari situ.
-- Terjemahan: POST `/study/reader {text, translate:true, lang}`. Teks Jepang tetap, terjemahan di bawah tiap kalimat. Hasil AI di-cache di memori server.
+- Terjemahan: POST `/study/reader {text, translate:true, lang}`. Teks Jepang tetap, terjemahan di bawah tiap kalimat. Hasil AI disimpan permanen untuk semua siswa (docs/135).
 - Comprehensive Explanation: POST `/study/explain {text, question_id?, lang}` mengembalikan ringkasan, tipe soal, tata bahasa (pola, arti, kutipan di teks, penjelasan), kosakata kunci, tips dan strategi. Memakai kunci AI terenkripsi yang sudah ada (`ai_service`), batas harian berlaku. AI belum aktif = 503 `ai_not_configured`, UI menampilkan pesan jujur.
 
 ## Favorit

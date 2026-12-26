@@ -1202,6 +1202,7 @@
     "simpan_ke_kosakata_kanji": "Simpan ke Kosakata & Kanji",
     "cardsSaved": "{created} kartu baru{updated} di Kosakata & Kanji",
     "cardsUpdated": ", {n} diperbarui",
+    "belum_ada_penjelasan_siswa": "Penjelasan lengkap soal ini belum ada. Kamu bisa bertanya ke AI Tutor.",
     "ai_akan_menerjemahkan_soal_menjelaskan": "AI akan menerjemahkan soal, menjelaskan tiap pilihan, kosakata, grammar, dan strategi. Hasilnya ditandai \"Dibuat AI\" dan tidak mengubah kunci jawaban.",
     "simpan_kosakata_dan_kanji_ke": "Simpan kosakata dan kanji ke menu Kosakata & Kanji untuk dihafal dengan flashcard."
   },

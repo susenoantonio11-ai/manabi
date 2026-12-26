@@ -1202,6 +1202,7 @@
     "simpan_ke_kosakata_kanji": "語彙と漢字に保存",
     "cardsSaved": "語彙と漢字に新しいカード {created} 枚{updated}",
     "cardsUpdated": "、{n} 枚更新",
+    "belum_ada_penjelasan_siswa": "この問題の詳しい解説はまだありません。AIチューターに質問できます。",
     "ai_akan_menerjemahkan_soal_menjelaskan": "AIが問題を翻訳し、各選択肢、語彙、文法、解き方を解説します。結果は「AI生成」と表示され、正解は変更されません。",
     "simpan_kosakata_dan_kanji_ke": "語彙と漢字を「語彙と漢字」に保存して、フラッシュカードで覚えましょう。"
   },

@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 from fastapi import APIRouter, Response, status
 from sqlalchemy import func, select
 
-from app.api.deps import CurrentUser, DbSession
+from app.api.deps import AdminUser, CurrentUser, DbSession
 from app.ai.providers import get_provider
 from app.core.config import get_settings
 from app.models import AuditLog
@@ -37,7 +37,8 @@ def furigana(qid: uuid.UUID, user: CurrentUser, db: DbSession):
 
 
 @router.post("/questions/{qid}/enrich", response_model=EnrichOut)
-def enrich(qid: uuid.UUID, user: CurrentUser, db: DbSession):
+def enrich(qid: uuid.UUID, user: AdminUser, db: DbSession):
+    """Khusus akun official (docs/135): hasilnya terlihat semua siswa dan memakai kuota AI."""
     info = svc.enrich(db, user, qid)
     db.commit()
     db.expire_all()

@@ -46,7 +46,7 @@ class ExplainIn(BaseModel):
 
 @router.post("/reader", response_model=ReaderOut)
 def reader(body: ReaderIn, user: CurrentUser, db: DbSession):
-    """Kalimat + furigana (tanpa AI). translate=true menambah terjemahan per kalimat (AI, di-cache)."""
+    """Kalimat + furigana (tanpa AI). translate=true menambah terjemahan per kalimat (AI, disimpan permanen untuk semua siswa)."""
     out = svc.reader(db, user, text=body.text, translate=body.translate, lang=body.lang)
     db.commit()
     return out

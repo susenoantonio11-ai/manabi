@@ -1,12 +1,9 @@
 """Layanan alat baca kelas: furigana (SudachiPy, tanpa AI), terjemahan per kalimat dan Comprehensive Explanation (AI).
 
-Hasil AI disimpan di cache memori proses (LRU kecil) agar membuka slide yang sama tidak memanggil AI lagi.
+Hasil AI disimpan permanen (services/ai_store.py), jadi AI hanya dipanggil sekali per teks per bahasa untuk semua siswa.
 """
-import hashlib
 import re
-import threading
 import uuid
-from collections import OrderedDict
 
 from sqlalchemy.orm import Session
 
@@ -15,7 +12,8 @@ from app.ai.study_reader import (
     ComprehensiveExplanation, ReaderTranslation,
 )
 from app.models import User
-from app.services import furigana
+from app.services import ai_store, furigana
+from app.services.video_board import japanese
 
 MAX_TEXT = 12000
 _SENT = re.compile(r"[^。！？!?]*[。！？!?」』）)]*")
@@ -34,51 +32,25 @@ def split_sentences(text: str) -> list[dict]:
     return out
 
 
-class _LRU:
-    def __init__(self, size: int):
-        self.size, self.data, self.lock = size, OrderedDict(), threading.Lock()
-
-    def get(self, k):
-        with self.lock:
-            if k in self.data:
-                self.data.move_to_end(k)
-                return self.data[k]
-        return None
-
-    def put(self, k, v):
-        with self.lock:
-            self.data[k] = v
-            self.data.move_to_end(k)
-            while len(self.data) > self.size:
-                self.data.popitem(last=False)
-
-
-_translations = _LRU(512)
-_explanations = _LRU(256)
-
-
-def _key(*parts: str) -> str:
-    return hashlib.sha256("\x1f".join(parts).encode("utf-8")).hexdigest()
-
-
 def reader(db: Session, user: User, *, text: str, translate: bool, lang: str) -> dict:
     sents = split_sentences(text[:MAX_TEXT])
     for s in sents:
         s["tokens"] = furigana.tokens(s["ja"])
         s["translation"] = None
     if translate and sents:
-        k = _key("tr", READER_TRANSLATE_PROMPT_VERSION, lang, *(s["ja"] for s in sents))
-        tr = _translations.get(k)
-        if tr is None:
+        def make():
             from app.services.ai_service import _call
             body = "\n".join(f"{i + 1}. {s['ja'].strip()}" for i, s in enumerate(sents))
-            res, _ = _call(db, user, system=TRANSLATE_SYSTEM,
-                           content=f"Bahasa target: {LANG_NAME[lang]}\n<sentences>\n{body}\n</sentences>",
-                           schema=ReaderTranslation, prompt_version=READER_TRANSLATE_PROMPT_VERSION,
-                           purpose="reader_translate")
-            tr = [str(x).strip() for x in res.translations][: len(sents)]
-            tr += [""] * (len(sents) - len(tr))
-            _translations.put(k, tr)
+            res, usage = _call(db, user, system=TRANSLATE_SYSTEM,
+                               content=f"Bahasa target: {LANG_NAME[lang]}\n<sentences>\n{body}\n</sentences>",
+                               schema=ReaderTranslation, prompt_version=READER_TRANSLATE_PROMPT_VERSION,
+                               purpose="reader_translate")
+            tr = [str(x).strip() for x in res.translations]
+            # Jumlah berbeda = terjemahan bisa bergeser ke kalimat lain, jangan sampai tersimpan selamanya
+            complete = len(tr) == len(sents) and all(t or not japanese(s["ja"]) for s, t in zip(sents, tr, strict=True))
+            return {"lines": (tr + [""] * len(sents))[: len(sents)]}, usage.model, complete
+
+        tr = ai_store.once(db, "reader_translate", READER_TRANSLATE_PROMPT_VERSION, lang, [s["ja"] for s in sents], make)["lines"]
         for s, t in zip(sents, tr, strict=True):
             s["translation"] = t or None
     return {"sentences": sents, "analyzer": "sudachipy/small"}
@@ -96,12 +68,11 @@ def explain(db: Session, user: User, *, text: str, question_id: uuid.UUID | None
                                 options=[o.text_ja for o in sorted(q.options, key=lambda o: o.position)],
                                 answer_position=pos, answer_status=status)
     passage = text[:MAX_TEXT]
-    k = _key("ex", READER_EXPLAIN_PROMPT_VERSION, lang, passage, qblock)
-    hit = _explanations.get(k)
-    if hit is not None:
-        return hit
-    content = f"Bahasa penjelasan: {LANG_NAME[lang]}\n<passage>\n{passage}\n</passage>\n{qblock}"
-    res, _ = _call(db, user, system=EXPLAIN_SYSTEM, content=content, schema=ComprehensiveExplanation,
-                   prompt_version=READER_EXPLAIN_PROMPT_VERSION, purpose="reader_explain")
-    _explanations.put(k, res)
-    return res
+
+    def make():
+        content = f"Bahasa penjelasan: {LANG_NAME[lang]}\n<passage>\n{passage}\n</passage>\n{qblock}"
+        res, usage = _call(db, user, system=EXPLAIN_SYSTEM, content=content, schema=ComprehensiveExplanation,
+                           prompt_version=READER_EXPLAIN_PROMPT_VERSION, purpose="reader_explain")
+        return res.model_dump(), usage.model, bool(res.summary.strip())
+
+    return ComprehensiveExplanation(**ai_store.once(db, "reader_explain", READER_EXPLAIN_PROMPT_VERSION, lang, [passage, qblock], make))

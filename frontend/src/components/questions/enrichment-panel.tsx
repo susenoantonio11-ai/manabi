@@ -25,6 +25,7 @@ import {
   type CardInput,
 } from "@/lib/card-schemas";
 import type { Explanation, QuestionDetail } from "@/lib/question-schemas";
+import { useAuth } from "@/components/auth/auth-provider";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 
 type Vocab = {
@@ -89,6 +90,8 @@ export function EnrichmentPanel({
   onChanged: (q: QuestionDetail) => void;
 }) {
   const { t: tx } = useI18n();
+  // Membuat penjelasan memakai token AI dan terlihat semua siswa, jadi hanya akun official (docs/135)
+  const official = useAuth().user?.role === "admin";
   const [busy, setBusy] = useState(false);
   const by = (kind: string) =>
     q.explanations.find((e) => e.kind === kind && e.language === "id");
@@ -218,22 +221,24 @@ export function EnrichmentPanel({
               <MessageCircleQuestion /> {tx("ep.tanya_ai_tutor")}
             </Link>
           </Button>
-          <Button size="sm" onClick={() => void run()} disabled={busy}>
-            {busy ? (
-              <Loader2 className="animate-spin" />
-            ) : has ? (
-              <RefreshCw />
-            ) : (
-              <Sparkles />
-            )}
-            {has ? tx("ep.buat_ulang") : tx("ep.jelaskan_dengan_ai")}
-          </Button>
+          {official && (
+            <Button size="sm" onClick={() => void run()} disabled={busy}>
+              {busy ? (
+                <Loader2 className="animate-spin" />
+              ) : has ? (
+                <RefreshCw />
+              ) : (
+                <Sparkles />
+              )}
+              {has ? tx("ep.buat_ulang") : tx("ep.jelaskan_dengan_ai")}
+            </Button>
+          )}
         </div>
       </CardHeader>
       <CardContent className="space-y-4 text-sm">
         {!has && !busy && (
           <p className="text-muted-foreground">
-            {tx("ep.ai_akan_menerjemahkan_soal_menjelaskan")}
+            {tx(official ? "ep.ai_akan_menerjemahkan_soal_menjelaskan" : "ep.belum_ada_penjelasan_siswa")}
           </p>
         )}
         {busy && (

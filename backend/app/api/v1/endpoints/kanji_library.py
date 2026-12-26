@@ -97,7 +97,7 @@ def origin(user: CurrentUser, db: DbSession, char: str = Char):
 @router.post("/kanji/{char}/origin/translate", response_model=OriginTranslateOut)
 def origin_translate(user: CurrentUser, db: DbSession, char: str = Char,
                      lang: str = Query(default="id", pattern="^(" + "|".join(LANG_NAME) + ")$")):
-    """Terjemahan AI asal-usul ke bahasa pilihan learner (berlabel AI, di-cache). Memakai kuota AI."""
+    """Terjemahan AI asal-usul ke bahasa pilihan learner (berlabel AI, dibuat sekali lalu disimpan untuk semua siswa)."""
     return svc.origin_translate(db, user, char, lang)
 
 
