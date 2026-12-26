@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2, ChevronLeft, ChevronRight, Headphones, Lightbulb, XCircle } from "lucide-react";
@@ -12,10 +11,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api, ApiError } from "@/lib/api";
-import { DAILY_CONVERSATION_CLASS } from "@/lib/brand-assets";
 import {
   choiceText,
-  choukaiLearnerPath,
   clock,
   kanjiNumber,
   learningViewSchema,
@@ -97,11 +94,6 @@ export function ChoukaiLearningMode() {
     <div className="manabi-glass manabi-omatsuri relative" data-testid="choukai-learning">
       <SceneBackdrop theme="fuji-temple" />
       <div className="bg-card/85 mb-5 rounded-3xl border p-4 shadow-sm backdrop-blur sm:p-5">
-      <nav className="text-muted-foreground mb-3 flex flex-wrap items-center gap-1 text-sm">
-        <Link href="/practice/choukai" className="hover:underline">{DAILY_CONVERSATION_CLASS}</Link> <ChevronRight className="size-3" />
-        <Link href={choukaiLearnerPath(id)} className="hover:underline">{view.title}</Link> <ChevronRight className="size-3" />
-        <span className="text-primary font-medium">Learning Mode</span>
-      </nav>
       <div className="flex items-center gap-4">
         <div className="bg-primary text-primary-foreground grid size-14 shrink-0 place-items-center rounded-2xl shadow">
           <Headphones className="size-7" />

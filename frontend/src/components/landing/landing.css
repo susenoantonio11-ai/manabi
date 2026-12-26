@@ -67,6 +67,12 @@
 .lp-explore[aria-expanded="true"] { background: #1f2f5c; color: #fff; }
 .lp-explore svg:last-child { transition: transform 0.15s; }
 .lp-explore[aria-expanded="true"] svg:last-child { transform: rotate(180deg); }
+/* Beranda di kiri Jelajahi (docs/140) */
+.lp-home { flex: none; display: inline-flex; align-items: center; gap: 0.5rem; height: 2.9rem; padding: 0 0.6rem; border-radius: 0.6rem; color: var(--lp-ink); font-size: 0.95rem; font-weight: 700; white-space: nowrap; }
+.lp-home:hover { background: #e3e9f8; }
+.lp-home[aria-current] { box-shadow: inset 0 -3px 0 var(--lp-red); border-radius: 0; }
+.lp-header-row > .lp-home + .lp-explore { margin-left: calc(0.6rem - 1.75rem); }
+.lp-panel-home { display: none; }
 .lp-panel { position: absolute; top: 100%; left: 0; right: 0; max-height: calc(100dvh - 5rem); overflow-y: auto; background: #fff; border-top: 1px solid #e4ddd3; box-shadow: 0 30px 40px -24px rgb(0 0 0 / 0.45); color: var(--lp-ink); }
 .lp-panel-grid { display: grid; grid-template-columns: minmax(0, 1fr) 24rem 14rem; gap: 2rem; padding-block: 1.5rem 1.75rem; }
 .lp-panel h2 { margin: 0 0 0.6rem 0.6rem; font: 700 1.3rem/1.4 var(--mnb-brand-font), var(--font-serif-jp), serif; color: var(--lp-ink); }
@@ -109,7 +115,8 @@ img.lp-panel-ja { border-radius: 50%; border: 0; background: #dfe6ec; }
 .lp-menu-btn { display: none; width: 2.5rem; height: 2.5rem; align-items: center; justify-content: center; border-radius: 0.75rem; border: 1px solid var(--lp-line); background: #fff; color: var(--lp-ink); }
 /* Baris kedua di ponsel: Jelajahi dan pencarian. Tidak ikut menempel di atas, supaya isi halaman tetap luas. */
 .lp-tools { display: none; }
-@media (max-width: 1400px) { .lp-header-row { gap: 1.1rem; } }
+@media (max-width: 1400px) { .lp-header-row { gap: 1.1rem; } .lp-header-row > .lp-home + .lp-explore { margin-left: -0.6rem; } }
+@media (min-width: 901px) and (max-width: 1100px) { .lp-header-row > .lp-home span { display: none; } }
 @media (max-width: 1200px) {
   .lp-panel-grid { grid-template-columns: 1fr; gap: 1.25rem; }
   .lp-panel-list.is-features { grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, auto); grid-auto-flow: column; column-gap: 1rem; }
@@ -125,7 +132,11 @@ img.lp-panel-ja { border-radius: 50%; border: 0; background: #dfe6ec; }
 
 /* Tablet dan ponsel: Jelajahi dan pencarian pindah ke baris kedua */
 @media (max-width: 900px) {
-  .lp-header-row > .lp-explore, .lp-header-row > .lp-searchbox { display: none; }
+  .lp-header-row > .lp-home, .lp-header-row > .lp-explore, .lp-header-row > .lp-searchbox { display: none; }
+  .lp-header:not(:has(+ .lp-tools)) .lp-menu-btn { display: inline-flex; } /* halaman kelas dan ujian: tanpa baris kedua */
+  .lp-panel-home { display: flex; align-items: center; gap: 0.75rem; min-height: 2.75rem; font-weight: 700; color: var(--lp-ink); }
+  .lp-tools .lp-home { justify-content: center; height: 2.7rem; padding: 0 0.6rem; border-radius: 0.6rem; background: #fff; box-shadow: inset 0 0 0 1px #d9d2c7; }
+  .lp-tools .lp-home[aria-current] { box-shadow: inset 0 0 0 1px #d9d2c7, inset 0 -3px 0 var(--lp-red); }
   .lp-header-actions { margin-left: auto; }
   .lp-tools { position: relative; display: flex; gap: 0.5rem; padding-block: 0.6rem 0.75rem; background: #fff; border-bottom: 1px solid #e4ddd3; }
   .lp-tools .lp-searchbox { position: static; }
@@ -273,7 +284,10 @@ html[lang="ja"] .lp h1, html[lang="ja"] .lp h2 { word-break: auto-phrase; line-b
 @media (max-width: 640px) {
   .lp-promo-row { font-size: 0.77rem; }
   .lp-explore { gap: 0.4rem; font-size: 0.86rem; }
+  .lp-tools .lp-home { width: 2.7rem; padding: 0; }
+  .lp-tools .lp-home span { display: none; } /* tiga alat dalam satu baris, namanya tetap dibaca pembaca layar */
   .lp-tools .lp-explore { padding: 0 0.7rem; }
+  .lp-tools .lp-explore svg:last-child { display: none; } /* ruang untuk pencarian di layar 360 px */
   .lp-tools .lp-search-field { gap: 0.45rem; padding: 0 0.65rem; }
   .lp-search-field input::placeholder { font-size: 0.8rem; } /* hanya petunjuknya, huruf yang diketik tetap 16px */
   .lp-header .lp-btn-sm { min-height: 2.25rem; padding: 0 1rem; font-size: 0.84rem; }

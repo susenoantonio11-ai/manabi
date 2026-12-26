@@ -6,7 +6,7 @@
  */
 import Link from "next/link";
 import { useState } from "react";
-import { ClassBackButton } from "@/components/class/class-shell";
+import { ClassBackButton } from "@/components/layout/page-back";
 import { fill } from "@/components/course/jlpt-text";
 import { useVoicePlayer } from "@/components/choukai/choukai-play";
 import { PROGRAM_CRUMB, PROGRAMS_HREF } from "@/lib/course-labels";

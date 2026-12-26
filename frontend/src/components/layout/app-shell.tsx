@@ -11,6 +11,7 @@ import { I18nProvider, useI18n, type AuthKey } from "@/lib/i18n/auth-i18n";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { useClassView } from "@/components/class/class-dashboard";
+import { BackIfMissing, PageBack } from "./page-back";
 import { SceneBanner } from "./scene-banner";
 import { StudyPresence } from "@/components/my-learning/presence";
 import { UpdateNotice } from "./update-notice";
@@ -49,6 +50,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
           </div>
 
           <Suspense fallback={null}>
+            <PageBack />
             <PortalBanner />
           </Suspense>
 
@@ -165,7 +167,13 @@ function MainContent({ children }: { children: ReactNode }) {
     );
   if (status === "authenticated" && isStudentGatedPath(pathname)) {
     if (student.loading) return <Loading />;
-    if (!student.access) return <StudentGateNotice />;
+    if (!student.access)
+      return (
+        <>
+          <BackIfMissing />
+          <StudentGateNotice />
+        </>
+      );
   }
   if (status === "authenticated" || openPath)
     return (

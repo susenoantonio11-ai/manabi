@@ -9,7 +9,7 @@ import { useParams } from "next/navigation";
 import { Cloud, CloudOff, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { fill } from "@/components/course/jlpt-text";
-import { ClassBackButton } from "@/components/class/class-shell";
+import { ClassBackButton } from "@/components/layout/page-back";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SMART_EXAM_ROOM } from "@/lib/exam-room";
 import { sessionRules } from "@/lib/exam-setup";

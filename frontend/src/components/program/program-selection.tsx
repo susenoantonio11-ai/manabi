@@ -1,10 +1,11 @@
 "use client";
 
+import { ClassBackButton } from "@/components/layout/page-back";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
-  AlertCircle, ArrowLeft, BookOpen, Briefcase, Check, ChevronRight, CircleCheck, Clock, GraduationCap, Headset,
+  AlertCircle, BookOpen, Briefcase, Check, ChevronRight, CircleCheck, Clock, GraduationCap, Headset,
   IdCard, LayoutGrid, Layers, Plus, ScrollText, Trophy, UserRound, X,
 } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -138,13 +139,7 @@ export function ProgramSelection() {
   return (
     <div className="pg md-scope" ref={topRef} data-testid="program-selection">
       <header className="pg-top">
-        <button
-          type="button"
-          className="pg-back"
-          onClick={() => (step > 1 && step < 4 ? go((step - 1) as Step) : window.history.length > 1 ? router.back() : router.push("/"))}
-        >
-          <ArrowLeft className="size-4" aria-hidden /> {T.back}
-        </button>
+        <ClassBackButton fallback="/" onBack={step > 1 && step < 4 ? () => go((step - 1) as Step) : undefined} />
         <ol className="pg-progress" aria-label={T.progress}>
           {T.stepNames.map((name, i) => {
             const n = (i + 1) as Step;
