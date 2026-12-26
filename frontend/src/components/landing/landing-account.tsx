@@ -128,6 +128,18 @@ export function MyLearning({ acc, open, setOpen }: DdProps & { acc: Account }) {
       {open === "learning" && (
         <div className="lp-dd-menu is-right lp-ml-menu" role="menu">
           <p className="lp-ml-head">{active.length ? A.activePrograms.replace("{n}", String(active.length)) : A.noActive}</p>
+          {active.length > 0 && (
+            <>
+              <Link href="/my-learning" role="menuitem" className="lp-ml-item" onClick={() => setOpen(null)} data-testid="lp-ml-report">
+                <b>{A.report}</b>
+                <small>{A.reportNote}</small>
+              </Link>
+              <Link href="/my-learning#absensi" role="menuitem" className="lp-ml-item" onClick={() => setOpen(null)} data-testid="lp-ml-attendance">
+                <b>{A.attendance}</b>
+                <small>{A.attendanceNote}</small>
+              </Link>
+            </>
+          )}
           {active.map((e) => (
             <Link key={e.id} href={PROGRAM_HREF[e.program as ProgramSlug] ?? PROGRAMS_HREF} role="menuitem" className="lp-ml-item" onClick={() => setOpen(null)}>
               <b>
@@ -182,7 +194,7 @@ const SECTIONS: { key: "account" | "programs" | "settings"; items: Item[] }[] = 
     items: [
       { key: "profile", icon: UserIcon, href: "/settings" },
       { key: "studentId", icon: IdCard, href: studentLoginHref("/") },
-      { key: "myLearning", icon: BookOpen, href: "/program" },
+      { key: "myLearning", icon: BookOpen, href: "/my-learning" },
       { key: "notifications", icon: Bell },
       { key: "messages", icon: MessageCircle },
     ],
@@ -274,9 +286,7 @@ export function ProfileMenu({ acc, open, setOpen }: DdProps & { acc: Extract<Acc
           {SECTIONS.map((sec) => (
             <div key={sec.key} className="lp-profile-sec">
               <p className="lp-profile-sec-title">{A.sections[sec.key]}</p>
-              {sec.items.map((item) => {
-                // Belajar Saya langsung membuka program yang sedang aktif
-                const it = item.key === "myLearning" ? { ...item, href: journeyHref(acc) } : item;
+              {sec.items.map((it) => {
                 const Icon = it.icon;
                 if (it.key === "language") {
                   return (

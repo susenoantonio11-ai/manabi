@@ -41,6 +41,10 @@ const id = {
   },
   account: {
     myLearning: "My Learning",
+    report: "Rapor belajarmu",
+    reportNote: "Nilai, kehadiran, dan sertifikat",
+    attendance: "Absensi",
+    attendanceNote: "Hari dan jam belajarmu",
     activePrograms: "{n} Program Aktif",
     noActive: "Belum ada program aktif.",
     choose: "Pilih Program",
@@ -128,6 +132,10 @@ const en: LandingText = {
   },
   account: {
     myLearning: "My Learning",
+    report: "Your study report",
+    reportNote: "Results, attendance, and certificates",
+    attendance: "Attendance",
+    attendanceNote: "Your study days and hours",
     activePrograms: "{n} Active Programs",
     noActive: "No active programs yet.",
     choose: "Choose a Program",
@@ -213,6 +221,10 @@ const ja: LandingText = {
   },
   account: {
     myLearning: "マイラーニング",
+    report: "成績表",
+    reportNote: "成績、出席、証明書",
+    attendance: "出席簿",
+    attendanceNote: "学習した日と時刻",
     activePrograms: "受講中 {n} プログラム",
     noActive: "受講中のプログラムはまだありません。",
     choose: "プログラムを選ぶ",
