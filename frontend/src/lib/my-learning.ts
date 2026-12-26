@@ -165,7 +165,6 @@ export const dayOf = (iso: string) => new Date(`${iso.length === 7 ? `${iso}-01`
 export const formatDay = (iso: string, intl: string, opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(intl, { timeZone: "UTC", ...opts }).format(dayOf(iso));
 export const daysBetween = (a: string, b: string) => Math.round((dayOf(b).getTime() - dayOf(a).getTime()) / 864e5);
 export const addDays = (iso: string, n: number) => new Date(dayOf(iso).getTime() + n * 864e5).toISOString().slice(0, 10);
-export const gradeOf = (v: number) => (v >= 90 ? "S" : v >= 80 ? "A" : v >= 70 ? "B" : v >= 60 ? "C" : "D");
 
 /** Pelajaran dengan jawaban benar paling sedikit bulan ini, dari yang sudah cukup dijawab. */
 export function weakest(r: Report) {

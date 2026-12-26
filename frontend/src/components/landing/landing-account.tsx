@@ -130,7 +130,7 @@ export function MyLearning({ acc, open, setOpen }: DdProps & { acc: Account }) {
           <p className="lp-ml-head">{active.length ? A.activePrograms.replace("{n}", String(active.length)) : A.noActive}</p>
           {active.length > 0 && (
             <>
-              <Link href="/my-learning" role="menuitem" className="lp-ml-item" onClick={() => setOpen(null)} data-testid="lp-ml-report">
+              <Link href="/my-learning#rapor" role="menuitem" className="lp-ml-item" onClick={() => setOpen(null)} data-testid="lp-ml-report">
                 <b>{A.report}</b>
                 <small>{A.reportNote}</small>
               </Link>

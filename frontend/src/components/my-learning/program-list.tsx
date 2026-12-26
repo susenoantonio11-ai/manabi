@@ -10,7 +10,7 @@ import { INTL_LOCALE, type AuthLocale } from "@/lib/i18n/auth-i18n";
 import { certificateSchema, formatDay, type Certificate, type ProgramProgress, type Report } from "@/lib/my-learning";
 import { PROGRAM_HREF, type ProgramSlug } from "@/lib/programs";
 import type { Category } from "@/lib/schemas";
-import { CertificateFront, CertificateSheets, sampleCertificate } from "./certificate-sheets";
+import { CertificateFront } from "./certificate-sheets";
 import { PAPER_TEXT } from "./paper-text";
 import { usePrint } from "./print";
 import { Zoom } from "./report-panel";
@@ -59,12 +59,11 @@ export function ProgramList(props: Props) {
 function ProgramItem({ p, T, locale, student, today, onIssued }: Props & { p: ProgramProgress }) {
   const P = T.prog;
   const intl = INTL_LOCALE[locale];
-  const [show, setShow] = useState<"certificate" | "sample" | null>(null);
+  const [show, setShow] = useState(false);
   const name = programLabel(locale, p);
   const met = p.requirements.filter((r) => r.met).length;
   const certificate = p.certificate;
-  const shown = show === "sample" ? sampleCertificate(p, student, today) : certificate;
-  const { print, printing, sheet } = usePrint(() => certificate && <CertificateSheets certificate={certificate} locale={locale} />, `${P.cert} ${student.name} ${name}`);
+  const { print, printing, sheet } = usePrint(() => certificate && <CertificateFront certificate={certificate} locale={locale} />, `${P.cert} ${student.name} ${name}`);
   return (
     <li data-testid={`program-${p.program}`}>
       <span className="ml-tile" lang="ja" aria-hidden>
@@ -98,11 +97,9 @@ function ProgramItem({ p, T, locale, student, today, onIssued }: Props & { p: Pr
         {!p.total && <p>{P.noMaterial}</p>}
       </div>
       <div className="ml-cert">
-        {certificate ? (
-          <button type="button" className="ml-thumb" onClick={() => setShow("certificate")} aria-label={`${P.view}, ${name}`} data-testid="cert-view">
-            <CertificateFront certificate={certificate} locale={locale} />
-          </button>
-        ) : null}
+        <button type="button" className="ml-thumb" onClick={() => setShow(true)} aria-label={`${P.view}, ${name}`} data-testid="cert-view" data-filled={!!certificate}>
+          <CertificateFront certificate={certificate} locale={locale} />
+        </button>
         <h4>
           {P.cert} <span>{certificate ? certificate.number : fill(P.certMet, { a: met, b: p.requirements.length })}</span>
         </h4>
@@ -120,26 +117,20 @@ function ProgramItem({ p, T, locale, student, today, onIssued }: Props & { p: Pr
           </ul>
         )}
         {!certificate && p.eligible && <IssueForm T={T} id={p.enrollment_id} today={today} onIssued={(c) => onIssued(p.enrollment_id, c)} />}
-        <div className="jh-row">
-          {certificate ? (
-            <>
-              <button type="button" className="ml-btn is-red" onClick={print} disabled={printing} data-testid="cert-pdf">
-                <Printer aria-hidden /> {P.pdf}
-              </button>
-              <a className="ml-btn" href={`/sertifikat/${certificate.code}`} target="_blank" rel="noopener">
-                {P.open}
-              </a>
-            </>
-          ) : (
-            <button type="button" className="ml-btn" onClick={() => setShow("sample")} data-testid="cert-sample">
-              {P.sample}
+        {certificate && (
+          <div className="jh-row">
+            <button type="button" className="ml-btn is-red" onClick={print} disabled={printing} data-testid="cert-pdf">
+              <Printer aria-hidden /> {P.pdf}
             </button>
-          )}
-        </div>
+            <a className="ml-btn" href={`/sertifikat/${certificate.code}`} target="_blank" rel="noopener">
+              {P.open}
+            </a>
+          </div>
+        )}
       </div>
-      {show && shown && (
-        <Zoom label={show === "sample" ? P.sample : P.view} close={T.report.close} onClose={() => setShow(null)}>
-          <CertificateSheets certificate={shown} locale={locale} sample={show === "sample"} />
+      {show && (
+        <Zoom label={P.view} close={T.report.close} onClose={() => setShow(false)}>
+          <CertificateFront certificate={certificate} locale={locale} />
         </Zoom>
       )}
       {sheet}

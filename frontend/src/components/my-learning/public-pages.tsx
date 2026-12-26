@@ -10,7 +10,7 @@ import { api } from "@/lib/api";
 import { INTL_LOCALE, useI18n } from "@/lib/i18n/auth-i18n";
 import { certificateSchema, formatDay, publicReportSchema } from "@/lib/my-learning";
 import type { z } from "zod";
-import { CertificateSheets } from "./certificate-sheets";
+import { CertificateFront } from "./certificate-sheets";
 import { usePrint } from "./print";
 import { ReportBack, ReportFront } from "./report-sheets";
 import { MY_LEARNING_TEXT, type MyLearningText } from "./text";
@@ -102,7 +102,7 @@ export function PublicCertificate({ code }: { code: string }) {
   const { locale } = useI18n();
   const T = MY_LEARNING_TEXT[locale];
   const data = usePublic(`/verify/certificates/${encodeURIComponent(code)}`, certificateSchema);
-  const sheets = () => data && <CertificateSheets certificate={data} locale={locale} />;
+  const sheets = () => data && <CertificateFront certificate={data} locale={locale} />;
   const { print, printing, sheet } = usePrint(sheets, `${T.prog.cert} ${data?.content.name ?? ""}`);
   const [title, body] = T.public.cert;
   return (
