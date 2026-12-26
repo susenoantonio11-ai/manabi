@@ -76,6 +76,7 @@ def sync(db: Session, user: User) -> None:
                                                    document_id=did).on_conflict_do_nothing())
     missing_media = select(MediaAsset.id).where(
         MediaAsset.owner_id == user.id, MediaAsset.kind.in_(LEARNABLE_MEDIA),
+        ~MediaAsset.filename.startswith("manabi-kuis-"),  # audio satu soal kuis (docs/131), bukan materi
         ~select(LearningMaterial.id).where(LearningMaterial.media_asset_id == MediaAsset.id).exists())
     for mid in db.scalars(missing_media):
         db.execute(insert(LearningMaterial).values(id=uuid.uuid4(), owner_id=user.id, source_kind="media",

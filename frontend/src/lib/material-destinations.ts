@@ -193,6 +193,26 @@ export function folderChain(d: Destination, locale: string): string[] {
   return [r.program.label, r.course.label, r.cls.label, r.moduleLabel, r.lessonLabel].map(folderName).filter(Boolean);
 }
 
+/** Kebalikan folderChain: tujuan dari folder materi yang sudah ada. null = foldernya bukan dari halaman Tambah Materi. */
+export function destinationFromPath(path: string | null, locale: string): Destination | null {
+  const parts = (path ?? "").split(" / ");
+  const same = (label: string, i: number) => folderName(label) === parts[i];
+  const p = PROGRAMS.find((x) => same(x.label, 0));
+  const c = p?.courses.find((x) => same(x.label, 1));
+  const cl = c?.classes.find((x) => same(x.label, 2));
+  if (!p || !c || !cl) return null;
+  const text = (x: Text2) => (locale === "id" ? x.id : x.en);
+  const mod = cl.modules?.find((m) => same(text(m.label), 3));
+  const les = mod?.lessons.find((l) => same(text(l.label), 4));
+  return normalize({
+    program: p.id, course: c.id, cls: cl.id,
+    module: mod?.id ?? (cl.modules ? "" : (parts[3] ?? "")),
+    lesson: les?.id ?? parts[4] ?? "",
+    subject: cl.subject ?? c.subject ?? "auto",
+    level: cl.level ?? null,
+  });
+}
+
 /** Tautan Add Material dari halaman kelas, membawa konteks kelas yang sedang dibuka. */
 export function addMaterialHref(ctx: { program: DestProgram["id"]; course: string; cls: string; module?: string; lesson?: string }) {
   const q = new URLSearchParams({ program: ctx.program, course: ctx.course, class: ctx.cls });

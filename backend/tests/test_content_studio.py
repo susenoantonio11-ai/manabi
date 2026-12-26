@@ -296,6 +296,16 @@ def test_import_settings_categories_process_and_jlpt_library(client, mock_ai, db
     assert [s["code"] for s in lib["items"][0]["sections"]] == ["language_knowledge_reading", "listening"]
 
 
+def test_process_again_only_when_asked(client, mock_ai):
+    """"Proses ulang" di Tambah Materi (docs/131): tanpa again hasil lama dipakai, dengan again dibaca dari awal."""
+    _admin(client)
+    mid = client.get(f"{CS}/by-file/document/{upload_doc(client).json()['id']}").json()["id"]
+    body = {"rights_confirmed": True, "ai_consent": True}
+    first, same, redo = (client.post(f"{CS}/items/{mid}/process", json=b).json()["started"][0] for b in (body, body, {**body, "again": True}))
+    assert same["job_id"] == first["job_id"] and same["status"] == "skipped"
+    assert redo["status"] == "started" and redo["job_id"] != first["job_id"]
+
+
 def test_process_audio_queues_one_transcription(client, mock_ai, local_storage, db):
     _admin(client)
     audio = upload_media(client).json()

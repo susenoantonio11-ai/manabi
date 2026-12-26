@@ -71,6 +71,8 @@ const PURPOSE: Record<string, string> = {
   vocab_translate: "Terjemahan kosakata",
   kanji_translate: "Terjemahan kanji",
   dictionary: "Terjemahan Kamus kelas",
+  quiz_write: "Tambah Materi: menulis soal kuis",
+  quiz_check: "Tambah Materi: memeriksa kunci soal kuis",
   reader_translate: "Kelas Slide: terjemahan per kalimat",
   reader_explain: "Kelas Slide: Comprehensive Explanation",
   kanji_origin: "Kanji Learning: terjemahan asal-usul kanji",
