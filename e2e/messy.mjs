@@ -15,7 +15,7 @@ export const messy = (root) => {
         if (b.left < -0.5 || b.right > W + 0.5) out.push(`KELUAR LAYAR "${t.slice(0, 30)}" ${Math.round(b.left)}..${Math.round(b.right)}`);
         const box = e.closest("button, .rb-btn, li, label, p, h1, h2, h3, .rb-ln, dd, dt, section, header, td");
         if (box) { const c = box.getBoundingClientRect(); if (b.left < c.left - 1 || b.right > c.right + 1 || (box.matches("button, .rb-btn") && (b.top < c.top - 1 || b.bottom > c.bottom + 1))) out.push(`KELUAR KOTAK "${t.slice(0, 30)}" di ${box.className || box.tagName}`); }
-        const sc = e.closest(".rb-desk, .scr-dict-words, .mss-body"); if (sc) { const c = sc.getBoundingClientRect(); if (b.bottom > c.bottom || b.top < c.top) continue; }
+        const sc = e.closest(".rb-desk, .scr-dict-words, .mss-body, .v-ready-text"); if (sc) { const c = sc.getBoundingClientRect(); if (b.bottom > c.bottom || b.top < c.top) continue; }
         rects.push({ b, e, t, l: layer(e) });
       }
     }

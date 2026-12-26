@@ -16,6 +16,7 @@ from app.core.rate_limit import limiter
 from app.models.enums import UserRole
 from app.schemas.explainer import KEY_RE, MaterialIn
 from app.schemas.explainer_video import (
+    ReadyScript,
     AvatarsOut, BaseOut, BoardAiIn, BoardMaterialIn, DoneIn, DownloadOut, DraftIn, FailedIn, FixIn, GesturesDoneIn, Lang, MakeIn, MakeMode, PriceOut, ProgressIn, RunIn, ScriptIn, SpokenAll, SpokenIn, StyleIn, TrackIn, VideoAdminOut, VideoIn, VideoItem, VideoOut, VideoPatch, VideoUrl, VoiceIn, VoicesOut, WriteIn,
 )
 from app.schemas.subtitle import DubIn, DubOut, SubtitleIn, SubtitlesOut
@@ -104,9 +105,15 @@ def register(request: Request, body: VideoIn, admin: AdminUser, db: DbSession):
 @admin_router.post("/draft", response_model=VideoAdminOut)
 def draft(body: DraftIn, admin: AdminUser, db: DbSession):
     """Naskah per bagian untuk materi dan bahasa ini. Dibuat bila belum ada."""
-    x = svc.draft(db, admin, body.key, body.lang, body.material)
+    x = svc.draft(db, admin, body.key, body.lang, body.material, body.book)
     db.commit()
     return svc.admin_out(db, admin, x)
+
+
+@admin_router.get("/ready-script", response_model=ReadyScript | None)
+def ready_script(key: str, admin: AdminUser, db: DbSession):
+    """Naskah dari buku kurikulum, tampil begitu polanya dipilih. Tidak membuat apa pun dan tidak memakai saldo."""
+    return svc.ready(db, key)
 
 
 @admin_router.put("/{vid}/script", response_model=VideoAdminOut)
