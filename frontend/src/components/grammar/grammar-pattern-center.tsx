@@ -157,7 +157,7 @@ export function GrammarPatternCenter({ level, onLevel }: { level: number; onLeve
 function PatternGrid({ items }: { items: GrammarItem[] }) {
   const { locale } = useI18n();
   return (
-    <ul className="dk-rec-grid">
+    <ul className="dk-rec-grid mnb-scroll">
       {items.map((g) => (
         <li key={g.id}>
           <Link href={`/grammar/learn?level=${g.jlpt_level}&point=${g.id}`} className="dk-rec gr-rec" data-testid="grammar-find-item">

@@ -12,10 +12,12 @@ import { SlideReader } from "@/components/class/slide-reader";
 import { fill } from "@/components/course/jlpt-text";
 import { FullButton, ReadSplit, useFullView } from "@/components/exam/full-view";
 import { StemText } from "@/components/questions/japanese-text";
+import { RubyLine } from "@/components/questions/ruby-line";
 import { SpeakerIcon } from "@/components/study-room/study-lines";
 import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { sessionSchema, type PracticeSession, type SessionItem } from "@/lib/practice-schemas";
+import { plain } from "@/lib/ruby-text";
 import { speakJa } from "@/lib/speech";
 import type { FormInfo, LocalItem, LocalMode, PracticeScope } from "./practice-model";
 import { PracticeResult } from "./practice-result";
@@ -135,7 +137,7 @@ export function PracticeRun({ T, run, title, material, board, onItem, onClose, o
         card={card}
         rows={ids.map((x, i) => {
           const s = session?.items[i];
-          return { id: x, color: colorOf(run, i), mark: mark(i), ...(s ? { ja: sentenceOf(s), note: reasonOf(s) } : { ja: local![i].full ?? local![i].stem ?? local![i].front ?? "", note: local![i].why ?? local![i].meaning ?? local![i].back }) };
+          return { id: x, color: colorOf(run, i), mark: mark(i), ...(s ? { ja: sentenceOf(s), note: reasonOf(s) } : { ja: rubyOf(local![i].full ?? local![i].stem) ?? local![i].front ?? "", note: local![i].why ?? local![i].meaning ?? local![i].back }) };
         })}
         right={right}
         left={ids.length - count}
@@ -222,6 +224,8 @@ export function PracticeRun({ T, run, title, material, board, onItem, onClose, o
   );
 }
 
+const rubyOf = (text?: string) => (text === undefined ? undefined : <RubyLine text={text} />);
+
 /** Warna kotak di kertas: urutan bentuk soalnya, sama dengan saat menyusun. */
 const colorOf = (run: Run, i: number) => {
   const form = run.kind === "local" ? run.items[i].form : (run.session.config.forms as string[] | undefined)?.[i];
@@ -243,9 +247,9 @@ const rightOf = (x: SessionItem) => x.options.find((o) => o.id === x.answer?.cor
 const sentenceOf = (x: SessionItem) => (x.stem_ja.includes("★") || !BLANK.test(x.stem_ja) ? x.stem_ja : x.stem_ja.replace(BLANK, rightOf(x)));
 const reasonOf = (x: SessionItem) => x.why_key || x.explanation || x.translation_id || null;
 
-function Options({ list, ja, busy, locked, picked, right, onPick }: { list: { id: string; text: string }[]; ja: boolean; busy?: boolean; locked: boolean; picked: string | null; /** Kunci, hanya bila sudah boleh terlihat. */ right: string | null; onPick: (id: string) => void }) {
+function Options({ list, ja, busy, locked, picked, right, onPick }: { list: { id: string; text: string; sub?: string }[]; ja: boolean; busy?: boolean; locked: boolean; picked: string | null; /** Kunci, hanya bila sudah boleh terlihat. */ right: string | null; onPick: (id: string) => void }) {
   return (
-    <div className="mpr-options" data-long={list.some((o) => o.text.length > 16) || undefined}>
+    <div className="mpr-options" data-long={list.some((o) => plain(o.text).length > 16 || (o.sub?.length ?? 0) > 22) || undefined}>
       {list.map((o, i) => (
         <button
           key={o.id}
@@ -258,7 +262,10 @@ function Options({ list, ja, busy, locked, picked, right, onPick }: { list: { id
         >
           <b>{i + 1}</b>
           {/* Pilihan yang hanya didengar tidak punya tulisan sebelum dijawab */}
-          <span lang={ja ? "ja" : undefined}>{o.text === `${i + 1}` ? "" : o.text}</span>
+          <span lang={ja ? "ja" : undefined}>
+            {o.text === `${i + 1}` ? "" : <RubyLine text={o.text} />}
+            {o.sub && <small>{o.sub}</small>}
+          </span>
         </button>
       ))}
     </div>
@@ -354,7 +361,9 @@ const Wrong = ({ T, answer, ja = true }: { T: PracticeText; answer: string; ja?:
   return (
     <>
       {before}
-      <span lang={ja ? "ja" : undefined}>{answer}</span>
+      <span lang={ja ? "ja" : undefined}>
+        <RubyLine text={answer} />
+      </span>
       {after}
     </>
   );
@@ -364,12 +373,12 @@ const Wrong = ({ T, answer, ja = true }: { T: PracticeText; answer: string; ja?:
 function Heard({ T, text, reading, meaning, play }: { T: PracticeText; text: string; reading?: string; meaning?: ReactNode; play?: { on: boolean; toggle: () => void } }) {
   return (
     <div className="mpr-heard">
-      <button type="button" className="mpr-sound" aria-label={play?.on ? T.stop : T.listen} aria-pressed={play?.on} onClick={() => (play ? play.toggle() : speakJa(text.replace(/[★＿_]/g, "")))} data-testid="practice-listen">
+      <button type="button" className="mpr-sound" aria-label={play?.on ? T.stop : T.listen} aria-pressed={play?.on} onClick={() => (play ? play.toggle() : speakJa(plain(text).replace(/[★＿_]/g, "")))} data-testid="practice-listen">
         <SpeakerIcon size={24} />
       </button>
       <span>
         <span className="mpr-jp" lang="ja">
-          {text}
+          <RubyLine text={text} />
         </span>
         {reading && reading !== text && (
           <span className="mpr-reading" lang="ja">
@@ -393,7 +402,7 @@ function LocalQuestion({ T, item, sounds, answer, open, locked, onAnswer }: { T:
         read={
           item.passage && (
             <p className="mpr-passage fv-passage" lang="ja" data-testid="practice-passage">
-              {item.passage}
+              <RubyLine text={item.passage} />
             </p>
           )
         }
@@ -407,11 +416,12 @@ function LocalQuestion({ T, item, sounds, answer, open, locked, onAnswer }: { T:
         {item.stem && (
           <div className={item.big ? "mpr-stem is-big" : "mpr-stem"} data-testid="practice-stem">
             <p lang="ja" translate="no">
-              {item.stem}
+              <RubyLine text={item.stem} />
             </p>
+            {item.stemSub && <small>{item.stemSub}</small>}
           </div>
         )}
-        {item.options && <Options list={item.options.map((text, i) => ({ id: `${i}`, text }))} ja={!!item.optionsJa} locked={locked} picked={answer ? `${answer.option}` : null} right={open ? `${item.answer}` : null} onPick={(o) => onAnswer(Number(o) === item.answer, Number(o))} />}
+        {item.options && <Options list={item.options.map((text, i) => ({ id: `${i}`, text, sub: item.optionSub?.[i] }))} ja={!!item.optionsJa} locked={locked} picked={answer ? `${answer.option}` : null} right={open ? `${item.answer}` : null} onPick={(o) => onAnswer(Number(o) === item.answer, Number(o))} />}
         {item.custom?.({ done: (ok) => onAnswer(ok, null), answered: !!answer })}
         {sounds.failed && (
           <p className="mpr-small" role="alert">
@@ -428,13 +438,15 @@ function LocalQuestion({ T, item, sounds, answer, open, locked, onAnswer }: { T:
             <ul className="mpr-notes">
               {notes.map((n) => (
                 <li key={n.o}>
-                  <b lang={item.optionsJa ? "ja" : undefined}>{n.o}</b>
+                  <b lang={item.optionsJa ? "ja" : undefined}>
+                    <RubyLine text={n.o} />
+                  </b>
                   <span>{n.note}</span>
                 </li>
               ))}
             </ul>
           )}
-          {item.full && /[。？！]$/.test(item.full) && <Reader T={T} text={[item.passage, item.passage?.includes(item.full) ? null : item.full].filter(Boolean).join("\n")} />}
+          {item.full && /[。？！]$/.test(item.full) && <Reader T={T} text={[item.passage, item.passage?.includes(item.full) ? null : item.full].flatMap((x) => (x ? [plain(x)] : [])).join("\n")} />}
         </div>
       )}
     </>

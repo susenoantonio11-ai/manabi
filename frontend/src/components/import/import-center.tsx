@@ -491,7 +491,7 @@ function ImportCenterInner() {
                 )}
 
                 {queue.length > 0 && (
-                  <ul className="mt-3 space-y-1.5" aria-label={t("queueLabel")}>
+                  <ul className="mnb-scroll mt-3 space-y-1.5" aria-label={t("queueLabel")}>
                     {queue.map((q) => {
                       const doc = q.docId ? docs?.find((d) => d.id === q.docId) : undefined;
                       return (
@@ -861,12 +861,12 @@ function HistoryTable({ docs, loading, full = false, ...p }: RowProps & { docs: 
   }
   return (
     <>
-    <ul className="space-y-2 md:hidden" aria-label={t("listLabel")}>
+    <ul className="mnb-scroll space-y-2 md:hidden" aria-label={t("listLabel")}>
       {docs.map((d) => (
         <HistoryCard key={d.id} doc={d} full={full} {...p} />
       ))}
     </ul>
-    <div className="-mx-1 hidden overflow-x-auto px-1 md:block">
+    <div className="mnb-scroll -mx-1 hidden px-1 md:block">
       <table className={cn("w-full border-collapse text-left text-[12.5px]", full ? "min-w-[1020px]" : "min-w-[860px]")}>
         <thead>
           <tr className="text-muted-foreground bg-[#f6e8e1]/60 text-[11.5px] dark:bg-white/5">
@@ -1098,7 +1098,7 @@ function ResultsPanel({
           <p className="text-muted-foreground text-[12.5px]">{t("emptyResultsHint")}</p>
         </div>
       ) : (
-        <div className="grid gap-3 lg:grid-cols-2">
+        <div className="mnb-scroll grid gap-3 lg:grid-cols-2">
           {withResults.map((d) => {
             const job = d.latest_job;
             const g = grammarByDoc.get(d.id);

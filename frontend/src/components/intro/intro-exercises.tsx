@@ -11,7 +11,7 @@ import type { AuthLocale } from "@/lib/i18n/auth-i18n";
 import type { ExampleWord, Kana } from "@/lib/intro-curriculum";
 import { BEATS, GREETINGS, shuffle, strokesOf, uniqueSounds } from "./intro-data";
 import type { Grade } from "./intro-progress";
-import { wordClip, type IntroSound } from "./intro-sound";
+import { hasClip, kanaClip, wordClip, type IntroSound } from "./intro-sound";
 import type { IntroText } from "./intro-text";
 
 type Common = { T: IntroText; sound: IntroSound };
@@ -49,6 +49,7 @@ export function WritePad({ T, sound, letters }: Common & { letters: Kana[] }) {
   const [lines, setLines] = useState<string[]>([]);
   const drawing = useRef(false);
   const letter = letters[at];
+  const clip = kanaClip(letter);
   const glyph = glyphOf(letter.kana);
   const count = [...letter.kana].length;
   const box = `0 0 ${count * BOX} ${BOX}`;
@@ -73,7 +74,7 @@ export function WritePad({ T, sound, letters }: Common & { letters: Kana[] }) {
               setAt(i);
               setRun(run + 1);
               setLines([]);
-              if (sound.now !== x.romaji) sound.toggle(x.romaji);
+              if (hasClip(kanaClip(x)) && sound.now !== kanaClip(x)) sound.toggle(kanaClip(x));
             }}
             data-testid={`intro-write-${x.romaji}`}
           >
@@ -111,8 +112,8 @@ export function WritePad({ T, sound, letters }: Common & { letters: Kana[] }) {
             <button type="button" className="im-btn" onClick={() => setRun(run + 1)} data-testid="intro-replay">
               {T.replay}
             </button>
-            <button type="button" className="im-btn" onClick={() => sound.toggle(letter.romaji)} data-testid="intro-hear">
-              {sound.now === letter.romaji ? T.stop : T.hear}
+            <button type="button" className="im-btn" disabled={!hasClip(clip)} onClick={() => sound.toggle(clip)} data-testid="intro-hear">
+              {sound.now === clip ? T.stop : T.hear}
             </button>
           </div>
         </div>
@@ -173,7 +174,7 @@ export function Sounds({ T, sound, rows, plus }: Common & { rows: Kana[][]; plus
         <div key={i} className="im-keys" translate="no">
           {plus && i === 1 && row.map((x) => <i key={x.kana} aria-hidden>+ {plus}</i>)}
           {row.map((x) => (
-            <button key={x.kana} type="button" data-playing={sound.now === x.romaji} onClick={() => sound.toggle(x.romaji)} data-testid={`intro-sound-${x.romaji}`}>
+            <button key={x.kana} type="button" disabled={!hasClip(kanaClip(x))} data-playing={sound.now === kanaClip(x)} onClick={() => sound.toggle(kanaClip(x))} data-testid={`intro-sound-${x.romaji}`}>
               <b lang="ja">{x.kana}</b>
               <span>{x.romaji}</span>
             </button>
@@ -191,7 +192,7 @@ export function Words({ T, sound, words, locale, lead }: Common & { words: reado
       <p>{lead}</p>
       <div className="im-list is-words">
         {words.map((w) => {
-          const clip = wordClip(w.word);
+          const clip = wordClip(w);
           return (
             <button key={w.word} type="button" data-playing={sound.now === clip} onClick={() => sound.toggle(clip)} data-testid="intro-word">
               <PlayIcon on={sound.now === clip} />
@@ -344,7 +345,7 @@ export function Guess({ T, sound, letters, onAnswer, onFinish }: Common & { lett
               setPicked(o.romaji);
               if (ok) setScore(score + 1);
               onAnswer?.(q.kana, ok);
-              sound.toggle(q.romaji);
+              sound.toggle(kanaClip(q));
             }}
             data-testid="quiz-option"
           >
@@ -380,7 +381,7 @@ export function ListenPick({ T, sound, letters, onAnswer }: Common & { letters: 
     <div className="im-ex" data-testid="intro-listen" data-answer={q.kana}>
       <p>{T.listenAsk}</p>
       <div className="im-row">
-        <button type="button" className="im-play" data-playing={sound.now === series} aria-label={sound.now === series ? T.stop : T.playSound} onClick={() => sound.toggle(series, [q.romaji])} data-testid="intro-listen-play">
+        <button type="button" className="im-play" data-playing={sound.now === series} aria-label={sound.now === series ? T.stop : T.playSound} onClick={() => sound.toggle(series, [kanaClip(q)])} data-testid="intro-listen-play">
           <PlayIcon on={sound.now === series} />
         </button>
         <b>{T.playSound}</b>
@@ -458,7 +459,7 @@ export function Arrange({ T, sound, words, letters, locale }: Common & { words: 
             onClick={() => {
               const next = [...placed, i];
               setPlaced(next);
-              if (next.map((x) => tiles[x]).join("") === w.word) sound.toggle(wordClip(w.word));
+              if (next.map((x) => tiles[x]).join("") === w.word) sound.toggle(wordClip(w));
             }}
             data-testid="intro-tile"
           >
@@ -524,7 +525,7 @@ export function Cards({ T, sound, letters, words, locale, none, onGrade }: Commo
         aria-label={flipped ? undefined : fill(T.cardFlip, { k: x.kana })}
         onClick={() => {
           setFlipped(!flipped);
-          if (!flipped) sound.toggle(`card-${x.romaji}`, [x.romaji]);
+          if (!flipped) sound.toggle(`card-${x.romaji}`, [kanaClip(x)]);
         }}
         data-testid="intro-card"
       >

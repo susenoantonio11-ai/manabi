@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { fill } from "@/components/course/jlpt-text";
 import { INTL_LOCALE, useI18n } from "@/lib/i18n/auth-i18n";
+import { AccessChoice } from "./curriculum-access";
 import { activateEdition, editions, publishBook, setAccess, type BookAccess, type Edition } from "./curriculum-api";
 import type { CurriculumText } from "./curriculum-text";
 
@@ -77,20 +78,12 @@ export function CurriculumOfficial({ T, access, onChange }: { T: CurriculumText;
               {error}
             </p>
           )}
-          <fieldset disabled={busy}>
-            <legend>{T.accessTitle}</legend>
-            {(["students", "public"] as const).map((a) => (
-              <label key={a}>
-                <input type="radio" name="cu-access" checked={access === a} onChange={() => void run(() => setAccess(a))} data-testid={`cu-access-${a}`} />
-                {T.access[a]}
-              </label>
-            ))}
-          </fieldset>
+          <AccessChoice T={T} name="access" title={T.accessTitle} labels={T.access} value={access} disabled={busy} save={setAccess} onSaved={onChange} />
         </div>
         <div>
           <h3>{T.editions}</h3>
           {list?.length === 0 && <p>{T.noEdition}</p>}
-          <ul data-testid="cu-editions">
+          <ul className="mnb-scroll" data-testid="cu-editions">
             {list?.map((b) => (
               <li key={b.id}>
                 <b>

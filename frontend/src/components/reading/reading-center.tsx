@@ -38,7 +38,7 @@ export function ReadingCenter({ level, onLevel, done, current }: { level: number
                 <BookOpenText className="size-5" aria-hidden /> {fill(T.lessonsTitle, { l: level })}
               </h2>
             </div>
-            <ul className="dk-rec-grid">
+            <ul className="dk-rec-grid mnb-scroll">
               {lessonsOf(level).map((l) => {
                 const n = stepsDone(done, l.id);
                 return (

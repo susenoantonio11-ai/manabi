@@ -29,11 +29,11 @@ ok(await page.locator("[data-testid=class-back]").isVisible(), "tombol Back");
 await page.click("[data-testid=roadmap-hide]");
 ok((await page.locator("[data-testid=class-roadmap]").count()) === 0, "roadmap disembunyikan");
 await page.click("[data-testid=roadmap-show]");
-await page.click("[data-testid=roadmap-lesson-h2]");
-await page.waitForURL(/lesson=h2/);
+await page.click("[data-testid=roadmap-lesson-h3]");
+await page.waitForURL(/lesson=h3/);
 await page.click("[data-testid=virtual-tab-materials]");
-await page.waitForSelector("[data-testid=kana-shi]");
-ok((await page.locator("[data-testid=kana-shi]").count()) === 1, "pertemuan 2 tampil");
+await page.waitForSelector("[data-testid=kana-ta]");
+ok((await page.locator("[data-testid=kana-ta]").count()) === 1, "pertemuan 4 tampil");
 await page.waitForSelector("[data-testid=vk-stroke-order]");
 for (const tool of ["participants", "chat", "dictionary", "assignments"]) {
   await page.click(`[data-testid=class-tool-${tool}]`);

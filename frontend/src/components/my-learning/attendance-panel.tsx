@@ -13,7 +13,6 @@ import { INTL_LOCALE, type AuthLocale } from "@/lib/i18n/auth-i18n";
 import { attendanceSchema, formatDay, studentListSchema, type Attendance, type AttendanceDay } from "@/lib/my-learning";
 import type { MyLearningText } from "./text";
 
-const PAGE = 31;
 type Loaded = Attendance | null | undefined;
 
 /** undefined = dimuat, null = gagal. */
@@ -130,7 +129,6 @@ function Records({ data, T, intl, onRetry }: { data: Loaded; T: MyLearningText; 
   const A = T.att;
   const [month, setMonth] = useState("");
   const [status, setStatus] = useState<"all" | "present" | "absent">("all");
-  const [limit, setLimit] = useState(PAGE);
   const months = useMemo(() => [...new Set((data?.days ?? []).map((d) => d.date.slice(0, 7)))], [data]);
   if (data === undefined) return <p role="status">{T.loading}</p>;
   if (data === null)
@@ -174,7 +172,7 @@ function Records({ data, T, intl, onRetry }: { data: Loaded; T: MyLearningText; 
       <div className="ml-db-bar">
         <label>
           {A.monthFilter}
-          <select value={month} onChange={(e) => (setMonth(e.target.value), setLimit(PAGE))} data-testid="att-month">
+          <select value={month} onChange={(e) => setMonth(e.target.value)} data-testid="att-month">
             <option value="">{A.allMonths}</option>
             {months.map((m) => (
               <option key={m} value={m}>
@@ -185,7 +183,7 @@ function Records({ data, T, intl, onRetry }: { data: Loaded; T: MyLearningText; 
         </label>
         <div className="ml-pick" role="group" aria-label={A.status}>
           {(["all", "present", "absent"] as const).map((s) => (
-            <button key={s} type="button" aria-pressed={status === s} onClick={() => (setStatus(s), setLimit(PAGE))} data-testid={`att-${s}`}>
+            <button key={s} type="button" aria-pressed={status === s} onClick={() => setStatus(s)} data-testid={`att-${s}`}>
               {A.statuses[s]}
             </button>
           ))}
@@ -200,7 +198,7 @@ function Records({ data, T, intl, onRetry }: { data: Loaded; T: MyLearningText; 
         <span>{fill(A.total, { n: present.length, t: fill(T.days.time, { h: Math.floor(minutes / 60), m: minutes % 60 }) })}</span>
       </p>
       {days.length ? (
-        <table className="ml-table" data-testid="att-table">
+        <div className="mnb-scroll"><table className="ml-table" data-testid="att-table">
           <thead>
             <tr>
               {A.cols.map((c) => (
@@ -210,7 +208,7 @@ function Records({ data, T, intl, onRetry }: { data: Loaded; T: MyLearningText; 
               ))}
             </tr>
           </thead>
-          {days.slice(0, limit).map((d) => (
+          {days.map((d) => (
             <tbody key={d.date} className={d.status === "absent" ? "is-absent" : undefined}>
               {(d.visits.length ? d.visits : [null]).map((v, i) => (
                 <tr key={i}>
@@ -252,14 +250,9 @@ function Records({ data, T, intl, onRetry }: { data: Loaded; T: MyLearningText; 
               ))}
             </tbody>
           ))}
-        </table>
+        </table></div>
       ) : (
         <p>{A.empty}</p>
-      )}
-      {days.length > limit && (
-        <button type="button" className="ml-btn" onClick={() => setLimit((n) => n + PAGE)} data-testid="att-more">
-          {A.more}
-        </button>
       )}
       <p className="ml-note">{fill(A.rule, { z: data.timezone })}</p>
     </>

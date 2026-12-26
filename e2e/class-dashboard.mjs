@@ -25,13 +25,14 @@ if (page.url().includes("/login")) {
 }
 
 const INTRO = `${B}/course/introduce-to-japanese/class`;
+await page.goto(INTRO.replace("/class", "")); // Kembali selalu ke halaman sebelumnya (docs/140)
 await page.goto(INTRO);
 await page.waitForSelector($("class-dashboard"));
 ok((await page.locator("h1").allInnerTexts()).join().replace(/\s+/g, " ") === "Smart Classroom", "satu judul: Smart Classroom");
 ok((await page.locator(".avr-chalk").count()) === 1, "satu papan hijau di halaman depan");
 ok((await page.locator("[role=tab], [data-testid=class-roadmap]").count()) === 0, "tab dan roadmap tidak tampil di halaman depan");
 for (const x of ["participants", "chat", "dictionary", "assignments"]) ok(await page.locator($(`class-tool-${x}`)).isVisible(), `alat samping ${x} tetap ada`);
-ok(/0 dari 12/.test(await page.innerText($("dash-progress"))), "belum ada pertemuan selesai = 0 dari 12");
+ok(/0 dari 27/.test(await page.innerText($("dash-progress"))), "belum ada pertemuan selesai = 0 dari 27");
 ok(await page.locator($("dash-history-empty")).isVisible(), "riwayat kosong ditulis apa adanya");
 await page.waitForSelector($("notes-empty"));
 ok(true, "buku catatan kosong ditulis apa adanya");
@@ -61,6 +62,8 @@ await page.click($("board-step-scene"));
 await page.locator($("board-sentence")).first().waitFor();
 
 // Kamus: kata di papan ini mengikuti arti di pelajarannya
+await page.goto(`${INTRO}?view=class&tab=board&lesson=h6`);
+await page.waitForSelector($("virtual-classroom"));
 await page.click($("class-tool-dictionary"));
 await page.waitForSelector($("dictionary-word"));
 await page.locator($("dictionary-word"), { hasText: "あめ" }).click();
@@ -78,8 +81,8 @@ await page.waitForFunction(() => document.querySelector("[data-testid=virtual-pa
 ok(true, "kalimat siswa masuk ke Catatan");
 await page.click($("virtual-class-exit"));
 await page.waitForSelector($("note-row"));
-ok(/1 dari 12/.test(await page.innerText($("dash-progress"))), "pertemuan selesai = 1 dari 12");
-ok(/2/.test(await page.innerText($("dash-meeting"))), "pertemuan berikutnya tampil");
+ok(/1 dari 27/.test(await page.innerText($("dash-progress"))), "pertemuan selesai = 1 dari 27");
+ok(/Hari 4/.test(await page.innerText($("dash-strip"))), "pertemuan berikutnya tampil");
 ok((await page.innerText($("dash-notes"))).includes("あめが ふります。"), "buku catatan di halaman depan berisi kalimatnya");
 await page.reload();
 await page.waitForSelector($("note-row"));

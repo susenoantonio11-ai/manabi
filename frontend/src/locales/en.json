@@ -4090,11 +4090,11 @@
     "classProgress": "Class Progress",
     "module": "Module {n}",
     "modules": {
-      "basics": "Japanese Basics & Culture",
       "hiragana": "Hiragana",
       "katakana": "Katakana",
-      "pronunciation": "Pronunciation",
-      "vocabulary": "Basic Vocabulary"
+      "sprout": "Sprout",
+      "leaf": "Leaf",
+      "tip": "Leaf tip"
     },
     "soon": "Coming soon",
     "completed": "Completed",
@@ -4122,7 +4122,8 @@
     "materialsError": "Materials could not be loaded. Please try again later.",
     "noMaterials": "No published materials yet",
     "noMaterialsNote": "N5 materials published from Content Studio will appear here.",
-    "questions": "{n} questions"
+    "questions": "{n} questions",
+    "day": "Day {n}"
   },
   "jft": {
     "cando": {
@@ -5824,6 +5825,7 @@
     "perClass": "For one class only",
     "perClassDesc": "A class without its own video uses the guide video for all classes.",
     "slot": {
+      "home-film": "Opening video on the home page",
       "home-classroom": "Smart Classroom on the home page",
       "home-exam": "Smart Exam Room on the home page",
       "jlpt-demo": "JLPT page demo video",
@@ -5842,8 +5844,9 @@
       "guide-vocabulary-learn": "Vocabulary Master Class"
     },
     "hint": {
-      "home-classroom": "Best size is 16:9. The built-in board text and subtitles only match the built-in video, so they are not shown.",
-      "home-exam": "Best size is 16:9. The chapter list beside the video only matches the built-in video, so it is not shown.",
+      "home-film": "Best size is 16:9. It plays with sound on the big screen in the town after a visitor presses Watch the video.",
+      "home-classroom": "Best size is 16:9. It loops without sound beside the Smart Classroom description.",
+      "home-exam": "Best size is 16:9. It loops without sound below the exam card.",
       "jlpt-demo": "Best size is 16:9. Other sizes are still shown in full.",
       "jft-demo": "Best size is 16:9. Other sizes are still shown in full.",
       "class-guide": "Best shape is 16:9. Shown on the first page of every class."
@@ -5887,8 +5890,7 @@
     "senseiNone": "No Sensei videos yet.",
     "senseiLive": "Live",
     "senseiReview": "Waiting for review",
-    "senseiEdit": "Replace",
-    "showAll": "Show all ({n})"
+    "senseiEdit": "Replace"
   },
   "vocabEco": {
     "allMaterials": "All 語彙 materials at this level",

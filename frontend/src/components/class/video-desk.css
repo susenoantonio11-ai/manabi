@@ -144,7 +144,7 @@
 .tm .t-video .exw .exv-time { width: 5.5rem; box-sizing: border-box; height: 2.4rem; padding: 0 0.6rem; border: 1px solid #b9b2a2; border-radius: 8px; background: #fff; color: #111; font-size: 16px; }
 .tm .t-video .exw-when, .tm .t-video .exw-move { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .tm .t-video .exs-q { line-height: 1.7; }
-@media (max-width: 640px) { .tm .t-video .exv-folders { max-height: none; } .tm .t-video .exv-inside { margin-left: 0.4rem !important; padding-left: 0.5rem !important; } }
+@media (max-width: 640px) { .tm .t-video .exv-inside { margin-left: 0.4rem !important; padding-left: 0.5rem !important; } }
 .tm .t-video .exs-wait { display: flex; align-items: center; gap: 0.6rem; margin: 0; font-size: 17px; font-weight: 600; }
 .tm .t-video .exs-issues { display: grid; gap: 0.35rem; margin: 0 0 0.9rem; padding: 0; list-style: none; font-size: 16px; }
 .tm .t-video .exs-issues li { display: flex; align-items: flex-start; gap: 0.5rem; padding: 0.45rem 0.65rem; border: 1px solid #b9b2a2; border-radius: 8px; }

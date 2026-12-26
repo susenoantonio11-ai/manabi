@@ -12,7 +12,7 @@ import { VIDEO_MAX_MB } from "@/lib/upload-types";
 
 // guide-kanji-practice, guide-grammar-practice, dan guide-choukai-practice: halamannya sudah dihapus (docs/112, docs/113, docs/116), tetapi videonya mungkin masih tersimpan, jadi namanya tetap dikenal.
 export const SLOTS = [
-  "home-classroom", "home-exam", "jlpt-demo", "jft-demo", "class-guide", "guide-intro", "guide-jft", "guide-lesson", "guide-kanji-learn", "guide-kanji-practice",
+  "home-film", "home-classroom", "home-exam", "jlpt-demo", "jft-demo", "class-guide", "guide-intro", "guide-jft", "guide-lesson", "guide-kanji-learn", "guide-kanji-practice",
   "guide-grammar-learn", "guide-grammar-practice", "guide-vocabulary-learn", "guide-reading", "guide-choukai-learn", "guide-choukai-practice",
 ] as const;
 export type VideoSlot = (typeof SLOTS)[number];

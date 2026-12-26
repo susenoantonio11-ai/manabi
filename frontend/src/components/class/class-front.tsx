@@ -210,7 +210,7 @@ export function ClassFront({
             </h2>
             <p>{fill(meetings ? T.leftLead : T.leftLeadQ, { m: data.module ?? hub, n: count.total, a: count.done })}</p>
           </div>
-          <ol className="scr-lessons">
+          <ol className="scr-lessons mnb-scroll">
             {data.lessons.map((x) => (
               <li key={x.id}>
                 <Link href={x.href} className={x.done ? "is-done" : x.now ? "is-now" : undefined} data-testid="dash-lesson">
@@ -401,10 +401,8 @@ function Notebook({ T, data }: { T: ClassroomText; data: ClassDashboardData }) {
   );
 }
 
-const SHORT = 3;
 function History({ T, data }: { T: ClassroomText; data: ClassDashboardData }) {
   const { locale } = useI18n();
-  const [all, setAll] = useState(false);
   const items = data.history;
   const day = new Intl.DateTimeFormat(INTL_LOCALE[locale], { day: "numeric", month: "long", year: "numeric" });
   return (
@@ -415,9 +413,8 @@ function History({ T, data }: { T: ClassroomText; data: ClassDashboardData }) {
       ) : !items.length ? (
         <p data-testid="dash-history-empty">{data.historyError ? T.historyFailed : T.historyEmpty}</p>
       ) : (
-        <>
-          <ul>
-            {(all ? items : items.slice(0, SHORT)).map((x) => (
+          <ul className="mnb-scroll">
+            {items.map((x) => (
               <li key={x.id} data-testid="dash-history-item">
                 <b>{x.title}</b>
                 <span>{x.at ? day.format(new Date(x.at)) : ""}</span>
@@ -426,12 +423,6 @@ function History({ T, data }: { T: ClassroomText; data: ClassDashboardData }) {
               </li>
             ))}
           </ul>
-          {items.length > SHORT && (
-            <button type="button" aria-expanded={all} onClick={() => setAll(!all)} data-testid="dash-history-all">
-              {all ? T.showLess : T.showAll}
-            </button>
-          )}
-        </>
       )}
     </div>
   );

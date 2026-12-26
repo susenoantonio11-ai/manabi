@@ -492,7 +492,7 @@ export function MediaLibrary() {
                 : tx("ml.noSubfolders")}
             </p>
           ) : (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mnb-scroll grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {folders.map((f) => (
                 <div
                   key={f.id}
@@ -935,7 +935,7 @@ export function MediaLibrary() {
                     <FileText className="size-4 text-[#bd252d]" /> {tx("media.file_soal_yang_diimport")}
                   </p>
                   <ul
-                    className="divide-y overflow-hidden rounded-2xl border border-[#f1d6cb] bg-white/75 dark:border-white/10 dark:bg-white/5"
+                    className="mnb-scroll divide-y rounded-2xl border border-[#f1d6cb] bg-white/75 dark:border-white/10 dark:bg-white/5"
                     data-testid="folder-documents"
                   >
                     {documents.map((d) => (

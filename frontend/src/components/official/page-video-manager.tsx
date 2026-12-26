@@ -8,7 +8,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowRight, Image as ImageIcon, Play, RotateCcw, Trash2, Upload } from "lucide-react";
-import { EXAM_VIDEO, LESSON_VIDEO } from "@/components/landing/home-data";
+import { CLASSROOM_CLIP, EXAM_CLIP, EXAM_VIDEO, OPENING_VIDEO } from "@/components/landing/home-data";
 import { ApiError, api } from "@/lib/api";
 import { SMART_CLASSROOM_GUIDE } from "@/lib/brand-assets";
 import { INTL_LOCALE, useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
@@ -17,8 +17,9 @@ import { VIDEO_MAX_MB } from "@/lib/upload-types";
 import "./page-video-manager.css";
 
 const DEFAULTS: Partial<Record<VideoSlot, { url: string; poster: string }>> = {
-  "home-classroom": { url: LESSON_VIDEO.src, poster: LESSON_VIDEO.poster },
-  "home-exam": { url: EXAM_VIDEO.src, poster: EXAM_VIDEO.poster },
+  "home-film": { url: OPENING_VIDEO.src, poster: "/home/opening.webp" },
+  "home-classroom": { url: CLASSROOM_CLIP.src, poster: CLASSROOM_CLIP.poster },
+  "home-exam": { url: EXAM_CLIP.src, poster: EXAM_CLIP.poster },
   "jlpt-demo": { url: EXAM_VIDEO.src, poster: EXAM_VIDEO.poster },
   "jft-demo": { url: EXAM_VIDEO.src, poster: EXAM_VIDEO.poster },
   "class-guide": { url: SMART_CLASSROOM_GUIDE.src, poster: SMART_CLASSROOM_GUIDE.poster },
@@ -83,6 +84,7 @@ export function PageVideoManager() {
       <section aria-labelledby="pvm-pages">
         <h2 id="pvm-pages">{tx("pages")}</h2>
         <div className="pvm-main">
+          <SlotCard {...slotProps("home-film")} href="/" />
           <SlotCard {...slotProps("home-classroom")} href="/#jam1" />
           <SlotCard {...slotProps("home-exam")} href="/#jam5" />
           <SlotCard {...slotProps("jlpt-demo")} href="/course/jlpt" />
@@ -374,12 +376,10 @@ function UploadDialog({ slot, tx, onClose, onDone }: { slot: VideoSlot; tx: Tx; 
   );
 }
 
-const SHORT = 6;
 
 function SenseiVideos({ tx }: { tx: Tx }) {
   const [items, setItems] = useState<SenseiVideoItem[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const [all, setAll] = useState(false);
   useEffect(() => {
     let alive = true;
     api("/admin/site/videos/sensei", senseiVideosSchema)
@@ -407,8 +407,8 @@ function SenseiVideos({ tx }: { tx: Tx }) {
       ) : !items.length ? (
         <p>{tx("senseiNone")}</p>
       ) : (
-        <ul className="mcl-card pvm-list">
-          {(all ? items : items.slice(0, SHORT)).map((x) => (
+        <ul className="mcl-card pvm-list mnb-scroll">
+          {items.map((x) => (
             <li key={x.id}>
               <span>
                 <b>{x.title}</b>
@@ -422,11 +422,6 @@ function SenseiVideos({ tx }: { tx: Tx }) {
             </li>
           ))}
         </ul>
-      )}
-      {!all && (items?.length ?? 0) > SHORT && (
-        <button type="button" className="mcl-text-btn" onClick={() => setAll(true)}>
-          {tx("showAll", { n: items?.length ?? 0 })}
-        </button>
       )}
     </section>
   );

@@ -50,7 +50,7 @@ export function VideoFolders({ items, currentId, tx, children: row }: { items: E
   );
 
   return (
-    <div className="exv-folders" data-testid="exv-folders">
+    <div className="exv-folders mnb-scroll" data-testid="exv-folders">
       <ul>
         {[...LEVELS, ...extra].map((l) => {
           const here = live.filter((x) => levelOf(x) === l);

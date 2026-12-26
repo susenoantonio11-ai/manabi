@@ -80,7 +80,7 @@ const CLASSES = {
   vocabulary: ["/vocabulary/learn?view=class&tab=practice&level=5", ["jlpt", "jft", "reading", "meaning", "flashcard"], "vocabulary-drill"],
   reading: ["/practice/reading/class?view=class&tab=practice&level=4", ["jlpt", "jft", "speed", "quiz", "flashcard"], "reading-drill"],
   choukai: ["/practice/choukai/learning/class?view=class&tab=practice&talk=clinic", ["jlpt", "jft", "quick", "numbers", "flashcard"], "choukai-drill"],
-  intro: ["/course/introduce-to-japanese/class?lesson=h2&tab=practice", ["quiz", "listen", "arrange", "cards"], "intro-drill"],
+  intro: ["/course/introduce-to-japanese/class?lesson=h2&tab=practice", ["quiz", "listen", "arrange", "care", "cards"], "intro-drill"],
 };
 async function visit(name, W, lang) {
   const { c, p, t, look } = await open(W, lang);

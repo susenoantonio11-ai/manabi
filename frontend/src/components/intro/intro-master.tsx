@@ -18,11 +18,12 @@ import { SMART_CLASSROOM } from "@/lib/brand-assets";
 import { COURSE_LABEL_JFT, COURSE_LABEL_JFT_JA, COURSE_LABEL_JLPT, COURSE_LABEL_JLPT_JA, PROGRAMS_HREF, PROGRAM_CRUMB } from "@/lib/course-labels";
 import { INTL_LOCALE, useI18n } from "@/lib/i18n/auth-i18n";
 import { classFrontHref, introRoomHref } from "@/lib/practice-links";
-import { BASE_TABLE, LESSONS, opensAt, PAIRS, romajiOf, SAMPLE_LESSON, SAMPLE_NAMES, SAMPLE_REVIEW, SAMPLE_UNSEEN, SHOPS, strokesOf, type PairId, type Script } from "./intro-data";
+import { BASE_TABLE, LESSONS, opensAt, PAIRS, romajiOf, SAMPLE_LESSON, SAMPLE_NAMES, SAMPLE_REVIEW, SAMPLE_UNSEEN, SHOPS, strokesOf, type PairId } from "./intro-data";
 import { glyphOf, Guides, PlayIcon, SoundFailed } from "./intro-exercises";
-import { dueLetters, hasProgress, letterStatus, missedLetters, nextLesson, useIntroProgress, type Progress } from "./intro-progress";
+import { HIRAGANA_LESSONS, type Script } from "@/lib/intro-curriculum";
+import { dueLetters, hasProgress, letterStatus, missedLetters, nextLesson, resumeAt, useIntroProgress, type Progress } from "./intro-progress";
 import { IntroRoom } from "./intro-room";
-import { hasClip, useIntroSound, wordClip, type IntroSound } from "./intro-sound";
+import { hasClip, kanaClip, useIntroSound, wordClip, type IntroSound } from "./intro-sound";
 import { IntroStreet } from "./intro-street";
 import { INTRO_TEXT, type IntroText } from "./intro-text";
 import { prepHref } from "@/lib/exam-room";
@@ -32,7 +33,6 @@ import "@/components/kanji/kanji-master.css";
 import "./intro-master.css";
 
 type Common = { T: IntroText; sound: IntroSound };
-const scriptOf = (lessonId: string): Script => (lessonId.startsWith("k") ? "katakana" : "hiragana");
 
 export function IntroMaster() {
   const { locale } = useI18n();
@@ -79,14 +79,14 @@ function Door({ T, sound, p }: Common & { p: Progress }) {
   const next = nextLesson(p);
   const lesson = next ?? LESSONS[0];
   const all = lesson.rows.flat();
-  const line = !own ? T.firstLesson : !next ? T.allDone : fill(T.nextLesson, { s: T[scriptOf(lesson.id)], n: lesson.number, a: all[0].kana, b: all[all.length - 1].kana });
+  const line = !own ? T.firstLesson : !next ? T.allDone : fill(T.nextLesson, { s: T[lesson.script], n: lesson.number, a: all[0].kana, b: all[all.length - 1].kana });
   return (
     <div className="avr-chalk km-door" data-testid="intro-door">
       <div>
         <h2 className="jh-serif">{SMART_CLASSROOM}</h2>
         <p>{T.doorBody}</p>
         <div className="km-door-go">
-          <Link href={classFrontHref("/course/introduce-to-japanese/class", { lesson: lesson.id })} className="jh-btn is-red" data-testid="intro-enter-room">
+          <Link href={classFrontHref("/course/introduce-to-japanese/class", { lesson: (next ?? resumeAt(p, true) ?? lesson).id })} className="jh-btn is-red" data-testid="intro-enter-room">
             {T.enter} <ArrowRight aria-hidden />
           </Link>
           <a href="#ruang">{T.look}</a>
@@ -100,7 +100,7 @@ function Door({ T, sound, p }: Common & { p: Progress }) {
         </p>
         <div className="km-next-tiles im-door-tiles">
           {lesson.rows[0].map((x) => (
-            <button key={x.kana} type="button" aria-label={`${T.play} ${x.romaji}`} data-playing={sound.now === `door-${x.romaji}`} onClick={() => sound.toggle(`door-${x.romaji}`, [x.romaji])} data-testid={`intro-door-${x.romaji}`}>
+            <button key={x.kana} type="button" aria-label={`${T.play} ${x.romaji}`} data-playing={sound.now === `door-${x.romaji}`} onClick={() => sound.toggle(`door-${x.romaji}`, [kanaClip(x)])} data-testid={`intro-door-${x.romaji}`}>
               <span lang="ja">{x.kana}</span>
               <small>{x.romaji}</small>
             </button>
@@ -221,8 +221,8 @@ function Name({ T, sound, first }: Common & { first: string }) {
 
 /** Pertemuan hiragana terakhir yang selesai berurutan dari awal. */
 const reached = (p: Progress) => {
-  const gap = LESSONS.slice(0, 12).findIndex((l) => !p.done.includes(l.id));
-  return gap < 0 ? 12 : gap;
+  const gap = HIRAGANA_LESSONS.findIndex((l) => !p.done.includes(l.id));
+  return gap < 0 ? HIRAGANA_LESSONS.length : gap;
 };
 
 function Street({ T, sound, p }: Common & { p: Progress }) {
@@ -248,7 +248,7 @@ function Street({ T, sound, p }: Common & { p: Progress }) {
         <b>{fill(T.afterLesson, { n: lesson })}</b>
         {T.reads[lesson - 1]}
       </p>
-      <div className="im-tabs is-twelve" role="group" aria-label={T.pickLesson}>
+      <div className="im-tabs is-lessons" role="group" aria-label={T.pickLesson}>
         {T.reads.map((_, i) => (
           <button key={i} type="button" aria-pressed={i + 1 === lesson} aria-label={fill(T.lessonN, { n: i + 1 })} onClick={() => setChosen(i + 1)} data-testid={`intro-street-${i + 1}`}>
             {i + 1}
@@ -280,7 +280,7 @@ function Street({ T, sound, p }: Common & { p: Progress }) {
         <p aria-live="polite">
           {open ? note : fill(T.shopMissing, { k: missing, n: needs })} {fill(T.shopCount, { n: SHOPS.filter((s) => opensAt(s) <= lesson).length })}
         </p>
-        <Link href={introRoomHref({ lesson: `h${needs}` })} className="jh-btn is-black km-btn" data-testid="intro-shop-start">
+        <Link href={introRoomHref({ lesson: HIRAGANA_LESSONS[needs - 1].id })} className="jh-btn is-black km-btn" data-testid="intro-shop-start">
           {fill(T.startLesson, { n: needs })}
         </Link>
       </div>

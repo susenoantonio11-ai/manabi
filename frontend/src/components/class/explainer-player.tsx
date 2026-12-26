@@ -5,7 +5,7 @@
  *
  * Bukan file video: naskah yang sudah disetujui diputar langsung di browser, sehingga siswa bebas memilih bahasa
  * pengantar (Indonesia, 日本語, English), tanpa token AI. Mode penjelasan hanya diatur guru/admin di Add Material.
- * Figur マナビ先生 berdiri diam di kanan papan, hanya mulutnya yang mengikuti suara (docs/64).
+ * Papan ini tanpa foto Sensei (user 2026-12-26, docs/141). Sensei hanya ada di video HeyGen (explainer-video-player.tsx).
  * Suara: satu file audio per adegan dari server (docs/61): Jepang = VOICEVOX, Indonesia/Inggris = Supertonic 3. Adegan
  * berikutnya diunduh lebih awal. Suara browser hanya cadangan, dan bila itu pun tidak ada teks tetap berjalan.
  */
@@ -15,7 +15,6 @@ import { VoiceSources } from "@/components/sources/voice-sources";
 import { ExplainerBoard, Ruby } from "@/components/class/explainer-board";
 import { ExplainerVideoPlayer } from "@/components/class/explainer-video-player";
 import { SubtitlePicker, subtitleLang } from "@/components/class/subtitle-picker";
-import { SenseiPresenter } from "@/components/class/sensei-presenter";
 import { EXPLAIN_LANGS, clock, estimateSeconds, isFixedScene, sceneAudioUrl, sceneLang, speechParts, type ExplainLang, type ExplainMode, type Explainer } from "@/lib/explainers";
 import type { ExplainerVideo } from "@/lib/explainer-videos";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
@@ -46,8 +45,6 @@ function useDeviceVoice(prefix: string) {
 
 export type PlayerVoice = {
   voiceRef: RefObject<SenseiVoice | null>;
-  /** Figur マナビ先生 di papan. --mouth ditulis pemilik suara ke elemen ini. */
-  figureRef: RefObject<HTMLSpanElement | null>;
   serverReady: boolean;
   /** Bahasa yang dibacakan suara server. */
   languages: string[];
@@ -139,7 +136,7 @@ function ExplainerStage({ scripts, videos, sound, full, onFull }: { scripts: Exp
 
 export function ExplainerPlayer({ scripts, sound, draft = false, picks, full, onFull }: { scripts: Explainer[]; sound: PlayerVoice; /** Pilihan tambahan di samping pilihan bahasa. */ picks?: ReactNode; /** Pratinjau admin: naskah belum tentu disetujui. */ draft?: boolean; full?: boolean; onFull?: () => void }) {
   const { t, locale } = useI18n();
-  const { voiceRef, figureRef, serverReady, languages, voice, narrator, onSpeaking } = sound;
+  const { voiceRef, serverReady, languages, voice, narrator, onSpeaking } = sound;
   const [lang, setLang] = useState<ExplainLang>(locale === "ja" || locale === "en" ? locale : "id");
   const [speed, setSpeed] = useState(1);
   const [cc, setCc] = useState(true);
@@ -364,9 +361,8 @@ export function ExplainerPlayer({ scripts, sound, draft = false, picks, full, on
         {picks}
       </div>
 
-      <div className={`exp-screen${started ? "" : " is-idle"}`}>
+      <div className={`exp-screen is-plain${started ? "" : " is-idle"}`}>
         <ExplainerBoard key={`${script.id}-${index}`} source={script.source} scene={scene} lang={lang} progress={progress} />
-        <SenseiPresenter ref={figureRef} />
         {!started && (
           <button type="button" className="exp-start" onClick={() => void play(index)} aria-label={t(k("explainer.play"))} data-testid="explainer-start">
             <Play className="size-8" aria-hidden />

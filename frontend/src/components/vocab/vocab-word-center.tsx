@@ -76,7 +76,7 @@ export function VocabWordCenter({
             {q && !found ? (
               <div className="dk-skeleton h-16" />
             ) : found?.data?.items.length ? (
-              <ul className="dk-rec-grid">
+              <ul className="dk-rec-grid mnb-scroll">
                 {found.data.items.map((w) => (
                   <li key={w.vocabulary_id}>
                     <Link href={learnHref(w)} className="dk-rec gr-rec" data-testid="vocabulary-find-item">
@@ -116,7 +116,7 @@ export function VocabWordCenter({
                 <div className="dk-skeleton h-16" />
               )
             ) : sets.length ? (
-              <ul className="dk-rec-grid">
+              <ul className="dk-rec-grid mnb-scroll">
                 {sets.map((s) => (
                   <li key={s.id}>
                     <Link href={`/vocabulary/learn?level=${level}&set=${s.id}`} className="dk-rec gr-rec" aria-current={s.id === currentSet ? "true" : undefined} data-testid="vocabulary-set-item">
