@@ -42,3 +42,5 @@ tetap dipakai untuk bagian mendengar di ujian, Tambah Materi, dan rapor.
 ## Tes
 
 `e2e/top-menu.mjs`: urutan, tujuan tautan, pencarian, baris kabar, lonceng, nama halaman, dan lebar header di tiga bahasa. Data akun ditiru, jadi tidak mengubah data.
+
+Sejak docs/139, di bawah kartu Tsunagu ada bagian About MANABI: Kurikulum, Mengapa MANABI hadir, Sumber & Lisensi (`ABOUT_LINKS`).

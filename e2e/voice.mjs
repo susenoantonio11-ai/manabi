@@ -12,7 +12,7 @@ const MAX_GAP = Number(process.env.MAX_GAP || 6);
 const ok = (c, m) => { if (!c) throw new Error(m); console.log("✓", m); };
 const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
 const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "id-ID" })).newPage();
-// Keras-pelan suara dibaca dari analisis audio pemutar (papannya tanpa foto Sensei sejak docs/139)
+// Keras-pelan suara dibaca dari analisis audio pemutar (papannya tanpa foto Sensei sejak docs/140)
 await page.addInitScript(() => {
   const read = AnalyserNode.prototype.getFloatTimeDomainData;
   AnalyserNode.prototype.getFloatTimeDomainData = function (buf) {

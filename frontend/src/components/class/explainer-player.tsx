@@ -5,7 +5,7 @@
  *
  * Bukan file video: naskah yang sudah disetujui diputar langsung di browser, sehingga siswa bebas memilih bahasa
  * pengantar (Indonesia, 日本語, English), tanpa token AI. Mode penjelasan hanya diatur guru/admin di Add Material.
- * Papan ini tanpa foto Sensei (user 2026-12-26, docs/139). Sensei hanya ada di video HeyGen (explainer-video-player.tsx).
+ * Papan ini tanpa foto Sensei (user 2026-12-26, docs/140). Sensei hanya ada di video HeyGen (explainer-video-player.tsx).
  * Suara: satu file audio per adegan dari server (docs/61): Jepang = VOICEVOX, Indonesia/Inggris = Supertonic 3. Adegan
  * berikutnya diunduh lebih awal. Suara browser hanya cadangan, dan bila itu pun tidak ada teks tetap berjalan.
  */

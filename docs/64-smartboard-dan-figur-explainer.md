@@ -1,6 +1,6 @@
 # 64. Smartboard dan figur マナビ先生 di Explainer
 
-> Diperbarui oleh docs/139 (2026-12-26): foto Sensei di papan bersuara dihapus. Figur hanya tersisa di video Sensei.
+> Diperbarui oleh docs/140 (2026-12-26): foto Sensei di papan bersuara dihapus. Figur hanya tersisa di video Sensei.
 
 Keputusan user 2026-12-22, berlaku di semua halaman kelas. Dokumen ini mengalahkan docs/59 dan docs/60 bila berbeda.
 

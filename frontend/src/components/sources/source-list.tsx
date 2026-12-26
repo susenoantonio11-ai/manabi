@@ -136,6 +136,27 @@ const VOICEVOX_LINKS = [
   { label: "VOICEVOX", url: "https://voicevox.hiroshiba.jp/term/" },
   { label: "VOICEVOX ENGINE (LGPL v3)", url: "https://github.com/VOICEVOX/voicevox_engine/blob/master/LICENSE" },
 ];
+/** Suara tokoh lain di buku kurikulum Introduce to Japanese (docs/139). */
+const bookVoice = (name: string, url: string, license: string, role: Record<AuthLocale, string>): Source => ({
+  name: `VOICEVOX:${name}`,
+  ja: true,
+  url,
+  license,
+  licenseUrl: url,
+  links: VOICEVOX_LINKS,
+  use: { id: `Buku kurikulum Introduce to Japanese: ${role.id}.`, en: `The Introduce to Japanese curriculum book: ${role.en}.`, ja: `Introduce to Japaneseの教科書の音声（${role.ja}）。` },
+  change: {
+    id: "Naskahnya ditulis MANABI. Kecepatan, jeda, dan cara baca disesuaikan, lalu suaranya disimpan sebagai berkas audio.",
+    en: "MANABI wrote the scripts. Speed, pauses, and readings are adjusted, and the result is stored as audio files.",
+    ja: "台本はMANABIが書きました。速さ、間、読み方を調整し、音声ファイルとして保存しています。",
+  },
+  terms: {
+    id: "Boleh dipakai untuk tujuan komersial dan nonkomersial dengan mencantumkan kredit ini.",
+    en: "Commercial and non-commercial use is allowed when this credit is shown.",
+    ja: "このクレジットを表示すれば、商用、非商用で利用できます。",
+  },
+});
+
 /** Suara yang dipakai MANABI. Kredit VOICEVOX wajib ditulis persis seperti nama di bawah ini. */
 const VOICES: Source[] = [
   {
@@ -146,9 +167,9 @@ const VOICES: Source[] = [
     licenseUrl: "https://www.virvoxproject.com/voicevox%E3%81%AE%E5%88%A9%E7%94%A8%E8%A6%8F%E7%B4%84",
     links: VOICEVOX_LINKS,
     use: {
-      id: "Suara laki-laki bahasa Jepang: percakapan dan latihan Daily Conversation Class, huruf dan kata di Introduce to Japanese, pelajaran di Smart Classroom, dan bacaan.",
-      en: "Male Japanese voice: conversations and exercises in Daily Conversation Class, letters and words in Introduce to Japanese, Smart Classroom lessons, and reading aloud.",
-      ja: "日本語の男性の声。Daily Conversation Classの会話と練習、Introduce to Japaneseの文字と言葉、Smart Classroomの授業、読み上げに使っています。",
+      id: "Suara laki-laki bahasa Jepang: buku kurikulum, percakapan dan latihan Daily Conversation Class, huruf dan kata di Introduce to Japanese, pelajaran di Smart Classroom, dan bacaan.",
+      en: "Male Japanese voice: the curriculum book, conversations and exercises in Daily Conversation Class, letters and words in Introduce to Japanese, Smart Classroom lessons, and reading aloud.",
+      ja: "日本語の男性の声。教科書、Daily Conversation Classの会話と練習、Introduce to Japaneseの文字と言葉、Smart Classroomの授業、読み上げに使っています。",
     },
     change: {
       id: "Naskah percakapannya ditulis MANABI. Kecepatan, jeda, dan cara baca disesuaikan, lalu suaranya disimpan sebagai berkas audio.",
@@ -169,9 +190,9 @@ const VOICES: Source[] = [
     licenseUrl: "https://www.meimeihimari.com/terms-of-use",
     links: VOICEVOX_LINKS,
     use: {
-      id: "Suara perempuan bahasa Jepang: percakapan dan latihan Daily Conversation Class, salam dan kata di Introduce to Japanese, dan pilihan suara perempuan di pelajaran.",
-      en: "Female Japanese voice: conversations and exercises in Daily Conversation Class, greetings and words in Introduce to Japanese, and the female voice option in lessons.",
-      ja: "日本語の女性の声。Daily Conversation Classの会話と練習、Introduce to Japaneseのあいさつと言葉、授業で選べる女性の声に使っています。",
+      id: "Suara perempuan bahasa Jepang: percakapan dan latihan Daily Conversation Class, salam dan kata di Introduce to Japanese, pilihan suara perempuan di pelajaran, dan buku kurikulum.",
+      en: "Female Japanese voice: conversations and exercises in Daily Conversation Class, greetings and words in Introduce to Japanese, the female voice option in lessons, and the curriculum book.",
+      ja: "日本語の女性の声。Daily Conversation Classの会話と練習、Introduce to Japaneseのあいさつと言葉、授業で選べる女性の声、教科書に使っています。",
     },
     change: {
       id: "Naskah percakapannya ditulis MANABI. Kecepatan, jeda, dan cara baca disesuaikan, lalu suaranya disimpan sebagai berkas audio.",
@@ -184,6 +205,10 @@ const VOICES: Source[] = [
       ja: "このクレジットを表示し、声の権利者の規約を守れば、個人も企業も利用できます。",
     },
   },
+  bookVoice("雀松朱司", "https://www.virvoxproject.com/voicevox%E3%81%AE%E5%88%A9%E7%94%A8%E8%A6%8F%E7%B4%84", "VirVox Project", { id: "huruf, kata, contoh, dan tokoh Tanaka", en: "letters, words, examples, and the character Tanaka", ja: "文字、言葉、例文、田中さん" }),
+  bookVoice("春日部つむぎ", "https://tsumugi-official.studio.site/rule", "春日部つむぎ", { id: "tokoh Siti", en: "the character Siti", ja: "シティさん" }),
+  bookVoice("九州そら", "https://zunko.jp/con_ongen_kiyaku.html", "東北ずん子・ずんだもんプロジェクト", { id: "petugas toko dan kantor", en: "shop and office staff", ja: "店員と係の人" }),
+  bookVoice("剣崎雌雄", "https://frontier.creatia.cc/fanclubs/413/posts/4507", "剣崎雌雄", { id: "tokoh lain", en: "other characters", ja: "そのほかの人" }),
   {
     name: "Supertonic 3 © 2026 Supertone Inc.",
     url: "https://huggingface.co/Supertone/supertonic-3",
@@ -191,9 +216,9 @@ const VOICES: Source[] = [
     licenseUrl: "https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE",
     links: [{ label: "Supertonic (MIT)", url: "https://github.com/supertone-inc/supertonic/blob/main/LICENSE" }],
     use: {
-      id: "Berita di beranda, suara penjelasan selain bahasa Jepang, misalnya bahasa Indonesia dan Inggris, dan sulih suara video Sensei.",
-      en: "The news on the home page, explanations in languages other than Japanese, such as Indonesian and English, and the dubbing of Sensei videos.",
-      ja: "トップページのニュース、インドネシア語や英語など日本語以外の説明の音声、Senseiの動画の吹き替え。",
+      id: "Berita di beranda, suara penjelasan selain bahasa Jepang, misalnya bahasa Indonesia dan Inggris, sulih suara video Sensei, dan penjelasan di buku kurikulum.",
+      en: "The news on the home page, explanations in languages other than Japanese, such as Indonesian and English, the dubbing of Sensei videos, and the explanations in the curriculum book.",
+      ja: "トップページのニュース、インドネシア語や英語など日本語以外の説明の音声、Senseiの動画の吹き替え、教科書の説明。",
     },
     change: { id: "Modelnya tidak diubah.", en: "The model is unchanged.", ja: "モデルは変更していません。" },
     terms: {
@@ -242,7 +267,7 @@ function List({ items, T, locale }: { items: Source[]; T: Text; locale: AuthLoca
   return (
     <ul className="mt-6 border-t">
       {items.map((s) => (
-        <li key={s.url} id={s.id} className="grid scroll-mt-24 gap-x-8 gap-y-1 border-b py-5 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <li key={s.name} id={s.id} className="grid scroll-mt-24 gap-x-8 gap-y-1 border-b py-5 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <div>
             <a href={s.url} className={`font-bold ${LINK}`} lang={s.ja ? "ja" : undefined}>
               {s.name}

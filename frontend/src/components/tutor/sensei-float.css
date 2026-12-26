@@ -1,5 +1,6 @@
+/* --snf-lift = tinggi pemutar yang menempel di bawah layar, misalnya buku kurikulum (docs/139). */
 /* Chat mengambang マナビ先生 (docs/124). z-index di bawah pemberitahuan versi baru dan panel kelas (80), di atas header (50). */
-.snf, .snf-panel { position: fixed; z-index: 58; right: max(1.5rem, env(safe-area-inset-right)); bottom: calc(1.5rem + env(safe-area-inset-bottom)); color: #111; color-scheme: light; font-size: 16px; }
+.snf, .snf-panel { position: fixed; z-index: 58; right: max(1.5rem, env(safe-area-inset-right)); bottom: calc(1.5rem + var(--snf-lift, 0px) + env(safe-area-inset-bottom)); color: #111; color-scheme: light; font-size: 16px; }
 .snf { display: flex; align-items: center; gap: 12px; pointer-events: none; }
 .snf > * { pointer-events: auto; }
 .snf :focus-visible, .snf-panel :focus-visible { outline: 3px solid #111; outline-offset: 2px; }
@@ -41,7 +42,7 @@
 body:has(.snf-open, .snf-panel) .hm-footer-end { padding-bottom: 5.5rem; }
 
 @media (max-width: 640px) {
-  .snf { right: 1rem; bottom: calc(1rem + env(safe-area-inset-bottom)); }
+  .snf { right: 1rem; bottom: calc(1rem + var(--snf-lift, 0px) + env(safe-area-inset-bottom)); }
   .snf-open { width: 60px; height: 60px; }
   .snf-panel { right: 0; bottom: 0; left: 0; width: auto; height: min(40rem, 88dvh); border-width: 1px 0 0; border-radius: 16px 16px 0 0; }
   body:has(.mnb-update) .snf { bottom: 6.5rem; }

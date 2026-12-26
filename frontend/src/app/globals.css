@@ -3062,7 +3062,7 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgb(230 0 18
 .mcl-empty { display: grid; justify-items: center; gap: 0.5rem; padding: 1.5rem 1rem; text-align: center; }
 .mcl-empty svg { color: var(--mcl-red); }
 .mcl-empty p { margin: 0; font-size: 0.8rem; color: var(--mcl-muted); }
-/* Daftar yang terus bertambah (docs/139): setinggi beberapa baris, sisanya digulir naik turun di dalamnya. Batang gulirnya
+/* Daftar yang terus bertambah (docs/140): setinggi beberapa baris, sisanya digulir naik turun di dalamnya. Batang gulirnya
    selalu terlihat, juga di Mac yang biasanya menyembunyikannya. Tinggi lain lewat --scroll-h. */
 .mnb-scroll, .mcl-materials, .mam-dest-list { max-height: var(--scroll-h, min(26rem, 62dvh)); overflow: auto; }
 .mnb-scroll :focus-visible, .mcl-materials :focus-visible, .mam-dest-list :focus-visible { outline-offset: -3px; }
@@ -4051,7 +4051,7 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .exp-sensei i { position: absolute; background-repeat: no-repeat; opacity: clamp(0, var(--mouth, 0) * var(--steps) - var(--from), 1); }
 .exp-start { position: absolute; right: 30cqw; bottom: calc(var(--fb) + 2.75rem); left: 0; margin: 0 auto; display: grid; place-items: center; width: 4rem; height: 4rem; border: 0; border-radius: 999px; background: var(--mcl-red); color: #fff; box-shadow: 0 8px 24px rgb(0 0 0 / 0.35); }
 @container (max-width: 56rem) { .exp-screen > * { --stage: 30cqw; --edge: calc(var(--ft) + 1.5cqw); } .exp-screen .exb { height: clamp(25rem, 33.4cqw + 38px, 27rem); padding-right: calc(32cqw + 0.5rem); } .exp-start { right: 32cqw; } }
-/* Papan bersuara tanpa foto Sensei (docs/139): tulisannya memakai seluruh lebar papan */
+/* Papan bersuara tanpa foto Sensei (docs/140): tulisannya memakai seluruh lebar papan */
 .exp-screen.is-plain .exb { padding-right: 2.75rem; }
 .exp-screen.is-plain .exp-start { right: 0; left: 0; }
 .exp-start svg { margin-left: 0.2rem; }

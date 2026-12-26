@@ -1,0 +1,813 @@
+{
+"days": [
+{
+"n": 1,
+"t": "Membaca dan menulis あ い う え お",
+"k": "あ",
+"l": [
+"h1"
+]
+},
+{
+"n": 2,
+"t": "Membaca えき dan すし",
+"k": "す",
+"l": [
+"h2",
+"h3"
+]
+},
+{
+"n": 3,
+"t": "Membaca つくえ, ねこ, dan さかな",
+"k": "ね",
+"l": [
+"h4",
+"h5"
+]
+},
+{
+"n": 4,
+"t": "Membaca はな, うみ, dan あめ",
+"k": "は",
+"l": [
+"h6",
+"h7"
+]
+},
+{
+"n": 5,
+"t": "Membaca semua huruf dasar hiragana",
+"k": "わ",
+"l": [
+"h8",
+"h9",
+"h10"
+]
+},
+{
+"n": 6,
+"t": "Membaca がぎぐげご, ざじずぜぞ, dan だぢづでど",
+"k": "が",
+"l": [
+"h11",
+"h12",
+"h13"
+]
+},
+{
+"n": 7,
+"t": "Membaca そば, てんぷら, dan おちゃ",
+"k": "ぱ",
+"l": [
+"h14",
+"h15",
+"h16"
+]
+},
+{
+"n": 8,
+"t": "Membedakan おばさん dan おばあさん, きて dan きって",
+"k": "っ",
+"l": [
+"h17",
+"h18",
+"h19"
+]
+},
+{
+"n": 9,
+"t": "Membaca katakana pertamamu, ケーキ",
+"k": "ア",
+"l": [
+"k1",
+"k2"
+]
+},
+{
+"n": 10,
+"t": "Membaca アイス dan タクシー",
+"k": "タ",
+"l": [
+"k3",
+"k4"
+]
+},
+{
+"n": 11,
+"t": "Membaca ノート dan コーヒー",
+"k": "ノ",
+"l": [
+"k5",
+"k6"
+]
+},
+{
+"n": 12,
+"t": "Membaca トマト, タイヤ, dan ホテル",
+"k": "ホ",
+"l": [
+"k7",
+"k8",
+"k9"
+]
+},
+{
+"n": 13,
+"t": "Membaca menu tanpa romaji",
+"k": "メ",
+"l": [
+"k10",
+"k11",
+"k12"
+]
+},
+{
+"n": 14,
+"t": "Membaca インドネシア dan パスポート",
+"k": "パ",
+"l": [
+"k13",
+"k14",
+"k15"
+]
+},
+{
+"n": 15,
+"t": "Gerbang 1. Menulis namamu sendiri dan membaca semua kana dasar",
+"k": "ブ",
+"l": [
+"k16",
+"k17"
+]
+},
+{
+"n": 16,
+"t": "Menyebut asal dan pekerjaan, lalu menanyakannya kembali",
+"k": "人",
+"l": []
+},
+{
+"n": 17,
+"t": "Menanyakan nama benda dan mengembalikannya ke pemiliknya",
+"k": "三",
+"l": []
+},
+{
+"n": 18,
+"t": "Membaca jam kerja dan menyebut jadwal",
+"k": "時",
+"l": []
+},
+{
+"n": 19,
+"t": "Menanyakan letak toilet dan menemukan tempatnya",
+"k": "口",
+"l": []
+},
+{
+"n": 20,
+"t": "Membeli tiga barang dengan jumlah dan harga yang benar",
+"k": "円",
+"l": []
+},
+{
+"n": 21,
+"t": "Menceritakan satu hari biasa",
+"k": "月",
+"l": []
+},
+{
+"n": 22,
+"t": "Menceritakan kemarin",
+"k": "昨",
+"l": []
+},
+{
+"n": 23,
+"t": "Naik kereta dan bus ke tujuan yang benar",
+"k": "駅",
+"l": []
+},
+{
+"n": 24,
+"t": "Memesan makanan dan menyebut yang tidak bisa dimakan",
+"k": "食",
+"l": []
+},
+{
+"n": 25,
+"t": "Menyebut kesukaan dan keinginan",
+"k": "好",
+"l": []
+},
+{
+"n": 26,
+"t": "Menjelaskan foto keluarga dan rumah",
+"k": "家",
+"l": []
+},
+{
+"n": 27,
+"t": "Menggambarkan kamar dan kota",
+"k": "大",
+"l": []
+},
+{
+"n": 28,
+"t": "Menceritakan liburan dan kesannya",
+"k": "山",
+"l": []
+},
+{
+"n": 29,
+"t": "Mengajak teman dan menentukan janji",
+"k": "友",
+"l": []
+},
+{
+"n": 30,
+"t": "Gerbang 2. Melewati latihan ujian tingkat A1",
+"k": "門",
+"l": []
+},
+{
+"n": 31,
+"t": "Meminta tolong rekan kerja",
+"k": "書",
+"l": []
+},
+{
+"n": 32,
+"t": "Mengikuti tiga perintah kerja berturut-turut",
+"k": "開",
+"l": []
+},
+{
+"n": 33,
+"t": "Menjawab “sedang apa?” dan menjelaskan pekerjaan",
+"k": "働",
+"l": []
+},
+{
+"n": 34,
+"t": "Meminta izin dan memahami larangan",
+"k": "禁",
+"l": []
+},
+{
+"n": 35,
+"t": "Menjelaskan urutan pekerjaan dari awal sampai selesai",
+"k": "洗",
+"l": []
+},
+{
+"n": 36,
+"t": "Memahami peringatan keselamatan",
+"k": "危",
+"l": []
+},
+{
+"n": 37,
+"t": "Membedakan yang wajib dan yang tidak",
+"k": "早",
+"l": []
+},
+{
+"n": 38,
+"t": "Menjelaskan sakit kepada dokter",
+"k": "痛",
+"l": []
+},
+{
+"n": 39,
+"t": "Memahami aturan minum obat dan memberi saran",
+"k": "薬",
+"l": []
+},
+{
+"n": 40,
+"t": "Menelepon tempat kerja karena sakit atau terlambat",
+"k": "遅",
+"l": []
+},
+{
+"n": 41,
+"t": "Menceritakan hobi dan kemampuan",
+"k": "歌",
+"l": []
+},
+{
+"n": 42,
+"t": "Menceritakan pengalaman",
+"k": "旅",
+"l": []
+},
+{
+"n": 43,
+"t": "Berbicara biasa kepada teman dan sopan kepada atasan",
+"k": "気",
+"l": []
+},
+{
+"n": 44,
+"t": "Menyampaikan pendapat dan pesan orang lain",
+"k": "言",
+"l": []
+},
+{
+"n": 45,
+"t": "Gerbang 3. Melewati latihan ujian tingkat A2.1",
+"k": "力",
+"l": []
+},
+{
+"n": 46,
+"t": "Memberi dan mengikuti petunjuk jalan",
+"k": "道",
+"l": []
+},
+{
+"n": 47,
+"t": "Menunjukkan orang yang dimaksud di tempat ramai",
+"k": "赤",
+"l": []
+},
+{
+"n": 48,
+"t": "Membandingkan dua barang lalu memilih",
+"k": "店",
+"l": []
+},
+{
+"n": 49,
+"t": "Mengirim paket dan bertanya bila ada masalah",
+"k": "送",
+"l": []
+},
+{
+"n": 50,
+"t": "Meminta bantuan dan berterima kasih atas bantuan",
+"k": "貸",
+"l": []
+},
+{
+"n": 51,
+"t": "Melaporkan mesin rusak dan sebabnya",
+"k": "故",
+"l": []
+},
+{
+"n": 52,
+"t": "Menyiapkan alat sesuai petunjuk",
+"k": "置",
+"l": []
+},
+{
+"n": 53,
+"t": "Menjelaskan apa yang sekarang sudah bisa dilakukan",
+"k": "自",
+"l": []
+},
+{
+"n": 54,
+"t": "Menyusun rencana dan mengisi formulir cuti",
+"k": "計",
+"l": []
+},
+{
+"n": 55,
+"t": "Memahami kabar cuaca dan perkiraan",
+"k": "台",
+"l": []
+},
+{
+"n": 56,
+"t": "Bertindak benar setelah pengumuman gempa atau kebakaran",
+"k": "震",
+"l": []
+},
+{
+"n": 57,
+"t": "Memahami ucapan petugas toko, bank, dan kantor",
+"k": "様",
+"l": []
+},
+{
+"n": 58,
+"t": "Menemukan informasi di jadwal sampah, brosur, dan pengumuman",
+"k": "表",
+"l": []
+},
+{
+"n": 59,
+"t": "Menyelesaikan simulasi pertama dalam 60 menit",
+"k": "一",
+"l": []
+},
+{
+"n": 60,
+"t": "Menutup tiga titik lemah milik sendiri",
+"k": "直",
+"l": []
+},
+{
+"n": 61,
+"t": "Menyelesaikan simulasi kedua dan membandingkan hasilnya",
+"k": "二",
+"l": []
+},
+{
+"n": 62,
+"t": "Melewati hari pertama kerja: melapor, mengabari, bertanya",
+"k": "初",
+"l": []
+},
+{
+"n": 63,
+"t": "Menjawab wawancara kerja selama 5 menit",
+"k": "話",
+"l": []
+},
+{
+"n": 64,
+"t": "Menyelesaikan simulasi ketiga",
+"k": "三",
+"l": []
+},
+{
+"n": 65,
+"t": "Gerbang 4. Melewati satu hari di Jepang dari pagi sampai malam",
+"k": "学",
+"l": []
+}
+],
+"letters": [
+{
+"id": "h1",
+"t": "あ い う え お",
+"s": "Lima bunyi pertama, あ sampai お",
+"d": 1
+},
+{
+"id": "h2",
+"t": "か き く け こ",
+"s": "Baris か, dari か sampai こ",
+"d": 2
+},
+{
+"id": "h3",
+"t": "さ し す せ そ",
+"s": "Baris さ, dari さ sampai そ",
+"d": 2
+},
+{
+"id": "h4",
+"t": "た ち つ て と",
+"s": "Baris た, dari た sampai と",
+"d": 3
+},
+{
+"id": "h5",
+"t": "な に ぬ ね の",
+"s": "Baris な, dari な sampai の",
+"d": 3
+},
+{
+"id": "h6",
+"t": "は ひ ふ へ ほ",
+"s": "Baris は, dari は sampai ほ",
+"d": 4
+},
+{
+"id": "h7",
+"t": "ま み む め も",
+"s": "Baris ま, dari ま sampai も",
+"d": 4
+},
+{
+"id": "h8",
+"t": "や ゆ よ",
+"s": "Baris や, tiga huruf: や, ゆ, よ",
+"d": 5
+},
+{
+"id": "h9",
+"t": "ら り る れ ろ",
+"s": "Baris ら, dari ら sampai ろ",
+"d": 5
+},
+{
+"id": "h10",
+"t": "わ を ん",
+"s": "Tiga huruf terakhir: わ, を, ん",
+"d": 5
+},
+{
+"id": "h11",
+"t": "が ぎ ぐ げ ご",
+"s": "Dua garis kecil: baris が",
+"d": 6
+},
+{
+"id": "h12",
+"t": "ざ じ ず ぜ ぞ",
+"s": "Dua garis kecil: baris ざ",
+"d": 6
+},
+{
+"id": "h13",
+"t": "だ ぢ づ で ど",
+"s": "Dua garis kecil: baris だ",
+"d": 6
+},
+{
+"id": "h14",
+"t": "ば び ぶ べ ぼ",
+"s": "Dua garis kecil: baris ば",
+"d": 7
+},
+{
+"id": "h15",
+"t": "ぱ ぴ ぷ ぺ ぽ",
+"s": "Satu lingkaran kecil: baris ぱ",
+"d": 7
+},
+{
+"id": "h16",
+"t": "きゃ … ちょ",
+"s": "Huruf besar dan kecil: きゃ, しゃ, ちゃ",
+"d": 7
+},
+{
+"id": "h17",
+"t": "にゃ … りょ",
+"s": "Huruf besar dan kecil: にゃ, ひゃ, みゃ, りゃ",
+"d": 8
+},
+{
+"id": "h18",
+"t": "ぎゃ … ぴょ",
+"s": "Huruf besar dan kecil dengan tanda: ぎゃ, じゃ, びゃ, ぴゃ",
+"d": 8
+},
+{
+"id": "h19",
+"t": "っ … おう",
+"s": "Ketukan diam っ dan bunyi panjang",
+"d": 8
+},
+{
+"id": "k1",
+"t": "ア イ ウ エ オ",
+"s": "Katakana pertama, ア sampai オ, dan garis panjang ー",
+"d": 9
+},
+{
+"id": "k2",
+"t": "カ キ ク ケ コ",
+"s": "Baris カ, dari カ sampai コ",
+"d": 9
+},
+{
+"id": "k3",
+"t": "サ シ ス セ ソ",
+"s": "Baris サ, dari サ sampai ソ",
+"d": 10
+},
+{
+"id": "k4",
+"t": "タ チ ツ テ ト",
+"s": "Baris タ, dari タ sampai ト",
+"d": 10
+},
+{
+"id": "k5",
+"t": "ナ ニ ヌ ネ ノ",
+"s": "Baris ナ, dari ナ sampai ノ",
+"d": 11
+},
+{
+"id": "k6",
+"t": "ハ ヒ フ ヘ ホ",
+"s": "Baris ハ, dari ハ sampai ホ",
+"d": 11
+},
+{
+"id": "k7",
+"t": "マ ミ ム メ モ",
+"s": "Baris マ, dari マ sampai モ",
+"d": 12
+},
+{
+"id": "k8",
+"t": "ヤ ユ ヨ",
+"s": "Baris ヤ, tiga huruf: ヤ, ユ, ヨ",
+"d": 12
+},
+{
+"id": "k9",
+"t": "ラ リ ル レ ロ",
+"s": "Baris ラ, dari ラ sampai ロ",
+"d": 12
+},
+{
+"id": "k10",
+"t": "ワ ヲ ン",
+"s": "Tiga huruf terakhir: ワ, ヲ, ン",
+"d": 13
+},
+{
+"id": "k11",
+"t": "ガ ギ グ ゲ ゴ",
+"s": "Dua garis kecil: baris ガ",
+"d": 13
+},
+{
+"id": "k12",
+"t": "ザ ジ ズ ゼ ゾ",
+"s": "Dua garis kecil: baris ザ",
+"d": 13
+},
+{
+"id": "k13",
+"t": "ダ ヂ ヅ デ ド",
+"s": "Dua garis kecil: baris ダ",
+"d": 14
+},
+{
+"id": "k14",
+"t": "バ ビ ブ ベ ボ",
+"s": "Dua garis kecil: baris バ",
+"d": 14
+},
+{
+"id": "k15",
+"t": "パ ピ プ ペ ポ",
+"s": "Satu lingkaran kecil: baris パ",
+"d": 14
+},
+{
+"id": "k16",
+"t": "キャ … ピョ",
+"s": "Huruf besar dan kecil dalam katakana",
+"d": 15
+},
+{
+"id": "k17",
+"t": "ッ … ジェ",
+"s": "Ketukan diam ッ, dan huruf untuk menulis namamu",
+"d": 15
+}
+],
+"parts": [
+{
+"id": "sampul",
+"t": "Sampul"
+},
+{
+"id": "isi",
+"t": "Daftar isi"
+},
+{
+"id": "penerbit",
+"t": "Hak cipta dan penerbit"
+},
+{
+"id": "masalah",
+"t": "Masalah yang harus diselesaikan"
+},
+{
+"id": "solusi",
+"t": "MANABI sebagai solusi"
+},
+{
+"id": "filosofi",
+"t": "Filosofi"
+},
+{
+"id": "capaian",
+"t": "Capaian belajar"
+},
+{
+"id": "peta",
+"t": "Peta tiga belas minggu"
+},
+{
+"id": "sesi",
+"t": "Satu hari, enam sesi"
+},
+{
+"id": "cara",
+"t": "Cara memakai buku"
+},
+{
+"id": "metode",
+"t": "Metode dan batasnya"
+},
+{
+"id": "banding",
+"t": "Buku yang dibandingkan"
+},
+{
+"id": "bocor",
+"t": "Peta titik bocor pelajar Indonesia"
+},
+{
+"id": "tetangga",
+"t": "Pelajar Asia Tenggara lainnya"
+},
+{
+"id": "penilaian",
+"t": "Empat gerbang penilaian"
+},
+{
+"id": "tahap-1",
+"t": "Tahap 1. Akar"
+},
+{
+"id": "langkah",
+"t": "Satu pertemuan huruf, lima langkah"
+},
+{
+"id": "daftar-huruf",
+"t": "36 pertemuan huruf"
+},
+{
+"id": "gerbang-1",
+"t": "Gerbang 1. Huruf"
+},
+{
+"id": "jembatan-1",
+"t": "Pekan jembatan 1"
+},
+{
+"id": "tahap-2",
+"t": "Tahap 2. Tunas"
+},
+{
+"id": "gerbang-2",
+"t": "Gerbang 2. Setara latihan A1"
+},
+{
+"id": "jembatan-2",
+"t": "Pekan jembatan 2"
+},
+{
+"id": "tahap-3",
+"t": "Tahap 3. Daun"
+},
+{
+"id": "gerbang-3",
+"t": "Gerbang 3. Setara latihan A2.1"
+},
+{
+"id": "jembatan-3",
+"t": "Pekan jembatan 3"
+},
+{
+"id": "tahap-4",
+"t": "Tahap 4. Ujung daun"
+},
+{
+"id": "gerbang-4",
+"t": "Gerbang 4. Setara latihan A2.2"
+},
+{
+"id": "pola",
+"t": "Daftar pola kalimat"
+},
+{
+"id": "goresan-hiragana",
+"t": "Urutan goresan hiragana"
+},
+{
+"id": "goresan-katakana",
+"t": "Urutan goresan katakana"
+},
+{
+"id": "kanji",
+"t": "228 kanji dan urutan goresannya"
+},
+{
+"id": "kosakata",
+"t": "Daftar kosakata"
+},
+{
+"id": "kunci-huruf",
+"t": "Kunci jawaban bagian huruf"
+},
+{
+"id": "kunci",
+"t": "Kunci jawaban dan naskah suara"
+},
+{
+"id": "pustaka",
+"t": "Daftar pustaka"
+},
+{
+"id": "lisensi",
+"t": "Suara dan lisensi"
+}
+]
+}

@@ -1,0 +1,195 @@
+/* Halaman Kurikulum (docs/139). Identitas dan lebar dari .jh (course-hub.css). Empat warna tahap sama dengan bukunya. */
+.cu { --cu-1: #f6b79c; --cu-2: #f3c94e; --cu-3: #a7d3b8; --cu-4: #7fb2dd; }
+.cu-crumbs { min-height: 2.25rem; }
+.cu-crumbs a { display: inline-flex; align-items: center; min-height: 2.25rem; }
+.cu-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 380px); gap: 0 72px; align-items: center; padding-top: 24px; }
+.cu-hero h1 { font-size: clamp(38px, 5.6vw, 84px); line-height: 1.12; letter-spacing: -0.03em; }
+.jh .cu-ja { margin: 14px 0 26px; font: 700 clamp(18px, 1.7vw, 24px) / 1.4 var(--font-serif-jp), serif; }
+.cu-lead { max-width: 32em; margin: 0 0 28px; font-size: 19px; }
+.cu-cover { width: 100%; height: auto; border: 1px solid #111; box-shadow: 14px 14px 0 var(--cu-2); }
+.cu-facts { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 56px 0 0; border-top: 2px solid #111; border-bottom: 1px solid #111; }
+.cu-facts > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; padding: 16px 20px 22px; }
+.cu-facts > div + div { border-left: 1px solid #111; }
+.cu-facts dd { margin: 0; font-size: clamp(44px, 5vw, 72px); font-weight: 800; line-height: 1.1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.cu-facts dt { font-size: 16px; line-height: 1.45; }
+
+/* Tiga belas minggu */
+.cu-stage { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 9fr); border-top: 2px solid #111; }
+.cu-stage:last-child { border-bottom: 2px solid #111; }
+.cu-stage > header { padding: 22px 24px 26px; background: var(--c); }
+.cu-stage.is-1 { --c: var(--cu-1); }
+.cu-stage.is-2 { --c: var(--cu-2); }
+.cu-stage.is-3 { --c: var(--cu-3); }
+.cu-stage.is-4 { --c: var(--cu-4); }
+.cu-stage h3 { font-size: 34px; }
+.cu-stage header p { margin: 8px 0 0; line-height: 1.45; }
+.cu-week + .cu-week { border-top: 1px solid #111; }
+.cu-week summary { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) auto 24px; gap: 16px; align-items: center; min-height: 78px; padding: 12px 16px 12px 24px; list-style: none; cursor: pointer; }
+.cu-week summary::-webkit-details-marker { display: none; }
+.cu-week summary:hover, .cu-week[open] summary { background: #f6f4ef; }
+.cu-week summary:focus-visible { outline: 3px solid #2563b8; outline-offset: -3px; }
+.cu-week summary svg { width: 22px; height: 22px; transition: transform 0.2s; }
+.cu-week[open] summary svg { transform: rotate(180deg); }
+.cu-wn { font-size: 18px; font-weight: 700; white-space: nowrap; }
+.cu-wt > * { display: block; line-height: 1.4; }
+.cu-wt b { font-size: 19px; }
+.cu-wt small { margin-top: 2px; font-size: 15px; }
+.cu-gate { padding: 5px 12px; border: 2px solid #111; border-radius: 6px; background: #fff; font-size: 15px; font-weight: 700; white-space: nowrap; }
+.cu-week ul { margin: 0; padding: 0 16px 16px 24px; list-style: none; background: #f6f4ef; }
+.cu-week li { border-top: 1px solid #cfc8b8; }
+.cu-week li > a { display: grid; grid-template-columns: 44px minmax(0, 1fr) 20px; gap: 16px; align-items: center; min-height: 58px; padding: 8px 0; line-height: 1.4; }
+.jh .cu-week li > a > span:first-child { font: 700 30px / 1.2 var(--font-serif-jp), serif; }
+.cu-week li small { display: block; font-size: 14px; }
+.cu-week li svg { width: 18px; height: 18px; }
+.cu-week li > a:hover span + span, .cu-week li > a:hover b { text-decoration: underline; text-decoration-color: #c71925; text-underline-offset: 4px; }
+.cu-week li p { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px 60px; }
+.cu-week li p a { display: inline-flex; align-items: center; min-height: 44px; padding: 4px 14px; border: 1px solid #111; border-radius: 6px; background: #fff; font-weight: 600; }
+.cu-week li p a:hover { background: var(--c); }
+
+/* Satu hari */
+.cu-sessions { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin: 0; padding: 0; border-top: 2px solid #111; border-bottom: 1px solid #111; list-style: none; }
+.cu-sessions li { padding: 14px 18px 24px; }
+.cu-sessions li + li { border-left: 1px solid #111; }
+.cu-sessions b { font-size: 44px; font-weight: 800; line-height: 1.2; }
+.cu-sessions h3 { margin: 6px 0; font-size: 21px; font-weight: 700; line-height: 1.3; }
+.cu-sessions p { margin: 0; font-size: 16px; line-height: 1.5; }
+.cu-under { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 64px; align-items: center; margin-top: 24px; }
+.cu-under p { margin: 0; }
+.cu-review { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+.cu-review span { display: flex; gap: 6px; }
+.cu-review b { display: grid; place-items: center; width: 42px; height: 42px; border: 2px solid #111; border-radius: 50%; background: var(--cu-2); font-variant-numeric: tabular-nums; }
+
+/* Empat gerbang */
+.cu-gates { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.cu-gates li { padding: 20px 22px 24px; border-radius: 8px; background: #fff; }
+.cu-gates a { display: block; margin-bottom: 10px; }
+.cu-gates a:hover b { text-decoration: underline; text-decoration-color: #c71925; text-underline-offset: 4px; }
+.cu-gates a > * { display: block; }
+.cu-gates small { font-size: 16px; }
+.cu-gates b { font-size: 22px; line-height: 1.3; }
+.cu-gates p { margin: 0; font-size: 16px; line-height: 1.5; }
+.cu-gates p + p { margin-top: 10px; padding-top: 10px; border-top: 1px solid #111; }
+.cu-note { max-width: 48em; margin: 22px 0 0; font-size: 16px; }
+
+.cu-end .cu-who { display: block; margin-bottom: 20px; line-height: 1.5; }
+.jh .cu-end .jh-btn + .jh-btn { margin-top: 10px; }
+.cu-end .jh-promise .jh-btn:not(.is-black) { color: #111; }
+.cu-end small { display: block; margin-top: 18px; font-size: 14px; }
+
+/* Akun official */
+.cu-official { margin-bottom: 72px; padding: 32px; border: 2px solid #111; border-radius: 10px; }
+.cu-official p { margin: 0 0 8px; }
+.cu-official h2 { margin-bottom: 8px; font-size: 32px; }
+.cu-official-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 64px; margin-top: 20px; }
+.cu-official label.jh-btn { position: relative; cursor: pointer; }
+.cu-official label.jh-btn:focus-within { outline: 3px solid #2563b8; outline-offset: 3px; }
+.cu-official label.jh-btn[aria-disabled="true"] { opacity: 0.6; cursor: default; }
+.cu-official input[type="file"] { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: inherit; }
+.cu-official [role="status"], .cu-official .cu-error { margin-top: 12px; }
+.cu-official .cu-error { padding: 10px 14px; border-left: 4px solid #c71925; background: #f6f4ef; }
+.cu-official progress { display: block; width: 100%; height: 10px; margin-top: 6px; accent-color: #111; }
+.cu-official fieldset { margin: 24px 0 0; padding: 0; border: 0; }
+.cu-official legend, .cu-official h3 { margin-bottom: 6px; font-size: 18px; font-weight: 700; }
+.cu-official fieldset label { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.cu-official input[type="radio"] { width: 20px; height: 20px; accent-color: #111; }
+.cu-official ul { margin: 0; padding: 0; list-style: none; }
+.cu-official li { padding: 12px 0; border-top: 1px solid #111; }
+.cu-official li > * { display: block; }
+.cu-official li button { min-height: 44px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+/* Buku. Latar abu birunya melebar ke tepi layar tanpa mengubah lebar halaman (docs/63). */
+.cu-book { margin-top: 12px; scroll-margin-top: 5rem; background: #dfe6ee; box-shadow: 0 0 0 100vmax #dfe6ee; clip-path: inset(0 -100vmax); }
+.cu-host { display: block; min-height: 60vh; padding: 24px 0; }
+.cu-credit { max-width: 665px; margin: 0 auto; padding: 0 0 24px; font-size: 14px; text-align: center; }
+.cu-credit a { white-space: nowrap; }
+.cu-wait { display: grid; place-items: center; min-height: 74vh; padding: 40px 0; }
+.cu-wait p { margin: 0; }
+.cu-card { width: min(100%, 38rem); padding: 36px; border-radius: 10px; background: #fff; }
+.cu-card h2 { margin-bottom: 10px; font-size: 32px; line-height: 1.25; }
+.cu-card .cu-here { margin-bottom: 16px; padding-left: 14px; border-left: 6px solid var(--cu-2); font-weight: 700; }
+.cu-card > p:not(.cu-here) { margin-bottom: 24px; }
+.cu-bar {
+  position: sticky; z-index: 5; bottom: 0; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center;
+  padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); background: #fff;
+  border-image: linear-gradient(#111 2px, #fff 2px) fill 0 / 0 / 0 100vw;
+}
+.cu-bar :is(button, select, a) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 6px 16px; border: 2px solid #111; border-radius: 8px; background: #fff; color: #111; font-size: 16px; font-weight: 700; cursor: pointer; }
+.cu-bar :is(button, a):hover:not(:disabled) { background: #f6f4ef; }
+.cu-bar :disabled { opacity: 0.4; cursor: default; }
+.cu-bar svg { width: 20px; height: 20px; flex: none; }
+.cu-bar .cu-main, .cu-bar .cu-main:hover:not(:disabled) { min-width: 14.5rem; background: var(--cu-2); }
+.cu-bar [aria-pressed="true"], .cu-bar [aria-pressed="true"]:hover:not(:disabled) { background: #a9d6ea; }
+.cu-nav { display: flex; gap: 8px; min-width: 0; }
+.cu-bar .cu-nav :is(button, a) { flex: none; width: 46px; padding: 0; }
+.cu-bar select { width: 22rem; max-width: 100%; min-width: 0; padding: 0 10px; text-overflow: ellipsis; }
+.cu-msg { flex: 1 0 100%; margin: 0; text-align: center; font-weight: 600; }
+
+.cu-quiz { width: min(30rem, calc(100vw - 24px)); max-height: calc(100dvh - 24px); margin: auto; padding: 22px; border: 2px solid #111; border-radius: 12px; background: #fff; color: #111; }
+.cu-quiz::backdrop { background: rgb(17 17 17 / 0.55); }
+.cu-quiz header { display: flex; align-items: center; justify-content: space-between; }
+.cu-quiz h2 { font-size: 24px; font-weight: 700; }
+.cu-quiz p { margin: 8px 0 14px; }
+.cu-quiz button { min-height: 52px; padding: 8px 16px; border: 2px solid #111; border-radius: 8px; background: #fff; font-weight: 600; line-height: 1.35; cursor: pointer; }
+.cu-quiz header button { display: grid; place-items: center; width: 46px; min-height: 46px; padding: 0; }
+.cu-quiz button:hover { background: #f6f4ef; }
+.cu-quiz .cu-quiz-play { width: 100%; background: var(--cu-2); }
+.jh .cu-quiz [lang="ja"] { font-family: var(--font-klee), serif; font-weight: 600; }
+.jh .cu-quiz .cu-quiz-word { font-size: 38px; line-height: 1.4; text-align: center; }
+.cu-quiz-options { display: grid; gap: 10px; margin-top: 14px; }
+.cu-quiz-options button > * { display: block; }
+.cu-quiz-options span { font-size: 25px; line-height: 1.3; }
+.cu-quiz-options small { font-size: 15px; }
+.cu-quiz .is-right, .cu-quiz .is-right:hover { background: #8fd3a8; }
+.cu-quiz .is-wrong, .cu-quiz .is-wrong:hover { background: #f6b79c; }
+
+@media (max-width: 1180px) {
+  .cu-sessions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cu-sessions li:nth-child(4) { border-left: 0; }
+  .cu-sessions li:nth-child(n + 4) { border-top: 1px solid #111; }
+  .cu-gates { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cu-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 300px); column-gap: 48px; }
+}
+/* Satu halaman buku lebarnya 665px, jadi di layar kecil bukunya memakai seluruh lebar layar */
+@media (max-width: 760px) {
+  .cu-host { margin-inline: calc(-1 * var(--mnb-page-gutter)); }
+}
+@media (max-width: 700px) { .cu-host { padding: 0 0 20px; } }
+@media (max-width: 820px) {
+  .cu-hero, .cu-stage, .cu-under, .cu-official-grid { grid-template-columns: minmax(0, 1fr); }
+  .cu-hero { padding-top: 12px; }
+  .cu-cover { width: min(60vw, 300px); margin-top: 36px; box-shadow: 10px 10px 0 var(--cu-2); }
+  .cu-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 44px; }
+  .cu-facts > div { padding: 12px 14px 18px; }
+  .cu-facts > div:nth-child(3) { border-left: 0; }
+  .cu-facts > div:nth-child(n + 3) { border-top: 1px solid #111; }
+  .cu-facts dt { font-size: 15px; }
+  .cu-stage > header { padding: 16px 16px 18px; }
+  .cu-stage h3 { font-size: 28px; }
+  .cu-week summary { grid-template-columns: minmax(0, 1fr) auto 22px; gap: 2px 12px; padding: 12px 10px 12px 14px; }
+  .cu-wn { font-size: 15px; }
+  .cu-wt { grid-area: 2 / 1; }
+  .cu-gate { grid-area: 1 / 2 / 3; }
+  .cu-week summary svg { grid-area: 1 / 3 / 3; }
+  .cu-week ul { padding: 0 12px 12px 14px; }
+  .cu-week li > a { grid-template-columns: 36px minmax(0, 1fr) 18px; gap: 12px; }
+  .cu-week li p { margin-left: 48px; }
+  .cu-official { padding: 22px 18px; }
+  .cu-card { padding: 26px 20px; }
+  .cu-card h2 { font-size: 27px; }
+  .cu-bar { gap: 8px; }
+  .cu-bar :is(button, select) { padding-inline: 10px; }
+  .cu-bar .cu-main, .cu-bar .cu-main:hover:not(:disabled) { flex: 1; min-width: 0; }
+  .cu-nav { flex: 1 0 100%; }
+  .cu-bar select { flex: 1; width: 0; }
+}
+@media (max-width: 480px) {
+  .cu-bar :is(button, select) { padding-inline: 8px; font-size: 15px; }
+  .cu-main svg { width: 16px; }
+  .cu-sessions, .cu-gates { grid-template-columns: minmax(0, 1fr); }
+  .cu-sessions li { display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 12px; padding: 14px 4px 16px; }
+  .cu-sessions li + li { border-top: 1px solid #111; border-left: 0; }
+  .cu-sessions b { grid-row: 1 / 3; }
+  .cu-sessions h3 { margin-top: 8px; }
+}
+@media (max-width: 380px) { .cu-main svg { display: none; } }
+@media (prefers-reduced-motion: reduce) { .cu-week summary svg { transition: none; } }

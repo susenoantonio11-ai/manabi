@@ -16,7 +16,7 @@ gulungnya selalu terlihat, dan judul kolom tabel tetap di atas. Daftar yang masi
 | Halaman | Daftar |
 | --- | --- |
 | Tambah Materi | Video yang tayang, papan bersuara yang tayang, Perlu kamu lanjutkan, Semua materi, materi di folder tujuan |
-| Alat official | Kelola Video, daftar Choukai, impor dokumen, riwayat impor grammar, File Manager |
+| Alat official | Edisi buku kurikulum, Kelola Video, daftar Choukai, impor dokumen, riwayat impor grammar, File Manager |
 | Semua kelas | Daftar materi, riwayat kelas |
 | Kanji, Kosakata, Grammar, Reading | Modul, set kata, pola, bacaan, dan hasil pencarian |
 | Smart Exam Room | Riwayat soal otomatis, pilih paket, hasil ujian, soal yang salah di Persiapan |

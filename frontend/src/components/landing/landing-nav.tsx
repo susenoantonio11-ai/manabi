@@ -8,7 +8,7 @@ import { ManabiLogo } from "@/components/brand/manabi-logo";
 import { AUTH_LOCALE_LABELS, AUTH_LOCALES } from "@/lib/i18n/auth-i18n";
 import { MANABI_SENSEI } from "@/lib/brand-assets";
 import { isFocusPage } from "@/lib/focus-pages";
-import { FEATURE_LINKS, PROGRAM_LINKS, TSUNAGU_HREF, type PanelLink } from "./landing-menu";
+import { ABOUT_LINKS, FEATURE_LINKS, PROGRAM_LINKS, TSUNAGU_HREF, type PanelLink } from "./landing-menu";
 import { MyLearning, Notices, ProfileMenu, useLandingAccount, useNotices } from "./landing-account";
 import { LandingPromo } from "./landing-promo";
 import { LandingSearch } from "./landing-search";
@@ -17,7 +17,7 @@ import { useLandingText } from "./use-landing-text";
 /** Halaman aktif = tautan paling spesifik (/practice/reading/library milik Artikel, bukan Reading Master Class). */
 function currentHref(pathname: string) {
   if (pathname.startsWith("/mock-exam")) return "/exam"; // ruang simulasi ikut Smart Exam Room
-  return [...PROGRAM_LINKS, ...FEATURE_LINKS]
+  return [...PROGRAM_LINKS, ...FEATURE_LINKS, ...ABOUT_LINKS]
     .map((c) => c.href)
     .filter((href) => pathname === href || pathname.startsWith(`${href}/`))
     .sort((a, b) => b.length - a.length)[0];
@@ -162,13 +162,23 @@ export function LandingNav() {
                 <h2>{T.nav.features}</h2>
                 <PanelLinks items={FEATURE_LINKS} current={current} onPick={close} />
               </section>
-              <Link href={TSUNAGU_HREF} className="lp-panel-tsunagu" onClick={close} data-testid="lp-menu-tsunagu">
-                <span lang="ja" aria-hidden>
-                  繋
-                </span>
-                <b>{T.nav.community}</b>
-                <small>{T.nav.communityAbout}</small>
-              </Link>
+              <div className="lp-panel-side">
+                <Link href={TSUNAGU_HREF} className="lp-panel-tsunagu" onClick={close} data-testid="lp-menu-tsunagu">
+                  <span lang="ja" aria-hidden>
+                    繋
+                  </span>
+                  <b>{T.nav.community}</b>
+                  <small>{T.nav.communityAbout}</small>
+                </Link>
+                <section>
+                  <h2>{T.nav.aboutManabi}</h2>
+                  {ABOUT_LINKS.map((c) => (
+                    <Link key={c.key} href={c.href} className="lp-panel-link" aria-current={c.href === current ? "page" : undefined} onClick={close} data-testid={`lp-menu-${c.key}`}>
+                      {T.links[c.key]}
+                    </Link>
+                  ))}
+                </section>
+              </div>
               {/* Ponsel: pilihan bahasa dan tombol Masuk tidak muat di header */}
               <div className="lp-panel-foot">
                 {AUTH_LOCALES.map((l) => (
