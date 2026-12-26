@@ -2965,7 +2965,8 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgb(230 0 18
 .manabi-campus-banner--class { height: 15rem; }
 .mcl-scope { --mcl-line: #e5e7eb; --mcl-soft: #f5f6f8; --mcl-red: var(--manabi-red, #d71920); --mcl-red-soft: #fff3f3; --mcl-paper: #fff; --mcl-muted: #4b5563;
   display: grid; gap: 1rem; color: var(--manabi-ink); }
-.dark .mcl-scope { --mcl-line: rgb(255 255 255 / 0.12); --mcl-soft: rgb(255 255 255 / 0.05); --mcl-red-soft: rgb(215 25 32 / 0.16); --mcl-paper: rgb(20 22 30 / 0.92); --mcl-muted: #c8ccd4; }
+/* .jh dan .scr selalu berlatar putih, jadi warna gelap ini tidak boleh masuk ke sana (tombol Kembali pernah hitam di atas hitam). */
+.dark .mcl-scope:not(.jh, .scr) { --mcl-line: rgb(255 255 255 / 0.12); --mcl-soft: rgb(255 255 255 / 0.05); --mcl-red-soft: rgb(215 25 32 / 0.16); --mcl-paper: rgb(20 22 30 / 0.92); --mcl-muted: #c8ccd4; }
 .mcl-scope h2, .mcl-scope h3, .mcl-scope b, .mcl-scope strong, .mcl-scope a { color: var(--manabi-ink); }
 .mcl-crumbs { display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; font-size: 0.8rem; }
 .mcl-crumb-list { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; color: var(--mcl-muted); }
