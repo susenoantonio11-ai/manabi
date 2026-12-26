@@ -66,7 +66,7 @@ export function ChoukaiAdminList() {
               <Link href="/resources/content-studio" className="text-primary underline">Content Studio</Link>
             </p>
           )}
-          {exams?.map((e) => (
+          {!!exams?.length && <div className="mnb-scroll space-y-2">{exams.map((e) => (
             <div key={e.id} className="flex flex-wrap items-center gap-3 rounded-xl border p-3" data-testid="choukai-admin-row">
               <div className="bg-primary/10 text-primary grid size-10 place-items-center rounded-xl"><Headphones className="size-5" /></div>
               <div className="min-w-0 flex-1">
@@ -104,7 +104,7 @@ export function ChoukaiAdminList() {
                 )}
               </div>
             </div>
-          ))}
+          ))}</div>}
         </CardContent>
       </Card>
     </div>

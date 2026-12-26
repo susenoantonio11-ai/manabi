@@ -168,7 +168,7 @@ export function KanjiModuleCenter({
                     {t(k("kanjiEco.modulesEmpty"))}
                   </p>
                 ) : (
-                  <ul className="kj-modules">
+                  <ul className="kj-modules mnb-scroll">
                     {shown.map((m) => {
                       const p = m.size ? Math.round((m.mastered / m.size) * 100) : 0;
                       return (

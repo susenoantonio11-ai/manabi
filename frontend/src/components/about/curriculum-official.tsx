@@ -83,7 +83,7 @@ export function CurriculumOfficial({ T, access, onChange }: { T: CurriculumText;
         <div>
           <h3>{T.editions}</h3>
           {list?.length === 0 && <p>{T.noEdition}</p>}
-          <ul data-testid="cu-editions">
+          <ul className="mnb-scroll" data-testid="cu-editions">
             {list?.map((b) => (
               <li key={b.id}>
                 <b>

@@ -61,7 +61,7 @@ export function KanjiFinder({ level }: { level: number }) {
         </p>
       ) : (
         <>
-          <ul className="dk-rec-grid">
+          <ul className="dk-rec-grid mnb-scroll">
             {items.map((c) => (
               <li key={c.character}>
                 <Link

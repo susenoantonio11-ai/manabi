@@ -308,7 +308,6 @@ const id = {
     boardStages: ["Ditulis AI", "Diperiksa", "Tayang"],
     jump: "Bagian tinjauan",
     parts: { player: "Video dan papan", spoken: "Teks ucapan", assistant: "Papan dari AI", material: "Berkas materi", gesture: "Gestur", fix: "Perbaiki kalimat", order: "Urutan papan" },
-    all: "Tampilkan semua ({n})",
   },
 };
 export type DeskText = typeof id;
@@ -423,7 +422,6 @@ const en: DeskText = {
     boardStages: ["AI writing", "Checking", "Live"],
     jump: "Parts of the review",
     parts: { player: "Video and board", spoken: "Spoken text", assistant: "Board by AI", material: "Material file", gesture: "Gestures", fix: "Fix a sentence", order: "Board order" },
-    all: "Show all ({n})",
   },
 };
 
@@ -513,7 +511,6 @@ const ja: DeskText = {
     boardStages: ["AIが執筆", "確認", "公開"],
     jump: "確認する項目",
     parts: { player: "動画と黒板", spoken: "話した文", assistant: "AIの黒板", material: "教材ファイル", gesture: "身ぶり", fix: "文を直す", order: "黒板の順番" },
-    all: "すべて表示（{n}）",
   },
 };
 

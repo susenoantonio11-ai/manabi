@@ -106,7 +106,7 @@ export function PrepMissList({ T, at, name, data, tried, access, busy, onRedo, o
               <ClassDictionary key={dict.word} start={dict.word} boardText={text} voice={voice} source={{ label: name }} />
             </div>
           )}
-          <ol>
+          <ol className="mnb-scroll">
             {items.map((item, i) => {
               const on = open === item.question_id;
               return (

@@ -585,13 +585,12 @@ function AudioStatus({ id, tx }: { id: string; tx: Tx }) {
 /** Status "sedang berbicara" tidak dipakai di pratinjau. Fungsi tetap supaya pemutar tidak berhenti saat render ulang. */
 const ignore = () => undefined;
 
-/** Suara dan figur untuk pratinjau, sama dengan di ruang kelas. */
+/** Suara untuk pratinjau, sama dengan di ruang kelas. */
 function usePreviewVoice() {
-  const figureRef = useRef<HTMLSpanElement>(null);
   const voiceRef = useRef<SenseiVoice | null>(null);
   const [server, setServer] = useState<ServerVoiceStatus | null>(null);
   useEffect(() => {
-    const p = new SenseiVoice((v) => figureRef.current?.style.setProperty("--mouth", v.toFixed(3)));
+    const p = new SenseiVoice(ignore);
     voiceRef.current = p;
     let alive = true;
     void serverVoiceStatus().then((s) => alive && setServer(s));
@@ -601,7 +600,7 @@ function usePreviewVoice() {
       voiceRef.current = null;
     };
   }, []);
-  return { voiceRef, figureRef, serverReady: !!server?.available, languages: server?.languages ?? ["ja"], narrator: server?.narrator, voice: "male", onSpeaking: ignore } satisfies PlayerVoice;
+  return { voiceRef, serverReady: !!server?.available, languages: server?.languages ?? ["ja"], narrator: server?.narrator, voice: "male", onSpeaking: ignore } satisfies PlayerVoice;
 }
 
 function Review({

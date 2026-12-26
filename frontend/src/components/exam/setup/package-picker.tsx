@@ -7,7 +7,6 @@ import type { Package } from "@/lib/exam-setup";
 import type { SetupText } from "./setup-text";
 
 const GROUP = 50;
-const ROWS = 8;
 /** 0 semua, 1 belum, 2 sudah, 3 di bawah 60. */
 const stateOf = (p: Package) => (!p.answered ? 1 : p.score !== null && p.score < 60 ? 3 : 2);
 const TONE = ["", "", " ok", " lm"];
@@ -21,7 +20,6 @@ export function PackagePicker({ T, packages, value, onChange }: Props) {
   const [filter, setFilter] = useState(0);
   const [list, setList] = useState(false);
   const [group, setGroup] = useState(0);
-  const [rows, setRows] = useState(ROWS);
   const names = [...new Set(packages.map((p) => p.folder ?? ""))];
   const at = folder !== null && names.includes(folder) ? folder : names[0];
   const q = query.trim().toLowerCase();
@@ -49,7 +47,6 @@ export function PackagePicker({ T, packages, value, onChange }: Props) {
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
-            setRows(ROWS);
           }}
           data-testid="package-search"
         />
@@ -67,7 +64,6 @@ export function PackagePicker({ T, packages, value, onChange }: Props) {
                 setFolder(n);
                 setQuery("");
                 setGroup(0);
-                setRows(ROWS);
               }}
             >
               <span>{n || T.noFolder}</span>
@@ -104,8 +100,8 @@ export function PackagePicker({ T, packages, value, onChange }: Props) {
         {asList ? (
           <>
             <p className="dj">{fill(T.nPackages, { n: found.length })}</p>
-            <div className="dp">
-              {found.slice(0, rows).map((p) => (
+            <div className="dp mnb-scroll">
+              {found.map((p) => (
                 <button key={p.id} type="button" aria-pressed={chosen.has(p.id)} onClick={() => toggle(p.id)} data-testid="package-row">
                   <i aria-hidden />
                   <b>{p.title}</b>
@@ -115,14 +111,9 @@ export function PackagePicker({ T, packages, value, onChange }: Props) {
               ))}
             </div>
             {!found.length && <p className="a-kt">{T.noMatch}</p>}
-            {found.length > rows && (
-              <button type="button" className="a-kc" onClick={() => setRows(rows + 20)}>
-                {fill(T.moreN, { n: Math.min(20, found.length - rows) })}
-              </button>
-            )}
           </>
         ) : (
-          Array.from({ length: Math.ceil(mine.length / GROUP) }, (_, g) => {
+          <div className="mnb-scroll">{Array.from({ length: Math.ceil(mine.length / GROUP) }, (_, g) => {
             const from = g * GROUP;
             const part = mine.slice(from, from + GROUP);
             const shown = part.map((p, i) => ({ p, no: numberOf(from + i) })).filter((x) => fits(x.p));
@@ -165,7 +156,7 @@ export function PackagePicker({ T, packages, value, onChange }: Props) {
                   ))}
               </div>
             );
-          })
+          })}</div>
         )}
       </div>
       <div className="bw">
