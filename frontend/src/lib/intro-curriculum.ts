@@ -1,5 +1,5 @@
 /**
- * Kurikulum kelas Introduce to Japanese (docs/141), susunannya sama dengan buku kurikulum MANABI: 36 pertemuan huruf (19 hiragana,
+ * Kurikulum kelas Introduce to Japanese (docs/142), susunannya sama dengan buku kurikulum MANABI: 36 pertemuan huruf (19 hiragana,
  * 17 katakana) dan 65 hari. Di sini hanya huruf, romanisasi Hepburn, dan judul harinya. Isi harinya, kata, percakapan, latihan, dan
  * suaranya berhak cipta, jadi tidak ada di repo dan dibaca dari paket buku (components/intro/class-pack.ts).
  * Urutan goresan dari data KanjiVG yang sudah dipakai Kanji Library (public/kanjivg/<hex>.json).

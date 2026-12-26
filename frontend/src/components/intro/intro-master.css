@@ -52,7 +52,7 @@
 .im-list.is-greetings :is(b, small) { display: block; }
 .im-list.is-greetings b { font-size: 23px; }
 .im-list small { font-size: 15px; }
-/* Kalimat dari buku: dibaca sebaris penuh, artinya kecil di bawah (docs/141) */
+/* Kalimat dari buku: dibaca sebaris penuh, artinya kecil di bawah (docs/142) */
 .im-list.is-lines button { grid-template-columns: 22px minmax(0, 1fr); padding: 8px 16px; }
 .im-list.is-lines :is(b, small) { display: block; }
 .im-list.is-lines b { font-size: 23px; line-height: 1.75; word-break: auto-phrase; overflow-wrap: anywhere; }

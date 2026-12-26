@@ -374,12 +374,10 @@ function UploadDialog({ slot, tx, onClose, onDone }: { slot: VideoSlot; tx: Tx; 
   );
 }
 
-const SHORT = 6;
 
 function SenseiVideos({ tx }: { tx: Tx }) {
   const [items, setItems] = useState<SenseiVideoItem[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const [all, setAll] = useState(false);
   useEffect(() => {
     let alive = true;
     api("/admin/site/videos/sensei", senseiVideosSchema)
@@ -407,8 +405,8 @@ function SenseiVideos({ tx }: { tx: Tx }) {
       ) : !items.length ? (
         <p>{tx("senseiNone")}</p>
       ) : (
-        <ul className="mcl-card pvm-list">
-          {(all ? items : items.slice(0, SHORT)).map((x) => (
+        <ul className="mcl-card pvm-list mnb-scroll">
+          {items.map((x) => (
             <li key={x.id}>
               <span>
                 <b>{x.title}</b>
@@ -422,11 +420,6 @@ function SenseiVideos({ tx }: { tx: Tx }) {
             </li>
           ))}
         </ul>
-      )}
-      {!all && (items?.length ?? 0) > SHORT && (
-        <button type="button" className="mcl-text-btn" onClick={() => setAll(true)}>
-          {tx("showAll", { n: items?.length ?? 0 })}
-        </button>
       )}
     </section>
   );

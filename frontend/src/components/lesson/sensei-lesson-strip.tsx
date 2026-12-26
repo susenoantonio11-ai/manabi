@@ -18,7 +18,7 @@ export function SenseiLessonStrip({ program, kinds }: { program: MaterialProgram
           <BookOpenText className="size-5" aria-hidden /> {t("senseiLesson.stripTitle")}
         </h2>
       </div>
-      <ul className="dk-rec-grid">
+      <ul className="dk-rec-grid mnb-scroll">
         {items.map((l) => (
           <li key={l.key}>
             <Link href={senseiLessonHref(l)} className="dk-rec">

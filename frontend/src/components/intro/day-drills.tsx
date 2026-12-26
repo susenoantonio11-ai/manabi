@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Tab Latihan untuk satu hari dari buku kurikulum (docs/141): kosakata, pola, choukai, bacaan, percakapan, dan flashcard. Semua
+ * Tab Latihan untuk satu hari dari buku kurikulum (docs/142): kosakata, pola, choukai, bacaan, percakapan, dan flashcard. Semua
  * soalnya dari isi hari itu. Soal mendengar selalu mencocokkan dengan tulisan Jepang, artinya kecil di bawah (permintaan user).
  */
 import { useMemo, useState } from "react";

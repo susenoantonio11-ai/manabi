@@ -1,7 +1,7 @@
 "use client";
 
 /** Asal soal di panel "Atur lebih rinci": susun otomatis beserta riwayatnya, paket berikutnya, atau paket pilihan (docs/130, docs/132). */
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { fill } from "@/components/course/jlpt-text";
 import { SOURCES, type Package, type Rules, type SavedSet, type SetupKind, type SetupPlan } from "@/lib/exam-setup";
 import type { AuthLocale } from "@/lib/i18n/auth-i18n";
@@ -11,7 +11,6 @@ import { PackagePicker } from "./package-picker";
 import { Pick, Rule } from "./setup-parts";
 import type { SetupText } from "./setup-text";
 
-const SETS = 4;
 
 /** Nama satu soal otomatis, sama dengan nama di kartunya. */
 export function setName(T: SetupText, s: SavedSet) {
@@ -105,19 +104,20 @@ export function SourceRule({ T, locale, kind, rules, set, plan, packages, histor
 
 /** Soal otomatis yang sudah pernah dibuat (user 2026-12-26 05:54 dan 05:55 WIB). */
 function History({ T, locale, kind, rules, set, history }: Omit<Props, "plan" | "packages">) {
-  const [rows, setRows] = useState(SETS);
   const mine = history?.filter((s) => s.setup.kind === kind) ?? [];
-  // Yang sedang dipakai selalu terlihat
-  const at = mine.findIndex((s) => s.id === rules.resume);
-  const shown = Math.max(rows, at + 1);
+  // Yang sedang dipakai selalu terlihat saat daftarnya dibuka
+  const toPicked = useCallback((el: HTMLUListElement | null) => {
+    const row = el?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (el && row) el.scrollTop += row.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom;
+  }, []);
   return (
     <div data-testid="auto-history">
       <p>
         <b>{T.history}</b>
         {history === null ? T.failed : !history ? T.loading : mine.length ? T.historyNote : T.historyNone}
       </p>
-      <ul className="a-hs" aria-label={T.pickSet}>
-        {mine.slice(0, shown).map((s) => (
+      {mine.length > 0 && <ul ref={toPicked} className="a-hs mnb-scroll" aria-label={T.pickSet}>
+        {mine.map((s) => (
           <li key={s.id}>
             <button type="button" aria-pressed={rules.resume === s.id} onClick={() => set({ resume: s.id })} data-testid="history-set">
               <i aria-hidden />
@@ -128,12 +128,7 @@ function History({ T, locale, kind, rules, set, history }: Omit<Props, "plan" | 
             </button>
           </li>
         ))}
-      </ul>
-      {mine.length > shown && (
-        <button type="button" className="a-kc" onClick={() => setRows(shown + 20)}>
-          {fill(T.historyMore, { n: Math.min(20, mine.length - shown) })}
-        </button>
-      )}
+      </ul>}
     </div>
   );
 }

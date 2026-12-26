@@ -107,7 +107,7 @@ export type ExplainTarget = { keys: string[]; locked?: boolean };
 export const introLessonKey = (id: string) => `lesson:intro-${id}`;
 /**
  * Pembahasan dan catatan satu pelajaran. Kunci terakhir menyimpan catatan siswa. Pertemuan yang dulu satu dan sekarang dipecah tetap
- * menemukan video lamanya, dan catatan lamanya ada di pertemuan pertama pecahannya (docs/141).
+ * menemukan video lamanya, dan catatan lamanya ada di pertemuan pertama pecahannya (docs/142).
  */
 export function introExplainKeys(l: IntroLesson): string[] {
   if (l.kind === "day" || !l.was) return [introLessonKey(l.id)];

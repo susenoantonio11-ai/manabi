@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Isi buku kurikulum di Smart Classroom Introduce to Japanese (docs/141): kata, percakapan, pola, bacaan, mendengar, dan latihan 36
+ * Isi buku kurikulum di Smart Classroom Introduce to Japanese (docs/142): kata, percakapan, pola, bacaan, mendengar, dan latihan 36
  * pertemuan huruf dan 65 hari. Berhak cipta, jadi TIDAK ada di repo: datanya (kelas.json) dan suaranya dibaca dari paket buku yang
  * diunggah akun official di halaman Kurikulum, dengan penjagaan yang sama. Belum diunggah = halaman menulisnya apa adanya.
  */

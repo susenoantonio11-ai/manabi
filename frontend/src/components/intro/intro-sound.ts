@@ -2,7 +2,7 @@
 
 /**
  * Pemutar suara Introduce to Japanese (docs/117): satu berkas berisi semua huruf, kata, dan salam bawaan,
- * dan satu berkas per hari dari buku kurikulum (docs/141). Tiap tombol memutar potongannya. Satu suara pada satu waktu, hanya saat ditekan. Gagal = pesan yang terlihat, bukan diam.
+ * dan satu berkas per hari dari buku kurikulum (docs/142). Tiap tombol memutar potongannya. Satu suara pada satu waktu, hanya saat ditekan. Gagal = pesan yang terlihat, bukan diam.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { bookSound } from "@/components/about/curriculum-api";

@@ -16,7 +16,7 @@ export type ProgressList = "done" | "review" | "bookmark";
 const EMPTY: Progress = { done: [], review: [], bookmark: [], doneAt: {}, quiz: {}, letters: {} };
 
 const DAY = 86_400_000;
-/** Progres dari susunan lama (docs/141): pertemuan yang dipecah menjadi beberapa pertemuan diteruskan ke semua penggantinya. */
+/** Progres dari susunan lama (docs/142): pertemuan yang dipecah menjadi beberapa pertemuan diteruskan ke semua penggantinya. */
 function upToDate(p: Progress): Progress {
   const list = (ids: string[]) => [...new Set(ids.flatMap(currentIds))];
   const map = <T,>(x: Record<string, T>) => Object.fromEntries(Object.entries(x).flatMap(([id, v]) => currentIds(id).map((n) => [n, v])));

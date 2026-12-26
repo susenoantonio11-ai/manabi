@@ -3062,6 +3062,18 @@ a.manabi-logo:focus-visible { box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgb(230 0 18
 .mcl-empty { display: grid; justify-items: center; gap: 0.5rem; padding: 1.5rem 1rem; text-align: center; }
 .mcl-empty svg { color: var(--mcl-red); }
 .mcl-empty p { margin: 0; font-size: 0.8rem; color: var(--mcl-muted); }
+/* Daftar yang terus bertambah (docs/141): setinggi beberapa baris, sisanya digulir naik turun di dalamnya. Batang gulirnya
+   selalu terlihat, juga di Mac yang biasanya menyembunyikannya. Tinggi lain lewat --scroll-h. */
+.mnb-scroll, .mcl-materials, .mam-dest-list { max-height: var(--scroll-h, min(26rem, 62dvh)); overflow: auto; }
+.mnb-scroll :focus-visible, .mcl-materials :focus-visible, .mam-dest-list :focus-visible { outline-offset: -3px; }
+.mnb-scroll::-webkit-scrollbar, .mcl-materials::-webkit-scrollbar, .mam-dest-list::-webkit-scrollbar { width: 18px; height: 12px; }
+.mnb-scroll::-webkit-scrollbar-thumb, .mcl-materials::-webkit-scrollbar-thumb, .mam-dest-list::-webkit-scrollbar-thumb { min-height: 48px; border: 0 solid transparent; border-left-width: 10px; border-radius: 0; background: #8a8375 padding-box; }
+.mnb-scroll::-webkit-scrollbar-track, .mcl-materials::-webkit-scrollbar-track, .mam-dest-list::-webkit-scrollbar-track { border-left: 10px solid transparent; background: #ece7db padding-box; }
+.mnb-scroll > table > thead th { position: sticky; top: 0; z-index: 1; }
+.scr-history .mnb-scroll { --scroll-h: 15rem; }
+.dk-rec-grid.mnb-scroll, .kj-modules.mnb-scroll { --scroll-h: min(30rem, 68dvh); }
+/* Soal yang sedang dibuka butuh ruang untuk pembahasannya */
+.mnb-scroll:has(> li > .pp-row[aria-expanded="true"]) { --scroll-h: min(46rem, 80dvh); }
 .mcl-materials { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
 .mcl-materials a { display: flex; align-items: center; gap: 0.6rem; padding: 0.65rem 0.75rem; border: 1px solid var(--mcl-line); border-radius: 10px; font-size: 0.85rem; }
 .mcl-materials a:hover { background: var(--mcl-soft); }
@@ -4042,6 +4054,9 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .exp-sensei i { position: absolute; background-repeat: no-repeat; opacity: clamp(0, var(--mouth, 0) * var(--steps) - var(--from), 1); }
 .exp-start { position: absolute; right: 30cqw; bottom: calc(var(--fb) + 2.75rem); left: 0; margin: 0 auto; display: grid; place-items: center; width: 4rem; height: 4rem; border: 0; border-radius: 999px; background: var(--mcl-red); color: #fff; box-shadow: 0 8px 24px rgb(0 0 0 / 0.35); }
 @container (max-width: 56rem) { .exp-screen > * { --stage: 30cqw; --edge: calc(var(--ft) + 1.5cqw); } .exp-screen .exb { height: clamp(25rem, 33.4cqw + 38px, 27rem); padding-right: calc(32cqw + 0.5rem); } .exp-start { right: 32cqw; } }
+/* Papan bersuara tanpa foto Sensei (docs/141): tulisannya memakai seluruh lebar papan */
+.exp-screen.is-plain .exb { padding-right: 2.75rem; }
+.exp-screen.is-plain .exp-start { right: 0; left: 0; }
 .exp-start svg { margin-left: 0.2rem; }
 .exp-start:focus-visible, .exp-bar button:focus-visible, .exp-bar select:focus-visible { outline: 2px solid var(--mcl-red); outline-offset: 2px; }
 .exp-cc { min-height: 4.6rem; margin: 0; padding: 0.7rem 1rem; border: 1px solid var(--mcl-line); border-radius: 12px; background: var(--mcl-paper); color: var(--manabi-ink); font-size: 0.98rem; font-weight: 500; line-height: 1.7; }
@@ -4268,6 +4283,9 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
   .exb-stage .exb-table > div > div { grid-column: 2; }
   .exb-tag { font-size: 1.05rem; }
   .exp-start { right: auto; bottom: calc(var(--fb) + 3.5rem); left: calc(var(--ft) + 1rem); }
+  .exp-screen.is-plain .exb { height: 27rem; padding-right: 1rem; padding-bottom: 2rem; }
+  .exp-screen.is-plain.is-idle .exb { padding-bottom: 7.5rem; }
+  .exp-screen.is-plain .exp-start { bottom: calc(var(--fb) + 2rem); }
   .is-framed .exp-figure { top: auto; bottom: 1rem; }
   .is-framed .exp-figure video { max-height: 17rem; }
 }

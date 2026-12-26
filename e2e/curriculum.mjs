@@ -86,11 +86,48 @@ async function official() {
   await t("cu-upload").setInputFiles(BOOK);
   await p.getByText(/Buku sudah tayang/).first().waitFor({ timeout: 90000 }); ok(true, "akun official mengunggah buku");
   await t("cu-official").scrollIntoViewIfNeeded(); await shot("official");
-  await t("cu-access-public").click(); await p.waitForTimeout(500);
+  ok(await t("cu-access-save").isDisabled() && (await t("cu-access-save").innerText()) === "Tersimpan", "akses: awalnya Tersimpan");
+  const save = async () => { await t("cu-access-save").click(); await p.waitForFunction(() => document.querySelector("[data-testid=cu-access-save]").innerText === "Tersimpan"); };
+  await t("cu-access-public").click(); ok((await t("cu-access-save").innerText()) === "Simpan", "akses: berubah menjadi Simpan"); await save();
   const g = await open(390, null); await g.p.goto(`${PAGE}#h3`); await ready(g.p, "h3"); ok(true, "akses semua orang: tamu bisa membuka"); await g.c.close();
-  await t("cu-access-students").click(); await p.waitForTimeout(500);
+  await t("cu-access-students").click(); await save();
   ok((await (await c.request.get(`${B}/api/v1/site/curriculum`)).json()).access === "students", "akses kembali untuk siswa");
   await c.close();
+}
+
+// PDF satu halaman yang sah
+const PDF = (() => {
+  let out = "%PDF-1.4\n"; const at = [];
+  for (const [i, o] of ["<</Type/Catalog/Pages 2 0 R>>", "<</Type/Pages/Kids[3 0 R]/Count 1>>", "<</Type/Page/Parent 2 0 R/MediaBox[0 0 499 709]/Resources<<>>>>"].entries()) { at.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; }
+  return Buffer.from(`${out}xref\n0 4\n0000000000 65535 f \n${at.map((x) => `${String(x).padStart(10, "0")} 00000 n \n`).join("")}trailer\n<</Size 4/Root 1 0 R>>\nstartxref\n${out.length}\n%%EOF`);
+})();
+
+// Panel unduh: akun official mengunggah dan mengunduh dua berkas, siswa baru melihatnya setelah diizinkan
+async function downloads() {
+  const files = { pdf: PDF, voiced: Buffer.from("<!doctype html><title>uji</title>") };
+  const saved = async (page, kind) => { const [d] = await Promise.all([page.waitForEvent("download"), page.getByTestId(`cu-get-${kind}`).click()]); return { name: d.suggestedFilename(), data: readFileSync(await d.path()) }; };
+  for (const W of [1440, 360]) {
+    const { c, p, t, shot, wide } = await open(W, ADMIN);
+    await p.goto(PAGE); await t("cu-to-download").click(); await t("cu-download").waitFor();
+    await t("cu-put-pdf").setInputFiles({ name: "salah.pdf", mimeType: "application/pdf", buffer: files.voiced });
+    await t("cu-file-pdf").getByText("Berkas ini bukan PDF").waitFor(); ok(true, `${W}: berkas yang salah ditolak dengan alasan`);
+    for (const kind of ["pdf", "voiced"]) {
+      await t(`cu-put-${kind}`).setInputFiles({ name: `buku.${kind === "pdf" ? "pdf" : "html"}`, mimeType: "application/octet-stream", buffer: files[kind] });
+      await p.waitForFunction((k) => document.querySelector(`[data-testid=cu-get-${k}]:not(:disabled)`), kind);
+      const got = await saved(p, kind); ok(got.data.equals(files[kind]) && got.name.startsWith("Introduce to Japanese"), `${W}: unduh ${kind} (${got.name})`);
+    }
+    await p.waitForTimeout(400); await shot("unduh"); ok((await wide()) <= 0, `${W}: panel unduh tanpa geser samping`);
+    const m = await p.evaluate(findMessy, ".cu-get"); ok(!m.length, `${W}: panel unduh rapi ${m.join(" | ")}`);
+    await c.close();
+  }
+  const a = await open(1440, ADMIN), s = await open(360, "MNB-TEST-0001");
+  const set = (access) => a.c.request.put(`${B}/api/v1/admin/curriculum/download-access`, { data: { access } });
+  await set("official");
+  await s.p.goto(PAGE); await s.t("cu-start").waitFor(); await s.p.waitForTimeout(1500);
+  ok(!(await s.t("cu-download").count()), "siswa: panel unduh tidak tampil sebelum diizinkan");
+  await a.p.goto(PAGE); await a.t("cu-download-students").click(); await a.t("cu-download-save").click(); await a.p.waitForFunction(() => document.querySelector("[data-testid=cu-download-save]").innerText === "Tersimpan");
+  await s.p.reload(); await s.t("cu-download").waitFor(); ok(!(await s.t("cu-put-pdf").count()) && !(await s.t("cu-file-voiced").count()), "siswa: hanya mengunduh PDF"); await s.shot("unduh-siswa");
+  const own = (await saved(s.p, "pdf")).data; ok(own.subarray(0, 5).toString() === "%PDF-" && !own.equals(files.pdf), "siswa: mengunduh salinannya sendiri"); await a.c.close(); await s.c.close();
 }
 
 async function everyQr(W) {
@@ -155,7 +192,7 @@ async function favorite() {
   await c.close();
 }
 
-if (BOOK) await official();
+if (BOOK) { await official(); await downloads(); }
 await Promise.all([guest(), explained(1440, "id"), explained(390, "en")]);
 await Promise.all([explained(1024, "ja"), explained(360, "id"), explained(360, "ja")]);
 if (BOOK) { await Promise.all([read(1440), read(390), favorite()]); await Promise.all([read(360), read(1024), everyQr(1440)]); await everyQr(360); }

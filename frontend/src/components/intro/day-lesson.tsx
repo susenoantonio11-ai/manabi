@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Satu hari dari buku kurikulum di Smart Classroom (docs/141): papan interaktif dengan langkah yang sama dengan bukunya, isi tab
+ * Satu hari dari buku kurikulum di Smart Classroom (docs/142): papan interaktif dengan langkah yang sama dengan bukunya, isi tab
  * Materi, dan data papannya. Semua isi dan suaranya dari paket buku (class-pack.ts), suara hanya saat ditekan.
  */
 import Link from "next/link";

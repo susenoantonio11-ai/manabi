@@ -302,7 +302,7 @@ function News({ T, locale }: { T: ReadingMasterText; locale: AuthLocale }) {
         <div>
           <h3>{T.newsList}</h3>
           <p>{T.newsHelp}</p>
-          <ul className="gm-rows rm-news">
+          <ul className="gm-rows rm-news mnb-scroll">
             {list.map(({ n, minutes, seconds, done, pct }) => (
               <li key={n.id}>
                 <Link href={`/practice/reading/library?article=${n.id}`} data-testid="reading-news-item">

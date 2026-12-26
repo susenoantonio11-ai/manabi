@@ -13,7 +13,6 @@ const VOICE_KEY = "manabi.vc.voice";
 
 export function useClassVoice() {
   const voiceRef = useRef<SenseiVoice | null>(null);
-  const figureRef = useRef<HTMLSpanElement>(null);
   /** Diisi pemutar video Pembahasan: dihentikan saat suara lain mulai (docs/65). */
   const interruptRef = useRef<(() => void) | null>(null);
   const [server, setServer] = useState<ServerVoiceStatus | null>(null);
@@ -30,7 +29,7 @@ export function useClassVoice() {
     } catch {
       /* localStorage diblokir: suara bawaan */
     }
-    const player = new SenseiVoice((v) => figureRef.current?.style.setProperty("--mouth", v.toFixed(3)));
+    const player = new SenseiVoice(() => undefined);
     voiceRef.current = player;
     let alive = true;
     void serverVoiceStatus().then((st) => alive && setServer(st));
@@ -77,7 +76,6 @@ export function useClassVoice() {
   const onSpeaking = useCallback((on: boolean) => on && setPlaying(null), []);
   const player: PlayerVoice = {
     voiceRef,
-    figureRef,
     serverReady: !!server?.available,
     languages: server?.languages ?? ["ja"],
     narrator: server?.narrator,

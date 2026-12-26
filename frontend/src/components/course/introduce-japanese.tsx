@@ -5,7 +5,7 @@
  * (components/intro/intro-master.tsx). Memakai ClassShell (standar kelas permanen).
  * - Pertemuan aktif disimpan di URL (?lesson=h1, k1 = Katakana) agar Back dan reload tetap di pertemuan yang sama.
  * - ?room=board membuka papan Huruf Interaktif, ?room=practice atau ?tab=practice membuka latihan (?drill=, ?cards=).
- * - 101 pelajaran seperti di buku kurikulum (docs/141): 65 hari dan 36 pertemuan huruf. Isi hari dan suaranya dari paket buku.
+ * - 101 pelajaran seperti di buku kurikulum (docs/142): 65 hari dan 36 pertemuan huruf. Isi hari dan suaranya dari paket buku.
  * - Progres disimpan di perangkat ini per akun (components/intro/intro-progress.ts), belum di server.
  * - Urutan goresan memakai pemutar StrokeOrder yang sama dengan Kanji Library (data KanjiVG, ada kontrol putar,
  *   jeda, ulang, dan kecepatan). Bila data huruf tidak ada, komponen itu menampilkan status "belum tersedia".

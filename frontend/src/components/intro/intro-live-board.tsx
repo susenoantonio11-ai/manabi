@@ -1,6 +1,6 @@
 "use client";
 
-/** Papan Huruf Interaktif di Smartboard (docs/117): 書く, 聞く, ことば, 会話 (dari paket buku, docs/141), 拍, あいさつ untuk pertemuan yang dibuka. Suara hanya saat ditekan. */
+/** Papan Huruf Interaktif di Smartboard (docs/117): 書く, 聞く, ことば, 会話 (dari paket buku, docs/142), 拍, あいさつ untuk pertemuan yang dibuka. Suara hanya saat ditekan. */
 import { useState } from "react";
 import { ArrowRight, Check, Ear, Hand, MessagesSquare, MessageSquareText, PenLine, Rows3 } from "lucide-react";
 import { fill } from "@/components/course/jlpt-text";

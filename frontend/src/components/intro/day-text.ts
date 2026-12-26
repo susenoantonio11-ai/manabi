@@ -1,4 +1,4 @@
-/** Teks halaman hari dan latihan dari buku kurikulum (docs/141). Isi bukunya sendiri datang dari paketnya, dalam bahasa Jepang dan Indonesia. */
+/** Teks halaman hari dan latihan dari buku kurikulum (docs/142). Isi bukunya sendiri datang dari paketnya, dalam bahasa Jepang dan Indonesia. */
 import type { FormInfo } from "@/components/class/material-practice/practice-model";
 import type { AuthLocale } from "@/lib/i18n/auth-i18n";
 

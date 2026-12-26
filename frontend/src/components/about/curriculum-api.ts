@@ -7,16 +7,23 @@ import { importConfigSchema } from "@/lib/import-schemas";
 import { uploadToS3 } from "@/lib/s3-upload";
 import type { BookPart } from "./book-player";
 
+const fileSchema = z.object({ kind: z.enum(["pdf", "voiced"]), filename: z.string(), size_bytes: z.number(), updated_at: z.string() });
+export type BookFile = z.infer<typeof fileSchema>;
+export type FileKind = BookFile["kind"];
 const infoSchema = z.object({
   version: z.string().nullable(),
   access: z.enum(["students", "public"]),
   blocked: z.enum(["login_required", "student_login_required", "enrollment_required"]).nullable(),
   anchors: z.record(z.string(), z.string()),
-  /** Paketnya memuat isi untuk Smart Classroom (docs/141). */
+  /** Paketnya memuat isi untuk Smart Classroom (docs/142). */
   lessons: z.boolean().default(false),
+  download_access: z.enum(["official", "students"]),
+  /** null = akun ini tidak boleh mengunduh */
+  downloads: z.array(fileSchema).nullable(),
 });
 export type CurriculumInfo = z.infer<typeof infoSchema>;
 export type BookAccess = CurriculumInfo["access"];
+export type DownloadAccess = CurriculumInfo["download_access"];
 
 /** undefined = masih dimuat, null = server tidak menjawab. */
 export function useCurriculumInfo() {
@@ -61,6 +68,9 @@ export const bookClass = (version: string) => once(`${version}/class`, (r) => r.
 export const bookPart = (version: string, id: string) => once(`${version}/sections/${id}`, (r) => r.json() as Promise<BookPart>);
 export const bookSound = (version: string, file: string) => once(`${version}/audio/${file}`, async (r) => URL.createObjectURL(await r.blob()));
 
+/** Alamat unduhan berlaku sebentar, jadi diminta saat tombolnya ditekan. */
+export const downloadUrl = async (kind: FileKind) => (await api(`/site/curriculum/downloads/${kind}`, z.object({ url: z.string() }))).url;
+
 // ---------- akun official ----------
 const editionSchema = z.object({ id: z.string(), title: z.string(), edition: z.string(), filename: z.string(), size_bytes: z.number(), sections: z.number(), audio: z.number(), active: z.boolean(), created_at: z.string() });
 export type Edition = z.infer<typeof editionSchema>;
@@ -68,16 +78,20 @@ export const editions = () => api("/admin/curriculum", z.array(editionSchema));
 export const setAccess = (access: BookAccess) => api("/admin/curriculum/access", null, { method: "PUT", body: { access } });
 export const activateEdition = (id: string) => api(`/admin/curriculum/${id}/use`, editionSchema, { method: "POST" });
 
-export async function publishBook(file: File, onPct: (n: number) => void): Promise<Edition> {
+export const setDownloadAccess = (access: DownloadAccess) => api("/admin/curriculum/download-access", null, { method: "PUT", body: { access } });
+export const publishBook = (file: File, onPct: (n: number) => void) => send(file, "", "POST", editionSchema, onPct);
+export const publishFile = (kind: FileKind, file: File, onPct: (n: number) => void) => send(file, `/downloads/${kind}`, "PUT", z.array(fileSchema), onPct);
+
+async function send<T>(file: File, path: string, method: "POST" | "PUT", schema: z.ZodType<T>, onPct: (n: number) => void): Promise<T> {
   if ((await api("/imports/config", importConfigSchema)).upload_mode === "s3") {
     const key = await uploadToS3(file, "book", onPct);
-    return api("/admin/curriculum", editionSchema, { method: "POST", body: { key, filename: file.name } });
+    return api(`/admin/curriculum${path}`, schema, { method, body: { key, filename: file.name } });
   }
   // Development: storage lokal lewat backend
   const form = new FormData();
   form.append("file", file);
-  const res = await fetch("/api/v1/admin/curriculum/upload", { method: "POST", body: form, credentials: "same-origin" });
+  const res = await fetch(`/api/v1/admin/curriculum${path}/upload`, { method: "POST", body: form, credentials: "same-origin" });
   const json = await res.json().catch(() => null);
   if (!res.ok) throw new ApiError(res.status, json?.error?.code ?? "error", json?.error?.message ?? res.statusText);
-  return editionSchema.parse(json);
+  return schema.parse(json);
 }
