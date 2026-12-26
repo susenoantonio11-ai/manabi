@@ -2,6 +2,7 @@
 import CLIPS from "@/content/clips.json";
 import { raw } from "./api";
 import { keep, kept } from "./files";
+import { voiceAtom } from "./voice";
 
 export type Clip = { from?: number; to?: number } & ({ kana: true } | { talk: string } | { book: string; version: string } | { tts: string } | { /** Suara lain dari server, disimpan dengan nama ini. */ file: string; name: string });
 
@@ -56,5 +57,6 @@ export async function source(c: Clip): Promise<number | string> {
   if ("talk" in c) return TALK[c.talk];
   if ("book" in c) return once(`buku-${c.version}-${c.book}.m4a`, () => raw(`/site/curriculum/${c.version}/audio/${c.book}`));
   if ("file" in c) return once(c.name, () => raw(c.file));
-  return once(`tts-${hash(c.tts)}.wav`, () => raw("/study/tts", { method: "POST", body: { text: c.tts, voice: "male", speed: 1, lang: "ja" } }));
+  const { who } = voiceAtom.get();
+  return once(`tts-${who === "male" ? "" : "p-"}${hash(c.tts)}.wav`, () => raw("/study/tts", { method: "POST", body: { text: c.tts, voice: who, speed: 1, lang: "ja" } }));
 }

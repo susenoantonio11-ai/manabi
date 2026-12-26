@@ -12,10 +12,10 @@ import { C } from "./theme";
 
 export const goBack = () => (router.canGoBack() ? router.back() : router.replace("/"));
 
-export function Page({ title, about, back = true, foot, side, still, children }: { title: string; about?: string; /** Isinya punya gulungan sendiri. */ still?: boolean; back?: boolean; /** Tombol utama, selalu terlihat di bawah. */ foot?: ReactNode; side?: ReactNode; children: ReactNode }) {
+export function Page({ title, about, back = true, foot, side, still, lift, children }: { title: string; about?: string; /** Isinya punya gulungan sendiri. */ still?: boolean; /** Tinggi tombol milik isinya sendiri, supaya ikon chat tidak menutupinya. */ lift?: number; back?: boolean; /** Tombol utama, selalu terlihat di bawah. */ foot?: ReactNode; side?: ReactNode; children: ReactNode }) {
   const { t } = useSay();
   const inset = useSafeAreaInsets();
-  useLift(foot ? 88 : 12);
+  useLift(lift ?? (foot ? 88 : 12));
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: C.bg, paddingTop: inset.top }}>
       <StatusBar style="dark" />

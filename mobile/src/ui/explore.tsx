@@ -13,7 +13,7 @@ export function Programs() {
   const pairs = [0, 2, 4].map((i) => LINES.slice(i, i + 2));
   const more = [
     { label: "Flash Card", href: "/lihat/kartu" },
-    { label: t("Artikel & Bacaan", "Articles & Reading", "記事と読みもの"), href: "web:/practice/reading/library" },
+    { label: t("Artikel & Bacaan", "Articles & Reading", "記事と読みもの"), href: "/artikel" },
     { label: t("Kurikulum", "Curriculum", "カリキュラム"), href: "web:/about/kurikulum" },
     { label: "Tsunagu", href: "web:/#filosofi" },
   ];
@@ -49,7 +49,7 @@ export function Programs() {
           ))}
         </View>
       ))}
-      <T size={14}>{t("Artikel & Bacaan, Kurikulum, dan Tsunagu masih terbuka di web.", "Articles, Curriculum, and Tsunagu still open on the web.", "記事、カリキュラム、Tsunagu はウェブで開きます。")}</T>
+      <T size={14}>{t("Kurikulum dan Tsunagu masih terbuka di web.", "Curriculum and Tsunagu still open on the web.", "カリキュラム、Tsunagu はウェブで開きます。")}</T>
     </View>
   );
 }

@@ -1,4 +1,4 @@
-# Alur utama siswa baru di ponsel: daftar, memilih program, kelas, menulis, pengingat, lalu menghapus akun.
+# Alur utama siswa baru di ponsel: daftar, memilih program, kelas, menulis, membaca berita, pengingat, lalu menghapus akun.
 appId: id.nexstudio.manabi
 ---
 - launchApp
@@ -86,6 +86,58 @@ appId: id.nexstudio.manabi
 - extendedWaitUntil: { visible: { id: "chat-close" }, timeout: 10000 }
 - takeScreenshot: 17-chat
 - tapOn: { id: "chat-close" }
+# Reading: halaman kelas, lima papan, lalu berita dengan audio reader
+- launchApp
+- extendedWaitUntil: { visible: { id: "enter" }, timeout: 60000 }
+- tapOn: { id: "tab-jelajahi" }
+- scrollUntilVisible: { element: { id: "see-reading" }, centerElement: true }
+- tapOn: { id: "see-reading" }
+- extendedWaitUntil: { visible: { id: "reading-next" }, timeout: 10000 }
+- takeScreenshot: 21-reading
+- tapOn: { id: "reading-kalimat" }
+- extendedWaitUntil: { visible: { id: "core-ja" }, timeout: 10000 }
+- takeScreenshot: 22-kalimat
+- back
+- tapOn: { id: "detail-enter" }
+- extendedWaitUntil: { visible: { id: "start" }, timeout: 20000 }
+- tapOn: { id: "start" }
+- extendedWaitUntil: { visible: { id: "next" }, timeout: 20000 }
+- tapOn: { id: "next" }
+- extendedWaitUntil: { visible: { id: "rb-line-0" }, timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 5000 }
+- takeScreenshot: 23-papan-baca
+- tapOn: { id: "next" }
+- tapOn: { id: "wb-ja-0" }
+- tapOn: { id: "wb-mean-0" }
+- takeScreenshot: 24-papan-kata
+- tapOn: { id: "next" }
+- tapOn: { id: "pb-right" }
+- takeScreenshot: 25-papan-tunjuk
+- tapOn: { id: "next" }
+- tapOn: { id: "ob-0" }
+- tapOn: { id: "next" }
+- tapOn: { id: "gb-0" }
+- takeScreenshot: 26-papan-inti
+- launchApp
+- extendedWaitUntil: { visible: { id: "enter" }, timeout: 60000 }
+- tapOn: { id: "tab-jelajahi" }
+- scrollUntilVisible: { element: { id: "see-artikel" }, centerElement: true }
+- tapOn: { id: "see-artikel" }
+- extendedWaitUntil: { visible: { id: "news-0" }, timeout: 10000 }
+- takeScreenshot: 27-artikel
+- tapOn: { id: "news-0" }
+- extendedWaitUntil: { visible: { id: "line-0" }, timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 28-baca
+- tapOn: { id: "read-play" }
+- waitForAnimationToEnd: { timeout: 5000 }
+- takeScreenshot: 29-dengar
+- tapOn: { id: "read-tune" }
+- extendedWaitUntil: { visible: { id: "voice-done" }, timeout: 10000 }
+- takeScreenshot: 30-suara
+- tapOn: { id: "voice-done" }
+- back
+- back
 - tapOn: { id: "tab-profil" }
 - waitForAnimationToEnd: { timeout: 3000 }
 - takeScreenshot: 18-profil

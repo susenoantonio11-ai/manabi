@@ -26,7 +26,7 @@ type Options = { method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"; body?: un
 
 async function send(path: string, { method = "GET", body }: Options): Promise<Response> {
   const stop = new AbortController();
-  const timer = setTimeout(() => stop.abort(), path.startsWith("/ai/") ? 120_000 : 25_000);
+  const timer = setTimeout(() => stop.abort(), /^\/(ai|study)\//.test(path) && method === "POST" ? 120_000 : 25_000);
   try {
     return await fetch(path.startsWith("http") ? path : BASE + path, {
       method,
@@ -82,6 +82,15 @@ export async function load<T>(path: string): Promise<T> {
     if (old !== undefined) return old;
     throw e;
   }
+}
+
+/** Jawaban yang tidak pernah berubah (furigana, terjemahan, penjelasan). Diminta sekali, lalu terbaca tanpa internet. */
+export async function once<T>(name: string, path: string, body: unknown, whole: (x: T) => boolean = () => true): Promise<T> {
+  const old = saved<T>(name);
+  if (old !== undefined) return old;
+  const data = await api<T>(path, { method: "POST", body });
+  if (whole(data)) write(SAVED + name, JSON.stringify(data));
+  return data;
 }
 
 /** Simpanan tampil dulu, lalu diganti yang terbaru. path null = belum perlu. */

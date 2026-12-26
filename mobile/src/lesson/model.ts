@@ -1,6 +1,7 @@
 import type { Card } from "@/lib/cards";
 import type { Clip } from "@/lib/clips";
 import type { Token } from "@/lib/ruby";
+import type { Lesson as Reading } from "@/lib/texts";
 
 export type Form = {
   /** Tulisan di tombol pemilih. */
@@ -20,6 +21,8 @@ export type SceneLine = { who?: string; ja: string; ruby?: Token[]; mean: string
 export type Question = {
   ask: string;
   stem?: string;
+  /** Bacaan panjang, di ruang soal punya tombolnya sendiri. */
+  passage?: string;
   /** Terjemahan kecil di bawah soalnya. */
   stemSub?: string;
   listen?: Clip[];
@@ -55,6 +58,8 @@ export type Lesson = {
   /** Memakai isi pihak lain atau suara mesin: tautan sumber tampil. */
   sources: "all" | "voice";
   credit?: string;
+  /** Bacaan kelas Reading: langkah Bentuk memakai lima papan bacaan. */
+  reading?: Reading;
 };
 export type Built = { lesson: Lesson } | { lesson: null; why: string };
 export type Minutes = 10 | 25 | 45;

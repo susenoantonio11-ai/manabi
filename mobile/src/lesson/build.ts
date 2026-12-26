@@ -261,8 +261,8 @@ function reading(id: string, c: Ctx): Built {
   const lines = r.lines.map(([ja, ...m]): Said => ({ ja, mean: tr(m), clip: ttsClip(ja) }));
   const words = r.words.map(([ja, read, ...m]): Said & { read: string } => ({ ja, read, mean: tr(m), clip: ttsClip(read || ja) }));
   const text = r.lines.map((l) => l[0]).join("\n");
-  const content = r.quiz.flatMap((q) => mixed({ ask: t("Baca, lalu jawab", "Read, then answer", "読んで答えましょう"), stem: `${text}\n\n${q.ask}`, options: q.options, answer: q.answer, full: q.options[q.answer], meaning: "", why: tr(q.why) }));
-  const gist = mixed({ ask: t("Judul mana yang cocok?", "Which title fits?", "合う題名はどれですか。"), stem: text, options: r.titles.map((x) => x[0]), sub: r.titles.map((x) => tr(x.slice(1))), answer: 0, full: r.titles[0][0], meaning: tr(r.titles[0].slice(1)), why: tr(r.gist) });
+  const content = r.quiz.flatMap((q) => mixed({ ask: t("Baca, lalu jawab", "Read, then answer", "読んで答えましょう"), passage: text, stem: q.ask, options: q.options, answer: q.answer, full: q.options[q.answer], meaning: "", why: tr(q.why) }));
+  const gist = mixed({ ask: t("Judul mana yang cocok?", "Which title fits?", "合う題名はどれですか。"), passage: text, options: r.titles.map((x) => x[0]), sub: r.titles.map((x) => tr(x.slice(1))), answer: 0, full: r.titles[0][0], meaning: tr(r.titles[0].slice(1)), why: tr(r.gist) });
   return {
     lesson: {
       title,
@@ -279,7 +279,8 @@ function reading(id: string, c: Ctx): Built {
       note: noteOf(tr(r.name), words.map((w) => w.ja).join("、"), lines[0].ja, lines[0].mean),
       activity: "class",
       sources: "all",
-      credit: r.sourced ? undefined : t("Bacaan ini ditulis MANABI dengan bantuan AI.", "This text was written by MANABI with the help of AI.", "この文章はAIの助けを借りてMANABIが書きました。"),
+      reading: r,
+      credit: r.revision ? undefined : t("Bacaan ini ditulis MANABI dengan bantuan AI.", "This text was written by MANABI with the help of AI.", "この文章はAIの助けを借りてMANABIが書きました。"),
     },
   };
 }

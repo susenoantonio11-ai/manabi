@@ -77,6 +77,8 @@ export default function Root() {
         {/* Bisa dilihat siapa saja, juga sebelum masuk */}
         <Stack.Screen name="explore" options={{ animation: "slide_from_right" }} />
         <Stack.Screen name="lihat/[slug]" />
+        <Stack.Screen name="membaca/[part]" />
+        <Stack.Screen name="artikel" />
         <Stack.Protected guard={state === "in"}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="cari" />
@@ -85,6 +87,8 @@ export default function Root() {
           <Stack.Screen name="buku/[line]" />
           <Stack.Screen name="roadmap/[line]" options={{ animation: "slide_from_bottom" }} />
           <Stack.Screen name="kelas/[line]/[id]" options={{ animation: "fade" }} />
+          <Stack.Screen name="baca/[id]" />
+          <Stack.Screen name="paham/[id]" />
           <Stack.Screen name="kartu" />
           <Stack.Screen name="tulis" />
           <Stack.Screen name="favorit" />

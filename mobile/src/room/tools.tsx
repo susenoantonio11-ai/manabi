@@ -4,10 +4,11 @@ import { ActivityIndicator, BackHandler, ScrollView, TextInput, View } from "rea
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLine, type LineId } from "@/lesson/lines";
 import type { Lesson } from "@/lesson/model";
-import { api, reason } from "@/lib/api";
+import { reason } from "@/lib/api";
 import { useAtom } from "@/lib/atom";
-import { addCards, cardsAtom, dueCards } from "@/lib/cards";
+import { cardsAtom, dueCards } from "@/lib/cards";
 import { ttsClip } from "@/lib/clips";
+import { favorite, idOf, lookUp, meanOf, toCard, translated, wordsIn, type Entry } from "@/lib/dict";
 import { go } from "@/lib/go";
 import { useSay } from "@/lib/i18n";
 import { langName, LANGS, meanAtom, meanLang } from "@/lib/langs";
@@ -64,8 +65,6 @@ function Tasks({ line, id, lesson, open }: { line: LineId; id: string; lesson: L
   return <Card>{list.map((x, n) => <Row key={x.title} first={!n} title={x.title} sub={x.sub} now={!x.done && !list.slice(0, n).some((y) => !y.done)} onPress={x.press} end={x.done ? <Icon name="check" weight={3} /> : undefined} />)}</Card>;
 }
 
-type Word = { word: string; reading: string; en: string[]; meaning: string | null; ai: boolean; example: { ja: string; en: string | null; translation: string | null } | null };
-const idOf = (w: Word) => `${w.word}|${w.reading}`;
 function Dictionary({ lesson }: { lesson: Lesson }) {
   const { lang, t } = useSay();
   const sound = useSound();
@@ -75,15 +74,15 @@ function Dictionary({ lesson }: { lesson: Lesson }) {
   const query = q.trim().slice(0, 64);
   const text = [...lesson.items.map((x) => x.ja), ...lesson.scene.map((x) => x.ja)].join("\n").slice(0, 2000);
   const key = `${to}|${query || `papan:${text}`}`;
-  const [got, setGot] = useState<{ key: string; items: Word[]; error?: unknown }>({ key: "", items: [] });
+  const [got, setGot] = useState<{ key: string; items: Entry[]; error?: unknown }>({ key: "", items: [] });
   const [at, setAt] = useState<string | null>(null);
   const [aiOff, setAiOff] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
     const wait = setTimeout(() => {
-      (query ? api<{ items: Word[] }>(`/study/dictionary?q=${encodeURIComponent(query)}&lang=${to}`) : api<{ items: Word[] }>("/study/dictionary/board", { method: "POST", body: { text, lang: to } }))
-        .then((r) => alive && setGot({ key, items: r.items }))
+      (query ? lookUp(query, to) : wordsIn(text, to))
+        .then((r) => alive && setGot({ key, items: r }))
         .catch((error: unknown) => alive && setGot({ key, items: [], error }));
     }, query ? 350 : 0);
     return () => {
@@ -98,18 +97,14 @@ function Dictionary({ lesson }: { lesson: Lesson }) {
   useEffect(() => {
     if (!need || !w || asked.current === key + idOf(w)) return;
     asked.current = key + idOf(w);
-    const words = [w, ...items.filter((x) => !x.meaning && x !== w)].slice(0, 12).map((x) => [x.word, x.reading]);
-    api<{ items: Word[] }>("/study/dictionary/translate", { method: "POST", body: { words, lang: to } })
-      .then((r) => setGot((g) => ({ ...g, items: g.items.map((x) => r.items.find((y) => idOf(y) === idOf(x)) ?? x) })))
+    translated([w, ...items.filter((x) => !x.meaning && x !== w)], to)
+      .then((r) => setGot((g) => ({ ...g, items: g.items.map((x) => r.find((y) => idOf(y) === idOf(x)) ?? x) })))
       .catch(() => setAiOff(true));
   }, [need, w, key, items, to]);
-  const mean = w && (w.meaning || w.en.slice(0, 3).join(", "));
+  const mean = w && meanOf(w);
   const keep = async () => {
     try {
-      const r = await api<{ status: string; card?: { id: string } | null }>("/collect/quick", { method: "POST", body: { text: w.word, kind: "vocabulary", context: { selected_text: w.word, source_module: "library", source_label: lesson.title } } });
-      // Diberi bintang juga, supaya muncul di Favorit dan di pilihan favorit web
-      if (r.card) await api(`/vocab/my/${r.card.id}`, { method: "PATCH", body: { bookmarked: true } });
-      setSaid(r.status === "saved" ? t("Tersimpan di Favorit.", "Saved to Favorites.", "お気に入りに保存しました。") : t("Sudah ada di Favorit.", "Already in Favorites.", "もう保存されています。"));
+      setSaid((await favorite(w, lesson.title)) ? t("Tersimpan di Favorit.", "Saved to Favorites.", "お気に入りに保存しました。") : t("Sudah ada di Favorit.", "Already in Favorites.", "もう保存されています。"));
     } catch (e) {
       setSaid(reason(e, t));
     }
@@ -132,7 +127,7 @@ function Dictionary({ lesson }: { lesson: Lesson }) {
       {w && (
         <View style={{ flexDirection: "row", gap: 10 }}>
           <Button testID="dict-fav" tone="line" style={{ flex: 1, paddingHorizontal: 8 }} label={t("Simpan ke Favorit", "Save to Favorites", "お気に入りへ")} onPress={() => void keep()} />
-          <Button testID="dict-card" tone="line" style={{ flex: 1, paddingHorizontal: 8 }} label={t("Tambah ke Flash Card", "Add to Flash Card", "カードに追加")} onPress={() => { addCards([{ id: `dict:${idOf(w)}`, ja: w.word, read: w.reading, mean: mean ?? "", from: t("Kamus", "Dictionary", "辞書") }]); setSaid(t("Masuk ke Flash Card.", "Added to Flash Card.", "カードに追加しました。")); }} />
+          <Button testID="dict-card" tone="line" style={{ flex: 1, paddingHorizontal: 8 }} label={t("Tambah ke Flash Card", "Add to Flash Card", "カードに追加")} onPress={() => { toCard(w, t("Kamus", "Dictionary", "辞書")); setSaid(t("Masuk ke Flash Card.", "Added to Flash Card.", "カードに追加しました。")); }} />
         </View>
       )}
       {said && <Notice tone="ok">{said}</Notice>}

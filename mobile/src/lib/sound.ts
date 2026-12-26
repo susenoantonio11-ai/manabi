@@ -2,6 +2,7 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from "expo-audio";
 import { useEffect, useSyncExternalStore } from "react";
 import { source, type Clip } from "./clips";
+import { voiceAtom } from "./voice";
 
 type State = { now: string | null; failed: string | null };
 let state: State = { now: null, failed: null };
@@ -15,6 +16,9 @@ let loaded: number | string | null = null;
 let turn = 0;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/** Pembaca artikel ikut berhenti saat suara lain ditekan, supaya tidak pernah dua suara sekaligus. */
+export const others = new Set<() => void>();
+
 export function stop() {
   turn += 1;
   player?.pause();
@@ -24,13 +28,14 @@ export function stop() {
 async function run(id: string, clips: Clip[]) {
   const mine = ++turn;
   const live = () => mine === turn;
+  others.forEach((f) => f());
   set({ now: id, failed: null });
   try {
     if (!clips.length) throw new Error("tanpa suara");
     if (!player) {
-      await setAudioModeAsync({ playsInSilentMode: true, interruptionMode: "duckOthers" });
       player = createAudioPlayer(null, { updateInterval: 100 });
     }
+    await setAudioModeAsync({ playsInSilentMode: true, interruptionMode: "duckOthers", shouldPlayInBackground: false });
     for (const c of clips) {
       const src = await source(c);
       if (!live()) return;
@@ -49,9 +54,11 @@ async function run(id: string, clips: Clip[]) {
       const to = Math.min(c.to ?? Infinity, p.duration);
       await p.seekTo(from, 0, 0);
       if (!live()) return;
+      const rate = "tts" in c ? voiceAtom.get().rate : 1;
+      p.setPlaybackRate(rate);
       p.play();
       // Penjaga: suara yang macet tidak boleh menggantung tombolnya
-      const limit = Date.now() + (to - from) * 1000 + 4000;
+      const limit = Date.now() + ((to - from) * 1000) / rate + 4000;
       while (live() && p.currentTime < to - 0.02 && Date.now() < limit) await sleep(20);
       if (!live()) return;
       p.pause();
