@@ -25,11 +25,16 @@ export type LocalItem = {
   /** Kanji, kata, atau huruf materi ini, sama dengan nilai di chips. */
   chip?: string;
   ask: string;
+  /** Teks Jepang di soal boleh memuat cara baca: 学{がく}せい (lib/ruby-text.ts). */
   passage?: string;
   /** Yang ditanyakan. big = satu kata atau huruf besar. */
   stem?: string;
+  /** Arti kecil di bawah pertanyaannya. */
+  stemSub?: string;
   big?: boolean;
   options?: string[];
+  /** Arti kecil di bawah tiap pilihan. */
+  optionSub?: string[];
   answer?: number;
   /** Pilihannya bahasa Jepang. */
   optionsJa?: boolean;
@@ -141,5 +146,5 @@ export function shuffled<T>(list: readonly T[]): T[] {
 export function withShuffledOptions(item: LocalItem): LocalItem {
   if (!item.options || item.fixed) return item;
   const order = shuffled(item.options.map((_, i) => i));
-  return { ...item, options: order.map((i) => item.options![i]), notes: item.notes && order.map((i) => item.notes![i]), answer: order.indexOf(item.answer!) };
+  return { ...item, options: order.map((i) => item.options![i]), optionSub: item.optionSub && order.map((i) => item.optionSub![i]), notes: item.notes && order.map((i) => item.notes![i]), answer: order.indexOf(item.answer!) };
 }

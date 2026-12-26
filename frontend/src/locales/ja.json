@@ -4090,11 +4090,11 @@
     "classProgress": "クラスの進み具合",
     "module": "モジュール{n}",
     "modules": {
-      "basics": "日本の基礎と文化",
       "hiragana": "ひらがな",
       "katakana": "カタカナ",
-      "pronunciation": "発音",
-      "vocabulary": "基本語彙"
+      "sprout": "芽",
+      "leaf": "葉",
+      "tip": "葉先"
     },
     "soon": "準備中",
     "completed": "完了",
@@ -4122,7 +4122,8 @@
     "materialsError": "教材を読み込めませんでした。",
     "noMaterials": "公開された教材はまだありません",
     "noMaterialsNote": "Content Studioで公開されたN5教材がここに表示されます。",
-    "questions": "{n}問"
+    "questions": "{n}問",
+    "day": "{n}日目"
   },
   "jft": {
     "cando": {

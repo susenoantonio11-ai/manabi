@@ -21,7 +21,7 @@ export type DashHistoryItem = {
   href: string;
 };
 /** Satu kotak pertemuan di modul yang sedang dipelajari. */
-export type DashLesson = { id: string; n: number; ja: string; href: string; done: boolean; /** Pertemuan yang tampil di papan pembuka. */ now: boolean };
+export type DashLesson = { id: string; /** Nomor pertemuan, atau namanya seperti "Hari 16". */ n: number | string; ja: string; href: string; done: boolean; /** Pertemuan yang tampil di papan pembuka. */ now: boolean };
 export type ClassDashboardData = {
   /** Kelas ini di pemilih kelas dan di catatan siswa, mis. "grammar" atau "jft-kanji". */
   course: string;

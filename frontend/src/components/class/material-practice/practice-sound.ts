@@ -2,7 +2,8 @@
 
 /**
  * Suara latihan per materi: rekaman Choukai (potongan percakapan) dan Introduce to Japanese, suara server untuk satu kata, dan suara
- * perangkat bila tidak ada yang lain. Satu suara pada satu waktu. Kunci suaranya: "talk:…", "intro:…", "word:…".
+ * perangkat bila tidak ada yang lain. Satu suara pada satu waktu. Kunci suaranya: "talk:…", "intro:…" (beberapa
+ * potongan dipisah "|"), "word:…".
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useVoicePlayer } from "@/components/choukai/choukai-play";
@@ -46,7 +47,7 @@ export function useSounds(): Sounds {
       if (kind === "intro") {
         stopVoice();
         setIntroKey(key);
-        return toggleIntro(key, [text]);
+        return toggleIntro(key, text.split("|"));
       }
       if (kind === "word") {
         stop();

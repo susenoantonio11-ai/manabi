@@ -34,11 +34,11 @@ const T = (id: string, en: string): Text2 => ({ id, en });
 const pad = (n: number) => String(n).padStart(2, "0");
 
 const INTRO_MODULE_LABEL: Record<string, Text2> = {
-  basics: T("Dasar Bahasa & Budaya Jepang", "Japanese Basics & Culture"),
   hiragana: T("Hiragana", "Hiragana"),
   katakana: T("Katakana", "Katakana"),
-  pronunciation: T("Pelafalan", "Pronunciation"),
-  vocabulary: T("Kosakata Dasar", "Basic Vocabulary"),
+  sprout: T("Tunas", "Sprout"),
+  leaf: T("Daun", "Leaf"),
+  tip: T("Ujung daun", "Leaf tip"),
 };
 
 function jftLessonTitle(b: JftLessonBody): Text2 {
@@ -70,7 +70,7 @@ export const PROGRAMS: DestProgram[] = [
             modules: INTRO_MODULES.map((m) => ({
               id: m.id,
               label: { id: `${pad(m.number)} · ${INTRO_MODULE_LABEL[m.key].id}`, en: `${pad(m.number)} · ${INTRO_MODULE_LABEL[m.key].en}` },
-              lessons: m.lessons.map((l) => ({ id: l.id, label: T(`Pertemuan ${l.number} · ${l.range}`, `Lesson ${l.number} · ${l.range}`) })),
+              lessons: m.lessons.map((l) => ({ id: l.id, label: l.kind === "day" ? T(`Hari ${l.number} · ${l.title}`, `Day ${l.number} · ${l.title}`) : T(`Pertemuan ${l.number} · ${l.range}`, `Lesson ${l.number} · ${l.range}`) })),
             })),
           },
         ],

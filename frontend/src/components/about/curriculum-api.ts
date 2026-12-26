@@ -12,6 +12,8 @@ const infoSchema = z.object({
   access: z.enum(["students", "public"]),
   blocked: z.enum(["login_required", "student_login_required", "enrollment_required"]).nullable(),
   anchors: z.record(z.string(), z.string()),
+  /** Paketnya memuat isi untuk Smart Classroom (docs/141). */
+  lessons: z.boolean().default(false),
 });
 export type CurriculumInfo = z.infer<typeof infoSchema>;
 export type BookAccess = CurriculumInfo["access"];
@@ -55,6 +57,7 @@ function once<T>(path: string, read: (r: Response) => Promise<T>): Promise<T> {
   return p;
 }
 export const bookStyle = (version: string) => once(`${version}/style`, (r) => r.text());
+export const bookClass = (version: string) => once(`${version}/class`, (r) => r.json() as Promise<unknown>);
 export const bookPart = (version: string, id: string) => once(`${version}/sections/${id}`, (r) => r.json() as Promise<BookPart>);
 export const bookSound = (version: string, file: string) => once(`${version}/audio/${file}`, async (r) => URL.createObjectURL(await r.blob()));
 

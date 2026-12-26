@@ -5,6 +5,7 @@
  * letters = catatan tiap huruf dari latihan (docs/117): jawaban terakhir dan jadwal ulangnya. doneAt dan quiz mengisi Riwayat Belajar.
  */
 import { useCallback, useEffect, useState } from "react";
+import { ALL_LESSONS, currentIds, type IntroLesson } from "@/lib/intro-curriculum";
 import { LESSONS } from "./intro-data";
 
 export type Quiz = { score: number; total: number; at: number };
@@ -15,6 +16,13 @@ export type ProgressList = "done" | "review" | "bookmark";
 const EMPTY: Progress = { done: [], review: [], bookmark: [], doneAt: {}, quiz: {}, letters: {} };
 
 const DAY = 86_400_000;
+/** Progres dari susunan lama (docs/141): pertemuan yang dipecah menjadi beberapa pertemuan diteruskan ke semua penggantinya. */
+function upToDate(p: Progress): Progress {
+  const list = (ids: string[]) => [...new Set(ids.flatMap(currentIds))];
+  const map = <T,>(x: Record<string, T>) => Object.fromEntries(Object.entries(x).flatMap(([id, v]) => currentIds(id).map((n) => [n, v])));
+  return { ...p, done: list(p.done), review: list(p.review), bookmark: list(p.bookmark), doneAt: map(p.doneAt), quiz: map(p.quiz) };
+}
+
 /** Hari sampai huruf diulang lagi. */
 const LADDER = [0, 1, 3, 7, 14, 30];
 /** Langkah naik untuk Lupa, Sulit, Ingat, Mudah. Lupa kembali ke awal, Sulit diulang besok. */
@@ -35,7 +43,7 @@ export function useIntroProgress(userId: string | undefined) {
     let p = EMPTY;
     try {
       const raw = window.localStorage.getItem(key);
-      if (raw) p = { ...EMPTY, ...(JSON.parse(raw) as Partial<Progress>) };
+      if (raw) p = upToDate({ ...EMPTY, ...(JSON.parse(raw) as Partial<Progress>) });
     } catch {
       /* data rusak atau storage diblokir: mulai kosong */
     }
@@ -83,6 +91,11 @@ export function useIntroProgress(userId: string | undefined) {
 }
 
 export const nextLesson = (p: Progress) => LESSONS.find((l) => !p.done.includes(l.id)) ?? null;
+/** Pelajaran sesudah yang terakhir selesai, jadi siswa lama tidak dikembalikan ke halaman hari yang baru ada. Lalu yang masih terlewat. */
+export function resumeAt(p: Progress, days: boolean): IntroLesson | null {
+  const left = (l: IntroLesson) => !p.done.includes(l.id) && (days || l.kind === "letters");
+  return ALL_LESSONS.slice(ALL_LESSONS.findLastIndex((l) => p.done.includes(l.id)) + 1).find(left) ?? ALL_LESSONS.find(left) ?? null;
+}
 export const hasProgress = (p: Progress) => p.done.length > 0 || Object.keys(p.letters).length > 0;
 export const missedLetters = (p: Progress) => Object.keys(p.letters).filter((c) => !p.letters[c].right);
 /** Huruf yang waktunya diulang, yang paling lama menunggu di depan. */
