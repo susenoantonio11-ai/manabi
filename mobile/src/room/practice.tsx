@@ -7,7 +7,7 @@ import type { LineId } from "@/lesson/lines";
 import type { Lesson, Question } from "@/lesson/model";
 import { shuffled } from "@/lesson/quiz";
 import { api, reason, useLoad } from "@/lib/api";
-import { web } from "@/lib/go";
+import { ticketAtom } from "@/exam/run";
 import { useSay } from "@/lib/i18n";
 import { flat } from "@/lib/texts";
 import { Card, Chips, Label, Row } from "@/ui/kit";
@@ -118,7 +118,7 @@ export function Practice({ line, id, lesson, level, start: first }: { line: Line
             {exam && stock?.data?.open && <Button tone="line" label={t(`Lanjutkan yang tadi, ${stock.data.open.answered} dari ${stock.data.open.total}`, `Continue, ${stock.data.open.answered} of ${stock.data.open.total}`, `続きから（${stock.data.open.total}問中${stock.data.open.answered}問）`)} onPress={() => void resume()} />}
           </>
         )}
-        {text && <Card><Row first testID="all-reading" title={t("Mau soal dari semua bacaan?", "Questions from every text?", "全部の読解問題を解く")} sub={t("Buka Persiapan di web", "Open Preparation on the web", "ウェブの試験準備を開く")} onPress={() => web(`/exam/prep?exam=jlpt&level=${text.level}&class=reading`)} /></Card>}
+        {text && <Card><Row first testID="all-reading" title={t("Mau soal dari semua bacaan?", "Questions from every text?", "全部の読解問題を解く")} sub={t("Buka Persiapan", "Open Preparation", "試験準備を開く")} onPress={() => { ticketAtom.set((x) => ({ ...x, act: "prep", exam: "jlpt", level: text.level, cat: "reading" })); router.push("/persiapan"); }} /></Card>}
         {!!error && <Notice>{reason(error, t)}</Notice>}
         {exam && <T size={14}>{t("Ini latihan, bukan ujian resmi.", "This is practice, not the official exam.", "これは練習です。公式の試験ではありません。")}</T>}
         <View />

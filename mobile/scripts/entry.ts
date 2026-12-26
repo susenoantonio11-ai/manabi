@@ -49,3 +49,21 @@ export const peek = {
   words: WORDS.map((w, i) => ({ word: w.word, pairs: w.pairs.map((p, j) => ({ object: p.object, verb: p.verb, ja: p.before + p.used + "。", tr: L.map((x) => VT[x].pairs[i][j][1]), why: L.map((x) => VT[x].pairs[i][j][2]) })) })),
   verbs: VERBS.map((v) => ({ dict: v.dict, object: v.object, te: v.te })),
 };
+
+import { CLASS_JA, JFT_COUNTS, JFT_FULL, JFT_PARTS, JFT_TARGETS, PAPERS as EXAM_PAPERS } from "@/components/exam/exam-format";
+import { GOUKAKU_DOTS } from "@/components/exam/goukaku";
+import { ROOM_TEXT } from "@/components/exam/room-text";
+import { meaningOf, SETUP_TEXT } from "@/components/exam/setup/setup-text";
+import { PREP_PAGE_TEXT } from "@/components/exam-prep/page-text";
+import { TYPE_JA } from "@/components/landing/exam-room-data";
+import { STUDY_TEXT } from "@/components/study-room/study-text";
+const jaNames = [...new Set([
+  ...Object.values(EXAM_PAPERS).flat().flatMap((p) => [p.short, ...p.mondai.map((m) => m[0])]), ...JFT_PARTS.map((p) => p.ja), ...Object.values(CLASS_JA), ...Object.values(TYPE_JA),
+  "語の意味", "語の用法", "漢字の読み", "漢字の意味と用法", "文法", "表現", "内容理解", "社交的なやりとり", "店や公共機関", "指示・アナウンス",
+])];
+/** Smart Exam Room: format ujian, nama bentuk soal, dan semua teks ruangnya, sama dengan web. */
+export const exam = {
+  papers: EXAM_PAPERS, jft: { parts: JFT_PARTS, targets: JFT_TARGETS, full: JFT_FULL, counts: JFT_COUNTS }, classJa: CLASS_JA, typeJa: TYPE_JA, goukaku: GOUKAKU_DOTS,
+  mean: Object.fromEntries(jaNames.map((ja) => [ja, [meaningOf(ja, "id"), meaningOf(ja, "en")]])),
+  room: ROOM_TEXT, setup: SETUP_TEXT, study: STUDY_TEXT, prep: PREP_PAGE_TEXT,
+};

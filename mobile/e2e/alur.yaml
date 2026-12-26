@@ -138,6 +138,47 @@ appId: id.nexstudio.manabi
 - tapOn: { id: "voice-done" }
 - back
 - back
+- tapOn: { id: "tab-exam" }
+- tapOn: { id: "act-class" }
+- tapOn: { id: "cat-grammar" }
+- tapOn: { id: "level-5" }
+- scrollUntilVisible: { element: { id: "exam-go" }, centerElement: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 31-kartu-ujian
+- tapOn: { id: "exam-go" }
+- extendedWaitUntil: { visible: { id: "room-next" }, timeout: 20000 }
+- tapOn: { id: "answer-0" }
+- tapOn: { id: "room-next" }
+- tapOn: { id: "answer-1" }
+- takeScreenshot: 32-ruang-ujian
+- tapOn: { id: "room-sheet" }
+- takeScreenshot: 33-lembar-jawaban
+- tapOn: { id: "sheet-hand" }
+- tapOn: { id: "hand-yes" }
+- extendedWaitUntil: { visible: { id: "result-score" }, timeout: 20000 }
+- takeScreenshot: 34-hasil
+- back
+- extendedWaitUntil: { visible: { id: "act-prep" }, timeout: 10000 }
+- tapOn: { id: "act-prep" }
+- scrollUntilVisible: { element: { id: "exam-go" }, centerElement: true }
+- tapOn: { id: "exam-go" }
+- extendedWaitUntil: { visible: { id: "prep-start" }, timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 35-persiapan
+- tapOn: { id: "prep-start" }
+- extendedWaitUntil: { visible: { id: "study-check" }, timeout: 20000 }
+- tapOn: { id: "aid-kana" }
+- tapOn: { id: "study-hint-next" }
+- scrollUntilVisible: { element: { id: "study-hint" } }
+- takeScreenshot: 36-ruang-belajar
+- scrollUntilVisible: { element: { id: "answer-0" }, direction: UP }
+- tapOn: { id: "answer-0" }
+- tapOn: { id: "study-check" }
+- extendedWaitUntil: { visible: { id: "study-next" }, timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 37-bongkar-soal
+- back
+- back
 - tapOn: { id: "tab-profil" }
 - waitForAnimationToEnd: { timeout: 3000 }
 - takeScreenshot: 18-profil

@@ -34,7 +34,7 @@ type Read = { sentences: { ja: string; para: number; tokens: { s: string; r: str
 const group = (x: Text, got: Read) => (x.news ? got.sentences.map((s) => [s]) : x.lines.map((_, i) => got.sentences.filter((s) => s.para === i)));
 const fits = (x: Text, got: Read) => !x.news || got.sentences.length === x.lines.length;
 type Got<V> = { key: string; data?: V; error?: unknown };
-function useGot<V>(key: string | null, ask: () => Promise<V>) {
+export function useGot<V>(key: string | null, ask: () => Promise<V>) {
   const [st, setSt] = useState<Got<V>>({ key: "" });
   const [round, setRound] = useState(0);
   useEffect(() => {

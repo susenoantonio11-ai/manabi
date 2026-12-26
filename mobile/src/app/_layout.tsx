@@ -89,6 +89,12 @@ export default function Root() {
           <Stack.Screen name="kelas/[line]/[id]" options={{ animation: "fade" }} />
           <Stack.Screen name="baca/[id]" />
           <Stack.Screen name="paham/[id]" />
+          <Stack.Screen name="atur" options={{ animation: "slide_from_bottom" }} />
+          <Stack.Screen name="persiapan" />
+          <Stack.Screen name="ujian/[id]" options={{ animation: "fade", gestureEnabled: false }} />
+          <Stack.Screen name="hasil/[id]" />
+          <Stack.Screen name="analisis/[id]" />
+          <Stack.Screen name="belajar/[id]" options={{ animation: "fade" }} />
           <Stack.Screen name="kartu" />
           <Stack.Screen name="tulis" />
           <Stack.Screen name="favorit" />
