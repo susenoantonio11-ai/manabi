@@ -258,8 +258,9 @@ export function QuizRoom({ T, id, setup, onBack }: { T: DeskText; id: string; se
               <b>{quiz.items.filter((x) => x.checked || x.question_id).length}</b> / {quiz.total}
             </p>
             <p>{T.checked}</p>
+            {checkAll("ticket")}
             {!!quiz.items.length && (
-              <div className="t-dots" aria-hidden>
+              <div className="t-dots mnb-scroll" aria-hidden>
                 {quiz.items.map((x, i) => (
                   <i key={x.id} className={x.question_id ? "is-live" : x.checked ? "is-ok" : needsLook(x) ? "is-look" : ""}>
                     {i + 1}
@@ -269,7 +270,6 @@ export function QuizRoom({ T, id, setup, onBack }: { T: DeskText; id: string; se
             )}
           </div>
           <div className="p2">
-            {checkAll("ticket")}
             {!!good.length && (
               <>
                 <button type="button" className="t-kc is-wide" disabled={off} onClick={() => act("mark", "/check", "POST", { ids: good.map((x) => x.id), checked: true })} data-testid="quiz-mark-good">
