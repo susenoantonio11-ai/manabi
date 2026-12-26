@@ -28,6 +28,8 @@ DOWNLOADS = {
     "voiced": ("Introduce to Japanese - MANABI (bersuara).html", "text/html", b"<!doctype html", "Berkas ini bukan versi bersuara (.html)"),
 }
 FORMAT = "manabi-book/1"
+LESSONS = "kelas.json"  # isi untuk Smart Classroom (docs/142), boleh tidak ada di paket lama
+LESSONS_FORMAT = "manabi-class/1"
 MAX_MB = 200
 MAX_OPEN_MB = 400  # ukuran setelah dibuka, supaya ZIP yang sengaja dibuat meledak ditolak
 MAX_FILES = 1000
@@ -94,7 +96,23 @@ def has_audio(book: CurriculumBook, name: str) -> bool:
     return name in book.manifest["audio"]
 
 
+def has_lessons(book: CurriculumBook) -> bool:
+    return bool(book.manifest.get("lessons"))
+
+
 # ---------- mengunggah ----------
+def _check_lessons(raw: bytes, audio: list[str]) -> None:
+    """Bentuk rincinya diperiksa halaman kelas. Di sini: harinya berurutan dan setiap suaranya ada di paket."""
+    try:
+        d = json.loads(raw)
+        ok = d["format"] == LESSONS_FORMAT and [x["n"] for x in d["days"]] == list(range(1, len(d["days"]) + 1)) and d["days"] and isinstance(d["letters"], dict)
+        sounds = {lang + n for n, x in d["sound"].items() for lang in ("j", "i") if x[lang]}
+    except (AttributeError, KeyError, TypeError, ValueError) as e:
+        raise _bad("Isi kelas di paket ini (kelas.json) tidak bisa dibaca") from e
+    if not ok or not sounds <= set(audio):
+        raise _bad("Isi kelas di paket ini (kelas.json) tidak lengkap")
+
+
 def _check(z: zipfile.ZipFile) -> dict:
     infos = z.infolist()
     if len(infos) > MAX_FILES or sum(i.file_size for i in infos) > MAX_OPEN_MB * 1024 * 1024:
@@ -125,7 +143,9 @@ def _check(z: zipfile.ZipFile) -> dict:
             raise _bad(f"Bagian {i} memuat kode yang tidak diizinkan")
     if "<" in z.read("buku.css").decode("utf-8", "replace"):
         raise _bad("Gaya buku tidak bisa dibaca")
-    return head | {"manifest": {"sections": sections, "audio": audio, "anchors": anchors}}
+    if lessons := LESSONS in names:
+        _check_lessons(z.read(LESSONS), audio)
+    return head | {"manifest": {"sections": sections, "audio": audio, "anchors": anchors, "lessons": lessons}}
 
 
 def _publish(db: Session, user: User, path: Path, filename: str, backend: str) -> CurriculumBook:
@@ -138,7 +158,7 @@ def _publish(db: Session, user: User, path: Path, filename: str, backend: str) -
             facts = _check(z)
             book = CurriculumBook(id=uuid.uuid4(), filename=filename, size_bytes=path.stat().st_size, storage_backend=backend, created_by=user.id, **facts)
             storage, m = get_storage(backend), facts["manifest"]
-            files = [("buku.css", "text/css"), *((f"bagian/{s['id']}.json", "application/json") for s in m["sections"]), *((f"suara/{a}.mp3", "audio/mpeg") for a in m["audio"])]
+            files = [("buku.css", "text/css"), *((f"bagian/{s['id']}.json", "application/json") for s in m["sections"]), *((f"suara/{a}.mp3", "audio/mpeg") for a in m["audio"]), *([(LESSONS, "application/json")] if m["lessons"] else [])]
             with ThreadPoolExecutor(4) as pool:  # membaca ZIP bergantian (dijaga zipfile), menyimpannya bersamaan
                 list(pool.map(lambda f: storage.put_at(_base(book.id) + f[0], z.read(f[0]), f[1]), files))
         except (zipfile.BadZipFile, RuntimeError, NotImplementedError) as e:

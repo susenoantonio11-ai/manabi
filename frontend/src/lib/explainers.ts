@@ -10,7 +10,7 @@ import { DOKKAI_NEWS } from "@/lib/dokkai-news";
 import { LESSONS, plain, textOf } from "@/components/reading/reading-lessons";
 import { TALK_IDS, TALKS } from "@/components/choukai/choukai-master-data";
 import { CHOUKAI_MASTER_TEXT } from "@/components/choukai/choukai-master-text";
-import { INTRO_MODULES } from "@/lib/intro-curriculum";
+import { currentIds, INTRO_MODULES, type IntroLesson } from "@/lib/intro-curriculum";
 import { JFT_CLASSES, type JftLessonBody } from "@/lib/jft-curriculum";
 import { kindOfKey, type MaterialKind } from "@/lib/material-types";
 
@@ -105,6 +105,15 @@ export type ExplainerItem = z.infer<typeof explainerItemsSchema>[number];
 export type ExplainTarget = { keys: string[]; locked?: boolean };
 
 export const introLessonKey = (id: string) => `lesson:intro-${id}`;
+/**
+ * Pembahasan dan catatan satu pelajaran. Kunci terakhir menyimpan catatan siswa. Pertemuan yang dulu satu dan sekarang dipecah tetap
+ * menemukan video lamanya, dan catatan lamanya ada di pertemuan pertama pecahannya (docs/142).
+ */
+export function introExplainKeys(l: IntroLesson): string[] {
+  if (l.kind === "day" || !l.was) return [introLessonKey(l.id)];
+  const old = introLessonKey(l.was);
+  return currentIds(l.was)[0] === l.id ? [introLessonKey(l.id), old] : [introLessonKey(l.id), old, introLessonKey(l.id)];
+}
 export const jftLessonKey = (cls: string, id: string) => `lesson:jft-${cls}-${id}`;
 export const readingLessonKey = (id: string) => `lesson:reading-${id}`;
 export const choukaiTalkKey = (id: string) => `lesson:choukai-${id}`;
@@ -149,13 +158,17 @@ export function codeLessons(): CodeLesson[] {
   const intro = INTRO_MODULES.flatMap((m) =>
     m.lessons.map((l) => ({
       key: introLessonKey(l.id),
-      label: `${l.number}. ${l.range}`,
+      label: l.kind === "day" ? `Hari ${l.number}. ${l.title}` : `${l.script === "hiragana" ? "Hiragana" : "Katakana"} ${l.number}. ${l.range}`,
       group: "Introduce to Japanese",
-      material: {
-        title: l.range,
-        text: l.rows.map((r) => r.map((c) => `${c.kana} (${c.romaji})`).join(" ")).join("\n"),
-        examples: l.examples.map((x) => ({ ja: x.word, id: x.id, en: x.en })),
-      },
+      // Isi harinya berhak cipta dan ada di paket buku, jadi guru menulis atau mengunggah materinya sendiri
+      material:
+        l.kind === "day"
+          ? { title: l.title }
+          : {
+              title: l.range,
+              text: l.rows.map((r) => r.map((c) => `${c.kana} (${c.romaji})`).join(" ")).join("\n"),
+              examples: l.examples.map((x) => ({ ja: x.word, id: x.id, en: x.en })),
+            },
     })),
   );
   const jft = JFT_CLASSES.flatMap((c) =>

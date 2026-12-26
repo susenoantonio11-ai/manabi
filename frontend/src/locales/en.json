@@ -4090,11 +4090,11 @@
     "classProgress": "Class Progress",
     "module": "Module {n}",
     "modules": {
-      "basics": "Japanese Basics & Culture",
       "hiragana": "Hiragana",
       "katakana": "Katakana",
-      "pronunciation": "Pronunciation",
-      "vocabulary": "Basic Vocabulary"
+      "sprout": "Sprout",
+      "leaf": "Leaf",
+      "tip": "Leaf tip"
     },
     "soon": "Coming soon",
     "completed": "Completed",
@@ -4122,7 +4122,8 @@
     "materialsError": "Materials could not be loaded. Please try again later.",
     "noMaterials": "No published materials yet",
     "noMaterialsNote": "N5 materials published from Content Studio will appear here.",
-    "questions": "{n} questions"
+    "questions": "{n} questions",
+    "day": "Day {n}"
   },
   "jft": {
     "cando": {

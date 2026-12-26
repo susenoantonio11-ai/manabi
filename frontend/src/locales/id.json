@@ -4090,11 +4090,11 @@
     "classProgress": "Progres Kelas",
     "module": "Modul {n}",
     "modules": {
-      "basics": "Dasar & Budaya Jepang",
       "hiragana": "Hiragana",
       "katakana": "Katakana",
-      "pronunciation": "Pelafalan",
-      "vocabulary": "Kosakata Dasar"
+      "sprout": "Tunas",
+      "leaf": "Daun",
+      "tip": "Ujung daun"
     },
     "soon": "Segera",
     "completed": "Selesai",
@@ -4122,7 +4122,8 @@
     "materialsError": "Materi belum bisa dimuat. Coba lagi nanti.",
     "noMaterials": "Belum ada materi yang dipublikasikan",
     "noMaterialsNote": "Materi N5 yang dipublikasikan dari Content Studio akan tampil di sini.",
-    "questions": "{n} soal"
+    "questions": "{n} soal",
+    "day": "Hari {n}"
   },
   "jft": {
     "cando": {

@@ -12,7 +12,7 @@ import { examsSchema, scoresSchema, type Exam, type ServerScope, type Source } f
 export type Score = { correct: number; total: number; at: string };
 type Notes = { items: Record<string, 0 | 1>; scores: Record<string, Score> };
 const EMPTY: Notes = { items: {}, scores: {} };
-const MAX_NOTES = 4000;
+const MAX_NOTES = 10000;
 const CHANGED = "manabi:practice";
 const keyOf = (uid: string) => `manabi.practice.${uid}`;
 

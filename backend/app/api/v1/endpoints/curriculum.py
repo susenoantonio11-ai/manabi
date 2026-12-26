@@ -59,7 +59,7 @@ def _may_download(request: Request, db: Session, user: User | None) -> bool:
 def curriculum(request: Request, user: OptionalUser, db: DbSession):
     book, blocked = svc.live(db), _blocked(request, db, user)
     return CurriculumOut(version=book.id if book else None, access=svc.access(db), blocked=blocked, anchors=book.manifest["anchors"] if book and not blocked else {},
-                         download_access=svc.download_access(db), downloads=svc.downloads(db, user) if _may_download(request, db, user) else None)
+                         lessons=bool(book and svc.has_lessons(book)), download_access=svc.download_access(db), downloads=svc.downloads(db, user) if _may_download(request, db, user) else None)
 
 
 def may_download(request: Request, kind: DownloadKind, user: OptionalUser, db: DbSession) -> User:
@@ -107,6 +107,14 @@ def _send(book: CurriculumBook, name: str, mime: str) -> Response:
 @router.get("/{version}/style")
 def style(book: OpenBook):
     return _send(book, "buku.css", "text/css")
+
+
+@router.get("/{version}/class")
+def class_lessons(book: OpenBook):
+    """Isi buku untuk Smart Classroom Introduce to Japanese: 36 pertemuan huruf, 65 hari, dan letak suaranya (docs/142)."""
+    if not svc.has_lessons(book):
+        raise HTTPException(404, {"code": "not_found", "message": "Paket buku ini belum memuat isi untuk Smart Classroom"})
+    return _send(book, svc.LESSONS, "application/json")
 
 
 @router.get("/{version}/sections/{sid}")

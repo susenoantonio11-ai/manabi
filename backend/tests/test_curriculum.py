@@ -18,10 +18,16 @@ def _part(html="<section id='hari-1'>あ</section>"):
     return json.dumps({"html": html, "symbols": "", "day": 1, "strokes": None, "words": [], "sound": {}}, ensure_ascii=False)
 
 
-def _pack(edition="2026-12-26", drop=None, html=None, **manifest):
+def _lessons(**change):
+    return json.dumps({"format": "manabi-class/1", "letters": {}, "days": [{"n": 1, "title": "あ"}], "sound": {"1": {"j": {"v0": [0, 1]}, "i": {}}}} | change, ensure_ascii=False)
+
+
+def _pack(edition="2026-12-26", drop=None, html=None, lessons=None, **manifest):
     m = {"format": "manabi-book/1", "slug": "introduce-to-japanese", "title": "Introduce to Japanese", "edition": edition,
          "sections": [{"id": "hari-1", "title": "Hari 1"}, {"id": "h1", "title": "Hiragana 1"}], "anchors": {"latihan-1": "hari-1"}, "audio": ["j1"]} | manifest
     files = {"manabi-book.json": json.dumps(m), "buku.css": "#buku>p{color:#000}".replace(">", " "), "bagian/hari-1.json": _part(html) if html else _part(), "bagian/h1.json": _part(), "suara/j1.mp3": MP3}
+    if lessons:
+        files["kelas.json"] = lessons
     b = io.BytesIO()
     with zipfile.ZipFile(b, "w") as z:
         for name, data in files.items():
@@ -38,7 +44,7 @@ def _add(client, data=None):
 
 
 def test_publish_read_and_switch_edition(client, s3):  # noqa: F811
-    assert client.get(SITE).json() == {"version": None, "access": "students", "blocked": "login_required", "anchors": {}, "download_access": "students", "downloads": None}
+    assert client.get(SITE).json() == {"version": None, "access": "students", "blocked": "login_required", "anchors": {}, "lessons": False, "download_access": "students", "downloads": None}
     register_admin(client)
     r = _add(client)
     assert r.status_code == 201, r.text
@@ -46,7 +52,7 @@ def test_publish_read_and_switch_edition(client, s3):  # noqa: F811
     assert (first["sections"], first["audio"], first["active"]) == (2, 1, True)
     assert len(_keys(s3)) == 4  # css, dua bagian, satu suara. Paket ZIP-nya sudah dihapus
     info = client.get(SITE).json()
-    assert info == {"version": first["id"], "access": "students", "blocked": None, "anchors": {"latihan-1": "hari-1"}, "download_access": "students", "downloads": []}
+    assert info == {"version": first["id"], "access": "students", "blocked": None, "anchors": {"latihan-1": "hari-1"}, "lessons": False, "download_access": "students", "downloads": []}
     base = f"{SITE}/{first['id']}"
     part = client.get(f"{base}/sections/hari-1")
     assert part.json()["day"] == 1 and "あ" in part.json()["html"] and part.headers["cache-control"].startswith("private")
@@ -62,11 +68,24 @@ def test_publish_read_and_switch_edition(client, s3):  # noqa: F811
     assert [(x["id"], x["active"]) for x in client.get(ADMIN).json()] == [(first["id"], True), (second["id"], False)]
 
 
+def test_smart_classroom_lessons(client, s3):  # noqa: F811
+    register_admin(client)
+    old = _add(client).json()
+    assert client.get(f"{SITE}/{old['id']}/class").status_code == 404  # paket lama tetap sah, hanya belum memuat isi kelas
+    new = _add(client, _pack(lessons=_lessons())).json()
+    assert client.get(SITE).json()["lessons"] is True
+    r = client.get(f"{SITE}/{new['id']}/class")
+    assert r.json()["days"][0]["title"] == "あ" and r.headers["cache-control"].startswith("private")
+    client.cookies.clear()
+    assert client.get(f"{SITE}/{new['id']}/class").status_code == 401
+
+
 @pytest.mark.parametrize("data", [
     b"PK bukan zip", _pack(drop="suara/j1.mp3"), _pack(drop="manabi-book.json"), _pack(format="lain/1"), _pack(slug="buku-lain"),
     _pack(html="<p>a</p><script>1</script>"), _pack(html="<p onclick='x()'>a</p>"), _pack(html="<a href='javascript:x'>a</a>"),
+    _pack(lessons="{"), _pack(lessons=_lessons(format="lain/1")), _pack(lessons=_lessons(days=[{"n": 2}])), _pack(lessons=_lessons(sound={"9": {"j": {"v0": [0, 1]}, "i": {}}})),
     _pack(sections=[{"id": "../x", "title": "x"}]), _pack(anchors={"a": "tidak-ada"}),
-], ids=["rusak", "kurang", "tanpa-daftar", "format", "buku-lain", "script", "onclick", "javascript", "nama", "tujuan"])
+], ids=["rusak", "kurang", "tanpa-daftar", "format", "buku-lain", "script", "onclick", "javascript", "kelas-rusak", "kelas-format", "kelas-hari", "kelas-suara", "nama", "tujuan"])
 def test_wrong_package_never_goes_live(client, s3, data):  # noqa: F811
     register_admin(client)
     r = _add(client, data)
