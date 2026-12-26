@@ -1,4 +1,4 @@
-/** Teks penjelasan buku 文法 N4 (docs/143). Judul pola dan isi bukunya tetap bahasa Indonesia dan Jepang seperti bukunya. */
+/** Teks penjelasan buku 文法 N4 (docs/144). Judul pola dan isi bukunya tetap bahasa Indonesia dan Jepang seperti bukunya. */
 import type { AuthLocale } from "@/lib/i18n/auth-i18n";
 
 const id = {

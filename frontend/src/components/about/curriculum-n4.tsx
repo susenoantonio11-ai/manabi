@@ -1,6 +1,6 @@
 "use client";
 
-/** Penjelasan buku 文法 N4 di halaman Kurikulum, #bunpou-n4 (docs/143). Bukunya sendiri dibuka lewat #n4-1 sampai #n4-120. */
+/** Penjelasan buku 文法 N4 di halaman Kurikulum, #bunpou-n4 (docs/144). Bukunya sendiri dibuka lewat #n4-1 sampai #n4-120. */
 import Link from "next/link";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import { fill } from "@/components/course/jlpt-text";

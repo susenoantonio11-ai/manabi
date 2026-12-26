@@ -107,7 +107,7 @@ def _said(lines: list[str]) -> float:
 
 
 def ready(db: Session, key: str) -> ReadyScript | None:
-    """Naskah siap pakai dari buku (docs/143). Pola yang sudah punya video dibiarkan, jadi tidak ditawari lagi."""
+    """Naskah siap pakai dari buku (docs/144). Pola yang sudah punya video dibiarkan, jadi tidak ditawari lagi."""
     s = None if grammar_book.has_video(db, key) else grammar_book.script_of(db, key)
     if s is None:
         return None

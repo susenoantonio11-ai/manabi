@@ -183,7 +183,7 @@ export class BookPlayer {
     if (run === this.run) this.stop();
   }
 
-  /** Daftar ucapan yang tertulis di tombolnya, dipakai buku tata bahasa (docs/143): "1:ja1,1:jb2". */
+  /** Daftar ucapan yang tertulis di tombolnya, dipakai buku tata bahasa (docs/144): "1:ja1,1:jb2". */
   private async list(refs: string[], run: number, button?: Element) {
     this.on.playing(true);
     button?.classList.add("on");

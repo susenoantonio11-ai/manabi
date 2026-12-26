@@ -154,7 +154,7 @@ export function groupByCategory(items: GrammarItem[]) {
   return groups;
 }
 
-/** Modul menurut minggu di buku 文法 N4 (docs/143), urut nomor polanya. Pola level ini yang tidak ada di buku tetap tampil di bawahnya. */
+/** Modul menurut minggu di buku 文法 N4 (docs/144), urut nomor polanya. Pola level ini yang tidak ada di buku tetap tampil di bawahnya. */
 export function groupByBook(items: GrammarItem[], plan: Map<string, { n: number; week: number }>) {
   const inBook = items.filter((g) => plan.has(g.id)).sort((a, b) => plan.get(a.id)!.n - plan.get(b.id)!.n);
   const weeks = N4_WEEKS.map((w) => ({ week: w.n, name: w.t, items: inBook.filter((g) => plan.get(g.id)!.week === w.n) })).filter((w) => w.items.length);

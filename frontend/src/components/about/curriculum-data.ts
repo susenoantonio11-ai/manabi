@@ -56,7 +56,7 @@ const GROUPS: Group[] = [
 ];
 export const INTRO: Book = { slug: "introduce-to-japanese", name: "Introduce to Japanese", home: "", first: "hari-1", contents: "isi", groups: GROUPS, sections: GROUPS.flatMap((g) => g.sections), last: "manabi.curriculum.last" };
 
-// ---------- 文法 N4 (docs/143). Tanda #n4-1 sampai #n4-120 TERCETAK sebagai QR di empat jilidnya, jangan diubah. ----------
+// ---------- 文法 N4 (docs/144). Tanda #n4-1 sampai #n4-120 TERCETAK sebagai QR di empat jilidnya, jangan diubah. ----------
 export const N4_WEEKS = n4.weeks;
 export const N4_LESSONS = n4.lessons;
 export const N4_VOLUMES: StageId[] = [1, 2, 3, 4];

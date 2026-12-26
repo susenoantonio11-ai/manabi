@@ -424,7 +424,7 @@
   .tm .t-video .exf-time > span:first-child { flex-basis: 100%; }
 }
 
-/* Naskah siap dari buku kurikulum (docs/143) */
+/* Naskah siap dari buku kurikulum (docs/144) */
 .tm .t-video .v-ready { display: grid; gap: 10px; margin-top: 20px; padding: 18px; border: 2px solid #1f5f46; border-radius: 8px; background: #f3f8f4; }
 .tm .t-video .v-ready h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 21px; }
 .tm .t-video .v-ready h3 svg { flex: none; color: #1f5f46; }

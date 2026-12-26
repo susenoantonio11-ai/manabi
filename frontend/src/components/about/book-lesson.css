@@ -1,4 +1,4 @@
-/* Bagian buku di tab Materi Smart Classroom (docs/143). */
+/* Bagian buku di tab Materi Smart Classroom (docs/144). */
 .bkl { display: grid; gap: 12px; min-width: 0; color: #111; }
 .bkl-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .bkl-bar :is(button, a) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 6px 16px; border: 2px solid #111; border-radius: 8px; background: #fff; font-size: 16px; font-weight: 700; cursor: pointer; }

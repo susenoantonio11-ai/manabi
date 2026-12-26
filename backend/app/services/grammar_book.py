@@ -1,4 +1,4 @@
-"""Buku kurikulum tata bahasa (文法 N4) di dalam MANABI (docs/143). Isi bukunya dibaca di halaman Kurikulum lewat curriculum_book,
+"""Buku kurikulum tata bahasa (文法 N4) di dalam MANABI (docs/144). Isi bukunya dibaca di halaman Kurikulum lewat curriculum_book,
 sedangkan berkas `guru.json` di paket yang sama mengisi tiga tempat saat paketnya diunggah akun official:
 
 - Grammar Library: pola yang belum ada dibuat, kolom yang masih kosong diisi. Tulisan yang sudah ada tidak pernah ditimpa.

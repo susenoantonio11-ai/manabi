@@ -10,7 +10,7 @@ from app.models.enums import Category
 
 Exam = Literal["jlpt", "jft"]
 MAX_ITEMS = 40
-MAX_BOOK_ITEMS = 150     # satu minggu buku kurikulum (docs/143)
+MAX_BOOK_ITEMS = 150     # satu minggu buku kurikulum (docs/144)
 
 
 class QuizIn(BaseModel):

@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Naskah siap pakai dari buku kurikulum (docs/143). Muncul begitu polanya dipilih di Tambah Materi, tidak memakai AI atau saldo.
+ * Naskah siap pakai dari buku kurikulum (docs/144). Muncul begitu polanya dipilih di Tambah Materi, tidak memakai AI atau saldo.
  * Pola yang sudah punya video dibiarkan, jadi server tidak mengirim apa pun.
  */
 import { useEffect, useState } from "react";

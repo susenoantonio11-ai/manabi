@@ -1,5 +1,7 @@
 # Beranda baru "/" (docs/107)
 
+> Isi beranda ini sudah diganti docs/143 (user 2026-12-26). Catatan di bawah hanya riwayat.
+
 Desain disetujui user 2026-12-25 01:24 WIB, menggantikan isi beranda di docs/56. Kanvas desain: "Desain beranda MANABI". Header, akun, dan pilihan warna dasar dari docs/56 tetap.
 
 ## Isi

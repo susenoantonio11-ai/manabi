@@ -19,7 +19,7 @@ const infoSchema = z.object({
   anchors: z.record(z.string(), z.string()),
   /** Paketnya memuat isi untuk Smart Classroom (docs/142). */
   lessons: z.boolean().default(false),
-  /** Buku tata bahasa (docs/143): urutan polanya dan pasangannya di Grammar Library. */
+  /** Buku tata bahasa (docs/144): urutan polanya dan pasangannya di Grammar Library. */
   patterns: z.array(z.object({ n: z.number(), week: z.number(), grammar_id: z.string() })).default([]),
   download_access: z.enum(["official", "students"]),
   /** null = akun ini tidak boleh mengunduh */

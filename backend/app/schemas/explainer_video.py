@@ -20,7 +20,7 @@ class VideoIn(TargetIn):
 
 class DraftIn(TargetIn):
     lang: Lang
-    book: bool = Field(default=False, description="Pakai naskah siap dari buku kurikulum (docs/143)")
+    book: bool = Field(default=False, description="Pakai naskah siap dari buku kurikulum (docs/144)")
 
 
 class ReadyScript(BaseModel):

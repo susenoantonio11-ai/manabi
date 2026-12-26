@@ -1,6 +1,6 @@
 "use client";
 
-/** Satu bagian buku kurikulum di dalam Smart Classroom, lengkap dengan suara dan soalnya (docs/143). Isinya sama dengan halaman QR. */
+/** Satu bagian buku kurikulum di dalam Smart Classroom, lengkap dengan suara dan soalnya (docs/144). Isinya sama dengan halaman QR. */
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { BookOpenText, Pause, Play } from "lucide-react";

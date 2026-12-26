@@ -1,4 +1,4 @@
-"""Kuis yang soalnya berasal dari buku kurikulum (docs/143)."""
+"""Kuis yang soalnya berasal dari buku kurikulum (docs/144)."""
 import sqlalchemy as sa
 
 from alembic import op
@@ -10,7 +10,7 @@ depends_on = None
 
 
 def upgrade() -> None:
-    op.add_column("quiz_drafts", sa.Column("book_key", sa.String(40), comment="Soal dari buku kurikulum, misalnya bunpou-n4:3 (docs/143). Tidak dipakai di simulasi"))
+    op.add_column("quiz_drafts", sa.Column("book_key", sa.String(40), comment="Soal dari buku kurikulum, misalnya bunpou-n4:3 (docs/144). Tidak dipakai di simulasi"))
     op.create_unique_constraint("uq_quiz_drafts_book_key", "quiz_drafts", ["book_key"])
 
 

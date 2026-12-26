@@ -1,4 +1,4 @@
-"""Buku kurikulum bersuara (docs/139, docs/143). Akun official mengunggah satu paket ZIP `manabi-book/1` untuk setiap buku, isinya
+"""Buku kurikulum bersuara (docs/139, docs/144). Akun official mengunggah satu paket ZIP `manabi-book/1` untuk setiap buku, isinya
 dipecah per bagian di object storage, lalu dibuka siswa satu bagian demi satu bagian. Paket baru langsung tayang, edisi lama disimpan."""
 import json
 import re

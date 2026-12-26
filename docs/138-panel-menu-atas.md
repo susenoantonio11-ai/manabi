@@ -1,5 +1,7 @@
 # Panel menu atas dan Daily Conversation Class
 
+> Tampilan panel atas dan baris kabar sudah diganti docs/143 (user 2026-12-26). Isi menunya tetap.
+
 Diminta user 2026-12-26 13:21 WIB. Berlaku di semua halaman karena header-nya satu (`LandingNav`).
 
 Desain C (satu baris ringkas, biru nila) dipilih user 2026-12-26 14:02 WIB dari tiga usulan.

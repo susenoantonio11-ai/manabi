@@ -20,7 +20,7 @@ const SOURCES: Source[] = [
     license: "CC BY-SA 3.0",
     licenseUrl: `${CC}by-sa/3.0/`,
     use: { id: "Urutan goresan kanji dan kana.", en: "Stroke order of kanji and kana.", ja: "漢字とかなの書き順。" },
-    change: { id: "Goresannya dibuat bergerak, dan di Kanji Master Class akar kanjinya diberi warna. Di Introduce to Japanese, angka koordinat hurufnya dibulatkan.", en: "The strokes are animated, and Kanji Master Class colours the root of each kanji. In Introduce to Japanese, the coordinates of the kana are rounded.", ja: "書き順を動かして表示し、Kanji Master Classでは漢字の部分に色を付けています。Introduce to Japaneseでは、かなの座標を丸めています。" },
+    change: { id: "Goresannya dibuat bergerak, di beranda juga dipakai untuk menilai tulisan pengunjung, dan di Kanji Master Class akar kanjinya diberi warna. Di Introduce to Japanese, angka koordinat hurufnya dibulatkan.", en: "The strokes are animated, the home page also uses them to check what visitors write, and Kanji Master Class colours the root of each kanji. In Introduce to Japanese, the coordinates of the kana are rounded.", ja: "書き順を動かして表示し、トップページでは書いた字の確認にも使い、Kanji Master Classでは漢字の部分に色を付けています。Introduce to Japaneseでは、かなの座標を丸めています。" },
   },
   {
     id: "wiktionary",
@@ -30,9 +30,9 @@ const SOURCES: Source[] = [
     licenseUrl: `${CC}by-sa/4.0/`,
     use: { id: "Asal-usul kanji (字源).", en: "Kanji origins (字源).", ja: "漢字の字源。" },
     change: {
-      id: "Di beranda, bagian tentang 行 diringkas dan diterjemahkan dengan bantuan AI, lalu gambar persimpangannya dibuat MANABI. Di Kanji Master Class, asal-usul 25 kanji diringkas dan diterjemahkan dengan cara yang sama. Di Kanji Learning, isi teks aslinya tidak diubah. Hanya bentuknya yang menjadi teks biasa, tabel bentuk lama tidak dimuat, dan catatan kakinya dipisah.",
-      en: "On the home page, the entry for 行 is shortened and translated with the help of AI, and MANABI drew the crossroads. In Kanji Master Class, the origins of 25 kanji are shortened and translated the same way. In Kanji Learning, the wording is unchanged. The page is converted to plain text, tables of historical forms are left out, and footnotes are separated.",
-      ja: "トップページの「行」の説明は、AIの助けを借りて要約、翻訳しました。十字路の絵はMANABIが描きました。Kanji Master Classの25字の字源も、同じ方法で要約、翻訳しています。Kanji Learningでは本文の内容を変更せず、文字だけの形にし、古い字形の表を省き、脚注を分けています。",
+      id: "Di Kanji Master Class, asal-usul 25 kanji diringkas dan diterjemahkan dengan bantuan AI. Di Kanji Learning, isi teks aslinya tidak diubah. Hanya bentuknya yang menjadi teks biasa, tabel bentuk lama tidak dimuat, dan catatan kakinya dipisah.",
+      en: "In Kanji Master Class, the origins of 25 kanji are shortened and translated with the help of AI. In Kanji Learning, the wording is unchanged. The page is converted to plain text, tables of historical forms are left out, and footnotes are separated.",
+      ja: "Kanji Master Classの25字の字源は、AIの助けを借りて要約、翻訳しています。Kanji Learningでは本文の内容を変更せず、文字だけの形にし、古い字形の表を省き、脚注を分けています。",
     },
   },
   {
@@ -110,9 +110,9 @@ const SOURCES: Source[] = [
     licenseUrl: `${CC}by/4.0/`,
     use: { id: "Berita untuk latihan membaca.", en: "News for reading practice.", ja: "読む練習のためのニュース。" },
     change: {
-      id: "Teks Jepangnya tidak diubah, tetapi beranda hanya memuat dua kalimat pertama. Hiragana, terjemahan, dan suara ditambahkan MANABI dengan bantuan mesin. Kanji Master Class memuat satu paragraf, dan kanji di atas level yang dipilih ditutup. Artikel & Bacaan hanya memuat paragraf isinya, tanpa baris tanggal, daftar sumber, dan artikel terkait.",
-      en: "The Japanese text is unchanged, but the home page shows only the first two sentences. MANABI added hiragana, translations, and audio with the help of machines. Kanji Master Class shows one paragraph and covers the kanji above the chosen level. Articles & Reading shows the paragraphs only, without the date line, sources, and related articles.",
-      ja: "日本語の本文は変更していませんが、トップページには最初の二文だけを載せています。ひらがな、訳、音声は機械の助けを借りてMANABIが加えました。Kanji Master Classでは一段落だけを載せ、選んだレベルより上の漢字を隠しています。読み物のページには本文の段落だけを載せ、日付行、情報源、関連記事は省いています。",
+      id: "Teks Jepangnya tidak diubah. Hiragana, terjemahan, dan suara ditambahkan MANABI dengan bantuan mesin. Kanji Master Class memuat satu paragraf, dan kanji di atas level yang dipilih ditutup. Artikel & Bacaan hanya memuat paragraf isinya, tanpa baris tanggal, daftar sumber, dan artikel terkait.",
+      en: "The Japanese text is unchanged. MANABI added hiragana, translations, and audio with the help of machines. Kanji Master Class shows one paragraph and covers the kanji above the chosen level. Articles & Reading shows the paragraphs only, without the date line, sources, and related articles.",
+      ja: "日本語の本文は変更していません。ひらがな、訳、音声は機械の助けを借りてMANABIが加えました。Kanji Master Classでは一段落だけを載せ、選んだレベルより上の漢字を隠しています。読み物のページには本文の段落だけを載せ、日付行、情報源、関連記事は省いています。",
     },
   },
   {
@@ -121,7 +121,7 @@ const SOURCES: Source[] = [
     license: "CC0 1.0",
     licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/",
     use: { id: "Pemandangan di beranda.", en: "Scenery on the home page.", ja: "トップページの風景。" },
-    change: { id: "Warnanya dibuat merah muda.", en: "Recoloured in soft pink.", ja: "淡い桃色に調整しました。" },
+    change: { id: "Dipoles menjadi setengah lukisan: langit, awan, hutan, dan pantulannya dilukis dengan kode, tiang dan bangunan dihapus.", en: "Retouched into a half-painted picture: the sky, clouds, forest, and reflection are painted with code, and poles and buildings are removed.", ja: "半分絵のような風景に仕上げました。空、雲、森、水面の映り込みはコードで描き、電柱と建物は消しています。" },
   },
   {
     name: "Momiji (PD12M)",
@@ -129,7 +129,7 @@ const SOURCES: Source[] = [
     license: "CC0 1.0",
     licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/",
     use: { id: "Daun momiji di pemandangan beranda.", en: "Maple leaves in the home page scenery.", ja: "トップページの風景のもみじ。" },
-    change: { id: "Digabungkan dengan foto Gunung Fuji, beberapa ranting digambar.", en: "Combined with the Mount Fuji photo, with some twigs drawn in.", ja: "富士山の写真と合わせ、枝を少し描き足しました。" },
+    change: { id: "Digabungkan dengan foto Gunung Fuji, bentuknya disederhanakan dan beberapa ranting digambar.", en: "Combined with the Mount Fuji photo, simplified, with some twigs drawn in.", ja: "富士山の写真と合わせて形を簡単にし、枝を少し描き足しました。" },
   },
 ];
 const VOICEVOX_LINKS = [
@@ -216,9 +216,9 @@ const VOICES: Source[] = [
     licenseUrl: "https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE",
     links: [{ label: "Supertonic (MIT)", url: "https://github.com/supertone-inc/supertonic/blob/main/LICENSE" }],
     use: {
-      id: "Berita di beranda, suara penjelasan selain bahasa Jepang, misalnya bahasa Indonesia dan Inggris, sulih suara video Sensei, dan penjelasan di buku kurikulum.",
-      en: "The news on the home page, explanations in languages other than Japanese, such as Indonesian and English, the dubbing of Sensei videos, and the explanations in the curriculum book.",
-      ja: "トップページのニュース、インドネシア語や英語など日本語以外の説明の音声、Senseiの動画の吹き替え、教科書の説明。",
+      id: "Narasi video pembuka di beranda, suara penjelasan selain bahasa Jepang, misalnya bahasa Indonesia dan Inggris, sulih suara video Sensei, dan penjelasan di buku kurikulum.",
+      en: "The narration of the opening video on the home page, explanations in languages other than Japanese, such as Indonesian and English, the dubbing of Sensei videos, and the explanations in the curriculum book.",
+      ja: "トップページの紹介動画のナレーション、インドネシア語や英語など日本語以外の説明の音声、Senseiの動画の吹き替え、教科書の説明。",
     },
     change: { id: "Modelnya tidak diubah.", en: "The model is unchanged.", ja: "モデルは変更していません。" },
     terms: {

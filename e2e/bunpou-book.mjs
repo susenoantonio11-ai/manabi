@@ -1,4 +1,4 @@
-// Buku kurikulum 文法 N4 (docs/143): 120 alamat QR, penjelasan, pemutar suara, soal di halaman, susunan Grammar Smart Classroom, dan naskah siap di Tambah Materi.
+// Buku kurikulum 文法 N4 (docs/144): 120 alamat QR, penjelasan, pemutar suara, soal di halaman, susunan Grammar Smart Classroom, dan naskah siap di Tambah Materi.
 // Siapkan: cd backend && python -m scripts.e2e_my_learning, akun admin lokal (E2E_EMAIL, E2E_PASSWORD), dan paket buku (BOOK=buku-bunpou-n4.zip).
 // Isi buku berhak cipta dan tidak ada di repo. Tanpa BOOK hanya penjelasan dan keadaan belum tersedia yang diuji. OUT, WIDTHS, BASE_URL opsional.
 import { createRequire } from "node:module";

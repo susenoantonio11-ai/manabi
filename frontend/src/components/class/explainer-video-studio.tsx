@@ -194,7 +194,7 @@ export function ExplainerVideoStudio({ T, items, onItems, ensure, picker, way, o
       await refresh();
       return null;
     });
-  /** Naskah dari buku kurikulum menjadi naskah satu lembar yang bisa diubah (docs/143). Naskah lain untuk pola ini tidak disentuh. */
+  /** Naskah dari buku kurikulum menjadi naskah satu lembar yang bisa diubah (docs/144). Naskah lain untuk pola ini tidak disentuh. */
   const openReady = () =>
     run("ready", async () => {
       if (!subject.key) return null;

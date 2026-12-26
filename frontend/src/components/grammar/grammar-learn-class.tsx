@@ -114,7 +114,7 @@ export function GrammarLearnClass() {
   }, [linkedLevel, linkedFailed, setParam]);
 
   // Selama level tautan belum diketahui, daftar belum dimuat supaya pola lain tidak ikut tercatat dipelajari.
-  // Level 4 mengikuti susunan buku 文法 N4 bila bukunya sudah diunggah (docs/143). Sebagian polanya tercatat di level lain.
+  // Level 4 mengikuti susunan buku 文法 N4 bila bukunya sudah diunggah (docs/144). Sebagian polanya tercatat di level lain.
   const { info: book } = useCurriculumInfo(BUNPOU.slug, level === 4);
   const plan = useMemo(() => (level === 4 && book?.patterns.length ? new Map(book.patterns.map((p) => [p.grammar_id, p])) : null), [level, book]);
   const waiting = level === 4 && book === undefined;
