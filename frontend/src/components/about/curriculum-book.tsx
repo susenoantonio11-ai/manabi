@@ -137,15 +137,31 @@ function Waiting({ T, section, label, info, failed, onRetry }: { T: CurriculumTe
   );
 }
 
-/** Pemutar yang menempel di bawah layar. Chat mengambang naik di atasnya selama buku terbuka. */
+/** Tinggi tombol chat mengambang beserta jaraknya dari tepi bawah layar. */
+const CHAT_HEIGHT = 96;
+
+/** Pemutar yang menempel di bawah layar. Selama buku terbuka chat mengambang naik di atasnya, tanpa balon sapaan. */
 function Bar({ T, children }: { T: CurriculumText; children: ReactNode }) {
   const bar = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = bar.current!;
-    const watch = new ResizeObserver(() => document.body.style.setProperty("--snf-lift", `${el.offsetHeight}px`));
+    // Di ujung halaman pemutarnya ikut naik, jadi yang dihitung letaknya, bukan hanya tingginya.
+    const lift = () => {
+      const { top, bottom } = el.getBoundingClientRect();
+      const inTheWay = bottom > window.innerHeight - CHAT_HEIGHT;
+      document.body.style.setProperty("--snf-lift", `${inTheWay ? Math.max(0, Math.round(window.innerHeight - top)) : 0}px`);
+    };
+    document.body.classList.add("snf-quiet");
+    const watch = new ResizeObserver(lift);
     watch.observe(el);
+    watch.observe(document.body);
+    window.addEventListener("scroll", lift, { passive: true });
+    window.addEventListener("resize", lift);
     return () => {
       watch.disconnect();
+      window.removeEventListener("scroll", lift);
+      window.removeEventListener("resize", lift);
+      document.body.classList.remove("snf-quiet");
       document.body.style.removeProperty("--snf-lift");
     };
   }, []);
