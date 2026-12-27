@@ -13,7 +13,7 @@ const MOCK = "[MOCK]"; // awalan terjemahan AI tiruan
 
 const browser = await chromium.launch();
 const errors = [];
-const stamp = Date.now();
+const stamp = `${Date.now()}-${process.pid}`;
 const account = await browser.newContext();
 const post = async (path, data) => {
   const r = await account.request.post(`${B}/api/v1/${path}`, { data });
@@ -117,6 +117,40 @@ async function flashcard() {
   await s.ctx.close();
 }
 
+/** Vocabulary Flashcard dari menu Jelajahi: kartu materi yang dibuka, dan kartu "Dari materi" (Paket Materi). */
+async function vocabCards() {
+  const s = await open(1440, { lang: "es" });
+  const { p, at, settled } = s;
+  const saved = await s.ctx.request.post(`${B}/api/v1/collect/quick`, { data: { text: "音楽", context: { selected_text: "音楽", sentence: "音楽を聞く。" } } });
+  ok(saved.ok(), "kata disimpan ke Paket Materi");
+  await p.goto(`${B}/vocabulary/learn?tab=practice&drill=flashcard`);
+  await at("vocabulary-practice").waitFor();
+  await p.locator(".mpr-go").click();
+  const card = at("practice-card");
+  await card.click();
+  const shows = (id) => p.waitForFunction(([i, m]) => document.querySelector(`[data-testid=${i}]`)?.textContent.includes(m), [id, MOCK]);
+  await shows("practice-card");
+  ok((await card.locator("[lang=es]").count()) > 0, "kartu yang sudah dimulai ikut bahasa pilihan");
+  if (OUT) await p.screenshot({ path: `${OUT}/kartu-kosakata.png` });
+  await at("meaning-lang").selectOption("zh");
+  await card.locator("[lang=zh]").first().waitFor();
+  await settled();
+  ok(true, "bahasa diganti di tengah latihan: kartunya langsung ikut");
+
+  await p.goto(`${B}/vocabulary/learn?tab=practice&drill=flashcard&source=review`);
+  await at("vocabulary-cards-material").click();
+  await at("vocabulary-packs").waitFor();
+  await at("vocabulary-flashcard").click();
+  await shows("vocabulary-flashcard");
+  ok((await at("vocabulary-flashcard").locator("[lang=zh]").count()) > 0, "kartu Dari materi ikut bahasa pilihan");
+  await at("vocabulary-cards-random").click();
+  await at("vocabulary-packs").waitFor({ state: "detached" });
+  await at("vocabulary-flashcard").click();
+  await shows("vocabulary-flashcard");
+  ok(true, "kartu lainnya ikut juga");
+  await s.ctx.close();
+}
+
 /** AI mati: arti Inggris tetap tampil dan keterangannya jujur. */
 async function off() {
   const s = await open(1440, { lang: "ne" });
@@ -166,7 +200,7 @@ async function sizes(width, locale, lang) {
 }
 
 const ONLY = process.env.ONLY;
-const parts = { kanji, vocabulary, flashcard, off, guest, sizes: () => Promise.all([sizes(1440, "id", "km"), sizes(390, "en", "my"), sizes(360, "ja", "ja")]) };
+const parts = { kanji, vocabulary, vocabCards, flashcard, off, guest, sizes: () => Promise.all([sizes(1440, "id", "km"), sizes(390, "en", "my"), sizes(360, "ja", "ja")]) };
 for (const [name, run] of Object.entries(parts)) if (!ONLY || ONLY === name) await run();
 ok(!errors.length, `tanpa kesalahan halaman ${errors[0] ?? ""}`);
 await browser.close();

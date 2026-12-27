@@ -10,6 +10,8 @@ Indonesia, padahal bahasa awal situs adalah Inggris. Bahasa lain belum pernah di
 - Pemilih "Bahasa arti" (`MeaningLang`) ada di papan interaktif, tab Latihan, dan pencarian di tab Materi kelas Kanji dan Vocabulary, serta di
   halaman awal Kanji Flashcard. Pilihannya 12 bahasa di `TRANSLATE_LANGS`, terpisah dari bahasa situs, dan diingat di perangkat
   (`manabi.meaning.lang`). Belum memilih = Indonesia kalau situsnya Indonesia, selain itu Inggris.
+- Vocabulary Flashcard (tab Latihan) ikut seluruhnya, juga "Kartu lain di luar materi ini" dan paket "Dari materi" (user 2026-12-28 00:00 WIB). Kartu
+  yang sudah dimulai ikut berganti saat bahasanya diganti (`LiveMean`).
 - Ikut berganti: arti di papan, roadmap, contoh kata, terjemahan contoh kalimat, permainan mencocokkan, kuis arti, dan flashcard.
 - Arti yang sudah tersimpan dibaca dulu (`POST /study/meanings`, boleh untuk tamu). Yang belum ada diterjemahkan AI (`POST /study/meanings/make`, hanya
   siswa, paling banyak 40 isi per permintaan), lalu disimpan untuk semua siswa di `kanji_meanings`, `dictionary_glosses`, dan `ai_text_results`.

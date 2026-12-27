@@ -8,7 +8,7 @@ import type { ExamMode, LocalItem, PracticeMode } from "@/components/class/mater
 import type { RunItem } from "@/components/class/material-practice/practice-run";
 import { examForms, PRACTICE_TEXT } from "@/components/class/material-practice/practice-text";
 import { formsOf, PRACTICE_WORDS } from "@/components/class/material-practice/practice-words";
-import { Mean } from "@/components/kanji/meaning-lang";
+import { LiveMean } from "@/components/kanji/meaning-lang";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { useMeanings } from "@/lib/meanings";
 import type { VocabWord } from "@/lib/vocab-schemas";
@@ -45,7 +45,7 @@ export function VocabPractice({ setId, meeting, name, words, pool, level, board,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- texts dari meanings, supaya urutannya tidak teracak ulang setiap arti lain dimuat
   }, [words, pool, texts]);
-  const meaning = (w: VocabWord) => <Mean m={M.word(w)} />;
+  const meaning = (w: VocabWord) => <LiveMean of={(x) => x.word(w)} />;
   const itemOf = ({ form, q }: { form: string; q: QuizItem }): LocalItem => ({
     id: `${form}:${q.word.vocabulary_id}`,
     form,
@@ -80,7 +80,7 @@ export function VocabPractice({ setId, meeting, name, words, pool, level, board,
       items: words.flatMap((w): LocalItem[] => {
         const ex = w.example;
         const word: LocalItem = { id: `card:${w.vocabulary_id}`, form: "word", chip: w.term, ask: "", front: <span lang="ja">{w.term}</span>, back: <><span lang="ja">{w.reading}</span><b>{meaning(w)}</b></> };
-        return ex ? [word, { id: `sentence:${w.vocabulary_id}`, form: "sentence", chip: w.term, ask: "", front: <span lang="ja">{ex.ja}</span>, back: <><b><Mean m={M.example(ex)} /></b><span lang="ja">{w.term}（{w.reading}）</span></> }] : [word];
+        return ex ? [word, { id: `sentence:${w.vocabulary_id}`, form: "sentence", chip: w.term, ask: "", front: <span lang="ja">{ex.ja}</span>, back: <><b><LiveMean of={(x) => x.example(ex)} /></b><span lang="ja">{w.term}（{w.reading}）</span></> }] : [word];
       }),
       onAnswer: (x, right) => {
         const w = wordOf(x);

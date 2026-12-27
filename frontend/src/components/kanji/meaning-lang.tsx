@@ -2,7 +2,7 @@
 
 /** Arti dalam bahasa pilihan siswa dan pemilih bahasanya (docs/169), dipakai di kelas Kanji, kelas Vocabulary, dan Kanji Flashcard. */
 import { useI18n, type AuthLocale } from "@/lib/i18n/auth-i18n";
-import { meaningState, pickMeaningLang, useMeanings, type Meaning } from "@/lib/meanings";
+import { meaningState, pickMeaningLang, useMeanings, type Meaning, type Meanings } from "@/lib/meanings";
 import { TRANSLATE_LANGS } from "@/lib/translate-langs";
 import { AiBadge } from "./kanji-bits";
 import "./meaning-lang.css";
@@ -28,6 +28,11 @@ export function Mean({ m }: { m: Meaning }) {
       )}
     </>
   );
+}
+
+/** Untuk isi latihan yang disimpan saat latihannya dimulai: artinya tetap mengikuti bahasa pilihan yang terbaru. */
+export function LiveMean({ of }: { of: (M: Meanings) => Meaning }) {
+  return <Mean m={of(useMeanings())} />;
 }
 
 export function MeaningLang({ className = "" }: { className?: string }) {

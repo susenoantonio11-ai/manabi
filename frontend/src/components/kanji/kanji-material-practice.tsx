@@ -14,7 +14,7 @@ import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { quizSchema, type Grade, type KanjiCard, type KanjiQuiz } from "@/lib/kanji-library-schemas";
 import { useMeanings } from "@/lib/meanings";
 import { KanjiWriting, sendReview } from "./kanji-practice";
-import { Mean } from "./meaning-lang";
+import { LiveMean } from "./meaning-lang";
 
 export const kanjiMaterial = (module: number, meeting: number) => `kanji:m${module}-${meeting}`;
 
@@ -51,7 +51,7 @@ export function KanjiMaterialPractice({ module, meeting, meetingName, cards, lev
     const g: Grade = right ? "good" : "again"; // salah = kanji ini masuk Perlu diulang
     sendReview(char, g, kind).catch(() => undefined);
   };
-  const meaningOf = (k: KanjiCard) => <Mean m={M.kanji(k)} />;
+  const meaningOf = (k: KanjiCard) => <LiveMean of={(x) => x.kanji(k)} />;
   const byChar = new Map(cards.map((c) => [c.character, c]));
 
   const modes: (PracticeMode | ExamMode)[] = [
