@@ -1,4 +1,4 @@
-"""Suara di Kanji Flashcard (docs/170): hanya bacaan Jepang yang tertulis di kartu, dibacakan suara server (VOICEVOX).
+"""Suara di Kanji Flashcard (docs/172): hanya bacaan Jepang yang tertulis di kartu, dibacakan suara server (VOICEVOX).
 
 Dibuat sekali per kanji lalu disimpan untuk semua siswa (`speech.render`)."""
 from __future__ import annotations

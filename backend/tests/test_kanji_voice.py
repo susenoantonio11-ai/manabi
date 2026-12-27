@@ -1,4 +1,4 @@
-"""Suara bacaan di Kanji Flashcard (docs/170)."""
+"""Suara bacaan di Kanji Flashcard (docs/172)."""
 import threading
 
 import pytest

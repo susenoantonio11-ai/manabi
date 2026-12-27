@@ -20,6 +20,8 @@ const open = async (width, height, locale = "id", scale = 1) => {
   await page.goto(`${B}/`);
   await page.getByTestId("landing-page").waitFor();
   await page.evaluate(() => document.fonts.ready);
+  // Tombol dan pergantian adegan baru hidup sesudah React terpasang
+  await page.waitForFunction(() => Object.keys(document.querySelector(".ht-clock") ?? {}).some((k) => k.startsWith("__react")));
   return page;
 };
 /** Mengakhiri adegan sekarang, seperti saat waktunya habis. */
@@ -57,7 +59,7 @@ const desktop = async () => {
   const dead = await p.evaluate(() => [...document.querySelectorAll('.lp a[href^="#"], .lp a[href^="/#"]')].map((a) => a.hash).filter((h) => !document.querySelector(h)));
   ok(!dead.length, `semua tautan di dalam halaman punya tujuan ${dead}`);
   // Teks terang hanya di atas bidang gelap: layar kelas, gambar kartu, papan tulis, papan jadwal, biru ujian, tombol. Biru nila dan merah hanya di judul kuas
-  const pale = await p.evaluate(() => [...document.querySelectorAll(".ht main *")].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && !e.closest("svg, .hc, .ht-train, .hp, .ht-board, .ht-led, .ht-exam, .ht-brush, .ht-cta, [aria-pressed=true]") && !["rgb(16, 19, 28)", "rgb(17, 17, 17)"].includes(getComputedStyle(e).color)).map((e) => `${e.className} ${getComputedStyle(e).color}`));
+  const pale = await p.evaluate(() => [...document.querySelectorAll(".ht main *")].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && !e.closest("svg, .hc, .ht-train, .hp, .ht-board, .ht-led, .ht-exam, .ht-brush, .ht-cta, .ht-row, [aria-pressed=true]") && !["rgb(16, 19, 28)", "rgb(17, 17, 17)"].includes(getComputedStyle(e).color)).map((e) => `${e.className} ${getComputedStyle(e).color}`));
   ok(!pale.length, `teks hitam di bidang terang ${[...new Set(pale)]}`);
   ok(!/gratis|Rp ?\d|diskon|\d+ siswa/i.test(await p.locator("main").innerText()), "tanpa harga, potongan, atau jumlah siswa");
   // Pita promosi dan panel atas selalu terlihat
@@ -94,11 +96,14 @@ const desktop = async () => {
   const cars = await p.locator(".ht-set").first().locator("p").evaluateAll((e) => e.map((x) => [x.lang, getComputedStyle(x).color]));
   ok(cars.map((x) => x[0]).join() === "ja,id,vi,km,my,th,en" && new Set(cars.map((x) => x[1])).size === 7, "tujuh bahasa berurutan, warnanya berbeda-beda");
   ok(!(await p.locator(".ht-line, [data-testid^=ht-station]").count()), "kotak biru lima stasiun sudah tidak ada");
+  await at("ht-pic").hover();
   await p.locator(".ht-pause").click();
   await p.waitForTimeout(100);
   const stop = await train();
   await p.waitForTimeout(400);
   ok((await train()) === stop && (await p.locator(".ht-pause").getAttribute("aria-label")) === "Putar", "jeda menghentikan animasi dan kereta");
+  ok(!(await p.locator("[data-testid=ht-unmute], [data-testid=ht-full]").count()), "animasi tanpa suara tidak menawarkan tombol suara");
+  await at("ht-pic").hover();
   await p.locator(".ht-pause").click();
   // Salam mengikuti jam perangkat, juga saat halamannya dibiarkan terbuka
   const clock = await (await browser.newContext()).newPage();
@@ -177,13 +182,13 @@ const size = async (w, l) => {
     })));
   }
   bad.push(...(await p.locator(".hp").evaluateAll((e) => e.filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.className))));
-  const gap = await p.evaluate(() => { const y = (q) => document.querySelector(q).getBoundingClientRect(); return y(".ht-train").top - y(".ht-screen > div").bottom; });
-  if (gap < 0) bad.push(`kereta menutup layar besar ${gap}`);
+  const gap = await p.evaluate(() => { const y = (q) => document.querySelector(q).getBoundingClientRect(); const lap = y(".ht-lap"); return y(".ht-train").top - (lap.bottom - lap.width * 0.075); });
+  if (gap < 24) bad.push(`laptop terlalu dekat dengan kereta ${gap}`);
   ok((await wide(p)) === 0 && !bad.length, `${l} ${w}: tanpa geser samping dan tulisan terpotong ${bad}`);
   await shoot(p, `home-${l}-${w}`);
   await p.context().close();
 };
-const sizes = async (l) => { for (const w of [320, 360, 390, 768, 1024, 1280]) await size(w, l); };
+const sizes = async (l) => { for (const w of (process.env.WIDTHS ?? "320,360,390,768,1024,1280").split(",").map(Number)) await size(w, l); };
 const user = async () => {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   await ctx.addInitScript(() => localStorage.setItem("manabi.locale", "id"));
@@ -195,6 +200,43 @@ const user = async () => {
   ok((await p.getByTestId("lp-hero-start").getAttribute("href")) === "/#program", "siswa tanpa program diarahkan ke daftar program");
   if (SHOTS) await p.screenshot({ path: `${SHOTS}/home-user.png` });
 };
+/** Video dari Kelola Video di layar laptop: kontrol seperti YouTube (docs/170). Daftar videonya ditiru, videonya milik MANABI. */
+const video = async (mobile) => {
+  const ctx = await browser.newContext(mobile ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } : { viewport: { width: 1440, height: 900 } });
+  await ctx.addInitScript(() => localStorage.setItem("manabi.locale", "id"));
+  const p = await ctx.newPage(), at = (id) => p.getByTestId(id), name = mobile ? "ponsel" : "komputer";
+  p.on("pageerror", (e) => errors.push(String(e)));
+  await p.route("**/api/v1/site/videos", (r) => r.fulfill({ json: [{ id: "uji", slot: "home-classroom", url: "/exam/promo/ruang-id.mp4", poster: "", width: 1280, height: 720, duration: 40 }] }));
+  await p.goto(`${B}/`);
+  const v = (f) => at("ht-video").evaluate(f);
+  await p.waitForFunction(() => { const e = document.querySelector("[data-testid=ht-video]"); return e?.currentTime > 0.5 && e.muted && e.loop; });
+  const row = () => p.locator(".ht-row").evaluate((e) => e.clientHeight);
+  ok((await row()) === 0, `${name}: video berjalan tanpa suara, kontrolnya tersembunyi`);
+  ok((await at("ht-unmute").evaluate((e) => getComputedStyle(e).color)) === "rgb(16, 19, 28)", `${name}: tulisan tombol suara terbaca`);
+  if (SHOTS) await p.screenshot({ path: `${SHOTS}/home-video-${name}.png` });
+  await (mobile ? at("ht-unmute").tap() : at("ht-unmute").click());
+  await p.waitForFunction(() => { const e = document.querySelector("[data-testid=ht-video]"); return !e.muted && !e.loop && !e.paused && e.currentTime < 3; });
+  ok(!(await at("ht-unmute").count()), `${name}: suara menyala dari awal video`);
+  await p.waitForFunction(() => !document.querySelector(".ht-pic").matches(".is-awake"), null, { timeout: 8000 });
+  await (mobile ? at("ht-pic").tap({ position: { x: 80, y: 60 } }) : at("ht-pic").hover());
+  ok((await row()) > 30, `${name}: kontrol muncul`);
+  if (SHOTS) await p.screenshot({ path: `${SHOTS}/home-kontrol-${name}.png` });
+  await at("ht-seek").fill("12");
+  ok((await v((e) => e.currentTime)) >= 12, `${name}: garis waktu bisa digeser`);
+  if (!mobile) {
+    await at("ht-full").click();
+    await p.waitForFunction(() => document.fullscreenElement?.matches(".ht-pic") && document.querySelector(".ht-pic").getBoundingClientRect().width === innerWidth);
+    ok(true, "layar penuh memenuhi layar, tidak miring");
+    if (SHOTS) await p.screenshot({ path: `${SHOTS}/home-penuh.png` });
+    await at("ht-full").click();
+    await p.waitForFunction(() => !document.fullscreenElement);
+  } else ok((await wide(p)) === 0, "ponsel: tanpa geser samping");
+  await v((e) => { e.currentTime = e.duration - 0.2; });
+  await p.waitForFunction(() => { const e = document.querySelector("[data-testid=ht-video]"); return e.muted && e.loop && !e.paused && e.currentTime < 3; });
+  ok((await at("ht-unmute").count()) === 1, `${name}: selesai ditonton, kembali berulang tanpa suara`);
+  await ctx.close();
+};
+await Promise.all([video(false), video(true)]);
 await Promise.all([desktop(), ...Object.keys(TITLES).map(sizes), ...(process.env.NO_LOGIN ? [] : [user()])]);
 ok(!errors.length, `tidak ada galat halaman ${errors}`);
 await browser.close();

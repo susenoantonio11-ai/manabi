@@ -3,6 +3,7 @@
 | Berkas | Sumber |
 |---|---|
 | `town.webp` | Kota digambar MANABI dengan kode, tanpa gambar AI. Shinkansen di beranda juga digambar dengan kode (`home-train.tsx`) |
+| `laptop-besar.webp`, `laptop-kecil.webp` | Laptop rancangan MANABI tanpa merek, model 3D dibuat dengan kode dan dirender Blender (`docs/design/home-laptop/`) |
 | `rail.svg` | Jembatan rel digambar MANABI dengan kode |
 | `train-khmer.woff2`, `train-myanmar.woff2`, `train-thai.woff2` | Sebagian huruf [Noto Sans Khmer, Noto Sans Myanmar, dan Noto Sans Thai](https://github.com/notofonts), Copyright 2022 The Noto Project Authors, [SIL Open Font License 1.1](https://openfontlicense.org), hanya huruf yang dipakai di gerbong shinkansen. Kalimatnya berubah = buat ulang dengan `pyftsubset` |
 | `genko-font.woff2` | Sebagian huruf [Yuji Boku](https://github.com/Kinutafontfactory/Yuji), Copyright 2021 The Yuji Project Authors, [SIL Open Font License 1.1](https://openfontlicense.org), hanya huruf yang dipakai di kertas tulis penutup beranda |

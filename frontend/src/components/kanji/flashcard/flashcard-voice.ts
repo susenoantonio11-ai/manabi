@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Suara di Kanji Flashcard (docs/170): hanya bacaan Jepang yang tampil di kartu, hanya dari suara server. Server mati = ditulis jujur, tidak
+ * Suara di Kanji Flashcard (docs/172): hanya bacaan Jepang yang tampil di kartu, hanya dari suara server. Server mati = ditulis jujur, tidak
  * dibacakan suara perangkat.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
