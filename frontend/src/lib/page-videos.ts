@@ -10,7 +10,7 @@ import { importConfigSchema } from "@/lib/import-schemas";
 import { uploadToS3 } from "@/lib/s3-upload";
 import { VIDEO_MAX_MB } from "@/lib/upload-types";
 
-// guide-kanji-practice, guide-grammar-practice, dan guide-choukai-practice: halamannya sudah dihapus (docs/112, docs/113, docs/116), tetapi videonya mungkin masih tersimpan, jadi namanya tetap dikenal.
+// home-film dan home-exam (docs/159), guide-kanji-practice, guide-grammar-practice, dan guide-choukai-practice (docs/112, docs/113, docs/116): tempatnya sudah dihapus, tetapi videonya mungkin masih tersimpan, jadi namanya tetap dikenal.
 export const SLOTS = [
   "home-film", "home-classroom", "home-exam", "jlpt-demo", "jft-demo", "class-guide", "classroom-promo", "exam-promo", "guide-intro", "guide-jft", "guide-lesson", "guide-kanji-learn", "guide-kanji-practice",
   "guide-grammar-learn", "guide-grammar-practice", "guide-vocabulary-learn", "guide-reading", "guide-choukai-learn", "guide-choukai-practice",

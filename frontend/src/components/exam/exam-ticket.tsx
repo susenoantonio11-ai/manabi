@@ -62,82 +62,92 @@ export function ExamPicker({ T, ticket, set, ring, sessions, opened }: Props) {
   const gate = !access && !loading;
   const counts = act === "class" || act === "quiz" ? COUNTS[act] : [];
   return (
-    <section id="pilih" className={open ? "jh-panel ec-pick is-open" : "jh-panel ec-pick"} aria-labelledby="ec-pick-title" data-testid="exam-pick">
-      <div>
-        <h2 id="ec-pick-title" className="jh-serif jh-h2">
-          {inPrep ? PREP_TEXT[locale].title : T.pickTitle}
-        </h2>
-        <div role="group" aria-label={T.activity} className="ec-set is-acts">
-          {ACTS.map((a) => (
-            <button key={a} type="button" aria-pressed={a === act} onClick={() => set({ act: a, size: 1 })} data-testid={`pick-act-${a}`}>
-              <b>{T.acts[a][0]}</b>
-              <span>{T.acts[a][1]}</span>
-            </button>
-          ))}
+    <section id="pilih" className={open ? "smr ec ec-pick is-open" : "smr ec ec-pick"} aria-labelledby="ec-pick-title" data-testid="exam-pick">
+      <div className="lp-wrap">
+        <div className="exm-signboard">
+          <svg viewBox="0 0 64 64" aria-hidden>
+            <path d="M8 32h46M35 11l21 21-21 21" />
+          </svg>
+          <div>
+            <b lang="ja">試験会場</b>
+            <h2 id="ec-pick-title">{inPrep ? PREP_TEXT[locale].title : T.pickTitle}</h2>
+          </div>
         </div>
-        {inPrep ? (
-          <PrepOptions T={T} ticket={ticket} set={set} prep={prep} />
-        ) : act === "sim" ? (
-          <Options title={T.exam} options={["jlpt", "jft"] as const} value={exam} text={(x) => x.toUpperCase()} onPick={(x) => set({ exam: x, length: "full" })} testId="pick-exam" />
-        ) : (
-          <Options title={T.klass} cols={3} options={[...EXAM_CLASSES, "all"] as const} value={ticket.cat ?? "all"} text={(c) => (c === "all" ? T.all : T.cls[c])} onPick={(c) => set({ cat: c === "all" ? null : c })} testId="pick-class" />
-        )}
-        {inPrep ? null : kind === "jft" ? (
-          <Options title={T.target} cols={3} options={[0, 1, 2]} value={ticket.target} text={(i) => JFT_TARGETS[i]} onPick={(target) => set({ target })} testId="pick-target" />
-        ) : (
-          <Options title={T.level} cols={5} options={LEVELS_ASC} value={ticket.level} text={(l) => `N${l}`} onPick={(level) => set({ level })} testId="pick-level" />
-        )}
-        {act === "sim" && (
-          <Options
-            title={S.length}
-            cols={kind === "jft" ? 2 : 3}
-            options={(kind === "jft" ? ["full", "half"] : Object.keys(SCALES)) as Scale[]}
-            value={quick.scale}
-            text={(x) => (kind === "jft" ? fill(S.lengthN, { x: S.lengths[x], n: JFT_FULL.questions * SCALES[x] }) : S.lengths[x])}
-            onPick={(length) => set({ length })}
-            testId="pick-length"
-          />
-        )}
-        {counts.length > 0 && (
-          <>
-            <Options title={S.count} cols={4} options={[0, 1, 2, OWN]} value={ticket.size} text={(i) => (i === OWN ? S.countOwn : String(counts[i]))} onPick={(size) => set({ size, ...(size === OWN && ticket.size !== OWN && { own: counts[ticket.size] }) })} testId="pick-size" />
-            {ticket.size === OWN && <Stepper T={S} value={ticket.own} text={fill(S.questions, { n: ticket.own })} min={5} max={100} onChange={(own) => set({ own })} testId="pick-own" />}
-          </>
-        )}
-        <RulesPanel
-          key={kind}
-          {...{ T: S, title: T.detail, locale, kind, quick, draft, changes, custom, run, open }}
-          onOpen={setOpen}
-          onDraft={(p) => setEdit({ kind, at, rules: { ...draft, ...p } })}
-          onSave={(r) => {
-            storeRules(kind, at, rulesDiff(r, base) ? r : null);
-            setEdit(null);
-          }}
-          onUndo={() => setEdit(null)}
-          onReset={() => storeRules(kind, at, null)}
-          gate={
-            gate ? (
-              <p>
-                {T.gate} <Link href={gateHref}>{T.signIn}</Link>
-              </p>
-            ) : null
-          }
-        />
-        {act === "quiz" && (
-          <nav className="ec-links" aria-label={T.again}>
-            {(["review", "random", "bookmark"] as const).map((m) => (
-              <Link key={m} href={practiceStartHref(m)} data-testid={`exam-quick-${m}`}>
-                {T.againLinks[m]}
-              </Link>
-            ))}
-          </nav>
-        )}
+        <div className="ec-desk-pick">
+          <div className="ec-choose">
+            <div role="group" aria-label={T.activity} className="ec-set is-acts">
+              {ACTS.map((a) => (
+                <button key={a} type="button" aria-pressed={a === act} onClick={() => set({ act: a, size: 1 })} data-testid={`pick-act-${a}`}>
+                  <b>{T.acts[a][0]}</b>
+                  <span>{T.acts[a][1]}</span>
+                </button>
+              ))}
+            </div>
+            {inPrep ? (
+              <PrepOptions T={T} ticket={ticket} set={set} prep={prep} />
+            ) : act === "sim" ? (
+              <Options title={T.exam} options={["jlpt", "jft"] as const} value={exam} text={(x) => x.toUpperCase()} onPick={(x) => set({ exam: x, length: "full" })} testId="pick-exam" />
+            ) : (
+              <Options title={T.klass} cols={3} options={[...EXAM_CLASSES, "all"] as const} value={ticket.cat ?? "all"} text={(c) => (c === "all" ? T.all : T.cls[c])} onPick={(c) => set({ cat: c === "all" ? null : c })} testId="pick-class" />
+            )}
+            {inPrep ? null : kind === "jft" ? (
+              <Options title={T.target} cols={3} options={[0, 1, 2]} value={ticket.target} text={(i) => JFT_TARGETS[i]} onPick={(target) => set({ target })} testId="pick-target" />
+            ) : (
+              <Options title={T.level} cols={5} options={LEVELS_ASC} value={ticket.level} text={(l) => `N${l}`} onPick={(level) => set({ level })} testId="pick-level" />
+            )}
+            {act === "sim" && (
+              <Options
+                title={S.length}
+                cols={kind === "jft" ? 2 : 3}
+                options={(kind === "jft" ? ["full", "half"] : Object.keys(SCALES)) as Scale[]}
+                value={quick.scale}
+                text={(x) => (kind === "jft" ? fill(S.lengthN, { x: S.lengths[x], n: JFT_FULL.questions * SCALES[x] }) : S.lengths[x])}
+                onPick={(length) => set({ length })}
+                testId="pick-length"
+              />
+            )}
+            {counts.length > 0 && (
+              <>
+                <Options title={S.count} cols={4} options={[0, 1, 2, OWN]} value={ticket.size} text={(i) => (i === OWN ? S.countOwn : String(counts[i]))} onPick={(size) => set({ size, ...(size === OWN && ticket.size !== OWN && { own: counts[ticket.size] }) })} testId="pick-size" />
+                {ticket.size === OWN && <Stepper T={S} value={ticket.own} text={fill(S.questions, { n: ticket.own })} min={5} max={100} onChange={(own) => set({ own })} testId="pick-own" />}
+              </>
+            )}
+            <RulesPanel
+              key={kind}
+              {...{ T: S, title: T.detail, locale, kind, quick, draft, changes, custom, run, open }}
+              onOpen={setOpen}
+              onDraft={(p) => setEdit({ kind, at, rules: { ...draft, ...p } })}
+              onSave={(r) => {
+                storeRules(kind, at, rulesDiff(r, base) ? r : null);
+                setEdit(null);
+              }}
+              onUndo={() => setEdit(null)}
+              onReset={() => storeRules(kind, at, null)}
+              gate={
+                gate ? (
+                  <p>
+                    {T.gate} <Link href={gateHref}>{T.signIn}</Link>
+                  </p>
+                ) : null
+              }
+            />
+            {act === "quiz" && (
+              <nav className="ec-links" aria-label={T.again}>
+                {(["review", "random", "bookmark"] as const).map((m) => (
+                  <Link key={m} href={practiceStartHref(m)} data-testid={`exam-quick-${m}`}>
+                    {T.againLinks[m]}
+                  </Link>
+                ))}
+              </nav>
+            )}
+          </div>
+          {inPrep ? (
+            <PrepCard T={T} S={S} ticket={ticket} set={set} prep={prep} rules={saved} custom={custom} locked={changes > 0} />
+          ) : (
+            <TicketCard key={kind} {...{ T, S, locale, act, kind, quick, run, custom, ring }} target={ticket.target} rules={saved} locked={changes > 0} />
+          )}
+        </div>
       </div>
-      {inPrep ? (
-        <PrepCard T={T} S={S} ticket={ticket} set={set} prep={prep} rules={saved} custom={custom} locked={changes > 0} />
-      ) : (
-        <TicketCard key={kind} {...{ T, S, locale, act, kind, quick, run, custom, ring }} target={ticket.target} rules={saved} locked={changes > 0} />
-      )}
     </section>
   );
 }

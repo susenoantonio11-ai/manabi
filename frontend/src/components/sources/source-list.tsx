@@ -8,7 +8,6 @@ import type { SourceId } from "./source-link";
 
 /** Isi pihak lain yang tampil di beranda dan pelajaran: nama, tautan, lisensi, dan perubahan yang dibuat MANABI. */
 const CC = "https://creativecommons.org/licenses/";
-const PHOTO = "https://pd12m.s3.us-west-2.amazonaws.com/images/";
 type Local = Record<AuthLocale, string>;
 /** id = tujuan tautan SourceLink. terms = kewajiban lisensi yang harus diteruskan ke pembaca. links = lisensi lain yang ikut berlaku. */
 type Source = { id?: SourceId; name: string; ja?: boolean; url: string; license: string; licenseUrl: string; links?: { label: string; url: string }[]; use: Local; change: Local; terms?: Local };
@@ -115,22 +114,6 @@ const SOURCES: Source[] = [
       ja: "日本語の本文は変更していません。ひらがな、訳、音声は機械の助けを借りてMANABIが加えました。Kanji Master Classでは一段落だけを載せ、選んだレベルより上の漢字を隠しています。読み物のページには本文の段落だけを載せ、日付行、情報源、関連記事は省いています。",
     },
   },
-  {
-    name: "Mount Fuji, Lake Kawaguchi (PD12M)",
-    url: `${PHOTO}274aedd7-67f2-5b29-ab65-6b02ecd5a45c.jpeg`,
-    license: "CC0 1.0",
-    licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/",
-    use: { id: "Pemandangan di beranda.", en: "Scenery on the home page.", ja: "トップページの風景。" },
-    change: { id: "Dipoles menjadi setengah lukisan: langit, awan, hutan, dan pantulannya dilukis dengan kode, tiang dan bangunan dihapus.", en: "Retouched into a half-painted picture: the sky, clouds, forest, and reflection are painted with code, and poles and buildings are removed.", ja: "半分絵のような風景に仕上げました。空、雲、森、水面の映り込みはコードで描き、電柱と建物は消しています。" },
-  },
-  {
-    name: "Momiji (PD12M)",
-    url: `${PHOTO}6ec22343-c203-5169-8026-d0112dc9a786.jpeg`,
-    license: "CC0 1.0",
-    licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/",
-    use: { id: "Daun momiji di pemandangan beranda.", en: "Maple leaves in the home page scenery.", ja: "トップページの風景のもみじ。" },
-    change: { id: "Digabungkan dengan foto Gunung Fuji, bentuknya disederhanakan dan beberapa ranting digambar.", en: "Combined with the Mount Fuji photo, simplified, with some twigs drawn in.", ja: "富士山の写真と合わせて形を簡単にし、枝を少し描き足しました。" },
-  },
 ];
 const VOICEVOX_LINKS = [
   { label: "VOICEVOX", url: "https://voicevox.hiroshiba.jp/term/" },
@@ -217,9 +200,9 @@ const VOICES: Source[] = [
     licenseUrl: "https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE",
     links: [{ label: "Supertonic (MIT)", url: "https://github.com/supertone-inc/supertonic/blob/main/LICENSE" }],
     use: {
-      id: "Narasi video pembuka di beranda, suara penjelasan selain bahasa Jepang, misalnya bahasa Indonesia dan Inggris, sulih suara video Sensei, dan penjelasan di buku kurikulum.",
-      en: "The narration of the opening video on the home page, explanations in languages other than Japanese, such as Indonesian and English, the dubbing of Sensei videos, and the explanations in the curriculum book.",
-      ja: "トップページの紹介動画のナレーション、インドネシア語や英語など日本語以外の説明の音声、Senseiの動画の吹き替え、教科書の説明。",
+      id: "Narasi video Smart Exam Room di halaman JLPT dan JFT, suara penjelasan selain bahasa Jepang, misalnya bahasa Indonesia dan Inggris, sulih suara video Sensei, dan penjelasan di buku kurikulum.",
+      en: "The narration of the Smart Exam Room video on the JLPT and JFT pages, explanations in languages other than Japanese, such as Indonesian and English, the dubbing of Sensei videos, and the explanations in the curriculum book.",
+      ja: "JLPTとJFTのページにあるSmart Exam Roomの動画のナレーション、インドネシア語や英語など日本語以外の説明の音声、Senseiの動画の吹き替え、教科書の説明。",
     },
     change: { id: "Modelnya tidak diubah.", en: "The model is unchanged.", ja: "モデルは変更していません。" },
     terms: {

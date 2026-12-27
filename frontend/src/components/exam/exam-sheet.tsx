@@ -16,7 +16,6 @@ import type { PracticeSession, SessionItem } from "@/lib/practice-schemas";
 import type { Category } from "@/lib/schemas";
 import type { ExamCenterText } from "./exam-center-text";
 import { CLASS_JA, CLASS_MASTER, countOf, LEVELS_ASC, PAPERS, SAMPLE_LEVEL, SAMPLE_MISSES, type Paper } from "./exam-format";
-import { Section } from "./exam-studio";
 import { GOUKAKU_DOTS } from "./goukaku";
 import { lessonPage } from "./result-parts";
 import { useExamSession, useStartExam, type RoomData } from "./use-exam";
@@ -173,82 +172,92 @@ export function ExamSheet({ T, data, signedIn }: { T: ExamCenterText; data: Room
   const retry = (ids: string[]) => start({ type: "retry", ids: ids.slice(0, 100) });
 
   return (
-    <Section id="hasil" title={T.sheetTitle} body={T.sheetBody}>
-      <div className="ec-sheet" data-testid="exam-sheet" data-sample={isSample}>
-        <div className="ec-sheet-top">
-          <div>
-            <h3 lang="ja">解答用紙</h3>
-            <p aria-live="polite" data-testid="sheet-score">
-              <b>{waiting ? T.loading : filled ? fill(T.sheetScore, { l: `N${level}`, a: total - all.length, b: total }) : fill(T.sheetFormat, { l: `N${level}`, n: total })}</b>
-              <br />
-              {!waiting && (filled ? T.sheetLegend : fill(T.sheetEmpty, { l: `N${level}` }))}
-            </p>
-            <div role="group" aria-label={T.sheetLevel} className="ec-tabs is-5">
-              {LEVELS_ASC.map((l) => (
-                <button
-                  key={l}
-                  type="button"
-                  aria-pressed={l === level}
-                  onClick={() => {
-                    setLevel(l);
-                    setPaper(null);
-                    setOpen(null);
-                  }}
-                  data-testid={`sheet-level-${l}`}
-                >
-                  N{l}
+    <section id="hasil" className="smr ec ec-answer" aria-labelledby="ec-hasil">
+      <div className="lp-wrap">
+        <div className="ec-hd">
+          <h2 id="ec-hasil">{T.sheetTitle}</h2>
+          <p className="smr-lead">{T.sheetBody}</p>
+        </div>
+        <div className={filled ? "ec-answer-row" : undefined}>
+          <div className="ec-sheet" data-testid="exam-sheet" data-sample={isSample}>
+            <div className="ec-sheet-top">
+              <div>
+                <h3 lang="ja">解答用紙</h3>
+                <p aria-live="polite" data-testid="sheet-score">
+                  <b>{waiting ? T.loading : filled ? fill(T.sheetScore, { l: `N${level}`, a: total - all.length, b: total }) : fill(T.sheetFormat, { l: `N${level}`, n: total })}</b>
+                  <br />
+                  {!waiting && (filled ? T.sheetLegend : fill(T.sheetEmpty, { l: `N${level}` }))}
+                </p>
+                <div role="group" aria-label={T.sheetLevel} className="ec-tabs is-5">
+                  {LEVELS_ASC.map((l) => (
+                    <button
+                      key={l}
+                      type="button"
+                      aria-pressed={l === level}
+                      onClick={() => {
+                        setLevel(l);
+                        setPaper(null);
+                        setOpen(null);
+                      }}
+                      data-testid={`sheet-level-${l}`}
+                    >
+                      N{l}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <svg viewBox="100 80 760 390" role="img" aria-label={T.goukaku}>
+                <path d={GOUKAKU_DOTS} />
+              </svg>
+            </div>
+            <div role="group" aria-label={T.sheetPapers} className={`ec-sheet-papers is-${sheets.length}`}>
+              {sheets.map((s, i) => (
+                <button key={s.paper.key} type="button" aria-pressed={i === shown} onClick={() => setPaper(i)} data-testid={`sheet-paper-${i}`}>
+                  <span lang="ja">{s.paper.ja}</span>
+                  <b>{filled ? `${s.total - misses[i].length}/${s.total}` : fill(T.questionsN, { n: s.total })}</b>
                 </button>
               ))}
             </div>
-          </div>
-          <svg viewBox="100 80 760 390" role="img" aria-label={T.goukaku}>
-            <path d={GOUKAKU_DOTS} />
-          </svg>
-        </div>
-        <div role="group" aria-label={T.sheetPapers} className={`ec-sheet-papers is-${sheets.length}`}>
-          {sheets.map((s, i) => (
-            <button key={s.paper.key} type="button" aria-pressed={i === shown} onClick={() => setPaper(i)} data-testid={`sheet-paper-${i}`}>
-              <span lang="ja">{s.paper.ja}</span>
-              <b>{filled ? `${s.total - misses[i].length}/${s.total}` : fill(T.questionsN, { n: s.total })}</b>
-            </button>
-          ))}
-        </div>
-        {sheet && (
-          <div className="ec-sheet-body">
-            {sheet.blocks.map((b, q) => (
-              <div key={b.ja} className="ec-block">
-                <h4 lang="ja">
-                  <b>問題{q + 1}</b> <span>{b.ja}</span>
-                </h4>
-                {b.rows.map((r) => (
-                  <NumberRow key={r.no} T={T} row={r} mondai={q + 1} on={!!r.miss && r.miss.id === miss?.id} onPick={setOpen} />
+            {sheet && (
+              <div className="ec-sheet-body">
+                {sheet.blocks.map((b, q) => (
+                  <div key={b.ja} className="ec-block">
+                    <h4 lang="ja">
+                      <b>問題{q + 1}</b> <span>{b.ja}</span>
+                    </h4>
+                    {b.rows.map((r) => (
+                      <NumberRow key={r.no} T={T} row={r} mondai={q + 1} on={!!r.miss && r.miss.id === miss?.id} onPick={setOpen} />
+                    ))}
+                  </div>
                 ))}
               </div>
-            ))}
+            )}
           </div>
-        )}
-      </div>
-      {filled && (
-        <div className="ec-home">
-          <p aria-live="polite" data-testid="sheet-home">
-            <b>{!all.length ? T.perfect : left.length ? fill(T.home, { a: all.length - left.length, b: all.length }) : T.homeAll}</b>
-          </p>
-          {!isSample && left.length > 0 && (
-            <button type="button" className="jh-btn is-line" disabled={busy} onClick={() => retry(left.map((m) => m.question!))} data-testid="sheet-retry-all">
-              {fill(T.retryAll, { n: left.length })}
-            </button>
+          {filled && (
+            <div>
+              <div className="ec-home">
+                <p aria-live="polite" data-testid="sheet-home">
+                  <b>{!all.length ? T.perfect : left.length ? fill(T.home, { a: all.length - left.length, b: all.length }) : T.homeAll}</b>
+                </p>
+                {!isSample && left.length > 0 && (
+                  <button type="button" className="jh-btn is-line" disabled={busy} onClick={() => retry(left.map((m) => m.question!))} data-testid="sheet-retry-all">
+                    {fill(T.retryAll, { n: left.length })}
+                  </button>
+                )}
+              </div>
+            {miss && (
+              <Path key={miss.id} T={T} miss={miss} busy={busy} resultHref={session ? sessionHref(session) : null} onRetry={miss.question ? () => retry([miss.question!]) : null} onSolved={() => setSolved((x) => [...x, miss.id])} />
+            )}
+              {!miss && all.length > 0 && <p className="ec-perfect">{T.perfect}</p>}
+            </div>
           )}
         </div>
-      )}
-      {filled && miss && (
-        <Path key={miss.id} T={T} miss={miss} busy={busy} resultHref={session ? sessionHref(session) : null} onRetry={miss.question ? () => retry([miss.question!]) : null} onSolved={() => setSolved((x) => [...x, miss.id])} />
-      )}
-      {filled && !miss && all.length > 0 && <p className="ec-perfect">{T.perfect}</p>}
-      <p className="jh-source">
-        {isSample && <b data-testid="sheet-sample">{T.sheetSample} </b>}
-        {T.sheetNote}
-      </p>
-    </Section>
+        <p className="jh-source">
+          {isSample && <b data-testid="sheet-sample">{T.sheetSample} </b>}
+          {T.sheetNote}
+        </p>
+      </div>
+    </section>
   );
 }
 

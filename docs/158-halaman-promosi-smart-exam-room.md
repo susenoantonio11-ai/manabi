@@ -57,3 +57,13 @@ Alasan setiap jawaban salah (aturan 105), jumlah siswa, testimoni, dan harga.
 ## Pemeriksaan
 
 `backend/tests/test_exam_stock.py`, `e2e/exam-promo.mjs` (tamu, siswa, akun official, tiga bahasa, 1920 sampai 360 px), dan `e2e/exam-room.mjs`.
+
+## Perubahan 2026-12-27 18:45 dan 18:47 WIB
+
+Diminta user setelah melihat halamannya saat sudah masuk akun.
+
+- **Analitik bank soal hanya untuk pengunjung.** Setelah masuk, dasbor itu dan semua bagian promosi (video, latihan, hasil contoh, papan 合格発表) tidak tampil. Isinya tinggal kartu ujian, lembar jawaban, dan tujuan. Tamu yang datang dari tautan ke satu ujian melihat kartunya dulu, lalu promosinya.
+- **Akun official** memilih level untuk pengunjung di bagian kecil paling bawah, `/exam#analitik` (`StockSettings`). Belum ada yang dicentang = pengunjung belum melihat analitiknya.
+- **Dasbornya setinggi separuh layar**: 451 px di layar 1440 x 900, sebelumnya sekitar 900 px.
+- **Tampilan siswa diperkecil.** Tinggi di 1440 px: kartu ujian 892 menjadi 532, lembar jawaban 1667 menjadi 824, tujuan 738 menjadi 445. Judulnya 52 sampai 62 px menjadi 25 sampai 28 px. Tulisan isi tetap 14 sampai 16 px supaya terbaca, dan tombol pilihan di ponsel tetap 42 px.
+- `e2e/exam-promo.mjs` menjaga batas tinggi itu.
