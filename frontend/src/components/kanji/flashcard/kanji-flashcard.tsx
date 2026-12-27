@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Kanji Flashcard (/kanji/flashcard), docs/166, desain "Kartu cincin 単語帳" dipilih user 2026-12-27. Halaman khusus untuk mengingat
+ * Kanji Flashcard (/kanji/flashcard), docs/167, desain "Kartu cincin 単語帳" dipilih user 2026-12-27. Halaman khusus untuk mengingat
  * cepat: pilih kartu, tebak, balik, lalu Lupa atau Ingat. Jawabannya mengisi jadwal ulang yang sama dengan kuis kanji.
  */
 import Link from "next/link";

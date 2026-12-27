@@ -86,6 +86,7 @@ export function ClassRoom({
   chat,
   tools,
   stage = false,
+  guest = false,
   children,
 }: {
   root: RefObject<HTMLElement | null>;
@@ -117,6 +118,8 @@ export function ClassRoom({
   tools: ReactNode;
   /** Pemutar Pembahasan: isinya memenuhi ruang dan membawa garis bawahnya sendiri (docs/149). */
   stage?: boolean;
+  /** Ruang tamu tidak punya alat siswa, jadi di ponsel barisnya tidak dipakai (docs/166). */
+  guest?: boolean;
   children: ReactNode;
 }) {
   const { t, locale } = useI18n();
@@ -156,7 +159,7 @@ export function ClassRoom({
   );
 
   return (
-    <section ref={root} className={`scr-room is-${tab}${stage ? " is-stage" : ""}`} aria-label={T.room} data-testid="virtual-classroom">
+    <section ref={root} className={`scr-room is-${tab}${stage ? " is-stage" : ""}${guest ? " is-guest" : ""}`} aria-label={T.room} data-testid="virtual-classroom">
       <header className="scr-bar">
         {back}
         {chip && (

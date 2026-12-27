@@ -6,6 +6,7 @@
  */
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
+import { useGuest } from "@/components/class/guest-lessons";
 import { api } from "@/lib/api";
 import { examsSchema, scoresSchema, type Exam, type ServerScope, type Source } from "./practice-model";
 
@@ -99,9 +100,10 @@ export function useMyExams(tries: number): Exam[] | null | undefined {
 /** Nilai latihan terakhir tiap materi, untuk angka di kanan roadmap. */
 export function useMaterialScores(kind: ServerScope["kind"] | "intro") {
   const { notes } = usePracticeNotes();
+  const { guest } = useGuest();
   const [server, setServer] = useState<Record<string, Score>>({});
   useEffect(() => {
-    if (kind === "intro") return;
+    if (kind === "intro" || guest) return;
     let alive = true;
     const load = () =>
       api(`/practice/material/scores?kind=${kind}`, scoresSchema)
@@ -113,7 +115,7 @@ export function useMaterialScores(kind: ServerScope["kind"] | "intro") {
       alive = false;
       window.removeEventListener("manabi:practice-score", load);
     };
-  }, [kind]);
+  }, [kind, guest]);
   return useMemo(
     () => (material: string) => {
       const [a, b] = [server[material], notes.scores[material]];

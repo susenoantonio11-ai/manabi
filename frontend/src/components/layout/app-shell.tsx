@@ -3,9 +3,11 @@
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useEffect, type ReactNode } from "react";
 import { CollectProvider } from "@/components/collect/collect-provider";
+import { GuestLessons } from "@/components/class/guest-lessons";
 import { isOpenAppPath, useAuth } from "@/components/auth/auth-provider";
 import { StudentGateNotice } from "@/components/portal/student-gate";
-import { useStudent } from "@/components/portal/student-session";
+import { useStudent, useVisitor } from "@/components/portal/student-session";
+import { isDirectRoom } from "@/lib/class-doors";
 import { isStudentGatedPath } from "@/lib/student-schemas";
 import { I18nProvider, useI18n, type AuthKey } from "@/lib/i18n/auth-i18n";
 import { Button } from "@/components/ui/button";
@@ -143,6 +145,7 @@ function MainContent({ children }: { children: ReactNode }) {
   const router = useRouter();
   const openPath = isOpenAppPath(pathname);
   const student = useStudent();
+  const visitor = useVisitor();
 
   useEffect(() => {
     if (status === "anonymous" && !openPath) router.replace(`/login?next=${encodeURIComponent(pathname)}`);
@@ -159,9 +162,11 @@ function MainContent({ children }: { children: ReactNode }) {
         </Button>
       </div>
     );
-  if (status === "authenticated" && isStudentGatedPath(pathname)) {
+  // Ruang kelas terbuka untuk akun tanpa program (materi contoh, docs/166). Siswa yang belum masuk dengan ID Siswa tetap diminta masuk.
+  const room = isDirectRoom(pathname);
+  if (status === "authenticated" && (room || isStudentGatedPath(pathname))) {
     if (student.loading) return <Loading />;
-    if (!student.access)
+    if (!student.access && !(room && visitor === "other"))
       return (
         <>
           <BackIfMissing />
@@ -172,8 +177,8 @@ function MainContent({ children }: { children: ReactNode }) {
   if (status === "authenticated" || openPath)
     return (
       <div className="mnb-page-enter w-full">
-        {status === "authenticated" && <StudyPresence />}
-        {children}
+        {student.access && <StudyPresence />}
+        {isDirectRoom(pathname) ? <GuestLessons loading={<Loading />}>{children}</GuestLessons> : children}
       </div>
     );
   return <Loading />;

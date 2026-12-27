@@ -1,4 +1,4 @@
-# 164. Grammar Master Class: halaman penjelasan program
+# 165. Grammar Master Class: halaman penjelasan program
 
 Diminta user 2026-12-27 21:35 WIB dengan konsep yang sama seperti docs/163, desainnya disetujui 21:45 WIB ("kerjakan"). Pesannya: ukuran jangan
 terlalu besar, jangan terlalu berdekatan, dan jangan terlalu berkesan AI.
@@ -10,14 +10,13 @@ Semua orang melihatnya dulu di `/grammar`, juga siswa dan akun official (dipilih
 | Pengunjung | Tombol "Lihat program Grammar Master Class" |
 | --- | --- |
 | Siswa dengan program aktif dan akun official | Langsung ke ruang kelas `/grammar/learn`, di pelajaran berikutnya |
-| Tamu dan akun tanpa program aktif | `/smart-classroom` |
+| Tamu dan akun tanpa program aktif | Ruang yang sama, hanya materi contohnya (docs/166) |
+
+Tulisan tombolnya berbeda untuk siswa yang mengambil Grammar: "Start learning", lalu "Lanjutkan belajar" (docs/166).
 
 Tautan yang menunjuk level atau isi tertentu, mis. `/grammar?level=3` dari halaman JLPT, tetap langsung ke ruangnya untuk siswa dan akun official.
 Keputusannya hanya di `doorTarget()` (`lib/class-doors.ts`): `null` berarti tetap di alamat itu dan anak `ClassDoor` ditampilkan. Kelas lain yang
 nanti punya halaman penjelasan cukup ditambahkan ke `EXPLAINED` dan dikirim sebagai anak `ClassDoor`.
-
-Tujuan tombolnya untuk tamu ditentukan satu fungsi, `enterHref()`, dipakai juga oleh halaman Introduce to Japanese dan pintu kelas lain. Rencana user
-(2026-12-27 19:06 dan 21:59 WIB): nanti dua materi terbuka untuk semua orang supaya mereka bisa melihat programnya di ruang kelas. Belum dibuka.
 
 ## Isinya
 

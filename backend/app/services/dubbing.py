@@ -284,6 +284,15 @@ def get(db: Session, user: User, x: ExplainerVideo, lang: str, *, retry: bool = 
     return DubOut(lang=lang, state="making", done=d["done"], total=d["total"])  # type: ignore[arg-type]
 
 
+def stored(db: Session, x: ExplainerVideo, lang: str) -> DubOut:
+    """Untuk tamu (docs/166): hanya sulih suara yang sudah jadi, tidak pernah menerjemahkan atau membuat suara."""
+    row = _row(db, x.id, lang) if lang in LANGS and lang != x.lang else None
+    d = (row.dub or {}) if row else {}
+    if row is None or d.get("state") != "ready" or d.get("hash") != digest(x, lines(x, dict(row.lines), lang), lang):
+        raise _err(409, "dub_not_ready", "Suara bahasa ini belum tersedia di materi contoh. Pilih bahasa lain.")
+    return DubOut(lang=lang, state="ready", url=url(x.id, d["hash"]), credits=d.get("credits") or [])  # type: ignore[arg-type]
+
+
 def url(vid: uuid.UUID, h: str) -> str:
     if get_settings().resolved_storage_backend != "s3":
         return f"/api/v1/study/explainers/videos/{vid}/dub/{h}"  # development

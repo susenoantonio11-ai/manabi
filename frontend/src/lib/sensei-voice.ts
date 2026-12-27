@@ -7,7 +7,7 @@
  * browser hanya cadangan bila server suara mati. Audionya tidak bisa dianalisis, jadi mulut digerakkan oleh event batas kata (onboundary) dari mesin suara perangkat. Bukan sinkron bibir
  * per fonem, dan UI tidak mengklaimnya.
  */
-import { tryRefresh } from "@/lib/api";
+import { guestHeaders, tryRefresh } from "@/lib/api";
 import { EMULATED_MALE_PITCH, jaVoices, speechSupported, TTS_VOLUME } from "@/lib/speech";
 
 export type ServerVoice = "male" | "female";
@@ -38,7 +38,7 @@ async function audioFetch(url: string, init: RequestInit = {}, tries = 5): Promi
   for (let n = 1; ; n++) {
     let status = 0;
     try {
-      const r = await fetch(url, { credentials: "same-origin", ...init, signal: AbortSignal.timeout(150_000) });
+      const r = await fetch(url, { credentials: "same-origin", ...init, headers: { ...guestHeaders(), ...init.headers }, signal: AbortSignal.timeout(150_000) });
       if (r.ok) return await r.arrayBuffer();
       status = r.status;
     } catch {
@@ -46,7 +46,7 @@ async function audioFetch(url: string, init: RequestInit = {}, tries = 5): Promi
     }
     if (status === 401 && !refreshed) {
       refreshed = true;
-      if (await tryRefresh()) continue;
+      if ((await tryRefresh()) || guestHeaders()["X-Manabi-Guest"]) continue;
     }
     if ((status >= 400 && status < 500 && status !== 429 && status !== 408) || n >= tries) throw new Error(`audio ${status}`);
     await wait(Math.min(8000, 700 * 2 ** (n - 1)));

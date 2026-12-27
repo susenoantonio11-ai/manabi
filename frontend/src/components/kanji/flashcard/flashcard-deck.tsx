@@ -1,6 +1,6 @@
 "use client";
 
-/** Kartu cincin 単語帳 dan satu putaran kartunya: tebak, balik, lalu Lupa atau Ingat (docs/166). */
+/** Kartu cincin 単語帳 dan satu putaran kartunya: tebak, balik, lalu Lupa atau Ingat (docs/167). */
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { CollectZone } from "@/components/collect/collect-provider";
 import { fill } from "@/components/course/jlpt-text";

@@ -24,10 +24,10 @@ selalu sama dengan halaman Kurikulum. Kalimat contoh di papan stasiun ditulis un
 | Pengunjung | Tujuan |
 | --- | --- |
 | Siswa dengan program aktif dan akun official | Ruang Smart Classroom, di pelajaran berikutnya |
-| Tamu dan akun tanpa program aktif | `/smart-classroom` |
+| Tamu dan akun tanpa program aktif | Ruang yang sama, hanya materi contohnya (docs/166) |
 
 Siapa pengunjungnya dihitung `useVisitor()` (`components/portal/student-session.tsx`), dipakai juga oleh pintu lima kelas. Yang terbuka hanya alamat
-persis halaman ini (`isOpenPage`), sedangkan `/class` tetap dijaga proxy dan server.
+halaman ini dan ruangnya (`isOpenPage`), sedangkan isi ruangnya dijaga server.
 
 ## Kelasnya langsung ke ruang
 

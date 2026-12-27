@@ -34,7 +34,7 @@ def test_account_without_enrollment_has_no_student_id_and_no_access(client, gate
     register(client)
     mine = client.get(f"{API}/enrollments").json()
     assert mine == {"enrollments": [], "student": None, "has_active": False}
-    assert client.get("/api/v1/grammar").status_code == 403
+    assert client.get("/api/v1/grammar/facets").status_code == 403
 
 
 def test_first_free_enrollment_issues_one_permanent_student_id(client, db, gate_on):
@@ -44,7 +44,7 @@ def test_first_free_enrollment_issues_one_permanent_student_id(client, db, gate_
     body = r.json()
     assert body["enrollment"]["status"] == "active" and body["student_created"] is True
     sid = body["student"]["student_id"]
-    assert client.get("/api/v1/grammar").status_code == 200
+    assert client.get("/api/v1/grammar/facets").status_code == 200
     # Program kedua: Student ID sama, data siswa tidak perlu diisi lagi
     r2 = client.post(f"{API}/enroll", json={"program": "daily"})
     assert r2.status_code == 201 and r2.json()["student"]["student_id"] == sid and r2.json()["student_created"] is False
@@ -85,7 +85,7 @@ def test_paid_package_waits_for_payment_and_issues_no_student_id(client, db, gat
     body = r.json()
     assert body["enrollment"]["status"] == "payment_pending" and body["student"] is None
     assert body["enrollment"]["price_idr"] == 500000
-    assert client.get("/api/v1/grammar").status_code == 403
+    assert client.get("/api/v1/grammar/facets").status_code == 403
     # Batalkan yang menunggu pembayaran
     c = client.post(f"{API}/enrollments/{body['enrollment']['id']}/cancel")
     assert c.status_code == 200 and c.json()["status"] == "cancelled"
@@ -95,11 +95,11 @@ def test_paid_package_waits_for_payment_and_issues_no_student_id(client, db, gat
 def test_expired_enrollment_locks_learning(client, db, gate_on):
     register(client)
     r = client.post(f"{API}/enroll", json={"program": "jft", **STUDENT})
-    assert client.get("/api/v1/grammar").status_code == 200
+    assert client.get("/api/v1/grammar/facets").status_code == 200
     e = db.get(Enrollment, uuid.UUID(r.json()["enrollment"]["id"]))
     e.expires_at = datetime.now(UTC) - timedelta(days=1)
     db.commit()
-    g = client.get("/api/v1/grammar")
+    g = client.get("/api/v1/grammar/facets")
     assert g.status_code == 403 and g.json()["error"]["code"] == "enrollment_required"
     mine = client.get(f"{API}/enrollments").json()
     assert mine["enrollments"][0]["status"] == "expired" and mine["has_active"] is False

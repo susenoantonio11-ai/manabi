@@ -17,6 +17,7 @@ import { BookOpenText, Bookmark, ChevronLeft, ChevronRight, CircleCheck, CircleD
 import { useAuth } from "@/components/auth/auth-provider";
 import type { VirtualBoard, VirtualLesson } from "@/components/class/class-lesson";
 import { useClassHistory, useClassView, useRoomStart, useWatchable, type ClassDashboardData } from "@/components/class/class-dashboard";
+import { RowLock, useGuest } from "@/components/class/guest-lessons";
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
 import { RowScore } from "@/components/class/material-practice/practice-sheet";
 import { useMaterialScores } from "@/components/class/material-practice/practice-store";
@@ -66,6 +67,7 @@ export function VocabLearnClass() {
   const { t, locale } = useI18n();
   const T = VOCAB_MASTER_TEXT[locale];
   const { user } = useAuth();
+  const { guest, open: isSample } = useGuest();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -125,7 +127,7 @@ export function VocabLearnClass() {
   const setIdx = setItems && set ? setItems.indexOf(set) : -1;
   const nextSet = setIdx >= 0 ? (setItems![setIdx + 1] ?? null) : null;
 
-  const current: VocabWord | null = items.find((w) => w.vocabulary_id === wordId) ?? items.find((w) => !isStarted(w)) ?? items.find((w) => !isMastered(w)) ?? items[0] ?? null;
+  const current: VocabWord | null = items.find((w) => w.vocabulary_id === wordId) ?? (guest ? items.find((w) => isSample(`vocab:${w.vocabulary_id}`)) : null) ?? items.find((w) => !isStarted(w)) ?? items.find((w) => !isMastered(w)) ?? items[0] ?? null;
   // Tanpa ?word=, kata yang tampil tidak boleh ikut berganti saat statusnya baru saja diubah.
   const [pinned, setPinned] = useState<{ set: string; id: string } | null>(null);
   const shown = (wordId && items.some((w) => w.vocabulary_id === wordId) ? null : pinned?.set === setId ? items.find((w) => w.vocabulary_id === pinned.id) : null) ?? current;
@@ -135,9 +137,10 @@ export function VocabLearnClass() {
   const meeting = idx >= 0 ? Math.floor(idx / MEETING_SIZE) + 1 : 1;
   const meetings = Math.ceil(items.length / MEETING_SIZE);
   const meetingWords = items.slice((meeting - 1) * MEETING_SIZE, meeting * MEETING_SIZE);
-  const detail = useWordDetail(shownId);
+  const allowed = !!shownId && isSample(`vocab:${shownId}`);
+  const detail = useWordDetail(allowed ? shownId : null);
   const d = detail?.data ?? null;
-  const parts = useWordKanji(shown?.term ?? null);
+  const parts = useWordKanji(allowed ? shown!.term : null);
   const setName = set ? fill(T.setN, { s: pad(set.number) }) : null;
   const lvl = level ? `N${level}` : "";
 
@@ -177,7 +180,7 @@ export function VocabLearnClass() {
   const [msg, setMsg] = useState<{ id: string; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   async function saveState(body: { status?: (typeof STATUSES)[number]; bookmarked?: boolean }) {
-    if (!shownId) return;
+    if (!shownId || guest) return;
     setBusy(true);
     setMsg(null);
     try {
@@ -305,6 +308,7 @@ export function VocabLearnClass() {
                               </b>
                               <small>{mean(w).slice(0, 28)}</small>
                             </span>
+                            <RowLock lesson={`vocab:${w.vocabulary_id}`} />
                           </button>
                         );
                       })}

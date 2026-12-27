@@ -96,3 +96,28 @@ def require_student(request: Request, user: CurrentUser, db: DbSession) -> User:
 
 
 StudentGate = Depends(require_student)
+
+
+SESSION_HINT = "jlpt_session"
+GUEST_HEADER = "x-manabi-guest"  # dikirim halaman setelah sesinya terbukti berakhir. Hanya menurunkan hak akses.
+
+
+def get_viewer(request: Request, db: DbSession) -> User:
+    """Pembaca ruang kelas (docs/166): siswa dan akun official apa adanya, selain itu tamu yang hanya mendapat materi contoh.
+    Endpoint yang memakainya wajib memeriksa materinya lewat free_lessons.readable."""
+    from app.services import free_lessons
+
+    try:
+        user = get_current_user(request, db)
+    except HTTPException:
+        # Token siswa yang kedaluwarsa harus diperbarui dulu, bukan diperlakukan sebagai tamu
+        if request.cookies.get(SESSION_HINT) and not request.headers.get(GUEST_HEADER):
+            raise
+        return free_lessons.guest()
+    try:
+        return require_student(request, user, db)
+    except HTTPException:
+        return free_lessons.guest()
+
+
+Viewer = Annotated[User, Depends(get_viewer)]

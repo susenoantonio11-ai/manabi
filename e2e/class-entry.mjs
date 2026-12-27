@@ -1,5 +1,5 @@
-// E2E pintu lima kelas (docs/160): menu Jelajahi sebagai tamu, akun tanpa program, siswa, dan akun official. Siswa dan official langsung
-// di ruang kelas dengan video Sensei, lainnya di halaman Smart Classroom (Grammar: semua orang melihat penjelasan programnya dulu, docs/165). Juga tautan lama, tombol Kembali dan Keluar, dan isi bekas
+// E2E pintu lima kelas (docs/160): menu Jelajahi sebagai siswa dan akun official, langsung
+// di ruang kelas dengan video Sensei, Grammar lewat penjelasan programnya dulu (docs/165). Tamu dan akun tanpa program: guest-room.mjs. Juga tautan lama, tombol Kembali dan Keluar, dan isi bekas
 // halaman depan di tab Materi dan Catatan, di 1440, 390, dan 360 px.
 // Butuh backend lokal STUDENT_PORTAL_GATE=true, admin di E2E_EMAIL, dan KEYS=hasil class-entry-seed.py. OUT=folder menyimpan tangkapan layar.
 import { createRequire } from "node:module";
@@ -55,37 +55,6 @@ const explore = async (page, href) => {
   await page.locator(`[data-testid=lp-panel] a[href="${href}"]`).first().click();
 };
 const tidy = (page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-const promo = async (who, page) => {
-  for (const [id, door] of CLASSES) {
-    await explore(page, door);
-    await page.waitForURL(B + (id === "grammar" ? door : "/smart-classroom"));
-    await page.locator(id === "grammar" ? "[data-testid=grammar-hub]" : ".smr-seat").waitFor();
-    ok(true, `${who}: ${id} membuka ${id === "grammar" ? "penjelasan programnya" : "halaman Smart Classroom"}`);
-  }
-  await page.goBack();
-  ok(new URL(page.url()).pathname === "/", `${who}: kembali dari browser pulang ke beranda`);
-};
-
-const guest = async () => {
-  const { page, ctx } = await open("tamu");
-  await promo("tamu", page);
-  await page.goto(`${B}/kanji?level=4`);
-  ok(new URL(page.url()).pathname === "/smart-classroom", "tamu: alamat lengkap /kanji?level=4 juga ke halaman Smart Classroom");
-  await page.goto(`${B}/grammar/learn`);
-  await page.waitForURL(/\/login\?next=/);
-  ok(true, "tamu: ruang kelasnya sendiri tetap meminta masuk");
-  await ctx.close();
-};
-const noProgram = async () => {
-  const { page, ctx } = await open("tanpa program");
-  await register(ctx, false);
-  await promo("tanpa program", page);
-  await page.goto(`${B}/kanji/learn`);
-  await page.getByTestId("student-gate").waitFor();
-  ok(true, "tanpa program: ruang kelas tetap terkunci");
-  await ctx.close();
-};
-
 const room = async (who, width, page, at) => {
   for (const [id, door, path, param] of CLASSES) {
     const seen = [];
@@ -154,7 +123,6 @@ const links = async (page, at) => {
   await go("/grammar/learn?tab=practice&drill=flashcard", (q) => q.get("tab") === "practice", "tautan latihan langsung tidak berubah");
 };
 
-if (PART !== "isi") await Promise.all([guest(), noProgram()]);
 {
   const s = await open("siswa");
   await register(s.ctx, true);

@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException, Request, Response, status
 
-from app.api.deps import ACCESS_COOKIE, REFRESH_COOKIE, CurrentUser, DbSession
+from app.api.deps import ACCESS_COOKIE, REFRESH_COOKIE, SESSION_HINT, CurrentUser, DbSession
 from app.core.config import get_settings
 from app.core.rate_limit import client_ip, limiter
 from app.schemas.auth import LoginRequest, RegisterRequest, UserOut
@@ -9,7 +9,7 @@ from app.services.auth_service import AuthError
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 settings = get_settings()
-SESSION_HINT_COOKIE = "jlpt_session"
+SESSION_HINT_COOKIE = SESSION_HINT
 
 
 def _set_auth_cookies(response: Response, access: str, refresh: str, persistent: bool = True) -> None:

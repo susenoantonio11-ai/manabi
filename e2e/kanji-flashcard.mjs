@@ -1,4 +1,4 @@
-// E2E Kanji Flashcard (docs/166): halaman awal, tebak, balik sendiri, Lupa yang muncul lagi, hasil, jadwal ulang, jawaban yang gagal
+// E2E Kanji Flashcard (docs/167): halaman awal, tebak, balik sendiri, Lupa yang muncul lagi, hasil, jadwal ulang, jawaban yang gagal
 // tersimpan, dan tata letak sampai 360 px. Butuh backend lokal dan akun di E2E_EMAIL dan E2E_PASSWORD. OUT=folder menyimpan tangkapan layar.
 import { createRequire } from "node:module";
 import { messy } from "./messy.mjs";

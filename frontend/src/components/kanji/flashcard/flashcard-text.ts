@@ -1,4 +1,4 @@
-/** Teks Kanji Flashcard (docs/166) dalam tiga bahasa. {n} dan sejenisnya diisi lewat fill(). */
+/** Teks Kanji Flashcard (docs/167) dalam tiga bahasa. {n} dan sejenisnya diisi lewat fill(). */
 import type { AuthLocale } from "@/lib/i18n/auth-i18n";
 
 export type CardSource = "due" | "new" | "bookmark" | "all";

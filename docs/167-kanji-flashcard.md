@@ -1,4 +1,4 @@
-# 166. Kanji Flashcard: kartu cincin 単語帳
+# 167. Kanji Flashcard: kartu cincin 単語帳
 
 Diminta user 2026-12-27 22:08 WIB: halaman sendiri untuk Kanji Flashcard, tampilannya beda dengan Kanji Master Class, khusus untuk mengingat dengan
 cepat, dengan gaya desain yang sekarang. Dari tiga pilihan, user memilih **A. Kartu cincin 単語帳** (22:15 WIB) dan menyuruh mengerjakannya

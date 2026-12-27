@@ -24,15 +24,16 @@ from zoneinfo import ZoneInfo
 
 import segno
 from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.models import (
-    Bookmark, CardReview, Certificate, ChoukaiAttempt, ClassNote, Enrollment, ExamSession, LearningProgress, Question,
-    QuestionOption, ReportShare, StudentAccount, StudyCard, StudyPlan, StudyPlanItem, StudyPresence, User, UserAnswer,
+    Bookmark, CardReview, Certificate, ChoukaiAttempt, ClassNote, ClassStart, Enrollment, ExamSession, GrammarUserState,
+    LearningProgress, Question, QuestionOption, ReportShare, StudentAccount, StudyCard, StudyPlan, StudyPlanItem, StudyPresence, User, UserAnswer,
 )
-from app.models.enums import Category, EnrollmentStatus, ExamStatus, PracticeMode, StudyCardKind
+from app.models.enums import Category, EnrollmentStatus, ExamStatus, PracticeMode, StudyCardKind, UserRole
 from app.models.learning import ExamSessionQuestion
 from app.schemas import my_learning as out
 from app.services import audit, enrollment, exam_prep, exam_program, grammar_service, kanji_library_service, planner_service, student_portal, vocab_service
@@ -661,7 +662,21 @@ def public_certificate(db: Session, code: str) -> out.CertificateOut:
 
 # ------------------------------------------------------------------ absensi
 
-def ping(db: Session, user: User, activity: str) -> None:
+def class_entry(db: Session, user: User, course: str) -> out.ClassEntry:
+    """Tombol masuk di halaman program (docs/166): siswa yang programnya memuat pelajaran ini, dan pernah tidaknya ia membuka kelasnya.
+    Akun official tidak dihitung sebagai siswa."""
+    enrolled = user.role != UserRole.ADMIN and any(
+        e.status == EnrollmentStatus.ACTIVE and COURSES[course] in subjects_of(e.program) for e in enrollment.list_for_user(db, user.id))
+    # Catatan kelas dan status pola menandai siswa yang sudah belajar sebelum class_starts ada
+    started = enrolled and any(db.scalar(select(q.exists())) for q in (
+        select(ClassStart).where(ClassStart.user_id == user.id, ClassStart.course == course),
+        select(ClassNote).where(ClassNote.user_id == user.id, ClassNote.course == course),
+        select(GrammarUserState).where(GrammarUserState.user_id == user.id),
+    ))
+    return out.ClassEntry(enrolled=enrolled, started=started)
+
+
+def ping(db: Session, user: User, activity: str, course: str | None = None) -> None:
     """Dikirim halaman belajar setiap menit selama dipakai. Memperpanjang rentang terakhir, atau membuka rentang baru."""
     now = datetime.now(UTC)
     last = db.scalar(select(StudyPresence).where(StudyPresence.user_id == user.id).order_by(StudyPresence.last_at.desc()).limit(1).with_for_update())
@@ -669,6 +684,8 @@ def ping(db: Session, user: User, activity: str) -> None:
         last.last_at = now
     else:
         db.add(StudyPresence(user_id=user.id, activity=activity, started_at=now, last_at=now))
+    if course:
+        db.execute(insert(ClassStart).values(user_id=user.id, course=course).on_conflict_do_nothing())
     db.commit()
 
 

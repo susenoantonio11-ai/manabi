@@ -93,7 +93,7 @@ function GradeButtons({ onGrade, disabled }: { onGrade: (g: Grade) => void; disa
 const SOURCES = localizedList("kanji.src", "v", [{ v: "due" }, { v: "new" }, { v: "bookmark" }, { v: "all" }] as const);
 type Source = (typeof SOURCES)[number]["v"];
 
-/** Latihan menulis satu level JLPT (tab Latihan). Flashcard punya halamannya sendiri, /kanji/flashcard (docs/166). */
+/** Latihan menulis satu level JLPT (tab Latihan). Flashcard punya halamannya sendiri, /kanji/flashcard (docs/167). */
 export function KanjiWriting({ level }: { level: number }) {
   const { t: tx } = useI18n();
   const [source, setSource] = useState<Source>("all");

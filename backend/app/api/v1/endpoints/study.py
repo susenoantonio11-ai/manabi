@@ -6,12 +6,15 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
 from app.ai.study_reader import ComprehensiveExplanation
-from app.api.deps import CurrentUser, DbSession
+from app.api.deps import CurrentUser, DbSession, Viewer
 from app.core.rate_limit import limiter
 from app.services import study_reader as svc
-from app.services import clone_voice, speech, tts
+from app.services import clone_voice, free_lessons, speech, tts
 
 router = APIRouter(prefix="/study", tags=["study"])
+# Tanpa gerbang siswa: tamu hanya mendapat furigana kalimat pendek, tanpa AI dan tanpa mesin suara (docs/166)
+open_router = APIRouter(prefix="/study", tags=["study"])
+GUEST_TEXT = 1000
 Lang = Literal["id", "en", "ja", "zh", "ko", "vi", "th", "tl", "my", "km", "ne", "es"]
 
 
@@ -44,9 +47,12 @@ class ExplainIn(BaseModel):
     lang: Lang = "id"
 
 
-@router.post("/reader", response_model=ReaderOut)
-def reader(body: ReaderIn, user: CurrentUser, db: DbSession):
+@open_router.post("/reader", response_model=ReaderOut)
+@limiter.limit("240/minute")
+def reader(request: Request, body: ReaderIn, user: Viewer, db: DbSession):
     """Kalimat + furigana (tanpa AI). translate=true menambah terjemahan per kalimat (AI, disimpan permanen untuk semua siswa)."""
+    if free_lessons.is_guest(user) and (body.translate or len(body.text) > GUEST_TEXT):
+        raise free_lessons.locked()
     out = svc.reader(db, user, text=body.text, translate=body.translate, lang=body.lang)
     db.commit()
     return out
@@ -66,8 +72,8 @@ class TTSIn(BaseModel):
     lang: speech.Lang = "ja"
 
 
-@router.get("/tts/status")
-def tts_status(user: CurrentUser):
+@open_router.get("/tts/status")
+def tts_status(user: Viewer):
     """Apakah suara マナビ先生 dari server (VOICEVOX) tersedia, plus kredit suara yang wajib ditampilkan."""
     st = tts.status()
     if st["available"]:
