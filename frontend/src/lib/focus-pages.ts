@@ -1,7 +1,7 @@
 /** Kelas, ujian, latihan, AI Tutor, dan alat admin: tanpa chat mengambang (docs/124) dan tanpa baris kabar di header (docs/138). */
 const HIDDEN = [
-  // Pintu kelas hanya mengarahkan ke ruangnya (docs/160)
-  /^\/(vocabulary|kanji|grammar|practice\/reading|practice\/choukai)$/,
+  // Pintu kelas hanya mengarahkan ke ruangnya (docs/160). /grammar tidak di sini karena punya halaman penjelasan (docs/165).
+  /^\/(vocabulary|kanji|practice\/reading|practice\/choukai)$/,
   /^\/(course\/introduce-to-japanese\/class|course\/lesson|course\/add-material|course\/jft\/[^/]+|kanji\/learn|vocabulary\/learn|grammar\/learn|practice\/reading\/(class|library)|practice\/choukai\/learning\/class)$/,
   /^\/tutor$/,
   /^\/exam\/(study|setup)$/,

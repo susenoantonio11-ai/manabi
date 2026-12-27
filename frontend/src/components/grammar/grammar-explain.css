@@ -1,0 +1,170 @@
+/* Halaman penjelasan Grammar Master Class (docs/165). Dasar, tombol, dan judulnya memakai .ix dari intro-explain.css, jadi elemennya selalu
+   berkelas "ix gx". Ukurannya sengaja lebih ringkas (user 2026-12-27 21:36 WIB). */
+.ix.gx h2 { font-size: clamp(24px, 2.05vw, 29px); line-height: 1.3; }
+.ix.gx h3 { font-size: 17px; }
+.ix.gx .ix-lead { font-size: 16px; line-height: 1.65; }
+.ix.gx .ix-cta { min-height: 48px; padding: 8px 22px; }
+.ix.gx .ix-go { margin-top: 22px; }
+.gx .is-n4 { --bg: #c71925; --on: #fff; }
+.gx .is-n3 { --bg: var(--navy); --on: #fff; }
+.gx .is-n2 { --bg: #1c5c43; --on: #fff; }
+.gx .is-n1 { --bg: var(--yellow); --on: var(--ink); }
+
+/* Papan kalimat di kota kuning */
+.gx-hero { position: relative; overflow: hidden; background: var(--yellow); }
+.gx-row { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: 64px; align-items: end; padding-top: 18px; }
+.gx-say { align-self: start; padding: 14px 0 112px; }
+.ix.gx .ix-name { font-size: 18px; }
+.ix.gx h1 { font-size: clamp(30px, 2.95vw, 42px); line-height: 1.2; }
+.ix.gx h1 span + span { padding-left: 0; }
+.gx-say .ix-lead { max-width: 27em; margin-top: 14px; }
+.gx-sign { position: relative; padding-bottom: 62px; }
+.gx-sign::before, .gx-sign::after { content: ""; position: absolute; top: 60px; bottom: 0; left: 12%; width: 13px; background: var(--navy); }
+.gx-sign::after { right: 12%; left: auto; }
+.gx-sign > div { position: relative; z-index: 1; min-height: 248px; padding: 24px 30px; border: 7px solid var(--navy); border-radius: 12px; background: #fff; }
+.ix .gx-line-ja { margin-bottom: 12px; font: 900 clamp(22px, 2.05vw, 29px)/1.5 var(--f); }
+.gx-line-ja span { display: block; }
+.ix .gx-line-ja b { display: inline-block; margin: 4px 0; padding: 0 10px; border-radius: 6px; background: var(--bg); color: var(--on); font-size: 1.35em; line-height: 1.35; }
+.ix .gx-feel { margin-top: 4px; font-weight: 700; }
+.gx-town { position: absolute; right: 0; bottom: 74px; left: 0; height: 104px; background: url("/home/town.webp") 50% 100% / 757px 104px repeat-x; }
+.gx-bar { position: relative; z-index: 3; background: var(--navy); color: #fff; }
+.gx-bar > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; height: 74px; }
+.gx-bar button { display: flex; align-items: center; gap: 14px; padding: 0 4px 6px 0; border-top: 6px solid transparent; }
+.gx-bar b { font: 900 24px/1 var(--f); }
+.gx-bar button > span { font-size: 15px; line-height: 1.3; }
+.gx-bar [aria-pressed="true"] { border-color: var(--yellow); color: #ffe27a; }
+.gx-bar button:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.ix .gx-bar button:focus-visible { outline-color: #fff; outline-offset: -3px; }
+
+/* Tujuan */
+.gx-goal { padding-block: 64px; }
+.gx-goal > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: 64px; }
+.gx-goal .ix-lead { margin-top: 14px; }
+.gx-goal dl > div { padding-bottom: 16px; }
+.gx-goal dl > div + div { padding-top: 16px; border-top: 1px solid #d9d4c6; }
+.gx-goal dt { font-weight: 700; }
+.ix .gx-goal dd { margin-top: 2px; }
+.gx :is(.gx-goal dd, .gx-more) a { font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+
+/* Buku */
+.gx-books { padding-block: 60px 64px; background: #fff8e4; }
+.gx-books ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px; margin-top: 34px; }
+.gx-books li a { display: block; width: fit-content; }
+.gx-books img { width: 178px; height: auto; border-radius: 2px 6px 6px 2px; box-shadow: 7px 6px 0 #e5d6a8; }
+.ix.gx .gx-books h3 { margin-top: 22px; font-size: 19px; }
+.gx-books li p { font-size: 15.5px; line-height: 1.6; }
+.gx-books li .gx-facts { margin: 2px 0 10px; font-size: 14.5px; }
+.gx-more { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 10px 40px; margin-top: 34px; }
+.gx-more p { max-width: 44em; font-size: 15.5px; line-height: 1.65; }
+.gx-more a { padding: 8px 0; }
+
+/* Kurikulum per minggu */
+.gx-map { padding-block: 60px; }
+.gx :is(.gx-map, .gx-gate) h2 + .ix-lead { margin-top: 8px; }
+.gx-level { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 12px 16px; align-items: center; margin-top: 22px; }
+.ix.gx .gx-level > h3 { font-size: 22px; line-height: 1.2; }
+.gx-level h3 small { display: block; font: 400 14px/1.4 var(--font-sans-latin), var(--font-sans-jp), sans-serif; }
+.gx-weeks { display: grid; grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 6px; }
+.ix .gx-weeks button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; height: 60px; border-radius: 6px; background: var(--bg); color: var(--on); text-align: center; }
+.gx-weeks small { font: 600 12.5px/1 var(--font-sans-latin), sans-serif; }
+.gx-weeks button > span { font: 900 17px/1 var(--f); white-space: nowrap; }
+.gx-weeks [aria-pressed="true"] { outline: 3px solid var(--ink); outline-offset: 2px; }
+.gx-weeks button:hover { filter: brightness(0.93); }
+.gx-week { grid-column: 1 / -1; margin: 8px 0 14px; padding: 22px 28px 20px; border: 1.5px solid #d9d4c6; border-radius: 10px; }
+.gx-week ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 36px; margin-top: 12px; }
+.gx-week li { padding: 9px 0; border-top: 1px solid #ebe6da; line-height: 1.4; }
+.gx-week li b { display: block; font: 900 17px/1.4 var(--f); overflow-wrap: anywhere; }
+.gx-week li span { font-size: 14.5px; }
+.ix .gx-week > p { margin-top: 12px; font-size: 15px; }
+.ix .gx-week > p + p { margin-top: 2px; font-size: 14.5px; }
+.ix.gx .ix-note { max-width: 52em; margin-top: 26px; }
+
+/* Satu pertemuan */
+.gx-day { padding-block: 60px; background: var(--yellow); }
+.gx-day > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.1fr); gap: 64px; align-items: start; }
+.gx-day .ix-lead { margin-top: 12px; }
+.gx-day .ix-lead span { font-weight: 900; white-space: nowrap; }
+.gx-day ol { border-top: 2px solid var(--ink); }
+.gx-day li { display: grid; grid-template-columns: 76px 128px minmax(0, 1fr); gap: 18px; align-items: baseline; padding: 17px 0; border-bottom: 1px solid #c79c2f; }
+.gx-day li > i { font-size: 15px; }
+.ix.gx .gx-day h3 { font-size: 20px; }
+.gx-day h3 small { display: block; font: 400 14px/1.4 var(--font-sans-latin), sans-serif; }
+.ix .gx-ja { margin-top: 4px; font-weight: 900; font-size: 17px; line-height: 1.7; }
+.gx-choices { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.ix .gx-choices button { min-height: 44px; padding: 0 16px; border: 1.5px solid var(--ink); border-radius: 8px; background: #fff; font: 900 16px/1 var(--f); }
+.ix .gx-choices .is-right { border-color: #1c5c43; background: #1c5c43; color: #fff; }
+.ix .gx-choices .is-wrong { background: #f3e3b3; text-decoration: line-through; }
+.ix .gx-why { min-height: 3.2em; margin-top: 8px; font-size: 15px; }
+
+/* Gerbang */
+.gx-gate { padding-block: 60px 64px; }
+.gx .gx-gate .ix-lead { max-width: 44em; }
+.gx-gate table { width: 100%; margin-top: 24px; border-collapse: collapse; text-align: left; }
+.gx-gate :is(th, td) { padding: 14px 20px 14px 0; border-bottom: 1px solid #d9d4c6; font-weight: 400; vertical-align: baseline; }
+.gx-gate thead th { border-bottom: 2px solid var(--navy); font-weight: 700; font-size: 14.5px; }
+.gx-gate tbody th { width: 104px; font: 900 20px/1.2 var(--f); }
+
+/* Masuk kelas */
+.gx-in { position: relative; overflow: hidden; background: #1c5c43 url("/classroom/surface.webp") center / cover; color: #fff; }
+.gx-in::after { content: ""; position: absolute; inset: auto 0 0; height: 12px; background: #d9b179; }
+.gx-in > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 300px; gap: 40px; align-items: center; padding-top: 32px; }
+.gx-in > div > div:first-child { padding-block: 12px 40px; }
+.ix.gx .gx-in h2 { color: #ffe27a; font-size: clamp(26px, 2.3vw, 33px); }
+.gx-in .ix-lead { margin-top: 10px; }
+.gx .gx-in .ix-note { margin-top: 14px; }
+.ix .gx-in a:focus-visible { outline-color: #fff; }
+.gx-formula { padding-bottom: 36px; }
+.ix .gx-formula p { display: flex; align-items: center; gap: 8px; margin-top: 12px; font: 900 18px/1.3 var(--f); }
+.gx-formula b { padding: 7px 10px; border: 2px solid currentColor; border-radius: 5px; color: #ffe27a; white-space: nowrap; }
+.ix .gx-formula .is-verb { color: #a9dcff; }
+.ix .gx-formula .is-noun { color: #ffc3cf; }
+.gx-in img { align-self: end; width: 300px; height: auto; margin-bottom: 12px; }
+
+@media (max-width: 1100px) {
+  .gx :is(.gx-row, .gx-goal > div, .gx-day > div) { gap: 36px; }
+  .gx-books ol { gap: 24px; }
+  .gx-weeks { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .gx-week ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gx-in > div { grid-template-columns: minmax(0, 1fr) 260px; }
+  .gx-formula { display: none; }
+  .gx-in img { width: 260px; }
+}
+@media (max-width: 820px) {
+  .gx :is(.gx-row, .gx-goal > div, .gx-day > div, .gx-in > div) { grid-template-columns: minmax(0, 1fr); }
+  .gx-row { gap: 26px; padding-top: 6px; }
+  .gx-say { padding: 0; }
+  .gx-sign { padding-bottom: 56px; }
+  .gx-sign > div { min-height: 262px; padding: 18px; border-width: 6px; }
+  .ix .gx-line-ja { font-size: clamp(17px, 5.1vw, 28px); }
+  .gx-town { bottom: 70px; height: 78px; background-size: 568px 78px; }
+  .gx-bar > div { grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 8px; height: 70px; }
+  .gx-bar button { flex-direction: column; align-items: flex-start; justify-content: center; gap: 5px; }
+  .gx-bar b { font-size: 19px; }
+  .gx-bar button > span { font-size: 12.5px; }
+  .gx :is(.gx-goal, .gx-books, .gx-map, .gx-day, .gx-gate) { padding-block: 46px; }
+  .gx-books ol { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .gx-books li { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 0 20px; align-items: start; }
+  .gx-books img { width: 104px; }
+  .ix.gx .gx-books h3 { margin: 0; }
+  .gx-level { grid-template-columns: minmax(0, 1fr); margin-top: 28px; }
+  .gx-level > h3 { display: flex; align-items: baseline; gap: 10px; }
+  .gx-weeks { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
+  .ix .gx-weeks button { height: 56px; }
+  .gx-weeks button > span { font-size: 16px; }
+  .gx-week { padding: 18px 16px; }
+  .gx-week ol { gap: 0 18px; }
+  .gx-day li { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; }
+  .gx-day h3 { grid-area: 1 / 1; }
+  .gx-day h3 small { display: inline; margin-left: 4px; }
+  .gx-day li > i { grid-area: 1 / 2; }
+  .gx-day li > div { grid-column: 1 / -1; }
+  .gx-gate :is(table, tbody, th, td) { display: block; }
+  .gx-gate thead { display: none; }
+  .gx-gate tr { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; padding: 16px 0; border-bottom: 1px solid #d9d4c6; }
+  .gx-gate tbody :is(th, td) { width: auto; padding: 0; border: 0; font-size: 15px; }
+  .gx-gate tbody th { grid-column: 1 / -1; font-size: 20px; }
+  .gx-gate td::before { content: attr(data-label); display: block; font-weight: 700; font-size: 14px; }
+  .gx-in > div { gap: 0; padding-top: 36px; }
+  .gx-in > div > div:first-child { padding-block: 0 16px; }
+  .gx-in img { width: 230px; margin-inline: auto; }
+}

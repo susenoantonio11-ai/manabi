@@ -1,22 +1,25 @@
 "use client";
 
-/** Isi /grammar, /kanji, /vocabulary, /practice/reading, dan /practice/choukai: hanya mengarahkan, tanpa tampilan sendiri (docs/160). */
+/** Isi /grammar, /kanji, /vocabulary, /practice/reading, dan /practice/choukai: mengarahkan pengunjungnya (docs/160). children = halaman penjelasan programnya (docs/165). */
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect } from "react";
+import { Suspense, useEffect, type ReactNode } from "react";
 import { useVisitor } from "@/components/portal/student-session";
 import { Spinner } from "@/components/ui/spinner";
 import { doorTarget, isClassDoor } from "@/lib/class-doors";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 
-function Door() {
+function Door({ children }: { children?: ReactNode }) {
   const { t } = useI18n();
   const router = useRouter();
   const pathname = usePathname();
   const query = useSearchParams().toString();
   const visitor = useVisitor();
+  // Selama akunnya dimuat dihitung sebagai siswa: halaman penjelasan yang tampil untuk semua orang tidak perlu menunggu
+  const target = isClassDoor(pathname) ? doorTarget(pathname, visitor ?? "student", query) : undefined;
   useEffect(() => {
-    if (visitor && isClassDoor(pathname)) router.replace(doorTarget(pathname, visitor, query));
-  }, [visitor, pathname, query, router]);
+    if (visitor && target) router.replace(target);
+  }, [visitor, target, router]);
+  if (target === null) return children;
   return (
     <div className="flex h-64 items-center justify-center gap-2 text-sm" role="status" data-testid="class-door">
       <Spinner /> {t("nav.loadingSession")}
@@ -24,10 +27,10 @@ function Door() {
   );
 }
 
-export function ClassDoor() {
+export function ClassDoor({ children }: { children?: ReactNode }) {
   return (
     <Suspense fallback={null}>
-      <Door />
+      <Door>{children}</Door>
     </Suspense>
   );
 }

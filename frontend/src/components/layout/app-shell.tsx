@@ -78,7 +78,7 @@ function PageFooter() {
   const { view } = useClassView();
   // Halaman depan Smart Classroom ikut memakainya, ruang belajarnya tidak (docs/121)
   if (CLASS_PATHS.test(pathname)) return view === "dashboard" ? <HomeFooter /> : null;
-  return ["/smart-classroom", "/course/jlpt", "/course/jft", "/course/introduce-to-japanese", "/exam", "/exam/study", "/exam/prep", "/my-learning", "/about/kurikulum"].includes(pathname) || /^\/(rapor|sertifikat)\//.test(pathname) ? <HomeFooter /> : null;
+  return ["/smart-classroom", "/course/jlpt", "/course/jft", "/course/introduce-to-japanese", "/grammar", "/exam", "/exam/study", "/exam/prep", "/my-learning", "/about/kurikulum"].includes(pathname) || /^\/(rapor|sertifikat)\//.test(pathname) ? <HomeFooter /> : null;
 }
 
 function Loading() {
