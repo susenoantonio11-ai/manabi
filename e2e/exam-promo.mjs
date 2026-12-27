@@ -1,4 +1,4 @@
-// E2E halaman promosi Smart Exam Room (docs/156): isi untuk tamu dan siswa, setiap tombol menuju tempat yang benar, tiga bahasa,
+// E2E halaman promosi Smart Exam Room (docs/157): isi untuk tamu dan siswa, setiap tombol menuju tempat yang benar, tiga bahasa,
 // dan 1920 sampai 360 px tanpa geser samping. Butuh akun admin lokal. BASE_URL, E2E_EMAIL, E2E_PASSWORD, OUT opsional.
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";

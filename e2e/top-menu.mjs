@@ -48,7 +48,7 @@ ok(!/langganan|Rp|gratis/i.test(await p.getByTestId("lp-panel").innerText()), "t
 await p.getByTestId("lp-menu-classroom").click();
 await p.waitForURL(`**${CLASSROOM}`);
 await p.locator("#scr-title").waitFor();
-ok((await p.locator("#kelas a").count()) === 6 && (await p.getByTestId("lp-panel").count()) === 0, "Smart Classroom membuka halamannya dengan pilihan enam kelas");
+ok((await p.getByTestId("smart-room-books").count()) === 1 && (await p.getByTestId("lp-panel").count()) === 0, "Smart Classroom membuka halamannya");
 ok((await p.getByTestId("lp-footer").getByRole("link", { name: "Smart Classroom" }).getAttribute("href")) === CLASSROOM, "tautan di bagian bawah halaman sama");
 await p.goto(B);
 await p.getByTestId("lp-profile").waitFor();

@@ -1,4 +1,4 @@
-/** Teks promosi Smart Exam Room (docs/156). Isi kartu ujian, hasil, dan nama kelas tetap di exam-center-text.ts. */
+/** Teks promosi Smart Exam Room (docs/157). Isi kartu ujian, hasil, dan nama kelas tetap di exam-center-text.ts. */
 import type { AuthLocale } from "@/lib/i18n/auth-i18n";
 
 const id = {

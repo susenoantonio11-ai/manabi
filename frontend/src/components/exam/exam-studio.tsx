@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Contoh kuis dan ujian per kelas, lalu Studio Choukai (docs/120), di /exam?tab=samples sejak docs/156. Keduanya memakai satu pemutar suara halaman ini. "Seperti ujian"
+ * Contoh kuis dan ujian per kelas, lalu Studio Choukai (docs/120), di /exam?tab=samples sejak docs/157. Keduanya memakai satu pemutar suara halaman ini. "Seperti ujian"
  * hanya memutar sekali dan teksnya tertutup sampai siswa menjawab.
  */
 import Link from "next/link";

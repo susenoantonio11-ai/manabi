@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Halaman utama Smart Exam Room (/exam). Tamu melihat halaman promosi (docs/156). Siswa, dan tamu yang datang dari tautan ke satu
+ * Halaman utama Smart Exam Room (/exam). Tamu melihat halaman promosi (docs/157). Siswa, dan tamu yang datang dari tautan ke satu
  * ujian, melihat kartu ujian, lembar jawaban, dan tujuannya dulu (docs/120), lalu bagian promosinya.
  */
 import Link from "next/link";

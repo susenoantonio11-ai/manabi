@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Bagian promosi Smart Exam Room (/exam), desain disetujui user 2026-12-27 13:52 WIB (docs/156). Tamu melihat semuanya: ruang ujian dari
+ * Bagian promosi Smart Exam Room (/exam), desain disetujui user 2026-12-27 13:52 WIB (docs/157). Tamu melihat semuanya: ruang ujian dari
  * mejanya sendiri, empat kartu, jatah waktu, ruang yang asli, suara, jalan pulang nomor kuning, hasil, Ruang Belajar, lalu gerbang
  * sekolah. Siswa melihatnya di bawah kartu ujian, tanpa layar pertama, empat kartu, dan jalan pulang yang sudah ada di lembar jawabannya.
  */

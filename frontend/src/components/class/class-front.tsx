@@ -149,7 +149,6 @@ export function ClassFront({
 
       <SmartRoomStory
         again={again}
-        jft={jft}
         action={
           <button type="button" className="smr-cta" onClick={start}>
             {again ? S.resume : S.begin}

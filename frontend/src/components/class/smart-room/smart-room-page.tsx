@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useAuth } from "@/components/auth/auth-provider";
 import { ClassBackButton } from "@/components/layout/page-back";
 import { SMART_CLASSROOM } from "@/lib/brand-assets";
+import { PROGRAMS_HREF } from "@/lib/course-labels";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { SmartRoomHero, SmartRoomStory, useWidePage } from "./smart-room";
 import { SMART_ROOM_TEXT } from "./smart-room-text";
@@ -17,9 +18,9 @@ export function SmartRoomPage() {
   const action =
     status === "authenticated" ? (
       <div className="smr-acts">
-        <a href="#kelas" className="smr-cta" data-testid="smart-room-start">
+        <Link href={PROGRAMS_HREF} className="smr-cta" data-testid="smart-room-start">
           {T.pick}
-        </a>
+        </Link>
       </div>
     ) : (
       <div className="smr-acts">

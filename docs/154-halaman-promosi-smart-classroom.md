@@ -3,7 +3,7 @@
 Diminta user 2026-12-27 11:36 WIB: halaman Smart Classroom menjadi halaman yang menjelaskan keunggulan ruangnya. Desain disetujui 12:39 WIB. Arti 〜たら dalam lima bahasa diminta 12:43 WIB.
 
 ## Dua tempat, satu isi
-- `/smart-classroom`: untuk semua orang, juga tamu. Tombol tamu menuju pendaftaran, siswa yang sudah masuk langsung ke pilihan kelas.
+- `/smart-classroom`: untuk semua orang, juga tamu. Tombol tamu menuju pendaftaran, siswa yang sudah masuk menuju daftar program di beranda.
 - Halaman depan setiap kelas (`class-front.tsx`): baris "Lanjutkan pelajaran" di paling atas, lalu halaman yang sama. Buku catatan, sisa pertemuan, dan tujuan tetap di sini. My Learning tidak berubah.
 - Isinya satu komponen, `components/class/smart-room/smart-room.tsx`, dengan teks tiga bahasa di `smart-room-text.ts`. Gayanya hanya di `smart-room.css`.
 
@@ -15,7 +15,7 @@ Diminta user 2026-12-27 11:36 WIB: halaman Smart Classroom menjadi halaman yang 
 5. コツ dan soal buatan MANABI yang mirip soal ujian.
 6. Pembahasan, Kamus, dan Latihan.
 7. Kurikulum susunan tim MANABI dengan lima sampul buku dari user.
-8. Enam pintu kelas, lalu bangku kosong di dekat jendela.
+8. Bangku kosong di dekat jendela. Nomor 2 kini berada setelah nomor 5. Enam pintu kelas dihapus, lihat docs/156.
 
 ## Sensei bertanya lebih dulu
 Chat kelas punya pilihan "Kamu bertanya" dan "Sensei bertanya". Yang kedua mengirim `mode: "ask"` ke `POST /ai/tutor/messages`: マナビ先生 mengajukan satu pertanyaan tentang papan yang terbuka, menilai jawaban siswa, lalu bertanya lagi. Isi papan dikirim di baris `[Papan: ...]` di akhir pesan, sekali untuk setiap pelajaran, dan tidak ditampilkan di chat kelas maupun AI Tutor. AI tidak dipanggil sebelum siswa menekan tombolnya.

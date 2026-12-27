@@ -1,4 +1,4 @@
-// Menangkap ruang ujian, hasil, dan Ruang Belajar yang asli untuk halaman promosi Smart Exam Room (docs/156), tiga bahasa.
+// Menangkap ruang ujian, hasil, dan Ruang Belajar yang asli untuk halaman promosi Smart Exam Room (docs/157), tiga bahasa.
 // Jalankan lagi bila tampilan ruangnya berubah. Butuh akun demo lokal berperan admin karena soalnya soal contoh (docs/123).
 // Hasilnya PNG di OUT, lalu diubah ke frontend/public/exam/promo/*.webp. BASE_URL, OUT, LANGS, E2E_EMAIL, E2E_PASSWORD opsional.
 import { createRequire } from "node:module";

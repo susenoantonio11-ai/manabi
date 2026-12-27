@@ -1,4 +1,24 @@
-/* Halaman promosi Smart Exam Room (docs/156). Judul, tombol, dan lebar layarnya memakai aturan .smr di smart-room.css. */
+/* Halaman promosi Smart Exam Room (docs/157). Judul, tombol, dan lebar layarnya memakai aturan .smr di smart-room.css. */
+/* Ukuran huruf yang disetujui untuk halaman ini, tidak ikut ukuran ringkas Smart Classroom (docs/156) */
+.exm { font-size: 17px; }
+.exm h2 { font-size: 54px; }
+.exm .smr-lead { font-size: 19px; line-height: 1.6; }
+.exm .smr-cta { min-height: 60px; padding: 0 32px; border-radius: 14px; font-size: 18px; }
+.exm .smr-fine { margin-top: 26px; font-size: 15px; }
+.exm .smr-hd { gap: 56px; align-items: end; margin-bottom: 46px; }
+.exm .smr-hd h2 span { display: block; }
+@media (max-width: 1180px) {
+  .exm h2 { font-size: 42px; }
+}
+@media (max-width: 820px) {
+  .exm { font-size: 16px; }
+  .exm h2 { font-size: 34px; }
+  .exm .smr-lead { font-size: 17px; }
+  .exm .smr-fine { margin-top: 20px; font-size: 14px; }
+  .exm .smr-hd { margin-bottom: 26px; }
+  .exm .smr-hd .smr-lead { margin-top: 12px; }
+  .exm .smr-acts .smr-cta { min-height: 56px; }
+}
 .exm section { overflow: hidden; }
 .exm :is(ul, ol, dl) { margin: 0; padding: 0; list-style: none; }
 .exm dd { margin: 0; }

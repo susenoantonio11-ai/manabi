@@ -54,7 +54,7 @@ await g.getByTestId("setup-start").click();
 await g.waitForURL(/\/login/);
 ok(true, "tamu yang memulai ujian diarahkan ke login");
 
-// Contoh soal per kelas dan Studio Choukai punya halamannya sendiri (docs/156)
+// Contoh soal per kelas dan Studio Choukai punya halamannya sendiri (docs/157)
 await g.goto(`${B}/exam?tab=samples`);
 for (const c of ["kanji", "grammar", "reading"]) {
   await g.getByTestId(`class-${c}`).click();
