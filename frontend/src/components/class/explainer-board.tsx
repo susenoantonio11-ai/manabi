@@ -5,6 +5,7 @@
  * Question Bank, bukan dari tulisan AI. `progress` 0..1 = sejauh mana ucapan adegan ini, dipakai untuk memunculkan
  * bagian papan satu per satu.
  */
+import { BoardTip } from "@/components/class/board-tip";
 import { MATERIAL_JA, type MaterialKind } from "@/lib/material-types";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { Check } from "lucide-react";
@@ -88,7 +89,7 @@ function Show({ on, children, className = "" }: { on: boolean; children: ReactNo
   );
 }
 
-export function ExplainerBoard({ source, scene, lang, progress }: { source: ExplainSource; scene: ExplainScene; lang: ExplainLang; progress: number }) {
+export function ExplainerBoard({ source, scene, lang, progress, tip = false }: { source: ExplainSource; scene: ExplainScene; lang: ExplainLang; progress: number; /** Adegan ini memuat コツ (docs/152). */ tip?: boolean }) {
   const { t } = useI18n();
   const meaning = lang === "id" ? source.meaning.id || source.meaning.en : source.meaning.en || source.meaning.id;
   /** Bagian ke-n dari total muncul saat ucapan mencapai porsinya. Bagian pertama langsung tampil. */
@@ -205,6 +206,7 @@ export function ExplainerBoard({ source, scene, lang, progress }: { source: Expl
   return (
     <div className={`avr-chalk exb is-${scene.kind}`} data-testid="explainer-board" data-scene={scene.kind}>
       {body}
+      {tip && <BoardTip tip={source.tip} lang={lang} />}
     </div>
   );
 }

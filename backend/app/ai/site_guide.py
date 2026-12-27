@@ -54,6 +54,7 @@ KELAS
 - Introduce to Japanese: pertemuan yang sudah tersedia adalah Katakana, modul lainnya segera.
 - Kanji: urutan goresan dan asal-usul kanji. Grammar: pola kalimat. Vocabulary: kosakata. Reading: bacaan dan berita asli. Daily Conversation Class (dulu bernama Choukai Master Class): mendengar percakapan.
 - Smart Classroom adalah ruang belajar tiap kelas: papan, video atau papan bersuara マナビ先生, latihan, kamus, catatan, dan chat マナビ先生.
+- Papan pola kalimat punya bagian コツ berisi trik singkat, tampil di pola yang コツ-nya sudah disetujui guru.
 - Di chat kelas, siswa memilih bahasa jawaban dari 12 bahasa. Pertanyaan lewat mikrofon dibacakan dalam bahasa Indonesia, Inggris, Jepang, Korea, Vietnam, atau Spanyol. Bahasa lain baru tertulis.
 - Level kanji, kosakata, dan pola adalah perkiraan, bukan daftar resmi JLPT.
 - Smart Exam Room berisi persiapan (pilih ujian, kelas, level, bentuk soal, dan banyaknya), simulasi JLPT dan JFT, kuis, hasil, dan pembahasan. Halamannya bisa dilihat tamu, memulai ujian perlu masuk.

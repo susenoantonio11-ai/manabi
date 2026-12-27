@@ -13,7 +13,7 @@
  */
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Bookmark, ChevronRight, X } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -132,12 +132,13 @@ export function ClassShell({
   const params = useSearchParams();
   const { view, openClass, openDashboard } = useClassView();
   const front = !!dashboard && view === "dashboard";
-  const lesson = virtualLesson;
 
   const roomRef = useRef<HTMLElement>(null);
   const full = useFullscreen(roomRef);
   const voice = useClassVoice();
-  const { explained, boards, reload } = useExplainers(plain ? null : explain);
+  const { explained, boards, tip, reload } = useExplainers(plain ? null : explain);
+  /** コツ dipasang di sini sekali untuk semua kelas (docs/152). */
+  const lesson = useMemo(() => (tip && virtualLesson?.board ? { ...virtualLesson, board: { ...virtualLesson.board, tip } } : virtualLesson), [virtualLesson, tip]);
   /** Papan yang sedang diubah akun official (docs/149). */
   const [editing, setEditing] = useState<{ videoId: string | null } | null>(null);
   const lessonKey = explain?.keys.at(-1) ?? (lesson ? `lesson:${lesson.title}` : null);

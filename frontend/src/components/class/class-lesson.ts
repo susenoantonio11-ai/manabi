@@ -3,6 +3,7 @@
  * yang dipakai papan interaktif, Chat, dan Kamus.
  */
 import { createContext, type ReactNode } from "react";
+import type { PatternTip } from "@/lib/explainers";
 
 export type VirtualToken = { s: string; r?: string | null };
 export type VirtualExample = { ja: string; tokens?: VirtualToken[]; tr: string };
@@ -16,6 +17,8 @@ export type VirtualBoard = {
   /** Penjelasan singkat dalam bahasa siswa. */
   note?: string | null;
   examples: VirtualExample[];
+  /** コツ yang sudah disetujui, diisi ClassShell untuk semua kelas (docs/152). */
+  tip?: PatternTip | null;
 };
 export type VirtualLesson = {
   /** Kata kana di pelajaran ini dan arti Inggrisnya, supaya Kamus tidak salah pilih kata yang bunyinya sama. */

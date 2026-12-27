@@ -12,6 +12,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Captions, CaptionsOff, Gauge, Languages, LayoutPanelTop, Loader2, Lock, MonitorPlay, Pause, Play, RotateCcw, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react";
 import { VoiceSources } from "@/components/sources/voice-sources";
+import { tipScene } from "@/components/class/board-tip";
 import { ExplainerBoard, Ruby } from "@/components/class/explainer-board";
 import { ExplainerVideoPlayer } from "@/components/class/explainer-video-player";
 import { PlayerScreen, type MenuRow } from "@/components/class/player-screen";
@@ -334,7 +335,7 @@ export function ExplainerPlayer({ scripts, sound, draft = false, room }: { scrip
   );
   const stage = (
     <>
-      <ExplainerBoard key={`${script.id}-${index}`} source={script.source} scene={scene} lang={lang} progress={progress} />
+      <ExplainerBoard key={`${script.id}-${index}`} source={script.source} scene={scene} lang={lang} progress={progress} tip={index === tipScene(script.scenes)} />
       {!started && (
         <button type="button" className="exp-start" onClick={() => void play(index)} aria-label={t(k("explainer.play"))} data-testid="explainer-start">
           <Play className="size-8" aria-hidden />

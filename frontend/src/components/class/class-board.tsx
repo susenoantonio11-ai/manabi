@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { PenLine } from "lucide-react";
 import { BoardSoundContext, STEP_JA, STEPS, formulaRows, wordType, type Step, type VirtualBoard, type VirtualExample, type VirtualLesson, type VirtualToken } from "@/components/class/class-lesson";
+import { BoardTip } from "@/components/class/board-tip";
 import { BoardFit, BoardZoom, useBoardZoom } from "@/components/class/board-zoom";
 import { Stamp, type LessonNote } from "@/components/class/class-notes";
 import { ringBell, type ClassVoice } from "@/components/class/class-voice";
@@ -139,7 +140,14 @@ function FormBoard({ board, T, onSay }: { board: VirtualBoard; T: ClassroomText;
       {!formula && board.note && <p className="scr-note">{board.note}</p>}
     </>
   );
-  if (!uses && !samples.length && !first) return main;
+  const tip = <BoardTip tip={board.tip} lang={locale} />;
+  if (!uses && !samples.length && !first)
+    return (
+      <>
+        {main}
+        {tip}
+      </>
+    );
   // Dua kolom di papan lebar: pola dan rumusnya di kiri, kegunaan dan contohnya di kanan (docs/148)
   return (
     <div className="scr-form">
@@ -174,6 +182,7 @@ function FormBoard({ board, T, onSay }: { board: VirtualBoard; T: ClassroomText;
             </ul>
           </>
         )}
+        {tip}
       </div>
     </div>
   );

@@ -12,10 +12,11 @@ from app.schemas.explainer import (
 )
 from app.schemas.grammar import AssistOut
 from app.schemas.lesson_board import BoardIn, BoardOut
+from app.schemas.pattern_tip import TipShown
 from app.schemas.subtitle import SubtitleIn, SubtitlesOut
 from app.models.enums import UserRole
 from app.services import explainer_service as svc
-from app.services import lesson_board, lesson_material, lesson_pattern, speech, subtitles, tts
+from app.services import lesson_board, lesson_material, lesson_pattern, pattern_tips, speech, subtitles, tts
 from app.services.explainer_frame import framed
 
 router = APIRouter(prefix="/study/explainers", tags=["explainers"])
@@ -37,6 +38,12 @@ def version(user: CurrentUser, db: DbSession, key: Annotated[list[str], Query(mi
 def boards(user: CurrentUser, db: DbSession, key: Annotated[list[str], Query(min_length=1, max_length=20)]):
     """Papan pelajaran yang disusun akun official (docs/149)."""
     return lesson_board.boards(db, [k[:160] for k in key])
+
+
+@router.get("/tips", response_model=list[TipShown])
+def tips(user: CurrentUser, db: DbSession, key: Annotated[list[str], Query(min_length=1, max_length=20)]):
+    """コツ pola yang sudah disetujui akun official (docs/152)."""
+    return pattern_tips.shown(db, [k[:160] for k in key])
 
 
 @admin_router.put("/boards", response_model=BoardOut)
