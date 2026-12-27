@@ -1,4 +1,4 @@
-// E2E halaman Smart Classroom untuk tamu dan siswa, dan Sensei yang bertanya lebih dulu di chat kelas (docs/152).
+// E2E halaman Smart Classroom untuk tamu dan siswa, dan Sensei yang bertanya lebih dulu di chat kelas (docs/154).
 // Butuh backend AI_PROVIDER=mock STUDENT_PORTAL_GATE=false.
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);

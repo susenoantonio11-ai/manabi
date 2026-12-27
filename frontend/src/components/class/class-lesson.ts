@@ -49,7 +49,7 @@ export type ClassroomChat = {
   about: string | null;
   /** Pertanyaan siap pakai tentang isi papan. */
   explain: string | null;
-  /** Isi papan untuk "Sensei bertanya" (docs/152). null = pelajaran ini tidak punya papan. */
+  /** Isi papan untuk "Sensei bertanya" (docs/154). null = pelajaran ini tidak punya papan. */
   board: string | null;
   /** Bahasa mikrofon pilihan siswa. null = sama dengan bahasa jawaban. */
   micLang: string | null;

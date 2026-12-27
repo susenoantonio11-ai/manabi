@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Isi halaman Smart Classroom (docs/152, desain disetujui user 2026-12-27 12:39 WIB): ruang kelas dari bangku siswa, tanya jawab dua arah,
+ * Isi halaman Smart Classroom (docs/154, desain disetujui user 2026-12-27 12:39 WIB): ruang kelas dari bangku siswa, tanya jawab dua arah,
  * bahasa, lima langkah, trik, pembahasan, buku kurikulum, enam pintu, lalu bangku kosong. Dipakai halaman terbuka /smart-classroom dan
  * halaman depan setiap kelas. Gambar papannya tangkapan ruang yang asli, percakapannya contoh dan ditandai contoh.
  */

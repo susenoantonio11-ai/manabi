@@ -1,6 +1,6 @@
 "use client";
 
-/** /smart-classroom: halaman yang menjelaskan Smart Classroom untuk semua orang (docs/152). */
+/** /smart-classroom: halaman yang menjelaskan Smart Classroom untuk semua orang (docs/154). */
 import Link from "next/link";
 import { useAuth } from "@/components/auth/auth-provider";
 import { ClassBackButton } from "@/components/layout/page-back";

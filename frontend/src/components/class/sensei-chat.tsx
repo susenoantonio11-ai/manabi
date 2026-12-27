@@ -70,7 +70,7 @@ export function SenseiChat({
   /** Bahasa jawaban yang dipilih siswa. null = bahasa situs. */
   const [picked, setPicked] = useState<string | null>(null);
   const answerIn = picked ?? locale;
-  /** Sensei yang bertanya, siswa yang menjawab (docs/152). */
+  /** Sensei yang bertanya, siswa yang menjawab (docs/154). */
   const [asking, setAsking] = useState(false);
   const ask = asking && !!room?.board;
   /** Papan terakhir yang sudah diberitahukan ke AI, supaya ganti pelajaran tidak ditanya soal pelajaran lama. */

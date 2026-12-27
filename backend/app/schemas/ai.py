@@ -52,7 +52,7 @@ class TutorIn(BaseModel):
     question_id: uuid.UUID | None = None
     # Bahasa situs yang dipilih siswa. Kosong (tab versi lama) = mengikuti bahasa pesan siswa.
     lang: Literal["id", "en", "ja", "zh", "ko", "vi", "th", "tl", "my", "km", "ne", "es"] | None = None
-    # "ask" = Sensei yang bertanya lebih dulu tentang pelajaran yang dibuka, lalu menilai jawaban siswa (docs/152)
+    # "ask" = Sensei yang bertanya lebih dulu tentang pelajaran yang dibuka, lalu menilai jawaban siswa (docs/154)
     mode: Literal["ask"] | None = None
 
 

@@ -1,4 +1,4 @@
-/** Teks halaman Smart Classroom (docs/152). Kalimat Jepang yang menjadi contoh pelajaran tidak ikut bahasa situs. */
+/** Teks halaman Smart Classroom (docs/154). Kalimat Jepang yang menjadi contoh pelajaran tidak ikut bahasa situs. */
 import type { AuthLocale } from "@/lib/i18n/auth-i18n";
 
 const id = {

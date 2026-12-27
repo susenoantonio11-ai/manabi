@@ -1,4 +1,4 @@
-/* Halaman Smart Classroom (docs/152). Selebar layar lewat html[data-class-front], isinya tetap sejajar garis .lp-wrap. */
+/* Halaman Smart Classroom (docs/154). Selebar layar lewat html[data-class-front], isinya tetap sejajar garis .lp-wrap. */
 html[data-class-front] .manabi-main { max-width: none; padding: 0; }
 html[data-class-front] .mcl-crumbs { width: 100%; max-width: var(--mnb-page-max); margin: 0 auto; padding: 1.25rem var(--mnb-page-gutter) 1rem; }
 

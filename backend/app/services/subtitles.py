@@ -45,7 +45,22 @@ def _save(db: Session, owner: dict, lang: str, lines: dict) -> None:
     db.commit()
 
 
-def _translate(db: Session, user: User, title: str, texts: list[str], todo: list[str], lang: str, sure: bool) -> dict:
+def needed(texts: list[str], lang: str) -> list[str]:
+    """Kalimat yang perlu diterjemahkan ke bahasa itu, tanpa ulangan. Contoh Jepang tidak perlu subtitle Jepang."""
+    return list(dict.fromkeys(t for t in texts if t.strip() and not (lang == "ja" and _only_japanese(t))))
+
+
+def calls(missing: int, lang: str) -> int:
+    """Perkiraan permintaan AI untuk sekian kalimat."""
+    size = SMALL.get(lang, CHUNK)
+    return (missing + size - 1) // size
+
+
+def _mine(db: Session, owner_id: uuid.UUID, lang: str) -> bool:
+    return bool(db.scalar(select(sa.func.pg_try_advisory_xact_lock(sa.func.hashtextextended(f"subtitle:{owner_id}:{lang}", 0)))))
+
+
+def _translate(db: Session, user: User | None, title: str, texts: list[str], todo: list[str], lang: str, sure: bool) -> dict:
     size = min(len(todo), SMALL.get(lang, CHUNK))
     while True:
         try:
@@ -56,7 +71,7 @@ def _translate(db: Session, user: User, title: str, texts: list[str], todo: list
             size //= 2
 
 
-def _ask(db: Session, user: User, title: str, texts: list[str], part: list[str], lang: str, sure: bool) -> dict:
+def _ask(db: Session, user: User | None, title: str, texts: list[str], part: list[str], lang: str, sure: bool) -> dict:
     at = texts.index(part[0])
     before = "\n".join(texts[max(0, at - CONTEXT):at])
     end = texts.index(part[-1]) + 1
@@ -73,14 +88,30 @@ def _ask(db: Session, user: User, title: str, texts: list[str], part: list[str],
 def get(db: Session, user: User, kind: Literal["video", "script"], owner_id: uuid.UUID, title: str, texts: list[str], lang: str, sure: bool = False) -> SubtitlesOut:
     """sure = teksnya naskah asli yang dibacakan (docs/104), bukan hasil dengar mesin. state making = belum semua kalimat, minta lagi."""
     owner = {f"{kind}_id": owner_id}
-    texts = list(dict.fromkeys(t for t in texts if t.strip() and not (lang == "ja" and _only_japanese(t))))
+    texts = needed(texts, lang)
     done = _find(db, owner, lang)
     if any(t not in done for t in texts):
         # Satu kelas bisa memilih bahasa yang sama bersamaan: hanya satu yang memanggil AI, lainnya bertanya lagi nanti
-        if db.scalar(select(sa.func.pg_try_advisory_xact_lock(sa.func.hashtextextended(f"subtitle:{owner_id}:{lang}", 0)))):
+        if _mine(db, owner_id, lang):
             done = _find(db, owner, lang)
             if todo := [t for t in texts if t not in done]:
                 done |= _translate(db, user, title, texts, todo, lang, sure)
                 _save(db, owner, lang, {t: done[t] for t in texts if t in done})
     return SubtitlesOut(lang=lang, state="ready" if all(t in done for t in texts) else "making", lines=[
         {"source": t, "text": done[t], "tokens": furigana.tokens(done[t]) if lang == "ja" else []} for t in texts if done.get(t)])
+
+
+def fill(db: Session, kind: Literal["video", "script"], owner_id: uuid.UUID, title: str, texts: list[str], lang: str, sure: bool) -> int | None:
+    """Satu permintaan AI dari pelengkap subtitle (docs/152), tanpa siswa yang menunggu. Kalimat yang dulu dilewati AI ikut diminta lagi.
+    Isinya jumlah kalimat yang baru terisi, None = tidak ada yang dikerjakan atau sedang dikerjakan permintaan lain."""
+    owner, texts = {f"{kind}_id": owner_id}, needed(texts, lang)
+    if not _mine(db, owner_id, lang):
+        return None
+    done = _find(db, owner, lang)
+    todo = [t for t in texts if not done.get(t)]
+    if not todo:
+        return None
+    new = _translate(db, None, title, texts, todo, lang, sure)
+    done |= new
+    _save(db, owner, lang, {t: done[t] for t in texts if t in done})
+    return sum(bool(x) for x in new.values())

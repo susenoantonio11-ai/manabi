@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   description: "Kelas bahasa Jepang di MANABI yang bisa kamu ajak bicara: papan interaktif, Sensei yang menjawab dan bertanya, serta subtitle dan kamus dalam 12 bahasa.",
 };
 
-/** Bisa dibuka tamu (docs/152). Belajarnya tetap di kelas masing-masing. */
+/** Bisa dibuka tamu (docs/154). Belajarnya tetap di kelas masing-masing. */
 export default function Page() {
   return <SmartRoomPage />;
 }

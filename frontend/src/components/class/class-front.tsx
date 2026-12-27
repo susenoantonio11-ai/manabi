@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Halaman depan setiap kelas untuk siswa (docs/152): baris "Lanjutkan pelajaran" di paling atas, lalu halaman Smart Classroom yang
+ * Halaman depan setiap kelas untuk siswa (docs/154): baris "Lanjutkan pelajaran" di paling atas, lalu halaman Smart Classroom yang
  * sama dengan /smart-classroom, dengan sisa pertemuan, buku catatan, dan tanggal selesai milik siswa di tengahnya. Semua angka dari
  * data siswa, yang belum ada ditulis apa adanya.
  */
