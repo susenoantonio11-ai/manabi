@@ -149,8 +149,26 @@ await page.getByTestId("result-row").first().waitFor();
 
 // Tujuan menghitung sisa hari
 await page.goto(`${B}/exam`);
-await page.getByTestId("goal-date").fill("2027-07-04");
-ok(/\d/.test(await text(page, "goal-left")), `tujuan: ${await text(page, "goal-left")}`);
+// Pengingat di paling atas: tanggalnya tersimpan di akun, jamnya berjalan, dan kalimatnya mengikuti sisa hari
+const plus = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const setDate = async (n) => {
+  await page.getByTestId("exam-reminder").waitFor();
+  if (await page.getByTestId("goal-change").count()) await page.getByTestId("goal-change").click();
+  await page.getByTestId("goal-date").fill(plus(n));
+  await page.getByTestId("goal-save").click();
+  await page.getByTestId("goal-change").waitFor();
+};
+await setDate(5);
+ok(await page.locator(".ec-remind.is-now").count(), `5 hari: ${await text(page, "reminder-text")}`);
+await setDate(30);
+ok(/30/.test(await text(page, "reminder-text")) && (await page.locator(".ec-remind.is-near").count()), `30 hari: ${await text(page, "reminder-text")}`);
+const tick = await text(page, "reminder-clock");
+await page.waitForFunction((t) => document.querySelector("[data-testid=reminder-clock]").textContent !== t, tick);
+ok(true, "jam di pengingat berjalan");
+await page.reload();
+ok(/30/.test(await text(page, "reminder-days")), `tersimpan setelah dimuat ulang: ${await text(page, "reminder-days")}`);
+ok(/30/.test(await text(page, "goal-left")), `jadwal memakai tanggal yang sama: ${await text(page, "goal-left")}`);
+ok(await page.evaluate(() => document.querySelector("[data-testid=exam-reminder]").getBoundingClientRect().top < document.querySelector("[data-testid=exam-pick]").getBoundingClientRect().top), "pengingat di atas kartu ujian");
 await page.close();
 
 // Tampilan: tanpa robot, tanpa teks merah, tanpa geser samping

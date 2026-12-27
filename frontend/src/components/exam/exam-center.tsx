@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Halaman utama Smart Exam Room (/exam), docs/158. Tamu melihat halaman promosi beserta analitik bank soal. Setelah masuk
+ * Halaman utama Smart Exam Room (/exam), docs/158. Pengingat hari ujian ada di paling atas untuk semua orang. Tamu melihat halaman promosi beserta analitik bank soal. Setelah masuk
  * hanya ada kartu ujian, lembar jawaban, dan tujuan (docs/120), tanpa promosi. Tamu dari tautan ke satu ujian melihat keduanya.
  */
 import Link from "next/link";
@@ -18,6 +18,7 @@ import { localizeTitle } from "@/lib/i18n/server-text";
 import type { Category } from "@/lib/schemas";
 import { EXAM_CENTER_TEXT, type ExamCenterText } from "./exam-center-text";
 import { ExamGoal } from "./exam-goal";
+import { ExamReminder, useExamDate } from "./exam-reminder";
 import { ExamSheet } from "./exam-sheet";
 import { ExamPicker, TICKET_TYPE, type Opened, type Ticket } from "./exam-ticket";
 import { ExamPromo } from "./promo/exam-promo";
@@ -36,6 +37,7 @@ export function ExamCenter({ asked, access, data }: Props) {
   useWidePage();
   const T = EXAM_CENTER_TEXT[locale];
   const [settings] = useExamSettings();
+  const date = useExamDate(data.planner);
   const [patch, setPatch] = useState<Partial<Ticket>>({});
   // Pilihan awal dari alamat, lalu dari pengaturan ujian di perangkat ini
   const ticket: Ticket = {
@@ -69,13 +71,14 @@ export function ExamCenter({ asked, access, data }: Props) {
         <Skeleton className="h-screen w-full" />
       ) : (
         <>
+          <ExamReminder T={T} date={date} />
           {!guest && (
             <>
               {access.signedIn && <h1 className="sr-only">{SMART_EXAM_ROOM}</h1>}
               <Unfinished T={T} access={access} data={data} />
               <ExamPicker T={T} ticket={ticket} set={set} ring={ringBell} sessions={data.sessions} opened={asked.open} />
               <ExamSheet T={T} data={data} signedIn={access.access} />
-              <ExamGoal T={T} ticket={ticket} planner={data.planner} />
+              <ExamGoal T={T} ticket={ticket} planner={data.planner} date={date} />
               {user?.role === "admin" && <StockSettings X={EXAM_PROMO_TEXT[locale]} />}
             </>
           )}

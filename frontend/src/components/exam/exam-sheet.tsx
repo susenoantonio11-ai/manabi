@@ -2,7 +2,7 @@
 
 /**
  * Lembar jawaban 解答用紙 di atas kertas bertitik, dan jalan pulang untuk tiap jawaban yang salah (docs/120): nomor kuning, kenapa
- * salah, pelajaran, kuis ulang, lalu nomornya menjadi hijau. Isinya simulasi JLPT terakhir siswa per level. Belum ada satu pun =
+ * salah, pelajaran, kuis ulang, lalu nomornya menjadi hijau. Kertasnya menampilkan satu 問題 saja (user 2026-12-27 19:33 WIB). Isinya simulasi JLPT terakhir siswa per level. Belum ada satu pun =
  * contoh N3 yang ditandai contoh, dan kuis ulangnya bisa dicoba langsung di halaman ini.
  */
 import Link from "next/link";
@@ -127,6 +127,7 @@ export function ExamSheet({ T, data, signedIn }: { T: ExamCenterText; data: Room
   }, [data.sessions]);
   const [asked, setLevel] = useState<number | null>(null);
   const [paperAt, setPaper] = useState<number | null>(null);
+  const [mondaiAt, setMondai] = useState<number | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   /** Nomor contoh yang sudah dijawab benar lewat kuis ulang di halaman ini. */
   const [solved, setSolved] = useState<string[]>([]);
@@ -168,7 +169,12 @@ export function ExamSheet({ T, data, signedIn }: { T: ExamCenterText; data: Room
   // Kertas pertama yang masih punya jawaban salah dibuka lebih dulu
   const shown = Math.min(paperAt ?? Math.max(0, misses.findIndex((m) => m.some((x) => !x.back))), Math.max(0, sheets.length - 1));
   const sheet = sheets[shown];
-  const miss = misses[shown]?.find((m) => m.id === open) ?? misses[shown]?.find((m) => !m.back) ?? misses[shown]?.[0];
+  const pick = (list: Miss[]) => list.find((m) => m.id === open) ?? list.find((m) => !m.back) ?? list[0];
+  // 問題 yang dibuka: pilihan siswa, atau yang masih punya jawaban salah
+  const at = mondaiAt ?? (pick(misses[shown] ?? [])?.mondai ?? 1) - 1;
+  const block = sheet?.blocks[at];
+  const missesOf = (b: Block) => b.rows.flatMap((r) => r.miss ?? []);
+  const miss = block && pick(missesOf(block));
   const retry = (ids: string[]) => start({ type: "retry", ids: ids.slice(0, 100) });
 
   return (
@@ -197,6 +203,7 @@ export function ExamSheet({ T, data, signedIn }: { T: ExamCenterText; data: Room
                       onClick={() => {
                         setLevel(l);
                         setPaper(null);
+                        setMondai(null);
                         setOpen(null);
                       }}
                       data-testid={`sheet-level-${l}`}
@@ -212,29 +219,40 @@ export function ExamSheet({ T, data, signedIn }: { T: ExamCenterText; data: Room
             </div>
             <div role="group" aria-label={T.sheetPapers} className={`ec-sheet-papers is-${sheets.length}`}>
               {sheets.map((s, i) => (
-                <button key={s.paper.key} type="button" aria-pressed={i === shown} onClick={() => setPaper(i)} data-testid={`sheet-paper-${i}`}>
+                <button key={s.paper.key} type="button" aria-pressed={i === shown} onClick={() => (setPaper(i), setMondai(null))} data-testid={`sheet-paper-${i}`}>
                   <span lang="ja">{s.paper.ja}</span>
                   <b>{filled ? `${s.total - misses[i].length}/${s.total}` : fill(T.questionsN, { n: s.total })}</b>
                 </button>
               ))}
             </div>
-            {sheet && (
+            {block && (
               <div className="ec-sheet-body">
-                {sheet.blocks.map((b, q) => (
-                  <div key={b.ja} className="ec-block">
-                    <h4 lang="ja">
-                      <b>問題{q + 1}</b> <span>{b.ja}</span>
-                    </h4>
-                    {b.rows.map((r) => (
-                      <NumberRow key={r.no} T={T} row={r} mondai={q + 1} on={!!r.miss && r.miss.id === miss?.id} onPick={setOpen} />
+                <div role="group" aria-label={T.sheetParts} className="ec-parts">
+                  <span lang="ja">問題</span>
+                  {sheet.blocks.map((b, q) => {
+                    const wrong = missesOf(b);
+                    return (
+                      <button key={b.ja} type="button" aria-pressed={q === at} aria-label={`問題${q + 1} ${b.ja}`} className={!wrong.length ? undefined : wrong.some((m) => !m.back) ? "is-wrong" : "is-back"} onClick={() => setMondai(q)} data-testid={`sheet-part-${q}`}>
+                        {q + 1}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="ec-block">
+                  <h4 lang="ja">
+                    <b>問題{at + 1}</b> <span>{block.ja}</span>
+                  </h4>
+                  <div className="ec-rows">
+                    {block.rows.map((r) => (
+                      <NumberRow key={r.no} T={T} row={r} mondai={at + 1} on={!!r.miss && r.miss.id === miss?.id} onPick={setOpen} />
                     ))}
                   </div>
-                ))}
+                </div>
               </div>
             )}
           </div>
           {filled && (
-            <div>
+            <div className="ec-way">
               <div className="ec-home">
                 <p aria-live="polite" data-testid="sheet-home">
                   <b>{!all.length ? T.perfect : left.length ? fill(T.home, { a: all.length - left.length, b: all.length }) : T.homeAll}</b>
@@ -245,10 +263,21 @@ export function ExamSheet({ T, data, signedIn }: { T: ExamCenterText; data: Room
                   </button>
                 )}
               </div>
-            {miss && (
-              <Path key={miss.id} T={T} miss={miss} busy={busy} resultHref={session ? sessionHref(session) : null} onRetry={miss.question ? () => retry([miss.question!]) : null} onSolved={() => setSolved((x) => [...x, miss.id])} />
-            )}
-              {!miss && all.length > 0 && <p className="ec-perfect">{T.perfect}</p>}
+              {miss && (
+                <Path
+                  key={miss.id}
+                  T={T}
+                  miss={miss}
+                  busy={busy}
+                  resultHref={session ? sessionHref(session) : null}
+                  onRetry={miss.question ? () => retry([miss.question!]) : null}
+                  onSolved={() => {
+                    setOpen(miss.id);
+                    setSolved((x) => [...x, miss.id]);
+                  }}
+                />
+              )}
+              {!miss && all.length > 0 && <p className="ec-perfect">{T.partPerfect}</p>}
             </div>
           )}
         </div>
@@ -290,7 +319,11 @@ function Path({ T, miss, busy, resultHref, onRetry, onSolved }: { T: ExamCenterT
   const where = fill(T.where, { q: `問題${miss.mondai}`, n: miss.no });
   return (
     <div className={miss.back ? "ec-path is-back" : "ec-path"} data-testid="sheet-path">
-      <div>
+      <div className="ec-path-q">
+        <p className="ec-path-no">
+          <span aria-hidden>{miss.no}</span>
+          <b>{where}</b> {T.cls[miss.cat]}
+        </p>
         <p className="ec-path-stem" lang="ja">
           {cut < 0 ? (
             miss.stem
@@ -319,16 +352,6 @@ function Path({ T, miss, busy, resultHref, onRetry, onSolved }: { T: ExamCenterT
         )}
       </div>
       <ol aria-label={T.path}>
-        <li>
-          <span className="ec-node is-no" aria-hidden>
-            {miss.no}
-          </span>
-          <p>
-            <b>{where}</b>
-            <br />
-            {T.cls[miss.cat]}
-          </p>
-        </li>
         <li>
           <span className="ec-node" aria-hidden />
           <p>

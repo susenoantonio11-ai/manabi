@@ -19,6 +19,31 @@
 .ec-strip nav { display: flex; flex-wrap: wrap; gap: 0 26px; }
 .ec-strip nav a { font-weight: 500; }
 
+/* Pengingat hari ujian: biru nila, kuning mulai 30 hari, merah mulai 7 hari */
+.ec-remind { padding: 14px 0; border-bottom: 5px solid var(--yellow); background: var(--navy); color: #fff; color-scheme: light; }
+.ec-remind.is-wait { min-height: 104px; background: #26325c; }
+.ec-remind > div { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 28px; align-items: center; }
+.ec .ec-remind-left, .ec-remind p { margin: 0; }
+.ec-remind-left { padding-right: 28px; border-right: 1px solid currentColor; font-size: 17px; font-weight: 700; white-space: nowrap; }
+.ec-remind-left b { color: var(--yellow); font-size: 52px; line-height: 1; font-variant-numeric: tabular-nums; }
+.ec-remind-say { grid-column-end: -2; }
+.ec-remind-say:first-child { grid-column-start: 1; }
+.ec-remind h2 { font-size: 21px; line-height: 1.4; }
+.ec-remind h2 [lang] { display: inline; font: inherit; color: var(--yellow); white-space: nowrap; }
+.ec-remind-say p { margin-top: 4px; font-size: 15px; line-height: 1.5; }
+.ec-remind time { font-weight: 700; font-variant-numeric: tabular-nums; }
+.ec-remind-set { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 14px; max-width: 420px; font-size: 15px; }
+.ec-remind-set label { font-weight: 700; }
+.ec-remind-set small { flex-basis: 100%; font-size: 14px; text-align: right; }
+.ec-remind-set input { width: 160px; height: 42px; padding: 0 10px; border: 1.5px solid #111; border-radius: 6px; background: #fff; color: #111; font-size: 16px; font-weight: 700; }
+.ec-remind-set button { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 4px 16px; border: 1.5px solid #111; border-radius: 6px; background: #fff; color: #111; font-weight: 700; cursor: pointer; }
+.ec-remind-set button:disabled { opacity: 0.6; cursor: default; }
+.ec-remind-set a { display: inline-flex; align-items: center; min-height: 42px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.ec-remind-set svg { width: 18px; height: 18px; }
+.ec-remind.is-near { background: var(--yellow); color: #111; }
+.ec-remind.is-near :is(.ec-remind-left b, h2 [lang]) { color: #111; }
+.ec-remind.is-now { background: var(--red); }
+
 /* Pilihan dan kartu ujian */
 .ec-pick { --navy: #26325c; --go: var(--font-sans-jp), sans-serif; padding: 20px 0 28px; background: #e9ebee; color-scheme: light; }
 .smr.ec { scroll-margin-top: 5.5rem; }
@@ -170,36 +195,40 @@
 .ec-line [lang] { font: 700 19px/1.5 var(--font-serif-jp), serif; }
 .ec-line small { font-size: 15px; }
 
-.ec-answer { padding: 32px 0; background: #fff; color-scheme: light; }
-.ec-answer h2, .ec-goal h2, .ec-official h2 { font-size: 28px; }
-.ec-answer .jh-source { margin-top: 16px; }
-.ec-hd { margin-bottom: 16px; }
-.ec .ec-hd .smr-lead { margin-top: 4px; font-size: 16px; }
-.ec-answer-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 48px; align-items: start; }
-/* Lembar jawaban. Titik-titik menutup seluruh kertas (user 2026-12-25): tidak boleh ada bidang polos di bawah tulisan, supaya tetap
-   terbaca tulisannya diberi pendar warna kertas. */
-.ec-sheet { --t: 4px; padding-bottom: 14px; background: radial-gradient(circle, #fffdf6 0 36%, #d6c188 42% 46%, transparent 52%) right top / var(--t) var(--t) #f5ecd7; }
-.ec-sheet-top { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 16px calc(var(--t) * 5) 16px 22px; }
-.ec-sheet :is(h3, h4, p, .ec-no), .ec-sheet-papers button { text-shadow: 0 0 2px #f8f0dc, 0 0 3px #f8f0dc, 0 0 4px #f8f0dc; }
-.ec-sheet h3 { margin: 0; font: 700 26px/1.3 var(--font-serif-jp), serif; }
-.ec-sheet-top p { margin: 2px 0 10px; line-height: 1.45; }
-.ec-sheet-top svg { flex: none; width: calc(var(--t) * 76); height: calc(var(--t) * 39); }
+/* Lembar jawaban dan jalan pulang: dua kartu sama tinggi, satu 問題 sekali tampil supaya nomornya tidak berdempetan (user 2026-12-27 19:33 WIB) */
+.ec-answer { padding: 36px 0; background: #fff; color-scheme: light; }
+.ec-answer h2, .ec-goal h2, .ec-official h2 { font-size: 25px; }
+.ec-answer .jh-source { margin-top: 14px; }
+.ec-hd { margin-bottom: 20px; }
+.ec .ec-hd .smr-lead { max-width: none; margin-top: 6px; font-size: 16px; }
+.ec-answer-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+/* Titik-titik menutup seluruh kertas (user 2026-12-25): tidak boleh ada bidang polos di bawah tulisan, supaya tetap terbaca
+   tulisannya diberi pendar warna kertas. */
+.ec-sheet { --t: 4px; max-width: 44rem; padding: 20px 24px 24px; background: radial-gradient(circle, #fffdf6 0 36%, #d6c188 42% 46%, transparent 52%) right top / var(--t) var(--t) #f5ecd7; }
+.ec-sheet-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+.ec-sheet :is(h3, h4, p, .ec-no), .ec-sheet-papers button, .ec-parts span { text-shadow: 0 0 2px #f8f0dc, 0 0 3px #f8f0dc, 0 0 4px #f8f0dc; }
+.ec-sheet h3 { margin: 0; font: 700 22px/1.3 var(--font-serif-jp), serif; }
+.ec-sheet-top p { margin: 4px 0 14px; font-size: 15px; line-height: 1.55; }
+.ec-sheet-top svg { flex: none; width: calc(var(--t) * 44); height: calc(var(--t) * 23); }
 .ec-sheet-top path { fill: none; stroke: var(--red); stroke-width: 8.6; stroke-linecap: round; }
-.ec-sheet-papers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 22px; }
-.ec-sheet-papers.is-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.ec-sheet-papers button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 46px; padding: 6px 14px; border: 2px solid #111; border-bottom: 0; border-radius: 6px 6px 0 0; text-align: left; cursor: pointer; }
-.ec-sheet-papers button[aria-pressed="true"] { background: #111; color: #fff; text-shadow: none; }
-.ec-sheet-papers [lang="ja"] { font: 700 16px/1.35 var(--font-serif-jp), serif; }
-.ec-sheet-papers b { font-size: 17px; white-space: nowrap; }
-.ec-sheet-body { margin: 0 22px; padding: 14px 0 0; border-top: 2px solid #111; columns: 4; column-gap: 18px; }
-/* 問題 yang panjang boleh berlanjut ke kolom berikutnya, supaya lembarnya tidak memanjang ke bawah */
-.ec-block { padding-bottom: 12px; }
-.ec-block h4 { break-inside: avoid; break-after: avoid; }
-.ec-no { break-inside: avoid; }
-.ec-block h4 { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; padding: 0 6px 6px; border-bottom: 2px solid var(--red); font-size: 15px; font-weight: 600; line-height: 1.25; }
-.ec-block h4 b { font-size: 16px; white-space: nowrap; }
-.ec-no { display: grid; grid-template-columns: 26px repeat(4, minmax(0, 1fr)); gap: 4px; align-items: center; width: 100%; min-height: 28px; padding: 0 4px; border: 2px solid transparent; border-radius: 6px; font-size: 15px; font-weight: 600; line-height: 1.2; text-align: left; }
-.ec-no i { display: grid; place-items: center; width: 17px; height: 22px; margin: 0 auto; border: 1.5px solid var(--red); border-radius: 50%; font-size: 11px; font-style: normal; font-weight: 700; }
+.ec-sheet .ec-tabs { gap: 8px; }
+.ec-sheet .ec-tabs button { min-width: 46px; min-height: 36px; padding: 0 8px; border-width: 1.5px; border-radius: 6px; font-size: 15px; }
+.ec-sheet-papers { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-top: 18px; border-bottom: 1.5px solid #111; }
+.ec-sheet-papers button { display: flex; align-items: baseline; gap: 10px; min-height: 40px; padding: 6px 2px; border: 0; border-bottom: 4px solid transparent; background: none; text-align: left; cursor: pointer; }
+.ec-sheet-papers button[aria-pressed="true"] { border-color: var(--red); }
+.ec-sheet-papers [lang="ja"] { font: 700 15px/1.35 var(--font-serif-jp), serif; }
+.ec-sheet-papers b { font-size: 15px; white-space: nowrap; }
+.ec-parts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 16px 0 18px; }
+.ec-parts span { margin-right: 4px; font-size: 15px; font-weight: 700; }
+.ec-parts button { width: 34px; height: 34px; border: 1.5px solid #111; border-radius: 50%; background: #fff; font-size: 15px; font-weight: 700; cursor: pointer; }
+.ec-parts .is-wrong { background: var(--yellow); }
+.ec-parts .is-back { background: #a9d8bf; }
+.ec-parts button[aria-pressed="true"] { outline: 2.5px solid #111; outline-offset: 2px; }
+.ec-block h4 { display: flex; align-items: baseline; gap: 12px; margin: 0 0 10px; font-size: 15px; font-weight: 600; line-height: 1.4; }
+.ec-block h4 b { font-size: 17px; white-space: nowrap; }
+.ec-rows { columns: 2; column-gap: 28px; }
+.ec-no { display: grid; grid-template-columns: 28px repeat(4, minmax(0, 1fr)); gap: 6px; align-items: center; width: 100%; min-height: 34px; margin-bottom: 6px; padding: 0 8px; border: 2px solid transparent; border-radius: 8px; break-inside: avoid; font-size: 15px; font-weight: 600; line-height: 1.2; text-align: left; }
+.ec-no i { display: grid; place-items: center; width: 19px; height: 24px; margin: 0 auto; border: 1.5px solid var(--red); border-radius: 50%; font-size: 12px; font-style: normal; font-weight: 700; }
 .ec-no .is-mine { border-color: #111; background: #111; color: #fff; text-shadow: none; }
 .ec-no .is-key { border: 3px solid var(--green); }
 button.ec-no { background: rgb(247 212 98 / 0.6); cursor: pointer; }
@@ -209,61 +238,68 @@ button.ec-no.is-back:hover { background: rgb(120 190 150 / 0.8); }
 button.ec-no[aria-pressed="true"] { border-color: #111; }
 
 /* Jalan pulang */
-.ec-home { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; padding-bottom: 12px; border-bottom: 2px solid #111; }
-.ec-home p { font-size: 18px; line-height: 1.4; }
-.ec-home .jh-btn { min-height: 44px; padding: 0 16px; font-size: 16px; }
-.ec .ec-perfect { margin: 24px 0 0; font-size: 19px; }
+.ec-way { padding: 20px 24px 24px; border: 1px solid #c9ced6; }
+.ec-home { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; padding-bottom: 14px; border-bottom: 1px solid #c9ced6; }
+.ec-home p { font-size: 16px; line-height: 1.4; }
+.ec-home .jh-btn { min-height: 40px; padding: 0 14px; border-width: 1.5px; font-size: 15px; }
+.ec .ec-perfect { margin: 24px 0 0; font-size: 17px; }
 .ec-path { margin-top: 16px; }
-.ec-path .ec-path-stem { font: 700 20px / 1.55 var(--font-serif-jp), serif; white-space: pre-line; }
-.ec-path dl { margin: 10px 0 0; }
-.ec-path dl > div { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 4px 16px; align-items: center; min-height: 40px; padding: 4px 12px; border-radius: 6px; font-size: 16px; }
-.ec-path dl > .is-key { background: var(--green); color: #fff; }
-.ec-path dd { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.4; }
-.ec-path ol { margin: 10px 0 0; padding: 0; list-style: none; }
-.ec-path li { position: relative; display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 8px 14px; align-items: center; min-height: 58px; padding: 7px 0; font-size: 15px; }
-/* Satu garis menyambung dari nomor kuning sampai cap 合格 */
-.ec-path li::before { content: ""; position: absolute; top: 0; bottom: 0; left: 22px; width: 4px; background: #111; }
+.ec .ec-path-no { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 15px; }
+.ec-path-no > span { display: grid; place-items: center; min-width: 32px; height: 32px; border: 1.5px solid #111; border-radius: 6px; background: var(--yellow); font-size: 16px; font-weight: 800; }
+.ec-path.is-back .ec-path-no > span { background: #a9d8bf; }
+.ec-path .ec-path-stem { margin-top: 12px; font: 700 18px / 1.7 var(--font-serif-jp), serif; white-space: pre-line; }
+.ec-path dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 14px 0 0; }
+.ec-path dl > div { padding: 8px 14px 10px; border: 1.5px solid #111; border-radius: 8px; }
+.ec-path dl > .is-key { border-color: var(--green); background: var(--green); color: #fff; }
+.ec-path dt { font-size: 14px; }
+.ec-path dd { margin: 2px 0 0; font-size: 17px; font-weight: 700; line-height: 1.45; }
+.ec-path .ec-links { margin-top: 6px; font-size: 15px; }
+.ec-path ol { margin: 14px 0 0; padding: 0; list-style: none; }
+.ec-path li { position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 8px 14px; align-items: center; min-height: 48px; padding: 8px 0; font-size: 15px; }
+/* Satu garis menyambung sampai cap 合格 */
+.ec-path li::before { content: ""; position: absolute; top: 0; bottom: 0; left: 18.5px; width: 3px; background: #111; }
 .ec-path li:first-child::before { top: 50%; }
 .ec-path li:last-child::before { bottom: 50%; }
 .ec-path.is-back li::before { background: var(--green); }
-.ec-path li p { margin: 0; line-height: 1.45; }
-.ec-path li p b { font-size: 16px; }
-.ec-path li .ec-btn { min-height: 44px; padding: 4px 14px; font-size: 15px; }
-.ec-path li p svg { display: inline; width: 20px; height: 20px; stroke-width: 3; vertical-align: -4px; }
-.ec-node { position: relative; z-index: 1; display: grid; place-items: center; width: 22px; height: 22px; margin: auto; border: 4px solid #111; border-radius: 50%; background: #fff; }
-.ec-node.is-no { width: 40px; height: 40px; border-width: 2px; border-radius: 8px; background: var(--yellow); font-size: 20px; font-weight: 800; }
-.ec-node.is-goal { width: 48px; height: 48px; border: 3px solid var(--red); font: 900 15px/1 var(--font-serif-jp), serif; }
+.ec-path li p { margin: 0; line-height: 1.55; }
+.ec-path li .ec-btn { min-height: 40px; padding: 4px 14px; border-width: 1.5px; font-size: 15px; }
+.ec-path li p svg { display: inline; width: 18px; height: 18px; stroke-width: 3; vertical-align: -3px; }
+.ec-node { position: relative; z-index: 1; display: grid; place-items: center; width: 18px; height: 18px; margin: auto; border: 3px solid #111; border-radius: 50%; background: #fff; }
+.ec-node.is-goal { width: 40px; height: 40px; border: 2.5px solid var(--red); font: 900 13px/1 var(--font-serif-jp), serif; }
 .ec-path.is-back .ec-node { border-color: var(--green); }
-.ec-path.is-back .ec-node:not(.is-no, .is-goal) { background: var(--green); }
-.ec-path.is-back .is-no { background: #a9d8bf; }
+.ec-path.is-back .ec-node:not(.is-goal) { background: var(--green); }
 .ec-path.is-back .is-goal { border-color: var(--red); background: var(--red); color: #fff; transform: rotate(-9deg); }
-.ec-try { display: flex; flex-wrap: wrap; gap: 8px; }
+.ec-try { display: flex; flex-wrap: wrap; gap: 10px; }
 
-/* Jadwal */
-.ec-goal { padding: 28px 0 32px; background: #e9ebee; color-scheme: light; }
-.ec-goal-top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 48px; }
-.ec-goal-top p { font-weight: 700; }
-.ec-goal-top > div { display: grid; grid-template-columns: auto auto; gap: 4px 20px; align-items: center; }
-.ec-goal-top input { width: 200px; height: 46px; padding: 0 14px; border: 2px solid #111; border-radius: 8px; background: #fff; color: #111; font-size: 17px; font-weight: 700; }
-.ec-goal-top label { grid-column: 1 / -1; }
-.ec .ec-goal-card > p { margin: 8px 0; }
-.ec-goal-card .ec-tabs button { min-height: 44px; padding: 3px 8px; font-size: 16px; }
-.ec-goal-card .ec-tabs button[aria-pressed="true"] { border-color: var(--navy); background: var(--navy); }
-.ec-goal-card { margin-top: 14px; padding: 14px 18px; border: 1px solid #c9ced6; background: #fff; }
-.ec-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); overflow: hidden; margin: 0; padding: 0; border: 2px solid #111; border-radius: 6px; background: #fff; list-style: none; text-align: center; }
-.ec-week li { display: grid; grid-template-rows: auto 1fr 1fr; min-width: 0; }
-.ec-week li + li { border-left: 1px solid #111; }
-.ec-week b { padding: 5px 4px; border-bottom: 2px solid #111; font-size: 15px; }
-.ec-week li > div { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; padding: 3px 4px; }
-.ec-week li > div + div { border-top: 1px solid #111; }
-.ec-week [lang="ja"] { font: 700 17px / 1.3 var(--font-serif-jp), serif; white-space: nowrap; }
-.ec-week small { font-size: 14px; line-height: 1.3; }
+/* Jadwal: tanggal dan masa belajar di kiri, satu minggu di kanan */
+.ec-goal { padding: 28px 0; background: #e9ebee; color-scheme: light; }
+.ec-goal-card { display: grid; grid-template-columns: 330px minmax(0, 1fr); margin-top: 16px; background: #fff; }
+.ec-goal-date { display: flex; flex-direction: column; padding: 16px 0 8px; background: var(--navy); color: #fff; }
+.ec .ec-goal-date p { margin: 0 20px; font-size: 15px; line-height: 1.5; }
+.ec .ec-goal-date .ec-goal-day { margin: 6px 20px 16px; }
+.ec-goal-day b { display: block; color: var(--yellow); font-size: 22px; }
+.ec-phases { display: grid; margin-top: auto; }
+.ec-phases button { display: grid; gap: 2px; padding: 6px 20px; border-top: 1px solid rgb(255 255 255 / 0.24); color: #fff; line-height: 1.4; text-align: left; cursor: pointer; }
+.ec-phases b { font-size: 16px; }
+.ec-phases small { font-size: 14px; }
+.ec-phases button:hover { background: rgb(255 255 255 / 0.1); }
+.ec-phases button[aria-pressed="true"] { background: var(--yellow); color: #111; }
+.ec-phases button:disabled { background: none; opacity: 0.6; cursor: default; }
+.ec-goal-week { display: flex; flex-direction: column; justify-content: space-between; gap: 16px; min-width: 0; padding: 20px 24px; }
+.ec-goal-week > p { margin: 0; font-size: 16px; }
+.ec-week { flex: 1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; text-align: center; }
+.ec-week li { display: flex; flex-direction: column; align-items: center; min-width: 0; min-height: 150px; padding: 12px 6px; border: 1px solid #c9ced6; border-radius: 8px; background: #fff; }
+.ec-week li > b { font-size: 14px; }
+.ec-week li > div { display: grid; gap: 4px; margin: auto; }
+.ec-week [lang="ja"] { font: 700 21px / 1.3 var(--font-serif-jp), serif; white-space: nowrap; }
+.ec-week small { font-size: 14px; line-height: 1.35; }
+.ec-task { width: 100%; padding: 5px 2px; border-radius: 5px; background: #eceef1; font-weight: 600; }
 .ec-week .is-extra, .ec-goal-foot i { background: var(--yellow); }
-.ec-week .is-rest { background: #f0ebdc; }
-.ec-week .is-blue { background: #d9e6f4; }
+.ec-week .is-extra .ec-task { background: #fff; }
+.ec-week .is-rest { background: #f4f0e4; }
+.ec-week .is-blue { background: #d3e2f3; }
 .ec-week .is-navy { background: var(--navy); color: #fff; }
-.ec-goal-foot { margin-top: 8px; }
-.ec-goal-foot p { font-size: 15px; }
+.ec-goal-week .ec-goal-foot { font-size: 15px; }
 .ec-goal-foot i { display: inline-block; width: 16px; height: 16px; margin-right: 6px; border: 1px solid #111; border-radius: 4px; vertical-align: -2px; }
 
 /* Pilihan akun official untuk analitik di halaman pengunjung */
@@ -275,7 +311,7 @@ button.ec-no[aria-pressed="true"] { border-color: #111; }
 .ec-official button:disabled { background: #d9d9dc; color: #10131c; cursor: default; }
 
 @media (max-width: 1180px) {
-  .ec-desk-pick, .ec-studio, .ec-answer-row { grid-template-columns: minmax(0, 1fr); }
+  .ec-desk-pick, .ec-studio, .ec-answer-row, .ec-goal-card { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 820px) {
   .ec-tabs { gap: 8px; }
@@ -328,32 +364,44 @@ button.ec-no[aria-pressed="true"] { border-color: #111; }
   .ec-studio > div { padding: 20px 16px; }
   .ec-play { width: 62px; height: 62px; }
   .ec .cm-wave { gap: 1px; height: 58px; }
-  .ec-answer, .ec-goal { padding: 24px 0; }
+  .ec-answer, .ec-goal { padding: 26px 0; }
+  .ec-answer h2, .ec-goal h2, .ec-official h2 { font-size: 22px; }
   .ec-answer-row { gap: 16px; }
-  .ec-sheet { padding-bottom: 12px; }
-  .ec-sheet-top { flex-direction: column; align-items: stretch; padding: 12px 12px 16px; }
+  .ec-sheet, .ec-way { padding: 16px 14px 18px; }
   .ec-sheet-top svg { display: none; }
-  .ec-sheet-papers, .ec-sheet-papers.is-3 { grid-template-columns: minmax(0, 1fr); gap: 6px; margin: 0 12px; }
-  .ec-sheet-papers button { min-height: 44px; padding: 4px 12px; border-bottom: 2px solid #111; border-radius: 6px; }
-  .ec-sheet-papers [lang="ja"] { font-size: 17px; }
-  .ec-sheet-body { columns: 2; column-gap: 10px; margin: 10px 12px 0; padding: 14px 0 4px; }
-  .ec-block h4 { gap: 6px; padding: 0 2px 6px; letter-spacing: -0.03em; }
-  .ec-block h4 b { font-size: 14px; }
-  .ec-block h4 span { font-size: 12px; white-space: nowrap; }
-  .ec-no { grid-template-columns: 20px repeat(4, minmax(0, 1fr)); gap: 2px; min-height: 27px; padding: 0 3px; }
-  .ec-no i { width: 18px; height: 22px; font-size: 11px; }
-  .ec-path dl > div { grid-template-columns: 112px minmax(0, 1fr); padding: 4px 10px; }
-  .ec-path li { grid-template-columns: 48px minmax(0, 1fr); }
+  .ec-sheet .ec-tabs button { min-width: 0; min-height: 40px; }
+  .ec-sheet-top > div { flex: 1; min-width: 0; }
+  .ec-sheet-papers { gap: 0 18px; }
+  .ec-parts button { width: 36px; height: 36px; }
+  .ec-rows { column-gap: 12px; }
+  .ec-no { grid-template-columns: 20px repeat(4, minmax(0, 1fr)); gap: 2px; min-height: 36px; padding: 0 4px; font-size: 14px; }
+  .ec-no i { width: 18px; height: 23px; font-size: 11px; }
+  .ec-path dl { gap: 8px; }
+  .ec-path dl > div { padding: 8px 10px; }
+  .ec-path li { grid-template-columns: 40px minmax(0, 1fr); }
   .ec-path li > :is(a, button, .ec-try) { grid-column: 2; justify-self: start; }
-  .ec-goal-card { padding: 10px; }
-  .ec-goal-card .ec-tabs button { font-size: 14px; }
-  .ec-goal-card .ec-tabs small { font-size: 12px; }
-  .ec-week { grid-template-columns: minmax(0, 1fr); }
-  .ec-week li { grid-template-columns: 76px minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto; }
-  .ec-week li + li { border-top: 1px solid #111; border-left: 0; }
-  .ec-week b { display: grid; place-items: center; border-right: 2px solid #111; border-bottom: 0; font-size: 14px; }
-  .ec-week li > div { flex-direction: row; gap: 6px; min-height: 34px; }
-  .ec-week li > div + div { border-top: 0; border-left: 1px solid #111; }
+  .ec-goal-date { padding-top: 16px; }
+  .ec .ec-goal-date p { margin-inline: 14px; }
+  .ec .ec-goal-date .ec-goal-day { margin: 4px 14px 12px; }
+  .ec-remind { padding: 12px 0; }
+  .ec-remind > div { grid-template-columns: auto minmax(0, 1fr); gap: 8px 14px; }
+  .ec-remind-left { display: grid; justify-items: center; padding-right: 14px; font-size: 14px; }
+  .ec-remind-left b { font-size: 38px; }
+  .ec-remind-say { grid-column-end: -1; }
+  .ec-remind h2 { font-size: 17px; }
+  .ec-remind-say p { font-size: 13px; }
+  .ec-remind-set { grid-column: 1 / -1; justify-content: flex-start; max-width: none; }
+  .ec-remind-set small { text-align: left; }
+  .ec-remind-set label { flex-basis: 100%; }
+  .ec-remind-set :is(button, a) { min-height: 38px; font-size: 14px; }
+  .ec-phases button { padding: 8px 14px; }
+  .ec-goal-week { padding: 16px 14px; gap: 14px; }
+  .ec-week { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .ec-week li { display: grid; grid-template-columns: 80px minmax(0, 1fr) 100px; gap: 8px; min-height: 0; padding: 6px 8px 6px 10px; text-align: left; }
+  .ec-week li > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin: 0; }
+  .ec-week [lang="ja"] { font-size: 17px; }
+  .ec-week small { font-size: 13px; }
+  .ec-task { text-align: center; }
 }
 @media (max-width: 380px) {
   .ec-set.is-3 button { font-size: 12px; }
