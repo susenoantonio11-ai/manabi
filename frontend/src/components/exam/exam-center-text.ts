@@ -191,7 +191,8 @@ const id = {
   remindSave: "Simpan",
   remindChange: "Ganti tanggal",
   remindPlan: "Lihat jadwal belajar",
-  remindGuest: "Masuk dulu supaya tanggalnya tersimpan.",
+  remindJoin: "Daftar dan mulai belajar",
+  remindGuest: "Tanggalnya diingat di perangkat ini.",
   remindFail: "Tanggalnya belum tersimpan. Coba lagi.",
 
   goalTitle: "Jadwal belajar sampai hari ujian",
@@ -400,7 +401,8 @@ const en: ExamCenterText = {
   remindSave: "Save",
   remindChange: "Change the date",
   remindPlan: "See the study plan",
-  remindGuest: "Sign in to keep this date.",
+  remindJoin: "Sign up and start studying",
+  remindGuest: "The date is remembered on this device.",
   remindFail: "The date was not saved. Try again.",
 
   goalTitle: "Study plan until your exam day",
@@ -608,7 +610,8 @@ const ja: ExamCenterText = {
   remindSave: "保存",
   remindChange: "日付を変える",
   remindPlan: "学習計画を見る",
-  remindGuest: "ログインすると日付が保存されます。",
+  remindJoin: "登録して勉強を始める",
+  remindGuest: "日付はこの端末に保存されます。",
   remindFail: "保存できませんでした。もう一度お試しください。",
 
   goalTitle: "試験の日までの学習計画",

@@ -20,7 +20,7 @@
 .ec-strip nav a { font-weight: 500; }
 
 /* Pengingat hari ujian: biru nila, kuning mulai 30 hari, merah mulai 7 hari */
-.ec-remind { padding: 14px 0; background: var(--navy); color: #fff; color-scheme: light; }
+.ec-remind { padding: 14px 0; border-bottom: 5px solid var(--yellow); background: var(--navy); color: #fff; color-scheme: light; }
 .ec-remind.is-wait { min-height: 104px; background: #26325c; }
 .ec-remind > div { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 28px; align-items: center; }
 .ec .ec-remind-left, .ec-remind p { margin: 0; }

@@ -3,8 +3,10 @@
 /**
  * Pengingat hari ujian di paling atas Smart Exam Room (user 2026-12-27 19:43 WIB, docs/158). Sisa harinya dihitung dari jam perangkat
  * dan berganti sendiri tepat tengah malam. Tanggalnya disimpan di akun (pengaturan target_exam_date), jadi sama dengan lonceng dan
- * My Learning. Belum ada tanggal = ditanya, tidak pernah ditebak.
+ * My Learning. Pengunjung juga melihatnya di atas halaman promosi (user 19:51 WIB): tanggalnya diingat di perangkat itu, lalu menjadi
+ * usulan setelah masuk. Belum ada tanggal = ditanya, tidak pernah ditebak.
  */
+import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -33,19 +35,36 @@ export function useClock() {
   return at === null ? null : new Date(at * 1000);
 }
 
-/** Tanggal ujian siswa. Tamu bisa mencobanya, tetapi tidak disimpan. */
+const DEVICE_KEY = "manabi.exam.date";
+const readDevice = () => {
+  try {
+    return localStorage.getItem(DEVICE_KEY);
+  } catch {
+    return null;
+  }
+};
+const noChange = () => () => undefined;
+
+/** Tanggal ujian: di akun untuk siswa, di perangkat untuk pengunjung. */
 export function useExamDate(planner: RoomData["planner"]) {
   const { user, reload } = useAuth();
   const [local, setLocal] = useState<string | null>(null);
-  const value = local ?? user?.settings?.target_exam_date ?? planner?.plan?.ends_on ?? null;
+  const device = useSyncExternalStore(noChange, readDevice, () => null);
+  const value = local ?? (user ? null : device) ?? user?.settings?.target_exam_date ?? planner?.plan?.ends_on ?? null;
   const save = async (next: string) => {
     if (user) {
       await api("/users/me/settings", userSettingsSchema, { method: "PATCH", body: { target_exam_date: next } });
       void reload();
+    } else {
+      try {
+        localStorage.setItem(DEVICE_KEY, next);
+      } catch {
+        // Penyimpanan perangkat dimatikan: tanggalnya tetap dipakai selama halaman terbuka
+      }
     }
     setLocal(next);
   };
-  return { value, save, guest: !user };
+  return { value, save, guest: !user, suggested: device };
 }
 export type ExamDate = ReturnType<typeof useExamDate>;
 
@@ -65,7 +84,7 @@ export function ExamReminder({ T, date }: { T: ExamCenterText; date: ExamDate })
   const tone = !ahead ? "" : days <= 7 ? " is-now" : days <= 30 ? " is-near" : "";
   const long = (d: Date) => d.toLocaleDateString(INTL_LOCALE[locale], { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   const today = dayIso(now);
-  const next = draft ?? (ahead ? date.value! : "");
+  const next = draft ?? (ahead ? date.value! : date.suggested && date.suggested >= today ? date.suggested : "");
   const ok = /^\d{4}-\d\d-\d\d$/.test(next) && next >= today;
   const open = editing || !ahead;
   const text = ahead ? fill(T.remind[STEPS.findIndex((s) => days <= s)], { d: days }) : days === null ? T.remindNone : T.remindPast;
@@ -123,7 +142,7 @@ export function ExamReminder({ T, date }: { T: ExamCenterText; date: ExamDate })
           </form>
         ) : (
           <div className="ec-remind-set">
-            <a href="#tujuan">{T.remindPlan}</a>
+            {date.guest ? <Link href="/register">{T.remindJoin}</Link> : <a href="#tujuan">{T.remindPlan}</a>}
             <button type="button" onClick={() => setEditing(true)} data-testid="goal-change">
               {T.remindChange}
             </button>

@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Halaman utama Smart Exam Room (/exam), docs/158. Tamu melihat halaman promosi beserta analitik bank soal. Setelah masuk
- * hanya ada pengingat hari ujian, kartu ujian, lembar jawaban, dan tujuan (docs/120), tanpa promosi. Tamu dari tautan ke satu ujian melihat keduanya.
+ * Halaman utama Smart Exam Room (/exam), docs/158. Pengingat hari ujian ada di paling atas untuk semua orang. Tamu melihat halaman promosi beserta analitik bank soal. Setelah masuk
+ * hanya ada kartu ujian, lembar jawaban, dan tujuan (docs/120), tanpa promosi. Tamu dari tautan ke satu ujian melihat keduanya.
  */
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -71,10 +71,10 @@ export function ExamCenter({ asked, access, data }: Props) {
         <Skeleton className="h-screen w-full" />
       ) : (
         <>
+          <ExamReminder T={T} date={date} />
           {!guest && (
             <>
               {access.signedIn && <h1 className="sr-only">{SMART_EXAM_ROOM}</h1>}
-              <ExamReminder T={T} date={date} />
               <Unfinished T={T} access={access} data={data} />
               <ExamPicker T={T} ticket={ticket} set={set} ring={ringBell} sessions={data.sessions} opened={asked.open} />
               <ExamSheet T={T} data={data} signedIn={access.access} />

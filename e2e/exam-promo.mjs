@@ -34,6 +34,19 @@ const guest = await context("id");
 await stocked(guest, [row("n5", 38), row("n3", 140), row("jft", 6, 0)]);
 const g = await open(guest);
 ok((await shown(g, "exam-promo-guest")) && !(await g.getByTestId("exam-ticket").count()), "tamu: halaman promosi, tanpa kartu ujian");
+{
+  // Pengingat hari ujian juga untuk pengunjung (user 2026-12-27 19:51 WIB), tanggalnya diingat di perangkat
+  const p = await open(guest);
+  const d = new Date(); d.setDate(d.getDate() + 30);
+  ok(await p.evaluate(() => document.querySelector("[data-testid=exam-reminder]").getBoundingClientRect().top < document.querySelector("[data-testid=exam-promo-guest]").getBoundingClientRect().top), "tamu: pengingat hari ujian di atas promosi");
+  await p.getByTestId("goal-date").fill(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`);
+  await p.getByTestId("goal-save").click();
+  await p.getByTestId("goal-change").waitFor();
+  await p.reload();
+  await p.getByTestId("reminder-days").waitFor();
+  ok(/30/.test(await p.getByTestId("reminder-text").innerText()), "tamu: tanggalnya masih ada setelah dimuat ulang");
+  await p.close();
+}
 ok((await g.locator("h1").count()) === 1, "satu judul utama");
 ok(/^\/register/.test(await g.getByTestId("exam-sign-up").first().getAttribute("href")), "tamu: tombol utama menuju pendaftaran");
 const ticket = await g.getByTestId("exam-promo-ticket").innerText();
