@@ -22,9 +22,6 @@ import { useI18n } from "@/lib/i18n/auth-i18n";
 import { readerSchema } from "@/lib/study-schemas";
 import { readPref, type Explained } from "@/lib/use-explainers";
 
-const PLAY = "M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z";
-const STOP = "M6 4h4.5v16H6zM13.5 4H18v16h-4.5z";
-
 /** Pinggir papan: tanggal dan nama siswa sebagai 日直. */
 export function BoardEdge({ date, name }: { date: string; name: string }) {
   return (
@@ -32,19 +29,6 @@ export function BoardEdge({ date, name }: { date: string; name: string }) {
       <span>{date}</span>
       {name && <span className="is-duty">日直 {name}</span>}
     </p>
-  );
-}
-
-function ListenButton({ text, voice, T }: { text: string; voice: ClassVoice; T: ClassroomText }) {
-  const on = voice.playing === text;
-  if (!text || !voice.canSpeak) return null;
-  return (
-    <button type="button" className="scr-chalkbtn" onClick={() => voice.toggle(text)} data-testid="virtual-read-board">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-        <path d={on ? STOP : PLAY} />
-      </svg>
-      {on ? T.stop : T.listen}
-    </button>
   );
 }
 
@@ -78,7 +62,7 @@ function verbSlot(rows: string[][], notes: string[]): { form: VerbForm; stem: bo
   return { form: ({ て: "te", た: "ta", ない: "nai", ます: "masu" } as const)[m[1] as "て"], stem: m[1] === "ます" && notes.some((x) => x.includes("ます")) };
 }
 
-function FormBoard({ board, T, onSay }: { board: VirtualBoard; T: ClassroomText; /** Tulisan yang dibacakan tombol Dengar. */ onSay: (text: string) => void }) {
+function FormBoard({ board, T, onSay }: { board: VirtualBoard; T: ClassroomText; /** Kalimat yang sedang dibuka, untuk Kamus dan Chat. */ onSay: (text: string) => void }) {
   const { locale } = useI18n();
   const [verb, setVerb] = useState(0);
   const formula = board.formation ? formulaRows(board.formation) : null;
@@ -433,7 +417,7 @@ export function ClassBoard({
     </button>
   );
 
-  const own = (children: ReactNode, listen: string) => (
+  const own = (children: ReactNode) => (
     <section className={`avr-chalk scr-board is-${step}`} aria-label={`Smartboard ${STEP_JA[step]}`} data-testid="virtual-chalkboard">
       {children}
       {written && (
@@ -442,7 +426,6 @@ export function ClassBoard({
         </p>
       )}
       <div className="scr-boardbar">
-        <ListenButton text={listen} voice={voice} T={T} />
         {nextButton}
       </div>
       <BoardEdge date={date} name={name} />
@@ -450,7 +433,7 @@ export function ClassBoard({
   );
 
   /** Papan yang punya susunannya sendiri: papan interaktif, papan Sensei, dan coret bebas. */
-  const framed = (children: ReactNode, listen: string) => (
+  const framed = (children: ReactNode) => (
     <section className="scr-framed" data-testid="virtual-chalkboard">
       {children}
       {written && (
@@ -459,7 +442,6 @@ export function ClassBoard({
         </p>
       )}
       <div className="scr-boardbar is-paper">
-        <ListenButton text={listen} voice={voice} T={T} />
         {nextButton}
       </div>
     </section>
@@ -484,7 +466,7 @@ export function ClassBoard({
   let body: ReactNode;
   if (!lesson || (!board && !lesson.live && !ready)) {
     body = loading ? (
-      own(<p>{T.loading}</p>, "")
+      own(<p>{T.loading}</p>)
     ) : text ? (
       <div className="avc-chalk">
         <SlideReader text={text} />
@@ -517,25 +499,24 @@ export function ClassBoard({
           </ol>
         )}
       </>,
-      (board?.heading ?? "").replace(/[〜～]/g, ""),
     );
   } else if (step === "form") {
     body =
       shown === "draw"
-        ? framed(<FreeBoard />, "")
+        ? framed(<FreeBoard />)
         : shown === "live" && lesson.live
-          ? framed(<BoardSoundContext.Provider value={{ canSpeak: voice.canSpeak, speak: (x) => void voice.speak(x) }}>{lesson.live.node}</BoardSoundContext.Provider>, "")
+          ? framed(<BoardSoundContext.Provider value={{ canSpeak: voice.canSpeak, speak: (x) => void voice.speak(x) }}>{lesson.live.node}</BoardSoundContext.Provider>)
           : pages.length
-            ? framed(<SmartBoard pages={pages} index={at} onPick={setPage} />, pages[at].lang === "ja" ? pages[at].text : "")
+            ? framed(<SmartBoard pages={pages} index={at} onPick={setPage} />)
             : explained.state === "loading"
-              ? own(<p>{T.loading}</p>, "")
+              ? own(<p>{T.loading}</p>)
               : board
-                ? own(<FormBoard key={lessonKey} board={board} T={T} onSay={setSay} />, say)
-                : own(<p>{T.loading}</p>, "");
+                ? own(<FormBoard key={lessonKey} board={board} T={T} onSay={setSay} />)
+                : own(<p>{T.loading}</p>);
   } else if (step === "scene") {
-    body = own(<SceneBoard key={lessonKey} board={board} T={T} onSay={setSay} />, say);
+    body = own(<SceneBoard key={lessonKey} board={board} T={T} onSay={setSay} />);
   } else if (step === "try") {
-    body = own(note.state === "loading" ? <p>{T.loading}</p> : <TryBoard key={lessonKey} board={board} T={T} note={note} onSay={setSay} onPractice={() => onTab("practice")} />, say);
+    body = own(note.state === "loading" ? <p>{T.loading}</p> : <TryBoard key={lessonKey} board={board} T={T} note={note} onSay={setSay} onPractice={() => onTab("practice")} />);
   } else {
     body = own(
       <>
@@ -573,7 +554,6 @@ export function ClassBoard({
           {note.state === "failed" ? T.saveFailed : done === "yes" ? T.saved : ""}
         </p>
       </>,
-      note.page.sentence.trim(),
     );
   }
 

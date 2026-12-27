@@ -18,7 +18,7 @@ export function useClassVoice() {
   const [server, setServer] = useState<ServerVoiceStatus | null>(null);
   const [device, setDevice] = useState(false);
   const [voice, setVoice] = useState<ServerVoice>("male");
-  /** Teks yang sedang dibacakan, untuk tombol "Dengar" yang berubah menjadi "Berhenti". */
+  /** Teks yang sedang dibacakan, untuk tombol suara di Kamus. */
   const [playing, setPlaying] = useState<string | null>(null);
 
   useEffect(() => {

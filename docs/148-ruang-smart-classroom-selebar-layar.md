@@ -4,6 +4,7 @@ Diminta user 2026-12-27 07:08 WIB, desain ruangnya disetujui 08:12 WIB ("setuju 
 
 ## Susunannya
 
+- **Tanpa tombol Dengar.** Tombol Dengar di pojok kiri bawah papan dihapus di semua langkah (user 09:02 WIB), karena penjelasan bersuara ada di video Pembahasan. Suara di papan interaktif, Kamus, dan Chat tetap.
 - **Selebar layar.** Tanpa kotak luar bergaris hitam. Di komputer ruangnya tepat satu layar: header situs, baris atas 64 px, papan, lima langkah, garis bawah hijau. Papan interaktif dan pelajaran yang isinya lebih panjang tetap bisa digulung.
 - **Baris atas putih:** Kembali, tombol kelas dan level (mis. 文 Grammar N4), lima tab dengan garis merah di bawah tab aktif, waktu, Tambah Materi (hanya akun official), tiga alat berwarna (Peserta, Kamus, Tugas), Pengaturan, Keluar. Tidak ada ikon Chat di sini.
 - **Panel kategori** di kiri, putih tanpa warna: enam kelas, level yang punya materi, dan roadmap di bawah level yang terbuka (`class-category.tsx`). "Sembunyikan" menutupnya, tab kecil "Pilih kategori" di tepi papan atau tombol kelas di baris atas membukanya lagi. Pilihan ini diingat di perangkat. Seluruh isinya digulung di dalam panel.

@@ -45,6 +45,7 @@ const room = (path) => `${path}?view=class&tab=board`;
   ok(look.title === "rgb(255, 226, 122)" && look.mean === "rgb(251, 250, 244)", "judul pola kuning, artinya putih");
   ok(look.steps === "めあて,形,場面,練習,まとめ", "lima langkah hanya bahasa Jepang");
   ok(look.scroll <= 0, "ruang tepat satu layar");
+  ok((await p.locator(".scr-boardbar button").count()) === 1, "papan tanpa tombol Dengar");
   ok((await p.locator(".scr-side button").count()) === 3 && (await p.locator(".scr-side [data-testid=class-tool-chat]").count()) === 0, "baris atas berisi Peserta, Kamus, Tugas, tanpa ikon Chat");
   ok(await at("class-add-material").isVisible(), "Tambah Materi tampil untuk akun official");
   await at("board-step-form").click();
