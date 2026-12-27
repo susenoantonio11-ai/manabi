@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useId, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { nameToKana } from "@/components/intro/name-kana";
 import { Spinner } from "@/components/ui/spinner";
@@ -24,9 +24,6 @@ const VALIDATION_KEYS: (keyof AuthFormMessages)[] = [
 // ID Siswa resmi: MNB-YY-NNNNN. Isian tanpa "@" juga diperlakukan sebagai ID Siswa.
 const looksLikeStudentId = (v: string) => /^mnb-/i.test(v) || !v.includes("@");
 
-/** Tanggal di kertas, mengikuti jam perangkat siswa. Kosong saat dirender server supaya tidak berbeda hari. */
-const subscribeNever = () => () => undefined;
-const jaToday = () => new Intl.DateTimeFormat("ja-JP", { year: "numeric", month: "long", day: "numeric", weekday: "short" }).format(new Date());
 
 function safeNext(raw: string | null): string | null {
   // Cegah open redirect: hanya path internal
@@ -52,7 +49,6 @@ export function StudentAuthForm({ mode }: { mode: Mode }) {
   const [errs, setErrs] = useState<FieldErrors>({});
   const [showPw, setShowPw] = useState(false);
   const [showReset, setShowReset] = useState(false);
-  const today = useSyncExternalStore(subscribeNever, jaToday, () => "");
   const [name, setName] = useState("");
   const resetId = useId();
   const next = safeNext(params.get("next"));
@@ -165,176 +161,73 @@ export function StudentAuthForm({ mode }: { mode: Mode }) {
   const first = name.trim().split(/\s+/)[0] ?? "";
   const kana = nameToKana(first).map((part) => part.kana).join("");
 
+  const v = params.get("v") === "b" ? "b" : "a";
+  const vq = `${qs}${qs ? "&" : "?"}v=${v}`;
+  const eye = (
+    <button type="button" onClick={() => setShowPw((on) => !on)} aria-label={showPw ? T.hide : T.show} aria-pressed={showPw} aria-controls="password">
+      {showPw ? <EyeOff className="size-[18px]" aria-hidden /> : <Eye className="size-[18px]" aria-hidden />}
+    </button>
+  );
   return (
-    <main id="lp-main" className="lp-wrap gk" data-testid={isLogin ? "auth-login" : "auth-register"}>
-      <header className="gk-title">
-        <h1 id="auth-title" className="hm-h1" data-testid="auth-title">
-          {isLogin ? T.loginTitle : T.registerTitle}
-        </h1>
-        {locale !== "ja" && (
-          <p className="gk-ja" lang="ja">
-            {isLogin ? "おかえりなさい。" : "はじめまして。"}
-          </p>
-        )}
-        <p>{isLogin ? T.loginSub : T.registerSub}</p>
-      </header>
-
-      <section className="gk-form" aria-labelledby="auth-title">
-        <nav className="gk-tabs" aria-label={T.tablist}>
-          <Link href={`/login${qs}`} aria-current={isLogin ? "page" : undefined} data-testid="tab-login">
-            {T.tabLogin}
-          </Link>
-          <Link href={`/register${qs}`} aria-current={!isLogin ? "page" : undefined} data-testid="tab-register">
-            {T.tabRegister}
-          </Link>
-        </nav>
-
-        <form onSubmit={onSubmit} noValidate aria-busy={pending}>
-          <div className="gk-paper-head">
-            <h2>
-              <span lang="ja">{isLogin ? "出席票" : "受講申込書"}</span>
-              {isLogin ? T.loginPaper : T.registerPaper}
-            </h2>
-            <p lang="ja">{today}</p>
-            <span className="gk-stamp" lang="ja" aria-hidden>
-              {isLogin ? "出席" : "受付"}
-            </span>
-          </div>
-
-          {isLogin && params.get("student") === "1" && (
-            <p className="gk-note" data-testid="student-login-hint">
-              {T.studentHint}
-            </p>
-          )}
-          {formError && (
-            <p role="alert" className="gk-note is-err">
-              {formError}
-            </p>
-          )}
-
-          <div className="gk-rows">
+    <main id="lp-main" className={`lg is-${v}`} data-testid={isLogin ? "auth-login" : "auth-register"}>
+      <section className="lg-card" aria-labelledby="auth-title">
+        <header>
+          <h1 id="auth-title" data-testid="auth-title">{isLogin ? "Selamat datang kembali" : "Buat akun baru"}</h1>
+          <p>{isLogin ? T.loginSub : "Akun gratis. Setelah ini kamu memilih program dan menerima ID Siswa."}</p>
+          <p className="lg-ja" lang="ja">{isLogin ? "おかえりなさい" : "はじめまして"}</p>
+        </header>
+        <div className="lg-main">
+          <nav aria-label={T.tablist}>
+            <Link href={`/login${vq}`} aria-current={isLogin ? "page" : undefined} data-testid="tab-login">{T.submitLogin}</Link>
+            <Link href={`/register${vq}`} aria-current={!isLogin ? "page" : undefined} data-testid="tab-register">{T.tabRegister}</Link>
+          </nav>
+          <form onSubmit={onSubmit} noValidate aria-busy={pending}>
+            {isLogin && params.get("student") === "1" && <p className="lg-note" data-testid="student-login-hint">{T.studentHint}</p>}
+            {formError && <p role="alert" className="lg-note is-err">{formError}</p>}
             {isLogin ? (
-              <Field id="identifier" ja="ID・メール" label={T.identifier} error={errs.identifier} hint={T.identifierHelp}>
-                <input
-                  id="identifier"
-                  name="identifier"
-                  type="text"
-                  inputMode="email"
-                  autoComplete="username"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  placeholder={T.identifierPh}
-                  aria-invalid={!!errs.identifier || undefined}
-                  aria-describedby="identifier-msg"
-                />
+              <Field id="identifier" ja="" label={T.identifier} error={errs.identifier} hint={/^mnb/i.test(name) ? T.identifierHelp : undefined}>
+                <input id="identifier" name="identifier" type="text" inputMode="email" autoComplete="username" autoCapitalize="none" spellCheck={false}
+                  placeholder={T.identifierPh} onChange={(e) => setName(e.target.value)} aria-invalid={!!errs.identifier || undefined} aria-describedby="identifier-msg" />
               </Field>
             ) : (
               <>
-                <div className="gk-field gk-kana">
-                  <p>
-                    <span lang="ja">フリガナ</span>
-                    {T.reading}
-                  </p>
-                  <div>
-                    <output lang="ja" htmlFor="display_name" data-testid="auth-kana">
-                      {kana}
-                    </output>
-                    <small>{kana ? T.readingNote : T.readingEmpty}</small>
-                  </div>
-                </div>
-                <Field id="display_name" ja="氏名" label={T.name} error={errs.display_name}>
-                  <input id="display_name" name="display_name" autoComplete="name" onChange={(e) => setName(e.target.value)}
-                    aria-invalid={!!errs.display_name || undefined} aria-describedby={errs.display_name ? "display_name-msg" : undefined} />
+                <Field id="display_name" ja={kana} label={T.name} error={errs.display_name}>
+                  <input id="display_name" name="display_name" autoComplete="name" onChange={(e) => setName(e.target.value)} aria-invalid={!!errs.display_name || undefined} />
                 </Field>
-                <Field id="email" ja="メール" label={T.email} error={errs.email}>
-                  <input id="email" name="email" type="email" inputMode="email" autoComplete="email" placeholder={T.emailPh}
-                    aria-invalid={!!errs.email || undefined} aria-describedby={errs.email ? "email-msg" : undefined} />
+                <Field id="email" ja="" label={T.email} error={errs.email}>
+                  <input id="email" name="email" type="email" autoComplete="email" placeholder={T.emailPh} aria-invalid={!!errs.email || undefined} />
                 </Field>
               </>
             )}
-            <Field
-              id="password"
-              ja="パスワード"
-              label={T.password}
-              error={errs.password}
-              hint={!isLogin ? T.passwordHint : undefined}
-              trailing={
-                <button type="button" onClick={() => setShowPw((on) => !on)} aria-label={showPw ? T.hide : T.show} aria-pressed={showPw} aria-controls="password">
-                  {showPw ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}
-                </button>
-              }
-            >
-              <input
-                id="password"
-                name="password"
-                type={showPw ? "text" : "password"}
-                autoComplete={isLogin ? "current-password" : "new-password"}
-                aria-invalid={!!errs.password || undefined}
-                aria-describedby={errs.password || !isLogin ? "password-msg" : undefined}
-              />
+            <Field id="password" ja="" label={T.password} error={errs.password} hint={!isLogin ? T.passwordHint : undefined} trailing={eye}>
+              <input id="password" name="password" type={showPw ? "text" : "password"} autoComplete={isLogin ? "current-password" : "new-password"} aria-invalid={!!errs.password || undefined} />
             </Field>
-          </div>
-
-          {isLogin && (
-            <div className="gk-row">
-              <label>
-                <input type="checkbox" name="remember" defaultChecked /> {T.remember}
-              </label>
-              <button type="button" className="gk-link" onClick={() => setShowReset((on) => !on)} aria-expanded={showReset} aria-controls={resetId}>
-                {T.forgot}
-              </button>
-            </div>
-          )}
-          {isLogin && showReset && (
-            <p id={resetId} role="status" className="gk-note">
-              {T.forgotInfo}
-            </p>
-          )}
-          <button type="submit" className="hm-cta" disabled={pending} data-testid="auth-submit">
-            {pending && <Spinner />}
-            {pending ? (isLogin ? T.loadingLogin : T.loadingRegister) : isLogin ? T.submitLogin : T.submitRegister}
-          </button>
-        </form>
-        <p className="gk-small">{T.disclaimer}</p>
+            {isLogin && (
+              <div className="lg-row">
+                <label><input type="checkbox" name="remember" defaultChecked /> {T.remember}</label>
+                <button type="button" onClick={() => setShowReset((on) => !on)} aria-expanded={showReset} aria-controls={resetId}>{T.forgot}</button>
+              </div>
+            )}
+            {isLogin && showReset && <p id={resetId} role="status" className="lg-note">{T.forgotInfo}</p>}
+            <button type="submit" className="lg-go" disabled={pending} data-testid="auth-submit">
+              {pending && <Spinner />}
+              {pending ? (isLogin ? T.loadingLogin : T.loadingRegister) : isLogin ? T.submitLogin : T.submitRegister}
+            </button>
+          </form>
+        </div>
       </section>
-
-      <ol className="gk-steps" aria-label={T.stepsLabel} data-testid="auth-steps">
-        {T.steps.map((step, i) => (
-          <li key={step.title}>
-            <span lang="ja" aria-hidden>
-              {"一二三"[i]}
-            </span>
-            <b>{step.title}</b>
-            <span>{step.body}</span>
-          </li>
-        ))}
-      </ol>
     </main>
   );
 }
 
-/** Baris formulir: istilah Jepang di atas nama isiannya. Dalam bahasa Jepang cukup satu nama. */
 function Field({ id, ja, label, error, hint, trailing, children }: {
   id: string; ja: string; label: string; error?: string; hint?: string; trailing?: ReactNode; children: ReactNode;
 }) {
-  const { locale } = useI18n();
   return (
-    <div className="gk-field">
-      <label htmlFor={id}>
-        <span lang="ja" aria-hidden={locale !== "ja" || undefined}>
-          {ja}
-        </span>
-        {locale !== "ja" && label}
-      </label>
-      <div className="gk-input">
-        {children}
-        {trailing}
-      </div>
-      {(error || hint) && (
-        <p id={`${id}-msg`} className={error ? "gk-msg is-err" : "gk-msg"}>
-          {error ?? hint}
-        </p>
-      )}
+    <div className="lg-field">
+      <label htmlFor={id}>{label}{ja && <output lang="ja" data-testid="auth-kana">{ja}</output>}</label>
+      <div className="lg-input">{children}{trailing}</div>
+      {(error || hint) && <p id={`${id}-msg`} className={error ? "is-err" : undefined}>{error ?? hint}</p>}
     </div>
   );
 }
