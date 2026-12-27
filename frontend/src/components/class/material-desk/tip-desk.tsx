@@ -3,8 +3,10 @@
 /** Meja コツ pola (docs/153): dihitung per level, ditulis AI sebagai draf dari materi polanya, lalu disetujui admin. */
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Loader2 } from "lucide-react";
 import { fill } from "@/components/course/jlpt-text";
 import { api } from "@/lib/api";
+import { useI18n } from "@/lib/i18n/auth-i18n";
 import { codeLessons, type PatternTip } from "@/lib/explainers";
 import { TIP_URL, tipApproveSchema, tipOverviewSchema, tipPageSchema, tipSchema, type TipCell, type TipOverview, type TipPage } from "@/lib/pattern-tips";
 import type { DeskText } from "./desk-text";
@@ -13,6 +15,7 @@ import { TipCard } from "./tip-card";
 
 const COUNTS = [10, 25, 50, 100] as const;
 const SHOWS = ["draft", "look", "live"] as const;
+const CLOCK = { id: "id-ID", en: "en-GB", ja: "ja-JP" } as const;
 type Show = (typeof SHOWS)[number];
 type Row = Omit<TipCell, "level"> & { name: string; level: number | null };
 
@@ -59,6 +62,52 @@ export function TipSection({ T, onOpen }: { T: DeskText; onOpen: () => void }) {
   );
 }
 
+const autoRuns = ({ ai, auto: a }: TipOverview) => ai && a.on && a.todo > 0 && !a.paused_until && a.used < a.limit;
+
+/** Pola yang pembahasannya sudah disetujui diisi server sebagai draf, tanpa menunggu tombol. */
+function AutoFill({ T, data, busy, onTurn }: { T: DeskText; data: TipOverview; busy: boolean; onTurn: (on: boolean) => void }) {
+  const A = T.kotsu.auto;
+  const { locale } = useI18n();
+  const a = data.auto;
+  const n = a.todo;
+  const m = a.limit * a.size;
+  const state = () => {
+    if (!data.ai) return T.kotsu.aiOff;
+    if (!a.on) return fill(A.off, { n });
+    if (!n) return A.done;
+    if (a.paused_until) return fill(A.paused, { t: new Date(a.paused_until).toLocaleTimeString(CLOCK[locale], { hour: "2-digit", minute: "2-digit" }), x: a.error ?? "" });
+    if (a.used >= a.limit) return fill(A.limit, { n, m });
+    if (data.working) return A.waiting;
+    return `${fill(A.working, { n, m })}${a.error ? ` ${fill(A.last, { x: a.error })}` : ""}`;
+  };
+  return (
+    <section className="t-sc" data-testid="tip-auto" data-on={a.on} data-todo={n}>
+      <Head title={A.title} note={a.total ? fill(A.note, { b: a.total }) : A.none} />
+      {a.total > 0 && (
+        <>
+          <p className="t-auto" role="status" data-testid="tip-auto-state">
+            {autoRuns(data) && !data.working && <Loader2 className="size-5 flex-none animate-spin" aria-hidden />}
+            <span>{state()}</span>
+          </p>
+          {a.self_only > 0 && <p className="t-kt">{fill(A.own, { n: a.self_only })}</p>}
+          <div className="t-row">
+            {(!a.on || (n > 0 && !!(a.paused_until || a.error))) && (
+              <button type="button" className="t-kc is-hi" disabled={busy || !data.ai} onClick={() => onTurn(true)} data-testid="tip-auto-on">
+                {a.on ? A.again : A.start}
+              </button>
+            )}
+            {a.on && (
+              <button type="button" className="t-kc" disabled={busy} onClick={() => onTurn(false)} data-testid="tip-auto-off">
+                {A.stop}
+              </button>
+            )}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
 export function TipDesk({ T, onBack }: { T: DeskText; onBack: () => void }) {
   const K = T.kotsu;
   const lessons = useMemo(() => jftLessons(), []);
@@ -87,11 +136,12 @@ export function TipDesk({ T, onBack }: { T: DeskText; onBack: () => void }) {
     loadPage().catch((err) => setError(message(err, T.failed)));
   }, [loadPage, ready, T]);
   const working = data?.working ?? 0;
+  const every = working ? 2500 : data && autoRuns(data) ? 15000 : 0;
   useEffect(() => {
-    if (!working) return;
-    const t = window.setInterval(() => loadData().catch(() => undefined), 2500);
+    if (!every) return;
+    const t = window.setInterval(() => loadData().catch(() => undefined), every);
     return () => window.clearInterval(t);
-  }, [working, loadData]);
+  }, [every, loadData]);
 
   async function run(name: string, work: () => Promise<void>) {
     setBusy(name);
@@ -168,6 +218,7 @@ export function TipDesk({ T, onBack }: { T: DeskText; onBack: () => void }) {
     <div className="t-gd" data-testid="tip-desk" data-working={working}>
       <div className="t-main">
         {back}
+        <AutoFill T={T} data={data} busy={!!busy} onTurn={(on) => void run("auto", async () => setData(await api(`${TIP_URL}/auto`, tipOverviewSchema, { method: "PUT", body: { on } })))} />
         {(!!data.ready || !!working || !!live || note) && (
           <section className="t-sc" data-testid="tip-review">
             <Head title={K.review} note={K.reviewSub} />
