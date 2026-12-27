@@ -34,8 +34,11 @@ import { materialHref } from "@/lib/practice-links";
 import { addMaterialHref } from "@/lib/material-destinations";
 import { speakJa } from "@/lib/speech";
 import { DOKKAI_LEVELS, saveLevel, useReadingMaterials, type DokkaiLevel } from "./dokkai-data";
+import { BookLesson } from "@/components/about/book-lesson";
+import { RubyLine } from "@/components/questions/ruby-line";
 import { ReadingCenter } from "./reading-center";
-import { isCleared, pad, readLevel, stepsDone, type StepId } from "./reading-class-data";
+import { useReadingBook } from "./reading-book";
+import { isCleared, pad, readLevel, STEP_IDS, stepsDone, type StepId } from "./reading-class-data";
 import { readingMaterial, ReadingPractice } from "./reading-practice";
 import { lessonById, LESSONS, lessonsOf, plain, say, textOf, translate, type ReadingLesson } from "./reading-lessons";
 import { LessonSource, ReadingLiveBoard } from "./reading-live-board";
@@ -77,12 +80,15 @@ export function ReadingLearnClass() {
     setSaved(readLevel());
   }, []);
   const { done, mark } = useBoardDone<StepId>("reading", user?.id ?? "guest");
-  const linked = lessonById(params.get("lesson"));
+  const wanted = params.get("lesson");
+  const fixed = lessonById(wanted);
   const asked = Number(urlLevel);
-  const level = linked?.level ?? (asked >= 1 && asked <= 5 ? asked : (saved ?? 5));
-  const list = lessonsOf(level);
+  const level = fixed?.level ?? (asked >= 1 && asked <= 5 ? asked : (saved ?? 5));
+  // Level yang punya buku 読解 (docs/161): pertemuan bukunya lebih dulu, bacaan MANABI yang lama tetap ada di bawahnya
+  const book = useReadingBook(level);
+  const list = [...book.lessons, ...lessonsOf(level)];
+  const linked = fixed ?? book.lessons.find((l) => l.id === wanted) ?? null;
   const lesson = linked ?? list.find((l) => !isCleared(done, l.id)) ?? list[0];
-  const at = LESSONS.indexOf(lesson);
   const idx = list.indexOf(lesson);
   useRoomStart({
     lessons: moved ? null : list.map((l) => ({ key: readingLessonKey(l.id), params: { level: String(l.level), lesson: l.id }, open: !isCleared(done, l.id) })),
@@ -91,8 +97,12 @@ export function ReadingLearnClass() {
     watchable: useWatchable("lesson"),
   });
   const name = say(lesson.name, locale);
-  const lessonName = fill(T.readingN, { s: pad(lesson.number) });
+  const lessonName = fill(lesson.book ? T.meetingN : T.readingN, { s: pad(lesson.number) });
+  const own = lessonsOf(level);
   const cleared = list.filter((l) => isCleared(done, l.id)).length;
+  const ownCleared = own.filter((l) => isCleared(done, l.id)).length;
+  const bookPage = lesson.book && book.edition && book.version ? <BookLesson version={book.version} id={lesson.id} label={`${book.edition.name}, ${name}`} /> : null;
+  const finishBook = () => STEP_IDS.forEach((step) => mark(lesson.id, step));
 
   const go = (l: ReadingLesson) => {
     saveLevel(l.level as DokkaiLevel);
@@ -117,6 +127,38 @@ export function ReadingLearnClass() {
   const materials = catalog?.items ?? [];
   const [open, setOpen] = useState<Record<string, boolean>>({});
 
+  const row = (l: ReadingLesson) => {
+    const active = l === lesson;
+    return (
+      <button
+        key={l.id}
+      type="button"
+      className={`mcl-lesson-row${active ? " is-active" : ""}`}
+      aria-current={active ? "step" : undefined}
+      onClick={() => {
+        saveLevel(l.level as DokkaiLevel);
+        setParam({ lesson: l.id, level: String(l.level), room: null });
+      }}
+      data-testid="reading-row"
+    >
+      {isCleared(done, l.id) ? (
+        <CircleCheck className="size-4" aria-hidden />
+      ) : active ? (
+        <PlayCircle className="size-4" aria-hidden />
+      ) : stepsDone(done, l.id) ? (
+        <CircleDot className="size-4" aria-hidden />
+      ) : (
+        <span className="mcl-dot" aria-hidden />
+      )}
+      <span>
+        <b>{`${pad(l.number)}. ${say(l.name, locale)}`}</b>
+        {l.title !== say(l.name, locale) && <small lang="ja">{l.title}</small>}
+      </span>
+      <RowScore score={scoreOf(readingMaterial(l.id))} />
+    </button>
+    );
+  };
+
   const roadmap = (
     <div data-testid="reading-roadmap">
       <div className="mcl-foundation">
@@ -131,47 +173,38 @@ export function ReadingLearnClass() {
           </span>
         </div>
       </div>
+      {book.edition?.weeks.map((w) => {
+        const rows = book.lessons.filter((l) => l.book!.week === w.n);
+        const ok = rows.filter((l) => isCleared(done, l.id)).length;
+        const here = lesson.book?.week === w.n;
+        const isOpen = open[`w${w.n}`] ?? here;
+        return (
+          <RoadmapSource
+            key={w.n}
+            title={fill(T.bookWeek, { n: w.n, t: w.t })}
+            meta={fill(T.bookDone, { a: ok, n: rows.length })}
+            done={ok === rows.length}
+            current={here}
+            open={isOpen}
+            onToggle={() => setOpen({ ...open, [`w${w.n}`]: !isOpen })}
+            testId={`reading-book-week-${w.n}`}
+          >
+            {rows.map((l) => row(l))}
+          </RoadmapSource>
+        );
+      })}
       <RoadmapSource
         title={T.lessonsSource}
-        meta={fill(T.doneOf, { a: cleared, n: list.length })}
-        done={cleared === list.length}
-        current
-        open={open.manabi ?? true}
-        onToggle={() => setOpen({ ...open, manabi: !(open.manabi ?? true) })}
+        meta={fill(T.doneOf, { a: ownCleared, n: own.length })}
+        done={ownCleared === own.length}
+        current={!lesson.book}
+        open={open.manabi ?? !lesson.book}
+        onToggle={() => setOpen({ ...open, manabi: !(open.manabi ?? !lesson.book) })}
         testId="reading-source-manabi"
       >
-        {list.map((l) => {
-          const active = l === lesson;
-          return (
-            <button
-              key={l.id}
-              type="button"
-              className={`mcl-lesson-row${active ? " is-active" : ""}`}
-              aria-current={active ? "step" : undefined}
-              onClick={() => {
-                saveLevel(l.level as DokkaiLevel);
-                setParam({ lesson: l.id, level: String(l.level), room: null });
-              }}
-              data-testid="reading-row"
-            >
-              {isCleared(done, l.id) ? (
-                <CircleCheck className="size-4" aria-hidden />
-              ) : active ? (
-                <PlayCircle className="size-4" aria-hidden />
-              ) : stepsDone(done, l.id) ? (
-                <CircleDot className="size-4" aria-hidden />
-              ) : (
-                <span className="mcl-dot" aria-hidden />
-              )}
-              <span>
-                <b>{`${pad(l.number)}. ${say(l.name, locale)}`}</b>
-                <small lang="ja">{l.title}</small>
-              </span>
-              <RowScore score={scoreOf(readingMaterial(l.id))} />
-            </button>
-          );
-        })}
+        {own.map((l) => row(l))}
       </RoadmapSource>
+
       {materials.map((m, i) => {
         const isOpen = open[m.id] ?? false;
         return (
@@ -208,9 +241,74 @@ export function ReadingLearnClass() {
       </button>
     </div>
   );
-  const next = LESSONS[at + 1] ?? null;
+  const next = lesson.book ? (list[idx + 1] ?? null) : (LESSONS[LESSONS.indexOf(lesson) + 1] ?? null);
 
-  const classTab = (
+  const bookTab = lesson.book && (
+    <div className="gr-lesson kj-lesson" data-testid="reading-book-lesson">
+      <div className="dk-practice__head">
+        <h3>
+          {`${lessonName}: ${name}`} <span className="dk-tag">{`N${level}`}</span>
+        </h3>
+        {nav}
+      </div>
+      <p data-testid="reading-book-goal">{lesson.book.goal}</p>
+      {bookPage}
+      {lesson.lines.length > 0 && (
+        <section className="gr-examples" aria-labelledby="rl-title">
+          <h2 id="rl-title" className="rd-lesson-title" lang="ja" data-testid="reading-title">
+            {lesson.title}
+          </h2>
+          <ol>
+            {lesson.lines.map(([line, ...meaning], i) => (
+              <li key={i} className="gr-example" data-testid="reading-line">
+                <FileText className="gr-example__icon size-4" aria-hidden />
+                <div>
+                  <p lang="ja" className="gr-example__ja">
+                    <RubyLine text={lesson.book!.ruby[i]} />
+                  </p>
+                  {showTr && (
+                    <p className="gr-example__tr" data-collect-ignore>
+                      {translate(meaning, locale)}
+                    </p>
+                  )}
+                </div>
+                <button type="button" className="gr-play" onClick={() => speakJa(line)} aria-label={T.listen}>
+                  <Volume2 className="size-5" aria-hidden />
+                </button>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+      <div className="gr-toolbar" role="toolbar" aria-label={t(k("kanjiEco.toolbar"))}>
+        {lesson.lines.length > 0 && (
+          <button type="button" className={`gr-tool${showTr ? " is-on" : ""}`} aria-pressed={showTr} onClick={() => setShowTr(!showTr)} data-testid="reading-translation">
+            <Languages className="size-4" aria-hidden /> {T.translation}
+          </button>
+        )}
+        <span className="gr-toolbar__spacer" />
+        {nav}
+      </div>
+      <div className="mcl-actions">
+        <button type="button" className="dk-btn" onClick={() => setParam({ tab: "practice", drill: "quiz", lesson: lesson.id, level: String(level) })} data-testid="reading-book-practice">
+          <PlayCircle className="size-4" aria-hidden /> {T.toPractice}
+        </button>
+        <button type="button" className="mcl-outline-btn" disabled={isCleared(done, lesson.id)} onClick={finishBook} data-testid="reading-book-done">
+          <CircleCheck className="size-4" aria-hidden /> {isCleared(done, lesson.id) ? T.bookMarked : T.bookMark}
+        </button>
+        {next && (
+          <button type="button" className="mcl-outline-btn" onClick={() => go(next)}>
+            {T.nextReading} <ChevronRight className="size-4" aria-hidden />
+          </button>
+        )}
+      </div>
+      <p className="avc-note" data-collect-ignore>
+        {fill(T.bookNote, { l: level })}
+      </p>
+    </div>
+  );
+
+  const classTab = bookTab || (
     <div className="gr-lesson kj-lesson" data-testid="reading-lesson">
       <div className="dk-practice__head">
         <h3>
@@ -296,8 +394,8 @@ export function ReadingLearnClass() {
         <h3 lang="ja">{lesson.title}</h3>
         {nav}
       </div>
-      <SlideReader key={lesson.id} text={textOf(lesson).join("\n")} />
-      <LessonSource lesson={lesson} />
+      {lesson.lines.length ? <SlideReader key={lesson.id} text={textOf(lesson).join("\n")} /> : <p className="mcl-note">{T.bookNoText}</p>}
+      {!lesson.book && <LessonSource lesson={lesson} />}
     </div>
   );
 
@@ -347,13 +445,13 @@ export function ReadingLearnClass() {
     heading: lesson.title,
     reading: null,
     meaning: name,
-    examples: lesson.lines.map(([line, ...meaning]) => ({ ja: plain(line), tr: translate(meaning, locale) })),
+    examples: lesson.lines.map(([line, ...meaning]) => ({ ja: lesson.book ? line : plain(line), tr: translate(meaning, locale) })),
   };
   const addHref = addMaterialHref({ program: "jlpt", course: "dokkai", cls: `n${level}` });
   const practiceTab = (
     <div data-testid="reading-practice">
       <ReadingPractice lesson={lesson} board={board} mode={params.get("drill")} source={params.get("source")} onParams={setParam} onItem={setExamItem} addHref={user?.role === "admin" ? addHref : null} />
-      <LessonSource lesson={lesson} />
+      {!lesson.book && <LessonSource lesson={lesson} />}
     </div>
   );
 
@@ -410,9 +508,9 @@ export function ReadingLearnClass() {
     course: "reading",
     level: `N${level}`,
     jlpt: true,
-    module: T.lessonsSource,
+    module: lesson.book && book.edition ? book.edition.name : T.lessonsSource,
     next: { n: idx + 1, ja: lesson.title, goal: name },
-    steps: "読む ことば 指示語 順番 要点",
+    steps: lesson.book ? "めあて 形 場面 練習 まとめ" : "読む ことば 指示語 順番 要点",
     lessons: list.map((l, i) => ({ id: l.id, n: i + 1, ja: l.title, href: `${pathname}?view=class&tab=board&level=${l.level}&lesson=${l.id}`, done: isCleared(done, l.id), now: l === lesson })),
     moduleCount: { done: cleared, total: list.length, unit: "meeting" },
     history,
@@ -430,13 +528,18 @@ export function ReadingLearnClass() {
   const virtualLesson: VirtualLesson = {
     title: `N${level} · ${lessonName}: ${name}`,
     board,
-    objectives: T.goals,
+    objectives: lesson.book ? [lesson.book.goal] : T.goals,
     context,
     explainPrompt: T.explainPrompt,
-    live: {
-      label: T.boardTitle,
-      node: <ReadingLiveBoard lesson={lesson} done={done} mark={markStep} onPick={go} onNext={next && (() => go(next))} />,
-    },
+    // Pertemuan buku tidak punya papan lima langkah: bukunya dibaca di tab Materi, dan "Simpan dan selesai" menandainya selesai
+    ...(lesson.book
+      ? { onFinish: finishBook }
+      : {
+          live: {
+            label: T.boardTitle,
+            node: <ReadingLiveBoard lesson={lesson} done={done} mark={markStep} onPick={go} onNext={next && (() => go(next))} />,
+          },
+        }),
   };
 
   return (
@@ -460,7 +563,7 @@ export function ReadingLearnClass() {
         </>
       }
       roadmap={roadmap}
-      levels={{ current: level, available: DOKKAI_LEVELS.filter((l) => lessonsOf(l).length), onPick: pickLevel, testId: "reading-level", jft: studyRoomHref({ exam: "jft", category: "reading" }) }}
+      levels={{ current: level, available: DOKKAI_LEVELS.filter((l) => lessonsOf(l).length || (l === level && list.length)), onPick: pickLevel, testId: "reading-level", jft: studyRoomHref({ exam: "jft", category: "reading" }) }}
       tabs={tabs}
       onTab={(id) => setParam({ tab: id, room: null })}
       tools={tools}

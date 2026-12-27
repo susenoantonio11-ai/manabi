@@ -7,15 +7,16 @@ import { fill } from "@/components/course/jlpt-text";
 import { SourceLink } from "@/components/sources/source-link";
 import { INTL_LOCALE, useI18n } from "@/lib/i18n/auth-i18n";
 import type { CurriculumInfo } from "./curriculum-api";
-import { VOLUMES, type GrammarBook } from "./curriculum-data";
+import type { GrammarBook } from "./curriculum-data";
 import { CurriculumDownload } from "./curriculum-download";
 import { CURRICULUM_GRAMMAR_TEXT } from "./curriculum-grammar-text";
+import { CURRICULUM_READING_TEXT } from "./curriculum-reading-text";
 import { sectionLabel, useLastRead } from "./curriculum-page";
 import type { CurriculumText } from "./curriculum-text";
 
 export function CurriculumGrammar({ T, book, info, official, onChange }: { T: CurriculumText; book: GrammarBook; info: CurriculumInfo | null | undefined; official: boolean; onChange: () => void }) {
   const { locale } = useI18n();
-  const N = CURRICULUM_GRAMMAR_TEXT[book.level][locale];
+  const N = book.kind === "reading" ? CURRICULUM_READING_TEXT[locale] : CURRICULUM_GRAMMAR_TEXT[book.level as 4 | 3 | 2 | 1][locale];
   const last = useLastRead(book);
   const downloads = !!info?.downloads && (official || info.downloads.length > 0);
   return (
@@ -69,7 +70,7 @@ export function CurriculumGrammar({ T, book, info, official, onChange }: { T: Cu
           </p>
         </div>
         <div className="cu-stages">
-          {VOLUMES.map((v) => (
+          {book.volumes.map((v) => (
             <section key={v} className={`cu-stage is-${v}`} aria-labelledby={`cu-stage-${v}`}>
               <header>
                 <h3 id={`cu-stage-${v}`} className="jh-serif">
@@ -98,7 +99,7 @@ export function CurriculumGrammar({ T, book, info, official, onChange }: { T: Cu
                             <a href={`#${book.prefix}-${l.n}`}>
                               <span aria-hidden>{l.k === "p" ? l.n : l.k === "b" ? "工" : "門"}</span>
                               <span>
-                                <b lang={l.k === "p" ? "ja" : undefined}>{l.p}</b> <small>{l.t}</small>
+                                <b lang={l.k === "p" && book.kind === "grammar" ? "ja" : undefined}>{l.p}</b> <small>{l.t}</small>
                               </span>
                               <ArrowRight aria-hidden />
                             </a>
@@ -145,7 +146,7 @@ export function CurriculumGrammar({ T, book, info, official, onChange }: { T: Cu
           <a className="jh-btn is-black" href={`#${book.contents}`}>
             {N.contents}
           </a>
-          <Link className="jh-btn" href="/grammar">
+          <Link className="jh-btn" href={book.kind === "reading" ? "/practice/reading" : "/grammar"}>
             {N.program}
           </Link>
           <small>

@@ -31,6 +31,8 @@ export type ReadingLesson = {
   gist: Tri;
   quiz: { ask: string; options: string[]; answer: number; why: Tri }[];
   source?: (typeof DOKKAI_NEWS)[number]["source"];
+  /** Pertemuan dari buku 読解 (docs/161): isinya dari paket buku, soalnya membawa bacaannya sendiri, cara baca ditulis 学{がく}せい. */
+  book?: { n: number; week: number; goal: string; ruby: string[]; items: { passage: string; ask: string; options: string[]; answer: number; why: string }[] };
 };
 
 const L: Omit<ReadingLesson, "id" | "level" | "number">[][] = [

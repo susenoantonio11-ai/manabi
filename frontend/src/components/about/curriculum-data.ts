@@ -1,6 +1,7 @@
 // Kerangka kurikulum Introduce to Japanese (docs/139): hanya judul bagian, supaya setiap QR di buku cetak langsung mengenali harinya walau
 // pembacanya belum masuk. Isi buku berhak cipta dan TIDAK BOLEH ditulis di repo, tempatnya di object storage. curriculum-outline.json
 // dibuat oleh alat/paket.py di folder sumber buku.
+import d5 from "./curriculum-d5-outline.json";
 import n1 from "./curriculum-n1-outline.json";
 import n2 from "./curriculum-n2-outline.json";
 import n3 from "./curriculum-n3-outline.json";
@@ -25,7 +26,7 @@ const PARTS = outline.parts;
 export type Section = { id: string; kind: "day" | "letters" | "part" | "lesson"; n: number; title: string; day?: number };
 /** key: huruf atau tahap untuk buku pertama, "w3" = minggu 3 di buku tata bahasa. */
 export type Group = { key: "open" | StageId | "end" | `w${number}`; sections: Section[] };
-export type BookSlug = "introduce-to-japanese" | "bunpou-n4" | "bunpou-n3" | "bunpou-n2" | "bunpou-n1";
+export type BookSlug = "introduce-to-japanese" | "bunpou-n4" | "bunpou-n3" | "bunpou-n2" | "bunpou-n1" | "dokkai-n5";
 export type Book = {
   slug: BookSlug;
   name: string;
@@ -61,9 +62,12 @@ export const INTRO: Book = { slug: "introduce-to-japanese", name: "Introduce to 
 
 // ---------- 文法 N4, N3, N2, dan N1 (docs/144, docs/146, docs/150, docs/157). Tanda #n4-1 sampai #n4-120, #n3-1 sampai #n3-152, #n2-1 sampai #n2-150, dan #n1-1 sampai #n1-149 TERCETAK sebagai QR, jangan diubah. ----------
 export const VOLUMES: StageId[] = [1, 2, 3, 4];
+/** Buku berjilid: tata bahasa (empat jilid) dan membaca (dua jilid, docs/161). */
 export type GrammarBook = Book & {
-  level: 4 | 3 | 2 | 1;
-  prefix: "n4" | "n3" | "n2" | "n1";
+  kind: "grammar" | "reading";
+  level: 5 | 4 | 3 | 2 | 1;
+  prefix: "n4" | "n3" | "n2" | "n1" | "d5";
+  volumes: StageId[];
   weeks: { n: number; t: string; j: number }[];
   lessons: { n: number; w: number; m: number; k: string; p: string; t: string }[];
   facts: { patterns: number; weeks: number; questions: number; volumes: number };
@@ -87,6 +91,8 @@ function grammarBook(level: 4 | 3 | 2 | 1, slug: BookSlug, questions: number, { 
   ];
   return {
     slug, level, prefix, weeks, lessons, groups,
+    kind: "grammar",
+    volumes: VOLUMES,
     name: `文法 N${level}`,
     home: `#bunpou-${prefix}`,
     first: `${prefix}-1`,
@@ -100,9 +106,37 @@ export const GRAMMAR_BOOKS = [grammarBook(4, "bunpou-n4", 1255, n4), grammarBook
 /** Buku tata bahasa untuk satu level JLPT, kosong = level itu belum punya buku. */
 export const grammarBookOf = (level: number) => GRAMMAR_BOOKS.find((b) => b.level === level);
 
-export const BOOKS: Book[] = [INTRO, ...GRAMMAR_BOOKS];
+// ---------- 読解 N5 (docs/161). Tanda #d5-1 sampai #d5-40 TERCETAK sebagai QR di dua jilidnya, jangan diubah. ----------
+function readingBook(level: 5, slug: BookSlug, questions: number, { weeks, lessons, parts }: typeof d5): GrammarBook {
+  const prefix = `d${level}` as const;
+  const named = (id: string): Section => ({ id, kind: "part", n: 0, title: parts.find((p) => p.id === id)?.t ?? id });
+  const groups: Group[] = [
+    { key: "open", sections: [named(`${prefix}-penerbit`), named(`${prefix}-cara`)] },
+    ...weeks.map((w): Group => ({ key: `w${w.n}`, sections: [named(`${prefix}-minggu-${w.n}`), ...lessons.filter((l) => l.w === w.n).map((l): Section => ({ id: `${prefix}-${l.n}`, kind: "lesson", n: l.n, title: l.t }))] })),
+    { key: "end", sections: [named(`${prefix}-rujukan`)] },
+  ];
+  const volumes = [...new Set(weeks.map((w) => w.j))] as StageId[];
+  return {
+    slug, level, prefix, weeks, groups, volumes,
+    kind: "reading",
+    lessons: lessons.map((l) => ({ n: l.n, w: l.w, m: l.n, k: l.k, p: l.t, t: "" })),
+    name: `読解 N${level}`,
+    home: `#dokkai-n${level}`,
+    first: `${prefix}-1`,
+    contents: `${prefix}-cara`,
+    sections: groups.flatMap((g) => g.sections),
+    last: `manabi.curriculum.last.${prefix}`,
+    facts: { patterns: lessons.length, weeks: weeks.length, questions, volumes: volumes.length },
+  };
+}
+export const READING_BOOKS = [readingBook(5, "dokkai-n5", 600, d5)];
+/** Buku membaca untuk satu level JLPT, kosong = level itu belum punya buku. */
+export const readingBookOf = (level: number) => READING_BOOKS.find((b) => b.level === level);
+const VOLUME_BOOKS = [...GRAMMAR_BOOKS, ...READING_BOOKS];
+
+export const BOOKS: Book[] = [INTRO, ...VOLUME_BOOKS];
 /** Buku yang dimaksud tanda # di alamat: tanda buku tata bahasa berawalan n4- atau berakhiran -n4, begitu juga n3, n2, dan n1. */
-export const bookOfHash = (hash: string): Book => GRAMMAR_BOOKS.find((b) => hash.startsWith(`#${b.prefix}-`) || hash.endsWith(`-${b.prefix}`)) ?? INTRO;
+export const bookOfHash = (hash: string): Book => VOLUME_BOOKS.find((b) => hash === b.home || hash.startsWith(`#${b.prefix}-`) || hash.endsWith(`-${b.prefix}`)) ?? INTRO;
 const BY_ID = new Map(BOOKS.flatMap((b) => b.sections).map((s) => [s.id, s]));
 
 /** Bagian dari tanda # di alamat. latihan-16 ada di dalam hari-16, ref-12 di dalam daftar pustaka. */
