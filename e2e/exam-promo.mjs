@@ -19,7 +19,7 @@ const context = async (locale, more = {}) => {
   c.on("page", (p) => p.on("pageerror", (e) => errors.push(`${p.url()} ${e}`)));
   return c;
 };
-const open = async (c, path = "/exam") => { const p = await c.newPage(); await p.goto(`${B}${path}`); await p.getByTestId("exam-promo").or(p.getByTestId("exam-promo-guest")).first().waitFor(); return p; };
+const open = async (c, path = "/exam") => { const p = await c.newPage(); await p.goto(`${B}${path}`); await p.getByTestId("exam-ticket").or(p.getByTestId("exam-promo-guest")).first().waitFor(); return p; };
 const shown = (p, id) => p.getByTestId(id).isVisible();
 const pressed = (p, id) => p.waitForFunction((i) => document.querySelector(`[data-testid="${i}"]`)?.getAttribute("aria-pressed") === "true", id).then(() => true, () => false);
 
@@ -109,7 +109,7 @@ await p2.waitForTimeout(800);
 ok(!(await p2.getByTestId("exam-stock").count()), "belum ada level yang dipilih: bagiannya tidak tampil");
 await bare.close();
 
-// Siswa dan akun official: kartu ujian tetap di atas, promosinya di bawah tanpa ajakan daftar
+// Setelah masuk: hanya kartu ujian, lembar jawaban, dan tujuan. Analitik dan promosinya hanya untuk pengunjung
 const mine = await context("id");
 const login = await mine.request.post(`${B}/api/v1/auth/login`, { data: { email: process.env.E2E_EMAIL || "demo@example.com", password: process.env.E2E_PASSWORD || "DemoPass123!" } });
 ok(login.ok(), "masuk");
@@ -121,18 +121,22 @@ await mine.route("**/api/v1/admin/site/exam-stock", (r) => {
 });
 const m = await open(mine);
 await m.getByTestId("exam-sheet").waitFor();
-const order = await m.evaluate(() => ["exam-ticket", "exam-sheet", "exam-promo"].map((i) => document.querySelector(`[data-testid="${i}"]`).getBoundingClientRect().top + scrollY));
-ok(order[0] < order[1] && order[1] < order[2], "siswa: kartu ujian, lembar jawaban, lalu penjelasan ruangnya");
-ok(!(await m.getByTestId("exam-sign-up").count()) && !(await m.getByTestId("room-notice").count()), "siswa: tanpa ajakan daftar dan papan ruang");
+ok(!(await m.getByTestId("exam-promo-guest").count()) && !(await m.getByTestId("exam-stock").count()) && !(await m.locator(".exm-tour").count()), "setelah masuk: tanpa analitik bank soal dan tanpa promosi");
+await m.getByTestId("sheet-path").waitFor();
+const tall = await m.evaluate(() => ["exam-pick", "exam-sheet", "exam-goal"].map((i) => document.querySelector(`[data-testid="${i}"]`).closest("section")).map((e) => [e.offsetHeight, parseFloat(getComputedStyle(e.querySelector("h2")).fontSize)]));
+ok(tall.every(([h, f], i) => h <= [600, 1050, 470][i] && f <= 28), `tampilan siswa 35 sampai 40 persen lebih kecil ${JSON.stringify(tall)}`);
+const linked = await open(mine, "/exam?type=quiz&level=3");
+await linked.getByTestId("exam-ticket").waitFor();
+ok(await linked.evaluate(() => document.querySelector("#pilih").getBoundingClientRect().top < 300), "tautan ke satu ujian: kartunya paling atas");
+await linked.goto(`${B}/exam#pilih`);
+await linked.waitForFunction(() => { const r = document.querySelector("#pilih")?.getBoundingClientRect(); return r && r.top >= 0 && r.top < 200; }).then(() => ok(true, "/exam#pilih langsung ke kartunya"), () => ok(false, "/exam#pilih langsung ke kartunya"));
+await linked.close();
 ok((await m.getByTestId("setup-start").count()) === 1, "hanya satu tombol masuk ruang ujian");
 ok(await m.getByTestId("stock-save").isDisabled(), "Simpan mati sebelum ada perubahan");
 await m.getByTestId("stock-n3").locator("input").check();
 await m.getByTestId("stock-save").click();
 await m.waitForFunction(() => document.querySelector("[data-testid=stock-save]").textContent === "Tersimpan");
 ok(JSON.stringify(saves) === '[["n3"]]', "akun official memilih N3, lalu Tersimpan");
-await m.getByTestId("exam-to-card").first().click();
-await m.waitForTimeout(900);
-ok(await m.getByTestId("exam-ticket").evaluate((e) => { const r = e.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }), "tombol bawah kembali ke kartu ujian");
 await m.getByTestId("exam-tab-samples").click();
 await m.getByTestId("studio-play").waitFor();
 ok(true, "contoh soal dan Studio Choukai terbuka dari menu alat");
@@ -144,8 +148,8 @@ const measure = async (p) => {
   return p.evaluate(() => ({
     over: document.documentElement.scrollWidth - innerWidth,
     broken: [...document.images].filter((i) => i.offsetParent && !i.naturalWidth).map((i) => i.src),
-    red: [...document.querySelectorAll(".exm *")].filter((e) => !e.closest("svg") && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())).filter((e) => { const [r, g, b] = getComputedStyle(e).color.match(/\d+/g).map(Number); return r > 150 && g < 90 && b < 90; }).map((e) => e.textContent.slice(0, 20)),
-    dash: [...document.querySelectorAll(".exm")].some((e) => /—/.test(e.innerText)),
+    red: [...document.querySelectorAll(":is(.exm, .smr) *")].filter((e) => !e.closest("svg") && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())).filter((e) => { const [r, g, b] = getComputedStyle(e).color.match(/\d+/g).map(Number); return r > 150 && g < 90 && b < 90; }).map((e) => e.textContent.slice(0, 20)),
+    dash: [...document.querySelectorAll(":is(.exm, .smr)")].some((e) => /—/.test(e.innerText)),
   }));
 };
 const state = await mine.storageState();
