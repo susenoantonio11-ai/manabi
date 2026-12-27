@@ -11,8 +11,9 @@ from sqlalchemy import select
 from app.api.deps import AdminUser, DbSession
 from app.core.rate_limit import limiter
 from app.models import LessonExplainer, SiteSetting
+from app.schemas.exam_stock import StockAdminOut, StockIn, StockOut
 from app.schemas.explainer_video import VoiceOut
-from app.services import audit, clone_voice, heygen, speech
+from app.services import audit, clone_voice, exam_stock, heygen, speech
 from app.services.explainer_frame import framed
 
 router = APIRouter(tags=["site"])
@@ -53,6 +54,44 @@ def set_landing_theme(request: Request, body: LandingThemeIn, user: AdminUser, d
                  entity_id=LANDING_BG_KEY, meta={"background": body.background})
     db.commit()
     return {"background": body.background}
+
+
+EXAM_STOCK_KEY = "exam_stock_shown"
+
+
+def _stock_shown(db) -> list[str]:
+    row = db.get(SiteSetting, EXAM_STOCK_KEY)
+    saved = row.value.split(",") if row else []
+    return [r for r in exam_stock.ROOMS if r in saved]
+
+
+@router.get("/site/exam-stock", response_model=StockOut)
+@limiter.limit("60/minute")
+def get_exam_stock(request: Request, db: DbSession):
+    """Publik: jumlah paket dan soal, hanya level yang sudah dipilih akun official (docs/158)."""
+    shown = _stock_shown(db)
+    return {"rows": [r for r in exam_stock.rows(db) if r.room in shown] if shown else []}
+
+
+@router.get("/admin/site/exam-stock", response_model=StockAdminOut)
+@limiter.limit("20/minute")
+def get_exam_stock_admin(request: Request, user: AdminUser, db: DbSession):
+    return {"rows": exam_stock.rows(db, fresh=True), "shown": _stock_shown(db)}
+
+
+@router.put("/admin/site/exam-stock", response_model=StockAdminOut)
+@limiter.limit("20/minute")
+def set_exam_stock(request: Request, body: StockIn, user: AdminUser, db: DbSession):
+    value = ",".join(r for r in exam_stock.ROOMS if r in body.shown)
+    row = db.get(SiteSetting, EXAM_STOCK_KEY)
+    if row is None:
+        row = SiteSetting(key=EXAM_STOCK_KEY, value=value)
+        db.add(row)
+    row.value = value
+    row.updated_by = user.id
+    audit.record(db, "site.exam_stock_shown_set", user_id=user.id, entity_type="site_setting", entity_id=EXAM_STOCK_KEY, meta={"shown": value})
+    db.commit()
+    return {"rows": exam_stock.rows(db), "shown": _stock_shown(db)}
 
 
 class OfficialVoiceOut(BaseModel):

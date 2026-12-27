@@ -17,12 +17,10 @@ import { useI18n } from "@/lib/i18n/auth-i18n";
 import { localizeTitle } from "@/lib/i18n/server-text";
 import type { Category } from "@/lib/schemas";
 import { EXAM_CENTER_TEXT, type ExamCenterText } from "./exam-center-text";
-import { PAPERS } from "./exam-format";
 import { ExamGoal } from "./exam-goal";
 import { ExamSheet } from "./exam-sheet";
 import { ExamPicker, TICKET_TYPE, type Opened, type Ticket } from "./exam-ticket";
 import { ExamPromo } from "./promo/exam-promo";
-import { savedRulesOf, storeRules } from "./setup/use-setup";
 import { ringBell } from "./school-bell";
 import { useExamSettings, type RoomData, type useExamAccess } from "./use-exam";
 import "@/components/course/course-hub.css";
@@ -45,13 +43,6 @@ export function ExamCenter({ asked, access, data }: Props) {
     ...patch,
   };
   const set = (p: Partial<Ticket>) => setPatch((x) => ({ ...x, ...p }));
-  /** Satu kertas saja: kertas lain dimatikan di pengaturan yang tersimpan, jadi terlihat di kartu dan di panelnya. */
-  const storePart = (level: number, section: string) =>
-    storeRules("jlpt", `N${level}`, { ...savedRulesOf("jlpt")?.rules, source: "auto", packages: [], resume: null, off: PAPERS[level].map((x) => x.section).filter((x) => x !== section) });
-  const trainPart = (level: number, section: string | null) => {
-    if (section) storePart(level, section);
-    set({ act: "sim", length: "full", ...(section ? { exam: "jlpt", level } : { exam: "jft" }) });
-  };
   // Tautan ke satu ujian (dari beranda, JLPT, JFT, atau empat kartunya) tetap membuka kartunya, juga untuk tamu
   const linked = Object.values(asked).some(Boolean);
   const guest = !linked && status !== "loading" && !access.signedIn;
@@ -79,7 +70,7 @@ export function ExamCenter({ asked, access, data }: Props) {
               <ExamGoal T={T} ticket={ticket} planner={data.planner} />
             </div>
           )}
-          <ExamPromo T={T} locale={locale} guest={guest} trainPart={trainPart} storePart={storePart} />
+          <ExamPromo T={T} locale={locale} guest={guest} />
         </>
       )}
     </div>

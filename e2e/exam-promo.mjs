@@ -23,44 +23,87 @@ const open = async (c, path = "/exam") => { const p = await c.newPage(); await p
 const shown = (p, id) => p.getByTestId(id).isVisible();
 const pressed = (p, id) => p.waitForFunction((i) => document.querySelector(`[data-testid="${i}"]`)?.getAttribute("aria-pressed") === "true", id).then(() => true, () => false);
 
+// Angka tetap supaya tampilannya bisa diuji. Hitungan yang sebenarnya dijaga backend/tests/test_exam_stock.py
+const row = (room, packages, simulations = 4) => ({ room, packages, questions: { kanji: 210, vocabulary: 1240, grammar: 320, reading: 90, listening: 60 }, simulations });
+const STOCK = "**/api/v1/site/exam-stock";
+const stocked = (c, rows) => c.route(STOCK, (r) => r.fulfill({ json: { rows } }));
+
 // Tamu yang membuka menu melihat promosinya, bukan kartu ujian
 const guest = await context("id");
+await stocked(guest, [row("n5", 38), row("n3", 140), row("jft", 6, 0)]);
 const g = await open(guest);
 ok((await shown(g, "exam-promo-guest")) && !(await g.getByTestId("exam-ticket").count()), "tamu: halaman promosi, tanpa kartu ujian");
 ok((await g.locator("h1").count()) === 1, "satu judul utama");
 ok(/^\/register/.test(await g.getByTestId("exam-sign-up").first().getAttribute("href")), "tamu: tombol utama menuju pendaftaran");
-const ticket = await g.getByTestId("exam-desk-ticket").innerText();
-ok(ticket.includes("受験票") && ticket.includes("Manabi") && !/Namamu/.test(ticket), "受験票 bernama Manabi");
-ok((await g.getByTestId("exam-to-studio").getAttribute("href")) === "/exam?tab=samples#choukai", "Studio Choukai dibuka dari bagian mendengar");
-const pace = () => g.getByTestId("time-pace").innerText();
-const seen = new Set([await pace()]);
-for (const id of ["time-5-0", "time-1-0", "time-3-2", "time-jft-0"]) { await g.getByTestId(id).click(); seen.add(await pace()); }
-ok(seen.size === 5, "jatah detik berganti di setiap batang, juga mendengar dan JFT");
-for (const [card, act] of [["prep", "prep"], ["sim", "sim"], ["class", "class"], ["quiz", "quiz"]]) {
+const ticket = await g.getByTestId("exam-promo-ticket").innerText();
+ok(ticket.includes("受験番号") && ticket.includes("Manabi"), "kartu peserta bernama Manabi");
+
+// Video ruang ujian: baru dimuat setelah diputar, dan lima bagiannya melompat ke detiknya
+const film = g.locator(".exm-screen video");
+ok((await film.evaluate((v) => v.preload)) === "none" && !(await film.evaluate((v) => v.controls)), "video belum dimuat sebelum diputar");
+await g.getByTestId("exam-tour-play").click();
+await g.waitForFunction(() => { const v = document.querySelector(".exm-screen video"); return v.currentTime > 0.3 && v.controls; });
+ok(!(await g.getByTestId("exam-tour-play").count()), "video diputar, tombolnya hilang");
+await g.getByTestId("exam-mark-2").click();
+await g.waitForFunction(() => { const v = document.querySelector(".exm-screen video"); return !v.seeking && v.currentTime > 18; });
+ok((await g.getByTestId("exam-mark-2").getAttribute("aria-current")) === "step", "bagian mendengar dibuka dari penandanya");
+await film.evaluate((v) => v.pause());
+for (const l of ["id", "en", "ja"]) {
+  const v = await guest.request.get(`${B}/exam/promo/ruang-${l}.mp4`, { headers: { range: "bytes=0-99" } });
+  ok(v.ok() && /video/.test(v.headers()["content-type"]), `video ${l} ada`);
+}
+
+// Papan ruang
+await g.getByTestId("room-1").click();
+ok(/165/.test(await g.getByTestId("room-1").innerText()) && /模擬試験　N1/.test(await g.getByTestId("room-notice").innerText()), "ruang N1 menampilkan jadwalnya");
+await g.getByTestId("room-jft").click();
+ok(/type=jft/.test(await g.getByTestId("room-open").getAttribute("href")), "ruang JFT membuka kartu JFT");
+await g.getByTestId("room-4").click();
+await g.getByTestId("room-open").click();
+await g.getByTestId("exam-ticket").waitFor();
+ok(await pressed(g, "pick-level-4"), "Buka kartu ujian ini memilih N4");
+for (const id of ["prep", "quiz", "class"]) {
   const p = await open(guest);
-  await p.getByTestId(`promo-card-${card}`).click();
+  await p.getByTestId(`promo-way-${id}`).click();
   await p.getByTestId("exam-ticket").waitFor();
-  ok(await pressed(p, `pick-act-${act}`), `kartu ${card} membuka pilihannya`);
+  ok(await pressed(p, `pick-act-${id}`), `${id} membuka pilihannya`);
   await p.close();
 }
-await g.getByTestId("time-4-1").click();
-await g.getByTestId("time-train").click();
-await g.getByTestId("exam-ticket").waitFor();
-ok(await pressed(g, "pick-level-4"), "Latih bagian ini membuka kartu N4");
 
-// Siswa: kartu ujian tetap di atas, promosinya di bawah tanpa layar pertama
+// Jumlah soal: hanya baris dari server, dan tidak tampil sama sekali bila belum ada
+const p1 = await open(guest);
+await p1.getByTestId("stock-n3").waitFor();
+ok(!(await p1.getByTestId("stock-n1").count()) && !(await p1.getByTestId("stock-official").count()), "tamu: hanya level yang dipilih, tanpa alat akun official");
+ok(await p1.getByTestId("stock-n3").getByText("1.240").waitFor().then(() => true, () => false), "angka ditulis menurut bahasa situs");
+const bare = await context("id");
+await stocked(bare, []);
+const p2 = await open(bare);
+await p2.waitForTimeout(800);
+ok(!(await p2.getByTestId("exam-stock").count()), "belum ada level yang dipilih: bagiannya tidak tampil");
+await bare.close();
+
+// Siswa dan akun official: kartu ujian tetap di atas, promosinya di bawah tanpa ajakan daftar
 const mine = await context("id");
 const login = await mine.request.post(`${B}/api/v1/auth/login`, { data: { email: process.env.E2E_EMAIL || "demo@example.com", password: process.env.E2E_PASSWORD || "DemoPass123!" } });
 ok(login.ok(), "masuk");
+const saves = [];
+let mineShown = [];
+await mine.route("**/api/v1/admin/site/exam-stock", (r) => {
+  if (r.request().method() === "PUT") saves.push((mineShown = r.request().postDataJSON().shown));
+  return r.fulfill({ json: { rows: [row("n5", 38), row("n3", 54), row("jft", 0, 0)], shown: mineShown } });
+});
 const m = await open(mine);
+await m.getByTestId("exam-sheet").waitFor();
 const order = await m.evaluate(() => ["exam-ticket", "exam-sheet", "exam-promo"].map((i) => document.querySelector(`[data-testid="${i}"]`).getBoundingClientRect().top + scrollY));
 ok(order[0] < order[1] && order[1] < order[2], "siswa: kartu ujian, lembar jawaban, lalu penjelasan ruangnya");
-ok(!(await m.getByTestId("exam-sign-up").count()) && !(await m.getByTestId("exam-desk-ticket").count()), "siswa: tanpa ajakan daftar");
+ok(!(await m.getByTestId("exam-sign-up").count()) && !(await m.getByTestId("room-notice").count()), "siswa: tanpa ajakan daftar dan papan ruang");
 ok((await m.getByTestId("setup-start").count()) === 1, "hanya satu tombol masuk ruang ujian");
-await m.getByTestId("time-2-0").click();
-await m.getByTestId("time-train").click();
-ok(await pressed(m, "pick-level-2"), "siswa: Latih bagian ini mengisi kartu di atas");
-await m.getByTestId("exam-to-card").click();
+ok(await m.getByTestId("stock-save").isDisabled(), "Simpan mati sebelum ada perubahan");
+await m.getByTestId("stock-n3").locator("input").check();
+await m.getByTestId("stock-save").click();
+await m.waitForFunction(() => document.querySelector("[data-testid=stock-save]").textContent === "Tersimpan");
+ok(JSON.stringify(saves) === '[["n3"]]', "akun official memilih N3, lalu Tersimpan");
+await m.getByTestId("exam-to-card").first().click();
 await m.waitForTimeout(900);
 ok(await m.getByTestId("exam-ticket").evaluate((e) => { const r = e.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }), "tombol bawah kembali ke kartu ujian");
 await m.getByTestId("exam-tab-samples").click();
@@ -82,6 +125,7 @@ const state = await mine.storageState();
 for (const [who, more] of [["tamu", {}], ["siswa", { storageState: state }]])
   await Promise.all(["id", "en", "ja"].map(async (l) => {
     const c = await context(l, more);
+    await stocked(c, ["n5", "n4", "n3", "n2", "n1", "jft"].map((x, i) => row(x, 38 + i * 30)));
     const p = await open(c);
     for (const w of [1920, 1440, 1024, 768, 390, 360]) {
       await p.setViewportSize({ width: w, height: w < 500 ? 780 : 900 });

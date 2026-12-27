@@ -5838,6 +5838,7 @@
       "jft-demo": "Smart Exam Room di halaman JFT",
       "class-guide": "Video panduan semua kelas",
       "classroom-promo": "Video promosi Smart Classroom",
+      "exam-promo": "Video ruang ujian di Smart Exam Room",
       "guide-intro": "Introduce to Japanese",
       "guide-jft": "Kelas JFT",
       "guide-lesson": "Materi dari Sensei",
@@ -5857,7 +5858,8 @@
       "jlpt-demo": "Ukuran paling pas 16:9. Ukuran lain tetap tampil utuh.",
       "jft-demo": "Ukuran paling pas 16:9. Ukuran lain tetap tampil utuh.",
       "class-guide": "Ukuran paling pas 16:9. Tampil di halaman awal setiap kelas.",
-      "classroom-promo": "Ukuran paling pas 16:9. Diputar di layar besar halaman Smart Classroom, dengan suara, setelah pengunjung menekan Tonton video. Tombolnya baru tampil setelah videonya ada."
+      "classroom-promo": "Ukuran paling pas 16:9. Diputar di layar besar halaman Smart Classroom, dengan suara, setelah pengunjung menekan Tonton video. Tombolnya baru tampil setelah videonya ada.",
+      "exam-promo": "Ukuran paling pas 16:9. Diputar di layar pertama halaman Smart Exam Room setelah pengunjung menekan tombol putar. Lima bagian waktunya hanya tampil di video bawaan."
     },
     "live": "Tayang: {name}",
     "default": "Video bawaan",
