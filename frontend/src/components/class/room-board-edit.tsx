@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { RotateCcw, X } from "lucide-react";
 import { BoardEditor } from "@/components/class/board-editor";
-import { formulaRows, wordType, type VirtualBoard } from "@/components/class/class-lesson";
+import { formulaRows, noteLines, wordType, type VirtualBoard } from "@/components/class/class-lesson";
 import { CLASSROOM_TEXT } from "@/components/class/classroom-text";
 import { ExplainerVideoPlayer, type VideoControl } from "@/components/class/explainer-video-player";
 import { lessonSource } from "@/components/class/smart-board";
@@ -29,7 +29,7 @@ function lessonCaptions(board: VirtualBoard): VideoCaption[] {
   const lines: [VideoCaption["role"], string][] = [
     ...(!formula && board.reading ? ([["meaning", board.reading]] as [VideoCaption["role"], string][]) : []),
     ["meaning", board.meaning],
-    ...(board.note ? ([["text", board.note]] as [VideoCaption["role"], string][]) : []),
+    ...noteLines(board.note ?? "").map((x): [VideoCaption["role"], string] => ["text", x]),
     ...(formula?.rows ?? []).map((row): [VideoCaption["role"], string] => {
       const { type, text } = wordType(row[0]);
       return ["form", [type && text ? `${type}（${text}）` : row[0], ...row.slice(1)].join(" ＋ ")];

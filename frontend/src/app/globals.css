@@ -3697,7 +3697,7 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .gr-pill svg { color: #fff; }
 .gr-pattern h2 { font-size: 2.1rem; }
 .gr-pattern__romaji { font-family: var(--font-sans, inherit); font-size: 1.1rem; font-weight: 600; }
-.gr-pattern__explain { margin: 0.2rem 0 0; font-size: 0.9rem; line-height: 1.65; }
+.gr-pattern__explain { margin: 0.2rem 0 0; white-space: pre-line; font-size: 0.9rem; line-height: 1.65; }
 .gr-pattern__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.4rem; }
 .gr-pattern__actions .mcl-outline-btn { height: 2.3rem; }
 .gr-info { align-self: stretch; padding: 0.8rem 0.9rem; border: 1px solid #f3c9c7; border-radius: 12px; background: #fff; }
