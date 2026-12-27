@@ -261,7 +261,7 @@ export function ExamSamples({ T }: { T: ExamCenterText }) {
   const [heard, setHeard] = useState(false);
   const player = useVoicePlayer((series) => series === ONCE && setHeard(true));
   return (
-    <div className="jh ec">
+    <div className="jh ec exm-in">
       <ExamClasses T={T} player={player} />
       <ExamStudio T={T} player={player} heard={heard} setHeard={setHeard} />
     </div>

@@ -6,7 +6,8 @@
 .exm img { max-width: none; }
 .exm picture img { width: 100%; height: auto; }
 .exm .exm-link { display: inline-flex; align-items: center; min-height: 44px; font-size: 18px; font-weight: 700; text-decoration: underline; text-underline-offset: 5px; }
-.exm-in { padding-bottom: 72px; }
+/* Dasar putihnya tidak menimpa tombol Kembali di atasnya */
+.jh.exm-in { padding-bottom: 72px; clip-path: inset(0 -100vmax); }
 
 /* ruang ujian dari meja siswa */
 .exm-hero { padding-bottom: 430px; background: #bfe0fb; }
@@ -194,7 +195,7 @@
 }
 
 @media (max-width: 820px) {
-  .exm-in { padding-bottom: 48px; }
+  .jh.exm-in { padding-bottom: 48px; }
   .exm-hero { padding-bottom: 350px; }
   .exm-top { display: block; padding-block: 34px 24px; }
   .exm-hero h1 { margin-bottom: 14px; font-size: 40px; }
