@@ -218,3 +218,4 @@ class QuickSaveOut(BaseModel):
     notice: str  # 保存済み atau 言葉あり
     card: CardOut
     library_url: str
+    pack: str  # folder Paket Materi, mis. KJ-N1-Materi.01

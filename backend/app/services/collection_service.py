@@ -19,7 +19,7 @@ from app.schemas.collection import (
     CardCollection, ContextIn, ContextOut, DictionaryInfo, Duplicate, EnrichIn, EnrichOut, IdentifyOut, KanjiChip,
     PreviewIn, PreviewOut, QuickSaveIn, QuickSaveOut, Radical, RecentItem, RecentList, SaveIn, SaveOut,
 )
-from app.services import furigana, kanji_ref, question_service, study_card_service, vocab_ref
+from app.services import furigana, kanji_ref, material_packs, question_service, study_card_service, vocab_ref
 from app.services.romaji import to_romaji
 
 KANJI_RE = re.compile(r"[々〆一-鿿㐀-䶿豈-﫿]")
@@ -352,7 +352,7 @@ def save(db: Session, user: User, body: SaveIn) -> SaveOut:
         db.flush()
         added = _add_context(db, user, card, body.context)
         _link_vocab(db, user, card, body)
-        db.flush()
+        material_packs.file(db, card)
         return SaveOut(card=card_out(db, user, card), created=True, action="create", context_added=added, library_url=url)
 
     if body.action == "create":
@@ -381,13 +381,13 @@ def save(db: Session, user: User, body: SaveIn) -> SaveOut:
         card.details = d
     added = _add_context(db, user, card, body.context)
     _link_vocab(db, user, card, body)
-    db.flush()
+    material_packs.file(db, card)
     return SaveOut(card=card_out(db, user, card), created=False, action=body.action, context_added=added, library_url=url)
 
 
 def quick_save(db: Session, user: User, body: QuickSaveIn) -> QuickSaveOut:
     """Simpan satu kata/kanji dari soal ke koleksi (Favorit) memakai data kamus terbuka, tanpa AI.
-    Bila sudah ada di koleksi, tidak ada yang diubah dan notice 言葉あり dikembalikan."""
+    Kartu yang sudah ada tidak diubah isinya, hanya tanda favoritnya dinyalakan. Sudah favorit = notice 言葉あり."""
     text = _clean(body.text)
     if not text or not JP_RE.search(text):
         raise HTTPException(422, detail={"code": "not_japanese", "message": "Pilih teks bahasa Jepang."})
@@ -396,8 +396,15 @@ def quick_save(db: Session, user: User, body: QuickSaveIn) -> QuickSaveOut:
     p = preview(db, user, PreviewIn(kind=kind, text=text, context=sentence,
                                     question_id=body.context.question_id if body.context else None))
     if p.duplicate is not None:
-        return QuickSaveOut(status="exists", notice="言葉あり", card=p.duplicate.card,
-                            library_url=LIB_URL[kind].format(term=p.term))
+        card = find_existing(db, user, kind, p.term, p.reading)
+        known = card.bookmarked
+        material_packs.star(db, card, True)
+        pack = material_packs.file(db, card)
+        if not known:
+            _add_context(db, user, card, body.context)
+        db.flush()
+        return QuickSaveOut(status="exists" if known else "saved", notice="言葉あり" if known else "保存済み", card=card_out(db, user, card),
+                            library_url=LIB_URL[kind].format(term=p.term), pack=material_packs.pack_name(pack))
     d = p.dictionary
     origin = {k: "dictionary" for k, v in (("meaning_en", d.meanings_en), ("pos", d.pos), ("jlpt", d.jlpt),
                                              ("onyomi", d.onyomi), ("kunyomi", d.kunyomi)) if v}
@@ -405,10 +412,11 @@ def quick_save(db: Session, user: User, body: QuickSaveIn) -> QuickSaveOut:
     ctx = ctx.model_copy(update={"selected_text": text[:64]})
     save_in = SaveIn(kind=kind, action="create", term=p.term, reading=p.reading, meaning_id="-",
                      meaning_en="; ".join(d.meanings_en[:3]), pos=d.pos[0] if d.pos else "", jlpt=d.jlpt,
-                     romaji=p.romaji or "", onyomi=d.onyomi, kunyomi=d.kunyomi, field_origin=origin, context=ctx)
+                     romaji=p.romaji or "", onyomi=d.onyomi, kunyomi=d.kunyomi, field_origin=origin, context=ctx, bookmarked=True)
     save_in.meaning_id = ""  # arti Indonesia diisi user atau AI nanti, kamus hanya punya arti Inggris
     out = save(db, user, save_in)
-    return QuickSaveOut(status="saved", notice="保存済み", card=out.card, library_url=out.library_url)
+    pack = material_packs.file(db, db.get(StudyCard, out.card.id))
+    return QuickSaveOut(status="saved", notice="保存済み", card=out.card, library_url=out.library_url, pack=material_packs.pack_name(pack))
 
 
 # ------------------------------------------------------------------ daftar

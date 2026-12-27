@@ -173,6 +173,23 @@ class AIMessage(Base):
     __table_args__ = (sa.Index("ix_ai_messages_conv_created", "conversation_id", "created_at"),)
 
 
+class MaterialPack(Base):
+    """Folder Paket Materi milik siswa (docs/168), mis. KJ-N1-Materi.01. Isinya study_cards.pack_id, paling banyak 50 kartu."""
+    __tablename__ = "material_packs"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    kind: Mapped[StudyCardKind] = mapped_column(str_enum(StudyCardKind, "study_card_kind"), nullable=False)
+    level: Mapped[int] = mapped_column(sa.SmallInteger, nullable=False, comment="5 sampai 1, 0 = di luar daftar level")
+    number: Mapped[int] = mapped_column(sa.Integer, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False)
+
+    __table_args__ = (
+        sa.CheckConstraint("level BETWEEN 0 AND 5", name="level_range"),
+        sa.UniqueConstraint("user_id", "kind", "level", "number", name="uq_material_packs_user_kind_level_number"),
+    )
+
+
 class StudyCard(TimestampMixin, Base):
     """Buku kosakata dan kanji pribadi. Kartu disimpan dari pembahasan soal (AI) atau diketik user.
     Jadwal review memakai learning_progress dengan item_type vocabulary/kanji dan item_id = id kartu."""
@@ -203,6 +220,8 @@ class StudyCard(TimestampMixin, Base):
                                                       server_default="manual", nullable=False)
     # Kanji Library: kaitan ke master kanji (progress per level N5-N1 dihitung lewat kanji.jlpt_level).
     kanji_id: Mapped[uuid.UUID | None] = mapped_column(sa.ForeignKey("kanji.id", ondelete="SET NULL"))
+    # Paket Materi: folder kartu yang disimpan dari materi atau ditandai favorit (services/material_packs.py).
+    pack_id: Mapped[uuid.UUID | None] = mapped_column(sa.ForeignKey("material_packs.id", ondelete="SET NULL"), index=True)
 
     __table_args__ = (
         sa.Index("uq_study_cards_user_vocabulary", "user_id", "vocabulary_id", unique=True,

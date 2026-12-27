@@ -14,25 +14,31 @@ import { useI18n } from "@/lib/i18n/auth-i18n";
 import { SenseiVoice, serverVoiceStatus } from "@/lib/sensei-voice";
 import { speakJa } from "@/lib/speech";
 import { studySchema, wordListSchema, type VocabWord } from "@/lib/vocab-schemas";
-import { gradeWord, isAiMeaning, isReviewTime, meaningOf } from "./vocab-class-data";
+import { gradeWord, isAiMeaning, isReviewTime, meaningOf, useVocabPacks } from "./vocab-class-data";
 import { VOCAB_MASTER_TEXT } from "./vocab-master-text";
 import "@/components/grammar/grammar-drills.css";
 
-const SOURCES = ["review", "set", "incorrect", "random", "favorite"] as const;
+/** material = Paket Materi: kata dari highlight dan favorit, 50 kata per paket (docs/168). */
+const SOURCES = ["material", "review", "set", "incorrect", "random", "favorite"] as const;
 /** mine = semua kata yang disimpan siswa, dipakai Flashcard di kelas Reading (docs/115). */
 export type CardSource = (typeof SOURCES)[number] | "mine";
 /** Urutannya sama dengan T.grades: Lupa, Sulit, Ingat, Mudah. */
 const GRADES = ["again", "hard", "good", "easy"] as const;
 
-async function loadCards(source: CardSource, setId: string | null, level: number): Promise<VocabWord[]> {
+async function loadCards(source: CardSource, setId: string | null, level: number, packId: string | null): Promise<VocabWord[]> {
   if (source === "mine") return (await api("/vocab/my?limit=100", wordListSchema)).items;
   if (source === "favorite") return (await api("/vocab/my?bookmarked=true&limit=100", wordListSchema)).items;
+  // Kata yang sudah waktunya diulang lebih dulu, lalu yang baru, lalu sisanya
+  const rank = (w: VocabWord) => (w.srs?.due_at ? (isReviewTime(w) ? 0 : 2) : 1);
+  if (source === "material") {
+    if (!packId) return [];
+    const { items } = await api(`/vocab/my?pack_id=${packId}&limit=100`, wordListSchema);
+    return items.sort((a, b) => rank(a) - rank(b));
+  }
   if (source === "set" && !setId) return [];
   const query = { review: "mode=due&limit=100", set: `mode=set&limit=100&set_id=${setId}`, incorrect: "mode=incorrect&limit=50", random: `mode=random&limit=20&level=${level}` }[source];
   const { items } = await api(`/vocab/study?${query}`, studySchema);
   if (source !== "set") return items;
-  // Kata yang sudah waktunya diulang lebih dulu, lalu yang baru, lalu sisanya
-  const rank = (w: VocabWord) => (w.srs?.due_at ? (isReviewTime(w) ? 0 : 2) : 1);
   return [...items].sort((a, b) => rank(a) - rank(b));
 }
 
@@ -56,7 +62,14 @@ export function VocabCards({ setId, level, source: asked, sources = SOURCES, lis
   const T = VOCAB_MASTER_TEXT[locale];
   const [source, setSource] = useState<CardSource>(sources.find((x) => x === asked) ?? (sources.includes("set") ? "set" : sources[0]));
   const [reload, setReload] = useState(0);
-  const key = `${source}|${source === "set" ? setId : ""}|${source === "random" ? level : ""}|${reload}`;
+  const loadedPacks = useVocabPacks(source === "material");
+  const packs = loadedPacks?.data ?? [];
+  const [chosen, setChosen] = useState<string | null>(null);
+  const packId = packs.find((p) => p.id === chosen)?.id ?? packs.find((p) => p.remembered < p.total)?.id ?? packs[0]?.id ?? null;
+  // Paket yang sedang dibuka ditahan, supaya tidak pindah sendiri setelah kata terakhirnya diingat
+  if (packId && packId !== chosen) setChosen(packId);
+  const waiting = source === "material" && !loadedPacks;
+  const key = `${source}|${source === "set" ? setId : source === "material" ? packId : ""}|${source === "random" ? level : ""}|${reload}`;
   // Kartunya disimpan sekali per sesi, supaya urutannya tidak berubah setiap kali satu kartu dinilai.
   const [deck, setDeck] = useState<{ key: string; items: VocabWord[]; failed: boolean } | null>(null);
   const [at, setAt] = useState(0);
@@ -64,6 +77,7 @@ export function VocabCards({ setId, level, source: asked, sources = SOURCES, lis
   const say = useWordVoice();
   const [saving, setSaving] = useState<"busy" | "failed" | null>(null);
   useEffect(() => {
+    if (waiting) return;
     let alive = true;
     const show = (items: VocabWord[], failed: boolean) => {
       if (!alive) return;
@@ -72,15 +86,15 @@ export function VocabCards({ setId, level, source: asked, sources = SOURCES, lis
       setFlipped(false);
       setSaving(null);
     };
-    loadCards(source, setId, level).then(
+    loadCards(source, setId, level, packId).then(
       (items) => show(items, false),
       () => show([], true),
     );
     return () => {
       alive = false;
     };
-  }, [key, source, setId, level]);
-  const ready = deck?.key === key ? deck : null;
+  }, [key, source, setId, level, packId, waiting]);
+  const ready = !waiting && deck?.key === key ? deck : null;
   const w = ready?.items[at] ?? null;
   const example = w?.example;
   const translation = example && (locale === "id" ? example.id || example.en : example.en || example.id);
@@ -107,6 +121,15 @@ export function VocabCards({ setId, level, source: asked, sources = SOURCES, lis
           </button>
         ))}
       </div>
+      {source === "material" && packs.length > 0 && (
+        <div className="dk-roadmap-levels gd-packs mnb-scroll" role="group" aria-label={T.sources.material} data-testid="vocabulary-packs">
+          {packs.map((p) => (
+            <button key={p.id} type="button" aria-pressed={p.id === packId} className={`dk-level is-sm${p.id === packId ? " is-on" : ""}`} onClick={() => setChosen(p.id)}>
+              {p.name} <span>{p.remembered}/{p.total}</span>
+            </button>
+          ))}
+        </div>
+      )}
       {!ready ? (
         <div className="dk-skeleton h-48" />
       ) : w ? (
@@ -158,7 +181,7 @@ export function VocabCards({ setId, level, source: asked, sources = SOURCES, lis
         </>
       ) : (
         <div className="gd-result" role="status" data-testid="vocabulary-cards-end">
-          <b>{ready.failed ? T.failed : ready.items.length ? fill(T.cardsDone, { n: ready.items.length }) : T.cardsNone[source]}</b>
+          <b>{ready.failed || loadedPacks?.error ? T.failed : ready.items.length ? fill(T.cardsDone, { n: ready.items.length }) : T.cardsNone[source]}</b>
           {(ready.failed || ready.items.length > 0) && (
             <button type="button" className="mcl-outline-btn" onClick={() => setReload(reload + 1)}>
               <RotateCcw className="size-4" aria-hidden /> {T.cardsAgain}

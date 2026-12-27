@@ -59,6 +59,13 @@ class WordList(BaseModel):
     total: int
 
 
+class VocabPack(BaseModel):
+    id: uuid.UUID
+    name: str  # KT-N1-Materi.01
+    total: int
+    remembered: int
+
+
 class LevelStat(BaseModel):
     level: int
     code: str

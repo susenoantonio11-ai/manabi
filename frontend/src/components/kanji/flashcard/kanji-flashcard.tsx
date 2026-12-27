@@ -16,7 +16,7 @@ import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { kanjiCardSchema, kanjiPackSchema, notifyKanjiChanged, reviewOutSchema, studyListSchema, type KanjiCard, type KanjiFull, type KanjiPack } from "@/lib/kanji-library-schemas";
 import { readKanjiLevel, saveKanjiLevel, useApi } from "../kanji-eco-data";
 import { AiBadge } from "../kanji-bits";
-import { AMOUNTS, AmountPick, CardBox, countOf, isDone, kanjiOf, LevelTabs, PackState, SECONDS, SecondsPick, SourcePick } from "./flashcard-box";
+import { ALL, AMOUNTS, AmountPick, CardBox, countOf, isDone, kanjiOf, levelName, LevelTabs, PackState, SECONDS, SecondsPick, SourcePick } from "./flashcard-box";
 import { Deck, Dots, firstReading, lessonHref, meaningOf, Round, type Answer } from "./flashcard-deck";
 import { FLASHCARD_TEXT, type CardSource } from "./flashcard-text";
 import "./kanji-flashcard.css";
@@ -80,14 +80,15 @@ export function KanjiFlashcard() {
   const T = FLASHCARD_TEXT[locale];
   useWidePage();
   const [level, setLevel] = useState<number>(() => readKanjiLevel(false) ?? 5);
-  /** null = belum dipilih, jadi paket pertama yang belum selesai. 0 = semua paket. */
-  const [chosen, setChosen] = useState<number | null>(null);
+  /** null = belum dipilih, jadi paket resmi pertama yang belum selesai. */
+  const [chosen, setChosen] = useState<string | null>(null);
   const [picked, setPicked] = useState<CardSource | null>(null);
   const [{ amount, seconds }, setSaved] = useState(readSaved);
   const [phase, setPhase] = useState<Phase>({ at: "start" });
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   const loaded = useApi(`/kanji-library/packs?level=${level}`, packsSchema);
+  const outside = useApi("/kanji-library/packs?level=0&material=true", packsSchema);
   const { send, settle, resend, unsaved, busy } = useGrades();
   /** Kanji yang sudah keluar sejak Mulai ditekan, supaya "kartu berikutnya" tidak mengulang yang sama. */
   const seen = useRef("");
@@ -95,14 +96,18 @@ export function KanjiFlashcard() {
   /** Hari sampai muncul lagi, untuk kanji yang jawabannya baru berubah di halaman ini. null = jadwalnya tetap. */
   const [plan, setPlan] = useState<Record<string, number | null>>({});
 
-  const packs = loaded?.data ?? NO_PACKS;
-  const unfinished = packs.find((p) => !isDone(p.kanji))?.number;
-  const pack = chosen ?? unfinished ?? 0;
+  const packs = (level ? loaded : outside)?.data ?? NO_PACKS;
+  const current = packs.find((p) => p.name === chosen);
+  // Level 0 hanya berisi Paket Materi. Paket Materi yang selesai dilanjutkan ke Paket Materi berikutnya.
+  const unfinished = packs.find((p) => p.material === (current?.material ?? !level) && !isDone(p.kanji))?.name;
+  // Paket Materi yang baru saja dikosongkan di tab lain kembali ke pilihan awal
+  const pack = (chosen === ALL || current ? chosen : null) ?? unfinished ?? (level ? ALL : (packs[0]?.name ?? ALL));
   const inPack = kanjiOf(packs, pack);
   const source: CardSource = picked ?? (countOf(inPack, "due") ? "due" : countOf(inPack, "new") ? "new" : "all");
   const available = countOf(inPack, source);
-  const packName = pack ? fill(T.pack.name, { n: pack }) : T.pack.all;
-  const name = fill(T.deck, { level: `N${level}`, pack: packName });
+  const packName = pack === ALL ? T.pack.all : pack;
+  const levelText = levelName(level, T.outside);
+  const name = pack === ALL ? fill(T.deck, { level: levelText, pack: packName }) : pack;
   const playing = phase.at === "round";
 
   // Selama putaran berjalan bagian bawah situs disembunyikan, supaya layar hanya berisi kartu
@@ -125,8 +130,8 @@ export function KanjiFlashcard() {
     }
   };
   const begin = (cards: KanjiFull[]) => setPhase({ at: "round", cards, id: Date.now() });
-  const openPack = (n: number) => {
-    setChosen(n);
+  const openPack = (name: string) => {
+    setChosen(name);
     setPicked(null);
   };
   const take = async (more: boolean) => {
@@ -136,7 +141,7 @@ export function KanjiFlashcard() {
     setPicked(source);
     setLoading(true);
     setFailed(false);
-    const query = new URLSearchParams({ level: String(level), source, limit: String(amount), exclude: seen.current.slice(-600), shuffle: String(source === "all" || source === "bookmark"), ...(pack && { pack: String(pack) }) });
+    const query = new URLSearchParams({ level: String(level), source, limit: String(amount), exclude: seen.current.slice(-600), shuffle: String(source === "all" || source === "bookmark"), ...(pack !== ALL && { pack }) });
     try {
       const { items } = await api(`/kanji-library/study?${query}`, studyListSchema);
       // Kosong = isinya berubah di tab lain. Hitungannya dimuat ulang supaya tombolnya ikut benar.
@@ -215,7 +220,7 @@ export function KanjiFlashcard() {
               </div>
             )
           }
-          nextPack={!busy && pack && isDone(inPack) && unfinished ? { n: unfinished, open: () => { openPack(unfinished); setPhase({ at: "start" }); } } : null}
+          nextPack={!busy && pack !== ALL && isDone(inPack) && unfinished ? { name: unfinished, open: () => { openPack(unfinished); setPhase({ at: "start" }); } } : null}
           alerts={alerts} onRepeat={begin} onNext={() => take(true)} onQuit={stop} />
       </div>
     );
@@ -248,7 +253,7 @@ export function KanjiFlashcard() {
       </section>
       <div className="lp-wrap">
         <section className="kf-set" aria-label={T.settings}>
-          <LevelTabs level={level} onPick={(v) => { setLevel(v); saveKanjiLevel(v); setChosen(null); setPicked(null); }} />
+          <LevelTabs level={level} outside={!!outside?.data?.length} onPick={(v) => { setLevel(v); if (v) saveKanjiLevel(v); setChosen(null); setPicked(null); }} />
           {packs.length ? (
             <CardBox level={level} packs={packs} pack={pack} onPack={openPack}>
               <div className="kf-options">
@@ -261,15 +266,15 @@ export function KanjiFlashcard() {
                   <button type="button" className="kf-cta" disabled={!n || loading || busy} onClick={() => take(false)} data-testid="flashcard-start">
                     {loading || busy ? T.loading : fill(T.start, { n })}
                   </button>
-                  <p data-testid="flashcard-stock">{fill(available ? T.stock : T.none[source], { level: `N${level}`, pack: packName, total: inPack.length, n: available })}</p>
+                  <p data-testid="flashcard-stock">{fill(available ? T.stock : T.none[source], { pack: pack === ALL ? name : pack, total: inPack.length, n: available })}</p>
                 </div>
               </div>
             </CardBox>
           ) : (
             <div className="kf-box is-empty" role="status">
-              {!loaded ? (
+              {!(level ? loaded : outside) ? (
                 T.loading
-              ) : loaded.error ? (
+              ) : (level ? loaded : outside)?.error ? (
                 <>
                   {T.failed}{" "}
                   <button type="button" className="kf-line" onClick={notifyKanjiChanged}>
@@ -277,7 +282,7 @@ export function KanjiFlashcard() {
                   </button>
                 </>
               ) : (
-                fill(T.none.all, { pack: `N${level}` })
+                fill(T.none.all, { pack: levelText })
               )}
             </div>
           )}
@@ -348,7 +353,7 @@ function Tile({ k, answer, newTab }: { k: KanjiCard; answer?: Answer; newTab?: b
 
 const oneDecimal = (n: number, locale: string) => n.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
-function Result({ cards, answers, name, left, progress, nextPack, alerts, onRepeat, onNext, onQuit }: { cards: KanjiFull[]; answers: Answer[]; name: string; left: number; progress: ReactNode; /** Paket berikutnya yang belum selesai, kalau paket ini baru saja selesai. */ nextPack: { n: number; open: () => void } | null; alerts: ReactNode; onRepeat: (cards: KanjiFull[]) => void; onNext: () => void; onQuit: () => void }) {
+function Result({ cards, answers, name, left, progress, nextPack, alerts, onRepeat, onNext, onQuit }: { cards: KanjiFull[]; answers: Answer[]; name: string; left: number; progress: ReactNode; /** Paket berikutnya yang belum selesai, kalau paket ini baru saja selesai. */ nextPack: { name: string; open: () => void } | null; alerts: ReactNode; onRepeat: (cards: KanjiFull[]) => void; onNext: () => void; onQuit: () => void }) {
   const { locale } = useI18n();
   const T = FLASHCARD_TEXT[locale];
   const missed = cards.filter((_, i) => !answers[i].ok);
@@ -389,7 +394,7 @@ function Result({ cards, answers, name, left, progress, nextPack, alerts, onRepe
             {next}
             {nextPack && (
               <button type="button" className={missed.length || next ? "kf-line" : "kf-cta"} onClick={nextPack.open} data-testid="flashcard-next-pack">
-                {fill(T.pack.next, { n: nextPack.n })}
+                {fill(T.pack.next, { pack: nextPack.name })}
               </button>
             )}
             {!missed.length && !next && !nextPack && (

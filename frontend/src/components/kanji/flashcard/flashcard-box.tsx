@@ -11,11 +11,14 @@ export const LEVELS = [5, 4, 3, 2, 1];
 export const SOURCES: CardSource[] = ["due", "new", "bookmark", "all"];
 export const AMOUNTS = [10, 20, 50];
 export const SECONDS = [3, 5, 10, 0];
-const COLOR: Record<number, string> = { 5: "#a9dcc0", 4: "#ffb8a6", 3: "#9fd0f7", 2: "#c3bdf8", 1: "#fff3c9" };
+const COLOR: Record<number, string> = { 5: "#a9dcc0", 4: "#ffb8a6", 3: "#9fd0f7", 2: "#c3bdf8", 1: "#fff3c9", 0: "#e4dfd2" };
 const LONGEST = Math.max(...SECONDS);
 
-/** Paket 0 = semua paket di level ini. */
-export const kanjiOf = (packs: KanjiPack[], pack: number) => packs.filter((p) => !pack || p.number === pack).flatMap((p) => p.kanji);
+/** Paket dikenali dari namanya. ALL = semua paket resmi di level ini, tanpa Paket Materi karena kanjinya sama. */
+export const ALL = "all";
+export const kanjiOf = (packs: KanjiPack[], pack: string) => packs.filter((p) => (pack === ALL ? !p.material : p.name === pack)).flatMap((p) => p.kanji);
+/** Level 0 = kanji di luar daftar level, hanya tampil kalau siswa punya Paket Materi di sana. */
+export const levelName = (level: number, outside: string) => (level ? `N${level}` : outside);
 export const rememberedIn = (kanji: PackKanji[]) => kanji.filter((k) => k.remembered).length;
 export const isDone = (kanji: PackKanji[]) => kanji.length > 0 && kanji.every((k) => k.remembered);
 const MATCH: Record<CardSource, (k: PackKanji) => boolean> = { due: (k) => k.status === "review", new: (k) => k.status === "not_started", bookmark: (k) => k.bookmarked, all: () => true };
@@ -36,20 +39,20 @@ export function PackState({ kanji }: { kanji: PackKanji[] }) {
   );
 }
 
-export function LevelTabs({ level, onPick }: { level: number; onPick: (v: number) => void }) {
+export function LevelTabs({ level, outside, onPick }: { level: number; outside: boolean; onPick: (v: number) => void }) {
   const T = FLASHCARD_TEXT[useI18n().locale];
   return (
     <div className="kf-tabs" role="group" aria-label={T.level}>
-      {LEVELS.map((v) => (
+      {[...LEVELS, ...(outside ? [0] : [])].map((v) => (
         <button key={v} type="button" aria-pressed={v === level} style={{ "--c": COLOR[v] } as CSSProperties} onClick={() => onPick(v)} data-testid={`flashcard-level-${v}`}>
-          N{v}
+          {levelName(v, T.outside)}
         </button>
       ))}
     </div>
   );
 }
 
-function PackCard({ id, name, mark, kanji, on, onPick }: { id: number; name: string; mark: string; kanji: PackKanji[]; on: boolean; onPick: () => void }) {
+function PackCard({ id, name, mark, kanji, on, onPick }: { id: string; name: string; mark: string; kanji: PackKanji[]; on: boolean; onPick: () => void }) {
   return (
     <button type="button" className="kf-pack" aria-pressed={on} onClick={onPick} data-testid={`flashcard-pack-${id}`}>
       <span className="kf-mini" aria-hidden>
@@ -67,21 +70,35 @@ function PackCard({ id, name, mark, kanji, on, onPick }: { id: number; name: str
 }
 
 /** Isi panel: paket di atas, lalu kanji paket yang dipilih di kiri dan pilihan putaran di kanan. */
-export function CardBox({ level, packs, pack, onPack, children }: { level: number; packs: KanjiPack[]; pack: number; onPack: (n: number) => void; children: ReactNode }) {
+export function CardBox({ level, packs, pack, onPack, children }: { level: number; packs: KanjiPack[]; pack: string; onPack: (name: string) => void; children: ReactNode }) {
   const T = FLASHCARD_TEXT[useI18n().locale].pack;
   const kanji = kanjiOf(packs, pack);
+  const official = packs.filter((p) => !p.material);
+  const material = packs.filter((p) => p.material);
+  const card = (p: KanjiPack) => <PackCard key={p.name} id={p.name} name={p.name} mark={p.kanji[0].character} kanji={p.kanji} on={p.name === pack} onPick={() => onPack(p.name)} />;
   return (
     <div className="kf-box" style={{ "--c": COLOR[level] } as CSSProperties}>
       <h2>{T.title}</h2>
-      <div className="kf-packs mnb-scroll" key={level} role="group" aria-label={T.title}>
-        {packs.map((p) => (
-          <PackCard key={p.number} id={p.number} name={fill(T.name, { n: p.number })} mark={p.kanji[0].character} kanji={p.kanji} on={p.number === pack} onPick={() => onPack(p.number)} />
-        ))}
-        {packs.length > 1 && <PackCard id={0} name={T.all} mark="全" kanji={kanjiOf(packs, 0)} on={!pack} onPick={() => onPack(0)} />}
-      </div>
+      <h3 id="kf-material">{T.material}</h3>
+      {material.length ? (
+        <div className="kf-packs is-material mnb-scroll" key={`m${level}`} role="group" aria-labelledby="kf-material" data-testid="flashcard-material">
+          {material.map(card)}
+        </div>
+      ) : (
+        <p data-testid="flashcard-material-none">{fill(T.materialNone, { pack: `KJ-N${level}-Materi.01` })}</p>
+      )}
+      {official.length > 0 && (
+        <>
+          <h3 id="kf-official">{fill(T.official, { level: `N${level}` })}</h3>
+          <div className="kf-packs mnb-scroll" key={level} role="group" aria-labelledby="kf-official">
+            {official.map(card)}
+            {official.length > 1 && <PackCard id={ALL} name={T.all} mark="全" kanji={kanjiOf(packs, ALL)} on={pack === ALL} onPick={() => onPack(ALL)} />}
+          </div>
+        </>
+      )}
       <div className="kf-inside">
         <section aria-labelledby="kf-inside">
-          <h3 id="kf-inside">{fill(T.inside, { pack: pack ? fill(T.name, { n: pack }) : T.all, n: kanji.length })}</h3>
+          <h3 id="kf-inside">{fill(T.inside, { pack: pack === ALL ? T.all : pack, n: kanji.length })}</h3>
           <ul className="kf-chars mnb-scroll" key={`${level}-${pack}`} data-testid="flashcard-chars">
             {kanji.map((k) => (
               <li key={k.character} className={`${k.remembered ? "is-got" : ""}${k.status === "review" ? " is-due" : ""}`}>

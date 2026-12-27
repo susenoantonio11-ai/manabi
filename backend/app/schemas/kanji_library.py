@@ -182,7 +182,8 @@ class PackKanji(BaseModel):
 
 
 class PackOut(BaseModel):
-    number: int
+    name: str  # KJ-N1-01 = daftar level, KJ-N1-Materi.01 = dari materi dan favorit siswa
+    material: bool
     kanji: list[PackKanji]
 
 
