@@ -24,6 +24,15 @@ Tambah Materi > Semua materi > **コツ pola** (`?section=all&tips=1`, `tip-desk
 
 Yang diubah pada コツ yang sudah tampil langsung berganti di siswa. "Tulis lagi" tidak menghapus yang lama sebelum penggantinya disetujui. Naskah AI yang baru mengucapkan コツ yang sudah disetujui dan dilarang mengarang trik.
 
+## Diisi otomatis (diminta user 2026-12-27 13:31 WIB)
+Pola yang pembahasannya sudah disetujui (papan bersuara atau video) tetapi belum punya コツ diisi server sendiri (`services/tip_fill.py`), paling banyak 4 pola per kelompok, termasuk pelajaran pola JFT.
+- Hasilnya **selalu draf** yang sudah diperiksa ulang. User memilih menyetujuinya sekaligus lewat tombol "Setujui ... yang lolos pemeriksaan", jadi tidak ada yang tampil ke siswa tanpa persetujuan.
+- Menyala sejak awal. Meja コツ pola punya kartu "Diisi otomatis" dengan sisa pola dan tombol Hentikan.
+- Paling banyak `TIP_FILL_DAILY_LIMIT` kelompok per 24 jam (awalnya 20, jadi 80 pola dan 40 permintaan AI). Jatah AI habis = berhenti satu jam, lalu dilanjutkan sendiri.
+- Tidak menimpa draf atau コツ yang ada. Draf yang dibuang, コツ yang ditarik, dan pola yang materinya kurang tidak ditulis lagi, hanya dihitung sebagai "perlu kamu tulis sendiri".
+- Mesin antreannya sama dengan subtitle (`services/background_fill.py`).
+
 ## Pengujian
+- `backend/tests/test_tip_fill.py` dan `node e2e/tip-fill.mjs` untuk pengisian otomatis
 - `backend/tests/test_pattern_tips.py`
 - `node e2e/pattern-tips.mjs` (1440, 1280, 390, 360 px). `ONLY=board` dan `WIDTH=` untuk sebagian.

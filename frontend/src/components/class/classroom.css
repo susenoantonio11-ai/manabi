@@ -272,6 +272,9 @@ html[data-class-room] .manabi-main { max-width: none; padding: 0; }
 .is-board .scr-doc > div { display: grid; min-width: 0; }
 .scr-boards { display: flex; flex-direction: column; min-width: 0; min-height: var(--stage); scroll-margin-top: var(--room-top, 5.5rem); }
 .scr-room :is(.avr-chalk, .avc-chalk .srd-text) { --ft: 0px; --fb: 24px; border-width: 0 0 var(--fb); border-image: url(/classroom/board-frame.webp) 0 0 46 0 stretch; border-radius: 0; box-shadow: none; }
+/* Hijau papan sampai ke atas (docs/155): permukaannya milik seluruh bidang, papan di dalamnya hanya membawa alat tulis dan kayu */
+.scr-boards { background: linear-gradient(rgb(4 38 24 / 0.24), rgb(4 38 24 / 0.24)), #1d4d38 url(/classroom/surface.webp) center / cover no-repeat; }
+.scr-room .scr-boards .avr-chalk { background-color: transparent; background-image: url(/classroom/board-tools.svg); }
 .scr-room .exp-screen > * { --ft: 0px; --fb: 24px; }
 .scr .scr-board { position: relative; display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; padding: 40px 130px 70px 64px; background-position: left 64px bottom 0, 0 0, center; font-size: 20px; line-height: 1.55; }
 .scr-board p { margin: 0; }
@@ -300,7 +303,7 @@ html[data-class-room] .manabi-main { max-width: none; padding: 0; }
 .scr-form-side ul { padding: 0; list-style: none; }
 .scr-form-side li { margin-bottom: 14px; font-size: 18px; line-height: 1.5; }
 .scr-form-side li > .scr-jp { display: block; font-size: 25px; font-weight: 700; line-height: 1.45; word-break: auto-phrase; }
-/* Papan yang punya susunannya sendiri, mis. papan interaktif dan coret bebas */
+/* Papan yang punya susunannya sendiri, mis. papan interaktif */
 .scr-framed { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 .scr-framed > :first-child { flex: 1; }
 .scr-framed .avr-chalk { height: 100%; padding: 24px 120px 60px 64px; background-position: left 64px bottom 0, 0 0, center; }

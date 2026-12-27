@@ -87,3 +87,19 @@ def test_notes_belong_to_one_student(client):
     client.post("/api/v1/auth/logout")
     register(client, email="lain@example.com")
     assert client.get(f"{API}/notes", params={"course": "grammar"}).json() == []
+
+
+def test_note_keeps_the_drawing(client):
+    """Coret bebas (docs/155) tersimpan di catatan dan tidak hilang oleh tab lama yang belum mengenalnya."""
+    register(client)
+    note = {"course": "grammar", "lesson_key": "grammar:2", "title": "〜以上（は）", "href": "/grammar/learn?point=2"}
+    drawing = [{"t": "ink", "p": [10, 20, 30, 40]}, {"t": "eraser", "p": [5, 5]}]
+
+    def save(page):
+        return client.put(f"{API}/notes", json={**note, "page": page})
+
+    assert save({"drawing": drawing}).json()["page"]["drawing"] == drawing
+    assert save({"free": "catatan"}).json()["page"]["drawing"] == drawing
+    assert save({"drawing": []}).json()["page"]["drawing"] == []
+    assert save({"drawing": [{"t": "ink", "p": [1201, 0]}]}).status_code == 422
+    assert save({"drawing": [{"t": "ink", "p": [1] * 4000}] * 8}).status_code == 422

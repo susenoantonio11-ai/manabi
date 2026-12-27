@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { CLASSROOM_TEXT } from "@/components/class/classroom-text";
 import { STEPS, type Step } from "@/components/class/class-lesson";
+import type { Stroke } from "@/components/class/free-board";
 import { api } from "@/lib/api";
 import { INTL_LOCALE, useI18n } from "@/lib/i18n/auth-i18n";
 
@@ -20,6 +21,7 @@ const pageSchema = z.object({
   wrong: z.array(z.object({ q: z.string(), a: z.string() })).default([]),
   sensei: z.array(z.string()).default([]),
   free: z.string().default(""),
+  drawing: z.array(z.object({ t: z.enum(["ink", "red", "eraser"]), p: z.array(z.number()) }) satisfies z.ZodType<Stroke>).default([]),
   steps: z.array(z.enum(STEPS)).default([]),
 });
 export type NotePageData = z.infer<typeof pageSchema>;
@@ -36,7 +38,7 @@ export type Note = z.infer<typeof noteSchema>;
 
 const EMPTY = pageSchema.parse({});
 const cut = (s: string, n = 300) => s.slice(0, n);
-const worth = (p: NotePageData) => !!(p.sentence.trim() || p.free.trim() || p.wrong.length || p.sensei.length);
+const worth = (p: NotePageData) => !!(p.sentence.trim() || p.free.trim() || p.wrong.length || p.sensei.length || p.drawing.length);
 
 export type LessonNote = {
   page: NotePageData;
@@ -101,12 +103,14 @@ export function useLessonNote(meta: { course: string; lessonKey: string | null; 
   const patch: LessonNote["patch"] = (p) => {
     if (!cur.current.key) return;
     const change = typeof p === "function" ? p(cur.current.page) : p;
+    // Catatan yang baru dikosongkan juga disimpan, supaya isi lamanya tidak muncul lagi
+    const before = worth(cur.current.page);
     const page = { ...cur.current.page, ...change };
     cur.current.page = page;
     cur.current.body = { course, title: cut(title, 200), href: cut(href, 500) };
     setSt((s) => ({ ...s, page }));
     window.clearTimeout(timer.current);
-    timer.current = worth(page) || st.finishedAt ? window.setTimeout(() => void send(false), 900) : 0;
+    timer.current = worth(page) || before || st.finishedAt ? window.setTimeout(() => void send(false), 900) : 0;
   };
   const ready = st.key === lessonKey && !!lessonKey;
   return {

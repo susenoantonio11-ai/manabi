@@ -80,6 +80,8 @@ class Settings(BaseSettings):
     ai_daily_limit_per_user: int = 150
     # Pelengkap subtitle 12 bahasa (docs/152): permintaan AI per 24 jam, supaya jatah AI siswa tidak habis.
     subtitle_fill_daily_limit: int = 100
+    # Pengisi コツ otomatis (docs/153): kelompok berisi paling banyak 4 pola per 24 jam, masing-masing dua permintaan AI.
+    tip_fill_daily_limit: int = 20
     # Chat mengambang untuk tamu (docs/124): per alamat IP dan untuk semua tamu bersama, per 24 jam.
     ai_guest_daily_limit_per_ip: int = 40
     ai_guest_daily_limit_total: int = 400

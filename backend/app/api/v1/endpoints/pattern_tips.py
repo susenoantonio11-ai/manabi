@@ -5,8 +5,8 @@ from fastapi import APIRouter, BackgroundTasks, Query, Request, Response, status
 
 from app.api.deps import AdminUser, DbSession
 from app.core.rate_limit import limiter
-from app.schemas.pattern_tip import ApproveIn, ApproveOut, RewriteIn, TipIn, TipKey, TipOut, TipOverview, TipPage, WriteIn
-from app.services import pattern_tips as svc
+from app.schemas.pattern_tip import ApproveIn, ApproveOut, AutoIn, RewriteIn, TipIn, TipKey, TipOut, TipOverview, TipPage, WriteIn
+from app.services import pattern_tips as svc, tip_fill
 
 router = APIRouter(prefix="/admin/pattern-tips", tags=["pattern-tips"])
 
@@ -31,6 +31,14 @@ def write(request: Request, body: WriteIn, background: BackgroundTasks, admin: A
 @router.post("/stop", response_model=TipOverview)
 def stop(admin: AdminUser, db: DbSession):
     svc.stop(db)
+    db.commit()
+    return svc.overview(db)
+
+
+@router.put("/auto", response_model=TipOverview)
+@limiter.limit("20/minute")
+def auto(request: Request, body: AutoIn, admin: AdminUser, db: DbSession):
+    tip_fill.switch(db, admin, body.on)
     db.commit()
     return svc.overview(db)
 

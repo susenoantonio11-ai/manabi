@@ -331,6 +331,22 @@ const id = {
     thin: "{n} pola belum punya cukup materi, jadi AI tidak menulisnya. Kamu tetap bisa menulisnya sendiri.",
     failed: "{n} pola belum berhasil ditulis. {x}",
     aiOff: "AI belum aktif. Isi kuncinya di Settings, atau tulis sendiri.",
+    auto: {
+      title: "Diisi otomatis",
+      none: "Belum ada pembahasan pola yang tayang.",
+      note: "Pola yang pembahasannya sudah kamu setujui ({b} pola) diisi AI sebagai draf. Siswa melihatnya setelah kamu setujui.",
+      working: "AI sedang mengisi, sisa {n} pola, paling banyak {m} pola per 24 jam. Halaman ini boleh ditutup.",
+      done: "Tidak ada lagi yang perlu diisi. Pembahasan pola yang baru disetujui akan diisi sendiri.",
+      off: "Dihentikan. {n} pola belum diisi.",
+      paused: "Berhenti dulu sampai pukul {t}, lalu dilanjutkan sendiri. {x}",
+      limit: "Batas {m} pola per 24 jam sudah terpakai. Sisa {n} pola dilanjutkan sendiri.",
+      waiting: "Menunggu tulisan yang kamu minta di bawah selesai dulu.",
+      last: "Percobaan terakhir yang gagal: {x}",
+      own: "{n} pola perlu kamu tulis sendiri, karena materinya kurang, gagal ditulis AI, atau drafnya pernah kamu buang.",
+      stop: "Hentikan",
+      start: "Isi otomatis lagi",
+      again: "Coba lagi sekarang",
+    },
   },
   // ---- video Sensei
   subtitles: {
@@ -483,6 +499,13 @@ const en: DeskText = {
     everything: "N5 to N1", left: "patterns have no コツ shown", flow: ["AI writes only from that pattern's material", "AI checks it again and marks what is doubtful", "You read and edit", "Shown on the board once approved"],
     write: "Write {n} コツ with AI", writing: "AI is writing, {n} patterns left", selfMany: "Write them myself without AI", nothing: "AI has nothing to write in this choice. Patterns with a draft are in the review list.",
     thin: "{n} patterns do not have enough material, so AI does not write them. You can still write them yourself.", failed: "{n} patterns could not be written. {x}", aiOff: "AI is not active. Add its key in Settings, or write them yourself.",
+    auto: {
+      title: "Filled automatically", none: "No pattern explanation is live yet.", note: "AI fills patterns whose explanation you approved ({b} patterns) as drafts. Students see them once you approve.",
+      working: "AI is filling them, {n} patterns left, at most {m} patterns per 24 hours. You can close this page.", done: "Nothing is left to fill. Newly approved pattern explanations are filled by themselves.",
+      off: "Stopped. {n} patterns are not filled yet.", paused: "Paused until {t}, then it continues by itself. {x}", limit: "The limit of {m} patterns per 24 hours is used up. The other {n} patterns continue by themselves.",
+      waiting: "Waiting for the writing you asked for below to finish.", last: "Last failed attempt: {x}", own: "{n} patterns need you to write them, because the material is thin, AI failed to write them, or you discarded the draft.",
+      stop: "Stop", start: "Fill automatically again", again: "Try again now",
+    },
   },
   subtitles: {
     title: "Subtitles in 12 languages",
@@ -608,6 +631,13 @@ const ja: DeskText = {
     everything: "N5からN1", left: "の文型にコツが出ていません", flow: ["AIがその文型の教材だけから書く", "AIがもう一度確認し、疑わしいものに印を付ける", "あなたが読んで直す", "承認すると板書に出る"],
     write: "AIで{n}件のコツを書く", writing: "AIが書いています。残り{n}件", selfMany: "AIを使わず自分で書く", nothing: "この条件でAIが書けるものはありません。下書きがあるものは確認の一覧にあります。",
     thin: "{n}の文型は教材が足りないため、AIは書きません。自分で書くことはできます。", failed: "{n}件を書けませんでした。{x}", aiOff: "AIがまだ使えません。設定でキーを入れるか、自分で書いてください。",
+    auto: {
+      title: "自動で補う", none: "公開中の文型の解説はまだありません。", note: "解説を承認した文型（{b}件）に、AIがコツの下書きを書きます。承認すると学習者に表示されます。",
+      working: "AIが書いています。残り{n}件、24時間に最大{m}件です。このページは閉じてもかまいません。", done: "補うものはもうありません。新しく承認した解説は自動で補います。",
+      off: "停止中です。{n}件がまだです。", paused: "{t}まで休み、その後自動で再開します。{x}", limit: "24時間の上限{m}件に達しました。残り{n}件は自動で再開します。",
+      waiting: "下で頼んだ作業が終わるのを待っています。", last: "最後の失敗：{x}", own: "{n}件は自分で書いてください。教材が足りないか、AIが書けなかったか、下書きを捨てた文型です。",
+      stop: "止める", start: "自動で補うのを再開", again: "今すぐもう一度",
+    },
   },
   subtitles: {
     title: "12言語の字幕",

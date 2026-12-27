@@ -1,4 +1,5 @@
 """コツ setiap pola kalimat (docs/153)."""
+from datetime import datetime
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
@@ -54,6 +55,23 @@ class TipCell(BaseModel):
     thin: int = Field(description="Materinya belum cukup untuk AI")
 
 
+class TipAuto(BaseModel):
+    """Pengisian otomatis untuk pola yang pembahasannya sudah tayang."""
+    on: bool
+    total: int = Field(description="Pola yang pembahasannya sudah disetujui")
+    todo: int = Field(description="Masih akan ditulis otomatis")
+    self_only: int = Field(description="Kosong dan hanya bisa ditulis sendiri: materinya kurang, gagal berulang, atau drafnya pernah dibuang")
+    used: int = Field(description="Kelompok yang ditulis dalam 24 jam terakhir")
+    limit: int
+    size: int = Field(description="Pola paling banyak per kelompok")
+    paused_until: datetime | None = None
+    error: str | None = None
+
+
+class AutoIn(BaseModel):
+    on: bool
+
+
 class TipOverview(BaseModel):
     ai: bool
     cells: list[TipCell]
@@ -62,6 +80,7 @@ class TipOverview(BaseModel):
     ready: int
     failed: int
     error: str | None
+    auto: TipAuto
 
 
 class TipReview(BaseModel):
