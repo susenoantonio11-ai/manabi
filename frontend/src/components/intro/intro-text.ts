@@ -3,27 +3,18 @@ import type { AuthLocale } from "@/lib/i18n/auth-i18n";
 import type { PairId } from "./intro-data";
 import type { NameKind } from "./name-kana";
 
-export const LEARN = ["write", "sound", "words", "beats", "greet"] as const;
-export const PRACTICE = ["quiz", "listen", "arrange", "cards"] as const;
-export type LearnAct = (typeof LEARN)[number];
-export type PracticeAct = (typeof PRACTICE)[number];
+export type LearnAct = "write" | "sound" | "words" | "beats" | "greet";
+export type PracticeAct = "quiz" | "listen" | "arrange" | "cards";
 
 export type IntroText = {
-  title: [string, string];
-  lead: string;
-  doorBody: string;
-  enter: string;
-  look: string;
-  next: string;
-  first: string;
-  allDone: string;
-  nextLesson: string;
-  firstLesson: string;
   hiragana: string;
   katakana: string;
   play: string;
   stop: string;
   failed: string;
+  /** Empat tombol bekal huruf di tab Materi. */
+  extrasLabel: string;
+  extras: Record<"name" | "street" | "twins" | "goal", string>;
   nameTitle: string;
   nameBody: string;
   nameLabel: string;
@@ -52,12 +43,7 @@ export type IntroText = {
   shops: [meaning: string, note: string][];
   startLesson: string;
   streetNote: string;
-  roomTitle: string;
-  roomBody: string;
-  learn: string;
-  practice: string;
   act: Record<LearnAct | PracticeAct, string>;
-  actNote: Record<PracticeAct, string>;
   toClass: Record<PracticeAct, string>;
   pickLetter: string;
   letterN: string;
@@ -76,7 +62,6 @@ export type IntroText = {
   strokeMany: string;
   addK: string;
   tapLetter: string;
-  firstWords: string;
   lessonWords: string;
   beatAsk: string;
   pickPair: string;
@@ -89,12 +74,6 @@ export type IntroText = {
   quizRight: string;
   quizWrong: string;
   nextLetter: string;
-  listenAsk: string;
-  playSound: string;
-  listenHint: string;
-  listenRight: string;
-  listenWrong: string;
-  nextSound: string;
   arrangeAsk: string;
   arrangeHint: string;
   arrangeMore: string;
@@ -149,21 +128,13 @@ export type IntroText = {
 };
 
 const id: IntroText = {
-  title: ["Introduce", "to Japanese"],
-  lead: "Untuk kamu yang belum mengenal satu huruf Jepang pun. Mulai dari menulis namamu sendiri, lalu membaca papan nama toko, sampai menyapa orang.",
-  doorBody: "Semua pelajaran dasar berlangsung di kelas ini: mengenal huruf, menulisnya, mendengar bunyinya, lalu berlatih.",
-  enter: "Masuk Smart Classroom",
-  look: "Lihat isi kelasnya",
-  next: "Pelajaranmu berikutnya",
-  first: "Coba dengar dulu",
-  allDone: "Semua huruf sudah kamu pelajari. Lanjutkan ke hari berikutnya di kelas, atau tekan hurufnya untuk mengulang.",
-  nextLesson: "{s} pertemuan {n}, {a} sampai {b}. Tekan untuk mendengar.",
-  firstLesson: "Hiragana pertemuan 1, lima vokal. Tekan untuk mendengar.",
   hiragana: "Hiragana",
   katakana: "Katakana",
   play: "Dengarkan",
   stop: "Hentikan",
   failed: "Suaranya tidak bisa diputar. Coba tekan sekali lagi.",
+  extrasLabel: "Bekal huruf",
+  extras: { name: "Namamu", street: "Jalan delapan toko", twins: "Huruf kembar", goal: "Tanggal selesai" },
   nameTitle: "Huruf pertamamu adalah namamu",
   nameBody: "Orang Jepang menulis nama dari luar negeri dengan katakana. Ketik nama panggilanmu, lalu lihat hurufnya ditulis satu per satu.",
   nameLabel: "Nama panggilan",
@@ -209,12 +180,7 @@ const id: IntroText = {
   ],
   startLesson: "Mulai pertemuan {n}",
   streetNote: "Banyak toko di Jepang juga menulis namanya dengan kanji, dan itu mulai kamu pelajari pada hari 16.",
-  roomTitle: "Belajar dan latihan di satu kelas",
-  roomBody: "Setiap baris huruf kamu tulis dan dengar dulu, lalu kamu latih sampai hafal. Coba baris か dari pertemuan 2 di sini.",
-  learn: "Belajar",
-  practice: "Latihan",
   act: { write: "Tulis", sound: "Bunyi", words: "Kata pertama", beats: "Ketukan", greet: "Salam", quiz: "Tebak huruf", listen: "Dengar dan pilih", arrange: "Susun kata", cards: "Flashcard" },
-  actNote: { quiz: "Lihat hurufnya, pilih bacaannya", listen: "Dengar bunyinya, pilih hurufnya", arrange: "Rangkai huruf menjadi kata", cards: "Kartu huruf yang muncul lagi pada harinya" },
   toClass: { quiz: "Lanjut tebak huruf di Smart Classroom", listen: "Lanjut dengar dan pilih di Smart Classroom", arrange: "Susun kata lain di Smart Classroom", cards: "Buka flashcard di Smart Classroom" },
   pickLetter: "Pilih huruf",
   letterN: "Huruf {r}",
@@ -233,7 +199,6 @@ const id: IntroText = {
   strokeMany: "Terlalu banyak. Huruf ini hanya {n} goresan.",
   addK: "Tambahkan k di depan vokal, jadilah baris か. Tekan setiap huruf untuk mendengarnya.",
   tapLetter: "Tekan setiap huruf untuk mendengarnya, lalu tirukan.",
-  firstWords: "Baru sepuluh huruf, tetapi sudah bisa membaca lima kata ini.",
   lessonWords: "Kata yang memakai huruf pertemuan ini. Tekan untuk mendengarnya.",
   beatAsk: "Satu kotak adalah satu ketukan. Kurang satu ketukan, artinya berubah.",
   pickPair: "Pilih pasangan",
@@ -246,12 +211,6 @@ const id: IntroText = {
   quizRight: "Benar, {k} dibaca {r}.",
   quizWrong: "Belum tepat. {k} dibaca {r}.",
   nextLetter: "Huruf berikutnya",
-  listenAsk: "Dengarkan, lalu pilih hurufnya.",
-  playSound: "Putar bunyinya",
-  listenHint: "Boleh diputar berapa kali pun.",
-  listenRight: "Benar, itu {k}, dibaca {r}.",
-  listenWrong: "Yang kamu pilih {k}, dibaca {r}. Dengarkan lagi.",
-  nextSound: "Bunyi lain",
   arrangeAsk: "Susun kata yang artinya",
   arrangeHint: "Tekan hurufnya berurutan.",
   arrangeMore: "Masih kurang {n} huruf.",
@@ -322,21 +281,13 @@ const id: IntroText = {
 };
 
 const en: IntroText = {
-  title: ["Introduce", "to Japanese"],
-  lead: "For anyone who does not know a single Japanese letter yet. Start by writing your own name, then read shop signs, and end up greeting people.",
-  doorBody: "Every beginner lesson takes place in this classroom: meet the letters, write them, hear them, then practise.",
-  enter: "Enter Smart Classroom",
-  look: "See what is inside",
-  next: "Your next lesson",
-  first: "Have a listen first",
-  allDone: "You have learned every letter. Go on to the next day in the class, or press a letter to review it.",
-  nextLesson: "{s} lesson {n}, {a} to {b}. Press to listen.",
-  firstLesson: "Hiragana lesson 1, the five vowels. Press to listen.",
   hiragana: "Hiragana",
   katakana: "Katakana",
   play: "Listen to",
   stop: "Stop",
   failed: "The audio could not be played. Please press it once more.",
+  extrasLabel: "Letter extras",
+  extras: { name: "Your name", street: "Eight shops", twins: "Look-alikes", goal: "Finish date" },
   nameTitle: "Your first letters are your name",
   nameBody: "In Japan, names from other countries are written in katakana. Type what people call you and watch each letter being written.",
   nameLabel: "Your name",
@@ -382,12 +333,7 @@ const en: IntroText = {
   ],
   startLesson: "Start lesson {n}",
   streetNote: "Many shops in Japan also write their names in kanji. You start learning those on day 16.",
-  roomTitle: "Learn and practise in one class",
-  roomBody: "You write and hear every row first, then practise until you know it. Try the か row from lesson 2 here.",
-  learn: "Learn",
-  practice: "Practise",
   act: { write: "Write", sound: "Sounds", words: "First words", beats: "Beats", greet: "Greetings", quiz: "Name the letter", listen: "Listen and choose", arrange: "Build a word", cards: "Flashcards" },
-  actNote: { quiz: "See the letter, choose its reading", listen: "Hear the sound, choose the letter", arrange: "Put letters together into a word", cards: "Letter cards that return on the right day" },
   toClass: { quiz: "Keep naming letters in Smart Classroom", listen: "Keep listening in Smart Classroom", arrange: "Build more words in Smart Classroom", cards: "Open flashcards in Smart Classroom" },
   pickLetter: "Choose a letter",
   letterN: "Letter {r}",
@@ -406,7 +352,6 @@ const en: IntroText = {
   strokeMany: "Too many. This letter has only {n} strokes.",
   addK: "Put k before a vowel and you get the か row. Press each letter to hear it.",
   tapLetter: "Press each letter to hear it, then say it yourself.",
-  firstWords: "Only ten letters, and you can already read these five words.",
   lessonWords: "Words that use the letters of this lesson. Press to hear them.",
   beatAsk: "One box is one beat. Miss a beat and the meaning changes.",
   pickPair: "Choose a pair",
@@ -419,12 +364,6 @@ const en: IntroText = {
   quizRight: "Correct, {k} is read {r}.",
   quizWrong: "Not quite. {k} is read {r}.",
   nextLetter: "Next letter",
-  listenAsk: "Listen, then choose the letter.",
-  playSound: "Play the sound",
-  listenHint: "Play it as often as you like.",
-  listenRight: "Correct, that is {k}, read {r}.",
-  listenWrong: "You chose {k}, read {r}. Listen again.",
-  nextSound: "Another sound",
   arrangeAsk: "Build the word that means",
   arrangeHint: "Press the letters in order.",
   arrangeMore: "{n} more to go.",
@@ -495,21 +434,13 @@ const en: IntroText = {
 };
 
 const ja: IntroText = {
-  title: ["Introduce", "to Japanese"],
-  lead: "日本語の文字をまだ一つも知らない人のためのコースです。自分の名前を書くことから始めて、お店の看板を読み、あいさつができるようになります。",
-  doorBody: "入門の授業は、すべてこの教室で行います。文字を知り、書き、音を聞いて、練習します。",
-  enter: "Smart Classroomに入る",
-  look: "教室の内容を見る",
-  next: "次のレッスン",
-  first: "まず聞いてみましょう",
-  allDone: "すべての文字を学びました。クラスで次の日へ進むか、文字を押して復習しましょう。",
-  nextLesson: "{s} 第{n}課、{a}から{b}まで。押すと聞けます。",
-  firstLesson: "ひらがな 第1課、五つの母音。押すと聞けます。",
   hiragana: "ひらがな",
   katakana: "カタカナ",
   play: "再生",
   stop: "停止",
   failed: "音声を再生できませんでした。もう一度押してください。",
+  extrasLabel: "文字の道具",
+  extras: { name: "自分の名前", street: "八つのお店", twins: "似ている文字", goal: "終わる日" },
   nameTitle: "最初の文字は、自分の名前",
   nameBody: "外国の名前は、カタカナで書きます。呼ばれている名前を入力して、一文字ずつ書かれる様子を見ましょう。",
   nameLabel: "呼び名",
@@ -555,12 +486,7 @@ const ja: IntroText = {
   ],
   startLesson: "第{n}課を始める",
   streetNote: "漢字で書かれた看板もたくさんあります。漢字は16日目から学びます。",
-  roomTitle: "学ぶことも練習も、一つの教室で",
-  roomBody: "一行ずつ書いて聞いてから、覚えるまで練習します。ここでは第2課のか行を試せます。",
-  learn: "学ぶ",
-  practice: "練習",
   act: { write: "書く", sound: "音", words: "最初の言葉", beats: "拍", greet: "あいさつ", quiz: "文字あて", listen: "聞いて選ぶ", arrange: "言葉を作る", cards: "フラッシュカード" },
-  actNote: { quiz: "文字を見て、読み方を選ぶ", listen: "音を聞いて、文字を選ぶ", arrange: "文字を並べて言葉にする", cards: "復習の日にまた出てくる文字カード" },
   toClass: { quiz: "Smart Classroomで文字あてを続ける", listen: "Smart Classroomで聞く練習を続ける", arrange: "Smart Classroomで他の言葉を作る", cards: "Smart Classroomでカードを開く" },
   pickLetter: "文字を選ぶ",
   letterN: "文字 {r}",
@@ -579,7 +505,6 @@ const ja: IntroText = {
   strokeMany: "多すぎます。この文字は{n}画です。",
   addK: "母音の前に k をつけると、か行になります。文字を押して聞きましょう。",
   tapLetter: "文字を押して聞き、まねして言いましょう。",
-  firstWords: "まだ十文字ですが、もう五つの言葉が読めます。",
   lessonWords: "この課の文字を使う言葉です。押すと聞けます。",
   beatAsk: "一つの箱が一拍です。一拍足りないと、意味が変わります。",
   pickPair: "組を選ぶ",
@@ -592,12 +517,6 @@ const ja: IntroText = {
   quizRight: "正解です。{k}は{r}と読みます。",
   quizWrong: "惜しいです。{k}は{r}と読みます。",
   nextLetter: "次の文字",
-  listenAsk: "聞いて、文字を選んでください。",
-  playSound: "音を再生",
-  listenHint: "何度でも聞けます。",
-  listenRight: "正解です。{k}、読み方は{r}です。",
-  listenWrong: "選んだのは{k}、読み方は{r}です。もう一度聞きましょう。",
-  nextSound: "別の音",
   arrangeAsk: "この意味の言葉を作りましょう：",
   arrangeHint: "順番に文字を押してください。",
   arrangeMore: "あと{n}文字です。",

@@ -45,7 +45,6 @@ ok((await sent(() => page.keyboard.press("Enter"))).lang === "en", "AI Tutor men
 
 // Tebal di chat ruang kelas, dan papan tanpa tanda bintang (AI tiruan mengulang pesan siswa)
 await page.goto(`${B}/course/introduce-to-japanese/class`);
-await page.click($("virtual-class-enter"));
 await page.waitForSelector($("virtual-classroom"));
 await page.click($("class-tool-chat"));
 await page.locator(".mss-input textarea:not([disabled])").fill("Example for **秋 (あき)** please");

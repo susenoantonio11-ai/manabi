@@ -1,4 +1,4 @@
-// E2E halaman depan dan ruang Smart Classroom (docs/121): Introduce to Japanese dari dashboard sampai riwayat, lalu semua kelas lain,
+// E2E halaman depan dan ruang Smart Classroom (docs/121): JFT Kanji dari halaman depan sampai riwayat, lalu semua kelas JFT lain,
 // tautan langsung ke isi kelas, tombol Back, dan lebar halaman. Butuh backend STUDENT_PORTAL_GATE=false.
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
@@ -24,14 +24,16 @@ if (page.url().includes("/login")) {
   await page.waitForURL((u) => u.pathname !== "/login");
 }
 
-const INTRO = `${B}/course/introduce-to-japanese/class`;
-await page.goto(INTRO.replace("/class", "")); // Kembali selalu ke halaman sebelumnya (docs/140)
-await page.goto(INTRO);
+const HUB = `${B}/course/jft`;
+const CLASS = `${HUB}/kanji`;
+await page.goto(HUB); // Kembali selalu ke halaman sebelumnya (docs/140)
+await page.goto(CLASS);
 await page.waitForSelector($("class-dashboard"));
-ok((await page.locator("h1").allInnerTexts()).join().replace(/\s+/g, " ").trim() === "Kelas yang bisa kamu ajak bicara.", "satu judul di halaman depan");
+ok((await page.locator("h1:visible").allInnerTexts()).join().replace(/\s+/g, " ").trim() === "Kelas yang bisa kamu ajak bicara.", "satu judul di halaman depan");
 ok((await page.locator("[role=tab], [data-testid=class-roadmap]").count()) === 0, "tab dan roadmap tidak tampil di halaman depan");
 for (const x of ["participants", "chat", "dictionary", "assignments"]) ok(await page.locator($(`class-tool-${x}`)).isVisible(), `alat samping ${x} tetap ada`);
-ok(/0 dari 27/.test(await page.innerText($("dash-progress"))), "belum ada pertemuan selesai = 0 dari 27");
+const total = /0 dari (\d+)/.exec(await page.innerText($("dash-progress")))?.[1];
+ok(total > 0, `belum ada pertemuan selesai = 0 dari ${total}`);
 ok(await page.locator($("dash-history-empty")).isVisible(), "riwayat kosong ditulis apa adanya");
 await page.waitForSelector($("notes-empty"));
 ok(true, "buku catatan kosong ditulis apa adanya");
@@ -50,29 +52,15 @@ await page.waitForURL(/minutes=10/);
 
 // Ruang: lima langkah, papan berisi pertemuan, sisa waktu berjalan mundur
 await page.waitForSelector($("virtual-classroom"));
-ok((await page.innerText($("board-heading"))).includes("あ"), "Smartboard berisi materi pertemuan");
+const heading = (await page.innerText($("board-heading"))).trim();
+ok(/[ぁ-ヿ一-龯]/.test(heading), `Smartboard berisi materi pertemuan (${heading})`);
 ok((await page.locator("[role=tab]").allInnerTexts()).slice(0, 5).join() === "Smartboard,Pembahasan,Latihan,Materi,Catatan", "lima tab");
 ok(await page.locator($("class-roadmap")).isVisible(), "roadmap kelas ada di kiri papan");
 const tool = await page.locator($("class-tool-dictionary")).boundingBox();
 ok(tool.width <= 41 && tool.height <= 41, "alat di baris atas sekitar 1 cm");
 ok((await page.locator(".scr-map .is-active, .scr-map .is-current").evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor))).every((c) => ["rgb(241, 239, 233)"].includes(c)), "roadmap di panel kategori tanpa warna");
-await page.click($("board-step-form"));
-await page.waitForSelector($("intro-live-board"));
-await page.click($("board-step-scene"));
-await page.locator($("board-sentence")).first().waitFor();
 
-// Kamus: kata di papan ini mengikuti arti di pelajarannya
-await page.goto(`${INTRO}?view=class&tab=board&lesson=h6`);
-await page.waitForSelector($("virtual-classroom"));
-await page.click($("class-tool-dictionary"));
-await page.waitForSelector($("dictionary-word"));
-await page.locator($("dictionary-word"), { hasText: "あめ" }).click();
-ok((await page.innerText($("dictionary-card"))).includes("雨"), "あめ di pelajaran hujan = 雨");
-await page.click($("class-tool-dictionary"));
-
-// Coba dan Rangkum, lalu catatannya tersimpan
-await page.click($("board-step-try"));
-await page.locator("[data-testid=board-option][data-right=true]").click();
+// Rangkum, lalu catatannya tersimpan dan tampil di halaman depan
 await page.click($("board-step-close"));
 await page.fill($("board-sentence-input"), "あめが ふります。");
 await page.click($("board-finish"));
@@ -81,8 +69,7 @@ await page.waitForFunction(() => document.querySelector("[data-testid=virtual-pa
 ok(true, "kalimat siswa masuk ke Catatan");
 await page.click($("virtual-class-exit"));
 await page.waitForSelector($("note-row"));
-ok(/1 dari 27/.test(await page.innerText($("dash-progress"))), "pertemuan selesai = 1 dari 27");
-ok(/Hari 4|pertemuan 8/.test(await page.innerText($("dash-strip"))), "pertemuan berikutnya tampil (Hari 4 bila isi buku sudah diunggah)");
+ok((await page.innerText($("dash-progress"))).includes(`1 dari ${total}`), `pertemuan selesai = 1 dari ${total}`);
 ok((await page.innerText($("dash-notes"))).includes("あめが ふります。"), "buku catatan di halaman depan berisi kalimatnya");
 await page.reload();
 await page.waitForSelector($("note-row"));
@@ -90,19 +77,28 @@ ok(true, "catatan tetap ada setelah dimuat ulang");
 await page.click($("goal-5"));
 ok(/5/.test(await page.innerText($("dash-goal"))), "tujuan mingguan dihitung");
 await page.click($("class-back"));
-await page.waitForURL(/\/course\/introduce-to-japanese$/);
+await page.waitForURL(HUB);
 ok(true, "Back dari halaman depan ke halaman program");
 
-await page.goto(`${INTRO}?lesson=h2`);
-await page.click("[data-testid=virtual-tab-materials]");
-await page.waitForSelector($("kana-shi"));
-await page.click($("class-back"));
-await page.waitForSelector($("class-dashboard"));
-ok(true, "tautan langsung ke pertemuan membuka isi kelas, Back ke dashboard");
+// Kamus di Introduce to Japanese: kata di papan mengikuti arti di pelajarannya. Kelas itu tanpa halaman depan (docs/163)
+const INTRO = `${B}/course/introduce-to-japanese/class`;
+await page.goto(`${INTRO}?view=class&tab=board&lesson=h6`);
+await page.waitForSelector($("virtual-classroom"));
+await page.click($("class-tool-dictionary"));
+await page.waitForSelector($("dictionary-word"));
+await page.locator($("dictionary-word"), { hasText: "あめ" }).click();
+ok((await page.innerText($("dictionary-card"))).includes("雨"), "あめ di pelajaran hujan = 雨");
+await page.click($("class-tool-dictionary"));
+await page.click($("board-step-form"));
+await page.waitForSelector($("intro-live-board"));
+await page.click($("board-step-scene"));
+await page.locator($("board-sentence")).first().waitFor();
+await page.click($("board-step-try"));
+await page.locator("[data-testid=board-option][data-right=true]").click();
+ok(true, "langkah Bentuk, Situasi, dan Coba berjalan");
 ok((await page.locator('a[href^="/analytics"], a[href^="/planner"]').count()) === 0, "tanpa tautan ke halaman Analitik dan Study Planner lama");
 
-const PATHS = ["/course/introduce-to-japanese/class",
-  ...["grammar", "vocabulary", "reading", "choukai", "kanji"].map((c) => `/course/jft/${c}`)];
+const PATHS = ["grammar", "vocabulary", "reading", "choukai", "kanji"].map((c) => `/course/jft/${c}`);
 for (const width of [1440, 390]) {
   await page.setViewportSize({ width, height: 900 });
   for (const path of PATHS) {
@@ -122,9 +118,9 @@ for (const width of [1440, 390]) {
     ok(r.over <= 0 && r.red === 0 && r.cut === 0, `${path} (${width}px) rapi, tanpa teks merah ${r.over > 0 || r.red || r.cut ? JSON.stringify(r) : ""}`);
   }
 }
-// Masuk Smart Classroom di setiap halaman program selalu lewat halaman depan kelasnya dulu (user 2026-12-25)
+// Masuk Smart Classroom di halaman JFT lewat halaman depan kelasnya dulu (user 2026-12-25)
 await page.setViewportSize({ width: 1440, height: 900 });
-for (const [hub, id] of [["/course/introduce-to-japanese", "intro-enter-room"], ["/course/jft", "jft-start"]]) {
+for (const [hub, id] of [["/course/jft", "jft-start"]]) {
   await page.goto(B + hub);
   await page.waitForLoadState("networkidle");
   await page.click($(id));

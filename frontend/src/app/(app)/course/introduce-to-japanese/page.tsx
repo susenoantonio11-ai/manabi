@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { IntroMaster } from "@/components/intro/intro-master";
+import { IntroExplain } from "@/components/intro/intro-explain";
 
 export const metadata: Metadata = { title: "Introduce to Japanese" };
 
 export default function IntroduceToJapanesePage() {
-  return <IntroMaster />;
+  return <IntroExplain />;
 }

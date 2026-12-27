@@ -2,8 +2,8 @@
 
 /**
  * Data dan alamat Smart Classroom (docs/121). Setiap halaman kelas mengirim data nyatanya lewat ClassDashboardData.
- * Introduce to Japanese, JFT, dan Materi dari Sensei dibuka lewat halaman depan (class-front.tsx). Kelima kelas di
- * lib/class-doors.ts langsung ke ruangnya: pelajarannya dipilih useRoomStart (docs/160).
+ * JFT dan Materi dari Sensei dibuka lewat halaman depan (class-front.tsx). Kelima kelas di lib/class-doors.ts dan Introduce to
+ * Japanese (docs/163) langsung ke ruangnya: pelajarannya dipilih useRoomStart (docs/160).
  */
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";

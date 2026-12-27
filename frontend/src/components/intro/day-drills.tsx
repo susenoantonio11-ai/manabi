@@ -15,7 +15,7 @@ import { isJa, kanaOf, plain } from "@/lib/ruby-text";
 import { bookClip, type ClassPack, type PackDay } from "./class-pack";
 import { DAY_TEXT, forms, type DayText } from "./day-text";
 import { introMaterial } from "./intro-drills";
-import "./intro-master.css";
+import "./intro.css";
 
 type Said = { ja: string; id: string; clip: string };
 const GAP = /\[(.+?)\]/;

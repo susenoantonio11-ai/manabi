@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { doorTarget, isClassDoor } from "@/lib/class-doors";
+import { doorTarget, INTRO_PAGE, isClassDoor } from "@/lib/class-doors";
 
 // Pengecekan OPTIMISTIS saja (hanya keberadaan cookie penanda sesi). Otorisasi sebenarnya
 // dilakukan backend FastAPI di setiap request API.
@@ -40,7 +40,7 @@ export function proxy(request: NextRequest) {
 
   const hasSession = request.cookies.has("jlpt_session");
   const isPublic = PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
-  const isOpen = OPEN_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  const isOpen = pathname === INTRO_PAGE || OPEN_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
   // "/" = landing page untuk semua pengunjung. Yang sudah login melihat header dengan My Learning dan menu profil,
   // dan setelah login tetap di sini (user 2026-12-21).

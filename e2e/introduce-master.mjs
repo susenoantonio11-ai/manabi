@@ -1,9 +1,10 @@
-// E2E halaman utama Introduce to Japanese (docs/117): panel masuk, nama menjadi katakana, jalan delapan toko, contoh belajar dan
-// latihan, huruf kembar, hitungan tanggal, papan Huruf Interaktif, pelajaran Katakana, tab Latihan, catatan huruf di perangkat,
-// dan alamat kelas lama. Suara benar-benar diputar di potongan yang diminta, bukan hanya tombolnya yang diperiksa.
+// E2E bekal huruf dan latihan di kelas Introduce to Japanese (docs/117, docs/163): nama menjadi katakana, jalan delapan toko, huruf kembar,
+// dan hitungan tanggal di tab Materi, papan Huruf Interaktif, pelajaran Katakana, tab Latihan, catatan huruf di perangkat, dan alamat lama.
+// Halaman penjelasannya diuji introduce-program.mjs. Suara benar-benar diputar di potongan yang diminta, bukan hanya tombolnya yang diperiksa.
 // Hanya mengubah penyimpanan browser uji, tidak menulis ke server. OUT=folder menyimpan tangkapan layar.
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { messy } from "./messy.mjs";
 const require = createRequire(import.meta.url);
 let chromium;
 try { ({ chromium } = require("playwright")); } catch { ({ chromium } = require(process.env.PLAYWRIGHT_PATH || "/opt/node-tools/node_modules/playwright")); }
@@ -51,15 +52,16 @@ const hear = async (act, clip, name) => {
 };
 const noOverflow = async (name) => ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${name}: tidak bergeser ke samping`);
 
-// Halaman utama, belum ada catatan belajar
-await page.goto(HUB);
-await page.waitForSelector($("intro-hub"));
-ok((await page.locator(".jh .avr-chalk").count()) === 1, "hanya satu papan hijau");
-ok((await page.locator($("lp-footer")).count()) === 1, "footer sama dengan beranda");
-ok((await page.locator(".jh a[href='/sources#suara']").count()) === 1, "sumber suara hanya satu tautan");
-ok((await text("intro-next-lesson")).includes("Coba dengar dulu"), "tanpa catatan: diajak mendengar dulu");
-ok((await page.getAttribute($("intro-enter-room"), "href")).includes("lesson=bh1"), "Masuk Smart Classroom membuka pertemuan 1");
-await hear("intro-door-a", "a", "huruf di panel masuk");
+// Bekal huruf ada di tab Materi. Belum ada catatan belajar
+const extras = async () => {
+  await page.goto(`${HUB}/class?lesson=bh1&tab=class`);
+  await page.click($("virtual-tab-materials"));
+  await page.click($("class-tab-material"));
+  await page.waitForSelector($("intro-extras"));
+};
+const extra = (id) => page.click($(`intro-extra-${id}`));
+await extras();
+ok((await page.locator(`${$("intro-extras")} .avr-chalk`).count()) === 0, "tanpa papan hijau kedua");
 
 // Nama
 await page.fill($("intro-name-input"), "Siti");
@@ -73,6 +75,7 @@ ok((await text("intro-name-why")).includes("huruf Latin") && (await page.isDisab
 await page.click($("intro-name-Rizki"));
 
 // Jalan toko
+await extra("street");
 const open = () => page.locator(`${$("intro-street")} [data-open=true]`).count();
 await page.click($("intro-street-1"));
 ok((await open()) === 0, "setelah pertemuan 1 belum ada toko yang terbuka");
@@ -83,54 +86,24 @@ await hear("intro-shop-0", "w:すし", "papan nama toko");
 await page.click($("intro-shop-6"));
 ok((await text("intro-shop-detail")).includes("ぷ") && (await page.getAttribute($("intro-shop-start"), "href")).includes("lesson=h11"), "toko tertutup menunjukkan huruf yang kurang dan pertemuannya");
 
-// Contoh kelas
-await page.locator($("intro-paper")).scrollIntoViewIfNeeded();
-const box = await page.locator($("intro-paper")).boundingBox();
-for (let i = 0; i < 3; i++) {
-  await page.mouse.move(box.x + 60 + i * 40, box.y + 60);
-  await page.mouse.down();
-  await page.mouse.move(box.x + 80 + i * 40, box.y + 200, { steps: 4 });
-  await page.mouse.up();
-}
-ok((await text("intro-write-say")).includes("Pas, 3 goresan"), "goresan か dihitung");
-await page.click($("intro-act-sound"));
-await hear("intro-sound-ki", "ki", "bunyi huruf");
-await page.click($("intro-act-words"));
-await hear(() => page.locator($("intro-word")).nth(1).click(), "w:えき", "kata pertama");
-await page.click($("intro-act-beats"));
-await hear("intro-beat-play-1", "p0b", "おばあさん");
-await page.click($("intro-act-greet"));
-await hear("intro-greet-0", "s0", "salam");
-await page.click($("intro-act-quiz"));
-await page.locator($("quiz-option")).first().click();
-ok((await text("quiz-say")).includes("dibaca"), "tebak huruf menjelaskan jawabannya");
-ok((await page.getAttribute($("intro-real"), "href")).includes("drill=quiz"), "contoh latihan menuju latihan aslinya");
-await page.click($("intro-act-arrange"));
-const word = await page.getAttribute($("intro-arrange"), "data-answer");
-for (const c of word) await page.locator(`${$("intro-tile")}:not(:disabled)`, { hasText: c }).first().click();
-ok((await text("intro-arrange-say")).includes("Benar"), `kata ${word} tersusun`);
-await page.click($("intro-act-cards"));
-await page.click($("intro-card"));
-await page.click($("intro-grade-2"));
-ok((await text("intro-cards")).includes("Kartu 2"), "kartu berikutnya muncul setelah dinilai");
-
 // Huruf kembar dan tujuan
+await extra("twins");
 ok((await page.getAttribute($("intro-twins"), "data-own")) === "false" && (await text("intro-review-note")).includes("Contoh siswa"), "tanpa catatan: ditandai contoh siswa");
-ok((await page.getAttribute($("source-link"), "href")) === "/sources#kanjivg", "sumber goresan huruf cukup satu tautan");
+ok((await page.getAttribute(`${$("intro-twins")} ${$("source-link")}`, "href")) === "/sources#kanjivg", "sumber goresan huruf cukup satu tautan");
 ok((await text("intro-legend")).replace(/\s+/g, " ").includes("34 hafal 4 diulang 8 belum"), "keterangan tabel sama dengan isinya");
 await hear("intro-pair-play-1", "ki", "huruf kembar");
 await page.click($("intro-table-katakana"));
 await hear("intro-cell-n", "n", "tabel katakana");
+await extra("goal");
 await page.click($("intro-pace-10"));
 await page.click($("intro-target-0"));
 ok((await page.getAttribute($("intro-date"), "data-days")) === "5", "46 huruf dengan 10 huruf sehari = 5 hari");
 await noOverflow("komputer");
-await page.evaluate(() => window.scrollTo(0, 0));
-await shot("utama");
 
 // Papan Huruf Interaktif, lalu Katakana
-await page.click($("intro-enter-room"));
-await page.click($("virtual-class-enter")); // halaman depan kelas dulu (docs/121)
+await page.goto(HUB);
+await page.waitForLoadState("networkidle");
+await page.locator($("intro-enter")).first().click(); // langsung ke ruangnya (docs/163)
 await page.click($("board-step-form")); // papan interaktif ada di langkah Bentuk (docs/121)
 await page.waitForSelector($("intro-live-board"));
 await shot("papan-tulis");
@@ -171,36 +144,35 @@ await page.click($("intro-cards-missed"));
 await page.waitForURL(/cards=missed/);
 ok(await page.locator($("intro-card")).isVisible(), "flashcard huruf yang masih salah");
 
-// Halaman utama sekarang memakai catatan siswa
-await page.goto(HUB);
+// Bekal huruf dan ruangnya sekarang memakai catatan siswa
+await extras();
+await extra("twins");
 await page.waitForSelector(`${$("intro-twins")}[data-own=true]`);
-ok((await text("intro-next-lesson")).includes("Hiragana pertemuan 2"), "pelajaran berikutnya dari catatan siswa");
 ok((await text("intro-review-note")).includes("perangkat ini"), "catatan disebut tersimpan di perangkat");
 
 // Alamat lama
 await page.goto(`${HUB}?lesson=h3`);
 ok(page.url().includes("/class?lesson=h3"), "tautan pertemuan lama diteruskan ke kelas");
 await page.goto(`${HUB}/class`);
-await page.waitForSelector($("class-dashboard"));
-ok(true, "kelas tetap dibuka lewat dashboard");
+await page.waitForURL(/view=class/);
+await page.waitForSelector($("virtual-classroom"));
+ok((await page.locator($("class-dashboard")).count()) === 0, "kelas langsung membuka ruangnya");
 
 // Ponsel dan bahasa lain
-for (const [lang, width] of [["id", 390], ["en", 390], ["ja", 390], ["en", 1440], ["ja", 1440]]) {
+for (const [lang, width] of [["id", 390], ["id", 360], ["en", 390], ["ja", 390], ["en", 1440], ["ja", 1440]]) {
   await page.setViewportSize({ width, height: 844 });
   await page.evaluate((l) => localStorage.setItem("manabi.locale", l), lang);
-  await page.goto(HUB);
-  await page.waitForSelector($("intro-hub"));
-  for (const a of ["sound", "words", "beats", "greet", "quiz", "listen", "arrange", "cards", "write"]) {
-    await page.click($(`intro-act-${a}`));
-    await page.waitForSelector($(`intro-work-${a}`));
-    if (OUT && width === 390 && lang === "id") await page.locator($(`intro-work-${a}`)).screenshot({ path: `${OUT}/hp-${a}.png` });
-    if (!(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))) throw new Error(`${lang} ${width} ${a} bergeser ke samping`);
+  await extras();
+  for (const a of ["street", "twins", "goal", "name"]) {
+    await extra(a);
+    await page.waitForSelector($(`intro-${a}`));
+    const m = await page.evaluate(messy, $("intro-extras"));
+    if (m.length) throw new Error(`${lang} ${width} ${a}: ${m.join(" | ")}`);
+    if (OUT && lang === "id") await page.screenshot({ path: `${OUT}/bekal-${a}-${width}.png`, fullPage: true });
   }
   await noOverflow(`${lang} ${width}`);
   const red = await page.evaluate(() => [...document.querySelectorAll(".jh *")].filter((e) => { const [r, g, b] = getComputedStyle(e).color.match(/\d+/g).map(Number); return r > 140 && g < 90 && b < 90 && e.childNodes.length && [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()); }).length);
   ok(red === 0, `${lang} ${width}: tidak ada teks merah`);
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await shot(`${lang}-${width}`);
 }
 await page.evaluate(() => localStorage.setItem("manabi.locale", "id"));
 await page.setViewportSize({ width: 390, height: 844 });

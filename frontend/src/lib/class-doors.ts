@@ -13,8 +13,13 @@ export const CLASS_DOORS: Record<string, string> = {
 };
 /** Hanya alamat persisnya. /grammar/learn dan seterusnya bukan pintu. */
 export const isClassDoor = (path: string) => Object.hasOwn(CLASS_DOORS, path);
+/** Halaman yang menjelaskan program Introduce to Japanese, terbuka untuk semua orang (docs/163). Kelasnya sendiri tetap dijaga. */
+export const INTRO_PAGE = "/course/introduce-to-japanese";
+export const INTRO_ROOM = `${INTRO_PAGE}/class`;
+/** Halaman terbuka yang alamat di bawahnya tidak ikut terbuka. */
+export const isOpenPage = (path: string) => isClassDoor(path) || path === INTRO_PAGE;
 /** Ruang kelas tanpa halaman depan: dibuka langsung di pelajaran yang dipilih useRoomStart. */
-const ROOMS = new Set(Object.values(CLASS_DOORS));
+const ROOMS = new Set([...Object.values(CLASS_DOORS), INTRO_ROOM]);
 export const isDirectRoom = (path: string) => ROOMS.has(path);
 
 /** student = siswa dengan program aktif atau akun official. */

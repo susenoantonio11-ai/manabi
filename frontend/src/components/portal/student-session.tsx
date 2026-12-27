@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { api } from "@/lib/api";
+import type { Visitor } from "@/lib/class-doors";
 import { studentStatusSchema, type StudentStatus } from "@/lib/student-schemas";
 
 /**
@@ -55,6 +56,16 @@ export function StudentSessionProvider({ children }: { children: ReactNode }) {
   return (
     <StudentContext.Provider value={{ status, loading, access, reload: load, signOut }}>{children}</StudentContext.Provider>
   );
+}
+
+/** Pengunjung kelas (docs/160): siswa dan akun official masuk ke ruangnya, yang lain ke halaman Smart Classroom. null = masih dimuat. */
+export function useVisitor(): Visitor | null {
+  const { status: auth } = useAuth();
+  const { status, loading, access } = useStudent();
+  if (auth === "anonymous") return "other";
+  if (auth !== "authenticated" || loading) return null;
+  // Siswa yang belum masuk dengan ID Siswa tetap diarahkan ke ruangnya, di sana ada tombol masuknya. Begitu juga bila datanya gagal dimuat.
+  return access || !status || (status.enrolled && !(status.signed_in && !status.has_active_enrollment)) ? "student" : "other";
 }
 
 export function useStudent() {

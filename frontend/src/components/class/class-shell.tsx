@@ -2,7 +2,8 @@
 
 /**
  * Shell kelas MANABI (docs/121, ruangnya docs/148), dipakai setiap halaman kelas. Semua belajarnya di satu ruang (ClassRoom): Smartboard,
- * Pembahasan, Latihan, Materi, Catatan. Vocabulary, Kanji, Grammar, Reading, dan Daily Conversation langsung membuka ruangnya (docs/160),
+ * Pembahasan, Latihan, Materi, Catatan. Introduce to Japanese, Vocabulary, Kanji, Grammar, Reading, dan Daily Conversation langsung
+ * membuka ruangnya (docs/160, docs/163),
  * kelas lain dibuka lewat halaman depan (ClassFront).
  *
  * Aturan tetap user (berlaku di semua halaman kelas):

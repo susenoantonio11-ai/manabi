@@ -57,11 +57,12 @@ async function progress() {
   const old = { done: ["h1", "h2", "h3"], review: ["h10"], bookmark: ["h2"], doneAt: { h1: 1, h2: 2, h3: 3 }, quiz: { h1: { score: 3, total: 4, at: 5 } }, letters: {} };
   const { c, p, t } = await open(1440, "MNB-TEST-0001", { old });
   await p.goto(CLASS);
-  await t("dash-lessons").waitFor();
-  const done = await p.locator("[data-testid=dash-lesson].is-done").count();
-  ok(done === 4, `progres lama: tiga pertemuan lama menjadi empat pertemuan selesai (${done})`);
-  const goal = await p.locator("[data-testid=dash-lesson].is-now").innerText();
-  ok(/な/.test(goal), `pelajaran berikutnya sesudah yang terakhir selesai (${goal})`);
+  await p.waitForURL(/view=class/);
+  await t("board-heading").waitFor();
+  const seen = await p.locator("[data-testid^=roadmap-lesson-]", { has: p.locator("svg.lucide-circle-check") }).count();
+  ok(seen === 4, `progres lama: tiga pertemuan lama menjadi empat pertemuan selesai (${seen})`);
+  const goal = await t("board-heading").innerText();
+  ok(/な/.test(goal), `ruangnya terbuka di pelajaran sesudah yang terakhir selesai (${goal})`);
   await c.close();
 }
 

@@ -2,7 +2,7 @@
 
 /**
  * Pelajaran dan latihan huruf (docs/117), dipakai di tiga tempat: contoh di halaman utama, papan Huruf Interaktif, dan tab
- * Latihan kelas. Tampilannya .im-ex di intro-master.css. Suara hanya saat ditekan, jawaban dicatat lewat onAnswer.
+ * Latihan kelas. Tampilannya .im-ex di intro.css. Suara hanya saat ditekan, jawaban dicatat lewat onAnswer.
  */
 import { useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { Play, Square } from "lucide-react";
@@ -362,58 +362,6 @@ export function Guess({ T, sound, letters, onAnswer, onFinish }: Common & { lett
           setPicked(null);
           if (at + 1 === total) onFinish?.(score, total);
           setAt(at + 1);
-        }}
-      />
-      <SoundFailed T={T} sound={sound} />
-    </div>
-  );
-}
-
-/** Dengar dan pilih. Boleh mencoba lagi, tetapi yang dicatat hanya jawaban pertama. */
-export function ListenPick({ T, sound, letters, onAnswer }: Common & { letters: Kana[]; onAnswer?: OnAnswer }) {
-  const [deck, setDeck] = useState(() => deckOf(uniqueSounds(letters), 5));
-  const [at, setAt] = useState(0);
-  const [picked, setPicked] = useState<Kana | null>(null);
-  const { q, options } = deck[at];
-  const series = `listen-${q.romaji}`;
-  const right = picked?.kana === q.kana;
-  return (
-    <div className="im-ex" data-testid="intro-listen" data-answer={q.kana}>
-      <p>{T.listenAsk}</p>
-      <div className="im-row">
-        <button type="button" className="im-play" data-playing={sound.now === series} aria-label={sound.now === series ? T.stop : T.playSound} onClick={() => sound.toggle(series, [kanaClip(q)])} data-testid="intro-listen-play">
-          <PlayIcon on={sound.now === series} />
-        </button>
-        <b>{T.playSound}</b>
-      </div>
-      <div className="im-options is-five" lang="ja">
-        {options.map((o) => (
-          <button
-            key={o.kana}
-            type="button"
-            disabled={right}
-            aria-pressed={picked?.kana === o.kana}
-            className={picked?.kana !== o.kana ? undefined : right ? "is-right" : "is-wrong"}
-            onClick={() => {
-              if (!picked) onAnswer?.(q.kana, o.kana === q.kana);
-              setPicked(o);
-            }}
-            data-testid="intro-listen-option"
-          >
-            {o.kana}
-          </button>
-        ))}
-      </div>
-      <Foot
-        testId="intro-listen"
-        say={picked === null ? T.listenHint : fill(right ? T.listenRight : T.listenWrong, { k: picked.kana, r: picked.romaji })}
-        next={T.nextSound}
-        onNext={() => {
-          sound.stop();
-          setPicked(null);
-          if (at + 1 < deck.length) return setAt(at + 1);
-          setDeck(deckOf(uniqueSounds(letters), 5));
-          setAt(0);
         }}
       />
       <SoundFailed T={T} sound={sound} />

@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Kelas Introduce to Japanese (/course/introduce-to-japanese/class, docs/44 dan docs/117), dibuka dari halaman utamanya
- * (components/intro/intro-master.tsx). Memakai ClassShell (standar kelas permanen).
+ * Kelas Introduce to Japanese (/course/introduce-to-japanese/class, docs/44 dan docs/117). Halaman penjelasannya
+ * (components/intro/intro-explain.tsx) langsung membuka ruang ini di pelajaran berikutnya (docs/163). Memakai ClassShell.
  * - Pertemuan aktif disimpan di URL (?lesson=h1, k1 = Katakana) agar Back dan reload tetap di pertemuan yang sama.
  * - ?room=board membuka papan Huruf Interaktif, ?room=practice atau ?tab=practice membuka latihan (?drill=, ?cards=).
  * - 101 pelajaran seperti di buku kurikulum (docs/142): 65 hari dan 36 pertemuan huruf. Isi hari dan suaranya dari paket buku.
@@ -18,14 +18,16 @@ import { MANABI_SENSEI } from "@/lib/brand-assets";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Bookmark, BookmarkCheck, Check, ChevronLeft, ChevronRight, CircleCheck, Clock3, FileText, LayoutList, Lock, PlayCircle, RotateCcw, Target } from "lucide-react";
-import type { ClassDashboardData } from "@/components/class/class-dashboard";
+import { useRoomStart, useWatchable, type ClassDashboardData } from "@/components/class/class-dashboard";
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
 import type { VirtualBoard, VirtualLesson } from "@/components/class/class-lesson";
 import { SenseiChat } from "@/components/class/sensei-chat";
 import { SlideReader } from "@/components/class/slide-reader";
 import { StrokeOrder } from "@/components/cards/stroke-order";
 import { useAuth } from "@/components/auth/auth-provider";
+import { IntroExtras } from "@/components/intro/intro-extras";
 import { api } from "@/lib/api";
+import { INTRO_PAGE as INTRO_HREF } from "@/lib/class-doors";
 import { introExplainKeys } from "@/lib/explainers";
 import { useI18n, type AuthLocale, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { learningCatalogSchema, type LearningCatalog } from "@/lib/question-bank-schemas";
@@ -44,7 +46,6 @@ import { plain } from "@/lib/ruby-text";
 import { INTRO_MODULES, INTRO_TOTAL_LESSONS, findLesson, type ClassLesson, type IntroLesson, type Kana, type Script } from "@/lib/intro-curriculum";
 
 const k = (key: string) => key as I18nKey;
-const INTRO_HREF = "/course/introduce-to-japanese";
 const SCRIPT_JA: Record<Script, string> = { hiragana: "ひらがな", katakana: "カタカナ" };
 
 export function IntroduceJapanese() {
@@ -270,8 +271,17 @@ export function IntroduceJapanese() {
   );
 
   const allLessons = INTRO_MODULES.flatMap((m) => m.lessons);
-  // Halaman depan: pelajaran di URL, atau sesudah yang terakhir selesai. Hari hanya ditawarkan bila isinya ada.
+  // Pelajaran di URL, atau sesudah yang terakhir selesai. Hari hanya ditawarkan bila isinya ada.
   const next = asked ? lesson : (resumeAt(p, pack.state === "ready") ?? lesson);
+  // Urutannya tidak pernah dilompati walau pelajaran lain punya video: huruf dipelajari dari yang pertama
+  const watchable = useWatchable("lesson");
+  const keys = introExplainKeys(next);
+  useRoomStart({
+    lessons: ready && pack.state !== "loading" ? [{ key: keys.find((x) => watchable?.videos.includes(x) || watchable?.boards.includes(x)) ?? keys[0], params: { lesson: next.id }, open: true }] : null,
+    at: 0,
+    fixed: true,
+    watchable,
+  });
   const nextDay = next.kind === "day" ? pack.pack?.days[next.day - 1] : null;
   const dashModule = INTRO_MODULES.find((m) => m.lessons.some((l) => l.id === next.id)) ?? module;
   const lessonHref = (id: string) => `${pathname}?view=class&tab=board&lesson=${id}`;
@@ -297,7 +307,12 @@ export function IntroduceJapanese() {
       }))
       .sort((a, b) => (b.at ?? 0) - (a.at ?? 0)),
     enterParams: { lesson: next.id },
-    extra: () => <SenseiLessonStrip program="foundation" kinds={["kana"]} />,
+    extra: () => (
+      <>
+        <IntroExtras first={user?.display_name.trim().split(/\s+/)[0] ?? ""} p={p} now={now} />
+        <SenseiLessonStrip program="foundation" kinds={["kana"]} />
+      </>
+    ),
   };
 
   // Papan Smartboard: isi yang sama dengan tab Materi dan bukunya.

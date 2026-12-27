@@ -1,5 +1,7 @@
 # 160. Pintu lima kelas: menu langsung ke ruang belajar
 
+> Introduce to Japanese juga langsung ke ruangnya sejak docs/163.
+
 Diminta user 2026-12-27 19:02 WIB, berlaku untuk lima kelas ("dibuat sama"): Vocabulary, Kanji, Grammar, Reading, dan Daily Conversation.
 Sebelumnya siswa melewati dua halaman (pintu kelas, lalu halaman depan) sebelum sampai ke ruang belajar. Pilihan kelas dan level sudah ada di
 panel Pilih kategori di dalam ruang, jadi keduanya dihapus.
