@@ -1,0 +1,127 @@
+/* Animasi Smart Classroom di beranda (docs/159). 1em = 1/96 lebar layarnya, jadi susunannya sama di komputer dan ponsel.
+   Gaya dasar = keadaan akhir adegan. Animasi hanya mengatur kapan sesuatu muncul, dengan nama ditulis terpisah
+   (pemadat CSS produksi mengubah "animation" tanpa nama menjadi none). */
+.hc { container-type: inline-size; position: absolute; inset: 0; overflow: hidden; border-radius: 6px; background: #17523b; animation-name: hc-in; animation-duration: 0.35s; }
+.ht main .hc :is(p, h4, ol) { margin: 0; padding: 0; list-style: none; color: inherit; }
+.hc :is(b, i, em, s, u) { font-style: normal; text-decoration: none; }
+.hc-in { position: relative; width: 96em; height: 54em; color: #fff; font-size: calc(100cqw / 96); line-height: 1.4; }
+.hm .hc [lang="ja"], .hm .hc h4 { font-family: var(--ht-font); }
+.hc-bar { display: flex; align-items: center; gap: 2.6em; height: 5.2em; padding: 0 2.6em; background: #fff; color: #10131c; white-space: nowrap; }
+.hc-bar > * { font-size: 1.75em; }
+.hc-bar > b { margin-right: 1em; }
+.hc-bar i { margin-right: 0.4em; font-weight: 900; }
+.hc-bar span { display: grid; place-items: center; height: 2.97em; border-bottom: 0.2em solid transparent; font-weight: 600; }
+.hc-bar .is-on { border-color: #c71925; font-weight: 800; }
+.hc-body { position: absolute; inset: 5.2em 0 0; overflow: hidden; background: #1c5c43 url("/classroom/surface.webp") center / cover; }
+.hc-wood { position: absolute; inset: auto 0 0; height: 1.6em; background: #d9b179; box-shadow: inset 0 -0.5em 0 #c29860; }
+.hc-wood i { position: absolute; bottom: 1.6em; left: 4em; width: 3em; height: 0.6em; border-radius: 0.2em; background: #fff; }
+.hc-wood i:nth-child(2) { left: 7.8em; background: #ffe27a; }
+.hc-wood i:nth-child(3) { left: 11.6em; background: #ffb8c4; }
+
+/* 1. Sensei menjelaskan */
+.hm .hc .hc-title { position: absolute; left: 0.76em; top: 0.5em; font: 900 5.6em/1.15 var(--ht-font); color: #ffe27a; white-space: nowrap; }
+.hc-mean { position: absolute; left: 1.65em; top: 4.15em; font-size: 2.7em; font-weight: 700; }
+.hm .hc .hc-form { position: absolute; left: 1.8em; top: 7em; display: flex; align-items: center; gap: 0.5em; font: 900 2.5em/1.4 var(--ht-font); white-space: nowrap; }
+.hc-form span { padding: 0.3em 0.6em; border: 0.09em solid #fff; border-radius: 0.25em; }
+.hc-form .is-verb { border-color: #8fd0ff; color: #8fd0ff; }
+.hm .hc .hc-example { position: absolute; left: 1.8em; top: 9.9em; font: 700 2.5em/1.4 var(--ht-font); white-space: nowrap; }
+.hc-example > * { display: block; }
+.hc em { color: #ffe27a; }
+.hm .hc .hc-example small { font: 500 0.72em/1.5 var(--font-sans-latin), var(--font-sans-jp), sans-serif; }
+.hc-sensei { position: absolute; right: 0; bottom: 1.6em; width: auto; max-width: none; height: 38em; }
+.hc-sub { position: absolute; left: 1.8em; bottom: 1.75em; border-radius: 0.3em; background: rgb(10 14 20 / 0.86); font-size: 2.1em; font-weight: 600; white-space: nowrap; }
+.ht main .hc .hc-sub { padding: 0.35em 0.8em; }
+.hc .is-first { opacity: 0; animation-name: hc-first; animation-duration: 12s; }
+@keyframes hc-first { 0%, 11% { opacity: 0; } 13%, 45% { opacity: 1; } 47%, 100% { opacity: 0; } }
+
+/* 2 dan 3. Latihan dan trik */
+.hc-count { position: absolute; left: 1.9em; top: 1.3em; font-size: 2em; font-weight: 600; }
+.hm .hc .hc-question { position: absolute; left: 1.1em; top: 1.65em; font: 900 3.4em/1.3 var(--ht-font); white-space: nowrap; }
+.hc-gap { display: inline-block; min-width: 3.4em; margin: 0 0.1em; border-bottom: 0.09em solid #ffe27a; text-align: center; }
+.hc-gap em { display: inline-block; }
+.hc-clue { box-shadow: 0 0.12em 0 #ff8f86; }
+.hc .hc-options { position: absolute; left: 3.8em; top: 15em; display: grid; grid-template-columns: 23em 23em; gap: 1.6em; }
+.hc-options li { position: relative; height: 7.5em; border: 0.24em solid rgb(255 255 255 / 0.6); border-radius: 1em; }
+.hc-options s { position: absolute; inset: -0.24em; border-radius: 1em; background: #ffe27a; }
+.hc-options span { position: relative; display: flex; align-items: center; gap: 0.5em; height: 100%; padding: 0 0.6em; font-size: 2.6em; font-weight: 700; }
+.hc-options .is-picked { color: #10131c; animation-name: hc-ink; }
+@keyframes hc-ink { from { color: #fff; } }
+.hc-options span i { display: grid; place-items: center; width: 1.55em; height: 1.55em; border: 0.1em solid; border-radius: 50%; font: 700 0.62em/1 var(--font-sans-latin), sans-serif; }
+.hc-options svg { position: absolute; left: 6%; top: 18%; width: 88%; height: 64%; }
+.hc path[data-a="line"] { fill: none; stroke: #ff8f86; stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 1; }
+.hc-right { position: absolute; right: 4em; top: 12.5em; width: 27em; text-align: center; }
+.hc-right svg { display: block; width: 17em; margin: 0 auto 0.6em; }
+.hc .hc-right path { stroke-width: 7.5; }
+.hc-right b { display: block; font: 900 3.6em/1.2 var(--ht-font); }
+.hc-right span { display: block; font-size: 2em; }
+.hc-trick { position: absolute; right: 3em; top: 13.6em; width: 35em; padding: 1.8em 2.1em; border-radius: 0.8em; background: #fff3c9; color: #10131c; }
+.hc-trick > b { display: block; margin-bottom: 0.15em; font-size: 4em; font-weight: 900; line-height: 1.1; color: #c71925; }
+.hc-trick p { font-size: 2em; font-weight: 600; line-height: 1.45; }
+.ht main .hc .hc-trick p + p { margin-top: 0.4em; }
+.hc-trick em { box-shadow: inset 0 -0.45em 0 #ffd45e; color: #10131c; font-weight: 800; }
+.hc-cursor { position: absolute; z-index: 5; }
+.hc-cursor svg { display: block; width: 3.6em; }
+.hc-cursor b { position: absolute; left: 1.6em; top: 1.9em; padding: 0.2em 0.7em; border-radius: 0.3em; background: #10131c; color: #fff; font-size: 1.75em; white-space: nowrap; }
+.hc-cursor.is-answer { left: 20.5em; top: 19.5em; animation: hc-move 1.5s 2s ease-in-out backwards; }
+.hc-cursor.is-book { left: 50em; top: 14.5em; animation: hc-move 1.6s 3.3s ease-in-out backwards; }
+@keyframes hc-move { from { transform: translate(34em, 26em); opacity: 0; } 25% { opacity: 1; } 88% { transform: none; } 94% { transform: scale(0.86); } to { transform: none; } }
+
+/* 4. Buku kurikulum */
+.hc-body.is-paper { background: #efe7d6; color: #10131c; }
+.hc-shelf img { position: absolute; left: 3.4em; top: 3em; width: 12.4em; height: auto; border-radius: 0.2em 0.5em 0.5em 0.2em; box-shadow: 0 0 0 1px rgb(20 20 20 / 0.16), 0.4em 0.2em 0.8em rgb(16 19 28 / 0.22); }
+.hc-shelf img:last-child { top: 27.4em; }
+.hc-shelf .is-picked { z-index: 2; left: 12.4em; top: 14.4em; width: 15em; outline: 0.45em solid #c71925; outline-offset: 0.35em; animation: hc-pull 1.1s 0.6s ease-in-out backwards; }
+@keyframes hc-pull { from { transform: translate(-9em, 0.6em) scale(0.83); outline-color: transparent; } }
+.hc-book { position: absolute; inset: 3em 3em 3em 31em; display: grid; grid-template-columns: 1fr 1fr; border-radius: 0.6em; background: #fff; box-shadow: 0 0.4em 0 #cdbf9f; animation: hc-open 0.8s 1.8s ease-out backwards; transform-origin: 0 50%; }
+@keyframes hc-open { from { transform: perspective(120em) rotateY(-70deg); opacity: 0; } }
+.hc-book > div { min-width: 0; padding: 2.4em 2.2em; }
+.hc-book > div + div { border-left: 0.15em solid #e2d8c2; }
+.hc-book small { display: block; font-size: 1.6em; white-space: nowrap; }
+.ht main .hc .hc-book h4 { margin: 0.15em 0 0.5em; font-size: 2.6em; font-weight: 900; line-height: 1.3; }
+.hc-book li { position: relative; padding: 0.95em 1.1em; border-top: 0.12em solid #ddd3bd; }
+.hc-book li s { position: absolute; inset: 0; border-radius: 0.6em; background: #ffe9a8; }
+.hc-book :is(li, .hc-line) :is(b, span) { position: relative; display: block; }
+.hc-book li b { font-size: 2.05em; font-weight: 700; line-height: 1.3; }
+.hc-book li span, .hc-line span { font-size: 1.6em; }
+.hc-rule { font-size: 1.9em; font-weight: 700; white-space: nowrap; }
+.hc-rule span { display: inline-block; margin-right: 0.4em; padding: 0.2em 0.4em; border: 0.08em solid #1f4288; border-radius: 0.25em; color: #1f4288; }
+.ht main .hc .hc-line { margin-top: 1.4em; padding-top: 1.2em; border-top: 0.12em solid #ddd3bd; }
+.hc-line b { font-size: 1.72em; font-weight: 700; white-space: nowrap; }
+
+/* 5. Bertanya lewat suara */
+.hc-mic { position: absolute; left: 4.6em; top: 26em; display: flex; align-items: center; gap: 2.6em; }
+.hc-mic > i { display: grid; place-items: center; width: 9em; height: 9em; border-radius: 50%; background: #c71925; box-shadow: 0 0 0 1em rgb(255 255 255 / 0.16); }
+.hc-mic > i svg { width: 4.4em; height: 4.4em; }
+.hc-mic span { display: flex; align-items: center; gap: 0.42em; height: 4em; }
+.hc-mic u { width: 0.55em; border-radius: 0.3em; background: #ffe27a; animation-name: hc-voice; animation-duration: 0.62s; animation-delay: var(--d); animation-iteration-count: 4; animation-direction: alternate; animation-timing-function: ease-in-out; }
+@keyframes hc-voice { from { transform: scaleY(0.25); } to { transform: scaleY(1.25); } }
+.hc-mic b { font-size: 2em; }
+.hc-chat { position: absolute; right: 3em; top: 2.4em; bottom: 3.6em; width: 39em; border-radius: 1.2em; overflow: hidden; background: #fff; color: #10131c; }
+.hc-chat-top { display: flex; align-items: center; gap: 1em; }
+.ht main .hc .hc-chat-top { padding: 1em 1.6em; background: #f3efe6; }
+.hc-chat-top img { width: 5em; height: 5em; border-radius: 50%; background: #dfe6ec; }
+.hc-chat-top b { font-size: 2.2em; font-weight: 900; }
+.ht main .hc .hc-chat p:is(.is-me, .is-ai, .is-play) { width: max-content; max-width: 16em; margin: 0.8em 0.8em 0; padding: 0.55em 0.8em; border-radius: 0.7em; font-size: 2em; line-height: 1.4; }
+.ht main .hc .hc-chat .is-me { margin-left: auto; border-bottom-right-radius: 0.15em; background: #10131c; color: #fff; }
+.hc-chat .is-ai { border-bottom-left-radius: 0.15em; background: #e6f1ea; }
+.hc-chat .is-ai b { display: block; font-size: 1.12em; font-weight: 900; }
+.ht main .hc .hc-chat .is-play { display: flex; align-items: center; gap: 0.6em; padding: 0; font-weight: 700; }
+.hc-chat .is-play i { display: grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%; background: #17523b; }
+.hc-chat .is-play svg { width: 0.62em; margin-left: 0.14em; fill: #fff; }
+.hc-dots { position: absolute; display: flex; gap: 0.7em; opacity: 0; animation-name: hc-typing; animation-duration: 12s; }
+.ht main .hc .hc-dots { margin: 1.8em 1.8em 0; padding: 1.3em 1.6em; border-radius: 1.2em; background: #e6f1ea; }
+.hc-dots i { width: 1em; height: 1em; border-radius: 50%; background: #17523b; }
+@keyframes hc-typing { 0%, 37% { opacity: 0; } 39%, 51% { opacity: 1; } 53%, 100% { opacity: 0; } }
+
+/* Kapan sesuatu muncul */
+.hc [data-a] { animation-duration: 0.5s; animation-delay: var(--d); animation-timing-function: ease-out; animation-fill-mode: backwards; }
+.hc [data-a="up"] { animation-name: hc-up; }
+.hc [data-a="write"] { animation-name: hc-write; animation-duration: 1.1s; animation-timing-function: linear; }
+.hc [data-a="line"] { animation-name: hc-line; animation-duration: 0.6s; }
+.hc s[data-a="pick"] { animation-name: hc-in; animation-duration: 0.2s; }
+.hc .is-picked[data-a="pick"] { animation-name: hc-ink; animation-duration: 0.2s; }
+@keyframes hc-in { from { opacity: 0; } }
+@keyframes hc-up { from { opacity: 0; transform: translateY(1em); } }
+@keyframes hc-write { from { clip-path: inset(-10% 100% -10% 0); } to { clip-path: inset(-10% 0 -10% 0); } }
+@keyframes hc-line { from { stroke-dashoffset: 1; opacity: 0; } 5% { opacity: 1; } to { stroke-dashoffset: 0; } }
+.is-still .hc, .is-still .hc *, .ht-line.is-still * { animation-play-state: paused !important; }

@@ -14,8 +14,8 @@ import "./landing.css";
 import "./home.css";
 
 /**
- * Beranda MANABI "/" (docs/143, desain disetujui user 2026-12-26 17:57 WIB): kota dengan kereta dan layar besar, enam kelas, papan
- * tulis yang bisa dicoba, menit belajar, contoh soal dan kartu ujian, tanya Sensei, alasan MANABI ada, lalu Fuji.
+ * Beranda MANABI "/" (docs/159, desain disetujui user 2026-12-27 18:51 WIB): kota dengan shinkansen dan animasi Smart Classroom,
+ * delapan program, papan tulis yang bisa dicoba, menit belajar, contoh soal dan kartu ujian, tanya Sensei, alasan MANABI ada, penutup.
  * Tanda #program, #jam1, #jam5, dan #filosofi dipakai tautan di halaman lain, jangan diubah.
  */
 export function LandingPage() {

@@ -5831,9 +5831,7 @@
     "perClass": "Khusus satu kelas",
     "perClassDesc": "Kelas tanpa video khusus memakai video panduan semua kelas.",
     "slot": {
-      "home-film": "Video pembuka di beranda",
       "home-classroom": "Smart Classroom di beranda",
-      "home-exam": "Smart Exam Room di beranda",
       "jlpt-demo": "Video demo halaman JLPT",
       "jft-demo": "Smart Exam Room di halaman JFT",
       "class-guide": "Video panduan semua kelas",
@@ -5852,9 +5850,7 @@
       "guide-vocabulary-learn": "Vocabulary Master Class"
     },
     "hint": {
-      "home-film": "Ukuran paling pas 16:9. Video ini diputar di layar besar kota, dengan suara, setelah pengunjung menekan Tonton video.",
-      "home-classroom": "Ukuran paling pas 16:9. Diputar berulang tanpa suara di samping penjelasan Smart Classroom.",
-      "home-exam": "Ukuran paling pas 16:9. Diputar berulang tanpa suara di bawah kartu ujian.",
+      "home-classroom": "Ukuran paling pas 16:9. Diputar berulang tanpa suara di layar besar kota, menggantikan animasi lima adegannya. Belum ada video = animasinya yang tampil.",
       "jlpt-demo": "Ukuran paling pas 16:9. Ukuran lain tetap tampil utuh.",
       "jft-demo": "Ukuran paling pas 16:9. Ukuran lain tetap tampil utuh.",
       "class-guide": "Ukuran paling pas 16:9. Tampil di halaman awal setiap kelas.",
