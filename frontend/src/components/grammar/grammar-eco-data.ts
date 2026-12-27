@@ -152,12 +152,13 @@ export function useClassLevels() {
   const points = useGrammarPoints("");
   const { info: n4 } = useCurriculumInfo("bunpou-n4");
   const { info: n3 } = useCurriculumInfo("bunpou-n3");
+  const { info: n2 } = useCurriculumInfo("bunpou-n2");
   return useMemo(() => {
-    if (!points || n4 === undefined || n3 === undefined) return null;
-    const book = (level: number) => (level === 4 ? n4 : level === 3 ? n3 : null);
+    if (!points || n4 === undefined || n3 === undefined || n2 === undefined) return null;
+    const book = (level: number) => (level === 4 ? n4 : level === 3 ? n3 : level === 2 ? n2 : null);
     const of = (level: number) => classItems(points.items, level, book(level));
     return { error: points.error, of, groups: (level: number) => classGroups(of(level), level, book(level)), items: [...new Set([5, 4, 3, 2, 1].flatMap(of))] };
-  }, [points, n4, n3]);
+  }, [points, n4, n3, n2]);
 }
 
 /** Susunan roadmap kelas Grammar satu level. Dipakai kelas dan pemilih pola di Tambah Materi (docs/147), jadi keduanya selalu sama. */

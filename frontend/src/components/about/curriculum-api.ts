@@ -8,7 +8,7 @@ import { uploadToS3 } from "@/lib/s3-upload";
 import type { BookPart } from "./book-player";
 import type { BookSlug } from "./curriculum-data";
 
-const FILE_KINDS = ["pdf", "voiced", "n4-pdf-1", "n4-pdf-2", "n4-pdf-3", "n4-pdf-4", "n4-voiced-1", "n4-voiced-2", "n4-voiced-3", "n4-voiced-4", "n3-pdf-1", "n3-pdf-2", "n3-pdf-3", "n3-pdf-4", "n3-voiced-1", "n3-voiced-2", "n3-voiced-3", "n3-voiced-4"] as const;
+const FILE_KINDS = ["pdf", "voiced", "n4-pdf-1", "n4-pdf-2", "n4-pdf-3", "n4-pdf-4", "n4-voiced-1", "n4-voiced-2", "n4-voiced-3", "n4-voiced-4", "n3-pdf-1", "n3-pdf-2", "n3-pdf-3", "n3-pdf-4", "n3-voiced-1", "n3-voiced-2", "n3-voiced-3", "n3-voiced-4", "n2-pdf-1", "n2-pdf-2", "n2-pdf-3", "n2-pdf-4", "n2-voiced-1", "n2-voiced-2", "n2-voiced-3", "n2-voiced-4"] as const;
 const fileSchema = z.object({ kind: z.enum(FILE_KINDS), filename: z.string(), size_bytes: z.number(), updated_at: z.string() });
 export type BookFile = z.infer<typeof fileSchema>;
 export type FileKind = BookFile["kind"];
