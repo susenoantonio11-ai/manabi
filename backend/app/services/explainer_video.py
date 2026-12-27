@@ -18,9 +18,9 @@ from app.models import ExplainerVideo, LessonExplainer, User
 from app.models.enums import MediaKind, VerificationStatus
 from app.schemas.explainer import Issue, MaterialIn
 from app.schemas.explainer_video import DoneIn, FixIn, Match, ReadyScript, ScriptIn, VideoAdminOut, VideoItem, VideoOut, VideoPatch
-from app.services import audit, board_assistant, board_material, board_points, gestures, grammar_book, lesson_pattern, media_service, script_marks, speech, spoken_script, tts, video_board, video_download, video_maker
+from app.services import audit, board_assistant, board_material, board_points, gestures, grammar_book, lesson_pattern, media_service, pattern_tips, script_marks, speech, spoken_script, tts, video_board, video_download, video_maker
 from app.services.explainer_frame import CLOSING, FIXED, fixed, framed
-from app.services.explainer_service import AI_WRITTEN, MAX_SECONDS, _clean, _err, _hash, _keys_match, _stale, _tok, build_source
+from app.services.explainer_service import AI_WRITTEN, MAX_SECONDS, NO_KOTSU, _clean, _err, _hash, _keys_match, _stale, _tipped, _tok, build_source
 from app.services.storage import StorageError, get_storage, media_prefix, safe_name
 
 log = logging.getLogger("app.explainer_video")
@@ -708,9 +708,13 @@ def admin_out(db: Session, user: User, x: ExplainerVideo) -> VideoAdminOut:
     ready = x.status in ("review", "approved", "rejected")
     match = compare(x) if ready else []
     g = lesson_pattern.draft_of(db, x.target_key)
+    tip = pattern_tips.live(db, [x.target_key]).get(x.target_key)
+    issues = check(x, match) if ready else []
+    if ready and pattern_tips.missing(db, x.target_key):
+        issues.append(Issue(level="warn", message=NO_KOTSU))
     return VideoAdminOut(board=board_material.out(x), assistant=board_assistant.out(x), spoken=spoken_script.out(x), maker=video_maker.out(x), gestures=gestures.out(x), material=None if g is None else "auto" if g.meaning_id else "empty", material_program="jft" if g is not None and g.in_jft else "jlpt",
-                         **_out(x).model_dump(), status=x.status, filename=x.filename, size_bytes=x.size_bytes, progress=x.progress, ahead=ahead(db, x), error=x.error,
-                         issues=check(x, match) if ready else [], script=_greeted(x.script) if x.status == "draft" else x.script, heard=x.heard, match=match,
+                         **_out(x, tip).model_dump(), status=x.status, filename=x.filename, size_bytes=x.size_bytes, progress=x.progress, ahead=ahead(db, x), error=x.error,
+                         issues=issues, script=_greeted(x.script) if x.status == "draft" else x.script, heard=x.heard, match=match,
                          stale=ready and _stale(db, user, x), refreshing=x.redo_at is not None, download=video_download.source(x) is not None, download_board=video_download.has_board(x), version=x.run, parent_id=x.parent_id, fixes=x.fixes, created_at=x.created_at)
 
 
@@ -819,14 +823,15 @@ def layout(x: ExplainerVideo) -> int:
     return 1 if _placed(x) and x.source.get("board_layout") != 2 else 2
 
 
-def _out(x: ExplainerVideo) -> VideoOut:
-    return VideoOut(id=x.id, key=x.target_key, title=x.title, lang=x.lang, source={**x.source, "board_layout": layout(x)}, scenes=x.scenes, captions=board_points.shown(x),
+def _out(x: ExplainerVideo, tip: dict | None) -> VideoOut:
+    return VideoOut(id=x.id, key=x.target_key, title=x.title, lang=x.lang, source={**_tipped(x.source, tip), "board_layout": layout(x)}, scenes=x.scenes, captions=board_points.shown(x),
                     width=x.width, height=x.height, duration=x.duration, keyed=x.keyed, voice=video_maker.voice_credit(x))
 
 
 def published(db: Session, keys: list[str]) -> list[VideoOut]:
     rows = db.scalars(select(ExplainerVideo).where(ExplainerVideo.target_key.in_(keys), ExplainerVideo.status == "approved"))
-    return [_out(x) for x in sorted(rows, key=lambda x: (keys.index(x.target_key), x.lang)) if _keys_match(db, x)]
+    tips = pattern_tips.live(db, keys)
+    return [_out(x, tips.get(x.target_key)) for x in sorted(rows, key=lambda x: (keys.index(x.target_key), x.lang)) if _keys_match(db, x)]
 
 
 def playable(db: Session, vid: uuid.UUID, *, admin: bool) -> ExplainerVideo:

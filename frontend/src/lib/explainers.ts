@@ -38,6 +38,9 @@ const question = z.object({
   answer_verified: z.boolean(),
   arrange: z.object({ slots: z.number(), star: z.number(), before: z.array(token), after: z.array(token) }).nullable(),
 });
+/** コツ pola yang sudah disetujui (docs/153). */
+export const patternTipSchema = z.object({ id: z.string(), en: z.string(), ja: z.string() });
+export type PatternTip = z.infer<typeof patternTipSchema>;
 export const explainSourceSchema = z.object({
   kind: z.string(),
   title: z.string(),
@@ -54,6 +57,8 @@ export const explainSourceSchema = z.object({
   questions: z.array(question),
   /** Papan video: 1 = sudah digeser admin sebelum format yang sama untuk semua video (docs/100). */
   board_layout: z.number().optional(),
+  /** null = コツ pola ini belum disetujui. */
+  tip: patternTipSchema.nullish(),
 });
 export const sceneSchema = z.object({
   kind: z.enum(["opening", "closing", "intro", "pattern", "example", "compare", "points", "question", "arrange", "answer", "summary"]),

@@ -10,6 +10,7 @@
 import { type ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { VirtualBoard } from "@/components/class/class-lesson";
+import { tipScene } from "@/components/class/board-tip";
 import { ExplainerBoard } from "@/components/class/explainer-board";
 import { PointsBoard, boardTag } from "@/components/class/video-board";
 import { boardScene, isAsked, type VideoCaption } from "@/lib/explainer-videos";
@@ -51,14 +52,15 @@ export function lessonSource(b: VirtualBoard): ExplainSource {
     examples: b.examples.map((e) => ({ ja: e.ja, tokens: e.tokens ?? [], id: e.tr, en: e.tr })),
     similar: [],
     questions: [],
+    tip: b.tip,
   };
 }
 const lessonScene = (kind: "pattern" | "example", ref: number | null): ExplainScene =>
   sceneSchema.parse({ kind, ref, focus_option: null, order: [], points: [], say: { id: "", ja: "", en: "" } });
 
 export function boardPages(explained: Explained, pref: Partial<ExplainPref>, lesson: VirtualBoard | null, locale: ExplainLang): BoardPage[] {
-  const fromSource = (source: ExplainSource, scenes: ExplainScene[], lang: ExplainLang) =>
-    scenes.map((s): BoardPage => ({ label: boardTag(s), text: sourceText(source, s), lang: "ja", node: <ExplainerBoard source={source} scene={s} lang={lang} progress={1} /> }));
+  const fromSource = (source: ExplainSource, scenes: ExplainScene[], lang: ExplainLang, tipAt = tipScene(scenes)) =>
+    scenes.map((s, i): BoardPage => ({ label: boardTag(s), text: sourceText(source, s), lang: "ja", node: <ExplainerBoard source={source} scene={s} lang={lang} progress={1} tip={i === tipAt} /> }));
   if (explained.state === "ready") {
     const { video, view } = pickView(explained, pref);
     if (view === "video" && video) {
@@ -78,7 +80,7 @@ export function boardPages(explained: Explained, pref: Partial<ExplainPref>, les
   }
   // Sedang dimuat: papan tidak menampilkan isi lama yang sebentar lagi berganti
   if (explained.state === "loading" || !lesson) return [];
-  return fromSource(lessonSource(lesson), [lessonScene("pattern", null), ...lesson.examples.slice(0, 5).map((_, i) => lessonScene("example", i + 1))], locale);
+  return fromSource(lessonSource(lesson), [lessonScene("pattern", null), ...lesson.examples.slice(0, 5).map((_, i) => lessonScene("example", i + 1))], locale, 0);
 }
 
 /** Papan pelajaran yang disusun akun official di Smart Classroom (docs/149). */

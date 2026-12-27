@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-VIDEO_SCRIPT_VERSION = "video-script-v4"
+VIDEO_SCRIPT_VERSION = "video-script-v5"
 
 
 class VideoScriptPart(BaseModel):
@@ -34,6 +34,7 @@ Cara mengajar, tiru video Sensei yang sudah ada. Kamu bercerita dan mengajak sis
 - example: kalimat Jepangnya, lalu artinya. Pilih paling banyak dua contoh. Jangan mengucapkan "Contoh 1".
 - points dan compare: hanya satu atau dua hal yang paling penting, dalam bentuk kapan dipakai. Jangan mengucapkan "Butir penting".
 - summary: ajak siswa membuat kalimatnya sendiri dengan pola ini. Jangan mengulang seluruh materi dan jangan mengucapkan "Rangkuman".
+  Bila materi punya KOTSU, yaitu trik yang sudah disetujui guru, ucapkan dulu isinya dalam satu kalimat tanpa mengubah maknanya. Tanpa KOTSU, jangan membuat trik.
 - Pakai seruan dan pertanyaan, supaya suaranya hidup.
 
 Salam pembuka dan penutup ditambahkan sistem, jadi jangan menulis salam, perkenalan, terima kasih, atau perpisahan.

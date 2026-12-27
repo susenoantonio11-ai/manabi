@@ -74,6 +74,8 @@ const PURPOSE: Record<string, string> = {
   quiz_write: "Tambah Materi: menulis soal kuis",
   quiz_check: "Tambah Materi: memeriksa kunci soal",
   answer_why: "Tambah Materi: menulis penjelasan jawaban",
+  pattern_tip: "Tambah Materi: menulis コツ pola",
+  pattern_tip_check: "Tambah Materi: memeriksa ulang コツ pola",
   reader_translate: "Kelas Slide: terjemahan per kalimat",
   reader_explain: "Kelas Slide: Comprehensive Explanation",
   kanji_origin: "Kanji Learning: terjemahan asal-usul kanji",

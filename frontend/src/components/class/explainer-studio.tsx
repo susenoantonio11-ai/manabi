@@ -11,6 +11,7 @@ import { ExplainerPlayer, type PlayerVoice } from "@/components/class/explainer-
 import { ExplainerVideoStudio } from "@/components/class/explainer-video-studio";
 import { LevelPick } from "@/components/class/level-pick";
 import { LessonPattern, type PatternProgram, type PatternResolve } from "@/components/class/lesson-pattern";
+import { TipBox } from "@/components/class/material-desk/tip-card";
 import type { DeskText } from "@/components/class/material-desk/desk-text";
 import { Pick, Rule } from "@/components/class/material-desk/parts";
 import type { VideoWay } from "@/components/class/video-desk";
@@ -382,7 +383,7 @@ export function ExplainerStudio({ T, dest, explainKey, explainType }: { T: DeskT
         open: opened && current ? { title: current.title, status: current.status } : null,
         currentId: current?.id ?? null,
         review: current && (
-          <Review key={`${current.id}-${current.status}`} x={current} tx={tx} busy={busy} onSave={(scenes, publish) => act("save", { scenes, publish })} onApprove={() => act("approve")} onReject={(note) => act("reject", { note })} onDelete={remove} away={!opened} />
+          <Review T={T} onTip={() => void open(current.id)} key={`${current.id}-${current.status}`} x={current} tx={tx} busy={busy} onSave={(scenes, publish) => act("save", { scenes, publish })} onApprove={() => act("approve")} onReject={(note) => act("reject", { note })} onDelete={remove} away={!opened} />
         ),
         onWrite: () => void generate(),
         onOpen: (x) => void open(x),
@@ -627,6 +628,8 @@ function usePreviewVoice() {
 }
 
 function Review({
+  T,
+  onTip,
   x,
   tx,
   busy,
@@ -638,6 +641,9 @@ function Review({
 }: {
   /** Ruangnya sedang ditutup: pemutar dilepas supaya suaranya berhenti. */
   away: boolean;
+  T: DeskText;
+  /** コツ pola berubah: papannya dimuat ulang. */
+  onTip: () => void;
   x: ExplainerAdmin;
   tx: Tx;
   busy: string | null;
@@ -698,6 +704,7 @@ function Review({
             ))}
           </ul>
         )}
+        <TipBox T={T} patternKey={x.key} onChanged={onTip} />
         {x.scenes.length > 0 && !away && (
             <ExplainerPlayer key={x.id} scripts={shown} sound={sound} draft={x.status !== "approved"} />
         )}

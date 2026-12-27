@@ -16,13 +16,13 @@ from sqlalchemy.orm import Session
 
 from app.ai.explainer import EXPLAINER_PROMPT_VERSION, EXPLAINER_SYSTEM, ExplainerScript, explainer_prompt
 from app.models import (
-    ChoukaiQuestion, ExplainerVideo, GrammarPattern, Kanji, KanjiExample, KanjiMeaning, LessonBoard, LessonExplainer, LessonTopic, Question,
+    ChoukaiQuestion, ExplainerVideo, GrammarPattern, Kanji, KanjiExample, KanjiMeaning, LessonBoard, LessonExplainer, LessonTopic, PatternTip, Question,
     ReadingPassage, User, VocabExample, Vocabulary,
 )
 from app.models.content import question_grammar, question_vocabulary
 from app.models.enums import AnswerOrigin, VerificationStatus
 from app.schemas.explainer import MAX_SCENES, AdminItem, AdminOut, GenerateIn, Issue, MaterialIn, PlayerOut, SceneIn
-from app.services import audit, furigana, speech
+from app.services import audit, furigana, pattern_tips, speech
 from app.services.explainer_frame import FIXED, body, fixed, framed
 from app.services.question_service import visible_clause
 from app.services.underline import plain
@@ -259,10 +259,19 @@ def build_source(db: Session, user: User, key: str, material: MaterialIn | None 
         s = _material(kind, material)
     if not (s["examples"] or s["questions"] or s["text"] or s["facts"] or (kind not in ("question", "choukai", "passage") and allow_empty) or (kind in ("grammar", "vocab") and any(s["meaning"].values()))):
         raise _err(409, "material_empty", "Materi ini belum punya contoh, soal, atau teks untuk dibahas")
+    s["tip"] = pattern_tips.live(db, [key]).get(key)
     return s
 
 
 AI_WRITTEN = "Isi materi ini ditulis AI tanpa buku atau berkas sumber, jadi bisa keliru. Periksa arti, rumus, dan contohnya sebelum menyetujui."
+
+
+NO_KOTSU = "Pola ini belum punya コツ yang disetujui, jadi bagian コツ belum tampil di papan. Isi dan setujui di kartu コツ di halaman ini."
+
+
+def _tipped(source: dict, tip: dict | None) -> dict:
+    """Salinan materi di naskah dan video selalu memakai コツ yang berlaku sekarang (docs/153), bukan yang tersimpan saat dibuat."""
+    return {**source, "tip": tip}
 
 
 def source_warnings(s: dict) -> list[str]:
@@ -298,6 +307,8 @@ def material_text(s: dict) -> str:
     if s["formation"]:
         lines.append(f"Rumus: {s['formation']}")
     lines += [f"{f['label']}: {f['text']}" for f in s["facts"]]
+    if tip := s.get("tip"):
+        lines.append("KOTSU: " + " | ".join(tip[k] for k in ("id", "en", "ja") if tip[k]))
     if s["text"]:
         lines.append(f"TEKS:\n{s['text']}")
     lines += [f"CONTOH {i}: {x['ja']} | {x['id']} | {x['en']}" for i, x in enumerate(s["examples"], 1)]
@@ -520,7 +531,9 @@ def admin_out(db: Session, user: User, x: LessonExplainer) -> AdminOut:
     issues = check(x.source, scenes) if ready else []
     if ready:
         issues += [Issue(level="warn", message=m) for m in source_warnings(x.source)]
-    return AdminOut(id=x.id, key=x.target_key, title=x.title, mode=x.mode, source=x.source, scenes=scenes, status=x.status,
+        if pattern_tips.missing(db, x.target_key):
+            issues.append(Issue(level="warn", message=NO_KOTSU))
+    return AdminOut(id=x.id, key=x.target_key, title=x.title, mode=x.mode, source=_tipped(x.source, pattern_tips.live(db, [x.target_key]).get(x.target_key)), scenes=scenes, status=x.status,
                     error=x.error, issues=issues, stale=ready and _stale(db, user, x), model=x.model,
                     tokens_in=x.tokens_in, tokens_out=x.tokens_out, review_note=x.review_note, reviewed_at=x.reviewed_at,
                     created_at=x.created_at, opening=fixed("opening"), closing=fixed("closing"))
@@ -629,6 +642,7 @@ def version(db: Session, keys: list[str]) -> str:
     rows += db.execute(select(ExplainerVideo.id, ExplainerVideo.updated_at).where(
         ExplainerVideo.target_key.in_(keys), ExplainerVideo.status == "approved").order_by(ExplainerVideo.id)).all()
     rows += db.execute(select(LessonBoard.target_key, LessonBoard.updated_at).where(LessonBoard.target_key.in_(keys)).order_by(LessonBoard.target_key)).all()
+    rows += db.execute(select(PatternTip.target_key, PatternTip.updated_at).where(PatternTip.target_key.in_(keys), PatternTip.live.is_not(None)).order_by(PatternTip.target_key)).all()
     return hashlib.sha256("|".join(f"{i}:{at.isoformat()}" for i, at in rows).encode()).hexdigest()[:16]
 
 
@@ -637,5 +651,6 @@ def published(db: Session, keys: list[str]) -> list[PlayerOut]:
     diputar untuk siswa, karena siswa tidak memilih mode (docs/64)."""
     rows = db.scalars(select(LessonExplainer).where(LessonExplainer.target_key.in_(keys), LessonExplainer.status == "approved"))
     order = {k: i for i, k in enumerate(keys)}
-    return [PlayerOut(id=x.id, key=x.target_key, title=x.title, mode=x.mode, source=x.source, scenes=framed(x.scenes))
+    tips = pattern_tips.live(db, keys)
+    return [PlayerOut(id=x.id, key=x.target_key, title=x.title, mode=x.mode, source=_tipped(x.source, tips.get(x.target_key)), scenes=framed(x.scenes))
             for x in sorted(rows, key=lambda x: (order[x.target_key], -(x.reviewed_at or x.created_at).timestamp())) if _keys_match(db, x)]

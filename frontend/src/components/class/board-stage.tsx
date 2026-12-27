@@ -47,6 +47,7 @@ export function useStage(on: boolean, draft: string) {
     const board = el?.closest<HTMLElement>(".exb");
     const sheet = el?.querySelector<HTMLElement>(".exb-sheet");
     if (!on || !el || !board || !sheet) return;
+    const tip = board.querySelector<HTMLElement>(".exb-tip"); // di luar kanvas, susunan admin hanya ikut mengecil
     const fit = () => {
       board.style.setProperty("--zoom", "1"); // ukuran pilihan siswa (docs/149) dipasang lagi sesudahnya
       measure();
@@ -59,7 +60,7 @@ export function useStage(on: boolean, draft: string) {
       }
       const pad = getComputedStyle(board);
       const w = board.clientWidth - parseFloat(pad.paddingLeft) - parseFloat(pad.paddingRight);
-      const h = board.clientHeight - parseFloat(pad.paddingTop) - parseFloat(pad.paddingBottom);
+      const h = board.clientHeight - parseFloat(pad.paddingTop) - parseFloat(pad.paddingBottom) - (tip ? tip.offsetHeight + parseFloat(getComputedStyle(tip).marginTop) : 0);
       if (w <= 0 || h <= 0) return;
       let [right, bottom] = [40, 40];
       for (const b of el.querySelectorAll<HTMLElement>("[data-item]:not(.is-ghost)")) {

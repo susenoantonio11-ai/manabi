@@ -4196,6 +4196,12 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .exb-art rect.exb-hit { fill: transparent; stroke-width: 8; pointer-events: all; }
 .exb-stage .exb-sheet { --row: calc(var(--fit, 1) * 27.2px); --hero: calc(var(--fit, 1) * 40px); gap: calc(var(--fit, 1) * 7.2px); }
 .exp-screen.is-idle .exb.is-staged { padding-bottom: 3.1rem; }
+/* コツ (docs/153): bagian tetap di bawah semua papan pola */
+.exb-tip { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.2em 0.9em; align-items: baseline; margin-top: 0.7em; padding: 0.35em 0.8em; border: 2px dashed #f7e463; border-radius: 12px; font-size: clamp(1rem, 1.9cqw, 1.35rem); font-weight: 500; line-height: 1.5; text-align: left; color: #fbfaf4; }
+/* Tulisan bebas boleh keluar 10px dari kanvasnya (overflow-clip-margin di .exb-frame) */
+.exb.is-staged > .exb-tip { margin-top: 18px; }
+.exb-tip b, .mcl-scope .exb-tip b, .mcl-scope .avr-chalk .exb-tip b { display: inline-flex; align-items: center; gap: 0.3em; font-weight: 700; color: #f7e463; white-space: nowrap; }
+.exb .exb-tip p, .exb-tip p { margin: 0; overflow-wrap: anywhere; }
 /* Edit langsung di papan (docs/88, docs/98), hanya di tinjauan admin */
 .exb-stage .is-editable, .is-editing .exb-hit { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 .exb-stage .is-editable { border-radius: 0.3em; outline: 1.5px dashed rgb(247 228 99 / 0.55); outline-offset: 1px; }

@@ -24,7 +24,7 @@ from app.services import board_assistant
 from app.services import board_material as board
 from app.services import board_points
 from app.services import explainer_video as svc
-from app.services import dubbing, gestures, speech, spoken_script, subtitles, tts, video_download, video_maker
+from app.services import dubbing, gestures, pattern_tips, speech, spoken_script, subtitles, tts, video_download, video_maker
 from app.services.media_service import VIDEO_MAX_MB
 from app.services.storage import get_storage
 
@@ -170,7 +170,8 @@ def download(vid: uuid.UUID, admin: AdminUser, db: DbSession):
 @admin_router.get("/{vid}/download-board", response_model=DownloadOut)
 def download_board(vid: uuid.UUID, admin: AdminUser, db: DbSession, look: str = Query(default="", max_length=60)):
     """Video lengkap dengan papan (docs/101). look = versi tampilan papan, supaya papan yang berubah dibuatkan video baru."""
-    return video_download.board(svc.get(db, vid), look)
+    x = svc.get(db, vid)
+    return video_download.board(x, look, pattern_tips.live(db, [x.target_key]).get(x.target_key))
 
 
 @admin_router.get("/{vid}/download-file")
