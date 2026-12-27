@@ -32,13 +32,15 @@ export function SmartRoomPage() {
     );
   return (
     <div data-testid="smart-room">
-      <div className="mcl-crumbs">
-        <ClassBackButton fallback="/" />
-        <nav aria-label="Breadcrumb" className="mcl-crumb-list">
-          <Link href="/">{t("pageBack.home")}</Link>
-          <span aria-hidden>›</span>
-          <strong aria-current="page">{SMART_CLASSROOM}</strong>
-        </nav>
+      <div className="smr-sky">
+        <div className="mcl-crumbs">
+          <ClassBackButton fallback="/" />
+          <nav aria-label="Breadcrumb" className="mcl-crumb-list">
+            <Link href="/">{t("pageBack.home")}</Link>
+            <span aria-hidden>›</span>
+            <strong aria-current="page">{SMART_CLASSROOM}</strong>
+          </nav>
+        </div>
       </div>
       <SmartRoomHero action={action} />
       <SmartRoomStory action={action} />

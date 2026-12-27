@@ -1,4 +1,4 @@
-// E2E halaman Smart Classroom untuk tamu dan siswa, dan Sensei yang bertanya lebih dulu di chat kelas (docs/154).
+// E2E halaman Smart Classroom untuk tamu dan siswa, dan Sensei yang bertanya lebih dulu di chat kelas (docs/154, docs/162).
 // Butuh backend AI_PROVIDER=mock STUDENT_PORTAL_GATE=false.
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
@@ -23,8 +23,10 @@ const open = async (path, lang = "id") => {
 await open("/smart-classroom");
 ok(new URL(p.url()).pathname === "/smart-classroom", "tamu bisa membuka halamannya tanpa login");
 ok((await p.getByTestId("smart-room-start").first().getAttribute("href")) === "/register", "tombol tamu menuju pendaftaran");
-const board = await p.locator(".smr-mean").innerText();
-for (const x of ["kalau, setelah", "if, after", "nếu, sau khi", "បើ", "ရင်"]) ok(board.includes(x), `arti 〜たら di papan: ${x}`);
+const says = await p.getByTestId("smart-room-say").allInnerTexts();
+ok(says.length === 6, "percakapan enam bahasa di sekeliling Sensei");
+for (const [i, x] of ["Kalau, setelah.", "If, after.", "Nếu, sau khi.", "បើ", "ရင်", "もし、"].entries()) ok(says[i].includes("〜たら") && says[i].includes(x), `percakapan 〜たら: ${x}`);
+ok(/sensei-besar/.test(await p.locator(".smr-sun img").evaluate((i) => i.currentSrc)), "foto Sensei dari ikon chat");
 ok((await p.getByTestId("smart-room-play").count()) === 0, "belum ada video = tombol tonton tidak tampil");
 await p.getByTestId("smart-room-books").scrollIntoViewIfNeeded();
 ok((await p.getByTestId("smart-room-books").locator("img").count()) === 5, "lima sampul buku");
@@ -38,16 +40,24 @@ const size = () => p.evaluate(async () => {
   await Promise.all([...document.querySelectorAll(".smr img")].map((i) => i.decode().catch(() => undefined)));
   return {
     over: document.documentElement.scrollWidth - innerWidth,
-    out: [...document.querySelectorAll(".smr :is(h1, h2, h3, p, li, dd, button, a, b, small), .scr-go *")].filter((n) => { const r = n.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1); }).length,
+    out: [...document.querySelectorAll(".smr :is(h1, h2, h3, p, li, dd, button, a, b, small, .smr-say span), .scr-go *")].filter((n) => { const r = n.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1); }).length,
+    // Percakapan tidak saling menimpa dan tidak menutupi wajah Sensei
+    hit: (() => {
+      const box = [...document.querySelectorAll(".smr-say")].map((n) => n.getBoundingClientRect());
+      const sun = document.querySelector(".smr-sun").getBoundingClientRect();
+      const face = { left: sun.left + sun.width * 0.2, right: sun.right - sun.width * 0.2, top: sun.top, bottom: sun.bottom };
+      const over = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+      return box.filter((a, i) => over(a, face) || box.some((b, j) => j > i && over(a, b))).length;
+    })(),
     broken: [...document.querySelectorAll(".smr img")].filter((i) => !i.naturalWidth).map((i) => i.src),
   };
 });
 for (const lang of ["id", "en", "ja"])
-  for (const width of [1920, 1440, 1024, 390, 360]) {
+  for (const width of [1920, 1440, 1280, 1024, 821, 390, 360]) {
     await p.setViewportSize({ width, height: 900 });
     await open("/smart-classroom", lang);
     const r = await size();
-    ok(r.over <= 0 && !r.out && !r.broken.length, `rapi di ${width}px (${lang}) ${r.over > 0 || r.out || r.broken.length ? JSON.stringify(r) : ""}`);
+    ok(r.over <= 0 && !r.out && !r.hit && !r.broken.length, `rapi di ${width}px (${lang}) ${r.over > 0 || r.out || r.hit || r.broken.length ? JSON.stringify(r) : ""}`);
   }
 
 // Siswa: halaman yang sama di kelasnya, dengan pelajaran berikutnya di paling atas
@@ -65,7 +75,7 @@ for (const id of ["dash-lessons", "dash-notes", "dash-goal", "smart-room-talk"])
 for (const width of [1440, 360]) {
   await p.setViewportSize({ width, height: 800 });
   const r = await size();
-  ok(r.over <= 0 && !r.out && !r.broken.length, `halaman kelas rapi di ${width}px ${JSON.stringify(r)}`);
+  ok(r.over <= 0 && !r.out && !r.hit && !r.broken.length, `halaman kelas rapi di ${width}px ${JSON.stringify(r)}`);
 }
 
 // Sensei bertanya lebih dulu
