@@ -33,6 +33,7 @@ BATCH = 4
 STALE = timedelta(minutes=12)   # lebih lama dari dua panggilan AI terpanjang
 P, G = PatternTip, GrammarPattern
 BUSY = ("queued", "writing")
+WITHDRAWN, DISCARDED = "pattern_tips.withdrawn", "pattern_tips.discarded"
 LANGS = ("id", "en", "ja")
 STOPPED = "Penulisan terhenti di tengah jalan. Tekan tulis lagi untuk melanjutkan."
 NO_TIP = "Materinya tidak cukup untuk trik yang pasti benar. Tulis sendiri, atau lengkapi materi polanya dulu."
@@ -126,6 +127,7 @@ def _release(db: Session) -> None:
 
 
 def overview(db: Session) -> TipOverview:
+    from app.services import tip_fill
     _release(db)
     rows = {k: (status, on) for k, status, on in db.execute(select(P.target_key, P.status, P.live.is_not(None)))}
     cells = {n: TipCell(level=n, total=0, live=0, todo=0, open=0, thin=0) for n in range(5, 0, -1)}
@@ -145,7 +147,8 @@ def overview(db: Session) -> TipOverview:
     error = db.scalar(select(P.error).where(P.status == "failed").order_by(P.updated_at.desc()).limit(1))
     return TipOverview(ai=get_settings().resolved_ai_provider != "none", cells=list(cells.values()),
                        jft={k: "live" if on else s for k, (s, on) in rows.items() if k.startswith("lesson:")},
-                       working=sum(s in BUSY for s in states), ready=states.count("ready"), failed=states.count("failed"), error=error)
+                       working=sum(s in BUSY for s in states), ready=states.count("ready"), failed=states.count("failed"), error=error,
+                       auto=tip_fill.overview(db))
 
 
 # ------------------------------------------------------------------ menulis
@@ -387,8 +390,8 @@ def discard(db: Session, admin: User, key: str) -> None:
         p.status, p.content, p.error, p.review, p.edited = "done", p.live, None, TipReview().model_dump(), True
         p.updated_at = datetime.now(UTC)
         return
-    if p.live:
-        audit.record(db, "pattern_tips.withdrawn", admin.id, "pattern_tip", None, meta={"keys": [key]})
+    # Dicatat juga supaya pengisi otomatis tidak menulis lagi yang sudah dibuang (tip_fill.py)
+    audit.record(db, WITHDRAWN if p.live else DISCARDED, admin.id, "pattern_tip", None, meta={"keys": [key]})
     db.delete(p)
 
 

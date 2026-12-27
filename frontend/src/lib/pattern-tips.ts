@@ -6,7 +6,8 @@ export const TIP_URL = "/admin/pattern-tips";
 
 const cellSchema = z.object({ level: z.number(), total: z.number(), live: z.number(), todo: z.number(), open: z.number(), thin: z.number() });
 export type TipCell = z.infer<typeof cellSchema>;
-export const tipOverviewSchema = z.object({ ai: z.boolean(), cells: z.array(cellSchema), jft: z.record(z.string(), z.string()), working: z.number(), ready: z.number(), failed: z.number(), error: z.string().nullable() });
+const autoSchema = z.object({ on: z.boolean(), total: z.number(), todo: z.number(), self_only: z.number(), used: z.number(), limit: z.number(), size: z.number(), paused_until: z.string().nullable(), error: z.string().nullable() });
+export const tipOverviewSchema = z.object({ ai: z.boolean(), cells: z.array(cellSchema), jft: z.record(z.string(), z.string()), working: z.number(), ready: z.number(), failed: z.number(), error: z.string().nullable(), auto: autoSchema });
 export type TipOverview = z.infer<typeof tipOverviewSchema>;
 
 export const tipSchema = z.object({
