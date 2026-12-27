@@ -1,6 +1,8 @@
 // E2E halaman lama yang dihapus (user 2026-12-22): Learning Center (/practice) Kanji Library (/library/kanji),
 // dan Vocabulary Library (/library/vocabulary, diganti Vocabulary Master Class 2026-12-25).
 // Halaman daftar Course (/course) dihapus 2026-12-25, diganti daftar program di beranda (docs/119).
+// Study Planner, Analitik Belajar, Media Library, Pilih Program, Content Studio, Kosakata & Kanji, Choukai Learning, dan
+// Paket Listening JLPT dihapus 2026-12-26.
 // Alamat lama dialihkan (tidak 404), tidak ada tautan ke sana, dan fungsinya ada di tempat baru: Review/Acak/Bookmark
 // lewat /practice/start, flashcard + menulis di Kanji Learning, pencarian + favorit di Kanji Hub.
 import { createRequire } from "node:module";
@@ -24,6 +26,16 @@ ok(login.ok(), "login");
 // Pengalihan alamat lama
 const REDIRECTS = [
   ["/course", "/#program"],
+  ["/planner", "/my-learning"],
+  ["/analytics", "/my-learning"],
+  ["/media", "/"],
+  ["/resources/media-library", "/"],
+  ["/program", "/#program"],
+  ["/resources/content-studio", "/course/add-material"],
+  ["/cards", "/cards/study"],
+  ["/practice/choukai/learning", "/practice/choukai"],
+  ["/practice/choukai/learning?material=abc", "/practice/choukai/learning/class?material=abc"],
+  ["/course/jlpt/choukai", "/practice/choukai"],
   ["/practice", "/#program"],
   ["/practice?level=1", "/?level=1#program"],
   ["/practice/materials", "/#program"],
@@ -55,8 +67,8 @@ for (const [from, to] of REDIRECTS) {
 }
 
 // Tidak ada tautan ke halaman lama
-const old = () => page.evaluate(() => [...document.querySelectorAll("a[href]")].map((a) => a.getAttribute("href")).filter((h) => /^\/(course|course\/jlpt\/n[1-5]|practice|library\/kanji|library\/vocabulary|kanji\/practice|grammar\/practice)\/?([?#]|$)/.test(h)));
-for (const p of ["/", "/course/jlpt", "/program", "/course/jft", "/course/jft/kanji", "/course/introduce-to-japanese", "/course/introduce-to-japanese/class", "/kanji", "/kanji/learn?module=1", "/grammar", "/grammar/learn", "/practice/reading", "/practice/choukai", "/practice/choukai/learning", "/exam", "/exam?type=prep&level=3", "/mock-exam", "/planner", "/analytics", "/cards", "/vocabulary", "/vocabulary/learn", "/library/kanji/日"]) {
+const old = () => page.evaluate(() => [...document.querySelectorAll("a[href]")].map((a) => a.getAttribute("href")).filter((h) => /^\/(planner|analytics|media|resources\/media-library|program|resources\/content-studio|cards|practice\/choukai\/learning|course\/jlpt\/choukai|course|course\/jlpt\/n[1-5]|practice|library\/kanji|library\/vocabulary|kanji\/practice|grammar\/practice)\/?([?#]|$)/.test(h)));
+for (const p of ["/", "/course/jlpt", "/my-learning", "/cards/study", "/course/jft", "/course/jft/kanji", "/course/introduce-to-japanese", "/course/introduce-to-japanese/class", "/kanji", "/kanji/learn?module=1", "/grammar", "/grammar/learn", "/practice/reading", "/practice/choukai", "/practice/choukai/learning", "/exam", "/exam?type=prep&level=3", "/mock-exam", "/planner", "/analytics", "/cards", "/vocabulary", "/vocabulary/learn", "/library/kanji/日"]) {
   const r = await page.goto(`${B}${p}`);
   await page.waitForTimeout(900);
   const found = await old();
@@ -66,7 +78,7 @@ for (const p of ["/", "/course/jlpt", "/program", "/course/jft", "/course/jft/ka
 // Daftar Course diganti daftar program di beranda, halaman program di bawahnya tetap terbuka
 await page.goto(`${B}/course`);
 ok(new URL(page.url()).hash === "#program" && (await page.locator("#program").isVisible()), "/course membuka daftar program di beranda");
-await page.goto(`${B}/course/jlpt/choukai`);
+await page.goto(`${B}/practice/choukai/learning/class`);
 await page.locator(".mcl-crumb-list a").first().click();
 await page.waitForURL(/\/#program$/);
 await page.waitForFunction(() => Math.abs(document.querySelector("#program").getBoundingClientRect().top) < 300);

@@ -115,9 +115,6 @@ function Unfinished({ T, access, data }: { T: ExamCenterText } & Pick<Props, "ac
         <Link href="/exam?tab=results" data-testid="exam-tab-results">
           {T.history}
         </Link>
-        <Link href="/analytics" data-testid="exam-tab-analytics">
-          {T.analytics}
-        </Link>
         <Link href="/exam?tab=settings" data-testid="exam-tab-settings">
           {T.settings}
         </Link>

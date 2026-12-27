@@ -30,7 +30,7 @@ await page.request.post(`${B}/api/v1/kanji-library/kanji/${encodeURIComponent(fi
 // Halaman program: pintu ke kelas, tanpa daftar modul (docs/112, rincian: e2e/kanji-master.mjs)
 await page.goto(`${B}/kanji`);
 await page.waitForSelector($("kanji-door"));
-for (const x of ["kanji-enter-room", "kanji-plan"]) ok(await page.locator($(x)).isVisible(), `hub: ${x}`);
+for (const x of ["kanji-enter-room"]) ok(await page.locator($(x)).isVisible(), `hub: ${x}`);
 for (const x of ["kanji-modules", "kanji-finder", "kanji-origin-feature", "kanji-progress"]) ok(!(await page.locator($(x)).count()), `hub tidak lagi memuat ${x}`);
 await shot("hub-desktop");
 await page.goto(`${B}/kanji/learn?level=5&view=dashboard`);

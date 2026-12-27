@@ -5,7 +5,7 @@
  * berita Jepang asli, akses cepat, dan tips. Progres bacaan dari tanda langkah papan di perangkat ini.
  */
 import Link from "next/link";
-import { ArrowRight, BookOpenText, Bookmark, CircleCheck, ClipboardList, Gauge, History, Lightbulb, ListChecks, Newspaper, WalletCards, Zap } from "lucide-react";
+import { ArrowRight, BookOpenText, Bookmark, CircleCheck, ClipboardList, Gauge, Lightbulb, ListChecks, Newspaper, WalletCards, Zap } from "lucide-react";
 import { LevelBar } from "@/components/class/level-bar";
 import { fill } from "@/components/course/jlpt-text";
 import { DOKKAI_NEWS } from "@/lib/dokkai-news";
@@ -26,7 +26,6 @@ export function ReadingCenter({ level, onLevel, done, current }: { level: number
     { href: `${at}&tab=practice&drill=quiz`, icon: ListChecks, label: T.act.quiz },
     { href: `${at}&tab=practice&drill=flashcard`, icon: WalletCards, label: T.act.card },
     { href: practiceStartHref("bookmark", { category: "reading" }), icon: Bookmark, label: T.savedQuestions },
-    { href: "/analytics", icon: History, label: T.history },
   ];
   return (
     <div className="dk-scope gr-scope kj-center" data-testid="reading-center">

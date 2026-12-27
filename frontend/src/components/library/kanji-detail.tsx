@@ -200,7 +200,7 @@ export function KanjiDetailView() {
         </div>
         {k.card_id ? (
           <Button variant="outline" asChild>
-            <Link href="/cards">
+            <Link href="/cards/study">
               <BookmarkCheck className="text-primary" /> {tx("kd.tersimpan_di_kartu")}
             </Link>
           </Button>

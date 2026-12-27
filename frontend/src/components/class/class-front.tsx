@@ -23,7 +23,6 @@ import { SmartRoomHero, SmartRoomStory, useWidePage } from "@/components/class/s
 import "@/components/course/course-hub.css";
 
 const TIMES = [2, 3, 5, 6] as const;
-const two = (n: number) => String(n).padStart(2, "0");
 
 export function ClassFront({
   data,
@@ -106,9 +105,6 @@ export function ClassFront({
               <button type="button" onClick={() => setGuide(true)} data-testid="dash-guide">
                 {T.guide}
               </button>
-              <Link href="/analytics" data-testid="dash-analytics">
-                {T.analytics}
-              </Link>
               {addMaterial}
             </span>
           </div>
@@ -147,7 +143,7 @@ export function ClassFront({
           )}
           {data.extra && <div className="mcl-scope scr-extra">{data.extra(onEnter)}</div>}
           <Notebook T={T} data={data} />
-          {meetings && left > 0 && <GoalCard T={T} left={left} module={data.module ?? hub} level={data.jlpt ? data.level : null} />}
+          {meetings && left > 0 && <GoalCard T={T} left={left} module={data.module ?? hub} />}
         </div>
       </div>
 
@@ -258,14 +254,12 @@ function History({ T, data }: { T: ClassroomText; data: ClassDashboardData }) {
   );
 }
 
-function GoalCard({ T, left, module, level }: { T: ClassroomText; left: number; module: string; level: string | null }) {
+function GoalCard({ T, left, module }: { T: ClassroomText; left: number; module: string }) {
   const { locale } = useI18n();
   const [times, setTimes] = useState<(typeof TIMES)[number]>(3);
   const [today] = useState(() => new Date());
   const end = new Date(today);
   end.setDate(end.getDate() + Math.ceil((left * 7) / times));
-  const iso = `${end.getFullYear()}-${two(end.getMonth() + 1)}-${two(end.getDate())}`;
-  const lv = level && /^N[1-5]$/.test(level) ? level.slice(1) : null;
   return (
     <section className="scr-sec" aria-labelledby="scr-when" data-testid="dash-goal">
       <div className="scr-panelbox is-red">
@@ -288,9 +282,6 @@ function GoalCard({ T, left, module, level }: { T: ClassroomText; left: number; 
             {new Intl.DateTimeFormat(INTL_LOCALE[locale], { day: "numeric", month: "long", year: "numeric" }).format(end)}
           </p>
           <p>{fill(T.goalNote, { n: left, k: times })}</p>
-          <Link href={`/planner?${new URLSearchParams({ tab: "buat", ...(lv ? { level: lv } : {}), exam: iso })}`} className="scr-btn is-full" data-testid="goal-save">
-            {T.goalSave}
-          </Link>
         </div>
       </div>
     </section>

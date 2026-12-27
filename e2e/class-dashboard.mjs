@@ -99,9 +99,7 @@ await page.waitForSelector($("kana-shi"));
 await page.click($("class-back"));
 await page.waitForSelector($("class-dashboard"));
 ok(true, "tautan langsung ke pertemuan membuka isi kelas, Back ke dashboard");
-await page.click($("dash-analytics"));
-await page.waitForURL(/\/analytics/);
-ok(true, "Lihat Analitik");
+ok((await page.locator('a[href^="/analytics"], a[href^="/planner"]').count()) === 0, "tanpa tautan ke halaman Analitik dan Study Planner lama");
 
 const PATHS = ["/course/introduce-to-japanese/class", "/grammar/learn?level=1", "/vocabulary/learn?level=5", "/kanji/learn?module=1",
   "/practice/choukai/learning/class", "/practice/reading/class?level=1",

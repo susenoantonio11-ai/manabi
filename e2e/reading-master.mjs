@@ -94,7 +94,6 @@ for (const id of ["5", "4", "3", "2", "1", "jft"]) {
 // Hitungan jumlah huruf
 await page.click($("reading-minutes-20")); await page.click($("reading-pace-300"));
 ok((await text("reading-goal-total")).startsWith("540.000"), "90 hari x 20 menit x 300 huruf = 540.000");
-ok(new URL(await page.locator($("reading-plan")).getAttribute("href"), B).pathname === "/planner", "rencana diteruskan ke Study Planner");
 
 // Bagian copyright sama persis dengan halaman lain
 const footer = async (path) => { await page.goto(`${B}${path}`); await page.waitForSelector("footer"); await page.waitForLoadState("networkidle"); return page.evaluate(() => { const f = [...document.querySelectorAll("footer")].at(-1); const s = getComputedStyle(f); const r = f.getBoundingClientRect(); return JSON.stringify([f.innerText, f.className, r.left, r.width, r.height, s.backgroundColor, s.borderTop, s.fontSize]); }); };

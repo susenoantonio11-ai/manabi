@@ -10,7 +10,6 @@ const id = {
   lead: "Satu tempat untuk persiapan JLPT dan JFT, simulasi ujian, ujian kelas, dan kuis. Setiap jawaban yang salah langsung diarahkan ke pelajaran yang menjelaskannya.",
   tools: "Alat ujian",
   history: "Riwayat ujian",
-  analytics: "Analitik",
   settings: "Pengaturan ujian",
   unfinished: "Belum selesai.",
   unfinishedBody: "{title}, sudah {a} dari {b} soal.",
@@ -195,7 +194,6 @@ const id = {
   task: { quiz: "Kuis 10 soal", again: "Kuis ulang", class: "Ujian kelas", part: "Satu bagian", half: "Simulasi setengah", full: "Simulasi penuh", rest: "Libur" },
   weakOwn: "Kuning berarti ditambah karena jawabanmu paling lemah di situ.",
   weakSample: "Kuning berarti ditambah karena hasil terakhirmu lemah di situ. Ini contoh, sampai kamu punya hasil sendiri.",
-  savePlan: "Simpan ke Study Planner",
 };
 export type ExamCenterText = typeof id;
 
@@ -203,7 +201,6 @@ const en: ExamCenterText = {
   lead: "One place for JLPT and JFT preparation, exam simulations, class exams and quizzes. Every wrong answer takes you straight to the lesson that explains it.",
   tools: "Exam tools",
   history: "Exam history",
-  analytics: "Analytics",
   settings: "Exam settings",
   unfinished: "Unfinished.",
   unfinishedBody: "{title}, {a} of {b} questions done.",
@@ -388,14 +385,12 @@ const en: ExamCenterText = {
   task: { quiz: "10-question quiz", again: "Repeat quiz", class: "Class exam", part: "One section", half: "Half simulation", full: "Full simulation", rest: "Day off" },
   weakOwn: "Yellow days are added because your answers are weakest there.",
   weakSample: "Yellow days are added because your latest result is weak there. This is a sample until you have your own result.",
-  savePlan: "Save to Study Planner",
 };
 
 const ja: ExamCenterText = {
   lead: "JLPTとJFTの対策、模擬試験、クラス試験、クイズがすべてここにあります。間違えた問題は、説明してくれる授業へすぐにつながります。",
   tools: "試験メニュー",
   history: "受験の記録",
-  analytics: "分析",
   settings: "試験の設定",
   unfinished: "途中の試験があります。",
   unfinishedBody: "{title}、{b}問中{a}問まで。",
@@ -580,7 +575,6 @@ const ja: ExamCenterText = {
   task: { quiz: "10問のクイズ", again: "再クイズ", class: "クラス試験", part: "一部分", half: "半分の模擬試験", full: "全部の模擬試験", rest: "休み" },
   weakOwn: "黄色は、正答率が低いので増やした日です。",
   weakSample: "黄色は、最近の結果で苦手だったので増やした日です。自分の結果が出るまでは例です。",
-  savePlan: "Study Plannerに保存",
 };
 
 export const EXAM_CENTER_TEXT: Record<AuthLocale, ExamCenterText> = { id, en, ja };

@@ -19,7 +19,7 @@ export function HomeFooter() {
   const F = H.footer;
   const groups: { title: string; links: [string, string?][] }[] = [
     { title: F.program, links: PROGRAMS.map((key) => [H.programs[key], PROGRAM_HREF[key]]) },
-    { title: F.features, links: [["Smart Classroom", SMART_CLASSROOM_HREF], ["Smart Exam Room", "/exam"], [F.writeKanji, "/kanji"], [F.wordCards, "/cards"], [F.articles, "/practice/reading"]] },
+    { title: F.features, links: [["Smart Classroom", SMART_CLASSROOM_HREF], ["Smart Exam Room", "/exam"], [F.writeKanji, "/kanji"], [F.articles, "/practice/reading"]] },
     { title: F.settings, links: [[F.account, "/settings"], [F.security, "/settings"], [F.notifications]] },
     { title: F.legal, links: [[F.privacy], [F.terms], [F.sources, "/sources"]] },
     { title: F.about, links: [[F.curriculum, "/about/kurikulum"], [F.why, "/#filosofi"], [F.help], [F.contact]] },

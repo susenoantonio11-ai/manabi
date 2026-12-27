@@ -134,7 +134,7 @@ const user = async () => {
   ok(r.ok(), "akun uji masuk");
   await p.goto(`${B}/`);
   await p.getByTestId("lp-welcome-back").waitFor();
-  ok((await p.getByTestId("lp-hero-start").getAttribute("href")) === "/program", "siswa tanpa program diarahkan ke Pilih Program");
+  ok((await p.getByTestId("lp-hero-start").getAttribute("href")) === "/#program", "siswa tanpa program diarahkan ke daftar program");
   if (SHOTS) await p.screenshot({ path: `${SHOTS}/home-user.png` });
 };
 await Promise.all([desktop(), ...Object.keys(TITLES).map(sizes), ...(process.env.NO_LOGIN ? [] : [user()])]);

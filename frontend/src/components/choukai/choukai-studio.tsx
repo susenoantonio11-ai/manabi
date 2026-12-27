@@ -519,7 +519,7 @@ function PdfCard({ examId, ext, onStarted }: { examId: string; ext: PdfExtractio
         {/* Upload PDF baru hanya lewat Content Studio (pusat upload). Di sini hanya memilih file yang sudah ada. */}
         <p className="text-muted-foreground text-xs" data-testid="studio-pdf-upload-moved">
           {t("studio.uploadMoved")}{" "}
-          <Link href="/resources/content-studio" className="text-primary font-semibold underline">
+          <Link href="/course/add-material" className="text-primary font-semibold underline">
             {t("studio.openContentStudio")}
           </Link>
         </p>

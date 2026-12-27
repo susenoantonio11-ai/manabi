@@ -339,7 +339,7 @@ export function MediaLibrary() {
           <div className="text-foreground flex flex-wrap gap-2">
             {isAdmin && (
               <Button variant="outline" asChild className={pill}>
-                <Link href="/resources/content-studio" data-testid="open-content-studio">
+                <Link href="/course/add-material" data-testid="open-content-studio">
                   <FileUp /> {tx("nav.item.contentStudio")}
                 </Link>
               </Button>

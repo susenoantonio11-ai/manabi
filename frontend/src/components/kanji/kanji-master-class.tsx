@@ -371,7 +371,6 @@ function Goal({ T }: { T: KanjiMasterText }) {
   const days = Math.ceil(left / pace);
   const end = new Date();
   end.setDate(end.getDate() + days - 1);
-  const iso = `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, "0")}-${String(end.getDate()).padStart(2, "0")}`;
   const num = (n: number) => n.toLocaleString(INTL_LOCALE[locale]);
   return (
     <section className="jh-panel is-red" aria-labelledby="km-goal-title" data-testid="kanji-goal">
@@ -405,10 +404,6 @@ function Goal({ T }: { T: KanjiMasterText }) {
             <p className="km-date-note">
               {fill(T.days, { n: num(days) })} {T.paceNote[pace]}
             </p>
-            <Link href={`/planner?${new URLSearchParams({ tab: "buat", level: String(level), exam: iso })}`} className="jh-btn is-black" data-testid="kanji-plan">
-              {T.plan}
-            </Link>
-            <small>{T.planNote}</small>
           </>
         ) : (
           <>
