@@ -20,7 +20,7 @@
 .scr-btn.is-full { width: 100%; }
 .scr-field { width: 100%; min-height: 50px; padding: 8px 14px; border: 2px solid #111; border-radius: 8px; background: #fff; color: #111; font-size: 16px; font-weight: 500; }
 
-/* ---------- Halaman depan (docs/152), bagian promosinya di smart-room/smart-room.css ---------- */
+/* ---------- Halaman depan (docs/154), bagian promosinya di smart-room/smart-room.css ---------- */
 .scr > .mcl-crumbs { position: relative; z-index: 1; }
 .scr-front { min-width: 0; }
 .scr-go { padding: 6px 0 22px; background: #fff; }
