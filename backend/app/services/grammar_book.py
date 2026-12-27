@@ -14,7 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.ai.quiz import KINDS
-from app.models import ExplainerVideo, GrammarPattern, Question, QuizDraft, User
+from app.models import ExplainerVideo, GrammarPattern, LessonExplainer, Question, QuizDraft, User
 from app.models.enums import ContentOrigin, GrammarLevelSource, VerificationStatus
 from app.models.question_bank import QuestionBankRecordQuestion
 from app.schemas.grammar import GrammarDraft
@@ -183,5 +183,15 @@ def script_of(db: Session, key: str) -> BookScript | None:
     return None
 
 
+_MADE = ExplainerVideo.status.not_in(("draft", "failed", "archived"))
+
+
 def has_video(db: Session, key: str) -> bool:
-    return db.scalar(select(ExplainerVideo.id).where(ExplainerVideo.target_key == key, ExplainerVideo.status.not_in(("draft", "failed", "archived"))).limit(1)) is not None
+    return db.scalar(select(ExplainerVideo.id).where(ExplainerVideo.target_key == key, _MADE).limit(1)) is not None
+
+
+def with_video(db: Session) -> set[uuid.UUID]:
+    """Pola yang sudah punya video Sensei atau papan bersuara yang tayang. Tetap ada di kelas walau tidak ada di buku (docs/147)."""
+    keys = db.scalars(select(ExplainerVideo.target_key).where(_MADE, ExplainerVideo.target_key.startswith("grammar:"))
+                      .union(select(LessonExplainer.target_key).where(LessonExplainer.status == "approved", LessonExplainer.target_key.startswith("grammar:"))))
+    return {uuid.UUID(k.partition(":")[2]) for k in keys}

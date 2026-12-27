@@ -2,7 +2,7 @@
 
 /**
  * Isi hub /grammar lama di dashboard kelas Grammar Master Class (docs/113): cari pola, pola favorit, progres per level,
- * akses cepat ke latihan, dan tips. Data nyata dari /grammar dan /grammar/facets, tanpa angka contoh.
+ * akses cepat ke latihan, dan tips. Data nyata dari /grammar, tanpa angka contoh.
  */
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -12,7 +12,7 @@ import type { DokkaiLevel } from "@/components/reading/dokkai-data";
 import { LevelBar } from "@/components/class/level-bar";
 import { STATUS_LABEL, type GrammarItem } from "@/lib/grammar-schemas";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
-import { useGrammarFacets, useGrammarPoints } from "./grammar-eco-data";
+import { isUnderstood, useClassLevels, useGrammarPoints } from "./grammar-eco-data";
 import { GRAMMAR_MASTER_TEXT } from "./grammar-master-text";
 
 const k = (key: string) => key as I18nKey;
@@ -28,11 +28,11 @@ export function GrammarPatternCenter({ level, onLevel }: { level: number; onLeve
   }, [input]);
   // Kolom kosong = pola favorit, diisi = pencarian di semua level
   const found = useGrammarPoints(q ? `q=${encodeURIComponent(q)}` : "favorite=true");
-  const patterns = useGrammarPoints(`level=${level}`);
-  const facets = useGrammarFacets();
-  const rows = (facets?.data?.levels ?? []).filter((r) => r.level >= 1 && r.level <= 5).sort((a, b) => b.level - a.level);
+  const learn = useClassLevels();
+  const patterns = learn?.groups(level).flatMap((g) => g.items);
+  const rows = learn && !learn.error ? [5, 4, 3, 2, 1].map((l) => ({ level: l, total: learn.of(l).length, done: learn.of(l).filter(isUnderstood).length })) : [];
   const sel = rows.find((r) => r.level === level);
-  const done = sel ? sel.mastered + sel.familiar : 0;
+  const done = sel?.done ?? 0;
   const pct = sel?.total ? Math.round((done / sel.total) * 100) : 0;
   const drills = [
     { drill: "exam", icon: ClipboardList, label: T.act.exam },
@@ -74,10 +74,10 @@ export function GrammarPatternCenter({ level, onLevel }: { level: number; onLeve
             </div>
             {!patterns ? (
               <div className="dk-skeleton h-16" />
-            ) : patterns.items.length ? (
-              <PatternGrid items={patterns.items} />
+            ) : patterns.length ? (
+              <PatternGrid items={patterns} level={level} />
             ) : (
-              <p className="dk-muted">{patterns.error ? t(k("grammarEco.loadFailed")) : fill(T.cardsNone.level, { l: level })}</p>
+              <p className="dk-muted">{learn?.error ? t(k("grammarEco.loadFailed")) : fill(T.cardsNone.level, { l: level })}</p>
             )}
           </section>
         </div>
@@ -89,9 +89,9 @@ export function GrammarPatternCenter({ level, onLevel }: { level: number; onLeve
               </h2>
               <b>N{level}</b>
             </div>
-            {!facets ? (
+            {!learn ? (
               <div className="dk-skeleton h-8" />
-            ) : facets.error ? (
+            ) : learn.error ? (
               <p className="dk-muted">{t(k("grammarEco.loadFailed"))}</p>
             ) : sel?.total ? (
               <>
@@ -106,7 +106,7 @@ export function GrammarPatternCenter({ level, onLevel }: { level: number; onLeve
             {rows.length > 0 && (
               <ul className="gr-levels" data-testid="grammar-level-progress">
                 {rows.map((r) => {
-                  const p = r.total ? Math.round(((r.mastered + r.familiar) / r.total) * 100) : 0;
+                  const p = r.total ? Math.round((r.done / r.total) * 100) : 0;
                   return (
                     <li key={r.level} className={level === r.level ? "is-on" : undefined}>
                       <b>N{r.level}</b>
@@ -114,7 +114,7 @@ export function GrammarPatternCenter({ level, onLevel }: { level: number; onLeve
                         <i style={{ width: `${p}%` }} />
                       </span>
                       <small>
-                        {r.mastered + r.familiar}/{r.total}
+                        {r.done}/{r.total}
                       </small>
                     </li>
                   );
@@ -159,13 +159,13 @@ export function GrammarPatternCenter({ level, onLevel }: { level: number; onLeve
   );
 }
 
-function PatternGrid({ items }: { items: GrammarItem[] }) {
+function PatternGrid({ items, level }: { items: GrammarItem[]; /** Level kelasnya. Kosong = level polanya. */ level?: number }) {
   const { locale } = useI18n();
   return (
     <ul className="dk-rec-grid mnb-scroll">
       {items.map((g) => (
         <li key={g.id}>
-          <Link href={`/grammar/learn?level=${g.jlpt_level}&point=${g.id}`} className="dk-rec gr-rec" data-testid="grammar-find-item">
+          <Link href={`/grammar/learn?level=${level ?? g.jlpt_level}&point=${g.id}`} className="dk-rec gr-rec" data-testid="grammar-find-item">
             <span className="gr-rec__pattern" lang="ja">
               {g.pattern}
             </span>

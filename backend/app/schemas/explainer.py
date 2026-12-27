@@ -89,6 +89,7 @@ class PatternChoice(BaseModel):
     pattern: str
     row: str
     item: GrammarItem | None = None
+    in_class: bool = Field(default=False, description="Ada di roadmap Grammar Smart Classroom level ini. Yang lain hanya nama dari katalog.")
 
 
 MaterialKind = Literal["kanji", "vocabulary", "reading", "listening", "kana", "conversation"]

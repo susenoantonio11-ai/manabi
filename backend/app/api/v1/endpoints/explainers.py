@@ -118,9 +118,10 @@ def delete_topic(tid: uuid.UUID, admin: AdminUser, db: DbSession):
 
 
 @admin_router.get("/patterns", response_model=list[PatternChoice])
-def pattern_choices(admin: AdminUser, db: DbSession, program: Literal["jlpt", "jft"] = "jlpt", level: Annotated[int, Query(ge=1, le=5)] = 5):
-    """Daftar pola satu level untuk dipilih: pola yang sudah ada di database dan nama pola dari katalog JLPT."""
-    return lesson_pattern.choices(db, admin, program, level)
+def pattern_choices(admin: AdminUser, db: DbSession, program: Literal["jlpt", "jft"] = "jlpt", level: Annotated[int, Query(ge=1, le=5)] = 5,
+                    keep: uuid.UUID | None = None):
+    """Daftar pola satu level untuk dipilih, sama dengan kelas Grammar (docs/147). keep = pola yang sedang dibuka, tetap ada di daftar."""
+    return lesson_pattern.choices(db, admin, program, level, keep)
 
 
 @admin_router.post("/patterns/suggest", response_model=AssistOut)
