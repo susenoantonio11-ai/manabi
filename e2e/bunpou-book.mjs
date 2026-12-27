@@ -1,5 +1,5 @@
-// Buku kurikulum 文法 N4, N3, dan N2 (docs/144, docs/146, docs/150), LEVEL=4 (bawaan), 3, atau 2: 120, 152, atau 150 alamat QR, penjelasan, pemutar suara, soal di halaman, susunan Grammar Smart Classroom, dan naskah siap di Tambah Materi.
-// Siapkan: cd backend && python -m scripts.e2e_my_learning, akun admin lokal (E2E_EMAIL, E2E_PASSWORD), dan paket buku (BOOK=buku-bunpou-n4.zip, buku-bunpou-n3.zip, atau buku-bunpou-n2.zip).
+// Buku kurikulum 文法 N4, N3, N2, dan N1 (docs/144, docs/146, docs/150, docs/157), LEVEL=4 (bawaan), 3, 2, atau 1: 120, 152, 150, atau 149 alamat QR, penjelasan, pemutar suara, soal di halaman, susunan Grammar Smart Classroom, dan naskah siap di Tambah Materi.
+// Siapkan: cd backend && python -m scripts.e2e_my_learning, akun admin lokal (E2E_EMAIL, E2E_PASSWORD), dan paket buku (BOOK=buku-bunpou-n4.zip, buku-bunpou-n3.zip, buku-bunpou-n2.zip, atau buku-bunpou-n1.zip).
 // Isi buku berhak cipta dan tidak ada di repo. Tanpa BOOK hanya penjelasan dan keadaan belum tersedia yang diuji. OUT, WIDTHS, BASE_URL opsional.
 import { createRequire } from "node:module";
 import { mkdirSync, readFileSync } from "node:fs";
@@ -19,6 +19,7 @@ const { lessons: QRS, weeks: WEEKS, many: SPOTS } = {
   4: { lessons: 120, weeks: 12, many: ["cara", "minggu-1", "9", "daftar-1", "93", "lisensi"] },
   3: { lessons: 152, weeks: 15, many: ["penerbit", "cara", "minggu-1", "pertemuan-1", "10", "46", "daftar-1", "100", "144", "152", "daftar-4", "lisensi"] },
   2: { lessons: 150, weeks: 14, many: ["penerbit", "cara", "minggu-1", "pertemuan-1", "12", "44", "daftar-1", "100", "134", "150", "daftar-4", "lisensi"] },
+  1: { lessons: 149, weeks: 14, many: ["penerbit", "cara", "minggu-1", "pertemuan-1", "12", "44", "daftar-1", "100", "134", "149", "daftar-4", "lisensi"] },
 }[LV];
 const N = `n${LV}`;
 const STUDENT = "MNB-TEST-0001";
@@ -145,7 +146,7 @@ async function classroom(W) {
 }
 
 /** Pemilih pola di Tambah Materi: modul dan urutannya sama persis dengan roadmap kelas Grammar (docs/147), di semua level. */
-const WITH_BOOK = [4, 3, 2];
+const WITH_BOOK = [4, 3, 2, 1];
 async function picker() {
   const { c, p, t, shot } = await open(1440, ADMIN);
   for (const level of [5, 4, 3, 2, 1]) {

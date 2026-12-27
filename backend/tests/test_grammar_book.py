@@ -1,9 +1,10 @@
-"""Buku tata bahasa N4, N3, dan N2 (docs/144, docs/146, docs/150): satu paket mengisi pembaca buku, Grammar Library, draf soal, dan naskah video. Isi di sini contoh, bukan isi buku."""
+"""Buku tata bahasa N4, N3, N2, dan N1 (docs/144, docs/146, docs/150, docs/157): satu paket mengisi pembaca buku, Grammar Library, draf soal, dan naskah video. Isi di sini contoh, bukan isi buku."""
 import io
 import json
 import uuid
 import zipfile
 
+import pytest
 from sqlalchemy import func, select
 
 from app.models import ExplainerVideo, GrammarPattern, Question, QuizDraft, User
@@ -109,19 +110,20 @@ def test_n3_book_lives_beside_the_n4_book(client, db, s3):  # noqa: F811
     assert len(list(db.scalars(select(QuizDraft)))) == 2
 
 
-def test_n2_book_closes_the_n2_picker_to_its_own_patterns(client, db, s3):  # noqa: F811
+@pytest.mark.parametrize("level", [2, 1])
+def test_book_closes_its_picker_to_its_own_patterns(client, db, s3, level):  # noqa: F811
     register_admin(client)
     n4 = _add(client, _pack(_teacher())).json()
     t = _teacher()
-    t["patterns"][0]["draft"]["pattern"] = "～テスト二級"
-    n2 = _add(client, _pack(t, 2))
-    assert n2.status_code == 201 and n2.json()["slug"] == "bunpou-n2", n2.text
-    info = client.get(f"{SITE}?book=bunpou-n2").json()
-    assert info["version"] == n2.json()["id"] and client.get(f"{SITE}?book=bunpou-n4").json()["version"] == n4["id"]
+    t["patterns"][0]["draft"]["pattern"] = "～テスト上級"
+    book = _add(client, _pack(t, level))
+    assert book.status_code == 201 and book.json()["slug"] == f"bunpou-n{level}", book.text
+    info = client.get(f"{SITE}?book=bunpou-n{level}").json()
+    assert info["version"] == book.json()["id"] and client.get(f"{SITE}?book=bunpou-n4").json()["version"] == n4["id"]
     first = client.get(f"/api/v1/grammar/{info['patterns'][0]['grammar_id']}").json()
-    assert (first["pattern"], first["jlpt_level"]) == ("～テスト二級", 2)
-    # sebelum bukunya ada, pemilih N2 memuat nama katalog, sekarang hanya pola di buku (docs/147)
-    rows = client.get("/api/v1/admin/explainers/patterns", params={"level": 2}).json()
+    assert (first["pattern"], first["jlpt_level"]) == ("～テスト上級", level)
+    # sebelum bukunya ada, pemilih level itu memuat nama katalog, sekarang hanya pola di buku (docs/147)
+    rows = client.get("/api/v1/admin/explainers/patterns", params={"level": level}).json()
     assert {c["item"]["id"] for c in rows} == {p["grammar_id"] for p in info["patterns"]} and all(c["in_class"] for c in rows)
 
 
