@@ -16,7 +16,7 @@ import { GRAMMAR_MASTER_CLASS, SMART_CLASSROOM } from "@/lib/brand-assets";
 import type { GrammarItem } from "@/lib/grammar-schemas";
 import { INTL_LOCALE, useI18n } from "@/lib/i18n/auth-i18n";
 import { classFrontHref } from "@/lib/practice-links";
-import { groupByCategory, isDue, isUnderstood, readGrammarLevel, useGrammarDetail, useGrammarPoints } from "./grammar-eco-data";
+import { isDue, isUnderstood, readGrammarLevel, useClassLevels, useGrammarDetail } from "./grammar-eco-data";
 import { FORMS, LEVELS_ASC, PATTERNS_UP_TO, REASONS, VERBS } from "./grammar-master-data";
 import { GrammarMasterRoom } from "./grammar-master-room";
 import { GRAMMAR_MASTER_TEXT, type GrammarMasterText } from "./grammar-master-text";
@@ -31,11 +31,12 @@ const pointHref = (g: GrammarItem) => roomHref({ level: g.jlpt_level, point: g.i
 type Lesson = { level: number; group: { index: number; name: string; items: GrammarItem[] }; next: GrammarItem };
 
 /** Modul yang sedang dipelajari: level tersimpan bila belum tamat, kalau tidak level termudah yang masih punya pola baru. */
-function currentLesson(items: GrammarItem[], saved: number | null): Lesson | null {
-  const open = (l: number) => items.some((g) => g.jlpt_level === l && !isUnderstood(g));
+function currentLesson(learn: ReturnType<typeof useClassLevels>, saved: number | null): Lesson | null {
+  if (!learn) return null;
+  const open = (l: number) => learn.of(l).some((g) => !isUnderstood(g));
   const level = saved && open(saved) ? saved : LEVELS_ASC.find(open);
   if (!level) return null;
-  for (const group of groupByCategory(items.filter((g) => g.jlpt_level === level))) {
+  for (const group of learn.groups(level)) {
     const next = group.items.find((g) => !isUnderstood(g));
     if (next) return { level, group, next };
   }
@@ -43,14 +44,14 @@ function currentLesson(items: GrammarItem[], saved: number | null): Lesson | nul
 }
 
 function useLessons() {
-  const points = useGrammarPoints("");
+  const learn = useClassLevels();
   const [saved, setSaved] = useState<number | null>(null);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- penyimpanan perangkat baru bisa dibaca setelah tampil
     setSaved(readGrammarLevel(false));
   }, []);
-  const lesson = currentLesson(points?.items ?? [], saved);
-  return { items: points && !points.error ? points.items : null, failed: !!points?.error, lesson, saved };
+  const lesson = currentLesson(learn, saved);
+  return { items: learn && !learn.error ? learn.items : null, failed: !!learn?.error, lesson, saved };
 }
 type Lessons = ReturnType<typeof useLessons>;
 
