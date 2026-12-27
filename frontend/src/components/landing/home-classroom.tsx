@@ -3,7 +3,7 @@
 /**
  * Animasi Smart Classroom di layar besar beranda (docs/159, desain disetujui user 2026-12-27). Lima adegan dengan satu pola, 〜てしまいました:
  * Sensei menjelaskan, siswa berlatih, trik, membuka materi, bertanya lewat suara. Digambar dengan HTML dan CSS supaya tajam di semua layar
- * dan ikut bahasa situs. Adegan berganti saat shinkansen sampai di stasiun berikutnya, jadi jeda cukup menghentikan animasi CSS.
+ * dan ikut bahasa situs. Adegan berganti saat animasi jamnya (.ht-clock) selesai, jadi jeda cukup menghentikan animasi CSS.
  * Keadaan akhir setiap adegan = gaya dasarnya, sehingga setelan "kurangi gerakan" tetap menampilkan gambar yang lengkap.
  */
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
@@ -16,7 +16,6 @@ import { Shinkansen } from "./home-train";
 import "./home-classroom.css";
 
 type Text = HomeText["scenes"];
-const STATIONS = ["説明", "練習", "コツ", "教材", "質問"];
 /** Lama setiap adegan dalam detik. Waktu muncul (d) di bawah ini harus selesai sebelum adegannya berganti. */
 const SECONDS = [12, 9, 10.5, 10.5, 12];
 const COVERS = ["", "-n4", "-n3"].map((x) => `/about/kurikulum-sampul${x}-532.webp`);
@@ -242,22 +241,20 @@ const SCENES: ((T: Text) => ReactNode)[] = [
   ),
 ];
 
-/** Layar besar dan garis lima stasiun. Akun official bisa mengganti animasinya dengan video sendiri lewat Kelola Video (home-classroom). */
+/** Layar besar, kota, dan shinkansen di jembatan rel (docs/164). Akun official bisa mengganti animasinya dengan video sendiri lewat Kelola Video (home-classroom). */
 export function HomeClassroom({ H, children }: { H: HomeText; children: ReactNode }) {
   const T = H.scenes;
   const custom = usePageVideo(["home-classroom"]);
-  // run bertambah setiap kali adegan dimulai, supaya menekan stasiun yang sama mengulang adegannya
   const [{ scene, run }, setAt] = useState({ scene: 0, run: 0 });
   const [paused, setPaused] = useState(false);
   const [seen, setSeen] = useState(true);
   const ref = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
-  const go = (next: number) => setAt((s) => ({ scene: next, run: s.run + 1 }));
 
   useEffect(() => {
     if (!ref.current) return;
     const watch = new IntersectionObserver(([e]) => setSeen(e.isIntersecting));
-    watch.observe(ref.current);
+    watch.observe(ref.current.closest(".ht-hero") ?? ref.current); // layar beserta keretanya
     COVERS.forEach((src) => (new Image().src = src)); // sampul buku siap sebelum adegannya
     return () => watch.disconnect();
   }, []);
@@ -285,34 +282,11 @@ export function HomeClassroom({ H, children }: { H: HomeText; children: ReactNod
         </div>
       </div>
       <div className="ht-town" aria-hidden />
-      <div className={still ? "ht-line is-still" : "ht-line"}>
-        <div className="lp-wrap">
-          <div className="ht-trip" key={custom ? "video" : run} style={{ "--n": custom ? 0 : scene, "--t": `${custom ? 14 : SECONDS[scene]}s` } as CSSProperties} data-trip={custom ? "loop" : scene + 1}>
-            <div className="ht-rail">
-              <i className="ht-track">
-                <i />
-              </i>
-            </div>
-            <div className="ht-rail is-train">
-              <div className="ht-run" onAnimationEnd={(e) => e.target === e.currentTarget && go((scene + 1) % SCENES.length)}>
-                <Shinkansen cars={2} className="ht-train is-long" />
-                <Shinkansen cars={0} className="ht-train is-short" />
-              </div>
-            </div>
-          </div>
-          {!custom && (
-            <ol>
-              {STATIONS.map((ja, i) => (
-                <li key={ja}>
-                  <button type="button" className={i < scene ? "is-past" : undefined} aria-current={i === scene ? "step" : undefined} onClick={() => go(i)} data-testid={`ht-station-${i + 1}`}>
-                    <i />
-                    <b lang="ja">{ja}</b> <span>{T.stations[i]}</span>
-                  </button>
-                </li>
-              ))}
-            </ol>
-          )}
-        </div>
+      <div className={still ? "ht-rail is-still" : "ht-rail"}>
+        {/* Jam adegan: animasi CSS tanpa gambar, jadi tombol jeda ikut menghentikannya */}
+        {!custom && <i key={run} className="ht-clock" style={{ "--t": `${SECONDS[scene]}s` } as CSSProperties} onAnimationEnd={() => setAt((s) => ({ scene: (s.scene + 1) % SCENES.length, run: s.run + 1 }))} />}
+        <Shinkansen />
+        <div className="ht-bridge" aria-hidden />
       </div>
     </>
   );
