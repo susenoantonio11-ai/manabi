@@ -124,7 +124,7 @@ await m.getByTestId("exam-sheet").waitFor();
 ok(!(await m.getByTestId("exam-promo-guest").count()) && !(await m.getByTestId("exam-stock").count()) && !(await m.locator(".exm-tour").count()), "setelah masuk: tanpa analitik bank soal dan tanpa promosi");
 await m.getByTestId("sheet-path").waitFor();
 const tall = await m.evaluate(() => ["exam-pick", "exam-sheet", "exam-goal"].map((i) => document.querySelector(`[data-testid="${i}"]`).closest("section")).map((e) => [e.offsetHeight, parseFloat(getComputedStyle(e.querySelector("h2")).fontSize)]));
-ok(tall.every(([h, f], i) => h <= [600, 1050, 470][i] && f <= 28), `tampilan siswa 35 sampai 40 persen lebih kecil ${JSON.stringify(tall)}`);
+ok(tall.every(([h, f], i) => h <= [600, 800, 470][i] && f <= 28), `tampilan siswa 35 sampai 40 persen lebih kecil ${JSON.stringify(tall)}`);
 const linked = await open(mine, "/exam?type=quiz&level=3");
 await linked.getByTestId("exam-ticket").waitFor();
 ok(await linked.evaluate(() => document.querySelector("#pilih").getBoundingClientRect().top < 300), "tautan ke satu ujian: kartunya paling atas");

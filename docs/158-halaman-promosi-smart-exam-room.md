@@ -67,3 +67,12 @@ Diminta user setelah melihat halamannya saat sudah masuk akun.
 - **Dasbornya setinggi separuh layar**: 451 px di layar 1440 x 900, sebelumnya sekitar 900 px.
 - **Tampilan siswa diperkecil.** Tinggi di 1440 px: kartu ujian 892 menjadi 532, lembar jawaban 1667 menjadi 824, tujuan 738 menjadi 445. Judulnya 52 sampai 62 px menjadi 25 sampai 28 px. Tulisan isi tetap 14 sampai 16 px supaya terbaca, dan tombol pilihan di ponsel tetap 42 px.
 - `e2e/exam-promo.mjs` menjaga batas tinggi itu.
+
+## Perubahan 2026-12-27 19:33 WIB
+
+User: "perbaiki design kapan hari ujianmu dan setiap jawaban punya jalan pulang, layout size jangan terlalu besar dan jangan berdempetan".
+
+- **Lembar jawaban** menampilkan satu 問題 saja, dipilih lewat tombol bulat bernomor: kuning masih ada yang salah, hijau semuanya sudah pulang, putih tidak ada yang salah. Yang dibuka lebih dulu adalah 問題 yang masih punya jawaban salah. Kertas titik-titik, isian 1 sampai 4, dan nomor kuning lalu hijau tetap.
+- **Jalan pulang** menjadi kartu di samping kertas: soalnya, jawaban siswa di samping yang benar, lalu garis sampai cap 合格.
+- **Tujuan**: tanggal dan tiga masa belajar di kolom biru nila, satu minggu menjadi tujuh kartu hari yang terpisah.
+- Tinggi di 1440 px: lembar jawaban dari 824 sampai 1000 menjadi sekitar 780, tujuan tetap sekitar 445.

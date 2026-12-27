@@ -70,9 +70,9 @@ export function ExamGoal({ T, ticket, planner }: { T: ExamCenterText; ticket: Ti
   return (
     <section id="tujuan" className="smr ec ec-goal" aria-labelledby="ec-goal-title" data-testid="exam-goal">
       <div className="lp-wrap">
-        <div className="ec-goal-top">
-          <h2 id="ec-goal-title">{T.goalTitle}</h2>
-          <div>
+        <h2 id="ec-goal-title">{T.goalTitle}</h2>
+        <div className="ec-goal-card">
+          <div className="ec-goal-date">
             <label htmlFor="ec-date">
               {fill(T.goalDate, { x: name })} {!picked && !planned && T.goalSample}
             </label>
@@ -90,35 +90,30 @@ export function ExamGoal({ T, ticket, planner }: { T: ExamCenterText; ticket: Ti
             <p aria-live="polite" data-testid="goal-left">
               {valid ? fill(T.goalLeft, { d: days, w: Math.floor(days / 7) }) : T.goalBad}
             </p>
+            <div role="group" aria-label={T.phase} className="ec-phases">
+              {phases.map((p, i) => (
+                <button key={i} type="button" aria-pressed={p.ok && i === at} disabled={!p.ok} onClick={() => setAsked(i)} data-testid={`goal-phase-${i}`}>
+                  <b>{T.phases[i]}</b>
+                  <small>{p.ok ? fill(T.phaseRange, { a: date(p.from), b: date(p.to, true) }) : T.phasePast}</small>
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
-        <div className="ec-goal-card">
-          <div role="group" aria-label={T.phase} className="ec-tabs is-3">
-            {phases.map((p, i) => (
-              <button key={i} type="button" aria-pressed={p.ok && i === at} disabled={!p.ok} onClick={() => setAsked(i)} data-testid={`goal-phase-${i}`}>
-                <span>{T.phases[i]}</span>
-                <small>{p.ok ? fill(T.phaseRange, { a: date(p.from), b: date(p.to, true) }) : T.phasePast}</small>
-              </button>
-            ))}
-          </div>
-          <p aria-live="polite">{T.phaseNote[at]}</p>
-          <ul className="ec-week">
-            {week.map((d) => (
-              <li key={d.day}>
-                <b>{d.day}</b>
-                <div className={d.extra ? "is-extra" : d.cat ? undefined : "is-rest"}>
-                  <span lang="ja">{d.cat ? CLASS_JA[d.cat] : TASK_JA.rest}</span>
-                  {locale !== "ja" && <small>{d.cat ? T.cls[d.cat] : T.noLesson}</small>}
-                </div>
-                <div className={TASK_TONE[d.task]}>
-                  <span lang="ja">{TASK_JA[d.task]}</span>
-                  <small>{T.task[d.task]}</small>
-                </div>
-              </li>
-            ))}
-          </ul>
-          <div className="ec-goal-foot">
-            <p>
+          <div className="ec-goal-week">
+            <p aria-live="polite">{T.phaseNote[at]}</p>
+            <ul className="ec-week">
+              {week.map((d) => (
+                <li key={d.day} className={d.extra ? "is-extra" : d.cat ? undefined : "is-rest"}>
+                  <b>{d.day}</b>
+                  <div>
+                    <span lang="ja">{d.cat ? CLASS_JA[d.cat] : TASK_JA.rest}</span>
+                    {locale !== "ja" && <small>{d.cat ? T.cls[d.cat] : T.noLesson}</small>}
+                  </div>
+                  {(d.cat || d.task !== "rest") && <small className={TASK_TONE[d.task] ? `ec-task ${TASK_TONE[d.task]}` : "ec-task"}>{T.task[d.task]}</small>}
+                </li>
+              ))}
+            </ul>
+            <p className="ec-goal-foot">
               <i aria-hidden /> {measured.length ? T.weakOwn : T.weakSample}
             </p>
           </div>
