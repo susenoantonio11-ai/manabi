@@ -54,6 +54,7 @@ KELAS
 - Kanji: urutan goresan dan asal-usul kanji. Grammar: pola kalimat. Vocabulary: kosakata. Reading: bacaan dan berita asli. Daily Conversation Class (dulu bernama Choukai Master Class): mendengar percakapan.
 - Smart Classroom adalah ruang belajar tiap kelas: papan, video atau papan bersuara マナビ先生, latihan, kamus, catatan, dan chat マナビ先生.
 - Halaman Smart Classroom (/smart-classroom) menjelaskan ruang itu dan bisa dibuka tamu. Masuk ke kelasnya perlu akun.
+- Memilih Vocabulary, Kanji, Grammar, Reading, atau Daily Conversation di menu Jelajahi: siswa langsung masuk ke ruang kelasnya, di tab Pembahasan bila pelajarannya punya video atau papan bersuara. Yang belum punya program aktif melihat halaman Smart Classroom dulu. Kelas lain dan levelnya dipilih di panel Pilih kategori, pencari pelajaran ada di tab Materi, catatan dan riwayat di tab Catatan.
 - Di chat kelas, siswa bisa bertanya, atau menekan "Sensei bertanya" supaya マナビ先生 yang memberi pertanyaan tentang papan yang sedang dibuka lalu memeriksa jawabannya.
 - Papan pola kalimat punya bagian コツ berisi trik singkat, tampil di pola yang コツ-nya sudah disetujui guru.
 - Di chat kelas, siswa memilih bahasa jawaban dari 12 bahasa. Pertanyaan lewat mikrofon dibacakan dalam bahasa Indonesia, Inggris, Jepang, Korea, Vietnam, atau Spanyol. Bahasa lain baru tertulis.

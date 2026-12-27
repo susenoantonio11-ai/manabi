@@ -42,19 +42,19 @@ const REDIRECTS = [
   ["/mock-exam", "/exam?type=jlpt"],
   ["/practice?mode=exam&level=2", "/exam?mode=exam&level=2"],
   ["/practice?mode=review&count=10", "/practice/start?mode=review&count=10"],
-  ["/library/kanji", "/kanji"],
-  ["/library/kanji?level=3", "/kanji?level=3"],
+  ["/library/kanji", "/kanji/learn?tab=material"],
+  ["/library/kanji?level=3", "/kanji/learn?tab=material&level=3"],
   [`/library/kanji?kanji=${encodeURIComponent("森")}`, `/kanji/learn?kanji=${encodeURIComponent("森")}`],
-  [`/library/kanji?q=${encodeURIComponent("森")}`, "/kanji"],
+  [`/library/kanji?q=${encodeURIComponent("森")}`, "/kanji/learn?tab=material"],
   ["/library/kanji?view=writing&level=4", "/kanji/learn?tab=practice&drill=writing"],
   ["/kanji/practice", "/exam/study?exam=jlpt&class=kanji"],
   ["/kanji/practice?level=3", "/exam/study?exam=jlpt&class=kanji&level=3"],
   ["/grammar/practice", "/exam/study?exam=jlpt&class=grammar"],
-  ["/library/vocabulary", "/vocabulary"],
-  [`/library/vocabulary?word=${encodeURIComponent("電車")}`, `/vocabulary/learn?view=dashboard&word=${encodeURIComponent("電車")}`],
-  ["/library/vocabulary?tab=my&view=found", "/vocabulary/learn?view=dashboard&list=found"],
+  ["/library/vocabulary", "/vocabulary/learn?tab=material"],
+  [`/library/vocabulary?word=${encodeURIComponent("電車")}`, `/vocabulary/learn?tab=material&word=${encodeURIComponent("電車")}`],
+  ["/library/vocabulary?tab=my&view=found", "/vocabulary/learn?tab=material&list=found"],
   ["/library/vocabulary?tab=study", "/vocabulary/learn?tab=practice&drill=flashcard"],
-  ["/library/vocabulary?tab=jlpt&level=3", "/vocabulary/learn?view=dashboard&level=3"],
+  ["/library/vocabulary?tab=jlpt&level=3", "/vocabulary/learn?level=3"],
   ["/grammar/practice?level=jft", "/exam/study?exam=jft&class=grammar"],
   ["/course/jlpt?level=2", "/exam?type=prep&level=2#pilih"],
   ...[5, 4, 3, 2, 1].map((l) => [`/course/jlpt/n${l}`, `/exam?type=prep&level=${l}#pilih`]),
@@ -78,7 +78,7 @@ for (const p of ["/", "/course/jlpt", "/my-learning", "/cards/study", "/course/j
 // Daftar Course diganti daftar program di beranda, halaman program di bawahnya tetap terbuka
 await page.goto(`${B}/course`);
 ok(new URL(page.url()).hash === "#program" && (await page.locator("#program").isVisible()), "/course membuka daftar program di beranda");
-await page.goto(`${B}/practice/choukai/learning/class`);
+await page.goto(`${B}/course/jft/grammar?view=dashboard`);
 await page.locator(".mcl-crumb-list a").first().click();
 await page.waitForURL(/\/#program$/);
 await page.waitForFunction(() => Math.abs(document.querySelector("#program").getBoundingClientRect().top) < 300);
@@ -110,7 +110,7 @@ await page.goto(`${B}/kanji/learn?char=${encodeURIComponent(outside)}`);
 await page.waitForURL(`**/library/kanji/${encodeURIComponent(outside)}`);
 ok(true, `kanji di luar daftar (${outside}) membuka halaman detail`);
 
-// Kanji: flashcard + menulis di Kanji Learning, pencarian + favorit di hub
+// Kanji: flashcard + menulis di Kanji Learning, pencarian + favorit di tab Materi
 await page.goto(`${B}/library/kanji?view=writing&level=5`);
 await page.waitForSelector("[data-testid=practice-setup-writing]");
 ok(true, "tautan lama latihan menulis membuka Kanji Learning");
@@ -122,9 +122,9 @@ await page.waitForSelector("[data-testid=practice-setup-quiz]");
 ok(true, "flashcard, menulis, dan kuis di tab Latihan");
 const bm = (v) => page.request.post(`${B}/api/v1/kanji-library/kanji/${encodeURIComponent("森")}/bookmark`, { data: { bookmarked: v } });
 await bm(true);
-await page.goto(`${B}/kanji/learn?view=dashboard`);
+await page.goto(`${B}/kanji/learn?tab=material`);
 await page.locator("[data-testid=kanji-find-item]", { hasText: "森" }).waitFor();
-ok(true, "kanji favorit tampil di dashboard Kanji Learning");
+ok(true, "kanji favorit tampil di tab Materi");
 if (OUT) await page.getByTestId("kanji-finder").screenshot({ path: `${OUT}/finder.png` });
 await page.getByTestId("kanji-find-input").fill("ひるがえ");
 await page.locator("[data-testid=kanji-find-item]", { hasText: "翻" }).first().waitFor();
@@ -133,7 +133,7 @@ await bm(false);
 
 // Ponsel: tanpa geser samping
 await page.setViewportSize({ width: 390, height: 844 });
-for (const p of ["/kanji", "/exam", "/kanji/learn?tab=practice&drill=flashcard", "/practice/start?mode=bookmark"]) {
+for (const p of ["/exam", "/kanji/learn?tab=practice&drill=flashcard", "/practice/start?mode=bookmark"]) {
   await page.goto(`${B}${p}`);
   await page.waitForTimeout(1200);
   ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `390px ${p} tanpa geser samping`);

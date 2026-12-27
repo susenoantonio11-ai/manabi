@@ -31,7 +31,7 @@ import {
   Star,
   Volume2,
 } from "lucide-react";
-import { useClassHistory, useClassView, type ClassDashboardData } from "@/components/class/class-dashboard";
+import { useClassHistory, useClassView, useRoomStart, useWatchable, type ClassDashboardData } from "@/components/class/class-dashboard";
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
 import type { VirtualBoard, VirtualLesson } from "@/components/class/class-lesson";
 import { RowScore } from "@/components/class/material-practice/practice-sheet";
@@ -41,7 +41,7 @@ import { SenseiChat } from "@/components/class/sensei-chat";
 import { SlideReader } from "@/components/class/slide-reader";
 import { useAuth } from "@/components/auth/auth-provider";
 import { FuriganaText } from "@/components/questions/japanese-text";
-import { PROGRAM_CRUMB } from "@/lib/course-labels";
+import { PROGRAM_CRUMB, PROGRAMS_HREF } from "@/lib/course-labels";
 import { api } from "@/lib/api";
 import { GRAMMAR_MASTER_CLASS, MANABI_SENSEI } from "@/lib/brand-assets";
 import { grammarStateSchema, STATUS_LABEL, type GrammarItem, type GrammarStatus } from "@/lib/grammar-schemas";
@@ -102,7 +102,23 @@ export function GrammarLearnClass() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- level tersimpan dibaca setelah hydration
     setSaved(readGrammarLevel(false));
   }, []);
-  const level = urlLevel >= 1 && urlLevel <= 5 ? urlLevel : saved || 5;
+  const fromUrl = urlLevel >= 1 && urlLevel <= 5 ? urlLevel : null;
+  // Tanpa ?level: level tersimpan bila belum tamat, kalau tidak level termudah yang masih punya pola baru, didahulukan yang punya video
+  // Sensei (docs/160). Dikunci setelah terpilih, supaya kelasnya tidak berpindah level sendiri saat satu pola selesai.
+  const watchable = useWatchable("grammar");
+  const { view } = useClassView();
+  const [auto, setAuto] = useState<number | null>(null);
+  if (!fromUrl && !auto && classLevels && (view !== "start" || watchable)) {
+    const open = (l: number) => classLevels.of(l).filter((g) => !isUnderstood(g));
+    const last = readGrammarLevel(false);
+    setAuto(
+      (last && open(last).length ? last : null) ??
+        [5, 4, 3, 2, 1].find((l) => open(l).some((g) => watchable?.videos.includes(`grammar:${g.id}`))) ??
+        [5, 4, 3, 2, 1].find((l) => open(l).length) ??
+        (last || 5),
+    );
+  }
+  const level = fromUrl ?? auto ?? (saved || 5);
   const lvl = `N${level}`;
 
   // Tautan ke satu pola tanpa ?level (tautan lama, Analitik): level diambil dari data pola itu.
@@ -121,7 +137,7 @@ export function GrammarLearnClass() {
   const edition = grammarBookOf(level);
   const { info: book } = useCurriculumInfo(edition?.slug, !!edition);
   const plan = useMemo(() => (edition && book?.patterns.length ? new Map(book.patterns.map((p) => [p.grammar_id, p])) : null), [edition, book]);
-  const waiting = !!edition && book === undefined;
+  const waiting = (!!edition && book === undefined) || (!fromUrl && !auto);
   const points = useGrammarPoints(lookup || waiting ? null : plan ? "" : `level=${level}`);
   const items = useMemo(() => classItems(points?.items ?? [], level, book, pointId), [points, level, book, pointId]);
   const groups = useMemo(() => classGroups(items, level, book), [items, level, book]);
@@ -130,7 +146,13 @@ export function GrammarLearnClass() {
     ordered.find((g) => g.id === pointId) ?? ordered.find((g) => !isUnderstood(g)) ?? ordered[0] ?? null;
   const idx = current ? ordered.indexOf(current) : -1;
   const group = groups.find((g) => g.items.some((x) => x.id === current?.id)) ?? null;
-  const { detail, patch } = useGrammarDetail(current?.id ?? null);
+  const { detail, patch } = useGrammarDetail(view === "start" ? null : (current?.id ?? null));
+  useRoomStart({
+    lessons: points ? ordered.map((g) => ({ key: `grammar:${g.id}`, params: { level: String(level), point: g.id }, open: !isUnderstood(g) })) : null,
+    at: idx,
+    fixed: !!pointId,
+    watchable,
+  });
   const d = detail?.data ?? null;
 
   const inBook = current ? plan?.get(current.id) : undefined;
@@ -181,10 +203,9 @@ export function GrammarLearnClass() {
   };
 
   // Membuka pola = sedang dipelajari: catat waktu belajar (Riwayat Belajar) dan ubah "Baru" menjadi "Sedang dipelajari".
-  const { view } = useClassView();
   const marked = useRef<string | null>(null);
   useEffect(() => {
-    // Dashboard kelas hanya menampilkan ringkasan: pola baru tercatat dipelajari setelah kelasnya dibuka.
+    // Selama pelajarannya masih dipilih, pola yang sempat dimuat tidak ikut tercatat dipelajari.
     if (!d || view !== "class" || marked.current === d.id) return;
     marked.current = d.id;
     const body = d.state.status === "new" ? { status: "learning", studied: true } : { studied: true };
@@ -321,8 +342,8 @@ export function GrammarLearnClass() {
         <b>{points?.error ? t("reading.errorTitle") : t(k("grammarEco.levelEmpty"), { level: lvl })}</b>
         {points?.error && <p>{t(k("grammarEco.loadFailed"))}</p>}
         <div className="mcl-actions">
-          <Link href="/grammar" className="mcl-outline-btn">
-            <BookOpenText className="size-4" aria-hidden /> {t(k("grammarEco.backHub"))}
+          <Link href={PROGRAMS_HREF} className="mcl-outline-btn">
+            <BookOpenText className="size-4" aria-hidden /> {PROGRAM_CRUMB.label}
           </Link>
         </div>
       </div>
@@ -773,10 +794,10 @@ export function GrammarLearnClass() {
       dashboard={dashboard}
       // Pembahasan soal hanya ikut dicari setelah soalnya dijawab (docs/60), kalau belum ada tetap pembahasan polanya.
       explain={d ? { keys: [...(examItem?.answered ? [`question:${examItem.id}`] : []), `grammar:${d.id}`] } : null}
-      backFallback="/grammar"
+      backFallback={PROGRAMS_HREF}
       crumbs={[
         PROGRAM_CRUMB,
-        { label: GRAMMAR_MASTER_CLASS, href: "/grammar" },
+        { label: GRAMMAR_MASTER_CLASS },
         { label: lvl },
       ]}
       eyebrow={`MANABI GRAMMAR · ${lvl}`}

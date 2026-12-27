@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isClassDoor } from "@/lib/class-doors";
 
 export const studentSchema = z.object({
   student_id: z.string(),
@@ -42,5 +43,6 @@ export const STUDENT_GATED_PREFIXES = [
   "/media",
   "/tutor",
 ];
+/** Pintu kelas mengarahkan sendiri menurut akunnya (docs/160), jadi tidak ikut dikunci. */
 export const isStudentGatedPath = (path: string) =>
-  STUDENT_GATED_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`));
+  !isClassDoor(path) && STUDENT_GATED_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`));

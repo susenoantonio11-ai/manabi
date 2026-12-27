@@ -194,6 +194,12 @@ class PlayerOut(BaseModel):
     scenes: list[dict]
 
 
+class WatchableOut(BaseModel):
+    """Kunci materi yang bisa ditonton: video Sensei dan papan bersuara (docs/160)."""
+    videos: list[str]
+    boards: list[str]
+
+
 class AdminOut(PlayerOut):
     status: str
     error: str | None

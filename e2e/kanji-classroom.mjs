@@ -27,17 +27,10 @@ const api = async (p) => (await page.request.get(`${B}/api/v1/kanji-library/${p}
 const first = [...(await api("modules")).modules[0].chars][0];
 await page.request.post(`${B}/api/v1/kanji-library/kanji/${encodeURIComponent(first)}/status`, { data: { status: "not_started" } });
 
-// Halaman program: pintu ke kelas, tanpa daftar modul (docs/112, rincian: e2e/kanji-master.mjs)
-await page.goto(`${B}/kanji`);
-await page.waitForSelector($("kanji-door"));
-for (const x of ["kanji-enter-room"]) ok(await page.locator($(x)).isVisible(), `hub: ${x}`);
-for (const x of ["kanji-modules", "kanji-finder", "kanji-origin-feature", "kanji-progress"]) ok(!(await page.locator($(x)).count()), `hub tidak lagi memuat ${x}`);
-await shot("hub-desktop");
-await page.goto(`${B}/kanji/learn?level=5&view=dashboard`);
-
-// Dashboard: semua fitur pindahan
+// Tab Materi: modul, pencarian, asal-usul, dan progres (docs/160)
+await page.goto(`${B}/kanji/learn?level=5&tab=material`);
 await page.waitForSelector($("kanji-open-tile"));
-for (const x of ["class-dashboard", "kanji-modules", "kanji-finder", "kanji-origin-feature", "kanji-progress"]) ok(await page.locator($(x)).isVisible(), `dashboard: ${x}`);
+for (const x of ["kanji-modules", "kanji-finder", "kanji-origin-feature", "kanji-progress"]) ok(await page.locator($(x)).isVisible(), `tab Materi: ${x}`);
 ok((await page.locator($("kanji-open-tile")).count()) === 50, "modul terbuka memuat 50 kanji");
 await page.click($("dokkai-level-0"));
 const { modules } = await api("modules");
@@ -45,11 +38,11 @@ ok((await page.locator($("kanji-module-card")).count()) === modules.length, `sem
 await page.click($("dokkai-level-5"));
 await page.locator($("kanji-module-card")).nth(1).click();
 await page.waitForFunction((c) => document.querySelector("[data-testid=kanji-open-tile]")?.textContent === c, [...modules[1].chars][0]);
-ok(/2/.test(await page.innerText($("dash-module"))), "pilih modul mengganti modul di dashboard");
-await shot("dashboard-desktop");
+ok(true, "pilih modul mengganti kanji yang tampil");
+await shot("materi-desktop");
 
-// Ruang: ketuk kanji di dashboard langsung membuka papan Kanji Interaktif
-await page.goto(`${B}/kanji/learn?module=1&view=dashboard`);
+// Ketuk kanji di daftarnya langsung membuka papan Kanji Interaktif
+await page.goto(`${B}/kanji/learn?module=1&tab=material`);
 await page.locator($("kanji-open-tile")).first().click();
 await page.click($("board-step-form")); // papan interaktif ada di langkah Bentuk (docs/121)
 await page.waitForSelector($("vk-stroke-svg"));
@@ -129,14 +122,14 @@ await page.click($("virtual-tab-practice"));
 for (const x of ["flashcard", "writing", "quiz"]) { await page.click($(`kanji-drill-${x}`)); await page.waitForSelector($(`practice-setup-${x}`)); }
 ok(await page.locator($("virtual-classroom")).isVisible(), "flashcard, menulis, dan kuis bisa dipakai di dalam ruang");
 await page.click($("virtual-class-exit"));
-await page.waitForSelector($("class-dashboard"));
-ok(true, "keluar kembali ke dashboard");
+await page.waitForURL(`${B}/#program`);
+ok(true, "Keluar kembali ke daftar program");
 
 // Ponsel: tanpa geser samping
 await page.setViewportSize({ width: 390, height: 844 });
-for (const [name, path] of [["hub-hp", "/kanji"], ["dashboard-hp", "/kanji/learn?module=1&view=dashboard"]]) {
+for (const [name, path] of [["materi-hp", "/kanji/learn?module=1&tab=material"]]) {
   await page.goto(`${B}${path}`);
-  await page.waitForSelector(name === "hub-hp" ? $("kanji-hub") : $("kanji-open-tile"));
+  await page.waitForSelector($("kanji-open-tile"));
   ok((await page.evaluate(() => document.documentElement.scrollWidth)) <= 390, `${path} tanpa geser samping`);
   await shot(name);
 }

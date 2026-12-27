@@ -23,7 +23,6 @@ await Promise.all([["1440", { width: 1440, height: 900 }], ["390", { width: 390,
   await page.waitForURL((u) => !u.pathname.startsWith("/login"));
   const open = async () => {
     await page.goto(`${B}/grammar/learn?level=${LEVEL}&point=${VIDEO_KEY.split(":")[1]}&view=class`);
-    await page.click("[data-testid=virtual-class-enter]");
     await page.click("[data-testid=virtual-tab-explain]");
     await page.waitForSelector("[data-testid=explainer-video-player]");
   };

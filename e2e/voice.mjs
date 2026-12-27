@@ -32,7 +32,6 @@ await page.fill("#password", process.env.E2E_PASSWORD || "DemoPass123!");
 await page.click("[data-testid=auth-submit]");
 await page.waitForURL((u) => !u.pathname.startsWith("/login"));
 await page.goto(`${B}/grammar/learn?level=${process.env.LEVEL || 1}&point=${KEY.split(":")[1]}`);
-await page.click("[data-testid=virtual-class-enter]");
 await page.click("[data-testid=virtual-tab-explain]");
 await choose(page, "lang", `explainer-lang-${LANG_ID}`);
 await choose(page, "speed", `explainer-speed-${SPEED}`);

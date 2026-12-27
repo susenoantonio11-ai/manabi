@@ -43,5 +43,5 @@ export function prepRoomHref(at: PrepAt, session: string, question: string, alon
 export const prepSampleHref = (at: PrepAt) => studyRoomHref({ exam: at.exam, level: at.level, category: at.cat ?? "grammar" });
 
 const CLASS_PATH: Record<Category, string> = { kanji: "/kanji/learn", vocabulary: "/vocabulary/learn", grammar: "/grammar/learn", reading: "/practice/reading/class", listening: "/practice/choukai/learning/class" };
-/** Halaman depan Smart Classroom, pilihan bila siswa mau mengulang dari dasar. */
+/** Smart Classroom kelasnya, pilihan bila siswa mau mengulang dari dasar. */
 export const prepClassHref = (at: PrepAt, cat: Category) => (at.exam === "jft" ? classFrontHref(`/course/jft/${cat === "listening" ? "choukai" : cat}`) : classFrontHref(CLASS_PATH[cat], { level: at.level }));

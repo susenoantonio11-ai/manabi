@@ -9,6 +9,8 @@ import { useEffect, useLayoutEffect, useState, useSyncExternalStore, type ReactN
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { fill } from "@/components/course/jlpt-text";
 import { Chevron } from "@/components/class/class-category";
+import { GuideDialog } from "@/components/class/class-front";
+import { PLAN_LENGTHS, type PlanLength } from "@/components/class/class-plan";
 import type { ClassVoice } from "@/components/class/class-voice";
 import { CLASSROOM_TEXT, type ClassroomText } from "@/components/class/classroom-text";
 import { VoiceSources } from "@/components/sources/voice-sources";
@@ -30,7 +32,7 @@ const watchPhone = (cb: () => void) => {
   return () => m.removeEventListener("change", cb);
 };
 
-/** Hitung mundur bila siswa memilih lama belajar di halaman depan, selain itu lama belajar yang berjalan. */
+/** Hitung mundur bila siswa memilih lama belajar (Pengaturan atau halaman depan), selain itu lama belajar yang berjalan. */
 function Timer({ minutes, T }: { minutes: number | null; T: ClassroomText }) {
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
@@ -69,6 +71,7 @@ export function ClassRoom({
   chip,
   hint,
   minutes,
+  onMinutes,
   addMaterial,
   tab,
   onTab,
@@ -95,6 +98,8 @@ export function ClassRoom({
   /** Petunjuk Favorit di garis bawah. */
   hint: ReactNode;
   minutes: number | null;
+  /** null = tanpa batas waktu. */
+  onMinutes: (n: PlanLength | null) => void;
   addMaterial: ReactNode;
   tab: RoomTab;
   onTab: (tab: RoomTab) => void;
@@ -117,6 +122,7 @@ export function ClassRoom({
   const { t, locale } = useI18n();
   const T = CLASSROOM_TEXT[locale];
   const [settings, setSettings] = useState(false);
+  const [guide, setGuide] = useState(false);
   const phone = useSyncExternalStore(watchPhone, () => window.matchMedia(PHONE).matches, () => false);
   // Ruang selebar layar selama terpasang. Penandanya di <html>, bukan :has(), karena Next menyimpan halaman sebelumnya di DOM.
   useLayoutEffect(() => {
@@ -169,7 +175,7 @@ export function ClassRoom({
           ))}
         </div>
         <div className="scr-bar-end">
-          <Timer minutes={minutes} T={T} />
+          <Timer key={minutes} minutes={minutes} T={T} />
           {!phone && addMaterial}
           <aside className="scr-side" aria-label={T.tools}>
             {tools}
@@ -204,6 +210,20 @@ export function ClassRoom({
               </select>
             </label>
           )}
+          <label>
+            {T.timePick}
+            <select value={minutes ?? ""} onChange={(e) => onMinutes(PLAN_LENGTHS.find((n) => String(n) === e.target.value) ?? null)} data-testid="room-minutes">
+              <option value="">{T.noLimit}</option>
+              {PLAN_LENGTHS.map((n) => (
+                <option key={n} value={n}>
+                  {fill(T.minutes, { n })}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="button" className="scr-small" onClick={() => setGuide(true)} data-testid="room-guide">
+            {T.guide}
+          </button>
           <button type="button" className="scr-small" aria-pressed={full.on} onClick={full.toggle} data-testid="virtual-fullscreen">
             {t(full.on ? "virtualClass.exitFull" : "virtualClass.full")}
           </button>
@@ -241,6 +261,7 @@ export function ClassRoom({
         )}
       </div>
       {chat}
+      {guide && <GuideDialog onClose={() => setGuide(false)} />}
       {!stage && (
         <footer className="scr-foot">
           {hint}

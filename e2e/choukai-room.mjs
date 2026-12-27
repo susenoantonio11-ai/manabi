@@ -1,7 +1,6 @@
-// E2E Daily Conversation Class (docs/116): halaman /practice/choukai (panel masuk, gedung lima lantai, bentuk tulis dan ucap, contoh
-// belajar dan latihan, dengar tiga kali, hitungan jam mendengar), papan Percakapan Interaktif, lima latihan di tab Latihan,
-// alamat lama Choukai Practice, dan sumber suara di /sources. Suara benar-benar diputar, bukan hanya tombolnya yang diperiksa.
-// Mengubah data: jalankan di lingkungan lokal, bukan produksi. Butuh akun admin. OUT=folder menyimpan tangkapan layar.
+// E2E ruang Daily Conversation Class (docs/116, docs/160): papan Percakapan Interaktif (dengar tiga kali dan langkah lain) dengan suara
+// yang benar-benar berjalan, sumber suara di /sources, dan tautan Choukai Practice lama. Pintu masuknya diuji di class-entry.mjs.
+// Mengubah data: jalankan di lingkungan lokal, bukan produksi. Butuh akun admin dan seed baru. OUT=folder menyimpan tangkapan layar.
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
@@ -66,52 +65,15 @@ if (!(await N3()).length) {
 }
 ok((await N3()).length > 0, "ada materi choukai N3");
 
-// Halaman program: satu papan hijau, kata di papan bisa didengar
-await page.goto(`${B}/practice/choukai`);
-await page.waitForSelector($("choukai-hub"));
-await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("manabi.choukai.listen")).forEach((k) => localStorage.removeItem(k)));
-await page.reload();
-await page.waitForSelector($("choukai-door"));
-ok((await page.title()).startsWith("Daily Conversation Class"), "judul halaman Daily Conversation Class");
-ok((await page.locator(".avr-chalk").count()) === 1, "hanya satu papan hijau di halaman ini");
-ok((await page.getAttribute($("choukai-review"), "data-own")) === "false", "belum pernah mendengar: contoh yang ditandai");
-await hear("choukai-door-k0", "kata di papan");
-
-// Gedung: lima lantai, lima suara
-for (const [lv, right] of [[5, 1], [4, 2], [3, 0], [2, 1], [1, 2]]) {
-  await page.click($(`choukai-floor-${lv}`));
-  await hear("choukai-floor-play", `lantai N${lv}`);
-  await page.click($(`choukai-floor-option-${(right + 1) % 3}`));
-  ok(!/^Benar/.test(await text("choukai-floor-say")), `N${lv}: jawaban salah diminta mendengar lagi`);
-  await page.click($(`choukai-floor-option-${right}`));
-  ok(/^(Benar|Betul|Tepat)/.test(await text("choukai-floor-say")), `N${lv}: jawaban benar dijelaskan`);
-}
-ok((await page.innerText($("choukai-credit"))).trim() === "Sumber dan lisensi suara", "keterangan suara cukup satu tautan");
-await page.click($("choukai-floor-toggle"));
-ok(/何もしない時間/.test(await text("choukai-floor-text")), "teks percakapan baru tampil setelah diminta");
-// Suara berhenti saat ditekan lagi, dan lebih pelan saat diminta
-await hear("choukai-floor-play", "suara diputar lagi");
-await page.click($("choukai-floor-play"));
-await page.waitForFunction((s) => document.querySelector(s).dataset.playing === "false", $("choukai-floor-play"));
-ok(true, "tombol yang sama menghentikan suara");
-
-// Bentuk tulis dan bentuk ucap
-for (const i of [0, 1, 2, 3, 4]) { await page.click($(`choukai-form-${i}`)); await hear("choukai-spoken-both", `pasangan ucapan ${i + 1}`); }
-
-// Contoh belajar dan latihan
-const acts = await page.locator("[data-testid^=choukai-act-]").evaluateAll((e) => e.map((x) => x.dataset.testid.slice(12)));
-for (const a of acts) { await page.click($(`choukai-act-${a}`)); ok(await page.locator($(`choukai-work-${a}`)).isVisible(), `contoh ${a} terbuka`); }
-
 // Sumber suara di Sumber & Lisensi
 await page.goto(`${B}/sources#suara`);
 const voices = await page.innerText($("sources-voices"));
 for (const x of ["VOICEVOX", "玄野武宏", "冥鳴ひまり", "Supertonic", "LGPL"]) ok(voices.includes(x), `sumber suara menyebut ${x}`);
 ok(!/HeyGen|ElevenLabs/i.test(await page.innerText("main")), "layanan berbayar tidak didaftarkan");
 
-// Papan: dengar tiga kali, lalu catatannya tampil di halaman program
-await page.goto(`${B}/practice/choukai`);
-await page.click($("choukai-enter-room"));
-await page.click($("virtual-class-enter")); // halaman depan kelas dulu (docs/121)
+// Papan: dengar tiga kali
+await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("manabi.choukai.listen")).forEach((k) => localStorage.removeItem(k)));
+await page.goto(`${B}/practice/choukai/learning/class?tab=board`);
 await page.click($("board-step-form")); // papan interaktif ada di langkah Bentuk (docs/121)
 await page.waitForSelector($("choukai-live-board"));
 await page.waitForFunction(() => document.querySelector("[data-testid=choukai-pass]"));
@@ -132,11 +94,6 @@ for (;;) {
   await page.waitForFunction(([s, x]) => document.querySelector(s).dataset.step !== x, [$("choukai-live-board"), step]);
 }
 ok(await page.locator($("choukai-board-next-talk")).isVisible(), "langkah terakhir menawarkan percakapan berikutnya");
-await page.goto(`${B}/practice/choukai`);
-await page.waitForSelector(`${$("choukai-review")}[data-own=true]`);
-ok((await page.locator($("choukai-missed-line")).count()) === 1, "satu kalimat yang belum tertangkap tampil");
-await hear("choukai-missed-line", "kalimat yang terlewat");
-ok(new URL(await page.getAttribute($("choukai-enter-room"), "href"), B).searchParams.get("talk") === "clinic", "pelajaran berikutnya pindah ke percakapan kedua");
 
 // Alamat Choukai Practice lama
 const mat = (await N3())[0].material_id ?? (await N3())[0].id;
@@ -145,15 +102,11 @@ await page.waitForURL((x) => x.pathname === `/practice/materials/${mat}`);
 ok(true, "Choukai Practice lama membuka materinya");
 // Isi tab Latihan diperiksa di e2e/material-practice.mjs (docs/128)
 
-ok(sounds.length >= 10 && sounds.every((s) => [200, 206, 304].includes(s.status) && (s.status === 304 || s.type === "audio/mpeg")), `${sounds.length} permintaan suara berhasil sebagai audio/mpeg`);
-
-// Bagian copyright sama dengan halaman lain
-const footer = async (path) => { await page.goto(`${B}${path}`); await page.waitForSelector("footer"); return page.evaluate(() => [...document.querySelectorAll("footer")].at(-1).innerText); };
-ok((await footer("/practice/choukai")) === (await footer("/kanji")), "bagian copyright sama dengan /kanji");
+ok(sounds.length >= 1 && sounds.every((s) => [200, 206, 304].includes(s.status) && (s.status === 304 || s.type === "audio/mpeg")), `${sounds.length} permintaan suara berhasil sebagai audio/mpeg`);
 
 // Tampilan rapi di komputer dan ponsel, tiga bahasa
 const L = "/practice/choukai/learning/class";
-const views = [["/practice/choukai", "choukai-hub", "hub"], [`${L}?talk=clinic&view=class&tab=class`, "choukai-talk-lesson", "kelas"], [`${L}?talk=clinic&room=board&step=form`, "choukai-live-board", "papan"], [`${L}?tab=practice&drill=quick`, "practice-setup-quick", "cepat"], [`${L}?tab=practice&drill=numbers`, "practice-setup-numbers", "angka"], ["/sources", "sources-voices", "sumber"]];
+const views = [[`${L}?talk=clinic&view=class&tab=class`, "choukai-talk-lesson", "kelas"], [`${L}?talk=clinic&room=board&step=form`, "choukai-live-board", "papan"], [`${L}?tab=practice&drill=quick`, "practice-setup-quick", "cepat"], [`${L}?tab=practice&drill=numbers`, "practice-setup-numbers", "angka"], ["/sources", "sources-voices", "sumber"]];
 for (const lang of ["id", "en", "ja"]) { // bergantian, karena bahasa ikut tersimpan di akun
   const c = await browser.newContext({ storageState: await ctx.storageState() });
   await c.addInitScript((l) => localStorage.setItem("manabi.locale", l), lang);
@@ -172,10 +125,6 @@ for (const lang of ["id", "en", "ja"]) { // bergantian, karena bahasa ikut tersi
         red: [...document.querySelectorAll("main *")].filter((e) => [...e.childNodes].some((x) => x.nodeType === 3 && x.data.trim())).filter((e) => { const [a, b, c] = getComputedStyle(e).color.match(/\d+/g).map(Number); return a > 150 && b < 90 && c < 90; }).length,
       }));
       ok(r.over <= 0 && r.red === 0 && !r.raw, `${lang} ${name} (${w}px) rapi ${JSON.stringify(r)}`);
-      if (name === "hub") {
-        const opts = await p.locator("[data-testid^=choukai-floor-option-] span").evaluateAll((e) => e.map((x) => [x.textContent, x.translate]));
-        ok(opts.length === 3 && opts.every(([x, tr]) => /[ぁ-んァ-ン一-龯]/.test(x) && !tr), `${lang} opsi jawaban bahasa Jepang dan tidak diterjemahkan`);
-      }
       if (OUT) await p.screenshot({ path: `${OUT}/${name}-${lang}-${w}.png`, fullPage: true });
     }
   }

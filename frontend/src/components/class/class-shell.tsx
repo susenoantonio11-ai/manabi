@@ -1,8 +1,9 @@
 "use client";
 
 /**
- * Shell kelas MANABI (docs/121, ruangnya docs/148), dipakai setiap halaman kelas. Kelas dibuka lewat halaman depan (ClassFront), lalu semua
- * belajarnya di satu ruang (ClassRoom): Smartboard, Pembahasan, Latihan, Materi, Catatan.
+ * Shell kelas MANABI (docs/121, ruangnya docs/148), dipakai setiap halaman kelas. Semua belajarnya di satu ruang (ClassRoom): Smartboard,
+ * Pembahasan, Latihan, Materi, Catatan. Vocabulary, Kanji, Grammar, Reading, dan Daily Conversation langsung membuka ruangnya (docs/160),
+ * kelas lain dibuka lewat halaman depan (ClassFront).
  *
  * Aturan tetap user (berlaku di semua halaman kelas):
  * - Roadmap kelas selalu ada di panel kategori di kiri papan, tingginya tetap, daftarnya bergulir di dalam panel, dan bisa disembunyikan.
@@ -24,7 +25,7 @@ import { ClassChat, type ChatState } from "@/components/class/class-chat";
 import { ClassCategory } from "@/components/class/class-category";
 import { useClassView, type ClassDashboardData, type EnterClass } from "@/components/class/class-dashboard";
 import { ClassDictionary, DictionaryIcon } from "@/components/class/class-dictionary";
-import { ClassFront } from "@/components/class/class-front";
+import { ClassFront, StudyRecord } from "@/components/class/class-front";
 import { roomCategory, type ClassLevels } from "@/components/class/class-list";
 import { ScoreNote } from "./material-practice/practice-sheet";
 import { ClassPracticeContext, ClassroomChatContext, STEPS, boardDate, type Step, type VirtualLesson } from "@/components/class/class-lesson";
@@ -37,8 +38,11 @@ import { ExplainerPanel } from "@/components/class/explainer-player";
 import { RoomBoardEdit } from "@/components/class/room-board-edit";
 import { ChatDockContext, type ChatDockMode } from "@/components/class/sensei-chat";
 import { nameToKana } from "@/components/intro/name-kana";
+import { Spinner } from "@/components/ui/spinner";
+import { PROGRAMS_HREF } from "@/lib/course-labels";
 import type { ExplainTarget } from "@/lib/explainers";
 import { ClassBackButton } from "@/components/layout/page-back";
+import { isDirectRoom } from "@/lib/class-doors";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { useExplainers } from "@/lib/use-explainers";
 import "@/components/class/classroom.css";
@@ -133,11 +137,14 @@ export function ClassShell({
   const params = useSearchParams();
   const { view, openClass, openDashboard } = useClassView();
   const front = !!dashboard && view === "dashboard";
+  /** Ruang tanpa halaman depan: pelajarannya masih dipilih (useRoomStart), dan isi halaman depannya ada di tab Materi dan Catatan. */
+  const direct = !!dashboard && isDirectRoom(pathname);
+  const starting = direct && view === "start";
 
   const roomRef = useRef<HTMLElement>(null);
   const full = useFullscreen(roomRef);
   const voice = useClassVoice();
-  const { explained, boards, tip, reload } = useExplainers(plain ? null : explain);
+  const { explained, boards, tip, reload } = useExplainers(plain || starting ? null : explain);
   /** コツ dipasang di sini sekali untuk semua kelas (docs/153). */
   const lesson = useMemo(() => (tip && virtualLesson?.board ? { ...virtualLesson, board: { ...virtualLesson.board, tip } } : virtualLesson), [virtualLesson, tip]);
   /** Papan yang sedang diubah akun official (docs/149). */
@@ -150,7 +157,7 @@ export function ClassShell({
   here.set("tab", "board");
   const note = useLessonNote({
     course: dashboard?.course ?? collectModule,
-    lessonKey: front || plain ? null : lessonKey?.slice(0, 200) ?? null,
+    lessonKey: front || plain || starting ? null : lessonKey?.slice(0, 200) ?? null,
     title: heading,
     href: `${pathname}?${here}`,
     oldKey: `manabi.vc.notes.${title}`,
@@ -229,7 +236,8 @@ export function ClassShell({
   const leave = () => {
     voice.stop();
     closeTool();
-    if (dashboard) openDashboard(!!finished && finished === lessonKey);
+    if (direct) router.push(PROGRAMS_HREF);
+    else if (dashboard) openDashboard(!!finished && finished === lessonKey);
     else router.push(backFallback);
   };
 
@@ -354,6 +362,7 @@ export function ClassShell({
           ))}
         </div>
       )}
+      {direct && sub === "material" && dashboard?.extra && <div className="mcl-scope scr-finder">{dashboard.extra(enter)}</div>}
       <div data-testid={`class-panel-${sub}`}>{tabs.find((x) => x.id === sub)?.content}</div>
       {footer}
     </CollectZone>
@@ -403,7 +412,7 @@ export function ClassShell({
         </CollectZone>
       );
     if (tab === "material") return materialTab;
-    return (
+    const page = (
       <NotePage title={heading} page={note.page} date={note.finishedAt} finished={!!note.finishedAt}>
         {note.page.wrong.length > 0 && (
           <div className="scr-actions">
@@ -431,7 +440,21 @@ export function ClassShell({
         <p role="status">{note.state === "failed" ? T.saveFailed : note.state === "saving" ? T.saving : T.notesHelp}</p>
       </NotePage>
     );
+    if (!direct || !dashboard) return page;
+    return (
+      <>
+        {page}
+        <StudyRecord data={dashboard} hub={crumbs.at(-2)?.label ?? title} />
+      </>
+    );
   };
+
+  if (starting)
+    return (
+      <div className="flex h-64 items-center justify-center gap-2 text-sm" role="status" data-testid="class-starting">
+        <Spinner /> {T.loading}
+      </div>
+    );
 
   const category = roadmap ? roomCategory(dashboard?.course ?? "", { tile: [...(titleJa ?? "教")][0], name: crumbs.at(-1)?.label ?? title }, levels) : null;
   const chip = category && { tile: category.tile, name: category.levels?.current ? `${category.name} N${category.levels.current}` : category.name };
@@ -461,10 +484,16 @@ export function ClassShell({
           root={roomRef}
           full={full}
           heading={<span lang={lesson?.board ? "ja" : undefined}>{heading}</span>}
-          back={<ClassBackButton fallback={backFallback} onBack={dashboard ? leave : undefined} />}
+          back={<ClassBackButton fallback={backFallback} onBack={dashboard && !direct ? leave : undefined} />}
           chip={chip}
           hint={(tab === "board" || tab === "practice" || tab === "material") && <CollectHint />}
           minutes={Number(params.get("minutes")) || null}
+          onMinutes={(n) => {
+            const q = new URLSearchParams(params.toString());
+            if (n) q.set("minutes", String(n));
+            else q.delete("minutes");
+            router.replace(`${pathname}?${q}`, { scroll: false });
+          }}
           addMaterial={addMaterial}
           tab={tab}
           onTab={goTab}

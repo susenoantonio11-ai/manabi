@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
+import { isClassDoor } from "@/lib/class-doors";
 import { userSchema, type User } from "@/lib/schemas";
 
 /**
@@ -10,7 +11,7 @@ import { userSchema, type User } from "@/lib/schemas";
  * tidak dialihkan ke /login: status menjadi "anonymous" dan halaman menampilkan kartu Login.
  */
 export const OPEN_APP_PATHS = ["/exam", "/smart-classroom", "/sources", "/about", "/rapor", "/sertifikat"];
-export const isOpenAppPath = (path: string) => OPEN_APP_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
+export const isOpenAppPath = (path: string) => isClassDoor(path) || OPEN_APP_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
 
 type AuthState = {
   user: User | null;

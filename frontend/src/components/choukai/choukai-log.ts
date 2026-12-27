@@ -2,7 +2,7 @@
 
 /**
  * Catatan "dengar tiga kali" (docs/116): kalimat mana yang tertangkap tiap kali mendengar, per akun, disimpan di perangkat ini
- * saja. Halaman /practice/choukai menampilkannya, dan percakapan berikutnya dipilih dari sini.
+ * saja. Percakapan berikutnya dipilih dari sini.
  */
 import { useCallback, useEffect, useState } from "react";
 import { isTalk, TALK_IDS, TALKS, type TalkId } from "./choukai-master-data";

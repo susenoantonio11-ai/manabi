@@ -45,7 +45,7 @@ export const TALKS: Record<TalkId, Talk> = {
 };
 export const isTalk = (id: string | null): id is TalkId => (TALK_IDS as readonly string[]).includes(id ?? "");
 
-/** Lantai gedung dari bawah. Letaknya mengikuti gambar choukai-building.tsx (tinggi gambar 800). */
+/** Lantai gedung dari bawah, tinggi gambarnya 800. */
 export const FLOORS: { talk: TalkId; clip: ClipName; top: number; height: number }[] = [
   { talk: "store", clip: "g0", top: 628, height: 132 },
   { talk: "clinic", clip: "g1", top: 496, height: 132 },

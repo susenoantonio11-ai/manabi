@@ -21,7 +21,7 @@ from app.models import (
 )
 from app.models.content import question_grammar, question_vocabulary
 from app.models.enums import AnswerOrigin, VerificationStatus
-from app.schemas.explainer import MAX_SCENES, AdminItem, AdminOut, GenerateIn, Issue, MaterialIn, PlayerOut, SceneIn
+from app.schemas.explainer import MAX_SCENES, AdminItem, AdminOut, GenerateIn, Issue, MaterialIn, PlayerOut, SceneIn, WatchableOut
 from app.services import audit, furigana, pattern_tips, speech
 from app.services.explainer_frame import FIXED, body, fixed, framed
 from app.services.question_service import visible_clause
@@ -644,6 +644,14 @@ def version(db: Session, keys: list[str]) -> str:
     rows += db.execute(select(LessonBoard.target_key, LessonBoard.updated_at).where(LessonBoard.target_key.in_(keys)).order_by(LessonBoard.target_key)).all()
     rows += db.execute(select(PatternTip.target_key, PatternTip.updated_at).where(PatternTip.target_key.in_(keys), PatternTip.live.is_not(None)).order_by(PatternTip.target_key)).all()
     return hashlib.sha256("|".join(f"{i}:{at.isoformat()}" for i, at in rows).encode()).hexdigest()[:16]
+
+
+def watchable(db: Session, kind: str) -> WatchableOut:
+    """Kunci materi satu jenis yang punya video Sensei atau papan bersuara yang tayang. Isinya sendiri diambil lewat published."""
+    def keys(m: type[ExplainerVideo] | type[LessonExplainer]) -> list[str]:
+        return sorted(db.scalars(select(m.target_key).where(m.target_key.startswith(f"{kind}:"), m.status == "approved").distinct()))
+
+    return WatchableOut(videos=keys(ExplainerVideo), boards=keys(LessonExplainer))
 
 
 def published(db: Session, keys: list[str]) -> list[PlayerOut]:

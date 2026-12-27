@@ -1,12 +1,15 @@
 "use client";
 
 /**
- * Data dan alamat halaman depan Smart Classroom (docs/121). Setiap halaman kelas mengirim data nyatanya lewat
- * ClassDashboardData, tampilannya di class-front.tsx.
+ * Data dan alamat Smart Classroom (docs/121). Setiap halaman kelas mengirim data nyatanya lewat ClassDashboardData.
+ * Introduce to Japanese, JFT, dan Materi dari Sensei dibuka lewat halaman depan (class-front.tsx). Kelima kelas di
+ * lib/class-doors.ts langsung ke ruangnya: pelajarannya dipilih useRoomStart (docs/160).
  */
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { z } from "zod";
 import { api } from "@/lib/api";
+import { isDirectRoom } from "@/lib/class-doors";
 import { classHistorySchema } from "@/lib/practice-schemas";
 
 export type DashHistoryItem = {
@@ -55,13 +58,14 @@ export type EnterClass = (to: "board" | "practice" | "roadmap", params?: Record<
 /** Parameter URL yang menunjuk langsung ke isi kelas: tautan seperti ini melewati halaman depan. */
 const DEEP = ["tab", "drill", "room", "lesson", "point", "char", "kanji", "set", "word", "q"];
 
-/** Halaman kelas sedang menampilkan halaman depan atau ruang belajar (?view=dashboard|class). */
+/** Halaman kelas sedang menampilkan halaman depan atau ruang belajar (?view=dashboard|class). "start" = ruang tanpa halaman depan yang
+ *  dibuka tanpa pelajaran, jadi pelajarannya sedang dipilih. */
 export function useClassView() {
   const params = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
   const v = params.get("view");
-  const view: "dashboard" | "class" = v === "class" || (v !== "dashboard" && DEEP.some((x) => params.has(x))) ? "class" : "dashboard";
+  const view: "dashboard" | "class" | "start" = v === "class" || (v !== "dashboard" && DEEP.some((x) => params.has(x))) ? "class" : isDirectRoom(pathname) ? "start" : "dashboard";
   const openClass = useCallback(
     (extra?: Record<string, string>) => {
       const q = new URLSearchParams(params.toString());
@@ -86,13 +90,84 @@ export function useClassView() {
   return { view, openClass, openDashboard };
 }
 
+const watchableSchema = z.object({ videos: z.array(z.string()), boards: z.array(z.string()) });
+type Watchable = z.infer<typeof watchableSchema>;
+
+/** Materi satu jenis yang pembahasannya sudah tayang, dimuat hanya saat ruang dibuka tanpa pelajaran. null = memuat. */
+export function useWatchable(kind: "grammar" | "kanji" | "vocab" | "lesson"): Watchable | null {
+  const { view } = useClassView();
+  const [data, setData] = useState<Watchable | null>(null);
+  const enabled = view === "start";
+  useEffect(() => {
+    if (!enabled) return;
+    let alive = true;
+    api(`/study/explainers/watchable?kind=${kind}`, watchableSchema)
+      .then((x) => alive && setData(x))
+      // Daftarnya gagal dimuat: kelas tetap terbuka di papannya
+      .catch(() => alive && setData({ videos: [], boards: [] }));
+    return () => {
+      alive = false;
+    };
+  }, [enabled, kind]);
+  return data;
+}
+
+export type StartLesson = { /** Kunci pembahasannya, sama dengan prop `explain`. */ key: string; params: Record<string, string>; /** Belum selesai dipelajari. */ open: boolean };
+
+/**
+ * Pelajaran pertama yang tampil saat ruang dibuka dari menu (docs/160). Pelajaran dari tautan selalu dipakai. Tanpa itu: pelajaran
+ * berikutnya milik siswa bila punya video Sensei, lalu yang belum selesai sesudahnya yang punya video, lalu pelajaran berikutnya
+ * di Smartboard. Yang bisa ditonton dibuka di tab Pembahasan.
+ */
+export function useRoomStart({
+  lessons,
+  at,
+  fixed,
+  watchable,
+  to,
+}: {
+  /** Pelajaran di level atau modul yang terbuka, berurutan. null = masih dimuat. */
+  lessons: StartLesson[] | null;
+  /** Pelajaran berikutnya, atau pelajaran dari tautan. -1 = belum ada pelajaran. */
+  at: number;
+  /** Pelajaran ini ditunjuk tautan. */
+  fixed: boolean;
+  watchable: Watchable | null;
+  /** Tautannya menuju isi lain di ruang ini (mis. pencarian kata): dibuka apa adanya di tab ini. "" = tab bawaan. */
+  to?: string | null;
+}) {
+  const { view } = useClassView();
+  const params = useSearchParams();
+  const pathname = usePathname();
+  const router = useRouter();
+  let target: string | null = null;
+  if (view === "start" && (to != null || (lessons && watchable))) {
+    const q = new URLSearchParams(params.toString());
+    q.set("view", "class");
+    if (to != null) {
+      if (to) q.set("tab", to);
+    } else {
+      const canWatch = (x: StartLesson | undefined) => !!x && watchable!.videos.includes(x.key);
+      const next = lessons![at];
+      const lesson = fixed || canWatch(next) ? next : (lessons!.slice(Math.max(at, 0)).find((x) => x.open && canWatch(x)) ?? next);
+      for (const [a, b] of Object.entries(lesson?.params ?? {})) q.set(a, b);
+      q.set("tab", lesson && (canWatch(lesson) || watchable!.boards.includes(lesson.key)) ? "explain" : "board");
+    }
+    target = `${pathname}?${q}`;
+  }
+  useEffect(() => {
+    if (target) router.replace(target);
+  }, [target, router]);
+}
+
 /** Riwayat latihan satu kategori dan level milik akun ini (GET /practice/class-history). null = memuat. */
 export function useClassHistory(category: string | null, level: number | null) {
   const { view } = useClassView();
   const key = `${category}|${level ?? ""}`;
   const [state, setState] = useState<{ key: string; items: DashHistoryItem[]; average: number | null; error: boolean } | null>(null);
-  // Dimuat ulang setiap kembali ke halaman depan supaya latihan yang baru selesai langsung tercatat.
-  const enabled = view === "dashboard" && !!category;
+  // Dimuat ulang setiap kembali ke halaman depan atau tab Catatan supaya latihan yang baru selesai langsung tercatat.
+  const notes = useSearchParams().get("tab") === "notes";
+  const enabled = (view === "dashboard" || (view === "class" && notes)) && !!category;
   useEffect(() => {
     if (!enabled) return;
     let alive = true;

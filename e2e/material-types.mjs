@@ -79,7 +79,7 @@ ok(true, "daftar naskah memakai kode DK");
 await at("exs-approve").click();
 await page.locator("[data-testid=exs-review][data-status=approved]").waitFor();
 
-await page.goto(`${B}/practice/reading/class?view=dashboard`);
+await page.goto(`${B}/practice/reading/class?tab=material`);
 await at("sensei-lessons").waitFor();
 await shot("dokkai-1440", "sensei-lessons");
 await page.locator("[data-testid=sensei-lessons] a", { hasText: TITLE }).click();

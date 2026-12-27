@@ -127,9 +127,9 @@ const room = (path) => `${path}?view=class&tab=board`;
 
   // Keluar ruang: lebar halaman lain tidak ikut berubah
   await at("virtual-class-exit").click();
-  await at("class-dashboard").waitFor();
-  ok(await p.evaluate(() => !("classRoom" in document.documentElement.dataset) && "classFront" in document.documentElement.dataset), "halaman depan kelas tampil, lebar ruang dilepas"); // halaman depannya sendiri selebar layar (docs/154)
-  await p.goto(`${B}/grammar`);
+  await p.waitForURL(`${B}/#program`); // tanpa halaman depan (docs/160)
+  ok(await p.evaluate(() => !("classRoom" in document.documentElement.dataset)), "Keluar kembali ke daftar program, lebar ruang dilepas");
+  await p.goto(`${B}/settings`);
   await p.waitForFunction(() => !("classFront" in document.documentElement.dataset) && getComputedStyle(document.querySelector(".manabi-main")).paddingLeft === "24px");
   ok(true, "halaman lain kembali ke lebar bersama");
 }

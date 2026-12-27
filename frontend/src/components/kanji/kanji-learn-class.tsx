@@ -32,7 +32,7 @@ import {
   PlayCircle,
   Volume2,
 } from "lucide-react";
-import { useClassHistory, useClassView, type ClassDashboardData } from "@/components/class/class-dashboard";
+import { useClassHistory, useClassView, useRoomStart, useWatchable, type ClassDashboardData } from "@/components/class/class-dashboard";
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
 import type { VirtualBoard, VirtualLesson } from "@/components/class/class-lesson";
 import { RowScore } from "@/components/class/material-practice/practice-sheet";
@@ -43,7 +43,7 @@ import { SlideReader } from "@/components/class/slide-reader";
 import { useAuth } from "@/components/auth/auth-provider";
 import { StrokeOrder } from "@/components/cards/stroke-order";
 import { FuriganaText } from "@/components/questions/japanese-text";
-import { PROGRAM_CRUMB } from "@/lib/course-labels";
+import { PROGRAM_CRUMB, PROGRAMS_HREF } from "@/lib/course-labels";
 import { api } from "@/lib/api";
 import { KANJI_MASTER_CLASS, MANABI_SENSEI } from "@/lib/brand-assets";
 import { withReturn } from "@/lib/exam-return";
@@ -200,6 +200,13 @@ export function KanjiLearnClass() {
   const meeting = idx >= 0 ? Math.floor(idx / MEETING_SIZE) + 1 : 1;
   const meetings = Math.ceil(items.length / MEETING_SIZE);
   const { detail, patch } = useKanjiDetail(current?.character ?? null);
+  const nothing = !!(mods?.error || mod?.error) || (!!list && !list.modules.length);
+  useRoomStart({
+    lessons: outside || !(m || nothing) ? null : items.map((x) => ({ key: `kanji:${x.character}`, params: { module: String(moduleNo), char: x.character }, open: x.status === "not_started" })),
+    at: idx,
+    fixed: !!charParam,
+    watchable: useWatchable("kanji"),
+  });
   const d = detail?.data ?? null;
   const summary = list?.modules.find((x) => x.number === moduleNo) ?? null;
   const lvl = m ? moduleLevels(m.levels) : summary ? moduleLevels(summary.levels) : "";
@@ -396,8 +403,8 @@ export function KanjiLearnClass() {
         <b>{t("reading.errorTitle")}</b>
         <p>{t(k("kanjiEco.loadFailed"))}</p>
         <div className="mcl-actions">
-          <Link href="/kanji" className="mcl-outline-btn">
-            <BookOpenText className="size-4" aria-hidden /> {t(k("kanjiEco.backHub"))}
+          <Link href={PROGRAMS_HREF} className="mcl-outline-btn">
+            <BookOpenText className="size-4" aria-hidden /> {PROGRAM_CRUMB.label}
           </Link>
         </div>
       </div>
@@ -879,10 +886,10 @@ export function KanjiLearnClass() {
       virtualLesson={virtualLesson}
       // Pembahasan soal hanya ikut dicari setelah soalnya dijawab (docs/60), kalau belum ada tetap pembahasan kanjinya.
       explain={d ? { keys: [...(examItem?.answered ? [`question:${examItem.id}`] : []), `kanji:${d.character}`] } : null}
-      backFallback="/kanji"
+      backFallback={PROGRAMS_HREF}
       crumbs={[
         PROGRAM_CRUMB,
-        { label: KANJI_MASTER_CLASS, href: "/kanji" },
+        { label: KANJI_MASTER_CLASS },
         ...(moduleNo ? [{ label: t(k("kanjiEco.moduleN"), { n: pad(moduleNo) }) }] : []),
       ]}
       eyebrow={`MANABI KANJI${lvl ? ` · ${lvl}` : ""}`}

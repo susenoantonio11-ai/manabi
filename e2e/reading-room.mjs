@@ -1,6 +1,5 @@
-// E2E Reading Master Class (docs/115): halaman /practice/reading (panel masuk, satu kalimat lima keterangan, lima kertas, contoh
-// belajar dan latihan, berita dan kata tersimpan, hitungan jumlah huruf), kelas /practice/reading/class dengan papan Bacaan
-// Interaktif untuk semua bacaan, empat jenis latihan, dashboard, dan tautan Dokkai Practice lama, komputer dan ponsel, tiga bahasa.
+// E2E ruang kelas membaca (docs/115, docs/160): papan Bacaan Interaktif untuk semua bacaan, Baca cepat, daftar bacaan di tab Materi,
+// dan tautan Dokkai Practice lama, komputer dan ponsel, tiga bahasa. Pintu masuknya diuji di class-entry.mjs.
 // Mengubah data: jalankan di lingkungan lokal, bukan produksi. Butuh akun admin dan seed baru. OUT=folder menyimpan tangkapan layar.
 import { readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -52,55 +51,6 @@ await page.evaluate(() => Object.keys(localStorage).filter((k) => /reading|dokka
 
 // PART=tampilan hanya memeriksa tampilan (bagian terakhir)
 if (process.env.PART !== "tampilan") {
-// Panel masuk dan pelajaran pertama
-await page.goto(`${B}/practice/reading`);
-await page.waitForSelector($("reading-next-tile"));
-ok((await page.title()).startsWith("Reading Master Class"), "judul halaman Reading Master Class");
-ok((await page.locator(".avr-chalk").count()) === 1, "hanya satu papan hijau di halaman ini");
-ok((await page.locator($("reading-next-tile")).allInnerTexts()).map((x) => x.trim()).includes("ゴミ"), "siswa baru mulai dari bacaan N5 pertama");
-ok(!(await page.locator("main").innerText()).includes("Dokkai Practice"), "Dokkai Practice tidak disebut lagi");
-
-// Satu kalimat, lima keterangan
-const sentence = async () => (await page.locator(`${$("reading-core-sentence")} p`).allInnerTexts()).map((x) => x.trim());
-ok((await sentence())[0] === "きのう、十年の工事を終えて、二つの町を結ぶ長い橋が多くの人に見守られて開通しました。", "kalimat lengkap");
-await page.click($("reading-core-all"));
-ok((await sentence()).join("|") === "橋が開通しました。|Jembatan dibuka.", "keterangan dilepas, tinggal intinya");
-await page.click($("reading-part-how"));
-ok((await sentence()).join("|") === "長い橋が開通しました。|Jembatan panjang dibuka.", "satu keterangan dipasang lagi");
-
-// Lima kertas: tepat satu baris menjawab
-for (const lv of [5, 4, 3, 2, 1]) {
-  await page.click($(`reading-paper-${lv}`));
-  const right = page.locator(`${$("reading-paper-line")}[data-right]`);
-  ok((await right.count()) === 1, `kertas N${lv} punya satu baris jawaban`);
-  const before = await text("reading-paper-verdict");
-  await page.locator(`${$("reading-paper-line")}:not([data-right])`).first().click();
-  const wrong = await text("reading-paper-verdict");
-  await right.click();
-  const good = await text("reading-paper-verdict");
-  ok(new Set([before, wrong, good]).size === 3, `kertas N${lv} menanggapi baris yang ditekan`);
-}
-ok(/#berita-\d+$/.test(await page.getAttribute(`${$("reading-paper-source")} a`, "href")), "berita N1 menautkan sumbernya");
-
-// Contoh belajar dan latihan
-for (const a of ["read", "words", "point", "order", "gist", "exam", "speed", "quiz", "card"]) { await page.click($(`reading-act-${a}`)); ok(await page.locator($(`reading-work-${a}`)).isVisible(), `contoh ${a}`); }
-await page.click($("reading-act-exam"));
-for (const id of ["5", "4", "3", "2", "1", "jft"]) {
-  await page.click($(`reading-sample-level-${id}`));
-  await page.locator(`${$("reading-work-exam")} button[data-testid^=reading-sample-]:not([data-testid*=level])`).first().click();
-  ok(/^(Benar|Belum|Bukan|Kurang)/.test(await text("reading-sample-why")), `contoh soal ${id} punya pembahasan`);
-}
-
-// Hitungan jumlah huruf
-await page.click($("reading-minutes-20")); await page.click($("reading-pace-300"));
-ok((await text("reading-goal-total")).startsWith("540.000"), "90 hari x 20 menit x 300 huruf = 540.000");
-
-// Bagian copyright sama persis dengan halaman lain
-const footer = async (path) => { await page.goto(`${B}${path}`); await page.waitForSelector("footer"); await page.waitForLoadState("networkidle"); return page.evaluate(() => { const f = [...document.querySelectorAll("footer")].at(-1); const s = getComputedStyle(f); const r = f.getBoundingClientRect(); return JSON.stringify([f.innerText, f.className, r.left, r.width, r.height, s.backgroundColor, s.borderTop, s.fontSize]); }); };
-const foot = await footer("/practice/reading");
-ok(foot.includes("MANABI. All rights reserved."), "bagian copyright tampil");
-for (const p of ["/kanji", "/vocabulary"]) { const f = await footer(p); ok(f === foot, `bagian copyright sama dengan ${p}${f === foot ? "" : `\n${foot}\n${f}`}`); }
-
 // Papan Bacaan Interaktif: kelima langkah di semua bacaan
 const step = () => page.getAttribute($("reading-live-board"), "data-step");
 const isDone = async (s) => (await page.getAttribute($(`reading-step-${s}`), "data-done")) === "true";
@@ -145,11 +95,8 @@ for (const id of LESSONS) {
 }
 if (OUT) await page.screenshot({ path: `${OUT}/papan-selesai.png`, fullPage: true });
 await page.locator($("virtual-class-exit")).first().click();
-await page.waitForFunction(() => !new URLSearchParams(location.search).has("room"));
-ok((await page.locator($("virtual-classroom")).count()) === 0, "keluar ruang menutup ruang");
-await page.goto(`${B}/practice/reading`);
-await page.waitForFunction(() => !document.querySelector(".km-next-tiles") && document.querySelector("[data-testid=reading-next-lesson] p"));
-ok(true, "semua bacaan selesai: panel masuk tidak menawarkan bacaan lagi");
+await page.waitForURL(`${B}/#program`);
+ok(true, "Keluar kembali ke daftar program");
 await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("manabi.reading.board")).forEach((k) => localStorage.removeItem(k)));
 
 // Isi tab Latihan diperiksa di e2e/material-practice.mjs (docs/128)
@@ -163,9 +110,6 @@ await page.click($("reading-speed-go"));
 await page.waitForSelector($("reading-speed-last"));
 const pace = Number((await text("reading-speed-last")).match(/\d+/)[0]);
 ok(pace > 0 && pace <= 1500, `kecepatan tersimpan (${pace} huruf per menit)`);
-await page.goto(`${B}/practice/reading`);
-await page.waitForSelector(`${$(`reading-pace-${pace}`)}[aria-pressed=true]`);
-ok(true, "hitungan jumlah huruf memakai kecepatan siswa");
 
 // Tautan Dokkai Practice lama
 await page.goto(`${B}/practice/reading/class?level=3&material=${material.id}`);
@@ -175,13 +119,13 @@ await page.goto(`${B}/practice/reading/class?level=jft`);
 await page.waitForURL((u) => u.pathname === "/exam/study" && u.searchParams.get("exam") === "jft");
 ok(true, "tautan JFT lama membuka Ruang Belajar JFT");
 
-// Dashboard dan roadmap
-await page.goto(`${B}/practice/reading/class?level=5`);
+// Daftar bacaan di tab Materi dan roadmap
+await page.goto(`${B}/practice/reading/class?tab=material&level=5`);
 await page.waitForSelector($("reading-center"));
 for (const [lv, n] of Object.entries(COUNT)) {
   await page.click($(`dokkai-level-${lv}`));
   await page.waitForFunction(([l, x]) => new URLSearchParams(location.search).get("level") === l && document.querySelectorAll("[data-testid=reading-lesson-item]").length === x, [lv, n]);
-  ok(true, `dashboard N${lv}: ${n} bacaan`);
+  ok(true, `tab Materi N${lv}: ${n} bacaan`);
 }
 await page.click($("dokkai-level-3"));
 await page.locator($("reading-lesson-item")).first().click();
@@ -194,7 +138,7 @@ ok(true, "materi soal N3 tampil sebagai sumber di roadmap");
 }
 
 // Tampilan rapi di komputer dan ponsel, tiga bahasa
-const views = [["/practice/reading", "reading-next-tile", "hub"], ["/practice/reading/class?tab=class&level=4", "reading-lesson", "kelas"], ["/practice/reading/class?tab=practice&drill=quiz&level=1", "practice-setup-quiz", "kuis"], ["/practice/reading/class?tab=practice&drill=speed&level=2", "reading-speed-go", "cepat"], ["/practice/reading/class?tab=practice&drill=flashcard", "practice-setup-flashcard", "kartu"], ["/practice/reading/class?level=5", "reading-center", "dashboard"], ["/practice/reading/class?room=board&step=form&level=1&lesson=n1-1", "reading-live-board", "papan"], ["/practice/reading/library", "dokkai-library", "berita"]];
+const views = [["/practice/reading/class?tab=class&level=4", "reading-lesson", "kelas"], ["/practice/reading/class?tab=practice&drill=quiz&level=1", "practice-setup-quiz", "kuis"], ["/practice/reading/class?tab=practice&drill=speed&level=2", "reading-speed-go", "cepat"], ["/practice/reading/class?tab=practice&drill=flashcard", "practice-setup-flashcard", "kartu"], ["/practice/reading/class?tab=material&level=5", "reading-center", "materi"], ["/practice/reading/class?room=board&step=form&level=1&lesson=n1-1", "reading-live-board", "papan"], ["/practice/reading/library", "dokkai-library", "berita"]];
 for (const lang of ["id", "en", "ja"]) { // bahasa bergantian karena tersimpan di akun, kedua ukuran layar bersamaan
   await Promise.all([1440, 390].map(async (w) => {
     const c = await browser.newContext({ storageState: await ctx.storageState(), viewport: { width: w, height: 900 } });

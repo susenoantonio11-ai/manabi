@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { ChoukaiMasterClass } from "@/components/choukai/choukai-master-class";
+import { ClassDoor } from "@/components/class/class-door";
+import { DAILY_CONVERSATION_CLASS } from "@/lib/brand-assets";
 
-export const metadata: Metadata = { title: "Daily Conversation Class" };
+export const metadata: Metadata = { title: DAILY_CONVERSATION_CLASS };
 
 export default function Page() {
-  return <ChoukaiMasterClass />;
+  return <ClassDoor />;
 }

@@ -34,8 +34,8 @@ await page.request.post(`${B}/api/v1/auth/login`, { data: { email: sid, password
 await page.request.post(`${B}/api/v1/ai/consent`, { data: { consent: true } });
 const grammarBefore = (await get("/grammar/facets")).total ?? JSON.stringify(await get("/grammar/facets"));
 
-// Halaman, set, kelas, kuis, dan flashcard diperiksa di vocabulary-master.mjs. Di sini dashboard kelas: koleksi dan CSV.
-const CENTER = `${B}/vocabulary/learn?view=dashboard`;
+// Halaman, set, kelas, kuis, dan flashcard diperiksa di vocabulary-room.mjs. Di sini tab Materi: koleksi dan CSV.
+const CENTER = `${B}/vocabulary/learn?tab=material`;
 const set1 = (await get("/vocab/sets?level=1")).items[0];
 const first = (await get(`/vocab/sets/${set1.id}/words`)).items[0];
 assert(set1.word_count === 100, "Set 01 N1 berisi 100 kata");
@@ -76,7 +76,7 @@ await page.selectOption("[data-testid=collect-jlpt]", "3");
 await page.screenshot({ path: `${out}/v-03-save-from-question.png`, fullPage: true });
 await page.click("[data-testid=collect-save]");
 await page.waitForSelector("text=周囲 disimpan ke").catch(async (e) => { await page.screenshot({ path: `${out}/err.png` }); throw e; });
-await page.goto(`${B}/vocabulary/learn?view=dashboard&q=${encodeURIComponent("周囲")}`);
+await page.goto(`${B}/vocabulary/learn?tab=material&q=${encodeURIComponent("周囲")}`);
 await page.getByRole("tab", { name: "Koleksi saya" }).click();
 await page.waitForSelector("[data-testid=word-row] >> text=周囲");
 await page.locator("[data-testid=word-row]").first().click();
@@ -128,14 +128,14 @@ pass("CSV", `export ${csv.trim().split("\n").length - 1} baris, impor CSV: 1 bar
 // TEST 10: data grammar tidak terpengaruh
 const grammarAfter = (await get("/grammar/facets")).total ?? JSON.stringify(await get("/grammar/facets"));
 await page.goto(`${B}/grammar`);
-await page.waitForSelector("[data-testid=grammar-hub]");
+await page.waitForSelector("[data-testid=virtual-classroom]");
 assert(JSON.stringify(grammarBefore) === JSON.stringify(grammarAfter), "data grammar berubah");
-pass(10, "Grammar tetap terpisah: data grammar sebelum/sesudah sama dan halaman /grammar tetap normal");
+pass(10, "Grammar tetap terpisah: data grammar sebelum/sesudah sama dan kelas Grammar tetap terbuka");
 
 // Mobile
 const m = await browser.newContext({ ...devices["iPhone 13"], storageState: await ctx.storageState() });
 const mp = await m.newPage();
-await mp.goto(`${B}/vocabulary/learn?view=dashboard`);
+await mp.goto(`${B}/vocabulary/learn?tab=material`);
 await mp.waitForSelector("[data-testid=word-row]");
 await mp.screenshot({ path: `${out}/v-08-mobile.png`, fullPage: true });
 const overflow = await mp.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
