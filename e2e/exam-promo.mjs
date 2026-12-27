@@ -24,9 +24,10 @@ const shown = (p, id) => p.getByTestId(id).isVisible();
 const pressed = (p, id) => p.waitForFunction((i) => document.querySelector(`[data-testid="${i}"]`)?.getAttribute("aria-pressed") === "true", id).then(() => true, () => false);
 
 // Angka tetap supaya tampilannya bisa diuji. Hitungan yang sebenarnya dijaga backend/tests/test_exam_stock.py
-const row = (room, packages, simulations = 4) => ({ room, packages, questions: { kanji: 210, vocabulary: 1240, grammar: 320, reading: 90, listening: 60 }, simulations });
+const row = (room, packages, simulations = 4) => ({ room, packages, questions: { kanji: 210, vocabulary: 1240, grammar: 320, reading: 90, listening: 60 }, simulations, added: Array.from({ length: 30 }, (_, i) => (i % 4 ? 0 : 9)), new: [{ at: new Date(Date.now() - 12 * 60000).toISOString(), category: "grammar", count: 8 }] });
 const STOCK = "**/api/v1/site/exam-stock";
-const stocked = (c, rows) => c.route(STOCK, (r) => r.fulfill({ json: { rows } }));
+const now = () => new Date().toISOString();
+const stocked = (c, rows) => c.route(STOCK, (r) => r.fulfill({ json: { at: now(), rows: typeof rows === "function" ? rows() : rows } }));
 
 // Tamu yang membuka menu melihat promosinya, bukan kartu ujian
 const guest = await context("id");
@@ -70,11 +71,37 @@ for (const id of ["prep", "quiz", "class"]) {
   await p.close();
 }
 
-// Jumlah soal: hanya baris dari server, dan tidak tampil sama sekali bila belum ada
-const p1 = await open(guest);
-await p1.getByTestId("stock-n3").waitFor();
-ok(!(await p1.getByTestId("stock-n1").count()) && !(await p1.getByTestId("stock-official").count()), "tamu: hanya level yang dipilih, tanpa alat akun official");
-ok(await p1.getByTestId("stock-n3").getByText("1.240").waitFor().then(() => true, () => false), "angka ditulis menurut bahasa situs");
+// Dasbor bank soal: hanya level dari server, angkanya berubah sendiri, dan tidak tampil sama sekali bila belum ada
+const live = await context("id");
+let more = 0;
+await stocked(live, () => {
+  const n3 = row("n3", 140);
+  n3.questions.grammar += more;
+  n3.added[29] += more;
+  if (more) n3.new.unshift({ at: now(), category: "grammar", count: more });
+  return [row("n5", 38), n3, row("jft", 6, 0)];
+});
+const p1 = await live.newPage();
+await p1.clock.install();
+await p1.goto(`${B}/exam`);
+await p1.getByTestId("stock-tab-n3").waitFor();
+ok(!(await p1.getByTestId("stock-tab-n1").count()) && !(await p1.getByTestId("stock-official").count()), "tamu: hanya level yang dipilih, tanpa alat akun official");
+const totalIs = (x) => p1.waitForFunction((v) => document.querySelector("[data-testid=stock-total]").textContent === v, x, { timeout: 8000 }).then(() => true, () => false);
+ok(await totalIs("5.760"), "jumlah semua level, ditulis menurut bahasa situs");
+more = 12;
+await p1.clock.fastForward(31000);
+ok(await totalIs("5.772"), "soal baru: angkanya berubah tanpa muat ulang");
+ok(/N3 Grammar\s*\+12 soal, baru saja/.test(await p1.locator(".exm-news .is-new").innerText()), "soal baru tertulis di Baru masuk");
+await p1.getByTestId("stock-tab-n3").click();
+ok((await totalIs("1.932")) && /1\.240/.test(await p1.getByTestId("stock-classes").innerText()), "memilih N3 mengubah angka dan grafiknya");
+await p1.locator(".exm-chart").scrollIntoViewIfNeeded();
+await p1.locator(".exm-chart").hover();
+ok(/^\d\.\d{3} \d+ \w+/.test(await p1.locator(".exm-tip").innerText()), "menyorot grafik menampilkan jumlah dan tanggalnya");
+await live.unroute(STOCK);
+await live.route(STOCK, (r) => r.abort());
+await p1.clock.fastForward(31000);
+ok(await p1.getByTestId("stock-live").getByText("Sambungan terputus.").waitFor().then(() => true, () => false), "sambungan putus ditulis jujur, angkanya tetap tampil");
+await live.close();
 const bare = await context("id");
 await stocked(bare, []);
 const p2 = await open(bare);
@@ -90,7 +117,7 @@ const saves = [];
 let mineShown = [];
 await mine.route("**/api/v1/admin/site/exam-stock", (r) => {
   if (r.request().method() === "PUT") saves.push((mineShown = r.request().postDataJSON().shown));
-  return r.fulfill({ json: { rows: [row("n5", 38), row("n3", 54), row("jft", 0, 0)], shown: mineShown } });
+  return r.fulfill({ json: { at: now(), rows: [row("n5", 38), row("n3", 54), row("jft", 0, 0)], shown: mineShown } });
 });
 const m = await open(mine);
 await m.getByTestId("exam-sheet").waitFor();

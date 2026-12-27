@@ -1,10 +1,10 @@
 "use client";
 
 /**
- * Jumlah paket dan soal per level (docs/158, diminta user 2026-12-27 17:11 WIB). Angkanya selalu dari server, tidak pernah diketik.
+ * Dasbor bank soal yang live (docs/158, desain disetujui user 2026-12-27 17:48 WIB). Angkanya selalu dihitung server, tidak pernah diketik.
  * Pengunjung hanya menerima level yang dipilih akun official, belum ada = bagian ini tidak tampil.
  */
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { useAuth } from "@/components/auth/auth-provider";
 import { fill } from "@/components/course/jlpt-text";
@@ -13,50 +13,114 @@ import { INTL_LOCALE, useI18n } from "@/lib/i18n/auth-i18n";
 import type { ExamCenterText } from "../exam-center-text";
 import { EXAM_CLASSES } from "../exam-format";
 import type { ExamPromoText } from "./exam-promo-text";
+import { StockChart } from "./stock-chart";
 
 const room = z.enum(["n5", "n4", "n3", "n2", "n1", "jft"]);
-const rowsSchema = z.object({ rows: z.array(z.object({ room, packages: z.number(), questions: z.record(z.string(), z.number()), simulations: z.number() })) });
-const adminSchema = rowsSchema.extend({ shown: z.array(room) });
+const rowSchema = z.object({
+  room,
+  packages: z.number(),
+  questions: z.record(z.string(), z.number()),
+  simulations: z.number(),
+  added: z.array(z.number()).min(2),
+  new: z.array(z.object({ at: z.string(), category: z.string(), count: z.number() })),
+});
+const stockSchema = z.object({ at: z.string(), rows: z.array(rowSchema) });
+const adminSchema = stockSchema.extend({ shown: z.array(room) });
 type Room = z.infer<typeof room>;
-type Rows = z.infer<typeof rowsSchema>["rows"];
+type Row = z.infer<typeof rowSchema>;
 
+const PUBLIC = "/site/exam-stock";
 const ADMIN = "/admin/site/exam-stock";
-/** Lebar penuh kolomnya cukup untuk paket sebanyak ini. Kalau ada level yang lebih banyak, garis di semua level ikut merapat. */
-const FULL_ROW = 54;
+const EVERY = 30_000;
+/** Urutan dan warnanya sudah diperiksa untuk mata buta warna, jangan ditukar. */
+const COLORS: Record<string, string> = { kanji: "#2a78d6", vocabulary: "#eb6834", grammar: "#1baf7a", reading: "#eda100", listening: "#e87ba4" };
+
+const add = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+const total = (r: Row) => add(EXAM_CLASSES.map((c) => r.questions[c] ?? 0));
 const same = (a: Room[], b: Room[]) => a.length === b.length && a.every((x) => b.includes(x));
+
+function ago(at: string, now: string, tag: string, justNow: string) {
+  const minutes = Math.floor((Date.parse(now) - Date.parse(at)) / 60_000);
+  if (minutes < 2) return justNow;
+  const f = new Intl.RelativeTimeFormat(tag, { numeric: "auto" });
+  if (minutes < 60) return f.format(-minutes, "minute");
+  if (minutes < 1440) return f.format(-Math.floor(minutes / 60), "hour");
+  return f.format(-Math.floor(minutes / 1440), "day");
+}
+
+/** Angka yang berjalan ke nilai barunya. */
+function Count({ value, number }: { value: number; number: Intl.NumberFormat }) {
+  const [now, setNow] = useState(value);
+  const from = useRef(value);
+  useEffect(() => {
+    const start = from.current;
+    if (start === value) return;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const began = performance.now();
+    let frame = requestAnimationFrame(function step(t) {
+      const p = still ? 1 : Math.min(1, Math.max(0, t - began) / 900);
+      from.current = Math.round(start + (value - start) * (1 - (1 - p) ** 3));
+      setNow(from.current);
+      if (p < 1) frame = requestAnimationFrame(step);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [value]);
+  return <>{number.format(now)}</>;
+}
 
 export function ExamStock({ X, T }: { X: ExamPromoText; T: ExamCenterText }) {
   const { locale } = useI18n();
   const { user, status } = useAuth();
   const official = user?.role === "admin";
-  const [rows, setRows] = useState<Rows | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [data, setData] = useState<z.infer<typeof stockSchema> | null>(null);
+  const [first, setFirst] = useState("");
+  const [lost, setLost] = useState(false);
   const [saved, setSaved] = useState<Room[]>([]);
   const [pick, setPick] = useState<Room[]>([]);
   const [save, setSave] = useState<"idle" | "busy" | "done" | "failed">("idle");
+  const [tab, setTab] = useState<Room | "all">("all");
   const S = X.stock;
 
   useEffect(() => {
     if (status === "loading") return;
     let alive = true;
-    const load = official
-      ? api(ADMIN, adminSchema).then((r) => {
-          if (!alive) return;
-          setRows(r.rows);
-          setSaved(r.shown);
-          setPick(r.shown);
-        })
-      : api("/site/exam-stock", rowsSchema).then((r) => alive && setRows(r.rows));
-    load.catch(() => alive && setFailed(true));
+    let begun = false;
+    const load = async () => {
+      if (document.hidden && begun) return;
+      try {
+        const r = official ? await api(ADMIN, adminSchema) : await api(PUBLIC, stockSchema);
+        if (!alive) return;
+        setData(r);
+        setLost(false);
+        if (!begun) {
+          setFirst(r.at);
+          // Pembaruan berikutnya tidak menimpa centang yang sedang diubah
+          if ("shown" in r) {
+            setSaved(r.shown as Room[]);
+            setPick(r.shown as Room[]);
+          }
+        }
+        begun = true;
+      } catch {
+        if (alive) setLost(true);
+      }
+    };
+    void load();
+    const timer = setInterval(() => void load(), EVERY);
+    const back = () => void load();
+    document.addEventListener("visibilitychange", back);
     return () => {
       alive = false;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", back);
     };
   }, [official, status]);
 
   // Pengunjung tidak perlu tahu bagian ini ada sebelum isinya siap
-  if (!official && !rows?.length) return null;
-  const n = new Intl.NumberFormat(INTL_LOCALE[locale]);
-  const most = Math.max(FULL_ROW, ...(rows ?? []).map((r) => r.packages));
+  if (!official && !data?.rows.length) return null;
+  const tag = INTL_LOCALE[locale];
+  const n = new Intl.NumberFormat(tag);
+  const changed = !same(pick, saved);
   const store = async () => {
     setSave("busy");
     try {
@@ -68,45 +132,50 @@ export function ExamStock({ X, T }: { X: ExamPromoText; T: ExamCenterText }) {
       setSave("failed");
     }
   };
-  const changed = !same(pick, saved);
+
+  // Akun official melihat persis seperti pengunjung. Belum ada yang dicentang = semua level, supaya bisa menilai dulu
+  const all = data?.rows ?? [];
+  const rows = official && pick.length ? all.filter((r) => pick.includes(r.room)) : all;
+  const open = rows.length === 1 ? rows[0].room : rows.some((r) => r.room === tab) ? tab : "all";
+  const mine = open === "all" ? rows : rows.filter((r) => r.room === open);
+  const count = add(mine.map(total));
+  const added = (mine[0]?.added ?? []).map((_, i) => add(mine.map((r) => r.added[i] ?? 0)));
+  const grown = add(added);
+  const history = added.map((_, i) => count - add(added.slice(i + 1)));
+  const grammar = add(mine.map((r) => r.questions.grammar ?? 0));
+  const sims = add(mine.map((r) => r.simulations));
+  const most = Math.max(1, ...rows.map(total));
+  const mostClass = Math.max(1, ...EXAM_CLASSES.map((c) => mine[0]?.questions[c] ?? 0));
+  const news = mine.flatMap((r) => r.new.map((x) => ({ ...x, room: r.room }))).sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 4);
+  const clock = data && new Intl.DateTimeFormat(tag, { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, timeZone: "Asia/Jakarta" }).format(new Date(data.at));
+
   return (
     <section className="exm-stock" aria-labelledby="exm-t-stock" data-testid="exam-stock">
       <div className="lp-wrap">
         <div className="exm-stock-head">
-          <h2 id="exm-t-stock">{S.title}</h2>
-          <p className="smr-lead">{S.body}</p>
+          <div>
+            <h2 id="exm-t-stock">{S.title}</h2>
+            <p className="smr-lead">{S.body}</p>
+          </div>
+          {data && (
+            <p className={lost ? "exm-live is-lost" : "exm-live"} data-testid="stock-live">
+              <i aria-hidden />
+              <b>{lost ? S.lost : S.live}</b> {fill(S.updated, { t: clock! })}
+            </p>
+          )}
         </div>
         {official && (
           <div className="exm-official" data-testid="stock-official">
-            <p>
-              {S.official} {rows && !saved.length && S.none}
-              {failed && <span role="alert"> {S.loadFailed}</span>}
-              {save === "failed" && <span role="alert"> {S.failed}</span>}
-            </p>
-            <button type="button" className="smr-cta" disabled={!changed || save === "busy"} onClick={() => void store()} data-testid="stock-save">
-              {save === "busy" ? S.saving : changed || save !== "done" ? S.save : S.saved}
-            </button>
-          </div>
-        )}
-        {rows && (
-          <table>
-            <thead>
-              <tr>
-                <td />
-                <th scope="col">{S.packages}</th>
-                {EXAM_CLASSES.map((c) => (
-                  <th key={c} scope="col">
-                    {T.cls[c]}
-                  </th>
-                ))}
-                <th scope="col">{S.sims}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.room} className={official && !pick.includes(r.room) ? "is-off" : undefined} data-testid={`stock-${r.room}`}>
-                  <th scope="row">
-                    {official && (
+            <div>
+              <p>
+                {S.official} {data && !saved.length && S.none}
+                {lost && !data && <span role="alert"> {S.loadFailed}</span>}
+                {save === "failed" && <span role="alert"> {S.failed}</span>}
+              </p>
+              <ul>
+                {all.map((r) => (
+                  <li key={r.room}>
+                    <label data-testid={`stock-${r.room}`}>
                       <input
                         type="checkbox"
                         checked={pick.includes(r.room)}
@@ -114,35 +183,128 @@ export function ExamStock({ X, T }: { X: ExamPromoText; T: ExamCenterText }) {
                           setSave("idle");
                           setPick(e.target.checked ? [...pick, r.room] : pick.filter((x) => x !== r.room));
                         }}
-                        aria-label={fill(S.show, { x: r.room.toUpperCase() })}
                       />
-                    )}
-                    {r.room.toUpperCase()}
-                  </th>
-                  <td data-label={S.packages}>
-                    <b>{n.format(r.packages)}</b>
-                    <span aria-hidden>
-                      <i style={{ "--n": r.packages, "--of": most } as CSSProperties} />
-                    </span>
-                  </td>
-                  {EXAM_CLASSES.map((c) => (
-                    <td key={c} data-label={T.cls[c]}>
-                      {n.format(r.questions[c] ?? 0)}
-                    </td>
-                  ))}
-                  <td data-label={S.sims}>
-                    {r.simulations ? (
-                      <>
-                        <b>{fill(S.times, { n: n.format(r.simulations) })}</b> <small>{S.timesNote}</small>
-                      </>
-                    ) : (
-                      <small>{S.soon}</small>
-                    )}
-                  </td>
-                </tr>
+                      <b>{r.room.toUpperCase()}</b> {n.format(total(r))}
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <button type="button" className="smr-cta" disabled={!changed || save === "busy"} onClick={() => void store()} data-testid="stock-save">
+              {save === "busy" ? S.saving : changed || save !== "done" ? S.save : S.saved}
+            </button>
+          </div>
+        )}
+        {data && mine.length > 0 && (
+          <div className="exm-dash">
+            <div className="exm-tabs" role="group" aria-label={S.level}>
+              {[...(rows.length > 1 ? (["all"] as const) : []), ...rows.map((r) => r.room)].map((x) => (
+                <button key={x} type="button" aria-pressed={open === x} onClick={() => setTab(x)} data-testid={`stock-tab-${x}`}>
+                  {x === "all" ? S.all : x.toUpperCase()}
+                </button>
               ))}
-            </tbody>
-          </table>
+            </div>
+            <dl className="exm-kpi">
+              <div>
+                <dt>{S.ready}</dt>
+                <dd data-testid="stock-total">
+                  <Count value={count} number={n} />
+                </dd>
+                <dd>
+                  {grown > 0 ? (
+                    <>
+                      <i aria-hidden>▲</i> <b>{n.format(grown)}</b> {S.grown}
+                    </>
+                  ) : (
+                    S.counted
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt>{S.packages}</dt>
+                <dd>
+                  <Count value={add(mine.map((r) => r.packages))} number={n} />
+                </dd>
+                <dd>{S.packagesNote}</dd>
+              </div>
+              <div>
+                <dt>{S.sims}</dt>
+                <dd>{sims ? fill(S.times, { n: n.format(sims) }) : "–"}</dd>
+                <dd>{sims ? S.timesNote : S.soon}</dd>
+              </div>
+              <div>
+                <dt>{S.grammar}</dt>
+                <dd>
+                  <Count value={grammar} number={n} />
+                </dd>
+                <dd>{fill(S.share, { n: count ? Math.round((grammar / count) * 100) : 0 })}</dd>
+              </div>
+            </dl>
+            <div className="exm-graphs">
+              <div>
+                <h3>
+                  {S.count} <small>{S.days}</small>
+                </h3>
+                <StockChart values={history} at={new Date(data.at)} label={`${S.count}, ${S.days}: ${n.format(history[0])} → ${n.format(count)}`} today={S.today} number={n} tag={tag} />
+              </div>
+              <div>
+                <h3>{open === "all" ? S.perLevel : fill(S.perClass, { x: open.toUpperCase() })}</h3>
+                {open === "all" ? (
+                  <>
+                    <p className="exm-legend" aria-hidden>
+                      {EXAM_CLASSES.map((c) => (
+                        <span key={c}>
+                          <i style={{ background: COLORS[c] }} />
+                          {T.cls[c]}
+                        </span>
+                      ))}
+                    </p>
+                    <ul className="exm-bars" data-testid="stock-levels">
+                      {rows.map((r) => (
+                        <li key={r.room}>
+                          <b>{r.room.toUpperCase()}</b>
+                          <div aria-hidden>
+                            {EXAM_CLASSES.filter((c) => r.questions[c]).map((c) => (
+                              <i key={c} title={`${T.cls[c]} ${n.format(r.questions[c])}`} style={{ width: `${(r.questions[c] / most) * 100}%`, background: COLORS[c] }} />
+                            ))}
+                          </div>
+                          <span>{n.format(total(r))}</span>
+                          <span className="sr-only">{EXAM_CLASSES.map((c) => `${T.cls[c]} ${n.format(r.questions[c] ?? 0)}`).join(", ")}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                ) : (
+                  <ul className="exm-bars is-class" data-testid="stock-classes">
+                    {EXAM_CLASSES.map((c) => (
+                      <li key={c}>
+                        <b>{T.cls[c]}</b>
+                        <div aria-hidden>
+                          <i style={{ width: `${((mine[0].questions[c] ?? 0) / mostClass) * 100}%`, background: COLORS[c] }} />
+                        </div>
+                        <span>{n.format(mine[0].questions[c] ?? 0)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+            {news.length > 0 && (
+              <div className="exm-news" data-testid="stock-news">
+                <h3>{S.fresh}</h3>
+                <ul>
+                  {news.map((x) => (
+                    <li key={`${x.room}-${x.category}-${x.at}`} className={Date.parse(x.at) > Date.parse(first) ? "is-new" : undefined}>
+                      <b>
+                        {x.room.toUpperCase()} {T.cls[x.category as keyof typeof T.cls]}
+                      </b>
+                      {fill(S.plus, { n: n.format(x.count), t: ago(x.at, data.at, tag, S.now) })}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
         )}
         <p className="smr-fine">{S.note}</p>
       </div>

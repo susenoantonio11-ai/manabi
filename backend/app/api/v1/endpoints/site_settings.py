@@ -2,6 +2,7 @@
 
 Saat ini: warna dasar landing page "/" (user 2026-12-21): "warm" (krem, bawaan) atau "white".
 """
+from datetime import UTC, datetime
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Request
@@ -66,17 +67,20 @@ def _stock_shown(db) -> list[str]:
 
 
 @router.get("/site/exam-stock", response_model=StockOut)
-@limiter.limit("60/minute")
+@limiter.limit("240/minute")
 def get_exam_stock(request: Request, db: DbSession):
-    """Publik: jumlah paket dan soal, hanya level yang sudah dipilih akun official (docs/158)."""
+    """Publik: jumlah paket dan soal, hanya level yang sudah dipilih akun official (docs/158). Halamannya bertanya lagi setiap 30 detik,
+    dan satu sekolah bisa memakai satu alamat internet."""
     shown = _stock_shown(db)
-    return {"rows": [r for r in exam_stock.rows(db) if r.room in shown] if shown else []}
+    at, rows = exam_stock.rows(db) if shown else (datetime.now(UTC), [])
+    return {"at": at, "rows": [r for r in rows if r.room in shown]}
 
 
 @router.get("/admin/site/exam-stock", response_model=StockAdminOut)
 @limiter.limit("20/minute")
 def get_exam_stock_admin(request: Request, user: AdminUser, db: DbSession):
-    return {"rows": exam_stock.rows(db, fresh=True), "shown": _stock_shown(db)}
+    at, rows = exam_stock.rows(db)
+    return {"at": at, "rows": rows, "shown": _stock_shown(db)}
 
 
 @router.put("/admin/site/exam-stock", response_model=StockAdminOut)
@@ -91,7 +95,8 @@ def set_exam_stock(request: Request, body: StockIn, user: AdminUser, db: DbSessi
     row.updated_by = user.id
     audit.record(db, "site.exam_stock_shown_set", user_id=user.id, entity_type="site_setting", entity_id=EXAM_STOCK_KEY, meta={"shown": value})
     db.commit()
-    return {"rows": exam_stock.rows(db), "shown": _stock_shown(db)}
+    at, rows = exam_stock.rows(db)
+    return {"at": at, "rows": rows, "shown": _stock_shown(db)}
 
 
 class OfficialVoiceOut(BaseModel):

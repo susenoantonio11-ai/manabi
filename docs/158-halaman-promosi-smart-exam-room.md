@@ -14,20 +14,32 @@ Nama di kartu peserta "Manabi" (13:53 WIB).
 | Siswa | Kartu ujian di atas, lembar jawaban, tujuan, lalu isi promosinya tanpa papan ruang karena ruangnya dipilih di kartu |
 | Tamu dari tautan yang membawa pilihan (`?type=`, `?level=`, `?category=`, `?exam=`, `?open=`) | Sama seperti siswa, supaya kartu yang dituju langsung terlihat |
 
-Urutannya: video ruang ujian dengan lima bagian, 試験会場 dengan daftar ruang N5 sampai N1 dan JFT, jumlah paket dan soal, latihan sebelum diuji
+Urutannya: video ruang ujian dengan lima bagian, 試験会場 dengan daftar ruang N5 sampai N1 dan JFT, dasbor bank soal, latihan sebelum diuji
 (準備, 小テスト, クラス試験) dengan perbandingannya, hasil yang asli, lalu papan 合格発表.
 
 - Tombol utama tamu menuju pendaftaran. Tombol masuk ruang ujian tetap hanya di kartu ujian (aturan 103).
 - Waktu dan jatah detik di papan ruang dari `exam-format.ts`.
 - Contoh soal per kelas dan Studio Choukai ada di `/exam?tab=samples`, alamatnya lewat `examSamplesHref()`.
 
-## Jumlah paket dan soal
+## Dasbor bank soal yang live
+
+Desain bergaya analitik diminta user 2026-12-27 17:36 WIB dan disetujui 17:48 WIB (`exam-stock.tsx`, `stock-chart.tsx`).
+
+- Isinya: pilihan Semua dan setiap level, empat angka (soal, paket, simulasi penuh, soal grammar), pertumbuhan 30 hari, soal per level atau per
+  kelas, dan "Baru masuk".
+- Alurnya: soal atau materi terbit, masuk Question Bank, server memeriksa apakah bank soal berubah paling sering setiap 30 detik (`_mark`, ringan),
+  dan menghitung ulang hanya bila berubah atau sudah 10 menit. Halaman yang sedang dilihat bertanya setiap 30 detik, jadi soal baru terlihat paling
+  lama sekitar satu menit tanpa muat ulang. Sambungan putus = ditulis, angka terakhir tetap tampil dengan jamnya.
+- Tanggal sebuah soal = sejak kapan siswa bisa membukanya: soal dari materi sejak materinya terbit, soal lain sejak dibuat. Soal yang sudah dihapus
+  tidak ada di grafiknya, karena yang digambar adalah soal yang ada sekarang menurut tanggal masuknya. Harinya memakai WIB.
+- "Baru masuk" hanya tambahan 7 hari terakhir, dan hilang bila tidak ada.
+- Warna lima kelas sudah diperiksa untuk mata buta warna, jangan ditukar. Angkanya selalu tertulis di samping garisnya.
 
 - Selalu dihitung server dari bank soal (`services/exam_stock.py`), dengan kumpulan soal yang sama dengan menu Atur ujianmu dan hanya soal yang
-  terlihat oleh semua siswa. Disimpan 10 menit di memori. Tidak pernah diketik.
+  terlihat oleh semua siswa. Tidak pernah diketik.
 - Paket = sumber soal yang berisi paling sedikit 5 soal. Paket bisa berisi satu kelas saja, jadi dibedakan dari simulasi penuh.
 - Simulasi penuh = berapa kali simulasi bisa disusun tanpa soal yang sama, ditentukan kelas yang soalnya paling sedikit. Soal buku tidak ikut (aturan 115).
-- Akun official melihat semua level beserta angkanya di halaman itu juga, lalu mencentang level yang boleh dilihat pengunjung (Simpan lalu Tersimpan).
+- Akun official melihat jumlah soal setiap level di halaman itu juga, lalu mencentang level yang boleh dilihat pengunjung (Simpan lalu Tersimpan).
   Awalnya belum ada yang dicentang, jadi pengunjung belum melihat bagian ini. Claude tidak mencentangnya atas nama user.
 - `GET /site/exam-stock` hanya mengirim level yang dicentang, `GET` dan `PUT /admin/site/exam-stock` khusus akun official.
 
