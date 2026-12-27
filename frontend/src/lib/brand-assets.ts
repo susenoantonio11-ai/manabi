@@ -5,7 +5,13 @@
  * Ikon Manabi Sensei di tombol Chat dan avatar kecil = foto Sensei yang sama dengan di bagian bawah halaman (user 2026-12-25,
  * docs/120). Ikon robot berkimono dihapus dari semua halaman, jangan dikembalikan.
  */
-export const MANABI_SENSEI = { icon: "/home/sensei.webp", iconSize: 320 } as const;
+export const MANABI_SENSEI = {
+  icon: "/home/sensei.webp",
+  iconSize: 320,
+  /** Foto ikon yang sama, diperbesar 3 kali dan tanpa latar, untuk bagian atas halaman Smart Classroom (docs/162). */
+  large: "/home/sensei-besar.webp",
+  half: "/home/sensei-besar-480.webp",
+} as const;
 
 /**
  * Figur マナビ先生 untuk papan Explainer di Smart Classroom (gambar user "Professional Presenter with Headset",

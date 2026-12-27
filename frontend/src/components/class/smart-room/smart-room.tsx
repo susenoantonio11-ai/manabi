@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Isi halaman Smart Classroom (docs/154, desain disetujui user 2026-12-27 12:39 WIB): ruang kelas dari bangku siswa, bahasa,
+ * Isi halaman Smart Classroom (docs/154, desain disetujui user 2026-12-27 12:39 WIB): Sensei dengan percakapan enam bahasa (docs/162), bahasa,
  * lima langkah, trik, tanya jawab dua arah, pembahasan, tumpukan buku kurikulum, lalu bangku kosong. Pilihan kelas ada di beranda (docs/156). Dipakai halaman terbuka /smart-classroom dan
  * halaman depan setiap kelas. Gambar papannya tangkapan ruang yang asli, percakapannya contoh dan ditandai contoh.
  */
@@ -10,6 +10,7 @@ import { Fragment, useLayoutEffect, useState, type CSSProperties, type ReactNode
 import { fill } from "@/components/course/jlpt-text";
 import { GRAMMAR_BOOKS } from "@/components/about/curriculum-data";
 import { STEP_JA, STEPS } from "@/components/class/class-lesson";
+import { MANABI_SENSEI } from "@/lib/brand-assets";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { clock, usePageVideo } from "@/lib/page-videos";
 import { TRANSLATE_LANGS } from "@/lib/translate-langs";
@@ -17,13 +18,14 @@ import { SMART_ROOM_TEXT, type SmartRoomText } from "./smart-room-text";
 import "./smart-room.css";
 
 const ART = "/classroom/promo/";
-/** Arti 〜たら di papan besar, selalu lima bahasa sekaligus (user 2026-12-27 12:43 WIB). */
-const MEANINGS = [
-  ["id", "Indonesia", "kalau, setelah"],
-  ["en", "English", "if, after"],
-  ["vi", "Tiếng Việt", "nếu, sau khi"],
-  ["km", "ខ្មែរ", "បើ, បន្ទាប់ពី"],
-  ["my", "မြန်မာ", "ရင်၊ ပြီးရင်"],
+/** Percakapan di sekeliling Sensei, selalu enam bahasa sekaligus (user 2026-12-27 20:27 WIB). */
+const TALKS = [
+  ["id", "Indonesia", "Apa arti 〜たら?", "Kalau, setelah."],
+  ["en", "English", "What does 〜たら mean?", "If, after."],
+  ["vi", "Tiếng Việt", "〜たら nghĩa là gì?", "Nếu, sau khi."],
+  ["km", "ខ្មែរ", "〜たら មានន័យថាអ្វី?", "បើ, បន្ទាប់ពី"],
+  ["my", "မြန်မာ", "〜たら ဘာအဓိပ္ပာယ်လဲ။", "ရင်၊ ပြီးရင်"],
+  ["ja", "日本語", "〜たらの意味は？", "もし、〜のあとで。"],
 ];
 /** Kalimat yang sama dengan T.lang.own dalam bahasa lain. */
 const SIGN = [
@@ -56,92 +58,56 @@ export function useWidePage() {
 
 const useText = () => SMART_ROOM_TEXT[useI18n().locale];
 
-/** Ruang kelas dan layar besar. action = tombol di bawah kalimat pembuka. */
+/** Sensei di depan lingkaran putih dengan percakapan enam bahasa (docs/162). action = tombol di bawah kalimat pembuka. */
 export function SmartRoomHero({ action }: { action?: ReactNode }) {
   const T = useText();
   const video = usePageVideo(["classroom-promo"]);
   const [playing, setPlaying] = useState(false);
+  const film = playing && video;
   return (
     <div className="smr">
-      <section className={`smr-room${action ? "" : " is-in"}`} aria-labelledby="scr-title">
-        <div className="smr-dado" aria-hidden />
-        <div className="smr-floor" aria-hidden />
-        {/* eslint-disable-next-line @next/next/no-img-element -- hiasan dari /public */}
-        <img className="smr-win" src={`${ART}window.svg`} alt="" width={342} height={444} />
-        <Wall />
-        <div className="lp-wrap smr-top">
-          <h1 id="scr-title">
-            <Lines of={T.title} />
-          </h1>
-          <div>
+      <section className="smr-top" aria-labelledby="scr-title">
+        <div className="lp-wrap">
+          <div className="smr-intro">
+            <h1 id="scr-title">
+              <Lines of={T.title} />
+            </h1>
             <p className="smr-lead">{T.lead}</p>
             {action}
-          </div>
-        </div>
-        <div className="smr-screen">
-          <div className="smr-frame">
-            {playing && video ? (
-              <video src={video.url} poster={video.poster} controls autoPlay playsInline aria-label={T.watch} data-testid="smart-room-film" />
-            ) : (
-              <>
-                <span className="smr-pat" lang="ja">
-                  〜たら
-                </span>
-                <dl className="smr-mean" translate="no">
-                  {MEANINGS.map(([code, name, text]) => (
-                    <div key={code} lang={code}>
-                      <dt>{name}</dt>
-                      <dd>{text}</dd>
-                    </div>
-                  ))}
-                </dl>
-                <div className="smr-bub is-q">
-                  <Mixed of={T.askWhen} />
-                </div>
-                <div className="smr-bub is-a">{T.sayWhen}</div>
-                {/* eslint-disable-next-line @next/next/no-img-element -- foto Sensei dari /public */}
-                <img className="smr-sen" src="/home/sensei-welcome.webp" alt="" width={1126} height={1080} />
-                {video && (
-                  <button type="button" className="smr-play" onClick={() => setPlaying(true)} data-testid="smart-room-play">
-                    <i aria-hidden>
-                      <svg viewBox="0 0 24 24">
-                        <path d="M5 2l16 10L5 22z" />
-                      </svg>
-                    </i>
-                    {fill(T.watchFor, { t: clock(video.duration) })}
-                  </button>
-                )}
-              </>
+            {video && !playing && (
+              <button type="button" className="smr-play" onClick={() => setPlaying(true)} data-testid="smart-room-play">
+                <i aria-hidden>
+                  <svg viewBox="0 0 24 24">
+                    <path d="M5 2l16 10L5 22z" />
+                  </svg>
+                </i>
+                {fill(T.watchFor, { t: clock(video.duration) })}
+              </button>
             )}
           </div>
+          {film ? (
+            <video className="smr-film" src={film.url} poster={film.poster} controls autoPlay playsInline aria-label={T.watch} data-testid="smart-room-film" />
+          ) : (
+            <div className="smr-around">
+              <div className="smr-sun" aria-hidden>
+                {/* eslint-disable-next-line @next/next/no-img-element -- foto Sensei dari /public */}
+                <img src={MANABI_SENSEI.large} srcSet={`${MANABI_SENSEI.half} 480w, ${MANABI_SENSEI.large} 960w`} sizes="(max-width: 820px) 290px, 500px" alt="" width={960} height={960} />
+              </div>
+              {TALKS.map(([code, name, ask, say], i) => (
+                <div key={code} className={`smr-say${i > 2 ? " is-right" : ""}`} style={{ "--row": i % 3 } as CSSProperties} lang={code} translate="no" data-testid="smart-room-say">
+                  <small>{name}</small>
+                  <span>{ask}</span>
+                  <b>{say}</b>
+                </div>
+              ))}
+              <p className="smr-eg-top">{T.example}</p>
+            </div>
+          )}
         </div>
-        <picture>
-          <source media="(max-width: 820px)" srcSet={`${ART}desks.svg`} width={1560} height={380} />
-          <img className="smr-desks" src={`${ART}desks-lebar.svg`} alt="" width={2200} height={380} />
-        </picture>
       </section>
     </div>
   );
 }
-
-const Wall = () => (
-  <svg className="smr-wall" width="190" height="253" viewBox="14 0 222 296" aria-hidden>
-    <circle cx="125" cy="52" r="46" fill="#fff" stroke="#10131c" strokeWidth="6" />
-    <path d="M125 52V24M125 52l20 12" stroke="#10131c" strokeWidth="6" strokeLinecap="round" />
-    <rect x="16" y="124" width="218" height="170" rx="4" fill="#c98a4b" />
-    <rect x="26" y="134" width="198" height="150" fill="#e9c48f" />
-    <rect x="38" y="146" width="66" height="86" fill="#fff" />
-    <text x="71" y="202" fill="#c71925">
-      夢
-    </text>
-    <rect x="114" y="154" width="66" height="86" fill="#fff" />
-    <text x="147" y="210" fill="#10131c">
-      友
-    </text>
-    <circle cx="71" cy="148" r="5" fill="#1f4288" />
-    <circle cx="147" cy="156" r="5" fill="#c71925" />
-  </svg>
-);
 
 /** Semua bagian sesudah ruang kelas. again = siswa sudah punya pelajaran, action = tombol di bangku kosong. */
 export function SmartRoomStory({ again = false, action }: { again?: boolean; action: ReactNode }) {

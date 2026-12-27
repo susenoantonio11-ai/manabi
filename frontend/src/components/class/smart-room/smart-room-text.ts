@@ -3,14 +3,12 @@ import type { AuthLocale } from "@/lib/i18n/auth-i18n";
 
 const id = {
   title: ["Kelas yang bisa", "kamu ajak bicara."],
-  lead: "Di Smart Classroom, kamu belajar di papan, menonton Sensei, dan bertanya kapan saja. Subtitle dan kamusnya tersedia dalam 12 bahasa.",
+  lead: "Belajar di papan, tonton Sensei, dan bertanya kapan saja. Subtitle dan kamusnya tersedia dalam 12 bahasa.",
   signUp: "Daftar dan mulai belajar",
   signIn: "Sudah punya akun",
   pick: "Pilih kelasmu",
   resume: "Lanjutkan pelajaran",
   begin: "Mulai pelajaran",
-  askWhen: ["Sensei, kapan ", "〜たら", " dipakai?"],
-  sayWhen: "Saat satu hal terjadi setelah hal lain selesai.",
   watch: "Tonton video",
   watchFor: "Tonton video, {t}",
   close: "Tutup",
@@ -29,6 +27,7 @@ const id = {
     right: "Benar!",
     why: "降る menjadi 降った, lalu tambahkan ら. Artinya, kalau hujan, saya tidak pergi.",
   },
+  example: "Contoh percakapan.",
   sample: "Contoh percakapan. Sensei di chat adalah AI.",
   facts: [
     ["Lewat tulisan atau suara", "Mikrofon menyala hanya setelah kamu setuju."],
@@ -81,14 +80,12 @@ export type SmartRoomText = typeof id;
 
 const en: SmartRoomText = {
   title: ["A classroom you", "can talk to."],
-  lead: "In the Smart Classroom you study on the board, watch Sensei, and ask whenever you like. Subtitles and the dictionary come in 12 languages.",
+  lead: "Study on the board, watch Sensei, and ask whenever you like. Subtitles and the dictionary come in 12 languages.",
   signUp: "Sign up and start",
   signIn: "I have an account",
   pick: "Pick your class",
   resume: "Continue the lesson",
   begin: "Start the lesson",
-  askWhen: ["Sensei, when do I use ", "〜たら", "?"],
-  sayWhen: "When one thing happens after another is done.",
   watch: "Watch the video",
   watchFor: "Watch the video, {t}",
   close: "Close",
@@ -107,6 +104,7 @@ const en: SmartRoomText = {
     right: "Correct!",
     why: "降る becomes 降った, then add ら. It means: if it rains, I will not go.",
   },
+  example: "Sample conversation.",
   sample: "Sample conversation. Sensei in the chat is an AI.",
   facts: [
     ["By typing or by voice", "The microphone turns on only after you agree."],
@@ -158,14 +156,12 @@ const en: SmartRoomText = {
 
 const ja: SmartRoomText = {
   title: ["話しかけられる", "教室。"],
-  lead: "Smart Classroomでは、黒板で学び、先生の解説を見て、いつでも質問できます。字幕と辞書は12言語に対応しています。",
+  lead: "黒板で学び、先生の解説を見て、いつでも質問できます。字幕と辞書は12言語に対応しています。",
   signUp: "登録して学習を始める",
   signIn: "アカウントをお持ちの方",
   pick: "クラスを選ぶ",
   resume: "授業を続ける",
   begin: "授業を始める",
-  askWhen: ["先生、", "〜たら", "はいつ使いますか。"],
-  sayWhen: "あることが終わって、次のことが起こるときです。",
   watch: "動画を見る",
   watchFor: "動画を見る（{t}）",
   close: "閉じる",
@@ -184,6 +180,7 @@ const ja: SmartRoomText = {
     right: "正解！",
     why: "「降る」を「降った」にして、「ら」をつけます。雨の場合は行かない、という意味です。",
   },
+  example: "会話の例です。",
   sample: "会話の例です。チャットの先生はAIです。",
   facts: [
     ["文字でも、声でも", "マイクは同意したあとだけオンになります。"],
