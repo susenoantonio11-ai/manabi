@@ -2,6 +2,7 @@
 import uuid
 from datetime import UTC, datetime
 
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models import CardReview, LearningProgress, StudyCard
@@ -16,6 +17,27 @@ MASTERED_INTERVAL = 21  # hari. Interval review sepanjang ini dianggap dikuasai 
 def next_days(lp: LearningProgress) -> int:
     """Jarak hari bila kartu sekarang dinilai "good", untuk ditulis di tombol sebelum dijawab."""
     return srs.sm2(lp.ease_factor, lp.interval_days, lp.repetitions, GRADE_Q["good"])[1]
+
+
+def last_again(db: Session, user_id: uuid.UUID, card_ids: list[uuid.UUID]) -> set[uuid.UUID]:
+    """Kartu yang review terakhirnya dinilai "again"."""
+    if not card_ids:
+        return set()
+    last = (select(CardReview.card_id, CardReview.grade,
+                   func.row_number().over(partition_by=CardReview.card_id, order_by=CardReview.reviewed_at.desc()).label("rn"))
+            .where(CardReview.user_id == user_id, CardReview.card_id.in_(card_ids)).subquery())
+    return set(db.scalars(select(last.c.card_id).where(last.c.rn == 1, last.c.grade == "again")))
+
+
+def state(card: StudyCard | None, lp: LearningProgress | None, again: bool, now: datetime) -> str:
+    """not_started, learning, review (jatuh tempo atau terakhir dijawab lupa), atau mastered. Sama untuk kanji dan kosakata."""
+    if card is None or (card.status == CollectionStatus.NEW and lp is None):
+        return "not_started"
+    if card.status == CollectionStatus.MASTERED:
+        return "mastered"
+    if again or (lp is not None and lp.due_at is not None and lp.due_at <= now):
+        return "review"
+    return "learning"
 
 
 def review_card(db: Session, user_id: uuid.UUID, card: StudyCard, grade: str,

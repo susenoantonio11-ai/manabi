@@ -32,7 +32,7 @@ export const pad = (n: number) => String(n).padStart(2, "0");
 type Loaded<T> = { data: T | null; error: boolean } | null;
 
 /** Data lama tetap tampil selama dimuat ulang, supaya halaman tidak berkedip setiap kali satu kata dinilai. */
-function useApi<T>(path: string | null, schema: z.ZodType<T>): Loaded<T> {
+export function useApi<T>(path: string | null, schema: z.ZodType<T>): Loaded<T> {
   const [tick, setTick] = useState(0);
   const [state, setState] = useState<{ path: string; value: Loaded<T> } | null>(null);
   useEffect(() => {

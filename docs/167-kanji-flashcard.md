@@ -46,6 +46,6 @@ API baru: `GET /kanji-library/forgotten`, `GET /kanji-library/packs`, serta `exc
 
 Flashcard kanji di tab Latihan (`kanji-material-practice.tsx`, `kanji-practice.tsx`). Alamat lamanya (`/kanji/learn?…&drill=flashcard` dan
 `/library/kanji?view=flashcard`) dialihkan ke halaman ini. Kuis, Menulis, Soal JLPT, dan Soal JFT di tab Latihan tidak berubah. Vocabulary Flashcard
-dan halaman ulang gabungan `/cards/study` juga tidak berubah.
+(kini halaman sendiri, [171](171-vocabulary-flashcard.md)) dan halaman ulang gabungan `/cards/study` juga tidak berubah.
 
 Dijaga `e2e/kanji-flashcard.mjs` sampai 360 px dan `backend/tests/test_kanji_library_api.py`.
