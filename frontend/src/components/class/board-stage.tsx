@@ -48,6 +48,11 @@ export function useStage(on: boolean, draft: string) {
     const sheet = el?.querySelector<HTMLElement>(".exb-sheet");
     if (!on || !el || !board || !sheet) return;
     const fit = () => {
+      board.style.setProperty("--zoom", "1"); // ukuran pilihan siswa (docs/149) dipasang lagi sesudahnya
+      measure();
+      board.style.removeProperty("--zoom");
+    };
+    const measure = () => {
       for (let n = 1; n > 0.45; n -= 0.05) {
         el.style.setProperty("--fit", n.toFixed(2));
         if (sheet.offsetHeight <= STAGE.h && sheet.scrollWidth <= STAGE.w) break;

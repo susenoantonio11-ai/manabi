@@ -27,7 +27,7 @@ export type Chalk = z.infer<typeof chalk>;
 export type BoardLook = z.infer<typeof lookSchema>;
 export type BoardArt = z.infer<typeof artSchema>;
 export type BoardLabel = (typeof LABELS)[number];
-const captionSchema = z.object({ start: z.number(), end: z.number(), text: z.string(), tokens: z.array(token).default([]), big: z.boolean().default(false), /** Catatan dari berkas materi, dibahas dengan kata lain (docs/75). */ note: z.boolean().default(false), /** Tempat poin di papan (docs/78, docs/79). null = hanya diucapkan, tidak ditulis di papan. */ role: z.enum(POINT_ROLES).nullable().default(null), /** Urutan baris di berkas materi. */ n: z.number().nullable().default(null), /** Ditulis AI (docs/89): said = dibahas di video, added = ditambahkan AI. */ ai: z.enum(["said", "added"]).nullable().default(null), look: lookSchema.nullable().default(null), art: artSchema.nullable().default(null) });
+export const captionSchema = z.object({ start: z.number(), end: z.number(), text: z.string(), tokens: z.array(token).default([]), big: z.boolean().default(false), /** Catatan dari berkas materi, dibahas dengan kata lain (docs/75). */ note: z.boolean().default(false), /** Tempat poin di papan (docs/78, docs/79). null = hanya diucapkan, tidak ditulis di papan. */ role: z.enum(POINT_ROLES).nullable().default(null), /** Urutan baris di berkas materi. */ n: z.number().nullable().default(null), /** Ditulis AI (docs/89): said = dibahas di video, added = ditambahkan AI. */ ai: z.enum(["said", "added"]).nullable().default(null), look: lookSchema.nullable().default(null), art: artSchema.nullable().default(null) });
 export const MATERIAL_MAX_MB = 50;
 const boardSchema = z.object({
   filename: z.string(),
@@ -210,6 +210,8 @@ export function videoStates(items: ExplainerVideoItem[]): Map<string, (typeof HA
 export type ScriptPart = z.infer<typeof scriptPartSchema>;
 export type VideoScene = z.infer<typeof videoSceneSchema>;
 export type VideoCaption = z.infer<typeof captionSchema>;
+/** Isi papan yang disimpan. Furigana dan ukuran tulisan dihitung server. */
+export const plainCaptions = (c: VideoCaption[]) => c.map(({ start, end, text, note, role, n, ai, look, art }) => ({ start, end, text, note, role, n, ai, look, art }));
 
 export const videoUrl = (id: string) => api(`/study/explainers/videos/${id}/url`, urlSchema).then((d) => d.url);
 

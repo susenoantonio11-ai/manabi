@@ -603,8 +603,12 @@ def _look(look: dict, text: str) -> dict:
 
 def _captions(items: list[dict], x: ExplainerVideo) -> list[dict]:
     """Kalimat yang diucapkan sekaligus ditulis di papan. big = contoh kalimat dari materi, ditulis besar."""
+    return tidy(items, [video_board.norm(e) for e in [*(e["ja"] for e in x.source["examples"]), *x.source.get("board_examples", [])]])
+
+
+def tidy(items: list[dict], examples: list[str]) -> list[dict]:
+    """Tulisan papan yang siap disimpan: dirapikan, diberi furigana, dan yang kosong dibuang."""
     out = []
-    examples = [video_board.norm(e) for e in [*(e["ja"] for e in x.source["examples"]), *x.source.get("board_examples", [])]]
     for c in sorted(items, key=lambda c: (c["start"], bool(c.get("note")))):
         if art := c.get("role") == "art" and c.get("art"):  # simbol, sketsa, atau tempat judul: tanpa tulisan
             out.append({"start": round(c["start"], 2), "end": round(max(c["start"], c["end"]), 2), "text": "", "tokens": [], "note": True, "role": "art", "n": None, "big": False, "look": c.get("look"), "art": art})

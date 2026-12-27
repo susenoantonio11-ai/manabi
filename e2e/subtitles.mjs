@@ -1,6 +1,7 @@
 // E2E docs/102: subtitle video Sensei dalam bahasa pilihan siswa, di komputer dan ponsel. Backend lokal dengan AI_PROVIDER=mock.
 // VIDEO_KEY=grammar:<id> yang punya video tayang, kalimat ketiganya contoh berbahasa Jepang. SHOTS=<folder> menyimpan tangkapan layar.
 import { createRequire } from "node:module";
+import { choose, chosen, openMenu } from "./player-menu.mjs";
 const require = createRequire(import.meta.url);
 let chromium;
 try { ({ chromium } = require("playwright")); } catch { ({ chromium } = require(process.env.PLAYWRIGHT_PATH || "/opt/node-tools/node_modules/playwright")); }
@@ -29,18 +30,19 @@ await Promise.all([["1440", { width: 1440, height: 900 }], ["390", { width: 390,
   };
   await open();
   const cap = page.locator("[data-testid=explainer-caption]");
-  const pick = page.locator("[data-testid=subtitle-lang]");
-  ok((await pick.inputValue()) === "off" && !(await cap.count()), `${name}: subtitle awalnya mati, pilihannya terlihat`);
-  await pick.selectOption("spoken");
+  const pick = (id) => choose(page, "subtitle", `subtitle-lang-${id}`);
+  const picked = (id) => chosen(page, "subtitle", `subtitle-lang-${id}`);
+  ok((await picked("off")) && !(await cap.count()), `${name}: subtitle awalnya mati, pilihannya terlihat`);
+  await pick("spoken");
   ok((await cap.innerText()).includes(said[0].text), `${name}: sesuai ucapan Sensei`);
-  await pick.selectOption("km");
+  await pick("km");
   await page.waitForSelector("[data-testid=subtitle-status][data-state=ready]");
   ok((await cap.innerText()).includes("Khmer") && (await cap.getAttribute("lang")) === "km", `${name}: subtitle Khmer`);
   await page.click("[data-testid=explainer-start]");
   // Contoh Jepang tetap terbaca di atas artinya
   await page.waitForFunction((s) => Number(document.querySelector("[data-testid=explainer-video-player]").dataset.time) > s, said[2].start + 0.3, { timeout: 30000 });
   ok((await cap.locator(".exp-cc-ja").count()) === 1 && (await cap.innerText()).includes("Khmer"), `${name}: subtitle berganti mengikuti ucapan, contoh Jepang tetap tampil`);
-  await pick.selectOption("vi");
+  await pick("vi");
   await page.waitForSelector("[data-testid=subtitle-status][data-state=ready]");
   ok((await cap.innerText()).includes("Vietnamese"), `${name}: bahasa diganti saat video berjalan`);
   await page.locator(".exp-screen").evaluate((e) => { e.style.scrollMarginTop = "90px"; e.scrollIntoView({ block: "start" }); });
@@ -50,10 +52,10 @@ await Promise.all([["1440", { width: 1440, height: 900 }], ["390", { width: 390,
   ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name}: tidak ada geser samping`);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/subtitle-${name}.png` });
   await open();
-  ok((await pick.inputValue()) === "vi", `${name}: pilihan bahasa diingat`);
+  ok(await picked("vi"), `${name}: pilihan bahasa diingat`);
   await page.evaluate(() => document.documentElement.classList.add("dark"));
-  ok((await page.locator(".exp-sub").evaluate((e) => getComputedStyle(e).color)) === "rgb(17, 17, 17)", `${name}: tulisan tetap hitam di mode gelap`);
-  await pick.scrollIntoViewIfNeeded();
+  await openMenu(page, "subtitle");
+  ok((await page.locator("[data-testid=explainer-menu]").evaluate((e) => getComputedStyle(e).color)) === "rgb(17, 17, 17)", `${name}: tulisan tetap hitam di mode gelap`);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/subtitle-${name}-bawah.png` });
 }));
 ok(!errors.length, `tidak ada error halaman ${errors.join(" | ")}`);

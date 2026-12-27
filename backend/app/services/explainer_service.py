@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from app.ai.explainer import EXPLAINER_PROMPT_VERSION, EXPLAINER_SYSTEM, ExplainerScript, explainer_prompt
 from app.models import (
-    ChoukaiQuestion, ExplainerVideo, GrammarPattern, Kanji, KanjiExample, KanjiMeaning, LessonExplainer, LessonTopic, Question,
+    ChoukaiQuestion, ExplainerVideo, GrammarPattern, Kanji, KanjiExample, KanjiMeaning, LessonBoard, LessonExplainer, LessonTopic, Question,
     ReadingPassage, User, VocabExample, Vocabulary,
 )
 from app.models.content import question_grammar, question_vocabulary
@@ -628,6 +628,7 @@ def version(db: Session, keys: list[str]) -> str:
         LessonExplainer.target_key.in_(keys), LessonExplainer.status == "approved").order_by(LessonExplainer.id)))
     rows += db.execute(select(ExplainerVideo.id, ExplainerVideo.updated_at).where(
         ExplainerVideo.target_key.in_(keys), ExplainerVideo.status == "approved").order_by(ExplainerVideo.id)).all()
+    rows += db.execute(select(LessonBoard.target_key, LessonBoard.updated_at).where(LessonBoard.target_key.in_(keys)).order_by(LessonBoard.target_key)).all()
     return hashlib.sha256("|".join(f"{i}:{at.isoformat()}" for i, at in rows).encode()).hexdigest()[:16]
 
 

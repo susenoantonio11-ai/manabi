@@ -31,6 +31,7 @@ import {
   explainerVideoItemsSchema,
   narration,
   partOf,
+  plainCaptions,
   sendOwnVoice,
   timeText,
   uploadBoardMaterial,
@@ -65,8 +66,6 @@ const ACCEPT = "video/mp4,video/webm,video/quicktime";
 const msg = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
 const ignore = () => undefined;
 
-/** Isi yang disimpan. Furigana dan ukuran tulisan dihitung server. */
-const plain = (c: VideoCaption[]) => c.map(({ start, end, text, note, role, n, ai, look, art }) => ({ start, end, text, note, role, n, ai, look, art }));
 const isQuestion = (kind: VideoScene["kind"]) => kind === "question" || kind === "arrange" || kind === "answer";
 /** Berapa pilihan nomor untuk jenis papan itu. 0 = papan tanpa nomor. */
 const pool = (s: ExplainSource, kind: VideoScene["kind"]) => (kind === "example" ? 9 : isQuestion(kind) ? s.questions.length : 0);
@@ -396,7 +395,7 @@ export function ExplainerVideoStudio({ T, items, onItems, ensure, picker, way, o
   const save = (scenes: VideoScene[], captions: VideoCaption[], publish: boolean) =>
     run("save", async () => {
       if (!current) return null;
-      const body = { scenes, captions: plain(captions), publish };
+      const body = { scenes, captions: plainCaptions(captions), publish };
       const d = await api(`/admin/explainer-videos/${current.id}`, explainerVideoAdminSchema, { method: "PATCH", body });
       setCurrent(d);
       await refresh();
@@ -1030,7 +1029,7 @@ function VideoReview({
       setWriting((w) => (w === null ? w : "open"));
     }
   }
-  const dirty = JSON.stringify([scenes, plain(captions)]) !== JSON.stringify([x.scenes, plain(x.captions)]);
+  const dirty = JSON.stringify([scenes, plainCaptions(captions)]) !== JSON.stringify([x.scenes, plainCaptions(x.captions)]);
   // Pratinjau langsung memakai isi editor, urut waktu
   const preview = useMemo(() => ({ ...x, scenes: [...scenes].sort((a, b) => a.start - b.start), captions: [...captions].sort((a, b) => a.start - b.start) }), [x, scenes, captions]);
   const errors = x.issues.filter((i) => i.level === "error");
@@ -1211,7 +1210,7 @@ function VideoReview({
         key={`${x.spoken.origin}-${x.spoken.waiting}`}
         s={x.spoken}
         live={x.status === "approved"}
-        dirty={dirty && JSON.stringify([scenes, plain(captions)]) !== JSON.stringify([start.scenes, plain(start.captions)])}
+        dirty={dirty && JSON.stringify([scenes, plainCaptions(captions)]) !== JSON.stringify([start.scenes, plainCaptions(start.captions)])}
         busy={busy}
         vx={vx}
         onPlay={(at) => control.current?.play(at, at + 5)}

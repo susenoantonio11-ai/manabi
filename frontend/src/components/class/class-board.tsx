@@ -4,15 +4,17 @@
  * Smartboard dengan lima langkah tetap めあて, 形, 場面, 練習, まとめ (docs/121). Isinya hanya dari data pelajaran dan
  * Pembahasan yang sudah disetujui. Langkah tanpa data menulisnya apa adanya. Papan TANPA avatar dan tanpa suara otomatis.
  */
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { BoardSoundContext, STEP_JA, STEPS, formulaRows, type Step, type VirtualBoard, type VirtualExample, type VirtualLesson, type VirtualToken } from "@/components/class/class-lesson";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { PenLine } from "lucide-react";
+import { BoardSoundContext, STEP_JA, STEPS, formulaRows, wordType, type Step, type VirtualBoard, type VirtualExample, type VirtualLesson, type VirtualToken } from "@/components/class/class-lesson";
+import { BoardFit, BoardZoom, useBoardZoom } from "@/components/class/board-zoom";
 import { Stamp, type LessonNote } from "@/components/class/class-notes";
 import { ringBell, type ClassVoice } from "@/components/class/class-voice";
 import { CLASSROOM_TEXT, type ClassroomText } from "@/components/class/classroom-text";
 import { Ruby } from "@/components/class/explainer-board";
 import { FreeBoard } from "@/components/class/free-board";
 import { SlideReader } from "@/components/class/slide-reader";
-import { SmartBoard, boardPages } from "@/components/class/smart-board";
+import { SmartBoard, boardPages, savedPage } from "@/components/class/smart-board";
 import { fill } from "@/components/course/jlpt-text";
 import { verbForm, type VerbForm } from "@/components/grammar/grammar-forms";
 import { VERBS } from "@/components/grammar/grammar-master-data";
@@ -20,7 +22,7 @@ import { GRAMMAR_MASTER_TEXT } from "@/components/grammar/grammar-master-text";
 import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { readerSchema } from "@/lib/study-schemas";
-import { readPref, type Explained } from "@/lib/use-explainers";
+import { pickView, readPref, type Explained, type LessonBoard } from "@/lib/use-explainers";
 
 /** Pinggir papan: tanggal dan nama siswa sebagai 日直. */
 export function BoardEdge({ date, name }: { date: string; name: string }) {
@@ -80,7 +82,14 @@ function FormBoard({ board, T, onSay }: { board: VirtualBoard; T: ClassroomText;
       {formula && (
         <>
           <p className={`scr-big scr-jp${board.heading.length > 14 ? " is-long" : ""}`} lang="ja">
-            {board.heading}
+            {/^[〜～]/.test(board.heading) ? (
+              <>
+                <span className="whitespace-nowrap">{board.heading.slice(0, 2)}</span>
+                {board.heading.slice(2)}
+              </>
+            ) : (
+              board.heading
+            )}
           </p>
           <p className="scr-mean">{board.meaning}</p>
         </>
@@ -98,16 +107,21 @@ function FormBoard({ board, T, onSay }: { board: VirtualBoard; T: ClassroomText;
         </>
       )}
       {formula ? (
-        formula.rows.map((row, r) => (
-          <p key={r} className="scr-formula" lang="ja" data-testid="board-formula">
-            {row.map((part, i) => (
-              <span key={i} className="contents">
-                {i > 0 && <i>+</i>}
-                <span className={i === 0 ? "is-blue" : undefined}>{i === 0 && first ? first : part}</span>
-              </span>
-            ))}
-          </p>
-        ))
+        formula.rows.map((row, r) => {
+          // Beberapa jenis kata: namanya kecil di depan, bentuknya di dalam kotak
+          const { type, text } = wordType(row[0]);
+          return (
+            <p key={r} className={`scr-formula${formula.rows.length > 1 ? " is-row" : ""}`} lang="ja" data-testid="board-formula">
+              {type && text && <small>{type}</small>}
+              {row.map((part, i) => (
+                <span key={i} className="contents">
+                  {i > 0 && <i>+</i>}
+                  <span className={i === 0 ? "is-blue" : part.length <= 8 ? "whitespace-nowrap" : undefined}>{i > 0 ? part : (first ?? (text || part))}</span>
+                </span>
+              ))}
+            </p>
+          );
+        })
       ) : (
         <>
           <p className="scr-big scr-jp" lang="ja">
@@ -312,6 +326,8 @@ export function ClassBoard({
   loading,
   text,
   explained,
+  saved,
+  onEdit,
   voice,
   note,
   written,
@@ -329,6 +345,10 @@ export function ClassBoard({
   /** Teks pelajaran untuk papan bila tidak ada data lain. */
   text?: string;
   explained: Explained;
+  /** Papan pelajaran yang disusun akun official (docs/149). */
+  saved: LessonBoard | null;
+  /** Edit papan, hanya untuk akun official. videoId = papan video yang sedang tampil, null = papan pelajaran. */
+  onEdit?: (videoId: string | null) => void;
   voice: ClassVoice;
   note: LessonNote;
   /** Jawaban Sensei yang ditulis ke papan lewat Chat. */
@@ -363,7 +383,12 @@ export function ClassBoard({
 
   const ready = explained.state === "ready";
   const shown = mode ?? (lesson?.live ? "live" : "lesson");
-  const pages = step === "form" && shown === "lesson" && ready ? boardPages(explained, readPref(), null, locale) : [];
+  // Video Sensei selalu didahulukan, lalu papan yang disusun akun official, lalu naskah papan bersuara
+  const picked = explained.state === "ready" ? pickView(explained, readPref()) : null;
+  const video = picked?.view === "video" ? picked.video : undefined;
+  const mine = !video && saved && board ? savedPage(board, saved.captions, locale) : null;
+  const pages = step !== "form" || shown !== "lesson" ? [] : mine ? [mine] : ready ? boardPages(explained, readPref(), null, locale) : [];
+  const { zoom } = useBoardZoom();
   const at = Math.min(page, Math.max(0, pages.length - 1));
 
   const examples = board?.examples ?? [];
@@ -417,15 +442,30 @@ export function ClassBoard({
     </button>
   );
 
+  /** Ukuran tulisan, dan tombol edit di papan yang memang bisa diubah di sini. */
+  const boardTools = (
+    <>
+      <BoardZoom />
+      {onEdit && step === "form" && shown === "lesson" && (video || board) && (
+        <button type="button" className="scr-edit" onClick={() => onEdit(video?.id ?? null)} data-testid="board-edit">
+          <PenLine aria-hidden /> <span>{T.editBoard}</span>
+        </button>
+      )}
+    </>
+  );
+
   const own = (children: ReactNode) => (
     <section className={`avr-chalk scr-board is-${step}`} aria-label={`Smartboard ${STEP_JA[step]}`} data-testid="virtual-chalkboard">
-      {children}
-      {written && (
-        <p className="scr-written" data-testid="board-written">
-          <b>{T.sensei}:</b> {written}
-        </p>
-      )}
+      <BoardFit key={step}>
+        {children}
+        {written && (
+          <p className="scr-written" data-testid="board-written">
+            <b>{T.sensei}:</b> {written}
+          </p>
+        )}
+      </BoardFit>
       <div className="scr-boardbar">
+        {boardTools}
         {nextButton}
       </div>
       <BoardEdge date={date} name={name} />
@@ -434,7 +474,7 @@ export function ClassBoard({
 
   /** Papan yang punya susunannya sendiri: papan interaktif, papan Sensei, dan coret bebas. */
   const framed = (children: ReactNode) => (
-    <section className="scr-framed" data-testid="virtual-chalkboard">
+    <section className={`scr-framed is-${shown}`} data-testid="virtual-chalkboard">
       {children}
       {written && (
         <p className="scr-written is-paper" data-testid="board-written">
@@ -442,6 +482,7 @@ export function ClassBoard({
         </p>
       )}
       <div className="scr-boardbar is-paper">
+        {shown !== "draw" && boardTools}
         {nextButton}
       </div>
     </section>
@@ -505,7 +546,11 @@ export function ClassBoard({
       shown === "draw"
         ? framed(<FreeBoard />)
         : shown === "live" && lesson.live
-          ? framed(<BoardSoundContext.Provider value={{ canSpeak: voice.canSpeak, speak: (x) => void voice.speak(x) }}>{lesson.live.node}</BoardSoundContext.Provider>)
+          ? framed(
+              <BoardFit min={0.72}>
+                <BoardSoundContext.Provider value={{ canSpeak: voice.canSpeak, speak: (x) => void voice.speak(x) }}>{lesson.live.node}</BoardSoundContext.Provider>
+              </BoardFit>,
+            )
           : pages.length
             ? framed(<SmartBoard pages={pages} index={at} onPick={setPage} />)
             : explained.state === "loading"
@@ -558,7 +603,7 @@ export function ClassBoard({
   }
 
   return (
-    <div ref={shell} className="scr-boards" data-testid="class-board" data-step={step}>
+    <div ref={shell} className="scr-boards" style={{ "--zoom": zoom / 100 } as CSSProperties} data-testid="class-board" data-step={step}>
       {modes}
       {body}
       <div className="scr-steps" role="group" aria-label={T.stepsLabel}>

@@ -5,6 +5,7 @@ import { Languages, Loader2 } from "lucide-react";
 import { VoiceSources } from "@/components/sources/voice-sources";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { TRANSLATE_LANGS } from "@/lib/translate-langs";
+import type { MenuRow } from "@/components/class/player-screen";
 import { DUB_LANGS, type Dub } from "@/lib/use-dub";
 
 const k = (key: string) => key as I18nKey;
@@ -13,8 +14,6 @@ export const dubLang = (saved: string | null | undefined, spoken: string) => (sa
 
 export function DubPicker({ lang, spoken, dub, onPick }: { lang: string | null; /** Bahasa asli videonya. */ spoken: string; dub: Dub; onPick: (lang: string | null) => void }) {
   const { t } = useI18n();
-  const name = TRANSLATE_LANGS.find((x) => x.code === lang)?.label ?? "";
-  const { state, error } = dub;
   return (
     <div className="exp-sub">
       <label>
@@ -36,7 +35,32 @@ export function DubPicker({ lang, spoken, dub, onPick }: { lang: string | null; 
           </optgroup>
         </select>
       </label>
-      {state !== "idle" && (
+      <DubStatus lang={lang} dub={dub} />
+    </div>
+  );
+}
+
+/** Pilihan yang sama untuk menu roda gigi di dalam layar (docs/149). Bahasa yang belum punya mesin suara tidak bisa dipilih. */
+export function dubRow(t: (key: I18nKey) => string, lang: string | null, spoken: string, onPick: (lang: string | null) => void): MenuRow {
+  return {
+    id: "voice",
+    label: t(k("explainer.dub.label")),
+    icon: <Languages aria-hidden />,
+    options: [
+      { id: "original", label: t(k("explainer.dub.original")), on: !lang, testId: "dub-lang-original", pick: () => onPick(null) },
+      ...TRANSLATE_LANGS.filter((x) => x.code !== spoken && DUB_LANGS.includes(x.code)).map((x) => ({ id: x.code, label: x.label, lang: x.code, on: lang === x.code, testId: `dub-lang-${x.code}`, pick: () => onPick(x.code) })),
+      ...TRANSLATE_LANGS.filter((x) => !DUB_LANGS.includes(x.code)).map((x) => ({ id: x.code, label: `${x.label} (${t(k("explainer.dub.soon"))})`, on: false, off: true, testId: `dub-lang-${x.code}`, pick: () => undefined })),
+    ],
+  };
+}
+
+/** Keterangan suara mesin dari terjemahan AI. Wajib tampil selama sulih suara dipakai. */
+export function DubStatus({ lang, dub }: { lang: string | null; dub: Dub }) {
+  const { t } = useI18n();
+  const name = TRANSLATE_LANGS.find((x) => x.code === lang)?.label ?? "";
+  const { state, error } = dub;
+  if (state === "idle") return null;
+  return (
         <p role="status" data-testid="dub-status" data-state={state}>
           {state === "translating" || state === "making" ? (
             <>
@@ -55,7 +79,5 @@ export function DubPicker({ lang, spoken, dub, onPick }: { lang: string | null; 
             </>
           )}
         </p>
-      )}
-    </div>
   );
 }

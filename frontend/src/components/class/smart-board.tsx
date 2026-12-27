@@ -12,7 +12,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { VirtualBoard } from "@/components/class/class-lesson";
 import { ExplainerBoard } from "@/components/class/explainer-board";
 import { PointsBoard, boardTag } from "@/components/class/video-board";
-import { boardScene, isAsked } from "@/lib/explainer-videos";
+import { boardScene, isAsked, type VideoCaption } from "@/lib/explainer-videos";
 import { sceneSchema, type ExplainLang, type ExplainScene, type ExplainSource } from "@/lib/explainers";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { pickView, type Explained, type ExplainPref } from "@/lib/use-explainers";
@@ -36,7 +36,7 @@ function sourceText(source: ExplainSource, s: Pick<ExplainScene, "kind" | "ref">
   return sentence(source.heading);
 }
 
-function lessonSource(b: VirtualBoard): ExplainSource {
+export function lessonSource(b: VirtualBoard): ExplainSource {
   return {
     kind: "lesson",
     title: b.heading,
@@ -79,6 +79,16 @@ export function boardPages(explained: Explained, pref: Partial<ExplainPref>, les
   // Sedang dimuat: papan tidak menampilkan isi lama yang sebentar lagi berganti
   if (explained.state === "loading" || !lesson) return [];
   return fromSource(lessonSource(lesson), [lessonScene("pattern", null), ...lesson.examples.slice(0, 5).map((_, i) => lessonScene("example", i + 1))], locale);
+}
+
+/** Papan pelajaran yang disusun akun official di Smart Classroom (docs/149). */
+export function savedPage(lesson: VirtualBoard, points: VideoCaption[], lang: ExplainLang): BoardPage {
+  return {
+    label: "板書",
+    text: [lesson.heading, ...points.map((c) => c.text).filter(Boolean)].map(sentence).join(""),
+    lang: "ja",
+    node: <PointsBoard source={lessonSource(lesson)} points={points} lang={lang} time={null} />,
+  };
 }
 
 export function SmartBoard({ pages, index, onPick, note }: { pages: BoardPage[]; index: number; onPick: (i: number) => void; note?: ReactNode }) {

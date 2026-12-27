@@ -82,6 +82,7 @@ export function ClassRoom({
   onClosePanel,
   chat,
   tools,
+  stage = false,
   children,
 }: {
   root: RefObject<HTMLElement | null>;
@@ -109,6 +110,8 @@ export function ClassRoom({
   /** Chat mengambang di atas papan. */
   chat: ReactNode;
   tools: ReactNode;
+  /** Pemutar Pembahasan: isinya memenuhi ruang dan membawa garis bawahnya sendiri (docs/149). */
+  stage?: boolean;
   children: ReactNode;
 }) {
   const { t, locale } = useI18n();
@@ -147,7 +150,7 @@ export function ClassRoom({
   );
 
   return (
-    <section ref={root} className={`scr-room is-${tab}`} aria-label={T.room} data-testid="virtual-classroom">
+    <section ref={root} className={`scr-room is-${tab}${stage ? " is-stage" : ""}`} aria-label={T.room} data-testid="virtual-classroom">
       <header className="scr-bar">
         {back}
         {chip && (
@@ -237,12 +240,14 @@ export function ClassRoom({
         )}
       </div>
       {chat}
-      <footer className="scr-foot">
-        {hint}
-        <p className="scr-machine">
-          <VoiceSources machine newTab />
-        </p>
-      </footer>
+      {!stage && (
+        <footer className="scr-foot">
+          {hint}
+          <p className="scr-machine">
+            <VoiceSources machine newTab />
+          </p>
+        </footer>
+      )}
     </section>
   );
 }

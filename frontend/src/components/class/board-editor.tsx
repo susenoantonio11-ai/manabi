@@ -47,6 +47,7 @@ export function BoardEditor({
   onSave,
   onUndo,
   vx,
+  timeless = false,
   children,
 }: {
   captions: VideoCaption[];
@@ -61,6 +62,8 @@ export function BoardEditor({
   onSave: () => void;
   onUndo: () => void;
   vx: Tx;
+  /** Papan tanpa video (docs/149): tidak ada detik yang perlu diatur. */
+  timeless?: boolean;
   children: (edit: BoardEdit | undefined, tools: ReactNode) => ReactNode;
 }) {
   const wx: Tx = (key, vars) => vx(`boardEdit.${key}`, vars);
@@ -290,7 +293,7 @@ export function BoardEditor({
               </select>
             </label>
           )}
-          {!label && (
+          {!label && !timeless && (
             <div className="exw-field">
               <span>{wx("when")}</span>
               <div className="exw-when">
@@ -346,7 +349,7 @@ export function BoardEditor({
           <Check className="size-4" aria-hidden /> {wx("close")}
         </button>
       </div>
-      <p className="mam-hint">{wx("note")}</p>
+      {!timeless && <p className="mam-hint">{wx("note")}</p>}
     </div>,
   );
 }

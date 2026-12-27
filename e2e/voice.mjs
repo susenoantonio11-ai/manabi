@@ -3,6 +3,7 @@
 // dijawab 503 seperti saat deploy. Yang diperiksa: suara server dipakai di semua adegan, tidak ada henti lebih dari
 // MAX_GAP detik, jeda lalu lanjut dari detik yang sama. KEY=grammar:<id> LANG_ID=id|en|ja (mode = naskah yang terakhir disetujui) SPEED=1.
 import { createRequire } from "node:module";
+import { choose } from "./player-menu.mjs";
 const require = createRequire(import.meta.url);
 let chromium;
 try { ({ chromium } = require("playwright")); } catch { ({ chromium } = require(process.env.PLAYWRIGHT_PATH || "/opt/node-tools/node_modules/playwright")); }
@@ -33,8 +34,8 @@ await page.waitForURL((u) => !u.pathname.startsWith("/login"));
 await page.goto(`${B}/grammar/learn?level=${process.env.LEVEL || 1}&point=${KEY.split(":")[1]}`);
 await page.click("[data-testid=virtual-class-enter]");
 await page.click("[data-testid=virtual-tab-explain]");
-await page.click(`[data-testid=explainer-lang-${LANG_ID}]`);
-await page.selectOption(".exp-bar select", SPEED);
+await choose(page, "lang", `explainer-lang-${LANG_ID}`);
+await choose(page, "speed", `explainer-speed-${SPEED}`);
 await page.evaluate(() => {
   // Catat tiap 100 ms: adegan, posisi, keras suara
   window.__v = [];

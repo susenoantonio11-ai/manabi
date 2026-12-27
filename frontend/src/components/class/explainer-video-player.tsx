@@ -5,7 +5,7 @@
  * (docs/60). Bedanya: figur, suara, dan waktunya berasal dari video, isi papan berganti pada detik yang sudah ditinjau.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
-import { Captions, CaptionsOff, Loader2, Maximize2, Minimize2, Pause, Play, RotateCcw, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react";
+import { Captions, CaptionsOff, Gauge, Loader2, Pause, Play, RotateCcw, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react";
 import { VoiceSources } from "@/components/sources/voice-sources";
 import { Ruby } from "@/components/class/explainer-board";
 import type { PlayerVoice } from "@/components/class/explainer-player";
@@ -13,8 +13,9 @@ import { SenseiPresenter } from "@/components/class/sensei-presenter";
 import { ExplainerBoard } from "@/components/class/explainer-board";
 import type { BoardEdit } from "@/components/class/board-stage";
 import { PointsBoard } from "@/components/class/video-board";
-import { DubPicker, dubLang } from "@/components/class/dub-picker";
-import { SubtitlePicker, subtitleLang } from "@/components/class/subtitle-picker";
+import { DubPicker, DubStatus, dubLang, dubRow } from "@/components/class/dub-picker";
+import { PlayerScreen, type MenuRow } from "@/components/class/player-screen";
+import { SubtitlePicker, SubtitleStatus, subtitleLang, subtitleRow } from "@/components/class/subtitle-picker";
 import { VideoFigure } from "@/components/class/video-figure";
 import { activeAt, boardScene, isAsked, videoUrl, type ExplainerVideo } from "@/lib/explainer-videos";
 import { clock } from "@/lib/explainers";
@@ -37,28 +38,24 @@ export type VideoControl = { time: () => number; seek: (t: number) => void; /** 
 export function ExplainerVideoPlayer({
   video: x,
   sound,
-  picks,
   prefs,
   onPrefs,
   controlRef,
-  full,
-  onFull,
   edit,
   tools,
+  room,
 }: {
   video: ExplainerVideo;
   sound: Pick<PlayerVoice, "voiceRef" | "onSpeaking" | "interruptRef">;
-  /** Pilihan bahasa dan tampilan di atas papan. */
-  picks?: ReactNode;
   prefs?: Prefs;
   onPrefs?: (p: Prefs) => void;
   controlRef?: RefObject<VideoControl | null>;
-  full?: boolean;
-  onFull?: () => void;
   /** Tulisan papan diubah langsung di papan (docs/88), hanya dari tinjauan admin. */
   edit?: BoardEdit;
   /** Alat edit tepat di bawah papan. */
   tools?: ReactNode;
+  /** Di ruang kelas: papan memenuhi ruang dan tombolnya di dalam layar (docs/149). rows = pilihan bahasa dan tampilan di menu. */
+  room?: { rows: MenuRow[]; onEdit?: () => void };
 }) {
   const { t } = useI18n();
   const { voiceRef, onSpeaking, interruptRef } = sound;
@@ -210,155 +207,212 @@ export function ExplainerVideoPlayer({
   const width = x.width ?? 9;
   const height = x.height ?? 16;
   const fraction = total ? Math.min(1, (ended ? total : time) / total) : 0;
+  const toggle = () => (playing ? pause() : play());
+  const prev = () => seek(time - scene.start > 2 || index === 0 ? scene.start : x.scenes[index - 1].start);
+  const next = () => seek(x.scenes[index + 1].start);
+  const pickSpeed = (v: number) => {
+    setSpeed(v);
+    onPrefs?.({ speed: v });
+  };
+  const pickDub = (to: string | null) => {
+    setDubIn(to);
+    onPrefs?.({ dub: to });
+  };
+  const stage = (
+    <>
+      {isAsked(scene) && !edit ? (
+        <ExplainerBoard key={`${x.id}-${index}`} source={x.source} scene={boardScene(scene)} lang={x.lang} progress={progress} />
+      ) : (
+        <PointsBoard source={x.source} points={points} lang={x.lang} time={started && !edit ? time : null} edit={edit} />
+      )}
+      {/* Sebelum video diputar: figur resmi yang sama, tangan terlihat (mockup docs/68) */}
+      {x.keyed && <SenseiPresenter />}
+      <div className="exp-figure" data-shown={shown}>
+        <video
+          ref={ref}
+          src={src ?? undefined}
+          crossOrigin="anonymous"
+          playsInline
+          preload="auto"
+          muted={mute || dubbed}
+          className={x.keyed ? "is-source" : ""}
+          aria-label={t(k("explainer.video.figure"))}
+          onPlay={() => {
+            setStarted(true);
+            setPlaying(true);
+            onSpeaking(true);
+          }}
+          onPlaying={() => {
+            tries.current = 0;
+            setWaiting(false);
+          }}
+          onPause={(e) => {
+            if (!e.currentTarget.ended) audioRef.current?.pause();
+            setPlaying(false);
+            setWaiting(false);
+            onSpeaking(false);
+          }}
+          onWaiting={() => {
+            setWaiting(true);
+            audioRef.current?.pause();
+          }}
+          onEnded={() => setEnded(true)}
+          onLoadedMetadata={(e) => {
+            const v = e.currentTarget;
+            v.playbackRate = speed;
+            const r = resume.current;
+            resume.current = null;
+            if (!r) return;
+            v.currentTime = r.at;
+            if (r.play) void v.play().catch(() => undefined);
+          }}
+          onError={() => {
+            if (!src) return;
+            // Tautan kedaluwarsa atau jaringan putus: minta tautan baru dan lanjutkan dari detik yang sama
+            resume.current ??= { at: time, play: playing };
+            setSrc(null);
+            setPlaying(false);
+            onSpeaking(false);
+            if (tries.current++ < RETRIES) window.setTimeout(() => void load(), 800 * tries.current);
+            else setFailed(true);
+          }}
+          data-testid="explainer-video"
+        />
+        {dub.src && <audio ref={audioRef} src={dub.src} preload="auto" muted={mute} onLoadedMetadata={(e) => (e.currentTarget.playbackRate = speed)} data-testid="explainer-dub" />}
+        <VideoFigure videoRef={ref} width={width} height={height} keyed={x.keyed} onReady={() => setShown(true)} />
+      </div>
+      {!started && !failed && !edit && (
+        <button type="button" className="exp-start" onClick={play} aria-label={t(k("explainer.play"))} data-testid="explainer-start">
+          <Play className="size-8" aria-hidden />
+        </button>
+      )}
+      {(waiting || failed) && (
+        <p className="exp-wait" role="status">
+          {failed ? (
+            t(k("explainer.video.failed"))
+          ) : (
+            <>
+              <Loader2 className="size-4 animate-spin" aria-hidden /> {t(k("explainer.video.loading"))}
+            </>
+          )}
+        </p>
+      )}
+    </>
+  );
+  const captionLine = cc && spoken.length > 0 && (
+    <p className="exp-cc" lang={translated && sub ? sub : x.lang} aria-live="polite" data-testid="explainer-caption">
+      {translated && sub !== "ja" && onlyJapanese(caption.text) && (
+        // Kalimat contoh Jepang tetap terbaca di atas artinya
+        <span className="exp-cc-ja" lang="ja">
+          {caption.tokens.length ? <Ruby tokens={caption.tokens} /> : caption.text}
+        </span>
+      )}
+      {translated ? translated.tokens.length ? <Ruby tokens={translated.tokens} /> : translated.text : caption.tokens.length ? <Ruby tokens={caption.tokens} /> : caption.text}
+    </p>
+  );
+  const track = (
+    <div
+      className="exp-track"
+      role="slider"
+      tabIndex={0}
+      aria-label={t(k("explainer.video.position"))}
+      aria-valuemin={0}
+      aria-valuemax={Math.round(total)}
+      aria-valuenow={Math.round(time)}
+      aria-valuetext={`${clock(time)} / ${clock(total)}`}
+      onClick={(e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        seek(((e.clientX - r.left) / r.width) * total);
+      }}
+      onKeyDown={(e) => {
+        const to = { ArrowRight: time + 5, ArrowUp: time + 5, ArrowLeft: time - 5, ArrowDown: time - 5, Home: 0, End: total }[e.key];
+        if (to === undefined) return;
+        e.preventDefault();
+        seek(to);
+      }}
+      data-testid="explainer-track"
+      data-scene={index + 1}
+    >
+      <i style={{ width: `${(fraction * 100).toFixed(2)}%` }} />
+    </div>
+  );
+  const note = (
+    <p className="avc-note" data-testid="explainer-video-note">
+      {t(k("explainer.video.origin"))} <VoiceSources newTab />
+    </p>
+  );
+  const screen = `exp-screen is-video${x.keyed ? "" : " is-framed"}${started ? "" : " is-idle"}${live ? " is-live" : ""}`;
 
+  if (room)
+    return (
+      <section className="exp is-room" aria-label={t(k("explainer.tab"))} data-testid="explainer-video-player" data-playing={playing} data-time={time.toFixed(1)}>
+        <PlayerScreen
+          className={screen}
+          buttons={{
+            playing,
+            ended,
+            onPlay: toggle,
+            onPrev: prev,
+            onNext: next,
+            prevOff: false,
+            nextOff: index >= x.scenes.length - 1,
+            time: `${clock(time)} / ${clock(total)}`,
+            mute,
+            onMute: () => setMute(!mute),
+            cc,
+            onCc: () => pickSubtitle({ cc: !cc }),
+            menu: [...room.rows, ...(spoken.length ? [dubRow(t, dubIn, x.lang, pickDub), subtitleRow(t, cc, sub, pickSubtitle)] : []), { id: "speed", label: t(k("explainer.speed")), icon: <Gauge aria-hidden />, options: SPEEDS.map((v) => ({ id: String(v), label: `${v}x`, on: v === speed, testId: `explainer-speed-${v}`, pick: () => pickSpeed(v) })) }],
+            onEdit: room.onEdit,
+          }}
+          track={track}
+          caption={captionLine}
+          status={
+            <>
+              {spoken.length > 0 && <DubStatus lang={dubIn} dub={dub} />}
+              {cc && spoken.length > 0 && <SubtitleStatus lang={sub} subtitles={subtitles} />}
+            </>
+          }
+          note={note}
+        >
+          {stage}
+        </PlayerScreen>
+      </section>
+    );
   return (
     <section className="exp" aria-label={t(k("explainer.tab"))} data-testid="explainer-video-player" data-playing={playing} data-time={time.toFixed(1)}>
-      {picks && <div className="exp-picks">{picks}</div>}
-      <div className={`exp-screen is-video${x.keyed ? "" : " is-framed"}${started ? "" : " is-idle"}${live ? " is-live" : ""}`}>
-        {isAsked(scene) && !edit ? (
-          <ExplainerBoard key={`${x.id}-${index}`} source={x.source} scene={boardScene(scene)} lang={x.lang} progress={progress} />
-        ) : (
-          <PointsBoard source={x.source} points={points} lang={x.lang} time={started && !edit ? time : null} edit={edit} />
-        )}
-        {/* Sebelum video diputar: figur resmi yang sama, tangan terlihat (mockup docs/68) */}
-        {x.keyed && <SenseiPresenter />}
-        <div className="exp-figure" data-shown={shown}>
-          <video
-            ref={ref}
-            src={src ?? undefined}
-            crossOrigin="anonymous"
-            playsInline
-            preload="auto"
-            muted={mute || dubbed}
-            className={x.keyed ? "is-source" : ""}
-            aria-label={t(k("explainer.video.figure"))}
-            onPlay={() => {
-              setStarted(true);
-              setPlaying(true);
-              onSpeaking(true);
-            }}
-            onPlaying={() => {
-              tries.current = 0;
-              setWaiting(false);
-            }}
-            onPause={(e) => {
-              if (!e.currentTarget.ended) audioRef.current?.pause();
-              setPlaying(false);
-              setWaiting(false);
-              onSpeaking(false);
-            }}
-            onWaiting={() => {
-              setWaiting(true);
-              audioRef.current?.pause();
-            }}
-            onEnded={() => setEnded(true)}
-            onLoadedMetadata={(e) => {
-              const v = e.currentTarget;
-              v.playbackRate = speed;
-              const r = resume.current;
-              resume.current = null;
-              if (!r) return;
-              v.currentTime = r.at;
-              if (r.play) void v.play().catch(() => undefined);
-            }}
-            onError={() => {
-              if (!src) return;
-              // Tautan kedaluwarsa atau jaringan putus: minta tautan baru dan lanjutkan dari detik yang sama
-              resume.current ??= { at: time, play: playing };
-              setSrc(null);
-              setPlaying(false);
-              onSpeaking(false);
-              if (tries.current++ < RETRIES) window.setTimeout(() => void load(), 800 * tries.current);
-              else setFailed(true);
-            }}
-            data-testid="explainer-video"
-          />
-          {dub.src && <audio ref={audioRef} src={dub.src} preload="auto" muted={mute} onLoadedMetadata={(e) => (e.currentTarget.playbackRate = speed)} data-testid="explainer-dub" />}
-          <VideoFigure videoRef={ref} width={width} height={height} keyed={x.keyed} onReady={() => setShown(true)} />
-        </div>
-        {!started && !failed && !edit && (
-          <button type="button" className="exp-start" onClick={play} aria-label={t(k("explainer.play"))} data-testid="explainer-start">
-            <Play className="size-8" aria-hidden />
-          </button>
-        )}
-        {(waiting || failed) && (
-          <p className="exp-wait" role="status">
-            {failed ? (
-              t(k("explainer.video.failed"))
-            ) : (
-              <>
-                <Loader2 className="size-4 animate-spin" aria-hidden /> {t(k("explainer.video.loading"))}
-              </>
-            )}
-          </p>
-        )}
+      <div className={screen}>
+        {stage}
       </div>
       {tools}
 
-      {cc && spoken.length > 0 && (
-        <p className="exp-cc" lang={translated && sub ? sub : x.lang} aria-live="polite" data-testid="explainer-caption">
-          {translated && sub !== "ja" && onlyJapanese(caption.text) && (
-            // Kalimat contoh Jepang tetap terbaca di atas artinya
-            <span className="exp-cc-ja" lang="ja">
-              {caption.tokens.length ? <Ruby tokens={caption.tokens} /> : caption.text}
-            </span>
-          )}
-          {translated ? translated.tokens.length ? <Ruby tokens={translated.tokens} /> : translated.text : caption.tokens.length ? <Ruby tokens={caption.tokens} /> : caption.text}
-        </p>
-      )}
+      {captionLine}
       {spoken.length > 0 && (
         <DubPicker
           lang={dubIn}
           spoken={x.lang}
           dub={dub}
-          onPick={(to) => {
-            setDubIn(to);
-            onPrefs?.({ dub: to });
-          }}
+          onPick={pickDub}
         />
       )}
       {spoken.length > 0 && <SubtitlePicker on={cc} lang={sub} subtitles={subtitles} onPick={pickSubtitle} />}
 
       <div className="exp-bar">
-        <button type="button" onClick={() => seek(time - scene.start > 2 || index === 0 ? scene.start : x.scenes[index - 1].start)} aria-label={t(k("explainer.prev"))} data-testid="explainer-prev">
+        <button type="button" onClick={prev} aria-label={t(k("explainer.prev"))} data-testid="explainer-prev">
           <SkipBack className="size-5" aria-hidden />
         </button>
         <button
           type="button"
           className="is-main"
-          onClick={() => (playing ? pause() : play())}
+          onClick={toggle}
           aria-label={playing ? t(k("explainer.pause")) : ended ? t(k("explainer.replay")) : t(k("explainer.play"))}
           data-testid="explainer-play"
         >
           {playing ? <Pause className="size-5" aria-hidden /> : ended ? <RotateCcw className="size-5" aria-hidden /> : <Play className="size-5" aria-hidden />}
         </button>
-        <button type="button" onClick={() => seek(x.scenes[index + 1].start)} disabled={index >= x.scenes.length - 1} aria-label={t(k("explainer.next"))} data-testid="explainer-next">
+        <button type="button" onClick={next} disabled={index >= x.scenes.length - 1} aria-label={t(k("explainer.next"))} data-testid="explainer-next">
           <SkipForward className="size-5" aria-hidden />
         </button>
-        <div
-          className="exp-track"
-          role="slider"
-          tabIndex={0}
-          aria-label={t(k("explainer.video.position"))}
-          aria-valuemin={0}
-          aria-valuemax={Math.round(total)}
-          aria-valuenow={Math.round(time)}
-          aria-valuetext={`${clock(time)} / ${clock(total)}`}
-          onClick={(e) => {
-            const r = e.currentTarget.getBoundingClientRect();
-            seek(((e.clientX - r.left) / r.width) * total);
-          }}
-          onKeyDown={(e) => {
-            const to = { ArrowRight: time + 5, ArrowUp: time + 5, ArrowLeft: time - 5, ArrowDown: time - 5, Home: 0, End: total }[e.key];
-            if (to === undefined) return;
-            e.preventDefault();
-            seek(to);
-          }}
-          data-testid="explainer-track"
-          data-scene={index + 1}
-        >
-          <i style={{ width: `${(fraction * 100).toFixed(2)}%` }} />
-        </div>
+        {track}
         <span className="exp-count">
           {clock(time)} / {clock(total)}
         </span>
@@ -376,10 +430,7 @@ export function ExplainerVideoPlayer({
         <select
           value={speed}
           aria-label={t(k("explainer.speed"))}
-          onChange={(e) => {
-            setSpeed(Number(e.target.value));
-            onPrefs?.({ speed: Number(e.target.value) });
-          }}
+          onChange={(e) => pickSpeed(Number(e.target.value))}
         >
           {SPEEDS.map((s) => (
             <option key={s} value={s}>
@@ -387,15 +438,8 @@ export function ExplainerVideoPlayer({
             </option>
           ))}
         </select>
-        {onFull && (
-          <button type="button" onClick={onFull} aria-pressed={!!full} aria-label={full ? t(k("virtualClass.exitFull")) : t(k("virtualClass.full"))}>
-            {full ? <Minimize2 className="size-5" aria-hidden /> : <Maximize2 className="size-5" aria-hidden />}
-          </button>
-        )}
       </div>
-      <p className="avc-note" data-testid="explainer-video-note">
-        {t(k("explainer.video.origin"))} <VoiceSources newTab />
-      </p>
+      {note}
     </section>
   );
 }

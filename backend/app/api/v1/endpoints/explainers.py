@@ -11,10 +11,11 @@ from app.schemas.explainer import (
     PatternSuggestIn, PlayerOut, Program, RejectIn, SourceOut, TargetIn, TopicDraftOut, TopicIn, TopicKind, TopicOut, TopicSuggestIn,
 )
 from app.schemas.grammar import AssistOut
+from app.schemas.lesson_board import BoardIn, BoardOut
 from app.schemas.subtitle import SubtitleIn, SubtitlesOut
 from app.models.enums import UserRole
 from app.services import explainer_service as svc
-from app.services import lesson_material, lesson_pattern, speech, subtitles, tts
+from app.services import lesson_board, lesson_material, lesson_pattern, speech, subtitles, tts
 from app.services.explainer_frame import framed
 
 router = APIRouter(prefix="/study/explainers", tags=["explainers"])
@@ -30,6 +31,26 @@ def published(user: CurrentUser, db: DbSession, key: Annotated[list[str], Query(
 def version(user: CurrentUser, db: DbSession, key: Annotated[list[str], Query(min_length=1, max_length=20)]):
     """Dibaca pemutar tiap beberapa detik: berubah = ada narasi yang baru disimpan atau disetujui."""
     return {"version": svc.version(db, [k[:160] for k in key])}
+
+
+@router.get("/boards", response_model=list[BoardOut])
+def boards(user: CurrentUser, db: DbSession, key: Annotated[list[str], Query(min_length=1, max_length=20)]):
+    """Papan pelajaran yang disusun akun official (docs/149)."""
+    return lesson_board.boards(db, [k[:160] for k in key])
+
+
+@admin_router.put("/boards", response_model=BoardOut)
+def save_board(body: BoardIn, user: AdminUser, db: DbSession):
+    out = lesson_board.save(db, user.id, body)
+    db.commit()
+    return out
+
+
+@admin_router.delete("/boards", status_code=status.HTTP_204_NO_CONTENT)
+def reset_board(key: Annotated[str, Query(max_length=160)], user: AdminUser, db: DbSession):
+    """Kembali ke papan awal dari data pelajaran."""
+    lesson_board.reset(db, key)
+    db.commit()
 
 
 @router.get("/lessons", response_model=list[LessonOut])

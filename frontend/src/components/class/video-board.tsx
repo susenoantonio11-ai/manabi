@@ -34,10 +34,12 @@ function useFit(on: boolean, box: RefObject<HTMLElement | null>, text: string) {
     const el = box.current?.closest<HTMLElement>(".exb");
     if (!on || !el) return;
     const fit = () => {
+      el.style.setProperty("--zoom", "1"); // ukuran pilihan siswa (docs/149) dipasang lagi sesudahnya
       for (let n = 1; n > 0.35; n -= 0.02) {
         el.style.setProperty("--fit", n.toFixed(2));
-        if (el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth) return;
+        if (el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth) break;
       }
+      el.style.removeProperty("--zoom");
     };
     fit();
     const watch = new ResizeObserver(fit);
