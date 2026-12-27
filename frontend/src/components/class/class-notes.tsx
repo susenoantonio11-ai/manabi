@@ -44,6 +44,8 @@ export type LessonNote = {
   page: NotePageData;
   finishedAt: string | null;
   state: "loading" | "ready" | "saving" | "failed";
+  /** Catatan tamu hanya ada selama halamannya terbuka (docs/166). */
+  local: boolean;
   /** Ubah halaman lalu simpan sesaat kemudian. */
   patch: (p: Partial<NotePageData> | ((cur: NotePageData) => Partial<NotePageData>)) => void;
   addStep: (s: Step) => void;
@@ -52,8 +54,8 @@ export type LessonNote = {
 };
 
 /** Catatan pelajaran yang sedang dibuka. lessonKey null = pelajaran belum siap. */
-export function useLessonNote(meta: { course: string; lessonKey: string | null; title: string; href: string; oldKey: string }): LessonNote {
-  const { course, lessonKey, title, href, oldKey } = meta;
+export function useLessonNote(meta: { course: string; lessonKey: string | null; title: string; href: string; oldKey: string; local?: boolean }): LessonNote {
+  const { course, lessonKey, title, href, oldKey, local = false } = meta;
   const [st, setSt] = useState<{ key: string | null; page: NotePageData; finishedAt: string | null; state: LessonNote["state"] }>({ key: null, page: EMPTY, finishedAt: null, state: "loading" });
   const cur = useRef({ key: null as string | null, page: EMPTY, body: { course, title, href } });
   const timer = useRef(0);
@@ -63,6 +65,7 @@ export function useLessonNote(meta: { course: string; lessonKey: string | null; 
     timer.current = 0;
     const { key, page, body } = cur.current;
     if (!key) return false;
+    if (local) return true;
     setSt((s) => ({ ...s, state: "saving" }));
     try {
       const saved = await api("/study/notes", noteSchema, { method: "PUT", body: { ...body, lesson_key: key, page, finished } });
@@ -72,7 +75,7 @@ export function useLessonNote(meta: { course: string; lessonKey: string | null; 
       setSt((s) => (s.key === key ? { ...s, state: "failed" } : s));
       return false;
     }
-  }, []);
+  }, [local]);
 
   useEffect(() => {
     if (!lessonKey) return;
@@ -82,6 +85,10 @@ export function useLessonNote(meta: { course: string; lessonKey: string | null; 
       cur.current = { key: lessonKey, page, body: { course, title: cut(title, 200), href: cut(href, 500) } };
       setSt({ key: lessonKey, page, finishedAt, state: "ready" });
     };
+    if (local) {
+      open(EMPTY, null);
+      return;
+    }
     // Catatan lama yang hanya tersimpan di perangkat dipindahkan ke catatan bebas
     let old = "";
     try {
@@ -117,6 +124,7 @@ export function useLessonNote(meta: { course: string; lessonKey: string | null; 
     page: ready ? st.page : EMPTY,
     finishedAt: ready ? st.finishedAt : null,
     state: ready ? st.state : "loading",
+    local,
     patch,
     addStep: (s) => !cur.current.page.steps.includes(s) && patch((x) => ({ steps: [...x.steps, s] })),
     finish: () => send(true),

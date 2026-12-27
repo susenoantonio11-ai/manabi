@@ -13,13 +13,12 @@ panel Pilih kategori di dalam ruang, jadi keduanya dihapus.
 | Pembuka `/vocabulary`, `/kanji`, `/grammar`, `/practice/reading`, `/practice/choukai` | Tujuan |
 | --- | --- |
 | Siswa dengan program aktif dan akun official | Ruang kelasnya |
-| Tamu dan akun tanpa program aktif | `/smart-classroom` |
+| Tamu dan akun tanpa program aktif | Ruang yang sama, hanya materi contohnya (docs/166) |
 
-Keputusannya hanya di `doorTarget()` (`frontend/src/lib/class-doors.ts`). Tamu dialihkan `proxy.ts`, yang sudah login oleh `ClassDoor`. Alamat ruangnya
-sendiri (`/grammar/learn` dan seterusnya) tetap dijaga server seperti sebelumnya.
+Keputusannya hanya di `doorTarget()` (`frontend/src/lib/class-doors.ts`). Tamu dialihkan `proxy.ts`, yang sudah login oleh `ClassDoor`. Isi
+ruangnya tetap dijaga server.
 
-**Rencana user (19:06 WIB), belum dikerjakan:** dua materi pertama nanti gratis ditonton umum. Saat itu cukup `doorTarget()` dan penjagaan server
-yang diubah. Jangan membuka aksesnya sebelum user menyuruh.
+Dua materi pertama setiap level terbuka untuk umum sejak docs/166.
 
 ## Pelajaran yang dibuka
 
@@ -50,5 +49,5 @@ tanggal selesai per level di halaman pintu.
 
 ## Pemeriksaan
 
-`e2e/class-entry.mjs` (data uji `e2e/class-entry-seed.py`, hanya database lokal): lima kelas sebagai tamu, akun tanpa program, siswa, dan akun
-official di 1440, 390, dan 360 px. Papan tiap kelas: `vocabulary-room.mjs`, `reading-room.mjs`, `choukai-room.mjs`, `kanji-classroom.mjs`.
+`e2e/class-entry.mjs` (data uji `e2e/class-entry-seed.py`, hanya database lokal): lima kelas sebagai siswa dan akun
+official di 1440, 390, dan 360 px. Tamu: `guest-room.mjs`. Papan tiap kelas: `vocabulary-room.mjs`, `reading-room.mjs`, `choukai-room.mjs`, `kanji-classroom.mjs`.

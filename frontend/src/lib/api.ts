@@ -14,12 +14,18 @@ export class ApiError extends Error {
 
 const BASE = "/api/v1";
 let refreshing: Promise<boolean> | null = null;
+/** Sesinya sudah berakhir dan tidak bisa diperbarui. Ruang kelas tetap bisa dibaca sebagai tamu (docs/166, GUEST_HEADER di backend). */
+let ended = false;
+export const guestHeaders = (): Record<string, string> => (ended ? { "X-Manabi-Guest": "1" } : {});
 
 /** Perbarui login (token akses hanya 15 menit). Dipakai juga oleh pemutar suara yang tidak lewat api(). */
 export async function tryRefresh(): Promise<boolean> {
   // Satu refresh bersamaan untuk banyak request yang gagal 401
   refreshing ??= fetch(`${BASE}/auth/refresh`, { method: "POST", credentials: "same-origin" })
-    .then((r) => r.ok)
+    .then((r) => {
+      ended = r.status === 401;
+      return r.ok;
+    })
     .catch(() => false)
     .finally(() => {
       setTimeout(() => (refreshing = null), 0);
@@ -46,15 +52,17 @@ export async function api<T>(path: string, schema: z.ZodType<T> | null, opts: Op
     res = await fetch(`${BASE}${path}`, {
       ...rest,
       credentials: "same-origin",
-      headers: { ...(body !== undefined ? { "Content-Type": "application/json" } : {}), ...headers },
+      headers: { ...(body !== undefined ? { "Content-Type": "application/json" } : {}), ...guestHeaders(), ...headers },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
     throw new ApiError(0, "network_error", "Tidak dapat terhubung ke server");
   }
 
+  if (path.startsWith("/auth/") && res.ok) ended = false;
   if (res.status === 401 && retry && !path.startsWith("/auth/")) {
-    if (await tryRefresh()) return api(path, schema, { ...opts, retry: false });
+    const knew = ended;
+    if ((await tryRefresh()) || (ended && !knew)) return api(path, schema, { ...opts, retry: false });
   }
   if (!res.ok) throw await parseError(res);
   if (res.status === 204 || schema === null) return undefined as T;

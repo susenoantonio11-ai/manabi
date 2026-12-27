@@ -1,6 +1,7 @@
 "use client";
 
 /** Kertas latihan per materi dan angka nilainya di roadmap (docs/128). */
+import { GuestNote, useGuest } from "@/components/class/guest-lessons";
 import type { ReactNode } from "react";
 import { fill } from "@/components/course/jlpt-text";
 import { useI18n } from "@/lib/i18n/auth-i18n";
@@ -40,5 +41,6 @@ export function RowScore({ score }: { score: { correct: number; total: number } 
 }
 export function ScoreNote() {
   const { locale } = useI18n();
+  if (useGuest().guest) return <GuestNote className="scr-guestnote" />;
   return <p className="mpr-scorenote">{PRACTICE_TEXT[locale].scores}</p>;
 }

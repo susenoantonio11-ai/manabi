@@ -43,6 +43,6 @@ export const STUDENT_GATED_PREFIXES = [
   "/media",
   "/tutor",
 ];
-/** Pintu kelas mengarahkan sendiri menurut akunnya (docs/160), dan halaman penjelasan program terbuka untuk umum (docs/163). */
+/** Pintu kelas mengarahkan sendiri menurut akunnya (docs/160), dan halaman penjelasan program serta ruang kelasnya terbuka untuk umum (docs/163, docs/166). */
 export const isStudentGatedPath = (path: string) =>
   !isOpenPage(path) && STUDENT_GATED_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`));

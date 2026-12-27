@@ -9,6 +9,7 @@
  * Tidak ada angka contoh dari mockup.
  */
 import { useEffect, useState } from "react";
+import { useGuest } from "@/components/class/guest-lessons";
 import { api } from "@/lib/api";
 import { catalogSchema, type CatalogItem } from "@/lib/choukai-schemas";
 
@@ -68,8 +69,10 @@ type CatalogState = { items: CatalogItem[]; levels: Record<string, number>; erro
 
 /** Paket listening Choukai Learning yang sudah dipublish (semua level). null = sedang memuat. */
 export function useChoukaiCatalog() {
+  const { guest } = useGuest();
   const [state, setState] = useState<CatalogState | null>(null);
   useEffect(() => {
+    if (guest) return;
     let alive = true;
     api("/choukai/catalog", catalogSchema)
       .then((c) => alive && setState({ items: c.items, levels: c.levels, error: false }))
@@ -77,7 +80,7 @@ export function useChoukaiCatalog() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [guest]);
   return state;
 }
 

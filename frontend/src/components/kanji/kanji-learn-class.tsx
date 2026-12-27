@@ -33,6 +33,7 @@ import {
   Volume2,
 } from "lucide-react";
 import { useClassHistory, useClassView, useRoomStart, useWatchable, type ClassDashboardData } from "@/components/class/class-dashboard";
+import { RowLock, useGuest } from "@/components/class/guest-lessons";
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
 import type { VirtualBoard, VirtualLesson } from "@/components/class/class-lesson";
 import { RowScore } from "@/components/class/material-practice/practice-sheet";
@@ -124,6 +125,7 @@ function useSentenceTokens(lines: string[], on: boolean) {
 export function KanjiLearnClass() {
   const { t, locale } = useI18n();
   const { user } = useAuth();
+  const { guest, open: isSample } = useGuest();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -195,11 +197,11 @@ export function KanjiLearnClass() {
   const m = mod?.data ?? null;
   const items = useMemo(() => m?.items ?? [], [m]);
   const current: KanjiCard | null =
-    items.find((x) => x.character === charParam) ?? items.find((x) => x.status === "not_started") ?? items[0] ?? null;
+    items.find((x) => x.character === charParam) ?? (guest ? items.find((x) => isSample(`kanji:${x.character}`)) : null) ?? items.find((x) => x.status === "not_started") ?? items[0] ?? null;
   const idx = current ? items.indexOf(current) : -1;
   const meeting = idx >= 0 ? Math.floor(idx / MEETING_SIZE) + 1 : 1;
   const meetings = Math.ceil(items.length / MEETING_SIZE);
-  const { detail, patch } = useKanjiDetail(current?.character ?? null);
+  const { detail, patch } = useKanjiDetail(current && isSample(`kanji:${current.character}`) ? current.character : null);
   const nothing = !!(mods?.error || mod?.error) || (!!list && !list.modules.length);
   useRoomStart({
     lessons: outside || !(m || nothing) ? null : items.map((x) => ({ key: `kanji:${x.character}`, params: { module: String(moduleNo), char: x.character }, open: x.status === "not_started" })),
@@ -259,7 +261,7 @@ export function KanjiLearnClass() {
   const [stateMsg, setStateMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   async function post(path: "status" | "bookmark", body: unknown) {
-    if (!d) return;
+    if (!d || guest) return;
     setBusy(true);
     setStateMsg(null);
     try {
@@ -378,6 +380,7 @@ export function KanjiLearnClass() {
                               </b>
                               <small>{meaning(c).slice(0, 28)}</small>
                             </span>
+                            <RowLock lesson={`kanji:${c.character}`} />
                           </button>
                         );
                       })}
@@ -885,7 +888,7 @@ export function KanjiLearnClass() {
       dashboard={dashboard}
       virtualLesson={virtualLesson}
       // Pembahasan soal hanya ikut dicari setelah soalnya dijawab (docs/60), kalau belum ada tetap pembahasan kanjinya.
-      explain={d ? { keys: [...(examItem?.answered ? [`question:${examItem.id}`] : []), `kanji:${d.character}`] } : null}
+      explain={current ? { keys: [...(examItem?.answered ? [`question:${examItem.id}`] : []), `kanji:${current.character}`] } : null}
       backFallback={PROGRAMS_HREF}
       crumbs={[
         PROGRAM_CRUMB,

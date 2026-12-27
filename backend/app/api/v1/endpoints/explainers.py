@@ -4,7 +4,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Request, Response, status
 
-from app.api.deps import AdminUser, CurrentUser, DbSession
+from app.api.deps import AdminUser, CurrentUser, DbSession, Viewer
 from app.core.rate_limit import limiter
 from app.schemas.explainer import (
     AdminItem, AdminOut, AudioProgress, GenerateIn, LessonOut, MaterialKind, MaterialList, PatchIn, PatternChoice, PatternIn, PatternOut,
@@ -17,40 +17,52 @@ from app.schemas.pattern_tip import TipShown
 from app.schemas.subtitle import SubtitleIn, SubtitlesOut
 from app.models.enums import UserRole
 from app.services import explainer_service as svc
-from app.services import lesson_board, lesson_material, lesson_pattern, pattern_tips, speech, subtitles, tts
+from app.services import free_lessons, lesson_board, lesson_material, lesson_pattern, pattern_tips, speech, subtitles, tts
 from app.services.explainer_frame import framed
 
 router = APIRouter(prefix="/study/explainers", tags=["explainers"])
+# Tanpa gerbang siswa: tamu hanya mendapat materi contoh, diperiksa free_lessons di setiap endpoint (docs/166)
+open_router = APIRouter(prefix="/study/explainers", tags=["explainers"])
 admin_router = APIRouter(prefix="/admin/explainers", tags=["explainers"])
 
 
-@router.get("", response_model=list[PlayerOut])
-def published(user: CurrentUser, db: DbSession, key: Annotated[list[str], Query(min_length=1, max_length=20)]):
-    return svc.published(db, [k[:160] for k in key])
+@open_router.get("", response_model=list[PlayerOut])
+def published(user: Viewer, db: DbSession, key: Annotated[list[str], Query(min_length=1, max_length=20)]):
+    return svc.published(db, free_lessons.readable(db, user, [k[:160] for k in key]))
 
 
-@router.get("/version")
-def version(user: CurrentUser, db: DbSession, key: Annotated[list[str], Query(min_length=1, max_length=20)]):
+@open_router.get("/version")
+def version(user: Viewer, db: DbSession, key: Annotated[list[str], Query(min_length=1, max_length=20)]):
     """Dibaca pemutar tiap beberapa detik: berubah = ada narasi yang baru disimpan atau disetujui."""
-    return {"version": svc.version(db, [k[:160] for k in key])}
+    return {"version": svc.version(db, free_lessons.readable(db, user, [k[:160] for k in key]))}
 
 
-@router.get("/watchable", response_model=WatchableOut)
-def watchable(user: CurrentUser, db: DbSession, kind: Annotated[str, Query(pattern="^(grammar|kanji|vocab|lesson|choukai)$")]):
+@open_router.get("/free", response_model=list[str])
+def free_materials(db: DbSession):
+    """Kunci materi contoh yang terbuka untuk semua orang (docs/166)."""
+    return sorted(free_lessons.keys(db))
+
+
+@open_router.get("/watchable", response_model=WatchableOut)
+def watchable(user: Viewer, db: DbSession, kind: Annotated[str, Query(pattern="^(grammar|kanji|vocab|lesson|choukai)$")]):
     """Materi yang sudah punya pembahasan tayang, untuk memilih pelajaran saat kelas dibuka dari menu (docs/160)."""
-    return svc.watchable(db, kind)
+    out = svc.watchable(db, kind)
+    if free_lessons.is_guest(user):
+        free = free_lessons.keys(db)
+        out = WatchableOut(videos=[k for k in out.videos if k in free], boards=[k for k in out.boards if k in free])
+    return out
 
 
-@router.get("/boards", response_model=list[BoardOut])
-def boards(user: CurrentUser, db: DbSession, key: Annotated[list[str], Query(min_length=1, max_length=20)]):
+@open_router.get("/boards", response_model=list[BoardOut])
+def boards(user: Viewer, db: DbSession, key: Annotated[list[str], Query(min_length=1, max_length=20)]):
     """Papan pelajaran yang disusun akun official (docs/149)."""
-    return lesson_board.boards(db, [k[:160] for k in key])
+    return lesson_board.boards(db, free_lessons.readable(db, user, [k[:160] for k in key]))
 
 
-@router.get("/tips", response_model=list[TipShown])
-def tips(user: CurrentUser, db: DbSession, key: Annotated[list[str], Query(min_length=1, max_length=20)]):
+@open_router.get("/tips", response_model=list[TipShown])
+def tips(user: Viewer, db: DbSession, key: Annotated[list[str], Query(min_length=1, max_length=20)]):
     """コツ pola yang sudah disetujui akun official (docs/153)."""
-    return pattern_tips.shown(db, [k[:160] for k in key])
+    return pattern_tips.shown(db, free_lessons.readable(db, user, [k[:160] for k in key]))
 
 
 @admin_router.put("/boards", response_model=BoardOut)
@@ -73,11 +85,13 @@ def lessons(user: CurrentUser, db: DbSession, program: Program | None = None, ki
     return lesson_material.lessons(db, user, program, list(kind))
 
 
-@router.get("/{eid}/audio/{scene}")
+@open_router.get("/{eid}/audio/{scene}")
 @limiter.limit("240/minute")
-def scene_audio(request: Request, eid: uuid.UUID, scene: int, user: CurrentUser, db: DbSession,
+def scene_audio(request: Request, eid: uuid.UUID, scene: int, user: Viewer, db: DbSession,
                 lang: Literal["id", "ja", "en"] = "id", voice: Literal["male", "female"] = "male"):
     """Suara satu adegan (MP3). Siswa: hanya naskah yang tayang. Dibuat sekali, lalu selalu dari penyimpanan."""
+    if free_lessons.is_guest(user):
+        free_lessons.readable(db, user, [svc.playable(db, eid, admin=False).target_key])
     text, lang = svc.scene_text(db, eid, scene, lang, admin=user.role == UserRole.ADMIN)
     db.close()  # sintesis bisa belasan detik, koneksi database jangan ditahan
     try:
@@ -88,12 +102,16 @@ def scene_audio(request: Request, eid: uuid.UUID, scene: int, user: CurrentUser,
     return Response(content=data, media_type="audio/mpeg", headers={"cache-control": "private, max-age=86400" if used == want else "no-store"})
 
 
-@router.post("/{eid}/subtitles", response_model=SubtitlesOut)
+@open_router.post("/{eid}/subtitles", response_model=SubtitlesOut)
 @limiter.limit("60/minute")
-def script_subtitles(request: Request, eid: uuid.UUID, body: SubtitleIn, user: CurrentUser, db: DbSession):
+def script_subtitles(request: Request, eid: uuid.UUID, body: SubtitleIn, user: Viewer, db: DbSession):
     """Subtitle papan bersuara dalam bahasa di luar naskahnya, diterjemahkan dari teks Indonesia (docs/102)."""
     x = svc.playable(db, eid, admin=user.role == UserRole.ADMIN)
-    return subtitles.get(db, user, "script", x.id, x.title, [s["say"]["id"] for s in framed(x.scenes)], body.lang)
+    free_lessons.readable(db, user, [x.target_key])
+    texts = [s["say"]["id"] for s in framed(x.scenes)]
+    if free_lessons.is_guest(user):
+        return subtitles.stored(db, "script", x.id, texts, body.lang)
+    return subtitles.get(db, user, "script", x.id, x.title, texts, body.lang)
 
 
 @admin_router.get("", response_model=list[AdminItem])

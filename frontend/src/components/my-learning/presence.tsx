@@ -22,7 +22,7 @@ const PAGES: [RegExp, Activity][] = [
 export const activityOf = (path: string) => PAGES.find(([re]) => re.test(path))?.[1] ?? null;
 
 /** Catat hadir selama activity terisi. Halaman yang isinya berganti di alamat yang sama memakainya langsung. */
-export function useStudyPresence(activity: Activity | null) {
+export function useStudyPresence(activity: Activity | null, course?: "grammar") {
   useEffect(() => {
     if (!activity) return;
     let used = Date.now();
@@ -33,7 +33,7 @@ export function useStudyPresence(activity: Activity | null) {
       const playing = [...document.querySelectorAll<HTMLMediaElement>("audio, video")].some((m) => !m.paused && !m.muted);
       if (document.visibilityState !== "visible" || (Date.now() - used > AWAY && !playing)) return;
       // Gagal sekali tidak apa-apa, menit berikutnya dicoba lagi
-      api("/my-learning/presence", null, { method: "POST", body: { activity } }).catch(() => undefined);
+      api("/my-learning/presence", null, { method: "POST", body: { activity, course } }).catch(() => undefined);
     };
     const events = ["pointerdown", "pointermove", "keydown", "scroll", "touchstart"] as const;
     events.forEach((e) => window.addEventListener(e, touch, { passive: true, capture: true }));
@@ -43,10 +43,12 @@ export function useStudyPresence(activity: Activity | null) {
       clearInterval(timer);
       events.forEach((e) => window.removeEventListener(e, touch, { capture: true }));
     };
-  }, [activity]);
+  }, [activity, course]);
 }
 
 export function StudyPresence() {
-  useStudyPresence(activityOf(usePathname()));
+  const path = usePathname();
+  // Membuka kelas Grammar tercatat, supaya tombol di halaman programnya menjadi "Lanjutkan belajar" (docs/166)
+  useStudyPresence(activityOf(path), path === "/grammar/learn" ? "grammar" : undefined);
   return null;
 }

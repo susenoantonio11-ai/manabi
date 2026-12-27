@@ -77,7 +77,7 @@ def test_portal_logout_locks_again_and_portal_login_restores(client, gate_on):
     sid = _enroll(client).json()["student_id"]
     assert client.post(f"{API}/logout").status_code == 204
     assert client.get(f"{API}/me").json()["signed_in"] is False
-    assert client.get("/api/v1/grammar").status_code == 403
+    assert client.get("/api/v1/grammar/facets").status_code == 403
     # Password akun tidak berlaku untuk portal
     assert client.post(f"{API}/login", json={"student_id": sid, "password": "Password123"}).status_code == 401
     r = client.post(f"{API}/login", json={"student_id": sid.lower(), "password": "Portal123"})

@@ -43,6 +43,7 @@ import {
 } from "lucide-react";
 import type { VirtualBoard, VirtualLesson } from "@/components/class/class-lesson";
 import { useClassHistory, useRoomStart, useWatchable, type ClassDashboardData } from "@/components/class/class-dashboard";
+import { RowLock, useGuest } from "@/components/class/guest-lessons";
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
 import { RowScore } from "@/components/class/material-practice/practice-sheet";
 import { useMaterialScores } from "@/components/class/material-practice/practice-store";
@@ -97,6 +98,7 @@ const DEFAULT_PROMPT = "音声を聞いて、正しいものを選んでくだ�
 export function ChoukaiLearnClass() {
   const { t, locale } = useI18n();
   const { user } = useAuth();
+  const { guest } = useGuest();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -146,7 +148,7 @@ export function ChoukaiLearnClass() {
 
   const [view, setView] = useState<{ id: string; data: LearningView | null; error: string | null } | null>(null);
   useEffect(() => {
-    if (!materialId) return;
+    if (!materialId || guest) return;
     let alive = true;
     api(`/choukai/exams/${materialId}/learning`, learningViewSchema)
       .then((data) => alive && setView({ id: materialId, data, error: null }))
@@ -154,7 +156,7 @@ export function ChoukaiLearnClass() {
     return () => {
       alive = false;
     };
-  }, [materialId, t]);
+  }, [materialId, guest, t]);
   const data = view?.id === materialId ? view.data : null;
   const loadError = view?.id === materialId ? view.error : null;
 
@@ -351,6 +353,7 @@ export function ChoukaiLearnClass() {
                 <small>{fill(T.passesOf, { a: Math.min(n, PASSES), n: PASSES })}</small>
               </span>
               <RowScore score={scoreOf(talkMaterial(id))} />
+              <RowLock lesson={choukaiTalkKey(id)} />
             </button>
           );
         })}
@@ -962,9 +965,11 @@ export function ChoukaiLearnClass() {
           ? { keys: [`question:${examItem.id}`, ...(talkMode ? [choukaiTalkKey(talk.id)] : [])] }
           : talkMode
             ? { keys: [choukaiTalkKey(talk.id)] }
-            : q
-              ? { keys: [`choukai:${q.id}`], locked: session.answers[q.id] == null }
-              : null
+            : guest
+              ? { keys: [`choukai:${materialId}`] }
+              : q
+                ? { keys: [`choukai:${q.id}`], locked: session.answers[q.id] == null }
+                : null
       }
       backFallback={PROGRAMS_HREF}
       crumbs={

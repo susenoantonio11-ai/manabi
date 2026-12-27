@@ -15,6 +15,7 @@ import { BookOpenText, ChevronLeft, ChevronRight, CircleCheck, CircleDot, FileTe
 import { useAuth } from "@/components/auth/auth-provider";
 import type { VirtualBoard, VirtualLesson } from "@/components/class/class-lesson";
 import { useClassHistory, useRoomStart, useWatchable, type ClassDashboardData } from "@/components/class/class-dashboard";
+import { RowLock, useGuest } from "@/components/class/guest-lessons";
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
 import { RowScore } from "@/components/class/material-practice/practice-sheet";
 import { useMaterialScores } from "@/components/class/material-practice/practice-store";
@@ -50,6 +51,7 @@ export function ReadingLearnClass() {
   const { t, locale } = useI18n();
   const T = READING_MASTER_TEXT[locale];
   const { user } = useAuth();
+  const { guest, open: isSample } = useGuest();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -88,7 +90,7 @@ export function ReadingLearnClass() {
   const book = useReadingBook(level);
   const list = [...book.lessons, ...lessonsOf(level)];
   const linked = fixed ?? book.lessons.find((l) => l.id === wanted) ?? null;
-  const lesson = linked ?? list.find((l) => !isCleared(done, l.id)) ?? list[0];
+  const lesson = linked ?? (guest ? list.find((l) => isSample(readingLessonKey(l.id))) : null) ?? list.find((l) => !isCleared(done, l.id)) ?? list[0];
   const idx = list.indexOf(lesson);
   useRoomStart({
     lessons: moved ? null : list.map((l) => ({ key: readingLessonKey(l.id), params: { level: String(l.level), lesson: l.id }, open: !isCleared(done, l.id) })),
@@ -155,6 +157,7 @@ export function ReadingLearnClass() {
         {l.title !== say(l.name, locale) && <small lang="ja">{l.title}</small>}
       </span>
       <RowScore score={scoreOf(readingMaterial(l.id))} />
+      <RowLock lesson={readingLessonKey(l.id)} />
     </button>
     );
   };

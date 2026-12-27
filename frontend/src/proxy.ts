@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { doorTarget, INTRO_PAGE, isClassDoor } from "@/lib/class-doors";
+import { doorTarget, isClassDoor, isOpenPage } from "@/lib/class-doors";
 
 // Pengecekan OPTIMISTIS saja (hanya keberadaan cookie penanda sesi). Otorisasi sebenarnya
 // dilakukan backend FastAPI di setiap request API.
@@ -40,7 +40,7 @@ export function proxy(request: NextRequest) {
 
   const hasSession = request.cookies.has("jlpt_session");
   const isPublic = PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
-  const isOpen = pathname === INTRO_PAGE || OPEN_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  const isOpen = (isOpenPage(pathname) && !isClassDoor(pathname)) || OPEN_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
   // "/" = landing page untuk semua pengunjung. Yang sudah login melihat header dengan My Learning dan menu profil,
   // dan setelah login tetap di sini (user 2026-12-21).
@@ -49,10 +49,10 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL(HOME_PATH, request.url));
   }
   if (isOpen) return NextResponse.next();
-  // Menu kelas untuk tamu membuka halaman Smart Classroom (docs/160) atau penjelasan programnya (docs/165), bukan /login. Yang punya sesi
-  // diarahkan di ClassDoor.
+  // Menu kelas untuk tamu membuka ruang kelas dengan materi contohnya (docs/166) atau penjelasan programnya (docs/165), bukan /login.
+  // Yang punya sesi diarahkan di ClassDoor.
   if (!hasSession && isClassDoor(pathname)) {
-    const target = doorTarget(pathname, "other");
+    const target = doorTarget(pathname, "other", search.slice(1));
     return target ? NextResponse.redirect(new URL(target, request.url)) : NextResponse.next();
   }
 

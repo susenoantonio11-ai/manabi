@@ -12,6 +12,7 @@ import { SourceLink } from "@/components/sources/source-link";
 import { useEffect, useState } from "react";
 import { Languages, Sprout } from "lucide-react";
 import { TRANSLATE_LANGS } from "@/lib/translate-langs";
+import { useGuest } from "@/components/class/guest-lessons";
 import { ApiError, api } from "@/lib/api";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { kanjiOriginSchema, originTranslateSchema, type KanjiOrigin as Origin, type KanjiOriginPart } from "@/lib/kanji-library-schemas";
@@ -62,6 +63,7 @@ function OriginText({ text, lang }: { text: string; lang?: string }) {
 
 export function KanjiOrigin({ char, compact = false }: { char: string; compact?: boolean }) {
   const { t, locale } = useI18n();
+  const { guest } = useGuest();
   const [state, setState] = useState<{ char: string; data: Origin | null; error: boolean } | null>(null);
   const [lang, setLang] = useState("id");
   const [tr, setTr] = useState<{ key: string; main: string | null; variant: string | null } | null>(null);
@@ -144,30 +146,32 @@ export function KanjiOrigin({ char, compact = false }: { char: string; compact?:
               </ul>
             </details>
           )}
-          <div className="kj-origin__tools">
-            <label>
-              <Languages className="size-4" aria-hidden />
-              <span className="sr-only">{t(k("kanjiEco.originLang"))}</span>
-              <select
-                value={lang}
-                onChange={(e) => {
-                  setLang(e.target.value);
-                  saveLang(e.target.value);
-                }}
-                aria-label={t(k("kanjiEco.originLang"))}
-                data-testid="kanji-origin-lang"
-              >
-                {TRANSLATE_LANGS.map((l) => (
-                  <option key={l.code} value={l.code}>
-                    {l.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button type="button" className="mcl-outline-btn" disabled={busy || !!shown} onClick={() => void translate()} data-testid="kanji-origin-translate">
-              {busy ? t(k("kanjiEco.originTranslating")) : t(k("kanjiEco.originTranslate"))}
-            </button>
-          </div>
+          {!guest && (
+            <div className="kj-origin__tools">
+              <label>
+                <Languages className="size-4" aria-hidden />
+                <span className="sr-only">{t(k("kanjiEco.originLang"))}</span>
+                <select
+                  value={lang}
+                  onChange={(e) => {
+                    setLang(e.target.value);
+                    saveLang(e.target.value);
+                  }}
+                  aria-label={t(k("kanjiEco.originLang"))}
+                  data-testid="kanji-origin-lang"
+                >
+                  {TRANSLATE_LANGS.map((l) => (
+                    <option key={l.code} value={l.code}>
+                      {l.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button type="button" className="mcl-outline-btn" disabled={busy || !!shown} onClick={() => void translate()} data-testid="kanji-origin-translate">
+                {busy ? t(k("kanjiEco.originTranslating")) : t(k("kanjiEco.originTranslate"))}
+              </button>
+            </div>
+          )}
           {msg && (
             <p className="mcl-note" role="status">
               {msg}

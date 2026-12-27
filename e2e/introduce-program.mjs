@@ -61,14 +61,10 @@ const content = async () => {
   ok((await page.locator(".avr-chalk, .im-street, [data-testid=intro-name]").count()) === 0, "isi halaman lama tidak ada");
   for (const i of [0, 1]) {
     await page.goto(B + PAGE);
-    await page.waitForFunction(() => document.querySelector("[data-testid=intro-enter]")?.getAttribute("href") === "/smart-classroom");
     await at("intro-enter").nth(i).click();
-    await page.waitForURL(`${B}/smart-classroom`);
+    await at("virtual-classroom").waitFor();
+    ok(new URL(page.url()).pathname === `${PAGE}/class` && (await at("guest-join").count()) === 1, `tamu: tombol ${i + 1} membuka ruang kelas dengan materi contoh`);
   }
-  ok(true, "tamu: dua tombolnya menuju halaman Smart Classroom");
-  await page.goto(`${B}${PAGE}/class`);
-  await page.waitForURL(/\/login\?next=/);
-  ok(true, "tamu: ruang kelasnya sendiri tetap meminta masuk");
   await ctx.close();
 };
 
@@ -105,10 +101,9 @@ const noProgram = async () => {
   const { page, at, ctx } = await open("tanpa program");
   await post(ctx, "auth/register", { email: `intro-tanpa-${Date.now()}@example.com`, password: "Password123", display_name: "Uji" });
   await page.goto(B + PAGE);
-  await page.waitForFunction(() => document.querySelector("[data-testid=intro-enter]")?.getAttribute("href") === "/smart-classroom");
   await at("intro-enter").first().click();
-  await page.waitForURL(`${B}/smart-classroom`);
-  ok(true, "tanpa program: tombolnya menuju halaman Smart Classroom");
+  await at("virtual-classroom").waitFor();
+  ok((await at("guest-join").getAttribute("href")) === "/program", "tanpa program: ruang kelas terbuka dengan materi contoh");
   await ctx.close();
 };
 

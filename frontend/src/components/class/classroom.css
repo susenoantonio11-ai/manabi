@@ -192,6 +192,17 @@ html[data-class-room] .manabi-main { max-width: none; padding: 0; }
 .scr-body.has-map { grid-template-columns: 330px minmax(0, 1fr); }
 .scr-body.has-panel { grid-template-columns: minmax(0, 1fr) 380px; }
 .scr-main { min-width: 0; padding: 24px 36px 40px; border-top: 1px solid #e3ded2; }
+/* Tamu (docs/166): tanda di roadmap, ajakan mendaftar, dan isi yang terkunci */
+.scr-sample { flex: none; align-self: center; margin-left: auto; padding: 1px 9px; border-radius: 99px; background: #ffd257; color: #111; font-size: 13.5px; font-weight: 700; }
+.scr-locked { flex: none; align-self: center; margin-left: auto; padding-right: 4px; color: #111; }
+.scr-guestnote { margin: 12px 0 0; padding: 0 4px 4px; font-size: 14.5px; line-height: 1.5; }
+:is(.scr-guestnote, .scr-foot [data-testid="guest-note"]) a { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.scr-bar .scr-small.is-join { background: #ffd257; }
+.scr-lock { display: grid; align-content: center; justify-items: center; gap: 14px; min-height: min(30rem, 62vh); padding: 40px 24px; background: #fff; color: #111; text-align: center; }
+.scr-lock h2 { margin: 0; font-size: 25px; font-weight: 800; line-height: 1.35; }
+.scr-lock p { max-width: 34rem; margin: 0; font-size: 17px; line-height: 1.65; }
+.scr-lock .scr-actions { justify-content: center; margin: 8px 0; }
+.scr-lock p a { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .scr-doc { container-type: inline-size; max-width: 82rem; margin: 0 auto; }
 .scr-shade { display: none; }
 .scr-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; min-height: 46px; padding: 8px 24px; background: var(--wall); color: #fff; font-size: 14.5px; }
@@ -477,6 +488,8 @@ html[data-class-room] .manabi-main { max-width: none; padding: 0; }
 
   .scr-bar { grid-template: "back chip time menu" 54px "side side side side" 46px "tabs tabs tabs tabs" 46px / auto minmax(0, 1fr) auto auto; gap: 0 8px; padding: 0 12px; }
   .scr-bar > .scr-bar-end { display: contents; }
+  .is-guest .scr-bar { grid-template: "back chip time menu" 54px "tabs tabs tabs tabs" 46px / auto minmax(0, 1fr) auto auto; }
+  .is-guest .scr-side { display: none; }
   .scr-bar .mcl-back { width: 40px; padding: 0 8px; font-size: 0; }
   .scr-bar .mcl-back svg { width: 24px; height: 24px; }
   .scr-edge-tab { display: none; }

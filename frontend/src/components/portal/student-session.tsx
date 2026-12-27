@@ -58,7 +58,7 @@ export function StudentSessionProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/** Pengunjung kelas (docs/160): siswa dan akun official masuk ke ruangnya, yang lain ke halaman Smart Classroom. null = masih dimuat. */
+/** Pengunjung kelas (docs/160): siswa dan akun official membuka semua materi, yang lain hanya materi contohnya (docs/166). null = masih dimuat. */
 export function useVisitor(): Visitor | null {
   const { status: auth } = useAuth();
   const { status, loading, access } = useStudent();

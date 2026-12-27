@@ -280,6 +280,12 @@ class Attendance(BaseModel):
 
 class PresenceIn(BaseModel):
     activity: Literal["class", "practice", "exam", "listening", "cards"]
+    course: Literal["grammar"] | None = Field(default=None, description="Kelas yang sedang dibuka")
+
+
+class ClassEntry(BaseModel):
+    enrolled: bool = Field(description="Siswa dengan program aktif yang memuat pelajaran ini")
+    started: bool = Field(description="Pernah membuka kelasnya")
 
 
 class PublicReport(BaseModel):

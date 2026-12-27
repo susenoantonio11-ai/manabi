@@ -14,7 +14,8 @@ import { speechSupported } from "@/lib/speech";
 export type AnswerSound = "spoken" | "off" | "noLang";
 const VOICE_KEY = "manabi.vc.voice";
 
-export function useClassVoice() {
+/** deviceOnly = tamu: kalimat lepas dibacakan suara perangkat, narasi papan tetap dari server (docs/166). */
+export function useClassVoice(deviceOnly = false) {
   const voiceRef = useRef<SenseiVoice | null>(null);
   /** Diisi pemutar video Pembahasan: dihentikan saat suara lain mulai (docs/65). */
   const interruptRef = useRef<(() => void) | null>(null);
@@ -62,13 +63,13 @@ export function useClassVoice() {
       setPlaying(text);
       let result: "done" | "stopped" | "failed" = "failed";
       const code = lang.slice(0, 2).toLowerCase();
-      if (serverSpeaks(server, lang) && (code !== "ja" || suitsServerVoice(text, lang))) {
+      if (!deviceOnly && serverSpeaks(server, lang) && (code !== "ja" || suitsServerVoice(text, lang))) {
         result = await player.speakServer(splitForVoice(text, code === "ja" ? undefined : 220), { voice, lang: code, speed });
       }
       if (result === "failed" && speechSupported()) result = await player.speakDevice(text, lang, speed);
       if (result !== "stopped") setPlaying((p) => (p === text ? null : p));
     },
-    [server, voice],
+    [server, voice, deviceOnly],
   );
 
   /** Bacakan jawaban Sensei dalam bahasa jawabannya. Selain "spoken", jawabannya hanya tertulis. */
@@ -124,7 +125,7 @@ export function useClassVoice() {
     voice,
     voices: server?.available ? (server.voices ?? []) : [],
     pickVoice,
-    canSpeak: !!server?.available || device,
+    canSpeak: (!deviceOnly && !!server?.available) || device,
   };
 }
 export type ClassVoice = ReturnType<typeof useClassVoice>;

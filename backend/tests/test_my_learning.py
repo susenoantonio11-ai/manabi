@@ -82,6 +82,35 @@ def test_stays_merge_breaks_and_do_not_double_count():
     assert day[1].active == timedelta(minutes=10)
 
 
+def test_class_button_starts_then_continues(client, db):
+    """Tombol halaman Grammar: hanya siswa yang programnya memuat grammar, "mulai" dulu lalu "lanjutkan"."""
+    def entry():
+        r = client.get(f"{M}/classes/grammar")
+        return r.json() if r.status_code == 200 else r.status_code
+    assert entry() == 401
+    register(client)
+    assert entry() == {"enrolled": False, "started": False}
+    _enroll(client, "kanji")                              # program kanji tidak memuat grammar
+    assert entry() == {"enrolled": False, "started": False}
+    _enroll(client, "jlpt")
+    client.post(f"{M}/presence", json={"activity": "class"})   # kelas lain
+    assert entry() == {"enrolled": True, "started": False}
+    for _ in range(2):
+        assert client.post(f"{M}/presence", json={"activity": "class", "course": "grammar"}).status_code == 204
+    assert entry() == {"enrolled": True, "started": True}
+    assert client.post(f"{M}/presence", json={"activity": "class", "course": "x"}).status_code == 422
+    client.post("/api/v1/student-portal/logout")           # belum masuk dengan ID Siswa, tombolnya tetap benar
+    assert entry() == {"enrolled": True, "started": True}
+    db.execute(update(Enrollment).values(expires_at=datetime.now(UTC) - timedelta(days=1)))
+    db.commit()
+    assert entry() == {"enrolled": False, "started": False}
+
+
+def test_class_button_official(client):
+    register_admin(client)
+    assert client.get(f"{M}/classes/grammar").json() == {"enrolled": False, "started": False}
+
+
 def test_presence_and_attendance(client, db):
     register(client)
     _enroll(client)

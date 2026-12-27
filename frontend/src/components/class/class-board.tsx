@@ -11,6 +11,7 @@ import { BoardTip } from "@/components/class/board-tip";
 import { BoardFit, BoardZoom, useBoardZoom } from "@/components/class/board-zoom";
 import { Stamp, type LessonNote } from "@/components/class/class-notes";
 import { ringBell, type ClassVoice } from "@/components/class/class-voice";
+import { GUEST_TEXT } from "@/components/class/guest-text";
 import { CLASSROOM_TEXT, type ClassroomText } from "@/components/class/classroom-text";
 import { Ruby } from "@/components/class/explainer-board";
 import { SlideReader } from "@/components/class/slide-reader";
@@ -372,7 +373,7 @@ export function ClassBoard({
   onStep: (step: Step) => void;
   /** Tulisan di papan yang sedang tampil, untuk Kamus. */
   onText: (text: string) => void;
-  onTab: (tab: "practice" | "material" | "notes") => void;
+  onTab: (tab: "practice" | "material" | "notes" | "explain") => void;
   onFinish: () => void;
 }) {
   const { locale } = useI18n();
@@ -446,12 +447,12 @@ export function ClassBoard({
       {T.next[next]}
     </button>
   ) : done === "yes" ? (
-    <button type="button" className="scr-chalkbtn is-yellow" onClick={() => onTab("notes")} data-testid="board-to-notes">
-      {T.toNotes}
+    <button type="button" className="scr-chalkbtn is-yellow" onClick={() => onTab(note.local ? "explain" : "notes")} data-testid="board-to-notes">
+      {note.local ? T.tabs.explain : T.toNotes}
     </button>
   ) : (
     <button type="button" className="scr-chalkbtn is-yellow" onClick={() => void finish()} disabled={done === "busy" || note.state === "loading"} data-testid="board-finish">
-      {done === "busy" ? T.saving : T.save}
+      {done === "busy" ? T.saving : note.local ? GUEST_TEXT[locale].finish : T.save}
     </button>
   );
 
@@ -607,7 +608,7 @@ export function ClassBoard({
           data-testid="board-sentence-input"
         />
         <p className="scr-status" role="status" aria-live="polite">
-          {note.state === "failed" ? T.saveFailed : done === "yes" ? T.saved : ""}
+          {note.state === "failed" ? T.saveFailed : done === "yes" ? (note.local ? GUEST_TEXT[locale].finished : T.saved) : ""}
         </p>
       </>,
     );
