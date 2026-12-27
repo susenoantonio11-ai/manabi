@@ -119,8 +119,8 @@ ok((await page.locator($("virtual-board-free")).count()) === 0, "coret bebas tid
 await page.click($("virtual-tab-notes"));
 await page.waitForSelector($("note-drawing"));
 await page.click($("virtual-tab-practice"));
-for (const x of ["flashcard", "writing", "quiz"]) { await page.click($(`kanji-drill-${x}`)); await page.waitForSelector($(`practice-setup-${x}`)); }
-ok(await page.locator($("virtual-classroom")).isVisible(), "flashcard, menulis, dan kuis bisa dipakai di dalam ruang");
+for (const x of ["writing", "quiz"]) { await page.click($(`kanji-drill-${x}`)); await page.waitForSelector($(`practice-setup-${x}`)); }
+ok(await page.locator($("virtual-classroom")).isVisible(), "menulis dan kuis bisa dipakai di dalam ruang");
 await page.click($("virtual-class-exit"));
 await page.waitForURL(`${B}/#program`);
 ok(true, "Keluar kembali ke daftar program");

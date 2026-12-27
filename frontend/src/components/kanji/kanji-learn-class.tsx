@@ -10,7 +10,7 @@
  * N5 -> N1, lalu frekuensi dan goresan dari KANJIDIC2). Satu modul = 5 pertemuan x 10 kanji.
  * Fitur pembeda: Asal-usul Kanji (字源) dari Wiktionary (CC BY-SA 4.0) dengan atribusi per revisi.
  * Fitur lama tetap: urutan goresan KanjiVG (StrokeOrder), status belajar, bookmark, contoh kata JMdict, contoh
- * kalimat Tatoeba, kuis/flashcard/menulis Kanji Library.
+ * kalimat Tatoeba, kuis/menulis Kanji Library.
  */
 import { SourceLink } from "@/components/sources/source-link";
 import Link from "next/link";
@@ -288,7 +288,6 @@ export function KanjiLearnClass() {
     locale === "id" ? shortMeaning(c, 3) : c.meanings_en.slice(0, 3).join(", ") || shortMeaning(c, 3);
   const mastered = items.filter(isDone).length;
   const levelOfModule = m?.levels[0] ?? 5;
-  /** Flashcard dan menulis: level dari alamat (mis. kanji yang perlu diulang), kalau tidak ada level modul ini. */
 
   const roadmap = (
     <div data-testid="kanji-roadmap">

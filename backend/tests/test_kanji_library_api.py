@@ -114,6 +114,35 @@ def test_review_quiz_and_wrong_answers(client, kanji):
     assert st["total_due"] == 1 and st["items"][0]["character"] == "日"
 
 
+def test_flashcard_page(client, kanji):
+    """Jarak hari di tombol sama dengan jadwal yang tersimpan, kartu yang sudah dilihat dilewati, dan daftar sering lupa."""
+    register(client)
+
+    def cards(**params):
+        return {c["character"]: c for c in client.get(f"{API}/study", params={"level": 5, "limit": 50, **params}).json()["items"]}
+
+    def review(ch, grade):
+        return client.post(f"{API}/kanji/{ch}/review", json={"grade": grade}).json()
+
+    assert cards()["日"]["srs"] is None
+    for days in (1, 6, 15, 38):
+        srs = cards()["日"]["srs"]
+        assert srs is None or srs["next_days"] == days
+        assert review("日", "good")["interval_days"] == days
+    assert client.get(f"{API}/forgotten").json() == []
+    review("一", "again")
+    assert client.get(f"{API}/forgotten").json() == []
+    review("一", "again")
+    assert cards()["一"]["srs"]["next_days"] == 1
+    assert [c["character"] for c in client.get(f"{API}/forgotten").json()] == ["一"]
+    # Ingat sesudah lupa: tidak perlu diulang lagi hari ini, tetapi tetap tercatat sering lupa
+    assert review("一", "good")["status"] == "learning"
+    assert "一" not in cards(source="due") and client.get(f"{API}/forgotten").json()[0]["status"] == "learning"
+    everything = cards()
+    assert set(cards(exclude="日一")) == set(everything) - {"日", "一"}
+    assert set(cards(shuffle=True)) == set(everything)
+
+
 def test_translate_with_ai_label(client, kanji, mock_ai):
     register(client)
     r = client.post(f"{API}/translate", params={"char": "祭"}).json()

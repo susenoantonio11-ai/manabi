@@ -76,7 +76,7 @@ const G = `/grammar/learn?view=class&tab=practice&level=${point.jlpt_level}&poin
 // ------------------------------------------------------------------ enam kelas
 const CLASSES = {
   grammar: [G, ["jlpt", "jft", "form", "pattern", "flashcard"], "grammar-drill"],
-  kanji: ["/kanji/learn?view=class&tab=practice&module=1", ["jlpt", "jft", "quiz", "flashcard", "writing"], "kanji-drill"],
+  kanji: ["/kanji/learn?view=class&tab=practice&module=1", ["jlpt", "jft", "quiz", "writing"], "kanji-drill"],
   vocabulary: ["/vocabulary/learn?view=class&tab=practice&level=5", ["jlpt", "jft", "reading", "meaning", "flashcard"], "vocabulary-drill"],
   reading: ["/practice/reading/class?view=class&tab=practice&level=4", ["jlpt", "jft", "speed", "quiz", "flashcard"], "reading-drill"],
   choukai: ["/practice/choukai/learning/class?view=class&tab=practice&talk=clinic", ["jlpt", "jft", "quick", "numbers", "flashcard"], "choukai-drill"],

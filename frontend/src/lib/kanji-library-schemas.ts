@@ -103,6 +103,8 @@ export const kanjiFullSchema = kanjiCardSchema.extend({
       repetitions: z.number(),
       correct_count: z.number(),
       incorrect_count: z.number(),
+      /** Hari sampai muncul lagi bila sekarang dijawab ingat. */
+      next_days: z.number(),
     })
     .nullable(),
   level_note: z.string(),

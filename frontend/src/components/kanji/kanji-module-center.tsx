@@ -87,7 +87,7 @@ export function KanjiModuleCenter({
     enter("board", { module: String(moduleNo), ...(char ? { char } : current ? { char: current.character } : {}) });
   const drills = [
     { drill: "exam", icon: ClipboardList, label: "kanji.view.exam" },
-    { drill: "flashcard", icon: BookOpenText, label: "kanjiEco.quickFlash" },
+    { drill: null, icon: BookOpenText, label: "kanjiEco.quickFlash" },
     { drill: "quiz", icon: Target, label: "kanjiEco.quickQuiz" },
     { drill: "writing", icon: PenLine, label: "kanjiEco.quickWriting" },
   ];
@@ -269,7 +269,7 @@ export function KanjiModuleCenter({
             <ul>
               {drills.map(({ drill, icon: Icon, label }) => (
                 <li key={drill}>
-                  <Link href={`/kanji/learn?tab=practice&drill=${drill}${moduleNo ? `&module=${moduleNo}` : ""}`}>
+                  <Link href={drill ? `/kanji/learn?tab=practice&drill=${drill}${moduleNo ? `&module=${moduleNo}` : ""}` : "/kanji/flashcard"}>
                     <Icon className="size-4" aria-hidden /> <span>{t(k(label))}</span> <ArrowRight className="size-4" aria-hidden />
                   </Link>
                 </li>

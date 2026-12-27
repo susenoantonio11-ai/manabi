@@ -76,9 +76,12 @@ const nextConfig: NextConfig = {
       { source: "/practice/materials", destination: "/#program", permanent: false },
       // ?kanji=漢 dibaca Kanji Learning. value ".+" tanpa grup: huruf yang ditangkap ditulis mentah di header Location (500).
       { source: "/library/kanji", has: [{ type: "query", key: "kanji", value: ".+" }], destination: "/kanji/learn", permanent: false },
+      // Flashcard kanji punya halaman sendiri, yang di tab Latihan dihapus (user 2026-12-27, docs/166).
+      { source: "/library/kanji", has: [{ type: "query", key: "view", value: "flashcard" }], destination: "/kanji/flashcard", permanent: false },
+      { source: "/kanji/learn", has: [{ type: "query", key: "drill", value: "flashcard" }], destination: "/kanji/flashcard", permanent: false },
       {
         source: "/library/kanji",
-        has: [{ type: "query", key: "view", value: "(?<drill>flashcard|quiz|writing)" }],
+        has: [{ type: "query", key: "view", value: "(?<drill>quiz|writing)" }],
         destination: "/kanji/learn?tab=practice&drill=:drill",
         permanent: false,
       },

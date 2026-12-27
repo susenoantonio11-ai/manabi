@@ -13,6 +13,11 @@ ITEM_TYPE = {StudyCardKind.VOCABULARY: LearningItemType.VOCABULARY, StudyCardKin
 MASTERED_INTERVAL = 21  # hari. Interval review sepanjang ini dianggap dikuasai (konvensi kartu "matang")
 
 
+def next_days(lp: LearningProgress) -> int:
+    """Jarak hari bila kartu sekarang dinilai "good", untuk ditulis di tombol sebelum dijawab."""
+    return srs.sm2(lp.ease_factor, lp.interval_days, lp.repetitions, GRADE_Q["good"])[1]
+
+
 def review_card(db: Session, user_id: uuid.UUID, card: StudyCard, grade: str,
                 now: datetime | None = None) -> tuple[LearningProgress, bool]:
     """Terapkan SM-2 ke kartu (jadwal per jenis: item_type vocabulary/kanji), perbarui status, catat ke card_reviews.

@@ -15,7 +15,7 @@ type Words = {
     drillNone: string;
     card: F[];
   };
-  kanji: { chips: string; quiz: F[]; quizNote: string; askMeaning: string; askReading: string; writing: F[]; askWrite: string; askTrace: string; show: string; rate: string; neat: string; notYet: string; card: F[] };
+  kanji: { chips: string; quiz: F[]; quizNote: string; askMeaning: string; askReading: string; writing: F[]; askWrite: string; askTrace: string; show: string; rate: string; neat: string; notYet: string };
   vocabulary: { chips: string; reading: F[]; askWriting: string; meaning: F[]; askWord: string; card: F[] };
   reading: { quiz: F[]; askQuiz: string; askTitle: string; askWord: string; card: F[]; speed: string };
   listening: { quick: F[]; askWhole: string; askReply: string; askQuick: string; numbers: Record<"yen" | "time" | "date" | "room", [string, string]>; numbersNote: string; card: F[]; cardNone: string };
@@ -45,7 +45,6 @@ export const PRACTICE_WORDS: Record<AuthLocale, Words> = {
       writing: [["guided", "Dengan contoh", "Ikuti urutan goresannya"], ["memory", "Dari ingatan", "Tulis dulu, baru lihat contohnya"]],
       askWrite: "Tulis kanjinya di kertas dari ingatan, lalu cocokkan.", askTrace: "Lihat urutannya, lalu tulis sampai hafal.",
       show: "Lihat kanjinya", rate: "Bagaimana tulisanmu?", neat: "Sudah tepat", notYet: "Belum tepat",
-      card: [["kanji", "Kanji", "Arti dan bacaan"], ["word", "Kata", "Kata yang memakai kanjinya"]],
     },
     vocabulary: {
       chips: "Kata di pertemuan ini",
@@ -100,7 +99,6 @@ export const PRACTICE_WORDS: Record<AuthLocale, Words> = {
       writing: [["guided", "With a model", "Follow the stroke order"], ["memory", "From memory", "Write first, then check"]],
       askWrite: "Write the kanji on paper from memory, then compare.", askTrace: "Watch the stroke order, then write it until you know it.",
       show: "Show the kanji", rate: "How was your writing?", neat: "Correct", notYet: "Not yet",
-      card: [["kanji", "Kanji", "Meaning and readings"], ["word", "Words", "Words that use the kanji"]],
     },
     vocabulary: {
       chips: "Words in this meeting",
@@ -155,7 +153,6 @@ export const PRACTICE_WORDS: Record<AuthLocale, Words> = {
       writing: [["guided", "見本を見て", "書き順のとおりに書く"], ["memory", "思い出して", "書いてから見本を見る"]],
       askWrite: "思い出して紙に書いてから、見本とくらべましょう。", askTrace: "書き順を見て、覚えるまで書きましょう。",
       show: "漢字を見る", rate: "うまく書けましたか", neat: "正しく書けた", notYet: "まだ",
-      card: [["kanji", "漢字", "意味と読み方"], ["word", "言葉", "この漢字を使う言葉"]],
     },
     vocabulary: {
       chips: "この授業の言葉",

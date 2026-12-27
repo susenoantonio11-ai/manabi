@@ -40,7 +40,7 @@ function useTick() {
   return tick;
 }
 
-function useApi<T>(path: string | null, schema: z.ZodType<T>): Loaded<T> {
+export function useApi<T>(path: string | null, schema: z.ZodType<T>): Loaded<T> {
   const tick = useTick();
   const [state, setState] = useState<{ path: string; value: Loaded<T> } | null>(null);
   useEffect(() => {

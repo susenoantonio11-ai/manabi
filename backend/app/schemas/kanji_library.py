@@ -107,6 +107,7 @@ class SrsOut(BaseModel):
     repetitions: int
     correct_count: int
     incorrect_count: int
+    next_days: int  # jarak hari bila kartu ini sekarang dijawab "ingat"
 
 
 class KanjiDetailOut(KanjiCard):

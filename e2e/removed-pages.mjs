@@ -4,7 +4,7 @@
 // Study Planner, Analitik Belajar, Media Library, Pilih Program, Content Studio, Kosakata & Kanji, Choukai Learning, dan
 // Paket Listening JLPT dihapus 2026-12-26.
 // Alamat lama dialihkan (tidak 404), tidak ada tautan ke sana, dan fungsinya ada di tempat baru: Review/Acak/Bookmark
-// lewat /practice/start, flashcard + menulis di Kanji Learning, pencarian + favorit di Kanji Hub.
+// lewat /practice/start, menulis di Kanji Learning, flashcard di /kanji/flashcard, pencarian + favorit di Kanji Hub.
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 let chromium;
@@ -110,16 +110,20 @@ await page.goto(`${B}/kanji/learn?char=${encodeURIComponent(outside)}`);
 await page.waitForURL(`**/library/kanji/${encodeURIComponent(outside)}`);
 ok(true, `kanji di luar daftar (${outside}) membuka halaman detail`);
 
-// Kanji: flashcard + menulis di Kanji Learning, pencarian + favorit di tab Materi
+// Kanji: menulis di Kanji Learning, flashcard di /kanji/flashcard, pencarian + favorit di tab Materi
 await page.goto(`${B}/library/kanji?view=writing&level=5`);
 await page.waitForSelector("[data-testid=practice-setup-writing]");
 ok(true, "tautan lama latihan menulis membuka Kanji Learning");
-await page.getByTestId("kanji-drill-flashcard").click();
-await page.waitForSelector("[data-testid=practice-setup-flashcard]");
+ok((await page.getByTestId("kanji-drill-flashcard").count()) === 0, "flashcard lama sudah tidak ada di tab Latihan");
 if (OUT) await page.screenshot({ path: `${OUT}/drill.png` });
 await page.getByTestId("kanji-drill-quiz").click();
 await page.waitForSelector("[data-testid=practice-setup-quiz]");
-ok(true, "flashcard, menulis, dan kuis di tab Latihan");
+ok(true, "menulis dan kuis di tab Latihan");
+for (const old of ["/library/kanji?view=flashcard", "/kanji/learn?tab=practice&drill=flashcard&module=1"]) {
+  await page.goto(`${B}${old}`);
+  await page.getByTestId("flashcard-start").waitFor();
+  ok(new URL(page.url()).pathname === "/kanji/flashcard", `${old} dialihkan ke Kanji Flashcard`);
+}
 const bm = (v) => page.request.post(`${B}/api/v1/kanji-library/kanji/${encodeURIComponent("森")}/bookmark`, { data: { bookmarked: v } });
 await bm(true);
 await page.goto(`${B}/kanji/learn?tab=material`);
@@ -133,7 +137,7 @@ await bm(false);
 
 // Ponsel: tanpa geser samping
 await page.setViewportSize({ width: 390, height: 844 });
-for (const p of ["/exam", "/kanji/learn?tab=practice&drill=flashcard", "/practice/start?mode=bookmark"]) {
+for (const p of ["/exam", "/kanji/flashcard", "/practice/start?mode=bookmark"]) {
   await page.goto(`${B}${p}`);
   await page.waitForTimeout(1200);
   ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `390px ${p} tanpa geser samping`);
