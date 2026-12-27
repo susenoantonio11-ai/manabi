@@ -1,4 +1,4 @@
-# 152. Bagian tetap コツ di setiap pembahasan pola
+# 153. Bagian tetap コツ di setiap pembahasan pola
 
 Diminta user 2026-12-27 12:21 WIB: janji "setiap pembahasan punya trik" belum benar, karena papan tidak punya tempat khusus trik dan Tips ujian boleh kosong.
 

@@ -282,7 +282,7 @@ const id = {
     discard: "Buang draf",
     discardAsk: "Draf ini dihapus, soalnya kembali ke daftar. Buang?",
   },
-  // ---- コツ pola (docs/152)
+  // ---- コツ pola (docs/153)
   kotsu: {
     title: "コツ pola",
     note: "{a} dari {b} pola belum punya コツ di papan pembahasannya.",

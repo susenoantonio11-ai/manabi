@@ -270,7 +270,7 @@ NO_KOTSU = "Pola ini belum punya コツ yang disetujui, jadi bagian コツ belum
 
 
 def _tipped(source: dict, tip: dict | None) -> dict:
-    """Salinan materi di naskah dan video selalu memakai コツ yang berlaku sekarang (docs/152), bukan yang tersimpan saat dibuat."""
+    """Salinan materi di naskah dan video selalu memakai コツ yang berlaku sekarang (docs/153), bukan yang tersimpan saat dibuat."""
     return {**source, "tip": tip}
 
 

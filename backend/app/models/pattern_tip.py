@@ -1,4 +1,4 @@
-"""コツ setiap pola kalimat (docs/152). Siswa hanya melihat isi `live`, yaitu yang sudah disetujui akun official."""
+"""コツ setiap pola kalimat (docs/153). Siswa hanya melihat isi `live`, yaitu yang sudah disetujui akun official."""
 import uuid
 
 import sqlalchemy as sa

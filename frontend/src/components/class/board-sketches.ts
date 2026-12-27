@@ -57,5 +57,5 @@ export const MARK: Partial<Record<BoardLabel, string>> = {
   points: "M12 2L15 9L22 9.6L16.6 14.2L18.4 21.4L12 17.4L5.6 21.4L7.4 14.2L2 9.6L9 9Z",
   summary: "M12 6Q8 3 2 4L2 19Q8 18 12 21Q16 18 22 19L22 4Q16 3 12 6ZM12 6L12 21",
 };
-/** Tanda bagian コツ (docs/152). */
+/** Tanda bagian コツ (docs/153). */
 export const TIP_MARK = `${o(12, 12, 9.5)}${o(12, 12, 4.5)}M12 12L12.1 12`;

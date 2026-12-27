@@ -1,4 +1,4 @@
-"""コツ setiap pola kalimat: ditulis AI dari materinya, diperiksa ulang, dan baru dilihat siswa setelah disetujui (docs/152)."""
+"""コツ setiap pola kalimat: ditulis AI dari materinya, diperiksa ulang, dan baru dilihat siswa setelah disetujui (docs/153)."""
 import uuid
 
 import pytest

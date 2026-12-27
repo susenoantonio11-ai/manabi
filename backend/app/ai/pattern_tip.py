@@ -1,4 +1,4 @@
-"""Menulis コツ (trik) setiap pola kalimat dan memeriksanya sekali lagi (docs/152). Hasilnya draf: admin menyetujui sebelum siswa melihatnya."""
+"""Menulis コツ (trik) setiap pola kalimat dan memeriksanya sekali lagi (docs/153). Hasilnya draf: admin menyetujui sebelum siswa melihatnya."""
 from pydantic import BaseModel, Field
 
 TIP_VERSION = "pattern-tip-v1"

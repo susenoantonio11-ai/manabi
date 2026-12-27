@@ -1,6 +1,6 @@
 "use client";
 
-/** Satu コツ pola: dibaca, diubah dalam tiga bahasa, lalu disetujui (docs/152). Dipakai meja コツ dan tinjauan naskah serta video. */
+/** Satu コツ pola: dibaca, diubah dalam tiga bahasa, lalu disetujui (docs/153). Dipakai meja コツ dan tinjauan naskah serta video. */
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import type { PatternTip } from "@/lib/explainers";

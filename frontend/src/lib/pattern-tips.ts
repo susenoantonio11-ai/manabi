@@ -1,4 +1,4 @@
-/** コツ setiap pola (docs/152): bentuk data /admin/pattern-tips. Khusus akun official. */
+/** コツ setiap pola (docs/153): bentuk data /admin/pattern-tips. Khusus akun official. */
 import { z } from "zod";
 import { patternTipSchema } from "@/lib/explainers";
 

@@ -1,4 +1,4 @@
-"""コツ setiap pola kalimat, di Tambah Materi (docs/152): ADMIN ONLY. Siswa membacanya lewat /study/explainers/tips."""
+"""コツ setiap pola kalimat, di Tambah Materi (docs/153): ADMIN ONLY. Siswa membacanya lewat /study/explainers/tips."""
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, BackgroundTasks, Query, Request, Response, status

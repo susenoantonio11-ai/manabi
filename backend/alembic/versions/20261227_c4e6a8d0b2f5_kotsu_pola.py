@@ -1,4 +1,4 @@
-"""コツ setiap pola kalimat, tampil ke siswa setelah disetujui (docs/152)."""
+"""コツ setiap pola kalimat, tampil ke siswa setelah disetujui (docs/153)."""
 import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 

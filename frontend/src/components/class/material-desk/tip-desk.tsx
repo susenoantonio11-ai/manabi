@@ -1,6 +1,6 @@
 "use client";
 
-/** Meja コツ pola (docs/152): dihitung per level, ditulis AI sebagai draf dari materi polanya, lalu disetujui admin. */
+/** Meja コツ pola (docs/153): dihitung per level, ditulis AI sebagai draf dari materi polanya, lalu disetujui admin. */
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fill } from "@/components/course/jlpt-text";

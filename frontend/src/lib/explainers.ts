@@ -38,7 +38,7 @@ const question = z.object({
   answer_verified: z.boolean(),
   arrange: z.object({ slots: z.number(), star: z.number(), before: z.array(token), after: z.array(token) }).nullable(),
 });
-/** コツ pola yang sudah disetujui (docs/152). */
+/** コツ pola yang sudah disetujui (docs/153). */
 export const patternTipSchema = z.object({ id: z.string(), en: z.string(), ja: z.string() });
 export type PatternTip = z.infer<typeof patternTipSchema>;
 export const explainSourceSchema = z.object({

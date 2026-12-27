@@ -1,4 +1,4 @@
-// E2E docs/152: コツ di papan setiap pola. Akun official menulis draf dengan AI, siswa belum melihatnya, draf diubah lalu disetujui, dan
+// E2E docs/153: コツ di papan setiap pola. Akun official menulis draf dengan AI, siswa belum melihatnya, draf diubah lalu disetujui, dan
 // bagian コツ tampil di papan 形, papan bersuara, papan video, dan papan video yang susunannya diatur admin. Komputer dan ponsel sampai 360 px.
 // ONLY=board melewati bagian meja, WIDTH=360 hanya satu ukuran layar. Backend: AI_PROVIDER=mock, STUDENT_PORTAL_GATE=false, data scripts.seed. E2E_EMAIL = akun admin. Video dan naskahnya contoh buatan tes.
 import { createRequire } from "node:module";

@@ -1,4 +1,4 @@
-/** コツ (docs/152): bagian tetap di setiap papan pembahasan pola. Isinya hanya yang sudah disetujui akun official. */
+/** コツ (docs/153): bagian tetap di setiap papan pembahasan pola. Isinya hanya yang sudah disetujui akun official. */
 import { TIP_MARK } from "@/components/class/board-sketches";
 import type { ExplainLang, ExplainScene, PatternTip } from "@/lib/explainers";
 

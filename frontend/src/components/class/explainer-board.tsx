@@ -89,7 +89,7 @@ function Show({ on, children, className = "" }: { on: boolean; children: ReactNo
   );
 }
 
-export function ExplainerBoard({ source, scene, lang, progress, tip = false }: { source: ExplainSource; scene: ExplainScene; lang: ExplainLang; progress: number; /** Adegan ini memuat コツ (docs/152). */ tip?: boolean }) {
+export function ExplainerBoard({ source, scene, lang, progress, tip = false }: { source: ExplainSource; scene: ExplainScene; lang: ExplainLang; progress: number; /** Adegan ini memuat コツ (docs/153). */ tip?: boolean }) {
   const { t } = useI18n();
   const meaning = lang === "id" ? source.meaning.id || source.meaning.en : source.meaning.en || source.meaning.id;
   /** Bagian ke-n dari total muncul saat ucapan mencapai porsinya. Bagian pertama langsung tampil. */

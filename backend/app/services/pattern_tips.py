@@ -1,4 +1,4 @@
-"""コツ setiap pola kalimat (docs/152): bagian tetap di semua papan pembahasan pola.
+"""コツ setiap pola kalimat (docs/153): bagian tetap di semua papan pembahasan pola.
 
 Aturan yang dijaga di sini, bukan di halaman:
 - Siswa hanya menerima `live`, yaitu isi yang disetujui akun official. Draf tidak pernah ikut terkirim.

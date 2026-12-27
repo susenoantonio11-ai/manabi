@@ -137,7 +137,7 @@ export function ClassShell({
   const full = useFullscreen(roomRef);
   const voice = useClassVoice();
   const { explained, boards, tip, reload } = useExplainers(plain ? null : explain);
-  /** コツ dipasang di sini sekali untuk semua kelas (docs/152). */
+  /** コツ dipasang di sini sekali untuk semua kelas (docs/153). */
   const lesson = useMemo(() => (tip && virtualLesson?.board ? { ...virtualLesson, board: { ...virtualLesson.board, tip } } : virtualLesson), [virtualLesson, tip]);
   /** Papan yang sedang diubah akun official (docs/149). */
   const [editing, setEditing] = useState<{ videoId: string | null } | null>(null);

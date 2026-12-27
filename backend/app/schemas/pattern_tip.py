@@ -1,4 +1,4 @@
-"""コツ setiap pola kalimat (docs/152)."""
+"""コツ setiap pola kalimat (docs/153)."""
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, StringConstraints

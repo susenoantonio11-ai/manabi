@@ -42,7 +42,7 @@ def boards(user: CurrentUser, db: DbSession, key: Annotated[list[str], Query(min
 
 @router.get("/tips", response_model=list[TipShown])
 def tips(user: CurrentUser, db: DbSession, key: Annotated[list[str], Query(min_length=1, max_length=20)]):
-    """コツ pola yang sudah disetujui akun official (docs/152)."""
+    """コツ pola yang sudah disetujui akun official (docs/153)."""
     return pattern_tips.shown(db, [k[:160] for k in key])
 
 

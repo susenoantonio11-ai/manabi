@@ -17,7 +17,7 @@ export type VirtualBoard = {
   /** Penjelasan singkat dalam bahasa siswa. */
   note?: string | null;
   examples: VirtualExample[];
-  /** コツ yang sudah disetujui, diisi ClassShell untuk semua kelas (docs/152). */
+  /** コツ yang sudah disetujui, diisi ClassShell untuk semua kelas (docs/153). */
   tip?: PatternTip | null;
 };
 export type VirtualLesson = {
