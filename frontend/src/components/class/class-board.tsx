@@ -89,11 +89,21 @@ function FormBoard({ board, T, onSay }: { board: VirtualBoard; T: ClassroomText;
   const rest = formula?.rows[0].slice(1) ?? [];
   const spoken = first ? `${v.object}${first}${rest.join("")}` : board.reading && !board.reading.includes("・") ? board.reading : board.heading;
   useEffect(() => onSay(spoken.replace(/[〜～]/g, "")), [spoken, onSay]);
-  return (
+  const uses = (formula && board.note) || null;
+  const samples = formula ? board.examples.slice(0, 3) : [];
+  const main = (
     <>
+      {formula && (
+        <>
+          <p className={`scr-big scr-jp${board.heading.length > 14 ? " is-long" : ""}`} lang="ja">
+            {board.heading}
+          </p>
+          <p className="scr-mean">{board.meaning}</p>
+        </>
+      )}
       {slot && (
         <>
-          <p>{T.pickVerb}</p>
+          <p className="scr-note">{T.pickVerb}</p>
           <div className="scr-verbs" role="group" aria-label={T.verbs}>
             {VERBS.map((x, i) => (
               <button key={x.dict} type="button" className="scr-chalkpick" lang="ja" aria-pressed={i === verb} onClick={() => setVerb(i)} data-testid={`board-verb-${i + 1}`}>
@@ -127,17 +137,47 @@ function FormBoard({ board, T, onSay }: { board: VirtualBoard; T: ClassroomText;
           <p className="scr-mean">{board.meaning}</p>
         </>
       )}
-      {first && (
-        <p className="scr-yellow scr-reading" lang="ja" aria-live="polite">
-          {v.object}
-          {first}
-          {rest.join("")}
-        </p>
-      )}
-      {form && <p aria-live="polite">{GRAMMAR_MASTER_TEXT[locale].rules[form.rule]}</p>}
       {!slot && formula && formula.notes.length > 0 && <p lang="ja">{formula.notes.join("、")}</p>}
-      {board.note && <p className="scr-note">{board.note}</p>}
+      {!formula && board.note && <p className="scr-note">{board.note}</p>}
     </>
+  );
+  if (!uses && !samples.length && !first) return main;
+  // Dua kolom di papan lebar: pola dan rumusnya di kiri, kegunaan dan contohnya di kanan (docs/148)
+  return (
+    <div className="scr-form">
+      <div>{main}</div>
+      <div className="scr-form-side">
+        {first && (
+          <p className="scr-yellow scr-reading" lang="ja" aria-live="polite">
+            {v.object}
+            {first}
+            {rest.join("")}
+          </p>
+        )}
+        {form && <p aria-live="polite">{GRAMMAR_MASTER_TEXT[locale].rules[form.rule]}</p>}
+        {uses && (
+          <>
+            <h3 lang="ja">使い方</h3>
+            <p>{uses}</p>
+          </>
+        )}
+        {samples.length > 0 && (
+          <>
+            <h3 lang="ja">例文</h3>
+            <ul>
+              {samples.map((x) => (
+                <li key={x.ja}>
+                  <span className="scr-jp" lang="ja">
+                    {x.ja}
+                  </span>
+                  {x.tr}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -411,7 +451,7 @@ export function ClassBoard({
 
   /** Papan yang punya susunannya sendiri: papan interaktif, papan Sensei, dan coret bebas. */
   const framed = (children: ReactNode, listen: string) => (
-    <section data-testid="virtual-chalkboard">
+    <section className="scr-framed" data-testid="virtual-chalkboard">
       {children}
       {written && (
         <p className="scr-written is-paper" data-testid="board-written">
@@ -545,11 +585,10 @@ export function ClassBoard({
         {STEPS.map((s) => {
           const ok = s !== step && note.page.steps.includes(s);
           return (
-            <button key={s} type="button" aria-pressed={s === step} onClick={() => go(s)} data-testid={`board-step-${s}`}>
+            <button key={s} type="button" aria-pressed={s === step} aria-label={`${STEP_JA[s]} ${T.steps[s]}`} title={T.steps[s]} onClick={() => go(s)} data-testid={`board-step-${s}`}>
               <span className="scr-jp" lang="ja">
                 {STEP_JA[s]}
               </span>
-              <span>{T.steps[s]}</span>
               {ok && (
                 <svg width="22" height="22" viewBox="0 0 24 24" role="img" aria-label={T.done}>
                   <circle cx="12" cy="12" r="11" fill="#1f5f46" />

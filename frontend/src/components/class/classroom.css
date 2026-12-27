@@ -155,75 +155,176 @@
 .scr-ticket p:nth-child(3) { margin-bottom: 20px; padding-top: 14px; border-top: 1px solid #111; }
 .scr-extra { padding-top: 64px; }
 
-/* ---------- Ruang belajar ---------- */
-.scr-room { border: 2px solid #111; border-radius: 14px; overflow: clip; background: #fff; scroll-margin-top: calc(var(--hdr-h, 4rem) + 0.75rem); }
-.scr-room:fullscreen { overflow: auto; border: 0; border-radius: 0; }
-.scr-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 20px; border-bottom: 1px solid #d9d5cc; font-size: 16px; }
-.scr-head > i { width: 5px; height: 26px; background: #c71925; }
-.scr-head > b { font-size: 19px; }
-.scr-head > h1 { flex: 0 1 auto; min-width: 0; margin: 0; font-size: 16px; font-weight: 500; line-height: 1.4; }
-.scr-head-end { display: flex; align-items: center; gap: 10px; margin-left: auto; }
-.scr-head-end > span { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.scr-settings { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 24px; padding: 14px 20px; border-bottom: 1px solid #d9d5cc; background: #f6f4ef; font-size: 16px; }
+/* ---------- Ruang belajar (docs/148) ---------- */
+/* Selebar layar, hanya selama ruang terpasang (penanda di <html> dari ClassRoom). --room-top = tinggi header situs. */
+html[data-class-room] .manabi-main { max-width: none; padding: 0; }
+.scr-room { --stage: max(35rem, calc(100dvh - var(--room-top, 5.5rem) - 110px)); --zen: var(--bk-zen), var(--font-jp), sans-serif; --wall: #17523b; position: relative; background: #fff; }
+.scr-room:fullscreen { --room-top: 0px; overflow: auto; }
+.scr-bar { display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 20px; font-weight: 600; }
+.scr-bar .mcl-back { flex: none; min-height: 44px; padding: 0 6px; border: 0; background: none; font-size: 16px; font-weight: 700; }
+.scr-bar .mcl-back:hover { text-decoration: underline; text-underline-offset: 5px; }
+.scr-bar .scr-chip { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 44px; margin-left: 6px; padding: 0 6px; font: 900 19px/1.2 var(--zen); }
+.scr-chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scr-chev { flex: none; }
+.scr-bar > h1:not(.sr-only) { overflow: hidden; margin: 0 0 0 6px; font: 900 19px/1.3 var(--zen); text-overflow: ellipsis; white-space: nowrap; }
+.scr-tabs { display: flex; flex: none; align-self: stretch; }
+.scr-tabs button { padding: 0 13px; color: #111; font-size: 16px; font-weight: 600; white-space: nowrap; }
+.scr-tabs button:hover { box-shadow: inset 0 -5px 0 #e3ded2; }
+.scr-tabs [aria-selected="true"], .scr-tabs [aria-selected="true"]:hover { box-shadow: inset 0 -5px 0 #c71925; font-weight: 800; }
+.scr-tabs button:focus-visible { outline-offset: -3px; }
+.scr-bar-end { display: flex; flex: none; align-items: center; gap: 12px; margin-left: auto; white-space: nowrap; }
+.scr-bar-end > [role="timer"] { font-weight: 700; font-variant-numeric: tabular-nums; }
+.scr-bar .scr-small { border: 2px solid #111; border-radius: 99px; font-weight: 700; }
+.scr-side { display: flex; gap: 10px; }
+.scr-side .scr-tool { position: relative; width: 40px; height: 40px; min-height: 0; padding: 0; border: 0; border-radius: 11px; background: var(--tile); }
+.scr-side .scr-tool[data-testid$="participants"] { --tile: #ff9e8a; }
+.scr-side .scr-tool[data-testid$="dictionary"] { --tile: #ffd257; }
+.scr-side .scr-tool[data-testid$="assignments"] { --tile: #a9dcc0; }
+.scr-side .scr-tool[aria-pressed="true"] { background: var(--tile); color: #111; box-shadow: 0 0 0 2px #fff, 0 0 0 4px #111; }
+.scr-side .scr-tool > svg { width: 23px; height: 23px; stroke: #111; }
+.scr-side .scr-tool > svg.scr-aa { width: 32px; height: auto; stroke: none; }
+.scr-side .scr-aa .is-ja, .scr-side [aria-pressed="true"] > .scr-aa .is-ja, .scr-side .scr-aa .is-en, .scr-side [aria-pressed="true"] > .scr-aa .is-en { fill: #111; }
+.scr-side .scr-aa path { stroke: #c71925; }
+.scr-side .scr-tool > span { position: absolute; top: calc(100% + 8px); right: 0; z-index: 30; padding: 5px 10px; border-radius: 6px; background: #111; color: #fff; font-size: 14px; white-space: nowrap; opacity: 0; pointer-events: none; }
+.scr-side .scr-tool:is(:hover, :focus-visible) > span { opacity: 1; }
+.scr-gear { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 11px; }
+.scr-gear:is(:hover, [aria-expanded="true"]) { background: #f1efe9; }
+.scr-exit { min-height: 44px; padding: 0 4px; font-weight: 700; text-decoration: underline; text-decoration-color: #c71925; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.scr-settings { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 24px; padding: 14px 20px; border-top: 1px solid #e3ded2; font-size: 16px; }
 .scr-settings label { display: grid; gap: 4px; font-weight: 600; }
 .scr-settings select { min-height: 44px; padding: 0 12px; border: 1px solid #111; border-radius: 8px; background: #fff; color: #111; font-size: 16px; }
-.scr-tabs { display: flex; gap: 6px; padding: 10px 16px; border-bottom: 1px solid #d9d5cc; overflow-x: auto; scrollbar-width: none; }
-.scr-tabs button { flex: none; min-height: 46px; padding: 0 20px; border-radius: 8px; color: #111; font-size: 16px; font-weight: 600; }
-.scr-tabs button:hover { background: #eef2ef; }
-.scr-tabs [aria-selected="true"], .scr-tabs [aria-selected="true"]:hover { background: #1f5f46; color: #fff; }
-.scr-tabs button:focus-visible { outline-offset: -3px; }
 
-.scr-body { display: grid; grid-template-columns: minmax(0, 1fr) 54px; }
-.scr-body.has-map { grid-template-columns: 276px minmax(0, 1fr) 54px; }
-.scr-body.has-panel { grid-template-columns: minmax(0, 1fr) 372px 54px; }
-.scr-body.has-panel.is-chat-wide { grid-template-columns: minmax(0, 1fr) 560px 54px; }
-.scr-main { min-width: 0; padding: 18px; }
-.scr-doc { container-type: inline-size; min-height: 548px; }
-.scr-collect { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; font-size: 14px; }
+.scr-body { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); min-height: var(--stage); }
+.scr-body.has-map { grid-template-columns: 330px minmax(0, 1fr); }
+.scr-body.has-panel { grid-template-columns: minmax(0, 1fr) 380px; }
+.scr-main { min-width: 0; padding: 24px 36px 40px; border-top: 1px solid #e3ded2; }
+.scr-doc { container-type: inline-size; max-width: 82rem; margin: 0 auto; }
+.scr-shade { display: none; }
+.scr-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; min-height: 46px; padding: 8px 24px; background: var(--wall); color: #fff; font-size: 14.5px; }
+.scr-foot :is(p, a, span) { margin: 0; color: #fff; }
+.scr-collect { display: flex; align-items: center; gap: 8px; }
 .scr-collect svg { flex: none; }
-.scr-side { display: flex; flex-direction: column; gap: 8px; padding: 18px 14px 18px 0; }
-/* Alat kanan sekitar 1 cm (user 2026-12-25): hanya lambang, namanya muncul saat disorot atau dipilih dengan keyboard */
-.scr-side .scr-tool { position: relative; width: 40px; height: 40px; min-height: 0; padding: 0; }
-.scr-side .scr-tool > svg { width: 21px; height: 21px; }
-.scr-side .scr-tool > svg.scr-aa { width: 32px; height: auto; }
-.scr-side .scr-tool img { width: 28px; height: 28px; }
-.scr-side .scr-tool > span { position: absolute; top: 50%; right: calc(100% + 8px); z-index: 5; padding: 5px 10px; border-radius: 6px; background: #111; color: #fff; font-size: 14px; white-space: nowrap; transform: translateY(-50%); opacity: 0; pointer-events: none; }
-.scr-side .scr-tool:is(:hover, :focus-visible) > span { opacity: 1; }
+.scr-machine { margin-left: auto; }
+.scr-foot > .scr-machine { margin-left: auto; }
 
-/* contain: size = tinggi roadmap tidak pernah memanjangkan ruang, daftarnya bergulir di dalam */
-.scr-map { contain: size; min-height: 420px; border-right: 1px solid #d9d5cc; }
-.scr-map-in { position: sticky; top: calc(var(--hdr-h, 4rem) + 0.5rem); display: flex; flex-direction: column; height: min(100%, calc(100vh - var(--hdr-h, 4rem) - 1rem)); }
-.scr-map-head { padding: 14px 14px 10px 18px; border-bottom: 1px solid #111; }
-.scr-map-head > div:first-child { display: flex; align-items: center; justify-content: space-between; }
-.scr-map-head h2 { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.3; }
-.scr-map-head button { min-height: 44px; font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
-/* Warna roadmap = warna papan: krem kertas untuk modul yang dibuka, kuning kapur untuk pelajaran sekarang, hijau untuk tandanya */
-.scr-map { --mcl-red: #1f5f46; --mcl-red-soft: #f5ecd7; --mcl-soft: #f6f4ef; --mcl-line: #d9d5cc; }
-.scr-map .mcl-lesson-row.is-active { background: #f3d27a; }
-.scr-map :is(.mcl-track, .dk-meter) i { background: #1f5f46; }
-.scr-map .mcl-roadmap-body { flex: 1; min-height: 0; margin: 0; padding: 10px 10px 14px 14px; }
+/* Panel kategori: hitam putih, tingginya tetap, seluruh isinya bergulir di dalam (aturan 16) */
+.scr-map { --mcl-red: #111; --mcl-red-soft: #f1efe9; --mcl-soft: #f6f4ef; --mcl-line: #e3ded2; position: sticky; top: var(--room-top, 5.5rem); z-index: 6; display: flex; flex-direction: column; height: var(--stage); border-top: 1px solid #e3ded2; background: #fff; }
+.scr-map-head { padding: 12px 24px 4px; }
+.scr-map-head > div { display: flex; align-items: center; justify-content: space-between; }
+.scr .scr-map-head h2 { margin: 0; font: 900 21px/1.3 var(--zen); }
+.scr-map-head p { margin: 0 0 6px; font-size: 15px; font-weight: 600; line-height: 1.35; }
+.scr-map-head button { min-height: 44px; font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.scr-map .mcl-roadmap-body { flex: 1; min-height: 0; max-height: none; margin: 0; padding: 0 0 20px; overflow-y: auto; overscroll-behavior: contain; }
+.scr-cat-class { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 4px 24px; color: #111; font: 700 17px/1.25 var(--zen); text-align: left; }
+.scr-cat-class > b { width: 24px; font-weight: 900; font-size: 19px; }
+.scr-cat-class > .scr-chev { margin-left: auto; opacity: 0.6; }
+.scr-cat-class[data-testid="category-here"] { font-weight: 900; }
+.scr .scr-cat-class:disabled { opacity: 1; cursor: default; }
+.scr-cat-level { display: flex; align-items: center; width: 100%; min-height: 40px; padding: 4px 24px 4px 60px; color: #111; font-size: 16px; font-weight: 500; line-height: 1.3; text-align: left; }
+.scr-cat-level[aria-pressed="true"] { font-weight: 800; }
+:is(.scr-cat-class, .scr-cat-level):not(:disabled):hover { background: #f6f4ef; }
+.scr :is(.scr-cat-class, .scr-cat-level, .scr-map button):focus-visible { outline-offset: -3px; }
+.scr-cat-map { margin: 2px 16px 10px 34px; padding-left: 10px; border-left: 2px solid #d5d1c7; }
+.scr-map :is(.mcl-track, .dk-meter) i { background: #111; }
+/* Kelas dan levelnya sudah tertulis di atas roadmap */
+.scr-map .mcl-foundation { margin: 0; padding: 2px 6px 8px; border: 0; background: none; box-shadow: none; }
+.scr-map .mcl-foundation > :is(strong, span) { display: none; }
+.scr-map .gr-classprog { margin: 0; font-size: 14px; }
+.scr-map .mcl-lesson-row { padding-left: 0.75rem; font-size: 15px; }
+.scr-map .mcl-lesson-row small { font-size: 13px; }
+.scr-map .mcl-lesson-row.is-active { background: #f1efe9; font-weight: 800; box-shadow: inset 3px 0 0 #111; }
+.scr-map .mcl-group-toggle { font-size: 15px; }
+.scr-edge-tab { position: absolute; top: calc(var(--stage) / 2); left: 0; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 14px 7px 16px; border-radius: 0 14px 14px 0; background: #fff; box-shadow: 0 2px 10px rgb(0 0 0 / 0.22); color: #111; font: 900 15px/1.2 var(--zen); writing-mode: vertical-rl; transform: translateY(-50%); }
+.scr-edge-tab .scr-chev { writing-mode: horizontal-tb; }
+.scr-edge-tab:hover { background: #fff0c2; }
+.scr-room:not(.is-board) .scr-edge-tab { display: none; }
 
-.scr-panel { display: flex; flex-direction: column; min-width: 0; margin: 18px 14px 18px 0; padding: 20px; border-radius: 8px; background: #f5ecd7; font-size: 16px; scroll-margin-top: calc(var(--hdr-h, 4rem) + 0.75rem); }
+/* Peserta, Kamus, Tugas: panel putih di kanan papan */
+.scr-panel { position: sticky; top: var(--room-top, 5.5rem); z-index: 6; display: flex; flex-direction: column; min-width: 0; height: var(--stage); padding: 16px 22px 22px; border-top: 1px solid #e3ded2; background: #fff; font-size: 16px; overflow-y: auto; overscroll-behavior: contain; }
 .scr-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
-.scr-panel-head h2 { margin: 0; font-size: 19px; font-weight: 700; line-height: 1.3; }
-.scr-panel.is-chat { padding: 0; overflow: clip; }
-.scr-panel.is-chat .mss-chat { position: sticky; top: calc(var(--hdr-h, 4rem) + 0.5rem); height: min(100%, calc(100vh - var(--hdr-h, 4rem) - 1rem)); min-height: 30rem; background: none; }
-.scr-panel.is-chat .mss-head { background: none; border-color: #111; }
-.scr-panel.is-chat .mss-body { max-height: none; min-height: 0; }
-.scr-panel.is-chat { contain: size; min-height: 30rem; }
-.scr-panel.is-chat.is-full { position: fixed; inset: 0; z-index: 80; margin: 0; border-radius: 0; contain: none; }
-.scr-panel.is-chat.is-full .mss-chat { position: static; height: 100%; }
-.scr-panel.is-chat.is-full :is(.mss-body, .mss-input) { padding-inline: max(1rem, calc((100% - 52rem) / 2)); }
+.scr .scr-panel-head h2 { margin: 0; font: 900 21px/1.3 var(--zen); }
 
-/* Papan lima langkah */
-.scr .scr-board { position: relative; display: flex; flex-direction: column; min-height: 548px; padding: 30px 130px 72px 48px; font-size: 19px; line-height: 1.55; }
+/* Chat mengambang: susunan dan bentuknya sama dengan chat di beranda (sensei-float.css) */
+.scr-chat, .scr-bubble { position: fixed; z-index: 58; right: 28px; bottom: calc(66px + env(safe-area-inset-bottom)); }
+.is-board > :is(.scr-chat, .scr-bubble) { bottom: 166px; }
+.has-panel ~ :is(.scr-chat, .scr-bubble) { right: 408px; }
+.scr-chat { width: 400px; height: min(436px, calc(100dvh - 12rem)); overflow: hidden; border: 1px solid #111; border-radius: 16px; background: #fff; box-shadow: 0 14px 40px rgb(0 0 0 / 0.35); outline: 0; }
+.scr-chat[hidden] { display: none; }
+.scr-chat .mss-chat { height: 100%; min-height: 0; background: none; }
+.scr-chat .mss-head { padding: 10px 10px 10px 14px; border-color: #dcd7cd; background: #f6f4ef; cursor: grab; touch-action: none; user-select: none; }
+.scr-chat .mss-head:active { cursor: grabbing; }
+.scr-chat.is-full .mss-head { cursor: default; }
+.scr-chat .mss-head p { overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.scr-chat .mss-head h3 { font: 900 18px/1.3 var(--zen); }
+.scr-chat .mss-body, .scr-chat .mss-chat.is-compact .mss-body { max-height: none; min-height: 0; }
+.scr-chat .mss-messages li, .scr-chat .mss-intro, .scr-chat .mss-suggest button { font-size: 16px; }
+.scr-chat .mss-messages li { border-radius: 14px; }
+.scr-chat .mss-messages .is-ai { border-bottom-left-radius: 4px; background: #f1ede4; }
+.scr-chat .mss-messages .is-user { border: 1px solid #111; border-bottom-right-radius: 4px; background: #fff; }
+.scr-chat .mss-messages li > .scr-small { margin-top: 8px; border-radius: 10px; }
+.scr-chat .mss-dock-actions { gap: 0; }
+.scr-chat .mss-dock-actions button { width: 40px; height: 44px; border: 0; background: none; }
+.scr-chat .mss-dock-actions button:hover { background: #e9e4d8; }
+.scr-chat .mss-input textarea { min-height: 46px; border-color: #111; font-size: 16px; resize: none; }
+.scr-chat .mss-input button { width: 46px; height: 46px; background: #c71925; }
+.scr-chat .mss-input .is-mic { border: 1px solid #111; background: #fff; color: #111; }
+.scr-chat .scr-mic { margin: 0 14px 10px; }
+.scr-chat.is-full { inset: 0; z-index: 80; width: auto; height: auto; border: 0; border-radius: 0; translate: none !important; }
+.scr-chat.is-full :is(.mss-body, .mss-input) { padding-inline: max(1rem, calc((100% - 52rem) / 2)); }
+.scr-bubble { width: 68px; height: 68px; border: 3px solid #fff; border-radius: 50%; background: #dfe6ec; box-shadow: 0 0 0 1px #111, 0 6px 18px rgb(0 0 0 / 0.3); }
+.scr-bubble:hover { box-shadow: 0 0 0 3px #111, 0 6px 18px rgb(0 0 0 / 0.3); }
+.scr .scr-bubble:focus-visible { outline: 3px solid #ffe27a; }
+.scr-bubble img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.scr-bubble > span { position: absolute; right: -7px; bottom: -5px; display: grid; place-items: center; width: 30px; height: 30px; border: 2px solid #fff; border-radius: 50%; background: #c71925; color: #fff; }
+.scr-bubble svg { width: 16px; height: 16px; }
+
+/* Papan memenuhi ruang. Kayunya hanya di bawah, hijaunya tetap aturan .avr-chalk. */
+.scr-room.is-board .scr-main { display: grid; padding: 0; border-top: 0; background: var(--wall); }
+.is-board .scr-doc { display: grid; width: 100%; max-width: none; margin: 0; }
+.is-board .scr-doc > div { display: grid; min-width: 0; }
+.scr-boards { display: flex; flex-direction: column; min-width: 0; min-height: var(--stage); scroll-margin-top: var(--room-top, 5.5rem); }
+.scr-room :is(.avr-chalk, .avc-chalk .srd-text) { --ft: 0px; --fb: 24px; border-width: 0 0 var(--fb); border-image: url(/classroom/board-frame.webp) 0 0 46 0 stretch; border-radius: 0; box-shadow: none; }
+.scr-room .exp-screen > * { --ft: 0px; --fb: 24px; }
+.scr .scr-board { position: relative; display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; padding: 40px 130px 70px 64px; background-position: left 64px bottom 0, 0 0, center; font-size: 20px; line-height: 1.55; }
 .scr-board p { margin: 0; }
-.scr-board .scr-big { margin-top: 14px; }
-.scr-board .scr-big.is-long { font-size: clamp(26px, 3vw, 42px); }
-.has-map .scr-board .scr-big, .has-panel .scr-board .scr-big { font-size: clamp(34px, 4.4vw, 64px); }
-.has-map .scr-board .scr-big.is-long, .has-panel .scr-board .scr-big.is-long { font-size: clamp(24px, 2.6vw, 36px); }
-.scr-board .scr-mean { font-size: clamp(19px, 1.7vw, 25px); font-weight: 600; line-height: 1.45; }
-.scr-goals { margin: 22px 0 0; padding-left: 26px; list-style: decimal; font-size: clamp(17px, 1.5vw, 21px); line-height: 1.75; }
+.scr-room .scr-jp { font-family: var(--zen); font-weight: 900; }
+.scr-room .scr-edge { top: 36px; right: 36px; font: 700 20px/1.6 var(--zen); }
+.scr-room .scr-edge::before { display: none; }
+.scr-room .scr-goal { font-family: var(--zen); font-weight: 900; }
+.scr-room .scr-board .scr-big { margin-top: 14px; font-size: clamp(56px, 8cqw, 108px); line-height: 1.12; color: #ffe27a; }
+.scr-room .scr-board .scr-big.is-long { font-size: clamp(32px, 4.4cqw, 60px); line-height: 1.3; }
+.scr-board .scr-mean { font-size: clamp(20px, 1.9cqw, 27px); font-weight: 700; line-height: 1.45; }
+.scr-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(32px, 5cqw, 72px); }
+.scr-form .scr-big { margin-top: 0; }
+.scr-room .scr-form .scr-big { font-size: clamp(48px, 5.8cqw, 92px); overflow-wrap: anywhere; }
+.scr-room .scr-form .scr-big.is-long { font-size: clamp(28px, 3.2cqw, 46px); }
+/* Langkah 形 muat satu layar: judul, pilihan kata kerja, dan rumusnya lebih rapat */
+.scr .scr-board.is-form { padding: 28px 130px 56px 64px; }
+.is-form .scr-boardbar { padding-top: 14px; }
+.scr-form .scr-note { margin-top: 10px; font-size: 17px; }
+.scr-form .scr-verbs { gap: 7px; margin-top: 8px; }
+.scr-form .scr-chalkpick { min-height: 46px; padding: 2px 12px; font-size: 19px; }
+.scr-form .scr-formula { margin: 18px 0 10px; font-family: var(--zen); font-size: clamp(26px, 3.4cqw, 48px); font-weight: 900; }
+.scr-form .scr-formula > span > span { padding: 5px 18px 8px; }
+.scr-form-side > .scr-reading { margin: 0; font: 700 25px/1.4 var(--zen); }
+.mcl-scope .scr-form-side h3 { margin: 0 0 10px; color: #ffe27a; font: 900 20px/1.3 var(--zen); }
+.scr-form-side > :is(p, ul) { margin: 0 0 28px; }
+.scr-form-side ul { padding: 0; list-style: none; }
+.scr-form-side li { margin-bottom: 14px; font-size: 18px; line-height: 1.5; }
+.scr-form-side li > .scr-jp { display: block; font-size: 25px; font-weight: 700; line-height: 1.45; word-break: auto-phrase; }
+/* Papan yang punya susunannya sendiri, mis. papan interaktif dan coret bebas */
+.scr-framed { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.scr-framed > :first-child { flex: 1; }
+.scr-framed .avr-chalk { height: 100%; padding: 24px 120px 60px 64px; background-position: left 64px bottom 0, 0 0, center; }
+.scr-framed .kjb { grid-template-rows: auto minmax(0, 1fr) auto; gap: 0; }
+.scr-framed .kjb > nav { margin: 10px 24px; }
+.scr-framed .kjb > .kjb-steps { margin-top: 0; }
+.scr-framed .kjb-board { min-height: 25rem; }
+.scr-framed :is(.kjb, .exb) ~ *, .scr-framed .kjb > :is(p, .avc-note) { padding-inline: 24px; }
+.mcl-scope .scr-framed .kjb > :is(p, p a) { color: #fff; }
+.scr-framed .scr-written.is-paper { margin: 0 24px; border-color: #ffe27a; color: #ffe27a; }
+/* Papan lima langkah */
+.scr-goals { margin: 22px 0 0; padding-left: 0; list-style: decimal inside; font-size: clamp(17px, 1.5vw, 21px); line-height: 1.75; }
 .scr-yellow { color: #f7e463; }
 .scr-reading { font-size: 21px; }
 .scr-board .scr-note { margin-top: 12px; }
@@ -239,7 +340,6 @@
 .scr-formula > span > span { padding: 8px 20px 12px; border: 3px solid #fbfaf4; border-radius: 8px; }
 .scr-formula .is-blue { border-color: #9fd0ff; color: #9fd0ff; }
 .scr-formula i { font: 400 34px var(--font-sans), sans-serif; }
-.has-map .scr-formula, .has-panel .scr-formula { font-size: clamp(26px, 2.8vw, 40px); }
 .scr-board .scr-sentence { margin-top: 16px; font: 500 clamp(24px, 2.7vw, 39px) / 1.9 var(--font-serif-jp), serif; word-break: auto-phrase; }
 .scr-sentence rt { font: 500 0.42em / 1.2 var(--font-jp), sans-serif; }
 .scr-board rt { color: #fbf3cf; }
@@ -257,33 +357,35 @@
 .scr .scr-written b { color: inherit; }
 .scr .scr-written.is-paper { margin-top: 12px; border-color: #1f5f46; color: #111; }
 .scr-boardbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: auto; padding-top: 22px; }
-.scr-boardbar.is-paper { padding-top: 12px; }
 .scr-boardbar .is-yellow { margin-left: auto; }
 .scr-chalkbtn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 50px; padding: 4px 20px; border-radius: 8px; background: #fbfaf4; color: #111; font-size: 17px; font-weight: 700; line-height: 1.25; }
 .scr-chalkbtn:hover { background: #fff6b8; }
 .scr-chalkbtn.is-yellow { background: #f7e463; }
 .scr-verbs .scr-chalkbtn { margin-top: 6px; }
 .is-paper .scr-chalkbtn { border: 1px solid #111; }
-.scr-modes { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-.scr-modes button { min-height: 44px; padding: 4px 16px; border: 1px solid #111; border-radius: 8px; background: #fff; font-size: 16px; font-weight: 600; }
-.scr-modes button:hover { background: #f6f4ef; }
-.scr-modes [aria-selected="true"], .scr-modes [aria-selected="true"]:hover { background: #111; color: #fff; }
-.scr-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: 12px; overflow: clip; border: 2px solid #111; border-radius: 8px; }
-.scr-steps button { position: relative; display: flex; align-items: center; gap: 4px 12px; min-height: 66px; padding: 6px 16px; border-left: 1px solid #111; font-size: 16px; font-weight: 600; line-height: 1.3; text-align: left; }
-.scr-steps button:first-child { border-left: 0; }
-.scr-steps button:focus-visible { outline-offset: -4px; }
-.scr-steps .scr-jp { font-size: 20px; white-space: nowrap; }
-.scr-steps button:hover { background: #f6f4ef; }
-.scr-steps [aria-pressed="true"], .scr-steps [aria-pressed="true"]:hover { background: #f3d27a; }
-.scr-steps svg { flex: none; margin-left: auto; }
-:is(.has-map, .has-panel) .scr-steps button { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; font-size: 15px; }
-:is(.has-map, .has-panel) .scr-steps svg { position: absolute; top: 10px; right: 10px; }
 
 .scr-free { display: block; margin: 24px 0 0; }
 .scr-free textarea { min-height: 7rem; resize: vertical; }
 .scr-mic { margin: 0 0 0.7rem; padding: 12px 14px; border: 1px solid #111; border-radius: 8px; background: #fff; font-size: 15px; }
 .scr-mic p { margin: 0 0 8px; }
-.scr-machine { margin: 12px 0 0; font-size: 15px; }
+
+/* Kepala papan di langkah 形, tombol di bawah papan interaktif, dan lima langkah kuning krem di bawah kayu */
+.scr-modes { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.scr-modes button { min-height: 44px; padding: 4px 16px; border: 1px solid #111; border-radius: 99px; background: #fff; font-size: 16px; font-weight: 700; }
+.scr-modes button:hover { background: #f6f4ef; }
+.scr-modes [aria-selected="true"], .scr-modes [aria-selected="true"]:hover { background: #111; color: #fff; }
+.scr-boards > .scr-modes { margin: 0; padding: 10px 24px; }
+.scr-boards > .scr-modes button { border-color: rgb(255 255 255 / 0.7); background: none; color: #fff; }
+.scr-boards > .scr-modes button:hover { background: rgb(255 255 255 / 0.14); }
+.scr-boards > .scr-modes [aria-selected="true"], .scr-boards > .scr-modes [aria-selected="true"]:hover { background: #fff; color: #111; }
+.scr-boardbar.is-paper { margin: 0; padding: 10px 24px; }
+.scr-steps { display: grid; flex: none; grid-template-columns: repeat(5, minmax(0, 1fr)); height: 74px; background: #fff0c2; }
+.scr-steps button { display: flex; align-items: center; justify-content: center; gap: 12px; color: #111; }
+.scr-steps button:focus-visible { outline-offset: -4px; }
+.scr-steps .scr-jp { font-size: 26px; line-height: 1.2; white-space: nowrap; }
+.scr-steps button:hover { background: #ffe9a8; }
+.scr-steps [aria-pressed="true"], .scr-steps [aria-pressed="true"]:hover { background: #ffe08a; box-shadow: inset 0 -5px 0 #c71925; }
+.scr-steps svg { flex: none; }
 
 /* Kamus */
 .scr-dict { display: flex; flex: 1; flex-direction: column; font-size: 16px; }
@@ -320,15 +422,26 @@
 .scr-guide video { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 6px; background: #111; }
 .scr-guide form { margin-top: 12px; text-align: right; }
 
+@media (max-width: 1500px) {
+  .scr-bar { gap: 8px; padding: 0 14px; }
+  .scr-tabs button { padding: 0 9px; }
+  .scr-bar-end { gap: 9px; }
+  .scr-side { gap: 7px; }
+  .scr-bar .scr-small { padding: 0 11px; font-size: 15px; }
+}
+/* Di bawah 1180 px panel kategori dan panel alat menumpang di atas papan, bukan menyempitkannya */
 @media (max-width: 1180px) {
-  .scr-body.has-map, .scr-body.has-panel, .scr-body.has-panel.is-chat-wide { grid-template-columns: minmax(0, 1fr) 54px; }
-  .scr-map { grid-column: 1 / -1; contain: none; min-height: 0; border-right: 0; border-bottom: 1px solid #d9d5cc; }
-  .scr-map-in { position: static; height: auto; max-height: 430px; }
-  .scr-panel { grid-column: 1 / -1; margin: 0 18px 18px; }
-  .scr-panel.is-chat { contain: none; }
-  .scr-panel.is-chat .mss-chat { position: static; height: 34rem; }
-  .scr-side { grid-column: 2; grid-row: 1; }
-  .has-map .scr-side { grid-row: 2; }
+  .scr-body.has-map, .scr-body.has-panel { grid-template-columns: minmax(0, 1fr); }
+  .scr-map, .scr-panel { position: absolute; top: 0; z-index: 20; width: min(380px, 100%); }
+  .scr-panel { right: 0; }
+  .scr-shade { display: block; position: absolute; inset: 0; z-index: 19; background: rgb(16 19 28 / 0.5); }
+  .has-panel ~ :is(.scr-chat, .scr-bubble) { right: 28px; }
+  .has-panel ~ .scr-bubble { display: none; }
+  .scr-bar { display: grid; grid-template: "back chip end" 56px "tabs tabs tabs" 48px / auto minmax(0, 1fr) auto; height: auto; }
+  .scr-bar > .scr-chip, .scr-bar > h1:not(.sr-only) { grid-area: chip; justify-self: start; max-width: 100%; }
+  .scr-bar > .scr-tabs { grid-area: tabs; }
+  .scr-bar > .scr-bar-end { grid-area: end; }
+  .scr-form { grid-template-columns: minmax(0, 1fr); gap: 26px; }
 }
 @media (max-width: 1100px) {
   .scr-panelbox { padding: 34px; }
@@ -381,31 +494,54 @@
   .scr-times button { padding: 0; }
   .scr-ticket { padding: 20px 16px; }
 
-  .scr-room { min-width: 0; margin: 0 -10px; border-radius: 10px; }
-  .scr-head { gap: 8px 9px; padding: 10px 12px; font-size: 15px; }
-  .scr-head .is-map { margin-left: auto; padding: 0 10px; font-size: 14px; }
-  .scr-head > h1 { flex-basis: 100%; font-size: 15px; }
-  .scr-head-end { flex-wrap: wrap; width: 100%; margin-left: 0; }
-  .scr-head-end .is-exit { margin-left: auto; }
-  .scr-head-end .scr-small { padding: 0 12px; font-size: 15px; }
-  .scr-head-end [data-testid="class-add-material"] { order: 5; width: 100%; }
-  .scr-wide { display: none; }
-  .scr-tabs { gap: 0; padding: 8px 6px; }
-  .scr-tabs button { flex: 1 0 auto; padding: 0 6px; font-size: 13px; }
-  .scr-body.has-map, .scr-body.has-panel, .scr-body.has-panel.is-chat-wide, .scr-body { grid-template-columns: minmax(0, 1fr); }
-  .scr-main { padding: 10px; }
-  .scr-doc { min-height: 0; }
-  .scr-side, .has-map .scr-side { grid-column: auto; grid-row: auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 0 10px 12px; }
-  .scr-side .scr-tool { flex-direction: row; gap: 6px; width: auto; height: 44px; font-size: 13px; }
-  .scr-side .scr-tool > span { position: static; padding: 0; background: none; color: inherit; font-size: inherit; transform: none; opacity: 1; }
-  .scr-side .scr-tool > svg { width: 18px; height: 18px; }
-  .scr-side .scr-tool > svg.scr-aa { width: 24px; }
-  .scr-side .scr-tool img { width: 24px; height: 24px; }
-  .scr-panel { order: 3; margin: 0 10px 12px; padding: 16px; }
-  .scr-map-in { max-height: 512px; }
-  .scr .scr-board { min-height: 480px; padding: 16px 80px 40px 14px; font-size: 17px; }
-  .scr-board .scr-big, :is(.has-map, .has-panel) .scr-board .scr-big { font-size: 30px; }
-  .scr-board .scr-big.is-long, :is(.has-map, .has-panel) .scr-board .scr-big.is-long { font-size: 22px; }
+  .scr-bar { grid-template: "back chip time menu" 54px "side side side side" 46px "tabs tabs tabs tabs" 46px / auto minmax(0, 1fr) auto auto; gap: 0 8px; padding: 0 12px; }
+  .scr-bar > .scr-bar-end { display: contents; }
+  .scr-bar .mcl-back { width: 40px; padding: 0 8px; font-size: 0; }
+  .scr-bar .mcl-back svg { width: 24px; height: 24px; }
+  .scr-edge-tab { display: none; }
+  .scr-bar .scr-chip { margin: 0; padding: 0 2px; gap: 7px; font-size: 17px; }
+  .scr-bar-end > [role="timer"] { grid-area: time; font-size: 15px; }
+  .scr-gear { grid-area: menu; }
+  .scr-side { grid-area: side; justify-content: space-between; gap: 4px; }
+  .scr-side .scr-tool, .scr-side .scr-tool[aria-pressed="true"] { gap: 7px; width: auto; height: 44px; border-radius: 8px; background: none; box-shadow: none; font-size: 14px; }
+  .scr-side .scr-tool[aria-pressed="true"] { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 2px; }
+  .scr-side .scr-tool > svg, .scr-side .scr-tool > svg.scr-aa { box-sizing: border-box; width: 32px; height: 32px; padding: 5px; border-radius: 50%; background: var(--tile); }
+  .scr-side .scr-tool > svg.scr-aa { padding: 3px; }
+  .scr-side .scr-tool > span { position: static; padding: 0; background: none; color: inherit; font-size: inherit; opacity: 1; }
+  .scr-tabs { justify-content: space-between; border-bottom: 1px solid #e3ded2; }
+  .scr-tabs button { padding: 0 3px; font-size: 14px; }
+  .scr-tabs [aria-selected="true"], .scr-tabs [aria-selected="true"]:hover { box-shadow: inset 0 -4px 0 #c71925; }
+  .scr-settings { padding: 12px; }
+  .scr-settings > * { width: 100%; }
+  .scr-settings .scr-exit { width: auto; }
+  .scr-body, .scr-boards { min-height: 0; }
+  .scr-main { padding: 14px 12px 24px; border-top: 0; }
+  .scr-foot { display: block; padding: 12px 16px 96px; font-size: 13.5px; line-height: 1.6; }
+  .scr-foot > .scr-machine { margin: 6px 0 0; }
+  .scr-shade { position: fixed; z-index: 81; }
+  .scr-map, .scr-panel { position: fixed; top: auto; right: 0; bottom: 0; left: 0; z-index: 82; width: auto; height: min(40rem, 82dvh); border: 0; border-radius: 18px 18px 0 0; }
+  .scr-map-head { padding: 12px 16px 4px; }
+  .scr-cat-class { padding-inline: 16px; }
+  .scr-cat-level { padding-left: 52px; }
+  .scr-cat-map { margin: 2px 10px 10px 26px; }
+  .scr-panel { padding: 14px 16px 22px; }
+  .scr-bubble, .is-board > .scr-bubble { right: 16px; bottom: calc(18px + env(safe-area-inset-bottom)); width: 60px; height: 60px; }
+  .scr-chat, .is-board > .scr-chat, .has-panel ~ .scr-chat { right: 0; bottom: 0; left: 0; width: auto; height: min(440px, 72dvh); border-width: 1px 0 0; border-radius: 18px 18px 0 0; translate: none !important; }
+  .scr-chat .mss-head { background: #fff; cursor: default; touch-action: auto; }
+  .scr-chat.is-full { height: auto; }
+  .scr-room :is(.avr-chalk, .avc-chalk .srd-text) { --fb: 16px; }
+  .scr-room .exp-screen > * { --fb: 16px; }
+  .scr .scr-board, .scr .scr-board.is-form { min-height: 480px; padding: 20px 16px 44px; background-position: left 16px bottom 0, 0 0, center; font-size: 17px; }
+  .scr-board > :first-child:not(.scr-form), .scr-form > :first-child > :is(.scr-big, .scr-mean) { padding-right: 58px; }
+  .scr-board.is-goal > :not(.scr-boardbar, .scr-edge) { padding-right: 58px; }
+  .scr-framed .avr-chalk { padding: 16px 12px 44px; background-position: left 16px bottom 0, 0 0, center; }
+  .scr-framed .kjb > nav { margin: 8px 10px; }
+  .scr-framed .kjb-board { min-height: 0; }
+  .scr-room .scr-edge { top: 18px; right: 12px; font-size: 14px; }
+  .scr-room .scr-board .scr-big, .scr-room .scr-form .scr-big { font-size: clamp(30px, 12.5cqw, 52px); }
+  .scr-room .scr-board .scr-big.is-long, .scr-room .scr-form .scr-big.is-long { font-size: 25px; }
+  .scr-form-side li { font-size: 16px; }
+  .scr-form-side li > .scr-jp { font-size: 20px; }
   .scr-chalkpick { min-height: 46px; padding: 2px 10px; font-size: 16px; }
   .scr-chalkpick:lang(ja), .scr-chalkpick [lang="ja"] { font-size: 19px; }
   .scr-board .scr-formula { gap: 6px; margin: 22px 0 12px; font-size: 19px; }
@@ -415,16 +551,17 @@
   .scr-options { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .scr-options .scr-chalkpick { min-height: 50px; }
   .scr-write { padding: 8px 10px; font-size: 21px; }
-  .scr-boardbar { width: calc(100% + 66px); }
-  .scr-boardbar.is-paper { width: 100%; }
   .scr-boardbar > * { flex: 1 1 40%; padding: 4px 8px; font-size: 16px; }
-  .scr-steps button, :is(.has-map, .has-panel) .scr-steps button { flex-direction: column; align-items: center; justify-content: center; gap: 0; min-height: 62px; padding: 4px 1px; font-size: 12px; text-align: center; }
-  .scr-steps .scr-jp { font-size: 16px; }
-  .scr-steps svg, :is(.has-map, .has-panel) .scr-steps svg { position: absolute; top: 3px; right: 3px; width: 14px; height: 14px; }
+  .scr-boards > .scr-modes, .scr-boardbar.is-paper { padding: 8px 12px; }
+  .scr-boards > .scr-modes { gap: 6px; }
+  .scr-boards > .scr-modes button { padding: 4px 10px; font-size: 14px; }
+  .scr-steps { height: 54px; }
+  .scr-steps button { flex-direction: column; gap: 0; position: relative; }
+  .scr-steps .scr-jp { font-size: 18px; }
+  .scr-steps svg { position: absolute; top: 3px; right: 3px; width: 14px; height: 14px; }
+  .scr-steps [aria-pressed="true"], .scr-steps [aria-pressed="true"]:hover { box-shadow: inset 0 -4px 0 #c71925; }
 }
 @media (prefers-reduced-motion: reduce) { .scr-stamp.is-new { animation: none; } }
 /* Kata panjang bahasa Inggris (Participants, Assignments) tetap di dalam tombolnya */
-@media (max-width: 1100px) { :is(.scr-side, .scr-tools) .scr-tool:lang(en) { padding-inline: 2px; font-size: 12px; } }
-@media (max-width: 820px) { .scr-side .scr-tool:lang(en) { flex-direction: column; gap: 2px; height: 56px; } }
-@media (max-width: 380px) { .scr-tabs { padding: 8px 2px; } .scr-tabs button { padding: 0 3px; font-size: 12.5px; } }
-@media (max-width: 380px) { .scr-head { padding: 10px 8px; } .scr-head .is-map { gap: 5px; padding: 0 7px; font-size: 13px; } }
+@media (max-width: 1100px) { .scr-tools .scr-tool:lang(en) { padding-inline: 2px; font-size: 12px; } }
+@media (max-width: 375px) { .scr-side .scr-tool { font-size: 13px; } .scr-side .scr-tool > svg, .scr-side .scr-tool > svg.scr-aa { width: 28px; height: 28px; } .scr-tabs button { font-size: 13px; } }

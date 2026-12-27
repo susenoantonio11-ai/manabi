@@ -137,12 +137,12 @@ for (const lang of ["id", "en", "ja"]) { // bergantian, karena bahasa ikut tersi
 // Masuk Smart Classroom langsung dari panel, lalu lima langkah papan
 await page.goto(`${B}/vocabulary`);
 await page.locator($("vocabulary-next-tile")).first().click();
-await page.waitForFunction((words) => words.includes(document.querySelector("[data-testid=virtual-classroom] .scr-head h1")?.textContent.trim()), set1.map((w) => w.term));
+await page.waitForFunction((words) => words.includes(document.querySelector("[data-testid=virtual-classroom] .scr-bar h1")?.textContent.trim()), set1.map((w) => w.term));
 await page.click($("board-step-form")); // papan interaktif ada di langkah Bentuk (docs/121)
 await page.waitForSelector($("vocabulary-live-board"));
 const wid = new URL(page.url()).searchParams.get("word");
 const word = set1.find((w) => w.vocabulary_id === wid);
-ok((await page.innerText("[data-testid=virtual-classroom] .scr-head h1")).includes(word.term), "ruang dibuka di kata yang dipilih");
+ok((await page.innerText("[data-testid=virtual-classroom] .scr-bar h1")).includes(word.term), "ruang dibuka di kata yang dipilih");
 const step = () => page.getAttribute($("vocabulary-live-board"), "data-step");
 await page.click($("vocabulary-board-next"));
 ok((await step()) === "parts", "langkah kedua: kanji penyusun");
@@ -171,7 +171,7 @@ await page.click($("vocabulary-board-next"));
 await page.click($("vocabulary-board-mastered"));
 await page.waitForFunction(() => !document.querySelector("[data-testid=vocabulary-board-mastered]"));
 ok((await get(`vocab/words/${wid}`)).status === "mastered", "kata ditandai dikuasai dari papan");
-ok(new URL(page.url()).searchParams.get("word") === wid && (await page.innerText("[data-testid=virtual-classroom] .scr-head h1")).includes(word.term), "kata yang tampil tidak berganti sendiri");
+ok(new URL(page.url()).searchParams.get("word") === wid && (await page.innerText("[data-testid=virtual-classroom] .scr-bar h1")).includes(word.term), "kata yang tampil tidak berganti sendiri");
 await page.click($("vocabulary-board-next-word"));
 await page.waitForFunction((x) => new URLSearchParams(location.search).get("word") !== x, wid);
 await page.locator($("virtual-class-exit")).first().click();

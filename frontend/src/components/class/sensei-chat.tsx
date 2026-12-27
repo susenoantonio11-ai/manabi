@@ -10,9 +10,10 @@
  */
 import Link from "next/link";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
-import { Loader2, Maximize2, MessageCircle, Mic, Minimize2, PanelRightClose, PanelRightOpen, SendHorizontal, Square, X } from "lucide-react";
+import { Loader2, Maximize2, MessageCircle, Mic, Minimize2, Minus, PanelRightClose, PanelRightOpen, SendHorizontal, Square, X } from "lucide-react";
 import { ClassroomChatContext } from "@/components/class/class-lesson";
 import { CLASSROOM_TEXT } from "@/components/class/classroom-text";
+import { fill } from "@/components/course/jlpt-text";
 import { SafeText, plainText } from "@/components/tutor/safe-text";
 import { useMic } from "@/components/class/use-mic";
 import { api } from "@/lib/api";
@@ -33,7 +34,7 @@ const CTX_RE = /^\[Konteks: [^\]]*\]\n/;
  * perbesar (panel lebih lebar), layar penuh, dan tutup. ClassShell menyediakan konteks ini, SenseiChat memasang tombolnya.
  */
 export type ChatDockMode = "normal" | "wide" | "full";
-export const ChatDockContext = createContext<{ mode: ChatDockMode; setMode: (m: ChatDockMode) => void; close: () => void } | null>(null);
+export const ChatDockContext = createContext<{ mode: ChatDockMode; setMode: (m: ChatDockMode) => void; close: () => void; /** Hanya di chat mengambang: dikecilkan jadi foto Sensei, percakapannya tetap. */ small?: () => void } | null>(null);
 
 export function SenseiChat({
   questionId,
@@ -146,11 +147,16 @@ export function SenseiChat({
         />
         <div className="min-w-0">
           <h3 lang="ja">マナビ先生</h3>
-          <p>{t(k("sensei.subtitle"))}</p>
+          <p>{room?.about ? fill(T.chatAbout, { p: room.about }) : t(k("sensei.subtitle"))}</p>
         </div>
         {dock && (
           <div className="mss-dock-actions">
-            {dock.mode !== "full" && (
+            {dock.small && (
+              <button type="button" onClick={dock.small} aria-label={T.chatSmall} title={T.chatSmall} data-testid="sensei-small">
+                <Minus className="size-5" aria-hidden />
+              </button>
+            )}
+            {!dock.small && dock.mode !== "full" && (
               <button
                 type="button"
                 onClick={() => dock.setMode(dock.mode === "wide" ? "normal" : "wide")}

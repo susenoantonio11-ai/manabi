@@ -296,23 +296,6 @@ export function KanjiLearnClass() {
             <i style={{ width: `${items.length ? Math.round((mastered / items.length) * 100) : 0}%` }} />
           </span>
         </div>
-        <div className="dk-roadmap-levels" role="group" aria-label={t(k("kanjiEco.pickLevel"))}>
-          {LEVELS.map((l) => (
-            <button
-              key={l}
-              type="button"
-              aria-pressed={!!m?.levels.includes(l)}
-              className={`dk-level is-sm${m?.levels.includes(l) ? " is-on" : ""}`}
-              onClick={() => pickLevel(l)}
-              data-testid={`kanji-level-${l}`}
-            >
-              N{l}
-            </button>
-          ))}
-          <Link href="/course/jft/kanji" className="dk-level is-sm" data-testid="kanji-level-jft" title={t(k("kanjiEco.jftNote"))}>
-            JFT
-          </Link>
-        </div>
       </div>
       {(list?.modules ?? []).map((x) => {
         const isCur = x.number === moduleNo;
@@ -917,6 +900,7 @@ export function KanjiLearnClass() {
         </>
       }
       roadmap={roadmap}
+      levels={{ current: m ? levelOfModule : null, available: list ? LEVELS.filter((l) => firstModuleOfLevel(list, l)) : undefined, onPick: pickLevel, testId: "kanji-level", jft: "/course/jft/kanji?view=class&tab=board" }}
       tabs={tabs}
       onTab={(id) => setParam({ tab: id, room: null })}
       tools={tools}

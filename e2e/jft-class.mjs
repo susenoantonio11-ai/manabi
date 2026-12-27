@@ -106,7 +106,7 @@ for (const tool of ["participants", "chat", "dictionary", "assignments"]) {
   await page.click(`[data-testid=class-tool-${tool}]`);
   if (tool === "chat") {
     await page.waitForSelector("[data-testid=class-chat-panel]:visible");
-    await page.click("[data-testid=class-tool-chat]:visible");
+    await page.click("[data-testid=sensei-close]:visible");
     continue;
   }
   await page.waitForSelector("[data-testid=class-drawer]:visible");
