@@ -1,12 +1,14 @@
 "use client";
 
 /**
- * Ruang belajar Smart Classroom (docs/121): kepala ruang, lima tab, roadmap di kiri, isi di tengah, alat di kanan. Panel alat
- * terbuka di dalam ruang dan menggantikan roadmap selama terpakai. TANPA lambang dan tagline.
+ * Ruang belajar Smart Classroom (docs/121, tampilan docs/148): selebar layar, satu baris atas (Kembali, kategori, lima tab, alat),
+ * panel kategori dan roadmap di kiri, papan sampai tepi kanan. Panel alat terbuka di kanan papan dan menggantikan panel kategori
+ * selama terpakai. TANPA lambang dan tagline.
  */
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { fill } from "@/components/course/jlpt-text";
+import { Chevron } from "@/components/class/class-category";
 import type { ClassVoice } from "@/components/class/class-voice";
 import { CLASSROOM_TEXT, type ClassroomText } from "@/components/class/classroom-text";
 import { VoiceSources } from "@/components/sources/voice-sources";
@@ -21,11 +23,12 @@ const SPEECH_LANGS = [
   ["en-US", "English"],
 ] as const;
 
-export const ListIcon = () => (
-  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
-    <path d="M9 6h11M9 12h11M9 18h11M4 6h.1M4 12h.1M4 18h.1" />
-  </svg>
-);
+const PHONE = "(max-width: 820px)";
+const watchPhone = (cb: () => void) => {
+  const m = window.matchMedia(PHONE);
+  m.addEventListener("change", cb);
+  return () => m.removeEventListener("change", cb);
+};
 
 /** Hitung mundur bila siswa memilih lama belajar di halaman depan, selain itu lama belajar yang berjalan. */
 function Timer({ minutes, T }: { minutes: number | null; T: ClassroomText }) {
@@ -62,6 +65,9 @@ export function ClassRoom({
   root,
   full,
   heading,
+  back,
+  chip,
+  hint,
   minutes,
   addMaterial,
   tab,
@@ -71,17 +77,22 @@ export function ClassRoom({
   speechLang,
   onSpeechLang,
   map,
-  hasMap,
   onMap,
   panel,
-  panelKey,
-  chatMode,
+  onClosePanel,
+  chat,
   tools,
   children,
 }: {
   root: RefObject<HTMLElement | null>;
   full: ReturnType<typeof useFullscreen>;
   heading: ReactNode;
+  /** Tombol Kembali standar. */
+  back: ReactNode;
+  /** Kelas dan level yang terbuka, mis. 文 "Grammar N4". null = halaman tanpa panel kategori. */
+  chip: { tile: string; name: string } | null;
+  /** Petunjuk Favorit di garis bawah. */
+  hint: ReactNode;
   minutes: number | null;
   addMaterial: ReactNode;
   tab: RoomTab;
@@ -90,76 +101,63 @@ export function ClassRoom({
   voice: ClassVoice;
   speechLang: string;
   onSpeechLang: (lang: string) => void;
-  /** Isi roadmap yang sedang terbuka. null = tertutup. */
+  /** Isi panel kategori yang sedang terbuka. null = tertutup. */
   map: ReactNode;
-  hasMap: boolean;
   onMap: (open: boolean) => void;
   panel: ReactNode;
-  panelKey: string | null;
-  chatMode: "normal" | "wide" | "full";
+  onClosePanel: () => void;
+  /** Chat mengambang di atas papan. */
+  chat: ReactNode;
   tools: ReactNode;
   children: ReactNode;
 }) {
   const { t, locale } = useI18n();
   const T = CLASSROOM_TEXT[locale];
-  const panelBox = useRef<HTMLDivElement>(null);
   const [settings, setSettings] = useState(false);
-  // Di ponsel panel ada di bawah alat, jadi digeser ke layar
+  const phone = useSyncExternalStore(watchPhone, () => window.matchMedia(PHONE).matches, () => false);
+  // Ruang selebar layar selama terpasang. Penandanya di <html>, bukan :has(), karena Next menyimpan halaman sebelumnya di DOM.
+  useLayoutEffect(() => {
+    const html = document.documentElement;
+    html.dataset.classRoom = "";
+    const header = document.querySelector<HTMLElement>(".lp-header");
+    const measure = () => html.style.setProperty("--room-top", `${header?.offsetHeight ?? 0}px`);
+    measure();
+    const watch = header && new ResizeObserver(measure);
+    if (header) watch!.observe(header);
+    return () => {
+      watch?.disconnect();
+      delete html.dataset.classRoom;
+      html.style.removeProperty("--room-top");
+    };
+  }, []);
+  const mapOpen = !!map;
   useEffect(() => {
-    const el = panelBox.current?.firstElementChild;
-    if (panelKey && el && window.matchMedia("(max-width: 1100px)").matches) el.scrollIntoView({ block: "start", behavior: "smooth" });
-  }, [panelKey]);
+    if (!mapOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && window.matchMedia("(max-width: 1180px)").matches) onMap(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mapOpen, onMap]);
+
+  const exit = (
+    <button type="button" className="scr-exit" onClick={onExit} data-testid="virtual-class-exit">
+      {T.exit}
+    </button>
+  );
 
   return (
-    <>
-      <section ref={root} className="scr-room" aria-label={T.room} data-testid="virtual-classroom">
-        <header className="scr-head">
-          <i aria-hidden />
-          <b>{T.room}</b>
-          {hasMap && !map && (
-            <button type="button" className="scr-small is-map" aria-expanded={false} onClick={() => onMap(true)} data-testid="roadmap-show">
-              <ListIcon />
-              {T.roadmap}
-            </button>
-          )}
-          <h1>{heading}</h1>
-          <div className="scr-head-end">
-            <Timer minutes={minutes} T={T} />
-            {addMaterial}
-            <button type="button" className="scr-small" aria-expanded={settings} onClick={() => setSettings(!settings)} data-testid="virtual-settings">
-              {T.settings}
-            </button>
-            <button type="button" className="scr-small is-exit" onClick={onExit} data-testid="virtual-class-exit">
-              {T.exit} <span className="scr-wide">{T.exitRest}</span>
-            </button>
-          </div>
-        </header>
-        {settings && (
-          <div className="scr-settings" data-testid="virtual-settings-panel">
-            <label>
-              {t("virtualClass.speechLang")}
-              <select value={speechLang} onChange={(e) => onSpeechLang(e.target.value)} data-testid="virtual-speech-lang">
-                {SPEECH_LANGS.map(([v, l]) => (
-                  <option key={v} value={v}>
-                    {l}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {voice.voices.length > 1 && (
-              <label>
-                {t("virtualClass.voicePick")}
-                <select value={voice.voice} onChange={(e) => voice.pickVoice(e.target.value === "female" ? "female" : "male")} data-testid="virtual-voice-pick">
-                  <option value="male">{t("virtualClass.voiceMale")}</option>
-                  <option value="female">{t("virtualClass.voiceFemale")}</option>
-                </select>
-              </label>
-            )}
-            <button type="button" className="scr-small" aria-pressed={full.on} onClick={full.toggle} data-testid="virtual-fullscreen">
-              {t(full.on ? "virtualClass.exitFull" : "virtualClass.full")}
-            </button>
-          </div>
+    <section ref={root} className={`scr-room is-${tab}`} aria-label={T.room} data-testid="virtual-classroom">
+      <header className="scr-bar">
+        {back}
+        {chip && (
+          <button type="button" className="scr-chip" aria-expanded={mapOpen} onClick={() => onMap(!mapOpen)} data-testid={mapOpen ? "room-category" : "roadmap-show"}>
+            <b lang="ja">{chip.tile}</b>
+            <span>{chip.name}</span>
+            <Chevron to="down" />
+          </button>
         )}
+        <h1 className={chip ? "sr-only" : undefined}>{heading}</h1>
         <div className="scr-tabs" role="tablist" aria-label={T.room}>
           {ROOM_TABS.map((x) => (
             <button key={x} type="button" role="tab" aria-selected={x === tab} onClick={() => onTab(x)} data-testid={`virtual-tab-${TEST_ID[x]}`}>
@@ -167,30 +165,84 @@ export function ClassRoom({
             </button>
           ))}
         </div>
-        <div className={`scr-body${map ? " has-map" : ""}${panel ? ` has-panel is-chat-${chatMode}` : ""}`}>
-          {map && (
-            <aside className="scr-map" aria-label={T.roadmap} data-testid="class-roadmap">
-              <div className="scr-map-in">{map}</div>
-            </aside>
-          )}
-          <div className="scr-main">
-            <div className="scr-doc" role="tabpanel" aria-label={T.tabs[tab]} data-testid={`virtual-panel-${TEST_ID[tab]}`}>
-              {children}
-            </div>
-          </div>
-          {panel && (
-            <div ref={panelBox} className="contents">
-              {panel}
-            </div>
-          )}
+        <div className="scr-bar-end">
+          <Timer minutes={minutes} T={T} />
+          {!phone && addMaterial}
           <aside className="scr-side" aria-label={T.tools}>
             {tools}
           </aside>
+          <button type="button" className="scr-gear" aria-expanded={settings} aria-label={phone ? T.menu : T.settings} title={phone ? T.menu : T.settings} onClick={() => setSettings(!settings)} data-testid="virtual-settings">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
+              {phone ? <path strokeWidth="4.4" d="M12 5h.01M12 12h.01M12 19h.01" /> : <path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5" />}
+            </svg>
+          </button>
+          {!phone && exit}
         </div>
-      </section>
-      <p className="scr-machine">
-        <VoiceSources machine newTab />
-      </p>
-    </>
+      </header>
+      {settings && (
+        <div className="scr-settings" data-testid="virtual-settings-panel">
+          <label>
+            {t("virtualClass.speechLang")}
+            <select value={speechLang} onChange={(e) => onSpeechLang(e.target.value)} data-testid="virtual-speech-lang">
+              {SPEECH_LANGS.map(([v, l]) => (
+                <option key={v} value={v}>
+                  {l}
+                </option>
+              ))}
+            </select>
+          </label>
+          {voice.voices.length > 1 && (
+            <label>
+              {t("virtualClass.voicePick")}
+              <select value={voice.voice} onChange={(e) => voice.pickVoice(e.target.value === "female" ? "female" : "male")} data-testid="virtual-voice-pick">
+                <option value="male">{t("virtualClass.voiceMale")}</option>
+                <option value="female">{t("virtualClass.voiceFemale")}</option>
+              </select>
+            </label>
+          )}
+          <button type="button" className="scr-small" aria-pressed={full.on} onClick={full.toggle} data-testid="virtual-fullscreen">
+            {t(full.on ? "virtualClass.exitFull" : "virtualClass.full")}
+          </button>
+          {phone && addMaterial}
+          {phone && exit}
+        </div>
+      )}
+      <div className={`scr-body${map ? " has-map" : ""}${panel ? " has-panel" : ""}`}>
+        {map ? (
+          <>
+            <div className="scr-shade" onClick={() => onMap(false)} aria-hidden />
+            <aside className="scr-map" aria-label={T.pickCategory} data-testid="class-roadmap">
+              {map}
+            </aside>
+          </>
+        ) : (
+          chip &&
+          !panel && (
+            <button type="button" className="scr-edge-tab" aria-expanded={false} onClick={() => onMap(true)} data-testid="category-edge">
+              <Chevron to="right" />
+              {T.pickCategory}
+            </button>
+          )
+        )}
+        <div className="scr-main">
+          <div className="scr-doc" role="tabpanel" aria-label={T.tabs[tab]} data-testid={`virtual-panel-${TEST_ID[tab]}`}>
+            {children}
+          </div>
+        </div>
+        {panel && (
+          <>
+            <div className="scr-shade" onClick={onClosePanel} aria-hidden />
+            {panel}
+          </>
+        )}
+      </div>
+      {chat}
+      <footer className="scr-foot">
+        {hint}
+        <p className="scr-machine">
+          <VoiceSources machine newTab />
+        </p>
+      </footer>
+    </section>
   );
 }

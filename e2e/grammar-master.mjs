@@ -123,7 +123,7 @@ for (const lang of ["id", "en", "ja"]) {
 await page.goto(`${B}/grammar`);
 await page.locator($("grammar-next-tile")).first().click();
 await page.waitForSelector($("virtual-classroom"));
-await page.waitForFunction((x) => document.querySelector("[data-testid=virtual-classroom] .scr-head h1")?.textContent.includes(x), next.replace(/^[〜～]/, ""));
+await page.waitForFunction((x) => document.querySelector("[data-testid=virtual-classroom] .scr-bar h1")?.textContent.includes(x), next.replace(/^[〜～]/, ""));
 ok(true, "ruang dibuka di pola yang dipilih");
 if (OUT) await page.screenshot({ path: `${OUT}/ruang.png`, fullPage: true });
 await page.locator($("virtual-class-exit")).first().click();

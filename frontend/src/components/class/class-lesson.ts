@@ -45,6 +45,8 @@ export const STEP_JA: Record<Step, string> = { goal: "めあて", form: "形", s
 
 /** Dipakai SenseiChat di dalam ruang belajar: tanya soal papan, mikrofon, dan "Tulis di papan". null = di luar ruang. */
 export type ClassroomChat = {
+  /** Judul pelajaran di kepala chat. */
+  about: string | null;
   /** Pertanyaan siap pakai tentang isi papan. */
   explain: string | null;
   speechLang: string;

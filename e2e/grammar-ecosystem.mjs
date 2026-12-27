@@ -56,6 +56,7 @@ ok(true, "chat terbuka setelah ikon Chat diklik");
 
 // Tautan lama
 await page.goto(`${B}/grammar?id=${id}`);
+await page.waitForURL((u) => u.searchParams.has("level")); // level pola dibaca dulu, tab yang diklik sebelum itu akan tertimpa
 await page.click("[data-testid=virtual-tab-materials]");
 await page.waitForSelector("[data-testid=grammar-pattern]");
 ok(new URL(page.url()).searchParams.get("point") === id && (await page.locator("[data-testid=grammar-pattern]").innerText()).startsWith(first.slice(0, 3)), "tautan lama /grammar?id= dibuka di kelas pada pola yang benar");

@@ -78,7 +78,7 @@ await s.goto(`${B}${classUrl}`);
 ok((await s.locator("[data-testid=class-add-material]").count()) === 0, "tombol Tambah Materi tidak ada di halaman siswa");
 await s.click("[data-testid=virtual-tab-explain]");
 await s.waitForSelector("[data-testid=explainer-player]");
-ok((await s.locator("[data-testid=class-tool-chat]").isVisible()) && (await s.locator("[data-testid=class-tool-dictionary]").isVisible()), "4 alat kanan tetap ada");
+ok((await s.locator("[data-testid=class-tool-chat]").isVisible()) && (await s.locator("[data-testid=class-tool-dictionary]").isVisible()), "chat dan kamus tetap ada");
 ok((await s.locator("[data-testid^=explainer-mode-]").count()) === 0 && !/Mode penjelasan/.test(await s.locator("[data-testid=explainer-player]").innerText()), "mode penjelasan tidak tampil di halaman siswa");
 const live = await (await s.request.get(`${B}/api/v1/study/explainers?key=grammar:${g.id}`)).json();
 ok(live[0].mode === lastMode, `siswa mendapat naskah yang terakhir disetujui (${lastMode})`);

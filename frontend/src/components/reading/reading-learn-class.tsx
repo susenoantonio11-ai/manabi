@@ -124,16 +124,6 @@ export function ReadingLearnClass() {
             <i style={{ width: `${(100 * cleared) / list.length}%` }} />
           </span>
         </div>
-        <div className="dk-roadmap-levels" role="group" aria-label={t(k("dokkai.pickLevel"))}>
-          {DOKKAI_LEVELS.map((l) => (
-            <button key={l} type="button" aria-pressed={level === l} className={`dk-level is-sm${level === l ? " is-on" : ""}`} onClick={() => pickLevel(l)} data-testid={`reading-level-${l}`}>
-              {`N${l}`}
-            </button>
-          ))}
-          <Link href={studyRoomHref({ exam: "jft", category: "reading" })} className="dk-level is-sm" data-testid="reading-level-jft">
-            JFT
-          </Link>
-        </div>
       </div>
       <RoadmapSource
         title={T.lessonsSource}
@@ -464,6 +454,7 @@ export function ReadingLearnClass() {
         </>
       }
       roadmap={roadmap}
+      levels={{ current: level, available: DOKKAI_LEVELS.filter((l) => lessonsOf(l).length), onPick: pickLevel, testId: "reading-level", jft: studyRoomHref({ exam: "jft", category: "reading" }) }}
       tabs={tabs}
       onTab={(id) => setParam({ tab: id, room: null })}
       tools={tools}

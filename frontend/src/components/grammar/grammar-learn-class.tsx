@@ -57,6 +57,7 @@ import {
   readGrammarLevel,
   saveGrammarLevel,
   useGrammarDetail,
+  useClassLevels,
   useGrammarPoints,
   type GrammarLevel,
 } from "./grammar-eco-data";
@@ -67,7 +68,6 @@ import { useCurriculumInfo } from "@/components/about/curriculum-api";
 import { CURRICULUM_PATH, grammarBookOf } from "@/components/about/curriculum-data";
 
 const k = (key: string) => key as I18nKey;
-const LEVELS = [5, 4, 3, 2, 1] as const;
 const STATUSES: GrammarStatus[] = ["new", "learning", "familiar", "mastered"];
 
 export function GrammarLearnClass() {
@@ -79,6 +79,9 @@ export function GrammarLearnClass() {
   /** Soal JLPT dan JFT yang sedang dibuka di tab Latihan, untuk Chat dan video pembahasannya. */
   const [examItem, setExamItem] = useState<RunItem | null>(null);
   const scoreOf = useMaterialScores("grammar");
+  const classLevels = useClassLevels();
+  /** Level yang punya pola di kelas, hitungannya sama dengan roadmap (docs/147). */
+  const withPatterns = classLevels ? [5, 4, 3, 2, 1].filter((l) => classLevels.of(l).length > 0) : undefined;
 
   const setParam = useCallback(
     (patch: Record<string, string | null>) => {
@@ -231,24 +234,6 @@ export function GrammarLearnClass() {
           <span className="dk-meter dk-meter--sm" aria-hidden>
             <i style={{ width: `${items.length ? Math.round((understood / items.length) * 100) : 0}%` }} />
           </span>
-        </div>
-        <div className="dk-roadmap-levels" role="radiogroup" aria-label={t(k("grammarEco.pickLevel"))}>
-          {LEVELS.map((l) => (
-            <button
-              key={l}
-              type="button"
-              role="radio"
-              aria-checked={level === l}
-              className={`dk-level is-sm${level === l ? " is-on" : ""}`}
-              onClick={() => pickLevel(l)}
-              data-testid={`grammar-level-${l}`}
-            >
-              N{l}
-            </button>
-          ))}
-          <Link href="/course/jft/grammar" className="dk-level is-sm" data-testid="grammar-level-jft" title={t(k("grammarEco.jftNote"))}>
-            JFT
-          </Link>
         </div>
       </div>
       {groups.map((g) => {
@@ -811,6 +796,7 @@ export function GrammarLearnClass() {
         </>
       }
       roadmap={roadmap}
+      levels={{ current: level, available: withPatterns, onPick: pickLevel, testId: "grammar-level", jft: "/course/jft/grammar?view=class&tab=board" }}
       tabs={tabs}
       onTab={(id) => setParam({ tab: id, room: null })}
       tools={tools}
