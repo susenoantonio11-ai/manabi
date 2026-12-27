@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Animasi Smart Classroom di layar besar beranda (docs/159, desain disetujui user 2026-12-27). Lima adegan dengan satu pola, 〜てしまいました:
+ * Animasi Smart Classroom di layar laptop beranda (docs/159, desain disetujui user 2026-12-27). Lima adegan dengan satu pola, 〜てしまいました:
  * Sensei menjelaskan, siswa berlatih, trik, membuka materi, bertanya lewat suara. Digambar dengan HTML dan CSS supaya tajam di semua layar
  * dan ikut bahasa situs. Adegan berganti saat animasi jamnya (.ht-clock) selesai, jadi jeda cukup menghentikan animasi CSS.
  * Keadaan akhir setiap adegan = gaya dasarnya, sehingga setelan "kurangi gerakan" tetap menampilkan gambar yang lengkap.
@@ -11,7 +11,7 @@ import { Mic } from "lucide-react";
 import { MANABI_SENSEI } from "@/lib/brand-assets";
 import { usePageVideo } from "@/lib/page-videos";
 import type { HomeText } from "./home-text";
-import { RoundButton } from "./home-player";
+import { Laptop } from "./home-laptop";
 import { Shinkansen } from "./home-train";
 import "./home-classroom.css";
 
@@ -241,7 +241,7 @@ const SCENES: ((T: Text) => ReactNode)[] = [
   ),
 ];
 
-/** Layar besar, kota, dan shinkansen di jembatan rel (docs/164). Akun official bisa mengganti animasinya dengan video sendiri lewat Kelola Video (home-classroom). */
+/** Laptop (docs/170), kota, dan shinkansen di jembatan rel (docs/164). Akun official bisa mengganti animasinya dengan video sendiri lewat Kelola Video (home-classroom). */
 export function HomeClassroom({ H, children }: { H: HomeText; children: ReactNode }) {
   const T = H.scenes;
   const custom = usePageVideo(["home-classroom"]);
@@ -249,7 +249,6 @@ export function HomeClassroom({ H, children }: { H: HomeText; children: ReactNod
   const [paused, setPaused] = useState(false);
   const [seen, setSeen] = useState(true);
   const ref = useRef<HTMLDivElement>(null);
-  const video = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
     if (!ref.current) return;
@@ -259,26 +258,17 @@ export function HomeClassroom({ H, children }: { H: HomeText; children: ReactNod
     return () => watch.disconnect();
   }, []);
   const still = paused || !seen;
-  useEffect(() => {
-    if (still) video.current?.pause();
-    else void video.current?.play().catch(() => undefined);
-  }, [still, custom]);
 
   return (
     <>
       <div className="lp-wrap ht-hero-row">
         {children}
         <div className={still ? "ht-screen is-still" : "ht-screen"} ref={ref}>
-          <div>
-            {custom ? (
-              <video ref={video} src={custom.url} poster={custom.poster} muted loop autoPlay playsInline aria-label={T.label} data-testid="ht-video" />
-            ) : (
-              <div key={run} className="hc" role="img" aria-label={`${T.label}: ${T.stations[scene]}`} data-testid="ht-scene" data-scene={scene + 1}>
-                {SCENES[scene](T)}
-              </div>
-            )}
-            <RoundButton on={!paused} label={paused ? H.play : H.pause} className="is-small ht-pause" onClick={() => setPaused(!paused)} />
-          </div>
+          <Laptop H={H} video={custom} paused={paused} onPause={setPaused} still={still} part={{ key: run, from: scene / SCENES.length, to: (scene + 1) / SCENES.length, seconds: SECONDS[scene] }}>
+            <div key={run} className="hc" role="img" aria-label={`${T.label}: ${T.stations[scene]}`} data-testid="ht-scene" data-scene={scene + 1}>
+              {SCENES[scene](T)}
+            </div>
+          </Laptop>
         </div>
       </div>
       <div className="ht-town" aria-hidden />
