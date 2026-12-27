@@ -116,6 +116,8 @@ export type VocabSet = z.infer<typeof setSchema>;
 export const setListSchema = z.object({ items: z.array(setSchema) });
 
 export const translateSchema = z.object({ filled: z.number(), remaining: z.number(), llm_model: z.string().nullable() });
+/** GET /vocab/packs: Paket Materi kosakata siswa, mis. KT-N1-Materi.01 (docs/168). */
+export const vocabPackSchema = z.object({ id: z.string(), name: z.string(), total: z.number(), remembered: z.number() });
 export const studySchema = z.object({ mode: z.string(), items: z.array(wordSchema) });
 export const gradeSchema = z.object({ word: wordSchema, auto_mastered: z.boolean() });
 export const importSchema = z.object({ created: z.number(), duplicates: z.number(), errors: z.array(z.string()) });

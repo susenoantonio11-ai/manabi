@@ -27,9 +27,9 @@ from app.models import (
 from app.models.enums import CollectionStatus, ContentOrigin, LearningItemType, StudyCardKind, VocabSource
 from app.schemas.vocab import (
     ExampleIn, GradeOut, ImportOut, LevelStat, MyWordIn, MyWordPatch, Overview, QuestionRef, SetList, SetOut, SrsOut,
-    StateIn, TranslateOut, VocabExampleOut, VocabWord, WordDetail, WordList,
+    StateIn, TranslateOut, VocabExampleOut, VocabPack, VocabWord, WordDetail, WordList,
 )
-from app.services import ai_service, card_review_log, furigana, srs
+from app.services import ai_service, card_review_log, furigana, material_packs, srs
 from app.services.question_service import visible_clause
 from app.services.romaji import to_romaji
 from app.services.vocab_ref import POS_LABEL
@@ -386,7 +386,8 @@ def search_database(db: Session, user: User, q: str | None, level: int | None, c
 
 
 def my_words(db: Session, user: User, q: str | None, level: int | None, set_id: uuid.UUID | None, source: str | None,
-             status: str | None, category: str | None, bookmarked: bool | None, sort: str, limit: int, offset: int) -> WordList:
+             status: str | None, category: str | None, bookmarked: bool | None, sort: str, limit: int, offset: int,
+             pack_id: uuid.UUID | None = None) -> WordList:
     stmt = (select(StudyCard).outerjoin(Vocabulary, Vocabulary.id == StudyCard.vocabulary_id)
             .where(StudyCard.user_id == user.id, StudyCard.kind == VOCAB))
     if level == 0:
@@ -403,6 +404,8 @@ def my_words(db: Session, user: User, q: str | None, level: int | None, set_id: 
         stmt = stmt.where(func.coalesce(Vocabulary.part_of_speech, StudyCard.details["pos"].astext) == category)
     if bookmarked is not None:
         stmt = stmt.where(StudyCard.bookmarked.is_(bookmarked))
+    if pack_id:
+        stmt = stmt.where(StudyCard.pack_id == pack_id)
     if q and q.strip():
         like = _like(q)
         stmt = stmt.where(or_(StudyCard.term.ilike(like), StudyCard.reading.ilike(like), StudyCard.meaning_id.ilike(like),
@@ -414,6 +417,18 @@ def my_words(db: Session, user: User, q: str | None, level: int | None, set_id: 
              "level": [func.coalesce(StudyCard.jlpt_level, Vocabulary.jlpt_level).desc().nulls_last(), StudyCard.created_at]}
     cards = list(db.scalars(stmt.order_by(*order.get(sort, order["recent"]), StudyCard.id).limit(limit).offset(offset)))
     return WordList(items=_words_for_cards(db, user, cards), total=total)
+
+
+def packs(db: Session, user: User) -> list[VocabPack]:
+    """Paket Materi kosakata siswa (docs/168). remembered = pernah dijawab ingat atau benar."""
+    groups = material_packs.listing(db, user.id, VOCAB)
+    prog = _progress_map(db, user, [c.id for _, cards in groups for c in cards])
+
+    def known(c: StudyCard) -> bool:
+        lp = prog.get(c.id)
+        return c.status == CollectionStatus.MASTERED or bool(lp and lp.correct_count)
+
+    return [VocabPack(id=p.id, name=material_packs.pack_name(p), total=len(cards), remembered=sum(map(known, cards))) for p, cards in groups]
 
 
 # ------------------------------------------------------------------ detail
@@ -541,7 +556,7 @@ def collect(db: Session, user: User, vid: uuid.UUID, state: StateIn | None = Non
         if state.status is not None:
             card.status = state.status
         if state.bookmarked is not None:
-            card.bookmarked = state.bookmarked
+            material_packs.star(db, card, state.bookmarked)
     db.flush()
     return card, created
 
@@ -591,6 +606,8 @@ def _create_card(db: Session, user: User, body: MyWordIn) -> StudyCard:
         card.set_id = s.id
     else:
         _assign_set(db, user, card)
+    if card.bookmarked:
+        material_packs.file(db, card)
     db.flush()
     return card
 
@@ -637,7 +654,8 @@ def update_word(db: Session, user: User, card_id: uuid.UUID, body: MyWordPatch) 
     if body.status is not None:
         card.status = body.status
     if body.bookmarked is not None:
-        card.bookmarked = body.bookmarked
+        material_packs.star(db, card, body.bookmarked)
+    material_packs.relevel(db, card)
     db.flush()
     return card_detail(db, user, card.id)
 

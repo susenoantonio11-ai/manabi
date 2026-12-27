@@ -237,9 +237,9 @@ export function CollectProvider({ children }: { children: ReactNode }) {
             detail: { card: out.card, created: true, action: "create", context_added: true, library_url: out.library_url },
           }),
         );
-        toast.success(out.notice, { description: tx("col.term_tersimpan_di_favorit", { term: out.card.term }), action: open });
+        toast.success(out.notice, { description: tx("col.term_tersimpan_di_favorit", { term: out.card.term, pack: out.pack }), action: open });
       } else {
-        toast.info(out.notice, { description: tx("col.term_sudah_ada_di_koleksimu", { term: out.card.term }), action: open });
+        toast.info(out.notice, { description: tx("col.term_sudah_ada_di_koleksimu", { term: out.card.term, pack: out.pack }), action: open });
       }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : tx("col.gagal_menyimpan"));

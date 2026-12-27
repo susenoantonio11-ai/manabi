@@ -213,9 +213,10 @@ export const originTranslateSchema = z.object({
 /** Level JLPT modul, mis. [5, 4] -> "N5–N4" ditulis "N5 · N4". */
 export const moduleLevels = (levels: number[]) => levels.map((l) => `N${l}`).join(" · ");
 
-/** GET /kanji-library/packs: paket Kanji Flashcard, 50 kanji per paket (docs/167). remembered = pernah dijawab ingat. */
+/** GET /kanji-library/packs: paket Kanji Flashcard, 50 kanji per paket (docs/167). material = Paket Materi milik siswa, KJ-N1-Materi.01 (docs/168). remembered = pernah dijawab ingat. */
 export const kanjiPackSchema = z.object({
-  number: z.number(),
+  name: z.string(),
+  material: z.boolean(),
   kanji: z.array(z.object({ character: z.string(), status: kanjiStatusSchema, remembered: z.boolean(), bookmarked: z.boolean() })).min(1),
 });
 export type KanjiPack = z.infer<typeof kanjiPackSchema>;

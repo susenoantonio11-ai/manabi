@@ -45,12 +45,13 @@ async function flow() {
   await at("flashcard-level-5").click();
   await at("flashcard-source-new").click();
   await at("flashcard-seconds-3").click();
-  const packs = await api("packs?level=5");
+  const packs = (await api("packs?level=5")).filter((x) => !x.material);
   const total = packs.reduce((s, x) => s + x.kanji.length, 0);
   ok(packs.length === Math.ceil(total / 50) && packs.slice(0, -1).every((x) => x.kanji.length === 50), `N5 ${total} kanji dalam ${packs.length} paket`);
+  ok(packs.every((x, i) => x.name === `KJ-N5-0${i + 1}`), "paket resmi bernama KJ-N5-01 dan seterusnya");
   const fresh = packs[0].kanji.filter((k) => k.status === "not_started").length;
   const got = packs[0].kanji.filter((k) => k.remembered).length;
-  await at("flashcard-pack-1").click();
+  await at("flashcard-pack-KJ-N5-01").click();
   await at("flashcard-source-new").click();
   ok((await at("flashcard-stock").innerText()).includes(`${fresh} di pilihan ini`), "jumlah kartu dari data siswa");
   ok((await at("flashcard-chars").locator("li").count()) === 50 && (await at("flashcard-chars").locator(".is-got").count()) === got, "isi paket terlihat, yang sudah ingat ditandai");
@@ -80,8 +81,9 @@ async function flow() {
   ok(/9 langsung ingat/.test(await p.locator("h1:visible").innerText()), "hasil memakai jawaban pertama");
   ok((await at("flashcard-tile").count()) === 10 && (await p.locator(".kf-tile.is-no").count()) === 1, "sepuluh kartu, satu yang lupa ditandai");
   await at("flashcard-next").waitFor();
-  ok((await at("flashcard-progress").innerText()).includes(`Sedang dipelajari ${got + 10}/50`), `kemajuan paket naik dari ${got} ke ${got + 10}`);
-  ok(chars.every((c) => packs[0].kanji.some((k) => k.character === c)), "semua kartunya dari Paket 1");
+  await at("flashcard-progress").getByText(`Sedang dipelajari ${got + 10}/50`).waitFor();
+  ok(true, `kemajuan paket naik dari ${got} ke ${got + 10}`);
+  ok(chars.every((c) => packs[0].kanji.some((k) => k.character === c)), "semua kartunya dari KJ-N5-01");
   await look("hasil");
   const [a, b] = await Promise.all([stateOf(first), stateOf(forgot)]);
   ok(a.srs.correct_count === 1 && a.srs.interval_days === 1 && dueLater(a), "Ingat masuk jadwal ulang besok");
@@ -115,18 +117,49 @@ async function flow() {
   await p2.route("**/kanji-library/packs?level=5", async (r) => {
     const res = await r.fetch();
     const all = await res.json();
-    all[0].kanji.forEach((k) => Object.assign(k, { status: "learning", remembered: true }));
+    all.filter((x) => !x.material)[0].kanji.forEach((k) => Object.assign(k, { status: "learning", remembered: true }));
     await r.fulfill({ response: res, json: all });
   });
   await p2.goto(B + PAGE);
   await at2("flashcard-level-5").click();
-  ok(/Selesai/.test(await at2("flashcard-pack-1").innerText()) && (await at2("flashcard-pack-1").locator("em").count()) === 1, "paket yang semua kanjinya sudah ingat bertanda Selesai");
-  ok((await at2("flashcard-pack-2").getAttribute("aria-pressed")) === "true", "paket berikutnya langsung terpilih");
+  ok(/Selesai/.test(await at2("flashcard-pack-KJ-N5-01").innerText()) && (await at2("flashcard-pack-KJ-N5-01").locator("em").count()) === 1, "paket yang semua kanjinya sudah ingat bertanda Selesai");
+  ok((await at2("flashcard-pack-KJ-N5-02").getAttribute("aria-pressed")) === "true", "paket berikutnya langsung terpilih");
   await c2.close();
+
+  // Paket Materi (docs/168): highlight masuk KJ-N4-Materi.01, dimainkan, lalu dikeluarkan lagi
+  const n4 = (await api("packs?level=4")).filter((x) => !x.material)[0].kanji.slice(0, 3).map((k) => k.character);
+  await at("flashcard-level-4").click();
+  await at("flashcard-stock").waitFor();
+  if (!(await api("packs?level=4&material=true")).length) ok(/KJ-N4-Materi\.01/.test(await at("flashcard-material-none").innerText()), "belum ada highlight: ditulis cara mengisinya");
+  for (const text of n4) await login.request.post(`${B}/api/v1/collect/quick`, { data: { text, context: { selected_text: text } } });
+  const word = await (await login.request.post(`${B}/api/v1/collect/quick`, { data: { text: "食べる", context: { selected_text: "食べる" } } })).json();
+  await p.reload();
+  await at("flashcard-level-4").click();
+  await at("flashcard-pack-KJ-N4-Materi.01").click();
+  ok((await at("flashcard-chars").locator("li").allInnerTexts()).slice(0, 3).join("").startsWith(n4[0]), "highlight langsung masuk KJ-N4-Materi.01");
+  await at("flashcard-source-bookmark").click();
+  await look("materi");
+  await at("flashcard-start").click();
+  ok(n4.includes(await shown(at)) && (await p.locator(".kf-name").innerText()) === "KJ-N4-Materi.01", "kartunya dari paket itu");
+  await at("flashcard-quit").click();
+  for (const ch of n4) await login.request.post(`${B}/api/v1/kanji-library/kanji/${encodeURIComponent(ch)}/bookmark`, { data: { bookmarked: false } });
+  // Kotoba di Vocabulary Flashcard
+  await p.goto(`${B}/vocabulary/learn?tab=practice&drill=flashcard&source=material`);
+  await at("vocabulary-packs").waitFor();
+  ok(word.pack.startsWith("KT-") && (await at("vocabulary-packs").innerText()).includes(word.pack), `kotoba masuk ${word.pack}`);
+  await at("vocabulary-packs").getByText(word.pack).click();
+  await at("vocabulary-flashcard").waitFor();
+  if (OUT) await p.screenshot({ path: `${OUT}/kotoba-1440.png` });
+  await p.setViewportSize({ width: 360, height: 740 });
+  ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Paket Materi kotoba tanpa geser samping di 360 px");
+  await at("vocabulary-packs").scrollIntoViewIfNeeded();
+  if (OUT) await p.screenshot({ path: `${OUT}/kotoba-360.png` });
+  await p.setViewportSize({ width: 1440, height: 900 });
+  await p.goto(B + PAGE);
 
   // Favorit kosong: tombolnya mati dengan alasan
   await at("flashcard-level-1").click();
-  await at("flashcard-pack-0").click();
+  await at("flashcard-pack-all").click();
   await at("flashcard-source-bookmark").click();
   if (!(await api("overview")).levels.find((x) => x.level === 1).bookmarked)
     ok((await at("flashcard-start").isDisabled()) && /favorit/.test(await at("flashcard-stock").innerText()), "pilihan tanpa kartu ditulis alasannya");
@@ -140,7 +173,7 @@ async function sizes(width, lang, height) {
   await p.goto(B + PAGE);
   await at("flashcard-stock").waitFor();
   await at("flashcard-level-3").click();
-  await at("flashcard-pack-0").click();
+  await at("flashcard-pack-all").click();
   await at("flashcard-source-all").click();
   await at("flashcard-amount-50").click();
   await at("flashcard-seconds-0").click();

@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from app.models import CardReview, CollectionContext, LearningProgress, StudyCard, User, Vocabulary
 from app.models.enums import CollectionSource, CollectionStatus, ContentOrigin, LearningItemType, StudyCardKind
 from app.schemas.study_cards import CardIn, CardOut, CardPatch, CardSrs
-from app.services import card_review_log, kanji_ref, question_service, srs
+from app.services import card_review_log, kanji_ref, material_packs, question_service, srs
 
 GRADE_Q = {"again": 1, "hard": 3, "good": 4, "easy": 5}
 ITEM_TYPE = {StudyCardKind.VOCABULARY: LearningItemType.VOCABULARY, StudyCardKind.KANJI: LearningItemType.KANJI}
@@ -167,7 +167,7 @@ def patch(db: Session, user: User, card_id: uuid.UUID, body: CardPatch) -> Study
     if body.status is not None:
         card.status = body.status
     if body.bookmarked is not None:
-        card.bookmarked = body.bookmarked
+        material_packs.star(db, card, body.bookmarked)
     if body.difficulty is not None:
         card.difficulty = body.difficulty or None
     if body.tags is not None:

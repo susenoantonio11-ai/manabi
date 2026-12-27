@@ -8,7 +8,7 @@ from app.api.deps import CurrentUser, DbSession, Viewer
 from app.models.enums import CollectionStatus, VocabSource
 from app.schemas.vocab import (
     GradeIn, GradeOut, ImportOut, MyWordIn, MyWordPatch, Overview, ProgressOut, SetCreateIn, SetList, SetOut, StateIn,
-    StudySession, TranslateOut, WordDetail, WordList,
+    StudySession, TranslateOut, VocabPack, WordDetail, WordList,
 )
 from app.services import free_lessons
 from app.services import vocab_service as svc
@@ -103,9 +103,16 @@ def my_words(user: CurrentUser, db: DbSession, q: str | None = Query(default=Non
              set_id: uuid.UUID | None = None, source: VocabSource | None = None, status: CollectionStatus | None = None,
              category: str | None = Query(default=None, max_length=20), bookmarked: bool | None = None,
              sort: Literal["recent", "term", "level"] = "recent",
-             limit: int = Query(default=50, ge=1, le=200), offset: int = Query(default=0, ge=0)):
+             limit: int = Query(default=50, ge=1, le=200), offset: int = Query(default=0, ge=0),
+             pack_id: uuid.UUID | None = Query(default=None, description="Hanya kata di Paket Materi ini")):
     return svc.my_words(db, user, q, level, set_id, source.value if source else None, status.value if status else None,
-                        category, bookmarked, sort, limit, offset)
+                        category, bookmarked, sort, limit, offset, pack_id)
+
+
+@router.get("/packs", response_model=list[VocabPack])
+def packs(user: CurrentUser, db: DbSession):
+    """Paket Materi: kata yang disimpan dari materi atau ditandai favorit, 50 kata per paket."""
+    return svc.packs(db, user)
 
 
 @router.post("/my", response_model=WordDetail, status_code=status.HTTP_201_CREATED)

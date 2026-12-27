@@ -10,7 +10,8 @@ type Text = {
   level: string;
   source: string;
   sources: Record<CardSource, string>;
-  pack: { title: string; name: string; all: string; inside: string; fresh: string; going: string; done: string; got: string; due: string; next: string };
+  outside: string;
+  pack: { title: string; material: string; materialNone: string; official: string; all: string; inside: string; fresh: string; going: string; done: string; got: string; due: string; next: string };
   amount: string;
   seconds: string;
   free: string;
@@ -62,13 +63,14 @@ export const FLASHCARD_TEXT: Record<AuthLocale, Text> = {
     level: "Level",
     source: "Kartu yang keluar",
     sources: { due: "Perlu diulang", new: "Belum pernah", bookmark: "Favorit", all: "Semua" },
-    pack: { title: "Pilih paketmu", name: "Paket {n}", all: "Semua paket", inside: "Isi {pack}, {n} kanji", fresh: "Belum mulai", going: "Sedang dipelajari {x}/{n}", done: "Selesai", got: "Sudah ingat", due: "Perlu diulang", next: "Buka Paket {n}" },
+    outside: "Luar",
+    pack: { title: "Pilih paketmu", material: "Dari materi dan favoritmu", materialNone: "Belum ada. Blok kanji di materi lalu tekan Favorit, kanjinya langsung masuk ke {pack}.", official: "Daftar kanji {level}", all: "Semua paket", inside: "Isi {pack}, {n} kanji", fresh: "Belum mulai", going: "Sedang dipelajari {x}/{n}", done: "Selesai", got: "Sudah ingat", due: "Perlu diulang", next: "Buka {pack}" },
     amount: "Jumlah",
     seconds: "Detik per kartu",
     free: "Bebas",
     start: "Mulai {n} kartu",
     loading: "Memuat kartu",
-    stock: "{pack} {level} berisi {total} kanji, {n} di pilihan ini.",
+    stock: "{pack} berisi {total} kanji, {n} di pilihan ini.",
     none: {
       due: "Tidak ada kanji di {pack} yang perlu diulang hari ini. Pilih Belum pernah untuk kanji baru.",
       new: "Semua kanji di {pack} sudah pernah kamu pelajari. Pilih Semua untuk mengulangnya.",
@@ -125,13 +127,14 @@ export const FLASHCARD_TEXT: Record<AuthLocale, Text> = {
     level: "Level",
     source: "Cards to show",
     sources: { due: "Due for review", new: "Never seen", bookmark: "Favorites", all: "All" },
-    pack: { title: "Pick your pack", name: "Pack {n}", all: "All packs", inside: "Inside {pack}, {n} kanji", fresh: "Not started", going: "In progress {x}/{n}", done: "Finished", got: "Remembered", due: "Due for review", next: "Open Pack {n}" },
+    outside: "Other",
+    pack: { title: "Pick your pack", material: "From your lessons and favorites", materialNone: "Nothing yet. Highlight a kanji in a lesson and press Favorite, and it goes straight into {pack}.", official: "{level} kanji list", all: "All packs", inside: "Inside {pack}, {n} kanji", fresh: "Not started", going: "In progress {x}/{n}", done: "Finished", got: "Remembered", due: "Due for review", next: "Open {pack}" },
     amount: "Amount",
     seconds: "Seconds per card",
     free: "No limit",
     start: "Start {n} cards",
     loading: "Loading cards",
-    stock: "{pack} of {level} has {total} kanji, {n} in this selection.",
+    stock: "{pack} has {total} kanji, {n} in this selection.",
     none: {
       due: "No kanji to review in {pack} today. Choose Never seen for new kanji.",
       new: "You have already studied every kanji in {pack}. Choose All to go over them again.",
@@ -188,13 +191,14 @@ export const FLASHCARD_TEXT: Record<AuthLocale, Text> = {
     level: "レベル",
     source: "出すカード",
     sources: { due: "復習", new: "まだ見ていない", bookmark: "お気に入り", all: "すべて" },
-    pack: { title: "パックを選ぶ", name: "パック{n}", all: "全パック", inside: "{pack}の漢字 {n}字", fresh: "まだ", going: "学習中 {x}/{n}", done: "完了", got: "覚えた", due: "復習", next: "パック{n}を開く" },
+    outside: "外",
+    pack: { title: "パックを選ぶ", material: "教材とお気に入りから", materialNone: "まだありません。教材の漢字を選んで「お気に入り」を押すと、{pack}に入ります。", official: "{level}の漢字リスト", all: "全パック", inside: "{pack}の漢字 {n}字", fresh: "まだ", going: "学習中 {x}/{n}", done: "完了", got: "覚えた", due: "復習", next: "{pack}を開く" },
     amount: "枚数",
     seconds: "1枚の秒数",
     free: "自由",
     start: "{n}枚はじめる",
     loading: "読み込み中",
-    stock: "{level}の{pack}は{total}字、この条件では{n}字です。",
+    stock: "{pack}は{total}字、この条件では{n}字です。",
     none: {
       due: "{pack}には今日復習する漢字がありません。新しい漢字は「まだ見ていない」を選んでください。",
       new: "{pack}の漢字はすべて学習済みです。もう一度見るには「すべて」を選んでください。",

@@ -144,4 +144,6 @@ export const quickSaveOutSchema = z.object({
   notice: z.string(),
   card: cardSchema,
   library_url: z.string(),
+  /** Folder Paket Materi, mis. KJ-N1-Materi.01 (docs/168). */
+  pack: z.string(),
 });

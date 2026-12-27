@@ -27,7 +27,7 @@ from app.schemas.kanji_library import (
     ModuleDetail, ModuleList, ModuleSummary, OriginTranslateOut, PackKanji, PackOut, QuizOut, QuizQuestion, ReadingOut, ReviewOut, SourceOut,
     SrsOut, StrokeOut, TranslateOut,
 )
-from app.services import ai_service, card_review_log, kanji_origin
+from app.services import ai_service, card_review_log, kanji_origin, material_packs
 
 LEVEL_NOTE = ("Level JLPT di sini adalah perkiraan komunitas (daftar Jonathan Waller), bukan daftar resmi. "
               "JLPT tidak menerbitkan daftar kanji per level sejak revisi 2010.")
@@ -268,7 +268,7 @@ def set_status(db: Session, user: User, ch: str, status: str) -> KanjiDetailOut:
 def set_bookmark(db: Session, user: User, ch: str, on: bool) -> KanjiDetailOut:
     k = _get(db, ch)
     c = _ensure_card(db, user, k, _UserState(db, user))
-    c.bookmarked = on
+    material_packs.star(db, c, on)
     db.flush()
     return detail(db, user, ch)
 
@@ -295,26 +295,47 @@ def _packs(db: Session, level: int) -> list[list[Kanji]]:
     return [ks[i:i + PACK_SIZE] for i in range(0, len(ks), PACK_SIZE)]
 
 
-def packs(db: Session, user: User, level: int) -> list[PackOut]:
+def _material(db: Session, user: User, level: int) -> list[tuple[str, list[Kanji]]]:
+    """Paket Materi siswa di level ini (docs/168). Kanji yang belum ada di Kanji Library tidak punya kartu untuk dimainkan."""
+    groups = [(material_packs.pack_name(p), [c.term.strip() for c in cards])
+              for p, cards in material_packs.listing(db, user.id, StudyCardKind.KANJI, level)]
+    found = {k.character: k for k in db.scalars(select(Kanji).where(
+        Kanji.origin == ContentOrigin.SOURCE, Kanji.character.in_([ch for _, chars in groups for ch in chars])))}
+    named = [(name, [found[ch] for ch in chars if ch in found]) for name, chars in groups]
+    return [(name, ks) for name, ks in named if ks]
+
+
+def _official(db: Session, level: int) -> list[tuple[str, list[Kanji]]]:
+    return [(material_packs.official_name(level, n), ks) for n, ks in enumerate(_packs(db, level), 1)]
+
+
+def packs(db: Session, user: User, level: int, only_material: bool = False) -> list[PackOut]:
     st = _UserState(db, user)
 
     def remembered(ch: str) -> bool:
         lp = st.lp.get(c.id) if (c := st.cards.get(ch)) else None
         return st.status(ch) == "mastered" or bool(lp and lp.correct_count)
 
-    return [PackOut(number=n, kanji=[PackKanji(character=k.character, status=st.status(k.character), remembered=remembered(k.character),
-                                               bookmarked=st.bookmarked(k.character)) for k in ks])
-            for n, ks in enumerate(_packs(db, level), 1)]
+    def out(name: str, ks: list[Kanji], material: bool) -> PackOut:
+        return PackOut(name=name, material=material, kanji=[
+            PackKanji(character=k.character, status=st.status(k.character), remembered=remembered(k.character),
+                      bookmarked=st.bookmarked(k.character)) for k in ks])
+
+    return [out(name, ks, True) for name, ks in _material(db, user, level)] + (
+        [] if only_material else [out(name, ks, False) for name, ks in _official(db, level)])
 
 
 def study_list(db: Session, user: User, level: int, source: str, limit: int, exclude: str = "",
-               shuffle: bool = False, pack: int | None = None) -> tuple[list[KanjiDetailOut], int]:
-    """source: due (jatuh tempo/salah), new (belum dipelajari), bookmark, all. exclude = kanji yang baru saja dilihat."""
+               shuffle: bool = False, pack: str | None = None) -> tuple[list[KanjiDetailOut], int]:
+    """source: due (jatuh tempo/salah), new (belum dipelajari), bookmark, all. exclude = kanji yang baru saja dilihat.
+    pack = nama paket, mis. KJ-N1-01 atau KJ-N1-Materi.01. Tanpa pack = semua kanji di level ini."""
     st = _UserState(db, user)
-    groups = _packs(db, level)
-    if pack is not None and pack > len(groups):
-        raise _err(404, "pack_not_found", f"Paket {pack} tidak ada (tersedia {len(groups)}).")
-    ks = groups[pack - 1] if pack else [k for g in groups for k in g]
+    if pack:
+        ks = dict(_material(db, user, level) + _official(db, level)).get(pack)
+        if ks is None:
+            raise _err(404, "pack_not_found", f"Paket {pack} tidak ada.")
+    else:
+        ks = [k for g in _packs(db, level) for k in g]
     due = [k for k in ks if st.status(k.character) == "review"]
     if source == "due":
         pick = due

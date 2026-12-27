@@ -6,7 +6,7 @@
  * Tidak ada angka contoh: selama data belum datang, halaman menampilkan kerangka kosong.
  */
 import { useEffect, useMemo, useState } from "react";
-import type { z } from "zod";
+import { z } from "zod";
 import { api } from "@/lib/api";
 import { COLLECT_SAVED_EVENT } from "@/lib/collect-schemas";
 import type { AuthLocale } from "@/lib/i18n/auth-i18n";
@@ -19,6 +19,7 @@ import {
   setListSchema,
   studySchema,
   VOCAB_CHANGED_EVENT,
+  vocabPackSchema,
   wordListSchema,
   type VocabDetail,
   type VocabWord,
@@ -57,6 +58,9 @@ function useApi<T>(path: string | null, schema: z.ZodType<T>): Loaded<T> {
   return state && state.path === path ? state.value : null;
 }
 
+const packsSchema = z.array(vocabPackSchema);
+/** Paket Materi siswa (docs/168). Hanya dimuat saat pilihannya dibuka. */
+export const useVocabPacks = (on: boolean) => useApi(on ? "/vocab/packs" : null, packsSchema);
 export const useVocabSets = (level: number | null) => useApi(level ? `/vocab/sets?level=${level}` : null, setListSchema);
 export const useSetWords = (setId: string | null) => useApi(setId ? `/vocab/sets/${setId}/words` : null, wordListSchema);
 export const useVocabOverview = () => useApi("/vocab/overview", overviewSchema);

@@ -19,6 +19,8 @@ membuat tombolnya mati dengan alasan tertulis.
 
 ## Paket 50 kanji
 
+Nama paket dan Paket Materi dari highlight dan favorit: [168](168-paket-materi.md).
+
 Disetujui user 2026-12-27 22:49 WIB, sekaligus permintaan supaya pilihan di bawah kartu tidak monoton. Komponennya `flashcard-box.tsx`.
 
 - Setiap level dibagi per 50 kanji menurut urutan Kanji Library, sama untuk semua siswa. Paket terakhir berisi sisanya, misalnya N5 (79) = 50 dan 29.

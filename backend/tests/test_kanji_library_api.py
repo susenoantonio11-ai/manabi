@@ -155,7 +155,7 @@ def test_flashcard_packs(client, kanji, monkeypatch):
     first = packs()
     chars = [k["character"] for p in first for k in p["kanji"]]
     assert sorted(chars) == sorted(ch for ch, e in kanji.items() if e["level"] == 5)
-    assert [p["number"] for p in first] == list(range(1, len(first) + 1)) and all(len(p["kanji"]) == 3 for p in first[:-1])
+    assert [p["name"] for p in first] == [f"KJ-N5-{n:02d}" for n in range(1, len(first) + 1)] and all(len(p["kanji"]) == 3 for p in first[:-1])
     assert not any(k["remembered"] or k["status"] != "not_started" for p in first for k in p["kanji"])
     a, b, _ = chars[:3]
     client.post(f"{API}/kanji/{a}/review", json={"grade": "good"})
@@ -169,9 +169,9 @@ def test_flashcard_packs(client, kanji, monkeypatch):
     def study(**params):
         return client.get(f"{API}/study", params={"level": 5, "limit": 50, **params})
 
-    assert [c["character"] for c in study(pack=2).json()["items"]] == chars[3:6]
-    assert {c["character"] for c in study(pack=1, source="due").json()["items"]} == {a, b}
-    assert study(pack=99).status_code == 404
+    assert [c["character"] for c in study(pack="KJ-N5-02").json()["items"]] == chars[3:6]
+    assert {c["character"] for c in study(pack="KJ-N5-01", source="due").json()["items"]} == {a, b}
+    assert study(pack="KJ-N5-99").status_code == 404
 
 
 def test_translate_with_ai_label(client, kanji, mock_ai):
