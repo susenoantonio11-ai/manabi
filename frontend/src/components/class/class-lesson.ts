@@ -3,6 +3,7 @@
  * yang dipakai papan interaktif, Chat, dan Kamus.
  */
 import { createContext, type ReactNode } from "react";
+import type { PatternTip } from "@/lib/explainers";
 
 export type VirtualToken = { s: string; r?: string | null };
 export type VirtualExample = { ja: string; tokens?: VirtualToken[]; tr: string };
@@ -16,6 +17,8 @@ export type VirtualBoard = {
   /** Penjelasan singkat dalam bahasa siswa. */
   note?: string | null;
   examples: VirtualExample[];
+  /** コツ yang sudah disetujui, diisi ClassShell untuk semua kelas (docs/153). */
+  tip?: PatternTip | null;
 };
 export type VirtualLesson = {
   /** Kata kana di pelajaran ini dan arti Inggrisnya, supaya Kamus tidak salah pilih kata yang bunyinya sama. */
@@ -45,11 +48,16 @@ export const STEP_JA: Record<Step, string> = { goal: "めあて", form: "形", s
 
 /** Dipakai SenseiChat di dalam ruang belajar: tanya soal papan, mikrofon, dan "Tulis di papan". null = di luar ruang. */
 export type ClassroomChat = {
+  /** Judul pelajaran di kepala chat. */
+  about: string | null;
   /** Pertanyaan siap pakai tentang isi papan. */
   explain: string | null;
-  speechLang: string;
-  /** Jawaban atas pertanyaan lewat mikrofon dibacakan. */
-  say: (text: string) => void;
+  /** Isi papan untuk "Sensei bertanya" (docs/154). null = pelajaran ini tidak punya papan. */
+  board: string | null;
+  /** Bahasa mikrofon pilihan siswa. null = sama dengan bahasa jawaban. */
+  micLang: string | null;
+  /** Jawaban atas pertanyaan lewat mikrofon dibacakan suara server. lang = bahasa jawaban yang dipilih siswa. */
+  say: (text: string, lang: string) => Promise<"spoken" | "off" | "noLang">;
   onMic: () => void;
   toBoard: (text: string) => void;
   written: string[];
@@ -65,6 +73,15 @@ const kanjiNumber = (n: number) => `${n >= 20 ? DIGITS[Math.floor(n / 10)] : ""}
 export const boardDate = (d: Date) => `${kanjiNumber(d.getMonth() + 1)}月${kanjiNumber(d.getDate())}日 ${"日月火水木金土"[d.getDay()]}曜日`;
 
 const PLACES = /\s*[（(]([^（()）]*)[)）]/g;
+/** Rumus dari buku menyebut jenis katanya di depan, mis. "動詞: bentuk biasa + んです い形容詞: …". Setiap jenis kata satu baris. */
+const WORD_TYPE = "動詞|[いイなナ]?形容詞|名詞|文";
+const TYPE_START = new RegExp(`[\\s/／、,;；]+(?=(?:${WORD_TYPE})\\s*[:：])`, "g");
+/** "動詞: bentuk biasa" = jenis kata dan isi kotaknya. */
+export function wordType(part: string): { type: string | null; text: string } {
+  const m = new RegExp(`^(${WORD_TYPE})\\s*[:：]\\s*(.*)$`).exec(part);
+  return m ? { type: m[1], text: m[2] } : { type: null, text: part };
+}
+
 /**
  * Rumus menjadi baris kotak: "N + にほかならない / 普通形 + にほかならない" = dua baris. Garis miring tanpa "+" di kirinya adalah
  * pilihan di dalam kotak yang sama. Keterangan dalam kurung dipindah ke bawah.
@@ -72,14 +89,16 @@ const PLACES = /\s*[（(]([^（()）]*)[)）]/g;
 export function formulaRows(formation: string): { rows: string[][]; notes: string[] } {
   const rows: string[][] = [];
   const notes: string[] = [];
-  let open = "";
-  for (const part of formation.split(/\s+\/\s+/)) {
-    open = open ? `${open} / ${part}` : part;
-    if (!/[+＋]/.test(part)) continue;
-    rows.push(split(open));
-    open = "";
+  for (const line of formation.replace(TYPE_START, "\n").split("\n").filter((x) => x.trim())) {
+    let open = "";
+    for (const part of line.split(/\s+\/\s+/)) {
+      open = open ? `${open} / ${part}` : part;
+      if (!/[+＋]/.test(part)) continue;
+      rows.push(split(open));
+      open = "";
+    }
+    if (open) rows.push(split(open));
   }
-  if (open) rows.push(split(open));
   return { rows, notes: [...new Set(notes)] };
   function split(row: string) {
     const clean = row.replace(PLACES, (_, inner: string) => {

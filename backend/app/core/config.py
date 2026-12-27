@@ -78,6 +78,8 @@ class Settings(BaseSettings):
     ai_effort: Literal["low", "medium", "high", "xhigh", "max"] = "high"
     # Batas panggilan AI per user per hari (melindungi kuota free tier). 0 = tanpa batas.
     ai_daily_limit_per_user: int = 150
+    # Pelengkap subtitle 12 bahasa (docs/152): permintaan AI per 24 jam, supaya jatah AI siswa tidak habis.
+    subtitle_fill_daily_limit: int = 100
     # Chat mengambang untuk tamu (docs/124): per alamat IP dan untuk semua tamu bersama, per 24 jam.
     ai_guest_daily_limit_per_ip: int = 40
     ai_guest_daily_limit_total: int = 400

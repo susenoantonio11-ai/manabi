@@ -432,3 +432,20 @@
 .tm .t-video .v-ready-text { --scroll-h: 15rem; display: grid; gap: 8px; padding: 14px; border: 1px solid #b9b2a2; border-radius: 6px; background: #fff; font-size: 17px; line-height: 1.7; overflow-wrap: anywhere; }
 .tm .t-video .v-ready .t-kc { justify-self: start; gap: 8px; }
 @media (max-width: 640px) { .tm .t-video .v-ready .t-kc { width: 100%; } }
+
+/* Subtitle 12 bahasa (docs/152) */
+.tm .t-video .v-langs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 18px 0 0; padding: 0; list-style: none; }
+.tm .t-video .v-langs li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; padding: 12px 14px; border: 1px solid #b9b2a2; border-radius: 8px; background: #fbecc0; font-size: 17px; }
+.tm .t-video .v-langs li.is-full { border-color: #1f5f46; background: #e4f1ea; }
+.tm .t-video .v-langs span { min-width: 0; overflow-wrap: anywhere; }
+.tm .t-video .v-fill-state { display: flex; align-items: flex-start; gap: 10px; margin: 16px 0 0; }
+.tm .t-video .v-fill-state svg { margin-top: 4px; }
+.tm .t-video .v-fill-go { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+.tm .t-video .v-gaps { --scroll-h: 18rem; margin-top: 18px; }
+.tm .t-video .v-gaps li { display: grid; gap: 2px; padding: 12px 0; }
+.tm .t-video .v-gaps small { font-size: 16px; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .tm .t-video .v-langs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .tm .t-video .v-langs li { flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; }
+  .tm .t-video .v-fill-go .t-kc { flex: 1 1 100%; }
+}

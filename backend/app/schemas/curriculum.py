@@ -7,8 +7,9 @@ from pydantic import BaseModel, Field
 BookAccess = Literal["students", "public"]
 DownloadAccess = Literal["official", "students"]
 DownloadKind = Literal["pdf", "voiced", "n4-pdf-1", "n4-pdf-2", "n4-pdf-3", "n4-pdf-4", "n4-voiced-1", "n4-voiced-2", "n4-voiced-3", "n4-voiced-4",
-                       "n3-pdf-1", "n3-pdf-2", "n3-pdf-3", "n3-pdf-4", "n3-voiced-1", "n3-voiced-2", "n3-voiced-3", "n3-voiced-4"]
-BookSlug = Literal["introduce-to-japanese", "bunpou-n4", "bunpou-n3"]
+                       "n3-pdf-1", "n3-pdf-2", "n3-pdf-3", "n3-pdf-4", "n3-voiced-1", "n3-voiced-2", "n3-voiced-3", "n3-voiced-4",
+                       "n2-pdf-1", "n2-pdf-2", "n2-pdf-3", "n2-pdf-4", "n2-voiced-1", "n2-voiced-2", "n2-voiced-3", "n2-voiced-4"]
+BookSlug = Literal["introduce-to-japanese", "bunpou-n4", "bunpou-n3", "bunpou-n2"]
 BookBlock = Literal["login_required", "student_login_required", "enrollment_required"]
 
 
@@ -21,7 +22,7 @@ class CurriculumFileOut(BaseModel):
 
 class BookPattern(BaseModel):
     """Satu pola di buku tata bahasa dan pasangannya di Grammar Library."""
-    n: int = Field(description="Nomor di buku, sama dengan QR #n4-<n> atau #n3-<n>")
+    n: int = Field(description="Nomor di buku, sama dengan QR #n4-<n>, #n3-<n>, atau #n2-<n>")
     week: int
     grammar_id: uuid.UUID
 
@@ -33,6 +34,7 @@ class CurriculumOut(BaseModel):
     anchors: dict[str, str] = Field(description="Tujuan di dalam satu bagian, misalnya latihan-16 ada di hari-16. Hanya untuk yang boleh membuka")
     lessons: bool = Field(description="Paketnya memuat isi untuk Smart Classroom Introduce to Japanese (docs/142)")
     patterns: list[BookPattern] = Field(description="Hanya buku tata bahasa (docs/144): urutan polanya untuk Grammar Smart Classroom")
+    with_video: list[uuid.UUID] = Field(default=[], description="Hanya buku tata bahasa (docs/147): pola yang sudah punya video, tetap di kelas walau tidak ada di buku")
     download_access: DownloadAccess
     downloads: list[CurriculumFileOut] | None = Field(description="Berkas buku yang bisa diunduh, null = akun ini tidak boleh mengunduh")
 

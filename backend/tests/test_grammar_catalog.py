@@ -44,6 +44,7 @@ def test_choices_reuse_existing_patterns(client, db):
     # JFT: pola yang belum ditandai JFT tampil sebagai nama saja
     jft = client.get(f"{URL}?program=jft&level=5").json()
     assert next(c for c in jft if c["pattern"] == "～てもいいですか")["item"] is None
+    assert not any(c["in_class"] for c in jft)  # kelas JFT punya susunannya sendiri
     assert client.get(f"{URL}?level=6").status_code == 422
 
 

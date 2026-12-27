@@ -26,6 +26,7 @@ from app.schemas.curriculum import (
     DownloadUrlOut,
 )
 from app.services import curriculum_book as svc
+from app.services import grammar_book
 from app.services.storage import get_storage
 
 router = APIRouter(prefix="/site/curriculum", tags=["curriculum"])
@@ -60,7 +61,8 @@ def _may_download(request: Request, db: Session, user: User | None) -> bool:
 def curriculum(request: Request, user: OptionalUser, db: DbSession, slug: Annotated[BookSlug, Query(alias="book")] = svc.SLUG):
     book, blocked = svc.live(db, slug), _blocked(request, db, user)
     return CurriculumOut(version=book.id if book else None, access=svc.access(db), blocked=blocked, anchors=book.manifest["anchors"] if book and not blocked else {},
-                         lessons=bool(book and svc.has_lessons(book)), download_access=svc.download_access(db), patterns=svc.patterns(book), downloads=svc.downloads(db, user, slug) if _may_download(request, db, user) else None)
+                         lessons=bool(book and svc.has_lessons(book)), download_access=svc.download_access(db), patterns=svc.patterns(book),
+                         with_video=sorted(grammar_book.with_video(db)) if svc.patterns(book) else [], downloads=svc.downloads(db, user, slug) if _may_download(request, db, user) else None)
 
 
 def may_download(request: Request, kind: DownloadKind, user: OptionalUser, db: DbSession) -> User:

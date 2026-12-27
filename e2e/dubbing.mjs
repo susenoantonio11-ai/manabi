@@ -2,6 +2,7 @@
 // (TTS_URL + TTS_MULTI_URL). VIDEO_KEY=grammar:<id> yang punya video tayang berbahasa Indonesia, minimal 20 detik.
 // SHOTS=<folder> menyimpan tangkapan layar.
 import { createRequire } from "node:module";
+import { choose, chosen, openMenu, closeMenu } from "./player-menu.mjs";
 const require = createRequire(import.meta.url);
 let chromium;
 try { ({ chromium } = require("playwright")); } catch { ({ chromium } = require(process.env.PLAYWRIGHT_PATH || "/opt/node-tools/node_modules/playwright")); }
@@ -33,11 +34,14 @@ await Promise.all([["1440", { width: 1440, height: 900 }], ["390", { width: 390,
   });
   const together = (s) => s.playing && s.sound && s.muted && Math.abs(s.a - s.v) < 0.4;
   await open();
-  const pick = page.locator("[data-testid=dub-lang]");
-  ok((await pick.inputValue()) === "original" && !(await now()).muted, `${name}: awalnya suara asli Sensei`);
-  ok(await pick.locator("option[value=th]").evaluate((o) => o.disabled) && !(await pick.locator("option[value=id]").count()), `${name}: bahasa tanpa suara tidak bisa dipilih`);
+  const pick = (id) => choose(page, "voice", `dub-lang-${id}`);
+  const picked = (id) => chosen(page, "voice", `dub-lang-${id}`);
+  ok((await picked("original")) && !(await now()).muted, `${name}: awalnya suara asli Sensei`);
+  await openMenu(page, "voice");
+  ok((await page.locator("[data-testid=dub-lang-th]").isDisabled()) && !(await page.locator("[data-testid=dub-lang-id]").count()), `${name}: bahasa tanpa suara tidak bisa dipilih`);
+  await closeMenu(page);
   await page.click("[data-testid=explainer-start]");
-  await pick.selectOption("vi");
+  await pick("vi");
   await page.waitForSelector("[data-testid=dub-status]");
   if (await page.locator("[data-testid=dub-status][data-state=making]").count()) ok(!(await now()).muted, `${name}: suara asli tetap terdengar selama suara Vietnam dibuat`);
   await page.waitForSelector("[data-testid=dub-status][data-state=ready]", { timeout: 180000 });
@@ -50,7 +54,7 @@ await Promise.all([["1440", { width: 1440, height: 900 }], ["390", { width: 390,
   await page.waitForTimeout(1200);
   const s = await now();
   ok(together(s) && s.v > 5, `${name}: lompat ke detik lain tetap sama waktunya`);
-  await page.locator(".exp-bar select").selectOption("1.2");
+  await choose(page, "speed", "explainer-speed-1.2");
   await page.waitForTimeout(1500);
   ok(together(await now()) && (await now()).rate === 1.2, `${name}: kecepatan ikut berubah`);
   await page.click("[data-testid=explainer-play]");
@@ -59,13 +63,11 @@ await Promise.all([["1440", { width: 1440, height: 900 }], ["390", { width: 390,
   ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name}: tidak ada geser samping`);
   await page.locator(".exp-screen").evaluate((e) => { e.style.scrollMarginTop = "90px"; e.scrollIntoView({ block: "start" }); });
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/dub-${name}.png` });
-  await pick.scrollIntoViewIfNeeded();
-  if (SHOTS) await page.screenshot({ path: `${SHOTS}/dub-${name}-bawah.png` });
-  await pick.selectOption("original");
+  await pick("original");
   ok(!(await now()).muted && (await now()).a === null, `${name}: kembali ke suara asli`);
-  await pick.selectOption("vi");
+  await pick("vi");
   await open();
-  ok((await pick.inputValue()) === "vi", `${name}: pilihan suara diingat`);
+  ok(await picked("vi"), `${name}: pilihan suara diingat`);
 }));
 ok(!errors.length, `tidak ada error halaman ${errors.join(" | ")}`);
 await browser.close();

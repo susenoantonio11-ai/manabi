@@ -45,8 +45,10 @@ const check = async (ctx, path, width, note = "") => {
     const h = await back(p).first().evaluate((e) => Math.round(e.getBoundingClientRect().height));
     if (n !== 1) failed.push(`${path} ${width}${note}: ${n} tombol Kembali`);
     if (over > 0) failed.push(`${path} ${width}${note}: geser samping ${over}px`);
-    if (Math.abs(left - want) > 1) failed.push(`${path} ${width}${note}: tidak sejajar (${left}, harusnya ${want})`);
-    if (h !== 36) failed.push(`${path} ${width}${note}: bentuk tombol berbeda (${h}px)`);
+    // Di dalam ruang Smart Classroom tombolnya ada di baris atas yang selebar layar (docs/148).
+    const room = (await p.locator(".scr-room").count()) > 0;
+    if (!room && Math.abs(left - want) > 1) failed.push(`${path} ${width}${note}: tidak sejajar (${left}, harusnya ${want})`);
+    if (h !== (room ? 44 : 36)) failed.push(`${path} ${width}${note}: bentuk tombol berbeda (${h}px)`);
   } catch (e) {
     failed.push(`${path} ${width}${note}: tanpa tombol Kembali (${String(e).split("\n")[0].slice(0, 80)})`);
   }

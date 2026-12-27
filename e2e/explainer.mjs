@@ -2,6 +2,7 @@
 // Smart Classroom (3 bahasa, mode hanya diatur admin, docs/64). Siswa tidak melihat fitur pembuatan dan API admin menolak dengan 403. Tab Pembahasan
 // harus ada di SEMUA halaman kelas. Jalankan backend dengan AI_PROVIDER=mock. SHOTS=<folder> menyimpan tangkapan layar.
 import { createRequire } from "node:module";
+import { choose } from "./player-menu.mjs";
 const require = createRequire(import.meta.url);
 let chromium;
 try { ({ chromium } = require("playwright")); } catch { ({ chromium } = require(process.env.PLAYWRIGHT_PATH || "/opt/node-tools/node_modules/playwright")); }
@@ -78,14 +79,14 @@ await s.goto(`${B}${classUrl}`);
 ok((await s.locator("[data-testid=class-add-material]").count()) === 0, "tombol Tambah Materi tidak ada di halaman siswa");
 await s.click("[data-testid=virtual-tab-explain]");
 await s.waitForSelector("[data-testid=explainer-player]");
-ok((await s.locator("[data-testid=class-tool-chat]").isVisible()) && (await s.locator("[data-testid=class-tool-dictionary]").isVisible()), "4 alat kanan tetap ada");
+ok(await s.locator("[data-testid=class-tool-dictionary]").first().isVisible(), "kamus tetap ada");
 ok((await s.locator("[data-testid^=explainer-mode-]").count()) === 0 && !/Mode penjelasan/.test(await s.locator("[data-testid=explainer-player]").innerText()), "mode penjelasan tidak tampil di halaman siswa");
 const live = await (await s.request.get(`${B}/api/v1/study/explainers?key=grammar:${g.id}`)).json();
 ok(live[0].mode === lastMode, `siswa mendapat naskah yang terakhir disetujui (${lastMode})`);
 ok((await s.locator("[data-testid=virtual-teacher]").count()) === 0 && (await s.locator("[data-testid=explainer-sensei]").count()) === 0, "papan bersuara tanpa foto Sensei (docs/141)");
 ok((await s.locator("[data-testid=explainer-track]").getAttribute("data-at")) === "0.000", "garis play mulai dari awal");
 for (const l of ["id", "en", "ja"]) {
-  await s.click(`[data-testid=explainer-lang-${l}]`);
+  await choose(s, "lang", `explainer-lang-${l}`);
   ok((await s.getAttribute("[data-testid=explainer-caption]", "lang")) === l, `bahasa ${l} bisa dipilih siswa`);
 }
 ok((await s.getAttribute("[data-testid=explainer-board]", "data-scene")) === "opening" && (await s.locator("[data-testid=explainer-caption]").evaluate((e) => { const c = e.cloneNode(true); c.querySelectorAll("rt, rp").forEach((x) => x.remove()); return c.textContent; })).includes("一緒に"), "video dibuka dengan opening tetap");
@@ -95,7 +96,7 @@ await s.waitForSelector("[data-testid=explainer-board][data-scene=pattern]", { t
 ok(true, "adegan berpindah otomatis");
 await s.click("[data-testid=explainer-play]");
 await s.waitForSelector("[data-testid=explainer-player][data-playing=false]");
-await s.click("[data-testid=explainer-lang-id]");
+await choose(s, "lang", "explainer-lang-id");
 const total = Number((await s.locator(".exp-count").innerText()).split("/")[1].match(/\d+/)[0]);
 for (let i = 3; i < total; i++) {
   await s.click("[data-testid=explainer-next]");

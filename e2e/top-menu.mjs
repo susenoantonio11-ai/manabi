@@ -7,7 +7,7 @@ try { ({ chromium } = require("playwright")); } catch { ({ chromium } = require(
 const B = process.env.BASE_URL || "http://localhost:3000";
 const ok = (c, m) => { if (!c) throw new Error(m); console.log("✓", m); };
 const PROGRAM = [["Introduce to Japanese", "/course/introduce-to-japanese"], ["Vocabulary Master Class", "/vocabulary"], ["Kanji Master Class", "/kanji"], ["Grammar Master Class", "/grammar"], ["Reading Master Class", "/practice/reading"], ["Daily Conversation Class", "/practice/choukai"]];
-const CLASSROOM = "/course/introduce-to-japanese/class?view=dashboard";
+const CLASSROOM = "/smart-classroom";
 const FEATURES = [CLASSROOM, "/exam", "/practice/reading/library", "/kanji/learn?tab=practice&drill=flashcard", "/vocabulary/learn?tab=practice&drill=flashcard", "/tutor"];
 const USER = { id: "3f2b8c1e-0000-4000-8000-000000000001", email: "siswa@example.com", display_name: "Oki", role: "learner", is_demo: false, created_at: "2026-12-01T00:00:00Z", settings: null };
 
@@ -48,7 +48,7 @@ ok(!/langganan|Rp|gratis/i.test(await p.getByTestId("lp-panel").innerText()), "t
 await p.getByTestId("lp-menu-classroom").click();
 await p.waitForURL(`**${CLASSROOM}`);
 await p.locator("#scr-title").waitFor();
-ok((await p.locator("#scr-title").innerText()).replace(/\s+/g, " ") === "Smart Classroom" && (await p.locator(".scr-classes a").count()) === 6 && (await p.getByTestId("lp-panel").count()) === 0, "Smart Classroom membuka halamannya dengan pilihan enam kelas");
+ok((await p.locator("#kelas a").count()) === 6 && (await p.getByTestId("lp-panel").count()) === 0, "Smart Classroom membuka halamannya dengan pilihan enam kelas");
 ok((await p.getByTestId("lp-footer").getByRole("link", { name: "Smart Classroom" }).getAttribute("href")) === CLASSROOM, "tautan di bagian bawah halaman sama");
 await p.goto(B);
 await p.getByTestId("lp-profile").waitFor();

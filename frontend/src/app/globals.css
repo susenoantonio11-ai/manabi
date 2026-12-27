@@ -3472,6 +3472,12 @@ html [data-rich-colors="true"][data-sonner-toast][data-type="error"] [data-close
 .mss-avatar { width: 3rem; height: 3rem; flex: none; border-radius: 50%; object-fit: cover; }
 .mss-head h3 { margin: 0; font-family: var(--font-serif-jp), serif; font-size: 1.15rem; font-weight: 700; }
 .mss-head p { margin: 0.1rem 0 0; font-size: 0.74rem; color: var(--mcl-muted, #4b5563); }
+.mss-lang { display: flex; align-items: center; justify-content: space-between; gap: 0.7rem; padding: 0.45rem 1rem; border-bottom: 1px solid var(--mcl-line, #e5e7eb); font-size: 0.78rem; }
+.mss-lang select { min-width: 0; max-width: 60%; padding: 0.3rem 0.5rem; border: 1px solid var(--mcl-line, #e5e7eb); border-radius: 8px; background: var(--mcl-paper, #fff); color: var(--manabi-ink); font-size: 0.82rem; }
+.mss-turn { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem; padding: 0.45rem 1rem; border-bottom: 1px solid var(--mcl-line, #e5e7eb); }
+.mss-turn button { min-height: 2.75rem; padding: 0.3rem 0.5rem; border-radius: 10px; background: #f1ede2; color: var(--manabi-ink); font-size: 0.85rem; font-weight: 700; line-height: 1.25; }
+.mss-turn button[aria-pressed="true"] { background: #ffd45e; }
+.mss-turn button:disabled { opacity: 0.55; }
 .mss-body { flex: 1; display: grid; align-content: start; gap: 0.7rem; padding: 0.9rem 1rem; max-height: 24rem; overflow-y: auto; }
 .mss-chat.is-compact .mss-body { max-height: 18rem; }
 .mss-intro { margin: 0; font-size: 0.84rem; line-height: 1.5; }
@@ -4190,6 +4196,12 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .exb-art rect.exb-hit { fill: transparent; stroke-width: 8; pointer-events: all; }
 .exb-stage .exb-sheet { --row: calc(var(--fit, 1) * 27.2px); --hero: calc(var(--fit, 1) * 40px); gap: calc(var(--fit, 1) * 7.2px); }
 .exp-screen.is-idle .exb.is-staged { padding-bottom: 3.1rem; }
+/* コツ (docs/153): bagian tetap di bawah semua papan pola */
+.exb-tip { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.2em 0.9em; align-items: baseline; margin-top: 0.7em; padding: 0.35em 0.8em; border: 2px dashed #f7e463; border-radius: 12px; font-size: clamp(1rem, 1.9cqw, 1.35rem); font-weight: 500; line-height: 1.5; text-align: left; color: #fbfaf4; }
+/* Tulisan bebas boleh keluar 10px dari kanvasnya (overflow-clip-margin di .exb-frame) */
+.exb.is-staged > .exb-tip { margin-top: 18px; }
+.exb-tip b, .mcl-scope .exb-tip b, .mcl-scope .avr-chalk .exb-tip b { display: inline-flex; align-items: center; gap: 0.3em; font-weight: 700; color: #f7e463; white-space: nowrap; }
+.exb .exb-tip p, .exb-tip p { margin: 0; overflow-wrap: anywhere; }
 /* Edit langsung di papan (docs/88, docs/98), hanya di tinjauan admin */
 .exb-stage .is-editable, .is-editing .exb-hit { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 .exb-stage .is-editable { border-radius: 0.3em; outline: 1.5px dashed rgb(247 228 99 / 0.55); outline-offset: 1px; }

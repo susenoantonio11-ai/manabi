@@ -300,8 +300,18 @@ export function ChoukaiLearnClass() {
   // Roadmap: satu entri per paket (sumber); paket aktif berisi Mondai -> soal.
   const [srcOpen, setSrcOpen] = useState<Record<string, boolean>>({});
   const [mondaiOpen, setMondaiOpen] = useState<Record<number, boolean>>({});
-  // Tanpa paket yang dibuka: semua paket praktis jadi pilihan di bawah percakapan.
-  const sameLevel = areaItems.filter((m) => !meta?.jlpt_level || m.jlpt_level === meta.jlpt_level);
+  // Isi roadmap mengikuti level yang terbuka di panel kategori. Paket tanpa level selalu tampil.
+  const areaLevel = talkMode ? talk.level : (meta?.jlpt_level ?? null);
+  const sameLevel = areaItems.filter((m) => !areaLevel || !m.jlpt_level || m.jlpt_level === areaLevel);
+  const levelTalks = TALK_IDS.filter((id) => !areaLevel || TALKS[id].level === areaLevel);
+  const levelHeard = levelTalks.filter((id) => (log?.[id]?.passes.length ?? 0) >= PASSES).length;
+  const pickLevel = (l: number) => {
+    const at = TALK_IDS.filter((id) => TALKS[id].level === l);
+    const next = at.find((id) => (log?.[id]?.passes.length ?? 0) < PASSES) ?? at[0];
+    const pack = areaItems.find((m) => m.jlpt_level === l);
+    if (next) pickTalk(next);
+    else if (pack) router.push(choukaiLearnClass(pack.id));
+  };
   const talksOpen = srcOpen.talks ?? talkMode;
   const roadmap = (
     <div data-testid="choukai-learn-roadmap">
@@ -311,14 +321,14 @@ export function ChoukaiLearnClass() {
       </div>
       <RoadmapSource
         title={T.talks}
-        meta={fill(T.talksDone, { a: heard, n: TALK_IDS.length })}
-        done={heard === TALK_IDS.length}
+        meta={fill(T.talksDone, { a: levelHeard, n: levelTalks.length })}
+        done={levelHeard === levelTalks.length}
         current={talkMode}
         open={talksOpen}
         onToggle={() => setSrcOpen((o) => ({ ...o, talks: !talksOpen }))}
         testId="choukai-source-talks"
       >
-        {TALK_IDS.map((id) => {
+        {levelTalks.map((id) => {
           const on = talkMode && id === talk.id;
           const n = log?.[id]?.passes.length ?? 0;
           return (
@@ -984,6 +994,7 @@ export function ChoukaiLearnClass() {
         )
       }
       roadmap={roadmap}
+      levels={{ current: areaLevel, available: [...TALK_IDS.map((id) => TALKS[id].level), ...areaItems.flatMap((m) => m.jlpt_level ?? [])], onPick: pickLevel, testId: "choukai-level" }}
       tabs={tabs}
       onTab={(id) => setParam({ tab: id, room: null })}
       tools={tools}

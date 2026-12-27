@@ -1,5 +1,5 @@
-// Buku kurikulum 文法 N4 dan N3 (docs/144, docs/146), LEVEL=4 (bawaan) atau LEVEL=3: 120 atau 152 alamat QR, penjelasan, pemutar suara, soal di halaman, susunan Grammar Smart Classroom, dan naskah siap di Tambah Materi.
-// Siapkan: cd backend && python -m scripts.e2e_my_learning, akun admin lokal (E2E_EMAIL, E2E_PASSWORD), dan paket buku (BOOK=buku-bunpou-n4.zip atau buku-bunpou-n3.zip).
+// Buku kurikulum 文法 N4, N3, dan N2 (docs/144, docs/146, docs/150), LEVEL=4 (bawaan), 3, atau 2: 120, 152, atau 150 alamat QR, penjelasan, pemutar suara, soal di halaman, susunan Grammar Smart Classroom, dan naskah siap di Tambah Materi.
+// Siapkan: cd backend && python -m scripts.e2e_my_learning, akun admin lokal (E2E_EMAIL, E2E_PASSWORD), dan paket buku (BOOK=buku-bunpou-n4.zip, buku-bunpou-n3.zip, atau buku-bunpou-n2.zip).
 // Isi buku berhak cipta dan tidak ada di repo. Tanpa BOOK hanya penjelasan dan keadaan belum tersedia yang diuji. OUT, WIDTHS, BASE_URL opsional.
 import { createRequire } from "node:module";
 import { mkdirSync, readFileSync } from "node:fs";
@@ -18,6 +18,7 @@ const LV = process.env.LEVEL || "4";
 const { lessons: QRS, weeks: WEEKS, many: SPOTS } = {
   4: { lessons: 120, weeks: 12, many: ["cara", "minggu-1", "9", "daftar-1", "93", "lisensi"] },
   3: { lessons: 152, weeks: 15, many: ["penerbit", "cara", "minggu-1", "pertemuan-1", "10", "46", "daftar-1", "100", "144", "152", "daftar-4", "lisensi"] },
+  2: { lessons: 150, weeks: 14, many: ["penerbit", "cara", "minggu-1", "pertemuan-1", "12", "44", "daftar-1", "100", "134", "150", "daftar-4", "lisensi"] },
 }[LV];
 const N = `n${LV}`;
 const STUDENT = "MNB-TEST-0001";
@@ -143,6 +144,34 @@ async function classroom(W) {
   await c.close();
 }
 
+/** Pemilih pola di Tambah Materi: modul dan urutannya sama persis dengan roadmap kelas Grammar (docs/147), di semua level. */
+const WITH_BOOK = [4, 3, 2];
+async function picker() {
+  const { c, p, t, shot } = await open(1440, ADMIN);
+  for (const level of [5, 4, 3, 2, 1]) {
+    await p.goto(`${B}/grammar/learn?view=class&level=${level}`);
+    await t("grammar-roadmap").waitFor();
+    await p.locator("[data-testid=grammar-group-1]").waitFor({ timeout: 4000 }).catch(() => {});
+    await p.evaluate(() => document.querySelectorAll("[data-testid^=grammar-group-][aria-expanded=false]").forEach((e) => e.click()));
+    await p.locator("[data-testid^=grammar-group-][aria-expanded=false]").first().waitFor({ state: "detached" });
+    const room = await p.evaluate(() => [...document.querySelectorAll("[data-testid^=grammar-group-]")].map((g) => [g.querySelector("b").textContent.trim(), ...[...g.parentElement.querySelectorAll("[data-testid=grammar-point-row] [lang=ja]")].map((x) => x.textContent.trim())]));
+    await p.goto(`${B}/course/add-material?section=explainer`);
+    await t(`desk-level-${level}`).click();
+    await p.waitForFunction(([n, book]) => [...document.querySelectorAll("[data-testid=exv-grammar] optgroup")].some((g) => book ? g.label.includes("Modul 02") : g.label.includes(`N${n}`)), [level, WITH_BOOK.includes(level)]);
+    const list = await p.evaluate(() => [...document.querySelectorAll("[data-testid=exv-grammar] optgroup")].map((g) => [g.label, ...[...g.children].map((o) => o.text)]));
+    const same = list.slice(0, room.length).map(([name, ...rows]) => [name, ...rows.map((x) => x.replace(/^(▶ )?\d+\. /, "").replace(/( · N\d)? · \d+ soal.*$/, ""))]);
+    ok(JSON.stringify(same) === JSON.stringify(room), `N${level}: ${room.length} modul dan ${room.flat().length - room.length} pola di Tambah Materi sama dengan kelas${JSON.stringify(same) === JSON.stringify(room) ? "" : `\n${JSON.stringify(room).slice(0, 400)}\n${JSON.stringify(same).slice(0, 400)}`}`);
+    if (WITH_BOOK.includes(level)) {
+      const info = await (await c.request.get(`${B}/api/v1/site/curriculum?book=bunpou-n${level}`)).json();
+      const ids = await p.evaluate(() => [...document.querySelectorAll("[data-testid=exv-grammar] optgroup option")].map((o) => o.value.slice(8)));
+      const known = new Set([...info.patterns.map((x) => x.grammar_id), ...info.with_video]);
+      ok(list.length === room.length && ids.length > 100 && ids.every((x) => known.has(x)), `N${level}: hanya pola di buku dan yang sudah ada video (${ids.length})`);
+    } else ok(list.slice(room.length).every(([name]) => name.includes(`N${level}`)) && list.length > room.length, `N${level}: ${list.slice(room.length).reduce((n, g) => n + g.length - 1, 0)} pola yang belum ada di kelas tetap ada di bawahnya`);
+  }
+  await shot("pemilih-pola");
+  await c.close();
+}
+
 async function script(W, lang) {
   const { c, p, t, shot, tidy, wide } = await open(W, ADMIN, lang);
   const info = await (await c.request.get(`${B}/api/v1/site/curriculum?book=bunpou-${N}`)).json();
@@ -173,6 +202,7 @@ await run("qr", qr);
 if (BOOK) {
   await run("upload", upload);
   for (const W of WIDTHS) await Promise.all([run("reader", () => reader(W)), run("class", () => classroom(W))]);
+  await run("picker", picker);
   await run("script", () => Promise.all([script(1440, "id"), script(360, "id"), script(390, "en")]));
 }
 await browser.close();

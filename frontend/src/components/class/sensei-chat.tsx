@@ -5,15 +5,17 @@
  * (aturan user 2026-12-20), walau tidak tampak di contoh desain. Memakai API tutor yang sudah ada
  * (POST /ai/tutor/messages, percakapan tersimpan dan bisa dilanjutkan di /tutor), foto Sensei dari MANABI_SENSEI.
  * Soal yang sedang dibuka dikirim sebagai question_id supaya jawaban AI memakai konteks soal dan bacaannya.
- * Jawaban mengikuti bahasa situs yang dipilih siswa (`lang`, docs/122).
+ * Jawaban mengikuti bahasa situs (`lang`, docs/122) sampai siswa memilih sendiri satu dari 12 bahasa (docs/151).
  * Bila AI belum diaktifkan admin, panel menampilkan status jujur, tanpa jawaban palsu.
  */
 import Link from "next/link";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
-import { Loader2, Maximize2, MessageCircle, Mic, Minimize2, PanelRightClose, PanelRightOpen, SendHorizontal, Square, X } from "lucide-react";
+import { Loader2, Maximize2, MessageCircle, Mic, Minimize2, Minus, PanelRightClose, PanelRightOpen, SendHorizontal, Square, X } from "lucide-react";
 import { ClassroomChatContext } from "@/components/class/class-lesson";
 import { CLASSROOM_TEXT } from "@/components/class/classroom-text";
+import { fill } from "@/components/course/jlpt-text";
 import { SafeText, plainText } from "@/components/tutor/safe-text";
+import { VoiceSources } from "@/components/sources/voice-sources";
 import { useMic } from "@/components/class/use-mic";
 import { api } from "@/lib/api";
 import {
@@ -22,18 +24,22 @@ import {
   type AIStatus,
   type ChatMessage,
 } from "@/lib/ai-schemas";
+import { TRANSLATE_LANGS } from "@/lib/translate-langs";
 import { MANABI_SENSEI } from "@/lib/brand-assets";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 
 const k = (key: string) => key as I18nKey;
-const CTX_RE = /^\[Konteks: [^\]]*\]\n/;
+const LANG_KEY = "manabi.chat.lang";
+/** Kode bahasa mikrofon untuk setiap bahasa jawaban. */
+const MIC_LANG: Record<string, string> = { id: "id-ID", en: "en-US", ja: "ja-JP", zh: "zh-CN", ko: "ko-KR", vi: "vi-VN", th: "th-TH", tl: "fil-PH", my: "my-MM", km: "km-KH", ne: "ne-NP", es: "es-ES" };
+const CTX_RE = /^\[Konteks: [^\]]*\]\n|\n\[Papan: [^\]]*\]$/g;
 
 /**
  * Panel chat di ClassShell (aturan user 2026-12-20): マナビ先生 hanya muncul setelah ikon Chat diklik, dengan tombol
  * perbesar (panel lebih lebar), layar penuh, dan tutup. ClassShell menyediakan konteks ini, SenseiChat memasang tombolnya.
  */
 export type ChatDockMode = "normal" | "wide" | "full";
-export const ChatDockContext = createContext<{ mode: ChatDockMode; setMode: (m: ChatDockMode) => void; close: () => void } | null>(null);
+export const ChatDockContext = createContext<{ mode: ChatDockMode; setMode: (m: ChatDockMode) => void; close: () => void; /** Hanya di chat mengambang: dikecilkan jadi foto Sensei, percakapannya tetap. */ small?: () => void } | null>(null);
 
 export function SenseiChat({
   questionId,
@@ -59,7 +65,35 @@ export function SenseiChat({
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Jawaban terakhir dibacakan suara server, atau suaranya sedang tidak tersedia. */
+  const [heard, setHeard] = useState<"spoken" | "off" | "noLang" | null>(null);
+  /** Bahasa jawaban yang dipilih siswa. null = bahasa situs. */
+  const [picked, setPicked] = useState<string | null>(null);
+  const answerIn = picked ?? locale;
+  /** Sensei yang bertanya, siswa yang menjawab (docs/154). */
+  const [asking, setAsking] = useState(false);
+  const ask = asking && !!room?.board;
+  /** Papan terakhir yang sudah diberitahukan ke AI, supaya ganti pelajaran tidak ditanya soal pelajaran lama. */
+  const told = useRef<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(LANG_KEY);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- pilihan bahasa hanya bisa dibaca di browser
+      if (TRANSLATE_LANGS.some((x) => x.code === saved)) setPicked(saved);
+    } catch {
+      /* localStorage diblokir: bahasa situs */
+    }
+  }, []);
+  const pickLang = (code: string) => {
+    setPicked(code);
+    try {
+      window.localStorage.setItem(LANG_KEY, code);
+    } catch {
+      /* localStorage diblokir: berlaku sampai halaman ditutup */
+    }
+  };
 
   useEffect(() => {
     let alive = true;
@@ -76,8 +110,10 @@ export function SenseiChat({
   if ((questionId ?? null) !== forQuestion) {
     setForQuestion(questionId ?? null);
     setConvId(null);
+    setAsking(false);
     setMessages([]);
     setError(null);
+    setHeard(null);
   }
 
   useEffect(() => {
@@ -88,12 +124,16 @@ export function SenseiChat({
 
   const configured = status !== null && status !== "error" && status.configured;
 
-  async function send(text: string, aloud = false) {
+  async function send(text: string, aloud = false, byAsk = ask) {
     const body = text.trim();
     if (!body || sending || !configured) return;
-    const content = convId ? body : `[Konteks: ${context}]\n${body}`;
+    const board = byAsk ? (room?.board ?? null) : null;
+    const fresh = board !== null && board !== told.current;
+    // "]" menutup baris konteks, jadi tidak boleh ada di dalamnya. Isi papan di akhir supaya judul percakapan tetap kalimatnya.
+    const content = `${convId ? "" : `[Konteks: ${context}]\n`}${body}${fresh ? `\n[Papan: ${board.replaceAll("]", ")")}]` : ""}`;
     setSending(true);
     setError(null);
+    setHeard(null);
     setInput("");
     setMessages((m) => [
       ...m,
@@ -111,23 +151,29 @@ export function SenseiChat({
           content,
           conversation_id: convId,
           question_id: convId ? null : (questionId ?? null),
-          lang: locale,
+          lang: answerIn,
+          ...(byAsk ? { mode: "ask" } : {}),
         },
       });
       setConvId(d.id);
       setMessages(d.messages);
+      if (board) told.current = board;
       const reply = d.messages.at(-1);
-      if (aloud && reply && reply.role !== "user") room?.say(plainText(reply.content));
+      if (aloud && room && reply && reply.role !== "user") {
+        void room.say(plainText(reply.content), answerIn).then((r) => r !== "spoken" && setHeard(r));
+        setHeard("spoken");
+      }
     } catch (e) {
       setMessages((m) => m.filter((x) => !x.id.startsWith("tmp-")));
-      setInput(body);
+      if (body !== T.senseiAskMe) setInput(body);
+      else setAsking(false);
       setError(e instanceof Error ? e.message : t(k("sensei.failed")));
     } finally {
       setSending(false);
     }
   }
 
-  const mic = useMic(room?.speechLang ?? "ja-JP", (text) => void send(text, true));
+  const mic = useMic(room?.micLang ?? MIC_LANG[answerIn], (text) => void send(text, true));
 
   return (
     <section
@@ -146,11 +192,16 @@ export function SenseiChat({
         />
         <div className="min-w-0">
           <h3 lang="ja">マナビ先生</h3>
-          <p>{t(k("sensei.subtitle"))}</p>
+          <p>{room?.about ? fill(T.chatAbout, { p: room.about }) : t(k("sensei.subtitle"))}</p>
         </div>
         {dock && (
           <div className="mss-dock-actions">
-            {dock.mode !== "full" && (
+            {dock.small && (
+              <button type="button" onClick={dock.small} aria-label={T.chatSmall} title={T.chatSmall} data-testid="sensei-small">
+                <Minus className="size-5" aria-hidden />
+              </button>
+            )}
+            {!dock.small && dock.mode !== "full" && (
               <button
                 type="button"
                 onClick={() => dock.setMode(dock.mode === "wide" ? "normal" : "wide")}
@@ -176,11 +227,42 @@ export function SenseiChat({
           </div>
         )}
       </header>
+      <label className="mss-lang">
+        <span>{T.answerIn}</span>
+        <select value={answerIn} onChange={(e) => pickLang(e.target.value)} data-testid="sensei-answer-lang">
+          {TRANSLATE_LANGS.map((x) => (
+            <option key={x.code} value={x.code} lang={x.code}>
+              {x.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      {room?.board && (
+        <div className="mss-turn" role="group" aria-label={T.chatTurn}>
+          <button type="button" aria-pressed={!ask} disabled={!configured || sending} onClick={() => setAsking(false)} data-testid="sensei-turn-you">
+            {T.youAsk}
+          </button>
+          <button
+            type="button"
+            aria-pressed={ask}
+            disabled={!configured || sending}
+            onClick={() => {
+              if (ask) return;
+              setAsking(true);
+              void send(T.senseiAskMe, false, true);
+            }}
+            data-testid="sensei-turn-ask"
+          >
+            {T.senseiAsks}
+          </button>
+        </div>
+      )}
 
       <div className="mss-body" ref={listRef} aria-live="polite">
         {messages.length === 0 ? (
           <>
             <p className="mss-intro">{t(k("sensei.intro"))}</p>
+            {room?.board && <p className="mss-intro">{T.senseiAskOffer}</p>}
             <div className="mss-suggest">
               {room?.explain && (
                 <button type="button" disabled={!configured || sending} onClick={() => void send(room.explain!)} data-testid="virtual-explain-board">
@@ -233,6 +315,11 @@ export function SenseiChat({
             {t(k("sensei.notConfigured"))}
           </p>
         )}
+        {heard && (
+          <p className="mss-note" role="status" data-testid="sensei-voice-note">
+            {heard === "off" ? T.voiceSilent : heard === "noLang" ? T.voiceNoLang : <VoiceSources machine newTab />}
+          </p>
+        )}
         {error && (
           <p className="mss-note" role="alert">
             {error}
@@ -272,7 +359,7 @@ export function SenseiChat({
           rows={2}
           value={input}
           maxLength={2000}
-          placeholder={t(k("sensei.placeholder"))}
+          placeholder={ask ? T.answerHere : t(k("sensei.placeholder"))}
           disabled={!configured}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => {

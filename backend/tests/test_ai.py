@@ -195,6 +195,26 @@ def test_tutor_answers_in_site_language(client, mock_ai, monkeypatch):
     assert client.post(url, json={"content": "x", "lang": "xx"}).status_code == 422
 
 
+def test_tutor_asks_first(client, mock_ai, monkeypatch):
+    """Permintaan user 2026-12-27: Sensei yang bertanya lebih dulu, siswa yang menjawab."""
+    register(client)
+    seen = []
+    real = ai_service._call
+    monkeypatch.setattr(ai_service, "_call", lambda *a, **kw: (seen.append(kw["content"]), real(*a, **kw))[1])
+    url = "/api/v1/ai/tutor/messages"
+    first = "[Konteks: Grammar N4. 〜たら, kalau]\nSensei, tanya saya"
+    r = client.post(url, json={"content": first, "lang": "vi", "mode": "ask"})
+    assert r.status_code == 200, r.text
+    # Petunjuknya sesudah pesan siswa, bahasa jawabannya tetap paling akhir, dan tidak ikut tersimpan di percakapan
+    assert seen[-1].index("</student>") < seen[-1].index("<sensei_asks>") < seen[-1].index("<answer_language>")
+    assert "Tiếng Việt" in seen[-1].split("<answer_language>")[-1] or "Vietnam" in seen[-1].split("<answer_language>")[-1]
+    assert [m["content"] for m in r.json()["messages"]][0] == first
+    # Kembali ke "Kamu bertanya" di percakapan yang sama
+    assert client.post(url, json={"content": "例文?", "conversation_id": r.json()["id"]}).status_code == 200
+    assert "<sensei_asks>" not in seen[-1]
+    assert client.post(url, json={"content": "x", "mode": "quiz"}).status_code == 422
+
+
 def test_grammar_library(client, db):
     register(client)
     db.add(GrammarPattern(pattern="〜をよそに", reading="をよそに", meaning_id="tanpa memedulikan", formation="N+をよそに",

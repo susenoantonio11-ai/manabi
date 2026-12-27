@@ -11,10 +11,12 @@ from app.schemas.explainer import (
     PatternSuggestIn, PlayerOut, Program, RejectIn, SourceOut, TargetIn, TopicDraftOut, TopicIn, TopicKind, TopicOut, TopicSuggestIn,
 )
 from app.schemas.grammar import AssistOut
+from app.schemas.lesson_board import BoardIn, BoardOut
+from app.schemas.pattern_tip import TipShown
 from app.schemas.subtitle import SubtitleIn, SubtitlesOut
 from app.models.enums import UserRole
 from app.services import explainer_service as svc
-from app.services import lesson_material, lesson_pattern, speech, subtitles, tts
+from app.services import lesson_board, lesson_material, lesson_pattern, pattern_tips, speech, subtitles, tts
 from app.services.explainer_frame import framed
 
 router = APIRouter(prefix="/study/explainers", tags=["explainers"])
@@ -30,6 +32,32 @@ def published(user: CurrentUser, db: DbSession, key: Annotated[list[str], Query(
 def version(user: CurrentUser, db: DbSession, key: Annotated[list[str], Query(min_length=1, max_length=20)]):
     """Dibaca pemutar tiap beberapa detik: berubah = ada narasi yang baru disimpan atau disetujui."""
     return {"version": svc.version(db, [k[:160] for k in key])}
+
+
+@router.get("/boards", response_model=list[BoardOut])
+def boards(user: CurrentUser, db: DbSession, key: Annotated[list[str], Query(min_length=1, max_length=20)]):
+    """Papan pelajaran yang disusun akun official (docs/149)."""
+    return lesson_board.boards(db, [k[:160] for k in key])
+
+
+@router.get("/tips", response_model=list[TipShown])
+def tips(user: CurrentUser, db: DbSession, key: Annotated[list[str], Query(min_length=1, max_length=20)]):
+    """コツ pola yang sudah disetujui akun official (docs/153)."""
+    return pattern_tips.shown(db, [k[:160] for k in key])
+
+
+@admin_router.put("/boards", response_model=BoardOut)
+def save_board(body: BoardIn, user: AdminUser, db: DbSession):
+    out = lesson_board.save(db, user.id, body)
+    db.commit()
+    return out
+
+
+@admin_router.delete("/boards", status_code=status.HTTP_204_NO_CONTENT)
+def reset_board(key: Annotated[str, Query(max_length=160)], user: AdminUser, db: DbSession):
+    """Kembali ke papan awal dari data pelajaran."""
+    lesson_board.reset(db, key)
+    db.commit()
 
 
 @router.get("/lessons", response_model=list[LessonOut])
@@ -118,9 +146,10 @@ def delete_topic(tid: uuid.UUID, admin: AdminUser, db: DbSession):
 
 
 @admin_router.get("/patterns", response_model=list[PatternChoice])
-def pattern_choices(admin: AdminUser, db: DbSession, program: Literal["jlpt", "jft"] = "jlpt", level: Annotated[int, Query(ge=1, le=5)] = 5):
-    """Daftar pola satu level untuk dipilih: pola yang sudah ada di database dan nama pola dari katalog JLPT."""
-    return lesson_pattern.choices(db, admin, program, level)
+def pattern_choices(admin: AdminUser, db: DbSession, program: Literal["jlpt", "jft"] = "jlpt", level: Annotated[int, Query(ge=1, le=5)] = 5,
+                    keep: uuid.UUID | None = None):
+    """Daftar pola satu level untuk dipilih, sama dengan kelas Grammar (docs/147). keep = pola yang sedang dibuka, tetap ada di daftar."""
+    return lesson_pattern.choices(db, admin, program, level, keep)
 
 
 @admin_router.post("/patterns/suggest", response_model=AssistOut)

@@ -55,8 +55,9 @@ async function audioFetch(url: string, init: RequestInit = {}, tries = 5): Promi
 
 let statusPromise: Promise<ServerVoiceStatus> | null = null;
 
-/** Status mesin suara server, dibaca sekali per halaman (jawaban gagal tidak disimpan). */
-export function serverVoiceStatus(): Promise<ServerVoiceStatus> {
+/** Status mesin suara server, dibaca sekali per halaman (jawaban gagal tidak disimpan). fresh = periksa lagi sekarang. */
+export function serverVoiceStatus(fresh = false): Promise<ServerVoiceStatus> {
+  if (fresh) statusPromise = null;
   statusPromise ??= audioFetch(`${BASE}/tts/status`, {}, 3)
     .then((b) => JSON.parse(new TextDecoder().decode(b)) as ServerVoiceStatus)
     .catch(() => {
@@ -93,6 +94,22 @@ export function suitsServerVoice(text: string, lang: string) {
   const jp = (text.match(/[\u3040-\u30ff\u3400-\u9fff]/g) ?? []).length;
   const latin = (text.match(/[A-Za-z]/g) ?? []).length;
   return hasJapanese(text) && jp >= latin;
+}
+
+const ID_WORDS = /\b(yang|dan|di|ke|dari|untuk|dengan|ini|itu|adalah|tidak|bisa|kata|kalimat|artinya|contoh|kalau|jika|setelah|karena|kamu|saya|pola|atau|pada)\b/gi;
+const EN_WORDS = /\b(the|and|of|to|is|are|in|for|with|this|that|it|you|not|can|means|example|if|when|after|because|word|sentence|use|used|or)\b/gi;
+
+/**
+ * Bahasa suara satu jawaban Sensei (docs/151). lang = bahasa jawaban yang dipilih siswa. Indonesia, Inggris, dan Jepang
+ * dibaca lagi dari jawabannya, karena siswa bisa meminta satu jawaban dalam bahasa lain. Contoh Jepang di dalam jawaban Indonesia atau Inggris tetap dibacakan suara Jepang server.
+ */
+export function answerLang(text: string, lang: string): string {
+  if (!["id", "en", "ja"].includes(lang)) return lang;
+  const id = (text.match(ID_WORDS) ?? []).length;
+  const en = (text.match(EN_WORDS) ?? []).length;
+  if (id !== en) return id > en ? "id" : "en";
+  if (hasJapanese(text) && !id) return "ja";
+  return lang === "en" ? "en" : "id";
 }
 
 type Ctx = AudioContext;

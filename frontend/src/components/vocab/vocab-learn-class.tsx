@@ -41,13 +41,13 @@ import {
   isReviewTime,
   isStarted,
   kanjiOf,
-  LEVELS_ASC,
   meaningOf,
   MEETING_SIZE,
   pad,
   save,
   useSaved,
   useSetWords,
+  useVocabOverview,
   useVocabSets,
   useWordDetail,
   useWordKanji,
@@ -72,6 +72,7 @@ export function VocabLearnClass() {
   const { view } = useClassView();
   const [examItem, setExamItem] = useState<RunItem | null>(null);
   const scoreOf = useMaterialScores("vocabulary");
+  const withWords = useVocabOverview()?.data?.levels.filter((x) => x.database_total > 0).map((x) => x.level);
 
   const setParam = useCallback(
     (patch: Record<string, string | null>) => {
@@ -233,16 +234,6 @@ export function VocabLearnClass() {
           <span className="dk-meter dk-meter--sm" aria-hidden>
             <i style={{ width: `${pct}%` }} />
           </span>
-        </div>
-        <div className="dk-roadmap-levels" role="group" aria-label={t(k("grammarEco.pickLevel"))}>
-          {LEVELS_ASC.map((l) => (
-            <button key={l} type="button" aria-pressed={level === l} className={`dk-level is-sm${level === l ? " is-on" : ""}`} onClick={() => pickLevel(l)} data-testid={`vocabulary-level-${l}`}>
-              {`N${l}`}
-            </button>
-          ))}
-          <Link href="/course/jft/vocabulary" className="dk-level is-sm" data-testid="vocabulary-level-jft" title={T.jftNote}>
-            JFT
-          </Link>
         </div>
       </div>
       {(setItems ?? []).map((s) => {
@@ -797,6 +788,7 @@ export function VocabLearnClass() {
         </>
       }
       roadmap={roadmap}
+      levels={{ current: level, available: withWords, onPick: pickLevel, testId: "vocabulary-level", jft: "/course/jft/vocabulary?view=class&tab=board" }}
       tabs={tabs}
       onTab={(id) => setParam({ tab: id, room: null })}
       tools={tools}

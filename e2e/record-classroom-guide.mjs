@@ -64,20 +64,20 @@ const step = async (sel, text, { click = false, ms } = {}) => {
   if (click) { await page.click(sel); await page.waitForTimeout(900); }
 };
 
-await say("Ini halaman depan Smart Classroom. Pelajaran berikutnya sudah tertulis di papan.");
-await step("[data-testid=dash-time]", "Pilih waktu belajarmu: 10, 25, atau 45 menit.");
+await say("Ini halaman depan Smart Classroom. Pelajaran berikutnya ada di baris paling atas.");
+await step("[data-testid=time-25]", "Pilih waktu belajarmu: 10, 25, atau 45 menit.");
 await step("[data-testid=dash-notes]", "Setiap pelajaran yang selesai menjadi satu halaman di buku catatanmu.");
 await step("[data-testid=virtual-class-enter]", "Tekan Masuk Smart Classroom untuk mulai belajar.", { click: true });
 await page.waitForSelector("[data-testid=virtual-classroom]");
 await page.locator("[data-testid=virtual-classroom]").evaluate((n) => window.scrollTo({ top: n.getBoundingClientRect().top + scrollY - 80, behavior: "smooth" }));
 await page.waitForTimeout(700);
-await step("[data-testid=class-roadmap]", "Roadmap kelas ada di kiri papan. Pilih pertemuan lain dari sini.");
+await step("[data-testid=class-roadmap]", "Kelas, level, dan pertemuan lain dipilih dari panel di kiri papan.");
 await step("[data-testid=board-step-form]", "Pelajarannya lima langkah, dari tujuan sampai rangkuman.", { click: true });
 await say("Papan interaktif menampilkan materi pertemuan yang sedang dibuka.", 3000);
 await step("[data-testid=class-tool-dictionary]", "Ada kata yang belum tahu? Buka Kamus, cari artinya, dan dengarkan bunyinya.", { click: true });
 await say("Kata yang ada di papan tinggal ditekan.", 2600);
 await page.click("[data-testid=class-tool-dictionary]");
-await step("[data-testid=class-tool-chat]", "Tekan Chat untuk bertanya kepada マナビ先生.");
+await step("[data-testid=class-tool-chat]", "Tekan foto Sensei untuk bertanya kepada マナビ先生.");
 await step("[data-testid=virtual-tab-practice]", "Buka tab Latihan untuk menguji pemahamanmu.", { click: true });
 await say("Kerjakan latihannya, lalu nilainya masuk ke Riwayat Belajar.", 2800);
 await step("[data-testid=virtual-class-exit]", "Selesai? Tekan Keluar Smart Classroom untuk kembali.", { click: true });

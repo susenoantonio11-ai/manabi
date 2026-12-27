@@ -51,12 +51,13 @@ import { speakJa } from "@/lib/speech";
 import {
   emitGrammarChanged,
   FURIGANA_KEY,
-  groupByBook,
-  groupByCategory,
+  classGroups,
+  classItems,
   isUnderstood,
   readGrammarLevel,
   saveGrammarLevel,
   useGrammarDetail,
+  useClassLevels,
   useGrammarPoints,
   type GrammarLevel,
 } from "./grammar-eco-data";
@@ -67,7 +68,6 @@ import { useCurriculumInfo } from "@/components/about/curriculum-api";
 import { CURRICULUM_PATH, grammarBookOf } from "@/components/about/curriculum-data";
 
 const k = (key: string) => key as I18nKey;
-const LEVELS = [5, 4, 3, 2, 1] as const;
 const STATUSES: GrammarStatus[] = ["new", "learning", "familiar", "mastered"];
 
 export function GrammarLearnClass() {
@@ -79,6 +79,9 @@ export function GrammarLearnClass() {
   /** Soal JLPT dan JFT yang sedang dibuka di tab Latihan, untuk Chat dan video pembahasannya. */
   const [examItem, setExamItem] = useState<RunItem | null>(null);
   const scoreOf = useMaterialScores("grammar");
+  const classLevels = useClassLevels();
+  /** Level yang punya pola di kelas, hitungannya sama dengan roadmap (docs/147). */
+  const withPatterns = classLevels ? [5, 4, 3, 2, 1].filter((l) => classLevels.of(l).length > 0) : undefined;
 
   const setParam = useCallback(
     (patch: Record<string, string | null>) => {
@@ -114,14 +117,14 @@ export function GrammarLearnClass() {
   }, [linkedLevel, linkedFailed, setParam]);
 
   // Selama level tautan belum diketahui, daftar belum dimuat supaya pola lain tidak ikut tercatat dipelajari.
-  // Level 4 dan 3 mengikuti susunan buku 文法 bila bukunya sudah diunggah (docs/144, docs/146). Sebagian polanya tercatat di level lain.
+  // Level 4, 3, dan 2 mengikuti susunan buku 文法 bila bukunya sudah diunggah (docs/144, docs/146, docs/150). Sebagian polanya tercatat di level lain.
   const edition = grammarBookOf(level);
   const { info: book } = useCurriculumInfo(edition?.slug, !!edition);
   const plan = useMemo(() => (edition && book?.patterns.length ? new Map(book.patterns.map((p) => [p.grammar_id, p])) : null), [edition, book]);
   const waiting = !!edition && book === undefined;
   const points = useGrammarPoints(lookup || waiting ? null : plan ? "" : `level=${level}`);
-  const items = useMemo(() => (points?.items ?? []).filter((g) => g.jlpt_level === level || plan?.has(g.id)), [points, level, plan]);
-  const groups = useMemo(() => (plan && edition ? groupByBook(items, plan, edition.weeks) : groupByCategory(items)), [items, plan, edition]);
+  const items = useMemo(() => classItems(points?.items ?? [], level, book, pointId), [points, level, book, pointId]);
+  const groups = useMemo(() => classGroups(items, level, book), [items, level, book]);
   const ordered = useMemo(() => groups.flatMap((g) => g.items), [groups]);
   const current: GrammarItem | null =
     ordered.find((g) => g.id === pointId) ?? ordered.find((g) => !isUnderstood(g)) ?? ordered[0] ?? null;
@@ -231,24 +234,6 @@ export function GrammarLearnClass() {
           <span className="dk-meter dk-meter--sm" aria-hidden>
             <i style={{ width: `${items.length ? Math.round((understood / items.length) * 100) : 0}%` }} />
           </span>
-        </div>
-        <div className="dk-roadmap-levels" role="radiogroup" aria-label={t(k("grammarEco.pickLevel"))}>
-          {LEVELS.map((l) => (
-            <button
-              key={l}
-              type="button"
-              role="radio"
-              aria-checked={level === l}
-              className={`dk-level is-sm${level === l ? " is-on" : ""}`}
-              onClick={() => pickLevel(l)}
-              data-testid={`grammar-level-${l}`}
-            >
-              N{l}
-            </button>
-          ))}
-          <Link href="/course/jft/grammar" className="dk-level is-sm" data-testid="grammar-level-jft" title={t(k("grammarEco.jftNote"))}>
-            JFT
-          </Link>
         </div>
       </div>
       {groups.map((g) => {
@@ -811,6 +796,7 @@ export function GrammarLearnClass() {
         </>
       }
       roadmap={roadmap}
+      levels={{ current: level, available: withPatterns, onPick: pickLevel, testId: "grammar-level", jft: "/course/jft/grammar?view=class&tab=board" }}
       tabs={tabs}
       onTab={(id) => setParam({ tab: id, room: null })}
       tools={tools}

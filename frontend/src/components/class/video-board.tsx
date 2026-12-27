@@ -7,6 +7,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { LETTER, STAGE, tint, type TintToken } from "@/components/class/board-art";
 import { MARK } from "@/components/class/board-sketches";
+import { BoardTip, tipText } from "@/components/class/board-tip";
 import { ArtItem, BoardStage, Grip, useStage, type BoardEdit } from "@/components/class/board-stage";
 import { Ruby } from "@/components/class/explainer-board";
 import type { BoardLabel, VideoCaption, VideoScene } from "@/lib/explainer-videos";
@@ -34,10 +35,12 @@ function useFit(on: boolean, box: RefObject<HTMLElement | null>, text: string) {
     const el = box.current?.closest<HTMLElement>(".exb");
     if (!on || !el) return;
     const fit = () => {
+      el.style.setProperty("--zoom", "1"); // ukuran pilihan siswa (docs/149) dipasang lagi sesudahnya
       for (let n = 1; n > 0.35; n -= 0.02) {
         el.style.setProperty("--fit", n.toFixed(2));
-        if (el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth) return;
+        if (el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth) break;
       }
+      el.style.removeProperty("--zoom");
     };
     fit();
     const watch = new ResizeObserver(fit);
@@ -109,8 +112,9 @@ export function PointsBoard({ source, points, lang, time, edit }: { source: Expl
   const staged = !!edit || points.some((c) => c.look?.x != null);
   // Papan yang digeser admin sebelum format ini memakai susunan lamanya, supaya letaknya tidak berubah
   const old = source.board_layout === 1 && points.some((c) => c.look?.x != null);
-  useFit(!staged, box, points.map((c) => c.text).join("\n"));
-  const stage = useStage(staged, staged ? JSON.stringify([edit?.typing, points.map((c) => [c.role, c.n, c.text, c.look, c.art?.w, c.art?.h])]) : "");
+  const tip = tipText(source.tip, lang);
+  useFit(!staged, box, [...points.map((c) => c.text), tip].join("\n"));
+  const stage = useStage(staged, staged ? JSON.stringify([tip, edit?.typing, points.map((c) => [c.role, c.n, c.text, c.look, c.art?.w, c.art?.h])]) : "");
   const seen = (c: VideoCaption) => time === null || c.start <= time + 0.05;
   const shown = points.filter(seen);
   const last = time === null ? -1 : shown.reduce((m, c) => Math.max(m, c.start), -1);
@@ -336,6 +340,8 @@ export function PointsBoard({ source, points, lang, time, edit }: { source: Expl
     </div>
   );
   const sheet = old ? before() : format();
+  // コツ selalu di bawah semua poin dan muncul setelah semuanya dibahas. Papan yang disusun admin tidak berubah susunannya.
+  const kotsu = <BoardTip tip={source.tip} lang={lang} on={points.every((c) => c.role === "art" || seen(c))} />;
   for (const c of of("art")) if (!c.art) item(c);
   return (
     <div className={`avr-chalk exb is-points${old ? "" : " is-format"}${edit ? " is-editing" : ""}${staged ? " is-staged" : ""}`} data-testid="explainer-board" data-scene="points-board" data-no-collect={edit ? "" : undefined}>
@@ -348,6 +354,7 @@ export function PointsBoard({ source, points, lang, time, edit }: { source: Expl
       ) : (
         sheet
       )}
+      {kotsu}
     </div>
   );
 }

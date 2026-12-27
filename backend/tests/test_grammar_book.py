@@ -1,4 +1,4 @@
-"""Buku tata bahasa N4 dan N3 (docs/144, docs/146): satu paket mengisi pembaca buku, Grammar Library, draf soal, dan naskah video. Isi di sini contoh, bukan isi buku."""
+"""Buku tata bahasa N4, N3, dan N2 (docs/144, docs/146, docs/150): satu paket mengisi pembaca buku, Grammar Library, draf soal, dan naskah video. Isi di sini contoh, bukan isi buku."""
 import io
 import json
 import uuid
@@ -6,7 +6,7 @@ import zipfile
 
 from sqlalchemy import func, select
 
-from app.models import ExplainerVideo, GrammarPattern, Question, QuizDraft
+from app.models import ExplainerVideo, GrammarPattern, Question, QuizDraft, User
 from app.services import grammar_book
 from tests.conftest import register_admin
 from tests.test_curriculum import ADMIN, SITE, _add
@@ -85,11 +85,44 @@ def test_n3_book_lives_beside_the_n4_book(client, db, s3):  # noqa: F811
     for x in (a, b):
         key = f"grammar:{x['patterns'][0]['grammar_id']}"
         assert client.get(f"{VIDEOS}/ready-script", params={"key": key}).json()["style"] == "tebak dulu"
+    # pemilih pola di Tambah Materi berisi pola yang sama persis dengan kelasnya, urutannya sama dengan GET /grammar (docs/147)
+    # pola di luar buku dihapus dari kelas dan pemilihnya, kecuali yang sudah punya video atau sedang dibuka
+    url = "/api/v1/admin/explainers/patterns"
+    other, filmed = (client.post(url, json={"program": "jlpt", "jlpt_level": 3, "pattern": p, "meaning_id": "contoh"}).json()["item"]["id"] for p in ("～luar buku", "～bervideo"))
+    db.add(ExplainerVideo(target_key=f"grammar:{filmed}", lang="id", status="review", title="Contoh", source={}, source_hash="x", filename="v.mp4", size_bytes=1, mime_type="video/mp4",
+                          storage_backend="s3", created_by=db.scalar(select(User.id))))
+    db.commit()
+    assert client.get(f"{SITE}?book=bunpou-n3").json()["with_video"] == [filmed] and client.get(SITE).json()["with_video"] == []
+    assert other in [c["item"]["id"] for c in client.get(url, params={"level": 3, "keep": other}).json()]
+    every = client.get("/api/v1/grammar").json()
+    for level, x in ((4, a), (3, b)):
+        book = {p["grammar_id"] for p in x["patterns"]}
+        rows = client.get(url, params={"level": level}).json()
+        assert all(c["in_class"] for c in rows)
+        assert [c["item"]["id"] for c in rows] == [g["id"] for g in every if g["id"] in book or (level == 3 and g["id"] == filmed)]
+    n2 = client.get(url, params={"level": 2}).json()  # level tanpa buku tetap memuat nama katalog
+    assert len(n2) > 40 and not any(c["in_class"] for c in n2)
     # memperbarui satu buku tidak menyentuh yang lain
     assert _add(client, _pack(t, 3)).status_code == 201
     assert client.get(f"{SITE}?book=bunpou-n4").json()["version"] == n4["id"]
     db.expire_all()
     assert len(list(db.scalars(select(QuizDraft)))) == 2
+
+
+def test_n2_book_closes_the_n2_picker_to_its_own_patterns(client, db, s3):  # noqa: F811
+    register_admin(client)
+    n4 = _add(client, _pack(_teacher())).json()
+    t = _teacher()
+    t["patterns"][0]["draft"]["pattern"] = "～テスト二級"
+    n2 = _add(client, _pack(t, 2))
+    assert n2.status_code == 201 and n2.json()["slug"] == "bunpou-n2", n2.text
+    info = client.get(f"{SITE}?book=bunpou-n2").json()
+    assert info["version"] == n2.json()["id"] and client.get(f"{SITE}?book=bunpou-n4").json()["version"] == n4["id"]
+    first = client.get(f"/api/v1/grammar/{info['patterns'][0]['grammar_id']}").json()
+    assert (first["pattern"], first["jlpt_level"]) == ("～テスト二級", 2)
+    # sebelum bukunya ada, pemilih N2 memuat nama katalog, sekarang hanya pola di buku (docs/147)
+    rows = client.get("/api/v1/admin/explainers/patterns", params={"level": 2}).json()
+    assert {c["item"]["id"] for c in rows} == {p["grammar_id"] for p in info["patterns"]} and all(c["in_class"] for c in rows)
 
 
 def test_broken_teacher_file_never_goes_live(client, s3):  # noqa: F811

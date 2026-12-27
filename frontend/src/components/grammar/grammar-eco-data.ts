@@ -7,16 +7,16 @@
  * - Latihan: katalog Learning Materials kategori "grammar" + sesi Learning Materials (sama seperti Dokkai).
  * Tidak ada angka contoh dari mockup.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { z } from "zod";
 import { api } from "@/lib/api";
+import { useCurriculumInfo, type CurriculumInfo } from "@/components/about/curriculum-api";
+import { grammarBookOf } from "@/components/about/curriculum-data";
 import {
-  facetsSchema,
   GRAMMAR_CHANGED_EVENT,
   grammarDetailSchema,
   grammarItemSchema,
   type GrammarDetail,
-  type GrammarFacets,
   type GrammarItem,
 } from "@/lib/grammar-schemas";
 
@@ -63,22 +63,6 @@ function useGrammarTick() {
 
 export function emitGrammarChanged() {
   window.dispatchEvent(new Event(GRAMMAR_CHANGED_EVENT));
-}
-
-/** Ringkasan per level (jumlah pola, dikuasai, progres) milik learner. null = memuat. */
-export function useGrammarFacets() {
-  const tick = useGrammarTick();
-  const [state, setState] = useState<{ data: GrammarFacets | null; error: boolean } | null>(null);
-  useEffect(() => {
-    let alive = true;
-    api("/grammar/facets", facetsSchema)
-      .then((data) => alive && setState({ data, error: false }))
-      .catch(() => alive && setState({ data: null, error: true }));
-    return () => {
-      alive = false;
-    };
-  }, [tick]);
-  return state;
 }
 
 /**
@@ -153,8 +137,38 @@ export function groupByCategory(items: GrammarItem[]) {
   return groups;
 }
 
+export type ClassBook = Pick<CurriculumInfo, "patterns" | "with_video"> | null | undefined;
+/** Pola di kelas satu level. Level yang punya buku 文法 hanya berisi pola bukunya dan pola yang sudah punya video (user 2026-12-27, docs/147).
+ *  keep = pola yang sedang dibuka lewat tautan, supaya tautan lama tidak membuka pola lain. */
+export function classItems(items: GrammarItem[], level: number, book: ClassBook, keep: string | null = null) {
+  if (!grammarBookOf(level) || !book?.patterns.length) return items.filter((g) => g.jlpt_level === level);
+  const inBook = new Set(book.patterns.map((p) => p.grammar_id));
+  const stay = new Set([...book.with_video, keep]);
+  return items.filter((g) => inBook.has(g.id) || (g.jlpt_level === level && stay.has(g.id)));
+}
+
+/** Pola kelas di semua level beserta susunannya, sama dengan roadmap (docs/147). null = memuat. */
+export function useClassLevels() {
+  const points = useGrammarPoints("");
+  const { info: n4 } = useCurriculumInfo("bunpou-n4");
+  const { info: n3 } = useCurriculumInfo("bunpou-n3");
+  const { info: n2 } = useCurriculumInfo("bunpou-n2");
+  return useMemo(() => {
+    if (!points || n4 === undefined || n3 === undefined || n2 === undefined) return null;
+    const book = (level: number) => (level === 4 ? n4 : level === 3 ? n3 : level === 2 ? n2 : null);
+    const of = (level: number) => classItems(points.items, level, book(level));
+    return { error: points.error, of, groups: (level: number) => classGroups(of(level), level, book(level)), items: [...new Set([5, 4, 3, 2, 1].flatMap(of))] };
+  }, [points, n4, n3, n2]);
+}
+
+/** Susunan roadmap kelas Grammar satu level. Dipakai kelas dan pemilih pola di Tambah Materi (docs/147), jadi keduanya selalu sama. */
+export function classGroups(items: GrammarItem[], level: number, book: ClassBook) {
+  const edition = grammarBookOf(level);
+  return edition && book?.patterns.length ? groupByBook(items, new Map(book.patterns.map((p) => [p.grammar_id, p])), edition.weeks) : groupByCategory(items);
+}
+
 /** Modul menurut minggu di buku 文法 (docs/144), urut nomor polanya. Pola level ini yang tidak ada di buku tetap tampil di bawahnya. */
-export function groupByBook(items: GrammarItem[], plan: Map<string, { n: number; week: number }>, bookWeeks: { n: number; t: string }[]) {
+function groupByBook(items: GrammarItem[], plan: Map<string, { n: number; week: number }>, bookWeeks: { n: number; t: string }[]) {
   const inBook = items.filter((g) => plan.has(g.id)).sort((a, b) => plan.get(a.id)!.n - plan.get(b.id)!.n);
   const weeks = bookWeeks.map((w) => ({ week: w.n, name: w.t, items: inBook.filter((g) => plan.get(g.id)!.week === w.n) })).filter((w) => w.items.length);
   return [...weeks, ...groupByCategory(items.filter((g) => !plan.has(g.id)))].map((g, i) => ({ ...g, index: i + 1 }));

@@ -39,7 +39,7 @@ for (const tool of ["participants", "chat", "dictionary", "assignments"]) {
   await page.click(`[data-testid=class-tool-${tool}]`);
   if (tool === "chat") {
     await page.waitForSelector("[data-testid=class-chat-panel]");
-    await page.click("[data-testid=class-tool-chat]");
+    await page.click("[data-testid=sensei-close]");
     continue;
   }
   await page.waitForSelector("[data-testid=class-drawer]");

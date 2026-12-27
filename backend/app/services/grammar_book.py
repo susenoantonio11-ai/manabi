@@ -1,4 +1,4 @@
-"""Buku kurikulum tata bahasa (文法 N4 dan N3) di dalam MANABI (docs/144, docs/146). Isi bukunya dibaca di halaman Kurikulum lewat curriculum_book,
+"""Buku kurikulum tata bahasa (文法 N4, N3, dan N2) di dalam MANABI (docs/144, docs/146, docs/150). Isi bukunya dibaca di halaman Kurikulum lewat curriculum_book,
 sedangkan berkas `guru.json` di paket yang sama mengisi tiga tempat saat paketnya diunggah akun official:
 
 - Grammar Library: pola yang belum ada dibuat, kolom yang masih kosong diisi. Tulisan yang sudah ada tidak pernah ditimpa.
@@ -14,7 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.ai.quiz import KINDS
-from app.models import ExplainerVideo, GrammarPattern, Question, QuizDraft, User
+from app.models import ExplainerVideo, GrammarPattern, LessonExplainer, Question, QuizDraft, User
 from app.models.enums import ContentOrigin, GrammarLevelSource, VerificationStatus
 from app.models.question_bank import QuestionBankRecordQuestion
 from app.schemas.grammar import GrammarDraft
@@ -22,7 +22,7 @@ from app.schemas.quiz import MAX_BOOK_ITEMS, KeyCheck
 from app.services import grammar_catalog
 from app.services import grammar_service as gs
 
-BOOKS = {"bunpou-n4": 4, "bunpou-n3": 3}  # slug dan level polanya
+BOOKS = {"bunpou-n4": 4, "bunpou-n3": 3, "bunpou-n2": 2}  # slug dan level polanya
 FILE = "guru.json"
 FORMAT = "manabi-grammar/1"
 
@@ -183,5 +183,15 @@ def script_of(db: Session, key: str) -> BookScript | None:
     return None
 
 
+_MADE = ExplainerVideo.status.not_in(("draft", "failed", "archived"))
+
+
 def has_video(db: Session, key: str) -> bool:
-    return db.scalar(select(ExplainerVideo.id).where(ExplainerVideo.target_key == key, ExplainerVideo.status.not_in(("draft", "failed", "archived"))).limit(1)) is not None
+    return db.scalar(select(ExplainerVideo.id).where(ExplainerVideo.target_key == key, _MADE).limit(1)) is not None
+
+
+def with_video(db: Session) -> set[uuid.UUID]:
+    """Pola yang sudah punya video Sensei atau papan bersuara yang tayang. Tetap ada di kelas walau tidak ada di buku (docs/147)."""
+    keys = db.scalars(select(ExplainerVideo.target_key).where(_MADE, ExplainerVideo.target_key.startswith("grammar:"))
+                      .union(select(LessonExplainer.target_key).where(LessonExplainer.status == "approved", LessonExplainer.target_key.startswith("grammar:"))))
+    return {uuid.UUID(k.partition(":")[2]) for k in keys}

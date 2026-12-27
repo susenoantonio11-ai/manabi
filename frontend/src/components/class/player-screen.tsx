@@ -1,0 +1,193 @@
+"use client";
+
+/**
+ * Layar pemutar Pembahasan di Smart Classroom (docs/149): papannya memenuhi ruang, dan semua tombolnya berada DI DALAM layar.
+ * Tombolnya hilang selama Sensei berbicara, lalu muncul lagi saat kursor digerakkan, layar diketuk, tombol ditekan lewat keyboard,
+ * atau videonya dijeda. Dipakai bersama oleh video Sensei dan papan bersuara. Tinjauan di Tambah Materi tetap memakai susunan lamanya.
+ */
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Captions, CaptionsOff, Check, ChevronDown, ChevronRight, Maximize, Minimize, Pause, PenLine, Play, RotateCcw, Settings, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react";
+import { BoardZoom, useBoardZoom } from "@/components/class/board-zoom";
+import { CLASSROOM_TEXT } from "@/components/class/classroom-text";
+import { useFullView } from "@/components/exam/full-view";
+import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
+
+const k = (key: string) => key as I18nKey;
+/** Lama tombol tetap tampil setelah gerakan terakhir. */
+const HIDE_MS = 2500;
+
+export type MenuOption = { id: string; label: string; lang?: string; on: boolean; off?: boolean; testId?: string; pick: () => void };
+/** Satu baris di menu roda gigi. Pilihannya terbuka di bawah baris itu. */
+export type MenuRow = { id: string; label: string; icon: ReactNode; options: MenuOption[] };
+
+export type PlayerButtons = {
+  playing: boolean;
+  ended: boolean;
+  onPlay: () => void;
+  onPrev: () => void;
+  onNext: () => void;
+  prevOff: boolean;
+  nextOff: boolean;
+  time: ReactNode;
+  mute: boolean;
+  onMute: () => void;
+  cc: boolean;
+  onCc: () => void;
+  menu: MenuRow[];
+  /** Edit papan, hanya untuk akun official. */
+  onEdit?: () => void;
+};
+
+function Menu({ rows: all, only, onClose }: { rows: MenuRow[]; /** Hanya baris ini, langsung terbuka dan semua pilihannya terlihat. */ only?: string; onClose: () => void }) {
+  const { locale } = useI18n();
+  const rows = only ? all.filter((r) => r.id === only) : all;
+  const [open, setOpen] = useState<string | null>(rows[0]?.id ?? null);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const away = (e: PointerEvent) => {
+      if (!(e.target as Element).closest?.(".pls-menu, .pls-gear, .pls-cc")) onClose();
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      onClose();
+      box.current?.closest(".exp-screen")?.querySelector<HTMLElement>(".pls-gear")?.focus();
+    };
+    document.addEventListener("pointerdown", away);
+    window.addEventListener("keydown", key, true);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      window.removeEventListener("keydown", key, true);
+    };
+  }, [onClose]);
+  return (
+    <div className={`pls-menu mnb-scroll${only ? " is-one" : ""}`} ref={box} role="group" aria-label={CLASSROOM_TEXT[locale].settings} data-testid="explainer-menu">
+      {rows.map((r) => (
+        <div key={r.id}>
+          <button type="button" className="pls-row" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)} data-testid={`explainer-menu-${r.id}`}>
+            {r.icon}
+            <span>{r.label}</span>
+            <small>{r.options.find((o) => o.on)?.label}</small>
+            {open === r.id ? <ChevronDown aria-hidden /> : <ChevronRight aria-hidden />}
+          </button>
+          {open === r.id && (
+            <div className="pls-options" role="radiogroup" aria-label={r.label}>
+              {r.options.map((o) => (
+                <button key={o.id} type="button" role="radio" aria-checked={o.on} lang={o.lang} disabled={o.off} onClick={o.pick} data-testid={o.testId}>
+                  {o.label}
+                  {o.on && <Check aria-hidden />}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      ))}
+      {!only && (
+        <div className="pls-row is-zoom">
+          <span>{CLASSROOM_TEXT[locale].zoom}</span>
+          <BoardZoom />
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function PlayerScreen({ className, buttons: b, track, caption, status, note, children }: { className: string; buttons: PlayerButtons; /** Garis play. */ track: ReactNode; caption: ReactNode; /** Keterangan terjemahan dan sulih suara. */ status: ReactNode; note: ReactNode; children: ReactNode }) {
+  const { t, locale } = useI18n();
+  const T = CLASSROOM_TEXT[locale];
+  const full = useFullView();
+  const { zoom } = useBoardZoom();
+  const box = useRef<HTMLDivElement>(null);
+  const timer = useRef(0);
+  const touch = useRef(false);
+  const [awake, setAwake] = useState(false);
+  const [menu, setMenu] = useState<boolean | string>(false);
+  const shown = !b.playing || awake || !!menu;
+
+  const wake = useCallback(() => {
+    window.clearTimeout(timer.current);
+    setAwake(true);
+    timer.current = window.setTimeout(() => setAwake(false), HIDE_MS);
+  }, []);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  // Foto chat Sensei ikut hilang dan muncul bersama tombolnya
+  useEffect(() => {
+    const room = box.current?.closest<HTMLElement>(".scr-room");
+    if (!room || (shown && !menu)) return;
+    room.dataset.quiet = "";
+    return () => {
+      delete room.dataset.quiet;
+    };
+  }, [shown, menu]);
+
+  /** Menyalakan subtitle langsung memperlihatkan 12 bahasanya, supaya siswa tahu bahasanya bisa dipilih (docs/152). */
+  const captions = () => {
+    setMenu(b.cc ? false : "subtitle");
+    b.onCc();
+  };
+
+  const icon = (label: string, node: ReactNode, onClick: () => void, extra: { off?: boolean; pressed?: boolean; test?: string; cls?: string } = {}) => (
+    <button type="button" className={extra.cls} onClick={onClick} disabled={extra.off} aria-pressed={extra.pressed} aria-label={label} title={label} data-testid={extra.test}>
+      {node}
+    </button>
+  );
+  return (
+    <div className={`pls${full.on ? " is-full" : ""}`} style={{ "--zoom": zoom / 100 } as React.CSSProperties}>
+      <div
+        ref={box}
+        className={className}
+        data-controls={shown ? "on" : "off"}
+        onPointerMove={(e) => e.pointerType !== "touch" && wake()}
+        onPointerDown={(e) => {
+          touch.current = e.pointerType === "touch";
+          if (!touch.current) wake();
+        }}
+        onPointerLeave={(e) => {
+          if (e.pointerType === "touch") return;
+          window.clearTimeout(timer.current);
+          setAwake(false);
+        }}
+        onClick={(e) => {
+          // Ponsel: ketukan di papan memunculkan atau menyembunyikan tombol
+          if (!touch.current) return;
+          const on = (e.target as Element).closest("button, a, [role=slider], .pls-menu");
+          if (on || !shown) return wake();
+          window.clearTimeout(timer.current);
+          setAwake(false);
+        }}
+        onKeyDown={wake}
+        onFocus={wake}
+        data-testid="explainer-screen"
+      >
+        {children}
+        {caption}
+        <div className="pls-bar" data-testid="explainer-controls">
+          {track}
+          <div className="pls-line">
+            {icon(t(k("explainer.prev")), <SkipBack aria-hidden />, b.onPrev, { off: b.prevOff, test: "explainer-prev" })}
+            {icon(
+              b.playing ? t(k("explainer.pause")) : b.ended ? t(k("explainer.replay")) : t(k("explainer.play")),
+              b.playing ? <Pause className="is-solid" aria-hidden /> : b.ended ? <RotateCcw aria-hidden /> : <Play className="is-solid" aria-hidden />,
+              b.onPlay,
+              { test: "explainer-play" },
+            )}
+            {icon(t(k("explainer.next")), <SkipForward aria-hidden />, b.onNext, { off: b.nextOff, test: "explainer-next" })}
+            {icon(b.mute ? t(k("explainer.unmute")) : t(k("explainer.mute")), b.mute ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />, b.onMute, { pressed: b.mute, cls: "pls-volume", test: "explainer-mute" })}
+            <span className="exp-count">{b.time}</span>
+            {b.onEdit && icon(T.editBoard, <PenLine aria-hidden />, b.onEdit, { cls: "pls-first", test: "board-edit" })}
+            {icon(t(k("explainer.captions")), b.cc ? <Captions aria-hidden /> : <CaptionsOff aria-hidden />, captions, { pressed: b.cc, cls: b.onEdit ? "pls-cc" : "pls-cc pls-first", test: "explainer-cc" })}
+            <button type="button" className="pls-gear" onClick={() => setMenu(menu !== true)} aria-expanded={menu === true} aria-label={T.settings} title={T.settings} data-testid="explainer-gear">
+              <Settings aria-hidden />
+            </button>
+            {icon(t(k(full.on ? "virtualClass.exitFull" : "virtualClass.full")), full.on ? <Minimize aria-hidden /> : <Maximize aria-hidden />, full.toggle, { pressed: full.on, test: "explainer-full" })}
+          </div>
+        </div>
+        {menu && <Menu key={String(menu)} rows={b.menu} only={menu === true ? undefined : menu} onClose={() => setMenu(false)} />}
+      </div>
+      <footer className="scr-foot pls-foot">
+        {note}
+        {status}
+      </footer>
+    </div>
+  );
+}

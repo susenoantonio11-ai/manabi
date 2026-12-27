@@ -1,28 +1,31 @@
 "use client";
 
 /**
- * Shell kelas MANABI (docs/121), dipakai setiap halaman kelas. Kelas dibuka lewat halaman depan (ClassFront), lalu semua
+ * Shell kelas MANABI (docs/121, ruangnya docs/148), dipakai setiap halaman kelas. Kelas dibuka lewat halaman depan (ClassFront), lalu semua
  * belajarnya di satu ruang (ClassRoom): Smartboard, Pembahasan, Latihan, Materi, Catatan.
  *
  * Aturan tetap user (berlaku di semua halaman kelas):
- * - Roadmap kelas selalu ada di dalam ruang, tingginya tetap, daftarnya bergulir di dalam panel, dan bisa disembunyikan.
- * - Chat マナビ先生 hanya tampil setelah alat Chat ditekan, bisa diperlebar dan dibuka layar penuh.
+ * - Roadmap kelas selalu ada di panel kategori di kiri papan, tingginya tetap, daftarnya bergulir di dalam panel, dan bisa disembunyikan.
+ * - Chat マナビ先生 hanya tampil setelah ditekan. Di ruang belajar mengambang di atas papan (ClassChat), bisa digeser, dikecilkan, dan dibuka layar penuh.
  * - Isi pelajaran dibungkus CollectZone: blok teks Jepang lalu simpan ke Favorit.
  * - Tambah Materi hanya untuk admin (peran diperiksa juga di backend).
  * - Semua teks hitam di atas putih, merah hanya aksen.
  */
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Bookmark, ChevronRight, X } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { CollectZone } from "@/components/collect/collect-provider";
 import { fill } from "@/components/course/jlpt-text";
 import { ClassBoard } from "@/components/class/class-board";
+import { ClassChat, type ChatState } from "@/components/class/class-chat";
+import { ClassCategory } from "@/components/class/class-category";
 import { useClassView, type ClassDashboardData, type EnterClass } from "@/components/class/class-dashboard";
 import { ClassDictionary, DictionaryIcon } from "@/components/class/class-dictionary";
 import { ClassFront } from "@/components/class/class-front";
+import { roomCategory, type ClassLevels } from "@/components/class/class-list";
 import { ScoreNote } from "./material-practice/practice-sheet";
 import { ClassPracticeContext, ClassroomChatContext, STEPS, boardDate, type Step, type VirtualLesson } from "@/components/class/class-lesson";
 import { NotePage, useLessonNote } from "@/components/class/class-notes";
@@ -30,6 +33,7 @@ import { ClassRoom, ROOM_TABS, useFullscreen, type RoomTab } from "@/components/
 import { useClassVoice } from "@/components/class/class-voice";
 import { CLASSROOM_TEXT } from "@/components/class/classroom-text";
 import { ExplainerPanel } from "@/components/class/explainer-player";
+import { RoomBoardEdit } from "@/components/class/room-board-edit";
 import { ChatDockContext, type ChatDockMode } from "@/components/class/sensei-chat";
 import { nameToKana } from "@/components/intro/name-kana";
 import type { ExplainTarget } from "@/lib/explainers";
@@ -87,6 +91,7 @@ export function ClassShell({
   virtualLesson = null,
   explain = null,
   dashboard = null,
+  levels = null,
 }: {
   backFallback: string;
   crumbs: { label: string; href?: string }[];
@@ -116,6 +121,8 @@ export function ClassShell({
   explain?: ExplainTarget | null;
   /** Data halaman depan kelas. Bila diisi, kelas dibuka lewat halaman depan dulu. */
   dashboard?: ClassDashboardData | null;
+  /** Level kelas ini untuk panel kategori. null = kelas tanpa level. */
+  levels?: ClassLevels | null;
 }) {
   const { t, locale } = useI18n();
   const T = CLASSROOM_TEXT[locale];
@@ -125,12 +132,15 @@ export function ClassShell({
   const params = useSearchParams();
   const { view, openClass, openDashboard } = useClassView();
   const front = !!dashboard && view === "dashboard";
-  const lesson = virtualLesson;
 
   const roomRef = useRef<HTMLElement>(null);
   const full = useFullscreen(roomRef);
   const voice = useClassVoice();
-  const explained = useExplainers(plain ? null : explain);
+  const { explained, boards, tip, reload } = useExplainers(plain ? null : explain);
+  /** コツ dipasang di sini sekali untuk semua kelas (docs/153). */
+  const lesson = useMemo(() => (tip && virtualLesson?.board ? { ...virtualLesson, board: { ...virtualLesson.board, tip } } : virtualLesson), [virtualLesson, tip]);
+  /** Papan yang sedang diubah akun official (docs/149). */
+  const [editing, setEditing] = useState<{ videoId: string | null } | null>(null);
   const lessonKey = explain?.keys.at(-1) ?? (lesson ? `lesson:${lesson.title}` : null);
   const heading = lesson?.board?.heading ?? lesson?.title ?? title;
   const here = new URLSearchParams(params.toString());
@@ -166,8 +176,11 @@ export function ClassShell({
   const [boardWords, setBoardWords] = useState("");
   const [written, setWritten] = useState<{ key: string | null; text: string[] }>({ key: null, text: [] });
   const onBoard = written.key === lessonKey ? written.text : [];
-  const [speechLang, setSpeechLang] = useState("ja-JP");
+  /** Bahasa mikrofon: sama dengan bahasa jawaban, sampai siswa memilih sendiri di Pengaturan. */
+  const [micLang, setMicLang] = useState<string | null>(null);
   const [openTool, setOpenTool] = useState<ToolId | null>(null);
+  /** Chat mengambang di ruang belajar. Di halaman depan dan Tambah Materi, Chat tetap salah satu alat (openTool). */
+  const [roomChat, setRoomChat] = useState<ChatState>("closed");
   const [chatMode, setChatMode] = useState<ChatDockMode>("normal");
   const [date] = useState(() => boardDate(new Date()));
   const first = (user?.display_name ?? "").trim().split(/\s+/)[0];
@@ -208,6 +221,7 @@ export function ClassShell({
 
   const enter: EnterClass = (to, more) => {
     closeTool();
+    setRoomChat("closed");
     setMapOpen(to === "roadmap" ? true : null);
     openClass({ ...more, tab: to === "roadmap" ? "board" : to });
   };
@@ -222,24 +236,31 @@ export function ClassShell({
     setOpenTool(null);
     setChatMode("normal");
   };
+  const inRoom = !front && !plain;
+  const chatOpen = inRoom ? roomChat === "open" : openTool === "chat";
+  const smallChat = () => {
+    setRoomChat("small");
+    setChatMode("normal");
+  };
   useEffect(() => {
-    if (!openTool) return;
+    if (!openTool && !chatOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       if (chatMode === "full") setChatMode("normal");
       else if (front) setOpenTool(null);
+      else if (chatOpen && inRoom) setRoomChat("small");
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [openTool, chatMode, front]);
+  }, [openTool, chatOpen, chatMode, front, inRoom]);
   useEffect(() => {
-    if (chatMode !== "full" || openTool !== "chat") return;
+    if (chatMode !== "full" || !chatOpen) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = prev;
     };
-  }, [chatMode, openTool]);
+  }, [chatMode, chatOpen]);
 
   const words = boardWords || [lesson?.board?.heading, ...(lesson?.board?.examples ?? []).map((x) => x.ja)].filter(Boolean).join("\n") || boardText || "";
   type Tool = { id: ToolId; title: string; icon: ReactNode; content: ReactNode };
@@ -252,35 +273,53 @@ export function ClassShell({
     ),
   }));
   tools.splice(tools.findIndex((x) => x.id === "chat") + 1, 0, { id: "dictionary", title: T.dictionary, icon: <DictionaryIcon />, content: <ClassDictionary boardText={words} hints={lesson?.words} voice={voice} /> });
-  const active = tools.find((x) => x.id === openTool) ?? null;
-  const toolButtons = tools.map((x) => (
+  const chatTool = tools.find((x) => x.id === "chat");
+  const active = tools.find((x) => x.id === openTool && !(inRoom && x.id === "chat")) ?? null;
+  const toolButtons = tools.filter((x) => !(inRoom && x.id === "chat")).map((x) => (
     <button key={x.id} type="button" className="scr-tool" aria-pressed={x.id === openTool} onClick={() => (x.id === openTool ? closeTool() : (setChatMode("normal"), setOpenTool(x.id)))} data-testid={`class-tool-${x.id}`}>
       {x.icon}
       <span>{x.title}</span>
     </button>
   ));
 
-  const chat = active?.id === "chat" && (
-    <ChatDockContext.Provider value={{ mode: chatMode, setMode: setChatMode, close: closeTool }}>
+  const chat = chatTool && (inRoom ? roomChat !== "closed" : active?.id === "chat") && (
+    <ChatDockContext.Provider
+      value={{
+        mode: chatMode,
+        setMode: setChatMode,
+        close: () => {
+          setRoomChat("closed");
+          closeTool();
+        },
+        small: inRoom ? smallChat : undefined,
+      }}
+    >
       <ClassroomChatContext.Provider
         value={
-          front || plain
+          !inRoom
             ? null
             : {
+                about: lesson?.board?.heading ?? null,
                 explain: lesson?.explainPrompt ?? (lesson?.board ? t(k("virtualClass.explainPrompt"), { p: lesson.board.heading }) : words ? t(k("virtualClass.explainPromptText"), { p: words.slice(0, 600) }) : null),
-                speechLang,
-                say: (text) => void voice.speak(text, speechLang),
-                onMic: voice.stop,
+                board: boardFacts(lesson),
+                micLang,
+                say: voice.answer,
+                onMic: () => {
+                  voice.stop();
+                  voice.ready();
+                },
                 toBoard: (text) => {
                   setWritten({ key: lessonKey, text: [...onBoard, text] });
                   note.patch((p) => ({ sensei: [...p.sensei, text.slice(0, 600)].slice(-10) }));
                   goTab("board");
+                  // Di layar kecil chat menutupi papan, jadi dikecilkan supaya tulisannya terlihat
+                  if (chatMode === "full" || !wide) smallChat();
                 },
                 written: onBoard,
               }
         }
       >
-        {active.content}
+        {chatTool.content}
       </ClassroomChatContext.Provider>
     </ChatDockContext.Provider>
   );
@@ -316,10 +355,15 @@ export function ClassShell({
       )}
       <div data-testid={`class-panel-${sub}`}>{tabs.find((x) => x.id === sub)?.content}</div>
       {footer}
-      <CollectHint />
     </CollectZone>
   );
 
+  // Kunci materi yang sedang dibuka. Soal yang belum dijawab tidak punya papan.
+  const boardKey = !plain && explain && !explain.locked ? (explain.keys.at(-1) ?? null) : null;
+  const openEdit = (videoId: string | null) => {
+    voice.player.interruptRef?.current?.();
+    setEditing({ videoId });
+  };
   const roomBody = () => {
     if (tab === "board")
       return (
@@ -330,6 +374,8 @@ export function ClassShell({
             loading={dashboard?.next === undefined && !!dashboard}
             text={boardText}
             explained={explained}
+            saved={boards.find((b) => b.key === boardKey) ?? null}
+            onEdit={canAddMaterial && boardKey ? openEdit : undefined}
             voice={voice}
             note={note}
             written={onBoard.at(-1) ?? null}
@@ -344,17 +390,15 @@ export function ClassShell({
               lesson?.onFinish?.();
             }}
           />
-          <CollectHint />
         </CollectZone>
       );
-    if (tab === "explain") return <ExplainerPanel explained={explained} sound={voice.player} full={full.on} onFull={full.toggle} />;
+    if (tab === "explain") return <ExplainerPanel explained={explained} sound={voice.player} onEdit={canAddMaterial ? openEdit : undefined} />;
     if (tab === "practice")
       return (
         <CollectZone source={{ module: collectModule, label: title }}>
-          <ClassPracticeContext.Provider value={{ name, askSensei: tools.some((x) => x.id === "chat") ? () => setOpenTool("chat") : null }}>
+          <ClassPracticeContext.Provider value={{ name, askSensei: chatTool ? () => setRoomChat("open") : null }}>
             <div data-testid="class-panel-practice">{tabs.find((x) => x.id === "practice")?.content}</div>
           </ClassPracticeContext.Provider>
-          <CollectHint />
         </CollectZone>
       );
     if (tab === "material") return materialTab;
@@ -384,10 +428,14 @@ export function ClassShell({
     );
   };
 
+  const category = roadmap ? roomCategory(dashboard?.course ?? "", { tile: [...(titleJa ?? "教")][0], name: crumbs.at(-1)?.label ?? title }, levels) : null;
+  const chip = category && { tile: category.tile, name: category.levels?.current ? `${category.name} N${category.levels.current}` : category.name };
+
   return (
     <div className="mcl-scope scr" data-testid="class-shell">
-      <div className="mcl-crumbs">
-        <ClassBackButton fallback={backFallback} onBack={dashboard && !front ? leave : undefined} />
+      {!inRoom && (
+        <div className="mcl-crumbs">
+        <ClassBackButton fallback={backFallback} />
         <nav aria-label="Breadcrumb" className="mcl-crumb-list">
           {crumbs.map((c, i) => (
             <span key={c.label} className="contents">
@@ -396,64 +444,78 @@ export function ClassShell({
             </span>
           ))}
         </nav>
-      </div>
+        </div>
+      )}
 
       {plain ? (
         plain(<div className="scr-tools is-top">{toolButtons}</div>)
       ) : front ? (
-        <ClassFront data={dashboard} hub={crumbs.at(-2)?.label ?? title} ready={explained.state === "ready"} date={date} name={name} addMaterial={addMaterial} tools={<div className="scr-tools">{toolButtons}</div>} onEnter={enter} />
+        <ClassFront data={dashboard} hub={crumbs.at(-2)?.label ?? title} addMaterial={addMaterial} tools={<div className="scr-tools">{toolButtons}</div>} onEnter={enter} />
       ) : (
         <ClassRoom
           root={roomRef}
           full={full}
           heading={<span lang={lesson?.board ? "ja" : undefined}>{heading}</span>}
+          back={<ClassBackButton fallback={backFallback} onBack={dashboard ? leave : undefined} />}
+          chip={chip}
+          hint={(tab === "board" || tab === "practice" || tab === "material") && <CollectHint />}
           minutes={Number(params.get("minutes")) || null}
           addMaterial={addMaterial}
           tab={tab}
           onTab={goTab}
           onExit={leave}
           voice={voice}
-          speechLang={speechLang}
-          onSpeechLang={setSpeechLang}
-          hasMap={!!roadmap}
+          micLang={micLang}
+          onMicLang={setMicLang}
           onMap={pickMap}
           map={
-            mapShown && (
-              <>
-                <div className="scr-map-head">
-                  <div>
-                    <h2>{T.roadmap}</h2>
-                    <button type="button" onClick={() => pickMap(false)} data-testid="roadmap-hide">
-                      {T.hide}
-                    </button>
-                  </div>
-                </div>
-                <div className="mcl-roadmap-body" data-testid="class-roadmap-body">
-                  {roadmap}
-                  <ScoreNote />
-                </div>
-              </>
+            mapShown &&
+            category && (
+              <ClassCategory
+                category={category}
+                roadmap={
+                  <>
+                    {roadmap}
+                    <ScoreNote />
+                  </>
+                }
+                onHide={() => pickMap(false)}
+              />
             )
           }
-          panelKey={active?.id ?? null}
-          chatMode={chatMode}
+          onClosePanel={closeTool}
+          stage={tab === "explain" && explained.state === "ready"}
+          chat={
+            <>
+              {chatTool && (
+                <ClassChat state={roomChat} full={chatMode === "full"} title={chatTool.title} onOpen={() => setRoomChat("open")}>
+                  {chat}
+                </ClassChat>
+              )}
+              {editing && (
+                <RoomBoardEdit
+                  videoId={editing.videoId}
+                  board={lesson?.board ?? null}
+                  lessonKey={boardKey}
+                  saved={boards.find((b) => b.key === boardKey) ?? null}
+                  voiceRef={voice.player.voiceRef}
+                  onSaved={reload}
+                  onClose={() => setEditing(null)}
+                />
+              )}
+            </>
+          }
           panel={
-            chat ? (
-              <aside className={`scr-panel is-chat${chatMode === "full" ? " is-full" : ""}`} aria-label={active!.title} role={chatMode === "full" ? "dialog" : undefined} aria-modal={chatMode === "full" || undefined} data-testid="class-chat-panel">
-                {chat}
+            active && (
+              <aside className="scr-panel" aria-label={active.title} data-testid="class-drawer">
+                <div className="scr-panel-head">
+                  <h2>{active.title}</h2>
+                  <button type="button" className="scr-small" onClick={closeTool} aria-label={`${T.close} ${active.title}`} data-testid="class-drawer-close">
+                    {T.close}
+                  </button>
+                </div>
+                {active.content}
               </aside>
-            ) : (
-              active && (
-                <aside className="scr-panel" aria-label={active.title} data-testid="class-drawer">
-                  <div className="scr-panel-head">
-                    <h2>{active.title}</h2>
-                    <button type="button" className="scr-small" onClick={closeTool} aria-label={`${T.close} ${active.title}`} data-testid="class-drawer-close">
-                      {T.close}
-                    </button>
-                  </div>
-                  {active.content}
-                </aside>
-              )
             )
           }
           tools={toolButtons}
@@ -484,6 +546,13 @@ export function ClassShell({
       )}
     </div>
   );
+}
+
+/** Pelajaran di papan dalam satu baris, dibaca AI saat Sensei yang bertanya. */
+function boardFacts(lesson: VirtualLesson | null) {
+  const b = lesson?.board;
+  if (!b) return null;
+  return [lesson.title, b.heading, b.reading, b.meaning, b.formation, b.note, ...b.examples.slice(0, 4).map((x) => `${x.ja} (${x.tr})`)].filter(Boolean).join(" | ").slice(0, 1500);
 }
 
 function CollectHint() {

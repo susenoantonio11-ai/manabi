@@ -28,8 +28,7 @@ const INTRO = `${B}/course/introduce-to-japanese/class`;
 await page.goto(INTRO.replace("/class", "")); // Kembali selalu ke halaman sebelumnya (docs/140)
 await page.goto(INTRO);
 await page.waitForSelector($("class-dashboard"));
-ok((await page.locator("h1").allInnerTexts()).join().replace(/\s+/g, " ") === "Smart Classroom", "satu judul: Smart Classroom");
-ok((await page.locator(".avr-chalk").count()) === 1, "satu papan hijau di halaman depan");
+ok((await page.locator("h1").allInnerTexts()).join().replace(/\s+/g, " ").trim() === "Kelas yang bisa kamu ajak bicara.", "satu judul di halaman depan");
 ok((await page.locator("[role=tab], [data-testid=class-roadmap]").count()) === 0, "tab dan roadmap tidak tampil di halaman depan");
 for (const x of ["participants", "chat", "dictionary", "assignments"]) ok(await page.locator($(`class-tool-${x}`)).isVisible(), `alat samping ${x} tetap ada`);
 ok(/0 dari 27/.test(await page.innerText($("dash-progress"))), "belum ada pertemuan selesai = 0 dari 27");
@@ -43,19 +42,20 @@ const real = await page.evaluate(() => document.querySelector("[data-testid=dash
 ok(real > 10, `video panduan berputar (${real.toFixed(1)} detik)`);
 await page.keyboard.press("Escape");
 
-// Jam belajar: pilihan waktu mengubah isi jam dan jam selesai
+// Lama belajar dipilih di baris paling atas, lalu ikut ke ruang
 await page.click($("time-10"));
-ok(/10/.test(await page.innerText($("time-start"))), "10 menit dipilih");
-await page.click($("time-start"));
+ok((await page.getAttribute($("time-10"), "aria-pressed")) === "true", "10 menit dipilih");
+await page.click($("virtual-class-enter"));
+await page.waitForURL(/minutes=10/);
 
 // Ruang: lima langkah, papan berisi pertemuan, sisa waktu berjalan mundur
 await page.waitForSelector($("virtual-classroom"));
 ok((await page.innerText($("board-heading"))).includes("あ"), "Smartboard berisi materi pertemuan");
 ok((await page.locator("[role=tab]").allInnerTexts()).slice(0, 5).join() === "Smartboard,Pembahasan,Latihan,Materi,Catatan", "lima tab");
 ok(await page.locator($("class-roadmap")).isVisible(), "roadmap kelas ada di kiri papan");
-const chatTool = await page.locator($("class-tool-chat")).boundingBox();
-ok(chatTool.width <= 41 && chatTool.height <= 41, "alat kanan sekitar 1 cm");
-ok((await page.locator(".scr-map .is-active, .scr-map .is-current").evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor))).every((c) => ["rgb(243, 210, 122)", "rgb(245, 236, 215)"].includes(c)), "roadmap memakai warna papan, tanpa merah muda");
+const tool = await page.locator($("class-tool-dictionary")).boundingBox();
+ok(tool.width <= 41 && tool.height <= 41, "alat di baris atas sekitar 1 cm");
+ok((await page.locator(".scr-map .is-active, .scr-map .is-current").evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor))).every((c) => ["rgb(241, 239, 233)"].includes(c)), "roadmap di panel kategori tanpa warna");
 await page.click($("board-step-form"));
 await page.waitForSelector($("intro-live-board"));
 await page.click($("board-step-scene"));
@@ -82,7 +82,7 @@ ok(true, "kalimat siswa masuk ke Catatan");
 await page.click($("virtual-class-exit"));
 await page.waitForSelector($("note-row"));
 ok(/1 dari 27/.test(await page.innerText($("dash-progress"))), "pertemuan selesai = 1 dari 27");
-ok(/Hari 4/.test(await page.innerText($("dash-strip"))), "pertemuan berikutnya tampil");
+ok(/Hari 4|pertemuan 8/.test(await page.innerText($("dash-strip"))), "pertemuan berikutnya tampil (Hari 4 bila isi buku sudah diunggah)");
 ok((await page.innerText($("dash-notes"))).includes("あめが ふります。"), "buku catatan di halaman depan berisi kalimatnya");
 await page.reload();
 await page.waitForSelector($("note-row"));
@@ -99,9 +99,7 @@ await page.waitForSelector($("kana-shi"));
 await page.click($("class-back"));
 await page.waitForSelector($("class-dashboard"));
 ok(true, "tautan langsung ke pertemuan membuka isi kelas, Back ke dashboard");
-await page.click($("dash-analytics"));
-await page.waitForURL(/\/analytics/);
-ok(true, "Lihat Analitik");
+ok((await page.locator('a[href^="/analytics"], a[href^="/planner"]').count()) === 0, "tanpa tautan ke halaman Analitik dan Study Planner lama");
 
 const PATHS = ["/course/introduce-to-japanese/class", "/grammar/learn?level=1", "/vocabulary/learn?level=5", "/kanji/learn?module=1",
   "/practice/choukai/learning/class", "/practice/reading/class?level=1",
@@ -110,7 +108,7 @@ for (const width of [1440, 390]) {
   await page.setViewportSize({ width, height: 900 });
   for (const path of PATHS) {
     await page.goto(`${B}${path}`);
-    await page.waitForSelector($("dash-time"));
+    await page.waitForSelector(".smr-seat");
     await page.waitForTimeout(600);
     const r = await page.evaluate(() => {
       const over = document.documentElement.scrollWidth - window.innerWidth;
@@ -119,7 +117,7 @@ for (const width of [1440, 390]) {
         return a > 150 && b < 110 && c < 110;
       }).length;
       // .sr-only memang 1 px (hanya untuk pembaca layar), jadi bukan teks terpotong.
-      const cut = [...document.querySelectorAll(".scr-front *:not(.sr-only)")].filter((n) => !n.matches(".scr-edge, .scr-door > div, .scr-book-head, svg *") && n.scrollWidth > n.clientWidth + 1 && n.clientWidth > 0 && getComputedStyle(n).display !== "inline" && !/auto|scroll/.test(getComputedStyle(n).overflowX)).length;
+      const cut = [...document.querySelectorAll(".scr-go *, .scr-own *:not(.sr-only)")].filter((n) => !n.matches(".scr-book-head, svg *") && n.scrollWidth > n.clientWidth + 1 && n.clientWidth > 0 && getComputedStyle(n).display !== "inline" && !/auto|scroll/.test(getComputedStyle(n).overflowX)).length;
       return { over, red, cut };
     });
     ok(r.over <= 0 && r.red === 0 && r.cut === 0, `${path} (${width}px) rapi, tanpa teks merah ${r.over > 0 || r.red || r.cut ? JSON.stringify(r) : ""}`);

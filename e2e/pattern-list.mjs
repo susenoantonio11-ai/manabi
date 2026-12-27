@@ -56,7 +56,7 @@ await at("exs-new-ai").click();
 await at("exs-form-save").waitFor({ timeout: 20000 });
 await at("exs-form-save").click();
 await page.waitForFunction(() => document.querySelector("[data-testid=exs-grammar]").value.startsWith("grammar:"));
-ok((await names("exs-grammar")).filter((x) => x.startsWith(TEST)).length === 1, "setelah disimpan tidak ada pola ganda");
+ok((await names("exs-grammar")).filter((x) => x.includes(TEST)).length === 1, "setelah disimpan tidak ada pola ganda");
 ok(await at("exs-new-pattern").inputValue() === "", "kolom tulis kembali kosong");
 await at("exs-new-pattern").fill("～てみてもいいですか");
 ok(await at("exs-new-pattern").inputValue() === "～てみてもいいですか", "pola di luar daftar tetap bisa ditulis");

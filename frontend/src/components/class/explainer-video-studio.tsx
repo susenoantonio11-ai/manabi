@@ -16,9 +16,11 @@ import { ExplainerVideoFix } from "@/components/class/explainer-video-fix";
 import { ExplainerVideoPlayer, type VideoControl } from "@/components/class/explainer-video-player";
 import { MY_STYLE, NO_STYLE, SayList, ScriptText, StylePanel, stylePending } from "@/components/class/script-tools";
 import { ScriptPattern, SpokenCard } from "@/components/class/spoken-card";
+import { TipBox } from "@/components/class/material-desk/tip-card";
 import type { DeskText } from "@/components/class/material-desk/desk-text";
 import { Head, Pick, Rule } from "@/components/class/material-desk/parts";
 import { Jump, MainButton, RoomHead, Ticket, Ways, WorkList, WorkRow, type BoardDesk, type VideoWay } from "@/components/class/video-desk";
+import { SubtitleFill } from "@/components/class/material-desk/subtitle-fill";
 import { VideoFolders } from "@/components/class/video-folders";
 import { VideoDownload } from "@/components/class/video-download";
 import { VideoMaker } from "@/components/class/video-maker";
@@ -31,6 +33,7 @@ import {
   explainerVideoItemsSchema,
   narration,
   partOf,
+  plainCaptions,
   sendOwnVoice,
   timeText,
   uploadBoardMaterial,
@@ -65,8 +68,6 @@ const ACCEPT = "video/mp4,video/webm,video/quicktime";
 const msg = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
 const ignore = () => undefined;
 
-/** Isi yang disimpan. Furigana dan ukuran tulisan dihitung server. */
-const plain = (c: VideoCaption[]) => c.map(({ start, end, text, note, role, n, ai, look, art }) => ({ start, end, text, note, role, n, ai, look, art }));
 const isQuestion = (kind: VideoScene["kind"]) => kind === "question" || kind === "arrange" || kind === "answer";
 /** Berapa pilihan nomor untuk jenis papan itu. 0 = papan tanpa nomor. */
 const pool = (s: ExplainSource, kind: VideoScene["kind"]) => (kind === "example" ? 9 : isQuestion(kind) ? s.questions.length : 0);
@@ -396,7 +397,7 @@ export function ExplainerVideoStudio({ T, items, onItems, ensure, picker, way, o
   const save = (scenes: VideoScene[], captions: VideoCaption[], publish: boolean) =>
     run("save", async () => {
       if (!current) return null;
-      const body = { scenes, captions: plain(captions), publish };
+      const body = { scenes, captions: plainCaptions(captions), publish };
       const d = await api(`/admin/explainer-videos/${current.id}`, explainerVideoAdminSchema, { method: "PATCH", body });
       setCurrent(d);
       await refresh();
@@ -678,6 +679,7 @@ export function ExplainerVideoStudio({ T, items, onItems, ensure, picker, way, o
             <WorkList rows={liveBoards} testId="exs-items" />
           </section>
         )}
+        <SubtitleFill T={T} />
       </div>
 
       <div className="v-room" hidden={room !== "board"}>
@@ -700,7 +702,7 @@ export function ExplainerVideoStudio({ T, items, onItems, ensure, picker, way, o
         )}
       {current?.status === "draft" && current.maker?.repair && <RepairCard key={current.id} x={current} tx={tx} vx={vx} busy={busy} choice={choice} onChoice={(c) => setChoice((y) => ({ ...y, ...c }))} onMake={(body) => void makeVideo(null, body)} onBack={current.parent_id ? () => void open(current.parent_id!) : null} onDelete={remove} />}
       {current?.status === "draft" && !current.maker?.repair && <ScriptEditor key={`${current.id}-${sheetFor === current.id}-${JSON.stringify(current.script)}`} x={current} blank={sheetFor === current.id} tx={tx} vx={vx} busy={busy} onSave={saveScript} onDelete={remove} choice={choice} onChoice={(c) => setChoice((y) => ({ ...y, ...c }))} onVoice={makeVoice} onSample={makeSample} onOwn={ownVoice} onPrepare={prepare} onStyle={applyStyle} onRewrite={() => void rewrite()} onMake={makeVideo} />}
-      {current && current.status !== "draft" && <VideoReview key={current.id} T={T} away={room !== "video"} x={current} tx={tx} vx={vx} busy={busy} pct={pct} onSpoken={(what, text) => void spoken(what, text)} onBoard={addMaterial} onAssistant={(request) => void assistant(request)} onBoardSync={() => void board("POST")} onBoardRemove={() => void board("DELETE")} onAct={act} onSave={save} onFix={fix} onRepair={() => void repair()} onClosing={closing} onDelete={remove} filling={waiting !== null && waited !== waiting} onFill={fillMaterial} onMaterial={() => onMaterial(current.key, Number(current.source.level?.match(/[1-5]/)?.[0] ?? 5), current.material_program)} />}
+      {current && current.status !== "draft" && <VideoReview key={current.id} T={T} away={room !== "video"} x={current} tx={tx} vx={vx} busy={busy} pct={pct} onSpoken={(what, text) => void spoken(what, text)} onBoard={addMaterial} onAssistant={(request) => void assistant(request)} onBoardSync={() => void board("POST")} onBoardRemove={() => void board("DELETE")} onAct={act} onSave={save} onFix={fix} onRepair={() => void repair()} onClosing={closing} onDelete={remove} onTip={() => void api(`/admin/explainer-videos/${current.id}`, explainerVideoAdminSchema).then((d) => setCurrent((c) => (c?.id === d.id ? d : c))).catch(ignore)} filling={waiting !== null && waited !== waiting} onFill={fillMaterial} onMaterial={() => onMaterial(current.key, Number(current.source.level?.match(/[1-5]/)?.[0] ?? 5), current.material_program)} />}
       </div>
     </div>
   );
@@ -962,6 +964,7 @@ function ScriptEditor({ x, blank, tx, vx, busy, onSave, onDelete, choice, onChoi
 }
 
 function VideoReview({
+  onTip,
   T,
   away,
   x,
@@ -985,6 +988,8 @@ function VideoReview({
   onMaterial,
 }: {
   T: DeskText;
+  /** コツ pola berubah: papannya dimuat ulang. */
+  onTip: () => void;
   /** Ruangnya sedang ditutup: pemutar dilepas supaya suaranya berhenti, isian tetap ada. */
   away: boolean;
   x: ExplainerVideoAdmin;
@@ -1030,7 +1035,7 @@ function VideoReview({
       setWriting((w) => (w === null ? w : "open"));
     }
   }
-  const dirty = JSON.stringify([scenes, plain(captions)]) !== JSON.stringify([x.scenes, plain(x.captions)]);
+  const dirty = JSON.stringify([scenes, plainCaptions(captions)]) !== JSON.stringify([x.scenes, plainCaptions(x.captions)]);
   // Pratinjau langsung memakai isi editor, urut waktu
   const preview = useMemo(() => ({ ...x, scenes: [...scenes].sort((a, b) => a.start - b.start), captions: [...captions].sort((a, b) => a.start - b.start) }), [x, scenes, captions]);
   const errors = x.issues.filter((i) => i.level === "error");
@@ -1146,6 +1151,7 @@ function VideoReview({
             </li>
           ))}
         </ul>
+        <TipBox T={T} patternKey={x.key} onChanged={onTip} />
         {x.material && (
           <div className="exv-material" data-testid="exv-material" data-state={x.material}>
             <p>{vx(x.material === "auto" ? "material.auto" : filling ? "material.filling" : "material.empty")}</p>
@@ -1211,7 +1217,7 @@ function VideoReview({
         key={`${x.spoken.origin}-${x.spoken.waiting}`}
         s={x.spoken}
         live={x.status === "approved"}
-        dirty={dirty && JSON.stringify([scenes, plain(captions)]) !== JSON.stringify([start.scenes, plain(start.captions)])}
+        dirty={dirty && JSON.stringify([scenes, plainCaptions(captions)]) !== JSON.stringify([start.scenes, plainCaptions(start.captions)])}
         busy={busy}
         vx={vx}
         onPlay={(at) => control.current?.play(at, at + 5)}

@@ -184,7 +184,28 @@ def mock_answer_why(user_content: str):
     return AnswerWhyBatch(answers=out)
 
 
+def mock_pattern_tip(user_content: str):
+    """Pola yang rumusnya memuat 普通形 dibuat ragu supaya tampilan "perlu dilihat" bisa diuji."""
+    from app.ai.pattern_tip import PatternTipBatch, PatternTipText
+    out = []
+    for n, body in enumerate(re.split(r"^POLA \d+$", user_content, flags=re.M)[1:], 1):
+        name = re.search(r"^Pola: (.*)$", body, re.M).group(1)
+        out.append(PatternTipText(n=n, id=f"[MOCK] Lihat bentuk kata tepat sebelum {name}.", en=f"[MOCK] Check the word form right before {name}.", ja=f"[MOCK] {name}のすぐ前の形を見ましょう。"))
+    return PatternTipBatch(tips=out)
+
+
+def mock_pattern_check(user_content: str):
+    from app.ai.pattern_tip import PatternTipCheck, PatternTipChecks
+    parts = re.split(r"^POLA \d+$", user_content, flags=re.M)[1:]
+    return PatternTipChecks(checks=[PatternTipCheck(n=n, ok="普通形" not in x, problem="[MOCK] Triknya terlalu mutlak." if "普通形" in x else "") for n, x in enumerate(parts, 1)])
+
+
 def mock_for(schema, user_content: str):
+    from app.ai.pattern_tip import PatternTipBatch, PatternTipChecks
+    if schema is PatternTipBatch:
+        return mock_pattern_tip(user_content)
+    if schema is PatternTipChecks:
+        return mock_pattern_check(user_content)
     from app.ai.answer_why import AnswerWhyBatch
     if schema is AnswerWhyBatch:
         return mock_answer_why(user_content)
