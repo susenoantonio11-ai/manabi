@@ -97,7 +97,19 @@ def get(db: Session, user: User, kind: Literal["video", "script"], owner_id: uui
             if todo := [t for t in texts if t not in done]:
                 done |= _translate(db, user, title, texts, todo, lang, sure)
                 _save(db, owner, lang, {t: done[t] for t in texts if t in done})
-    return SubtitlesOut(lang=lang, state="ready" if all(t in done for t in texts) else "making", lines=[
+    return _out(texts, done, lang, ready=all(t in done for t in texts))
+
+
+def stored(db: Session, kind: Literal["video", "script"], owner_id: uuid.UUID, texts: list[str], lang: str) -> SubtitlesOut:
+    """Untuk tamu (docs/166): hanya terjemahan yang sudah ada, tidak pernah memanggil AI. Kalimat yang belum ada tampil dalam ucapan aslinya."""
+    texts, done = needed(texts, lang), _find(db, {f"{kind}_id": owner_id}, lang)
+    if texts and not any(done.get(t) for t in texts):
+        raise _err(409, "subtitle_not_ready", "Subtitle bahasa ini belum tersedia di materi contoh. Pilih bahasa lain.")
+    return _out(texts, done, lang, ready=True)
+
+
+def _out(texts: list[str], done: dict, lang: str, ready: bool) -> SubtitlesOut:
+    return SubtitlesOut(lang=lang, state="ready" if ready else "making", lines=[
         {"source": t, "text": done[t], "tokens": furigana.tokens(done[t]) if lang == "ja" else []} for t in texts if done.get(t)])
 
 

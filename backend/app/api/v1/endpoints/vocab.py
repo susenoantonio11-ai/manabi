@@ -4,21 +4,24 @@ from typing import Literal
 
 from fastapi import APIRouter, File, Query, Response, UploadFile, status
 
-from app.api.deps import CurrentUser, DbSession
+from app.api.deps import CurrentUser, DbSession, Viewer
 from app.models.enums import CollectionStatus, VocabSource
 from app.schemas.vocab import (
     GradeIn, GradeOut, ImportOut, MyWordIn, MyWordPatch, Overview, ProgressOut, SetCreateIn, SetList, SetOut, StateIn,
     StudySession, TranslateOut, WordDetail, WordList,
 )
+from app.services import free_lessons
 from app.services import vocab_service as svc
 
 router = APIRouter(prefix="/vocab", tags=["vocabulary"])
+# Tanpa gerbang siswa: tamu membaca daftar kata dan isi materi contoh saja (docs/166)
+open_router = APIRouter(prefix="/vocab", tags=["vocabulary"])
 Level = Query(ge=1, le=5)
 MAX_CSV = 2 * 1024 * 1024
 
 
-@router.get("/overview", response_model=Overview)
-def overview(user: CurrentUser, db: DbSession):
+@open_router.get("/overview", response_model=Overview)
+def overview(user: Viewer, db: DbSession):
     return svc.overview(db, user)
 
 
@@ -27,8 +30,8 @@ def progress(user: CurrentUser, db: DbSession):
     return svc.progress(db, user)
 
 
-@router.get("/sets", response_model=SetList)
-def sets(user: CurrentUser, db: DbSession, level: int = Level, personal: bool = False):
+@open_router.get("/sets", response_model=SetList)
+def sets(user: Viewer, db: DbSession, level: int = Level, personal: bool = False):
     return svc.list_sets(db, user, level, personal)
 
 
@@ -44,11 +47,17 @@ def get_set(set_id: uuid.UUID, user: CurrentUser, db: DbSession):
     return svc.get_set(db, user, set_id)
 
 
-@router.get("/sets/{set_id}/words", response_model=WordList)
-def set_words(set_id: uuid.UUID, user: CurrentUser, db: DbSession, q: str | None = Query(default=None, max_length=64),
+@open_router.get("/sets/{set_id}/words", response_model=WordList)
+def set_words(set_id: uuid.UUID, user: Viewer, db: DbSession, q: str | None = Query(default=None, max_length=64),
               status: Literal["new", "learning", "familiar", "mastered", "uncollected"] | None = None,
               category: str | None = Query(default=None, max_length=20), bookmarked: bool | None = None):
-    return svc.set_words(db, user, set_id, q, status, category, bookmarked)
+    out = svc.set_words(db, user, set_id, q, status, category, bookmarked)
+    if free_lessons.is_guest(user):
+        free = free_lessons.keys(db)
+        for w in out.items:
+            if f"vocab:{w.vocabulary_id}" not in free:
+                w.example = None
+    return out
 
 
 @router.post("/sets/{set_id}/translate", response_model=TranslateOut)
@@ -66,9 +75,11 @@ def search(user: CurrentUser, db: DbSession, q: str | None = Query(default=None,
     return svc.search_database(db, user, q, level, category, limit, offset)
 
 
-@router.get("/words/{vocabulary_id}", response_model=WordDetail)
-def word(vocabulary_id: uuid.UUID, user: CurrentUser, db: DbSession):
-    return svc.word_detail(db, user, vocabulary_id)
+@open_router.get("/words/{vocabulary_id}", response_model=WordDetail)
+def word(vocabulary_id: uuid.UUID, user: Viewer, db: DbSession):
+    free_lessons.readable(db, user, [f"vocab:{vocabulary_id}"])
+    out = svc.word_detail(db, user, vocabulary_id)
+    return out.model_copy(update={"questions": []}) if free_lessons.is_guest(user) else out
 
 
 @router.post("/words/{vocabulary_id}/collect", response_model=WordDetail)

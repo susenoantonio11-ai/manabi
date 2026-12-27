@@ -32,6 +32,7 @@ import {
   Volume2,
 } from "lucide-react";
 import { useClassHistory, useClassView, useRoomStart, useWatchable, type ClassDashboardData } from "@/components/class/class-dashboard";
+import { RowLock, useGuest } from "@/components/class/guest-lessons";
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
 import type { VirtualBoard, VirtualLesson } from "@/components/class/class-lesson";
 import { RowScore } from "@/components/class/material-practice/practice-sheet";
@@ -73,6 +74,7 @@ const STATUSES: GrammarStatus[] = ["new", "learning", "familiar", "mastered"];
 export function GrammarLearnClass() {
   const { t, locale } = useI18n();
   const { user } = useAuth();
+  const { guest, open: isSample } = useGuest();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -143,10 +145,10 @@ export function GrammarLearnClass() {
   const groups = useMemo(() => classGroups(items, level, book), [items, level, book]);
   const ordered = useMemo(() => groups.flatMap((g) => g.items), [groups]);
   const current: GrammarItem | null =
-    ordered.find((g) => g.id === pointId) ?? ordered.find((g) => !isUnderstood(g)) ?? ordered[0] ?? null;
+    ordered.find((g) => g.id === pointId) ?? (guest ? ordered.find((g) => isSample(`grammar:${g.id}`)) : null) ?? ordered.find((g) => !isUnderstood(g)) ?? ordered[0] ?? null;
   const idx = current ? ordered.indexOf(current) : -1;
   const group = groups.find((g) => g.items.some((x) => x.id === current?.id)) ?? null;
-  const { detail, patch } = useGrammarDetail(view === "start" ? null : (current?.id ?? null));
+  const { detail, patch } = useGrammarDetail(view === "start" || !current || !isSample(`grammar:${current.id}`) ? null : current.id);
   useRoomStart({
     lessons: points ? ordered.map((g) => ({ key: `grammar:${g.id}`, params: { level: String(level), point: g.id }, open: !isUnderstood(g) })) : null,
     at: idx,
@@ -206,7 +208,7 @@ export function GrammarLearnClass() {
   const marked = useRef<string | null>(null);
   useEffect(() => {
     // Selama pelajarannya masih dipilih, pola yang sempat dimuat tidak ikut tercatat dipelajari.
-    if (!d || view !== "class" || marked.current === d.id) return;
+    if (!d || guest || view !== "class" || marked.current === d.id) return;
     marked.current = d.id;
     const body = d.state.status === "new" ? { status: "learning", studied: true } : { studied: true };
     api(`/grammar/${d.id}/state`, grammarStateSchema, { method: "PUT", body })
@@ -217,11 +219,11 @@ export function GrammarLearnClass() {
       .catch(() => {
         /* tidak fatal: status tetap seperti sebelumnya */
       });
-  }, [d, patch, view]);
+  }, [d, patch, view, guest]);
 
   const [stateMsg, setStateMsg] = useState<string | null>(null);
   async function saveState(body: { status?: GrammarStatus; favorite?: boolean }) {
-    if (!d) return;
+    if (!d || guest) return;
     setStateMsg(null);
     try {
       const st = await api(`/grammar/${d.id}/state`, grammarStateSchema, { method: "PUT", body: { ...body, studied: true } });
@@ -309,6 +311,7 @@ export function GrammarLearnClass() {
                       </small>
                     </span>
                     <RowScore score={scoreOf(grammarMaterial(x.id))} />
+                    <RowLock lesson={`grammar:${x.id}`} />
                   </button>
                 );
               })}
@@ -793,7 +796,7 @@ export function GrammarLearnClass() {
     <ClassShell
       dashboard={dashboard}
       // Pembahasan soal hanya ikut dicari setelah soalnya dijawab (docs/60), kalau belum ada tetap pembahasan polanya.
-      explain={d ? { keys: [...(examItem?.answered ? [`question:${examItem.id}`] : []), `grammar:${d.id}`] } : null}
+      explain={d || (current && !isSample(`grammar:${current.id}`)) ? { keys: [...(examItem?.answered ? [`question:${examItem.id}`] : []), `grammar:${current?.id ?? d!.id}`] } : null}
       backFallback={PROGRAMS_HREF}
       crumbs={[
         PROGRAM_CRUMB,

@@ -22,6 +22,15 @@ class StudyPresence(Base):
     __table_args__ = (sa.Index("ix_study_presence_user_last", "user_id", "last_at"),)
 
 
+class ClassStart(Base):
+    """Kelas yang pernah dibuka siswa. Halaman programnya memakai ini untuk memilih "Start learning" atau "Lanjutkan belajar"."""
+    __tablename__ = "class_starts"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(sa.ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    course: Mapped[str] = mapped_column(sa.String(16), primary_key=True, comment="grammar")
+    started_at: Mapped[datetime] = mapped_column(sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now())
+
+
 class ReportShare(Base):
     """Kode tautan rapor. Satu siswa satu kode, dihapus saat siswa mematikan tautannya."""
     __tablename__ = "report_shares"

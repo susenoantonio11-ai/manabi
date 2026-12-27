@@ -3,23 +3,26 @@
 /**
  * Halaman penjelasan Grammar Master Class (/grammar), docs/165, desain disetujui user 2026-12-27: tujuan, empat buku, kurikulum per minggu,
  * satu pertemuan, dan gerbangnya, lalu tombol ke Smart Classroom. Dipasang di dalam ClassDoor dan dilihat semua orang di /grammar. Tombolnya
- * membuka ruang kelas untuk siswa dan akun official, halaman Smart Classroom untuk yang lain.
+ * membuka ruang kelas, tamu mendapat materi contohnya (docs/166).
  * Jumlah pola, soal, minggu, dan nama polanya dari curriculum-data.ts, jadi sama dengan halaman Kurikulum dan bukunya.
  */
 import Link from "next/link";
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
+import type { z } from "zod";
 import { CURRICULUM_PATH, GRAMMAR_BOOKS, grammarBookOf } from "@/components/about/curriculum-data";
 import { CURRICULUM_GRAMMAR_TEXT } from "@/components/about/curriculum-grammar-text";
+import { useAuth } from "@/components/auth/auth-provider";
 import { useWidePage } from "@/components/class/smart-room/smart-room";
 import { fill } from "@/components/course/jlpt-text";
 import "@/components/intro/intro-explain.css";
 import { ClassBackButton } from "@/components/layout/page-back";
-import { useVisitor } from "@/components/portal/student-session";
 import { SourceLink } from "@/components/sources/source-link";
+import { api } from "@/lib/api";
 import { GRAMMAR_MASTER_CLASS } from "@/lib/brand-assets";
-import { CLASS_DOORS, enterHref, INTRO_PAGE } from "@/lib/class-doors";
+import { CLASS_DOORS, INTRO_PAGE } from "@/lib/class-doors";
 import { PROGRAM_CRUMB, PROGRAMS_HREF } from "@/lib/course-labels";
 import { useI18n } from "@/lib/i18n/auth-i18n";
+import { classEntrySchema } from "@/lib/my-learning";
 import { GRAMMAR_EXPLAIN_TEXT, type GrammarLevel } from "./grammar-explain-text";
 import "./grammar-explain.css";
 
@@ -57,9 +60,20 @@ export function GrammarExplain() {
   const { locale } = useI18n();
   const T = GRAMMAR_EXPLAIN_TEXT[locale];
   useWidePage();
+  const { status } = useAuth();
+  // Hanya siswa yang programnya memuat grammar melihat "Start learning", lalu "Lanjutkan belajar" (user 2026-12-27 22:21 WIB)
+  const [entry, setEntry] = useState<z.infer<typeof classEntrySchema> | null>(null);
+  useEffect(() => {
+    if (status !== "authenticated") return;
+    let live = true;
+    api("/my-learning/classes/grammar", classEntrySchema).then((e) => live && setEntry(e)).catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [status]);
   const enter = (
-    <Link href={enterHref(CLASS_DOORS["/grammar"], useVisitor())} className="ix-cta" data-testid="grammar-enter">
-      {T.enter}
+    <Link href={CLASS_DOORS["/grammar"]} className="ix-cta" data-testid="grammar-enter">
+      {entry?.enrolled ? (entry.started ? T.resume : T.start) : T.enter}
     </Link>
   );
   const [level, setLevel] = useState<GrammarLevel>(4);

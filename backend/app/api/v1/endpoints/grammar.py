@@ -2,21 +2,24 @@ import uuid
 
 from fastapi import APIRouter, Query, Response, status
 
-from app.api.deps import AdminUser, CurrentUser, DbSession
+from app.api.deps import AdminUser, CurrentUser, DbSession, Viewer
 from app.models.enums import CollectionStatus
 from app.schemas.grammar import (
     AssistIn, AssistOut, CandidateOut, CandidatePatchIn, GrammarApproveIn, GrammarApproveOut, GrammarCreateIn,
     GrammarDetail, GrammarFacets, GrammarItem, GrammarJobOut, GrammarPatchIn, GrammarRejectIn, GrammarStartIn, StateIn,
     StateOut,
 )
+from app.services import free_lessons
 from app.services import grammar_import_service as gimp
 from app.services import grammar_service as svc
 
 router = APIRouter(prefix="/grammar", tags=["grammar"])
+# Tanpa gerbang siswa: tamu membaca daftar pola dan isi materi contoh saja (docs/166)
+open_router = APIRouter(prefix="/grammar", tags=["grammar"])
 
 
-@router.get("", response_model=list[GrammarItem])
-def list_grammar(user: CurrentUser, db: DbSession, q: str | None = Query(default=None, max_length=64),
+@open_router.get("", response_model=list[GrammarItem])
+def list_grammar(user: Viewer, db: DbSession, q: str | None = Query(default=None, max_length=64),
                  level: int | None = Query(default=None, ge=1, le=5), category: str | None = Query(default=None, max_length=48),
                  status_: CollectionStatus | None = Query(default=None, alias="status"), favorite: bool | None = None,
                  recent: bool = False, source_document_id: uuid.UUID | None = None,
@@ -113,9 +116,11 @@ def reject_candidates(body: GrammarRejectIn, user: AdminUser, db: DbSession):
 
 # ------------------------------------------------------------------ satu pola
 
-@router.get("/{gid}", response_model=GrammarDetail)
-def grammar_detail(gid: uuid.UUID, user: CurrentUser, db: DbSession):
-    return svc.detail(db, user, gid)
+@open_router.get("/{gid}", response_model=GrammarDetail)
+def get_grammar(gid: uuid.UUID, user: Viewer, db: DbSession):
+    free_lessons.readable(db, user, [f"grammar:{gid}"])
+    out = svc.detail(db, user, gid)
+    return out.model_copy(update={"sources": []}) if free_lessons.is_guest(user) else out
 
 
 @router.patch("/{gid}", response_model=GrammarDetail)

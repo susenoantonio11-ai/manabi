@@ -39,14 +39,15 @@ const explore = async (page) => {
   await page.locator("[data-testid=lp-explore]:visible").first().click();
   await page.locator(`[data-testid=lp-panel] a[href="${PAGE}"]`).first().click();
 };
+const LABEL = { program: "Lihat program Grammar Master Class", start: "Start learning", resume: "Lanjutkan belajar" };
 const promo = async (who, page, at) => {
   await page.goto(B + PAGE);
   await at("grammar-hub").waitFor();
-  // Halamannya tampil sebelum akunnya selesai dimuat, tujuan tombolnya menyusul
-  await page.waitForFunction(() => document.querySelector("[data-testid=grammar-enter]")?.getAttribute("href") === "/smart-classroom");
-  ok((await at("grammar-enter").evaluateAll((x) => x.map((a) => a.getAttribute("href")))).join() === "/smart-classroom,/smart-classroom", `${who}: dua tombolnya menuju halaman Smart Classroom`);
+  ok((await at("grammar-enter").first().innerText()) === LABEL.program, `${who}: tombolnya tetap "Lihat program"`);
+  ok((await at("grammar-enter").evaluateAll((x) => x.map((a) => a.getAttribute("href")))).join() === "/grammar/learn,/grammar/learn", `${who}: dua tombolnya menuju ruang kelas`);
   await at("grammar-enter").first().click();
-  await page.waitForURL(`${B}/smart-classroom`);
+  await at("virtual-classroom").waitFor();
+  ok((await at("guest-join").count()) === 1 && (await at("guest-lock").count()) === 0, `${who}: ruang kelas terbuka di materi contoh`);
 };
 
 const content = async () => {
@@ -91,9 +92,6 @@ const content = async () => {
   await page.waitForURL(`${B}/about/kurikulum#bunpou-n4`);
   ok(true, "tautan ke halaman Kurikulum");
   await promo("tamu", page, at);
-  await page.goto(`${B}${PAGE}/learn`);
-  await page.waitForURL(/\/login\?next=/);
-  ok(true, "tamu: ruang kelasnya sendiri tetap meminta masuk");
   await ctx.close();
 };
 const noProgram = async () => {
@@ -103,21 +101,26 @@ const noProgram = async () => {
   await ctx.close();
 };
 
-const enter = async (who, id, password, width) => {
+const enter = async (who, id, password, width, labels) => {
   const { page, at, ctx } = await open(`${who} ${width}`, width);
   await login(page, id, password);
   await explore(page);
   await at("grammar-hub").waitFor();
   await page.waitForLoadState("networkidle");
   ok(new URL(page.url()).pathname === PAGE, `${who} ${width}: dari menu melihat halaman penjelasannya dulu`);
+  const button = async (label) => ok((await at("grammar-enter").allInnerTexts()).join() === [label, label].join(), `${who} ${width}: kedua tombolnya "${label}"`);
+  await button(labels[0]);
   await at("grammar-enter").first().click();
   await page.waitForURL((u) => u.pathname === `${PAGE}/learn`);
   await at("virtual-classroom").waitFor();
+  await page.waitForLoadState("networkidle");
   ok(true, `${who} ${width}: tombolnya langsung membuka ruang kelas`);
   await at("class-back").first().click();
   await page.waitForURL(B + PAGE);
   await at("grammar-hub").waitFor();
   ok(true, `${who} ${width}: Kembali pulang ke halaman penjelasan`);
+  await page.getByText(labels[1]).first().waitFor();
+  await button(labels[1]);
   await page.goto(`${B}${PAGE}?level=3`);
   await page.waitForURL((u) => u.pathname === `${PAGE}/learn` && u.searchParams.get("level") === "3");
   ok(true, `${who} ${width}: tautan ke satu level tetap langsung ke ruangnya`);
@@ -128,7 +131,7 @@ const student = async () => {
   await post(ctx, "auth/register", { email: `grammar-${Date.now()}@example.com`, password: "Password123", display_name: "Uji Grammar" });
   const r = await post(ctx, "programs/enroll", { program: "jlpt", full_name: "Uji Grammar", target_level: "N4", password: "Password123" });
   await ctx.close();
-  await enter("siswa", JSON.stringify(r).match(/MNB-\d+-\d+/)[0], "Password123", 1440);
+  await enter("siswa", JSON.stringify(r).match(/MNB-\d+-\d+/)[0], "Password123", 1440, [LABEL.start, LABEL.resume]);
 };
 
 const look = async (lang) => {
@@ -164,7 +167,7 @@ const look = async (lang) => {
 };
 
 // PART=isi hanya isi dan jalur masuknya, PART=rapi hanya ukuran layar
-if (PART !== "rapi") await Promise.all([content(), noProgram(), student(), enter("official", process.env.E2E_EMAIL || "demo@example.com", process.env.E2E_PASSWORD || "DemoPass123!", 360)]);
+if (PART !== "rapi") await Promise.all([content(), noProgram(), student(), enter("official", process.env.E2E_EMAIL || "demo@example.com", process.env.E2E_PASSWORD || "DemoPass123!", 360, [LABEL.program, LABEL.program])]);
 if (PART !== "isi") await Promise.all(["id", "en", "ja"].map(look));
 ok(!errors.length, `tanpa error halaman ${errors.join(" | ")}`);
 await browser.close();

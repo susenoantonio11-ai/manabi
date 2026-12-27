@@ -8,6 +8,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { z } from "zod";
+import { useGuest } from "@/components/class/guest-lessons";
 import { api } from "@/lib/api";
 import { isDirectRoom } from "@/lib/class-doors";
 import { classHistorySchema } from "@/lib/practice-schemas";
@@ -117,7 +118,7 @@ export type StartLesson = { /** Kunci pembahasannya, sama dengan prop `explain`.
 /**
  * Pelajaran pertama yang tampil saat ruang dibuka dari menu (docs/160). Pelajaran dari tautan selalu dipakai. Tanpa itu: pelajaran
  * berikutnya milik siswa bila punya video Sensei, lalu yang belum selesai sesudahnya yang punya video, lalu pelajaran berikutnya
- * di Smartboard. Yang bisa ditonton dibuka di tab Pembahasan.
+ * di Smartboard. Yang bisa ditonton dibuka di tab Pembahasan. Tamu selalu mendapat materi contoh (docs/166).
  */
 export function useRoomStart({
   lessons,
@@ -140,6 +141,7 @@ export function useRoomStart({
   const params = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
+  const { guest, open } = useGuest();
   let target: string | null = null;
   if (view === "start" && (to != null || (lessons && watchable))) {
     const q = new URLSearchParams(params.toString());
@@ -149,7 +151,8 @@ export function useRoomStart({
     } else {
       const canWatch = (x: StartLesson | undefined) => !!x && watchable!.videos.includes(x.key);
       const next = lessons![at];
-      const lesson = fixed || canWatch(next) ? next : (lessons!.slice(Math.max(at, 0)).find((x) => x.open && canWatch(x)) ?? next);
+      const samples = guest && !fixed ? lessons!.filter((x) => open(x.key)) : [];
+      const lesson = samples.length ? (samples.find(canWatch) ?? samples.find((x) => watchable!.boards.includes(x.key)) ?? samples[0]) : fixed || canWatch(next) ? next : (lessons!.slice(Math.max(at, 0)).find((x) => x.open && canWatch(x)) ?? next);
       for (const [a, b] of Object.entries(lesson?.params ?? {})) q.set(a, b);
       q.set("tab", lesson && (canWatch(lesson) || watchable!.boards.includes(lesson.key)) ? "explain" : "board");
     }
@@ -167,7 +170,8 @@ export function useClassHistory(category: string | null, level: number | null) {
   const [state, setState] = useState<{ key: string; items: DashHistoryItem[]; average: number | null; error: boolean } | null>(null);
   // Dimuat ulang setiap kembali ke halaman depan atau tab Catatan supaya latihan yang baru selesai langsung tercatat.
   const notes = useSearchParams().get("tab") === "notes";
-  const enabled = (view === "dashboard" || (view === "class" && notes)) && !!category;
+  const { guest } = useGuest();
+  const enabled = !guest && (view === "dashboard" || (view === "class" && notes)) && !!category;
   useEffect(() => {
     if (!enabled) return;
     let alive = true;

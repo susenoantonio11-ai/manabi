@@ -12,9 +12,8 @@ import { CURRICULUM_TEXT } from "@/components/about/curriculum-text";
 import { useWidePage } from "@/components/class/smart-room/smart-room";
 import { fill } from "@/components/course/jlpt-text";
 import { ClassBackButton } from "@/components/layout/page-back";
-import { useVisitor } from "@/components/portal/student-session";
 import { SourceLink } from "@/components/sources/source-link";
-import { enterHref, INTRO_ROOM } from "@/lib/class-doors";
+import { INTRO_ROOM } from "@/lib/class-doors";
 import { COURSE_LABEL_JFT, COURSE_LABEL_JFT_JA, PROGRAM_CRUMB, PROGRAMS_HREF } from "@/lib/course-labels";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { strokesOf } from "./intro-data";
@@ -45,7 +44,7 @@ export function IntroExplain() {
   const C = CURRICULUM_TEXT[locale];
   useWidePage();
   const enter = (
-    <Link href={enterHref(INTRO_ROOM, useVisitor())} className="ix-cta" data-testid="intro-enter">
+    <Link href={INTRO_ROOM} className="ix-cta" data-testid="intro-enter">
       {T.enter}
     </Link>
   );

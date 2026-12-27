@@ -4,15 +4,18 @@ from typing import Literal
 
 from fastapi import APIRouter, Path, Query, Response
 
-from app.api.deps import CurrentUser, DbSession
+from app.api.deps import CurrentUser, DbSession, Viewer
 from app.schemas.kanji_library import (
     BookmarkIn, KanjiCardList, KanjiDetailOut, KanjiOriginOut, KanjiOverview, ModuleDetail, ModuleList,
     OriginTranslateOut, QuizOut, ReviewIn, ReviewOut, StatusIn, StudyListOut, TranslateOut,
 )
 from app.ai.study_reader import LANG_NAME
+from app.services import free_lessons
 from app.services import kanji_library_service as svc
 
 router = APIRouter(prefix="/kanji-library", tags=["kanji-library"])
+# Tanpa gerbang siswa: tamu membaca daftar modul dan isi materi contoh saja (docs/166)
+open_router = APIRouter(prefix="/kanji-library", tags=["kanji-library"])
 LevelQ = Query(ge=0, le=5, description="1-5 = N1-N5, 0 = di luar daftar Waller")
 Char = Path(min_length=1, max_length=1)
 
@@ -34,8 +37,9 @@ def list_kanji(user: CurrentUser, db: DbSession, level: int = Query(default=5, g
     return svc.list_kanji(db, user, level, q, status, strokes_min, strokes_max, category, bookmarked, sort, page, page_size)
 
 
-@router.get("/kanji/{char}", response_model=KanjiDetailOut)
-def detail(user: CurrentUser, db: DbSession, char: str = Char):
+@open_router.get("/kanji/{char}", response_model=KanjiDetailOut)
+def detail(user: Viewer, db: DbSession, char: str = Char):
+    free_lessons.kanji(db, user, char)
     return svc.detail(db, user, char)
 
 
@@ -77,20 +81,21 @@ def quiz(user: CurrentUser, db: DbSession, level: int = LevelQ, mode: Literal["m
     return svc.quiz(db, user, level, mode, source, n, seed, module, chars)
 
 
-@router.get("/modules", response_model=ModuleList)
-def modules(user: CurrentUser, db: DbSession):
+@open_router.get("/modules", response_model=ModuleList)
+def modules(user: Viewer, db: DbSession):
     """Kanji berlevel dikelompokkan per 50, urut mudah ke sulit (N5 -> N1, frekuensi, goresan)."""
     return svc.modules(db, user)
 
 
-@router.get("/modules/{number}", response_model=ModuleDetail)
-def module_detail(user: CurrentUser, db: DbSession, number: int = Path(ge=1, le=200)):
+@open_router.get("/modules/{number}", response_model=ModuleDetail)
+def module_detail(user: Viewer, db: DbSession, number: int = Path(ge=1, le=200)):
     return svc.module_detail(db, user, number)
 
 
-@router.get("/kanji/{char}/origin", response_model=KanjiOriginOut)
-def origin(user: CurrentUser, db: DbSession, char: str = Char):
+@open_router.get("/kanji/{char}/origin", response_model=KanjiOriginOut)
+def origin(user: Viewer, db: DbSession, char: str = Char):
     """Asal-usul bentuk kanji (Wiktionary Glyph origin, CC BY-SA 4.0), teks asli + nomor revisi."""
+    free_lessons.kanji(db, user, char)
     return svc.origin(db, char)
 
 

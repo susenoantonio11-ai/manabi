@@ -1,8 +1,8 @@
 /**
- * Pintu lima kelas (docs/160). Dari alamat pendeknya, mis. /grammar, siswa dan akun official langsung ke ruang kelas dan
- * pengunjung lain ke halaman Smart Classroom. Kelas yang sudah punya penjelasan program menampilkannya dulu di alamat itu (docs/165). Semua keputusan masuk ada di doorTarget, jangan ditulis lagi di tempat lain.
+ * Pintu lima kelas (docs/160). Dari alamat pendeknya, mis. /grammar, semua orang langsung ke ruang kelas: siswa dan akun official ke
+ * semua materinya, pengunjung lain ke materi contohnya (docs/166). Kelas yang sudah punya penjelasan program menampilkannya dulu di
+ * alamat itu (docs/165). Semua keputusan masuk ada di doorTarget, jangan ditulis lagi di tempat lain.
  */
-import { SMART_CLASSROOM_HREF } from "@/lib/practice-links";
 
 export const CLASS_DOORS: Record<string, string> = {
   "/vocabulary": "/vocabulary/learn",
@@ -13,19 +13,18 @@ export const CLASS_DOORS: Record<string, string> = {
 };
 /** Hanya alamat persisnya. /grammar/learn dan seterusnya bukan pintu. */
 export const isClassDoor = (path: string) => Object.hasOwn(CLASS_DOORS, path);
-/** Halaman yang menjelaskan program Introduce to Japanese, terbuka untuk semua orang (docs/163). Kelasnya sendiri tetap dijaga. */
+/** Halaman yang menjelaskan program Introduce to Japanese, terbuka untuk semua orang (docs/163). */
 export const INTRO_PAGE = "/course/introduce-to-japanese";
 export const INTRO_ROOM = `${INTRO_PAGE}/class`;
-/** Halaman terbuka yang alamat di bawahnya tidak ikut terbuka. */
-export const isOpenPage = (path: string) => isClassDoor(path) || path === INTRO_PAGE;
-/** Ruang kelas tanpa halaman depan: dibuka langsung di pelajaran yang dipilih useRoomStart. */
+/** Ruang kelas tanpa halaman depan: dibuka langsung di pelajaran yang dipilih useRoomStart. Terbuka untuk semua orang, tamu hanya
+ *  mendapat materi contoh (docs/166), dijaga server. */
 const ROOMS = new Set([...Object.values(CLASS_DOORS), INTRO_ROOM]);
 export const isDirectRoom = (path: string) => ROOMS.has(path);
+/** Halaman terbuka yang alamat di bawahnya tidak ikut terbuka. */
+export const isOpenPage = (path: string) => isClassDoor(path) || path === INTRO_PAGE || isDirectRoom(path);
 
-/** student = siswa dengan program aktif atau akun official. */
+/** student = siswa dengan program aktif atau akun official. other = tamu dan akun tanpa program. */
 export type Visitor = "student" | "other";
-/** Tujuan tombol masuk kelas. Satu-satunya tempat yang menentukan tujuan tamu: rencananya dua materi pertama nanti terbuka untuk umum. */
-export const enterHref = (room: string, visitor: Visitor | null) => (visitor === "other" ? SMART_CLASSROOM_HREF : room);
 /** Kelas yang punya halaman penjelasan program sendiri di alamat pintunya. Isinya dipasang sebagai anak ClassDoor. */
 const EXPLAINED = new Set(["/grammar"]);
 /**
@@ -34,5 +33,5 @@ const EXPLAINED = new Set(["/grammar"]);
  */
 export function doorTarget(door: string, visitor: Visitor, query = ""): string | null {
   if (EXPLAINED.has(door) && (visitor === "other" || !query)) return null;
-  return enterHref(`${CLASS_DOORS[door]}${query && `?${query}`}`, visitor);
+  return `${CLASS_DOORS[door]}${query && `?${query}`}`;
 }

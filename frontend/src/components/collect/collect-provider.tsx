@@ -357,15 +357,18 @@ export function CollectZone({
   children,
   className,
   as: Tag = "div",
+  disabled = false,
 }: {
   source: CollectSource;
   children: ReactNode;
   className?: string;
   as?: "div" | "section" | "article";
+  /** Tamu tidak punya Favorit. */
+  disabled?: boolean;
 }) {
   return (
     <Tag
-      data-collect-zone=""
+      data-collect-zone={disabled ? undefined : ""}
       data-collect-module={source.module}
       data-collect-question={source.questionId ?? undefined}
       data-collect-document={source.documentId ?? undefined}

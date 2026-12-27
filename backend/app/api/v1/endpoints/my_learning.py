@@ -1,4 +1,6 @@
 """My Learning: rapor, kemajuan program, dan sertifikat siswa, plus halaman periksa keaslian yang terbuka tanpa login."""
+from typing import Literal
+
 from fastapi import APIRouter, Path, Query, Request, status
 
 from app.api.deps import AdminUser, CurrentUser, DbSession
@@ -7,6 +9,8 @@ from app.schemas import my_learning as schema
 from app.services import my_learning as svc
 
 router = APIRouter(prefix="/my-learning", tags=["my-learning"])
+# Milik akun yang masuk, tanpa menunggu login ID Siswa
+open_router = APIRouter(prefix="/my-learning", tags=["my-learning"])
 public_router = APIRouter(prefix="/verify", tags=["my-learning"])
 
 MONTH = r"^20\d{2}-(0[1-9]|1[0-2])$"
@@ -30,7 +34,13 @@ def attendance(user: CurrentUser, db: DbSession):
 
 @router.post("/presence", status_code=status.HTTP_204_NO_CONTENT)
 def presence(body: schema.PresenceIn, user: CurrentUser, db: DbSession):
-    svc.ping(db, user, body.activity)
+    svc.ping(db, user, body.activity, body.course)
+
+
+@open_router.get("/classes/{course}", response_model=schema.ClassEntry)
+def class_entry(course: Literal["grammar"], user: CurrentUser, db: DbSession):
+    """Untuk halaman program yang terbuka bagi semua orang, jadi tidak menunggu login ID Siswa."""
+    return svc.class_entry(db, user, course)
 
 
 @router.get("/students", response_model=list[schema.Student])

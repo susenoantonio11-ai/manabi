@@ -37,4 +37,4 @@ from app.models.pattern_tip import PatternTip  # noqa: F401
 from app.models.question_report import QuestionReport  # noqa: F401
 from app.models.class_tools import ClassNote, DictionaryGloss  # noqa: F401
 from app.models.ai_text import AITextResult  # noqa: F401
-from app.models.learning_record import Certificate, ReportShare, StudyPresence  # noqa: F401
+from app.models.learning_record import Certificate, ClassStart, ReportShare, StudyPresence  # noqa: F401

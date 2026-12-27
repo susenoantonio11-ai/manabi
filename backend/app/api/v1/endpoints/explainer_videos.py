@@ -5,14 +5,16 @@ from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Path, Query, Request, Response, UploadFile, status
 from fastapi.responses import FileResponse
+from sqlalchemy.orm import Session
 
-from app.api.deps import AdminUser, CurrentUser, DbSession
+from app.api.deps import AdminUser, DbSession, Viewer
 from app.api.v1.endpoints.documents_internal import FailedIn as OcrFailedIn
 from app.api.v1.endpoints.documents_internal import PageIn as OcrPageIn
 from app.api.v1.endpoints.documents_internal import StartIn as OcrStartIn
 from app.api.v1.endpoints.transcriptions_internal import require_worker
 from app.core.config import get_settings
 from app.core.rate_limit import limiter
+from app.models import ExplainerVideo, User
 from app.models.enums import UserRole
 from app.schemas.explainer import KEY_RE, MaterialIn
 from app.schemas.explainer_video import (
@@ -24,54 +26,67 @@ from app.services import board_assistant
 from app.services import board_material as board
 from app.services import board_points
 from app.services import explainer_video as svc
-from app.services import dubbing, gestures, pattern_tips, speech, spoken_script, subtitles, tts, video_download, video_maker
+from app.services import dubbing, free_lessons, gestures, pattern_tips, speech, spoken_script, subtitles, tts, video_download, video_maker
 from app.services.media_service import VIDEO_MAX_MB
 from app.services.storage import get_storage
 
 OWN_VOICE_MB = 60
-router = APIRouter(prefix="/study/explainers/videos", tags=["explainer-videos"])
+# Tanpa gerbang siswa: tamu hanya mendapat materi contoh, diperiksa di _open (docs/166)
+open_router = APIRouter(prefix="/study/explainers/videos", tags=["explainer-videos"])
 admin_router = APIRouter(prefix="/admin/explainer-videos", tags=["explainer-videos"])
 internal_router = APIRouter(prefix="/internal/explainer-videos", tags=["internal"], dependencies=[Depends(require_worker)],
                             include_in_schema=False)
 
 
-@router.get("", response_model=list[VideoOut])
-def published(user: CurrentUser, db: DbSession, key: Annotated[list[str], Query(min_length=1, max_length=20)]):
-    return svc.published(db, [k[:160] for k in key])
-
-
-@router.get("/{vid}/url", response_model=VideoUrl)
-def video_url(vid: uuid.UUID, user: CurrentUser, db: DbSession):
-    """Tautan putar bertanda tangan. Bucket tetap private, hak akses diperiksa di sini."""
-    return VideoUrl(url=svc.url(svc.playable(db, vid, admin=user.role == UserRole.ADMIN)), expires_in=svc.URL_TTL)
-
-
-@router.post("/{vid}/subtitles", response_model=SubtitlesOut)
-@limiter.limit("60/minute")
-def video_subtitles(request: Request, vid: uuid.UUID, body: SubtitleIn, user: CurrentUser, db: DbSession):
-    """Subtitle dalam bahasa pilihan siswa (docs/102). Suara dan papan tidak berubah."""
+def _open(db: Session, user: User, vid: uuid.UUID) -> ExplainerVideo:
     x = svc.playable(db, vid, admin=user.role == UserRole.ADMIN)
-    return subtitles.get(db, user, "video", x.id, x.title, [c["text"] for c in x.captions if not c.get("note")], body.lang, spoken_script.sure(x))
+    free_lessons.readable(db, user, [x.target_key])
+    return x
 
 
-@router.post("/{vid}/dub", response_model=DubOut)
+@open_router.get("", response_model=list[VideoOut])
+def published(user: Viewer, db: DbSession, key: Annotated[list[str], Query(min_length=1, max_length=20)]):
+    return svc.published(db, free_lessons.readable(db, user, [k[:160] for k in key]))
+
+
+@open_router.get("/{vid}/url", response_model=VideoUrl)
+def video_url(vid: uuid.UUID, user: Viewer, db: DbSession):
+    """Tautan putar bertanda tangan. Bucket tetap private, hak akses diperiksa di sini."""
+    return VideoUrl(url=svc.url(_open(db, user, vid)), expires_in=svc.URL_TTL)
+
+
+@open_router.post("/{vid}/subtitles", response_model=SubtitlesOut)
 @limiter.limit("60/minute")
-def video_dub(request: Request, vid: uuid.UUID, body: DubIn, user: CurrentUser, db: DbSession):
+def video_subtitles(request: Request, vid: uuid.UUID, body: SubtitleIn, user: Viewer, db: DbSession):
+    """Subtitle dalam bahasa pilihan siswa (docs/102). Suara dan papan tidak berubah."""
+    x = _open(db, user, vid)
+    texts = [c["text"] for c in x.captions if not c.get("note")]
+    if free_lessons.is_guest(user):
+        return subtitles.stored(db, "video", x.id, texts, body.lang)
+    return subtitles.get(db, user, "video", x.id, x.title, texts, body.lang, spoken_script.sure(x))
+
+
+@open_router.post("/{vid}/dub", response_model=DubOut)
+@limiter.limit("60/minute")
+def video_dub(request: Request, vid: uuid.UUID, body: DubIn, user: Viewer, db: DbSession):
     """Suara penjelasan dalam bahasa pilihan siswa (docs/103). Videonya tetap sama."""
-    return dubbing.get(db, user, svc.playable(db, vid, admin=user.role == UserRole.ADMIN), body.lang, retry=body.retry)
+    x = _open(db, user, vid)
+    if free_lessons.is_guest(user):
+        return dubbing.stored(db, x, body.lang)
+    return dubbing.get(db, user, x, body.lang, retry=body.retry)
 
 
-@router.get("/{vid}/dub/{digest}")
-def local_dub(vid: uuid.UUID, digest: Annotated[str, Path(pattern="^[0-9a-f]{64}$")], user: CurrentUser, db: DbSession):
+@open_router.get("/{vid}/dub/{digest}")
+def local_dub(vid: uuid.UUID, digest: Annotated[str, Path(pattern="^[0-9a-f]{64}$")], user: Viewer, db: DbSession):
     """Hanya development (storage lokal)."""
-    svc.playable(db, vid, admin=user.role == UserRole.ADMIN)
+    _open(db, user, vid)
     return _file(dubbing.key_of(digest), "audio/mpeg")
 
 
-@router.get("/{vid}/file")
-def local_file(vid: uuid.UUID, user: CurrentUser, db: DbSession):
+@open_router.get("/{vid}/file")
+def local_file(vid: uuid.UUID, user: Viewer, db: DbSession):
     """Hanya development (storage lokal)."""
-    x = svc.playable(db, vid, admin=user.role == UserRole.ADMIN)
+    x = _open(db, user, vid)
     if x.storage_backend != "local":
         raise HTTPException(404, {"code": "not_found", "message": "Tidak ditemukan"})
     return FileResponse(get_storage("local").path_of(x.video_key), media_type="video/mp4")

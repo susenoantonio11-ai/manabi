@@ -31,6 +31,7 @@ import { roomCategory, type ClassLevels } from "@/components/class/class-list";
 import { ScoreNote } from "./material-practice/practice-sheet";
 import { ClassPracticeContext, ClassroomChatContext, STEPS, boardDate, type Step, type VirtualLesson } from "@/components/class/class-lesson";
 import { NotePage, useLessonNote } from "@/components/class/class-notes";
+import { GuestNote, JoinButton, LockPanel, useGuest } from "@/components/class/guest-lessons";
 import { ClassRoom, ROOM_TABS, useFullscreen, type RoomTab } from "@/components/class/class-room";
 import { FreeBoard } from "@/components/class/free-board";
 import { useClassVoice } from "@/components/class/class-voice";
@@ -144,8 +145,11 @@ export function ClassShell({
 
   const roomRef = useRef<HTMLElement>(null);
   const full = useFullscreen(roomRef);
-  const voice = useClassVoice();
-  const { explained, boards, tip, reload } = useExplainers(plain || starting ? null : explain);
+  /** Tamu hanya membuka Smartboard dan Pembahasan materi contoh (docs/166). */
+  const { guest, open: isSample } = useGuest();
+  const shut = !!explain && !explain.keys.some(isSample);
+  const voice = useClassVoice(guest);
+  const { explained, boards, tip, reload } = useExplainers(plain || starting || shut ? null : explain);
   /** コツ dipasang di sini sekali untuk semua kelas (docs/153). */
   const lesson = useMemo(() => (tip && virtualLesson?.board ? { ...virtualLesson, board: { ...virtualLesson.board, tip } } : virtualLesson), [virtualLesson, tip]);
   /** Papan yang sedang diubah akun official (docs/149). */
@@ -162,11 +166,12 @@ export function ClassShell({
     title: heading,
     href: `${pathname}?${here}`,
     oldKey: `manabi.vc.notes.${title}`,
+    local: guest,
   });
 
   // Tab ruang dibaca langsung dari alamat, jadi tautan lama (?tab=slide, ?room=practice) tetap sampai
   const raw = params.get("tab");
-  const inBoard = lesson ? !!(lesson.board || lesson.live) : !!dashboard;
+  const inBoard = guest || (lesson ? !!(lesson.board || lesson.live) : !!dashboard);
   const tab: RoomTab = ROOM_TABS.includes(raw as RoomTab) && raw !== "material" ? (raw as RoomTab) : raw ? "material" : params.get("room") === "practice" ? "practice" : inBoard ? "board" : "material";
   const subs = SUB.filter((x) => tabs.some((y) => y.id === x));
   const sub = subs.find((x) => x === raw) ?? subs[0];
@@ -282,7 +287,8 @@ export function ClassShell({
       </svg>
     ),
   }));
-  tools.splice(tools.findIndex((x) => x.id === "chat") + 1, 0, { id: "dictionary", title: T.dictionary, icon: <DictionaryIcon />, content: <ClassDictionary boardText={words} hints={lesson?.words} voice={voice} /> });
+  if (guest) tools.length = 0;
+  else tools.splice(tools.findIndex((x) => x.id === "chat") + 1, 0, { id: "dictionary", title: T.dictionary, icon: <DictionaryIcon />, content: <ClassDictionary boardText={words} hints={lesson?.words} voice={voice} /> });
   const chatTool = tools.find((x) => x.id === "chat");
   const active = tools.find((x) => x.id === openTool && !(inRoom && x.id === "chat")) ?? null;
   const toolButtons = tools.filter((x) => !(inRoom && x.id === "chat")).map((x) => (
@@ -376,9 +382,12 @@ export function ClassShell({
     setEditing({ videoId });
   };
   const roomBody = () => {
+    const samples = `${pathname}${levels?.current ? `?level=${levels.current}` : ""}`;
+    if (shut) return <LockPanel what={null} samples={samples} />;
+    if (guest && tab !== "board" && tab !== "explain") return <LockPanel what={T.tabs[tab]} samples={null} />;
     if (tab === "board")
       return (
-        <CollectZone source={{ module: collectModule, label: title }}>
+        <CollectZone source={{ module: collectModule, label: title }} disabled={guest}>
           <ClassBoard
             lesson={lesson}
             lessonKey={lessonKey ?? ""}
@@ -487,7 +496,7 @@ export function ClassShell({
           heading={<span lang={lesson?.board ? "ja" : undefined}>{heading}</span>}
           back={<ClassBackButton fallback={backFallback} onBack={dashboard && !direct ? leave : undefined} />}
           chip={chip}
-          hint={(tab === "board" || tab === "practice" || tab === "material") && <CollectHint />}
+          hint={guest ? <GuestNote /> : (tab === "board" || tab === "practice" || tab === "material") && <CollectHint />}
           minutes={Number(params.get("minutes")) || null}
           onMinutes={(n) => {
             const q = new URLSearchParams(params.toString());
@@ -519,6 +528,7 @@ export function ClassShell({
             )
           }
           onClosePanel={closeTool}
+          guest={guest}
           stage={tab === "explain" && explained.state === "ready"}
           chat={
             <>
@@ -553,7 +563,7 @@ export function ClassShell({
               </aside>
             )
           }
-          tools={toolButtons}
+          tools={guest ? <JoinButton /> : toolButtons}
         >
           {roomBody()}
         </ClassRoom>

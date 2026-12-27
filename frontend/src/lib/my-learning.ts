@@ -129,6 +129,8 @@ export type MyLearningData = z.infer<typeof myLearningSchema>;
 export const publicReportSchema = z.object({ report: reportSchema, months: z.array(z.string()), qr: z.string() });
 
 export const ACTIVITIES = ["class", "practice", "exam", "listening", "cards"] as const;
+/** GET /my-learning/classes/{course}: tombol masuk di halaman program (docs/166). */
+export const classEntrySchema = z.object({ enrolled: z.boolean(), started: z.boolean() });
 export type Activity = (typeof ACTIVITIES)[number];
 const attendanceDaySchema = z.object({
   date: z.string(),

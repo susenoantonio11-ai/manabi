@@ -9,6 +9,7 @@
  */
 import { useEffect, useState } from "react";
 import { z } from "zod";
+import { useGuest } from "@/components/class/guest-lessons";
 import { api } from "@/lib/api";
 import { sessionBriefSchema, type SessionBrief } from "@/lib/practice-schemas";
 import { learningCatalogSchema, type LearningCatalog } from "@/lib/question-bank-schemas";
@@ -40,7 +41,9 @@ export type CatalogCategory = "reading" | "grammar" | "listening" | "kanji" | "v
 export function useCategoryMaterials(level: DokkaiLevel, category: CatalogCategory) {
   const key = `${category}|${level}`;
   const [state, setState] = useState<CatalogState | null>(null);
+  const { guest } = useGuest();
   useEffect(() => {
+    if (guest) return;
     let alive = true;
     const levels = level === 0 ? [...DOKKAI_LEVELS] : [level];
     Promise.all(levels.map((l) => api(`/learning-materials/catalog?level=${l}`, learningCatalogSchema).then((c) => ({ l, c }))))
@@ -58,7 +61,7 @@ export function useCategoryMaterials(level: DokkaiLevel, category: CatalogCatego
     return () => {
       alive = false;
     };
-  }, [key, level, category]);
+  }, [key, level, category, guest]);
   if (!state || state.key !== key) return null;
   return state;
 }

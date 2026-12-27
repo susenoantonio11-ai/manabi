@@ -19,6 +19,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Bookmark, BookmarkCheck, Check, ChevronLeft, ChevronRight, CircleCheck, Clock3, FileText, LayoutList, Lock, PlayCircle, RotateCcw, Target } from "lucide-react";
 import { useRoomStart, useWatchable, type ClassDashboardData } from "@/components/class/class-dashboard";
+import { RowLock, useGuest } from "@/components/class/guest-lessons";
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
 import type { VirtualBoard, VirtualLesson } from "@/components/class/class-lesson";
 import { SenseiChat } from "@/components/class/sensei-chat";
@@ -51,6 +52,7 @@ const SCRIPT_JA: Record<Script, string> = { hiragana: "ひらがな", katakana: 
 export function IntroduceJapanese() {
   const { t, locale } = useI18n();
   const { user } = useAuth();
+  const { guest } = useGuest();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -89,6 +91,7 @@ export function IntroduceJapanese() {
   // Materi kelas dari katalog Learning Materials level N5 (yang sudah dipublikasikan dari Question Bank / Media).
   const [catalog, setCatalog] = useState<{ data: LearningCatalog | null; error: boolean } | null>(null);
   useEffect(() => {
+    if (guest) return;
     let alive = true;
     api("/learning-materials/catalog?level=5", learningCatalogSchema)
       .then((data) => alive && setCatalog({ data, error: false }))
@@ -96,7 +99,7 @@ export function IntroduceJapanese() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [guest]);
 
   const lessonTitle = titleOf(lesson);
   const about = `Introduce to Japanese · ${className} ${lesson.kind === "day" ? lesson.title : lesson.range}`;
@@ -199,6 +202,7 @@ export function IntroduceJapanese() {
                     <small>{titleOf(l)}</small>
                   </span>
                   <RowScore score={scoreOf(introMaterial(l.id)) ?? (l.kind === "letters" && l.was ? scoreOf(introMaterial(l.was)) : undefined)} />
+                  <RowLock lesson={introExplainKeys(l)[0]} />
                 </button>
               ))}
           </div>
@@ -272,7 +276,7 @@ export function IntroduceJapanese() {
 
   const allLessons = INTRO_MODULES.flatMap((m) => m.lessons);
   // Pelajaran di URL, atau sesudah yang terakhir selesai. Hari hanya ditawarkan bila isinya ada.
-  const next = asked ? lesson : (resumeAt(p, pack.state === "ready") ?? lesson);
+  const next = asked || guest ? lesson : (resumeAt(p, pack.state === "ready") ?? lesson);
   // Urutannya tidak pernah dilompati walau pelajaran lain punya video: huruf dipelajari dari yang pertama
   const watchable = useWatchable("lesson");
   const keys = introExplainKeys(next);
