@@ -42,6 +42,9 @@ type Text = {
   lesson: string;
   kun: string;
   on: string;
+  listen: string;
+  sound: string;
+  silent: string;
   mix: [string, string];
   perfect: [string, string];
   average: string;
@@ -108,6 +111,9 @@ export const FLASHCARD_TEXT: Record<AuthLocale, Text> = {
     lesson: "Buka pelajaran",
     kun: "Kun",
     on: "On",
+    listen: "Dengarkan bacaannya",
+    sound: "Suara",
+    silent: "Suara server sedang tidak bisa dipakai. Kartunya tetap bisa dimainkan.",
     mix: ["{a} langsung ingat,", "{b} sempat lupa."],
     perfect: ["{a} kartu,", "langsung ingat semua."],
     average: "Rata-rata {n} detik sebelum kartunya dibalik.",
@@ -172,6 +178,9 @@ export const FLASHCARD_TEXT: Record<AuthLocale, Text> = {
     lesson: "Open lesson",
     kun: "Kun",
     on: "On",
+    listen: "Listen to the readings",
+    sound: "Sound",
+    silent: "The server voice is not available right now. You can still play the cards.",
     mix: ["{a} right away,", "{b} slipped."],
     perfect: ["{a} cards,", "all right away."],
     average: "{n} seconds on average before the flip.",
@@ -236,6 +245,9 @@ export const FLASHCARD_TEXT: Record<AuthLocale, Text> = {
     lesson: "授業を開く",
     kun: "訓",
     on: "音",
+    listen: "読み方を聞く",
+    sound: "音声",
+    silent: "サーバーの音声は今使えません。カードはそのまま使えます。",
     mix: ["すぐ思い出せた {a}枚、", "忘れた {b}枚。"],
     perfect: ["{a}枚、", "全部すぐ思い出せた。"],
     average: "めくるまで平均{n}秒。",

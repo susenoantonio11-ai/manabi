@@ -27,7 +27,7 @@ from app.schemas.kanji_library import (
     ModuleDetail, ModuleList, ModuleSummary, OriginTranslateOut, PackKanji, PackOut, QuizOut, QuizQuestion, ReadingOut, ReviewOut, SourceOut,
     SrsOut, StrokeOut, TranslateOut,
 )
-from app.services import ai_service, card_review_log, kanji_origin, material_packs, meanings
+from app.services import ai_service, card_review_log, kanji_origin, kanji_voice, material_packs, meanings
 
 LEVEL_NOTE = ("Level JLPT di sini adalah perkiraan komunitas (daftar Jonathan Waller), bukan daftar resmi. "
               "JLPT tidak menerbitkan daftar kanji per level sejak revisi 2010.")
@@ -218,6 +218,14 @@ def _detail(db: Session, k: Kanji, st: _UserState, sources: list[KanjiSource]) -
 
 def detail(db: Session, user: User, ch: str) -> KanjiDetailOut:
     return _detail(db, _get(db, ch), _UserState(db, user), list(db.scalars(select(KanjiSource))))
+
+
+def voice_text(db: Session, ch: str) -> str:
+    k = _get(db, ch)
+    text = kanji_voice.text_of(k.kunyomi, k.onyomi)
+    if not text:
+        raise _err(404, "no_reading", "Kanji ini tidak punya bacaan Jepang.")
+    return text
 
 
 # ------------------------------------------------------------------ status, bookmark, review

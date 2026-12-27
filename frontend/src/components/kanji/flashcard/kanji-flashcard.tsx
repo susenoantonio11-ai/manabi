@@ -11,6 +11,7 @@ import { useWidePage } from "@/components/class/smart-room/smart-room";
 import { fill } from "@/components/course/jlpt-text";
 import { ClassBackButton } from "@/components/layout/page-back";
 import { SourceLink } from "@/components/sources/source-link";
+import { VoiceSources } from "@/components/sources/voice-sources";
 import { api } from "@/lib/api";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { kanjiCardSchema, kanjiPackSchema, notifyKanjiChanged, reviewOutSchema, studyListSchema, type KanjiCard, type KanjiFull, type KanjiPack } from "@/lib/kanji-library-schemas";
@@ -21,6 +22,7 @@ import { MeaningLang } from "../meaning-lang";
 import { ALL, AMOUNTS, AmountPick, CardBox, countOf, isDone, kanjiOf, levelName, LevelTabs, PackState, SECONDS, SecondsPick, SourcePick } from "./flashcard-box";
 import { Deck, Dots, firstReading, lessonHref, meaningOf, Round, type Answer } from "./flashcard-deck";
 import { FLASHCARD_TEXT, type CardSource } from "./flashcard-text";
+import { useCardVoice } from "./flashcard-voice";
 import "./kanji-flashcard.css";
 
 const SAVED = "manabi.kanji.flashcard";
@@ -34,12 +36,12 @@ const packsSchema = z.array(kanjiPackSchema);
 const NO_PACKS: KanjiPack[] = [];
 const forgottenSchema = z.array(kanjiCardSchema);
 
-const savedSchema = z.object({ amount: z.number().refine((n) => AMOUNTS.includes(n)), seconds: z.number().refine((n) => SECONDS.includes(n)) });
+const savedSchema = z.object({ amount: z.number().refine((n) => AMOUNTS.includes(n)), seconds: z.number().refine((n) => SECONDS.includes(n)), sound: z.boolean().default(true) });
 function readSaved(): z.infer<typeof savedSchema> {
   try {
     return savedSchema.parse(JSON.parse(window.localStorage.getItem(SAVED) ?? ""));
   } catch {
-    return { amount: 10, seconds: 5 };
+    return { amount: 10, seconds: 5, sound: true };
   }
 }
 
@@ -85,13 +87,14 @@ export function KanjiFlashcard() {
   /** null = belum dipilih, jadi paket resmi pertama yang belum selesai. */
   const [chosen, setChosen] = useState<string | null>(null);
   const [picked, setPicked] = useState<CardSource | null>(null);
-  const [{ amount, seconds }, setSaved] = useState(readSaved);
+  const [{ amount, seconds, sound }, setSaved] = useState(readSaved);
   const [phase, setPhase] = useState<Phase>({ at: "start" });
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   const loaded = useApi(`/kanji-library/packs?level=${level}`, packsSchema);
   const outside = useApi("/kanji-library/packs?level=0&material=true", packsSchema);
   const { send, settle, resend, unsaved, busy } = useGrades();
+  const voice = useCardVoice();
   /** Kanji yang sudah keluar sejak Mulai ditekan, supaya "kartu berikutnya" tidak mengulang yang sama. */
   const seen = useRef("");
   const [seenCount, setSeenCount] = useState(0);
@@ -122,8 +125,8 @@ export function KanjiFlashcard() {
     };
   }, [playing]);
 
-  const save = (x: Partial<{ amount: number; seconds: number }>) => {
-    const next = { amount, seconds, ...x };
+  const save = (x: Partial<{ amount: number; seconds: number; sound: boolean }>) => {
+    const next = { amount, seconds, sound, ...x };
     setSaved(next);
     try {
       window.localStorage.setItem(SAVED, JSON.stringify(next));
@@ -131,12 +134,16 @@ export function KanjiFlashcard() {
       /* localStorage diblokir */
     }
   };
-  const begin = (cards: KanjiFull[]) => setPhase({ at: "round", cards, id: Date.now() });
+  const begin = (cards: KanjiFull[]) => {
+    voice.unlock();
+    setPhase({ at: "round", cards, id: Date.now() });
+  };
   const openPack = (name: string) => {
     setChosen(name);
     setPicked(null);
   };
   const take = async (more: boolean) => {
+    voice.unlock();
     if (!more) seen.current = "";
     // Paket dan pilihannya ditahan, supaya tidak pindah sendiri setelah jawabannya mengubah hitungannya
     setChosen(pack);
@@ -202,7 +209,7 @@ export function KanjiFlashcard() {
   if (phase.at === "round")
     return (
       <div className="kf" data-testid="kanji-flashcard">
-        <Round key={phase.id} cards={phase.cards} name={name} seconds={seconds} nextOf={nextOf} onGrade={onGrade} onDone={onDone} onQuit={stop} />
+        <Round key={phase.id} cards={phase.cards} name={name} seconds={seconds} voice={voice} sound={sound} onSound={(v) => save({ sound: v })} nextOf={nextOf} onGrade={onGrade} onDone={onDone} onQuit={stop} />
       </div>
     );
   if (phase.at === "result") {
@@ -291,7 +298,7 @@ export function KanjiFlashcard() {
           )}
         </section>
         <p className="kf-note">
-          <SourceLink to="kanjidic2" estimate />
+          <SourceLink to="kanjidic2" estimate /> <VoiceSources />
         </p>
         {alerts}
       </div>
