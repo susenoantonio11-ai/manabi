@@ -84,11 +84,11 @@ await p.goto(`${B}/library/kanji/${encodeURIComponent("行")}`);
 await back(p).filter({ hasText: "Kembali" }).waitFor();
 const trail = (await p.getByTestId("page-back").innerText()).replace(/\s+/g, " ");
 ok(trail === "Kembali Program › Kanji Master Class › 行", `jalur halaman kanji (${trail})`);
-await p.goto(`${B}/kanji`);
-await p.locator(".manabi-main").getByRole("link", { name: /Sumber/ }).or(p.locator('a[href^="/sources"]')).filter({ visible: true }).first().click();
+await p.goto(`${B}/my-learning`);
+await p.locator('a[href^="/sources"]').filter({ visible: true }).first().click();
 await p.waitForURL("**/sources**");
 await back(p).click();
-await p.waitForURL("**/kanji");
+await p.waitForURL("**/my-learning");
 ok(true, "Kembali pulang ke halaman sebelumnya");
 await p.goto(`${B}/about/kurikulum`);
 for (const [hash, want] of [["#hari-1", ""], ["#hari-2", ""]]) {
@@ -99,7 +99,7 @@ for (const [hash, want] of [["#hari-1", ""], ["#hari-2", ""]]) {
 }
 await p.locator(".cu-crumbs strong").waitFor();
 await back(p).click();
-await p.waitForURL("**/kanji");
+await p.waitForURL("**/my-learning");
 ok(true, "Kurikulum: dari buku ke penjelasan, lalu satu tekanan ke halaman sebelumnya");
 const order = await p.locator(".lp-header-row > *").evaluateAll((e) => e.map((x) => x.className.split(" ").pop()).slice(0, 3).join());
 ok((await p.locator(".lp-header-row > .lp-home + .lp-explore").count()) === 1, `Beranda tepat di kiri Jelajahi (${order})`);
@@ -120,7 +120,7 @@ for (const [locale, [home, label]] of Object.entries(NAME)) {
 for (const width of [768, 360]) {
   const ctx = await context(width);
   const q = await ctx.newPage();
-  await q.goto(`${B}/kanji`);
+  await q.goto(`${B}/my-learning`);
   await q.getByTestId("lp-home").filter({ visible: true }).click();
   await q.waitForURL(`${B}/`);
   await q.goto(`${B}/settings`);

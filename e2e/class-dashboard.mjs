@@ -101,8 +101,7 @@ await page.waitForSelector($("class-dashboard"));
 ok(true, "tautan langsung ke pertemuan membuka isi kelas, Back ke dashboard");
 ok((await page.locator('a[href^="/analytics"], a[href^="/planner"]').count()) === 0, "tanpa tautan ke halaman Analitik dan Study Planner lama");
 
-const PATHS = ["/course/introduce-to-japanese/class", "/grammar/learn?level=1", "/vocabulary/learn?level=5", "/kanji/learn?module=1",
-  "/practice/choukai/learning/class", "/practice/reading/class?level=1",
+const PATHS = ["/course/introduce-to-japanese/class",
   ...["grammar", "vocabulary", "reading", "choukai", "kanji"].map((c) => `/course/jft/${c}`)];
 for (const width of [1440, 390]) {
   await page.setViewportSize({ width, height: 900 });
@@ -125,7 +124,7 @@ for (const width of [1440, 390]) {
 }
 // Masuk Smart Classroom di setiap halaman program selalu lewat halaman depan kelasnya dulu (user 2026-12-25)
 await page.setViewportSize({ width: 1440, height: 900 });
-for (const [hub, id] of [["/kanji", "kanji-enter-room"], ["/grammar", "grammar-enter-room"], ["/vocabulary", "vocabulary-enter-room"], ["/practice/reading", "reading-enter-room"], ["/practice/choukai", "choukai-enter-room"], ["/course/introduce-to-japanese", "intro-enter-room"], ["/course/jft", "jft-start"]]) {
+for (const [hub, id] of [["/course/introduce-to-japanese", "intro-enter-room"], ["/course/jft", "jft-start"]]) {
   await page.goto(B + hub);
   await page.waitForLoadState("networkidle");
   await page.click($(id));

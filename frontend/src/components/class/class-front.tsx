@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Halaman depan setiap kelas untuk siswa (docs/154): baris "Lanjutkan pelajaran" di paling atas, lalu halaman Smart Classroom yang
+ * Halaman depan Introduce to Japanese, JFT, dan Materi dari Sensei untuk siswa (docs/154, docs/160): baris "Lanjutkan pelajaran" di paling atas, lalu halaman Smart Classroom yang
  * sama dengan /smart-classroom, dengan sisa pertemuan, buku catatan, dan tanggal selesai milik siswa di tengahnya. Semua angka dari
  * data siswa, yang belum ada ditulis apa adanya.
  */
@@ -47,8 +47,6 @@ export function ClassFront({
   const asked = useSearchParams().get("minutes");
   const [length, setLength] = useState<PlanLength>(() => planLength(asked));
   const { next, moduleCount: count } = data;
-  const scores = (data.history ?? []).flatMap((x) => (x.score == null ? [] : [x.score]));
-  const average = data.average ?? (scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null);
   const left = count ? Math.max(0, count.total - count.done) : 0;
   const meetings = count?.unit === "meeting";
   const jft = data.course.startsWith("jft-");
@@ -96,7 +94,7 @@ export function ClassFront({
         <div className="lp-wrap">
           <div className="scr-line">
             <span data-testid="dash-progress">
-              <b>{hub}.</b> {count && count.total > 0 && (average == null ? fill(T.doneOf, { a: count.done, n: count.total }) : fill(T.doneOfWithAverage, { a: count.done, n: count.total, s: average }))}
+              <b>{hub}.</b> <Progress T={T} data={data} />
             </span>
             <span>
               <button type="button" onClick={() => onEnter("roadmap", data.enterParams)} data-testid="dash-open-class">
@@ -156,6 +154,31 @@ export function ClassFront({
         }
       />
       {guide && <GuideDialog onClose={() => setGuide(false)} />}
+    </div>
+  );
+}
+
+/** "3 dari 10 selesai, rata-rata nilaimu 80." */
+function Progress({ T, data: { moduleCount: count, history, average } }: { T: ClassroomText; data: ClassDashboardData }) {
+  if (!count?.total) return null;
+  const scores = (history ?? []).flatMap((x) => (x.score == null ? [] : [x.score]));
+  const s = average ?? (scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null);
+  return <>{s == null ? fill(T.doneOf, { a: count.done, n: count.total }) : fill(T.doneOfWithAverage, { a: count.done, n: count.total, s })}</>;
+}
+
+/** Catatan pelajaran lain, riwayat, dan tujuan siswa di tab Catatan kelas yang tidak punya halaman depan (docs/160). */
+export function StudyRecord({ data, hub }: { data: ClassDashboardData; hub: string }) {
+  const { locale } = useI18n();
+  const T = CLASSROOM_TEXT[locale];
+  const count = data.moduleCount;
+  const left = count ? Math.max(0, count.total - count.done) : 0;
+  return (
+    <div className="jh scr-own scr-record" data-testid="room-record">
+      <p data-testid="dash-progress">
+        <b>{data.module ?? hub}.</b> <Progress T={T} data={data} />
+      </p>
+      <Notebook T={T} data={data} />
+      {count?.unit === "meeting" && left > 0 && <GoalCard T={T} left={left} module={data.module ?? hub} />}
     </div>
   );
 }
@@ -287,7 +310,7 @@ function GoalCard({ T, left, module }: { T: ClassroomText; left: number; module:
   );
 }
 
-function GuideDialog({ onClose }: { onClose: () => void }) {
+export function GuideDialog({ onClose }: { onClose: () => void }) {
   const { t, locale } = useI18n();
   const T = CLASSROOM_TEXT[locale];
   const custom = usePageVideo(guideSlots(usePathname()));

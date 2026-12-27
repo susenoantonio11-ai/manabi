@@ -1,9 +1,6 @@
-// E2E Vocabulary Master Class (docs/114): halaman /vocabulary (panel masuk, satu kata lima pasangan, gambar stasiun, contoh belajar
-// dan latihan, jadwal ulang, hitungan tanggal selesai), kelas /vocabulary/learn dengan papan interaktif, empat jenis latihan,
-// dashboard (pencarian, set, My Vocabulary), dan alamat lama /library/vocabulary, di komputer dan ponsel, dalam tiga bahasa.
+// E2E ruang kelas kosakata (docs/114, docs/160): lima langkah papan Kosakata Interaktif, status kata, pencarian dan favorit di tab
+// Materi, dan alamat lama /library/vocabulary. Pintu masuknya diuji di class-entry.mjs, isi tab Latihan di material-practice.mjs.
 // Mengubah data: jalankan di lingkungan lokal, bukan produksi. Butuh akun admin dan seed baru. OUT=folder menyimpan tangkapan layar.
-// E2E_PSQL=postgresql://… memajukan jadwal ulang dua kata supaya bagian "Perlu diulang" ikut diperiksa. Tanpa itu dilewati.
-import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 let chromium;
@@ -32,7 +29,6 @@ const send = async (p, data, method = "post") => {
   return r.json();
 };
 const text = (id) => page.innerText($(id));
-const squeeze = (s) => s.replace(/\s/g, "");
 
 await page.request.post(`${B}/api/v1/ai/consent`, { data: { consent: true } }); // dialog izin AI tidak ikut diuji di sini
 
@@ -49,15 +45,11 @@ if (!(await N3()).length) {
 }
 ok((await N3()).length > 0, "ada materi kosakata N3");
 
-// Keadaan siswa: satu kata N5 dikuasai, dua kata N5 dinilai
+// Keadaan siswa: satu kata N5 dikuasai
 const sets = (await get("vocab/sets?level=5")).items;
 const set1 = (await get(`vocab/sets/${sets[0].id}/words`)).items;
 for (const w of set1.filter((x) => x.card_id)) await send(`vocab/words/${w.vocabulary_id}/state`, { status: "new" }, "put");
 await send(`vocab/words/${set1[0].vocabulary_id}/state`, { status: "mastered" }, "put");
-const due = set1.slice(1, 3);
-for (const w of due) await send("vocab/study/grade", { vocabulary_id: w.vocabulary_id, grade: "good" });
-const psql = process.env.E2E_PSQL;
-if (psql) execFileSync("psql", [psql, "-qc", `update learning_progress set due_at = now() - interval '1 day' where item_id in (select id from study_cards where vocabulary_id in (${due.map((w) => `'${w.vocabulary_id}'`)}))`]);
 await page.evaluate(() => Object.keys(localStorage).filter((k) => /vocabulary/i.test(k)).forEach((k) => localStorage.removeItem(k)));
 
 // Kata kana tidak boleh berarti kata lain yang bunyinya sama (dulu いつ = five, はい = lung)
@@ -66,48 +58,8 @@ for (const [t, m] of [["いつ", "when"], ["ここ", "here"], ["はい", "yes"],
   ok(w.meanings_en.join().includes(m), `${t} berarti ${m}`);
 }
 
-// Panel masuk dan pelajaran berikutnya
-await page.goto(`${B}/vocabulary`);
-await page.waitForSelector($("vocabulary-next-tile"));
-ok((await page.title()).startsWith("Vocabulary Master Class"), "judul halaman Vocabulary Master Class");
-ok((await page.locator(".avr-chalk").count()) === 1, "hanya satu papan hijau di halaman ini");
-const next = (await page.locator($("vocabulary-next-tile")).first().innerText()).trim();
-ok(set1.slice(3).some((w) => next.includes(w.term)), "pelajaran berikutnya kata N5 yang belum dimulai");
-if (psql) ok((await page.locator($("vocabulary-due-word")).count()) >= 2, "kata yang perlu diulang tampil sesuai data siswa");
-
-// Satu kata Indonesia, lima kata Jepang
-for (const [word, i, sentence] of [["pakai", 2, "夏は帽子をかぶります"], ["buka", 3, "靴のひもをほどきます"], ["naik", 0, "毎朝、電車に乗ります"], ["main", 1, "妹はピアノを弾きます"], ["jatuh", 2, "風で自転車が倒れました"]]) {
-  await page.click($(`vocabulary-word-${word}`)); await page.click($(`vocabulary-pair-${i}`));
-  ok(squeeze(await text("vocabulary-pair-detail")).includes(sentence), `${word}: ${sentence}`);
-}
-// Gambar stasiun
-for (const [lv, i, word] of [[5, 1, "駅"], [4, 3, "忘れ物"], [3, 0, "ホーム"], [2, 4, "ロッカー"], [1, 2, "運賃"]]) {
-  await page.click($(`vocabulary-station-level-${lv}`)); await page.click($(`vocabulary-pin-${i}`));
-  ok((await text("vocabulary-station-word")).includes(word), `N${lv} menampilkan ${word}`);
-}
-// Contoh belajar dan latihan
-for (const a of ["meaning", "parts", "sentences", "similar", "partners", "exam", "reading", "quiz", "card"]) { await page.click($(`vocabulary-act-${a}`)); ok(await page.locator($(`vocabulary-work-${a}`)).isVisible(), `contoh ${a}`); }
-await page.click($("vocabulary-act-partners"));
-for (const i of [0, 2, 3, 5]) await page.click($(`vocabulary-partner-${i}`));
-ok(/Keempat pasangannya/.test(await text("vocabulary-partner-result")), "empat pasangan 予約 ditemukan");
-await page.click($("vocabulary-act-exam"));
-for (const [lv, i] of [["5", 1], ["4", 1], ["3", 2], ["2", 0], ["1", 2]]) {
-  await page.click($(`vocabulary-sample-level-${lv}`)); await page.click($(`vocabulary-sample-${i}`));
-  ok(/^Benar\./.test(await text("vocabulary-sample-why")), `contoh soal ${lv} punya pembahasan`);
-}
-// Hitungan tanggal selesai mengisi Study Planner
-await page.locator($("vocabulary-goal")).getByRole("button", { name: "N5", exact: true }).click();
-const n5 = (await get("vocab/overview")).levels.find((l) => l.level === 5);
-ok((await text("vocabulary-goal")).includes(`${n5.database_total - n5.mastered} kata sampai N5`), "sisa kata dikurangi kata yang sudah dikuasai");
-
-// Bagian copyright sama persis dengan halaman lain
-const footer = async (path) => { await page.goto(`${B}${path}`); await page.waitForSelector("footer"); return page.evaluate(() => { const f = [...document.querySelectorAll("footer")].at(-1); const s = getComputedStyle(f); const r = f.getBoundingClientRect(); return JSON.stringify([f.innerText, f.className, r.left, r.width, r.height, s.backgroundColor, s.borderTop, s.fontSize]); }); };
-const foot = await footer("/vocabulary");
-ok(foot.includes("MANABI. All rights reserved."), "bagian copyright tampil");
-for (const p of ["/kanji", "/grammar", "/course/jlpt"]) ok((await footer(p)) === foot, `bagian copyright sama dengan ${p}`);
-
 // Tampilan rapi di komputer dan ponsel, tiga bahasa
-const views = [["/vocabulary", "vocabulary-next-tile", "hub"], ["/vocabulary/learn?tab=class&level=5", "vocabulary-lesson", "kelas"], ["/vocabulary/learn?tab=practice&drill=reading&level=5", "practice-setup-reading", "kuis"], ["/vocabulary/learn?level=5", "vocabulary-set-item", "dashboard"], ["/vocabulary/learn?room=board&step=form&level=5", "vocabulary-live-board", "papan"]];
+const views = [["/vocabulary/learn?tab=class&level=5", "vocabulary-lesson", "kelas"], ["/vocabulary/learn?tab=practice&drill=reading&level=5", "practice-setup-reading", "kuis"], ["/vocabulary/learn?tab=material&level=5", "vocabulary-set-item", "materi"], ["/vocabulary/learn?room=board&step=form&level=5", "vocabulary-live-board", "papan"]];
 for (const lang of ["id", "en", "ja"]) { // bergantian, karena bahasa ikut tersimpan di akun
   const c = await browser.newContext({ storageState: await ctx.storageState() });
   await c.addInitScript((l) => localStorage.setItem("manabi.locale", l), lang);
@@ -132,9 +84,8 @@ for (const lang of ["id", "en", "ja"]) { // bergantian, karena bahasa ikut tersi
   await c.close();
 }
 
-// Masuk Smart Classroom langsung dari panel, lalu lima langkah papan
-await page.goto(`${B}/vocabulary`);
-await page.locator($("vocabulary-next-tile")).first().click();
+// Papan satu kata: lima langkah
+await page.goto(`${B}/vocabulary/learn?room=board&level=5&set=${sets[0].id}&word=${set1[5].vocabulary_id}`);
 await page.waitForFunction((words) => words.includes(document.querySelector("[data-testid=virtual-classroom] .scr-bar h1")?.textContent.trim()), set1.map((w) => w.term));
 await page.click($("board-step-form")); // papan interaktif ada di langkah Bentuk (docs/121)
 await page.waitForSelector($("vocabulary-live-board"));
@@ -173,28 +124,16 @@ ok(new URL(page.url()).searchParams.get("word") === wid && (await page.innerText
 await page.click($("vocabulary-board-next-word"));
 await page.waitForFunction((x) => new URLSearchParams(location.search).get("word") !== x, wid);
 await page.locator($("virtual-class-exit")).first().click();
-await page.waitForFunction(() => !new URLSearchParams(location.search).has("room"));
-ok((await page.locator($("virtual-classroom")).count()) === 0, "keluar ruang menutup ruang");
-
-// Ulangi kata: flashcard di ruang, nilainya tersimpan
-if (psql) {
-  await page.goto(`${B}/vocabulary`);
-  await page.waitForSelector($("vocabulary-due-word"));
-  await page.click($("vocabulary-due-go"));
-  await page.waitForSelector($("vocabulary-flashcard"));
-  ok(await page.locator($("virtual-classroom")).isVisible(), "Ulangi membuka panel latihan di ruang Smart Classroom");
-  const before = (await get("vocab/overview")).due_now;
-  await page.click($("vocabulary-flashcard"));
-  await page.click($("vocabulary-grade-good"));
-  await page.waitForFunction(() => !document.querySelector("[data-testid=vocabulary-grade-good]"));
-  ok((await get("vocab/overview")).due_now === before - 1, "nilai Ingat memajukan jadwal ulang");
-} else console.log("- bagian Perlu diulang dilewati (E2E_PSQL kosong)");
+await page.waitForURL(`${B}/#program`);
+ok(true, "Keluar kembali ke daftar program");
 
 // Isi tab Latihan diperiksa di e2e/material-practice.mjs (docs/128)
-// Dashboard: pencarian, tambah kata, dan alamat lama
+// Tab Materi: pencarian dan alamat lama
 await page.goto(`${B}/library/vocabulary?word=${encodeURIComponent("電車")}`);
 await page.waitForSelector($("vocabulary-find-item"));
-ok(new URL(page.url()).pathname === "/vocabulary/learn" && (await page.inputValue($("vocabulary-find-input"))) === "電車", "?word= lama menjadi pencarian di dashboard");
+ok(new URL(page.url()).pathname === "/vocabulary/learn" && (await page.inputValue($("vocabulary-find-input"))) === "電車", "?word= lama menjadi pencarian di tab Materi");
+await page.waitForTimeout(1500);
+if (await page.locator("[role=dialog]").count()) await page.keyboard.press("Escape"); // kata yang sudah dikoleksi langsung membuka detailnya
 await page.locator($("vocabulary-find-item")).first().click();
 await page.click($("virtual-tab-materials"));
 await page.waitForSelector($("vocabulary-term"));
@@ -205,7 +144,7 @@ await page.waitForFunction(() => document.querySelector("[data-testid=vocabulary
 ok(true, "kata tersimpan di favorit");
 await page.click($("vocabulary-bookmark"));
 await page.waitForFunction(() => document.querySelector("[data-testid=vocabulary-bookmark]")?.getAttribute("aria-pressed") === "false");
-for (const [from, path, has] of [["", "/vocabulary", {}], ["?tab=my&q=abc", "/vocabulary/learn", { view: "dashboard" }], ["?tab=study", "/vocabulary/learn", { drill: "flashcard", tab: "practice" }], ["?tab=jlpt&level=3", "/vocabulary/learn", { view: "dashboard", level: "3" }]]) {
+for (const [from, path, has] of [["?tab=my&q=abc", "/vocabulary/learn", { tab: "material" }], ["?tab=study", "/vocabulary/learn", { drill: "flashcard", tab: "practice" }], ["?tab=jlpt&level=3", "/vocabulary/learn", { level: "3" }]]) {
   await page.goto(`${B}/library/vocabulary${from}`);
   const u = new URL(page.url());
   ok(u.pathname === path && Object.entries(has).every(([a, b]) => u.searchParams.get(a) === b), `/library/vocabulary${from} dialihkan ke ${u.pathname}${u.search}`);

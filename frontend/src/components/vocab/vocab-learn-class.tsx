@@ -16,7 +16,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { BookOpenText, Bookmark, ChevronLeft, ChevronRight, CircleCheck, CircleDot, FileText, Info, Languages, LayoutList, PlayCircle, Sprout, Volume2 } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import type { VirtualBoard, VirtualLesson } from "@/components/class/class-lesson";
-import { useClassHistory, useClassView, type ClassDashboardData } from "@/components/class/class-dashboard";
+import { useClassHistory, useClassView, useRoomStart, useWatchable, type ClassDashboardData } from "@/components/class/class-dashboard";
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
 import { RowScore } from "@/components/class/material-practice/practice-sheet";
 import { useMaterialScores } from "@/components/class/material-practice/practice-store";
@@ -27,7 +27,7 @@ import { fill } from "@/components/course/jlpt-text";
 import { AiBadge } from "@/components/kanji/kanji-bits";
 import { SenseiLessonStrip } from "@/components/lesson/sensei-lesson-strip";
 import { FuriganaText } from "@/components/questions/japanese-text";
-import { PROGRAM_CRUMB } from "@/lib/course-labels";
+import { PROGRAM_CRUMB, PROGRAMS_HREF } from "@/lib/course-labels";
 import { api, ApiError } from "@/lib/api";
 import { MANABI_SENSEI, VOCABULARY_MASTER_CLASS } from "@/lib/brand-assets";
 import { INTL_LOCALE, useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
@@ -330,14 +330,22 @@ export function VocabLearnClass() {
       <div>
         <b>{failedNow ? T.failed : fill(T.levelEmpty, { l: level ?? 5 })}</b>
         <div className="mcl-actions">
-          <Link href="/vocabulary" className="mcl-outline-btn">
-            <BookOpenText className="size-4" aria-hidden /> {T.backHub}
+          <Link href={PROGRAMS_HREF} className="mcl-outline-btn">
+            <BookOpenText className="size-4" aria-hidden /> {PROGRAM_CRUMB.label}
           </Link>
         </div>
       </div>
     </div>
   );
   const noWords = !!setItems && !lookup && (!set || (!!list && !items.length));
+  useRoomStart({
+    lessons: loadError || noWords ? [] : setId && items.length ? items.map((w) => ({ key: `vocab:${w.vocabulary_id}`, params: { level: String(level), set: setId, word: w.vocabulary_id ?? "" }, open: !isStarted(w) })) : null,
+    at: idx,
+    fixed: !!wordId,
+    watchable: useWatchable("vocab"),
+    // Tautan pencarian kata lama (?view=dashboard&word=会う) membuka pencarinya di tab Materi
+    to: (wordParam && !wordId) || params.has("q") || params.has("list") ? "material" : null,
+  });
   const notReady = failedNow || noWords ? emptyView : !shown || !d ? loadingView : null;
 
   const nav = (
@@ -771,8 +779,8 @@ export function VocabLearnClass() {
       virtualLesson={virtualLesson}
       // Pembahasan soal hanya ikut dicari setelah soalnya dijawab (docs/60), kalau belum ada tetap pembahasan katanya.
       explain={shownId ? { keys: [...(examItem?.answered ? [`question:${examItem.id}`] : []), `vocab:${shownId}`] } : null}
-      backFallback="/vocabulary"
-      crumbs={[PROGRAM_CRUMB, { label: VOCABULARY_MASTER_CLASS, href: "/vocabulary" }, ...(setName ? [{ label: `${lvl} · ${setName}` }] : [])]}
+      backFallback={PROGRAMS_HREF}
+      crumbs={[PROGRAM_CRUMB, { label: VOCABULARY_MASTER_CLASS }, ...(setName ? [{ label: `${lvl} · ${setName}` }] : [])]}
       eyebrow={`MANABI VOCABULARY${lvl ? ` · ${lvl}` : ""}`}
       title={`${VOCABULARY_MASTER_CLASS}${setName ? ` – ${setName}` : ""}`}
       titleJa="語彙"

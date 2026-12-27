@@ -75,7 +75,7 @@ const guest = (width, height) => async () => {
   await p.keyboard.press("Escape");
   await at("sensei-float-open").waitFor();
   ok(await p.evaluate(() => document.activeElement?.className === "snf-open"), `${n}: Esc menutup panel dan fokus kembali ke tombol`);
-  await p.goto(`${B}/grammar`);
+  await p.goto(`${B}/smart-classroom`);
   await at("sensei-float-open").waitFor();
   await p.waitForTimeout(1800);
   ok((await at("sensei-float-hello").count()) === 0, `${n}: sapaan hanya sekali`);
@@ -111,7 +111,7 @@ const member = async () => {
   const p = await context(1440, 900, "id");
   const r = await p.request.post(`${B}/api/v1/auth/register`, { data: { email: `float-${Date.now()}@example.com`, password: "Password123", display_name: "Rina" } });
   ok(r.ok(), "akun uji dibuat");
-  for (const path of ["/kanji", "/exam", "/my-learning"]) {
+  for (const path of ["/smart-classroom", "/exam", "/my-learning"]) {
     await p.goto(B + path);
     await p.waitForLoadState("networkidle");
     ok((await seen(p, "sensei-float-open").count()) === 1, `tombol tampil sekali di ${path}`);

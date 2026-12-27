@@ -10,6 +10,7 @@ import { ArrowRight, BookMarked, BookOpenText, ChartNoAxesColumnIncreasing, Circ
 import { fill } from "@/components/course/jlpt-text";
 import type { DokkaiLevel } from "@/components/reading/dokkai-data";
 import { LevelBar } from "@/components/class/level-bar";
+import { SourceLink } from "@/components/sources/source-link";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import type { VocabDetail, VocabSet, VocabWord } from "@/lib/vocab-schemas";
 import { AiTag } from "./vocab-bits";
@@ -102,6 +103,9 @@ export function VocabWordCenter({
                 </p>
               )
             )}
+            <p className="dk-muted">
+              <SourceLink to="jmdict" newTab />
+            </p>
           </section>
           <section className="dk-card dk-recs" aria-labelledby="vc-sets" data-testid="vocabulary-sets">
             <div className="dk-section-head">

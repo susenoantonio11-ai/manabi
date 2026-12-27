@@ -82,18 +82,18 @@ const nextConfig: NextConfig = {
         destination: "/kanji/learn?tab=practice&drill=:drill",
         permanent: false,
       },
-      { source: "/library/kanji", destination: "/kanji", permanent: false },
+      { source: "/library/kanji", destination: "/kanji/learn?tab=material", permanent: false },
       // Kanji Practice dan Grammar Practice lama: soal satu level dari semua materi ada di Ruang Belajar (docs/128). ?level= ikut.
       { source: "/:cls(kanji|grammar)/practice", has: [{ type: "query", key: "level", value: "jft" }], destination: "/exam/study?exam=jft&class=:cls", permanent: false },
       { source: "/:cls(kanji|grammar)/practice", destination: "/exam/study?exam=jlpt&class=:cls", permanent: false },
       // Halaman Vocabulary Library lama diganti Vocabulary Master Class (user 2026-12-25, docs/114). ?word= dan ?q= dibaca
-      // dashboard kelasnya. value ".+" tanpa grup, alasannya sama dengan /library/kanji di atas.
-      { source: "/library/vocabulary", has: [{ type: "query", key: "word", value: ".+" }], destination: "/vocabulary/learn?view=dashboard", permanent: false },
-      { source: "/library/vocabulary", has: [{ type: "query", key: "view", value: "found" }], destination: "/vocabulary/learn?view=dashboard&list=found", permanent: false },
-      { source: "/library/vocabulary", has: [{ type: "query", key: "tab", value: "my|progress" }], destination: "/vocabulary/learn?view=dashboard", permanent: false },
+      // pencari kata di tab Materi kelasnya. value ".+" tanpa grup, alasannya sama dengan /library/kanji di atas.
+      { source: "/library/vocabulary", has: [{ type: "query", key: "word", value: ".+" }], destination: "/vocabulary/learn?tab=material", permanent: false },
+      { source: "/library/vocabulary", has: [{ type: "query", key: "view", value: "found" }], destination: "/vocabulary/learn?tab=material&list=found", permanent: false },
+      { source: "/library/vocabulary", has: [{ type: "query", key: "tab", value: "my|progress" }], destination: "/vocabulary/learn?tab=material", permanent: false },
       { source: "/library/vocabulary", has: [{ type: "query", key: "tab", value: "study" }], destination: "/vocabulary/learn?tab=practice&drill=flashcard", permanent: false },
-      { source: "/library/vocabulary", has: [{ type: "query", key: "level", value: "[1-5]" }], destination: "/vocabulary/learn?view=dashboard", permanent: false },
-      { source: "/library/vocabulary", destination: "/vocabulary", permanent: false },
+      { source: "/library/vocabulary", has: [{ type: "query", key: "level", value: "[1-5]" }], destination: "/vocabulary/learn", permanent: false },
+      { source: "/library/vocabulary", destination: "/vocabulary/learn?tab=material", permanent: false },
       // Kelas Introduce to Japanese pindah ke /class, alamat lamanya menjadi halaman utama program (user 2026-12-25, docs/117).
       // Tautan lama yang membuka satu bagian kelas diteruskan beserta query-nya.
       ...["lesson", "view", "tab", "room", "drill"].map((key) => ({ source: "/course/introduce-to-japanese", has: [{ type: "query" as const, key, value: ".+" }], destination: "/course/introduce-to-japanese/class", permanent: false })),

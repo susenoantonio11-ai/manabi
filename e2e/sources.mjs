@@ -18,7 +18,7 @@ await page.click("button[type=submit]");
 await page.waitForURL((u) => u.pathname !== "/login");
 
 const hrefs = new Set();
-for (const path of ["/", "/kanji", `/kanji/learn?char=${encodeURIComponent("森")}`, "/vocabulary/learn?view=class", "/practice/reading", "/practice/reading/library", `/library/kanji/${encodeURIComponent("森")}`]) {
+for (const path of ["/", `/kanji/learn?tab=class&char=${encodeURIComponent("森")}`, "/vocabulary/learn?tab=material", "/practice/reading/library", `/library/kanji/${encodeURIComponent("森")}`]) {
   await page.goto(B + path);
   const links = page.locator("main [data-testid=source-link], [data-testid=source-link]");
   await links.first().waitFor({ state: "attached" });

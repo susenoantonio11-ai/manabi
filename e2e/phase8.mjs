@@ -108,18 +108,18 @@ step("detail soal: gambar dan penjelasan gambar tampil");
 await page.screenshot({ path: `${out}/p8-06-question-image.png`, fullPage: true });
 
 // 4. Library
-await page.goto(`${B}/vocabulary/learn?view=dashboard&list=found`);
+await page.goto(`${B}/vocabulary/learn?tab=material&list=found`);
 await page.waitForSelector("[data-testid=vocab-list] li");
 await page.locator("[data-testid=vocab-list] li button").first().click();
 await page.getByRole("dialog").getByText(/Muncul di soal/).waitFor();
 step("Kosakata Library dan detail kata");
 await page.screenshot({ path: `${out}/p8-07-vocab.png`, fullPage: true });
 await page.keyboard.press("Escape");
-// Kanji lewat bacaan di pencarian Kanji Hub, lalu halaman detailnya
-await page.goto(`${B}/kanji`);
+// Kanji lewat bacaan di pencarian tab Materi, lalu halaman detailnya
+await page.goto(`${B}/kanji/learn?tab=material`);
 await page.fill("[data-testid=kanji-find-input]", "ひるがえ");
 await page.locator("[data-testid=kanji-find-item]", { hasText: "翻" }).first().waitFor();
-step("Kanji Hub: pencarian lewat bacaan");
+step("Kanji: pencarian lewat bacaan");
 await page.goto(`${B}/library/kanji/${encodeURIComponent("翻")}`);
 await page.waitForSelector("[data-testid=kanji-info]");
 await page.getByText("Jumlah Goresan").waitFor();

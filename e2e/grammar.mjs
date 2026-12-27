@@ -68,9 +68,9 @@ assert(r.ok(), `login ${r.status()}`);
 
 // ---- TEST 1: halaman lama dialihkan
 await page.goto(`${B}/grammar/library?level=2`);
-await page.waitForURL((u) => u.pathname === "/grammar");
-await page.getByTestId("grammar-hub").waitFor();
-pass(1, "/grammar/library dialihkan ke Grammar Hub");
+await page.waitForURL((u) => u.pathname === "/grammar/learn");
+await page.getByTestId("virtual-classroom").waitFor();
+pass(1, "/grammar/library dialihkan ke kelas Grammar");
 
 // ---- TEST 3-5: upload banyak file sekaligus (PDF teks, DOCX, PDF scan)
 await page.goto(`${B}/grammar/import`);
@@ -172,12 +172,12 @@ assert(/Review Required/.test(hist) && /grammar-n2\.pdf/.test(hist) && /scan-gra
 await page.screenshot({ path: `${out}/g16-history.png`, fullPage: true });
 pass(16, "Riwayat import menampilkan dokumen, tanggal, status, jumlah terdeteksi/disetujui/diimport/ditolak, dan bisa dibuka lagi");
 
-// ---- TEST 17: favorit tersimpan dan tampil di hub
+// ---- TEST 17: favorit tersimpan dan tampil di tab Materi
 const favRes = await page.request.put(`${B}/api/v1/grammar/${gid}/state`, { data: { favorite: true } });
 assert(favRes.ok(), `favorit ${favRes.status()}`);
-await page.goto(`${B}/grammar`);
+await page.goto(`${B}/grammar/learn?tab=material`);
 await page.getByTestId("grammar-favorites").getByText("～わりに").waitFor();
-pass(17, "Pola favorit tampil di Grammar Hub");
+pass(17, "Pola favorit tampil di tab Materi");
 
 // ---- mobile
 const m = await browser.newContext({ ...devices["Pixel 7"] });

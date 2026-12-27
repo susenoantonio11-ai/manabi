@@ -1,6 +1,6 @@
 // E2E kelas Grammar (docs/52, docs/113): ClassShell (roadmap hide/unhide, status belajar tersimpan, furigana on/off, tab
 // Slide/Latihan, Chat hanya saat diklik), tautan lama (/grammar?id=, /grammar/library), dan tidak ada teks merah.
-// Halaman /grammar dan jenis latihan yang baru diuji di grammar-master.mjs.
+// Pintu /grammar diuji di class-entry.mjs, jenis latihannya di material-practice.mjs.
 // Butuh akun admin (gerbang Student Portal) dan pola (scripts.seed).
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
@@ -24,7 +24,6 @@ await page.waitForURL((u) => !u.pathname.startsWith("/login"));
 
 // Kelas
 await page.goto(`${B}/grammar/learn?level=${LEVEL}`);
-await page.click("[data-testid=dash-open-class]"); // dari dashboard kelas (docs/69) ke isi kelas
 await page.click("[data-testid=virtual-tab-materials]");
 await page.waitForSelector("[data-testid=grammar-lesson]");
 ok(await page.locator("[data-testid=class-shell] [data-testid=class-back]").isVisible(), "Back ada");
@@ -66,12 +65,12 @@ await page.click("[data-testid=virtual-tab-materials]");
 await page.waitForSelector("[data-testid=grammar-pattern]");
 ok(true, "/grammar/library?id= dialihkan ke kelas");
 await page.goto(`${B}/grammar/library?level=1`);
-await page.waitForURL((u) => u.pathname === "/grammar");
-await page.waitForSelector("[data-testid=grammar-hub]");
-ok(await page.locator('a[href*="/grammar/library"]').count() === 0, "/grammar/library dialihkan ke hub, tidak ada tautan ke halaman lama");
+await page.waitForURL((u) => u.pathname === "/grammar/learn");
+await page.waitForSelector("[data-testid=virtual-classroom]");
+ok(await page.locator('a[href*="/grammar/library"]').count() === 0, "/grammar/library dialihkan ke kelas, tidak ada tautan ke halaman lama");
 
 // Teks merah
-for (const path of [`/grammar?level=${LEVEL}`, `/grammar/learn?level=${LEVEL}`]) {
+for (const path of [`/grammar/learn?level=${LEVEL}`]) {
   await page.goto(`${B}${path}`);
   await page.waitForTimeout(1500);
   const red = await page.evaluate(() => [...document.querySelectorAll(".mcl-scope *")].filter((e) => {

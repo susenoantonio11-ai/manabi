@@ -29,13 +29,6 @@ ok(mods.module_size === 50 && mods.modules.length > 1, `ada ${mods.modules.lengt
 ok(mods.modules[0].levels[0] === 5, "modul 1 dimulai dari N5");
 ok(mods.modules.at(-1).levels.at(-1) === 1, "modul terakhir berakhir di N1");
 
-// Hub
-await page.goto(`${B}/kanji`);
-await page.waitForSelector("[data-testid=kanji-hub]");
-// Modul, asal-usul, progres, dan pencarian ada di dashboard Kanji Learning (docs/71, e2e/kanji-classroom.mjs)
-for (const id of ["kanji-door", "kanji-enter-room", "kanji-room-demo"])
-  ok(await page.locator(`[data-testid=${id}]`).isVisible(), `hub: ${id}`);
-
 // Learning
 await page.goto(`${B}/kanji/learn?module=1&view=class`);
 await page.click("[data-testid=virtual-tab-materials]");
@@ -75,10 +68,10 @@ ok(true, "tab Latihan memuat latihan per materi (rincian: e2e/material-practice.
 
 // Kanji Library lama dihapus, alamatnya dialihkan (rincian: e2e/removed-pages.mjs)
 await page.goto(`${B}/library/kanji`);
-ok(new URL(page.url()).pathname === "/kanji", "Kanji Library lama dialihkan ke hub");
+ok(new URL(page.url()).pathname === "/kanji/learn", "Kanji Library lama dialihkan ke kelas");
 
 // Tidak ada teks merah
-for (const p of ["/kanji", "/kanji/learn?module=1"]) {
+for (const p of ["/kanji/learn?module=1", "/kanji/learn?module=1&tab=material"]) {
   await page.goto(`${B}${p}`);
   await page.waitForLoadState("networkidle");
   const red = await page.evaluate(() => [...document.querySelectorAll("body *")].filter((el) => {

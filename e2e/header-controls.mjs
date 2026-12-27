@@ -7,8 +7,8 @@ const BASE = process.env.BASE ?? "http://localhost:3000";
 const OUT = process.env.OUT ?? "/tmp";
 const results = [];
 const check = (name, ok, extra = "") => { results.push({ name, ok }); console.log(`${ok ? "PASS" : "FAIL"} ${name} ${extra}`); };
-const ROUTES = ["/dashboard", "/exam", "/tutor", "/cards/study", "/questions", "/import", "/grammar",
-  "/kanji", "/vocabulary", "/my-learning", "/settings"];
+const ROUTES = ["/dashboard", "/exam", "/tutor", "/cards/study", "/questions", "/import",
+  "/my-learning", "/settings"];
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });

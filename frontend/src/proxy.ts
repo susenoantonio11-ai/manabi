@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { doorTarget, isClassDoor } from "@/lib/class-doors";
 
 // Pengecekan OPTIMISTIS saja (hanya keberadaan cookie penanda sesi). Otorisasi sebenarnya
 // dilakukan backend FastAPI di setiap request API.
@@ -48,6 +49,8 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL(HOME_PATH, request.url));
   }
   if (isOpen) return NextResponse.next();
+  // Menu kelas untuk tamu membuka halaman Smart Classroom, bukan /login (docs/160). Yang punya sesi diarahkan di ClassDoor.
+  if (!hasSession && isClassDoor(pathname)) return NextResponse.redirect(new URL(doorTarget(pathname, "other"), request.url));
 
   if (!hasSession && !isPublic) {
     const url = new URL("/login", request.url);

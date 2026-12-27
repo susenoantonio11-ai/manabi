@@ -90,7 +90,7 @@ if (!process.env.ONLY_HOME) {
     const c = await context(locale, width);
     const login = await c.request.post(`${B}/api/v1/auth/login`, { data: { email: process.env.E2E_EMAIL || "demo@example.com", password: process.env.E2E_PASSWORD || "DemoPass123!" } });
     ok(login.ok(), "login");
-    for (const path of ["/course/jlpt", "/course/jft", "/kanji", "/kanji/learn", "/exam"]) (await visit(c, path, `${path.slice(1).replace("/", "-")}-${locale}-${width}`)).close();
+    for (const path of ["/course/jlpt", "/course/jft", "/kanji/learn", "/exam"]) (await visit(c, path, `${path.slice(1).replace("/", "-")}-${locale}-${width}`)).close();
   }
 }
 ok(!errors.length, `tidak ada galat JavaScript ${errors}`);

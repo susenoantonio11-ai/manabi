@@ -14,7 +14,7 @@ import { useCallback, useEffect, useState } from "react";
 import { BookOpenText, ChevronLeft, ChevronRight, CircleCheck, CircleDot, FileText, KeyRound, Languages, LayoutList, PlayCircle, Settings2, Volume2 } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import type { VirtualBoard, VirtualLesson } from "@/components/class/class-lesson";
-import { useClassHistory, type ClassDashboardData } from "@/components/class/class-dashboard";
+import { useClassHistory, useRoomStart, useWatchable, type ClassDashboardData } from "@/components/class/class-dashboard";
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
 import { RowScore } from "@/components/class/material-practice/practice-sheet";
 import { useMaterialScores } from "@/components/class/material-practice/practice-store";
@@ -25,7 +25,7 @@ import { SlideReader } from "@/components/class/slide-reader";
 import { fill } from "@/components/course/jlpt-text";
 import { useBoardDone } from "@/components/kanji/kanji-live-board";
 import { SenseiLessonStrip } from "@/components/lesson/sensei-lesson-strip";
-import { PROGRAM_CRUMB } from "@/lib/course-labels";
+import { PROGRAM_CRUMB, PROGRAMS_HREF } from "@/lib/course-labels";
 import { MANABI_SENSEI, READING_MASTER_CLASS } from "@/lib/brand-assets";
 import { readingLessonKey } from "@/lib/explainers";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
@@ -84,6 +84,12 @@ export function ReadingLearnClass() {
   const lesson = linked ?? list.find((l) => !isCleared(done, l.id)) ?? list[0];
   const at = LESSONS.indexOf(lesson);
   const idx = list.indexOf(lesson);
+  useRoomStart({
+    lessons: moved ? null : list.map((l) => ({ key: readingLessonKey(l.id), params: { level: String(l.level), lesson: l.id }, open: !isCleared(done, l.id) })),
+    at: idx,
+    fixed: !!linked,
+    watchable: useWatchable("lesson"),
+  });
   const name = say(lesson.name, locale);
   const lessonName = fill(T.readingN, { s: pad(lesson.number) });
   const cleared = list.filter((l) => isCleared(done, l.id)).length;
@@ -441,8 +447,8 @@ export function ReadingLearnClass() {
       explain={{
         keys: [...(examItem?.answered ? [`question:${examItem.id}`, ...(examItem.passage ? [`passage:${examItem.passage}`] : [])] : []), readingLessonKey(lesson.id)],
       }}
-      backFallback="/practice/reading"
-      crumbs={[PROGRAM_CRUMB, { label: READING_MASTER_CLASS, href: "/practice/reading" }, { label: `N${level} · ${lessonName}` }]}
+      backFallback={PROGRAMS_HREF}
+      crumbs={[PROGRAM_CRUMB, { label: READING_MASTER_CLASS }, { label: `N${level} · ${lessonName}` }]}
       eyebrow={`MANABI READING · N${level}`}
       title={`${READING_MASTER_CLASS} – ${lessonName}`}
       titleJa="読解"

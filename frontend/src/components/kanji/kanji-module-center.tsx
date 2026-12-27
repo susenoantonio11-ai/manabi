@@ -121,7 +121,7 @@ export function KanjiModuleCenter({
                         <ListTree className="size-4" aria-hidden /> {t(k("classDash.openClass"))}
                       </button>
                       <button type="button" className="dk-btn" onClick={() => open()} disabled={!detail} data-testid="kanji-open-room">
-                        <PlayCircle className="size-4" aria-hidden /> {t(k("virtualClass.enter"))}
+                        <PlayCircle className="size-4" aria-hidden /> Smartboard
                       </button>
                     </div>
                   </div>

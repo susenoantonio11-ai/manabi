@@ -142,6 +142,12 @@
 .scr-ticket .jh-serif { margin: 4px 0 14px; font-size: clamp(28px, 2.9vw, 42px); }
 .scr-ticket p:nth-child(3) { margin-bottom: 20px; padding-top: 14px; border-top: 1px solid #111; }
 .scr-extra { padding-top: 64px; }
+/* Isi bekas halaman depan di dalam ruang: pencari pelajaran di tab Materi, catatan lain dan tujuan di tab Catatan (docs/160) */
+.scr-finder { margin-bottom: 28px; }
+.scr-record { margin-top: 28px; padding-bottom: 28px; background: none; font-size: 17px; }
+.scr-record .scr-sec { padding-top: 36px; }
+.scr-record .jh-h2 { font-size: clamp(26px, 2.6vw, 34px); }
+.scr-record .scr-panelbox { padding: clamp(18px, 2.4vw, 32px); }
 
 /* ---------- Ruang belajar (docs/148) ---------- */
 /* Selebar layar, hanya selama ruang terpasang (penanda di <html> dari ClassRoom). --room-top = tinggi header situs. */

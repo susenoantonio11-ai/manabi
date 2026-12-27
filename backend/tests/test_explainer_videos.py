@@ -139,6 +139,8 @@ def test_upload_process_review_approve_student(client, db, s3, worker):  # noqa:
     register(client, email=login["email"])
     client.post("/api/v1/auth/login", json=login)
     assert client.get(STUDENT, params={"key": key}).json() == []
+    watchable = lambda kind="grammar": client.get("/api/v1/study/explainers/watchable", params={"kind": kind})  # noqa: E731
+    assert watchable().json() == {"videos": [], "boards": []}  # belum disetujui = tidak ditawarkan saat kelas dibuka
     assert client.get(f"{STUDENT}/{x['id']}/url").status_code == 404
     for call in (client.get(ADMIN), client.post(f"{ADMIN}/{x['id']}/approve"), client.delete(f"{ADMIN}/{x['id']}")):
         assert call.status_code == 403
@@ -159,6 +161,8 @@ def test_upload_process_review_approve_student(client, db, s3, worker):  # noqa:
     client.post("/api/v1/auth/login", json=login)
     got = client.get(STUDENT, params={"key": [key, "kanji:日"]}).json()
     assert [(g["id"], g["lang"], g["keyed"]) for g in got] == [(x["id"], "ja", True)] and "filename" not in got[0]
+    assert watchable().json() == {"videos": [key], "boards": []} and watchable("kanji").json()["videos"] == []
+    assert watchable("lain").status_code == 422
     assert httpx.get(client.get(f"{STUDENT}/{x['id']}/url").json()["url"]).content == MP4 + b"hasil"
     assert client.get("/api/v1/study/explainers/version", params={"key": key}).json()["version"] != version
 

@@ -9,6 +9,7 @@ from app.core.rate_limit import limiter
 from app.schemas.explainer import (
     AdminItem, AdminOut, AudioProgress, GenerateIn, LessonOut, MaterialKind, MaterialList, PatchIn, PatternChoice, PatternIn, PatternOut,
     PatternSuggestIn, PlayerOut, Program, RejectIn, SourceOut, TargetIn, TopicDraftOut, TopicIn, TopicKind, TopicOut, TopicSuggestIn,
+    WatchableOut,
 )
 from app.schemas.grammar import AssistOut
 from app.schemas.lesson_board import BoardIn, BoardOut
@@ -32,6 +33,12 @@ def published(user: CurrentUser, db: DbSession, key: Annotated[list[str], Query(
 def version(user: CurrentUser, db: DbSession, key: Annotated[list[str], Query(min_length=1, max_length=20)]):
     """Dibaca pemutar tiap beberapa detik: berubah = ada narasi yang baru disimpan atau disetujui."""
     return {"version": svc.version(db, [k[:160] for k in key])}
+
+
+@router.get("/watchable", response_model=WatchableOut)
+def watchable(user: CurrentUser, db: DbSession, kind: Annotated[str, Query(pattern="^(grammar|kanji|vocab|lesson|choukai)$")]):
+    """Materi yang sudah punya pembahasan tayang, untuk memilih pelajaran saat kelas dibuka dari menu (docs/160)."""
+    return svc.watchable(db, kind)
 
 
 @router.get("/boards", response_model=list[BoardOut])
