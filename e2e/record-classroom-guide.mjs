@@ -64,8 +64,8 @@ const step = async (sel, text, { click = false, ms } = {}) => {
   if (click) { await page.click(sel); await page.waitForTimeout(900); }
 };
 
-await say("Ini halaman depan Smart Classroom. Pelajaran berikutnya sudah tertulis di papan.");
-await step("[data-testid=dash-time]", "Pilih waktu belajarmu: 10, 25, atau 45 menit.");
+await say("Ini halaman depan Smart Classroom. Pelajaran berikutnya ada di baris paling atas.");
+await step("[data-testid=time-25]", "Pilih waktu belajarmu: 10, 25, atau 45 menit.");
 await step("[data-testid=dash-notes]", "Setiap pelajaran yang selesai menjadi satu halaman di buku catatanmu.");
 await step("[data-testid=virtual-class-enter]", "Tekan Masuk Smart Classroom untuk mulai belajar.", { click: true });
 await page.waitForSelector("[data-testid=virtual-classroom]");

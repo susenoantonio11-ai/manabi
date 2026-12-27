@@ -496,7 +496,7 @@ export function ClassBoard({
     </section>
   );
 
-  // Hanya kelas yang punya papan interaktif yang perlu memilih papan. Coret bebas ada di tab Catatan (docs/154).
+  // Hanya kelas yang punya papan interaktif yang perlu memilih papan. Coret bebas ada di tab Catatan (docs/155).
   const modes = step === "form" && lesson?.live && (
     <div className="scr-modes" role="tablist" aria-label="Smartboard">
       {(

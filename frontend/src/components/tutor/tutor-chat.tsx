@@ -97,7 +97,9 @@ function contextLabel(level: number, topic: Topic | null) {
 }
 function splitContext(content: string): { ctx: string | null; body: string } {
   const m = CTX_RE.exec(content);
-  return m ? { ctx: m[1], body: content.slice(m[0].length) } : { ctx: null, body: content };
+  // Isi papan dari chat kelas hanya untuk AI (sensei-chat.tsx)
+  const body = content.slice(m?.[0].length ?? 0).replace(/\n\[Papan: [^\]]*\]?$/, "");
+  return { ctx: m?.[1] ?? null, body };
 }
 
 function dayGroup(iso: string): string {

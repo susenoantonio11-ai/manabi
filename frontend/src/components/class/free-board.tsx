@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Coret bebas di buku catatan Smart Classroom (docs/154): tulis kanji atau kana dengan jari, pena, atau mouse. Coretannya disimpan
+ * Coret bebas di buku catatan Smart Classroom (docs/155): tulis kanji atau kana dengan jari, pena, atau mouse. Coretannya disimpan
  * sebagai garis di catatan pelajaran, jadi muncul lagi di perangkat lain.
  */
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";

@@ -90,7 +90,7 @@ def test_notes_belong_to_one_student(client):
 
 
 def test_note_keeps_the_drawing(client):
-    """Coret bebas (docs/154) tersimpan di catatan dan tidak hilang oleh tab lama yang belum mengenalnya."""
+    """Coret bebas (docs/155) tersimpan di catatan dan tidak hilang oleh tab lama yang belum mengenalnya."""
     register(client)
     note = {"course": "grammar", "lesson_key": "grammar:2", "title": "〜以上（は）", "href": "/grammar/learn?point=2"}
     drawing = [{"t": "ink", "p": [10, 20, 30, 40]}, {"t": "eraser", "p": [5, 5]}]

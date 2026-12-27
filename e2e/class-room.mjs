@@ -51,7 +51,7 @@ const room = (path) => `${path}?view=class&tab=board`;
   await at("board-step-form").click();
   await p.waitForTimeout(300);
   ok((await p.evaluate(() => document.documentElement.scrollHeight - innerHeight)) <= 0, "langkah 形 tetap satu layar");
-  // Hijau papan sampai ke atas dan coret bebas ada di Catatan (docs/154)
+  // Hijau papan sampai ke atas dan coret bebas ada di Catatan (docs/155)
   const gap = () => p.evaluate(() => document.querySelector(".scr-room .avr-chalk").getBoundingClientRect().top - document.querySelector(".scr-bar").getBoundingClientRect().bottom);
   ok(Math.abs(await gap()) < 1 && (await p.locator(".scr-modes").count()) === 0, "papan 形 tepat di bawah baris atas, tanpa pita hijau polos");
   await at("virtual-tab-notes").click();
@@ -128,7 +128,10 @@ const room = (path) => `${path}?view=class&tab=board`;
   // Keluar ruang: lebar halaman lain tidak ikut berubah
   await at("virtual-class-exit").click();
   await at("class-dashboard").waitFor();
-  ok(await p.evaluate(() => !("classRoom" in document.documentElement.dataset) && getComputedStyle(document.querySelector(".manabi-main")).paddingLeft === "24px"), "halaman depan kelas kembali ke lebar bersama");
+  ok(await p.evaluate(() => !("classRoom" in document.documentElement.dataset) && "classFront" in document.documentElement.dataset), "halaman depan kelas tampil, lebar ruang dilepas"); // halaman depannya sendiri selebar layar (docs/154)
+  await p.goto(`${B}/grammar`);
+  await p.waitForFunction(() => !("classFront" in document.documentElement.dataset) && getComputedStyle(document.querySelector(".manabi-main")).paddingLeft === "24px");
+  ok(true, "halaman lain kembali ke lebar bersama");
 }
 
 /* ---------- Siswa ---------- */

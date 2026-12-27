@@ -5837,6 +5837,7 @@
       "jlpt-demo": "JLPTページのデモ動画",
       "jft-demo": "JFTページのSmart Exam Room",
       "class-guide": "全クラス共通のガイド動画",
+      "classroom-promo": "Smart Classroomの紹介動画",
       "guide-intro": "Introduce to Japanese",
       "guide-jft": "JFTクラス",
       "guide-lesson": "先生の教材",
@@ -5855,10 +5856,12 @@
       "home-exam": "16:9が最適です。試験カードの下で、音声なしで繰り返し再生されます。",
       "jlpt-demo": "最適なサイズは16:9です。ほかのサイズも全体が表示されます。",
       "jft-demo": "最適なサイズは16:9です。ほかのサイズも全体が表示されます。",
-      "class-guide": "最適な比率は16:9です。各クラスの最初のページに表示されます。"
+      "class-guide": "最適な比率は16:9です。各クラスの最初のページに表示されます。",
+      "classroom-promo": "最適な比率は16:9です。Smart Classroomページの大きな画面で「動画を見る」を押すと音声つきで再生されます。動画を登録するとボタンが表示されます。"
     },
     "live": "公開中: {name}",
     "default": "標準の動画",
+    "none": "まだ動画がありません",
     "follows": "全クラス共通の動画を使用",
     "replace": "動画を差し替える",
     "add": "専用の動画を設定",
