@@ -4797,7 +4797,7 @@
     "micNoSpeech": "Suara tidak terdengar. Tekan mikrofon dan bicara lagi.",
     "micFailed": "Mikrofon gagal dipakai. Coba lagi atau ketik pertanyaan di Chat.",
     "stateListening": "Mendengarkan Anda…",
-    "speechLang": "Bahasa mikrofon dan suara jawaban",
+    "speechLang": "Bahasa mikrofon",
     "micConsent": "Mikrofon memakai pengenalan suara browser: ucapan Anda diubah menjadi teks oleh layanan suara browser (misalnya Google di Chrome), lalu teksnya dikirim ke AI Tutor MANABI. MANABI tidak merekam audio Anda.",
     "micAgree": "Setuju dan pakai mikrofon",
     "mode": "Mode Belajar: Smart Classroom",

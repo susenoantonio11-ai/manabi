@@ -5,7 +5,7 @@
  * (aturan user 2026-12-20), walau tidak tampak di contoh desain. Memakai API tutor yang sudah ada
  * (POST /ai/tutor/messages, percakapan tersimpan dan bisa dilanjutkan di /tutor), foto Sensei dari MANABI_SENSEI.
  * Soal yang sedang dibuka dikirim sebagai question_id supaya jawaban AI memakai konteks soal dan bacaannya.
- * Jawaban mengikuti bahasa situs yang dipilih siswa (`lang`, docs/122).
+ * Jawaban mengikuti bahasa situs (`lang`, docs/122) sampai siswa memilih sendiri satu dari 12 bahasa (docs/151).
  * Bila AI belum diaktifkan admin, panel menampilkan status jujur, tanpa jawaban palsu.
  */
 import Link from "next/link";
@@ -15,6 +15,7 @@ import { ClassroomChatContext } from "@/components/class/class-lesson";
 import { CLASSROOM_TEXT } from "@/components/class/classroom-text";
 import { fill } from "@/components/course/jlpt-text";
 import { SafeText, plainText } from "@/components/tutor/safe-text";
+import { VoiceSources } from "@/components/sources/voice-sources";
 import { useMic } from "@/components/class/use-mic";
 import { api } from "@/lib/api";
 import {
@@ -23,10 +24,14 @@ import {
   type AIStatus,
   type ChatMessage,
 } from "@/lib/ai-schemas";
+import { TRANSLATE_LANGS } from "@/lib/translate-langs";
 import { MANABI_SENSEI } from "@/lib/brand-assets";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 
 const k = (key: string) => key as I18nKey;
+const LANG_KEY = "manabi.chat.lang";
+/** Kode bahasa mikrofon untuk setiap bahasa jawaban. */
+const MIC_LANG: Record<string, string> = { id: "id-ID", en: "en-US", ja: "ja-JP", zh: "zh-CN", ko: "ko-KR", vi: "vi-VN", th: "th-TH", tl: "fil-PH", my: "my-MM", km: "km-KH", ne: "ne-NP", es: "es-ES" };
 const CTX_RE = /^\[Konteks: [^\]]*\]\n/;
 
 /**
@@ -60,7 +65,30 @@ export function SenseiChat({
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Jawaban terakhir dibacakan suara server, atau suaranya sedang tidak tersedia. */
+  const [heard, setHeard] = useState<"spoken" | "off" | "noLang" | null>(null);
+  /** Bahasa jawaban yang dipilih siswa. null = bahasa situs. */
+  const [picked, setPicked] = useState<string | null>(null);
+  const answerIn = picked ?? locale;
   const listRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(LANG_KEY);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- pilihan bahasa hanya bisa dibaca di browser
+      if (TRANSLATE_LANGS.some((x) => x.code === saved)) setPicked(saved);
+    } catch {
+      /* localStorage diblokir: bahasa situs */
+    }
+  }, []);
+  const pickLang = (code: string) => {
+    setPicked(code);
+    try {
+      window.localStorage.setItem(LANG_KEY, code);
+    } catch {
+      /* localStorage diblokir: berlaku sampai halaman ditutup */
+    }
+  };
 
   useEffect(() => {
     let alive = true;
@@ -79,6 +107,7 @@ export function SenseiChat({
     setConvId(null);
     setMessages([]);
     setError(null);
+    setHeard(null);
   }
 
   useEffect(() => {
@@ -95,6 +124,7 @@ export function SenseiChat({
     const content = convId ? body : `[Konteks: ${context}]\n${body}`;
     setSending(true);
     setError(null);
+    setHeard(null);
     setInput("");
     setMessages((m) => [
       ...m,
@@ -112,13 +142,16 @@ export function SenseiChat({
           content,
           conversation_id: convId,
           question_id: convId ? null : (questionId ?? null),
-          lang: locale,
+          lang: answerIn,
         },
       });
       setConvId(d.id);
       setMessages(d.messages);
       const reply = d.messages.at(-1);
-      if (aloud && reply && reply.role !== "user") room?.say(plainText(reply.content));
+      if (aloud && room && reply && reply.role !== "user") {
+        void room.say(plainText(reply.content), answerIn).then((r) => r !== "spoken" && setHeard(r));
+        setHeard("spoken");
+      }
     } catch (e) {
       setMessages((m) => m.filter((x) => !x.id.startsWith("tmp-")));
       setInput(body);
@@ -128,7 +161,7 @@ export function SenseiChat({
     }
   }
 
-  const mic = useMic(room?.speechLang ?? "ja-JP", (text) => void send(text, true));
+  const mic = useMic(room?.micLang ?? MIC_LANG[answerIn], (text) => void send(text, true));
 
   return (
     <section
@@ -182,6 +215,16 @@ export function SenseiChat({
           </div>
         )}
       </header>
+      <label className="mss-lang">
+        <span>{T.answerIn}</span>
+        <select value={answerIn} onChange={(e) => pickLang(e.target.value)} data-testid="sensei-answer-lang">
+          {TRANSLATE_LANGS.map((x) => (
+            <option key={x.code} value={x.code} lang={x.code}>
+              {x.label}
+            </option>
+          ))}
+        </select>
+      </label>
 
       <div className="mss-body" ref={listRef} aria-live="polite">
         {messages.length === 0 ? (
@@ -237,6 +280,11 @@ export function SenseiChat({
         {status !== null && status !== "error" && !status.configured && (
           <p className="mss-note" data-testid="sensei-off">
             {t(k("sensei.notConfigured"))}
+          </p>
+        )}
+        {heard && (
+          <p className="mss-note" role="status" data-testid="sensei-voice-note">
+            {heard === "off" ? T.voiceSilent : heard === "noLang" ? T.voiceNoLang : <VoiceSources machine newTab />}
           </p>
         )}
         {error && (

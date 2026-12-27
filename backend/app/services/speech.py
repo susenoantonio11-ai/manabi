@@ -27,7 +27,8 @@ from app.core.config import get_settings
 from app.services import clone_voice, heygen, storage, tts
 
 log = logging.getLogger("app.speech")
-Lang = Literal["id", "ja", "en"]
+Lang = Literal["id", "ja", "en", "ko", "vi", "es"]
+MULTI_LANGS = ("id", "en", "ko", "vi", "es")  # bahasa siswa yang dibacakan Supertonic 3
 VERSION = "v1"  # naikkan bila cara membuat suara berubah, supaya audio lama tidak dipakai lagi
 RATE = 44100
 MULTI_VOICE = {"male": "M1", "female": "F1"}
@@ -67,7 +68,7 @@ def languages() -> list[str]:
                 ok = False
             _multi_seen = (time.monotonic(), ok)
         if ok and out:  # ucapan campuran juga membutuhkan suara Jepang
-            out += ["id", "en"]
+            out += MULTI_LANGS
     return out
 
 
