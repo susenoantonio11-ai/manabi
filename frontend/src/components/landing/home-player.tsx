@@ -54,14 +54,3 @@ export function usePlayer<T extends HTMLMediaElement>(ref: RefObject<T | null>, 
 
 export const PLAY = "M7 4l14 8-14 8z";
 export const PAUSE = "M6 4h4v16H6zM14 4h4v16h-4z";
-
-/** Tombol bulat putar atau jeda. */
-export function RoundButton({ on, label, className, onClick, testId }: { on?: boolean; label: string; className: string; onClick: () => void; testId?: string }) {
-  return (
-    <button type="button" className={`hm-round ${className}`} onClick={onClick} aria-label={label} data-testid={testId}>
-      <svg viewBox="0 0 24 24" aria-hidden>
-        <path d={on ? PAUSE : PLAY} />
-      </svg>
-    </button>
-  );
-}
