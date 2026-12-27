@@ -9,12 +9,13 @@
  * Suara: satu file audio per adegan dari server (docs/61): Jepang = VOICEVOX, Indonesia/Inggris = Supertonic 3. Adegan
  * berikutnya diunduh lebih awal. Suara browser hanya cadangan, dan bila itu pun tidak ada teks tetap berjalan.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
-import { Captions, CaptionsOff, Loader2, Lock, Maximize2, Minimize2, MonitorPlay, Pause, Play, RotateCcw, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { Captions, CaptionsOff, Gauge, Languages, LayoutPanelTop, Loader2, Lock, MonitorPlay, Pause, Play, RotateCcw, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react";
 import { VoiceSources } from "@/components/sources/voice-sources";
 import { ExplainerBoard, Ruby } from "@/components/class/explainer-board";
 import { ExplainerVideoPlayer } from "@/components/class/explainer-video-player";
-import { SubtitlePicker, subtitleLang } from "@/components/class/subtitle-picker";
+import { PlayerScreen, type MenuRow } from "@/components/class/player-screen";
+import { SubtitlePicker, SubtitleStatus, subtitleLang, subtitleRow } from "@/components/class/subtitle-picker";
 import { EXPLAIN_LANGS, clock, estimateSeconds, isFixedScene, sceneAudioUrl, sceneLang, speechParts, type ExplainLang, type ExplainMode, type Explainer } from "@/lib/explainers";
 import type { ExplainerVideo } from "@/lib/explainer-videos";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
@@ -56,7 +57,7 @@ export type PlayerVoice = {
 };
 
 /** Tab "Pembahasan" di ruang kelas. Isinya dimuat ruang kelas dan dipakai bersama Smartboard (docs/66). */
-export function ExplainerPanel({ explained, sound, full, onFull }: { explained: Explained; sound: PlayerVoice; full?: boolean; onFull?: () => void }) {
+export function ExplainerPanel({ explained, sound, onEdit }: { explained: Explained; sound: PlayerVoice; /** Edit papan video, hanya untuk akun official. */ onEdit?: (videoId: string) => void }) {
   const { t } = useI18n();
   const message = (title: string, note: string, Icon = MonitorPlay) => (
     <div className="avr-empty" data-testid="explainer-empty">
@@ -69,11 +70,11 @@ export function ExplainerPanel({ explained, sound, full, onFull }: { explained: 
   if (explained.state === "loading") return <p className="avr-empty">{t(k("explainer.loading"))}</p>;
   if (explained.state === "failed") return message(t(k("explainer.failedTitle")), t(k("explainer.failedNote")));
   if (explained.state !== "ready") return message(t(k("explainer.emptyTitle")), t(k("explainer.emptyNote")));
-  return <ExplainerStage key={explained.key} scripts={explained.scripts} videos={explained.videos} sound={sound} full={full} onFull={onFull} />;
+  return <ExplainerStage key={explained.key} scripts={explained.scripts} videos={explained.videos} sound={sound} onEdit={onEdit} />;
 }
 
 /** Video avatar dan papan bersuara untuk materi yang sama. Pilihan tampilan hanya muncul bila keduanya ada. */
-function ExplainerStage({ scripts, videos, sound, full, onFull }: { scripts: Explainer[]; videos: ExplainerVideo[]; sound: PlayerVoice; full?: boolean; onFull?: () => void }) {
+function ExplainerStage({ scripts, videos, sound, onEdit }: { scripts: Explainer[]; videos: ExplainerVideo[]; sound: PlayerVoice; onEdit?: (videoId: string) => void }) {
   const { t } = useI18n();
   const [pref, setPref] = useState(readPref);
   const update = (p: Partial<ExplainPref>) => {
@@ -81,60 +82,32 @@ function ExplainerStage({ scripts, videos, sound, full, onFull }: { scripts: Exp
     setPref((x) => ({ ...x, ...p }));
   };
   const { video, view } = pickView({ scripts, videos }, pref);
-  const viewPick = video && scripts.length > 0 && (
-    <div className="exp-pick">
-      <span id="exp-view">{t(k("explainer.video.view"))}</span>
-      <div className="avc-seg" role="tablist" aria-labelledby="exp-view">
-        {(["video", "voice"] as const).map((v) => (
-          <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => update({ view: v })} data-testid={`explainer-view-${v}`}>
-            {t(k(`explainer.video.${v === "video" ? "asVideo" : "asVoice"}`))}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-  if (view === "voice" || !video) return <ExplainerPlayer scripts={scripts} sound={sound} picks={viewPick} full={full} onFull={onFull} />;
-  return (
-    <ExplainerVideoPlayer
-      key={video.id}
-      video={video}
-      sound={sound}
-      prefs={pref}
-      onPrefs={savePref}
-      full={full}
-      onFull={onFull}
-      picks={
-        <>
-          <div className="exp-pick">
-            <span id="exp-vlang">{t(k("explainer.lang"))}</span>
-            <div className="avc-seg" role="tablist" aria-labelledby="exp-vlang">
-              {EXPLAIN_LANGS.map((l) => {
-                const has = videos.some((v) => v.lang === l.id);
-                return (
-                  <button
-                    key={l.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={video.lang === l.id}
-                    disabled={!has && !scripts.length}
-                    // Bahasa tanpa video tetap bisa dipilih: dijelaskan papan bersuara
-                    onClick={() => update(has ? { lang: l.id } : { lang: l.id, view: "voice" })}
-                    data-testid={`explainer-lang-${l.id}`}
-                  >
-                    {l.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-          {viewPick}
-        </>
-      }
-    />
-  );
+  const viewRow: MenuRow[] =
+    video && scripts.length > 0
+      ? [
+          {
+            id: "view",
+            label: t(k("explainer.video.view")),
+            icon: <LayoutPanelTop aria-hidden />,
+            options: (["video", "voice"] as const).map((v) => ({ id: v, label: t(k(`explainer.video.${v === "video" ? "asVideo" : "asVoice"}`)), on: view === v, testId: `explainer-view-${v}`, pick: () => update({ view: v }) })),
+          },
+        ]
+      : [];
+  if (view === "voice" || !video) return <ExplainerPlayer scripts={scripts} sound={sound} room={{ rows: viewRow }} />;
+  const langRow: MenuRow = {
+    id: "lang",
+    label: t(k("explainer.lang")),
+    icon: <Languages aria-hidden />,
+    options: EXPLAIN_LANGS.map((l) => {
+      const has = videos.some((v) => v.lang === l.id);
+      // Bahasa tanpa video tetap bisa dipilih: dijelaskan papan bersuara
+      return { id: l.id, label: l.label, lang: l.id, on: video.lang === l.id, off: !has && !scripts.length, testId: `explainer-lang-${l.id}`, pick: () => update(has ? { lang: l.id } : { lang: l.id, view: "voice" }) };
+    }),
+  };
+  return <ExplainerVideoPlayer key={video.id} video={video} sound={sound} prefs={pref} onPrefs={savePref} room={{ rows: [langRow, ...viewRow], onEdit: onEdit && (() => onEdit(video.id)) }} />;
 }
 
-export function ExplainerPlayer({ scripts, sound, draft = false, picks, full, onFull }: { scripts: Explainer[]; sound: PlayerVoice; /** Pilihan tambahan di samping pilihan bahasa. */ picks?: ReactNode; /** Pratinjau admin: naskah belum tentu disetujui. */ draft?: boolean; full?: boolean; onFull?: () => void }) {
+export function ExplainerPlayer({ scripts, sound, draft = false, room }: { scripts: Explainer[]; sound: PlayerVoice; /** Pratinjau admin: naskah belum tentu disetujui. */ draft?: boolean; /** Di ruang kelas: papan memenuhi ruang dan tombolnya di dalam layar (docs/149). rows = pilihan tambahan di menu. */ room?: { rows: MenuRow[] } }) {
   const { t, locale } = useI18n();
   const { voiceRef, serverReady, languages, voice, narrator, onSpeaking } = sound;
   const [lang, setLang] = useState<ExplainLang>(locale === "ja" || locale === "en" ? locale : "id");
@@ -344,7 +317,121 @@ export function ExplainerPlayer({ scripts, sound, draft = false, picks, full, on
   const sum = weights.reduce((a, b) => a + b, 0);
   const starts = weights.map((_, i) => weights.slice(0, i).reduce((a, b) => a + b, 0) / sum);
   const at = ended ? 1 : starts[index] + (atStart ? 0 : (progress * weights[index]) / sum);
+  const toggle = () => (playing ? pause() : void play(ended ? 0 : index, { at: ended ? null : paused.current }));
+  const toggleMute = () => {
+    setMute(!mute);
+    if (playing) void play(index, { mute: !mute });
+  };
+  const pickSpeed = (v: number) => {
+    setSpeed(v);
+    savePref({ speed: v });
+    if (playing) void play(index, { speed: v });
+  };
+  const count = (
+    <>
+      {index + 1} / {script.scenes.length} <small title={t(k("explainer.length"))}>≈ {total}</small>
+    </>
+  );
+  const stage = (
+    <>
+      <ExplainerBoard key={`${script.id}-${index}`} source={script.source} scene={scene} lang={lang} progress={progress} />
+      {!started && (
+        <button type="button" className="exp-start" onClick={() => void play(index)} aria-label={t(k("explainer.play"))} data-testid="explainer-start">
+          <Play className="size-8" aria-hidden />
+        </button>
+      )}
+      {waiting && (
+        <p className="exp-wait" role="status" data-testid="explainer-waiting">
+          <Loader2 className="size-4 animate-spin" aria-hidden /> {t(k("explainer.preparing"))}
+        </p>
+      )}
+    </>
+  );
+  const caption = cc && (
+    <p className="exp-cc" lang={ccLang} aria-live="polite" data-testid="explainer-caption">
+      {fixed && ccLang !== "ja" ? (
+        <>
+          <span className="exp-cc-ja" lang="ja">
+            <Ruby tokens={scene.say_tokens} />
+          </span>
+          <span className="exp-cc-tr">{say}</span>
+        </>
+      ) : ccLang === "ja" && scene.say_tokens.length ? (
+        <Ruby tokens={scene.say_tokens} />
+      ) : (
+        say
+      )}
+    </p>
+  );
+  const track = (
+    <div
+      className="exp-track"
+      role="slider"
+      tabIndex={0}
+      aria-label={t(k("explainer.scenes"))}
+      aria-valuemin={1}
+      aria-valuemax={script.scenes.length}
+      aria-valuenow={index + 1}
+      aria-valuetext={t(k("explainer.sceneN"), { n: index + 1 })}
+      onClick={(e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        const x = (e.clientX - r.left) / r.width;
+        go(starts.findLastIndex((s) => s <= x));
+      }}
+      onKeyDown={(e) => {
+        const to = { ArrowRight: index + 1, ArrowUp: index + 1, ArrowLeft: index - 1, ArrowDown: index - 1, Home: 0, End: script.scenes.length - 1 }[e.key];
+        if (to === undefined) return;
+        e.preventDefault();
+        go(to);
+      }}
+      data-testid="explainer-track"
+      data-scene={index + 1}
+      data-at={at.toFixed(3)}
+    >
+      <i style={{ width: `${(at * 100).toFixed(2)}%` }} />
+    </div>
+  );
+  const note = (
+    <p className="avc-note" data-testid="explainer-voice-note" lang={locale} title={speechLang}>
+      {voiceNote} {!draft && t(k("explainer.origin"))} <VoiceSources machine={source === "server"} newTab />
+    </p>
+  );
+  const screen = `exp-screen is-plain${started ? "" : " is-idle"}`;
 
+  if (room)
+    return (
+      <section className="exp is-room" aria-label={t(k("explainer.tab"))} data-testid="explainer-player" data-playing={playing} data-voice={heard ?? ""}>
+        <PlayerScreen
+          className={screen}
+          buttons={{
+            playing,
+            ended,
+            onPlay: toggle,
+            onPrev: () => go(index - 1),
+            onNext: () => go(index + 1),
+            prevOff: index === 0,
+            nextOff: index >= script.scenes.length - 1,
+            time: count,
+            mute,
+            onMute: toggleMute,
+            cc,
+            onCc: () => pickSubtitle({ cc: !cc }),
+            menu: [
+              { id: "lang", label: t(k("explainer.lang")), icon: <Languages aria-hidden />, options: EXPLAIN_LANGS.map((x) => ({ id: x.id, label: x.label, lang: x.id, on: lang === x.id, testId: `explainer-lang-${x.id}`, pick: () => pickLang(x.id) })) },
+              ...room.rows,
+              subtitleRow(t, cc, sub, pickSubtitle),
+              { id: "speed", label: t(k("explainer.speed")), icon: <Gauge aria-hidden />, options: SPEEDS.map((v) => ({ id: String(v), label: `${v}x`, on: v === speed, testId: `explainer-speed-${v}`, pick: () => pickSpeed(v) })) },
+            ],
+          }}
+          track={track}
+          caption={caption}
+          status={cc && <SubtitleStatus lang={sub} subtitles={subtitles} />}
+          note={note}
+        >
+          {stage}
+        </PlayerScreen>
+      </section>
+    );
   return (
     <section className="exp" aria-label={t(k("explainer.tab"))} data-testid="explainer-player" data-playing={playing} data-voice={heard ?? ""}>
       <div className="exp-picks">
@@ -358,39 +445,13 @@ export function ExplainerPlayer({ scripts, sound, draft = false, picks, full, on
             ))}
           </div>
         </div>
-        {picks}
       </div>
 
-      <div className={`exp-screen is-plain${started ? "" : " is-idle"}`}>
-        <ExplainerBoard key={`${script.id}-${index}`} source={script.source} scene={scene} lang={lang} progress={progress} />
-        {!started && (
-          <button type="button" className="exp-start" onClick={() => void play(index)} aria-label={t(k("explainer.play"))} data-testid="explainer-start">
-            <Play className="size-8" aria-hidden />
-          </button>
-        )}
-        {waiting && (
-          <p className="exp-wait" role="status" data-testid="explainer-waiting">
-            <Loader2 className="size-4 animate-spin" aria-hidden /> {t(k("explainer.preparing"))}
-          </p>
-        )}
+      <div className={screen}>
+        {stage}
       </div>
 
-      {cc && (
-        <p className="exp-cc" lang={ccLang} aria-live="polite" data-testid="explainer-caption">
-          {fixed && ccLang !== "ja" ? (
-            <>
-              <span className="exp-cc-ja" lang="ja">
-                <Ruby tokens={scene.say_tokens} />
-              </span>
-              <span className="exp-cc-tr">{say}</span>
-            </>
-          ) : ccLang === "ja" && scene.say_tokens.length ? (
-            <Ruby tokens={scene.say_tokens} />
-          ) : (
-            say
-          )}
-        </p>
-      )}
+      {caption}
       <SubtitlePicker on={cc} lang={sub} subtitles={subtitles} onPick={pickSubtitle} />
 
       <div className="exp-bar">
@@ -400,7 +461,7 @@ export function ExplainerPlayer({ scripts, sound, draft = false, picks, full, on
         <button
           type="button"
           className="is-main"
-          onClick={() => (playing ? pause() : void play(ended ? 0 : index, { at: ended ? null : paused.current }))}
+          onClick={toggle}
           aria-label={playing ? t(k("explainer.pause")) : ended ? t(k("explainer.replay")) : t(k("explainer.play"))}
           data-testid="explainer-play"
         >
@@ -409,41 +470,13 @@ export function ExplainerPlayer({ scripts, sound, draft = false, picks, full, on
         <button type="button" onClick={() => go(index + 1)} disabled={index >= script.scenes.length - 1} aria-label={t(k("explainer.next"))} data-testid="explainer-next">
           <SkipForward className="size-5" aria-hidden />
         </button>
-        <div
-          className="exp-track"
-          role="slider"
-          tabIndex={0}
-          aria-label={t(k("explainer.scenes"))}
-          aria-valuemin={1}
-          aria-valuemax={script.scenes.length}
-          aria-valuenow={index + 1}
-          aria-valuetext={t(k("explainer.sceneN"), { n: index + 1 })}
-          onClick={(e) => {
-            const r = e.currentTarget.getBoundingClientRect();
-            const x = (e.clientX - r.left) / r.width;
-            go(starts.findLastIndex((s) => s <= x));
-          }}
-          onKeyDown={(e) => {
-            const to = { ArrowRight: index + 1, ArrowUp: index + 1, ArrowLeft: index - 1, ArrowDown: index - 1, Home: 0, End: script.scenes.length - 1 }[e.key];
-            if (to === undefined) return;
-            e.preventDefault();
-            go(to);
-          }}
-          data-testid="explainer-track"
-          data-scene={index + 1}
-          data-at={at.toFixed(3)}
-        >
-          <i style={{ width: `${(at * 100).toFixed(2)}%` }} />
-        </div>
+        {track}
         <span className="exp-count">
-          {index + 1} / {script.scenes.length} <small title={t(k("explainer.length"))}>≈ {total}</small>
+          {count}
         </span>
         <button
           type="button"
-          onClick={() => {
-            setMute(!mute);
-            if (playing) void play(index, { mute: !mute });
-          }}
+          onClick={toggleMute}
           aria-pressed={mute}
           aria-label={mute ? t(k("explainer.unmute")) : t(k("explainer.mute"))}
         >
@@ -461,12 +494,7 @@ export function ExplainerPlayer({ scripts, sound, draft = false, picks, full, on
         <select
           value={speed}
           aria-label={t(k("explainer.speed"))}
-          onChange={(e) => {
-            const v = Number(e.target.value);
-            setSpeed(v);
-            savePref({ speed: v });
-            if (playing) void play(index, { speed: v });
-          }}
+          onChange={(e) => pickSpeed(Number(e.target.value))}
         >
           {SPEEDS.map((s) => (
             <option key={s} value={s}>
@@ -474,15 +502,8 @@ export function ExplainerPlayer({ scripts, sound, draft = false, picks, full, on
             </option>
           ))}
         </select>
-        {onFull && (
-          <button type="button" onClick={onFull} aria-pressed={!!full} aria-label={full ? t(k("virtualClass.exitFull")) : t(k("virtualClass.full"))}>
-            {full ? <Minimize2 className="size-5" aria-hidden /> : <Maximize2 className="size-5" aria-hidden />}
-          </button>
-        )}
       </div>
-      <p className="avc-note" data-testid="explainer-voice-note" lang={locale} title={speechLang}>
-        {voiceNote} {!draft && t(k("explainer.origin"))} <VoiceSources machine={source === "server"} newTab />
-      </p>
+      {note}
     </section>
   );
 }

@@ -33,6 +33,7 @@ import { ClassRoom, ROOM_TABS, useFullscreen, type RoomTab } from "@/components/
 import { useClassVoice } from "@/components/class/class-voice";
 import { CLASSROOM_TEXT } from "@/components/class/classroom-text";
 import { ExplainerPanel } from "@/components/class/explainer-player";
+import { RoomBoardEdit } from "@/components/class/room-board-edit";
 import { ChatDockContext, type ChatDockMode } from "@/components/class/sensei-chat";
 import { nameToKana } from "@/components/intro/name-kana";
 import type { ExplainTarget } from "@/lib/explainers";
@@ -136,7 +137,9 @@ export function ClassShell({
   const roomRef = useRef<HTMLElement>(null);
   const full = useFullscreen(roomRef);
   const voice = useClassVoice();
-  const explained = useExplainers(plain ? null : explain);
+  const { explained, boards, reload } = useExplainers(plain ? null : explain);
+  /** Papan yang sedang diubah akun official (docs/149). */
+  const [editing, setEditing] = useState<{ videoId: string | null } | null>(null);
   const lessonKey = explain?.keys.at(-1) ?? (lesson ? `lesson:${lesson.title}` : null);
   const heading = lesson?.board?.heading ?? lesson?.title ?? title;
   const here = new URLSearchParams(params.toString());
@@ -349,6 +352,12 @@ export function ClassShell({
     </CollectZone>
   );
 
+  // Kunci materi yang sedang dibuka. Soal yang belum dijawab tidak punya papan.
+  const boardKey = !plain && explain && !explain.locked ? (explain.keys.at(-1) ?? null) : null;
+  const openEdit = (videoId: string | null) => {
+    voice.player.interruptRef?.current?.();
+    setEditing({ videoId });
+  };
   const roomBody = () => {
     if (tab === "board")
       return (
@@ -359,6 +368,8 @@ export function ClassShell({
             loading={dashboard?.next === undefined && !!dashboard}
             text={boardText}
             explained={explained}
+            saved={boards.find((b) => b.key === boardKey) ?? null}
+            onEdit={canAddMaterial && boardKey ? openEdit : undefined}
             voice={voice}
             note={note}
             written={onBoard.at(-1) ?? null}
@@ -375,7 +386,7 @@ export function ClassShell({
           />
         </CollectZone>
       );
-    if (tab === "explain") return <ExplainerPanel explained={explained} sound={voice.player} full={full.on} onFull={full.toggle} />;
+    if (tab === "explain") return <ExplainerPanel explained={explained} sound={voice.player} onEdit={canAddMaterial ? openEdit : undefined} />;
     if (tab === "practice")
       return (
         <CollectZone source={{ module: collectModule, label: title }}>
@@ -467,12 +478,26 @@ export function ClassShell({
             )
           }
           onClosePanel={closeTool}
+          stage={tab === "explain" && explained.state === "ready"}
           chat={
-            chatTool && (
-              <ClassChat state={roomChat} full={chatMode === "full"} title={chatTool.title} onOpen={() => setRoomChat("open")}>
-                {chat}
-              </ClassChat>
-            )
+            <>
+              {chatTool && (
+                <ClassChat state={roomChat} full={chatMode === "full"} title={chatTool.title} onOpen={() => setRoomChat("open")}>
+                  {chat}
+                </ClassChat>
+              )}
+              {editing && (
+                <RoomBoardEdit
+                  videoId={editing.videoId}
+                  board={lesson?.board ?? null}
+                  lessonKey={boardKey}
+                  saved={boards.find((b) => b.key === boardKey) ?? null}
+                  voiceRef={voice.player.voiceRef}
+                  onSaved={reload}
+                  onClose={() => setEditing(null)}
+                />
+              )}
+            </>
           }
           panel={
             active && (

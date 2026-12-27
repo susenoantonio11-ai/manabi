@@ -122,6 +122,11 @@ class CaptionIn(BaseModel):
     art: Art | None = None
 
 
+def light(captions: list[CaptionIn]) -> None:
+    if sum(len(s) for c in captions if c.art for s in c.art.strokes) > 60000:
+        raise ValueError("Sketsa di papan terlalu banyak. Hapus sebagian lalu simpan lagi.")
+
+
 class VideoPatch(BaseModel):
     scenes: list[VideoScene] = Field(min_length=1, max_length=80)
     captions: list[CaptionIn] = Field(default_factory=list, max_length=600)
@@ -129,8 +134,7 @@ class VideoPatch(BaseModel):
 
     @model_validator(mode="after")
     def _light(self):
-        if sum(len(s) for c in self.captions if c.art for s in c.art.strokes) > 60000:
-            raise ValueError("Sketsa di papan terlalu banyak. Hapus sebagian lalu simpan lagi.")
+        light(self.captions)
         return self
 
 
