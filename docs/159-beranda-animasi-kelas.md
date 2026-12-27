@@ -2,6 +2,8 @@
 
 Diminta user 2026-12-27 18:11 WIB karena video kelas di beranda masih memakai papan lama. Setelah lima putaran desain, 18:51 WIB: "kerjakan halaman beranda", dengan foto Sensei seperti di gambarnya, judul berhuruf kuas seperti "Sekarang giliranmu!", dan animasi kereta shinkansen. Menggantikan isi beranda di docs/143.
 
+> Garis lima stasiun dan arah keretanya sudah diganti, lihat docs/164.
+
 ## Isi
 
 | Bagian | Isi |

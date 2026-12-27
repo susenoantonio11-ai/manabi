@@ -1,4 +1,4 @@
-/* Halaman penjelasan Grammar Master Class (docs/164). Dasar, tombol, dan judulnya memakai .ix dari intro-explain.css, jadi elemennya selalu
+/* Halaman penjelasan Grammar Master Class (docs/165). Dasar, tombol, dan judulnya memakai .ix dari intro-explain.css, jadi elemennya selalu
    berkelas "ix gx". Ukurannya sengaja lebih ringkas (user 2026-12-27 21:36 WIB). */
 .ix.gx h2 { font-size: clamp(24px, 2.05vw, 29px); line-height: 1.3; }
 .ix.gx h3 { font-size: 17px; }

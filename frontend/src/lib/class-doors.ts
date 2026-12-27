@@ -1,6 +1,6 @@
 /**
  * Pintu lima kelas (docs/160). Dari alamat pendeknya, mis. /grammar, siswa dan akun official langsung ke ruang kelas dan
- * pengunjung lain ke halaman Smart Classroom. Kelas yang sudah punya penjelasan program menampilkannya dulu di alamat itu (docs/164). Semua keputusan masuk ada di doorTarget, jangan ditulis lagi di tempat lain.
+ * pengunjung lain ke halaman Smart Classroom. Kelas yang sudah punya penjelasan program menampilkannya dulu di alamat itu (docs/165). Semua keputusan masuk ada di doorTarget, jangan ditulis lagi di tempat lain.
  */
 import { SMART_CLASSROOM_HREF } from "@/lib/practice-links";
 

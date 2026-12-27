@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Halaman penjelasan Grammar Master Class (/grammar), docs/164, desain disetujui user 2026-12-27: tujuan, empat buku, kurikulum per minggu,
+ * Halaman penjelasan Grammar Master Class (/grammar), docs/165, desain disetujui user 2026-12-27: tujuan, empat buku, kurikulum per minggu,
  * satu pertemuan, dan gerbangnya, lalu tombol ke Smart Classroom. Dipasang di dalam ClassDoor dan dilihat semua orang di /grammar. Tombolnya
  * membuka ruang kelas untuk siswa dan akun official, halaman Smart Classroom untuk yang lain.
  * Jumlah pola, soal, minggu, dan nama polanya dari curriculum-data.ts, jadi sama dengan halaman Kurikulum dan bukunya.

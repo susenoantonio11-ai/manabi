@@ -1,6 +1,6 @@
 "use client";
 
-/** Isi /grammar, /kanji, /vocabulary, /practice/reading, dan /practice/choukai: mengarahkan pengunjungnya (docs/160). children = halaman penjelasan programnya (docs/164). */
+/** Isi /grammar, /kanji, /vocabulary, /practice/reading, dan /practice/choukai: mengarahkan pengunjungnya (docs/160). children = halaman penjelasan programnya (docs/165). */
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, type ReactNode } from "react";
 import { useVisitor } from "@/components/portal/student-session";

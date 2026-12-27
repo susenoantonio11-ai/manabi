@@ -1,4 +1,4 @@
-/** Teks halaman penjelasan Grammar Master Class (docs/164). Angka buku dan daftar pola tidak ditulis di sini, semuanya dari curriculum-data.ts. */
+/** Teks halaman penjelasan Grammar Master Class (docs/165). Angka buku dan daftar pola tidak ditulis di sini, semuanya dari curriculum-data.ts. */
 import type { AuthLocale } from "@/lib/i18n/auth-i18n";
 
 export type GrammarLevel = 4 | 3 | 2 | 1;

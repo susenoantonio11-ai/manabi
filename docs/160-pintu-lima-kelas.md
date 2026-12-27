@@ -1,6 +1,6 @@
 # 160. Pintu lima kelas: menu langsung ke ruang belajar
 
-> Sejak docs/164, `/grammar` menampilkan halaman penjelasan program dulu untuk semua orang, dan tombolnya yang membuka ruang kelas.
+> Sejak docs/165, `/grammar` menampilkan halaman penjelasan program dulu untuk semua orang, dan tombolnya yang membuka ruang kelas.
 
 > Introduce to Japanese juga langsung ke ruangnya sejak docs/163.
 

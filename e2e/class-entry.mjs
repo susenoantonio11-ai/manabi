@@ -1,5 +1,5 @@
 // E2E pintu lima kelas (docs/160): menu Jelajahi sebagai tamu, akun tanpa program, siswa, dan akun official. Siswa dan official langsung
-// di ruang kelas dengan video Sensei, lainnya di halaman Smart Classroom (Grammar: semua orang melihat penjelasan programnya dulu, docs/164). Juga tautan lama, tombol Kembali dan Keluar, dan isi bekas
+// di ruang kelas dengan video Sensei, lainnya di halaman Smart Classroom (Grammar: semua orang melihat penjelasan programnya dulu, docs/165). Juga tautan lama, tombol Kembali dan Keluar, dan isi bekas
 // halaman depan di tab Materi dan Catatan, di 1440, 390, dan 360 px.
 // Butuh backend lokal STUDENT_PORTAL_GATE=true, admin di E2E_EMAIL, dan KEYS=hasil class-entry-seed.py. OUT=folder menyimpan tangkapan layar.
 import { createRequire } from "node:module";
@@ -92,7 +92,7 @@ const room = async (who, width, page, at) => {
     const watch = (f) => f === page.mainFrame() && seen.push(new URL(f.url()));
     page.on("framenavigated", watch);
     await explore(page, door);
-    if (id === "grammar") await at("grammar-enter").first().click(); // penjelasan programnya dulu (docs/164)
+    if (id === "grammar") await at("grammar-enter").first().click(); // penjelasan programnya dulu (docs/165)
     await page.waitForURL((u) => u.pathname === path && u.searchParams.get("view") === "class");
     await at("virtual-classroom").waitFor();
     page.off("framenavigated", watch);
