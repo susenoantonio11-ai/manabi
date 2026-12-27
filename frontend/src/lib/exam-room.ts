@@ -45,7 +45,7 @@ export function prepHref(level: number, category?: string) {
   if (category) p.set("category", category);
   return `/exam?${p}#pilih`;
 }
-/** Contoh soal per kelas dan Studio Choukai (docs/120), sejak docs/157 di tabnya sendiri. */
+/** Contoh soal per kelas dan Studio Choukai (docs/120), sejak docs/158 di tabnya sendiri. */
 export const examSamplesHref = (at: "kelas" | "choukai" = "kelas") => `/exam?tab=samples#${at}`;
 /** Isi alamat /exam. Tautan lama (?tab=mock, ?category=…, ?mode=exam) membuka kartu ujian dengan pilihan yang sama. */
 export function parseExamRoom(sp: URLSearchParams) {

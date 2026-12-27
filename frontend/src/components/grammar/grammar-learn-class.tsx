@@ -117,7 +117,7 @@ export function GrammarLearnClass() {
   }, [linkedLevel, linkedFailed, setParam]);
 
   // Selama level tautan belum diketahui, daftar belum dimuat supaya pola lain tidak ikut tercatat dipelajari.
-  // Level 4, 3, dan 2 mengikuti susunan buku 文法 bila bukunya sudah diunggah (docs/144, docs/146, docs/150). Sebagian polanya tercatat di level lain.
+  // Level 4 sampai 1 mengikuti susunan buku 文法 bila bukunya sudah diunggah (docs/144, docs/146, docs/150, docs/157). Sebagian polanya tercatat di level lain.
   const edition = grammarBookOf(level);
   const { info: book } = useCurriculumInfo(edition?.slug, !!edition);
   const plan = useMemo(() => (edition && book?.patterns.length ? new Map(book.patterns.map((p) => [p.grammar_id, p])) : null), [edition, book]);
