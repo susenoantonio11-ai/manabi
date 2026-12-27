@@ -4797,7 +4797,7 @@
     "micNoSpeech": "No speech was heard. Press the microphone and speak again.",
     "micFailed": "The microphone could not be used. Try again or type your question in Chat.",
     "stateListening": "Listening to you…",
-    "speechLang": "Microphone and answer voice language",
+    "speechLang": "Microphone language",
     "micConsent": "The microphone uses browser speech recognition: your speech is turned into text by the browser's speech service (for example Google in Chrome), then the text is sent to the MANABI AI Tutor. MANABI does not record your audio.",
     "micAgree": "Agree and use the microphone",
     "mode": "Learning Mode: Smart Classroom",

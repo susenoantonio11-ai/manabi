@@ -51,7 +51,7 @@ class TutorIn(BaseModel):
     conversation_id: uuid.UUID | None = None
     question_id: uuid.UUID | None = None
     # Bahasa situs yang dipilih siswa. Kosong (tab versi lama) = mengikuti bahasa pesan siswa.
-    lang: Literal["id", "en", "ja"] | None = None
+    lang: Literal["id", "en", "ja", "zh", "ko", "vi", "th", "tl", "my", "km", "ne", "es"] | None = None
 
 
 class MessageOut(BaseModel):

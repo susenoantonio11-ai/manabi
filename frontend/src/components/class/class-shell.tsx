@@ -175,7 +175,8 @@ export function ClassShell({
   const [boardWords, setBoardWords] = useState("");
   const [written, setWritten] = useState<{ key: string | null; text: string[] }>({ key: null, text: [] });
   const onBoard = written.key === lessonKey ? written.text : [];
-  const [speechLang, setSpeechLang] = useState("ja-JP");
+  /** Bahasa mikrofon: sama dengan bahasa jawaban, sampai siswa memilih sendiri di Pengaturan. */
+  const [micLang, setMicLang] = useState<string | null>(null);
   const [openTool, setOpenTool] = useState<ToolId | null>(null);
   /** Chat mengambang di ruang belajar. Di halaman depan dan Tambah Materi, Chat tetap salah satu alat (openTool). */
   const [roomChat, setRoomChat] = useState<ChatState>("closed");
@@ -299,9 +300,12 @@ export function ClassShell({
             : {
                 about: lesson?.board?.heading ?? null,
                 explain: lesson?.explainPrompt ?? (lesson?.board ? t(k("virtualClass.explainPrompt"), { p: lesson.board.heading }) : words ? t(k("virtualClass.explainPromptText"), { p: words.slice(0, 600) }) : null),
-                speechLang,
-                say: (text) => void voice.speak(text, speechLang),
-                onMic: voice.stop,
+                micLang,
+                say: voice.answer,
+                onMic: () => {
+                  voice.stop();
+                  voice.ready();
+                },
                 toBoard: (text) => {
                   setWritten({ key: lessonKey, text: [...onBoard, text] });
                   note.patch((p) => ({ sensei: [...p.sensei, text.slice(0, 600)].slice(-10) }));
@@ -459,8 +463,8 @@ export function ClassShell({
           onTab={goTab}
           onExit={leave}
           voice={voice}
-          speechLang={speechLang}
-          onSpeechLang={setSpeechLang}
+          micLang={micLang}
+          onMicLang={setMicLang}
           onMap={pickMap}
           map={
             mapShown &&

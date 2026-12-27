@@ -49,9 +49,10 @@ export type ClassroomChat = {
   about: string | null;
   /** Pertanyaan siap pakai tentang isi papan. */
   explain: string | null;
-  speechLang: string;
-  /** Jawaban atas pertanyaan lewat mikrofon dibacakan. */
-  say: (text: string) => void;
+  /** Bahasa mikrofon pilihan siswa. null = sama dengan bahasa jawaban. */
+  micLang: string | null;
+  /** Jawaban atas pertanyaan lewat mikrofon dibacakan suara server. lang = bahasa jawaban yang dipilih siswa. */
+  say: (text: string, lang: string) => Promise<"spoken" | "off" | "noLang">;
   onMic: () => void;
   toBoard: (text: string) => void;
   written: string[];

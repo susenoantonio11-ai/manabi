@@ -3,12 +3,15 @@
 /**
  * Suara Smart Classroom (docs/59, docs/121), dipasang sekali di ClassShell dan dipakai papan, Kamus, Chat, dan Pembahasan.
  * Suara server dulu (Jepang VOICEVOX, Indonesia dan Inggris Supertonic 3), suara perangkat hanya cadangan.
+ * Jawaban chat Sensei hanya memakai suara server (docs/151): suara perangkat berbeda-beda di setiap laptop.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PlayerVoice } from "@/components/class/explainer-player";
-import { SenseiVoice, serverSpeaks, serverVoiceStatus, splitForVoice, suitsServerVoice, type ServerVoice, type ServerVoiceStatus } from "@/lib/sensei-voice";
+import { answerLang, SenseiVoice, serverSpeaks, serverVoiceStatus, splitForVoice, suitsServerVoice, type ServerVoice, type ServerVoiceStatus } from "@/lib/sensei-voice";
 import { speechSupported } from "@/lib/speech";
 
+/** Hasil membacakan jawaban: berbunyi, mesin suara sedang mati, atau bahasanya belum punya suara di server. */
+export type AnswerSound = "spoken" | "off" | "noLang";
 const VOICE_KEY = "manabi.vc.voice";
 
 export function useClassVoice() {
@@ -40,7 +43,10 @@ export function useClassVoice() {
     };
   }, []);
 
+  /** Naik setiap kali suara dimulai atau dihentikan, supaya jawaban yang masih menunggu server tidak menyusul berbunyi. */
+  const turn = useRef(0);
   const stop = useCallback(() => {
+    turn.current++;
     interruptRef.current?.();
     voiceRef.current?.stop();
     setPlaying(null);
@@ -50,6 +56,7 @@ export function useClassVoice() {
     async (text: string, lang = "ja-JP", speed = 1) => {
       const player = voiceRef.current;
       if (!player || !text.trim()) return;
+      turn.current++;
       interruptRef.current?.();
       player.unlock();
       setPlaying(text);
@@ -63,6 +70,28 @@ export function useClassVoice() {
     },
     [server, voice],
   );
+
+  /** Bacakan jawaban Sensei dalam bahasa jawabannya. Selain "spoken", jawabannya hanya tertulis. */
+  const answer = useCallback(
+    async (text: string, answered: string): Promise<AnswerSound> => {
+      const player = voiceRef.current;
+      if (!player || !text.trim()) return "spoken";
+      const mine = ++turn.current;
+      interruptRef.current?.();
+      player.stop();
+      setPlaying(null);
+      const lang = answerLang(text, answered);
+      let st = await serverVoiceStatus();
+      if (!serverSpeaks(st, lang)) st = await serverVoiceStatus(true);
+      if (mine !== turn.current) return "spoken";
+      setServer(st);
+      if (!serverSpeaks(st, lang)) return st.available && serverSpeaks(st, "en") ? "noLang" : "off";
+      return (await player.speakServer(splitForVoice(text, lang === "ja" ? undefined : 220), { voice, lang })) === "failed" ? "off" : "spoken";
+    },
+    [voice],
+  );
+  /** Panggil di dalam klik mikrofon: Safari menolak suara yang baru disiapkan setelah jawabannya datang. */
+  const ready = useCallback(() => voiceRef.current?.unlock(), []);
 
   const pickVoice = (v: ServerVoice) => {
     setVoice(v);
@@ -87,6 +116,8 @@ export function useClassVoice() {
     player,
     playing,
     speak,
+    answer,
+    ready,
     /** Tekan sekali = dengar, tekan lagi = berhenti. */
     toggle: (text: string, lang?: string) => (playing === text ? stop() : void speak(text, lang)),
     stop,

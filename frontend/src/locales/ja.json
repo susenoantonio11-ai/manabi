@@ -4797,7 +4797,7 @@
     "micNoSpeech": "声が聞き取れませんでした。マイクを押して、もう一度話してください。",
     "micFailed": "マイクを使えませんでした。もう一度試すか、Chat に文字で質問してください。",
     "stateListening": "聞いています…",
-    "speechLang": "マイクと回答音声の言語",
+    "speechLang": "マイクの言語",
     "micConsent": "マイクはブラウザの音声認識を使います。話した内容はブラウザの音声サービス（例：Chrome の Google）で文字に変換され、その文字が MANABI AI チューターに送られます。MANABI は音声を録音しません。",
     "micAgree": "同意してマイクを使う",
     "mode": "学習モード：Smart Classroom",

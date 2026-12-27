@@ -3472,6 +3472,8 @@ html [data-rich-colors="true"][data-sonner-toast][data-type="error"] [data-close
 .mss-avatar { width: 3rem; height: 3rem; flex: none; border-radius: 50%; object-fit: cover; }
 .mss-head h3 { margin: 0; font-family: var(--font-serif-jp), serif; font-size: 1.15rem; font-weight: 700; }
 .mss-head p { margin: 0.1rem 0 0; font-size: 0.74rem; color: var(--mcl-muted, #4b5563); }
+.mss-lang { display: flex; align-items: center; justify-content: space-between; gap: 0.7rem; padding: 0.45rem 1rem; border-bottom: 1px solid var(--mcl-line, #e5e7eb); font-size: 0.78rem; }
+.mss-lang select { min-width: 0; max-width: 60%; padding: 0.3rem 0.5rem; border: 1px solid var(--mcl-line, #e5e7eb); border-radius: 8px; background: var(--mcl-paper, #fff); color: var(--manabi-ink); font-size: 0.82rem; }
 .mss-body { flex: 1; display: grid; align-content: start; gap: 0.7rem; padding: 0.9rem 1rem; max-height: 24rem; overflow-y: auto; }
 .mss-chat.is-compact .mss-body { max-height: 18rem; }
 .mss-intro { margin: 0; font-size: 0.84rem; line-height: 1.5; }

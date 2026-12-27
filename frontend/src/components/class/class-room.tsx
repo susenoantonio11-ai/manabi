@@ -74,8 +74,8 @@ export function ClassRoom({
   onTab,
   onExit,
   voice,
-  speechLang,
-  onSpeechLang,
+  micLang,
+  onMicLang,
   map,
   onMap,
   panel,
@@ -100,8 +100,8 @@ export function ClassRoom({
   onTab: (tab: RoomTab) => void;
   onExit: () => void;
   voice: ClassVoice;
-  speechLang: string;
-  onSpeechLang: (lang: string) => void;
+  micLang: string | null;
+  onMicLang: (lang: string | null) => void;
   /** Isi panel kategori yang sedang terbuka. null = tertutup. */
   map: ReactNode;
   onMap: (open: boolean) => void;
@@ -186,7 +186,8 @@ export function ClassRoom({
         <div className="scr-settings" data-testid="virtual-settings-panel">
           <label>
             {t("virtualClass.speechLang")}
-            <select value={speechLang} onChange={(e) => onSpeechLang(e.target.value)} data-testid="virtual-speech-lang">
+            <select value={micLang ?? ""} onChange={(e) => onMicLang(e.target.value || null)} data-testid="virtual-speech-lang">
+              <option value="">{T.micSame}</option>
               {SPEECH_LANGS.map(([v, l]) => (
                 <option key={v} value={v}>
                   {l}
