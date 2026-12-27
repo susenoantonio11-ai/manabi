@@ -136,7 +136,7 @@ const VOICEVOX_LINKS = [
   { label: "VOICEVOX", url: "https://voicevox.hiroshiba.jp/term/" },
   { label: "VOICEVOX ENGINE (LGPL v3)", url: "https://github.com/VOICEVOX/voicevox_engine/blob/master/LICENSE" },
 ];
-/** Suara tokoh lain di buku kurikulum Introduce to Japanese (docs/139). */
+/** Suara tokoh lain di buku kurikulum (docs/139, docs/144, docs/146). */
 const bookVoice = (name: string, url: string, license: string, role: Record<AuthLocale, string>): Source => ({
   name: `VOICEVOX:${name}`,
   ja: true,
@@ -144,7 +144,7 @@ const bookVoice = (name: string, url: string, license: string, role: Record<Auth
   license,
   licenseUrl: url,
   links: VOICEVOX_LINKS,
-  use: { id: `Buku kurikulum Introduce to Japanese: ${role.id}.`, en: `The Introduce to Japanese curriculum book: ${role.en}.`, ja: `Introduce to Japaneseの教科書の音声（${role.ja}）。` },
+  use: { id: `Buku kurikulum: ${role.id}.`, en: `The curriculum books: ${role.en}.`, ja: `教科書の音声（${role.ja}）。` },
   change: {
     id: "Naskahnya ditulis MANABI. Kecepatan, jeda, dan cara baca disesuaikan, lalu suaranya disimpan sebagai berkas audio.",
     en: "MANABI wrote the scripts. Speed, pauses, and readings are adjusted, and the result is stored as audio files.",
@@ -207,6 +207,7 @@ const VOICES: Source[] = [
   },
   bookVoice("雀松朱司", "https://www.virvoxproject.com/voicevox%E3%81%AE%E5%88%A9%E7%94%A8%E8%A6%8F%E7%B4%84", "VirVox Project", { id: "huruf, kata, contoh, dan tokoh Tanaka", en: "letters, words, examples, and the character Tanaka", ja: "文字、言葉、例文、田中さん" }),
   bookVoice("春日部つむぎ", "https://tsumugi-official.studio.site/rule", "春日部つむぎ", { id: "tokoh Siti", en: "the character Siti", ja: "シティさん" }),
+  bookVoice("青山龍星", "https://www.virvoxproject.com/voicevox%E3%81%AE%E5%88%A9%E7%94%A8%E8%A6%8F%E7%B4%84", "VirVox Project", { id: "tokoh laki-laki lain di buku tata bahasa", en: "another male character in the grammar books", ja: "文法の教科書のもう一人の男性" }),
   bookVoice("九州そら", "https://zunko.jp/con_ongen_kiyaku.html", "東北ずん子・ずんだもんプロジェクト", { id: "petugas toko dan kantor", en: "shop and office staff", ja: "店員と係の人" }),
   bookVoice("剣崎雌雄", "https://frontier.creatia.cc/fanclubs/413/posts/4507", "剣崎雌雄", { id: "tokoh lain", en: "other characters", ja: "そのほかの人" }),
   {

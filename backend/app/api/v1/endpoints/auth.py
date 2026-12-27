@@ -26,7 +26,7 @@ def _set_auth_cookies(response: Response, access: str, refresh: str, persistent:
     response.set_cookie(SESSION_HINT_COOKIE, "1" if persistent else "s", max_age=long_age, path="/", **common)
 
 
-def _clear_auth_cookies(response: Response) -> None:
+def clear_auth_cookies(response: Response) -> None:
     response.delete_cookie(ACCESS_COOKIE, path="/", domain=settings.cookie_domain)
     response.delete_cookie(REFRESH_COOKIE, path=f"{settings.api_v1_prefix}/auth", domain=settings.cookie_domain)
     response.delete_cookie(SESSION_HINT_COOKIE, path="/", domain=settings.cookie_domain)
@@ -75,7 +75,7 @@ def refresh(request: Request, response: Response, db: DbSession):
     try:
         user, access, new_refresh = auth_service.rotate_refresh_token(db, token, request.headers.get("user-agent"))
     except AuthError as e:
-        _clear_auth_cookies(response)
+        clear_auth_cookies(response)
         raise _err(e) from None
     _set_auth_cookies(response, access, new_refresh, persistent=request.cookies.get(SESSION_HINT_COOKIE) != "s")
     return user
@@ -84,7 +84,7 @@ def refresh(request: Request, response: Response, db: DbSession):
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
 def logout(request: Request, response: Response, db: DbSession):
     auth_service.revoke_refresh_token(db, request.cookies.get(REFRESH_COOKIE))
-    _clear_auth_cookies(response)
+    clear_auth_cookies(response)
     response.status_code = status.HTTP_204_NO_CONTENT
     return response
 

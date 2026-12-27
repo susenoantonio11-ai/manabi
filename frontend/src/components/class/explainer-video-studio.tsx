@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AlertTriangle, CheckCircle2, ClipboardCopy, Clock, Eye, Loader2, PenLine, Plus, RotateCcw, Sparkles, Save, Trash2, Video, XCircle } from "lucide-react";
 import { z } from "zod";
+import { ReadyScript } from "@/components/class/ready-script";
 import { BoardAssistantCard } from "@/components/class/board-assistant-card";
 import { BoardMaterialCard, MaterialField } from "@/components/class/board-material-card";
 import { GestureCard } from "@/components/class/gesture-card";
@@ -83,7 +84,7 @@ type StudioProps = {
   way: VideoWay;
   onWay: (w: VideoWay) => void;
   /** Materi yang terpilih, untuk kartu 動画票. title null = belum dipilih. */
-  subject: { title: string | null; place: string };
+  subject: { key: string | null; title: string | null; place: string };
   /** Papan bersuara: naskah AI tanpa avatar. */
   board: BoardDesk;
   onMaterial: (key: string, level: number, program: "jlpt" | "jft") => void;
@@ -189,6 +190,16 @@ export function ExplainerVideoStudio({ T, items, onItems, ensure, picker, way, o
       const d = await api("/admin/explainer-videos/draft", explainerVideoAdminSchema, { method: "POST", body: { ...use, lang } });
       setSheetFor(sheet ? d.id : null);
       setCurrent(d);
+      setOpened(true);
+      await refresh();
+      return null;
+    });
+  /** Naskah dari buku kurikulum menjadi naskah satu lembar yang bisa diubah (docs/144). Naskah lain untuk pola ini tidak disentuh. */
+  const openReady = () =>
+    run("ready", async () => {
+      if (!subject.key) return null;
+      setCurrent(await api("/admin/explainer-videos/draft", explainerVideoAdminSchema, { method: "POST", body: { key: subject.key, lang: "id", book: true } }));
+      setSheetFor(null);
       setOpened(true);
       await refresh();
       return null;
@@ -555,6 +566,7 @@ export function ExplainerVideoStudio({ T, items, onItems, ensure, picker, way, o
               <Ways T={T} value={way} onPick={onWay} />
               <h3 className="v-sub jh-serif">{T.video.about}</h3>
               {picker}
+              {way === "auto" && <ReadyScript T={T} materialKey={subject.key} busy={!!busy} opening={busy === "ready"} stamp={(items ?? []).filter((x) => x.key === subject.key).map((x) => x.id + x.status).join()} onOpen={() => void openReady()} />}
               <h3 className="v-sub jh-serif">{T.video.setup}</h3>
               {way === "board" ? (
                 desk.options

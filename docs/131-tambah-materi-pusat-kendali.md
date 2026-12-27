@@ -23,6 +23,7 @@ tidak bisa diproses dari halaman ini.
 ## Kuis (`/admin/quizzes`, khusus admin)
 - Tabel `quiz_drafts`, mesin `services/quiz_service.py`, jenis soal dan instruksi `ai/quiz.py`.
 - Ditulis per empat soal dan disimpan setiap kali selesai. Setelah itu AI mengerjakan soalnya tanpa kunci: cocok, atau "Periksa kuncinya".
+- Centang "Sudah saya periksa semua" menandai semua soal yang belum terbit dengan satu klik, klik lagi membatalkannya. Soal yang isinya salah tidak ikut, soal yang kuncinya diragukan ikut dan jumlahnya ditulis. Menerbitkan tetap tombol sendiri.
 - Mengubah soal menghapus hasil pemeriksaan kunci. Soal yang salah bentuk tidak bisa terbit, alasannya tertulis di soalnya.
 - Choukai: audio dibuat server (VOICEVOX) setelah naskahnya diperiksa, tanpa saldo HeyGen.
 - Terbit = masuk Question Bank dengan kunci terverifikasi admin, lalu ke Persiapan, latihan kelas, dan ujian. Bisa ditarik lagi.

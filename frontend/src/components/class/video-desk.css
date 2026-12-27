@@ -423,3 +423,12 @@
   .tm .t-video .exf-row p { grid-column: 1 / -1; grid-row: 1; }
   .tm .t-video .exf-time > span:first-child { flex-basis: 100%; }
 }
+
+/* Naskah siap dari buku kurikulum (docs/144) */
+.tm .t-video .v-ready { display: grid; gap: 10px; margin-top: 20px; padding: 18px; border: 2px solid #1f5f46; border-radius: 8px; background: #f3f8f4; }
+.tm .t-video .v-ready h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 21px; }
+.tm .t-video .v-ready h3 svg { flex: none; color: #1f5f46; }
+.tm .t-video .v-ready p { margin: 0; }
+.tm .t-video .v-ready-text { --scroll-h: 15rem; display: grid; gap: 8px; padding: 14px; border: 1px solid #b9b2a2; border-radius: 6px; background: #fff; font-size: 17px; line-height: 1.7; overflow-wrap: anywhere; }
+.tm .t-video .v-ready .t-kc { justify-self: start; gap: 8px; }
+@media (max-width: 640px) { .tm .t-video .v-ready .t-kc { width: 100%; } }

@@ -116,8 +116,8 @@ class NoteOut(BaseModel):
 
 
 @router.get("/notes", response_model=list[NoteOut])
-def notes(user: CurrentUser, db: DbSession, course: str = Query(max_length=40), limit: int = Query(default=20, ge=1, le=100)):
-    """Catatan satu kelas, yang terbaru dulu."""
+def notes(user: CurrentUser, db: DbSession, course: str = Query(max_length=40), limit: int = Query(default=20, ge=1, le=500)):
+    """Catatan satu kelas, yang terbaru dulu. Aplikasi Android mengambil semuanya untuk tanda selesai di jalurnya."""
     return list(db.scalars(select(ClassNote).where(ClassNote.user_id == user.id, ClassNote.course == course)
                            .order_by(ClassNote.updated_at.desc()).limit(limit)))
 

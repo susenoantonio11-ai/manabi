@@ -1,0 +1,15 @@
+/* Bagian buku di tab Materi Smart Classroom (docs/144). */
+.bkl { display: grid; gap: 12px; min-width: 0; color: #111; }
+.bkl-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.bkl-bar :is(button, a) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 6px 16px; border: 2px solid #111; border-radius: 8px; background: #fff; font-size: 16px; font-weight: 700; cursor: pointer; }
+.bkl-bar :is(button, a):hover { background: #f6f4ef; }
+.bkl-bar .is-main { background: #f3c94e; }
+.bkl-bar [aria-pressed="true"] { background: #a9d6ea; }
+.bkl-bar svg { width: 19px; height: 19px; flex: none; }
+.bkl-bar p { flex: 1 0 100%; margin: 0; font-weight: 600; }
+.bkl-host { display: block; min-width: 0; padding: 16px 0; background: #dfe6ee; overflow: hidden; }
+.bkl-credit { margin: 0; font-size: 14px; }
+@media (max-width: 700px) {
+  .bkl-host { padding: 0; }
+  .bkl-bar .is-main { flex: 1 1 100%; }
+}

@@ -152,3 +152,10 @@ export function groupByCategory(items: GrammarItem[]) {
   if (other) groups.push({ index: groups.length + 1, name: "", items: other });
   return groups;
 }
+
+/** Modul menurut minggu di buku 文法 (docs/144), urut nomor polanya. Pola level ini yang tidak ada di buku tetap tampil di bawahnya. */
+export function groupByBook(items: GrammarItem[], plan: Map<string, { n: number; week: number }>, bookWeeks: { n: number; t: string }[]) {
+  const inBook = items.filter((g) => plan.has(g.id)).sort((a, b) => plan.get(a.id)!.n - plan.get(b.id)!.n);
+  const weeks = bookWeeks.map((w) => ({ week: w.n, name: w.t, items: inBook.filter((g) => plan.get(g.id)!.week === w.n) })).filter((w) => w.items.length);
+  return [...weeks, ...groupByCategory(items.filter((g) => !plan.has(g.id)))].map((g, i) => ({ ...g, index: i + 1 }));
+}

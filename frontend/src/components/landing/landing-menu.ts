@@ -1,4 +1,5 @@
 // Data menu header semua halaman (docs/138). Label dan keterangan diambil dari LANDING_TEXT[locale] lewat key.
+import { SMART_CLASSROOM_HREF } from "@/lib/practice-links";
 import type { LandingText } from "./landing-i18n";
 
 export type LinkKey = keyof LandingText["links"];
@@ -18,7 +19,7 @@ export const PROGRAM_LINKS: PanelLink[] = [
 ];
 
 export const FEATURE_LINKS: PanelLink[] = [
-  { href: "/#jam1", key: "classroom", bg: "#a9dcc0", ja: "教" },
+  { href: SMART_CLASSROOM_HREF, key: "classroom", bg: "#a9dcc0", ja: "教" },
   { href: "/exam", key: "examRoom", bg: "#b9cdf6", ja: "試" },
   { href: "/practice/reading/library", key: "articles", bg: "#ffe3a3", ja: "記" },
   // Kartu di tab Latihan kelasnya (docs/128), bukan halaman Kosakata & Kanji lama

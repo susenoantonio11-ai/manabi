@@ -368,7 +368,7 @@ export function ExplainerStudio({ T, dest, explainKey, explainType }: { T: DeskT
       picker={picker}
       way={way}
       onWay={setWay}
-      subject={{ title: title ?? null, place: [T.video.kinds[kind], kind === "kana" || kind === "question" ? "" : `N${level}`].filter(Boolean).join(", ") }}
+      subject={{ key: fresh ? null : key || null, title: title ?? null, place: [T.video.kinds[kind], kind === "kana" || kind === "question" ? "" : `N${level}`].filter(Boolean).join(", ") }}
       board={{
         items,
         options,

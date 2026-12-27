@@ -44,7 +44,7 @@ def _add(client, data=None):
 
 
 def test_publish_read_and_switch_edition(client, s3):  # noqa: F811
-    assert client.get(SITE).json() == {"version": None, "access": "students", "blocked": "login_required", "anchors": {}, "lessons": False, "download_access": "students", "downloads": None}
+    assert client.get(SITE).json() == {"version": None, "access": "students", "blocked": "login_required", "anchors": {}, "lessons": False, "patterns": [], "download_access": "students", "downloads": None}
     register_admin(client)
     r = _add(client)
     assert r.status_code == 201, r.text
@@ -52,7 +52,7 @@ def test_publish_read_and_switch_edition(client, s3):  # noqa: F811
     assert (first["sections"], first["audio"], first["active"]) == (2, 1, True)
     assert len(_keys(s3)) == 4  # css, dua bagian, satu suara. Paket ZIP-nya sudah dihapus
     info = client.get(SITE).json()
-    assert info == {"version": first["id"], "access": "students", "blocked": None, "anchors": {"latihan-1": "hari-1"}, "lessons": False, "download_access": "students", "downloads": []}
+    assert info == {"version": first["id"], "access": "students", "blocked": None, "anchors": {"latihan-1": "hari-1"}, "lessons": False, "patterns": [], "download_access": "students", "downloads": []}
     base = f"{SITE}/{first['id']}"
     part = client.get(f"{base}/sections/hari-1")
     assert part.json()["day"] == 1 and "あ" in part.json()["html"] and part.headers["cache-control"].startswith("private")

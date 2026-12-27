@@ -1,6 +1,8 @@
 // Kerangka kurikulum Introduce to Japanese (docs/139): hanya judul bagian, supaya setiap QR di buku cetak langsung mengenali harinya walau
 // pembacanya belum masuk. Isi buku berhak cipta dan TIDAK BOLEH ditulis di repo, tempatnya di object storage. curriculum-outline.json
 // dibuat oleh alat/paket.py di folder sumber buku.
+import n3 from "./curriculum-n3-outline.json";
+import n4 from "./curriculum-n4-outline.json";
 import outline from "./curriculum-outline.json";
 
 export const CURRICULUM_PATH = "/about/kurikulum";
@@ -18,7 +20,23 @@ export const DAYS = outline.days;
 export const LETTERS = outline.letters;
 const PARTS = outline.parts;
 
-export type Section = { id: string; kind: "day" | "letters" | "part"; n: number; title: string; day?: number };
+export type Section = { id: string; kind: "day" | "letters" | "part" | "lesson"; n: number; title: string; day?: number };
+/** key: huruf atau tahap untuk buku pertama, "w3" = minggu 3 di buku tata bahasa. */
+export type Group = { key: "open" | StageId | "end" | `w${number}`; sections: Section[] };
+export type BookSlug = "introduce-to-japanese" | "bunpou-n4" | "bunpou-n3";
+export type Book = {
+  slug: BookSlug;
+  name: string;
+  /** Tanda halaman penjelasannya, kosong = alamat tanpa tanda. */
+  home: string;
+  first: string;
+  /** Bagian yang dibuka tombol daftar isi. */
+  contents: string;
+  groups: Group[];
+  sections: Section[];
+  /** Tempat menyimpan bagian terakhir yang dibaca di perangkat ini. */
+  last: string;
+};
 const day = (d: (typeof DAYS)[number]): Section => ({ id: `hari-${d.n}`, kind: "day", n: d.n, title: d.t, day: d.n });
 const letters = (l: (typeof LETTERS)[number]): Section => ({ id: l.id, kind: "letters", n: Number(l.id.slice(1)), title: l.t, day: l.d });
 const part = (id: string): Section => ({ id, kind: "part", n: 0, title: PARTS.find((p) => p.id === id)?.t ?? id });
@@ -29,7 +47,7 @@ const partsBetween = (a: string, b?: string) => {
 const daysOf = (from: number, to: number) => DAYS.slice(from - 1, to).flatMap((d) => [day(d), ...LETTERS.filter((l) => l.d === d.n).map(letters)]);
 
 /** Semua bagian menurut urutan buku, dikelompokkan untuk pemilih bagian. */
-export const GROUPS: { key: "open" | StageId | "end"; sections: Section[] }[] = [
+const GROUPS: Group[] = [
   { key: "open", sections: partsBetween("sampul", "tahap-1") },
   { key: 1, sections: [...partsBetween("tahap-1", "gerbang-1"), ...daysOf(1, 15), ...partsBetween("gerbang-1", "tahap-2")] },
   { key: 2, sections: [part("tahap-2"), ...daysOf(16, 30), ...partsBetween("gerbang-2", "tahap-3")] },
@@ -37,8 +55,53 @@ export const GROUPS: { key: "open" | StageId | "end"; sections: Section[] }[] = 
   { key: 4, sections: [part("tahap-4"), ...daysOf(56, 65), part("gerbang-4")] },
   { key: "end", sections: partsBetween("pola") },
 ];
-export const SECTIONS: Section[] = GROUPS.flatMap((g) => g.sections);
-const BY_ID = new Map(SECTIONS.map((s) => [s.id, s]));
+export const INTRO: Book = { slug: "introduce-to-japanese", name: "Introduce to Japanese", home: "", first: "hari-1", contents: "isi", groups: GROUPS, sections: GROUPS.flatMap((g) => g.sections), last: "manabi.curriculum.last" };
+
+// ---------- 文法 N4 dan N3 (docs/144, docs/146). Tanda #n4-1 sampai #n4-120 dan #n3-1 sampai #n3-152 TERCETAK sebagai QR, jangan diubah. ----------
+export const VOLUMES: StageId[] = [1, 2, 3, 4];
+export type GrammarBook = Book & {
+  level: 4 | 3;
+  prefix: "n4" | "n3";
+  weeks: { n: number; t: string; j: number }[];
+  lessons: { n: number; w: number; m: number; k: string; p: string; t: string }[];
+  facts: { patterns: number; weeks: number; questions: number; volumes: number };
+};
+function grammarBook(level: 4 | 3, slug: BookSlug, questions: number, { weeks, lessons, parts }: typeof n4): GrammarBook {
+  const prefix = `n${level}` as const;
+  const named = (id: string): Section => ({ id, kind: "part", n: 0, title: parts.find((p) => p.id === id)?.t ?? id });
+  const parted = (keys: string) => parts.filter((p) => new RegExp(`^n\\d-(${keys})`).test(p.id)).map((p) => named(p.id));
+  const known = new Set(parts.map((p) => p.id));
+  /** Pelajaran satu minggu. Halaman pemanasan (hanya di buku N3) berada tepat sebelum pola pertama pertemuannya. */
+  const lessonsOf = (week: number) =>
+    lessons.filter((l) => l.w === week).flatMap((l, i, own): Section[] => {
+      const opening = `${prefix}-pertemuan-${l.m}`;
+      const lesson: Section = { id: `${prefix}-${l.n}`, kind: "lesson", n: l.n, title: l.p };
+      return own[i - 1]?.m !== l.m && known.has(opening) ? [named(opening), lesson] : [lesson];
+    });
+  const groups: Group[] = [
+    { key: "open", sections: parted("penerbit|cara") },
+    ...weeks.map((w): Group => ({ key: `w${w.n}`, sections: [named(`${prefix}-minggu-${w.n}`), ...lessonsOf(w.n)] })),
+    { key: "end", sections: parted("daftar|rujukan|lisensi") },
+  ];
+  return {
+    slug, level, prefix, weeks, lessons, groups,
+    name: `文法 N${level}`,
+    home: `#bunpou-${prefix}`,
+    first: `${prefix}-1`,
+    contents: `${prefix}-daftar-1`,
+    sections: groups.flatMap((g) => g.sections),
+    last: `manabi.curriculum.last.${prefix}`,
+    facts: { patterns: lessons.filter((l) => l.k === "p").length, weeks: weeks.length, questions, volumes: VOLUMES.length },
+  };
+}
+export const GRAMMAR_BOOKS = [grammarBook(4, "bunpou-n4", 1255, n4), grammarBook(3, "bunpou-n3", 1585, n3)];
+/** Buku tata bahasa untuk satu level JLPT, kosong = level itu belum punya buku. */
+export const grammarBookOf = (level: number) => GRAMMAR_BOOKS.find((b) => b.level === level);
+
+export const BOOKS: Book[] = [INTRO, ...GRAMMAR_BOOKS];
+/** Buku yang dimaksud tanda # di alamat: tanda buku tata bahasa berawalan n4- atau berakhiran -n4, begitu juga n3. */
+export const bookOfHash = (hash: string): Book => GRAMMAR_BOOKS.find((b) => hash.startsWith(`#${b.prefix}-`) || hash.endsWith(`-${b.prefix}`)) ?? INTRO;
+const BY_ID = new Map(BOOKS.flatMap((b) => b.sections).map((s) => [s.id, s]));
 
 /** Bagian dari tanda # di alamat. latihan-16 ada di dalam hari-16, ref-12 di dalam daftar pustaka. */
 export function sectionOf(hash: string, anchors: Record<string, string> = {}): Section | null {

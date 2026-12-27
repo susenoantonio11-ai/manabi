@@ -10,6 +10,7 @@ from app.models.enums import Category
 
 Exam = Literal["jlpt", "jft"]
 MAX_ITEMS = 40
+MAX_BOOK_ITEMS = 150     # satu minggu buku kurikulum (docs/144)
 
 
 class QuizIn(BaseModel):
@@ -70,7 +71,7 @@ class RewriteIn(BaseModel):
 
 
 class CheckIn(BaseModel):
-    ids: list[str] = Field(min_length=1, max_length=MAX_ITEMS)
+    ids: list[str] = Field(min_length=1, max_length=MAX_BOOK_ITEMS)
     checked: bool
 
 
