@@ -74,8 +74,8 @@ export const config = {
   matcher: [
     "/api/:path*",
     {
-      // home/ = video dan suara beranda (public/home), harus bisa diputar tamu
-      source: "/((?!api|home/|_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|.*\\.(?:svg|png|jpg|jpeg|webp|avif|ico|webmanifest|json)$).*)",
+      // home/ = video dan suara beranda (public/home). Suara, video, dan huruf di folder lain (mis. choukai/) juga harus terbuka untuk tamu
+      source: "/((?!api|home/|_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|.*\\.(?:svg|png|jpg|jpeg|webp|avif|ico|webmanifest|json|mp3|m4a|mp4|woff2)$).*)",
       // Prefetch tidak di-redirect: halaman app tidak memuat data sensitif di payload RSC
       // (semua data diambil lewat API yang diotorisasi backend).
       missing: [
