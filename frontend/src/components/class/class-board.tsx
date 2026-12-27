@@ -13,7 +13,6 @@ import { Stamp, type LessonNote } from "@/components/class/class-notes";
 import { ringBell, type ClassVoice } from "@/components/class/class-voice";
 import { CLASSROOM_TEXT, type ClassroomText } from "@/components/class/classroom-text";
 import { Ruby } from "@/components/class/explainer-board";
-import { FreeBoard } from "@/components/class/free-board";
 import { SlideReader } from "@/components/class/slide-reader";
 import { SmartBoard, boardPages, savedPage } from "@/components/class/smart-board";
 import { fill } from "@/components/course/jlpt-text";
@@ -375,7 +374,7 @@ export function ClassBoard({
   const T = CLASSROOM_TEXT[locale];
   const board = lesson?.board ?? null;
   const [step, setStep] = useState<Step>(initial);
-  const [mode, setMode] = useState<"live" | "lesson" | "draw" | null>(null);
+  const [mode, setMode] = useState<"live" | "lesson" | null>(null);
   const [page, setPage] = useState(0);
   const [say, setSay] = useState("");
   const [done, setDone] = useState<"no" | "busy" | "yes">("no");
@@ -481,7 +480,7 @@ export function ClassBoard({
     </section>
   );
 
-  /** Papan yang punya susunannya sendiri: papan interaktif, papan Sensei, dan coret bebas. */
+  /** Papan yang punya susunannya sendiri: papan interaktif dan papan Sensei. */
   const framed = (children: ReactNode) => (
     <section className={`scr-framed is-${shown}`} data-testid="virtual-chalkboard">
       {children}
@@ -491,22 +490,22 @@ export function ClassBoard({
         </p>
       )}
       <div className="scr-boardbar is-paper">
-        {shown !== "draw" && boardTools}
+        {boardTools}
         {nextButton}
       </div>
     </section>
   );
 
-  const modes = step === "form" && lesson && (
+  // Hanya kelas yang punya papan interaktif yang perlu memilih papan. Coret bebas ada di tab Catatan (docs/154).
+  const modes = step === "form" && lesson?.live && (
     <div className="scr-modes" role="tablist" aria-label="Smartboard">
       {(
         [
-          ...(lesson.live ? ([["live", lesson.live.label, "live"]] as const) : []),
-          ["lesson", ready ? T.explained : T.steps.form, "lesson"],
-          ["draw", T.free, "free"],
-        ] as ["live" | "lesson" | "draw", string, string][]
-      ).map(([id, label, test]) => (
-        <button key={id} type="button" role="tab" aria-selected={shown === id} onClick={() => setMode(id)} data-testid={`virtual-board-${test}`}>
+          ["live", lesson.live.label],
+          ["lesson", ready ? T.explained : T.steps.form],
+        ] as const
+      ).map(([id, label]) => (
+        <button key={id} type="button" role="tab" aria-selected={shown === id} onClick={() => setMode(id)} data-testid={`virtual-board-${id}`}>
           {label}
         </button>
       ))}
@@ -552,21 +551,19 @@ export function ClassBoard({
     );
   } else if (step === "form") {
     body =
-      shown === "draw"
-        ? framed(<FreeBoard />)
-        : shown === "live" && lesson.live
-          ? framed(
-              <BoardFit min={0.72}>
-                <BoardSoundContext.Provider value={{ canSpeak: voice.canSpeak, speak: (x) => void voice.speak(x) }}>{lesson.live.node}</BoardSoundContext.Provider>
-              </BoardFit>,
-            )
-          : pages.length
-            ? framed(<SmartBoard pages={pages} index={at} onPick={setPage} />)
-            : explained.state === "loading"
-              ? own(<p>{T.loading}</p>)
-              : board
-                ? own(<FormBoard key={lessonKey} board={board} T={T} onSay={setSay} />)
-                : own(<p>{T.loading}</p>);
+      shown === "live" && lesson.live
+        ? framed(
+            <BoardFit min={0.72}>
+              <BoardSoundContext.Provider value={{ canSpeak: voice.canSpeak, speak: (x) => void voice.speak(x) }}>{lesson.live.node}</BoardSoundContext.Provider>
+            </BoardFit>,
+          )
+        : pages.length
+          ? framed(<SmartBoard pages={pages} index={at} onPick={setPage} />)
+          : explained.state === "loading"
+            ? own(<p>{T.loading}</p>)
+            : board
+              ? own(<FormBoard key={lessonKey} board={board} T={T} onSay={setSay} />)
+              : own(<p>{T.loading}</p>);
   } else if (step === "scene") {
     body = own(<SceneBoard key={lessonKey} board={board} T={T} onSay={setSay} />);
   } else if (step === "try") {

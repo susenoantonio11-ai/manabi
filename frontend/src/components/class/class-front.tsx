@@ -19,6 +19,7 @@ import type { ClassDashboardData, EnterClass } from "@/components/class/class-da
 import { NotePage, useCourseNotes, type Note } from "@/components/class/class-notes";
 import { ringBell } from "@/components/class/class-voice";
 import { CLASSROOM_TEXT, type ClassroomText } from "@/components/class/classroom-text";
+import { DrawingView } from "@/components/class/free-board";
 import "@/components/course/course-hub.css";
 
 const CLASSES = [
@@ -378,6 +379,12 @@ function Notebook({ T, data }: { T: ClassroomText; data: ClassDashboardData }) {
               ))}
             </div>
             <NotePage title={note.title} page={note.page} date={note.finished_at ?? note.updated_at} finished={!!note.finished_at}>
+              {note.page.drawing.length > 0 && (
+                <section className="scr-free" aria-label={T.free}>
+                  <span className="scr-freelabel">{T.free}</span>
+                  <DrawingView strokes={note.page.drawing} />
+                </section>
+              )}
               <div className="scr-actions">
                 <Link href={note.href} className="scr-btn" data-testid="note-open">
                   {T.reopen}

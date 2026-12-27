@@ -30,6 +30,7 @@ import { ScoreNote } from "./material-practice/practice-sheet";
 import { ClassPracticeContext, ClassroomChatContext, STEPS, boardDate, type Step, type VirtualLesson } from "@/components/class/class-lesson";
 import { NotePage, useLessonNote } from "@/components/class/class-notes";
 import { ClassRoom, ROOM_TABS, useFullscreen, type RoomTab } from "@/components/class/class-room";
+import { FreeBoard } from "@/components/class/free-board";
 import { useClassVoice } from "@/components/class/class-voice";
 import { CLASSROOM_TEXT } from "@/components/class/classroom-text";
 import { ExplainerPanel } from "@/components/class/explainer-player";
@@ -422,6 +423,10 @@ export function ClassShell({
           <span className="scr-freelabel">{T.freeNote}</span>
           <textarea className="scr-field" rows={3} maxLength={5000} value={note.page.free} onChange={(e) => note.patch({ free: e.target.value })} disabled={!lessonKey || note.state === "loading"} data-testid="virtual-notes" />
         </label>
+        <section className="scr-free" aria-label={T.free}>
+          <span className="scr-freelabel">{T.free}</span>
+          <FreeBoard key={lessonKey} strokes={note.page.drawing} onChange={(drawing) => note.patch({ drawing })} disabled={!lessonKey || note.state === "loading"} />
+        </section>
         <p role="status">{note.state === "failed" ? T.saveFailed : note.state === "saving" ? T.saving : T.notesHelp}</p>
       </NotePage>
     );

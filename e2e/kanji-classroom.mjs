@@ -122,8 +122,9 @@ ok(await page.locator($("virtual-classroom")).isVisible(), "kanji berikutnya tan
 // Tab lain di ruang tetap bekerja
 await page.click($("virtual-board-lesson"));
 await page.waitForSelector(".scr-board");
-await page.click($("virtual-board-free"));
-await page.waitForSelector($("virtual-board-canvas"));
+ok((await page.locator($("virtual-board-free")).count()) === 0, "coret bebas tidak lagi di Smartboard");
+await page.click($("virtual-tab-notes"));
+await page.waitForSelector($("note-drawing"));
 await page.click($("virtual-tab-practice"));
 for (const x of ["flashcard", "writing", "quiz"]) { await page.click($(`kanji-drill-${x}`)); await page.waitForSelector($(`practice-setup-${x}`)); }
 ok(await page.locator($("virtual-classroom")).isVisible(), "flashcard, menulis, dan kuis bisa dipakai di dalam ruang");

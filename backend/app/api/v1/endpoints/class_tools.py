@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query, Request, Response, status
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
@@ -80,6 +80,13 @@ class Wrong(BaseModel):
     a: Short
 
 
+class Stroke(BaseModel):
+    """Satu goresan coret bebas (docs/154): x, y, x, y, … di bidang 1200 x 600."""
+
+    t: Literal["ink", "red", "eraser"]
+    p: list[Annotated[int, Field(ge=0, le=1200)]] = Field(min_length=2, max_length=4000)
+
+
 class NotePage(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -91,7 +98,15 @@ class NotePage(BaseModel):
     wrong: list[Wrong] = Field(default_factory=list, max_length=20)
     sensei: list[Annotated[str, StringConstraints(max_length=600)]] = Field(default_factory=list, max_length=10)
     free: str = Field(default="", max_length=5000)
+    drawing: list[Stroke] = Field(default_factory=list, max_length=1500)
     steps: list[Step] = Field(default_factory=list, max_length=5)
+
+    @field_validator("drawing")
+    @classmethod
+    def small(cls, v: list[Stroke]) -> list[Stroke]:
+        if sum(len(s.p) for s in v) > 30000:
+            raise ValueError("Coretan terlalu besar")
+        return v
 
 
 class NoteIn(BaseModel):
@@ -139,7 +154,10 @@ def save_note(body: NoteIn, user: CurrentUser, db: DbSession):
                 db.add(row)
         except IntegrityError:  # dua penyimpanan pertama tiba bersamaan
             row = db.scalar(find)
-    row.course, row.title, row.href, row.page = body.course, body.title, body.href, body.page.model_dump()
+    page = body.page.model_dump()
+    if "drawing" not in body.page.model_fields_set:  # tab atau aplikasi lama belum mengenal coretan, jadi jangan menghapusnya
+        page["drawing"] = (row.page or {}).get("drawing", [])
+    row.course, row.title, row.href, row.page = body.course, body.title, body.href, page
     row.updated_at = datetime.now(UTC)
     if body.finished and row.finished_at is None:
         row.finished_at = datetime.now(UTC)
