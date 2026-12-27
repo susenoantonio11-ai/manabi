@@ -1,4 +1,4 @@
-"""Buku tata bahasa N4 dan N3 (docs/144, docs/146): satu paket mengisi pembaca buku, Grammar Library, draf soal, dan naskah video. Isi di sini contoh, bukan isi buku."""
+"""Buku tata bahasa N4, N3, dan N2 (docs/144, docs/146, docs/150): satu paket mengisi pembaca buku, Grammar Library, draf soal, dan naskah video. Isi di sini contoh, bukan isi buku."""
 import io
 import json
 import uuid
@@ -107,6 +107,22 @@ def test_n3_book_lives_beside_the_n4_book(client, db, s3):  # noqa: F811
     assert client.get(f"{SITE}?book=bunpou-n4").json()["version"] == n4["id"]
     db.expire_all()
     assert len(list(db.scalars(select(QuizDraft)))) == 2
+
+
+def test_n2_book_closes_the_n2_picker_to_its_own_patterns(client, db, s3):  # noqa: F811
+    register_admin(client)
+    n4 = _add(client, _pack(_teacher())).json()
+    t = _teacher()
+    t["patterns"][0]["draft"]["pattern"] = "～テスト二級"
+    n2 = _add(client, _pack(t, 2))
+    assert n2.status_code == 201 and n2.json()["slug"] == "bunpou-n2", n2.text
+    info = client.get(f"{SITE}?book=bunpou-n2").json()
+    assert info["version"] == n2.json()["id"] and client.get(f"{SITE}?book=bunpou-n4").json()["version"] == n4["id"]
+    first = client.get(f"/api/v1/grammar/{info['patterns'][0]['grammar_id']}").json()
+    assert (first["pattern"], first["jlpt_level"]) == ("～テスト二級", 2)
+    # sebelum bukunya ada, pemilih N2 memuat nama katalog, sekarang hanya pola di buku (docs/147)
+    rows = client.get("/api/v1/admin/explainers/patterns", params={"level": 2}).json()
+    assert {c["item"]["id"] for c in rows} == {p["grammar_id"] for p in info["patterns"]} and all(c["in_class"] for c in rows)
 
 
 def test_broken_teacher_file_never_goes_live(client, s3):  # noqa: F811
