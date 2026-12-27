@@ -1,18 +1,17 @@
 "use client";
 
-/** Bagian-bagian beranda "/" (docs/143, desain disetujui user 2026-12-26). Teks di home-text.ts, isi tetap di home-data.ts, gambar kartu di home-art.tsx. */
+/** Bagian-bagian beranda "/" (docs/159, desain disetujui user 2026-12-27). Teks di home-text.ts, isi tetap di home-data.ts, animasi kelas di home-classroom.tsx, gambar kartu di home-cards.tsx. */
 import Link from "next/link";
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { useState, type PointerEvent, type ReactNode } from "react";
 import { fill } from "@/components/course/jlpt-text";
-import { PLAN_COLOR, PLAN_JA, PLAN_LENGTHS, PLANS } from "@/components/class/class-plan";
+import { PLAN_JA, PLAN_LENGTHS, PLANS } from "@/components/class/class-plan";
 import { countOf, JFT_FULL, JFT_PARTS, LEVELS_ASC, PAPERS } from "@/components/exam/exam-format";
 import { SourceLink } from "@/components/sources/source-link";
-import { VoiceSources } from "@/components/sources/voice-sources";
 import { examSetupHref } from "@/lib/exam-room";
-import { usePageVideo, type VideoSlot } from "@/lib/page-videos";
-import { classArt } from "./home-art";
-import { BOARD_LETTERS, CLASSROOM_CLIP, EXAM_CLIP, OPENING_VIDEO, TALK_SENTENCES } from "./home-data";
-import { RoundButton } from "./home-player";
+import { SMART_CLASSROOM_HREF } from "@/lib/practice-links";
+import { cardArt } from "./home-cards";
+import { HomeClassroom } from "./home-classroom";
+import { BOARD_LETTERS, TALK_SENTENCES } from "./home-data";
 import type { HomeText } from "./home-text";
 import { PROGRAM_LINKS } from "./landing-menu";
 import { useLandingText } from "./use-landing-text";
@@ -24,20 +23,18 @@ type StartProps = Props & { start: string; keep: () => void };
 /** Judul dua baris: di layar lebar setiap bagian satu baris. */
 const Lines = ({ of }: { of: string[] }) => of.map((x) => <span key={x}>{x} </span>);
 
-/** Kota dengan kereta berjalan dan layar besar berisi video pembuka. welcome = sapaan siswa yang sudah login. */
+/** Kota kuning dengan layar besar berisi animasi Smart Classroom dan shinkansen. welcome = sapaan siswa yang sudah login. */
 export function HomeHero({ H, start, keep, welcome }: StartProps & { welcome: ReactNode }) {
   const T = H.hero;
-  const custom = usePageVideo(["home-film"]);
-  const [playing, setPlaying] = useState(false);
-  const seconds = Math.floor(custom?.duration ?? OPENING_VIDEO.duration);
-  const length = fill(T.length, { m: Math.floor(seconds / 60), s: seconds % 60 });
   return (
     <section className="ht-hero" id="beranda" aria-labelledby="lp-hero-title">
-      <div className="lp-wrap ht-hero-row">
+      <HomeClassroom H={H}>
         <div className="ht-hero-text">
           {welcome ?? (
             <>
-              <h1 id="lp-hero-title">{T.title}</h1>
+              <h1 id="lp-hero-title" className="ht-brush">
+                <Lines of={T.title} />
+              </h1>
               <p className="ht-lead">{T.body}</p>
             </>
           )}
@@ -45,50 +42,12 @@ export function HomeHero({ H, start, keep, welcome }: StartProps & { welcome: Re
             <Link href={start} className="ht-cta" onClick={keep} data-testid="lp-hero-start">
               {T.start}
             </Link>
-            <a href="#jam1" className="ht-cta is-white" data-testid="ht-write">
-              {T.write} <span lang="ja">あ</span>
-            </a>
-          </div>
-          {!custom && (
-            <p className="ht-voice">
-              <VoiceSources machine />
-            </p>
-          )}
-        </div>
-        <div className="ht-screen">
-          <div>
-            {playing ? (
-              <video src={custom?.url ?? OPENING_VIDEO.src} poster={custom?.poster} controls autoPlay playsInline aria-label={T.video} data-testid="ht-film" />
-            ) : (
-              <button type="button" onClick={() => setPlaying(true)} disabled={custom === undefined} aria-label={fill(T.play, { t: length })} data-testid="ht-film-play">
-                <span className="ht-hello" lang="ja">
-                  みなさん、
-                  <br />
-                  こんにちは！
-                </span>
-                <span className="ht-sensei">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- gambar dari /public */}
-                  <img src="/home/sensei-welcome.webp" alt={T.sensei} width={1126} height={1080} fetchPriority="high" />
-                </span>
-                <span className="ht-play">
-                  <i aria-hidden>
-                    <svg viewBox="0 0 20 22">
-                      <path d="M1 1L19 11L1 21Z" />
-                    </svg>
-                  </i>
-                  <span>
-                    {T.watch}
-                    <span className="ht-wide">, {length}</span>
-                  </span>
-                </span>
-              </button>
-            )}
+            <Link href={SMART_CLASSROOM_HREF} onClick={keep} data-testid="ht-see-classroom">
+              {T.classroom}
+            </Link>
           </div>
         </div>
-      </div>
-      <div className="ht-town" aria-hidden />
-      {/* eslint-disable-next-line @next/next/no-img-element -- hiasan dari /public */}
-      <img className="ht-train" src="/home/train.webp" alt="" width={1240} height={150} />
+      </HomeClassroom>
     </section>
   );
 }
@@ -96,7 +55,12 @@ export function HomeHero({ H, start, keep, welcome }: StartProps & { welcome: Re
 export function HomeClasses({ H }: Props) {
   const { T } = useLandingText();
   const C = H.classes;
-  const art = classArt(C);
+  const art = cardArt(C);
+  const programs = [
+    ...PROGRAM_LINKS.map((p) => ({ href: p.href, key: p.key as string, name: T.links[p.key] })),
+    { href: "/course/jlpt", key: "jlpt", name: H.programs.jlpt },
+    { href: "/course/jft", key: "jft", name: H.programs.jft },
+  ];
   return (
     <section className="lp-wrap ht-classes" id="program" aria-labelledby="ht-t-classes">
       <div className="ht-head">
@@ -111,12 +75,10 @@ export function HomeClasses({ H }: Props) {
         <p className="ht-lead">{C.body}</p>
       </div>
       <div className="ht-cards">
-        {PROGRAM_LINKS.map((p, i) => (
+        {programs.map((p, i) => (
           <Link key={p.key} href={p.href} data-testid={`ht-class-${p.key}`}>
-            <div className="ht-art" style={{ background: art[i].bg }}>
-              {art[i].art}
-            </div>
-            <h3>{T.links[p.key]}</h3>
+            <div aria-hidden>{art[i]}</div>
+            <h3>{p.name}</h3>
             <p>{C.about[i]}</p>
           </Link>
         ))}
@@ -166,7 +128,7 @@ export function HomeBoard({ H }: Props) {
   const [ok, setOk] = useState(0);
   const [ink, setInk] = useState<Point[]>([]);
   const [missed, setMissed] = useState(false);
-  const { strokes } = BOARD_LETTERS[letter];
+  const { strokes, words } = BOARD_LETTERS[letter];
   const done = ok >= strokes.length;
   const [x, y] = done ? [0, 0] : startOf(strokes[ok]);
   const n = strokes.length;
@@ -201,15 +163,10 @@ export function HomeBoard({ H }: Props) {
   return (
     <section className="ht-board" id="jam1" aria-labelledby="ht-t-board">
       <div className="lp-wrap">
-        <h2 id="ht-t-board">
-          <Lines of={T.title} />
-        </h2>
-        <p className="ht-lead">{T.body}</p>
         <div className="ht-chalk">
           <div>
-            <p className="ht-letter" data-testid="ht-letter">
-              {T.names[letter]}
-            </p>
+            <h2 id="ht-t-board">{T.title}</h2>
+            <p className="ht-lead">{T.body}</p>
             <div className="ht-letters" role="group" aria-label={T.pick}>
               {BOARD_LETTERS.map((l, i) => (
                 <button key={l.char} type="button" lang="ja" aria-pressed={i === letter} onClick={() => reset(i)}>
@@ -241,107 +198,55 @@ export function HomeBoard({ H }: Props) {
               )}
             </svg>
           </div>
-          <div className="ht-sample">
-            <div className="ht-write is-sample">
-              {/* key: animasinya mulai lagi dari goresan pertama saat huruf berganti */}
-              <svg key={letter} viewBox={`0 0 ${BOX} ${BOX}`} aria-hidden>
-                <Guides />
-                {strokes.map((d, i) => (
-                  <path key={d} d={d} pathLength={100} className={`is-done ht-draw d${i}`} />
-                ))}
-              </svg>
-            </div>
-            <p>{T.sample}</p>
+          <div className="ht-words" data-testid="ht-words">
+            {words.map((w, i) => (
+              <p key={w}>
+                <b lang="ja">{w}</b>
+                <span>{T.words[letter][i]}</span>
+              </p>
+            ))}
           </div>
         </div>
         <p className="ht-note">
           <SourceLink to="kanjivg" />
         </p>
-        <div className="ht-inside">
-          <Clip slot="home-classroom" clip={CLASSROOM_CLIP} label={T.clip} H={H} />
-          <div>
-            <h3>{T.inside}</h3>
-            <ul>
-              {T.points.map(([name, about]) => (
-                <li key={name}>
-                  <b>{name}</b>
-                  {about}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
       </div>
     </section>
   );
 }
 
-/** Rekaman layar tanpa suara: berjalan hanya saat terlihat, bisa dijeda, dan diam bila perangkat meminta gerakan dikurangi. */
-function Clip({ slot, clip, label, H }: Props & { slot: VideoSlot; clip: { src: string; poster: string }; label: string }) {
-  const ref = useRef<HTMLVideoElement>(null);
-  const custom = usePageVideo([slot]);
-  const [on, setOn] = useState(false);
-  const wanted = useRef(true); // siswa menekan jeda = tidak diputar lagi saat digulung
-  const src = custom === undefined ? undefined : (custom?.url ?? clip.src);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || !src) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) wanted.current = false;
-    const seen = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) el.pause();
-      else if (wanted.current) void el.play().catch(() => undefined);
-    });
-    seen.observe(el);
-    return () => seen.disconnect();
-  }, [src]);
-  const toggle = () => {
-    const el = ref.current;
-    if (!el) return;
-    wanted.current = el.paused;
-    if (el.paused) void el.play().catch(() => undefined);
-    else el.pause();
-  };
-  return (
-    <div className="ht-clip">
-      <video ref={ref} src={src} poster={custom?.poster ?? clip.poster} muted loop playsInline preload="none" aria-label={label} onPlay={() => setOn(true)} onPause={() => setOn(false)} data-testid={`ht-clip-${slot}`} />
-      <RoundButton on={on} label={on ? H.pause : H.play} className="is-small" onClick={toggle} />
-    </div>
-  );
-}
-
-const SCENES = ["study-train", "study-park", "study-room"];
-const SCENE_BG = ["#e6ebf2", "#bfe3fb", "#f6d5c3"];
-
-/** 10, 25, atau 45 menit: susunannya sama dengan halaman depan Smart Classroom (class-plan.ts). */
+/** 10, 25, atau 45 menit di papan jadwal keberangkatan. Susunannya sama dengan halaman depan Smart Classroom (class-plan.ts). */
 export function HomeTime({ H }: Props) {
   const T = H.time;
   const [i, setI] = useState(0);
   return (
-    <section className="ht-time" style={{ background: SCENE_BG[i] }} aria-labelledby="ht-t-time">
-      {SCENES.map((name, k) => (
-        // eslint-disable-next-line @next/next/no-img-element -- gambar dari /public
-        <img key={name} className={k === i ? "is-on" : undefined} src={`/home/${name}.webp`} alt={k === i ? T.alt[k] : ""} width={1920} height={1080} loading="lazy" />
-      ))}
+    <section className="ht-time" aria-labelledby="ht-t-time">
       <div className="lp-wrap">
-        <div className="ht-time-box">
+        <div>
           <h2 id="ht-t-time">{T.title}</h2>
-          <div className="ht-minutes" role="group" aria-label={T.title}>
-            {PLAN_LENGTHS.map((m, k) => (
-              <button key={m} type="button" aria-pressed={k === i} onClick={() => setI(k)} data-testid={`ht-min-${m}`}>
-                <b>{m}</b>
-                {T.unit}
-              </button>
-            ))}
-          </div>
-          <p className="ht-lead">{T.lead[i]}</p>
-          <div className="ht-plan" lang="ja" aria-hidden>
-            {PLANS[PLAN_LENGTHS[i]].map(([key, n]) => (
-              <span key={key} style={{ flexGrow: n, background: PLAN_COLOR[key][0], color: PLAN_COLOR[key][1] }}>
-                {PLAN_JA[key]}
+          <p className="ht-lead" aria-live="polite" data-testid="ht-time-lead">
+            {T.lead[i]}
+          </p>
+        </div>
+        <div className="ht-led" role="group" aria-label={T.title}>
+          <p>
+            <b lang="ja">発車案内</b>
+            <span>{T.board}</span>
+          </p>
+          {PLAN_LENGTHS.map((m, k) => (
+            <button key={m} type="button" aria-pressed={k === i} onClick={() => setI(k)} data-testid={`ht-min-${m}`}>
+              <b>
+                {m}
+                <small>{T.unit}</small>
+              </b>
+              <span className="ht-plan" lang="ja">
+                {PLANS[m].map(([key]) => (
+                  <span key={key}>{PLAN_JA[key]}</span>
+                ))}
               </span>
-            ))}
-          </div>
-          <p>{T.plan[i]}</p>
+              <em>{T.when[k]}</em>
+            </button>
+          ))}
         </div>
       </div>
     </section>
@@ -362,10 +267,12 @@ export function HomeExam({ H, keep }: Props & { keep: () => void }) {
   return (
     <section className="ht-exam" id="jam5" aria-labelledby="ht-t-exam">
       <div className="lp-wrap">
-        <h2 id="ht-t-exam">
-          <Lines of={T.title} />
-        </h2>
-        <p className="ht-lead">{T.body}</p>
+        <div className="ht-head">
+          <h2 id="ht-t-exam">
+            <Lines of={T.title} />
+          </h2>
+          <p className="ht-lead">{T.body}</p>
+        </div>
         <div className="ht-exam-row">
           <div className="ht-sheet">
             <p className="ht-sheet-top">
@@ -417,7 +324,6 @@ export function HomeExam({ H, keep }: Props & { keep: () => void }) {
             <p className="ht-note">{T.practice}</p>
           </div>
         </div>
-        <Clip slot="home-exam" clip={EXAM_CLIP} label={T.clip} H={H} />
       </div>
     </section>
   );
@@ -430,10 +336,6 @@ export function HomeSensei({ H }: Props) {
   return (
     <section className="ht-ask" id="sensei" aria-labelledby="ht-t-ask">
       <div className="lp-wrap">
-        <div className="ht-ask-photo">
-          {/* eslint-disable-next-line @next/next/no-img-element -- gambar dari /public */}
-          <img src="/home/sensei-ask.webp" alt={T.alt} width={1194} height={1220} loading="lazy" />
-        </div>
         <div className="ht-ask-talk">
           <h2 id="ht-t-ask">{T.title}</h2>
           <p className="ht-lead">{T.body}</p>
@@ -444,13 +346,15 @@ export function HomeSensei({ H }: Props) {
               </button>
             ))}
           </div>
-          <div className="ht-answer" aria-live="polite" data-testid="ht-answer">
-            <p>{answer}</p>
-            <p>
-              <b lang="ja">{TALK_SENTENCES[i]}</b>
-              {meaning}
-            </p>
-          </div>
+        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element -- gambar dari /public */}
+        <img src="/home/sensei-welcome.webp" alt={T.alt} width={1126} height={1080} loading="lazy" />
+        <div className="ht-answer" aria-live="polite" data-testid="ht-answer">
+          <p>{answer}</p>
+          <p>
+            <b lang="ja">{TALK_SENTENCES[i]}</b>
+            {meaning}
+          </p>
           <p className="ht-note">{T.note}</p>
         </div>
       </div>
@@ -458,17 +362,33 @@ export function HomeSensei({ H }: Props) {
   );
 }
 
+/** Kertas tulis Jepang di penutup: perkenalan diri dengan tempat nama yang masih kosong. Dibaca dari kolom kanan. */
+const PAPER = ["はじめまして。", "わたしは　　　　", "　　　です。", "インドネシアから", "来ました。", "どうぞよろしく。"];
+
 export function HomeClosing({ H, start, keep }: StartProps) {
   return (
     <section className="ht-close" aria-labelledby="ht-t-close">
       <div className="lp-wrap">
-        <h2 id="ht-t-close">
-          <Lines of={H.close.title} />
-        </h2>
-        <p>{H.close.body}</p>
-        <Link href={start} className="ht-cta" onClick={keep} data-testid="lp-cta">
-          {H.hero.start}
-        </Link>
+        <div>
+          <h2 id="ht-t-close" className="ht-brush">
+            <Lines of={H.close.title} />
+          </h2>
+          <p>{H.close.body}</p>
+          <Link href={start} className="ht-cta" onClick={keep} data-testid="lp-cta">
+            {H.hero.start}
+          </Link>
+        </div>
+        <div className="ht-paper" lang="ja" aria-hidden>
+          {PAPER.map((column, c) => (
+            <p key={column}>
+              {[...column.padEnd(8, "　")].map((x, r) => (
+                <span key={r} className={c === 1 && r === 4 ? "is-here" : undefined}>
+                  {x.trim()}
+                </span>
+              ))}
+            </p>
+          ))}
+        </div>
       </div>
     </section>
   );

@@ -1,4 +1,4 @@
-// E2E panel menu atas (docs/138, tampilan docs/143): urutan Program, isi Fitur, tujuan tautan, nama Daily Conversation Class, dan header yang tidak
+// E2E panel menu atas (docs/138, tampilan docs/143 dan docs/159): urutan Program, isi Fitur, tujuan tautan, nama Daily Conversation Class, dan header yang tidak
 // bertumpuk atau meluber di tiga bahasa. Jawaban API ditiru, jadi tidak butuh akun dan tidak mengubah data.
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
@@ -53,7 +53,7 @@ ok((await p.getByTestId("lp-footer").getByRole("link", { name: "Smart Classroom"
 await p.goto(B);
 await p.getByTestId("lp-profile").waitFor();
 await p.evaluate(() => scrollTo(0, 900));
-ok(Math.abs(await at(p.locator(".lp-logo").first())) < 24 && !(await p.getByTestId("lp-promo").evaluate((e) => e.getBoundingClientRect().bottom > 0)), "header menempel, pita pengumuman ikut tergulung");
+ok(Math.abs(await at(p.locator(".lp-logo").first())) < 66 && (await p.getByTestId("lp-promo").evaluate((e) => e.getBoundingClientRect().top === 0)), "header dan pita pengumuman tetap terlihat di beranda");
 await p.getByTestId("lp-bell").click();
 const notices = await p.getByTestId("lp-notices").innerText();
 ok(notices.includes("7 kartu perlu diulang hari ini") && notices.includes("Kanji Master Class aktif sampai"), "lonceng memuat kartu ulangan dan masa aktif");

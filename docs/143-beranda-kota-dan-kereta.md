@@ -1,5 +1,7 @@
 # Beranda kota dan kereta (docs/143)
 
+> Isi beranda, videonya, dan bentuk panel atas di beranda diganti [docs/159](159-beranda-animasi-kelas.md) (user 2026-12-27). Panel atas halaman lain tetap mengikuti dokumen ini.
+
 Diminta user 2026-12-26, desain disetujui 17:57 WIB. Menggantikan isi beranda di docs/107 dan tampilan panel atas di docs/138. Isi panel Jelajahi, pencarian, lonceng, dan menu akun tetap mengikuti docs/138.
 
 ## Isi beranda
