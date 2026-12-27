@@ -7,12 +7,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { api } from "@/lib/api";
-import { explainerListSchema, type ExplainLang, type Explainer, type ExplainTarget } from "@/lib/explainers";
+import { explainerListSchema, patternTipSchema, type ExplainLang, type Explainer, type ExplainTarget, type PatternTip } from "@/lib/explainers";
 import { captionSchema, explainerVideoListSchema, type ExplainerVideo } from "@/lib/explainer-videos";
 
 const PREF_KEY = "manabi.explainer.pref";
 /** Jarak pengecekan narasi baru. Hanya penanda versi yang dibaca, naskah diunduh bila versinya berubah. */
 const CHECK_MS = 8000;
+const tipListSchema = z.array(patternTipSchema.extend({ key: z.string() }));
 const versionSchema = z.object({ version: z.string() });
 /** Papan pelajaran yang disusun akun official di Smart Classroom (docs/149). */
 export const lessonBoardSchema = z.object({ key: z.string(), captions: z.array(captionSchema) });
@@ -50,9 +51,9 @@ export function pickView({ scripts, videos }: { scripts: Explainer[]; videos: Ex
 }
 
 /** reload = muat ulang sekarang juga, dipakai setelah akun official menyimpan papan. */
-export function useExplainers(target: ExplainTarget | null): { explained: Explained; boards: LessonBoard[]; reload: () => Promise<void> } {
+export function useExplainers(target: ExplainTarget | null): { explained: Explained; boards: LessonBoard[]; /** コツ pola yang sedang dibuka. */ tip: PatternTip | null; reload: () => Promise<void> } {
   const query = (target?.keys ?? []).map((x) => `key=${encodeURIComponent(x)}`).join("&");
-  const [data, setData] = useState<{ query: string; list: Explainer[] | null; videos: ExplainerVideo[]; boards: LessonBoard[] } | null>(null);
+  const [data, setData] = useState<{ query: string; list: Explainer[] | null; videos: ExplainerVideo[]; boards: LessonBoard[]; tips: z.infer<typeof tipListSchema> } | null>(null);
   const again = useRef<() => Promise<void>>(async () => undefined);
   const locked = !!target?.locked;
   useEffect(() => {
@@ -66,8 +67,9 @@ export function useExplainers(target: ExplainTarget | null): { explained: Explai
         api(`/study/explainers?${query}`, explainerListSchema),
         api(`/study/explainers/videos?${query}`, explainerVideoListSchema),
         api(`/study/explainers/boards?${query}`, z.array(lessonBoardSchema)),
-      ]).then(([list, videos, boards]) => {
-        if (alive) setData({ query, list, videos, boards });
+        api(`/study/explainers/tips?${query}`, tipListSchema),
+      ]).then(([list, videos, boards, tips]) => {
+        if (alive) setData({ query, list, videos, boards, tips });
       });
     again.current = load;
     // Versi dibaca sebelum naskah: perubahan di antaranya tetap terdeteksi pada pengecekan berikutnya
@@ -75,7 +77,7 @@ export function useExplainers(target: ExplainTarget | null): { explained: Explai
       .then((v) => (seen = v))
       .catch(() => undefined)
       .then(load)
-      .catch(() => alive && setData({ query, list: null, videos: [], boards: [] }));
+      .catch(() => alive && setData({ query, list: null, videos: [], boards: [], tips: [] }));
     // Narasi yang disimpan atau disetujui admin langsung muncul tanpa memuat ulang halaman
     const check = async () => {
       if (busy || document.hidden) return;
@@ -102,7 +104,9 @@ export function useExplainers(target: ExplainTarget | null): { explained: Explai
   }, [query, locked]);
 
   const reload = useCallback(() => again.current(), []);
-  return { explained: pick(data, target, query, locked), boards: !locked && data?.query === query ? data.boards : [], reload };
+  const mine = !locked && data?.query === query ? data : null;
+  const tip = target?.keys.flatMap((x) => mine?.tips.find((y) => y.key === x) ?? [])[0] ?? null;
+  return { explained: pick(data, target, query, locked), boards: mine?.boards ?? [], tip, reload };
 }
 
 function pick(data: { query: string; list: Explainer[] | null; videos: ExplainerVideo[] } | null, target: ExplainTarget | null, query: string, locked: boolean): Explained {

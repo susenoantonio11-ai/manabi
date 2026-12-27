@@ -9,6 +9,7 @@ import { QUIZ_URL, quizListSchema, shelfSchema, type QuizExam, type QuizSummary,
 import type { Category } from "@/lib/schemas";
 import type { DeskText } from "./desk-text";
 import { Head, Notice } from "./parts";
+import { TipSection } from "./tip-desk";
 import { WhySection } from "./why-desk";
 
 const CATS: Category[] = ["kanji", "vocabulary", "grammar", "reading", "listening"];
@@ -20,7 +21,7 @@ type Row = { id: string; quiz: boolean; title: string; sub: string; stage: Stage
 const ofItem = (x: StudioItem): Stage => ({ uploaded: "todo", failed: "todo", processing: "working", needs_review: "review", ready_to_publish: "ready", published: "live", unpublished: "off", archived: "off" } as const)[x.stage];
 const ofQuiz = (x: QuizSummary): Stage => (x.status === "writing" ? "working" : x.status === "published" ? (x.published < x.total ? "review" : "live") : x.status === "withdrawn" ? "off" : x.total && x.checked === x.total ? "ready" : "review");
 
-export function ControlDesk({ T, onItem, onQuiz, onFill, onWhy }: { T: DeskText; onWhy: () => void; onItem: (id: string) => void; onQuiz: (id: string) => void; onFill: (exam: QuizExam, level: number, cat: Category) => void }) {
+export function ControlDesk({ T, onItem, onQuiz, onFill, onWhy, onTips }: { T: DeskText; onWhy: () => void; onTips: () => void; onItem: (id: string) => void; onQuiz: (id: string) => void; onFill: (exam: QuizExam, level: number, cat: Category) => void }) {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [shelf, setShelf] = useState<Shelf | null>(null);
   const [failed, setFailed] = useState(false);
@@ -78,6 +79,7 @@ export function ControlDesk({ T, onItem, onQuiz, onFill, onWhy }: { T: DeskText;
         )}
       </section>
       <WhySection T={T} onOpen={onWhy} />
+      <TipSection T={T} onOpen={onTips} />
       <section className="t-sc">
         <Head title={T.shelf} note={T.shelfSub} />
         <table className="t-shelf" data-testid="control-shelf">

@@ -91,9 +91,9 @@ def has_board(x: ExplainerVideo) -> bool:
     return bool(x.video_key and x.scenes) and x.status in ("review", "approved", "rejected")
 
 
-def _film_key(x: ExplainerVideo, look: str) -> str:
-    """Satu nama untuk satu isi papan. Papan yang diedit atau tampilannya berubah mendapat berkas baru."""
-    seen = json.dumps([FILM, look, x.video_key, x.lang, x.source, x.scenes, x.captions], sort_keys=True, ensure_ascii=False, default=str)
+def _film_key(x: ExplainerVideo, look: str, tip: dict | None) -> str:
+    """Satu nama untuk satu isi papan, termasuk コツ-nya. Papan yang diedit atau tampilannya berubah mendapat berkas baru."""
+    seen = json.dumps([FILM, look, x.video_key, x.lang, {**x.source, "tip": tip}, x.scenes, x.captions], sort_keys=True, ensure_ascii=False, default=str)
     return f"explainer-videos/{x.id}/papan-{hashlib.sha256(seen.encode()).hexdigest()[:16]}.mp4"
 
 
@@ -107,12 +107,12 @@ def films(x: ExplainerVideo) -> list[str]:
         return []
 
 
-def board(x: ExplainerVideo, look: str) -> DownloadOut:
+def board(x: ExplainerVideo, look: str, tip: dict | None = None) -> DownloadOut:
     if not has_board(x):
         raise _err(404, "not_found", "Videonya belum ada. Tunggu sampai selesai dibuat.")
     if x.storage_backend != "s3":
         raise _err(503, "storage_unavailable", "Video dengan papan hanya bisa dibuat di object storage")
-    st, key = get_storage("s3"), _film_key(x, look)
+    st, key = get_storage("s3"), _film_key(x, look, tip)
     pictures = key.removesuffix(".mp4") + ".bin"
     try:
         if _exists(st, key):

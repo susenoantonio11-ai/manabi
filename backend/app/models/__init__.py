@@ -33,6 +33,7 @@ from app.models.subtitle import ExplainerSubtitle  # noqa: F401
 from app.models.lesson_topic import LessonTopic  # noqa: F401
 from app.models.quiz_draft import QuizDraft  # noqa: F401
 from app.models.explanation_draft import ExplanationDraft  # noqa: F401
+from app.models.pattern_tip import PatternTip  # noqa: F401
 from app.models.question_report import QuestionReport  # noqa: F401
 from app.models.class_tools import ClassNote, DictionaryGloss  # noqa: F401
 from app.models.ai_text import AITextResult  # noqa: F401
