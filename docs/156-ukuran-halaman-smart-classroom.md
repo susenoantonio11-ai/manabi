@@ -8,6 +8,7 @@ User 2026-12-27 14:36 WIB: halaman Smart Classroom (docs/154) terlalu besar, gam
 - Tablet (821 sampai 1180 piksel) punya susunan sendiri: Sensei di bawah dua percakapan, 12 bahasa dalam dua baris.
 - Enam pintu kelas dihapus dari `/smart-classroom` dan dari halaman depan setiap kelas. Tombol "Pilih kelasmu" menuju daftar program di beranda.
 - Lima sampul buku ditumpuk dalam satu baris di atas satu papan kayu.
+- Urutan (user 14:59 WIB): "Kamu bertanya, Sensei bertanya" berada tepat setelah "Setiap pola ada triknya".
 
 ## Pengujian
 `node e2e/smart-classroom.mjs`, `node e2e/top-menu.mjs`, `node e2e/class-dashboard.mjs`.

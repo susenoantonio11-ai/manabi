@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Isi halaman Smart Classroom (docs/154, desain disetujui user 2026-12-27 12:39 WIB): ruang kelas dari bangku siswa, tanya jawab dua arah,
- * bahasa, lima langkah, trik, pembahasan, tumpukan buku kurikulum, lalu bangku kosong. Pilihan kelas ada di beranda (docs/156). Dipakai halaman terbuka /smart-classroom dan
+ * Isi halaman Smart Classroom (docs/154, desain disetujui user 2026-12-27 12:39 WIB): ruang kelas dari bangku siswa, bahasa,
+ * lima langkah, trik, tanya jawab dua arah, pembahasan, tumpukan buku kurikulum, lalu bangku kosong. Pilihan kelas ada di beranda (docs/156). Dipakai halaman terbuka /smart-classroom dan
  * halaman depan setiap kelas. Gambar papannya tangkapan ruang yang asli, percakapannya contoh dan ditandai contoh.
  */
 import Link from "next/link";
@@ -148,10 +148,10 @@ export function SmartRoomStory({ again = false, action }: { again?: boolean; act
   const T = useText();
   return (
     <div className="smr">
-      <Talk T={T} />
       <Languages T={T} />
       <Steps T={T} />
       <Trick T={T} />
+      <Talk T={T} />
       <View T={T} />
       <Books T={T} />
       <section className="smr-seat" aria-labelledby="smr-t-seat">
