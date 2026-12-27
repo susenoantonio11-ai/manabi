@@ -5,8 +5,8 @@ import type { Category } from "@/lib/schemas";
 export const SMART_EXAM_ROOM = "Smart Exam Room";
 export const SMART_EXAM_ROOM_JA = "スマート試験ルーム";
 
-/** center = halaman utama. Dua tab lainnya halaman kerja sendiri. */
-export const EXAM_TABS = ["center", "results", "settings"] as const;
+/** center = halaman utama. Tab lainnya halaman sendiri. samples = contoh soal per kelas dan Studio Choukai, juga untuk tamu. */
+export const EXAM_TABS = ["center", "results", "settings", "samples"] as const;
 export type ExamTab = (typeof EXAM_TABS)[number];
 export const EXAM_TYPES = ["jlpt", "jft", "class", "quiz"] as const;
 export type ExamType = (typeof EXAM_TYPES)[number];
@@ -45,6 +45,8 @@ export function prepHref(level: number, category?: string) {
   if (category) p.set("category", category);
   return `/exam?${p}#pilih`;
 }
+/** Contoh soal per kelas dan Studio Choukai (docs/120), sejak docs/156 di tabnya sendiri. */
+export const examSamplesHref = (at: "kelas" | "choukai" = "kelas") => `/exam?tab=samples#${at}`;
 /** Isi alamat /exam. Tautan lama (?tab=mock, ?category=…, ?mode=exam) membuka kartu ujian dengan pilihan yang sama. */
 export function parseExamRoom(sp: URLSearchParams) {
   const cat = sp.get("category");

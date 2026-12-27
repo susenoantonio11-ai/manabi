@@ -7,9 +7,9 @@ export type Activity = "prep" | "sim" | "class" | "quiz";
 type TicketText = { corner: string; name: string };
 
 const id = {
-  lead: "Satu tempat untuk persiapan JLPT dan JFT, simulasi ujian, ujian kelas, dan kuis. Setiap jawaban yang salah langsung diarahkan ke pelajaran yang menjelaskannya.",
   tools: "Alat ujian",
   history: "Riwayat ujian",
+  samplesTab: "Contoh soal dan Studio Choukai",
   analytics: "Analitik",
   settings: "Pengaturan ujian",
   unfinished: "Belum selesai.",
@@ -98,21 +98,14 @@ const id = {
   prepareClass: "Siapkan ujian kelas {x}",
   open: "Buka {x}",
 
-  timeTitle: "Berapa detik jatah satu soal?",
-  timeBody: "Bisa menjawab saja belum cukup kalau waktunya habis. Tekan satu bagian untuk melihat jatahnya, lalu latih bagian itu saja.",
   jftAll: "JFT, empat bagian",
   jftAllLong: "JFT, keempat bagian",
   followSound: "Mengikuti suara",
-  perQuestion: "{x} per soal",
-  secs: "{s} detik",
-  minSec: "{m} menit {s} detik",
   followNote: "{m} menit. Kecepatannya ditentukan audio, jadi yang dilatih adalah memilih sebelum soal berikutnya mulai.",
   paceNote: "{m} menit untuk sekitar {n} soal.",
   paceReading: "{m} menit untuk sekitar {n} soal, sudah termasuk membaca teksnya.",
   jftNote: "60 menit untuk sekitar 50 soal. Bagian yang sudah lewat tidak bisa dibuka lagi.",
-  bell: "Dengar bel ujian",
   trainPart: "Latih bagian ini saja",
-  timeSource: "Angka di dalam batang adalah menit. Waktu mengikuti jadwal ujian resmi, jumlah soal mengikuti format JLPT, jadi detiknya perkiraan.",
 
   studioTitle: "Studio Choukai",
   studioBody: "Di ujian, suara hanya diputar sekali. Di kelas, kamu bebas mengulang. Studio ini menyediakan keduanya, dengan percakapan yang sama.",
@@ -200,9 +193,9 @@ const id = {
 export type ExamCenterText = typeof id;
 
 const en: ExamCenterText = {
-  lead: "One place for JLPT and JFT preparation, exam simulations, class exams and quizzes. Every wrong answer takes you straight to the lesson that explains it.",
   tools: "Exam tools",
   history: "Exam history",
+  samplesTab: "Sample questions and Choukai Studio",
   analytics: "Analytics",
   settings: "Exam settings",
   unfinished: "Unfinished.",
@@ -291,21 +284,14 @@ const en: ExamCenterText = {
   prepareClass: "Prepare the {x} class exam",
   open: "Open {x}",
 
-  timeTitle: "How many seconds per question?",
-  timeBody: "Knowing the answer is not enough if time runs out. Press a section to see its pace, then practise only that section.",
   jftAll: "JFT, four sections",
   jftAllLong: "JFT, all four sections",
   followSound: "Set by the audio",
-  perQuestion: "{x} per question",
-  secs: "{s} seconds",
-  minSec: "{m} min {s} sec",
   followNote: "{m} minutes. The audio sets the pace, so you practise choosing before the next question starts.",
   paceNote: "{m} minutes for about {n} questions.",
   paceReading: "{m} minutes for about {n} questions, including reading the texts.",
   jftNote: "60 minutes for about 50 questions. A finished section cannot be opened again.",
-  bell: "Hear the exam bell",
   trainPart: "Practise this section only",
-  timeSource: "The numbers in the bars are minutes. Times follow the official exam, question counts follow the JLPT format, so the seconds are an estimate.",
 
   studioTitle: "Choukai Studio",
   studioBody: "In the exam, the audio plays once. In class, you can repeat it freely. This studio gives you both, with the same conversation.",
@@ -392,9 +378,9 @@ const en: ExamCenterText = {
 };
 
 const ja: ExamCenterText = {
-  lead: "JLPTとJFTの対策、模擬試験、クラス試験、クイズがすべてここにあります。間違えた問題は、説明してくれる授業へすぐにつながります。",
   tools: "試験メニュー",
   history: "受験の記録",
+  samplesTab: "見本の問題と聴解スタジオ",
   analytics: "分析",
   settings: "試験の設定",
   unfinished: "途中の試験があります。",
@@ -483,21 +469,14 @@ const ja: ExamCenterText = {
   prepareClass: "{x}のクラス試験を準備",
   open: "{x}を開く",
 
-  timeTitle: "一問に使える時間は何秒？",
-  timeBody: "答えが分かっても、時間が足りなければ点になりません。部分を押して時間を確かめ、そこだけ練習しましょう。",
   jftAll: "JFT、四つの部分",
   jftAllLong: "JFT、四つの部分すべて",
   followSound: "音声に合わせる",
-  perQuestion: "一問 {x}",
-  secs: "{s}秒",
-  minSec: "{m}分{s}秒",
   followNote: "{m}分。速さは音声が決めます。次の問題が始まる前に選ぶ練習をします。",
   paceNote: "約{n}問で{m}分。",
   paceReading: "約{n}問で{m}分。文章を読む時間も入っています。",
   jftNote: "約50問で60分。終わった部分には戻れません。",
-  bell: "試験のチャイムを聞く",
   trainPart: "この部分だけ練習",
-  timeSource: "棒の中の数字は分です。時間は公式の試験、問題数はJLPTの形式に合わせているので、秒数はめやすです。",
 
   studioTitle: "聴解スタジオ",
   studioBody: "試験では、音声は一回だけです。教室では、何回でも聞けます。同じ会話で、両方の聞き方ができます。",

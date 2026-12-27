@@ -1,0 +1,286 @@
+/* Halaman promosi Smart Exam Room (docs/156). Judul, tombol, dan lebar layarnya memakai aturan .smr di smart-room.css. */
+.exm section { overflow: hidden; }
+.exm :is(ul, ol, dl) { margin: 0; padding: 0; list-style: none; }
+.exm dd { margin: 0; }
+.exm svg text { font-family: var(--f); font-weight: 900; text-anchor: middle; fill: #10131c; }
+.exm img { max-width: none; }
+.exm picture img { width: 100%; height: auto; }
+.exm .exm-link { display: inline-flex; align-items: center; min-height: 44px; font-size: 18px; font-weight: 700; text-decoration: underline; text-underline-offset: 5px; }
+.exm-in { padding-bottom: 72px; }
+
+/* ruang ujian dari meja siswa */
+.exm-hero { padding-bottom: 430px; background: #bfe0fb; }
+.exm-top { position: relative; z-index: 5; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 56px; align-items: end; padding-block: 60px 34px; }
+.exm-hero h1 { font-size: 72px; line-height: 1.08; }
+.exm-wall { position: relative; width: min(1392px, 100% - 48px); height: 480px; margin: 0 auto; }
+.exm-board { position: absolute; left: 0; top: 10px; width: 54.6%; height: 352px; padding: 26px 38px; border: 14px solid #c98a4b; border-radius: 10px; background: #1f6a4a url(/classroom/surface.webp) center / cover; box-shadow: 0 10px 0 #a86c36; color: #fff; font: 900 36px/1.75 var(--f); }
+.exm-board > span { color: #ffe27a; font-size: 32px; }
+.exm-board dl { width: 400px; margin-top: 4px; }
+.exm-board dl div { display: flex; justify-content: space-between; }
+.exm-board > b { position: absolute; right: 44px; top: 70px; color: #ffe27a; font-size: 150px; font-weight: 900; line-height: 1; }
+.exm-clock { position: absolute; left: 58%; top: 6px; width: 178px; }
+.exm img.exm-sensei { position: absolute; right: 20px; top: -14px; width: 430px; height: auto; }
+.exm-podium { position: absolute; right: 10px; top: 330px; display: flex; justify-content: center; align-items: flex-start; width: 450px; height: 190px; padding: 22px 60px 0 0; border-top: 20px solid #b57638; background: #c98a4b; }
+.exm-podium span { padding: 6px 26px; border: 4px solid #10131c; background: #fff; font: 900 38px/1.5 var(--f); letter-spacing: 0.08em; }
+.exm-floor { position: absolute; inset: auto 0 270px; height: 200px; border-top: 14px solid #b9793e; background: #e8c48c; }
+.exm img.exm-kids { position: absolute; z-index: 2; left: 50%; bottom: 284px; width: 1560px; height: 270px; margin-left: -780px; }
+.exm-desk { position: absolute; z-index: 4; inset: auto 0 0; height: 330px; border-top: 16px solid #eec288; background: repeating-linear-gradient(#dba566 0 82px, #d39c5b 82px 84px); }
+.exm-desk > div { position: relative; height: 100%; }
+.exm-desk > div > * { position: absolute; }
+.exm-ticket { left: 24px; top: 34px; width: 330px; border-radius: 10px; overflow: hidden; background: #fff; box-shadow: 0 5px 0 rgb(90 50 10 / 0.28); }
+.exm-ticket > span { display: block; padding: 4px 20px; background: #ffd45e; font: 900 28px/1.5 var(--f); }
+.exm-ticket > div { display: flex; gap: 18px; align-items: center; padding: 18px 20px 20px; }
+.exm-ticket b { display: grid; place-items: center; width: 92px; height: 112px; border-radius: 6px; background: #26325c; color: #fff; font: 900 40px/1 var(--f); }
+.exm-ticket dl { flex: 1; }
+.exm-ticket dt { font-size: 14px; }
+.exm-ticket dd { margin-bottom: 8px; border-bottom: 2px solid #10131c; font-size: 18px; font-weight: 700; white-space: nowrap; }
+.exm-booklet { left: 396px; top: -34px; width: 290px; height: 400px; padding-top: 30px; border-left: 14px solid #1f4288; border-radius: 4px 10px 0 0; background: #1f4288; box-shadow: inset 3px 0 0 rgb(255 255 255 / 0.35), 8px 6px 0 rgb(90 50 10 / 0.28); color: #fff; font: 900 34px/1.55 var(--f); text-align: center; }
+.exm-booklet :is(span, b, small) { display: block; }
+.exm-booklet b { color: #ffe27a; font-size: 118px; font-weight: 900; line-height: 1.15; }
+.exm-booklet small { font-size: 26px; }
+.exm-answers { left: 726px; top: -14px; display: grid; grid-template: auto 1fr / 1fr 1fr; gap: 0 26px; width: 470px; height: 380px; padding: 22px 26px; border-radius: 6px 6px 0 0; background: #f7ecd0 radial-gradient(#e4cf9c 1.3px, transparent 1.5px) 0 0 / 7px 7px; box-shadow: 8px 6px 0 rgb(90 50 10 / 0.28); }
+.exm-answers strong { grid-column: 1 / 3; margin-bottom: 10px; border-bottom: 3px solid #10131c; font: 900 28px/1.5 var(--f); }
+.exm-answers div > span:first-child { display: block; margin-bottom: 8px; border-bottom: 3px solid #c71925; font: 900 17px/1.5 var(--f); }
+.exm-mark { display: flex; align-items: center; gap: 9px; padding: 4px; border-radius: 8px; }
+.exm-mark b { width: 28px; font: 700 18px/1 var(--font-sans-latin), sans-serif; }
+.exm-mark i { display: grid; place-items: center; width: 26px; height: 36px; border: 2px solid #c71925; border-radius: 50%; background: rgb(255 255 255 / 0.45); font: 700 14px/1 var(--font-sans-latin), sans-serif; }
+.exm-mark .is-on { border-color: #10131c; background: #10131c; color: #fff; }
+.exm-mark .is-key { border: 4px solid #1f7a55; background: #d6f0dd; }
+.exm img.exm-pen { right: 14px; top: -20px; width: 156px; height: auto; }
+
+/* empat kartu */
+.exm-cards { padding: 112px 0 116px; background: #fff7e2; }
+.exm-cards ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+.exm-cards a { position: relative; display: flex; flex-direction: column; height: 100%; border-radius: 18px; overflow: hidden; background: #fff; box-shadow: 0 5px 0 #e6d7ad; }
+.exm-cards a:hover { box-shadow: 0 5px 0 #10131c; }
+.exm-stamp { display: grid; place-items: center; height: 170px; font: 900 50px/1 var(--f); white-space: nowrap; }
+.exm-card-body { flex: 1; padding: 24px 24px 26px; }
+.exm-card-body b { display: block; margin-bottom: 8px; font: 900 28px/1.14 var(--f); }
+.exm-stub { margin: 0 24px; padding: 18px 0 22px; border-top: 3px dashed #10131c; font-size: 16px; font-weight: 700; }
+.exm-cards a::before, .exm-cards a::after { content: ""; position: absolute; bottom: 53px; left: -13px; width: 26px; height: 26px; border-radius: 50%; background: #fff7e2; }
+.exm-cards a::after { left: auto; right: -13px; }
+
+/* jatah waktu */
+.exm-time { padding: 112px 0 100px; background: #a9d5f7; scroll-margin-top: 90px; }
+.exm-watch-row { display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 72px; align-items: center; }
+.exm-watch { text-align: center; }
+.exm-watch svg { display: block; width: 100%; }
+.exm-watch text { font-size: 92px; }
+.exm-watch .is-unit { font: 700 25px var(--font-sans-latin), var(--font-sans-jp), sans-serif; }
+.exm-watch > div { min-height: 5.4em; margin-top: 14px; font-size: 18px; }
+.exm-watch b { font: 900 24px/1.3 var(--f); }
+.exm-bars > div { display: grid; grid-template-columns: 74px minmax(0, 1fr); align-items: center; margin-bottom: 12px; }
+.exm-bars > div > b { font: 900 30px/1 var(--f); }
+.exm-bars > div > div { display: flex; gap: 4px; }
+.exm-bars button { width: calc((100% - 8px) * var(--w)); height: 62px; padding: 0; border: 4px solid transparent; font: 900 26px/1 var(--f); }
+.exm-bars button:hover { border-color: #fff; }
+.exm-bars [aria-pressed="true"] { border-color: #10131c; box-shadow: inset 0 0 0 3px #fff; }
+.exm .exm-bars :is(.is-green, .is-navy, .is-red):is(button) { color: #fff; }
+.exm-bars .is-yellow { --c: #ffd45e; }
+.exm-bars .is-green { --c: #1f7a55; }
+.exm-bars .is-navy { --c: #26325c; }
+.exm-bars .is-red { --c: #c71925; }
+.exm-bars button, .exm-bars li::before { background: var(--c); }
+.exm-bars ul { display: flex; flex-wrap: wrap; gap: 10px 26px; margin: 26px 0 0 74px; font-size: 16px; font-weight: 700; }
+.exm-bars li { display: flex; align-items: center; gap: 9px; }
+.exm-bars li::before { content: ""; width: 20px; height: 20px; }
+
+/* ruang yang asli */
+.exm-inside { padding: 112px 0 96px; background: #26325c; color: #fff; }
+.exm-screens { position: relative; padding-right: 150px; }
+.exm-laptop { border: 14px solid #10131c; border-radius: 22px; overflow: hidden; background: #fff; }
+.exm-phone { position: absolute; right: 0; bottom: -46px; width: 318px; padding-top: 20px; border: 12px solid #10131c; border-radius: 40px; overflow: hidden; background: #fff; box-shadow: 0 0 0 5px #26325c; }
+.exm-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; margin-top: 92px; }
+.exm-facts b { display: block; margin-bottom: 4px; font: 900 22px/1.35 var(--f); }
+
+/* suara sekali dan diulang */
+.exm-ear { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: 860px; }
+.exm-ear > :is(.is-exam, .is-study) { padding-block: 92px 60px; }
+.exm-ear .is-exam { padding-inline: max(24px, 50vw - 696px) 210px; background: #ffb8a6; }
+.exm-ear .is-study { padding-inline: 210px max(24px, 50vw - 696px); background: #d8d0fb; }
+.exm-ear .is-study > * { max-width: 470px; margin-left: auto; }
+.exm-ear .smr-lead { max-width: 470px; margin: 16px 0 34px; }
+.exm-ear .is-study .smr-lead { margin-left: auto; }
+.exm-ear .is-study .exm-link { display: flex; margin-top: 14px; }
+.exm-note { max-width: 470px; padding: 26px 28px; border-radius: 20px; background: #fff; }
+.exm-note > svg { display: block; width: 100%; }
+.exm-note > p:last-child { margin-top: 16px; }
+.exm-once { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+.exm-once span { font: 900 30px/1.5 var(--f); }
+.exm-once b { padding: 6px 18px; border-radius: 99px; background: #10131c; color: #fff; font-size: 16px; }
+.exm .exm-line { padding: 12px 14px; border-radius: 12px; font: 900 21px/1.4 var(--f); }
+.exm-line.is-on { background: #f1edff; }
+.exm-line mark { padding: 0 4px; border-radius: 5px; background: #ffe27a; color: #10131c; }
+.exm-phones { position: absolute; left: 50%; bottom: 0; }
+.exm-phones i { position: absolute; left: -280px; bottom: -210px; width: 560px; height: 560px; border-radius: 50%; background: #fff; }
+.exm-phones img { position: absolute; left: -180px; bottom: -14px; width: 360px; height: auto; }
+
+/* jalan pulang nomor kuning */
+.exm-road { padding: 112px 0 96px; background: #ffd45e; }
+.exm-road ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.exm-road li { position: relative; }
+.exm-sign { position: relative; display: flex; align-items: center; justify-content: center; height: 92px; margin: 0 26px 16px 0; border-radius: 16px; background: #fff; font: 900 21px/1.35 var(--f); text-align: center; white-space: nowrap; }
+.exm-sign::after { content: ""; position: absolute; left: 104px; bottom: -13px; border: 7px solid transparent; border-top-color: #fff; }
+.exm-sign u { text-decoration-color: #c71925; text-decoration-thickness: 3px; text-underline-offset: 5px; }
+.exm-sign .exm-mark { gap: 12px; padding: 4px 14px; }
+.exm-sign .exm-mark b { width: auto; margin-right: 4px; font-size: 24px; }
+.exm-sign .exm-mark i { width: 34px; height: 46px; font-size: 17px; }
+.exm-sign .is-yellow { background: #ffe27a; }
+.exm-sign .is-green { background: #8fd39f; }
+.exm-house { display: flex; align-items: flex-end; }
+.exm-house svg { display: block; width: 212px; }
+.exm-house svg + svg { width: 76px; margin-left: 12px; }
+.exm-house text { font-size: 62px; }
+.exm-street { position: relative; height: 52px; margin-bottom: 22px; background: #26325c; }
+.exm-street::before { content: ""; position: absolute; inset: 24px 0 auto; border-top: 4px dashed #fff; }
+.exm-street i { position: absolute; left: 81px; top: 1px; display: grid; place-items: center; width: 50px; height: 50px; border: 4px solid #26325c; border-radius: 50%; background: #fff; font: 900 24px/1 var(--f); }
+.exm-road li:is(:first-child, :last-child) .exm-street::after { content: ""; position: absolute; top: 0; bottom: 0; left: 100%; width: 50vw; background: #26325c; }
+.exm-road li:first-child .exm-street::after { left: auto; right: 100%; }
+.exm-road h3 { margin-bottom: 6px; font-size: 27px; }
+.exm-road li > p { padding-right: 34px; }
+
+/* hasil */
+.exm-result { padding: 112px 0 96px; background: #fff; }
+.exm-result picture + picture img { margin-top: 16px; }
+
+/* Ruang Belajar */
+.exm-help { padding: 112px 0; background: #a5dcc0; }
+.exm-help-row { display: grid; grid-template-columns: 1.45fr 1fr; gap: 56px; align-items: center; }
+.exm-frame { padding: 14px; border-radius: 20px; background: #fff; }
+.exm-help ul { display: grid; gap: 14px; }
+.exm-help li { display: flex; gap: 18px; align-items: center; }
+.exm-help li > span { flex: none; display: grid; place-items: center; width: 78px; height: 78px; border-radius: 16px; background: #fff; font: 900 42px/1 var(--f); }
+.exm-help li:nth-child(5) > span { background: #c71925; color: #fff; }
+.exm-help b { display: block; font: 900 23px/1.3 var(--f); }
+
+/* gerbang sekolah */
+.exm-gate { min-height: 760px; background: #8cc6f5; }
+.exm-gate > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.exm-gate > svg text { font-size: 42px; }
+.exm-gate .lp-wrap { position: relative; padding-block: 120px 60px; }
+.exm-gate h2 { font-size: 68px; }
+.exm-gate .smr-lead { margin: 20px 0 28px; }
+.exm .exm-gate .smr-fine { max-width: 380px; margin-top: 34px; }
+
+@media (max-width: 1240px) {
+  .exm-hero h1 { font-size: 54px; }
+  .exm-board { padding: 22px 28px; font-size: 28px; }
+  .exm-board dl { width: 60%; }
+  .exm-board > b { right: 24px; font-size: 100px; }
+  .exm-clock, .exm img.exm-pen, .exm-ticket { display: none; }
+  .exm img.exm-sensei { right: 0; width: min(400px, 42%); top: auto; bottom: 138px; }
+  .exm-podium { right: 0; justify-content: flex-end; width: 42%; padding-right: 24px; }
+  .exm-booklet { left: 24px; }
+  .exm-answers { left: 354px; right: 24px; width: auto; max-width: 470px; }
+  .exm-cards ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .exm-watch-row { grid-template-columns: 280px minmax(0, 1fr); gap: 40px; }
+  .exm-screens { padding-right: 90px; }
+  .exm-phone { width: 230px; }
+  .exm-ear > .is-exam { padding-right: 40px; }
+  .exm-ear > .is-study { padding-left: 40px; }
+  .exm-ear { min-height: 0; padding-bottom: 250px; background: linear-gradient(90deg, #ffb8a6 50%, #d8d0fb 50%); }
+  .exm-phones i { left: -200px; bottom: -160px; width: 400px; height: 400px; }
+  .exm-phones img { left: -120px; width: 240px; }
+  .exm-house svg { width: 150px; }
+  .exm-house svg + svg { width: 56px; }
+  .exm-street i { left: 50px; }
+  .exm-sign { font-size: 17px; }
+  .exm-sign .exm-mark { gap: 7px; padding: 4px 8px; }
+  .exm-sign .exm-mark i { width: 27px; height: 38px; font-size: 14px; }
+  .exm-sign::after { left: 72px; }
+  .exm-road h3 { padding-right: 14px; font-size: 22px; }
+  .exm-help-row { gap: 32px; }
+  .exm-gate h2 { font-size: 54px; }
+}
+
+@media (max-width: 820px) {
+  .exm-in { padding-bottom: 48px; }
+  .exm-hero { padding-bottom: 350px; }
+  .exm-top { display: block; padding-block: 34px 24px; }
+  .exm-hero h1 { margin-bottom: 14px; font-size: 40px; }
+  .exm-wall { width: calc(100% - 32px); max-width: 560px; height: 300px; }
+  .exm-board { top: 0; width: 100%; height: 232px; padding: 12px 16px; border-width: 9px; font-size: 16px; }
+  .exm-board > span { font-size: 18px; }
+  .exm-board dl { width: 150px; margin: 0; }
+  .exm-board > b { right: auto; left: 16px; top: 142px; font-size: 58px; }
+  .exm img.exm-sensei { right: -18px; bottom: 84px; width: 188px; }
+  .exm-podium { right: 0; top: 206px; width: 168px; height: 100px; padding: 8px 12px 0 0; border-top-width: 10px; }
+  .exm-podium span { padding: 3px 12px; border-width: 3px; font-size: 17px; }
+  .exm-floor { bottom: 190px; }
+  .exm img.exm-kids { bottom: 236px; width: 900px; height: auto; margin-left: -450px; }
+  .exm-desk { height: 260px; border-top-width: 10px; }
+  .exm-booklet { left: 16px; top: -18px; width: 140px; height: 268px; padding-top: 20px; border-left-width: 8px; font-size: 19px; }
+  .exm-booklet b { font-size: 60px; }
+  .exm-booklet small { font-size: 16px; }
+  .exm-answers { left: 172px; right: 16px; top: -8px; grid-template: auto 1fr / 1fr; height: 258px; padding: 12px 14px; }
+  .exm-answers strong { grid-column: 1; margin-bottom: 6px; font-size: 19px; }
+  .exm-answers div + div { display: none; }
+  .exm-answers div > span:first-child { margin-bottom: 4px; font-size: 14px; }
+  .exm-answers .exm-mark { padding: 2px; }
+  .exm-answers .exm-mark b { width: 16px; font-size: 15px; }
+  .exm-answers .exm-mark i { width: 22px; height: 28px; font-size: 12px; }
+
+  .exm :is(.exm-cards, .exm-time, .exm-inside, .exm-road, .exm-result, .exm-help) { padding: 68px 0 60px; }
+  .exm-cards ul { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .exm-cards a { display: grid; grid-template-columns: 104px minmax(0, 1fr); }
+  .exm-stamp { grid-row: 1 / 3; height: auto; min-height: 172px; writing-mode: vertical-rl; font-size: 30px; }
+  .exm-card-body { padding: 16px 16px 12px; }
+  .exm-card-body b { margin-bottom: 4px; font-size: 22px; }
+  .exm-stub { margin: 0 16px; padding: 10px 0 14px; border-top-width: 2px; font-size: 14.5px; }
+  .exm-cards a::before, .exm-cards a::after { display: none; }
+
+  .exm-watch-row { grid-template-columns: minmax(0, 1fr); gap: 34px; }
+  .exm-watch svg { width: 230px; margin: 0 auto; }
+  .exm-bars > div { grid-template-columns: 46px minmax(0, 1fr); margin-bottom: 8px; }
+  .exm-bars > div > b { font-size: 20px; }
+  .exm-bars > div > div { gap: 3px; }
+  .exm-bars button { height: 46px; border-width: 2px; font-size: 18px; }
+  .exm-bars [aria-pressed="true"] { box-shadow: inset 0 0 0 2px #fff; }
+  .exm-bars ul { margin: 18px 0 0; gap: 8px 16px; font-size: 14px; }
+
+  .exm-screens { padding: 0; }
+  .exm-laptop { display: none; }
+  .exm-phone { position: static; width: 290px; margin: 0 auto; border-width: 10px; box-shadow: none; }
+  .exm-facts { grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 34px; }
+
+  .exm-ear { display: flex; flex-direction: column; padding: 0; }
+  .exm-ear h2 { font-size: 36px; }
+  .exm-ear > :is(.is-exam, .is-study) { padding: 56px 16px 36px; }
+  .exm-ear .is-study { padding-top: 24px; }
+  .exm-ear .smr-lead { max-width: none; margin: 12px 0 22px; }
+  .exm-ear .is-study > *, .exm-note { max-width: none; margin-left: 0; }
+  .exm-note { padding: 20px 18px; }
+  .exm .exm-line { padding: 10px 8px; font-size: 17px; }
+  .exm-phones { position: relative; left: 0; height: 210px; background: linear-gradient(#ffb8a6 50%, #d8d0fb 50%); }
+  .exm-phones i { left: 50%; bottom: 0; width: 210px; height: 210px; margin-left: -105px; }
+  .exm-phones img { left: 50%; bottom: 36px; width: 140px; margin-left: -70px; }
+
+  .exm-road ol { grid-template-columns: minmax(0, 1fr); gap: 30px; }
+  .exm-road li { display: grid; grid-template-columns: 104px minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: 0 16px; }
+  .exm-house { grid-area: 1 / 1 / 4 / 2; align-items: flex-start; }
+  .exm-house svg { width: 104px; }
+  .exm-house svg + svg, .exm-street, .exm-sign::after { display: none; }
+  .exm-road h3 { grid-area: 1 / 2; margin-bottom: 2px; font-size: 22px; }
+  .exm-road li > p { grid-area: 2 / 2; padding: 0; }
+  .exm-sign { grid-area: 3 / 2; width: max-content; max-width: 100%; height: 62px; margin: 10px 0 0; padding: 0 12px; font-size: 17px; }
+
+  .exm-help-row { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .exm-frame { padding: 7px; border-radius: 14px; }
+  .exm-help ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .exm-help li { display: block; padding: 14px; border-radius: 14px; background: #fff; }
+  .exm-help li > span, .exm-help li:nth-child(5) > span { display: block; width: auto; height: auto; background: none; color: #10131c; font-size: 34px; }
+  .exm-help b { margin-top: 6px; font-size: 18px; }
+  .exm-help li p { font-size: 14.5px; line-height: 1.4; }
+
+  .exm-gate { min-height: 960px; }
+  .exm-gate > svg { inset: auto auto 0 50%; width: 985px; height: 520px; margin-left: -492px; }
+  .exm-gate .lp-wrap { padding-block: 56px 0; }
+  .exm-gate h2 { font-size: 42px; }
+  .exm .exm-gate .smr-fine { max-width: none; margin-top: 18px; text-align: center; }
+  .exm-result picture { display: block; max-width: 520px; margin: 0 auto; }
+}
+
+/* Ponsel: siswa dan papan 試験会場 berada di tengah gambar */
+@media (max-width: 580px) {
+  .exm-gate > svg { margin-left: -690px; }
+}
