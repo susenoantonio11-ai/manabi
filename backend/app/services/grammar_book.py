@@ -1,4 +1,4 @@
-"""Buku kurikulum tata bahasa (文法 N4, N3, dan N2) di dalam MANABI (docs/144, docs/146, docs/150). Isi bukunya dibaca di halaman Kurikulum lewat curriculum_book,
+"""Buku kurikulum tata bahasa (文法 N4, N3, N2, dan N1) di dalam MANABI (docs/144, docs/146, docs/150, docs/157). Isi bukunya dibaca di halaman Kurikulum lewat curriculum_book,
 sedangkan berkas `guru.json` di paket yang sama mengisi tiga tempat saat paketnya diunggah akun official:
 
 - Grammar Library: pola yang belum ada dibuat, kolom yang masih kosong diisi. Tulisan yang sudah ada tidak pernah ditimpa.
@@ -22,7 +22,7 @@ from app.schemas.quiz import MAX_BOOK_ITEMS, KeyCheck
 from app.services import grammar_catalog
 from app.services import grammar_service as gs
 
-BOOKS = {"bunpou-n4": 4, "bunpou-n3": 3, "bunpou-n2": 2}  # slug dan level polanya
+BOOKS = {"bunpou-n4": 4, "bunpou-n3": 3, "bunpou-n2": 2, "bunpou-n1": 1}  # slug dan level polanya
 FILE = "guru.json"
 FORMAT = "manabi-grammar/1"
 

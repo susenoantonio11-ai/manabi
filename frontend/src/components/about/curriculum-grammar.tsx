@@ -1,6 +1,6 @@
 "use client";
 
-/** Penjelasan satu buku tata bahasa di halaman Kurikulum: #bunpou-n4 (docs/144) , #bunpou-n3 (docs/146), dan #bunpou-n2 (docs/150). Bukunya sendiri dibuka lewat #n4-1, #n3-1, dan seterusnya. */
+/** Penjelasan satu buku tata bahasa di halaman Kurikulum: #bunpou-n4 (docs/144), #bunpou-n3 (docs/146), #bunpou-n2 (docs/150), dan #bunpou-n1 (docs/157). Bukunya sendiri dibuka lewat #n4-1, #n3-1, dan seterusnya. */
 import Link from "next/link";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import { fill } from "@/components/course/jlpt-text";

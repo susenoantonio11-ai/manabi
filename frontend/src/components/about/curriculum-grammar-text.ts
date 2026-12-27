@@ -1,4 +1,4 @@
-/** Teks penjelasan buku 文法 N4, N3, dan N2 (docs/144, docs/146, docs/150). Judul pola dan isi bukunya tetap bahasa Indonesia dan Jepang seperti bukunya. */
+/** Teks penjelasan buku 文法 N4, N3, N2, dan N1 (docs/144, docs/146, docs/150, docs/157). Judul pola dan isi bukunya tetap bahasa Indonesia dan Jepang seperti bukunya. */
 import type { AuthLocale } from "@/lib/i18n/auth-i18n";
 
 const id = {
@@ -167,4 +167,40 @@ const n2: Record<AuthLocale, CurriculumGrammarText> = {
   },
 };
 
-export const CURRICULUM_GRAMMAR_TEXT = { 4: n4, 3: n3, 2: n2 };
+const n1: Record<AuthLocale, CurriculumGrammarText> = {
+  id: {
+    ...id,
+    title: "Tata bahasa N1",
+    ja: "文法 N1",
+    lead: "Buku ini melanjutkan buku N2 dan menutup rangkaian tata bahasa. Satu pola per pelajaran, dari alasan memakainya sampai cara menjawab soalnya, untuk 14 minggu belajar. Setiap pola menunjukkan bentuk sehari-hari, bentuk resmi, dan batas pemakaiannya.",
+    coverAlt: "Sampul buku 文法 N1, siswa berjaket merah di puncak bersalju",
+    facts: { patterns: "pola kalimat", weeks: "minggu, 70 pertemuan", questions: "soal latihan bergaya JLPT N1", volumes: "jilid" },
+    mapTitle: "Empat belas minggu, empat jilid",
+    stageAims: { 1: "Titik waktu, alasan, tujuan, dan syarat", 2: "Kontras, keharusan, penilaian, dan penekanan", 3: "Peran, akhiran, bahasa berita, dan menyambung teks", 4: "Membedakan yang mirip, menulis pendapat, dan simulasi" },
+    steps: id.steps.map(([a, b]) => [a, b.replace("N4", "N1")]),
+  },
+  en: {
+    ...en,
+    title: "N1 grammar",
+    ja: "文法 N1",
+    lead: "This book continues from the N2 book and completes the grammar series. One pattern per lesson, from the reason to use it to the way to answer exam questions about it, for 14 weeks of study. Each pattern shows its everyday form, its formal form, and where it stops working.",
+    coverAlt: "Cover of the book 文法 N1, a student in a red jacket on a snowy summit",
+    facts: { patterns: "sentence patterns", weeks: "weeks, 70 sessions", questions: "practice questions in the JLPT N1 style", volumes: "volumes" },
+    mapTitle: "Fourteen weeks, four volumes",
+    stageAims: { 1: "Points in time, reasons, aims, and conditions", 2: "Contrast, obligation, judgement, and emphasis", 3: "Roles, endings, news language, and linking texts", 4: "Telling similar forms apart, writing opinions, and mock tests" },
+    steps: en.steps.map(([a, b]) => [a, b.replace("N4", "N1")]),
+  },
+  ja: {
+    ...ja,
+    title: "N1の文法",
+    ja: "文法 N1",
+    lead: "N2の教科書の続きで、文法シリーズの最後の一冊です。一つの課で一つの文型を、使う理由から問題の解き方まで学びます。14週間で終わるように組んであります。どの文型にも、日常の言い方、改まった言い方、使えない場合があります。",
+    coverAlt: "教科書『文法 N1』の表紙。雪の山頂に立つ赤い上着の学生",
+    facts: { patterns: "文型", weeks: "週間、70回の授業", questions: "JLPT N1形式の練習問題", volumes: "巻" },
+    mapTitle: "14週間、全4巻",
+    stageAims: { 1: "時点、理由、目的、条件", 2: "対比、義務、評価、強調", 3: "立場、接尾語、報道の言葉、文章のつながり", 4: "似た表現の区別、意見文、模擬試験" },
+    steps: ja.steps.map(([a, b]) => [a, b.replace("N4", "N1")]),
+  },
+};
+
+export const CURRICULUM_GRAMMAR_TEXT = { 4: n4, 3: n3, 2: n2, 1: n1 };

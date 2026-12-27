@@ -6,8 +6,8 @@ User 2026-12-27 07:57 WIB: daftar pola di Tambah Materi belum sinkron dengan sus
 
 | Level | Isi kelas dan pemilih pola |
 | --- | --- |
-| N4, N3, dan N2 (punya buku 文法, N2 sejak docs/150) | Pola di buku, per minggu dan urut nomornya. Di bawahnya hanya pola level itu yang sudah punya video |
-| N5 dan N1 | Pola di Grammar Library per kategori seperti di kelas. Pemilih menambah nama katalog (docs/80) yang belum ada di kelas, di bagian bawah |
+| N4 sampai N1 (punya buku 文法, N2 sejak docs/150, N1 sejak docs/157) | Pola di buku, per minggu dan urut nomornya. Di bawahnya hanya pola level itu yang sudah punya video |
+| N5 | Pola di Grammar Library per kategori seperti di kelas. Pemilih menambah nama katalog (docs/80) yang belum ada di kelas, di bagian bawah |
 | JFT | Tidak berubah, kelasnya punya susunan sendiri |
 
 "Sudah ada video" = video Sensei yang sudah dibuat (selain draf naskah, gagal, dan arsip) atau papan bersuara yang tayang (`grammar_book.with_video`).
@@ -26,4 +26,4 @@ Angka "n soal" hanya menghitung soal yang sudah terbit. Soal dari buku masih dra
 
 ## Tes
 
-`ONLY=picker BOOK=x node e2e/bunpou-book.mjs` setelah ketiga buku diunggah, dan `backend/tests/test_grammar_book.py`.
+`ONLY=picker BOOK=x node e2e/bunpou-book.mjs` setelah keempat buku diunggah, dan `backend/tests/test_grammar_book.py`.

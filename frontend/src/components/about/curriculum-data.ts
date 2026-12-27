@@ -1,6 +1,7 @@
 // Kerangka kurikulum Introduce to Japanese (docs/139): hanya judul bagian, supaya setiap QR di buku cetak langsung mengenali harinya walau
 // pembacanya belum masuk. Isi buku berhak cipta dan TIDAK BOLEH ditulis di repo, tempatnya di object storage. curriculum-outline.json
 // dibuat oleh alat/paket.py di folder sumber buku.
+import n1 from "./curriculum-n1-outline.json";
 import n2 from "./curriculum-n2-outline.json";
 import n3 from "./curriculum-n3-outline.json";
 import n4 from "./curriculum-n4-outline.json";
@@ -24,7 +25,7 @@ const PARTS = outline.parts;
 export type Section = { id: string; kind: "day" | "letters" | "part" | "lesson"; n: number; title: string; day?: number };
 /** key: huruf atau tahap untuk buku pertama, "w3" = minggu 3 di buku tata bahasa. */
 export type Group = { key: "open" | StageId | "end" | `w${number}`; sections: Section[] };
-export type BookSlug = "introduce-to-japanese" | "bunpou-n4" | "bunpou-n3" | "bunpou-n2";
+export type BookSlug = "introduce-to-japanese" | "bunpou-n4" | "bunpou-n3" | "bunpou-n2" | "bunpou-n1";
 export type Book = {
   slug: BookSlug;
   name: string;
@@ -58,21 +59,21 @@ const GROUPS: Group[] = [
 ];
 export const INTRO: Book = { slug: "introduce-to-japanese", name: "Introduce to Japanese", home: "", first: "hari-1", contents: "isi", groups: GROUPS, sections: GROUPS.flatMap((g) => g.sections), last: "manabi.curriculum.last" };
 
-// ---------- 文法 N4, N3, dan N2 (docs/144, docs/146, docs/150). Tanda #n4-1 sampai #n4-120, #n3-1 sampai #n3-152, dan #n2-1 sampai #n2-150 TERCETAK sebagai QR, jangan diubah. ----------
+// ---------- 文法 N4, N3, N2, dan N1 (docs/144, docs/146, docs/150, docs/157). Tanda #n4-1 sampai #n4-120, #n3-1 sampai #n3-152, #n2-1 sampai #n2-150, dan #n1-1 sampai #n1-149 TERCETAK sebagai QR, jangan diubah. ----------
 export const VOLUMES: StageId[] = [1, 2, 3, 4];
 export type GrammarBook = Book & {
-  level: 4 | 3 | 2;
-  prefix: "n4" | "n3" | "n2";
+  level: 4 | 3 | 2 | 1;
+  prefix: "n4" | "n3" | "n2" | "n1";
   weeks: { n: number; t: string; j: number }[];
   lessons: { n: number; w: number; m: number; k: string; p: string; t: string }[];
   facts: { patterns: number; weeks: number; questions: number; volumes: number };
 };
-function grammarBook(level: 4 | 3 | 2, slug: BookSlug, questions: number, { weeks, lessons, parts }: typeof n4): GrammarBook {
+function grammarBook(level: 4 | 3 | 2 | 1, slug: BookSlug, questions: number, { weeks, lessons, parts }: typeof n4): GrammarBook {
   const prefix = `n${level}` as const;
   const named = (id: string): Section => ({ id, kind: "part", n: 0, title: parts.find((p) => p.id === id)?.t ?? id });
   const parted = (keys: string) => parts.filter((p) => new RegExp(`^n\\d-(${keys})`).test(p.id)).map((p) => named(p.id));
   const known = new Set(parts.map((p) => p.id));
-  /** Pelajaran satu minggu. Halaman pemanasan (di buku N3 dan N2) berada tepat sebelum pola pertama pertemuannya. */
+  /** Pelajaran satu minggu. Halaman pemanasan (di buku N3, N2, dan N1) berada tepat sebelum pola pertama pertemuannya. */
   const lessonsOf = (week: number) =>
     lessons.filter((l) => l.w === week).flatMap((l, i, own): Section[] => {
       const opening = `${prefix}-pertemuan-${l.m}`;
@@ -95,12 +96,12 @@ function grammarBook(level: 4 | 3 | 2, slug: BookSlug, questions: number, { week
     facts: { patterns: lessons.filter((l) => l.k === "p").length, weeks: weeks.length, questions, volumes: VOLUMES.length },
   };
 }
-export const GRAMMAR_BOOKS = [grammarBook(4, "bunpou-n4", 1255, n4), grammarBook(3, "bunpou-n3", 1585, n3), grammarBook(2, "bunpou-n2", 1560, n2)];
+export const GRAMMAR_BOOKS = [grammarBook(4, "bunpou-n4", 1255, n4), grammarBook(3, "bunpou-n3", 1585, n3), grammarBook(2, "bunpou-n2", 1560, n2), grammarBook(1, "bunpou-n1", 1540, n1)];
 /** Buku tata bahasa untuk satu level JLPT, kosong = level itu belum punya buku. */
 export const grammarBookOf = (level: number) => GRAMMAR_BOOKS.find((b) => b.level === level);
 
 export const BOOKS: Book[] = [INTRO, ...GRAMMAR_BOOKS];
-/** Buku yang dimaksud tanda # di alamat: tanda buku tata bahasa berawalan n4- atau berakhiran -n4, begitu juga n3 dan n2. */
+/** Buku yang dimaksud tanda # di alamat: tanda buku tata bahasa berawalan n4- atau berakhiran -n4, begitu juga n3, n2, dan n1. */
 export const bookOfHash = (hash: string): Book => GRAMMAR_BOOKS.find((b) => hash.startsWith(`#${b.prefix}-`) || hash.endsWith(`-${b.prefix}`)) ?? INTRO;
 const BY_ID = new Map(BOOKS.flatMap((b) => b.sections).map((s) => [s.id, s]));
 
