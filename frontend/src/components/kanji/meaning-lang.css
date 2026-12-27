@@ -1,0 +1,14 @@
+/* Pemilih bahasa arti (docs/169) */
+.mean-lang { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.75rem; min-width: 0; color: #111; }
+.mean-lang label { display: inline-flex; align-items: center; gap: 0.6rem; min-width: 0; font-weight: 600; }
+.mean-lang label span { white-space: nowrap; }
+.mean-lang select { min-width: 0; max-width: 11.5rem; min-height: 2.75rem; padding: 0 0.6rem; border: 1.5px solid #111; border-radius: 10px; background: #fff; color: #111; font-size: 0.95rem; font-weight: 600; }
+.mean-lang small { font-size: 0.8rem; line-height: 1.4; }
+/* Di papan hijau: kiri bawah, sejajar dengan tombol lanjut */
+.kjb-foot { flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; }
+.kjb-foot > .mean-lang { flex: 1 1 14rem; margin-right: auto; }
+.mcl-scope .kjb-board .mean-lang :is(label, span, small) { color: #fbfaf4; }
+.kjb-foot > .mean-lang select { min-height: 2.6rem; border-color: #fff; }
+.mean-lang.is-bar { margin-bottom: 1rem; }
+.scr-room .mean-lang.is-bar { padding: 0.75rem 1rem 0; }
+@media (max-width: 800px) { .scr-room .mean-lang.is-bar { padding-inline: 0; } }

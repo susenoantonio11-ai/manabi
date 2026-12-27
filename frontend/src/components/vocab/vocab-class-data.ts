@@ -9,7 +9,6 @@ import { useEffect, useMemo, useState } from "react";
 import { z } from "zod";
 import { api } from "@/lib/api";
 import { COLLECT_SAVED_EVENT } from "@/lib/collect-schemas";
-import type { AuthLocale } from "@/lib/i18n/auth-i18n";
 import { kanjiFullSchema, type KanjiFull } from "@/lib/kanji-library-schemas";
 import {
   detailSchema,
@@ -91,11 +90,6 @@ export const isMastered = (w: Pick<VocabWord, "status">) => w.status === "master
 export const isStarted = (w: Pick<VocabWord, "status">) => !!w.status && w.status !== "new";
 /** Jadwal ulangnya sudah tiba, atau belum pernah diulang. */
 export const isReviewTime = (w: Pick<VocabWord, "srs">) => !w.srs?.due_at || new Date(w.srs.due_at).getTime() <= Date.now();
-
-type Meanings = Pick<VocabWord, "meaning_id" | "meanings_en">;
-/** Arti Indonesia bila ada, kalau belum ada arti Inggris dari kamus. */
-export const meaningOf = (w: Meanings, locale: AuthLocale) => (locale === "id" && w.meaning_id) || w.meanings_en.slice(0, 2).join(", ") || w.meaning_id || "";
-export const isAiMeaning = (w: Pick<VocabWord, "meaning_id" | "meaning_id_origin">, locale: AuthLocale) => locale === "id" && !!w.meaning_id && w.meaning_id_origin === "ai_generated";
 
 /** Nilai satu kata masuk ke jadwal ulang (SM-2) yang sama dengan flashcard. */
 export async function gradeWord(w: Pick<VocabWord, "vocabulary_id" | "card_id">, grade: "again" | "hard" | "good" | "easy") {

@@ -54,7 +54,7 @@ class KanjiReading(Base):
 
 
 class KanjiMeaning(Base):
-    """Arti per bahasa. en dari KANJIDIC2 (origin=source). id dari AI (ai_generated, perlu dicek) atau user."""
+    """Arti per bahasa. en dari KANJIDIC2 (origin=source). Bahasa lain dari AI (ai_generated, perlu dicek) atau user (docs/169)."""
     __tablename__ = "kanji_meanings"
 
     id: Mapped[int] = mapped_column(sa.BigInteger, sa.Identity(), primary_key=True)
@@ -67,7 +67,7 @@ class KanjiMeaning(Base):
     llm_model: Mapped[str | None] = mapped_column(sa.String(64))
 
     __table_args__ = (
-        sa.CheckConstraint("lang IN ('en', 'id')", name="lang_valid"),
+        sa.CheckConstraint("lang IN ('en', 'id', 'ja', 'zh', 'ko', 'vi', 'th', 'tl', 'my', 'km', 'ne', 'es')", name="lang_valid"),
         sa.CheckConstraint("origin <> 'source' OR source_id IS NOT NULL", name="source_needs_ref"),
         sa.UniqueConstraint("kanji_id", "lang", "position", name="uq_kanji_meanings_kanji_lang_pos"),
     )

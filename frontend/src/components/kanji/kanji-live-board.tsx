@@ -15,7 +15,8 @@ import { BoardSoundContext } from "@/components/class/class-lesson";
 import { StrokeOrder } from "@/components/cards/stroke-order";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import type { KanjiCard, KanjiFull } from "@/lib/kanji-library-schemas";
-import { AiBadge } from "./kanji-bits";
+import { useMeanings } from "@/lib/meanings";
+import { Mean, MeaningLang } from "./meaning-lang";
 import { KanjiOrigin } from "./kanji-origin";
 import { sendReview } from "./kanji-practice";
 
@@ -63,7 +64,6 @@ export function KanjiLiveBoard({
   detail,
   meeting,
   meetingLabel,
-  meaning,
   busy,
   onPick,
   onNext,
@@ -76,7 +76,6 @@ export function KanjiLiveBoard({
   /** Kanji di pertemuan yang sama. */
   meeting: KanjiCard[];
   meetingLabel: string;
-  meaning: (c: Pick<KanjiCard, "meaning_id" | "meanings_en">) => string;
   busy: boolean;
   onPick: (c: KanjiCard) => void;
   /** Kanji berikutnya di modul. null = kanji terakhir. */
@@ -84,6 +83,7 @@ export function KanjiLiveBoard({
   onMastered: () => void;
 }) {
   const { t } = useI18n();
+  const M = useMeanings();
   const sound = useContext(BoardSoundContext);
   const { done, mark } = useBoardDone<Step>("kanji", userId);
   const [at, setAt] = useState<{ char: string; step: Step | "finish" }>({ char: card.character, step: "look" });
@@ -105,11 +105,8 @@ export function KanjiLiveBoard({
       <Volume2 className="size-4" aria-hidden />
     </button>
   );
-  const gloss = (d: KanjiFull) => (
-    <>
-      {meaning(d)} {d.meaning_id && d.meaning_id_origin === "ai_generated" && <AiBadge />}
-    </>
-  );
+  const gloss = (d: KanjiFull) => <Mean m={M.kanji(d)} />;
+  const texts = M.sameKanji(meeting);
 
   const body = (d: KanjiFull): ReactNode => {
     if (step === "look")
@@ -172,9 +169,9 @@ export function KanjiLiveBoard({
     if (step === "match")
       return (
         <MatchGame
-          key={char}
+          key={`${char}|${texts.join("|")}`}
           current={char}
-          cards={meeting.map((c) => ({ id: c.character, front: c.character, meaning: meaning(c), reading: [c.onyomi[0], c.kunyomi[0]].filter(Boolean).join("・") }))}
+          cards={meeting.map((c, n) => ({ id: c.character, front: c.character, meaning: texts[n], reading: [c.onyomi[0], c.kunyomi[0]].filter(Boolean).join("・") }))}
           lead={t(k("kanjiLive.matchLead"))}
           onResult={(c, right) => {
             if (reviewed.current.has(c)) return Promise.resolve();
@@ -247,6 +244,7 @@ export function KanjiLiveBoard({
         {detail ? body(detail) : <p className="kjb-lead">{t(k("explainer.loading"))}</p>}
         {detail && step !== "finish" && (
           <div className="kjb-foot">
+            <MeaningLang />
             <button type="button" className="kjb-btn is-main" onClick={next} data-testid="kanji-board-next">
               {t(k(i === STEPS.length - 1 ? "kanjiLive.result" : "kanjiLive.next"))} <ArrowRight className="size-4" aria-hidden />
             </button>
@@ -267,7 +265,7 @@ export function KanjiLiveBoard({
                   type="button"
                   className={`kj-tile is-${c.status}${c.character === char ? " is-on" : ""}`}
                   aria-current={c.character === char ? "true" : undefined}
-                  aria-label={`${c.character}, ${meaning(c)}, ${n}/${STEPS.length}`}
+                  aria-label={`${c.character}, ${M.kanji(c).text}, ${n}/${STEPS.length}`}
                   onClick={() => onPick(c)}
                   data-testid="kanji-board-tile"
                 >
@@ -289,7 +287,8 @@ export function KanjiLiveBoard({
 
 /** Kartu kosakata: tebak dulu bacaannya, lalu ketuk untuk membalik. */
 function Words({ d, listen, onAll }: { d: KanjiFull; listen: (text: string) => ReactNode; onAll: () => void }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
+  const M = useMeanings();
   const words = d.words.slice(0, 6);
   const [open, setOpen] = useState<number[]>([]);
   if (!words.length)
@@ -324,7 +323,7 @@ function Words({ d, listen, onAll }: { d: KanjiFull; listen: (text: string) => R
                       {w.reading}
                     </span>
                     <span className="kjb-tr">
-                      {(locale === "id" ? w.id || w.en : w.en || w.id) ?? "—"} {locale === "id" && w.id && w.id_origin === "ai_generated" && <AiBadge />}
+                      <Mean m={M.exampleWord(w)} />
                     </span>
                   </>
                 ) : (

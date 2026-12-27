@@ -7,14 +7,15 @@
 import { useEffect, useRef, useState } from "react";
 import { RotateCcw, Volume2 } from "lucide-react";
 import { fill } from "@/components/course/jlpt-text";
-import { AiBadge } from "@/components/kanji/kanji-bits";
+import { Mean } from "@/components/kanji/meaning-lang";
 import { VoiceSources } from "@/components/sources/voice-sources";
 import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n/auth-i18n";
+import { useMeanings } from "@/lib/meanings";
 import { SenseiVoice, serverVoiceStatus } from "@/lib/sensei-voice";
 import { speakJa } from "@/lib/speech";
 import { studySchema, wordListSchema, type VocabWord } from "@/lib/vocab-schemas";
-import { gradeWord, isAiMeaning, isReviewTime, meaningOf, useVocabPacks } from "./vocab-class-data";
+import { gradeWord, isReviewTime, useVocabPacks } from "./vocab-class-data";
 import { VOCAB_MASTER_TEXT } from "./vocab-master-text";
 import "@/components/grammar/grammar-drills.css";
 
@@ -97,7 +98,8 @@ export function VocabCards({ setId, level, source: asked, sources = SOURCES, lis
   const ready = !waiting && deck?.key === key ? deck : null;
   const w = ready?.items[at] ?? null;
   const example = w?.example;
-  const translation = example && (locale === "id" ? example.id || example.en : example.en || example.id);
+  const M = useMeanings();
+  const translation = example && M.example(example);
 
   async function grade(g: (typeof GRADES)[number]) {
     if (!w) return;
@@ -155,10 +157,14 @@ export function VocabCards({ setId, level, source: asked, sources = SOURCES, lis
               <>
                 <span lang="ja">{w.reading}</span>
                 <b>
-                  {meaningOf(w, locale)} {isAiMeaning(w, locale) && <AiBadge />}
+                  <Mean m={M.word(w)} />
                 </b>
                 {example && <span lang="ja">{example.ja}</span>}
-                {translation && <span>{translation}</span>}
+                {translation?.text && (
+                  <span>
+                    <Mean m={translation} />
+                  </span>
+                )}
               </>
             ) : (
               <span>{T.cardFlip}</span>

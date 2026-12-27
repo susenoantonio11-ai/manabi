@@ -130,7 +130,8 @@ def test_guest_endpoints_are_a_fixed_list():
                    ("POST", f"{e}/videos/{{vid}}/dub"), ("GET", f"{e}/videos/{{vid}}/dub/{{digest}}"),
                    ("GET", "/grammar"), ("GET", "/grammar/{gid}"), ("GET", "/vocab/overview"), ("GET", "/vocab/sets"), ("GET", "/vocab/sets/{set_id}/words"),
                    ("GET", "/vocab/words/{vocabulary_id}"), ("GET", "/kanji-library/modules"), ("GET", "/kanji-library/modules/{number}"),
-                   ("GET", "/kanji-library/kanji/{char}"), ("GET", "/kanji-library/kanji/{char}/origin"), ("POST", "/study/reader"), ("GET", "/study/tts/status")}
+                   ("GET", "/kanji-library/kanji/{char}"), ("GET", "/kanji-library/kanji/{char}/origin"), ("POST", "/study/reader"), ("GET", "/study/tts/status"),
+                   ("POST", "/study/meanings")}  # hanya arti yang sudah tersimpan
 
 
 def test_reader_without_ai_for_guests(client, db):

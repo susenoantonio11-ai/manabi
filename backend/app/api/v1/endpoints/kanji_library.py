@@ -5,6 +5,7 @@ from typing import Literal
 from fastapi import APIRouter, Path, Query, Response
 
 from app.api.deps import CurrentUser, DbSession, Viewer
+from app.api.v1.endpoints.study import Lang
 from app.schemas.kanji_library import (
     BookmarkIn, KanjiCard, KanjiCardList, KanjiDetailOut, KanjiOriginOut, KanjiOverview, ModuleDetail, ModuleList,
     OriginTranslateOut, PackOut, QuizOut, ReviewIn, ReviewOut, StatusIn, StudyListOut, TranslateOut,
@@ -89,9 +90,10 @@ def forgotten(user: CurrentUser, db: DbSession, limit: int = Query(default=4, ge
 def quiz(user: CurrentUser, db: DbSession, level: int = LevelQ, mode: Literal["meaning", "reading"] = "meaning",
          source: Literal["all", "wrong", "bookmark", "studied"] = "all", n: int = Query(default=10, ge=1, le=30),
          seed: int | None = None, module: int | None = Query(default=None, ge=1, le=200),
-         chars: str | None = Query(default=None, max_length=50)):
-    """module = soal dari 50 kanji satu modul (level diabaikan). chars = hanya kanji ini yang ditanyakan."""
-    return svc.quiz(db, user, level, mode, source, n, seed, module, chars)
+         chars: str | None = Query(default=None, max_length=50), lang: Lang = "id"):
+    """module = soal dari 50 kanji satu modul (level diabaikan). chars = hanya kanji ini yang ditanyakan.
+    lang = bahasa arti. Bila belum lengkap di bahasa itu, seluruh kuis memakai bahasa Inggris."""
+    return svc.quiz(db, user, level, mode, source, n, seed, module, chars, lang)
 
 
 @open_router.get("/modules", response_model=ModuleList)
