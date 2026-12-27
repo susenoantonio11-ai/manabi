@@ -1,5 +1,5 @@
 // E2E pintu lima kelas (docs/160): menu Jelajahi sebagai tamu, akun tanpa program, siswa, dan akun official. Siswa dan official langsung
-// di ruang kelas dengan video Sensei, lainnya di halaman Smart Classroom. Juga tautan lama, tombol Kembali dan Keluar, dan isi bekas
+// di ruang kelas dengan video Sensei, lainnya di halaman Smart Classroom (Grammar: semua orang melihat penjelasan programnya dulu, docs/164). Juga tautan lama, tombol Kembali dan Keluar, dan isi bekas
 // halaman depan di tab Materi dan Catatan, di 1440, 390, dan 360 px.
 // Butuh backend lokal STUDENT_PORTAL_GATE=true, admin di E2E_EMAIL, dan KEYS=hasil class-entry-seed.py. OUT=folder menyimpan tangkapan layar.
 import { createRequire } from "node:module";
@@ -58,9 +58,9 @@ const tidy = (page) => page.evaluate(() => document.documentElement.scrollWidth 
 const promo = async (who, page) => {
   for (const [id, door] of CLASSES) {
     await explore(page, door);
-    await page.waitForURL(`${B}/smart-classroom`);
-    await page.locator(".smr-seat").waitFor();
-    ok(true, `${who}: ${id} membuka halaman Smart Classroom`);
+    await page.waitForURL(B + (id === "grammar" ? door : "/smart-classroom"));
+    await page.locator(id === "grammar" ? "[data-testid=grammar-hub]" : ".smr-seat").waitFor();
+    ok(true, `${who}: ${id} membuka ${id === "grammar" ? "penjelasan programnya" : "halaman Smart Classroom"}`);
   }
   await page.goBack();
   ok(new URL(page.url()).pathname === "/", `${who}: kembali dari browser pulang ke beranda`);
@@ -69,8 +69,8 @@ const promo = async (who, page) => {
 const guest = async () => {
   const { page, ctx } = await open("tamu");
   await promo("tamu", page);
-  await page.goto(`${B}/grammar?level=4`);
-  ok(new URL(page.url()).pathname === "/smart-classroom", "tamu: alamat lengkap /grammar?level=4 juga ke halaman Smart Classroom");
+  await page.goto(`${B}/kanji?level=4`);
+  ok(new URL(page.url()).pathname === "/smart-classroom", "tamu: alamat lengkap /kanji?level=4 juga ke halaman Smart Classroom");
   await page.goto(`${B}/grammar/learn`);
   await page.waitForURL(/\/login\?next=/);
   ok(true, "tamu: ruang kelasnya sendiri tetap meminta masuk");
@@ -92,6 +92,7 @@ const room = async (who, width, page, at) => {
     const watch = (f) => f === page.mainFrame() && seen.push(new URL(f.url()));
     page.on("framenavigated", watch);
     await explore(page, door);
+    if (id === "grammar") await at("grammar-enter").first().click(); // penjelasan programnya dulu (docs/164)
     await page.waitForURL((u) => u.pathname === path && u.searchParams.get("view") === "class");
     await at("virtual-classroom").waitFor();
     page.off("framenavigated", watch);
@@ -103,7 +104,7 @@ const room = async (who, width, page, at) => {
     if (OUT) await page.screenshot({ path: `${OUT}/masuk-${who}-${id}-${width}.png` });
     // Satu tekanan Kembali pulang ke beranda, bukan ke pintu yang mengarahkan lagi
     await at("class-back").first().click();
-    await page.waitForURL(`${B}/`);
+    await page.waitForURL(id === "grammar" ? B + door : `${B}/`);
     ok(true, `${who} ${width}: ${id} Kembali pulang ke halaman sebelumnya`);
   }
 };

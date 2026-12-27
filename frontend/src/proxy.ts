@@ -49,8 +49,12 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL(HOME_PATH, request.url));
   }
   if (isOpen) return NextResponse.next();
-  // Menu kelas untuk tamu membuka halaman Smart Classroom, bukan /login (docs/160). Yang punya sesi diarahkan di ClassDoor.
-  if (!hasSession && isClassDoor(pathname)) return NextResponse.redirect(new URL(doorTarget(pathname, "other"), request.url));
+  // Menu kelas untuk tamu membuka halaman Smart Classroom (docs/160) atau penjelasan programnya (docs/164), bukan /login. Yang punya sesi
+  // diarahkan di ClassDoor.
+  if (!hasSession && isClassDoor(pathname)) {
+    const target = doorTarget(pathname, "other");
+    return target ? NextResponse.redirect(new URL(target, request.url)) : NextResponse.next();
+  }
 
   if (!hasSession && !isPublic) {
     const url = new URL("/login", request.url);

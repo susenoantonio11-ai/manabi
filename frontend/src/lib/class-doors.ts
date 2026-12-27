@@ -1,6 +1,6 @@
 /**
- * Pintu lima kelas (docs/160). Alamat pendeknya, mis. /grammar, tidak punya halaman sendiri: siswa dan akun official langsung ke ruang
- * kelas, pengunjung lain ke halaman Smart Classroom. Semua keputusan masuk ada di doorTarget, jangan ditulis lagi di tempat lain.
+ * Pintu lima kelas (docs/160). Dari alamat pendeknya, mis. /grammar, siswa dan akun official langsung ke ruang kelas dan
+ * pengunjung lain ke halaman Smart Classroom. Kelas yang sudah punya penjelasan program menampilkannya dulu di alamat itu (docs/164). Semua keputusan masuk ada di doorTarget, jangan ditulis lagi di tempat lain.
  */
 import { SMART_CLASSROOM_HREF } from "@/lib/practice-links";
 
@@ -24,5 +24,13 @@ export const isDirectRoom = (path: string) => ROOMS.has(path);
 
 /** student = siswa dengan program aktif atau akun official. */
 export type Visitor = "student" | "other";
-/** query = isi alamat pintunya (mis. "level=4"), ikut terbawa ke ruang kelas. */
-export const doorTarget = (door: string, visitor: Visitor, query = "") => (visitor === "student" ? `${CLASS_DOORS[door]}${query && `?${query}`}` : SMART_CLASSROOM_HREF);
+/** Kelas yang punya halaman penjelasan program sendiri di alamat pintunya. Isinya dipasang sebagai anak ClassDoor. */
+const EXPLAINED = new Set(["/grammar"]);
+/**
+ * query = isi alamat pintunya (mis. "level=4"), ikut terbawa ke ruang kelas. null = tetap di sini, halaman penjelasannya ditampilkan:
+ * untuk semua orang (user 2026-12-27 21:52 WIB), kecuali siswa dan akun official yang tautannya menunjuk level atau isi tertentu.
+ */
+export function doorTarget(door: string, visitor: Visitor, query = ""): string | null {
+  if (EXPLAINED.has(door) && (visitor === "other" || !query)) return null;
+  return visitor === "student" ? `${CLASS_DOORS[door]}${query && `?${query}`}` : SMART_CLASSROOM_HREF;
+}
