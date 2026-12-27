@@ -42,6 +42,8 @@ const explore = async (page) => {
 const promo = async (who, page, at) => {
   await page.goto(B + PAGE);
   await at("grammar-hub").waitFor();
+  // Halamannya tampil sebelum akunnya selesai dimuat, tujuan tombolnya menyusul
+  await page.waitForFunction(() => document.querySelector("[data-testid=grammar-enter]")?.getAttribute("href") === "/smart-classroom");
   ok((await at("grammar-enter").evaluateAll((x) => x.map((a) => a.getAttribute("href")))).join() === "/smart-classroom,/smart-classroom", `${who}: dua tombolnya menuju halaman Smart Classroom`);
   await at("grammar-enter").first().click();
   await page.waitForURL(`${B}/smart-classroom`);

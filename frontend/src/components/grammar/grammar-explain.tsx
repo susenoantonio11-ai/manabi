@@ -17,10 +17,9 @@ import { ClassBackButton } from "@/components/layout/page-back";
 import { useVisitor } from "@/components/portal/student-session";
 import { SourceLink } from "@/components/sources/source-link";
 import { GRAMMAR_MASTER_CLASS } from "@/lib/brand-assets";
-import { CLASS_DOORS, INTRO_PAGE } from "@/lib/class-doors";
+import { CLASS_DOORS, enterHref, INTRO_PAGE } from "@/lib/class-doors";
 import { PROGRAM_CRUMB, PROGRAMS_HREF } from "@/lib/course-labels";
 import { useI18n } from "@/lib/i18n/auth-i18n";
-import { SMART_CLASSROOM_HREF } from "@/lib/practice-links";
 import { GRAMMAR_EXPLAIN_TEXT, type GrammarLevel } from "./grammar-explain-text";
 import "./grammar-explain.css";
 
@@ -59,7 +58,7 @@ export function GrammarExplain() {
   const T = GRAMMAR_EXPLAIN_TEXT[locale];
   useWidePage();
   const enter = (
-    <Link href={useVisitor() === "other" ? SMART_CLASSROOM_HREF : CLASS_DOORS["/grammar"]} className="ix-cta" data-testid="grammar-enter">
+    <Link href={enterHref(CLASS_DOORS["/grammar"], useVisitor())} className="ix-cta" data-testid="grammar-enter">
       {T.enter}
     </Link>
   );

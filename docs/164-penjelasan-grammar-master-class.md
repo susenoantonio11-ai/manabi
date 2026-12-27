@@ -16,6 +16,9 @@ Tautan yang menunjuk level atau isi tertentu, mis. `/grammar?level=3` dari halam
 Keputusannya hanya di `doorTarget()` (`lib/class-doors.ts`): `null` berarti tetap di alamat itu dan anak `ClassDoor` ditampilkan. Kelas lain yang
 nanti punya halaman penjelasan cukup ditambahkan ke `EXPLAINED` dan dikirim sebagai anak `ClassDoor`.
 
+Tujuan tombolnya untuk tamu ditentukan satu fungsi, `enterHref()`, dipakai juga oleh halaman Introduce to Japanese dan pintu kelas lain. Rencana user
+(2026-12-27 19:06 dan 21:59 WIB): nanti dua materi terbuka untuk semua orang supaya mereka bisa melihat programnya di ruang kelas. Belum dibuka.
+
 ## Isinya
 
 `components/grammar/grammar-explain.tsx`, `.css`, `-text.ts`, tiga bahasa. Dasar gayanya `.ix` dari halaman Introduce to Japanese.

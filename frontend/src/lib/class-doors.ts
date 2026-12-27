@@ -24,6 +24,8 @@ export const isDirectRoom = (path: string) => ROOMS.has(path);
 
 /** student = siswa dengan program aktif atau akun official. */
 export type Visitor = "student" | "other";
+/** Tujuan tombol masuk kelas. Satu-satunya tempat yang menentukan tujuan tamu: rencananya dua materi pertama nanti terbuka untuk umum. */
+export const enterHref = (room: string, visitor: Visitor | null) => (visitor === "other" ? SMART_CLASSROOM_HREF : room);
 /** Kelas yang punya halaman penjelasan program sendiri di alamat pintunya. Isinya dipasang sebagai anak ClassDoor. */
 const EXPLAINED = new Set(["/grammar"]);
 /**
@@ -32,5 +34,5 @@ const EXPLAINED = new Set(["/grammar"]);
  */
 export function doorTarget(door: string, visitor: Visitor, query = ""): string | null {
   if (EXPLAINED.has(door) && (visitor === "other" || !query)) return null;
-  return visitor === "student" ? `${CLASS_DOORS[door]}${query && `?${query}`}` : SMART_CLASSROOM_HREF;
+  return enterHref(`${CLASS_DOORS[door]}${query && `?${query}`}`, visitor);
 }
