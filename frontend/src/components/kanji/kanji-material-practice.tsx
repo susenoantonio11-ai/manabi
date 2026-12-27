@@ -11,28 +11,29 @@ import { examForms, PRACTICE_TEXT } from "@/components/class/material-practice/p
 import { formsOf, PRACTICE_WORDS } from "@/components/class/material-practice/practice-words";
 import { api } from "@/lib/api";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
-import { quizSchema, shortMeaning, type Grade, type KanjiCard, type KanjiQuiz } from "@/lib/kanji-library-schemas";
-import { AiBadge } from "./kanji-bits";
+import { quizSchema, type Grade, type KanjiCard, type KanjiQuiz } from "@/lib/kanji-library-schemas";
+import { useMeanings } from "@/lib/meanings";
 import { KanjiWriting, sendReview } from "./kanji-practice";
+import { LiveMean } from "./meaning-lang";
 
 export const kanjiMaterial = (module: number, meeting: number) => `kanji:m${module}-${meeting}`;
 
 /** Kuis kanji pertemuan ini. null = masih dimuat, yang gagal dimuat dilewati. */
-function useMeetingQuiz(chars: string, module: number, level: number) {
+function useMeetingQuiz(chars: string, module: number, level: number, /** Bahasa arti. null = artinya masih disiapkan. */ lang: string | null) {
   const [state, setState] = useState<{ key: string; quiz: KanjiQuiz["questions"] } | null>(null);
-  const key = `${module}|${chars}`;
+  const key = `${module}|${chars}|${lang}`;
   useEffect(() => {
-    if (!chars) return;
+    if (!chars || !lang) return;
     let alive = true;
     const quiz = (mode: string) =>
-      api(`/kanji-library/quiz?level=${level}&mode=${mode}&n=10&module=${module}&chars=${encodeURIComponent(chars)}`, quizSchema)
+      api(`/kanji-library/quiz?level=${level}&mode=${mode}&n=10&module=${module}&chars=${encodeURIComponent(chars)}&lang=${lang}`, quizSchema)
         .then((r) => r.questions)
         .catch(() => []);
     Promise.all([quiz("meaning"), quiz("reading")]).then(([a, b]) => alive && setState({ key, quiz: [...a, ...b] }));
     return () => {
       alive = false;
     };
-  }, [key, chars, module, level]);
+  }, [key, chars, module, level, lang]);
   return state?.key === key ? state : null;
 }
 
@@ -43,17 +44,14 @@ export function KanjiMaterialPractice({ module, meeting, meetingName, cards, lev
   const W = PRACTICE_WORDS[locale];
   const K = W.kanji;
   const chars = cards.map((c) => c.character);
-  const data = useMeetingQuiz(chars.join(""), module, level);
+  const M = useMeanings();
+  const data = useMeetingQuiz(chars.join(""), module, level, cards.some((k) => M.kanji(k).waiting) ? null : M.lang);
   const name = (key: string) => t(`kanji.view.${key}` as I18nKey);
   const grade = (char: string, right: boolean, kind: Parameters<typeof sendReview>[2]) => {
     const g: Grade = right ? "good" : "again"; // salah = kanji ini masuk Perlu diulang
     sendReview(char, g, kind).catch(() => undefined);
   };
-  const meaningOf = (k: KanjiCard) => (
-    <>
-      {locale === "id" ? shortMeaning(k, 3) : k.meanings_en.slice(0, 3).join(", ")} {locale === "id" && k.meaning_id_origin === "ai_generated" && <AiBadge />}
-    </>
-  );
+  const meaningOf = (k: KanjiCard) => <LiveMean of={(x) => x.kanji(k)} />;
   const byChar = new Map(cards.map((c) => [c.character, c]));
 
   const modes: (PracticeMode | ExamMode)[] = [

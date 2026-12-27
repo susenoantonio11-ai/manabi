@@ -25,7 +25,7 @@ import type { RunItem } from "@/components/class/material-practice/practice-run"
 import { SenseiChat } from "@/components/class/sensei-chat";
 import { SlideReader } from "@/components/class/slide-reader";
 import { fill } from "@/components/course/jlpt-text";
-import { AiBadge } from "@/components/kanji/kanji-bits";
+import { Mean, MeaningLang } from "@/components/kanji/meaning-lang";
 import { SenseiLessonStrip } from "@/components/lesson/sensei-lesson-strip";
 import { FuriganaText } from "@/components/questions/japanese-text";
 import { PROGRAM_CRUMB, PROGRAMS_HREF } from "@/lib/course-labels";
@@ -35,14 +35,13 @@ import { INTL_LOCALE, useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { addMaterialHref } from "@/lib/material-destinations";
 import { learnerQuestionPath } from "@/lib/question-links";
 import { speakJa } from "@/lib/speech";
+import { useMeanings } from "@/lib/meanings";
 import { detailSchema, emitVocabChanged, translateSchema, type VocabWord } from "@/lib/vocab-schemas";
 import {
-  isAiMeaning,
   isMastered,
   isReviewTime,
   isStarted,
   kanjiOf,
-  meaningOf,
   MEETING_SIZE,
   pad,
   save,
@@ -54,7 +53,7 @@ import {
   useWordKanji,
 } from "./vocab-class-data";
 import { VocabPractice, vocabMaterial } from "./vocab-practice";
-import { exampleTr, VocabLiveBoard } from "./vocab-live-board";
+import { VocabLiveBoard } from "./vocab-live-board";
 import { VOCAB_MASTER_TEXT } from "./vocab-master-text";
 import { VocabWordCenter } from "./vocab-word-center";
 
@@ -223,7 +222,8 @@ export function VocabLearnClass() {
   const mastered = items.filter(isMastered).length;
   const pct = items.length ? Math.round((mastered / items.length) * 100) : 0;
   const meetingName = (n: number) => t(k("kanjiEco.meetingN"), { n });
-  const mean = (w: VocabWord) => meaningOf(w, locale);
+  const M = useMeanings();
+  const mean = (w: VocabWord) => M.word(w).text;
 
   const roadmap = (
     <div data-testid="vocabulary-roadmap">
@@ -410,7 +410,7 @@ export function VocabLearnClass() {
               )}
             </h2>
             <p className="gr-pattern__meaning" data-testid="vocabulary-meaning">
-              {mean(d)} {isAiMeaning(d, locale) && <AiBadge />}
+              <Mean m={M.word(d)} />
             </p>
             <div className="gr-pattern__actions">
               <button type="button" className="mcl-outline-btn" onClick={() => speakJa(d.term)}>
@@ -436,7 +436,7 @@ export function VocabLearnClass() {
               {row(T.readingLabel, d.reading, true)}
               {row(T.romaji, d.romaji)}
               {row(T.wordClass, d.category_label)}
-              {locale !== "en" && row(T.english, d.meanings_en.slice(0, 3).join(", "))}
+              {M.lang !== "en" && row(T.english, d.meanings_en.slice(0, 3).join(", "))}
               {row(T.nextReview, nextReview)}
             </dl>
           </aside>
@@ -460,8 +460,7 @@ export function VocabLearnClass() {
                       </span>
                       <span className="dk-rec__body">
                         <b>
-                          {(locale === "id" && c.meaning_id) || c.meanings_en.slice(0, 2).join(", ")}
-                          {locale === "id" && c.meaning_id && c.meaning_id_origin === "ai_generated" && <AiBadge />}
+                          <Mean m={M.kanji(c, 2)} />
                         </b>
                         <small lang="ja">
                           {[...c.on.slice(0, 2), ...c.kun.slice(0, 2)].map((r) => r.reading).join("・")}
@@ -492,9 +491,9 @@ export function VocabLearnClass() {
                         {ex.ja}
                       </p>
                     )}
-                    {showTr && exampleTr(ex, locale) && (
+                    {showTr && M.example(ex).text && (
                       <p className="gr-example__tr" data-collect-ignore>
-                        {exampleTr(ex, locale)} {locale === "id" && ex.id && ex.id_origin === "ai_generated" && <AiBadge />}
+                        <Mean m={M.example(ex)} />
                       </p>
                     )}
                     {ex.source !== "tatoeba" && (
@@ -639,12 +638,13 @@ export function VocabLearnClass() {
         heading: d.term,
         reading: d.reading !== d.term ? d.reading : null,
         meaning: mean(d),
-        examples: d.examples.map((ex) => ({ ja: ex.ja, tokens: ex.tokens.length ? ex.tokens : undefined, tr: exampleTr(ex, locale) ?? "" })),
+        examples: d.examples.map((ex) => ({ ja: ex.ja, tokens: ex.tokens.length ? ex.tokens : undefined, tr: M.example(ex).text })),
       }
     : null;
   const addHref = addMaterialHref({ program: "jlpt", course: "vocabulary", cls: `n${level ?? 5}` });
   const practiceTab = (
     <div data-testid="vocabulary-practice">
+      <MeaningLang className="is-bar" />
       {failedNow || noWords ? (
         emptyView
       ) : set && level && meetingWords.length ? (

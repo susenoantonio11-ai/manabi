@@ -1,7 +1,6 @@
 /** Soal kuis kosakata dari kata nyata di satu set (docs/114). Pengecohnya dihitung di sini, tanpa AI. */
-import type { AuthLocale } from "@/lib/i18n/auth-i18n";
 import type { VocabExample, VocabWord } from "@/lib/vocab-schemas";
-import { kanjiOf, meaningOf } from "./vocab-class-data";
+import { kanjiOf } from "./vocab-class-data";
 
 export type QuizItem = { word: VocabWord; options: string[]; answer: number };
 
@@ -60,13 +59,16 @@ export function readingItem(w: VocabWord, pool: VocabWord[]): QuizItem | null {
 
 const partsOf = (x: VocabWord) => [...x.meanings_en, ...(x.meaning_id ?? "").split(/[,;/]/)].map((s) => s.trim().toLowerCase()).filter(Boolean);
 
-export function meaningItem(w: VocabWord, pool: VocabWord[], locale: AuthLocale): QuizItem | null {
-  const answer = meaningOf(w, locale);
+/** Arti semua kata di kuis, selalu satu bahasa (docs/169). */
+type MeaningText = (w: VocabWord) => string;
+
+export function meaningItem(w: VocabWord, pool: VocabWord[], meaningOf: MeaningText): QuizItem | null {
+  const answer = meaningOf(w);
   if (!answer) return null;
   // Kata yang artinya beririsan (misalnya sinonim) dilewati, supaya jawabannya hanya satu
   const mine = new Set(partsOf(w));
   const rest = shuffle(pool.filter((x) => x.term !== w.term && !partsOf(x).some((p) => mine.has(p))));
-  const o = options(answer, [...rest.filter((x) => x.category === w.category), ...rest].map((x) => meaningOf(x, locale)));
+  const o = options(answer, [...rest.filter((x) => x.category === w.category), ...rest].map(meaningOf));
   return o && { word: w, ...o };
 }
 
@@ -81,8 +83,8 @@ export function writingItem(w: VocabWord, pool: VocabWord[]): QuizItem | null {
 }
 
 /** Arti ke kata Jepang. Kata yang artinya beririsan dilewati, sama dengan meaningItem. */
-export function wordItem(w: VocabWord, pool: VocabWord[], locale: AuthLocale): QuizItem | null {
-  if (!meaningOf(w, locale)) return null;
+export function wordItem(w: VocabWord, pool: VocabWord[], meaningOf: MeaningText): QuizItem | null {
+  if (!meaningOf(w)) return null;
   const mine = new Set(partsOf(w));
   const rest = shuffle(pool.filter((x) => x.term !== w.term && !partsOf(x).some((p) => mine.has(p))));
   const o = options(w.term, [...rest.filter((x) => x.category === w.category), ...rest].map((x) => x.term));

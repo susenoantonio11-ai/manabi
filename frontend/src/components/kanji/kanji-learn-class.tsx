@@ -53,7 +53,6 @@ import {
   kanjiFullSchema,
   moduleLevels,
   notifyKanjiChanged,
-  shortMeaning,
   STATUS_LABEL,
   STATUS_ORDER,
   type KanjiCard,
@@ -61,8 +60,9 @@ import {
 } from "@/lib/kanji-library-schemas";
 import { addMaterialHref } from "@/lib/material-destinations";
 import { speakJa } from "@/lib/speech";
+import { useMeanings } from "@/lib/meanings";
 import { readerSchema, type ReaderOut } from "@/lib/study-schemas";
-import { AiBadge } from "./kanji-bits";
+import { Mean, MeaningLang } from "./meaning-lang";
 import { KanjiLiveBoard } from "./kanji-live-board";
 import { KanjiModuleCenter } from "./kanji-module-center";
 import { KanjiOrigin } from "./kanji-origin";
@@ -123,7 +123,7 @@ function useSentenceTokens(lines: string[], on: boolean) {
 }
 
 export function KanjiLearnClass() {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const { user } = useAuth();
   const { guest, open: isSample } = useGuest();
   const router = useRouter();
@@ -286,8 +286,8 @@ export function KanjiLearnClass() {
     const n = firstModuleOfLevel(list, l);
     if (n) setParam({ module: String(n), char: null, level: null });
   };
-  const meaning = (c: Pick<KanjiCard, "meaning_id" | "meanings_en">) =>
-    locale === "id" ? shortMeaning(c, 3) : c.meanings_en.slice(0, 3).join(", ") || shortMeaning(c, 3);
+  const M = useMeanings();
+  const meaning = (c: KanjiCard | KanjiFull) => M.kanji(c).text;
   const mastered = items.filter(isDone).length;
   const levelOfModule = m?.levels[0] ?? 5;
 
@@ -442,8 +442,6 @@ export function KanjiLearnClass() {
       {title}
     </h3>
   );
-  const exTr = (e: { id: string | null; en: string | null }) => (locale === "id" ? e.id || e.en : e.en || e.id);
-
   const classTab =
     notReady ??
     (d && (
@@ -465,13 +463,7 @@ export function KanjiLearnClass() {
               {[...d.on.slice(0, 2).map((r) => r.reading), ...d.kun.slice(0, 2).map((r) => r.reading)].join("・")}
             </p>
             <p className="kj-char-card__meaning" data-testid="kanji-meaning">
-              {meaning(d)}
-              {locale === "id" && d.meaning_id_origin === "ai_generated" && (
-                <>
-                  {" "}
-                  <AiBadge />
-                </>
-              )}
+              <Mean m={M.kanji(d)} />
             </p>
             <div className="gr-pattern__actions">
               <button type="button" className="mcl-outline-btn" onClick={() => speakJa(d.character)}>
@@ -513,7 +505,7 @@ export function KanjiLearnClass() {
               </div>
               <div>
                 <dt>{t(k("kanjiEco.meaningLabel"))}</dt>
-                <dd>{d.meanings_en.join(", ") || "—"}</dd>
+                <dd>{M.lang === "en" ? d.meanings_en.join(", ") || "—" : <Mean m={M.kanji(d)} />}</dd>
               </div>
               <div>
                 <dt>{t(k("kanjiEco.strokes"))}</dt>
@@ -572,7 +564,7 @@ export function KanjiLearnClass() {
                     </span>
                     {showTr && (
                       <span className="kj-word__tr" data-collect-ignore>
-                        {exTr(w)} {locale === "id" && w.id && w.id_origin === "ai_generated" && <AiBadge />}
+                        <Mean m={M.exampleWord(w)} />
                       </span>
                     )}
                     {w.vocab_level && <span className="dk-tag">N{w.vocab_level}</span>}
@@ -602,9 +594,9 @@ export function KanjiLearnClass() {
                         {s.ja}
                       </p>
                     )}
-                    {showTr && exTr(s) && (
+                    {showTr && M.example(s).text && (
                       <p className="gr-example__tr" data-collect-ignore>
-                        {exTr(s)} {locale === "id" && s.id && s.id_origin === "ai_generated" && <AiBadge />}
+                        <Mean m={M.example(s)} />
                       </p>
                     )}
                   </div>
@@ -730,8 +722,8 @@ export function KanjiLearnClass() {
         reading: [...d.on, ...d.kun].slice(0, 4).map((r) => r.reading).join("・") || null,
         meaning: meaning(d),
         examples: [
-          ...d.words.slice(0, 3).map((w) => ({ ja: w.ja, tokens: [{ s: w.ja, r: w.reading }], tr: exTr(w) ?? "" })),
-          ...d.sentences.slice(0, 2).map((s) => ({ ja: s.ja, tr: exTr(s) ?? "" })),
+          ...d.words.slice(0, 3).map((w) => ({ ja: w.ja, tokens: [{ s: w.ja, r: w.reading }], tr: M.exampleWord(w).text })),
+          ...d.sentences.slice(0, 2).map((s) => ({ ja: s.ja, tr: M.example(s).text })),
         ],
       }
     : null;
@@ -741,6 +733,7 @@ export function KanjiLearnClass() {
       loadingView
     ) : (
       <div data-testid="kanji-drill">
+        <MeaningLang className="is-bar" />
         <KanjiMaterialPractice
           module={moduleNo}
           meeting={meeting}
@@ -871,7 +864,6 @@ export function KanjiLearnClass() {
                 detail={d}
                 meeting={items.slice((meeting - 1) * MEETING_SIZE, meeting * MEETING_SIZE)}
                 meetingLabel={t(k("kanjiEco.meetingN"), { n: meeting })}
-                meaning={meaning}
                 busy={busy}
                 onPick={go}
                 onNext={idx < items.length - 1 ? () => go(items[idx + 1]) : moduleNo && list && moduleNo < list.modules.length ? () => pickModule(moduleNo + 1) : null}

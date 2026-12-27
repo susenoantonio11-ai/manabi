@@ -167,6 +167,7 @@ class QuizQuestion(BaseModel):
 class QuizOut(BaseModel):
     questions: list[QuizQuestion]
     pool: int  # jumlah kanji yang memenuhi filter
+    lang: str = "en"  # bahasa arti di seluruh kuis ini
 
 
 class StudyListOut(BaseModel):

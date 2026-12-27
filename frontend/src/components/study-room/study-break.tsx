@@ -8,6 +8,7 @@ import { fill } from "@/components/course/jlpt-text";
 import { SourceLink } from "@/components/sources/source-link";
 import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n/auth-i18n";
+import { useMeanings } from "@/lib/meanings";
 import type { SessionItem } from "@/lib/practice-schemas";
 import { hasKanji, linkOf, orderPieces, type Line } from "./study-data";
 import { Covered } from "./study-lines";
@@ -81,13 +82,12 @@ const kanjiSchema = z.object({
 });
 
 function KanjiParts({ T, item, answer, redSheet }: Props & { answer: string }) {
-  const { locale } = useI18n();
+  const M = useMeanings();
   const chars = useMemo(() => [...new Set([...`${item.target_text ?? ""}${answer}`].filter((c) => hasKanji(c) && c !== "々"))].slice(0, 3), [item.target_text, answer]);
   const data = useFetched(chars.join(""), () => Promise.all(chars.map((c) => api(`/kanji-library/kanji/${encodeURIComponent(c)}`, kanjiSchema).catch(() => null))));
   if (!chars.length) return <p>{T.breakNone}</p>;
   if (data === undefined) return <p>{T.loading}</p>;
   const found = data?.filter((x) => x !== null) ?? [];
-  const mean = (inId: string | null, inEn: string | null) => (locale === "id" ? inId || inEn : inEn || inId);
   const words = found.flatMap((k) => k.words.slice(0, 2)).filter((w, i, all) => all.findIndex((x) => x.ja === w.ja) === i);
   return (
     <>
@@ -110,7 +110,7 @@ function KanjiParts({ T, item, answer, redSheet }: Props & { answer: string }) {
                   <dt>{T.meaning}</dt>
                   <dd>
                     <Covered on={redSheet} T={T}>
-                      {mean(k.meaning_id, k.meanings_en.slice(0, 3).join(", ")) || T.noMeaning}
+                      {M.kanji(k).text || T.noMeaning}
                     </Covered>
                   </dd>
                 </dl>
@@ -121,7 +121,7 @@ function KanjiParts({ T, item, answer, redSheet }: Props & { answer: string }) {
           );
         })}
       </div>
-      {words.length > 0 && <Table T={T} redSheet={redSheet} rows={words.map((w) => ({ ja: w.ja, read: w.reading, mean: mean(w.id, w.en) }))} />}
+      {words.length > 0 && <Table T={T} redSheet={redSheet} rows={words.map((w) => ({ ja: w.ja, read: w.reading, mean: M.exampleWord(w).text }))} />}
       <SourceLink to="kanjidic2" newTab />
     </>
   );
@@ -133,8 +133,9 @@ function KanjiParts({ T, item, answer, redSheet }: Props & { answer: string }) {
 const short = (en: string[]) => en.flatMap((x) => x.split("; ")).slice(0, 3).join("; ");
 const wordList = z.object({ items: z.array(z.object({ word: z.string(), reading: z.string(), en: z.array(z.string()), meaning: z.string().nullable(), example: z.object({ ja: z.string() }).nullable() })) });
 function Words({ T, text, redSheet }: Props & { text: string }) {
-  const { locale } = useI18n();
-  const data = useFetched(`${locale}|${text}`, () => api("/study/dictionary/board", wordList, { method: "POST", body: { text, lang: locale } }));
+  const M = useMeanings();
+  const lang = M.lang === "id" ? "id" : "en";
+  const data = useFetched(`${lang}|${text}`, () => api("/study/dictionary/board", wordList, { method: "POST", body: { text, lang } }));
   if (data === undefined) return <p>{T.loading}</p>;
   // Akhiran seperti いく di 連れていく sering tertukar dengan kata lain yang bunyinya sama, jadi kata berkanji didahulukan
   const kanji = data?.items.filter((w) => hasKanji(w.word)) ?? [];
@@ -142,7 +143,7 @@ function Words({ T, text, redSheet }: Props & { text: string }) {
   if (!words.length) return <p>{T.breakNone}</p>;
   return (
     <>
-      <Table T={T} redSheet={redSheet} rows={words.slice(0, 6).map((w) => ({ ja: w.word, read: w.reading, mean: w.meaning ?? short(w.en), more: w.example?.ja, moreJa: true }))} />
+      <Table T={T} redSheet={redSheet} rows={words.slice(0, 6).map((w) => ({ ja: w.word, read: w.reading, mean: M.exampleWord({ ja: w.word, reading: w.reading, en: short(w.en), id: lang === "id" ? w.meaning : null }).text, more: w.example?.ja, moreJa: true }))} />
       <SourceLink to="jmdict" newTab />
     </>
   );

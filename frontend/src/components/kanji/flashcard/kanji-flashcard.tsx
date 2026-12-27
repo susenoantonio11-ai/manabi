@@ -15,7 +15,9 @@ import { api } from "@/lib/api";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { kanjiCardSchema, kanjiPackSchema, notifyKanjiChanged, reviewOutSchema, studyListSchema, type KanjiCard, type KanjiFull, type KanjiPack } from "@/lib/kanji-library-schemas";
 import { readKanjiLevel, saveKanjiLevel, useApi } from "../kanji-eco-data";
+import { useMeanings } from "@/lib/meanings";
 import { AiBadge } from "../kanji-bits";
+import { MeaningLang } from "../meaning-lang";
 import { ALL, AMOUNTS, AmountPick, CardBox, countOf, isDone, kanjiOf, levelName, LevelTabs, PackState, SECONDS, SecondsPick, SourcePick } from "./flashcard-box";
 import { Deck, Dots, firstReading, lessonHref, meaningOf, Round, type Answer } from "./flashcard-deck";
 import { FLASHCARD_TEXT, type CardSource } from "./flashcard-text";
@@ -262,6 +264,7 @@ export function KanjiFlashcard() {
                   <AmountPick value={amount} onPick={(v) => save({ amount: v })} />
                   <SecondsPick value={seconds} onPick={(v) => save({ seconds: v })} />
                 </div>
+                <MeaningLang />
                 <div className="kf-start">
                   <button type="button" className="kf-cta" disabled={!n || loading || busy} onClick={() => take(false)} data-testid="flashcard-start">
                     {loading || busy ? T.loading : fill(T.start, { n })}
@@ -337,7 +340,7 @@ function Often() {
 
 function Tile({ k, answer, newTab }: { k: KanjiCard; answer?: Answer; newTab?: boolean }) {
   const { locale } = useI18n();
-  const meaning = meaningOf(k, locale, 1);
+  const meaning = meaningOf(k, useMeanings(), 1);
   return (
     <Link href={lessonHref(k.character)} className={`kf-tile${answer && !answer.ok ? " is-no" : ""}`} {...(newTab && { target: "_blank", rel: "noopener" })} data-testid="flashcard-tile">
       {answer && <em>{fill(FLASHCARD_TEXT[locale].sec, { n: oneDecimal(answer.seconds, locale) })}</em>}
@@ -345,7 +348,9 @@ function Tile({ k, answer, newTab }: { k: KanjiCard; answer?: Answer; newTab?: b
         {k.character}
       </span>
       <span lang="ja">{firstReading(k)}</span>
-      <b lang={meaning.lang}>{meaning.text}</b>
+      <b lang={meaning.lang} translate={meaning.lang === "en" ? undefined : "no"}>
+        {meaning.text}
+      </b>
       {meaning.ai && <AiBadge />}
     </Link>
   );

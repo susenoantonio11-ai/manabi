@@ -9,14 +9,16 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { BookMarked, Search } from "lucide-react";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
-import { levelLabel, shortMeaning, type KanjiCard } from "@/lib/kanji-library-schemas";
+import { levelLabel } from "@/lib/kanji-library-schemas";
+import { useMeanings } from "@/lib/meanings";
+import { Mean, MeaningLang } from "./meaning-lang";
 import { useKanjiList } from "./kanji-eco-data";
 
 const k = (key: string) => key as I18nKey;
 const LIMIT = 24;
 
 export function KanjiFinder({ level }: { level: number }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const [input, setInput] = useState("");
   const [q, setQ] = useState("");
   useEffect(() => {
@@ -32,7 +34,7 @@ export function KanjiFinder({ level }: { level: number }) {
   );
   const items = result?.data?.items ?? [];
   const total = result?.data?.total ?? 0;
-  const meaning = (c: KanjiCard) => (locale === "id" ? shortMeaning(c) : c.meanings_en.slice(0, 2).join(", ") || shortMeaning(c));
+  const M = useMeanings();
 
   return (
     <section className="dk-card dk-recs" aria-labelledby="kj-find-title" data-testid="kanji-finder">
@@ -53,6 +55,7 @@ export function KanjiFinder({ level }: { level: number }) {
           data-testid="kanji-find-input"
         />
       </label>
+      <MeaningLang />
       {!result ? (
         <div className="dk-skeleton h-16" />
       ) : items.length === 0 ? (
@@ -75,7 +78,9 @@ export function KanjiFinder({ level }: { level: number }) {
                   </span>
                   <span className="dk-rec__body">
                     <span className="dk-tag">{levelLabel(c.level)}</span>
-                    <b>{meaning(c)}</b>
+                    <b>
+                      <Mean m={M.kanji(c, 2)} />
+                    </b>
                   </span>
                 </Link>
               </li>

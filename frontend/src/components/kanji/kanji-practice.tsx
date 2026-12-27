@@ -11,7 +11,6 @@ import {
   GRADES,
   notifyKanjiChanged,
   reviewOutSchema,
-  shortMeaning,
   studyListSchema,
   type Grade,
   type KanjiFull,
@@ -19,6 +18,8 @@ import {
 import { cn } from "@/lib/utils";
 import { localizedList } from "@/lib/i18n/runtime";
 import { tNow, useI18n } from "@/lib/i18n/auth-i18n";
+import { useMeanings } from "@/lib/meanings";
+import { Mean } from "./meaning-lang";
 
 export async function sendReview(char: string, grade: Grade, mode: "flashcard" | "meaning" | "reading" | "writing") {
   const r = await api(`/kanji-library/kanji/${encodeURIComponent(char)}/review`, reviewOutSchema, { method: "POST", body: { grade, mode } });
@@ -99,6 +100,7 @@ export function KanjiWriting({ level }: { level: number }) {
   const [source, setSource] = useState<Source>("all");
   const [reload, setReload] = useState(0);
   const list = useStudyList(level, source, reload);
+  const M = useMeanings();
   const [i, setI] = useState(0);
   const [reveal, setReveal] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -143,7 +145,7 @@ export function KanjiWriting({ level }: { level: number }) {
           </p>
           <div className="rounded-2xl bg-white/80 p-3 text-center dark:bg-white/5">
             <p className="text-lg font-semibold" data-testid="writing-prompt">
-              {shortMeaning(k, 3)}
+              <Mean m={M.kanji(k)} />
             </p>
             <p lang="ja" className="text-sm">
               音 {k.onyomi.join("、") || "-"} · 訓 {k.kunyomi.join("、") || "-"}

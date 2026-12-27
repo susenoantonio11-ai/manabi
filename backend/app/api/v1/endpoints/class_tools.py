@@ -7,13 +7,16 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_vali
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from app.api.deps import CurrentUser, DbSession
+from app.ai.dictionary import MEANINGS_BATCH
+from app.api.deps import CurrentUser, DbSession, Viewer
 from app.api.v1.endpoints.study import Lang
 from app.core.rate_limit import limiter
 from app.models import ClassNote
 from app.services import dictionary as svc
+from app.services import meanings as meaning_svc
 
 router = APIRouter(prefix="/study", tags=["study"])
+open_router = APIRouter(prefix="/study", tags=["study"])
 
 
 class Example(BaseModel):
@@ -69,6 +72,41 @@ def translate(request: Request, body: TranslateIn, user: CurrentUser, db: DbSess
     out = svc.translate(db, user, body.words, body.lang)
     db.commit()
     return {"items": out}
+
+
+class MeaningsIn(BaseModel):
+    lang: Lang
+    kanji: list[Annotated[str, StringConstraints(min_length=1, max_length=1)]] = Field(default_factory=list, max_length=MEANINGS_BATCH)
+    words: list[tuple[Annotated[str, StringConstraints(min_length=1, max_length=64)], Annotated[str, StringConstraints(min_length=1, max_length=128)]]] = Field(
+        default_factory=list, max_length=MEANINGS_BATCH)
+    sentences: list[Annotated[str, StringConstraints(min_length=1, max_length=500)]] = Field(default_factory=list, max_length=MEANINGS_BATCH)
+
+
+class Meaning(BaseModel):
+    key: str = Field(description="Kanji, kata|bacaan, atau kalimatnya")
+    text: str
+    ai: bool
+
+
+class MeaningsOut(BaseModel):
+    kanji: list[Meaning]
+    words: list[Meaning]
+    sentences: list[Meaning]
+
+
+@open_router.post("/meanings", response_model=MeaningsOut)
+def meanings(body: MeaningsIn, user: Viewer, db: DbSession):
+    """Arti yang sudah tersimpan dalam bahasa ini. Tanpa AI, jadi tamu juga boleh."""
+    return meaning_svc.read(db, body.kanji, body.words, body.sentences, body.lang)
+
+
+@router.post("/meanings/make", response_model=MeaningsOut)
+@limiter.limit("20/minute")
+def make_meanings(request: Request, body: MeaningsIn, user: CurrentUser, db: DbSession):
+    """Sama, dan yang belum ada diterjemahkan AI sekali untuk semua siswa."""
+    meaning_svc.make(db, user, body.kanji, body.words, body.sentences, body.lang)
+    db.commit()
+    return meaning_svc.read(db, body.kanji, body.words, body.sentences, body.lang)
 
 
 Short = Annotated[str, StringConstraints(max_length=300)]

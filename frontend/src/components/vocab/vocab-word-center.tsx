@@ -11,10 +11,11 @@ import { fill } from "@/components/course/jlpt-text";
 import type { DokkaiLevel } from "@/components/reading/dokkai-data";
 import { LevelBar } from "@/components/class/level-bar";
 import { SourceLink } from "@/components/sources/source-link";
+import { Mean, MeaningLang } from "@/components/kanji/meaning-lang";
 import { useI18n } from "@/lib/i18n/auth-i18n";
+import { useMeanings } from "@/lib/meanings";
 import type { VocabDetail, VocabSet, VocabWord } from "@/lib/vocab-schemas";
-import { AiTag } from "./vocab-bits";
-import { isAiMeaning, meaningOf, pad, useFoundWords } from "./vocab-class-data";
+import { pad, useFoundWords } from "./vocab-class-data";
 import { VocabDetailDialog, type DetailTarget } from "./vocab-detail";
 import { VocabFormDialog } from "./vocab-form";
 import { VOCAB_MASTER_TEXT } from "./vocab-master-text";
@@ -50,6 +51,7 @@ export function VocabWordCenter({
     return () => window.clearTimeout(id);
   }, [input]);
   const found = useFoundWords(q);
+  const M = useMeanings();
   const [detail, setDetail] = useState<DetailTarget>(null);
   const [form, setForm] = useState<{ open: boolean; editing: VocabDetail | null; level?: number }>({ open: false, editing: null });
   const learnHref = (w: VocabWord) => `/vocabulary/learn?word=${w.vocabulary_id}`;
@@ -74,6 +76,7 @@ export function VocabWordCenter({
               <Search className="size-4" aria-hidden />
               <input type="search" value={input} maxLength={60} onChange={(e) => setInput(e.target.value)} placeholder={T.findLabel} aria-label={T.findLabel} data-testid="vocabulary-find-input" />
             </label>
+            <MeaningLang />
             {q && !found ? (
               <div className="dk-skeleton h-16" />
             ) : found?.data?.items.length ? (
@@ -87,8 +90,7 @@ export function VocabWordCenter({
                       <span className="dk-rec__body">
                         <span className="dk-tag">{`N${w.jlpt_level}`}</span>
                         <b>
-                          {meaningOf(w, locale)}
-                          {isAiMeaning(w, locale) && <AiTag origin={w.meaning_id_origin} />}
+                          <Mean m={M.word(w)} />
                         </b>
                         <small lang="ja">{w.reading}</small>
                       </span>

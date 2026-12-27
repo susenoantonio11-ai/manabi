@@ -12,12 +12,13 @@ import { useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowRight, BookText, Check, ChevronLeft, ChevronRight, MessageSquareText, PenLine, RotateCcw, Sprout, Swords, Volume2 } from "lucide-react";
 import { BoardSoundContext } from "@/components/class/class-lesson";
 import { fill } from "@/components/course/jlpt-text";
-import { AiBadge } from "@/components/kanji/kanji-bits";
+import { Mean, MeaningLang } from "@/components/kanji/meaning-lang";
 import { MatchGame, useBoardDone } from "@/components/kanji/kanji-live-board";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import type { KanjiFull } from "@/lib/kanji-library-schemas";
+import { useMeanings } from "@/lib/meanings";
 import type { VocabDetail, VocabExample, VocabWord } from "@/lib/vocab-schemas";
-import { isAiMeaning, kanjiOf, meaningOf, recordAnswer } from "./vocab-class-data";
+import { kanjiOf, recordAnswer } from "./vocab-class-data";
 import { VOCAB_MASTER_TEXT, type VocabMasterText } from "./vocab-master-text";
 import { clozeOf, shuffle } from "./vocab-quiz";
 import "./vocab-board.css";
@@ -65,6 +66,8 @@ export function VocabLiveBoard({
 }) {
   const { t, locale } = useI18n();
   const T = VOCAB_MASTER_TEXT[locale];
+  const M = useMeanings();
+  const texts = M.sameWords(meeting);
   const sound = useContext(BoardSoundContext);
   const { done, mark } = useBoardDone<Step>("vocabulary", userId);
   const id = word.vocabulary_id!;
@@ -112,7 +115,7 @@ export function VocabLiveBoard({
             <span lang="ja">{d.reading}</span> {listen(d.term)}
           </p>
           <p className="kjb-meaning">
-            {meaningOf(d, locale)} {isAiMeaning(d, locale) && <AiBadge />}
+            <Mean m={M.word(d)} />
           </p>
           {d.category_label && <p>{d.category_label}</p>}
         </div>
@@ -136,10 +139,10 @@ export function VocabLiveBoard({
     if (step === "match")
       return (
         <MatchGame
-          key={id}
+          key={`${id}|${texts.join("|")}`}
           prefix="vocabulary"
           current={id}
-          cards={meeting.map((w) => ({ id: w.vocabulary_id!, front: w.term, meaning: meaningOf(w, locale), reading: w.reading }))}
+          cards={meeting.map((w, n) => ({ id: w.vocabulary_id!, front: w.term, meaning: texts[n], reading: w.reading }))}
           lead={T.boardMatchLead}
           onResult={record}
           onDone={() => mark(id, "match")}
@@ -196,6 +199,7 @@ export function VocabLiveBoard({
         {detail ? body(detail) : <p className="kjb-lead">{t(k("explainer.loading"))}</p>}
         {detail && step !== "finish" && (
           <div className="kjb-foot">
+            <MeaningLang />
             <button type="button" className="kjb-btn is-main" onClick={next} data-testid="vocabulary-board-next">
               {t(k(i === STEPS.length - 1 ? "kanjiLive.result" : "kanjiLive.next"))} <ArrowRight className="size-4" aria-hidden />
             </button>
@@ -222,7 +226,7 @@ export function VocabLiveBoard({
                   type="button"
                   className={`kj-tile is-${w.status ?? "new"}${on ? " is-on" : ""}`}
                   aria-current={on ? "true" : undefined}
-                  aria-label={`${w.term}, ${meaningOf(w, locale)}, ${n}/${STEPS.length}`}
+                  aria-label={`${w.term}, ${M.word(w).text}, ${n}/${STEPS.length}`}
                   onClick={() => onPick(w)}
                   data-testid="vocabulary-board-tile"
                 >
@@ -243,7 +247,8 @@ export function VocabLiveBoard({
 }
 
 function Parts({ T, term, parts }: { T: VocabMasterText; term: string; parts: KanjiFull[] | undefined }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
+  const M = useMeanings();
   if (!kanjiOf(term).length || parts?.length === 0) return <p className="kjb-lead">{T.noParts}</p>;
   if (!parts) return <p className="kjb-lead">{t(k("explainer.loading"))}</p>;
   return (
@@ -253,8 +258,9 @@ function Parts({ T, term, parts }: { T: VocabMasterText; term: string; parts: Ka
           <span className="kjb-big" lang="ja">
             {c.character}
           </span>
-          <b>{(locale === "id" && c.meaning_id) || c.meanings_en.slice(0, 2).join(", ")}</b>
-          {locale === "id" && c.meaning_id && c.meaning_id_origin === "ai_generated" && <AiBadge />}
+          <b>
+            <Mean m={M.kanji(c, 2)} />
+          </b>
           <span lang="ja">{[c.on[0], c.kun[0]].flatMap((r) => (r ? [r.reading] : [])).join("・")}</span>
         </div>
       ))}
@@ -272,7 +278,7 @@ const Understood = ({ T, text, onClick }: { T: VocabMasterText; text: string; on
 );
 
 function Sentences({ T, examples, listen, onAll }: { T: VocabMasterText; examples: VocabExample[]; listen: Listen; onAll: () => void }) {
-  const { locale } = useI18n();
+  const M = useMeanings();
   const [open, setOpen] = useState<number[]>([]);
   const shown = examples.slice(0, 3);
   if (!shown.length) return <Understood T={T} text={T.sentenceNone} onClick={onAll} />;
@@ -292,7 +298,7 @@ function Sentences({ T, examples, listen, onAll }: { T: VocabMasterText; example
               <button type="button" aria-expanded={on} onClick={() => flip(i)} data-testid="vocabulary-board-sentence">
                 <span lang="ja">{ex.ja}</span>
                 <span>
-                  {on ? exampleTr(ex, locale) || "—" : T.flip} {on && locale === "id" && ex.id && ex.id_origin === "ai_generated" && <AiBadge />}
+                  {on ? <Mean m={M.example(ex)} /> : T.flip}
                 </span>
               </button>
               {listen(ex.ja)}
@@ -304,11 +310,9 @@ function Sentences({ T, examples, listen, onAll }: { T: VocabMasterText; example
   );
 }
 
-export const exampleTr = (ex: VocabExample, locale: string) => (locale === "id" ? ex.id || ex.en : ex.en || ex.id);
-
 /** Kalimat contoh yang katanya ditutup. Pilihannya kata lain dari set yang sama, dengan jenis kata yang sama bila cukup. */
 function Use({ T, d, pool, onUnderstood, onAnswer }: { T: VocabMasterText; d: VocabDetail; pool: VocabWord[]; onUnderstood: () => void; onAnswer: (right: boolean) => void }) {
-  const { locale } = useI18n();
+  const M = useMeanings();
   const cloze = useMemo(() => clozeOf(d.term, d.examples), [d.term, d.examples]);
   const [options] = useState(() => {
     if (!cloze) return [];
@@ -318,7 +322,7 @@ function Use({ T, d, pool, onUnderstood, onAnswer }: { T: VocabMasterText; d: Vo
   });
   const [picked, setPicked] = useState<string | null>(null);
   if (!cloze || options.length < 2) return <Understood T={T} text={T.useNone} onClick={onUnderstood} />;
-  const tr = exampleTr(cloze.example, locale);
+  const tr = M.example(cloze.example);
   const right = picked === d.term;
   return (
     <div className="vb-use" data-testid="vocabulary-board-use">
@@ -328,7 +332,11 @@ function Use({ T, d, pool, onUnderstood, onAnswer }: { T: VocabMasterText; d: Vo
         <b>{picked ? cloze.mark : "（　　）"}</b>
         {cloze.after}
       </p>
-      {tr && <p>{tr}</p>}
+      {tr.text && (
+        <p>
+          <Mean m={tr} />
+        </p>
+      )}
       <div className="vb-options" lang="ja">
         {options.map((o) => (
           <button

@@ -27,7 +27,7 @@ from app.schemas.kanji_library import (
     ModuleDetail, ModuleList, ModuleSummary, OriginTranslateOut, PackKanji, PackOut, QuizOut, QuizQuestion, ReadingOut, ReviewOut, SourceOut,
     SrsOut, StrokeOut, TranslateOut,
 )
-from app.services import ai_service, card_review_log, kanji_origin, material_packs
+from app.services import ai_service, card_review_log, kanji_origin, material_packs, meanings
 
 LEVEL_NOTE = ("Level JLPT di sini adalah perkiraan komunitas (daftar Jonathan Waller), bukan daftar resmi. "
               "JLPT tidak menerbitkan daftar kanji per level sejak revisi 2010.")
@@ -362,12 +362,6 @@ def forgotten(db: Session, user: User, limit: int) -> list[KanjiCard]:
     return [_card(ks[ch], st) for ch in top if ch in ks][:limit]
 
 
-def _meaning(k: Kanji) -> str:
-    if k.meaning_id:
-        return k.meaning_id
-    return ", ".join((k.meanings_en or [])[:3])
-
-
 def _reading(k: Kanji) -> str:
     on = (k.onyomi or [])[:2]
     kun = [r.replace("-", "") for r in (k.kunyomi or [])[:2]]
@@ -375,8 +369,9 @@ def _reading(k: Kanji) -> str:
 
 
 def quiz(db: Session, user: User, level: int, mode: str, source: str, n: int, seed: int | None = None,
-         module: int | None = None, chars: str | None = None) -> QuizOut:
-    """Soal pilihan ganda tebak arti atau tebak bacaan. Pengecoh diambil dari kanji di level (atau modul) yang sama."""
+         module: int | None = None, chars: str | None = None, lang: str = "id") -> QuizOut:
+    """Soal pilihan ganda tebak arti atau tebak bacaan. Pengecoh diambil dari kanji di level (atau modul) yang sama.
+    Artinya selalu satu bahasa di seluruh kuis, supaya jawabannya tidak ketahuan dari bahasanya."""
     rng = random.Random(seed)
     st = _UserState(db, user)
     base = module_chars(db, module) if module else db.scalars(
@@ -393,9 +388,19 @@ def quiz(db: Session, user: User, level: int, mode: str, source: str, n: int, se
     if chars:
         # Latihan per materi: hanya kanji pertemuan ini yang ditanyakan, pengecohnya tetap dari modulnya
         pool = [k for k in pool if k.character in chars]
+    asked = rng.sample(pool, min(n, len(pool)))
+    texts = {ch: m.text for ch, m in meanings.kanji(db, ks, lang).items()}
+    if any(k.character not in texts for k in asked) or (mode == "meaning" and len(set(texts.values())) < 4):
+        lang, texts = "en", {ch: m.text for ch, m in meanings.kanji(db, ks, "en").items()}
+    if mode == "meaning":
+        ks = [k for k in ks if k.character in texts]
+
+    def _meaning(k: Kanji) -> str:
+        return texts.get(k.character, "")
+
     get = _meaning if mode == "meaning" else _reading
     questions = []
-    for k in rng.sample(pool, min(n, len(pool))):
+    for k in asked:
         right = get(k)
         others = list({get(o) for o in ks if o.id != k.id and get(o) != right})
         if len(others) < 3:
@@ -406,7 +411,7 @@ def quiz(db: Session, user: User, level: int, mode: str, source: str, n: int, se
                                       prompt=("Apa arti kanji ini?" if mode == "meaning" else "Bagaimana cara membaca kanji ini?"),
                                       options=opts, answer_index=opts.index(right),
                                       hint=(_reading(k) if mode == "meaning" else _meaning(k)) or None))
-    return QuizOut(questions=questions, pool=len(pool))
+    return QuizOut(questions=questions, pool=len(pool), lang=lang)
 
 
 # ------------------------------------------------------------------ AI: arti dan terjemahan Indonesia

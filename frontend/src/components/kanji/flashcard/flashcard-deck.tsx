@@ -6,9 +6,11 @@ import { CollectZone } from "@/components/collect/collect-provider";
 import { fill } from "@/components/course/jlpt-text";
 import { FullButton, useFullView } from "@/components/exam/full-view";
 import { useStudyPresence } from "@/components/my-learning/presence";
-import { useI18n, type AuthLocale } from "@/lib/i18n/auth-i18n";
+import { useI18n } from "@/lib/i18n/auth-i18n";
 import type { KanjiCard, KanjiFull } from "@/lib/kanji-library-schemas";
-import { AiBadge } from "../kanji-bits";
+import type { Meaning, Meanings } from "@/lib/meanings";
+import { useMeanings } from "@/lib/meanings";
+import { Mean } from "../meaning-lang";
 import { FLASHCARD_TEXT } from "./flashcard-text";
 
 export type Answer = { ok: boolean; seconds: number };
@@ -22,9 +24,11 @@ const clean = (readings: string[]) => {
 /** Bacaan pertama untuk kartu kecil. */
 export const firstReading = (k: KanjiCard) => clean(k.kunyomi)[0] ?? k.onyomi[0] ?? "";
 
-/** Arti sesuai bahasa situs. ai = arti Indonesianya diterjemahkan AI dan wajib ditandai. */
-export function meaningOf(k: KanjiCard, locale: AuthLocale, n = 3) {
-  if (locale === "id" && k.meaning_id) return { lang: "id", text: k.meaning_id.split(/[,;]\s*/).slice(0, n).join(", "), ai: k.meaning_id_origin === "ai_generated" };
+const cut = (m: Meaning, n: number): Meaning => ({ ...m, text: m.text.split(/[,;]\s*/).slice(0, n).join(", ") });
+/** Arti dalam bahasa pilihan siswa (docs/169), paling banyak n arti. */
+export function meaningOf(k: KanjiCard, M: Meanings, n = 3): Meaning {
+  const m = M.kanji(k);
+  if (m.lang !== "en") return cut(m, n);
   const plain = k.meanings_en.filter((m) => !/radical/i.test(m));
   return { lang: "en", text: (plain.length ? plain : k.meanings_en).slice(0, n).join(", "), ai: false };
 }
@@ -54,6 +58,7 @@ const BEHIND = ["#ff9e8a", "#a9dcc0", "#fff"];
 function Turn({ k, seconds, left, next, onAnswer }: { k: KanjiFull; seconds: number; /** Kartu di belakangnya. */ left: number; /** Hari sampai muncul lagi bila diingat, null = jadwalnya tetap. */ next: number | null; onAnswer: (a: Answer) => void }) {
   const { locale } = useI18n();
   const T = FLASHCARD_TEXT[locale];
+  const M = useMeanings();
   const [spent, setSpent] = useState(0);
   const [turned, setTurned] = useState(false);
   const open = turned || (seconds > 0 && spent >= seconds * 1000);
@@ -89,7 +94,7 @@ function Turn({ k, seconds, left, next, onAnswer }: { k: KanjiFull; seconds: num
     return () => window.removeEventListener("keydown", onKey);
   }, [open, answer]);
 
-  const meaning = meaningOf(k, locale);
+  const meaning = meaningOf(k, M);
   const word = k.words.find((w) => [...w.ja].length > 1);
   const kun = clean(k.kunyomi).slice(0, 3);
   const on = clean(k.onyomi).slice(0, 3);
@@ -102,8 +107,8 @@ function Turn({ k, seconds, left, next, onAnswer }: { k: KanjiFull; seconds: num
               {k.character}
             </div>
             <div className="kf-r">
-              <p className={`kf-mean${meaning.text.length > 26 ? " is-long" : meaning.text.length > 12 ? " is-mid" : ""}`} lang={meaning.lang}>
-                {meaning.text} {meaning.ai && <AiBadge />}
+              <p className={`kf-mean${meaning.text.length > 26 ? " is-long" : meaning.text.length > 12 ? " is-mid" : ""}`} >
+                <Mean m={meaning} />
               </p>
               <dl className="kf-yomi">
                 {[[T.kun, kun] as const, [T.on, on] as const].map(([name, list]) =>
@@ -119,7 +124,7 @@ function Turn({ k, seconds, left, next, onAnswer }: { k: KanjiFull; seconds: num
                 <p className="kf-word">
                   <b lang="ja">{word.ja}</b> <span lang="ja">{word.reading}</span>
                   <span className="kf-tr">
-                    {((locale === "id" && word.id) || word.en || "").split(/;\s*/).slice(0, 2).join(", ")} {locale === "id" && word.id && word.id_origin === "ai_generated" && <AiBadge />}
+                    <Mean m={cut(M.exampleWord(word), 2)} />
                   </span>
                 </p>
               )}
