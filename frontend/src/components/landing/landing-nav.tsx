@@ -53,7 +53,7 @@ function PanelLinks({ items, group, current, onPick }: { items: PanelLink[]; gro
 
 /**
  * Header semua halaman (docs/143): pita pengumuman, lalu papan nama stasiun berisi lambang, Beranda, Jelajahi, pencarian, bahasa,
- * My Learning, lonceng, dan akun. Di beranda papannya bersudut bulat di atas warna kuning.
+ * My Learning, lonceng, dan akun. Di beranda pita dan papannya selalu terlihat (docs/159).
  */
 export function LandingNav() {
   const { T, locale, setLocale } = useLandingText();
@@ -96,7 +96,7 @@ export function LandingNav() {
   return (
     <div className="contents" ref={ref}>
       <LandingPromo {...notices} />
-      <header className={pathname === "/" ? "lp-header is-sign" : "lp-header"} data-testid="lp-header">
+      <header className="lp-header" data-testid="lp-header">
         <div className="lp-wrap lp-header-row">
           <ManabiLogo size="sm" tagline href="/" className="lp-logo" testId="lp-logo" />
           {home}
@@ -211,7 +211,7 @@ export function LandingNav() {
         )}
       </header>
       {!isFocusPage(pathname) && (
-        <div className={pathname === "/" ? "lp-wrap lp-tools is-sign" : "lp-wrap lp-tools"}>
+        <div className="lp-wrap lp-tools">
           {home}
           {explore}
           <LandingSearch id="search-phone" open={open} setOpen={setOpen} />
