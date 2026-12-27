@@ -1,12 +1,12 @@
 "use client";
 
 /**
- * Dasbor bank soal yang live (docs/158, desain disetujui user 2026-12-27 17:48 WIB). Angkanya selalu dihitung server, tidak pernah diketik.
- * Pengunjung hanya menerima level yang dipilih akun official, belum ada = bagian ini tidak tampil.
+ * Dasbor bank soal yang live (docs/158, desain disetujui user 2026-12-27 17:48 WIB, dikecilkan menjadi separuh layar 18:47 WIB). Angkanya selalu dihitung server, tidak pernah diketik.
+ * Untuk pengunjung yang belum menjadi siswa (user 2026-12-27 18:45 WIB), hanya level yang dipilih akun official. Belum ada = tidak tampil.
+ * StockSettings = tempat akun official memilih levelnya, di halaman ujian setelah masuk.
  */
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
-import { useAuth } from "@/components/auth/auth-provider";
 import { fill } from "@/components/course/jlpt-text";
 import { api } from "@/lib/api";
 import { INTL_LOCALE, useI18n } from "@/lib/i18n/auth-i18n";
@@ -70,36 +70,23 @@ function Count({ value, number }: { value: number; number: Intl.NumberFormat }) 
 
 export function ExamStock({ X, T }: { X: ExamPromoText; T: ExamCenterText }) {
   const { locale } = useI18n();
-  const { user, status } = useAuth();
-  const official = user?.role === "admin";
   const [data, setData] = useState<z.infer<typeof stockSchema> | null>(null);
   const [first, setFirst] = useState("");
   const [lost, setLost] = useState(false);
-  const [saved, setSaved] = useState<Room[]>([]);
-  const [pick, setPick] = useState<Room[]>([]);
-  const [save, setSave] = useState<"idle" | "busy" | "done" | "failed">("idle");
   const [tab, setTab] = useState<Room | "all">("all");
   const S = X.stock;
 
   useEffect(() => {
-    if (status === "loading") return;
     let alive = true;
     let begun = false;
     const load = async () => {
       if (document.hidden && begun) return;
       try {
-        const r = official ? await api(ADMIN, adminSchema) : await api(PUBLIC, stockSchema);
+        const r = await api(PUBLIC, stockSchema);
         if (!alive) return;
         setData(r);
         setLost(false);
-        if (!begun) {
-          setFirst(r.at);
-          // Pembaruan berikutnya tidak menimpa centang yang sedang diubah
-          if ("shown" in r) {
-            setSaved(r.shown as Room[]);
-            setPick(r.shown as Room[]);
-          }
-        }
+        if (!begun) setFirst(r.at);
         begun = true;
       } catch {
         if (alive) setLost(true);
@@ -114,28 +101,13 @@ export function ExamStock({ X, T }: { X: ExamPromoText; T: ExamCenterText }) {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", back);
     };
-  }, [official, status]);
+  }, []);
 
   // Pengunjung tidak perlu tahu bagian ini ada sebelum isinya siap
-  if (!official && !data?.rows.length) return null;
+  if (!data?.rows.length) return null;
   const tag = INTL_LOCALE[locale];
   const n = new Intl.NumberFormat(tag);
-  const changed = !same(pick, saved);
-  const store = async () => {
-    setSave("busy");
-    try {
-      const r = await api(ADMIN, adminSchema, { method: "PUT", body: { shown: pick } });
-      setSaved(r.shown);
-      setPick(r.shown);
-      setSave("done");
-    } catch {
-      setSave("failed");
-    }
-  };
-
-  // Akun official melihat persis seperti pengunjung. Belum ada yang dicentang = semua level, supaya bisa menilai dulu
-  const all = data?.rows ?? [];
-  const rows = official && pick.length ? all.filter((r) => pick.includes(r.room)) : all;
+  const { rows } = data;
   const open = rows.length === 1 ? rows[0].room : rows.some((r) => r.room === tab) ? tab : "all";
   const mine = open === "all" ? rows : rows.filter((r) => r.room === open);
   const count = add(mine.map(total));
@@ -147,7 +119,7 @@ export function ExamStock({ X, T }: { X: ExamPromoText; T: ExamCenterText }) {
   const most = Math.max(1, ...rows.map(total));
   const mostClass = Math.max(1, ...EXAM_CLASSES.map((c) => mine[0]?.questions[c] ?? 0));
   const news = mine.flatMap((r) => r.new.map((x) => ({ ...x, room: r.room }))).sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 4);
-  const clock = data && new Intl.DateTimeFormat(tag, { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, timeZone: "Asia/Jakarta" }).format(new Date(data.at));
+  const clock = new Intl.DateTimeFormat(tag, { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, timeZone: "Asia/Jakarta" }).format(new Date(data.at));
 
   return (
     <section className="exm-stock" aria-labelledby="exm-t-stock" data-testid="exam-stock">
@@ -157,45 +129,11 @@ export function ExamStock({ X, T }: { X: ExamPromoText; T: ExamCenterText }) {
             <h2 id="exm-t-stock">{S.title}</h2>
             <p className="smr-lead">{S.body}</p>
           </div>
-          {data && (
             <p className={lost ? "exm-live is-lost" : "exm-live"} data-testid="stock-live">
               <i aria-hidden />
-              <b>{lost ? S.lost : S.live}</b> {fill(S.updated, { t: clock! })}
+              <b>{lost ? S.lost : S.live}</b> {fill(S.updated, { t: clock })}
             </p>
-          )}
         </div>
-        {official && (
-          <div className="exm-official" data-testid="stock-official">
-            <div>
-              <p>
-                {S.official} {data && !saved.length && S.none}
-                {lost && !data && <span role="alert"> {S.loadFailed}</span>}
-                {save === "failed" && <span role="alert"> {S.failed}</span>}
-              </p>
-              <ul>
-                {all.map((r) => (
-                  <li key={r.room}>
-                    <label data-testid={`stock-${r.room}`}>
-                      <input
-                        type="checkbox"
-                        checked={pick.includes(r.room)}
-                        onChange={(e) => {
-                          setSave("idle");
-                          setPick(e.target.checked ? [...pick, r.room] : pick.filter((x) => x !== r.room));
-                        }}
-                      />
-                      <b>{r.room.toUpperCase()}</b> {n.format(total(r))}
-                    </label>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <button type="button" className="smr-cta" disabled={!changed || save === "busy"} onClick={() => void store()} data-testid="stock-save">
-              {save === "busy" ? S.saving : changed || save !== "done" ? S.save : S.saved}
-            </button>
-          </div>
-        )}
-        {data && mine.length > 0 && (
           <div className="exm-dash">
             <div className="exm-tabs" role="group" aria-label={S.level}>
               {[...(rows.length > 1 ? (["all"] as const) : []), ...rows.map((r) => r.room)].map((x) => (
@@ -305,8 +243,82 @@ export function ExamStock({ X, T }: { X: ExamPromoText; T: ExamCenterText }) {
               </div>
             )}
           </div>
-        )}
         <p className="smr-fine">{S.note}</p>
+      </div>
+    </section>
+  );
+}
+
+/** Hanya akun official: level yang boleh dilihat pengunjung. Dasbornya sendiri tidak tampil di halaman siswa. */
+export function StockSettings({ X }: { X: ExamPromoText }) {
+  const { locale } = useI18n();
+  const [rows, setRows] = useState<Row[]>([]);
+  const [saved, setSaved] = useState<Room[] | null>(null);
+  const [pick, setPick] = useState<Room[]>([]);
+  const [state, setState] = useState<"idle" | "busy" | "done" | "failed" | "lost">("idle");
+  const S = X.stock;
+
+  useEffect(() => {
+    let alive = true;
+    api(ADMIN, adminSchema).then(
+      (r) => {
+        if (!alive) return;
+        setRows(r.rows);
+        setSaved(r.shown);
+        setPick(r.shown);
+      },
+      () => alive && setState("lost"),
+    );
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const n = new Intl.NumberFormat(INTL_LOCALE[locale]);
+  const changed = saved !== null && !same(pick, saved);
+  const store = async () => {
+    setState("busy");
+    try {
+      const r = await api(ADMIN, adminSchema, { method: "PUT", body: { shown: pick } });
+      setSaved(r.shown);
+      setPick(r.shown);
+      setState("done");
+    } catch {
+      setState("failed");
+    }
+  };
+
+  return (
+    <section id="analitik" className="smr ec-official" aria-labelledby="ec-analitik" data-testid="stock-official">
+      <div className="lp-wrap">
+        <h2 id="ec-analitik">{S.officialTitle}</h2>
+        <p>
+          {S.official} {saved && !saved.length && S.none}
+          {state === "lost" && <span role="alert"> {S.loadFailed}</span>}
+          {state === "failed" && <span role="alert"> {S.failed}</span>}
+        </p>
+        <ul>
+          {rows.map((r) => (
+            <li key={r.room}>
+              <label data-testid={`stock-${r.room}`}>
+                <input
+                  type="checkbox"
+                  checked={pick.includes(r.room)}
+                  onChange={(e) => {
+                    setState("idle");
+                    setPick(e.target.checked ? [...pick, r.room] : pick.filter((x) => x !== r.room));
+                  }}
+                />
+                <b>{r.room.toUpperCase()}</b> {n.format(total(r))}
+              </label>
+            </li>
+          ))}
+          <li>
+            <button type="button" className="smr-cta" disabled={!changed || state === "busy"} onClick={() => void store()} data-testid="stock-save">
+              {state === "busy" ? S.saving : changed || state !== "done" ? S.save : S.saved}
+            </button>
+          </li>
+        </ul>
       </div>
     </section>
   );

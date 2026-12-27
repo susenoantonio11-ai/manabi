@@ -1,9 +1,8 @@
 "use client";
 
 /**
- * Bagian promosi Smart Exam Room (/exam), desain disetujui user 2026-12-27 17:05 dan 17:11 WIB (docs/158). Tamu melihat semuanya: video
- * ruang ujian, papan ruang, jumlah soal, latihan, hasil, lalu papan 合格発表. Siswa melihatnya di bawah kartu ujian, tanpa papan ruang
- * karena ruangnya dipilih di kartunya.
+ * Halaman promosi Smart Exam Room (/exam), desain disetujui user 2026-12-27 17:05 dan 17:11 WIB (docs/158): video ruang ujian, papan
+ * ruang, dasbor bank soal, latihan, hasil, lalu papan 合格発表. Hanya untuk pengunjung, tidak tampil setelah masuk (user 18:45 WIB).
  */
 import Link from "next/link";
 import { useRef, useState } from "react";
@@ -35,28 +34,19 @@ function Shot({ name, phone, alt }: { name: ShotName; phone?: ShotName; alt: str
   );
 }
 
-/** Tombol promosi. Kartu ujian tetap satu-satunya pintu masuk (aturan 103), jadi siswa hanya diantar kembali ke kartunya. */
-function Actions({ X, guest }: P & { guest: boolean }) {
+function Actions({ X }: P) {
   return (
     <div className="smr-acts">
-      {guest ? (
-        <>
-          <Link href="/register" className="smr-cta" data-testid="exam-sign-up">
-            {X.signUp}
-          </Link>
-          <Link href="/login?next=%2Fexam">{X.signIn}</Link>
-        </>
-      ) : (
-        <a href="#pilih" className="smr-cta" data-testid="exam-to-card">
-          {X.toCard}
-        </a>
-      )}
+      <Link href="/register" className="smr-cta" data-testid="exam-sign-up">
+        {X.signUp}
+      </Link>
+      <Link href="/login?next=%2Fexam">{X.signIn}</Link>
     </div>
   );
 }
 
 /** Video ruang ujian yang sebenarnya. Lima bagiannya hanya untuk video bawaan, karena detik di video pengganti tidak diketahui. */
-function Tour({ X, guest }: P & { guest: boolean }) {
+function Tour({ X }: P) {
   const { locale } = useI18n();
   const custom = usePageVideo(["exam-promo"]);
   const tour = TOUR[locale];
@@ -76,14 +66,13 @@ function Tour({ X, guest }: P & { guest: boolean }) {
     void el.play().catch(() => undefined);
   };
   const now = tour.marks.findLastIndex((m) => time >= m - 0.05);
-  const Title = guest ? "h1" : "h2";
-  return (
+    return (
     <section className="exm-tour" aria-labelledby="exm-title">
       <div className="lp-wrap">
         <div className="exm-tour-row">
-          <Title id="exm-title">{X.hero}</Title>
+          <h1 id="exm-title">{X.hero}</h1>
           <p className="smr-lead">{custom ? X.leadOwn : fill(X.lead, { s: Math.round(tour.seconds) })}</p>
-          <Actions X={X} guest={guest} />
+          <Actions X={X} />
           <div className="exm-screen" data-testid="exam-tour">
             <video
               // Bahasa situs berganti = berkas lain, jadi pemutarnya dibuat ulang
@@ -303,14 +292,14 @@ const PASSED = [
 ];
 const TICKET = [["受験番号", MINE], ["氏名", "Manabi"], ["試験", "N3"]];
 
-function Board({ X, guest }: P & { guest: boolean }) {
+function Board({ X }: P) {
   return (
     <section className="exm-pass" aria-labelledby="exm-t-pass">
       <div className="lp-wrap">
         <div>
           <h2 id="exm-t-pass">{X.board.title}</h2>
           <p className="smr-lead">{X.board.body}</p>
-          <Actions X={X} guest={guest} />
+          <Actions X={X} />
           <dl lang="ja" data-testid="exam-promo-ticket">
             {TICKET.map(([a, b]) => (
               <div key={a}>
@@ -338,17 +327,17 @@ function Board({ X, guest }: P & { guest: boolean }) {
   );
 }
 
-/** guest = halaman promosi lengkap. Selain itu kartu ujiannya sudah tampil di atas bagian ini. */
-export function ExamPromo({ T, locale, guest }: { T: ExamCenterText; locale: AuthLocale; guest: boolean }) {
+/** rooms = papan ruang, tidak perlu bila kartu ujiannya sudah tampil di atas. */
+export function ExamPromo({ T, locale, rooms }: { T: ExamCenterText; locale: AuthLocale; rooms: boolean }) {
   const X = EXAM_PROMO_TEXT[locale];
   return (
-    <div className="smr exm" data-testid={guest ? "exam-promo-guest" : "exam-promo"}>
-      <Tour X={X} guest={guest} />
-      {guest && <Rooms X={X} T={T} />}
+    <div className="smr exm" data-testid="exam-promo-guest">
+      <Tour X={X} />
+      {rooms && <Rooms X={X} T={T} />}
       <ExamStock X={X} T={T} />
       <Study X={X} />
       <Result X={X} />
-      <Board X={X} guest={guest} />
+      <Board X={X} />
     </div>
   );
 }
