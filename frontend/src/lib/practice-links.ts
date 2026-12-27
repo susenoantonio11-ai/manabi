@@ -56,3 +56,5 @@ export function parsePracticeStart(sp: URLSearchParams) {
  * yang disarankan di papan pembuka. Tautan ke satu kanji, pola, kata, bacaan, atau latihan tertentu tetap langsung ke isinya.
  */
 export const classFrontHref = (path: string, p: Record<string, string | number> = {}) => `${path}?${new URLSearchParams({ view: "dashboard", ...Object.fromEntries(Object.entries(p).map(([a, b]) => [a, String(b)])) })}`;
+/** Tujuan menu "Smart Classroom" (user 2026-12-27): halaman depan yang memuat pilihan keenam kelas, dibuka di kelas pertama. */
+export const SMART_CLASSROOM_HREF = classFrontHref("/course/introduce-to-japanese/class");

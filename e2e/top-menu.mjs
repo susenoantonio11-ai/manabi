@@ -7,7 +7,8 @@ try { ({ chromium } = require("playwright")); } catch { ({ chromium } = require(
 const B = process.env.BASE_URL || "http://localhost:3000";
 const ok = (c, m) => { if (!c) throw new Error(m); console.log("✓", m); };
 const PROGRAM = [["Introduce to Japanese", "/course/introduce-to-japanese"], ["Vocabulary Master Class", "/vocabulary"], ["Kanji Master Class", "/kanji"], ["Grammar Master Class", "/grammar"], ["Reading Master Class", "/practice/reading"], ["Daily Conversation Class", "/practice/choukai"]];
-const FEATURES = ["/#jam1", "/exam", "/practice/reading/library", "/kanji/learn?tab=practice&drill=flashcard", "/vocabulary/learn?tab=practice&drill=flashcard", "/tutor"];
+const CLASSROOM = "/course/introduce-to-japanese/class?view=dashboard";
+const FEATURES = [CLASSROOM, "/exam", "/practice/reading/library", "/kanji/learn?tab=practice&drill=flashcard", "/vocabulary/learn?tab=practice&drill=flashcard", "/tutor"];
 const USER = { id: "3f2b8c1e-0000-4000-8000-000000000001", email: "siswa@example.com", display_name: "Oki", role: "learner", is_demo: false, created_at: "2026-12-01T00:00:00Z", settings: null };
 
 const browser = await chromium.launch();
@@ -45,8 +46,13 @@ ok((await p.locator(".lp-panel-ja").evaluateAll((e) => e.filter((x) => x.tagName
 ok((await p.locator(".lp-panel img").count()) === 1 && (await p.getByTestId("lp-menu-tutor").locator("img").evaluate((e) => e.naturalWidth > 0)), "AI Study Assistant memakai foto Manabi Sensei");
 ok(!/langganan|Rp|gratis/i.test(await p.getByTestId("lp-panel").innerText()), "tanpa paket atau harga yang belum ada");
 await p.getByTestId("lp-menu-classroom").click();
-await p.waitForFunction(() => location.hash === "#jam1" && Math.abs(document.querySelector("#jam1").getBoundingClientRect().top) < 200);
-ok((await p.getByTestId("lp-panel").count()) === 0, "Smart Classroom membuka pelajarannya di beranda");
+await p.waitForURL(`**${CLASSROOM}`);
+await p.locator("#scr-title").waitFor();
+ok((await p.locator("#scr-title").innerText()).replace(/\s+/g, " ") === "Smart Classroom" && (await p.locator(".scr-classes a").count()) === 6 && (await p.getByTestId("lp-panel").count()) === 0, "Smart Classroom membuka halamannya dengan pilihan enam kelas");
+ok((await p.getByTestId("lp-footer").getByRole("link", { name: "Smart Classroom" }).getAttribute("href")) === CLASSROOM, "tautan di bagian bawah halaman sama");
+await p.goto(B);
+await p.getByTestId("lp-profile").waitFor();
+await p.evaluate(() => scrollTo(0, 900));
 ok(Math.abs(await at(p.locator(".lp-logo").first())) < 24 && !(await p.getByTestId("lp-promo").evaluate((e) => e.getBoundingClientRect().bottom > 0)), "header menempel, pita pengumuman ikut tergulung");
 await p.getByTestId("lp-bell").click();
 const notices = await p.getByTestId("lp-notices").innerText();
