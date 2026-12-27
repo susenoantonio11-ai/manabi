@@ -1,5 +1,4 @@
-// E2E kelas dan paket Choukai (docs/53, daftar paket JLPT di /course/jlpt/choukai sejak docs/54): daftar + filter + tab Riwayat,
-// workspace, kelas di ClassShell: roadmap per sumber hide/unhide, audio klip asli dengan kecepatan 0.5x-2x + ulangi, transkrip dan
+// E2E kelas dan paket Choukai (docs/53): kelas di ClassShell: roadmap per sumber hide/unhide, audio klip asli dengan kecepatan 0.5x-2x + ulangi, transkrip dan
 // furigana ON/OFF terpisah, cue transkrip memindah audio, jawaban tersimpan di sesi Learning Mode, Slide, Latihan, Chat hanya saat
 // diklik, tautan lama ?material= diteruskan, tanpa teks merah. Halaman program dan soal ujian diuji di choukai-master.mjs (docs/116).
 // Butuh akun admin (gerbang Student Portal) dan paket listening yang dipublish (Content Studio -> QB -> Learning Material).
@@ -30,20 +29,11 @@ const shot = async (name) => SHOTS && page.screenshot({ path: `${SHOTS}/${name}.
 await page.goto(`${B}/practice/choukai`);
 await page.waitForSelector("[data-testid=choukai-hub]");
 
-// Paket listening JLPT (dulu daftar Choukai Learning, sejak docs/54 di area JLPT)
-await page.click("[data-testid=choukai-hub-jlpt-packages]");
-await page.waitForURL(/\/course\/jlpt\/choukai/);
-await page.waitForSelector("[data-testid=choukai-row]");
-ok(await page.locator("[data-testid=choukai-source] option").count() >= 2, "filter sumber berisi sumber nyata");
-await page.selectOption("[data-testid=choukai-duration]", "medium");
-ok(await page.locator("[data-testid=choukai-row]").count() === 0, "filter durasi menyaring (paket uji di luar 10-30 menit tidak termasuk)");
-await page.selectOption("[data-testid=choukai-duration]", "");
-await page.click("[data-testid=choukai-view-history]");
-await page.waitForURL("**view=history**");
-await page.click("[data-testid=choukai-view-all]");
-await page.waitForSelector("[data-testid=choukai-workspace]");
-await shot("library-d");
-await page.click("[data-testid=choukai-class-link]");
+// Paket listening JLPT dibuka langsung di kelas (halaman daftarnya dihapus 2026-12-26)
+const catalog = await (await page.request.get(`${B}/api/v1/learning-materials/catalog?level=${LEVEL}`)).json();
+const pack = catalog.materials.find((m) => m.category_counts.listening);
+ok(!!pack, "ada paket listening yang dipublish");
+await page.goto(`${B}/practice/choukai/learning/class?material=${pack.material_id ?? pack.id}`);
 await page.waitForURL("**/practice/choukai/learning/class?material=*");
 await page.click("[data-testid=dash-open-class]"); // dari dashboard kelas (docs/69) ke isi kelas
 
@@ -101,11 +91,11 @@ ok(true, "chat terbuka setelah ikon Chat diklik");
 
 // Tautan lama Listening Studio
 await page.goto(`${B}/practice/choukai?material=abc`);
-await page.waitForURL("**/course/jlpt/choukai?material=abc");
-ok(true, "tautan lama ?material= diteruskan ke daftar paket JLPT");
+await page.waitForURL("**/practice/choukai/learning/class?material=abc");
+ok(true, "tautan lama ?material= diteruskan ke kelas");
 
 // Teks merah
-for (const path of [`/practice/choukai/learning`, `/course/jlpt/choukai`, `/practice/choukai/learning/class`]) {
+for (const path of [`/practice/choukai/learning/class`]) {
   await page.goto(`${B}${path}`);
   await page.waitForTimeout(2000);
   const red = await page.evaluate(() => [...document.querySelectorAll(".mcl-scope *")].filter((e) => {
@@ -120,7 +110,7 @@ for (const path of [`/practice/choukai/learning`, `/course/jlpt/choukai`, `/prac
 if (SHOTS) {
   const m = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, storageState: await ctx.storageState() });
   const p = await m.newPage();
-  for (const [name, path, sel] of [["library-m", "/course/jlpt/choukai", "[data-testid=choukai-row]"], ["learn-class-m", "/practice/choukai/learning/class", "[data-testid=choukai-learn-lesson]"]]) {
+  for (const [name, path, sel] of [["learn-class-m", "/practice/choukai/learning/class", "[data-testid=choukai-learn-lesson]"]]) {
     await p.goto(`${B}${path}`);
     await p.waitForSelector(sel);
     await p.waitForTimeout(800);

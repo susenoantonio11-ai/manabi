@@ -75,7 +75,7 @@ const guest = (width, height) => async () => {
   await p.keyboard.press("Escape");
   await at("sensei-float-open").waitFor();
   ok(await p.evaluate(() => document.activeElement?.className === "snf-open"), `${n}: Esc menutup panel dan fokus kembali ke tombol`);
-  await p.goto(`${B}/program`);
+  await p.goto(`${B}/grammar`);
   await at("sensei-float-open").waitFor();
   await p.waitForTimeout(1800);
   ok((await at("sensei-float-hello").count()) === 0, `${n}: sapaan hanya sekali`);
@@ -111,12 +111,12 @@ const member = async () => {
   const p = await context(1440, 900, "id");
   const r = await p.request.post(`${B}/api/v1/auth/register`, { data: { email: `float-${Date.now()}@example.com`, password: "Password123", display_name: "Rina" } });
   ok(r.ok(), "akun uji dibuat");
-  for (const path of ["/kanji", "/exam", "/planner"]) {
+  for (const path of ["/kanji", "/exam", "/my-learning"]) {
     await p.goto(B + path);
     await p.waitForLoadState("networkidle");
     ok((await seen(p, "sensei-float-open").count()) === 1, `tombol tampil sekali di ${path}`);
   }
-  await shot(p, "planner-1440");
+  await shot(p, "my-learning-1440");
   for (const path of ["/kanji/learn", "/practice/reading/library", "/tutor", "/mock-exam/session/00000000-0000-0000-0000-000000000000"]) {
     await p.goto(B + path);
     await seen(p, "app-header").waitFor();

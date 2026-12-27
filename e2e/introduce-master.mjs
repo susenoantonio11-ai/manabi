@@ -124,7 +124,6 @@ await hear("intro-cell-n", "n", "tabel katakana");
 await page.click($("intro-pace-10"));
 await page.click($("intro-target-0"));
 ok((await page.getAttribute($("intro-date"), "data-days")) === "5", "46 huruf dengan 10 huruf sehari = 5 hari");
-ok((await page.getAttribute($("intro-plan"), "href")).startsWith("/planner?"), "rencana belajar membuka Study Planner");
 await noOverflow("komputer");
 await page.evaluate(() => window.scrollTo(0, 0));
 await shot("utama");

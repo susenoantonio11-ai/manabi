@@ -86,7 +86,7 @@ const id = {
     reading: ["Soal membaca", "Dengan pembahasan tiap bacaan"],
   } as Record<JftPart, [string, string]>,
   goalTitle: "Kalimat pertamamu di tempat kerja",
-  goalBody: "Pilih tempat yang kamu tuju. MANABI menyusun rencana belajar mingguan sampai hari ujian yang kamu pilih.",
+  goalBody: "Pilih tempat yang kamu tuju.",
   goalGroup: "Tempat tujuan",
   targetGroup: "Target level",
   goal: {
@@ -100,9 +100,6 @@ const id = {
   } as Record<JftGoal, [string, string, string]>,
   promise: "Janji belajarku.",
   sentence: "Aku belajar bahasa Jepang untuk {goal}. Targetku {level}.",
-  date: "Tanggal ujian yang kamu pilih",
-  plan: "Buat rencana belajar",
-  planNote: "Rencananya memakai materi {level}, yang paling dekat dengan targetmu.",
 };
 export type JftText = typeof id;
 
@@ -181,7 +178,7 @@ const en: JftText = {
     reading: ["Practise reading", "With an explanation for each text"],
   },
   goalTitle: "Your first sentence at work",
-  goalBody: "Choose where you are going. MANABI builds a weekly study plan up to the exam day you choose.",
+  goalBody: "Choose where you are going.",
   goalGroup: "Destination",
   targetGroup: "Target level",
   goal: {
@@ -195,9 +192,6 @@ const en: JftText = {
   },
   promise: "My study promise.",
   sentence: "I'm learning Japanese to {goal}. My target is {level}.",
-  date: "The exam date you choose",
-  plan: "Create a study plan",
-  planNote: "The plan uses {level} material, the closest to your target.",
 };
 
 const ja: JftText = {
@@ -275,7 +269,7 @@ const ja: JftText = {
     reading: ["読解を練習する", "文章ごとの解説つき"],
   },
   goalTitle: "職場での最初のひとこと",
-  goalBody: "行き先を選びましょう。選んだ試験日まで、MANABIが一週間ごとの学習計画を作ります。",
+  goalBody: "行き先を選びましょう。",
   goalGroup: "行き先",
   targetGroup: "目標レベル",
   goal: {
@@ -289,9 +283,6 @@ const ja: JftText = {
   },
   promise: "わたしの学習の約束。",
   sentence: "{goal}ために、日本語を勉強します。目標は{level}です。",
-  date: "受ける予定の日",
-  plan: "学習計画を作る",
-  planNote: "計画には、目標にいちばん近い{level}の教材を使います。",
 };
 
 export const JFT_TEXT: Record<AuthLocale, JftText> = { id, en, ja };

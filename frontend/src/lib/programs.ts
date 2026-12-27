@@ -73,9 +73,9 @@ export const PROGRAM_ART: Record<ProgramSlug, { base: string; full: number }> = 
 /** Halaman modul yang dibuka setelah enrollment aktif (sama dengan tujuan kartu landing page). */
 export const PROGRAM_HREF: Record<ProgramSlug, string> = {
   jlpt: "/course/jlpt",
-  daily: "/practice/choukai/learning",
+  daily: "/practice/choukai",
   jft: "/course/jft",
-  business: "/practice/choukai/learning",
+  business: "/practice/choukai",
   kanji: "/kanji",
 };
 

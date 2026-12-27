@@ -146,7 +146,6 @@ export type IntroText = {
   goalDays: string;
   goalOr: string;
   goalEnd: string;
-  plan: string;
 };
 
 const id: IntroText = {
@@ -320,7 +319,6 @@ const id: IntroText = {
   goalDays: "{n} hari belajar. Setelah itu kamu siap masuk",
   goalOr: "atau",
   goalEnd: ".",
-  plan: "Buat rencana belajar",
 };
 
 const en: IntroText = {
@@ -494,7 +492,6 @@ const en: IntroText = {
   goalDays: "{n} days of study. After that you are ready for",
   goalOr: "or",
   goalEnd: ".",
-  plan: "Make a study plan",
 };
 
 const ja: IntroText = {
@@ -668,7 +665,6 @@ const ja: IntroText = {
   goalDays: "学習日数は{n}日。その後は、次の準備に進めます：",
   goalOr: "または",
   goalEnd: "。",
-  plan: "学習計画を作る",
 };
 
 export const INTRO_TEXT: Record<AuthLocale, IntroText> = { id, en, ja };

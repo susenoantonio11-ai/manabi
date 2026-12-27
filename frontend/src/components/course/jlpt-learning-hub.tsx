@@ -200,7 +200,7 @@ const PARTS: { key: JlptCategory; ja: string; mark: string; study: (lv: number) 
   { key: "vocabulary", ja: "語彙", mark: "覚", study: (lv) => `/vocabulary/learn?level=${lv}`, drill: vocabularyExamHref },
   { key: "grammar", ja: "文法", mark: "学", study: (lv) => `/grammar/learn?level=${lv}`, drill: grammarExamHref },
   { key: "reading", ja: "読解", mark: "読", study: (lv) => `/practice/reading/class?level=${lv}`, drill: readingExamHref },
-  { key: "listening", ja: "聴解", mark: "聞", study: (lv) => `/course/jlpt/choukai?level=${lv}`, drill: choukaiExamHref },
+  { key: "listening", ja: "聴解", mark: "聞", study: (lv) => `/practice/choukai/learning/class?level=${lv}`, drill: choukaiExamHref },
 ];
 
 const isMock = (s: SessionBrief) => s.mode === "mock" && !!s.estimated_result?.level;
@@ -293,11 +293,10 @@ function Result({ T, last, level }: { T: JlptText; last: PracticeSession | null 
 const GOALS: JlptGoal[] = ["work", "study", "live", "culture"];
 const GOAL_KEY = "manabi.jlpt.goal";
 
-/** Tujuan disimpan di perangkat, level dan tanggalnya diteruskan ke Study Planner. */
+/** Tujuan disimpan di perangkat. */
 function Goal({ T, overview }: { T: JlptText; overview: JlptOverview | null }) {
   const [goal, setGoal] = useState<JlptGoal>("work");
   const [target, setTarget] = useState<number | null>(null);
-  const [date, setDate] = useState<string | null>(null);
   useEffect(() => {
     try {
       const saved = GOALS.find((g) => g === window.localStorage.getItem(GOAL_KEY));
@@ -308,8 +307,6 @@ function Goal({ T, overview }: { T: JlptText; overview: JlptOverview | null }) {
     }
   }, []);
   const lv = target ?? overview?.target_level ?? 5;
-  const day = date ?? overview?.target_exam_date ?? "";
-  const plan = new URLSearchParams({ tab: "buat", level: String(lv), ...(day && { exam: day }) });
   const choose = (g: JlptGoal) => {
     setGoal(g);
     try {
@@ -345,11 +342,6 @@ function Goal({ T, overview }: { T: JlptText; overview: JlptOverview | null }) {
         <p className="jh-serif" data-testid="jlpt-promise">
           {fill(T.sentence[goal], { level: N(lv) })}
         </p>
-        <label htmlFor="jh-date">{T.date}</label>
-        <input id="jh-date" type="date" min={overview?.today} value={day} onChange={(e) => setDate(e.target.value)} />
-        <Link href={`/planner?${plan}`} className="jh-btn is-black" data-testid="jlpt-plan">
-          {T.plan}
-        </Link>
       </div>
     </section>
   );

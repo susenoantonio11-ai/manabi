@@ -5,7 +5,6 @@ const id = {
   // Halaman depan
   roadmap: "Roadmap kelas",
   guide: "Video panduan",
-  analytics: "Analitik",
   nextLesson: "Pelajaran berikutnya, pertemuan {n}",
   nextLessonPlain: "Pelajaran berikutnya",
   meeting: "pertemuan {n}",
@@ -41,7 +40,6 @@ const id = {
   times: "{n} kali",
   goalLast: "Pertemuan terakhir {m}",
   goalNote: "{n} pertemuan lagi, {k} kali seminggu.",
-  goalSave: "Simpan ke Study Planner",
   // Ruang belajar
   room: "Smart Classroom",
   tabs: { board: "Smartboard", explain: "Pembahasan", practice: "Latihan", material: "Materi", notes: "Catatan" },
@@ -164,7 +162,6 @@ export type ClassroomText = typeof id;
 const en: ClassroomText = {
   roadmap: "Class roadmap",
   guide: "Guide video",
-  analytics: "Analytics",
   nextLesson: "Next lesson, meeting {n}",
   nextLessonPlain: "Next lesson",
   meeting: "lesson {n}",
@@ -200,7 +197,6 @@ const en: ClassroomText = {
   times: "{n} times",
   goalLast: "Last meeting of {m}",
   goalNote: "Meetings left: {n}, {k} times a week.",
-  goalSave: "Save to Study Planner",
   room: "Smart Classroom",
   tabs: { board: "Smartboard", explain: "Explainer", practice: "Practice", material: "Material", notes: "Notes" },
   sub: { class: "Lesson", slide: "Slide", material: "Material list" },
@@ -317,7 +313,6 @@ const en: ClassroomText = {
 const ja: ClassroomText = {
   roadmap: "クラスのロードマップ",
   guide: "使い方の動画",
-  analytics: "学習分析",
   nextLesson: "次の授業 第{n}回",
   nextLessonPlain: "次の授業",
   meeting: "第{n}回",
@@ -353,7 +348,6 @@ const ja: ClassroomText = {
   times: "{n}回",
   goalLast: "{m}の最終回",
   goalNote: "あと{n}回、週{k}回。",
-  goalSave: "学習プランに保存",
   room: "Smart Classroom",
   tabs: { board: "Smartboard", explain: "解説", practice: "練習", material: "教材", notes: "ノート" },
   sub: { class: "授業", slide: "スライド", material: "教材一覧" },

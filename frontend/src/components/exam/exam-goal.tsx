@@ -4,7 +4,6 @@
  * Jadwal mingguan dari tanggal ujian (docs/120). Tiga masa: sampai 8 minggu, sampai 3 minggu, dan menjelang ujian. Dua kemampuan
  * terlemah siswa mendapat hari tambahan berwarna kuning. Belum ada jawaban = contoh yang ditandai.
  */
-import Link from "next/link";
 import { useState } from "react";
 import { fill } from "@/components/course/jlpt-text";
 import { INTL_LOCALE, useI18n } from "@/lib/i18n/auth-i18n";
@@ -67,7 +66,6 @@ export function ExamGoal({ T, ticket, planner }: { T: ExamCenterText; ticket: Ti
     task: TASKS[at][i],
   }));
   const name = ticket.exam === "jft" ? "JFT" : `JLPT N${ticket.level}`;
-  const save = new URLSearchParams({ tab: "buat", ...(ticket.exam === "jlpt" && { level: String(ticket.level) }), ...(valid && { exam: value }) });
 
   return (
     <section id="tujuan" className="jh-panel ec-goal" aria-labelledby="ec-goal-title" data-testid="exam-goal">
@@ -124,9 +122,6 @@ export function ExamGoal({ T, ticket, planner }: { T: ExamCenterText; ticket: Ti
           <p>
             <i aria-hidden /> {measured.length ? T.weakOwn : T.weakSample}
           </p>
-          <Link href={`/planner?${save}`} className="jh-btn is-black" data-testid="goal-save">
-            {T.savePlan}
-          </Link>
         </div>
       </div>
     </section>

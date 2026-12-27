@@ -7,8 +7,8 @@ const BASE = process.env.BASE ?? "http://localhost:3000";
 const OUT = process.env.OUT ?? "/tmp";
 const results = [];
 const check = (name, ok, extra = "") => { results.push({ name, ok }); console.log(`${ok ? "PASS" : "FAIL"} ${name} ${extra}`); };
-const ROUTES = ["/dashboard", "/exam", "/tutor", "/cards", "/questions", "/import", "/media", "/grammar",
-  "/kanji", "/vocabulary", "/analytics", "/planner", "/settings"];
+const ROUTES = ["/dashboard", "/exam", "/tutor", "/cards/study", "/questions", "/import", "/grammar",
+  "/kanji", "/vocabulary", "/my-learning", "/settings"];
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -64,7 +64,7 @@ for (const r of ROUTES) {
 }
 
 // pilih bahasa di satu halaman, tetap aktif di halaman lain
-await p.goto(`${BASE}/analytics`);
+await p.goto(`${BASE}/my-learning`);
 await p.waitForTimeout(900);
 await p.selectOption("#login-language", "ja");
 await p.waitForTimeout(300);
@@ -73,7 +73,7 @@ await p.locator("nav a[href='/exam']").first().click();
 await p.waitForURL("**/exam");
 await p.waitForTimeout(900);
 check("ja tetap aktif setelah pindah halaman (navigasi klien)", (await p.inputValue("#login-language")) === "ja");
-await p.goto(`${BASE}/planner`);
+await p.goto(`${BASE}/my-learning`);
 await p.waitForTimeout(900);
 check("ja tetap aktif setelah reload halaman lain", (await p.inputValue("#login-language")) === "ja");
 await p.getByTestId("theme-toggle").click();
@@ -81,7 +81,7 @@ check("menu tema ikut bahasa (ダーク)", await p.getByRole("menuitemradio", { 
 await p.getByRole("menuitemradio", { name: "ダーク" }).click();
 await p.waitForTimeout(300);
 check("tema gelap aktif", await p.evaluate(() => document.documentElement.classList.contains("dark")));
-await p.goto(`${BASE}/planner`);
+await p.goto(`${BASE}/my-learning`);
 await p.waitForTimeout(900);
 check("tema gelap tersimpan saat navigasi", await p.evaluate(() => document.documentElement.classList.contains("dark")));
 await p.screenshot({ path: `${OUT}/header-controls-dark.png` });
@@ -95,7 +95,7 @@ const state = await ctx.storageState();
 for (const [w, h] of [[900, 1100], [390, 844]]) {
   const c = await browser.newContext({ viewport: { width: w, height: h }, storageState: state });
   const mp = await c.newPage();
-  for (const r of ["/dashboard", "/exam", "/planner", "/settings"]) {
+  for (const r of ["/dashboard", "/exam", "/my-learning", "/settings"]) {
     await mp.goto(`${BASE}${r}`);
     await mp.waitForTimeout(900);
     const g = await geom(mp);

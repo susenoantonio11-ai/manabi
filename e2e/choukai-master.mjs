@@ -137,8 +137,6 @@ await page.waitForSelector(`${$("choukai-review")}[data-own=true]`);
 ok((await page.locator($("choukai-missed-line")).count()) === 1, "satu kalimat yang belum tertangkap tampil");
 await hear("choukai-missed-line", "kalimat yang terlewat");
 ok(new URL(await page.getAttribute($("choukai-enter-room"), "href"), B).searchParams.get("talk") === "clinic", "pelajaran berikutnya pindah ke percakapan kedua");
-const plan = new URL(await page.getAttribute($("choukai-plan"), "href"), B);
-ok(/^\d{4}-\d\d-\d\d$/.test(plan.searchParams.get("exam")), "tanggal selesai diteruskan ke Study Planner");
 
 // Alamat Choukai Practice lama
 const mat = (await N3())[0].material_id ?? (await N3())[0].id;

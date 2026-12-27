@@ -13,6 +13,7 @@ import { fill } from "@/components/course/jlpt-text";
 import { ClassPracticeContext, type VirtualBoard } from "@/components/class/class-lesson";
 import { SourceLink } from "@/components/sources/source-link";
 import { VoiceSources } from "@/components/sources/voice-sources";
+import { PROGRAMS_HREF } from "@/lib/course-labels";
 import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { PROGRAM_TEXT } from "@/lib/programs";
@@ -224,7 +225,7 @@ function Locked({ T, exam, program, others, onMode }: { T: PracticeText; exam: E
             </li>
           ))}
         </ul>
-        <Link href="/program" className="mpr-link" data-testid="practice-programs">
+        <Link href={PROGRAMS_HREF} className="mpr-link" data-testid="practice-programs">
           {T.programs}
         </Link>
       </div>
