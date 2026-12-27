@@ -73,6 +73,10 @@ const kanjiNumber = (n: number) => `${n >= 20 ? DIGITS[Math.floor(n / 10)] : ""}
 export const boardDate = (d: Date) => `${kanjiNumber(d.getMonth() + 1)}月${kanjiNumber(d.getDate())}日 ${"日月火水木金土"[d.getDay()]}曜日`;
 
 const PLACES = /\s*[（(]([^（()）]*)[)）]/g;
+/** Kurung yang bagian dari bentuknya, mis. 以上（は）, （ら）れる, （や［名詞］）: hanya kana, boleh dengan kotak ［…］. */
+const IN_FORM = /^([+＋]?)((?:[ぁ-んァ-ヶー・、～〜]|［[^］]*］)+)$/;
+/** Penjelasan pola: satu baris per bagian ("Tempatnya: …", "Rasanya: …"). */
+export const noteLines = (note: string) => note.split("\n").map((x) => x.trim()).filter(Boolean);
 /** Rumus dari buku menyebut jenis katanya di depan, mis. "動詞: bentuk biasa + んです い形容詞: …". Setiap jenis kata satu baris. */
 const WORD_TYPE = "動詞|[いイなナ]?形容詞|名詞|文";
 const TYPE_START = new RegExp(`[\\s/／、,;；]+(?=(?:${WORD_TYPE})\\s*[:：])`, "g");
@@ -84,7 +88,7 @@ export function wordType(part: string): { type: string | null; text: string } {
 
 /**
  * Rumus menjadi baris kotak: "N + にほかならない / 普通形 + にほかならない" = dua baris. Garis miring tanpa "+" di kirinya adalah
- * pilihan di dalam kotak yang sama. Keterangan dalam kurung dipindah ke bawah.
+ * pilihan di dalam kotak yang sama. Keterangan dalam kurung dipindah ke bawah, kecuali kurung yang bagian dari bentuknya.
  */
 export function formulaRows(formation: string): { rows: string[][]; notes: string[] } {
   const rows: string[][] = [];
@@ -102,6 +106,9 @@ export function formulaRows(formation: string): { rows: string[][]; notes: strin
   return { rows, notes: [...new Set(notes)] };
   function split(row: string) {
     const clean = row.replace(PLACES, (_, inner: string) => {
+      const kept = IN_FORM.exec(inner.trim());
+      // （ます） berarti ます dilepas, jadi tetap keterangan
+      if (kept && kept[2] !== "ます") return `${kept[1]}（${kept[2]}）`;
       notes.push(inner.trim());
       return "";
     });

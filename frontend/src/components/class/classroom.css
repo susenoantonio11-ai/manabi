@@ -302,6 +302,7 @@ html[data-class-room] .manabi-main { max-width: none; padding: 0; }
 .scr-form-side > :is(p, ul) { margin: 0 0 28px; }
 .scr-form-side ul { padding: 0; list-style: none; }
 .scr-form-side li { margin-bottom: 14px; font-size: 18px; line-height: 1.5; }
+.scr-form-side .scr-uses li { margin-bottom: 8px; }
 .scr-form-side li > .scr-jp { display: block; font-size: 25px; font-weight: 700; line-height: 1.45; word-break: auto-phrase; }
 /* Papan yang punya susunannya sendiri, mis. papan interaktif */
 .scr-framed { display: flex; flex: 1; flex-direction: column; min-width: 0; }
@@ -544,10 +545,14 @@ html[data-class-room] .manabi-main { max-width: none; padding: 0; }
  * Docs/149: ukuran tulisan papan, edit papan untuk akun official, dan pemutar Pembahasan dengan tombol di dalam layar
  * ===================================================================================== */
 .scr-fit { flex: 1; min-height: 0; padding-bottom: 2px; }
-.scr-formula.is-row { flex-wrap: nowrap; gap: 6px 12px; }
+.scr-formula.is-row { gap: 6px 12px; }
+/* Tanda + menempel ke kotak sesudahnya, jadi baris yang turun jelas sambungannya */
+.scr-part { display: flex; align-items: center; gap: inherit; min-width: 0; }
+/* Baris berawalan jenis kata tetap satu baris supaya kotaknya sejajar, baris lain boleh turun supaya tidak keluar papan */
+.scr-formula.is-row:has(> small) { flex-wrap: nowrap; }
 /* Tulisan yang diperbesar turun ke satu kolom, supaya judul dan rumusnya tidak terpotong */
 [data-big] .scr-form { grid-template-columns: minmax(0, 1fr); gap: 26px; }
-[data-big] .scr-formula.is-row { flex-wrap: wrap; }
+[data-big] .scr-formula.is-row:has(> small) { flex-wrap: wrap; }
 .scr-room .scr-form .scr-big { word-break: keep-all; }
 .scr-room .scr-form .scr-big > span { line-height: inherit; }
 .scr-room .scr-form .scr-formula.is-row { margin: 12px 0 0; font-size: clamp(20px, 2.1cqw, 30px); }

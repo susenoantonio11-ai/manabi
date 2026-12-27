@@ -6,7 +6,7 @@
  */
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { PenLine } from "lucide-react";
-import { BoardSoundContext, STEP_JA, STEPS, formulaRows, wordType, type Step, type VirtualBoard, type VirtualExample, type VirtualLesson, type VirtualToken } from "@/components/class/class-lesson";
+import { BoardSoundContext, STEP_JA, STEPS, formulaRows, noteLines, wordType, type Step, type VirtualBoard, type VirtualExample, type VirtualLesson, type VirtualToken } from "@/components/class/class-lesson";
 import { BoardTip } from "@/components/class/board-tip";
 import { BoardFit, BoardZoom, useBoardZoom } from "@/components/class/board-zoom";
 import { Stamp, type LessonNote } from "@/components/class/class-notes";
@@ -72,10 +72,11 @@ function FormBoard({ board, T, onSay }: { board: VirtualBoard; T: ClassroomText;
   const v = VERBS[verb];
   const form = slot && verbForm(v.dict, slot.form);
   const first = form ? (slot.stem ? form.right.replace(/ます$/, "") : form.right) : null;
-  const rest = formula?.rows[0].slice(1) ?? [];
+  // Kalimat jadinya tanpa bagian yang boleh dilepas, mis. （は）
+  const rest = (formula?.rows[0].slice(1) ?? []).map((x) => x.replace(/（[^）]*）/g, ""));
   const spoken = first ? `${v.object}${first}${rest.join("")}` : board.reading && !board.reading.includes("・") ? board.reading : board.heading;
   useEffect(() => onSay(spoken.replace(/[〜～]/g, "")), [spoken, onSay]);
-  const uses = (formula && board.note) || null;
+  const uses = formula && board.note ? noteLines(board.note) : [];
   const samples = formula ? board.examples.slice(0, 3) : [];
   const main = (
     <>
@@ -114,7 +115,7 @@ function FormBoard({ board, T, onSay }: { board: VirtualBoard; T: ClassroomText;
             <p key={r} className={`scr-formula${formula.rows.length > 1 ? " is-row" : ""}`} lang="ja" data-testid="board-formula">
               {type && text && <small>{type}</small>}
               {row.map((part, i) => (
-                <span key={i} className="contents">
+                <span key={i} className="scr-part">
                   {i > 0 && <i>+</i>}
                   <span className={i === 0 ? "is-blue" : part.length <= 8 ? "whitespace-nowrap" : undefined}>{i > 0 ? part : (first ?? (text || part))}</span>
                 </span>
@@ -136,11 +137,11 @@ function FormBoard({ board, T, onSay }: { board: VirtualBoard; T: ClassroomText;
         </>
       )}
       {!slot && formula && formula.notes.length > 0 && <p lang="ja">{formula.notes.join("、")}</p>}
-      {!formula && board.note && <p className="scr-note">{board.note}</p>}
+      {!formula && board.note && noteLines(board.note).map((x) => <p key={x} className="scr-note">{x}</p>)}
     </>
   );
   const tip = <BoardTip tip={board.tip} lang={locale} />;
-  if (!uses && !samples.length && !first)
+  if (!uses.length && !samples.length && !first)
     return (
       <>
         {main}
@@ -160,10 +161,14 @@ function FormBoard({ board, T, onSay }: { board: VirtualBoard; T: ClassroomText;
           </p>
         )}
         {form && <p aria-live="polite">{GRAMMAR_MASTER_TEXT[locale].rules[form.rule]}</p>}
-        {uses && (
+        {uses.length > 0 && (
           <>
             <h3 lang="ja">使い方</h3>
-            <p>{uses}</p>
+            <ul className="scr-uses" data-testid="board-uses">
+              {uses.map((x) => (
+                <li key={x}>{x}</li>
+              ))}
+            </ul>
           </>
         )}
         {samples.length > 0 && (

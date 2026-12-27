@@ -80,7 +80,13 @@ const open = async (width, height, account, has = "none") => {
 };
 const BOARD = `/grammar/learn?view=class&tab=board&step=form`;
 const EXPLAIN = `/grammar/learn?view=class&tab=explain`;
-const toForm = async ({ at }) => { await at("board-step-form").click(); await at("board-formula").first().waitFor(); };
+// Klik pertama bisa jatuh sebelum halamannya siap, jadi diulang sampai rumusnya tampil
+const toForm = async ({ at }) => {
+  for (let i = 0; ; i++) {
+    await at("board-step-form").click();
+    try { return await at("board-formula").first().waitFor({ timeout: 4000 }); } catch (e) { if (i === 4) throw e; }
+  }
+};
 const text = (l) => l.evaluate((e) => { const c = e.cloneNode(true); c.querySelectorAll("rt, rp").forEach((x) => x.remove()); return c.textContent; });
 
 /* ---------- 1. Tulisan papan ---------- */
