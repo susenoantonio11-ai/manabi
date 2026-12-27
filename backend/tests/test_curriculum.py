@@ -80,6 +80,36 @@ def test_smart_classroom_lessons(client, s3):  # noqa: F811
     assert client.get(f"{SITE}/{new['id']}/class").status_code == 401
 
 
+def _reading(**change):
+    lesson = {"n": 1, "week": 1, "name": "Menemukan orangnya", "goal": "Hari ini kamu bisa menemukan orangnya.", "title": "わたしの へや", "lines": [["へやは 二階{にかい}です。", "Kamar saya di lantai dua."]],
+              "words": [["二階", "にかい", "lantai dua"]], "quiz": [{"passage": "へやは 二階{にかい}です。", "ask": "へやは どこですか。", "options": ["一階", "二階", "三階", "四階"], "answer": 2, "why": "Bukti: 二階です."}]}
+    return json.dumps({"format": "manabi-reading/1", "lessons": [lesson]} | change, ensure_ascii=False)
+
+
+def _reading_pack(lessons=None, **manifest):
+    return _pack(slug="dokkai-n5", title="読解 N5", sections=[{"id": "hari-1", "title": "Pertemuan 1"}, {"id": "h1", "title": "Minggu 1"}], anchors={}, lessons=lessons, **manifest)
+
+
+def test_reading_book_fills_the_reading_class(client, s3):  # noqa: F811
+    """Buku 読解 N5 (docs/161): paketnya wajib membawa isi kelas, dan berkas unduhnya dua jilid."""
+    register_admin(client)
+    for wrong in (_reading_pack(), _reading_pack(lessons="{"), _reading_pack(lessons=_reading(format="lain/1")), _reading_pack(lessons=_reading(lessons=[]))):
+        r = _add(client, wrong)
+        assert r.status_code == 422 and r.json()["error"]["code"] == "book_rejected", r.text
+    book = _add(client, _reading_pack(lessons=_reading()))
+    assert book.status_code == 201 and book.json()["slug"] == "dokkai-n5", book.text
+    info = client.get(f"{SITE}?book=dokkai-n5").json()
+    assert info["lessons"] is True and info["patterns"] == [] and info["version"] == book.json()["id"]
+    assert client.get(SITE).json()["version"] is None  # buku lain tidak ikut tayang
+    lesson = client.get(f"{SITE}/{info['version']}/class").json()["lessons"][0]
+    assert lesson["quiz"][0]["answer"] == 2 and lesson["lines"][0][0] == "へやは 二階{にかい}です。"
+    assert _file(client, "d5-pdf-2", PDF, "jilid2.pdf").status_code == 200 and _file(client, "d5-voiced-1", VOICED, "jilid1.html").status_code == 200
+    assert [f["kind"] for f in client.get(f"{SITE}?book=dokkai-n5").json()["downloads"]] == ["d5-voiced-1", "d5-pdf-2"]
+    assert client.get(SITE).json()["downloads"] == [] and client.put(f"{ADMIN}/downloads/d5-pdf-3", json={"key": "x", "filename": "x"}).status_code == 422
+    client.cookies.clear()
+    assert client.get(f"{SITE}/{info['version']}/class").status_code == 401
+
+
 @pytest.mark.parametrize("data", [
     b"PK bukan zip", _pack(drop="suara/j1.mp3"), _pack(drop="manabi-book.json"), _pack(format="lain/1"), _pack(slug="buku-lain"),
     _pack(html="<p>a</p><script>1</script>"), _pack(html="<p onclick='x()'>a</p>"), _pack(html="<a href='javascript:x'>a</a>"),

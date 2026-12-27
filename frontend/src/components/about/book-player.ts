@@ -16,7 +16,7 @@ export type BookPart = {
   sound: Record<string, Partial<Record<"i" | "j", Record<string, Clip>>>>;
 };
 export type PlayerNote = "missing" | "failed" | "blocked" | "stuck" | null;
-export type MainAction = "strokes" | "letters" | "talk" | null;
+export type MainAction = "strokes" | "letters" | "talk" | "text" | null;
 type Video = HTMLElement & { _at?: number };
 type Strokes = { paths: SVGPathElement[]; lengths: number[]; steps: Clip[]; total: number; pen: SVGCircleElement };
 
@@ -28,6 +28,7 @@ const all = <T extends Element>(root: ParentNode, q: string) => [...root.querySe
 export function mainAction(part: BookPart): MainAction {
   if (!part.day) return null;
   if (part.strokes) return part.strokes.split(":").length === 3 ? "strokes" : "letters";
+  if (part.sound[part.day] && /data-baca data-seq="[^"]*,/.test(part.html)) return "text"; // bacaan utama buku 読解 (docs/161)
   return Object.keys(part.sound[part.day]?.j ?? {}).some((k) => k[0] === "d") || (part.sound[part.day] && /data-seq="[^"]*,/.test(part.html)) ? "talk" : null;
 }
 
@@ -188,7 +189,7 @@ export class BookPlayer {
     this.on.playing(true);
     button?.classList.add("on");
     for (const ref of refs) {
-      const el = this.root.querySelector(`.dlg .t[data-a="${ref}"], .pb .t[data-a="${ref}"]`);
+      const el = this.root.querySelector(`.dlg .t[data-a="${ref}"], .pb .t[data-a="${ref}"], .ut:not(.nf) .t[data-a="${ref}"]`);
       if (!(await this.clip(ref, el ?? button ?? null, run))) break;
       await wait(320);
       if (run !== this.run) return;
@@ -200,12 +201,12 @@ export class BookPlayer {
     const lists = all<HTMLElement>(this.root, "[data-seq]").filter((b) => b.dataset.seq!.includes(","));
     const talk = lists.find((b) => b.closest(".blk, .pg")?.querySelector(".dlg")) ?? lists[0];
     if (talk) {
-      talk.scrollIntoView({ block: "center" });
+      (talk.hidden ? (talk.nextElementSibling ?? talk) : talk).scrollIntoView({ block: "center" });
       return this.sequence(talk.dataset.seq!, false, talk);
     }
     const kind = mainAction(this.part);
     if (kind === "talk") return this.sequence(`${this.part.day}:d`);
-    if (kind) return this.sequence(this.part.strokes!, true);
+    if (kind && kind !== "text") return this.sequence(this.part.strokes!, true);
   }
 
   // ---------- video goresan: garis digambar menurut waktu, jadi bisa diputar, dijeda, dan digeser ----------

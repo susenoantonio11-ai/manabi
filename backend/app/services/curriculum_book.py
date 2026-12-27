@@ -16,11 +16,11 @@ from sqlalchemy.orm import Session
 from app.models import CurriculumBook, CurriculumFile, SiteSetting, StudentAccount, User
 from app.models.enums import UserRole
 from app.schemas.curriculum import CurriculumBookOut, CurriculumFileOut
-from app.services import audit, grammar_book
+from app.services import audit, grammar_book, reading_book
 from app.services.storage import StorageError, get_storage, new_key
 
 SLUG = "introduce-to-japanese"
-BOOKS = (SLUG, *grammar_book.BOOKS)
+BOOKS = (SLUG, *grammar_book.BOOKS, *reading_book.BOOKS)
 ACCESS_KEY = "curriculum_access"
 DOWNLOAD_KEY = "curriculum_download"
 # Nama berkas yang diterima pengunduh, jenisnya, dan tanda pengenal di awal isinya
@@ -28,10 +28,12 @@ DOWNLOADS = {
     "pdf": ("Introduce to Japanese - MANABI.pdf", "application/pdf", b"%pdf-", "Berkas ini bukan PDF"),
     "voiced": ("Introduce to Japanese - MANABI (bersuara).html", "text/html", b"<!doctype html", "Berkas ini bukan versi bersuara (.html)"),
 }
-VOLUMES = [(level, n) for level in grammar_book.BOOKS.values() for n in range(1, 5)]  # setiap buku tata bahasa terdiri dari empat jilid
-for _level, _n in VOLUMES:
-    DOWNLOADS[f"n{_level}-pdf-{_n}"] = (f"Bunpou N{_level} jilid {_n} - MANABI.pdf", *DOWNLOADS["pdf"][1:])
-    DOWNLOADS[f"n{_level}-voiced-{_n}"] = (f"Bunpou N{_level} jilid {_n} - MANABI (bersuara).html", *DOWNLOADS["voiced"][1:])
+# Awalan jenis berkas setiap buku berjilid: buku tata bahasa empat jilid (n4-), buku membaca dua jilid (d5-, docs/161)
+SETS = {f"n{level}": (slug, f"Bunpou N{level}", 4) for slug, level in grammar_book.BOOKS.items()} | {f"d{level}": (slug, f"Dokkai N{level}", reading_book.VOLUMES) for slug, level in reading_book.BOOKS.items()}
+VOLUMES = [(prefix, n) for prefix, (_, _, count) in SETS.items() for n in range(1, count + 1)]
+for _prefix, _n in VOLUMES:
+    DOWNLOADS[f"{_prefix}-pdf-{_n}"] = (f"{SETS[_prefix][1]} jilid {_n} - MANABI.pdf", *DOWNLOADS["pdf"][1:])
+    DOWNLOADS[f"{_prefix}-voiced-{_n}"] = (f"{SETS[_prefix][1]} jilid {_n} - MANABI (bersuara).html", *DOWNLOADS["voiced"][1:])
 FORMAT = "manabi-book/1"
 LESSONS = "kelas.json"  # isi untuk Smart Classroom (docs/142), boleh tidak ada di paket lama
 LESSONS_FORMAT = "manabi-class/1"
@@ -154,6 +156,14 @@ def _check(z: zipfile.ZipFile) -> dict:
         raise _bad("Gaya buku tidak bisa dibaca")
     if lessons := head["slug"] == SLUG and LESSONS in names:
         _check_lessons(z.read(LESSONS), audio)
+    if head["slug"] in reading_book.BOOKS:
+        if LESSONS not in names:
+            raise _bad(f"Paket tidak lengkap, {LESSONS} tidak ada")
+        try:
+            reading_book.parse(z.read(LESSONS))
+        except ValueError as e:
+            raise _bad(f"Isi kelas di paket ini ({LESSONS}) tidak bisa dibaca") from e
+        lessons = True
     manifest = {"sections": sections, "audio": audio, "anchors": anchors, "lessons": lessons}
     if head["slug"] in grammar_book.BOOKS:
         if grammar_book.FILE not in names:
@@ -240,7 +250,7 @@ def use(db: Session, user: User, book_id: uuid.UUID) -> CurriculumBook:
 
 
 # ---------- berkas utuh untuk diunduh ----------
-STUDENT_KINDS = ("pdf", *(f"n{level}-pdf-{n}" for level, n in VOLUMES))  # versi bersuara tidak bisa ditandai per siswa, jadi hanya untuk akun official
+STUDENT_KINDS = ("pdf", *(f"{prefix}-pdf-{n}" for prefix, n in VOLUMES))  # versi bersuara tidak bisa ditandai per siswa, jadi hanya untuk akun official
 _stamping = threading.Lock()  # PyMuPDF tidak aman dipakai beberapa thread sekaligus, dan satu buku memakai sekitar 300 MB memori
 
 
@@ -255,7 +265,7 @@ def downloads(db: Session, user: User, slug: str = SLUG) -> list[CurriculumFileO
 
 
 def book_of(kind: str) -> str:
-    return next((slug for slug, level in grammar_book.BOOKS.items() if kind.startswith(f"n{level}-")), SLUG)
+    return SETS[kind[:2]][0] if kind[:2] in SETS else SLUG
 
 
 def download(db: Session, kind: str) -> CurriculumFile:

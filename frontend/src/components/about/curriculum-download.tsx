@@ -8,7 +8,7 @@ import { fill } from "@/components/course/jlpt-text";
 import { INTL_LOCALE, useI18n } from "@/lib/i18n/auth-i18n";
 import { AccessChoice } from "./curriculum-access";
 import { downloadUrl, publishFile, setDownloadAccess, type CurriculumInfo, type FileKind } from "./curriculum-api";
-import { VOLUMES, type Book, type GrammarBook } from "./curriculum-data";
+import type { Book, GrammarBook } from "./curriculum-data";
 import type { CurriculumText } from "./curriculum-text";
 
 const TYPES = {
@@ -17,7 +17,7 @@ const TYPES = {
 } as const;
 type Row = { kind: FileKind; type: keyof typeof TYPES; volume?: number };
 const INTRO_ROWS: Row[] = [{ kind: "pdf", type: "pdf" }, { kind: "voiced", type: "voiced" }];
-const volumeRows = (b: GrammarBook): Row[] => VOLUMES.flatMap((volume) => (["pdf", "voiced"] as const).map((type): Row => ({ kind: `${b.prefix}-${type}-${volume}`, type, volume })));
+const volumeRows = (b: GrammarBook): Row[] => b.volumes.flatMap((volume) => (["pdf", "voiced"] as const).map((type): Row => ({ kind: `${b.prefix}-${type}-${volume}` as FileKind, type, volume })));
 
 export function CurriculumDownload({ T, book, info, official, onChange }: { T: CurriculumText; book: Book | GrammarBook; info: CurriculumInfo; official: boolean; onChange: () => void }) {
   const { locale } = useI18n();
@@ -51,7 +51,7 @@ export function CurriculumDownload({ T, book, info, official, onChange }: { T: C
         <h2 id="cu-get" className="jh-serif jh-h2 is-small">
           {T.download}
         </h2>
-        <p>{grammar ? (official ? T.downloadLeadVolumes : T.downloadStudentVolumes) : official ? T.downloadLead : T.downloadStudent}</p>
+        <p>{grammar ? fill(official ? T.downloadLeadVolumes : T.downloadStudentVolumes, { n: grammar.volumes.length }) : official ? T.downloadLead : T.downloadStudent}</p>
       </div>
       <ul>
         {(grammar ? volumeRows(grammar) : INTRO_ROWS).filter((k) => official || files.some((f) => f.kind === k.kind)).map(({ kind, type, volume }) => {
