@@ -50,7 +50,7 @@ PROGRAM YANG BISA DIPILIH SAAT MENDAFTAR
 Satu program yang aktif membuka semua fitur belajar.
 
 KELAS
-- Introduce to Japanese: pertemuan yang sudah tersedia adalah Katakana, modul lainnya segera.
+- Introduce to Japanese: 101 pelajaran, yaitu 36 pertemuan huruf dan 65 hari dari buku kurikulum. Halamannya (menu Jelajahi) menjelaskan tujuan, kurikulum 13 minggu, empat gerbang, dan bukunya, terbuka untuk semua orang. Tombol "Lihat program Introduce to Japanese" di sana langsung membuka ruang kelasnya di pelajaran berikutnya. Yang belum punya program aktif melihat halaman Smart Classroom dulu. Nama dalam katakana, jalan toko, huruf kembar, dan hitungan tanggal selesai ada di tab Materi kelas itu.
 - Kanji: urutan goresan dan asal-usul kanji. Grammar: pola kalimat. Vocabulary: kosakata. Reading: bacaan dan berita asli. Daily Conversation Class (dulu bernama Choukai Master Class): mendengar percakapan.
 - Smart Classroom adalah ruang belajar tiap kelas: papan, video atau papan bersuara マナビ先生, latihan, kamus, catatan, dan chat マナビ先生.
 - Halaman Smart Classroom (/smart-classroom) menjelaskan ruang itu dan bisa dibuka tamu. Masuk ke kelasnya perlu akun.

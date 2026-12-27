@@ -1,0 +1,211 @@
+/* Halaman penjelasan Introduce to Japanese (docs/163). Warna dan huruf sama dengan beranda (home.css). Selebar layar lewat useWidePage,
+   isinya sejajar garis .lp-wrap. */
+.ix { --f: var(--bk-zen), var(--font-sans-jp), sans-serif; --navy: #26325c; --yellow: #ffd45e; --ink: #10131c; overflow-x: clip; color: var(--ink); font-size: 16px; line-height: 1.55; }
+/* Aturan :lang(ja) di globals.css untuk teks bacaan tidak berlaku di halaman ini */
+:where(.ix) :where(:lang(ja):not(svg *)) { font-family: inherit; line-height: inherit; }
+:where(.ix) [lang="ja"] { font-family: var(--f); }
+.ix :is(h1, h2, h3, p, ol, dl, dd, dt) { margin: 0; padding: 0; color: inherit; }
+.ix ol { list-style: none; }
+.ix :is(b, small, span) { color: inherit; }
+.ix i { font-style: normal; }
+.ix img { display: block; }
+.ix button { text-align: left; cursor: pointer; }
+.ix [id] { scroll-margin-top: 6rem; }
+.ix :is(h1, h2, h3) { font-family: var(--f); font-weight: 900; letter-spacing: -0.01em; line-height: 1.2; }
+.ix h2 { font-size: clamp(26px, 2.4vw, 35px); text-wrap: balance; }
+.ix h3 { font-size: 18px; line-height: 1.35; }
+html[lang="ja"] .ix :is(h1, h2, h3) { word-break: auto-phrase; }
+.ix .ix-lead { max-width: 35em; font-size: 17px; text-wrap: pretty; }
+.ix :is(a, button):focus-visible { outline: 3px solid #c71925; outline-offset: 3px; }
+.ix .ix-note { max-width: 60em; margin-top: 16px; font-size: 14.5px; }
+.ix-cta { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 8px 26px; border-radius: 12px; background: #c71925; color: #fff; font-weight: 700; line-height: 1.3; text-align: center; }
+.ix-cta:hover { background: #a9131e; }
+.ix-go { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 26px; }
+.ix :is(.ix-go a:not(.ix-cta), .ix-book a) { display: inline-block; padding: 8px 0; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.ix-head { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px 56px; align-items: end; margin-bottom: 34px; }
+
+/* Papan stasiun di kota. Tanpa kereta (user 2026-12-27 20:57 WIB) */
+.ix-hero { position: relative; overflow: hidden; background: var(--yellow); }
+.ix-row { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 56px; align-items: end; padding-top: 8px; }
+.ix-say { align-self: center; padding-bottom: 128px; }
+.ix .ix-name { font: 900 21px/1.3 var(--f); }
+.ix h1 { margin-top: 12px; font: 400 clamp(33px, 3.5vw, 51px)/1.12 var(--font-brush), var(--bk-zen), cursive; letter-spacing: 0; color: var(--navy); }
+.ix h1 span { display: block; }
+.ix h1 span + span { padding-left: 0.4em; color: #c71925; }
+html[lang="ja"] .ix h1 { font: 900 clamp(32px, 3.2vw, 46px)/1.25 var(--f); }
+.ix-say .ix-lead { max-width: 27em; margin-top: 18px; }
+.ix-sign { position: relative; padding-bottom: 58px; }
+.ix-sign::before, .ix-sign::after { content: ""; position: absolute; top: 40px; bottom: 0; left: 11%; width: 16px; background: var(--navy); }
+.ix-sign::after { right: 11%; left: auto; }
+.ix-sign > div { position: relative; z-index: 1; border: 9px solid var(--navy); background: #fff; }
+.ix-plate { overflow: hidden; border-radius: 14px; }
+.ix-plate > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: center; min-height: 196px; padding: 16px 32px 18px; font-size: 17px; }
+.ix-kana { font: 900 clamp(74px, 8.6vw, 124px)/1.15 var(--f); letter-spacing: 0.02em; text-align: center; white-space: nowrap; }
+.is-long .ix-kana { font-size: clamp(58px, 6.5vw, 94px); }
+.ix-plate > div b { display: block; font: 900 27px/1.3 var(--f); }
+.ix-plate p span { white-space: nowrap; }
+.ix .ix-band { display: grid; grid-template-columns: 1fr 26px 1fr; align-items: center; min-height: 50px; padding: 0 28px; background: var(--navy); color: #fff; font-weight: 700; }
+.ix-band i { align-self: stretch; background: #c71925; }
+.ix-band i + span { text-align: right; }
+.ix-sign .ix-poster { min-height: 122px; margin: 14px 6% 0; padding: 14px 24px 16px; border-width: 6px; border-radius: 10px; }
+.ix-poster small { font-size: 14px; font-weight: 600; }
+.ix-poster b { display: block; font: 900 clamp(20px, 2vw, 27px)/1.45 var(--f); }
+.ix-town { position: absolute; right: 0; bottom: 118px; left: 0; height: 128px; background: url("/home/town.webp") 50% 100% / 931px 128px repeat-x; }
+.ix-line { position: relative; z-index: 3; height: 118px; border-top: 6px solid #18224a; background: var(--navy); color: #fff; }
+.ix-stops { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; padding-top: 24px; }
+.ix-stops::before { content: ""; position: absolute; top: 30px; right: 0; left: 0; height: 6px; border-radius: 3px; background: #5a68a0; }
+.ix-stops button { position: relative; font-size: 15px; }
+.ix-stops i { display: block; width: 18px; height: 18px; margin-bottom: 8px; border: 4px solid #fff; border-radius: 50%; background: var(--navy); }
+.ix-stops .is-past::before { content: ""; position: absolute; top: 6px; right: 0; left: 0; height: 6px; background: var(--yellow); }
+.ix-stops .is-past i { position: relative; border-color: var(--yellow); }
+.ix-stops b { margin-right: 6px; font: 900 19px/1.3 var(--f); }
+.ix-stops small { display: none; }
+.ix-stops [aria-pressed="true"] { color: #ffe27a; font-weight: 700; }
+.ix-stops [aria-pressed="true"] i { position: relative; border-color: var(--yellow); background: var(--yellow); }
+.ix-stops button:hover > span { text-decoration: underline; text-underline-offset: 3px; }
+.ix-hero button:focus-visible { outline-color: #fff; }
+
+/* Tujuan */
+.ix-why { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 28px 72px; align-items: start; padding-block: 68px 72px; }
+.ix .ix-why h2 { font-size: clamp(28px, 3.1vw, 45px); line-height: 1.22; }
+.ix-why .ix-lead + .ix-lead { margin-top: 14px; }
+.ix .ix-why dl { grid-column: 1 / -1; margin-top: 16px; border-top: 3px solid var(--navy); }
+.ix-why dl > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr); gap: 4px 32px; padding: 15px 0; border-bottom: 1px solid #d9d4c6; }
+.ix-why dt { font-weight: 700; }
+.ix-why dd a { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Kurikulum */
+.ix-map { padding-block: 64px 68px; background: #fff8e4; }
+.ix-stages { display: grid; grid-template-columns: 3fr 3fr 5fr 2fr; gap: 14px; }
+.ix-stages > div { display: flex; flex-direction: column; }
+.ix-stages p { margin: 2px 0 12px; font-size: 14.5px; line-height: 1.4; }
+.ix-weeks { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; margin-top: auto; }
+.ix .ix-weeks button { position: relative; height: 104px; padding-top: 18px; border-radius: 6px; color: #fff; font: 900 40px/1 var(--f); text-align: center; }
+.ix-weeks small { position: absolute; top: 9px; right: 0; left: 0; font: 700 13px/1 var(--font-sans-latin), sans-serif; }
+.ix-weeks [aria-pressed="true"] { z-index: 1; outline: 4px solid var(--ink); outline-offset: 2px; }
+.ix-weeks.is-1 button { background: #c71925; }
+.ix .ix-weeks.is-2 button { background: var(--yellow); color: var(--ink); }
+.ix-weeks.is-3 button { background: #1c5c43; }
+.ix-weeks.is-4 button { background: var(--navy); }
+.ix-week { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.3fr); gap: 20px 48px; margin-top: 26px; padding: 26px 30px; border-radius: 14px; background: #fff; }
+.ix-week h3 { font-size: 24px; }
+.ix-week div p + p { margin-top: 8px; }
+.ix-week li { display: grid; grid-template-columns: 42px 74px minmax(0, 1fr); gap: 12px; align-items: center; min-height: 48px; border-top: 1px solid #e5decb; }
+.ix-week li:first-child { border-top: 0; }
+.ix-week li [lang] { font-weight: 900; font-size: 27px; line-height: 1.2; }
+.ix-week li b { font-size: 14.5px; white-space: nowrap; }
+
+/* Empat gerbang */
+.ix-gate { padding-block: 64px; background: var(--navy); color: #fff; }
+.ix-gate ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; color: var(--ink); }
+.ix-gate li { display: flex; flex-direction: column; padding: 16px 20px 20px; border-radius: 8px; background: #fff8e4; mask: radial-gradient(circle 11px at 100% 74px, #0000 98%, #000); }
+.ix .ix-route { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; height: 58px; margin: 0; padding-right: 12px; border-bottom: 2px dashed #b99b4a; font: 900 29px/1.3 var(--f); white-space: nowrap; }
+.ix-route small { font: 700 14px/1 var(--font-sans-latin), var(--font-sans-jp), sans-serif; }
+.ix-gate h3 { margin-top: 16px; }
+.ix-gate li p { margin-top: 4px; font-size: 15px; line-height: 1.45; }
+.ix-gate li .ix-pass { margin-top: auto; padding-top: 14px; }
+.ix-pass b { display: block; }
+
+/* Satu hari belajar */
+.ix-day { padding-block: 64px 68px; }
+.ix-day ol { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+.ix-day li > i { display: flex; align-items: center; height: 46px; padding-left: 16px; background: var(--yellow); font-weight: 700; font-size: 14.5px; line-height: 1; }
+.ix-day li:first-child > i { border-radius: 10px 0 0 10px; }
+.ix-day li:last-child > i { border-radius: 0 10px 10px 0; background: #c71925; color: #fff; }
+.ix-day h3 { margin: 16px 0 4px; padding-left: 16px; font-size: 20px; }
+.ix-day li p { padding: 0 12px 0 16px; font-size: 15px; line-height: 1.5; }
+
+/* Buku */
+.ix-book { overflow: hidden; background: var(--yellow); }
+.ix-book > .lp-wrap { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 80px; align-items: center; padding-block: 60px; }
+.ix-book img { width: 340px; height: auto; border-radius: 3px 8px 8px 3px; box-shadow: 12px 10px 0 #d3a42f; }
+.ix-book h2 + .ix-lead { margin-top: 12px; }
+.ix .ix-book dl { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 12px 24px; margin: 26px 0 24px; padding-block: 18px; border-block: 2px solid var(--ink); }
+.ix-book dt { font: 900 38px/1.1 var(--f); }
+.ix-book dd { font-size: 15px; }
+.ix-book a { margin-top: 10px; }
+
+/* Masuk kelas */
+.ix-in { position: relative; overflow: hidden; background: #1c5c43 url("/classroom/surface.webp") center / cover; color: #fff; }
+.ix-in::after { content: ""; position: absolute; inset: auto 0 0; height: 14px; background: #d9b179; box-shadow: inset 0 -5px 0 #c29860; }
+.ix-in > .lp-wrap { display: grid; grid-template-columns: minmax(0, 1.25fr) 230px 400px; gap: 32px; align-items: center; padding-top: 40px; }
+.ix-in > .lp-wrap > div { padding-block: 16px 60px; }
+.ix .ix-in h2 { font-size: clamp(30px, 3.2vw, 46px); color: #ffe27a; }
+.ix-in .ix-lead { margin-top: 12px; }
+.ix-in a:focus-visible { outline-color: #fff; }
+.ix-in svg { width: 230px; margin-bottom: 34px; fill: none; stroke: #fff; stroke-width: 6.5; stroke-linecap: round; stroke-linejoin: round; }
+.ix-in .ix-guide { stroke: rgb(255 255 255 / 0.5); stroke-width: 0.7; stroke-dasharray: 3 3; }
+.ix-in .is-ghost { opacity: 0.22; }
+.ix-in .is-stroke { stroke-dasharray: 1; animation: ix-1 9s infinite linear; }
+.ix-in .is-stroke.is-2 { animation-name: ix-2; }
+.ix-in .is-stroke.is-3 { animation-name: ix-3; }
+@keyframes ix-1 { 0% { stroke-dashoffset: 1; } 12%, 100% { stroke-dashoffset: 0; } }
+@keyframes ix-2 { 0%, 15% { stroke-dashoffset: 1; opacity: 0; } 15.1% { opacity: 1; } 28%, 100% { stroke-dashoffset: 0; } }
+@keyframes ix-3 { 0%, 31% { stroke-dashoffset: 1; opacity: 0; } 31.1% { opacity: 1; } 52%, 100% { stroke-dashoffset: 0; } }
+.ix-in img { align-self: end; width: 400px; height: auto; margin-bottom: 14px; }
+
+@media (max-width: 1100px) {
+  .ix-row { gap: 32px; }
+  .is-long .ix-kana { font-size: 5vw; }
+  .ix-plate > div { padding-inline: 20px; }
+  .ix-stages { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 24px; }
+  .ix-gate ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ix-day ol { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 26px; }
+  .ix .ix-day li > i { border-radius: 0; }
+  .ix-book > .lp-wrap { grid-template-columns: 260px minmax(0, 1fr); gap: 48px; }
+  .ix-book img { width: 260px; }
+  .ix-in > .lp-wrap { grid-template-columns: minmax(0, 1fr) 300px; }
+  .ix-in svg { display: none; }
+  .ix-in img { width: 300px; }
+}
+@media (max-width: 820px) {
+  .ix .ix-lead { font-size: 16px; }
+  .ix :is(.ix-head, .ix-row, .ix-why, .ix-week, .ix-book > .lp-wrap, .ix-in > .lp-wrap) { grid-template-columns: minmax(0, 1fr); }
+  .ix-head { gap: 10px; margin-bottom: 24px; }
+  .ix-row { gap: 22px; padding-top: 0; }
+  .ix-say { padding-bottom: 0; }
+  .ix .ix-name { font-size: 18px; }
+  .ix-say .ix-lead { margin-top: 12px; }
+  .ix-go { margin-top: 18px; }
+  .ix-cta { width: 100%; }
+  .ix-sign { padding-bottom: 70px; }
+  .ix-sign > div { border-width: 6px; }
+  .ix-sign::before, .ix-sign::after { width: 11px; }
+  .ix-plate > div { gap: 12px; min-height: 128px; padding: 10px 18px; font-size: 15px; line-height: 1.4; }
+  .ix-plate > div.is-long { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
+  .is-long .ix-kana { font-size: clamp(38px, 11.4vw, 64px); }
+  .ix-plate > div b { font-size: 20px; }
+  .ix .ix-band { min-height: 42px; padding: 0 14px; font-size: 14px; }
+  .ix-sign .ix-poster { min-height: 128px; margin-inline: 0; padding: 12px 16px; }
+  .ix-town { bottom: 126px; height: 84px; background-size: 611px 84px; }
+  .ix-line { height: 126px; }
+  .ix-stops b { display: block; font-size: 16px; }
+  .ix-stops button > span { display: block; font-size: 13px; line-height: 1.3; }
+  .ix-stops button > span > span { display: none; }
+  .ix-stops small { display: block; font-size: 12px; line-height: 1.3; }
+  .ix-why, .ix-map, .ix-gate, .ix-day { padding-block: 44px; }
+  .ix-why dl > div { grid-template-columns: minmax(0, 1fr); }
+  .ix-stages { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .ix-stages p { margin-bottom: 9px; }
+  .ix-weeks { grid-auto-columns: minmax(0, calc((100% - 20px) / 5)); }
+  .ix .ix-weeks button { height: 82px; padding-top: 15px; font-size: 31px; }
+  .ix-week { margin-top: 22px; padding: 20px 18px; }
+  .ix-week li { grid-template-columns: 34px 54px minmax(0, 1fr); gap: 8px; padding: 8px 0; line-height: 1.35; }
+  .ix-week li b { font-size: 13.5px; }
+  .ix-week li [lang] { font-size: 23px; }
+  .ix-gate ol { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .ix-day ol { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .ix-day li { display: grid; grid-template-columns: 100px minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 16px; }
+  .ix-day li > i { grid-row: 1 / 3; height: auto; min-height: 88px; padding-left: 12px; border-bottom: 3px solid #fff; }
+  .ix-day h3 { margin: 8px 0 2px; padding: 0; font-size: 18px; }
+  .ix-day li p { padding: 0 0 12px; }
+  .ix-book > .lp-wrap { gap: 32px; padding-block: 44px; }
+  .ix-book img { width: 232px; margin-inline: auto; }
+  .ix .ix-book dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ix-in > .lp-wrap { gap: 0; padding-top: 36px; }
+  .ix-in > .lp-wrap > div { padding-block: 0 20px; }
+  .ix-in img { width: 290px; margin-inline: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ix-in .is-stroke { animation: none; }
+}

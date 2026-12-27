@@ -67,8 +67,8 @@ await p.setViewportSize({ width: 1440, height: 900 });
 await open("/smart-classroom");
 await p.getByTestId("smart-room-start").first().click();
 await p.waitForURL(/\/#program$/);
-await p.goto(`${B}/course/introduce-to-japanese/class?view=dashboard`);
-await p.waitForURL(/introduce-to-japanese\/class\?view=dashboard/);
+await p.goto(`${B}/course/jft/kanji?view=dashboard`);
+await p.waitForURL(/course\/jft\/kanji\?view=dashboard/);
 await p.getByTestId("class-dashboard").waitFor();
 ok((await p.getByTestId("dash-strip").boundingBox()).y < 300, "pelajaran berikutnya di paling atas");
 for (const id of ["dash-lessons", "dash-notes", "dash-goal", "smart-room-talk"]) ok((await p.getByTestId(id).filter({ visible: true }).count()) === 1, `${id} ada di halaman kelas`);
@@ -80,8 +80,7 @@ for (const width of [1440, 360]) {
 
 // Sensei bertanya lebih dulu
 await p.setViewportSize({ width: 1440, height: 900 });
-await p.evaluate(() => scrollTo(0, 0));
-await p.getByTestId("virtual-class-enter").click();
+await p.goto(`${B}/course/introduce-to-japanese/class`); // langsung ke ruangnya (docs/163)
 await p.getByTestId("virtual-classroom").waitFor();
 await p.getByTestId("class-tool-chat").click();
 const sent = [];

@@ -86,8 +86,8 @@ await at(admin, "pv-publish").click();
 await at(admin, "pv-done").waitFor();
 const guide = async (path) => {
   await student.goto(`${B}${path}`);
-  // Lima kelas tanpa halaman depan (docs/160): videonya di Pengaturan ruang
-  if (path.startsWith("/course/")) await at(student, "dash-guide").click();
+  // Kelas tanpa halaman depan (docs/160, docs/163): videonya di Pengaturan ruang
+  if (path.startsWith("/course/jft")) await at(student, "dash-guide").click();
   else { await at(student, "virtual-settings").click(); await at(student, "room-guide").click(); }
   await student.waitForFunction(() => document.querySelector("[data-testid=dash-guide-dialog] video")?.duration > 0);
   return student.evaluate(() => { const v = document.querySelector("[data-testid=dash-guide-dialog] video"); return Math.round(v.duration); });

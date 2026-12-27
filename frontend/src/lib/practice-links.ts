@@ -52,8 +52,8 @@ export function parsePracticeStart(sp: URLSearchParams) {
 }
 
 /**
- * Membuka kelas tanpa menunjuk isi tertentu: halaman depannya di Introduce to Japanese dan JFT (docs/121), langsung ruangnya di lima
- * kelas pada lib/class-doors.ts (docs/160). Tautan ke satu kanji, pola, kata, bacaan, atau latihan tertentu tetap langsung ke isinya.
+ * Membuka kelas tanpa menunjuk isi tertentu: halaman depannya di JFT (docs/121), langsung ruangnya di kelas pada
+ * lib/class-doors.ts (docs/160, docs/163). Tautan ke satu kanji, pola, kata, bacaan, atau latihan tertentu tetap langsung ke isinya.
  */
 export const classFrontHref = (path: string, p: Record<string, string | number> = {}) => `${path}?${new URLSearchParams({ view: "dashboard", ...Object.fromEntries(Object.entries(p).map(([a, b]) => [a, String(b)])) })}`;
 /** Tujuan menu "Smart Classroom": halaman yang menjelaskan ruangnya, bisa dibuka tamu (docs/154). */

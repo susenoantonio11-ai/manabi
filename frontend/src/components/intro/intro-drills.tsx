@@ -16,7 +16,7 @@ import { Cards, meaningOf, tilesOf } from "./intro-exercises";
 import { dueLetters, missedLetters, type Grade, type Progress } from "./intro-progress";
 import { hasClip, kanaClip, useIntroSound, wordClip } from "./intro-sound";
 import { INTRO_TEXT, type IntroText } from "./intro-text";
-import "./intro-master.css";
+import "./intro.css";
 
 const OTHER = ["due", "missed"] as const;
 export const introMaterial = (id: string) => `intro:${id}`;

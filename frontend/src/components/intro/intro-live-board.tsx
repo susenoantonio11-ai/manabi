@@ -15,7 +15,7 @@ import { Beats, Greetings, SoundFailed, Sounds, Words, WritePad } from "./intro-
 import { useIntroSound } from "./intro-sound";
 import { INTRO_TEXT, type LearnAct } from "./intro-text";
 import "@/components/kanji/kanji-master.css";
-import "./intro-master.css";
+import "./intro.css";
 
 type BoardStep = LearnAct | "talk";
 const STEPS = [

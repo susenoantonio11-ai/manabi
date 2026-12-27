@@ -21,7 +21,7 @@ import { PlayIcon, SoundFailed } from "./intro-exercises";
 import { useIntroSound, type IntroSound } from "./intro-sound";
 import { INTRO_TEXT } from "./intro-text";
 import "@/components/kanji/kanji-master.css";
-import "./intro-master.css";
+import "./intro.css";
 
 const ICON = { phrases: Hand, kanji: Languages, words: WalletCards, talk: MessagesSquare, patterns: Puzzle, read: BookOpen, listen: Ear } satisfies Record<DayStep, unknown>;
 export const CURRICULUM_HREF = "/about/kurikulum";

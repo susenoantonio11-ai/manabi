@@ -33,7 +33,7 @@ const ctx = await browser.newContext({ viewport: size, storageState, recordVideo
 const page = await ctx.newPage();
 const t0 = Date.now();
 await page.goto(CLASS);
-await page.waitForSelector("[data-testid=dash-strip]");
+await page.waitForSelector("[data-testid=virtual-classroom]");
 await page.waitForTimeout(800);
 const start = (Date.now() - t0) / 1000;
 
@@ -64,11 +64,7 @@ const step = async (sel, text, { click = false, ms } = {}) => {
   if (click) { await page.click(sel); await page.waitForTimeout(900); }
 };
 
-await say("Ini halaman depan Smart Classroom. Pelajaran berikutnya ada di baris paling atas.");
-await step("[data-testid=time-25]", "Pilih waktu belajarmu: 10, 25, atau 45 menit.");
-await step("[data-testid=dash-notes]", "Setiap pelajaran yang selesai menjadi satu halaman di buku catatanmu.");
-await step("[data-testid=virtual-class-enter]", "Tekan Masuk Smart Classroom untuk mulai belajar.", { click: true });
-await page.waitForSelector("[data-testid=virtual-classroom]");
+await say("Ini Smart Classroom. Pelajaran berikutnya langsung terbuka di papan.");
 await page.locator("[data-testid=virtual-classroom]").evaluate((n) => window.scrollTo({ top: n.getBoundingClientRect().top + scrollY - 80, behavior: "smooth" }));
 await page.waitForTimeout(700);
 await step("[data-testid=class-roadmap]", "Kelas, level, dan pertemuan lain dipilih dari panel di kiri papan.");

@@ -57,17 +57,6 @@ export const opensAt = (shop: (typeof SHOPS)[number]) => Math.max(...shop.lesson
 /** Tanpa catatan siswa, jalan ditampilkan seperti setelah pertemuan ini. */
 export const SAMPLE_LESSON = 8;
 
-/** Baris か untuk contoh di halaman utama. */
-export const DEMO_ROW: Kana[] = HIRAGANA_LESSONS[1].rows[0];
-export const VOWELS: Kana[] = HIRAGANA_LESSONS[0].rows[0];
-export const FIRST_WORDS = [
-  { word: "かお", romaji: "kao", id: "wajah", en: "face" },
-  { word: "えき", romaji: "eki", id: "stasiun", en: "station" },
-  { word: "こえ", romaji: "koe", id: "suara", en: "voice" },
-  { word: "いけ", romaji: "ike", id: "kolam", en: "pond" },
-  { word: "あき", romaji: "aki", id: "musim gugur", en: "autumn" },
-];
-
 /** Pasangan kata yang hanya beda satu ketukan. extra = kotak yang menjadi pembeda. */
 export const BEATS: { a: [kana: string, romaji: string, clip: string]; b: [kana: string, romaji: string, clip: string]; extra: number }[] = [
   { a: ["おばさん", "obasan", "p0a"], b: ["おばあさん", "obāsan", "p0b"], extra: 2 },

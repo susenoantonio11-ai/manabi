@@ -138,7 +138,7 @@ if ((await (await s.request.get(`${B}/api/v1/study/tts/status`)).json()).availab
 const pages = ["/course/introduce-to-japanese/class", "/course/jft/grammar", "/course/jft/vocabulary", "/course/jft/reading", "/course/jft/kanji", "/kanji/learn", "/grammar/learn?level=5", "/vocabulary/learn?level=5", "/practice/reading/class?level=5", "/practice/reading/library", "/practice/choukai/learning/class"];
 for (const p of pages) {
   await s.goto(`${B}${p}`);
-  if (p.startsWith("/course/")) await s.click("[data-testid=virtual-class-enter]", { timeout: 15000 }); // yang lain langsung ke ruangnya (docs/160)
+  if (p.startsWith("/course/jft")) await s.click("[data-testid=virtual-class-enter]", { timeout: 15000 }); // yang lain langsung ke ruangnya (docs/160, docs/163)
   await s.click("[data-testid=virtual-tab-explain]");
   await s.waitForSelector("[data-testid=explainer-empty], [data-testid=explainer-player]");
   ok(true, `tab Pembahasan ada di ${p}`);

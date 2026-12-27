@@ -1,4 +1,4 @@
-// E2E kelas Introduce to Japanese (docs/44): panah kartu Intro di /course membuka halaman kelas,
+// E2E kelas Introduce to Japanese (docs/44, docs/163): halaman penjelasan langsung membuka ruang kelas,
 // Back, Roadmap hide/unhide, pindah pertemuan (URL ?lesson), progres, 4 alat kelas, tab Latihan, dan tidak ada teks merah.
 // Butuh akun admin (lolos gerbang Student Portal).
 import { createRequire } from "node:module";
@@ -21,11 +21,11 @@ await page.click("button[type=submit]");
 await page.waitForURL((u) => u.pathname !== "/login");
 
 await page.goto(`${B}/course/introduce-to-japanese`);
-await page.waitForSelector("[data-testid=intro-hub]"); // halaman utama program (docs/117), kelasnya di /class
-await page.goto(`${B}/course/introduce-to-japanese/class`);
-await page.waitForSelector("[data-testid=class-shell]");
-await page.click("[data-testid=dash-open-class]"); // dari dashboard kelas (docs/69) ke isi kelas
-ok(await page.locator("[data-testid=class-back]").isVisible(), "tombol Back");
+await page.waitForSelector("[data-testid=intro-hub]"); // halaman penjelasan program, kelasnya di /class
+await page.waitForLoadState("networkidle");
+await page.locator("[data-testid=intro-enter]").first().click();
+await page.waitForSelector("[data-testid=virtual-classroom]");
+ok(await page.locator("[data-testid=class-back]:visible").isVisible(), "tombol Back");
 await page.click("[data-testid=roadmap-hide]");
 ok((await page.locator("[data-testid=class-roadmap]").count()) === 0, "roadmap disembunyikan");
 await page.click("[data-testid=roadmap-show]");
@@ -50,10 +50,8 @@ await page.click("[data-testid=virtual-tab-practice]");
 await page.click("[data-testid=practice-start]");
 await page.click("[data-testid=practice-option] >> nth=0");
 ok(await page.locator("[data-testid=practice-next]").isVisible(), "latihan berjalan");
-await page.click("[data-testid=class-back]");
-await page.waitForSelector("[data-testid=class-dashboard]");
-await page.click("[data-testid=class-back]");
+await page.click("[data-testid=class-back]:visible");
 await page.waitForURL(/\/course\/introduce-to-japanese$/);
-ok(true, "Back kembali ke halaman utama program");
+ok(true, "Back kembali ke halaman penjelasan program");
 ok(errors.length === 0, `tanpa error halaman ${errors.join(" | ")}`);
 await browser.close();

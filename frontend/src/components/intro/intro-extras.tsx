@@ -1,112 +1,63 @@
 "use client";
 
 /**
- * Halaman utama Introduce to Japanese (/course/introduce-to-japanese), docs/117. Desain disetujui user 2026-12-25, identitasnya
- * sama dengan Kanji Master Class: panel masuk Smart Classroom (satu-satunya papan hijau), nama siswa dalam katakana, jalan
- * delapan toko, contoh belajar dan latihan (intro-room.tsx), huruf kembar, dan hitungan tanggal selesai.
+ * Bekal huruf Introduce to Japanese (docs/163), bekas empat bagian halaman utamanya: nama siswa dalam katakana, jalan delapan toko, huruf
+ * kembar, dan hitungan tanggal selesai. Tampil di tab Materi ruang kelas, satu per satu lewat empat tombol.
  * Angka siswa hanya dari catatan di perangkat ini. Belum ada = contoh yang ditandai.
  */
 import Link from "next/link";
 import { useState, type CSSProperties } from "react";
-import { ArrowRight } from "lucide-react";
-import { useAuth } from "@/components/auth/auth-provider";
-import { ClassBackButton } from "@/components/layout/page-back";
 import { fill } from "@/components/course/jlpt-text";
 import { SourceLink } from "@/components/sources/source-link";
 import { VoiceSources } from "@/components/sources/voice-sources";
-import { SMART_CLASSROOM } from "@/lib/brand-assets";
-import { COURSE_LABEL_JFT, COURSE_LABEL_JFT_JA, COURSE_LABEL_JLPT, COURSE_LABEL_JLPT_JA, PROGRAMS_HREF, PROGRAM_CRUMB } from "@/lib/course-labels";
+import { COURSE_LABEL_JFT, COURSE_LABEL_JFT_JA, COURSE_LABEL_JLPT, COURSE_LABEL_JLPT_JA } from "@/lib/course-labels";
+import { prepHref } from "@/lib/exam-room";
 import { INTL_LOCALE, useI18n } from "@/lib/i18n/auth-i18n";
-import { classFrontHref, introRoomHref } from "@/lib/practice-links";
+import { HIRAGANA_LESSONS, type Script } from "@/lib/intro-curriculum";
+import { introRoomHref } from "@/lib/practice-links";
 import { BASE_TABLE, LESSONS, opensAt, PAIRS, romajiOf, SAMPLE_LESSON, SAMPLE_NAMES, SAMPLE_REVIEW, SAMPLE_UNSEEN, SHOPS, strokesOf, type PairId } from "./intro-data";
 import { glyphOf, Guides, PlayIcon, SoundFailed } from "./intro-exercises";
-import { HIRAGANA_LESSONS, type Script } from "@/lib/intro-curriculum";
-import { dueLetters, hasProgress, letterStatus, missedLetters, nextLesson, resumeAt, useIntroProgress, type Progress } from "./intro-progress";
-import { IntroRoom } from "./intro-room";
-import { hasClip, kanaClip, useIntroSound, wordClip, type IntroSound } from "./intro-sound";
+import { dueLetters, hasProgress, letterStatus, missedLetters, nextLesson, type Progress } from "./intro-progress";
+import { hasClip, useIntroSound, wordClip, type IntroSound } from "./intro-sound";
 import { IntroStreet } from "./intro-street";
 import { INTRO_TEXT, type IntroText } from "./intro-text";
-import { prepHref } from "@/lib/exam-room";
 import { nameRomaji, nameToKana, type NamePart } from "./name-kana";
 import "@/components/course/course-hub.css";
 import "@/components/kanji/kanji-master.css";
-import "./intro-master.css";
+import "./intro.css";
 
 type Common = { T: IntroText; sound: IntroSound };
+const EXTRAS = ["name", "street", "twins", "goal"] as const;
 
-export function IntroMaster() {
+/** first = nama panggilan siswa, dipakai sebagai nama pertama yang ditulis. */
+export function IntroExtras({ first, p, now }: { first: string; p: Progress; now: number }) {
   const { locale } = useI18n();
-  const { user } = useAuth();
   const T = INTRO_TEXT[locale];
   const sound = useIntroSound();
-  const { p, now } = useIntroProgress(user?.id);
+  const [open, setOpen] = useState<(typeof EXTRAS)[number]>("name");
   const common = { T, sound };
   return (
-    <div className="jh" data-testid="intro-hub">
-      <div className="mcl-crumbs">
-        <ClassBackButton fallback={PROGRAMS_HREF} />
-        <nav aria-label="Breadcrumb" className="mcl-crumb-list">
-          <Link href={PROGRAM_CRUMB.href}>{PROGRAM_CRUMB.label}</Link>
-          <span aria-hidden>›</span>
-          <strong aria-current="page">Introduce to Japanese</strong>
-        </nav>
+    <div className="jh im-extras" data-testid="intro-extras">
+      <div className="im-tabs is-four" role="group" aria-label={T.extrasLabel}>
+        {EXTRAS.map((x) => (
+          <button
+            key={x}
+            type="button"
+            aria-pressed={x === open}
+            onClick={() => {
+              sound.stop();
+              setOpen(x);
+            }}
+            data-testid={`intro-extra-${x}`}
+          >
+            {T.extras[x]}
+          </button>
+        ))}
       </div>
-      <section aria-labelledby="im-title">
-        <div className="jh-hero km-hero">
-          <div>
-            <h1 id="im-title" className="jh-serif">
-              <span>{T.title[0]}</span> <span>{T.title[1]}</span>
-            </h1>
-            <p className="km-title-ja" lang="ja">
-              日本語入門
-            </p>
-          </div>
-          <p>{T.lead}</p>
-        </div>
-        <Door {...common} p={p} />
-      </section>
-      <Name {...common} first={user?.display_name.trim().split(/\s+/)[0] ?? ""} />
-      <Street {...common} p={p} />
-      <IntroRoom {...common} />
-      <Twins {...common} p={p} now={now} />
-      <Goal T={T} />
-    </div>
-  );
-}
-
-function Door({ T, sound, p }: Common & { p: Progress }) {
-  const own = hasProgress(p);
-  const next = nextLesson(p);
-  const lesson = next ?? LESSONS[0];
-  const all = lesson.rows.flat();
-  const line = !own ? T.firstLesson : !next ? T.allDone : fill(T.nextLesson, { s: T[lesson.script], n: lesson.number, a: all[0].kana, b: all[all.length - 1].kana });
-  return (
-    <div className="avr-chalk km-door" data-testid="intro-door">
-      <div>
-        <h2 className="jh-serif">{SMART_CLASSROOM}</h2>
-        <p>{T.doorBody}</p>
-        <div className="km-door-go">
-          <Link href={classFrontHref("/course/introduce-to-japanese/class", { lesson: (next ?? resumeAt(p, true) ?? lesson).id })} className="jh-btn is-red" data-testid="intro-enter-room">
-            {T.enter} <ArrowRight aria-hidden />
-          </Link>
-          <a href="#ruang">{T.look}</a>
-        </div>
-      </div>
-      <div className="km-next" data-testid="intro-next-lesson">
-        <p>
-          <b>{own ? T.next : T.first}</b>
-          <br />
-          {line}
-        </p>
-        <div className="km-next-tiles im-door-tiles">
-          {lesson.rows[0].map((x) => (
-            <button key={x.kana} type="button" aria-label={`${T.play} ${x.romaji}`} data-playing={sound.now === `door-${x.romaji}`} onClick={() => sound.toggle(`door-${x.romaji}`, [kanaClip(x)])} data-testid={`intro-door-${x.romaji}`}>
-              <span lang="ja">{x.kana}</span>
-              <small>{x.romaji}</small>
-            </button>
-          ))}
-        </div>
-      </div>
+      {open === "name" && <Name {...common} first={first} />}
+      {open === "street" && <Street {...common} p={p} />}
+      {open === "twins" && <Twins {...common} p={p} now={now} />}
+      {open === "goal" && <Goal T={T} />}
     </div>
   );
 }
@@ -344,7 +295,7 @@ function Twins({ T, sound, p, now }: Common & { p: Progress; now: number }) {
               </span>
             ))}
           </p>
-          <Link href={classFrontHref("/course/introduce-to-japanese/class", { lesson: (nextLesson(p) ?? LESSONS[0]).id })} className="jh-btn is-black km-btn">
+          <Link href={introRoomHref({ lesson: (nextLesson(p) ?? LESSONS[0]).id })} className="jh-btn is-black km-btn">
             {T.resume}
           </Link>
         </div>

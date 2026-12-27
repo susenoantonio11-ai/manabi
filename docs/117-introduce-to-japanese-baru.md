@@ -1,5 +1,7 @@
 # 117. Halaman utama Introduce to Japanese
 
+> Halaman utamanya diganti halaman penjelasan program sejak 2026-12-27, lihat docs/163. Isi kelas dan latihannya tetap berlaku.
+
 Permintaan user antonio 2026-12-25: "selanjutnya design dasar introduce to japanese" (14:25 WIB), lalu "kerjakan untuk design baru Introduce to japanese yang designnya sudah saya setujui" (14:49 WIB). Identitasnya sama dengan Kanji, Grammar, Vocabulary, Reading, dan Choukai Master Class. Nama program tetap "Introduce to Japanese".
 
 ## Alamat
