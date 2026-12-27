@@ -1,11 +1,11 @@
 "use client";
 
 /**
- * Halaman utama Smart Exam Room (/exam). Tamu melihat halaman promosi (docs/158). Siswa, dan tamu yang datang dari tautan ke satu
- * ujian, melihat kartu ujian, lembar jawaban, dan tujuannya dulu (docs/120), lalu bagian promosinya.
+ * Halaman utama Smart Exam Room (/exam), docs/158. Tamu melihat halaman promosi beserta analitik bank soal. Setelah masuk
+ * hanya ada kartu ujian, lembar jawaban, dan tujuan (docs/120), tanpa promosi. Tamu dari tautan ke satu ujian melihat keduanya.
  */
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ClassBackButton } from "@/components/layout/page-back";
 import { fill } from "@/components/course/jlpt-text";
 import { useWidePage } from "@/components/class/smart-room/smart-room";
@@ -21,6 +21,8 @@ import { ExamGoal } from "./exam-goal";
 import { ExamSheet } from "./exam-sheet";
 import { ExamPicker, TICKET_TYPE, type Opened, type Ticket } from "./exam-ticket";
 import { ExamPromo } from "./promo/exam-promo";
+import { EXAM_PROMO_TEXT } from "./promo/exam-promo-text";
+import { StockSettings } from "./promo/exam-stock";
 import { ringBell } from "./school-bell";
 import { useExamSettings, type RoomData, type useExamAccess } from "./use-exam";
 import "@/components/course/course-hub.css";
@@ -30,7 +32,7 @@ type Props = { asked: { type: ExamType | "prep" | null; level: number | null; ca
 
 export function ExamCenter({ asked, access, data }: Props) {
   const { locale } = useI18n();
-  const { status } = useAuth();
+  const { status, user } = useAuth();
   useWidePage();
   const T = EXAM_CENTER_TEXT[locale];
   const [settings] = useExamSettings();
@@ -47,6 +49,12 @@ export function ExamCenter({ asked, access, data }: Props) {
   const linked = Object.values(asked).some(Boolean);
   const guest = !linked && status !== "loading" && !access.signedIn;
 
+  // Kartunya baru ada setelah akun dibaca, jadi tautan #pilih diantar ke sana begitu siap
+  const ready = linked || status !== "loading";
+  useEffect(() => {
+    if (ready && !linked && location.hash === "#pilih") document.getElementById("pilih")?.scrollIntoView();
+  }, [ready, linked]);
+
   return (
     <div data-testid="exam-room">
       <div className="mcl-crumbs">
@@ -57,20 +65,21 @@ export function ExamCenter({ asked, access, data }: Props) {
           <strong aria-current="page">{SMART_EXAM_ROOM}</strong>
         </nav>
       </div>
-      {!linked && status === "loading" ? (
+      {!ready ? (
         <Skeleton className="h-screen w-full" />
       ) : (
         <>
           {!guest && (
-            <div className="jh ec lp-wrap exm-in">
-              <h1 className="sr-only">{SMART_EXAM_ROOM}</h1>
+            <>
+              {access.signedIn && <h1 className="sr-only">{SMART_EXAM_ROOM}</h1>}
               <Unfinished T={T} access={access} data={data} />
               <ExamPicker T={T} ticket={ticket} set={set} ring={ringBell} sessions={data.sessions} opened={asked.open} />
               <ExamSheet T={T} data={data} signedIn={access.access} />
               <ExamGoal T={T} ticket={ticket} planner={data.planner} />
-            </div>
+              {user?.role === "admin" && <StockSettings X={EXAM_PROMO_TEXT[locale]} />}
+            </>
           )}
-          <ExamPromo T={T} locale={locale} guest={guest} />
+          {status !== "loading" && !access.signedIn && <ExamPromo T={T} locale={locale} rooms={guest} />}
         </>
       )}
     </div>
@@ -80,7 +89,7 @@ export function ExamCenter({ asked, access, data }: Props) {
 function Unfinished({ T, access, data }: { T: ExamCenterText } & Pick<Props, "access" | "data">) {
   const open = data.sessions?.find((s) => s.status === "in_progress");
   return (
-    <div className="ec-strip">
+    <div className="ec ec-strip lp-wrap">
       {open ? (
         <p data-testid="exam-open">
           <b>{T.unfinished}</b> {fill(T.unfinishedBody, { title: localizeTitle(open.title), a: open.answered, b: open.total_questions })} <Link href={sessionHref(open)}>{T.resume}</Link>

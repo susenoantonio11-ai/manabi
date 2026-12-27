@@ -24,7 +24,7 @@ export function StockChart({ values, at, label, today, number, tag }: { values: 
     return () => seen.disconnect();
   }, []);
 
-  const height = width < 480 ? 210 : 268;
+  const height = width < 400 ? 150 : 190;
   const last = values.length - 1;
   const { from, to, ticks } = scale(Math.min(...values), Math.max(...values));
   // 8 px per angka cukup untuk tulisan 13 sampai 15 px
@@ -66,7 +66,7 @@ export function StockChart({ values, at, label, today, number, tag }: { values: 
           ))}
           <path d={`${line}L${x(last)} ${height - BOTTOM}L${left} ${height - BOTTOM}Z`} fill="url(#exm-chart-fill)" />
           <path d={line} fill="none" stroke="#26325c" strokeWidth="2.4" strokeLinejoin="round" />
-          {(width < 480 ? [0, 15, last] : [0, 10, 20, last]).map((i) => (
+          {(width < 520 ? [0, 15, last] : [0, 10, 20, last]).map((i) => (
             <text key={i} x={x(i)} y={height - 5} textAnchor={i ? "middle" : "start"}>
               {date(i)}
             </text>
