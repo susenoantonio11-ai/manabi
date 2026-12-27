@@ -22,9 +22,9 @@ export const FEATURE_LINKS: PanelLink[] = [
   { href: SMART_CLASSROOM_HREF, key: "classroom", bg: "#a9dcc0", ja: "教" },
   { href: "/exam", key: "examRoom", bg: "#b9cdf6", ja: "試" },
   { href: "/practice/reading/library", key: "articles", bg: "#ffe3a3", ja: "記" },
-  // Kartu di tab Latihan kelasnya (docs/128), bukan halaman Kosakata & Kanji lama
+  // Dua halaman kartu yang berdiri sendiri (docs/167, docs/171)
   { href: "/kanji/flashcard", key: "kanjiCards", bg: "#ffd257", ja: "字" },
-  { href: "/vocabulary/learn?tab=practice&drill=flashcard", key: "vocabCards", bg: "#7fd0c4", ja: "札" },
+  { href: "/vocabulary/flashcard", key: "vocabCards", bg: "#7fd0c4", ja: "札" },
   { href: "/tutor", key: "tutor", bg: "#cdd6fb", isNew: true },
 ];
 

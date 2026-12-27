@@ -1,9 +1,12 @@
-/** Teks Kanji Flashcard (docs/167) dalam tiga bahasa. {n} dan sejenisnya diisi lewat fill(). */
-import type { AuthLocale } from "@/lib/i18n/auth-i18n";
+/** Teks Kanji Flashcard (docs/167) dalam tiga bahasa, juga dasar teks Vocabulary Flashcard (docs/171). {n} dan sejenisnya diisi lewat fill(). */
+import { createContext, useContext } from "react";
+import { useI18n, type AuthLocale } from "@/lib/i18n/auth-i18n";
 
 export type CardSource = "due" | "new" | "bookmark" | "all";
 
-type Text = {
+export type FlashText = {
+  /** Awalan nama paket. */
+  code: string;
   title: [string, string];
   lead: string;
   settings: string;
@@ -58,8 +61,9 @@ type Text = {
   save: string;
 };
 
-export const FLASHCARD_TEXT: Record<AuthLocale, Text> = {
+export const FLASHCARD_TEXT: Record<AuthLocale, FlashText> = {
   id: {
+    code: "KJ",
     title: ["Lihat, ingat,", "balik kartunya."],
     lead: "Satu kanji, beberapa detik. Yang kamu lupa muncul lagi sampai kamu ingat.",
     settings: "Pengaturan kartu",
@@ -127,6 +131,7 @@ export const FLASHCARD_TEXT: Record<AuthLocale, Text> = {
     save: "Coba simpan lagi",
   },
   en: {
+    code: "KJ",
     title: ["Look, recall,", "flip the card."],
     lead: "One kanji, a few seconds. The ones you forget come back until you remember them.",
     settings: "Card settings",
@@ -194,6 +199,7 @@ export const FLASHCARD_TEXT: Record<AuthLocale, Text> = {
     save: "Try saving again",
   },
   ja: {
+    code: "KJ",
     title: ["見て、思い出して、", "めくる。"],
     lead: "漢字ひとつに数秒。忘れたカードは、覚えるまでもう一度出ます。",
     settings: "カードの設定",
@@ -261,3 +267,10 @@ export const FLASHCARD_TEXT: Record<AuthLocale, Text> = {
     save: "もう一度保存する",
   },
 };
+
+/** Halaman yang bukan kanji mengisi teksnya sendiri di sini, supaya bagian yang dipakai bersama menulis kata yang benar. */
+export const FlashTextContext = createContext<FlashText | null>(null);
+export function useFlashText(): FlashText {
+  const { locale } = useI18n();
+  return useContext(FlashTextContext) ?? FLASHCARD_TEXT[locale];
+}

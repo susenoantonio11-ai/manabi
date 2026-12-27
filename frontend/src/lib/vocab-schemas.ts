@@ -18,7 +18,8 @@ export const exampleSchema = z.object({
   id_origin: originSchema.nullable().optional(),
   source: z.string(),
   source_ref: z.string().nullable().optional(),
-  tokens: z.array(z.object({ s: z.string(), r: z.string().nullable().optional() })).default([]),
+  /** m = kata yang dipelajari, hanya di Vocabulary Flashcard. */
+  tokens: z.array(z.object({ s: z.string(), r: z.string().nullable().optional(), m: z.boolean().optional() })).default([]),
 });
 export type VocabExample = z.infer<typeof exampleSchema>;
 
@@ -28,6 +29,8 @@ export const srsSchema = z.object({
   repetitions: z.number(),
   correct_count: z.number(),
   incorrect_count: z.number(),
+  /** Hari sampai muncul lagi bila sekarang diingat. */
+  next_days: z.number(),
 });
 
 export const wordSchema = z.object({
@@ -118,6 +121,16 @@ export const setListSchema = z.object({ items: z.array(setSchema) });
 export const translateSchema = z.object({ filled: z.number(), remaining: z.number(), llm_model: z.string().nullable() });
 /** GET /vocab/packs: Paket Materi kosakata siswa, mis. KT-N1-Materi.01 (docs/168). */
 export const vocabPackSchema = z.object({ id: z.string(), name: z.string(), total: z.number(), remembered: z.number() });
+const flashStateSchema = z.enum(["not_started", "learning", "review", "mastered"]);
+/** GET /vocab/flashcard/packs: paket Vocabulary Flashcard, 50 kata per paket (docs/171). key = id kata, atau id kartu bila katanya tidak ada di database. */
+export const flashPackSchema = z.object({
+  name: z.string(),
+  material: z.boolean(),
+  items: z.array(z.object({ key: z.string(), text: z.string(), status: flashStateSchema, remembered: z.boolean(), bookmarked: z.boolean() })).min(1),
+});
+/** GET /vocab/flashcard/study. say = tulisan yang dibaca benar oleh mesin suara, tidak untuk ditampilkan. */
+export const flashWordSchema = wordSchema.extend({ key: z.string(), state: flashStateSchema, say: z.string() });
+export type FlashWord = z.infer<typeof flashWordSchema>;
 export const studySchema = z.object({ mode: z.string(), items: z.array(wordSchema) });
 export const gradeSchema = z.object({ word: wordSchema, auto_mastered: z.boolean() });
 export const importSchema = z.object({ created: z.number(), duplicates: z.number(), errors: z.array(z.string()) });

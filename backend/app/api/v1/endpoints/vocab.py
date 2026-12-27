@@ -7,7 +7,7 @@ from fastapi import APIRouter, File, Query, Response, UploadFile, status
 from app.api.deps import CurrentUser, DbSession, Viewer
 from app.models.enums import CollectionStatus, VocabSource
 from app.schemas.vocab import (
-    GradeIn, GradeOut, ImportOut, MyWordIn, MyWordPatch, Overview, ProgressOut, SetCreateIn, SetList, SetOut, StateIn,
+    FlashPack, FlashWord, GradeIn, GradeOut, ImportOut, MyWordIn, MyWordPatch, Overview, ProgressOut, SetCreateIn, SetList, SetOut, StateIn,
     StudySession, TranslateOut, VocabPack, WordDetail, WordList,
 )
 from app.services import free_lessons
@@ -113,6 +113,25 @@ def my_words(user: CurrentUser, db: DbSession, q: str | None = Query(default=Non
 def packs(user: CurrentUser, db: DbSession):
     """Paket Materi: kata yang disimpan dari materi atau ditandai favorit, 50 kata per paket."""
     return svc.packs(db, user)
+
+
+@router.get("/flashcard/packs", response_model=list[FlashPack])
+def flash_packs(user: CurrentUser, db: DbSession, level: int = Query(ge=0, le=5, description="0 = di luar daftar level"), material: bool = False):
+    """Paket Vocabulary Flashcard: 50 kata per paket, beserta mana yang sudah pernah diingat siswa ini. material = hanya Paket Materi."""
+    return svc.flash_packs(db, user, level, material)
+
+
+@router.get("/flashcard/study", response_model=list[FlashWord])
+def flash_study(user: CurrentUser, db: DbSession, level: int = Query(ge=0, le=5),
+                source: Literal["due", "new", "bookmark", "all"] = "all", limit: int = Query(default=20, ge=1, le=50),
+                exclude: str = Query(default="", max_length=6000, description="Awalan key (8 huruf) yang tidak perlu dikirim lagi, dipisah koma"),
+                shuffle: bool = False, pack: str | None = Query(default=None, max_length=32, description="Nama paket, mis. KT-N5-01")):
+    return svc.flash_study(db, user, level, source, limit, exclude, shuffle, pack)
+
+
+@router.get("/forgotten", response_model=list[FlashWord])
+def forgotten(user: CurrentUser, db: DbSession, limit: int = Query(default=4, ge=1, le=20)):
+    return svc.forgotten(db, user, limit)
 
 
 @router.post("/my", response_model=WordDetail, status_code=status.HTTP_201_CREATED)
