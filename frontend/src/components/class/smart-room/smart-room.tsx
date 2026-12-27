@@ -2,18 +2,16 @@
 
 /**
  * Isi halaman Smart Classroom (docs/154, desain disetujui user 2026-12-27 12:39 WIB): ruang kelas dari bangku siswa, tanya jawab dua arah,
- * bahasa, lima langkah, trik, pembahasan, buku kurikulum, enam pintu, lalu bangku kosong. Dipakai halaman terbuka /smart-classroom dan
+ * bahasa, lima langkah, trik, pembahasan, tumpukan buku kurikulum, lalu bangku kosong. Pilihan kelas ada di beranda (docs/156). Dipakai halaman terbuka /smart-classroom dan
  * halaman depan setiap kelas. Gambar papannya tangkapan ruang yang asli, percakapannya contoh dan ditandai contoh.
  */
 import Link from "next/link";
 import { Fragment, useLayoutEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { fill } from "@/components/course/jlpt-text";
 import { GRAMMAR_BOOKS } from "@/components/about/curriculum-data";
-import { ROOM_CLASSES } from "@/components/class/class-list";
 import { STEP_JA, STEPS } from "@/components/class/class-lesson";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { clock, usePageVideo } from "@/lib/page-videos";
-import { classFrontHref } from "@/lib/practice-links";
 import { TRANSLATE_LANGS } from "@/lib/translate-langs";
 import { SMART_ROOM_TEXT, type SmartRoomText } from "./smart-room-text";
 import "./smart-room.css";
@@ -36,15 +34,6 @@ const SIGN = [
   ["ne", "नेपाली", "स्टेशन पुगेपछि फोन गर्नुहोस्।"],
 ];
 const OPTIONS = ["着くと", "着いたら", "着きながら", "着くのに"];
-const LEVELS = ["N5", "N4", "N3", "N2", "N1"];
-const DOORS: Record<(typeof ROOM_CLASSES)[number]["id"], [plate: string, letter: string, color: string]> = {
-  intro: ["文字", "あ", "#ff9f8c"],
-  vocabulary: ["語彙", "猫", "#8cc6f5"],
-  kanji: ["漢字", "休", "#ffd45e"],
-  grammar: ["文法", "て", "#b9a7f0"],
-  reading: ["読解", "読", "#fff3cf"],
-  choukai: ["聴解", "聞", "#8fd39f"],
-};
 /** Hari di buku Introduce to Japanese. */
 const INTRO_DAYS = 65;
 const PATTERN = /(〜[ぁ-ん]+|降った|降る|ら(?=[.．]))/;
@@ -126,17 +115,19 @@ export function SmartRoomHero({ action }: { action?: ReactNode }) {
             )}
           </div>
         </div>
-        {/* eslint-disable-next-line @next/next/no-img-element -- hiasan dari /public */}
-        <img className="smr-desks" src={`${ART}desks.svg`} alt="" width={1560} height={380} />
+        <picture>
+          <source media="(max-width: 820px)" srcSet={`${ART}desks.svg`} width={1560} height={380} />
+          <img className="smr-desks" src={`${ART}desks-lebar.svg`} alt="" width={2200} height={380} />
+        </picture>
       </section>
     </div>
   );
 }
 
 const Wall = () => (
-  <svg className="smr-wall" width="270" height="300" viewBox="0 0 270 300" aria-hidden>
-    <circle cx="70" cy="52" r="46" fill="#fff" stroke="#10131c" strokeWidth="6" />
-    <path d="M70 52V24M70 52l20 12" stroke="#10131c" strokeWidth="6" strokeLinecap="round" />
+  <svg className="smr-wall" width="190" height="253" viewBox="14 0 222 296" aria-hidden>
+    <circle cx="125" cy="52" r="46" fill="#fff" stroke="#10131c" strokeWidth="6" />
+    <path d="M125 52V24M125 52l20 12" stroke="#10131c" strokeWidth="6" strokeLinecap="round" />
     <rect x="16" y="124" width="218" height="170" rx="4" fill="#c98a4b" />
     <rect x="26" y="134" width="198" height="150" fill="#e9c48f" />
     <rect x="38" y="146" width="66" height="86" fill="#fff" />
@@ -152,8 +143,8 @@ const Wall = () => (
   </svg>
 );
 
-/** Semua bagian sesudah ruang kelas. again = siswa sudah punya pelajaran, jft = pintunya kelas program JFT, action = tombol di bangku kosong. */
-export function SmartRoomStory({ again = false, jft = false, action }: { again?: boolean; jft?: boolean; action: ReactNode }) {
+/** Semua bagian sesudah ruang kelas. again = siswa sudah punya pelajaran, action = tombol di bangku kosong. */
+export function SmartRoomStory({ again = false, action }: { again?: boolean; action: ReactNode }) {
   const T = useText();
   return (
     <div className="smr">
@@ -163,7 +154,6 @@ export function SmartRoomStory({ again = false, jft = false, action }: { again?:
       <Trick T={T} />
       <View T={T} />
       <Books T={T} />
-      <Doors T={T} jft={jft} />
       <section className="smr-seat" aria-labelledby="smr-t-seat">
         {/* eslint-disable-next-line @next/next/no-img-element -- hiasan dari /public */}
         <img src={`${ART}seat.svg`} alt="" width={1440} height={760} loading="lazy" />
@@ -398,82 +388,39 @@ function View({ T }: P) {
 }
 
 function Books({ T }: P) {
-  const cover = (level: number) => {
-    const book = GRAMMAR_BOOKS.find((b) => b.level === level);
-    return { name: fill(T.books.grammar, { l: `N${level}` }), src: `-n${level}`, size: book ? fill(T.books.size, { n: book.facts.patterns, w: book.facts.weeks }) : null };
-  };
-  const shelves = [[{ name: "Introduce to Japanese", src: "", size: fill(T.books.days, { n: INTRO_DAYS }) }, cover(4)], [cover(3), cover(2), cover(1)]];
+  const books = [
+    { name: "Introduce to Japanese", src: "", facts: [fill(T.books.days, { n: INTRO_DAYS })] },
+    ...[4, 3, 2, 1].map((level) => {
+      const book = GRAMMAR_BOOKS.find((b) => b.level === level);
+      return { name: `N${level}`, src: `-n${level}`, facts: book ? [fill(T.books.patterns, { n: book.facts.patterns }), fill(T.books.weeks, { n: book.facts.weeks })] : [] };
+    }),
+  ];
   return (
     <section className="smr-cur" aria-labelledby="smr-t-cur" data-testid="smart-room-books">
       <div className="lp-wrap">
-        <Head id="smr-t-cur" title={T.books.title}>
-          <div>
-            <p className="smr-lead">{T.books.body}</p>
-            <Link href="/about/kurikulum" className="smr-ln">
-              {T.books.link}
-            </Link>
-          </div>
-        </Head>
-        <div className="smr-shelves">
-          {shelves.map((row) => (
-            <div key={row.length} className={`is-${row.length}`}>
-              <div className="smr-row">
-                {row.map((b) => (
-                  <div key={b.name} className="smr-cv">
-                    {/* eslint-disable-next-line @next/next/no-img-element -- sampul dari /public */}
-                    <img src={`/about/kurikulum-sampul${b.src}-532.webp`} alt={fill(T.books.cover, { b: b.name })} width={532} height={756} loading="lazy" />
-                  </div>
-                ))}
-              </div>
-              <div className="smr-plank" aria-hidden />
-              <div className="smr-row smr-tags">
-                {row.map((b) => (
-                  <div key={b.name}>
-                    <b>{b.name}</b>
-                    {b.size && <small>{b.size}</small>}
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
+        <div>
+          <h2 id="smr-t-cur">
+            <Lines of={T.books.title} />
+          </h2>
+          <p className="smr-lead">{T.books.body}</p>
+          <Link href="/about/kurikulum" className="smr-ln">
+            {T.books.link}
+          </Link>
         </div>
-      </div>
-    </section>
-  );
-}
-
-function Doors({ T, jft }: P & { jft: boolean }) {
-  const classes = ROOM_CLASSES.filter((c) => !jft || c.id !== "intro");
-  return (
-    <section className="smr-hall" id="kelas" aria-labelledby="smr-t-hall">
-      <div className="lp-wrap">
-        <Head id="smr-t-hall" title={jft ? T.doors.titleJft : T.doors.title}>
-          <p className="smr-lead">{T.doors.body}</p>
-        </Head>
-      </div>
-      <div className="smr-rail" aria-hidden />
-      <div className="lp-wrap smr-doors" style={{ "--n": classes.length } as CSSProperties}>
-        {classes.map((c) => {
-          const [plate, letter, color] = DOORS[c.id];
-          return (
-            <Link key={c.id} href={classFrontHref(jft ? `/course/jft/${c.id}` : c.href)} data-testid={`class-pick-${c.id}`}>
-              <span className="smr-plate" lang="ja">
-                {plate}
-              </span>
-              <span className="smr-leaf" aria-hidden>
-                <span className="smr-pane" lang="ja" style={{ background: color }}>
-                  {letter}
-                </span>
-                <i />
-              </span>
-              <span className="smr-name">
-                <b>{c.name}</b>
-                {!jft && <span className="smr-lv">{c.id === "intro" ? <span>{T.doors.zero}</span> : LEVELS.map((l) => <span key={l}>{l}</span>)}</span>}
-              </span>
-            </Link>
-          );
-        })}
-        {!jft && <p>{T.doors.note}</p>}
+        <ul className="smr-pile">
+          {books.map((b, i) => (
+            <li key={b.name} style={{ "--i": i } as CSSProperties}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- sampul dari /public */}
+              <img src={`/about/kurikulum-sampul${b.src}-532.webp`} alt={fill(T.books.cover, { b: b.name })} width={532} height={756} loading="lazy" />
+              <div>
+                <b>{b.name}</b>
+                {b.facts.map((x) => (
+                  <small key={x}>{x}</small>
+                ))}
+              </div>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );
