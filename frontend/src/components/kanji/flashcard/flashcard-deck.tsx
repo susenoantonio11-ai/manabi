@@ -191,7 +191,7 @@ export function Dots({ total, answers, now }: { total: number; answers: (Answer 
 }
 
 /** Satu putaran. Kartu yang dijawab lupa kembali ke belakang sampai diingat, hasilnya memakai jawaban pertama. */
-export function Round({ cards, level, seconds, nextOf, onGrade, onDone, onQuit }: { cards: KanjiFull[]; level: number; seconds: number; nextOf: (k: KanjiFull) => number | null; onGrade: (k: KanjiFull, ok: boolean) => void; onDone: (answers: Answer[]) => void; onQuit: () => void }) {
+export function Round({ cards, name, seconds, nextOf, onGrade, onDone, onQuit }: { cards: KanjiFull[]; /** Level dan paketnya. */ name: string; seconds: number; nextOf: (k: KanjiFull) => number | null; onGrade: (k: KanjiFull, ok: boolean) => void; onDone: (answers: Answer[]) => void; onQuit: () => void }) {
   const { locale } = useI18n();
   const T = FLASHCARD_TEXT[locale];
   const [run, setRun] = useState<{ queue: number[]; answers: (Answer | undefined)[]; turn: number }>(() => ({ queue: cards.map((_, i) => i), answers: [], turn: 0 }));
@@ -222,7 +222,7 @@ export function Round({ cards, level, seconds, nextOf, onGrade, onDone, onQuit }
         <button type="button" className="kf-line" onClick={onQuit} data-testid="flashcard-quit">
           {T.quit}
         </button>
-        <span className="kf-name">{fill(T.deck, { level: `N${level}` })}</span>
+        <span className="kf-name">{name}</span>
         <Dots total={cards.length} answers={run.answers} now={now} />
         <span className="kf-count" data-testid="flashcard-count">
           {answered < cards.length ? fill(T.count, { x: answered + 1, n: cards.length }) : fill(T.again, { n: run.queue.length })}

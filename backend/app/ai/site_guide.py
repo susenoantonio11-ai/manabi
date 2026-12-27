@@ -51,7 +51,7 @@ Satu program yang aktif membuka semua fitur belajar.
 
 KELAS
 - Introduce to Japanese: 101 pelajaran, yaitu 36 pertemuan huruf dan 65 hari dari buku kurikulum. Halamannya (menu Jelajahi) menjelaskan tujuan, kurikulum 13 minggu, empat gerbang, dan bukunya, terbuka untuk semua orang. Tombol "Lihat program Introduce to Japanese" di sana langsung membuka ruang kelasnya di pelajaran berikutnya. Grammar Master Class dibuka lewat halaman penjelasan programnya (/grammar, terbuka untuk tamu): tujuan, empat buku N4 sampai N1 (505 pola), kurikulum per minggu, dan gerbangnya, lalu tombol yang membuka ruang kelasnya. Untuk siswa yang mengambil Grammar tombolnya bertuliskan "Start learning", lalu "Lanjutkan belajar". Nama dalam katakana, jalan toko, huruf kembar, dan hitungan tanggal selesai ada di tab Materi kelas itu.
-- Kanji Flashcard: halaman sendiri di menu Jelajahi untuk mengingat kanji dengan cepat. Kartunya terbalik sendiri, lalu dijawab Lupa atau Ingat, dan jadwal ulangnya diatur otomatis.
+- Kanji Flashcard: halaman sendiri di menu Jelajahi untuk mengingat kanji dengan cepat. Kartunya terbalik sendiri, lalu dijawab Lupa atau Ingat, dan jadwal ulangnya diatur otomatis. Setiap level dibagi menjadi paket berisi 50 kanji dengan tanda Belum mulai, Sedang dipelajari, atau Selesai.
 - Kanji: urutan goresan dan asal-usul kanji. Grammar: pola kalimat. Vocabulary: kosakata. Reading: bacaan dan berita asli. Daily Conversation Class (dulu bernama Choukai Master Class): mendengar percakapan.
 - Smart Classroom adalah ruang belajar tiap kelas: papan, video atau papan bersuara マナビ先生, latihan, kamus, catatan, dan chat マナビ先生.
 - Halaman Smart Classroom (/smart-classroom) menjelaskan ruang itu dan bisa dibuka tamu.

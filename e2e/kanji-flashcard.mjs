@@ -1,4 +1,4 @@
-// E2E Kanji Flashcard (docs/167): halaman awal, tebak, balik sendiri, Lupa yang muncul lagi, hasil, jadwal ulang, jawaban yang gagal
+// E2E Kanji Flashcard (docs/167): halaman awal, tebak, balik sendiri, Lupa yang muncul lagi, hasil, paket 50 kanji, jadwal ulang, jawaban yang gagal
 // tersimpan, dan tata letak sampai 360 px. Butuh backend lokal dan akun di E2E_EMAIL dan E2E_PASSWORD. OUT=folder menyimpan tangkapan layar.
 import { createRequire } from "node:module";
 import { messy } from "./messy.mjs";
@@ -45,8 +45,15 @@ async function flow() {
   await at("flashcard-level-5").click();
   await at("flashcard-source-new").click();
   await at("flashcard-seconds-3").click();
-  const stat = (await api("overview")).levels.find((x) => x.level === 5);
-  ok((await at("flashcard-stock").innerText()).includes(`${stat.not_studied} di pilihan ini`), "jumlah kartu dari data siswa");
+  const packs = await api("packs?level=5");
+  const total = packs.reduce((s, x) => s + x.kanji.length, 0);
+  ok(packs.length === Math.ceil(total / 50) && packs.slice(0, -1).every((x) => x.kanji.length === 50), `N5 ${total} kanji dalam ${packs.length} paket`);
+  const fresh = packs[0].kanji.filter((k) => k.status === "not_started").length;
+  const got = packs[0].kanji.filter((k) => k.remembered).length;
+  await at("flashcard-pack-1").click();
+  await at("flashcard-source-new").click();
+  ok((await at("flashcard-stock").innerText()).includes(`${fresh} di pilihan ini`), "jumlah kartu dari data siswa");
+  ok((await at("flashcard-chars").locator("li").count()) === 50 && (await at("flashcard-chars").locator(".is-got").count()) === got, "isi paket terlihat, yang sudah ingat ditandai");
   await look("awal");
   await at("flashcard-start").click();
   const first = await shown(at);
@@ -73,6 +80,8 @@ async function flow() {
   ok(/9 langsung ingat/.test(await p.locator("h1:visible").innerText()), "hasil memakai jawaban pertama");
   ok((await at("flashcard-tile").count()) === 10 && (await p.locator(".kf-tile.is-no").count()) === 1, "sepuluh kartu, satu yang lupa ditandai");
   await at("flashcard-next").waitFor();
+  ok((await at("flashcard-progress").innerText()).includes(`Sedang dipelajari ${got + 10}/50`), `kemajuan paket naik dari ${got} ke ${got + 10}`);
+  ok(chars.every((c) => packs[0].kanji.some((k) => k.character === c)), "semua kartunya dari Paket 1");
   await look("hasil");
   const [a, b] = await Promise.all([stateOf(first), stateOf(forgot)]);
   ok(a.srs.correct_count === 1 && a.srs.interval_days === 1 && dueLater(a), "Ingat masuk jadwal ulang besok");
@@ -101,8 +110,23 @@ async function flow() {
   await at("flashcard-alert").waitFor({ state: "detached" });
   ok((await stateOf(lost)).srs.correct_count === 1, "lalu tersimpan setelah dicoba lagi");
 
+  // Paket yang selesai mendapat tanda, lalu paket berikutnya yang terpilih
+  const { ctx: c2, p: p2, at: at2 } = await open(1440);
+  await p2.route("**/kanji-library/packs?level=5", async (r) => {
+    const res = await r.fetch();
+    const all = await res.json();
+    all[0].kanji.forEach((k) => Object.assign(k, { status: "learning", remembered: true }));
+    await r.fulfill({ response: res, json: all });
+  });
+  await p2.goto(B + PAGE);
+  await at2("flashcard-level-5").click();
+  ok(/Selesai/.test(await at2("flashcard-pack-1").innerText()) && (await at2("flashcard-pack-1").locator("em").count()) === 1, "paket yang semua kanjinya sudah ingat bertanda Selesai");
+  ok((await at2("flashcard-pack-2").getAttribute("aria-pressed")) === "true", "paket berikutnya langsung terpilih");
+  await c2.close();
+
   // Favorit kosong: tombolnya mati dengan alasan
   await at("flashcard-level-1").click();
+  await at("flashcard-pack-0").click();
   await at("flashcard-source-bookmark").click();
   if (!(await api("overview")).levels.find((x) => x.level === 1).bookmarked)
     ok((await at("flashcard-start").isDisabled()) && /favorit/.test(await at("flashcard-stock").innerText()), "pilihan tanpa kartu ditulis alasannya");
@@ -116,6 +140,7 @@ async function sizes(width, lang, height) {
   await p.goto(B + PAGE);
   await at("flashcard-stock").waitFor();
   await at("flashcard-level-3").click();
+  await at("flashcard-pack-0").click();
   await at("flashcard-source-all").click();
   await at("flashcard-amount-50").click();
   await at("flashcard-seconds-0").click();

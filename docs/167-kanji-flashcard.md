@@ -8,7 +8,7 @@ cepat, dengan gaya desain yang sekarang. Dari tiga pilihan, user memilih **A. Ka
 
 | Bagian | Isi |
 | --- | --- |
-| Awal | Level, kartu yang keluar (Perlu diulang, Belum pernah, Favorit, Semua), jumlah 10/20/50, detik per kartu 3/5/10/Bebas, tombol "Mulai N kartu" |
+| Awal | Tab level, paket 50 kanji, isi paket, kartu yang keluar (Perlu diulang, Belum pernah, Favorit, Semua, dengan jumlahnya), jumlah 10/20/50, detik per kartu 3/5/10/Bebas, tombol "Mulai N kartu" |
 | Tebak | Satu kanji besar. Kartunya terbalik sendiri saat waktunya habis, atau lewat ketukan, tombol, atau Spasi |
 | Jawaban | Arti, bacaan kun dan on, satu kata. Tombol Lupa (←) dan Ingat (→) dengan tulisan kapan kartunya muncul lagi |
 | Hasil | Berapa yang langsung ingat, rata-rata detik, semua kartunya, "Ulang N kartu", dan "Ambil N kartu berikutnya" |
@@ -16,6 +16,17 @@ cepat, dengan gaya desain yang sekarang. Dari tiga pilihan, user memilih **A. Ka
 Di bawah halaman awal ada kanji yang masih sering lupa (lupa dua kali atau lebih, dari jawaban siswa) dan jarak ulangnya. Komponennya di
 `components/kanji/flashcard/`, teks tiga bahasa di `flashcard-text.ts`. Pilihan jumlah dan detik diingat di perangkat. Pilihan yang tidak punya kartu
 membuat tombolnya mati dengan alasan tertulis.
+
+## Paket 50 kanji
+
+Disetujui user 2026-12-27 22:49 WIB, sekaligus permintaan supaya pilihan di bawah kartu tidak monoton. Komponennya `flashcard-box.tsx`.
+
+- Setiap level dibagi per 50 kanji menurut urutan Kanji Library, sama untuk semua siswa. Paket terakhir berisi sisanya, misalnya N5 (79) = 50 dan 29.
+  "Semua paket" tetap ada untuk mengulang satu level sekaligus.
+- Tandanya: **Belum mulai**, **Sedang dipelajari 25/50**, **Selesai** (cap 済). Angkanya kanji yang pernah dijawab ingat atau benar, juga lewat kuis,
+  karena jadwalnya satu. Tanda itu tidak hilang kalau nanti lupa: kanjinya mendapat tanda "Perlu diulang".
+- Isi paket terlihat satu per satu: hijau = sudah ingat, sudut oranye = perlu diulang.
+- Yang terpilih saat dibuka = paket pertama yang belum selesai. Setelah putaran, halaman hasil memperlihatkan kemajuan paketnya.
 
 ## Hubungan dengan jadwal ulang
 
@@ -27,7 +38,7 @@ Tidak ada jadwal kedua: jawabannya masuk `POST /kanji-library/kanji/{char}/revie
 - `srs.next_days` di `/kanji-library/kanji/{char}` dan `/study` = hari sampai muncul lagi bila diingat, dihitung server.
 - Jawaban dikirim di belakang layar. Yang gagal terkirim diberitahukan, dan bisa disimpan lagi selama halamannya terbuka.
 
-API baru: `GET /kanji-library/forgotten`, serta `exclude` dan `shuffle` di `GET /kanji-library/study`. Tidak ada migrasi.
+API baru: `GET /kanji-library/forgotten`, `GET /kanji-library/packs`, serta `exclude`, `shuffle`, dan `pack` di `GET /kanji-library/study`. Tidak ada migrasi.
 
 ## Yang dihapus
 

@@ -7,7 +7,7 @@ from fastapi import APIRouter, Path, Query, Response
 from app.api.deps import CurrentUser, DbSession, Viewer
 from app.schemas.kanji_library import (
     BookmarkIn, KanjiCard, KanjiCardList, KanjiDetailOut, KanjiOriginOut, KanjiOverview, ModuleDetail, ModuleList,
-    OriginTranslateOut, QuizOut, ReviewIn, ReviewOut, StatusIn, StudyListOut, TranslateOut,
+    OriginTranslateOut, PackOut, QuizOut, ReviewIn, ReviewOut, StatusIn, StudyListOut, TranslateOut,
 )
 from app.ai.study_reader import LANG_NAME
 from app.services import free_lessons
@@ -69,9 +69,15 @@ def review(body: ReviewIn, user: CurrentUser, db: DbSession, char: str = Char):
 def study(user: CurrentUser, db: DbSession, level: int = LevelQ,
           source: Literal["due", "new", "bookmark", "all"] = "all", limit: int = Query(default=20, ge=1, le=50),
           exclude: str = Query(default="", max_length=600, description="Kanji yang tidak perlu dikirim lagi"),
-          shuffle: bool = False):
-    items, due = svc.study_list(db, user, level, source, limit, exclude, shuffle)
+          shuffle: bool = False, pack: int | None = Query(default=None, ge=1, description="Hanya kanji di paket ini")):
+    items, due = svc.study_list(db, user, level, source, limit, exclude, shuffle, pack)
     return StudyListOut(items=items, total_due=due)
+
+
+@router.get("/packs", response_model=list[PackOut])
+def packs(user: CurrentUser, db: DbSession, level: int = LevelQ):
+    """Paket Kanji Flashcard: 50 kanji per paket, beserta mana yang sudah pernah diingat siswa ini."""
+    return svc.packs(db, user, level)
 
 
 @router.get("/forgotten", response_model=list[KanjiCard])

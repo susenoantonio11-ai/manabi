@@ -24,7 +24,7 @@ from app.models import (
 from app.models.enums import CollectionStatus, ContentOrigin, LearningItemType, StudyCardKind
 from app.schemas.kanji_library import (
     ExampleOut, KanjiCard, KanjiCardList, KanjiDetailOut, KanjiOriginOut, KanjiOverview, LevelSourceOut, LevelStat,
-    ModuleDetail, ModuleList, ModuleSummary, OriginTranslateOut, QuizOut, QuizQuestion, ReadingOut, ReviewOut, SourceOut,
+    ModuleDetail, ModuleList, ModuleSummary, OriginTranslateOut, PackKanji, PackOut, QuizOut, QuizQuestion, ReadingOut, ReviewOut, SourceOut,
     SrsOut, StrokeOut, TranslateOut,
 )
 from app.services import ai_service, card_review_log, kanji_origin
@@ -285,12 +285,36 @@ def review(db: Session, user: User, ch: str, grade: str) -> ReviewOut:
 
 # ------------------------------------------------------------------ belajar: flashcard dan kuis
 
+PACK_SIZE = 50
+
+
+def _packs(db: Session, level: int) -> list[list[Kanji]]:
+    """Paket flashcard satu level, urutannya tetap untuk semua siswa. Paket terakhir berisi sisanya."""
+    ks = list(db.scalars(select(Kanji).where(Kanji.origin == ContentOrigin.SOURCE, _level_clause(level))
+                         .order_by(Kanji.position, Kanji.character)))
+    return [ks[i:i + PACK_SIZE] for i in range(0, len(ks), PACK_SIZE)]
+
+
+def packs(db: Session, user: User, level: int) -> list[PackOut]:
+    st = _UserState(db, user)
+
+    def remembered(ch: str) -> bool:
+        lp = st.lp.get(c.id) if (c := st.cards.get(ch)) else None
+        return st.status(ch) == "mastered" or bool(lp and lp.correct_count)
+
+    return [PackOut(number=n, kanji=[PackKanji(character=k.character, status=st.status(k.character), remembered=remembered(k.character),
+                                               bookmarked=st.bookmarked(k.character)) for k in ks])
+            for n, ks in enumerate(_packs(db, level), 1)]
+
+
 def study_list(db: Session, user: User, level: int, source: str, limit: int, exclude: str = "",
-               shuffle: bool = False) -> tuple[list[KanjiDetailOut], int]:
+               shuffle: bool = False, pack: int | None = None) -> tuple[list[KanjiDetailOut], int]:
     """source: due (jatuh tempo/salah), new (belum dipelajari), bookmark, all. exclude = kanji yang baru saja dilihat."""
     st = _UserState(db, user)
-    ks = list(db.scalars(select(Kanji).where(Kanji.origin == ContentOrigin.SOURCE, _level_clause(level))
-                         .order_by(Kanji.position)))
+    groups = _packs(db, level)
+    if pack is not None and pack > len(groups):
+        raise _err(404, "pack_not_found", f"Paket {pack} tidak ada (tersedia {len(groups)}).")
+    ks = groups[pack - 1] if pack else [k for g in groups for k in g]
     due = [k for k in ks if st.status(k.character) == "review"]
     if source == "due":
         pick = due
