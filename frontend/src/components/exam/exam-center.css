@@ -1,9 +1,6 @@
 /* Smart Exam Room (/exam), docs/120. Dasarnya .jh dari course-hub.css. Lebar halaman hanya dari .manabi-main (docs/63). */
 .ec { --navy: #1c3f73; --green: #1f5f46; --yellow: #f3d27a; --red: #c71925; }
 .ec [lang="ja"] { word-break: auto-phrase; }
-.ec .ec-title-ja { margin: 14px 0 0; font: 700 clamp(18px, 1.7vw, 24px) / 1.4 var(--font-serif-jp), serif; }
-.ec .jh-hero { padding: 22px 0 32px; }
-.ec .jh-hero > p { margin: 0; }
 .ec .jh-btn { gap: 12px; cursor: pointer; line-height: 1.25; text-align: center; }
 .ec .jh-btn.is-line { background: #fff; color: #111; }
 .ec .jh-btn:disabled { opacity: 0.5; cursor: default; text-decoration: none; }
@@ -143,28 +140,6 @@
 .ec .cm-wave i { flex: 1; min-width: 0; border-radius: 2px; background: #111; }
 .ec .cm-wave .is-heard { background: var(--red); }
 
-/* Jatah waktu */
-.ec-time { background: #f5ecd7; }
-.ec-bar { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 16px; align-items: center; }
-.ec-bar + .ec-bar { margin-top: 12px; }
-.ec-bar > b { font: 700 26px/1.2 var(--mnb-brand-font), serif; }
-.ec-bar > div { display: flex; align-items: center; gap: 4px; min-width: 0; }
-.ec-bar em { margin-left: 10px; font-style: normal; font-weight: 700; white-space: nowrap; }
-.ec-bar button { min-width: 0; height: 58px; border: 3px solid transparent; border-radius: 6px; font-weight: 700; cursor: pointer; }
-.ec-bar button:hover { filter: brightness(1.12); }
-.ec-bar button[aria-pressed="true"] { border-color: #fff; box-shadow: 0 0 0 3px #111; }
-.ec-bar .is-yellow, .ec-legend .is-yellow::before { background: var(--yellow); }
-.ec-bar .is-green, .ec-legend .is-green::before { background: var(--green); }
-.ec-bar .is-navy, .ec-legend .is-navy::before { background: var(--navy); }
-.ec-bar .is-red, .ec-legend .is-red::before { background: var(--red); }
-.ec-bar button:not(.is-yellow) { color: #fff; }
-.ec-legend { display: flex; flex-wrap: wrap; gap: 6px 26px; margin: 20px 0 0; padding: 0; list-style: none; font-size: 16px; }
-.ec-legend li { display: flex; align-items: center; gap: 9px; }
-.ec-legend li::before { content: ""; width: 18px; height: 18px; border-radius: 4px; }
-.ec-pace { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px 40px; align-items: center; margin-top: 26px; padding-top: 26px; border-top: 2px solid #111; }
-.ec-pace p { margin: 0; font-size: 18px; }
-.ec-pace .jh-serif { margin: 4px 0 6px; font-size: clamp(28px, 3.2vw, 46px); }
-
 /* Studio Choukai */
 .ec-studio { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: hidden; border: 2px solid #111; border-radius: 10px; }
 .ec-studio > div { display: flex; flex-direction: column; min-width: 0; padding: 32px 36px; }
@@ -273,7 +248,6 @@ button.ec-no[aria-pressed="true"] { border-color: #111; }
 @media (max-width: 1180px) {
   .ec-pick, .ec-studio, .ec-path { grid-template-columns: minmax(0, 1fr); }
   .ec-sheet-body { columns: 3; }
-  .ec-pace { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 820px) {
   .ec-set, .ec-tabs { gap: 8px; }
@@ -307,10 +281,6 @@ button.ec-no[aria-pressed="true"] { border-color: #111; }
   .ec-paper { min-height: 0; padding: 20px 16px; }
   .ec-answers.is-two { grid-template-columns: minmax(0, 1fr); }
   .ec-answers button { min-height: 56px; font-size: 18px; }
-  .ec-bar { grid-template-columns: 44px minmax(0, 1fr); gap: 8px; font-size: 15px; }
-  .ec-bar > b { font-size: 20px; }
-  .ec-bar em { margin-left: 6px; }
-  .ec-bar button { height: 50px; border-width: 2px; font-size: 14px; }
   .ec-studio > div { padding: 20px 16px; }
   .ec-play { width: 62px; height: 62px; }
   .ec .cm-wave { gap: 1px; height: 58px; }

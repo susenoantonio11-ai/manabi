@@ -19,6 +19,7 @@ import "./page-video-manager.css";
 const DEFAULTS: Partial<Record<VideoSlot, { url: string; poster: string }>> = {
   "home-film": { url: OPENING_VIDEO.src, poster: "/home/opening.webp" },
   "home-classroom": { url: CLASSROOM_CLIP.src, poster: CLASSROOM_CLIP.poster },
+  "exam-promo": { url: "/exam/promo/ruang-id.mp4", poster: "/exam/promo/ruang-id.webp" },
   "home-exam": { url: EXAM_CLIP.src, poster: EXAM_CLIP.poster },
   "jlpt-demo": { url: EXAM_VIDEO.src, poster: EXAM_VIDEO.poster },
   "jft-demo": { url: EXAM_VIDEO.src, poster: EXAM_VIDEO.poster },
@@ -90,6 +91,7 @@ export function PageVideoManager() {
           <SlotCard {...slotProps("jlpt-demo")} href="/course/jlpt" />
           <SlotCard {...slotProps("jft-demo")} href="/course/jft" />
           <SlotCard {...slotProps("classroom-promo")} href="/smart-classroom" />
+          <SlotCard {...slotProps("exam-promo")} href="/exam" />
           <SlotCard {...slotProps("class-guide")} href="/course/introduce-to-japanese/class" />
         </div>
       </section>

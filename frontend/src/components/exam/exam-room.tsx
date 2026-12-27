@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Smart Exam Room (/exam), menu Exam Simulation. Halaman utamanya exam-center.tsx (docs/120), terbuka untuk tamu. Riwayat dan
- * pengaturan ujian (?tab=results, ?tab=settings) hanya untuk siswa.
+ * Smart Exam Room (/exam), menu Exam Simulation. Halaman utamanya exam-center.tsx (docs/120, docs/158) dan contoh soalnya
+ * (?tab=samples) terbuka untuk tamu. Riwayat dan pengaturan ujian (?tab=results, ?tab=settings) hanya untuk siswa.
  */
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -15,7 +15,10 @@ import { ExamCenter } from "./exam-center";
 import { EXAM_CENTER_TEXT } from "./exam-center-text";
 import { ExamResults } from "./exam-results";
 import { ExamSettingsPanel } from "./exam-settings";
+import { ExamSamples } from "./exam-studio";
 import { useExamAccess, useRoomData } from "./use-exam";
+import "@/components/course/course-hub.css";
+import "./exam-center.css";
 import "./exam-room.css";
 
 export function ExamRoom() {
@@ -27,7 +30,7 @@ export function ExamRoom() {
   if (tab === "center") return <ExamCenter key={JSON.stringify(asked)} asked={asked} access={access} data={data} />;
 
   const T = EXAM_CENTER_TEXT[locale];
-  const name = tab === "results" ? T.history : T.settings;
+  const name = { results: T.history, settings: T.settings, samples: T.samplesTab }[tab];
   return (
     <div className="mcl-scope exr" data-testid="exam-room">
       <div className="mcl-crumbs">
@@ -39,7 +42,7 @@ export function ExamRoom() {
         </nav>
       </div>
       <h1>{name}</h1>
-      {access.loading ? <Skeleton className="h-96 w-full" /> : !access.access ? <StudentGateNotice /> : tab === "results" ? <ExamResults data={data} /> : <ExamSettingsPanel />}
+      {tab === "samples" ? <ExamSamples T={T} /> : access.loading ? <Skeleton className="h-96 w-full" /> : !access.access ? <StudentGateNotice /> : tab === "results" ? <ExamResults data={data} /> : <ExamSettingsPanel />}
     </div>
   );
 }

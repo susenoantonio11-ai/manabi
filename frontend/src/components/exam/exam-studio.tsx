@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Contoh kuis dan ujian per kelas, lalu Studio Choukai (docs/120). Keduanya memakai satu pemutar suara halaman ini. "Seperti ujian"
+ * Contoh kuis dan ujian per kelas, lalu Studio Choukai (docs/120), di /exam?tab=samples sejak docs/158. Keduanya memakai satu pemutar suara halaman ini. "Seperti ujian"
  * hanya memutar sekali dan teksnya tertutup sampai siswa menjawab.
  */
 import Link from "next/link";
@@ -10,15 +10,15 @@ import { ArrowRight, Play, Square } from "lucide-react";
 import { fill } from "@/components/course/jlpt-text";
 import { TALKS, type TalkId, secondsOf } from "@/components/choukai/choukai-master-data";
 import { CHOUKAI_MASTER_TEXT } from "@/components/choukai/choukai-master-text";
-import { Wave, type VoicePlayer } from "@/components/choukai/choukai-play";
+import { useVoicePlayer, Wave, type VoicePlayer } from "@/components/choukai/choukai-play";
 import { VoiceSources } from "@/components/sources/voice-sources";
 import { DAILY_CONVERSATION_CLASS } from "@/lib/brand-assets";
+import { examSetupHref } from "@/lib/exam-room";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import type { ExamCenterText } from "./exam-center-text";
 import { CLASS_HREF, CLASS_JA, CLASS_MASTER, CLASS_SAMPLES, EXAM_CLASSES, LEVELS_ASC } from "./exam-format";
-import type { Ticket } from "./exam-ticket";
 
-type Common = { T: ExamCenterText; player: VoicePlayer; prepare: (patch: Partial<Ticket>) => void };
+type Common = { T: ExamCenterText; player: VoicePlayer };
 
 export function Section({ id, title, body, children }: { id: string; title: string; body: string; children: React.ReactNode }) {
   return (
@@ -65,7 +65,7 @@ function Answers({ options, picked, answer, onPick, testId, two }: { options: st
   );
 }
 
-export function ExamClasses({ T, player, prepare }: Common) {
+function ExamClasses({ T, player }: Common) {
   const [at, setAt] = useState(2);
   const [exam, setExam] = useState(false);
   const [picked, setPicked] = useState<number | null>(null);
@@ -126,9 +126,9 @@ export function ExamClasses({ T, player, prepare }: Common) {
             </p>
           </div>
           <div className="jh-row">
-            <a href="#pilih" className="jh-btn is-black" onClick={() => prepare({ act: exam ? "class" : "quiz", cat, size: 1 })} data-testid="class-prepare">
+            <Link href={examSetupHref(exam ? "class" : "quiz", { category: cat })} className="jh-btn is-black" data-testid="class-prepare">
               {fill(exam ? T.prepareClass : T.prepareQuiz, { x: T.cls[cat] })}
-            </a>
+            </Link>
             <Link href={CLASS_HREF[cat]} className="jh-btn is-line">
               {fill(T.open, { x: CLASS_MASTER[cat] })}
             </Link>
@@ -141,9 +141,9 @@ export function ExamClasses({ T, player, prepare }: Common) {
 
 const TALK_OF: Record<number, TalkId> = { 5: "store", 4: "clinic", 3: "home", 2: "office", 1: "radio" };
 const DARK = ["62%", "94%", "88%", "54%"];
-export const ONCE = "studio-once";
+const ONCE = "studio-once";
 
-export function ExamStudio({ T, player, prepare, heard, setHeard }: Common & { heard: boolean; setHeard: (x: boolean) => void }) {
+function ExamStudio({ T, player, heard, setHeard }: Common & { heard: boolean; setHeard: (x: boolean) => void }) {
   const { locale } = useI18n();
   const [level, setLevel] = useState(4);
   const [once, setOnce] = useState(true);
@@ -241,9 +241,9 @@ export function ExamStudio({ T, player, prepare, heard, setHeard }: Common & { h
             </p>
           )}
           <div className="jh-row">
-            <a href="#pilih" className="jh-btn is-black" onClick={() => prepare({ act: "quiz", cat: "listening", level, size: 1 })} data-testid="studio-prepare">
+            <Link href={examSetupHref("quiz", { category: "listening", level })} className="jh-btn is-black" data-testid="studio-prepare">
               {fill(T.trainChoukai, { x: `N${level}` })}
-            </a>
+            </Link>
             <Link href={CLASS_HREF.listening} className="jh-btn is-line">
               {fill(T.open, { x: DAILY_CONVERSATION_CLASS })} <ArrowRight aria-hidden />
             </Link>
@@ -254,5 +254,16 @@ export function ExamStudio({ T, player, prepare, heard, setHeard }: Common & { h
         {T.studioNote} <VoiceSources />
       </p>
     </Section>
+  );
+}
+
+export function ExamSamples({ T }: { T: ExamCenterText }) {
+  const [heard, setHeard] = useState(false);
+  const player = useVoicePlayer((series) => series === ONCE && setHeard(true));
+  return (
+    <div className="jh ec exm-in">
+      <ExamClasses T={T} player={player} />
+      <ExamStudio T={T} player={player} heard={heard} setHeard={setHeard} />
+    </div>
   );
 }

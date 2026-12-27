@@ -25,7 +25,7 @@ const has = (p, id, re) => p.waitForFunction(([i, r]) => new RegExp(r).test(docu
 
 // Tamu: semua contoh bisa dicoba, memulai ujian mengarah ke login
 const guest = await context("id");
-const g = await open(guest, "/exam");
+const g = await open(guest, "/exam?type=jlpt");
 ok((await g.getByTestId("exam-sheet").getAttribute("data-sample")) === "true" && (await g.getByTestId("sheet-sample").isVisible()), "tamu: lembar jawaban ditandai contoh");
 const papers = {};
 for (const l of [5, 4, 3, 2, 1]) {
@@ -47,21 +47,21 @@ const back = await g.locator(".ec-no.is-back").count();
 await g.getByTestId("path-right").click();
 await g.waitForFunction((n) => document.querySelectorAll(".ec-no.is-back").length === n + 1, back);
 ok((await text(g, "sheet-home")) !== before, `nomor menjadi hijau dan hitungan naik (${await text(g, "sheet-home")})`);
+await g.getByTestId("setup-start").click();
+await g.waitForURL(/\/login/);
+ok(true, "tamu yang memulai ujian diarahkan ke login");
+
+// Contoh soal per kelas dan Studio Choukai punya halamannya sendiri (docs/158)
+await g.goto(`${B}/exam?tab=samples`);
 for (const c of ["kanji", "grammar", "reading"]) {
   await g.getByTestId(`class-${c}`).click();
   await g.getByTestId("class-option-1").click();
   ok((await text(g, "class-feedback")).trim().length > 10, `contoh kelas ${c} memberi pembahasan`);
 }
-const pace = await text(g, "time-pace");
-await g.getByTestId("time-5-0").click();
-ok((await text(g, "time-pace")) !== pace && /\d/.test(await text(g, "time-pace")), "jatah detik mengikuti level dan bagian");
 await g.getByTestId("studio-play").click();
 ok(await g.waitForFunction(() => document.querySelector("[data-testid=studio-play]").dataset.playing === "true").then(() => true, () => false), "Studio Choukai memutar suara");
 await g.getByTestId("studio-option-1").click();
 ok(/\S/.test(await text(g, "studio-feedback")), "Studio Choukai memberi pembahasan");
-await g.getByTestId("setup-start").click();
-await g.waitForURL(/\/login/);
-ok(true, "tamu yang memulai ujian diarahkan ke login");
 
 // Siswa
 const mine = await context("id");
@@ -162,9 +162,9 @@ const measure = (p) => p.evaluate(() => ({
 const state = await mine.storageState();
 await Promise.all(["id", "en", "ja"].map(async (l) => {
   const c = await context(l, { storageState: state });
-  for (const q of l === "id" ? ["", "?tab=results", "?tab=settings"] : [""]) {
+  for (const q of l === "id" ? ["", "?tab=results", "?tab=settings", "?tab=samples"] : [""]) {
     const p = await open(c, `/exam${q}`);
-    for (const w of [1728, 1440, 1280, 1024, 768, 390]) {
+    for (const w of [1728, 1440, 1280, 1024, 768, 390, 360]) {
       await p.setViewportSize({ width: w, height: 900 });
       await p.waitForTimeout(200);
       const m = await measure(p);
