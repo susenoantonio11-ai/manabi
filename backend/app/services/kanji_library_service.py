@@ -24,7 +24,7 @@ from app.models import (
 from app.models.enums import CollectionStatus, ContentOrigin, LearningItemType, StudyCardKind
 from app.schemas.kanji_library import (
     ExampleOut, KanjiCard, KanjiCardList, KanjiDetailOut, KanjiOriginOut, KanjiOverview, LevelSourceOut, LevelStat,
-    ModuleDetail, ModuleList, ModuleSummary, OriginTranslateOut, QuizOut, QuizQuestion, ReadingOut, ReviewOut, SourceOut,
+    ModuleDetail, ModuleList, ModuleSummary, OriginTranslateOut, PackKanji, PackOut, QuizOut, QuizQuestion, ReadingOut, ReviewOut, SourceOut,
     SrsOut, StrokeOut, TranslateOut,
 )
 from app.services import ai_service, card_review_log, kanji_origin
@@ -212,7 +212,7 @@ def _detail(db: Session, k: Kanji, st: _UserState, sources: list[KanjiSource]) -
                  for s in sources if s.id in used or s.code == "kanjidic2"],
         issues=list(k.issues or []), notes=list(k.notes or []), card_id=str(c.id) if c else None,
         srs=SrsOut(due_at=lp.due_at, interval_days=lp.interval_days, repetitions=lp.repetitions, correct_count=lp.correct_count,
-                   incorrect_count=lp.incorrect_count) if lp else None,
+                   incorrect_count=lp.incorrect_count, next_days=card_review_log.next_days(lp)) if lp else None,
         level_note=LEVEL_NOTE)
 
 
@@ -285,11 +285,36 @@ def review(db: Session, user: User, ch: str, grade: str) -> ReviewOut:
 
 # ------------------------------------------------------------------ belajar: flashcard dan kuis
 
-def study_list(db: Session, user: User, level: int, source: str, limit: int) -> tuple[list[KanjiDetailOut], int]:
-    """source: due (jatuh tempo/salah), new (belum dipelajari), bookmark, all."""
-    st = _UserState(db, user)
+PACK_SIZE = 50
+
+
+def _packs(db: Session, level: int) -> list[list[Kanji]]:
+    """Paket flashcard satu level, urutannya tetap untuk semua siswa. Paket terakhir berisi sisanya."""
     ks = list(db.scalars(select(Kanji).where(Kanji.origin == ContentOrigin.SOURCE, _level_clause(level))
-                         .order_by(Kanji.position)))
+                         .order_by(Kanji.position, Kanji.character)))
+    return [ks[i:i + PACK_SIZE] for i in range(0, len(ks), PACK_SIZE)]
+
+
+def packs(db: Session, user: User, level: int) -> list[PackOut]:
+    st = _UserState(db, user)
+
+    def remembered(ch: str) -> bool:
+        lp = st.lp.get(c.id) if (c := st.cards.get(ch)) else None
+        return st.status(ch) == "mastered" or bool(lp and lp.correct_count)
+
+    return [PackOut(number=n, kanji=[PackKanji(character=k.character, status=st.status(k.character), remembered=remembered(k.character),
+                                               bookmarked=st.bookmarked(k.character)) for k in ks])
+            for n, ks in enumerate(_packs(db, level), 1)]
+
+
+def study_list(db: Session, user: User, level: int, source: str, limit: int, exclude: str = "",
+               shuffle: bool = False, pack: int | None = None) -> tuple[list[KanjiDetailOut], int]:
+    """source: due (jatuh tempo/salah), new (belum dipelajari), bookmark, all. exclude = kanji yang baru saja dilihat."""
+    st = _UserState(db, user)
+    groups = _packs(db, level)
+    if pack is not None and pack > len(groups):
+        raise _err(404, "pack_not_found", f"Paket {pack} tidak ada (tersedia {len(groups)}).")
+    ks = groups[pack - 1] if pack else [k for g in groups for k in g]
     due = [k for k in ks if st.status(k.character) == "review"]
     if source == "due":
         pick = due
@@ -299,8 +324,21 @@ def study_list(db: Session, user: User, level: int, source: str, limit: int) -> 
         pick = [k for k in ks if st.bookmarked(k.character)]
     else:
         pick = due + [k for k in ks if st.status(k.character) != "review"]
+    pick = [k for k in pick if k.character not in exclude]
+    if shuffle:
+        random.shuffle(pick)
     sources = list(db.scalars(select(KanjiSource)))
     return [_detail(db, k, st, sources) for k in pick[:limit]], len(due)
+
+
+def forgotten(db: Session, user: User, limit: int) -> list[KanjiCard]:
+    """Kanji yang pernah dijawab lupa atau salah dua kali atau lebih dan belum dikuasai, yang paling sering dulu."""
+    st = _UserState(db, user)
+    often = {ch: lp.incorrect_count for ch, c in st.cards.items()
+             if (lp := st.lp.get(c.id)) and lp.incorrect_count >= 2 and st.status(ch) != "mastered"}
+    top = sorted(often, key=lambda ch: (-often[ch], ch))
+    ks = {k.character: k for k in db.scalars(select(Kanji).where(Kanji.origin == ContentOrigin.SOURCE, Kanji.character.in_(top)))}
+    return [_card(ks[ch], st) for ch in top if ch in ks][:limit]
 
 
 def _meaning(k: Kanji) -> str:

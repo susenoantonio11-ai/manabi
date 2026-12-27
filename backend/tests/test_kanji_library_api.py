@@ -114,6 +114,66 @@ def test_review_quiz_and_wrong_answers(client, kanji):
     assert st["total_due"] == 1 and st["items"][0]["character"] == "日"
 
 
+def test_flashcard_page(client, kanji):
+    """Jarak hari di tombol sama dengan jadwal yang tersimpan, kartu yang sudah dilihat dilewati, dan daftar sering lupa."""
+    register(client)
+
+    def cards(**params):
+        return {c["character"]: c for c in client.get(f"{API}/study", params={"level": 5, "limit": 50, **params}).json()["items"]}
+
+    def review(ch, grade):
+        return client.post(f"{API}/kanji/{ch}/review", json={"grade": grade}).json()
+
+    assert cards()["日"]["srs"] is None
+    for days in (1, 6, 15, 38):
+        srs = cards()["日"]["srs"]
+        assert srs is None or srs["next_days"] == days
+        assert review("日", "good")["interval_days"] == days
+    assert client.get(f"{API}/forgotten").json() == []
+    review("一", "again")
+    assert client.get(f"{API}/forgotten").json() == []
+    review("一", "again")
+    assert cards()["一"]["srs"]["next_days"] == 1
+    assert [c["character"] for c in client.get(f"{API}/forgotten").json()] == ["一"]
+    # Ingat sesudah lupa: tidak perlu diulang lagi hari ini, tetapi tetap tercatat sering lupa
+    assert review("一", "good")["status"] == "learning"
+    assert "一" not in cards(source="due") and client.get(f"{API}/forgotten").json()[0]["status"] == "learning"
+    everything = cards()
+    assert set(cards(exclude="日一")) == set(everything) - {"日", "一"}
+    assert set(cards(shuffle=True)) == set(everything)
+
+
+def test_flashcard_packs(client, kanji, monkeypatch):
+    """Paket berurutan tetap, isinya tidak tumpang tindih, dan yang pernah diingat tetap tertanda walau kemudian lupa."""
+    from app.services import kanji_library_service as svc
+    monkeypatch.setattr(svc, "PACK_SIZE", 3)
+    register(client)
+
+    def packs():
+        return client.get(f"{API}/packs", params={"level": 5}).json()
+
+    first = packs()
+    chars = [k["character"] for p in first for k in p["kanji"]]
+    assert sorted(chars) == sorted(ch for ch, e in kanji.items() if e["level"] == 5)
+    assert [p["number"] for p in first] == list(range(1, len(first) + 1)) and all(len(p["kanji"]) == 3 for p in first[:-1])
+    assert not any(k["remembered"] or k["status"] != "not_started" for p in first for k in p["kanji"])
+    a, b, _ = chars[:3]
+    client.post(f"{API}/kanji/{a}/review", json={"grade": "good"})
+    client.post(f"{API}/kanji/{a}/review", json={"grade": "again"})
+    client.post(f"{API}/kanji/{b}/review", json={"grade": "again"})
+    now = {k["character"]: k for k in packs()[0]["kanji"]}
+    assert [k["character"] for p in packs() for k in p["kanji"]] == chars
+    assert (now[a]["remembered"], now[a]["status"]) == (True, "review")
+    assert (now[b]["remembered"], now[b]["status"]) == (False, "review")
+
+    def study(**params):
+        return client.get(f"{API}/study", params={"level": 5, "limit": 50, **params})
+
+    assert [c["character"] for c in study(pack=2).json()["items"]] == chars[3:6]
+    assert {c["character"] for c in study(pack=1, source="due").json()["items"]} == {a, b}
+    assert study(pack=99).status_code == 404
+
+
 def test_translate_with_ai_label(client, kanji, mock_ai):
     register(client)
     r = client.post(f"{API}/translate", params={"char": "祭"}).json()

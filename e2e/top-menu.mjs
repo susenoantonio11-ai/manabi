@@ -9,7 +9,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); console.log("✓", m); };
 const PROGRAM = [["Introduce to Japanese", "/course/introduce-to-japanese"], ["Vocabulary Master Class", "/vocabulary"], ["Kanji Master Class", "/kanji"], ["Grammar Master Class", "/grammar"], ["Reading Master Class", "/practice/reading"], ["Daily Conversation Class", "/practice/choukai"]];
 const ROOM = { "/vocabulary": "/vocabulary/learn", "/kanji": "/kanji/learn", "/practice/reading": "/practice/reading/class", "/practice/choukai": "/practice/choukai/learning/class" };
 const CLASSROOM = "/smart-classroom";
-const FEATURES = [CLASSROOM, "/exam", "/practice/reading/library", "/kanji/learn?tab=practice&drill=flashcard", "/vocabulary/learn?tab=practice&drill=flashcard", "/tutor"];
+const FEATURES = [CLASSROOM, "/exam", "/practice/reading/library", "/kanji/flashcard", "/vocabulary/learn?tab=practice&drill=flashcard", "/tutor"];
 const USER = { id: "3f2b8c1e-0000-4000-8000-000000000001", email: "siswa@example.com", display_name: "Oki", role: "learner", is_demo: false, created_at: "2026-12-01T00:00:00Z", settings: null };
 
 const browser = await chromium.launch();
@@ -70,7 +70,7 @@ await (await find("万博")).filter({ hasText: "Artikel" }).first().waitFor();
 ok(true, "judul artikel bisa dicari");
 await find("flashcard");
 await p.getByTestId("lp-search-field").first().press("Enter");
-await p.waitForURL("**/kanji/learn?**");
+await p.waitForURL("**/kanji/flashcard");
 ok(true, "Enter membuka hasil pertama");
 await p.context().close();
 

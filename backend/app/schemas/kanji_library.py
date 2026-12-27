@@ -107,6 +107,7 @@ class SrsOut(BaseModel):
     repetitions: int
     correct_count: int
     incorrect_count: int
+    next_days: int  # jarak hari bila kartu ini sekarang dijawab "ingat"
 
 
 class KanjiDetailOut(KanjiCard):
@@ -171,6 +172,18 @@ class QuizOut(BaseModel):
 class StudyListOut(BaseModel):
     items: list[KanjiDetailOut]
     total_due: int
+
+
+class PackKanji(BaseModel):
+    character: str
+    status: KanjiStatus
+    remembered: bool  # pernah dijawab ingat atau benar, tidak hilang kalau nanti lupa
+    bookmarked: bool
+
+
+class PackOut(BaseModel):
+    number: int
+    kanji: list[PackKanji]
 
 
 # ------------------------------------------------------------------ modul 50 kanji dan asal-usul kanji

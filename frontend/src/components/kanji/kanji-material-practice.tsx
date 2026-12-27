@@ -11,15 +11,15 @@ import { examForms, PRACTICE_TEXT } from "@/components/class/material-practice/p
 import { formsOf, PRACTICE_WORDS } from "@/components/class/material-practice/practice-words";
 import { api } from "@/lib/api";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
-import { kanjiFullSchema, quizSchema, shortMeaning, type Grade, type KanjiCard, type KanjiFull, type KanjiQuiz } from "@/lib/kanji-library-schemas";
+import { quizSchema, shortMeaning, type Grade, type KanjiCard, type KanjiQuiz } from "@/lib/kanji-library-schemas";
 import { AiBadge } from "./kanji-bits";
-import { KanjiPractice, sendReview } from "./kanji-practice";
+import { KanjiWriting, sendReview } from "./kanji-practice";
 
 export const kanjiMaterial = (module: number, meeting: number) => `kanji:m${module}-${meeting}`;
 
-/** Kuis dan kata yang memakai kanji pertemuan ini. null = masih dimuat, yang gagal dimuat dilewati. */
-function useMeetingData(chars: string, module: number, level: number) {
-  const [state, setState] = useState<{ key: string; quiz: KanjiQuiz["questions"]; full: KanjiFull[] } | null>(null);
+/** Kuis kanji pertemuan ini. null = masih dimuat, yang gagal dimuat dilewati. */
+function useMeetingQuiz(chars: string, module: number, level: number) {
+  const [state, setState] = useState<{ key: string; quiz: KanjiQuiz["questions"] } | null>(null);
   const key = `${module}|${chars}`;
   useEffect(() => {
     if (!chars) return;
@@ -28,8 +28,7 @@ function useMeetingData(chars: string, module: number, level: number) {
       api(`/kanji-library/quiz?level=${level}&mode=${mode}&n=10&module=${module}&chars=${encodeURIComponent(chars)}`, quizSchema)
         .then((r) => r.questions)
         .catch(() => []);
-    const full = Promise.all([...chars].map((c) => api(`/kanji-library/kanji/${encodeURIComponent(c)}`, kanjiFullSchema).catch(() => null)));
-    Promise.all([quiz("meaning"), quiz("reading"), full]).then(([a, b, list]) => alive && setState({ key, quiz: [...a, ...b], full: list.filter((x) => x !== null) }));
+    Promise.all([quiz("meaning"), quiz("reading")]).then(([a, b]) => alive && setState({ key, quiz: [...a, ...b] }));
     return () => {
       alive = false;
     };
@@ -44,7 +43,7 @@ export function KanjiMaterialPractice({ module, meeting, meetingName, cards, lev
   const W = PRACTICE_WORDS[locale];
   const K = W.kanji;
   const chars = cards.map((c) => c.character);
-  const data = useMeetingData(chars.join(""), module, level);
+  const data = useMeetingQuiz(chars.join(""), module, level);
   const name = (key: string) => t(`kanji.view.${key}` as I18nKey);
   const grade = (char: string, right: boolean, kind: Parameters<typeof sendReview>[2]) => {
     const g: Grade = right ? "good" : "again"; // salah = kanji ini masuk Perlu diulang
@@ -107,39 +106,7 @@ export function KanjiMaterialPractice({ module, meeting, meetingName, cards, lev
         })),
       ),
       onAnswer: (x, right) => grade(x.chip!, right, "writing"),
-      more: { label: W.allWriting, open: !!source, onOpen: (open) => onParams({ source: open ? "all" : null }), node: <KanjiPractice mode="writing" level={level} /> },
-    },
-    {
-      id: "flashcard",
-      testId: "kanji-drill-flashcard",
-      kind: "local",
-      unit: "card",
-      name: name("flashcard"),
-      seconds: 10,
-      forms: formsOf(K.card),
-      items:
-        data && [
-          ...cards.map((k): LocalItem => ({ id: `card:${k.character}`, form: "kanji", chip: k.character, ask: "", front: <span lang="ja">{k.character}</span>, back: <><b>{meaningOf(k)}</b><span lang="ja">{readings(k)}</span></> })),
-          ...data.full.flatMap((k) =>
-            k.words.slice(0, 2).map((w): LocalItem => ({
-              id: `card:${k.character}:${w.ja}`,
-              form: "word",
-              chip: k.character,
-              ask: "",
-              front: <span lang="ja">{w.ja}</span>,
-              back: (
-                <>
-                  <span lang="ja">{w.reading}</span>
-                  <b>
-                    {(locale === "id" && w.id) || w.en} {locale === "id" && w.id && w.id_origin === "ai_generated" && <AiBadge />}
-                  </b>
-                </>
-              ),
-            })),
-          ),
-        ],
-      onAnswer: (x, right) => x.form === "kanji" && grade(x.chip!, right, "flashcard"),
-      more: { label: W.moreCards, open: !!source, onOpen: (open) => onParams({ source: open ? "due" : null }), node: <KanjiPractice mode="flashcard" level={level} source={source} /> },
+      more: { label: W.allWriting, open: !!source, onOpen: (open) => onParams({ source: open ? "all" : null }), node: <KanjiWriting key={level} level={level} /> },
     },
   ];
   return (
