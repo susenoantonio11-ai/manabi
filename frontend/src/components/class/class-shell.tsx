@@ -300,6 +300,7 @@ export function ClassShell({
             : {
                 about: lesson?.board?.heading ?? null,
                 explain: lesson?.explainPrompt ?? (lesson?.board ? t(k("virtualClass.explainPrompt"), { p: lesson.board.heading }) : words ? t(k("virtualClass.explainPromptText"), { p: words.slice(0, 600) }) : null),
+                board: boardFacts(lesson),
                 micLang,
                 say: voice.answer,
                 onMic: () => {
@@ -448,7 +449,7 @@ export function ClassShell({
       {plain ? (
         plain(<div className="scr-tools is-top">{toolButtons}</div>)
       ) : front ? (
-        <ClassFront data={dashboard} hub={crumbs.at(-2)?.label ?? title} ready={explained.state === "ready"} date={date} name={name} addMaterial={addMaterial} tools={<div className="scr-tools">{toolButtons}</div>} onEnter={enter} />
+        <ClassFront data={dashboard} hub={crumbs.at(-2)?.label ?? title} addMaterial={addMaterial} tools={<div className="scr-tools">{toolButtons}</div>} onEnter={enter} />
       ) : (
         <ClassRoom
           root={roomRef}
@@ -544,6 +545,13 @@ export function ClassShell({
       )}
     </div>
   );
+}
+
+/** Pelajaran di papan dalam satu baris, dibaca AI saat Sensei yang bertanya. */
+function boardFacts(lesson: VirtualLesson | null) {
+  const b = lesson?.board;
+  if (!b) return null;
+  return [lesson.title, b.heading, b.reading, b.meaning, b.formation, b.note, ...b.examples.slice(0, 4).map((x) => `${x.ja} (${x.tr})`)].filter(Boolean).join(" | ").slice(0, 1500);
 }
 
 function CollectHint() {
