@@ -31,7 +31,7 @@ ok((await p.getByTestId("smart-room-books").locator("img").count()) === 5, "lima
 ok(!/belum tersedia/i.test(await p.getByTestId("smart-room-books").innerText()), "sampul tanpa tanda belum tersedia");
 await p.getByTestId("smart-room-step-form").click();
 ok(/s1\.webp/.test(await p.getByTestId("smart-room-shot").getAttribute("src")), "langkah yang ditekan mengganti gambar papan");
-ok((await p.locator("#kelas a").count()) === 6, "enam pintu kelas");
+ok((await p.locator("#kelas, .smr-doors").count()) === 0, "tanpa pilihan kelas, daftarnya ada di beranda");
 
 const size = () => p.evaluate(async () => {
   for (let y = 0; y < document.body.scrollHeight; y += 700) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 40)); }
@@ -56,8 +56,8 @@ ok((await ctx.request.post(`${B}/api/v1/auth/register`, { data: { email: mail, p
 await p.setViewportSize({ width: 1440, height: 900 });
 await open("/smart-classroom");
 await p.getByTestId("smart-room-start").first().click();
-await p.waitForURL(/#kelas$/);
-await p.getByTestId("class-pick-intro").click();
+await p.waitForURL(/\/#program$/);
+await p.goto(`${B}/course/introduce-to-japanese/class?view=dashboard`);
 await p.waitForURL(/introduce-to-japanese\/class\?view=dashboard/);
 await p.getByTestId("class-dashboard").waitFor();
 ok((await p.getByTestId("dash-strip").boundingBox()).y < 300, "pelajaran berikutnya di paling atas");
