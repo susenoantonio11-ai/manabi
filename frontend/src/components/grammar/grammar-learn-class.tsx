@@ -57,7 +57,7 @@ import {
   readGrammarLevel,
   saveGrammarLevel,
   useGrammarDetail,
-  useGrammarFacets,
+  useClassLevels,
   useGrammarPoints,
   type GrammarLevel,
 } from "./grammar-eco-data";
@@ -79,7 +79,9 @@ export function GrammarLearnClass() {
   /** Soal JLPT dan JFT yang sedang dibuka di tab Latihan, untuk Chat dan video pembahasannya. */
   const [examItem, setExamItem] = useState<RunItem | null>(null);
   const scoreOf = useMaterialScores("grammar");
-  const withPatterns = useGrammarFacets()?.data?.levels.filter((x) => x.total > 0).map((x) => x.level);
+  const classLevels = useClassLevels();
+  /** Level yang punya pola di kelas, hitungannya sama dengan roadmap (docs/147). */
+  const withPatterns = classLevels ? [5, 4, 3, 2, 1].filter((l) => classLevels.of(l).length > 0) : undefined;
 
   const setParam = useCallback(
     (patch: Record<string, string | null>) => {

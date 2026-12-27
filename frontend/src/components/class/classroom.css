@@ -304,8 +304,8 @@ html[data-class-room] .manabi-main { max-width: none; padding: 0; }
 .scr-form .scr-note { margin-top: 10px; font-size: 17px; }
 .scr-form .scr-verbs { gap: 7px; margin-top: 8px; }
 .scr-form .scr-chalkpick { min-height: 46px; padding: 2px 12px; font-size: 19px; }
-.scr-form .scr-formula { margin: 18px 0 10px; font-family: var(--zen); font-size: clamp(26px, 3.4cqw, 48px); font-weight: 900; }
-.scr-form .scr-formula > span > span { padding: 5px 18px 8px; }
+.scr-room .scr-form .scr-formula { margin: 18px 0 10px; font-family: var(--zen); font-size: clamp(26px, 3.1cqw, 46px); font-weight: 900; }
+.scr-room .scr-form .scr-formula > span > span { padding: 5px 18px 8px; }
 .scr-form-side > .scr-reading { margin: 0; font: 700 25px/1.4 var(--zen); }
 .mcl-scope .scr-form-side h3 { margin: 0 0 10px; color: #ffe27a; font: 900 20px/1.3 var(--zen); }
 .scr-form-side > :is(p, ul) { margin: 0 0 28px; }
@@ -321,7 +321,7 @@ html[data-class-room] .manabi-main { max-width: none; padding: 0; }
 .scr-framed .kjb > .kjb-steps { margin-top: 0; }
 .scr-framed .kjb-board { min-height: 25rem; }
 .scr-framed :is(.kjb, .exb) ~ *, .scr-framed .kjb > :is(p, .avc-note) { padding-inline: 24px; }
-.mcl-scope .scr-framed .kjb > :is(p, p a) { color: #fff; }
+.mcl-scope .scr-framed .kjb > p, .mcl-scope .scr-framed .kjb > :is(p, div, span) > a, .mcl-scope .scr-framed .kjb > :is(p, span):has(> a[href^="/sources"]) { color: #fff; }
 .scr-framed .scr-written.is-paper { margin: 0 24px; border-color: #ffe27a; color: #ffe27a; }
 /* Papan lima langkah */
 .scr-goals { margin: 22px 0 0; padding-left: 0; list-style: decimal inside; font-size: clamp(17px, 1.5vw, 21px); line-height: 1.75; }
@@ -544,8 +544,8 @@ html[data-class-room] .manabi-main { max-width: none; padding: 0; }
   .scr-form-side li > .scr-jp { font-size: 20px; }
   .scr-chalkpick { min-height: 46px; padding: 2px 10px; font-size: 16px; }
   .scr-chalkpick:lang(ja), .scr-chalkpick [lang="ja"] { font-size: 19px; }
-  .scr-board .scr-formula { gap: 6px; margin: 22px 0 12px; font-size: 19px; }
-  .scr-formula > span > span { padding: 6px 8px 8px; border-width: 2px; }
+  .scr-board .scr-formula, .scr-room .scr-form .scr-formula { gap: 6px; margin: 22px 0 12px; font-size: 19px; }
+  .scr-formula > span > span, .scr-room .scr-form .scr-formula > span > span { padding: 6px 8px 8px; border-width: 2px; }
   .scr-formula i { font-size: 16px; }
   .scr-board .scr-sentence { font-size: 21px; }
   .scr-options { grid-template-columns: minmax(0, 1fr); gap: 8px; }
