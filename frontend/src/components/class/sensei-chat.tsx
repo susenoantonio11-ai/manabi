@@ -32,7 +32,7 @@ const k = (key: string) => key as I18nKey;
 const LANG_KEY = "manabi.chat.lang";
 /** Kode bahasa mikrofon untuk setiap bahasa jawaban. */
 const MIC_LANG: Record<string, string> = { id: "id-ID", en: "en-US", ja: "ja-JP", zh: "zh-CN", ko: "ko-KR", vi: "vi-VN", th: "th-TH", tl: "fil-PH", my: "my-MM", km: "km-KH", ne: "ne-NP", es: "es-ES" };
-const CTX_RE = /^\[Konteks: [^\]]*\]\n/;
+const CTX_RE = /^\[Konteks: [^\]]*\]\n|\n\[Papan: [^\]]*\]$/g;
 
 /**
  * Panel chat di ClassShell (aturan user 2026-12-20): マナビ先生 hanya muncul setelah ikon Chat diklik, dengan tombol
@@ -70,6 +70,11 @@ export function SenseiChat({
   /** Bahasa jawaban yang dipilih siswa. null = bahasa situs. */
   const [picked, setPicked] = useState<string | null>(null);
   const answerIn = picked ?? locale;
+  /** Sensei yang bertanya, siswa yang menjawab (docs/154). */
+  const [asking, setAsking] = useState(false);
+  const ask = asking && !!room?.board;
+  /** Papan terakhir yang sudah diberitahukan ke AI, supaya ganti pelajaran tidak ditanya soal pelajaran lama. */
+  const told = useRef<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -105,6 +110,7 @@ export function SenseiChat({
   if ((questionId ?? null) !== forQuestion) {
     setForQuestion(questionId ?? null);
     setConvId(null);
+    setAsking(false);
     setMessages([]);
     setError(null);
     setHeard(null);
@@ -118,10 +124,13 @@ export function SenseiChat({
 
   const configured = status !== null && status !== "error" && status.configured;
 
-  async function send(text: string, aloud = false) {
+  async function send(text: string, aloud = false, byAsk = ask) {
     const body = text.trim();
     if (!body || sending || !configured) return;
-    const content = convId ? body : `[Konteks: ${context}]\n${body}`;
+    const board = byAsk ? (room?.board ?? null) : null;
+    const fresh = board !== null && board !== told.current;
+    // "]" menutup baris konteks, jadi tidak boleh ada di dalamnya. Isi papan di akhir supaya judul percakapan tetap kalimatnya.
+    const content = `${convId ? "" : `[Konteks: ${context}]\n`}${body}${fresh ? `\n[Papan: ${board.replaceAll("]", ")")}]` : ""}`;
     setSending(true);
     setError(null);
     setHeard(null);
@@ -143,10 +152,12 @@ export function SenseiChat({
           conversation_id: convId,
           question_id: convId ? null : (questionId ?? null),
           lang: answerIn,
+          ...(byAsk ? { mode: "ask" } : {}),
         },
       });
       setConvId(d.id);
       setMessages(d.messages);
+      if (board) told.current = board;
       const reply = d.messages.at(-1);
       if (aloud && room && reply && reply.role !== "user") {
         void room.say(plainText(reply.content), answerIn).then((r) => r !== "spoken" && setHeard(r));
@@ -154,7 +165,8 @@ export function SenseiChat({
       }
     } catch (e) {
       setMessages((m) => m.filter((x) => !x.id.startsWith("tmp-")));
-      setInput(body);
+      if (body !== T.senseiAskMe) setInput(body);
+      else setAsking(false);
       setError(e instanceof Error ? e.message : t(k("sensei.failed")));
     } finally {
       setSending(false);
@@ -225,11 +237,32 @@ export function SenseiChat({
           ))}
         </select>
       </label>
+      {room?.board && (
+        <div className="mss-turn" role="group" aria-label={T.chatTurn}>
+          <button type="button" aria-pressed={!ask} disabled={!configured || sending} onClick={() => setAsking(false)} data-testid="sensei-turn-you">
+            {T.youAsk}
+          </button>
+          <button
+            type="button"
+            aria-pressed={ask}
+            disabled={!configured || sending}
+            onClick={() => {
+              if (ask) return;
+              setAsking(true);
+              void send(T.senseiAskMe, false, true);
+            }}
+            data-testid="sensei-turn-ask"
+          >
+            {T.senseiAsks}
+          </button>
+        </div>
+      )}
 
       <div className="mss-body" ref={listRef} aria-live="polite">
         {messages.length === 0 ? (
           <>
             <p className="mss-intro">{t(k("sensei.intro"))}</p>
+            {room?.board && <p className="mss-intro">{T.senseiAskOffer}</p>}
             <div className="mss-suggest">
               {room?.explain && (
                 <button type="button" disabled={!configured || sending} onClick={() => void send(room.explain!)} data-testid="virtual-explain-board">
@@ -326,7 +359,7 @@ export function SenseiChat({
           rows={2}
           value={input}
           maxLength={2000}
-          placeholder={t(k("sensei.placeholder"))}
+          placeholder={ask ? T.answerHere : t(k("sensei.placeholder"))}
           disabled={!configured}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => {

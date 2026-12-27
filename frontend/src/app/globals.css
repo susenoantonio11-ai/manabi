@@ -3474,6 +3474,10 @@ html [data-rich-colors="true"][data-sonner-toast][data-type="error"] [data-close
 .mss-head p { margin: 0.1rem 0 0; font-size: 0.74rem; color: var(--mcl-muted, #4b5563); }
 .mss-lang { display: flex; align-items: center; justify-content: space-between; gap: 0.7rem; padding: 0.45rem 1rem; border-bottom: 1px solid var(--mcl-line, #e5e7eb); font-size: 0.78rem; }
 .mss-lang select { min-width: 0; max-width: 60%; padding: 0.3rem 0.5rem; border: 1px solid var(--mcl-line, #e5e7eb); border-radius: 8px; background: var(--mcl-paper, #fff); color: var(--manabi-ink); font-size: 0.82rem; }
+.mss-turn { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem; padding: 0.45rem 1rem; border-bottom: 1px solid var(--mcl-line, #e5e7eb); }
+.mss-turn button { min-height: 2.75rem; padding: 0.3rem 0.5rem; border-radius: 10px; background: #f1ede2; color: var(--manabi-ink); font-size: 0.85rem; font-weight: 700; line-height: 1.25; }
+.mss-turn button[aria-pressed="true"] { background: #ffd45e; }
+.mss-turn button:disabled { opacity: 0.55; }
 .mss-body { flex: 1; display: grid; align-content: start; gap: 0.7rem; padding: 0.9rem 1rem; max-height: 24rem; overflow-y: auto; }
 .mss-chat.is-compact .mss-body { max-height: 18rem; }
 .mss-intro { margin: 0; font-size: 0.84rem; line-height: 1.5; }
