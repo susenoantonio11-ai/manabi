@@ -127,7 +127,7 @@ const tall = await m.evaluate(() => ["exam-pick", "exam-sheet", "exam-goal"].map
 ok(tall.every(([h, f], i) => h <= [600, 800, 470][i] && f <= 28), `tampilan siswa 35 sampai 40 persen lebih kecil ${JSON.stringify(tall)}`);
 const linked = await open(mine, "/exam?type=quiz&level=3");
 await linked.getByTestId("exam-ticket").waitFor();
-ok(await linked.evaluate(() => document.querySelector("#pilih").getBoundingClientRect().top < 300), "tautan ke satu ujian: kartunya paling atas");
+ok(await linked.evaluate(() => document.querySelector("#pilih").getBoundingClientRect().top < 400), "tautan ke satu ujian: kartunya tepat di bawah pengingat hari ujian");
 await linked.goto(`${B}/exam#pilih`);
 await linked.waitForFunction(() => { const r = document.querySelector("#pilih")?.getBoundingClientRect(); return r && r.top >= 0 && r.top < 200; }).then(() => ok(true, "/exam#pilih langsung ke kartunya"), () => ok(false, "/exam#pilih langsung ke kartunya"));
 await linked.close();

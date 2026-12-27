@@ -19,6 +19,31 @@
 .ec-strip nav { display: flex; flex-wrap: wrap; gap: 0 26px; }
 .ec-strip nav a { font-weight: 500; }
 
+/* Pengingat hari ujian: biru nila, kuning mulai 30 hari, merah mulai 7 hari */
+.ec-remind { padding: 14px 0; background: var(--navy); color: #fff; color-scheme: light; }
+.ec-remind.is-wait { min-height: 104px; background: #26325c; }
+.ec-remind > div { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 28px; align-items: center; }
+.ec .ec-remind-left, .ec-remind p { margin: 0; }
+.ec-remind-left { padding-right: 28px; border-right: 1px solid currentColor; font-size: 17px; font-weight: 700; white-space: nowrap; }
+.ec-remind-left b { color: var(--yellow); font-size: 52px; line-height: 1; font-variant-numeric: tabular-nums; }
+.ec-remind-say { grid-column-end: -2; }
+.ec-remind-say:first-child { grid-column-start: 1; }
+.ec-remind h2 { font-size: 21px; line-height: 1.4; }
+.ec-remind h2 [lang] { display: inline; font: inherit; color: var(--yellow); white-space: nowrap; }
+.ec-remind-say p { margin-top: 4px; font-size: 15px; line-height: 1.5; }
+.ec-remind time { font-weight: 700; font-variant-numeric: tabular-nums; }
+.ec-remind-set { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 14px; max-width: 420px; font-size: 15px; }
+.ec-remind-set label { font-weight: 700; }
+.ec-remind-set small { flex-basis: 100%; font-size: 14px; text-align: right; }
+.ec-remind-set input { width: 160px; height: 42px; padding: 0 10px; border: 1.5px solid #111; border-radius: 6px; background: #fff; color: #111; font-size: 16px; font-weight: 700; }
+.ec-remind-set button { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 4px 16px; border: 1.5px solid #111; border-radius: 6px; background: #fff; color: #111; font-weight: 700; cursor: pointer; }
+.ec-remind-set button:disabled { opacity: 0.6; cursor: default; }
+.ec-remind-set a { display: inline-flex; align-items: center; min-height: 42px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.ec-remind-set svg { width: 18px; height: 18px; }
+.ec-remind.is-near { background: var(--yellow); color: #111; }
+.ec-remind.is-near :is(.ec-remind-left b, h2 [lang]) { color: #111; }
+.ec-remind.is-now { background: var(--red); }
+
 /* Pilihan dan kartu ujian */
 .ec-pick { --navy: #26325c; --go: var(--font-sans-jp), sans-serif; padding: 20px 0 28px; background: #e9ebee; color-scheme: light; }
 .smr.ec { scroll-margin-top: 5.5rem; }
@@ -250,10 +275,9 @@ button.ec-no[aria-pressed="true"] { border-color: #111; }
 .ec-goal { padding: 28px 0; background: #e9ebee; color-scheme: light; }
 .ec-goal-card { display: grid; grid-template-columns: 330px minmax(0, 1fr); margin-top: 16px; background: #fff; }
 .ec-goal-date { display: flex; flex-direction: column; padding: 16px 0 8px; background: var(--navy); color: #fff; }
-.ec-goal-date > :is(label, input, p) { margin: 0 20px; }
-.ec-goal-date label { font-size: 15px; line-height: 1.5; }
-.ec-goal-date input { height: 42px; margin-top: 10px; padding: 0 12px; border: 0; border-radius: 6px; background: #fff; color: #111; font-size: 16px; font-weight: 700; }
-.ec .ec-goal-date p { margin: 8px 20px 12px; color: var(--yellow); font-size: 17px; font-weight: 700; }
+.ec .ec-goal-date p { margin: 0 20px; font-size: 15px; line-height: 1.5; }
+.ec .ec-goal-date .ec-goal-day { margin: 6px 20px 16px; }
+.ec-goal-day b { display: block; color: var(--yellow); font-size: 22px; }
 .ec-phases { display: grid; margin-top: auto; }
 .ec-phases button { display: grid; gap: 2px; padding: 6px 20px; border-top: 1px solid rgb(255 255 255 / 0.24); color: #fff; line-height: 1.4; text-align: left; cursor: pointer; }
 .ec-phases b { font-size: 16px; }
@@ -357,8 +381,19 @@ button.ec-no[aria-pressed="true"] { border-color: #111; }
   .ec-path li { grid-template-columns: 40px minmax(0, 1fr); }
   .ec-path li > :is(a, button, .ec-try) { grid-column: 2; justify-self: start; }
   .ec-goal-date { padding-top: 16px; }
-  .ec-goal-date > :is(label, input) { margin-inline: 14px; }
-  .ec .ec-goal-date p { margin: 8px 14px 12px; font-size: 16px; }
+  .ec .ec-goal-date p { margin-inline: 14px; }
+  .ec .ec-goal-date .ec-goal-day { margin: 4px 14px 12px; }
+  .ec-remind { padding: 12px 0; }
+  .ec-remind > div { grid-template-columns: auto minmax(0, 1fr); gap: 8px 14px; }
+  .ec-remind-left { display: grid; justify-items: center; padding-right: 14px; font-size: 14px; }
+  .ec-remind-left b { font-size: 38px; }
+  .ec-remind-say { grid-column-end: -1; }
+  .ec-remind h2 { font-size: 17px; }
+  .ec-remind-say p { font-size: 13px; }
+  .ec-remind-set { grid-column: 1 / -1; justify-content: flex-start; max-width: none; }
+  .ec-remind-set small { text-align: left; }
+  .ec-remind-set label { flex-basis: 100%; }
+  .ec-remind-set :is(button, a) { min-height: 38px; font-size: 14px; }
   .ec-phases button { padding: 8px 14px; }
   .ec-goal-week { padding: 16px 14px; gap: 14px; }
   .ec-week { grid-template-columns: minmax(0, 1fr); gap: 6px; }

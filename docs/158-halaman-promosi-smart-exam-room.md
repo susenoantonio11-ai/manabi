@@ -76,3 +76,13 @@ User: "perbaiki design kapan hari ujianmu dan setiap jawaban punya jalan pulang,
 - **Jalan pulang** menjadi kartu di samping kertas: soalnya, jawaban siswa di samping yang benar, lalu garis sampai cap 合格.
 - **Tujuan**: tanggal dan tiga masa belajar di kolom biru nila, satu minggu menjadi tujuh kartu hari yang terpisah.
 - Tinggi di 1440 px: lembar jawaban dari 824 sampai 1000 menjadi sekitar 780, tujuan tetap sekitar 445.
+
+## Perubahan 2026-12-27 19:43 WIB
+
+User: "saya minta tanggal kapan ujian diposisikan di atas sekali sehingga menjadi pengingat, dan tanggalnya harus live dan diberi peringatan misalnya ayo belajar ujianmu tinggal 30 hari lagi. ganbaru ze!"
+
+- **Pengingat hari ujian** (`exam-reminder.tsx`) ada di paling atas halaman siswa: sisa hari, kalimat penyemangat dengan 頑張るぜ！, tanggal dan jam hari ini yang berjalan, tanggal ujian, dan tombol "Ganti tanggal".
+- Sisa harinya berganti sendiri tepat tengah malam menurut jam perangkat. Kalimatnya berbeda untuk hari ini, besok, sampai 7, 30, 90 hari, dan lebih lama. Warnanya biru nila, kuning mulai 30 hari, merah mulai 7 hari.
+- Tanggalnya sekarang **tersimpan di akun** (`target_exam_date`, API pengaturan yang sudah ada), sebelumnya hilang begitu halaman ditutup. Lonceng dan My Learning memakai tanggal yang sama.
+- Belum ada tanggal = ditanya, tidak ditebak. Jadwal di bawah (sekarang "Jadwal belajar sampai hari ujian") memakai tanggal yang sama, atau contoh yang ditandai.
+- Pengingat ini hanya tampil di halaman, belum mengirim email atau notifikasi ponsel.
