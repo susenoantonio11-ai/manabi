@@ -63,6 +63,25 @@ def tokens(text: str | None) -> list[dict]:
     return merged
 
 
+def marked(text: str, term: str) -> list[dict]:
+    """tokens() dengan m=True di kata yang dipelajari, juga bila berubah bentuk (食べる di 食べました)."""
+    from sudachipy import SplitMode
+    with _lock:
+        spans = [(m.begin(), m.end()) for m in _tokenizer().tokenize(text, SplitMode.C) if term in (m.surface(), m.dictionary_form())]
+    if not spans and (at := text.find(term)) >= 0:
+        spans = [(at, at + len(term))]
+    out, pos = [], 0
+    for t in tokens(text):
+        end = pos + len(t["s"])
+        if t["r"] is not None:
+            out.append({**t, "m": any(a < end and b > pos for a, b in spans)})
+        else:
+            cuts = sorted({pos, end, *(x for s in spans for x in s if pos < x < end)})
+            out += [{"s": text[a:b], "r": None, "m": any(x <= a and b <= y for x, y in spans)} for a, b in zip(cuts, cuts[1:], strict=False)]
+        pos = end
+    return out
+
+
 def reading_text(toks: list[dict]) -> str:
     return "".join(t["r"] or t["s"] for t in toks)
 
