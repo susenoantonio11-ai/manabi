@@ -38,13 +38,14 @@ export type PlayerButtons = {
   onEdit?: () => void;
 };
 
-function Menu({ rows, onClose }: { rows: MenuRow[]; onClose: () => void }) {
+function Menu({ rows: all, only, onClose }: { rows: MenuRow[]; /** Hanya baris ini, langsung terbuka dan semua pilihannya terlihat. */ only?: string; onClose: () => void }) {
   const { locale } = useI18n();
+  const rows = only ? all.filter((r) => r.id === only) : all;
   const [open, setOpen] = useState<string | null>(rows[0]?.id ?? null);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const away = (e: PointerEvent) => {
-      if (!(e.target as Element).closest?.(".pls-menu, .pls-gear")) onClose();
+      if (!(e.target as Element).closest?.(".pls-menu, .pls-gear, .pls-cc")) onClose();
     };
     const key = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
@@ -60,7 +61,7 @@ function Menu({ rows, onClose }: { rows: MenuRow[]; onClose: () => void }) {
     };
   }, [onClose]);
   return (
-    <div className="pls-menu mnb-scroll" ref={box} role="group" aria-label={CLASSROOM_TEXT[locale].settings} data-testid="explainer-menu">
+    <div className={`pls-menu mnb-scroll${only ? " is-one" : ""}`} ref={box} role="group" aria-label={CLASSROOM_TEXT[locale].settings} data-testid="explainer-menu">
       {rows.map((r) => (
         <div key={r.id}>
           <button type="button" className="pls-row" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)} data-testid={`explainer-menu-${r.id}`}>
@@ -81,10 +82,12 @@ function Menu({ rows, onClose }: { rows: MenuRow[]; onClose: () => void }) {
           )}
         </div>
       ))}
-      <div className="pls-row is-zoom">
-        <span>{CLASSROOM_TEXT[locale].zoom}</span>
-        <BoardZoom />
-      </div>
+      {!only && (
+        <div className="pls-row is-zoom">
+          <span>{CLASSROOM_TEXT[locale].zoom}</span>
+          <BoardZoom />
+        </div>
+      )}
     </div>
   );
 }
@@ -98,8 +101,8 @@ export function PlayerScreen({ className, buttons: b, track, caption, status, no
   const timer = useRef(0);
   const touch = useRef(false);
   const [awake, setAwake] = useState(false);
-  const [menu, setMenu] = useState(false);
-  const shown = !b.playing || awake || menu;
+  const [menu, setMenu] = useState<boolean | string>(false);
+  const shown = !b.playing || awake || !!menu;
 
   const wake = useCallback(() => {
     window.clearTimeout(timer.current);
@@ -116,6 +119,12 @@ export function PlayerScreen({ className, buttons: b, track, caption, status, no
       delete room.dataset.quiet;
     };
   }, [shown, menu]);
+
+  /** Menyalakan subtitle langsung memperlihatkan 12 bahasanya, supaya siswa tahu bahasanya bisa dipilih (docs/152). */
+  const captions = () => {
+    setMenu(b.cc ? false : "subtitle");
+    b.onCc();
+  };
 
   const icon = (label: string, node: ReactNode, onClick: () => void, extra: { off?: boolean; pressed?: boolean; test?: string; cls?: string } = {}) => (
     <button type="button" className={extra.cls} onClick={onClick} disabled={extra.off} aria-pressed={extra.pressed} aria-label={label} title={label} data-testid={extra.test}>
@@ -166,14 +175,14 @@ export function PlayerScreen({ className, buttons: b, track, caption, status, no
             {icon(b.mute ? t(k("explainer.unmute")) : t(k("explainer.mute")), b.mute ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />, b.onMute, { pressed: b.mute, cls: "pls-volume", test: "explainer-mute" })}
             <span className="exp-count">{b.time}</span>
             {b.onEdit && icon(T.editBoard, <PenLine aria-hidden />, b.onEdit, { cls: "pls-first", test: "board-edit" })}
-            {icon(t(k("explainer.captions")), b.cc ? <Captions aria-hidden /> : <CaptionsOff aria-hidden />, b.onCc, { pressed: b.cc, cls: b.onEdit ? undefined : "pls-first", test: "explainer-cc" })}
-            <button type="button" className="pls-gear" onClick={() => setMenu(!menu)} aria-expanded={menu} aria-label={T.settings} title={T.settings} data-testid="explainer-gear">
+            {icon(t(k("explainer.captions")), b.cc ? <Captions aria-hidden /> : <CaptionsOff aria-hidden />, captions, { pressed: b.cc, cls: b.onEdit ? "pls-cc" : "pls-cc pls-first", test: "explainer-cc" })}
+            <button type="button" className="pls-gear" onClick={() => setMenu(menu !== true)} aria-expanded={menu === true} aria-label={T.settings} title={T.settings} data-testid="explainer-gear">
               <Settings aria-hidden />
             </button>
             {icon(t(k(full.on ? "virtualClass.exitFull" : "virtualClass.full")), full.on ? <Minimize aria-hidden /> : <Maximize aria-hidden />, full.toggle, { pressed: full.on, test: "explainer-full" })}
           </div>
         </div>
-        {menu && <Menu rows={b.menu} onClose={() => setMenu(false)} />}
+        {menu && <Menu key={String(menu)} rows={b.menu} only={menu === true ? undefined : menu} onClose={() => setMenu(false)} />}
       </div>
       <footer className="scr-foot pls-foot">
         {note}

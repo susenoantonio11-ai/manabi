@@ -20,6 +20,7 @@ import { TipBox } from "@/components/class/material-desk/tip-card";
 import type { DeskText } from "@/components/class/material-desk/desk-text";
 import { Head, Pick, Rule } from "@/components/class/material-desk/parts";
 import { Jump, MainButton, RoomHead, Ticket, Ways, WorkList, WorkRow, type BoardDesk, type VideoWay } from "@/components/class/video-desk";
+import { SubtitleFill } from "@/components/class/material-desk/subtitle-fill";
 import { VideoFolders } from "@/components/class/video-folders";
 import { VideoDownload } from "@/components/class/video-download";
 import { VideoMaker } from "@/components/class/video-maker";
@@ -678,6 +679,7 @@ export function ExplainerVideoStudio({ T, items, onItems, ensure, picker, way, o
             <WorkList rows={liveBoards} testId="exs-items" />
           </section>
         )}
+        <SubtitleFill T={T} />
       </div>
 
       <div className="v-room" hidden={room !== "board"}>

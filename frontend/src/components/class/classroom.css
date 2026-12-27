@@ -663,6 +663,10 @@ button.pls-row:hover:not([aria-expanded="true"]) { background: #f6f4ef; }
 .pls-options button:disabled { opacity: 0.6; }
 .pls-options [aria-checked="true"] { font-weight: 700; }
 .pls-options svg { flex: none; width: 20px; height: 20px; stroke-width: 3; }
+/* Daftar subtitle dari tombolnya: dua kolom, supaya 12 bahasa terlihat tanpa digulung (docs/152) */
+.pls-menu.is-one .pls-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: none; }
+.pls-menu.is-one .pls-options button { padding-left: 14px; }
+.pls-menu.is-one .pls-options button:nth-child(-n + 2) { grid-column: 1 / -1; }
 .pls-row.is-zoom { justify-content: space-between; }
 .pls-menu .scr-zoom { border-color: #111; background: #fff; color: #111; }
 .pls-menu .scr-zoom button:hover:not(:disabled) { background: #f6f4ef; }
