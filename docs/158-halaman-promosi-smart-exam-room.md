@@ -85,5 +85,5 @@ User: "saya minta tanggal kapan ujian diposisikan di atas sekali sehingga menjad
 - Sisa harinya berganti sendiri tepat tengah malam menurut jam perangkat. Kalimatnya berbeda untuk hari ini, besok, sampai 7, 30, 90 hari, dan lebih lama. Warnanya biru nila, kuning mulai 30 hari, merah mulai 7 hari.
 - Tanggalnya sekarang **tersimpan di akun** (`target_exam_date`, API pengaturan yang sudah ada), sebelumnya hilang begitu halaman ditutup. Lonceng dan My Learning memakai tanggal yang sama.
 - Belum ada tanggal = ditanya, tidak ditebak. Jadwal di bawah (sekarang "Jadwal belajar sampai hari ujian") memakai tanggal yang sama, atau contoh yang ditandai.
-- **Pengunjung juga melihatnya** di paling atas halaman promosi (user 19:51 WIB). Tanggalnya diingat di perangkat mereka, dan setelah masuk menjadi usulan yang tinggal disimpan ke akun. Tautannya menuju pendaftaran.
+- **Pengunjung juga melihatnya** di paling atas halaman promosi (user 19:51 WIB). Tanggalnya diingat di perangkat mereka, dan setelah masuk menjadi usulan yang tinggal disimpan ke akun. Tautannya menuju pendaftaran. Warnanya **selalu kuning**, juga saat tanggalnya belum diisi (user 20:01 WIB), hurufnya sama dengan milik siswa.
 - Pengingat ini hanya tampil di halaman, belum mengirim email atau notifikasi ponsel.

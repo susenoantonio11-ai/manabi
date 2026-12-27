@@ -47,7 +47,7 @@ const noChange = () => () => undefined;
 
 /** Tanggal ujian: di akun untuk siswa, di perangkat untuk pengunjung. */
 export function useExamDate(planner: RoomData["planner"]) {
-  const { user, reload } = useAuth();
+  const { status, user, reload } = useAuth();
   const [local, setLocal] = useState<string | null>(null);
   const device = useSyncExternalStore(noChange, readDevice, () => null);
   const value = local ?? (user ? null : device) ?? user?.settings?.target_exam_date ?? planner?.plan?.ends_on ?? null;
@@ -64,7 +64,7 @@ export function useExamDate(planner: RoomData["planner"]) {
     }
     setLocal(next);
   };
-  return { value, save, guest: !user, suggested: device };
+  return { value, save, guest: !user, loading: status === "loading", suggested: device };
 }
 export type ExamDate = ReturnType<typeof useExamDate>;
 
@@ -77,11 +77,12 @@ export function ExamReminder({ T, date }: { T: ExamCenterText; date: ExamDate })
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  if (!now) return <div className="ec-remind is-wait" />;
+  if (!now || date.loading) return <div className="ec-remind is-wait" />;
 
   const days = date.value ? daysTo(date.value, now) : null;
   const ahead = days !== null && days >= 0;
-  const tone = !ahead ? "" : days <= 7 ? " is-now" : days <= 30 ? " is-near" : "";
+  // Pengunjung selalu kuning, juga sebelum tanggalnya diisi (user 2026-12-27 20:01 WIB)
+  const tone = date.guest ? " is-near" : !ahead ? "" : days <= 7 ? " is-now" : days <= 30 ? " is-near" : "";
   const long = (d: Date) => d.toLocaleDateString(INTL_LOCALE[locale], { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   const today = dayIso(now);
   const next = draft ?? (ahead ? date.value! : date.suggested && date.suggested >= today ? date.suggested : "");
