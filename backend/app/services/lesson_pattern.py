@@ -33,12 +33,19 @@ def _shared(db: Session, pattern: str) -> GrammarPattern | None:
     return db.scalar(select(GrammarPattern).where(GrammarPattern.owner_id.is_(None), GrammarPattern.normalized == gs.normalize(pattern)))
 
 
-def choices(db: Session, user: User, program: str, level: int) -> list[PatternChoice]:
-    """Katalog satu level digabung dengan pola yang sudah ada. Pola yang sudah ada dipakai (juga bila guru menaruhnya di level
-    lain), jadi tidak ada pola ganda. Pola di luar katalog tampil paling atas."""
+def choices(db: Session, user: User, program: str, level: int, keep: uuid.UUID | None = None) -> list[PatternChoice]:
+    """Pola di kelas Grammar level ini (docs/147), urutannya sama dengan GET /grammar yang dibaca kelas, lalu nama di katalog yang
+    belum ada di kelas itu. Level yang punya buku tata bahasa hanya berisi pola bukunya dan pola yang sudah punya video. Pola yang sudah ada dipakai (juga bila guru menaruhnya di level lain), jadi tidak ada pola ganda.
+    Kelas JFT punya susunannya sendiri: katalog levelnya, didahului pola JFT di luar katalog."""
     items = gs.list_grammar(db, user)
     jft = program == "jft"
     by_norm = {gs.normalize(g.pattern): g for g in sorted(items, key=lambda g: g.owned, reverse=True)}
+    book = grammar_book.grammar_ids(db, level) if not jft else set()  # pola buku tata bahasa yang levelnya lain (docs/144)
+    if book:
+        stay = grammar_book.with_video(db) | {keep}
+        return [PatternChoice(pattern=g.pattern, row="", item=g, in_class=True) for g in items if g.id in book or (g.jlpt_level == level and g.id in stay)]
+    in_class = [] if jft else [g for g in items if g.jlpt_level == level]
+    taught = {g.id for g in in_class}
     listed, used = [], set()
     for e in grammar_catalog.entries():
         if e.level != level:
@@ -46,12 +53,13 @@ def choices(db: Session, user: User, program: str, level: int) -> list[PatternCh
         item = next((by_norm[k] for k in e.keys if k in by_norm), None)
         if item is not None:
             used.add(item.id)
+            if item.id in taught:
+                continue
         # Pola yang belum dipakai JFT tetap tampil dengan nama yang sudah ada, dan ditandai JFT saat guru memakainya
         ready = item if item is not None and (item.in_jft or not jft) else None
         listed.append(PatternChoice(pattern=item.pattern if item else e.pattern, row=e.row, item=ready))
-    book = grammar_book.grammar_ids(db, level) if not jft else set()  # pola buku tata bahasa yang levelnya lain (docs/144)
-    extra = [g for g in items if (g.jlpt_level == level or g.id in book) and g.id not in used and (g.in_jft or not jft)]
-    return [PatternChoice(pattern=g.pattern, row="", item=g) for g in extra] + listed
+    extra = [g for g in items if g.jlpt_level == level and g.id not in used and g.in_jft] if jft else in_class
+    return [PatternChoice(pattern=g.pattern, row="", item=g, in_class=not jft) for g in extra] + listed
 
 
 def _check(body: PatternIn, *, need_meaning: bool = True) -> None:

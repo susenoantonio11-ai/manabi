@@ -21,6 +21,8 @@ const infoSchema = z.object({
   lessons: z.boolean().default(false),
   /** Buku tata bahasa (docs/144): urutan polanya dan pasangannya di Grammar Library. */
   patterns: z.array(z.object({ n: z.number(), week: z.number(), grammar_id: z.string() })).default([]),
+  /** Pola yang sudah punya video, tetap di kelas walau tidak ada di buku (docs/147). */
+  with_video: z.array(z.string()).default([]),
   download_access: z.enum(["official", "students"]),
   /** null = akun ini tidak boleh mengunduh */
   downloads: z.array(fileSchema).nullable(),

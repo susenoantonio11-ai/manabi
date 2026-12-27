@@ -15,6 +15,9 @@ import type { DeskText } from "@/components/class/material-desk/desk-text";
 import { Pick, Rule } from "@/components/class/material-desk/parts";
 import type { VideoWay } from "@/components/class/video-desk";
 import { MaterialPick } from "@/components/class/material-pick";
+import { useCurriculumInfo } from "@/components/about/curriculum-api";
+import { grammarBookOf } from "@/components/about/curriculum-data";
+import { classGroups } from "@/components/grammar/grammar-eco-data";
 import { api } from "@/lib/api";
 import {
   EXPLAIN_LANGS,
@@ -36,7 +39,7 @@ import {
   type ExplainerItem,
 } from "@/lib/explainers";
 import { videoStates, type ExplainerVideoItem, type VideoMark } from "@/lib/explainer-videos";
-import { grammarItemSchema } from "@/lib/grammar-schemas";
+import { grammarItemSchema, type GrammarItem } from "@/lib/grammar-schemas";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { PROGRAMS, type Destination } from "@/lib/material-destinations";
 import { MATERIAL_CODES, MATERIAL_JA, PROGRAM_KINDS, kindOfKey, materialCode, type MaterialKind } from "@/lib/material-types";
@@ -53,8 +56,8 @@ const programOf = (key: string | null, dest: Destination): Program => {
   if (key && /^(question|choukai|passage|article|vocab):/.test(key)) return "jlpt";
   return key && dest.program === "foundation" && !key.startsWith("topic:") ? "jlpt" : dest.program;
 };
-/** Pilihan pola: item null = nama pola dari katalog JLPT yang materinya belum dibuat (docs/80). */
-const choiceList = z.array(z.object({ pattern: z.string(), row: z.string(), item: grammarItemSchema.nullable() }));
+/** Pilihan pola: in_class = ada di roadmap kelas Grammar level ini, item null = nama pola dari katalog JLPT yang materinya belum dibuat (docs/80). */
+const choiceList = z.array(z.object({ pattern: z.string(), row: z.string(), item: grammarItemSchema.nullable(), in_class: z.boolean() }));
 type PatternChoice = z.infer<typeof choiceList>[number];
 const adminList = z.array(explainerAdminSchema);
 const msg = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
@@ -432,18 +435,28 @@ function SourceCard({ s, code, warnings, tx }: { s: ExplainSource; code: string 
 }
 
 function GrammarPick({ mark, program, level, lessons, onLevel, value, onPick, fresh, onFresh, register, tx, id }: { mark: VideoMark; program: PatternProgram; level: number; /** Pertemuan pola yang isinya ada di kode (kelas JFT). */ lessons: CodeLesson[]; onLevel: (n: number) => void; value: string | null; onPick: (k: string | null) => void; fresh: string | null; onFresh: (pattern: string | null) => void; register: (id: string, resolve: PatternResolve | null) => void; tx: Tx; id: string }) {
-  const [items, setItems] = useState<PatternChoice[] | null>(null);
+  // Daftar level sebelumnya tidak ditampilkan dengan nama level yang baru
+  const [got, setGot] = useState<{ at: string; items: PatternChoice[] } | null>(null);
+  const at = `${program}-${level}`;
+  const items = got?.at === at ? got.items : null;
   const [tick, setTick] = useState(0);
   useEffect(() => {
     let alive = true;
-    api(`/admin/explainers/patterns?program=${program}&level=${level}`, choiceList)
-      .then((d) => alive && setItems(d))
-      .catch(() => alive && setItems([]));
+    api(`/admin/explainers/patterns?program=${program}&level=${level}${value?.startsWith("grammar:") ? `&keep=${value.slice(8)}` : ""}`, choiceList)
+      .then((d) => alive && setGot({ at, items: d }))
+      .catch(() => alive && setGot({ at, items: [] }));
     return () => {
       alive = false;
     };
-  }, [level, program, tick, value]);
-  const rows = [...new Set(items?.map((c) => c.row) ?? [])];
+  }, [at, level, program, tick, value]);
+  // Urutan dan modulnya sama dengan roadmap kelas Grammar (docs/147). Nama katalog yang belum ada di kelas menyusul di bawahnya.
+  const edition = program === "jlpt" ? grammarBookOf(level) : undefined;
+  const { info: book } = useCurriculumInfo(edition?.slug, !!edition);
+  const ready = !!items && !(edition && book === undefined);
+  const modules = useMemo(() => classGroups((items ?? []).flatMap((c) => (c.in_class && c.item ? [c.item] : [])), level, book), [items, level, book]);
+  const others = items?.filter((c) => !c.in_class) ?? [];
+  const rows = [...new Set(others.map((c) => c.row))];
+  const label = (item: GrammarItem, name: string) => mark(`grammar:${item.id}`, `${name}${item.jlpt_level !== level ? ` · N${item.jlpt_level}` : ""} · ${tx("nQuestions", { n: item.question_count })}`);
   const NEW = "new:";
   return (
     <>
@@ -455,14 +468,24 @@ function GrammarPick({ mark, program, level, lessons, onLevel, value, onPick, fr
           onChange={(e) => (e.target.value.startsWith(NEW) ? onFresh(e.target.value.slice(NEW.length)) : onPick(e.target.value || null))}
           data-testid={`${id}-grammar`}
         >
-          <option value="">{!items ? tx("loading") : items.length ? tx("choose") : tx("newPattern.none")}</option>
-          {rows.map((row) => (
-            <optgroup key={row} label={row ? tx("newPattern.row", { row }) : tx("newPattern.added")}>
-              {items
-                ?.filter((c) => c.row === row)
+          <option value="">{!ready ? tx("loading") : items.length ? tx("choose") : tx("newPattern.none")}</option>
+          {ready &&
+            modules.map((m) => (
+              <optgroup key={`m${m.index}`} label={tx("newPattern.module", { n: String(m.index).padStart(2, "0"), name: m.name || tx("newPattern.otherModule") })}>
+                {m.items.map((item, i) => (
+                  <option key={item.id} value={`grammar:${item.id}`}>
+                    {label(item, `${i + 1}. ${item.pattern}`)}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          {ready && rows.map((row) => (
+            <optgroup key={row} label={row ? tx(program === "jlpt" ? "newPattern.outside" : "newPattern.row", { row, n: level }) : tx("newPattern.added")}>
+              {others
+                .filter((c) => c.row === row)
                 .map(({ pattern, item }) => (
                   <option key={item?.id ?? pattern} value={item ? `grammar:${item.id}` : NEW + pattern}>
-                    {item ? mark(`grammar:${item.id}`, `${pattern}${item.jlpt_level !== level ? ` · N${item.jlpt_level}` : ""} · ${tx("nQuestions", { n: item.question_count })}`) : pattern}
+                    {item ? label(item, pattern) : pattern}
                   </option>
                 ))}
             </optgroup>
@@ -479,7 +502,7 @@ function GrammarPick({ mark, program, level, lessons, onLevel, value, onPick, fr
         </select>
       </label>
       <p className="mam-hint" data-testid={`${id}-list-hint`}>
-        {tx("newPattern.listHint", { n: items?.length ?? "…" })}
+        {tx(`newPattern.${edition && book?.patterns.length ? "listHintBook" : program === "jlpt" ? "listHint" : "listHintJft"}`, { n: items?.length ?? "…" })}
       </p>
       <LessonPattern
         video={id === "exv"}

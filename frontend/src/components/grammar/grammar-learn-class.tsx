@@ -51,8 +51,8 @@ import { speakJa } from "@/lib/speech";
 import {
   emitGrammarChanged,
   FURIGANA_KEY,
-  groupByBook,
-  groupByCategory,
+  classGroups,
+  classItems,
   isUnderstood,
   readGrammarLevel,
   saveGrammarLevel,
@@ -120,8 +120,8 @@ export function GrammarLearnClass() {
   const plan = useMemo(() => (edition && book?.patterns.length ? new Map(book.patterns.map((p) => [p.grammar_id, p])) : null), [edition, book]);
   const waiting = !!edition && book === undefined;
   const points = useGrammarPoints(lookup || waiting ? null : plan ? "" : `level=${level}`);
-  const items = useMemo(() => (points?.items ?? []).filter((g) => g.jlpt_level === level || plan?.has(g.id)), [points, level, plan]);
-  const groups = useMemo(() => (plan && edition ? groupByBook(items, plan, edition.weeks) : groupByCategory(items)), [items, plan, edition]);
+  const items = useMemo(() => classItems(points?.items ?? [], level, book, pointId), [points, level, book, pointId]);
+  const groups = useMemo(() => classGroups(items, level, book), [items, level, book]);
   const ordered = useMemo(() => groups.flatMap((g) => g.items), [groups]);
   const current: GrammarItem | null =
     ordered.find((g) => g.id === pointId) ?? ordered.find((g) => !isUnderstood(g)) ?? ordered[0] ?? null;
