@@ -89,6 +89,7 @@ export function PageVideoManager() {
           <SlotCard {...slotProps("home-exam")} href="/#jam5" />
           <SlotCard {...slotProps("jlpt-demo")} href="/course/jlpt" />
           <SlotCard {...slotProps("jft-demo")} href="/course/jft" />
+          <SlotCard {...slotProps("classroom-promo")} href="/smart-classroom" />
           <SlotCard {...slotProps("class-guide")} href="/course/introduce-to-japanese/class" />
         </div>
       </section>
@@ -170,13 +171,13 @@ function SlotCard({ slot, tx, videos, href, small, onUpload, onWatch, onChanged 
               <b>{tx("live", { name: live.filename })}</b> · {live.width} x {live.height} · {fmt.format(new Date(live.created_at))}
             </>
           ) : (
-            tx(small ? "follows" : "default")
+            tx(small ? "follows" : shown ? "default" : "none")
           )}
         </p>
         {!small && <p>{tx(`hint.${slot}`)}</p>}
         <div className="pvm-actions">
           <button type="button" className="mcl-primary-btn" onClick={onUpload} disabled={busy} data-testid="pv-replace">
-            <Upload className="size-4" aria-hidden /> {tx(small && !live ? "add" : "replace")}
+            <Upload className="size-4" aria-hidden /> {tx(shown && (live || !small) ? "replace" : "add")}
           </button>
           {live && (
             <button type="button" className="mcl-outline-btn" onClick={() => void act(`slot/${slot}`, "DELETE")} disabled={busy} data-testid="pv-reset">

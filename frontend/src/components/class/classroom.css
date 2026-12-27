@@ -18,46 +18,51 @@
 .scr-btn.is-line { background: #fff; color: #111; }
 .scr-btn.is-line:hover { background: #f6f4ef; }
 .scr-btn.is-full { width: 100%; }
-.scr-pick { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 6px 10px; border: 2px solid #111; border-radius: 8px; background: #fff; color: #111; font-size: 17px; font-weight: 700; line-height: 1.25; text-align: center; }
-.scr-pick:hover { background: #f6f4ef; }
-.scr-pick:is([aria-pressed="true"], [aria-current]) { background: #111; color: #fff; }
 .scr-field { width: 100%; min-height: 50px; padding: 8px 14px; border: 2px solid #111; border-radius: 8px; background: #fff; color: #111; font-size: 16px; font-weight: 500; }
 
-/* ---------- Halaman depan ---------- */
-/* Putihnya sampai ke bawah header, tombol Kembali dan breadcrumb tetap di atasnya. */
-.scr-front { clip-path: inset(-12rem -100vmax -1.5rem); }
+/* ---------- Halaman depan (docs/154), bagian promosinya di smart-room/smart-room.css ---------- */
 .scr > .mcl-crumbs { position: relative; z-index: 1; }
-.scr-front h1 { font-size: clamp(40px, 6.6vw, 96px); line-height: 1.1; letter-spacing: -0.03em; }
-.scr-front h1 > span { display: block; }
-.scr-hero { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 24px 64px; align-items: end; padding: 14px 0 36px; }
-.scr-hero > p { margin: 0; font-size: 19px; }
-.scr-hero .scr-jp { margin: 14px 0 0; font-size: clamp(18px, 1.7vw, 24px); line-height: 1.4; }
+.scr-front { min-width: 0; }
+.scr-go { padding: 6px 0 22px; background: #fff; }
+.scr-go > .lp-wrap { display: flex; align-items: center; gap: 22px; }
+.scr-go-tile { flex: none; display: grid; place-items: center; width: 76px; height: 76px; border-radius: 18px; background: #1f6a4a; color: #ffe27a; font: 900 40px/1 var(--bk-zen), var(--font-jp), sans-serif; }
+.scr-go-what { flex: 1; min-width: 0; line-height: 1.45; }
+.scr-go-what p { margin: 0; }
+.scr-go-ja { font: 900 25px/1.35 var(--bk-zen), var(--font-jp), sans-serif; overflow-wrap: anywhere; }
+.scr-go-min { display: flex; gap: 6px; padding: 6px; border-radius: 14px; background: #f1ede2; }
+.scr-go-min button { min-height: 48px; padding: 6px 18px; border-radius: 10px; font-size: 16px; font-weight: 700; white-space: nowrap; }
+.scr-go-min [aria-pressed="true"] { background: #10131c; color: #fff; }
+.scr-own { padding-bottom: 84px; background: #fff; }
+.scr-own.jh { clip-path: none; box-shadow: none; }
+.scr-own .jh-serif { font-family: var(--bk-zen), var(--font-jp), sans-serif; font-weight: 900; letter-spacing: -0.01em; }
+.scr-own.is-top { padding-bottom: 28px; }
+@media (max-width: 1180px) {
+  .scr-go > .lp-wrap { flex-wrap: wrap; gap: 14px; }
+  .scr-go-what { flex-basis: 60%; }
+  .scr-go-min { flex: 1; }
+  .scr-go-min button { flex: 1; padding: 6px; }
+  .scr-go .smr-cta { flex: 1; }
+}
+@media (max-width: 820px) {
+  .scr-go { font-size: 16px; }
+  .scr-go > .lp-wrap { align-items: flex-start; }
+  .scr-go-tile { width: 60px; height: 60px; border-radius: 14px; font-size: 32px; }
+  .scr-go-ja { font-size: 20px; }
+  .scr-go :is(.scr-go-min, .smr-cta) { flex: 1 1 100%; }
+}
 .scr-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 28px; margin-bottom: 14px; padding: 14px 0; border-top: 2px solid #111; border-bottom: 1px solid #d9d5cc; }
 .scr-line > span:last-child { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 26px; }
 .scr-line :is(a, button):not(.scr-small) { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: 3px; }
 .scr-small { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 16px; border: 1px solid #111; border-radius: 8px; background: #fff; color: #111; font-size: 16px; font-weight: 600; white-space: nowrap; }
 .scr-small:hover { background: #f6f4ef; }
 .scr-small svg { flex: none; stroke: #c71925; }
-.scr-classes { display: grid; grid-template-columns: repeat(var(--n, 6), minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
-.scr-classes .scr-pick { min-height: 56px; }
-.scr-classes .scr-jp { font-size: 19px; }
 
-.scr-door.avr-chalk { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 20px 56px; align-items: center; min-height: 470px; padding: 34px 130px 74px 48px; font-size: 18px; line-height: 1.55; }
-.scr-door p { margin: 0; }
 .scr-big { font-size: clamp(38px, 5.4vw, 78px); line-height: 1.25; word-break: auto-phrase; overflow-wrap: anywhere; }
 .scr-big.is-long { font-size: clamp(28px, 3.4vw, 48px); line-height: 1.35; }
 .scr-goal { display: inline-block; padding: 3px 14px 5px; border: 2.5px solid #f7e463; border-radius: 6px; color: #f7e463; font: 700 20px / 1.4 var(--font-serif-jp), serif; }
-.scr-door .scr-goal { margin-top: 20px; }
-.scr-door .scr-aim { max-width: 620px; margin-top: 10px; font-size: clamp(19px, 1.75vw, 25px); font-weight: 600; line-height: 1.45; text-wrap: balance; }
-.scr-enter { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 62px; margin-top: 28px; padding: 6px 24px; border-radius: 8px; background: #c71925; color: #fff; font-size: 20px; font-weight: 700; line-height: 1.25; }
-.scr-enter:hover { background: #a9131e; }
-.scr-facts { display: grid; gap: 18px; margin: 0; font-size: 17px; line-height: 1.4; }
-.scr-facts dd { margin: 2px 0 0; font-size: 21px; font-weight: 700; }
-.scr-step { display: inline-block; margin-right: 0.35em; }
 .scr .scr-edge { position: absolute; top: 26px; right: 26px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 0; writing-mode: vertical-rl; font: 500 21px / 1.3 var(--font-serif-jp), serif; letter-spacing: 0.12em; }
 .scr-edge::before { content: ""; position: absolute; top: 0; bottom: 0; left: -16px; border-left: 2px solid rgb(251 250 244 / 0.5); }
 .scr-edge .is-duty { color: #f7e463; }
-.scr-duty { margin: 14px 0 0; font-size: 15px; }
 
 .scr-tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
 .scr-tools.is-top { grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0 0 1rem; }
@@ -83,23 +88,6 @@
 .scr-panelbox.is-red { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 32px 64px; align-items: center; background: #c71925; color: #fff; }
 
 /* Punya berapa menit */
-.scr-clock { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 64px; align-items: center; margin-top: 30px; }
-.scr-clock > svg { display: block; width: 100%; max-width: 470px; margin: 0 auto; }
-.scr-clock svg text { font-family: var(--font-sans), sans-serif; font-weight: 700; text-anchor: middle; }
-.scr-clock svg .is-num { font-family: var(--mnb-brand-font), serif; }
-.scr-lengths { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 22px; }
-.scr-plan { margin: 0; padding: 0; border-top: 2px solid #111; list-style: none; }
-.scr-plan li { display: grid; grid-template-columns: 22px 96px minmax(0, 1fr) auto; gap: 16px; align-items: center; min-height: 62px; padding: 6px 0; border-bottom: 1px solid #cdbf9c; line-height: 1.4; }
-.scr-plan i { width: 22px; height: 22px; border-radius: 5px; }
-.scr-plan .scr-jp { font-size: 20px; }
-.scr-plan b { font-size: 18px; white-space: nowrap; }
-.scr-spread { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; margin-top: 22px; }
-.scr-spread p { margin: 0; }
-.scr-spread.is-foot { margin-top: 30px; padding-top: 24px; border-top: 2px solid #111; }
-.scr-spread > span { display: flex; flex-wrap: wrap; gap: 10px; }
-.scr-spread label { display: inline-flex; align-items: center; gap: 12px; }
-.scr-spread select { height: 52px; padding: 0 14px; border: 2px solid #111; border-radius: 8px; background: #fff; color: #111; font-size: 18px; font-weight: 700; }
-.scr-spread .jh-serif { font-size: 30px; }
 
 /* Buku catatan */
 .scr-notes { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 0 28px; align-items: start; margin-top: 30px; }
@@ -445,38 +433,21 @@ html[data-class-room] .manabi-main { max-width: none; padding: 0; }
 }
 @media (max-width: 1100px) {
   .scr-panelbox { padding: 34px; }
-  .scr-door.avr-chalk { grid-template-columns: minmax(0, 1fr); padding-right: 100px; }
-  .scr-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .scr-lessons { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (max-width: 820px) {
-  .scr-hero, .scr-two, .scr-clock, .scr-notes, .scr-panelbox.is-red { grid-template-columns: minmax(0, 1fr); }
-  .scr-hero { gap: 18px; padding: 8px 0 24px; }
   .scr-line > * { width: 100%; }
   .scr-line .scr-small { width: 100%; margin-top: 6px; }
+  .scr-two, .scr-notes, .scr-panelbox.is-red { grid-template-columns: minmax(0, 1fr); }
   .scr-sec { padding-top: 54px; }
   .scr-panelbox { padding: 26px 16px; }
-  .scr-classes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .scr-classes .scr-pick { flex-direction: column; gap: 0; min-height: 58px; font-size: 15px; }
-  .scr-classes .scr-jp { font-size: 16px; }
-  .scr-door.avr-chalk { min-height: 0; gap: 22px; padding: 18px 76px 46px 16px; font-size: 16px; }
   .scr-big { font-size: 34px; }
   .scr-big.is-long { font-size: 25px; }
   .scr .scr-edge { top: 16px; right: 10px; gap: 4px; font-size: 14px; }
   .scr-edge::before { left: -5px; }
   .scr-goal { padding: 2px 10px 3px; font-size: 17px; }
-  .scr-enter { position: relative; z-index: 1; width: calc(100% + 60px); padding: 6px 8px; font-size: 18px; }
-  .scr-facts { gap: 12px; font-size: 15px; }
-  .scr-facts dd { font-size: 17px; }
   .scr-tools { gap: 6px; }
   .scr-tools .scr-tool { flex-direction: column; gap: 4px; min-height: 76px; padding: 6px 2px; font-size: 15px; }
-  .scr-clock > svg { max-width: 310px; }
-  .scr-plan li { grid-template-columns: 18px 62px minmax(0, 1fr) auto; gap: 10px; font-size: 16px; }
-  .scr-plan i { width: 18px; height: 18px; }
-  .scr-plan .scr-jp { font-size: 17px; }
-  .scr-spread > * { width: 100%; }
-  .scr-spread label { justify-content: space-between; }
-  .scr-spread .scr-btn { flex: 1 1 40%; padding: 6px 8px; }
   .scr-notes { gap: 18px; }
   .scr-notelist { max-height: 15rem; }
   .scr-notelist button { min-height: 66px; padding: 8px 10px; }
