@@ -51,6 +51,33 @@ const room = (path) => `${path}?view=class&tab=board`;
   await at("board-step-form").click();
   await p.waitForTimeout(300);
   ok((await p.evaluate(() => document.documentElement.scrollHeight - innerHeight)) <= 0, "langkah 形 tetap satu layar");
+  // Hijau papan sampai ke atas dan coret bebas ada di Catatan (docs/155)
+  const gap = () => p.evaluate(() => document.querySelector(".scr-room .avr-chalk").getBoundingClientRect().top - document.querySelector(".scr-bar").getBoundingClientRect().bottom);
+  ok(Math.abs(await gap()) < 1 && (await p.locator(".scr-modes").count()) === 0, "papan 形 tepat di bawah baris atas, tanpa pita hijau polos");
+  await at("virtual-tab-notes").click();
+  await at("note-drawing").waitFor();
+  const inked = (id = "note-drawing") => p.getByTestId(id).evaluate((c) => c.getContext("2d").getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 0));
+  if (await inked()) await at("note-drawing-clear").click();
+  const put = () => p.waitForResponse((r) => r.url().includes("/study/notes") && r.request().method() === "PUT");
+  await at("note-drawing").scrollIntoViewIfNeeded();
+  const area = await at("note-drawing").boundingBox();
+  let sent = put();
+  await p.mouse.move(area.x + 80, area.y + 60);
+  await p.mouse.down();
+  await p.mouse.move(area.x + 240, area.y + 120, { steps: 8 });
+  await p.mouse.up();
+  ok((await sent).ok(), "coretan tersimpan di catatan");
+  await p.reload();
+  await at("virtual-tab-notes").click();
+  await at("note-drawing").waitFor();
+  await p.waitForTimeout(800);
+  ok(await inked(), "coretan muncul lagi setelah halaman dimuat ulang");
+  sent = put();
+  await at("note-drawing-clear").click();
+  ok((await sent).ok() && !(await inked()), "Bersihkan menghapus coretan, juga di server");
+  await at("virtual-tab-board").click();
+  await at("class-board").waitFor();
+  await p.waitForTimeout(300);
 
   // Panel kategori
   await at("roadmap-hide").click();

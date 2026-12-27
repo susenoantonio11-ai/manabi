@@ -3992,7 +3992,7 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
   .ckl-catprog small { text-align: left; }
 }
 
-/* Coret bebas dan papan teks di Smart Classroom (docs/121). Halaman dan ruangnya di components/class/classroom.css. */
+/* Coret bebas di Catatan (docs/155) dan papan teks di Smart Classroom (docs/121). Halaman dan ruangnya di components/class/classroom.css. */
 .avc-chip:focus-visible, .avc-seg button:focus-visible { outline: 2px solid var(--mcl-red); outline-offset: 2px; }
 .avc-note { margin: 0; font-size: 0.74rem; line-height: 1.5; color: var(--mcl-muted); }
 .avc-seg { display: inline-flex; gap: 0.25rem; padding: 0.2rem; border-radius: 10px; background: var(--mcl-soft); }
@@ -4011,6 +4011,7 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .avc-chip.is-red svg { color: var(--mcl-red); }
 .avc-chip.is-active { border-color: var(--mcl-red); background: var(--mcl-red-soft); }
 .avc-canvas { display: block; width: 100%; aspect-ratio: 2 / 1; border: 1px solid #e3e7e4; border-radius: 14px; background: #fdfdfb; background-image: linear-gradient(rgb(17 17 17 / 0.04) 1px, transparent 1px), linear-gradient(90deg, rgb(17 17 17 / 0.04) 1px, transparent 1px); background-size: 2.5rem 2.5rem; touch-action: none; cursor: crosshair; }
+.avc-canvas.is-view { touch-action: auto; cursor: default; }
 @media (max-width: 760px) {
   .avc-chalk .srd-text { --ft: 9px; --fb: 16px; --tools: 1.4rem; padding: 1rem 1rem 2.25rem; background-position: left 0.9rem bottom 0, 0 0, 50% 0; }
   .avc-chalk .srd-audio select[data-testid="slide-voice"] { max-width: 8.5rem; }
