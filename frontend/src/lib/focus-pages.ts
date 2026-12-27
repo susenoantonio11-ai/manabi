@@ -2,7 +2,7 @@
 const HIDDEN = [
   // Pintu kelas hanya mengarahkan ke ruangnya (docs/160). /grammar tidak di sini karena punya halaman penjelasan (docs/165).
   /^\/(vocabulary|kanji|practice\/reading|practice\/choukai)$/,
-  /^\/(course\/introduce-to-japanese\/class|course\/lesson|course\/add-material|course\/jft\/[^/]+|kanji\/(learn|flashcard)|vocabulary\/learn|grammar\/learn|practice\/reading\/(class|library)|practice\/choukai\/learning\/class)$/,
+  /^\/(course\/introduce-to-japanese\/class|course\/lesson|course\/add-material|course\/jft\/[^/]+|kanji\/(learn|flashcard)|vocabulary\/(learn|flashcard)|grammar\/learn|practice\/reading\/(class|library)|practice\/choukai\/learning\/class)$/,
   /^\/tutor$/,
   /^\/exam\/(study|setup)$/,
   /^\/(mock-exam|practice)\/(session|start|materials|questions)(\/|$)/,

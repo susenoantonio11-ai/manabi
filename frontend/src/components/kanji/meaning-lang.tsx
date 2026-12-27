@@ -7,7 +7,7 @@ import { TRANSLATE_LANGS } from "@/lib/translate-langs";
 import { AiBadge } from "./kanji-bits";
 import "./meaning-lang.css";
 
-const TEXT: Record<AuthLocale, { label: string; wait: string; partial: string }> = {
+export const MEANING_LANG_TEXT: Record<AuthLocale, { label: string; wait: string; partial: string }> = {
   id: { label: "Bahasa arti", wait: "Menyiapkan arti…", partial: "Arti yang belum tersedia di bahasa ini masih bahasa Inggris." },
   en: { label: "Meanings in", wait: "Preparing meanings…", partial: "Meanings not available in this language yet are shown in English." },
   ja: { label: "意味の言語", wait: "意味を準備中…", partial: "この言語にまだない意味は英語で表示しています。" },
@@ -36,7 +36,7 @@ export function LiveMean({ of }: { of: (M: Meanings) => Meaning }) {
 }
 
 export function MeaningLang({ className = "" }: { className?: string }) {
-  const T = TEXT[useI18n().locale];
+  const T = MEANING_LANG_TEXT[useI18n().locale];
   const { lang } = useMeanings();
   const state = meaningState(lang);
   return (

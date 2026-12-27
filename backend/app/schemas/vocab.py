@@ -17,7 +17,7 @@ class VocabExampleOut(BaseModel):
     id_origin: ContentOrigin | None = None
     source: str  # tatoeba | ai | user | question
     source_ref: str | None = None
-    tokens: list[dict] = []  # furigana per kata [{s, r}] dari analisis morfologi (hanya di detail), bisa keliru
+    tokens: list[dict] = []  # furigana per kata [{s, r}] dari analisis morfologi (di detail dan flashcard), bisa keliru. m = kata yang dipelajari
 
 
 class SrsOut(BaseModel):
@@ -26,6 +26,7 @@ class SrsOut(BaseModel):
     repetitions: int
     correct_count: int
     incorrect_count: int
+    next_days: int  # hari sampai muncul lagi bila sekarang diingat
 
 
 class VocabWord(BaseModel):
@@ -64,6 +65,30 @@ class VocabPack(BaseModel):
     name: str  # KT-N1-Materi.01
     total: int
     remembered: int
+
+
+FlashState = Literal["not_started", "learning", "review", "mastered"]
+
+
+class FlashItem(BaseModel):
+    key: uuid.UUID  # id kata di database, atau id kartu untuk kata yang tidak ada di database
+    text: str
+    status: FlashState
+    remembered: bool  # pernah dijawab ingat atau benar, tidak hilang kalau nanti lupa
+    bookmarked: bool
+
+
+class FlashPack(BaseModel):
+    """Paket Vocabulary Flashcard (docs/171)."""
+    name: str  # KT-N5-01 = daftar level, KT-N5-Materi.01 = dari materi dan favorit siswa
+    material: bool
+    items: list[FlashItem]
+
+
+class FlashWord(VocabWord):
+    key: uuid.UUID
+    state: FlashState
+    say: str  # bacaan dalam tulisan yang dibaca benar oleh mesin suara, tidak untuk ditampilkan
 
 
 class LevelStat(BaseModel):

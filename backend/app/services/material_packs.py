@@ -21,8 +21,9 @@ def base_name(kind: StudyCardKind, level: int) -> str:
     return f"{CODE[kind]}-{f'N{level}' if level else 'Luar'}"
 
 
-def official_name(level: int, number: int) -> str:
-    return f"{base_name(StudyCardKind.KANJI, level)}-{number:02d}"
+def official_name(kind: StudyCardKind, level: int, number: int) -> str:
+    """Paket daftar level di halaman flashcard: KJ-N1-01 untuk kanji, KT-N1-01 untuk kotoba (docs/167, docs/171)."""
+    return f"{base_name(kind, level)}-{number:02d}"
 
 
 def pack_name(pack: MaterialPack) -> str:

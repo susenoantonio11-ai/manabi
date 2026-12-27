@@ -26,13 +26,14 @@ from app.models import (
 )
 from app.models.enums import CollectionStatus, ContentOrigin, LearningItemType, StudyCardKind, VocabSource
 from app.schemas.vocab import (
-    ExampleIn, GradeOut, ImportOut, LevelStat, MyWordIn, MyWordPatch, Overview, QuestionRef, SetList, SetOut, SrsOut,
+    ExampleIn, FlashItem, FlashPack, FlashWord, GradeOut, ImportOut, LevelStat, MyWordIn, MyWordPatch, Overview, QuestionRef, SetList, SetOut, SrsOut,
     StateIn, TranslateOut, VocabExampleOut, VocabPack, VocabWord, WordDetail, WordList,
 )
 from app.services import ai_service, card_review_log, furigana, material_packs, srs
 from app.services.question_service import visible_clause
 from app.services.romaji import to_romaji
 from app.services.vocab_ref import POS_LABEL
+from app.services.word_speech import plain, spoken
 
 SET_SIZE = 100
 CODES = {1: "N1", 2: "N2", 3: "N3", 4: "N4", 5: "N5"}
@@ -86,7 +87,8 @@ def _srs(lp: LearningProgress | None) -> SrsOut | None:
     if lp is None:
         return None
     return SrsOut(due_at=lp.due_at, interval_days=lp.interval_days, repetitions=lp.repetitions,
-                  correct_count=lp.correct_count, incorrect_count=lp.incorrect_count)
+                  correct_count=lp.correct_count, incorrect_count=lp.incorrect_count,
+                  next_days=card_review_log.next_days(lp))
 
 
 def _progress_map(db: Session, user: User, card_ids: list[uuid.UUID]) -> dict[uuid.UUID, LearningProgress]:
@@ -429,6 +431,96 @@ def packs(db: Session, user: User) -> list[VocabPack]:
         return c.status == CollectionStatus.MASTERED or bool(lp and lp.correct_count)
 
     return [VocabPack(id=p.id, name=material_packs.pack_name(p), total=len(cards), remembered=sum(map(known, cards))) for p, cards in groups]
+
+
+# ------------------------------------------------------------------ halaman Vocabulary Flashcard (docs/171)
+
+FLASH_PACK = 50
+
+
+class _Flash:
+    """Kartu kosakata siswa, jadwalnya, dan review terakhirnya, dimuat sekali per permintaan."""
+
+    def __init__(self, db: Session, user: User, now: datetime | None = None):
+        self.now = now or datetime.now(UTC)
+        self.cards = {c.id: c for c in db.scalars(select(StudyCard).where(StudyCard.user_id == user.id, StudyCard.kind == VOCAB))}
+        self.by_word = {c.vocabulary_id: c for c in self.cards.values() if c.vocabulary_id}
+        self.lp = _progress_map(db, user, list(self.cards))
+        self.again = card_review_log.last_again(db, user.id, list(self.cards))
+
+    def item(self, key: uuid.UUID, text: str, card: StudyCard | None) -> FlashItem:
+        lp = self.lp.get(card.id) if card else None
+        state = card_review_log.state(card, lp, bool(card) and card.id in self.again, self.now)
+        return FlashItem(key=key, text=text, status=state, remembered=state == "mastered" or bool(lp and lp.correct_count),
+                         bookmarked=bool(card and card.bookmarked))
+
+    def of_card(self, card: StudyCard) -> FlashItem:
+        return self.item(card.vocabulary_id or card.id, card.term, card)
+
+
+def _flash_material(db: Session, user: User, st: _Flash, level: int) -> list[FlashPack]:
+    return [FlashPack(name=material_packs.pack_name(p), material=True, items=[st.of_card(c) for c in cards])
+            for p, cards in material_packs.listing(db, user.id, VOCAB, level)]
+
+
+def _flash_official(db: Session, st: _Flash, level: int) -> list[FlashPack]:
+    """Daftar level dibagi 50 kata menurut urutan set, sama untuk semua siswa. Paket terakhir berisi sisanya."""
+    rows = db.execute(select(Vocabulary.id, Vocabulary.lemma).join(VocabSet, VocabSet.id == Vocabulary.set_id)
+                      .where(Vocabulary.jlpt_level == level, Vocabulary.origin == ContentOrigin.SOURCE, VocabSet.owner_id.is_(None))
+                      .order_by(VocabSet.number, Vocabulary.position, Vocabulary.id)).all()
+    items = [st.item(vid, lemma, st.by_word.get(vid)) for vid, lemma in rows]
+    return [FlashPack(name=material_packs.official_name(VOCAB, level, i // FLASH_PACK + 1), material=False, items=items[i:i + FLASH_PACK])
+            for i in range(0, len(items), FLASH_PACK)]
+
+
+def flash_packs(db: Session, user: User, level: int, only_material: bool = False) -> list[FlashPack]:
+    st = _Flash(db, user)
+    return _flash_material(db, user, st, level) + ([] if only_material else _flash_official(db, st, level))
+
+
+def _flash_words(db: Session, user: User, st: _Flash, items: list[FlashItem]) -> list[FlashWord]:
+    """Isi kartunya, urutannya sama dengan items. Contoh kalimatnya diberi furigana dan tanda di kata yang dipelajari."""
+    cards = {(c.vocabulary_id or c.id): c for c in st.cards.values()}
+    words = _words_for_cards(db, user, [cards[i.key] for i in items if i.key in cards])
+    words += _words_for_master(db, user, list(db.scalars(select(Vocabulary).where(Vocabulary.id.in_([i.key for i in items if i.key not in cards])))))
+    found = {w.vocabulary_id or w.card_id: w for w in words}
+    out = []
+    for i in items:
+        if (w := found.get(i.key)) is None:
+            continue
+        if w.example:
+            w.example.tokens = furigana.marked(w.example.ja, plain(w.term))
+        out.append(FlashWord(**w.model_dump(), key=i.key, state=i.status, say=spoken(w.term, w.reading)))
+    return out
+
+
+def flash_study(db: Session, user: User, level: int, source: str, limit: int, exclude: str = "", shuffle: bool = False,
+                pack: str | None = None) -> list[FlashWord]:
+    """source: due (perlu diulang), new (belum pernah), bookmark, all. exclude = delapan huruf pertama key yang baru saja dilihat.
+    pack = nama paket, mis. KT-N5-01. Tanpa pack = semua kata di daftar level."""
+    st = _Flash(db, user)
+    if pack:
+        items = next((p.items for p in _flash_material(db, user, st, level) + _flash_official(db, st, level) if p.name == pack), None)
+        if items is None:
+            raise _err(404, "pack_not_found", f"Paket {pack} tidak ada.")
+    else:
+        items = [i for p in _flash_official(db, st, level) for i in p.items]
+    due = [i for i in items if i.status == "review"]
+    pick = {"due": due, "new": [i for i in items if i.status == "not_started"], "bookmark": [i for i in items if i.bookmarked],
+            "all": due + [i for i in items if i.status != "review"]}[source]
+    seen = set(exclude.split(","))
+    pick = [i for i in pick if i.key.hex[:8] not in seen]
+    if shuffle:
+        random.shuffle(pick)
+    return _flash_words(db, user, st, pick[:limit])
+
+
+def forgotten(db: Session, user: User, limit: int) -> list[FlashWord]:
+    """Kata yang dijawab lupa atau salah dua kali atau lebih dan belum dikuasai, yang paling sering dulu."""
+    st = _Flash(db, user)
+    often = [c for c in st.cards.values() if (lp := st.lp.get(c.id)) and lp.incorrect_count >= 2 and c.status != CollectionStatus.MASTERED]
+    often.sort(key=lambda c: (-st.lp[c.id].incorrect_count, c.term, c.id))
+    return _flash_words(db, user, st, [st.of_card(c) for c in often[:limit]])
 
 
 # ------------------------------------------------------------------ detail

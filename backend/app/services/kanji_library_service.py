@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 
 from app.ai.kanji_translate import BATCH, KANJI_TRANSLATE_VERSION, SYSTEM, KanjiTranslation, prompt
 from app.models import (
-    CardReview, Kanji, KanjiExample, KanjiLevelSource, KanjiMeaning, KanjiReading, KanjiSource, KanjiStrokeOrder,
+    Kanji, KanjiExample, KanjiLevelSource, KanjiMeaning, KanjiReading, KanjiSource, KanjiStrokeOrder,
     LearningProgress, StudyCard, User,
 )
 from app.models.enums import CollectionStatus, ContentOrigin, LearningItemType, StudyCardKind
@@ -62,23 +62,11 @@ class _UserState:
             self.lp = {p.item_id: p for p in db.scalars(select(LearningProgress).where(
                 LearningProgress.user_id == user.id, LearningProgress.item_type == LearningItemType.KANJI,
                 LearningProgress.item_id.in_(ids)))}
-            last = (select(CardReview.card_id, CardReview.grade,
-                           func.row_number().over(partition_by=CardReview.card_id, order_by=CardReview.reviewed_at.desc()).label("rn"))
-                    .where(CardReview.user_id == user.id, CardReview.card_id.in_(ids)).subquery())
-            self.last_again = {cid for cid, g in db.execute(select(last.c.card_id, last.c.grade).where(last.c.rn == 1)) if g == "again"}
+            self.last_again = card_review_log.last_again(db, user.id, ids)
 
     def status(self, ch: str) -> str:
         c = self.cards.get(ch)
-        if c is None:
-            return "not_started"
-        if c.status == CollectionStatus.MASTERED:
-            return "mastered"
-        lp = self.lp.get(c.id)
-        if c.status == CollectionStatus.NEW and lp is None:
-            return "not_started"
-        if c.id in self.last_again or (lp is not None and lp.due_at is not None and lp.due_at <= self.now):
-            return "review"
-        return "learning"
+        return card_review_log.state(c, self.lp.get(c.id) if c else None, bool(c) and c.id in self.last_again, self.now)
 
     def bookmarked(self, ch: str) -> bool:
         c = self.cards.get(ch)
@@ -306,7 +294,7 @@ def _material(db: Session, user: User, level: int) -> list[tuple[str, list[Kanji
 
 
 def _official(db: Session, level: int) -> list[tuple[str, list[Kanji]]]:
-    return [(material_packs.official_name(level, n), ks) for n, ks in enumerate(_packs(db, level), 1)]
+    return [(material_packs.official_name(StudyCardKind.KANJI, level, n), ks) for n, ks in enumerate(_packs(db, level), 1)]
 
 
 def packs(db: Session, user: User, level: int, only_material: bool = False) -> list[PackOut]:
