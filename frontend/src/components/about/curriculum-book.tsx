@@ -181,7 +181,7 @@ function PartNav({ T, book, section }: { T: CurriculumText; book: Book; section:
   const go = (s?: Section) => {
     if (s) window.location.hash = s.id;
   };
-  const groupName = (k: Group["key"]) => (typeof k === "number" ? `${k}. ${T.stages[k]}` : k === "open" || k === "end" ? T.groups[k] : fill(T.week, { n: Number(k.slice(1)) }));
+  const groupName = (k: Group["key"]) => (typeof k === "number" ? `${k}. ${T.stages[k]}` : k === "open" || k === "end" ? T.groups[k] : fill(book.slug === "jft-a2" ? T.bookPart : T.week, { n: Number(k.slice(1)) }));
   return (
     <div className="cu-nav">
       <Link href={CURRICULUM_PATH + book.home} aria-label={T.overview} title={T.overview} data-testid="cu-overview">

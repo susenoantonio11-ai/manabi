@@ -2,6 +2,7 @@
 // pembacanya belum masuk. Isi buku berhak cipta dan TIDAK BOLEH ditulis di repo, tempatnya di object storage. curriculum-outline.json
 // dibuat oleh alat/paket.py di folder sumber buku.
 import d5 from "./curriculum-d5-outline.json";
+import jft from "./curriculum-jft-outline.json";
 import n1 from "./curriculum-n1-outline.json";
 import n2 from "./curriculum-n2-outline.json";
 import n3 from "./curriculum-n3-outline.json";
@@ -26,7 +27,7 @@ const PARTS = outline.parts;
 export type Section = { id: string; kind: "day" | "letters" | "part" | "lesson"; n: number; title: string; day?: number };
 /** key: huruf atau tahap untuk buku pertama, "w3" = minggu 3 di buku tata bahasa. */
 export type Group = { key: "open" | StageId | "end" | `w${number}`; sections: Section[] };
-export type BookSlug = "introduce-to-japanese" | "bunpou-n4" | "bunpou-n3" | "bunpou-n2" | "bunpou-n1" | "dokkai-n5";
+export type BookSlug = "introduce-to-japanese" | "bunpou-n4" | "bunpou-n3" | "bunpou-n2" | "bunpou-n1" | "dokkai-n5" | "jft-a2";
 export type Book = {
   slug: BookSlug;
   name: string;
@@ -64,9 +65,10 @@ export const INTRO: Book = { slug: "introduce-to-japanese", name: "Introduce to 
 export const VOLUMES: StageId[] = [1, 2, 3, 4];
 /** Buku berjilid: tata bahasa (empat jilid) dan membaca (dua jilid, docs/161). */
 export type GrammarBook = Book & {
-  kind: "grammar" | "reading";
-  level: 5 | 4 | 3 | 2 | 1;
-  prefix: "n4" | "n3" | "n2" | "n1" | "d5";
+  /** exam = buku persiapan ujian (docs/192): kelompoknya bagian ujian, bukan minggu, dan tidak punya level JLPT (0). */
+  kind: "grammar" | "reading" | "exam";
+  level: 5 | 4 | 3 | 2 | 1 | 0;
+  prefix: "n4" | "n3" | "n2" | "n1" | "d5" | "jft";
   volumes: StageId[];
   weeks: { n: number; t: string; j: number }[];
   lessons: { n: number; w: number; m: number; k: string; p: string; t: string }[];
@@ -132,7 +134,35 @@ function readingBook(level: 5, slug: BookSlug, questions: number, { weeks, lesso
 export const READING_BOOKS = [readingBook(5, "dokkai-n5", 600, d5)];
 /** Buku membaca untuk satu level JLPT, kosong = level itu belum punya buku. */
 export const readingBookOf = (level: number) => READING_BOOKS.find((b) => b.level === level);
-const VOLUME_BOOKS = [...GRAMMAR_BOOKS, ...READING_BOOKS];
+
+// ---------- Persiapan JFT-Basic A2 (docs/192). Tanda #jft-1 sampai #jft-60 TERCETAK sebagai QR di bukunya, jangan diubah. ----------
+/** Satu jilid, 12 minggu. Kelompoknya enam bagian buku: pengantar, empat bagian ujian, lalu simulasi. */
+function examBook(slug: BookSlug, questions: number, { weeks, lessons, parts }: typeof jft): GrammarBook {
+  const prefix = "jft" as const;
+  const named = (id: string): Section => ({ id, kind: "part", n: 0, title: parts.find((p) => p.id === id)?.t ?? id });
+  const groups: Group[] = [
+    { key: "open", sections: [named(`${prefix}-penerbit`), named(`${prefix}-cara`)] },
+    ...weeks.map((w): Group => ({ key: `w${w.n}`, sections: [named(`${prefix}-bagian-${w.n}`), ...lessons.filter((l) => l.w === w.n).map((l): Section => ({ id: `${prefix}-${l.n}`, kind: "lesson", n: l.n, title: l.t }))] })),
+    { key: "end", sections: [named(`${prefix}-rujukan`)] },
+  ];
+  return {
+    slug, prefix, weeks, groups,
+    kind: "exam",
+    level: 0,
+    volumes: [1],
+    lessons: lessons.map((l) => ({ n: l.n, w: l.w, m: l.n, k: l.k, p: l.t, t: "" })),
+    name: "Persiapan JFT-Basic A2",
+    home: "#jft-a2",
+    first: `${prefix}-1`,
+    contents: `${prefix}-cara`,
+    sections: groups.flatMap((g) => g.sections),
+    last: `manabi.curriculum.last.${prefix}`,
+    facts: { patterns: lessons.length, weeks: 12, questions, volumes: 1 },
+  };
+}
+export const JFT_BOOK = examBook("jft-a2", 992, jft);
+export const JFT_PARTS = jft.weeks;
+const VOLUME_BOOKS = [...GRAMMAR_BOOKS, ...READING_BOOKS, JFT_BOOK];
 
 export const BOOKS: Book[] = [INTRO, ...VOLUME_BOOKS];
 /** Buku yang dimaksud tanda # di alamat: tanda buku tata bahasa berawalan n4- atau berakhiran -n4, begitu juga n3, n2, dan n1. */

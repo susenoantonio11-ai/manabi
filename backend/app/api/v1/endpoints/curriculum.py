@@ -114,7 +114,7 @@ def style(book: OpenBook):
 
 @router.get("/{version}/class")
 def class_lessons(book: OpenBook):
-    """Isi buku untuk Smart Classroom: Introduce to Japanese (36 pertemuan huruf, 65 hari, letak suaranya, docs/142) atau pertemuan buku 読解 (docs/161)."""
+    """Isi buku untuk Smart Classroom: Introduce to Japanese (36 pertemuan huruf, 65 hari, letak suaranya, docs/142) pertemuan buku 読解 (docs/161), atau pertemuan buku Persiapan JFT-Basic A2 (docs/192)."""
     if not svc.has_lessons(book):
         raise HTTPException(404, {"code": "not_found", "message": "Paket buku ini belum memuat isi untuk Smart Classroom"})
     return _send(book, svc.LESSONS, "application/json")

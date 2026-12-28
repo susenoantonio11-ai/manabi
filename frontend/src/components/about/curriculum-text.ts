@@ -19,6 +19,7 @@ const id = {
   stages: { 1: "Akar", 2: "Tunas", 3: "Daun", 4: "Ujung daun" },
   stageAims: { 1: "Membaca dan menulis semua huruf dasar", 2: "Memperkenalkan diri dan mengurus kebutuhan harian", 3: "Bekerja, meminta izin, dan menjelaskan masalah", 4: "Simulasi, wawancara, dan hari pertama kerja" },
   week: "Minggu {n}",
+  bookPart: "Bagian {n}",
   weeks: [
     "Hiragana dasar dan salam", "Hiragana bertanda dan gabungan, lalu katakana pertama", "Katakana sampai selesai, menulis nama",
     "Berkenalan, benda, jam, tempat, belanja", "Hari biasa, kendaraan, makan, kesukaan", "Keluarga, kota, liburan, janji",
@@ -149,6 +150,7 @@ const en: CurriculumText = {
   stages: { 1: "Roots", 2: "Shoots", 3: "Leaves", 4: "Leaf tips" },
   stageAims: { 1: "Read and write every basic letter", 2: "Introduce yourself and handle daily needs", 3: "Work, ask permission, and explain problems", 4: "Mock exams, interviews, and the first day at work" },
   week: "Week {n}",
+  bookPart: "Part {n}",
   weeks: [
     "Basic hiragana and greetings", "Marked and combined hiragana, then the first katakana", "The rest of katakana, writing your name",
     "Introductions, objects, time, places, shopping", "Daily routine, transport, food, likes", "Family, town, holidays, appointments",
@@ -275,6 +277,7 @@ const ja: CurriculumText = {
   stages: { 1: "根", 2: "芽", 3: "葉", 4: "葉先" },
   stageAims: { 1: "基本の文字をすべて読んで書く", 2: "自己紹介と毎日の用事ができる", 3: "働く、許可をもらう、問題を説明する", 4: "模擬試験、面接、仕事の初日" },
   week: "第{n}週",
+  bookPart: "第{n}部",
   weeks: [
     "ひらがなの基本とあいさつ", "濁音、拗音のひらがな、最初のカタカナ", "カタカナの残り、名前を書く",
     "自己紹介、物、時間、場所、買い物", "毎日の生活、乗り物、食事、好きなもの", "家族、町、休み、約束",

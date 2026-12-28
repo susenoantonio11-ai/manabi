@@ -80,6 +80,37 @@ def test_smart_classroom_lessons(client, s3):  # noqa: F811
     assert client.get(f"{SITE}/{new['id']}/class").status_code == 401
 
 
+def _exam(**change):
+    lesson = {"n": 1, "week": 1, "part": 3, "name": "Cara mendengar", "goal": "Hari ini kamu membaca pilihan dulu.",
+              "quiz": [{"clip": "a1", "passage": "", "ask": "男の人は 何を 飲みますか。", "options": ["こうちゃ", "コーヒー", "みず"], "answer": 1, "why": "Mesin kopinya rusak."},
+                       {"clip": "", "passage": "【メモ】 3時に 来ます。", "ask": "何時に 来ますか。", "options": ["1時", "2時", "3時", "4時"], "answer": 3, "why": "Tertulis 3時."}]}
+    return json.dumps({"format": "manabi-exam/1", "parts": [{"n": 3, "name": "Mendengar", "ja": "聴解"}], "lessons": [lesson]} | change, ensure_ascii=False)
+
+
+def _exam_pack(lessons=None, **manifest):
+    return _pack(slug="jft-a2", title="Persiapan JFT-Basic A2", sections=[{"id": "hari-1", "title": "Pertemuan 1"}, {"id": "h1", "title": "Bagian 3"}], anchors={}, lessons=lessons, **manifest)
+
+
+def test_exam_book_fills_the_jft_book_class(client, s3):  # noqa: F811
+    """Buku Persiapan JFT-Basic A2 (docs/192): paketnya wajib membawa isi kelas, soal mendengar wajib punya suara, berkas unduhnya satu jilid."""
+    register_admin(client)
+    no_part = _exam(parts=[{"n": 1, "name": "Huruf", "ja": "文字と語彙"}])
+    for wrong in (_exam_pack(), _exam_pack(lessons="{"), _exam_pack(lessons=_exam(format="manabi-reading/1")), _exam_pack(lessons=no_part), _exam_pack(lessons=_exam(), audio=[])):
+        r = _add(client, wrong)
+        assert r.status_code == 422 and r.json()["error"]["code"] == "book_rejected", r.text
+    book = _add(client, _exam_pack(lessons=_exam()))
+    assert book.status_code == 201 and book.json()["slug"] == "jft-a2", book.text
+    info = client.get(f"{SITE}?book=jft-a2").json()
+    assert info["lessons"] is True and info["patterns"] == [] and info["version"] == book.json()["id"]
+    quiz = client.get(f"{SITE}/{info['version']}/class").json()["lessons"][0]["quiz"]
+    assert quiz[0]["clip"] == "a1" and len(quiz[0]["options"]) == 3 and quiz[1]["answer"] == 3
+    assert _file(client, "jft-pdf-1", PDF, "buku.pdf").status_code == 200
+    assert [f["kind"] for f in client.get(f"{SITE}?book=jft-a2").json()["downloads"]] == ["jft-pdf-1"]
+    assert client.get(SITE).json()["downloads"] == [] and client.put(f"{ADMIN}/downloads/jft-pdf-2", json={"key": "x", "filename": "x"}).status_code == 422
+    client.cookies.clear()
+    assert client.get(f"{SITE}/{info['version']}/class").status_code == 401
+
+
 def _reading(**change):
     lesson = {"n": 1, "week": 1, "name": "Menemukan orangnya", "goal": "Hari ini kamu bisa menemukan orangnya.", "title": "わたしの へや", "lines": [["へやは 二階{にかい}です。", "Kamar saya di lantai dua."]],
               "words": [["二階", "にかい", "lantai dua"]], "quiz": [{"passage": "へやは 二階{にかい}です。", "ask": "へやは どこですか。", "options": ["一階", "二階", "三階", "四階"], "answer": 2, "why": "Bukti: 二階です."}]}
