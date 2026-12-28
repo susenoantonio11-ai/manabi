@@ -59,7 +59,7 @@ const desktop = async () => {
   const dead = await p.evaluate(() => [...document.querySelectorAll('.lp a[href^="#"], .lp a[href^="/#"]')].map((a) => a.hash).filter((h) => !document.querySelector(h)));
   ok(!dead.length, `semua tautan di dalam halaman punya tujuan ${dead}`);
   // Teks terang hanya di atas bidang gelap: layar kelas, gambar kartu, papan tulis, papan jadwal, biru ujian, tombol. Biru nila dan merah hanya di judul kuas
-  const pale = await p.evaluate(() => [...document.querySelectorAll(".ht main *")].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && !e.closest("svg, .hc, .ht-train, .hp, .ht-board, .ht-led, .ht-exam, .ht-brush, .ht-cta, .ht-row, [aria-pressed=true]") && !["rgb(16, 19, 28)", "rgb(17, 17, 17)"].includes(getComputedStyle(e).color)).map((e) => `${e.className} ${getComputedStyle(e).color}`));
+  const pale = await p.evaluate(() => [...document.querySelectorAll(".ht main *")].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && !e.closest("svg, .hc, .hp, .ht-board, .ht-led, .ht-exam, .ht-brush, .ht-cta, .ht-row, [aria-pressed=true]") && !["rgb(16, 19, 28)", "rgb(17, 17, 17)"].includes(getComputedStyle(e).color)).map((e) => `${e.className} ${getComputedStyle(e).color}`));
   ok(!pale.length, `teks hitam di bidang terang ${[...new Set(pale)]}`);
   ok(!/gratis|Rp ?\d|diskon|\d+ siswa/i.test(await p.locator("main").innerText()), "tanpa harga, potongan, atau jumlah siswa");
   // Pita promosi dan panel atas selalu terlihat
@@ -74,7 +74,7 @@ const desktop = async () => {
   ok(programs.join() === "/course/introduce-to-japanese,/vocabulary,/kanji,/grammar,/practice/reading,/practice/choukai,/course/jlpt,/course/jft", "delapan program, termasuk persiapan JLPT dan JFT");
   // Animasi kelas dan shinkansen
   const scene = () => at("ht-scene").getAttribute("data-scene");
-  const train = () => p.locator(".ht-run").evaluate((e) => e.getBoundingClientRect().left);
+  const train = () => p.locator(".lp-promo-track").evaluate((e) => e.getBoundingClientRect().left);
   const seen = [];
   for (let i = 1; i <= 5; i++) {
     seen.push(await scene());
@@ -88,33 +88,30 @@ const desktop = async () => {
     await next(p);
   }
   ok(seen.join() === "1,2,3,4,5" && (await scene()) === "1", "lima adegan berganti sendiri lalu berulang");
-  // Dari tengah putaran, supaya sambungannya tidak lewat saat diukur
-  await p.evaluate(() => { document.querySelector(".ht-run").getAnimations()[0].currentTime = 15_000; });
   const from = await train();
   await p.waitForTimeout(600);
-  ok((await train()) < from, "shinkansen berjalan dari kanan ke kiri");
-  const cars = await p.locator(".ht-set").first().locator("p").evaluateAll((e) => e.map((x) => [x.lang, getComputedStyle(x).color]));
-  ok(cars.map((x) => x[0]).join() === "ja,id,vi,km,my,th,en" && new Set(cars.map((x) => x[1])).size === 7, "tujuh bahasa berurutan, warnanya berbeda-beda");
+  ok((await train()) < from, "shinkansen di pita berjalan dari kanan ke kiri");
+  ok((await p.locator(".lp-promo ul").first().locator(".lp-nose").count()) === 2 && !(await p.locator(".ht-train, .ht-town, .ht-bridge").count()), "kereta hanya di pita, kota dan jembatan rel sudah tidak ada");
   ok(!(await p.locator(".ht-line, [data-testid^=ht-station]").count()), "kotak biru lima stasiun sudah tidak ada");
   await at("ht-pic").hover();
   await p.locator(".ht-pause").click();
   await p.waitForTimeout(100);
-  const stop = await train();
-  await p.waitForTimeout(400);
-  ok((await train()) === stop && (await p.locator(".ht-pause").getAttribute("aria-label")) === "Putar", "jeda menghentikan animasi dan kereta");
+  ok((await p.locator(".ht-pause").getAttribute("aria-label")) === "Putar", "jeda menghentikan animasi");
   ok(!(await p.locator("[data-testid=ht-unmute], [data-testid=ht-full]").count()), "animasi tanpa suara tidak menawarkan tombol suara");
   await at("ht-pic").hover();
   await p.locator(".ht-pause").click();
   // Salam mengikuti jam perangkat, juga saat halamannya dibiarkan terbuka
-  const clock = await (await browser.newContext()).newPage();
+  const clockCtx = await browser.newContext();
+  await clockCtx.addInitScript(() => localStorage.setItem("manabi.locale", "id"));
+  const clock = await clockCtx.newPage();
   await clock.clock.install({ time: new Date(2026, 11, 28, 3, 59, 30) });
   await clock.goto(`${B}/`);
   const hello = async (time, words) => {
-    await clock.waitForFunction((w) => { const t = document.querySelector(".ht-set")?.innerText ?? ""; return w.every((x) => t.includes(x)); }, words, { timeout: 5000 });
+    await clock.waitForFunction((w) => { const t = document.querySelector("[data-testid=lp-hello]")?.innerText ?? ""; return w.every((x) => t.includes(x)); }, words, { timeout: 5000 });
     ok(true, `salam pukul ${time}: ${words.join(", ")}`);
   };
-  await hello("03.59", ["こんばんは", "Selamat malam!", "Good evening!"]);
-  for (const [h, words] of [[4, ["おはようございます", "Selamat pagi!", "Good morning!"]], [11, ["こんにちは", "Selamat siang!", "Good afternoon!"]], [15, ["こんにちは", "Selamat sore!", "Good afternoon!"]], [18, ["こんばんは", "Selamat malam!", "Good evening!"]]]) {
+  await hello("03.59", ["Selamat malam!"]);
+  for (const [h, words] of [[4, ["Selamat pagi!"]], [11, ["Selamat siang!"]], [15, ["Selamat sore!"]], [18, ["Selamat malam!"]]]) {
     await clock.clock.setSystemTime(new Date(2026, 11, 28, h, 0, 5));
     await clock.clock.runFor(61_000);
     await hello(`${h}.00`, words);
@@ -182,8 +179,6 @@ const size = async (w, l) => {
     })));
   }
   bad.push(...(await p.locator(".hp").evaluateAll((e) => e.filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.className))));
-  const gap = await p.evaluate(() => { const y = (q) => document.querySelector(q).getBoundingClientRect(); const lap = y(".ht-lap"); return y(".ht-train").top - (lap.bottom - lap.width * 0.075); });
-  if (gap < 24) bad.push(`laptop terlalu dekat dengan kereta ${gap}`);
   ok((await wide(p)) === 0 && !bad.length, `${l} ${w}: tanpa geser samping dan tulisan terpotong ${bad}`);
   await shoot(p, `home-${l}-${w}`);
   await p.context().close();

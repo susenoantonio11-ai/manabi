@@ -20,6 +20,36 @@ function readPaused() {
   }
 }
 
+/** 0 pagi (4 sampai 10), 1 siang (11 sampai 14), 2 sore (15 sampai 17), 3 malam. Salam gerbong pertama mengikuti jam perangkat. */
+const dayPart = () => {
+  const h = new Date().getHours();
+  return h < 4 || h >= 18 ? 3 : h < 11 ? 0 : h < 15 ? 1 : 2;
+};
+const everyMinute = (tell: () => void) => {
+  const id = setInterval(tell, 60_000);
+  return () => clearInterval(id);
+};
+const HELLO: Record<string, { hello: [string, string, string, string]; invite: string }> = {
+  id: { hello: ["Selamat pagi!", "Selamat siang!", "Selamat sore!", "Selamat malam!"], invite: "Ayo belajar bahasa Jepang bersama-sama!" },
+  en: { hello: ["Good morning!", "Good afternoon!", "Good afternoon!", "Good evening!"], invite: "Let's learn Japanese together!" },
+  ja: { hello: ["皆さん、おはようございます！", "皆さん、こんにちは！", "皆さん、こんにちは！", "皆さん、こんばんは！"], invite: "一緒に勉強しよう！" },
+};
+
+/** Kepala shinkansen, digambar MANABI dengan kode. Keretanya pindah dari tengah beranda ke pita ini (docs/180). */
+const Nose = ({ back }: { back?: boolean }) => (
+  <li className={back ? "lp-nose is-back" : "lp-nose"} aria-hidden>
+    <svg viewBox="0 0 284 64">
+      <path d="M284 0H150C96 3 48 28 10 49C-2 55 0 64 12 64H284Z" fill="#fff" />
+      <path d="M284 45H18L10 50H284Z" fill="#2f63d6" />
+      <path d="M284 53H4C-1 58 2 64 12 64H284Z" fill="#c9d1e0" />
+      <path d="M128 9C106 12 88 20 74 28H120C126 28 130 25 130 20Z" fill="#17203f" />
+      {[190, 216, 242].map((x) => (
+        <rect key={x} x={x} y="14" width="16" height="15" rx="4" fill="#17203f" />
+      ))}
+    </svg>
+  </li>
+);
+
 type Message = { ja: string; text: string; go: string; href: string; quote?: string };
 type News = { id: string; title: string; date: string };
 
@@ -46,6 +76,7 @@ function daysLeft(date: string | null | undefined, now: number) {
 }
 
 /**
+ * Pita pengumuman berbentuk shinkansen (docs/180): setiap gerbong membawa satu pesan, gerbong pertama salam sesuai jam.
  * Pita pengumuman yang bergerak di atas header, selalu terlihat di semua halaman (docs/143, docs/178). Isinya hanya hal yang benar di situs ini: tanpa harga, potongan, atau
  * hitung mundur promosi. Berita terbaru dari rak Artikel & Bacaan dan pengingat siswa (kartu ulangan, hari ujian yang ia pilih sendiri)
  * ikut tampil (docs/178). Pesan pertama mengikuti akun: kartu ulangan, program yang dilanjutkan, atau pilih program. Berhenti saat disorot
@@ -56,6 +87,8 @@ export function LandingPromo({ ready, items }: { ready: boolean; items: Notice[]
   const acc = useLandingAccount();
   const news = useLatestNews();
   const live = useSyncExternalStore(noSubscribe, () => true, () => false);
+  const part = useSyncExternalStore(everyMinute, dayPart, () => 1);
+  const hi = HELLO[locale] ?? HELLO.en;
   const saved = useSyncExternalStore(noSubscribe, readPaused, () => false);
   const [chosen, setChosen] = useState<boolean | null>(null);
 
@@ -96,6 +129,12 @@ export function LandingPromo({ ready, items }: { ready: boolean; items: Notice[]
       <div className="lp-promo-track">
         {[0, 1, 2, 3].map((copy) => (
           <ul key={copy} aria-hidden={copy > 0}>
+            <Nose />
+            <li className="lp-hello" data-testid={copy ? undefined : "lp-hello"}>
+              <span>
+                <em>{hi.hello[part]}</em> {hi.invite}
+              </span>
+            </li>
             {messages.map((m) => (
               <li key={m.ja}>
                 <i lang="ja" aria-hidden>
@@ -115,6 +154,7 @@ export function LandingPromo({ ready, items }: { ready: boolean; items: Notice[]
                 </Link>
               </li>
             ))}
+            <Nose back />
           </ul>
         ))}
       </div>

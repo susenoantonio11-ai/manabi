@@ -44,8 +44,8 @@ const p = await open(1440);
 await p.getByTestId("lp-explore").first().click();
 ok(JSON.stringify(await links(p.locator(".is-program a"))) === JSON.stringify(PROGRAM), "urutan Program 1 sampai 6");
 ok((await hrefs(p.locator(".is-features a"))).join() === FEATURES.join(), "enam Fitur, yang lama tidak ada");
-ok((await p.locator(".lp-panel-ja").evaluateAll((e) => e.filter((x) => x.tagName !== "IMG" && getComputedStyle(x).fontWeight !== "900").length)) === 0, "kanji di Jelajahi tebal");
-ok((await p.locator(".lp-panel img").count()) === 1 && (await p.getByTestId("lp-menu-tutor").locator("img").evaluate((e) => e.naturalWidth > 0)), "AI Study Assistant memakai foto Manabi Sensei");
+ok(!(await p.locator(".lp-panel-ja, .lp-panel img, .lp-new").count()), "Jelajahi tanpa kotak huruf, foto, atau tanda Baru");
+ok((await p.locator(".lp-panel h2").allInnerTexts()).map((x) => x.toLowerCase()).join() === "kelas,persiapan ujian,fitur,about manabi" && (await p.getByTestId("lp-menu-jlpt").getAttribute("href")) === "/course/jlpt" && (await p.getByTestId("lp-menu-jft").getAttribute("href")) === "/course/jft" && (await p.locator(".lp-panel-list.is-features").getByTestId("lp-menu-examRoom").count()) === 1, "empat kolom: Kelas, Persiapan ujian (JLPT dan JFT), Fitur (dengan Smart Exam Room), About MANABI");
 ok(!/langganan|Rp|gratis/i.test(await p.getByTestId("lp-panel").innerText()), "tanpa paket atau harga yang belum ada");
 await p.getByTestId("lp-menu-classroom").click();
 await p.waitForURL(`**${CLASSROOM}`);
@@ -159,11 +159,11 @@ const tidy = async (locale, login, width) => {
   await q.keyboard.press("Escape"); // di ponsel menu profil menutupi baris Jelajahi
   await q.getByTestId("lp-explore").locator("visible=true").click();
   why ||= await bad();
-  if ((await q.locator(".lp-panel-link").count()) !== 15) why ||= "isi Jelajahi tidak lengkap";
-  if (!(await q.getByTestId("lp-panel").innerText()).includes(TITLE[locale])) why ||= "bahasa panel salah";
+  if ((await q.locator(".lp-panel-link").count()) !== 17) why ||= "isi Jelajahi tidak lengkap";
+  if (!(await q.getByTestId("lp-panel").innerText()).toLowerCase().includes(TITLE[locale].toLowerCase())) why ||= "bahasa panel salah";
   if (width < 640) {
     await q.getByTestId("lp-panel-lang-en").click();
-    if (!(await q.getByTestId("lp-panel").innerText()).includes("Features")) why ||= "bahasa tidak berganti";
+    if (!(await q.getByTestId("lp-panel").innerText()).toLowerCase().includes("features")) why ||= "bahasa tidak berganti";
   }
   ok(!why, `header rapi ${width} ${locale} ${login ? "siswa" : "tamu"} ${why}`);
   await q.context().close();
