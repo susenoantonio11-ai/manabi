@@ -8,7 +8,7 @@ const PUBLIC_PATHS = ["/login", "/register"];
 // Dashboard dan About MANABI mengalihkan ke beranda.
 // /exam = Smart Exam Room (Exam Simulation): boleh dilihat tamu, memulai ujian tetap butuh login.
 // /sertifikat = pemeriksaan keaslian dari kode QR, dibuka orang tua atau perusahaan tanpa akun.
-const OPEN_PATHS = ["/dashboard", "/about-manabi", "/exam", "/smart-classroom", "/sources", "/about", "/sertifikat"];
+const OPEN_PATHS = ["/course/jft", "/dashboard", "/about-manabi", "/exam", "/smart-classroom", "/sources", "/about", "/sertifikat"];
 // Halaman utama = landing page "/" (Student Portal lama dihapus, user 2026-12-21)
 const HOME_PATH = "/";
 // Link lama ke Student Portal dialihkan ke beranda
