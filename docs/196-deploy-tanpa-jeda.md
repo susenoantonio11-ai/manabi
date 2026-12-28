@@ -31,6 +31,8 @@ Setiap pembaruan situs, skrip deploy menghapus container yang lama dulu, baru me
 | Cara baru | 0 dari 8.175 |
 | Cara baru, frontend MANABI (Next) dan uvicorn yang asli | 0 dari 5.622 |
 
+Saat nama resminya dipindahkan, nama itu kosong beberapa milidetik. Di 14 kali uji tidak ada permintaan yang kena, tetapi ujinya mengizinkan paling banyak 3 yang gagal supaya CI tidak gagal karena kebetulan.
+
 Angka cara lama sebagian besar dari bagian versi rusak, saat situs mati 2 menit. Uji ini berjalan di CI (`deploy-config`).
 
 ## Yang belum
