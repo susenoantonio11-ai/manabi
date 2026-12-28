@@ -29,6 +29,8 @@ const id = {
     aria: "Navigasi utama",
     home: "Beranda",
     program: "Program",
+    classes: "Kelas",
+    examPrep: "Persiapan ujian",
     features: "Fitur",
     community: "Tsunagu",
     aboutManabi: "About MANABI",
@@ -59,6 +61,8 @@ const id = {
   },
   /** Satu baris keterangan di panel Program dan Fitur. */
   about: {
+    jlpt: "Lima level, N5 sampai N1",
+    jft: "Bekal ujian untuk bekerja di Jepang",
     intro: "Langkah pertama: mengenal huruf Jepang",
     vocab: "Kata baru, sepuluh kata per pertemuan",
     kanji: "Urutan goresan dan asal-usul kanji",
@@ -104,7 +108,6 @@ const id = {
     examToday: "Pengingat: *hari ini hari ujianmu*. Semoga berhasil",
     examDayGo: "Latihan sekarang",
   },
-  isNew: "Baru",
   view: { title: "Kamu melihat sebagai siswa", note: "Yang kamu kerjakan tetap tercatat di akunmu.", back: "Kembali ke ruang kendali", failed: "Belum bisa kembali. Coba lagi." },
   account: {
     controlRoom: "Buka ruang kendali",
@@ -163,6 +166,8 @@ const en: LandingText = {
     aria: "Main navigation",
     home: "Home",
     program: "Programs",
+    classes: "Classes",
+    examPrep: "Exam preparation",
     features: "Features",
     community: "Tsunagu",
     aboutManabi: "About MANABI",
@@ -192,6 +197,8 @@ const en: LandingText = {
     sources: "Sources & Licences",
   },
   about: {
+    jlpt: "Five levels, N5 to N1",
+    jft: "Exam practice for working in Japan",
     intro: "Your first step: Japanese letters",
     vocab: "New words, ten in each lesson",
     kanji: "Stroke order and where kanji come from",
@@ -236,7 +243,6 @@ const en: LandingText = {
     examToday: "Reminder: *today is your exam day*. Good luck",
     examDayGo: "Practise now",
   },
-  isNew: "New",
   view: { title: "You are viewing as a student", note: "What you do is still recorded on your account.", back: "Back to the control room", failed: "Could not go back. Try again." },
   account: {
     controlRoom: "Open the control room",
@@ -293,6 +299,8 @@ const ja: LandingText = {
     aria: "メインナビゲーション",
     home: "ホーム",
     program: "プログラム",
+    classes: "クラス",
+    examPrep: "試験対策",
     features: "機能",
     community: "つなぐ",
     aboutManabi: "MANABIについて",
@@ -328,6 +336,8 @@ const ja: LandingText = {
     sources: "出典とライセンス",
   },
   about: {
+    jlpt: "N5からN1までの五つのレベル",
+    jft: "日本で働くための試験対策",
     intro: "はじめの一歩、日本語の文字",
     vocab: "一回に十語ずつ、新しい言葉",
     kanji: "筆順と漢字の成り立ち",
@@ -372,7 +382,6 @@ const ja: LandingText = {
     examToday: "お知らせ：*今日は試験の日です*。がんばってください",
     examDayGo: "今すぐ練習",
   },
-  isNew: "新着",
   view: { title: "学生として見ています", note: "ここでの操作は、あなたのアカウントに記録されます。", back: "管理室に戻る", failed: "戻れませんでした。もう一度お試しください。" },
   account: {
     controlRoom: "管理室を開く",

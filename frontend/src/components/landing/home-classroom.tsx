@@ -12,7 +12,6 @@ import { MANABI_SENSEI } from "@/lib/brand-assets";
 import { usePageVideo } from "@/lib/page-videos";
 import type { HomeText } from "./home-text";
 import { Laptop } from "./home-laptop";
-import { Shinkansen } from "./home-train";
 import "./home-classroom.css";
 
 type Text = HomeText["scenes"];
@@ -271,12 +270,9 @@ export function HomeClassroom({ H, children }: { H: HomeText; children: ReactNod
           </Laptop>
         </div>
       </div>
-      <div className="ht-town" aria-hidden />
       <div className={still ? "ht-rail is-still" : "ht-rail"}>
         {/* Jam adegan: animasi CSS tanpa gambar, jadi tombol jeda ikut menghentikannya */}
         {!custom && <i key={run} className="ht-clock" style={{ "--t": `${SECONDS[scene]}s` } as CSSProperties} onAnimationEnd={() => setAt((s) => ({ scene: (s.scene + 1) % SCENES.length, run: s.run + 1 }))} />}
-        <Shinkansen />
-        <div className="ht-bridge" aria-hidden />
       </div>
     </>
   );

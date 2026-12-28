@@ -33,9 +33,6 @@
    Isi beranda (docs/159). Teks hitam di bidang terang, putih di papan tulis, biru ujian, dan garis stasiun. Biru nila dan merah
    hanya di dua judul berhuruf kuas. Animasi kelas di home-classroom.css.
    ===================================================================================== */
-@font-face { font-family: "MANABI Shinkansen"; src: url("/home/train-khmer.woff2") format("woff2"); font-weight: 700 900; font-display: swap; unicode-range: U+1780-17FF; }
-@font-face { font-family: "MANABI Shinkansen"; src: url("/home/train-myanmar.woff2") format("woff2"); font-weight: 700 900; font-display: swap; unicode-range: U+1000-109F; }
-@font-face { font-family: "MANABI Shinkansen"; src: url("/home/train-thai.woff2") format("woff2"); font-weight: 700 900; font-display: swap; unicode-range: U+0E01-0E5B; }
 @font-face { font-family: "MANABI Genko"; src: url("/home/genko-font.woff2") format("woff2"); font-display: swap; }
 .lp.ht { --ht-font: var(--bk-zen), var(--font-sans-jp), sans-serif; --ht-ink: #10131c; --ht-navy: #26325c; background: linear-gradient(#ffd45e 0 40rem, var(--lp-cream) 0); }
 
@@ -99,32 +96,11 @@ html[lang="ja"] .ht main .ht-brush { font: 900 clamp(32px, 3.2vw, 48px) / 1.25 v
 :is(.ht-pic.is-awake, .ht-pic:has(:focus-visible)) input.ht-seek { --s: 14px; height: 16px; }
 .ht-pic:fullscreen { aspect-ratio: auto; background: #000; }
 .ht-pic:fullscreen .ht-row { gap: 10px; }
-/* Kota berdiri di tanah, jembatan rel dan shinkansen lewat di depannya. --b = tinggi kota di bawah kaki layar besar */
-.ht-hero { --b: 112px; }
-.ht-town { position: absolute; left: 0; right: 0; bottom: 0; height: 128px; background: url("/home/town.webp") 50% 100% / 931px 128px repeat-x; }
+/* Kota, jembatan rel, dan shinkansen dihapus dari beranda (docs/179): keretanya pindah ke pita pengumuman. --b = ruang kuning di bawah laptop */
+.ht-hero { --b: 40px; }
 .ht-rail { height: var(--b); }
-.ht-bridge { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; height: 120px; background: url("/home/rail.svg") calc(50% - 95px) 100% / 260px 120px repeat-x; }
 .ht-clock { display: block; height: 0; animation-name: ht-clock; animation-duration: var(--t); animation-timing-function: linear; }
 @keyframes ht-clock { to { opacity: 0; } }
-/* Shinkansen dari kanan ke kiri, satu bahasa per gerbong dengan warnanya sendiri (user 2026-12-27) */
-.ht-train { --h: 52px; position: absolute; z-index: 3; left: 0; right: 0; bottom: 116px; height: var(--h); overflow: hidden; }
-.ht-run { display: flex; width: max-content; animation-name: ht-go; animation-duration: 37s; animation-delay: -30s; animation-timing-function: linear; animation-iteration-count: infinite; }
-@keyframes ht-go { to { transform: translateX(-50%); } }
-.ht-set { display: flex; gap: 3px; padding-right: 220px; }
-.ht-set svg { flex: none; display: block; width: auto; height: var(--h); }
-.ht-set svg.is-back { transform: scaleX(-1); }
-.ht-set p { position: relative; flex: none; display: flex; gap: 0.55em; align-items: center; height: var(--h); padding: 0 26px calc(var(--h) * 0.3); background: linear-gradient(#fff 0 70.3%, #2f63d6 0 78%, #fff 0 82.8%, #c9d1e0 0); font: 700 calc(var(--h) * 0.385) / 1.2 var(--font-sans); white-space: nowrap; }
-.ht-set p::before, .ht-set p:last-of-type::after { content: ""; position: absolute; left: -3px; top: 8%; bottom: 8%; width: 3px; background: #5b6684; }
-.ht-set p:last-of-type::after { left: auto; right: -3px; }
-.ht-set b { font-weight: 800; }
-.hm .ht-set [lang="ja"] { color: #c71925; font-family: var(--ht-font); font-weight: 900; }
-.ht-set [lang="ja"] b { font-weight: 900; }
-.ht-set [lang="id"] { color: #1d4fc4; }
-.ht-set [lang="vi"] { color: #0b7a3e; }
-.ht-set [lang="km"] { color: #7a3db8; font-family: "MANABI Shinkansen", var(--font-sans); line-height: 1.5; }
-.ht-set [lang="my"] { color: #b04a00; font-family: "MANABI Shinkansen", var(--font-sans); font-size: calc(var(--h) * 0.33); line-height: 1.5; }
-.ht-set [lang="th"] { color: #0a7285; font-family: "MANABI Shinkansen", var(--font-sans); line-height: 1.4; }
-.ht-set [lang="en"] { color: #b0206f; }
 
 /* Delapan program */
 .ht-classes { padding-block: 60px 64px; }
@@ -334,13 +310,7 @@ html[lang="ja"] .ht main .ht-close .ht-brush { font-size: clamp(34px, 3.8vw, 54p
   .ht-unmute span { display: none; }
   .ht-unmute span:last-child { display: inline; }
   .ht-volume { display: none !important; }
-  .ht-hero { --b: 70px; }
-  .ht-town { height: 84px; background-size: 611px 84px; }
-  .ht-bridge { height: 92px; background-position: 50% 100%; background-size: 199px 92px; }
-  .ht-train { --h: 44px; bottom: 89px; }
-  .ht-run { animation-duration: 42s; animation-delay: -41.4s; }
-  .ht-set { padding-right: 120px; }
-  .ht-set p { padding-inline: 18px; }
+  .ht-hero { --b: 28px; }
   .ht-classes { padding-block: 42px; }
   .ht-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 12px; }
   .ht main .ht-cards h3 { margin-top: 10px; font-size: 15.5px; }

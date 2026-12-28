@@ -3,12 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, Globe, House, LayoutGrid, Menu, X } from "lucide-react";
+import { ArrowRight, ChevronDown, Globe, House, LayoutGrid, Menu, X } from "lucide-react";
 import { ManabiLogo } from "@/components/brand/manabi-logo";
 import { AUTH_LOCALE_LABELS, AUTH_LOCALES } from "@/lib/i18n/auth-i18n";
-import { MANABI_SENSEI } from "@/lib/brand-assets";
 import { isFocusPage } from "@/lib/focus-pages";
-import { ABOUT_LINKS, FEATURE_LINKS, PROGRAM_LINKS, TSUNAGU_HREF, type PanelLink } from "./landing-menu";
+import { ABOUT_LINKS, EXAM_LINKS, FEATURE_LINKS, PROGRAM_LINKS, TSUNAGU_HREF, type PanelLink } from "./landing-menu";
 import { MyLearning, Notices, ProfileMenu, useLandingAccount, useNotices } from "./landing-account";
 import { LandingPromo } from "./landing-promo";
 import { LandingSearch } from "./landing-search";
@@ -17,32 +16,21 @@ import { useLandingText } from "./use-landing-text";
 /** Halaman aktif = tautan paling spesifik (/practice/reading/library milik Artikel, bukan Reading Master Class). */
 function currentHref(pathname: string) {
   if (pathname.startsWith("/mock-exam")) return "/exam"; // ruang simulasi ikut Smart Exam Room
-  return [...PROGRAM_LINKS, ...FEATURE_LINKS, ...ABOUT_LINKS]
+  return [...PROGRAM_LINKS, ...EXAM_LINKS, ...FEATURE_LINKS, ...ABOUT_LINKS]
     .map((c) => c.href)
     .filter((href) => pathname === href || pathname.startsWith(`${href}/`))
     .sort((a, b) => b.length - a.length)[0];
 }
 
 /** Kotak huruf atau foto Sensei, nama, dan satu baris keterangan. */
-function PanelLinks({ items, group, current, onPick }: { items: PanelLink[]; group: "program" | "features"; current?: string; onPick: () => void }) {
+function PanelLinks({ items, group, current, onPick }: { items: PanelLink[]; group: "program" | "exam" | "features"; current?: string; onPick: () => void }) {
   const { T } = useLandingText();
   return (
     <div className={`lp-panel-list is-${group}`}>
       {items.map((c) => (
         <Link key={c.key} href={c.href} className="lp-panel-link" aria-current={c.href === current ? "page" : undefined} onClick={onPick} data-testid={`lp-menu-${c.key}`}>
-          {c.ja ? (
-            <span className="lp-panel-ja" lang="ja" style={{ background: c.bg }} aria-hidden>
-              {c.ja}
-            </span>
-          ) : (
-            // eslint-disable-next-line @next/next/no-img-element -- foto kecil dari /public
-            <img className="lp-panel-ja" style={{ background: c.bg }} src={MANABI_SENSEI.icon} alt="" width={MANABI_SENSEI.iconSize} height={MANABI_SENSEI.iconSize} />
-          )}
           <span className="lp-panel-text">
-            <b>
-              {T.links[c.key]}
-              {c.isNew && <span className="lp-new">{T.isNew}</span>}
-            </b>
+            <b>{T.links[c.key]}</b>
             <small>{T.about[c.key]}</small>
           </span>
         </Link>
@@ -168,8 +156,12 @@ export function LandingNav() {
                   <House className="size-5" aria-hidden /> {T.nav.home}
                 </Link>
                 <section>
-                  <h2>{T.nav.program}</h2>
+                  <h2>{T.nav.classes}</h2>
                   <PanelLinks items={PROGRAM_LINKS} group="program" current={current} onPick={close} />
+                </section>
+                <section>
+                  <h2>{T.nav.examPrep}</h2>
+                  <PanelLinks items={EXAM_LINKS} group="exam" current={current} onPick={close} />
                 </section>
                 <section>
                   <h2>{T.nav.features}</h2>
@@ -177,11 +169,11 @@ export function LandingNav() {
                 </section>
                 <div className="lp-panel-side">
                   <Link href={TSUNAGU_HREF} className="lp-panel-tsunagu" onClick={close} data-testid="lp-menu-tsunagu">
-                    <span lang="ja" aria-hidden>
-                      繋
+                    <span>
+                      <b>{T.nav.community}</b>
+                      <small>{T.nav.communityAbout}</small>
                     </span>
-                    <b>{T.nav.community}</b>
-                    <small>{T.nav.communityAbout}</small>
+                    <ArrowRight className="size-4" aria-hidden />
                   </Link>
                   <section>
                     <h2>{T.nav.aboutManabi}</h2>
