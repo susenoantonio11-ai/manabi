@@ -33,7 +33,7 @@ from app.services.ai_service import _err
 from app.services.storage import get_storage
 
 log = logging.getLogger("app.dubbing")
-VERSION = "dub2"  # naikkan bila cara menyusun suara berubah, supaya suara lama dibuat ulang
+VERSION = "dub1"  # naikkan bila cara menyusun suara berubah, supaya suara lama dibuat ulang
 RATE = speech.RATE
 # Bahasa siswa yang benar-benar didukung mesin suara yang terpasang. zh, th, tl, my, km, dan ne belum ada.
 LANGS = ("id", "en", "ja", "ko", "vi", "es")

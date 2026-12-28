@@ -144,16 +144,16 @@ const bookVoice = (name: string, url: string, license: string, role: Record<Auth
 /** Suara yang dipakai MANABI. Kredit VOICEVOX wajib ditulis persis seperti nama di bawah ini. */
 const VOICES: Source[] = [
   {
-    name: "VOICEVOX:剣崎雌雄",
+    name: "VOICEVOX:玄野武宏",
     ja: true,
-    url: "https://frontier.creatia.cc/fanclubs/413/posts/4507",
-    license: "剣崎雌雄",
-    licenseUrl: "https://frontier.creatia.cc/fanclubs/413/posts/4507",
+    url: "https://www.virvoxproject.com/voicevox%E3%81%AE%E5%88%A9%E7%94%A8%E8%A6%8F%E7%B4%84",
+    license: "VirVox Project",
+    licenseUrl: "https://www.virvoxproject.com/voicevox%E3%81%AE%E5%88%A9%E7%94%A8%E8%A6%8F%E7%B4%84",
     links: VOICEVOX_LINKS,
     use: {
-      id: "Suara laki-laki tetap MANABI untuk bahasa Jepang: percakapan dan latihan Daily Conversation Class, huruf dan kata di Introduce to Japanese, pelajaran di Smart Classroom, latihan, flashcard, bacaan, dan tokoh lain di buku kurikulum.",
-      en: "MANABI's fixed male Japanese voice: conversations and exercises in Daily Conversation Class, letters and words in Introduce to Japanese, Smart Classroom lessons, practice, flashcards, reading aloud, and other characters in the curriculum books.",
-      ja: "MANABIの日本語の男性の声。Daily Conversation Classの会話と練習、Introduce to Japaneseの文字と言葉、Smart Classroomの授業、練習、単語カード、読み上げ、教科書のそのほかの人に使っています。",
+      id: "Suara laki-laki bahasa Jepang: buku kurikulum, percakapan dan latihan Daily Conversation Class, huruf dan kata di Introduce to Japanese, pelajaran di Smart Classroom, dan bacaan.",
+      en: "Male Japanese voice: the curriculum book, conversations and exercises in Daily Conversation Class, letters and words in Introduce to Japanese, Smart Classroom lessons, and reading aloud.",
+      ja: "日本語の男性の声。教科書、Daily Conversation Classの会話と練習、Introduce to Japaneseの文字と言葉、Smart Classroomの授業、読み上げに使っています。",
     },
     change: {
       id: "Naskah percakapannya ditulis MANABI. Kecepatan, jeda, dan cara baca disesuaikan, lalu suaranya disimpan sebagai berkas audio.",
@@ -174,9 +174,9 @@ const VOICES: Source[] = [
     licenseUrl: "https://zunko.jp/con_ongen_kiyaku.html",
     links: VOICEVOX_LINKS,
     use: {
-      id: "Suara perempuan tetap MANABI untuk bahasa Jepang: percakapan dan latihan Daily Conversation Class, salam di Introduce to Japanese, dan pilihan suara perempuan di pelajaran.",
-      en: "MANABI's fixed female Japanese voice: conversations and exercises in Daily Conversation Class, greetings in Introduce to Japanese, and the female voice option in lessons.",
-      ja: "MANABIの日本語の女性の声。Daily Conversation Classの会話と練習、Introduce to Japaneseのあいさつ、授業で選べる女性の声に使っています。",
+      id: "Suara perempuan tetap MANABI untuk bahasa Jepang di Smart Classroom, latihan, flashcard, dan bacaan, bila siswa memilih suara perempuan.",
+      en: "MANABI's fixed female Japanese voice in Smart Classroom, practice, flashcards, and reading aloud, when the student picks the female voice.",
+      ja: "MANABIの日本語の女性の声。Smart Classroom、練習、単語カード、読み上げで、女性の声を選んだときに使っています。",
     },
     change: {
       id: "Naskah percakapannya ditulis MANABI. Kecepatan, jeda, dan cara baca disesuaikan, lalu suaranya disimpan sebagai berkas audio.",
@@ -189,12 +189,34 @@ const VOICES: Source[] = [
       ja: "このクレジットを表示し、声の権利者の規約を守れば、個人も企業も利用できます。",
     },
   },
-  bookVoice("玄野武宏", "https://www.virvoxproject.com/voicevox%E3%81%AE%E5%88%A9%E7%94%A8%E8%A6%8F%E7%B4%84", "VirVox Project", { id: "pembaca laki-laki", en: "the male reader", ja: "男性の読み手" }),
-  bookVoice("冥鳴ひまり", "https://www.meimeihimari.com/terms-of-use", "冥鳴ひまり", { id: "pembaca perempuan", en: "the female reader", ja: "女性の読み手" }),
+  {
+    name: "VOICEVOX:冥鳴ひまり",
+    ja: true,
+    url: "https://www.meimeihimari.com/terms-of-use",
+    license: "冥鳴ひまり",
+    licenseUrl: "https://www.meimeihimari.com/terms-of-use",
+    links: VOICEVOX_LINKS,
+    use: {
+      id: "Suara perempuan bahasa Jepang: percakapan dan latihan Daily Conversation Class, salam dan kata di Introduce to Japanese, dan buku kurikulum.",
+      en: "Female Japanese voice: conversations and exercises in Daily Conversation Class, greetings and words in Introduce to Japanese, and the curriculum book.",
+      ja: "日本語の女性の声。Daily Conversation Classの会話と練習、Introduce to Japaneseのあいさつと言葉、教科書に使っています。",
+    },
+    change: {
+      id: "Naskah percakapannya ditulis MANABI. Kecepatan, jeda, dan cara baca disesuaikan, lalu suaranya disimpan sebagai berkas audio.",
+      en: "MANABI wrote the conversation scripts. Speed, pauses, and readings are adjusted, and the result is stored as audio files.",
+      ja: "会話の台本はMANABIが書きました。速さ、間、読み方を調整し、音声ファイルとして保存しています。",
+    },
+    terms: {
+      id: "Boleh dipakai perorangan dan perusahaan dengan mencantumkan kredit ini, selama mengikuti ketentuan pemilik suaranya.",
+      en: "Individuals and companies may use it when this credit is shown and the voice owner's terms are followed.",
+      ja: "このクレジットを表示し、声の権利者の規約を守れば、個人も企業も利用できます。",
+    },
+  },
   bookVoice("雀松朱司", "https://www.virvoxproject.com/voicevox%E3%81%AE%E5%88%A9%E7%94%A8%E8%A6%8F%E7%B4%84", "VirVox Project", { id: "huruf, kata, contoh, dan tokoh Tanaka", en: "letters, words, examples, and the character Tanaka", ja: "文字、言葉、例文、田中さん" }),
   bookVoice("春日部つむぎ", "https://tsumugi-official.studio.site/rule", "春日部つむぎ", { id: "tokoh Siti", en: "the character Siti", ja: "シティさん" }),
   bookVoice("青山龍星", "https://www.virvoxproject.com/voicevox%E3%81%AE%E5%88%A9%E7%94%A8%E8%A6%8F%E7%B4%84", "VirVox Project", { id: "tokoh laki-laki lain di buku tata bahasa", en: "another male character in the grammar books", ja: "文法の教科書のもう一人の男性" }),
   bookVoice("九州そら", "https://zunko.jp/con_ongen_kiyaku.html", "東北ずん子・ずんだもんプロジェクト", { id: "petugas toko dan kantor", en: "shop and office staff", ja: "店員と係の人" }),
+  bookVoice("剣崎雌雄", "https://frontier.creatia.cc/fanclubs/413/posts/4507", "剣崎雌雄", { id: "tokoh lain", en: "other characters", ja: "そのほかの人" }),
   {
     name: "Supertonic 3 © 2026 Supertone Inc.",
     url: "https://huggingface.co/Supertone/supertonic-3",

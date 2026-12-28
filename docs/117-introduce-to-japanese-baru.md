@@ -32,7 +32,7 @@ Tautan lama yang membawa `lesson`, `view`, `tab`, `room`, atau `drill` diteruska
 
 - Progres dan catatan huruf disimpan di perangkat siswa per akun (`manabi.intro.progress.<id>`), belum di server, dan halaman menuliskannya. Belum ada catatan = contoh yang ditandai "Contoh siswa".
 - "Hafal" berarti jawaban terakhir benar, atau pertemuannya ditandai selesai dan hurufnya belum pernah salah.
-- Suara: satu berkas `public/intro/suara.m4a` (VOICEVOX 剣崎雌雄 dan 四国めたん sejak docs/185), letak tiap potongan di `intro-sound.json`. Sumbernya hanya ditulis di `/sources#suara` (aturan 87).
+- Suara: satu berkas `public/intro/suara.m4a` (VOICEVOX 玄野武宏 dan 冥鳴ひまり), letak tiap potongan di `intro-sound.json`. Sumbernya hanya ditulis di `/sources#suara` (aturan 87).
 - Goresan: KanjiVG, dibulatkan satu desimal, di `kana-strokes.json`.
 
 ## Tes
