@@ -35,7 +35,7 @@ html[lang="ja"] .ix :is(h1, h2, h3) { word-break: auto-phrase; }
 html[lang="ja"] .ix h1 { font: 900 clamp(32px, 3.2vw, 46px)/1.25 var(--f); }
 .ix-say .ix-lead { max-width: 27em; margin-top: 18px; }
 /* Buku latihan menulis yang terbuka, kana-book.tsx */
-.ix-book-top { position: relative; padding-bottom: 62px; }
+.ix-book-top { position: relative; justify-self: end; width: 85%; padding-bottom: 62px; }
 .ix-open { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); perspective: 2200px; padding: 0 10px 12px; border-radius: 10px; background: #c71925; box-shadow: 0 16px 26px -14px rgb(120 78 0 / 0.55); }
 /* tumpukan lembar di bawah halaman yang terbuka */
 .ix-open::before { content: ""; position: absolute; inset: 0 5px 6px; border-radius: 4px 4px 7px 7px; background: repeating-linear-gradient(90deg, #fffaf0 0 2px, #dccfae 2px 3px); }
@@ -152,7 +152,7 @@ html[lang="ja"] .ix h1 { font: 900 clamp(32px, 3.2vw, 46px)/1.25 var(--f); }
   .ix-say .ix-lead { margin-top: 12px; }
   .ix-go { margin-top: 18px; }
   .ix-cta { width: 100%; }
-  .ix-book-top { padding-bottom: 54px; }
+  .ix-book-top { width: 100%; padding-bottom: 54px; }
   .ix-open { grid-template-columns: minmax(0, 1fr); padding: 0 8px 10px; }
   .ix-open .is-left { display: none; }
   .ix-open .is-right { border-radius: 4px; }
