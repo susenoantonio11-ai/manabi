@@ -27,13 +27,16 @@ import { StrokeOrder } from "@/components/cards/stroke-order";
 import { useAuth } from "@/components/auth/auth-provider";
 import { api } from "@/lib/api";
 import { jftLessonKey } from "@/lib/explainers";
-import { grammarDetailSchema, grammarItemSchema, type GrammarDetail } from "@/lib/grammar-schemas";
+import { grammarDetailSchema, grammarItemSchema, type GrammarDetail, type GrammarItem } from "@/lib/grammar-schemas";
+import { useCurriculumInfo } from "@/components/about/curriculum-api";
 import { useI18n, type AuthLocale, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { kanjiFullSchema, type KanjiFull } from "@/lib/kanji-library-schemas";
 import { learningCatalogSchema, type LearningCatalog } from "@/lib/question-bank-schemas";
 import {
+  barePattern,
   classLessons,
   findJftLesson,
+  jftLevelLabel,
   pick,
   type JftClassDef,
   type JftLesson,
@@ -48,63 +51,108 @@ const k = (key: string) => key as I18nKey;
 type Catalog = { data: LearningCatalog | null; error: boolean } | null;
 type KanjiMap = Record<string, KanjiFull | null>;
 
-/** Pola yang ditambahkan guru lewat Add Material untuk program JFT (docs/70), sebagai modul terakhir kelas Grammar. */
-function useAddedPatterns(base: JftClassDef): { def: JftClassDef; loading: boolean } {
-  const [rows, setRows] = useState<GrammarDetail[] | null>(null);
+/**
+ * Pola kelas Grammar JLPT yang dipakai juga di kelas Grammar JFT (docs/70, docs/190). Polanya tetap satu, jadi video Sensei, papan,
+ * subtitle, dan sulih suaranya sama di kedua kelas, sedangkan urutan dan progresnya milik kelas JFT.
+ * - Pelajaran bawaan yang polanya sama (`same`) ikut memakai pembahasan pola itu selama belum punya pembahasan sendiri.
+ * - Pola yang ditandai akun official di Tambah Materi menjadi modul terakhir. Isinya baru dimuat saat pelajarannya dibuka.
+ */
+function useSharedPatterns(base: JftClassDef, openId: string | null): { def: JftClassDef; loading: boolean } {
   const on = base.id === "grammar";
+  const [items, setItems] = useState<GrammarItem[] | null>(null);
+  const [detail, setDetail] = useState<GrammarDetail | null>(null);
+  const { info: book } = useCurriculumInfo("bunpou-n4", on);
   useEffect(() => {
     if (!on) return;
     let alive = true;
-    api("/grammar?jft=true&sort=recent", z.array(grammarItemSchema))
-      .then((list) => Promise.all(list.reverse().map((g) => api(`/grammar/${g.id}`, grammarDetailSchema))))
-      .then((d) => alive && setRows(d))
-      .catch(() => alive && setRows([]));
+    const list = (query: string) => api(`/grammar?${query}`, z.array(grammarItemSchema));
+    Promise.all([list("jft=true&sort=recent"), list("level=5&owned=false"), list("level=4&owned=false")])
+      .then(([shared, n5, n4]) => {
+        const seen = new Set<string>();
+        // Yang ditandai JFT lebih dulu dan dari yang paling lama, supaya nomor pertemuannya tidak bergeser
+        if (alive) setItems([...shared.reverse(), ...n5, ...n4].filter((g) => !g.owned && !seen.has(g.id) && seen.add(g.id)));
+      })
+      .catch(() => alive && setItems([]));
     return () => {
       alive = false;
     };
   }, [on]);
+  const wanted = on && openId && items?.some((g) => g.id === openId && g.in_jft) ? openId : null;
+  useEffect(() => {
+    if (!wanted) return;
+    let alive = true;
+    api(`/grammar/${wanted}`, grammarDetailSchema)
+      .then((d) => alive && setDetail(d))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [wanted]);
   const def = useMemo<JftClassDef>(() => {
-    if (!on || !rows?.length) return base;
+    if (!on || !items?.length) return base;
+    const linked = new Set<string>();
+    const modules = base.modules.map((m) => ({
+      ...m,
+      lessons: m.lessons.map((l) => {
+        const names = l.body.kind === "grammar" ? (l.body.same ?? []).map(barePattern) : [];
+        const same = items.filter((g) => names.includes(barePattern(g.pattern)));
+        if (!same.length) return l;
+        for (const g of same) linked.add(g.id);
+        return { ...l, also: same.map((g) => `grammar:${g.id}`), level: jftLevelLabel(Math.min(...same.map((g) => g.jlpt_level))) };
+      }),
+    }));
+    // Urutan buku 文法 N4 untuk pola N4, pola N5 lebih dulu
+    const order = new Map((book?.patterns ?? []).map((p) => [p.grammar_id, p.n]));
+    const added = items
+      .filter((g) => g.in_jft && !linked.has(g.id))
+      .map((g, i) => ({ g, i }))
+      .sort((a, b) => b.g.jlpt_level - a.g.jlpt_level || (order.get(a.g.id) ?? 1e6) - (order.get(b.g.id) ?? 1e6) || a.i - b.i)
+      .map((x) => x.g);
+    if (!added.length) return { ...base, modules };
     const start = classLessons(base).length + 1;
     return {
       ...base,
       modules: [
-        ...base.modules,
+        ...modules,
         {
           id: "g-added",
           number: base.modules.length + 1,
           title: { id: "Pola Tambahan", en: "Added Patterns" },
-          lessons: rows.map((g, i) => ({
-            id: g.id,
-            number: start + i,
-            explain: `grammar:${g.id}`,
-            body: {
-              kind: "grammar",
-              pattern: g.pattern,
-              title: { id: g.meaning_id, en: g.meaning_en || g.meaning_id },
-              explain: {
-                id: [g.explanation_id, g.formation && `Rumus: ${g.formation}`].filter(Boolean).join(" "),
-                en: [g.explanation_en || g.explanation_id, g.formation && `Form: ${g.formation}`].filter(Boolean).join(" "),
+          lessons: added.map((g, i) => {
+            const d = detail?.id === g.id ? detail : null;
+            return {
+              id: g.id,
+              number: start + i,
+              explain: `grammar:${g.id}`,
+              level: jftLevelLabel(g.jlpt_level),
+              body: {
+                kind: "grammar" as const,
+                pattern: g.pattern,
+                title: { id: g.meaning_id, en: g.meaning_en || g.meaning_id },
+                explain: {
+                  id: d ? [d.explanation_id, d.formation && `Rumus: ${d.formation}`].filter(Boolean).join(" ") : "",
+                  en: d ? [d.explanation_en || d.explanation_id, d.formation && `Form: ${d.formation}`].filter(Boolean).join(" ") : "",
+                },
+                examples: (d?.examples ?? []).map((e) => ({ ja: e.ja, kana: e.reading ?? "", id: e.id, en: e.en || e.id })),
+                quiz: [],
               },
-              examples: g.examples.map((e) => ({ ja: e.ja, kana: e.reading ?? "", id: e.id, en: e.en || e.id })),
-              quiz: [],
-            },
-          })),
+            };
+          }),
         },
       ],
     };
-  }, [base, on, rows]);
-  return { def, loading: on && rows === null };
+  }, [base, on, items, detail, book]);
+  return { def, loading: on && items === null };
 }
 
 export function JftClass({ def: base }: { def: JftClassDef }) {
   useVoicePace("jft");
-  const { def, loading } = useAddedPatterns(base);
   const { t, locale } = useI18n();
   const { user } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
+  const { def, loading } = useSharedPatterns(base, params.get("lesson"));
   const found = findJftLesson(def, params.get("lesson"));
   const lesson = found?.lesson ?? null;
   const { p, toggleDone, visit, saveQuiz } = useJftProgress(user?.id);
@@ -310,7 +358,7 @@ export function JftClass({ def: base }: { def: JftClassDef }) {
     <ClassShell
       dashboard={dashboard}
       virtualLesson={virtualLesson}
-      explain={lesson ? { keys: [lesson.explain ?? jftLessonKey(def.id, lesson.id)] } : null}
+      explain={lesson ? { keys: explainKeys(def.id, lesson), level: lesson.level } : null}
       backFallback="/course/jft"
       crumbs={[PROGRAM_CRUMB, { label: COURSE_LABEL_JFT, href: "/course/jft" }, { label: def.name }]}
       eyebrow="MANABI JFT · JFT-BASIC COURSE"
@@ -335,6 +383,15 @@ export function JftClass({ def: base }: { def: JftClassDef }) {
       collectModule="practice"
     />
   );
+}
+
+/**
+ * Kunci pembahasan satu pertemuan. Pembahasan milik pertemuan ini didahulukan, lalu pembahasan pola kelas JLPT yang sama (docs/190).
+ * Kunci terakhir menyimpan catatan siswa, jadi catatan pertemuan ini tetap di kuncinya sendiri.
+ */
+function explainKeys(cls: string, lesson: JftLesson): string[] {
+  const own = lesson.explain ?? jftLessonKey(cls, lesson.id);
+  return lesson.also?.length ? [own, ...lesson.also, own] : [own];
 }
 
 /** Tulisan Jepang yang mewakili satu pertemuan di papan pembuka. */

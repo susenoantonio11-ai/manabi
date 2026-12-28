@@ -5299,6 +5299,18 @@
     "level": "Level",
     "request": "Perintah tambahan untuk AI (opsional)",
     "requestPlaceholder": "Contoh: jelaskan dengan situasi meminta izin di tempat kerja, bandingkan bentuk sopan dan kasual.",
+    "jftShare": {
+      "title": "Pola N{n} yang dipakai juga di JFT {a}",
+      "count": "{n} dari {total} pola dipilih",
+      "hint": "Pola yang dicentang tampil juga di kelas Grammar JFT dengan video Sensei, papan, dan subtitle yang sama, jadi videonya tidak dibuat dua kali. JFT-Basic dan JLPT N{n} tidak punya kesetaraan resmi, jadi pilih polanya satu per satu.",
+      "onlyVideo": "Hanya pola yang sudah punya video",
+      "none": "Kelas Grammar N{n} belum punya pola.",
+      "save": "Simpan",
+      "saved": "Tersimpan",
+      "done": "Kelas Grammar JFT sudah mengikuti pilihan ini.",
+      "pending": "Belum disimpan: {on} pola ditambahkan, {off} pola dilepas.",
+      "failed": "Pilihan belum tersimpan. Coba lagi."
+    },
     "newPattern": {
       "picked": "Pola terpilih dari daftar, materinya diisi AI saat naskah ditulis",
       "row": "Baris {row}",

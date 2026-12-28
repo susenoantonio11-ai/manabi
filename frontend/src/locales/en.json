@@ -5299,6 +5299,18 @@
     "level": "Level",
     "request": "Extra instructions for AI (optional)",
     "requestPlaceholder": "Example: explain with asking permission at work, compare the polite and casual forms.",
+    "jftShare": {
+      "title": "N{n} patterns also used in JFT {a}",
+      "count": "{n} of {total} patterns selected",
+      "hint": "Checked patterns also appear in the JFT Grammar class with the same Sensei video, board and subtitles, so no video is made twice. JFT-Basic and JLPT N{n} have no official equivalence, so choose the patterns one by one.",
+      "onlyVideo": "Only patterns that already have a video",
+      "none": "The N{n} Grammar class has no patterns yet.",
+      "save": "Save",
+      "saved": "Saved",
+      "done": "The JFT Grammar class now follows this selection.",
+      "pending": "Not saved yet: {on} added, {off} removed.",
+      "failed": "The selection was not saved. Try again."
+    },
     "newPattern": {
       "picked": "Pattern picked from the list, AI fills in its material when the script is written",
       "row": "Row {row}",

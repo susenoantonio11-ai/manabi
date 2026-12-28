@@ -31,8 +31,8 @@ def test_new_pattern_reaches_students_and_scripts(client, db, mock_ai):  # noqa:
     assert d.status_code == 200 and d.json()["title"] == "～てもいいですか"
     assert client.delete(f"{ADMIN}/patterns/{gid}").status_code == 409
     e = client.put(f"{ADMIN}/patterns/{gid}", json={**BODY, "meaning_id": "bolehkah", "program": "jlpt"})
-    assert e.status_code == 200 and e.json()["item"]["meaning_id"] == "bolehkah" and not e.json()["item"]["in_jft"]
-    client.put(f"{ADMIN}/patterns/{gid}", json=BODY)
+    # Diedit dari kelas JLPT: tanda JFT tidak ikut hilang (docs/190)
+    assert e.status_code == 200 and e.json()["item"]["meaning_id"] == "bolehkah" and e.json()["item"]["in_jft"]
 
     register(client, email="siswa@example.com")
     _login(client, "siswa@example.com")
@@ -52,6 +52,23 @@ def test_seed_pattern_is_reused_not_changed(client, db):
     assert client.delete(f"{ADMIN}/patterns/{gid}").status_code == 403
     db.expire_all()
     assert db.query(GrammarPattern).one().meaning_id == "ingin melakukan"
+
+
+def test_class_pattern_is_shared_with_jft_and_back(client, db):
+    """Pola kelas JLPT dipakai juga di kelas JFT: polanya tetap satu, jadi kunci videonya sama (docs/190)."""
+    gid, _ = _seed(db)
+    register_admin(client)
+    assert client.get("/api/v1/grammar?jft=true").json() == []
+    r = client.post(f"{ADMIN}/jft-patterns", json={"on": [gid]})
+    assert r.status_code == 200 and r.json()["changed"] == [gid], r.text
+    assert client.post(f"{ADMIN}/jft-patterns", json={"on": [gid]}).json()["changed"] == []
+    assert [g["id"] for g in client.get("/api/v1/grammar?jft=true").json()] == [gid]
+    assert len(client.get("/api/v1/grammar").json()) == 1  # tidak ada pola kedua
+    assert client.post(f"{ADMIN}/jft-patterns", json={"off": [gid]}).json()["changed"] == [gid]
+    assert client.get("/api/v1/grammar?jft=true").json() == []
+    register(client, email="siswa@example.com")
+    _login(client, "siswa@example.com")
+    assert client.post(f"{ADMIN}/jft-patterns", json={"on": [gid]}).status_code == 403
 
 
 def test_request_is_separate_from_material():

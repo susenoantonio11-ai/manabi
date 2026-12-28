@@ -487,3 +487,20 @@
   .tm .t-video .v-stages li+li::before { top: 14px; }
   .tm .t-video .mam-card-head h3 { font-size: 16px; }
 }
+
+/* Pola kelas JLPT yang dipakai juga di kelas JFT (docs/190). */
+.tm .t-video .jsh { display: block; margin-top: 10px; padding: 0 11px; border: 1px solid #d5d8e0; border-radius: 8px; background: #fff; }
+.tm .t-video .jsh > summary { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; min-height: 40px; padding: 9px 0; cursor: pointer; font-size: 14.5px; font-weight: 700; }
+.tm .t-video .jsh > summary small { font-size: 13px; font-weight: 500; }
+.tm .t-video .jsh[open] { padding-bottom: 11px; }
+.tm .t-video .jsh .mam-hint { margin-top: 0; }
+.tm .t-video .jsh-list { --scroll-h: min(20rem, 50dvh); margin-top: 6px; padding: 2px 8px 6px; border: 1px solid #e3e5ec; border-radius: 8px; }
+.tm .t-video .jsh-list fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.tm .t-video .jsh-list legend { padding: 9px 0 3px; font-size: 13px; font-weight: 700; }
+.tm .t-video .jsh-row { display: flex; align-items: flex-start; gap: 9px; min-height: 34px; padding: 5px 0; cursor: pointer; font-size: 14px; }
+.tm .t-video .jsh-row.is-filter { margin-top: 8px; font-weight: 600; }
+.tm .t-video .jsh-row input { flex: none; width: 17px; height: 17px; margin: 2px 0 0; accent-color: #26325c; }
+.tm .t-video .jsh-row span { display: grid; min-width: 0; gap: 1px; }
+.tm .t-video .jsh-row b { font-weight: 700; overflow-wrap: anywhere; }
+.tm .t-video .jsh-row small { font-size: 13px; overflow-wrap: anywhere; }
+.tm .t-video .jsh-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; font-size: 13.5px; font-weight: 600; }

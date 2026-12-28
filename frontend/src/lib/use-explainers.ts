@@ -4,7 +4,7 @@
  * Isi pembahasan materi yang sedang dibuka: naskah bersuara dan video avatar yang sudah disetujui. Dimuat SEKALI di
  * ruang kelas dan dipakai bersama oleh tab Pembahasan dan Smartboard, supaya isinya selalu sama (docs/66).
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 import { api } from "@/lib/api";
 import { explainerListSchema, patternTipSchema, type ExplainLang, type Explainer, type ExplainTarget, type PatternTip } from "@/lib/explainers";
@@ -106,7 +106,15 @@ export function useExplainers(target: ExplainTarget | null): { explained: Explai
   const reload = useCallback(() => again.current(), []);
   const mine = !locked && data?.query === query ? data : null;
   const tip = target?.keys.flatMap((x) => mine?.tips.find((y) => y.key === x) ?? [])[0] ?? null;
-  return { explained: pick(data, target, query, locked), boards: mine?.boards ?? [], tip, reload };
+  const level = target?.level;
+  // Satu video dipakai dua kelas: papan memakai label level kelas yang sedang dibuka, isinya tidak berubah
+  const explained = useMemo(() => relabel(pick(data, target, query, locked), level), [data, query, locked, level]); // eslint-disable-line react-hooks/exhaustive-deps -- target diwakili query
+  return { explained, boards: mine?.boards ?? [], tip, reload };
+}
+
+function relabel(x: Explained, level: string | undefined): Explained {
+  if (x.state !== "ready" || !level) return x;
+  return { ...x, scripts: x.scripts.map((s) => ({ ...s, source: { ...s.source, level } })), videos: x.videos.map((v) => ({ ...v, source: { ...v.source, level } })) };
 }
 
 function pick(data: { query: string; list: Explainer[] | null; videos: ExplainerVideo[] } | null, target: ExplainTarget | null, query: string, locked: boolean): Explained {
