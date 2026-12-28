@@ -57,7 +57,7 @@ WORKER="manabi-worker-$SUFFIX"
 QUICK="manabi-worker-quick-$SUFFIX"
 TTS="manabi-tts-$SUFFIX"
 TTS_M="manabi-tts-multi-$SUFFIX"
-LOCK="/run/manabi-deploy-$SUFFIX.lock"
+LOCK="${LOCK:-/run/manabi-deploy-$SUFFIX.lock}"
 
 log() { echo "$(date -u +%FT%TZ) [$SUFFIX] $*"; }
 die() { log "GAGAL: $*"; exit 1; }

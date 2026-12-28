@@ -7,13 +7,13 @@ set -eu
 cd "$(dirname "$0")"
 SCRIPT="${SCRIPT:-./manabi-deploy.sh}"
 T=$(mktemp -d); ID="${ID:-swaptest$$}"
-export SUFFIX="$ID" ENV_DIR="$T/env" STATE="$T/state" NETWORK="$ID" SRC="$T/none" TTS_IMAGE=off TTS_MULTI=off QUICK_WORKER=off WAIT_TRIES=6
+export SUFFIX="$ID" ENV_DIR="$T/env" STATE="$T/state" NETWORK="$ID" SRC="$T/none" TTS_IMAGE=off TTS_MULTI=off QUICK_WORKER=off WAIT_TRIES=6 LOCK="$T/lock"
 B="manabi-backend-$ID" F="manabi-frontend-$ID"
 clean() {
   docker rm -f "$ID-client" "$ID-caddy" "$B" "$B-next" "$B-old" "$F" "$F-next" "$F-old" >/dev/null 2>&1 || true
   docker network rm "$ID" >/dev/null 2>&1 || true
   for v in a b bad; do docker rmi -f "manabi-backend:$ID$v" "manabi-frontend:$ID$v" >/dev/null 2>&1 || true; done
-  rm -rf "$T" "/run/manabi-deploy-$ID.lock"
+  rm -rf "$T"
 }
 trap clean EXIT
 mkdir -p "$T/env" "$T/state" "$T/img"; : > "$T/env/backend.env"; : > "$T/env/frontend.env"
