@@ -1,4 +1,4 @@
-// E2E Artikel & Bacaan (docs/175): rak koran, ruang baca, arti kalimat, suara server, tulisan tegak, Cari isinya, kata penting, Catatan, Kamus, chat,
+// E2E Artikel & Bacaan (docs/176): rak koran, ruang baca, arti kalimat, suara server, tulisan tegak, Cari isinya, kata penting, Catatan, Kamus, chat,
 // Smartboard, riwayat, dan tata letak sampai 360 px. Mendaftarkan akun baru, jadi jalankan di lingkungan lokal dengan AI_PROVIDER=mock.
 // Suara server diganti nada pendek di browser. OUT=folder menyimpan tangkapan layar, ONLY=flow|off|wide|phone|langs menjalankan satu bagian.
 import { createRequire } from "node:module";

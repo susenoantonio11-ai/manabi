@@ -1,4 +1,4 @@
-/* Artikel & Bacaan (docs/175): rak koran dan ruang baca. Selebar layar lewat useWidePage, isinya sejajar garis .lp-wrap. */
+/* Artikel & Bacaan (docs/176): rak koran dan ruang baca. Selebar layar lewat useWidePage, isinya sejajar garis .lp-wrap. */
 .nr { --f: var(--bk-zen), var(--font-sans-jp), sans-serif; --navy: #1d2b62; --red: #c71925; --yellow: #ffd45e; --ink: #10131c; overflow-x: clip; background: #fff; color: var(--ink); font-size: 15.5px; line-height: 1.5; }
 :where(.nr) :where(:lang(ja):not(svg *)) { font-family: inherit; line-height: inherit; }
 :where(.nr) [lang="ja"] { font-family: var(--f); }

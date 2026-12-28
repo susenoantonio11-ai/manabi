@@ -1,4 +1,4 @@
-"""Berkas tambahan berita Artikel & Bacaan (docs/175) harus selalu cocok dengan teks berita aslinya dan dengan nomor kalimat server."""
+"""Berkas tambahan berita Artikel & Bacaan (docs/176) harus selalu cocok dengan teks berita aslinya dan dengan nomor kalimat server."""
 import json
 from pathlib import Path
 

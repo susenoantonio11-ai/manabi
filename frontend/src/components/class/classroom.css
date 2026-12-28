@@ -288,7 +288,7 @@ html[data-class-room] .manabi-main { max-width: none; padding: 0; }
 .is-board .scr-doc { display: grid; width: 100%; max-width: none; margin: 0; }
 .is-board .scr-doc > div { display: grid; min-width: 0; }
 .scr-boards { display: flex; flex-direction: column; min-width: 0; min-height: var(--stage); scroll-margin-top: var(--room-top, 5.5rem); }
-.scr-room :is(.avr-chalk, .avc-chalk .srd-text) { --ft: 0px; --fb: 24px; border-width: 0 0 var(--fb); border-image: url(/classroom/board-frame.webp) 0 0 46 0 stretch; border-radius: 0; box-shadow: none; }
+.scr-room :is(.avr-chalk, .avc-chalk .srd-text) { --ft: 0px; --fb: 14px; border-width: 0 0 var(--fb); border-image: url(/classroom/board-frame.webp) 0 0 46 0 stretch; border-radius: 0; box-shadow: none; }
 /* Hijau papan sampai ke atas (docs/155): permukaannya milik seluruh bidang, papan di dalamnya hanya membawa alat tulis dan kayu */
 .scr-boards { background: linear-gradient(rgb(4 38 24 / 0.24), rgb(4 38 24 / 0.24)), #1d4d38 url(/classroom/surface.webp) center / cover no-repeat; }
 .scr-room .scr-boards .avr-chalk { background-color: transparent; background-image: url(/classroom/board-tools.svg); }
@@ -388,13 +388,17 @@ html[data-class-room] .manabi-main { max-width: none; padding: 0; }
 .scr-boards > .scr-modes button:hover { background: rgb(255 255 255 / 0.14); }
 .scr-boards > .scr-modes [aria-selected="true"], .scr-boards > .scr-modes [aria-selected="true"]:hover { background: #fff; color: #111; }
 .scr-boardbar.is-paper { margin: 0; padding: 10px 24px; }
-.scr-steps { display: grid; flex: none; grid-template-columns: repeat(5, minmax(0, 1fr)); height: 74px; background: #fff0c2; }
-.scr-steps button { display: flex; align-items: center; justify-content: center; gap: 12px; color: #111; }
+/* Baris langkah: kuning beranda dari ujung ke ujung, sekitar 1 cm, tombol lanjut merah di kanan (docs/175) */
+.scr-steps { display: flex; flex: none; align-items: stretch; min-height: 40px; padding-left: 24px; background: #ffd45e; }
+.scr-steps button { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 0 18px; color: #111; white-space: nowrap; }
 .scr-steps button:focus-visible { outline-offset: -4px; }
-.scr-steps .scr-jp { font-size: 26px; line-height: 1.2; white-space: nowrap; }
-.scr-steps button:hover { background: #ffe9a8; }
-.scr-steps [aria-pressed="true"], .scr-steps [aria-pressed="true"]:hover { background: #ffe08a; box-shadow: inset 0 -5px 0 #c71925; }
+.scr-steps .scr-jp { font-size: 17px; font-weight: 900; line-height: 1.2; }
+.scr-steps button:hover { background: #ffe27a; }
+.scr-steps [aria-pressed="true"], .scr-steps [aria-pressed="true"]:hover { background: none; box-shadow: inset 0 -3px 0 #c71925; }
 .scr-steps svg { flex: none; }
+.scr-steps .scr-go { gap: 10px; min-width: 180px; margin-left: auto; padding: 0 24px; background: #c71925; color: #fff; font-size: 15px; font-weight: 700; }
+.scr-steps .scr-go:hover { background: #a9131e; }
+.scr-steps .scr-go:disabled { opacity: 0.6; }
 
 /* Kamus */
 .scr-dict { display: flex; flex: 1; flex-direction: column; font-size: 16px; }
@@ -524,7 +528,7 @@ html[data-class-room] .manabi-main { max-width: none; padding: 0; }
   .scr-chat, .is-board > .scr-chat, .has-panel ~ .scr-chat { right: 0; bottom: 0; left: 0; width: auto; height: min(440px, 72dvh); border-width: 1px 0 0; border-radius: 18px 18px 0 0; translate: none !important; }
   .scr-chat .mss-head { background: #fff; cursor: default; touch-action: auto; }
   .scr-chat.is-full { height: auto; }
-  .scr-room :is(.avr-chalk, .avc-chalk .srd-text) { --fb: 16px; }
+  .scr-room :is(.avr-chalk, .avc-chalk .srd-text) { --fb: 12px; }
   .scr-room .exp-screen > * { --fb: 16px; }
   .scr .scr-board, .scr .scr-board.is-form { min-height: 480px; padding: 20px 16px 44px; background-position: left 16px bottom 0, 0 0, center; font-size: 17px; }
   .scr-board > :first-child:not(.scr-form), .scr-form > :first-child > :is(.scr-big, .scr-mean) { padding-right: 58px; }
@@ -550,11 +554,11 @@ html[data-class-room] .manabi-main { max-width: none; padding: 0; }
   .scr-boards > .scr-modes, .scr-boardbar.is-paper { padding: 8px 12px; }
   .scr-boards > .scr-modes { gap: 6px; }
   .scr-boards > .scr-modes button { padding: 4px 10px; font-size: 14px; }
-  .scr-steps { height: 54px; }
-  .scr-steps button { flex-direction: column; gap: 0; position: relative; }
-  .scr-steps .scr-jp { font-size: 18px; }
-  .scr-steps svg { position: absolute; top: 3px; right: 3px; width: 14px; height: 14px; }
-  .scr-steps [aria-pressed="true"], .scr-steps [aria-pressed="true"]:hover { box-shadow: inset 0 -4px 0 #c71925; }
+  .scr-steps { flex-wrap: wrap; padding: 0; }
+  .scr-steps button { flex: 1 1 0; min-height: 44px; padding: 0 2px; gap: 4px; }
+  .scr-steps .scr-jp { font-size: 16px; }
+  .scr-steps button:not(.scr-go) svg { width: 13px; }
+  .scr-steps .scr-go { order: -1; flex: 1 1 100%; font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .scr-stamp.is-new { animation: none; } }
 /* Kata panjang bahasa Inggris (Participants, Assignments) tetap di dalam tombolnya */
