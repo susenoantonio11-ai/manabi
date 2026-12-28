@@ -24,7 +24,9 @@ import { PROGRAM_CRUMB, PROGRAMS_HREF } from "@/lib/course-labels";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { classEntrySchema } from "@/lib/my-learning";
 import { GRAMMAR_EXPLAIN_TEXT, type GrammarLevel } from "./grammar-explain-text";
+import { GrammarPaper } from "./grammar-paper";
 import "./grammar-explain.css";
+import "./grammar-paper.css";
 
 const LEVELS: GrammarLevel[] = [4, 3, 2, 1];
 /** Kalimat di papan: sebab dan polanya. Akibatnya selalu sama. Ditulis untuk halaman ini, bukan salinan buku. */
@@ -148,28 +150,7 @@ export function GrammarExplain() {
               <a href="#tujuan">{T.read}</a>
             </div>
           </div>
-          <div className="gx-sign" aria-live="polite" data-testid="grammar-sign">
-            <div>
-              <p className="gx-line-ja" lang="ja">
-                <span>{cause}</span>
-                <b className={`is-n${level}`}>{pattern}</b>
-                <span>会議に間に合いませんでした。</span>
-              </p>
-              <p>{T.says[level][0]}</p>
-              <p className="gx-feel">{T.says[level][1]}</p>
-            </div>
-          </div>
-        </div>
-        <div className="gx-town" aria-hidden />
-        <div className="gx-bar">
-          <div className="lp-wrap" role="group" aria-label={T.pickLevel}>
-            {LEVELS.map((n) => (
-              <button key={n} type="button" aria-pressed={n === level} onClick={() => setLevel(n)} data-testid={`grammar-level-${n}`}>
-                <b>N{n}</b>
-                <span>{T.tone[n]}</span>
-              </button>
-            ))}
-          </div>
+          <GrammarPaper pause={T.pause} play={T.play} />
         </div>
       </section>
 

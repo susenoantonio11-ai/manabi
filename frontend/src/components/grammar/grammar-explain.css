@@ -12,8 +12,8 @@
 
 /* Papan kalimat di kota kuning */
 .gx-hero { position: relative; overflow: hidden; background: var(--yellow); }
-.gx-row { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: 64px; align-items: end; padding-top: 18px; }
-.gx-say { align-self: start; padding: 14px 0 112px; }
+.gx-row { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: 64px; align-items: center; padding-top: 8px; }
+.gx-say { padding: 0 0 60px; }
 .ix.gx .ix-name { font-size: 18px; }
 .ix.gx h1 { font-size: clamp(30px, 2.95vw, 42px); line-height: 1.2; }
 .ix.gx h1 span + span { padding-left: 0; }
