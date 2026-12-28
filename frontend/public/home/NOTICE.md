@@ -2,7 +2,6 @@
 
 | Berkas | Sumber |
 |---|---|
-| `town.webp` | Kota digambar MANABI dengan kode, tanpa gambar AI. Dipakai di halaman Introduce to Japanese dan Grammar Master Class |
 | `laptop-besar.webp`, `laptop-kecil.webp` | Laptop rancangan MANABI tanpa merek, model 3D dibuat dengan kode dan dirender Blender (`docs/design/home-laptop/`) |
 | `genko-font.woff2` | Sebagian huruf [Yuji Boku](https://github.com/Kinutafontfactory/Yuji), Copyright 2021 The Yuji Project Authors, [SIL Open Font License 1.1](https://openfontlicense.org), hanya huruf yang dipakai di kertas tulis penutup beranda |
 | `sensei.webp`, `sensei-welcome.webp`, `sensei-ask.webp`, `sensei-smile.webp` | Foto diam dari video Sensei milik MANABI, tiga yang terakhir tanpa latar |
