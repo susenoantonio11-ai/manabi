@@ -2,7 +2,7 @@
 .hm { --lp-ink: #111; --lp-body: #111; color: #111; font-size: 17px; line-height: 1.6; }
 :where(.hm main, .hm-footer) :lang(ja):where(:not(svg *)) { font-family: inherit; line-height: inherit; }
 :where(.hm main, .hm-footer) [lang="ja"] { font-family: var(--font-sans-jp), sans-serif; }
-.hm [id] { scroll-margin-top: 5.5rem; }
+.hm [id] { scroll-margin-top: calc(var(--mnb-bar) + 1rem); }
 .hm a:not([class]) { color: #111; }
 .hm-h1, .hm-h2 { font-family: var(--mnb-brand-font), var(--font-serif-jp), serif; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; color: #111; }
 .hm-h2 { font-size: clamp(30px, 3.9vw, 56px); }

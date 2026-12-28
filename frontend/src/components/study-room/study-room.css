@@ -40,7 +40,7 @@
 /* ---------- buku soal ---------- */
 .rb-grid { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 32px; align-items: start; }
 .rb-main { min-width: 0; }
-.rb-book { scroll-margin-top: 6rem; border: 2px solid #111; border-radius: 8px; background: #fff; }
+.rb-book { scroll-margin-top: calc(var(--mnb-bar) + 1rem); border: 2px solid #111; border-radius: 8px; background: #fff; }
 .rb-book > header { display: flex; align-items: center; gap: 10px 20px; min-height: 58px; padding: 7px 14px 7px 28px; border-radius: 6px 6px 0 0; background: var(--yellow); }
 .rb-book > header h2 { flex: 1; min-width: 0; font: 700 22px/1.35 var(--font-serif-jp), serif; }
 .rb-book > header p { font-size: 15px; white-space: nowrap; }

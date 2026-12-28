@@ -55,7 +55,8 @@
   /* Pita pengumuman dan panel atas yang selalu terlihat di semua halaman (docs/178). --mnb-head = tinggi keduanya, dipakai
      semua bagian yang menempel di bawahnya. Lompatan ke bagian halaman bergeser sendiri lewat scroll-padding-top di html. */
   --mnb-promo: 42px;
-  --mnb-head: calc(var(--mnb-promo) + 5rem);
+  --mnb-bar: 3.5rem; /* tinggi panel atas saja (docs/195) */
+  --mnb-head: calc(var(--mnb-promo) + var(--mnb-bar));
   --radius: 0.625rem;
   --background: oklch(0.985 0.002 260);
   --foreground: oklch(0.2 0.02 265);
@@ -98,7 +99,7 @@
   --sidebar-ring: oklch(0.55 0.14 268);
 }
 @media (max-width: 820px) { :root { --mnb-promo: 36px; } }
-@media (max-width: 640px) { :root { --mnb-head: calc(var(--mnb-promo) + 4rem); } }
+@media (max-width: 640px) { :root { --mnb-bar: 3.25rem; } }
 html { scroll-padding-top: var(--mnb-promo); }
 @media (max-width: 639.98px) { :root { --mnb-page-gutter: 1rem; } }
 

@@ -6,7 +6,7 @@
 .tm :is(.t-tb, .t-gd, .t-sc) button { font: inherit; color: #111; cursor: pointer; }
 .tm :is(.t-tb, .t-gd, .t-sc) button:disabled { cursor: not-allowed; }
 .tm :is(a, button, input, select, textarea, [tabindex]):focus-visible { outline: 3px solid #2563b8; outline-offset: 3px; }
-.tm [id] { scroll-margin-top: 5.5rem; }
+.tm [id] { scroll-margin-top: calc(var(--mnb-bar) + 1rem); }
 .tm [lang="ja"] { font-family: var(--font-serif-jp), serif; }
 .tm .t-top { display: flex; justify-content: space-between; align-items: center; margin-top: 2px; gap: 12px 24px; }
 .tm .t-top h1 { font-size: 25px; line-height: 1.25; }
