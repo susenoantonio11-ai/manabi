@@ -15,6 +15,7 @@ router = APIRouter(prefix="/admin/exam-packs", tags=["exam-packs"])
 
 class PackIn(BaseModel):
     key: str = Field(min_length=1, max_length=512)
+    replace: bool = False       # ganti isi paket yang namanya sudah ada (docs/198)
 
 
 @router.get("", response_model=list[svc.PackOut])
@@ -25,13 +26,13 @@ def packs(admin: AdminUser, db: DbSession):
 @router.post("", response_model=list[svc.PackOut], status_code=status.HTTP_201_CREATED)
 @limiter.limit("6/minute")
 def register(request: Request, body: PackIn, admin: AdminUser, db: DbSession):
-    out = svc.register(db, admin, body.key)
+    out = svc.register(db, admin, body.key, body.replace)
     db.commit()
     return out
 
 
 @router.post("/upload", response_model=list[svc.PackOut], status_code=status.HTTP_201_CREATED)
-def upload_local(admin: AdminUser, db: DbSession, file: UploadFile = File(...)):
+def upload_local(admin: AdminUser, db: DbSession, file: UploadFile = File(...), replace: bool = False):
     """HANYA development. Di produksi browser mengunggah langsung ke object storage."""
     if get_settings().resolved_storage_backend != "local":
         raise HTTPException(400, {"code": "use_blob_upload", "message": "Di server ini paket diunggah langsung ke object storage"})
@@ -40,6 +41,6 @@ def upload_local(admin: AdminUser, db: DbSession, file: UploadFile = File(...)):
         with path.open("wb") as f:
             while chunk := file.file.read(1024 * 1024):
                 f.write(chunk)
-        out = svc.add(db, admin, path)
+        out = svc.add(db, admin, path, replace)
     db.commit()
     return out
