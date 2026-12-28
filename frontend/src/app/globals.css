@@ -3132,7 +3132,7 @@ html [data-rich-colors="true"][data-sonner-toast][data-type="error"] [data-close
 [class*="text-[var(--sp-accent)]"] { color: var(--manabi-ink); }
 
 /* =====================================================================================
- * Kelas JFT (MANABI_JFT_Class_Complete_Kit, docs/45). Halaman utamanya memakai components/course/jft-hub.css.
+ * Kelas JFT (MANABI_JFT_Class_Complete_Kit, docs/45). Halaman utamanya memakai components/course/jft-program.css.
  * isi halaman kelas (.jft-class-*). Memakai token .mcl-scope. Semua teks hitam, merah hanya aksen non-teks.
  * ===================================================================================== */
 .jft-class-examples { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
