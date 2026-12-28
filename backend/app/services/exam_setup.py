@@ -26,7 +26,7 @@ from app.services import mock_exam_service as mock
 from app.services import question_bank_service as qb
 from app.services import question_kind as qk
 from app.services.grammar_book import not_printed
-from app.services.learning_catalog_service import question_sources
+from app.services.learning_catalog_service import PACK_KEY, question_sources
 from app.services.practice_service import SECTION, _err, _gradable, question_level
 from app.services.question_sampler import Candidate, allocate, draw, freshness
 
@@ -294,7 +294,10 @@ def build(db: Session, user: User, b: SetupIn) -> Built:
         rows = list(dict.fromkeys(s.row for s in slots))
         want = [0] * len(slots)
         # Satu paket simulasi yang dipilih dikerjakan utuh, juga bila soalnya lebih banyak dari format (docs/193)
-        whole = b.kind == "jft" and b.source != "auto" and b.scale == "full" and len({i.package for i in items}) == 1
+        one = {i.package for i in items} if b.source != "auto" and b.scale == "full" else set()
+        # JLPT: hanya paket simulasi dari ZIP, koleksi dan materi lain tetap mengikuti format (docs/198)
+        whole = len(one) == 1 and (b.kind == "jft" or db.scalar(select(QuestionBankRecord.id).where(
+            QuestionBankRecord.id.in_(one), QuestionBankRecord.collection_key.startswith(PACK_KEY))) is not None)
         for row in rows:
             at = [n for n, s in enumerate(slots) if s.row == row]
             if whole and sum(by_kind[slots[n].kind] for n in at) >= sum(weights[n] for n in at):

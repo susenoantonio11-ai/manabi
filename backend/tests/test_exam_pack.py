@@ -39,8 +39,8 @@ def _zip(name="JFT.Simulasi.0001", **change):
     return buf.getvalue()
 
 
-def _send(client, data):
-    return client.post(f"{ADMIN}/upload", files={"file": ("paket.zip", data, "application/zip")})
+def _send(client, data, replace=False):
+    return client.post(f"{ADMIN}/upload{'?replace=true' if replace else ''}", files={"file": ("paket.zip", data, "application/zip")})
 
 
 def test_pack_becomes_one_listed_package_and_is_taken_whole(client, db):
@@ -83,3 +83,78 @@ def test_bad_packs_are_refused_and_only_the_official_account_may_send(client, db
         r = _send(client, data)
         assert r.status_code == 422, r.text
     assert db.query(Question).count() == 0
+
+
+def test_replace_updates_the_same_questions_in_place(client, db):
+    """Ganti isi paket (docs/198): soal yang sama diperbarui, tidak ada soal, paket, atau audio kedua."""
+    register_admin(client)
+    assert _send(client, _zip()).status_code == 201
+    ids = [q.id for q in db.query(Question).order_by(Question.question_order)]
+    sounds = db.query(MediaAsset).filter_by(title="JFT-choukai-Simulasi.0001").count()
+    new = _questions()
+    for q in new:
+        q["stem"] = "あたらしい " + q["stem"]
+    new[0]["answer"] = 3
+    out = _send(client, _zip(questions=new), replace=True)
+    assert out.status_code == 201, out.text
+    assert [(x["name"], x["questions"], x["added"], x["replaced"]) for x in out.json()] == [("JFT.Simulasi.0001", 60, False, True)]
+    db.expire_all()
+    after = db.query(Question).order_by(Question.question_order).all()
+    assert [q.id for q in after] == ids and all(q.stem_ja.startswith("あたらしい ") for q in after)
+    assert [o.position for o in after[0].options if o.is_correct] == [3]
+    assert db.query(MediaAsset).filter_by(title="JFT-choukai-Simulasi.0001").count() == sounds
+    assert len([q for q in after if q.audio_asset_id and q.audio_end_ms > q.audio_start_ms]) == 15
+    listed = client.post(f"{P}/setup/packages", json={"kind": "jft"}).json()["packages"]
+    assert [(p["title"], p["questions"]) for p in listed] == [("JFT.Simulasi.0001", 60)]
+    # Jumlah soal berbeda ditolak, isi lama tetap
+    assert _send(client, _zip(questions=new[:50] + new[51:]), replace=True).status_code in (409, 422)
+    assert db.query(Question).count() == 60
+    # Paket yang belum ada tetap dimasukkan sebagai paket baru
+    fresh = _send(client, _zip(name="JFT.Simulasi.0002", audio_title="JFT-choukai-Simulasi.0002"), replace=True).json()
+    assert fresh[0]["added"] is True and fresh[0]["replaced"] is False
+
+
+JLPT_N4 = [("kanji", "kanji_reading", 7), ("kanji", "orthography", 5), ("vocabulary", "context", 8), ("vocabulary", "paraphrase", 4), ("vocabulary", "usage", 4),
+           ("grammar", "fill_blank", 13), ("grammar", "sentence_order", 4), ("grammar", "text_grammar", 4), ("reading", "comprehension", 6),
+           ("reading", "info_retrieval", 2), ("listening", "listening_task", 8), ("listening", "listening_point", 7), ("listening", "listening_utterance", 5),
+           ("listening", "quick_response", 8)]
+
+
+def _jlpt(name="JLPT.N4.Simulasi.0001", level=4, extra=0, **change):
+    qs, at = [], 0
+    for cat, kind, n in JLPT_N4:
+        for i in range(n + (extra if kind == "fill_blank" else 0)):
+            q = {"category": cat, "kind": kind, "prompt": "Pilih jawaban yang tepat.", "stem": f"これは {kind} {i} です。", "options": ["あ", "い", "う", "え"], "answer": 1,
+                 "why": "Karena あ."}
+            if cat == "reading":
+                q["passage"] = f"ぶんしょう {kind} {i}"
+            if cat == "listening":
+                q["clip"] = [at, at + 200]
+                at += 250
+            qs.append(q)
+    return _zip(name, exam="jlpt", level=level, audio_title=f"JLPT-N{level}-choukai-Simulasi.0001", seconds=9, questions=qs, **change)
+
+
+def test_one_door_also_takes_jlpt_packs_per_level(client, db):
+    """Satu pintu (docs/198): paket JLPT masuk ke daftar paket Simulasi JLPT di levelnya, tidak bercampur dengan JFT."""
+    register_admin(client)
+    assert _send(client, _zip()).status_code == 201
+    r = _send(client, _jlpt(extra=3))
+    assert r.status_code == 201, r.text
+    assert [(x["name"], x["questions"], x["added"]) for x in r.json()] == [("JLPT.N4.Simulasi.0001", 88, True)]
+    sound = db.query(MediaAsset).filter_by(title="JLPT-N4-choukai-Simulasi.0001").one()
+    assert db.get(MediaFolder, sound.folder_id).name == "JLPT-N4-choukai-Simulasi"
+
+    def listed(**b):
+        return [(p["title"], p["questions"]) for p in client.post(f"{P}/setup/packages", json=b).json()["packages"]]
+    assert listed(kind="jlpt", level=4) == [("JLPT.N4.Simulasi.0001", 88)]
+    assert listed(kind="jlpt", level=3) == [] and listed(kind="jft") == [("JFT.Simulasi.0001", 60)]
+    # Paket yang dipilih dikerjakan utuh dengan waktu resmi tiap kertas, susun otomatis mengikuti format
+    pid = client.post(f"{P}/setup/packages", json={"kind": "jlpt", "level": 4}).json()["packages"][0]["id"]
+    plan = client.post(f"{P}/setup/plan", json={"kind": "jlpt", "level": 4, "source": "pick", "package_ids": [pid]}).json()
+    assert plan["total"] == 88 and [r["minutes"] for r in plan["rows"] if r["got"]] == [25, 55, 35]
+    assert client.post(f"{P}/setup/plan", json={"kind": "jlpt", "level": 4}).json()["total"] == 85
+    # Nama, level, dan jenis soal harus cocok dengan ujiannya
+    for data in (_jlpt(name="JLPT.N3.Simulasi.0001"), _jlpt(name="JFT.N4.Simulasi.0002"), _jlpt(name="JLPT.N4.JFT.0002"), _zip(name="JLPT.N4.Simulasi.0002"),
+                 _zip(name="Simulasi.0009"), _zip(name="JLPT.N4.Simulasi.0003", exam="jlpt")):
+        assert _send(client, data).status_code == 422
