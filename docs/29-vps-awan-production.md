@@ -135,8 +135,9 @@ Workflow GitHub `db-backup.yml` hanya untuk Neon (masa transisi). Postgres VPS s
 
 1. checkout commit itu di `/opt/manabi-next/src` (bukan `/opt/manabi`), build image bertag 12 karakter hash commit;
 2. jika ada revisi Alembic baru: backup database ke `/opt/manabi-backups/db/pre-deploy-*.dump`, lalu migrasi;
-3. mengganti `manabi-backend-prod`, menunggu health; lalu `manabi-frontend-prod`; lalu worker;
-4. bila health gagal, container dikembalikan otomatis ke image sebelumnya dan deploy dibatalkan.
+3. mengganti `manabi-backend-prod`, lalu `manabi-frontend-prod`, tanpa jeda (docs/196): versi baru dinyalakan di
+   samping yang lama dan baru melayani setelah sehat; lalu worker;
+4. bila versi baru tidak sehat, versi itu dibuang, yang lama tetap melayani, dan deploy dibatalkan.
 
 Pasang sekali:
 
