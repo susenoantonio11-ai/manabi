@@ -75,6 +75,8 @@ jobs:
           docker compose -f docker-compose.production.yml --env-file .env.ci config --quiet
           sh -n deploy/backup.sh && sh -n deploy/garage-init.sh && sh -n deploy/manabi-deploy.sh && sh -n backend/scripts/start.sh
           python3 -m py_compile deploy/staging_smoke.py
+      - name: pergantian versi tanpa jeda (docs/196)
+        run: sh deploy/test-swap.sh
 
   frontend:
     runs-on: ubuntu-latest
