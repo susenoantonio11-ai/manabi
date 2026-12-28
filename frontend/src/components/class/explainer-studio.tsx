@@ -39,6 +39,7 @@ import {
   type ExplainerAdmin,
   type ExplainerItem,
 } from "@/lib/explainers";
+import { JftShare } from "@/components/class/jft-share";
 import { videoStates, type ExplainerVideoItem, type VideoMark } from "@/lib/explainer-videos";
 import { grammarItemSchema, type GrammarItem } from "@/lib/grammar-schemas";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
@@ -505,6 +506,7 @@ function GrammarPick({ mark, program, level, lessons, onLevel, value, onPick, fr
       <p className="mam-hint" data-testid={`${id}-list-hint`}>
         {tx(`newPattern.${edition && book?.patterns.length ? "listHintBook" : program === "jlpt" ? "listHint" : "listHintJft"}`, { n: items?.length ?? "…" })}
       </p>
+      {program === "jft" && <JftShare level={level} mark={mark} onSaved={() => setTick((x) => x + 1)} tx={tx} />}
       <LessonPattern
         video={id === "exv"}
         register={register}

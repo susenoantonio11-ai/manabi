@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.models import ExplainerVideo, GrammarPattern, GrammarUserState, LessonExplainer, User
 from app.models.enums import ContentOrigin, GrammarLevelSource, VerificationStatus
-from app.schemas.explainer import PatternChoice, PatternIn, PatternOut, PatternSuggestIn
+from app.schemas.explainer import JftShareIn, PatternChoice, PatternIn, PatternOut, PatternSuggestIn
 from app.schemas.grammar import AssistIn, AssistOut, GrammarDraft
 from app.services import audit, grammar_book, grammar_catalog
 from app.services import grammar_service as gs
@@ -92,6 +92,20 @@ def save(db: Session, user: User, body: PatternIn) -> PatternOut:
     return _out(db, user, g, True)
 
 
+def share(db: Session, user: User, body: JftShareIn) -> list[uuid.UUID]:
+    """Pola kelas JLPT yang dipakai juga di kelas Grammar JFT (docs/188). Polanya tetap satu, jadi naskah, video, papan, dan
+    subtitlenya sama di kedua kelas. Hanya pola bersama, pola pribadi satu akun tidak pernah masuk kelas."""
+    changed = []
+    for ids, on in ((body.on, True), (body.off, False)):
+        for g in db.scalars(select(GrammarPattern).where(GrammarPattern.id.in_(ids), GrammarPattern.owner_id.is_(None))):
+            if g.in_jft != on:
+                g.in_jft = on
+                changed.append(g.id)
+                audit.record(db, "grammar.jft_share", user.id, "grammar_pattern", str(g.id), meta={"on": on})
+    db.flush()
+    return changed
+
+
 # ------------------------------------------------------------------ materi dari ucapan video HeyGen
 
 FROM_VIDEO = ("explanation di from_document adalah ucapan lengkap video pelajaran pola ini. Isi semua kolom hanya dari ucapan itu. "
@@ -151,7 +165,8 @@ def edit(db: Session, user: User, gid: uuid.UUID, body: PatternIn) -> PatternOut
     gs.apply_draft(g, body)
     g.reading = g.reading or gs.example_reading(g.pattern) or g.pattern
     g.field_origin = gs.origins_for(body, body.ai_fields)
-    g.jlpt_level, g.in_jft = body.jlpt_level, body.program == "jft"
+    # Tanda JFT hanya dilepas lewat daftar "Dipakai juga di JFT" (docs/188), tidak ikut hilang saat polanya diedit dari kelas JLPT
+    g.jlpt_level, g.in_jft = body.jlpt_level, g.in_jft or body.program == "jft"
     g.verification_status = VerificationStatus.VERIFIED
     db.flush()
     audit.record(db, "grammar.edited_for_class", user.id, "grammar_pattern", str(g.id))

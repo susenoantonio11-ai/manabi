@@ -84,6 +84,16 @@ class PatternOut(BaseModel):
     created: bool
 
 
+class JftShareIn(BaseModel):
+    """Pola yang ditambahkan ke (on) atau dilepas dari (off) kelas Grammar JFT."""
+    on: list[uuid.UUID] = Field(default_factory=list, max_length=300)
+    off: list[uuid.UUID] = Field(default_factory=list, max_length=300)
+
+
+class JftShareOut(BaseModel):
+    changed: list[uuid.UUID]
+
+
 class PatternChoice(BaseModel):
     """Satu pilihan di daftar pola Add Material. item kosong = baru nama polanya, materinya belum dibuat."""
     pattern: str
