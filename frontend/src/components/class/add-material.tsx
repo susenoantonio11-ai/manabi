@@ -14,6 +14,7 @@ import { ExplainerStudio } from "@/components/class/explainer-studio";
 import { ControlDesk } from "@/components/class/material-desk/control-desk";
 import { DESK_TEXT, SECTIONS, SECTION_JA, type DeskText, type Section } from "@/components/class/material-desk/desk-text";
 import { ImportDesk } from "@/components/class/material-desk/import-desk";
+import { MeaningDesk } from "@/components/class/material-desk/meaning-desk";
 import { QuizDesk } from "@/components/class/material-desk/quiz-desk";
 import { TipDesk } from "@/components/class/material-desk/tip-desk";
 import { WhyDesk } from "@/components/class/material-desk/why-desk";
@@ -22,6 +23,7 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { api } from "@/lib/api";
 import { MANABI_SENSEI } from "@/lib/brand-assets";
 import { studioListSchema, type StudioItem } from "@/lib/content-studio-schemas";
+import { useArrive } from "@/lib/use-arrive";
 import { PROGRAM_CRUMB } from "@/lib/course-labels";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { destinationFrom, folderChain, resolve, type Destination } from "@/lib/material-destinations";
@@ -40,6 +42,7 @@ export function AddMaterial() {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
+  useArrive();
   const [dest, setDest] = useState<Destination>(() => destinationFrom(new URLSearchParams(params.toString())));
   /** Naik setiap "Mulai materi baru", supaya semua isian kembali kosong. */
   const [fresh, setFresh] = useState(0);
@@ -54,8 +57,9 @@ export function AddMaterial() {
       if (v === null) q.delete(key);
       else q.set(key, v);
     }
-    router.push(`${pathname}?${q}`, { scroll: "quiz" in p || "item" in p || !!p.why || !!p.tips });
+    router.push(`${pathname}?${q}`, { scroll: "quiz" in p || "item" in p || !!p.why || !!p.tips || !!p.meaning });
   };
+  const noDesk = { why: null, tips: null, meaning: null };
   const newQuiz = { section: "quiz", quiz: null, exam: null, lv: null, kelas: null, from: null };
 
   const tools: ClassTool[] = [
@@ -125,7 +129,7 @@ export function AddMaterial() {
           </div>
           <div className="t-tb" role="tablist" aria-label={T.title}>
             {SECTIONS.map((id) => (
-              <button key={id} type="button" role="tab" aria-selected={section === id} onClick={() => go({ section: id === "material" ? null : id, why: null, tips: null })} data-testid={`am-section-${id}`}>
+              <button key={id} type="button" role="tab" aria-selected={section === id} onClick={() => go({ section: id === "material" ? null : id, ...noDesk })} data-testid={`am-section-${id}`}>
                 {locale !== "ja" && <span lang="ja">{SECTION_JA[id]}</span>}
                 {T.tabs[id]}
               </button>
@@ -149,11 +153,14 @@ export function AddMaterial() {
             {section === "quiz" && <QuizDesk key={`${params.get("exam")}-${params.get("lv")}-${params.get("kelas")}-${params.get("from")}`} T={T} go={go} />}
             {section === "all" && params.has("why") && <WhyDesk T={T} onBack={() => go({ why: null })} />}
             {section === "all" && params.has("tips") && <TipDesk T={T} onBack={() => go({ tips: null })} />}
-            {section === "all" && !params.has("why") && !params.has("tips") && (
+            {section === "all" && params.has("meaning") && <MeaningDesk T={T} onBack={() => go({ meaning: null })} />}
+            {section === "all" && !Object.keys(noDesk).some((x) => params.has(x)) && (
               <ControlDesk
                 T={T}
                 onWhy={() => go({ why: "1" })}
                 onTips={() => go({ tips: "1" })}
+                onMeaning={() => go({ meaning: "1" })}
+                shown={params.get("stage")}
                 onItem={(id) => {
                   if (id !== params.get("item")) setFresh((n) => n + 1);
                   go({ section: null, item: id });

@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app.ai.dictionary import BATCH, DICTIONARY_VERSION, SYSTEM, Glosses, prompt
 from app.models import DictionaryGloss, User, VocabExample, Vocabulary
 from app.models.enums import ContentOrigin
-from app.services import furigana, vocab_ref
+from app.services import furigana, meanings, vocab_ref
 from app.services.romaji import to_romaji
 
 LIMIT = 20
@@ -94,6 +94,7 @@ def _words(db: Session, pairs: list[Pair], lang: str) -> list[dict]:
         examples.setdefault(x.vocabulary_id, x)
     glosses = {(g.word, g.reading): g for g in db.scalars(select(DictionaryGloss).where(
         DictionaryGloss.lang == lang, tuple_(DictionaryGloss.word, DictionaryGloss.reading).in_(pairs)))}
+    told = meanings.sentences(db, [x.sentence_ja for x in examples.values()], lang)
     out = []
     for pair in pairs:
         entry, v, g = vocab_ref.best(*pair), known.get(pair), glosses.get(pair)
@@ -101,8 +102,10 @@ def _words(db: Session, pairs: list[Pair], lang: str) -> list[dict]:
             continue
         en = list(v.meanings_en if v else entry["g"])[:3]
         x = examples.get(v.id) if v else None
-        meaning, ai = (g.meaning, True) if g else (None, False)
+        meaning, ai = (g.meaning, g.checked_at is None) if g else (None, False)
         tr, tr_ai = (g.example, True) if g and g.example else (None, False)
+        if x and x.sentence_ja in told:
+            tr, tr_ai = told[x.sentence_ja]
         if lang == "en":
             meaning, ai, tr, tr_ai = "; ".join(en), False, x.translation_en if x else None, False
         elif lang == "id":
@@ -201,7 +204,7 @@ def translate(db: Session, user: User, pairs: list[Pair], lang: str) -> list[dic
         if g is None:
             g = have[pair] = DictionaryGloss(word=pair[0], reading=pair[1], lang=lang, meaning=item.meaning.strip()[:1000], llm_model=usage.model)
             db.add(g)
-        if w["example"] and lang != "ja" and item.example.strip():
+        if w["example"] and not w["example"]["translation"] and lang != "ja" and item.example.strip():
             g.example = item.example.strip()[:1000]
     db.flush()
     return _words(db, pairs[:BATCH], lang)

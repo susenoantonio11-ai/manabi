@@ -20,9 +20,9 @@ export const LOOK: Record<LineKey, { ja: string; color: string }> = {
 const DESK = "/course/add-material?section=";
 /** Tujuan tombol. Perhentian yang isinya punya halaman sendiri membuka isi pertamanya. */
 const GO: Record<Exclude<LineKey, "students">, Record<string, string | "first">> = {
-  materials: { todo: `${DESK}all`, reading: `${DESK}all`, review: `${DESK}all`, live: `${DESK}all` },
-  questions: { writing: `${DESK}quiz`, review: "first", live: `${DESK}all`, reported: `${DESK}all` },
-  videos: { script: `${DESK}explainer`, making: `${DESK}explainer`, review: `${DESK}explainer`, live: `${DESK}explainer` },
+  materials: { todo: `${DESK}all#menunggu`, reading: `${DESK}all&stage=working#daftar`, review: `${DESK}all#menunggu`, live: `${DESK}all&stage=live#daftar` },
+  questions: { writing: `${DESK}quiz`, review: "first", live: `${DESK}all#stok`, reported: `${DESK}all#laporan` },
+  videos: { script: `${DESK}explainer#lanjutkan`, making: `${DESK}explainer#lanjutkan`, review: `${DESK}explainer#lanjutkan`, live: `${DESK}explainer#tayang` },
   explanations: { missing: "first", writing: "first", approve: "first", live: "first" },
 };
 const FALLBACK: Partial<Record<LineKey, string>> = { questions: `${DESK}quiz`, explanations: `${DESK}all&why=1` };
@@ -42,7 +42,7 @@ function describe(T: ControlText, locale: AuthLocale, line: LineKey, station: st
     if (x.state === "day" || x.state === "idle") return [I[x.state], count(I.people)];
     return [x.title ?? I.untitled, x.kind ? list(PROGRAM_TEXT[locale][x.kind as ProgramSlug]?.name ?? x.kind, day) : fill(I.joined, { d: day })];
   }
-  if (line === "explanations") return [kind, count(x.kind === "tip" ? I.patterns : station === "missing" || station === "live" ? I.questions : I.drafts)];
+  if (line === "explanations") return [kind, count(x.kind === "meaning" ? I.meanings : x.kind === "tip" ? I.patterns : station === "missing" || station === "live" ? I.questions : I.drafts)];
   if (line === "questions" && station === "live") return [kind, count(I.questions)];
   if (line === "questions" && station === "reported") return [x.title ?? I.untitled, list(kind, I.reasons[x.state ?? "other"] ?? I.reasons.other, x.note)];
   if (line === "questions") return [x.title || I.untitled, list(kind, level, x.state === "failed" ? I.failed : count(x.state === "checked" ? I.checked : I.questions))];
@@ -50,7 +50,7 @@ function describe(T: ControlText, locale: AuthLocale, line: LineKey, station: st
   return [x.title || I.untitled, list(kind, level, x.count ? count(I.questions) : null, state, day)];
 }
 
-export function LineBoard({ T, locale, onStudents }: { T: ControlText; locale: AuthLocale; onStudents: (f: StudentFilter) => void }) {
+export function LineBoard({ T, locale, onStudents }: { T: ControlText; locale: AuthLocale; /** Daftar siswa di bawah papan, bila perlu langsung di satu nama. */ onStudents: (f: StudentFilter, name?: string) => void }) {
   const [board, setBoard] = useState<Board | null>();
   const [picked, setPicked] = useState<At>();
   const load = useCallback(
@@ -101,10 +101,10 @@ export function LineBoard({ T, locale, onStudents }: { T: ControlText; locale: A
                         <span>{b}</span>
                       </Link>
                     ) : (
-                      <>
+                      <button type="button" onClick={() => onStudents(x.state === "day" || x.state === "idle" ? x.state : FILTER[at.key], x.title ?? undefined)}>
                         <b>{a}</b>
                         <span>{b}</span>
-                      </>
+                      </button>
                     )}
                   </li>
                 );

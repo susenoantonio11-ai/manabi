@@ -25,7 +25,7 @@ class Meaning(NamedTuple):
     ai: bool
 
 
-def _sentence_key(ja: str, lang: str) -> str:
+def sentence_key(ja: str, lang: str) -> str:
     return hashlib.sha256("\x1f".join((SENTENCE, lang, ja)).encode("utf-8")).hexdigest()
 
 
@@ -44,7 +44,7 @@ def kanji(db: Session, rows: Iterable[Kanji], lang: str) -> dict[str, Meaning]:
 
 def words(db: Session, pairs: list[Pair], lang: str) -> dict[Pair, Meaning]:
     stored = db.scalars(sa.select(DictionaryGloss).where(DictionaryGloss.lang == lang, sa.tuple_(DictionaryGloss.word, DictionaryGloss.reading).in_(pairs)))
-    out = {(g.word, g.reading): Meaning(g.meaning, True) for g in stored}
+    out = {(g.word, g.reading): Meaning(g.meaning, g.checked_at is None) for g in stored}
     if lang == "id":
         known = db.scalars(sa.select(Vocabulary).where(Vocabulary.meaning_id.is_not(None), sa.tuple_(Vocabulary.lemma, Vocabulary.reading).in_(pairs)))
         out |= {(v.lemma, v.reading): Meaning(v.meaning_id, v.meaning_id_origin == ContentOrigin.AI_GENERATED) for v in known if v.meaning_id}
@@ -52,12 +52,12 @@ def words(db: Session, pairs: list[Pair], lang: str) -> dict[Pair, Meaning]:
 
 
 def sentences(db: Session, texts: list[str], lang: str) -> dict[str, Meaning]:
-    keys = {_sentence_key(ja, lang): ja for ja in texts}
+    keys = {sentence_key(ja, lang): ja for ja in texts}
     rows = db.execute(sa.select(AITextResult.key, AITextResult.content).where(AITextResult.key.in_(keys)))
-    return {keys[key]: Meaning(content["text"], True) for key, content in rows}
+    return {keys[key]: Meaning(content["text"], "checked" not in content) for key, content in rows}
 
 
-def _english_words(db: Session, pairs: list[Pair]) -> dict[Pair, str]:
+def english_words(db: Session, pairs: list[Pair]) -> dict[Pair, str]:
     out = {(x.text_ja, x.reading): x.meaning_en for x in db.scalars(sa.select(KanjiExample).where(
         KanjiExample.kind == "word", KanjiExample.meaning_en.is_not(None), sa.tuple_(KanjiExample.text_ja, KanjiExample.reading).in_(pairs)))}
     out |= {p: "; ".join(e["g"][:3]) for p in pairs if (e := vocab_ref.best(*p))}
@@ -66,7 +66,7 @@ def _english_words(db: Session, pairs: list[Pair]) -> dict[Pair, str]:
     return out
 
 
-def _english_sentences(db: Session, texts: list[str]) -> dict[str, str]:
+def english_sentences(db: Session, texts: list[str]) -> dict[str, str]:
     """Hanya kalimat contoh yang memang ada di MANABI, jadi teks bebas tidak bisa dititipkan ke AI."""
     rows = [*db.execute(sa.select(KanjiExample.text_ja, KanjiExample.meaning_en).where(KanjiExample.kind == "sentence", KanjiExample.text_ja.in_(texts))),
             *db.execute(sa.select(VocabExample.sentence_ja, VocabExample.translation_en).where(VocabExample.sentence_ja.in_(texts)))]
@@ -84,10 +84,10 @@ def make(db: Session, user: User, chars: list[str], pairs: list[Pair], texts: li
     todo: list[tuple[Kanji | Pair | str, tuple[str, str, str]]] = [
         (k, (c, "kanji", ", ".join(k.meanings_en[:4]))) for c, k in rows.items() if c not in have and k.meanings_en]
     known = words(db, pairs, lang)
-    todo += [(p, (*p, en)) for p, en in _english_words(db, pairs).items() if p not in known]
+    todo += [(p, (*p, en)) for p, en in english_words(db, pairs).items() if p not in known]
     if lang != "ja":  # kalimatnya sendiri sudah bahasa Jepang
         done = sentences(db, texts, lang)
-        todo += [(ja, (ja, "kalimat", en)) for ja, en in _english_sentences(db, texts).items() if ja not in done]
+        todo += [(ja, (ja, "kalimat", en)) for ja, en in english_sentences(db, texts).items() if ja not in done]
     todo = todo[:MEANINGS_BATCH]
     if not todo:
         return
@@ -105,7 +105,7 @@ def make(db: Session, user: User, chars: list[str], pairs: list[Pair], texts: li
             case (word, reading):
                 row = insert(DictionaryGloss).values(word=word, reading=reading, lang=lang, meaning=text, llm_model=usage.model)
             case ja:
-                row = insert(AITextResult).values(key=_sentence_key(ja, lang), kind=SENTENCE, lang=lang, content={"text": text}, llm_model=usage.model)
+                row = insert(AITextResult).values(key=sentence_key(ja, lang), kind=SENTENCE, lang=lang, content={"text": text, "ja": ja}, llm_model=usage.model)
         db.execute(row.on_conflict_do_nothing())
 
 

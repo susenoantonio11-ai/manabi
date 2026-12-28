@@ -8,6 +8,7 @@ import { studioListSchema, type StudioItem } from "@/lib/content-studio-schemas"
 import { QUIZ_URL, quizListSchema, shelfSchema, type QuizExam, type QuizSummary, type Shelf } from "@/lib/quizzes";
 import type { Category } from "@/lib/schemas";
 import type { DeskText } from "./desk-text";
+import { MeaningSection } from "./meaning-desk";
 import { Head, Notice } from "./parts";
 import { ReportSection } from "./report-section";
 import { TipSection } from "./tip-desk";
@@ -22,11 +23,11 @@ type Row = { id: string; quiz: boolean; title: string; sub: string; stage: Stage
 const ofItem = (x: StudioItem): Stage => ({ uploaded: "todo", failed: "todo", processing: "working", needs_review: "review", ready_to_publish: "ready", published: "live", unpublished: "off", archived: "off" } as const)[x.stage];
 const ofQuiz = (x: QuizSummary): Stage => (x.status === "writing" ? "working" : x.status === "published" ? (x.published < x.total ? "review" : "live") : x.status === "withdrawn" ? "off" : x.total && x.checked === x.total ? "ready" : "review");
 
-export function ControlDesk({ T, onItem, onQuiz, onFill, onWhy, onTips }: { T: DeskText; onWhy: () => void; onTips: () => void; onItem: (id: string) => void; onQuiz: (id: string) => void; onFill: (exam: QuizExam, level: number, cat: Category) => void }) {
+export function ControlDesk({ T, onItem, onQuiz, onFill, onWhy, onTips, onMeaning, shown }: { T: DeskText; onMeaning: () => void; /** ?stage=, dari Ruang kendali. */ shown: string | null; onWhy: () => void; onTips: () => void; onItem: (id: string) => void; onQuiz: (id: string) => void; onFill: (exam: QuizExam, level: number, cat: Category) => void }) {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [shelf, setShelf] = useState<Shelf | null>(null);
   const [failed, setFailed] = useState(false);
-  const [stage, setStage] = useState<Stage | null>(null);
+  const [stage, setStage] = useState<Stage | null>(STAGES.find((s) => s === shown) ?? null);
   const [q, setQ] = useState("");
   useEffect(() => {
     let alive = true;
@@ -73,7 +74,7 @@ export function ControlDesk({ T, onItem, onQuiz, onFill, onWhy, onTips }: { T: D
     <div className="t-ctl" data-testid="control-desk">
       <div className="t-cl">
         <ReportSection />
-        <section className="t-sc">
+        <section id="menunggu" className="t-sc">
           <Head title={T.waiting} note={waiting.length ? fill(T.waitingN, { n: waiting.length }) : T.waitingNone} />
           {!!waiting.length && (
             <ul className="t-rows" data-testid="control-waiting">
@@ -81,7 +82,7 @@ export function ControlDesk({ T, onItem, onQuiz, onFill, onWhy, onTips }: { T: D
             </ul>
           )}
         </section>
-        <section className="t-sc">
+        <section id="daftar" className="t-sc">
           <Head title={T.list}>
             <input type="search" className="t-find" aria-label={T.search} placeholder={T.search} value={q} onChange={(e) => setQ(e.target.value)} data-testid="control-search" />
           </Head>
@@ -105,7 +106,7 @@ export function ControlDesk({ T, onItem, onQuiz, onFill, onWhy, onTips }: { T: D
         </section>
       </div>
       <div className="t-cr">
-        <section className="t-sc">
+        <section id="stok" className="t-sc">
           <Head title={T.shelf} note={T.shelfSub} />
           <table className="t-shelf" data-testid="control-shelf">
             <thead>
@@ -141,6 +142,7 @@ export function ControlDesk({ T, onItem, onQuiz, onFill, onWhy, onTips }: { T: D
         </section>
         <WhySection T={T} onOpen={onWhy} />
         <TipSection T={T} onOpen={onTips} />
+        <MeaningSection T={T} onOpen={onMeaning} />
       </div>
     </div>
   );

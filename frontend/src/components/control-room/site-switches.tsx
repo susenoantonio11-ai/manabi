@@ -1,6 +1,7 @@
 "use client";
 
 /** Sakelar situs (docs/172): perubahan dikumpulkan dulu, lalu disimpan sekaligus. Yang memakai jatah AI atau saldo menulis biayanya sebelum disimpan. */
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { fill } from "@/components/course/jlpt-text";
 import { api } from "@/lib/api";
@@ -10,6 +11,16 @@ import type { ControlText } from "./control-room-text";
 
 type Key = keyof Switches;
 const KEYS = Object.keys(SAVE) as Key[];
+/** Tempat hasil sakelarnya terlihat atau dikerjakan. */
+const FROM: Record<Key, string> = {
+  background: "/",
+  levels: "/exam#analitik",
+  public_book: "/about/kurikulum#cu-official",
+  download: "/about/kurikulum#unduh",
+  subtitles: "/course/add-material?section=explainer#subtitle",
+  tips: "/course/add-material?section=all&tips=1",
+  voice: "/settings#official-voice",
+};
 const PLAIN = ["public_book", "download", "subtitles", "tips"] as const;
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -85,8 +96,10 @@ export function SiteSwitches({ T }: { T: ControlText }) {
 
   const row = (k: Key) => (
     <span>
-      <b>{S[k][0]}</b>
-      <small>{S[k][1]}</small>
+      <Link href={FROM[k]} data-testid={`rk-from-${k}`}>
+        <b>{S[k][0]}</b>
+        <small>{S[k][1]}</small>
+      </Link>
       {cost[k] && (
         <small className="rk-cost" role="status" data-testid={`rk-cost-${k}`}>
           {cost[k]}

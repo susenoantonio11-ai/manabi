@@ -37,7 +37,7 @@ export function OfficialVoiceCard() {
     }
   }
   return (
-    <Card className="mt-6" id="official-voice" data-testid="official-voice-card">
+    <Card className="mt-6 scroll-mt-24" id="official-voice" data-testid="official-voice-card">
       <CardHeader>
         <CardTitle>Suara resmi MANABI (admin)</CardTitle>
         <CardDescription>Suara Anda di My Voices HeyGen menggantikan suara server untuk pembahasan di Smart Classroom dan perbaikan kalimat di video. Jawaban langsung saat tanya jawab tetap memakai suara server. Di sini suara Anda dibacakan mesin HeyGen Voice, jadi warna suaranya berbeda dari video HeyGen.</CardDescription>

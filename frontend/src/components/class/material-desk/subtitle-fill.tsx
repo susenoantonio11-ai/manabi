@@ -54,7 +54,7 @@ export function SubtitleFill({ T }: { T: DeskText }) {
   };
   const stuck = !!data?.on && open && (!!data.paused_until || !!data.error);
   return (
-    <section className="t-sc" data-testid="subtitle-fill" data-on={data?.on} data-gaps={data?.gaps.length}>
+    <section id="subtitle" className="t-sc" data-testid="subtitle-fill" data-on={data?.on} data-gaps={data?.gaps.length}>
       <Head title={S.title} note={!data ? (error ? T.failed : T.loading) : !data.items ? S.none : open ? fill(S.lack, { a: data.gaps.length, b: data.items }) : fill(S.full, { b: data.items })} />
       {error && <Notice tone="warn" text={error} testId="subtitle-fill-error" />}
       {data && data.items > 0 && (

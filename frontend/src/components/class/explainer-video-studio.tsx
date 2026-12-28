@@ -546,7 +546,7 @@ export function ExplainerVideoStudio({ T, items, onItems, ensure, picker, way, o
         {notice && !near && !room && say(notice, "exv-notice")}
         <div className="t-gd">
           <div className="t-main">
-            <section className="t-sc" data-testid="exv-work-card">
+            <section id="lanjutkan" className="t-sc" data-testid="exv-work-card">
               <Head title={T.video.work} note={T.video.workNote} />
               {wrong > 0 && (
                 <div className="exv-like" data-testid="spk-all">
@@ -669,7 +669,7 @@ export function ExplainerVideoStudio({ T, items, onItems, ensure, picker, way, o
           </div>
         </div>
 
-        <section className="t-sc v-live" data-testid="exv-live">
+        <section id="tayang" className="t-sc v-live" data-testid="exv-live">
           <Head title={`${T.video.live} (${liveVideos.length})`} note={T.video.liveNote} />
           {!items ? <p className="t-em">{tx("loading")}</p> : liveVideos.length ? <VideoFolders items={items} currentId={current?.id ?? null} tx={tx}>{videoRow}</VideoFolders> : <p className="t-em">{vx("listEmpty")}</p>}
         </section>

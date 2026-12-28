@@ -71,7 +71,7 @@ async function flow() {
   await t("rk-filter-idle").click(); ok((await names()).join() === "Nguyen Thi Lan", "saringan tidak belajar 7 hari");
   await t("rk-filter-none").click(); ok((await names()).includes("Dimas Pratama") && !(await names()).includes("Rani Amelia"), "saringan belum pilih program");
   await t("rk-filter-all").click(); await t("rk-find").fill("test-0004"); ok((await names()).join() === "Rani Amelia", "mencari dengan ID Siswa");
-  await t("rk-student").getByRole("link").click(); await t("att-table").waitFor(); ok(/Rani Amelia/.test(await t("att-sum").innerText()), "absensi langsung terbuka di siswa itu");
+  await t("rk-student").getByRole("link").last().click(); await t("att-table").waitFor(); ok(/Rani Amelia/.test(await t("att-sum").innerText()), "absensi langsung terbuka di siswa itu");
 
   // Akun: perangkat, nama, kata sandi
   const other = await browser.newContext({ userAgent: UA }); await other.request.post(`${API}/auth/login`, { data: { email: OFFICIAL, password: PASSWORD } });
@@ -103,8 +103,40 @@ async function phoneView() {
   const s = await open(1440, "id", "rk-dimas@example.com"); await s.p.goto(`${B}/ruang-kendali`); await s.t("access-denied").waitFor(); ok(true, "siswa tidak bisa membuka ruang kendali"); await s.c.close();
 }
 
+// Setiap keterangan membuka halaman asalnya, tepat di bagiannya (docs/183)
+async function links(W) {
+  const { c, p, t } = await open(W, "id");
+  await ready(p); await p.waitForTimeout(800);
+  const panel = t(W < 821 ? "rk-panel-phone" : "rk-panel"), found = new Set();
+  const take = async (sel) => (await p.locator(sel).evaluateAll((all) => all.map((a) => a.getAttribute("href")))).forEach((x) => found.add(x));
+  for (const id of await p.locator(".rk-stops button").evaluateAll((all) => all.map((x) => x.dataset.testid))) {
+    await t(id).click();
+    const dead = await panel.locator("li").evaluateAll((all) => all.filter((x) => !x.querySelector("a[href], button")).map((x) => x.textContent));
+    ok(!dead.length, `${W} ${id}: semua keterangannya bisa dibuka ${dead}`); await take("[data-testid^=rk-panel] a[href]");
+  }
+  const rows = await p.locator(".rk-row:not(:has([data-testid^=rk-open]))").evaluateAll((all) => all.filter((x) => !x.matches("a[href]") && !x.querySelector("a[href]")).map((x) => x.textContent));
+  ok(!rows.length, `${W}: sakelar dan ruang mesin semuanya punya tautan ${rows}`); await take("a.rk-row, .rk-row > a");
+  ok((await t("rk-student").filter({ hasText: "Rani Amelia" }).locator("th a").getAttribute("href")).endsWith("#absensi"), "nama siswa membuka absensinya"); await take(".rk-students th a >> nth=0");
+  await t("rk-students-learning").click(); await panel.locator("li button").first().click();
+  ok((await t("rk-filter-day").getAttribute("aria-pressed")) === "true", "yang belajar 24 jam terakhir membuka daftarnya");
+  await t("rk-filter-all").click(); await t("rk-students-noprogram").click();
+  if (await panel.locator("li button").count()) { await panel.locator("li button").first().click(); const name = await t("rk-find").inputValue(); ok(name && (await t("rk-student").first().innerText()).includes(name), `keterangan siswa membuka barisnya: ${name}`); }
+  const pages = [...found], lost = [];
+  await Promise.all([0, 1, 2].map(async (n) => {
+    const q = await c.newPage();
+    for (const href of pages.filter((_, i) => i % 3 === n)) {
+      await q.goto("about:blank"); const res = await q.goto(B + href), id = href.split("#")[1];
+      const at = !id || (await q.waitForFunction((x) => { const el = document.getElementById(x); if (!el) return false; const top = el.getBoundingClientRect().top; return top > -5 && top < innerHeight * 0.75; }, id, { timeout: 12000 }).then(() => true, () => false));
+      if (res.status() >= 400 || !at || (await q.getByTestId("access-denied").count())) lost.push(href);
+    }
+    await q.close();
+  }));
+  ok(pages.length > 12 && !lost.length, `${W}: ${pages.length} tautan sampai di bagiannya ${lost.join(" | ")}`);
+  await c.close();
+}
+
 const only = process.env.ONLY;
-const jobs = { looks: async () => { for (const [w, l] of [[1440, "id"], [390, "id"], [360, "en"], [360, "ja"], [1024, "en"], [1440, "ja"]]) await looks(w, l); }, flow, phone: phoneView };
+const jobs = { looks: async () => { for (const [w, l] of [[1440, "id"], [390, "id"], [360, "en"], [360, "ja"], [1024, "en"], [1440, "ja"]]) await looks(w, l); }, flow, phone: phoneView, links: async () => { await links(1440); await links(360); } };
 for (const [k, run] of Object.entries(jobs)) if (!only || only === k) await run();
 await browser.close();
 console.log(failed ? `${failed} GAGAL` : "Semua lulus");
