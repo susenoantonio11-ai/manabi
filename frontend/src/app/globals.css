@@ -3931,7 +3931,9 @@ a.dk-level { display: inline-flex; align-items: center; justify-content: center;
 .avc-chip svg { color: #111; }
 .avc-chip.is-red svg { color: var(--mcl-red); }
 .avc-chip.is-active { border-color: var(--mcl-red); background: var(--mcl-red-soft); }
-.avc-canvas { display: block; width: 100%; aspect-ratio: 2 / 1; border: 1px solid #e3e7e4; border-radius: 14px; background: #fdfdfb; background-image: linear-gradient(rgb(17 17 17 / 0.04) 1px, transparent 1px), linear-gradient(90deg, rgb(17 17 17 / 0.04) 1px, transparent 1px); background-size: 2.5rem 2.5rem; touch-action: none; cursor: crosshair; }
+/* Tempat kertas coret: canvasnya memenuhi tinggi ini, lebarnya mengecil bila coretannya lebih panjang dari layar */
+.avc-paper { position: relative; width: 100%; }
+.avc-canvas { position: absolute; top: 0; left: 50%; height: 100%; max-width: 100%; transform: translateX(-50%); border: 1px solid #e3e7e4; border-radius: 14px; background: #fdfdfb; background-image: linear-gradient(rgb(17 17 17 / 0.04) 1px, transparent 1px), linear-gradient(90deg, rgb(17 17 17 / 0.04) 1px, transparent 1px); background-size: 2.5rem 2.5rem; touch-action: none; cursor: crosshair; }
 .avc-canvas.is-view { touch-action: auto; cursor: default; }
 @media (max-width: 760px) {
   .avc-chalk .srd-text { --ft: 9px; --fb: 16px; --tools: 1.4rem; padding: 1rem 1rem 2.25rem; background-position: left 0.9rem bottom 0, 0 0, 50% 0; }

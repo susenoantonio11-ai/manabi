@@ -119,10 +119,10 @@ class Wrong(BaseModel):
 
 
 class Stroke(BaseModel):
-    """Satu goresan coret bebas (docs/155): x, y, x, y, … di bidang 1200 x 1200."""
+    """Satu goresan coret bebas (docs/155): x, y, x, y, … di kertas selebar 1200 yang panjangnya mengikuti layar (docs/184)."""
 
     t: Literal["ink", "red", "eraser"]
-    p: list[Annotated[int, Field(ge=0, le=1200)]] = Field(min_length=2, max_length=4000)
+    p: list[Annotated[int, Field(ge=0, le=6000)]] = Field(min_length=2, max_length=4000)
 
 
 class NotePage(BaseModel):
@@ -142,6 +142,8 @@ class NotePage(BaseModel):
     @field_validator("drawing")
     @classmethod
     def small(cls, v: list[Stroke]) -> list[Stroke]:
+        if any(x > 1200 for s in v for x in s.p[::2]):
+            raise ValueError("Coretan keluar dari kertas")
         if sum(len(s.p) for s in v) > 30000:
             raise ValueError("Coretan terlalu besar")
         return v

@@ -5,7 +5,7 @@
  * disalin sendiri, siswa hanya menulis kalimatnya. Halaman kosong tidak pernah disimpan. Ketikan tersimpan sendiri sebagai draf,
  * dan tombol Simpan memasukkannya ke Buku catatan di My Learning (docs/184).
  */
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { z } from "zod";
 import { CLASSROOM_TEXT } from "@/components/class/classroom-text";
 import { STEPS, type Step, type VirtualBoard } from "@/components/class/class-lesson";
@@ -190,11 +190,46 @@ export const Stamp = ({ fresh = false }: { fresh?: boolean }) => (
 );
 
 /** Satu halaman buku. Dengan facing = buku terbuka: catatannya di halaman kiri, facing di halaman kanan (docs/182). */
-export function NotePage({ title, page, date, finished, facing, children }: { title: string; page: NotePageData; date: string | null; finished: boolean; facing?: ReactNode; children?: ReactNode }) {
+const LEFT = "manabi.notes.written";
+const watchers = new Set<() => void>();
+let written: boolean | null = null;
+/** Halaman tulisan di kiri buku: awalnya disembunyikan supaya yang tampil hanya kertas coret, pilihannya diingat di perangkat. */
+export function useWritten() {
+  const shown = useSyncExternalStore(
+    (cb) => {
+      watchers.add(cb);
+      return () => watchers.delete(cb);
+    },
+    () => {
+      if (written === null)
+        try {
+          written = window.localStorage.getItem(LEFT) === "1";
+        } catch {
+          written = false;
+        }
+      return written;
+    },
+    () => false,
+  );
+  const show = (v: boolean) => {
+    written = v;
+    try {
+      window.localStorage.setItem(LEFT, v ? "1" : "0");
+    } catch {
+      /* hanya diingat selama halaman terbuka */
+    }
+    watchers.forEach((cb) => cb());
+  };
+  return { shown, show };
+}
+
+/** foldable: halaman tulisannya bisa disembunyikan, jadi kertas coretnya selebar buku. */
+export function NotePage({ title, page, date, finished, facing, foldable = false, children }: { title: string; page: NotePageData; date: string | null; finished: boolean; facing?: ReactNode; foldable?: boolean; children?: ReactNode }) {
   const { locale } = useI18n();
   const T = CLASSROOM_TEXT[locale];
   const day = date && new Intl.DateTimeFormat(INTL_LOCALE[locale], { day: "numeric", month: "long", year: "numeric" }).format(new Date(date));
-  const written = (
+  const left = useWritten();
+  const text = (
     <>
       <div className="scr-book-head">
         <div>
@@ -260,13 +295,29 @@ export function NotePage({ title, page, date, finished, facing, children }: { ti
   );
   return facing === undefined ? (
     <article className="scr-book" data-testid="class-note-page">
-      {written}
+      {text}
     </article>
   ) : (
-    <article className="scr-book is-open" data-testid="class-note-page">
-      <div className="ctb-page">{written}</div>
+    <article className={`scr-book is-open${foldable && !left.shown ? " is-paper" : ""}`} data-testid="class-note-page">
+      {(!foldable || left.shown) && (
+        <div className="ctb-page" data-testid="note-written">
+          {foldable && (
+            <button type="button" className={`ctb-link ctb-fold${finished ? "" : " is-beside"}`} onClick={() => left.show(false)} data-testid="note-hide">
+              {T.hide}
+            </button>
+          )}
+          {text}
+        </div>
+      )}
       <section className="ctb-page" aria-label={T.free}>
-        <span className="scr-freelabel">{T.free}</span>
+        <div className="ctb-facing">
+          <span className="scr-freelabel">{T.free}</span>
+          {foldable && !left.shown && (
+            <button type="button" className="ctb-link" onClick={() => left.show(true)} data-testid="note-show">
+              {T.showWritten}
+            </button>
+          )}
+        </div>
         {facing}
       </section>
     </article>

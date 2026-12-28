@@ -102,6 +102,8 @@ def test_note_keeps_the_drawing(client):
     assert save({"free": "catatan"}).json()["page"]["drawing"] == drawing
     assert save({"drawing": []}).json()["page"]["drawing"] == []
     assert save({"drawing": [{"t": "ink", "p": [1201, 0]}]}).status_code == 422
+    assert save({"drawing": [{"t": "ink", "p": [1200, 2400]}]}).status_code == 200
+    assert save({"drawing": [{"t": "ink", "p": [0, 6001]}]}).status_code == 422
     assert save({"drawing": [{"t": "ink", "p": [1] * 4000}] * 8}).status_code == 422
 
 

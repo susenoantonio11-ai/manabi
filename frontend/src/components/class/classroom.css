@@ -168,6 +168,7 @@ html[data-class-room] .manabi-main { max-width: none; padding: 0; }
 .scr-side .scr-tool[data-testid$="participants"] { --tile: #ff9e8a; }
 .scr-side .scr-tool[data-testid$="dictionary"] { --tile: #ffd257; }
 .scr-side .scr-tool[data-testid$="assignments"] { --tile: #a9dcc0; }
+.scr-side .scr-tool[data-testid$="note"] { --tile: #a9c8f0; }
 .scr-side .scr-tool[aria-pressed="true"] { background: var(--tile); color: #111; box-shadow: 0 0 0 2px #fff, 0 0 0 4px #111; }
 .scr-side .scr-tool > svg { width: 23px; height: 23px; stroke: #111; }
 .scr-side .scr-tool > svg.scr-aa { width: 32px; height: auto; stroke: none; }
