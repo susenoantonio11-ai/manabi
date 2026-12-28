@@ -1,4 +1,4 @@
-# 193. Grammar Master Class: buku kumpulan pola di bagian atas
+# 194. Grammar Master Class: buku kumpulan pola di bagian atas
 
 Diminta user 2026-12-28 21:33 sampai 22:05 WIB, disetujui dan disuruh kerjakan 22:11 WIB ("tinta hitam saja, seperti coretan kuas, jangan di
 stabilo"). Menggantikan papan kalimat di docs/165.

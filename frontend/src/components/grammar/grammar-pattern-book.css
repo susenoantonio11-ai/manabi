@@ -1,4 +1,4 @@
-/* Buku kumpulan pola di bagian atas /grammar (docs/193). Bentuk buku dan lembar yang dibalik dari .ix-open. Ukuran tulisan = cqw lebar halaman.
+/* Buku kumpulan pola di bagian atas /grammar (docs/194). Bentuk buku dan lembar yang dibalik dari .ix-open. Ukuran tulisan = cqw lebar halaman.
    Huruf kuas = sebagian huruf Yuji Boku (public/grammar/NOTICE.md), ditebalkan sedikit supaya tintanya hitam pekat */
 @font-face { font-family: "MANABI Kuas"; src: url("/grammar/kuas.woff2") format("woff2"); ascent-override: 88%; descent-override: 12%; line-gap-override: 0%; font-display: swap; }
 .gb-page { container-type: inline-size; position: relative; display: flex; flex-direction: row-reverse; justify-content: space-between; aspect-ratio: 1 / 1.12; padding: 5.6% 5.4%; background: #fffdf7; }

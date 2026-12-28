@@ -1,5 +1,5 @@
 // E2E halaman penjelasan Grammar Master Class (docs/165): isinya untuk tamu, tombolnya untuk tamu, akun tanpa program, siswa, dan akun
-// official, tiga bahasa, buku kumpulan pola di bagian atas (docs/193), dan kerapiannya dari 1920 sampai 360 px. Semua orang melihatnya dulu, siswa dan official masuk ke ruang lewat tombolnya.
+// official, tiga bahasa, buku kumpulan pola di bagian atas (docs/194), dan kerapiannya dari 1920 sampai 360 px. Semua orang melihatnya dulu, siswa dan official masuk ke ruang lewat tombolnya.
 // Butuh backend lokal STUDENT_PORTAL_GATE=true dan admin di E2E_EMAIL. OUT=folder menyimpan tangkapan layar.
 import { createRequire } from "node:module";
 import { messy } from "./messy.mjs";

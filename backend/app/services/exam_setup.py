@@ -293,8 +293,14 @@ def build(db: Session, user: User, b: SetupIn) -> Built:
         # Jumlah per kertas atau per bagian tetap mengikuti format ujian
         rows = list(dict.fromkeys(s.row for s in slots))
         want = [0] * len(slots)
+        # Satu paket simulasi yang dipilih dikerjakan utuh, juga bila soalnya lebih banyak dari format (docs/193)
+        whole = b.kind == "jft" and b.source != "auto" and b.scale == "full" and len({i.package for i in items}) == 1
         for row in rows:
             at = [n for n, s in enumerate(slots) if s.row == row]
+            if whole and sum(by_kind[slots[n].kind] for n in at) >= sum(weights[n] for n in at):
+                for n in at:
+                    want[n] = by_kind[slots[n].kind]
+                continue
             for n, x in zip(at, allocate(max(1, round(sum(weights[n] for n in at) * scale)), [weights[n] for n in at], [10**6] * len(at)), strict=True):
                 want[n] = x
     else:
