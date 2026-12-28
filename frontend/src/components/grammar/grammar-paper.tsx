@@ -21,22 +21,24 @@ const MORE = [
   { title: "駅前の店", text: "散歩[1:がてら]、新しい店に寄ってみた。この店[1:ならでは]の味だ。近いうちにまた行[4:こうと思う]。" },
   { title: "読者の声", text: "知らない言葉が多い[2:ものの]、読む[3:たびに]楽しい。始めた[2:以上]、一日[1:たりとも]休まない。" },
 ];
+/** Koran bulat: satu kalimat satu baris, makin ke kiri makin pendek mengikuti lengkung lingkarannya. */
+const ROUND = [
+  "知らない言葉が多い[2:ものの]、読む[3:たびに]楽しい。",
+  "春になる[3:につれて]、日が長くなってきた。",
+  "散歩[1:がてら]、新しい店に寄って[4:みた]。",
+  "駅に着い[4:たら]、電話をください。",
+  "また行[4:こうと思う]。",
+];
 const LEVELS = [4, 3, 2, 1];
 
 const SPEED = 62; // piksel per detik di koran selebar 590
-const GAP = 0.42; // pena pindah ke pola berikutnya
+const GAP = 0.42; // jeda sebelum pola berikutnya
 const HOLD = 3.2;
 const FADE = 0.7;
 const READY = 5; // saat dibuka, beberapa pola sudah distabilo
 
 /** Pola bisa terpotong ke baris sebelah kirinya, jadi panjangnya jumlah semua potongannya. */
 const lengthOf = (m: HTMLElement) => [...m.getClientRects()].reduce((s, r) => s + r.height, 0);
-const tipOf = (m: HTMLElement, p: number) => {
-  const parts = [...m.getClientRects()];
-  let rest = lengthOf(m) * p;
-  const at = parts.find((r) => rest <= r.height + 0.01 || ((rest -= r.height), false)) ?? parts[parts.length - 1];
-  return { x: at.left + at.width / 2, y: at.top + Math.min(rest, at.height) };
-};
 
 const Marked = ({ children }: { children: string }) =>
   children.split(/(\[\d:[^\]]+\])/).map((x, i) => {
@@ -44,54 +46,28 @@ const Marked = ({ children }: { children: string }) =>
     return m ? <mark key={i} className={`is-n${m[1]}`}>{m[2]}</mark> : <Fragment key={i}>{x}</Fragment>;
   });
 
-export function GrammarPaper({ pause, play }: { pause: string; play: string }) {
+export function GrammarPaper({ pause, play, round = true }: { pause: string; play: string; round?: boolean }) {
   const paper = useRef<HTMLDivElement>(null);
   const stopped = useRef(false);
   const [still, setStill] = useState(false);
 
   useEffect(() => {
     const root = paper.current;
-    const pen = root?.querySelector<SVGElement>(".gp-pen");
-    if (!root || !pen) return;
+    if (!root) return;
     const marks = [...root.querySelectorAll("mark")];
     const quiet = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let on = marks;
     let times: number[] = [];
     let now = -1;
-    const colour = marks.map((m) => getComputedStyle(m).getPropertyValue("--ink-marker"));
 
     const show = () => {
       const last = times.reduce((s, x) => s + x + GAP, 0);
-      const fade = Math.min(1, Math.max(0, (now - last - HOLD) / FADE));
-      root.style.setProperty("--fade", String(1 - fade));
+      root.style.setProperty("--fade", String(1 - Math.min(1, Math.max(0, (now - last - HOLD) / FADE))));
       let t = 0;
-      let tip = "";
       on.forEach((m, i) => {
-        const p = Math.min(1, Math.max(0, (now - t) / times[i]));
-        m.style.setProperty("--m", String(p));
-        const from = t + times[i];
-        t = from + GAP;
-        // pena mengikuti ujung stabilo, lalu pindah ke pola berikutnya
-        if (now < t && !tip) {
-          const box = root.getBoundingClientRect();
-          const { x: x0, y: y0 } = tipOf(m, p);
-          let x = x0;
-          let y = y0;
-          let lift = 0;
-          if (p === 1 && on[i + 1]) {
-            const b = tipOf(on[i + 1], 0);
-            const e = (now - from) / GAP;
-            const s = e * e * (3 - 2 * e);
-            x += (b.x - x) * s;
-            y += (b.y - y) * s;
-            lift = Math.sin(Math.PI * e) * 8;
-          }
-          tip = `translate(${x - box.left}px, ${y - box.top - lift}px)`;
-          pen.style.setProperty("--ink-marker", colour[marks.indexOf(p === 1 && now - from > GAP / 2 && on[i + 1] ? on[i + 1] : m)]);
-        }
+        m.style.setProperty("--m", String(Math.min(1, Math.max(0, (now - t) / times[i]))));
+        t += times[i] + GAP;
       });
-      pen.style.opacity = tip ? "1" : "0";
-      if (tip) pen.style.transform = tip;
     };
     const size = () => {
       on = marks.filter((m) => m.offsetParent !== null);
@@ -128,9 +104,20 @@ export function GrammarPaper({ pause, play }: { pause: string; play: string }) {
     };
   }, []);
 
+  const levels = LEVELS.map((n) => <i key={n} className={`is-n${n}`}>N{n}</i>);
   return (
-    <div className="ix-book-top gp" data-testid="grammar-paper">
+    <div className={round ? "ix-book-top gp is-round" : "ix-book-top gp"} data-testid="grammar-paper">
       <div ref={paper} className="gp-paper" lang="ja" translate="no">
+        {round ? (
+          <div className="gp-disc">
+            <b className="gp-title">文法新聞</b>
+            <b className="gp-h1">{HEAD[0]}</b>
+            <b className="gp-h2">{HEAD[1]}</b>
+            {[...SAYS, ...ROUND].map((x) => (
+              <p key={x}><Marked>{x}</Marked></p>
+            ))}
+          </div>
+        ) : (<>
         <div className="gp-top">
           <div className="gp-name">
             <b>文法新聞</b>
@@ -162,13 +149,9 @@ export function GrammarPaper({ pause, play }: { pause: string; play: string }) {
             </div>
           ))}
         </div>
-        <svg className="gp-pen" viewBox="0 0 60 60" aria-hidden>
-          <path d="M1 0 9-4 14 4 6 9Z" className="gp-tip" />
-          <path d="M9-4 18-10 26 2 14 4Z" fill="#10131c" />
-          <path d="M18-10 60-38 70-22 26 2Z" className="gp-tip" />
-          <path d="M22-4 65-30 70-22 26 2Z" fill="#0002" />
-        </svg>
+        </>)}
       </div>
+      {round && <p className="gp-key">{levels}</p>}
       <button type="button" aria-label={still ? play : pause} title={still ? play : pause} onClick={() => { stopped.current = !still; setStill(!still); }}>
         {still ? <Play aria-hidden /> : <Pause aria-hidden />}
       </button>
