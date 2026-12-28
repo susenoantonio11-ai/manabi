@@ -145,6 +145,24 @@ await shot(page, "7-video-sensei");
 await page.click("[data-testid=am-section-all]");
 await page.waitForSelector("[data-testid=control-list]");
 
+// Ukuran ringkas (docs/175): alat kecil hanya ikon dan namanya muncul saat disorot, satu tombol merah 40 px
+await page.mouse.move(5, 5);
+for (const tool of await page.locator(".tm .t-top .scr-tool").all()) {
+  const box = await tool.boundingBox();
+  const name = tool.locator(":scope > span");
+  ok(box.width <= 36 && box.height <= 36 && (await name.innerText()).trim().length > 2, "alat kecil dan tetap punya nama");
+  await tool.hover();
+  await page.waitForTimeout(250);
+  ok((await name.evaluate((e) => getComputedStyle(e).opacity)) === "1", "nama alat muncul saat disorot");
+}
+{
+  await page.goto(`${B}/course/add-material`);
+  const go = await page.locator("[data-testid=ticket] .t-go, .t-tk .t-go").first().boundingBox();
+  ok(go.height <= 42, `tombol utama ringkas (${go.height} px)`);
+  await page.click("[data-testid=am-section-all]");
+  await page.waitForSelector("[data-testid=control-list]");
+}
+
 // Teks merah dilarang
 const red = await page.evaluate(() => {
   const bad = [];
