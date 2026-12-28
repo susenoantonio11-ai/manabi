@@ -5,7 +5,7 @@ keras-pelannya suara yang benar-benar diputar (suara bawaan browser tidak bisa d
 
 Lisensi: VOICEVOX ENGINE (LGPL v3) dipakai apa adanya sebagai container terpisah. Setiap suara punya
 syarat sendiri, keduanya membolehkan pemakaian komersial dan non-komersial dengan kredit
-"VOICEVOX:<nama>" (dibaca dari /speaker_info engine, 2026-12-21). Kredit selalu ditampilkan di UI.
+"VOICEVOX:<nama>" (dibaca dari /speaker_info engine, 2026-12-28). Kreditnya ditulis di /sources#suara.
 """
 from __future__ import annotations
 
@@ -27,12 +27,20 @@ log = logging.getLogger(__name__)
 Voice = Literal["male", "female"]
 MAX_TEXT = 300
 
-# Suara default laki-laki (user 2026-12-21). Dipilih yang syaratnya tanpa izin tambahan untuk badan usaha.
+# Dua suara tetap MANABI (dipilih user 2026-12-28, docs/185). Keduanya boleh komersial dengan kredit, tanpa izin tambahan.
 # Style id dicari dari /speakers berdasarkan nama, angka di sini hanya cadangan bila daftar gagal dibaca.
+# natural = mora per detik tanpa jeda pada speedScale 1, diukur dari enam kalimat (selisih antar kalimat 2 sampai 4 persen).
 VOICES: dict[str, dict] = {
-    "male": {"name": "玄野武宏", "style": "ノーマル", "fallback_id": 11},
-    "female": {"name": "冥鳴ひまり", "style": "ノーマル", "fallback_id": 14},
+    "male": {"name": "剣崎雌雄", "style": "ノーマル", "fallback_id": 21, "natural": 8.45},
+    "female": {"name": "四国めたん", "style": "ノーマル", "fallback_id": 2, "natural": 8.09},
 }
+
+# SATU-SATUNYA tabel kecepatan bicara, dalam mora per detik tanpa jeda (docs/185). Jarak antar level mengikuti audio
+# 公式問題集 yang diukur peneliti (JSiSE 2023 D4-3: N5 5,05, N4 5,59, N3 6,15, N2 6,76, N1 7,07 termasuk jeda), dengan
+# N4 = 7,2 dari audio contoh A2 milik user. JFT 8,1 dipilih user sendiri (2026-12-28).
+Level = Literal["5", "4", "3", "2", "1", "jft"]
+PACE: dict[str, float] = {"5": 6.5, "4": 7.2, "3": 7.9, "2": 8.7, "1": 9.1, "jft": 8.1}
+PACE_DEFAULT = PACE["3"]  # penjelasan dan kata yang tidak terikat satu level
 
 _CACHE_MAX = 160                     # ~50 MB WAV (24 kHz mono) per proses backend
 _cache: OrderedDict[str, bytes] = OrderedDict()
@@ -140,13 +148,18 @@ def _keep_pauses(before: list[dict], after: list[dict]) -> list[dict]:
     return after
 
 
-def synthesize(text: str, voice: Voice = "male", speed: float = 1.0) -> bytes:
+def speed_scale(voice: Voice, speed: float = 1.0, level: str | None = None) -> float:
+    """speedScale mesin supaya kedua suara sama cepatnya. speed = pilihan siswa di atas kecepatan levelnya."""
+    return round(PACE.get(level or "", PACE_DEFAULT) * speed / VOICES[voice]["natural"], 3)
+
+
+def synthesize(text: str, voice: Voice = "male", speed: float = 1.0, level: str | None = None) -> bytes:
     """WAV 24 kHz mono. Kalimat yang sama diambil dari cache (tanpa sintesis ulang)."""
     text = " ".join(text.split())[:MAX_TEXT]
     if not text:
         raise ValueError("teks kosong")
-    speed = round(min(1.5, max(0.6, speed)), 2)
-    key = hashlib.sha256(f"{voice}|{speed}|{text}".encode()).hexdigest()
+    scale = speed_scale(voice, min(1.5, max(0.6, speed)), level)
+    key = hashlib.sha256(f"{voice}|{scale}|{text}".encode()).hexdigest()
     with _cache_lock:
         hit = _cache.get(key)
         if hit is not None:
@@ -168,9 +181,8 @@ def synthesize(text: str, voice: Voice = "male", speed: float = 1.0) -> bytes:
                 m = c.post(f"{_base()}/mora_data", params={"speaker": sid}, json=query["accent_phrases"])
                 if m.is_success:
                     query["accent_phrases"] = _keep_pauses(query["accent_phrases"], m.json())
-            # Sedikit lebih pelan dan lebih bernada daripada bawaan, seperti guru yang menjelaskan
-            query["speedScale"] = round(speed * 0.96, 3)
-            query["intonationScale"] = 1.15
+            query["speedScale"] = scale
+            query["intonationScale"] = 1.1  # standar suara MANABI (docs/185)
             query["prePhonemeLength"] = 0.06
             query["postPhonemeLength"] = 0.08
             # Sedikit di bawah penuh agar tidak pecah di speaker laptop (keluhan user 2026-12-21)

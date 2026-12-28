@@ -21,6 +21,7 @@ import { useI18n } from "@/lib/i18n/auth-i18n";
 import { addMaterialHref } from "@/lib/material-destinations";
 import { MATERIAL_CODES, MATERIAL_JA, type MaterialKind, type MaterialProgram } from "@/lib/material-types";
 import { senseiLessonHref, useSenseiLessons, type SenseiLesson } from "@/lib/sensei-lessons";
+import { useVoicePace } from "@/lib/sensei-voice";
 
 type LessonKind = SenseiLesson["kind"];
 const KINDS: LessonKind[] = ["vocabulary", "reading", "listening", "kana", "conversation"];
@@ -203,6 +204,7 @@ export function SenseiLessonClass() {
     },
   };
   const lv = levelNumber(lesson);
+  useVoicePace(lv);
 
   return (
     <ClassShell

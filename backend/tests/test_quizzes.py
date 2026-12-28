@@ -171,7 +171,7 @@ def test_listening_needs_voice(client, db, mock_ai, monkeypatch, tmp_path):
 
     said = []
 
-    def fake(text, voice="male", speed=1.0):
+    def fake(text, voice="male", speed=1.0, level=None):
         said.append((voice, text))
         buf = io.BytesIO()
         sf.write(buf, np.sin(np.linspace(0, 900, 12000)).astype("float32") * 0.3, 24000, format="WAV")

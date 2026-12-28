@@ -70,6 +70,8 @@ class TTSIn(BaseModel):
     voice: Literal["male", "female"] = "male"
     speed: float = Field(default=1.0, ge=0.6, le=1.5)
     lang: speech.Lang = "ja"
+    level: tts.Level | None = None  # kecepatan bicara menurut level (tts.PACE)
+    keep: bool = True               # False = ucapan sekali pakai seperti jawaban chat
 
 
 @open_router.get("/tts/status")
@@ -86,12 +88,12 @@ def tts_status(user: Viewer):
 @router.post("/tts")
 @limiter.limit("120/minute")
 def tts_speak(request: Request, body: TTSIn, user: CurrentUser):
-    """WAV satu kalimat. Gagal = 503 jujur, browser kembali ke suara perangkat."""
+    """Suara satu kalimat. Gagal = 503 jujur, browser kembali ke suara perangkat."""
     try:
         if body.lang != "ja":  # kalimat bahasa siswa, kutipan Jepang di dalamnya tetap dibaca VOICEVOX
             return Response(content=speech.render(body.text, body.lang, body.voice, keep=False), media_type="audio/mpeg",
                             headers={"cache-control": "private, max-age=86400"})
-        wav = tts.synthesize(body.text, voice=body.voice, speed=body.speed)
+        data, mime = speech.sentence(body.text, body.voice, body.speed, body.level, keep=body.keep)
     except tts.TTSUnavailable as e:
         raise HTTPException(503, {"code": "tts_unavailable", "message": str(e)}) from e
-    return Response(content=wav, media_type="audio/wav", headers={"cache-control": "private, max-age=86400"})
+    return Response(content=data, media_type=mime, headers={"cache-control": "private, max-age=86400"})

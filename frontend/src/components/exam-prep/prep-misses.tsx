@@ -22,6 +22,7 @@ import { useI18n } from "@/lib/i18n/auth-i18n";
 import type { SessionItem } from "@/lib/practice-schemas";
 import type { PrepAt } from "@/lib/prep-links";
 import type { PrepMisses } from "@/lib/prep-schemas";
+import { useVoicePace } from "@/lib/sensei-voice";
 import type { PrepPageText } from "./page-text";
 import { catsOf } from "./prep-data";
 
@@ -47,6 +48,7 @@ export function PrepMissList({ T, at, name, data, tried, access, busy, onRedo, o
   const { locale } = useI18n();
   const S = STUDY_TEXT[locale];
   const voice = useClassVoice();
+  useVoicePace(at.exam === "jft" ? "jft" : at.level);
   const [prefs, setPrefs] = usePrefs();
   const [opened, setOpened] = useState<string | null | undefined>(undefined);
   const [dict, setDict] = useState<{ open: boolean; word: string }>({ open: false, word: "" });

@@ -4,7 +4,7 @@
  * Kartu kosakata di luar pertemuan yang sedang dibuka (perlu diulang, satu set, favorit), dibuka dari Flashcard di tab Latihan
  * (docs/114, docs/128). Nilainya masuk ke jadwal ulang yang sama (SM-2).
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { RotateCcw, Volume2 } from "lucide-react";
 import { fill } from "@/components/course/jlpt-text";
 import { Mean } from "@/components/kanji/meaning-lang";
@@ -12,8 +12,7 @@ import { VoiceSources } from "@/components/sources/voice-sources";
 import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { useMeanings } from "@/lib/meanings";
-import { SenseiVoice, serverVoiceStatus } from "@/lib/sensei-voice";
-import { speakJa } from "@/lib/speech";
+import { speakJa, stopJa } from "@/lib/ja-voice";
 import { studySchema, wordListSchema, type VocabWord } from "@/lib/vocab-schemas";
 import { gradeWord, isReviewTime, useVocabPacks } from "./vocab-class-data";
 import { VOCAB_MASTER_TEXT } from "./vocab-master-text";
@@ -43,20 +42,6 @@ async function loadCards(source: CardSource, setId: string | null, level: number
   return [...items].sort((a, b) => rank(a) - rank(b));
 }
 
-/** Kata dibacakan suara server, atau suara perangkat kalau server sedang tidak bisa. */
-function useWordVoice() {
-  const voice = useRef<SenseiVoice | null>(null);
-  useEffect(() => {
-    void serverVoiceStatus();
-    return () => voice.current?.stop();
-  }, []);
-  return async (text: string) => {
-    const v = (voice.current ??= new SenseiVoice(() => undefined));
-    v.unlock();
-    if (!(await serverVoiceStatus()).available || (await v.speakServer([text])) === "failed") speakJa(text);
-  };
-}
-
 /** listen = katanya didengar dulu, tulisannya baru tampil setelah kartu dibalik (kelas Choukai, docs/116). */
 export function VocabCards({ setId, level, source: asked, sources = SOURCES, listen = false }: { setId: string | null; level: number; source: string | null; sources?: readonly CardSource[]; listen?: boolean }) {
   const { locale } = useI18n();
@@ -75,7 +60,7 @@ export function VocabCards({ setId, level, source: asked, sources = SOURCES, lis
   const [deck, setDeck] = useState<{ key: string; items: VocabWord[]; failed: boolean } | null>(null);
   const [at, setAt] = useState(0);
   const [flipped, setFlipped] = useState(false);
-  const say = useWordVoice();
+  useEffect(() => stopJa, []);
   const [saving, setSaving] = useState<"busy" | "failed" | null>(null);
   useEffect(() => {
     if (waiting) return;
@@ -141,7 +126,7 @@ export function VocabCards({ setId, level, source: asked, sources = SOURCES, lis
           </p>
           {listen && (
             <div className="mcl-actions">
-              <button type="button" className="mcl-outline-btn" onClick={() => void say(w.term)} data-testid="vocabulary-card-listen">
+              <button type="button" className="mcl-outline-btn" onClick={() => speakJa(w.term)} data-testid="vocabulary-card-listen">
                 <Volume2 className="size-4" aria-hidden /> {T.listen}
               </button>
               <VoiceSources newTab />

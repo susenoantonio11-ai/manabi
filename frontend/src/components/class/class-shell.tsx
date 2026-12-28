@@ -50,6 +50,7 @@ import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { useExplainers } from "@/lib/use-explainers";
 import "@/components/class/classroom.css";
 import "@/components/class/class-tabs.css";
+import { useVoicePace } from "@/lib/sensei-voice";
 
 const k = (key: string) => key as I18nKey;
 const ROADMAP_KEY = "manabi.class.roadmapHidden";
@@ -154,6 +155,7 @@ export function ClassShell({
   const { guest, open: isSample } = useGuest();
   const shut = !!explain && !explain.keys.some(isSample);
   const voice = useClassVoice(guest);
+  useVoicePace(levels?.current);
   const { explained, boards, tip, reload } = useExplainers(plain || starting || shut ? null : explain);
   /** コツ dipasang di sini sekali untuk semua kelas (docs/153). */
   const lesson = useMemo(() => (tip && virtualLesson?.board ? { ...virtualLesson, board: { ...virtualLesson.board, tip } } : virtualLesson), [virtualLesson, tip]);

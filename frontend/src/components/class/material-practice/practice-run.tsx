@@ -18,7 +18,7 @@ import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { sessionSchema, type PracticeSession, type SessionItem } from "@/lib/practice-schemas";
 import { plain } from "@/lib/ruby-text";
-import { speakJa } from "@/lib/speech";
+import { speakJa } from "@/lib/ja-voice";
 import type { FormInfo, LocalItem, LocalMode, PracticeScope } from "./practice-model";
 import { PracticeResult } from "./practice-result";
 import { announceScore, usePracticeNotes } from "./practice-store";

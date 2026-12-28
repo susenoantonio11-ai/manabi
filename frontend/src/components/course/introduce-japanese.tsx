@@ -45,11 +45,13 @@ import { resumeAt, useIntroProgress, type Progress, type ProgressList } from "@/
 import { INTRO_TEXT } from "@/components/intro/intro-text";
 import { plain } from "@/lib/ruby-text";
 import { INTRO_MODULES, INTRO_TOTAL_LESSONS, findLesson, type ClassLesson, type IntroLesson, type Kana, type Script } from "@/lib/intro-curriculum";
+import { useVoicePace } from "@/lib/sensei-voice";
 
 const k = (key: string) => key as I18nKey;
 const SCRIPT_JA: Record<Script, string> = { hiragana: "ひらがな", katakana: "カタカナ" };
 
 export function IntroduceJapanese() {
+  useVoicePace(5);
   const { t, locale } = useI18n();
   const { user } = useAuth();
   const { guest } = useGuest();

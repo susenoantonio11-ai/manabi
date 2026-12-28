@@ -34,7 +34,7 @@ import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { studyRoomHref } from "@/lib/exam-room";
 import { materialHref } from "@/lib/practice-links";
 import { addMaterialHref } from "@/lib/material-destinations";
-import { speakJa } from "@/lib/speech";
+import { speakJa } from "@/lib/ja-voice";
 import { DOKKAI_LEVELS, saveLevel, useReadingMaterials, type DokkaiLevel } from "./dokkai-data";
 import { BookLesson } from "@/components/about/book-lesson";
 import { RubyLine } from "@/components/questions/ruby-line";

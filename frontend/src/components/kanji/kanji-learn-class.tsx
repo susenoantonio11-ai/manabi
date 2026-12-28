@@ -59,7 +59,7 @@ import {
   type KanjiFull,
 } from "@/lib/kanji-library-schemas";
 import { addMaterialHref } from "@/lib/material-destinations";
-import { speakJa } from "@/lib/speech";
+import { readJa, speakJa, stopJa } from "@/lib/ja-voice";
 import { useMeanings } from "@/lib/meanings";
 import { readerSchema, type ReaderOut } from "@/lib/study-schemas";
 import { Mean, MeaningLang } from "./meaning-lang";
@@ -235,26 +235,16 @@ export function KanjiLearnClass() {
     });
   };
 
-  /** Audio Reader (TTS) bawaan browser: kanji, contoh kata, lalu contoh kalimat. Gratis, tanpa server. */
+  /** Baca semua dengan suara server: kanji, contoh kata, lalu contoh kalimat. */
   const [speaking, setSpeaking] = useState(false);
   const stopAll = useCallback(() => {
-    if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
+    stopJa();
     setSpeaking(false);
   }, []);
   const readAll = (lines: string[]) => {
-    if (typeof window === "undefined" || !("speechSynthesis" in window) || !lines.length) return;
-    const synth = window.speechSynthesis;
-    synth.cancel();
-    const voice = synth.getVoices().find((v) => v.lang.toLowerCase().startsWith("ja"));
-    lines.forEach((line, i) => {
-      const u = new SpeechSynthesisUtterance(line);
-      u.lang = "ja-JP";
-      if (voice) u.voice = voice;
-      if (i === lines.length - 1) u.onend = () => setSpeaking(false);
-      u.onerror = () => setSpeaking(false);
-      synth.speak(u);
-    });
+    if (!lines.length) return;
     setSpeaking(true);
+    void readJa(lines, { onIndex: (i) => i < 0 && setSpeaking(false) });
   };
   useEffect(() => stopAll, [current?.character, stopAll]);
 
