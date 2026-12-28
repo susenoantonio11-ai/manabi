@@ -8,7 +8,7 @@
   font-size: 17px; line-height: 1.6;
 }
 .jh :is(a, button, input):focus-visible { outline: 3px solid #2563b8; outline-offset: 3px; }
-.jh [id] { scroll-margin-top: 5.5rem; }
+.jh [id] { scroll-margin-top: calc(var(--mnb-bar) + 1rem); }
 .jh-serif { margin: 0; font-family: var(--mnb-brand-font), var(--font-serif-jp), serif; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; text-wrap: balance; }
 :lang(ja) .jh-serif { word-break: auto-phrase; }
 .jh-h2 { font-size: clamp(30px, 3.6vw, 52px); }

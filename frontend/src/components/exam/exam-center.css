@@ -46,7 +46,7 @@
 
 /* Pilihan dan kartu ujian */
 .ec-pick { --navy: #26325c; --go: var(--font-sans-jp), sans-serif; padding: 20px 0 28px; background: #e9ebee; color-scheme: light; }
-.smr.ec { scroll-margin-top: 5.5rem; }
+.smr.ec { scroll-margin-top: calc(var(--mnb-bar) + 1rem); }
 .ec-pick .exm-signboard { gap: 16px; padding: 6px 20px 6px 8px; }
 .ec-pick .exm-signboard svg { width: 44px; padding: 9px; }
 .ec-pick .exm-signboard > div { display: flex; flex-direction: row-reverse; align-items: baseline; gap: 18px; }

@@ -34,7 +34,7 @@
 .rx-grid { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 32px; align-items: start; }
 
 /* Buku soal */
-.rx-book { overflow: clip; min-width: 0; border: 2px solid #111; border-radius: 8px; background: #fff; scroll-margin-top: 5.5rem; }
+.rx-book { overflow: clip; min-width: 0; border: 2px solid #111; border-radius: 8px; background: #fff; scroll-margin-top: calc(var(--mnb-bar) + 1rem); }
 .rx-book > header { display: flex; align-items: center; gap: 8px 18px; padding: 10px 14px 10px 28px; background: var(--navy); color: #fff; }
 .rx-book > header p { min-width: 0; }
 .rx-book > header h2 { flex: 1; min-width: min-content; font: 700 23px / 1.35 var(--font-serif-jp), serif; }
@@ -141,7 +141,7 @@
 .rx-whycard .rx-why { margin-top: 8px; padding: 10px 14px; border-left: 4px solid var(--yellow); background: #fffaf0; }
 .rx-lessons li.is-green .rx-why { border-color: var(--green); }
 .rx-way summary { width: fit-content; min-height: 44px; padding-block: 8px; font-weight: 700; text-decoration: underline; cursor: pointer; }
-.rx-opened { margin-top: 28px; scroll-margin-top: 5.5rem; }
+.rx-opened { margin-top: 28px; scroll-margin-top: calc(var(--mnb-bar) + 1rem); }
 
 .rx-grid.is-quiz { margin-bottom: 8px; }
 .rx-grid.is-quiz .rx-pad { overflow: visible; max-height: none; }

@@ -220,7 +220,7 @@ export function useBookPages(css: string, part: BookPart, version: string, label
   useLayoutEffect(() => {
     const el = host.current!;
     const root = el.shadowRoot ?? el.attachShadow({ mode: "open" });
-    root.innerHTML = `<style>${css}[id]{scroll-margin-top:5.5rem}</style><svg width="0" height="0" style="position:absolute" aria-hidden="true">${part.symbols}</svg><div id="buku" lang="id" data-collect-zone>${part.html}</div>`;
+    root.innerHTML = `<style>${css}[id]{scroll-margin-top:calc(var(--mnb-bar) + 1rem)}</style><svg width="0" height="0" style="position:absolute" aria-hidden="true">${part.symbols}</svg><div id="buku" lang="id" data-collect-zone>${part.html}</div>`;
     const book = root.getElementById("buku")!;
     book.dataset.collectLabel = label;
     root.querySelectorAll<HTMLAnchorElement>('a[href^="http"]').forEach((a) => {

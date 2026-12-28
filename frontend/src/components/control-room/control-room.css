@@ -113,7 +113,7 @@ html[lang="ja"] .rk h1 { font: 900 30px/1.3 var(--f); }
 .rk-devices small { display: block; font-size: 14px; }
 
 /* Siswa */
-.rk-students { padding-top: 44px; padding-bottom: 14px; scroll-margin-top: 5rem; }
+.rk-students { padding-top: 44px; padding-bottom: 14px; scroll-margin-top: calc(var(--mnb-bar) + 1rem); }
 .rk-students .rk-head h2 { margin-right: auto; }
 .rk .rk-students input { width: 250px; }
 .rk-scroll { --scroll-h: 440px; }

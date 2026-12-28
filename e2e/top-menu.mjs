@@ -25,7 +25,7 @@ const open = async (width, { locale = "id", login = true, path = "/", calm = fal
     const url = r.request().url();
     if (login && url.endsWith("/users/me")) return r.fulfill({ json: USER });
     if (login && url.endsWith("/programs/enrollments")) return r.fulfill({ json: { enrollments: [{ id: "e1", program: "kanji", level: null, status: "active", price_idr: null, package_id: null, activated_at: null, expires_at: new Date(Date.now() + 5 * 864e5).toISOString(), created_at: "2026-12-01T00:00:00Z" }], student: null, has_active: true } });
-    if (login && url.endsWith("/cards/stats")) return r.fulfill({ json: { vocabulary: 9, kanji: 9, due_now: 7, new: 0, reviewed_today: 0 } });
+    if (login && url.endsWith("/cards/stats")) return r.fulfill({ json: { vocabulary: 9, kanji: 9, due_now: 7, due_vocabulary: 0, due_kanji: 7, new: 0, reviewed_today: 0 } });
     if (login && url.endsWith("/student-portal/me")) return r.fulfill({ json: { enrolled: true, signed_in: true, access: true, student: null } });
     return r.fulfill({ status: login ? 404 : 401, json: { detail: "-" } });
   });
@@ -58,7 +58,7 @@ await p.evaluate(() => scrollTo(0, 900));
 ok(Math.abs(await at(p.locator(".lp-logo").first())) < 66 && (await p.getByTestId("lp-promo").evaluate((e) => e.getBoundingClientRect().top === 0)), "header dan pita pengumuman tetap terlihat di beranda");
 await p.getByTestId("lp-bell").click();
 const notices = await p.getByTestId("lp-notices").innerText();
-ok(notices.includes("7 kartu perlu diulang hari ini") && notices.includes("Kanji Master Class aktif sampai"), "lonceng memuat kartu ulangan dan masa aktif");
+ok(notices.includes("7 kanji perlu diulang hari ini") && notices.includes("Kanji Master Class aktif sampai"), "lonceng memuat kartu ulangan dan masa aktif");
 ok((await p.getByTestId("lp-bell").innerText()) === "2", "angka lonceng sama dengan isinya");
 ok((await p.locator("#program").innerText()).includes("Daily Conversation Class"), "nama baru di beranda");
 const find = async (text) => {
@@ -102,7 +102,7 @@ const promo = async (login, text) => {
   ok(await moves(q), "berjalan lagi");
   await q.context().close();
 };
-await Promise.all([promo(true, "7 kartu perlu diulang"), promo(false, "tanpa daftar")]);
+await Promise.all([promo(true, "7 kanji perlu diulang"), promo(false, "tanpa daftar")]);
 
 const visit = async (path) => {
   const q = await open(1440, { path });
@@ -138,6 +138,17 @@ const pinned = async (path, width) => {
 };
 const jobs = PAGES.flatMap((x) => [1440, 390].map((w) => [x, w]));
 await Promise.all([0, 1, 2, 3].map(async () => { for (let j; (j = jobs.shift()); ) await pinned(...j); }));
+
+// Panel atas ramping (docs/195): tinggi, lambang, dan tagline yang tetap terbaca
+for (const [w, bar, mark, font] of [[1440, 56, 40, 7.4], [1024, 56, 40, 7.4], [390, 52, 36, 10], [360, 52, 36, 10]]) {
+  const q = await open(w, { login: false });
+  const [h, m, f, inside] = await q.evaluate(() => {
+    const head = document.querySelector(".lp-header").getBoundingClientRect(), logo = document.querySelector(".lp-logo").getBoundingClientRect();
+    return [head.height, document.querySelector(".lp-logo .manabi-logo-mark").offsetHeight, parseFloat(getComputedStyle(document.querySelector(".lp-logo .manabi-logo-tagline")).fontSize), logo.top >= head.top && logo.bottom <= head.bottom];
+  });
+  ok(h === bar && m <= mark && f >= font - 0.01 && inside, `panel atas ramping di ${w}: ${[h, m, f]}`);
+  await q.context().close();
+}
 
 const TITLE = { id: "Fitur", en: "Features", ja: "機能" };
 const tidy = async (locale, login, width) => {

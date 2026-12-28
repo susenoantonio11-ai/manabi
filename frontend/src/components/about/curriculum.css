@@ -124,7 +124,7 @@
 .cu-official li button { min-height: 44px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
 /* Buku. Latar abu birunya melebar ke tepi layar tanpa mengubah lebar halaman (docs/63). */
-.cu-book { margin-top: 12px; scroll-margin-top: 5rem; background: #dfe6ee; box-shadow: 0 0 0 100vmax #dfe6ee; clip-path: inset(0 -100vmax); }
+.cu-book { margin-top: 12px; scroll-margin-top: calc(var(--mnb-bar) + 1rem); background: #dfe6ee; box-shadow: 0 0 0 100vmax #dfe6ee; clip-path: inset(0 -100vmax); }
 .cu-host { display: block; min-height: 60vh; padding: 24px 0; }
 .cu-credit { max-width: 665px; margin: 0 auto; padding: 0 0 24px; font-size: 14px; text-align: center; }
 .cu-credit a { white-space: nowrap; }
