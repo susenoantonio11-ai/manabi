@@ -150,7 +150,7 @@ export function GrammarExplain() {
               <a href="#tujuan">{T.read}</a>
             </div>
           </div>
-          <GrammarPatternBook />
+          <GrammarPatternBook pause={T.pause} play={T.play} />
         </div>
       </section>
 
