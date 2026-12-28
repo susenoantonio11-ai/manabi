@@ -40,6 +40,11 @@
 .hm .is-a header li:is([lang="en"], [lang="vi"]) { font: 600 21px/1.25 var(--lg-latin), serif; }
 .hm .is-a header li[lang="th"] { font-family: var(--lg-th), serif; } .hm .is-a header li[lang="km"] { font-family: var(--lg-km), serif; } .hm .is-a header li[lang="my"] { font-family: var(--lg-my), serif; }
 .hm .is-a header li[lang="my"] { margin-top: 7px; }
+.is-a header { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.hm .is-a header :is(h1, p, li) { text-align: center; }
+.is-a header h1::after { margin-inline: auto; }
+.is-a header p { max-width: 24ch; text-wrap: balance; }
+.is-a header ul { justify-items: center; margin-top: 0; }
 .hm .font-b h1 { font: 400 37px/1.15 var(--font-brush), cursive; }
 .hm .font-b header li[lang="en"] { font: 400 19px/1.3 var(--font-brush), cursive; }
 .hm .font-b header li:is([lang="ja"], [lang="vi"]) { font: 700 17px/1.45 var(--bk-zen), sans-serif; }
@@ -53,8 +58,9 @@
   .hm .lg h1 { font-size: 24px; }
   .is-a header h1::after { margin: 10px 0; }
   .hm .is-a h1 { font-size: 34px; }
-  .is-a header ul { grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 4px 12px; padding-top: 14px; }
+  .is-a header ul { grid-template-columns: repeat(3, 1fr); width: 100%; gap: 4px 8px; padding-top: 14px; }
   .hm .is-a header li { font-size: 14px; }
   .hm .is-a header li:is([lang="en"], [lang="vi"]) { font-size: 17px; }
   .is-a .lg-main { padding: 12px 20px 24px; }
 }
+@media (max-width: 760px) { .is-a header p { max-width: 34ch; } }
