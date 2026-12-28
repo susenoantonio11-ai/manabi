@@ -4,7 +4,7 @@ import { Bookmark, BookmarkCheck, Volume2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { LEVEL_TONE } from "@/lib/grammar-schemas";
-import { speakJa } from "@/lib/speech";
+import { speakJa } from "@/lib/ja-voice";
 import { cn } from "@/lib/utils";
 import { STATUS_LABEL, STATUS_TONE } from "@/lib/vocab-schemas";
 import { useI18n } from "@/lib/i18n/auth-i18n";

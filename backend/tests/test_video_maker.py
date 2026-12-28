@@ -385,7 +385,7 @@ def test_official_voice(client, db, s3, fake, monkeypatch):  # noqa: F811
     register_admin(client)
     server = []
     monkeypatch.setattr(speech.tts, "enabled", lambda: True)
-    monkeypatch.setattr(speech.tts, "synthesize", lambda t, voice="male", speed=1.0: server.append(t) or fake.sound(5))
+    monkeypatch.setattr(speech.tts, "synthesize", lambda t, voice="male", speed=1.0, level=None: server.append(t) or fake.sound(5))
     monkeypatch.setattr(speech, "prepare", lambda *a, **k: None)
     speech._mem.clear()
     speech._known.clear()

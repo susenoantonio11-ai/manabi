@@ -42,6 +42,7 @@ import {
 } from "@/lib/jft-curriculum";
 import { useJftProgress } from "./jft-progress";
 import { COURSE_LABEL_JFT, PROGRAM_CRUMB } from "@/lib/course-labels";
+import { useVoicePace } from "@/lib/sensei-voice";
 
 const k = (key: string) => key as I18nKey;
 type Catalog = { data: LearningCatalog | null; error: boolean } | null;
@@ -97,6 +98,7 @@ function useAddedPatterns(base: JftClassDef): { def: JftClassDef; loading: boole
 }
 
 export function JftClass({ def: base }: { def: JftClassDef }) {
+  useVoicePace("jft");
   const { def, loading } = useAddedPatterns(base);
   const { t, locale } = useI18n();
   const { user } = useAuth();

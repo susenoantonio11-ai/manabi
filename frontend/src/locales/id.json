@@ -4038,9 +4038,6 @@
     "male": "Suara laki-laki",
     "speed": "Kecepatan",
     "readFromHere": "Klik dua kali untuk membaca dari kalimat ini",
-    "noSpeech": "Browser ini tidak mendukung audio reader (Web Speech). Coba Chrome, Edge atau Safari terbaru.",
-    "noJaVoice": "Perangkat ini belum punya suara bahasa Jepang. Pasang suara Jepang di pengaturan bahasa perangkat agar pelafalan akurat.",
-    "emulatedMale": "Perangkat ini tidak punya suara laki-laki bahasa Jepang, jadi suara laki-laki ditiru dengan nada lebih rendah.",
     "translating": "Menerjemahkan per kalimat...",
     "aiOff": "Fitur AI belum diaktifkan admin. Terjemahan dan Comprehensive Explanation akan tampil setelah API key AI diisi di Settings.",
     "failed": "Gagal memuat. Coba lagi.",
@@ -4053,10 +4050,8 @@
     "vocab": "Kosakata kunci",
     "tips": "Tips dan trik menjawab",
     "aiNotice": "Dibuat oleh AI. Cek ulang dengan materi resmi bila ragu.",
-    "femaleShort": "Perempuan",
-    "maleShort": "Laki-laki",
-    "maleEmulated": "Laki-laki (nada rendah, perangkat tidak punya suara pria)",
-    "translateLang": "Bahasa terjemahan"
+    "translateLang": "Bahasa terjemahan",
+    "voiceOff": "Suara sedang tidak tersedia. Coba lagi sebentar lagi."
   },
   "addMaterial": {
     "eyebrow": "KELAS MANABI · PENGELOLAAN MATERI",

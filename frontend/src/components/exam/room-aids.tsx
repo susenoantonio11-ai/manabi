@@ -21,6 +21,7 @@ import type { PracticeSession, SessionItem } from "@/lib/practice-schemas";
 import { TRANSLATE_LANGS } from "@/lib/translate-langs";
 import { SETUP_TEXT } from "./setup/setup-text";
 import "@/components/class/classroom.css";
+import { useVoicePace } from "@/lib/sensei-voice";
 
 /** Furigana boleh dipakai di sesi ini. Sesi tanpa aturan tetap punya tombolnya. */
 export const furiganaAllowed = (s: PracticeSession) => sessionRules(s)?.aids.includes("furigana") ?? true;
@@ -39,6 +40,8 @@ function Aids({ s, item, aids }: { s: PracticeSession; item: SessionItem; aids: 
   const [dict, setDict] = useState(false);
   const [reading, setReading] = useState(false);
   const voice = useClassVoice();
+  const jft = s.config.source === "jft" || sessionRules(s)?.kind === "jft";
+  useVoicePace(jft ? "jft" : Number(s.config.level) || null);
   const run = useRef(0);
   const { stop } = voice;
   useEffect(() => () => stop(), [stop]);

@@ -26,6 +26,7 @@ import { readSaved, save as remember, useApi } from "../vocab-class-data";
 import { allowSound, lessonHref, Round } from "./vocab-flashcard-deck";
 import { VOCAB_FLASHCARD_TEXT, WAYS, type Way } from "./vocab-flashcard-text";
 import "@/components/kanji/flashcard/kanji-flashcard.css";
+import { useVoicePace } from "@/lib/sensei-voice";
 import "./vocab-flashcard.css";
 
 const COVER = [
@@ -64,6 +65,7 @@ function Pages() {
   const T = VOCAB_FLASHCARD_TEXT[useI18n().locale];
   useWidePage();
   const [level, setLevel] = useState<number>(() => Number(readSaved("level")) || 5);
+  useVoicePace(level);
   const { amount, seconds, way, save } = usePicks("manabi.vocab.flashcard");
   const loaded = useApi(`/vocab/flashcard/packs?level=${level}`, packsSchema);
   const outside = useApi("/vocab/flashcard/packs?level=0&material=true", packsSchema);

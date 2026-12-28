@@ -510,7 +510,7 @@ def _lines(x: dict) -> list[tuple[str, str]]:
     return out
 
 
-def _voice(x: dict) -> tuple[bytes, float]:
+def _voice(x: dict, level: str | None) -> tuple[bytes, float]:
     import io
 
     import numpy as np
@@ -522,7 +522,7 @@ def _voice(x: dict) -> tuple[bytes, float]:
     for i, (voice, text) in enumerate(lines):
         if i == len(lines) - 1 and i:
             chunks.append(np.zeros(int(speech.RATE * 0.9), dtype="float32"))
-        chunks += [*speech.pieces(text, "ja", voice), np.zeros(int(speech.RATE * 0.35), dtype="float32")]
+        chunks += [*speech.pieces(text, "ja", voice, level=level), np.zeros(int(speech.RATE * 0.35), dtype="float32")]
     data = np.concatenate(chunks)
     buf = io.BytesIO()
     sf.write(buf, data, speech.RATE, format="MP3", subtype="MPEG_LAYER_III")
@@ -576,7 +576,7 @@ def run_voice(did: uuid.UUID, user_id: uuid.UUID) -> None:
             db.commit()     # jangan menahan koneksi selama suara dibuat
             if x is not None:
                 try:
-                    data, seconds = _voice(x)
+                    data, seconds = _voice(x, "jft" if d.exam == "jft" else str(d.jlpt_level or ""))
                     name = f"{AUDIO_FILE}{hashlib.sha256(data).hexdigest()[:12]}.mp3"
                     backend = get_settings().resolved_storage_backend
                     key = get_storage(backend).put(user_id, name, data)

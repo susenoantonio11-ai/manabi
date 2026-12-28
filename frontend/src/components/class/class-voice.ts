@@ -108,7 +108,7 @@ export function useClassVoice(deviceOnly = false) {
       if (mine !== turn.current) return "spoken";
       setServer(st);
       if (!serverSpeaks(st, lang)) return st.available && serverSpeaks(st, "en") ? "noLang" : "off";
-      return (await player.speakServer(splitForVoice(text, lang === "ja" ? undefined : 220), { voice, lang })) === "failed" ? "off" : "spoken";
+      return (await player.speakServer(splitForVoice(text, lang === "ja" ? undefined : 220), { voice, lang, keep: false })) === "failed" ? "off" : "spoken";
     },
     [voice],
   );

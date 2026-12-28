@@ -35,7 +35,7 @@ import { MANABI_SENSEI, VOCABULARY_MASTER_CLASS } from "@/lib/brand-assets";
 import { INTL_LOCALE, useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { addMaterialHref } from "@/lib/material-destinations";
 import { learnerQuestionPath } from "@/lib/question-links";
-import { speakJa } from "@/lib/speech";
+import { speakJa } from "@/lib/ja-voice";
 import { useMeanings } from "@/lib/meanings";
 import { detailSchema, emitVocabChanged, translateSchema, type VocabWord } from "@/lib/vocab-schemas";
 import {

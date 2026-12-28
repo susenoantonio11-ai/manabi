@@ -35,6 +35,7 @@ import { kanjiDetailSchema, type KanjiDetail, type KanjiNote } from "@/lib/libra
 import { cn } from "@/lib/utils";
 import { OriginTag, QuestionLinks } from "./library-bits";
 import { tNow, useI18n } from "@/lib/i18n/auth-i18n";
+import { speakJa } from "@/lib/ja-voice";
 import { localizedMap } from "@/lib/i18n/runtime";
 
 const GRADE_LABEL: Record<number, string> = localizedMap("kd.grade", ["8", "9", "10"]);
@@ -70,21 +71,6 @@ function InfoRow({ label, value, tone, hint }: { label: string; value: ReactNode
       <span className={cn("rounded-full px-3 py-0.5 text-sm font-semibold", tone)}>{value}</span>
     </div>
   );
-}
-
-function speak(text: string) {
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-    toast.error(tNow("kd.noTts"));
-    return;
-  }
-  const synth = window.speechSynthesis;
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = "ja-JP";
-  const voice = synth.getVoices().find((v) => v.lang.toLowerCase().startsWith("ja"));
-  if (voice) u.voice = voice;
-  else toast.message(tNow("kd.noJaVoice"));
-  synth.cancel();
-  synth.speak(u);
 }
 
 function Example({ ex }: { ex: KanjiNote["examples"][number] }) {
@@ -222,7 +208,7 @@ export function KanjiDetailView() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => speak([k.character, ...k.onyomi, ...kunPlain].join("。"))}
+              onClick={() => speakJa([k.character, ...k.onyomi, ...kunPlain].join("。"))}
               title={tx("kd.dibacakan_oleh_suara_bawaan_browser")}
             >
               <Volume2 /> {tx("kd.play_pronunciation")}

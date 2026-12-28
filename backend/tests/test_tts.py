@@ -10,9 +10,6 @@ from app.services import ja_speech, speech, tts
 from app.services.storage import LocalStorage
 from tests.test_study_reader import _login
 
-WAV = b"RIFF" + b"\0" * 60
-
-
 class FakeEngine:
     def __init__(self):
         self.synth = 0
@@ -22,14 +19,14 @@ class FakeEngine:
         if p == "/version":
             return httpx.Response(200, json="0.26.2")
         if p == "/speakers":
-            return httpx.Response(200, json=[{"name": "玄野武宏", "styles": [{"name": "ノーマル", "id": 11}]},
-                                             {"name": "冥鳴ひまり", "styles": [{"name": "ノーマル", "id": 14}]}])
+            return httpx.Response(200, json=[{"name": "剣崎雌雄", "styles": [{"name": "ノーマル", "id": 21}]},
+                                             {"name": "四国めたん", "styles": [{"name": "ノーマル", "id": 2}]}])
         if p == "/audio_query":
             return httpx.Response(200, json={"speedScale": 1.0, "volumeScale": 1.0, "accent_phrases": []})
         if p == "/synthesis":
             self.synth += 1
-            assert request.url.params["speaker"] == "11"
-            return httpx.Response(200, content=WAV)
+            assert request.url.params["speaker"] == "21"
+            return httpx.Response(200, content=_wav())
         return httpx.Response(404)
 
 
@@ -59,16 +56,49 @@ def test_tts_not_configured_is_honest(client, monkeypatch):
     assert r.status_code == 503 and r.json()["error"]["code"] == "tts_unavailable"
 
 
-def test_tts_male_default_wav_and_cache(client, engine):
+@pytest.fixture
+def store(monkeypatch, tmp_path):
+    s = LocalStorage(str(tmp_path))
+    monkeypatch.setattr(speech.storage, "get_storage", lambda: s)
+    speech._mem.clear()
+    speech._known.clear()
+    yield s
+    speech._mem.clear()
+    speech._known.clear()
+
+
+def test_tts_male_default_is_made_once_and_stored(client, engine, store):
     _login(client)
     st = client.get("/api/v1/study/tts/status").json()
     assert st["available"] and st["default_voice"] == "male"
-    assert st["voices"][0]["credit"] == "VOICEVOX:玄野武宏"
+    assert st["voices"][0]["credit"] == "VOICEVOX:剣崎雌雄"
     for _ in range(2):
         r = client.post("/api/v1/study/tts", json={"text": "今日は文法を勉強しましょう。"})
-        assert r.status_code == 200 and r.headers["content-type"] == "audio/wav"
-        assert r.content == WAV
-    assert engine.synth == 1  # kalimat yang sama dari cache
+        assert r.status_code == 200 and r.headers["content-type"] == "audio/mpeg"
+        speech._mem.clear()  # seperti setelah deploy: dibaca dari penyimpanan
+        tts._cache.clear()
+    assert engine.synth == 1
+    # Level lain = kecepatan lain, jadi berkasnya sendiri. Jawaban chat tidak disimpan.
+    assert client.post("/api/v1/study/tts", json={"text": "今日は文法を勉強しましょう。", "level": "1"}).status_code == 200
+    r = client.post("/api/v1/study/tts", json={"text": "いい質問ですね。", "keep": False})
+    assert r.headers["content-type"] == "audio/wav" and engine.synth == 3
+    assert client.post("/api/v1/study/tts", json={"text": "あ", "level": "9"}).status_code == 422
+
+
+def test_pace_follows_the_level_for_both_voices():
+    pace = [tts.PACE[x] for x in ("5", "4", "3", "2", "1")]
+    assert pace == sorted(pace) and len(set(pace)) == 5
+    for level, p in tts.PACE.items():
+        for voice, v in tts.VOICES.items():
+            assert abs(tts.speed_scale(voice, 1, level) * v["natural"] - p) < 0.01  # laki-laki dan perempuan sama cepat
+    assert tts.speed_scale("male") == tts.speed_scale("male", 1, "3")
+
+
+def test_paid_clone_audio_keeps_its_key():
+    """Suara klon dibayar sekali (docs/85): mengganti suara server tidak boleh membuat ucapannya dibayar lagi."""
+    clone = speech.clone_voice.PREFIX + "abc"
+    assert speech.key_of("こんにちは", "ja", clone).startswith("tts/v1/")
+    assert speech.key_of("こんにちは", "ja", "male").startswith("tts/v2/")
 
 
 def test_tts_requires_login(client):
@@ -119,7 +149,7 @@ def test_mixed_speech_is_one_stored_file(monkeypatch, tmp_path):
     assert [p[1] for p in parts] == [False, True, False, True] and parts[2][0] == "artinya walaupun. Lihat"
     assert parts[-1][2] >= 0.3  # titik setelah kata Jepang = jeda akhir kalimat
     calls = []
-    monkeypatch.setattr(tts, "synthesize", lambda t, voice="male", speed=1.0: calls.append(("ja", t)) or _wav())
+    monkeypatch.setattr(tts, "synthesize", lambda t, voice="male", speed=1.0, level=None: calls.append(("ja", t)) or _wav())
     monkeypatch.setattr(speech, "_multi", lambda t, lang, voice, speed=1.0: calls.append((lang, t)) or _wav())
     store = LocalStorage(str(tmp_path))
     monkeypatch.setattr(speech.storage, "get_storage", lambda: store)

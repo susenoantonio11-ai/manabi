@@ -5,12 +5,11 @@
  * perangkat bila tidak ada yang lain. Satu suara pada satu waktu. Kunci suaranya: "talk:…", "intro:…" (beberapa
  * potongan dipisah "|"), "word:…".
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useVoicePlayer } from "@/components/choukai/choukai-play";
 import { NUMBERS, QUICK, TALKS, isTalk, type Cut } from "@/components/choukai/choukai-master-data";
 import { useIntroSound } from "@/components/intro/intro-sound";
-import { SenseiVoice, serverVoiceStatus } from "@/lib/sensei-voice";
-import { speakJa } from "@/lib/speech";
+import { speakJa, stopJa } from "@/lib/ja-voice";
 
 export type Sounds = { now: string | null; failed: boolean; play: (key: string, sound: string) => void; stop: () => void };
 
@@ -28,15 +27,13 @@ export function cutsOf(sound: string): Cut[] {
 export function useSounds(): Sounds {
   const voice = useVoicePlayer();
   const intro = useIntroSound();
-  const word = useRef<SenseiVoice | null>(null);
   const [introKey, setIntroKey] = useState<string | null>(null);
   const { stop: stopVoice, toggle: toggleVoice } = voice;
   const { stop: stopIntro, toggle: toggleIntro } = intro;
   const stop = useCallback(() => {
     stopVoice();
     stopIntro();
-    word.current?.stop();
-    if (typeof window !== "undefined") window.speechSynthesis?.cancel();
+    stopJa();
   }, [stopVoice, stopIntro]);
   useEffect(() => stop, [stop]);
   const now = voice.now?.series ?? (intro.now ? introKey : null);
@@ -51,11 +48,7 @@ export function useSounds(): Sounds {
       }
       if (kind === "word") {
         stop();
-        const v = (word.current ??= new SenseiVoice(() => undefined));
-        v.unlock();
-        return void serverVoiceStatus().then(async (s) => {
-          if (!s.available || (await v.speakServer([text])) === "failed") speakJa(text);
-        });
+        return speakJa(text);
       }
       stopIntro();
       toggleVoice(key, cutsOf(sound));

@@ -11,7 +11,7 @@ export type ClipName = keyof typeof SOUND;
 export type Cut = { clip: ClipName; from?: number; to?: number };
 
 const sound = (clip: ClipName) => SOUND[clip] as unknown as Sound;
-export const clipSrc = (clip: ClipName) => `/choukai/${clip}.mp3`;
+export const clipSrc = (clip: ClipName) => `/choukai/${clip}.mp3?v=2`;
 export const endOf = (c: Cut) => c.to ?? sound(c.clip)[0];
 export const secondsOf = (c: Cut) => endOf(c) - (c.from ?? 0);
 export const waveOf = (c: Cut) => {
