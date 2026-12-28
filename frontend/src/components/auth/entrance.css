@@ -26,21 +26,20 @@
 .lg .lg-card { display: grid; grid-template-columns: 316px minmax(0, 1fr); max-width: 800px; border: 1px solid #d5d8e0; border-radius: 14px; overflow: hidden; }
 .lg .lg-main { padding: 26px 40px 34px; }
 .lg header { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 28px 24px; background: var(--navy); color: #fff; text-align: center; }
-.lg header [lang="ja"] { font-family: var(--font-serif-jp), serif; }
 .lg header :is([lang="id"], [lang="en"], [lang="vi"]) { font-family: var(--lg-latin), serif; font-weight: 600; }
 .lg header [lang="th"] { font-family: var(--lg-th), serif; } .lg header [lang="km"] { font-family: var(--lg-km), serif; } .lg header [lang="my"] { font-family: var(--lg-my), serif; }
-.hm .lg h1 { display: grid; width: 100%; height: 62px; margin: 0; color: #fff; font-size: 40px; font-weight: 500; line-height: 62px; letter-spacing: 0; text-align: center; white-space: nowrap; }
-.lg h1 span { grid-area: 1 / 1; opacity: 0; transform: translateY(10px); transition: opacity .3s, transform .3s; }
-.lg h1 span.is-on { opacity: 1; transform: none; transition: opacity .6s .25s, transform .6s .25s; }
-.lg h1 span:is([lang="th"], [lang="km"], [lang="my"]) { font-size: 33px; }
-.lg h1 span[lang="ja"] { font-size: 37px; }
+.hm .lg h1 { margin: 0; color: #fff; font-family: var(--font-serif-jp), serif; font-size: 40px; font-weight: 500; line-height: 52px; letter-spacing: 0.04em; text-indent: 0.04em; text-align: center; white-space: nowrap; }
+.lg-turn { display: grid; width: 100%; height: 46px; font-size: 29px; line-height: 46px; white-space: nowrap; }
+.lg-turn span { grid-area: 1 / 1; opacity: 0; transform: translateY(8px); transition: opacity .3s, transform .3s; }
+.lg-turn span.is-on { opacity: 1; transform: none; transition: opacity .6s .25s, transform .6s .25s; }
+.lg-turn span:is([lang="th"], [lang="km"], [lang="my"]) { font-size: 24px; }
 .lg header p { max-width: 24ch; margin-top: 10px; padding-top: 14px; font-size: 15px; text-align: center; text-wrap: balance; background: linear-gradient(var(--yellow), var(--yellow)) top / 36px 3px no-repeat; }
-.lg header ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 16px; margin-top: 20px; }
+.lg header ul { display: grid; grid-template-columns: repeat(3, auto); justify-content: center; gap: 0 14px; margin-top: 20px; white-space: nowrap; }
 .lg header li { font-size: 15px; line-height: 30px; transition: color .5s; }
 .lg header li:is([lang="id"], [lang="en"], [lang="vi"]) { font-size: 17px; }
 .lg header li.is-on { color: var(--yellow); }
-.lg-pause { position: absolute; right: 6px; bottom: 6px; display: grid; place-items: center; width: 32px; height: 32px; color: #fff; cursor: pointer; }
-@media (prefers-reduced-motion: reduce) { .lg h1 span.is-on, .lg h1 span, .lg header li { transition: none; } }
+.lg-pause { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 32px; height: 32px; color: #fff; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .lg-turn span, .lg-turn span.is-on, .lg header li { transition: none; } }
 .lg-back { padding-top: 18px; }
 .lg-back + .lg { padding-top: 14px; }
 @media (max-width: 760px) {
@@ -48,7 +47,7 @@
   .lg .lg-card { grid-template-columns: minmax(0, 1fr); max-width: 440px; }
   .lg header { padding: 14px 20px 16px; }
   .lg header p { max-width: 34ch; margin-top: 4px; }
-  .lg header ul { margin-top: 10px; gap: 0 14px; }
+  .lg header ul { margin-top: 10px; }
   .lg header li { line-height: 27px; }
   .lg .lg-main { padding: 12px 20px 24px; }
 }

@@ -19,8 +19,8 @@ const latin = Cormorant_Garamond({ variable: "--lg-latin", subsets: ["latin", "v
 const thai = Noto_Serif_Thai({ variable: "--lg-th", subsets: ["thai"], weight: ["500"], preload: false });
 const khmer = Noto_Serif_Khmer({ variable: "--lg-km", subsets: ["khmer"], weight: ["500"], preload: false });
 const myanmar = Noto_Serif_Myanmar({ variable: "--lg-my", subsets: ["myanmar"], weight: ["500"], preload: false });
-// Sapaan yang sama dalam tujuh bahasa, urutannya mengikuti rancangan yang disetujui user (docs/173)
-const WELCOME = [["id", "Selamat datang"], ["ja", "ようこそ"], ["en", "Welcome"], ["vi", "Chào mừng"], ["th", "ยินดีต้อนรับ"], ["km", "សូមស្វាគមន៍"], ["my", "ကြိုဆိုပါတယ်"]];
+// ようこそ selalu diam di atas, enam bahasa ini bergantian di bawahnya (diminta user, docs/173)
+const WELCOME = [["id", "Selamat datang"], ["en", "Welcome"], ["vi", "Chào mừng"], ["th", "ยินดีต้อนรับ"], ["km", "សូមស្វាគមន៍"], ["my", "ကြိုဆိုပါတယ်"]];
 
 type Mode = "login" | "register";
 type FieldErrors = Partial<Record<"identifier" | "email" | "password" | "display_name", string>>;
@@ -39,7 +39,7 @@ function safeNext(raw: string | null): string | null {
   return raw;
 }
 
-/** Sapaan berganti bahasa sendiri, mulai dari bahasa situs, dan bisa dijeda. Diam bila perangkat meminta gerakan dikurangi. */
+/** ようこそ diam di atas, sapaan di bawahnya berganti bahasa sendiri, mulai dari bahasa situs, dan bisa dijeda. Diam bila perangkat meminta gerakan dikurangi. */
 function Greeting({ locale, pause, play, children }: { locale: string; pause: string; play: string; children: ReactNode }) {
   const [step, setStep] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -52,9 +52,10 @@ function Greeting({ locale, pause, play, children }: { locale: string; pause: st
   }, [paused]);
   return (
     <>
-      <h1 id="auth-title" data-testid="auth-title" aria-label={WELCOME[first][1]} translate="no">
-        {WELCOME.map(([lang, text], i) => <span key={lang} lang={lang} aria-hidden className={i === at ? "is-on" : undefined}>{text}</span>)}
-      </h1>
+      <h1 id="auth-title" data-testid="auth-title" lang="ja" translate="no">ようこそ</h1>
+      <div className="lg-turn" translate="no" aria-hidden>
+        {WELCOME.map(([lang, text], i) => <span key={lang} lang={lang} className={i === at ? "is-on" : undefined}>{text}</span>)}
+      </div>
       <p>{children}</p>
       <ul translate="no" aria-hidden>
         {WELCOME.map(([lang, text], i) => <li key={lang} lang={lang} className={i === at ? "is-on" : undefined}>{text}</li>)}

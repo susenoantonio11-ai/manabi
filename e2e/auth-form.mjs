@@ -27,15 +27,15 @@ await Promise.all([1440, 1024, 390, 360].map(async (width) => {
         const header = document.querySelector(".lg header"), box = header.getBoundingClientRect(), center = box.left + box.width / 2;
         const clipped = [...document.querySelectorAll(".lg *")].filter((e) => e.clientWidth && e.scrollWidth > e.clientWidth + 1 && !e.matches("input")).map((e) => e.className || e.tagName);
         const range = document.createRange();
-        const words = [...header.querySelectorAll("h1 span")].map((e) => { range.selectNodeContents(e); const r = range.getBoundingClientRect(); return { lang: e.lang, off: Math.abs(r.left + r.width / 2 - center), out: r.left < box.left || r.right > box.right }; });
+        const words = [...header.querySelectorAll("h1, .lg-turn span")].map((e) => { range.selectNodeContents(e); const r = range.getBoundingClientRect(); return { lang: e.lang, off: Math.abs(r.left + r.width / 2 - center), out: r.left < box.left || r.right > box.right }; });
         const button = document.querySelector(".lg-pause").getBoundingClientRect();
-        const covered = [...header.querySelectorAll("li")].some((e) => { const r = e.getBoundingClientRect(); return r.right > button.left && r.bottom > button.top + 8; });
-        return { over: document.documentElement.scrollWidth - innerWidth, clipped, words, covered, height: document.querySelector(".lg-card").offsetHeight, name: header.querySelector("h1").getAttribute("aria-label") };
+        const covered = [...header.querySelectorAll("h1, li")].some((e) => { range.selectNodeContents(e); const r = range.getBoundingClientRect(); return r.left < box.left + 8 || r.right > box.right - 8 || (r.right > button.left && r.left < button.right && r.top < button.bottom && r.bottom > button.top); });
+        return { over: document.documentElement.scrollWidth - innerWidth, clipped, words, covered, height: document.querySelector(".lg-card").offsetHeight, title: header.querySelector("h1").textContent };
       });
       ok(m.over <= 0 && !m.clipped.length && !m.covered, `${at}: rapi tanpa geser samping atau bertumpuk`, JSON.stringify(m));
       ok(m.words.length === 7 && m.words.every((w) => w.off < 2 && !w.out), `${at}: sapaan tujuh bahasa tepat di tengah`, JSON.stringify(m.words));
       ok(m.height <= (width > 760 ? 480 : 720), `${at}: ringkas`, String(m.height));
-      ok(m.name === { id: "Selamat datang", en: "Welcome", ja: "ようこそ" }[locale], `${at}: sapaan dimulai dari bahasa situs`, m.name);
+      ok(m.title === "ようこそ", `${at}: ようこそ selalu di atas`, m.title);
       if (SHOTS) await p.screenshot({ path: `${SHOTS}/${path.slice(1)}-${width}-${locale}.png`, clip: { x: 0, y: 0, width, height: await p.locator("main.lg").evaluate((e) => e.getBoundingClientRect().bottom + scrollY) }, fullPage: true });
     }
     await p.context().close();
@@ -46,10 +46,10 @@ await Promise.all([1440, 1024, 390, 360].map(async (width) => {
 {
   const g = await open(1440);
   await go(g, "/login");
-  const on = () => g.locator(".lg h1 span.is-on").getAttribute("lang");
+  const on = () => g.locator(".lg-turn span.is-on").getAttribute("lang");
   const before = await on();
   await g.waitForTimeout(2600);
-  ok((await on()) !== before, "sapaan berganti bahasa sendiri");
+  ok((await on()) !== before && (await g.locator(".lg h1").textContent()) === "ようこそ", "ようこそ diam, sapaan di bawahnya berganti bahasa sendiri");
   ok((await g.locator(".lg li.is-on").getAttribute("lang")) === (await on()), "daftar menandai bahasa yang sedang tampil");
   await g.getByTestId("auth-pause").click();
   const held = await on();
