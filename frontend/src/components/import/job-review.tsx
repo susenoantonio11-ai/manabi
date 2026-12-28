@@ -62,7 +62,7 @@ import {
   UnderlinedText,
 } from "@/components/import/screening";
 import { PassageGroupCard, passageRecordOf, passagesOf } from "@/components/import/passage-groups";
-import { adminQuestionPath, QUESTION_BANK_HOME } from "@/lib/question-links";
+import { adminQuestionPath, MATERIALS_DESK } from "@/lib/question-links";
 
 type Filter = "pending" | "approved" | "rejected" | "all";
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -383,7 +383,7 @@ export function JobReview() {
               </ol>
               {counts.approved > 0 && (
                 <Button asChild size="sm" className="mt-2">
-                  <Link href={`${QUESTION_BANK_HOME}?document=${job.document_id}`}>{tx("imx.viewSaved", { n: counts.approved })}</Link>
+                  <Link href={MATERIALS_DESK}>{tx("imx.viewSaved", { n: counts.approved })}</Link>
                 </Button>
               )}
             </AlertDescription>

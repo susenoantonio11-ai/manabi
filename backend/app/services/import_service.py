@@ -904,7 +904,7 @@ def _own_candidate(db: Session, user: User, cid: uuid.UUID) -> tuple[ExtractedQu
 def edit_candidate(db: Session, user: User, cid: uuid.UUID, data: CandidateData) -> ExtractedQuestion:
     c, _, _ = _own_candidate(db, user, cid)
     if c.review_status == ReviewStatus.APPROVED:
-        raise _err(409, "already_approved", "Soal sudah disimpan ke bank soal. Edit dari Question Bank.")
+        raise _err(409, "already_approved", "Soal sudah disimpan ke bank soal. Ubah lewat halaman soalnya.")
     from app.services import import_screening
     import_screening.validate_audio_link(db, user, data.audio_asset_id, data.audio_start_ms, data.audio_end_ms)
     c.edited = data.model_dump(mode="json")

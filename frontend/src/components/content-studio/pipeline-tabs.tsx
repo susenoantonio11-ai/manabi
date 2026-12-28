@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { ArrowRight, CircleAlert, Database, Inbox, Loader2, PencilLine, Play, RefreshCw, Save } from "lucide-react";
+import { ArrowRight, CircleAlert, FileUp, Inbox, Loader2, PencilLine, Play, RefreshCw, Save } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api, ApiError } from "@/lib/api";
 import { studioDetailSchema, type StudioDetail, type StudioItem, type StudioJob } from "@/lib/content-studio-schemas";
@@ -213,7 +213,7 @@ export function PublishTab({ items, onChange }: { items: StudioItem[] | null; on
   const [busy, setBusy] = useState<string | null>(null);
 
   // Save hasil review ke Question Bank (sumber kanonik). Tidak menerbitkan: transfer ke Learning Materials dan
-  // Media Library dilakukan terpisah dari Question Bank.
+  // Media Library terjadi saat materinya diterbitkan di Tambah Materi.
   async function save(i: StudioItem) {
     if (!window.confirm(t("csq.saveConfirm", { title: i.title }))) return;
     setBusy(i.id);
@@ -244,8 +244,8 @@ export function PublishTab({ items, onChange }: { items: StudioItem[] | null; on
                 <ArrowRight className="size-4" aria-hidden />
               </Link>
               {i.question_bank_id ? (
-                <Link href="/resources/question-bank" className="cs-ghost h-8! px-3! text-xs" data-testid="cs-open-qb">
-                  <Database className="size-3.5" aria-hidden /> {t("csq.openQB")}
+                <Link href={`/course/add-material?item=${i.id}`} className="cs-ghost h-8! px-3! text-xs" data-testid="cs-open-desk">
+                  <FileUp className="size-3.5" aria-hidden /> {t("csq.openDesk")}
                 </Link>
               ) : (
                 <button

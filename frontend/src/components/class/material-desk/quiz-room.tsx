@@ -9,6 +9,7 @@ import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { mediaUrl } from "@/lib/media-schemas";
 import { prepPageHref } from "@/lib/prep-links";
+import { adminQuestionPath } from "@/lib/question-links";
 import { QUIZ_URL, hasError, isGood, isReady, quizSchema, type Quiz, type QuizItem, type QuizSetup } from "@/lib/quizzes";
 import { KIND_JA, KIND_NAME, type DeskText } from "./desk-text";
 import { Head, Notice, Pick, Sure, Tick, message } from "./parts";
@@ -166,6 +167,11 @@ export function QuizRoom({ T, id, setup, onBack }: { T: DeskText; id: string; se
                 }
                 checks={
                   <>
+                    {x.question_id && (
+                      <Link href={adminQuestionPath(x.question_id)} className="t-ln" data-testid={`quiz-q-${no}-edit-live`}>
+                        {T.editLive}
+                      </Link>
+                    )}
                     {x.audio && (
                       <div className="t-audio">
                         <audio controls preload="none" src={mediaUrl(x.audio.asset_id)} data-testid={`quiz-q-${no}-audio`} />
@@ -297,9 +303,6 @@ export function QuizRoom({ T, id, setup, onBack }: { T: DeskText; id: string; se
                 <p>{fill(T.liveQuiz, { n: live })}</p>
                 <Link href={prepPageHref({ exam: quiz.exam, level: quiz.jlpt_level, cat: quiz.category })} className="t-ln">
                   {T.tryIt}
-                </Link>
-                <Link href="/resources/question-bank" className="t-ln">
-                  {T.bank}
                 </Link>
                 <Sure T={T} label={T.withdraw} ask={T.withdrawAsk} disabled={off} onYes={() => act("withdraw", "/withdraw", "POST")} testId="quiz-withdraw" />
               </div>

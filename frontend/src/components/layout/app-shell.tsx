@@ -35,7 +35,7 @@ export function AppShell({ children }: { children: ReactNode }) {
  * Shell aplikasi MANABI (user 2026-12-21): TANPA sidebar supaya halaman kelas lebih luas. Header atas = header landing
  * page (LandingNav: lambang, Beranda, Program, Simulasi Ujian, Fitur, Tsunagu, pencarian, bahasa, My Learning, Analitik,
  * Keranjang, menu profil) dan tampil di SEMUA halaman. Semua menu lama sidebar tetap terjangkau lewat header
- * (Program/Fitur) atau menu profil (Pengaturan; Content Studio dan Question Bank untuk admin).
+ * (Program/Fitur) atau menu profil (Pengaturan; Tambah Materi untuk admin).
  * Banner pemandangan sekolah (SceneBanner) hanya di halaman hub dua jalur (Kanji, Grammar, Choukai, Reading);
  * halaman lain memakai judul polos tanpa gambar.
  */
@@ -107,7 +107,6 @@ function Loading() {
 type ModuleBanner = { path: string; exact?: boolean; eyebrow: string; title: AuthKey; titleJa?: string; titleJaKey?: AuthKey; subtitle?: AuthKey };
 const MODULE_BANNERS: ModuleBanner[] = [
   { path: "/tutor", exact: true, eyebrow: "TSUNAGU", title: "tutor.title", titleJaKey: "tutor.titleJa", subtitle: "tutor.subtitle" },
-  { path: "/resources/question-bank", exact: true, eyebrow: "ACADEMIC", title: "qbw.title", titleJa: "問題バンク", subtitle: "qbw.sub" },
   { path: "/resources/page-videos", exact: true, eyebrow: "ACADEMIC", title: "pageVideos.title", titleJa: "動画管理", subtitle: "pageVideos.sub" },
   { path: "/import", exact: true, eyebrow: "ACADEMIC", title: "imp.title", titleJaKey: "imp.titleJa", subtitle: "imp.subtitle" },
   { path: "/grammar/import", exact: true, eyebrow: "ACADEMIC", title: "imp.title", titleJaKey: "imp.titleJa", subtitle: "imp.subtitle" },

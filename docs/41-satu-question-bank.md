@@ -1,5 +1,7 @@
 # 41. Satu Question Bank: question bank lama digabung ke Resources Studio
 
+> Halaman daftarnya dihapus sejak docs/178. Data dan API-nya tetap.
+
 Tanggal: 2026-12-19
 
 ## Masalah

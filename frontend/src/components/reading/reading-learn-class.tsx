@@ -436,7 +436,7 @@ export function ReadingLearnClass() {
       )}
       {user?.role === "admin" && (
         <div className="mcl-actions">
-          <Link href="/resources/question-bank" className="mcl-outline-btn">
+          <Link href="/course/add-material?section=all" className="mcl-outline-btn">
             <Settings2 className="size-4" aria-hidden /> {t(k("dokkai.manage"))}
           </Link>
         </div>

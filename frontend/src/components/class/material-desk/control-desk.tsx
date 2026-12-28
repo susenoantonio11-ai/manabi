@@ -9,6 +9,7 @@ import { QUIZ_URL, quizListSchema, shelfSchema, type QuizExam, type QuizSummary,
 import type { Category } from "@/lib/schemas";
 import type { DeskText } from "./desk-text";
 import { Head, Notice } from "./parts";
+import { ReportSection } from "./report-section";
 import { TipSection } from "./tip-desk";
 import { WhySection } from "./why-desk";
 
@@ -71,6 +72,7 @@ export function ControlDesk({ T, onItem, onQuiz, onFill, onWhy, onTips }: { T: D
   return (
     <div className="t-ctl" data-testid="control-desk">
       <div className="t-cl">
+        <ReportSection />
         <section className="t-sc">
           <Head title={T.waiting} note={waiting.length ? fill(T.waitingN, { n: waiting.length }) : T.waitingNone} />
           {!!waiting.length && (

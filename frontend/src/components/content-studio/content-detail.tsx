@@ -15,7 +15,7 @@ import {
   Loader2,
   Paperclip,
   RefreshCw,
-  Database,
+  FileUp,
   Save,
   Trash2,
   Undo2,
@@ -243,8 +243,8 @@ export function ContentDetail() {
           ) : (
             d.publish_status !== "archived" &&
             (d.question_bank_id ? (
-              <Link href="/resources/question-bank" className="cs-primary" data-testid="cs-open-qb">
-                <Database className="size-4" aria-hidden /> {t("csq.openQB")}
+              <Link href={`/course/add-material?item=${d.id}`} className="cs-primary" data-testid="cs-open-desk">
+                <FileUp className="size-4" aria-hidden /> {t("csq.openDesk")}
               </Link>
             ) : (
               <button

@@ -33,7 +33,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { PROGRAMS_HREF } from "@/lib/course-labels";
 import { api } from "@/lib/api";
 import { enrichOutSchema } from "@/lib/ai-schemas";
-import { qbQuestionRecordSchema } from "@/lib/question-bank-schemas";
 import { MODE_LABEL } from "@/lib/labels";
 import {
   historySchema,
@@ -49,7 +48,7 @@ import { EnrichmentPanel } from "./enrichment-panel";
 import { AudioPlayer, MediaImage } from "@/components/media/audio-player";
 import { LiveTranscript } from "@/components/media/live-transcript";
 import { useI18n } from "@/lib/i18n/auth-i18n";
-import { adminQuestionPath, isAdminQuestionContext, QUESTION_BANK_HOME, questionBankRecordPath } from "@/lib/question-links";
+import { adminQuestionPath, isAdminQuestionContext, MATERIALS_DESK } from "@/lib/question-links";
 
 const dt = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short" });
 
@@ -58,11 +57,10 @@ export function QuestionDetailView() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const pathname = usePathname();
-  // Kelola (edit, hapus, duplikat, verifikasi) hanya di Question Bank Resources Studio; tampilan learner baca-saja
+  // Kelola (edit, hapus, duplikat, verifikasi) hanya di halaman soal untuk akun official; tampilan learner baca-saja
   const manage = isAdminQuestionContext(pathname);
   const { user } = useAuth();
   const [q, setQ] = useState<QuestionDetail | null>(null);
-  const [recordId, setRecordId] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [showFurigana, setShowFurigana] = useState(user?.settings?.show_furigana ?? true);
@@ -84,13 +82,7 @@ export function QuestionDetailView() {
     void load();
   }, [load]);
 
-  useEffect(() => {
-    if (!manage) return;
-    api(`/question-bank/questions/${id}/record`, qbQuestionRecordSchema)
-      .then((r) => setRecordId(r.record_id))
-      .catch(() => setRecordId(null));
-  }, [manage, id]);
-  const backHref = manage ? (recordId ? questionBankRecordPath(recordId) : QUESTION_BANK_HOME) : PROGRAMS_HREF;
+  const backHref = manage ? MATERIALS_DESK : PROGRAMS_HREF;
 
   // Furigana dibuat otomatis (analisis morfologi di server, tanpa AI) saat pertama kali dibutuhkan
   const needsFurigana = !!q && showFurigana && !q.explanations.some((e) => e.kind === "furigana" && e.language === "ja");
@@ -111,7 +103,7 @@ export function QuestionDetailView() {
         <AlertDescription>
           {error || tx("qd.gagal_memuat_soal")}
           <Button size="sm" variant="outline" className="mt-2" asChild>
-            <Link href={manage ? QUESTION_BANK_HOME : PROGRAMS_HREF}>
+            <Link href={backHref}>
               {manage ? tx("qd.kembali_ke_question_bank") : tx("qd.kembali_ke_learning_center")}
             </Link>
           </Button>
@@ -401,17 +393,10 @@ export function QuestionDetailView() {
                 <dt className="text-muted-foreground">{tx("qd.sumber")}</dt>
                 <dd>
                   {q.source_document ? (
-                    manage && recordId ? (
-                      <Link className="underline" href={questionBankRecordPath(recordId)}>
-                        {q.source_document.filename}
-                        {q.source_page ? tx("qd.hal_source_page", { source_page: q.source_page }) : ""}
-                      </Link>
-                    ) : (
-                      <span>
-                        {q.source_document.filename}
-                        {q.source_page ? tx("qd.hal_source_page", { source_page: q.source_page }) : ""}
-                      </span>
-                    )
+                    <span>
+                      {q.source_document.filename}
+                      {q.source_page ? tx("qd.hal_source_page", { source_page: q.source_page }) : ""}
+                    </span>
                   ) : q.source_type === "seed" ? (
                     tx("qd.contoh_sistem")
                   ) : (

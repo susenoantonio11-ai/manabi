@@ -60,7 +60,7 @@ for (const width of [1440, 360]) {
   for (const path of PAGES) jobs.push(() => check(ctx, path, width));
 }
 const plain = await context(390, { role: "learner" });
-for (const path of ["/course/add-material", "/resources/question-bank"]) jobs.push(() => check(plain, path, 390, " akses ditolak"));
+for (const path of ["/course/add-material"]) jobs.push(() => check(plain, path, 390, " akses ditolak"));
 const locked = await context(390, { role: "learner", access: false });
 for (const path of ["/kanji/learn", "/tutor"]) jobs.push(() => check(locked, path, 390, " belum login siswa"));
 for (const width of [1440, 360]) {

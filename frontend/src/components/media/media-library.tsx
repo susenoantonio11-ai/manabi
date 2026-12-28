@@ -564,7 +564,7 @@ export function MediaLibrary() {
                 {data.question_count} {tx("media.soal_di_question_bank_tersimpan")}
               </span>
               <Button size="sm" variant="outline" asChild className="rounded-full">
-                <Link href="/resources/question-bank">{tx("media.buka_soal_folder_ini")}</Link>
+                <Link href="/course/add-material?section=all">{tx("media.buka_soal_folder_ini")}</Link>
               </Button>
               {isAdmin && (
                 <Button

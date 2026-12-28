@@ -155,9 +155,10 @@ await shot("hasil-1440");
 await page.setViewportSize({ width: 390, height: 844 });
 await shot("hasil-390");
 
-// Laporan sampai ke admin
+// Laporan sampai ke admin di Tambah Materi > Semua materi (docs/178), alamat Question Bank lama dialihkan ke sana
 await page.setViewportSize({ width: 1440, height: 900 });
 await page.goto(`${B}/resources/question-bank`);
+await page.waitForURL(/add-material\?section=all/);
 const row = id("question-reports").locator("li").filter({ hasText: "teks soal terpotong" }).first();
 await row.waitFor();
 const before = await id("question-reports").locator("li").count();
