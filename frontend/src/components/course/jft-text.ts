@@ -1,4 +1,4 @@
-// Teks halaman Persiapan & Simulasi Ujian JFT (docs/196) dalam tiga bahasa.
+// Teks halaman Persiapan & Simulasi Ujian JFT (docs/197) dalam tiga bahasa.
 // Fakta ujian diringkas dari situs resmi Japan Foundation, jpf.go.jp/jft-basic (dicek 2026-12-29): tiga level sejak Agustus 2026.
 // Contoh soal dan kalimat tempat kerja ditulis MANABI.
 import type { AuthLocale } from "@/lib/i18n/auth-i18n";

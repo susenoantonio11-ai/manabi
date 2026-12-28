@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Persiapan & Simulasi Ujian JFT (/course/jft), docs/196, desain dipilih user 2026-12-29: buku ujian di bagian atas, garis nilai tiga
+ * Persiapan & Simulasi Ujian JFT (/course/jft), docs/197, desain dipilih user 2026-12-29: buku ujian di bagian atas, garis nilai tiga
  * level, satu soal per bagian ujian, peta 60 pertemuan dari buku JFT, aturan simulasi dengan hasil simulasi terakhir milik siswa, lalu
  * kalimat pertama di tempat kerja. Progres pelajaran dari perangkat ini (useJftProgress), judul pertemuan dari curriculum-data.ts.
  */

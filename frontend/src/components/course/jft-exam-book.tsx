@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Buku ujian di bagian atas halaman JFT (docs/196, konsep dari user 2026-12-29 05:59 WIB): empat lembar yang dibalik satu per satu,
+ * Buku ujian di bagian atas halaman JFT (docs/197, konsep dari user 2026-12-29 05:59 WIB): empat lembar yang dibalik satu per satu,
  * 1 gambar dan kosakata, 2 kanji dan percakapan, 3 choukai, 4 dokkai. Lingkaran merah menandai jawabannya. Ponsel menampilkan satu
  * halaman bergantian. Semua soal, denah, dan tabelnya buatan MANABI, dan berbeda dari contoh soal di bawahnya. Selalu bisa dijeda.
  */

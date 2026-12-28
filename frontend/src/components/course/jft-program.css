@@ -1,4 +1,5 @@
-/* Persiapan & Simulasi Ujian JFT (docs/196). Dasarnya .ix dan .gx, warna empat bagian dari sampul buku JFT. */
+/* Persiapan & Simulasi Ujian JFT (docs/197). Dasarnya .ix dan .gx, warna empat bagian dari sampul buku JFT. */
+.jp h2 { word-break: auto-phrase; }
 .jp { --p0: #fdd131; --p1: #74b9e8; --p2: #f79142; --p3: #86d468; }
 .jp :is(.is-p0, .is-s1) { --p: var(--p0); }
 .jp :is(.is-p1, .is-s2) { --p: var(--p1); }
@@ -70,7 +71,7 @@
 .jb-dots { position: absolute; left: 0; bottom: 24px; display: flex; gap: 8px; }
 .jb-dots i { width: 9px; height: 9px; border: 1.5px solid var(--ink); border-radius: 50%; }
 .jb-dots .is-now { background: var(--ink); }
-.jp-sign { width: fit-content; padding: 0.55em 1em; border: 2px solid #17191f; background: #fff8e4; font-weight: 700; line-height: 1.65; white-space: pre-line; }
+.jp-sign { width: fit-content; border: 2px solid #17191f; background: #fff8e4; font-weight: 700; line-height: 1.65; white-space: pre-line; }
 
 /* Target: garis nilai menurut skala sebenarnya */
 .jp-target { padding-block: 60px; }
@@ -102,7 +103,7 @@
 .jp-try { display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr); gap: 48px; padding: 28px 32px 24px; border-top: 8px solid var(--p); background: #fff; }
 .jp-q-ask { display: flex; flex-direction: column; justify-content: center; gap: 10px; min-height: 124px; font-size: 18px; }
 .jp-q-ask b { font: 900 23px/1.5 var(--f); }
-.ix .jp-q-ask .jp-sign { font-size: 16px; }
+.ix .jp-q-ask .jp-sign { padding: 0.55em 1em; font-size: 16px; }
 .ix .jp-audio { display: flex; align-items: center; gap: 10px; width: fit-content; min-height: 44px; padding: 0 18px; border: 1.5px solid var(--ink); border-radius: 22px; font-weight: 700; font-size: 16px; }
 .jp-audio svg { width: 20px; }
 .jp-opts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }

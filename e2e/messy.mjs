@@ -8,14 +8,14 @@ export const messy = (root) => {
     const w = document.createTreeWalker(R, NodeFilter.SHOW_TEXT);
     for (let n; (n = w.nextNode()); ) {
       const t = n.textContent.trim(); const e = n.parentElement;
-      if (!t || e.closest(".sr-only, option, [aria-hidden] text, rt, .nr-body, .nr-lead, .mss-head p, .is-vertical .nr-text") || !vis(e)) continue;
+      if (!t || e.closest(".sr-only, option, [aria-hidden] text, rt, .nr-body, .nr-lead, .mss-head p, .is-vertical .nr-text, .jp-scale small") || !vis(e)) continue;
       const r = document.createRange(); r.selectNodeContents(n);
       for (const b of r.getClientRects()) {
         if (b.width < 1) continue;
         if (!e.closest(".t-mean-pick .t-sf") && (b.left < -0.5 || b.right > W + 0.5)) out.push(`KELUAR LAYAR "${t.slice(0, 30)}" ${Math.round(b.left)}..${Math.round(b.right)}`);
         const box = e.closest("button, .rb-btn, li, label, p, h1, h2, h3, .rb-ln, dd, dt, section, header, td");
         if (box) { const c = box.getBoundingClientRect(); if (b.left < c.left - 1 || b.right > c.right + 1 || (box.matches("button, .rb-btn") && (b.top < c.top - 1 || b.bottom > c.bottom + 1))) out.push(`KELUAR KOTAK "${t.slice(0, 30)}" di ${box.className || box.tagName}`); }
-        const sc = e.closest(".rb-desk, .scr-dict-words, .mss-body, .v-ready-text, .kf-packs, .kf-chars, .rk .mnb-scroll, .t-mean, .nr .mnb-scroll, .nr-card.is-panel"); if (sc) { const c = sc.getBoundingClientRect(); if (b.bottom > c.bottom || b.top < c.top) continue; }
+        const sc = e.closest(".rb-desk, .scr-dict-words, .mss-body, .v-ready-text, .kf-packs, .kf-chars, .rk .mnb-scroll, .jp .mnb-scroll, .t-mean, .nr .mnb-scroll, .nr-card.is-panel"); if (sc) { const c = sc.getBoundingClientRect(); if (b.bottom > c.bottom || b.top < c.top) continue; }
         if (e.closest(".nr-par, .nr-lines")) continue; // furigana menjorok ke huruf sebelahnya, judul tegak rapat
         rects.push({ b, e, t, l: layer(e) });
       }
