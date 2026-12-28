@@ -44,6 +44,7 @@ import {
 import type { VirtualBoard, VirtualLesson } from "@/components/class/class-lesson";
 import { useClassHistory, useRoomStart, useWatchable, type ClassDashboardData } from "@/components/class/class-dashboard";
 import { RowLock, useGuest } from "@/components/class/guest-lessons";
+import { TabTools } from "@/components/class/class-tabs";
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
 import { RowScore } from "@/components/class/material-practice/practice-sheet";
 import { useMaterialScores } from "@/components/class/material-practice/practice-store";
@@ -638,7 +639,7 @@ export function ChoukaiLearnClass() {
           <h3>
             Mondai {q.mondai_number} <span lang="ja">問題{kanjiNumber(q.mondai_number)}</span> <span className="dk-tag">{lvl || "JLPT"}</span>
           </h3>
-          {nav}
+          <TabTools>{nav}</TabTools>
         </div>
         <SaveIndicator state={session.saveState} />
         <div className="ck-instruction">
@@ -775,7 +776,7 @@ export function ChoukaiLearnClass() {
           <h3>
             Mondai {q.mondai_number} · <span lang="ja">{questionLabel(q)}</span>
           </h3>
-          {nav}
+          <TabTools>{nav}</TabTools>
         </div>
         {transcriptText || q.question_text ? <SlideReader text={[transcriptText, q.question_text].filter(Boolean).join("\n")} /> : <p className="mcl-note">{t("choukai.noTranscript")}</p>}
       </div>

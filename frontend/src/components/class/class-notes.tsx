@@ -4,7 +4,7 @@
  * Buku catatan Smart Classroom (docs/121): satu pelajaran satu halaman, tersimpan di server (/study/notes). Isi papan
  * disalin sendiri, siswa hanya menulis kalimatnya. Halaman kosong tidak pernah disimpan.
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { z } from "zod";
 import { CLASSROOM_TEXT } from "@/components/class/classroom-text";
 import { STEPS, type Step } from "@/components/class/class-lesson";
@@ -157,13 +157,13 @@ export const Stamp = ({ fresh = false }: { fresh?: boolean }) => (
   </span>
 );
 
-/** Satu halaman buku. */
-export function NotePage({ title, page, date, finished, children }: { title: string; page: NotePageData; date: string | null; finished: boolean; children?: React.ReactNode }) {
+/** Satu halaman buku. Dengan facing = buku terbuka: catatannya di halaman kiri, facing di halaman kanan (docs/182). */
+export function NotePage({ title, page, date, finished, facing, children }: { title: string; page: NotePageData; date: string | null; finished: boolean; facing?: ReactNode; children?: ReactNode }) {
   const { locale } = useI18n();
   const T = CLASSROOM_TEXT[locale];
   const day = date && new Intl.DateTimeFormat(INTL_LOCALE[locale], { day: "numeric", month: "long", year: "numeric" }).format(new Date(date));
-  return (
-    <article className="scr-book" data-testid="class-note-page">
+  const written = (
+    <>
       <div className="scr-book-head">
         <div>
           {day && <p className="scr-book-day">{day}</p>}
@@ -224,6 +224,19 @@ export function NotePage({ title, page, date, finished, children }: { title: str
         )}
       </div>
       {children}
+    </>
+  );
+  return facing === undefined ? (
+    <article className="scr-book" data-testid="class-note-page">
+      {written}
+    </article>
+  ) : (
+    <article className="scr-book is-open" data-testid="class-note-page">
+      <div className="ctb-page">{written}</div>
+      <section className="ctb-page" aria-label={T.free}>
+        <span className="scr-freelabel">{T.free}</span>
+        {facing}
+      </section>
     </article>
   );
 }

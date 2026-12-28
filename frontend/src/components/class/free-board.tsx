@@ -10,14 +10,16 @@ import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 
 const k = (key: string) => key as I18nKey;
 const W = 1200;
-const H = 600;
+/** Bidangnya persegi supaya pas di halaman kanan buku (docs/182). Coretan lama hanya memakai setengah atasnya. */
+const H = 1200;
+const HALF = 600;
 /** Sama dengan batas server (NotePage.drawing di class_tools.py). */
 const MAX_STROKES = 1500;
 const MAX_NUMBERS = 30000;
 const MAX_LINE = 4000;
 
 type Pen = "ink" | "red" | "eraser";
-/** Satu goresan: p = x, y, x, y, … di bidang 1200 x 600. */
+/** Satu goresan: p = x, y, x, y, … di bidang 1200 x 1200. */
 export type Stroke = { t: Pen; p: number[] };
 
 function paint(ctx: CanvasRenderingContext2D, { t, p }: Stroke, from = 0) {
@@ -48,7 +50,8 @@ function useDrawing(strokes: Stroke[]) {
 export function DrawingView({ strokes }: { strokes: Stroke[] }) {
   const { t } = useI18n();
   const ref = useDrawing(strokes);
-  return <canvas ref={ref} width={W} height={H} className="avc-canvas is-view" role="img" aria-label={t(k("virtualClass.modeFree"))} data-testid="note-drawing-view" />;
+  const half = strokes.every((s) => s.p.every((v, i) => i % 2 === 0 || v <= HALF));
+  return <canvas ref={ref} width={W} height={half ? HALF : H} className="avc-canvas is-view" role="img" aria-label={t(k("virtualClass.modeFree"))} data-testid="note-drawing-view" />;
 }
 
 export function FreeBoard({ strokes, onChange, disabled }: { strokes: Stroke[]; onChange: (strokes: Stroke[]) => void; disabled: boolean }) {
@@ -87,14 +90,12 @@ export function FreeBoard({ strokes, onChange, disabled }: { strokes: Stroke[]; 
     <div className="avc-free">
       <div className="avc-free-tools">
         {tools.map(({ id, label, icon: Icon }) => (
-          <button key={id} type="button" className={`avc-chip${tool === id ? " is-active" : ""}${id === "red" ? " is-red" : ""}`} aria-pressed={tool === id} onClick={() => setTool(id)}>
+          <button key={id} type="button" className={`avc-chip${tool === id ? " is-active" : ""}${id === "red" ? " is-red" : ""}`} title={label} aria-label={label} aria-pressed={tool === id} onClick={() => setTool(id)}>
             <Icon className="size-4" aria-hidden />
-            {label}
           </button>
         ))}
-        <button type="button" className="avc-chip" onClick={() => onChange([])} disabled={disabled || !strokes.length} data-testid="note-drawing-clear">
+        <button type="button" className="avc-chip" title={t(k("virtualClass.clear"))} aria-label={t(k("virtualClass.clear"))} onClick={() => onChange([])} disabled={disabled || !strokes.length} data-testid="note-drawing-clear">
           <Trash2 className="size-4" aria-hidden />
-          {t(k("virtualClass.clear"))}
         </button>
       </div>
       <canvas

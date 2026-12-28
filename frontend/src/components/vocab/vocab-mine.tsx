@@ -221,7 +221,7 @@ export function MyVocabulary({
             {level && level !== "0" && (
               <>
                 <span className="text-muted-foreground ml-2">{tx("kt.set_pribadi_n")}{level}:</span>
-                <button type="button" onClick={() => setSetId("")} className={cn("rounded-full border px-2.5 py-0.5", !setId && "border-red-600 bg-red-50")}>
+                <button type="button" onClick={() => setSetId("")} className={cn("rounded-full border px-2.5 py-0.5", !setId && "border-[#26325c] bg-[#fff3cc]")}>
                   {tx("kt.semua")}
                 </button>
                 {sets.map((s) => (
@@ -230,7 +230,7 @@ export function MyVocabulary({
                     type="button"
                     data-testid="my-set-chip"
                     onClick={() => setSetId(s.id)}
-                    className={cn("rounded-full border px-2.5 py-0.5", setId === s.id && "border-red-600 bg-red-50")}
+                    className={cn("rounded-full border px-2.5 py-0.5", setId === s.id && "border-[#26325c] bg-[#fff3cc]")}
                   >
                     {setLabel(s)} · {s.word_count}/100 · {Math.round(s.progress_pct)}%
                   </button>

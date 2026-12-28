@@ -13,11 +13,12 @@ import { SourceLink } from "@/components/sources/source-link";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { BookOpenText, Bookmark, ChevronLeft, ChevronRight, CircleCheck, CircleDot, FileText, Info, Languages, LayoutList, PlayCircle, Sprout, Volume2 } from "lucide-react";
+import { BookOpenText, Bookmark, ChevronLeft, ChevronRight, CircleCheck, CircleDot, FileText, Languages, LayoutList, PlayCircle, Sprout, Volume2 } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import type { VirtualBoard, VirtualLesson } from "@/components/class/class-lesson";
 import { useClassHistory, useClassView, useRoomStart, useWatchable, type ClassDashboardData } from "@/components/class/class-dashboard";
 import { RowLock, useGuest } from "@/components/class/guest-lessons";
+import { TabColumns, TabTools } from "@/components/class/class-tabs";
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
 import { RowScore } from "@/components/class/material-practice/practice-sheet";
 import { useMaterialScores } from "@/components/class/material-practice/practice-store";
@@ -388,199 +389,222 @@ export function VocabLearnClass() {
     notReady ??
     (d && (
       <div className="gr-lesson kj-lesson" data-testid="vocabulary-lesson">
-        <div className="dk-practice__head">
-          <h3>
-            {meetingName(meeting)} · {setName} <span className="dk-tag">{lvl}</span>
-          </h3>
-          {nav}
-        </div>
-
-        <section className="gr-pattern">
-          <div className="gr-pattern__main">
-            <h2 lang="ja" data-testid="vocabulary-term">
-              {furigana && d.reading && d.reading !== d.term ? (
-                <ruby>
-                  {d.term}
-                  <rp>(</rp>
-                  <rt>{d.reading}</rt>
-                  <rp>)</rp>
-                </ruby>
-              ) : (
-                d.term
-              )}
-            </h2>
-            <p className="gr-pattern__meaning" data-testid="vocabulary-meaning">
-              <Mean m={M.word(d)} />
-            </p>
-            <div className="gr-pattern__actions">
-              <button type="button" className="mcl-outline-btn" onClick={() => speakJa(d.term)}>
-                <Volume2 className="size-4" aria-hidden /> {T.listen}
-              </button>
-              <button
-                type="button"
-                className={`mcl-outline-btn${d.bookmarked ? " is-on" : ""}`}
-                aria-pressed={d.bookmarked}
-                disabled={busy}
-                onClick={() => void saveState({ bookmarked: !d.bookmarked })}
-                data-testid="vocabulary-bookmark"
-              >
-                <Bookmark className="size-4" aria-hidden /> {d.bookmarked ? T.bookmarked : T.bookmark}
-              </button>
-            </div>
+        <TabTools>
+          <div className="gr-toolbar" role="toolbar" aria-label={t(k("kanjiEco.toolbar"))} data-testid="vocabulary-toolbar">
+            <button
+              type="button"
+              className={`gr-tool${furigana ? " is-on" : ""}`}
+              aria-pressed={furigana}
+              onClick={toggleFurigana}
+              data-testid="vocabulary-furigana"
+              title={T.furigana}
+            >
+              <span lang="ja">あ</span> <span className="sr-only">{T.furigana}</span>
+            </button>
+            <button
+              type="button"
+              className={`gr-tool${showTr ? " is-on" : ""}`}
+              aria-pressed={showTr}
+              onClick={() => setShowTr(!showTr)}
+              data-testid="vocabulary-translation"
+              title={T.translation}
+            >
+              <Languages className="size-4" aria-hidden /> <span className="sr-only">{T.translation}</span>
+            </button>
+            {nav}
           </div>
-          <aside className="gr-info" aria-label={T.info}>
-            <h4>
-              <Info className="inline size-4" aria-hidden /> {T.info}
-            </h4>
-            <dl>
-              {row(T.readingLabel, d.reading, true)}
-              {row(T.romaji, d.romaji)}
-              {row(T.wordClass, d.category_label)}
-              {M.lang !== "en" && row(T.english, d.meanings_en.slice(0, 3).join(", "))}
-              {row(T.nextReview, nextReview)}
-            </dl>
-          </aside>
-        </section>
-
-        <section aria-labelledby="vc-parts" className="grid gap-3">
-          {sec(<Sprout className="size-4" />, T.wordParts, "vc-parts")}
-          {!kanjiOf(d.term).length || parts?.length === 0 ? (
-            <p className="mcl-note">{T.noParts}</p>
-          ) : !parts ? (
-            <div className="dk-skeleton h-16" />
-          ) : (
+        </TabTools>
+        <TabColumns
+          side={
             <>
-              <p className="dk-muted">{T.partsLead}</p>
-              <ul className="dk-rec-grid" data-testid="vocabulary-parts">
-                {parts.map((c) => (
-                  <li key={c.character}>
-                    <Link href={`/kanji/learn?char=${encodeURIComponent(c.character)}`} className="dk-rec gr-rec">
-                      <span className="gr-rec__pattern" lang="ja">
-                        {c.character}
-                      </span>
-                      <span className="dk-rec__body">
-                        <b>
-                          <Mean m={M.kanji(c, 2)} />
-                        </b>
-                        <small lang="ja">
-                          {[...c.on.slice(0, 2), ...c.kun.slice(0, 2)].map((r) => r.reading).join("・")}
+              <section className="gr-status" aria-label={T.statusTitle}>
+                <h4>{T.statusTitle}</h4>
+                <div className="dk-roadmap-levels" role="radiogroup" aria-label={T.statusTitle}>
+                  {STATUSES.map((st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      role="radio"
+                      aria-checked={(d.status ?? "new") === st}
+                      className={`dk-level${(d.status ?? "new") === st ? " is-on" : ""}`}
+                      disabled={busy}
+                      onClick={() => void saveState({ status: st })}
+                      data-testid={`vocabulary-status-${st}`}
+                    >
+                      {T.status[st]}
+                    </button>
+                  ))}
+                </div>
+                {msg?.id === shownId && (
+                  <p className="dk-muted" role="status">
+                    {msg?.text}
+                  </p>
+                )}
+                <p className="dk-muted">{T.levelEstimate}</p>
+                <p className="dk-muted kj-src">
+                  <SourceLink to="jmdict" sentences={d.examples.map((ex) => (ex.source === "tatoeba" ? ex.source_ref : null))} newTab />
+                </p>
+              </section>
+              <section className="gr-info" aria-label={T.info}>
+                <dl>
+                  {row(T.readingLabel, d.reading, true)}
+                  {row(T.romaji, d.romaji)}
+                  {row(T.wordClass, d.category_label)}
+                  {M.lang !== "en" && row(T.english, d.meanings_en.slice(0, 3).join(", "))}
+                  {row(T.nextReview, nextReview)}
+                </dl>
+              </section>
+              <div className="mcl-actions">
+                <div className="ctb-dock">
+                  <button type="button" className="ctb-go" onClick={() => setParam({ tab: "practice", drill: "reading" })}>
+                    {T.toPractice}
+                  </button>
+                </div>
+                {idx < items.length - 1 ? (
+                  <button type="button" className="ctb-next" onClick={() => go(items[idx + 1])}>
+                    {T.nextWord} <ChevronRight className="size-4" aria-hidden />
+                  </button>
+                ) : (
+                  nextSet && (
+                    <button type="button" className="ctb-next" onClick={() => pickSet(nextSet.id)} data-testid="vocabulary-next-set">
+                      {fill(T.setN, { s: pad(nextSet.number) })} <ChevronRight className="size-4" aria-hidden />
+                    </button>
+                  )
+                )}
+              </div>
+            </>
+          }
+        >
+          <div className="dk-practice__head">
+            <h3>
+              {meetingName(meeting)} · {setName} <span className="dk-tag">{lvl}</span>
+            </h3>
+          </div>
+
+          <section className="gr-pattern">
+            <div className="gr-pattern__main">
+              <h2 lang="ja" data-testid="vocabulary-term">
+                {furigana && d.reading && d.reading !== d.term ? (
+                  <ruby>
+                    {d.term}
+                    <rp>(</rp>
+                    <rt>{d.reading}</rt>
+                    <rp>)</rp>
+                  </ruby>
+                ) : (
+                  d.term
+                )}
+              </h2>
+              <p className="gr-pattern__meaning" data-testid="vocabulary-meaning">
+                <Mean m={M.word(d)} />
+              </p>
+              <div className="gr-pattern__actions">
+                <button type="button" className="mcl-outline-btn" onClick={() => speakJa(d.term)} title={T.listen}>
+                  <Volume2 className="size-4" aria-hidden /> <span className="sr-only">{T.listen}</span>
+                </button>
+                <button
+                  type="button"
+                  className={`mcl-outline-btn${d.bookmarked ? " is-on" : ""}`}
+                  aria-pressed={d.bookmarked}
+                  disabled={busy}
+                  onClick={() => void saveState({ bookmarked: !d.bookmarked })}
+                  data-testid="vocabulary-bookmark" title={d.bookmarked ? T.bookmarked : T.bookmark}>
+                  <Bookmark className="size-4" aria-hidden /> <span className="sr-only">{d.bookmarked ? T.bookmarked : T.bookmark}</span>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <section aria-labelledby="vc-parts">
+            {sec(<Sprout className="size-4" />, T.wordParts, "vc-parts")}
+            {!kanjiOf(d.term).length || parts?.length === 0 ? (
+              <p className="mcl-note">{T.noParts}</p>
+            ) : !parts ? (
+              <div className="dk-skeleton h-16" />
+            ) : (
+              <>
+                <p className="dk-muted">{T.partsLead}</p>
+                <ul className="dk-rec-grid" data-testid="vocabulary-parts">
+                  {parts.map((c) => (
+                    <li key={c.character}>
+                      <Link href={`/kanji/learn?char=${encodeURIComponent(c.character)}`} className="dk-rec gr-rec">
+                        <span className="gr-rec__pattern" lang="ja">
+                          {c.character}
+                        </span>
+                        <span className="dk-rec__body">
+                          <b>
+                            <Mean m={M.kanji(c, 2)} />
+                          </b>
+                          <small lang="ja">{[...c.on.slice(0, 2), ...c.kun.slice(0, 2)].map((r) => r.reading).join("・")}</small>
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </section>
+
+          <section className="gr-examples" aria-labelledby="vc-examples">
+            {sec(<FileText className="size-4" />, T.examples, "vc-examples")}
+            {d.examples.length === 0 ? (
+              <p className="mcl-note">{T.noExamples}</p>
+            ) : (
+              <ol>
+                {d.examples.map((ex) => (
+                  <li key={ex.ja} className="gr-example" data-testid="vocabulary-example">
+                    <Volume2 className="gr-example__icon size-4" aria-hidden />
+                    <div>
+                      {furigana && ex.tokens.length ? (
+                        <FuriganaText tokens={ex.tokens} target={d.term} overlap className="gr-example__ja" />
+                      ) : (
+                        <p lang="ja" className="gr-example__ja">
+                          {ex.ja}
+                        </p>
+                      )}
+                      {showTr && M.example(ex).text && (
+                        <p className="gr-example__tr" data-collect-ignore>
+                          <Mean m={M.example(ex)} />
+                        </p>
+                      )}
+                      {ex.source !== "tatoeba" && (
+                        <small className="kj-src">
+                          {t(
+                            k(
+                              ex.source === "question"
+                                ? "kt.dari_soal_yang_kamu_simpan"
+                                : ex.source === "ai"
+                                  ? "kt.dibuat_ai_perlu_dicek2"
+                                  : "kt.ditulis_sendiri",
+                            ),
+                          )}
                         </small>
-                      </span>
+                      )}
+                    </div>
+                    <button type="button" className="gr-play" onClick={() => speakJa(ex.ja)} aria-label={T.listen}>
+                      <PlayCircle className="size-5" aria-hidden />
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+
+          {d.questions.length > 0 && (
+            <section className="gr-field" data-testid="vocabulary-questions">
+              <h4>{T.questions}</h4>
+              <ul className="gr-chips">
+                {d.questions.map((q) => (
+                  <li key={q.id}>
+                    <Link href={learnerQuestionPath(q.id)} lang="ja">
+                      {q.sentence || q.snippet}
                     </Link>
                   </li>
                 ))}
               </ul>
-            </>
+            </section>
           )}
-        </section>
-
-        <section className="gr-examples" aria-labelledby="vc-examples">
-          {sec(<FileText className="size-4" />, T.examples, "vc-examples")}
-          {d.examples.length === 0 ? (
-            <p className="mcl-note">{T.noExamples}</p>
-          ) : (
-            <ol>
-              {d.examples.map((ex) => (
-                <li key={ex.ja} className="gr-example" data-testid="vocabulary-example">
-                  <Volume2 className="gr-example__icon size-4" aria-hidden />
-                  <div>
-                    {furigana && ex.tokens.length ? (
-                      <FuriganaText tokens={ex.tokens} target={d.term} overlap className="gr-example__ja" />
-                    ) : (
-                      <p lang="ja" className="gr-example__ja">
-                        {ex.ja}
-                      </p>
-                    )}
-                    {showTr && M.example(ex).text && (
-                      <p className="gr-example__tr" data-collect-ignore>
-                        <Mean m={M.example(ex)} />
-                      </p>
-                    )}
-                    {ex.source !== "tatoeba" && (
-                      <small className="kj-src">
-                        {t(k(ex.source === "question" ? "kt.dari_soal_yang_kamu_simpan" : ex.source === "ai" ? "kt.dibuat_ai_perlu_dicek2" : "kt.ditulis_sendiri"))}
-                      </small>
-                    )}
-                  </div>
-                  <button type="button" className="gr-play" onClick={() => speakJa(ex.ja)} aria-label={T.listen}>
-                    <PlayCircle className="size-5" aria-hidden />
-                  </button>
-                </li>
-              ))}
-            </ol>
-          )}
-        </section>
-
-        {d.questions.length > 0 && (
-          <section className="gr-field" data-testid="vocabulary-questions">
-            <h4>{T.questions}</h4>
-            <ul className="gr-chips">
-              {d.questions.map((q) => (
-                <li key={q.id}>
-                  <Link href={learnerQuestionPath(q.id)} lang="ja">
-                    {q.sentence || q.snippet}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        <section className="gr-status" aria-label={T.statusTitle}>
-          <h4>{T.statusTitle}</h4>
-          <div className="dk-roadmap-levels" role="radiogroup" aria-label={T.statusTitle}>
-            {STATUSES.map((st) => (
-              <button
-                key={st}
-                type="button"
-                role="radio"
-                aria-checked={(d.status ?? "new") === st}
-                className={`dk-level${(d.status ?? "new") === st ? " is-on" : ""}`}
-                disabled={busy}
-                onClick={() => void saveState({ status: st })}
-                data-testid={`vocabulary-status-${st}`}
-              >
-                {T.status[st]}
-              </button>
-            ))}
-          </div>
-          {msg?.id === shownId && (
-            <p className="dk-muted" role="status">
-              {msg?.text}
-            </p>
-          )}
-          <p className="dk-muted">{T.levelEstimate}</p>
-          <p className="dk-muted kj-src">
-            <SourceLink to="jmdict" sentences={d.examples.map((ex) => (ex.source === "tatoeba" ? ex.source_ref : null))} newTab />
-          </p>
-        </section>
-
-        <div className="gr-toolbar" role="toolbar" aria-label={t(k("kanjiEco.toolbar"))} data-testid="vocabulary-toolbar">
-          <button type="button" className={`gr-tool${furigana ? " is-on" : ""}`} aria-pressed={furigana} onClick={toggleFurigana} data-testid="vocabulary-furigana">
-            <span lang="ja">あ</span> {T.furigana}
-          </button>
-          <button type="button" className={`gr-tool${showTr ? " is-on" : ""}`} aria-pressed={showTr} onClick={() => setShowTr(!showTr)} data-testid="vocabulary-translation">
-            <Languages className="size-4" aria-hidden /> {T.translation}
-          </button>
-          <span className="gr-toolbar__spacer" />
-          {nav}
-        </div>
-        <div className="mcl-actions">
-          <button type="button" className="mcl-outline-btn" onClick={() => setParam({ tab: "practice", drill: "reading" })}>
-            {T.toPractice}
-          </button>
-          {idx < items.length - 1 ? (
-            <button type="button" className="dk-btn" onClick={() => go(items[idx + 1])}>
-              {T.nextWord} <ChevronRight className="size-4" aria-hidden />
-            </button>
-          ) : (
-            nextSet && (
-              <button type="button" className="dk-btn" onClick={() => pickSet(nextSet.id)} data-testid="vocabulary-next-set">
-                {fill(T.setN, { s: pad(nextSet.number) })} <ChevronRight className="size-4" aria-hidden />
-              </button>
-            )
-          )}
-        </div>
+        </TabColumns>
       </div>
     ));
 
@@ -592,7 +616,7 @@ export function VocabLearnClass() {
           <h3>
             {T.slideTitle} <span lang="ja">{d.term}</span>
           </h3>
-          {nav}
+          <TabTools>{nav}</TabTools>
         </div>
         <SlideReader text={[d.term, ...d.examples.map((ex) => ex.ja)].join("\n")} />
       </div>
