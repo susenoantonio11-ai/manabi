@@ -16,9 +16,10 @@ import { makeRegisterFormSchema, userSchema, type AuthFormMessages } from "@/lib
 import { studentSchema } from "@/lib/student-schemas";
 
 const latin = Cormorant_Garamond({ variable: "--lg-latin", subsets: ["latin", "vietnamese"], weight: ["600"] });
-const thai = Noto_Serif_Thai({ variable: "--lg-th", subsets: ["thai"], weight: ["500"] });
-const khmer = Noto_Serif_Khmer({ variable: "--lg-km", subsets: ["khmer"], weight: ["500"] });
-const myanmar = Noto_Serif_Myanmar({ variable: "--lg-my", subsets: ["myanmar"], weight: ["500"] });
+const thai = Noto_Serif_Thai({ variable: "--lg-th", subsets: ["thai"], weight: ["500"], preload: false });
+const khmer = Noto_Serif_Khmer({ variable: "--lg-km", subsets: ["khmer"], weight: ["500"], preload: false });
+const myanmar = Noto_Serif_Myanmar({ variable: "--lg-my", subsets: ["myanmar"], weight: ["500"], preload: false });
+// Sapaan yang sama dalam tujuh bahasa, urutannya mengikuti rancangan yang disetujui user (docs/173)
 const WELCOME = [["id", "Selamat datang"], ["ja", "ようこそ"], ["en", "Welcome"], ["vi", "Chào mừng"], ["th", "ยินดีต้อนรับ"], ["km", "សូមស្វាគមន៍"], ["my", "ကြိုဆိုပါတယ်"]];
 
 type Mode = "login" | "register";
@@ -38,25 +39,27 @@ function safeNext(raw: string | null): string | null {
   return raw;
 }
 
-/** Sapaan berganti bahasa sendiri dan bisa dijeda. Tidak bergerak bila perangkat meminta gerakan dikurangi. */
-function Greeting({ children }: { children: ReactNode }) {
-  const [at, setAt] = useState(0);
+/** Sapaan berganti bahasa sendiri, mulai dari bahasa situs, dan bisa dijeda. Diam bila perangkat meminta gerakan dikurangi. */
+function Greeting({ locale, pause, play, children }: { locale: string; pause: string; play: string; children: ReactNode }) {
+  const [step, setStep] = useState(0);
   const [paused, setPaused] = useState(false);
+  const first = Math.max(0, WELCOME.findIndex(([lang]) => lang === locale));
+  const at = (first + step) % WELCOME.length;
   useEffect(() => {
     if (paused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = window.setInterval(() => setAt((i) => (i + 1) % WELCOME.length), 2400);
+    const timer = window.setInterval(() => setStep((n) => n + 1), 2400);
     return () => window.clearInterval(timer);
   }, [paused]);
   return (
     <>
-      <h1 id="auth-title" data-testid="auth-title" aria-label={WELCOME[0][1]} translate="no">
+      <h1 id="auth-title" data-testid="auth-title" aria-label={WELCOME[first][1]} translate="no">
         {WELCOME.map(([lang, text], i) => <span key={lang} lang={lang} aria-hidden className={i === at ? "is-on" : undefined}>{text}</span>)}
       </h1>
       <p>{children}</p>
       <ul translate="no" aria-hidden>
         {WELCOME.map(([lang, text], i) => <li key={lang} lang={lang} className={i === at ? "is-on" : undefined}>{text}</li>)}
       </ul>
-      <button type="button" className="lg-pause" onClick={() => setPaused((v) => !v)} aria-label={paused ? "Jalankan sapaan" : "Jeda sapaan"}>
+      <button type="button" className="lg-pause" onClick={() => setPaused((on) => !on)} aria-label={paused ? play : pause} data-testid="auth-pause">
         {paused ? <Play size={13} aria-hidden /> : <Pause size={13} aria-hidden />}
       </button>
     </>
@@ -64,7 +67,7 @@ function Greeting({ children }: { children: ReactNode }) {
 }
 
 /**
- * Login Siswa / Daftar Akun Baru sebagai kertas formulir Jepang (docs/137): 出席票 dan 受講申込書. Memakai sistem auth yang sudah ada (tidak ada auth paralel):
+ * Login Siswa / Daftar Akun Baru dengan panel sapaan biru nila (docs/173). Memakai sistem auth yang sudah ada (tidak ada auth paralel):
  * - Email + password akun -> POST /auth/login.
  * - ID Siswa + password Student ID -> POST /student-portal/login (sekaligus membuka sesi akun).
  * - Daftar -> POST /auth/register, lalu ke daftar program di beranda. Akun baru belum punya ID Siswa: ID Siswa
@@ -82,6 +85,7 @@ export function StudentAuthForm({ mode }: { mode: Mode }) {
   const [showPw, setShowPw] = useState(false);
   const [showReset, setShowReset] = useState(false);
   const [name, setName] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const resetId = useId();
   const next = safeNext(params.get("next"));
   const qs = next ? `?next=${encodeURIComponent(next)}` : "";
@@ -132,9 +136,9 @@ export function StudentAuthForm({ mode }: { mode: Mode }) {
     const m = messages();
 
     if (isLogin) {
-      const identifier = (data.identifier ?? "").trim();
+      const typed = (data.identifier ?? "").trim();
       const fe: FieldErrors = {};
-      if (!identifier) fe.identifier = T.identifierRequired;
+      if (!typed) fe.identifier = T.identifierRequired;
       if (!data.password) fe.password = m.passwordRequired;
       setErrs(fe);
       if (fe.identifier || fe.password) {
@@ -144,14 +148,14 @@ export function StudentAuthForm({ mode }: { mode: Mode }) {
       setPending(true);
       try {
         const remember = data.remember === "on";
-        if (looksLikeStudentId(identifier)) {
+        if (looksLikeStudentId(typed)) {
           await api("/student-portal/login", studentSchema, {
             method: "POST",
-            body: { student_id: identifier, password: data.password, remember },
+            body: { student_id: typed, password: data.password, remember },
           });
           router.replace(next ?? "/");
         } else {
-          await api("/auth/login", userSchema, { method: "POST", body: { email: identifier, password: data.password, remember } });
+          await api("/auth/login", userSchema, { method: "POST", body: { email: typed, password: data.password, remember } });
           router.replace(await afterAccountLogin());
         }
         router.refresh();
@@ -193,43 +197,41 @@ export function StudentAuthForm({ mode }: { mode: Mode }) {
   const first = name.trim().split(/\s+/)[0] ?? "";
   const kana = nameToKana(first).map((part) => part.kana).join("");
 
-  const v = params.get("v") === "b" ? "b" : "a";
-  const vq = `${qs}${qs ? "&" : "?"}v=${v}`;
   const eye = (
     <button type="button" onClick={() => setShowPw((on) => !on)} aria-label={showPw ? T.hide : T.show} aria-pressed={showPw} aria-controls="password">
       {showPw ? <EyeOff className="size-[18px]" aria-hidden /> : <Eye className="size-[18px]" aria-hidden />}
     </button>
   );
   return (
-    <main id="lp-main" className={`lg is-a font-${v} ${latin.variable} ${thai.variable} ${khmer.variable} ${myanmar.variable}`} data-testid={isLogin ? "auth-login" : "auth-register"}>
+    <main id="lp-main" className={`lg ${latin.variable} ${thai.variable} ${khmer.variable} ${myanmar.variable}`} data-testid={isLogin ? "auth-login" : "auth-register"}>
       <section className="lg-card" aria-labelledby="auth-title">
         <header>
-          <Greeting>{isLogin ? T.loginSub : "Akun gratis. Setelah ini kamu memilih program dan menerima ID Siswa."}</Greeting>
+          <Greeting locale={locale} pause={T.pause} play={T.play}>{isLogin ? T.loginSub : T.registerSub}</Greeting>
         </header>
         <div className="lg-main">
           <nav aria-label={T.tablist}>
-            <Link href={`/login${vq}`} aria-current={isLogin ? "page" : undefined} data-testid="tab-login">{T.submitLogin}</Link>
-            <Link href={`/register${vq}`} aria-current={!isLogin ? "page" : undefined} data-testid="tab-register">{T.tabRegister}</Link>
+            <Link href={`/login${qs}`} aria-current={isLogin ? "page" : undefined} data-testid="tab-login">{T.submitLogin}</Link>
+            <Link href={`/register${qs}`} aria-current={!isLogin ? "page" : undefined} data-testid="tab-register">{T.tabRegister}</Link>
           </nav>
           <form onSubmit={onSubmit} noValidate aria-busy={pending}>
             {isLogin && params.get("student") === "1" && <p className="lg-note" data-testid="student-login-hint">{T.studentHint}</p>}
             {formError && <p role="alert" className="lg-note is-err">{formError}</p>}
             {isLogin ? (
-              <Field id="identifier" ja="" label={T.identifier} error={errs.identifier} hint={/^mnb/i.test(name) ? T.identifierHelp : undefined}>
+              <Field id="identifier" label={T.identifier} error={errs.identifier} hint={/^mnb/i.test(identifier) ? T.identifierHelp : undefined}>
                 <input id="identifier" name="identifier" type="text" inputMode="email" autoComplete="username" autoCapitalize="none" spellCheck={false}
-                  placeholder={T.identifierPh} onChange={(e) => setName(e.target.value)} aria-invalid={!!errs.identifier || undefined} aria-describedby="identifier-msg" />
+                  placeholder={T.identifierPh} onChange={(e) => setIdentifier(e.target.value)} aria-invalid={!!errs.identifier || undefined} aria-describedby="identifier-msg" />
               </Field>
             ) : (
               <>
-                <Field id="display_name" ja={kana} label={T.name} error={errs.display_name}>
+                <Field id="display_name" reading={kana && <output data-testid="auth-kana">{T.reading} <span lang="ja">{kana}</span></output>} label={T.name} error={errs.display_name}>
                   <input id="display_name" name="display_name" autoComplete="name" onChange={(e) => setName(e.target.value)} aria-invalid={!!errs.display_name || undefined} />
                 </Field>
-                <Field id="email" ja="" label={T.email} error={errs.email}>
+                <Field id="email" label={T.email} error={errs.email}>
                   <input id="email" name="email" type="email" autoComplete="email" placeholder={T.emailPh} aria-invalid={!!errs.email || undefined} />
                 </Field>
               </>
             )}
-            <Field id="password" ja="" label={T.password} error={errs.password} hint={!isLogin ? T.passwordHint : undefined} trailing={eye}>
+            <Field id="password" label={T.password} error={errs.password} hint={!isLogin ? T.passwordHint : undefined} trailing={eye}>
               <input id="password" name="password" type={showPw ? "text" : "password"} autoComplete={isLogin ? "current-password" : "new-password"} aria-invalid={!!errs.password || undefined} />
             </Field>
             {isLogin && (
@@ -250,12 +252,12 @@ export function StudentAuthForm({ mode }: { mode: Mode }) {
   );
 }
 
-function Field({ id, ja, label, error, hint, trailing, children }: {
-  id: string; ja: string; label: string; error?: string; hint?: string; trailing?: ReactNode; children: ReactNode;
+function Field({ id, reading, label, error, hint, trailing, children }: {
+  id: string; reading?: ReactNode; label: string; error?: string; hint?: string; trailing?: ReactNode; children: ReactNode;
 }) {
   return (
     <div className="lg-field">
-      <label htmlFor={id}>{label}{ja && <output lang="ja" data-testid="auth-kana">{ja}</output>}</label>
+      <label htmlFor={id}>{label}{reading}</label>
       <div className="lg-input">{children}{trailing}</div>
       {(error || hint) && <p id={`${id}-msg`} className={error ? "is-err" : undefined}>{error ?? hint}</p>}
     </div>
