@@ -8,6 +8,7 @@ import { useState } from "react";
 import { z } from "zod";
 import { useWidePage } from "@/components/class/smart-room/smart-room";
 import { SourceLink } from "@/components/sources/source-link";
+import { VoiceSources } from "@/components/sources/voice-sources";
 import { api } from "@/lib/api";
 import { kanjiCardSchema, kanjiPackSchema, notifyKanjiChanged, reviewOutSchema, studyListSchema, type KanjiCard, type KanjiFull } from "@/lib/kanji-library-schemas";
 import { useMeanings } from "@/lib/meanings";
@@ -19,6 +20,7 @@ import { Deck, firstReading, lessonHref, meaningOf, Round, type Answer } from ".
 import { Alerts, EmptyBox, Hero, More, Result, StartRow, TileLink, useDeckName } from "./flashcard-parts";
 import { useFlashRun, usePicks, type FlashKind } from "./flashcard-run";
 import { useFlashText } from "./flashcard-text";
+import { useCardVoice } from "./flashcard-voice";
 import "./kanji-flashcard.css";
 
 const COVER = [
@@ -48,7 +50,7 @@ export function KanjiFlashcard() {
   const T = useFlashText();
   useWidePage();
   const [level, setLevel] = useState<number>(() => readKanjiLevel(false) ?? 5);
-  const { amount, seconds, save } = usePicks("manabi.kanji.flashcard");
+  const { amount, seconds, sound, save } = usePicks("manabi.kanji.flashcard");
   const loaded = useApi(`/kanji-library/packs?level=${level}`, packsSchema);
   const outside = useApi("/kanji-library/packs?level=0&material=true", packsSchema);
   const often = useApi("/kanji-library/forgotten?limit=4", forgottenSchema);
@@ -56,18 +58,28 @@ export function KanjiFlashcard() {
   const packs = state?.data ?? undefined;
   const run = useFlashRun(KANJI, { level, packs, amount });
   const { phase, pack, inPack } = run;
+  const voice = useCardVoice();
+  /** Browser hanya mengizinkan suara yang mulai sendiri sesudah tombol ditekan. */
+  const take = (more: boolean) => {
+    voice.unlock();
+    void run.take(more);
+  };
+  const repeat = (cards: KanjiFull[]) => {
+    voice.unlock();
+    run.begin(cards);
+  };
   const name = useDeckName(level, pack);
 
   if (phase.at === "round")
     return (
       <div className="kf" data-testid="kanji-flashcard">
-        <Round key={phase.id} cards={phase.cards} name={name} seconds={seconds} nextOf={run.nextOf} onGrade={run.onGrade} onDone={run.onDone} onQuit={run.stop} />
+        <Round key={phase.id} cards={phase.cards} name={name} seconds={seconds} voice={voice} sound={sound} onSound={(v) => save({ sound: v })} nextOf={run.nextOf} onGrade={run.onGrade} onDone={run.onDone} onQuit={run.stop} />
       </div>
     );
   if (phase.at === "result")
     return (
       <div className="kf" data-testid="kanji-flashcard">
-        <Result run={run} cards={phase.cards} answers={phase.answers} name={name} note={<SourceLink to="kanjidic2" newTab />} onRepeat={run.begin} onNext={() => run.take(true)}>
+        <Result run={run} cards={phase.cards} answers={phase.answers} name={name} note={<SourceLink to="kanjidic2" newTab />} onRepeat={repeat} onNext={() => take(true)}>
           {(k, answer) => <Tile key={k.character} k={k} answer={answer} newTab />}
         </Result>
       </div>
@@ -96,7 +108,7 @@ export function KanjiFlashcard() {
                   <SecondsPick value={seconds} onPick={(v) => save({ seconds: v })} />
                 </div>
                 <MeaningLang />
-                <StartRow run={run} amount={amount} name={name} onStart={() => run.take(false)} />
+                <StartRow run={run} amount={amount} name={name} onStart={() => take(false)} />
               </div>
             </CardBox>
           ) : (
@@ -104,7 +116,7 @@ export function KanjiFlashcard() {
           )}
         </section>
         <p className="kf-note">
-          <SourceLink to="kanjidic2" estimate />
+          <SourceLink to="kanjidic2" estimate /> <VoiceSources />
         </p>
         <Alerts run={run} />
       </div>

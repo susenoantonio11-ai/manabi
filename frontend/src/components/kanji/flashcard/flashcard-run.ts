@@ -62,14 +62,15 @@ const savedSchema = z.object({
   amount: z.number().refine((n) => AMOUNTS.includes(n)),
   seconds: z.number().refine((n) => SECONDS.includes(n)),
   way: z.enum(["ja", "meaning", "listen"]).catch("ja"),
+  sound: z.boolean().catch(true),
 });
-/** Pilihan putaran, diingat di perangkat. way = arah kartu, hanya dipakai kosakata. */
+/** Pilihan putaran, diingat di perangkat. way = arah kartu, hanya dipakai kosakata. sound = bacaan diucapkan sendiri, hanya dipakai kanji. */
 export function usePicks(key: string) {
   const [picks, setPicks] = useState<z.infer<typeof savedSchema>>(() => {
     try {
       return savedSchema.parse(JSON.parse(window.localStorage.getItem(key) ?? ""));
     } catch {
-      return { amount: 10, seconds: 5, way: "ja" };
+      return { amount: 10, seconds: 5, way: "ja", sound: true };
     }
   });
   const save = (x: Partial<typeof picks>) => {

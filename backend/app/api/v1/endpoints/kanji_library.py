@@ -2,7 +2,7 @@
 terjemahan Indonesia (AI berlabel), dan ekspor. Level = perkiraan komunitas (daftar J. Waller), bukan resmi."""
 from typing import Literal
 
-from fastapi import APIRouter, Path, Query, Response
+from fastapi import APIRouter, HTTPException, Path, Query, Request, Response
 
 from app.api.deps import CurrentUser, DbSession, Viewer
 from app.api.v1.endpoints.study import Lang
@@ -11,7 +11,8 @@ from app.schemas.kanji_library import (
     OriginTranslateOut, PackOut, QuizOut, ReviewIn, ReviewOut, StatusIn, StudyListOut, TranslateOut,
 )
 from app.ai.study_reader import LANG_NAME
-from app.services import free_lessons
+from app.core.rate_limit import limiter
+from app.services import free_lessons, kanji_voice, tts
 from app.services import kanji_library_service as svc
 
 router = APIRouter(prefix="/kanji-library", tags=["kanji-library"])
@@ -64,6 +65,19 @@ def review(body: ReviewIn, user: CurrentUser, db: DbSession, char: str = Char):
     out = svc.review(db, user, char, body.grade)
     db.commit()
     return out
+
+
+@router.get("/kanji/{char}/voice")
+@limiter.limit("240/minute")
+def voice(request: Request, user: CurrentUser, db: DbSession, char: str = Char):
+    """Bacaan di kartu Kanji Flashcard dalam suara server (MP3). Dibuat sekali, lalu selalu dari penyimpanan."""
+    text = svc.voice_text(db, char)
+    db.close()  # sintesis bisa beberapa detik, koneksi database jangan ditahan
+    try:
+        data = kanji_voice.audio(text)
+    except tts.TTSUnavailable as e:
+        raise HTTPException(503, {"code": "tts_unavailable", "message": str(e)}) from e
+    return Response(content=data, media_type="audio/mpeg", headers={"cache-control": "private, max-age=86400"})
 
 
 @router.get("/study", response_model=StudyListOut)

@@ -1,13 +1,14 @@
 "use client";
 
 /** Kartu cincin 単語帳 dan satu putaran kartunya: tebak, balik, lalu Lupa atau Ingat (docs/167). */
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, type CSSProperties, type ReactNode } from "react";
 import type { KanjiCard, KanjiFull } from "@/lib/kanji-library-schemas";
 import type { Meaning, Meanings } from "@/lib/meanings";
 import { useMeanings } from "@/lib/meanings";
 import { Mean } from "../meaning-lang";
 import { Foot, RoundFrame, TimeLine, useTurn, type RoundProps, type TurnProps } from "./flashcard-play";
 import { useFlashText } from "./flashcard-text";
+import type { CardVoice } from "./flashcard-voice";
 
 export type Answer = { ok: boolean; seconds: number };
 export const lessonHref = (char: string) => `/kanji/learn?char=${encodeURIComponent(char)}`;
@@ -17,6 +18,9 @@ const clean = (readings: string[]) => {
   const whole = readings.filter((r) => !r.includes("-"));
   return [...new Set((whole.length ? whole : readings).map((r) => r.replace(/[.\-]/g, "")))];
 };
+/** Bacaan yang tampil di belakang kartu, sama dengan yang diucapkan (services/kanji_voice.py). */
+const readingsOf = (k: KanjiCard) => ({ kun: clean(k.kunyomi).slice(0, 3), on: clean(k.onyomi).slice(0, 3) });
+const speakable = (k: KanjiCard) => k.kunyomi.length + k.onyomi.length > 0;
 /** Bacaan pertama untuk kartu kecil. */
 export const firstReading = (k: KanjiCard) => clean(k.kunyomi)[0] ?? k.onyomi[0] ?? "";
 
@@ -50,21 +54,44 @@ export function Deck({ under, children, className = "", fullRing }: { /** Kartu 
   );
 }
 
-const BEHIND = ["#ff9e8a", "#a9dcc0", "#fff"];
+function SoundIcon({ on }: { on: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor" />
+      {on ? <path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.3a8 8 0 0 1 0 11.4" /> : <path d="m16 9.5 5 5m0-5-5 5" />}
+    </svg>
+  );
+}
 
-function KanjiTurn({ k, seconds, left, next, onAnswer }: TurnProps<KanjiFull> & { seconds: number }) {
+const BEHIND = ["#ff9e8a", "#a9dcc0", "#fff"];
+type Sound = { voice: CardVoice; /** Bacaannya diucapkan sendiri saat kartunya terbalik. */ sound: boolean };
+
+function KanjiTurn({ k, seconds, left, after, next, voice, sound, onAnswer }: TurnProps<KanjiFull> & Sound & { seconds: number }) {
   const T = useFlashText();
   const M = useMeanings();
   const turn = useTurn(seconds, onAnswer);
+  const { open } = turn;
+
+  const char = speakable(k) ? k.character : null;
+  // Suara kartu ini dan kartu berikutnya disiapkan selagi siswa menebak
+  const ahead = [k, after].filter((x) => x && speakable(x)).map((x) => x!.character).join("");
+  const { prepare, say, stop } = voice;
+  useEffect(() => {
+    prepare(sound ? [...ahead] : []);
+  }, [sound, ahead, prepare]);
+  useEffect(() => {
+    if (!open || !sound || !char) return;
+    say(char);
+    return stop;
+  }, [open, sound, char, say, stop]);
 
   const meaning = meaningOf(k, M);
   const word = k.words.find((w) => [...w.ja].length > 1);
-  const kun = clean(k.kunyomi).slice(0, 3);
-  const on = clean(k.onyomi).slice(0, 3);
+  const { kun, on } = readingsOf(k);
   return (
     <>
       <Deck className="is-play" under={BEHIND.slice(BEHIND.length - Math.min(left, BEHIND.length)).map((color) => ({ color }))}>
-        {turn.open ? (
+        {open ? (
           <div className="kf-card kf-back" data-testid="flashcard-back" role="status">
             <div className="kf-l" lang="ja">
               {k.character}
@@ -81,6 +108,11 @@ function KanjiTurn({ k, seconds, left, next, onAnswer }: TurnProps<KanjiFull> & 
                       <dd lang="ja">{list.join("、")}</dd>
                     </div>
                   ) : null,
+                )}
+                {char && (
+                  <button type="button" className="kf-listen" onClick={() => { voice.unlock(); say(char); }} aria-label={T.listen} title={T.listen} data-testid="flashcard-listen">
+                    <SoundIcon on />
+                  </button>
                 )}
               </dl>
               {word && (
@@ -115,10 +147,29 @@ export function Dots({ total, answers, now }: { total: number; answers: (Answer 
   );
 }
 
-export function Round({ seconds, ...round }: RoundProps<KanjiFull> & { seconds: number }) {
+export function Round({ seconds, voice, sound, onSound, ...round }: RoundProps<KanjiFull> & Sound & { seconds: number; onSound: (on: boolean) => void }) {
+  const T = useFlashText();
+  const { prepare, unlock, failed } = voice;
+  useEffect(() => () => prepare([]), [prepare]);
   return (
-    <RoundFrame {...round} label="Kanji Flashcard">
-      {(turn, key) => <KanjiTurn key={key} seconds={seconds} {...turn} />}
+    <RoundFrame
+      {...round}
+      label="Kanji Flashcard"
+      tools={
+        <button type="button" className="kf-full" aria-pressed={sound} aria-label={T.sound} title={T.sound} onClick={() => { unlock(); onSound(!sound); }} data-testid="flashcard-sound">
+          <SoundIcon on={sound} />
+          <span>{T.sound}</span>
+        </button>
+      }
+      note={
+        failed && (
+          <p className="kf-silent" role="status" data-testid="flashcard-silent">
+            {T.silent}
+          </p>
+        )
+      }
+    >
+      {(turn, key) => <KanjiTurn key={key} seconds={seconds} voice={voice} sound={sound} {...turn} />}
     </RoundFrame>
   );
 }

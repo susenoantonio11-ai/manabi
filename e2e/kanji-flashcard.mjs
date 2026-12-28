@@ -1,4 +1,4 @@
-// E2E Kanji Flashcard (docs/167): halaman awal, tebak, balik sendiri, Lupa yang muncul lagi, hasil, paket 50 kanji, jadwal ulang, jawaban yang gagal
+// E2E Kanji Flashcard (docs/167, suara docs/174): halaman awal, tebak, balik sendiri, Lupa yang muncul lagi, hasil, paket 50 kanji, jadwal ulang, jawaban yang gagal
 // tersimpan, dan tata letak sampai 360 px. Butuh backend lokal dan akun di E2E_EMAIL dan E2E_PASSWORD. OUT=folder menyimpan tangkapan layar.
 import { createRequire } from "node:module";
 import { messy } from "./messy.mjs";
@@ -10,7 +10,7 @@ const PAGE = "/kanji/flashcard";
 const { OUT } = process.env;
 const ok = (c, m) => { if (!c) throw new Error(m); console.log("✓", m); };
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ["--autoplay-policy=user-gesture-required"] });
 const errors = [];
 const login = await browser.newContext();
 const entry = await login.request.post(`${B}/api/v1/auth/login`, { data: { identifier: process.env.E2E_EMAIL, email: process.env.E2E_EMAIL, password: process.env.E2E_PASSWORD } });
@@ -166,6 +166,64 @@ async function flow() {
   await ctx.close();
 }
 
+/** Suara server (docs/174): hanya bacaan di kartu, mulai saat kartunya terbalik, bisa dimatikan, dan jujur kalau servernya mati. */
+async function sound() {
+  const { ctx, p, at, look } = await open(1440);
+  const asked = [];
+  await ctx.addInitScript(() => {
+    window.played = [];
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...a) { window.played.push(this.buffer.duration); return start.apply(this, a); };
+    speechSynthesis.speak = () => window.played.push("perangkat");
+  });
+  // Tiga detik hening, supaya tes tidak bergantung pada mesin suara. REAL_TTS=1 memakai mesin suara lokal.
+  const wav = Buffer.alloc(44 + 48000 * 3);
+  wav.write("RIFF", 0); wav.writeUInt32LE(wav.length - 8, 4); wav.write("WAVEfmt ", 8); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(24000, 24); wav.writeUInt32LE(48000, 28); wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write("data", 36); wav.writeUInt32LE(wav.length - 44, 40);
+  p.on("request", (r) => r.url().endsWith("/voice") && asked.push(decodeURIComponent(r.url().split("/").at(-2))));
+  if (!process.env.REAL_TTS) await p.route("**/voice", (r) => r.fulfill({ contentType: "audio/wav", body: wav }));
+  await p.route("**/review", (r) => r.abort());
+  const played = () => p.evaluate(() => window.played);
+  await p.goto(B + PAGE);
+  await at("flashcard-stock").waitFor();
+  await at("flashcard-source-all").click();
+  await at("flashcard-seconds-3").click();
+  ok((await at("voice-sources").count()) === 1, "tautan sumber suara tampil");
+  await at("flashcard-start").click();
+  const first = await shown(at);
+  await p.waitForTimeout(800);
+  ok(asked.length === 2 && asked[0] === first && !(await played()).length, "suara dua kartu disiapkan selagi menebak, belum berbunyi");
+  await at("flashcard-back").waitFor();
+  await p.waitForFunction(() => window.played.length === 1);
+  ok(true, "bacaan diucapkan sendiri saat kartunya terbalik");
+  await look("suara");
+  await at("flashcard-listen").click();
+  await p.waitForFunction(() => window.played.length === 2);
+  ok(asked.length === 2, "tombol suara mengulang tanpa meminta server lagi");
+  await at("flashcard-got").click();
+  await at("flashcard-sound").click();
+  await at("flashcard-turn").click();
+  await p.waitForTimeout(600);
+  ok((await played()).length === 2, "suara dimatikan: kartu terbalik tanpa bunyi");
+  await at("flashcard-listen").click();
+  await p.waitForFunction(() => window.played.length === 3);
+  ok(!(await played()).includes("perangkat"), "tombolnya tetap bisa ditekan, tidak pernah suara perangkat");
+  await p.reload();
+  await at("flashcard-start").click();
+  ok((await at("flashcard-sound").getAttribute("aria-pressed")) === "false", "pilihan suara diingat");
+  // Server suara mati
+  await p.unroute("**/voice");
+  await p.route("**/voice", (r) => r.fulfill({ status: 503, json: {} }));
+  await p.reload();
+  await at("flashcard-start").click();
+  await at("flashcard-sound").click();
+  await at("flashcard-turn").click();
+  await at("flashcard-silent").waitFor();
+  ok(!(await played()).length, "server suara mati: ditulis jujur, tidak dibacakan suara perangkat");
+  await look("suara-mati");
+  await ctx.close();
+}
+
 /** Tampilan di lebar dan bahasa lain, dengan 50 kartu supaya titik kemajuannya paling padat. */
 async function sizes(width, lang, height) {
   const { ctx, p, at, look } = await open(width, lang, height);
@@ -206,7 +264,7 @@ async function sizes(width, lang, height) {
 }
 
 try {
-  const run = await Promise.allSettled([flow(), sizes(1440, "en"), sizes(1024, "ja"), sizes(390, "id", 780), sizes(360, "en", 640), sizes(360, "ja", 640)]);
+  const run = await Promise.allSettled([flow(), sound(), sizes(1440, "en"), sizes(1024, "ja"), sizes(390, "id", 780), sizes(360, "en", 640), sizes(360, "ja", 640)]);
   const bad = run.filter((x) => x.status === "rejected").map((x) => x.reason);
   bad.forEach((e) => console.error("✗", e.message));
   ok(!bad.length && !errors.length, `semua lulus tanpa error halaman ${errors.join(" | ")}`);

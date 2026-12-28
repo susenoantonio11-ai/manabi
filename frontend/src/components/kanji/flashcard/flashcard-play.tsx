@@ -107,10 +107,10 @@ export function Foot({ turn: { open, spent, seconds, flip, answer }, next, say, 
 }
 
 export type RoundProps<C> = { cards: C[]; /** Level dan paketnya. */ name: string; nextOf: (k: C) => number | null; onGrade: (k: C, ok: boolean) => void; onDone: (answers: Answer[]) => void; onQuit: () => void };
-export type TurnProps<C> = { k: C; /** Kartu di belakangnya. */ left: number; next: number | null; onAnswer: (a: Answer) => void };
+export type TurnProps<C> = { k: C; /** Kartu di belakangnya. */ left: number; /** Kartu berikutnya di antrean. */ after?: C; next: number | null; onAnswer: (a: Answer) => void };
 
 /** Satu putaran. Kartu yang dijawab lupa kembali ke belakang sampai diingat, hasilnya memakai jawaban pertama. */
-export function RoundFrame<C>({ cards, name, label, nextOf, onGrade, onDone, onQuit, children }: RoundProps<C> & { label: string; children: (turn: TurnProps<C>, key: number) => ReactNode }) {
+export function RoundFrame<C>({ cards, name, label, nextOf, onGrade, onDone, onQuit, tools, note, children }: RoundProps<C> & { label: string; /** Tombol tambahan di samping Layar penuh. */ tools?: ReactNode; /** Pemberitahuan di bawah kartu. */ note?: ReactNode; children: (turn: TurnProps<C>, key: number) => ReactNode }) {
   const T = useFlashText();
   const [run, setRun] = useState<{ queue: number[]; answers: (Answer | undefined)[]; turn: number }>(() => ({ queue: cards.map((_, i) => i), answers: [], turn: 0 }));
   const view = useFullView();
@@ -145,10 +145,12 @@ export function RoundFrame<C>({ cards, name, label, nextOf, onGrade, onDone, onQ
         <span className="kf-count" data-testid="flashcard-count">
           {answered < cards.length ? fill(T.count, { x: answered + 1, n: cards.length }) : fill(T.again, { n: run.queue.length })}
         </span>
+        {tools}
         <FullButton view={view} className="kf-full" />
       </div>
       <CollectZone source={{ module: "library", label }} className="kf-stage">
-        {children({ k: cards[now], left: run.queue.length - 1, next: nextOf(cards[now]), onAnswer }, run.turn)}
+        {children({ k: cards[now], left: run.queue.length - 1, after: cards[run.queue[1]], next: nextOf(cards[now]), onAnswer }, run.turn)}
+        {note}
       </CollectZone>
     </div>
   );

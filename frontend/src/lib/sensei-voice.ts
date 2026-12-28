@@ -37,12 +37,21 @@ async function audioFetch(url: string, init: RequestInit = {}, tries = 5): Promi
   let refreshed = false;
   for (let n = 1; ; n++) {
     let status = 0;
+    const abort = new AbortController();
+    const cancel = () => abort.abort();
+    const timer = window.setTimeout(cancel, 150_000);
+    init.signal?.addEventListener("abort", cancel);
     try {
-      const r = await fetch(url, { credentials: "same-origin", ...init, headers: { ...guestHeaders(), ...init.headers }, signal: AbortSignal.timeout(150_000) });
+      init.signal?.throwIfAborted();
+      const r = await fetch(url, { credentials: "same-origin", ...init, headers: { ...guestHeaders(), ...init.headers }, signal: abort.signal });
       if (r.ok) return await r.arrayBuffer();
       status = r.status;
     } catch {
+      if (init.signal?.aborted) throw new Error("audio dibatalkan");
       /* jaringan putus atau terlalu lama: coba lagi */
+    } finally {
+      window.clearTimeout(timer);
+      init.signal?.removeEventListener("abort", cancel);
     }
     if (status === 401 && !refreshed) {
       refreshed = true;
@@ -133,6 +142,8 @@ export class SenseiVoice {
   private files = new Map<string, Promise<string>>();
   /** WAV yang sudah atau sedang diunduh, supaya potongan pendek di tengah kalimat langsung berbunyi. */
   private wavs = new Map<string, Promise<ArrayBuffer>>();
+  /** Potongan yang masih diunduh, supaya yang tidak jadi dipakai bisa dibatalkan. */
+  private loading = new Map<string, AbortController>();
 
   constructor(private onLevel: (v: number) => void) {}
 
@@ -161,6 +172,7 @@ export class SenseiVoice {
 
   dispose() {
     this.stop();
+    this.prepareClips([]);
     for (const f of this.files.values()) void f.then(URL.revokeObjectURL).catch(() => undefined);
     this.files.clear();
     this.el = null;
@@ -304,29 +316,64 @@ export class SenseiVoice {
     return p;
   }
 
-  private async fetchWav(text: string, voice: ServerVoice, speed: number, lang: string): Promise<AudioBuffer> {
-    const data = await this.wav(text, voice, speed, lang);
+  /** Potongan pendek yang sudah disimpan server (GET), misalnya bacaan satu kanji. */
+  private clip(url: string): Promise<ArrayBuffer> {
+    const hit = this.wavs.get(url);
+    if (hit) return hit;
+    const abort = new AbortController();
+    this.loading.set(url, abort);
+    const p = audioFetch(url, { signal: abort.signal }).finally(() => this.loading.get(url) === abort && this.loading.delete(url));
+    p.catch(() => this.wavs.get(url) === p && this.wavs.delete(url));
+    this.wavs.set(url, p);
+    if (this.wavs.size > 60) this.wavs.delete(this.wavs.keys().next().value!);
+    return p;
+  }
+
+  /**
+   * Siapkan potongan yang sebentar lagi diputar. Unduhan lain dibatalkan, supaya kartu yang dilewati cepat tidak menumpuk
+   * dan menahan permintaan halaman yang lain.
+   */
+  prepareClips(urls: string[]) {
+    for (const [url, abort] of this.loading)
+      if (!urls.includes(url)) {
+        this.wavs.delete(url);
+        abort.abort();
+      }
+    for (const url of urls) void this.clip(url).catch(() => undefined);
+  }
+
+  /** Putar satu potongan pendek. Lewat Web Audio, jadi tetap berbunyi di iPhone saat mulainya bukan dari ketukan. */
+  playClip(url: string): Promise<Result> {
+    return this.playAll([() => this.clip(url)]);
+  }
+
+  private async decode(load: () => Promise<ArrayBuffer>): Promise<AudioBuffer> {
+    const data = await load();
     if (!this.ctx) throw new Error("no audio context");
     return this.ctx.decodeAudioData(data.slice(0));
   }
 
   /** Suara server: mulut digerakkan oleh amplitudo audio yang diputar. "failed" = pakai suara perangkat. */
-  async speakServer(
+  speakServer(
     sentences: string[],
     { voice = "male", speed = 1, lang = "ja" }: { voice?: ServerVoice; speed?: number; lang?: string } = {},
   ): Promise<Result> {
+    return this.playAll(sentences.map((s) => () => this.wav(s, voice, speed, lang)));
+  }
+
+  private async playAll(loads: (() => Promise<ArrayBuffer>)[]): Promise<Result> {
     this.stop();
     this.unlock();
     const ctx = this.ctx;
-    if (!ctx || !sentences.length) return "failed";
+    if (!ctx || !loads.length) return "failed";
     const my = this.token;
     const { analyser, tick } = this.meter(ctx);
-    let next: Promise<AudioBuffer> | null = this.fetchWav(sentences[0], voice, speed, lang);
+    let next: Promise<AudioBuffer> | null = this.decode(loads[0]);
     try {
-      for (let i = 0; i < sentences.length; i++) {
+      for (let i = 0; i < loads.length; i++) {
         const audio = await next!;
         if (my !== this.token) return "stopped";
-        next = i + 1 < sentences.length ? this.fetchWav(sentences[i + 1], voice, speed, lang) : null;
+        next = i + 1 < loads.length ? this.decode(loads[i + 1]) : null;
         next?.catch(() => undefined);
         if (ctx.state !== "running") await Promise.race([ctx.resume(), wait(1500)]);
         await new Promise<void>((resolve) => {
