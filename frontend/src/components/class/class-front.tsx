@@ -166,19 +166,87 @@ function Progress({ T, data: { moduleCount: count, history, average } }: { T: Cl
   return <>{s == null ? fill(T.doneOf, { a: count.done, n: count.total }) : fill(T.doneOfWithAverage, { a: count.done, n: count.total, s })}</>;
 }
 
-/** Catatan pelajaran lain, riwayat, dan tujuan siswa di tab Catatan kelas yang tidak punya halaman depan (docs/160). */
-export function StudyRecord({ data, hub }: { data: ClassDashboardData; hub: string }) {
+/**
+ * Tab Catatan di ruang kelas (docs/160, docs/182): buku yang terbuka di kiri, lalu daftar catatan, riwayat, progres, dan tujuan
+ * di kolom sempit di kanan. Memilih catatan lain membukanya di buku yang sama, hanya untuk dibaca.
+ */
+export function RoomNotes({ data, hub, current, children }: { data: ClassDashboardData; hub: string; current: { key: string | null; title: string; finished: boolean }; children: ReactNode }) {
   const { locale } = useI18n();
   const T = CLASSROOM_TEXT[locale];
+  const notes = useCourseNotes(data.course, true);
+  const [key, setKey] = useState<string | null>(null);
+  const others = (notes?.items ?? []).filter((x) => x.lesson_key !== current.key);
+  const note = others.find((x) => x.lesson_key === key) ?? null;
+  const day = new Intl.DateTimeFormat(INTL_LOCALE[locale], { day: "numeric", month: "long" });
   const count = data.moduleCount;
   const left = count ? Math.max(0, count.total - count.done) : 0;
+  const name = data.module ?? hub;
   return (
-    <div className="jh scr-own scr-record" data-testid="room-record">
-      <p data-testid="dash-progress">
-        <b>{data.module ?? hub}.</b> <Progress T={T} data={data} />
-      </p>
-      <Notebook T={T} data={data} />
-      {count?.unit === "meeting" && left > 0 && <GoalCard T={T} left={left} module={data.module ?? hub} />}
+    <div className="ctb-cols" data-testid="room-record">
+      <div className="ctb-main">
+        {note ? (
+          <NotePage title={note.title} page={note.page} date={note.finished_at ?? note.updated_at} finished={!!note.finished_at} facing={<DrawingView strokes={note.page.drawing} />}>
+            {note.page.free && (
+              <div className="ctb-free">
+                <span className="scr-freelabel">{T.freeNote}</span>
+                <p className="scr-hand">{note.page.free}</p>
+              </div>
+            )}
+            <NoteLinks T={T} note={note} />
+          </NotePage>
+        ) : (
+          children
+        )}
+      </div>
+      <aside className="ctb-side">
+        <section aria-labelledby="scr-notes" data-testid="dash-notes">
+          <h3 id="scr-notes">{T.notesList}</h3>
+          {notes?.error && <p role="alert">{T.notesFailed}</p>}
+          <div className="ctb-list mnb-scroll" role="group" aria-label={T.notesList} aria-busy={!notes || undefined}>
+            {current.key && (
+              <button type="button" aria-pressed={!note} onClick={() => setKey(null)}>
+                <span lang="ja">{current.title}</span>
+                <b>{current.finished ? T.done : T.going}</b>
+              </button>
+            )}
+            {others.map((x) => (
+              <button key={x.lesson_key} type="button" aria-pressed={x === note} onClick={() => setKey(x.lesson_key)} data-testid="note-row">
+                <span lang="ja">{x.title}</span>
+                <small>{day.format(new Date(x.finished_at ?? x.updated_at))}</small>
+                <b>{x.finished_at ? T.done : T.going}</b>
+              </button>
+            ))}
+          </div>
+          <History T={T} data={data} folded />
+        </section>
+        {count && count.total > 0 && (
+          <section data-testid="dash-progress">
+            <h3>{name}</h3>
+            <p className="ctb-meter" aria-hidden>
+              <i style={{ width: `${(count.done / count.total) * 100}%` }} />
+            </p>
+            <p>
+              <Progress T={T} data={data} />
+            </p>
+          </section>
+        )}
+        {count?.unit === "meeting" && left > 0 && <GoalCard T={T} left={left} module={name} />}
+      </aside>
+    </div>
+  );
+}
+
+function NoteLinks({ T, note }: { T: ClassroomText; note: Note }) {
+  return (
+    <div className="scr-actions">
+      <Link href={note.href} className="scr-btn" data-testid="note-open">
+        {T.reopen}
+      </Link>
+      {note.page.wrong.length > 0 && (
+        <Link href={`${note.href}${note.href.includes("?") ? "&" : "?"}step=try`} className="scr-btn is-line" data-testid="note-redo">
+          {fill(T.redo, { n: note.page.wrong.length })}
+        </Link>
+      )}
     </div>
   );
 }
@@ -223,16 +291,7 @@ function Notebook({ T, data }: { T: ClassroomText; data: ClassDashboardData }) {
                   <DrawingView strokes={note.page.drawing} />
                 </section>
               )}
-              <div className="scr-actions">
-                <Link href={note.href} className="scr-btn" data-testid="note-open">
-                  {T.reopen}
-                </Link>
-                {note.page.wrong.length > 0 && (
-                  <Link href={`${note.href}${note.href.includes("?") ? "&" : "?"}step=try`} className="scr-btn is-line" data-testid="note-redo">
-                    {fill(T.redo, { n: note.page.wrong.length })}
-                  </Link>
-                )}
-              </div>
+              <NoteLinks T={T} note={note} />
             </NotePage>
           </div>
         ) : (
@@ -249,13 +308,12 @@ function Notebook({ T, data }: { T: ClassroomText; data: ClassDashboardData }) {
   );
 }
 
-function History({ T, data }: { T: ClassroomText; data: ClassDashboardData }) {
+function History({ T, data, folded = false }: { T: ClassroomText; data: ClassDashboardData; folded?: boolean }) {
   const { locale } = useI18n();
   const items = data.history;
   const day = new Intl.DateTimeFormat(INTL_LOCALE[locale], { day: "numeric", month: "long", year: "numeric" });
-  return (
-    <div className="scr-history" data-testid="dash-history">
-      <h3>{T.history}</h3>
+  const list = (
+    <>
       {!items ? (
         <p aria-busy>…</p>
       ) : !items.length ? (
@@ -272,6 +330,17 @@ function History({ T, data }: { T: ClassroomText; data: ClassDashboardData }) {
             ))}
           </ul>
       )}
+    </>
+  );
+  return folded ? (
+    <details className="scr-history" data-testid="dash-history">
+      <summary>{T.history}</summary>
+      {list}
+    </details>
+  ) : (
+    <div className="scr-history" data-testid="dash-history">
+      <h3>{T.history}</h3>
+      {list}
     </div>
   );
 }
@@ -284,7 +353,7 @@ function GoalCard({ T, left, module }: { T: ClassroomText; left: number; module:
   end.setDate(end.getDate() + Math.ceil((left * 7) / times));
   return (
     <section className="scr-sec" aria-labelledby="scr-when" data-testid="dash-goal">
-      <div className="scr-panelbox is-red">
+      <div className="scr-panelbox is-gold">
         <div>
           <h2 id="scr-when" className="jh-serif jh-h2">
             {T.goalTitle}

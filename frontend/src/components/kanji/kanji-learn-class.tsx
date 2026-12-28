@@ -24,7 +24,6 @@ import {
   CircleCheck,
   CircleDot,
   FileText,
-  Info,
   Languages,
   LayoutList,
   MessageSquareText,
@@ -34,6 +33,7 @@ import {
 } from "lucide-react";
 import { useClassHistory, useClassView, useRoomStart, useWatchable, type ClassDashboardData } from "@/components/class/class-dashboard";
 import { RowLock, useGuest } from "@/components/class/guest-lessons";
+import { TabColumns, TabTools } from "@/components/class/class-tabs";
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
 import type { VirtualBoard, VirtualLesson } from "@/components/class/class-lesson";
 import { RowScore } from "@/components/class/material-practice/practice-sheet";
@@ -446,97 +446,180 @@ export function KanjiLearnClass() {
     notReady ??
     (d && (
       <div className="gr-lesson kj-lesson" data-testid="kanji-lesson">
-        <div className="dk-practice__head">
-          <h3>
-            {t(k("kanjiEco.meetingN"), { n: meeting })} · {t(k("kanjiEco.moduleN"), { n: pad(moduleNo ?? 1) })}{" "}
-            <span className="dk-tag">{d.level ? `N${d.level}` : lvl}</span>
-          </h3>
-          {nav}
-        </div>
+        <TabTools>
+          <div className="gr-toolbar" role="toolbar" aria-label={t(k("kanjiEco.toolbar"))} data-testid="kanji-toolbar">
+            <button
+              type="button"
+              className={`gr-tool${furigana ? " is-on" : ""}`}
+              aria-pressed={furigana}
+              onClick={toggleFurigana}
+              data-testid="kanji-furigana"
+              title={t(k("kanjiEco.furigana"))}
+            >
+              <span lang="ja">あ</span> <span className="sr-only">{t(k("kanjiEco.furigana"))}</span>
+            </button>
+            <button
+              type="button"
+              className={`gr-tool${showTr ? " is-on" : ""}`}
+              aria-pressed={showTr}
+              onClick={() => setShowTr((v) => !v)}
+              data-testid="kanji-translation"
+              title={t(k("kanjiEco.translationToggle"))}
+            >
+              <Languages className="size-4" aria-hidden /> <span className="sr-only">{t(k("kanjiEco.translationToggle"))}</span>
+            </button>
+            <button
+              type="button"
+              className={`gr-tool${speaking ? " is-on" : ""}`}
+              aria-pressed={speaking}
+              onClick={() => (speaking ? stopAll() : readAll([d.character, ...d.words.map((w) => w.ja), ...d.sentences.map((s) => s.ja)]))}
+              data-testid="kanji-read-all"
+              title={speaking ? t(k("kanjiEco.stop")) : t(k("kanjiEco.readAll"))}
+            >
+              <Volume2 className="size-4" aria-hidden /> <span className="sr-only">{speaking ? t(k("kanjiEco.stop")) : t(k("kanjiEco.readAll"))}</span>
+            </button>
+            {nav}
+          </div>
+        </TabTools>
+        <TabColumns
+          side={
+            <>
+              <section className="gr-status" aria-label={t(k("kanjiEco.status"))}>
+                <h4>{t(k("kanjiEco.status"))}</h4>
+                <div className="dk-roadmap-levels" role="radiogroup" aria-label={t(k("kanjiEco.status"))}>
+                  {STATUS_ORDER.map((st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      role="radio"
+                      aria-checked={d.status === st}
+                      className={`dk-level${d.status === st ? " is-on" : ""}`}
+                      disabled={busy}
+                      onClick={() => void post("status", { status: st })}
+                      data-testid={`kanji-status-${st}`}
+                    >
+                      {STATUS_LABEL[st]}
+                    </button>
+                  ))}
+                </div>
+                {stateMsg && (
+                  <p className="dk-muted" role="status">
+                    {stateMsg}
+                  </p>
+                )}
+                <p className="dk-muted">{d.level_note}</p>
+                <p className="dk-muted kj-src">
+                  <SourceLink to="kanjidic2" sentences={d.sentences.map((s) => s.source_ref)} newTab />
+                </p>
+              </section>
+              <section className="gr-info" aria-label={t(k("kanjiEco.info"))}>
+                <dl>
+                  <div>
+                    <dt>Level</dt>
+                    <dd>{d.level ? `JLPT N${d.level}` : "—"}</dd>
+                  </div>
+                  {d.grade && (
+                    <div>
+                      <dt>{t(k("kanjiEco.grade"))}</dt>
+                      <dd>{d.grade <= 6 ? t(k("kanjiEco.gradeSd"), { n: d.grade }) : d.grade === 8 ? t(k("kanjiEco.gradeSmp")) : "Jinmeiyō"}</dd>
+                    </div>
+                  )}
+                  {d.frequency && (
+                    <div>
+                      <dt>{t(k("kanjiEco.frequency"))}</dt>
+                      <dd>#{d.frequency}</dd>
+                    </div>
+                  )}
+                </dl>
+              </section>
+              <div className="mcl-actions">
+                <div className="ctb-dock">
+                  <button type="button" className="ctb-go" onClick={() => setParam({ tab: "practice" })}>
+                    {t(k("kanjiEco.drillTitle"))}
+                  </button>
+                </div>
+                {idx < items.length - 1 ? (
+                  <button type="button" className="ctb-next" onClick={() => go(items[idx + 1])}>
+                    {t(k("dokkai.next"))} <ChevronRight className="size-4" aria-hidden />
+                  </button>
+                ) : (
+                  moduleNo &&
+                  list &&
+                  moduleNo < list.modules.length && (
+                    <button type="button" className="ctb-next" onClick={() => pickModule(moduleNo + 1)} data-testid="kanji-next-module">
+                      {t(k("kanjiEco.nextModule"))} <ChevronRight className="size-4" aria-hidden />
+                    </button>
+                  )
+                )}
+              </div>
+            </>
+          }
+        >
+          <div className="dk-practice__head">
+            <h3>
+              {t(k("kanjiEco.meetingN"), { n: meeting })} · {t(k("kanjiEco.moduleN"), { n: pad(moduleNo ?? 1) })}{" "}
+              <span className="dk-tag">{d.level ? `N${d.level}` : lvl}</span>
+            </h3>
+          </div>
 
-        <section className="kj-top">
-          <div className="kj-char-card">
-            <span className="kj-char" lang="ja" data-testid="kanji-char">
-              {d.character}
-            </span>
-            <p className="kj-char-card__read" lang="ja">
-              {[...d.on.slice(0, 2).map((r) => r.reading), ...d.kun.slice(0, 2).map((r) => r.reading)].join("・")}
-            </p>
-            <p className="kj-char-card__meaning" data-testid="kanji-meaning">
-              <Mean m={M.kanji(d)} />
-            </p>
-            <div className="gr-pattern__actions">
-              <button type="button" className="mcl-outline-btn" onClick={() => speakJa(d.character)}>
-                <Volume2 className="size-4" aria-hidden /> {t(k("kanjiEco.listen"))}
-              </button>
-              <button
-                type="button"
-                className={`mcl-outline-btn${d.bookmarked ? " is-on" : ""}`}
-                aria-pressed={d.bookmarked}
-                disabled={busy}
-                onClick={() => void post("bookmark", { bookmarked: !d.bookmarked })}
-                data-testid="kanji-bookmark"
-              >
-                <Bookmark className="size-4" aria-hidden /> {t(k(d.bookmarked ? "kanjiEco.bookmarked" : "kanjiEco.bookmark"))}
-              </button>
+          <section className="kj-top">
+            <div className="kj-char-card">
+              <span className="kj-char" lang="ja" data-testid="kanji-char">
+                {d.character}
+              </span>
             </div>
-          </div>
-          <div className="kj-stroke" data-testid="kanji-stroke">
-            <h4>
-              <PenLine className="size-4" aria-hidden /> {t(k("kanjiEco.strokeTitle"))}
-            </h4>
-            <StrokeOrder char={d.character} />
-          </div>
-        </section>
-
-        <div className="kj-info-grid">
-          <section className="gr-info kj-info" aria-label={t(k("kanjiEco.info"))}>
-            <h4>
-              <Info className="inline size-4" aria-hidden /> {t(k("kanjiEco.info"))}
-            </h4>
-            <dl>
-              <div>
-                <dt>Onyomi</dt>
-                <dd lang="ja">{d.on.map((r) => `${r.reading} (${r.romaji})`).join(", ") || "—"}</dd>
+            <div className="kj-about">
+              <p className="kj-char-card__meaning" data-testid="kanji-meaning">
+                <Mean m={M.kanji(d)} />
+              </p>
+              <div className="gr-pattern__actions">
+                <button type="button" className="mcl-outline-btn" onClick={() => speakJa(d.character)} title={t(k("kanjiEco.listen"))}>
+                  <Volume2 className="size-4" aria-hidden /> <span className="sr-only">{t(k("kanjiEco.listen"))}</span>
+                </button>
+                <button
+                  type="button"
+                  className={`mcl-outline-btn${d.bookmarked ? " is-on" : ""}`}
+                  aria-pressed={d.bookmarked}
+                  disabled={busy}
+                  onClick={() => void post("bookmark", { bookmarked: !d.bookmarked })}
+                  data-testid="kanji-bookmark" title={t(k(d.bookmarked ? "kanjiEco.bookmarked" : "kanjiEco.bookmark"))}>
+                  <Bookmark className="size-4" aria-hidden /> <span className="sr-only">{t(k(d.bookmarked ? "kanjiEco.bookmarked" : "kanjiEco.bookmark"))}</span>
+                </button>
               </div>
-              <div>
-                <dt>Kunyomi</dt>
-                <dd lang="ja">{d.kun.map((r) => `${r.reading} (${r.romaji})`).join(", ") || "—"}</dd>
-              </div>
-              <div>
-                <dt>{t(k("kanjiEco.meaningLabel"))}</dt>
-                <dd>{M.lang === "en" ? d.meanings_en.join(", ") || "—" : <Mean m={M.kanji(d)} />}</dd>
-              </div>
-              <div>
-                <dt>{t(k("kanjiEco.strokes"))}</dt>
-                <dd>{d.stroke_count ?? "—"}</dd>
-              </div>
-              {d.radical && (
+              <dl>
                 <div>
-                  <dt>{t(k("kanjiEco.radical"))}</dt>
-                  <dd>
-                    <span lang="ja">{d.radical}</span>
-                    {d.radical_name ? ` (${d.radical_name})` : ""}
-                  </dd>
+                  <dt>Onyomi</dt>
+                  <dd lang="ja">{d.on.map((r) => `${r.reading} (${r.romaji})`).join(", ") || "—"}</dd>
                 </div>
-              )}
-              <div>
-                <dt>Level</dt>
-                <dd>{d.level ? `JLPT N${d.level}` : "—"}</dd>
-              </div>
-              {d.grade && (
                 <div>
-                  <dt>{t(k("kanjiEco.grade"))}</dt>
-                  <dd>{d.grade <= 6 ? t(k("kanjiEco.gradeSd"), { n: d.grade }) : d.grade === 8 ? t(k("kanjiEco.gradeSmp")) : "Jinmeiyō"}</dd>
+                  <dt>Kunyomi</dt>
+                  <dd lang="ja">{d.kun.map((r) => `${r.reading} (${r.romaji})`).join(", ") || "—"}</dd>
                 </div>
-              )}
-              {d.frequency && (
                 <div>
-                  <dt>{t(k("kanjiEco.frequency"))}</dt>
-                  <dd>#{d.frequency}</dd>
+                  <dt>{t(k("kanjiEco.meaningLabel"))}</dt>
+                  <dd>{M.lang === "en" ? d.meanings_en.join(", ") || "—" : <Mean m={M.kanji(d)} />}</dd>
                 </div>
-              )}
-            </dl>
+                <div>
+                  <dt>{t(k("kanjiEco.strokes"))}</dt>
+                  <dd>{d.stroke_count ?? "—"}</dd>
+                </div>
+                {d.radical && (
+                  <div>
+                    <dt>{t(k("kanjiEco.radical"))}</dt>
+                    <dd>
+                      <span lang="ja">{d.radical}</span>
+                      {d.radical_name ? ` (${d.radical_name})` : ""}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+            </div>
+            <div className="kj-stroke" data-testid="kanji-stroke">
+              <h4>
+                <PenLine className="size-4" aria-hidden /> {t(k("kanjiEco.strokeTitle"))}
+              </h4>
+              <StrokeOrder char={d.character} />
+            </div>
           </section>
 
           <section className="gr-examples kj-words" aria-labelledby="kj-words-title">
@@ -573,108 +656,41 @@ export function KanjiLearnClass() {
               </ul>
             )}
           </section>
-        </div>
 
-        <KanjiOrigin char={d.character} />
+          <section className="gr-examples" aria-labelledby="kj-sent-title">
+            {sec(<FileText className="size-4" />, t(k("kanjiEco.sentences")), "kj-sent-title")}
+            {d.sentences.length === 0 ? (
+              <p className="mcl-note">{t(k("kanjiEco.noSentences"))}</p>
+            ) : (
+              <ol>
+                {d.sentences.map((s, i) => (
+                  <li key={s.ja} className="gr-example" data-testid="kanji-sentence">
+                    <Volume2 className="gr-example__icon size-4" aria-hidden />
+                    <div>
+                      {furigana && sentenceTokens?.[i]?.length ? (
+                        <FuriganaText tokens={sentenceTokens[i]!} target={d.character} overlap className="gr-example__ja" />
+                      ) : (
+                        <p lang="ja" className="gr-example__ja">
+                          {s.ja}
+                        </p>
+                      )}
+                      {showTr && M.example(s).text && (
+                        <p className="gr-example__tr" data-collect-ignore>
+                          <Mean m={M.example(s)} />
+                        </p>
+                      )}
+                    </div>
+                    <button type="button" className="gr-play" onClick={() => speakJa(s.ja)} aria-label={t(k("kanjiEco.listen"))}>
+                      <PlayCircle className="size-5" aria-hidden />
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
 
-        <section className="gr-examples" aria-labelledby="kj-sent-title">
-          {sec(<FileText className="size-4" />, t(k("kanjiEco.sentences")), "kj-sent-title")}
-          {d.sentences.length === 0 ? (
-            <p className="mcl-note">{t(k("kanjiEco.noSentences"))}</p>
-          ) : (
-            <ol>
-              {d.sentences.map((s, i) => (
-                <li key={s.ja} className="gr-example" data-testid="kanji-sentence">
-                  <Volume2 className="gr-example__icon size-4" aria-hidden />
-                  <div>
-                    {furigana && sentenceTokens?.[i]?.length ? (
-                      <FuriganaText tokens={sentenceTokens[i]!} target={d.character} overlap className="gr-example__ja" />
-                    ) : (
-                      <p lang="ja" className="gr-example__ja">
-                        {s.ja}
-                      </p>
-                    )}
-                    {showTr && M.example(s).text && (
-                      <p className="gr-example__tr" data-collect-ignore>
-                        <Mean m={M.example(s)} />
-                      </p>
-                    )}
-                  </div>
-                  <button type="button" className="gr-play" onClick={() => speakJa(s.ja)} aria-label={t(k("kanjiEco.listen"))}>
-                    <PlayCircle className="size-5" aria-hidden />
-                  </button>
-                </li>
-              ))}
-            </ol>
-          )}
-        </section>
-
-        <section className="gr-status" aria-label={t(k("kanjiEco.status"))}>
-          <h4>{t(k("kanjiEco.status"))}</h4>
-          <div className="dk-roadmap-levels" role="radiogroup" aria-label={t(k("kanjiEco.status"))}>
-            {STATUS_ORDER.map((st) => (
-              <button
-                key={st}
-                type="button"
-                role="radio"
-                aria-checked={d.status === st}
-                className={`dk-level${d.status === st ? " is-on" : ""}`}
-                disabled={busy}
-                onClick={() => void post("status", { status: st })}
-                data-testid={`kanji-status-${st}`}
-              >
-                {STATUS_LABEL[st]}
-              </button>
-            ))}
-          </div>
-          {stateMsg && (
-            <p className="dk-muted" role="status">
-              {stateMsg}
-            </p>
-          )}
-          <p className="dk-muted">{d.level_note}</p>
-          <p className="dk-muted kj-src">
-            <SourceLink to="kanjidic2" sentences={d.sentences.map((s) => s.source_ref)} newTab />
-          </p>
-        </section>
-
-        <div className="gr-toolbar" role="toolbar" aria-label={t(k("kanjiEco.toolbar"))} data-testid="kanji-toolbar">
-          <button type="button" className={`gr-tool${furigana ? " is-on" : ""}`} aria-pressed={furigana} onClick={toggleFurigana} data-testid="kanji-furigana">
-            <span lang="ja">あ</span> {t(k("kanjiEco.furigana"))}
-          </button>
-          <button type="button" className={`gr-tool${showTr ? " is-on" : ""}`} aria-pressed={showTr} onClick={() => setShowTr((v) => !v)} data-testid="kanji-translation">
-            <Languages className="size-4" aria-hidden /> {t(k("kanjiEco.translationToggle"))}
-          </button>
-          <button
-            type="button"
-            className={`gr-tool${speaking ? " is-on" : ""}`}
-            aria-pressed={speaking}
-            onClick={() => (speaking ? stopAll() : readAll([d.character, ...d.words.map((w) => w.ja), ...d.sentences.map((s) => s.ja)]))}
-            data-testid="kanji-read-all"
-          >
-            <Volume2 className="size-4" aria-hidden /> {speaking ? t(k("kanjiEco.stop")) : t(k("kanjiEco.readAll"))}
-          </button>
-          <span className="gr-toolbar__spacer" />
-          {nav}
-        </div>
-        <div className="mcl-actions">
-          <button type="button" className="mcl-outline-btn" onClick={() => setParam({ tab: "practice" })}>
-            {t(k("kanjiEco.drillTitle"))}
-          </button>
-          {idx < items.length - 1 ? (
-            <button type="button" className="dk-btn" onClick={() => go(items[idx + 1])}>
-              {t(k("dokkai.next"))} <ChevronRight className="size-4" aria-hidden />
-            </button>
-          ) : (
-            moduleNo &&
-            list &&
-            moduleNo < list.modules.length && (
-              <button type="button" className="dk-btn" onClick={() => pickModule(moduleNo + 1)} data-testid="kanji-next-module">
-                {t(k("kanjiEco.nextModule"))} <ChevronRight className="size-4" aria-hidden />
-              </button>
-            )
-          )}
-        </div>
+          <KanjiOrigin char={d.character} />
+        </TabColumns>
       </div>
     ));
 
@@ -687,7 +703,7 @@ export function KanjiLearnClass() {
           <h3>
             {t(k("kanjiEco.slideTitle"))} <span lang="ja">{d.character}</span>
           </h3>
-          {nav}
+          <TabTools>{nav}</TabTools>
         </div>
         <SlideReader text={slideText} />
       </div>

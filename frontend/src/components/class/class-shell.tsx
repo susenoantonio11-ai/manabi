@@ -26,7 +26,7 @@ import { ClassChat, type ChatState } from "@/components/class/class-chat";
 import { ClassCategory } from "@/components/class/class-category";
 import { useClassView, type ClassDashboardData, type EnterClass } from "@/components/class/class-dashboard";
 import { ClassDictionary, DictionaryIcon } from "@/components/class/class-dictionary";
-import { ClassFront, StudyRecord } from "@/components/class/class-front";
+import { ClassFront, RoomNotes } from "@/components/class/class-front";
 import { roomCategory, type ClassLevels } from "@/components/class/class-list";
 import { ScoreNote } from "./material-practice/practice-sheet";
 import { ClassPracticeContext, ClassroomChatContext, STEPS, boardDate, type Step, type VirtualLesson } from "@/components/class/class-lesson";
@@ -34,6 +34,7 @@ import { NotePage, useLessonNote } from "@/components/class/class-notes";
 import { GuestNote, JoinButton, LockPanel, useGuest } from "@/components/class/guest-lessons";
 import { ClassRoom, ROOM_TABS, useFullscreen, type RoomTab } from "@/components/class/class-room";
 import { FreeBoard } from "@/components/class/free-board";
+import { TabToolsSlot } from "@/components/class/class-tabs";
 import { useClassVoice } from "@/components/class/class-voice";
 import { CLASSROOM_TEXT } from "@/components/class/classroom-text";
 import { ExplainerPanel } from "@/components/class/explainer-player";
@@ -48,6 +49,7 @@ import { isDirectRoom } from "@/lib/class-doors";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { useExplainers } from "@/lib/use-explainers";
 import "@/components/class/classroom.css";
+import "@/components/class/class-tabs.css";
 
 const k = (key: string) => key as I18nKey;
 const ROADMAP_KEY = "manabi.class.roadmapHidden";
@@ -195,6 +197,7 @@ export function ClassShell({
   const onBoard = written.key === lessonKey ? written.text : [];
   /** Bahasa mikrofon: sama dengan bahasa jawaban, sampai siswa memilih sendiri di Pengaturan. */
   const [micLang, setMicLang] = useState<string | null>(null);
+  const [toolSlot, setToolSlot] = useState<HTMLElement | null>(null);
   const [openTool, setOpenTool] = useState<ToolId | null>(null);
   /** Chat mengambang di ruang belajar. Di halaman depan dan Tambah Materi, Chat tetap salah satu alat (openTool). */
   const [roomChat, setRoomChat] = useState<ChatState>("closed");
@@ -354,7 +357,7 @@ export function ClassShell({
   );
 
   const materialTab = (
-    <CollectZone source={{ module: collectModule, label: title }}>
+    <CollectZone source={{ module: collectModule, label: title }} className="ctb is-material">
       <div className="mcl-heading">
         <div className="min-w-0">
           <p className="mcl-eyebrow">{eyebrow}</p>
@@ -364,17 +367,22 @@ export function ClassShell({
           <p className="mcl-sub">{subtitle}</p>
         </div>
       </div>
-      {subs.length > 1 && (
-        <div className="scr-modes" role="tablist" aria-label={T.subLabel}>
-          {subs.map((x) => (
-            <button key={x} type="button" role="tab" aria-selected={x === sub} onClick={() => onTab(x)} data-testid={`class-tab-${x}`}>
-              {T.sub[x]}
-            </button>
-          ))}
-        </div>
-      )}
+      <div className="ctb-bar">
+        {subs.length > 1 && (
+          <div className="ctb-tabs" role="tablist" aria-label={T.subLabel}>
+            {subs.map((x) => (
+              <button key={x} type="button" role="tab" aria-selected={x === sub} onClick={() => onTab(x)} data-testid={`class-tab-${x}`}>
+                {T.sub[x]}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="ctb-end" ref={setToolSlot} />
+      </div>
       {direct && sub === "material" && dashboard?.extra && <div className="mcl-scope scr-finder">{dashboard.extra(enter)}</div>}
-      <div data-testid={`class-panel-${sub}`}>{tabs.find((x) => x.id === sub)?.content}</div>
+      <TabToolsSlot.Provider value={toolSlot}>
+        <div data-testid={`class-panel-${sub}`}>{tabs.find((x) => x.id === sub)?.content}</div>
+      </TabToolsSlot.Provider>
       {footer}
     </CollectZone>
   );
@@ -419,7 +427,7 @@ export function ClassShell({
     if (tab === "explain") return <ExplainerPanel explained={explained} sound={voice.player} onEdit={canAddMaterial ? openEdit : undefined} />;
     if (tab === "practice")
       return (
-        <CollectZone source={{ module: collectModule, label: title }}>
+        <CollectZone source={{ module: collectModule, label: title }} className="ctb is-practice">
           <ClassPracticeContext.Provider value={{ name, askSensei: chatTool ? () => setRoomChat("open") : null }}>
             <div data-testid="class-panel-practice">{tabs.find((x) => x.id === "practice")?.content}</div>
           </ClassPracticeContext.Provider>
@@ -427,39 +435,45 @@ export function ClassShell({
       );
     if (tab === "material") return materialTab;
     const page = (
-      <NotePage title={heading} page={note.page} date={note.finishedAt} finished={!!note.finishedAt}>
+      <NotePage
+        title={heading}
+        page={note.page}
+        date={note.finishedAt}
+        finished={!!note.finishedAt}
+        facing={<FreeBoard key={lessonKey} strokes={note.page.drawing} onChange={(drawing) => note.patch({ drawing })} disabled={!lessonKey || note.state === "loading"} />}
+      >
         {note.page.wrong.length > 0 && (
-          <div className="scr-actions">
-            <button
-              type="button"
-              className="scr-btn is-line"
-              onClick={() => {
-                onStep("try");
-                goTab("board");
-              }}
-              data-testid="note-redo"
-            >
-              {fill(T.redo, { n: note.page.wrong.length })}
-            </button>
-          </div>
+          <button
+            type="button"
+            className="ctb-link"
+            onClick={() => {
+              onStep("try");
+              goTab("board");
+            }}
+            data-testid="note-redo"
+          >
+            {fill(T.redo, { n: note.page.wrong.length })}
+          </button>
         )}
-        <label className="scr-free">
+        <label className="ctb-free">
           <span className="scr-freelabel">{T.freeNote}</span>
-          <textarea className="scr-field" rows={3} maxLength={5000} value={note.page.free} onChange={(e) => note.patch({ free: e.target.value })} disabled={!lessonKey || note.state === "loading"} data-testid="virtual-notes" />
+          <textarea rows={3} maxLength={5000} value={note.page.free} onChange={(e) => note.patch({ free: e.target.value })} disabled={!lessonKey || note.state === "loading"} data-testid="virtual-notes" />
         </label>
-        <section className="scr-free" aria-label={T.free}>
-          <span className="scr-freelabel">{T.free}</span>
-          <FreeBoard key={lessonKey} strokes={note.page.drawing} onChange={(drawing) => note.patch({ drawing })} disabled={!lessonKey || note.state === "loading"} />
-        </section>
-        <p role="status">{note.state === "failed" ? T.saveFailed : note.state === "saving" ? T.saving : T.notesHelp}</p>
+        <p role="status" className="ctb-saved">
+          {note.state === "failed" ? T.saveFailed : note.state === "saving" ? T.saving : T.notesHelp}
+        </p>
       </NotePage>
     );
-    if (!direct || !dashboard) return page;
     return (
-      <>
-        {page}
-        <StudyRecord data={dashboard} hub={crumbs.at(-2)?.label ?? title} />
-      </>
+      <div className="ctb is-notes">
+        {!direct || !dashboard ? (
+          page
+        ) : (
+          <RoomNotes key={lessonKey ?? ""} data={dashboard} hub={crumbs.at(-2)?.label ?? title} current={{ key: lessonKey, title: heading, finished: !!note.finishedAt }}>
+            {page}
+          </RoomNotes>
+        )}
+      </div>
     );
   };
 

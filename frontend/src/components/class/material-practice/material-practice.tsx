@@ -557,9 +557,11 @@ function Setup({ T, title, mode, supply, stale, picked, onPicked, chips, others,
             </li>
           ))}
         </Sheet>
-        <button type="button" className="mpr-go" disabled={!total || stale || busy === "busy"} onClick={() => act(() => onStart({ mix, source, feedback }))} data-testid="practice-start">
-          {fill(card ? T.startCard : T.start, { n: total })}
-        </button>
+        <div className="ctb-dock">
+          <button type="button" className="mpr-go" disabled={!total || stale || busy === "busy"} onClick={() => act(() => onStart({ mix, source, feedback }))} data-testid="practice-start">
+            {fill(card ? T.startCard : T.start, { n: total })}
+          </button>
+        </div>
         <p className="mpr-small">{mode.kind === "server" ? T.keep : T.keepLocal}</p>
         {busy === "failed" && (
           <p className="mpr-small" role="alert">

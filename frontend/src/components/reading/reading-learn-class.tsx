@@ -16,6 +16,7 @@ import { useAuth } from "@/components/auth/auth-provider";
 import type { VirtualBoard, VirtualLesson } from "@/components/class/class-lesson";
 import { useClassHistory, useRoomStart, useWatchable, type ClassDashboardData } from "@/components/class/class-dashboard";
 import { RowLock, useGuest } from "@/components/class/guest-lessons";
+import { TabColumns, TabTools } from "@/components/class/class-tabs";
 import { ClassShell, type ClassTool } from "@/components/class/class-shell";
 import { RowScore } from "@/components/class/material-practice/practice-sheet";
 import { useMaterialScores } from "@/components/class/material-practice/practice-store";
@@ -248,26 +249,154 @@ export function ReadingLearnClass() {
 
   const bookTab = lesson.book && (
     <div className="gr-lesson kj-lesson" data-testid="reading-book-lesson">
-      <div className="dk-practice__head">
-        <h3>
-          {`${lessonName}: ${name}`} <span className="dk-tag">{`N${level}`}</span>
-        </h3>
-        {nav}
-      </div>
-      <p data-testid="reading-book-goal">{lesson.book.goal}</p>
-      {bookPage}
-      {lesson.lines.length > 0 && (
+      <TabTools>
+        <div className="gr-toolbar" role="toolbar" aria-label={t(k("kanjiEco.toolbar"))}>
+          {lesson.lines.length > 0 && (
+            <button
+              type="button"
+              className={`gr-tool${showTr ? " is-on" : ""}`}
+              aria-pressed={showTr}
+              onClick={() => setShowTr(!showTr)}
+              data-testid="reading-translation"
+              title={T.translation}
+            >
+              <Languages className="size-4" aria-hidden /> <span className="sr-only">{T.translation}</span>
+            </button>
+          )}
+          {nav}
+        </div>
+      </TabTools>
+      <TabColumns
+        side={
+          <>
+            <div className="mcl-actions">
+              <div className="ctb-dock">
+                <button
+                  type="button"
+                  className="ctb-go"
+                  onClick={() => setParam({ tab: "practice", drill: "quiz", lesson: lesson.id, level: String(level) })}
+                  data-testid="reading-book-practice"
+                >
+                  <PlayCircle className="size-4" aria-hidden /> {T.toPractice}
+                </button>
+              </div>
+              <button type="button" className="mcl-outline-btn" disabled={isCleared(done, lesson.id)} onClick={finishBook} data-testid="reading-book-done">
+                <CircleCheck className="size-4" aria-hidden /> {isCleared(done, lesson.id) ? T.bookMarked : T.bookMark}
+              </button>
+              {next && (
+                <button type="button" className="ctb-next" onClick={() => go(next)}>
+                  {T.nextReading} <ChevronRight className="size-4" aria-hidden />
+                </button>
+              )}
+            </div>
+          </>
+        }
+      >
+        <div className="dk-practice__head">
+          <h3>
+            {`${lessonName}: ${name}`} <span className="dk-tag">{`N${level}`}</span>
+          </h3>
+        </div>
+        <p data-testid="reading-book-goal">{lesson.book.goal}</p>
+        {bookPage}
+        {lesson.lines.length > 0 && (
+          <section className="gr-examples" aria-labelledby="rl-title">
+            <h2 id="rl-title" className="rd-lesson-title" lang="ja" data-testid="reading-title">
+              {lesson.title}
+            </h2>
+            <ol>
+              {lesson.lines.map(([line, ...meaning], i) => (
+                <li key={i} className="gr-example" data-testid="reading-line">
+                  <FileText className="gr-example__icon size-4" aria-hidden />
+                  <div>
+                    <p lang="ja" className="gr-example__ja">
+                      <RubyLine text={lesson.book!.ruby[i]} />
+                    </p>
+                    {showTr && (
+                      <p className="gr-example__tr" data-collect-ignore>
+                        {translate(meaning, locale)}
+                      </p>
+                    )}
+                  </div>
+                  <button type="button" className="gr-play" onClick={() => speakJa(line)} aria-label={T.listen}>
+                    <Volume2 className="size-5" aria-hidden />
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+        <p className="avc-note" data-collect-ignore>
+          {fill(T.bookNote, { l: level })}
+        </p>
+      </TabColumns>
+    </div>
+  );
+
+  const classTab = bookTab || (
+    <div className="gr-lesson kj-lesson" data-testid="reading-lesson">
+      <TabTools>
+        <div className="gr-toolbar" role="toolbar" aria-label={t(k("kanjiEco.toolbar"))}>
+          <button
+            type="button"
+            className={`gr-tool${showTr ? " is-on" : ""}`}
+            aria-pressed={showTr}
+            onClick={() => setShowTr(!showTr)}
+            data-testid="reading-translation"
+            title={T.translation}
+          >
+            <Languages className="size-4" aria-hidden /> <span className="sr-only">{T.translation}</span>
+          </button>
+          {nav}
+        </div>
+      </TabTools>
+      <TabColumns
+        side={
+          <>
+            <p>{fill(T.stepsOf, { a: stepsDone(done, lesson.id) })}</p>
+            <div className="mcl-actions">
+              <div className="ctb-dock">
+                <button
+                  type="button"
+                  className="ctb-go"
+                  onClick={() => setParam({ room: null, lesson: lesson.id, level: String(level), tab: "board" })}
+                  data-testid="reading-to-board"
+                >
+                  <PlayCircle className="size-4" aria-hidden /> {T.toBoard}
+                </button>
+              </div>
+              <button
+                type="button"
+                className="mcl-outline-btn"
+                onClick={() => setParam({ tab: "practice", drill: "quiz", lesson: lesson.id, level: String(level) })}
+              >
+                {T.toPractice}
+              </button>
+              {next && (
+                <button type="button" className="ctb-next" onClick={() => go(next)}>
+                  {T.nextReading} <ChevronRight className="size-4" aria-hidden />
+                </button>
+              )}
+            </div>
+          </>
+        }
+      >
+        <div className="dk-practice__head">
+          <h3>
+            {`${lessonName}: ${name}`} <span className="dk-tag">{`N${level}`}</span>
+          </h3>
+        </div>
         <section className="gr-examples" aria-labelledby="rl-title">
           <h2 id="rl-title" className="rd-lesson-title" lang="ja" data-testid="reading-title">
             {lesson.title}
           </h2>
           <ol>
-            {lesson.lines.map(([line, ...meaning], i) => (
-              <li key={i} className="gr-example" data-testid="reading-line">
+            {lesson.lines.map(([line, ...meaning]) => (
+              <li key={line} className="gr-example" data-testid="reading-line">
                 <FileText className="gr-example__icon size-4" aria-hidden />
                 <div>
                   <p lang="ja" className="gr-example__ja">
-                    <RubyLine text={lesson.book!.ruby[i]} />
+                    {plain(line)}
                   </p>
                   {showTr && (
                     <p className="gr-example__tr" data-collect-ignore>
@@ -275,119 +404,37 @@ export function ReadingLearnClass() {
                     </p>
                   )}
                 </div>
-                <button type="button" className="gr-play" onClick={() => speakJa(line)} aria-label={T.listen}>
+                <button type="button" className="gr-play" onClick={() => speakJa(plain(line))} aria-label={T.listen}>
                   <Volume2 className="size-5" aria-hidden />
                 </button>
               </li>
             ))}
           </ol>
         </section>
-      )}
-      <div className="gr-toolbar" role="toolbar" aria-label={t(k("kanjiEco.toolbar"))}>
-        {lesson.lines.length > 0 && (
-          <button type="button" className={`gr-tool${showTr ? " is-on" : ""}`} aria-pressed={showTr} onClick={() => setShowTr(!showTr)} data-testid="reading-translation">
-            <Languages className="size-4" aria-hidden /> {T.translation}
-          </button>
-        )}
-        <span className="gr-toolbar__spacer" />
-        {nav}
-      </div>
-      <div className="mcl-actions">
-        <button type="button" className="dk-btn" onClick={() => setParam({ tab: "practice", drill: "quiz", lesson: lesson.id, level: String(level) })} data-testid="reading-book-practice">
-          <PlayCircle className="size-4" aria-hidden /> {T.toPractice}
-        </button>
-        <button type="button" className="mcl-outline-btn" disabled={isCleared(done, lesson.id)} onClick={finishBook} data-testid="reading-book-done">
-          <CircleCheck className="size-4" aria-hidden /> {isCleared(done, lesson.id) ? T.bookMarked : T.bookMark}
-        </button>
-        {next && (
-          <button type="button" className="mcl-outline-btn" onClick={() => go(next)}>
-            {T.nextReading} <ChevronRight className="size-4" aria-hidden />
-          </button>
-        )}
-      </div>
-      <p className="avc-note" data-collect-ignore>
-        {fill(T.bookNote, { l: level })}
-      </p>
-    </div>
-  );
-
-  const classTab = bookTab || (
-    <div className="gr-lesson kj-lesson" data-testid="reading-lesson">
-      <div className="dk-practice__head">
-        <h3>
-          {`${lessonName}: ${name}`} <span className="dk-tag">{`N${level}`}</span>
-        </h3>
-        {nav}
-      </div>
-      <section className="gr-examples" aria-labelledby="rl-title">
-        <h2 id="rl-title" className="rd-lesson-title" lang="ja" data-testid="reading-title">
-          {lesson.title}
-        </h2>
-        <ol>
-          {lesson.lines.map(([line, ...meaning]) => (
-            <li key={line} className="gr-example" data-testid="reading-line">
-              <FileText className="gr-example__icon size-4" aria-hidden />
-              <div>
-                <p lang="ja" className="gr-example__ja">
-                  {plain(line)}
-                </p>
-                {showTr && (
-                  <p className="gr-example__tr" data-collect-ignore>
-                    {translate(meaning, locale)}
-                  </p>
-                )}
-              </div>
-              <button type="button" className="gr-play" onClick={() => speakJa(plain(line))} aria-label={T.listen}>
-                <Volume2 className="size-5" aria-hidden />
-              </button>
-            </li>
-          ))}
-        </ol>
-      </section>
-      <section aria-labelledby="rl-words" className="grid gap-3">
-        <h3 className="gr-sec" id="rl-words">
-          <span className="gr-sec__icon" aria-hidden>
-            <KeyRound className="size-4" />
-          </span>
-          {T.keywords}
-        </h3>
-        <ul className="dk-rec-grid" data-testid="reading-words">
-          {lesson.words.map(([word, reading, ...meaning]) => (
-            <li key={word} className="dk-rec gr-rec">
-              <span className="gr-rec__pattern" lang="ja">
-                {word}
-              </span>
-              <span className="dk-rec__body">
-                <b>{translate(meaning, locale)}</b>
-                <small lang="ja">{reading}</small>
-              </span>
-            </li>
-          ))}
-        </ul>
-        <p className="dk-muted">{T.wordsHelp}</p>
-      </section>
-      <div className="gr-toolbar" role="toolbar" aria-label={t(k("kanjiEco.toolbar"))}>
-        <button type="button" className={`gr-tool${showTr ? " is-on" : ""}`} aria-pressed={showTr} onClick={() => setShowTr(!showTr)} data-testid="reading-translation">
-          <Languages className="size-4" aria-hidden /> {T.translation}
-        </button>
-        <span className="dk-muted">{fill(T.stepsOf, { a: stepsDone(done, lesson.id) })}</span>
-        <span className="gr-toolbar__spacer" />
-        {nav}
-      </div>
-      <div className="mcl-actions">
-        <button type="button" className="dk-btn" onClick={() => setParam({ room: null, lesson: lesson.id, level: String(level), tab: "board" })} data-testid="reading-to-board">
-          <PlayCircle className="size-4" aria-hidden /> {T.toBoard}
-        </button>
-        <button type="button" className="mcl-outline-btn" onClick={() => setParam({ tab: "practice", drill: "quiz", lesson: lesson.id, level: String(level) })}>
-          {T.toPractice}
-        </button>
-        {next && (
-          <button type="button" className="mcl-outline-btn" onClick={() => go(next)}>
-            {T.nextReading} <ChevronRight className="size-4" aria-hidden />
-          </button>
-        )}
-      </div>
-      <LessonSource lesson={lesson} />
+        <section aria-labelledby="rl-words">
+          <h3 className="gr-sec" id="rl-words">
+            <span className="gr-sec__icon" aria-hidden>
+              <KeyRound className="size-4" />
+            </span>
+            {T.keywords}
+          </h3>
+          <ul className="dk-rec-grid" data-testid="reading-words">
+            {lesson.words.map(([word, reading, ...meaning]) => (
+              <li key={word} className="dk-rec gr-rec">
+                <span className="gr-rec__pattern" lang="ja">
+                  {word}
+                </span>
+                <span className="dk-rec__body">
+                  <b>{translate(meaning, locale)}</b>
+                  <small lang="ja">{reading}</small>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="dk-muted">{T.wordsHelp}</p>
+        </section>
+        <LessonSource lesson={lesson} />
+      </TabColumns>
     </div>
   );
 
@@ -395,7 +442,7 @@ export function ReadingLearnClass() {
     <div className="dk-slide">
       <div className="dk-practice__head">
         <h3 lang="ja">{lesson.title}</h3>
-        {nav}
+        <TabTools>{nav}</TabTools>
       </div>
       {lesson.lines.length ? <SlideReader key={lesson.id} text={textOf(lesson).join("\n")} /> : <p className="mcl-note">{T.bookNoText}</p>}
       {!lesson.book && <LessonSource lesson={lesson} />}
