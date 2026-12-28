@@ -107,7 +107,7 @@ def test_watchable_lists_only_free_ones(client, db):
 def test_everything_else_stays_closed(client, db):
     rows = _patterns(db)
     g = rows[0].id
-    closed = [("get", "/questions"), ("get", "/study/notes?course=grammar"), ("get", "/practice/class-history?category=grammar"),
+    closed = [("get", "/questions"), ("get", "/study/notes?course=grammar"), ("get", "/study/notebook"), ("get", "/study/notebook/one?key=a"), ("get", "/practice/class-history?category=grammar"),
               ("put", f"/grammar/{g}/state"), ("delete", f"/grammar/{g}"), ("patch", f"/grammar/{g}"), ("get", "/grammar/facets"), ("post", "/study/explain"),
               ("post", "/study/tts"), ("post", "/ai/tutor/messages"), ("get", "/vocab/my"), ("get", "/vocab/progress"), ("get", "/kanji-library/export"),
               ("get", "/study/explainers/lessons"), ("get", "/learning-materials/catalog?level=5"), ("get", "/study/dictionary?q=a"),

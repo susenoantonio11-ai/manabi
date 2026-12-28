@@ -111,8 +111,16 @@ def main() -> None:
             else:
                 sitting(at + timedelta(minutes=5), rng.sample(bank[cats[ago % 5]], 8) + rng.sample(bank[cats[(ago + 2) % 5]], 3), PracticeMode.LEARNING)
             if ago % 4 == 1:
-                db.add(ClassNote(user_id=user.id, course="kanji", lesson_key=f"kanji-{ago}", title=f"Pertemuan {48 - ago}", href="/kanji/learn", page={}, finished_at=at + timedelta(minutes=33)))
+                page = {"free": f"Catatan pertemuan {48 - ago}"}
+                db.add(ClassNote(user_id=user.id, course="kanji", lesson_key=f"kanji-{ago}", title=f"Pertemuan {48 - ago}", href="/kanji/learn", page=page,
+                                 finished_at=at + timedelta(minutes=33), saved=page, saved_at=at + timedelta(minutes=33)))
         sitting(now - timedelta(minutes=65), rng.sample(bank[Category.KANJI], 24), PracticeMode.EXAM, .96)
+        # Satu catatan tata bahasa dengan coretan yang disimpan, lalu ditulisi lagi tanpa disimpan (docs/184)
+        note = {"meaning": "menjadi bisa", "form": "動詞（可能形）＋ ようになる", "example": "漢字が読めるようになりました。", "example_tr": "Sekarang saya bisa membaca kanji.",
+                "sentence": "日本語で電話ができるようになりました。", "free": "Kata kerjanya bentuk bisa.", "drawing": [{"t": "ink", "p": [200, 300, 900, 300]}, {"t": "red", "p": [550, 100, 550, 900]}]}
+        db.add(ClassNote(user_id=user.id, course="grammar", lesson_key="grammar:contoh", title="〜ようになる", href="/grammar/learn?level=4&view=class&tab=board",
+                         page={**note, "free": "Tulisan yang belum disimpan"}, saved=note, saved_at=now))
+        db.add(ClassNote(user_id=user.id, course="grammar", lesson_key="grammar:draf", title="〜てみる", href="/grammar/learn?level=4&view=class&tab=board", page={"free": "draf"}))
         for k in db.scalars(select(Kanji).where(Kanji.jlpt_level == 5)):
             db.add(StudyCard(user_id=user.id, kind=StudyCardKind.KANJI, term=k.character, meaning_id=k.meaning_id or "-", origin=ContentOrigin.SOURCE,
                              status=CollectionStatus.LEARNING, kanji_id=k.id))

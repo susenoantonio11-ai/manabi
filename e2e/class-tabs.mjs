@@ -83,7 +83,12 @@ const run = async (width, height) => {
     await tight("Catatan");
     const [a, b] = await p.evaluate(() => [...document.querySelectorAll(".ctb-page")].map((e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y }; }));
     ok(phone ? b.y > a.y : b.x > a.x && Math.abs(a.y - b.y) < 2, `${name} ${width}px: buku terbuka dua halaman`);
-    const goal = at("dash-goal").locator(".scr-panelbox");
+    ok(await at("note-save").isVisible(), `${name} ${width}px: tombol Simpan ada`);
+    if (!phone) {
+      const foot = await p.locator(".scr-foot").boundingBox();
+      ok(foot.y + foot.height <= height + 1, `${name} ${width}px: tab Catatan satu layar, garis hijau bawah terlihat`);
+    }
+    const goal = at("dash-goal");
     if (await goal.count()) ok((await goal.evaluate((e) => getComputedStyle(e).backgroundColor)) === YELLOW, `${name} ${width}px: "Kapan modul ini selesai?" kuning`);
     await p.close();
   };

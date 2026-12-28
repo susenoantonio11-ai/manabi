@@ -43,7 +43,7 @@ async function student(W, lang) {
   const { c, p, t, tidy, shot } = await open(W, lang, "MNB-TEST-0001");
   await p.goto(`${B}/my-learning`); await t("report-open").waitFor(); await p.waitForTimeout(500);
   ok(!(await t("report-body").count()), `${W} ${lang}: rapor tertutup sebelum diklik`); await tidy("tertutup");
-  const top = await p.evaluate(() => { const y = (id) => document.querySelector(`[data-testid="${id}"]`).getBoundingClientRect().top; return ["report-panel", "att-panel", "today", "programs", "skills", "misses", "stamps", "road", "shelf"].map(y); });
+  const top = await p.evaluate(() => { const y = (id) => document.querySelector(`[data-testid="${id}"]`).getBoundingClientRect().top; return ["report-panel", "att-panel", "today", "notebook", "programs", "skills", "misses", "stamps", "road", "shelf"].map(y); });
   ok(top.every((y, i) => !i || y > top[i - 1]), `${W} ${lang}: rapor paling atas, lalu absensi`);
   await t("report-open").click(); await t("report-front").waitFor(); await p.waitForTimeout(400); await tidy("halaman"); ok(!(await spill(p, "[data-testid=report-panel] .mlp")).length, `${W} ${lang}: isi rapor di dalam kertas`);
   await t("report-back").click(); await p.waitForTimeout(300); ok(!(await spill(p, "[data-testid=report-panel] .mlp")).length, `${W} ${lang}: halaman belakang di dalam kertas`); await shot("belakang", false);

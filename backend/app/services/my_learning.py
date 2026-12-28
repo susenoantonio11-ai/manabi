@@ -785,7 +785,7 @@ def overview(db: Session, user: User) -> out.MyLearning:
     last = db.scalar(select(ClassNote).where(ClassNote.user_id == user.id, ~ClassNote.lesson_key.startswith("study:"))
                      .order_by(ClassNote.updated_at.desc()).limit(1))
     kinds = dict(db.execute(select(StudyCard.kind, func.count()).where(StudyCard.user_id == user.id).group_by(StudyCard.kind)).all())
-    notes = db.scalar(select(func.count()).select_from(ClassNote).where(ClassNote.user_id == user.id)) or 0
+    notes = db.scalar(select(func.count()).select_from(ClassNote).where(ClassNote.user_id == user.id, ClassNote.saved_at.is_not(None))) or 0
     marks = db.scalar(select(func.count()).select_from(Bookmark).where(Bookmark.user_id == user.id)) or 0
     return out.MyLearning(
         report=full_report(db, f, checked_month(f, None), programs), months=months(f), programs=programs,

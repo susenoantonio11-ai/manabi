@@ -58,7 +58,7 @@ KELAS
 - Smart Classroom adalah ruang belajar tiap kelas: papan, video atau papan bersuara マナビ先生, latihan, kamus, catatan, dan chat マナビ先生.
 - Halaman Smart Classroom (/smart-classroom) menjelaskan ruang itu dan bisa dibuka tamu.
 - Tamu dan akun tanpa program aktif juga bisa masuk ke ruang keenam kelas dan mencoba dua materi pertama di setiap level, bertanda "Contoh". Materi lain, tab Latihan, Materi, dan Catatan, chat kelas, serta kamus untuk siswa dengan program aktif.
-- Memilih Vocabulary, Kanji, Reading, atau Daily Conversation di menu Jelajahi: langsung masuk ke ruang kelasnya, di tab Pembahasan bila pelajarannya punya video atau papan bersuara. Kelas lain dan levelnya dipilih di panel Pilih kategori, pencari pelajaran ada di tab Materi, catatan dan riwayat di tab Catatan.
+- Memilih Vocabulary, Kanji, Reading, atau Daily Conversation di menu Jelajahi: langsung masuk ke ruang kelasnya, di tab Pembahasan bila pelajarannya punya video atau papan bersuara. Kelas lain dan levelnya dipilih di panel Pilih kategori, pencari pelajaran ada di tab Materi, catatan dan riwayat di tab Catatan. Catatan setiap pelajaran disimpan dengan tombol Simpan di tab Catatan, lalu bisa dibaca lagi di bagian Buku catatan di My Learning.
 - Di chat kelas, siswa bisa bertanya, atau menekan "Sensei bertanya" supaya マナビ先生 yang memberi pertanyaan tentang papan yang sedang dibuka lalu memeriksa jawabannya.
 - Papan pola kalimat punya bagian コツ berisi trik singkat, tampil di pola yang コツ-nya sudah disetujui guru.
 - Di chat kelas, siswa memilih bahasa jawaban dari 12 bahasa. Pertanyaan lewat mikrofon dibacakan dalam bahasa Indonesia, Inggris, Jepang, Korea, Vietnam, atau Spanyol. Bahasa lain baru tertulis.

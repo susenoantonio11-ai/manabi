@@ -9,7 +9,7 @@ import { PenLine } from "lucide-react";
 import { BoardSoundContext, STEP_JA, STEPS, formulaRows, noteLines, wordType, type Step, type VirtualBoard, type VirtualExample, type VirtualLesson, type VirtualToken } from "@/components/class/class-lesson";
 import { BoardTip } from "@/components/class/board-tip";
 import { BoardFit, BoardZoom, useBoardZoom } from "@/components/class/board-zoom";
-import { Stamp, type LessonNote } from "@/components/class/class-notes";
+import { boardNote, Stamp, type LessonNote } from "@/components/class/class-notes";
 import { ringBell, type ClassVoice } from "@/components/class/class-voice";
 import { GUEST_TEXT } from "@/components/class/guest-text";
 import { CLASSROOM_TEXT, type ClassroomText } from "@/components/class/classroom-text";
@@ -435,12 +435,8 @@ export function ClassBoard({
 
   const finish = async () => {
     setDone("busy");
-    const ex = board?.examples[0];
     note.patch((p) => ({
-      meaning: (board?.meaning ?? "").slice(0, 300),
-      form: (board?.formation ?? board?.reading ?? "").slice(0, 300),
-      example: (ex?.ja ?? "").slice(0, 300),
-      example_tr: (ex?.tr ?? "").slice(0, 300),
+      ...boardNote(board),
       steps: [...new Set([...p.steps, "close" as const])],
     }));
     if (!(await note.finish())) return setDone("no");
