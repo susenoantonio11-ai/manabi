@@ -15,7 +15,7 @@ tidak diubah.
 | `/cards/study?kind=kanji` | dialihkan ke `/kanji/flashcard` |
 | `/cards/study`, `/cards` | dialihkan ke `/vocabulary/flashcard` |
 | Lonceng "n kartu perlu diulang" | satu pengingat untuk kata dan satu untuk kanji |
-| My Learning, "Yang mulai kamu lupakan" | dua tombol: Vocabulary Flashcard dan Kanji Flashcard |
+| My Learning, "Ulangi N kartu" | halaman flashcard jenis kartu yang paling banyak menunggu |
 | Ruang Belajar, "Kata yang kamu tandai" | langsung membuka Paket Materi di level katanya (`?level=3&pack=material`) |
 
 Alamatnya hanya di `frontend/src/lib/flashcard-links.ts`.

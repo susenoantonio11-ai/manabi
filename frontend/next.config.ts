@@ -104,6 +104,8 @@ const nextConfig: NextConfig = {
       // /resources/content-studio/[id], /practice/choukai/learning/class). ?material= membuka paketnya di kelas.
       { source: "/planner", destination: "/my-learning", permanent: false },
       { source: "/analytics", destination: "/my-learning", permanent: false },
+      // Rapor dihapus (user 2026-12-28, docs/187), tautan lamanya ke My Learning.
+      { source: "/rapor/:code", destination: "/my-learning", permanent: false },
       { source: "/program", destination: "/#program", permanent: false },
       // Halaman hafalan gabungan (/cards/study) dihapus (user 2026-12-28, docs/189), diganti dua halaman flashcard.
       ...["/cards", "/cards/study"].flatMap((source) => [

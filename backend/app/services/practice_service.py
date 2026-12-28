@@ -182,6 +182,11 @@ def availability(db: Session, user: User, include_unverified: bool) -> Availabil
     )
 
 
+def wrong_count(db: Session, user: User) -> int:
+    """Soal yang jawaban terakhirnya salah dan masih bisa dikerjakan."""
+    return db.scalar(select(func.count()).select_from(Question).where(_gradable(user, False), _last_wrong(user))) or 0
+
+
 def _mode_scope(stmt, user: User, mode: str, now: datetime):
     if mode == "review":
         return stmt.where(_due(user, now) | _last_wrong(user))

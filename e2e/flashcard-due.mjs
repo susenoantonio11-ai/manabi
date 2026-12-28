@@ -46,16 +46,17 @@ try {
       ok(!bad.length, `${page} ${width} px ${lang} rapi ${bad.join(" | ")}`);
     }
     await p.goto(`${B}/my-learning`);
-    await at("review").scrollIntoViewIfNeeded();
-    const bad = await p.evaluate(messy, ".ml-pair");
-    if (OUT) await at("review").screenshot({ path: `${OUT}/my-learning-${width}-${lang}.png` });
+    await at("ml-continue").waitFor();
+    const bad = await p.evaluate(messy, ".ml-go");
+    if (OUT) await at("ml-continue").screenshot({ path: `${OUT}/my-learning-${width}-${lang}.png` });
     ok(!bad.length && !(await p.locator("a[href^='/cards']").count()), `My Learning ${width} px ${lang} rapi, tanpa tautan lama ${bad.join(" | ")}`);
     await ctx.close();
   }));
 
   const { p, at } = await open(1440);
   await p.goto(`${B}/my-learning`);
-  ok(/3 kata/.test(await at("review-vocabulary").innerText()) && /2 kanji/.test(await at("review-kanji").innerText()), "tombol My Learning menurut jenis kartunya");
+  await at("ml-continue").waitFor();
+  ok(await p.locator("[data-testid=ml-next][href='/vocabulary/flashcard']", { hasText: "3 kartu" }).count(), "My Learning menawarkan jenis kartu yang paling banyak menunggu");
   await at("lp-bell").click();
   await p.locator("a[href='/kanji/flashcard']", { hasText: "2 kanji" }).first().waitFor();
   ok(await p.locator("a[href='/vocabulary/flashcard']", { hasText: "3 kata" }).count(), "lonceng: satu pengingat per jenis kartu");
