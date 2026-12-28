@@ -72,6 +72,27 @@ export function useClassVoice(deviceOnly = false) {
     [server, voice, deviceOnly],
   );
 
+  /** Bacakan kalimat Jepang berurutan dengan suara server saja, onAt dipanggil setiap kali kalimat berikutnya mulai. */
+  const read = useCallback(
+    async (sentences: string[], onAt: (i: number) => void): Promise<"done" | "stopped" | "failed"> => {
+      const player = voiceRef.current;
+      if (!player) return "failed";
+      const mine = ++turn.current;
+      interruptRef.current?.();
+      player.stop();
+      player.unlock();
+      setPlaying(null);
+      let st = await serverVoiceStatus();
+      if (!serverSpeaks(st, "ja")) st = await serverVoiceStatus(true);
+      if (mine !== turn.current) return "stopped";
+      setServer(st);
+      if (!serverSpeaks(st, "ja")) return "failed";
+      const chunks = sentences.flatMap((s, i) => splitForVoice(s).map((text) => ({ text, i })));
+      return player.speakServer(chunks.map((c) => c.text), { voice, onChunk: (n) => mine === turn.current && onAt(chunks[n].i) });
+    },
+    [voice],
+  );
+
   /** Bacakan jawaban Sensei dalam bahasa jawabannya. Selain "spoken", jawabannya hanya tertulis. */
   const answer = useCallback(
     async (text: string, answered: string): Promise<AnswerSound> => {
@@ -117,6 +138,7 @@ export function useClassVoice(deviceOnly = false) {
     player,
     playing,
     speak,
+    read,
     answer,
     ready,
     /** Tekan sekali = dengar, tekan lagi = berhenti. */

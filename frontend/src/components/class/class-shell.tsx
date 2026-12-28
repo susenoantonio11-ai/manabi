@@ -80,6 +80,7 @@ const SUB = ["class", "slide", "material"] as const;
 
 export function ClassShell({
   backFallback,
+  onBack,
   crumbs,
   eyebrow,
   title,
@@ -101,6 +102,8 @@ export function ClassShell({
   levels = null,
 }: {
   backFallback: string;
+  /** Tujuan tetap tombol Kembali dan Keluar, mis. dari Smartboard kembali ke beritanya. */
+  onBack?: () => void;
   crumbs: { label: string; href?: string }[];
   eyebrow: string;
   title: string;
@@ -242,7 +245,8 @@ export function ClassShell({
   const leave = () => {
     voice.stop();
     closeTool();
-    if (direct) router.push(PROGRAMS_HREF);
+    if (onBack) onBack();
+    else if (direct) router.push(PROGRAMS_HREF);
     else if (dashboard) openDashboard(!!finished && finished === lessonKey);
     else router.push(backFallback);
   };
@@ -494,7 +498,7 @@ export function ClassShell({
           root={roomRef}
           full={full}
           heading={<span lang={lesson?.board ? "ja" : undefined}>{heading}</span>}
-          back={<ClassBackButton fallback={backFallback} onBack={dashboard && !direct ? leave : undefined} />}
+          back={<ClassBackButton fallback={backFallback} onBack={onBack || (dashboard && !direct) ? leave : undefined} />}
           chip={chip}
           hint={guest ? <GuestNote /> : (tab === "board" || tab === "practice" || tab === "material") && <CollectHint />}
           minutes={Number(params.get("minutes")) || null}

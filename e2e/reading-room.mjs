@@ -138,7 +138,7 @@ ok(true, "materi soal N3 tampil sebagai sumber di roadmap");
 }
 
 // Tampilan rapi di komputer dan ponsel, tiga bahasa
-const views = [["/practice/reading/class?tab=class&level=4", "reading-lesson", "kelas"], ["/practice/reading/class?tab=practice&drill=quiz&level=1", "practice-setup-quiz", "kuis"], ["/practice/reading/class?tab=practice&drill=speed&level=2", "reading-speed-go", "cepat"], ["/practice/reading/class?tab=practice&drill=flashcard", "practice-setup-flashcard", "kartu"], ["/practice/reading/class?tab=material&level=5", "reading-center", "materi"], ["/practice/reading/class?room=board&step=form&level=1&lesson=n1-1", "reading-live-board", "papan"], ["/practice/reading/library", "dokkai-library", "berita"]];
+const views = [["/practice/reading/class?tab=class&level=4", "reading-lesson", "kelas"], ["/practice/reading/class?tab=practice&drill=quiz&level=1", "practice-setup-quiz", "kuis"], ["/practice/reading/class?tab=practice&drill=speed&level=2", "reading-speed-go", "cepat"], ["/practice/reading/class?tab=practice&drill=flashcard", "practice-setup-flashcard", "kartu"], ["/practice/reading/class?tab=material&level=5", "reading-center", "materi"], ["/practice/reading/class?room=board&step=form&level=1&lesson=n1-1", "reading-live-board", "papan"], ["/practice/reading/library?article=200339&tab=slide", "dokkai-library", "berita"]];
 for (const lang of ["id", "en", "ja"]) { // bahasa bergantian karena tersimpan di akun, kedua ukuran layar bersamaan
   await Promise.all([1440, 390].map(async (w) => {
     const c = await browser.newContext({ storageState: await ctx.storageState(), viewport: { width: w, height: 900 } });
