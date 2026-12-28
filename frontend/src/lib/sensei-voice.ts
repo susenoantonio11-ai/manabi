@@ -356,12 +356,12 @@ export class SenseiVoice {
   /** Suara server: mulut digerakkan oleh amplitudo audio yang diputar. "failed" = pakai suara perangkat. */
   speakServer(
     sentences: string[],
-    { voice = "male", speed = 1, lang = "ja" }: { voice?: ServerVoice; speed?: number; lang?: string } = {},
+    { voice = "male", speed = 1, lang = "ja", onChunk }: { voice?: ServerVoice; speed?: number; lang?: string; /** Potongan ke-n mulai berbunyi. */ onChunk?: (i: number) => void } = {},
   ): Promise<Result> {
-    return this.playAll(sentences.map((s) => () => this.wav(s, voice, speed, lang)));
+    return this.playAll(sentences.map((s) => () => this.wav(s, voice, speed, lang)), onChunk);
   }
 
-  private async playAll(loads: (() => Promise<ArrayBuffer>)[]): Promise<Result> {
+  private async playAll(loads: (() => Promise<ArrayBuffer>)[], onChunk?: (i: number) => void): Promise<Result> {
     this.stop();
     this.unlock();
     const ctx = this.ctx;
@@ -388,6 +388,7 @@ export class SenseiVoice {
           };
           this.source = src;
           src.start();
+          onChunk?.(i);
           if (!this.raf) this.raf = requestAnimationFrame(tick);
         });
         if (my !== this.token) return "stopped";

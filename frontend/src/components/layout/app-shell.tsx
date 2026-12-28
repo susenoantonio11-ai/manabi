@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, type ReactNode } from "react";
 import { CollectProvider } from "@/components/collect/collect-provider";
 import { GuestLessons } from "@/components/class/guest-lessons";
@@ -78,6 +78,9 @@ const CLASS_PATHS = /^\/(course\/introduce-to-japanese\/class|course\/lesson|cou
 function PageFooter() {
   const pathname = usePathname();
   const { view } = useClassView();
+  const params = useSearchParams();
+  // Rak koran dan ruang baca memakainya, Smartboard beritanya tidak (docs/177)
+  if (pathname === "/practice/reading/library") return params.get("article") && params.get("tab") ? null : <HomeFooter />;
   // Halaman depan Smart Classroom ikut memakainya, ruang belajarnya tidak (docs/121)
   if (CLASS_PATHS.test(pathname)) return view === "dashboard" ? <HomeFooter /> : null;
   return ["/smart-classroom", "/course/jlpt", "/course/jft", "/course/introduce-to-japanese", "/grammar", "/exam", "/exam/study", "/exam/prep", "/my-learning", "/ruang-kendali", "/about/kurikulum", "/kanji/flashcard", "/vocabulary/flashcard"].includes(pathname) || /^\/(rapor|sertifikat)\//.test(pathname) ? <HomeFooter /> : null;
