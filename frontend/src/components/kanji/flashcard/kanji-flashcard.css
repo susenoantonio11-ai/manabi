@@ -61,6 +61,11 @@ html[lang="ja"] .kf h1 { font: 900 clamp(32px, 3.1vw, 44px)/1.25 var(--f); word-
 .kf-intro { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px 110px; align-items: center; padding-block: 14px 20px; }
 .is-cover { --cw: 440px; --ch: 256px; --d: 56px; --big: 180px; margin-right: calc(4 * var(--d)); }
 .kf-set { position: relative; margin-top: -88px; }
+.kf-due { display: flex; gap: 12px 24px; align-items: center; justify-content: space-between; margin-bottom: 14px; padding: 12px 14px 12px 22px; border: 1.5px solid var(--navy); border-radius: 14px; background: #fff; }
+.kf .kf-due h2 { font-size: 19px; }
+.kf-due p { font-size: 14px; }
+.kf-due .kf-cta { flex: none; min-height: 44px; background: var(--navy); font-size: 16px; }
+.kf-due .kf-cta:hover { background: #1b2447; }
 /* Tab level seperti pembatas di kotak kartu */
 .kf-tabs { position: relative; z-index: 1; display: flex; gap: 6px; padding-inline: 22px; }
 .kf-tabs button { min-width: 92px; min-height: 48px; margin-top: 8px; padding: 4px 18px; border: 1.5px solid var(--navy); border-bottom: 0; border-radius: 14px 14px 0 0; background: var(--c); font: 900 20px/1 var(--f); }
@@ -200,6 +205,7 @@ html[lang="ja"] .kf h1 { font: 900 clamp(32px, 3.1vw, 44px)/1.25 var(--f); word-
   .is-cover > i { font-size: 18px; }
   .kf-ring { left: -34px; width: 72px; height: 72px; margin-top: -36px; }
   .kf-set { margin-top: -72px; }
+  .kf-due { flex-direction: column; align-items: stretch; padding: 14px 12px; }
   .kf-tabs { gap: 4px; padding-inline: 10px; }
   .kf-tabs button { flex: 1; min-width: 0; padding-inline: 2px; font-size: 18px; }
   .kf-tabs button[aria-pressed="true"] { font-size: 22px; }

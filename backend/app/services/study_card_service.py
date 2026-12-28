@@ -259,7 +259,7 @@ def stats(db: Session, user: User, now: datetime | None = None) -> dict:
                              .group_by(StudyCard.kind)).all())
     types = [LearningItemType.VOCABULARY, LearningItemType.KANJI]
     tracked = select(LearningProgress).where(LearningProgress.user_id == user.id, LearningProgress.item_type.in_(types))
-    due_now = db.scalar(select(func.count()).select_from(tracked.where(LearningProgress.due_at <= now).subquery())) or 0
+    due_vocabulary, due_kanji = (len(card_review_log.due_cards(db, user.id, k, now)) for k in (StudyCardKind.VOCABULARY, StudyCardKind.KANJI))
     reviewed_ids = select(LearningProgress.item_id).where(LearningProgress.user_id == user.id,
                                                           LearningProgress.item_type.in_(types))
     new = db.scalar(select(func.count()).select_from(StudyCard).where(StudyCard.user_id == user.id,
@@ -273,7 +273,7 @@ def stats(db: Session, user: User, now: datetime | None = None) -> dict:
     due_24h = db.scalar(select(func.count()).select_from(tracked.where(
         LearningProgress.due_at > now, LearningProgress.due_at <= now + timedelta(days=1)).subquery())) or 0
     return {"vocabulary": counts.get(StudyCardKind.VOCABULARY, 0), "kanji": counts.get(StudyCardKind.KANJI, 0),
-            "due_now": due_now, "new": new, "reviewed_today": today,
+            "due_now": due_vocabulary + due_kanji, "due_vocabulary": due_vocabulary, "due_kanji": due_kanji, "new": new, "reviewed_today": today,
             "vocabulary_week": week.get(StudyCardKind.VOCABULARY, 0), "kanji_week": week.get(StudyCardKind.KANJI, 0),
             "due_next_24h": due_24h,
             "favorite": db.scalar(select(func.count()).select_from(StudyCard).where(

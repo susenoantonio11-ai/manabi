@@ -28,6 +28,7 @@ import {
 import { CONTROL_ROOM_HREF } from "@/lib/control-room";
 import { PROGRAMS_HREF } from "@/lib/course-labels";
 import { api } from "@/lib/api";
+import { CARD_KINDS, FLASHCARD_HREF } from "@/lib/flashcard-links";
 import { cardStatsSchema } from "@/lib/card-schemas";
 import { AUTH_LOCALE_LABELS, AUTH_LOCALES, INTL_LOCALE } from "@/lib/i18n/auth-i18n";
 import { studentLoginHref } from "@/lib/student-login";
@@ -161,14 +162,14 @@ export function useNotices(acc: Account): { ready: boolean; items: Notice[] } {
   const N = T.notices;
   const data = acc.state === "user" ? acc.data : null;
   const active = data?.has_active ?? false;
-  const [due, setDue] = useState<number | null>(null);
+  const [due, setDue] = useState<{ vocabulary: number; kanji: number } | null>(null);
   const now = acc.state === "user" ? acc.loadedAt : 0; // jam dibaca saat data dimuat, bukan saat halaman dirender
   useEffect(() => {
     if (!active) return;
     let alive = true;
     api("/cards/stats", cardStatsSchema)
-      .then((s) => alive && setDue(s.due_now))
-      .catch(() => alive && setDue(0)); // belum login ID Siswa atau server sibuk: lonceng tetap tanpa kartu
+      .then((s) => alive && setDue({ vocabulary: s.due_vocabulary, kanji: s.due_kanji }))
+      .catch(() => alive && setDue({ vocabulary: 0, kanji: 0 })); // belum login ID Siswa atau server sibuk: lonceng tetap tanpa kartu
     return () => {
       alive = false;
     };
@@ -179,7 +180,7 @@ export function useNotices(acc: Account): { ready: boolean; items: Notice[] } {
   return {
     ready: acc.state === "anon" || (acc.state === "user" && (!active || due !== null)),
     items: [
-      ...(due ? [{ id: "due", text: N.due.replace("{n}", String(due)), go: N.dueGo, href: "/cards/study" }] : []),
+      ...CARD_KINDS.flatMap((k) => (due?.[k] ? [{ id: `due-${k}`, text: N.due[k].replace("{n}", String(due[k])), go: N.dueGo, href: FLASHCARD_HREF[k] }] : [])),
       ...(pending ? [{ id: "payment", text: N.payment.replace("{n}", String(pending)), go: N.paymentGo, href: "/my-learning#program" }] : []),
       ...all
         .filter((e) => e.status === "active" && e.expires_at && Date.parse(e.expires_at) > now && Date.parse(e.expires_at) - now < SOON_DAYS * 86_400_000)

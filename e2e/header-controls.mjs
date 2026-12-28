@@ -7,7 +7,7 @@ const BASE = process.env.BASE ?? "http://localhost:3000";
 const OUT = process.env.OUT ?? "/tmp";
 const results = [];
 const check = (name, ok, extra = "") => { results.push({ name, ok }); console.log(`${ok ? "PASS" : "FAIL"} ${name} ${extra}`); };
-const ROUTES = ["/dashboard", "/exam", "/tutor", "/cards/study", "/questions", "/import",
+const ROUTES = ["/dashboard", "/exam", "/tutor", "/kanji/flashcard", "/questions", "/import",
   "/my-learning", "/settings"];
 
 const browser = await chromium.launch();

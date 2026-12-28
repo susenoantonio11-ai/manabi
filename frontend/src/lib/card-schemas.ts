@@ -48,6 +48,8 @@ export const cardStatsSchema = z.object({
   vocabulary: z.number(),
   kanji: z.number(),
   due_now: z.number(),
+  due_vocabulary: z.number(),
+  due_kanji: z.number(),
   new: z.number(),
   reviewed_today: z.number(),
   vocabulary_week: z.number().default(0),

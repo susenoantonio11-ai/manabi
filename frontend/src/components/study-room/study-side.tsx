@@ -11,9 +11,11 @@ import { SenseiChat } from "@/components/class/sensei-chat";
 import { fill } from "@/components/course/jlpt-text";
 import { lessonHref } from "@/components/exam/result-parts";
 import { api } from "@/lib/api";
+import type { CardKind } from "@/lib/card-schemas";
 import { COLLECT_SAVED_EVENT, recentSchema } from "@/lib/collect-schemas";
 import { isPreviewId } from "@/lib/exam-preview";
 import { withReturn } from "@/lib/exam-return";
+import { materialPackHref } from "@/lib/flashcard-links";
 import type { PracticeSession, SessionItem } from "@/lib/practice-schemas";
 import { prepOf, stateOf, type Room } from "./study-data";
 import { Covered, SpeakerIcon } from "./study-lines";
@@ -181,7 +183,7 @@ export function StudyNumbers({ T, s, current, onOpen, onRepeat, onResult }: { T:
 
 // ------------------------------------------------------------------ kata yang ditandai
 
-type Marked = { id: string; term: string; reading: string; meaning: string; contextId: string; contexts: number };
+export type Marked = { id: string; kind: CardKind; jlpt_level: number | null; term: string; reading: string; meaning: string; contextId: string; contexts: number };
 /** Kata dari sesi ini yang diblok lalu disimpan ke My Favorite. Soal contoh dikenali dari nama ruangnya. */
 export function useMarked(s: PracticeSession | null, label: string) {
   const [items, setItems] = useState<Marked[]>([]);
@@ -193,7 +195,7 @@ export function useMarked(s: PracticeSession | null, label: string) {
       .then((r) =>
         setItems(
           r.items.flatMap(({ card, last_context: c }) =>
-            c && (c.question_id ? ids.includes(c.question_id) : isPreviewId(key) && c.source_label === label) ? [{ id: card.id, term: card.term, reading: card.reading, meaning: card.meaning_id, contextId: c.id, contexts: card.context_count }] : [],
+            c && (c.question_id ? ids.includes(c.question_id) : isPreviewId(key) && c.source_label === label) ? [{ id: card.id, kind: card.kind, jlpt_level: card.jlpt_level, term: card.term, reading: card.reading, meaning: card.meaning_id, contextId: c.id, contexts: card.context_count }] : [],
           ),
         ),
       )
@@ -223,7 +225,7 @@ export function StudyMarked({ T, marked, redSheet, voice }: { T: StudyText; mark
       </div>
       {marked.items.length > 0 && (
         <>
-          <Link href="/cards/study" className="rb-btn">
+          <Link href={materialPackHref(marked.items[0])} className="rb-btn">
             {T.flashcard}
           </Link>
           <ul>

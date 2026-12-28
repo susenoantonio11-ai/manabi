@@ -7,13 +7,14 @@ import { fill } from "@/components/course/jlpt-text";
 import { lessonHref } from "@/components/exam/result-parts";
 import { examSetupHref } from "@/lib/exam-room";
 import { withReturn } from "@/lib/exam-return";
+import { materialPackHref } from "@/lib/flashcard-links";
 import { prepPageHref } from "@/lib/prep-links";
 import type { PracticeSession } from "@/lib/practice-schemas";
 import { prepOf, readyAt, SESSION_SIZE, stateOf, type Room } from "./study-data";
-import { spotHref } from "./study-side";
+import { spotHref, type Marked } from "./study-side";
 import type { StudyText } from "./study-text";
 
-type Props = { T: StudyText; s: PracticeSession; room: Room; name: string; words: number; onRepeat: () => void; onAlone: () => void; onMore: () => void; onBack: () => void };
+type Props = { T: StudyText; s: PracticeSession; room: Room; name: string; words: Marked[]; onRepeat: () => void; onAlone: () => void; onMore: () => void; onBack: () => void };
 
 export function StudyDone({ T, s, room, name, words, onRepeat, onAlone, onMore, onBack }: Props) {
   const of = (state: "alone" | "helped" | "again" | null) => s.items.filter((i) => stateOf(s, i) === state);
@@ -35,7 +36,7 @@ export function StudyDone({ T, s, room, name, words, onRepeat, onAlone, onMore, 
   const steps: { key: Step; vars: Record<string, string | number>; to: string | (() => void) }[] = [];
   if (again.length) steps.push({ key: "again", vars: { n: again.length }, to: onRepeat });
   if (helped.length) steps.push({ key: "helped", vars: { n: helped.length }, to: onAlone });
-  if (words) steps.push({ key: "words", vars: { n: words }, to: "/cards/study" });
+  if (words.length) steps.push({ key: "words", vars: { n: words.length }, to: materialPackHref(words[0]) });
   if (lesson) steps.push({ key: "lesson", vars: { x: lesson[1].name, n: lesson[1].ids.length }, to: withReturn(lesson[0], spotHref(room, s.id, lesson[1].ids[0])) });
   steps.push(jft ? { key: "examJft", vars: { n: need, m: s.items.length }, to: examSetupHref("jft") } : { key: "exam", vars: { x: name, n: need, m: s.items.length }, to: examSetupHref("class", { level: room.level, category: room.all ? undefined : room.cat }) });
   // Sesi dari halaman Persiapan pulang ke analisisnya, soal berikutnya disusun di sana

@@ -1,8 +1,11 @@
 """Vocabulary Flashcard (docs/171): paket 50 kata, isi putaran, jadwal ulang yang sama, Paket Materi, dan ucapan."""
+from datetime import UTC, datetime, timedelta
+
 import pytest
 from fastapi import HTTPException
+from sqlalchemy import select
 
-from app.models import StudyCard, User
+from app.models import LearningProgress, StudyCard, User
 from app.services import furigana, vocab_service
 from app.services.word_speech import spoken
 from tests.conftest import register
@@ -27,6 +30,30 @@ def _study(client, level=1, **params):
 def _grade(client, w, grade):
     r = client.post(f"{API}/study/grade", json={"vocabulary_id": w["key"], "grade": grade})
     assert r.status_code == 200, r.text
+
+
+def test_due_from_every_level(client, db, vocab):  # noqa: F811
+    """Pengingat "waktunya diulang" menghitung semua level, jadi putarannya juga dari semua level (docs/189)."""
+    register(client)
+    w = _study(client, pack="KT-N1-02", source="new")[0]
+    _grade(client, w, "good")
+    own = client.post("/api/v1/cards", json={"kind": "vocabulary", "term": "ほげ語", "reading": "ほげご", "meaning_id": "kata sendiri"}).json()
+    client.post(f"/api/v1/cards/{own['id']}/review", json={"grade": "good"})
+    # Kanji yang tidak ada di Kanji Library tidak punya kartu, jadi tidak boleh ikut dihitung
+    lost = client.post("/api/v1/cards", json={"kind": "kanji", "term": "〇", "meaning_id": "nol"}).json()
+    client.post(f"/api/v1/cards/{lost['id']}/review", json={"grade": "good"})
+    assert _study(client, level=5, pack="due") == [] and client.get("/api/v1/cards/stats").json()["due_now"] == 0
+    early = datetime.now(UTC) - timedelta(days=2)
+    for lp in db.scalars(select(LearningProgress)):
+        lp.due_at = early if str(lp.item_id) == own["id"] else early + timedelta(days=1)
+    db.commit()
+    due = _study(client, level=5, pack="due")
+    assert [d["term"] for d in due] == ["ほげ語", w["term"]]
+    stats = client.get("/api/v1/cards/stats").json()
+    assert (stats["due_vocabulary"], stats["due_kanji"], stats["due_now"]) == (2, 0, 2)
+    # Kartu di luar daftar level dinilai lewat card_id, lalu keluar dari hitungan
+    assert client.post(f"{API}/study/grade", json={"card_id": due[0]["card_id"], "grade": "good"}).status_code == 200
+    assert [d["term"] for d in _study(client, level=5, pack="due")] == [w["term"]]
 
 
 def test_packs_and_schedule(client, vocab):  # noqa: F811

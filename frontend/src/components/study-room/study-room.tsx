@@ -273,7 +273,7 @@ export function StudyRoom() {
       ) : !s || !item ? (
         note(T.loading)
       ) : ended ? (
-        <StudyDone T={T} s={s} room={room} name={name} words={marked.items.length} onRepeat={() => repeat("again", false)} onAlone={() => repeat("helped", true)} onMore={() => void session.renew().then(leave)} onBack={leave} />
+        <StudyDone T={T} s={s} room={room} name={name} words={marked.items} onRepeat={() => repeat("again", false)} onAlone={() => repeat("helped", true)} onMore={() => void session.renew().then(leave)} onBack={leave} />
       ) : (
         <StudyQuestion
           key={`${item.question_id}:${again?.turn ?? ""}`}

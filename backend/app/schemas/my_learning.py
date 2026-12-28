@@ -212,6 +212,8 @@ class MyLearning(BaseModel):
     plan_ends_on: date | None = Field(description="Akhir rencana belajar, dipakai bila tanggal ujian belum diisi")
     today: date
     due: int = Field(description="Kartu yang sudah waktunya diulang")
+    due_vocabulary: int = Field(description="Sama dengan yang keluar di Vocabulary Flashcard")
+    due_kanji: int
     wrong: int = Field(description="Soal yang jawaban terakhirnya salah")
     subjects: list[SubjectMonth]
     days: int = Field(description="Hari hadir bulan ini")

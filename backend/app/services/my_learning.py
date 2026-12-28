@@ -32,12 +32,12 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.models import (
     Bookmark, CardReview, Certificate, ChoukaiAttempt, ClassNote, ClassStart, Enrollment, ExamSession, GrammarUserState,
-    LearningProgress, Question, QuestionOption, StudentAccount, StudyCard, StudyPlan, StudyPlanItem, StudyPresence, User, UserAnswer,
+    Question, QuestionOption, StudentAccount, StudyCard, StudyPlan, StudyPlanItem, StudyPresence, User, UserAnswer,
 )
 from app.models.enums import Category, CollectionStatus, EnrollmentStatus, ExamStatus, PracticeMode, StudyCardKind, UserRole
 from app.models.learning import ExamSessionQuestion
 from app.schemas import my_learning as out
-from app.services import audit, enrollment, exam_prep, exam_program, grammar_service, kanji_library_service, lesson_pattern, planner_service, student_portal, vocab_service
+from app.services import audit, card_review_log, enrollment, exam_prep, exam_program, grammar_service, kanji_library_service, lesson_pattern, planner_service, student_portal, vocab_service
 from app.services.choukai_service import catalog as choukai_catalog
 from app.services.practice_service import _err, question_level, reveal_of, wrong_count
 from app.services.streak import compute_streak
@@ -768,15 +768,14 @@ def overview(db: Session, user: User) -> out.MyLearning:
     f = load(db, user)
     goal = _goal(f, student_portal.get_by_user(db, user.id))
     first = f.today.replace(day=1)
-    due = db.scalar(select(func.count()).select_from(StudyCard).join(LearningProgress, LearningProgress.item_id == StudyCard.id)
-                    .where(StudyCard.user_id == user.id, LearningProgress.user_id == user.id, LearningProgress.due_at <= datetime.now(UTC))) or 0
+    due = {k: len(card_review_log.due_cards(db, user.id, k)) for k in (StudyCardKind.VOCABULARY, StudyCardKind.KANJI)}  # sama dengan halaman flashcard
     last = db.scalar(select(ClassNote).where(ClassNote.user_id == user.id, ~ClassNote.lesson_key.startswith("study:"))
                      .order_by(ClassNote.updated_at.desc()).limit(1))
     kinds = dict(db.execute(select(StudyCard.kind, func.count()).where(StudyCard.user_id == user.id).group_by(StudyCard.kind)).all())
     marks = db.scalar(select(func.count()).select_from(Bookmark).where(Bookmark.user_id == user.id)) or 0
     plan = planner_service._active(db, user)
     return out.MyLearning(
-        goal=goal, plan_ends_on=plan.ends_on if plan else None, today=f.today, due=due, wrong=wrong_count(db, user),
+        goal=goal, plan_ends_on=plan.ends_on if plan else None, today=f.today, due=sum(due.values()), due_vocabulary=due[StudyCardKind.VOCABULARY], due_kanji=due[StudyCardKind.KANJI], wrong=wrong_count(db, user),
         subjects=subject_months(f, (first - timedelta(days=1)).replace(day=1), first, f.today), days=sum(d >= first for d in f.days),
         last_lesson=out.LastLesson(title=last.title, course=last.course, href=last.href, at=last.updated_at) if last else None,
         classes=_classes(db, user, goal.level),

@@ -44,6 +44,8 @@ export const myLearningSchema = z.object({
   goal: z.object({ exam: z.enum(["jlpt", "jft"]), level: z.number() }),
   plan_ends_on: z.string().nullable(),
   due: z.number(),
+  due_vocabulary: z.number(),
+  due_kanji: z.number(),
   wrong: z.number(),
   subjects: z.array(subjectSchema),
   days: z.number(),

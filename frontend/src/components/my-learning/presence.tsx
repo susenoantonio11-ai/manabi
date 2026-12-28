@@ -17,7 +17,6 @@ const PAGES: [RegExp, Activity][] = [
   [/^\/mock-exam\/session\/|^\/practice\/choukai\/[^/]+\/exam$/, "exam"],
   [/^\/practice\/choukai\/[^/]+\/learn$/, "listening"],
   [/^\/practice\/(session|materials|questions)\/|^\/exam\/study$/, "practice"],
-  [/^\/cards\/study$/, "cards"],
 ];
 export const activityOf = (path: string) => PAGES.find(([re]) => re.test(path))?.[1] ?? null;
 

@@ -14,6 +14,7 @@ import { SourceLink } from "@/components/sources/source-link";
 import { Spinner } from "@/components/ui/spinner";
 import { api } from "@/lib/api";
 import { examSetupHref } from "@/lib/exam-room";
+import { FLASHCARD_HREF } from "@/lib/flashcard-links";
 import { INTL_LOCALE, useI18n } from "@/lib/i18n/auth-i18n";
 import { EXAM_NAME, MIN_MARK, myLearningSchema, weakest, type MyLearningData } from "@/lib/my-learning";
 import { practiceStartHref } from "@/lib/practice-links";
@@ -155,8 +156,11 @@ function Continue({ T, locale, data }: Props & { locale: "id" | "en" | "ja" }) {
   const ask = weak
     ? { title: fill(T.weak[0], { x: T.topic[weak.category] }), why: fill(T.weak[1], { n: weak.now }), href: prepPageHref({ ...goalAt(data), cat: weak.category }, { amount: "10" }) }
     : { title: T.first[0], why: T.first[1], href: prepPageHref({ ...goalAt(data), cat: "vocabulary" }, { amount: "10" }) };
+  // Halaman flashcard mengulang satu jenis kartu, jadi yang ditawarkan jenis yang paling banyak menunggu (docs/189)
+  const kind = data.due_kanji > data.due_vocabulary ? "kanji" : "vocabulary";
+  const due = data[`due_${kind}`];
   const next = [
-    ...(data.due ? [{ title: counted(T.due[0], data.due), why: T.due[1], href: "/cards/study" }] : []),
+    ...(due ? [{ title: counted(T.due[0], due), why: T.due[1], href: FLASHCARD_HREF[kind] }] : []),
     ask,
     ...(data.wrong ? [{ title: counted(T.wrong[0], Math.min(10, data.wrong)), why: T.wrong[1], href: practiceStartHref("review", { count: 10 }) }] : []),
   ].slice(0, 2);
