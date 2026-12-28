@@ -39,6 +39,7 @@ async function run(W, first) {
     await t("exam-packs-note").waitFor({ timeout: 120000 });
     ok(/terdaftar|sudah ada/.test(await t("exam-packs-note").innerText()), "paket diunggah");
   }
+  await t("exam-packs-list").locator("b").first().waitFor(); // daftar dimuat sesudah bagiannya tampil
   const names = await t("exam-packs-list").locator("b").allInnerTexts();
   ok(names.length > 0 && names.every((n) => /^JFT\.Simulasi\.\d{4}$/.test(n)), `${W} paket tertulis di Tambah Materi (${names.join(", ")})`);
   await t("exam-packs").scrollIntoViewIfNeeded();
