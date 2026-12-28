@@ -8,7 +8,7 @@ Menggantikan isi `/course/introduce-to-japanese` di docs/117 dan alur halaman de
 `/course/introduce-to-japanese` (`components/intro/intro-explain.tsx`, `.css`, `-text.ts`, tiga bahasa), terbuka untuk tamu. Warna dan judul kuasnya sama
 dengan beranda. Urutannya:
 
-1. Papan nama stasiun di kota kuning. Empat tahap (ね Akar, め Tunas, は Daun, はさき Ujung daun) bisa ditekan. **Tanpa kereta dan tanpa garis bergerak.**
+1. Kuning polos dengan buku latihan hiragana yang ditulis goresan demi goresan (docs/191, menggantikan papan stasiun di kota).
 2. Tujuan program dan siapa mulai dari mana.
 3. Kurikulum 13 minggu. Minggu yang ditekan memperlihatkan target setiap harinya.
 4. Empat gerbang dengan syarat lulusnya, dan catatan bahwa itu ketentuan MANABI.
@@ -17,7 +17,7 @@ dengan beranda. Urutannya:
 7. Papan hijau dengan huruf あ yang ditulis, foto Sensei, dan tombol yang sama.
 
 Nama tahap, minggu, sesi, gerbang, judul hari, dan semua angka diambil dari `components/about/curriculum-data.ts` dan `curriculum-text.ts`, jadi
-selalu sama dengan halaman Kurikulum. Kalimat contoh di papan stasiun ditulis untuk halaman ini. Isi buku tetap tidak ada di repo (docs/139).
+selalu sama dengan halaman Kurikulum. Isi buku tetap tidak ada di repo (docs/139).
 
 ## Tombol "Lihat program Introduce to Japanese"
 

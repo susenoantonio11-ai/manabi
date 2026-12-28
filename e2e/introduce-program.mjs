@@ -1,4 +1,4 @@
-// E2E halaman penjelasan Introduce to Japanese (docs/163): terbuka untuk tamu, stasiun, 13 minggu, dan tombol masuknya untuk tamu, akun
+// E2E halaman penjelasan Introduce to Japanese (docs/163): terbuka untuk tamu, buku latihan hiragana (docs/191), 13 minggu, dan tombol masuknya untuk tamu, akun
 // tanpa program, siswa, dan akun official. Siswa dan official langsung di ruang Smart Classroom, di pelajaran berikutnya.
 // Butuh backend lokal STUDENT_PORTAL_GATE=true dan admin di E2E_EMAIL. OUT=folder menyimpan tangkapan layar.
 import { createRequire } from "node:module";
@@ -44,13 +44,19 @@ const content = async () => {
   ok(new URL(page.url()).pathname === PAGE, "tamu bisa membuka halamannya tanpa login");
   ok((await page.locator("h1:visible").count()) === 1 && /kaushan/i.test(await page.locator("h1:visible").evaluate((n) => getComputedStyle(n).fontFamily)), `satu judul, huruf kuas beranda (${await page.locator("h1:visible").evaluate((n) => getComputedStyle(n).fontFamily.slice(0, 60))})`);
   ok((await page.locator(".ix-hero").evaluate((n) => getComputedStyle(n).backgroundColor)) === "rgb(255, 212, 94)", "warna kuning beranda");
-  ok((await page.locator(".ix-hero").evaluate((n) => n.getAnimations({ subtree: true }).length)) === 0 && (await page.locator(".ix-hero svg:not(a svg, button svg), .train").count()) === 0, "tanpa kereta dan tanpa animasi di layar pertama");
+  // Buku latihan hiragana (docs/191): bergerak, bisa dijeda, dan papan, rumah, serta pita birunya sudah tidak ada
+  const book = at("intro-kana-book");
+  const ink = () => book.locator("canvas.is-right").evaluate((c) => c.toDataURL());
+  const moves = async () => { const x = await ink(); await page.waitForTimeout(900); return x !== (await ink()); };
+  ok((await page.locator(".ix-sign, .ix-town, .ix-line, .ix-stops, .train").count()) === 0, "papan biru, rumah, dan pita tahap tidak ada");
+  ok((await page.locator(".ix-open").innerText()).trim() === "" && !!(await page.locator(".ix-open").getAttribute("aria-label")), "bukunya tanpa tulisan lain, dengan keterangan untuk pembaca layar");
+  ok(await moves(), "hiragana di buku ditulis goresan demi goresan");
+  await book.locator("button").click();
+  await page.waitForTimeout(100);
+  ok(!(await moves()), "tombol jeda menghentikan tulisannya");
+  await book.locator("button").click();
+  ok(await moves(), "tombol putar melanjutkannya");
   ok((await page.locator("[data-testid=lp-footer]:visible").count()) === 1, "bagian bawah sama dengan beranda");
-  for (const [n, kana, ja] of [[4, "はさき", "お世話"], [2, "め", "インドネシア"], [3, "は", "休んで"], [1, "ね", "コーヒー"]]) {
-    await at(`intro-stage-${n}`).click();
-    const text = await at("intro-sign").innerText();
-    ok(text.includes(kana) && text.includes(ja) && (await at(`intro-stage-${n}`).getAttribute("aria-pressed")) === "true", `stasiun ${n}: ${kana}`);
-  }
   let days = 0;
   for (let n = 1; n <= 13; n++) { await at(`intro-week-${n}`).click(); days += await at("intro-week").locator("li").count(); }
   ok(days === 65, `13 minggu berisi ${days} hari`);
@@ -74,14 +80,12 @@ const look = async (lang) => {
     await page.setViewportSize({ width, height: 860 });
     await page.goto(B + PAGE);
     await at("intro-hub").waitFor();
-    const height = [];
-    for (const n of [4, 3, 2, 1]) {
-      await at(`intro-stage-${n}`).click();
-      const m = await page.evaluate(messy, ".ix-hero");
-      ok(!m.length, `${lang} ${width} stasiun ${n} rapi ${m.join(" | ")}`);
-      height.push(await page.locator(".ix-hero").evaluate((x) => x.offsetHeight));
-    }
-    ok(Math.max(...height) - Math.min(...height) <= 30, `${lang} ${width}: layar pertama tidak melompat saat stasiun diganti (${height})`);
+    const gap = await page.evaluate(() => {
+      const box = document.querySelector(".ix-open").getBoundingClientRect();
+      const text = Math.max(...[...document.querySelectorAll(".ix-say :is(h1 span, .ix-lead, a)")].map((e) => e.getBoundingClientRect().right));
+      return { right: Math.round(document.documentElement.clientWidth - box.right), text: Math.round(box.left - text) };
+    });
+    ok(width < 821 ? gap.right === 16 : gap.right >= 74 && gap.text >= 24, `${lang} ${width}: jarak buku ${gap.right}px dari kanan, ${gap.text}px dari tulisan`);
     const m = await page.evaluate(messy, ".ix");
     ok(!m.length, `${lang} ${width} rapi ${m.join(" | ")}`);
     const line = await page.evaluate(() => {
