@@ -10,6 +10,12 @@ Diminta user 2026-12-28 16:02 WIB: di beranda pita promosi dan panel atas selalu
 - Aturan khusus beranda (`--ht-promo` di `home.css`) dihapus, karena sudah menjadi aturan umum.
 - Sorotan kursor di tombol Masuk, bahasa, lonceng, menu pilihan, dan menu profil: kuning muda `#fff3cc`, sama dengan Beranda dan isi Jelajahi. Merah muda lama (`#fbefe9`, `#fff3f1`) tidak dipakai lagi di header.
 
+## Isi pita yang baru (user 16:10 WIB)
+
+- Berita terbaru di rak Artikel & Bacaan, dengan tanggal beritanya dan judul aslinya, membuka ruang bacanya. Judul dimuat sesudah halaman tampil. Rak belum punya berita harian, jadi pita tidak menyebut "hari ini".
+- Pengingat hari ujian untuk siswa: sisa hari sampai tanggal yang ia pilih sendiri (`target_exam_date`). Belum memilih tanggal = tidak tampil, tidak ditebak.
+- Pengingat kartu ulangan dan program yang dilanjutkan tetap ada.
+
 ## Aturan untuk halaman baru
 
 - Jangan menulis jarak tetap (`5rem`, `80px`) untuk bagian yang menempel di bawah header. Pakai `var(--mnb-head)`.
