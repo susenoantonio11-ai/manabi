@@ -154,6 +154,7 @@ class NoteIn(BaseModel):
     href: str = Field(pattern=r"^/[^/\\]", max_length=500)
     page: NotePage
     finished: bool = False
+    save: bool = Field(default=False, description="Siswa menekan Simpan: isi ini masuk ke Buku catatan di My Learning. Tanpa ini hanya draf")
 
 
 class NoteOut(BaseModel):
@@ -166,6 +167,19 @@ class NoteOut(BaseModel):
     page: NotePage
     finished_at: datetime | None
     updated_at: datetime
+    saved_at: datetime | None
+    changed: bool
+
+
+class NotebookRow(BaseModel):
+    """Satu halaman Buku catatan di My Learning (docs/184)."""
+
+    course: str
+    lesson_key: str
+    title: str
+    href: str
+    page: NotePage
+    saved_at: datetime
 
 
 @router.get("/notes", response_model=list[NoteOut])
@@ -178,6 +192,23 @@ def notes(user: CurrentUser, db: DbSession, course: str = Query(max_length=40), 
 @router.get("/notes/one", response_model=NoteOut, responses={204: {"description": "Belum ada catatan"}})
 def note(user: CurrentUser, db: DbSession, key: str = Query(max_length=200)):
     row = db.scalar(select(ClassNote).where(ClassNote.user_id == user.id, ClassNote.lesson_key == key))
+    return row or Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+def _notebook(user: CurrentUser, page):
+    return select(ClassNote.course, ClassNote.lesson_key, ClassNote.title, ClassNote.href, page.label("page"), ClassNote.saved_at).where(
+        ClassNote.user_id == user.id, ClassNote.saved_at.is_not(None))
+
+
+@router.get("/notebook", response_model=list[NotebookRow])
+def notebook(user: CurrentUser, db: DbSession):
+    """Semua catatan yang disimpan siswa, yang terbaru dulu. Coretannya tidak ikut karena besar, dibaca saat halamannya dibuka."""
+    return db.execute(_notebook(user, ClassNote.saved.op("-")("drawing")).order_by(ClassNote.saved_at.desc())).mappings().all()
+
+
+@router.get("/notebook/one", response_model=NotebookRow, responses={204: {"description": "Belum disimpan"}})
+def notebook_page(user: CurrentUser, db: DbSession, key: str = Query(max_length=200)):
+    row = db.execute(_notebook(user, ClassNote.saved).where(ClassNote.lesson_key == key)).mappings().first()
     return row or Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -199,6 +230,8 @@ def save_note(body: NoteIn, user: CurrentUser, db: DbSession):
     row.updated_at = datetime.now(UTC)
     if body.finished and row.finished_at is None:
         row.finished_at = datetime.now(UTC)
+    if body.save or body.finished:
+        row.saved, row.saved_at = page, datetime.now(UTC)
     db.commit()
     db.refresh(row)
     return row

@@ -26,11 +26,12 @@ import { ClassChat, type ChatState } from "@/components/class/class-chat";
 import { ClassCategory } from "@/components/class/class-category";
 import { useClassView, type ClassDashboardData, type EnterClass } from "@/components/class/class-dashboard";
 import { ClassDictionary, DictionaryIcon } from "@/components/class/class-dictionary";
-import { ClassFront, RoomNotes } from "@/components/class/class-front";
+import { ClassFront } from "@/components/class/class-front";
+import { RoomNotes } from "@/components/class/room-notes";
 import { roomCategory, type ClassLevels } from "@/components/class/class-list";
 import { ScoreNote } from "./material-practice/practice-sheet";
 import { ClassPracticeContext, ClassroomChatContext, STEPS, boardDate, type Step, type VirtualLesson } from "@/components/class/class-lesson";
-import { NotePage, useLessonNote } from "@/components/class/class-notes";
+import { boardNote, NotePage, useLessonNote } from "@/components/class/class-notes";
 import { GuestNote, JoinButton, LockPanel, useGuest } from "@/components/class/guest-lessons";
 import { ClassRoom, ROOM_TABS, useFullscreen, type RoomTab } from "@/components/class/class-room";
 import { FreeBoard } from "@/components/class/free-board";
@@ -461,20 +462,26 @@ export function ClassShell({
           <span className="scr-freelabel">{T.freeNote}</span>
           <textarea rows={3} maxLength={5000} value={note.page.free} onChange={(e) => note.patch({ free: e.target.value })} disabled={!lessonKey || note.state === "loading"} data-testid="virtual-notes" />
         </label>
-        <p role="status" className="ctb-saved">
-          {note.state === "failed" ? T.saveFailed : note.state === "saving" ? T.saving : T.notesHelp}
+        <p className="ctb-saved">
+          {T.notesHelp}
         </p>
       </NotePage>
     );
     return (
       <div className="ctb is-notes">
-        {!direct || !dashboard ? (
-          page
-        ) : (
-          <RoomNotes key={lessonKey ?? ""} data={dashboard} hub={crumbs.at(-2)?.label ?? title} current={{ key: lessonKey, title: heading, finished: !!note.finishedAt }}>
-            {page}
-          </RoomNotes>
-        )}
+        <RoomNotes
+          key={lessonKey ?? ""}
+          data={dashboard}
+          hub={crumbs.at(-2)?.label ?? title}
+          current={{ key: lessonKey, title: heading }}
+          note={note}
+          onSave={() => {
+            if (lesson?.board) note.patch(boardNote(lesson.board));
+            return note.save();
+          }}
+        >
+          {page}
+        </RoomNotes>
       </div>
     );
   };

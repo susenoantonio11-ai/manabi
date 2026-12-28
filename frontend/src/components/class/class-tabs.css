@@ -264,12 +264,12 @@
 .ctb-page .scr-book-grid { gap: 0 24px; margin-top: 0; }
 .ctb-page .scr-book-grid > div { margin-top: 14px; }
 .ctb-page :is(.scr-book-grid h4, .scr-freelabel) { margin: 0; padding: 0 6px; border-radius: 3px; background: var(--gd); font-size: 13px; line-height: 18px; }
-.ctb-page .scr-hand { font-size: 18px; }
+.ctb .ctb-page .scr-hand { font-size: 18px; line-height: 28px; }
 .ctb-page .scr-stamp { width: 72px; height: 72px; border-width: 3px; font-size: 14px; }
 .ctb-page > .ctb-link { align-self: start; line-height: 28px; }
 .ctb-free { display: flex; flex: 1; flex-direction: column; align-items: start; margin-top: 14px; }
 .ctb-free textarea { flex: 1; width: 100%; min-height: 84px; padding: 0; border: 0; background: none; font: 600 18px / 28px var(--scr-hand); resize: none; field-sizing: content; }
-.ctb-free textarea:focus-visible { outline: 2px solid var(--nv); outline-offset: 4px; border-radius: 2px; }
+.ctb-free textarea:focus-visible { outline: 2px solid var(--nv); outline-offset: 1px; border-radius: 2px; }
 .ctb-page .ctb-saved { margin-top: 8px; font-size: 13px; line-height: 20px; }
 .ctb-page .scr-actions { gap: 8px; margin-top: 12px; }
 .ctb-page .scr-btn { min-height: 34px; padding: 3px 14px; font-size: 14px; }
@@ -300,15 +300,45 @@
 .ctb .scr-history li a { grid-column: 2; }
 .ctb-meter { height: 6px; margin: 6px 0; border-radius: 9px; background: #e8eaf0; overflow: hidden; }
 .ctb-meter i { display: block; height: 100%; background: var(--gr); }
-.ctb-side > [data-testid="dash-goal"] { padding: 0; border: 0; }
-.ctb .scr-panelbox.is-gold { display: block; padding: 14px 14px 13px; border-radius: 12px; }
-.ctb .scr-panelbox.is-gold h2 { margin: 0; font: 900 17px / 1.35 var(--zen); }
-.ctb .scr-panelbox.is-gold > div:first-child > p { margin: 0; font-size: 13.5px; }
-.ctb .scr-times { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin-top: 8px; }
-.ctb .scr-times button { min-height: 32px; padding: 0; font-size: 13.5px; font-weight: 600; }
-.ctb .scr-ticket { margin-top: 11px; padding: 9px 0 0; border-top: 1px solid #111; border-radius: 0; background: none; }
-.ctb .scr-ticket .jh-serif { margin: 0; font: 900 20px / 1.4 var(--zen); }
-.ctb .scr-ticket p:nth-child(3) { margin: 0; padding: 0; border: 0; }
+
+/* Tombol Simpan, progres dan tanggal selesai di atas, lalu daftarnya (docs/184) */
+.is-notes .ctb-side { gap: 10px; }
+.is-notes .ctb-side > :is(.ctb-save, .ctb-notes) { padding: 0; border: 0; }
+.ctb-save, .ctb-when { display: grid; gap: 7px; font-size: 13px; line-height: 1.45; }
+.ctb-save .ctb-dock > button { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 40px; border: 1px solid var(--rd); border-radius: 8px; background: var(--rd); color: #fff; font-size: 15px; font-weight: 700; }
+.ctb-save .ctb-dock > button:hover:enabled { background: #a9131e; }
+.ctb-save .ctb-dock > button:disabled:not(.is-saved) { opacity: 0.5; }
+.ctb-save .ctb-dock > button.is-saved { border-color: var(--gr); background: #fff; color: #111; opacity: 1; }
+.ctb-save .is-saved svg { color: var(--gr); }
+.ctb-save svg { width: 17px; height: 17px; color: inherit; stroke-width: 2.6; }
+.ctb-save [role="alert"] { margin-bottom: 7px; }
+.ctb-save > a { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.is-notes .ctb-side > .ctb-when { padding: 10px 12px; border: 0; border-radius: 10px; background: var(--gd); }
+.ctb-when h3 { line-height: 1.35; }
+.ctb-when .ctb-meter { height: 5px; margin: 0; background: #fff; }
+.ctb-pair { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 8px; }
+.ctb-pair b { font-size: 14px; }
+.ctb-times { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.ctb-times button { min-height: 28px; border: 1px solid #111; border-radius: 7px; background: #fff; font-size: 13px; font-weight: 600; }
+.ctb-times [aria-pressed="true"] { border-color: var(--nv); background: var(--nv); color: #fff; }
+
+/* Komputer: seluruh tab tepat satu layar, garis hijau bawah tetap terlihat. Yang panjang digulung di dalam buku dan daftarnya. */
+@media (min-width: 821px) {
+  .ctb.is-notes { height: calc(var(--stage) - 30px); }
+  .is-notes .ctb-cols { grid-template-rows: minmax(0, 1fr); align-items: stretch; height: 100%; padding-top: 0; }
+  .is-notes .ctb-main { min-height: 0; }
+  .ctb.is-notes .scr-book.is-open { grid-template-rows: minmax(0, 1fr); height: 100%; min-height: 0; }
+  .is-notes .ctb-page { min-height: 0; overflow: hidden auto; }
+  .is-notes .ctb-page .avc-free { display: grid; flex: 1; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; }
+  /* Bidangnya selalu persegi: coretan yang melar akan berubah bentuk di layar lain */
+  .is-notes .ctb-page .avc-canvas { width: auto; max-width: 100%; height: auto; max-height: 100%; min-height: 0; margin: 0 auto; }
+  .is-notes .ctb-page > .avc-canvas { max-height: calc(100% - 40px); margin-top: 10px; }
+  /* Ruang di bawah kolom untuk foto chat Sensei */
+  .is-notes .ctb-side { display: flex; flex-direction: column; min-height: 0; padding-bottom: 62px; }
+  .is-notes .ctb-side > * { flex: none; }
+  .is-notes .ctb-side > .ctb-notes { display: flex; flex: 1; flex-direction: column; min-height: 0; padding-top: 9px; border-top: 1px solid var(--ln); }
+  .ctb-notes .ctb-list { --scroll-h: none; flex: 0 1 auto; min-height: 84px; }
+}
 
 @media (max-width: 820px) {
   .scr-main:has(.ctb) { padding: 4px 14px 14px; }
@@ -330,7 +360,7 @@
   .ctb-end .dk-qnav { display: flex; width: auto; margin-left: auto !important; }
   .ctb-tools .gr-toolbar { width: 100%; }
   .ctb-tools .gr-tool, .ctb .dk-icon-btn, .ctb .avc-chip { width: 40px; height: 40px; }
-  .ctb :is(.dk-level, .mcl-outline-btn, .dk-btn, .ctb-next, .scr-times button) { min-height: 40px; }
+  .ctb :is(.dk-level, .mcl-outline-btn, .dk-btn, .ctb-next, .ctb-times button) { min-height: 40px; }
   .ctb-main > section:not(.gr-pattern, .kj-top) { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 11px 0; }
   .ctb-main > section:not(.gr-pattern, .kj-top) > *, .ctb-main > section:not(.gr-pattern, .kj-top) > :is(.gr-sec, h4) { grid-column: 1; grid-row: auto; }
   .ctb .gr-sec, .ctb-main > section > h4 { padding: 0; }

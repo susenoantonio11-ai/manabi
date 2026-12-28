@@ -103,3 +103,40 @@ def test_note_keeps_the_drawing(client):
     assert save({"drawing": []}).json()["page"]["drawing"] == []
     assert save({"drawing": [{"t": "ink", "p": [1201, 0]}]}).status_code == 422
     assert save({"drawing": [{"t": "ink", "p": [1] * 4000}] * 8}).status_code == 422
+
+
+def test_saved_notes_reach_the_notebook(client):
+    """docs/184: tulisan yang belum disimpan tetap draf, My Learning memuat isi saat terakhir disimpan."""
+    register(client)
+    base = {"course": "grammar", "lesson_key": "grammar:3", "title": "〜ようになる", "href": "/grammar/learn?level=4"}
+    drawing = [{"t": "ink", "p": [10, 20, 30, 40]}]
+
+    def put(page, **more):
+        r = client.put(f"{API}/notes", json={**base, "page": page, **more})
+        assert r.status_code == 200, r.text
+        return r.json()
+
+    def book():
+        return client.get(f"{API}/notebook").json()
+
+    def one():
+        return client.get(f"{API}/notebook/one", params={"key": "grammar:3"})
+
+    draft = put({"free": "satu", "drawing": drawing})
+    assert draft["saved_at"] is None and draft["changed"] is True
+    assert book() == [] and one().status_code == 204
+    saved = put({"free": "satu", "drawing": drawing}, save=True)
+    assert saved["saved_at"] and saved["changed"] is False and saved["finished_at"] is None
+    assert [(x["lesson_key"], x["page"]["free"], x["page"]["drawing"]) for x in book()] == [("grammar:3", "satu", [])]
+    assert one().json()["page"]["drawing"] == drawing
+    # Langkah papan yang dibuka bukan tulisan baru, kalimat baru iya
+    assert put({"free": "satu", "drawing": drawing, "steps": ["goal"]})["changed"] is False
+    later = put({"free": "dua", "drawing": drawing})
+    assert later["changed"] is True and later["saved_at"] == saved["saved_at"]
+    assert book()[0]["page"]["free"] == "satu"
+    # "Simpan dan selesai" juga menyimpan
+    assert put({"free": "dua"}, finished=True)["changed"] is False
+    assert book()[0]["page"]["free"] == "dua" and one().json()["page"]["drawing"] == drawing
+    client.post("/api/v1/auth/logout")
+    register(client, email="lain@example.com")
+    assert book() == [] and one().status_code == 204

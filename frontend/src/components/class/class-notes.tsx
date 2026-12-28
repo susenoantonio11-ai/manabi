@@ -2,12 +2,13 @@
 
 /**
  * Buku catatan Smart Classroom (docs/121): satu pelajaran satu halaman, tersimpan di server (/study/notes). Isi papan
- * disalin sendiri, siswa hanya menulis kalimatnya. Halaman kosong tidak pernah disimpan.
+ * disalin sendiri, siswa hanya menulis kalimatnya. Halaman kosong tidak pernah disimpan. Ketikan tersimpan sendiri sebagai draf,
+ * dan tombol Simpan memasukkannya ke Buku catatan di My Learning (docs/184).
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { z } from "zod";
 import { CLASSROOM_TEXT } from "@/components/class/classroom-text";
-import { STEPS, type Step } from "@/components/class/class-lesson";
+import { STEPS, type Step, type VirtualBoard } from "@/components/class/class-lesson";
 import type { Stroke } from "@/components/class/free-board";
 import { api } from "@/lib/api";
 import { INTL_LOCALE, useI18n } from "@/lib/i18n/auth-i18n";
@@ -33,16 +34,35 @@ export const noteSchema = z.object({
   page: pageSchema,
   finished_at: z.string().nullable(),
   updated_at: z.string(),
+  /** Terakhir disimpan siswa ke My Learning. changed = ada tulisan sesudahnya yang belum disimpan. */
+  saved_at: z.string().nullable(),
+  changed: z.boolean(),
 });
 export type Note = z.infer<typeof noteSchema>;
 
+/** Satu halaman Buku catatan di My Learning: isi saat siswa terakhir menekan Simpan. */
+export const savedNoteSchema = noteSchema.pick({ course: true, lesson_key: true, title: true, href: true, page: true }).extend({ saved_at: z.string() });
+export type SavedNote = z.infer<typeof savedNoteSchema>;
+
 const EMPTY = pageSchema.parse({});
 const cut = (s: string, n = 300) => s.slice(0, n);
-const worth = (p: NotePageData) => !!(p.sentence.trim() || p.free.trim() || p.wrong.length || p.sensei.length || p.drawing.length);
+/** Ada yang ditulis siswa di halaman ini. */
+export const worth = (p: NotePageData) => !!(p.sentence.trim() || p.free.trim() || p.wrong.length || p.sensei.length || p.drawing.length);
+
+/** Isi papan yang disalin ke halaman catatan. */
+export function boardNote(board: VirtualBoard | null | undefined): Partial<NotePageData> {
+  const ex = board?.examples[0];
+  return { meaning: cut(board?.meaning ?? ""), form: cut(board?.formation ?? board?.reading ?? ""), example: cut(ex?.ja ?? ""), example_tr: cut(ex?.tr ?? "") };
+}
+
+/** Simpan catatan pelajaran lain dari daftarnya, tanpa membuka pelajarannya. */
+export const saveNote = ({ course, lesson_key, title, href, page }: Note) => api("/study/notes", noteSchema, { method: "PUT", body: { course, lesson_key, title, href, page, save: true } });
 
 export type LessonNote = {
   page: NotePageData;
   finishedAt: string | null;
+  savedAt: string | null;
+  changed: boolean;
   state: "loading" | "ready" | "saving" | "failed";
   /** Catatan tamu hanya ada selama halamannya terbuka (docs/166). */
   local: boolean;
@@ -51,28 +71,35 @@ export type LessonNote = {
   addStep: (s: Step) => void;
   /** Simpan sekarang dan tandai pelajaran selesai. */
   finish: () => Promise<boolean>;
+  /** Simpan ke My Learning. */
+  save: () => Promise<boolean>;
 };
+
+type NoteState = { key: string | null; page: NotePageData; finishedAt: string | null; savedAt: string | null; changed: boolean; state: LessonNote["state"] };
 
 /** Catatan pelajaran yang sedang dibuka. lessonKey null = pelajaran belum siap. */
 export function useLessonNote(meta: { course: string; lessonKey: string | null; title: string; href: string; oldKey: string; local?: boolean }): LessonNote {
   const { course, lessonKey, title, href, oldKey, local = false } = meta;
-  const [st, setSt] = useState<{ key: string | null; page: NotePageData; finishedAt: string | null; state: LessonNote["state"] }>({ key: null, page: EMPTY, finishedAt: null, state: "loading" });
+  const [st, setSt] = useState<NoteState>({ key: null, page: EMPTY, finishedAt: null, savedAt: null, changed: false, state: "loading" });
   const cur = useRef({ key: null as string | null, page: EMPTY, body: { course, title, href } });
   const timer = useRef(0);
+  const sent = useRef(0);
 
-  const send = useCallback(async (finished: boolean) => {
+  const send = useCallback(async (more: { finished?: boolean; save?: boolean } = {}) => {
     window.clearTimeout(timer.current);
     timer.current = 0;
     const { key, page, body } = cur.current;
     if (!key) return false;
     if (local) return true;
     setSt((s) => ({ ...s, state: "saving" }));
+    const turn = ++sent.current;
     try {
-      const saved = await api("/study/notes", noteSchema, { method: "PUT", body: { ...body, lesson_key: key, page, finished } });
-      setSt((s) => (s.key === key ? { ...s, state: "ready", finishedAt: saved.finished_at } : s));
+      const saved = await api("/study/notes", noteSchema, { method: "PUT", body: { ...body, lesson_key: key, page, ...more } });
+      // Jawaban yang terlambat atau untuk isi lama tidak menutupi keadaan yang lebih baru
+      setSt((s) => (s.key !== key || turn !== sent.current ? s : { ...s, state: "ready", finishedAt: saved.finished_at, savedAt: saved.saved_at, changed: s.page === page ? saved.changed : s.changed }));
       return true;
     } catch {
-      setSt((s) => (s.key === key ? { ...s, state: "failed" } : s));
+      setSt((s) => (s.key === key && turn === sent.current ? { ...s, state: "failed" } : s));
       return false;
     }
   }, [local]);
@@ -80,13 +107,13 @@ export function useLessonNote(meta: { course: string; lessonKey: string | null; 
   useEffect(() => {
     if (!lessonKey) return;
     let alive = true;
-    const open = (page: NotePageData, finishedAt: string | null) => {
+    const open = (page: NotePageData, n?: Note) => {
       if (!alive) return;
       cur.current = { key: lessonKey, page, body: { course, title: cut(title, 200), href: cut(href, 500) } };
-      setSt({ key: lessonKey, page, finishedAt, state: "ready" });
+      setSt({ key: lessonKey, page, finishedAt: n?.finished_at ?? null, savedAt: n?.saved_at ?? null, changed: n?.changed ?? true, state: "ready" });
     };
     if (local) {
-      open(EMPTY, null);
+      open(EMPTY);
       return;
     }
     // Catatan lama yang hanya tersimpan di perangkat dipindahkan ke catatan bebas
@@ -97,12 +124,12 @@ export function useLessonNote(meta: { course: string; lessonKey: string | null; 
       /* localStorage diblokir */
     }
     api(`/study/notes/one?key=${encodeURIComponent(lessonKey)}`, noteSchema.optional())
-      .then((n) => open(n?.page ?? { ...EMPTY, free: old.slice(0, 5000) }, n?.finished_at ?? null))
-      .catch(() => open({ ...EMPTY, free: old.slice(0, 5000) }, null));
+      .then((n) => open(n?.page ?? { ...EMPTY, free: old.slice(0, 5000) }, n))
+      .catch(() => open({ ...EMPTY, free: old.slice(0, 5000) }));
     return () => {
       alive = false;
       // Ketikan terakhir tetap tersimpan saat pelajaran diganti
-      if (timer.current) void send(false);
+      if (timer.current) void send();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- judul dan alamat mengikuti kunci pelajaran
   }, [lessonKey]);
@@ -115,35 +142,40 @@ export function useLessonNote(meta: { course: string; lessonKey: string | null; 
     const page = { ...cur.current.page, ...change };
     cur.current.page = page;
     cur.current.body = { course, title: cut(title, 200), href: cut(href, 500) };
-    setSt((s) => ({ ...s, page }));
+    // Langkah papan yang dibuka bukan tulisan baru
+    const wrote = Object.keys(change).some((x) => x !== "steps");
+    setSt((s) => ({ ...s, page, changed: s.changed || wrote }));
     window.clearTimeout(timer.current);
-    timer.current = worth(page) || before || st.finishedAt ? window.setTimeout(() => void send(false), 900) : 0;
+    timer.current = worth(page) || before || st.finishedAt ? window.setTimeout(() => void send(), 900) : 0;
   };
   const ready = st.key === lessonKey && !!lessonKey;
   return {
     page: ready ? st.page : EMPTY,
     finishedAt: ready ? st.finishedAt : null,
+    savedAt: ready ? st.savedAt : null,
+    changed: ready && st.changed,
     state: ready ? st.state : "loading",
     local,
     patch,
     addStep: (s) => !cur.current.page.steps.includes(s) && patch((x) => ({ steps: [...x.steps, s] })),
-    finish: () => send(true),
+    finish: () => send({ finished: true }),
+    save: () => send({ save: true }),
   };
 }
 
 /** Catatan satu kelas untuk halaman depan. null = memuat. */
-export function useCourseNotes(course: string, enabled: boolean) {
+export function useCourseNotes(course: string, enabled: boolean, limit = 8) {
   const [st, setSt] = useState<{ course: string; items: Note[]; error: boolean } | null>(null);
   useEffect(() => {
     if (!enabled) return;
     let alive = true;
-    api(`/study/notes?course=${encodeURIComponent(course)}&limit=8`, z.array(noteSchema))
+    api(`/study/notes?course=${encodeURIComponent(course)}&limit=${limit}`, z.array(noteSchema))
       .then((items) => alive && setSt({ course, items, error: false }))
       .catch(() => alive && setSt({ course, items: [], error: true }));
     return () => {
       alive = false;
     };
-  }, [course, enabled]);
+  }, [course, enabled, limit]);
   return st?.course === course ? st : null;
 }
 

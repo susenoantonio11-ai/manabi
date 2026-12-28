@@ -37,6 +37,14 @@ class ClassNote(TimestampMixin, Base):
     href: Mapped[str] = mapped_column(sa.String(500), nullable=False)
     page: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict, server_default="{}")
     finished_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
+    saved: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True), comment="Isi saat siswa terakhir menekan Simpan, tampil di My Learning")
+    saved_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
+
+    @property
+    def changed(self) -> bool:
+        """Ada tulisan yang belum disimpan siswa. Langkah papan yang dibuka bukan tulisan."""
+        page, saved = ({k: v for k, v in (x or {}).items() if k != "steps" and v} for x in (self.page, self.saved))
+        return page != saved
 
     __table_args__ = (
         sa.UniqueConstraint("user_id", "lesson_key", name="uq_class_notes_user_lesson"),
