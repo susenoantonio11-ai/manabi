@@ -21,6 +21,7 @@ import {
   Zap,
 } from "lucide-react";
 import { FuriganaText } from "@/components/questions/japanese-text";
+import { FLASHCARD_HREF } from "@/lib/flashcard-links";
 import { CollectZone } from "@/components/collect/collect-provider";
 import { CollectionPanel } from "@/components/collect/collection-panel";
 import { COLLECT_SAVED_EVENT } from "@/lib/collect-schemas";
@@ -186,7 +187,7 @@ export function KanjiDetailView() {
         </div>
         {k.card_id ? (
           <Button variant="outline" asChild>
-            <Link href="/cards/study">
+            <Link href={FLASHCARD_HREF.kanji}>
               <BookmarkCheck className="text-primary" /> {tx("kd.tersimpan_di_kartu")}
             </Link>
           </Button>

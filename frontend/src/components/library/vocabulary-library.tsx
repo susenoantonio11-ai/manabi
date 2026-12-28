@@ -15,6 +15,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api";
 import { cardSchema } from "@/lib/card-schemas";
+import { FLASHCARD_HREF } from "@/lib/flashcard-links";
 import { vocabDetailSchema, vocabListSchema, type VocabDetail, type VocabEntry } from "@/lib/library-schemas";
 import { CollectZone } from "@/components/collect/collect-provider";
 import { CollectionPanel, RecentCollected } from "@/components/collect/collection-panel";
@@ -110,7 +111,7 @@ export function VocabularyLibrary({ embedded = false }: { embedded?: boolean }) 
         description={tx("kd.semua_kosakata_yang_muncul_di")}
         actions={
           <Button variant="outline" asChild>
-            <Link href="/cards/study">
+            <Link href={FLASHCARD_HREF.vocabulary}>
               <Languages /> {tx("kd.kartu_hafalan")}
             </Link>
           </Button>

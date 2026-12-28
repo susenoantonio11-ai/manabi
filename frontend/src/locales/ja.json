@@ -1206,7 +1206,6 @@
     "simpan_kosakata_dan_kanji_ke": "語彙と漢字を「語彙と漢字」に保存して、フラッシュカードで覚えましょう。"
   },
   "cards": {
-    "dari_ai_perlu_dicek": "AI生成、要確認",
     "cari_kata_bacaan_arti_atau": "単語、読み、意味、漢字で検索",
     "jenis_kartu": "カードの種類",
     "semua_jenis": "すべての種類",
@@ -1230,7 +1229,6 @@
     "catatan_opsional": "メモ(任意)",
     "batal": "キャンセル",
     "simpan": "保存",
-    "dibuat_ai_dari_pembahasan_soal": "問題の解説からAIが作成しました。意味と読みを確認してから、確認済みにしてください。",
     "gagal_memuat_kartu": "カードを読み込めませんでした",
     "kartu_diperbarui_dan_ditandai_sudah": "カードを更新し、確認済みにしました",
     "kartu_disimpan": "カードを保存しました",
@@ -1316,10 +1314,6 @@
     "import_title_n_level": "{title} N{level} をインポート",
     "lengkap": "完了",
     "import": "インポート",
-    "kind": {
-      "vocabulary": "語彙",
-      "kanji": "漢字"
-    },
     "unit": {
       "kanji": "字",
       "word": "語"
@@ -1327,16 +1321,9 @@
     "emptyMatch": "条件{lvl}{q}に一致する{kind}はコレクションにまだありません。",
     "emptyMatchLevel": " N{level}",
     "emptyMatchQ": " 「{q}」",
-    "emptyAll": "{kind}のコレクションはまだ空です。",
-    "kindWord": {
-      "vocabulary": "語彙",
-      "kanji": "漢字"
-    },
     "savedNew": "新しい{unit}を {created} 件保存しました。{existing}",
     "savedExisting": " {existing} 件は既にあります(言葉あり)。重複保存はしません。",
-    "allExisting": "このグループの{unit}はすべてコレクションにあります。",
-    "nCards": "{n} 枚",
-    "dayTitle": "語彙 {v}、漢字 {k}、{c}/{t} 覚えた"
+    "allExisting": "このグループの{unit}はすべてコレクションにあります。"
   },
   "cards2": {
     "kosakata_kanji": "語彙と漢字",
@@ -1388,49 +1375,6 @@
     "review_berikutnya": "次の復習",
     "furigana_otomatis_bisa_keliru": "· 自動ふりがな、誤りの可能性あり",
     "soal_terkait": "関連する問題",
-    "hafalan": "暗記",
-    "jadwal_spaced_repetition_sm_2": "SM-2の間隔反復スケジュール。語彙と漢字は別々のスケジュールなので、漢字の復習が語彙のスケジュールに影響しません。",
-    "review_jatuh_tempo_hanya_memuat": "期限の復習には予定日が来たカードのみが含まれます。フラッシュカードはその後に新しいカードを追加します。",
-    "flashcard": "フラッシュカード",
-    "hari_ini_termasuk_kartu_yang": "「今日」には期限切れのカードも含まれます。",
-    "belum_ada_kartu": "カードはまだありません。",
-    "status_naik_otomatis_dari_review": "ステータスは復習で自動的に上がります(間隔が21日に達すると習得、忘れると「学習中」に戻ります)。手動で変更することもできます。",
-    "semua_kartu_jenis_ini_sudah": "この種類のカードはすべて習得済みか、コレクションがまだ空です。",
-    "hari_beruntun": "日連続 ·",
-    "hari_aktif": "日学習",
-    "belum_ada_review_yang_tercatat": "復習記録はまだありません。フラッシュカードでカードを評価すると履歴が記録されます。",
-    "review_terakhir": "最近の復習",
-    "gagal_memuat_statistik_hafalan": "学習統計を読み込めませんでした",
-    "jenis_kartu": "カードの種類",
-    "statistik_hafalan": "学習統計",
-    "jatuh_tempo": "期限",
-    "belum_pernah_dihafal": "未学習",
-    "sedang_dipelajari": "学習中",
-    "interval_21_hari": "間隔 < 21日",
-    "matang": "定着",
-    "interval_21_hari2": "間隔 ≥ 21日",
-    "akurasi_review": "復習の正答率",
-    "reviews_total_review": "{reviews_total} 回の復習",
-    "diulang_hari_ini": "今日の復習",
-    "due_now_kartu_jatuh_tempo": "現在 {due_now} 枚が期限です。",
-    "tidak_ada_kartu_yang_jatuh": "現在期限のカードはありません。",
-    "perkiraan_review_7_hari": "7日間の復習予定",
-    "hari_ini": "今日",
-    "rata_rata_ease_sm_2": "SM-2の平均容易度: {avg_ease}。",
-    "belum_dikuasai_not_mastered": "未習得({not_mastered})",
-    "riwayat_belajar_30_hari": "30日間の学習履歴",
-    "grafik_batang": "棒グラフ",
-    "kembali_ke_daftar": "一覧に戻る",
-    "sesi_selesai": "セッション終了",
-    "kembali": "戻る",
-    "selesai_spasi_untuk_membalik_1": "完了。スペースで裏返し、1〜4で評価。",
-    "tampilkan_jawaban": "答えを表示",
-    "gagal_memuat_kartu": "カードを読み込めませんでした",
-    "done_kartu_dihafal_kartu_akan": "{done} 枚を学習しました。カードはSM-2のスケジュールに従って再び表示されます。",
-    "tidak_ada_kartu_yang_perlu": "今学習が必要なカードはありません。",
-    "arti_belum_diisi": "意味は未入力",
-    "lihat_detail_urutan_coretan": "詳細と書き順を見る",
-    "lihat_detail_kata": "単語の詳細を見る",
     "data_urutan_coretan_untuk": "「",
     "belum_tersedia_di_kanjivg": "」の書き順データはKanjiVGにまだありません。",
     "coretan": "画)",
@@ -1472,8 +1416,7 @@
       "user": "あなた",
       "question": "問題から"
     },
-    "statusToast": "ステータス: {s}",
-    "inDays": "{n} 日後"
+    "statusToast": "ステータス: {s}"
   },
   "cards3": {
     "tekan_jelaskan_dengan_ai_lalu": "で問題を開き、「AIで解説」を押してから、語彙と漢字の欄で「すべて保存」を押してください。",
@@ -5356,6 +5299,18 @@
     "level": "レベル",
     "request": "AIへの追加の指示（任意）",
     "requestPlaceholder": "例：職場で許可を求める場面で説明し、丁寧な形とカジュアルな形を比べる。",
+    "jftShare": {
+      "title": "JFT {a} でも使う N{n} の文型",
+      "count": "{total}件中{n}件を選択",
+      "hint": "チェックした文型は、同じ先生の動画・板書・字幕のままJFT文法クラスにも表示されます。動画を二度作る必要はありません。JFT-BasicとJLPT N{n}に公式の対応はないため、文型は一つずつ選んでください。",
+      "onlyVideo": "動画がある文型だけ",
+      "none": "N{n}の文法クラスにはまだ文型がありません。",
+      "save": "保存",
+      "saved": "保存済み",
+      "done": "JFT文法クラスに反映しました。",
+      "pending": "未保存：追加{on}件、解除{off}件。",
+      "failed": "保存できませんでした。もう一度お試しください。"
+    },
     "newPattern": {
       "picked": "一覧から選んだ文型です。教材は台本を書くときに AI が入力します",
       "row": "{row}行",
@@ -5694,7 +5649,6 @@
   "pageBack": {
     "home": "ホーム",
     "sources": "出典とライセンス",
-    "report": "成績表",
     "certificate": "修了証書",
     "card": "カード",
     "question": "問題",

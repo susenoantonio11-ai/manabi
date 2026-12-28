@@ -32,7 +32,9 @@ const REDIRECTS = [
   ["/resources/media-library", "/"],
   ["/program", "/#program"],
   ["/resources/content-studio", "/course/add-material"],
-  ["/cards", "/cards/study"],
+  ["/cards", "/vocabulary/flashcard"],
+  ["/cards/study", "/vocabulary/flashcard"],
+  ["/cards/study?kind=kanji", "/kanji/flashcard"],
   ["/practice/choukai/learning", "/practice/choukai"],
   ["/practice/choukai/learning?material=abc", "/practice/choukai/learning/class?material=abc"],
   ["/course/jlpt/choukai", "/practice/choukai"],
@@ -67,8 +69,8 @@ for (const [from, to] of REDIRECTS) {
 }
 
 // Tidak ada tautan ke halaman lama
-const old = () => page.evaluate(() => [...document.querySelectorAll("a[href]")].map((a) => a.getAttribute("href")).filter((h) => /^\/(planner|analytics|media|resources\/media-library|program|resources\/content-studio|cards|practice\/choukai\/learning|course\/jlpt\/choukai|course|course\/jlpt\/n[1-5]|practice|library\/kanji|library\/vocabulary|kanji\/practice|grammar\/practice)\/?([?#]|$)/.test(h)));
-for (const p of ["/", "/course/jlpt", "/my-learning", "/cards/study", "/course/jft", "/course/jft/kanji", "/course/introduce-to-japanese", "/course/introduce-to-japanese/class", "/kanji", "/kanji/learn?module=1", "/grammar", "/grammar/learn", "/practice/reading", "/practice/choukai", "/practice/choukai/learning", "/exam", "/exam?type=prep&level=3", "/mock-exam", "/planner", "/analytics", "/cards", "/vocabulary", "/vocabulary/learn", "/library/kanji/日"]) {
+const old = () => page.evaluate(() => [...document.querySelectorAll("a[href]")].map((a) => a.getAttribute("href")).filter((h) => /^\/(planner|analytics|media|resources\/media-library|program|resources\/content-studio|cards|cards\/study|practice\/choukai\/learning|course\/jlpt\/choukai|course|course\/jlpt\/n[1-5]|practice|library\/kanji|library\/vocabulary|kanji\/practice|grammar\/practice)\/?([?#]|$)/.test(h)));
+for (const p of ["/", "/course/jlpt", "/my-learning", "/vocabulary/flashcard", "/kanji/flashcard", "/course/jft", "/course/jft/kanji", "/course/introduce-to-japanese", "/course/introduce-to-japanese/class", "/kanji", "/kanji/learn?module=1", "/grammar", "/grammar/learn", "/practice/reading", "/practice/choukai", "/practice/choukai/learning", "/exam", "/exam?type=prep&level=3", "/mock-exam", "/planner", "/analytics", "/cards", "/vocabulary", "/vocabulary/learn", "/library/kanji/日"]) {
   const r = await page.goto(`${B}${p}`);
   await page.waitForTimeout(900);
   const found = await old();

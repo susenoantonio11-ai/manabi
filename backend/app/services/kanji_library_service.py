@@ -324,9 +324,12 @@ def packs(db: Session, user: User, level: int, only_material: bool = False) -> l
 def study_list(db: Session, user: User, level: int, source: str, limit: int, exclude: str = "",
                shuffle: bool = False, pack: str | None = None) -> tuple[list[KanjiDetailOut], int]:
     """source: due (jatuh tempo/salah), new (belum dipelajari), bookmark, all. exclude = kanji yang baru saja dilihat.
-    pack = nama paket, mis. KJ-N1-01 atau KJ-N1-Materi.01. Tanpa pack = semua kanji di level ini."""
+    pack = nama paket, mis. KJ-N1-01 atau KJ-N1-Materi.01, atau due = semua level yang jadwalnya sudah tiba. Tanpa pack = semua kanji di level ini."""
     st = _UserState(db, user)
-    if pack:
+    if pack == card_review_log.DUE_PACK:
+        found = {k.character: k for k in db.scalars(select(Kanji).where(Kanji.origin == ContentOrigin.SOURCE, Kanji.character.in_(st.cards)))}
+        ks = [found[c.term] for c in card_review_log.due_cards(db, user.id, StudyCardKind.KANJI, st.now)]
+    elif pack:
         ks = dict(_material(db, user, level) + _official(db, level)).get(pack)
         if ks is None:
             raise _err(404, "pack_not_found", f"Paket {pack} tidak ada.")

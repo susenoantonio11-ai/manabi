@@ -7,7 +7,7 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Request, R
 from app.api.deps import AdminUser, CurrentUser, DbSession, Viewer
 from app.core.rate_limit import limiter
 from app.schemas.explainer import (
-    AdminItem, AdminOut, AudioProgress, GenerateIn, LessonOut, MaterialKind, MaterialList, PatchIn, PatternChoice, PatternIn, PatternOut,
+    AdminItem, AdminOut, AudioProgress, GenerateIn, LessonOut, MaterialKind, MaterialList, PatchIn, JftShareIn, JftShareOut, PatternChoice, PatternIn, PatternOut,
     PatternSuggestIn, PlayerOut, Program, RejectIn, SourceOut, TargetIn, TopicDraftOut, TopicIn, TopicKind, TopicOut, TopicSuggestIn,
     WatchableOut,
 )
@@ -190,6 +190,14 @@ def suggest_pattern(request: Request, body: PatternSuggestIn, admin: AdminUser, 
 def save_pattern(body: PatternIn, admin: AdminUser, db: DbSession):
     """Simpan pola baru untuk semua siswa di program dan level yang dipilih."""
     out = lesson_pattern.save(db, admin, body)
+    db.commit()
+    return out
+
+
+@admin_router.post("/jft-patterns", response_model=JftShareOut)
+def share_patterns(body: JftShareIn, admin: AdminUser, db: DbSession):
+    """Pola kelas JLPT yang dipakai juga di kelas Grammar JFT, dengan video yang sama (docs/190)."""
+    out = JftShareOut(changed=lesson_pattern.share(db, admin, body))
     db.commit()
     return out
 

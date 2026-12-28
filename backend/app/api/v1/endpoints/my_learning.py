@@ -1,4 +1,4 @@
-"""My Learning: rapor, kemajuan program, dan sertifikat siswa, plus halaman periksa keaslian yang terbuka tanpa login."""
+"""My Learning: jalan pintas belajar, absensi, rapor bulanan aplikasi Android, dan sertifikat, plus halaman periksa keaslian yang terbuka tanpa login."""
 from typing import Literal
 
 from fastapi import APIRouter, Path, Query, Request, status
@@ -23,6 +23,7 @@ def overview(user: CurrentUser, db: DbSession):
 
 @router.get("/report", response_model=schema.Report)
 def report(user: CurrentUser, db: DbSession, month: str = Query(pattern=MONTH)):
+    """Hanya dibaca aplikasi Android. Rapor di web dihapus (docs/187)."""
     f = svc.load(db, user)
     return svc.full_report(db, f, svc.checked_month(f, month))
 
@@ -53,20 +54,9 @@ def student_attendance(_: AdminUser, db: DbSession, student_id: str = Path(max_l
     return svc.student_attendance(db, student_id)
 
 
-@router.put("/share", response_model=schema.ShareOut)
-def share(body: schema.ShareIn, user: CurrentUser, db: DbSession):
-    return svc.set_share(db, user, body.on)
-
-
 @router.post("/certificates", response_model=schema.CertificateOut, status_code=status.HTTP_201_CREATED)
 def certificate(body: schema.CertificateIn, user: CurrentUser, db: DbSession):
     return svc.issue(db, user, body)
-
-
-@public_router.get("/reports/{code}", response_model=schema.PublicReport)
-@limiter.limit("30/minute")
-def shared_report(request: Request, db: DbSession, code: str = Path(max_length=32), month: str | None = Query(default=None, pattern=MONTH)):
-    return svc.shared_report(db, code, month)
 
 
 @public_router.get("/certificates/{code}", response_model=schema.CertificateOut)

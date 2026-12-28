@@ -16,7 +16,6 @@ import { api } from "@/lib/api";
 import { INTL_LOCALE, useI18n } from "@/lib/i18n/auth-i18n";
 import { userSettingsSchema } from "@/lib/schemas";
 import type { ExamCenterText } from "./exam-center-text";
-import type { RoomData } from "./use-exam";
 
 export const dayIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 /** Selisih hari kalender, tidak terpengaruh jam atau perubahan waktu musim panas. */
@@ -46,7 +45,7 @@ const readDevice = () => {
 const noChange = () => () => undefined;
 
 /** Tanggal ujian: di akun untuk siswa, di perangkat untuk pengunjung. */
-export function useExamDate(planner: RoomData["planner"]) {
+export function useExamDate(planner: { plan?: { ends_on: string | null } | null } | null | undefined) {
   const { status, user, reload } = useAuth();
   const [local, setLocal] = useState<string | null>(null);
   const device = useSyncExternalStore(noChange, readDevice, () => null);

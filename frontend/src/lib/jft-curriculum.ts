@@ -14,12 +14,31 @@ export type JftExample = { ja: string; kana: string } & Text2;
 export type JftQuestion = { q: string; options: string[]; answer: number; explain: Text2 };
 export type JftWord = { ja: string; kana: string; romaji: string } & Text2;
 
-export type GrammarLesson = { kind: "grammar"; pattern: string; title: Text2; explain: Text2; examples: JftExample[]; quiz: JftQuestion[] };
+export type GrammarLesson = {
+  kind: "grammar";
+  pattern: string;
+  /** Nama pola yang sama di kelas Grammar JLPT. Video Sensei pola itu ikut dipakai di pelajaran ini (docs/190). */
+  same?: string[];
+  title: Text2;
+  explain: Text2;
+  examples: JftExample[];
+  quiz: JftQuestion[];
+};
 export type VocabLesson = { kind: "vocabulary"; theme: string; title: Text2; words: JftWord[] };
 export type ReadingLesson = { kind: "reading"; label: string; title: Text2; text: string[]; translation: Text2; quiz: JftQuestion[] };
 export type KanjiLesson = { kind: "kanji"; title: Text2; chars: string[] };
 export type JftLessonBody = GrammarLesson | VocabLesson | ReadingLesson | KanjiLesson;
-export type JftLesson = { id: string; number: number; body: JftLessonBody; /** Kunci pembahasan bila materinya ada di database, bukan di file ini. */ explain?: string };
+export type JftLesson = {
+  id: string;
+  number: number;
+  body: JftLessonBody;
+  /** Kunci pembahasan bila materinya ada di database, bukan di file ini. */
+  explain?: string;
+  /** Kunci pola kelas JLPT yang sama: pembahasannya dipakai bila pelajaran ini belum punya sendiri (docs/190). */
+  also?: string[];
+  /** Label level di papan pembahasan yang dipakai bersama. */
+  level?: string;
+};
 export type JftModule = { id: string; number: number; title: Text2; lessons: JftLesson[] };
 export type JftClassDef = {
   id: JftCategory;
@@ -96,6 +115,7 @@ const GRAMMAR: JftModule[] = [
       {
         kind: "grammar",
         pattern: "～たいです",
+        same: ["～たい", "～たいです"],
         title: t2("Menyatakan keinginan", "Expressing wishes"),
         explain: t2(
           "Kata kerja bentuk ます tanpa ます ditambah たいです berarti \"ingin ...\". Contoh: いきます → いきたいです. Negatifnya ～たくないです.",
@@ -115,6 +135,7 @@ const GRAMMAR: JftModule[] = [
       {
         kind: "grammar",
         pattern: "～てください",
+        same: ["～てください"],
         title: t2("Meminta dengan sopan", "Polite requests"),
         explain: t2(
           "Bentuk て kata kerja + ください dipakai untuk meminta atau memberi instruksi dengan sopan. Pola ini sering muncul di tempat kerja dan papan petunjuk.",
@@ -134,6 +155,7 @@ const GRAMMAR: JftModule[] = [
       {
         kind: "grammar",
         pattern: "～てもいいですか",
+        same: ["～てもいいですか", "～てもいいです", "～てもいい"],
         title: t2("Meminta izin", "Asking permission"),
         explain: t2(
           "Bentuk て + もいいですか dipakai untuk bertanya apakah boleh melakukan sesuatu. Jawaban: はい、いいですよ (boleh) atau すみません、ちょっと… (menolak halus).",
@@ -152,6 +174,7 @@ const GRAMMAR: JftModule[] = [
       {
         kind: "grammar",
         pattern: "～てはいけません",
+        same: ["～てはいけない", "～てはいけません"],
         title: t2("Larangan", "Prohibitions"),
         explain: t2(
           "Bentuk て + はいけません berarti \"tidak boleh ...\". Pola ini dipakai untuk aturan di tempat kerja, asrama, dan fasilitas umum.",
@@ -482,5 +505,10 @@ export function findJftLesson(c: JftClassDef, id: string | null) {
   const m = c.modules.find((x) => x.lessons.length);
   return m ? { module: m, lesson: m.lessons[0] } : null;
 }
+
+/** Nama pola tanpa tanda ～ dan spasi, untuk mencocokkan pelajaran JFT dengan pola kelas JLPT. */
+export const barePattern = (s: string) => s.normalize("NFKC").replace(/[~～〜\s]/g, "").toLowerCase();
+/** Label level di papan pembahasan kelas JFT. Kesetaraan dengan level JLPT hanya perkiraan. */
+export const jftLevelLabel = (jlptLevel: number) => (jlptLevel === 5 ? "JFT A1" : "JFT A2");
 
 export const pick = (x: Text2, locale: string) => (locale === "id" ? x.id : x.en);

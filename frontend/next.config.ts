@@ -100,12 +100,18 @@ const nextConfig: NextConfig = {
       // Kelas Introduce to Japanese pindah ke /class, alamat lamanya menjadi halaman utama program (user 2026-12-25, docs/117).
       // Tautan lama yang membuka satu bagian kelas diteruskan beserta query-nya.
       ...["lesson", "view", "tab", "room", "drill"].map((key) => ({ source: "/course/introduce-to-japanese", has: [{ type: "query" as const, key, value: ".+" }], destination: "/course/introduce-to-japanese/class", permanent: false })),
-      // Delapan halaman lama dihapus (user 2026-12-26). Hanya alamat persisnya, sub-halamannya tetap (/cards/study, /media/chokai,
+      // Delapan halaman lama dihapus (user 2026-12-26). Hanya alamat persisnya, sub-halamannya tetap (/cards/word/[id], /media/chokai,
       // /resources/content-studio/[id], /practice/choukai/learning/class). ?material= membuka paketnya di kelas.
       { source: "/planner", destination: "/my-learning", permanent: false },
       { source: "/analytics", destination: "/my-learning", permanent: false },
+      // Rapor dihapus (user 2026-12-28, docs/187), tautan lamanya ke My Learning.
+      { source: "/rapor/:code", destination: "/my-learning", permanent: false },
       { source: "/program", destination: "/#program", permanent: false },
-      { source: "/cards", destination: "/cards/study", permanent: false },
+      // Halaman hafalan gabungan (/cards/study) dihapus (user 2026-12-28, docs/189), diganti dua halaman flashcard.
+      ...["/cards", "/cards/study"].flatMap((source) => [
+        { source, has: [{ type: "query" as const, key: "kind", value: "kanji" }], destination: "/kanji/flashcard", permanent: false },
+        { source, destination: "/vocabulary/flashcard", permanent: false },
+      ]),
       { source: "/media", destination: "/", permanent: false },
       { source: "/resources/media-library", destination: "/", permanent: false },
       { source: "/resources/content-studio", destination: "/course/add-material", permanent: false },

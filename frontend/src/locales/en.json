@@ -1206,7 +1206,6 @@
     "simpan_kosakata_dan_kanji_ke": "Save vocabulary and kanji to the Vocabulary & Kanji menu to memorize them with flashcards."
   },
   "cards": {
-    "dari_ai_perlu_dicek": "From AI, needs checking",
     "cari_kata_bacaan_arti_atau": "Search words, readings, meanings, or kanji",
     "jenis_kartu": "Card type",
     "semua_jenis": "All types",
@@ -1230,7 +1229,6 @@
     "catatan_opsional": "Note (optional)",
     "batal": "Cancel",
     "simpan": "Save",
-    "dibuat_ai_dari_pembahasan_soal": "AI generated from a question explanation. Check its meaning and reading, then mark it as checked.",
     "gagal_memuat_kartu": "Failed to load cards",
     "kartu_diperbarui_dan_ditandai_sudah": "Card updated and marked as checked",
     "kartu_disimpan": "Card saved",
@@ -1316,10 +1314,6 @@
     "import_title_n_level": "Import {title} N{level}",
     "lengkap": "Complete",
     "import": "Import",
-    "kind": {
-      "vocabulary": "Vocabulary",
-      "kanji": "Kanji"
-    },
     "unit": {
       "kanji": "kanji",
       "word": "words"
@@ -1327,16 +1321,9 @@
     "emptyMatch": "No {kind} in your collection matches{lvl}{q} yet.",
     "emptyMatchLevel": " N{level}",
     "emptyMatchQ": " and \"{q}\"",
-    "emptyAll": "Your {kind} collection is still empty.",
-    "kindWord": {
-      "vocabulary": "vocabulary",
-      "kanji": "kanji"
-    },
     "savedNew": "{created} new {unit} saved.{existing}",
     "savedExisting": " {existing} already existed (言葉あり), not saved twice.",
-    "allExisting": "All {unit} in this group are already in your collection.",
-    "nCards": "{n} cards",
-    "dayTitle": "{v} vocabulary, {k} kanji, {c}/{t} remembered"
+    "allExisting": "All {unit} in this group are already in your collection."
   },
   "cards2": {
     "kosakata_kanji": "Vocabulary & Kanji",
@@ -1388,49 +1375,6 @@
     "review_berikutnya": "Next review",
     "furigana_otomatis_bisa_keliru": "· automatic furigana, may be wrong",
     "soal_terkait": "Related questions",
-    "hafalan": "Memorization",
-    "jadwal_spaced_repetition_sm_2": "SM-2 spaced repetition schedule. Vocabulary and kanji have separate schedules, so reviewing kanji does not shift the vocabulary schedule.",
-    "review_jatuh_tempo_hanya_memuat": "Due review only loads cards whose time has come. Flashcards add new cards afterwards.",
-    "flashcard": "Flashcards",
-    "hari_ini_termasuk_kartu_yang": "“Today” includes overdue cards.",
-    "belum_ada_kartu": "No cards yet.",
-    "status_naik_otomatis_dari_review": "Status rises automatically from reviews (mastered once the interval reaches 21 days, back to “learning” if you forget). You can still change it manually.",
-    "semua_kartu_jenis_ini_sudah": "All cards of this type are mastered, or your collection is still empty.",
-    "hari_beruntun": "day streak ·",
-    "hari_aktif": "active days",
-    "belum_ada_review_yang_tercatat": "No reviews recorded yet. History fills in once you grade cards in flashcards.",
-    "review_terakhir": "Latest reviews",
-    "gagal_memuat_statistik_hafalan": "Failed to load study statistics",
-    "jenis_kartu": "Card type",
-    "statistik_hafalan": "Study statistics",
-    "jatuh_tempo": "Due",
-    "belum_pernah_dihafal": "Never studied",
-    "sedang_dipelajari": "Learning",
-    "interval_21_hari": "interval < 21 days",
-    "matang": "Mature",
-    "interval_21_hari2": "interval ≥ 21 days",
-    "akurasi_review": "Review accuracy",
-    "reviews_total_review": "{reviews_total} reviews",
-    "diulang_hari_ini": "Reviewed today",
-    "due_now_kartu_jatuh_tempo": "{due_now} cards are due now.",
-    "tidak_ada_kartu_yang_jatuh": "No cards are due right now.",
-    "perkiraan_review_7_hari": "7-day review forecast",
-    "hari_ini": "Today",
-    "rata_rata_ease_sm_2": "Average SM-2 ease: {avg_ease}.",
-    "belum_dikuasai_not_mastered": "Not mastered ({not_mastered})",
-    "riwayat_belajar_30_hari": "30-day study history",
-    "grafik_batang": "Bar chart",
-    "kembali_ke_daftar": "Back to list",
-    "sesi_selesai": "Session complete",
-    "kembali": "Back",
-    "selesai_spasi_untuk_membalik_1": "done. Space to flip, 1 to 4 to grade.",
-    "tampilkan_jawaban": "Show answer",
-    "gagal_memuat_kartu": "Failed to load cards",
-    "done_kartu_dihafal_kartu_akan": "{done} cards studied. Cards will return according to the SM-2 schedule.",
-    "tidak_ada_kartu_yang_perlu": "No cards need studying right now.",
-    "arti_belum_diisi": "No meaning yet",
-    "lihat_detail_urutan_coretan": "View details & stroke order",
-    "lihat_detail_kata": "View word details",
     "data_urutan_coretan_untuk": "Stroke order data for 「",
     "belum_tersedia_di_kanjivg": "」 is not available in KanjiVG yet.",
     "coretan": "strokes)",
@@ -1472,8 +1416,7 @@
       "user": "You",
       "question": "From a question"
     },
-    "statusToast": "Status: {s}",
-    "inDays": "in {n} days"
+    "statusToast": "Status: {s}"
   },
   "cards3": {
     "tekan_jelaskan_dengan_ai_lalu": ", press \"Explain with AI\", then press \"Save all\" in the vocabulary and kanji section.",
@@ -5356,6 +5299,18 @@
     "level": "Level",
     "request": "Extra instructions for AI (optional)",
     "requestPlaceholder": "Example: explain with asking permission at work, compare the polite and casual forms.",
+    "jftShare": {
+      "title": "N{n} patterns also used in JFT {a}",
+      "count": "{n} of {total} patterns selected",
+      "hint": "Checked patterns also appear in the JFT Grammar class with the same Sensei video, board and subtitles, so no video is made twice. JFT-Basic and JLPT N{n} have no official equivalence, so choose the patterns one by one.",
+      "onlyVideo": "Only patterns that already have a video",
+      "none": "The N{n} Grammar class has no patterns yet.",
+      "save": "Save",
+      "saved": "Saved",
+      "done": "The JFT Grammar class now follows this selection.",
+      "pending": "Not saved yet: {on} added, {off} removed.",
+      "failed": "The selection was not saved. Try again."
+    },
     "newPattern": {
       "picked": "Pattern picked from the list, AI fills in its material when the script is written",
       "row": "Row {row}",
@@ -5694,7 +5649,6 @@
   "pageBack": {
     "home": "Home",
     "sources": "Sources & Licences",
-    "report": "Report card",
     "certificate": "Certificate",
     "card": "Card",
     "question": "Question",

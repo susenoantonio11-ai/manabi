@@ -1,4 +1,4 @@
-// My Learning (docs/136): rapor di paling atas, absensi, sertifikat, tautan publik, dan cetak PDF. Komputer, ponsel 390 dan 360, tiga bahasa.
+// My Learning (docs/136, docs/187): pengingat ujian, jalan pintas, catatan, absensi, panel sertifikat, dan pemeriksaan sertifikat. Komputer, ponsel 390 dan 360, tiga bahasa.
 // Siapkan dulu: cd backend && python -m scripts.e2e_my_learning, dan akun admin lokal (E2E_EMAIL, E2E_PASSWORD). BASE_URL dan OUT opsional.
 import { createRequire } from "node:module";
 import { mkdirSync, readFileSync } from "node:fs";
@@ -25,7 +25,7 @@ async function open(W, lang, who) {
     ok(r.ok(), `masuk ${who}`);
   }
   const p = await c.newPage();
-  p.on("pageerror", (e) => ok(false, `kesalahan halaman: ${String(e).slice(0, 200)}`));
+  p.on("pageerror", (e) => ok(false, `kesalahan halaman ${W} ${lang} ${who} ${p.url()}: ${String(e).slice(0, 200)}`));
   const shot = async (n, full = true) => { if (OUT) await p.screenshot({ path: `${OUT}/${n}-${W}-${lang}.png`, fullPage: full }); };
   const tidy = async (n, root = ".ml") => { await p.waitForTimeout(350); const m = await p.evaluate(findMessy, root); ok(!m.length, `${n} ${W} ${lang}: rapi ${m.join(" | ")}`); await shot(n); };
   return { c, p, t: (x) => p.getByTestId(x), tidy, shot };
@@ -39,29 +39,42 @@ const pdfPages = async (p, click) => {
   return { n: (pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) || []).length, pdf };
 };
 
+const SOON = { id: "Belum tersedia", en: "Not available yet", ja: "まだ利用できません" };
 async function student(W, lang) {
-  const { c, p, t, tidy, shot } = await open(W, lang, "MNB-TEST-0001");
-  await p.goto(`${B}/my-learning`); await t("report-open").waitFor(); await p.waitForTimeout(500);
-  ok(!(await t("report-body").count()), `${W} ${lang}: rapor tertutup sebelum diklik`); await tidy("tertutup");
-  const top = await p.evaluate(() => { const y = (id) => document.querySelector(`[data-testid="${id}"]`).getBoundingClientRect().top; return ["report-panel", "att-panel", "today", "notebook", "programs", "skills", "misses", "stamps", "road", "shelf"].map(y); });
-  ok(top.every((y, i) => !i || y > top[i - 1]), `${W} ${lang}: rapor paling atas, lalu absensi`);
-  await t("report-open").click(); await t("report-front").waitFor(); await p.waitForTimeout(400); await tidy("halaman"); ok(!(await spill(p, "[data-testid=report-panel] .mlp")).length, `${W} ${lang}: isi rapor di dalam kertas`);
-  await t("report-back").click(); await p.waitForTimeout(300); ok(!(await spill(p, "[data-testid=report-panel] .mlp")).length, `${W} ${lang}: halaman belakang di dalam kertas`); await shot("belakang", false);
+  const { c, p, t, tidy } = await open(W, lang, "MNB-TEST-0001");
+  await p.goto(`${B}/my-learning`); await t("ml-exam-text").waitFor(); await t("ml-note").first().waitFor(); await tidy("halaman");
+  const y = await p.evaluate(() => [".ml-exam", ".mcl-crumbs", ".ml-title", ".ml-go", "#program", "#catatan", "#kemampuan", "#absensi"].map((q) => document.querySelector(q).getBoundingClientRect().top));
+  ok(y.every((v, i) => !i || v > y[i - 1]), `${W} ${lang}: pengingat ujian paling atas, lalu urutan yang disetujui`);
+  if (W > 1000) ok((await p.locator(".ml-exam").boundingBox()).height <= 44, `${W} ${lang}: pengingat ujian satu baris kecil`);
+  ok((await t("ml-cert").innerText()).includes(SOON[lang]) && !(await t("ml-cert").locator("a, button").count()), `${W} ${lang}: sertifikat hanya panel, belum tersedia`);
+  ok(!/rapor|study report|成績表/i.test(await p.locator(".ml").innerText()) && !(await p.locator(".mlp").count()), `${W} ${lang}: tanpa rapor`);
   await t("att-open").click(); await t("att-table").waitFor(); await tidy("absensi");
-  if (W < 700) { await t("report-zoom").click(); await t("paper-zoom").waitFor(); await p.waitForTimeout(400); await shot("perbesar", false); await t("paper-zoom-close").click(); }
-  await p.getByTestId("program-jlpt").getByTestId("cert-view").click(); await p.waitForTimeout(500); ok(!(await spill(p, "[data-testid=paper-zoom] .mlp")).length, `${W} ${lang}: sertifikat kosong di dalam kertas`); await shot("sertifikat-kosong", false);
+  await t("ml-note").first().click(); await t("notebook-page").waitFor(); await p.waitForTimeout(500); await tidy("buku");
   await c.close();
 }
 
 async function flow() {
   const { c, p, t, shot } = await open(1440, "id", "MNB-TEST-0001");
-  await p.goto(`${B}/my-learning#rapor`); await t("report-front").waitFor(); ok(true, "tautan #rapor langsung membuka rapor");
-  await t("report-open").click(); ok(!(await t("report-body").count()), "panel rapor bisa ditutup lagi");
+  await p.goto(`${B}/my-learning`); await t("ml-exam-text").waitFor();
   const back = await p.evaluate(() => { document.documentElement.classList.add("dark"); const c = getComputedStyle(document.querySelector(".ml .mcl-back")).backgroundColor; document.documentElement.classList.remove("dark"); return c; });
   ok(back === "rgb(255, 255, 255)", `tombol Kembali tetap putih di mode gelap (${back})`);
-  await p.locator('.ml-nav a[href="#rapor"]').click(); await t("report-front").waitFor(); ok(true, "menu Rapor membuka panelnya");
+  // Pengingat ujian: tanggalnya sama dengan di Smart Exam Room
+  const iso = (n) => { const d = new Date(Date.now() + n * 864e5); return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(d); };
+  if (await t("ml-exam-change").count()) await t("ml-exam-change").click();
+  await t("ml-exam-date").fill(iso(45)); await t("ml-exam-save").click(); await t("ml-exam-change").waitFor();
+  ok(/45 hari lagi/.test(await t("ml-exam-text").innerText()), `pengingat: ${await t("ml-exam-text").innerText()}`);
+  await p.goto(`${B}/exam`); await t("reminder-days").waitFor(); ok(/^45\b/.test(await t("reminder-days").innerText()), "tanggal yang sama tampil di Smart Exam Room");
+  // Jalan pintas: semuanya membuka halaman yang ada
+  await p.goto(`${B}/my-learning`); await t("ml-class-intro").waitFor();
+  const links = await p.evaluate(() => [...new Set([...document.querySelectorAll(".ml :is(.ml-go, .ml-classes, .ml-links, .ml-ability) a")].map((a) => a.getAttribute("href")))]);
+  const bad = []; for (const h of links) { const r = await p.request.get(`${B}${h}`); if (!r.ok()) bad.push(`${h} ${r.status()}`); }
+  ok(links.length >= 18 && !bad.length, `${links.length} jalan pintas terbuka ${bad.join(", ")}`);
+  const data = await (await p.request.get(`${API}/my-learning`)).json();
+  for (const x of data.classes.filter((x) => x.total)) ok((await t(`ml-class-${x.id}`).innerText()).includes(`${x.done} dari ${x.total}`), `kelas ${x.id} N${x.level}: ${x.done} dari ${x.total}`);
+  await t("ml-go").click(); await p.waitForURL((u) => u.pathname !== "/my-learning"); ok(true, `Lanjutkan membuka ${new URL(p.url()).pathname}`);
   // Absensi: hari, jam mulai, jam selesai
-  ok(!(await t("att-db").isVisible().catch(() => false)), "database absensi tertutup sebelum diklik");
+  await p.goto(`${B}/my-learning`); await t("att-open").waitFor();
+  ok(!(await t("att-db").count()), "absensi tertutup sebelum diklik");
   await t("att-open").click(); await t("att-table").waitFor();
   const row = await t("att-table").locator("tbody tr").first().innerText();
   ok(/\d{2}\.\d{2}/.test(row) && /Sen|Sel|Rab|Kam|Jum|Sab|Min/.test(row), `baris absensi berisi hari dan jam: ${row.replace(/\s+/g, " ").slice(0, 90)}`);
@@ -70,45 +83,35 @@ async function flow() {
   await t("att-all").click();
   const [file] = await Promise.all([p.waitForEvent("download"), t("att-csv").click()]);
   const csv = readFileSync(await file.path(), "utf8"); ok(csv.startsWith("\ufeff") && csv.split("\n").length > 10, `CSV absensi ${csv.split("\n").length} baris: ${csv.split("\n")[0].trim()}`);
-  // Rapor
-  for (const l of ["en", "ja", "id"]) { await t(`report-lang-${l}`).click(); await p.waitForTimeout(250); ok(!(await spill(p, "[data-testid=report-panel] .mlp")).length, `rapor bahasa ${l} muat di kertas`); await shot(`rapor-${l}`, false); }
-  const months = await t("report-month").locator("option").count(); ok(months >= 2, `${months} bulan bisa dipilih`);
-  await t("report-month").selectOption({ index: 1 }); await p.waitForTimeout(900); ok(/November/.test(await p.getByTestId("report-panel").innerText()), "rapor bulan November");
-  await t("report-month").selectOption({ index: 0 }); await p.waitForTimeout(600);
-  const r = await pdfPages(p, () => t("report-pdf").click()); ok(r.n === 2, `PDF rapor ${r.n} halaman`);
-  if (OUT) (await import("node:fs")).writeFileSync(`${OUT}/rapor.pdf`, r.pdf);
-  // Tautan rapor: tamu bisa membuka, lalu dimatikan
-  await p.reload(); await t("report-share").click(); await t("report-link").waitFor();
-  const code = await p.evaluate(async () => (await (await fetch("/api/v1/my-learning")).json()).share.code);
-  const g = await open(390, "id"); await g.p.goto(`${B}/rapor/${code}`); await g.t("public-paper").waitFor(); await g.tidy("rapor-tamu", "main"); ok(!(await spill(g.p, ".mlp")).length, "rapor tamu muat di kertas");
-  await t("report-unshare").click(); await t("report-share").waitFor();
-  await g.p.reload(); await g.p.waitForTimeout(1500); ok((await g.t("public-paper").getAttribute("data-state")) === "none", "tautan yang dimatikan tidak bisa dibuka"); await g.shot("rapor-mati", false);
-  // Sertifikat
-  const card = p.getByTestId("program-kanji"), paper = card.getByTestId("cert-view");
-  ok((await paper.getAttribute("data-filled")) === "false" && !/ブディ|Budi/.test(await paper.innerText()), "sertifikat kosong sebelum program selesai");
-  await card.getByTestId("cert-kana").fill("Budi"); await card.getByTestId("cert-issue").click(); await p.waitForTimeout(500); ok(await card.getByTestId("cert-form").isVisible(), "nama bukan katakana ditolak");
-  await card.getByTestId("cert-kana").fill("ブディ・サントソ"); await card.getByTestId("cert-issue").click(); await card.getByTestId("cert-pdf").waitFor(); ok(/ブディ/.test(await paper.innerText()), "sertifikat terisi setelah program selesai");
-  await p.waitForTimeout(500); await shot("sertifikat-terbit");
-  const s = await pdfPages(p, () => card.getByTestId("cert-pdf").click()); ok(s.n === 1, `PDF sertifikat ${s.n} halaman`);
-  if (OUT) (await import("node:fs")).writeFileSync(`${OUT}/sertifikat.pdf`, s.pdf);
-  const cert = await p.evaluate(async () => (await (await fetch("/api/v1/my-learning")).json()).programs.find((x) => x.certificate).certificate.code);
-  await g.p.goto(`${B}/sertifikat/${cert}`); await g.t("public-paper").waitFor(); await g.tidy("sertifikat-tamu", "main");
-  await p.goto(`${B}/sertifikat/${cert}`); await t("public-paper").waitFor(); await p.waitForTimeout(600); ok((await p.locator(".mlp").count()) === 1 && !(await spill(p, ".mlp")).length, "sertifikat satu lembar dan muat di kertas"); await shot("sertifikat-publik");
+  // Menu di header: tanpa rapor, absensi langsung terbuka
+  await p.goto(`${B}/`); await t("lp-my-learning").click(); await t("lp-ml-attendance").waitFor(); ok(!(await t("lp-ml-report").count()), "menu header tanpa rapor");
+  await t("lp-ml-attendance").click(); await t("att-table").waitFor(); ok(true, "menu Absensi langsung membuka absensinya");
+  await p.goto(`${B}/rapor/contoh`); ok(new URL(p.url()).pathname === "/my-learning", "tautan rapor lama ke My Learning");
+  // Sertifikat yang pernah terbit tetap bisa diperiksa
+  const mine = await (await p.request.get(`${API}/programs/enrollments`)).json();
+  const kanji = (mine.items ?? mine.enrollments).find((e) => e.program === "kanji");
+  const made = await p.request.post(`${API}/my-learning/certificates`, { data: { enrollment_id: kanji.id, name_kana: "ブディ・サントソ" } });
+  ok(made.ok(), `sertifikat uji ${made.status()}`);
+  const { code } = await made.json();
+  const g = await open(390, "id"); await g.p.goto(`${B}/sertifikat/${code}`); await g.t("public-paper").waitFor(); await g.tidy("sertifikat-tamu", "main"); await g.c.close();
+  await p.goto(`${B}/sertifikat/${code}`); await t("public-paper").waitFor(); await p.waitForTimeout(600); ok((await p.locator(".mlp").count()) === 1 && !(await spill(p, ".mlp")).length, "sertifikat satu lembar dan muat di kertas"); await shot("sertifikat-publik");
+  const pdf = await pdfPages(p, () => p.locator(".ml-public-bar button").click()); ok(pdf.n === 1, `PDF sertifikat ${pdf.n} halaman`);
   ok((await p.request.get(`${API}/my-learning/students`)).status() === 403, "siswa tidak bisa membuka absensi siswa lain");
   // Hadir tercatat saat membuka kelas
   const seen = p.waitForResponse((x) => x.url().includes("/my-learning/presence"), { timeout: 15000 }).then((x) => x.status(), () => 0);
   await p.goto(`${B}/kanji/learn`); ok((await seen) === 204, "membuka kelas mencatat jam hadir");
-  await g.c.close(); await c.close();
+  await c.close();
 }
 
 async function fresh() {
   const { c, p, t, tidy } = await open(360, "id", "MNB-TEST-0002");
-  await p.goto(`${B}/my-learning`); await t("report-open").click(); await t("report-front").waitFor(); await tidy("siswa-baru"); await t("att-open").click(); await t("att-db").waitFor(); await tidy("absensi-kosong"); await c.close();
+  await p.goto(`${B}/my-learning`); await t("notebook-empty").waitFor(); await t("ml-exam-date").waitFor(); ok(/Kapan ujianmu/.test(await t("ml-exam-text").innerText()), "siswa baru ditanya tanggal ujiannya");
+  await tidy("siswa-baru"); await t("att-open").click(); await t("att-db").waitFor(); await tidy("absensi-kosong"); await c.close();
 }
 async function admin() {
   const { c, p, t, tidy } = await open(1440, "id", process.env.E2E_EMAIL || "demo@example.com");
-  await p.goto(`${B}/my-learning`); await t("att-open").click(); await t("att-student").waitFor();
-  await t("att-student").selectOption("MNB-TEST-0001"); await t("att-table").waitFor(); ok(/Budi Santoso/.test(await t("att-db").innerText()), "guru membuka absensi Budi"); await tidy("absensi-guru"); await c.close();
+  await p.goto(`${B}/my-learning?siswa=MNB-TEST-0001#absensi`); await t("att-table").waitFor(); ok(/Budi Santoso/.test(await t("att-db").innerText()), "guru membuka absensi Budi dari tautan ruang kendali");
+  ok((await t("att-student").inputValue()) === "MNB-TEST-0001", "pilihan siswa mengikuti tautannya"); await tidy("absensi-guru"); await c.close();
 }
 await flow();
 await Promise.all([student(1440, "id"), student(390, "ja"), student(360, "id"), student(820, "en"), fresh(), admin()]);
