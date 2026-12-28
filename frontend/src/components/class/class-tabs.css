@@ -20,7 +20,7 @@
 .ctb-tabs [aria-selected="true"], .ctb-tabs [aria-selected="true"]:hover { border-color: var(--rd); font-weight: 700; }
 .ctb-end { margin-left: auto; }
 .ctb-tools, .ctb-tools .gr-toolbar { display: flex; align-items: center; gap: 6px; }
-.ctb-tools .gr-toolbar { position: static; padding: 0; border: 0; background: none; box-shadow: none; }
+.ctb-tools .gr-toolbar { position: static; overflow: visible; padding: 0; border: 0; background: none; box-shadow: none; }
 .ctb-tools .gr-tool, .ctb .dk-icon-btn { display: grid; flex: none; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid var(--ln); border-radius: 8px; background: #fff; font-size: 13.5px; }
 .ctb-tools .gr-tool svg { color: inherit; }
 .ctb-tools .gr-tool.is-on { border-color: var(--nv); background: var(--nv); color: #fff; }
