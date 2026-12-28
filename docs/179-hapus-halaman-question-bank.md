@@ -1,4 +1,4 @@
-# 178. Halaman daftar Question Bank dihapus
+# 179. Halaman daftar Question Bank dihapus
 
 Diminta user 2026-12-28 16:06 WIB: halaman lama `/resources/question-bank` dihapus bila tidak berdampak pada bank soal MANABI di Smart
 Exam Room, dan semua tautannya dialihkan ke alur kerja sekarang.

@@ -49,7 +49,7 @@
 .rb-btn.is-full { min-height: 44px; font-size: 15px; }
 .mcl-scope .rb-book.is-bare .rb-btn.is-full { border-color: #fff; background: none; color: #fff; }
 
-.rb-tools { position: sticky; top: var(--rb-top, 5rem); z-index: 3; display: flex; flex-wrap: wrap; gap: 4px 6px; padding: 10px 20px; border-bottom: 1px solid var(--line); background: #fff; }
+.rb-tools { position: sticky; top: var(--mnb-head); z-index: 3; display: flex; flex-wrap: wrap; gap: 4px 6px; padding: 10px 20px; border-bottom: 1px solid var(--line); background: #fff; }
 .is-fullview .rb-tools { top: -1rem; }
 .rb-tools > button { display: inline-flex; align-items: center; gap: 9px; min-height: 46px; padding: 0 12px; border-radius: 8px; font-size: 16px; font-weight: 600; white-space: nowrap; }
 .rb-tools > button:hover { background: #f6f4ef; }
@@ -267,7 +267,7 @@
   .rb-book > header h2 { font-size: 17px; }
   .rb-btn.is-full { min-width: 44px; padding: 4px; border-color: transparent; background: none; }
 
-  .rb-tools { top: var(--rb-top, 4rem); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; padding: 6px; }
+  .rb-tools { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; padding: 6px; }
   .rb-tools > button { flex-direction: column; justify-content: center; gap: 3px; min-width: 0; min-height: 58px; padding: 4px 0; font-size: clamp(10.5px, 2.95vw, 11.5px); letter-spacing: -0.01em; line-height: 1.15; text-align: center; white-space: normal; }
   .rb-tools .is-more-key { display: inline-flex; }
   .rb-tools :is(.is-extra, .rb-set) { display: none; }

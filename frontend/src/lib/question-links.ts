@@ -1,5 +1,5 @@
 /**
- * Alamat soal. Halaman daftar Question Bank dihapus (docs/178), soalnya sendiri tetap di bank soal yang sama.
+ * Alamat soal. Halaman daftar Question Bank dihapus (docs/179), soalnya sendiri tetap di bank soal yang sama.
  * - Semua materi di Tambah Materi: persediaan soal, laporan siswa, materi, dan kuis (admin).
  * - Satu soal dibuka dan diubah admin di /resources/question-bank/questions/[id].
  * - Learner membuka soal (review sesi, bookmark, analitik) di /practice/questions/[id], baca-saja.

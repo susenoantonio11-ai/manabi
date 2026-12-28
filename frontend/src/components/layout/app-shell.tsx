@@ -46,7 +46,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
         <div className="manabi-app manabi-app-top flex min-h-svh flex-col">
           <div className="lp lp-chrome" data-testid="app-header">
             {/* usePathname di header: perlu Suspense agar halaman tetap bisa di-prerender */}
-            <Suspense fallback={<div className="lp-header" style={{ minHeight: "5rem" }} />}>
+            <Suspense fallback={<div style={{ minHeight: "var(--mnb-head)" }} />}>
               <LandingNav />
             </Suspense>
           </div>

@@ -109,7 +109,7 @@ const nextConfig: NextConfig = {
       { source: "/media", destination: "/", permanent: false },
       { source: "/resources/media-library", destination: "/", permanent: false },
       { source: "/resources/content-studio", destination: "/course/add-material", permanent: false },
-      // Halaman daftar Question Bank dihapus (user 2026-12-28, docs/178). /resources/question-bank/questions/[id] tetap ada.
+      // Halaman daftar Question Bank dihapus (user 2026-12-28, docs/179). /resources/question-bank/questions/[id] tetap ada.
       { source: "/resources/question-bank", destination: "/course/add-material?section=all", permanent: false },
       { source: "/resources/question-bank/questions/new", destination: "/course/add-material?section=quiz", permanent: false },
       ...["/practice/choukai/learning", "/course/jlpt/choukai"].flatMap((source) => [

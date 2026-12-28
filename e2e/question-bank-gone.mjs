@@ -1,4 +1,4 @@
-// E2E halaman daftar Question Bank dihapus (docs/178): alamat lama dialihkan, tidak ada tautan tersisa ke sana, laporan soal dari siswa
+// E2E halaman daftar Question Bank dihapus (docs/179): alamat lama dialihkan, tidak ada tautan tersisa ke sana, laporan soal dari siswa
 // terbaca dan bisa ditutup di Tambah Materi > Semua materi, dan halaman satu soal tetap terbuka.
 // Butuh scripts.e2e_my_learning lalu scripts.e2e_control_room. Menutup satu laporan uji. BASE_URL, SHOTS_DIR opsional.
 import { createRequire } from "node:module";

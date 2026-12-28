@@ -1,6 +1,6 @@
 "use client";
 
-/** Laporan soal dari siswa di ruang ujian dan Ruang Belajar (docs/76, docs/178). Tidak tampil bila tidak ada laporan terbuka. */
+/** Laporan soal dari siswa di ruang ujian dan Ruang Belajar (docs/76, docs/179). Tidak tampil bila tidak ada laporan terbuka. */
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
