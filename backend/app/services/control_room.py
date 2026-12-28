@@ -21,7 +21,7 @@ from app.models import (
 from app.models.enums import EnrollmentStatus, JobStatus, TranscriptionStatus, UserRole
 from app.models.question_report import QuestionReport
 from app.schemas.control_room import AiUse, Board, Item, Line, Machine, Station, StudentProgram, StudentRow, Switches
-from app.services import clone_voice, content_studio_service, curriculum_book, explanation_drafts, mailer, my_learning, pattern_tips, speech, subtitle_fill, tip_fill
+from app.services import clone_voice, content_studio_service, curriculum_book, explanation_drafts, mailer, meaning_checks, my_learning, pattern_tips, speech, subtitle_fill, tip_fill
 from app.services.quiz_service import student_ready
 from app.worker.jobs import RUNNING
 
@@ -74,7 +74,7 @@ def _questions(db: Session) -> Line:
 
     return Line(key="questions", stations=[
         of("writing", False, writing), of("review", True, review),
-        Station(key="live", waiting=False, count=sum(n for _, n in live), items=[Item(kind=c.value, count=n) for c, n in live]),
+        Station(key="live", waiting=False, count=sum(n for _, n in live), items=[Item(kind=c.value, count=n, href=_desk("all") + "#stok") for c, n in live]),
         Station(key="reported", waiting=True, count=db.scalar(select(func.count()).select_from(reports.subquery())) or 0, items=[
             Item(title=(stem or "")[:80] or None, kind=cat.value, state=r.reason, note=r.note, at=r.created_at, href=f"/resources/question-bank/questions/{r.question_id}")
             for r, stem, cat in told])])
@@ -100,21 +100,22 @@ def _videos(db: Session) -> Line:
 
 def _explanations(db: Session) -> Line:
     why, tips = explanation_drafts.overview(db), pattern_tips.overview(db)
-    links = {"why": _desk("all", why="1"), "tip": _desk("all", tips="1")}
+    links = {"why": _desk("all", why="1"), "tip": _desk("all", tips="1"), "meaning": _desk("all", meaning="1")}
     lack: Counter[str] = Counter()
     for c in why.cells:
         lack[c.category.value] += c.open
     tip_lack = sum(c.open for c in tips.cells)
 
-    def pair(key: str, waiting: bool, a: int, b: int) -> Station:
-        return Station(key=key, waiting=waiting, count=a + b, items=[Item(kind=k, count=n, href=links[k]) for k, n in (("why", a), ("tip", b)) if n])
+    def split(key: str, waiting: bool, **counts: int) -> Station:
+        return Station(key=key, waiting=waiting, count=sum(counts.values()), items=[Item(kind=k, count=n, href=links[k]) for k, n in counts.items() if n])
 
     return Line(key="explanations", stations=[
         Station(key="missing", waiting=False, count=sum(lack.values()) + tip_lack, items=[
             *([Item(kind="tip", count=tip_lack, href=links["tip"])] if tip_lack else []),
             *(Item(kind=k, count=n, href=links["why"]) for k, n in lack.most_common() if n)]),
-        pair("writing", False, why.working, tips.working), pair("approve", True, why.ready, tips.ready),
-        pair("live", False, sum(c.total - c.missing for c in why.cells), sum(c.live for c in tips.cells))])
+        split("writing", False, why=why.working, tip=tips.working),
+        split("approve", True, why=why.ready, tip=tips.ready, meaning=meaning_checks.waiting(db)),
+        split("live", False, why=sum(c.total - c.missing for c in why.cells), tip=sum(c.live for c in tips.cells))])
 
 
 def _learners():
@@ -133,9 +134,14 @@ def _students(db: Session) -> Line:
     none, learning = [r for r in new if not r.programs], [r for r in rows if r.programs]
     passed = db.execute(select(Certificate, Enrollment.program, User.display_name).join(Enrollment, Enrollment.id == Certificate.enrollment_id)
                         .join(User, User.id == Certificate.user_id).where(User.id.in_(_learners())).order_by(Certificate.created_at.desc())).all()
+
+    def person(r: StudentRow) -> Item:
+        # Akun tanpa ID Siswa belum punya absensi, jadi halaman membukanya di daftar siswa
+        return Item(title=r.name, state="joined", at=r.joined_at, href=f"/my-learning?{urlencode({'siswa': r.student_id})}#absensi" if r.student_id else None)
+
     return Line(key="students", stations=[
-        Station(key="accounts", waiting=False, count=len(rows), items=[Item(title=r.name, state="joined", at=r.joined_at) for r in new[:SHOWN]]),
-        Station(key="noprogram", waiting=True, count=len(none), items=[Item(title=r.name, state="joined", at=r.joined_at) for r in none[:SHOWN]]),
+        Station(key="accounts", waiting=False, count=len(rows), items=[person(r) for r in new[:SHOWN]]),
+        Station(key="noprogram", waiting=True, count=len(none), items=[person(r) for r in none[:SHOWN]]),
         Station(key="learning", waiting=False, count=len(learning), items=[
             Item(state="day", count=sum(r.last_at is not None and today - r.last_at < timedelta(days=1) for r in learning)),
             Item(state="idle", count=sum(r.idle for r in learning))]),

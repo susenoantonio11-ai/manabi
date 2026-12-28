@@ -267,7 +267,7 @@ export function AiKeysCard() {
   }
 
   return (
-    <Card className="mt-6">
+    <Card className="mt-6 scroll-mt-24" id="ai">
       <CardHeader>
         <CardTitle>Pengaturan AI (admin)</CardTitle>
         <CardDescription>
@@ -471,7 +471,7 @@ export function AiKeysCard() {
           </div>
         </form>
         {usage && (
-          <div className="flex flex-col gap-2">
+          <div id="ai-usage" className="scroll-mt-24 flex flex-col gap-2">
             <p className="text-sm font-medium">Pemakaian AI {usage.days} hari terakhir (semua fitur)</p>
             {usage.rows.length === 0 ? (
               <p className="text-muted-foreground text-xs">Belum ada panggilan AI.</p>

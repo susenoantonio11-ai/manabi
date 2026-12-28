@@ -38,7 +38,7 @@ export function ReportSection() {
     setBusy(null);
   }
   return (
-    <section className="t-sc" data-testid="question-reports">
+    <section id="laporan" className="t-sc" data-testid="question-reports">
       <Head title={t("jlptSim.reports", { n: reports.length })} />
       {note && <Notice {...note} />}
       <ul className="t-rows mnb-scroll">

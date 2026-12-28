@@ -33,6 +33,7 @@ export function ControlRoom() {
   const { locale } = useI18n();
   const T = CONTROL_TEXT[locale];
   const [filter, setFilter] = useState<StudentFilter>("all");
+  const [find, setFind] = useState("");
   const [error, setError] = useState(false);
   useWidePage();
   return (
@@ -67,8 +68,9 @@ export function ControlRoom() {
       <LineBoard
         T={T}
         locale={locale}
-        onStudents={(f) => {
+        onStudents={(f, name = "") => {
           setFilter(f);
+          setFind(name);
           document.getElementById("siswa")?.scrollIntoView();
         }}
       />
@@ -76,7 +78,7 @@ export function ControlRoom() {
         <SiteSwitches T={T} />
         <MachineRoom T={T} locale={locale} />
       </div>
-      <StudentTable T={T} locale={locale} filter={filter} onFilter={setFilter} />
+      <StudentTable T={T} locale={locale} filter={filter} onFilter={setFilter} find={find} onFind={setFind} />
       <div className="lp-wrap rk-two is-last">
         <section aria-labelledby="rk-desks">
           <h2 id="rk-desks">{T.desk.title}</h2>

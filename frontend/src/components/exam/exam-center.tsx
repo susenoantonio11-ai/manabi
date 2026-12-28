@@ -5,7 +5,7 @@
  * hanya ada kartu ujian, lembar jawaban, dan tujuan (docs/120), tanpa promosi. Tamu dari tautan ke satu ujian melihat keduanya.
  */
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ClassBackButton } from "@/components/layout/page-back";
 import { fill } from "@/components/course/jlpt-text";
 import { useWidePage } from "@/components/class/smart-room/smart-room";
@@ -20,6 +20,7 @@ import { EXAM_CENTER_TEXT, type ExamCenterText } from "./exam-center-text";
 import { ExamGoal } from "./exam-goal";
 import { ExamReminder, useExamDate } from "./exam-reminder";
 import { ExamSheet } from "./exam-sheet";
+import { useArrive } from "@/lib/use-arrive";
 import { ExamPicker, TICKET_TYPE, type Opened, type Ticket } from "./exam-ticket";
 import { ExamPromo } from "./promo/exam-promo";
 import { EXAM_PROMO_TEXT } from "./promo/exam-promo-text";
@@ -51,11 +52,9 @@ export function ExamCenter({ asked, access, data }: Props) {
   const linked = Object.values(asked).some(Boolean);
   const guest = !linked && status !== "loading" && !access.signedIn;
 
-  // Kartunya baru ada setelah akun dibaca, jadi tautan #pilih diantar ke sana begitu siap
+  // Kartunya baru ada setelah akun dibaca, jadi tautan #pilih dan #analitik diantar ke sana begitu siap
   const ready = linked || status !== "loading";
-  useEffect(() => {
-    if (ready && !linked && location.hash === "#pilih") document.getElementById("pilih")?.scrollIntoView();
-  }, [ready, linked]);
+  useArrive();
 
   return (
     <div data-testid="exam-room">

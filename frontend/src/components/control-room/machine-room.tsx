@@ -16,6 +16,14 @@ const GROUP: Record<string, Use> = {
   enrich: "meaning", collect: "meaning", kanji: "meaning", vocab_translate: "meaning", kanji_translate: "meaning", kanji_origin: "meaning", dictionary: "meaning",
   reader_translate: "meaning", reader_explain: "meaning", mock_analysis: "meaning",
 };
+/** Halaman asal setiap keterangan. */
+const FROM = {
+  ai: "/settings#ai-usage",
+  heygen: "/settings#heygen",
+  worker: "/course/add-material?section=all&stage=working#daftar",
+  voices: "/sources#suara",
+  mail: "/settings#mail",
+} as const;
 const LIGHT = { good: "#35b06b", warn: "#ffbf1f", bad: "#c71925" };
 
 function Light({ tone, text }: { tone: keyof typeof LIGHT; text: string }) {
@@ -62,7 +70,7 @@ export function MachineRoom({ T, locale }: { T: ControlText; locale: AuthLocale 
         <Missing T={T} failed={data === null} onRetry={() => setTurn((n) => n + 1)} />
       ) : (
         <>
-          <div className="rk-row is-block">
+          <Link href={FROM.ai} className="rk-row is-block" data-testid="rk-from-ai">
             <b>{M.ai}</b>
             <p>{data.calls ? fill(M.calls, { n: num(data.calls), t: num(data.errors) }) : M.noCalls}</p>
             {uses.length > 0 && (
@@ -82,35 +90,35 @@ export function MachineRoom({ T, locale }: { T: ControlText; locale: AuthLocale 
                 </ul>
               </>
             )}
-          </div>
-          <div className="rk-row">
+          </Link>
+          <Link href={FROM.heygen} className="rk-row" data-testid="rk-from-heygen">
             <span>
               <b>{M.heygen[0]}</b>
               <small>{money?.message ?? M.heygen[1]}</small>
             </span>
             <b data-testid="rk-heygen">{money === undefined ? T.loading : (money?.balance ?? (money && !money.configured ? M.noKey : M.unknown))}</b>
-          </div>
-          <div className="rk-row">
+          </Link>
+          <Link href={FROM.worker} className="rk-row" data-testid="rk-from-worker">
             <span>
               <b>{M.worker}</b>
               <small>{fill(M.jobs, { n: num(data.working), t: num(data.queued) })}</small>
             </span>
             <Light tone={data.worker === "on" ? "good" : data.worker === "off" ? "warn" : "bad"} text={M[data.worker]} />
-          </div>
-          <div className="rk-row">
+          </Link>
+          <Link href={FROM.voices} className="rk-row" data-testid="rk-from-voices">
             <span>
               <b>{M.voices}</b>
               <small>{data.voices.length ? data.voices.map((x) => names.of(x) ?? x).join(", ") : M.voicesNote}</small>
             </span>
             <Light tone={data.voices.length ? "good" : "bad"} text={data.voices.length ? M.voicesOn : M.voicesOff} />
-          </div>
-          <div className="rk-row">
+          </Link>
+          <Link href={FROM.mail} className="rk-row" data-testid="rk-from-mail">
             <span>
               <b>{M.mail[0]}</b>
               <small>{M.mail[1]}</small>
             </span>
             <Light tone={data.mail ? "good" : "warn"} text={data.mail ? M.mailOn : M.mailOff} />
-          </div>
+          </Link>
         </>
       )}
     </section>

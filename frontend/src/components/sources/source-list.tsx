@@ -1,5 +1,6 @@
 "use client";
 
+import { useArrive } from "@/lib/use-arrive";
 import { useSearchParams } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { DOKKAI_NEWS } from "@/lib/dokkai-news";
@@ -228,6 +229,7 @@ const TEXT: Record<AuthLocale, Text> = {
 };
 
 export function SourceList() {
+  useArrive();
   const { locale } = useI18n();
   const T = TEXT[locale];
   return (

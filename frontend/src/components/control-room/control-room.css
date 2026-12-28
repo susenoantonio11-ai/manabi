@@ -55,10 +55,10 @@ html[lang="ja"] .rk h1 { font: 900 30px/1.3 var(--f); }
 .rk-panel h3 + p { margin-top: 6px; font-size: 14.5px; }
 .rk-panel ul, .rk-panel .rk-none { margin-top: 16px; }
 .rk-panel li { border-top: 1px solid #55629a; line-height: 1.4; overflow-wrap: anywhere; }
-.rk-panel li > a, .rk-panel li:not(:has(> a)) { display: block; padding-block: 11px; }
+.rk-panel li > a, .rk-panel li > button { display: block; width: 100%; padding-block: 11px; text-align: left; }
 .rk .rk-panel li :is(a, span) { color: #fff; }
 .rk .rk-panel li b { display: block; color: #ffe08a; }
-.rk-panel li a:hover b { text-decoration: underline; text-underline-offset: 4px; }
+.rk-panel li :is(a, button):hover b { text-decoration: underline; text-underline-offset: 4px; }
 .rk-panel .rk-cta { margin-top: 18px; }
 .rk-next { margin-top: auto; padding-top: 22px; }
 .rk-next h4 { margin-bottom: 4px; font: 900 15px/1.3 var(--f); }
@@ -74,6 +74,11 @@ html[lang="ja"] .rk h1 { font: 900 30px/1.3 var(--f); }
 .rk-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 18px; align-items: center; padding: 13px 0; border-top: 1px solid var(--line); }
 .rk-row.is-block { display: block; }
 .rk-row b { font-weight: 700; }
+/* Setiap keterangan membuka halaman asalnya (docs/183) */
+.rk-row > a { min-width: 0; }
+.rk-row > a > b { display: block; }
+.rk :is(a.rk-row, .rk-row > a):hover b:first-of-type, .rk :is(th, td) > a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.rk :is(th, td) > a { display: inline-block; padding-block: 5px; }
 .rk-row > span:first-child > b { display: block; }
 .rk-row small { display: block; font-size: 14px; line-height: 1.45; }
 .rk-row .rk-cost { margin-top: 6px; padding: 7px 11px; border-radius: 8px; background: #fff1cc; }

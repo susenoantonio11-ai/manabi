@@ -15,6 +15,7 @@ import { HeyGenKeyCard } from "@/components/common/heygen-key-card";
 import { OfficialVoiceCard } from "@/components/common/official-voice-card";
 import { MailSettingsCard } from "@/components/common/mail-settings-card";
 import { api } from "@/lib/api";
+import { useArrive } from "@/lib/use-arrive";
 import { userSettingsSchema, type UserSettings } from "@/lib/schemas";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 
@@ -52,6 +53,8 @@ export function SettingsForm() {
 
   const selectCls =
     "border-input bg-transparent dark:bg-input/30 h-9 w-full rounded-md border px-3 text-sm shadow-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50";
+
+  useArrive();
 
   return (
     <>

@@ -233,6 +233,16 @@
 .tm .t-shelf.is-why [aria-pressed="true"] { border-color: #26325c; background: #26325c; color: #fff; }
 .tm .t-shelf button:hover { border-color: #26325c; }
 .tm .t-find { width: 230px; min-height: 34px; }
+/* Arti dari AI (docs/183): tulisan Jepang dan arti Inggris di kiri, arti AI yang bisa diubah di tengah, tombol di kanan */
+.tm .t-mean-pick { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding-top: 8px; }
+.tm .t-mean { --scroll-h: min(46rem, 70dvh); margin: 8px 0 0; padding: 0 12px 0 0; border-block: 1px solid var(--ln); list-style: none; }
+.tm .t-mean li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) 134px; align-items: center; gap: 6px 14px; padding: 7px 0; }
+.tm .t-mean li + li { border-top: 1px solid #e8eaf0; }
+.tm .t-mean li > div { min-width: 0; overflow-wrap: anywhere; line-height: 1.4; }
+.tm .t-mean b { font-size: 16.5px; font-weight: 700; }
+.tm .t-mean span { margin-left: 8px; font-size: 13px; }
+.tm .t-mean p { font-size: 13.5px; }
+.tm .t-mean textarea { width: 100%; min-width: 0; height: auto; min-height: 34px; padding: 5px 10px; border: 1px solid var(--bd); border-radius: 8px; background: #fff; color: #111; font-size: 14.5px; line-height: 1.5; resize: none; field-sizing: content; }
 .tm .t-sf { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 0 6px; max-width: calc(100vw - 32px); }
 .tm .t-sf button { background: #fff; min-height: 30px; padding: 1px 11px; border: 1px solid var(--ln); border-radius: 99px; font-size: 13px; }
 .tm .t-sf [aria-pressed="true"] { color: #fff; border-color: var(--nv); background: var(--nv); }
@@ -384,4 +394,10 @@
   .tm .t-top > div:first-child { gap: 2px 9px; }
   .tm .t-top .t-ja { font-size: 13px; }
   .tm .t-only { order: 0; font-size: 12px; padding: 1px 8px; }
+}
+@media (max-width: 760px) {
+  .tm .t-mean { padding-right: 8px; }
+  .tm .t-mean li { grid-template-columns: minmax(0, 1fr); padding: 11px 0; }
+  .tm .t-mean .t-kc { justify-self: end; min-width: 134px; }
+  .tm [data-testid="meaning-desk"] .t-br p { white-space: normal; }
 }

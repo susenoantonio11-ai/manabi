@@ -13,6 +13,7 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { fill } from "@/components/course/jlpt-text";
 import { ClassBackButton } from "@/components/layout/page-back";
 import { SourceLink } from "@/components/sources/source-link";
+import { useArrive } from "@/lib/use-arrive";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { useCurriculumInfo, type CurriculumInfo } from "./curriculum-api";
 import { CurriculumBook } from "./curriculum-book";
@@ -62,6 +63,7 @@ export function CurriculumPage() {
   const { user } = useAuth();
   const T = CURRICULUM_TEXT[locale];
   const hash = useHash();
+  useArrive();
   const book = bookOfHash(hash);
   const { info, reload } = useCurriculumInfo(book.slug);
   const router = useRouter();

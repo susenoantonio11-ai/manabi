@@ -28,10 +28,6 @@ export function HeyGenKeyCard() {
       alive = false;
     };
   }, []);
-  // Datang dari tautan di Add Material: kartunya baru ada setelah data akun termuat
-  useEffect(() => {
-    if (window.location.hash === "#heygen") document.getElementById("heygen")?.scrollIntoView({ block: "center" });
-  }, []);
 
   async function run(what: string, job: () => Promise<KeyOut>, done: string) {
     setBusy(what);
@@ -51,7 +47,7 @@ export function HeyGenKeyCard() {
   };
 
   return (
-    <Card className="mt-6" id="heygen" data-testid="heygen-key-card">
+    <Card className="mt-6 scroll-mt-24" id="heygen" data-testid="heygen-key-card">
       <CardHeader>
         <CardTitle>Video Sensei: kunci API HeyGen (admin)</CardTitle>
         <CardDescription>

@@ -19,6 +19,7 @@ class DictionaryGloss(TimestampMixin, Base):
     lang: Mapped[str] = mapped_column(sa.String(8), nullable=False)
     meaning: Mapped[str] = mapped_column(sa.Text, nullable=False)
     example: Mapped[str | None] = mapped_column(sa.Text, comment="Terjemahan contoh kalimatnya, kosong bila tidak ada contoh")
+    checked_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True), comment="Diperiksa akun official, kosong = masih tulisan AI")
     llm_model: Mapped[str | None] = mapped_column(sa.String(64))
 
     __table_args__ = (sa.UniqueConstraint("word", "reading", "lang", name="uq_dictionary_glosses_word_reading_lang"),)
