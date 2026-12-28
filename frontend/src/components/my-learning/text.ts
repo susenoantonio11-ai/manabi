@@ -4,7 +4,7 @@ import type { Activity, MissKind, RequirementKey } from "@/lib/my-learning";
 
 const id = {
   back: "Kembali",
-  nav: { report: "Rapor", attendance: "Absensi", today: "Hari ini", programs: "Program", skills: "Kemampuan", misses: "Kelemahan", review: "Yang mulai lupa", exam: "Ujian", shelf: "Rak belajar" },
+  nav: { report: "Rapor", attendance: "Absensi", today: "Hari ini", notes: "Catatan", programs: "Program", skills: "Kemampuan", misses: "Kelemahan", review: "Yang mulai lupa", exam: "Ujian", shelf: "Rak belajar" },
   loading: "Menyusun rapormu dari catatan belajar.",
   failed: "Catatan belajarmu belum bisa dibuka. Periksa internetmu, lalu coba lagi.",
   retry: "Coba lagi",
@@ -186,6 +186,20 @@ const id = {
     noDate: "Tentukan tanggal ujian supaya sisa waktunya bisa dihitung.",
     noPace: "Perkiraan selesai muncul setelah kamu mempelajari 20 materi.",
   },
+  book: {
+    title: "Buku catatanmu",
+    body: "Setiap materi yang kamu simpan dari kelas, satu halaman per materi.",
+    all: "Semua",
+    sensei: "Materi dari Sensei",
+    find: "Cari materi atau isi catatan",
+    none: "Tidak ada catatan yang cocok.",
+    empty: "Belum ada catatan yang disimpan. Buka satu pelajaran, tulis di tab Catatan, lalu tekan Simpan.",
+    go: "Pilih kelas",
+    failed: "Buku catatanmu belum bisa dibuka.",
+    saved: "Disimpan {d}",
+    edit: "Ubah catatan",
+    open: "Buka pelajaran",
+  },
   shelf: {
     title: "Rak belajarmu",
     body: "Semua yang kamu simpan dan selesaikan, dalam satu tempat.",
@@ -204,7 +218,7 @@ export type MyLearningText = typeof id;
 
 const en: MyLearningText = {
   back: "Back",
-  nav: { report: "Report", attendance: "Attendance", today: "Today", programs: "Programs", skills: "Ability", misses: "Weak points", review: "Fading", exam: "Exam", shelf: "Shelf" },
+  nav: { report: "Report", attendance: "Attendance", today: "Today", notes: "Notebook", programs: "Programs", skills: "Ability", misses: "Weak points", review: "Fading", exam: "Exam", shelf: "Shelf" },
   loading: "Putting your report together from your study records.",
   failed: "Your study records could not be opened. Check your connection, then try again.",
   retry: "Try again",
@@ -386,6 +400,20 @@ const en: MyLearningText = {
     noDate: "Set your exam date to see how much time is left.",
     noPace: "The estimate appears once you have studied 20 items.",
   },
+  book: {
+    title: "Your notebook",
+    body: "Every material you saved in class, one page per material.",
+    all: "All",
+    sensei: "Lessons from Sensei",
+    find: "Search a material or your notes",
+    none: "No note matches.",
+    empty: "No saved notes yet. Open a lesson, write in the Notes tab, then press Save.",
+    go: "Choose a class",
+    failed: "Your notebook could not be opened.",
+    saved: "Saved {d}",
+    edit: "Edit note",
+    open: "Open lesson",
+  },
   shelf: {
     title: "Your study shelf",
     body: "Everything you saved and finished, in one place.",
@@ -403,7 +431,7 @@ const en: MyLearningText = {
 
 const ja: MyLearningText = {
   back: "戻る",
-  nav: { report: "成績表", attendance: "出席簿", today: "今日", programs: "プログラム", skills: "実力", misses: "苦手", review: "忘れかけ", exam: "試験", shelf: "学習の棚" },
+  nav: { report: "成績表", attendance: "出席簿", today: "今日", notes: "ノート", programs: "プログラム", skills: "実力", misses: "苦手", review: "忘れかけ", exam: "試験", shelf: "学習の棚" },
   loading: "学習記録から成績表を作成しています。",
   failed: "学習記録を開けませんでした。通信を確認して、もう一度お試しください。",
   retry: "もう一度",
@@ -584,6 +612,20 @@ const ja: MyLearningText = {
     after: "試験の{n}日後です。学習時間を増やすか、次の試験日を選びましょう。",
     noDate: "試験日を決めると、残り時間を計算できます。",
     noPace: "20件学習すると、終わる日の目安が表示されます。",
+  },
+  book: {
+    title: "あなたのノート",
+    body: "授業で保存したノートを、教材ごとに1ページずつまとめています。",
+    all: "すべて",
+    sensei: "先生からの教材",
+    find: "教材名やノートの内容を検索",
+    none: "合うノートがありません。",
+    empty: "保存したノートはまだありません。授業を開いて「ノート」に書き、「保存」を押してください。",
+    go: "クラスを選ぶ",
+    failed: "ノートを開けませんでした。",
+    saved: "{d}に保存",
+    edit: "ノートを編集",
+    open: "授業を開く",
   },
   shelf: {
     title: "学習の棚",

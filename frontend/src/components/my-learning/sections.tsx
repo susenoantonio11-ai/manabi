@@ -542,7 +542,7 @@ export function ExamRoad({ T, locale, data, today }: Base & { data: MyLearningDa
 export function Shelf({ T, locale, data }: Base & { data: MyLearningData }) {
   const s = data.shelf;
   const intl = INTL_LOCALE[locale];
-  const rows: [number, string?][] = [[s.lessons], [s.notes], [s.words, "/vocabulary/learn?tab=material"], [s.kanji, "/kanji/learn?tab=material"], [s.bookmarks, practiceStartHref("bookmark")], [data.report.simulations.total, "/exam?tab=results"]];
+  const rows: [number, string?][] = [[s.lessons], [s.notes, "#catatan"], [s.words, "/vocabulary/learn?tab=material"], [s.kanji, "/kanji/learn?tab=material"], [s.bookmarks, practiceStartHref("bookmark")], [data.report.simulations.total, "/exam?tab=results"]];
   return (
     <section className="jh-sec" id="rak" aria-labelledby="ml-shelf-title" data-testid="shelf">
       <div className="jh-head">

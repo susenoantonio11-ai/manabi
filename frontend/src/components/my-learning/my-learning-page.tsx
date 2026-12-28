@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * My Learning (docs/136, diminta user 2026-12-26): rapor paling atas, lalu absensi, rencana hari ini, program dengan sertifikatnya, dan
+ * My Learning (docs/136, diminta user 2026-12-26): rapor paling atas, lalu absensi, rencana hari ini, buku catatan (docs/184), program dengan sertifikatnya, dan
  * analisis belajar. Satu halaman untuk semua program, semua angkanya dari catatan belajar siswa.
  */
 import Link from "next/link";
@@ -14,6 +14,7 @@ import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { myLearningSchema, reportSchema, type MyLearningData, type Report } from "@/lib/my-learning";
 import { AttendancePanel, useAttendance } from "./attendance-panel";
+import { Notebook } from "./notebook";
 import { ProgramList } from "./program-list";
 import { ReportPanel } from "./report-panel";
 import { ExamRoad, Misses, Review, Shelf, Skills, StampCard, Today } from "./sections";
@@ -83,6 +84,7 @@ export function MyLearningPage() {
     ["rapor", T.nav.report],
     ["absensi", T.nav.attendance],
     ["hari-ini", T.nav.today],
+    ["catatan", T.nav.notes],
     ["program", T.nav.programs],
     ["kemampuan", T.nav.skills],
     ["kelemahan", T.nav.misses],
@@ -120,6 +122,7 @@ export function MyLearningPage() {
           <ReportPanel {...base} open={paper} onOpen={setPaper} report={report} months={data.months} busy={busy} share={data.share} onMonth={(m) => void month(m)} onShare={(share) => setData({ ...data, share })} />
           <AttendancePanel {...base} mine={attendance} month={data.report.attendance.month} open={book} onOpen={setBook} onRetry={() => setTurn((n) => n + 1)} />
           <Today {...base} data={data} today={today} />
+          <Notebook {...base} />
           <ProgramList
             {...base}
             programs={data.programs}
