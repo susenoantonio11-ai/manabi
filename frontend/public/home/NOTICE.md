@@ -11,3 +11,4 @@
 | `smart-exam-cover*.webp` | Sampul video buatan MANABI (docs/110): lambang, wordmark, dan tagline resmi di atas kertas washi yang digambar dengan kode. Tulisan "Sekarang giliranmu!" memakai huruf Kaushan Script (Impallari Type, SIL Open Font License 1.1) |
 
 Judul layar pertama dan "Sekarang giliranmu!" di beranda juga memakai huruf Kaushan Script. Foto pihak ketiga dari Pinterest tidak dipakai di sini.
+| `train-khmer.woff2`, `train-myanmar.woff2`, `train-thai.woff2` | Sebagian huruf [Noto Sans Khmer, Noto Sans Myanmar, dan Noto Sans Thai](https://github.com/notofonts), Copyright 2022 The Noto Project Authors, [SIL Open Font License 1.1](https://openfontlicense.org), hanya huruf yang dipakai di gerbong shinkansen pita pengumuman. Kalimatnya berubah = buat ulang dengan `pyftsubset` |
