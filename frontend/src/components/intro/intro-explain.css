@@ -24,46 +24,33 @@ html[lang="ja"] .ix :is(h1, h2, h3) { word-break: auto-phrase; }
 .ix :is(.ix-go a:not(.ix-cta), .ix-book a) { display: inline-block; padding: 8px 0; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
 .ix-head { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px 56px; align-items: end; margin-bottom: 34px; }
 
-/* Papan stasiun di kota. Tanpa kereta (user 2026-12-27 20:57 WIB) */
+/* Bagian atas: kuning polos dengan buku latihan hiragana di kanan */
 .ix-hero { position: relative; overflow: hidden; background: var(--yellow); }
-.ix-row { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 56px; align-items: end; padding-top: 8px; }
-.ix-say { align-self: center; padding-bottom: 128px; }
+.ix-row { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 56px; align-items: center; padding-top: 8px; }
+.ix-say { padding-bottom: 60px; }
 .ix .ix-name { font: 900 21px/1.3 var(--f); }
 .ix h1 { margin-top: 12px; font: 400 clamp(33px, 3.5vw, 51px)/1.12 var(--font-brush), var(--bk-zen), cursive; letter-spacing: 0; color: var(--navy); }
 .ix h1 span { display: block; }
 .ix h1 span + span { padding-left: 0.4em; color: #c71925; }
 html[lang="ja"] .ix h1 { font: 900 clamp(32px, 3.2vw, 46px)/1.25 var(--f); }
 .ix-say .ix-lead { max-width: 27em; margin-top: 18px; }
-.ix-sign { position: relative; padding-bottom: 58px; }
-.ix-sign::before, .ix-sign::after { content: ""; position: absolute; top: 40px; bottom: 0; left: 11%; width: 16px; background: var(--navy); }
-.ix-sign::after { right: 11%; left: auto; }
-.ix-sign > div { position: relative; z-index: 1; border: 9px solid var(--navy); background: #fff; }
-.ix-plate { overflow: hidden; border-radius: 14px; }
-.ix-plate > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: center; min-height: 196px; padding: 16px 32px 18px; font-size: 17px; }
-.ix-kana { font: 900 clamp(74px, 8.6vw, 124px)/1.15 var(--f); letter-spacing: 0.02em; text-align: center; white-space: nowrap; }
-.is-long .ix-kana { font-size: clamp(58px, 6.5vw, 94px); }
-.ix-plate > div b { display: block; font: 900 27px/1.3 var(--f); }
-.ix-plate p span { white-space: nowrap; }
-.ix .ix-band { display: grid; grid-template-columns: 1fr 26px 1fr; align-items: center; min-height: 50px; padding: 0 28px; background: var(--navy); color: #fff; font-weight: 700; }
-.ix-band i { align-self: stretch; background: #c71925; }
-.ix-band i + span { text-align: right; }
-.ix-sign .ix-poster { min-height: 122px; margin: 14px 6% 0; padding: 14px 24px 16px; border-width: 6px; border-radius: 10px; }
-.ix-poster small { font-size: 14px; font-weight: 600; }
-.ix-poster b { display: block; font: 900 clamp(20px, 2vw, 27px)/1.45 var(--f); }
-.ix-town { position: absolute; right: 0; bottom: 118px; left: 0; height: 128px; background: url("/home/town.webp") 50% 100% / 931px 128px repeat-x; }
-.ix-line { position: relative; z-index: 3; height: 118px; border-top: 6px solid #18224a; background: var(--navy); color: #fff; }
-.ix-stops { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; padding-top: 24px; }
-.ix-stops::before { content: ""; position: absolute; top: 30px; right: 0; left: 0; height: 6px; border-radius: 3px; background: #5a68a0; }
-.ix-stops button { position: relative; font-size: 15px; }
-.ix-stops i { display: block; width: 18px; height: 18px; margin-bottom: 8px; border: 4px solid #fff; border-radius: 50%; background: var(--navy); }
-.ix-stops .is-past::before { content: ""; position: absolute; top: 6px; right: 0; left: 0; height: 6px; background: var(--yellow); }
-.ix-stops .is-past i { position: relative; border-color: var(--yellow); }
-.ix-stops b { margin-right: 6px; font: 900 19px/1.3 var(--f); }
-.ix-stops small { display: none; }
-.ix-stops [aria-pressed="true"] { color: #ffe27a; font-weight: 700; }
-.ix-stops [aria-pressed="true"] i { position: relative; border-color: var(--yellow); background: var(--yellow); }
-.ix-stops button:hover > span { text-decoration: underline; text-underline-offset: 3px; }
-.ix-hero button:focus-visible { outline-color: #fff; }
+/* Buku latihan menulis yang terbuka, kana-book.tsx */
+/* 2 cm (76px) dari tepi kanan layar (user 2026-12-28 21:17 WIB). Di layar yang lebih lebar dari halaman, jarak tepinya sudah ikut dihitung */
+.ix-book-top { position: relative; justify-self: end; width: 85%; margin-right: max(0px, 76px - max(0px, (100vw - var(--mnb-page-max)) / 2) - var(--mnb-page-gutter)); padding-bottom: 62px; }
+.ix-open { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); perspective: 2200px; padding: 0 10px 12px; border-radius: 10px; background: #c71925; box-shadow: 0 16px 26px -14px rgb(120 78 0 / 0.55); }
+/* tumpukan lembar di bawah halaman yang terbuka */
+.ix-open::before { content: ""; position: absolute; inset: 0 5px 6px; border-radius: 4px 4px 7px 7px; background: repeating-linear-gradient(90deg, #fffaf0 0 2px, #dccfae 2px 3px); }
+.ix-open canvas { position: relative; display: block; width: 100%; aspect-ratio: 1 / 1.12; background: #fffdf7; }
+.ix-open .is-left { border-radius: 5px 0 0 4px; }
+.ix-open .is-right { border-radius: 0 5px 4px 0; }
+/* lekuk di tengah buku */
+.ix-open::after { content: ""; position: absolute; z-index: 1; inset: 0 calc(50% - 34px) 12px; background: linear-gradient(90deg, #0000, rgb(96 70 20 / 0.07) 45%, rgb(96 70 20 / 0.3) 50%, rgb(96 70 20 / 0.07) 55%, #0000); pointer-events: none; }
+.ix-leaf { position: absolute; z-index: 2; top: 0; bottom: 12px; left: 10px; width: calc(50% - 10px); transform-origin: 100% 50%; transform-style: preserve-3d; visibility: hidden; }
+.ix-open .ix-leaf canvas { position: absolute; inset: 0; height: 100%; backface-visibility: hidden; filter: brightness(calc(1 - var(--shade, 0))); }
+.ix-leaf canvas + canvas { transform: rotateY(180deg); }
+.ix-book-top button { position: absolute; right: 0; bottom: 12px; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; }
+.ix-book-top button:hover { background: #fff3cc; }
+.ix-book-top svg { width: 18px; height: 18px; }
 
 /* Tujuan */
 .ix-why { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 28px 72px; align-items: start; padding-block: 68px 72px; }
@@ -146,8 +133,6 @@ html[lang="ja"] .ix h1 { font: 900 clamp(32px, 3.2vw, 46px)/1.25 var(--f); }
 
 @media (max-width: 1100px) {
   .ix-row { gap: 32px; }
-  .is-long .ix-kana { font-size: 5vw; }
-  .ix-plate > div { padding-inline: 20px; }
   .ix-stages { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 24px; }
   .ix-gate ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ix-day ol { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 26px; }
@@ -168,21 +153,13 @@ html[lang="ja"] .ix h1 { font: 900 clamp(32px, 3.2vw, 46px)/1.25 var(--f); }
   .ix-say .ix-lead { margin-top: 12px; }
   .ix-go { margin-top: 18px; }
   .ix-cta { width: 100%; }
-  .ix-sign { padding-bottom: 70px; }
-  .ix-sign > div { border-width: 6px; }
-  .ix-sign::before, .ix-sign::after { width: 11px; }
-  .ix-plate > div { gap: 12px; min-height: 128px; padding: 10px 18px; font-size: 15px; line-height: 1.4; }
-  .ix-plate > div.is-long { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
-  .is-long .ix-kana { font-size: clamp(38px, 11.4vw, 64px); }
-  .ix-plate > div b { font-size: 20px; }
-  .ix .ix-band { min-height: 42px; padding: 0 14px; font-size: 14px; }
-  .ix-sign .ix-poster { min-height: 128px; margin-inline: 0; padding: 12px 16px; }
-  .ix-town { bottom: 126px; height: 84px; background-size: 611px 84px; }
-  .ix-line { height: 126px; }
-  .ix-stops b { display: block; font-size: 16px; }
-  .ix-stops button > span { display: block; font-size: 13px; line-height: 1.3; }
-  .ix-stops button > span > span { display: none; }
-  .ix-stops small { display: block; font-size: 12px; line-height: 1.3; }
+  .ix-book-top { width: 100%; margin-right: 0; padding-bottom: 54px; }
+  .ix-open { grid-template-columns: minmax(0, 1fr); padding: 0 8px 10px; }
+  .ix-open .is-left { display: none; }
+  .ix-open .is-right { border-radius: 4px; }
+  .ix-open::after { inset: 0 8px 10px auto; width: 26px; background: linear-gradient(90deg, #0000, rgb(96 70 20 / 0.22)); }
+  .ix-leaf { bottom: 10px; left: 8px; width: calc(100% - 16px); }
+  .ix-book-top button { bottom: 7px; width: 40px; height: 40px; }
   .ix-why, .ix-map, .ix-gate, .ix-day { padding-block: 44px; }
   .ix-why dl > div { grid-template-columns: minmax(0, 1fr); }
   .ix-stages { grid-template-columns: minmax(0, 1fr); gap: 20px; }
