@@ -336,6 +336,9 @@ def start_session(db: Session, user: User, body: CatalogSessionIn) -> CatalogSes
     return CatalogSessionOut(session_id=s.id, resumed=False, total_questions=len(ids))
 
 
+PACK_KEY = "exam-pack:"      # kunci koleksi paket simulasi dari ZIP (services/exam_pack.py)
+
+
 def question_sources(db: Session, questions: list[Question]) -> dict[uuid.UUID, tuple[uuid.UUID, str]]:
     """{question_id: (source_id, judul sumber)} untuk Roadmap Kelas per sumber materi (user 2026-12-21).
 
@@ -381,7 +384,16 @@ def question_sources(db: Session, questions: list[Question]) -> dict[uuid.UUID, 
         return m.title or doc_names.get(m.document_id) or media_names.get(m.media_asset_id) or "—"
 
     out: dict[uuid.UUID, tuple[uuid.UUID, str]] = {}
+    # Paket simulasi (docs/193) tetap satu paket: audio bersamanya punya baris materi sendiri, tetapi bukan sumber soalnya
+    for qid, rid, rtitle in db.execute(select(QBRQ.question_id, QuestionBankRecord.id, QuestionBankRecord.title)
+                                       .join(QuestionBankRecord, QuestionBankRecord.id == QBRQ.record_id)
+                                       .where(QBRQ.question_id.in_([q.id for q in questions if q.audio_asset_id]),
+                                              QuestionBankRecord.collection_key.startswith(PACK_KEY),
+                                              QuestionBankRecord.status == "saved")):
+        out[qid] = (rid, rtitle or "Collection")
     for q in questions:
+        if q.id in out:
+            continue
         m = by_file.get(q.source_document_id) if q.source_document_id else None
         if m is None and q.audio_asset_id:
             m = by_file.get(q.audio_asset_id)
