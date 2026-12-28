@@ -4,6 +4,7 @@ from typing import Annotated
 import jwt
 from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import set_committed_value
 
 from app.core.security import decode_access_token
 from app.db.session import get_db
@@ -13,6 +14,7 @@ from app.services.auth_service import get_active_user
 
 ACCESS_COOKIE = "jlpt_access"
 REFRESH_COOKIE = "jlpt_refresh"
+VIEW_COOKIE = "manabi_view"  # akun official melihat sebagai siswa (docs/172). Hanya menurunkan hak, jadi tidak perlu dirahasiakan
 
 DbSession = Annotated[Session, Depends(get_db)]
 
@@ -37,6 +39,10 @@ def get_current_user(request: Request, db: DbSession) -> User:
     user = get_active_user(db, user_id)
     if user is None:
         raise unauthorized
+    if user.role == UserRole.ADMIN and request.cookies.get(VIEW_COOKIE) == "student":
+        # Tidak ditandai berubah, jadi peran di database tetap admin
+        set_committed_value(user, "role", UserRole.LEARNER)
+        user.viewing = True
     return user
 
 
@@ -76,11 +82,11 @@ AdminUser = Annotated[User, Depends(require_admin)]
 
 def require_student(request: Request, user: CurrentUser, db: DbSession) -> User:
     """Gerbang Student Portal: fitur belajar hanya untuk akun yang sedang login Student Portal.
-    Admin (pengelola konten) selalu lolos. Bisa dimatikan dengan STUDENT_PORTAL_GATE=false."""
+    Admin (pengelola konten) selalu lolos, juga saat melihat sebagai siswa. Bisa dimatikan dengan STUDENT_PORTAL_GATE=false."""
     from app.core.config import get_settings
     from app.services import enrollment, student_portal
 
-    if not get_settings().student_portal_gate or user.role == UserRole.ADMIN:
+    if not get_settings().student_portal_gate or user.role == UserRole.ADMIN or user.viewing:
         return user
     if student_portal.student_from_token(db, request.cookies.get(student_portal.STUDENT_COOKIE), user.id) is None:
         raise HTTPException(status.HTTP_403_FORBIDDEN, detail={

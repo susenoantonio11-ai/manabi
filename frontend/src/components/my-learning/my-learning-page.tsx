@@ -5,6 +5,7 @@
  * analisis belajar. Satu halaman untuk semua program, semua angkanya dari catatan belajar siswa.
  */
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ClassBackButton } from "@/components/layout/page-back";
 import { SourceLink } from "@/components/sources/source-link";
@@ -28,10 +29,11 @@ export function MyLearningPage() {
   const [turn, setTurn] = useState(0);
   const [other, setOther] = useState<Report | null>(null); // rapor bulan lain
   const [busy, setBusy] = useState(false);
+  const student = useSearchParams().has("siswa"); // dari ruang kendali, docs/172
   // Rapor dan absensi berupa panel yang baru terbuka setelah diklik, atau lewat tautan #rapor dan #absensi
   const [asked] = useState(() => (typeof window === "undefined" ? "" : window.location.hash));
   const [paper, setPaper] = useState(asked === "#rapor");
-  const [book, setBook] = useState(asked === "#absensi");
+  const [book, setBook] = useState(asked === "#absensi" || student);
   const attendance = useAttendance(null, turn);
 
   useEffect(() => {

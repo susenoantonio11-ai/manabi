@@ -330,3 +330,21 @@ html[lang="ja"] .lp h1, html[lang="ja"] .lp h2 { word-break: auto-phrase; line-b
   .lp-tools { gap: 0.4rem; }
   .lp-tools .lp-explore { gap: 0.35rem; padding-inline: 0.6rem; }
 }
+
+/* Ruang kendali akun official (docs/172) */
+.lp .lp-control { display: flex; align-items: center; justify-content: center; min-height: 46px; margin: 4px 8px 8px; padding: 6px 16px; border-radius: 10px; background: #c71925; color: #fff; font-weight: 700; text-align: center; }
+.lp .lp-control:hover { background: #a9131e; }
+.mnb-view-bar { position: fixed; bottom: 16px; left: 16px; z-index: 70; display: flex; align-items: center; gap: 16px; max-width: calc(100vw - 110px); padding: 10px 10px 10px 16px; border: 2px solid #1d2b62; border-radius: 12px; background: #ffd45e; color: #10131c; font-size: 14px; line-height: 1.35; }
+.mnb-view-bar p { margin: 0; }
+.mnb-view-bar p > * { display: block; }
+.mnb-view-bar button { flex: none; min-height: 44px; padding: 4px 14px; border-radius: 9px; background: #1d2b62; color: #fff; font-weight: 700; cursor: pointer; }
+@media (max-width: 640px) {
+  .mnb-view-bar { gap: 10px; padding-left: 12px; }
+  .mnb-view-bar p > span { display: none; }
+  .mnb-view-bar button { flex: 0 1 auto; padding-inline: 10px; }
+}
+/* Di ruang kelas cukup selebar panel kategori, supaya tidak menutupi langkah papan */
+html[data-class-room] .mnb-view-bar { gap: 10px; max-width: min(298px, calc(100vw - 110px)); padding: 6px 6px 6px 12px; }
+html[data-class-room] .mnb-view-bar p > span { display: none; }
+html[data-class-room] .mnb-view-bar button { flex: 0 1 auto; padding-inline: 10px; }
+@media print { .mnb-view-bar { display: none; } }

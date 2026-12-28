@@ -25,6 +25,7 @@ import {
   User as UserIcon,
   type LucideIcon,
 } from "lucide-react";
+import { CONTROL_ROOM_HREF } from "@/lib/control-room";
 import { PROGRAMS_HREF } from "@/lib/course-labels";
 import { api } from "@/lib/api";
 import { cardStatsSchema } from "@/lib/card-schemas";
@@ -33,6 +34,7 @@ import { studentLoginHref } from "@/lib/student-login";
 import { myEnrollmentsSchema, PROGRAM_HREF, PROGRAM_TEXT, type MyEnrollments, type ProgramSlug } from "@/lib/programs";
 import { userSchema, type User } from "@/lib/schemas";
 import { useLandingTheme, type LandingBg } from "./landing-theme";
+import { ViewBar } from "./view-bar";
 import { useLandingText } from "./use-landing-text";
 
 /**
@@ -73,7 +75,12 @@ const AccountContext = createContext<Account>({ state: "loading" });
 /** Satu kali ambil data akun untuk seluruh landing (header, hero, CTA). */
 export function LandingAccountProvider({ children }: { children: ReactNode }) {
   const acc = useAccountLoader();
-  return <AccountContext.Provider value={acc}>{children}</AccountContext.Provider>;
+  return (
+    <AccountContext.Provider value={acc}>
+      {children}
+      {acc.state === "user" && acc.user.viewing && <ViewBar />}
+    </AccountContext.Provider>
+  );
 }
 
 export function useLandingAccount() {
@@ -221,7 +228,7 @@ export function Notices({ items, open, setOpen }: DdProps & { items: Notice[] })
   );
 }
 
-function initials(name: string) {
+export function initials(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase() || "M";
 }
@@ -322,6 +329,11 @@ export function ProfileMenu({ acc, open, setOpen }: DdProps & { acc: Extract<Acc
               )}
             </div>
           </div>
+          {acc.user.role === "admin" && (
+            <Link href={CONTROL_ROOM_HREF} role="menuitem" className="lp-control" onClick={() => setOpen(null)} data-testid="lp-control-room">
+              {A.controlRoom}
+            </Link>
+          )}
           {SECTIONS.map((sec) => (
             <div key={sec.key} className="lp-profile-sec">
               <p className="lp-profile-sec-title">{A.sections[sec.key]}</p>

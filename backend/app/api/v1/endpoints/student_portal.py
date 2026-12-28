@@ -37,7 +37,7 @@ def me(request: Request, user: CurrentUser, db: DbSession):
     has_active = enrollment.has_active(db, user.id)
     return StudentStatus(
         enrolled=student is not None, signed_in=signed_in, has_active_enrollment=has_active,
-        access=(signed_in and has_active) or user.role == UserRole.ADMIN or not settings.student_portal_gate,
+        access=(signed_in and has_active) or user.role == UserRole.ADMIN or user.viewing or not settings.student_portal_gate,
         student=StudentOut.model_validate(student) if student else None,
     )
 

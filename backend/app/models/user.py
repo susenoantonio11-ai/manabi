@@ -24,6 +24,9 @@ class User(TimestampMixin, Base):
     )
     last_login_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
 
+    # Akun official yang sedang memakai "Lihat sebagai siswa" (docs/172). Hanya berlaku di satu permintaan, tidak disimpan
+    viewing = False
+
     settings: Mapped["UserSettings"] = relationship(back_populates="user", uselist=False, cascade="all, delete-orphan")
 
     __table_args__ = (sa.Index("uq_users_email_lower", sa.func.lower(email), unique=True),)
