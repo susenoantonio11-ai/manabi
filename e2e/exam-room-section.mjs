@@ -1,4 +1,4 @@
-// E2E bagian Smart Exam Room yang sama di /course/jlpt dan /course/jft (docs/110, sejak docs/143 tidak lagi di beranda): siswa baru melihat contoh yang ditandai,
+// E2E bagian Smart Exam Room di /course/jlpt (docs/110, sejak docs/143 tidak lagi di beranda, sejak docs/197 tidak lagi di /course/jft): siswa baru melihat contoh yang ditandai,
 // siswa melihat simulasi terakhirnya sendiri dengan angka yang sama dengan API, kendali video ada di dalam layar dan
 // menghilang saat diputar, 100 soal tetap muat di diagram, tiga bahasa, komputer dan ponsel.
 // Membuat satu simulasi untuk akun E2E. Butuh backend dengan seed. SHOTS=folder untuk menyimpan screenshot.
@@ -11,7 +11,7 @@ const B = process.env.BASE_URL || "http://localhost:3000";
 const SHOTS = process.env.SHOTS || "";
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 const ok = (c, m) => { if (!c) throw new Error(m); console.log("✓", m); };
-const PAGES = ["/course/jlpt", "/course/jft"];
+const PAGES = ["/course/jlpt"];
 
 const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
 const errors = [];
@@ -99,15 +99,11 @@ const part = s.breakdown.find((b) => b.category === "grammar");
 
 for (const path of PAGES) {
   const p = await open(mine, path);
-  const jft = path === "/course/jft";
   const label = await at(p, "er-panel").locator("svg").nth(0).getAttribute("aria-label");
-  if (jft) ok((await at(p, "er-source").innerText()) === "Contoh hasil", `${path}: belum ada simulasi JFT, contoh ditandai`);
-  else {
-    ok(label.includes(`Bunpou ${Math.round((part.correct / part.total) * 100)}%`) && label.includes("Choukai belum diuji"), `${path}: analitik sama dengan API (${label})`);
-    ok((await at(p, "er-panel").locator("svg").nth(1).locator('circle[fill="#c71925"]:not([fill-opacity])').count()) === missed, `${path}: ${missed} titik salah sama dengan API`);
-    const links = await at(p, "er-panel").locator("a").evaluateAll((e) => e.map((x) => x.getAttribute("href")));
-    ok(links[0] === `/mock-exam/session/${s.id}` && links.length === 4 && links[3] === "/exam?type=jlpt&level=1#pilih", `${path}: pembahasan dan tiga langkah terbuka (${links.join(" ")})`);
-  }
+  ok(label.includes(`Bunpou ${Math.round((part.correct / part.total) * 100)}%`) && label.includes("Choukai belum diuji"), `${path}: analitik sama dengan API (${label})`);
+  ok((await at(p, "er-panel").locator("svg").nth(1).locator('circle[fill="#c71925"]:not([fill-opacity])').count()) === missed, `${path}: ${missed} titik salah sama dengan API`);
+  const links = await at(p, "er-panel").locator("a").evaluateAll((e) => e.map((x) => x.getAttribute("href")));
+  ok(links[0] === `/mock-exam/session/${s.id}` && links.length === 4 && links[3] === "/exam?type=jlpt&level=1#pilih", `${path}: pembahasan dan tiga langkah terbuka (${links.join(" ")})`);
   const m = {};
   for (const w of [1728, 1440, 1280, 1024, 768, 390]) {
     await p.setViewportSize({ width: w, height: 900 });
@@ -116,10 +112,8 @@ for (const path of PAGES) {
     ok(m[w].over <= 0 && !m[w].out.length, `${path} ${w}px ${JSON.stringify(m[w])}`);
     if (SHOTS && [1440, 1024, 390].includes(w)) await at(p, "exam-room").screenshot({ path: `${SHOTS}/${path.slice(8)}-${w}.png` });
   }
-  PAGES[path] = JSON.stringify([m[1440].screen, m[1440].panel, m[390].screen]);
   await p.close();
 }
-ok(new Set(PAGES.map((x) => PAGES[x])).size === 1, `ukuran sama di dua halaman ${PAGES["/course/jlpt"]}`);
 
 // 100 soal dan kalimat panjang tetap muat
 const big = await context("id", { storageState: await mine.storageState() });

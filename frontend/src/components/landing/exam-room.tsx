@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Bagian Smart Exam Room yang SAMA di beranda, /course/jlpt, dan /course/jft (docs/110, disetujui user 2026-12-25): video dengan
+ * Bagian Smart Exam Room di /course/jlpt (docs/110, disetujui user 2026-12-25, sejak docs/197 tidak lagi di /course/jft): video dengan
  * sampul lambang MANABI di kiri, dan di kanan hasil simulasi: Analitik Ujian, Analisis Titik Lemah (kaca pembesar),
  * Pembahasan Ujian, Rekomendasi Belajar. Siswa yang punya simulasi selesai melihat hasilnya sendiri, yang lain melihat
  * contoh yang ditandai. Isi dan perhitungannya di exam-room-data.ts.
