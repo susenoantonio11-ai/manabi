@@ -145,7 +145,7 @@ await shot(page, "7-video-sensei");
 await page.click("[data-testid=am-section-all]");
 await page.waitForSelector("[data-testid=control-list]");
 
-// Ukuran ringkas (docs/175): alat kecil hanya ikon dan namanya muncul saat disorot, satu tombol merah 40 px
+// Ukuran ringkas (docs/176): alat kecil hanya ikon dan namanya muncul saat disorot, satu tombol merah 40 px
 await page.mouse.move(5, 5);
 for (const tool of await page.locator(".tm .t-top .scr-tool").all()) {
   const box = await tool.boundingBox();

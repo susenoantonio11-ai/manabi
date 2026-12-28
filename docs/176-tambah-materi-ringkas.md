@@ -1,4 +1,4 @@
-# 175. Tambah Materi yang ringkas
+# 176. Tambah Materi yang ringkas
 
 Diminta user 2026-12-28 08:14 WIB: ukuran, layout, dan ikon Tambah Materi jangan terlalu besar. Desainnya disetujui 13:06 WIB.
 Hanya tampilan yang berubah. Isian, tombol, alur, dan API di docs/131 sampai docs/134 tetap.
