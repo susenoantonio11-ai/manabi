@@ -34,6 +34,33 @@ class LoginRequest(BaseModel):
     remember: bool = True
 
 
+class AccountUpdate(BaseModel):
+    """Nama boleh diganti langsung. Mengganti email meminta kata sandi, karena email dipakai untuk masuk."""
+    display_name: str | None = Field(default=None, min_length=1, max_length=80)
+    email: EmailStr | None = None
+    password: str | None = Field(default=None, max_length=128)
+
+    _name = field_validator("display_name")(lambda v: v if v is None else RegisterRequest._strip(v))
+
+
+class PasswordChange(BaseModel):
+    current: str = Field(min_length=1, max_length=128)
+    new: str = Field(min_length=10, max_length=128)
+
+    _new = field_validator("new")(lambda v: RegisterRequest._strength(v))
+
+
+class DeviceOut(BaseModel):
+    id: uuid.UUID
+    user_agent: str
+    active_at: datetime
+    current: bool
+
+
+class ViewIn(BaseModel):
+    on: bool
+
+
 class AccountDelete(BaseModel):
     password: str = Field(min_length=1, max_length=128)
 
@@ -77,6 +104,7 @@ class UserOut(BaseModel):
     email: EmailStr
     display_name: str
     role: UserRole
+    viewing: bool = Field(default=False, description="Akun official yang sedang melihat situs sebagai siswa")
     is_demo: bool
     created_at: datetime
     settings: UserSettingsOut | None = None

@@ -5,6 +5,7 @@
  * tanggal, jam mulai, jam selesai, lama, dan kegiatannya. Akun official bisa membuka absensi setiap siswa.
  */
 import { ChevronDown, Download } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { fill } from "@/components/course/jlpt-text";
@@ -69,7 +70,9 @@ export function AttendancePanel({ T, locale, mine, month, open, onOpen, onRetry 
   const { user } = useAuth();
   const A = T.att;
   const intl = INTL_LOCALE[locale];
-  const [student, setStudent] = useState<string | null>(null);
+  const asked = useSearchParams().get("siswa");
+  // Ruang kendali membuka absensi satu siswa lewat ?siswa=ID#absensi
+  const [student, setStudent] = useState<string | null>(user?.role === "admin" ? asked : null);
   const today = mine?.days.find((d) => d.date === mine.today && d.visits.length);
   return (
     <section className="ml-att" id="absensi" aria-labelledby="ml-att-title" data-testid="att-panel">

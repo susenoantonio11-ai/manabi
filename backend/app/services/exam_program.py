@@ -25,7 +25,7 @@ JFT = re.compile(r"(?<![a-z])jft(?![a-z])", re.IGNORECASE)
 def exams_of(db: Session, user: User) -> list[Exam]:
     """Ujian yang soalnya boleh tampil. Akun official mendapat keduanya. Menu ujian yang bukan
     programnya tetap terlihat di halaman, isinya hanya keterangan."""
-    if user.role == UserRole.ADMIN:
+    if user.role == UserRole.ADMIN or user.viewing:
         return list(EXAMS)
     active = {e.program for e in enrollment.list_for_user(db, user.id) if e.status == EnrollmentStatus.ACTIVE}
     return [x for x in EXAMS if x in active]
