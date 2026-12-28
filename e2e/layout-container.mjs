@@ -1,6 +1,6 @@
 // E2E satu container (docs/63): isi, judul, dan header sejajar kiri dan kanan di semua halaman utama, tanpa geser samping.
 // Setiap halaman juga dibuka lewat perpindahan dari /exam, karena Next menyimpan halaman lama tersembunyi di DOM.
-// Halaman selebar layar (beranda, Smart Classroom, Introduce to Japanese, ruang kelas) dijaga tesnya sendiri.
+// Halaman selebar layar (beranda, Smart Classroom, Introduce to Japanese, JFT, ruang kelas) dijaga tesnya sendiri.
 // Butuh akun admin. BASE_URL, E2E_EMAIL, E2E_PASSWORD opsional.
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
@@ -10,7 +10,7 @@ const B = process.env.BASE_URL || "http://localhost:3000";
 const EMAIL = process.env.E2E_EMAIL || "demo@example.com";
 const PASSWORD = process.env.E2E_PASSWORD || "DemoPass123!";
 const PATHS = ["/library/kanji/日",
-  "/course/jft", "/course/jlpt", "/course/add-material", "/exam",
+  "/course/jlpt", "/course/add-material", "/exam",
   "/exam?tab=results", "/exam?tab=settings", "/my-learning", "/tutor", "/settings"];
 
 const browser = await chromium.launch();

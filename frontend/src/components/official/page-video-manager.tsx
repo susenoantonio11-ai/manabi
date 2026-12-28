@@ -19,7 +19,6 @@ import "./page-video-manager.css";
 const DEFAULTS: Partial<Record<VideoSlot, { url: string; poster: string }>> = {
   "exam-promo": { url: "/exam/promo/ruang-id.mp4", poster: "/exam/promo/ruang-id.webp" },
   "jlpt-demo": { url: EXAM_VIDEO.src, poster: EXAM_VIDEO.poster },
-  "jft-demo": { url: EXAM_VIDEO.src, poster: EXAM_VIDEO.poster },
   "class-guide": { url: SMART_CLASSROOM_GUIDE.src, poster: SMART_CLASSROOM_GUIDE.poster },
 };
 const ADD_SENSEI = "/course/add-material?program=jlpt&section=explainer";
@@ -84,7 +83,6 @@ export function PageVideoManager() {
         <div className="pvm-main">
           <SlotCard {...slotProps("home-classroom")} href="/" />
           <SlotCard {...slotProps("jlpt-demo")} href="/course/jlpt" />
-          <SlotCard {...slotProps("jft-demo")} href="/course/jft" />
           <SlotCard {...slotProps("classroom-promo")} href="/smart-classroom" />
           <SlotCard {...slotProps("exam-promo")} href="/exam" />
           <SlotCard {...slotProps("class-guide")} href="/course/introduce-to-japanese/class" />

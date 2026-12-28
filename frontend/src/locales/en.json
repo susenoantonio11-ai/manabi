@@ -5573,7 +5573,6 @@
     "slot": {
       "home-classroom": "Smart Classroom on the home page",
       "jlpt-demo": "JLPT page demo video",
-      "jft-demo": "Smart Exam Room on the JFT page",
       "class-guide": "Guide video for all classes",
       "classroom-promo": "Smart Classroom promo video",
       "exam-promo": "Exam room video in Smart Exam Room",
@@ -5592,7 +5591,6 @@
     "hint": {
       "home-classroom": "Best size is 16:9. It loops without sound on the big screen in the town and replaces the five-scene animation. With no video, the animation is shown.",
       "jlpt-demo": "Best size is 16:9. Other sizes are still shown in full.",
-      "jft-demo": "Best size is 16:9. Other sizes are still shown in full.",
       "class-guide": "Best shape is 16:9. Shown on the first page of every class.",
       "classroom-promo": "Best size is 16:9. It plays with sound on the big screen of the Smart Classroom page after a visitor presses Watch the video. The button appears once there is a video.",
       "exam-promo": "Best size is 16:9. It plays on the first screen of the Smart Exam Room page after a visitor presses play. The five time marks appear only with the default video."
