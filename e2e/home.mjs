@@ -107,11 +107,11 @@ const desktop = async () => {
   await clock.clock.install({ time: new Date(2026, 11, 28, 3, 59, 30) });
   await clock.goto(`${B}/`);
   const hello = async (time, words) => {
-    await clock.waitForFunction((w) => { const t = document.querySelector("[data-testid=lp-hello]")?.innerText ?? ""; return w.every((x) => t.includes(x)); }, words, { timeout: 5000 });
+    await clock.waitForFunction((w) => { const t = document.querySelector(".lp-promo ul")?.innerText ?? ""; return w.every((x) => t.includes(x)); }, words, { timeout: 5000 });
     ok(true, `salam pukul ${time}: ${words.join(", ")}`);
   };
-  await hello("03.59", ["Selamat malam!"]);
-  for (const [h, words] of [[4, ["Selamat pagi!"]], [11, ["Selamat siang!"]], [15, ["Selamat sore!"]], [18, ["Selamat malam!"]]]) {
+  await hello("03.59", ["こんばんは", "Selamat malam!", "Good evening!"]);
+  for (const [h, words] of [[4, ["おはようございます", "Selamat pagi!", "Good morning!"]], [11, ["こんにちは", "Selamat siang!", "Good afternoon!"]], [15, ["こんにちは", "Selamat sore!", "Good afternoon!"]], [18, ["こんばんは", "Selamat malam!", "Good evening!"]]]) {
     await clock.clock.setSystemTime(new Date(2026, 11, 28, h, 0, 5));
     await clock.clock.runFor(61_000);
     await hello(`${h}.00`, words);

@@ -136,7 +136,7 @@
 /* Shinkansen di pita (docs/180, user 2026-12-28): gerbong putih bergaris biru di atas rel tipis, satu pesan per gerbong */
 .lp-promo { --car: 30px; }
 .lp-promo::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #8e9ac0; }
-.lp-promo-track { align-items: flex-end; padding-bottom: 3px; animation-duration: 80s; }
+.lp-promo-track { align-items: flex-end; padding-bottom: 3px; animation-duration: 150s; }
 .lp-promo ul { align-items: flex-end; gap: 3px; padding-right: 140px; }
 .lp-promo li { position: relative; height: var(--car); gap: 0.6rem; padding: 0 18px 7px; background: linear-gradient(#fff 0 72%, #2f63d6 0 80%, #fff 0 85%, #c9d1e0 0); color: #111; font-size: 13.5px; }
 .lp-promo li::before { content: ""; position: absolute; left: -3px; top: 10%; bottom: 10%; width: 3px; background: #5b6684; }
@@ -146,6 +146,19 @@
 .lp-nose.is-back svg { transform: scaleX(-1); }
 .lp-promo i { width: 20px; height: 20px; color: #fff; font-size: 11.5px; }
 .lp-promo em { color: var(--lp-navy); font-weight: 800; }
+/* Salam tujuh bahasa, satu warna per bahasa (user 2026-12-27 dan 2026-12-28) */
+@font-face { font-family: "MANABI Shinkansen"; src: url("/home/train-khmer.woff2") format("woff2"); font-weight: 700 900; font-display: swap; unicode-range: U+1780-17FF; }
+@font-face { font-family: "MANABI Shinkansen"; src: url("/home/train-myanmar.woff2") format("woff2"); font-weight: 700 900; font-display: swap; unicode-range: U+1000-109F; }
+@font-face { font-family: "MANABI Shinkansen"; src: url("/home/train-thai.woff2") format("woff2"); font-weight: 700 900; font-display: swap; unicode-range: U+0E01-0E5B; }
+.lp-promo li.lp-hello { font-weight: 700; }
+.lp-hello b { font-weight: 800; }
+.lp-hello[lang="ja"] { color: #c71925; font-family: var(--font-sans-jp), sans-serif; }
+.lp-hello[lang="id"] { color: #1d4fc4; }
+.lp-hello[lang="vi"] { color: #0b7a3e; }
+.lp-hello[lang="km"] { color: #7a3db8; font-family: "MANABI Shinkansen", var(--font-sans); }
+.lp-hello[lang="my"] { color: #b04a00; font-family: "MANABI Shinkansen", var(--font-sans); font-size: 12px; }
+.lp-hello[lang="th"] { color: #0a7285; font-family: "MANABI Shinkansen", var(--font-sans); }
+.lp-hello[lang="en"] { color: #b0206f; }
 .lp-promo a { height: 20px; padding: 0 0.7rem; font-size: 12px; }
 .lp-promo > button { position: absolute; right: 0; top: 0; display: grid; place-items: center; width: 42px; height: 100%; border: 0; background: var(--lp-navy); color: #fff; box-shadow: -18px 0 18px var(--lp-navy); cursor: pointer; }
 @media (max-width: 820px) {

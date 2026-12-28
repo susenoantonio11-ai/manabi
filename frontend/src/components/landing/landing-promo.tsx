@@ -29,11 +29,16 @@ const everyMinute = (tell: () => void) => {
   const id = setInterval(tell, 60_000);
   return () => clearInterval(id);
 };
-const HELLO: Record<string, { hello: [string, string, string, string]; invite: string }> = {
-  id: { hello: ["Selamat pagi!", "Selamat siang!", "Selamat sore!", "Selamat malam!"], invite: "Ayo belajar bahasa Jepang bersama-sama!" },
-  en: { hello: ["Good morning!", "Good afternoon!", "Good afternoon!", "Good evening!"], invite: "Let's learn Japanese together!" },
-  ja: { hello: ["皆さん、おはようございます！", "皆さん、こんにちは！", "皆さん、こんにちは！", "皆さん、こんばんは！"], invite: "一緒に勉強しよう！" },
-};
+/** Salam tujuh bahasa, urutan dari user (docs/164, docs/181). Huruf baru di kalimat Khmer, Myanmar, atau Thailand = buat ulang berkas hurufnya (public/home/NOTICE.md). */
+const CARS: { lang: string; hello: [string, string, string, string]; invite: string }[] = [
+  { lang: "ja", hello: ["皆さん、おはようございます！", "皆さん、こんにちは！", "皆さん、こんにちは！", "皆さん、こんばんは！"], invite: "一緒に勉強しよう！" },
+  { lang: "id", hello: ["Selamat pagi!", "Selamat siang!", "Selamat sore!", "Selamat malam!"], invite: "Ayo belajar bersama-sama!" },
+  { lang: "vi", hello: ["Chào buổi sáng!", "Chào buổi trưa!", "Chào buổi chiều!", "Chào buổi tối!"], invite: "Cùng nhau học tiếng Nhật nhé!" },
+  { lang: "km", hello: ["អរុណសួស្តី!", "ទិវាសួស្តី!", "សាយ័ណ្ហសួស្តី!", "សាយ័ណ្ហសួស្តី!"], invite: "តោះ រៀនភាសាជប៉ុនជាមួយគ្នា!" },
+  { lang: "my", hello: ["မင်္ဂလာနံနက်ခင်းပါ!", "မင်္ဂလာနေ့လယ်ခင်းပါ!", "မင်္ဂလာညနေခင်းပါ!", "မင်္ဂလာညချမ်းပါ!"], invite: "ဂျပန်စာ အတူတူ လေ့လာကြစို့!" },
+  { lang: "th", hello: ["สวัสดีตอนเช้า!", "สวัสดีตอนบ่าย!", "สวัสดีตอนเย็น!", "สวัสดีตอนค่ำ!"], invite: "มาเรียนภาษาญี่ปุ่นด้วยกันนะ!" },
+  { lang: "en", hello: ["Good morning!", "Good afternoon!", "Good afternoon!", "Good evening!"], invite: "Let's learn Japanese together!" },
+];
 
 /** Kepala shinkansen, digambar MANABI dengan kode. Keretanya pindah dari tengah beranda ke pita ini (docs/180). */
 const Nose = ({ back }: { back?: boolean }) => (
@@ -51,6 +56,26 @@ const Nose = ({ back }: { back?: boolean }) => (
 );
 
 type Message = { ja: string; text: string; go: string; href: string; quote?: string };
+const Car = ({ m, copy }: { m: Message; copy: number }) => (
+  <li>
+    <i lang="ja" aria-hidden>
+      {m.ja}
+    </i>
+    <span>
+      {m.text.split("*").map((x, i) => (i % 2 ? <em key={i}>{x}</em> : x))}
+      {m.quote && (
+        <em lang="ja" translate="no">
+          {" "}
+          {m.quote}
+        </em>
+      )}
+    </span>
+    <Link href={m.href} tabIndex={copy > 0 ? -1 : undefined}>
+      {m.go}
+    </Link>
+  </li>
+);
+
 type News = { id: string; title: string; date: string };
 
 /** Berita terbaru di rak Artikel & Bacaan. Dimuat sesudah halaman tampil, supaya isi berita tidak ikut di berkas setiap halaman. */
@@ -76,7 +101,7 @@ function daysLeft(date: string | null | undefined, now: number) {
 }
 
 /**
- * Pita pengumuman berbentuk shinkansen (docs/180): setiap gerbong membawa satu pesan, gerbong pertama salam sesuai jam.
+ * Pita pengumuman berbentuk shinkansen (docs/180): setiap gerbong membawa satu pesan, gerbong salam tujuh bahasa sesuai jam berselang-seling dengan gerbong pesan (docs/181).
  * Pita pengumuman yang bergerak di atas header, selalu terlihat di semua halaman (docs/143, docs/178). Isinya hanya hal yang benar di situs ini: tanpa harga, potongan, atau
  * hitung mundur promosi. Berita terbaru dari rak Artikel & Bacaan dan pengingat siswa (kartu ulangan, hari ujian yang ia pilih sendiri)
  * ikut tampil (docs/178). Pesan pertama mengikuti akun: kartu ulangan, program yang dilanjutkan, atau pilih program. Berhenti saat disorot
@@ -88,7 +113,6 @@ export function LandingPromo({ ready, items }: { ready: boolean; items: Notice[]
   const news = useLatestNews();
   const live = useSyncExternalStore(noSubscribe, () => true, () => false);
   const part = useSyncExternalStore(everyMinute, dayPart, () => 1);
-  const hi = HELLO[locale] ?? HELLO.en;
   const saved = useSyncExternalStore(noSubscribe, readPaused, () => false);
   const [chosen, setChosen] = useState<boolean | null>(null);
 
@@ -130,29 +154,17 @@ export function LandingPromo({ ready, items }: { ready: boolean; items: Notice[]
         {[0, 1, 2, 3].map((copy) => (
           <ul key={copy} aria-hidden={copy > 0}>
             <Nose />
-            <li className="lp-hello" data-testid={copy ? undefined : "lp-hello"}>
-              <span>
-                <em>{hi.hello[part]}</em> {hi.invite}
-              </span>
-            </li>
-            {messages.map((m) => (
-              <li key={m.ja}>
-                <i lang="ja" aria-hidden>
-                  {m.ja}
-                </i>
+            {/* Gerbong salam dan gerbong pesan berselang-seling, supaya setiap bahasa dan setiap pesan cepat terlihat */}
+            {CARS.map((c, i) => [
+              <li key={c.lang} className="lp-hello" lang={c.lang} translate="no">
                 <span>
-                  {m.text.split("*").map((x, i) => (i % 2 ? <em key={i}>{x}</em> : x))}
-                  {m.quote && (
-                    <em lang="ja" translate="no">
-                      {" "}
-                      {m.quote}
-                    </em>
-                  )}
+                  <b>{c.hello[part]}</b> {c.invite}
                 </span>
-                <Link href={m.href} tabIndex={copy > 0 ? -1 : undefined}>
-                  {m.go}
-                </Link>
-              </li>
+              </li>,
+              messages[i] && <Car key={messages[i].ja} m={messages[i]} copy={copy} />,
+            ])}
+            {messages.slice(CARS.length).map((m) => (
+              <Car key={m.ja} m={m} copy={copy} />
             ))}
             <Nose back />
           </ul>
