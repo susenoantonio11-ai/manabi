@@ -2,7 +2,7 @@
 
 /**
  * Buku terbuka di bagian atas Grammar Master Class: kumpulan pola kalimat dengan tulisan tegak, satu lembar per level dari N1 sampai N5,
- * lalu lembarnya dibalik ke level berikutnya. Polanya distabilo dengan warna levelnya. Di ponsel tampil satu halaman per level.
+ * lalu lembarnya dibalik ke level berikutnya. Tulisannya tinta hitam berhuruf kuas, tanpa stabilo. Di ponsel tampil satu halaman per level.
  * Nama pola N1 sampai N4 dari curriculum-data.ts, N5 dari daftar pola di Tambah Materi (docs/80), karena bukunya belum ada.
  */
 import { Pause, Play } from "lucide-react";
@@ -14,9 +14,9 @@ const N5 =
 const LEVELS = [1, 2, 3, 4, 5] as const;
 type Level = (typeof LEVELS)[number];
 /** Banyaknya kolom di halaman kanan dan kiri, lalu panjang satu kolom dalam huruf. N5 lebih sedikit polanya, jadi tulisannya lebih besar. */
-const ROOM = { page: [10, 12, 21.9], n5: [7, 7, 14.9] } as const;
-/** Ruang di sekeliling satu pola: ujung stabilo dan jarak ke pola berikutnya. */
-const AROUND = 0.95;
+const ROOM = { page: [10, 12, 19.2], n5: [7, 7, 14.4] } as const;
+/** Jarak ke pola berikutnya, dalam huruf. */
+const AROUND = 0.7;
 const HOLD = 3.6;
 const TURN = 1.3;
 
@@ -49,12 +49,12 @@ function Page({ at, side }: { at: number; side: "right" | "left" }) {
   return (
     <div className={`gb-page is-${side} is-n${s.level}`}>
       {side === "right" && <b><i>N{s.level}</i>文型</b>}
-      {s[side].map((column) => <p key={column[0]}>{column.map((x) => <mark key={x}>{x}</mark>)}</p>)}
+      {s[side].map((column) => <p key={column[0]}>{column.map((x) => <span key={x}>{x}</span>)}</p>)}
     </div>
   );
 }
 
-export function GrammarPatternBook({ pause, play }: { pause: string; play: string }) {
+export function GrammarPatternBook({ label, pause, play }: { label: string; pause: string; play: string }) {
   const book = useRef<HTMLDivElement>(null);
   const stopped = useRef(false);
   const [still, setStill] = useState(false);
@@ -100,15 +100,15 @@ export function GrammarPatternBook({ pause, play }: { pause: string; play: strin
   }, [turning, next]);
 
   return (
-    <div className="ix-book-top gb" data-testid="grammar-paper">
-      <div ref={book} className="ix-open" lang="ja" translate="no">
+    <div className="ix-book-top gb" data-testid="grammar-pattern-book">
+      <div ref={book} className="ix-open" role="img" aria-label={label} lang="ja" translate="no">
         <Page at={turning ? next : at} side="left" />
         <div className="gb-under">
           <Page at={at} side="right" />
           {/* ponsel: satu halaman, jadi di bawah lembar yang dibalik sudah level berikutnya */}
           {turning && <div className="gb-next"><Page at={next} side="right" /></div>}
         </div>
-        <div className="ix-leaf" style={turning ? { visibility: "visible" } : { transform: "none" }} aria-hidden>
+        <div className="ix-leaf" style={turning ? { visibility: "visible" } : { transform: "none" }}>
           {turning && (
             <>
               <div className="gb-front"><Page at={at} side="left" /></div>

@@ -10,7 +10,7 @@
 .gx .is-n2 { --bg: #1c5c43; --on: #fff; }
 .gx .is-n1 { --bg: var(--yellow); --on: var(--ink); }
 
-/* Papan kalimat di kota kuning */
+/* Bagian atas: kuning polos dengan buku kumpulan pola di kanan (grammar-pattern-book.css) */
 .gx-hero { position: relative; overflow: hidden; background: var(--yellow); }
 .gx-row { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: 64px; align-items: center; padding-top: 8px; }
 .gx-say { padding: 0 0 60px; }
@@ -18,23 +18,6 @@
 .ix.gx h1 { font-size: clamp(30px, 2.95vw, 42px); line-height: 1.2; }
 .ix.gx h1 span + span { padding-left: 0; }
 .gx-say .ix-lead { max-width: 27em; margin-top: 14px; }
-.gx-sign { position: relative; padding-bottom: 62px; }
-.gx-sign::before, .gx-sign::after { content: ""; position: absolute; top: 60px; bottom: 0; left: 12%; width: 13px; background: var(--navy); }
-.gx-sign::after { right: 12%; left: auto; }
-.gx-sign > div { position: relative; z-index: 1; min-height: 248px; padding: 24px 30px; border: 7px solid var(--navy); border-radius: 12px; background: #fff; }
-.ix .gx-line-ja { margin-bottom: 12px; font: 900 clamp(22px, 2.05vw, 29px)/1.5 var(--f); }
-.gx-line-ja span { display: block; }
-.ix .gx-line-ja b { display: inline-block; margin: 4px 0; padding: 0 10px; border-radius: 6px; background: var(--bg); color: var(--on); font-size: 1.35em; line-height: 1.35; }
-.ix .gx-feel { margin-top: 4px; font-weight: 700; }
-.gx-town { position: absolute; right: 0; bottom: 74px; left: 0; height: 104px; background: url("/home/town.webp") 50% 100% / 757px 104px repeat-x; }
-.gx-bar { position: relative; z-index: 3; background: var(--navy); color: #fff; }
-.gx-bar > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; height: 74px; }
-.gx-bar button { display: flex; align-items: center; gap: 14px; padding: 0 4px 6px 0; border-top: 6px solid transparent; }
-.gx-bar b { font: 900 24px/1 var(--f); }
-.gx-bar button > span { font-size: 15px; line-height: 1.3; }
-.gx-bar [aria-pressed="true"] { border-color: var(--yellow); color: #ffe27a; }
-.gx-bar button:hover span { text-decoration: underline; text-underline-offset: 3px; }
-.ix .gx-bar button:focus-visible { outline-color: #fff; outline-offset: -3px; }
 
 /* Tujuan */
 .gx-goal { padding-block: 64px; }
@@ -133,14 +116,6 @@
   .gx :is(.gx-row, .gx-goal > div, .gx-day > div, .gx-in > div) { grid-template-columns: minmax(0, 1fr); }
   .gx-row { gap: 26px; padding-top: 6px; }
   .gx-say { padding: 0; }
-  .gx-sign { padding-bottom: 56px; }
-  .gx-sign > div { min-height: 262px; padding: 18px; border-width: 6px; }
-  .ix .gx-line-ja { font-size: clamp(17px, 5.1vw, 28px); }
-  .gx-town { bottom: 70px; height: 78px; background-size: 568px 78px; }
-  .gx-bar > div { grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 8px; height: 70px; }
-  .gx-bar button { flex-direction: column; align-items: flex-start; justify-content: center; gap: 5px; }
-  .gx-bar b { font-size: 19px; }
-  .gx-bar button > span { font-size: 12.5px; }
   .gx :is(.gx-goal, .gx-books, .gx-map, .gx-day, .gx-gate) { padding-block: 46px; }
   .gx-books ol { grid-template-columns: minmax(0, 1fr); gap: 28px; }
   .gx-books li { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 0 20px; align-items: start; }

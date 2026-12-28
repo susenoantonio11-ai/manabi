@@ -1,15 +1,13 @@
-/* Buku kumpulan pola di bagian atas /grammar. Bentuk buku dan lembar yang dibalik dari .ix-open. Ukuran tulisan = cqw lebar halaman */
-.gb .is-n5 { --ink: 255 190 118; --size: 7cqw; }
-.gb .is-n4 { --ink: 255 232 61; }
-.gb .is-n3 { --ink: 255 176 208; }
-.gb .is-n2 { --ink: 159 233 154; }
-.gb .is-n1 { --ink: 146 217 255; }
+/* Buku kumpulan pola di bagian atas /grammar (docs/193). Bentuk buku dan lembar yang dibalik dari .ix-open. Ukuran tulisan = cqw lebar halaman.
+   Huruf kuas = sebagian huruf Yuji Boku (public/grammar/NOTICE.md), ditebalkan sedikit supaya tintanya hitam pekat */
+@font-face { font-family: "MANABI Kuas"; src: url("/grammar/kuas.woff2") format("woff2"); ascent-override: 88%; descent-override: 12%; line-gap-override: 0%; font-display: swap; }
 .gb-page { container-type: inline-size; position: relative; display: flex; flex-direction: row-reverse; justify-content: space-between; aspect-ratio: 1 / 1.12; padding: 5.6% 5.4%; background: #fffdf7; }
-.gb-page > p { display: flex; flex-direction: column; justify-content: space-between; font-size: var(--size, 4.8cqw); }
-.ix .gb :is(p, b, i, mark) { font-family: var(--font-serif-jp), serif; color: #1b1a17; }
-.gb mark { writing-mode: vertical-rl; padding: 0.3em 0; border-radius: 1em; background: rgb(var(--ink)); font-weight: 700; line-height: 1.32; white-space: nowrap; }
-.ix .gb-page b { writing-mode: vertical-rl; font-weight: 900; font-size: 11.5cqw; line-height: 1.1; white-space: nowrap; }
-.ix .gb-page b i { margin-bottom: 2cqw; text-combine-upright: all; font-style: normal; }
+.gb-page > p { display: flex; flex-direction: column; justify-content: space-between; font-size: 5.4cqw; }
+.gb-page.is-n5 > p { font-size: 7.4cqw; }
+.ix .gb :is(p, b, i, span) { font-family: "MANABI Kuas", var(--font-serif-jp), serif; font-weight: 400; color: #14110d; -webkit-text-stroke: 0.035em; }
+.gb-page span { writing-mode: vertical-rl; line-height: 1.32; white-space: nowrap; }
+.ix .gb-page b { writing-mode: vertical-rl; font-size: 12cqw; line-height: 1.1; white-space: nowrap; }
+.ix .gb-page b i { margin-bottom: 1.6cqw; font-family: var(--font-brush), cursive; font-size: 11cqw; font-style: normal; text-combine-upright: all; -webkit-text-stroke: 0; }
 .gb-under { position: relative; }
 .gb-next, .gb-front.is-phone { display: none; }
 .gb-front, .gb-back { position: absolute; inset: 0; backface-visibility: hidden; filter: brightness(calc(1 - var(--shade, 0))); }

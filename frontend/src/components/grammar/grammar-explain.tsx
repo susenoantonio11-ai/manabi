@@ -29,13 +29,6 @@ import "./grammar-explain.css";
 import "./grammar-pattern-book.css";
 
 const LEVELS: GrammarLevel[] = [4, 3, 2, 1];
-/** Kalimat di papan: sebab dan polanya. Akibatnya selalu sama. Ditulis untuk halaman ini, bukan salinan buku. */
-const SAY: Record<GrammarLevel, [string, string]> = {
-  4: ["電車が遅れた", "ので"],
-  3: ["電車が遅れた", "せいで"],
-  2: ["電車が遅れた", "ばかりに"],
-  1: ["電車の遅延", "ゆえに"],
-};
 /** Satu kata Jepang yang mewakili setiap minggu. */
 const WEEK_SIGNS: Record<GrammarLevel, string[]> = {
   4: "ので しか なさい ため ながら おく たら のに くれる させる ほど すぎる".split(" "),
@@ -78,10 +71,8 @@ export function GrammarExplain() {
       {entry?.enrolled ? (entry.started ? T.resume : T.start) : T.enter}
     </Link>
   );
-  const [level, setLevel] = useState<GrammarLevel>(4);
   const [open, setOpen] = useState<{ level: GrammarLevel; week: number }>({ level: 4, week: 1 });
   const [answer, setAnswer] = useState("");
-  const [cause, pattern] = SAY[level];
 
   const week = () => {
     const book = grammarBookOf(open.level)!;
@@ -150,7 +141,7 @@ export function GrammarExplain() {
               <a href="#tujuan">{T.read}</a>
             </div>
           </div>
-          <GrammarPatternBook pause={T.pause} play={T.play} />
+          <GrammarPatternBook label={T.patternBook} pause={T.pause} play={T.play} />
         </div>
       </section>
 

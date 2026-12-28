@@ -1,5 +1,5 @@
 // E2E halaman penjelasan Grammar Master Class (docs/165): isinya untuk tamu, tombolnya untuk tamu, akun tanpa program, siswa, dan akun
-// official, tiga bahasa, dan kerapiannya dari 1920 sampai 360 px. Semua orang melihatnya dulu, siswa dan official masuk ke ruang lewat tombolnya.
+// official, tiga bahasa, buku kumpulan pola di bagian atas (docs/193), dan kerapiannya dari 1920 sampai 360 px. Semua orang melihatnya dulu, siswa dan official masuk ke ruang lewat tombolnya.
 // Butuh backend lokal STUDENT_PORTAL_GATE=true dan admin di E2E_EMAIL. OUT=folder menyimpan tangkapan layar.
 import { createRequire } from "node:module";
 import { messy } from "./messy.mjs";
@@ -43,11 +43,32 @@ const LABEL = { program: "Lihat program Grammar Master Class", start: "Start lea
 const promo = async (who, page, at) => {
   await page.goto(B + PAGE);
   await at("grammar-hub").waitFor();
+  await page.getByText(LABEL.program).first().waitFor(); // bahasa dari perangkat dipasang sesudah halaman tampil
   ok((await at("grammar-enter").first().innerText()) === LABEL.program, `${who}: tombolnya tetap "Lihat program"`);
   ok((await at("grammar-enter").evaluateAll((x) => x.map((a) => a.getAttribute("href")))).join() === "/grammar/learn,/grammar/learn", `${who}: dua tombolnya menuju ruang kelas`);
   await at("grammar-enter").first().click();
   await at("virtual-classroom").waitFor();
   ok((await at("guest-join").count()) === 1 && (await at("guest-lock").count()) === 0, `${who}: ruang kelas terbuka di materi contoh`);
+};
+
+/** Buku kumpulan pola: lima lembar N1 sampai N5 dengan huruf kuas hitam tanpa stabilo, dibalik satu per satu, bisa dijeda. */
+const patternBook = async (page, at) => {
+  const book = at("grammar-pattern-book");
+  const sheet = book.locator(".gb-under > .gb-page");
+  const seen = [];
+  for (const n of [1, 2, 3, 4, 5, 1]) {
+    await book.locator(`.gb-under > .gb-page.is-n${n}`).waitFor();
+    seen.push(await sheet.locator("b").innerText());
+    if (n === 5) ok((await sheet.locator("span").allInnerTexts()).includes("～てください"), "lembar N5 berisi pola N5");
+  }
+  ok(seen.join().replace(/\s/g, "") === "N1文型,N2文型,N3文型,N4文型,N5文型,N1文型", `lembarnya dibalik berurutan (${seen.join().replace(/\s/g, "")})`);
+  await book.locator("button").click();
+  const style = await sheet.locator("span").evaluateAll((x) => [...new Set(x.map((e) => { const c = getComputedStyle(e); return [c.color, c.backgroundColor, c.fontFamily.split(",")[0], c.writingMode].join(" "); }))]);
+  ok(style.join() === 'rgb(20, 17, 13) rgba(0, 0, 0, 0) "MANABI Kuas" vertical-rl' && (await page.evaluate(() => document.fonts.check('16px "MANABI Kuas"', "型"))), "tinta hitam, huruf kuas, tegak, tanpa stabilo");
+  await page.waitForTimeout(6000);
+  ok((await sheet.getAttribute("class")).includes("is-n1") && !(await book.locator(".gb-back").count()), "dijeda: lembarnya tidak dibalik");
+  const gap = await book.locator(".ix-open").evaluate((x) => Math.round(innerWidth - x.getBoundingClientRect().right));
+  ok(gap === 76, `tepi buku 2 cm dari kanan layar (${gap}px)`);
 };
 
 const content = async () => {
@@ -57,15 +78,9 @@ const content = async () => {
   ok(new URL(page.url()).pathname === PAGE, "tamu bisa membuka halamannya tanpa login");
   const h1 = page.locator("h1:visible");
   ok((await h1.count()) === 1 && /kaushan/i.test(await h1.evaluate((n) => getComputedStyle(n).fontFamily)), "satu judul, huruf kuas beranda");
-  ok((await page.locator(".gx-hero").evaluate((n) => [getComputedStyle(n).backgroundColor, n.getAnimations({ subtree: true }).length].join())) === "rgb(255, 212, 94),0", "warna kuning beranda, tanpa animasi");
+  ok((await page.locator(".gx-hero").evaluate((n) => getComputedStyle(n).backgroundColor)) === "rgb(255, 212, 94)", "warna kuning beranda");
   ok((await page.locator("[data-testid=lp-footer]:visible").count()) === 1, "bagian bawah sama dengan beranda");
-  const colours = new Set();
-  for (const [n, pattern] of [[1, "ゆえに"], [2, "ばかりに"], [3, "せいで"], [4, "ので"]]) {
-    await at(`grammar-level-${n}`).click();
-    ok((await at("grammar-sign").innerText()).includes(pattern) && (await at(`grammar-level-${n}`).getAttribute("aria-pressed")) === "true", `papan N${n}: ${pattern}`);
-    colours.add(await at("grammar-sign").locator("b").evaluate((b) => getComputedStyle(b).backgroundColor));
-  }
-  ok(colours.size === 4 && !colours.has("rgba(0, 0, 0, 0)"), `empat warna level (${[...colours].join(" ")})`);
+  await patternBook(page, at);
   let patterns = 0, gates = 0;
   for (const [level, weeks] of [[4, 12], [3, 15], [2, 14], [1, 14]]) {
     for (let n = 1; n <= weeks; n++) {
@@ -134,20 +149,24 @@ const student = async () => {
   await enter("siswa", JSON.stringify(r).match(/MNB-\d+-\d+/)[0], "Password123", 1440, [LABEL.start, LABEL.resume]);
 };
 
+/** Jeda saat lembarnya terbuka rata, bukan saat sedang dibalik. */
+const flat = async (book) => {
+  await book.locator("button").click();
+  while (await book.locator(".gb-back").count()) {
+    await book.locator("button").click();
+    await book.locator(".gb-back").waitFor({ state: "detached" });
+    await book.locator("button").click();
+  }
+};
 const look = async (lang) => {
   const { page, at, ctx } = await open(`rapi ${lang}`, 1440, lang);
   for (const width of [1920, 1440, 1100, 1024, 821, 390, 360]) {
     await page.setViewportSize({ width, height: 860 });
     await page.goto(B + PAGE);
     await at("grammar-hub").waitFor();
-    const height = [];
-    for (const n of [1, 2, 3, 4]) {
-      await at(`grammar-level-${n}`).click();
-      const m = await page.evaluate(messy, ".gx-hero");
-      ok(!m.length, `${lang} ${width} papan N${n} rapi ${m.join(" | ")}`);
-      height.push(await page.locator(".gx-hero").evaluate((x) => x.offsetHeight));
-    }
-    ok(Math.max(...height) - Math.min(...height) <= 30, `${lang} ${width}: layar pertama tidak melompat saat level diganti (${height})`);
+    await flat(at("grammar-pattern-book"));
+    const top = await page.evaluate(messy, ".gx-hero");
+    ok(!top.length, `${lang} ${width} buku kumpulan pola rapi ${top.join(" | ")}`);
     for (const week of ["3-15", "1-14", "4-1"]) {
       await at(`grammar-week-${week}`).click();
       const m = await page.evaluate(messy, ".gx");
