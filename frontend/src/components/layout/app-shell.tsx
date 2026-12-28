@@ -83,7 +83,7 @@ function PageFooter() {
   if (pathname === "/practice/reading/library") return params.get("article") && params.get("tab") ? null : <HomeFooter />;
   // Halaman depan Smart Classroom ikut memakainya, ruang belajarnya tidak (docs/121)
   if (CLASS_PATHS.test(pathname)) return view === "dashboard" ? <HomeFooter /> : null;
-  return ["/smart-classroom", "/course/jlpt", "/course/jft", "/course/introduce-to-japanese", "/grammar", "/exam", "/exam/study", "/exam/prep", "/my-learning", "/ruang-kendali", "/about/kurikulum", "/kanji/flashcard", "/vocabulary/flashcard"].includes(pathname) || /^\/(rapor|sertifikat)\//.test(pathname) ? <HomeFooter /> : null;
+  return ["/smart-classroom", "/course/jlpt", "/course/jft", "/course/introduce-to-japanese", "/grammar", "/exam", "/exam/study", "/exam/prep", "/my-learning", "/ruang-kendali", "/about/kurikulum", "/kanji/flashcard", "/vocabulary/flashcard"].includes(pathname) || /^\/sertifikat\//.test(pathname) ? <HomeFooter /> : null;
 }
 
 function Loading() {

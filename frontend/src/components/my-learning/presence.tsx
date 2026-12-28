@@ -11,7 +11,7 @@ import type { Activity } from "@/lib/my-learning";
 
 const EVERY = 60_000;
 const AWAY = 5 * 60_000;
-/** Kelas = Smart Classroom. Halaman yang tidak cocok (rapor, pengaturan, alat admin) tidak dihitung sebagai belajar. */
+/** Kelas = Smart Classroom. Halaman yang tidak cocok (My Learning, pengaturan, alat admin) tidak dihitung sebagai belajar. */
 const PAGES: [RegExp, Activity][] = [
   [/^\/(course\/introduce-to-japanese\/class|course\/lesson|course\/jft\/[^/]+|(kanji|vocabulary|grammar)\/learn|practice\/reading\/(class|library)|practice\/choukai\/learning\/class|library\/kanji\/[^/]+)$/, "class"],
   [/^\/mock-exam\/session\/|^\/practice\/choukai\/[^/]+\/exam$/, "exam"],

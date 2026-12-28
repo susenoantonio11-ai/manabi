@@ -1,4 +1,4 @@
-"""My Learning (docs/136): rapor, absensi, syarat lulus, sertifikat, dan tautan yang bisa dimatikan."""
+"""My Learning (docs/136, docs/187): jalan pintas, absensi, rapor bulanan aplikasi Android, syarat lulus, dan sertifikat."""
 import uuid
 from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -6,8 +6,8 @@ from zoneinfo import ZoneInfo
 import pytest
 from sqlalchemy import delete, select, update
 
-from app.models import Certificate, ClassNote, Enrollment, ExamSession, StudyPlan, StudyPlanItem, StudyPresence, User, UserAnswer
-from app.models.enums import PlanItemKind
+from app.models import Certificate, ClassNote, Enrollment, ExamSession, LearningProgress, StudyCard, StudyPlan, StudyPlanItem, StudyPresence, User, UserAnswer
+from app.models.enums import ContentOrigin, LearningItemType, PlanItemKind, StudyCardKind
 from app.services import my_learning as ml
 from tests.conftest import register, register_admin
 from tests.test_practice import P, _make, _opt
@@ -32,16 +32,26 @@ def _answers(client, ids, right=True, mode="learning"):
     return s["id"]
 
 
-def test_new_student_gets_honest_empty_report(client):
+def _report(client):
+    return client.get(f"{M}/report?month={datetime.now(TZ):%Y-%m}").json()
+
+
+def _program(db):
+    """Kemajuan program pertama siswa, dengan syarat lulusnya."""
+    db.expire_all()
+    f = ml.load(db, db.scalars(select(User)).first())
+    return ml.standing(db, f, ml._Library(db, f), f.enrollments[0], None).progress
+
+
+def test_new_student_gets_honest_empty_report(client, db):
     register(client)
     _enroll(client)
-    d = client.get(M).json()
-    r = d["report"]
+    r = _report(client)
     assert r["student"]["name"] == "Budi Santoso" and r["since"] is None and r["attendance"]["total"] == 0
-    assert all(s["now"] is None for s in r["subjects"]) and r["results"] == [] and d["share"]["code"] is None
-    p = d["programs"][0]
-    assert p["program"] == "kanji" and p["level"] == "N5" and not p["eligible"]
-    assert {x["key"]: x["reason"] for x in p["requirements"]} == {
+    assert all(s["now"] is None for s in r["subjects"]) and r["results"] == []
+    p = _program(db)
+    assert p.program == "kanji" and p.level == "N5" and not p.eligible
+    assert {x.key: x.reason for x in p.requirements} == {
         "material": "no_material", "attendance": "no_plan", "grades": "few_answers", "tasks": "no_plan", "exam": "no_exam"}
     assert client.get(f"{M}/report?month=2025-01").status_code == 404 and client.get(f"{M}/report?month=x").status_code == 422
 
@@ -55,7 +65,7 @@ def test_report_counts_misses_and_running_exam(client, db):
     new = _make(client, 2, category="grammar")
     _answers(client, new, right=False)                   # pertama kali salah
     _answers(client, new[:1])                            # dulu salah, sekarang bisa
-    r = client.get(M).json()["report"]
+    r = _report(client)
     k = next(s for s in r["subjects"] if s["category"] == "kanji")
     assert k["answered"] == 5 and k["now"] == 80 and k["before"] is None
     assert {m["kind"]: m["count"] for m in r["misses"]} == {"forgot": 1, "blank": 0, "repeat": 0, "first": 2}
@@ -64,9 +74,9 @@ def test_report_counts_misses_and_running_exam(client, db):
     # Ujian yang masih berjalan tidak membocorkan hasilnya
     s = client.post(f"{P}/sessions", json={"mode": "exam", "count": 2, "filters": {"question_ids": ids[:2]}}).json()
     client.post(f"{P}/sessions/{s['id']}/answers", json={"question_id": s["items"][0]["question_id"], "option_id": _opt(s["items"][0], 2)})
-    assert next(x for x in client.get(M).json()["report"]["subjects"] if x["category"] == "kanji")["answered"] == 5
+    assert next(x for x in _report(client)["subjects"] if x["category"] == "kanji")["answered"] == 5
     client.post(f"{P}/sessions/{s['id']}/submit")
-    after = client.get(M).json()["report"]
+    after = _report(client)
     assert next(m for m in after["misses"] if m["kind"] == "blank")["count"] == 1
 
 
@@ -142,19 +152,42 @@ def test_presence_and_attendance(client, db):
     assert client.get(f"{M}/students/{sid.lower()}/attendance").json()["minutes"] == 42
 
 
-def test_share_can_be_turned_off(client, db):
+def test_shortcuts_follow_the_student(client, db):
+    """Isi halaman web: tujuan, kelas, kartu dan soal yang perlu diulang, dan simpanan. Rapor dan tautannya sudah tidak ada."""
     register(client)
-    _enroll(client, "jlpt")
-    _answers(client, _make(client, 2, category="kanji"), right=False)
-    s = client.put(f"{M}/share", json={"on": True}).json()
-    assert client.put(f"{M}/share", json={"on": True}).json()["code"] == s["code"] and "|M" in s["qr"]
-    client.post("/api/v1/auth/logout")
-    v = client.get(f"/api/v1/verify/reports/{s['code']}")
-    assert v.status_code == 200 and v.json()["report"]["student"]["name"] == "Budi Santoso"
-    assert all(m["stem"] is None for m in v.json()["report"]["misses"])
-    client.post("/api/v1/auth/login", json={"email": "user@example.com", "password": "Password123"})
-    assert client.put(f"{M}/share", json={"on": False}).json()["code"] is None
-    assert client.get(f"/api/v1/verify/reports/{s['code']}").status_code == 404
+    _enroll(client, "jlpt", "N4")
+    d = client.get(M).json()
+    assert d["goal"] == {"exam": "jlpt", "level": 4} and d["last_lesson"] is None and (d["due"], d["wrong"], d["days"]) == (0, 0, 0)
+    assert [(c["id"], c["level"], c["done"], c["total"]) for c in d["classes"]] == [
+        ("vocabulary", 4, 0, 0), ("kanji", 4, 0, 0), ("grammar", 4, 0, 0), ("reading", 4, None, None)]
+    assert "report" not in d and "share" not in d
+    assert client.put(f"{M}/share", json={"on": True}).status_code == 404 and client.get("/api/v1/verify/reports/x").status_code == 404
+
+    ids = _make(client, 3, category="kanji")
+    _answers(client, ids, right=False)
+    _answers(client, ids[:1])                             # yang ini sudah dijawab benar
+    user = db.scalar(select(User))
+    now = datetime.now(UTC)
+    cards = [StudyCard(user_id=user.id, kind=k, term=f, meaning_id="x", origin=ContentOrigin.USER) for k, f in ((StudyCardKind.KANJI, "行"), (StudyCardKind.VOCABULARY, "駅"), (StudyCardKind.VOCABULARY, "水"))]
+    db.add_all(cards)
+    db.flush()
+    db.add_all([LearningProgress(user_id=user.id, item_type=t, item_id=i, due_at=at) for t, i, at in (
+        (LearningItemType.KANJI, cards[0].id, now - timedelta(hours=1)), (LearningItemType.VOCABULARY, cards[1].id, now + timedelta(days=2)),
+        (LearningItemType.GRAMMAR, uuid.uuid4(), now - timedelta(hours=1)))])     # bukan kartu
+    db.add(ClassNote(user_id=user.id, course="grammar", lesson_key="g1", title="〜たら", href="/grammar/learn?level=3&id=x", page={}))
+    db.add(ClassNote(user_id=user.id, course="study", lesson_key="study:1", title="Catatan soal", href="/exam/study", page={}, updated_at=now + timedelta(minutes=5)))
+    db.commit()
+    d = client.get(M).json()
+    assert (d["due"], d["wrong"], d["days"]) == (1, 2, 1)
+    assert d["last_lesson"]["title"] == "〜たら" and next(c for c in d["classes"] if c["id"] == "grammar")["level"] == 3
+    assert d["saved"] == {"words": 2, "kanji": 1, "bookmarks": 0, "results": 0}
+    assert next(x for x in d["subjects"] if x["category"] == "kanji")["answered"] == 4
+
+
+def test_goal_of_a_jft_student(client):
+    register(client)
+    _enroll(client, "jft", None)
+    assert client.get(M).json()["goal"]["exam"] == "jft"
 
 
 @pytest.fixture
@@ -180,9 +213,9 @@ def ready(client, db, monkeypatch):
 
 
 def test_certificate_is_issued_once_and_frozen(client, db, ready):
-    p = client.get(M).json()["programs"][0]
-    assert p["eligible"], p["requirements"]
-    assert p["lessons"] == 1 and p["subjects"] == [{"category": "kanji", "lessons": 1, "answered": 20, "score": 100}]
+    p = _program(db)
+    assert p.eligible, p.requirements
+    assert p.lessons == 1 and [x.model_dump(mode="json") for x in p.subjects] == [{"category": "kanji", "lessons": 1, "answered": 20, "score": 100}]
     body = {"enrollment_id": ready, "name_kana": "Budi"}
     assert client.post(f"{M}/certificates", json=body).status_code == 422
     body |= {"name_kana": "ブディ　サントソ", "birth_date": "2000-02-03"}
@@ -194,8 +227,8 @@ def test_certificate_is_issued_once_and_frozen(client, db, ready):
     assert client.post(f"{M}/certificates", json=body).json()["code"] == c["code"]
     db.execute(delete(UserAnswer))
     db.commit()
-    p = client.get(M).json()["programs"][0]
-    assert not p["eligible"] and p["certificate"]["content"]["exam_pct"] == 100
+    p = _program(db)
+    assert not p.eligible and db.scalar(select(Certificate)).content["exam_pct"] == 100
     client.post("/api/v1/auth/logout")
     v = client.get(f"/api/v1/verify/certificates/{c['code']}").json()
     assert v["number"] == c["number"] and v["birth_date"] is None
@@ -211,10 +244,10 @@ def test_certificate_refused_when_a_requirement_is_missing(client, db, ready, mo
 
 
 @pytest.mark.parametrize("program", ["jlpt", "jft", "daily", "business", "kanji"])
-def test_every_program_uses_the_same_report(client, program):
+def test_every_program_uses_the_same_report(client, db, program):
     """Tidak ada rapor khusus per program: enrollment apa pun langsung mengisi baris dan syaratnya sendiri."""
     register(client)
     _enroll(client, program, "N5" if program in ("jlpt", "kanji") else None)
-    d = client.get(M).json()
-    assert d["report"]["programs"][0]["program"] == program and len(d["programs"][0]["requirements"]) == 5
-    assert d["programs"][0]["started_on"] == datetime.now(TZ).date().isoformat()
+    p = _program(db)
+    assert _report(client)["programs"][0]["program"] == program and len(p.requirements) == 5
+    assert p.started_on == datetime.now(TZ).date()
