@@ -53,6 +53,7 @@ async function flow() {
   await at("news-rack").waitFor();
   ok(new URL(p.url()).pathname === PAGE && (await at("class-back").count()) === 1 && (await p.locator(".nr-source a").count()) === 1, "menu Jelajahi membuka rak, satu tombol Kembali");
   ok((await at("news-item").count()) === 5 && !(await at("class-add-material").count()), "lima berita, Tambah Materi tidak tampil untuk siswa");
+  await at("news-words-empty").waitFor();
   ok((await at("news-history-empty").count()) === 1 && (await at("news-words-empty").count()) === 1, "riwayat dan kata simpanan kosong ditulis jujur");
   await at("news-minutes-3").click();
   ok((await at("news-item").count()) === 1, "saring 3 menit");
