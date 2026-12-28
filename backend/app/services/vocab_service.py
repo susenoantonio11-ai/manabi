@@ -497,9 +497,11 @@ def _flash_words(db: Session, user: User, st: _Flash, items: list[FlashItem]) ->
 def flash_study(db: Session, user: User, level: int, source: str, limit: int, exclude: str = "", shuffle: bool = False,
                 pack: str | None = None) -> list[FlashWord]:
     """source: due (perlu diulang), new (belum pernah), bookmark, all. exclude = delapan huruf pertama key yang baru saja dilihat.
-    pack = nama paket, mis. KT-N5-01. Tanpa pack = semua kata di daftar level."""
+    pack = nama paket, mis. KT-N5-01, atau due = semua level yang jadwalnya sudah tiba. Tanpa pack = semua kata di daftar level."""
     st = _Flash(db, user)
-    if pack:
+    if pack == card_review_log.DUE_PACK:
+        items = [st.of_card(c) for c in card_review_log.due_cards(db, user.id, VOCAB, st.now)]
+    elif pack:
         items = next((p.items for p in _flash_material(db, user, st, level) + _flash_official(db, st, level) if p.name == pack), None)
         if items is None:
             raise _err(404, "pack_not_found", f"Paket {pack} tidak ada.")

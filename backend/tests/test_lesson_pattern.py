@@ -31,7 +31,7 @@ def test_new_pattern_reaches_students_and_scripts(client, db, mock_ai):  # noqa:
     assert d.status_code == 200 and d.json()["title"] == "～てもいいですか"
     assert client.delete(f"{ADMIN}/patterns/{gid}").status_code == 409
     e = client.put(f"{ADMIN}/patterns/{gid}", json={**BODY, "meaning_id": "bolehkah", "program": "jlpt"})
-    # Diedit dari kelas JLPT: tanda JFT tidak ikut hilang (docs/188)
+    # Diedit dari kelas JLPT: tanda JFT tidak ikut hilang (docs/190)
     assert e.status_code == 200 and e.json()["item"]["meaning_id"] == "bolehkah" and e.json()["item"]["in_jft"]
 
     register(client, email="siswa@example.com")
@@ -55,7 +55,7 @@ def test_seed_pattern_is_reused_not_changed(client, db):
 
 
 def test_class_pattern_is_shared_with_jft_and_back(client, db):
-    """Pola kelas JLPT dipakai juga di kelas JFT: polanya tetap satu, jadi kunci videonya sama (docs/188)."""
+    """Pola kelas JLPT dipakai juga di kelas JFT: polanya tetap satu, jadi kunci videonya sama (docs/190)."""
     gid, _ = _seed(db)
     register_admin(client)
     assert client.get("/api/v1/grammar?jft=true").json() == []

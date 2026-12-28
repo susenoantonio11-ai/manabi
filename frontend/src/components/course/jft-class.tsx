@@ -52,7 +52,7 @@ type Catalog = { data: LearningCatalog | null; error: boolean } | null;
 type KanjiMap = Record<string, KanjiFull | null>;
 
 /**
- * Pola kelas Grammar JLPT yang dipakai juga di kelas Grammar JFT (docs/70, docs/188). Polanya tetap satu, jadi video Sensei, papan,
+ * Pola kelas Grammar JLPT yang dipakai juga di kelas Grammar JFT (docs/70, docs/190). Polanya tetap satu, jadi video Sensei, papan,
  * subtitle, dan sulih suaranya sama di kedua kelas, sedangkan urutan dan progresnya milik kelas JFT.
  * - Pelajaran bawaan yang polanya sama (`same`) ikut memakai pembahasan pola itu selama belum punya pembahasan sendiri.
  * - Pola yang ditandai akun official di Tambah Materi menjadi modul terakhir. Isinya baru dimuat saat pelajarannya dibuka.
@@ -386,7 +386,7 @@ export function JftClass({ def: base }: { def: JftClassDef }) {
 }
 
 /**
- * Kunci pembahasan satu pertemuan. Pembahasan milik pertemuan ini didahulukan, lalu pembahasan pola kelas JLPT yang sama (docs/188).
+ * Kunci pembahasan satu pertemuan. Pembahasan milik pertemuan ini didahulukan, lalu pembahasan pola kelas JLPT yang sama (docs/190).
  * Kunci terakhir menyimpan catatan siswa, jadi catatan pertemuan ini tetap di kuncinya sendiri.
  */
 function explainKeys(cls: string, lesson: JftLesson): string[] {

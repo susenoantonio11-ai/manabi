@@ -1,4 +1,4 @@
-// E2E docs/188: satu pembahasan per pola, dipakai kelas Grammar JLPT dan kelas Grammar JFT.
+// E2E docs/190: satu pembahasan per pola, dipakai kelas Grammar JLPT dan kelas Grammar JFT.
 // 1) Pelajaran JFT bawaan yang polanya sama dengan pola kelas JLPT ikut memakai pembahasannya, dengan label JFT.
 // 2) Akun official mencentang pola di Tambah Materi > Video Sensei (program JFT): Simpan lalu Tersimpan, polanya tampil di kelas JFT.
 // 3) Tidak ada pola kedua, dan panelnya tidak membuat halaman bergeser ke samping di 360 px.

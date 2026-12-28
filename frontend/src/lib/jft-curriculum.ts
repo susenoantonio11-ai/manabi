@@ -17,7 +17,7 @@ export type JftWord = { ja: string; kana: string; romaji: string } & Text2;
 export type GrammarLesson = {
   kind: "grammar";
   pattern: string;
-  /** Nama pola yang sama di kelas Grammar JLPT. Video Sensei pola itu ikut dipakai di pelajaran ini (docs/188). */
+  /** Nama pola yang sama di kelas Grammar JLPT. Video Sensei pola itu ikut dipakai di pelajaran ini (docs/190). */
   same?: string[];
   title: Text2;
   explain: Text2;
@@ -34,7 +34,7 @@ export type JftLesson = {
   body: JftLessonBody;
   /** Kunci pembahasan bila materinya ada di database, bukan di file ini. */
   explain?: string;
-  /** Kunci pola kelas JLPT yang sama: pembahasannya dipakai bila pelajaran ini belum punya sendiri (docs/188). */
+  /** Kunci pola kelas JLPT yang sama: pembahasannya dipakai bila pelajaran ini belum punya sendiri (docs/190). */
   also?: string[];
   /** Label level di papan pembahasan yang dipakai bersama. */
   level?: string;

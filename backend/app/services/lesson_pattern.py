@@ -93,7 +93,7 @@ def save(db: Session, user: User, body: PatternIn) -> PatternOut:
 
 
 def share(db: Session, user: User, body: JftShareIn) -> list[uuid.UUID]:
-    """Pola kelas JLPT yang dipakai juga di kelas Grammar JFT (docs/188). Polanya tetap satu, jadi naskah, video, papan, dan
+    """Pola kelas JLPT yang dipakai juga di kelas Grammar JFT (docs/190). Polanya tetap satu, jadi naskah, video, papan, dan
     subtitlenya sama di kedua kelas. Hanya pola bersama, pola pribadi satu akun tidak pernah masuk kelas."""
     changed = []
     for ids, on in ((body.on, True), (body.off, False)):
@@ -165,7 +165,7 @@ def edit(db: Session, user: User, gid: uuid.UUID, body: PatternIn) -> PatternOut
     gs.apply_draft(g, body)
     g.reading = g.reading or gs.example_reading(g.pattern) or g.pattern
     g.field_origin = gs.origins_for(body, body.ai_fields)
-    # Tanda JFT hanya dilepas lewat daftar "Dipakai juga di JFT" (docs/188), tidak ikut hilang saat polanya diedit dari kelas JLPT
+    # Tanda JFT hanya dilepas lewat daftar "Dipakai juga di JFT" (docs/190), tidak ikut hilang saat polanya diedit dari kelas JLPT
     g.jlpt_level, g.in_jft = body.jlpt_level, g.in_jft or body.program == "jft"
     g.verification_status = VerificationStatus.VERIFIED
     db.flush()

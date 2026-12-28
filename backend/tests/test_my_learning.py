@@ -172,13 +172,13 @@ def test_shortcuts_follow_the_student(client, db):
     db.add_all(cards)
     db.flush()
     db.add_all([LearningProgress(user_id=user.id, item_type=t, item_id=i, due_at=at) for t, i, at in (
-        (LearningItemType.KANJI, cards[0].id, now - timedelta(hours=1)), (LearningItemType.VOCABULARY, cards[1].id, now + timedelta(days=2)),
+        (LearningItemType.KANJI, cards[0].id, now + timedelta(days=2)), (LearningItemType.VOCABULARY, cards[1].id, now - timedelta(hours=1)),
         (LearningItemType.GRAMMAR, uuid.uuid4(), now - timedelta(hours=1)))])     # bukan kartu
     db.add(ClassNote(user_id=user.id, course="grammar", lesson_key="g1", title="〜たら", href="/grammar/learn?level=3&id=x", page={}))
     db.add(ClassNote(user_id=user.id, course="study", lesson_key="study:1", title="Catatan soal", href="/exam/study", page={}, updated_at=now + timedelta(minutes=5)))
     db.commit()
     d = client.get(M).json()
-    assert (d["due"], d["wrong"], d["days"]) == (1, 2, 1)
+    assert (d["due"], d["wrong"], d["days"]) == (1, 2, 1) and (d["due_vocabulary"], d["due_kanji"]) == (1, 0)   # hitungan halaman flashcard
     assert d["last_lesson"]["title"] == "〜たら" and next(c for c in d["classes"] if c["id"] == "grammar")["level"] == 3
     assert d["saved"] == {"words": 2, "kanji": 1, "bookmarks": 0, "results": 0}
     assert next(x for x in d["subjects"] if x["category"] == "kanji")["answered"] == 4

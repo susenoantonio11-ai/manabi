@@ -7,7 +7,6 @@ const HIDDEN = [
   /^\/exam\/(study|setup)$/,
   /^\/(mock-exam|practice)\/(session|start|materials|questions)(\/|$)/,
   /^\/practice\/choukai\/[^/]+\/(exam|learn|studio)$/,
-  /^\/cards\/study$/,
   /^\/(resources|import|grammar\/import|questions|media)(\/|$)/,
 ];
 

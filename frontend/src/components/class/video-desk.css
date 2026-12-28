@@ -488,7 +488,7 @@
   .tm .t-video .mam-card-head h3 { font-size: 16px; }
 }
 
-/* Pola kelas JLPT yang dipakai juga di kelas JFT (docs/188). */
+/* Pola kelas JLPT yang dipakai juga di kelas JFT (docs/190). */
 .tm .t-video .jsh { display: block; margin-top: 10px; padding: 0 11px; border: 1px solid #d5d8e0; border-radius: 8px; background: #fff; }
 .tm .t-video .jsh > summary { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; min-height: 40px; padding: 9px 0; cursor: pointer; font-size: 14.5px; font-weight: 700; }
 .tm .t-video .jsh > summary small { font-size: 13px; font-weight: 500; }

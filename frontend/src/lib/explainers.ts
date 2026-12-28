@@ -107,7 +107,7 @@ export type ExplainerAdmin = z.infer<typeof explainerAdminSchema>;
 export type ExplainerItem = z.infer<typeof explainerItemsSchema>[number];
 
 /** Materi yang sedang dibuka di halaman kelas. locked = pembahasan soal baru terbuka setelah soalnya dijawab. */
-export type ExplainTarget = { keys: string[]; locked?: boolean; /** Label level di papan, bila kelas ini memakai pembahasan milik kelas lain (docs/188). */ level?: string };
+export type ExplainTarget = { keys: string[]; locked?: boolean; /** Label level di papan, bila kelas ini memakai pembahasan milik kelas lain (docs/190). */ level?: string };
 
 export const introLessonKey = (id: string) => `lesson:intro-${id}`;
 /**

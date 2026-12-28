@@ -196,7 +196,7 @@ def save_pattern(body: PatternIn, admin: AdminUser, db: DbSession):
 
 @admin_router.post("/jft-patterns", response_model=JftShareOut)
 def share_patterns(body: JftShareIn, admin: AdminUser, db: DbSession):
-    """Pola kelas JLPT yang dipakai juga di kelas Grammar JFT, dengan video yang sama (docs/188)."""
+    """Pola kelas JLPT yang dipakai juga di kelas Grammar JFT, dengan video yang sama (docs/190)."""
     out = JftShareOut(changed=lesson_pattern.share(db, admin, body))
     db.commit()
     return out

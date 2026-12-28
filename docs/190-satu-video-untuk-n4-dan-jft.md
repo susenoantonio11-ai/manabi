@@ -1,4 +1,4 @@
-# 188. Satu video Sensei per pola untuk kelas JLPT dan kelas JFT
+# 190. Satu video Sensei per pola untuk kelas JLPT dan kelas JFT
 
 Permintaan user 2026-12-28 17:19 WIB, disetujui 20:48 WIB: pola kalimat JFT A2 banyak yang sama dengan pola N4, jadi videonya tidak
 boleh dibuat dua kali. Video yang sama harus bisa dibuka dari kelas N4 dan dari kelas JFT, mengikuti materi masing-masing.

@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Pola kelas Grammar JLPT yang dipakai juga di kelas Grammar JFT (docs/188). Polanya tetap satu, jadi video Sensei, papan, subtitle,
+ * Pola kelas Grammar JLPT yang dipakai juga di kelas Grammar JFT (docs/190). Polanya tetap satu, jadi video Sensei, papan, subtitle,
  * dan sulih suaranya sama di kedua kelas dan tidak dibuat dua kali. Hanya akun official (/admin/explainers/jft-patterns).
  * JFT-Basic dan JLPT tidak punya kesetaraan resmi, jadi polanya dipilih satu per satu, tidak pernah dicentang otomatis.
  */
