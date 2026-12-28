@@ -1,5 +1,7 @@
 # 137. Login dan daftar akun: kertas formulir Jepang
 
+> Tampilan ini sudah diganti sejak 2026-12-28, lihat [173](173-login-daftar-panel-sapaan.md).
+
 Diminta user 2026-12-26: login siswa dan tempat mendaftar akun memakai filosofi desain MANABI yang sekarang. Konsep pertama (rak sepatu 下駄箱) ditolak 12.13 WIB. User memilih "A. Kertas formulir Jepang" 12.25 WIB, lalu meminta 一 二 三 ditulis di atas kertas titik-titik berbentuk bulat (12.30 WIB).
 
 ## Batasnya
