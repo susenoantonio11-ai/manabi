@@ -4,22 +4,24 @@
  * Coret bebas di buku catatan Smart Classroom (docs/155): tulis kanji atau kana dengan jari, pena, atau mouse. Coretannya disimpan
  * sebagai garis di catatan pelajaran, jadi muncul lagi di perangkat lain.
  */
-import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import { Eraser, PenLine, Trash2 } from "lucide-react";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 
 const k = (key: string) => key as I18nKey;
+/** Lebar kertas selalu 1200, panjangnya mengikuti ruang di layar (docs/184), jadi bentuk coretan sama di semua perangkat. */
 const W = 1200;
-/** Bidangnya persegi supaya pas di halaman kanan buku (docs/182). Coretan lama hanya memakai setengah atasnya. */
-const H = 1200;
+const SQUARE = 1200;
 const HALF = 600;
+/** Sama dengan batas server (Stroke di class_tools.py). */
+const MAX_H = 6000;
 /** Sama dengan batas server (NotePage.drawing di class_tools.py). */
 const MAX_STROKES = 1500;
 const MAX_NUMBERS = 30000;
 const MAX_LINE = 4000;
 
 type Pen = "ink" | "red" | "eraser";
-/** Satu goresan: p = x, y, x, y, … di bidang 1200 x 1200. */
+/** Satu goresan: p = x, y, x, y, … di kertas selebar 1200. */
 export type Stroke = { t: Pen; p: number[] };
 
 function paint(ctx: CanvasRenderingContext2D, { t, p }: Stroke, from = 0) {
@@ -35,28 +37,45 @@ function paint(ctx: CanvasRenderingContext2D, { t, p }: Stroke, from = 0) {
   ctx.stroke();
 }
 
-function useDrawing(strokes: Stroke[]) {
-  const ref = useRef<HTMLCanvasElement>(null);
+/** Kertas memenuhi tempatnya sampai bawah, dan paling pendek sepanjang coretan yang sudah ada. */
+function usePaper(strokes: Stroke[], shortest: number) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const [room, setRoom] = useState(0);
+  const content = useMemo(() => strokes.reduce((m, s) => s.p.reduce((n, v, i) => (i % 2 ? Math.max(n, v) : n), m), 0), [strokes]);
+  const need = Math.max(shortest, content);
+  // Sebelum diukur dipakai panjang terpendeknya, sesudahnya hanya coretan yang boleh membuatnya lebih panjang dari layar
+  const height = Math.max(room || shortest, content);
   useEffect(() => {
-    const ctx = ref.current?.getContext("2d");
+    const el = box.current;
+    if (!el) return;
+    const watch = new ResizeObserver(() => el.clientWidth && setRoom(Math.min(MAX_H, Math.floor((el.clientHeight / el.clientWidth) * W))));
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+  useEffect(() => {
+    const ctx = canvas.current?.getContext("2d");
     if (!ctx) return;
-    ctx.clearRect(0, 0, W, H);
+    ctx.clearRect(0, 0, W, height);
     strokes.forEach((s) => paint(ctx, s));
-  }, [strokes]);
-  return ref;
+  }, [strokes, height]);
+  return [canvas, box, need, height] as const;
 }
 
 /** Coretan yang sudah tersimpan, hanya dilihat. */
 export function DrawingView({ strokes }: { strokes: Stroke[] }) {
   const { t } = useI18n();
-  const ref = useDrawing(strokes);
-  const half = strokes.every((s) => s.p.every((v, i) => i % 2 === 0 || v <= HALF));
-  return <canvas ref={ref} width={W} height={half ? HALF : H} className="avc-canvas is-view" role="img" aria-label={t(k("virtualClass.modeFree"))} data-testid="note-drawing-view" />;
+  const [canvas, box, need, height] = usePaper(strokes, HALF);
+  return (
+    <div ref={box} className="avc-paper" style={{ aspectRatio: `${W} / ${need}` }}>
+      <canvas ref={canvas} width={W} height={height} style={{ aspectRatio: `${W} / ${height}` }} className="avc-canvas is-view" role="img" aria-label={t(k("virtualClass.modeFree"))} data-testid="note-drawing-view" />
+    </div>
+  );
 }
 
 export function FreeBoard({ strokes, onChange, disabled }: { strokes: Stroke[]; onChange: (strokes: Stroke[]) => void; disabled: boolean }) {
   const { t } = useI18n();
-  const ref = useDrawing(strokes);
+  const [canvas, box, need, height] = usePaper(strokes, SQUARE);
   const [tool, setTool] = useState<Pen>("ink");
   const line = useRef<Stroke | null>(null);
   const used = strokes.reduce((n, s) => n + s.p.length, 0);
@@ -64,11 +83,11 @@ export function FreeBoard({ strokes, onChange, disabled }: { strokes: Stroke[]; 
 
   const add = (e: RPointerEvent<HTMLCanvasElement>) => {
     const cur = line.current;
-    const ctx = ref.current?.getContext("2d");
+    const ctx = canvas.current?.getContext("2d");
     if (!cur || !ctx) return;
     const r = e.currentTarget.getBoundingClientRect();
     const x = Math.min(W, Math.max(0, Math.round(((e.clientX - r.left) / r.width) * W)));
-    const y = Math.min(H, Math.max(0, Math.round(((e.clientY - r.top) / r.height) * H)));
+    const y = Math.min(height, Math.max(0, Math.round(((e.clientY - r.top) / r.height) * height)));
     const n = cur.p.length;
     // Titik yang berimpit tidak menambah bentuk
     if (n && Math.hypot(x - cur.p[n - 2], y - cur.p[n - 1]) < 3) return;
@@ -98,26 +117,31 @@ export function FreeBoard({ strokes, onChange, disabled }: { strokes: Stroke[]; 
           <Trash2 className="size-4" aria-hidden />
         </button>
       </div>
-      <canvas
-        ref={ref}
-        width={W}
-        height={H}
-        className="avc-canvas"
-        aria-label={t(k("virtualClass.modeFree"))}
-        data-testid="note-drawing"
-        onPointerDown={(e) => {
-          if (disabled || full || line.current || e.button) return;
-          e.currentTarget.setPointerCapture(e.pointerId);
-          line.current = { t: tool, p: [] };
-          add(e);
-        }}
-        onPointerMove={add}
-        onPointerUp={end}
-        onPointerCancel={end}
-      />
-      <p className="avc-note" role={full ? "alert" : undefined}>
-        {t(k(full ? "virtualClass.freeFull" : "virtualClass.freeNote"))}
-      </p>
+      <div ref={box} className="avc-paper" style={{ aspectRatio: `${W} / ${need}` }}>
+        <canvas
+          ref={canvas}
+          width={W}
+          height={height}
+          style={{ aspectRatio: `${W} / ${height}` }}
+          className="avc-canvas"
+          aria-label={t(k("virtualClass.modeFree"))}
+          data-testid="note-drawing"
+          onPointerDown={(e) => {
+            if (disabled || full || line.current || e.button) return;
+            e.currentTarget.setPointerCapture(e.pointerId);
+            line.current = { t: tool, p: [] };
+            add(e);
+          }}
+          onPointerMove={add}
+          onPointerUp={end}
+          onPointerCancel={end}
+        />
+        {(full || !strokes.length) && (
+          <p className="avc-note" role={full ? "alert" : undefined}>
+            {t(k(full ? "virtualClass.freeFull" : "virtualClass.freeNote"))}
+          </p>
+        )}
+      </div>
     </div>
   );
 }

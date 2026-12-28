@@ -32,12 +32,26 @@ const run = async (width, height) => {
   const put = () => p.waitForResponse((r) => r.url().endsWith("/study/notes") && r.request().method() === "PUT");
   const text = async (s) => { await at("virtual-notes").click(); await Promise.all([put(), p.keyboard.type(s)]); };
 
+  const sheet = async (what) => {
+    const area = await at("note-drawing").boundingBox();
+    const paper = await p.locator(".avc-paper").filter({ visible: true }).boundingBox();
+    const under = await p.locator(".ctb-page:has(.avc-free)").evaluate((e) => e.getBoundingClientRect().bottom - e.querySelector(".avc-paper").getBoundingClientRect().bottom);
+    ok(Math.abs(area.width - paper.width) < 2 && Math.abs(area.height - paper.height) < 2 && under >= 12 && under <= 24, `${width}px ${what}: kertas coret sampai bawah halaman, sisa ${Math.round(under)}px (${Math.round(area.width)} x ${Math.round(area.height)})`);
+    const ratio = await at("note-drawing").evaluate((c) => c.width / c.height - c.clientWidth / c.clientHeight);
+    ok(Math.abs(ratio) < 0.01, `${width}px ${what}: coretan tidak melar`);
+  };
+
   await p.goto(`${B}/my-learning#catatan`);
   await at("notebook-empty").waitFor();
   ok(true, `${width}px: belum ada catatan ditulis jujur`);
 
   await p.goto(`${B}/grammar/learn?level=5`);
   await at("virtual-tab-notes").click();
+  await at("note-drawing").waitFor();
+  ok((await at("note-written").count()) === 0, `${width}px: awalnya hanya kertas coret`);
+  await sheet("kertas saja");
+  await shot("kertas");
+  await at("note-show").click();
   await at("virtual-notes").waitFor();
   await p.waitForFunction(() => !document.querySelector("[data-testid=virtual-notes]")?.disabled);
   ok((await save.isDisabled()) && (await save.innerText()).trim() === "Simpan", `${width}px: catatan kosong belum bisa disimpan`);
@@ -46,8 +60,7 @@ const run = async (width, height) => {
   ok((await save.isEnabled()) && (await at("note-save-box").innerText()).includes("belum masuk ke My Learning"), `${width}px: tulisan baru menyalakan Simpan`);
   ok((await (await c.request.get(`${B}/api/v1/study/notebook`)).json()).length === 0, `${width}px: draf belum masuk ke My Learning`);
   await tidy("tab Catatan"); await shot("simpan");
-  const area = await at("note-drawing").boundingBox();
-  ok(Math.abs(area.width - area.height) < 2 && area.width > 200, `${width}px: bidang coret persegi (${Math.round(area.width)})`);
+  await sheet("dua halaman");
   const box = await save.boundingBox();
   if (phone) {
     const face = await p.locator(".scr-bubble").boundingBox();

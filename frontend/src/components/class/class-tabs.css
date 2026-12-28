@@ -273,17 +273,24 @@
 .ctb-page .ctb-saved { margin-top: 8px; font-size: 13px; line-height: 20px; }
 .ctb-page .scr-actions { gap: 8px; margin-top: 12px; }
 .ctb-page .scr-btn { min-height: 34px; padding: 3px 14px; font-size: 14px; }
-.ctb-page > .scr-freelabel { align-self: start; margin-top: 6px; }
-.ctb-page .avc-free { gap: 8px; margin-top: -24px; }
+.ctb .scr-book.is-paper { grid-template-columns: minmax(0, 1fr); }
+.scr-book.is-paper > .ctb-page { border-left: 0; background: none; }
+.scr-book.is-paper > .ctb-page { padding-left: 18px; }
+.ctb-facing { position: relative; z-index: 1; display: flex; align-self: flex-start; align-items: center; gap: 14px; min-height: 24px; margin-top: 2px; }
+.ctb-facing .ctb-link { font-size: 13.5px; }
+.ctb-fold { align-self: flex-end !important; font-size: 13.5px; }
+.ctb-fold.is-beside { margin-bottom: -28px; }
+.ctb-page .avc-free { gap: 8px; margin-top: -28px; }
 .ctb-page .avc-free-tools { justify-content: flex-end; gap: 5px; }
 .ctb .avc-chip { justify-content: center; width: 32px; height: 32px; padding: 0; border: 1px solid var(--ln); border-radius: 8px; background: #fff; }
 .ctb .avc-chip.is-red { box-shadow: inset 0 -4px 0 var(--rd); }
 .ctb .avc-chip.is-active { border-color: var(--nv); background: var(--nv); }
 .ctb .avc-chip.is-active svg { color: #fff; }
-.ctb .avc-canvas { aspect-ratio: 1; border: 1px solid #cfd6e2; border-radius: 6px; background: linear-gradient(#e6ebf2 1px, transparent 1px) 0 0 / 100% 40px, linear-gradient(90deg, #e6ebf2 1px, transparent 1px) 0 0 / 40px 100%, #fff; }
-.ctb .avc-canvas[height="600"] { aspect-ratio: 2; }
-.ctb-page > .avc-canvas { margin-top: 10px; }
-.ctb-page .avc-note { font-size: 13px; line-height: 1.4; }
+.ctb .avc-canvas { box-sizing: border-box; border: 1px solid #cfd6e2; border-radius: 6px; background: linear-gradient(#e6ebf2 1px, transparent 1px) 0 0 / 100% 40px, linear-gradient(90deg, #e6ebf2 1px, transparent 1px) 0 0 / 40px 100%, #fff; }
+.ctb-page > .avc-paper { flex: 1 0 auto; margin-top: 10px; }
+/* Petunjuk di dalam kertas yang masih kosong, hilang begitu ada coretan */
+.avc-paper .avc-note { position: absolute; right: 14px; bottom: 12px; left: 14px; font-size: 13px; line-height: 1.4; pointer-events: none; }
+.ctb-page:has(.avc-paper) { padding-bottom: 19px; }
 
 /* Daftar catatan di kanan */
 .ctb-list { --scroll-h: 178px; display: grid; align-content: start; margin-top: 4px; }
@@ -329,10 +336,10 @@
   .is-notes .ctb-main { min-height: 0; }
   .ctb.is-notes .scr-book.is-open { grid-template-rows: minmax(0, 1fr); height: 100%; min-height: 0; }
   .is-notes .ctb-page { min-height: 0; overflow: hidden auto; }
-  .is-notes .ctb-page .avc-free { display: grid; flex: 1; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; }
-  /* Bidangnya selalu persegi: coretan yang melar akan berubah bentuk di layar lain */
-  .is-notes .ctb-page .avc-canvas { width: auto; max-width: 100%; height: auto; max-height: 100%; min-height: 0; margin: 0 auto; }
-  .is-notes .ctb-page > .avc-canvas { max-height: calc(100% - 40px); margin-top: 10px; }
+  .is-notes .ctb-page .avc-free { display: grid; flex: 1; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+  /* Kertas coret sampai bawah halaman (user 2026-12-28 18:57 WIB) */
+  .is-notes .ctb-page .avc-free .avc-paper { aspect-ratio: auto !important; }
+  .is-notes .ctb-page > .avc-paper { flex: 1 1 0; min-height: 0; aspect-ratio: auto !important; }
   /* Ruang di bawah kolom untuk foto chat Sensei */
   .is-notes .ctb-side { display: flex; flex-direction: column; min-height: 0; padding-bottom: 62px; }
   .is-notes .ctb-side > * { flex: none; }
@@ -376,7 +383,7 @@
   .ctb .kj-about dl div { grid-template-columns: 78px minmax(0, 1fr); }
   .ctb .scr-book.is-open { grid-template-columns: minmax(0, 1fr); min-height: 0; }
   .ctb-page + .ctb-page { padding: 12px 14px; border-top: 1px solid #d8d2c0; border-left: 0; background: none; }
-  .ctb-page .avc-free { margin-top: -30px; }
+  .ctb-page .avc-free { margin-top: 6px; }
   .ctb-list button { min-height: 48px; }
   .ctb .im-tabs button, .ctb .im-name-form .im-tabs button, .ctb .im-extras .jh-chips button { min-height: 42px; }
   .ctb .cm-btn { min-height: 40px; }

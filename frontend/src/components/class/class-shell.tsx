@@ -441,6 +441,7 @@ export function ClassShell({
         page={note.page}
         date={note.finishedAt}
         finished={!!note.finishedAt}
+        foldable
         facing={<FreeBoard key={lessonKey} strokes={note.page.drawing} onChange={(drawing) => note.patch({ drawing })} disabled={!lessonKey || note.state === "loading"} />}
       >
         {note.page.wrong.length > 0 && (

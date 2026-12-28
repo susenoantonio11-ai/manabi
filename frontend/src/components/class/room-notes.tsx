@@ -57,7 +57,7 @@ export function RoomNotes({
     <div className="ctb-cols" data-testid="room-record">
       <div className="ctb-main">
         {note ? (
-          <NotePage title={note.title} page={note.page} date={note.finished_at ?? note.updated_at} finished={!!note.finished_at} facing={<DrawingView strokes={note.page.drawing} />}>
+          <NotePage title={note.title} page={note.page} date={note.finished_at ?? note.updated_at} finished={!!note.finished_at} foldable={note.page.drawing.length > 0} facing={<DrawingView strokes={note.page.drawing} />}>
             {note.page.free && (
               <div className="ctb-free">
                 <span className="scr-freelabel">{T.freeNote}</span>

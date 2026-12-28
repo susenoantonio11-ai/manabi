@@ -80,6 +80,7 @@ const run = async (width, height) => {
 
     await at("virtual-tab-notes").click();
     await p.locator(".ctb.is-notes .scr-book.is-open").waitFor();
+    if (await at("note-show").count()) await at("note-show").click();
     await tight("Catatan");
     const [a, b] = await p.evaluate(() => [...document.querySelectorAll(".ctb-page")].map((e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y }; }));
     ok(phone ? b.y > a.y : b.x > a.x && Math.abs(a.y - b.y) < 2, `${name} ${width}px: buku terbuka dua halaman`);
