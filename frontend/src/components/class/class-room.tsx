@@ -83,6 +83,7 @@ export function ClassRoom({
   onMap,
   panel,
   onClosePanel,
+  beside = false,
   chat,
   tools,
   stage = false,
@@ -113,6 +114,8 @@ export function ClassRoom({
   onMap: (open: boolean) => void;
   panel: ReactNode;
   onClosePanel: () => void;
+  /** Panel catatan: di layar kecil pun berdampingan dengan papan, tidak menutupinya (docs/186). */
+  beside?: boolean;
   /** Chat mengambang di atas papan. */
   chat: ReactNode;
   tools: ReactNode;
@@ -234,7 +237,7 @@ export function ClassRoom({
           {phone && exit}
         </div>
       )}
-      <div className={`scr-body${map ? " has-map" : ""}${panel ? " has-panel" : ""}`}>
+      <div className={`scr-body${map ? " has-map" : ""}${panel ? " has-panel" : ""}${panel && beside ? " is-beside" : ""}`}>
         {map ? (
           <>
             <div className="scr-shade" onClick={() => onMap(false)} aria-hidden />
@@ -244,7 +247,7 @@ export function ClassRoom({
           </>
         ) : (
           chip &&
-          !panel && (
+          (!panel || beside) && (
             <button type="button" className="scr-edge-tab" aria-expanded={false} onClick={() => onMap(true)} data-testid="category-edge">
               <Chevron to="right" />
               {T.pickCategory}
@@ -258,7 +261,7 @@ export function ClassRoom({
         </div>
         {panel && (
           <>
-            <div className="scr-shade" onClick={onClosePanel} aria-hidden />
+            {!beside && <div className="scr-shade" onClick={onClosePanel} aria-hidden />}
             {panel}
           </>
         )}

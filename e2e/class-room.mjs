@@ -52,7 +52,7 @@ const room = (path) => `${path}?view=class&tab=board`;
   ok(look.row.go === "rgb(199, 25, 37)" && look.row.next === 0, "tombol lanjut merah ada di baris langkah, tidak lagi di papan");
   ok(look.scroll <= 0, "ruang tepat satu layar");
   ok((await p.locator(".scr-boardbar > button:not([data-testid=board-edit])").count()) === 0 && (await at("board-zoom").isVisible()), "papan tanpa tombol Dengar, dengan tombol + dan −");
-  ok((await p.locator(".scr-side button").count()) === 3 && (await p.locator(".scr-side [data-testid=class-tool-chat]").count()) === 0, "baris atas berisi Peserta, Kamus, Tugas, tanpa ikon Chat");
+  ok((await p.locator(".scr-side button").count()) === 4 && (await p.locator(".scr-side [data-testid=class-tool-note]").count()) === 1 && (await p.locator(".scr-side [data-testid=class-tool-chat]").count()) === 0, "baris atas berisi Peserta, Kamus, Tugas, Catat, tanpa ikon Chat");
   ok(await at("class-add-material").isVisible(), "Tambah Materi tampil untuk akun official");
   await at("board-step-form").click();
   await p.waitForTimeout(300);

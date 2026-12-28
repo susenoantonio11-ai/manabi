@@ -9,9 +9,9 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import type { ClassDashboardData } from "@/components/class/class-dashboard";
 import { History, NoteLinks, Progress, TIMES, useGoal } from "@/components/class/class-front";
-import { NotePage, saveNote, useCourseNotes, worth, type LessonNote, type Note } from "@/components/class/class-notes";
+import { NotePage, saveNote, useCourseNotes, useWritten, worth, type LessonNote, type Note } from "@/components/class/class-notes";
 import { CLASSROOM_TEXT, type ClassroomText } from "@/components/class/classroom-text";
-import { DrawingView } from "@/components/class/free-board";
+import { DrawingView, FreeBoard } from "@/components/class/free-board";
 import { fill } from "@/components/course/jlpt-text";
 import { INTL_LOCALE, useI18n, type AuthLocale } from "@/lib/i18n/auth-i18n";
 
@@ -57,7 +57,7 @@ export function RoomNotes({
     <div className="ctb-cols" data-testid="room-record">
       <div className="ctb-main">
         {note ? (
-          <NotePage title={note.title} page={note.page} date={note.finished_at ?? note.updated_at} finished={!!note.finished_at} facing={<DrawingView strokes={note.page.drawing} />}>
+          <NotePage title={note.title} page={note.page} date={note.finished_at ?? note.updated_at} finished={!!note.finished_at} foldable={note.page.drawing.length > 0} facing={<DrawingView strokes={note.page.drawing} />}>
             {note.page.free && (
               <div className="ctb-free">
                 <span className="scr-freelabel">{T.freeNote}</span>
@@ -105,28 +105,94 @@ export function RoomNotes({
   );
 }
 
-/** Tombol Simpan, lalu "Tersimpan" sampai ada tulisan baru. Di ponsel tombolnya tetap di bawah layar. */
-function SaveBox({ T, locale, savedAt, changed, ready, empty, failed = false, onSave }: Saved & { T: ClassroomText; locale: AuthLocale; ready: boolean; empty: boolean; failed?: boolean; onSave: () => Promise<boolean> }) {
+type SaveProps = Saved & { T: ClassroomText; ready: boolean; empty: boolean; failed?: boolean; onSave: () => Promise<boolean> };
+
+function useSave({ savedAt, changed, failed = false, onSave }: SaveProps) {
   const [busy, setBusy] = useState(false);
   const [bad, setBad] = useState(false);
   const saved = isSaved({ savedAt, changed });
-  const lost = failed || (bad && !saved);
-  const at = savedAt && new Date(savedAt);
-  const today = at && at.toDateString() === new Date().toDateString();
-  const time = at && new Intl.DateTimeFormat(INTL_LOCALE[locale], { ...(today ? {} : { day: "numeric", month: "long" }), hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(at);
   const press = async () => {
     setBusy(true);
     setBad(!(await onSave()));
     setBusy(false);
   };
+  return { busy, saved, lost: failed || (bad && !saved), press };
+}
+
+function SaveButton({ T, ready, empty, save: { busy, saved, press } }: Pick<SaveProps, "T" | "ready" | "empty"> & { save: ReturnType<typeof useSave> }) {
+  return (
+    <button type="button" className={saved ? "is-saved" : undefined} title={ready && empty ? T.noteEmpty : undefined} onClick={() => void press()} disabled={!ready || busy || empty || saved} data-testid="note-save">
+      {saved && <Check aria-hidden />}
+      {busy ? T.saving : saved ? T.notesSaved : T.noteSave}
+    </button>
+  );
+}
+
+/**
+ * Panel catatan di samping papan (docs/186): menulis sambil membaca Smartboard atau menonton Pembahasan. Catatannya sama dengan tab
+ * Catatan, begitu juga tombol Simpannya.
+ */
+export function NotePanel({ title, note, ready, onSave, onClose }: { title: string; note: LessonNote; ready: boolean; onSave: () => Promise<boolean>; onClose: () => void }) {
+  const { locale } = useI18n();
+  const T = CLASSROOM_TEXT[locale];
+  const typed = useWritten();
+  const props = { T, savedAt: note.savedAt, changed: note.changed, ready, empty: !worth(note.page) && !note.savedAt, failed: note.state === "failed", onSave };
+  const save = useSave(props);
+  return (
+    <aside className="scr-panel ctb is-note" aria-label={T.tabs.notes} data-testid="note-panel">
+      <div className="ctb-panelhead">
+        <h2>{T.tabs.notes}</h2>
+        <p lang="ja" title={title}>
+          {title}
+        </p>
+        <SaveButton T={T} ready={ready} empty={props.empty} save={save} />
+        <button type="button" onClick={onClose} data-testid="note-panel-close">
+          {T.close}
+        </button>
+      </div>
+      {save.lost && <p role="alert">{T.saveFailed}</p>}
+      {typed.shown && (
+        <div className="ctb-typed">
+          <label className="scr-freelabel" htmlFor="note-typed">
+            {T.freeNote}
+          </label>
+          <button type="button" className="ctb-link" onClick={() => typed.show(false)} data-testid="note-hide">
+            {T.hide}
+          </button>
+          <textarea id="note-typed" rows={2} maxLength={5000} value={note.page.free} onChange={(e) => note.patch({ free: e.target.value })} disabled={!ready} data-testid="virtual-notes" />
+        </div>
+      )}
+      <FreeBoard
+        strokes={note.page.drawing}
+        onChange={(drawing) => note.patch({ drawing })}
+        disabled={!ready}
+        lead={
+          typed.shown ? (
+            <span className="scr-freelabel">{T.free}</span>
+          ) : (
+            <button type="button" className="ctb-link" onClick={() => typed.show(true)} data-testid="note-show">
+              {T.showWritten}
+            </button>
+          )
+        }
+      />
+    </aside>
+  );
+}
+
+/** Tombol Simpan, lalu "Tersimpan" sampai ada tulisan baru. Di ponsel tombolnya tetap di bawah layar. */
+function SaveBox({ locale, ...props }: SaveProps & { locale: AuthLocale }) {
+  const { T, savedAt, ready, empty } = props;
+  const save = useSave(props);
+  const { saved, lost } = save;
+  const at = savedAt && new Date(savedAt);
+  const today = at && at.toDateString() === new Date().toDateString();
+  const time = at && new Intl.DateTimeFormat(INTL_LOCALE[locale], { ...(today ? {} : { day: "numeric", month: "long" }), hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(at);
   return (
     <section className="ctb-save" data-testid="note-save-box">
       <div className="ctb-dock">
         {lost && <p role="alert">{T.saveFailed}</p>}
-        <button type="button" className={saved ? "is-saved" : undefined} onClick={() => void press()} disabled={!ready || busy || empty || saved} data-testid="note-save">
-          {saved && <Check aria-hidden />}
-          {busy ? T.saving : saved ? T.notesSaved : T.noteSave}
-        </button>
+        <SaveButton T={T} ready={ready} empty={empty} save={save} />
       </div>
       {ready && !lost && <p role="status">{saved ? fill(today ? T.noteSavedToday : T.noteSavedAt, { t: time ?? "" }) : empty ? T.noteEmpty : T.noteUnsaved}</p>}
       {savedAt && (
