@@ -7,7 +7,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SenseiVoice } from "@/lib/sensei-voice";
 
-const url = (char: string) => `/api/v1/kanji-library/kanji/${encodeURIComponent(char)}/voice?v=2`; // v naik = suara baru, browser tidak memutar simpanan lamanya
+const url = (char: string) => `/api/v1/kanji-library/kanji/${encodeURIComponent(char)}/voice`;
 
 export type CardVoice = {
   /** Suara server gagal dipakai untuk kartu terakhir. */

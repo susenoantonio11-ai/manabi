@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { bookSound } from "@/components/about/curriculum-api";
 import SOUND from "./intro-sound.json";
 
-const FILE = "/intro/suara.m4a?v=2"; // naikkan bersama intro-sound.json, letak potongannya harus cocok dengan berkasnya
+const FILE = "/intro/suara.m4a";
 type Clip = [start: number, seconds: number];
 const CLIPS = SOUND as unknown as Record<string, Clip>;
 /** Buku yang sedang dibuka (class-pack.ts). Suaranya satu berkas per hari, "book:j:16:v3" = kata ke-4 hari 16. */
