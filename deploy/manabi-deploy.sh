@@ -8,8 +8,9 @@
 #   manabi-deploy.sh status     tampilkan commit yang sedang jalan dan sebelumnya
 #
 # Alur deploy: fetch -> cek CI GitHub -> build image bertag commit -> backup DB -> migrasi Alembic (jika ada
-# revisi baru) -> ganti backend, cek health -> ganti frontend, cek health -> ganti worker. Bila health gagal,
-# container dikembalikan otomatis ke image sebelumnya. Image lama disimpan (KEEP_IMAGES terakhir).
+# revisi baru) -> ganti backend -> ganti frontend -> ganti worker. Backend dan frontend diganti TANPA JEDA (docs/196):
+# versi baru dinyalakan di samping yang lama, dan baru melayani pengunjung setelah sehat. Bila tidak sehat, versi baru
+# dibuang dan yang lama tetap melayani. Image lama disimpan (KEEP_IMAGES terakhir).
 # Catatan: rollback kode tidak membatalkan migrasi database. Migrasi harus tetap kompatibel ke belakang.
 #
 # Konfigurasi (env atau /etc/manabi-deploy.conf):
@@ -28,6 +29,9 @@ PG_CONTAINER="${PG_CONTAINER:-manabi-postgres}"
 KEEP_IMAGES="${KEEP_IMAGES:-5}"
 STATE="${STATE:-/var/lib/manabi-deploy/$SUFFIX}"
 BACKUP_DIR="${BACKUP_DIR:-/opt/manabi-backups/db}"
+DOCKER_SOCK="${DOCKER_SOCK:-/var/run/docker.sock}"
+# Berapa kali kesehatan container baru diperiksa (tiap 4 detik) sebelum dianggap gagal
+WAIT_TRIES="${WAIT_TRIES:-30}"
 WORKER_MEM="${WORKER_MEM:-2500m}"
 # Boleh memakai 3 inti, tetapi --cpu-shares rendah: saat situs ramai, situs yang didahulukan.
 WORKER_CPUS="${WORKER_CPUS:-3}"
@@ -83,7 +87,7 @@ print(sum(1 for r in runs if r["status"]!="completed" or r["conclusion"] not in 
 }
 
 wait_healthy() {
-  name="$1"; tries="${2:-30}"
+  name="$1"; tries="${2:-$WAIT_TRIES}"
   i=0
   while [ "$i" -lt "$tries" ]; do
     st=$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "$name" 2>/dev/null || echo missing)
@@ -94,12 +98,13 @@ wait_healthy() {
   return 1
 }
 
+# Argumen kedua = nama container sementara selama versi baru disiapkan (lihat swap_live)
 run_backend() {
-  docker run -d --name "$BACKEND" --restart unless-stopped --network "$NETWORK" \
+  docker run -d --name "${2:-$BACKEND}" --restart unless-stopped --network "$NETWORK" \
     --env-file "$ENV_DIR/backend.env" -e RUN_MIGRATIONS=false -e "TTS_URL=$(tts_url)" -e "TTS_MULTI_URL=$(tts_multi_url)" "manabi-backend:$1" >/dev/null
 }
 run_frontend() {
-  docker run -d --name "$FRONTEND" --restart unless-stopped --network "$NETWORK" --memory 512m \
+  docker run -d --name "${2:-$FRONTEND}" --restart unless-stopped --network "$NETWORK" --memory 512m \
     --health-cmd "node -e \"fetch('http://127.0.0.1:3000/login').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\"" \
     --health-interval 10s --health-retries 3 --health-start-period 10s \
     --env-file "$ENV_DIR/frontend.env" -e "API_ORIGIN=http://$BACKEND:8000" "manabi-frontend:$1" >/dev/null
@@ -193,24 +198,64 @@ ensure_tts_multi() {
   fi
 }
 
-# Ganti satu container ke tag baru. Bila tidak sehat, kembalikan ke tag lama.
+exists() { docker container inspect "$1" >/dev/null 2>&1; }
+
+# Matikan dengan tenang: permintaan yang sedang berjalan diberi waktu selesai (uvicorn menunggu paling lama 20 detik)
+retire() {
+  docker stop -t 30 "$1" >/dev/null 2>&1 || true
+  docker rm -f "$1" >/dev/null 2>&1 || true
+}
+
+# Rapikan sisa pergantian yang terputus di tengah (mis. VPS dimulai ulang). Nama resmi harus selalu ada pemiliknya.
+recover() {
+  for r_name in "$BACKEND" "$FRONTEND"; do
+    if ! exists "$r_name" && exists "$r_name-old"; then
+      docker rename "$r_name-old" "$r_name" && log "$r_name dipulihkan dari pergantian yang terputus"
+    fi
+    if exists "$r_name"; then
+      if exists "$r_name-next"; then docker rm -f "$r_name-next" >/dev/null 2>&1 || true; fi
+      if exists "$r_name-old"; then retire "$r_name-old"; fi
+    fi
+  done
+}
+
+# Ganti backend atau frontend tanpa jeda (docs/196). Caddy dan frontend mencari container lewat namanya, jadi nama resmi
+# dipindahkan ke versi baru hanya setelah versi itu sehat. Sampai saat itu yang lama tetap melayani.
+swap_live() {
+  l_kind="$1" l_name="$2" l_new="$3"
+  log "siapkan $l_name versi $l_new di samping yang lama"
+  docker rm -f "$l_name-next" >/dev/null 2>&1 || true
+  if ! "run_$l_kind" "$l_new" "$l_name-next" || ! wait_healthy "$l_name-next"; then
+    log "$l_name $l_new tidak sehat, versi lama tetap melayani. Log terakhir:"
+    docker logs --tail 30 "$l_name-next" 2>&1 | sed 's/^/    /'
+    docker rm -f "$l_name-next" >/dev/null 2>&1 || true
+    return 1
+  fi
+  docker rm -f "$l_name-old" >/dev/null 2>&1 || true
+  # Dua pergantian nama dikirim berurutan lewat satu sambungan ke Docker, supaya nama resminya hanya kosong beberapa milidetik
+  curl -fsS -o /dev/null -X POST --unix-socket "$DOCKER_SOCK" "http://d/containers/$l_name/rename?name=$l_name-old" \
+    --next -fsS -o /dev/null -X POST --unix-socket "$DOCKER_SOCK" "http://d/containers/$l_name-next/rename?name=$l_name" 2>/dev/null || true
+  if exists "$l_name-next"; then
+    # Belum berpindah (mis. yang lama memang tidak ada, atau curl tidak bisa memakai soket Docker): pakai perintah biasa
+    if exists "$l_name"; then docker rename "$l_name" "$l_name-old" || true; fi
+    if ! docker rename "$l_name-next" "$l_name"; then
+      if exists "$l_name-old"; then docker rename "$l_name-old" "$l_name" || true; fi
+      docker rm -f "$l_name-next" >/dev/null 2>&1 || true
+      return 1
+    fi
+  fi
+  log "$l_name sekarang $l_new"
+  retire "$l_name-old"
+}
+
+# Ganti worker ke tag baru: yang lama dihentikan dulu, supaya satu pekerjaan tidak dikerjakan dua kali.
 swap() {
-  s_kind="$1" s_name="$2" s_new="$3" s_old="$4" s_check="$5"
+  s_kind="$1" s_name="$2" s_new="$3"
   log "ganti $s_name -> $s_new"
   # Worker diberi waktu mengembalikan pekerjaannya ke antrean. Langsung dihapus = pekerjaan itu hilang dan tampak macet.
   case "$s_kind" in worker|quick) docker stop -t 90 "$s_name" >/dev/null 2>&1 || true ;; esac
   docker rm -f "$s_name" >/dev/null 2>&1 || true
   "run_$s_kind" "$s_new"
-  if [ "$s_check" = yes ] && ! wait_healthy "$s_name"; then
-    log "$s_name tidak sehat, log terakhir:"; docker logs --tail 30 "$s_name" 2>&1 | sed 's/^/    /'
-    if [ -n "$s_old" ]; then
-      log "kembalikan $s_name ke $s_old"
-      docker rm -f "$s_name" >/dev/null 2>&1 || true
-      "run_$s_kind" "$s_old"
-      wait_healthy "$s_name" || log "PERINGATAN: $s_name versi lama juga belum sehat"
-    fi
-    return 1
-  fi
 }
 
 prune_images() {
@@ -238,14 +283,14 @@ deploy_to() {
     docker run --rm --network "$NETWORK" --env-file "$ENV_DIR/backend.env" "manabi-backend:$tag" \
       python -m alembic upgrade head || die "migrasi gagal (database belum berubah atau periksa $f)"
   fi
-  swap backend "$BACKEND" "$tag" "$old" yes || die "backend $tag tidak sehat, sudah dikembalikan ke $old"
-  if ! swap frontend "$FRONTEND" "$tag" "$old" yes; then
-    [ -n "$old" ] && swap backend "$BACKEND" "$old" "" yes || true
-    die "frontend $tag tidak sehat, backend dan frontend dikembalikan ke $old"
+  swap_live backend "$BACKEND" "$tag" || die "backend $tag tidak sehat, $old tetap melayani"
+  if ! swap_live frontend "$FRONTEND" "$tag"; then
+    [ -n "$old" ] && swap_live backend "$BACKEND" "$old" || true
+    die "frontend $tag tidak sehat, $old tetap melayani dan backend dikembalikan ke $old"
   fi
   if [ -f "$ENV_DIR/worker.env" ]; then
-    swap worker_api "$WORKER_API" "$tag" "$old" no || true
-    swap worker "$WORKER" "$tag" "$old" no || true
+    swap worker_api "$WORKER_API" "$tag" || true
+    swap worker "$WORKER" "$tag" || true
   fi
   [ -n "$old" ] && [ "$old" != "$tag" ] && echo "$old" > "$STATE/previous"
   echo "$tag" > "$STATE/current"
@@ -288,6 +333,7 @@ case "$cmd" in
     ;;
   check|deploy)
     for f in backend.env frontend.env; do [ -f "$ENV_DIR/$f" ] || die "$ENV_DIR/$f tidak ada"; done
+    recover
     ensure_tts || true
     ensure_tts_multi || true
     ensure_quick || true
@@ -311,11 +357,12 @@ case "$cmd" in
     prev=$(previous); [ -n "$prev" ] || die "belum ada versi sebelumnya"
     cur=$(current)
     log "rollback $cur -> $prev"
-    swap backend "$BACKEND" "$prev" "$cur" yes || die "backend $prev tidak sehat"
-    swap frontend "$FRONTEND" "$prev" "$cur" yes || die "frontend $prev tidak sehat"
+    recover
+    swap_live backend "$BACKEND" "$prev" || die "backend $prev tidak sehat"
+    swap_live frontend "$FRONTEND" "$prev" || die "frontend $prev tidak sehat"
     if [ -f "$ENV_DIR/worker.env" ] && docker image inspect "manabi-ai-worker:$prev" >/dev/null 2>&1; then
-      swap worker_api "$WORKER_API" "$prev" "$cur" no || true
-      swap worker "$WORKER" "$prev" "$cur" no || true
+      swap worker_api "$WORKER_API" "$prev" || true
+      swap worker "$WORKER" "$prev" || true
     fi
     echo "$cur" > "$STATE/previous"; echo "$prev" > "$STATE/current"
     ensure_quick || true
