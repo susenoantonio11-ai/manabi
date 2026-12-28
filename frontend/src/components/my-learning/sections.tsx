@@ -5,6 +5,7 @@ import { ArrowRight, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { fill } from "@/components/course/jlpt-text";
+import { CARD_KINDS, FLASHCARD_HREF } from "@/lib/flashcard-links";
 import { INTL_LOCALE, type AuthLocale } from "@/lib/i18n/auth-i18n";
 import { addDays, dayOf, daysBetween, EXAM_NAME, formatDay, MISS_KINDS, riser, SUBJECT_JA, weakest, type Attendance, type MissKind, type MyLearningData, type Report } from "@/lib/my-learning";
 import { practiceStartHref } from "@/lib/practice-links";
@@ -39,9 +40,11 @@ export function Today({ T, locale, data, today }: Base & { data: MyLearningData;
   const questions: Item = weak
     ? { text: D.weak, vars: { x: subject[weak.category] }, href: prepPageHref({ ...at, cat: weak.category }, { amount: "10" }) }
     : { text: D.first, vars: {}, href: prepPageHref({ ...at, cat: "vocabulary" }, { amount: "10" }) };
-  const due = data.due[0]?.count ?? 0;
+  // Kartu yang lebih banyak menunggu, supaya daftar hari ini tetap punya tempat untuk pelajaran dan soal
+  const kind = data.due_kanji > data.due_vocabulary ? "kanji" : "vocabulary";
+  const due = data[`due_${kind}`];
   const items: Item[] = [
-    ...(due ? [{ text: D.due, vars: { n: due }, href: "/cards/study" }] : []),
+    ...(due ? [{ text: D.due[kind], vars: { n: due }, href: FLASHCARD_HREF[kind] }] : []),
     ...(data.last_lesson ? [{ text: D.last, vars: { x: data.last_lesson.title }, href: data.last_lesson.href }] : []),
     questions,
   ];
@@ -451,9 +454,13 @@ export function Review({ T, locale, data }: Base & { data: MyLearningData }) {
             </ul>
           </>
         )}
-        <Link href="/cards/study" className="ml-btn">
-          {data.due[0]?.count ? fill(V.go, { n: data.due[0].count }) : V.open}
-        </Link>
+        <div className="ml-acts">
+          {CARD_KINDS.map((k) => (
+            <Link key={k} href={FLASHCARD_HREF[k]} className="ml-btn" data-testid={`review-${k}`}>
+              {data[`due_${k}`] ? fill(V.go[k], { n: data[`due_${k}`] }) : V.open[k]}
+            </Link>
+          ))}
+        </div>
       </section>
       <section aria-labelledby="ml-heal-title" className="is-cream">
         <h2 id="ml-heal-title" className="jh-serif">

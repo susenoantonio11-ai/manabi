@@ -5,8 +5,8 @@ from datetime import UTC, datetime
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import CardReview, LearningProgress, StudyCard
-from app.models.enums import CollectionStatus, LearningItemType, StudyCardKind
+from app.models import CardReview, Kanji, LearningProgress, StudyCard
+from app.models.enums import CollectionStatus, ContentOrigin, LearningItemType, StudyCardKind
 from app.services import srs
 
 GRADE_Q = {"again": 1, "hard": 3, "good": 4, "easy": 5}
@@ -17,6 +17,21 @@ MASTERED_INTERVAL = 21  # hari. Interval review sepanjang ini dianggap dikuasai 
 def next_days(lp: LearningProgress) -> int:
     """Jarak hari bila kartu sekarang dinilai "good", untuk ditulis di tombol sebelum dijawab."""
     return srs.sm2(lp.ease_factor, lp.interval_days, lp.repetitions, GRADE_Q["good"])[1]
+
+
+DUE_PACK = "due"  # nama paket "waktunya diulang" di kedua halaman flashcard (docs/186)
+
+
+def due_cards(db: Session, user_id: uuid.UUID, kind: StudyCardKind, now: datetime | None = None) -> list[StudyCard]:
+    """Kartu dari semua level yang jadwal ulangnya sudah tiba, yang paling lama menunggu dulu. Kanji yang tidak ada di Kanji Library
+    tidak punya kartu untuk dimainkan, jadi tidak ikut dihitung."""
+    stmt = (select(StudyCard).join(LearningProgress, LearningProgress.item_id == StudyCard.id)
+            .where(StudyCard.user_id == user_id, StudyCard.kind == kind, LearningProgress.user_id == user_id,
+                   LearningProgress.item_type == ITEM_TYPE[kind], LearningProgress.due_at <= (now or datetime.now(UTC)))
+            .order_by(LearningProgress.due_at, StudyCard.id))
+    if kind == StudyCardKind.KANJI:
+        stmt = stmt.where(StudyCard.term.in_(select(Kanji.character).where(Kanji.origin == ContentOrigin.SOURCE)))
+    return list(db.scalars(stmt))
 
 
 def last_again(db: Session, user_id: uuid.UUID, card_ids: list[uuid.UUID]) -> set[uuid.UUID]:

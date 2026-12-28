@@ -224,6 +224,8 @@ class MyLearning(BaseModel):
     hours: list[HourStat]
     due: list[DueDay]
     due_words: list[DueWord]
+    due_vocabulary: int  # jadwalnya sudah tiba, sama dengan yang keluar di halaman flashcard
+    due_kanji: int
     last_lesson: LastLesson | None
     shelf: Shelf
     share: ShareOut

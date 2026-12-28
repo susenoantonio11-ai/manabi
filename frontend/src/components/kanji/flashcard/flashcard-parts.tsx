@@ -57,6 +57,24 @@ export function StartRow<C>({ run, amount, name, onStart }: { run: FlashRun<C>; 
   );
 }
 
+/** Kartu semua level yang jadwal ulangnya sudah tiba (docs/186), tujuan pengingat di lonceng dan My Learning. Tidak ada = tidak tampil. */
+export function DueRow<C>({ run, amount, onStart }: { run: FlashRun<C>; amount: number; onStart: () => void }) {
+  const T = useFlashText();
+  const { due, loading, busy } = run;
+  if (!due) return null;
+  return (
+    <section className="kf-due" aria-labelledby="kf-due" data-testid="flashcard-due">
+      <div>
+        <h2 id="kf-due">{fill(T.due.title, { n: due })}</h2>
+        <p>{T.due.lead}</p>
+      </div>
+      <button type="button" className="kf-cta" disabled={loading || busy} onClick={onStart} data-testid="flashcard-due-start">
+        {loading || busy ? T.loading : fill(T.repeat, { n: Math.min(amount, due) })}
+      </button>
+    </section>
+  );
+}
+
 /** Tempat kotak kartu selama paketnya dimuat, gagal dimuat, atau memang kosong. */
 export function EmptyBox({ state, level, onRetry }: { state: { error: boolean } | null; level: number; onRetry: () => void }) {
   const T = useFlashText();
@@ -145,7 +163,7 @@ export function TileLink({ href, answer, newTab, children }: { href: string; ans
 export function Result<C>({ run, cards, answers, name, note, onRepeat, onNext, children }: { run: FlashRun<C>; cards: C[]; answers: Answer[]; name: string; note: ReactNode; onRepeat: (cards: C[]) => void; onNext: () => void; children: (k: C, answer: Answer) => ReactNode }) {
   const { locale } = useI18n();
   const T = useFlashText();
-  const { left, nextPack, inPack, stop } = run;
+  const { left, nextPack, inPack, allDue, stop } = run;
   const missed = cards.filter((_, i) => !answers[i].ok);
   const [first, second] = missed.length ? T.mix : T.perfect;
   const vars = { a: cards.length - missed.length, b: missed.length };
@@ -173,7 +191,7 @@ export function Result<C>({ run, cards, answers, name, note, onRepeat, onNext, c
           <p className="kf-lead">
             {fill(T.average, { n: oneDecimal(average, locale) })} {missed.length > 0 && T.warm}
           </p>
-          {inPack.length > 0 && (
+          {!allDue && inPack.length > 0 && (
             <div className="kf-progress" data-testid="flashcard-progress">
               <b>{name}</b>
               <PackState items={inPack} />

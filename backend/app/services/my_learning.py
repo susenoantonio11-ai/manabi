@@ -36,7 +36,7 @@ from app.models import (
 from app.models.enums import Category, EnrollmentStatus, ExamStatus, PracticeMode, StudyCardKind, UserRole
 from app.models.learning import ExamSessionQuestion
 from app.schemas import my_learning as out
-from app.services import audit, enrollment, exam_prep, exam_program, grammar_service, kanji_library_service, planner_service, student_portal, vocab_service
+from app.services import audit, card_review_log, enrollment, exam_prep, exam_program, grammar_service, kanji_library_service, planner_service, student_portal, vocab_service
 from app.services.choukai_service import catalog as choukai_catalog
 from app.services.practice_service import _err, question_level, reveal_of
 from app.services.streak import compute_streak
@@ -792,6 +792,8 @@ def overview(db: Session, user: User) -> out.MyLearning:
         hours=[out.HourStat(part=k, answered=len(v), pct=pct(sum(v), len(v)) if len(v) >= MIN_HOUR else None) for k, v in parts.items()],
         due=[out.DueDay(date=d, count=due[d]) for d in (f.today + timedelta(days=i) for i in range(7))],
         due_words=[out.DueWord(term=t, reading=r, kind=k.value) for t, r, k in words],
+        due_vocabulary=len(card_review_log.due_cards(db, user.id, StudyCardKind.VOCABULARY)),
+        due_kanji=len(card_review_log.due_cards(db, user.id, StudyCardKind.KANJI)),
         last_lesson=out.LastLesson(title=last.title, href=last.href, at=last.updated_at) if last else None,
         shelf=out.Shelf(lessons=len(f.lessons), notes=notes, words=kinds.get(StudyCardKind.VOCABULARY, 0), kanji=kinds.get(StudyCardKind.KANJI, 0), bookmarks=marks),
         share=share_out(db, user))

@@ -219,7 +219,7 @@
 .ml-words li { padding: 8px 14px; border-radius: 8px; background: #fff; }
 .ml-words b { display: block; font: 700 21px/1.4 var(--font-serif-jp), serif; }
 .ml-words span { font-size: 14px; }
-.ml-pair .ml-btn { margin-top: auto; }
+.ml-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: auto; }
 .ml-pair ol { width: 100%; }
 .ml-pair ol li { padding: 14px 0; border-top: 1px solid #a9a398; font-size: 15px; }
 .ml .ml-pair ol [lang="ja"] { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font: 700 19px/1.6 var(--font-serif-jp), serif; overflow-wrap: anywhere; }

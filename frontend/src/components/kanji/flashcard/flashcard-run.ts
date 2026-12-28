@@ -3,6 +3,7 @@
 /** Keadaan halaman flashcard, sama untuk kanji (docs/167) dan kosakata (docs/171): paket yang terpilih, mengambil kartu, jadwal ulang, dan jawaban yang gagal terkirim. */
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { z } from "zod";
+import { askedLevel, MATERIAL } from "@/lib/flashcard-links";
 import { ALL, AMOUNTS, countOf, isDone, itemsOf, SECONDS, type Pack } from "./flashcard-box";
 import type { Answer } from "./flashcard-deck";
 import type { CardSource } from "./flashcard-text";
@@ -22,6 +23,8 @@ export type FlashKind<C> = {
 type Phase<C> = { at: "start" } | { at: "round"; cards: C[]; id: number } | { at: "result"; cards: C[]; answers: Answer[] };
 
 const NO_PACKS: Pack[] = [];
+/** Paket dari server: kartu semua level yang jadwal ulangnya sudah tiba (docs/186). */
+const DUE = "due";
 
 /** Jawaban dikirim satu per satu di belakang layar. Yang gagal disimpan di sini sampai berhasil dikirim lagi. */
 function useGrades<C>({ keyOf, post, notify }: FlashKind<C>) {
@@ -85,9 +88,11 @@ export function usePicks(key: string) {
   return { ...picks, save };
 }
 
-export function useFlashRun<C>(kind: FlashKind<C>, { level, packs = NO_PACKS, amount }: { level: number; packs?: Pack[]; amount: number }) {
+export function useFlashRun<C>(kind: FlashKind<C>, { level, packs = NO_PACKS, amount, due }: { level: number; packs?: Pack[]; amount: number; /** Kartu semua level yang waktunya diulang. */ due: number }) {
   /** null = belum dipilih, jadi paket resmi pertama yang belum selesai. */
-  const [chosen, setChosen] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<string | null>(() => (askedLevel() === null ? null : MATERIAL));
+  /** Putaran ini dari semua level yang waktunya diulang, bukan dari satu paket. */
+  const [allDue, setAllDue] = useState(false);
   const [picked, setPicked] = useState<CardSource | null>(null);
   const [phase, setPhase] = useState<Phase<C>>({ at: "start" });
   const [loading, setLoading] = useState(false);
@@ -99,11 +104,11 @@ export function useFlashRun<C>(kind: FlashKind<C>, { level, packs = NO_PACKS, am
   /** Hari sampai muncul lagi, untuk kartu yang jawabannya baru berubah di halaman ini. null = jadwalnya tetap. */
   const [plan, setPlan] = useState<Record<string, number | null>>({});
 
-  const current = packs.find((p) => p.name === chosen);
+  const current = chosen === MATERIAL ? packs.findLast((p) => p.material) : packs.find((p) => p.name === chosen);
   // Level 0 hanya berisi Paket Materi. Paket Materi yang selesai dilanjutkan ke Paket Materi berikutnya.
   const unfinished = packs.find((p) => p.material === (current?.material ?? !level) && !isDone(p.items))?.name;
   // Paket Materi yang baru saja dikosongkan di tab lain kembali ke pilihan awal
-  const pack = (chosen === ALL || current ? chosen : null) ?? unfinished ?? (level ? ALL : (packs[0]?.name ?? ALL));
+  const pack = (chosen === ALL ? ALL : current?.name) ?? unfinished ?? (level ? ALL : (packs[0]?.name ?? ALL));
   const inPack = itemsOf(packs, pack);
   const source: CardSource = picked ?? (countOf(inPack, "due") ? "due" : countOf(inPack, "new") ? "new" : "all");
   const available = countOf(inPack, source);
@@ -124,15 +129,19 @@ export function useFlashRun<C>(kind: FlashKind<C>, { level, packs = NO_PACKS, am
     setChosen(name);
     setPicked(null);
   };
-  const take = async (more: boolean) => {
+  const take = async (more: boolean, everyDue = more && allDue) => {
     if (!more) seen.current = [];
+    setAllDue(everyDue);
     // Paket dan pilihannya ditahan, supaya tidak pindah sendiri setelah jawabannya mengubah hitungannya
-    setChosen(pack);
-    setPicked(source);
+    if (!everyDue) {
+      setChosen(pack);
+      setPicked(source);
+    }
     setLoading(true);
     setFailed(false);
     try {
-      const items = await kind.load({ level, source, limit: amount, seen: seen.current.slice(-600), shuffle: source === "all" || source === "bookmark", pack: pack === ALL ? null : pack });
+      const from = everyDue ? { source: "all" as const, shuffle: false, pack: DUE } : { source, shuffle: source === "all" || source === "bookmark", pack: pack === ALL ? null : pack };
+      const items = await kind.load({ level, limit: amount, seen: seen.current.slice(-600), ...from });
       // Kosong = isinya berubah di tab lain. Hitungannya dimuat ulang supaya tombolnya ikut benar.
       if (!items.length) return kind.notify();
       seen.current.push(...items.map(kind.keyOf));
@@ -177,12 +186,12 @@ export function useFlashRun<C>(kind: FlashKind<C>, { level, packs = NO_PACKS, am
     void settle();
   }, [settle]);
   // Hitungan "Semua" dan "Favorit" tidak berkurang setelah dijawab, jadi yang sudah keluar dikurangkan
-  const left = Math.min(amount, source === "due" || source === "new" ? available : available - seenCount);
+  const left = allDue ? Math.min(amount, due) : Math.min(amount, source === "due" || source === "new" ? available : available - seenCount);
   return {
-    phase, pack, inPack, source, available, loading, busy, failed, unsaved, resend, begin, take, openPack, stop, nextOf, onGrade, onDone,
+    phase, pack, inPack, allDue, due, source, available, loading, busy, failed, unsaved, resend, begin, take, openPack, stop, nextOf, onGrade, onDone,
     pickSource: setPicked,
     left: busy || loading ? 0 : left,
-    nextPack: !busy && pack !== ALL && isDone(inPack) && unfinished ? { name: unfinished, open: () => { openPack(unfinished); setPhase({ at: "start" }); } } : null,
+    nextPack: !busy && !allDue && pack !== ALL && isDone(inPack) && unfinished ? { name: unfinished, open: () => { openPack(unfinished); setPhase({ at: "start" }); } } : null,
   };
 }
 export type FlashRun<C> = ReturnType<typeof useFlashRun<C>>;

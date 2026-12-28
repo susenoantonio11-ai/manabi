@@ -76,7 +76,6 @@ const PLACES: Place[] = [
   { at: /^\/sources$/, here: { key: "pageBack.sources" } },
   { at: /^\/rapor\//, here: { key: "pageBack.report" } },
   { at: /^\/sertifikat\//, here: { key: "pageBack.certificate" } },
-  { at: /^\/cards\/study$/, up: [CARDS], here: { key: "cards2.hafalan" } },
   { at: /^\/cards\/(word|kanji)\//, up: [CARDS], here: { key: "pageBack.card" } },
   { at: /^\/media\/chokai$/, up: [{ href: "/resources/content-studio/files", key: "hero.media.title" }], here: { key: "media2.import_soal_choukai" } },
   { at: /^\/import$/, here: { key: "imp.title" } },

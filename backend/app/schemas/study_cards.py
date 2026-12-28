@@ -78,6 +78,8 @@ class CardStats(BaseModel):
     vocabulary: int
     kanji: int
     due_now: int
+    due_vocabulary: int
+    due_kanji: int
     new: int
     reviewed_today: int
     vocabulary_week: int = 0

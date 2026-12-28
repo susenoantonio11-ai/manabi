@@ -120,6 +120,8 @@ export const myLearningSchema = z.object({
   hours: z.array(z.object({ part: z.enum(["morning", "day", "evening"]), answered: z.number(), pct: z.number().nullable() })),
   due: z.array(z.object({ date: z.string(), count: z.number() })),
   due_words: z.array(z.object({ term: z.string(), reading: z.string(), kind: z.string() })),
+  due_vocabulary: z.number(),
+  due_kanji: z.number(),
   last_lesson: z.object({ title: z.string(), href: z.string(), at: z.string() }).nullable(),
   shelf: z.object({ lessons: z.number(), notes: z.number(), words: z.number(), kanji: z.number(), bookmarks: z.number() }),
   share: shareSchema,

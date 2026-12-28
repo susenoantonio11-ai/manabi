@@ -11,13 +11,15 @@ import { z } from "zod";
 import { useWidePage } from "@/components/class/smart-room/smart-room";
 import { AmountPick, CardBox, Group, lengthOf, LevelTabs, SecondsPick, shortTerm, SourcePick } from "@/components/kanji/flashcard/flashcard-box";
 import { Deck, type Answer } from "@/components/kanji/flashcard/flashcard-deck";
-import { Alerts, EmptyBox, Hero, More, Result, StartRow, TileLink, useDeckName } from "@/components/kanji/flashcard/flashcard-parts";
+import { Alerts, DueRow, EmptyBox, Hero, More, Result, StartRow, TileLink, useDeckName } from "@/components/kanji/flashcard/flashcard-parts";
 import { useFlashRun, usePicks, type FlashKind } from "@/components/kanji/flashcard/flashcard-run";
 import { FlashTextContext } from "@/components/kanji/flashcard/flashcard-text";
 import { Mean, MEANING_LANG_TEXT } from "@/components/kanji/meaning-lang";
 import { SourceLink } from "@/components/sources/source-link";
 import { VoiceSources } from "@/components/sources/voice-sources";
 import { api } from "@/lib/api";
+import { cardStatsSchema } from "@/lib/card-schemas";
+import { askedLevel } from "@/lib/flashcard-links";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { meaningState, pickMeaningLang, useMeanings } from "@/lib/meanings";
 import { TRANSLATE_LANGS } from "@/lib/translate-langs";
@@ -64,27 +66,30 @@ export function VocabFlashcard() {
 function Pages() {
   const T = VOCAB_FLASHCARD_TEXT[useI18n().locale];
   useWidePage();
-  const [level, setLevel] = useState<number>(() => Number(readSaved("level")) || 5);
+  const [level, setLevel] = useState<number>(() => askedLevel() ?? (Number(readSaved("level")) || 5));
   useVoicePace(level);
   const { amount, seconds, way, save } = usePicks("manabi.vocab.flashcard");
   const loaded = useApi(`/vocab/flashcard/packs?level=${level}`, packsSchema);
   const outside = useApi("/vocab/flashcard/packs?level=0&material=true", packsSchema);
   const often = useApi("/vocab/forgotten?limit=4", wordsSchema);
-  const state = level ? loaded : outside;
+  const stats = useApi("/cards/stats", cardStatsSchema);
+  // Kotaknya menunggu pengingat di atasnya, supaya tombolnya tidak bergeser saat akan ditekan
+  const state = stats && (level ? loaded : outside);
   const packs = state?.data ?? undefined;
-  const run = useFlashRun(VOCAB, { level, packs, amount });
+  const run = useFlashRun(VOCAB, { level, packs, amount, due: stats?.data?.due_vocabulary ?? 0 });
   const { phase, pack, inPack } = run;
   const deck = useDeckName(level, pack);
-  const name = `${deck}, ${T.ways[way]}`;
-  const start = (more: boolean) => {
+  const played = run.allDue ? T.due.name : deck;
+  const name = `${played}, ${T.ways[way]}`;
+  const start = (more: boolean, everyDue?: boolean) => {
     allowSound();
-    void run.take(more);
+    void run.take(more, everyDue);
   };
 
   if (phase.at === "round") return <Round key={phase.id} cards={phase.cards} name={name} way={way} seconds={seconds} nextOf={run.nextOf} onGrade={run.onGrade} onDone={run.onDone} onQuit={run.stop} />;
   if (phase.at === "result")
     return (
-      <Result run={run} cards={phase.cards} answers={phase.answers} name={deck} note={<Sources newTab cards={phase.cards} />} onRepeat={run.begin} onNext={() => start(true)}>
+      <Result run={run} cards={phase.cards} answers={phase.answers} name={played} note={<Sources newTab cards={phase.cards} />} onRepeat={run.begin} onNext={() => start(true)}>
         {(w, answer) => <Tile key={w.key} w={w} answer={answer} newTab />}
       </Result>
     );
@@ -102,6 +107,7 @@ function Pages() {
       />
       <div className="lp-wrap">
         <section className="kf-set" aria-label={T.settings}>
+          <DueRow run={run} amount={amount} onStart={() => start(false, true)} />
           <LevelTabs level={level} outside={!!outside?.data?.length} onPick={(v) => { setLevel(v); if (v) remember("level", v); run.openPack(null); }} />
           {packs?.length ? (
             <CardBox level={level} packs={packs} pack={pack} onPack={run.openPack}>

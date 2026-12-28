@@ -22,6 +22,8 @@ export type FlashText = {
   loading: string;
   stock: string;
   none: Record<CardSource, string>;
+  /** Kartu semua level yang waktunya diulang. */
+  due: { title: string; lead: string; name: string };
   failed: string;
   retry: string;
   often: { title: string; lead: string; none: string };
@@ -84,6 +86,7 @@ export const FLASHCARD_TEXT: Record<AuthLocale, FlashText> = {
       bookmark: "Belum ada kanji di {pack} yang masuk favoritmu.",
       all: "Belum ada kartu di {pack}.",
     },
+    due: { title: "{n} kanji waktunya diulang", lead: "Dari semua level, yang paling lama menunggu keluar dulu.", name: "Waktunya diulang" },
     failed: "Kartunya gagal dimuat.",
     retry: "Coba lagi",
     often: {
@@ -152,6 +155,7 @@ export const FLASHCARD_TEXT: Record<AuthLocale, FlashText> = {
       bookmark: "No favorite kanji in {pack} yet.",
       all: "No cards in {pack} yet.",
     },
+    due: { title: "Kanji due for review: {n}", lead: "From every level, the longest waiting first.", name: "Due for review" },
     failed: "The cards could not be loaded.",
     retry: "Try again",
     often: {
@@ -220,6 +224,7 @@ export const FLASHCARD_TEXT: Record<AuthLocale, FlashText> = {
       bookmark: "{pack}にお気に入りの漢字はまだありません。",
       all: "{pack}のカードはまだありません。",
     },
+    due: { title: "復習の時間です：{n}字", lead: "全レベルから、長く待っているカードが先に出ます。", name: "今日の復習" },
     failed: "カードを読み込めませんでした。",
     retry: "もう一度",
     often: {
