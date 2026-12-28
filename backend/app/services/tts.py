@@ -27,19 +27,21 @@ log = logging.getLogger(__name__)
 Voice = Literal["male", "female"]
 MAX_TEXT = 300
 
-# Dua suara tetap MANABI (dipilih user 2026-12-28, docs/185). Keduanya boleh komersial dengan kredit, tanpa izin tambahan.
+# Dua suara tetap MANABI (docs/185): laki-laki yang sudah ada di server dipertahankan, perempuan dipilih user 2026-12-28.
+# Keduanya boleh komersial dengan kredit, tanpa izin tambahan.
 # Style id dicari dari /speakers berdasarkan nama, angka di sini hanya cadangan bila daftar gagal dibaca.
 # natural = mora per detik tanpa jeda pada speedScale 1, diukur dari enam kalimat (selisih antar kalimat 2 sampai 4 persen).
 VOICES: dict[str, dict] = {
-    "male": {"name": "剣崎雌雄", "style": "ノーマル", "fallback_id": 21, "natural": 8.45},
-    "female": {"name": "四国めたん", "style": "ノーマル", "fallback_id": 2, "natural": 8.09},
+    "male": {"name": "玄野武宏", "style": "ノーマル", "fallback_id": 11, "natural": 9.45, "intonation": 1.15},
+    "female": {"name": "四国めたん", "style": "ノーマル", "fallback_id": 2, "natural": 8.09, "intonation": 1.1},
 }
 
 # SATU-SATUNYA tabel kecepatan bicara, dalam mora per detik tanpa jeda (docs/185). Jarak antar level mengikuti audio
 # 公式問題集 yang diukur peneliti (JSiSE 2023 D4-3: N5 5,05, N4 5,59, N3 6,15, N2 6,76, N1 7,07 termasuk jeda), dengan
 # N4 = 7,2 dari audio contoh A2 milik user. JFT 8,1 dipilih user sendiri (2026-12-28).
 Level = Literal["5", "4", "3", "2", "1", "jft"]
-PACE: dict[str, float] = {"5": 6.5, "4": 7.2, "3": 7.9, "2": 8.7, "1": 9.1, "jft": 8.1}
+# "narasi" = kecepatan suara Pembahasan dan sulih suara sejak docs/61, supaya audio yang sudah tersimpan tetap sama.
+PACE: dict[str, float] = {"5": 6.5, "4": 7.2, "3": 7.9, "2": 8.7, "1": 9.1, "jft": 8.1, "narasi": 9.07}
 PACE_DEFAULT = PACE["3"]  # penjelasan dan kata yang tidak terikat satu level
 
 _CACHE_MAX = 160                     # ~50 MB WAV (24 kHz mono) per proses backend
@@ -182,7 +184,7 @@ def synthesize(text: str, voice: Voice = "male", speed: float = 1.0, level: str 
                 if m.is_success:
                     query["accent_phrases"] = _keep_pauses(query["accent_phrases"], m.json())
             query["speedScale"] = scale
-            query["intonationScale"] = 1.1  # standar suara MANABI (docs/185)
+            query["intonationScale"] = VOICES[voice]["intonation"]
             query["prePhonemeLength"] = 0.06
             query["postPhonemeLength"] = 0.08
             # Sedikit di bawah penuh agar tidak pecah di speaker laptop (keluhan user 2026-12-21)
