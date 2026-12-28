@@ -214,7 +214,7 @@ function Board({ x }: { x: Script }) {
   const sub = useAtom(subAtom);
   const lines = useLines(`/study/explainers/${x.id}/subtitles`, sub);
   const scene = x.scenes[at];
-  const clip = (i: number) => ({ file: `/study/explainers/${x.id}/audio/${i}?lang=${lang}&voice=male`, name: `bahas2-${x.id}-${i}-${lang}.mp3` });
+  const clip = (i: number) => ({ file: `/study/explainers/${x.id}/audio/${i}?lang=${lang}&voice=male`, name: `bahas-${x.id}-${i}-${lang}.mp3` });
   const play = (i: number) => {
     setAt(i);
     setPlaying(true);

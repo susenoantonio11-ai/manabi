@@ -22,7 +22,7 @@ from app.models import (
 from app.models.content import question_grammar, question_vocabulary
 from app.models.enums import AnswerOrigin, VerificationStatus
 from app.schemas.explainer import MAX_SCENES, AdminItem, AdminOut, GenerateIn, Issue, MaterialIn, PlayerOut, SceneIn, WatchableOut
-from app.services import audit, furigana, pattern_tips, speech, tts
+from app.services import audit, furigana, pattern_tips, speech
 from app.services.explainer_frame import FIXED, body, fixed, framed
 from app.services.question_service import visible_clause
 from app.services.underline import plain
@@ -662,16 +662,3 @@ def published(db: Session, keys: list[str]) -> list[PlayerOut]:
     tips = pattern_tips.live(db, keys)
     return [PlayerOut(id=x.id, key=x.target_key, title=x.title, mode=x.mode, source=_tipped(x.source, tips.get(x.target_key)), scenes=framed(x.scenes))
             for x in sorted(rows, key=lambda x: (order[x.target_key], -(x.reviewed_at or x.created_at).timestamp())) if _keys_match(db, x)]
-
-
-def prepare_live() -> None:
-    """Suara semua naskah yang tayang disiapkan di antrean belakang. Yang sudah ada dilewati, dan suara resmi HeyGen tidak
-    disentuh karena memakai saldo (speech.prepare tanpa urgent)."""
-    if not tts.enabled() or speech.narrator() != "male":
-        return
-    from app.db.session import SessionLocal
-
-    with SessionLocal() as db:
-        live = list(db.scalars(select(LessonExplainer.scenes).where(LessonExplainer.status == "approved")))
-    for scenes in live:
-        speech.prepare(framed(scenes))
