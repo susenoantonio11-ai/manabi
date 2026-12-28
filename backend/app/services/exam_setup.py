@@ -295,7 +295,7 @@ def build(db: Session, user: User, b: SetupIn) -> Built:
         want = [0] * len(slots)
         # Satu paket simulasi yang dipilih dikerjakan utuh, juga bila soalnya lebih banyak dari format (docs/193)
         one = {i.package for i in items} if b.source != "auto" and b.scale == "full" else set()
-        # JLPT: hanya paket simulasi dari ZIP, koleksi dan materi lain tetap mengikuti format (docs/197)
+        # JLPT: hanya paket simulasi dari ZIP, koleksi dan materi lain tetap mengikuti format (docs/198)
         whole = len(one) == 1 and (b.kind == "jft" or db.scalar(select(QuestionBankRecord.id).where(
             QuestionBankRecord.id.in_(one), QuestionBankRecord.collection_key.startswith(PACK_KEY))) is not None)
         for row in rows:

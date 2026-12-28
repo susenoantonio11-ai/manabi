@@ -1,9 +1,9 @@
 """Paket simulasi ujian yang ditulis di luar situs (docs/193): satu ZIP berisi satu atau beberapa paket soal lengkap.
 
-Satu pintu untuk paket JFT dan JLPT N5 sampai N1 (docs/197).
+Satu pintu untuk paket JFT dan JLPT N5 sampai N1 (docs/198).
 Satu paket menjadi satu koleksi Question Bank yang langsung terbit, jadi terdaftar di daftar paket Simulasi
 (`exam_setup._packages`). Isi soal tidak ada di repo: semuanya dari ZIP yang diunggah akun official.
-Paket dengan nama yang sudah ada tidak ditimpa, kecuali akun official memilih "Ganti isi paket" (docs/197): soal yang sama
+Paket dengan nama yang sudah ada tidak ditimpa, kecuali akun official memilih "Ganti isi paket" (docs/198): soal yang sama
 diperbarui di tempatnya, jadi nomor soal dan riwayat siswa tetap.
 """
 import hashlib
@@ -32,7 +32,7 @@ FORMAT = "manabi-exam-pack/1"
 MAX_MB = curriculum_book.MAX_MB
 MAX_OPEN_MB = 600
 MAX_PACKS = 60
-EXAMS = ("jft", "jlpt")                # satu pintu untuk semua paket simulasi (user 2026-12-29, docs/197)
+EXAMS = ("jft", "jlpt")                # satu pintu untuk semua paket simulasi (user 2026-12-29, docs/198)
 _JFT = re.compile(r"(?<![a-z])jft(?![a-z])", re.IGNORECASE)    # sama dengan exam_program.JFT: nama yang memuat JFT menjadi soal JFT
 
 

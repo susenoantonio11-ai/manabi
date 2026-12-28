@@ -43,7 +43,7 @@ async function run(W, first) {
   const names = await t("exam-packs-list").locator("b").allInnerTexts();
   ok(names.length > 0 && names.every((n) => /^(JFT|JLPT\.N[1-5])\.Simulasi\.\d{4}$/.test(n)), `${W} paket tertulis di Tambah Materi (${names.join(", ")})`);
   if (first) {
-    // Ganti isi paket (docs/197): ZIP yang sama dikirim lagi, jumlah paket dan soalnya tidak bertambah
+    // Ganti isi paket (docs/198): ZIP yang sama dikirim lagi, jumlah paket dan soalnya tidak bertambah
     await t("exam-packs-swap").setInputFiles(PACK);
     await p.getByText(/diganti isinya/).waitFor({ timeout: 180000 });
     const again = await t("exam-packs-list").locator("b").allInnerTexts();

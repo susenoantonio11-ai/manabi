@@ -86,7 +86,7 @@ def test_bad_packs_are_refused_and_only_the_official_account_may_send(client, db
 
 
 def test_replace_updates_the_same_questions_in_place(client, db):
-    """Ganti isi paket (docs/197): soal yang sama diperbarui, tidak ada soal, paket, atau audio kedua."""
+    """Ganti isi paket (docs/198): soal yang sama diperbarui, tidak ada soal, paket, atau audio kedua."""
     register_admin(client)
     assert _send(client, _zip()).status_code == 201
     ids = [q.id for q in db.query(Question).order_by(Question.question_order)]
@@ -136,7 +136,7 @@ def _jlpt(name="JLPT.N4.Simulasi.0001", level=4, extra=0, **change):
 
 
 def test_one_door_also_takes_jlpt_packs_per_level(client, db):
-    """Satu pintu (docs/197): paket JLPT masuk ke daftar paket Simulasi JLPT di levelnya, tidak bercampur dengan JFT."""
+    """Satu pintu (docs/198): paket JLPT masuk ke daftar paket Simulasi JLPT di levelnya, tidak bercampur dengan JFT."""
     register_admin(client)
     assert _send(client, _zip()).status_code == 201
     r = _send(client, _jlpt(extra=3))

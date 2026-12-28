@@ -15,7 +15,7 @@ router = APIRouter(prefix="/admin/exam-packs", tags=["exam-packs"])
 
 class PackIn(BaseModel):
     key: str = Field(min_length=1, max_length=512)
-    replace: bool = False       # ganti isi paket yang namanya sudah ada (docs/197)
+    replace: bool = False       # ganti isi paket yang namanya sudah ada (docs/198)
 
 
 @router.get("", response_model=list[svc.PackOut])
