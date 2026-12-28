@@ -29,8 +29,8 @@ from app.services import clone_voice, heygen, storage, tts
 log = logging.getLogger("app.speech")
 Lang = Literal["id", "ja", "en", "ko", "vi", "es"]
 MULTI_LANGS = ("id", "en", "ko", "vi", "es")  # bahasa siswa yang dibacakan Supertonic 3
-VERSION = "v1"  # suara klon. JANGAN dinaikkan tanpa persetujuan user: semua ucapannya akan dibayar lagi
-SERVER_VERSION = "v2"  # suara server (gratis). Naikkan bila suara, kecepatan, atau cara membuatnya berubah (docs/185)
+VERSION = "v1"  # Pembahasan dan suara klon. JANGAN dinaikkan tanpa persetujuan user: ucapan klon akan dibayar lagi
+SENTENCE_VERSION = "v3"  # kalimat di kelas (gratis). Naikkan bila suara, kecepatan, atau cara membuatnya berubah (docs/185)
 RATE = 44100
 MULTI_VOICE = {"male": "M1", "female": "F1"}
 MULTI_CREDIT = "Supertonic 3"
@@ -170,7 +170,7 @@ def _multi(text: str, lang: str, voice: str, speed: float = 1.0) -> bytes:
         _multi_lock.release()
 
 
-def pieces(text: str, lang: str, voice: str = "male", speed: float = 1.0, level: str | None = None) -> list[np.ndarray]:
+def pieces(text: str, lang: str, voice: str = "male", speed: float = 1.0, level: str | None = "narasi") -> list[np.ndarray]:
     """Potongan suara satu ucapan dari mesin suara server, beserta jeda sesudahnya."""
     out: list[np.ndarray] = []
     for t, is_ja, gap in parts(text, lang):  # type: ignore[arg-type]
@@ -195,9 +195,8 @@ def compose(text: str, lang: Lang, voice: str = "male", retries: int = 3) -> byt
 
 
 def key_of(text: str, lang: str, voice: str) -> str:
-    version = VERSION if voice.startswith(clone_voice.PREFIX) else SERVER_VERSION
-    h = hashlib.sha256(f"{version}|{lang}|{voice}|{' '.join(text.split())}".encode()).hexdigest()
-    return f"tts/{version}/{h[:2]}/{h}.mp3"
+    h = hashlib.sha256(f"{VERSION}|{lang}|{voice}|{' '.join(text.split())}".encode()).hexdigest()
+    return f"tts/{VERSION}/{h[:2]}/{h}.mp3"
 
 
 def _stored(key: str) -> bytes | None:
@@ -268,9 +267,9 @@ def sentence(text: str, voice: tts.Voice, speed: float = 1.0, level: str | None 
     if not keep:
         return tts.synthesize(text, voice=voice, speed=speed, level=level), "audio/wav"
     text = " ".join(text.split())
-    raw = f"{SERVER_VERSION}|{voice}|{tts.speed_scale(voice, speed, level)}|{text}"
+    raw = f"{SENTENCE_VERSION}|{voice}|{tts.speed_scale(voice, speed, level)}|{text}"
     h = hashlib.sha256(raw.encode()).hexdigest()
-    key = f"tts/{SERVER_VERSION}/kalimat/{h[:2]}/{h}.mp3"
+    key = f"tts/{SENTENCE_VERSION}/kalimat/{h[:2]}/{h}.mp3"
     hit = _stored(key)
     if hit:
         return hit, "audio/mpeg"

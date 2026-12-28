@@ -68,7 +68,7 @@ ok((await N3()).length > 0, "ada materi choukai N3");
 // Sumber suara di Sumber & Lisensi
 await page.goto(`${B}/sources#suara`);
 const voices = await page.innerText($("sources-voices"));
-for (const x of ["VOICEVOX", "剣崎雌雄", "四国めたん", "Supertonic", "LGPL"]) ok(voices.includes(x), `sumber suara menyebut ${x}`);
+for (const x of ["VOICEVOX", "玄野武宏", "冥鳴ひまり", "Supertonic", "LGPL"]) ok(voices.includes(x), `sumber suara menyebut ${x}`);
 ok(!/HeyGen|ElevenLabs/i.test(await page.innerText("main")), "layanan berbayar tidak didaftarkan");
 
 // Papan: dengar tiga kali
