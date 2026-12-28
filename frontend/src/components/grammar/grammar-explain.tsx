@@ -24,9 +24,9 @@ import { PROGRAM_CRUMB, PROGRAMS_HREF } from "@/lib/course-labels";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { classEntrySchema } from "@/lib/my-learning";
 import { GRAMMAR_EXPLAIN_TEXT, type GrammarLevel } from "./grammar-explain-text";
-import { GrammarPaper } from "./grammar-paper";
+import { GrammarPatternBook } from "./grammar-pattern-book";
 import "./grammar-explain.css";
-import "./grammar-paper.css";
+import "./grammar-pattern-book.css";
 
 const LEVELS: GrammarLevel[] = [4, 3, 2, 1];
 /** Kalimat di papan: sebab dan polanya. Akibatnya selalu sama. Ditulis untuk halaman ini, bukan salinan buku. */
@@ -150,7 +150,7 @@ export function GrammarExplain() {
               <a href="#tujuan">{T.read}</a>
             </div>
           </div>
-          <GrammarPaper pause={T.pause} play={T.play} />
+          <GrammarPatternBook />
         </div>
       </section>
 

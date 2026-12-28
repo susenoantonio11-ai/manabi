@@ -1,0 +1,20 @@
+/* Buku pola kalimat di bagian atas /grammar. Bentuk bukunya dari .ix-open, isinya tegak seperti koran. Ukuran tulisan = cqw lebar halaman */
+.gb .is-n4 { --ink: 255 232 61; }
+.gb .is-n3 { --ink: 255 159 198; }
+.gb .is-n2 { --ink: 143 229 138; }
+.gb .is-n1 { --ink: 127 212 255; }
+.gb-page { container-type: inline-size; position: relative; display: grid; grid-template-rows: 1fr 1fr; aspect-ratio: 1 / 1.12; padding: 5.2% 6%; background: #fffdf7; }
+.gb-page > * { overflow: hidden; min-height: 0; }
+.gb-page > :first-child { padding-bottom: 3.2cqw; border-bottom: 1px solid #1b1a17; }
+.gb-page > :last-child { padding-top: 3.2cqw; }
+.ix .gb :is(p, b, mark) { font-family: var(--font-serif-jp), serif; color: #1b1a17; }
+.gb-news { writing-mode: vertical-rl; font-weight: 500; font-size: 4.7cqw; line-height: 1.62; line-break: strict; }
+.gb-news b { display: block; margin-left: 1.6cqw; font-weight: 900; font-size: 11cqw; line-height: 1.1; white-space: nowrap; }
+.gb-words { display: flex; flex-direction: row-reverse; justify-content: space-between; }
+.gb-words p { writing-mode: vertical-rl; font-weight: 500; font-size: 4.4cqw; line-height: 1.5; line-break: strict; }
+.gb-words p + p { padding-right: 1.6cqw; border-right: 1px solid #cfc6ae; }
+.gb-words b { display: block; width: fit-content; height: fit-content; margin-left: 0.8cqw; padding: 1.4cqw 0; border-radius: 9cqw; background: rgb(var(--ink)); font-weight: 900; font-size: 7.2cqw; line-height: 1.3; white-space: nowrap; }
+.gb mark { background: rgb(var(--ink)); border-radius: 1em; box-decoration-break: clone; -webkit-box-decoration-break: clone; font-weight: 700; line-height: 1; }
+.gb-words mark { background: none; }
+.gb-key { position: absolute; bottom: 14px; left: 0; display: flex; gap: 6px; }
+.ix .gb-key i { padding: 3px 10px; border-radius: 99px; background: rgb(var(--ink)); font: 700 12.5px/1.3 var(--font-sans-latin), sans-serif; }
