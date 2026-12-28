@@ -86,6 +86,8 @@ const promo = async (login, text) => {
   ok(!/langganan|Rp|gratis|diskon|%/i.test(await q.getByTestId("lp-promo").innerText()), "pita tanpa harga atau potongan");
   ok((await q.locator(".lp-promo ul").evaluateAll((u) => u.slice(1).every((x) => x.ariaHidden === "true" && [...x.querySelectorAll("a")].every((a) => a.tabIndex === -1)))) && (await q.locator(".lp-promo ul").first().locator("a").count()) === 4, "empat pesan, salinannya tidak dibaca dua kali");
   ok((await q.locator(".lp-promo ul").first().locator('a[href^="/practice/reading/library?article="]').count()) === 1 && /Berita terbaru di Artikel & Bacaan \(\d+ \S+ \d{4}\)/.test(await q.locator(".lp-promo ul").first().innerText()), "berita terbaru dari rak, dengan tanggalnya");
+  const cars = await q.locator(".lp-promo ul").first().locator(".lp-hello").evaluateAll((e) => e.map((x) => [x.lang, getComputedStyle(x).color]));
+  ok(cars.map((x) => x[0]).join() === "ja,id,vi,km,my,th,en" && new Set(cars.map((x) => x[1])).size === 7, "salam tujuh bahasa di gerbong, warnanya berbeda-beda");
   await q.mouse.move(700, 25);
   ok(!(await moves(q)), "berhenti saat disorot");
   await q.getByTestId("lp-promo-toggle").click();
