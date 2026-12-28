@@ -64,3 +64,4 @@
   .is-a .lg-main { padding: 12px 20px 24px; }
 }
 @media (max-width: 760px) { .is-a header p { max-width: 34ch; } }
+@media (max-width: 760px) { .is-a .lg-card header h1::after { margin-inline: auto; } }
