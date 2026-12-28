@@ -5,18 +5,21 @@ import Link from "next/link";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import { fill } from "@/components/course/jlpt-text";
 import { SourceLink } from "@/components/sources/source-link";
+import { JFT_BOOK_CLASS } from "@/lib/jft-book";
 import { INTL_LOCALE, useI18n } from "@/lib/i18n/auth-i18n";
 import type { CurriculumInfo } from "./curriculum-api";
 import type { GrammarBook } from "./curriculum-data";
 import { CurriculumDownload } from "./curriculum-download";
 import { CURRICULUM_GRAMMAR_TEXT } from "./curriculum-grammar-text";
+import { CURRICULUM_JFT_TEXT } from "./curriculum-jft-text";
 import { CURRICULUM_READING_TEXT } from "./curriculum-reading-text";
 import { sectionLabel, useLastRead } from "./curriculum-page";
 import type { CurriculumText } from "./curriculum-text";
 
 export function CurriculumGrammar({ T, book, info, official, onChange }: { T: CurriculumText; book: GrammarBook; info: CurriculumInfo | null | undefined; official: boolean; onChange: () => void }) {
   const { locale } = useI18n();
-  const N = book.kind === "reading" ? CURRICULUM_READING_TEXT[locale] : CURRICULUM_GRAMMAR_TEXT[book.level as 4 | 3 | 2 | 1][locale];
+  const exam = book.kind === "exam";
+  const N = exam ? CURRICULUM_JFT_TEXT[locale] : book.kind === "reading" ? CURRICULUM_READING_TEXT[locale] : CURRICULUM_GRAMMAR_TEXT[book.level as 4 | 3 | 2 | 1][locale];
   const last = useLastRead(book);
   const downloads = !!info?.downloads && (official || info.downloads.length > 0);
   return (
@@ -85,7 +88,7 @@ export function CurriculumGrammar({ T, book, info, official, onChange }: { T: Cu
                   return (
                     <details key={w.n} className="cu-week" data-testid={`cu-week-${w.n}`}>
                       <summary>
-                        <span className="cu-wn">{fill(T.week, { n: w.n })}</span>
+                        <span className="cu-wn">{fill(exam ? T.bookPart : T.week, { n: w.n })}</span>
                         <span className="cu-wt">
                           <b>{w.t}</b>
                           <small>{fill(N.range, { n: lessons.filter((l) => l.k === "p").length, a: lessons[0].n, b: lessons[lessons.length - 1].n })}</small>
@@ -97,7 +100,7 @@ export function CurriculumGrammar({ T, book, info, official, onChange }: { T: Cu
                         {lessons.map((l) => (
                           <li key={l.n}>
                             <a href={`#${book.prefix}-${l.n}`}>
-                              <span aria-hidden>{l.k === "p" ? l.n : l.k === "b" ? "工" : "門"}</span>
+                              <span aria-hidden>{l.k === "p" ? l.n : l.k === "b" ? (exam ? "模" : "工") : "門"}</span>
                               <span>
                                 <b lang={l.k === "p" && book.kind === "grammar" ? "ja" : undefined}>{l.p}</b> <small>{l.t}</small>
                               </span>
@@ -146,7 +149,7 @@ export function CurriculumGrammar({ T, book, info, official, onChange }: { T: Cu
           <a className="jh-btn is-black" href={`#${book.contents}`}>
             {N.contents}
           </a>
-          <Link className="jh-btn" href={book.kind === "reading" ? "/practice/reading" : "/grammar"}>
+          <Link className="jh-btn" href={exam ? JFT_BOOK_CLASS : book.kind === "reading" ? "/practice/reading" : "/grammar"}>
             {N.program}
           </Link>
           <small>
