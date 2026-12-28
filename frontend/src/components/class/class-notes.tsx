@@ -194,7 +194,7 @@ const LEFT = "manabi.notes.written";
 const watchers = new Set<() => void>();
 let written: boolean | null = null;
 /** Halaman tulisan di kiri buku: awalnya disembunyikan supaya yang tampil hanya kertas coret, pilihannya diingat di perangkat. */
-function useWritten() {
+export function useWritten() {
   const shown = useSyncExternalStore(
     (cb) => {
       watchers.add(cb);

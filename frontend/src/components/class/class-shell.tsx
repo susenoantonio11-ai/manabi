@@ -17,7 +17,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Bookmark, ChevronRight, X } from "lucide-react";
+import { Bookmark, ChevronRight, NotebookPen, X } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { CollectZone } from "@/components/collect/collect-provider";
 import { fill } from "@/components/course/jlpt-text";
@@ -27,7 +27,7 @@ import { ClassCategory } from "@/components/class/class-category";
 import { useClassView, type ClassDashboardData, type EnterClass } from "@/components/class/class-dashboard";
 import { ClassDictionary, DictionaryIcon } from "@/components/class/class-dictionary";
 import { ClassFront } from "@/components/class/class-front";
-import { RoomNotes } from "@/components/class/room-notes";
+import { NotePanel, RoomNotes } from "@/components/class/room-notes";
 import { roomCategory, type ClassLevels } from "@/components/class/class-list";
 import { ScoreNote } from "./material-practice/practice-sheet";
 import { ClassPracticeContext, ClassroomChatContext, STEPS, boardDate, type Step, type VirtualLesson } from "@/components/class/class-lesson";
@@ -57,7 +57,7 @@ const k = (key: string) => key as I18nKey;
 const ROADMAP_KEY = "manabi.class.roadmapHidden";
 const NAME_MAX = 12;
 
-const WIDE = "(min-width: 1180px)";
+const WIDE = "(min-width: 1181px)";
 const watchWide = (cb: () => void) => {
   const m = window.matchMedia(WIDE);
   m.addEventListener("change", cb);
@@ -71,8 +71,8 @@ function Layer({ children }: { children: ReactNode }) {
 
 export type ClassTab = { id: string; label: string; content: ReactNode };
 /** "materials" hanya di Tambah Materi: isi folder tujuan. Di ruang belajar materinya ada di tab Materi. */
-type ToolId = "participants" | "chat" | "dictionary" | "materials" | "assignments";
-export type ClassTool = { id: Exclude<ToolId, "dictionary">; title: string; content: ReactNode; icon?: ReactNode };
+type ToolId = "participants" | "chat" | "dictionary" | "materials" | "assignments" | "note";
+export type ClassTool = { id: Exclude<ToolId, "dictionary" | "note">; title: string; content: ReactNode; icon?: ReactNode };
 
 const TOOL_PATH = {
   participants: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M16 3.5a4 4 0 0 1 0 7.2M18.5 14.4A6 6 0 0 1 22 20v1",
@@ -229,7 +229,10 @@ export function ClassShell({
     setSeen({ spot, had: !!lessonKey });
     if (seen.had && (!wide || seen.spot.split("|").at(-1) !== spot.split("|").at(-1))) setMapOpen(null);
   }
-  const mapShown = !!roadmap && !openTool && (mapOpen ?? (wide && mapPref && tab !== "explain"));
+  /** Catat hanya ada di samping papan dan Pembahasan. Di tab Catatan kertasnya sudah tampil (docs/186). */
+  const canJot = !front && !plain && !guest && !shut && !!lessonKey && (tab === "board" || tab === "explain");
+  const tool = openTool === "note" && !canJot ? null : openTool;
+  const mapShown = !!roadmap && !tool && (mapOpen ?? (wide && mapPref && tab !== "explain"));
   const pickMap = (open: boolean) => {
     setMapOpen(open);
     if (open) closeTool();
@@ -287,6 +290,10 @@ export function ClassShell({
     };
   }, [chatMode, chatOpen]);
 
+  const saveNotes = () => {
+    if (lesson?.board) note.patch(boardNote(lesson.board));
+    return note.save();
+  };
   const words = boardWords || [lesson?.board?.heading, ...(lesson?.board?.examples ?? []).map((x) => x.ja)].filter(Boolean).join("\n") || boardText || "";
   type Tool = { id: ToolId; title: string; icon: ReactNode; content: ReactNode };
   const tools: Tool[] = pageTools.map((x) => ({
@@ -299,10 +306,17 @@ export function ClassShell({
   }));
   if (guest) tools.length = 0;
   else tools.splice(tools.findIndex((x) => x.id === "chat") + 1, 0, { id: "dictionary", title: T.dictionary, icon: <DictionaryIcon />, content: <ClassDictionary boardText={words} hints={lesson?.words} voice={voice} /> });
+  if (canJot)
+    tools.push({
+      id: "note",
+      title: T.noteTool,
+      icon: <NotebookPen aria-hidden />,
+      content: <NotePanel key={lessonKey} title={heading} note={note} ready={note.state !== "loading"} onSave={saveNotes} onClose={closeTool} />,
+    });
   const chatTool = tools.find((x) => x.id === "chat");
-  const active = tools.find((x) => x.id === openTool && !(inRoom && x.id === "chat")) ?? null;
+  const active = tools.find((x) => x.id === tool && !(inRoom && x.id === "chat")) ?? null;
   const toolButtons = tools.filter((x) => !(inRoom && x.id === "chat")).map((x) => (
-    <button key={x.id} type="button" className="scr-tool" aria-pressed={x.id === openTool} onClick={() => (x.id === openTool ? closeTool() : (setChatMode("normal"), setOpenTool(x.id)))} data-testid={`class-tool-${x.id}`}>
+    <button key={x.id} type="button" className="scr-tool" aria-pressed={x.id === tool} onClick={() => (x.id === tool ? closeTool() : (setChatMode("normal"), setOpenTool(x.id)))} data-testid={`class-tool-${x.id}`}>
       {x.icon}
       <span>{x.title}</span>
     </button>
@@ -476,10 +490,7 @@ export function ClassShell({
           hub={crumbs.at(-2)?.label ?? title}
           current={{ key: lessonKey, title: heading }}
           note={note}
-          onSave={() => {
-            if (lesson?.board) note.patch(boardNote(lesson.board));
-            return note.save();
-          }}
+          onSave={saveNotes}
         >
           {page}
         </RoomNotes>
@@ -578,8 +589,9 @@ export function ClassShell({
               )}
             </>
           }
+          beside={active?.id === "note"}
           panel={
-            active && (
+            active?.id === "note" ? active.content : active && (
               <aside className="scr-panel" aria-label={active.title} data-testid="class-drawer">
                 <div className="scr-panel-head">
                   <h2>{active.title}</h2>

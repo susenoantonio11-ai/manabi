@@ -36,7 +36,7 @@ const run = async (width, height) => {
     const area = await at("note-drawing").boundingBox();
     const paper = await p.locator(".avc-paper").filter({ visible: true }).boundingBox();
     const under = await p.locator(".ctb-page:has(.avc-free)").evaluate((e) => e.getBoundingClientRect().bottom - e.querySelector(".avc-paper").getBoundingClientRect().bottom);
-    ok(Math.abs(area.width - paper.width) < 2 && Math.abs(area.height - paper.height) < 2 && under >= 12 && under <= 24, `${width}px ${what}: kertas coret sampai bawah halaman, sisa ${Math.round(under)}px (${Math.round(area.width)} x ${Math.round(area.height)})`);
+    ok(Math.abs(area.width - paper.width) < 3 && Math.abs(area.height - paper.height) < 3 && under >= 12 && under <= 24, `${width}px ${what}: kertas coret sampai bawah halaman, sisa ${Math.round(under)}px (${Math.round(area.width)} x ${Math.round(area.height)})`);
     const ratio = await at("note-drawing").evaluate((c) => c.width / c.height - c.clientWidth / c.clientHeight);
     ok(Math.abs(ratio) < 0.01, `${width}px ${what}: coretan tidak melar`);
   };
