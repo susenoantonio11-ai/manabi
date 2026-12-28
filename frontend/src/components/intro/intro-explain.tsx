@@ -7,7 +7,7 @@
  */
 import Link from "next/link";
 import { useState } from "react";
-import { CURRICULUM_PATH, DAYS, FACTS, STAGES, WEEKS, type StageId } from "@/components/about/curriculum-data";
+import { CURRICULUM_PATH, DAYS, FACTS, STAGES, WEEKS } from "@/components/about/curriculum-data";
 import { CURRICULUM_TEXT } from "@/components/about/curriculum-text";
 import { useWidePage } from "@/components/class/smart-room/smart-room";
 import { fill } from "@/components/course/jlpt-text";
@@ -18,25 +18,15 @@ import { COURSE_LABEL_JFT, COURSE_LABEL_JFT_JA, PROGRAM_CRUMB, PROGRAMS_HREF } f
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { strokesOf } from "./intro-data";
 import { INTRO_EXPLAIN_TEXT } from "./intro-explain-text";
+import { KanaBook } from "./kana-book";
 import "./intro-explain.css";
 
 const NAME = "Introduce to Japanese";
-/** Papan stasiun setiap tahap. Kalimatnya ditulis untuk halaman ini, bukan salinan buku. Artinya: `says` di intro-explain-text.ts. */
-const SIGNS: Record<StageId, { kana: string; kanji: string; ja: string }> = {
-  1: { kana: "ね", kanji: "根", ja: "コーヒーを ください。" },
-  2: { kana: "め", kanji: "芽", ja: "インドネシアから来ました。" },
-  3: { kana: "は", kanji: "葉", ja: "今日、休んでもいいですか。" },
-  4: { kana: "はさき", kanji: "葉先", ja: "今日からお世話になります。" },
-};
 /** Huruf atau kanji di kotak setiap minggu. */
 const WEEK_SIGNS = [..."あぱメ人駅友働薬歌道台様話"];
 const LETTER_WEEKS = 3;
 const GATE_DAYS = [15, 30, 45, 65];
 const GATE_MARKS = ["文字", "A1", "A2.1", "A2.2"];
-const daysOf = (stage: StageId) => {
-  const weeks = WEEKS.filter((w) => w.stage === stage);
-  return { a: weeks[0].from, b: weeks[weeks.length - 1].to };
-};
 
 export function IntroExplain() {
   const { locale } = useI18n();
@@ -48,10 +38,7 @@ export function IntroExplain() {
       {T.enter}
     </Link>
   );
-  const [stage, setStage] = useState<StageId>(1);
   const [week, setWeek] = useState(5);
-  const sign = SIGNS[stage];
-  const name = (s: StageId) => `${SIGNS[s].kana} ${C.stages[s]}`;
   const w = WEEKS[week - 1];
   return (
     <div className="ix" data-testid="intro-hub">
@@ -79,49 +66,7 @@ export function IntroExplain() {
               <a href="#tujuan">{T.read}</a>
             </div>
           </div>
-          <div className="ix-sign" aria-live="polite" data-testid="intro-sign">
-            <div className="ix-plate">
-              <div className={sign.kana.length > 1 ? "is-long" : undefined}>
-                <span className="ix-kana" lang="ja">
-                  {sign.kana}
-                </span>
-                <p>
-                  <b lang="ja">{sign.kanji}</b>
-                  {C.stages[stage]}, <span>{fill(T.days, daysOf(stage))}</span>
-                  <br />
-                  {C.stageAims[stage]}
-                </p>
-              </div>
-              <p className="ix-band">
-                <span>{stage > 1 ? `← ${name((stage - 1) as StageId)}` : T.start}</span>
-                <i />
-                <span>{stage < 4 ? `${name((stage + 1) as StageId)} →` : T.end}</span>
-              </p>
-            </div>
-            <div className="ix-poster">
-              <small>{T.poster}</small>
-              <b lang="ja">{sign.ja}</b>
-              <span>{T.says[stage - 1]}</span>
-            </div>
-          </div>
-        </div>
-        <div className="ix-town" aria-hidden />
-        <div className="ix-line">
-          <div className="lp-wrap">
-            <div className="ix-stops" role="group" aria-label={T.pickStage}>
-              {STAGES.map((s) => (
-                <button key={s} type="button" aria-pressed={s === stage} className={s < stage ? "is-past" : undefined} onClick={() => setStage(s)} data-testid={`intro-stage-${s}`}>
-                  <i />
-                  <b lang="ja">{SIGNS[s].kana}</b>
-                  <span>
-                    {C.stages[s]}
-                    <span>, {fill(T.days, daysOf(s))}</span>
-                  </span>
-                  <small>{fill(T.short, daysOf(s))}</small>
-                </button>
-              ))}
-            </div>
-          </div>
+          <KanaBook label={T.kanaBook} pause={T.pause} play={T.play} />
         </div>
       </section>
 
