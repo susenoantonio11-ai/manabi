@@ -4,7 +4,7 @@ import { Cormorant_Garamond, Noto_Serif_Khmer, Noto_Serif_Myanmar, Noto_Serif_Th
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, Pause, Play } from "lucide-react";
 import { nameToKana } from "@/components/intro/name-kana";
 import { Spinner } from "@/components/ui/spinner";
 import { PROGRAMS_HREF } from "@/lib/course-labels";
@@ -19,7 +19,7 @@ const latin = Cormorant_Garamond({ variable: "--lg-latin", subsets: ["latin", "v
 const thai = Noto_Serif_Thai({ variable: "--lg-th", subsets: ["thai"], weight: ["500"] });
 const khmer = Noto_Serif_Khmer({ variable: "--lg-km", subsets: ["khmer"], weight: ["500"] });
 const myanmar = Noto_Serif_Myanmar({ variable: "--lg-my", subsets: ["myanmar"], weight: ["500"] });
-const WELCOME = [["ja", "ようこそ"], ["en", "Welcome"], ["vi", "Chào mừng"], ["th", "ยินดีต้อนรับ"], ["km", "សូមស្វាគមន៍"], ["my", "ကြိုဆိုပါတယ်"]];
+const WELCOME = [["id", "Selamat datang"], ["ja", "ようこそ"], ["en", "Welcome"], ["vi", "Chào mừng"], ["th", "ยินดีต้อนรับ"], ["km", "សូមស្វាគមន៍"], ["my", "ကြိုဆိုပါတယ်"]];
 
 type Mode = "login" | "register";
 type FieldErrors = Partial<Record<"identifier" | "email" | "password" | "display_name", string>>;
@@ -36,6 +36,31 @@ function safeNext(raw: string | null): string | null {
   // Cegah open redirect: hanya path internal
   if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/\\")) return null;
   return raw;
+}
+
+/** Sapaan berganti bahasa sendiri dan bisa dijeda. Tidak bergerak bila perangkat meminta gerakan dikurangi. */
+function Greeting({ children }: { children: ReactNode }) {
+  const [at, setAt] = useState(0);
+  const [paused, setPaused] = useState(false);
+  useEffect(() => {
+    if (paused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setInterval(() => setAt((i) => (i + 1) % WELCOME.length), 2400);
+    return () => window.clearInterval(timer);
+  }, [paused]);
+  return (
+    <>
+      <h1 id="auth-title" data-testid="auth-title" aria-label={WELCOME[0][1]} translate="no">
+        {WELCOME.map(([lang, text], i) => <span key={lang} lang={lang} aria-hidden className={i === at ? "is-on" : undefined}>{text}</span>)}
+      </h1>
+      <p>{children}</p>
+      <ul translate="no" aria-hidden>
+        {WELCOME.map(([lang, text], i) => <li key={lang} lang={lang} className={i === at ? "is-on" : undefined}>{text}</li>)}
+      </ul>
+      <button type="button" className="lg-pause" onClick={() => setPaused((v) => !v)} aria-label={paused ? "Jalankan sapaan" : "Jeda sapaan"}>
+        {paused ? <Play size={13} aria-hidden /> : <Pause size={13} aria-hidden />}
+      </button>
+    </>
+  );
 }
 
 /**
@@ -179,11 +204,7 @@ export function StudentAuthForm({ mode }: { mode: Mode }) {
     <main id="lp-main" className={`lg is-a font-${v} ${latin.variable} ${thai.variable} ${khmer.variable} ${myanmar.variable}`} data-testid={isLogin ? "auth-login" : "auth-register"}>
       <section className="lg-card" aria-labelledby="auth-title">
         <header>
-          <h1 id="auth-title" data-testid="auth-title">Selamat datang</h1>
-          <p>{isLogin ? T.loginSub : "Akun gratis. Setelah ini kamu memilih program dan menerima ID Siswa."}</p>
-          <ul translate="no" aria-hidden>
-            {WELCOME.map(([lang, text]) => <li key={lang} lang={lang}>{text}</li>)}
-          </ul>
+          <Greeting>{isLogin ? T.loginSub : "Akun gratis. Setelah ini kamu memilih program dan menerima ID Siswa."}</Greeting>
         </header>
         <div className="lg-main">
           <nav aria-label={T.tablist}>
