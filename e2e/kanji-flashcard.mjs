@@ -1,4 +1,4 @@
-// E2E Kanji Flashcard (docs/167, suara docs/172): halaman awal, tebak, balik sendiri, Lupa yang muncul lagi, hasil, paket 50 kanji, jadwal ulang, jawaban yang gagal
+// E2E Kanji Flashcard (docs/167, suara docs/174): halaman awal, tebak, balik sendiri, Lupa yang muncul lagi, hasil, paket 50 kanji, jadwal ulang, jawaban yang gagal
 // tersimpan, dan tata letak sampai 360 px. Butuh backend lokal dan akun di E2E_EMAIL dan E2E_PASSWORD. OUT=folder menyimpan tangkapan layar.
 import { createRequire } from "node:module";
 import { messy } from "./messy.mjs";
@@ -166,7 +166,7 @@ async function flow() {
   await ctx.close();
 }
 
-/** Suara server (docs/172): hanya bacaan di kartu, mulai saat kartunya terbalik, bisa dimatikan, dan jujur kalau servernya mati. */
+/** Suara server (docs/174): hanya bacaan di kartu, mulai saat kartunya terbalik, bisa dimatikan, dan jujur kalau servernya mati. */
 async function sound() {
   const { ctx, p, at, look } = await open(1440);
   const asked = [];

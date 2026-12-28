@@ -100,7 +100,9 @@ const id = {
     resumeGo: "Lanjutkan",
   },
   isNew: "Baru",
+  view: { title: "Kamu melihat sebagai siswa", note: "Yang kamu kerjakan tetap tercatat di akunmu.", back: "Kembali ke ruang kendali", failed: "Belum bisa kembali. Coba lagi." },
   account: {
+    controlRoom: "Buka ruang kendali",
     myLearning: "My Learning",
     report: "Rapor belajarmu",
     reportNote: "Nilai, kehadiran, dan sertifikat",
@@ -225,7 +227,9 @@ const en: LandingText = {
     resumeGo: "Continue",
   },
   isNew: "New",
+  view: { title: "You are viewing as a student", note: "What you do is still recorded on your account.", back: "Back to the control room", failed: "Could not go back. Try again." },
   account: {
+    controlRoom: "Open the control room",
     myLearning: "My Learning",
     report: "Your study report",
     reportNote: "Results, attendance, and certificates",
@@ -354,7 +358,9 @@ const ja: LandingText = {
     resumeGo: "続ける",
   },
   isNew: "新着",
+  view: { title: "学生として見ています", note: "ここでの操作は、あなたのアカウントに記録されます。", back: "管理室に戻る", failed: "戻れませんでした。もう一度お試しください。" },
   account: {
+    controlRoom: "管理室を開く",
     myLearning: "マイラーニング",
     report: "成績表",
     reportNote: "成績、出席、証明書",

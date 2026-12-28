@@ -1,9 +1,12 @@
+import uuid
+
 from fastapi import APIRouter, HTTPException, Request, Response, status
 
-from app.api.deps import ACCESS_COOKIE, REFRESH_COOKIE, SESSION_HINT, CurrentUser, DbSession
+from app.api.deps import ACCESS_COOKIE, REFRESH_COOKIE, SESSION_HINT, VIEW_COOKIE, CurrentUser, DbSession
 from app.core.config import get_settings
 from app.core.rate_limit import client_ip, limiter
-from app.schemas.auth import LoginRequest, RegisterRequest, UserOut
+from app.models.enums import UserRole
+from app.schemas.auth import AccountUpdate, DeviceOut, LoginRequest, PasswordChange, RegisterRequest, UserOut, ViewIn
 from app.services import auth_service
 from app.services.auth_service import AuthError
 
@@ -32,6 +35,7 @@ def clear_auth_cookies(response: Response) -> None:
     response.delete_cookie(SESSION_HINT_COOKIE, path="/", domain=settings.cookie_domain)
     # Keluar akun = keluar Student Portal juga
     response.delete_cookie("manabi_student", path="/", domain=settings.cookie_domain)
+    response.delete_cookie(VIEW_COOKIE, path="/", domain=settings.cookie_domain)
 
 
 def _err(e: AuthError, code: int = status.HTTP_401_UNAUTHORIZED) -> HTTPException:
@@ -92,3 +96,52 @@ def logout(request: Request, response: Response, db: DbSession):
 @router.get("/session", response_model=UserOut)
 def session(user: CurrentUser):
     return user
+
+
+# ------------------------------------------------------------------ akun sendiri (docs/172)
+# Di bawah /auth karena cookie refresh, penanda perangkat yang sedang dipakai, hanya dikirim ke sini.
+
+_ACCOUNT_ERRORS = {"wrong_password": status.HTTP_403_FORBIDDEN, "email_taken": status.HTTP_409_CONFLICT}
+
+
+@router.patch("/account", response_model=UserOut)
+@limiter.limit("10/minute")
+def update_account(request: Request, body: AccountUpdate, user: CurrentUser, db: DbSession):
+    try:
+        auth_service.update_account(db, user, body.display_name, body.email, body.password)
+    except AuthError as e:
+        raise _err(e, _ACCOUNT_ERRORS[e.code]) from None
+    return user
+
+
+@router.post("/password", status_code=status.HTTP_204_NO_CONTENT)
+@limiter.limit("5/minute")
+def change_password(request: Request, body: PasswordChange, user: CurrentUser, db: DbSession):
+    try:
+        auth_service.change_password(db, user, body.current, body.new, request.cookies.get(REFRESH_COOKIE))
+    except AuthError as e:
+        raise _err(e, _ACCOUNT_ERRORS[e.code]) from None
+
+
+@router.get("/devices", response_model=list[DeviceOut])
+def devices(request: Request, user: CurrentUser, db: DbSession):
+    return auth_service.devices(db, user, request.cookies.get(REFRESH_COOKIE))
+
+
+@router.delete("/devices", response_model=list[DeviceOut])
+def sign_out_others(request: Request, user: CurrentUser, db: DbSession, only: uuid.UUID | None = None):
+    """Tanpa `only` = semua perangkat selain yang sedang dipakai."""
+    token = request.cookies.get(REFRESH_COOKIE)
+    auth_service.sign_out_devices(db, user, token, only)
+    return auth_service.devices(db, user, token)
+
+
+@router.post("/view", status_code=status.HTTP_204_NO_CONTENT)
+def view_as_student(body: ViewIn, response: Response, user: CurrentUser):
+    """Akun official melihat situs dengan hak siswa. Cookie-nya hilang saat browser ditutup atau akun keluar."""
+    if user.role != UserRole.ADMIN and not user.viewing:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, detail={"code": "admin_required", "message": "Admin access required"})
+    if body.on:
+        response.set_cookie(VIEW_COOKIE, "student", path="/", httponly=True, secure=settings.cookie_secure, samesite="lax", domain=settings.cookie_domain)
+    else:
+        response.delete_cookie(VIEW_COOKIE, path="/", domain=settings.cookie_domain)

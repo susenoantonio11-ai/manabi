@@ -1,4 +1,4 @@
-# 172. Suara di Kanji Flashcard
+# 174. Suara di Kanji Flashcard
 
 Diminta user 2026-12-28 00:14 WIB: tambahkan audio untuk kanji, memakai suara dari server, yang diucapkan cukup cara baca Jepangnya.
 
