@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Ruang baca satu berita (docs/176). Teks beritanya tidak pernah diubah: furigana dari berkas beritanya, arti kalimat dari
+ * Ruang baca satu berita (docs/177). Teks beritanya tidak pernah diubah: furigana dari berkas beritanya, arti kalimat dari
  * terjemahan server yang dibuat sekali untuk semua siswa, suara hanya dari server.
  */
 import Link from "next/link";

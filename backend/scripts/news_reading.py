@@ -1,4 +1,4 @@
-"""Kalimat dan furigana berita Artikel & Bacaan (docs/176), ditulis ke frontend/src/content/dokkai-news-reading/<revisi>.json.
+"""Kalimat dan furigana berita Artikel & Bacaan (docs/177), ditulis ke frontend/src/content/dokkai-news-reading/<revisi>.json.
 
 Topik, judul terjemahan, kata penting, pertanyaan, dan bacaan yang dibetulkan (`readings`, kosong = tanpa furigana) ditulis tangan di berkas itu. Skrip ini hanya
 mengisi `sentences`: [paragraf, [[tulisan, bacaan, nomor kata penting atau -1], ...]]. Pemecahan kalimatnya sama dengan /study/reader supaya

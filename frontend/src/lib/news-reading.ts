@@ -1,5 +1,5 @@
 /**
- * Isi tambahan berita Artikel & Bacaan (docs/176): topik, judul terjemahan, judul koran, furigana per kalimat, kata penting, dan
+ * Isi tambahan berita Artikel & Bacaan (docs/177): topik, judul terjemahan, judul koran, furigana per kalimat, kata penting, dan
  * pertanyaan "Cari isinya". Satu berkas per berita di src/content/dokkai-news-reading, namanya nomor revisi Wikinews. Teks beritanya
  * sendiri tetap hanya dari lib/dokkai-news.ts. `sentences` diisi backend/scripts/news_reading.py, sisanya ditulis tangan.
  */

@@ -1,6 +1,6 @@
 "use client";
 
-/** Bagian yang dipakai rak koran dan ruang baca Artikel & Bacaan (docs/176). */
+/** Bagian yang dipakai rak koran dan ruang baca Artikel & Bacaan (docs/177). */
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { COLLECT_SAVED_EVENT, recentSchema } from "@/lib/collect-schemas";

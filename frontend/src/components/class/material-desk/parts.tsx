@@ -38,9 +38,10 @@ export function Rule({ title, children }: { title: string; children: ReactNode }
   );
 }
 
-export function Field({ label, wide, children }: { label: string; wide?: boolean; children: ReactNode }) {
+/** beside: nama kolom di kiri isiannya, sebaris dengan pilihan di atas dan di bawahnya. */
+export function Field({ label, wide, beside, children }: { label: string; wide?: boolean; beside?: boolean; children: ReactNode }) {
   return (
-    <label className={`t-f${wide ? " is-wide" : ""}`}>
+    <label className={`t-f${wide ? " is-wide" : ""}${beside ? " t-lf" : ""}`}>
       <span>{label}</span>
       {children}
     </label>

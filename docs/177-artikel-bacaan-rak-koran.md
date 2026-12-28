@@ -1,4 +1,4 @@
-# 176. Artikel & Bacaan sebagai rak koran dan ruang baca
+# 177. Artikel & Bacaan sebagai rak koran dan ruang baca
 
 Diminta user 2026-12-28 08:17 WIB (desain ulang), disuruh kerjakan 13:05 WIB. Desain: `/mnt/project-files/artikel-bacaan-desain/`.
 

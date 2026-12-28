@@ -79,7 +79,7 @@ function PageFooter() {
   const pathname = usePathname();
   const { view } = useClassView();
   const params = useSearchParams();
-  // Rak koran dan ruang baca memakainya, Smartboard beritanya tidak (docs/176)
+  // Rak koran dan ruang baca memakainya, Smartboard beritanya tidak (docs/177)
   if (pathname === "/practice/reading/library") return params.get("article") && params.get("tab") ? null : <HomeFooter />;
   // Halaman depan Smart Classroom ikut memakainya, ruang belajarnya tidak (docs/121)
   if (CLASS_PATHS.test(pathname)) return view === "dashboard" ? <HomeFooter /> : null;

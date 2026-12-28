@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Berita Artikel & Bacaan di Smartboard (/practice/reading/library?article=…&tab=…, docs/176): ClassShell dengan Pembahasan, alat
+ * Berita Artikel & Bacaan di Smartboard (/practice/reading/library?article=…&tab=…, docs/177): ClassShell dengan Pembahasan, alat
  * Slide, Catatan, Favorit, dan Chat, tanpa Roadmap (user 2026-12-20). Tombol Kembali dan Keluar pulang ke ruang bacanya.
  */
 import { ArrowRight, Clock, LayoutList } from "lucide-react";

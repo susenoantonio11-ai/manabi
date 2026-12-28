@@ -1,6 +1,6 @@
 "use client";
 
-/** Rak koran Artikel & Bacaan (docs/176): setiap berita satu koran berjudul tegak, disaring menurut menit atau kata. */
+/** Rak koran Artikel & Bacaan (docs/177): setiap berita satu koran berjudul tegak, disaring menurut menit atau kata. */
 import Link from "next/link";
 import { useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";

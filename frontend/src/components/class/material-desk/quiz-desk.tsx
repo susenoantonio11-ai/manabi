@@ -186,7 +186,7 @@ function Composer({ T, setup, onOpen }: { T: DeskText; setup: QuizSetup; onOpen:
           </Rule>
           <div className="t-fs">
             {base === "text" && (
-              <Field label={T.bases.text} wide>
+              <Field label={T.bases.text} wide beside>
                 <textarea rows={8} lang="ja" maxLength={12000} placeholder={T.textPh} value={text} onChange={(e) => setText(e.target.value)} data-testid="quiz-text" />
               </Field>
             )}
@@ -194,7 +194,7 @@ function Composer({ T, setup, onOpen }: { T: DeskText; setup: QuizSetup; onOpen:
               (materials && !materials.length ? (
                 <p className="is-wide">{T.materialNone}</p>
               ) : (
-                <Field label={T.materialPick} wide>
+                <Field label={T.materialPick} wide beside>
                   <select value={from} onChange={(e) => setFrom(e.target.value)} data-testid="quiz-from">
                     <option value="">{materials ? T.materialPick : T.loading}</option>
                     {materials?.map((x) => (
@@ -206,10 +206,10 @@ function Composer({ T, setup, onOpen }: { T: DeskText; setup: QuizSetup; onOpen:
                   </select>
                 </Field>
               ))}
-            <Field label={T.topic} wide>
+            <Field label={T.topic} wide beside>
               <input value={topic} maxLength={200} placeholder={T.topicPh} onChange={(e) => setTopic(e.target.value)} data-testid="quiz-topic" />
             </Field>
-            <Field label={T.wish} wide>
+            <Field label={T.wish} wide beside>
               <input value={wish} maxLength={500} placeholder={T.wishPh} onChange={(e) => setWish(e.target.value)} data-testid="quiz-wish" />
             </Field>
           </div>

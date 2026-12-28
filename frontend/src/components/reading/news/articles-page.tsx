@@ -1,6 +1,6 @@
 "use client";
 
-/** Artikel & Bacaan (docs/176): rak koran, ruang baca satu berita, dan berita yang sama di Smartboard. */
+/** Artikel & Bacaan (docs/177): rak koran, ruang baca satu berita, dan berita yang sama di Smartboard. */
 import { useSearchParams } from "next/navigation";
 import { DokkaiLibrary } from "@/components/reading/dokkai-library";
 import { NEWS } from "@/lib/news-reading";

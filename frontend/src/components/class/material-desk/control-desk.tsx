@@ -69,73 +69,77 @@ export function ControlDesk({ T, onItem, onQuiz, onFill, onWhy, onTips }: { T: D
   const lines: { exam: QuizExam; level: number; name: string }[] = [...[5, 4, 3, 2, 1].map((n) => ({ exam: "jlpt" as const, level: n, name: `N${n}` })), { exam: "jft", level: 4, name: "JFT" }];
 
   return (
-    <div data-testid="control-desk">
-      <section className="t-sc">
-        <Head title={T.waiting} note={waiting.length ? fill(T.waitingN, { n: waiting.length }) : T.waitingNone} />
-        {!!waiting.length && (
-          <ul className="t-rows" data-testid="control-waiting">
-            {waiting.slice(0, 5).map(row)}
-          </ul>
-        )}
-      </section>
-      <WhySection T={T} onOpen={onWhy} />
-      <TipSection T={T} onOpen={onTips} />
-      <section className="t-sc">
-        <Head title={T.shelf} note={T.shelfSub} />
-        <table className="t-shelf" data-testid="control-shelf">
-          <thead>
-            <tr>
-              <td />
-              {CATS.map((c) => (
-                <th key={c} scope="col">
-                  <span lang="ja">{CAT_JA[c]}</span>
-                  <small>{T.cls[c]}</small>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {lines.map((l) => (
-              <tr key={l.name}>
-                <th scope="row">{l.name}</th>
-                {CATS.map((c) => {
-                  const n = count(l.exam, l.level, c);
-                  return (
-                    <td key={c}>
-                      <button type="button" className={n ? (n < 20 ? "is-few" : "is-full") : "is-none"} aria-label={`${fill(T.shelfFill, { x: `${l.name} ${T.cls[c]}` })}, ${fill(T.nQuestions, { n })}`} onClick={() => onFill(l.exam, l.level, c)} data-testid={`shelf-${l.name}-${c}`}>
-                        {n}
-                      </button>
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {!!lost && <p className="t-kt">{fill(T.noLevelRow, { n: lost })}</p>}
-      </section>
-      <section className="t-sc">
-        <Head title={T.list}>
-          <input type="search" className="t-find" aria-label={T.search} placeholder={T.search} value={q} onChange={(e) => setQ(e.target.value)} data-testid="control-search" />
-        </Head>
-        <div className="t-sf" role="group" aria-label={T.show}>
-          <button type="button" aria-pressed={!stage} onClick={() => setStage(null)}>
-            {T.allStages} <b>{rows.length}</b>
-          </button>
-          {STAGES.map((s) => (
-            <button key={s} type="button" aria-pressed={stage === s} onClick={() => setStage(s)} data-testid={`control-stage-${s}`}>
-              {T.stages[s]} <b>{rows.filter((r) => r.stage === s).length}</b>
+    <div className="t-ctl" data-testid="control-desk">
+      <div className="t-cl">
+        <section className="t-sc">
+          <Head title={T.waiting} note={waiting.length ? fill(T.waitingN, { n: waiting.length }) : T.waitingNone} />
+          {!!waiting.length && (
+            <ul className="t-rows" data-testid="control-waiting">
+              {waiting.slice(0, 5).map(row)}
+            </ul>
+          )}
+        </section>
+        <section className="t-sc">
+          <Head title={T.list}>
+            <input type="search" className="t-find" aria-label={T.search} placeholder={T.search} value={q} onChange={(e) => setQ(e.target.value)} data-testid="control-search" />
+          </Head>
+          <div className="t-sf" role="group" aria-label={T.show}>
+            <button type="button" aria-pressed={!stage} onClick={() => setStage(null)}>
+              {T.allStages} <b>{rows.length}</b>
             </button>
-          ))}
-        </div>
-        {list.length ? (
-          <ul className="t-rows mnb-scroll" data-testid="control-list">
-            {list.map(row)}
-          </ul>
-        ) : (
-          <p className="t-em">{T.noItems}</p>
-        )}
-      </section>
+            {STAGES.map((s) => (
+              <button key={s} type="button" aria-pressed={stage === s} onClick={() => setStage(s)} data-testid={`control-stage-${s}`}>
+                {T.stages[s]} <b>{rows.filter((r) => r.stage === s).length}</b>
+              </button>
+            ))}
+          </div>
+          {list.length ? (
+            <ul className="t-rows mnb-scroll" data-testid="control-list">
+              {list.map(row)}
+            </ul>
+          ) : (
+            <p className="t-em">{T.noItems}</p>
+          )}
+        </section>
+      </div>
+      <div className="t-cr">
+        <section className="t-sc">
+          <Head title={T.shelf} note={T.shelfSub} />
+          <table className="t-shelf" data-testid="control-shelf">
+            <thead>
+              <tr>
+                <td />
+                {CATS.map((c) => (
+                  <th key={c} scope="col">
+                    <span lang="ja">{CAT_JA[c]}</span>
+                    <small>{T.cls[c]}</small>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {lines.map((l) => (
+                <tr key={l.name}>
+                  <th scope="row">{l.name}</th>
+                  {CATS.map((c) => {
+                    const n = count(l.exam, l.level, c);
+                    return (
+                      <td key={c}>
+                        <button type="button" className={n ? (n < 20 ? "is-few" : "is-full") : "is-none"} aria-label={`${fill(T.shelfFill, { x: `${l.name} ${T.cls[c]}` })}, ${fill(T.nQuestions, { n })}`} onClick={() => onFill(l.exam, l.level, c)} data-testid={`shelf-${l.name}-${c}`}>
+                          {n}
+                        </button>
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {!!lost && <p className="t-kt">{fill(T.noLevelRow, { n: lost })}</p>}
+        </section>
+        <WhySection T={T} onOpen={onWhy} />
+        <TipSection T={T} onOpen={onTips} />
+      </div>
     </div>
   );
 }
