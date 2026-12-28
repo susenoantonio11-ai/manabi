@@ -1,4 +1,4 @@
-/** Teks halaman My Learning dalam tiga bahasa (docs/136, docs/186). */
+/** Teks halaman My Learning dalam tiga bahasa (docs/136, docs/187). */
 import type { AuthLocale } from "@/lib/i18n/auth-i18n";
 import type { Activity } from "@/lib/my-learning";
 import type { Category } from "@/lib/schemas";

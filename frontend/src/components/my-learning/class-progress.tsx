@@ -1,6 +1,6 @@
 "use client";
 
-/** Enam kelas siswa dengan kemajuannya (docs/186). Kosakata, kanji, dan grammar dihitung server, tiga kelas lain dari tanda selesai di perangkat ini. */
+/** Enam kelas siswa dengan kemajuannya (docs/187). Kosakata, kanji, dan grammar dihitung server, tiga kelas lain dari tanda selesai di perangkat ini. */
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";

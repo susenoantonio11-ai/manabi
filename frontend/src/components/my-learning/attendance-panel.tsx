@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Panel Absensi (diminta user 2026-12-26, docs/136): satu baris ringkasan (docs/186), diklik membuka database absensi dengan hari,
+ * Panel Absensi (diminta user 2026-12-26, docs/136): satu baris ringkasan (docs/187), diklik membuka database absensi dengan hari,
  * tanggal, jam mulai, jam selesai, lama, dan kegiatannya. Akun official bisa membuka absensi setiap siswa.
  */
 import { ChevronDown, Download } from "lucide-react";

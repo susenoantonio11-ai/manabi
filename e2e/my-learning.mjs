@@ -1,4 +1,4 @@
-// My Learning (docs/136, docs/186): pengingat ujian, jalan pintas, catatan, absensi, panel sertifikat, dan pemeriksaan sertifikat. Komputer, ponsel 390 dan 360, tiga bahasa.
+// My Learning (docs/136, docs/187): pengingat ujian, jalan pintas, catatan, absensi, panel sertifikat, dan pemeriksaan sertifikat. Komputer, ponsel 390 dan 360, tiga bahasa.
 // Siapkan dulu: cd backend && python -m scripts.e2e_my_learning, dan akun admin lokal (E2E_EMAIL, E2E_PASSWORD). BASE_URL dan OUT opsional.
 import { createRequire } from "node:module";
 import { mkdirSync, readFileSync } from "node:fs";

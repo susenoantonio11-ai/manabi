@@ -1,4 +1,4 @@
-/* My Learning (docs/136, docs/186): ramping, garis tipis tanpa kartu, biru nila dan kuning beranda, satu tombol merah. Lebar halaman hanya dari .manabi-main (docs/63), kertasnya di paper.css. */
+/* My Learning (docs/136, docs/187): ramping, garis tipis tanpa kartu, biru nila dan kuning beranda, satu tombol merah. Lebar halaman hanya dari .manabi-main (docs/63), kertasnya di paper.css. */
 .ml h3, .ml h4, .ml p, .ml dl, .ml dd, .ml ol, .ml ul { margin: 0; padding: 0; list-style: none; }
 .ml svg { flex: none; }
 .ml-link { font-weight: 700; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }

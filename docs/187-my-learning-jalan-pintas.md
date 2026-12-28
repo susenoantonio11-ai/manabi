@@ -1,4 +1,4 @@
-# 186. My Learning sebagai jalan pintas belajar
+# 187. My Learning sebagai jalan pintas belajar
 
 Diminta user 2026-12-28 19:03 WIB (ramping, rapor dihapus, menjadi jalan pintas siswa, sertifikat cukup satu panel "Not available yet, coming soon" yang mengikuti language switcher). Desain disetujui 19:45 WIB dengan tambahan pengingat jadwal ujian di paling atas, lebih kecil dan tidak meniru gaya Smart Exam Room.
 

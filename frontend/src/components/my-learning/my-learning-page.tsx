@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * My Learning (docs/136, dibuat ulang docs/186, disetujui user 2026-12-28 19:45 WIB): jalan pintas siswa ke pelajaran, latihan, ujian, dan
+ * My Learning (docs/136, dibuat ulang docs/187, disetujui user 2026-12-28 19:45 WIB): jalan pintas siswa ke pelajaran, latihan, ujian, dan
  * simpanannya. Pengingat ujian di paling atas, lalu lanjutkan, kelas, catatan, kemampuan, absensi, dan panel sertifikat. Angkanya hanya data siswa.
  */
 import { ArrowRight, ChevronRight, ChevronUp } from "lucide-react";

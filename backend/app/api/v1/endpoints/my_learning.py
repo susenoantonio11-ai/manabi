@@ -23,7 +23,7 @@ def overview(user: CurrentUser, db: DbSession):
 
 @router.get("/report", response_model=schema.Report)
 def report(user: CurrentUser, db: DbSession, month: str = Query(pattern=MONTH)):
-    """Hanya dibaca aplikasi Android. Rapor di web dihapus (docs/186)."""
+    """Hanya dibaca aplikasi Android. Rapor di web dihapus (docs/187)."""
     f = svc.load(db, user)
     return svc.full_report(db, f, svc.checked_month(f, month))
 

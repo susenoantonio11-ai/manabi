@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Pengingat hari ujian di paling atas My Learning (user 2026-12-28 19:45 WIB, docs/186): satu baris kecil dengan gayanya sendiri.
+ * Pengingat hari ujian di paling atas My Learning (user 2026-12-28 19:45 WIB, docs/187): satu baris kecil dengan gayanya sendiri.
  * Tanggalnya sama dengan pengingat di Smart Exam Room, disimpan di akun siswa. Belum ada tanggal = ditanya, tidak pernah ditebak.
  */
 import { CalendarDays, Loader2 } from "lucide-react";

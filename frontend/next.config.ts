@@ -104,7 +104,7 @@ const nextConfig: NextConfig = {
       // /resources/content-studio/[id], /practice/choukai/learning/class). ?material= membuka paketnya di kelas.
       { source: "/planner", destination: "/my-learning", permanent: false },
       { source: "/analytics", destination: "/my-learning", permanent: false },
-      // Rapor dihapus (user 2026-12-28, docs/186), tautan lamanya ke My Learning.
+      // Rapor dihapus (user 2026-12-28, docs/187), tautan lamanya ke My Learning.
       { source: "/rapor/:code", destination: "/my-learning", permanent: false },
       { source: "/program", destination: "/#program", permanent: false },
       { source: "/cards", destination: "/cards/study", permanent: false },

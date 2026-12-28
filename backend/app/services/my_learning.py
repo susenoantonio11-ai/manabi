@@ -1,4 +1,4 @@
-"""My Learning (docs/136, docs/186): jalan pintas belajar, absensi, rapor bulanan aplikasi Android, dan sertifikat.
+"""My Learning (docs/136, docs/187): jalan pintas belajar, absensi, rapor bulanan aplikasi Android, dan sertifikat.
 
 Program, level, dan tanggal mulai dibaca dari enrollment siswa, jadi program baru tidak perlu rapor sendiri. Semua nilai dihitung dari
 jawaban, sesi, catatan kelas, dan Study Planner yang sudah tersimpan. Yang belum ada dikirim kosong, tidak pernah ditebak.
@@ -764,7 +764,7 @@ def _classes(db: Session, user: User, goal: int) -> list[out.ClassProgress]:
 
 
 def overview(db: Session, user: User) -> out.MyLearning:
-    """Halaman My Learning (docs/186): jalan pintas ke pelajaran, latihan, dan simpanan siswa."""
+    """Halaman My Learning (docs/187): jalan pintas ke pelajaran, latihan, dan simpanan siswa."""
     f = load(db, user)
     goal = _goal(f, student_portal.get_by_user(db, user.id))
     first = f.today.replace(day=1)
