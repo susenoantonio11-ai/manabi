@@ -25,6 +25,13 @@ import { useI18n } from "@/lib/i18n/auth-i18n";
 import { readerSchema } from "@/lib/study-schemas";
 import { pickView, readPref, type Explained, type LessonBoard } from "@/lib/use-explainers";
 
+/** Panah tombol lanjut di baris langkah (docs/175). */
+const GO_ARROW = (
+  <svg width="20" height="14" viewBox="0 0 20 14" fill="none" stroke="currentColor" strokeWidth="2.6" aria-hidden>
+    <path d="M0 7h18M12 1l6 6-6 6" />
+  </svg>
+);
+
 /** Pinggir papan: tanggal dan nama siswa sebagai 日直. */
 export function BoardEdge({ date, name }: { date: string; name: string }) {
   return (
@@ -443,15 +450,17 @@ export function ClassBoard({
   };
 
   const nextButton = next ? (
-    <button type="button" className="scr-chalkbtn is-yellow" onClick={() => go(next)} data-testid="board-next">
+    <button type="button" className="scr-go" onClick={() => go(next)} data-testid="board-next">
       {T.next[next]}
+      {GO_ARROW}
     </button>
   ) : done === "yes" ? (
-    <button type="button" className="scr-chalkbtn is-yellow" onClick={() => onTab(note.local ? "explain" : "notes")} data-testid="board-to-notes">
+    <button type="button" className="scr-go" onClick={() => onTab(note.local ? "explain" : "notes")} data-testid="board-to-notes">
       {note.local ? T.tabs.explain : T.toNotes}
+      {GO_ARROW}
     </button>
   ) : (
-    <button type="button" className="scr-chalkbtn is-yellow" onClick={() => void finish()} disabled={done === "busy" || note.state === "loading"} data-testid="board-finish">
+    <button type="button" className="scr-go" onClick={() => void finish()} disabled={done === "busy" || note.state === "loading"} data-testid="board-finish">
       {done === "busy" ? T.saving : note.local ? GUEST_TEXT[locale].finish : T.save}
     </button>
   );
@@ -480,7 +489,6 @@ export function ClassBoard({
       </BoardFit>
       <div className="scr-boardbar">
         {boardTools}
-        {nextButton}
       </div>
       <BoardEdge date={date} name={name} />
     </section>
@@ -497,7 +505,6 @@ export function ClassBoard({
       )}
       <div className="scr-boardbar is-paper">
         {boardTools}
-        {nextButton}
       </div>
     </section>
   );
@@ -627,14 +634,14 @@ export function ClassBoard({
                 {STEP_JA[s]}
               </span>
               {ok && (
-                <svg width="22" height="22" viewBox="0 0 24 24" role="img" aria-label={T.done}>
-                  <circle cx="12" cy="12" r="11" fill="#1f5f46" />
-                  <path d="M7 12.5l3.4 3.4L17 9" fill="none" stroke="#fff" strokeWidth="2.6" />
+                <svg width="18" height="15" viewBox="0 0 18 15" role="img" aria-label={T.done}>
+                  <path d="M1.5 8l5 5L16 2" fill="none" stroke="#1f6b45" strokeWidth="3.4" />
                 </svg>
               )}
             </button>
           );
         })}
+        {nextButton}
       </div>
     </div>
   );

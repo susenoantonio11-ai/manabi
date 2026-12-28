@@ -37,15 +37,21 @@ const room = (path) => `${path}?view=class&tab=board`;
       box: cs(".scr-room").borderTopWidth, left: r(".scr-room").left, right: innerWidth - r(".scr-room .avr-chalk").right,
       wood: [board.borderTopWidth, board.borderLeftWidth, board.borderRightWidth, board.borderBottomWidth].join(),
       title: cs("[data-testid=board-heading]").color, mean: cs(".scr-mean").color,
-      steps: [...document.querySelectorAll(".scr-steps button")].map((b) => b.innerText.trim()).join(), scroll: document.documentElement.scrollHeight - innerHeight,
+      steps: [...document.querySelectorAll(".scr-steps button:not(.scr-go)")].map((b) => b.innerText.trim()).join(),
+      row: { board: r(".scr-boards").toJSON(), h: r(".scr-steps").height, bg: cs(".scr-steps").backgroundColor, x: r(".scr-steps").x, w: r(".scr-steps").width, go: cs(".scr-steps .scr-go").backgroundColor, goRight: r(".scr-steps .scr-go").right, next: document.querySelectorAll(".scr-boardbar [data-testid=board-next]").length, on: cs(".scr-steps [aria-pressed=true]").backgroundColor }, scroll: document.documentElement.scrollHeight - innerHeight,
     };
   });
   ok(look.box === "0px" && look.left === 0 && look.right === 0, "ruang dan papan sampai tepi layar, tanpa kotak luar");
-  ok(look.wood === "0px,0px,0px,24px", "kayu hanya di bawah papan");
+  ok(look.wood === "0px,0px,0px,14px", "kayu hanya di bawah papan");
   ok(look.title === "rgb(255, 226, 122)" && look.mean === "rgb(251, 250, 244)", "judul pola kuning, artinya putih");
   ok(look.steps === "めあて,形,場面,練習,まとめ", "lima langkah hanya bahasa Jepang");
+  // Baris langkah kuning beranda dari ujung ke ujung, sekitar 1 cm, satu tombol lanjut merah di kanan (docs/175)
+  ok(look.row.h >= 38 && look.row.h <= 44, `baris langkah sekitar 1 cm (${look.row.h}px)`);
+  ok(look.row.bg === "rgb(255, 212, 94)" && look.row.on === "rgba(0, 0, 0, 0)", "baris langkah kuning beranda, langkah yang dibuka tidak berkotak");
+  ok(Math.abs(look.row.x - look.row.board.x) <= 1 && Math.abs(look.row.w - look.row.board.width) <= 1 && Math.abs(look.row.goRight - 1440) <= 1, "baris langkah dari tepi kiri papan sampai tepi kanan layar");
+  ok(look.row.go === "rgb(199, 25, 37)" && look.row.next === 0, "tombol lanjut merah ada di baris langkah, tidak lagi di papan");
   ok(look.scroll <= 0, "ruang tepat satu layar");
-  ok((await p.locator(".scr-boardbar > button:not([data-testid=board-edit])").count()) === 1 && (await at("board-zoom").isVisible()), "papan tanpa tombol Dengar, dengan tombol + dan −");
+  ok((await p.locator(".scr-boardbar > button:not([data-testid=board-edit])").count()) === 0 && (await at("board-zoom").isVisible()), "papan tanpa tombol Dengar, dengan tombol + dan −");
   ok((await p.locator(".scr-side button").count()) === 3 && (await p.locator(".scr-side [data-testid=class-tool-chat]").count()) === 0, "baris atas berisi Peserta, Kamus, Tugas, tanpa ikon Chat");
   ok(await at("class-add-material").isVisible(), "Tambah Materi tampil untuk akun official");
   await at("board-step-form").click();
