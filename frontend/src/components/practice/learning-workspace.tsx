@@ -220,7 +220,7 @@ function Shell({
         </button>
       </div>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_minmax(0,19rem)]">
-        <nav aria-label={t("lw.contents")} className="pc-card h-fit p-3 lg:sticky lg:top-4">
+        <nav aria-label={t("lw.contents")} className="pc-card h-fit p-3 lg:sticky lg:top-[calc(var(--mnb-head)+1rem)]">
           <p className="pc-heading px-1 text-lg font-bold">{t("lw.contents")}</p>
           <p className="mb-2 px-1 text-xs text-[var(--pc-muted)]">{t("lw.contentsHint")}</p>
           <ol className="max-h-[60vh] space-y-1.5 overflow-y-auto pr-1">{nav}</ol>

@@ -38,17 +38,6 @@
 @font-face { font-family: "MANABI Shinkansen"; src: url("/home/train-thai.woff2") format("woff2"); font-weight: 700 900; font-display: swap; unicode-range: U+0E01-0E5B; }
 @font-face { font-family: "MANABI Genko"; src: url("/home/genko-font.woff2") format("woff2"); font-display: swap; }
 .lp.ht { --ht-font: var(--bk-zen), var(--font-sans-jp), sans-serif; --ht-ink: #10131c; --ht-navy: #26325c; background: linear-gradient(#ffd45e 0 40rem, var(--lp-cream) 0); }
-/* Pita promosi dan panel atas selalu terlihat saat halaman digulung (user 2026-12-27) */
-.lp.ht { --ht-promo: 42px; }
-.ht .lp-promo { position: sticky; top: 0; z-index: 51; height: var(--ht-promo); }
-.ht .lp-promo li { font-size: 14.5px; }
-.ht .lp-promo i { width: 28px; height: 28px; font-size: 15px; }
-.ht .lp-promo a { height: 28px; font-size: 13.5px; }
-.ht .lp-promo > button { width: 42px; }
-.ht .lp-header { top: var(--ht-promo); }
-.ht .lp-panel { max-height: calc(100dvh - 5rem - var(--ht-promo)); }
-.hm.ht [id] { scroll-margin-top: 7rem; }
-.hm.ht main > section[id] { scroll-margin-top: 7rem; }
 
 .ht main { color: var(--ht-ink); font-size: 16px; line-height: 1.55; }
 .ht main :is(h1, h2, h3) { font-family: var(--ht-font); font-weight: 900; letter-spacing: -0.01em; line-height: 1.18; }
@@ -330,12 +319,6 @@ html[lang="ja"] .ht main .ht-close .ht-brush { font-size: clamp(34px, 3.8vw, 54p
   .ht-ask-talk { padding-bottom: 24px; }
 }
 @media (max-width: 820px) {
-  .lp.ht { --ht-promo: 36px; }
-  .ht .lp-promo li { font-size: 13px; }
-  .ht .lp-promo i { width: 23px; height: 23px; font-size: 12.5px; }
-  .ht .lp-promo a { height: 25px; font-size: 12.5px; }
-  .ht .lp-promo > button { width: 36px; }
-  .ht .lp-panel { max-height: calc(100dvh - 4rem - var(--ht-promo)); }
   .ht-lead { font-size: 16px; }
   .ht-head { grid-template-columns: minmax(0, 1fr); gap: 10px; margin-bottom: 22px; }
   .ht-hero-row { gap: 20px; padding-top: 24px; }

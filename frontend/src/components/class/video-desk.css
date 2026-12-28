@@ -230,7 +230,7 @@
 .tm .t-video .sct-editor { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; align-items: start; gap: 1rem; margin-top: 0.75rem; }
 .tm .t-video .sct-paper { min-width: 0; }
 .tm .t-video .sct-paper > .mam-hint { margin: 0.35rem 0 0.75rem; }
-.tm .t-video .sct-side { position: sticky; top: 5.5rem; display: grid; gap: 1rem; min-width: 0; }
+.tm .t-video .sct-side { position: sticky; top: calc(var(--mnb-head) + 0.5rem); display: grid; gap: 1rem; min-width: 0; }
 .tm .t-video .sct-toggle { font-size: 13.5px; font-weight: 600; }
 .tm .t-video .sct-box { display: grid; min-width: 0; border-radius: 8px; background: #fff; }
 .tm .t-video .sct-box > *, .tm .t-video .exs-scenes .sct-box textarea { grid-area: 1 / 1; box-sizing: border-box; width: 100%; min-width: 0; min-height: 4.6rem; padding: 0.5rem 0.65rem; border: 1px solid #d5d8e0; font-family: inherit; font-size: 14.5px; line-height: 1.9; letter-spacing: normal; white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal; }
@@ -239,7 +239,7 @@
 .tm .t-video .sct-sheet { display: flex; flex-direction: column; gap: 0.75rem; }
 .tm .t-video .sct-sheet .sct-tools { order: -1; }
 @media (min-width: 64rem) {
-  .tm .t-video .sct-sheet .sct-tools { position: sticky; top: 5.5rem; z-index: 2; }
+  .tm .t-video .sct-sheet .sct-tools { position: sticky; top: calc(var(--mnb-head) + 0.5rem); z-index: 2; }
 }
 .tm .t-video .sct-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; margin-top: 0.75rem; }
 .tm .t-video .sct-bar .sct-pair { flex: 0 1 20rem; }

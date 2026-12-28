@@ -142,7 +142,7 @@ html[lang="ja"] .kf h1 { font: 900 clamp(32px, 3.1vw, 44px)/1.25 var(--f); word-
 .kf-steps span { font-size: 15px; }
 
 /* ---------- Putaran kartu ---------- */
-.kf-play { min-height: calc(100dvh - 80px); padding-bottom: 32px; background: var(--yellow); outline: none; }
+.kf-play { min-height: calc(100dvh - var(--mnb-head)); padding-bottom: 32px; background: var(--yellow); outline: none; }
 .kf-play.is-fullview.is-fullview { padding: 0 0 24px; background: var(--yellow); }
 .kf-bar { display: flex; align-items: center; gap: 24px; min-height: 60px; font-size: 15px; font-weight: 700; }
 .kf-bar .kf-line { min-height: 44px; }
@@ -157,7 +157,7 @@ html[lang="ja"] .kf h1 { font: 900 clamp(32px, 3.1vw, 44px)/1.25 var(--f); word-
 .kf-full { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
 .kf-full svg { width: 18px; height: 18px; }
 .kf-stage { width: fit-content; margin: 0 auto; padding-top: 28px; }
-.is-play { --cw: 720px; --ch: min(440px, max(300px, calc(100dvh - 400px))); --d: 15px; --big: min(300px, 38dvh); }
+.is-play { --cw: 720px; --ch: min(440px, max(300px, calc(100dvh - 400px - var(--mnb-promo)))); --d: 15px; --big: min(300px, 38dvh); }
 .kf-foot { width: 720px; margin-top: 32px; }
 .kf-ask { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 80px; font-size: 18px; }
 .kf-ans { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
@@ -174,7 +174,7 @@ html[lang="ja"] .kf h1 { font: 900 clamp(32px, 3.1vw, 44px)/1.25 var(--f); word-
 .kf-result { display: grid; grid-template-columns: minmax(280px, 390px) minmax(0, 1fr); gap: 28px 56px; align-items: start; padding-top: 44px; }
 .kf .kf-result h1 { font-size: clamp(36px, 3vw, 44px); }
 .kf-go { display: flex; flex-direction: column; gap: 18px; align-items: flex-start; margin-top: 26px; }
-.kf-result .kf-tiles { --scroll-h: calc(100dvh - 260px); }
+.kf-result .kf-tiles { --scroll-h: calc(100dvh - 260px - var(--mnb-promo)); }
 .kf-result .kf-tile { padding: 26px 8px 14px; }
 .kf-result .kf-tile > .kf-k { font-size: clamp(56px, 6vw, 88px); }
 
@@ -230,7 +230,7 @@ html[lang="ja"] .kf h1 { font: 900 clamp(32px, 3.1vw, 44px)/1.25 var(--f); word-
   .kf-steps li { grid-template-columns: 24px 5.5em 1fr; gap: 14px; align-items: center; }
   .kf-steps i { order: -1; margin: 0; }
 
-  .kf-play { display: flex; flex-direction: column; min-height: calc(100dvh - 64px); padding-bottom: 20px; }
+  .kf-play { display: flex; flex-direction: column; min-height: calc(100dvh - var(--mnb-head)); padding-bottom: 20px; }
   .kf-bar { flex-wrap: wrap; gap: 0 16px; width: 100%; padding-top: 4px; }
   .kf-bar .kf-name { display: none; }
   .kf-count { margin-left: auto; }
@@ -239,7 +239,7 @@ html[lang="ja"] .kf h1 { font: 900 clamp(32px, 3.1vw, 44px)/1.25 var(--f); word-
   .kf-dots { order: 9; flex: 0 0 100%; gap: 4px; padding-top: 4px; }
   .kf-dots i { flex: 1 1 0; }
   .kf-stage { display: flex; flex: 1; flex-direction: column; padding: 24px 0 0 26px; }
-  .is-play { --cw: calc(100vw - 76px); --ch: min(360px, max(230px, calc(100dvh - 430px))); --d: 8px; --big: min(210px, 23dvh); }
+  .is-play { --cw: calc(100vw - 76px); --ch: min(360px, max(230px, calc(100dvh - 430px - var(--mnb-promo)))); --d: 8px; --big: min(210px, 23dvh); }
   .kf-foot { display: flex; flex: 1; flex-direction: column; justify-content: flex-end; width: calc(100vw - 32px); margin: 20px 0 0 -26px; }
   .kf-ask { flex-direction: column; gap: 14px; font-size: 16px; text-align: center; }
   .kf-ask .kf-cta { width: 100%; }

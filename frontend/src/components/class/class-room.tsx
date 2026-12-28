@@ -132,7 +132,7 @@ export function ClassRoom({
     const html = document.documentElement;
     html.dataset.classRoom = "";
     const header = document.querySelector<HTMLElement>(".lp-header");
-    const measure = () => html.style.setProperty("--room-top", `${header?.offsetHeight ?? 0}px`);
+    const measure = () => html.style.setProperty("--room-top", `calc(var(--mnb-promo) + ${header?.offsetHeight ?? 0}px)`);
     measure();
     const watch = header && new ResizeObserver(measure);
     if (header) watch!.observe(header);
