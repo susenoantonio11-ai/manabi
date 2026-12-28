@@ -5,7 +5,6 @@ import {
   CalendarCheck,
   ChartColumn,
   ClipboardCheck,
-  Database,
   FileUp,
   GraduationCap,
   Headphones,
@@ -33,7 +32,7 @@ import { PROGRAMS_HREF } from "@/lib/course-labels";
  *
  * - Dashboard, About MANABI, dan Program sementara dikosongkan: route-nya mengarah ke Student Portal.
  * - Sensei dan Students (Tsunagu) belum punya halaman, jadi tampil sebagai "segera hadir" tanpa tautan.
- * - Content Studio dan Question Bank hanya untuk admin (UX saja, backend tetap menolak learner dengan 403).
+ * - Content Studio hanya untuk admin (UX saja, backend tetap menolak learner dengan 403).
  * - Manabi Studio berisi Course, Vocabulary, Kanji, Grammar, Choukai, dan Membaca (読解).
  * - `match` berisi prefix route lain yang ikut membuat menu aktif. Menu yang aktif adalah yang prefix-nya
  *   paling panjang, jadi /practice/choukai menyorot Choukai, bukan Course.
@@ -90,7 +89,7 @@ export const NAV: NavNode[] = [
       },
       { id: "myJourney", href: "/analytics", icon: ChartColumn },
       { id: "information", href: "/planner", icon: CalendarCheck },
-      // Content Studio (admin) -> Save -> Question Bank (admin). Route lama /import, /grammar/import,
+      // Content Studio (admin). Route lama /import, /grammar/import,
       // /media/chokai tetap ada (admin) dan menyorot Content Studio.
       {
         id: "contentStudio",
@@ -99,7 +98,6 @@ export const NAV: NavNode[] = [
         adminOnly: true,
         match: ["/import", "/grammar/import", "/media/chokai"],
       },
-      { id: "questionBank", href: "/resources/question-bank", icon: Database, adminOnly: true },
       { id: "libraryStudio", href: "/media", icon: LibraryBig, match: ["/resources/media-library"] },
     ],
   },

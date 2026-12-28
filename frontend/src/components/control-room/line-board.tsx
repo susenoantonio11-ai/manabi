@@ -21,7 +21,7 @@ const DESK = "/course/add-material?section=";
 /** Tujuan tombol. Perhentian yang isinya punya halaman sendiri membuka isi pertamanya. */
 const GO: Record<Exclude<LineKey, "students">, Record<string, string | "first">> = {
   materials: { todo: `${DESK}all`, reading: `${DESK}all`, review: `${DESK}all`, live: `${DESK}all` },
-  questions: { writing: `${DESK}quiz`, review: "first", live: "/resources/question-bank", reported: "/resources/question-bank#qb-reports" },
+  questions: { writing: `${DESK}quiz`, review: "first", live: `${DESK}all`, reported: `${DESK}all` },
   videos: { script: `${DESK}explainer`, making: `${DESK}explainer`, review: `${DESK}explainer`, live: `${DESK}explainer` },
   explanations: { missing: "first", writing: "first", approve: "first", live: "first" },
 };

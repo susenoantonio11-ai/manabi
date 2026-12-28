@@ -96,7 +96,7 @@ html[lang="ja"] .ht main .ht-brush { font: 900 clamp(32px, 3.2vw, 48px) / 1.25 v
 :is(.ht-pic.is-awake, .ht-pic:has(:focus-visible)) input.ht-seek { --s: 14px; height: 16px; }
 .ht-pic:fullscreen { aspect-ratio: auto; background: #000; }
 .ht-pic:fullscreen .ht-row { gap: 10px; }
-/* Kota, jembatan rel, dan shinkansen dihapus dari beranda (docs/179): keretanya pindah ke pita pengumuman. --b = ruang kuning di bawah laptop */
+/* Kota, jembatan rel, dan shinkansen dihapus dari beranda (docs/180): keretanya pindah ke pita pengumuman. --b = ruang kuning di bawah laptop */
 .ht-hero { --b: 40px; }
 .ht-rail { height: var(--b); }
 .ht-clock { display: block; height: 0; animation-name: ht-clock; animation-duration: var(--t); animation-timing-function: linear; }

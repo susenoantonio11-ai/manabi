@@ -214,8 +214,8 @@
 
 /* Kendali */
 .tm .t-rows li { display: flex; align-items: center; border-bottom: 1px solid #d5d8e0; min-height: 46px; padding: 5px 0; gap: 10px; border-color: #e8eaf0; }
-.tm .t-rows li > button:first-child { flex: 1; min-width: 0; padding: 0; border: 0; background: none; text-align: left; line-height: 1.4; min-height: 36px; }
-.tm .t-rows li > button:first-child:hover b { text-decoration: underline; text-decoration-color: #c71925; text-underline-offset: 4px; }
+.tm .t-rows li > :first-child { flex: 1; min-width: 0; padding: 0; border: 0; background: none; text-align: left; line-height: 1.4; min-height: 36px; }
+.tm .t-rows li > :first-child:hover b { text-decoration: underline; text-decoration-color: #c71925; text-underline-offset: 4px; }
 .tm .t-rows b { display: block; overflow-wrap: anywhere; font-size: 14.5px; font-weight: 600; }
 .tm .t-rows span { display: block; overflow-wrap: anywhere; font-size: 12.5px; }
 .tm .t-rows .t-kc { flex: none; min-width: 82px; min-height: 30px; font-size: 13px; }
@@ -323,7 +323,7 @@
   .tm .t-tk .p2 { padding: 11px 10px 12px; }
   .tm .t-tk .p2 > .t-go { display: none; }
   .tm .t-rows li { flex-wrap: wrap; padding: 9px 0; }
-  .tm .t-rows li > button:first-child { flex: 1 1 100%; }
+  .tm .t-rows li > :first-child { flex: 1 1 100%; }
   .tm .t-rows .t-kc { margin-left: auto; }
   .tm .t-shelf { border-spacing: 4px; }
   .tm .t-shelf thead td, .tm .t-shelf tbody th { width: 42px; }
@@ -370,7 +370,7 @@
   .tm .t-shelf thead span { font-size: 13px; }
   .tm .t-shelf button { min-height: 32px; font-size: 13.5px!important; }
   .tm .t-rows li { flex-wrap: nowrap; padding: 6px 0; }
-  .tm .t-rows li > button:first-child { flex: 1; }
+  .tm .t-rows li > :first-child { flex: 1; }
   .tm .t-rows .t-kc { min-width: 0; }
   .tm .t-find { width: 100%; }
   .tm .t-sf { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }

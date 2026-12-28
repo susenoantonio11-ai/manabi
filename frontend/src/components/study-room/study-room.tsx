@@ -23,6 +23,7 @@ import { SETUP_TEXT } from "@/components/exam/setup/setup-text";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { prepPageHref } from "@/lib/prep-links";
 import { sessionSchema, type PracticeSession } from "@/lib/practice-schemas";
+import { QUIZ_DESK } from "@/lib/question-links";
 import type { Category } from "@/lib/schemas";
 import { prepOf, roomCats, stateOf, useStudySession, type Room } from "./study-data";
 import { StudyDone } from "./study-done";
@@ -260,7 +261,7 @@ export function StudyRoom() {
                 <button type="button" className="rb-btn is-red" onClick={() => void sample()} data-testid="study-sample">
                   {T.sampleOpen}
                 </button>
-                <Link href="/resources/question-bank" className="rb-btn">
+                <Link href={`${QUIZ_DESK}&exam=${room.exam}&lv=${room.level}&kelas=${room.cat}`} className="rb-btn" data-testid="study-add">
                   {T.addQuestions}
                 </Link>
               </div>

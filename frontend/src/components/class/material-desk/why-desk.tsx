@@ -8,6 +8,7 @@ import { AudioPlayer, MediaImage } from "@/components/media/audio-player";
 import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { WHY_URL, sumOf, whyApproveSchema, whyDraftSchema, whyOverviewSchema, whyPageSchema, type WhyCell, type WhyDraft, type WhyOverview, type WhyPage } from "@/lib/explanations";
+import { adminQuestionPath } from "@/lib/question-links";
 import type { Category } from "@/lib/schemas";
 import { KIND_JA, KIND_NAME, type DeskText } from "./desk-text";
 import { Head, Notice, Pick, Sure, message, type NoticeData } from "./parts";
@@ -353,7 +354,7 @@ function Draft({ T, x, no, ai, busy, onApprove, onSave, onAgain, onDiscard }: { 
           {k.state === "differ" && !x.changed && (
             <p className="t-look">
               {k.problem || (k.answer && k.answer !== x.answer ? fill(T.keyDiffer, { x: k.answer }) : k.others.length ? fill(T.keyOthers, { x: k.others.join(", ") }) : T.keyNone)}{" "}
-              <Link href={`/resources/question-bank/questions/${x.question_id}`} className="t-ln">
+              <Link href={adminQuestionPath(x.question_id)} className="t-ln">
                 {R.fix}
               </Link>
             </p>

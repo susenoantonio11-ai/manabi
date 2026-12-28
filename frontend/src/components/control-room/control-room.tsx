@@ -22,7 +22,6 @@ import "./control-room.css";
 
 const DESKS: { key: Exclude<keyof ControlText["desk"], "title">; ja: string; color: string; href: string }[] = [
   { key: "material", ja: "教", color: "#ffd257", href: "/course/add-material" },
-  { key: "bank", ja: "問", color: "#9fd0f7", href: "/resources/question-bank" },
   { key: "video", ja: "動", color: "#ff9e8a", href: "/resources/page-videos" },
   { key: "book", ja: "本", color: "#ffe3a3", href: "/about/kurikulum" },
   { key: "exam", ja: "試", color: "#b9cdf6", href: "/exam" },

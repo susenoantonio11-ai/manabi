@@ -11,7 +11,7 @@ const EMAIL = process.env.E2E_EMAIL || "demo@example.com";
 const PASSWORD = process.env.E2E_PASSWORD || "DemoPass123!";
 const PATHS = ["/library/kanji/日",
   "/course/jft", "/course/jlpt", "/course/add-material", "/exam",
-  "/exam?tab=results", "/exam?tab=settings", "/my-learning", "/tutor", "/cards/study", "/settings", "/resources/question-bank"];
+  "/exam?tab=results", "/exam?tab=settings", "/my-learning", "/tutor", "/cards/study", "/settings"];
 
 const browser = await chromium.launch();
 let failed = 0;

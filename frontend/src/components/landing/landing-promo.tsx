@@ -35,7 +35,7 @@ const HELLO: Record<string, { hello: [string, string, string, string]; invite: s
   ja: { hello: ["皆さん、おはようございます！", "皆さん、こんにちは！", "皆さん、こんにちは！", "皆さん、こんばんは！"], invite: "一緒に勉強しよう！" },
 };
 
-/** Kepala shinkansen, digambar MANABI dengan kode. Keretanya pindah dari tengah beranda ke pita ini (docs/179). */
+/** Kepala shinkansen, digambar MANABI dengan kode. Keretanya pindah dari tengah beranda ke pita ini (docs/180). */
 const Nose = ({ back }: { back?: boolean }) => (
   <li className={back ? "lp-nose is-back" : "lp-nose"} aria-hidden>
     <svg viewBox="0 0 284 64">
@@ -76,7 +76,7 @@ function daysLeft(date: string | null | undefined, now: number) {
 }
 
 /**
- * Pita pengumuman berbentuk shinkansen (docs/179): setiap gerbong membawa satu pesan, gerbong pertama salam sesuai jam.
+ * Pita pengumuman berbentuk shinkansen (docs/180): setiap gerbong membawa satu pesan, gerbong pertama salam sesuai jam.
  * Pita pengumuman yang bergerak di atas header, selalu terlihat di semua halaman (docs/143, docs/178). Isinya hanya hal yang benar di situs ini: tanpa harga, potongan, atau
  * hitung mundur promosi. Berita terbaru dari rak Artikel & Bacaan dan pengingat siswa (kartu ulangan, hari ujian yang ia pilih sendiri)
  * ikut tampil (docs/178). Pesan pertama mengikuti akun: kartu ulangan, program yang dilanjutkan, atau pilih program. Berhenti saat disorot

@@ -90,7 +90,7 @@ def _open_item(d: QuizDraft, iid: str) -> tuple[list[dict], dict]:
     items = [dict(i) for i in d.items]
     x = _item(items, iid)
     if x.get("question_id"):
-        raise _err(409, "already_published", "Soal ini sudah terbit. Ubah lewat Question Bank.")
+        raise _err(409, "already_published", "Soal ini sudah terbit. Ubah lewat halaman soalnya.")
     return items, x
 
 
@@ -393,7 +393,7 @@ def run_writing(did: uuid.UUID, user_id: uuid.UUID, note: str = "") -> None:
 def patch(db: Session, did: uuid.UUID, body: QuizPatch) -> QuizDraft:
     d = get(db, did, lock=True)
     if d.record_id:
-        raise _err(409, "already_published", "Kuis sudah terbit. Ubah nama dan levelnya lewat Question Bank.")
+        raise _err(409, "already_published", "Kuis sudah terbit. Nama dan levelnya tidak bisa diubah lagi.")
     d.title, d.jlpt_level = " ".join(body.title.split()), body.jlpt_level
     return d
 
@@ -683,7 +683,7 @@ def delete(db: Session, admin: User, did: uuid.UUID) -> None:
     if d.status == "published":
         raise _err(409, "published", "Tarik kuisnya dari siswa dulu.")
     if any(x.get("question_id") for x in d.items) and db.get(QuestionBankRecord, d.record_id or uuid.uuid4()) is not None:
-        raise _err(409, "in_question_bank", "Soalnya sudah ada di Question Bank. Hapus lewat Question Bank.")
+        raise _err(409, "in_question_bank", "Soalnya sudah ada di bank soal, jadi kuis ini tidak bisa dihapus. Selama ditarik, siswa tidak melihatnya.")
     for x in d.items:
         _drop_audio(db, x)
     audit.record(db, "quiz.deleted", admin.id, "quiz_draft", str(d.id), meta={"title": d.title})

@@ -10,7 +10,7 @@ from app.db.base import Base
 
 class QuestionReport(Base):
     """Laporan siswa tentang satu soal dari ruang simulasi (docs/76). Satu laporan per siswa per soal, laporan ulang
-    memperbarui isinya. Ditutup admin di Question Bank."""
+    memperbarui isinya. Ditutup admin di Tambah Materi > Semua materi."""
     __tablename__ = "question_reports"
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)

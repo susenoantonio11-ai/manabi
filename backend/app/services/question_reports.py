@@ -1,4 +1,4 @@
-"""Laporan soal: dikirim siswa dari ruang simulasi, dibaca dan ditutup admin di Question Bank (docs/76)."""
+"""Laporan soal: dikirim siswa dari ruang simulasi, dibaca dan ditutup admin di Tambah Materi > Semua materi (docs/76, docs/179)."""
 import uuid
 from datetime import UTC, datetime
 

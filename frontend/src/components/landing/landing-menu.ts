@@ -4,7 +4,7 @@ import type { LandingText } from "./landing-i18n";
 
 export type LinkKey = keyof LandingText["links"];
 export type NavLink = { href: string; key: LinkKey };
-/** Satu baris panel Jelajahi: nama dan satu baris keterangan, tanpa kotak huruf (docs/179, user 2026-12-28). */
+/** Satu baris panel Jelajahi: nama dan satu baris keterangan, tanpa kotak huruf (docs/180, user 2026-12-28). */
 export type PanelLink = { href: string; key: keyof LandingText["about"] };
 
 /** Isi panel Jelajahi. Urutan Program dan isi Fitur ditetapkan user 2026-12-26. Header dipakai di SEMUA halaman (app-shell),
