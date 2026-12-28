@@ -41,14 +41,21 @@ async function run(W, first) {
   }
   await t("exam-packs-list").locator("b").first().waitFor(); // daftar dimuat sesudah bagiannya tampil
   const names = await t("exam-packs-list").locator("b").allInnerTexts();
-  ok(names.length > 0 && names.every((n) => /^JFT\.Simulasi\.\d{4}$/.test(n)), `${W} paket tertulis di Tambah Materi (${names.join(", ")})`);
+  ok(names.length > 0 && names.every((n) => /^(JFT|JLPT\.N[1-5])\.Simulasi\.\d{4}$/.test(n)), `${W} paket tertulis di Tambah Materi (${names.join(", ")})`);
+  if (first) {
+    // Ganti isi paket (docs/197): ZIP yang sama dikirim lagi, jumlah paket dan soalnya tidak bertambah
+    await t("exam-packs-swap").setInputFiles(PACK);
+    await p.getByText(/diganti isinya/).waitFor({ timeout: 180000 });
+    const again = await t("exam-packs-list").locator("b").allInnerTexts();
+    ok(again.length === names.length, `isi paket diganti tanpa paket kedua (${again.length})`);
+  }
   await t("exam-packs").scrollIntoViewIfNeeded();
   await shot("paket");
   await wide("Tambah Materi");
   // Daftar paket Simulasi JFT dan satu paket dikerjakan utuh
   const { packages } = await post(c, "/practice/setup/packages", { kind: "jft" });
   const mine = packages.filter((x) => names.includes(x.title));
-  ok(mine.length === names.length, `${W} semua paket ada di daftar paket Simulasi JFT (${mine.length})`);
+  ok(mine.length === names.filter((n) => n.startsWith("JFT.")).length, `${W} semua paket ada di daftar paket Simulasi JFT (${mine.length})`);
   const plan = await post(c, "/practice/setup/plan", { kind: "jft", source: "pick", package_ids: [mine[0].id] });
   ok(plan.total === mine[0].questions && plan.rows.length === 4, `${W} paket dikerjakan utuh (${plan.total} dari ${mine[0].questions} soal)`);
   // Dipilih lewat panel di Smart Exam Room

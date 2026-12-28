@@ -1,8 +1,10 @@
 """Paket simulasi ujian yang ditulis di luar situs (docs/193): satu ZIP berisi satu atau beberapa paket soal lengkap.
 
+Satu pintu untuk paket JFT dan JLPT N5 sampai N1 (docs/197).
 Satu paket menjadi satu koleksi Question Bank yang langsung terbit, jadi terdaftar di daftar paket Simulasi
 (`exam_setup._packages`). Isi soal tidak ada di repo: semuanya dari ZIP yang diunggah akun official.
-Paket dengan nama yang sudah ada tidak ditimpa.
+Paket dengan nama yang sudah ada tidak ditimpa, kecuali akun official memilih "Ganti isi paket" (docs/197): soal yang sama
+diperbarui di tempatnya, jadi nomor soal dan riwayat siswa tetap.
 """
 import hashlib
 import json
@@ -30,8 +32,20 @@ FORMAT = "manabi-exam-pack/1"
 MAX_MB = curriculum_book.MAX_MB
 MAX_OPEN_MB = 600
 MAX_PACKS = 60
-FOLDERS = {"jft": ("Persiapan & Simulasi Ujian JFT", "Simulasi")}
-AUDIO_FOLDER = {"jft": "JFT-choukai-Simulasi"}     # satu folder Media Library untuk audio semua paket (user 2026-12-28)
+EXAMS = ("jft", "jlpt")                # satu pintu untuk semua paket simulasi (user 2026-12-29, docs/197)
+_JFT = re.compile(r"(?<![a-z])jft(?![a-z])", re.IGNORECASE)    # sama dengan exam_program.JFT: nama yang memuat JFT menjadi soal JFT
+
+
+def folders(exam: str, level: int) -> tuple[str, str]:
+    """Rak Question Bank paketnya. Rak JLPT tidak boleh memuat kata JFT, karena itu pemisah soal kedua ujian."""
+    return ("Persiapan & Simulasi Ujian JFT", "Simulasi") if exam == "jft" else ("Persiapan & Simulasi Ujian JLPT", f"Simulasi N{level}")
+
+
+def audio_folder(exam: str, level: int) -> str:
+    """Satu folder Media Library untuk audio semua paket satu ujian (user 2026-12-28), JLPT satu folder per level."""
+    return "JFT-choukai-Simulasi" if exam == "jft" else f"JLPT-N{level}-choukai-Simulasi"
+
+
 from app.services.learning_catalog_service import PACK_KEY as KEY  # collection_key koleksinya
 FILE = "manabi-paket-"                  # berkas paket tidak didaftarkan sebagai materi Content Studio
 _NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._ -]{2,79}")
@@ -69,7 +83,7 @@ class PackQuestion(BaseModel):
 class Pack(BaseModel):
     name: str
     exam: str
-    level: int = Field(default=4, ge=1, le=5)   # rak di Learning Materials. JFT tidak punya kesetaraan resmi dengan JLPT, jadi hanya letak
+    level: int = Field(default=4, ge=1, le=5)   # JLPT: level paketnya (N5 sampai N1). JFT: hanya letak rak, tidak ada kesetaraan resmi
     audio: str = ""                     # satu mp3 untuk semua soal mendengar paket ini
     audio_title: str = Field(default="", max_length=120)
     seconds: float | None = Field(default=None, gt=0, le=7200)
@@ -77,15 +91,19 @@ class Pack(BaseModel):
 
     @model_validator(mode="after")
     def _known(self):
-        if not _NAME.fullmatch(self.name) or self.exam not in FOLDERS:
+        if not _NAME.fullmatch(self.name) or self.exam not in EXAMS:
             raise ValueError("nama paket atau ujian tidak sah")
+        jlpt = self.exam == "jlpt"
+        # Nama menentukan ujiannya di seluruh situs: paket JLPT bernama JLPT.N4.… dan tidak memuat JFT, paket JFT memuat JFT
+        if jlpt != self.name.upper().startswith(f"JLPT.N{self.level}.") or jlpt == bool(_JFT.search(self.name)) or (jlpt and _JFT.search(self.audio_title)):
+            raise ValueError("nama paket tidak cocok dengan ujian atau levelnya")
         heard = [q.clip for q in self.questions if q.clip]
         if bool(heard) != bool(self.audio) or (self.audio and not (_FILE.fullmatch(self.audio) and self.seconds)):
             raise ValueError("audio paket tidak sah")
         if any(c[1] > self.seconds * 1000 + 500 for c in heard):
             raise ValueError("potongan audio melewati panjang audionya")
         for q in self.questions:
-            if q.kind not in question_kind.JFT[q.category.value]:
+            if q.kind not in (question_kind.JLPT if jlpt else question_kind.JFT)[q.category.value]:
                 raise ValueError(f"jenis soal {q.kind} tidak ada di bagian {q.category.value}")
         return self
 
@@ -100,23 +118,24 @@ class PackOut(BaseModel):
     questions: int
     added: bool         # False = nama ini sudah ada, tidak ditimpa
     record_id: uuid.UUID
+    replaced: bool = False  # True = isi paket yang sudah ada diganti
 
 
 def _err(status: int, code: str, message: str) -> HTTPException:
     return HTTPException(status, {"code": code, "message": message})
 
 
-def _folder(db: Session, admin: User, exam: str) -> uuid.UUID:
+def _folder(db: Session, admin: User, exam: str, level: int) -> uuid.UUID:
     parent = None
-    for name in FOLDERS[exam]:
+    for name in folders(exam, level):
         f = db.scalar(select(QuestionBankFolder).where(func.lower(QuestionBankFolder.name) == name.lower(),
                                                        QuestionBankFolder.parent_id.is_(None) if parent is None else QuestionBankFolder.parent_id == parent))
         parent = (f or qb.create_folder(db, admin, QBFolderIn(name=name, parent_id=parent))).id
     return parent
 
 
-def _media_folder(db: Session, admin: User, exam: str) -> uuid.UUID:
-    name = AUDIO_FOLDER[exam]
+def _media_folder(db: Session, admin: User, exam: str, level: int) -> uuid.UUID:
+    name = audio_folder(exam, level)
     f = db.scalar(select(MediaFolder).where(MediaFolder.owner_id == admin.id, MediaFolder.parent_id.is_(None), func.lower(MediaFolder.name) == name.lower()))
     if f is None:
         f = MediaFolder(owner_id=admin.id, name=name)
@@ -168,13 +187,67 @@ def _read(path: Path) -> tuple[PackFile, zipfile.ZipFile]:
     return f, z
 
 
-def _add(db: Session, admin: User, z: zipfile.ZipFile, p: Pack) -> PackOut:
+def _input(p: Pack, x: PackQuestion, sound: uuid.UUID | None, image: uuid.UUID | None, note: str) -> QuestionIn:
+    return QuestionIn(
+        category=x.category, question_type=x.kind, prompt_ja=x.prompt, stem_ja=x.stem, target_text=x.target or None, passage_ja=x.passage or None,
+        options=[{"text_ja": o} for o in x.options], correct_position=x.answer, translation_id=x.translation or None, explanation=x.why,
+        verification_status=VerificationStatus.VERIFIED, audio_asset_id=sound if x.clip else None, image_asset_id=image, change_note=note)
+
+
+def _finish(db: Session, admin: User, q, n: int, x: PackQuestion) -> None:
+    from app.models.enums import ContentOrigin, ExplanationKind
+    from app.services.ai_service import _upsert
+    q.question_order, q.source_question_number = n, str(n)
+    q.audio_start_ms, q.audio_end_ms = x.clip if x.clip else (None, None)
+    _upsert(db, admin, q, ExplanationKind.FURIGANA, furigana.for_question(q.prompt_ja, q.stem_ja, q.passage_ja, x.options), ContentOrigin.ANALYZER, language="ja")
+
+
+def _replace(db: Session, admin: User, z: zipfile.ZipFile, p: Pack, record: QuestionBankRecord) -> PackOut:
+    """Isi paket yang sudah ada diganti di tempatnya: baris soalnya tetap, jadi riwayat siswa dan tautan lama tidak putus."""
+    from app.models import Question
+    if not (record.collection_key or "").startswith(KEY):
+        raise _err(409, "not_a_pack", f"{p.name} sudah ada, tetapi bukan paket simulasi dari ZIP.")
+    if p.exam == "jlpt" and record.jlpt_level != p.level:
+        raise _err(409, "pack_level_changed", f"{p.name} sudah terdaftar di level lain.")
+    old = db.scalars(select(Question).join(QuestionBankRecordQuestion, QuestionBankRecordQuestion.question_id == Question.id)
+                     .where(QuestionBankRecordQuestion.record_id == record.id).order_by(Question.question_order)).all()
+    if len(old) != len(p.questions):
+        raise _err(409, "pack_size_changed", f"{p.name} berisi {len(old)} soal, ZIP ini {len(p.questions)} soal. Isi hanya bisa diganti bila jumlah soalnya sama.")
+    kept: dict[tuple[str, int], uuid.UUID] = {}
+    for q in old:
+        for i in (q.image_asset_id, q.audio_asset_id):
+            a = db.get(MediaAsset, i) if i else None
+            if a is not None:
+                kept[(a.filename, a.size_bytes)] = a.id
+
+    def asset(name: str, title: str = "", seconds: float | None = None, folder: uuid.UUID | None = None) -> uuid.UUID | None:
+        if not name:
+            return None
+        data = z.read(f"{p.name}/{name}")
+        ext = name.rsplit(".", 1)[1]
+        filename = f"{title}.{ext}" if title else f"{FILE}{hashlib.sha256(data).hexdigest()[:12]}.{ext}"
+        if (filename, len(data)) not in kept:           # berkas yang sama tidak disimpan dua kali
+            kept[(filename, len(data))] = _asset(db, admin, p.name, name, data, seconds, title, folder).id
+        return kept[(filename, len(data))]
+
+    sound = asset(p.audio, p.audio_title, p.seconds, _media_folder(db, admin, p.exam, p.level)) if p.audio else None
+    for n, (q, x) in enumerate(zip(old, p.questions), 1):
+        q = question_service.update_question(db, admin, q.id, _input(p, x, sound, asset(x.image), f"Isi paket {p.name} diganti"))
+        _finish(db, admin, q, n, x)
+    db.flush()
+    audit.record(db, "exam_pack.replaced", admin.id, "question_bank_record", str(record.id), meta={"name": p.name, "questions": len(old)})
+    return PackOut(name=p.name, questions=len(old), added=False, record_id=record.id, replaced=True)
+
+
+def _add(db: Session, admin: User, z: zipfile.ZipFile, p: Pack, replace: bool = False) -> PackOut:
     old = db.scalar(select(QuestionBankRecord).where(func.lower(QuestionBankRecord.title) == p.name.lower()))
     if old is not None:
+        if replace:
+            return _replace(db, admin, z, p, old)
         n = db.scalar(select(func.count()).select_from(QuestionBankRecordQuestion).where(QuestionBankRecordQuestion.record_id == old.id))
         return PackOut(name=p.name, questions=n or 0, added=False, record_id=old.id)
     record, _ = qb.ensure_collection(db, admin.id, f"{KEY}{p.name.lower()}", p.name, admin.id, "exam_pack")
-    record.jlpt_level, record.folder_id = p.level, _folder(db, admin, p.exam)
+    record.jlpt_level, record.folder_id = p.level, _folder(db, admin, p.exam, p.level)
     files: dict[str, MediaAsset] = {}
 
     def asset(name: str) -> uuid.UUID | None:
@@ -184,21 +257,13 @@ def _add(db: Session, admin: User, z: zipfile.ZipFile, p: Pack) -> PackOut:
             files[name] = _asset(db, admin, p.name, name, z.read(f"{p.name}/{name}"), None)
         return files[name].id
 
-    sound = _asset(db, admin, p.name, p.audio, z.read(f"{p.name}/{p.audio}"), p.seconds, p.audio_title, _media_folder(db, admin, p.exam)).id if p.audio else None
+    sound = _asset(db, admin, p.name, p.audio, z.read(f"{p.name}/{p.audio}"), p.seconds, p.audio_title, _media_folder(db, admin, p.exam, p.level)).id if p.audio else None
 
     for n, x in enumerate(p.questions, 1):
-        q = question_service.create_question(db, admin, QuestionIn(
-            category=x.category, question_type=x.kind, prompt_ja=x.prompt, stem_ja=x.stem, target_text=x.target or None, passage_ja=x.passage or None,
-            options=[{"text_ja": o} for o in x.options], correct_position=x.answer, translation_id=x.translation or None, explanation=x.why,
-            verification_status=VerificationStatus.VERIFIED, audio_asset_id=sound if x.clip else None, image_asset_id=asset(x.image),
-            change_note=f"Dari paket {p.name}"), source_type=SourceType.MANUAL, answer_origin=AnswerOrigin.USER_VERIFIED)
-        q.question_order, q.source_question_number = n, str(n)
-        if x.clip:
-            q.audio_start_ms, q.audio_end_ms = x.clip
+        q = question_service.create_question(db, admin, _input(p, x, sound, asset(x.image), f"Dari paket {p.name}"), source_type=SourceType.MANUAL,
+                                             answer_origin=AnswerOrigin.USER_VERIFIED)
         db.add(QuestionBankRecordQuestion(question_id=q.id, record_id=record.id, origin="manual"))
-        from app.models.enums import ContentOrigin, ExplanationKind
-        from app.services.ai_service import _upsert
-        _upsert(db, admin, q, ExplanationKind.FURIGANA, furigana.for_question(q.prompt_ja, q.stem_ja, q.passage_ja, x.options), ContentOrigin.ANALYZER, language="ja")
+        _finish(db, admin, q, n, x)
     db.flush()
     for dest in ("learning_material", "media_library"):
         res = qb.transfer(db, admin, TransferIn(record_ids=[record.id], destination=dest, idempotency_key=f"pack-{uuid.uuid4().hex}"))
@@ -208,13 +273,13 @@ def _add(db: Session, admin: User, z: zipfile.ZipFile, p: Pack) -> PackOut:
     return PackOut(name=p.name, questions=len(p.questions), added=True, record_id=record.id)
 
 
-def add(db: Session, admin: User, path: Path) -> list[PackOut]:
+def add(db: Session, admin: User, path: Path, replace: bool = False) -> list[PackOut]:
     f, z = _read(path)
     with z:
-        return [_add(db, admin, z, p) for p in f.packs]
+        return [_add(db, admin, z, p, replace) for p in f.packs]
 
 
-def register(db: Session, admin: User, key: str) -> list[PackOut]:
+def register(db: Session, admin: User, key: str, replace: bool = False) -> list[PackOut]:
     """Paket yang sudah diunggah browser langsung ke object storage. Berkasnya dihapus setelah dibaca."""
     if not key.startswith(curriculum_book.upload_prefix(admin.id)) or ".." in key:
         raise _err(403, "forbidden", "File bukan milik akun ini")
@@ -227,7 +292,7 @@ def register(db: Session, admin: User, key: str) -> list[PackOut]:
         if size > MAX_MB * 1024 * 1024:
             raise _err(413, "file_too_large", f"Ukuran file maksimal {MAX_MB} MB")
         with tempfile.TemporaryDirectory() as d:
-            return add(db, admin, storage.download_to(key, Path(d) / "paket.zip"))
+            return add(db, admin, storage.download_to(key, Path(d) / "paket.zip"), replace)
     finally:
         try:
             storage.delete(key)
