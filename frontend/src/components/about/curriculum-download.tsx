@@ -17,7 +17,7 @@ const TYPES = {
 } as const;
 type Row = { kind: FileKind; type: keyof typeof TYPES; volume?: number };
 const INTRO_ROWS: Row[] = [{ kind: "pdf", type: "pdf" }, { kind: "voiced", type: "voiced" }];
-const volumeRows = (b: GrammarBook): Row[] => b.volumes.flatMap((volume) => (["pdf", "voiced"] as const).map((type): Row => ({ kind: `${b.prefix}-${type}-${volume}` as FileKind, type, volume })));
+const volumeRows = (b: GrammarBook): Row[] => b.volumes.flatMap((volume) => (b.kind === "exam" ? (["pdf"] as const) : (["pdf", "voiced"] as const)).map((type): Row => ({ kind: `${b.prefix}-${type}-${volume}` as FileKind, type, volume })));
 
 export function CurriculumDownload({ T, book, info, official, onChange }: { T: CurriculumText; book: Book | GrammarBook; info: CurriculumInfo; official: boolean; onChange: () => void }) {
   const { locale } = useI18n();

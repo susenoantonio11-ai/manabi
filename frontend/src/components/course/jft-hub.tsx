@@ -6,6 +6,7 @@
  * hasil simulasi yang memberi langkah belajar, lalu kalimat pertama di tempat kerja. Progres dari perangkat ini
  * (useJftProgress), hasil dari simulasi JFT terakhir milik siswa. Teks di jft-text.ts.
  */
+import { JFT_BOOK_CLASS } from "@/lib/jft-book";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, ChevronRight } from "lucide-react";
@@ -281,7 +282,11 @@ const PARTS: { key: JftPart; kanji: string; mark: string; cats: string[]; mods: 
   { key: "reading", kanji: "読", mark: "読", cats: ["reading"], mods: ["reading"], learn: lessonHref("reading"), drill: readingExamHref("jft") },
 ];
 
+/** Kelas buku kurikulum Persiapan JFT-Basic A2 (docs/192). */
+const BOOK_LINK = { id: "Buka kelas buku Persiapan JFT-Basic A2 (60 pertemuan)", en: "Open the class for the book Persiapan JFT-Basic A2 (60 sessions)", ja: "教科書「Persiapan JFT-Basic A2」のクラスを開く（全60回）" };
+
 function Parts({ T, progress }: { T: JftText; progress: JftProgress }) {
+  const { locale } = useI18n();
   return (
     <section className="jh-sec" aria-labelledby="jf-parts">
       <div className="jh-head">
@@ -321,6 +326,11 @@ function Parts({ T, progress }: { T: JftText; progress: JftProgress }) {
           </div>
         ))}
       </div>
+      <p className="jh-row">
+        <Link href={JFT_BOOK_CLASS} className="jh-btn" data-testid="jft-book">
+          {BOOK_LINK[locale]}
+        </Link>
+      </p>
       <p className="jh-source">{T.format}</p>
     </section>
   );
