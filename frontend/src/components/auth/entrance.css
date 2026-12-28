@@ -31,20 +31,30 @@
 .is-a header p { font-size: 15px; }
 .is-a header .lg-ja { margin-top: auto; color: var(--yellow); }
 .is-a .lg-main { padding: 26px 40px 34px; }
-/* B */
-.is-b .lg-card { max-width: 380px; }
-.is-b header { position: relative; }
-.is-b header p { margin-top: 6px; }
-.is-b .lg-ja { display: none; }
-.is-b .lg-main { padding-top: 16px; }
+.is-a .lg-card { grid-template-columns: 316px minmax(0, 1fr); max-width: 800px; }
+.is-a header { padding: 34px 32px 30px; }
+.hm .is-a h1 { font: 600 41px/1.1 var(--lg-latin), serif; letter-spacing: 0; white-space: nowrap; }
+.is-a header h1::after { margin: 14px 0; }
+.is-a header ul { display: grid; gap: 5px; margin-top: auto; padding-top: 24px; }
+.hm .is-a header li { font: 500 17px/1.5 var(--font-serif-jp), var(--lg-latin), serif; }
+.hm .is-a header li:is([lang="en"], [lang="vi"]) { font: 600 21px/1.25 var(--lg-latin), serif; }
+.hm .is-a header li[lang="th"] { font-family: var(--lg-th), serif; } .hm .is-a header li[lang="km"] { font-family: var(--lg-km), serif; } .hm .is-a header li[lang="my"] { font-family: var(--lg-my), serif; }
+.hm .is-a header li[lang="my"] { margin-top: 7px; }
+.hm .font-b h1 { font: 400 37px/1.15 var(--font-brush), cursive; }
+.hm .font-b header li[lang="en"] { font: 400 19px/1.3 var(--font-brush), cursive; }
+.hm .font-b header li:is([lang="ja"], [lang="vi"]) { font: 700 17px/1.45 var(--bk-zen), sans-serif; }
 .gk-back { padding-top: 18px; }
 .gk-back + .lg { padding-top: 14px; }
 @media (max-width: 760px) {
   .lg { padding: 20px var(--mnb-page-gutter) 40px; }
   .is-a .lg-card { grid-template-columns: minmax(0, 1fr); max-width: 440px; }
+  .hm .font-b header li:is([lang="en"], [lang="vi"], [lang="ja"]) { font-size: 15px; }
   .is-a header { padding: 20px 20px 18px; }
   .hm .lg h1 { font-size: 24px; }
   .is-a header h1::after { margin: 10px 0; }
-  .is-a header .lg-ja { display: none; }
+  .hm .is-a h1 { font-size: 34px; }
+  .is-a header ul { grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 4px 12px; padding-top: 14px; }
+  .hm .is-a header li { font-size: 14px; }
+  .hm .is-a header li:is([lang="en"], [lang="vi"]) { font-size: 17px; }
   .is-a .lg-main { padding: 12px 20px 24px; }
 }

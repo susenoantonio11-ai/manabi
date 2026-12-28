@@ -1,5 +1,6 @@
 "use client";
 
+import { Cormorant_Garamond, Noto_Serif_Khmer, Noto_Serif_Myanmar, Noto_Serif_Thai } from "next/font/google";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
@@ -13,6 +14,12 @@ import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { myEnrollmentsSchema } from "@/lib/programs";
 import { makeRegisterFormSchema, userSchema, type AuthFormMessages } from "@/lib/schemas";
 import { studentSchema } from "@/lib/student-schemas";
+
+const latin = Cormorant_Garamond({ variable: "--lg-latin", subsets: ["latin", "vietnamese"], weight: ["600"] });
+const thai = Noto_Serif_Thai({ variable: "--lg-th", subsets: ["thai"], weight: ["500"] });
+const khmer = Noto_Serif_Khmer({ variable: "--lg-km", subsets: ["khmer"], weight: ["500"] });
+const myanmar = Noto_Serif_Myanmar({ variable: "--lg-my", subsets: ["myanmar"], weight: ["500"] });
+const WELCOME = [["ja", "ようこそ"], ["en", "Welcome"], ["vi", "Chào mừng"], ["th", "ยินดีต้อนรับ"], ["km", "សូមស្វាគមន៍"], ["my", "ကြိုဆိုပါတယ်"]];
 
 type Mode = "login" | "register";
 type FieldErrors = Partial<Record<"identifier" | "email" | "password" | "display_name", string>>;
@@ -169,12 +176,14 @@ export function StudentAuthForm({ mode }: { mode: Mode }) {
     </button>
   );
   return (
-    <main id="lp-main" className={`lg is-${v}`} data-testid={isLogin ? "auth-login" : "auth-register"}>
+    <main id="lp-main" className={`lg is-a font-${v} ${latin.variable} ${thai.variable} ${khmer.variable} ${myanmar.variable}`} data-testid={isLogin ? "auth-login" : "auth-register"}>
       <section className="lg-card" aria-labelledby="auth-title">
         <header>
-          <h1 id="auth-title" data-testid="auth-title">{isLogin ? "Selamat datang kembali" : "Buat akun baru"}</h1>
+          <h1 id="auth-title" data-testid="auth-title">Selamat datang</h1>
           <p>{isLogin ? T.loginSub : "Akun gratis. Setelah ini kamu memilih program dan menerima ID Siswa."}</p>
-          <p className="lg-ja" lang="ja">{isLogin ? "おかえりなさい" : "はじめまして"}</p>
+          <ul translate="no" aria-hidden>
+            {WELCOME.map(([lang, text]) => <li key={lang} lang={lang}>{text}</li>)}
+          </ul>
         </header>
         <div className="lg-main">
           <nav aria-label={T.tablist}>
