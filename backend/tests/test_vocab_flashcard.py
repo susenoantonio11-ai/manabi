@@ -33,7 +33,7 @@ def _grade(client, w, grade):
 
 
 def test_due_from_every_level(client, db, vocab):  # noqa: F811
-    """Pengingat "waktunya diulang" menghitung semua level, jadi putarannya juga dari semua level (docs/186)."""
+    """Pengingat "waktunya diulang" menghitung semua level, jadi putarannya juga dari semua level (docs/189)."""
     register(client)
     w = _study(client, pack="KT-N1-02", source="new")[0]
     _grade(client, w, "good")

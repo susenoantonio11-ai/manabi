@@ -23,7 +23,7 @@ export type FlashKind<C> = {
 type Phase<C> = { at: "start" } | { at: "round"; cards: C[]; id: number } | { at: "result"; cards: C[]; answers: Answer[] };
 
 const NO_PACKS: Pack[] = [];
-/** Paket dari server: kartu semua level yang jadwal ulangnya sudah tiba (docs/186). */
+/** Paket dari server: kartu semua level yang jadwal ulangnya sudah tiba (docs/189). */
 const DUE = "due";
 
 /** Jawaban dikirim satu per satu di belakang layar. Yang gagal disimpan di sini sampai berhasil dikirim lagi. */

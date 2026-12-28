@@ -1,4 +1,4 @@
-# 186. Halaman hafalan gabungan (Memorization 暗記) dihapus
+# 189. Halaman hafalan gabungan (Memorization 暗記) dihapus
 
 Diminta user 2026-12-28 20:03 WIB ("sekalian hapus ini", dengan tangkapan layar `/cards/study?kind=kanji`).
 

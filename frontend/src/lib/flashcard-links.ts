@@ -1,6 +1,6 @@
 import type { CardKind } from "./card-schemas";
 
-/** Halaman flashcard per jenis kartu. Halaman hafalan gabungan yang lama sudah dihapus (docs/186). */
+/** Halaman flashcard per jenis kartu. Halaman hafalan gabungan yang lama sudah dihapus (docs/189). */
 export const CARD_KINDS: CardKind[] = ["vocabulary", "kanji"];
 export const FLASHCARD_HREF: Record<CardKind, string> = { vocabulary: "/vocabulary/flashcard", kanji: "/kanji/flashcard" };
 

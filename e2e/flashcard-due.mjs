@@ -1,4 +1,4 @@
-// E2E halaman hafalan gabungan (/cards/study) dihapus (docs/186): alamat lama dialihkan, pengingat di lonceng dan My Learning membuka
+// E2E halaman hafalan gabungan (/cards/study) dihapus (docs/189): alamat lama dialihkan, pengingat di lonceng dan My Learning membuka
 // flashcard yang benar, dan kartu yang waktunya diulang dari semua level keluar dalam satu putaran.
 // Butuh backend lokal, scripts.e2e_my_learning, lalu e2e/flashcard-due-seed.py. OUT=folder menyimpan tangkapan layar.
 import { createRequire } from "node:module";

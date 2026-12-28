@@ -172,7 +172,7 @@ def test_flashcard_packs(client, kanji, monkeypatch):
     assert [c["character"] for c in study(pack="KJ-N5-02").json()["items"]] == chars[3:6]
     assert {c["character"] for c in study(pack="KJ-N5-01", source="due").json()["items"]} == {a, b}
     assert study(pack="KJ-N5-99").status_code == 404
-    # Kartu yang waktunya diulang keluar juga saat level lain yang terbuka (docs/186)
+    # Kartu yang waktunya diulang keluar juga saat level lain yang terbuka (docs/189)
     client.post(f"{API}/kanji/{a}/status", json={"status": "review"})
     other = client.get(f"{API}/study", params={"level": 1, "pack": "due"}).json()["items"]
     assert [c["character"] for c in other] == [a] and client.get("/api/v1/cards/stats").json()["due_kanji"] == 1

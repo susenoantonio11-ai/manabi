@@ -19,7 +19,7 @@ def next_days(lp: LearningProgress) -> int:
     return srs.sm2(lp.ease_factor, lp.interval_days, lp.repetitions, GRADE_Q["good"])[1]
 
 
-DUE_PACK = "due"  # nama paket "waktunya diulang" di kedua halaman flashcard (docs/186)
+DUE_PACK = "due"  # nama paket "waktunya diulang" di kedua halaman flashcard (docs/189)
 
 
 def due_cards(db: Session, user_id: uuid.UUID, kind: StudyCardKind, now: datetime | None = None) -> list[StudyCard]:

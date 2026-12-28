@@ -105,7 +105,7 @@ const nextConfig: NextConfig = {
       { source: "/planner", destination: "/my-learning", permanent: false },
       { source: "/analytics", destination: "/my-learning", permanent: false },
       { source: "/program", destination: "/#program", permanent: false },
-      // Halaman hafalan gabungan (/cards/study) dihapus (user 2026-12-28, docs/186), diganti dua halaman flashcard.
+      // Halaman hafalan gabungan (/cards/study) dihapus (user 2026-12-28, docs/189), diganti dua halaman flashcard.
       ...["/cards", "/cards/study"].flatMap((source) => [
         { source, has: [{ type: "query" as const, key: "kind", value: "kanji" }], destination: "/kanji/flashcard", permanent: false },
         { source, destination: "/vocabulary/flashcard", permanent: false },

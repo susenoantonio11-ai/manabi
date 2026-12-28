@@ -57,7 +57,7 @@ export function StartRow<C>({ run, amount, name, onStart }: { run: FlashRun<C>; 
   );
 }
 
-/** Kartu semua level yang jadwal ulangnya sudah tiba (docs/186), tujuan pengingat di lonceng dan My Learning. Tidak ada = tidak tampil. */
+/** Kartu semua level yang jadwal ulangnya sudah tiba (docs/189), tujuan pengingat di lonceng dan My Learning. Tidak ada = tidak tampil. */
 export function DueRow<C>({ run, amount, onStart }: { run: FlashRun<C>; amount: number; onStart: () => void }) {
   const T = useFlashText();
   const { due, loading, busy } = run;
