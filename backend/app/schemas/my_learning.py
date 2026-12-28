@@ -172,7 +172,6 @@ class ProgramProgress(BaseModel):
     subjects: list[SubjectResult]
     requirements: list[Requirement]
     eligible: bool
-    certificate: CertificateOut | None = None
 
 
 class MaterialCount(BaseModel):
@@ -181,56 +180,44 @@ class MaterialCount(BaseModel):
     total: int
 
 
-class HourStat(BaseModel):
-    part: str  # morning | day | evening
-    answered: int
-    pct: int | None
-
-
-class DueDay(BaseModel):
-    date: date
-    count: int
-
-
-class DueWord(BaseModel):
-    term: str
-    reading: str
-    kind: str
+class Goal(BaseModel):
+    exam: Literal["jlpt", "jft"]
+    level: int
 
 
 class LastLesson(BaseModel):
     title: str
+    course: str
     href: str
     at: datetime
 
 
-class Shelf(BaseModel):
-    lessons: int
-    notes: int
+class ClassProgress(BaseModel):
+    """Kemajuan satu kelas di satu level. total None = tanda selesainya disimpan di perangkat siswa."""
+    id: str
+    level: int
+    done: int | None = None
+    total: int | None = None
+
+
+class Saved(BaseModel):
     words: int
     kanji: int
     bookmarks: int
-
-
-class ShareOut(BaseModel):
-    code: str | None = None
-    qr: str | None = None
+    results: int
 
 
 class MyLearning(BaseModel):
-    report: Report
-    months: list[str]
-    programs: list[ProgramProgress]
-    hours: list[HourStat]
-    due: list[DueDay]
-    due_words: list[DueWord]
+    goal: Goal
+    plan_ends_on: date | None = Field(description="Akhir rencana belajar, dipakai bila tanggal ujian belum diisi")
+    today: date
+    due: int = Field(description="Kartu yang sudah waktunya diulang")
+    wrong: int = Field(description="Soal yang jawaban terakhirnya salah")
+    subjects: list[SubjectMonth]
+    days: int = Field(description="Hari hadir bulan ini")
     last_lesson: LastLesson | None
-    shelf: Shelf
-    share: ShareOut
-
-
-class ShareIn(BaseModel):
-    on: bool
+    classes: list[ClassProgress]
+    saved: Saved
 
 
 class CertificateIn(BaseModel):
@@ -286,12 +273,6 @@ class PresenceIn(BaseModel):
 class ClassEntry(BaseModel):
     enrolled: bool = Field(description="Siswa dengan program aktif yang memuat pelajaran ini")
     started: bool = Field(description="Pernah membuka kelasnya")
-
-
-class PublicReport(BaseModel):
-    report: Report
-    months: list[str]
-    qr: str
 
 
 ProgramProgress.model_rebuild()

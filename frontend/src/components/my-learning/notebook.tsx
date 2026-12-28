@@ -11,7 +11,7 @@ import { CLASSROOM_TEXT } from "@/components/class/classroom-text";
 import { DrawingView } from "@/components/class/free-board";
 import { fill } from "@/components/course/jlpt-text";
 import { api } from "@/lib/api";
-import { COURSE_LABEL_JFT, PROGRAMS_HREF } from "@/lib/course-labels";
+import { COURSE_LABEL_JFT } from "@/lib/course-labels";
 import { INTL_LOCALE, type AuthLocale } from "@/lib/i18n/auth-i18n";
 import type { MyLearningText } from "./text";
 import "@/components/class/class-tabs.css";
@@ -30,15 +30,15 @@ const editHref = (href: string) => {
   return `${href.split("?")[0]}?${q}`;
 };
 
-export function Notebook({ T, locale }: { T: MyLearningText; locale: AuthLocale }) {
-  const B = T.book;
+const nameOf = (g: string, sensei: string) => (g === "jft" ? COURSE_LABEL_JFT : g === "sensei" ? sensei : (ROOM_CLASSES.find((c) => c.id === g)?.name ?? g));
+/** Nama kelas dan level satu pelajaran, mis. "Grammar N4". */
+export const useNoteNames = (T: MyLearningText) => (n: { course: string; href: string }) => nameOf(groupOf(n.course), T.book.sensei) + levelOf(n.href);
+
+/** Semua catatan yang disimpan, yang terbaru lebih dulu. */
+export function useNotebook() {
   const [turn, setTurn] = useState(0);
   /** undefined = memuat, null = gagal. */
   const [notes, setNotes] = useState<SavedNote[] | null>();
-  const [group, setGroup] = useState<string | null>(null);
-  const [find, setFind] = useState("");
-  const [key, setKey] = useState<string | null>(null);
-
   useEffect(() => {
     let alive = true;
     api("/study/notebook", z.array(savedNoteSchema))
@@ -48,78 +48,59 @@ export function Notebook({ T, locale }: { T: MyLearningText; locale: AuthLocale 
       alive = false;
     };
   }, [turn]);
+  return { notes, retry: () => setTurn((n) => n + 1) };
+}
 
-  const texts = useMemo(() => new Map(notes?.map((n) => [n.lesson_key, contents(n)])), [notes]);
-  const nameOf = (g: string) => (g === "jft" ? COURSE_LABEL_JFT : g === "sensei" ? B.sensei : ROOM_CLASSES.find((c) => c.id === g)?.name ?? g);
+export function Notebook({ T, locale, notes, first }: { T: MyLearningText; locale: AuthLocale; notes: SavedNote[]; first: string | null }) {
+  const B = T.book;
+  const [group, setGroup] = useState<string | null>(null);
+  const [find, setFind] = useState("");
+  const [key, setKey] = useState(first);
+
+  const texts = useMemo(() => new Map(notes.map((n) => [n.lesson_key, contents(n)])), [notes]);
   const tileOf = (course: string) => ROOM_CLASSES.find((c) => c.id === course.split("-").at(-1))?.tile ?? "教";
-  const count = (g: string) => notes?.filter((n) => groupOf(n.course) === g).length ?? 0;
-  const groups = [...new Set([...ROOM_CLASSES.map((c) => c.id as string), "jft", "sensei", ...(notes ?? []).map((n) => groupOf(n.course))])].filter(count);
+  const count = (g: string) => notes.filter((n) => groupOf(n.course) === g).length;
+  const groups = [...new Set([...ROOM_CLASSES.map((c) => c.id as string), "jft", "sensei", ...notes.map((n) => groupOf(n.course))])].filter(count);
   const word = plain(find.trim());
-  const shown = (notes ?? []).filter((n) => (!group || groupOf(n.course) === group) && (!word || texts.get(n.lesson_key)?.includes(word)));
+  const shown = notes.filter((n) => (!group || groupOf(n.course) === group) && (!word || texts.get(n.lesson_key)?.includes(word)));
   const note = shown.find((n) => n.lesson_key === key) ?? shown[0];
   const day = new Intl.DateTimeFormat(INTL_LOCALE[locale], { day: "numeric", month: "short" });
 
   return (
-    <section className="jh-sec" id="catatan" aria-labelledby="ml-book-title" data-testid="notebook">
-      <div className="jh-head">
-        <h2 id="ml-book-title" className="jh-serif jh-h2 is-small">
-          {B.title}
-        </h2>
-        <p>{B.body}</p>
-      </div>
-      {notes === undefined ? (
-        <p role="status">{T.loading}</p>
-      ) : notes === null ? (
-        <div className="ml-empty" role="alert">
-          <p>{B.failed}</p>
-          <button type="button" className="ml-btn" onClick={() => setTurn((n) => n + 1)}>
-            {T.retry}
+    <div className="ctb ml-book" data-testid="notebook">
+      <div className="ml-book-bar" role="group" aria-label={B.title}>
+        {[null, ...groups].map((g) => (
+          <button key={g ?? ""} type="button" aria-pressed={g === group} onClick={() => setGroup(g)} data-testid={`notebook-tab-${g ?? "all"}`}>
+            {g ? nameOf(g, B.sensei) : B.all}
+            <b>{g ? count(g) : notes.length}</b>
           </button>
-        </div>
-      ) : !notes.length ? (
-        <div className="ml-empty" data-testid="notebook-empty">
-          <p>{B.empty}</p>
-          <Link href={PROGRAMS_HREF} className="ml-btn">
-            {B.go} <ArrowRight aria-hidden />
-          </Link>
-        </div>
-      ) : (
-        <div className="ctb ml-book">
-          <div className="ml-book-bar" role="group" aria-label={B.title}>
-            {[null, ...groups].map((g) => (
-              <button key={g ?? ""} type="button" aria-pressed={g === group} onClick={() => setGroup(g)} data-testid={`notebook-tab-${g ?? "all"}`}>
-                {g ? nameOf(g) : B.all}
-                <b>{g ? count(g) : notes.length}</b>
+        ))}
+      </div>
+      <div className="ml-book-cols">
+        <div>
+          <label className="ml-book-find">
+            <Search aria-hidden />
+            <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder={B.find} aria-label={B.find} data-testid="notebook-find" />
+          </label>
+          <div className="ml-book-list mnb-scroll" role="group" aria-label={B.title}>
+            {shown.map((n) => (
+              <button key={n.lesson_key} type="button" aria-pressed={n === note} onClick={() => setKey(n.lesson_key)} data-testid="notebook-row">
+                <i lang="ja" aria-hidden>
+                  {tileOf(n.course)}
+                </i>
+                <b lang="ja">{n.title}</b>
+                <small>
+                  {nameOf(groupOf(n.course), B.sensei)}
+                  {levelOf(n.href)} · {day.format(new Date(n.saved_at))}
+                </small>
               </button>
             ))}
-          </div>
-          <div className="ml-book-cols">
-            <div>
-              <label className="ml-book-find">
-                <Search aria-hidden />
-                <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder={B.find} aria-label={B.find} data-testid="notebook-find" />
-              </label>
-              <div className="ml-book-list mnb-scroll" role="group" aria-label={B.title}>
-                {shown.map((n) => (
-                  <button key={n.lesson_key} type="button" aria-pressed={n === note} onClick={() => setKey(n.lesson_key)} data-testid="notebook-row">
-                    <i lang="ja" aria-hidden>
-                      {tileOf(n.course)}
-                    </i>
-                    <b lang="ja">{n.title}</b>
-                    <small>
-                      {nameOf(groupOf(n.course))}
-                      {levelOf(n.href)} · {day.format(new Date(n.saved_at))}
-                    </small>
-                  </button>
-                ))}
-                {!shown.length && <p role="status">{B.none}</p>}
-              </div>
-            </div>
-            {note && <Page key={note.lesson_key} T={T} locale={locale} note={note} />}
+            {!shown.length && <p role="status">{B.none}</p>}
           </div>
         </div>
-      )}
-    </section>
+        {note && <Page key={note.lesson_key} T={T} locale={locale} note={note} />}
+      </div>
+    </div>
   );
 }
 

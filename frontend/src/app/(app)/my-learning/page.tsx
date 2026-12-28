@@ -3,7 +3,7 @@ import { MyLearningPage } from "@/components/my-learning/my-learning-page";
 
 export const metadata: Metadata = { title: "My Learning" };
 
-/** Rapor, absensi, program, sertifikat, dan analisis belajar siswa (docs/136). */
+/** Jalan pintas belajar, catatan, absensi, dan panel sertifikat siswa (docs/136, docs/186). */
 export default function Page() {
   return <MyLearningPage />;
 }

@@ -1,6 +1,6 @@
 "use client";
 
-/** Kertas rapor dan sertifikat (docs/136): kertas krem bertitik timbul dengan daun MANABI, cap, tanda nilai, dan kode QR. */
+/** Kertas sertifikat (docs/136): kertas krem bertitik timbul dengan daun MANABI, cap, dan kode QR. */
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 const RED = "#c71925";
@@ -152,46 +152,6 @@ export function Seal({ size, className }: { size: number; className?: string }) 
           {c}
         </text>
       ))}
-    </svg>
-  );
-}
-
-const FLOWER = (() => {
-  const spiral = Array.from({ length: 96 }, (_, k) => {
-    const a = (k / 95) * 2.35 * 2 * Math.PI - 1.2;
-    const r = 1.2 + (k / 95) * 8.6;
-    return `${(20 + r * Math.cos(a)).toFixed(1)} ${(20 + r * Math.sin(a)).toFixed(1)}`;
-  });
-  const petals = Array.from({ length: 9 }, (_, i) => {
-    const a = (i / 8) * 2 * Math.PI + 0.2 + 0.03 * (i % 3);
-    return `${(20 + 12.4 * Math.cos(a)).toFixed(1)} ${(20 + 12.4 * Math.sin(a)).toFixed(1)}`;
-  });
-  return `M${spiral.join("L")}M${petals[0]}${petals
-    .slice(1)
-    .map((p) => `A5.1 5.3 0 1 1 ${p}`)
-    .join("")}`;
-})();
-export const markOf = (v: number) => (v >= 80 ? "flower" : v >= 60 ? "circle" : "triangle");
-const MARKS = { flower: FLOWER, circle: "M19 6.5C9 6.8 5.8 14.5 6.6 21.5C7.6 30 14.5 34 21.5 33.2C30 32.2 34.4 26 33.4 18C32.4 10.4 26 5.8 16.5 7.6", triangle: "M20.5 6.5L34.5 32.2L6 31.4L21.4 5.4" };
-
-/** Tanda guru Jepang: 花丸 mulai 80%, lingkaran mulai 60%, segitiga di bawahnya. */
-export function Mark({ kind, size, label }: { kind: keyof typeof MARKS; size: number; label?: string }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 40 40" {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
-      <path d={MARKS[kind]} fill="none" stroke={RED} strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-/** Dari bulan lalu (lingkaran kosong) ke bulan ini (lingkaran penuh). Garis putus = 80%. */
-export function Change({ before, now }: { before: number | null; now: number | null }) {
-  return (
-    <svg width="134" height="22" viewBox="0 0 134 22" aria-hidden>
-      <path d="M2 11H132" stroke="#111" />
-      {before !== null && now !== null && <path d={`M${2 + before * 1.3} 11H${2 + now * 1.3}`} stroke="#1f5f46" strokeWidth="5" />}
-      {before !== null && <circle cx={2 + before * 1.3} cy="11" r="4.6" fill="#f8f1e1" stroke="#1f5f46" strokeWidth="2" />}
-      {now !== null && <circle cx={2 + now * 1.3} cy="11" r="5.6" fill="#1f5f46" />}
-      <path d="M106 0V22" stroke="#111" strokeWidth="1.3" strokeDasharray="3 2.5" />
     </svg>
   );
 }

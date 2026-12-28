@@ -1,4 +1,4 @@
-"""My Learning (docs/136): satu rapor dan satu sertifikat untuk semua program.
+"""My Learning (docs/136, docs/186): jalan pintas belajar, absensi, rapor bulanan aplikasi Android, dan sertifikat.
 
 Program, level, dan tanggal mulai dibaca dari enrollment siswa, jadi program baru tidak perlu rapor sendiri. Semua nilai dihitung dari
 jawaban, sesi, catatan kelas, dan Study Planner yang sudah tersimpan. Yang belum ada dikirim kosong, tidak pernah ditebak.
@@ -10,16 +10,17 @@ Istilahnya:
 - kuis dan latihan = sesi soal yang sudah selesai, selain simulasi
 - pertemuan = pelajaran Smart Classroom yang catatannya sudah ditandai selesai
 - nilai satu pelajaran di sertifikat = jawaban terakhir setiap soal sejak program dimulai
-Jawaban di ujian yang masih berjalan tidak ikut, supaya hasilnya tidak bocor lewat rapor.
+Jawaban di ujian yang masih berjalan tidak ikut, supaya hasilnya tidak bocor di sini.
 """
 import io
+import re
 import secrets
 import uuid
 from collections import Counter as Tally
 from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass, field
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import segno
@@ -31,14 +32,14 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.models import (
     Bookmark, CardReview, Certificate, ChoukaiAttempt, ClassNote, ClassStart, Enrollment, ExamSession, GrammarUserState,
-    LearningProgress, Question, QuestionOption, ReportShare, StudentAccount, StudyCard, StudyPlan, StudyPlanItem, StudyPresence, User, UserAnswer,
+    LearningProgress, Question, QuestionOption, StudentAccount, StudyCard, StudyPlan, StudyPlanItem, StudyPresence, User, UserAnswer,
 )
-from app.models.enums import Category, EnrollmentStatus, ExamStatus, PracticeMode, StudyCardKind, UserRole
+from app.models.enums import Category, CollectionStatus, EnrollmentStatus, ExamStatus, PracticeMode, StudyCardKind, UserRole
 from app.models.learning import ExamSessionQuestion
 from app.schemas import my_learning as out
-from app.services import audit, enrollment, exam_prep, exam_program, grammar_service, kanji_library_service, planner_service, student_portal, vocab_service
+from app.services import audit, enrollment, exam_prep, exam_program, grammar_service, kanji_library_service, lesson_pattern, planner_service, student_portal, vocab_service
 from app.services.choukai_service import catalog as choukai_catalog
-from app.services.practice_service import _err, question_level, reveal_of
+from app.services.practice_service import _err, question_level, reveal_of, wrong_count
 from app.services.streak import compute_streak
 from app.services.study_room import entry_state
 
@@ -61,7 +62,6 @@ PRACTICAL = ("daily conversation", "日常会話", "percakapan sehari-hari", "si
 NEED = {"material": 100, "attendance": 80, "grades": 70, "tasks": 90, "exam": 70}
 MIN_ANSWERS = 20      # jawaban minimal per pelajaran sebelum bisa menjadi nilai sertifikat
 MIN_EXAM = 20         # soal minimal supaya sebuah ujian bisa menjadi ujian akhir
-MIN_HOUR = 20         # jawaban minimal sebelum satu bagian hari dinilai
 MISS_DAYS = 30
 BREAK = timedelta(minutes=30)   # jeda lebih lama dihitung hadir lagi
 IDLE = timedelta(minutes=5)     # jeda lebih pendek masih dihitung waktu belajar, juga batas menyambung catatan waktu di halaman
@@ -322,26 +322,8 @@ def report(db: Session, f: Facts, month: str) -> out.Report:
     end = min(last, f.today)
     prev = (first - timedelta(days=1)).replace(day=1)
 
-    def inside(d: date) -> bool:
-        return first <= d <= end
-
     until = [a for a in f.answers if a.day <= end]
     now = [a for a in until if a.day >= first]
-    old = [a for a in until if prev <= a.day < first]
-    # Paket Choukai menyimpan jawabannya sendiri, jumlah benarnya ikut di pelajaran Choukai
-    packages = [s for s in f.sittings if s.package and s.day <= end]
-    subjects = []
-    for c in CATS:
-        mine, before = [a.ok for a in now if a.cat == c], [a.ok for a in old if a.cat == c]
-        right, total, right0, total0 = sum(mine), len(mine), sum(before), len(before)
-        if c == L:
-            right += sum(s.right for s in packages if s.day >= first)
-            total += sum(s.total for s in packages if s.day >= first)
-            right0 += sum(s.right for s in packages if prev <= s.day < first)
-            total0 += sum(s.total for s in packages if prev <= s.day < first)
-        subjects.append(out.SubjectMonth(category=c, lessons=sum(1 for d, x in f.lessons if inside(d) and subject_of(x)[1] == c), answered=total,
-                                         before=pct(right0, total0), now=pct(right, total)))
-
     days = {d for d in f.days if d <= end}
     here = sorted(d for d in days if d >= first)
     per_day = Tally(a.day for a in now)
@@ -369,7 +351,7 @@ def report(db: Session, f: Facts, month: str) -> out.Report:
     return out.Report(
         student=out.Student(name=student.full_name if student else f.user.display_name, student_id=student.student_id if student else None),
         month=month, starts_on=first, ends_on=end, since=f.since, target_exam_date=settings.target_exam_date if settings else None,
-        target_level=target or (int(student.target_level[1:]) if student else None), subjects=subjects,
+        target_level=target or (int(student.target_level[1:]) if student else None), subjects=subject_months(f, prev, first, end),
         attendance=out.Counter(total=len(days), month=len(here)),
         tasks=out.Counter(total=sum(t.done for t in tasks), of=len(tasks), month=sum(t.done for t in mine), month_of=len(mine)),
         quizzes=out.Counter(total=len(quizzes), month=sum(s.day >= first for s in quizzes), rate=rate(quizzes)),
@@ -379,6 +361,25 @@ def report(db: Session, f: Facts, month: str) -> out.Report:
         results=[out.Simulation(date=s.day, exam=s.sim, level=s.level, pct=pct(s.right, s.total) or 0) for s in sims][-8:], history=history[-6:],
         programs=[out.ProgramRow(program=e.program, level=e.level, started_on=_started(f, e), done=0, total=0)
                   for e in f.enrollments if e.status == EnrollmentStatus.ACTIVE and _started(f, e) <= end])
+
+
+def subject_months(f: Facts, prev: date, first: date, end: date) -> list[out.SubjectMonth]:
+    """Persen benar setiap pelajaran di bulan first sampai end, dan di bulan sebelumnya."""
+    now, old = [a for a in f.answers if first <= a.day <= end], [a for a in f.answers if prev <= a.day < first]
+    # Paket Choukai menyimpan jawabannya sendiri, jumlah benarnya ikut di pelajaran Choukai
+    packages = [s for s in f.sittings if s.package and s.day <= end]
+    subjects = []
+    for c in CATS:
+        mine, before = [a.ok for a in now if a.cat == c], [a.ok for a in old if a.cat == c]
+        right, total, right0, total0 = sum(mine), len(mine), sum(before), len(before)
+        if c == L:
+            right += sum(s.right for s in packages if s.day >= first)
+            total += sum(s.total for s in packages if s.day >= first)
+            right0 += sum(s.right for s in packages if prev <= s.day < first)
+            total0 += sum(s.total for s in packages if prev <= s.day < first)
+        subjects.append(out.SubjectMonth(category=c, lessons=sum(1 for d, x in f.lessons if first <= d <= end and subject_of(x)[1] == c), answered=total,
+                                         before=pct(right0, total0), now=pct(right, total)))
+    return subjects
 
 
 def _lookback(db: Session, f: Facts, until: list[Answer], first: date, end: date) -> tuple[list[out.MissKind], list[out.Recovered], int]:
@@ -589,7 +590,7 @@ def standing(db: Session, f: Facts, lib: _Library, e: Enrollment, student) -> St
         "lowest": lowest, "subjects": subjects})
 
 
-# ------------------------------------------------------------------ sertifikat dan tautan
+# ------------------------------------------------------------------ sertifikat
 
 def qr(path: str) -> str:
     """Jalur SVG kode QR alamat MANABI, satu modul = satu satuan. Pinggirannya digambar halaman."""
@@ -639,25 +640,6 @@ def issue(db: Session, user: User, body: out.CertificateIn) -> out.CertificateOu
     return certificate_out(row)
 
 
-def share_out(db: Session, user: User) -> out.ShareOut:
-    s = db.get(ReportShare, user.id)
-    return out.ShareOut(code=s.code, qr=qr(f"/rapor/{s.code}")) if s else out.ShareOut()
-
-
-def set_share(db: Session, user: User, on: bool) -> out.ShareOut:
-    """Nyalakan atau matikan tautan rapor. Dinyalakan lagi = kode baru, tautan lama tetap mati."""
-    s = db.get(ReportShare, user.id)
-    if on and s is None:
-        db.add(ReportShare(user_id=user.id, code=secrets.token_urlsafe(12)))
-    elif not on and s is not None:
-        db.delete(s)
-    try:
-        db.commit()
-    except IntegrityError:
-        db.rollback()
-    return share_out(db, user)
-
-
 def checked_month(f: Facts, month: str | None) -> str:
     known = months(f)
     if month and month not in known:
@@ -665,28 +647,15 @@ def checked_month(f: Facts, month: str | None) -> str:
     return month or known[0]
 
 
-def full_report(db: Session, f: Facts, month: str, programs: list[out.ProgramProgress] | None = None) -> out.Report:
+def full_report(db: Session, f: Facts, month: str) -> out.Report:
     r = report(db, f, month)
-    if programs is None:
-        lib, student = _Library(db, f), student_portal.get_by_user(db, f.user.id)
-        programs = [standing(db, f, lib, e, student).progress for e in f.enrollments if e.status == EnrollmentStatus.ACTIVE]
+    lib, student = _Library(db, f), student_portal.get_by_user(db, f.user.id)
+    programs = [standing(db, f, lib, e, student).progress for e in f.enrollments if e.status == EnrollmentStatus.ACTIVE]
     known = {(p.program, p.started_on): p for p in programs}
     for row in r.programs:
         if p := known.get((row.program, row.started_on)):
             row.done, row.total, row.level = p.done, p.total, p.level
     return r
-
-
-def shared_report(db: Session, code: str, month: str | None) -> out.PublicReport:
-    s = db.scalar(select(ReportShare).where(ReportShare.code == code))
-    user = db.get(User, s.user_id) if s else None
-    if user is None or not user.is_active:
-        raise _err(404, "not_found", "Rapor ini tidak ada atau tautannya sudah dimatikan pemiliknya.")
-    f = load(db, user)
-    r = full_report(db, f, checked_month(f, month))
-    # Contoh soal dan sesinya hanya untuk siswa sendiri
-    r.misses = [out.MissKind(kind=m.kind, count=m.count) for m in r.misses]
-    return out.PublicReport(report=r, months=months(f), qr=qr(f"/rapor/{code}?month={r.month}"))
 
 
 def public_certificate(db: Session, code: str) -> out.CertificateOut:
@@ -759,39 +728,57 @@ def student_attendance(db: Session, student_id: str) -> out.Attendance:
 
 # ------------------------------------------------------------------ halaman
 
-def overview(db: Session, user: User) -> out.MyLearning:
-    f = load(db, user)
-    lib, student = _Library(db, f), student_portal.get_by_user(db, user.id)
-    certificates = {c.enrollment_id: c for c in db.scalars(select(Certificate).where(Certificate.user_id == user.id))}
-    programs = []
-    for e in f.enrollments:
-        if e.status == EnrollmentStatus.ACTIVE or e.id in certificates:
-            p = standing(db, f, lib, e, student).progress
-            p.certificate = certificate_out(certificates[e.id]) if e.id in certificates else None
-            programs.append(p)
-    programs.sort(key=lambda p: p.started_on)
+def _goal(f: Facts, student) -> out.Goal:
+    """Ujian dan level tujuan siswa. Hanya mengikuti program JFT = JFT, selain itu JLPT."""
+    active = [e for e in f.enrollments if e.status == EnrollmentStatus.ACTIVE]
+    jlpt = [e for e in active if e.program == "jlpt"]
+    if not jlpt and any(e.program == "jft" for e in active):
+        return out.Goal(exam="jft", level=5)
+    settings = f.user.settings
+    text = next((e.level for e in jlpt if e.level), None) or next((e.level for e in active if e.level), None)
+    level = int(text[1:]) if text else (settings.target_jlpt_level if settings else None) or (int(student.target_level[1:]) if student else 5)
+    return out.Goal(exam="jlpt", level=level)
 
-    parts: dict[str, list[bool]] = {"morning": [], "day": [], "evening": []}
-    for a in f.answers:
-        h = a.at.astimezone(f.tz).hour
-        parts["morning" if 4 <= h < 11 else "day" if 11 <= h < 18 else "evening"].append(a.ok)
-    limit = datetime.combine(f.today + timedelta(days=7), time.min, f.tz)
-    due: Tally[date] = Tally()
-    for t in db.scalars(select(LearningProgress.due_at).where(LearningProgress.user_id == user.id, LearningProgress.due_at < limit)):
-        due[max(f.today, t.astimezone(f.tz).date())] += 1
-    words = db.execute(select(StudyCard.term, StudyCard.reading, StudyCard.kind).join(LearningProgress, LearningProgress.item_id == StudyCard.id)
-                       .where(StudyCard.user_id == user.id, LearningProgress.user_id == user.id, LearningProgress.due_at < limit)
-                       .order_by(LearningProgress.due_at).limit(4)).all()
+
+def _classes(db: Session, user: User, goal: int) -> list[out.ClassProgress]:
+    """Kemajuan kelas di level yang terakhir dibuka siswa, atau level tujuannya. Introduce to Japanese, Reading, dan Daily Conversation
+    menyimpan tanda selesainya di perangkat, jadi di sini hanya levelnya."""
+    level: dict[str, int] = {}
+    for course, href in db.execute(select(ClassNote.course, ClassNote.href).where(ClassNote.user_id == user.id).order_by(ClassNote.updated_at.desc())):
+        if course not in level and (m := re.search(r"[?&]level=([1-5])(?:&|$)", href)):
+            level[course] = int(m[1])
+
+    def at(course: str) -> int:
+        return level.get(course, goal)
+
+    words = next((x for x in vocab_service.overview(db, user).levels if x.level == at("vocabulary")), None)
+    signs = next((x for x in kanji_library_service.overview(db, user).levels if x.level == at("kanji")), None)
+    # Pola yang sama dengan roadmap kelas Grammar (docs/147)
+    patterns = [c.item for c in lesson_pattern.choices(db, user, "jlpt", at("grammar")) if c.in_class and c.item]
+    counts = {
+        "vocabulary": (words.mastered + words.learning, words.database_total) if words else (0, 0),
+        "kanji": (signs.studied, signs.total) if signs else (0, 0),
+        "grammar": (sum(g.state.status != CollectionStatus.NEW for g in patterns), len(patterns)),
+    }
+    return [out.ClassProgress(id=c, level=at(c), done=min(a, b), total=b) for c, (a, b) in counts.items()] + [out.ClassProgress(id="reading", level=at("reading"))]
+
+
+def overview(db: Session, user: User) -> out.MyLearning:
+    """Halaman My Learning (docs/186): jalan pintas ke pelajaran, latihan, dan simpanan siswa."""
+    f = load(db, user)
+    goal = _goal(f, student_portal.get_by_user(db, user.id))
+    first = f.today.replace(day=1)
+    due = db.scalar(select(func.count()).select_from(StudyCard).join(LearningProgress, LearningProgress.item_id == StudyCard.id)
+                    .where(StudyCard.user_id == user.id, LearningProgress.user_id == user.id, LearningProgress.due_at <= datetime.now(UTC))) or 0
     last = db.scalar(select(ClassNote).where(ClassNote.user_id == user.id, ~ClassNote.lesson_key.startswith("study:"))
                      .order_by(ClassNote.updated_at.desc()).limit(1))
     kinds = dict(db.execute(select(StudyCard.kind, func.count()).where(StudyCard.user_id == user.id).group_by(StudyCard.kind)).all())
-    notes = db.scalar(select(func.count()).select_from(ClassNote).where(ClassNote.user_id == user.id, ClassNote.saved_at.is_not(None))) or 0
     marks = db.scalar(select(func.count()).select_from(Bookmark).where(Bookmark.user_id == user.id)) or 0
+    plan = planner_service._active(db, user)
     return out.MyLearning(
-        report=full_report(db, f, checked_month(f, None), programs), months=months(f), programs=programs,
-        hours=[out.HourStat(part=k, answered=len(v), pct=pct(sum(v), len(v)) if len(v) >= MIN_HOUR else None) for k, v in parts.items()],
-        due=[out.DueDay(date=d, count=due[d]) for d in (f.today + timedelta(days=i) for i in range(7))],
-        due_words=[out.DueWord(term=t, reading=r, kind=k.value) for t, r, k in words],
-        last_lesson=out.LastLesson(title=last.title, href=last.href, at=last.updated_at) if last else None,
-        shelf=out.Shelf(lessons=len(f.lessons), notes=notes, words=kinds.get(StudyCardKind.VOCABULARY, 0), kanji=kinds.get(StudyCardKind.KANJI, 0), bookmarks=marks),
-        share=share_out(db, user))
+        goal=goal, plan_ends_on=plan.ends_on if plan else None, today=f.today, due=due, wrong=wrong_count(db, user),
+        subjects=subject_months(f, (first - timedelta(days=1)).replace(day=1), first, f.today), days=sum(d >= first for d in f.days),
+        last_lesson=out.LastLesson(title=last.title, course=last.course, href=last.href, at=last.updated_at) if last else None,
+        classes=_classes(db, user, goal.level),
+        saved=out.Saved(words=kinds.get(StudyCardKind.VOCABULARY, 0), kanji=kinds.get(StudyCardKind.KANJI, 0), bookmarks=marks,
+                        results=sum(bool(s.sim or s.exam) for s in f.sittings)))

@@ -6,9 +6,11 @@
 import { fill } from "@/components/course/jlpt-text";
 import { INTL_LOCALE, type AuthLocale } from "@/lib/i18n/auth-i18n";
 import { formatDay, type Certificate } from "@/lib/my-learning";
+import { PROGRAM_TEXT, type ProgramSlug } from "@/lib/programs";
 import { kanjiDigits, kanjiNumber, Qr, Seal, Sheet } from "./paper";
-import { programLabel } from "./report-sheets";
 import "./paper.css";
+
+const programLabel = (locale: AuthLocale, p: { program: string; level: string | null }) => `${PROGRAM_TEXT[locale][p.program as ProgramSlug]?.name ?? p.program}${p.level ? ` ${p.level}` : ""}`;
 
 /** Nama program di dokumen berbahasa Jepang. */
 const COURSE_JA: Record<string, string> = { jlpt: "JLPT試験対策課程", jft: "JFT試験対策課程", daily: "日常日本語課程", business: "ビジネス日本語課程", kanji: "漢字課程" };

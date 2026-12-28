@@ -127,16 +127,10 @@ export function MyLearning({ acc, open, setOpen }: DdProps & { acc: Extract<Acco
         <div className="lp-dd-menu is-right lp-ml-menu" role="menu">
           <p className="lp-ml-head">{active.length ? A.activePrograms.replace("{n}", String(active.length)) : A.noActive}</p>
           {active.length > 0 && (
-            <>
-              <Link href="/my-learning#rapor" role="menuitem" className="lp-ml-item" onClick={() => setOpen(null)} data-testid="lp-ml-report">
-                <b>{A.report}</b>
-                <small>{A.reportNote}</small>
-              </Link>
-              <Link href="/my-learning#absensi" role="menuitem" className="lp-ml-item" onClick={() => setOpen(null)} data-testid="lp-ml-attendance">
-                <b>{A.attendance}</b>
-                <small>{A.attendanceNote}</small>
-              </Link>
-            </>
+            <Link href="/my-learning#absensi" role="menuitem" className="lp-ml-item" onClick={() => setOpen(null)} data-testid="lp-ml-attendance">
+              <b>{A.attendance}</b>
+              <small>{A.attendanceNote}</small>
+            </Link>
           )}
           {active.map((e) => (
             <Link key={e.id} href={PROGRAM_HREF[e.program as ProgramSlug] ?? PROGRAMS_HREF} role="menuitem" className="lp-ml-item" onClick={() => setOpen(null)}>

@@ -88,7 +88,7 @@ async function flow() {
   await t("rk-view").click(); await t("view-bar").waitFor(); await shot("sebagai-siswa", false);
   await t("lp-profile").click(); ok(!(await t("lp-control-room").count()) && !(await t("lp-admin-tools").count()), "menu akun official tidak terlihat"); await p.keyboard.press("Escape");
   ok((await c.request.get(`${API}/admin/control-room`)).status() === 403, "server juga menolak alat admin");
-  await p.goto(`${B}/my-learning`); await t("report-open").waitFor(); await p.goto(`${B}/ruang-kendali`); await t("access-denied").waitFor(); ok(true, "My Learning terbuka, ruang kendali tertutup");
+  await p.goto(`${B}/my-learning`); await t("att-open").waitFor(); await p.goto(`${B}/ruang-kendali`); await t("access-denied").waitFor(); ok(true, "My Learning terbuka, ruang kendali tertutup");
   await p.goto(`${B}/kanji/learn`); await p.waitForTimeout(1500); await shot("kelas-sebagai-siswa", false);
   await t("view-back").click(); await t("control-room").waitFor(); ok(!(await t("view-bar").count()), "kembali menjadi akun official");
   await c.close();

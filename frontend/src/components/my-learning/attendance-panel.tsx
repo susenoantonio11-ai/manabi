@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Panel Absensi (diminta user 2026-12-26, docs/136): ringkasannya selalu terlihat, diklik membuka database absensi dengan hari,
+ * Panel Absensi (diminta user 2026-12-26, docs/136): satu baris ringkasan (docs/186), diklik membuka database absensi dengan hari,
  * tanggal, jam mulai, jam selesai, lama, dan kegiatannya. Akun official bisa membuka absensi setiap siswa.
  */
 import { ChevronDown, Download } from "lucide-react";
@@ -12,7 +12,7 @@ import { fill } from "@/components/course/jlpt-text";
 import { api } from "@/lib/api";
 import { INTL_LOCALE, type AuthLocale } from "@/lib/i18n/auth-i18n";
 import { attendanceSchema, formatDay, studentListSchema, type Attendance, type AttendanceDay } from "@/lib/my-learning";
-import type { MyLearningText } from "./text";
+import { counted, type MyLearningText } from "./text";
 
 type Loaded = Attendance | null | undefined;
 
@@ -73,46 +73,14 @@ export function AttendancePanel({ T, locale, mine, month, open, onOpen, onRetry 
   const asked = useSearchParams().get("siswa");
   // Ruang kendali membuka absensi satu siswa lewat ?siswa=ID#absensi
   const [student, setStudent] = useState<string | null>(user?.role === "admin" ? asked : null);
-  const today = mine?.days.find((d) => d.date === mine.today && d.visits.length);
+  const here = mine?.days.some((d) => d.date === mine.today && d.visits.length);
   return (
-    <section className="ml-att" id="absensi" aria-labelledby="ml-att-title" data-testid="att-panel">
-      <h2 id="ml-att-title">
-        <button type="button" aria-expanded={open} aria-controls="ml-att-db" onClick={() => onOpen(!open)} data-testid="att-open">
-          <span className="ml-att-name">
-            <b className="jh-serif">{A.title}</b>
-            {locale !== "ja" && <span lang="ja">出席簿</span>}
-          </span>
-          <span className="ml-att-go">
-            {open ? A.shut : A.open}
-            <ChevronDown aria-hidden />
-          </span>
-        </button>
-      </h2>
-      {mine ? (
-        <dl>
-          <div>
-            <dt>{A.today}</dt>
-            <dd data-testid="att-today">{today ? fill(A.todayTime, { a: clock(today.visits[0].start, mine.timezone, intl), b: clock(today.visits.at(-1)!.end, mine.timezone, intl) }) : A.notYet}</dd>
-          </div>
-          <div>
-            <dt>{A.month}</dt>
-            <dd>{fill(A.days, { n: month })}</dd>
-          </div>
-          <div>
-            <dt>{A.all}</dt>
-            <dd>{fill(A.days, { n: mine.present })}</dd>
-          </div>
-          <div>
-            <dt>{A.rate}</dt>
-            <dd>
-              {mine.planned ? `${Math.round((mine.attended * 100) / mine.planned)}%` : <small>{A.noPlan}</small>}
-              {mine.planned > 0 && <small>{fill(A.rateNote, { a: mine.attended, b: mine.planned })}</small>}
-            </dd>
-          </div>
-        </dl>
-      ) : (
-        <p className="ml-att-body">{mine === null ? A.failed : A.body}</p>
-      )}
+    <section className={`ml-panel ml-att${open ? " is-open" : ""}`} id="absensi" aria-labelledby="ml-att-title" data-testid="att-panel">
+      <h2 id="ml-att-title">{A.title}</h2>
+      <span data-testid="att-today">{mine ? counted(here ? A.here : A.away, month) : mine === null ? A.failed : T.loading}</span>
+      <button type="button" aria-expanded={open} aria-controls="ml-att-db" onClick={() => onOpen(!open)} data-testid="att-open">
+        {open ? A.shut : A.open} <ChevronDown aria-hidden />
+      </button>
       {open && (
         <div id="ml-att-db" className="ml-db" data-testid="att-db">
           {user?.role === "admin" && <StudentPick T={T} value={student} onPick={setStudent} />}
@@ -198,7 +166,12 @@ function Records({ data, T, intl, onRetry }: { data: Loaded; T: MyLearningText; 
       <p className="ml-db-sum" data-testid="att-sum">
         <b>{data.student.name}</b>
         {data.student.student_id && <span>{data.student.student_id}</span>}
-        <span>{fill(A.total, { n: present.length, t: fill(T.days.time, { h: Math.floor(minutes / 60), m: minutes % 60 }) })}</span>
+        <span>{fill(A.total, { n: present.length, t: fill(T.time, { h: Math.floor(minutes / 60), m: minutes % 60 }) })}</span>
+        {data.planned > 0 && (
+          <span>
+            {A.rate} {Math.round((data.attended * 100) / data.planned)}%, {fill(A.rateNote, { a: data.attended, b: data.planned })}
+          </span>
+        )}
       </p>
       {days.length ? (
         <div className="mnb-scroll"><table className="ml-table" data-testid="att-table">
@@ -238,7 +211,7 @@ function Records({ data, T, intl, onRetry }: { data: Loaded; T: MyLearningText; 
                     </>
                   ) : (
                     <td colSpan={4} className="is-act">
-                      <span className="sr-only">{T.days.nothing}</span>
+                      <span className="sr-only">{T.nothing}</span>
                     </td>
                   )}
                   {i === 0 && (

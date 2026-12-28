@@ -1,6 +1,6 @@
 "use client";
 
-/** Halaman pemeriksaan keaslian, dibuka dari kode QR di rapor dan sertifikat. Bisa dibuka tanpa masuk (docs/136). */
+/** Halaman pemeriksaan keaslian, dibuka dari kode QR di sertifikat. Bisa dibuka tanpa masuk (docs/136). */
 import { BadgeCheck, Printer } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
@@ -8,11 +8,10 @@ import { fill } from "@/components/course/jlpt-text";
 import { Spinner } from "@/components/ui/spinner";
 import { api } from "@/lib/api";
 import { INTL_LOCALE, useI18n } from "@/lib/i18n/auth-i18n";
-import { certificateSchema, formatDay, publicReportSchema } from "@/lib/my-learning";
+import { certificateSchema, formatDay } from "@/lib/my-learning";
 import type { z } from "zod";
 import { CertificateFront } from "./certificate-sheets";
 import { usePrint } from "./print";
-import { ReportBack, ReportFront } from "./report-sheets";
 import { MY_LEARNING_TEXT, type MyLearningText } from "./text";
 import "@/components/course/course-hub.css";
 import "./my-learning.css";
@@ -57,53 +56,12 @@ function Frame({ T, state, texts, children }: { T: MyLearningText; state: "loadi
   );
 }
 
-export function PublicReport({ code, month }: { code: string; month: string | null }) {
-  const { locale } = useI18n();
-  const T = MY_LEARNING_TEXT[locale];
-  const [picked, setPicked] = useState(month);
-  const data = usePublic(`/verify/reports/${encodeURIComponent(code)}${picked ? `?month=${encodeURIComponent(picked)}` : ""}`, publicReportSchema);
-  const props = data && { report: data.report, lang: locale, share: { code, qr: data.qr } };
-  const sheets = () =>
-    props && (
-      <>
-        <ReportFront {...props} />
-        <ReportBack {...props} />
-      </>
-    );
-  const { print, printing, sheet } = usePrint(sheets, `${T.nav.report} ${data?.report.student.name ?? ""}`);
-  return (
-    <Frame T={T} state={data === undefined ? "loading" : data ? "ok" : "none"} texts={data ? T.public.report : T.public.reportNone}>
-      {data && (
-        <>
-          <div className="ml-public-bar">
-            <label>
-              {T.report.month}
-              <select value={data.report.month} onChange={(e) => setPicked(e.target.value)}>
-                {data.months.map((m) => (
-                  <option key={m} value={m}>
-                    {formatDay(m, INTL_LOCALE[locale], { month: "long", year: "numeric" })}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button type="button" className="ml-btn is-red" onClick={print} disabled={printing}>
-              <Printer aria-hidden /> {T.report.pdf}
-            </button>
-          </div>
-          <div className="ml-public-sheets is-two">{sheets()}</div>
-          {sheet}
-        </>
-      )}
-    </Frame>
-  );
-}
-
 export function PublicCertificate({ code }: { code: string }) {
   const { locale } = useI18n();
   const T = MY_LEARNING_TEXT[locale];
   const data = usePublic(`/verify/certificates/${encodeURIComponent(code)}`, certificateSchema);
   const sheets = () => data && <CertificateFront certificate={data} locale={locale} />;
-  const { print, printing, sheet } = usePrint(sheets, `${T.prog.cert} ${data?.content.name ?? ""}`);
+  const { print, printing, sheet } = usePrint(sheets, `${T.cert.title} ${data?.content.name ?? ""}`);
   const [title, body] = T.public.cert;
   return (
     <Frame T={T} state={data === undefined ? "loading" : data ? "ok" : "none"} texts={data ? [title, fill(body, { n: data.number, d: formatDay(data.issued_on, INTL_LOCALE[locale], { day: "numeric", month: "long", year: "numeric" }) })] : T.public.certNone}>
@@ -111,7 +69,7 @@ export function PublicCertificate({ code }: { code: string }) {
         <>
           <div className="ml-public-bar">
             <button type="button" className="ml-btn is-red" onClick={print} disabled={printing}>
-              <Printer aria-hidden /> {T.prog.pdf}
+              <Printer aria-hidden /> {T.cert.pdf}
             </button>
           </div>
           <div className="ml-public-sheets">{sheets()}</div>
