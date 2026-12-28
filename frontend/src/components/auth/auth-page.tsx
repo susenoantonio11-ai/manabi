@@ -16,7 +16,7 @@ function Body({ children }: { children: ReactNode }) {
   return (
     <div className="lp hm" data-bg={bg} data-testid="auth-shell">
       <LandingNav />
-      <div className="lp-wrap gk-back">
+      <div className="lp-wrap lg-back">
         <ClassBackButton fallback="/" />
       </div>
       {children}
