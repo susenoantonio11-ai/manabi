@@ -1,0 +1,70 @@
+// Paket simulasi dari ZIP (docs/193): diunggah akun official di Tambah Materi > Semua materi, terdaftar di daftar paket Simulasi JFT, dan dikerjakan utuh.
+// Siapkan: akun admin lokal (E2E_EMAIL, E2E_PASSWORD) dan PACK=paket.zip (isi soal tidak ada di repo). OUT, WIDTHS, BASE_URL opsional.
+import { createRequire } from "node:module";
+import { mkdirSync } from "node:fs";
+const require = createRequire(import.meta.url);
+let chromium;
+try { ({ chromium } = require("playwright")); } catch { ({ chromium } = require(process.env.PLAYWRIGHT_PATH || "/opt/node-tools/node_modules/playwright")); }
+const B = process.env.BASE_URL || "http://localhost:3000";
+const { OUT = "", PACK = "" } = process.env;
+const WIDTHS = (process.env.WIDTHS || "1440,390,360").split(",").map(Number);
+const PASSWORD = process.env.E2E_PASSWORD || "DemoPass123!";
+const ADMIN = process.env.E2E_EMAIL || "admin-e2e@example.com";
+if (!PACK) throw new Error("PACK=paket.zip wajib diisi");
+if (OUT) mkdirSync(OUT, { recursive: true });
+let failed = 0;
+const ok = (c, m) => { console.log(`${c ? "✓" : "✗"} ${m}`); if (!c) failed++; };
+const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
+
+async function open(W) {
+  const c = await browser.newContext({ viewport: { width: W, height: W < 700 ? 780 : 900 }, locale: "id-ID", hasTouch: W < 700, extraHTTPHeaders: { origin: B } });
+  c.setDefaultTimeout(15000);
+  await c.addInitScript(() => { try { localStorage.setItem("manabi.locale", "id"); } catch { /* halaman kosong */ } addEventListener("DOMContentLoaded", () => { const s = document.createElement("style"); s.textContent = "nextjs-portal{display:none!important}"; document.head.append(s); }); });
+  const r = await c.request.post(`${B}/api/v1/auth/login`, { data: { email: ADMIN, password: PASSWORD } });
+  if (!r.ok()) throw new Error(`gagal masuk: ${r.status()}`);
+  const p = await c.newPage();
+  p.on("pageerror", (e) => ok(false, `kesalahan halaman: ${String(e).slice(0, 300)}`));
+  const shot = async (n) => { if (OUT) await p.screenshot({ path: `${OUT}/${n}-${W}.png` }); };
+  const wide = async (name) => { const n = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); ok(n <= 0, `${W} ${name}: tanpa geser samping (${n})`); };
+  return { c, p, t: (x) => p.getByTestId(x), shot, wide };
+}
+const post = (c, path, data) => c.request.post(`${B}/api/v1${path}`, { data }).then((r) => r.json());
+
+async function run(W, first) {
+  const { c, p, t, shot, wide } = await open(W);
+  await p.goto(`${B}/course/add-material?section=all`);
+  await t("exam-packs").waitFor();
+  if (first) {
+    await t("exam-packs-file").setInputFiles(PACK);
+    await t("exam-packs-note").waitFor({ timeout: 120000 });
+    ok(/terdaftar|sudah ada/.test(await t("exam-packs-note").innerText()), "paket diunggah");
+  }
+  const names = await t("exam-packs-list").locator("b").allInnerTexts();
+  ok(names.length > 0 && names.every((n) => /^JFT\.Simulasi\.\d{4}$/.test(n)), `${W} paket tertulis di Tambah Materi (${names.join(", ")})`);
+  await t("exam-packs").scrollIntoViewIfNeeded();
+  await shot("paket");
+  await wide("Tambah Materi");
+  // Daftar paket Simulasi JFT dan satu paket dikerjakan utuh
+  const { packages } = await post(c, "/practice/setup/packages", { kind: "jft" });
+  const mine = packages.filter((x) => names.includes(x.title));
+  ok(mine.length === names.length, `${W} semua paket ada di daftar paket Simulasi JFT (${mine.length})`);
+  const plan = await post(c, "/practice/setup/plan", { kind: "jft", source: "pick", package_ids: [mine[0].id] });
+  ok(plan.total === mine[0].questions && plan.rows.length === 4, `${W} paket dikerjakan utuh (${plan.total} dari ${mine[0].questions} soal)`);
+  // Dipilih lewat panel di Smart Exam Room
+  await p.goto(`${B}/exam?type=jft`);
+  await p.waitForLoadState("networkidle");
+  await shot("exam");
+  const s = await post(c, "/practice/setup/start", { kind: "jft", source: "pick", package_ids: [mine[0].id] });
+  await p.goto(`${B}/practice/session/${s.id}`);
+  await p.waitForLoadState("networkidle");
+  await p.waitForTimeout(1500);
+  ok((await p.locator("img").evaluateAll((a) => a.filter((i) => i.naturalWidth > 100 && i.getBoundingClientRect().width > 100).length)) > 0, `${W} gambar soal pertama tampil`);
+  await shot("soal-1");
+  await wide("ruang ujian");
+  await c.close();
+}
+let first = true;
+for (const W of WIDTHS) { await run(W, first); first = false; }
+await browser.close();
+console.log(failed ? `GAGAL ${failed}` : "LULUS");
+process.exit(failed ? 1 : 0);

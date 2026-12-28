@@ -1,0 +1,45 @@
+"""Paket simulasi ujian dari ZIP (docs/193). Hanya akun official."""
+import tempfile
+from pathlib import Path as FilePath
+
+from fastapi import APIRouter, File, HTTPException, Request, UploadFile, status
+from pydantic import BaseModel, Field
+
+from app.api.deps import AdminUser, DbSession
+from app.core.config import get_settings
+from app.core.rate_limit import limiter
+from app.services import exam_pack as svc
+
+router = APIRouter(prefix="/admin/exam-packs", tags=["exam-packs"])
+
+
+class PackIn(BaseModel):
+    key: str = Field(min_length=1, max_length=512)
+
+
+@router.get("", response_model=list[svc.PackOut])
+def packs(admin: AdminUser, db: DbSession):
+    return svc.listed(db)
+
+
+@router.post("", response_model=list[svc.PackOut], status_code=status.HTTP_201_CREATED)
+@limiter.limit("6/minute")
+def register(request: Request, body: PackIn, admin: AdminUser, db: DbSession):
+    out = svc.register(db, admin, body.key)
+    db.commit()
+    return out
+
+
+@router.post("/upload", response_model=list[svc.PackOut], status_code=status.HTTP_201_CREATED)
+def upload_local(admin: AdminUser, db: DbSession, file: UploadFile = File(...)):
+    """HANYA development. Di produksi browser mengunggah langsung ke object storage."""
+    if get_settings().resolved_storage_backend != "local":
+        raise HTTPException(400, {"code": "use_blob_upload", "message": "Di server ini paket diunggah langsung ke object storage"})
+    with tempfile.TemporaryDirectory() as d:
+        path = FilePath(d) / "paket.zip"
+        with path.open("wb") as f:
+            while chunk := file.file.read(1024 * 1024):
+                f.write(chunk)
+        out = svc.add(db, admin, path)
+    db.commit()
+    return out

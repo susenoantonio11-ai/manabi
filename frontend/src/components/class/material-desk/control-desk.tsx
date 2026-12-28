@@ -10,6 +10,7 @@ import type { Category } from "@/lib/schemas";
 import type { DeskText } from "./desk-text";
 import { MeaningSection } from "./meaning-desk";
 import { Head, Notice } from "./parts";
+import { PackSection } from "./pack-section";
 import { ReportSection } from "./report-section";
 import { TipSection } from "./tip-desk";
 import { WhySection } from "./why-desk";
@@ -140,6 +141,7 @@ export function ControlDesk({ T, onItem, onQuiz, onFill, onWhy, onTips, onMeanin
           </table>
           {!!lost && <p className="t-kt">{fill(T.noLevelRow, { n: lost })}</p>}
         </section>
+        <PackSection />
         <WhySection T={T} onOpen={onWhy} />
         <TipSection T={T} onOpen={onTips} />
         <MeaningSection T={T} onOpen={onMeaning} />
