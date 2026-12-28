@@ -7,6 +7,7 @@ import { DAILY_CONVERSATION_CLASS, GRAMMAR_MASTER_CLASS, KANJI_MASTER_CLASS } fr
 import { PROGRAM_CRUMB, PROGRAMS_HREF } from "@/lib/course-labels";
 import { returnToResult } from "@/lib/exam-return";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
+import { MATERIALS_DESK } from "@/lib/question-links";
 
 const k = (key: string) => key as I18nKey;
 
@@ -54,7 +55,7 @@ type Place = { at: RegExp; up?: Crumb[]; here: Here };
 
 const PROGRAM: Crumb = { href: PROGRAMS_HREF, text: PROGRAM_CRUMB.label };
 const STUDIO: Crumb = { href: "/course/add-material", key: "cs.title" };
-const BANK: Crumb = { href: "/resources/question-bank", key: "qbw.title" };
+const MATERIALS: Crumb = { href: MATERIALS_DESK, key: "classShell.addMaterial" };
 const CHOUKAI_ADMIN: Crumb = { href: "/resources/content-studio/choukai", text: "Choukai" };
 const CARDS: Crumb = { href: "/my-learning", text: "My Learning" };
 
@@ -81,8 +82,7 @@ const PLACES: Place[] = [
   { at: /^\/import$/, here: { key: "imp.title" } },
   { at: /^\/import\/jobs\//, up: [{ href: "/import", key: "imp.title" }], here: { key: "imx.review_hasil_import" } },
   { at: /^\/resources\/page-videos$/, here: { key: "pageVideos.title" } },
-  { at: /^\/resources\/question-bank$/, here: { key: "qbw.title" } },
-  { at: /^\/resources\/question-bank\/questions\//, up: [BANK], here: { key: "pageBack.question" } },
+  { at: /^\/resources\/question-bank\/questions\//, up: [MATERIALS], here: { key: "pageBack.question" } },
   { at: /^\/resources\/content-studio\/files$/, up: [STUDIO], here: { key: "hero.media.title" } },
   { at: /^\/resources\/content-studio\/choukai$/, up: [STUDIO], here: { text: "Choukai" } },
   { at: /^\/resources\/content-studio\/choukai\/[^/]+$/, up: [STUDIO, CHOUKAI_ADMIN], here: { key: "pageBack.material" } },

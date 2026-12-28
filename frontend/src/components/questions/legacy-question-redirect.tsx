@@ -5,11 +5,11 @@ import { useEffect } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PROGRAMS_HREF } from "@/lib/course-labels";
-import { adminQuestionPath, learnerQuestionPath, QUESTION_BANK_HOME } from "@/lib/question-links";
+import { adminQuestionPath, learnerQuestionPath, MATERIALS_DESK, QUIZ_DESK } from "@/lib/question-links";
 
 /**
  * Question bank lama (/questions/*) sudah dihapus. Tautan lama (bookmark, riwayat browser, tautan di catatan)
- * dialihkan: admin ke Question Bank Resources Studio, learner ke tampilan soal / Course.
+ * dialihkan: admin ke Tambah Materi atau halaman soalnya, learner ke tampilan soal / Course.
  */
 export function LegacyQuestionRedirect({ target }: { target: "list" | "detail" | "edit" | "new" }) {
   const { user, status } = useAuth();
@@ -19,11 +19,11 @@ export function LegacyQuestionRedirect({ target }: { target: "list" | "detail" |
     if (status === "loading" || (status === "authenticated" && !user)) return;
     const admin = user?.role === "admin";
     const id = params?.id;
-    let href = admin ? QUESTION_BANK_HOME : PROGRAMS_HREF;
+    let href = admin ? MATERIALS_DESK : PROGRAMS_HREF;
     if (id && (target === "detail" || target === "edit")) {
       href = admin ? adminQuestionPath(id, target === "edit" ? "/edit" : "") : learnerQuestionPath(id);
     } else if (target === "new" && admin) {
-      href = `${QUESTION_BANK_HOME}/questions/new`;
+      href = QUIZ_DESK;
     }
     router.replace(href);
   }, [status, user, params, target, router]);

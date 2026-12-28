@@ -28,7 +28,7 @@ const id = {
     questions: {
       writing: { name: "Ditulis AI", title: "{n} soal sedang ditulis", note: "Drafnya pindah sendiri ke Perlu diperiksa.", go: "Buka meja kuis" },
       review: { name: "Perlu diperiksa", title: "{n} soal menunggu kamu periksa", note: "Hanya soal yang kamu tandai sudah diperiksa yang terbit.", go: "Periksa soal" },
-      live: { name: "Terbit", title: "{n} soal bisa dikerjakan siswa", note: "Dipakai di latihan, kuis, dan simulasi.", go: "Buka Question Bank" },
+      live: { name: "Terbit", title: "{n} soal bisa dikerjakan siswa", note: "Dipakai di latihan, kuis, dan simulasi.", go: "Lihat persediaan soal" },
       reported: { name: "Dilaporkan", title: "{n} soal dilaporkan siswa", note: "Periksa kuncinya, lalu tutup laporannya.", go: "Lihat laporan" },
     },
     videos: {
@@ -133,7 +133,7 @@ const id = {
     noMatch: "Tidak ada siswa yang cocok. Coba nama lain atau pilih Semua.",
     nobody: "Belum ada siswa yang mendaftar.",
   },
-  desk: { title: "Meja kerja", material: "Tambah Materi", bank: "Question Bank", video: "Kelola Video", book: "Kurikulum", exam: "Coba ruang ujian", media: "Media Library" },
+  desk: { title: "Meja kerja", material: "Tambah Materi", video: "Kelola Video", book: "Kurikulum", exam: "Coba ruang ujian", media: "Media Library" },
   ac: {
     title: "Akun",
     profile: "Nama, email, dan bahasa",
@@ -192,7 +192,7 @@ const en: ControlText = {
     questions: {
       writing: { name: "AI is writing", title: "Questions being written: {n}", note: "The drafts move to To check by themselves.", go: "Open the quiz desk" },
       review: { name: "To check", title: "Questions waiting for your check: {n}", note: "Only questions you mark as checked are published.", go: "Check questions" },
-      live: { name: "Published", title: "Questions students can answer: {n}", note: "Used in practice, quizzes, and simulations.", go: "Open Question Bank" },
+      live: { name: "Published", title: "Questions students can answer: {n}", note: "Used in practice, quizzes, and simulations.", go: "See the question supply" },
       reported: { name: "Reported", title: "Questions reported by students: {n}", note: "Check the answer key, then close the report.", go: "See the reports" },
     },
     videos: {
@@ -297,7 +297,7 @@ const en: ControlText = {
     noMatch: "No student matches. Try another name or choose All.",
     nobody: "No student has signed up yet.",
   },
-  desk: { title: "Work desks", material: "Add Material", bank: "Question Bank", video: "Manage Videos", book: "Curriculum", exam: "Try the exam room", media: "Media Library" },
+  desk: { title: "Work desks", material: "Add Material", video: "Manage Videos", book: "Curriculum", exam: "Try the exam room", media: "Media Library" },
   ac: {
     title: "Account",
     profile: "Name, email, and language",
@@ -355,7 +355,7 @@ const ja: ControlText = {
     questions: {
       writing: { name: "AIが作成中", title: "作成中の問題 {n}問", note: "下書きは自動で「確認待ち」に移ります。", go: "クイズの机を開く" },
       review: { name: "確認待ち", title: "確認待ちの問題 {n}問", note: "確認済みにした問題だけが公開されます。", go: "問題を確認する" },
-      live: { name: "公開中", title: "学生が解ける問題 {n}問", note: "練習、クイズ、模擬試験で使われます。", go: "問題バンクを開く" },
+      live: { name: "公開中", title: "学生が解ける問題 {n}問", note: "練習、クイズ、模擬試験で使われます。", go: "問題の在庫を見る" },
       reported: { name: "報告あり", title: "学生から報告された問題 {n}問", note: "正解を確認してから、報告を閉じてください。", go: "報告を見る" },
     },
     videos: {
@@ -460,7 +460,7 @@ const ja: ControlText = {
     noMatch: "該当する学生がいません。別の名前で探すか、「すべて」を選んでください。",
     nobody: "まだ登録した学生はいません。",
   },
-  desk: { title: "作業机", material: "教材追加", bank: "問題バンク", video: "動画管理", book: "カリキュラム", exam: "試験室を試す", media: "メディアライブラリ" },
+  desk: { title: "作業机", material: "教材追加", video: "動画管理", book: "カリキュラム", exam: "試験室を試す", media: "メディアライブラリ" },
   ac: {
     title: "アカウント",
     profile: "名前、メール、言語",

@@ -665,22 +665,6 @@ html { scroll-padding-top: var(--mnb-promo); }
   filter: blur(2px);
 }
 
-/* ===== Question Bank (fuji-koi) =====
-   Dipakai bersama .manabi-omatsuri supaya warna, gradasi, dan bentuk sama dengan Kosakata & Kanji.
-   Di sini hanya kelas bantu khusus Question Bank. */
-.manabi-kyoto [data-slot="native-select"],
-.manabi-kyoto select,
-.manabi-kyoto [data-slot="input"],
-.manabi-kyoto [data-slot="button"][data-variant="outline"] {
-  background-color: rgb(255 255 255 / 0.9);
-}
-.dark .manabi-kyoto [data-slot="native-select"],
-.dark .manabi-kyoto select,
-.dark .manabi-kyoto [data-slot="input"],
-.dark .manabi-kyoto [data-slot="button"][data-variant="outline"] {
-  background-color: rgb(36 24 28 / 0.9);
-}
-
 /* ===== Kosakata & Kanji (omatsuri) =====
    Hanya di dalam .manabi-omatsuri. Ivory, cream, soft pink, vermilion, burgundy sesuai CSS antonio. */
 .manabi-omatsuri {

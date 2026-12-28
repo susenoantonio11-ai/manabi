@@ -1,5 +1,7 @@
 # 37. Workflow konten: Content Studio → Question Bank → Learning Materials / Media Library
 
+> Halaman daftarnya dihapus sejak docs/179. Data dan API-nya tetap.
+
 Sumber: paket "MANABI Content Workflow Upgrade" (master prompt, diagram, 4 mockup, CSS, kode referensi, checklist QA).
 Mockup hanya acuan visual. Semua angka di UI berasal dari API.
 

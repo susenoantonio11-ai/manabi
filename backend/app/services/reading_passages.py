@@ -378,7 +378,7 @@ def _job_candidates(db: Session, user: User, rec: ReadingPassage, ids: list[uuid
         if rec.job_id is not None and c.job_id != rec.job_id:
             raise _err(422, "incompatible_link", "Soal dan bacaan berasal dari dokumen/job yang berbeda")
         if c.review_status == ReviewStatus.APPROVED:
-            raise _err(409, "already_approved", "Soal sudah disimpan ke Question Bank. Ubah tautannya dari Question Bank.")
+            raise _err(409, "already_approved", "Soal sudah disimpan ke bank soal, jadi tautan bacaannya tidak bisa diubah di sini.")
         out.append(c)
     return out
 
