@@ -26,7 +26,7 @@
 
 .tm .t-gd { display: grid; align-items: start; grid-template-columns: minmax(0, 1fr) 272px; gap: 32px; }
 .tm .t-main { min-width: 0; }
-.tm .t-side { position: sticky; top: 88px; padding-top: 14px; }
+.tm .t-side { position: sticky; top: calc(var(--mnb-head) + 8px); padding-top: 14px; }
 .tm .t-sc { margin: 0; padding: 16px 0; border-bottom: 1px solid var(--ln); }
 .tm .t-hd { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 8px 15px; padding: 0 0 10px; border: 0; }
 .tm .t-hd > div { min-width: 0; flex: 1 1 320px; }

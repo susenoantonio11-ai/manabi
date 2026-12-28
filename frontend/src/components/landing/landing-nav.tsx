@@ -53,7 +53,7 @@ function PanelLinks({ items, group, current, onPick }: { items: PanelLink[]; gro
 
 /**
  * Header semua halaman (docs/143): pita pengumuman, lalu papan nama stasiun berisi lambang, Beranda, Jelajahi, pencarian, bahasa,
- * My Learning, lonceng, dan akun. Di beranda pita dan papannya selalu terlihat (docs/159).
+ * My Learning, lonceng, dan akun. Pita dan papannya selalu terlihat di semua halaman (docs/178).
  */
 export function LandingNav() {
   const { T, locale, setLocale } = useLandingText();

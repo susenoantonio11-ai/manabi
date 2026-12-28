@@ -79,7 +79,7 @@ html[lang="ja"] .nr-head h1 { font: 900 30px/1.3 var(--f); word-break: auto-phra
 .nr-easier a { font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
 
 /* ---------- Ruang baca: baris alat ---------- */
-.nr-room { --bar: 5rem; }
+.nr-room { --bar: var(--mnb-head); }
 .nr-toolbar { position: sticky; z-index: 30; top: var(--bar); border-bottom: 1.5px solid var(--ink); background: #fff; }
 .nr-toolbar > .lp-wrap { display: flex; gap: 8px; align-items: center; min-height: 62px; padding-block: 8px; }
 .nr-toolbar .mcl-back { flex: none; height: 44px; margin-right: auto; border-width: 1.5px; font-size: 15px; font-weight: 700; }
@@ -166,7 +166,7 @@ html[lang="ja"] .nr-head h1 { font: 900 30px/1.3 var(--f); word-break: auto-phra
 .nr-save[aria-pressed="true"] svg { fill: var(--yellow); }
 .nr-card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .nr-card-head button { display: grid; place-items: center; width: 44px; height: 44px; margin: -8px -10px -8px 0; }
-.nr-card.is-panel { --zen: var(--f); scroll-margin-top: calc(var(--bar) + 90px); max-height: calc(100dvh - var(--bar) - 112px); overflow: auto; background: #f6f4ef; }
+.nr-card.is-panel { --zen: var(--f); scroll-margin-top: calc(var(--bar) - var(--mnb-promo) + 90px); max-height: calc(100dvh - var(--bar) - 112px); overflow: auto; background: #f6f4ef; }
 .is-panel > label { display: block; margin-bottom: 8px; font-weight: 700; font-size: 15px; }
 .is-panel textarea { width: 100%; height: 300px; padding: 12px 14px; border: 1.5px solid var(--ink); border-radius: 8px; background: #fff; color: var(--ink); font-size: 16px; line-height: 1.6; resize: vertical; }
 .is-panel > p { margin-top: 6px; font-size: 14px; }
@@ -211,7 +211,6 @@ html[lang="ja"] .nr-head h1 { font: 900 30px/1.3 var(--f); word-break: auto-phra
   .nr-more > div { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 760px) {
-  .nr-room { --bar: 4rem; }
   .nr-toolbar > .lp-wrap { gap: 7px; min-height: 0; justify-content: space-between; }
   .nr-toolbar > .nr-extra { justify-content: flex-start; }
   .nr-toolbar .mcl-back { width: 44px; margin-right: 0; padding: 0; justify-content: center; font-size: 0; }

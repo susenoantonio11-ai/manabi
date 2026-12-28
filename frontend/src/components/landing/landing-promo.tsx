@@ -2,9 +2,7 @@
 
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
-import { usePathname } from "next/navigation";
 import { Pause, Play } from "lucide-react";
-import { isFocusPage } from "@/lib/focus-pages";
 import { PROGRAM_HREF, PROGRAM_TEXT, type ProgramSlug } from "@/lib/programs";
 import { PROGRAMS_HREF } from "@/lib/course-labels";
 import { useLandingAccount, type Notice } from "./landing-account";
@@ -24,17 +22,15 @@ function readPaused() {
 type Message = { ja: string; text: string; go: string; href: string };
 
 /**
- * Pita pengumuman yang bergerak di atas header (docs/143). Isinya hanya hal yang benar di situs ini: tanpa harga, potongan, atau
+ * Pita pengumuman yang bergerak di atas header, selalu terlihat di semua halaman (docs/143, docs/178). Isinya hanya hal yang benar di situs ini: tanpa harga, potongan, atau
  * hitung mundur. Pesan pertama mengikuti akun: kartu ulangan, program yang dilanjutkan, atau pilih program. Berhenti saat disorot
  * atau dijeda, dan pilihan jeda diingat di perangkat ini.
  */
 export function LandingPromo({ ready, items }: { ready: boolean; items: Notice[] }) {
   const { T, locale } = useLandingText();
   const acc = useLandingAccount();
-  const pathname = usePathname();
   const saved = useSyncExternalStore(noSubscribe, readPaused, () => false);
   const [chosen, setChosen] = useState<boolean | null>(null);
-  if (isFocusPage(pathname) || /^\/(login|register)$/.test(pathname)) return null;
 
   const P = T.promo;
   const paused = chosen ?? saved;

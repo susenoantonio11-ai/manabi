@@ -96,11 +96,6 @@ const promo = async (login, text) => {
   await q.mouse.move(700, 600);
   await q.evaluate(() => document.activeElement.blur());
   ok(await moves(q), "berjalan lagi");
-  for (const path of login ? ["/tutor"] : ["/tutor", "/login"]) {
-    await q.goto(`${B}${path}`);
-    await q.getByTestId("lp-header").first().waitFor();
-    ok((await q.getByTestId("lp-promo").count()) === 0, `tanpa pita di ${path}`);
-  }
   await q.context().close();
 };
 await Promise.all([promo(true, "7 kartu perlu diulang"), promo(false, "tanpa daftar")]);
@@ -116,6 +111,29 @@ const visit = async (path) => {
 };
 await Promise.all(PROGRAM.map(([, path]) => visit(path)));
 await Promise.all(FEATURES.filter((x) => !/[#?]/.test(x)).map(visit));
+
+// Pita dan panel atas selalu terlihat di SEMUA halaman, juga kelas, ujian, latihan, dan akun (docs/178)
+const PAGES = ["/", "/exam", "/exam/prep", "/exam/study", "/my-learning", "/smart-classroom", "/grammar", "/grammar/learn", "/kanji/learn", "/kanji/flashcard", "/vocabulary/flashcard", "/practice/reading/library", "/practice/reading/library?article=200131", "/course/jlpt", "/course/jft", "/course/introduce-to-japanese", "/course/add-material", "/about/kurikulum", "/sources", "/tutor", "/settings", "/program", "/mock-exam/session/3f2b8c1e-0000-4000-8000-000000000002", "/ruang-kendali", "/login", "/register"];
+const pinned = async (path, width) => {
+  const q = await open(width, { path, login: !/^\/(login|register)$/.test(path) });
+  await q.waitForTimeout(500);
+  let why = "";
+  for (const y of [0, 700, 1e6]) {
+    await q.evaluate((v) => scrollTo({ top: v, behavior: "instant" }), y);
+    const [a, b, c, d, head] = await q.evaluate(() => {
+      const probe = document.body.appendChild(Object.assign(document.createElement("div"), { style: "position:absolute;height:var(--mnb-head)" }));
+      const head = probe.offsetHeight;
+      probe.remove();
+      const seen = (e) => [...document.querySelectorAll(e)].find((x) => x.offsetHeight).getBoundingClientRect();
+      return [seen(".lp-promo").top, seen(".lp-promo").bottom, seen(".lp-header").top, seen(".lp-header").bottom, head];
+    });
+    if (a !== 0 || Math.abs(b - c) > 0.5 || Math.abs(d - head) > 0.5) why ||= `digulung ${y}: ${[a, b, c, d, head]}`;
+  }
+  ok(!why, `pita dan panel atas selalu terlihat di ${path} (${width}) ${why}`);
+  await q.context().close();
+};
+const jobs = PAGES.flatMap((x) => [1440, 390].map((w) => [x, w]));
+await Promise.all([0, 1, 2, 3].map(async () => { for (let j; (j = jobs.shift()); ) await pinned(...j); }));
 
 const TITLE = { id: "Fitur", en: "Features", ja: "機能" };
 const tidy = async (locale, login, width) => {

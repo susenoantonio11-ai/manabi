@@ -416,7 +416,7 @@ export function QuestionForm({ initial, aiSlot }: { initial?: QuestionDetail; ai
             )}
           </CardContent>
         </Card>
-        <div className="flex gap-2 lg:sticky lg:top-20">
+        <div className="flex gap-2 lg:sticky lg:top-[calc(var(--mnb-head)+1rem)]">
           <Button type="submit" disabled={saving} className="flex-1">
             {saving && <Spinner />} {editing ? tx("qf.simpan_perubahan") : tx("qf.simpan_soal")}
           </Button>
