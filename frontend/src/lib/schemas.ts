@@ -20,6 +20,8 @@ export const userSchema = z.object({
   email: z.string(),
   display_name: z.string(),
   role: z.enum(["learner", "admin"]),
+  /** Akun official yang sedang melihat situs sebagai siswa (docs/172) */
+  viewing: z.boolean().optional(),
   is_demo: z.boolean(),
   created_at: z.string(),
   settings: userSettingsSchema.nullable().optional(),

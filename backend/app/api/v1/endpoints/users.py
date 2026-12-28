@@ -25,7 +25,7 @@ def delete_me(request: Request, response: Response, body: AccountDelete, user: C
     Siswa boleh memakai kata sandi akun atau kata sandi ID Siswa, karena banyak yang hanya hafal salah satunya.
     Data miliknya ikut terhapus lewat aturan CASCADE di database. Akun official memegang materi yang dipakai semua
     siswa, jadi tidak bisa dihapus dari sini."""
-    if user.role == UserRole.ADMIN:
+    if user.role == UserRole.ADMIN or user.viewing:
         raise HTTPException(status.HTTP_403_FORBIDDEN,
                             {"code": "admin_account", "message": "Akun official tidak bisa dihapus dari sini"})
     student = student_portal.get_by_user(db, user.id)

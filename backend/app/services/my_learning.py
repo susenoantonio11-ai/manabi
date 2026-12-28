@@ -163,6 +163,48 @@ def stays(spans: list[tuple[datetime, datetime, str]], tz: ZoneInfo) -> dict[dat
     return found
 
 
+def attended(spans: list[tuple[datetime, datetime, str]], here: list[tuple[datetime, datetime, str]], tz: ZoneInfo) -> list[tuple[datetime, datetime, str]]:
+    """Kegiatan belajar ditambah waktu di halaman belajar. Hanya membuka halaman sebentar belum dihitung hadir."""
+    busy = {end.astimezone(tz).date() for _, end, _ in spans}
+    stayed: dict[date, timedelta] = defaultdict(timedelta)
+    for start, end, _ in here:
+        stayed[start.astimezone(tz).date()] += end - start
+    return spans + [p for p in here if (day := p[0].astimezone(tz).date()) in busy or stayed[day] >= MIN_PRESENCE]
+
+
+def month_of_all(db: Session, zones: dict[uuid.UUID, ZoneInfo]) -> dict[uuid.UUID, tuple[datetime | None, int]]:
+    """{siswa: (terakhir belajar, jumlah hari hadir bulan ini)} untuk ruang kendali. Aturan hadirnya sama dengan absensi,
+    tetapi semua siswa dibaca sekaligus supaya daftarnya tetap cepat."""
+    now = datetime.now(UTC)
+    since = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0) - timedelta(days=2)
+    last: dict[uuid.UUID, datetime] = {}
+    spans: dict[uuid.UUID, list[tuple[datetime, datetime, str]]] = defaultdict(list)
+    here: dict[uuid.UUID, list[tuple[datetime, datetime, str]]] = defaultdict(list)
+    for owner, at in ((UserAnswer.user_id, UserAnswer.answered_at), (CardReview.user_id, CardReview.reviewed_at), (ClassNote.user_id, ClassNote.updated_at),
+                      (ChoukaiAttempt.user_id, func.coalesce(ChoukaiAttempt.submitted_at, ChoukaiAttempt.started_at)), (StudyPresence.user_id, StudyPresence.last_at)):
+        for uid, t in db.execute(select(owner, func.max(at)).where(owner.in_(zones)).group_by(owner)):
+            last[uid] = max(last.get(uid, t), t)
+    for uid, at, ms in db.execute(select(UserAnswer.user_id, UserAnswer.answered_at, UserAnswer.time_spent_ms)
+                                  .where(UserAnswer.user_id.in_(zones), UserAnswer.answered_at >= since)):
+        spans[uid].append((at - timedelta(milliseconds=min(ms or 0, MAX_MS)), at, "practice"))
+    for uid, start, end in db.execute(select(ChoukaiAttempt.user_id, ChoukaiAttempt.started_at, ChoukaiAttempt.submitted_at)
+                                      .where(ChoukaiAttempt.user_id.in_(zones), ChoukaiAttempt.started_at >= since)):
+        spans[uid].append((start, max(start, min(end or start, start + MAX_TALK)), "listening"))
+    for uid, t in db.execute(select(CardReview.user_id, CardReview.reviewed_at).where(CardReview.user_id.in_(zones), CardReview.reviewed_at >= since)):
+        spans[uid].append((t, t, "cards"))
+    for uid, *times in db.execute(select(ClassNote.user_id, ClassNote.created_at, ClassNote.updated_at, ClassNote.finished_at)
+                                  .where(ClassNote.user_id.in_(zones), ClassNote.updated_at >= since)):
+        spans[uid] += [(t, t, "class") for t in times if t and t >= since]
+    for uid, start, end, kind in db.execute(select(StudyPresence.user_id, StudyPresence.started_at, StudyPresence.last_at, StudyPresence.activity)
+                                            .where(StudyPresence.user_id.in_(zones), StudyPresence.last_at >= since)):
+        here[uid].append((start, end, kind))
+    out = {}
+    for uid, tz in zones.items():
+        first = now.astimezone(tz).date().replace(day=1)
+        out[uid] = last.get(uid), sum(d >= first for d in stays(attended(spans[uid], here[uid], tz), tz))
+    return out
+
+
 def load(db: Session, user: User) -> Facts:
     tz = ZoneInfo(user.settings.timezone if user.settings else "Asia/Jakarta")
 
@@ -224,15 +266,9 @@ def load(db: Session, user: User) -> Facts:
                 spans.append((t, t, "class"))
         if done:
             lessons.append((local(done), course))
-    busy = {local(end) for _, end, _ in spans}
     here = [(p.started_at, p.last_at, p.activity) for p in db.scalars(select(StudyPresence).where(StudyPresence.user_id == user.id))]
-    stayed: dict[date, timedelta] = defaultdict(timedelta)
-    for start, end, _ in here:
-        stayed[local(start)] += end - start
-    # Hanya membuka halaman sebentar belum dihitung hadir
-    spans += [p for p in here if local(p[0]) in busy or stayed[local(p[0])] >= MIN_PRESENCE]
     sittings.sort(key=lambda s: s.day)
-    return Facts(user, tz, today, answers, sittings, blanks, _tasks(db, user, today), lessons, stays(spans, tz), enrollment.list_for_user(db, user.id))
+    return Facts(user, tz, today, answers, sittings, blanks, _tasks(db, user, today), lessons, stays(attended(spans, here, tz), tz), enrollment.list_for_user(db, user.id))
 
 
 def _tasks(db: Session, user: User, today: date) -> list[Task]:
