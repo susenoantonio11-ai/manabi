@@ -15,7 +15,7 @@ import { api } from "@/lib/api";
 import { cardSchema } from "@/lib/card-schemas";
 import { COLLECT_SAVED_EVENT, SOURCE_LABEL, STATUS_LABEL, quickSaveOutSchema } from "@/lib/collect-schemas";
 import { kanjiDetailSchema, type KanjiDetail } from "@/lib/library-schemas";
-import { speakJa } from "@/lib/speech";
+import { speakJa } from "@/lib/ja-voice";
 import { cn } from "@/lib/utils";
 import { detailSchema, type VocabDetail } from "@/lib/vocab-schemas";
 import type { z } from "zod";

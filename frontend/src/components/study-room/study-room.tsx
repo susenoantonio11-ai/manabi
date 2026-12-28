@@ -33,6 +33,7 @@ import { STUDY_TEXT } from "./study-text";
 import { usePrefs } from "./use-prefs";
 import "@/components/course/course-hub.css";
 import "@/components/class/classroom.css";
+import { useVoicePace } from "@/lib/sensei-voice";
 import "./study-room.css";
 
 /** Kelas JFT dalam urutan ujiannya. */
@@ -68,6 +69,7 @@ export function StudyRoom() {
   const { access, loading, gateHref } = useExamAccess();
   const asked = roomOf(params);
   const jft = asked.exam === "jft";
+  useVoicePace(jft ? "jft" : asked.level);
   const [alone, setBare] = useState(false);
   const [retry, setRetry] = useState<Retry | null>(null);
   const session = useStudySession(asked, params.get("s"), access, (opened) => {

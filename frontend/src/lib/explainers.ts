@@ -229,12 +229,12 @@ export const sceneLang = (s: ExplainScene, lang: ExplainLang): ExplainLang => (i
 /** Naskah admin (hanya isi yang bisa diedit) menjadi urutan lengkap yang ditonton siswa. */
 export const playable = (x: ExplainerAdmin): Explainer => ({ ...x, scenes: [x.opening, ...x.scenes, x.closing] });
 
-/** Alamat suara satu adegan (MP3 dari server). v = penanda isi, supaya naskah yang diedit tidak memakai audio lama. */
+/** Alamat suara satu adegan (MP3 dari server). v = penanda isi, supaya naskah yang diedit tidak memakai audio lama, diawali versi suaranya. */
 export function sceneAudioUrl(x: Explainer, scene: number, lang: ExplainLang, voice: string, narrator?: string | null) {
   const spoken = sceneLang(x.scenes[scene], lang);
   let h = 0;
   for (const c of x.scenes[scene].say[spoken]) h = (Math.imul(h, 31) + c.codePointAt(0)!) | 0;
-  return `/api/v1/study/explainers/${x.id}/audio/${scene}?lang=${spoken}&voice=${voice}&v=${(h >>> 0).toString(36)}${narrator && voice === "male" ? "&by=sensei" : ""}`;
+  return `/api/v1/study/explainers/${x.id}/audio/${scene}?lang=${spoken}&voice=${voice}&v=2${(h >>> 0).toString(36)}${narrator && voice === "male" ? "&by=sensei" : ""}`;
 }
 
 /** Perkiraan lama pembahasan dalam detik (tempo suara server, sama dengan speech.seconds di backend). */

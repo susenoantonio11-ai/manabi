@@ -27,7 +27,7 @@ def test_voice_is_made_once_for_everyone(client, kanji, monkeypatch, tmp_path): 
     assert client.get(f"{API}/kanji/日/voice").status_code == 401
     register(client)
     said = []
-    monkeypatch.setattr(tts, "synthesize", lambda t, voice="male", speed=1.0: said.append(t) or _wav())
+    monkeypatch.setattr(tts, "synthesize", lambda t, voice="male", speed=1.0, level=None: said.append(t) or _wav())
     monkeypatch.setattr(speech.storage, "get_storage", lambda s=LocalStorage(str(tmp_path)): s)
     speech._mem.clear()
     r = client.get(f"{API}/kanji/日/voice")
@@ -53,7 +53,7 @@ def test_server_voice_off_is_honest(client, kanji, monkeypatch, tmp_path):  # no
 
 def test_busy_engine_never_queues_everyone(monkeypatch, tmp_path):
     monkeypatch.setattr(speech.storage, "get_storage", lambda s=LocalStorage(str(tmp_path)): s)
-    monkeypatch.setattr(tts, "synthesize", lambda t, voice="male", speed=1.0: _wav())
+    monkeypatch.setattr(tts, "synthesize", lambda t, voice="male", speed=1.0, level=None: _wav())
     monkeypatch.setattr(kanji_voice, "_making", threading.BoundedSemaphore(1))
     speech._mem.clear()
     done = kanji_voice.audio("ひ")

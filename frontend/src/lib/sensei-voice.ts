@@ -7,10 +7,24 @@
  * browser hanya cadangan bila server suara mati. Audionya tidak bisa dianalisis, jadi mulut digerakkan oleh event batas kata (onboundary) dari mesin suara perangkat. Bukan sinkron bibir
  * per fonem, dan UI tidak mengklaimnya.
  */
+import { useEffect } from "react";
 import { guestHeaders, tryRefresh } from "@/lib/api";
 import { EMULATED_MALE_PITCH, jaVoices, speechSupported, TTS_VOLUME } from "@/lib/speech";
 
 export type ServerVoice = "male" | "female";
+/** Level yang menentukan kecepatan bicara di server (satu tabel: PACE di backend/app/services/tts.py). */
+let pace: string | null = null;
+/** Pasang level halaman ini: semua ucapan Jepang di halaman ini memakai kecepatan levelnya (docs/185). */
+export function useVoicePace(level: number | "jft" | null | undefined) {
+  useEffect(() => {
+    if (level !== "jft" && !(level && level >= 1 && level <= 5)) return;
+    const before = pace;
+    pace = String(level);
+    return () => {
+      pace = before;
+    };
+  }, [level]);
+}
 export type ServerVoiceStatus = {
   available: boolean;
   reason?: string;
@@ -301,14 +315,14 @@ export class SenseiVoice {
     return result;
   }
 
-  private wav(text: string, voice: ServerVoice, speed: number, lang: string): Promise<ArrayBuffer> {
-    const key = `${lang}|${voice}|${speed}|${text}`;
+  private wav(text: string, voice: ServerVoice, speed: number, lang: string, level: string | null, keep: boolean): Promise<ArrayBuffer> {
+    const key = `${lang}|${voice}|${speed}|${level}|${text}`;
     const hit = this.wavs.get(key);
     if (hit) return hit;
     const p = audioFetch(`${BASE}/tts`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text, voice, speed, lang }),
+      body: JSON.stringify({ text, voice, speed, lang, level, keep }),
     });
     p.catch(() => this.wavs.delete(key));
     this.wavs.set(key, p);
@@ -356,9 +370,10 @@ export class SenseiVoice {
   /** Suara server: mulut digerakkan oleh amplitudo audio yang diputar. "failed" = pakai suara perangkat. */
   speakServer(
     sentences: string[],
-    { voice = "male", speed = 1, lang = "ja", onChunk }: { voice?: ServerVoice; speed?: number; lang?: string; /** Potongan ke-n mulai berbunyi. */ onChunk?: (i: number) => void } = {},
+    { voice = "male", speed = 1, lang = "ja", keep = true, onChunk }: { voice?: ServerVoice; speed?: number; lang?: string; /** false = ucapan sekali pakai (jawaban chat), tidak disimpan server. */ keep?: boolean; /** Potongan ke-n mulai berbunyi. */ onChunk?: (i: number) => void } = {},
   ): Promise<Result> {
-    return this.playAll(sentences.map((s) => () => this.wav(s, voice, speed, lang)), onChunk);
+    const level = pace;
+    return this.playAll(sentences.map((s) => () => this.wav(s, voice, speed, lang, level, keep)), onChunk);
   }
 
   private async playAll(loads: (() => Promise<ArrayBuffer>)[], onChunk?: (i: number) => void): Promise<Result> {

@@ -180,8 +180,8 @@ async function sound() {
   const wav = Buffer.alloc(44 + 48000 * 3);
   wav.write("RIFF", 0); wav.writeUInt32LE(wav.length - 8, 4); wav.write("WAVEfmt ", 8); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
   wav.writeUInt32LE(24000, 24); wav.writeUInt32LE(48000, 28); wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write("data", 36); wav.writeUInt32LE(wav.length - 44, 40);
-  p.on("request", (r) => r.url().endsWith("/voice") && asked.push(decodeURIComponent(r.url().split("/").at(-2))));
-  if (!process.env.REAL_TTS) await p.route("**/voice", (r) => r.fulfill({ contentType: "audio/wav", body: wav }));
+  p.on("request", (r) => /\/voice(\?|$)/.test(r.url()) && asked.push(decodeURIComponent(r.url().split("/").at(-2))));
+  if (!process.env.REAL_TTS) await p.route(/\/voice(\?|$)/, (r) => r.fulfill({ contentType: "audio/wav", body: wav }));
   await p.route("**/review", (r) => r.abort());
   const played = () => p.evaluate(() => window.played);
   await p.goto(B + PAGE);
@@ -212,8 +212,9 @@ async function sound() {
   await at("flashcard-start").click();
   ok((await at("flashcard-sound").getAttribute("aria-pressed")) === "false", "pilihan suara diingat");
   // Server suara mati
-  await p.unroute("**/voice");
-  await p.route("**/voice", (r) => r.fulfill({ status: 503, json: {} }));
+  await p.unrouteAll();
+  await p.route("**/review", (r) => r.abort());
+  await p.route(/\/voice(\?|$)/, (r) => r.fulfill({ status: 503, json: {} }));
   await p.reload();
   await at("flashcard-start").click();
   await at("flashcard-sound").click();

@@ -58,5 +58,5 @@ export async function source(c: Clip): Promise<number | string> {
   if ("book" in c) return once(`buku-${c.version}-${c.book}.m4a`, () => raw(`/site/curriculum/${c.version}/audio/${c.book}`));
   if ("file" in c) return once(c.name, () => raw(c.file));
   const { who } = voiceAtom.get();
-  return once(`tts-${who === "male" ? "" : "p-"}${hash(c.tts)}.wav`, () => raw("/study/tts", { method: "POST", body: { text: c.tts, voice: who, speed: 1, lang: "ja" } }));
+  return once(`tts2-${who === "male" ? "" : "p-"}${hash(c.tts)}.mp3`, () => raw("/study/tts", { method: "POST", body: { text: c.tts, voice: who, speed: 1, lang: "ja" } }));
 }

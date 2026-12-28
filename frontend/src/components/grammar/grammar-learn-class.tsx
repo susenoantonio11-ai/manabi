@@ -49,7 +49,7 @@ import { GRAMMAR_MASTER_CLASS, MANABI_SENSEI } from "@/lib/brand-assets";
 import { grammarStateSchema, STATUS_LABEL, type GrammarItem, type GrammarStatus } from "@/lib/grammar-schemas";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { addMaterialHref } from "@/lib/material-destinations";
-import { speakJa } from "@/lib/speech";
+import { readJa, speakJa, stopJa } from "@/lib/ja-voice";
 import {
   emitGrammarChanged,
   FURIGANA_KEY,
@@ -162,27 +162,16 @@ export function GrammarLearnClass() {
 
   const [expanded, setExpanded] = useState<Record<number, boolean>>({});
   const [showTr, setShowTr] = useState(true);
-  /** Audio Reader (TTS) bawaan browser: membaca semua contoh kalimat berurutan, gratis, tanpa server. */
+  /** Baca semua contoh kalimat berurutan dengan suara server. */
   const [speaking, setSpeaking] = useState<number | null>(null);
   const stopAll = useCallback(() => {
-    if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
+    stopJa();
     setSpeaking(null);
   }, []);
   const readAll = (lines: string[]) => {
-    if (typeof window === "undefined" || !("speechSynthesis" in window) || !lines.length) return;
-    const synth = window.speechSynthesis;
-    synth.cancel();
-    const voice = synth.getVoices().find((v) => v.lang.toLowerCase().startsWith("ja"));
-    lines.forEach((line, i) => {
-      const u = new SpeechSynthesisUtterance(line);
-      u.lang = "ja-JP";
-      if (voice) u.voice = voice;
-      u.onstart = () => setSpeaking(i);
-      u.onend = () => i === lines.length - 1 && setSpeaking(null);
-      u.onerror = () => setSpeaking(null);
-      synth.speak(u);
-    });
+    if (!lines.length) return;
     setSpeaking(0);
+    void readJa(lines, { onIndex: (i) => setSpeaking(i < 0 ? null : i) });
   };
   useEffect(() => stopAll, [current?.id, stopAll]);
   const [furigana, setFurigana] = useState(true);

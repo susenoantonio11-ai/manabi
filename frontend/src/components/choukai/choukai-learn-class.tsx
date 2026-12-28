@@ -75,7 +75,7 @@ import { choukaiTalkKey } from "@/lib/explainers";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { choukaiRoomHref } from "@/lib/practice-links";
 import { addMaterialHref } from "@/lib/material-destinations";
-import { readSentences, speechSupported } from "@/lib/speech";
+import { readJa, stopJa } from "@/lib/ja-voice";
 import { readerSchema, type ReaderOut } from "@/lib/study-schemas";
 import { ClipPlayerBar } from "./clip-player-bar";
 import { categoryOf, isPractical } from "@/lib/choukai-categories";
@@ -278,28 +278,24 @@ export function ChoukaiLearnClass() {
   const translationRows = byPara(tr?.key === readerKey ? tr.data : null);
   const trError = tr?.key === readerKey ? tr.error : null;
 
-  // Audio Reader (TTS browser): membacakan transkrip baris demi baris. Audio asli tetap sumber utama.
+  // Audio Reader (suara server): membacakan transkrip baris demi baris. Audio asli tetap sumber utama.
   const [ttsOn, setTtsOn] = useState(-1);
-  const [ttsSupport, setTtsSupport] = useState(false);
+  useEffect(() => stopJa, []);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- dukungan Web Speech hanya bisa dicek di browser
-    setTtsSupport(speechSupported());
-  }, []);
-  useEffect(() => {
-    if (ttsSupport) window.speechSynthesis.cancel();
+    stopJa();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- soal berganti: hentikan pembacaan
     setTtsOn(-1);
-  }, [q?.id, ttsSupport]);
+  }, [q?.id]);
   const toggleTts = () => {
     if (ttsOn >= 0) {
-      window.speechSynthesis.cancel();
+      stopJa();
       setTtsOn(-1);
       return;
     }
     if (!lines.length) return;
     player.pause();
-    readSentences(lines, { gender: "female", rate: 1, onIndex: setTtsOn });
     setTtsOn(0);
+    void readJa(lines, { voice: "female", onIndex: setTtsOn });
   };
 
   const answers = session.answers;
@@ -622,11 +618,9 @@ export function ChoukaiLearnClass() {
           </option>
         ))}
       </select>
-      {ttsSupport && (
-        <button type="button" className={`gr-tool${ttsOn >= 0 ? " is-on" : ""}`} aria-pressed={ttsOn >= 0} onClick={toggleTts} disabled={!lines.length} data-testid="choukai-tts">
-          {ttsOn >= 0 ? <Square className="size-4" aria-hidden /> : <Volume2 className="size-4" aria-hidden />} {t("choukaiEco.tts")}
-        </button>
-      )}
+      <button type="button" className={`gr-tool${ttsOn >= 0 ? " is-on" : ""}`} aria-pressed={ttsOn >= 0} onClick={toggleTts} disabled={!lines.length} data-testid="choukai-tts">
+        {ttsOn >= 0 ? <Square className="size-4" aria-hidden /> : <Volume2 className="size-4" aria-hidden />} {t("choukaiEco.tts")}
+      </button>
     </div>
   );
 

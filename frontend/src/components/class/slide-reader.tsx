@@ -3,8 +3,8 @@
 /**
  * Alat baca tab Slide (aturan tetap user 2026-12-20, berlaku di SEMUA halaman kelas):
  * 1. Furigana: hiragana muncul di atas kanji (analisis SudachiPy di server, tanpa AI, POST /study/reader).
- * 2. Audio reader: Text-to-Speech browser dengan pilihan suara perempuan/laki-laki dan kecepatan, kalimat yang
- *    sedang dibaca ditandai.
+ * 2. Audio reader: dua suara tetap MANABI dari server (docs/185) dengan pilihan kecepatan, kalimat yang sedang dibaca
+ *    ditandai.
  * 3. Terjemahan: teks Jepang asli TETAP tampil, terjemahan per kalimat ditaruh di bawah kalimat aslinya (AI, di-cache).
  * Plus Comprehensive Explanation (AI): tata bahasa di kalimat, kosakata kunci, tipe soal, tips dan trik menjawab.
  * Teks bisa diblok untuk disimpan ke Favorit (CollectZone di ClassShell): <rt> furigana tidak ikut terseleksi.
@@ -13,21 +13,17 @@ import { useEffect, useMemo, useState } from "react";
 import { BookOpenCheck, Languages, Lightbulb, Loader2, Pause, Play, Sparkles, Square, Volume2 } from "lucide-react";
 import { ApiError, api } from "@/lib/api";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
-import { jaVoices, readSentences, speechSupported, type VoiceGender } from "@/lib/speech";
+import { readJa, stopJa } from "@/lib/ja-voice";
+import type { ServerVoice } from "@/lib/sensei-voice";
 import { TRANSLATE_LANGS } from "@/lib/translate-langs";
 import { explanationSchema, readerSchema, type Explanation, type ReaderOut } from "@/lib/study-schemas";
 
 const k = (key: string) => key as I18nKey;
 const PREF_KEY = "manabi.slide.reader";
-type Prefs = { furigana: boolean; translate: boolean; gender: VoiceGender; rate: number; voice: string | null; tLang: string | null };
+type Prefs = { furigana: boolean; translate: boolean; gender: ServerVoice; rate: number; tLang: string | null };
 // Suara default laki-laki (user 2026-12-21). Preferensi lama tanpa versi 2 ikut pindah ke suara laki-laki sekali.
-const DEFAULT_PREFS: Prefs = { furigana: true, translate: false, gender: "male", rate: 1, voice: null, tLang: null };
+const DEFAULT_PREFS: Prefs = { furigana: true, translate: false, gender: "male", rate: 1, tLang: null };
 const PREFS_VERSION = 2;
-
-/** "Eddy (Japanese (Japan))" -> "Eddy", "Microsoft Nanami Online (Natural) - Japanese (Japan)" -> "Nanami Online". */
-function shortName(name: string) {
-  return name.replace(/^Microsoft\s+/i, "").replace(/\s*\(.*$/, "").replace(/\s+-\s+.*$/, "").trim() || name;
-}
 
 function aiMessage(e: unknown, t: (k: I18nKey) => string) {
   if (e instanceof ApiError && e.code === "ai_not_configured") return t(k("slideReader.aiOff"));
@@ -44,7 +40,7 @@ export function SlideReader({ text, questionId, explain = true }: { text: string
       const raw = window.localStorage.getItem(PREF_KEY);
       if (raw) {
         const saved = JSON.parse(raw) as Partial<Prefs> & { v?: number };
-        const migrated = saved.v === PREFS_VERSION ? saved : { ...saved, gender: "male" as VoiceGender, voice: null };
+        const migrated = saved.v === PREFS_VERSION ? saved : { ...saved, gender: "male" as ServerVoice };
         // eslint-disable-next-line react-hooks/set-state-in-effect -- memulihkan preferensi alat baca setelah hydration
         setPrefs({ ...DEFAULT_PREFS, ...migrated });
       }
@@ -100,62 +96,37 @@ export function SlideReader({ text, questionId, explain = true }: { text: string
     return out;
   }, [sentences]);
 
-  // Audio reader
+  // Audio reader: dua suara tetap MANABI dari server, suara perangkat hanya cadangan (docs/185)
   const [speaking, setSpeaking] = useState(-1);
   const [paused, setPaused] = useState(false);
-  const [emulated, setEmulated] = useState(false);
-  const [voicesReady, setVoicesReady] = useState(0);
-  // null = belum dicek (render server), supaya hydration tidak berbeda.
-  const [support, setSupport] = useState<boolean | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => stopJa, []);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- dukungan Web Speech hanya bisa dicek di browser
-    setSupport(speechSupported());
-  }, []);
-  const supported = support === true;
-  useEffect(() => {
-    if (!supported) return;
-    const on = () => setVoicesReady((n) => n + 1);
-    window.speechSynthesis.addEventListener("voiceschanged", on);
-    // Sebagian browser (Safari, panel WebKit) mengisi daftar suara belakangan tanpa event voiceschanged:
-    // baca ulang beberapa kali supaya suara laki-laki/perempuan selalu muncul di pilihan.
-    window.speechSynthesis.getVoices();
-    const timers = [100, 500, 1500, 3000, 6000].map((ms) => window.setTimeout(on, ms));
-    return () => {
-      timers.forEach((x) => window.clearTimeout(x));
-      window.speechSynthesis.removeEventListener("voiceschanged", on);
-      window.speechSynthesis.cancel();
-    };
-  }, [supported]);
-  useEffect(() => {
-    if (supported) window.speechSynthesis.cancel();
+    stopJa();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- teks berganti: hentikan audio
     setSpeaking(-1);
-  }, [text, supported]);
-  const voices = useMemo(
-    () => (supported && voicesReady >= 0 ? jaVoices() : { female: [], male: [], all: [] }),
-    [supported, voicesReady],
-  );
-  const hasJaVoice = voices.all.length > 0;
-  const pool = prefs.gender === "male" ? voices.male : voices.female;
-  const voiceValue = `${prefs.gender}|${(pool.find((v) => v.voiceURI === prefs.voice) ?? pool[0])?.voiceURI ?? ""}`;
+    setPaused(false);
+  }, [text]);
   const play = (from = 0) => {
     if (!sentences.length) return;
     setPaused(false);
-    const r = readSentences(
+    setFailed(false);
+    setSpeaking(from);
+    void readJa(
       sentences.slice(from).map((s) => s.ja),
-      { gender: prefs.gender, rate: prefs.rate, voiceURI: prefs.voice, onIndex: (i) => setSpeaking(i < 0 ? -1 : i + from) },
-    );
-    setEmulated(r.emulatedMale);
+      { voice: prefs.gender, speed: prefs.rate, onIndex: (i) => setSpeaking(i < 0 ? -1 : i + from) },
+    ).then((r) => setFailed(r === "failed"));
   };
   const stop = () => {
-    window.speechSynthesis.cancel();
+    stopJa();
     setSpeaking(-1);
     setPaused(false);
   };
+  /** Dilanjutkan dari awal kalimat yang sedang dibaca. */
   const togglePause = () => {
-    if (paused) window.speechSynthesis.resume();
-    else window.speechSynthesis.pause();
-    setPaused(!paused);
+    if (paused) return play(speaking);
+    stopJa();
+    setPaused(true);
   };
 
   const sentenceNode = (i: number) => {
@@ -164,8 +135,8 @@ export function SlideReader({ text, questionId, explain = true }: { text: string
       <span key={i} className={`srd-s${speaking === i ? " is-speaking" : ""}`}>
         <span
           className="srd-ja"
-          onDoubleClick={() => supported && play(i)}
-          title={supported ? t(k("slideReader.readFromHere")) : undefined}
+          onDoubleClick={() => play(i)}
+          title={t(k("slideReader.readFromHere"))}
         >
           {s.tokens.map((tk, j) =>
             tk.r && tk.r !== tk.s ? (
@@ -236,41 +207,13 @@ export function SlideReader({ text, questionId, explain = true }: { text: string
               </button>
             </>
           ) : (
-            <button type="button" className="srd-icon" onClick={() => play(0)} disabled={!supported || !sentences.length} aria-label={t(k("slideReader.play"))} data-testid="slide-audio-play">
+            <button type="button" className="srd-icon" onClick={() => play(0)} disabled={!sentences.length} aria-label={t(k("slideReader.play"))} data-testid="slide-audio-play">
               <Play className="size-4" aria-hidden />
             </button>
           )}
-          <select
-            value={voiceValue}
-            onChange={(e) => {
-              const [g, uri] = e.target.value.split("|");
-              set({ gender: g as VoiceGender, voice: uri || null });
-            }}
-            aria-label={t(k("slideReader.voice"))}
-            data-testid="slide-voice"
-          >
-            <optgroup label={t(k("slideReader.female"))}>
-              {voices.female.length ? (
-                voices.female.map((v) => (
-                  <option key={v.voiceURI} value={`female|${v.voiceURI}`}>
-                    {t(k("slideReader.femaleShort"))} · {shortName(v.name)}
-                  </option>
-                ))
-              ) : (
-                <option value="female|">{t(k("slideReader.female"))}</option>
-              )}
-            </optgroup>
-            <optgroup label={t(k("slideReader.male"))}>
-              {voices.male.length ? (
-                voices.male.map((v) => (
-                  <option key={v.voiceURI} value={`male|${v.voiceURI}`}>
-                    {t(k("slideReader.maleShort"))} · {shortName(v.name)}
-                  </option>
-                ))
-              ) : (
-                <option value="male|">{t(k("slideReader.maleEmulated"))}</option>
-              )}
-            </optgroup>
+          <select value={prefs.gender} onChange={(e) => set({ gender: e.target.value as ServerVoice })} aria-label={t(k("slideReader.voice"))} data-testid="slide-voice">
+            <option value="male">{t(k("slideReader.male"))}</option>
+            <option value="female">{t(k("slideReader.female"))}</option>
           </select>
           <select value={prefs.rate} onChange={(e) => set({ rate: Number(e.target.value) })} aria-label={t(k("slideReader.speed"))}>
             {[0.7, 0.85, 1, 1.2].map((r) => (
@@ -281,8 +224,10 @@ export function SlideReader({ text, questionId, explain = true }: { text: string
           </select>
         </div>
       </div>
-      {(support === false || (supported && voicesReady > 0 && !hasJaVoice) || emulated) && (
-        <p className="srd-note">{!supported ? t(k("slideReader.noSpeech")) : emulated ? t(k("slideReader.emulatedMale")) : t(k("slideReader.noJaVoice"))}</p>
+      {failed && (
+        <p className="srd-note" role="status">
+          {t(k("slideReader.voiceOff"))}
+        </p>
       )}
       {prefs.translate && tr?.key === trKey && tr.error && (
         <p className="srd-note" role="status">

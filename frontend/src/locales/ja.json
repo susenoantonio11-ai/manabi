@@ -4038,9 +4038,6 @@
     "male": "男性の声",
     "speed": "速さ",
     "readFromHere": "ダブルクリックでこの文から読み上げ",
-    "noSpeech": "このブラウザは音声読み上げ（Web Speech）に対応していません。最新の Chrome、Edge、Safari をお試しください。",
-    "noJaVoice": "この端末には日本語の音声がありません。端末の言語設定で日本語の音声を追加してください。",
-    "emulatedMale": "この端末には日本語の男性の声がないため、低い声で代用しています。",
     "translating": "文ごとに翻訳しています...",
     "aiOff": "AI はまだ管理者によって有効化されていません。設定で AI の API キーを登録すると、翻訳と Comprehensive Explanation が表示されます。",
     "failed": "読み込みに失敗しました。もう一度お試しください。",
@@ -4053,10 +4050,8 @@
     "vocab": "重要語彙",
     "tips": "解き方のコツ",
     "aiNotice": "AI による生成です。不安なときは公式教材で確認してください。",
-    "femaleShort": "女性",
-    "maleShort": "男性",
-    "maleEmulated": "男性（低い声で代用、端末に男性の声なし）",
-    "translateLang": "翻訳の言語"
+    "translateLang": "翻訳の言語",
+    "voiceOff": "今は音声を再生できません。少し待ってからもう一度お試しください。"
   },
   "addMaterial": {
     "eyebrow": "MANABI クラス・教材管理",
