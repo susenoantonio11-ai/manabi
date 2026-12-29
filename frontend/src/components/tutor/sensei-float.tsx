@@ -15,17 +15,19 @@ import { SafeText } from "@/components/tutor/safe-text";
 import { api, ApiError } from "@/lib/api";
 import { MANABI_SENSEI } from "@/lib/brand-assets";
 import { isFocusPage } from "@/lib/focus-pages";
-import { useI18n } from "@/lib/i18n/auth-i18n";
-import { GUIDE_HREF, GUIDE_TEXT, HOME_GREETING, isGuideLink } from "./sensei-float-text";
+import { useI18n, type AuthLocale } from "@/lib/i18n/auth-i18n";
+import { TRANSLATE_LANGS } from "@/lib/translate-langs";
+import { GUIDE_HREF, GUIDE_TEXT, homeGreeting, isGuideLink } from "./sensei-float-text";
 import { askLive, SenseiLive, senseiStatusSchema } from "./sensei-live";
 import "./sensei-float.css";
 
-const messageSchema = z.object({ role: z.enum(["user", "assistant"]), content: z.string(), links: z.array(z.string()).optional(), suggestions: z.array(z.string()).optional() });
+const messageSchema = z.object({ role: z.enum(["user", "assistant"]), content: z.string(), links: z.array(z.string()).optional(), suggestions: z.array(z.string()).optional(), lang: z.string().nullish() });
 type Message = z.infer<typeof messageSchema>;
-const replySchema = z.object({ reply: z.string(), links: z.array(z.string()), suggestions: z.array(z.string()).default([]) });
+const replySchema = z.object({ reply: z.string(), links: z.array(z.string()), suggestions: z.array(z.string()).default([]), lang: z.string().nullish() });
 
 const TALK_KEY = "manabi.guide.talk";
 const HELLO_KEY = "manabi.guide.hello";
+const LANG_KEY = "manabi.guide.lang";
 const GREET_KEY = "manabi.guide.greeted";
 /** Lama setiap kalimat sapaan beranda tampil, dan kalimat terakhir yang ditinggal lebih lama. */
 const LINE_MS = 2800;
@@ -52,6 +54,18 @@ function saveTalk(talk: Message[]) {
   }
 }
 
+const isSiteLang = (code: string): code is AuthLocale => code in GUIDE_TEXT;
+
+/** Bahasa jawaban yang pernah dipilih tamu di perangkat ini, terpisah dari bahasa situs. */
+function savedLang(): string | null {
+  try {
+    const code = window.localStorage.getItem(LANG_KEY);
+    return TRANSLATE_LANGS.some((x) => x.code === code) ? code : null;
+  } catch {
+    return null;
+  }
+}
+
 function seenHello() {
   try {
     window.localStorage.setItem(HELLO_KEY, "1");
@@ -70,11 +84,17 @@ function Float({ home }: { home: boolean }) {
   const T = GUIDE_TEXT[locale];
   const [open, setOpen] = useState(false);
   const [hello, setHello] = useState(false);
+  const [lines, setLines] = useState<string[]>([]);
   const [line, setLine] = useState(-1);
   const [held, setHeld] = useState(false);
   const [status, setStatus] = useState<"loading" | "ready" | "off" | "error">("loading");
   /** null = belum diketahui, jadi belum ditulis siapa yang menjawab. */
   const [ai, setAi] = useState<boolean | null>(null);
+  /** Bahasa jawaban pilihan tamu, null = ikut bahasa situs. Akun yang masuk selalu ikut bahasa situs. */
+  const [picked, setPicked] = useState<string | null>(null);
+  const lang = (ai === false && picked) || locale;
+  /** Kalimat pembuka dari server untuk bahasa di luar bahasa situs. */
+  const [start, setStart] = useState<{ lang: string; intro: string; questions: string[] } | null>(null);
   const [talk, setTalk] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
@@ -106,6 +126,7 @@ function Float({ home }: { home: boolean }) {
       id = window.setTimeout(() => {
         greetedHome = true;
         seenHello();
+        setLines(homeGreeting(new Date().getHours()));
         setLine(0);
       }, 1200);
     });
@@ -118,10 +139,10 @@ function Float({ home }: { home: boolean }) {
   // Kalimat berikutnya. Berhenti selama disorot atau difokuskan, supaya sempat dibaca.
   useEffect(() => {
     if (line < 0 || held || open || !home) return;
-    const last = line === HOME_GREETING.length - 1;
+    const last = line === lines.length - 1;
     const id = window.setTimeout(() => setLine(last ? -1 : line + 1), last ? LAST_MS : LINE_MS);
     return () => window.clearTimeout(id);
-  }, [line, held, open, home]);
+  }, [line, lines, held, open, home]);
 
   // Halaman lain: sapaan kecil sekali saja, untuk pengunjung yang belum pernah melihat tombol ini
   useEffect(() => {
@@ -155,6 +176,18 @@ function Float({ home }: { home: boolean }) {
     };
   }, [open]);
 
+  // Pembuka dalam bahasa pilihan tamu. Gagal dimuat = pembuka bahasa situs, chatnya tetap jalan.
+  useEffect(() => {
+    if (!open || isSiteLang(lang)) return;
+    let alive = true;
+    api(`/site/sensei?lang=${lang}`, senseiStatusSchema)
+      .then((s) => alive && s.intro && setStart({ lang, intro: s.intro, questions: s.questions }))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [open, lang]);
+
   // Kolom tulis difokuskan setelah siap. Di layar sentuh tidak, karena papan ketik akan menutupi pertanyaan contoh.
   useEffect(() => {
     if (open && status === "ready" && window.matchMedia("(hover: hover)").matches) field.current?.focus();
@@ -182,7 +215,17 @@ function Float({ home }: { home: boolean }) {
   function show() {
     greeted();
     setTalk(readTalk());
+    setPicked(savedLang());
     setOpen(true);
+  }
+
+  function pickLang(code: string) {
+    setPicked(code);
+    try {
+      window.localStorage.setItem(LANG_KEY, code);
+    } catch {
+      // penyimpanan diblokir: pilihannya berlaku sampai halaman ditutup
+    }
   }
 
   function close() {
@@ -207,9 +250,11 @@ function Float({ home }: { home: boolean }) {
     try {
       const r = await api("/site/sensei/messages", replySchema, {
         method: "POST",
-        body: { messages: next.slice(-SENT).map((m) => ({ role: m.role, content: m.content.slice(0, 2000) })), lang: locale },
+        body: { messages: next.slice(-SENT).map((m) => ({ role: m.role, content: m.content.slice(0, 2000) })), lang },
       });
-      const done: Message[] = [...next, { role: "assistant", content: r.reply, links: r.links, suggestions: r.suggestions }];
+      const done: Message[] = [...next, { role: "assistant", content: r.reply, links: r.links, suggestions: r.suggestions, lang: r.lang }];
+      // Ditulis dalam bahasa lain: server menjawab dalam bahasa itu, dan pilihannya ikut
+      if (r.lang && r.lang !== lang) pickLang(r.lang);
       setTalk(done);
       saveTalk(done);
     } catch (e) {
@@ -222,8 +267,11 @@ function Float({ home }: { home: boolean }) {
     }
   }
 
-  const next = talk.at(-1)?.suggestions;
-  const greeting = home ? HOME_GREETING[line] : undefined;
+  const greeting = home ? lines[line] : undefined;
+  const own = isSiteLang(lang) ? GUIDE_TEXT[lang] : start?.lang === lang ? start : null;
+  const last = talk.at(-1);
+  // Bahasanya baru diganti: pertanyaan lanjutannya masih bahasa lama, jadi mulai lagi dari pertanyaan pembuka
+  const next = last?.suggestions?.length && (last.lang ?? locale) === lang ? last.suggestions : own?.questions;
 
   if (!open)
     return (
@@ -268,11 +316,26 @@ function Float({ home }: { home: boolean }) {
         </button>
       </header>
 
+      {ai === false && (
+        <label className="snf-lang">
+          <span>{T.answerIn}</span>
+          <select value={lang} onChange={(e) => pickLang(e.target.value)} disabled={sending} data-testid="sensei-float-lang">
+            {TRANSLATE_LANGS.map((x) => (
+              <option key={x.code} value={x.code} lang={x.code}>
+                {x.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+
       <div className="snf-body" ref={list} aria-live="polite">
-        <p className="snf-ai">{T.intro}</p>
+        <p className="snf-ai" lang={own ? lang : locale} data-testid="sensei-float-intro">
+          {(own ?? T).intro}
+        </p>
         {talk.length === 0 && status !== "off" && (
-          <div className="snf-ask">
-            {T.questions.map((q) => (
+          <div className="snf-ask" lang={own ? lang : locale}>
+            {(own ?? T).questions.map((q) => (
               <button key={q} type="button" disabled={status !== "ready" || sending} onClick={() => void send(q)} data-testid="sensei-float-question">
                 {q}
               </button>
@@ -286,7 +349,9 @@ function Float({ home }: { home: boolean }) {
             </p>
           ) : (
             <div key={i} className="snf-ai" data-testid="sensei-float-reply">
-              <SafeText text={m.content} />
+              <div lang={m.lang ?? undefined}>
+                <SafeText text={m.content} />
+              </div>
               {!!m.links?.length && (
                 <nav aria-label={T.pages}>
                   {m.links.filter(isGuideLink).map((k) => (
@@ -300,8 +365,8 @@ function Float({ home }: { home: boolean }) {
           ),
         )}
         {/* Tamu: pertanyaan siap pakai berikutnya, supaya tidak perlu menebak apa yang bisa ditanyakan */}
-        {ai === false && !sending && !!next?.length && (
-          <div className="snf-ask" role="group" aria-label={T.more}>
+        {ai === false && !sending && talk.length > 0 && !!next?.length && (
+          <div className="snf-ask" role="group" aria-label={T.more} lang={lang}>
             {next.map((q) => (
               <button key={q} type="button" onClick={() => void send(q)} data-testid="sensei-float-next">
                 {q}

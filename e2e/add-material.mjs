@@ -92,6 +92,8 @@ for (let n = 0; n < 5; n++) {
 await page.waitForSelector("[data-testid=am-publish]:not([disabled])", { timeout: 15000 });
 await page.click("[data-testid=am-publish]");
 await page.waitForSelector("[data-testid=am-published]", { timeout: 20000 });
+await page.waitForSelector("[data-testid=next-up]");
+ok(true, "materi terbit: yang berikutnya perlu dicek langsung ditawarkan (docs/202)");
 ok(true, "ditinjau dan diterbitkan dari halaman yang sama");
 await shot(page, "3-terbit");
 

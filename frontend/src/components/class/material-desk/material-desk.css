@@ -102,6 +102,21 @@
 .tm .t-kc:disabled { border-color: #d5d8e0; background: #f1f3f9; color: #5b564b !important; }
 .tm .t-kc.is-wide { width: 100%; }
 .tm .t-pk { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Rak paket simulasi per ujian dan level (docs/200) */
+.tm .t-sh { display: grid; gap: 0; margin: 0 0 12px; border-top: 1px solid #e8eaf0; }
+.tm .t-shf { border-bottom: 1px solid #e8eaf0; }
+.tm .t-shf > summary { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 0; cursor: pointer; list-style: none; color: #111; }
+.tm .t-shf > summary::-webkit-details-marker { display: none; }
+.tm .t-shf > summary::before { content: ""; flex: none; width: 7px; height: 7px; border-right: 2px solid #26325c; border-bottom: 2px solid #26325c; transform: rotate(-45deg); transition: transform .15s; }
+.tm .t-shf[open] > summary::before { transform: rotate(45deg); }
+.tm .t-shf > summary:hover { background: #fff3cc; }
+.tm .t-shf > summary strong { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 600; }
+.tm .t-shf > summary span { flex: none; font-size: 12.5px; }
+.tm .t-shl { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 6px; margin: 2px 0 10px; padding: 0 0 0 17px; list-style: none; max-height: 232px; }
+.tm .t-shl li { display: grid; gap: 1px; padding: 6px 8px; border: 1px solid #e8eaf0; border-left: 3px solid #26325c; background: #fff; min-width: 0; }
+.tm .t-shl b { overflow-wrap: anywhere; font-size: 13.5px; font-weight: 600; }
+.tm .t-shl span { font-size: 12px; }
+.tm .t-she { margin: 0 0 10px; padding-left: 17px; font-size: 13px; line-height: 1.5; color: #111; }
 .tm .t-pkn { margin: 8px 0 0; font-size: 13px; line-height: 1.5; color: #111; }
 .tm .t-ln { min-height: 34px; padding: 0 2px; border: 0; background: none; color: #111; font-weight: 700 !important; text-align: left; text-decoration: underline; text-underline-offset: 4px; }
 .tm a.t-ln { display: inline-flex; align-items: center; }
@@ -213,6 +228,21 @@
 .tm .t-dots .is-ok { border-color: #a9d3bd; background: #d6ebdf; }
 .tm .t-dots .is-live { border-color: #1f5f46; background: #1f5f46; color: #fff; }
 .tm .t-dots .is-look { border-color: #e3bf5c; background: #f8e3a6; }
+
+/* Materi berikutnya yang perlu dicek (docs/202) */
+.tm .t-dots.is-short { --scroll-h: 6.3rem; }
+.tm .t-quizzes { --scroll-h: 19rem; padding-right: 10px !important; }
+.tm .t-nx { margin-top: 10px; padding: 9px 14px; border: 1px solid var(--ln); border-radius: 12px; background: #fff; }
+.tm .t-nx.is-done { display: grid; gap: 7px; margin: 0 0 10px; padding: 12px 14px 8px; border-color: #ffd45e; background: var(--ye); }
+.tm .t-nx summary { cursor: pointer; font-size: 13.5px; font-weight: 600; }
+.tm .t-nx h2 { margin: 0; font: 700 14.5px/1.35 var(--font-sans-latin), var(--font-sans-jp), sans-serif; }
+.tm .t-nx p { margin: 0; font-size: 13.5px; line-height: 1.4; overflow-wrap: anywhere; }
+.tm .t-nx ul { --scroll-h: 10.5rem; margin: 0; padding: 0; list-style: none; }
+.tm details.t-nx ul { margin-top: 6px; }
+.tm .t-nx li button { display: block; width: 100%; min-height: 40px; padding: 6px 8px 6px 0; border: 0; border-top: 1px solid #d5d8e0; background: none; color: #111; font: inherit; text-align: left; cursor: pointer; }
+.tm .t-nx li b { display: block; font-size: 13.5px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.tm .t-nx li span { display: block; font-size: 12.5px; line-height: 1.35; overflow-wrap: anywhere; }
+.tm .t-nx li button:hover b { text-decoration: underline; text-decoration-color: #c71925; text-underline-offset: 4px; }
 
 /* Kendali */
 .tm .t-rows li { display: flex; align-items: center; border-bottom: 1px solid #d5d8e0; min-height: 46px; padding: 5px 0; gap: 10px; border-color: #e8eaf0; }
@@ -333,7 +363,7 @@
   .tm .t-swap input { flex: 1 1 100%; }
   .tm .t-tk .p1 { padding: 11px 10px 12px; }
   .tm .t-tk .p2 { padding: 11px 10px 12px; }
-  .tm .t-tk .p2 > .t-go { display: none; }
+  .tm .t-tk .p2 > .t-go, .tm .t-nx > .t-go { display: none; }
   .tm .t-rows li { flex-wrap: wrap; padding: 9px 0; }
   .tm .t-rows li > :first-child { flex: 1 1 100%; }
   .tm .t-rows .t-kc { margin-left: auto; }

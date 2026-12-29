@@ -1,4 +1,5 @@
 // Teks dan tujuan tautan chat mengambang マナビ先生 (docs/124). Kunci tautan sama dengan GuideLink di backend/app/ai/site_guide.py.
+import { greetingFor } from "@/components/landing/welcome-back";
 import {
   DAILY_CONVERSATION_CLASS,
   GRAMMAR_MASTER_CLASS,
@@ -28,11 +29,19 @@ export const GUIDE_HREF = {
 type GuideLink = keyof typeof GUIDE_HREF;
 export const isGuideLink = (k: string): k is GuideLink => k in GUIDE_HREF;
 
-/** Sapaan di beranda, ditulis user 2026-12-29 (docs/199). Selalu Jepang, jangan diubah tanpa permintaan user. */
-export const HOME_GREETING = ["おはよう。。。！", "元気なの？", "これから、一緒に勉強しようや！", "何か手伝いできることはあるの？"];
+/**
+ * Sapaan di beranda, ditulis user 2026-12-29 (docs/199). Selalu Jepang, jangan diubah tanpa permintaan user.
+ * Kalimat pertama mengikuti jam perangkat, batas jamnya sama dengan sapaan setelah login (`greetingFor`).
+ */
+export const homeGreeting = (hour: number) => [
+  `${greetingFor(hour).replace("ございます", "")}。。。！`,
+  "元気なの？",
+  "これから、一緒に勉強しようや！",
+  "何か手伝えることはあるの？",
+];
 
 type GuideText = Record<
-  "open" | "subtitleReady" | "noteReady" | "more" | "close" | "closeHello" | "hello" | "subtitle" | "intro" | "placeholder" | "send" | "thinking" | "note" | "pages" | "off" | "failed" | "dayLimit" | "tooFast",
+  "open" | "answerIn" | "subtitleReady" | "noteReady" | "more" | "close" | "closeHello" | "hello" | "subtitle" | "intro" | "placeholder" | "send" | "thinking" | "note" | "pages" | "off" | "failed" | "dayLimit" | "tooFast",
   string
 > & { questions: string[]; links: Record<GuideLink, string> };
 
@@ -55,6 +64,7 @@ export const GUIDE_TEXT: Record<AuthLocale, GuideText> = {
     subtitle: "Manabi Sensei, dijawab AI",
     subtitleReady: "Manabi Sensei, jawaban siap pakai",
     more: "Pertanyaan lain",
+    answerIn: "Bahasa jawaban",
     intro: "Halo! Tanyakan apa saja tentang MANABI atau bahasa Jepang.",
     questions: ["Saya pemula, mulai dari mana?", "Bagaimana cara mendaftar?", "Apakah ada biayanya?", "Apa isi simulasi ujiannya?"],
     placeholder: "Tulis pertanyaanmu",
@@ -77,6 +87,7 @@ export const GUIDE_TEXT: Record<AuthLocale, GuideText> = {
     subtitle: "Manabi Sensei, answered by AI",
     subtitleReady: "Manabi Sensei, prepared answers",
     more: "More questions",
+    answerIn: "Answer in",
     intro: "Hello! Ask me anything about MANABI or Japanese.",
     questions: ["I'm a beginner. Where do I start?", "How do I sign up?", "Does it cost anything?", "What is in the exam simulation?"],
     placeholder: "Write your question",
@@ -99,6 +110,7 @@ export const GUIDE_TEXT: Record<AuthLocale, GuideText> = {
     subtitle: "AIがお答えします",
     subtitleReady: "用意した答えをお返しします",
     more: "ほかの質問",
+    answerIn: "答えの言語",
     intro: "こんにちは！MANABIのことや日本語のことを、何でも聞いてください。",
     questions: ["初心者です。何から始めますか？", "どうやって登録しますか？", "料金はかかりますか？", "模擬試験の内容は？"],
     placeholder: "質問を書いてください",

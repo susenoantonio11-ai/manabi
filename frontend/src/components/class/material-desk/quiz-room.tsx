@@ -12,13 +12,14 @@ import { prepPageHref } from "@/lib/prep-links";
 import { adminQuestionPath } from "@/lib/question-links";
 import { QUIZ_URL, hasError, isGood, isReady, quizSchema, type Quiz, type QuizItem, type QuizSetup } from "@/lib/quizzes";
 import { KIND_JA, KIND_NAME, type DeskText } from "./desk-text";
+import { NextButton, NextUp, useQueue, type Row } from "./next-up";
 import { Head, Notice, Pick, Sure, Tick, message } from "./parts";
 import { QuestionCard } from "./question-card";
 
 const SHOWS = ["all", "todo", "look"] as const;
 const needsLook = (x: QuizItem) => !x.question_id && (hasError(x) || x.key_check.state === "differ" || x.issues.some((i) => i.code === "already_exists"));
 
-export function QuizRoom({ T, id, setup, onBack }: { T: DeskText; id: string; setup: QuizSetup; onBack: () => void }) {
+export function QuizRoom({ T, id, setup, onBack, onNext }: { T: DeskText; id: string; setup: QuizSetup; onBack: () => void; onNext: (r: Row) => void }) {
   const { locale } = useI18n();
   const url = `${QUIZ_URL}/${id}`;
   const [quiz, setQuiz] = useState<Quiz | null>(null);
@@ -33,6 +34,9 @@ export function QuizRoom({ T, id, setup, onBack }: { T: DeskText; id: string; se
   useEffect(() => {
     load().catch((err) => setError(message(err, T.failed)));
   }, [load, T]);
+  /** Tidak ada lagi yang siap diterbitkan di kuis ini: yang berikutnya langsung ditawarkan. */
+  const done = !!quiz && quiz.status === "published" && !quiz.items.some(isReady);
+  const others = useQueue(T, id, done);
   const working = !!quiz && (quiz.status === "writing" || quiz.voicing);
   useEffect(() => {
     if (!working) return;
@@ -255,6 +259,7 @@ export function QuizRoom({ T, id, setup, onBack }: { T: DeskText; id: string; se
         )}
       </div>
       <aside className="t-side">
+        {done && <NextUp T={T} rows={others} done onOpen={onNext} />}
         <div className="t-tk" data-testid="quiz-ticket">
           <div className="p1">
             <p className="k" lang="ja">
@@ -266,7 +271,7 @@ export function QuizRoom({ T, id, setup, onBack }: { T: DeskText; id: string; se
             <p>{T.checked}</p>
             {checkAll("ticket")}
             {!!quiz.items.length && (
-              <div className="t-dots mnb-scroll" aria-hidden>
+              <div className={`t-dots mnb-scroll${done ? " is-short" : ""}`} aria-hidden>
                 {quiz.items.map((x, i) => (
                   <i key={x.id} className={x.question_id ? "is-live" : x.checked ? "is-ok" : needsLook(x) ? "is-look" : ""}>
                     {i + 1}
@@ -295,7 +300,7 @@ export function QuizRoom({ T, id, setup, onBack }: { T: DeskText; id: string; se
               </button>
             )}
             {quiz.category === "listening" && <p className="t-kt">{setup.voice ? <VoiceSources /> : T.voiceOff}</p>}
-            {publish("quiz")}
+            {(!done || live < quiz.total) && publish("quiz")}
             {!ready.length && live < quiz.total && !writing && <p className="t-kt">{T.publishNone}</p>}
             {error && <Notice tone="warn" text={error} testId="quiz-error" />}
             {!!live && (
@@ -310,13 +315,14 @@ export function QuizRoom({ T, id, setup, onBack }: { T: DeskText; id: string; se
             {!live && !working && <Sure T={T} label={T.deleteQuiz} ask={T.deleteAsk} disabled={off} onYes={removeQuiz} testId="quiz-delete" />}
           </div>
         </div>
+        {!done && <NextUp T={T} rows={others} done={false} onOpen={onNext} />}
       </aside>
       <div className="t-br">
         <p>
           <b>{fill(T.checkedOf, { a: quiz.items.filter((x) => x.checked || x.question_id).length, b: quiz.total })}</b>
           {T.status[quiz.status]}
         </p>
-        {publish("quiz-bar")}
+        {done && others?.length ? <NextButton T={T} next={others[0]} onOpen={onNext} testId="next-bar" /> : publish("quiz-bar")}
       </div>
     </div>
   );

@@ -23,6 +23,7 @@ import { JA_BLOCKS, TEMPLATES, findTemplate, type BlockId, type TemplateId } fro
 import { fmtDuration, uploadMedia } from "@/lib/media-schemas";
 import { AUDIO_EXTS, MAX_UPLOAD_MB, MEDIA_MAX_MB, VIDEO_EXTS, VIDEO_MAX_MB, extOf } from "@/lib/upload-types";
 import type { DeskText } from "./desk-text";
+import { NextButton, NextUp, useQueue, type Row } from "./next-up";
 import { Field, Head, Notice, Pick, Steps, Sure, Tick, message, type NoticeData, type StepState } from "./parts";
 import { ReviewList, reviewJobs } from "./review-list";
 
@@ -68,7 +69,7 @@ async function ensureFolder(chain: string[]): Promise<string | null> {
   return parent;
 }
 
-export function ImportDesk({ T, dest, onDest, onNew, onQuiz }: { T: DeskText; dest: Destination; onDest: (d: Destination) => void; onNew: () => void; onQuiz: (item: StudioDetail) => void }) {
+export function ImportDesk({ T, dest, onDest, onNew, onQuiz, onNext }: { onNext: (r: Row) => void; T: DeskText; dest: Destination; onDest: (d: Destination) => void; onNew: () => void; onQuiz: (item: StudioDetail) => void }) {
   const { t, locale } = useI18n();
   const tx = useCallback((key: string, vars?: Record<string, string | number>) => t(`addMaterial.${key}` as I18nKey, vars), [t]);
   const router = useRouter();
@@ -252,6 +253,7 @@ export function ImportDesk({ T, dest, onDest, onNew, onQuiz }: { T: DeskText; de
   const processed = !!item && !running && item.stage !== "uploaded" && item.stage !== "failed";
   const pending = item ? reviewJobs(item).reduce((n, j) => n + j.pending_review, 0) : 0;
   const live = item?.publish_status === "published";
+  const others = useQueue(T, loaded, live);
   const now = live ? null : !processed ? "process" : pending ? "review" : "publish";
   const state = (id: string, done: boolean): StepState => (now === id ? "now" : done ? "done" : "wait");
   const blocking = item && processed && !live ? item.checklist.filter((c) => c.blocking && !c.ok) : [];
@@ -277,6 +279,8 @@ export function ImportDesk({ T, dest, onDest, onNew, onQuiz }: { T: DeskText; de
       <button type="button" className="t-go" onClick={() => run("process")} disabled={!!busy || running || !upload || storageOff} data-testid={`${at}-process`}>
         {pct !== null && pct < 100 ? fill(T.uploading, { n: pct }) : running || busy === "process" ? T.processing : item?.stage === "failed" ? T.retry : T.process}
       </button>
+    ) : others?.length ? (
+      at === "bar" ? <NextButton T={T} next={others[0]} onOpen={onNext} testId="am-next-bar" /> : null
     ) : (
       <button type="button" className="t-go" onClick={onNew} data-testid={`${at}-new`}>
         {T.newOne}
@@ -587,6 +591,7 @@ export function ImportDesk({ T, dest, onDest, onNew, onQuiz }: { T: DeskText; de
       </div>
 
       <aside className="t-side">
+        {live && <NextUp T={T} rows={others} done onOpen={onNext} />}
         <div className="t-tk" data-testid="am-ticket">
           <div className="p1">
             <p className="k" lang="ja">
@@ -634,13 +639,14 @@ export function ImportDesk({ T, dest, onDest, onNew, onQuiz }: { T: DeskText; de
             {processed && !live && readable && (
               <Sure T={T} label={T.processAgain} ask={T.processAgainNote} onYes={() => run("process", true)} disabled={!!busy} testId="am-process-again" />
             )}
-            {item && !live && (
+            {item && (!live || !!others?.length) && (
               <button type="button" className="t-ln" onClick={onNew} data-testid="am-start-new">
                 {T.newOne}
               </button>
             )}
           </div>
         </div>
+        {!live && <NextUp T={T} rows={others} done={false} onOpen={onNext} />}
       </aside>
       <div className="t-br">
         <p>
