@@ -14,13 +14,17 @@ Permintaan user 2026-12-29 07:03 WIB: ikon chat Sensei dibuat live. Dibaca sebag
 
 Permintaan user 2026-12-29 07:13 WIB: setiap ada orang masuk situs, di beranda, empat kalimat keluar satu per satu.
 
-1. おはよう。。。！
+1. おはよう。。。！ (jam 4 sampai 10), こんにちは。。。！ (jam 11 sampai 17), atau こんばんは。。。！ menurut jam perangkat
 2. 元気なの？
 3. これから、一緒に勉強しようや！
-4. 何か手伝いできることはあるの？
+4. 何か手伝えることはあるの？
 
-- Ditulis persis seperti dari user (`HOME_GREETING` di `sensei-float-text.ts`), selalu Jepang. Sekarang おはよう tampil sepanjang hari.
+- Kalimatnya dari user (`homeGreeting` di `sensei-float-text.ts`), selalu Jepang. Salam menurut jam dan 手伝える disetujui user 07:47 WIB.
 - Tampil sebagai tulisan di samping ikon, 2,8 detik per kalimat, dan 9 detik untuk kalimat terakhir. Ditekan = chat terbuka.
 - Mulai lagi setiap situs dibuka atau dimuat ulang. Tidak diulang saat kembali ke beranda dari halaman lain, atau setelah pengunjung menutupnya atau membuka chat (selama tab itu terbuka).
 - Hanya bila chatnya aktif. Ditahan selama disorot atau difokuskan.
 - Halaman lain tetap memakai sapaan kecil yang lama, sekali saja.
+
+## Baris alat ruang kelas di ponsel berbahasa Inggris
+
+Participants, Dictionary, Assignments, dan Note dulu lebih lebar dari layar, sehingga ikon chat terdorong keluar. Sampai 520 px nama alat berbahasa Inggris sekarang di bawah ikonnya. Bahasa Indonesia dan Jepang tidak berubah.
