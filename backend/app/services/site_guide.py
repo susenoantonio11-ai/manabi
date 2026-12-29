@@ -1,15 +1,22 @@
 """Chat mengambang マナビ先生 untuk semua pengunjung, juga tanpa akun (docs/124).
 
-Tamu dijawab dari `guide_templates.py` tanpa AI (docs/201), akun yang masuk dijawab AI. Percakapannya tidak disimpan di
+Tamu dijawab dari `guide_templates.py` tanpa AI (docs/203), akun yang masuk dijawab AI. Percakapannya tidak disimpan di
 server: browser mengirim ulang beberapa pesan terakhir. Yang tercatat hanya pemakaian AI.
 """
+import hashlib
+import hmac
+import re
+
 from sqlalchemy.orm import Session
 
 from app.ai import guide_templates as guide
+from app.ai.enrichment import SPOKEN
 from app.ai.site_guide import LINKS, SITE_GUIDE_SYSTEM, SITE_GUIDE_VERSION, GuideReply
 from app.ai.study_reader import LANG_NAME
+from app.core.config import get_settings
 from app.models import User
-from app.schemas.site_guide import GuideIn
+from app.schemas.site_guide import GuideIn, SpeechLine, VoiceIn
+from app.services import speech
 from app.services.ai_service import _call
 from app.services.enrollment import active_packages
 
@@ -26,7 +33,7 @@ class Answer(GuideReply):
 
 
 def _template(db: Session, body: GuideIn) -> Answer:
-    """Tamu dijawab dari tanya jawab siap pakai, tanpa memanggil AI (docs/201)."""
+    """Tamu dijawab dari tanya jawab siap pakai, tanpa memanggil AI (docs/203)."""
     key, lang = guide.find(body.messages[-1].content, body.lang)
     if key is None:
         return Answer(reply=guide.UNKNOWN[lang], links=list(guide.UNKNOWN_LINKS), lang=lang,
@@ -68,8 +75,38 @@ def ask(db: Session, user: User | None, body: GuideIn, ip: str) -> Answer:
         f"<prices>\n{_prices(db)}\n</prices>",
         "<visitor_status>sudah masuk ke akunnya</visitor_status>",
         *talk,
+        *([SPOKEN] if body.spoken else []),
         f"<answer_language>{LANG_NAME[body.lang]}</answer_language>\nBalas pesan terakhir pengunjung.",
     ])
     res, _ = _call(db, user, system=SITE_GUIDE_SYSTEM, content=content, schema=GuideReply, prompt_version=SITE_GUIDE_VERSION,
                    purpose=PURPOSE, ip=ip)
     return Answer(reply=res.reply, links=[k for k in dict.fromkeys(res.links) if k in LINKS][:3])
+
+
+def _key(text: str) -> str:
+    secret = get_settings().jwt_secret_key.get_secret_value().encode()
+    return hmac.new(secret, f"sensei-voice|{text}".encode(), hashlib.sha256).hexdigest()
+
+
+def signed(text: str, key: str) -> bool:
+    return hmac.compare_digest(_key(text).encode(), key.encode())
+
+
+def speech_lines(reply: str) -> list[SpeechLine]:
+    """Jawaban per kalimat, masing-masing dengan tanda tangan, supaya mesin suara tidak bisa dipakai orang luar untuk teks lain."""
+    out = []
+    for raw in re.split(r"(?<=[。！？!?])|(?<=\.)\s|\n", reply.replace("*", "")):
+        s = " ".join(raw.split())
+        limit = 120 if re.search(r"[\u3040-\u30ff]", s) else 220
+        while s:
+            cut = len(s) if len(s) <= limit else max(s.rfind("、", 20, limit), s.rfind(" ", 20, limit)) + 1 or limit
+            line, s = s[:cut].strip(), s[cut:].strip()
+            if re.search(r"\w", line):
+                out.append(SpeechLine(text=line, key=_key(line)))
+    return out[:12]
+
+
+def voice(body: VoiceIn) -> tuple[bytes, str]:
+    if body.lang == "ja":
+        return speech.sentence(body.text, body.voice, keep=False)
+    return speech.render(body.text, body.lang, body.voice, keep=False), "audio/mpeg"

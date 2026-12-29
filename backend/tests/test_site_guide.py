@@ -50,7 +50,7 @@ def test_member_is_answered_by_ai(client, mock_ai, seen, db):
     assert client.get(URL).json() == {"configured": True, "ai": True, "intro": None, "questions": []}
     r = ask(client, before=[{"role": "user", "content": "Halo"}, {"role": "assistant", "content": "Halo juga"}], lang="en")
     assert r.status_code == 200
-    assert r.json() == {"reply": "[MOCK] **Kamu bertanya:** Bagaimana cara mendaftar?", "links": ["register", "program"], "suggestions": [], "lang": None}
+    assert r.json() == {"reply": "[MOCK] **Kamu bertanya:** Bagaimana cara mendaftar?", "links": ["register", "program"], "suggestions": [], "lang": None, "speech": []}
     assert "sudah masuk ke akunnya" in seen[0] and "<sensei>Halo juga</sensei>" in seen[0]
     assert "<answer_language>English</answer_language>" in seen[0]
     assert "Semua program tanpa biaya" in seen[0]
@@ -75,7 +75,7 @@ def test_visitor_cannot_fake_facts(client, mock_ai, seen):
 
 
 def test_guest_never_uses_ai(client, mock_ai, seen, db):
-    """docs/201: tamu dijawab dari jawaban siap pakai, juga saat pertanyaannya tidak dikenal."""
+    """docs/203: tamu dijawab dari jawaban siap pakai, juga saat pertanyaannya tidak dikenal."""
     assert guest_status(client)
     r = ask(client).json()
     assert r["links"] == ["register"] and "MNB-" in r["reply"] and r["suggestions"][0] == "Apa itu ID Siswa?"
@@ -186,3 +186,42 @@ def test_rate_limit_per_minute(client):
 ])
 def test_bad_input(client, mock_ai, messages):
     assert client.post(f"{URL}/messages", json={"messages": messages, "lang": "id"}).status_code == 422
+
+
+def test_voice_talk(client, mock_ai, seen, monkeypatch):
+    """Percakapan suara (docs/201): tamu hanya bisa membacakan kalimat jawaban Sensei."""
+    monkeypatch.setattr("app.services.speech.render", lambda text, lang, voice, keep: f"{lang}:{text}".encode())
+    monkeypatch.setattr("app.services.speech.sentence", lambda text, voice, keep: (text.encode(), "audio/wav"))
+    member(client)
+    assert ask(client).json()["speech"] == [] and "<spoken>" not in seen[0]
+    r = client.post(f"{URL}/messages", json={"messages": [{"role": "user", "content": "Halo. Apa kabar?"}], "lang": "vi", "spoken": True})
+    assert "<spoken>" in seen[1] and "Vietnamese" in seen[1]
+    lines = r.json()["speech"]
+    assert len(lines) == 2 and lines[1]["text"] == "Apa kabar?" and all("*" not in x["text"] for x in lines)
+    v = client.post(f"{URL}/voice", json={**lines[1], "lang": "vi"})
+    assert v.status_code == 200 and v.content == b"vi:Apa kabar?"
+    assert client.post(f"{URL}/voice", json={**lines[1], "lang": "ja"}).headers["content-type"] == "audio/wav"
+    assert client.post(f"{URL}/voice", json={**lines[1], "text": "Teks orang lain", "lang": "id"}).status_code == 403
+    assert client.post(f"{URL}/voice", json={**lines[1], "lang": "th"}).status_code == 422
+
+
+def test_guest_voice_talk_uses_no_ai(client, seen, monkeypatch):
+    """Tamu yang berbicara juga dijawab dari jawaban siap pakai, dan bisa dibacakan dalam bahasanya."""
+    monkeypatch.setattr("app.services.speech.render", lambda text, lang, voice, keep: f"{lang}:{text}".encode())
+    r = client.post(f"{URL}/messages", json={"messages": [{"role": "user", "content": "học phí bao nhiêu"}], "lang": "vi", "spoken": True}).json()
+    assert r["reply"] == guide.FREE["vi"] and r["lang"] == "vi" and r["speech"] and seen == []
+    v = client.post(f"{URL}/voice", json={**r["speech"][0], "lang": r["lang"]})
+    assert v.status_code == 200 and v.content.startswith(b"vi:")
+
+
+def test_voice_off_is_honest(client):
+    line = client.post(f"{URL}/messages", json={"messages": [{"role": "user", "content": "Halo"}], "lang": "id", "spoken": True}).json()["speech"][0]
+    r = client.post(f"{URL}/voice", json={**line, "lang": "id"})
+    assert r.status_code == 503 and r.json()["error"]["code"] == "tts_unavailable"
+
+
+def test_long_answers_are_split():
+    from app.services.site_guide import signed, speech_lines
+    out = speech_lines("これは長い文です、" * 40 + "\n\n**Selesai.** " + "kata " * 100)
+    assert all(len(x.text) <= 220 and signed(x.text, x.key) for x in out)
+    assert any(x.text == "Selesai." for x in out)

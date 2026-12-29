@@ -3,7 +3,7 @@
 /**
  * Tombol chat マナビ先生 di pojok kanan bawah semua halaman (docs/124, user 2026-12-25), juga untuk pengunjung tanpa akun.
  * Menjawab pertanyaan tentang MANABI dan bahasa Jepang lewat POST /site/sensei/messages: tamu dari jawaban siap pakai tanpa AI
- * (docs/201), akun yang masuk dijawab AI. Percakapan hanya tersimpan di tab
+ * (docs/203), akun yang masuk dijawab AI. Percakapan hanya tersimpan di tab
  * browser ini. Tidak tampil di kelas (sudah punya alat Chat), di halaman AI Tutor, saat ujian atau latihan, dan di alat admin.
  */
 import Link from "next/link";
@@ -11,19 +11,24 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Loader2, SendHorizontal, X } from "lucide-react";
 import { z } from "zod";
-import { SafeText } from "@/components/tutor/safe-text";
+import { SafeText, plainText } from "@/components/tutor/safe-text";
 import { api, ApiError } from "@/lib/api";
 import { MANABI_SENSEI } from "@/lib/brand-assets";
 import { isFocusPage } from "@/lib/focus-pages";
 import { useI18n, type AuthLocale } from "@/lib/i18n/auth-i18n";
+import { chosenVoice } from "@/lib/ja-voice";
+import { MIC_LANG } from "@/lib/listen";
+import { answerLang, SenseiVoice } from "@/lib/sensei-voice";
 import { TRANSLATE_LANGS } from "@/lib/translate-langs";
 import { GUIDE_HREF, GUIDE_TEXT, homeGreeting, isGuideLink } from "./sensei-float-text";
 import { askLive, SenseiLive, senseiStatusSchema } from "./sensei-live";
+import { SenseiTalk, TALK_TEXT, TalkStart } from "./sensei-talk";
+import { useTalk } from "./use-talk";
 import "./sensei-float.css";
 
 const messageSchema = z.object({ role: z.enum(["user", "assistant"]), content: z.string(), links: z.array(z.string()).optional(), suggestions: z.array(z.string()).optional(), lang: z.string().nullish() });
 type Message = z.infer<typeof messageSchema>;
-const replySchema = z.object({ reply: z.string(), links: z.array(z.string()), suggestions: z.array(z.string()).default([]), lang: z.string().nullish() });
+const replySchema = z.object({ reply: z.string(), links: z.array(z.string()), suggestions: z.array(z.string()).default([]), lang: z.string().nullish(), speech: z.array(z.object({ text: z.string(), key: z.string() })).default([]) });
 
 const TALK_KEY = "manabi.guide.talk";
 const HELLO_KEY = "manabi.guide.hello";
@@ -36,6 +41,8 @@ const LAST_MS = 9000;
 let greetedHome = false;
 /** Pesan terakhir yang ikut dikirim sebagai konteks, sama dengan batas di server. */
 const SENT = 9;
+/** Bahasa percakapan suara: hanya yang punya suara di server (speech.Lang di backend). */
+const TALK_LANGS = ["ja", "id", "en", "ko", "vi", "es"];
 
 function readTalk(): Message[] {
   try {
@@ -103,6 +110,35 @@ function Float({ home }: { home: boolean }) {
   const field = useRef<HTMLTextAreaElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const refocus = useRef(false);
+  /** Bahasa percakapan suara. null = bahasa jawaban, bila bahasanya punya suara di server. */
+  const [spokenIn, setSpokenIn] = useState<string | null>(null);
+  const talkLang = spokenIn ?? (TALK_LANGS.includes(lang) ? lang : locale);
+  /** Bahasa jawaban siap pakai yang akan dibacakan, null = jawaban AI. */
+  const replyLang = useRef<string | null>(null);
+  const speech = useRef<z.infer<typeof replySchema>["speech"]>([]);
+  const player = useRef<SenseiVoice | null>(null);
+  useEffect(() => () => player.current?.dispose(), []);
+  const voice = useTalk({
+    mic: MIC_LANG[talkLang],
+    ask: (text) => send(text, true),
+    say: async (reply) => {
+      const told = replyLang.current;
+      if (told && !TALK_LANGS.includes(told)) return "noLang";
+      const r = await player.current?.speakSigned(speech.current, { voice: chosenVoice(), lang: told ?? answerLang(reply, talkLang) });
+      return r === "done" || r === "stopped" ? "spoken" : "off";
+    },
+    quiet: () => {
+      player.current ??= new SenseiVoice(() => undefined);
+      player.current.stop();
+      player.current.unlock();
+    },
+  });
+  const talking = voice.step !== null;
+  // Panel ditutup dengan cara apa pun: percakapan suara ikut berakhir
+  const endTalk = voice.end;
+  useEffect(() => {
+    if (!open) endTalk();
+  }, [open, endTalk]);
 
   // Panel ditutup lewat X atau Esc: fokus kembali ke tombolnya, yang baru ada lagi setelah panel hilang
   useEffect(() => {
@@ -195,8 +231,8 @@ function Float({ home }: { home: boolean }) {
 
   useEffect(() => {
     const box = list.current;
-    if (open && box && talk.length) box.scrollTo({ top: box.scrollHeight });
-  }, [open, talk, sending, error]);
+    if (open && !talking && box && talk.length) box.scrollTo({ top: box.scrollHeight });
+  }, [open, talking, talk, sending, error]);
 
   /** Ditutup atau chatnya dibuka: tidak menyapa lagi selama tab ini terbuka. */
   function greeted() {
@@ -239,9 +275,10 @@ function Float({ home }: { home: boolean }) {
     setOpen(false);
   }
 
-  async function send(text: string) {
-    const content = text.trim();
-    if (!content || sending || status !== "ready") return;
+  /** aloud = percakapan suara: jawabannya pendek dan bisa dibacakan. Hasilnya jawaban Sensei, atau null bila gagal. */
+  async function send(text: string, aloud = false): Promise<string | null> {
+    const content = text.trim().slice(0, 500);
+    if (!content || sending || status !== "ready") return null;
     const next: Message[] = [...talk, { role: "user", content }];
     setTalk(next);
     setInput("");
@@ -250,18 +287,22 @@ function Float({ home }: { home: boolean }) {
     try {
       const r = await api("/site/sensei/messages", replySchema, {
         method: "POST",
-        body: { messages: next.slice(-SENT).map((m) => ({ role: m.role, content: m.content.slice(0, 2000) })), lang },
+        body: { messages: next.slice(-SENT).map((m) => ({ role: m.role, content: m.content.slice(0, 2000) })), lang: aloud ? talkLang : lang, ...(aloud && { spoken: true }) },
       });
       const done: Message[] = [...next, { role: "assistant", content: r.reply, links: r.links, suggestions: r.suggestions, lang: r.lang }];
       // Ditulis dalam bahasa lain: server menjawab dalam bahasa itu, dan pilihannya ikut
-      if (r.lang && r.lang !== lang) pickLang(r.lang);
+      if (!aloud && r.lang && r.lang !== lang) pickLang(r.lang);
       setTalk(done);
       saveTalk(done);
+      speech.current = r.speech;
+      replyLang.current = r.lang ?? null;
+      return plainText(r.reply);
     } catch (e) {
       setTalk(talk);
       setInput(content);
       const code = e instanceof ApiError ? e.code : "";
       setError(code === "ai_daily_limit" ? T.dayLimit : code === "rate_limited" || code === "ai_rate_limited" ? T.tooFast : T.failed);
+      return null;
     } finally {
       setSending(false);
     }
@@ -316,7 +357,7 @@ function Float({ home }: { home: boolean }) {
         </button>
       </header>
 
-      {ai === false && (
+      {ai === false && !talking && (
         <label className="snf-lang">
           <span>{T.answerIn}</span>
           <select value={lang} onChange={(e) => pickLang(e.target.value)} disabled={sending} data-testid="sensei-float-lang">
@@ -328,8 +369,29 @@ function Float({ home }: { home: boolean }) {
           </select>
         </label>
       )}
+      {talking && (
+        <SenseiTalk talk={voice} error={error}>
+          <label className="stk-lang">
+            <span>{TALK_TEXT[locale].lang}</span>
+            <select
+              value={talkLang}
+              onChange={(e) => {
+                setSpokenIn(e.target.value);
+                voice.pause();
+              }}
+              data-testid="sensei-talk-lang"
+            >
+              {TRANSLATE_LANGS.filter((x) => TALK_LANGS.includes(x.code)).map((x) => (
+                <option key={x.code} value={x.code} lang={x.code}>
+                  {x.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </SenseiTalk>
+      )}
 
-      <div className="snf-body" ref={list} aria-live="polite">
+      <div className="snf-body" ref={list} aria-live="polite" hidden={talking}>
         <p className="snf-ai" lang={own ? lang : locale} data-testid="sensei-float-intro">
           {(own ?? T).intro}
         </p>
@@ -392,11 +454,19 @@ function Float({ home }: { home: boolean }) {
       </div>
 
       <form
+        hidden={talking}
         onSubmit={(e) => {
           e.preventDefault();
           void send(input);
         }}
       >
+        <TalkStart
+          disabled={status !== "ready" || sending}
+          onClick={() => {
+            setError(null);
+            voice.open();
+          }}
+        />
         <textarea
           ref={field}
           rows={1}

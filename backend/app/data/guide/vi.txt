@@ -233,3 +233,7 @@ Sau đó chỉ cần ghép lại: 十一 (jū-ichi) là 11, 二十 (ni-jū) là 
 Sensei có thể dịch một từ không?
 = nghĩa là gì, dịch, tiếng nhật là gì, tiếng nhật nói thế nào, nghĩa của từ
 Khi chưa có tài khoản, tôi chưa thể dịch từng từ hay câu trong chat này. Nghĩa, cách đọc và ví dụ có trong **Vocabulary Master Class** và **Kanji Master Class**. Sau khi đăng nhập, bạn có thể hỏi tự do ở đây.
+# voice
+Tôi có thể nói chuyện bằng giọng nói với Sensei không?
+= bằng giọng nói, nói chuyện với sensei, micro, trò chuyện bằng giọng
+Có. Hãy nhấn nút màu vàng trong khung chat này, cho phép dùng micro rồi nói. Giọng của Sensei có tiếng Indonesia, Anh, Nhật, Hàn, Việt và Tây Ban Nha. Trình duyệt cần có nhận dạng giọng nói, ví dụ Chrome.

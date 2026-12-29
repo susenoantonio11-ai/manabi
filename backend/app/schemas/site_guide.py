@@ -15,6 +15,7 @@ class GuideMessage(BaseModel):
 class GuideIn(BaseModel):
     messages: list[GuideMessage] = Field(min_length=1, max_length=9)
     lang: GuideLang
+    spoken: bool = False  # percakapan suara (docs/201): jawabannya pendek, kalimatnya boleh dibacakan
 
     @field_validator("messages")
     @classmethod
@@ -29,9 +30,14 @@ class GuideIn(BaseModel):
 
 class GuideStatus(BaseModel):
     configured: bool
-    ai: bool = Field(description="Dijawab AI (akun yang masuk). False = jawaban siap pakai untuk tamu (docs/201)")
+    ai: bool = Field(description="Dijawab AI (akun yang masuk). False = jawaban siap pakai untuk tamu (docs/203)")
     intro: str | None = Field(None, description="Kalimat pembuka untuk bahasa di luar bahasa situs (id, en, ja)")
     questions: list[str] = Field([], description="Pertanyaan pembuka untuk tamu dalam bahasa yang dipilih")
+
+
+class SpeechLine(BaseModel):
+    text: str = Field(min_length=1, max_length=300)
+    key: str = Field(max_length=64)
 
 
 class GuideOut(BaseModel):
@@ -39,3 +45,9 @@ class GuideOut(BaseModel):
     links: list[str]
     suggestions: list[str] = []
     lang: str | None = Field(None, description="Bahasa jawaban siap pakai")
+    speech: list[SpeechLine] = []
+
+
+class VoiceIn(SpeechLine):
+    lang: Literal["id", "en", "ja", "ko", "vi", "es"]
+    voice: Literal["male", "female"] = "male"

@@ -157,6 +157,13 @@ Sekarang kamu yang bertanya dan siswa yang menjawab, tentang pelajaran di baris 
 Selalu hanya satu pertanyaan di akhir, dan tingkat kesulitannya mengikuti level pelajarannya.
 </sensei_asks>"""
 
+SPOKEN = """<spoken>
+Ini percakapan suara: jawabanmu dibacakan mesin suara, dan pesan terakhir datang dari pengenal suara yang bisa salah dengar.
+- Jawab satu sampai tiga kalimat pendek seperti orang berbicara. Tanpa daftar, tanda bintang, simbol, atau bacaan dalam kurung.
+- Pesan yang tidak masuk akal: minta diulang dengan sopan, jangan menebak.
+- Akhiri dengan satu pertanyaan pendek bila itu membuat percakapan berlanjut dengan wajar.
+</spoken>"""
+
 
 def question_block(*, prompt: str | None, passage: str | None, stem: str, target: str | None, options: list[str],
                    answer_position: int | None, answer_status: Literal["verified", "unverified", "none"],

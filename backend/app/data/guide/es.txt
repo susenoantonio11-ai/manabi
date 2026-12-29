@@ -233,3 +233,7 @@ Después solo se combinan: 十一 (jū-ichi) es 11 y 二十 (ni-jū) es 20.
 ¿Puede Sensei traducir una palabra?
 = traducir, traduce, traducción, qué significa, significado de, cómo se dice
 Sin cuenta todavía no puedo traducir palabras o frases sueltas en este chat. Los significados, lecturas y ejemplos están en **Vocabulary Master Class** y **Kanji Master Class**. Al iniciar sesión, puedes preguntar libremente aquí.
+# voice
+¿Puedo hablar con Sensei por voz?
+= por voz, hablar con sensei, micrófono, conversación de voz
+Sí. Pulsa el botón amarillo de este chat, permite el micrófono y habla. La voz de Sensei está disponible en indonesio, inglés, japonés, coreano, vietnamita y español. El navegador necesita reconocimiento de voz, por ejemplo Chrome.

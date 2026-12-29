@@ -1,4 +1,4 @@
-"""Tanya jawab siap pakai chat mengambang マナビ先生 untuk tamu (docs/201). Tidak memanggil AI, jadi tidak memakai token.
+"""Tanya jawab siap pakai chat mengambang マナビ先生 untuk tamu (docs/203). Tidak memanggil AI, jadi tidak memakai token.
 
 Setiap topik punya pertanyaan yang tampil sebagai tombol, jawaban, dan kata pencocok. Bahasa Indonesia, Inggris, dan Jepang
 ditulis di berkas ini, sembilan bahasa lain di `app/data/guide/<kode>.txt`. Isinya mengikuti FACTS di `site_guide.py`: alur
@@ -160,6 +160,13 @@ TOPICS: dict[str, Topic] = {
            "画面は**インドネシア語、英語、日本語**で使えます。ページ上部の言語メニューで切り替えてください。漢字と語彙のクラスでは、意味を12の言語から選べます。このチャットも12の言語でお答えします。"),
         "ganti bahasa, pilihan bahasa, bahasa apa saja, bahasa inggris, bahasa indonesia, change language, which languages, in english, 言語, 何語, 英語, インドネシア語",
         next=("about", "classroom")),
+    "voice": Topic(
+        _t("Bisakah berbicara langsung dengan Sensei?", "Can I talk with Sensei by voice?", "先生と声で話せますか？"),
+        _t("Bisa. Tekan tombol kuning **Bicara langsung dengan Sensei** di chat ini, izinkan mikrofon, lalu bicara. Suara Sensei tersedia dalam bahasa Indonesia, Inggris, Jepang, Korea, Vietnam, dan Spanyol. Browsernya harus punya pengenal suara, misalnya Chrome.",
+           "Yes. Press the yellow **Talk with Sensei** button in this chat, allow the microphone, then speak. Sensei's voice is available in Indonesian, English, Japanese, Korean, Vietnamese, and Spanish. Your browser needs speech recognition, for example Chrome.",
+           "はい。このチャットの黄色いボタン**先生と声で話す**を押し、マイクを許可して話してください。先生の声は、インドネシア語、英語、日本語、韓国語、ベトナム語、スペイン語に対応しています。Chromeなど、音声認識のあるブラウザが必要です。"),
+        "bicara langsung, bicara dengan sensei, berbicara dengan sensei, ngobrol suara, percakapan suara, mikrofon, talk with sensei, speak with sensei, by voice, voice chat, microphone, 声で話, マイク, 音声で",
+        next=("language", "classroom", "listening")),
     # Kelas dan fitur
     "classroom": Topic(
         _t("Apa itu Smart Classroom?", "What is the Smart Classroom?", "Smart Classroomとは？"),

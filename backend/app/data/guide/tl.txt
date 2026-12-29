@@ -233,3 +233,7 @@ Pagkatapos, pagsamahin lang: 十一 (jū-ichi) ay 11, at 二十 (ni-jū) ay 20.
 Puwede bang magsalin ng salita si Sensei?
 = isalin, magsalin, ibig sabihin, kahulugan ng, paano sabihin
 Kung walang account, hindi pa ako makakapagsalin ng bawat salita o pangungusap sa chat na ito. Ang kahulugan, basa, at halimbawa ay nasa **Vocabulary Master Class** at **Kanji Master Class**. Kapag naka-sign in ka na, malaya ka nang makakapagtanong dito.
+# voice
+Puwede bang makipag-usap kay Sensei gamit ang boses?
+= gamit ang boses, makipag-usap kay sensei, mikropono, voice chat
+Oo. Pindutin ang dilaw na button sa chat na ito, payagan ang mikropono, saka magsalita. May boses si Sensei sa Indonesian, English, Japanese, Korean, Vietnamese, at Spanish. Sa Filipino, nakasulat pa lang ang sagot. Kailangan ng browser na may speech recognition, tulad ng Chrome.

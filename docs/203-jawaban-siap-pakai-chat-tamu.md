@@ -1,9 +1,9 @@
-# 201. Jawaban siap pakai untuk tamu di chat マナビ先生
+# 203. Jawaban siap pakai untuk tamu di chat マナビ先生
 
 Permintaan user 2026-12-29 07:55 WIB: chat tidak boleh memakan banyak token, jadi dibuatkan template pertanyaan dan jawaban tanpa AI.
 
 ## Yang berubah
-- Tamu (belum masuk) TIDAK PERNAH memanggil AI di chat mengambang. Jawabannya dari `backend/app/ai/guide_templates.py`: 44 topik dalam 12 bahasa.
+- Tamu (belum masuk) TIDAK PERNAH memanggil AI di chat mengambang. Jawabannya dari `backend/app/ai/guide_templates.py`: 45 topik dalam 12 bahasa.
 - Akun yang sudah masuk tetap dijawab AI dengan batas per akun, belum diubah.
 - Pertanyaan yang diketik dicocokkan lewat kata kuncinya (`find`): akhiran (biayanya), salah ketik kecil, dan bahasa sehari-hari ikut dikenali. Frasa dengan kata lebih banyak lebih kuat.
 - Belum ada jawabannya = ditulis jujur, dengan empat pertanyaan lain dan tautan Masuk. Tidak pernah diteruskan ke AI.
