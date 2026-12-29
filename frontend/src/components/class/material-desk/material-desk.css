@@ -298,7 +298,10 @@
 
 @media (min-width:1101px) {
   .tm .t-pane > div:first-child .t-main > .t-sc:not(:has(.t-rl)) { display: grid; grid-template-columns: 148px minmax(0, 1fr); column-gap: 20px; align-items: start; }
-  .tm .t-pane > div:first-child .t-main > .t-sc > .t-hd { grid-row: 1/span 9; padding-top: 5px; }
+  /* Nama bagian selalu di kolom kiri, semua isinya di kolom kanan berapa pun banyaknya (soal ke-9 dulu jatuh ke kolom kiri, docs/203). */
+  .tm .t-pane > div:first-child .t-main > .t-sc:not(:has(.t-rl)) > * { grid-column: 2; }
+  .tm .t-pane > div:first-child .t-main > .t-sc > .t-kc { justify-self: start; }
+  .tm .t-pane > div:first-child .t-main > .t-sc:not(:has(.t-rl)) > .t-hd { grid-column: 1; grid-row: 1/span 9; padding-top: 5px; }
   .tm .t-main > .t-sc > .t-hd > div { flex-basis: 100%; }
   .tm .t-pane > div:first-child .t-main > .t-sc:not(:has(.t-hd)) { display: block; }
   .tm .t-ctl { display: grid; grid-template-columns: minmax(0, 1fr) 400px; column-gap: 40px; align-items: start; }
