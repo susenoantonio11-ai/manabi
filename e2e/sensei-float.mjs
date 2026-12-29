@@ -29,6 +29,36 @@ const inside = async (p, id) => {
 };
 const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
+const GREETING = ["おはよう。。。！", "元気なの？", "これから、一緒に勉強しようや！", "何か手伝いできることはあるの？"];
+// Sapaan beranda (docs/199): ditahan saat disorot, diputar lagi setiap situs dibuka, dan berhenti setelah ditutup
+const greeting = async () => {
+  const p = await context(1440, 900, "en");
+  const say = () => seen(p, "sensei-greeting");
+  await p.goto(`${B}/`);
+  await say().hover();
+  await p.waitForTimeout(3500);
+  ok((await say().innerText()).trim() === GREETING[0], "sapaan ditahan selama disorot, dan tetap Jepang di situs berbahasa Inggris");
+  await p.mouse.move(5, 500);
+  await say().filter({ hasText: GREETING[1] }).waitFor({ timeout: 6000 });
+  await p.reload();
+  await say().filter({ hasText: GREETING[0] }).waitFor();
+  ok(true, "membuka situs lagi: sapaan dari kalimat pertama");
+  await say().locator(".snf-x").click();
+  await p.reload();
+  await seen(p, "sensei-float-open").locator(".snl[data-live]").waitFor();
+  await p.waitForTimeout(2000);
+  ok((await say().count()) === 0, "setelah ditutup tidak menyapa lagi di tab ini");
+  const q = await context(360, 740, "id");
+  await q.route("**/site/sensei", (r) => r.fulfill({ json: { configured: false } }));
+  await q.goto(`${B}/`);
+  await q.waitForTimeout(2500);
+  ok((await seen(q, "sensei-greeting").count()) === 0, "AI mati: Sensei tidak menyapa");
+  const h = await context(390, 844, "id");
+  await h.goto(`${B}/smart-classroom`);
+  await seen(h, "sensei-float-hello").waitFor();
+  ok((await seen(h, "sensei-greeting").count()) === 0, "halaman lain: sapaan kecil yang lama, sekali saja");
+};
+
 const guest = (width, height) => async () => {
   const p = await context(width, height);
   const at = (id) => seen(p, id);
@@ -37,9 +67,12 @@ const guest = (width, height) => async () => {
   await at("sensei-float-open").waitFor();
   const b = await at("sensei-float-open").boundingBox();
   ok(b.x + b.width > width - 40 && b.y + b.height > height - 40 && (await inside(p, "sensei-float-open")), `${n}: tombol di pojok kanan bawah`);
-  await at("sensei-float-hello").waitFor();
-  ok(await inside(p, "sensei-float-hello"), `${n}: sapaan pertama terlihat utuh`);
-  await shot(p, `beranda-${width}`);
+  for (const [i, text] of GREETING.entries()) {
+    await at("sensei-greeting").filter({ hasText: text }).waitFor({ timeout: 6000 });
+    ok((await at("sensei-greeting").count()) === 1 && (await at("sensei-float-hello").count()) === 0 && (await inside(p, "sensei-greeting")) && (await seen(p, "sensei-greeting").boundingBox()).x >= 15 && (await wide(p)) === 0, `${n}: kalimat ${i + 1} terlihat utuh: ${text}`);
+    await p.waitForTimeout(400);
+    await shot(p, `sapaan-${width}-${i + 1}`);
+  }
   await p.evaluate(() => scrollTo(0, document.body.scrollHeight));
   await p.waitForTimeout(400);
   const covered = await p.evaluate(() => {
@@ -160,8 +193,8 @@ const member = async () => {
 };
 
 try {
-  await Promise.all([guest(1440, 900)(), guest(390, 844)()]);
-  await Promise.all([languages(), troubles(), member(), live()]);
+  await Promise.all([guest(1440, 900)(), guest(360, 740)()]);
+  await Promise.all([languages(), troubles(), member(), live(), greeting()]);
   ok(!errors.length, `tanpa galat halaman ${errors}`);
 } finally {
   await browser.close();

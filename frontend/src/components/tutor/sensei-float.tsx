@@ -15,8 +15,8 @@ import { api, ApiError } from "@/lib/api";
 import { MANABI_SENSEI } from "@/lib/brand-assets";
 import { isFocusPage } from "@/lib/focus-pages";
 import { useI18n } from "@/lib/i18n/auth-i18n";
-import { GUIDE_HREF, GUIDE_TEXT, isGuideLink } from "./sensei-float-text";
-import { SenseiLive, senseiStatusSchema } from "./sensei-live";
+import { GUIDE_HREF, GUIDE_TEXT, HOME_GREETING, isGuideLink } from "./sensei-float-text";
+import { askLive, SenseiLive, senseiStatusSchema } from "./sensei-live";
 import "./sensei-float.css";
 
 const messageSchema = z.object({ role: z.enum(["user", "assistant"]), content: z.string(), links: z.array(z.string()).optional() });
@@ -25,6 +25,12 @@ const replySchema = z.object({ reply: z.string(), links: z.array(z.string()) });
 
 const TALK_KEY = "manabi.guide.talk";
 const HELLO_KEY = "manabi.guide.hello";
+const GREET_KEY = "manabi.guide.greeted";
+/** Lama setiap kalimat sapaan beranda tampil, dan kalimat terakhir yang ditinggal lebih lama. */
+const LINE_MS = 2800;
+const LAST_MS = 9000;
+// Sapaan diputar sekali setiap situs dibuka, tidak diulang saat kembali ke beranda dari halaman lain
+let greetedHome = false;
 /** Pesan terakhir yang ikut dikirim sebagai konteks, sama dengan batas di server. */
 const SENT = 9;
 
@@ -45,16 +51,26 @@ function saveTalk(talk: Message[]) {
   }
 }
 
-export function SenseiFloat() {
-  const pathname = usePathname();
-  return isFocusPage(pathname) ? null : <Float />;
+function seenHello() {
+  try {
+    window.localStorage.setItem(HELLO_KEY, "1");
+  } catch {
+    // penyimpanan diblokir
+  }
 }
 
-function Float() {
+export function SenseiFloat() {
+  const pathname = usePathname();
+  return isFocusPage(pathname) ? null : <Float home={pathname === "/"} />;
+}
+
+function Float({ home }: { home: boolean }) {
   const { locale, setLocale } = useI18n();
   const T = GUIDE_TEXT[locale];
   const [open, setOpen] = useState(false);
   const [hello, setHello] = useState(false);
+  const [line, setLine] = useState(-1);
+  const [held, setHeld] = useState(false);
   const [status, setStatus] = useState<"loading" | "ready" | "off" | "error">("loading");
   const [talk, setTalk] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -72,8 +88,41 @@ function Float() {
     button.current?.focus();
   }, [open]);
 
-  // Sapaan kecil sekali saja, untuk pengunjung yang belum pernah melihat tombol ini
+  // Beranda: empat kalimat Sensei keluar satu per satu (docs/199), hanya bila chatnya bisa menjawab
   useEffect(() => {
+    if (!home || greetedHome) return;
+    try {
+      if (window.sessionStorage.getItem(GREET_KEY)) return;
+    } catch {
+      // penyimpanan diblokir: sapaan tetap diputar sekali
+    }
+    let id = 0;
+    let alive = true;
+    void askLive().then((on) => {
+      if (!on || !alive) return;
+      id = window.setTimeout(() => {
+        greetedHome = true;
+        seenHello();
+        setLine(0);
+      }, 1200);
+    });
+    return () => {
+      alive = false;
+      window.clearTimeout(id);
+    };
+  }, [home]);
+
+  // Kalimat berikutnya. Berhenti selama disorot atau difokuskan, supaya sempat dibaca.
+  useEffect(() => {
+    if (line < 0 || held || open || !home) return;
+    const last = line === HOME_GREETING.length - 1;
+    const id = window.setTimeout(() => setLine(last ? -1 : line + 1), last ? LAST_MS : LINE_MS);
+    return () => window.clearTimeout(id);
+  }, [line, held, open, home]);
+
+  // Halaman lain: sapaan kecil sekali saja, untuk pengunjung yang belum pernah melihat tombol ini
+  useEffect(() => {
+    if (home) return;
     let seen = true;
     try {
       seen = window.localStorage.getItem(HELLO_KEY) !== null;
@@ -83,7 +132,7 @@ function Float() {
     if (seen) return;
     const id = window.setTimeout(() => setHello(true), 1500);
     return () => window.clearTimeout(id);
-  }, []);
+  }, [home]);
 
   useEffect(() => {
     if (!open) return;
@@ -109,10 +158,15 @@ function Float() {
     if (open && box && talk.length) box.scrollTo({ top: box.scrollHeight });
   }, [open, talk, sending, error]);
 
+  /** Ditutup atau chatnya dibuka: tidak menyapa lagi selama tab ini terbuka. */
   function greeted() {
     setHello(false);
+    setLine(-1);
+    setHeld(false);
+    greetedHome = true;
+    seenHello();
     try {
-      window.localStorage.setItem(HELLO_KEY, "1");
+      window.sessionStorage.setItem(GREET_KEY, "1");
     } catch {
       // sapaan hanya ditutup untuk halaman ini
     }
@@ -161,19 +215,31 @@ function Float() {
     }
   }
 
+  const greeting = home ? HOME_GREETING[line] : undefined;
+
   if (!open)
     return (
       <div className="snf">
-        {hello && (
-          <p className="snf-hello" data-testid="sensei-float-hello">
-            <button type="button" onClick={show}>
-              {T.hello}
-            </button>
-            <button type="button" className="snf-x" onClick={greeted} aria-label={T.closeHello}>
-              <X className="size-4" aria-hidden />
-            </button>
-          </p>
-        )}
+        <div className="snf-say" aria-live="polite">
+          {(greeting || (hello && !home)) && (
+            <p
+              key={line}
+              className="snf-hello"
+              onPointerEnter={() => setHeld(true)}
+              onPointerLeave={() => setHeld(false)}
+              onFocus={() => setHeld(true)}
+              onBlur={() => setHeld(false)}
+              data-testid={greeting ? "sensei-greeting" : "sensei-float-hello"}
+            >
+              <button type="button" onClick={show} lang={greeting ? "ja" : undefined}>
+                {greeting ?? T.hello}
+              </button>
+              <button type="button" className="snf-x" onClick={greeted} aria-label={T.closeHello}>
+                <X className="size-4" aria-hidden />
+              </button>
+            </p>
+          )}
+        </div>
         <button ref={button} type="button" className="snf-open" onClick={show} aria-label={T.open} title={T.open} data-testid="sensei-float-open">
           <SenseiLive />
         </button>

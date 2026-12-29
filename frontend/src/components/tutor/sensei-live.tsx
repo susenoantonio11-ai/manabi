@@ -16,7 +16,7 @@ export const senseiStatusSchema = z.object({ configured: z.boolean() });
 
 // Ditanyakan sekali selama tab terbuka, bukan setiap pindah halaman. Yang gagal ditanyakan lagi di halaman berikutnya.
 let asked: Promise<boolean> | null = null;
-function askLive() {
+export function askLive() {
   asked ??= api("/site/sensei", senseiStatusSchema).then(
     (s) => s.configured,
     () => {
