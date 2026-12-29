@@ -10,8 +10,8 @@ import { useI18n } from "@/lib/i18n/auth-i18n";
 import { codeLessons, type PatternTip } from "@/lib/explainers";
 import { TIP_URL, tipApproveSchema, tipOverviewSchema, tipPageSchema, tipSchema, type TipCell, type TipOverview, type TipPage } from "@/lib/pattern-tips";
 import type { DeskText } from "./desk-text";
-import { Head, Notice, Pick, Sure, message, type NoticeData } from "./parts";
-import { TipCard } from "./tip-card";
+import { Head, Notice, Pick, Sure, Tick, message, type NoticeData } from "./parts";
+import { TipCard, canApprove, needsLook } from "./tip-card";
 
 const COUNTS = [10, 25, 50, 100] as const;
 const SHOWS = ["draft", "look", "live"] as const;
@@ -116,6 +116,7 @@ export function TipDesk({ T, onBack }: { T: DeskText; onBack: () => void }) {
   const [scope, setScope] = useState<string | null>(null);
   const [count, setCount] = useState<number>(COUNTS[0]);
   const [show, setShow] = useState<Show>("draft");
+  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<NoticeData | null>(null);
@@ -199,12 +200,12 @@ export function TipDesk({ T, onBack }: { T: DeskText; onBack: () => void }) {
 
   const rows = rowsOf(data, lessons);
   // "Semua level" hanya pola di kelas Grammar. Pelajaran JFT ditulis lewat barisnya sendiri
-  const picked = rows.filter((r) => (scope ? r.name === scope : r.level !== null));
+  const levels = rows.filter((r) => (scope ? r.name === scope : r.level !== null));
   const most = scope === "JFT" ? Math.min(count, 50) : count;
-  const todo = Math.min(sum(picked, "todo"), most);
-  const open = Math.min(sum(picked, "open"), most);
-  const thin = sum(picked, "thin");
-  const left = sum(picked, "total") - sum(picked, "live");
+  const todo = Math.min(sum(levels, "todo"), most);
+  const open = Math.min(sum(levels, "open"), most);
+  const thin = sum(levels, "thin");
+  const left = sum(levels, "total") - sum(levels, "live");
   const name = scope ?? K.everything;
   const go = (at: string) => (
     <button type="button" className="t-go" disabled={!!busy || !!working || !data.ai || !todo} onClick={() => write(true)} data-testid={`${at}-write`}>
@@ -213,6 +214,12 @@ export function TipDesk({ T, onBack }: { T: DeskText; onBack: () => void }) {
   );
   const good = page?.good ?? [];
   const live = sum(rows, "live");
+  // Hanya draf yang sedang terlihat di daftar yang bisa terpilih. Yang kosong atau materinya berubah ditolak server juga
+  const drafts = (page?.items ?? []).filter((x) => x.status === "ready");
+  const able = drafts.filter(canApprove);
+  const chosen = able.filter((x) => picked.has(x.key));
+  const doubt = chosen.filter(needsLook).length;
+  const asked = { n: chosen.length, d: doubt };
 
   return (
     <div className="t-gd" data-testid="tip-desk" data-working={working}>
@@ -237,6 +244,16 @@ export function TipDesk({ T, onBack }: { T: DeskText; onBack: () => void }) {
             <div className="t-pad">
               <Pick label={T.show} options={SHOWS} value={show} text={(s) => K.shows[s]} onPick={setShow} testId="tip-show" />
             </div>
+            {!!drafts.length && (
+              <div className="t-all is-tips" data-testid="tip-pick-bar">
+                <Tick checked={!!able.length && chosen.length === able.length} disabled={!!busy || !able.length} onChange={(v) => setPicked(new Set(v ? able.map((x) => x.key) : []))} testId="tip-pick-all">
+                  {fill(K.pickAll, { n: able.length })}
+                </Tick>
+                <Sure key={`${chosen.length}-${doubt}`} T={T} className="t-kc is-ok" label={fill(K.approvePicked, { n: chosen.length })} ask={fill(doubt ? K.pickedAsk : K.approveAsk, asked)} disabled={!!busy || !chosen.length} onYes={() => approve(chosen.map((x) => x.key))} testId="tip-approve-picked" />
+                {!!doubt && <p className="t-kt">{fill(K.pickLook, { n: doubt })}</p>}
+                {drafts.length > able.length && <p className="t-kt">{fill(K.pickSkip, { n: drafts.length - able.length })}</p>}
+              </div>
+            )}
             {!page ? <p className="t-em">{T.loading}</p> : !page.items.length && <p className="t-em">{K.none}</p>}
             {!!page?.items.length && (
               <div className="t-tips mnb-scroll" data-testid="tip-list" tabIndex={0} role="region" aria-label={K.review}>
@@ -249,6 +266,15 @@ export function TipDesk({ T, onBack }: { T: DeskText; onBack: () => void }) {
                     ai={data.ai}
                     busy={!!busy}
                     rewriting={busy === `again-${x.key}`}
+                    picked={picked.has(x.key)}
+                    onPick={(v) =>
+                      setPicked((old) => {
+                        const next = new Set(old);
+                        if (v) next.add(x.key);
+                        else next.delete(x.key);
+                        return next;
+                      })
+                    }
                     onApprove={() => approve([x.key])}
                     onSave={(content: PatternTip) => send("save", "/one", "PUT", x.key, { content })}
                     onAgain={(text) => send(`again-${x.key}`, "/one/rewrite", "POST", x.key, { note: text })}
