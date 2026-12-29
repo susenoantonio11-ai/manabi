@@ -126,6 +126,43 @@ if (drafts.good.length > 1) {
   await p.waitForFunction((n) => Number(document.querySelector("[data-testid=tip-missing]").textContent) < n, all - 1);
   ok(true, "yang lolos pemeriksaan disetujui sekaligus setelah ditanya");
 }
+// "Pilih semua" (docs/204): sekali centang, satu yang tidak jadi bisa dilepas, lalu disetujui sekaligus. Yang diragukan disebut jumlahnya
+const tip = (method, key, id) => p.evaluate(async ([m, k, t]) => (await fetch(`/api/v1/admin/pattern-tips/one${m === "DELETE" ? `?key=${encodeURIComponent(k)}` : ""}`, { method: m, credentials: "same-origin", headers: { "content-type": "application/json" }, body: m === "PUT" ? JSON.stringify({ key: k, content: { id: t, en: t, ja: "" } }) : undefined })).ok, [method, key, id]);
+const four = (await api("/admin/pattern-tips/drafts?show=live&limit=600")).items.filter((x) => x.key !== first.key).slice(0, 4);
+for (const [i, x] of four.entries()) ok((await tip("DELETE", x.key)) && (await tip("PUT", x.key, i < 3 ? "Lihat bentuk kata sebelum pola ini." : "")), `draf ${x.pattern} disiapkan`);
+const three = four.slice(0, 3);
+await p.route(/pattern-tips\/drafts/, async (r) => {
+  const res = await r.fetch();
+  const d = await res.json();
+  for (const x of d.items) if (x.key === three[0].key) Object.assign(x, { by_ai: true, review: { state: "differ", problem: "Contoh keraguan." } });
+  await r.fulfill({ response: res, json: d });
+});
+await p.goto(`${B}/course/add-material?section=all&tips=1`);
+await at("tip-pick-all").waitFor();
+ok(await at("tip-approve-picked").isDisabled(), "belum ada yang dipilih, tombolnya mati");
+await at("tip-pick-all").check();
+const able = Number((await at("tip-approve-picked").innerText()).match(/\d+/)[0]);
+ok(able >= 3 && (await at("tip-pick-all").isChecked()), "sekali centang memilih semua yang bisa disetujui");
+await shot("8-pilih-semua-1440");
+for (const [w, h] of [[390, 844], [360, 800]]) {
+  await p.setViewportSize({ width: w, height: h });
+  await at("tip-pick-bar").scrollIntoViewIfNeeded();
+  await p.waitForTimeout(400);
+  await flat("Pilih semua");
+  await shot(`8-pilih-semua-${w}`);
+}
+await p.setViewportSize({ width: 1440, height: 1000 });
+const now = (await api("/admin/pattern-tips/drafts?limit=600")).items;
+const place = (x) => now.findIndex((y) => y.key === x.key) + 1;
+const nth = place(three[1]);
+ok(await at(`tip-${place(four[3])}-pick`).isDisabled(), "draf yang masih kosong tidak bisa dipilih");
+await at(`tip-${nth}-pick`).uncheck();
+ok((await at("tip-approve-picked").innerText()).includes(String(able - 1)) && !(await at("tip-pick-all").isChecked()), "satu yang tidak jadi bisa dilepas");
+await at("tip-approve-picked").click();
+await shot("8-pilih-tanya-1440");
+await at("tip-approve-picked-yes").click();
+await at("tip-note").waitFor();
+ok((await Promise.all(three.map((x) => shown(x.key)))).map((x) => x.length).join() === "1,0,1", "hanya yang dipilih yang sampai ke siswa");
 await flat("meja コツ");
 for (const [w, h] of [[390, 844], [360, 800]]) {
   await p.setViewportSize({ width: w, height: h });

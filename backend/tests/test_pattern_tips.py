@@ -110,6 +110,18 @@ def test_write_review_approve(client, db, mock_ai):
     assert _tips(client, other) == []
 
 
+def test_approve_every_selected_draft(client, db, mock_ai):
+    """"Pilih semua" di meja コツ: yang diragukan AI ikut bila admin memilihnya, dan daftar sebesar satu halaman diterima sekali kirim."""
+    register_admin(client)
+    keys = [_g(db, "～てもいい"), _g(db, "～そうだ", formation="普通形 + そうだ")]
+    _ok(client.post(f"{URL}/write", json={"level": 4, "count": 50}))
+    assert _ok(client.get(f"{URL}/drafts"))["good"] == keys[:1]
+    gone = [f"grammar:{uuid.uuid4()}" for _ in range(598)]
+    out = _ok(client.post(f"{URL}/approve", json={"keys": keys + gone}))
+    assert out["approved"] == 2 and {x["code"] for x in out["skipped"]} == {"gone"} and len(_tips(client, *keys)) == 2
+    assert client.post(f"{URL}/approve", json={"keys": [*keys, *gone, JFT]}).status_code == 422
+
+
 def test_changed_material_blocks_approval(client, db, mock_ai):
     register_admin(client)
     key = _g(db, "～てもいい")

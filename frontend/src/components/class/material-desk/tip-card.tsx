@@ -5,14 +5,19 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import type { PatternTip } from "@/lib/explainers";
 import { TIP_URL, tipApproveSchema, tipSchema, type Tip } from "@/lib/pattern-tips";
+import { fill } from "@/components/course/jlpt-text";
 import type { DeskText } from "./desk-text";
 import { Field, Notice, Sure, message } from "./parts";
 
 const LANGS = ["id", "en", "ja"] as const;
 
+/** Draf yang boleh disetujui, sama dengan penjaganya di server. */
+export const canApprove = (x: Tip) => x.status === "ready" && !x.changed && !!x.content.id;
+export const needsLook = (x: Tip) => x.by_ai && x.review.state === "differ";
+
 export type TipActions = { onApprove: () => void; onSave: (c: PatternTip) => Promise<boolean>; onAgain: (note: string) => Promise<boolean>; onDiscard: () => void };
 
-export function TipCard({ T, x, no, ai, busy, rewriting, onApprove, onSave, onAgain, onDiscard }: TipActions & { T: DeskText; x: Tip; no?: number; ai: boolean; busy: boolean; rewriting: boolean }) {
+export function TipCard({ T, x, no, ai, busy, rewriting, picked, onPick, onApprove, onSave, onAgain, onDiscard }: TipActions & { T: DeskText; x: Tip; no?: number; ai: boolean; busy: boolean; rewriting: boolean; /** Hanya di meja コツ, untuk menyetujui banyak sekaligus. */ picked?: boolean; onPick?: (on: boolean) => void }) {
   const K = T.kotsu;
   const [draft, setDraft] = useState<PatternTip | null>(null);
   const [again, setAgain] = useState<string | null>(null);
@@ -23,6 +28,7 @@ export function TipCard({ T, x, no, ai, busy, rewriting, onApprove, onSave, onAg
   return (
     <article className={`t-q${doubt ? " is-look" : x.status === "done" ? " is-ok" : ""}`} data-testid={id} data-status={x.status}>
       <header>
+        {onPick && waiting && <input type="checkbox" className="t-tipck" checked={canApprove(x) && !!picked} disabled={busy || !canApprove(x)} onChange={(e) => onPick(e.target.checked)} aria-label={fill(K.pickOne, { x: x.pattern })} data-testid={`${id}-pick`} />}
         {no && <b className="t-no">{no}</b>}
         <span className="t-kd">
           {x.level ? `N${x.level} ` : x.key.startsWith("lesson:") ? "JFT " : ""}
@@ -120,7 +126,7 @@ export function TipCard({ T, x, no, ai, busy, rewriting, onApprove, onSave, onAg
           {!writing && (
             <footer className="t-row">
               {waiting && (
-                <button type="button" className="t-kc is-ok" disabled={busy || x.changed || !x.content.id} onClick={onApprove} data-testid={`${id}-approve`}>
+                <button type="button" className="t-kc is-ok" disabled={busy || !canApprove(x)} onClick={onApprove} data-testid={`${id}-approve`}>
                   {K.approve}
                 </button>
               )}
