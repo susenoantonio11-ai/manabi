@@ -10,34 +10,34 @@ import { importConfigSchema } from "@/lib/import-schemas";
 import { uploadToS3 } from "@/lib/s3-upload";
 import { Head, Notice, message, type NoticeData } from "./parts";
 
-const packSchema = z.object({ name: z.string(), questions: z.number(), added: z.boolean(), record_id: z.string(), replaced: z.boolean().optional(), exam: z.enum(["jft", "jlpt"]).default("jft"), level: z.number().nullable().default(null) });
+export const packSchema = z.object({ name: z.string(), questions: z.number(), added: z.boolean(), record_id: z.string(), replaced: z.boolean().optional(), exam: z.enum(["jft", "jlpt"]).default("jft"), level: z.number().nullable().default(null), published: z.boolean().default(true) });
 type Pack = z.infer<typeof packSchema>;
 /** Rak tetap, urutannya dari yang paling mudah. Nama paket di tiap rak mengikuti pola yang diterima server. */
 const SHELVES = [{ key: "jft", title: "Simulasi JFT", pattern: "JFT.Simulasi.0001" }, ...[5, 4, 3, 2, 1].map((n) => ({ key: `n${n}`, title: `Simulasi JLPT N${n}`, pattern: `JLPT.N${n}.Simulasi.0001` }))];
 const shelfOf = (p: Pack) => (p.exam === "jft" ? "jft" : `n${p.level}`);
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ""));
 
-const TEXT: Record<AuthLocale, { title: string; note: string; send: string; sending: string; reading: string; none: string; n: string; done: string; kept: string; failed: string; swap: string; swapNote: string; swapped: string; shelf: string; empty: string; other: string }> = {
+const TEXT: Record<AuthLocale, { title: string; note: string; send: string; sending: string; reading: string; none: string; n: string; done: string; kept: string; failed: string; swap: string; swapNote: string; swapped: string; shelf: string; empty: string; other: string; view: string; review: string }> = {
   id: {
     title: "Paket simulasi", note: "Satu pintu untuk semua paket simulasi: JFT dan JLPT N5 sampai N1. Satu ZIP berisi satu atau beberapa paket soal lengkap, dan setiap paket langsung terdaftar di daftar paket Simulasi ujian dan levelnya. Nama yang sudah ada tidak ditimpa.",
     send: "Unggah paket simulasi (ZIP)", sending: "Mengunggah {n}%", reading: "Memasukkan soal", none: "Belum ada paket simulasi.", n: "{n} soal",
     done: "{n} paket masuk dan sudah terdaftar di Simulasi.", kept: "{n} paket sudah ada sebelumnya dan tidak diubah.", failed: "Paket belum bisa dimasukkan.",
     swap: "Ganti isi paket (ZIP)", swapNote: "Ganti isi paket: soal, kunci, dan pembahasan paket yang namanya sama diganti dengan isi ZIP ini. Nomor soal dan riwayat siswa tetap. Jumlah soalnya harus sama.",
-    swapped: "{n} paket diganti isinya.", shelf: "{p} paket · {n} soal", empty: "Belum ada paket. Nama paketnya {name} dan seterusnya.", other: "Paket lain",
+    swapped: "{n} paket diganti isinya.", shelf: "{p} paket · {n} soal", empty: "Belum ada paket. Nama paketnya {name} dan seterusnya.", other: "Paket lain", view: "Lihat isi", review: "Ditinjau, siswa belum melihat",
   },
   en: {
     title: "Simulation packs", note: "One door for every simulation pack: JFT and JLPT N5 to N1. One ZIP holds one or more complete question packs, and each pack is listed straight away in the Simulation pack list of its exam and level. A name that already exists is not replaced.",
     send: "Upload simulation packs (ZIP)", sending: "Uploading {n}%", reading: "Adding the questions", none: "No simulation packs yet.", n: "{n} questions",
     done: "{n} packs added and listed in Simulation.", kept: "{n} packs were already there and were not changed.", failed: "The packs could not be added.",
     swap: "Replace pack contents (ZIP)", swapNote: "Replace pack contents: the questions, keys and explanations of packs with the same name are replaced by this ZIP. Question numbers and learner history stay. The number of questions must be the same.",
-    swapped: "{n} packs had their contents replaced.", shelf: "{p} packs · {n} questions", empty: "No packs yet. Packs here are named {name} and so on.", other: "Other packs",
+    swapped: "{n} packs had their contents replaced.", shelf: "{p} packs · {n} questions", empty: "No packs yet. Packs here are named {name} and so on.", other: "Other packs", view: "View contents", review: "In review, hidden from students",
   },
   ja: {
     title: "模擬試験パック", note: "模擬試験パックはすべてここから登録します（JFTとJLPT N5からN1まで）。ZIP一つに問題パックを一つ以上入れます。パックはすぐに、その試験とレベルの模擬試験パック一覧に出ます。同じ名前のパックは上書きしません。",
     send: "模擬試験パックをアップロード（ZIP）", sending: "アップロード中 {n}%", reading: "問題を登録しています", none: "模擬試験パックはまだありません。", n: "{n}問",
     done: "{n}パックを登録し、模擬試験に出しました。", kept: "{n}パックはすでにあるため、変更していません。", failed: "パックを登録できませんでした。",
     swap: "パックの内容を入れかえる（ZIP）", swapNote: "内容の入れかえ：同じ名前のパックの問題、正答、解説をこのZIPの内容にかえます。問題番号と学習者の記録はそのままです。問題数は同じでなければなりません。",
-    swapped: "{n}パックの内容を入れかえました。", shelf: "{p}パック · {n}問", empty: "パックはまだありません。名前は {name} からです。", other: "その他のパック",
+    swapped: "{n}パックの内容を入れかえました。", shelf: "{p}パック · {n}問", empty: "パックはまだありません。名前は {name} からです。", other: "その他のパック", view: "内容を見る", review: "確認中、学習者には非公開",
   },
 };
 
@@ -55,7 +55,7 @@ async function send(file: File, replace: boolean, onPct: (n: number) => void): P
   return packSchema.array().parse(json);
 }
 
-export function PackSection() {
+export function PackSection({ onOpen }: { onOpen: (id: string) => void }) {
   const { locale } = useI18n();
   const T = TEXT[locale];
   const [packs, setPacks] = useState<Pack[] | null>(null);
@@ -92,7 +92,8 @@ export function PackSection() {
   const rest = (packs ?? []).filter((p) => !known.has(shelfOf(p)));
   const shelves = [...SHELVES.map((s) => ({ ...s, title: s.title, packs: (packs ?? []).filter((p) => shelfOf(p) === s.key) })),
     ...(rest.length ? [{ key: "other", title: T.other, pattern: "", packs: rest }] : [])];
-  const first = shelves.find((s) => s.packs.length)?.key;
+  /** Rak dengan paket yang masih ditinjau dibuka lebih dulu, supaya tidak terlewat. */
+  const first = (shelves.find((s) => s.packs.some((p) => !p.published)) ?? shelves.find((s) => s.packs.length))?.key;
 
   return (
     <section id="paket" className="t-sc" data-testid="exam-packs">
@@ -112,6 +113,10 @@ export function PackSection() {
                     <li key={p.record_id}>
                       <b>{p.name}</b>
                       <span>{fill(T.n, { n: p.questions })}</span>
+                      {!p.published && <em className="t-stage is-review">{T.review}</em>}
+                      <button type="button" className="t-ln" aria-label={`${T.view} ${p.name}`} onClick={() => onOpen(p.record_id)} data-testid={`pack-view-${p.name}`}>
+                        {T.view}
+                      </button>
                     </li>
                   ))}
                 </ul>

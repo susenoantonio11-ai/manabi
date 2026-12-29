@@ -506,6 +506,10 @@ def publish(db: Session, admin: User, mid: uuid.UUID) -> LearningMaterial:
     m = own_material(db, admin, mid)
     if m.publish_status == "published":
         return m  # idempotent
+    from app.services import exam_pack
+    held = exam_pack.reviewing_audio(db, m.media_asset_id) if m.media_asset_id else None
+    if held:  # audio terbit = soal mendengarnya terlihat siswa (published_question_clause), jadi paketnya dulu (docs/207)
+        raise _err(409, "pack_in_review", f"Audio ini milik paket {held} yang masih ditinjau. Terbitkan paketnya dari Paket simulasi.")
     failing = [c.message for c in d.checklist if c.blocking and not c.ok]
     if failing:
         raise HTTPException(422, detail={"code": "publish_gate", "message": "This content is not ready to publish.",

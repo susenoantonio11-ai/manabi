@@ -18,7 +18,7 @@ import { WhySection } from "./why-desk";
 const CATS: Category[] = ["kanji", "vocabulary", "grammar", "reading", "listening"];
 const CAT_JA: Record<Category, string> = { kanji: "漢字", vocabulary: "語彙", grammar: "文法", reading: "読解", listening: "聴解" };
 
-export function ControlDesk({ T, onItem, onQuiz, onFill, onWhy, onTips, onMeaning, shown }: { T: DeskText; onMeaning: () => void; /** ?stage=, dari Ruang kendali. */ shown: string | null; onWhy: () => void; onTips: () => void; onItem: (id: string) => void; onQuiz: (id: string) => void; onFill: (exam: QuizExam, level: number, cat: Category) => void }) {
+export function ControlDesk({ T, onItem, onQuiz, onFill, onWhy, onTips, onMeaning, onPack, shown }: { T: DeskText; onPack: (id: string) => void; onMeaning: () => void; /** ?stage=, dari Ruang kendali. */ shown: string | null; onWhy: () => void; onTips: () => void; onItem: (id: string) => void; onQuiz: (id: string) => void; onFill: (exam: QuizExam, level: number, cat: Category) => void }) {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [shelf, setShelf] = useState<Shelf | null>(null);
   const [failed, setFailed] = useState(false);
@@ -130,7 +130,7 @@ export function ControlDesk({ T, onItem, onQuiz, onFill, onWhy, onTips, onMeanin
           </table>
           {!!lost && <p className="t-kt">{fill(T.noLevelRow, { n: lost })}</p>}
         </section>
-        <PackSection />
+        <PackSection onOpen={onPack} />
         <WhySection T={T} onOpen={onWhy} />
         <TipSection T={T} onOpen={onTips} />
         <MeaningSection T={T} onOpen={onMeaning} />

@@ -16,6 +16,7 @@ import { DESK_TEXT, SECTIONS, SECTION_JA, type DeskText, type Section } from "@/
 import { ImportDesk } from "@/components/class/material-desk/import-desk";
 import { MeaningDesk } from "@/components/class/material-desk/meaning-desk";
 import type { Row } from "@/components/class/material-desk/next-up";
+import { PackDesk } from "@/components/class/material-desk/pack-desk";
 import { QuizDesk } from "@/components/class/material-desk/quiz-desk";
 import { TipDesk } from "@/components/class/material-desk/tip-desk";
 import { WhyDesk } from "@/components/class/material-desk/why-desk";
@@ -58,7 +59,7 @@ export function AddMaterial() {
       if (v === null) q.delete(key);
       else q.set(key, v);
     }
-    router.push(`${pathname}?${q}`, { scroll: "quiz" in p || "item" in p || !!p.why || !!p.tips || !!p.meaning });
+    router.push(`${pathname}?${q}`, { scroll: "quiz" in p || "item" in p || !!p.why || !!p.tips || !!p.meaning || !!p.pack });
   };
   const openItem = (id: string) => {
     if (id !== params.get("item")) setFresh((n) => n + 1);
@@ -66,7 +67,7 @@ export function AddMaterial() {
   };
   const openQuiz = (id: string) => go({ section: "quiz", quiz: id });
   const onNext = (r: Row) => (r.quiz ? openQuiz(r.id) : openItem(r.id));
-  const noDesk = { why: null, tips: null, meaning: null };
+  const noDesk = { why: null, tips: null, meaning: null, pack: null };
   const newQuiz = { section: "quiz", quiz: null, exam: null, lv: null, kelas: null, from: null };
 
   const tools: ClassTool[] = [
@@ -162,12 +163,14 @@ export function AddMaterial() {
             {section === "all" && params.has("why") && <WhyDesk T={T} onBack={() => go({ why: null })} />}
             {section === "all" && params.has("tips") && <TipDesk T={T} onBack={() => go({ tips: null })} />}
             {section === "all" && params.has("meaning") && <MeaningDesk T={T} onBack={() => go({ meaning: null })} />}
+            {section === "all" && params.get("pack") && <PackDesk key={params.get("pack")} T={T} id={params.get("pack")!} onBack={() => go({ pack: null })} />}
             {section === "all" && !Object.keys(noDesk).some((x) => params.has(x)) && (
               <ControlDesk
                 T={T}
                 onWhy={() => go({ why: "1" })}
                 onTips={() => go({ tips: "1" })}
                 onMeaning={() => go({ meaning: "1" })}
+                onPack={(id) => go({ pack: id })}
                 shown={params.get("stage")}
                 onItem={openItem}
                 onQuiz={openQuiz}

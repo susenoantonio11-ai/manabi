@@ -61,6 +61,42 @@ async function run(W, first) {
   await t("exam-packs").scrollIntoViewIfNeeded();
   await shot("paket");
   await wide("Tambah Materi");
+  // Tinjau isi paket (docs/207): semua bagian terbaca, lalu ditarik dan diterbitkan lagi
+  const target = names[0];
+  const shelf = p.locator("details", { has: t(`pack-view-${target}`) });
+  if (!(await shelf.evaluate((d) => d.open))) await shelf.locator("summary").click();
+  await t(`pack-view-${target}`).click();
+  await t("pack-desk").locator("article").first().waitFor();
+  const parts = t("pack-desk").locator('[data-testid^="pack-part-"]');
+  const count = await parts.count();
+  ok(count >= 4, `${W} semua bagian paket ada (${(await parts.allInnerTexts()).join(", ")})`);
+  for (let i = 0; i < count; i++) {
+    await parts.nth(i).click();
+    const id = (await parts.nth(i).getAttribute("data-testid")).replace("pack-part-", "");
+    ok(await t("pack-desk").locator("article").first().locator(".t-why").isVisible(), `${W} ${id}: soal dan pembahasannya tampil`);
+    if (id === "reading") ok(await t("pack-desk").locator(".t-pas").first().isVisible(), `${W} bacaannya tampil`);
+    if (id === "listening") ok(await t("pack-desk").getByTestId("audio-player").first().isVisible(), `${W} audionya tampil`);
+    await wide(`tinjau ${id}`);
+    await shot(`tinjau-${id}`);
+  }
+  if (await t("pack-pull").count()) {
+    await t("pack-pull").click();
+    await t("pack-pull-yes").click();
+  }
+  await t("pack-publish").waitFor();
+  await wide("ditinjau");
+  await t("pack-back").click();
+  await t("exam-packs-list").getByText("Ditinjau", { exact: false }).waitFor();
+  await t("exam-packs").scrollIntoViewIfNeeded();
+  await wide("rak ditinjau");
+  await shot("rak-ditinjau");
+  await t(`pack-view-${target}`).click();
+  await t("pack-publish").click();
+  await shot("terbitkan");
+  await t("pack-publish-yes").click();
+  await t("pack-pull").waitFor();
+  ok(true, `${W} paket ditarik lalu diterbitkan lagi`);
+  if (!names.some((n) => n.startsWith("JFT."))) return void (await c.close());
   // Daftar paket Simulasi JFT dan satu paket dikerjakan utuh
   const { packages } = await post(c, "/practice/setup/packages", { kind: "jft" });
   const mine = packages.filter((x) => names.includes(x.title));

@@ -161,3 +161,51 @@ def test_one_door_also_takes_jlpt_packs_per_level(client, db):
     for data in (_jlpt(name="JLPT.N3.Simulasi.0001"), _jlpt(name="JFT.N4.Simulasi.0002"), _jlpt(name="JLPT.N4.JFT.0002"), _zip(name="JLPT.N4.Simulasi.0002"),
                  _zip(name="Simulasi.0009"), _zip(name="JLPT.N4.Simulasi.0003", exam="jlpt")):
         assert _send(client, data).status_code == 422
+
+
+def test_pack_is_reviewed_and_published_by_the_official_account(client, db):
+    """Tinjau dulu (docs/207): isi paket terbaca lengkap, siswa hanya melihatnya setelah diterbitkan, dan bisa ditarik lagi."""
+    register(client, email="siswa@example.com")
+    client.post("/api/v1/auth/logout")
+    register_admin(client)
+    rid = _send(client, _jlpt()).json()[0]["record_id"]
+
+    def seen_by_student():
+        client.post("/api/v1/auth/logout")
+        client.post("/api/v1/auth/login", json={"email": "siswa@example.com", "password": "Password123"})
+        out = [p["title"] for p in client.post(f"{P}/setup/packages", json={"kind": "jlpt", "level": 4}).json()["packages"]]
+        assert client.get(f"{ADMIN}/{rid}").status_code == 403
+        assert client.put(f"{ADMIN}/{rid}/published", json={"published": True}).status_code == 403
+        client.post("/api/v1/auth/logout")
+        client.post("/api/v1/auth/login", json={"email": "user@example.com", "password": "Password123"})
+        return out
+
+    pack = client.get(f"{ADMIN}/{rid}").json()
+    assert pack["published"] is True and [x["no"] for x in pack["items"]] == list(range(1, 86))
+    read = next(x for x in pack["items"] if x["category"] == "reading")
+    heard = next(x for x in pack["items"] if x["category"] == "listening")
+    assert read["passage"].startswith("ぶんしょう") and read["answer"] == 1 and read["explanation"] == "Karena あ." and read["options"] == ["あ", "い", "う", "え"]
+    assert heard["audio_asset_id"] and heard["audio_end_ms"] > heard["audio_start_ms"]
+    assert seen_by_student() == ["JLPT.N4.Simulasi.0001"]
+    out = client.put(f"{ADMIN}/{rid}/published", json={"published": False})
+    assert out.status_code == 200 and out.json()["published"] is False
+    assert client.get(ADMIN).json()[0]["published"] is False
+    assert seen_by_student() == []
+    # Audionya tidak bisa diterbitkan sendiri selama paketnya ditinjau, karena soal mendengarnya akan ikut terlihat
+    from app.models import LearningMaterial
+    from app.services import learning_material_service as lms
+    sound = db.query(MediaAsset).filter_by(title="JLPT-N4-choukai-Simulasi.0001").one()
+    lms.register_media(db, sound)
+    db.commit()
+    mid = db.query(LearningMaterial).filter_by(media_asset_id=sound.id).one().id
+    held = client.post(f"/api/v1/content-studio/items/{mid}/publish")
+    assert held.status_code == 409 and held.json()["error"]["code"] == "pack_in_review"
+    assert seen_by_student() == []
+    # Akun official tetap bisa membaca dan mengerjakannya, dan mengganti isinya tidak menerbitkannya
+    assert len(client.get(f"{ADMIN}/{rid}").json()["items"]) == 85
+    assert client.post(f"{P}/setup/packages", json={"kind": "jlpt", "level": 4}).json()["packages"][0]["questions"] == 85
+    assert _send(client, _jlpt(), replace=True).json()[0]["replaced"] is True
+    assert seen_by_student() == []
+    assert client.put(f"{ADMIN}/{rid}/published", json={"published": True}).json()["published"] is True
+    assert seen_by_student() == ["JLPT.N4.Simulasi.0001"]
+    assert client.get(f"{ADMIN}/00000000-0000-0000-0000-000000000000").status_code == 404

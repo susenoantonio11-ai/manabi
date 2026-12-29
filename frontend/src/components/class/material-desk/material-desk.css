@@ -116,6 +116,11 @@
 .tm .t-shl li { display: grid; gap: 1px; padding: 6px 8px; border: 1px solid #e8eaf0; border-left: 3px solid #26325c; background: #fff; min-width: 0; }
 .tm .t-shl b { overflow-wrap: anywhere; font-size: 13.5px; font-weight: 600; }
 .tm .t-shl span { font-size: 12px; }
+.tm .t-shl .t-stage { justify-self: start; }
+.tm .t-shl .t-ln { justify-self: start; }
+.tm .t-pkv { border: 0; }
+.tm .t-pkv .t-why dd { white-space: pre-wrap; }
+.tm .t-pkv > .t-q:last-of-type { border-bottom: 0; }
 .tm .t-she { margin: 0 0 10px; padding-left: 17px; font-size: 13px; line-height: 1.5; color: #111; }
 .tm .t-pkn { margin: 8px 0 0; font-size: 13px; line-height: 1.5; color: #111; }
 .tm .t-ln { min-height: 34px; padding: 0 2px; border: 0; background: none; color: #111; font-weight: 700 !important; text-align: left; text-decoration: underline; text-underline-offset: 4px; }
