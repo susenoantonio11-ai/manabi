@@ -32,7 +32,12 @@ Sebelum disetel, timer hanya mencatat "belum disetel" dan selesai.
 3. Database: buat Postgres kosong, jalankan `globals.sql`, lalu `pg_restore --no-owner` atas `backup/db/manabi.dump`.
 4. File: dengan Garage mati, salin `garage-data` dan `garage-meta` ke volume baru. Berkas `db.lmdb` di folder
    terbaru `garage-meta/snapshots/` disalin menjadi `garage-meta/db.lmdb/data.mdb`, lalu nyalakan Garage versi yang sama.
+   Beri `GARAGE_RPC_SECRET` dan `GARAGE_ADMIN_TOKEN` baru (`openssl rand -hex 32`): keduanya tidak ikut dibackup dan boleh
+   berbeda dari server lama. Berkas `garage-marker` di `garage-data` wajib ikut, tanpa itu Garage menolak menyala.
 5. Env dari `backup/env` dikembalikan ke `/root/.manabi-prod`, lalu jalankan deploy seperti docs/29.
+
+Sudah diuji pada 29 Desember 2026 dari bucket R2: database pulih, dan semua file sama persis dengan produksi (3.648 objek,
+tanpa blok rusak).
 
 ## Login SSH
 
