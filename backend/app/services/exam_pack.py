@@ -17,12 +17,12 @@ from pathlib import Path
 from fastapi import HTTPException
 from pydantic import BaseModel, Field, ValidationError, model_validator
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.core.config import get_settings
 from app.models import MediaAsset, MediaFolder, User
 from app.models.enums import AnswerOrigin, Category, MediaKind, SourceType, VerificationStatus
-from app.models.question_bank import QuestionBankFolder, QuestionBankRecord, QuestionBankRecordQuestion
+from app.models.question_bank import QuestionBankFolder, QuestionBankRecord, QuestionBankRecordQuestion, QuestionBankTransfer
 from app.schemas.question_bank import QBFolderIn, TransferIn
 from app.schemas.questions import QuestionIn
 from app.services import audit, curriculum_book, furigana, question_bank_service as qb, question_kind, question_service
@@ -121,6 +121,31 @@ class PackOut(BaseModel):
     replaced: bool = False  # True = isi paket yang sudah ada diganti
     exam: str = "jft"       # rak di daftar paket (docs/200): jft atau jlpt
     level: int | None = None    # JLPT: 5 sampai 1. JFT tidak punya level
+    published: bool = True      # False = masih ditinjau: hanya akun official yang melihatnya (docs/207)
+
+
+class PackItem(BaseModel):
+    """Satu soal paket untuk ditinjau akun official, lengkap dengan kunci dan pembahasannya."""
+    id: uuid.UUID
+    no: int
+    category: Category
+    kind: str
+    prompt: str
+    stem: str
+    target: str
+    passage: str
+    options: list[str]
+    answer: int
+    explanation: str
+    translation: str
+    audio_asset_id: uuid.UUID | None
+    audio_start_ms: int | None
+    audio_end_ms: int | None
+    image_asset_id: uuid.UUID | None
+
+
+class PackView(PackOut):
+    items: list[PackItem]
 
 
 def _err(status: int, code: str, message: str) -> HTTPException:
@@ -305,11 +330,68 @@ def register(db: Session, admin: User, key: str, replace: bool = False) -> list[
             pass
 
 
-def listed(db: Session) -> list[PackOut]:
-    rows = db.execute(select(QuestionBankRecord.id, QuestionBankRecord.title, func.count(QuestionBankRecordQuestion.question_id), QuestionBankRecord.jlpt_level)
-                      .outerjoin(QuestionBankRecordQuestion, QuestionBankRecordQuestion.record_id == QuestionBankRecord.id)
-                      .where(QuestionBankRecord.collection_key.like(f"{KEY}%")).group_by(QuestionBankRecord.id).order_by(QuestionBankRecord.title)).all()
-    return [PackOut(name=t, questions=n, added=True, record_id=i, **_shelf(t, lv)) for i, t, n, lv in rows]
+def _published():
+    return (select(QuestionBankTransfer.id).where(QuestionBankTransfer.record_id == QuestionBankRecord.id, QuestionBankTransfer.destination == "learning_material",
+                                                 QuestionBankTransfer.status.in_(("transferred", "outdated"))).exists())
+
+
+def reviewing_audio(db: Session, asset_id: uuid.UUID) -> str | None:
+    """Nama paket yang masih ditinjau dan memakai audio ini."""
+    from app.models import Question
+    return db.scalar(select(QuestionBankRecord.title).join(QuestionBankRecordQuestion, QuestionBankRecordQuestion.record_id == QuestionBankRecord.id)
+                     .join(Question, Question.id == QuestionBankRecordQuestion.question_id)
+                     .where(Question.audio_asset_id == asset_id, QuestionBankRecord.collection_key.like(f"{KEY}%"), ~_published()).limit(1))
+
+
+def listed(db: Session, only: uuid.UUID | None = None) -> list[PackOut]:
+    q = (select(QuestionBankRecord.id, QuestionBankRecord.title, func.count(QuestionBankRecordQuestion.question_id), QuestionBankRecord.jlpt_level, _published())
+         .outerjoin(QuestionBankRecordQuestion, QuestionBankRecordQuestion.record_id == QuestionBankRecord.id)
+         .where(QuestionBankRecord.collection_key.like(f"{KEY}%")).group_by(QuestionBankRecord.id).order_by(QuestionBankRecord.title))
+    if only:
+        q = q.where(QuestionBankRecord.id == only)
+    return [PackOut(name=t, questions=n, added=True, record_id=i, published=on, **_shelf(t, lv)) for i, t, n, lv, on in db.execute(q)]
+
+
+def _pack(db: Session, rid: uuid.UUID) -> PackOut:
+    out = listed(db, rid)
+    if not out:
+        raise _err(404, "not_found", "Paket tidak ditemukan.")
+    return out[0]
+
+
+def view(db: Session, rid: uuid.UUID) -> PackView:
+    """Isi satu paket berurutan, untuk ditinjau sebelum dan sesudah terbit (docs/207)."""
+    from app.models import Question, QuestionExplanation
+    pack = _pack(db, rid)
+    rows = db.scalars(select(Question).join(QuestionBankRecordQuestion, QuestionBankRecordQuestion.question_id == Question.id)
+                      .where(QuestionBankRecordQuestion.record_id == rid, Question.deleted_at.is_(None)).options(selectinload(Question.options))
+                      .order_by(Question.question_order, Question.created_at)).all()
+    notes: dict[uuid.UUID, list] = {}
+    for e in db.scalars(select(QuestionExplanation).where(QuestionExplanation.question_id.in_([q.id for q in rows]))):
+        notes.setdefault(e.question_id, []).append(e)
+    items = []
+    for n, q in enumerate(rows, 1):
+        text = question_service._text_explanations(notes.get(q.id, []))
+        options = sorted(q.options, key=lambda o: o.position)
+        items.append(PackItem(
+            id=q.id, no=n, category=q.category, kind=q.question_type or "", prompt=q.prompt_ja or "", stem=q.stem_ja, target=q.target_text or "",
+            passage=q.effective_passage_ja or "", options=[o.text_ja for o in options], answer=next((i for i, o in enumerate(options, 1) if o.is_correct), 0),
+            explanation=text.get("explanation") or "", translation=text.get("translation_id") or "", audio_asset_id=q.audio_asset_id,
+            audio_start_ms=q.audio_start_ms, audio_end_ms=q.audio_end_ms, image_asset_id=q.image_asset_id))
+    return PackView(**pack.model_dump(), items=items)
+
+
+def set_published(db: Session, admin: User, rid: uuid.UUID, on: bool) -> PackOut:
+    """Terbitkan paket ke siswa, atau tarik kembali ke tahap tinjau. Soal dan riwayat siswa tidak dihapus."""
+    pack = _pack(db, rid)
+    if pack.published == on:
+        return pack
+    for dest in ("learning_material", "media_library"):
+        res = qb.transfer(db, admin, TransferIn(record_ids=[rid], destination=dest, action="transfer" if on else "withdraw", idempotency_key=f"pack-{uuid.uuid4().hex}"))
+        if res.failed:
+            raise _err(409, "publish_failed", res.results[0].message or f"Paket {pack.name} belum bisa diterbitkan.")
+    audit.record(db, "exam_pack.published" if on else "exam_pack.withdrawn", admin.id, "question_bank_record", str(rid), meta={"name": pack.name})
+    return _pack(db, rid)
 
 
 def _shelf(name: str, level: int | None) -> dict:

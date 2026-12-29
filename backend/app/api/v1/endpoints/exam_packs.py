@@ -1,5 +1,6 @@
 """Paket simulasi ujian dari ZIP (docs/193). Hanya akun official."""
 import tempfile
+import uuid
 from pathlib import Path as FilePath
 
 from fastapi import APIRouter, File, HTTPException, Request, UploadFile, status
@@ -21,6 +22,23 @@ class PackIn(BaseModel):
 @router.get("", response_model=list[svc.PackOut])
 def packs(admin: AdminUser, db: DbSession):
     return svc.listed(db)
+
+
+class PublishIn(BaseModel):
+    published: bool
+
+
+@router.get("/{record_id}", response_model=svc.PackView)
+def pack(record_id: uuid.UUID, admin: AdminUser, db: DbSession):
+    """Isi satu paket untuk ditinjau (docs/207)."""
+    return svc.view(db, record_id)
+
+
+@router.put("/{record_id}/published", response_model=svc.PackOut)
+def publish(record_id: uuid.UUID, body: PublishIn, admin: AdminUser, db: DbSession):
+    out = svc.set_published(db, admin, record_id, body.published)
+    db.commit()
+    return out
 
 
 @router.post("", response_model=list[svc.PackOut], status_code=status.HTTP_201_CREATED)
