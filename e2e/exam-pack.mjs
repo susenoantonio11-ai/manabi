@@ -41,6 +41,15 @@ async function run(W, first) {
   }
   await t("exam-packs-list").locator("b").first().waitFor(); // daftar dimuat sesudah bagiannya tampil
   const names = await t("exam-packs-list").locator("b").allInnerTexts();
+  // Rak per ujian dan level (docs/200): enam rak tetap, rak pertama yang berisi terbuka, dan rak bisa dibuka-tutup.
+  const shelves = await t("exam-packs-list").locator("details").evaluateAll((l) => l.map((d) => ({ id: d.dataset.testid, open: d.open, n: d.querySelectorAll("li").length })));
+  ok(["jft", "n5", "n4", "n3", "n2", "n1"].every((k, i) => shelves[i]?.id === `exam-shelf-${k}`), `${W} enam rak berurutan: JFT, N5 sampai N1`);
+  ok(shelves.filter((s) => s.open).length === 1 && shelves.find((s) => s.open)?.n > 0, `${W} hanya rak pertama yang berisi terbuka`);
+  const shut = shelves.find((s) => !s.open);
+  await t(shut.id).locator("summary").click();
+  ok(await t(shut.id).evaluate((d) => d.open), `${W} rak ${shut.id} terbuka saat ditekan`);
+  await wide("rak terbuka");
+  await t(shut.id).locator("summary").click();
   ok(names.length > 0 && names.every((n) => /^(JFT|JLPT\.N[1-5])\.Simulasi\.\d{4}$/.test(n)), `${W} paket tertulis di Tambah Materi (${names.join(", ")})`);
   if (first) {
     // Ganti isi paket (docs/198): ZIP yang sama dikirim lagi, jumlah paket dan soalnya tidak bertambah
