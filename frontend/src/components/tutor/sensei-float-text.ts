@@ -1,4 +1,5 @@
 // Teks dan tujuan tautan chat mengambang マナビ先生 (docs/124). Kunci tautan sama dengan GuideLink di backend/app/ai/site_guide.py.
+import { greetingFor } from "@/components/landing/welcome-back";
 import {
   DAILY_CONVERSATION_CLASS,
   GRAMMAR_MASTER_CLASS,
@@ -28,8 +29,16 @@ export const GUIDE_HREF = {
 type GuideLink = keyof typeof GUIDE_HREF;
 export const isGuideLink = (k: string): k is GuideLink => k in GUIDE_HREF;
 
-/** Sapaan di beranda, ditulis user 2026-12-29 (docs/199). Selalu Jepang, jangan diubah tanpa permintaan user. */
-export const HOME_GREETING = ["おはよう。。。！", "元気なの？", "これから、一緒に勉強しようや！", "何か手伝いできることはあるの？"];
+/**
+ * Sapaan di beranda, ditulis user 2026-12-29 (docs/199). Selalu Jepang, jangan diubah tanpa permintaan user.
+ * Kalimat pertama mengikuti jam perangkat, batas jamnya sama dengan sapaan setelah login (`greetingFor`).
+ */
+export const homeGreeting = (hour: number) => [
+  `${greetingFor(hour).replace("ございます", "")}。。。！`,
+  "元気なの？",
+  "これから、一緒に勉強しようや！",
+  "何か手伝えることはあるの？",
+];
 
 type GuideText = Record<
   "open" | "close" | "closeHello" | "hello" | "subtitle" | "intro" | "placeholder" | "send" | "thinking" | "note" | "pages" | "off" | "failed" | "guestLimit" | "dayLimit" | "tooFast",

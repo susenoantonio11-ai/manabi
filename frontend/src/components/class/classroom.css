@@ -557,6 +557,12 @@ html[data-class-room] .manabi-main { max-width: none; padding: 0; }
 @media (max-width: 1100px) { .scr-tools .scr-tool:lang(en) { padding-inline: 2px; font-size: 12px; } }
 @media (max-width: 375px) { .scr-side .scr-tool { font-size: 13px; } .scr-side .scr-tool > svg, .scr-side .scr-tool > svg.scr-aa { width: 28px; height: 28px; } .scr-tabs button { font-size: 13px; } }
 
+/* Ponsel berbahasa Inggris: nama alat di bawah ikonnya, supaya keempatnya muat selebar layar */
+@media (max-width: 520px) {
+  .scr-side:lang(en) .scr-tool, .scr-side:lang(en) .scr-tool[aria-pressed="true"] { flex: 1 1 0; flex-direction: column; justify-content: center; gap: 1px; min-width: 0; font-size: 13px; line-height: 1.1; }
+  .scr-side:lang(en) .scr-tool > svg, .scr-side:lang(en) .scr-tool > svg.scr-aa { width: 27px; height: 27px; }
+}
+
 /* =====================================================================================
  * Docs/149: ukuran tulisan papan, edit papan untuk akun official, dan pemutar Pembahasan dengan tombol di dalam layar
  * ===================================================================================== */
