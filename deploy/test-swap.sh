@@ -4,6 +4,7 @@
 #   sh deploy/test-swap.sh
 #   SCRIPT=... menguji skrip lain. ID=nama memakai image manabi-backend:<nama>a, <nama>b (dan frontend) yang sudah ada.
 set -eu
+sh -n "$(dirname "$0")/manabi-offsite-backup.sh"   # skrip backup luar VPS (docs/206) ikut diperiksa sintaksnya
 cd "$(dirname "$0")"
 SCRIPT="${SCRIPT:-./manabi-deploy.sh}"
 T=$(mktemp -d); ID="${ID:-swaptest$$}"

@@ -1,0 +1,9 @@
+[Unit]
+Description=MANABI: backup ke luar VPS tiap malam 03.15 WIB (20.15 UTC)
+
+[Timer]
+OnCalendar=*-*-* 20:15:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -304,14 +304,19 @@ self_update() {
     install -m 755 "$SRC/deploy/manabi-deploy.sh" /usr/local/bin/manabi-deploy.sh.new &&
       mv /usr/local/bin/manabi-deploy.sh.new /usr/local/bin/manabi-deploy.sh && log "skrip deploy diperbarui"
   fi
+  if ! cmp -s "$SRC/deploy/manabi-offsite-backup.sh" /usr/local/bin/manabi-offsite-backup.sh; then
+    install -m 755 "$SRC/deploy/manabi-offsite-backup.sh" /usr/local/bin/manabi-offsite-backup.sh.new &&
+      mv /usr/local/bin/manabi-offsite-backup.sh.new /usr/local/bin/manabi-offsite-backup.sh && log "skrip backup luar VPS diperbarui"
+  fi
   changed=0
-  for u in manabi-deploy.service manabi-deploy.timer; do
+  for u in manabi-deploy.service manabi-deploy.timer manabi-offsite-backup.service manabi-offsite-backup.timer; do
     if ! cmp -s "$SRC/deploy/systemd/$u" "/etc/systemd/system/$u"; then
       cp "$SRC/deploy/systemd/$u" "/etc/systemd/system/$u"; changed=1
     fi
   done
   if [ "$changed" = 1 ]; then
     systemctl daemon-reload && systemctl restart manabi-deploy.timer && log "unit systemd diperbarui"
+    systemctl enable --now manabi-offsite-backup.timer || log "PERINGATAN: timer backup luar VPS tidak aktif"
   fi
 }
 
