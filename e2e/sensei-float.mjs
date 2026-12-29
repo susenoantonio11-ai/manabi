@@ -107,6 +107,40 @@ const troubles = async () => {
   ok(await p.getByTestId("sensei-float-input").isDisabled(), "AI mati: keterangan jujur");
 };
 
+// Tombol yang hidup (docs/199): titik hijau dan gerakan hanya bila chatnya bisa menjawab, berhenti saat difokuskan
+const moves = (p) => p.evaluate(() => [...document.querySelectorAll(".snl")].filter((e) => e.checkVisibility()).flatMap((e) => e.getAnimations({ subtree: true })).filter((a) => a.playState === "running").length);
+const live = async () => {
+  for (const [path, id, width] of [["/", "sensei-float-open", 1440], ["/", "sensei-float-open", 360], ["/grammar/learn?view=class&tab=board", "class-tool-chat", 1440], ["/grammar/learn?view=class&tab=board", "class-tool-chat", 360]]) {
+    const p = await context(width, 800, "id");
+    const n = `${id} ${width}px`;
+    if (id === "class-tool-chat") ok((await p.request.post(`${B}/api/v1/auth/login`, { headers: { origin: B }, data: { email: "demo@example.com", password: "DemoPass123!" } })).ok(), `${n}: masuk`);
+    await p.goto(B + path);
+    const box = seen(p, id);
+    await box.locator(".snl[data-live]").waitFor();
+    await p.waitForTimeout(800); // animasi masuk halaman sempat menggeser tombolnya
+    ok((await moves(p)) === 5, `${n}: foto, titik hijau, dan tiga titik bergerak`);
+    ok((await box.locator(".snl-dot").isVisible()) && (await inside(p, id)) && (await wide(p)) <= 0, `${n}: titik hijau terlihat, tanpa geser samping`);
+    await shot(p, `hidup-${id}-${width}`);
+    await p.keyboard.press("Tab");
+    await box.focus();
+    ok((await moves(p)) === 0, `${n}: berhenti saat difokuskan`);
+    await p.emulateMedia({ reducedMotion: "reduce" });
+    await p.evaluate(() => document.activeElement.blur());
+    ok((await moves(p)) === 0 && (await box.locator(".snl-dot").isVisible()), `${n}: diam untuk perangkat yang meminta gerakan dikurangi`);
+  }
+  const p = await context(390, 844, "id");
+  let answer = { json: { configured: false } };
+  await p.route("**/site/sensei", (r) => r.fulfill(answer));
+  for (const why of ["AI mati", "server tidak menjawab"]) {
+    const asked = p.waitForResponse("**/site/sensei");
+    await p.goto(`${B}/`);
+    await asked;
+    await p.waitForTimeout(300);
+    ok((await moves(p)) === 0 && !(await seen(p, "sensei-float-open").locator(".snl-dot").isVisible()), `${why}: tidak tampil seolah-olah aktif`);
+    answer = { status: 500, json: {} };
+  }
+};
+
 const member = async () => {
   const p = await context(1440, 900, "id");
   const r = await p.request.post(`${B}/api/v1/auth/register`, { data: { email: `float-${Date.now()}@example.com`, password: "Password123", display_name: "Rina" } });
@@ -127,7 +161,7 @@ const member = async () => {
 
 try {
   await Promise.all([guest(1440, 900)(), guest(390, 844)()]);
-  await Promise.all([languages(), troubles(), member()]);
+  await Promise.all([languages(), troubles(), member(), live()]);
   ok(!errors.length, `tanpa galat halaman ${errors}`);
 } finally {
   await browser.close();

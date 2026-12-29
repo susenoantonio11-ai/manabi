@@ -8,7 +8,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Loader2, MessageCircle, SendHorizontal, X } from "lucide-react";
+import { Loader2, SendHorizontal, X } from "lucide-react";
 import { z } from "zod";
 import { SafeText } from "@/components/tutor/safe-text";
 import { api, ApiError } from "@/lib/api";
@@ -16,11 +16,11 @@ import { MANABI_SENSEI } from "@/lib/brand-assets";
 import { isFocusPage } from "@/lib/focus-pages";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { GUIDE_HREF, GUIDE_TEXT, isGuideLink } from "./sensei-float-text";
+import { SenseiLive, senseiStatusSchema } from "./sensei-live";
 import "./sensei-float.css";
 
 const messageSchema = z.object({ role: z.enum(["user", "assistant"]), content: z.string(), links: z.array(z.string()).optional() });
 type Message = z.infer<typeof messageSchema>;
-const statusSchema = z.object({ configured: z.boolean() });
 const replySchema = z.object({ reply: z.string(), links: z.array(z.string()) });
 
 const TALK_KEY = "manabi.guide.talk";
@@ -88,7 +88,7 @@ function Float() {
   useEffect(() => {
     if (!open) return;
     let alive = true;
-    api("/site/sensei", statusSchema)
+    api("/site/sensei", senseiStatusSchema)
       .then((s) => alive && setStatus(s.configured ? "ready" : "off"))
       .catch(() => alive && setStatus("error"));
     const esc = (e: KeyboardEvent) => e.key === "Escape" && close();
@@ -175,11 +175,7 @@ function Float() {
           </p>
         )}
         <button ref={button} type="button" className="snf-open" onClick={show} aria-label={T.open} title={T.open} data-testid="sensei-float-open">
-          {/* eslint-disable-next-line @next/next/no-img-element -- foto Sensei dari /public */}
-          <img src={MANABI_SENSEI.icon} alt="" width={MANABI_SENSEI.iconSize} height={MANABI_SENSEI.iconSize} />
-          <span aria-hidden>
-            <MessageCircle />
-          </span>
+          <SenseiLive />
         </button>
       </div>
     );

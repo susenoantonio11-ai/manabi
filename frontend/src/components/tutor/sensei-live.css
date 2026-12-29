@@ -1,0 +1,39 @@
+/* Tombol chat マナビ先生 yang hidup (docs/199). Gerakannya hanya transform dan opacity, dan hanya selama chatnya bisa menjawab. */
+.snl, .snl-photo { display: block; width: 100%; height: 100%; border-radius: 50%; }
+.snl { position: relative; }
+.snl-photo { overflow: hidden; background: #dfe6ec; }
+.snl-photo img { width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 85%; }
+.snl-talk { position: absolute; right: -10px; bottom: -8px; display: grid; place-items: center; width: 30px; height: 30px; border: 2px solid #fff; border-radius: 50%; background: #c71925; color: #fff; }
+.snl-talk svg { grid-area: 1 / 1; width: 18px; height: 18px; }
+.snl-talk i { grid-area: 1 / 1; width: 2.5px; height: 2.5px; border-radius: 50%; background: #fff; }
+.snl-talk i:nth-of-type(1) { margin-left: -8px; }
+.snl-talk i:nth-of-type(3) { margin-left: 8px; }
+.snl-dot { position: absolute; top: 0; right: 0; display: none; width: 16px; height: 16px; border: 2px solid #fff; border-radius: 50%; background: #1f9d57; }
+.snl-dot::after { position: absolute; inset: 0; border-radius: 50%; background: #1f9d57; content: ""; }
+.snl[data-live] .snl-dot { display: block; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .snl[data-live] .snl-photo img { animation: snl-nod 7s ease-in-out infinite; }
+  .snl[data-live] .snl-dot::after { animation: snl-pulse 2.4s ease-out infinite; }
+  .snl[data-live] .snl-talk i { animation: snl-type 1.4s ease-in-out infinite; }
+  .snl[data-live] .snl-talk i:nth-of-type(2) { animation-delay: 0.18s; }
+  .snl[data-live] .snl-talk i:nth-of-type(3) { animation-delay: 0.36s; }
+  /* Disorot atau difokuskan: berhenti, supaya mudah ditekan dan bisa dijeda */
+  button:is(:hover, :focus-visible) > .snl[data-live] :is(img, i), button:is(:hover, :focus-visible) > .snl[data-live] .snl-dot::after { animation-play-state: paused; }
+}
+/* Bernapas pelan, lalu mengangguk miring sekali seperti menyapa. Diperbesar sedikit supaya tepi foto tidak terlihat. */
+@keyframes snl-nod {
+  0%, 100% { transform: scale(1.08); }
+  25% { transform: scale(1.12); }
+  50%, 74% { transform: scale(1.08); }
+  58% { transform: scale(1.12) rotate(-5deg); }
+  66% { transform: scale(1.12) rotate(4deg); }
+}
+@keyframes snl-pulse {
+  0% { transform: scale(1); opacity: 0.7; }
+  70%, 100% { transform: scale(2.3); opacity: 0; }
+}
+@keyframes snl-type {
+  0%, 60%, 100% { transform: none; }
+  30% { transform: translateY(-2.5px); }
+}
