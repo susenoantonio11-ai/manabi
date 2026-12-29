@@ -29,10 +29,20 @@ const inside = async (p, id) => {
 };
 const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
-const GREETING = ["おはよう。。。！", "元気なの？", "これから、一緒に勉強しようや！", "何か手伝いできることはあるの？"];
+const GREETING = ["おはよう。。。！", "元気なの？", "これから、一緒に勉強しようや！", "何か手伝えることはあるの？"];
 // Sapaan beranda (docs/199): ditahan saat disorot, diputar lagi setiap situs dibuka, dan berhenti setelah ditutup
+const at = (h, m = 0) => new Date(2026, 11, 29, h, m);
 const greeting = async () => {
+  await Promise.all([[3, 59, "こんばんは"], [4, 0, "おはよう"], [10, 59, "おはよう"], [11, 0, "こんにちは"], [17, 59, "こんにちは"], [18, 0, "こんばんは"]].map(async ([h, m, hello]) => {
+    const c = await context(360, 740, "id");
+    await c.clock.setFixedTime(at(h, m));
+    await c.goto(`${B}/`);
+    await seen(c, "sensei-greeting").waitFor();
+    ok((await seen(c, "sensei-greeting").innerText()).trim() === `${hello}。。。！`, `jam ${h}:${m}: ${hello}`);
+    await c.context().close();
+  }));
   const p = await context(1440, 900, "en");
+  await p.clock.setFixedTime(at(8));
   const say = () => seen(p, "sensei-greeting");
   await p.goto(`${B}/`);
   await say().hover();
@@ -59,10 +69,30 @@ const greeting = async () => {
   ok((await seen(h, "sensei-greeting").count()) === 0, "halaman lain: sapaan kecil yang lama, sekali saja");
 };
 
+// Baris alat ruang kelas di ponsel: selebar layar di tiga bahasa, jadi ikon chat tidak terdorong keluar
+const roomTools = async () => {
+  // Satu login untuk semua ukuran, karena server membatasi jumlah login
+  const p = await context(360, 800);
+  ok((await p.request.post(`${B}/api/v1/auth/login`, { headers: { origin: B }, data: { email: "demo@example.com", password: "DemoPass123!" } })).ok(), "ruang kelas: masuk");
+  await p.goto(`${B}/sources`);
+  for (const [l, width] of [["en", 360], ["en", 390], ["en", 430], ["en", 520], ["en", 560], ["id", 360], ["ja", 360]]) {
+    await p.evaluate((v) => localStorage.setItem("manabi.locale", v), l);
+    await p.setViewportSize({ width, height: 800 });
+    await p.goto(`${B}/grammar/learn?view=class&tab=board`);
+    await p.locator(`html[lang="${l}"]`).waitFor();
+    await seen(p, "class-tool-chat").waitFor();
+    await p.waitForTimeout(800);
+    const tools = await p.locator(".scr-side .scr-tool").filter({ visible: true }).evaluateAll((all) => all.map((e) => { const b = e.getBoundingClientRect(); const t = e.querySelector("span").getBoundingClientRect(); return { l: Math.min(b.left, t.left), r: Math.max(b.right, t.right), h: b.height }; }));
+    ok(tools.length === 4 && tools.every((t, i) => t.l >= 0 && t.r <= width && t.h >= 44 && (i === 0 || t.l >= tools[i - 1].r)) && (await inside(p, "class-tool-chat")) && (await wide(p)) <= 0, `ruang kelas ${l} ${width}px: empat alat dan ikon chat di dalam layar`);
+    await shot(p, `alat-${l}-${width}`);
+  }
+};
+
 const guest = (width, height) => async () => {
   const p = await context(width, height);
   const at = (id) => seen(p, id);
   const n = `${width}px`;
+  await p.clock.setFixedTime(new Date(2026, 11, 29, 8));
   await p.goto(`${B}/`);
   await at("sensei-float-open").waitFor();
   const b = await at("sensei-float-open").boundingBox();
@@ -194,7 +224,7 @@ const member = async () => {
 
 try {
   await Promise.all([guest(1440, 900)(), guest(360, 740)()]);
-  await Promise.all([languages(), troubles(), member(), live(), greeting()]);
+  await Promise.all([languages(), troubles(), member(), live(), greeting(), roomTools()]);
   ok(!errors.length, `tanpa galat halaman ${errors}`);
 } finally {
   await browser.close();

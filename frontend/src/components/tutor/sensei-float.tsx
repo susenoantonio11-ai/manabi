@@ -19,7 +19,7 @@ import { chosenVoice } from "@/lib/ja-voice";
 import { MIC_LANG } from "@/lib/listen";
 import { answerLang, SenseiVoice } from "@/lib/sensei-voice";
 import { TRANSLATE_LANGS } from "@/lib/translate-langs";
-import { GUIDE_HREF, GUIDE_TEXT, HOME_GREETING, isGuideLink } from "./sensei-float-text";
+import { GUIDE_HREF, GUIDE_TEXT, homeGreeting, isGuideLink } from "./sensei-float-text";
 import { askLive, SenseiLive, senseiStatusSchema } from "./sensei-live";
 import { SenseiTalk, TALK_TEXT, TalkStart } from "./sensei-talk";
 import { useTalk } from "./use-talk";
@@ -77,6 +77,7 @@ function Float({ home }: { home: boolean }) {
   const T = GUIDE_TEXT[locale];
   const [open, setOpen] = useState(false);
   const [hello, setHello] = useState(false);
+  const [lines, setLines] = useState<string[]>([]);
   const [line, setLine] = useState(-1);
   const [held, setHeld] = useState(false);
   const [status, setStatus] = useState<"loading" | "ready" | "off" | "error">("loading");
@@ -136,6 +137,7 @@ function Float({ home }: { home: boolean }) {
       id = window.setTimeout(() => {
         greetedHome = true;
         seenHello();
+        setLines(homeGreeting(new Date().getHours()));
         setLine(0);
       }, 1200);
     });
@@ -148,10 +150,10 @@ function Float({ home }: { home: boolean }) {
   // Kalimat berikutnya. Berhenti selama disorot atau difokuskan, supaya sempat dibaca.
   useEffect(() => {
     if (line < 0 || held || open || !home) return;
-    const last = line === HOME_GREETING.length - 1;
+    const last = line === lines.length - 1;
     const id = window.setTimeout(() => setLine(last ? -1 : line + 1), last ? LAST_MS : LINE_MS);
     return () => window.clearTimeout(id);
-  }, [line, held, open, home]);
+  }, [line, lines, held, open, home]);
 
   // Halaman lain: sapaan kecil sekali saja, untuk pengunjung yang belum pernah melihat tombol ini
   useEffect(() => {
@@ -252,7 +254,7 @@ function Float({ home }: { home: boolean }) {
     }
   }
 
-  const greeting = home ? HOME_GREETING[line] : undefined;
+  const greeting = home ? lines[line] : undefined;
 
   if (!open)
     return (
