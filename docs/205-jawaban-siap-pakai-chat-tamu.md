@@ -1,4 +1,4 @@
-# 203. Jawaban siap pakai untuk tamu di chat マナビ先生
+# 205. Jawaban siap pakai untuk tamu di chat マナビ先生
 
 Permintaan user 2026-12-29 07:55 WIB: chat tidak boleh memakan banyak token, jadi dibuatkan template pertanyaan dan jawaban tanpa AI.
 
