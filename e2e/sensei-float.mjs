@@ -104,6 +104,8 @@ const roomTools = async () => {
     await p.goto(`${B}/grammar/learn?view=class&tab=board`);
     await p.locator(`html[lang="${l}"]`).waitFor();
     await seen(p, "class-tool-chat").waitFor();
+    // Alat Catat baru muncul setelah akunnya terbaca, jadi ditunggu dulu: di mesin yang sibuk bisa lebih dari satu detik
+    await p.locator(".scr-side .scr-tool").filter({ visible: true }).nth(3).waitFor();
     await p.waitForTimeout(800);
     const tools = await p.locator(".scr-side .scr-tool").filter({ visible: true }).evaluateAll((all) => all.map((e) => { const b = e.getBoundingClientRect(); const t = e.querySelector("span").getBoundingClientRect(); return { l: Math.min(b.left, t.left), r: Math.max(b.right, t.right), h: b.height }; }));
     ok(tools.length === 4 && tools.every((t, i) => t.l >= 0 && t.r <= width && t.h >= 44 && (i === 0 || t.l >= tools[i - 1].r)) && (await inside(p, "class-tool-chat")) && (await wide(p)) <= 0, `ruang kelas ${l} ${width}px: empat alat dan ikon chat di dalam layar`);
