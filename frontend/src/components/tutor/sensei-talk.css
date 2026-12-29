@@ -1,4 +1,4 @@
-/* Percakapan suara dengan マナビ先生 (docs/200). Kuning = giliranmu bicara, biru nila = Sensei berbicara. */
+/* Percakapan suara dengan マナビ先生 (docs/201). Kuning = giliranmu bicara, biru nila = Sensei berbicara. */
 .stk { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 10px; min-height: 0; padding: 14px 16px calc(12px + env(safe-area-inset-bottom)); color: #111; font-size: 16px; text-align: center; }
 .stk p { margin: 0; }
 .stk-consent { flex: 1; min-height: 0; overflow-y: auto; line-height: 1.55; text-align: left; }

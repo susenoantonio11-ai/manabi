@@ -1,5 +1,5 @@
 /**
- * Pengenal suara browser (Web Speech API), dipakai mikrofon Chat kelas dan percakapan suara Sensei (docs/200).
+ * Pengenal suara browser (Web Speech API), dipakai mikrofon Chat kelas dan percakapan suara Sensei (docs/201).
  * Ucapan diubah menjadi teks oleh layanan suara browser, jadi hanya dipanggil setelah pengguna menyetujuinya (micConsent).
  */
 

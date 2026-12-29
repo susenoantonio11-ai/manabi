@@ -92,7 +92,7 @@ def test_bad_input(client, mock_ai, messages):
 
 
 def test_voice_talk(client, mock_ai, seen, monkeypatch):
-    """Percakapan suara (docs/200): tamu hanya bisa membacakan kalimat jawaban Sensei."""
+    """Percakapan suara (docs/201): tamu hanya bisa membacakan kalimat jawaban Sensei."""
     monkeypatch.setattr("app.services.speech.render", lambda text, lang, voice, keep: f"{lang}:{text}".encode())
     monkeypatch.setattr("app.services.speech.sentence", lambda text, voice, keep: (text.encode(), "audio/wav"))
     assert ask(client).json()["speech"] == [] and "<spoken>" not in seen[0]

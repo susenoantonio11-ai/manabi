@@ -27,7 +27,7 @@ def ask(request: Request, body: GuideIn, user: OptionalUser, db: DbSession):
 @router.post("/voice")
 @limiter.limit("60/minute")
 def voice(request: Request, body: VoiceIn):
-    """Suara satu kalimat jawaban Sensei, juga untuk tamu. Hanya kalimat yang ditandatangani server (docs/200)."""
+    """Suara satu kalimat jawaban Sensei, juga untuk tamu. Hanya kalimat yang ditandatangani server (docs/201)."""
     if not svc.signed(body.text, body.key):
         raise HTTPException(403, {"code": "forbidden", "message": "Kalimat ini bukan jawaban Sensei"})
     try:

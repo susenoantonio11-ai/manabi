@@ -54,7 +54,7 @@ class TutorIn(BaseModel):
     lang: Literal["id", "en", "ja", "zh", "ko", "vi", "th", "tl", "my", "km", "ne", "es"] | None = None
     # "ask" = Sensei yang bertanya lebih dulu tentang pelajaran yang dibuka, lalu menilai jawaban siswa (docs/154)
     mode: Literal["ask"] | None = None
-    spoken: bool = False  # percakapan suara (docs/200): jawabannya pendek karena dibacakan
+    spoken: bool = False  # percakapan suara (docs/201): jawabannya pendek karena dibacakan
 
 
 class MessageOut(BaseModel):

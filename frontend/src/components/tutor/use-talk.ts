@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Percakapan suara dengan マナビ先生 (docs/200): dengar, kirim, bacakan jawabannya, lalu dengar lagi sampai diakhiri.
+ * Percakapan suara dengan マナビ先生 (docs/201): dengar, kirim, bacakan jawabannya, lalu dengar lagi sampai diakhiri.
  * Mikrofon tidak pernah menyala saat Sensei berbicara, dan mati sendiri bila tidak ada suara dua kali atau tabnya ditinggalkan.
  */
 import { useCallback, useEffect, useRef, useState } from "react";

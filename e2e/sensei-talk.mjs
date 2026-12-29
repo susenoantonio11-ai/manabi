@@ -1,4 +1,4 @@
-// E2E percakapan suara dengan マナビ先生 (docs/200): beranda untuk tamu dan ruang kelas untuk siswa, komputer dan ponsel 360 px.
+// E2E percakapan suara dengan マナビ先生 (docs/201): beranda untuk tamu dan ruang kelas untuk siswa, komputer dan ponsel 360 px.
 // Pengenal suara browser dan berkas suaranya ditiru. Butuh backend AI_PROVIDER=mock STUDENT_PORTAL_GATE=false.
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";

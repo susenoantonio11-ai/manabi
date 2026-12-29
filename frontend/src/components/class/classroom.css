@@ -708,6 +708,6 @@ button.pls-row:hover:not([aria-expanded="true"]) { background: #f6f4ef; }
 }
 @media (prefers-reduced-motion: reduce) { .pls-bar, .is-room .exp-cc, .scr-bubble { transition: none; } }
 
-/* Percakapan suara di jendela chat yang pendek: foto lebih kecil supaya jawabannya terbaca (docs/200) */
+/* Percakapan suara di jendela chat yang pendek: foto lebih kecil supaya jawabannya terbaca (docs/201) */
 .scr-chat:not(.is-full) .stk { gap: 6px; padding-top: 8px; }
 .scr-chat:not(.is-full) .stk-face { width: 72px; margin: 8px; }

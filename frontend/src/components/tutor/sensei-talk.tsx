@@ -1,6 +1,6 @@
 "use client";
 
-/** Layar percakapan suara di dalam chat Sensei (docs/200), sama di beranda dan di ruang kelas. Alurnya di use-talk.ts. */
+/** Layar percakapan suara di dalam chat Sensei (docs/201), sama di beranda dan di ruang kelas. Alurnya di use-talk.ts. */
 import type { ReactNode } from "react";
 import { AudioLines, Check, Mic, X } from "lucide-react";
 import { MIC_ERROR } from "@/components/class/use-mic";
