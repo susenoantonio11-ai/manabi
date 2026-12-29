@@ -237,6 +237,8 @@ const id = {
   noItems: "Tidak ada materi yang cocok.",
   moreRows: "Tampilkan {n} lagi",
   quizTag: "Kuis",
+  // Materi berikutnya setelah satu selesai (docs/202)
+  nextUp: { title: "{n} materi lain perlu dicek", more: "Materi lain yang perlu dicek ({n})", go: "Cek berikutnya", none: "Semua materi sudah dicek." },
   // ---- penjelasan jawaban (docs/134)
   reasons: {
     title: "Penjelasan jawaban",
@@ -502,7 +504,7 @@ const en: DeskText = {
   waiting: "Waiting for you", waitingNone: "Nothing is pending. Every material is processed, reviewed and published.", waitingN: "{n} materials and quizzes need their next step.",
   shelf: "Questions students have", shelfSub: "The number of questions students can really answer now. Click a box to add more.", shelfFill: "Add to {x}", noLevelRow: "{n} published questions have no level yet.",
   list: "All material", search: "Search title or folder", stages: { todo: "To process", working: "Running", review: "To review", ready: "Ready", live: "Published", off: "Withdrawn" }, allStages: "All",
-  next: { todo: "Process", working: "View", failed: "Fix", review: "Review", ready: "Publish", live: "Open", off: "Open" }, noItems: "No matching material.", moreRows: "Show {n} more", quizTag: "Quiz",
+  next: { todo: "Process", working: "View", failed: "Fix", review: "Review", ready: "Publish", live: "Open", off: "Open" }, noItems: "No matching material.", moreRows: "Show {n} more", quizTag: "Quiz", nextUp: { title: "{n} more to check", more: "Others to check ({n})", go: "Check the next one", none: "Everything has been checked." },
   reasons: {
     title: "Answer explanations", note: "{a} of {b} student questions have no explanation, so the result page cannot give a reason.", full: "Every student question has an explanation.", drafts: "{n} drafts wait for your approval.", open: "Complete them", back: "All material",
     table: "Without an explanation", tableSub: "Never written, or the question changed after it was written. Click a box to choose that class.", cell: "{x}: {a} of {b} questions without an explanation",
@@ -665,7 +667,7 @@ const ja: DeskText = {
   withdraw: "取り下げる", withdrawAsk: "学習者はこのクイズを使えなくなります。取り下げますか。", publishAgain: "もう一度公開する", deleteQuiz: "このクイズを削除", deleteAsk: "下書きの問題もすべて消えます。削除しますか。", yes: "はい",
   liveQuiz: "{n}問を公開しました。学習者は試験準備、クラスの練習、試験で使えます。", editLive: "この問題を編集", tryIt: "試験準備で見る", show: "表示", shows: { all: "すべて", todo: "未確認", look: "要確認" }, nothingHere: "この条件の問題はありません。",
   waiting: "あなたの対応待ち", waitingNone: "待っている作業はありません。すべて処理、確認、公開済みです。", waitingN: "{n}件の教材とクイズに次の作業があります。", shelf: "学習者が使える問題", shelfSub: "今、学習者が実際に解ける問題の数です。押すと問題を追加できます。", shelfFill: "{x}に追加", noLevelRow: "レベルのない公開問題が{n}問あります。",
-  list: "すべての教材", search: "題名やフォルダーで探す", stages: { todo: "処理前", working: "処理中", review: "確認待ち", ready: "公開できます", live: "公開中", off: "取り下げ" }, allStages: "すべて", next: { todo: "処理", working: "見る", failed: "直す", review: "確認", ready: "公開", live: "開く", off: "開く" }, noItems: "合う教材がありません。", moreRows: "あと{n}件を表示", quizTag: "クイズ",
+  list: "すべての教材", search: "題名やフォルダーで探す", stages: { todo: "処理前", working: "処理中", review: "確認待ち", ready: "公開できます", live: "公開中", off: "取り下げ" }, allStages: "すべて", next: { todo: "処理", working: "見る", failed: "直す", review: "確認", ready: "公開", live: "開く", off: "開く" }, noItems: "合う教材がありません。", moreRows: "あと{n}件を表示", quizTag: "クイズ", nextUp: { title: "あと{n}件の確認が必要です", more: "確認が必要なほかの教材（{n}件）", go: "次を確認する", none: "すべての教材を確認しました。" },
   reasons: {
     title: "正解の説明", note: "学習者の問題{b}問のうち{a}問に説明がなく、結果のページで理由を出せません。", full: "学習者の問題にはすべて説明があります。", drafts: "{n}件の下書きが承認待ちです。", open: "説明を補う", back: "すべての教材",
     table: "説明のない問題", tableSub: "まだ書かれていないか、書いた後に問題が変わったものです。押すとクラスを選べます。", cell: "{x}、{b}問のうち{a}問に説明がありません",

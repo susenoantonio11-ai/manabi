@@ -4,11 +4,11 @@
 import { useEffect, useState } from "react";
 import { fill } from "@/components/course/jlpt-text";
 import { api } from "@/lib/api";
-import { studioListSchema, type StudioItem } from "@/lib/content-studio-schemas";
-import { QUIZ_URL, quizListSchema, shelfSchema, type QuizExam, type QuizSummary, type Shelf } from "@/lib/quizzes";
+import { QUIZ_URL, shelfSchema, type QuizExam, type Shelf } from "@/lib/quizzes";
 import type { Category } from "@/lib/schemas";
 import type { DeskText } from "./desk-text";
 import { MeaningSection } from "./meaning-desk";
+import { STAGES, loadRows, needsCheck, type Row, type Stage } from "./next-up";
 import { Head, Notice } from "./parts";
 import { PackSection } from "./pack-section";
 import { ReportSection } from "./report-section";
@@ -17,12 +17,6 @@ import { WhySection } from "./why-desk";
 
 const CATS: Category[] = ["kanji", "vocabulary", "grammar", "reading", "listening"];
 const CAT_JA: Record<Category, string> = { kanji: "漢字", vocabulary: "語彙", grammar: "文法", reading: "読解", listening: "聴解" };
-const STAGES = ["todo", "working", "review", "ready", "live", "off"] as const;
-type Stage = (typeof STAGES)[number];
-type Row = { id: string; quiz: boolean; title: string; sub: string; stage: Stage; failed: boolean; at: string };
-
-const ofItem = (x: StudioItem): Stage => ({ uploaded: "todo", failed: "todo", processing: "working", needs_review: "review", ready_to_publish: "ready", published: "live", unpublished: "off", archived: "off" } as const)[x.stage];
-const ofQuiz = (x: QuizSummary): Stage => (x.status === "writing" ? "working" : x.status === "published" ? (x.published < x.total ? "review" : "live") : x.status === "withdrawn" ? "off" : x.total && x.checked === x.total ? "ready" : "review");
 
 export function ControlDesk({ T, onItem, onQuiz, onFill, onWhy, onTips, onMeaning, shown }: { T: DeskText; onMeaning: () => void; /** ?stage=, dari Ruang kendali. */ shown: string | null; onWhy: () => void; onTips: () => void; onItem: (id: string) => void; onQuiz: (id: string) => void; onFill: (exam: QuizExam, level: number, cat: Category) => void }) {
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -32,16 +26,11 @@ export function ControlDesk({ T, onItem, onQuiz, onFill, onWhy, onTips, onMeanin
   const [q, setQ] = useState("");
   useEffect(() => {
     let alive = true;
-    Promise.all([api("/content-studio/items", studioListSchema), api(QUIZ_URL, quizListSchema), api(`${QUIZ_URL}/shelf`, shelfSchema)])
-      .then(([m, z, s]) => {
+    Promise.all([loadRows(T), api(`${QUIZ_URL}/shelf`, shelfSchema)])
+      .then(([r, s]) => {
         if (!alive) return;
         setShelf(s);
-        setRows(
-          [
-            ...m.items.map((x) => ({ id: x.id, quiz: false, title: x.title, sub: [x.jlpt_level && `N${x.jlpt_level}`, x.folder_path, x.question_count && fill(T.nQuestions, { n: x.question_count })].filter(Boolean).join(", "), stage: ofItem(x), failed: x.stage === "failed", at: x.updated_at })),
-            ...z.map((x) => ({ id: x.id, quiz: true, title: x.title, sub: `${T.quizTag}, ${x.exam.toUpperCase()} N${x.jlpt_level}, ${T.cls[x.category]}, ${fill(T.nQuestions, { n: x.total })}`, stage: ofQuiz(x), failed: x.status === "failed", at: x.updated_at })),
-          ].sort((a, b) => b.at.localeCompare(a.at)),
-        );
+        setRows(r);
       })
       .catch(() => alive && setFailed(true));
     return () => {
@@ -52,7 +41,7 @@ export function ControlDesk({ T, onItem, onQuiz, onFill, onWhy, onTips, onMeanin
   if (!rows || !shelf) return <p className="t-em">{T.loading}</p>;
 
   const open = (r: Row) => (r.quiz ? onQuiz(r.id) : onItem(r.id));
-  const waiting = rows.filter((r) => r.stage === "todo" || r.stage === "review" || r.stage === "ready");
+  const waiting = rows.filter((r) => r.stage === "todo" || needsCheck(r.stage));
   const word = q.trim().toLowerCase();
   const list = rows.filter((r) => (!stage || r.stage === stage) && (!word || `${r.title} ${r.sub}`.toLowerCase().includes(word)));
   const row = (r: Row) => (
