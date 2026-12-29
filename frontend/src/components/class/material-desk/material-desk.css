@@ -102,6 +102,21 @@
 .tm .t-kc:disabled { border-color: #d5d8e0; background: #f1f3f9; color: #5b564b !important; }
 .tm .t-kc.is-wide { width: 100%; }
 .tm .t-pk { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Rak paket simulasi per ujian dan level (docs/200) */
+.tm .t-sh { display: grid; gap: 0; margin: 0 0 12px; border-top: 1px solid #e8eaf0; }
+.tm .t-shf { border-bottom: 1px solid #e8eaf0; }
+.tm .t-shf > summary { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 0; cursor: pointer; list-style: none; color: #111; }
+.tm .t-shf > summary::-webkit-details-marker { display: none; }
+.tm .t-shf > summary::before { content: ""; flex: none; width: 7px; height: 7px; border-right: 2px solid #26325c; border-bottom: 2px solid #26325c; transform: rotate(-45deg); transition: transform .15s; }
+.tm .t-shf[open] > summary::before { transform: rotate(45deg); }
+.tm .t-shf > summary:hover { background: #fff3cc; }
+.tm .t-shf > summary strong { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 600; }
+.tm .t-shf > summary span { flex: none; font-size: 12.5px; }
+.tm .t-shl { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 6px; margin: 2px 0 10px; padding: 0 0 0 17px; list-style: none; max-height: 232px; }
+.tm .t-shl li { display: grid; gap: 1px; padding: 6px 8px; border: 1px solid #e8eaf0; border-left: 3px solid #26325c; background: #fff; min-width: 0; }
+.tm .t-shl b { overflow-wrap: anywhere; font-size: 13.5px; font-weight: 600; }
+.tm .t-shl span { font-size: 12px; }
+.tm .t-she { margin: 0 0 10px; padding-left: 17px; font-size: 13px; line-height: 1.5; color: #111; }
 .tm .t-pkn { margin: 8px 0 0; font-size: 13px; line-height: 1.5; color: #111; }
 .tm .t-ln { min-height: 34px; padding: 0 2px; border: 0; background: none; color: #111; font-weight: 700 !important; text-align: left; text-decoration: underline; text-underline-offset: 4px; }
 .tm a.t-ln { display: inline-flex; align-items: center; }

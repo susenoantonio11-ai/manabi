@@ -41,9 +41,9 @@ def folders(exam: str, level: int) -> tuple[str, str]:
     return ("Persiapan & Simulasi Ujian JFT", "Simulasi") if exam == "jft" else ("Persiapan & Simulasi Ujian JLPT", f"Simulasi N{level}")
 
 
-def audio_folder(exam: str, level: int) -> str:
-    """Satu folder Media Library untuk audio semua paket satu ujian (user 2026-12-28), JLPT satu folder per level."""
-    return "JFT-choukai-Simulasi" if exam == "jft" else f"JLPT-N{level}-choukai-Simulasi"
+def audio_folders(exam: str, level: int) -> tuple[str, ...]:
+    """Folder Media Library untuk audio paket: JFT satu folder (user 2026-12-28), JLPT satu rak dengan folder per level (docs/200)."""
+    return ("JFT-choukai-Simulasi",) if exam == "jft" else ("JLPT-choukai-Simulasi", f"JLPT-N{level}-choukai-Simulasi")
 
 
 from app.services.learning_catalog_service import PACK_KEY as KEY  # collection_key koleksinya
@@ -119,6 +119,8 @@ class PackOut(BaseModel):
     added: bool         # False = nama ini sudah ada, tidak ditimpa
     record_id: uuid.UUID
     replaced: bool = False  # True = isi paket yang sudah ada diganti
+    exam: str = "jft"       # rak di daftar paket (docs/200): jft atau jlpt
+    level: int | None = None    # JLPT: 5 sampai 1. JFT tidak punya level
 
 
 def _err(status: int, code: str, message: str) -> HTTPException:
@@ -135,13 +137,16 @@ def _folder(db: Session, admin: User, exam: str, level: int) -> uuid.UUID:
 
 
 def _media_folder(db: Session, admin: User, exam: str, level: int) -> uuid.UUID:
-    name = audio_folder(exam, level)
-    f = db.scalar(select(MediaFolder).where(MediaFolder.owner_id == admin.id, MediaFolder.parent_id.is_(None), func.lower(MediaFolder.name) == name.lower()))
-    if f is None:
-        f = MediaFolder(owner_id=admin.id, name=name)
-        db.add(f)
-        db.flush()
-    return f.id
+    parent = None
+    for name in audio_folders(exam, level):
+        f = db.scalar(select(MediaFolder).where(MediaFolder.owner_id == admin.id, func.lower(MediaFolder.name) == name.lower(),
+                                                MediaFolder.parent_id.is_(None) if parent is None else MediaFolder.parent_id == parent))
+        if f is None:
+            f = MediaFolder(owner_id=admin.id, name=name, parent_id=parent)
+            db.add(f)
+            db.flush()
+        parent = f.id
+    return parent
 
 
 def _asset(db: Session, admin: User, pack: str, name: str, data: bytes, seconds: float | None, title: str = "", folder: uuid.UUID | None = None) -> MediaAsset:
@@ -301,7 +306,12 @@ def register(db: Session, admin: User, key: str, replace: bool = False) -> list[
 
 
 def listed(db: Session) -> list[PackOut]:
-    rows = db.execute(select(QuestionBankRecord.id, QuestionBankRecord.title, func.count(QuestionBankRecordQuestion.question_id))
+    rows = db.execute(select(QuestionBankRecord.id, QuestionBankRecord.title, func.count(QuestionBankRecordQuestion.question_id), QuestionBankRecord.jlpt_level)
                       .outerjoin(QuestionBankRecordQuestion, QuestionBankRecordQuestion.record_id == QuestionBankRecord.id)
                       .where(QuestionBankRecord.collection_key.like(f"{KEY}%")).group_by(QuestionBankRecord.id).order_by(QuestionBankRecord.title)).all()
-    return [PackOut(name=t, questions=n, added=True, record_id=i) for i, t, n in rows]
+    return [PackOut(name=t, questions=n, added=True, record_id=i, **_shelf(t, lv)) for i, t, n, lv in rows]
+
+
+def _shelf(name: str, level: int | None) -> dict:
+    """Rak paketnya, dibaca dari namanya seperti di seluruh situs (exam_program): memuat JFT = JFT, selain itu JLPT di levelnya."""
+    return {"exam": "jft", "level": None} if _JFT.search(name) else {"exam": "jlpt", "level": level}
