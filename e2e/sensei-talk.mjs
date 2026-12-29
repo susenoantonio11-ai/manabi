@@ -168,7 +168,7 @@ const troubles = async () => {
   await step(p, "rest");
   ok((await seen(p, "sensei-talk").getByRole("alert").count()) === 1, "browser tanpa pengenal suara: ditulis jujur");
   const q = await open(360, 740, { site: "en" });
-  await q.route("**/site/sensei/messages", (r) => r.fulfill({ status: 429, json: { error: { code: "guest_limit", message: "x" } } }));
+  await q.route("**/site/sensei/messages", (r) => r.fulfill({ status: 429, json: { error: { code: "rate_limited", message: "x" } } }));
   await q.goto(`${B}/`);
   await seen(q, "sensei-float-open").click();
   await q.locator('[data-testid="sensei-talk-start"]:enabled').click();
@@ -176,7 +176,7 @@ const troubles = async () => {
   await neat(q, "en-360");
   await q.evaluate(() => window.__say("Hello"));
   await step(q, "rest");
-  ok((await seen(q, "sensei-talk").getByText("Today's limit").count()) === 1, "batas tamu tercapai: dijelaskan dan mikrofon mati");
+  ok((await seen(q, "sensei-talk").getByText("That was a bit fast").count()) === 1, "terlalu cepat bertanya: dijelaskan dan mikrofon mati");
 };
 
 try {

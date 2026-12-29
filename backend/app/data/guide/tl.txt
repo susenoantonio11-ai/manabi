@@ -1,0 +1,239 @@
+# _intro
+Kumusta! Pumili ng tanong, o isulat ang sarili mong tanong.
+# _unknown
+Paumanhin, wala pa akong sagot sa tanong na iyan. Kung walang account, mga nakahandang tanong lang ang masasagot ko. Pumili ng isa sa ibaba, o mag-sign in para malayang magtanong.
+# _free
+Libre ang lahat ng programa sa ngayon.
+# _priced
+Libre sa ngayon ang mga programang wala rito. Hindi pa puwedeng magbayad sa site.
+# _days
+{n} araw
+# hello
+Kumusta, Sensei!
+= kumusta, kamusta, magandang umaga, magandang hapon, magandang gabi, magandang araw
+Kumusta! Ako si Manabi Sensei. Puwede kang magtanong tungkol sa mga programa, pag-sign up, mock exam, o mga pangunahing kaalaman sa Japanese.
+# thanks
+Salamat, Sensei!
+= salamat
+Walang anuman! Sa Japanese: **どういたしまして** (dō itashimashite). May iba ka pa bang gustong itanong?
+# who
+Sino si Manabi Sensei?
+= sino ka, sino si, robot ka, ai ka ba, tunay na tao, totoong tao
+Ako si Manabi Sensei, ang gabay sa site ng MANABI. Para sa mga bisitang walang account, nakahanda na ang mga sagot dito at hindi galing sa AI. Sa classroom, tinutulungan ko ang mga estudyante sa pamamagitan ng video, board, at chat.
+# about
+Ano ang MANABI?
+= ano ang manabi, tungkol sa manabi, site na ito
+Ang MANABI ay site para matuto ng Japanese, mula baguhan hanggang N1. May anim na klase, Smart Classroom, paghahanda at mock exam, flashcard, at totoong balitang mababasa. Ang site ay nasa Indonesian, English, at Japanese.
+# start
+Baguhan ako. Saan ako magsisimula?
+= baguhan, saan magsisimula, saan ako magsisimula, paano magsimula, simula sa umpisa, umpisa
+Magsimula sa **Introduce to Japanese**. Para ito sa mga hindi pa nakakabasa ng Japanese: aaralin muna ang hiragana at katakana, saka ang mga pang-araw-araw na aralin sa loob ng 65 araw. Ang unang dalawang aralin sa bawat level ay masusubukan kahit walang account.
+# programs
+Anong mga programa ang mayroon sa MANABI?
+= anong programa, mga programa, anong kurso, mga kurso, anong klase, mga klase
+May limang programa:
+
+**{JLPT}** (paghahanda at mock exam para sa JLPT), N5 hanggang N1.
+**{JFT}** (paghahanda at mock exam para sa JFT), para sa mga magtatrabaho at maninirahan sa Japan.
+**Japanese for Daily Life**, pang-araw-araw na usapan.
+**Business Japanese**, Japanese sa trabaho.
+**Kanji Master Class**, kanji mula N5 hanggang N1.
+
+Kapag aktibo ang isang programa, bukas ang lahat ng feature sa pag-aaral.
+# signup
+Paano mag-sign up?
+= mag sign up, magparehistro, magrehistro, gumawa ng account, paggawa ng account, sumali
+Buksan ang **Sign up** page, saka ilagay ang pangalan, email, at password. Ibinibigay ang Student ID (nagsisimula sa MNB-) kapag na-activate ang unang programa, at iyon ang gagamitin mo para mag-sign in at mag-aral. Hindi pa puwedeng ikaw mismo ang mag-activate ng programa sa site, kaya makipag-ugnayan sa pamunuan ng MANABI.
+# add_program
+Paano mag-activate o magdagdag ng programa?
+= activate programa, magdagdag ng programa, palitan ang programa, dagdag programa
+Hindi pa puwedeng mag-activate o magdagdag ng programa sa site. Makipag-ugnayan sa pamunuan ng MANABI. Isa lang ang Student ID ng bawat account para sa lahat ng programa.
+# student_id
+Ano ang Student ID?
+= ano student id, student id, student number
+Ang Student ID ay permanenteng numero na nagsisimula sa **MNB-**. Ibinibigay ito kapag na-activate ang unang programa, at isa lang ito sa bawat account. Mag-sign in gamit ang Student ID at password para mabuksan ang mga feature sa pag-aaral.
+# login
+Paano mag-sign in?
+= mag sign in, mag log in, mag login, hindi makapasok
+Buksan ang **Sign in** page at ilagay ang email o Student ID at ang password. Para magamit ang mga feature sa pag-aaral, mag-sign in gamit ang Student ID.
+# password
+Nakalimutan ko ang password ko
+= nakalimutan password, palitan password, password
+Hindi pa puwedeng i-reset ang password sa email. Makipag-ugnayan sa pamunuan ng MANABI. Huwag isulat ang password mo sa chat na ito.
+# price
+May bayad ba?
+= may bayad, magkano, presyo, bayad, libre, magbayad, gastos
+{price}
+# trial
+Puwede bang subukan nang walang account?
+= subukan walang account, walang account, subukan, trial
+Oo. Kahit walang account, makakapasok ka sa kuwarto ng anim na klase at mabubuksan mo ang unang dalawang aralin sa bawat level, na may markang sample. Sa home page, puwede ka ring sumulat ng Japanese sa board at sumubok ng isang sample na tanong sa exam.
+# official
+Ang MANABI ba ay opisyal na tagapangasiwa ng exam?
+= opisyal, opisyal exam, opisyal na tagapangasiwa, magparehistro sa exam, kailan ang exam, iskedyul ng exam, petsa ng exam
+Hindi. Walang kaugnayan ang MANABI sa mga tagapangasiwa ng JLPT at JFT. Ang mock exam ay pagsasanay lang, hindi opisyal na exam, at hindi nagbibigay ng opisyal na sertipiko. Magparehistro sa opisyal na exam sa mismong tagapangasiwa nito.
+# guarantee
+Garantisado bang papasa ako?
+= garantisado, garantiya, siguradong papasa
+Walang garantiya, at hindi namin iyon ipinapangako. Magagamit mo ang mock exam na may oras, pagsusuri ng kahinaan, at paliwanag sa mga maling sagot para malaman kung ano ang susunod na aaralin.
+# certificate
+May sertipiko ba?
+= sertipiko, katibayan
+Wala pa ang sertipiko ng pagtatapos at darating ito sa susunod. Hindi rin naglalabas ang MANABI ng opisyal na sertipiko ng JLPT o JFT, dahil tagapangasiwa lang ng exam ang nagbibigay noon.
+# contact
+Paano makipag-ugnayan sa pamunuan?
+= makipag ugnayan, numero ng telepono, kontak, kontakin, kontakin admin, tulong admin
+Wala pang contact page ang site, at wala pa akong maibibigay na address o numero ng telepono. Kung mayroon ka nang contact ng pamunuan ng MANABI, iyon ang gamitin mo.
+# language
+Anong mga wika ang mayroon?
+= anong wika, mga wika, palitan ang wika, tagalog, filipino
+Ang site ay nasa **Indonesian, English, at Japanese**, na mapapalitan sa language menu sa itaas. Sumasagot ang chat na ito sa 12 wika, at sa mga klase ng Kanji at Vocabulary ay mapipili mo ang kahulugan sa 12 wika.
+# classroom
+Ano ang Smart Classroom?
+= silid aralan, video ng aralin
+Ang **Smart Classroom** ay ang silid-aralan sa loob ng bawat klase. May interactive na board, video o board na may boses ni Manabi Sensei, pagsasanay, diksiyonaryo, at notebook na masusulatan ng kamay. Magbukas ng kahit anong klase para subukan.
+# kanji
+Paano mag-aral ng kanji sa MANABI?
+= mag aral ng kanji, matuto ng kanji, memorize kanji
+Ang **Kanji Master Class** ay unti-unting nagtuturo mula N5 hanggang N1, may stroke order at pinagmulan ng karakter. Para mabilis matandaan, may **Kanji Flashcard** sa Explore menu: 50 kanji bawat pakete, at awtomatiko ang iskedyul ng balik-aral. Tantiya lang ang level, hindi opisyal na listahan.
+# flashcard
+Paano gumagana ang flashcard?
+= magmemorya, magsaulo, kabisaduhin
+Sa Explore menu, may **Kanji Flashcard** at **Vocabulary Flashcard**. Kusang bumabaligtad ang card, sasagot ka kung nakalimutan o naalala mo, at awtomatikong inaayos ang susunod na balik-aral. May 50 card bawat pakete.
+# vocabulary
+Paano paramihin ang bokabularyo ko?
+= bokabularyo, talasalitaan, mga salita
+Sa **Vocabulary Master Class**, 10 salita ang aaralin mo bawat sesyon, kasama ang basa, kahulugan, at gamit. Puwede kang magbalik-aral gamit ang Vocabulary Flashcard. Tantiya lang ang level ng salita.
+# grammar
+Paano mag-aral ng grammar?
+= mag aral ng grammar, balarila, gramatika
+Sa **Grammar Master Class**, ipinapaliwanag ang kahulugan, anyo, at halimbawa ng bawat pattern, saka may pagsasanay. May apat na aklat mula N4 hanggang N1 na may 505 pattern. Tantiya lang ang level, hindi opisyal na listahan.
+# reading
+May pagsasanay ba sa pagbabasa?
+= pagbabasa, magbasa, balita, artikulo
+Mayroon. Sinasanay ng **Reading Master Class** ang pag-unawa sa binabasa, at sa Explore menu ay may bahagi ng mga artikulo na may totoong balita sa Japanese.
+# listening
+Paano magsanay ng pakikinig at pakikipag-usap?
+= pakikinig, pakikipag usap, makipag usap, usapan
+Sa **Daily Conversation Class**. Makikinig ka sa pang-araw-araw na usapan, babasahin ang script, saka gagayahin ang pagsasalita.
+# curriculum
+Ano ang laman ng kurikulum?
+= kurikulum, aklat, libro, gaano katagal, ilang araw, ilang buwan
+Ang **Introduce to Japanese** ay 65 araw o 13 linggo, may 36 sesyon ng mga titik, 228 kanji, at apat na pagtatasa. Kasunod nito ang mga aklat sa grammar ng N4, N3, N2, at N1. Bukas sa lahat ang paliwanag, at para sa mga estudyante ang laman ng mga aklat.
+# my_learning
+Saan ko makikita ang progreso ko?
+= progreso, pag unlad, attendance ko
+Sa **My Learning** sa itaas ng page, pagkatapos mag-sign in. Naroon ang huling aralin, mga card at tanong na babalik-aralan, progreso sa anim na klase, notebook, at attendance.
+# exam
+Ano ang laman ng mock exam?
+= pagsusulit, mock exam, mga tanong sa exam
+Ang **Smart Exam Room** ay may paghahanda ayon sa kategorya, mock exam na may oras para sa JLPT N5 hanggang N1 at JFT, at mga quiz. Pagkatapos, makikita mo ang resulta at paliwanag. Makikita ng lahat ang page na ito, pero kailangang mag-sign in para magsimula ng exam. Pagsasanay ito, hindi opisyal na exam.
+# jlpt
+Paano maghanda para sa JLPT dito?
+= maghanda jlpt, paghahanda jlpt, mag aral jlpt
+Piliin ang programang **{JLPT}**. May paghahanda mula N5 hanggang N1 sa kanji, bokabularyo, grammar, pagbabasa, at pakikinig, saka mock exam na may oras at paliwanag.
+# jft
+Anong exam ang JFT?
+= ano ang jft, anong jft, magtrabaho sa japan, trabaho sa japan, pumunta sa japan, visa
+Ang JFT-Basic ay exam ng basic Japanese na ginagawa sa computer, lalo na para sa mga magtatrabaho at maninirahan sa Japan. Sinasanay ng programang **{JFT}** ang apat na bahagi: titik at bokabularyo, usapan at ekspresyon, pakikinig, at pagbabasa.
+# jlpt_or_jft
+Ano ang pagkakaiba ng JLPT at JFT?
+= pagkakaiba jlpt jft, kaibahan jlpt jft, jlpt o jft
+Ang **JLPT** ay may limang level, N5 hanggang N1, at madalas gamitin sa pag-aaral at trabaho. Ang **JFT-Basic** ay iisang exam para sa basic level, ginagawa sa computer, at madalas gamitin para sa Specified Skilled Worker visa. Pumili ayon sa hinihingi ng paaralan, kompanya, o visa, at tingnan ang pinakabagong patakaran sa opisyal na site.
+# jlpt_levels
+Ano ang pagkakaiba ng N5 hanggang N1?
+= pagkakaiba n5 n1, anong level, mga level, kaibahan n5 n1
+May limang level ang JLPT. **N5** ang pinakamadali at **N1** ang pinakamahirap. Basic Japanese ang N5 at N4, tulay ang N3, at mas malawak na Japanese gaya ng balita at trabaho ang N2 at N1. Kung hindi mo pa alam ang level mo, subukan muna ang sample na aralin ng N5, saka umakyat kung madali.
+# exam_tips
+May tips ba para sa exam?
+= tips exam, paano pumasa, paano makapasa, sikreto
+Tatlong bagay ang pinakanakakatulong:
+
+**Magsanay nang may oras** para masanay sa paghahati ng oras.
+**Pag-aralan muli ang mga maling sagot**, hindi lang ang iskor.
+**Magbalik-aral nang kaunti araw-araw**, lalo na ng kanji at bokabularyo.
+
+May mock exam na may oras at paliwanag sa Smart Exam Room.
+# phrases
+Turuan mo ako ng pagbati sa Japanese
+= pagbati, bumati, salamat japanese, kumusta japanese, magandang umaga japanese
+Ito ang mga pinakamadalas gamitin:
+
+**おはようございます** (ohayō gozaimasu): magandang umaga.
+**こんにちは** (konnichiwa): kumusta, sa araw.
+**こんばんは** (konbanwa): magandang gabi, kapag nagkita.
+**ありがとうございます** (arigatō gozaimasu): salamat.
+**すみません** (sumimasen): paumanhin, makikiraan.
+# introduce
+Paano magpakilala sa Japanese?
+= magpakilala, pagpapakilala, ipakilala
+Sapat na ang apat na pangungusap:
+
+**はじめまして。** (Hajimemashite.) Ikinagagalak kitang makilala.
+**わたしは [pangalan] です。** (Watashi wa ... desu.) Ako si [pangalan].
+**フィリピンから来ました。** (Firipin kara kimashita.) Galing ako sa Pilipinas.
+**どうぞよろしくお願いします。** (Dōzo yoroshiku onegai shimasu.) Magalang na pangwakas sa unang pagkikita.
+# scripts
+Ano ang pagkakaiba ng hiragana, katakana, at kanji?
+= titik japanese, alpabeto, mga titik
+Tatlong uri ng titik ang sabay na ginagamit sa Japanese:
+
+**Hiragana** (あ) para sa katutubong salitang Japanese, particle, at dulo ng salita.
+**Katakana** (ア) para sa hiram na salita at banyagang pangalan, halimbawa コーヒー (kape).
+**Kanji** (木) na nagpapakita ng kahulugan, halimbawa 木 ay puno.
+
+Aralin muna ang hiragana, saka katakana, saka unti-unting kanji.
+# romaji
+Puwede bang romaji lang ang gamitin?
+= romaji lang
+Nakakatulong ang romaji sa mga unang araw, pero huwag masyadong matagal. Hiragana, katakana, at kanji ang gamit sa mga sulat sa Japan at sa exam. Kapag kabisado mo na ang hiragana, mas madali nang magbasa.
+# wa_ga
+Ano ang pagkakaiba ng は at が?
+= pagkakaiba は が, pagkakaiba wa ga, kaibahan wa ga
+Ang **は** ay nagpapakita ng paksang pinag-uusapan. Ang **が** ay nagpapakita ng simuno, madalas ay bagong binanggit o nakikita mo sa sandaling iyon.
+
+**わたしは学生です。** (Watashi wa gakusei desu.) Estudyante ako.
+**雨が降っています。** (Ame ga futte imasu.) Umuulan.
+# ni_de
+Ano ang pagkakaiba ng に at で para sa lugar?
+= pagkakaiba に で, pagkakaiba ni de, kaibahan ni de
+Ang **に** ay nagpapakita ng lugar kung nasaan ang tao o bagay, o ng pupuntahan. Ang **で** ay nagpapakita ng lugar kung saan nangyayari ang kilos.
+
+**図書館にいます。** (Toshokan ni imasu.) Nasa library ako.
+**図書館で勉強します。** (Toshokan de benkyō shimasu.) Nag-aaral ako sa library.
+# te_iru
+Kailan ginagamit ang 〜ています?
+= kailan te iru, anyong te
+Gamitin ang **〜ています** sa kilos na kasalukuyang nangyayari, at sa kalagayan o nakagawian. Anyo: pandiwa sa anyong て + います.
+
+**今、ご飯を食べています。** (Ima, gohan o tabete imasu.) Kumakain ako ngayon.
+**東京に住んでいます。** (Tōkyō ni sunde imasu.) Nakatira ako sa Tokyo.
+# polite
+Kailan ginagamit ang です at ます?
+= magalang, paggalang
+Gamitin ang **です** at **ます** sa mga hindi mo pa malapit, guro, boss, at customer. Sa malalapit na kaibigan at pamilya, karaniwang simpleng anyo ang gamit.
+
+Magalang: **食べます** (tabemasu). Simple: **食べる** (taberu). Pareho itong kumain.
+
+Para sa baguhan, pinakaligtas ang magalang na anyo.
+# word_order
+Ano ang ayos ng pangungusap sa Japanese?
+= ayos ng pangungusap, pagkakasunod ng salita
+Nasa dulo ng pangungusap ang pandiwa, at ipinapakita ng particle ang papel ng bawat salita.
+
+**わたしは　りんごを　食べます。** (Watashi wa ringo o tabemasu.)
+Ako + mansanas + kumain, ibig sabihin ay kumakain ako ng mansanas.
+# numbers
+Paano magbilang mula 1 hanggang 10?
+= magbilang, pagbilang, numero sa japanese, mga numero
+一 (ichi), 二 (ni), 三 (san), 四 (yon o shi), 五 (go), 六 (roku), 七 (nana o shichi), 八 (hachi), 九 (kyū o ku), 十 (jū).
+
+Pagkatapos, pagsamahin lang: 十一 (jū-ichi) ay 11, at 二十 (ni-jū) ay 20.
+# meaning
+Puwede bang magsalin ng salita si Sensei?
+= isalin, magsalin, ibig sabihin, kahulugan ng, paano sabihin
+Kung walang account, hindi pa ako makakapagsalin ng bawat salita o pangungusap sa chat na ito. Ang kahulugan, basa, at halimbawa ay nasa **Vocabulary Master Class** at **Kanji Master Class**. Kapag naka-sign in ka na, malaya ka nang makakapagtanong dito.
+# voice
+Puwede bang makipag-usap kay Sensei gamit ang boses?
+= gamit ang boses, makipag-usap kay sensei, mikropono, voice chat
+Oo. Pindutin ang dilaw na button sa chat na ito, payagan ang mikropono, saka magsalita. May boses si Sensei sa Indonesian, English, Japanese, Korean, Vietnamese, at Spanish. Sa Filipino, nakasulat pa lang ang sagot. Kailangan ng browser na may speech recognition, tulad ng Chrome.

@@ -15,8 +15,8 @@ Permintaan user 2026-12-25 20:21 WIB: tombol chat Manabi Sensei di pojok kanan b
 - Percakapan tidak disimpan di server, hanya di tab browser (`sessionStorage`).
 
 ## Batas pemakaian
-- 8 pertanyaan per menit per alamat IP.
-- Tamu: 40 pertanyaan per 24 jam per alamat IP dan 400 untuk semua tamu bersama (`AI_GUEST_DAILY_LIMIT_PER_IP`, `AI_GUEST_DAILY_LIMIT_TOTAL`). Akun yang masuk memakai batas AI per akun.
+- Tamu tidak memakai AI lagi, dijawab dari jawaban siap pakai (docs/205). Akun yang masuk memakai batas AI per akun.
+- 30 pertanyaan per menit per alamat IP.
 - Alamat IP ikut dicatat di audit log pemakaian, tanpa isi pertanyaan.
 
 Tes: `backend/tests/test_site_guide.py`, `e2e/sensei-float.mjs` (backend dengan `AI_PROVIDER=mock`).

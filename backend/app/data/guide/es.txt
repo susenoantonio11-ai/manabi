@@ -1,0 +1,239 @@
+# _intro
+¡Hola! Elige una pregunta o escribe la tuya.
+# _unknown
+Lo siento, todavía no tengo una respuesta para esa pregunta. Sin cuenta, solo puedo responder preguntas preparadas. Elige una de abajo o inicia sesión para preguntar libremente.
+# _free
+Por ahora todos los programas son gratuitos.
+# _priced
+Los programas que no aparecen aquí son gratuitos por ahora. Todavía no se puede pagar en el sitio.
+# _days
+{n} días
+# hello
+¡Hola, Sensei!
+= hola, buenos días, buenas tardes, buenas noches
+¡Hola! Soy Manabi Sensei. Puedes preguntar por los programas, cómo registrarte, los simulacros de examen o las bases del japonés.
+# thanks
+¡Gracias, Sensei!
+= gracias
+¡De nada! En japonés: **どういたしまして** (dō itashimashite). ¿Quieres preguntar algo más?
+# who
+¿Quién es Manabi Sensei?
+= quién eres, quién es, eres un robot, eres ia, eres ai, persona real
+Soy Manabi Sensei, tu guía en el sitio MANABI. Para los visitantes sin cuenta, las respuestas de este chat están preparadas y no las escribe una IA. En el aula también acompaño a los estudiantes con videos, la pizarra y el chat.
+# about
+¿Qué es MANABI?
+= qué es manabi, sobre manabi, este sitio, esta página
+MANABI es un sitio para aprender japonés, desde principiante hasta N1. Tiene seis clases, Smart Classroom, preparación y simulacros de examen, tarjetas de memoria y noticias reales para leer. El sitio está en indonesio, inglés y japonés.
+# start
+Soy principiante. ¿Por dónde empiezo?
+= principiante, por dónde empiezo, por dónde empezar, cómo empezar, empezar desde cero, desde cero
+Empieza por **Introduce to Japanese**. Es para quienes aún no leen japonés: primero aprendes hiragana y katakana, y después lecciones diarias durante 65 días. Las dos primeras lecciones de cada nivel se pueden probar sin cuenta.
+# programs
+¿Qué programas tiene MANABI?
+= qué programas, programas, qué cursos, cursos, qué clases
+Hay cinco programas:
+
+**{JLPT}** (preparación y simulacros del JLPT), de N5 a N1.
+**{JFT}** (preparación y simulacros del JFT), para quienes van a trabajar y vivir en Japón.
+**Japanese for Daily Life**, conversación diaria.
+**Business Japanese**, japonés para el trabajo.
+**Kanji Master Class**, kanji de N5 a N1.
+
+Con un programa activo se abren todas las funciones de estudio.
+# signup
+¿Cómo me registro?
+= registro, registrarme, registrarse, crear cuenta, crear una cuenta, inscribirme, inscripción
+Abre la página **Sign up** y escribe tu nombre, correo y contraseña. El ID de estudiante (empieza por MNB-) se entrega cuando se activa el primer programa, y con él inicias sesión para estudiar. Todavía no puedes activar un programa por tu cuenta en el sitio, así que contacta con la administración de MANABI.
+# add_program
+¿Cómo activo o añado un programa?
+= activar programa, activo programa, añadir programa, agregar programa, cambiar programa
+Todavía no se puede activar ni añadir un programa en el sitio. Contacta con la administración de MANABI. Cada cuenta tiene un solo ID de estudiante para todos los programas.
+# student_id
+¿Qué es el ID de estudiante?
+= id estudiante, número de estudiante
+El ID de estudiante es un número permanente que empieza por **MNB-**. Se entrega cuando se activa el primer programa y hay uno solo por cuenta. Inicia sesión con el ID y tu contraseña para abrir las funciones de estudio.
+# login
+¿Cómo inicio sesión?
+= iniciar sesión, inicio sesión, no puedo entrar, cómo entro
+Abre la página **Sign in** y escribe tu correo o ID de estudiante y tu contraseña. Para usar las funciones de estudio, entra con el ID de estudiante.
+# password
+Olvidé mi contraseña
+= contraseña, clave
+Todavía no se puede restablecer la contraseña por correo. Contacta con la administración de MANABI. No escribas tu contraseña en este chat.
+# price
+¿Tiene algún costo?
+= costo, coste, cuesta, precio, precios, gratis, gratuito, pagar, pago, cuánto vale
+{price}
+# trial
+¿Puedo probar sin cuenta?
+= probar sin cuenta, sin cuenta, sin registrarme, probar, prueba gratis
+Sí. Sin cuenta puedes entrar en el aula de las seis clases y abrir las dos primeras lecciones de cada nivel, marcadas como ejemplo. En la página de inicio también puedes escribir japonés en la pizarra y probar una pregunta de examen.
+# official
+¿MANABI es un organizador oficial del examen?
+= oficial, inscribirme al examen, cuándo es el examen, fecha del examen, calendario del examen
+No. MANABI no tiene relación con los organizadores del JLPT y del JFT. Los simulacros son práctica, no el examen oficial, y no dan un certificado oficial. Inscríbete en el examen oficial a través de su organizador.
+# guarantee
+¿Garantizan que apruebe el examen?
+= garantizan, garantía, garantizado, seguro que apruebo
+No hay garantía y no lo prometemos. Puedes usar los simulacros con tiempo, el análisis de puntos débiles y las explicaciones de los errores para saber qué estudiar después.
+# certificate
+¿Hay certificado?
+= certificado, diploma, título
+El certificado de finalización todavía no está disponible y llegará más adelante. MANABI tampoco emite certificados oficiales del JLPT o JFT, porque eso solo lo hace el organizador del examen.
+# contact
+¿Cómo contacto con la administración?
+= contacto, contactar, número de teléfono, teléfono, administrador, dirección, soporte
+El sitio todavía no tiene página de contacto, y aún no tengo una dirección o teléfono que darte. Si ya tienes el contacto de la administración de MANABI, úsalo.
+# language
+¿Qué idiomas hay?
+= idioma, idiomas, cambiar idioma, en español
+El sitio está en **indonesio, inglés y japonés**, y se cambia en el menú de idioma de arriba. Este chat responde en 12 idiomas, y en las clases de Kanji y Vocabulary puedes elegir los significados en 12 idiomas.
+# classroom
+¿Qué es Smart Classroom?
+= aula, salón de clase, videos, pizarra
+**Smart Classroom** es el aula dentro de cada clase. Tiene pizarra interactiva, video o pizarra con voz de Manabi Sensei, ejercicios, diccionario y un cuaderno para escribir a mano. Abre cualquier clase para probarla.
+# kanji
+¿Cómo aprendo kanji en MANABI?
+= aprender kanji, aprendo kanji, memorizar kanji, estudiar kanji
+**Kanji Master Class** avanza paso a paso de N5 a N1, con el orden de trazos y el origen de cada carácter. Para memorizar rápido está **Kanji Flashcard** en el menú Explore: 50 kanji por paquete y repasos programados automáticamente. El nivel es una estimación, no una lista oficial.
+# flashcard
+¿Cómo funcionan las tarjetas de memoria?
+= tarjetas, memorizar
+En el menú Explore están **Kanji Flashcard** y **Vocabulary Flashcard**. La tarjeta se gira sola, respondes si la olvidaste o la recuerdas, y el próximo repaso se programa automáticamente. Cada paquete tiene 50 tarjetas.
+# vocabulary
+¿Cómo amplío mi vocabulario?
+= vocabulario, palabras nuevas, aprender palabras
+En **Vocabulary Master Class** aprendes 10 palabras por sesión, con lectura, significado y uso. Puedes repasarlas con Vocabulary Flashcard. El nivel de las palabras es una estimación.
+# grammar
+¿Cómo aprendo gramática?
+= gramática, estructuras gramaticales
+En **Grammar Master Class** cada estructura se explica con su significado, forma y ejemplos, y después hay ejercicios. El material tiene cuatro libros, de N4 a N1, con 505 estructuras. El nivel es una estimación, no una lista oficial.
+# reading
+¿Hay práctica de lectura?
+= lectura, leer, noticias, artículos
+Sí. **Reading Master Class** entrena la comprensión de textos, y en el menú Explore hay una sección de artículos con noticias reales en japonés.
+# listening
+¿Cómo practico la escucha y la conversación?
+= escucha, escuchar, conversación, comprensión auditiva, hablar japonés
+Con **Daily Conversation Class**. Escuchas conversaciones diarias, lees el guion y luego hablas imitando.
+# curriculum
+¿Cómo es el plan de estudios?
+= plan de estudios, libros, libro, cuánto tiempo, cuánto dura, cuántos días, cuántos meses
+**Introduce to Japanese** dura 65 días, es decir, 13 semanas, con 36 sesiones de escritura, 228 kanji y cuatro evaluaciones. Después vienen los libros de gramática N4, N3, N2 y N1. La explicación está abierta a todos y el contenido de los libros es para estudiantes.
+# my_learning
+¿Dónde veo mi progreso?
+= progreso, avance, asistencia
+En **My Learning**, arriba en la página, después de iniciar sesión. Allí están la última lección, las tarjetas y preguntas por repasar, el progreso de las seis clases, el cuaderno y la asistencia.
+# exam
+¿Qué incluye el simulacro de examen?
+= simulacro, simulacros, examen, exámenes, cuestionario
+**Smart Exam Room** tiene preparación por categoría, simulacros con tiempo del JLPT de N5 a N1 y del JFT, y cuestionarios. Al terminar ves el resultado y las explicaciones. Todos pueden ver la página, pero para empezar un examen hay que iniciar sesión. Es práctica, no el examen oficial.
+# jlpt
+¿Cómo me preparo aquí para el JLPT?
+= preparo jlpt, preparar jlpt, preparación jlpt, estudiar jlpt
+Elige el programa **{JLPT}**. Incluye preparación de N5 a N1 en kanji, vocabulario, gramática, lectura y escucha, y simulacros con tiempo y explicaciones.
+# jft
+¿Qué examen es el JFT?
+= qué es jft, trabajar en japón, trabajo en japón, ir a japón, visa, visado
+JFT-Basic es un examen de japonés básico por computadora, sobre todo para quienes van a trabajar y vivir en Japón. El programa **{JFT}** practica las cuatro partes: escritura y vocabulario, conversación y expresiones, escucha y lectura.
+# jlpt_or_jft
+¿Qué diferencia hay entre JLPT y JFT?
+= diferencia jlpt jft, jlpt o jft
+El **JLPT** tiene cinco niveles, de N5 a N1, y se usa mucho para estudios y trabajo. **JFT-Basic** es un solo examen de nivel básico, por computadora, y se usa mucho para la visa de Trabajador con Habilidades Específicas (Tokutei Ginō). Elige según lo que pida la escuela, la empresa o la visa, y revisa las reglas actuales en el sitio oficial.
+# jlpt_levels
+¿Qué diferencia hay entre N5 y N1?
+= diferencia n5 n1, nivel, niveles
+El JLPT tiene cinco niveles. **N5** es el más fácil y **N1** el más difícil. N5 y N4 son japonés básico, N3 es el puente, y N2 y N1 son japonés más amplio, como noticias y trabajo. Si no sabes tu nivel, prueba primero la lección de ejemplo de N5 y sube si te parece fácil.
+# exam_tips
+¿Hay consejos para el examen?
+= consejos, trucos, cómo aprobar, cómo pasar examen
+Tres cosas ayudan más:
+
+**Practica con tiempo** para acostumbrarte a repartirlo.
+**Vuelve a estudiar los errores**, no mires solo la nota.
+**Repasa un poco cada día**, sobre todo kanji y vocabulario.
+
+Smart Exam Room tiene simulacros con tiempo y explicaciones.
+# phrases
+Enséñame un saludo en japonés
+= saludo, saludos, saludar, gracias en japonés, hola en japonés, buenos días en japonés
+Estos son los más usados:
+
+**おはようございます** (ohayō gozaimasu): buenos días.
+**こんにちは** (konnichiwa): hola, durante el día.
+**こんばんは** (konbanwa): buenas noches, al encontrarse.
+**ありがとうございます** (arigatō gozaimasu): gracias.
+**すみません** (sumimasen): perdón, disculpe.
+# introduce
+¿Cómo me presento en japonés?
+= me presento, presentarme, presentación personal
+Bastan cuatro frases:
+
+**はじめまして。** (Hajimemashite.) Mucho gusto.
+**わたしは [nombre] です。** (Watashi wa ... desu.) Soy [nombre].
+**メキシコから来ました。** (Mekishiko kara kimashita.) Vengo de México. Cambia el país por el tuyo.
+**どうぞよろしくお願いします。** (Dōzo yoroshiku onegai shimasu.) Cierre cortés al conocerse.
+# scripts
+¿Qué diferencia hay entre hiragana, katakana y kanji?
+= alfabeto, letras japonesas, escritura japonesa
+El japonés usa tres escrituras a la vez:
+
+**Hiragana** (あ) para palabras japonesas, partículas y terminaciones.
+**Katakana** (ア) para préstamos y nombres extranjeros, por ejemplo コーヒー (café).
+**Kanji** (木) para el significado, por ejemplo 木 es árbol.
+
+Aprende primero hiragana, luego katakana y después kanji poco a poco.
+# romaji
+¿Puedo aprender solo con romaji?
+= solo romaji, letras latinas
+El romaji ayuda los primeros días, pero no lo uses mucho tiempo. Los textos de Japón y los exámenes usan hiragana, katakana y kanji. Cuando sepas hiragana, leer será mucho más fácil.
+# wa_ga
+¿Qué diferencia hay entre は y が?
+= diferencia は が, diferencia wa ga, partícula, partículas
+**は** marca el tema del que se habla. **が** marca el sujeto, a menudo algo nuevo o algo que ves en ese momento.
+
+**わたしは学生です。** (Watashi wa gakusei desu.) Soy estudiante.
+**雨が降っています。** (Ame ga futte imasu.) Está lloviendo.
+# ni_de
+¿Qué diferencia hay entre に y で para lugares?
+= diferencia に で, diferencia ni de
+**に** marca dónde está alguien o algo, o el destino. **で** marca dónde ocurre la acción.
+
+**図書館にいます。** (Toshokan ni imasu.) Estoy en la biblioteca.
+**図書館で勉強します。** (Toshokan de benkyō shimasu.) Estudio en la biblioteca.
+# te_iru
+¿Cuándo se usa 〜ています?
+= forma te, forma て, gerundio
+Usa **〜ています** para acciones en curso, y también para estados o hábitos. Forma: verbo en forma て + います.
+
+**今、ご飯を食べています。** (Ima, gohan o tabete imasu.) Ahora estoy comiendo.
+**東京に住んでいます。** (Tōkyō ni sunde imasu.) Vivo en Tokio.
+# polite
+¿Cuándo se usan です y ます?
+= cortesía, cortés, formal, informal
+Usa **です** y **ます** con personas poco cercanas, profesores, jefes y clientes. Con amigos íntimos y familia se suele usar la forma simple.
+
+Cortés: **食べます** (tabemasu). Simple: **食べる** (taberu). Las dos significan comer.
+
+Para principiantes, la forma cortés es la más segura.
+# word_order
+¿Cuál es el orden de la frase en japonés?
+= orden de la frase, orden de las palabras, estructura de la frase
+El verbo va al final y las partículas muestran la función de cada palabra.
+
+**わたしは　りんごを　食べます。** (Watashi wa ringo o tabemasu.)
+Yo + manzana + como, es decir, como una manzana.
+# numbers
+¿Cómo se cuenta del 1 al 10?
+= contar, números, 1 10
+一 (ichi), 二 (ni), 三 (san), 四 (yon o shi), 五 (go), 六 (roku), 七 (nana o shichi), 八 (hachi), 九 (kyū o ku), 十 (jū).
+
+Después solo se combinan: 十一 (jū-ichi) es 11 y 二十 (ni-jū) es 20.
+# meaning
+¿Puede Sensei traducir una palabra?
+= traducir, traduce, traducción, qué significa, significado de, cómo se dice
+Sin cuenta todavía no puedo traducir palabras o frases sueltas en este chat. Los significados, lecturas y ejemplos están en **Vocabulary Master Class** y **Kanji Master Class**. Al iniciar sesión, puedes preguntar libremente aquí.
+# voice
+¿Puedo hablar con Sensei por voz?
+= por voz, hablar con sensei, micrófono, conversación de voz
+Sí. Pulsa el botón amarillo de este chat, permite el micrófono y habla. La voz de Sensei está disponible en indonesio, inglés, japonés, coreano, vietnamita y español. El navegador necesita reconocimiento de voz, por ejemplo Chrome.

@@ -1,5 +1,5 @@
 // E2E chat mengambang マナビ先生 (docs/124): tamu bertanya dari beranda, komputer dan ponsel, tiga bahasa, dan halaman tanpa tombol.
-// Butuh backend dengan AI_PROVIDER=mock.
+// Tamu dijawab dari jawaban siap pakai tanpa AI (docs/205), akun yang masuk dijawab AI. Butuh backend dengan AI_PROVIDER=mock.
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";
 const require = createRequire(import.meta.url);
@@ -104,6 +104,8 @@ const roomTools = async () => {
     await p.goto(`${B}/grammar/learn?view=class&tab=board`);
     await p.locator(`html[lang="${l}"]`).waitFor();
     await seen(p, "class-tool-chat").waitFor();
+    // Alat Catat baru muncul setelah akunnya terbaca, jadi ditunggu dulu: di mesin yang sibuk bisa lebih dari satu detik
+    await p.locator(".scr-side .scr-tool").filter({ visible: true }).nth(3).waitFor();
     await p.waitForTimeout(800);
     const tools = await p.locator(".scr-side .scr-tool").filter({ visible: true }).evaluateAll((all) => all.map((e) => { const b = e.getBoundingClientRect(); const t = e.querySelector("span").getBoundingClientRect(); return { l: Math.min(b.left, t.left), r: Math.max(b.right, t.right), h: b.height }; }));
     ok(tools.length === 4 && tools.every((t, i) => t.l >= 0 && t.r <= width && t.h >= 44 && (i === 0 || t.l >= tools[i - 1].r)) && (await inside(p, "class-tool-chat")) && (await wide(p)) <= 0, `ruang kelas ${l} ${width}px: empat alat dan ikon chat di dalam layar`);
@@ -142,11 +144,18 @@ const guest = (width, height) => async () => {
   await at("sensei-float-question").nth(1).click();
   await at("sensei-float-reply").waitFor();
   const text = await at("sensei-float-reply").innerText();
-  ok(text.includes("Kamu bertanya: Bagaimana cara mendaftar?") && !text.includes("**"), `${n}: tamu mendapat jawaban, tanda ** menjadi huruf tebal`);
-  ok((await p.locator(".snf-ai nav a").allInnerTexts()).join() === "Daftar,Pilih Program", `${n}: tautan halaman yang membantu`);
-  await at("sensei-float-input").fill("Apa arti 学ぶ?");
-  await at("sensei-float-send").click();
+  ok(text.includes("ID Siswa (diawali MNB-)") && !text.includes("**") && !text.includes("[MOCK]"), `${n}: tamu mendapat jawaban siap pakai tanpa AI, tanda ** menjadi huruf tebal`);
+  ok((await p.locator(".snf-ai nav a").allInnerTexts()).join() === "Daftar", `${n}: tautan halaman yang membantu`);
+  const panel = await p.locator(".snf-panel").innerText();
+  ok(panel.includes("jawaban siap pakai") && panel.includes("bukan dari AI"), `${n}: tertulis jujur bahwa jawabannya bukan dari AI`);
+  await at("sensei-float-next").filter({ hasText: "Apa itu ID Siswa?" }).click();
   await at("sensei-float-reply").nth(1).waitFor();
+  ok((await at("sensei-float-reply").nth(1).innerText()).startsWith("ID Siswa adalah"), `${n}: pertanyaan berikutnya bisa ditekan`);
+  await at("sensei-float-input").fill("resep nasi goreng");
+  await at("sensei-float-send").click();
+  await at("sensei-float-reply").nth(2).waitFor();
+  ok((await at("sensei-float-reply").nth(2).innerText()).includes("belum punya jawaban") && (await at("sensei-float-next").count()) === 4, `${n}: pertanyaan yang belum ada jawabannya ditulis jujur, dengan empat pilihan`);
+  ok((await wide(p)) === 0 && (await p.locator(".snf-body").evaluate((e) => e.scrollWidth <= e.clientWidth)), `${n}: tanpa geser samping`);
   await shot(p, `jawaban-${width}`);
   const color = await p.evaluate(() => [...document.querySelectorAll(".snf-panel *")].filter((e) => [...e.childNodes].some((c) => c.nodeType === 3 && c.data.trim()) && getComputedStyle(e).color !== "rgb(17, 17, 17)").length);
   ok(color === 0, `${n}: semua teks hitam`);
@@ -157,7 +166,7 @@ const guest = (width, height) => async () => {
   ok((await at("sensei-float-open").getAttribute("title")) === "Tanya Manabi Sensei", `${n}: bahasa tetap sama di halaman tujuan`);
   await shot(p, `daftar-${width}`);
   await at("sensei-float-open").click();
-  ok((await at("sensei-float-reply").count()) === 2, `${n}: percakapan masih ada di halaman lain`);
+  ok((await at("sensei-float-reply").count()) === 3, `${n}: percakapan masih ada di halaman lain`);
   await p.keyboard.press("Escape");
   await at("sensei-float-open").waitFor();
   ok(await p.evaluate(() => document.activeElement?.className === "snf-open"), `${n}: Esc menutup panel dan fokus kembali ke tombol`);
@@ -178,14 +187,50 @@ const languages = async () => {
   }
 };
 
+// Jawaban siap pakai dalam 12 bahasa (docs/205): dipilih tamu, atau mengikuti bahasa pertanyaannya
+const answers = (width) => async () => {
+  const p = await context(width, 780, "id");
+  const at = (id) => seen(p, id);
+  await p.goto(`${B}/`);
+  await at("sensei-float-open").click();
+  await at("sensei-float-lang").waitFor();
+  ok((await at("sensei-float-lang").inputValue()) === "id" && (await at("sensei-float-lang").locator("option").count()) === 12, `${width}px: 12 bahasa jawaban, awalnya bahasa situs`);
+  const site = await at("sensei-float-intro").innerText();
+  let n = 0;
+  for (const [code, script] of [["km", /[\u1780-\u17ff]/], ["my", /[\u1000-\u109f]/], ["th", /[\u0e00-\u0e7f]/], ["vi", /[\u1ea0-\u1ef9]/]]) {
+    await at("sensei-float-lang").selectOption(code);
+    if (n === 0) {
+      await p.waitForFunction((t) => document.querySelector('[data-testid="sensei-float-intro"]').innerText !== t, site);
+      await at("sensei-float-question").nth(1).click();
+    } else {
+      await p.locator(`.snf-ask[lang="${code}"] button`).nth(1).click();
+    }
+    await at("sensei-float-reply").nth(n).waitFor();
+    const text = await at("sensei-float-reply").nth(n).innerText();
+    ok(script.test(text) && text.includes("MNB-"), `${width}px ${code}: cara mendaftar dijawab dalam bahasanya`);
+    ok((await wide(p)) === 0 && (await p.locator(".snf-body").evaluate((e) => e.scrollWidth <= e.clientWidth)), `${width}px ${code}: tanpa geser samping`);
+    await p.waitForTimeout(300);
+    await shot(p, `bahasa-${code}-${width}`);
+    n += 1;
+  }
+  await at("sensei-float-input").fill("តម្លៃប៉ុន្មាន?");
+  await at("sensei-float-send").click();
+  await at("sensei-float-reply").nth(n).waitFor();
+  ok(/[\u1780-\u17ff]/.test(await at("sensei-float-reply").nth(n).innerText()) && (await at("sensei-float-lang").inputValue()) === "km", `${width}px: ditulis Khmer, dijawab Khmer, dan pilihannya ikut`);
+  await p.reload();
+  await at("sensei-float-open").click();
+  await at("sensei-float-lang").waitFor();
+  ok((await at("sensei-float-lang").inputValue()) === "km" && (await p.locator(".snf-panel header p").innerText()).includes("jawaban siap pakai"), `${width}px: bahasa diingat, tampilan situs tetap Indonesia`);
+};
+
 const troubles = async () => {
   const p = await context(390, 844, "id");
-  await p.route("**/site/sensei/messages", (r) => r.fulfill({ status: 429, json: { error: { code: "guest_limit", message: "x" } } }));
+  await p.route("**/site/sensei/messages", (r) => r.fulfill({ status: 429, json: { error: { code: "rate_limited", message: "x" } } }));
   await p.goto(`${B}/`);
   await p.getByTestId("sensei-float-open").click();
   await p.locator('[data-testid="sensei-float-question"]:enabled').first().click();
-  await p.getByRole("alert").filter({ hasText: "Batas pertanyaan tanpa akun" }).waitFor();
-  ok((await p.getByTestId("sensei-float-input").inputValue()) !== "", "batas tamu dijelaskan dan pertanyaannya tidak hilang");
+  await p.getByRole("alert").filter({ hasText: "Pertanyaannya terlalu cepat" }).waitFor();
+  ok((await p.getByTestId("sensei-float-input").inputValue()) !== "", "terlalu cepat dijelaskan dan pertanyaannya tidak hilang");
   await p.route("**/site/sensei", (r) => r.fulfill({ json: { configured: false } }));
   await p.reload();
   await p.getByTestId("sensei-float-open").click();
@@ -237,6 +282,11 @@ const member = async () => {
     ok((await seen(p, "sensei-float-open").count()) === 1, `tombol tampil sekali di ${path}`);
   }
   await shot(p, "my-learning-1440");
+  await seen(p, "sensei-float-open").click();
+  await p.locator('[data-testid="sensei-float-question"]:enabled').nth(1).click();
+  await seen(p, "sensei-float-reply").waitFor();
+  ok((await seen(p, "sensei-float-reply").innerText()).includes("[MOCK]") && (await p.locator(".snf-panel header").innerText()).includes("dijawab AI") && (await seen(p, "sensei-float-next").count()) === 0 && (await seen(p, "sensei-float-lang").count()) === 0, "akun yang masuk tetap dijawab AI");
+  await p.keyboard.press("Escape");
   for (const path of ["/kanji/learn", "/practice/reading/library", "/tutor", "/mock-exam/session/00000000-0000-0000-0000-000000000000"]) {
     await p.goto(B + path);
     await seen(p, "app-header").waitFor();
@@ -247,7 +297,7 @@ const member = async () => {
 
 try {
   await Promise.all([guest(1440, 900)(), guest(360, 740)()]);
-  await Promise.all([languages(), troubles(), member(), live(), greeting(), roomTools()]);
+  await Promise.all([languages(), answers(1440)(), answers(360)(), troubles(), member(), live(), greeting(), roomTools()]);
   ok(!errors.length, `tanpa galat halaman ${errors}`);
 } finally {
   await browser.close();

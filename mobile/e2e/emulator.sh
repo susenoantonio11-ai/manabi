@@ -5,6 +5,9 @@ mkdir -p e2e/hasil
 adb install -r android/app/build/outputs/apk/release/app-release.apk || exit 1
 # Emulatornya berbahasa Inggris, aplikasinya diuji dalam bahasa Indonesia
 adb shell cmd locale set-app-locales id.nexstudio.manabi --locales id-ID
+# Dialog "Pixel Launcher isn't responding" dari emulatornya pernah menutupi aplikasi. Tanpa dialog, program yang macet
+# langsung dihentikan sistem, jadi aplikasi MANABI yang macet tetap membuat alurnya gagal.
+adb shell settings put global hide_error_dialogs 1
 adb logcat -c
 MAESTRO_CLI_NO_ANALYTICS=1 maestro test -e EMAIL="uji$(date +%s)@example.com" --debug-output e2e/hasil/maestro e2e/alur.yaml
 code=$?

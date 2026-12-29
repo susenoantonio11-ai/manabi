@@ -82,9 +82,6 @@ class Settings(BaseSettings):
     subtitle_fill_daily_limit: int = 100
     # Pengisi コツ otomatis (docs/153): kelompok berisi paling banyak 4 pola per 24 jam, masing-masing dua permintaan AI.
     tip_fill_daily_limit: int = 20
-    # Chat mengambang untuk tamu (docs/124): per alamat IP dan untuk semua tamu bersama, per 24 jam.
-    ai_guest_daily_limit_per_ip: int = 40
-    ai_guest_daily_limit_total: int = 400
     gemini_api_key: SecretStr | None = None
     anthropic_api_key: SecretStr | None = None
     openai_api_key: SecretStr | None = None

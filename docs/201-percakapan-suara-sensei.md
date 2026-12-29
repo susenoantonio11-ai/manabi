@@ -13,7 +13,7 @@ Permintaan user 2026-12-29 07:13 WIB: "ya bisa juga percakapan suara bisa". Diba
 - Satu alur (`components/tutor/use-talk.ts`) dan satu tampilan (`sensei-talk.tsx`) untuk kedua chat. Pengenal suara browser di `lib/listen.ts`, dipakai juga mikrofon chat kelas. Siswa menyetujui pemakaiannya dulu (`micConsent`).
 - `spoken: true` di `POST /site/sensei/messages` dan `POST /ai/tutor/messages` meminta jawaban satu sampai tiga kalimat (`SPOKEN` di `ai/enrichment.py`).
 - Suaranya hanya suara server yang sudah ada (VOICEVOX dan Supertonic 3), tanpa layanan berbayar. Kelas lewat `/study/tts`. Chat mengambang lewat `POST /site/sensei/voice`: hanya kalimat yang ditandatangani server yang dibacakan, supaya mesin suara tidak bisa dipakai orang luar untuk teks lain.
-- Batas pertanyaan tamu dan akun tetap sama (docs/124). Satu giliran bicara = satu pertanyaan.
+- Tamu dijawab dari jawaban siap pakai tanpa AI (docs/205), dibacakan dalam bahasa jawabannya. Untuk akun yang masuk, satu giliran bicara = satu pertanyaan ke AI, dengan batas yang sama.
 
 ## Batasnya
 - Pengenal suara tergantung browser. Chrome, Edge, dan Safari umumnya punya, Firefox tidak, dan halaman menuliskannya dengan jujur.
