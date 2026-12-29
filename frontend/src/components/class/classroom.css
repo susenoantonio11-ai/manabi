@@ -276,9 +276,6 @@ html[data-class-room] .manabi-main { max-width: none; padding: 0; }
 .scr-bubble { width: 68px; height: 68px; border: 3px solid #fff; border-radius: 50%; background: #dfe6ec; box-shadow: 0 0 0 1px #111, 0 6px 18px rgb(0 0 0 / 0.3); }
 .scr-bubble:hover { box-shadow: 0 0 0 3px #111, 0 6px 18px rgb(0 0 0 / 0.3); }
 .scr .scr-bubble:focus-visible { outline: 3px solid #ffe27a; }
-.scr-bubble img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
-.scr-bubble > span { position: absolute; right: -7px; bottom: -5px; display: grid; place-items: center; width: 30px; height: 30px; border: 2px solid #fff; border-radius: 50%; background: #c71925; color: #fff; }
-.scr-bubble svg { width: 16px; height: 16px; }
 
 /* Papan memenuhi ruang. Kayunya hanya di bawah, hijaunya tetap aturan .avr-chalk. */
 .scr-room.is-board .scr-main { display: grid; padding: 0; border-top: 0; background: var(--wall); }

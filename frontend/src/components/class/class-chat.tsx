@@ -6,9 +6,8 @@
  * menghapus percakapan karena isinya tetap terpasang.
  */
 import { useEffect, useRef, type PointerEvent, type ReactNode } from "react";
-import { MessageCircle } from "lucide-react";
 import { CLASSROOM_TEXT } from "@/components/class/classroom-text";
-import { MANABI_SENSEI } from "@/lib/brand-assets";
+import { SenseiLive } from "@/components/tutor/sensei-live";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 
 export type ChatState = "closed" | "open" | "small";
@@ -86,11 +85,7 @@ export function ClassChat({ state, full, title, onOpen, children }: { state: Cha
       )}
       {state !== "open" && (
         <button ref={bubble} type="button" className="scr-bubble" onClick={onOpen} aria-label={T.openChat} title={T.openChat} data-testid="class-tool-chat">
-          {/* eslint-disable-next-line @next/next/no-img-element -- foto resmi Sensei dari /public */}
-          <img src={MANABI_SENSEI.icon} alt="" width={MANABI_SENSEI.iconSize} height={MANABI_SENSEI.iconSize} />
-          <span aria-hidden>
-            <MessageCircle />
-          </span>
+          <SenseiLive />
         </button>
       )}
     </>
