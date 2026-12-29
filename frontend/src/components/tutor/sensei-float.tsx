@@ -29,8 +29,11 @@ const GREET_KEY = "manabi.guide.greeted";
 /** Lama setiap kalimat sapaan beranda tampil, dan kalimat terakhir yang ditinggal lebih lama. */
 const LINE_MS = 2800;
 const LAST_MS = 9000;
-// Sapaan diputar sekali setiap situs dibuka, tidak diulang saat kembali ke beranda dari halaman lain
-let greetedHome = false;
+/** Sapaan beranda muncul lagi setiap 2 menit, dihitung dari kalimat pertamanya (user 2026-12-29 08:20 WIB). */
+const REPEAT_MS = 120_000;
+// Di luar komponen, supaya pindah halaman lalu kembali ke beranda tidak memulai sapaan lebih cepat dari jaraknya
+let greetedAt: number | null = null;
+let greetStopped = false;
 /** Pesan terakhir yang ikut dikirim sebagai konteks, sama dengan batas di server. */
 const SENT = 9;
 
@@ -71,6 +74,7 @@ function Float({ home }: { home: boolean }) {
   const [hello, setHello] = useState(false);
   const [lines, setLines] = useState<string[]>([]);
   const [line, setLine] = useState(-1);
+  const [again, setAgain] = useState(false);
   const [held, setHeld] = useState(false);
   const [status, setStatus] = useState<"loading" | "ready" | "off" | "error">("loading");
   const [talk, setTalk] = useState<Message[]>([]);
@@ -89,30 +93,33 @@ function Float({ home }: { home: boolean }) {
     button.current?.focus();
   }, [open]);
 
-  // Beranda: empat kalimat Sensei keluar satu per satu (docs/199), hanya bila chatnya bisa menjawab
+  // Beranda: empat kalimat Sensei keluar satu per satu dan diulang setiap 2 menit (docs/199), hanya bila chatnya bisa menjawab
+  const quiet = line < 0;
   useEffect(() => {
-    if (!home || greetedHome) return;
+    if (!home || !quiet || open || greetStopped) return;
     try {
       if (window.sessionStorage.getItem(GREET_KEY)) return;
     } catch {
-      // penyimpanan diblokir: sapaan tetap diputar sekali
+      // penyimpanan diblokir: sapaan tetap diputar
     }
     let id = 0;
     let alive = true;
     void askLive().then((on) => {
       if (!on || !alive) return;
+      const wait = greetedAt === null ? 0 : greetedAt + REPEAT_MS - performance.now();
       id = window.setTimeout(() => {
-        greetedHome = true;
+        setAgain(greetedAt !== null);
+        greetedAt = performance.now();
         seenHello();
         setLines(homeGreeting(new Date().getHours()));
         setLine(0);
-      }, 1200);
+      }, Math.max(1200, wait));
     });
     return () => {
       alive = false;
       window.clearTimeout(id);
     };
-  }, [home]);
+  }, [home, quiet, open]);
 
   // Kalimat berikutnya. Berhenti selama disorot atau difokuskan, supaya sempat dibaca.
   useEffect(() => {
@@ -165,7 +172,7 @@ function Float({ home }: { home: boolean }) {
     setHello(false);
     setLine(-1);
     setHeld(false);
-    greetedHome = true;
+    greetStopped = true;
     seenHello();
     try {
       window.sessionStorage.setItem(GREET_KEY, "1");
@@ -222,7 +229,8 @@ function Float({ home }: { home: boolean }) {
   if (!open)
     return (
       <div className="snf">
-        <div className="snf-say" aria-live="polite">
+        {/* Pembaca layar hanya membacakan putaran pertama, supaya tidak menyela setiap 2 menit */}
+        <div className="snf-say" aria-live={again ? "off" : "polite"}>
           {(greeting || (hello && !home)) && (
             <p
               key={line}
