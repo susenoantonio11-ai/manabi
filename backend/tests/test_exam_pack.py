@@ -143,7 +143,10 @@ def test_one_door_also_takes_jlpt_packs_per_level(client, db):
     assert r.status_code == 201, r.text
     assert [(x["name"], x["questions"], x["added"]) for x in r.json()] == [("JLPT.N4.Simulasi.0001", 88, True)]
     sound = db.query(MediaAsset).filter_by(title="JLPT-N4-choukai-Simulasi.0001").one()
-    assert db.get(MediaFolder, sound.folder_id).name == "JLPT-N4-choukai-Simulasi"
+    folder = db.get(MediaFolder, sound.folder_id)
+    assert (folder.name, db.get(MediaFolder, folder.parent_id).name) == ("JLPT-N4-choukai-Simulasi", "JLPT-choukai-Simulasi")
+    shelves = {x["name"]: (x["exam"], x["level"]) for x in client.get("/api/v1/admin/exam-packs").json()}
+    assert shelves == {"JFT.Simulasi.0001": ("jft", None), "JLPT.N4.Simulasi.0001": ("jlpt", 4)}
 
     def listed(**b):
         return [(p["title"], p["questions"]) for p in client.post(f"{P}/setup/packages", json=b).json()["packages"]]
