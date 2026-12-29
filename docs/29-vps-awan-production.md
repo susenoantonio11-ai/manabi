@@ -43,7 +43,7 @@ Bucket selalu private. Tanpa tanda tangan dari backend, Garage menolak semua req
 ## 2. Persiapan satu kali
 
 1. DNS: A record `manabi.nexstudio.id` dan `files.manabi.nexstudio.id` ke IP VPS Awan.
-2. Firewall: hanya 80, 443, dan port SSH (20224).
+2. Firewall: hanya 80, 443, dan port SSH (22, hanya login kunci, lihat docs/206).
 3. Ambil kode di `/opt/manabi` (lihat bagian rekonsiliasi di bawah bila ada perubahan lokal).
 4. `cp deploy/.env.production.example .env.production`, isi semua nilai langsung di VPS. Secret dibuat dengan
    `openssl rand -hex 32`, masing-masing berbeda.
@@ -64,7 +64,7 @@ stack `ai-worker` terpisah, plus container uji (`manabi-frontend-test`, `manabi-
 Urutan ini menjaga data. Container backup (`manabi-frontend-backup-20261217`, `manabi-backend-new-backup-20261217`)
 dibiarkan sampai upload terbukti jalan.
 
-1. DNS: tambah A record `files.manabi.nexstudio.id` ke `217.217.46.230`.
+1. DNS: tambah A record `files.manabi.nexstudio.id` ke IP VPS (31.59.109.75 sejak 29 Des 2026).
 2. Backup baru tepat sebelum cutover:
    `docker exec manabi-postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > /opt/manabi-backups/db/pre-cutover.dump`
    lalu `pg_restore --list` atas file itu.
@@ -116,6 +116,9 @@ salinan offsite dikelola satu skrip.
 - `offsite`: salin keduanya ke `OFFSITE_REMOTE` (remote rclone di luar VPS). Tanpa ini, backup hilang bila VPS hilang.
 - `verify`: restore ke database sementara, hitung user, lalu dihapus. Tidak menyentuh database produksi.
 - `restore`: hanya ke database BARU (`RESTORE_DB`), skrip menolak menimpa database produksi.
+
+Backup ke luar VPS yang dipakai produksi sekarang: `deploy/manabi-offsite-backup.sh` (docs/206). `backup.sh` di atas
+hanya untuk susunan compose dengan `.env.production`.
 
 Workflow GitHub `db-backup.yml` hanya untuk Neon (masa transisi). Postgres VPS sengaja tidak dibuka ke internet.
 

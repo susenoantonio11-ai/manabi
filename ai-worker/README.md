@@ -12,7 +12,7 @@ Worker transkripsi Media Library (faster-whisper + segmentasi topik) dengan pola
 
 | Tempat | Tugas |
 |---|---|
-| Hostinger | DNS saja: `A ai-worker.nexstudio.id -> 217.217.46.230` (sudah dibuat 15 Des 2026) |
+| Hostinger | DNS saja: `A ai-worker.nexstudio.id -> IP VPS` (IP sekarang 31.59.109.75 sejak 29 Des 2026) |
 | Vercel `jlpt-n1-api` (FastAPI) + Neon | Membuat job, mengirim job ke worker, menerima progress dan hasil di `/api/v1/internal/transcriptions/*`, menyimpan ke 5 tabel transkripsi |
 | Vercel `jlpt-n1-mastery` (Next.js) | UI, dan route `/api/worker-media` yang memberi worker URL Blob bertanda tangan (berlaku 2 jam) saat mengunduh |
 | VPS Awan (4 vCPU, 8 GB, 100 GB) | Caddy (HTTPS), API worker, Redis, Celery worker: unduh, FFmpeg, Silero VAD, faster-whisper, segmentasi topik, kirim hasil |
@@ -40,20 +40,20 @@ Jangan kirim password, private key, atau isi `.env` ke chat.
 ### 1. Masuk dan siapkan server
 
 ```bash
-ssh -p 20224 root@217.217.46.230
+ssh root@31.59.109.75
 apt update && apt upgrade -y
 apt install -y ca-certificates curl git ufw
 ```
 
 ### 2. Firewall
 
-**Penting:** SSH VPS ini memakai port **20224**, bukan 22. Izinkan port itu lebih dulu, kalau tidak kamu akan terkunci di luar.
+**Penting:** SSH VPS ini memakai port **22** sejak IP dedicated 29 Des 2026 (dulu 20224), dan hanya menerima kunci SSH. Izinkan port itu lebih dulu, kalau tidak kamu akan terkunci di luar.
 
 ```bash
-ufw allow 20224/tcp
+ufw allow 22/tcp
 ufw allow 80/tcp
 ufw allow 443/tcp
-ufw status verbose        # pastikan 20224 ada di daftar
+ufw status verbose        # pastikan 22/tcp ada di daftar
 ufw enable
 ```
 

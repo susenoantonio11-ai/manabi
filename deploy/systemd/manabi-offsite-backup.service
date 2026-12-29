@@ -1,0 +1,10 @@
+[Unit]
+Description=MANABI: backup terenkripsi ke luar VPS
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/manabi-offsite-backup.sh run
+Nice=15
+IOSchedulingClass=idle
