@@ -376,6 +376,13 @@ export class SenseiVoice {
     return this.playAll(sentences.map((s) => () => this.wav(s, voice, speed, lang, level, keep)), onChunk);
   }
 
+  /** Bacakan jawaban chat di luar kelas (docs/200). Kalimatnya ditandatangani server, jadi tamu hanya bisa mendengar jawaban Sensei. */
+  speakSigned(lines: { text: string; key: string }[], { voice, lang }: { voice: ServerVoice; lang: string }): Promise<Result> {
+    return this.playAll(
+      lines.map((x) => () => audioFetch("/api/v1/site/sensei/voice", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...x, voice, lang }) }, 2)),
+    );
+  }
+
   private async playAll(loads: (() => Promise<ArrayBuffer>)[], onChunk?: (i: number) => void): Promise<Result> {
     this.stop();
     this.unlock();

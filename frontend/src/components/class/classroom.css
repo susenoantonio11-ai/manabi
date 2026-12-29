@@ -268,6 +268,8 @@ html[data-class-room] .manabi-main { max-width: none; padding: 0; }
 .scr-chat .mss-input textarea { min-height: 46px; border-color: #111; font-size: 16px; resize: none; }
 .scr-chat .mss-input button { width: 46px; height: 46px; background: #c71925; }
 .scr-chat .mss-input .is-mic { border: 1px solid #111; background: #fff; color: #111; }
+.scr-chat .mss-input .is-talk { background: #ffd45e; color: #111; }
+.scr-chat :is(.mss-body, .mss-input)[hidden] { display: none; }
 .scr-chat .scr-mic { margin: 0 14px 10px; }
 .scr-chat.is-full { inset: 0; z-index: 80; width: auto; height: auto; border: 0; border-radius: 0; translate: none !important; }
 .scr-chat.is-full :is(.mss-body, .mss-input) { padding-inline: max(1rem, calc((100% - 52rem) / 2)); }
@@ -708,3 +710,7 @@ button.pls-row:hover:not([aria-expanded="true"]) { background: #f6f4ef; }
   .is-room .is-plain .exp-start { right: calc(50% - 37px) !important; bottom: calc(50% - 37px) !important; }
 }
 @media (prefers-reduced-motion: reduce) { .pls-bar, .is-room .exp-cc, .scr-bubble { transition: none; } }
+
+/* Percakapan suara di jendela chat yang pendek: foto lebih kecil supaya jawabannya terbaca (docs/200) */
+.scr-chat:not(.is-full) .stk { gap: 6px; padding-top: 8px; }
+.scr-chat:not(.is-full) .stk-face { width: 72px; margin: 8px; }

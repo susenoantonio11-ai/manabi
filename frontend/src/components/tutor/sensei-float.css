@@ -35,9 +35,11 @@
 .snf-panel form { display: grid; grid-template-columns: minmax(0, 1fr) 46px; gap: 8px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid #dcd7cd; }
 .snf-panel textarea { field-sizing: content; min-height: 46px; max-height: 120px; padding: 10px 12px; border: 1px solid #111; border-radius: 10px; background: #fff; color: #111; font-size: 16px; line-height: 1.5; resize: none; }
 .snf-panel textarea::placeholder { color: #111; opacity: 0.65; }
-.snf-panel form button { display: grid; place-items: center; align-self: end; height: 46px; border-radius: 10px; background: #c71925; color: #fff; }
+.snf-panel form button[type="submit"] { display: grid; place-items: center; align-self: end; height: 46px; border-radius: 10px; background: #c71925; color: #fff; }
 .snf-panel :disabled { opacity: 0.5; }
-.snf-panel small { grid-column: 1 / -1; font-size: 13px; line-height: 1.4; }
+.snf-panel :is(.snf-body, form)[hidden] { display: none; }
+.snf-panel .stk-start { grid-column: 1 / -1; }
+.snf-panel form small { grid-column: 1 / -1; font-size: 13px; line-height: 1.4; }
 
 /* Ruang di ujung halaman supaya tombol tidak menutupi pilihan bahasa di bagian bawah */
 body:has(.snf-open, .snf-panel) .hm-footer-end { padding-bottom: 5.5rem; }

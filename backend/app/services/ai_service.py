@@ -8,7 +8,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.ai.enrichment import (
-    ASSIST_PROMPT_VERSION, ASSIST_SYSTEM, ENRICH_PROMPT_VERSION, ENRICH_SYSTEM, TUTOR_ASK, TUTOR_PROMPT_VERSION, TUTOR_SYSTEM,
+    ASSIST_PROMPT_VERSION, ASSIST_SYSTEM, ENRICH_PROMPT_VERSION, ENRICH_SYSTEM, SPOKEN, TUTOR_ASK, TUTOR_PROMPT_VERSION, TUTOR_SYSTEM,
     AssistResult, Enrichment, TutorReply, question_block,
 )
 from app.ai.providers import (
@@ -304,7 +304,8 @@ def delete_conversation(db: Session, user: User, cid: uuid.UUID) -> None:
 
 
 def tutor_message(db: Session, user: User, *, text: str, conversation_id: uuid.UUID | None,
-                  question_id: uuid.UUID | None, lang: str | None = None, ask: bool = False) -> tuple[AIConversation, list[AIMessage]]:
+                  question_id: uuid.UUID | None, lang: str | None = None, ask: bool = False,
+                  spoken: bool = False) -> tuple[AIConversation, list[AIMessage]]:
     ensure_ai(db, user)
     if conversation_id:
         c = _conv(db, user, conversation_id)
@@ -331,6 +332,8 @@ def tutor_message(db: Session, user: User, *, text: str, conversation_id: uuid.U
     parts.append(f"<student>{text}</student>")
     if ask:
         parts.append(TUTOR_ASK)
+    if spoken:
+        parts.append(SPOKEN)
     # Ditulis paling akhir supaya jawaban lama dalam bahasa lain tidak ikut ditiru
     answer_lang = LANG_NAME[lang] if lang else "bahasa yang dipakai siswa di pesan terakhirnya"
     parts.append(f"<answer_language>{answer_lang}</answer_language>\nBalas pesan terakhir siswa.")
