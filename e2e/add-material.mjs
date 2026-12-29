@@ -58,7 +58,9 @@ await page.fill("[data-testid=am-objectives]", "Memahami pola 〜ています\nM
 await page.fill("[data-testid=am-block-pattern]", "〜ています");
 await page.fill("[data-testid=am-block-explanation]", "Pola ini menyatakan kegiatan yang sedang berlangsung.");
 await page.fill("[data-testid=am-block-examples]", "毎日日本語を勉強しています。\n今、雨が降っています。");
-await page.fill("[data-testid=am-block-questions]", "問題1 （　）に何を入れますか。\n1 今、雨が（　）。\n1 降ります 2 降っています 3 降りました 4 降って\n2 田中さんは今、本を（　）。\n1 読みます 2 読んでいます 3 読みました 4 読んで\n\n答え\n1 2\n2 2");
+// Dua belas soal: daftar tinjau yang panjang tidak boleh menjatuhkan soal ke kolom nama bagian (docs/203)
+const MANY = 12;
+await page.fill("[data-testid=am-block-questions]", "問題1 （　）に何を入れますか。\n" + Array.from({ length: MANY }, (_, i) => `${i + 1} 今、雨が（　）から、${i + 1}番の傘を持って出かけましょう。\n1 降ります 2 降っています 3 降りました 4 降って`).join("\n") + "\n\n答え\n1 2\n2 2");
 await page.click("[data-testid=am-preview-class]");
 ok(await page.locator("[data-testid=am-pv-objective]").isVisible(), "tampilan siswa memuat tujuan belajar");
 await page.click("[data-testid=am-preview-class]");
@@ -77,6 +79,9 @@ await page.waitForFunction(() => !["uploaded", "processing"].includes(document.q
 const stage = await page.locator("[data-testid=am-stage]").getAttribute("data-stage");
 ok(stage !== "failed", `materi selesai diproses (${stage})`);
 await page.waitForSelector("[data-testid=am-cand-1]");
+await page.waitForSelector("[data-testid=am-cand-10]");
+const boxes = await page.evaluate(() => [...document.querySelectorAll("#am-review > .t-q")].map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width)]; }));
+ok(boxes.length >= 10 && boxes.every(([x, w]) => x === boxes[0][0] && w === boxes[0][1] && w > 600), "semua soal yang ditinjau selebar dan segaris, tidak ada yang terjepit di kolom kiri");
 await shot(page, "2-tinjau-soal");
 
 // Tinjau di tempat: tetapkan jawaban, setujui satu, tolak sisanya, lalu terbitkan
@@ -84,7 +89,7 @@ await page.click("[data-testid=am-cand-1-pick-2]");
 await page.waitForFunction(() => document.querySelector("[data-testid=am-cand-1-pick-2]")?.getAttribute("aria-pressed") === "true");
 await page.waitForFunction(() => !document.querySelector("[data-testid=am-cand-1-approve]")?.disabled);
 await page.click("[data-testid=am-cand-1-approve]");
-for (let n = 0; n < 5; n++) {
+for (let n = 0; n < MANY + 3; n++) {
   await page.waitForTimeout(900);
   if (!(await page.locator("[data-testid=am-cand-1-reject]").count())) break;
   await page.click("[data-testid=am-cand-1-reject]");
