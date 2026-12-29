@@ -10,14 +10,17 @@
  */
 import Link from "next/link";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
-import { Loader2, Maximize2, MessageCircle, Mic, Minimize2, Minus, PanelRightClose, PanelRightOpen, SendHorizontal, Square, X } from "lucide-react";
+import { AudioLines, Loader2, Maximize2, MessageCircle, Mic, Minimize2, Minus, PanelRightClose, PanelRightOpen, SendHorizontal, Square, X } from "lucide-react";
 import { ClassroomChatContext } from "@/components/class/class-lesson";
 import { CLASSROOM_TEXT } from "@/components/class/classroom-text";
 import { fill } from "@/components/course/jlpt-text";
 import { SafeText, plainText } from "@/components/tutor/safe-text";
 import { VoiceSources } from "@/components/sources/voice-sources";
 import { useMic } from "@/components/class/use-mic";
+import { SenseiTalk, TALK_TEXT, TalkStart } from "@/components/tutor/sensei-talk";
+import { useTalk } from "@/components/tutor/use-talk";
 import { api } from "@/lib/api";
+import { MIC_LANG } from "@/lib/listen";
 import {
   aiStatusSchema,
   conversationDetailSchema,
@@ -30,8 +33,6 @@ import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 
 const k = (key: string) => key as I18nKey;
 const LANG_KEY = "manabi.chat.lang";
-/** Kode bahasa mikrofon untuk setiap bahasa jawaban. */
-const MIC_LANG: Record<string, string> = { id: "id-ID", en: "en-US", ja: "ja-JP", zh: "zh-CN", ko: "ko-KR", vi: "vi-VN", th: "th-TH", tl: "fil-PH", my: "my-MM", km: "km-KH", ne: "ne-NP", es: "es-ES" };
 const CTX_RE = /^\[Konteks: [^\]]*\]\n|\n\[Papan: [^\]]*\]$/g;
 
 /**
@@ -124,9 +125,10 @@ export function SenseiChat({
 
   const configured = status !== null && status !== "error" && status.configured;
 
-  async function send(text: string, aloud = false, byAsk = ask) {
+  /** voice = percakapan suara: jawabannya pendek dan dibacakan useTalk. Hasilnya jawaban Sensei, atau null bila gagal. */
+  async function send(text: string, aloud = false, byAsk = ask, voice = false): Promise<string | null> {
     const body = text.trim();
-    if (!body || sending || !configured) return;
+    if (!body || sending || !configured) return null;
     const board = byAsk ? (room?.board ?? null) : null;
     const fresh = board !== null && board !== told.current;
     // "]" menutup baris konteks, jadi tidak boleh ada di dalamnya. Isi papan di akhir supaya judul percakapan tetap kalimatnya.
@@ -153,6 +155,7 @@ export function SenseiChat({
           question_id: convId ? null : (questionId ?? null),
           lang: answerIn,
           ...(byAsk ? { mode: "ask" } : {}),
+          ...(voice && { spoken: true }),
         },
       });
       setConvId(d.id);
@@ -163,17 +166,34 @@ export function SenseiChat({
         void room.say(plainText(reply.content), answerIn).then((r) => r !== "spoken" && setHeard(r));
         setHeard("spoken");
       }
+      return reply && reply.role !== "user" ? plainText(reply.content) : null;
     } catch (e) {
       setMessages((m) => m.filter((x) => !x.id.startsWith("tmp-")));
       if (body !== T.senseiAskMe) setInput(body);
       else setAsking(false);
       setError(e instanceof Error ? e.message : t(k("sensei.failed")));
+      return null;
     } finally {
       setSending(false);
     }
   }
 
   const mic = useMic(room?.micLang ?? MIC_LANG[answerIn], (text) => void send(text, true));
+  const talk = useTalk({
+    mic: room?.micLang ?? MIC_LANG[answerIn],
+    ask: (text) => send(text, false, ask, true),
+    say: async (reply) => (await room?.say(reply, answerIn)) ?? "off",
+    quiet: () => room?.onMic(),
+  });
+  const talking = talk.step !== null;
+  const startTalk = () => {
+    setError(null);
+    setHeard(null);
+    talk.open();
+  };
+  // Pelajaran berganti: percakapan suaranya juga berakhir
+  const endTalk = talk.end;
+  useEffect(() => endTalk(), [questionId, endTalk]);
 
   return (
     <section
@@ -197,7 +217,12 @@ export function SenseiChat({
         {dock && (
           <div className="mss-dock-actions">
             {dock.small && (
-              <button type="button" onClick={dock.small} aria-label={T.chatSmall} title={T.chatSmall} data-testid="sensei-small">
+              <button
+                type="button"
+                onClick={() => {
+                  talk.end();
+                  dock.small?.();
+                }} aria-label={T.chatSmall} title={T.chatSmall} data-testid="sensei-small">
                 <Minus className="size-5" aria-hidden />
               </button>
             )}
@@ -229,7 +254,10 @@ export function SenseiChat({
       </header>
       <label className="mss-lang">
         <span>{T.answerIn}</span>
-        <select value={answerIn} onChange={(e) => pickLang(e.target.value)} data-testid="sensei-answer-lang">
+        <select value={answerIn} onChange={(e) => {
+            pickLang(e.target.value);
+            if (talking && talk.step !== "consent") talk.pause();
+          }} data-testid="sensei-answer-lang">
           {TRANSLATE_LANGS.map((x) => (
             <option key={x.code} value={x.code} lang={x.code}>
               {x.label}
@@ -237,7 +265,7 @@ export function SenseiChat({
           ))}
         </select>
       </label>
-      {room?.board && (
+      {room?.board && !talking && (
         <div className="mss-turn" role="group" aria-label={T.chatTurn}>
           <button type="button" aria-pressed={!ask} disabled={!configured || sending} onClick={() => setAsking(false)} data-testid="sensei-turn-you">
             {T.youAsk}
@@ -258,9 +286,11 @@ export function SenseiChat({
         </div>
       )}
 
-      <div className="mss-body" ref={listRef} aria-live="polite">
+      {talking && <SenseiTalk talk={talk} error={error} />}
+      <div className="mss-body" ref={listRef} aria-live="polite" hidden={talking}>
         {messages.length === 0 ? (
           <>
+            {room && <TalkStart disabled={!configured || sending} onClick={startTalk} />}
             <p className="mss-intro">{t(k("sensei.intro"))}</p>
             {room?.board && <p className="mss-intro">{T.senseiAskOffer}</p>}
             <div className="mss-suggest">
@@ -346,6 +376,7 @@ export function SenseiChat({
       )}
       <form
         className="mss-input"
+        hidden={talking}
         onSubmit={(e) => {
           e.preventDefault();
           void send(input);
@@ -386,6 +417,11 @@ export function SenseiChat({
             {mic.on ? <Square className="size-4" aria-hidden /> : <Mic className="size-4" aria-hidden />}
           </button>
         )}
+        {room && messages.length > 0 && (
+          <button type="button" className="is-talk" disabled={!configured || sending || mic.on} aria-label={TALK_TEXT[locale].start} title={TALK_TEXT[locale].start} onClick={startTalk} data-testid="sensei-talk-start">
+            <AudioLines className="size-5" aria-hidden />
+          </button>
+        )}
         <button
           type="submit"
           disabled={!configured || sending || !input.trim()}
@@ -395,7 +431,7 @@ export function SenseiChat({
           <SendHorizontal className="size-4" aria-hidden />
         </button>
       </form>
-      {convId && (
+      {convId && !talking && (
         <Link href={`/tutor?c=${convId}`} className="mss-continue">
           {t(k("sensei.continue"))}
         </Link>

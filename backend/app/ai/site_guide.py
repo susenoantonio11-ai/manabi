@@ -61,6 +61,7 @@ KELAS
 - Memilih Vocabulary, Kanji, Reading, atau Daily Conversation di menu Jelajahi: langsung masuk ke ruang kelasnya, di tab Pembahasan bila pelajarannya punya video atau papan bersuara. Kelas lain dan levelnya dipilih di panel Pilih kategori, pencari pelajaran ada di tab Materi, catatan dan riwayat di tab Catatan. Catatan setiap pelajaran disimpan dengan tombol Simpan di tab Catatan, lalu bisa dibaca lagi di bagian Buku catatan di My Learning.
 - Di chat kelas, siswa bisa bertanya, atau menekan "Sensei bertanya" supaya マナビ先生 yang memberi pertanyaan tentang papan yang sedang dibuka lalu memeriksa jawabannya.
 - Papan pola kalimat punya bagian コツ berisi trik singkat, tampil di pola yang コツ-nya sudah disetujui guru.
+- Percakapan suara: tombol "Bicara langsung dengan Sensei" di chat ini dan di chat kelas. Pengunjung berbicara lewat mikrofon, Sensei menjawab dengan suara, lalu mendengarkan lagi sampai diakhiri. Perlu browser yang punya pengenal suara, misalnya Chrome. Bahasa bersuara: Indonesia, Inggris, Jepang, Korea, Vietnam, dan Spanyol.
 - Di chat kelas, siswa memilih bahasa jawaban dari 12 bahasa. Pertanyaan lewat mikrofon dibacakan dalam bahasa Indonesia, Inggris, Jepang, Korea, Vietnam, atau Spanyol. Bahasa lain baru tertulis.
 - Level kanji, kosakata, dan pola adalah perkiraan, bukan daftar resmi JLPT.
 - Smart Exam Room berisi persiapan (pilih ujian, kelas, level, bentuk soal, dan banyaknya), simulasi JLPT dan JFT, kuis, hasil, dan pembahasan. Halamannya bisa dilihat tamu, memulai ujian perlu masuk.

@@ -10,7 +10,8 @@ class GuideMessage(BaseModel):
 
 class GuideIn(BaseModel):
     messages: list[GuideMessage] = Field(min_length=1, max_length=9)
-    lang: Literal["id", "en", "ja"]
+    lang: Literal["id", "en", "ja", "ko", "vi", "es"]
+    spoken: bool = False  # percakapan suara (docs/201): jawabannya pendek, kalimatnya boleh dibacakan
 
     @field_validator("messages")
     @classmethod
@@ -27,6 +28,17 @@ class GuideStatus(BaseModel):
     configured: bool
 
 
+class SpeechLine(BaseModel):
+    text: str = Field(min_length=1, max_length=300)
+    key: str = Field(max_length=64)
+
+
 class GuideOut(BaseModel):
     reply: str
     links: list[str]
+    speech: list[SpeechLine] = []
+
+
+class VoiceIn(SpeechLine):
+    lang: Literal["id", "en", "ja", "ko", "vi", "es"]
+    voice: Literal["male", "female"] = "male"

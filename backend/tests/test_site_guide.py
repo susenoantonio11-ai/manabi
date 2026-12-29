@@ -36,7 +36,7 @@ def test_guest_can_ask(client, mock_ai, seen, db):
     assert client.get(URL).json() == {"configured": True}
     r = ask(client, before=[{"role": "user", "content": "Halo"}, {"role": "assistant", "content": "Halo juga"}], lang="en")
     assert r.status_code == 200
-    assert r.json() == {"reply": "[MOCK] **Kamu bertanya:** Bagaimana cara mendaftar?", "links": ["register", "program"]}
+    assert r.json() == {"reply": "[MOCK] **Kamu bertanya:** Bagaimana cara mendaftar?", "links": ["register", "program"], "speech": []}
     assert "tamu, belum masuk" in seen[0] and "<sensei>Halo juga</sensei>" in seen[0]
     assert "<answer_language>English</answer_language>" in seen[0]
     assert "Semua program tanpa biaya" in seen[0]
@@ -89,3 +89,32 @@ def test_ai_off_is_honest(client, monkeypatch):
 ])
 def test_bad_input(client, mock_ai, messages):
     assert client.post(f"{URL}/messages", json={"messages": messages, "lang": "id"}).status_code == 422
+
+
+def test_voice_talk(client, mock_ai, seen, monkeypatch):
+    """Percakapan suara (docs/201): tamu hanya bisa membacakan kalimat jawaban Sensei."""
+    monkeypatch.setattr("app.services.speech.render", lambda text, lang, voice, keep: f"{lang}:{text}".encode())
+    monkeypatch.setattr("app.services.speech.sentence", lambda text, voice, keep: (text.encode(), "audio/wav"))
+    assert ask(client).json()["speech"] == [] and "<spoken>" not in seen[0]
+    r = client.post(f"{URL}/messages", json={"messages": [{"role": "user", "content": "Halo. Apa kabar?"}], "lang": "vi", "spoken": True})
+    assert "<spoken>" in seen[1] and "Vietnamese" in seen[1]
+    lines = r.json()["speech"]
+    assert len(lines) == 2 and lines[1]["text"] == "Apa kabar?" and all("*" not in x["text"] for x in lines)
+    v = client.post(f"{URL}/voice", json={**lines[1], "lang": "vi"})
+    assert v.status_code == 200 and v.content == b"vi:Apa kabar?"
+    assert client.post(f"{URL}/voice", json={**lines[1], "lang": "ja"}).headers["content-type"] == "audio/wav"
+    assert client.post(f"{URL}/voice", json={**lines[1], "text": "Teks orang lain", "lang": "id"}).status_code == 403
+    assert client.post(f"{URL}/voice", json={**lines[1], "lang": "th"}).status_code == 422
+
+
+def test_voice_off_is_honest(client, mock_ai):
+    line = client.post(f"{URL}/messages", json={"messages": [{"role": "user", "content": "Halo"}], "lang": "id", "spoken": True}).json()["speech"][0]
+    r = client.post(f"{URL}/voice", json={**line, "lang": "id"})
+    assert r.status_code == 503 and r.json()["error"]["code"] == "tts_unavailable"
+
+
+def test_long_answers_are_split():
+    from app.services.site_guide import signed, speech_lines
+    out = speech_lines("これは長い文です、" * 40 + "\n\n**Selesai.** " + "kata " * 100)
+    assert all(len(x.text) <= 220 and signed(x.text, x.key) for x in out)
+    assert any(x.text == "Selesai." for x in out)
