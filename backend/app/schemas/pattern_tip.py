@@ -43,7 +43,7 @@ class WriteIn(BaseModel):
 
 
 class ApproveIn(BaseModel):
-    keys: list[TipKey] = Field(min_length=1, max_length=200)
+    keys: list[TipKey] = Field(min_length=1, max_length=600)   # sama dengan batas satu halaman /drafts, supaya "Pilih semua" cukup satu kali
 
 
 class TipCell(BaseModel):
