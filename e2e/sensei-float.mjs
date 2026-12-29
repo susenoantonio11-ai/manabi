@@ -1,5 +1,5 @@
 // E2E chat mengambang マナビ先生 (docs/124): tamu bertanya dari beranda, komputer dan ponsel, tiga bahasa, dan halaman tanpa tombol.
-// Tamu dijawab dari jawaban siap pakai tanpa AI (docs/203), akun yang masuk dijawab AI. Butuh backend dengan AI_PROVIDER=mock.
+// Tamu dijawab dari jawaban siap pakai tanpa AI (docs/205), akun yang masuk dijawab AI. Butuh backend dengan AI_PROVIDER=mock.
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";
 const require = createRequire(import.meta.url);
@@ -187,7 +187,7 @@ const languages = async () => {
   }
 };
 
-// Jawaban siap pakai dalam 12 bahasa (docs/203): dipilih tamu, atau mengikuti bahasa pertanyaannya
+// Jawaban siap pakai dalam 12 bahasa (docs/205): dipilih tamu, atau mengikuti bahasa pertanyaannya
 const answers = (width) => async () => {
   const p = await context(width, 780, "id");
   const at = (id) => seen(p, id);

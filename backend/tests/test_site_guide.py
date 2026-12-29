@@ -75,7 +75,7 @@ def test_visitor_cannot_fake_facts(client, mock_ai, seen):
 
 
 def test_guest_never_uses_ai(client, mock_ai, seen, db):
-    """docs/203: tamu dijawab dari jawaban siap pakai, juga saat pertanyaannya tidak dikenal."""
+    """docs/205: tamu dijawab dari jawaban siap pakai, juga saat pertanyaannya tidak dikenal."""
     assert guest_status(client)
     r = ask(client).json()
     assert r["links"] == ["register"] and "MNB-" in r["reply"] and r["suggestions"][0] == "Apa itu ID Siswa?"

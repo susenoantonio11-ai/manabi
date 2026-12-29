@@ -12,7 +12,7 @@ import { api } from "@/lib/api";
 import { MANABI_SENSEI } from "@/lib/brand-assets";
 import "./sensei-live.css";
 
-/** ai = dijawab AI (akun yang masuk). Tamu mendapat jawaban siap pakai (docs/203). */
+/** ai = dijawab AI (akun yang masuk). Tamu mendapat jawaban siap pakai (docs/205). */
 export const senseiStatusSchema = z.object({
   configured: z.boolean(),
   ai: z.boolean().default(true),

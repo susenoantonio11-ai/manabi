@@ -15,7 +15,7 @@ Permintaan user 2026-12-25 20:21 WIB: tombol chat Manabi Sensei di pojok kanan b
 - Percakapan tidak disimpan di server, hanya di tab browser (`sessionStorage`).
 
 ## Batas pemakaian
-- Tamu tidak memakai AI lagi, dijawab dari jawaban siap pakai (docs/203). Akun yang masuk memakai batas AI per akun.
+- Tamu tidak memakai AI lagi, dijawab dari jawaban siap pakai (docs/205). Akun yang masuk memakai batas AI per akun.
 - 30 pertanyaan per menit per alamat IP.
 - Alamat IP ikut dicatat di audit log pemakaian, tanpa isi pertanyaan.
 

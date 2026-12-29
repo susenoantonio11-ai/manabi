@@ -1,4 +1,4 @@
-"""Tanya jawab siap pakai chat mengambang マナビ先生 untuk tamu (docs/203). Tidak memanggil AI, jadi tidak memakai token.
+"""Tanya jawab siap pakai chat mengambang マナビ先生 untuk tamu (docs/205). Tidak memanggil AI, jadi tidak memakai token.
 
 Setiap topik punya pertanyaan yang tampil sebagai tombol, jawaban, dan kata pencocok. Bahasa Indonesia, Inggris, dan Jepang
 ditulis di berkas ini, sembilan bahasa lain di `app/data/guide/<kode>.txt`. Isinya mengikuti FACTS di `site_guide.py`: alur

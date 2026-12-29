@@ -1,6 +1,6 @@
 """Chat mengambang マナビ先生 untuk semua pengunjung, juga tanpa akun (docs/124).
 
-Tamu dijawab dari `guide_templates.py` tanpa AI (docs/203), akun yang masuk dijawab AI. Percakapannya tidak disimpan di
+Tamu dijawab dari `guide_templates.py` tanpa AI (docs/205), akun yang masuk dijawab AI. Percakapannya tidak disimpan di
 server: browser mengirim ulang beberapa pesan terakhir. Yang tercatat hanya pemakaian AI.
 """
 import hashlib
@@ -33,7 +33,7 @@ class Answer(GuideReply):
 
 
 def _template(db: Session, body: GuideIn) -> Answer:
-    """Tamu dijawab dari tanya jawab siap pakai, tanpa memanggil AI (docs/203)."""
+    """Tamu dijawab dari tanya jawab siap pakai, tanpa memanggil AI (docs/205)."""
     key, lang = guide.find(body.messages[-1].content, body.lang)
     if key is None:
         return Answer(reply=guide.UNKNOWN[lang], links=list(guide.UNKNOWN_LINKS), lang=lang,

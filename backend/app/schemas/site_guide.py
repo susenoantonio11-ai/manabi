@@ -30,7 +30,7 @@ class GuideIn(BaseModel):
 
 class GuideStatus(BaseModel):
     configured: bool
-    ai: bool = Field(description="Dijawab AI (akun yang masuk). False = jawaban siap pakai untuk tamu (docs/203)")
+    ai: bool = Field(description="Dijawab AI (akun yang masuk). False = jawaban siap pakai untuk tamu (docs/205)")
     intro: str | None = Field(None, description="Kalimat pembuka untuk bahasa di luar bahasa situs (id, en, ja)")
     questions: list[str] = Field([], description="Pertanyaan pembuka untuk tamu dalam bahasa yang dipilih")
 

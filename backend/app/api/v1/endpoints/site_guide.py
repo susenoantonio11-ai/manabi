@@ -1,4 +1,4 @@
-"""Chat mengambang マナビ先生. Publik: tamu dijawab dari jawaban siap pakai tanpa AI (docs/124, docs/203)."""
+"""Chat mengambang マナビ先生. Publik: tamu dijawab dari jawaban siap pakai tanpa AI (docs/124, docs/205)."""
 from fastapi import APIRouter, HTTPException, Request, Response
 
 from app.ai import guide_templates as guide
