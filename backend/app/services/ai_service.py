@@ -34,7 +34,6 @@ def _err(status: int, code: str, message: str, headers: dict | None = None) -> H
 
 
 def ensure_ai(db: Session, user: User | None) -> None:
-    """user None = tamu, batasnya dijaga pemanggil (services/site_guide.py)."""
     s = get_settings()
     if s.resolved_ai_provider == "none":
         raise _err(503, "ai_not_configured", AI_NOT_CONFIGURED_MSG)

@@ -104,7 +104,7 @@ export function Chat({ about, question, guest, full, grow, close }: Props) {
         <Pic source={IMG.sensei} style={{ width: 38, height: 38, borderRadius: 11 }} />
         <View style={{ flex: 1 }}>
           <T jp size={18} color={C.white}>Manabi Sensei</T>
-          <T size={12} color={C.white}>{t("Jawaban ditulis AI dan bisa keliru", "Written by AI, can be wrong", "AIの回答は間違うことがあります")}</T>
+          <T size={12} color={C.white}>{guest ? t("Jawaban siap pakai, bukan dari AI", "Prepared answers, not from AI", "用意した答えです（AIではありません）") : t("Jawaban ditulis AI dan bisa keliru", "Written by AI, can be wrong", "AIの回答は間違うことがあります")}</T>
         </View>
         <Tap testID="chat-grow" accessibilityLabel={full ? t("Kecilkan", "Make smaller", "小さくする") : t("Besarkan", "Make bigger", "大きくする")} onPress={grow} style={s.tool}><Icon name="big" size={20} color={C.white} /></Tap>
         <Tap testID="chat-close" accessibilityLabel={t("Tutup chat", "Close chat", "チャットを閉じる")} onPress={close} style={s.tool}><Icon name="down" size={22} color={C.white} /></Tap>

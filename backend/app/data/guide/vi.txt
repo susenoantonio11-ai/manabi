@@ -1,0 +1,235 @@
+# _intro
+Xin chào! Hãy chọn một câu hỏi, hoặc tự viết câu hỏi của bạn.
+# _unknown
+Xin lỗi, tôi chưa có câu trả lời cho câu hỏi đó. Khi chưa có tài khoản, tôi chỉ trả lời được các câu hỏi đã chuẩn bị sẵn. Hãy chọn một câu bên dưới, hoặc đăng nhập để hỏi tự do.
+# _free
+Hiện tại tất cả chương trình đều miễn phí.
+# _priced
+Các chương trình không có ở đây hiện đang miễn phí. Chưa thể thanh toán trên trang web.
+# _days
+{n} ngày
+# hello
+Chào Sensei!
+= xin chào, chào, chào bạn, chào thầy, chào cô
+Xin chào! Tôi là Manabi Sensei. Bạn có thể hỏi về các chương trình, cách đăng ký, bài thi thử hoặc tiếng Nhật cơ bản.
+# thanks
+Cảm ơn Sensei!
+= cảm ơn, cám ơn
+Không có gì! Trong tiếng Nhật: **どういたしまして** (dō itashimashite). Bạn còn muốn hỏi gì nữa không?
+# who
+Manabi Sensei là ai?
+= bạn là ai, sensei là ai, là robot, là ai, có phải ai, người thật
+Tôi là Manabi Sensei, người hướng dẫn trên trang MANABI. Với khách chưa có tài khoản, câu trả lời ở đây được chuẩn bị sẵn, không phải do AI viết. Trong lớp học, tôi đồng hành cùng học viên qua video, bảng và chat.
+# about
+MANABI là gì?
+= manabi là gì, về manabi, giới thiệu manabi, trang web này
+MANABI là trang web học tiếng Nhật, từ người mới bắt đầu đến N1. Có sáu lớp học, Smart Classroom, luyện thi và thi thử, flashcard và tin tức thật để đọc. Giao diện có tiếng Indonesia, tiếng Anh và tiếng Nhật.
+# start
+Tôi mới bắt đầu, nên học từ đâu?
+= mới bắt đầu, bắt đầu từ đâu, học từ đâu, người mới, chưa biết gì, từ con số 0
+Hãy bắt đầu với **Introduce to Japanese**, lớp dành cho người chưa đọc được chữ Nhật. Bạn học hiragana và katakana trước, rồi học các bài hằng ngày trong 65 ngày. Hai bài đầu của mỗi cấp độ có thể học thử không cần tài khoản.
+# programs
+MANABI có những chương trình nào?
+= chương trình, khóa học, lớp học nào, lớp nào, tính năng
+Có năm chương trình:
+
+**{JLPT}** (luyện thi và thi thử JLPT), từ N5 đến N1.
+**{JFT}** (luyện thi và thi thử JFT), cho người chuẩn bị làm việc và sống ở Nhật.
+**Japanese for Daily Life**, hội thoại hằng ngày.
+**Business Japanese**, tiếng Nhật nơi làm việc.
+**Kanji Master Class**, kanji từ N5 đến N1.
+
+Khi một chương trình được kích hoạt, mọi tính năng học đều mở.
+# signup
+Làm thế nào để đăng ký?
+= đăng ký, tạo tài khoản, lập tài khoản, tham gia
+Mở trang **Sign up** rồi nhập tên, email và mật khẩu. Mã học viên (bắt đầu bằng MNB-) được cấp khi chương trình đầu tiên được kích hoạt, và bạn dùng mã đó để đăng nhập học. Hiện chưa thể tự kích hoạt chương trình trên trang web, vui lòng liên hệ ban quản lý MANABI.
+# add_program
+Làm sao để kích hoạt hoặc thêm chương trình?
+= kích hoạt chương trình, thêm chương trình, đổi chương trình, kích hoạt
+Hiện chưa thể kích hoạt hoặc thêm chương trình trên trang web. Vui lòng liên hệ ban quản lý MANABI. Mỗi tài khoản chỉ có một mã học viên cho mọi chương trình.
+# student_id
+Mã học viên là gì?
+= mã học viên, mã số học viên, số học viên
+Mã học viên là mã cố định bắt đầu bằng **MNB-**. Mã được cấp khi chương trình đầu tiên được kích hoạt, và mỗi tài khoản chỉ có một mã. Đăng nhập bằng mã học viên và mật khẩu để mở các tính năng học.
+# login
+Làm thế nào để đăng nhập?
+= đăng nhập, không vào được
+Mở trang **Sign in**, nhập email hoặc mã học viên và mật khẩu. Để mở các tính năng học, hãy đăng nhập bằng mã học viên.
+# password
+Tôi quên mật khẩu
+= quên mật khẩu, đổi mật khẩu, đặt lại mật khẩu, mật khẩu
+Chưa thể đặt lại mật khẩu qua email. Vui lòng liên hệ ban quản lý MANABI. Đừng viết mật khẩu của bạn trong chat này.
+# price
+Học có mất phí không?
+= học phí, mất phí, chi phí, giá, bao nhiêu tiền, miễn phí, thanh toán, trả tiền, mất tiền
+{price}
+# trial
+Tôi có thể học thử không cần tài khoản không?
+= học thử, dùng thử, không cần tài khoản, không có tài khoản
+Được. Không cần tài khoản, bạn có thể vào phòng của cả sáu lớp và mở hai bài đầu của mỗi cấp độ, được đánh dấu là bài mẫu. Ở trang chủ, bạn cũng có thể viết chữ Nhật trên bảng và thử một câu hỏi thi mẫu.
+# official
+MANABI có phải đơn vị tổ chức thi chính thức không?
+= chính thức, đăng ký thi, lịch thi, khi nào thi, ngày thi, tổ chức thi
+Không. MANABI không liên kết với đơn vị tổ chức JLPT và JFT. Bài thi thử chỉ để luyện tập, không phải kỳ thi chính thức và không cấp chứng chỉ chính thức. Hãy đăng ký thi qua đơn vị tổ chức kỳ thi.
+# guarantee
+Có đảm bảo thi đậu không?
+= đảm bảo đậu, đảm bảo đỗ, chắc chắn đậu, cam kết đậu, cam kết
+Không có đảm bảo, và chúng tôi không hứa điều đó. Bạn có thể dùng bài thi thử có tính giờ, phân tích phần còn yếu và phần giải thích các câu sai để biết cần học gì tiếp theo.
+# certificate
+Có chứng chỉ không?
+= chứng chỉ, chứng nhận, bằng cấp
+Chứng nhận hoàn thành hiện chưa có và sẽ ra mắt sau. MANABI cũng không cấp chứng chỉ JLPT hay JFT chính thức, vì chỉ đơn vị tổ chức thi mới cấp.
+# contact
+Làm sao để liên hệ ban quản lý?
+= liên hệ, số điện thoại, quản trị viên, hỗ trợ, địa chỉ
+Trang web chưa có trang liên hệ, và tôi chưa có địa chỉ hay số điện thoại để cung cấp. Nếu bạn đã có liên hệ của ban quản lý MANABI, hãy dùng liên hệ đó.
+# language
+Có những ngôn ngữ nào?
+= ngôn ngữ, tiếng việt, tiếng anh, đổi ngôn ngữ
+Giao diện có **tiếng Indonesia, tiếng Anh và tiếng Nhật**, đổi ở menu ngôn ngữ phía trên trang. Chat này trả lời bằng 12 ngôn ngữ, và ở lớp Kanji và Vocabulary bạn có thể chọn nghĩa bằng 12 ngôn ngữ.
+# classroom
+Smart Classroom là gì?
+= phòng học, lớp học thông minh, video bài giảng
+**Smart Classroom** là phòng học trong mỗi lớp. Ở đó có bảng tương tác, video hoặc bảng có giọng đọc của Manabi Sensei, bài tập, từ điển và vở ghi chép viết tay. Hãy mở một lớp để thử.
+# kanji
+Học kanji ở MANABI như thế nào?
+= học kanji, nhớ kanji, chữ hán, hán tự, thứ tự nét
+**Kanji Master Class** đi từng bước từ N5 đến N1, có thứ tự nét và nguồn gốc chữ. Để nhớ nhanh, có **Kanji Flashcard** trong menu Explore: mỗi gói 50 chữ, lịch ôn được sắp xếp tự động. Cấp độ chỉ là ước tính, không phải danh sách chính thức.
+# flashcard
+Flashcard hoạt động thế nào?
+= thẻ ghi nhớ, học thuộc, ghi nhớ
+Trong menu Explore có **Kanji Flashcard** và **Vocabulary Flashcard**. Thẻ tự lật, bạn trả lời Quên hoặc Nhớ, rồi lịch ôn được sắp xếp tự động. Mỗi gói có 50 thẻ.
+# vocabulary
+Làm sao để tăng vốn từ vựng?
+= từ vựng, từ mới, học từ
+Trong **Vocabulary Master Class**, mỗi buổi bạn học 10 từ với cách đọc, nghĩa và cách dùng. Có thể ôn lại bằng Vocabulary Flashcard. Cấp độ của từ chỉ là ước tính.
+# grammar
+Học ngữ pháp như thế nào?
+= ngữ pháp, mẫu câu
+Trong **Grammar Master Class**, mỗi mẫu câu được giải thích về nghĩa, cách chia và ví dụ, rồi đến bài tập. Giáo trình gồm bốn cuốn từ N4 đến N1 với 505 mẫu câu. Cấp độ chỉ là ước tính, không phải danh sách chính thức.
+# reading
+Có luyện đọc không?
+= luyện đọc, bài đọc, đọc hiểu, tin tức, bài báo
+Có. **Reading Master Class** luyện cách hiểu bài đọc, và trong menu Explore có mục bài báo với tin tức thật bằng tiếng Nhật.
+# listening
+Luyện nghe và hội thoại như thế nào?
+= luyện nghe, bài nghe, hội thoại, giao tiếp, luyện nói, nghe hiểu
+Với **Daily Conversation Class**. Bạn nghe các đoạn hội thoại hằng ngày, đọc lời thoại, rồi nói theo.
+# curriculum
+Giáo trình gồm những gì?
+= giáo trình, lộ trình, sách, bao lâu, mấy tháng, bao nhiêu ngày
+**Introduce to Japanese** kéo dài 65 ngày, tức 13 tuần, với 36 buổi học chữ, 228 kanji và bốn bài đánh giá. Sau đó là sách ngữ pháp N4, N3, N2 và N1. Phần giới thiệu mở cho mọi người, nội dung sách dành cho học viên.
+# my_learning
+Xem tiến độ học ở đâu?
+= tiến độ, lịch sử học, điểm danh
+Trong **My Learning** ở phía trên trang, sau khi đăng nhập. Ở đó có bài học gần nhất, thẻ và câu hỏi cần ôn, tiến độ sáu lớp, vở ghi chép và điểm danh.
+# exam
+Bài thi thử có những gì?
+= thi thử, bài thi, đề thi, luyện đề, câu hỏi thi, kiểm tra
+**Smart Exam Room** có phần luyện theo từng mục, thi thử JLPT từ N5 đến N1 và thi thử JFT có tính giờ, cùng các bài quiz. Làm xong bạn xem được kết quả và giải thích. Ai cũng xem được trang này, nhưng cần đăng nhập để bắt đầu thi. Đây là bài luyện tập, không phải kỳ thi chính thức.
+# jlpt
+Luyện thi JLPT ở đây như thế nào?
+= luyện thi jlpt, năng lực tiếng nhật
+Hãy chọn chương trình **{JLPT}**. Chương trình gồm phần luyện từ N5 đến N1 về kanji, từ vựng, ngữ pháp, đọc và nghe, rồi thi thử có tính giờ kèm giải thích.
+# jft
+JFT là kỳ thi gì?
+= jft là gì, kỹ năng đặc định, đặc định, làm việc ở nhật, đi nhật, visa
+JFT-Basic là bài thi tiếng Nhật cơ bản làm trên máy tính, chủ yếu cho người sẽ làm việc và sống ở Nhật. Chương trình **{JFT}** giúp bạn luyện bốn phần: chữ và từ vựng, hội thoại và biểu đạt, nghe, đọc.
+# jlpt_or_jft
+JLPT và JFT khác nhau thế nào?
+= jlpt jft khác, jlpt hay jft
+**JLPT** có năm cấp độ, từ N5 đến N1, thường dùng cho du học và việc làm. **JFT-Basic** là một bài thi trình độ cơ bản, làm trên máy tính, thường dùng cho visa Kỹ năng đặc định. Hãy chọn theo yêu cầu của trường, công ty hoặc visa, và kiểm tra quy định mới nhất trên trang chính thức.
+# jlpt_levels
+N5 đến N1 khác nhau thế nào?
+= cấp độ, trình độ, n5 n1 khác
+JLPT có năm cấp độ. **N5** dễ nhất và **N1** khó nhất. N5 và N4 là tiếng Nhật cơ bản, N3 là cầu nối, N2 và N1 là tiếng Nhật dùng rộng hơn, như tin tức và công việc. Nếu chưa biết trình độ của mình, hãy thử bài mẫu N5 trước, thấy dễ thì lên cấp.
+# exam_tips
+Có mẹo làm bài thi không?
+= mẹo, mẹo thi, mẹo bài thi, bí quyết, làm sao để đậu, cách thi đậu, kinh nghiệm thi
+Ba điều giúp nhiều nhất:
+
+**Luyện có tính giờ** để quen cách chia thời gian.
+**Học lại câu sai**, không chỉ xem điểm.
+**Ôn một ít mỗi ngày**, nhất là kanji và từ vựng.
+
+Smart Exam Room có bài thi thử tính giờ và phần giải thích.
+# phrases
+Dạy tôi một câu chào tiếng Nhật
+= câu chào, chào tiếng nhật, chào hỏi, cảm ơn tiếng nhật, xin chào tiếng nhật
+Đây là những câu hay dùng nhất:
+
+**おはようございます** (ohayō gozaimasu): chào buổi sáng.
+**こんにちは** (konnichiwa): xin chào, dùng ban ngày.
+**こんばんは** (konbanwa): chào buổi tối, khi gặp nhau.
+**ありがとうございます** (arigatō gozaimasu): cảm ơn.
+**すみません** (sumimasen): xin lỗi, cho tôi hỏi.
+# introduce
+Giới thiệu bản thân bằng tiếng Nhật thế nào?
+= giới thiệu bản thân, tự giới thiệu, tôi tên là tiếng nhật
+Chỉ cần bốn câu:
+
+**はじめまして。** (Hajimemashite.) Rất vui được gặp bạn.
+**わたしは [tên] です。** (Watashi wa ... desu.) Tôi là [tên].
+**ベトナムから来ました。** (Betonamu kara kimashita.) Tôi đến từ Việt Nam.
+**どうぞよろしくお願いします。** (Dōzo yoroshiku onegai shimasu.) Rất mong được giúp đỡ.
+# scripts
+Hiragana, katakana và kanji khác nhau thế nào?
+= chữ nhật, bảng chữ cái, chữ cái tiếng nhật, chữ mềm, chữ cứng
+Tiếng Nhật dùng ba loại chữ cùng lúc:
+
+**Hiragana** (あ) cho từ thuần Nhật, trợ từ và đuôi từ.
+**Katakana** (ア) cho từ mượn và tên nước ngoài, ví dụ コーヒー (cà phê).
+**Kanji** (木) biểu thị nghĩa, ví dụ 木 là cái cây.
+
+Hãy học hiragana trước, rồi katakana, rồi kanji từng chút một.
+# romaji
+Chỉ học bằng romaji có được không?
+= chữ latinh
+Romaji giúp trong những ngày đầu, nhưng đừng dùng quá lâu. Chữ viết ở Nhật và đề thi dùng hiragana, katakana và kanji. Khi thuộc hiragana, bạn sẽ đọc dễ hơn nhiều.
+# wa_ga
+は và が khác nhau thế nào?
+= khác は が, khác wa ga, phân biệt は が, phân biệt wa ga, trợ từ
+**は** chỉ chủ đề đang nói đến. **が** chỉ chủ ngữ, thường là điều mới nhắc đến hoặc điều bạn thấy lúc đó.
+
+**わたしは学生です。** (Watashi wa gakusei desu.) Tôi là học sinh.
+**雨が降っています。** (Ame ga futte imasu.) Trời đang mưa.
+# ni_de
+に và で chỉ nơi chốn khác nhau thế nào?
+= khác に で, khác ni de, phân biệt に で, phân biệt ni de
+**に** chỉ nơi ai hay vật gì đang ở, hoặc nơi đến. **で** chỉ nơi hành động diễn ra.
+
+**図書館にいます。** (Toshokan ni imasu.) Tôi đang ở thư viện.
+**図書館で勉強します。** (Toshokan de benkyō shimasu.) Tôi học ở thư viện.
+# te_iru
+Khi nào dùng 〜ています?
+= đang làm tiếng nhật, thể て, thể te
+Dùng **〜ています** cho việc đang diễn ra, và cả trạng thái hay thói quen. Cách chia: động từ thể て cộng います.
+
+**今、ご飯を食べています。** (Ima, gohan o tabete imasu.) Bây giờ tôi đang ăn cơm.
+**東京に住んでいます。** (Tōkyō ni sunde imasu.) Tôi sống ở Tokyo.
+# polite
+Khi nào dùng です và ます?
+= lịch sự, kính ngữ, thể lịch sự
+Dùng **です** và **ます** với người chưa thân, thầy cô, cấp trên và khách hàng. Với bạn thân và gia đình, thường dùng thể thông thường.
+
+Lịch sự: **食べます** (tabemasu). Thông thường: **食べる** (taberu). Cả hai đều nghĩa là ăn.
+
+Người mới học nên dùng thể lịch sự cho an toàn.
+# word_order
+Trật tự câu tiếng Nhật thế nào?
+= trật tự từ, trật tự câu, cấu trúc câu
+Động từ đứng cuối câu, và trợ từ cho biết vai trò của mỗi từ.
+
+**わたしは　りんごを　食べます。** (Watashi wa ringo o tabemasu.)
+Tôi + táo + ăn, nghĩa là tôi ăn táo.
+# numbers
+Đếm từ 1 đến 10 thế nào?
+= số đếm, đếm số, 1 10, con số, đếm tiếng nhật
+一 (ichi), 二 (ni), 三 (san), 四 (yon hoặc shi), 五 (go), 六 (roku), 七 (nana hoặc shichi), 八 (hachi), 九 (kyū hoặc ku), 十 (jū).
+
+Sau đó chỉ cần ghép lại: 十一 (jū-ichi) là 11, 二十 (ni-jū) là 20.
+# meaning
+Sensei có thể dịch một từ không?
+= nghĩa là gì, dịch, tiếng nhật là gì, tiếng nhật nói thế nào, nghĩa của từ
+Khi chưa có tài khoản, tôi chưa thể dịch từng từ hay câu trong chat này. Nghĩa, cách đọc và ví dụ có trong **Vocabulary Master Class** và **Kanji Master Class**. Sau khi đăng nhập, bạn có thể hỏi tự do ở đây.

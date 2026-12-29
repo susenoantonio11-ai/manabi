@@ -2,7 +2,8 @@
 
 /**
  * Tombol chat マナビ先生 di pojok kanan bawah semua halaman (docs/124, user 2026-12-25), juga untuk pengunjung tanpa akun.
- * Menjawab pertanyaan tentang MANABI dan bahasa Jepang lewat POST /site/sensei/messages. Percakapan hanya tersimpan di tab
+ * Menjawab pertanyaan tentang MANABI dan bahasa Jepang lewat POST /site/sensei/messages: tamu dari jawaban siap pakai tanpa AI
+ * (docs/201), akun yang masuk dijawab AI. Percakapan hanya tersimpan di tab
  * browser ini. Tidak tampil di kelas (sudah punya alat Chat), di halaman AI Tutor, saat ujian atau latihan, dan di alat admin.
  */
 import Link from "next/link";
@@ -19,9 +20,9 @@ import { GUIDE_HREF, GUIDE_TEXT, HOME_GREETING, isGuideLink } from "./sensei-flo
 import { askLive, SenseiLive, senseiStatusSchema } from "./sensei-live";
 import "./sensei-float.css";
 
-const messageSchema = z.object({ role: z.enum(["user", "assistant"]), content: z.string(), links: z.array(z.string()).optional() });
+const messageSchema = z.object({ role: z.enum(["user", "assistant"]), content: z.string(), links: z.array(z.string()).optional(), suggestions: z.array(z.string()).optional() });
 type Message = z.infer<typeof messageSchema>;
-const replySchema = z.object({ reply: z.string(), links: z.array(z.string()) });
+const replySchema = z.object({ reply: z.string(), links: z.array(z.string()), suggestions: z.array(z.string()).default([]) });
 
 const TALK_KEY = "manabi.guide.talk";
 const HELLO_KEY = "manabi.guide.hello";
@@ -72,6 +73,8 @@ function Float({ home }: { home: boolean }) {
   const [line, setLine] = useState(-1);
   const [held, setHeld] = useState(false);
   const [status, setStatus] = useState<"loading" | "ready" | "off" | "error">("loading");
+  /** null = belum diketahui, jadi belum ditulis siapa yang menjawab. */
+  const [ai, setAi] = useState<boolean | null>(null);
   const [talk, setTalk] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
@@ -138,7 +141,11 @@ function Float({ home }: { home: boolean }) {
     if (!open) return;
     let alive = true;
     api("/site/sensei", senseiStatusSchema)
-      .then((s) => alive && setStatus(s.configured ? "ready" : "off"))
+      .then((s) => {
+        if (!alive) return;
+        setAi(s.ai);
+        setStatus(s.configured ? "ready" : "off");
+      })
       .catch(() => alive && setStatus("error"));
     const esc = (e: KeyboardEvent) => e.key === "Escape" && close();
     document.addEventListener("keydown", esc);
@@ -202,19 +209,20 @@ function Float({ home }: { home: boolean }) {
         method: "POST",
         body: { messages: next.slice(-SENT).map((m) => ({ role: m.role, content: m.content.slice(0, 2000) })), lang: locale },
       });
-      const done: Message[] = [...next, { role: "assistant", content: r.reply, links: r.links }];
+      const done: Message[] = [...next, { role: "assistant", content: r.reply, links: r.links, suggestions: r.suggestions }];
       setTalk(done);
       saveTalk(done);
     } catch (e) {
       setTalk(talk);
       setInput(content);
       const code = e instanceof ApiError ? e.code : "";
-      setError(code === "guest_limit" ? T.guestLimit : code === "ai_daily_limit" ? T.dayLimit : code === "rate_limited" || code === "ai_rate_limited" ? T.tooFast : T.failed);
+      setError(code === "ai_daily_limit" ? T.dayLimit : code === "rate_limited" || code === "ai_rate_limited" ? T.tooFast : T.failed);
     } finally {
       setSending(false);
     }
   }
 
+  const next = talk.at(-1)?.suggestions;
   const greeting = home ? HOME_GREETING[line] : undefined;
 
   if (!open)
@@ -253,7 +261,7 @@ function Float({ home }: { home: boolean }) {
         <img src={MANABI_SENSEI.icon} alt="" width={MANABI_SENSEI.iconSize} height={MANABI_SENSEI.iconSize} />
         <div>
           <h2 lang="ja">マナビ先生</h2>
-          <p>{T.subtitle}</p>
+          <p>{ai === null ? "\u00a0" : ai ? T.subtitle : T.subtitleReady}</p>
         </div>
         <button type="button" className="snf-x" onClick={close} aria-label={T.close} title={T.close} data-testid="sensei-float-close">
           <X className="size-5" aria-hidden />
@@ -290,6 +298,16 @@ function Float({ home }: { home: boolean }) {
               )}
             </div>
           ),
+        )}
+        {/* Tamu: pertanyaan siap pakai berikutnya, supaya tidak perlu menebak apa yang bisa ditanyakan */}
+        {ai === false && !sending && !!next?.length && (
+          <div className="snf-ask" role="group" aria-label={T.more}>
+            {next.map((q) => (
+              <button key={q} type="button" onClick={() => void send(q)} data-testid="sensei-float-next">
+                {q}
+              </button>
+            ))}
+          </div>
         )}
         {sending && (
           <p className="snf-ai is-wait">
@@ -335,7 +353,7 @@ function Float({ home }: { home: boolean }) {
         <button type="submit" disabled={status !== "ready" || sending || !input.trim()} aria-label={T.send} title={T.send} data-testid="sensei-float-send">
           <SendHorizontal className="size-5" aria-hidden />
         </button>
-        <small>{T.note}</small>
+        <small>{ai === false ? T.noteReady : T.note}</small>
       </form>
     </section>
   );

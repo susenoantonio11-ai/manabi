@@ -12,7 +12,8 @@ import { api } from "@/lib/api";
 import { MANABI_SENSEI } from "@/lib/brand-assets";
 import "./sensei-live.css";
 
-export const senseiStatusSchema = z.object({ configured: z.boolean() });
+/** ai = dijawab AI (akun yang masuk). Tamu mendapat jawaban siap pakai (docs/201). */
+export const senseiStatusSchema = z.object({ configured: z.boolean(), ai: z.boolean().default(true) });
 
 // Ditanyakan sekali selama tab terbuka, bukan setiap pindah halaman. Yang gagal ditanyakan lagi di halaman berikutnya.
 let asked: Promise<boolean> | null = null;

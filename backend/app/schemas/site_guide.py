@@ -3,6 +3,10 @@ from typing import Literal
 from pydantic import BaseModel, Field, field_validator
 
 
+# Sama dengan LANG_NAME di app/ai/study_reader.py dan TRANSLATE_LANGS di frontend
+GuideLang = Literal["id", "en", "ja", "zh", "ko", "vi", "th", "tl", "my", "km", "ne", "es"]
+
+
 class GuideMessage(BaseModel):
     role: Literal["user", "assistant"]
     content: str = Field(min_length=1, max_length=2000)
@@ -10,7 +14,7 @@ class GuideMessage(BaseModel):
 
 class GuideIn(BaseModel):
     messages: list[GuideMessage] = Field(min_length=1, max_length=9)
-    lang: Literal["id", "en", "ja"]
+    lang: GuideLang
 
     @field_validator("messages")
     @classmethod
@@ -25,8 +29,13 @@ class GuideIn(BaseModel):
 
 class GuideStatus(BaseModel):
     configured: bool
+    ai: bool = Field(description="Dijawab AI (akun yang masuk). False = jawaban siap pakai untuk tamu (docs/201)")
+    intro: str | None = Field(None, description="Kalimat pembuka untuk bahasa di luar bahasa situs (id, en, ja)")
+    questions: list[str] = Field([], description="Pertanyaan pembuka untuk tamu dalam bahasa yang dipilih")
 
 
 class GuideOut(BaseModel):
     reply: str
     links: list[str]
+    suggestions: list[str] = []
+    lang: str | None = Field(None, description="Bahasa jawaban siap pakai")
