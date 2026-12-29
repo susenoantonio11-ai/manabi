@@ -21,7 +21,8 @@ Permintaan user 2026-12-29 07:13 WIB: setiap ada orang masuk situs, di beranda, 
 
 - Kalimatnya dari user (`homeGreeting` di `sensei-float-text.ts`), selalu Jepang. Salam menurut jam dan 手伝える disetujui user 07:47 WIB.
 - Tampil sebagai tulisan di samping ikon, 2,8 detik per kalimat, dan 9 detik untuk kalimat terakhir. Ditekan = chat terbuka.
-- Mulai lagi setiap situs dibuka atau dimuat ulang. Tidak diulang saat kembali ke beranda dari halaman lain, atau setelah pengunjung menutupnya atau membuka chat (selama tab itu terbuka).
+- Mulai lagi setiap situs dibuka atau dimuat ulang, lalu diulang setiap 2 menit selama beranda terbuka (user 08:20 WIB, `REPEAT_MS`), dihitung dari kalimat pertama ke kalimat pertama berikutnya. Kembali ke beranda dari halaman lain tidak mempercepatnya.
+- Berhenti setelah pengunjung menutupnya atau membuka chat, selama tab itu terbuka. Pembaca layar hanya membacakan putaran pertama.
 - Hanya bila chatnya aktif. Ditahan selama disorot atau difokuskan.
 - Halaman lain tetap memakai sapaan kecil yang lama, sekali saja.
 
