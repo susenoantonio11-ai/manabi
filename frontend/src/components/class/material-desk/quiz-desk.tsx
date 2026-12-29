@@ -11,6 +11,7 @@ import { useI18n } from "@/lib/i18n/auth-i18n";
 import { QUIZ_URL, quizListSchema, quizSchema, quizSetupSchema, type QuizExam, type QuizSetup, type QuizSummary } from "@/lib/quizzes";
 import { categorySchema, type Category } from "@/lib/schemas";
 import { KIND_JA, KIND_NAME, type DeskText } from "./desk-text";
+import { needsCheck, ofQuiz, type Row } from "./next-up";
 import { Field, Head, Notice, Pick, Rule, message } from "./parts";
 import { QuizRoom } from "./quiz-room";
 
@@ -19,7 +20,7 @@ const COUNTS = [5, 10, 15, 20] as const;
 /** Materi yang sudah punya isi terbaca. */
 const READ = new Set(["needs_review", "ready_to_publish", "published", "unpublished"]);
 
-export function QuizDesk({ T, go }: { T: DeskText; go: (p: Record<string, string | null>) => void }) {
+export function QuizDesk({ T, go, onNext }: { T: DeskText; go: (p: Record<string, string | null>) => void; onNext: (r: Row) => void }) {
   const params = useSearchParams();
   const id = params.get("quiz");
   const [setup, setSetup] = useState<QuizSetup | null>(null);
@@ -33,7 +34,7 @@ export function QuizDesk({ T, go }: { T: DeskText; go: (p: Record<string, string
   }, []);
   if (failed) return <Notice tone="warn" text={T.failed} />;
   if (!setup) return <p className="t-em">{T.loading}</p>;
-  if (id) return <QuizRoom key={id} T={T} id={id} setup={setup} onBack={() => go({ quiz: null })} />;
+  if (id) return <QuizRoom key={id} T={T} id={id} setup={setup} onBack={() => go({ quiz: null })} onNext={onNext} />;
   return <Composer T={T} setup={setup} onOpen={(quiz) => go({ quiz })} />;
 }
 
@@ -113,8 +114,8 @@ function Composer({ T, setup, onOpen }: { T: DeskText; setup: QuizSetup; onOpen:
           !!quizzes?.length && (
             <section className="t-sc">
               <Head title={T.quizList} />
-              <ul className="t-rows" data-testid="quiz-list">
-                {quizzes.slice(0, 6).map((x) => (
+              <ul className="t-rows t-quizzes mnb-scroll" data-testid="quiz-list">
+                {[...quizzes].sort((a, b) => Number(needsCheck(ofQuiz(b))) - Number(needsCheck(ofQuiz(a)))).map((x) => (
                   <li key={x.id}>
                     <button type="button" onClick={() => onOpen(x.id)} data-testid={`quiz-open-${x.id}`}>
                       <b>{x.title}</b>
