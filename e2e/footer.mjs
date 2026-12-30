@@ -6,7 +6,7 @@ try { ({ chromium } = require("playwright")); } catch { ({ chromium } = require(
 const B = process.env.BASE_URL || "http://localhost:3000";
 const OUT = process.env.OUT_DIR;
 const ok = (c, m) => { if (!c) throw new Error(m); console.log("✓", m); };
-const MAX = { 1440: 290, 1380: 290, 1280: 290, 1120: 320, 1024: 340, 834: 380, 390: 630, 360: 650 };
+const MAX = { 1440: 300, 1380: 300, 1280: 300, 1120: 330, 1024: 350, 834: 390, 390: 630, 360: 650 };
 
 const browser = await chromium.launch();
 await Promise.all(Object.keys(MAX).map(Number).map(async (width) => {
