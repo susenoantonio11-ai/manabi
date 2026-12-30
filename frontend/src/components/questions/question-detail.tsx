@@ -47,6 +47,7 @@ import { FuriganaText, StemText, tokenArrayFrom, tokensFrom } from "./japanese-t
 import { EnrichmentPanel } from "./enrichment-panel";
 import { AudioPlayer, MediaImage } from "@/components/media/audio-player";
 import { LiveTranscript } from "@/components/media/live-transcript";
+import { ScriptText, splitScript } from "@/components/study-room/script-text";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { adminQuestionPath, isAdminQuestionContext, MATERIALS_DESK } from "@/lib/question-links";
 
@@ -116,6 +117,7 @@ export function QuestionDetailView() {
   const furigana =
     q.explanations.find((e) => e.kind === "furigana" && e.language === "ja") ??
     q.explanations.find((e) => e.kind === "furigana");
+  const said = splitScript(q.category === "listening" ? q.explanation : null);
   const stemTokens = tokensFrom(furigana?.content);
   const promptTokens = tokenArrayFrom(furigana?.content.prompt);
   const passageTokens = tokenArrayFrom(furigana?.content.passage);
@@ -351,7 +353,17 @@ export function QuestionDetailView() {
             </TabsList>
             <TabsContent value="learn" className="space-y-4">
               <TextBlock title={tx("qd.terjemahan_indonesia")} text={q.translation_id} origin={q.explanations.find((e) => e.kind === "translation_id")?.origin} />
-              <TextBlock title={tx("qd.penjelasan_jawaban")} text={q.explanation} origin={q.explanations.find((e) => e.kind === "correct_answer")?.origin} />
+              <TextBlock title={tx("qd.penjelasan_jawaban")} text={said.script ? said.why : q.explanation} origin={q.explanations.find((e) => e.kind === "correct_answer")?.origin} />
+              {said.script && (
+                <Card data-testid="detail-script">
+                  <CardHeader>
+                    <CardTitle className="text-sm">{tx("ses.skrip_audio")}</CardTitle>
+                  </CardHeader>
+                  <CardContent lang="ja" className="text-base leading-loose whitespace-pre-line">
+                    <ScriptText text={said.script} on={showFurigana} />
+                  </CardContent>
+                </Card>
+              )}
               <EnrichmentPanel question={q} onChanged={setQ} />
             </TabsContent>
             <TabsContent value="notes">

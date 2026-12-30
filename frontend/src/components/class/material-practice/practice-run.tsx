@@ -13,6 +13,7 @@ import { fill } from "@/components/course/jlpt-text";
 import { FullButton, ReadSplit, useFullView } from "@/components/exam/full-view";
 import { StemText } from "@/components/questions/japanese-text";
 import { RubyLine } from "@/components/questions/ruby-line";
+import { ScriptText } from "@/components/study-room/script-text";
 import { SpeakerIcon } from "@/components/study-room/study-lines";
 import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n/auth-i18n";
@@ -335,7 +336,7 @@ function ServerQuestion({ T, item, open, busy, locked, onAnswer }: { T: Practice
             <details className="mpr-reader">
               <summary>{T.script}</summary>
               <p className="mpr-script" lang="ja" data-testid="practice-script">
-                {script}
+                <ScriptText text={script} />
               </p>
             </details>
           )}

@@ -12,12 +12,17 @@ export function usePrefs() {
   const { locale } = useI18n();
   const [saved, setSaved] = useState<Partial<Prefs>>({});
   useEffect(() => {
-    try {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- pilihan perangkat dipulihkan setelah hydration
-      setSaved(JSON.parse(window.localStorage.getItem(KEY) ?? "{}") as Partial<Prefs>);
-    } catch {
-      /* localStorage diblokir atau isinya rusak: pilihan awal */
-    }
+    const load = () => {
+      try {
+        setSaved(JSON.parse(window.localStorage.getItem(KEY) ?? "{}") as Partial<Prefs>);
+      } catch {
+        /* localStorage diblokir atau isinya rusak: pilihan awal */
+      }
+    };
+    load();
+    // Pilihan yang diubah di satu tempat langsung berlaku di tempat lain pada halaman yang sama
+    window.addEventListener(KEY, load);
+    return () => window.removeEventListener(KEY, load);
   }, []);
   // Bahasa terjemahan mengikuti bahasa situs sampai siswa memilih sendiri
   const lang = TRANSLATE_LANGS.some((x) => x.code === saved.lang) ? saved.lang! : locale;
@@ -27,6 +32,7 @@ export function usePrefs() {
     setSaved(next);
     try {
       window.localStorage.setItem(KEY, JSON.stringify(next));
+      window.dispatchEvent(new Event(KEY));
     } catch {
       /* localStorage diblokir: berlaku sampai halaman ditutup */
     }

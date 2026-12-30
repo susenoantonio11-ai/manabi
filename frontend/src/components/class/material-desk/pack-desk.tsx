@@ -156,6 +156,7 @@ export function PackDesk({ T, id, onBack }: { T: DeskText; id: string; onBack: (
               // Satu bacaan untuk beberapa soal ditulis sekali, di soal pertamanya.
               q={{ passage: i && items[i - 1].passage === x.passage ? "" : x.passage, stem: x.stem, target: x.target, options: x.options, answer: x.answer, explanation: x.explanation, translation: x.translation, point: x.tip || undefined }}
               hasPassage={false}
+              listening={x.category === "listening"}
               media={
                 (x.audio_asset_id || x.image_asset_id) && (
                   <div className="t-media">

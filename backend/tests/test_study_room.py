@@ -110,3 +110,27 @@ def test_other_student_is_shut_out(client):
     client.cookies.clear()
     register(client, "lain@example.com")
     assert _post(client, s, "help", question_id=s["items"][0]["question_id"]).status_code == 404
+
+
+def test_script_inside_the_explanation(client, db):
+    """Paket simulasi menulis naskahnya di akhir penjelasan (docs/210): dibaca sebagai naskah, datanya tidak diubah."""
+    from app.services import audio_script
+    assert audio_script.split("Karena A.\n\nNaskah audio:\n男：はい。\n女：いいえ。") == ("Karena A.", "男：はい。\n女：いいえ。")
+    assert audio_script.split("Naskah audio: tidak ada") == ("Naskah audio: tidak ada", "")
+    assert audio_script.heard(True, "すでにある", "x\nNaskah audio:\ny") == ("すでにある", "x\nNaskah audio:\ny")
+    assert audio_script.heard(False, None, "x\nNaskah audio:\ny") == (None, "x\nNaskah audio:\ny")
+    register(client)
+    s, _ = _session(client, 1)
+    qid = s["items"][0]["question_id"]
+    db.execute(update(Question).where(Question.id == uuid.UUID(qid)).values(category="listening", passage_ja=None))
+    db.execute(update(QuestionExplanation).where(QuestionExplanation.question_id == uuid.UUID(qid), QuestionExplanation.kind == ExplanationKind.CORRECT_ANSWER)
+               .values(content={"text": "Karena dia terlambat.\n\nNaskah audio:\n男：おそいですね。\n女：すみません。"}))
+    db.commit()
+    if not db.query(QuestionExplanation).filter_by(question_id=uuid.UUID(qid), kind=ExplanationKind.CORRECT_ANSWER, language="id").count():
+        _explain(db, qid, ExplanationKind.CORRECT_ANSWER, {"text": "Karena dia terlambat.\n\nNaskah audio:\n男：おそいですね。\n女：すみません。"})
+    item = client.get(f"{P}/sessions/{s['id']}").json()["items"][0]
+    assert item["passage_ja"] is None and item["explanation"] is None  # sebelum dijawab tetap tertutup
+    assert _post(client, s, "script", question_id=qid).json() == {"text": "男：おそいですね。\n女：すみません。"}
+    client.post(f"{P}/sessions/{s['id']}/answers", json={"question_id": qid, "option_id": item["options"][0]["id"]})
+    item = client.get(f"{P}/sessions/{s['id']}").json()["items"][0]
+    assert item["passage_ja"] == "男：おそいですね。\n女：すみません。" and item["explanation"] == "Karena dia terlambat."
