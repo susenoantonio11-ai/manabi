@@ -209,3 +209,29 @@ def test_pack_is_reviewed_and_published_by_the_official_account(client, db):
     assert client.put(f"{ADMIN}/{rid}/published", json={"published": True}).json()["published"] is True
     assert seen_by_student() == ["JLPT.N4.Simulasi.0001"]
     assert client.get(f"{ADMIN}/00000000-0000-0000-0000-000000000000").status_code == 404
+
+
+def test_tip_is_stored_with_the_question_and_survives_a_zip_without_it(client, db):
+    """コツ (docs/208): ikut tersimpan dari ZIP, terbaca saat ditinjau, menjadi petunjuk di Persiapan, dan tidak hilang oleh ZIP tanpa コツ."""
+    from app.models import QuestionExplanation
+    from app.models.enums import ExplanationKind
+    import uuid
+
+    from app.services import study_room
+    register_admin(client)
+    qs = _questions()
+    qs[0]["tip"] = "Lihat kata sebelum kotak."
+    qs[1]["tip"] = "Jawabannya い."            # コツ yang memuat jawabannya tidak menjadi petunjuk sebelum menjawab
+    rid = _send(client, _zip(questions=qs)).json()[0]["record_id"]
+    items = client.get(f"{ADMIN}/{rid}").json()["items"]
+    assert [x["tip"] for x in items[:3]] == ["Lihat kata sebelum kotak.", "Jawabannya い.", ""]
+    rows = {e.question_id: e for e in db.query(QuestionExplanation).filter_by(kind=ExplanationKind.EXAM_STRATEGY)}
+    assert len(rows) == 2 and rows[uuid.UUID(items[0]["id"])].content["key_points"] == ["Lihat kata sebelum kotak."]
+    first, second = (db.get(Question, uuid.UUID(items[i]["id"])) for i in (0, 1))
+    assert [h["text"] for h in study_room.build_hints(first, {}, ["Lihat kata sebelum kotak."]) if h["kind"] == "point"] == ["Lihat kata sebelum kotak."]
+    assert not [h for h in study_room.build_hints(second, {}, ["Jawabannya い."]) if h["kind"] == "point"]
+    qs[0]["tip"] = "Baca kalimat sesudahnya."
+    del qs[1]["tip"]
+    assert _send(client, _zip(questions=qs), replace=True).json()[0]["replaced"] is True
+    db.expire_all()
+    assert [x["tip"] for x in client.get(f"{ADMIN}/{rid}").json()["items"][:2]] == ["Baca kalimat sesudahnya.", "Jawabannya い."]

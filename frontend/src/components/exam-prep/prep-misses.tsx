@@ -1,6 +1,8 @@
 "use client";
 
 /** Pembahasan soal yang salah (docs/129): alasan setiap pilihan langsung terbaca, dengan bantuan membaca yang sama dengan Ruang Belajar. */
+import { AiNote, Kotsu } from "@/components/exam/kotsu";
+import { useItemNotes } from "@/lib/question-notes";
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { ClassDictionary, DictionaryIcon } from "@/components/class/class-dictionary";
@@ -151,8 +153,9 @@ export function PrepMissList({ T, at, name, data, tried, access, busy, onRedo, o
 type MissProps = { T: PrepPageText; S: StudyText; item: SessionItem; voice: ClassVoice; prefs: Prefs; name: string; busy: string | null; onRedo: (id: string) => void; onWord: (w: string) => void };
 
 /** Satu soal yang dibuka. Kunci dan alasannya sudah boleh terlihat karena soalnya sudah dijawab. */
-function Miss({ T, S, item, voice, prefs, name, busy, onRedo, onWord }: MissProps) {
+function Miss({ T, S, item: plain, voice, prefs, name, busy, onRedo, onWord }: MissProps) {
   const [more, setMore] = useState<"break" | "ask" | null>(null);
+  const item = useItemNotes(plain, prefs.lang);
   const sample = isPreviewId(item.question_id);
   const passage = passageOf(item);
   const { lines, translating, trError } = useLines(item, passage, prefs.lang, prefs.translate);
@@ -191,6 +194,8 @@ function Miss({ T, S, item, voice, prefs, name, busy, onRedo, onWord }: MissProp
           })}
         </ol>
         {item.explanation ? <p className="pp-why">{item.explanation}</p> : !Object.keys(item.why_options ?? {}).length && <p className="pp-why">{S.noWhy}</p>}
+        <Kotsu points={item.why_points} />
+        <AiNote lang={item.notes_lang} />
         {item.answer_origin === "ai_suggested" && <p>{S.aiKey}</p>}
       </CollectZone>
       <div className="pp-acts">

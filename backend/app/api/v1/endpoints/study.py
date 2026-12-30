@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 from app.ai.study_reader import ComprehensiveExplanation
 from app.api.deps import CurrentUser, DbSession, Viewer
 from app.core.rate_limit import limiter
+from app.services import question_lang
 from app.services import study_reader as svc
 from app.services import clone_voice, free_lessons, speech, tts
 
@@ -56,6 +57,23 @@ def reader(request: Request, body: ReaderIn, user: Viewer, db: DbSession):
     out = svc.reader(db, user, text=body.text, translate=body.translate, lang=body.lang)
     db.commit()
     return out
+
+
+class NotesIn(BaseModel):
+    lang: Lang
+    items: list[question_lang.Notes] = Field(min_length=1, max_length=60)
+
+
+class NotesOut(BaseModel):
+    items: list[question_lang.Notes | None]
+
+
+@router.post("/notes", response_model=NotesOut)
+@limiter.limit("240/minute")
+def notes(request: Request, body: NotesIn, user: CurrentUser, db: DbSession):
+    """Pembahasan soal dalam bahasa siswa (docs/208). Hanya membaca yang sudah disiapkan akun official: pengirim harus sudah memegang
+    pembahasan berbahasa Indonesianya, jadi kunci tidak bisa bocor, dan AI tidak pernah dipanggil di sini."""
+    return NotesOut(items=question_lang.stored(db, body.lang, body.items))
 
 
 @router.post("/explain", response_model=ComprehensiveExplanation)

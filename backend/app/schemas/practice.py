@@ -5,6 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, model_validator
 
 from app.models.enums import AnswerOrigin, Category
+from app.schemas.study_lang import StudyLang
 
 PracticeModeIn = Literal["learning", "exam", "review", "random", "bookmark"]
 MockFormat = Literal["mini", "half", "full"]
@@ -255,6 +256,7 @@ class StudyQuestionIn(BaseModel):
 
 class StudyHintIn(StudyQuestionIn):
     step: int = Field(default=1, ge=1, le=3)
+    lang: StudyLang = "id"      # petunjuk tertulis dalam bahasa siswa bila sudah disiapkan (docs/208)
 
 
 class StudyHint(BaseModel):

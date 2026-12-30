@@ -23,12 +23,25 @@ def _find(db: Session, key: str) -> dict | None:
     return _partial.get(key) if hit is None else hit
 
 
+def fingerprint(kind: str, version: str, lang: str, parts: list[str]) -> str:
+    return hashlib.sha256("\x1f".join((kind, version, lang, *parts)).encode("utf-8")).hexdigest()
+
+
+def have(db: Session, keys: list[str]) -> set[str]:
+    """Sidik jari yang hasilnya sudah tersimpan permanen."""
+    out: set[str] = set()
+    todo = list(set(keys))
+    for i in range(0, len(todo), 5000):
+        out.update(db.scalars(sa.select(AITextResult.key).where(AITextResult.key.in_(todo[i:i + 5000]))))
+    return out
+
+
 def once(db: Session, kind: str, version: str, lang: str, parts: list[str],
          make: Callable[[], tuple[dict, str | None, bool]]) -> dict:
     """make memanggil AI dan mengembalikan (isi, model, lengkap). Yang tidak lengkap dipakai, tetapi tidak masuk database.
 
     Pemanggil yang melakukan commit. Kuncinya lepas di sana, bersamaan dengan hasilnya terlihat oleh yang menunggu."""
-    key = hashlib.sha256("\x1f".join((kind, version, lang, *parts)).encode("utf-8")).hexdigest()
+    key = fingerprint(kind, version, lang, parts)
     hit = _find(db, key)
     if hit is not None:
         return hit

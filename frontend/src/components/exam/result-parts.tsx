@@ -1,6 +1,8 @@
 "use client";
 
 /** Bagian yang sama di semua hasil ujian dan kuis (docs/125): nama ruang, jalan pulang, kartu pelajaran, dan soal yang dibuka lagi. */
+import { usePrefs } from "@/components/study-room/use-prefs";
+import { useItemNotes } from "@/lib/question-notes";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -105,8 +107,10 @@ function reasonsOf(i: SessionItem, locale: AuthLocale, T: RoomText) {
 }
 
 /** Pilihan pertama untuk setiap jawaban salah: jawaban yang benar dan alasannya, langsung terbaca. */
-export function ShortWhy({ T, item }: { T: RoomText; item: SessionItem }) {
+export function ShortWhy({ T, item: plain }: { T: RoomText; item: SessionItem }) {
   const { t, locale } = useI18n();
+  const [prefs] = usePrefs();
+  const item = useItemNotes(plain, prefs.lang);
   const key = keyOf(item);
   const { list, written } = reasonsOf(item, locale, T);
   return (
@@ -195,8 +199,10 @@ export function LessonCards({ T, s, tagOf, onDeeper }: { T: RoomText; s: Practic
 }
 
 /** Kenapa salah secara singkat, penjelasan panjang dan pelajarannya, lalu dicoba lagi. */
-export function WayHome({ T, s, item, no, children }: { T: RoomText; s: PracticeSession; item: SessionItem; no: number | string; children: ReactNode }) {
+export function WayHome({ T, s, item: plain, no, children }: { T: RoomText; s: PracticeSession; item: SessionItem; no: number | string; children: ReactNode }) {
   const { t, locale } = useI18n();
+  const [prefs] = usePrefs();
+  const item = useItemNotes(plain, prefs.lang);
   const { text, more } = reasonsOf(item, locale, T);
   return (
     <section className="rx-way" data-testid="way-home">

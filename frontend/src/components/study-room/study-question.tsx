@@ -4,6 +4,8 @@
  * Satu soal di Ruang Belajar beserta bantuannya (docs/127). Dipasang ulang dengan key di setiap soal dan setiap ulangan, jadi
  * petunjuk, naskah, dan terjemahan selalu mulai tertutup. Bantuan sebelum menjawab dicatat server lewat study/*.
  */
+import { AiNote, Kotsu } from "@/components/exam/kotsu";
+import { useItemNotes } from "@/lib/question-notes";
 import { ArrowLeft, ArrowRight, Ellipsis, MessageCircle, NotebookPen } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -85,11 +87,12 @@ export function StudyQuestion(p: Props) {
   const id = original.question_id;
   const base = `/practice/sessions/${s.id}`;
   const listening = original.category === "listening";
-  const item: SessionItem = !retry
+  const plain: SessionItem = !retry
     ? original
     : retry.picked
       ? { ...original, revealed: true, answer: { selected_option_id: retry.picked, is_correct: retry.picked === original.answer?.correct_option_id, correct_option_id: original.answer?.correct_option_id ?? null } }
       : { ...original, revealed: false, answer: null, passage_ja: listening ? null : original.passage_ja, transcript_ja: null, grammar_id: null, grammar_ja: null, explanation: null, translation_id: null, why_options: undefined };
+  const item = useItemNotes(plain, prefs.lang);
   const revealed = item.revealed;
   const closed = bare && !revealed;
   // Bantuan yang dipilih di menu Atur ujianmu. Sesi biasa memakai semuanya (docs/130)
@@ -184,7 +187,7 @@ export function StudyQuestion(p: Props) {
     setBusy(true);
     try {
       helped.current = true;
-      setHints(await sessionApi(`${base}/study/hint`, studyHintsSchema, { method: "POST", body: { question_id: id, step: Math.min(3, (hints?.hints.length ?? 0) + 1) } }));
+      setHints(await sessionApi(`${base}/study/hint`, studyHintsSchema, { method: "POST", body: { question_id: id, step: Math.min(3, (hints?.hints.length ?? 0) + 1), lang: prefs.lang } }));
     } catch {
       toast.error(T.hintFailed);
     } finally {
@@ -429,7 +432,11 @@ export function StudyQuestion(p: Props) {
                       {hints.hints.map((h, i) => (
                         <li key={i}>
                           <b>{i + 1}</b>
-                          <span>{h.kind === "look" ? T.look[item.category] : h.kind === "strike" ? fill(T.strike, { n: item.options.findIndex((o) => o.id === h.option_id) + 1 }) : h.text}</span>
+                          <span>{h.kind === "look" ? T.look[item.category] : h.kind === "strike" ? fill(T.strike, { n: item.options.findIndex((o) => o.id === h.option_id) + 1 }) : (
+                            <>
+                              <b lang="ja">コツ</b> {h.text}
+                            </>
+                          )}</span>
                         </li>
                       ))}
                     </ol>
@@ -457,6 +464,8 @@ export function StudyQuestion(p: Props) {
                   ) : (
                     !Object.keys(item.why_options ?? {}).length && <p>{T.noWhy}</p>
                   )}
+                  <Kotsu points={item.why_points} />
+                  <AiNote lang={item.notes_lang} />
                 </>
               )}
             </ReadSplit>

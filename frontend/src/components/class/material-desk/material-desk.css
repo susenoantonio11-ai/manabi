@@ -444,3 +444,11 @@
   .tm .t-mean .t-kc { justify-self: end; min-width: 134px; }
   .tm [data-testid="meaning-desk"] .t-br p { white-space: normal; }
 }
+/* Bahasa siswa di tinjauan paket (docs/208) */
+.tm .t-pkl { display: grid; gap: 8px; margin: 14px 0; padding: 12px 14px; border: 1px solid #111; border-radius: 8px; }
+.tm .t-pkl h3 { margin: 0; font-size: 15px; font-weight: 700; color: #111; }
+.tm .t-pkl .t-pkn { margin: 0; }
+.tm .t-pkl ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 18px; margin: 0; padding: 0; list-style: none; }
+.tm .t-pkl li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 34px; font-size: 13px; color: #111; }
+.tm .t-pkl li > b { font-weight: 700; }
+.tm .t-pkl li > span:not(.t-sure) { flex: 1; }

@@ -1,5 +1,5 @@
 // Paket simulasi dari ZIP (docs/193): diunggah akun official di Tambah Materi > Semua materi, terdaftar di daftar paket Simulasi JFT, dan dikerjakan utuh.
-// Siapkan: akun admin lokal (E2E_EMAIL, E2E_PASSWORD) dan PACK=paket.zip (isi soal tidak ada di repo). OUT, WIDTHS, BASE_URL opsional.
+// Siapkan: akun admin lokal (E2E_EMAIL, E2E_PASSWORD) dan PACK=paket.zip (isi soal tidak ada di repo). OUT, WIDTHS, BASE_URL opsional. TIPS=1 = paketnya punya コツ, LANG_MAKE=1 = satu bahasa ikut disiapkan (AI mock).
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";
 const require = createRequire(import.meta.url);
@@ -79,6 +79,22 @@ async function run(W, first) {
     await wide(`tinjau ${id}`);
     await shot(`tinjau-${id}`);
   }
+  // コツ dan bahasa siswa (docs/208)
+  ok(/Simulasi, Persiapan/.test(await t("pack-rooms").innerText()), `${W} tertulis paket ini tampil di Simulasi dan Persiapan`);
+  await t("pack-langs").waitFor();
+  ok((await t("pack-langs").locator("li").count()) === 12, `${W} 12 bahasa siswa bisa disiapkan`);
+  if (process.env.TIPS) ok(/コツ/.test(await t("pack-desk").locator("article").first().locator(".t-why").innerText()), `${W} コツ tampil di soal`);
+  if (first && process.env.LANG_MAKE) {
+    await t("pack-lang-make-vi").click();
+    ok(/token/.test(await t("pack-lang-vi").innerText()), "perkiraan pemakaian AI tertulis sebelum disiapkan");
+    await shot("bahasa-tanya");
+    await t("pack-lang-make-vi-yes").click();
+    await t("pack-lang-note").waitFor({ timeout: 600000 });
+    ok(/Siap/.test(await t("pack-lang-vi").innerText()), `bahasa Vietnam siap (${(await t("pack-lang-note").innerText()).slice(0, 60)})`);
+  }
+  await t("pack-langs").scrollIntoViewIfNeeded();
+  await wide("bahasa siswa");
+  await shot("bahasa");
   if (await t("pack-pull").count()) {
     await t("pack-pull").click();
     await t("pack-pull-yes").click();
