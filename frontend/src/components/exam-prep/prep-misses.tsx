@@ -3,7 +3,7 @@
 /** Pembahasan soal yang salah (docs/129): alasan setiap pilihan langsung terbaca, dengan bantuan membaca yang sama dengan Ruang Belajar. */
 import { AiNote, Kotsu } from "@/components/exam/kotsu";
 import { useItemNotes } from "@/lib/question-notes";
-import { ChevronDown } from "lucide-react";
+import { AudioLines, ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { ClassDictionary, DictionaryIcon } from "@/components/class/class-dictionary";
 import { SenseiChat } from "@/components/class/sensei-chat";
@@ -96,13 +96,15 @@ export function PrepMissList({ T, at, name, data, tried, access, busy, onRedo, o
               {S.dictionary}
             </button>
             {voice.voices.length > 0 && (
-              <label>
-                {S.voice}
-                <select value={voice.voice} onChange={(e) => voice.pickVoice(e.target.value === "female" ? "female" : "male")}>
-                  <option value="male">{S.male}</option>
-                  <option value="female">{S.female}</option>
-                </select>
-              </label>
+              <button type="button" className="rb-lang rb-voice" title={`${S.voice}: ${voice.voice === "female" ? S.female : S.male}`} onClick={() => voice.pickVoice(voice.voice === "female" ? "male" : "female")} data-testid="miss-voice">
+                <AudioLines aria-hidden />
+                <span lang="ja" translate="no" aria-hidden>
+                  {voice.voice === "female" ? "女" : "男"}
+                </span>
+                <span className="sr-only">
+                  {S.voice}: {voice.voice === "female" ? S.female : S.male}
+                </span>
+              </button>
             )}
           </div>
           {dict.open && (

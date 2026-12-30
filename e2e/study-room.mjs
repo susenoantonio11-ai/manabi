@@ -38,9 +38,13 @@ async function tour(W, lang, cats) {
     const [exam, k] = cat.includes(":") ? cat.split(":") : ["jlpt", cat]; const n = (x) => `${exam}-${k}-${x}`;
     await p.goto(`${B}/exam/study?exam=${exam}&level=2&class=${k}`);
     await t("study-sample").click(); await t("study-question").waitFor(); await p.waitForTimeout(900);
-    if (k === "listening") { for (const i of [1, 2]) { await t("study-play").click(); await p.waitForFunction((i) => !document.querySelector(`[data-testid="ladder-${i}"]`).disabled, i, { timeout: 15000 }); }
+    if (k === "listening") { await t("ladder-2").click({ force: true }); await p.waitForTimeout(300); ok(!(await p.locator(".rb-body .rb-text.is-small").count()) && (await p.getByText(/2 kali dulu|twice first|2回聞いて/).count()) > 0, `${n("naskah")} ${W}: lambang terkunci memberi tahu syaratnya`);
+      await t("study-play").click(); await p.waitForTimeout(200); ok((await t("ladder-1").getAttribute("aria-disabled")) !== "true", `${n("kunci")} ${W}: kata kunci bisa ditekan begitu audio diputar`);
+      // Kata kunci terbuka sendiri sesudah audio selesai satu kali
+      await p.waitForFunction(() => document.querySelector('[data-testid="ladder-1"]').getAttribute("aria-pressed") === "true", null, { timeout: 15000 });
+      await t("study-play").click(); await p.waitForFunction(() => document.querySelector('[data-testid="ladder-2"]').getAttribute("aria-disabled") !== "true", null, { timeout: 15000 });
       await t("ladder-1").click(); await p.waitForTimeout(500); await look(n("kunci")); await t("ladder-3").click(); await p.waitForTimeout(500); await look(n("naskah")); }
-    await t("study-translate").click(); await more(); await p.waitForTimeout(400); await look(n("alat"));
+    if (k !== "listening") await t("study-translate").click(); await more(); await p.waitForTimeout(400); await look(n("alat"));
     await t("study-font").click(); await more(); await t("study-red").click();
     for (let i = 0; i < 3; i++) if (await t("study-hint-next").isEnabled()) { await t("study-hint-next").click(); await p.waitForTimeout(250); }
     await look(n("petunjuk"));
@@ -48,6 +52,9 @@ async function tour(W, lang, cats) {
     for (const x of ["dict", "ask", "notes"]) { if (x === "dict") await t("study-dict").click(); else await t(`desk-${x}`).click(); await p.waitForTimeout(500); await look(n("meja-" + x), false); }
     if (await t("desk-close").isVisible()) await t("desk-close").click();
     await p.locator(".rb-options button:not([aria-disabled])").last().click(); await t("study-outcome").waitFor(); await p.waitForTimeout(1300);
+    // Naskah audio tidak terbuka sendiri sesudah dijawab: hanya lewat lambang Naskah atau Arti
+    if (k === "listening") { await t("ladder-0").click(); await p.waitForTimeout(300); ok(!(await p.locator(".rb-read .rb-text.is-small, .rb-body .rb-text.is-small").count()), `${n("naskah")} ${W}: naskah tertutup sesudah dijawab`);
+      await t("ladder-2").click(); await p.waitForTimeout(600); ok((await p.locator(".rb-body .rb-text.is-small").count()) > 0, `${n("naskah")} ${W}: naskah terbuka lewat lambangnya`); await t("ladder-0").click(); }
     await look(n("jawab"));
     // Blok kata, lalu toolbar My Favorite
     await p.evaluate(() => { scrollTo(0, 0); const e = document.querySelector(".fv-ask .rb-ln [lang=ja] ruby, .rb-ln [lang=ja]"); e.scrollIntoView({ block: "center" }); const r = document.createRange(); r.selectNodeContents(e); getSelection().removeAllRanges(); getSelection().addRange(r); });
