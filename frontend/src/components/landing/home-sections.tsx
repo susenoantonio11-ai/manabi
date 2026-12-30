@@ -54,7 +54,7 @@ export function HomeHero({ H, start, keep, welcome }: StartProps & { welcome: Re
 
 /** Urutan gambar dan penjelasan di home-cards.tsx dan classes.about. */
 const CARD_ORDER = ["intro", "vocab", "kanji", "grammar", "reading", "conversation", "jlpt", "jft"];
-/** Program utama yang langsung terlihat (docs/214). Sisanya dibuka tombol "Lihat semua program". */
+/** Program utama yang langsung terlihat (docs/216). Sisanya dibuka tombol "Lihat semua program". */
 const MAIN_PROGRAMS = ["jlpt", "jft", "intro", "grammar"];
 
 export function HomeClasses({ H }: Props) {

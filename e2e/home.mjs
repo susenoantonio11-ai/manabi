@@ -1,4 +1,4 @@
-// E2E beranda "/" (docs/159): pita dan panel atas yang selalu terlihat, animasi kelas lima adegan, shinkansen pembawa ajakan (docs/164), delapan program (docs/214), papan
+// E2E beranda "/" (docs/159): pita dan panel atas yang selalu terlihat, animasi kelas lima adegan, shinkansen pembawa ajakan (docs/164), delapan program (docs/216), papan
 // yang bisa ditulisi, papan jadwal, contoh soal, kartu ujian, tanya Sensei, tiga bahasa, komputer dan ponsel.
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";
@@ -69,7 +69,7 @@ const desktop = async () => {
     ok(promo[0] === 0 && header[0] === promo[1], `digulung ${y}: pita dan panel atas tetap di tempatnya`);
   }
   await p.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
-  // Delapan program (docs/214): empat program utama terlihat, sisanya dibuka tombol, kartu menumpang di panel kuning
+  // Delapan program (docs/216): empat program utama terlihat, sisanya dibuka tombol, kartu menumpang di panel kuning
   const hrefs = () => p.locator(".ht-cards a").evaluateAll((e) => e.filter((x) => x.offsetParent).map((x) => x.getAttribute("href")));
   ok((await hrefs()).join() === "/course/jlpt,/course/jft,/course/introduce-to-japanese,/grammar", "empat program utama terlihat lebih dulu");
   const lap = await p.evaluate(() => { const c = document.querySelector(".ht-canvas").getBoundingClientRect(), a = document.querySelector(".ht-cards a").getBoundingClientRect(); return a.top < c.bottom - 40 && a.bottom > c.bottom + 40 && getComputedStyle(document.querySelector(".ht-cards a")).backgroundColor === "rgb(255, 255, 255)"; });

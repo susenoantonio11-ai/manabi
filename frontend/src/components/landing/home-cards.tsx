@@ -1,4 +1,4 @@
-/** Gambar delapan kartu program di beranda (docs/159, docs/214): contoh isi pelajarannya sendiri, tanpa kartun. Urutannya sama dengan CARD_ORDER di home-sections.tsx. */
+/** Gambar delapan kartu program di beranda (docs/159, docs/216): contoh isi pelajarannya sendiri, tanpa kartun. Urutannya sama dengan CARD_ORDER di home-sections.tsx. */
 import type { ReactNode } from "react";
 import { JFT_FULL, JFT_PARTS, LEVELS_ASC } from "@/components/exam/exam-format";
 import type { HomeText } from "./home-text";
