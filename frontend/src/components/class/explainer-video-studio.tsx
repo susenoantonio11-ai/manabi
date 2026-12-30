@@ -875,6 +875,17 @@ function ScriptEditor({ x, blank, tx, vx, busy, onSave, onDelete, choice, onChoi
           )}
         </div>
       )}
+      {!!x.maker?.unsaid.length && (
+        <div className="sct-over sct-unsaid" data-testid="exv-unsaid">
+          <div className="sct-unsaid-list">
+            <p className="mam-hint is-warn"><AlertTriangle className="inline size-4" aria-hidden /> {mx("unsaid", { n: x.maker.unsaid.length })}</p>
+            <ul className="mnb-scroll">{x.maker.unsaid.map((t, i) => <li key={i} lang={/[\u3040-\u30ff\u3400-\u9fff]/.test(t) ? "ja" : undefined}>{t}</li>)}</ul>
+          </div>
+          <button type="button" className="mam-btn" onClick={() => (confirmWrite ? onRewrite() : setConfirmWrite(true))} disabled={!!busy} data-testid="exv-same">
+            {busy === "rewrite" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <PenLine className="size-4" aria-hidden />} {mx(busy === "rewrite" ? "writing" : confirmWrite ? "likeSure" : "sameBoard")}
+          </button>
+        </div>
+      )}
       {unknown.length > 0 && <p className="mam-hint is-warn" role="status" data-testid="exv-unknown">{mx("unknownTags", { t: unknown.slice(0, 5).join(" ") })}</p>}
       {x.maker?.written && x.maker.unsourced && (
         <p className="mam-hint is-warn mb-3" role="note" data-testid="exm-unsourced">
@@ -902,7 +913,7 @@ function ScriptEditor({ x, blank, tx, vx, busy, onSave, onDelete, choice, onChoi
           </div>
         </div>
       )}
-      {confirmWrite && !busy && sheet === null && <p className="mam-hint is-warn" role="status" data-testid="exv-rewrite-warn">{mx("likeWarn")}</p>}
+      {confirmWrite && !busy && (sheet === null || !!x.maker?.unsaid.length) && <p className="mam-hint is-warn" role="status" data-testid="exv-rewrite-warn">{mx("likeWarn")}</p>}
       <div className="sct-editor">
       <div className="sct-paper">
       <label className="mam-check sct-toggle">

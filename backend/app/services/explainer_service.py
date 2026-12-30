@@ -22,7 +22,7 @@ from app.models import (
 from app.models.content import question_grammar, question_vocabulary
 from app.models.enums import AnswerOrigin, VerificationStatus
 from app.schemas.explainer import MAX_SCENES, AdminItem, AdminOut, GenerateIn, Issue, MaterialIn, PlayerOut, SceneIn, WatchableOut
-from app.services import audit, furigana, pattern_tips, speech
+from app.services import audit, board_script, furigana, pattern_tips, speech
 from app.services.explainer_frame import FIXED, body, fixed, framed
 from app.services.question_service import visible_clause
 from app.services.underline import plain
@@ -408,11 +408,36 @@ def check(source: dict, scenes: list[dict]) -> list[Issue]:
         total += sum(speech.seconds(fixed(k)["say"]["ja"], "ja") for k in ("opening", "closing"))
         if total > MAX_SECONDS * 1.05:
             add("error", None, f"Ucapan bahasa {label} sekitar {round(total / 60)} menit. Batasnya 10 menit.")
+    for n, lang, text in unsaid(source, scenes)[:12]:
+        add("warn", n, f"Tertulis di papan tetapi belum diucapkan ({ {'id': 'Indonesia', 'ja': 'Jepang', 'en': 'Inggris'}[lang] }): {text}")
     if source["questions"] and not asked:
         add("warn", None, "Materi ini punya soal, tetapi naskah tidak membahasnya")
     for ref in sorted(asked - answered):
         add("error", None, f"Soal {ref} dibahas tanpa adegan jawaban")
     return out
+
+
+def unsaid(source: dict, scenes: list[dict]) -> list[tuple[int | None, str, str]]:
+    """Tulisan papan yang tidak terdengar di ucapannya (docs/217): (adegan, bahasa, tulisan)."""
+    out: list[tuple[int | None, str, str]] = []
+    for lang in ("id", "ja", "en"):
+        for r in board_script.unsaid(board_script.rows(source, lang), " ".join(s["say"].get(lang, "") for s in scenes)):
+            out.append((None, lang, r["text"]))
+        for n, s in enumerate(scenes, 1):
+            points = [{"role": "use", "text": p[lang], "tr": ""} for p in s["points"] if p.get(lang)]
+            out += [(n, lang, r["text"]) for r in board_script.unsaid(points, s["say"].get(lang, ""))]
+    return out
+
+
+def add_examples(source: dict, scenes: list[dict]) -> list[dict]:
+    """Contoh di papan yang dilewati AI mendapat adegannya sendiri: kalimat dan arti dari materi, bukan karangan."""
+    have = {s["ref"] for s in scenes if s["kind"] == "example"}
+    new = [n for n in range(1, min(len(source["examples"]), board_script.EXAMPLES) + 1) if n not in have]
+    at = max((i for i, s in enumerate(scenes) if s["kind"] in ("example", "pattern", "intro")), default=-1) + 1
+    rows = [{"role": "example", "text": source["examples"][n - 1]["ja"], "id": source["examples"][n - 1]["id"], "en": source["examples"][n - 1]["en"]} for n in new]
+    made = [{"kind": "example", "ref": n, "focus_option": None, "order": [], "points": [],
+             "say": {k: board_script.speak({"role": "example", "text": r["text"], "tr": r.get(k, "")}, k) for k in ("id", "ja", "en")}} for n, r in zip(new, rows, strict=True)]
+    return [*scenes[:at], *made, *scenes[at:]][:MAX_SCENES]
 
 
 # ------------------------------------------------------------------ admin
@@ -458,7 +483,9 @@ RETRY_CODES = {"ai_too_long", "ai_invalid_output", "ai_empty"}
 def _write(db: Session, user: User, x: LessonExplainer):
     """Panggil AI, ulangi satu kali bila jawabannya terpotong atau rusak. Token semua percobaan dicatat di naskah."""
     from app.services.ai_service import _call
-    prompt = explainer_prompt(x.mode, material_text(x.source), int(x.source.get("minutes") or 3), x.source.get("request") or "")
+    prompt = explainer_prompt(x.mode, material_text(x.source), int(x.source.get("minutes") or 3), x.source.get("request") or "",
+                              board_script.numbered(board_script.rows(x.source, "id")))
+    best = None
     for attempt in range(2):
         try:
             res, usage = _call(db, user, system=EXPLAINER_SYSTEM, content=prompt, schema=ExplainerScript,
@@ -466,13 +493,21 @@ def _write(db: Session, user: User, x: LessonExplainer):
         except HTTPException as e:
             used = getattr(e, "ai_usage", (0, 0))
             x.tokens_in, x.tokens_out = x.tokens_in + used[0], x.tokens_out + used[1]
+            if best:
+                break  # percobaan kedua hanya untuk melengkapi, yang pertama tetap bisa dipakai
             if attempt or getattr(e, "ai_code", None) not in RETRY_CODES:
                 raise
             log.warning("explainer %s: %s, diulang sekali", x.id, e.ai_code)
             prompt += "\n\nJawaban sebelumnya terpotong atau rusak. Tulis lebih ringkas, tanpa mengulang, JSON lengkap."
             continue
         x.tokens_in, x.tokens_out = x.tokens_in + usage.input_tokens, x.tokens_out + usage.output_tokens
-        return res, usage
+        lost = unsaid(x.source, clean_scenes([s.model_dump() for s in res.scenes[:MAX_SCENES]]))
+        if best is None or len(lost) < best[0]:
+            best = (len(lost), res, usage)
+        if not lost:
+            break
+        prompt += board_script.again([f"({lang}) {text}" for _, lang, text in lost][:24])
+    return best[1], best[2]
 
 
 def _archive_older(db: Session, x: LessonExplainer) -> None:
@@ -499,7 +534,7 @@ def run_generation(ids: list[uuid.UUID], user_id: uuid.UUID) -> None:
                     x.source, x.source_hash = {**x.source, **filled[0]}, _hash(filled[1])
                     db.commit()
                 res, usage = _write(db, user, x)
-                x.scenes = clean_scenes([s.model_dump() for s in res.scenes[:MAX_SCENES]])
+                x.scenes = clean_scenes(add_examples(x.source, [s.model_dump() for s in res.scenes[:MAX_SCENES]]))
                 x.model = usage.model
                 x.prompt_version = EXPLAINER_PROMPT_VERSION
                 x.status, x.error = "review", None

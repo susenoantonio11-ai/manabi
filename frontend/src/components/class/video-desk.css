@@ -248,6 +248,8 @@
 .tm .t-video .sct-length.is-over b { padding-left: 0.5rem; border-left: 3px solid var(--mcl-red); }
 .tm .t-video .sct-over { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; margin-top: 0.6rem; }
 .tm .t-video .sct-over .mam-hint { flex: 1 1 18rem; margin: 0; }
+.tm .t-video .sct-unsaid-list { flex: 1 1 18rem; min-width: 0; }
+.tm .t-video .sct-unsaid ul { max-height: 8rem; margin: 0.35rem 0 0; padding-left: 1.2rem; list-style: disc; font-size: 0.85rem; overflow-wrap: anywhere; }
 .tm .t-video .sct-back { border-color: transparent; color: transparent; pointer-events: none; user-select: none; }
 .tm .t-video .sct-back mark { border-radius: 5px; color: transparent; }
 .tm .t-video .sct-back mark.is-tone { background: #dcecf7; }

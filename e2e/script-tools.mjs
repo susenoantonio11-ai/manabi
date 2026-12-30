@@ -52,6 +52,26 @@ for (const [size, viewport] of [["1440", { width: 1440, height: 900 }], ["390", 
   await page.locator("[data-testid^=exm-write]:visible").click();
   await page.waitForSelector("[data-testid=exv-notice].is-ok");
 
+  // Naskah AI mengucapkan semua tulisan papan. Kalimat yang dihapus langsung disebut, lalu bisa disamakan lagi (docs/217)
+  ok(!(await at("exv-unsaid").count()), `${size}: naskah baru sama dengan tulisan papan`);
+  {
+    const [{ id }] = await (await page.request.get(`${api}?key=${key}`)).json();
+    const v = await (await page.request.get(`${api}/${id}`)).json();
+    await page.request.put(`${api}/${v.id}/script`, { data: { parts: v.script.filter((p) => p.kind !== "example") } });
+    await page.reload();
+    await page.locator("button:visible", { hasText: "Bunpou, Video Sensei" }).first().click();
+    await at("exv-unsaid").waitFor();
+    ok((await at("exv-unsaid").locator("li").count()) > 0, `${size}: tulisan papan yang belum diucapkan disebut satu per satu`);
+    await fits("daftar yang belum diucapkan");
+    await shot("belum-diucapkan", "[data-testid=exv-unsaid]");
+    await at("exv-same").click();
+    await at("exv-rewrite-warn").waitFor();
+    await at("exv-same").click();
+    await at("exv-unsaid").waitFor({ state: "detached" });
+    await page.waitForFunction(() => document.querySelector("[data-testid=exv-text-1]")?.value.includes("[")); // gayanya dipasang sesudah ditulis
+    ok(true, `${size}: naskah disamakan lagi dengan papan`);
+  }
+
   // Tag disisipkan di posisi kursor, salam tetap tidak bisa diubah kalimatnya
   const text = at("exv-text-1");
   // Naskah AI baru langsung memakai gaya video HeyGen lama

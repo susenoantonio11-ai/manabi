@@ -32,7 +32,7 @@ from app.ai import script_style, video_script
 from app.core.config import get_settings
 from app.models import ExplainerVideo, SiteSetting, User
 from app.schemas.explainer_video import AvatarOut, AvatarsOut, BaseOut, MakeIn, MakerOut, PriceOut, StyleIn, VoiceOut, VoicesOut, WriteIn
-from app.services import audit, board_material, clone_voice, heygen, lesson_fill, media_service, script_marks, speech, tts, video_board
+from app.services import audit, board_material, board_script, clone_voice, heygen, lesson_fill, media_service, script_marks, speech, tts, video_board
 from app.services.explainer_frame import fixed
 from app.services.explainer_service import MAX_SECONDS, _clean, _err, _hash, material_text
 from app.services.storage import StorageError, get_storage
@@ -125,12 +125,16 @@ def write(db: Session, user: User, vid: uuid.UUID, body: WriteIn) -> ExplainerVi
         db.commit()
     # Salam tetap dan jeda ikut dihitung, supaya seluruh videonya tidak melewati batas
     room = max(20, min(body.seconds, LIMIT) - sum(speech.seconds(fixed(k)["say"]["ja"], "ja") for k in ("opening", "closing")) - PAUSES * 0.5)
-    ask, long = video_script.prompt(material_text(s), file, body.request.strip()), 0.0
-    for again in (False, True):
-        res, _ = _call(db, user, system=video_script.system(lang, int(room)), content=ask + (video_script.shorter(long, room) if again else ""),
+    # Ucapan dan papan memakai daftar yang sama (docs/217). Berkas materi guru adalah papannya sendiri
+    board = [] if file else board_script.room(board_script.rows(s, lang), lang, room)
+    ask, long, tail = video_script.prompt(material_text(s), file, body.request.strip(), board_script.numbered(board)), 0.0, ""
+    for _again in (False, True):
+        res, _ = _call(db, user, system=video_script.system(lang, int(room)), content=ask + tail,
                        schema=video_script.VideoScript, prompt_version=video_script.VIDEO_SCRIPT_VERSION, purpose="video_script")
         long = sum(speech.seconds(p.text, lang) for p in res.parts)
-        if long <= room:
+        lost = board_script.unsaid(board, " ".join(p.text for p in res.parts))
+        tail = (video_script.shorter(long, room) if long > room else "") + (board_script.again([r["text"] for r in lost]) if lost else "")
+        if not tail:
             break
     parts = []
     for p in res.parts:
@@ -140,7 +144,8 @@ def write(db: Session, user: User, vid: uuid.UUID, body: WriteIn) -> ExplainerVi
         ref = p.ref if pool is not None and p.ref and p.ref <= max(len(pool), 9) else None
         if text := _clean(p.text)[:3000]:
             parts.append({"kind": p.kind, "ref": ref, "focus_option": s["questions"][ref - 1]["answer"] if p.kind == "answer" else None, "order": [], "text": text})
-    parts = _fit(parts, lang, room)
+    if parts:
+        parts = _fit(board_script.trim(board_script.fill(parts, board, lang, s["examples"]), board, lang, room), lang, room)
     if not parts:
         raise _err(502, "ai_empty", "AI tidak menghasilkan naskah. Coba lagi.")
     x = _draft(db, vid)
@@ -173,6 +178,13 @@ def _fit(parts: list[dict], lang: str, room: float) -> list[dict]:
             break
         p["text"] = _clean(" ".join(lines[:-1]))
     return parts
+
+
+def unsaid(x: ExplainerVideo) -> list[str]:
+    """Tulisan papan yang belum diucapkan di naskah ini. Baris itu juga tidak akan ditulis di papan videonya."""
+    if x.status != "draft" or x.board_material or repaired(x) or not any(p["text"].strip() for p in x.script):
+        return []
+    return [r["text"] for r in board_script.unsaid(board_script.rows(x.source, x.lang), " ".join(p["text"] for p in x.script))]
 
 
 def script(x: ExplainerVideo) -> list[dict]:
@@ -1145,7 +1157,7 @@ def out(x: ExplainerVideo) -> MakerOut | None:
     if x.gen is None and x.status != "draft":
         return None
     g, t = x.gen or {}, track(x)
-    return MakerOut(state=state(x), written=bool(g.get("written")), unsourced=bool(x.source.get("ai_written")) and not x.board_material, error=g.get("error"), mode=g.get("mode"), base=g.get("base"), avatar=g.get("avatar"), direct=bool(g.get("direct")), retry=g.get("retry") if active(x) else None, seconds=g.get("seconds"), says=g.get("says") or [], style=g.get("style"), sheet=bool(g.get("sheet")), repair=repaired(x), rates=heygen.LIST_PRICE,
+    return MakerOut(state=state(x), written=bool(g.get("written")), unsourced=bool(x.source.get("ai_written")) and not x.board_material, error=g.get("error"), mode=g.get("mode"), base=g.get("base"), avatar=g.get("avatar"), direct=bool(g.get("direct")), retry=g.get("retry") if active(x) else None, seconds=g.get("seconds"), says=g.get("says") or [], style=g.get("style"), sheet=bool(g.get("sheet")), repair=repaired(x), rates=heygen.LIST_PRICE, unsaid=unsaid(x),
                     track=None if t is None else {k: t[k] for k in ("id", "state", "done", "total", "seconds", "error")} | {"voice": t.get("voice"), "own": bool(t.get("own"))},
                     sample=None if (s := sample(x)) is None else {k: s[k] for k in ("id", "state", "voice", "error", "cost")} | {"old": bool(s.get("old"))},
                     stale=t is None and x.status == "draft" and bool((g.get("track") or {}).get("key")))

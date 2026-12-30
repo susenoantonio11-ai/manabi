@@ -5070,6 +5070,8 @@
         "about2": "About {t} min",
         "limit": "Limit {t}",
         "aboutCost": "Estimated {a} with a base video, {b} with Avatar 6",
+        "unsaid": "{n} board lines are not spoken in the saved script, so they will not be on the video board.",
+        "sameBoard": "Match the script to the board",
         "tooLong": "This script is about {t} over the limit, so it costs more. Your text is never cut automatically.",
         "shorten": "Shorten with AI",
         "sheetHint": "Read exactly as written, with no automatic greeting. Add your own greeting if you want one.",
