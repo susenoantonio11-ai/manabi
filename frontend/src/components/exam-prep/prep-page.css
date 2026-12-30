@@ -183,3 +183,8 @@
 /* Tanpa banyak kotak (user 2026-12-30 18:50 WIB) */
 .pp-choice button, .pp-levels, .pp-step { border-color: #d5cfbf; }
 .pp-options li { border: 0; background: #faf6ec; }
+
+/* Kepala ringkas (user 2026-12-30 19:09 WIB) */
+.pp-levels { border: 0; border-radius: 999px; padding: 3px; gap: 2px; background: #f3efe4; }
+.pp-levels button { min-height: 34px; border: 0; border-radius: 999px; background: transparent; }
+.pp-book { border: 0; border-radius: 10px; }

@@ -6,7 +6,7 @@
  */
 import { AiNote, Kotsu } from "@/components/exam/kotsu";
 import { useItemNotes } from "@/lib/question-notes";
-import { ArrowLeft, ArrowRight, Ellipsis, MessageCircle, NotebookPen } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronDown, Ellipsis, Globe, MessageCircle, NotebookPen } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { DictionaryIcon } from "@/components/class/class-dictionary";
@@ -326,9 +326,11 @@ export function StudyQuestion(p: Props) {
                     ))}
                   </select>
                 </label>
-                <label>
-                  {T.translateTo}
-                  <select translate="no" value={prefs.lang} onChange={(e) => onPrefs({ lang: e.target.value })} data-testid="study-lang">
+                <label className="rb-lang" title={T.translateTo}>
+                  <Globe aria-hidden />
+                  <span translate="no">{prefs.lang.toUpperCase()}</span>
+                  <ChevronDown aria-hidden />
+                  <select translate="no" aria-label={T.translateTo} value={prefs.lang} onChange={(e) => onPrefs({ lang: e.target.value })} data-testid="study-lang">
                     {TRANSLATE_LANGS.map((x) => (
                       <option key={x.code} value={x.code}>
                         {x.label}

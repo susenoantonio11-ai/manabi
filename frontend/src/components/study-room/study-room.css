@@ -353,3 +353,32 @@
 .rb-btn, .rb-tabs button, .rb-slots button, .rb-options button, .rb-numbers ol button { border-color: #d5cfbf; }
 .rb-audio, .rb-numbers, .rb-marked, .rb-empty, .rb-flow li { border: 0; background: #faf6ec; }
 .rb-switch { border: 1px solid #111; }
+
+/* Kepala ringkas (user 2026-12-30 19:09 WIB): judul kanji, tab kanji saja di kanan atas tanpa garis, bahasa sebagai ikon */
+.rb-head { align-items: center; padding: 6px 0 14px; }
+.rb-head h1 { letter-spacing: 0.02em; }
+.rb-head h1 + p { margin-top: 4px; font: 500 13.5px/1.4 var(--font-sans), sans-serif; color: #111; }
+.rb-side-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px 18px; min-width: 0; }
+.rb-side-head #rb-how { display: none; }
+.rb-tabs { gap: 2px; padding: 3px; border-radius: 999px; background: #f3efe4; }
+.rb-tabs button { flex: none; min-height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; }
+.rb-tabs b { font-size: 15.5px; }
+.rb-tabs button:hover { background: #fff; }
+.rb-tabs button[aria-pressed="true"] { margin-bottom: 0; padding-bottom: 0; background: var(--yellow); }
+.rb-mode { border: 0; border-radius: 999px; padding: 3px; background: #f3efe4; gap: 2px; }
+.rb-mode button { min-height: 34px; border-radius: 999px; background: transparent; font-size: 13.5px; }
+.rb-book { border: 0; border-radius: 10px; overflow: clip; }
+.rb-set { align-items: center; }
+.rb-set select { border-color: #d5cfbf; }
+.rb-lang { position: relative; min-height: 34px; padding: 0 10px; border-radius: 999px; background: #f3efe4; font-weight: 700; }
+.rb-lang svg { width: 17px; height: 17px; }
+.rb-lang svg:last-of-type { width: 14px; height: 14px; }
+.rb-lang select { position: absolute; inset: 0; width: 100%; min-height: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
+.rb-lang:focus-within { outline: 2px solid #111; outline-offset: 2px; }
+@media (max-width: 760px) {
+  .rb-side-head { justify-content: flex-start; }
+  .rb-tabs { padding: 3px; gap: 0; max-width: 100%; }
+  .rb-tabs button { flex: 1 1 auto; min-height: 40px; padding: 0 9px; font-size: inherit; letter-spacing: 0; }
+  .rb-set .rb-lang select { width: 100%; }
+  .rb-lang { justify-content: flex-start; align-self: start; }
+}
