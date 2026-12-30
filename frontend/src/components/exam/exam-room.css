@@ -1,42 +1,42 @@
 /* Halaman kerja ujian: riwayat, pengaturan, persiapan JLPT lengkap, dan ruang simulasi. Halaman utama /exam di exam-center.css.
    Token .mcl-*; lebar halaman hanya dari .manabi-main (docs/63).
    Semua teks hitam, merah hanya aksen: ikon, latar tombol, garis. */
-.exr { --exr-green: #15803d; --exr-blue-soft: #e3eeff; --exr-green-soft: #e2f5e9; --exr-purple-soft: #f1e8ff; --exr-shadow: 0 4px 14px rgb(17 24 39 / 0.06); grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.exr { --exr-green: #15803d; --exr-blue-soft: #e3eeff; --exr-green-soft: #e2f5e9; --exr-purple-soft: #f1e8ff; --exr-shadow: 0 4px 14px rgb(17 24 39 / 0.06); grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
 .dark .exr { --exr-blue-soft: rgb(59 130 246 / 0.22); --exr-green-soft: rgb(34 197 94 / 0.2); --exr-purple-soft: rgb(168 85 247 / 0.22); }
 .exr :is(a, button, summary):focus-visible { outline: 2px solid var(--mcl-red); outline-offset: 2px; }
 
 /* Judul */
-.exr > h1 { margin: 0; font: 700 clamp(1.8rem, 3vw, 2.6rem) / 1.2 var(--mnb-brand-font), var(--font-serif-jp), serif; letter-spacing: -0.02em; }
-.exr-heading__icon { flex: none; width: 3.75rem; height: 3.75rem; color: var(--mcl-red); }
+.exr > h1 { margin: 0; font: 700 clamp(1.306rem, 2.1vw, 1.738rem) / 1.2 var(--mnb-brand-font), var(--font-serif-jp), serif; letter-spacing: -0.02em; }
+.exr-heading__icon { flex: none; width: 2.792rem; height: 2.792rem; color: var(--mcl-red); }
 
-.exr-card { padding: 1rem 1.1rem; box-shadow: var(--exr-shadow); }
+.exr-card { padding: 0.75rem 0.8rem; box-shadow: var(--exr-shadow); }
 
-.exr-title { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.85rem; }
-.exr-title > svg { flex: none; width: 1.5rem; height: 1.5rem; color: var(--mcl-red); }
+.exr-title { display: flex; align-items: center; gap: 0.487rem; margin-bottom: 0.613rem; }
+.exr-title > svg { flex: none; width: 1.375rem; height: 1.375rem; color: var(--mcl-red); }
 .exr-title > div { min-width: 0; }
-.exr-title h2 { margin: 0; font-size: 1.08rem; font-weight: 800; line-height: 1.25; }
-.exr-title p { margin: 0.15rem 0 0; font-size: 0.8rem; line-height: 1.45; }
+.exr-title h2 { margin: 0; font-size: 0.918rem; font-weight: 800; line-height: 1.25; }
+.exr-title p { margin: 0.15rem 0 0; font-size: 0.785rem; line-height: 1.45; }
 .exr-title .exr-more { margin: 0 0 0 auto; }
-.exr-more { display: flex; align-items: center; gap: 0.3rem; width: fit-content; margin: 0.6rem 0 0 auto; font-size: 0.8rem; font-weight: 700; white-space: nowrap; }
+.exr-more { display: flex; align-items: center; gap: 0.3rem; width: fit-content; margin: 0.487rem 0 0 auto; font-size: 0.785rem; font-weight: 700; white-space: nowrap; }
 .exr-more:hover { text-decoration: underline; text-underline-offset: 3px; }
 .exr-more svg { width: 1rem; height: 1rem; color: var(--mcl-red); }
 
-.exr-btn { display: flex; align-items: center; justify-content: center; gap: 0.6rem; width: 100%; min-height: 2.9rem; padding: 0.5rem 1.1rem; border: 0; border-radius: 0.75rem; background: linear-gradient(100deg, #e51d25, #c90e17); font-size: 0.95rem; font-weight: 700; box-shadow: 0 4px 10px rgb(201 14 23 / 0.2); }
+.exr-btn { display: flex; align-items: center; justify-content: center; gap: 0.487rem; width: 100%; min-height: 2.2rem; padding: 0.438rem 0.8rem; border: 0; border-radius: 0.75rem; background: linear-gradient(100deg, #e51d25, #c90e17); font-size: 0.84rem; font-weight: 700; box-shadow: 0 4px 10px rgb(201 14 23 / 0.2); }
 .exr :is(a, button).exr-btn { color: #fff; }
 .exr-btn svg { width: 1.2rem; height: 1.2rem; }
 .exr-btn:hover:not(:disabled) { filter: brightness(1.06); }
 .exr-btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
 
-.exr-notice { display: flex; align-items: center; gap: 0.75rem; margin: 0.85rem 0 0; padding: 0.7rem 0.9rem; border: 1px solid #f5d5d5; border-radius: 0.8rem; background: var(--mcl-red-soft); font-size: 0.82rem; line-height: 1.5; }
+.exr-notice { display: flex; align-items: center; gap: 0.562rem; margin: 0.613rem 0 0; padding: 0.537rem 0.65rem; border: 1px solid #f5d5d5; border-radius: 0.8rem; background: var(--mcl-red-soft); font-size: 0.789rem; line-height: 1.5; }
 .dark .exr-notice { border-color: var(--mcl-line); }
-.exr-notice > svg { flex: none; width: 1.5rem; height: 1.5rem; color: var(--mcl-red); }
+.exr-notice > svg { flex: none; width: 1.375rem; height: 1.375rem; color: var(--mcl-red); }
 .exr-notice .exr-more { margin: 0 0 0 auto; }
 .exr-stack > .exr-notice { margin: 0; }
 
 /* Tabel */
 .exr-scroll { position: relative; overflow-x: auto; }
-.exr-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; text-align: left; }
-.exr-table :is(td, th) { padding: 0.65rem 0.5rem; vertical-align: middle; }
+.exr-table { width: 100%; border-collapse: collapse; font-size: 0.789rem; text-align: left; }
+.exr-table :is(td, th) { padding: 0.512rem 0.438rem; vertical-align: middle; }
 .exr-table thead th, .exr-table tfoot th { background: var(--mcl-soft); font-weight: 700; }
 .exr-table :is(thead, tfoot) th:first-child { border-radius: 0.5rem 0 0 0.5rem; }
 .exr-table :is(thead, tfoot) th:last-child { border-radius: 0 0.5rem 0.5rem 0; }
@@ -44,41 +44,41 @@
 .exr-table .is-num { text-align: right; font-variant-numeric: tabular-nums; }
 .exr-table .is-nowrap { white-space: nowrap; }
 .exr-table .exr-more { margin: 0 0 0 auto; }
-.exr-table.is-roomy { font-size: 0.88rem; }
-.exr-pill { display: inline-block; padding: 0.2rem 0.6rem; border-radius: 999px; background: var(--mcl-soft); font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
+.exr-table.is-roomy { font-size: 0.802rem; }
+.exr-pill { display: inline-block; padding: 0.2rem 0.487rem; border-radius: 999px; background: var(--mcl-soft); font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
 .exr-pill.is-pass { background: var(--exr-green); color: #fff; }
 .exr-pill.is-fail { background: var(--mcl-red-soft); box-shadow: inset 0 0 0 1px var(--mcl-red); }
 
-.exr-empty { margin: 0; padding: 0.85rem 0; font-size: 0.85rem; line-height: 1.5; }
+.exr-empty { margin: 0; padding: 0.613rem 0; font-size: 0.795rem; line-height: 1.5; }
 .exr-empty p { margin: 0; }
 .exr-empty .exr-more { margin-left: 0; }
-.exr-skel { min-height: 6rem; border-radius: 0.75rem; background: var(--mcl-soft); }
+.exr-skel { min-height: 4.625rem; border-radius: 0.75rem; background: var(--mcl-soft); }
 
 /* Persiapan, hasil, pengaturan */
-.exr-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
-.exr-row { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 0.5rem 1rem; align-items: start; padding: 0.85rem 0; border-top: 1px solid var(--mcl-line); }
-.exr-row h3 { margin: 0; padding-top: 0.45rem; font-size: 0.88rem; font-weight: 700; }
-.exr-row .mcl-note { margin-top: 0.5rem; }
-.exr-choices { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.exr-choices button { min-height: 2.4rem; padding: 0.3rem 1rem; border: 1px solid var(--mcl-line); border-radius: 0.7rem; background: var(--mcl-paper); font-size: 0.85rem; font-weight: 700; }
+.exr-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+.exr-row { display: grid; grid-template-columns: 8.77rem minmax(0, 1fr); gap: 0.438rem 0.75rem; align-items: start; padding: 0.613rem 0; border-top: 1px solid var(--mcl-line); }
+.exr-row h3 { margin: 0; padding-top: 0.412rem; font-size: 0.802rem; font-weight: 700; }
+.exr-row .mcl-note { margin-top: 0.438rem; }
+.exr-choices { display: flex; flex-wrap: wrap; gap: 0.438rem; }
+.exr-choices button { min-height: 2.008rem; padding: 0.3rem 0.75rem; border: 1px solid var(--mcl-line); border-radius: 0.7rem; background: var(--mcl-paper); font-size: 0.795rem; font-weight: 700; }
 .exr-choices button:hover { border-color: var(--mcl-red); }
 .exr-choices button[aria-pressed="true"] { border-color: var(--mcl-red); background: var(--mcl-red-soft); box-shadow: inset 0 0 0 1px var(--mcl-red); }
-.exr-checks { display: flex; flex-wrap: wrap; gap: 0.35rem 1.25rem; }
-.exr-checks label { display: flex; align-items: center; gap: 0.45rem; min-height: 2.4rem; font-size: 0.88rem; cursor: pointer; }
+.exr-checks { display: flex; flex-wrap: wrap; gap: 0.35rem 0.875rem; }
+.exr-checks label { display: flex; align-items: center; gap: 0.412rem; min-height: 2.008rem; font-size: 0.802rem; cursor: pointer; }
 .exr-checks input:is([type="checkbox"], [type="radio"]) { width: 1.1rem; height: 1.1rem; accent-color: var(--mcl-red); }
-.exr-switch { display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.85rem 0; border-top: 1px solid var(--mcl-line); cursor: pointer; }
-.exr-switch b { display: block; font-size: 0.88rem; }
+.exr-switch { display: flex; align-items: flex-start; gap: 0.562rem; padding: 0.613rem 0; border-top: 1px solid var(--mcl-line); cursor: pointer; }
+.exr-switch b { display: block; font-size: 0.802rem; }
 .exr-switch small { display: block; margin-top: 0.15rem; font-size: 0.78rem; line-height: 1.5; }
 .exr-switch [role="switch"][data-state="checked"] { background: var(--mcl-red); }
-.exr-warn { display: flex; gap: 0.45rem; margin: 0.6rem 0 0; font-size: 0.78rem; line-height: 1.5; }
+.exr-warn { display: flex; gap: 0.412rem; margin: 0.487rem 0 0; font-size: 0.78rem; line-height: 1.5; }
 .exr-warn svg { flex: none; width: 1rem; height: 1rem; margin-top: 0.15rem; color: #d98a1f; }
-.exr-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; margin: 1rem 0; }
-.exr-stats div { padding: 0.75rem 0.9rem; border: 1px solid var(--mcl-line); border-radius: 0.8rem; }
-.exr-stats dt { font-size: 0.8rem; }
-.exr-stats dd { margin: 0.2rem 0 0; font-size: 1.4rem; font-weight: 800; }
+.exr-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.562rem; margin: 0.75rem 0; }
+.exr-stats div { padding: 0.562rem 0.65rem; border: 1px solid var(--mcl-line); border-radius: 0.8rem; }
+.exr-stats dt { font-size: 0.785rem; }
+.exr-stats dd { margin: 0.2rem 0 0; font-size: 1.106rem; font-weight: 800; }
 
 @media (max-width: 639.98px) {
-  .exr-heading__icon { width: 3rem; height: 3rem; }
+  .exr-heading__icon { width: 2.25rem; height: 2.25rem; }
   .exr-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .exr-row { grid-template-columns: minmax(0, 1fr); }
   .exr-row h3 { padding: 0; }

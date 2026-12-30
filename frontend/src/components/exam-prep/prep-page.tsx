@@ -104,9 +104,20 @@ export function PrepPage() {
       </div>
       <header className="rb-head">
         <div>
-          <h1 className="jh-serif">{fill(T.title, { x: jft ? "JFT" : name })}</h1>
-          <p lang="ja">{ja}</p>
+          <h1 className="jh-serif" lang="ja" translate="no" title={fill(T.title, { x: jft ? "JFT" : name })}>
+            {ja}
+          </h1>
+          <p>{fill(T.title, { x: jft ? "JFT" : name })}</p>
         </div>
+        <div className="rb-side-head">
+      <div className={jft ? "rb-tabs is-four" : "rb-tabs"} role="group" aria-label={T.category}>
+        {(jft ? JFT_CATS : [null, ...EXAM_CLASSES]).map((cat) => (
+          <button key={cat ?? "all"} type="button" aria-pressed={cat === at.cat} onClick={() => go({ ...at, cat })} data-testid={`prep-tab-${cat ?? "all"}`}>
+            <b lang="ja" title={cat ? cls(cat) : T.all}>{jaOf({ ...at, cat })}</b>
+            <span className="sr-only">{cat ? cls(cat) : T.all}</span>
+          </button>
+        ))}
+      </div>
         <div className="pp-levels" role="group" aria-label={T.goal}>
           {LEVELS_ASC.map((level) => (
             <button key={level} type="button" aria-pressed={!jft && level === at.level} onClick={() => go({ exam: "jlpt", level, cat: jft ? null : at.cat })} data-testid={`prep-level-${level}`}>
@@ -117,15 +128,8 @@ export function PrepPage() {
             JFT
           </button>
         </div>
+        </div>
       </header>
-      <div className={jft ? "rb-tabs is-four" : "rb-tabs"} role="group" aria-label={T.category}>
-        {(jft ? JFT_CATS : [null, ...EXAM_CLASSES]).map((cat) => (
-          <button key={cat ?? "all"} type="button" aria-pressed={cat === at.cat} onClick={() => go({ ...at, cat })} data-testid={`prep-tab-${cat ?? "all"}`}>
-            <b lang="ja">{jaOf({ ...at, cat })}</b>
-            {cat ? cls(cat) : T.all}
-          </button>
-        ))}
-      </div>
 
       <div className="pp-book" data-testid="prep-book">
         <PrepSheet

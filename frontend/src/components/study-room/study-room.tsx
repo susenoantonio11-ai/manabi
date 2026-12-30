@@ -185,12 +185,32 @@ export function StudyRoom() {
           {s && <PreviewNotice id={s.id} />}
           <header className="rb-head">
             <div>
-              <h1 className="jh-serif">{ended ? T.doneTitle : jft ? T.jftTitle : name}</h1>
-              <p lang="ja">
-                自習室　{room.all ? (jft ? "全分野" : `全科目 N${room.level}`) : ja}
-                {ended && "　まとめ"}
-              </p>
+              <h1 className="jh-serif" lang={ended ? undefined : "ja"} translate={ended ? undefined : "no"} title={ended ? undefined : jft ? T.jftTitle : name}>
+                {ended ? T.doneTitle : room.all ? (jft ? "全分野" : `全科目 N${room.level}`) : ja}
+              </h1>
+              <p lang="ja">自習室{ended && "　まとめ"}</p>
             </div>
+            <div className="rb-side-head">
+          {!ended && !prep && !asked.all && (
+            <div className={jft ? "rb-tabs is-four" : "rb-tabs"} role="group" aria-label={T.classes}>
+              {tabs.map((x) => (
+                <button
+                  key={x.cat}
+                  type="button"
+                  aria-pressed={x.cat === room.cat}
+                  onClick={() => {
+                    if (x.cat === room.cat) return;
+                    leave();
+                    router.replace(studyRoomHref({ exam: room.exam, level: room.level, category: x.cat }), { scroll: false });
+                  }}
+                  data-testid={`study-tab-${x.cat}`}
+                >
+                  <b lang="ja" title={(jft ? T.jftCls : T.cls)[x.cat]}>{x.ja}</b>
+                  <span className="sr-only">{(jft ? T.jftCls : T.cls)[x.cat]}</span>
+                </button>
+              ))}
+            </div>
+          )}
             {s && !ended && rules?.aids.length !== 0 && (
               <div>
                 <p id="rb-how">{T.how}</p>
@@ -212,27 +232,8 @@ export function StudyRoom() {
                 </div>
               </div>
             )}
-          </header>
-          {!ended && !prep && !asked.all && (
-            <div className={jft ? "rb-tabs is-four" : "rb-tabs"} role="group" aria-label={T.classes}>
-              {tabs.map((x) => (
-                <button
-                  key={x.cat}
-                  type="button"
-                  aria-pressed={x.cat === room.cat}
-                  onClick={() => {
-                    if (x.cat === room.cat) return;
-                    leave();
-                    router.replace(studyRoomHref({ exam: room.exam, level: room.level, category: x.cat }), { scroll: false });
-                  }}
-                  data-testid={`study-tab-${x.cat}`}
-                >
-                  <b lang="ja">{x.ja}</b>
-                  {(jft ? T.jftCls : T.cls)[x.cat]}
-                </button>
-              ))}
             </div>
-          )}
+          </header>
         </>
       )}
       {!access ? (

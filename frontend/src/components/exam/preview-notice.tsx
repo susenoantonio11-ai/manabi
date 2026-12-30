@@ -16,7 +16,7 @@ export function PreviewNotice({ id }: { id: string }) {
   if (!isPreviewId(id)) return null;
   const [name, body, back] = TEXT[locale];
   return (
-    <p role="note" className="my-3 rounded-lg border-2 border-black bg-[#fff6d6] px-4 py-2.5 text-sm leading-relaxed text-black" data-testid="preview-notice">
+    <p role="note" className="my-3 rounded-xl bg-[#fff3cc] px-4 py-2 text-sm leading-relaxed text-black" data-testid="preview-notice">
       <b>{name}</b> {body}{" "}
       <Link href="/exam" className="font-bold underline">
         {back}
