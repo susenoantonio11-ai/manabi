@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { ManabiLogo } from "@/components/brand/manabi-logo";
 import { MANABI_SENSEI } from "@/lib/brand-assets";
-import { AUTH_LOCALE_LABELS, AUTH_LOCALES, useI18n, type AuthLocale } from "@/lib/i18n/auth-i18n";
+import { useI18n } from "@/lib/i18n/auth-i18n";
 import { SMART_CLASSROOM_HREF } from "@/lib/practice-links";
 import { PROGRAM_HREF, type ProgramSlug } from "@/lib/programs";
 import { HOME_TEXT } from "./home-text";
@@ -14,7 +14,7 @@ import "./home.css";
 const PROGRAMS: ProgramSlug[] = ["jlpt", "jft", "daily", "business", "kanji"];
 
 export function HomeFooter() {
-  const { locale, setLocale } = useI18n();
+  const { locale } = useI18n();
   const H = HOME_TEXT[locale];
   const F = H.footer;
   const groups: { title: string; links: [string, string?][] }[] = [
@@ -60,16 +60,6 @@ export function HomeFooter() {
       <div className="hm-footer-end">
         <div className="lp-wrap">
           <span>© 2027 MANABI. All rights reserved.</span>
-          <label>
-            {F.language}
-            <select value={locale} onChange={(e) => setLocale(e.target.value as AuthLocale)} data-testid="lp-footer-lang">
-              {AUTH_LOCALES.map((l) => (
-                <option key={l} value={l} lang={l}>
-                  {AUTH_LOCALE_LABELS[l]}
-                </option>
-              ))}
-            </select>
-          </label>
         </div>
       </div>
     </footer>
