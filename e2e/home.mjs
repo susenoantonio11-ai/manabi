@@ -1,4 +1,4 @@
-// E2E beranda "/" (docs/159): pita dan panel atas yang selalu terlihat, animasi kelas lima adegan, shinkansen pembawa ajakan (docs/164), delapan program, papan
+// E2E beranda "/" (docs/159): pita dan panel atas yang selalu terlihat, animasi kelas lima adegan, shinkansen pembawa ajakan (docs/164), delapan program (docs/214), papan
 // yang bisa ditulisi, papan jadwal, contoh soal, kartu ujian, tanya Sensei, tiga bahasa, komputer dan ponsel.
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";
@@ -69,9 +69,16 @@ const desktop = async () => {
     ok(promo[0] === 0 && header[0] === promo[1], `digulung ${y}: pita dan panel atas tetap di tempatnya`);
   }
   await p.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
-  // Delapan program
-  const programs = await p.locator(".ht-cards a").evaluateAll((e) => e.map((x) => x.getAttribute("href")));
-  ok(programs.join() === "/course/introduce-to-japanese,/vocabulary,/kanji,/grammar,/practice/reading,/practice/choukai,/course/jlpt,/course/jft", "delapan program, termasuk persiapan JLPT dan JFT");
+  // Delapan program (docs/214): empat program utama terlihat, sisanya dibuka tombol, kartu menumpang di panel kuning
+  const hrefs = () => p.locator(".ht-cards a").evaluateAll((e) => e.filter((x) => x.offsetParent).map((x) => x.getAttribute("href")));
+  ok((await hrefs()).join() === "/course/jlpt,/course/jft,/course/introduce-to-japanese,/grammar", "empat program utama terlihat lebih dulu");
+  const lap = await p.evaluate(() => { const c = document.querySelector(".ht-canvas").getBoundingClientRect(), a = document.querySelector(".ht-cards a").getBoundingClientRect(); return a.top < c.bottom - 40 && a.bottom > c.bottom + 40 && getComputedStyle(document.querySelector(".ht-cards a")).backgroundColor === "rgb(255, 255, 255)"; });
+  ok(lap, "kartu putih menumpang di tepi bawah panel kuning");
+  ok(one(await at("ht-all").innerText()) === "Lihat semua program" && (await at("ht-all").getAttribute("aria-expanded")) === "false", "tombol Lihat semua program");
+  await at("ht-all").click();
+  ok((await hrefs()).join() === "/course/jlpt,/course/jft,/course/introduce-to-japanese,/grammar,/vocabulary,/kanji,/practice/reading,/practice/choukai", "tombol membuka empat kelas lain, delapan program tetap terjangkau");
+  await at("ht-all").click();
+  ok((await hrefs()).length === 4 && one(await at("ht-all").innerText()) === "Lihat semua program", "tombol menutupnya lagi");
   // Animasi kelas dan shinkansen
   const scene = () => at("ht-scene").getAttribute("data-scene");
   const train = () => p.locator(".lp-promo-track").evaluate((e) => e.getBoundingClientRect().left);
@@ -178,7 +185,8 @@ const size = async (w, l) => {
       return [...out, ...(chat && chat.scrollHeight > chat.clientHeight + 1 ? [chat] : []), ...book.filter((e) => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1)].map((e) => `adegan ${e.className || e.tagName} ${e.innerText.slice(0, 20)}`);
     })));
   }
-  bad.push(...(await p.locator(".hp").evaluateAll((e) => e.filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.className))));
+  await p.getByTestId("ht-all").click();
+  bad.push(...(await p.locator(".hp").evaluateAll((e) => e.filter((x) => x.scrollWidth > x.clientWidth + 1 || x.scrollHeight > x.clientHeight + 1).map((x) => x.className))));
   ok((await wide(p)) === 0 && !bad.length, `${l} ${w}: tanpa geser samping dan tulisan terpotong ${bad}`);
   await shoot(p, `home-${l}-${w}`);
   await p.context().close();

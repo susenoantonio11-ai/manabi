@@ -69,7 +69,7 @@ html[lang="ja"] .ht main .ht-brush { font: 900 clamp(32px, 3.2vw, 48px) / 1.25 v
 .ht-cta:hover { filter: brightness(0.93); }
 .ht-note { margin-top: 10px; font-size: 14px; }
 .ht-note a { text-underline-offset: 3px; }
-.ht-head { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 48px; align-items: end; margin-bottom: 32px; }
+.ht-head { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 48px; align-items: end; }
 
 /* Layar besar dengan animasi kelas */
 .ht-hero { position: relative; overflow: hidden; background: #ffd45e; }
@@ -119,56 +119,112 @@ html[lang="ja"] .ht main .ht-brush { font: 900 clamp(32px, 3.2vw, 48px) / 1.25 v
 .ht-clock { display: block; height: 0; animation-name: ht-clock; animation-duration: var(--t); animation-timing-function: linear; }
 @keyframes ht-clock { to { opacity: 0; } }
 
-/* Delapan program */
-.ht-classes { padding-block: 60px 64px; }
-.ht-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 30px 24px; }
-.ht-cards h3 { margin: 14px 0 4px; }
-.ht-cards a > p { font-size: 15px; line-height: 1.45; }
+/* Delapan program (docs/214): kartu putih berbayang yang menumpang di tepi bawah panel kuning. Empat program utama terlihat, sisanya dibuka tombol. */
+.ht-classes { padding-block: 56px 72px; }
+.ht-canvas { padding: 52px 44px 150px; border-radius: 20px; background: #ffd45e; }
+.ht-canvas .ht-lead { justify-self: end; max-width: 28em; font-size: 16px; }
+.ht-deck { padding-inline: 44px; }
+.ht-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; margin-top: 32px; }
+.ht-cards[hidden] { display: none; }
+.ht-cards:first-child { margin-top: -102px; }
+.ht-cards a { display: flex; flex-direction: column; padding: 14px 14px 26px; border: 1px solid #e6dcc6; border-radius: 14px; background: #fff; box-shadow: 0 14px 30px -12px rgb(16 19 28 / 0.28), 0 2px 6px rgb(16 19 28 / 0.08); transition: transform 0.15s; }
+.ht-cards a:hover { transform: translateY(-3px); }
+.ht-cards a > div:last-child { padding-inline: 10px; }
+.ht main .ht-cards h3 { margin: 20px 0 6px; font-size: 17px; }
+.ht-cards a > div:last-child > p { font-size: 15px; line-height: 1.5; }
 .ht-cards a:hover h3 { text-decoration: underline; text-underline-offset: 4px; }
-.hp { display: flex; align-items: center; justify-content: center; gap: 16px; height: 164px; border-radius: 12px; overflow: hidden; }
+.ht-all { margin-top: 44px; text-align: center; }
+.ht-all button { display: inline-flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 24px; border: 1.5px solid var(--ht-ink); border-radius: 8px; color: var(--ht-ink); font-weight: 600; }
+.ht-all button:hover { background: #fff3cc; }
+.ht-all [aria-expanded="true"] svg { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) {
+  .ht-cards a { transition: none; }
+  .ht-cards a:hover { transform: none; }
+}
+.hp { display: flex; align-items: center; justify-content: center; gap: 20px; height: 152px; border-radius: 9px; overflow: hidden; line-height: 1.4; }
 .hm .hp, .hm .hp [lang="ja"] { font-family: var(--font-serif-jp), serif; }
-.hp.is-column { flex-direction: column; gap: 13px; }
-.hp i, .hp em { font-style: normal; }
-.hp.is-sand { background: #f3ead8; }
-.hp.is-mint { background: #e2eae4; }
-.hp.is-sky { background: #e5e8f3; }
-.hp.is-blue { background: #1f4288; color: #fff; }
-.hp.is-green { background: #17523b; color: #fff; gap: 26px; }
-.hp-cells { display: flex; border: 1.5px solid #c4705f; background: #fffdf7; font-size: 46px; font-weight: 700; }
-.hp-cells span { display: grid; place-items: center; width: 66px; height: 88px; }
-.hp-cells span + span { border-left: 1.5px solid #c4705f; }
-.hp-cells span:last-child::after { content: ""; width: 2px; height: 40px; background: #c71925; }
-.hp-word { padding: 0 22px; text-align: center; }
-.hp-word + .hp-word { margin-left: -16px; border-left: 1px solid #9db3a5; padding-left: 38px; }
-.hp-word :is(small, span) { display: block; font-size: 14px; }
-.hp-word b { display: block; font-size: 50px; line-height: 1.2; }
 .hm .hp :is(.hp-word span, .hp-levels, .hp-marks, .hp-minutes) { font-family: var(--font-sans-latin), var(--font-sans-jp), sans-serif; }
-.hp-kanji { display: flex; align-items: center; gap: 9px; font-size: 46px; font-weight: 700; line-height: 1; }
-.hp-kanji i { font-size: 20px; }
-.hp-kanji b { margin-left: 2px; border-bottom: 5px solid #c71925; font-size: 76px; }
-.hp-tiles { display: flex; gap: 5px; font-size: 28px; font-weight: 700; line-height: 1.3; }
-.hp-tiles span { padding: 7px 15px; background: #fff; }
+.hp.is-column { flex-direction: column; gap: 14px; }
+.hp i, .hp em { font-style: normal; }
+.hp.is-sand { background: #f3e7d0; }
+.hp.is-mint { background: #dbe9df; }
+.hp.is-sky { background: #dde5f4; }
+.hp.is-sun { background: #ffeebb; }
+.hp-cells { display: flex; border: 1.5px solid #c4705f; background: #fffdf7; font-size: 36px; font-weight: 700; }
+.hp-cells span { display: grid; place-items: center; width: 54px; height: 74px; }
+.hp-cells span + span { border-left: 1.5px solid #c4705f; }
+.hp-cells span:last-child::after { content: ""; width: 2px; height: 34px; background: #c71925; }
+.hp-word { text-align: center; }
+.hp-word + .hp-word { padding-left: 20px; border-left: 1px solid #c9b78f; }
+.hp-word :is(small, span) { display: block; font-size: 14px; }
+.hp-word b { display: block; font-size: 42px; line-height: 1.2; }
+.hp-kanji { display: flex; align-items: center; gap: 8px; font-size: 40px; font-weight: 700; line-height: 1; }
+.hp-kanji i { font-size: 18px; }
+.hp-kanji b { border-bottom: 5px solid #c71925; font-size: 68px; }
+.hp-tiles { display: flex; gap: 5px; font-size: 25px; font-weight: 700; white-space: nowrap; }
+.hp-tiles span { padding: 6px 13px; background: #fff; }
 .hp-tiles span:nth-child(2) { background: #ffd45e; }
 .hp-tiles span:nth-child(3) { background: var(--ht-navy); color: #fff; }
-.hp-tiles + p { font-size: 18px; }
+.hp-tiles + p { font-size: 17px; }
 .hp-tiles + p em { box-shadow: inset 0 -0.4em 0 #ffd45e; }
-.hp-page { align-self: end; height: 142px; padding: 14px 16px; background: #fff; box-shadow: 0 0 0 1px #d8ccb2; writing-mode: vertical-rl; }
-.hp-page b { display: block; margin-left: 12px; font-size: 16px; font-weight: 900; line-height: 1.3; white-space: nowrap; }
-.hp-page p { height: 114px; font-size: 14px; line-height: 1.75; }
+.hp-page { align-self: end; height: 132px; padding: 12px 14px; background: #fff; writing-mode: vertical-rl; }
+.hp-page b { display: block; margin-left: 10px; font-size: 15px; font-weight: 900; white-space: nowrap; }
+.hp-page p { height: 112px; font-size: 13px; line-height: 1.7; }
 .hp-page em { background: #ffe59a; }
-.hp-wave { display: flex; align-items: center; gap: 4px; height: 40px; }
-.hp-wave u { width: 4px; border-radius: 2px; background: #17523b; }
-.hp-wave + p { font-size: 17px; line-height: 1.75; text-align: center; }
-.hp-levels { display: flex; gap: 6px; font-size: 15px; font-weight: 700; line-height: 1.3; }
-.hp-levels span { padding: 4px 11px; border: 1.5px solid rgb(255 255 255 / 0.7); }
-.hp-levels span:nth-child(3) { background: #fff; color: #1f4288; }
-.hp-marks { padding: 8px 16px; background: #fdf6e3; color: var(--ht-ink); }
-.hp-marks p { display: flex; align-items: center; gap: 13px; padding: 2.5px 0; font-size: 13px; line-height: 1; }
-.hp-marks i { display: grid; place-items: center; width: 15px; height: 21px; border: 1.3px solid #c4705f; border-radius: 50%; color: #7d3a2c; font-size: 10px; }
+.hp-wave { display: flex; align-items: center; gap: 4px; height: 38px; }
+.hp-wave u { width: 4px; border-radius: 2px; background: #1f4288; }
+.hp-wave + p { font-size: 16px; line-height: 1.7; text-align: center; white-space: nowrap; }
+.hp-levels { display: flex; gap: 5px; font-size: 13px; font-weight: 700; }
+.hp-levels span { padding: 3px 8px; border: 1.5px solid #1f4288; }
+.hp-levels span:nth-child(3) { background: #1f4288; color: #fff; }
+.hp-marks { padding: 8px 16px; background: #fff; }
+.hp-marks p { display: flex; align-items: center; gap: 13px; padding: 2px 0; font-size: 13px; line-height: 1; }
+.hp-marks i { display: grid; place-items: center; width: 15px; height: 20px; border: 1.3px solid #c4705f; border-radius: 50%; font-size: 10px; }
 .hp-marks .is-on { border-color: var(--ht-ink); background: var(--ht-ink); color: transparent; }
-.hp-parts p { padding: 4px 0; border-bottom: 1px solid rgb(255 255 255 / 0.35); font-size: 16px; line-height: 1.4; }
+.hp-parts p { padding: 4px 0; border-bottom: 1px solid #8fb09b; font-size: 15px; }
 .hp-minutes { font-size: 14px; font-weight: 600; line-height: 1.2; }
-.hp-minutes b { display: block; color: #ffe27a; font: 900 54px/1 var(--ht-font); }
+.hp-minutes b { display: block; font: 900 50px/1 var(--ht-font); }
+@media (max-width: 1240px) {
+  .ht-canvas { padding-inline: 28px; }
+  .ht-deck { padding-inline: 28px; }
+  .ht-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 24px; }
+}
+@media (max-width: 820px) {
+  .ht-classes { padding-block: 28px 48px; }
+  .ht-canvas { padding: 30px 20px 96px; border-radius: 16px; }
+  .ht-canvas .ht-lead { justify-self: start; }
+  .ht-deck { padding-inline: 12px; }
+  .ht-cards { grid-template-columns: minmax(0, 1fr); gap: 18px; margin-top: 18px; }
+  .ht-cards:first-child { margin-top: -68px; }
+  .ht-cards a { flex-direction: row-reverse; align-items: center; gap: 14px; padding: 12px 12px 12px 6px; }
+  .ht-cards a > div:first-child { flex: none; width: 122px; }
+  .ht-cards a > div:last-child { flex: 1; min-width: 0; }
+  .ht main .ht-cards h3 { margin: 0 0 6px; font-size: 16.5px; }
+  .ht-cards a > div:last-child > p { font-size: 14.5px; }
+  .ht-all { margin-top: 32px; }
+  .hp { gap: 8px; height: 116px; }
+  .hp.is-column { gap: 8px; }
+  .hp-levels, .hp-minutes, .hp-tiles + p, .hp-word span, .hp-cells span:last-child { display: none; }
+  .hp-marks { padding: 6px 9px; }
+  .hp-marks p { gap: 6px; }
+  .hp-parts p { padding: 3px 0; font-size: 14px; }
+  .hp-cells { font-size: 24px; }
+  .hp-cells span { width: 37px; height: 54px; }
+  .hp-tiles { gap: 2px; font-size: 15px; }
+  .hp-tiles span { padding: 6px 4px; }
+  .hp-word b { font-size: 27px; }
+  .hp-word small { font-size: 12px; }
+  .hp-word + .hp-word { padding-left: 8px; }
+  .hp-kanji { gap: 3px; font-size: 22px; }
+  .hp-kanji i { font-size: 11px; }
+  .hp-kanji b { border-bottom-width: 3px; font-size: 40px; }
+  .hp-page { align-self: center; height: 104px; padding: 8px; }
+  .hp-page b { margin-left: 4px; font-size: 12px; }
+  .hp-page p { height: 92px; font-size: 11px; line-height: 1.5; }
+  .hp-wave { gap: 2px; height: 32px; }
+  .hp-wave u { width: 3px; }
+  .hp-wave + p { font-size: 14px; }
+}
 
 /* Papan tulis */
 .ht-board { position: relative; padding-block: 44px 58px; background: #1c5c43 url("/classroom/surface.webp") center / cover; color: #fff; }
@@ -271,38 +327,6 @@ html[lang="ja"] .ht main .ht-close .ht-brush { font-size: clamp(34px, 3.8vw, 54p
   .ht-hero-text { padding-block: 0; }
   .ht-hero-text > .ht-lead { max-width: 36em; }
   .ht-screen { width: 100%; max-width: 704px; margin-inline: auto; padding-top: 0; }
-  .ht-cards { gap: 26px 16px; }
-  .ht-cards h3 { font-size: 16.5px; }
-  .hp { gap: 8px; height: 128px; border-radius: 10px; }
-  .hp-cells { font-size: 27px; }
-  .hp-cells span { width: 34px; height: 52px; }
-  .hp-cells span:last-child::after { height: 24px; }
-  .hp-word { padding: 0 8px; }
-  .hp-word + .hp-word { margin-left: -8px; padding-left: 16px; }
-  .hp-word b { font-size: 31px; }
-  .hp-word :is(small, span) { font-size: 12.5px; }
-  .hp-kanji { gap: 4px; font-size: 26px; }
-  .hp-kanji i { font-size: 13px; }
-  .hp-kanji b { border-bottom-width: 3px; font-size: 48px; }
-  .hp-tiles { gap: 3px; font-size: 19px; }
-  .hp-tiles span { padding: 5px 8px; }
-  .hp-tiles + p { font-size: 14.5px; }
-  .hp-page { height: 112px; padding: 9px 7px; }
-  .hp-page b { margin-left: 5px; font-size: 13px; }
-  .hp-page p { height: 94px; font-size: 12px; }
-  .hp-wave { gap: 2.5px; height: 36px; }
-  .hp-wave u { width: 3px; }
-  .hp-wave + p { font-size: 14.5px; }
-  .hp.is-blue { gap: 9px; }
-  .hp-levels { gap: 3px; font-size: 12px; }
-  .hp-levels span { padding: 3px 4px; }
-  .hp-marks { padding: 5px 9px; }
-  .hp-marks p { gap: 9px; padding: 1.5px 0; }
-  .hp-marks i { width: 13px; height: 18px; }
-  .hp.is-green { gap: 12px; }
-  .hp-parts p { padding: 3px 0; font-size: 13px; }
-  .hp-minutes { font-size: 12px; }
-  .hp-minutes b { font-size: 36px; }
   .ht-chalk { grid-template-columns: minmax(0, 1fr) 300px; }
   .ht-words { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 36px; }
   .ht-time > .lp-wrap { grid-template-columns: minmax(0, 1fr); gap: 24px; }
@@ -313,7 +337,7 @@ html[lang="ja"] .ht main .ht-close .ht-brush { font-size: clamp(34px, 3.8vw, 54p
 }
 @media (max-width: 820px) {
   .ht-lead { font-size: 16px; }
-  .ht-head { grid-template-columns: minmax(0, 1fr); gap: 10px; margin-bottom: 22px; }
+  .ht-head { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .ht-hero-row { gap: 20px; padding-top: 24px; }
   .ht main .ht-hero-text .ht-brush { font-size: clamp(30px, 9.8vw, 60px); }
   .ht main .ht-hero-text .ht-brush span:last-child { padding-left: 0.3em; }
@@ -328,10 +352,6 @@ html[lang="ja"] .ht main .ht-close .ht-brush { font-size: clamp(34px, 3.8vw, 54p
   .ht-unmute span:last-child { display: inline; }
   .ht-volume { display: none !important; }
   .ht-hero { --b: 28px; }
-  .ht-classes { padding-block: 42px; }
-  .ht-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 12px; }
-  .ht main .ht-cards h3 { margin-top: 10px; font-size: 15.5px; }
-  .ht-cards a > p { font-size: 14px; }
   .ht-board { padding-block: 36px 50px; }
   .ht-chalk { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .ht-write { width: 100%; max-width: 320px; margin-inline: auto; }
@@ -363,13 +383,6 @@ html[lang="ja"] .ht main .ht-close .ht-brush { font-size: clamp(34px, 3.8vw, 54p
   .ht-paper .is-here::after { width: 20px; }
 }
 @media (max-width: 350px) {
-  .hp-cells span { width: 31px; }
-  .hp-kanji { gap: 2px; }
-  .hp-kanji b { font-size: 42px; }
-  .hp-page { padding-inline: 4px; }
-  .hp-page p { line-height: 1.55; }
-  .hp-levels { gap: 2px; font-size: 11px; }
-  .hp-levels span { padding: 3px 2px; }
   .hm .ht-paper span { width: 30px; height: 30px; font-size: 20px; }
 }
 @media (prefers-reduced-motion: reduce) {

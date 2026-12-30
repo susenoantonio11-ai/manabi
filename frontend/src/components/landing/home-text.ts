@@ -54,6 +54,8 @@ const id = {
     ],
     words: ["stasiun", "tiket"],
     minutes: "menit",
+    all: "Lihat semua program",
+    less: "Tampilkan lebih sedikit",
   },
   board: {
     title: "Coba tulis satu huruf sekarang.",
@@ -202,6 +204,8 @@ const en: HomeText = {
     ],
     words: ["station", "ticket"],
     minutes: "minutes",
+    all: "See all programs",
+    less: "Show fewer",
   },
   board: {
     title: "Try writing a letter right now.",
@@ -349,6 +353,8 @@ const ja: HomeText = {
     ],
     words: ["電車に乗る所", "乗るときに使う"],
     minutes: "分",
+    all: "すべてのプログラムを見る",
+    less: "閉じる",
   },
   board: {
     title: "いま、一\u2060文\u2060字書いてみましょう。",

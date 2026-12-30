@@ -52,8 +52,14 @@ export function HomeHero({ H, start, keep, welcome }: StartProps & { welcome: Re
   );
 }
 
+/** Urutan gambar dan penjelasan di home-cards.tsx dan classes.about. */
+const CARD_ORDER = ["intro", "vocab", "kanji", "grammar", "reading", "conversation", "jlpt", "jft"];
+/** Program utama yang langsung terlihat (docs/214). Sisanya dibuka tombol "Lihat semua program". */
+const MAIN_PROGRAMS = ["jlpt", "jft", "intro", "grammar"];
+
 export function HomeClasses({ H }: Props) {
   const { T } = useLandingText();
+  const [open, setOpen] = useState(false);
   const C = H.classes;
   const art = cardArt(C);
   const programs = [
@@ -61,27 +67,49 @@ export function HomeClasses({ H }: Props) {
     { href: "/course/jlpt", key: "jlpt", name: H.programs.jlpt },
     { href: "/course/jft", key: "jft", name: H.programs.jft },
   ];
-  return (
-    <section className="lp-wrap ht-classes" id="program" aria-labelledby="ht-t-classes">
-      <div className="ht-head">
-        <h2 id="ht-t-classes">
-          <span>
-            {C.title[0]}
-            <span lang="ja">{C.title[1]}</span>
-            {C.title[2]}{" "}
-          </span>
-          <span>{C.title[3]}</span>
-        </h2>
-        <p className="ht-lead">{C.body}</p>
-      </div>
-      <div className="ht-cards">
-        {programs.map((p, i) => (
-          <Link key={p.key} href={p.href} data-testid={`ht-class-${p.key}`}>
-            <div aria-hidden>{art[i]}</div>
+  const main = MAIN_PROGRAMS.map((k) => programs.find((p) => p.key === k)!);
+  const rest = programs.filter((p) => !MAIN_PROGRAMS.includes(p.key));
+  const cards = (list: typeof programs) =>
+    list.map((p) => {
+      const i = CARD_ORDER.indexOf(p.key);
+      return (
+        <Link key={p.key} href={p.href} data-testid={`ht-class-${p.key}`}>
+          <div aria-hidden>{art[i]}</div>
+          <div>
             <h3>{p.name}</h3>
             <p>{C.about[i]}</p>
-          </Link>
-        ))}
+          </div>
+        </Link>
+      );
+    });
+  return (
+    <section className="lp-wrap ht-classes" id="program" aria-labelledby="ht-t-classes">
+      <div className="ht-canvas">
+        <div className="ht-head">
+          <h2 id="ht-t-classes">
+            <span>
+              {C.title[0]}
+              <span lang="ja">{C.title[1]}</span>
+              {C.title[2]}{" "}
+            </span>
+            <span>{C.title[3]}</span>
+          </h2>
+          <p className="ht-lead">{C.body}</p>
+        </div>
+      </div>
+      <div className="ht-deck">
+        <div className="ht-cards">{cards(main)}</div>
+        <div className="ht-cards" id="ht-more" hidden={!open} data-testid="ht-more">
+          {cards(rest)}
+        </div>
+        <p className="ht-all">
+          <button type="button" aria-expanded={open} aria-controls="ht-more" onClick={() => setOpen((v) => !v)} data-testid="ht-all">
+            {open ? C.less : C.all}
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden>
+              <path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        </p>
       </div>
     </section>
   );
