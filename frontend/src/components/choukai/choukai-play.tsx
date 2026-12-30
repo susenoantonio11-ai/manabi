@@ -6,6 +6,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Play, Square } from "lucide-react";
+import { useSounding } from "@/lib/sounding";
 import { clipSrc, cutId, endOf, secondsOf, waveOf, type Cut } from "./choukai-master-data";
 
 const SLOW = 0.75;
@@ -26,6 +27,7 @@ export function useVoicePlayer(onDone?: (series: string) => void): VoicePlayer {
   const queue = useRef<{ series: string; cuts: Cut[]; index: number } | null>(null);
   const frame = useRef(0);
   const [now, setNow] = useState<Now | null>(null);
+  useSounding(now !== null);
   const [slow, setSlow] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   const slowRef = useRef(false);

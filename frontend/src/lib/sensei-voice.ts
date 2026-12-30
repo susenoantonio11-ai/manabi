@@ -8,6 +8,7 @@
  * per fonem, dan UI tidak mengklaimnya.
  */
 import { useEffect } from "react";
+import { setSounding } from "@/lib/sounding";
 import { guestHeaders, tryRefresh } from "@/lib/api";
 import { EMULATED_MALE_PITCH, jaVoices, speechSupported, TTS_VOLUME } from "@/lib/speech";
 
@@ -196,6 +197,7 @@ export class SenseiVoice {
   }
 
   private halt() {
+    setSounding(this, false);
     cancelAnimationFrame(this.raf);
     this.raf = 0;
     this.level = 0;
@@ -204,6 +206,7 @@ export class SenseiVoice {
 
   /** Analisis keras-pelan audio yang sedang diputar, untuk mulut avatar. */
   private meter(ctx: AudioContext) {
+    setSounding(this, true);
     const analyser = ctx.createAnalyser();
     analyser.fftSize = 1024;
     analyser.connect(ctx.destination);
@@ -437,6 +440,7 @@ export class SenseiVoice {
     const my = this.token;
     // Chrome memutus ucapan panjang setelah sekitar 15 detik tanpa memberi tahu, jadi dibaca per kalimat pendek
     for (const chunk of splitForVoice(text.slice(0, 1500), 150)) {
+      setSounding(this, true);
       const r = await this.utter(chunk, lang, rate, my);
       if (r !== "done") return r;
     }

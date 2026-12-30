@@ -6,6 +6,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { bookSound } from "@/components/about/curriculum-api";
+import { useSounding } from "@/lib/sounding";
 import SOUND from "./intro-sound.json";
 
 const FILE = "/intro/suara.m4a";
@@ -46,6 +47,7 @@ export function useIntroSound(): IntroSound {
   const turn = useRef(0);
   const timer = useRef(0);
   const [now, setNow] = useState<string | null>(null);
+  useSounding(now !== null);
   const [failed, setFailed] = useState(false);
   const rate = useRef(1);
   const [slow, setSlowState] = useState(false);

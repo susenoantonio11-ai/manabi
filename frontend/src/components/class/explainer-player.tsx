@@ -21,6 +21,7 @@ import { EXPLAIN_LANGS, clock, estimateSeconds, isFixedScene, sceneAudioUrl, sce
 import type { ExplainerVideo } from "@/lib/explainer-videos";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import type { SenseiVoice, ServerVoice } from "@/lib/sensei-voice";
+import { useSounding } from "@/lib/sounding";
 import { speechSupported } from "@/lib/speech";
 import { useSubtitles } from "@/lib/use-subtitles";
 import { pickView, readPref, savePref, type Explained, type ExplainPref } from "@/lib/use-explainers";
@@ -121,6 +122,7 @@ export function ExplainerPlayer({ scripts, sound, draft = false, room }: { scrip
   /** Papan menampilkan isi penuh, tetapi adegannya belum diputar: garis play tetap di awal adegan. */
   const [atStart, setAtStart] = useState(true);
   const [playing, setPlaying] = useState(false);
+  useSounding(playing);
   const [started, setStarted] = useState(false);
   const [ended, setEnded] = useState(false);
   const [waiting, setWaiting] = useState(false);

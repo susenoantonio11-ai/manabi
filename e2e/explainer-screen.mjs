@@ -154,6 +154,11 @@ const player = async (w, h, has) => {
   await p.waitForFunction(() => document.querySelector("[data-testid=explainer-screen]").dataset.controls === "off", null, { timeout: 6000 });
   ok((await p.locator(".pls-bar").evaluate((e) => new Promise((d) => setTimeout(() => d(getComputedStyle(e).opacity), 300)))) === "0" && (await p.locator(".scr-room").getAttribute("data-quiet")) !== null, `${name}: tombol dan foto chat hilang selama Sensei berbicara`);
   await shot(`${has}-${w}-berjalan`);
+  // Sapaan Sensei (docs/199) menunggu videonya selesai. Naskah contoh terlalu pendek untuk diperiksa.
+  if (has === "video") {
+    await p.waitForTimeout(6000);
+    ok((await at(id).getAttribute("data-playing")) === "true" && (await p.getByTestId("sensei-greeting").count()) === 0, `${name}: Sensei tidak menyapa selama pembahasan diputar`);
+  }
   const scr = await at("explainer-screen").boundingBox();
   const spot = [scr.x + scr.width * 0.4, scr.y + 60];
   if (phone) await p.touchscreen.tap(...spot);
