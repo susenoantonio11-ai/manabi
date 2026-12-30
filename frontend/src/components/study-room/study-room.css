@@ -382,3 +382,18 @@
   .rb-set .rb-lang select { width: 100%; }
   .rb-lang { justify-content: flex-start; align-self: start; }
 }
+/* Kamus dan pilihan di Ruang Belajar tanpa bingkai hitam */
+.rb .scr-dict-lang select, .rb .scr-dict input, .rb-desk input, .rb-desk textarea { border: 1px solid #d5cfbf; border-radius: 10px; }
+.rb-set select { border: 0; border-radius: 999px; padding: 0 10px; background: #f3efe4; font-weight: 700; }
+.rb-ladder { border: 0; border-radius: 999px; padding: 3px; gap: 2px; background: #f3efe4; }
+.rb-ladder button { border: 0; border-radius: 999px; background: transparent; }
+/* Tangga dengar sebagai lambang di samping ikon bahasa (user 2026-12-30 19:15 WIB) */
+.rb-tools .rb-set { flex: 0 1 auto; }
+.rb-tools .rb-ladder { display: inline-flex; align-self: center; margin-top: 6px; }
+.rb-tools .rb-ladder button { display: grid; place-items: center; width: 38px; min-height: 30px; padding: 0; }
+.rb-tools .rb-ladder svg { width: 17px; height: 17px; }
+.rb-tools .rb-ladder button:disabled { background: transparent; opacity: 0.35; }
+@media (max-width: 760px) {
+  .rb-tools .rb-ladder { grid-column: 1 / -1; justify-self: start; margin: 4px 0 2px; }
+  .rb-tools .rb-ladder button { width: 52px; min-height: 40px; }
+}

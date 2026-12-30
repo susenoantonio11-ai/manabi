@@ -376,3 +376,10 @@
 .rx-btn, .rx-papers button, .rx .sim-answers label, .rx-ask-sheet button, .rx-tabs button { border-color: #d5cfbf; }
 .rx .sim-passage, .rx .sim-audio, .rx-said, .rx-lessons, .rx-cards > section, .rx-ai, .rx-ask-boxes > div { border: 0; background: #faf6ec; }
 .rx .sim-explain { border-width: 1px; }
+/* Gaya kapsul yang sama dengan Ruang Belajar (user 2026-12-30 19:14 WIB "kerjakan") */
+.rx-book { border: 0; border-radius: 10px; }
+.rx-top { border-top: 0; }
+.rx-tools { border-block: 0; padding: 4px 0; }
+.rx-tools .rx-btn { border: 0; border-radius: 999px; }
+.rx-tools .rx-btn:not([aria-pressed="true"], .is-red, .is-dark, :disabled) { background: #f3efe4; }
+.rx-tools .rx-btn.is-end:not([aria-pressed="true"], .is-red) { background: #fff; border: 1px solid #d5cfbf; }

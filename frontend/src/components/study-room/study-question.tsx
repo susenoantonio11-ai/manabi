@@ -6,7 +6,7 @@
  */
 import { AiNote, Kotsu } from "@/components/exam/kotsu";
 import { useItemNotes } from "@/lib/question-notes";
-import { ArrowLeft, ArrowRight, ChevronDown, Ellipsis, Globe, MessageCircle, NotebookPen } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronDown, Ear, Ellipsis, Globe, KeyRound, Languages, MessageCircle, NotebookPen, ScrollText } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { DictionaryIcon } from "@/components/class/class-dictionary";
@@ -80,6 +80,9 @@ function Switch({ on, label, onClick, id, extra }: { on: boolean; label: string;
     </button>
   );
 }
+
+// Dengar dulu, Kata kunci, Naskah, Arti: lambang saja di samping ikon bahasa (user 2026-12-30 19:15 WIB)
+const LADDER_ICONS = [Ear, KeyRound, ScrollText, Languages];
 
 export function StudyQuestion(p: Props) {
   const { T, room, s, item: original, index, retry, bare, voice, prefs, onPrefs, view, onSession } = p;
@@ -339,6 +342,21 @@ export function StudyQuestion(p: Props) {
                   </select>
                 </label>
               </div>
+              {listening && !revealed && (
+                <div className="rb-ladder" role="group" aria-label={T.ladder} data-testid="study-ladder">
+                  {T.ladderSteps.map(([name, note], n) => {
+                    const Icon = LADDER_ICONS[n];
+                    return (
+                      <button key={name} type="button" aria-pressed={ladder === n} disabled={heard < Math.min(n, 2)} title={`${name} ${note}`} onClick={() => void climb(n)} data-testid={`ladder-${n}`}>
+                        <Icon aria-hidden />
+                        <span className="sr-only">
+                          {name} {note}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
           {closed && pace && <Pace T={ROOM_TEXT[locale]} seconds={pace} />}
@@ -356,16 +374,6 @@ export function StudyQuestion(p: Props) {
                   {item.image_asset_id && <MediaImage assetId={item.image_asset_id} alt="" className="rb-image" />}
                   {listening && !item.audio_asset_id && <p role="alert">{T.audioFailed}</p>}
                   {item.audio_asset_id && <StudyAudio T={T} assetId={item.audio_asset_id} startMs={item.audio_start_ms ?? null} endMs={item.audio_end_ms ?? null} onStart={quiet} onListened={() => setHeard((n) => n + 1)} />}
-                  {listening && !closed && !revealed && (
-                    <div className="rb-ladder" role="group" aria-label={T.ladder} data-testid="study-ladder">
-                      {T.ladderSteps.map(([name, note], n) => (
-                        <button key={name} type="button" aria-pressed={ladder === n} disabled={heard < Math.min(n, 2)} onClick={() => void climb(n)} data-testid={`ladder-${n}`}>
-                          {name}
-                          <small>{note}</small>
-                        </button>
-                      ))}
-                    </div>
-                  )}
                   {ladder > 0 && !revealed && script && !script.text && <p>{T.noScript}</p>}
                   {ladder === 1 && !revealed && keys && (
                     <ul className="rb-keys" data-testid="study-keywords">

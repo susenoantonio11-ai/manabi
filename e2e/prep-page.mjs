@@ -151,7 +151,7 @@ if (!ONLY || ONLY === "real") {
   await shot(p, "semua-1440");
   await t("prep-start").click();
   await t("study-question").waitFor();
-  ok(/^Semua kelas N3/.test(await p.locator("h1:visible").innerText()) && /class=all/.test(p.url()), "sesi semua kelas");
+  ok(/^Semua kelas N3/.test((await p.locator("h1:visible").getAttribute("title")) ?? "") && /class=all/.test(p.url()), "sesi semua kelas");
   await t("study-lesson").click();
   await p.waitForURL(/from=/);
   await t("class-back").first().waitFor();

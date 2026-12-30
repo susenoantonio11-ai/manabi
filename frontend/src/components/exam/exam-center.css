@@ -324,7 +324,7 @@ button.ec-no[aria-pressed="true"] { border-color: #111; }
   .ec-pick .exm-signboard h2 { font-size: 18.5px; }
   .ec-answer h2, .ec-goal h2, .ec-official h2 { font-size: 20px; }
   .ec-desk-pick { gap: 10px; margin-top: 10px; }
-  .ec-choose { grid-template-columns: 59px minmax(0, 1fr); gap: 7px; padding: 0 10px 10px; }
+  .ec-choose { grid-template-columns: 70px minmax(0, 1fr); gap: 7px; padding: 0 10px 10px; }
   .ec-choose h3 { font-size: 13px; }
   .ec-set { gap: 5px; }
   .ec-set button { min-height: 41px; padding: 2px; font-size: 13.5px; }
