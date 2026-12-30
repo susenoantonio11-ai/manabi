@@ -33,7 +33,7 @@ export function HomeFooter() {
             {/* eslint-disable-next-line @next/next/no-img-element -- foto kecil dari /public */}
             <img src={MANABI_SENSEI.icon} alt="" width={MANABI_SENSEI.iconSize} height={MANABI_SENSEI.iconSize} loading="lazy" />
             <span>
-              {F.ask}
+              <span className="hm-footer-ask">{F.ask}</span>
               <Link href="/tutor">{F.askLink}</Link>
             </span>
           </p>
