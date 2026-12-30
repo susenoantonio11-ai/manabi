@@ -18,7 +18,7 @@ from app.models import ExplainerVideo, LessonExplainer, User
 from app.models.enums import MediaKind, VerificationStatus
 from app.schemas.explainer import Issue, MaterialIn
 from app.schemas.explainer_video import DoneIn, FixIn, Match, ReadyScript, ScriptIn, VideoAdminOut, VideoItem, VideoOut, VideoPatch
-from app.services import audit, board_assistant, board_material, board_points, gestures, grammar_book, lesson_pattern, media_service, pattern_tips, script_marks, speech, spoken_script, tts, video_board, video_download, video_maker
+from app.services import audit, board_assistant, board_material, board_points, board_script, gestures, grammar_book, lesson_pattern, media_service, pattern_tips, script_marks, speech, spoken_script, tts, video_board, video_download, video_maker
 from app.services.explainer_frame import CLOSING, FIXED, fixed, framed
 from app.services.explainer_service import AI_WRITTEN, MAX_SECONDS, NO_KOTSU, _clean, _err, _hash, _keys_match, _stale, _tipped, _tok, build_source
 from app.services.storage import StorageError, get_storage, media_prefix, safe_name
@@ -549,6 +549,12 @@ def finish(db: Session, x: ExplainerVideo, body: DoneIn) -> None:
     x.points = None  # settle() memilih poinnya setelah materi dibaca
     board_material.apply(db, x, fresh=True)
     board_assistant.again(x)
+    if video_maker.state(x) == "done" and not x.board_ai and not x.board_material and (board := board_script.lay(x.source, x.lang, x.captions)):
+        # Dibuat dari naskah MANABI: papannya baris materi yang memang diucapkan, tanpa ditulis ulang AI (docs/217)
+        board = board_assistant._quiz(board, x.source["heading"])
+        spoken = [{k: v for k, v in c.items() if k not in ("role", "n")} for c in x.captions if not c.get("note")]
+        x.captions, x.points = _captions(spoken + board + board_assistant._sketch("", x.source["heading"], board), x), "done"
+        x.source = {**x.source, "board_format": board_assistant.FORMAT}
     if old and old != key:
         _remove(x.storage_backend, old)
 

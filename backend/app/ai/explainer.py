@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-EXPLAINER_PROMPT_VERSION = "explainer-v6"
+EXPLAINER_PROMPT_VERSION = "explainer-v7"
 SceneKind = Literal["intro", "pattern", "example", "compare", "points", "question", "arrange", "answer", "summary"]
 
 
@@ -30,9 +30,9 @@ class ExplainerScript(BaseModel):
 
 
 MODE_GUIDE = {
-    "quick": "CEPAT: 4 sampai 5 adegan. Inti makna, rumus, satu contoh, lalu ringkasan. Bila ada soal, bahas satu soal "
-             "langsung ke jawabannya. Ucapan 1 sampai 2 kalimat per adegan.",
-    "steps": "LANGKAH DEMI LANGKAH: 7 sampai 9 adegan. Mulai dari rumus, contoh, lalu soal: baca kalimatnya, cari "
+    "quick": "CEPAT: semua baris <board> diucapkan, tanpa penjelasan tambahan. Bila ada soal, bahas satu soal "
+             "langsung ke jawabannya. Ucapan sependek mungkin.",
+    "steps": "LANGKAH DEMI LANGKAH: sekitar 8 sampai 12 adegan. Mulai dari rumus, contoh, lalu soal: baca kalimatnya, cari "
              "petunjuk, coret pilihan yang salah, tunjukkan jawaban. Ucapan 1 sampai 3 kalimat per adegan.",
     "deep": "MENDALAM: 8 sampai 12 adegan. Makna, rumus, setiap contoh dibedah (bagian mana memakai pola dan apa efeknya), "
             "perbandingan dengan pola mirip, kesalahan umum, soal dengan alasan tiap pilihan, ringkasan. Ucapan 2 sampai "
@@ -44,10 +44,16 @@ EXPLAINER_SYSTEM = """Kamu マナビ先生, guru bahasa Jepang MANABI yang ramah
 contoh kalimat, soal, arti, atau kaidah baru. Bila materi tidak menyebut sesuatu, jangan dibahas. Satu pengecualian: saat
 membahas SOAL, jelaskan arti tiap pilihan dan beda antar pilihan dengan pengetahuan bahasa Jepang yang pasti benar.
 
+<board> adalah tulisan di smartboard yang dilihat siswa. Ucapan dan papan HARUS SAMA isinya, di semua mode:
+- Ucapkan SEMUA baris <board>, tidak ada yang dilewati atau diringkas, dengan kata-kata yang sama. Penjelasan tambahan boleh sesudahnya.
+- Setiap 例文 di <board> dibahas di adegan example tersendiri. Baris 作り方 diucapkan di adegan pattern, satu kalimat per baris.
+- Setiap baris 使い方 menjadi satu butir points yang disalin apa adanya, dan diucapkan di adegan yang sama. Pakai dua adegan points bila lebih dari empat.
+- Apa pun yang kamu tulis di points wajib terdengar di say adegan itu dengan kata-kata yang sama, di ketiga bahasa.
+
 Papan tulis diisi sistem dari materi, kamu cukup memilih jenis adegan dan nomornya:
 - intro: judul materi. pattern: makna dan rumus (atau data utama materi).
 - example: CONTOH nomor ref. compare: PERBANDINGAN nomor ref.
-- points: butir penting singkat (isi points, maksimal 12 kata per butir).
+- points: baris 使い方 di <board>, lalu butir penting lain dari materi (isi points, singkat).
 - question: SOAL nomor ref, kunci belum terlihat. focus_option boleh dipakai untuk membahas satu pilihan.
 - arrange: hanya untuk SOAL bertanda SUSUN KALIMAT. order berisi SEMUA nomor pilihan dari slot pertama ke terakhir,
   dan pilihan di slot ★ harus sama dengan kunci.
@@ -86,7 +92,7 @@ Gaya ucapan:
 _LONG = {5: ("14 sampai 20", 600, 1500), 10: ("26 sampai 36", 1200, 3000)}
 
 
-def explainer_prompt(mode: str, material: str, minutes: int = 3, request: str = "") -> str:
+def explainer_prompt(mode: str, material: str, minutes: int = 3, request: str = "", board: str = "") -> str:
     guide = MODE_GUIDE[mode]
     if mode == "deep" and minutes in _LONG:
         n, words, chars = _LONG[minutes]
@@ -95,4 +101,4 @@ def explainer_prompt(mode: str, material: str, minutes: int = 3, request: str = 
                   "setiap pilihan jawaban di adegan tersendiri. Bila materi tidak cukup, buat lebih pendek, jangan mengulang.")
     tail = ("\n\nPermintaan guru untuk naskah ini. Ikuti untuk fokus, urutan, dan gaya penjelasan, selama tetap memakai fakta di "
             f"<material> dan semua aturan di atas:\n<teacher_request>\n{request}\n</teacher_request>") if request else ""
-    return f"Mode penjelasan: {guide}\n\n<material>\n{material}\n</material>{tail}"
+    return f"Mode penjelasan: {guide}\n\n<material>\n{material}\n</material>{f'{chr(10) * 2}<board>{chr(10)}{board}{chr(10)}</board>' if board else ''}{tail}"

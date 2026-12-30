@@ -5070,6 +5070,8 @@
         "about2": "Sekitar {t} menit",
         "limit": "Batas {t}",
         "aboutCost": "Perkiraan biaya {a} dengan video dasar, {b} dengan Avatar 6",
+        "unsaid": "{n} tulisan papan belum diucapkan di naskah yang tersimpan, jadi tidak akan ada di papan videonya.",
+        "sameBoard": "Samakan naskah dengan papan",
         "tooLong": "Naskah ini kira-kira {t} lebih panjang dari batas, jadi biayanya lebih mahal. Tulisannya tidak dipotong otomatis.",
         "shorten": "Ringkas dengan AI",
         "sheetHint": "Dibacakan persis seperti yang ditulis, tanpa salam otomatis. Tulis salamnya sendiri bila perlu.",

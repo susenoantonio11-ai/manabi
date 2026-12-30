@@ -289,6 +289,7 @@ class MakerOut(BaseModel):
     sheet: bool = False
     repair: bool = Field(default=False, description="Hanya gerakannya yang diganti, suara dan papannya dari video asal (docs/95)")
     rates: dict[str, float] = Field(default_factory=dict, description="Perkiraan dolar per menit tiap mode")
+    unsaid: list[str] = Field(default_factory=list, description="Tulisan papan yang belum diucapkan di naskah (docs/217)")
     stale: bool = Field(default=False, description="Suara yang pernah jadi tidak cocok lagi dengan naskah atau gayanya")
 
 

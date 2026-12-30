@@ -281,7 +281,8 @@ def test_checks_flag_poor_writing(client, db, mock_ai):
     assert (3, "Isinya hampir sama dengan adegan 2") in msgs
     assert (None, "Materi ini punya soal, tetapi naskah tidak membahasnya") in msgs
     assert (4, "Kata asing di ucapan Jepang: formal") in msgs
-    assert not [m for m in msgs if m[0] == 2]
+    # Butir papan yang berbeda dari ucapannya disebut per bahasa (docs/217)
+    assert [m[1].split(":")[0] for m in msgs if m[0] == 2] == ["Tertulis di papan tetapi belum diucapkan (Jepang)", "Tertulis di papan tetapi belum diucapkan (Inggris)"]
 
 
 def register_admin_user(client, db):

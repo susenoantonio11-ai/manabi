@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 
 from app.schemas.explainer_video import SKETCHES
 
-BOARD_ASSISTANT_VERSION = "board-assistant-v2"
+BOARD_ASSISTANT_VERSION = "board-assistant-v3"
 Role = Literal["meaning", "text", "when", "form", "group", "change", "example", "points"]
 
 
@@ -43,9 +43,10 @@ sketch: satu nama gambar yang paling menggambarkan arti atau situasi pemakaianny
 
 Aturan:
 - JANGAN menulis sapaan, penutup, ajakan, pertanyaan ke siswa, pujian, perintah mengulang, atau obrolan Sensei.
-- Tulis kalimat papan, bukan salinan ucapan. Bahasanya sama dengan bahasa yang dipakai Sensei saat membahas hal itu.
+- Papan dan ucapan harus sama isinya: pakai kata-kata yang diucapkan Sensei, dipendekkan seperlunya, jangan diganti dengan istilah lain.
+  Semua kaidah, rumus, perubahan kata, dan contoh yang diajarkan di <speech> harus tertulis, selama jumlah barisnya cukup. Bahasanya sama dengan bahasa yang dipakai Sensei saat membahas hal itu.
 - sentence menunjuk kalimat PERTAMA yang membahas isi baris itu. Isi 0 bila Sensei tidak membahasnya. Jangan menebak nomor.
-- Contoh kalimat hanya dari ucapan. Baris lain yang tidak diucapkan hanya ditambahkan bila perlu supaya papan lengkap dan pasti benar.
+- Contoh kalimat hanya dari ucapan. Selain meaning dan form, baris yang tidak diucapkan tidak akan ditulis di papan, jadi jangan menambahkannya.
 - Bila ucapan berbeda dari <known> atau <file>, ikuti <known> dan <file>. Jangan mengarang.
 - Paling banyak 16 baris, tiap baris paling panjang 60 huruf, tanpa markdown."""
 

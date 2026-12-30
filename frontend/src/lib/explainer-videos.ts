@@ -139,6 +139,8 @@ const makerSchema = z.object({
   repair: z.boolean().default(false),
   /** Perkiraan dolar per menit tiap mode. */
   rates: z.record(z.string(), z.number()).default({}),
+  /** Tulisan papan yang belum diucapkan naskah ini, jadi tidak akan ada di papan videonya (docs/217). */
+  unsaid: z.array(z.string()).default([]),
 });
 export const makerVoicesSchema = z.object({ items: z.array(z.object({ id: z.string(), name: z.string(), preview: z.string().nullable(), same: z.boolean() })), char_price: z.number(), minute: paid.nullable(), note: z.string().nullable() });
 export type MakerVoices = z.infer<typeof makerVoicesSchema>;

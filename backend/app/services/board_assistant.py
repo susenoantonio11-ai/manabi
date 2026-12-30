@@ -35,6 +35,7 @@ SKETCH_SIZE = (110, 88)
 # Bila AI tidak memilih gambar yang ada di daftar
 _GUESS = (("stop", r"larang|dilarang|jangan|tidak boleh|禁止|ないで|don't|must not"), ("ask", r"izin|meminta|minta|permi|bolehkah|許可|お願い|ask"), ("clock", r"waktu|saat|selama|sebelum|sesudah|ketika|時間|間|とき|while|when"),
           ("talk", r"percakapan|berbicara|mengatakan|会話|話|speak|say"), ("heart", r"perasaan|ingin|suka|気持ち|たい|feel|want"), ("office", r"kerja|kantor|会社|仕事|work"), ("run", r"usaha|berusaha|努力|effort"))
+KEEP = ("meaning", "form")
 MAX_TEXT = 160
 MAX_FILE = 8000
 HEARD = 0.6                     # sebagian besar contoh kalimat harus terdengar di sekitar kalimat yang ditunjuk
@@ -288,6 +289,9 @@ def later(vid: uuid.UUID) -> None:
                 raise _err(409, "no_user", "Akun yang meminta penulisan papan sudah tidak ada. Tekan tombolnya sekali lagi.")
             sheet = _ask(db, user, x, speech)
             rows, skipped = lay(sheet.lines, speech)
+            # Papan sama dengan ucapan (docs/217): selain arti dan rumus yang wajib ada, yang tidak diucapkan tidak ditulis
+            skipped += [r["text"] for r in rows if r["ai"] == "added" and r["role"] not in KEEP]
+            rows = [r for r in rows if r["ai"] == "said" or r["role"] in KEEP]
             if not rows:
                 raise _err(502, "ai_empty", "AI tidak menemukan isi yang bisa ditulis di papan. Coba lagi, atau tulis permintaan yang lebih jelas.")
             rows = _quiz(_formula(rows, x.source), x.source["heading"])

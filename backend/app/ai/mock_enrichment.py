@@ -98,6 +98,17 @@ def mock_grammar_enrichment(user_content: str):
     return GrammarEnrichment(items=items)
 
 
+def _mock_board(text: str) -> dict[str, list[tuple[str, str]]]:
+    """Baris <board> per jenis: {ARTI: [(tulisan, arti)]}."""
+    import re
+    found = re.search(r"<board>\n(.*?)\n</board>", text, re.S)
+    out: dict[str, list[tuple[str, str]]] = {}
+    for name, line in re.findall(r"^\d+\. (ARTI|使い方|作り方|例文|コツ): (.+)$", found[1] if found else "", re.M):
+        a, _, b = line.partition(" | ")
+        out.setdefault(name, []).append((a, b))
+    return out
+
+
 def mock_explainer(user_content: str):
     """Naskah tiruan yang mengikuti data materi (jumlah contoh/soal dan kunci) supaya alur review bisa diuji."""
     import re
@@ -106,9 +117,18 @@ def mock_explainer(user_content: str):
     def say(what: str) -> LangText:
         return LangText(id=f"[MOCK] {what}. Perhatikan papan tulis.", ja="[MOCK] ここを見てください。いっしょに読みましょう。",
                         en=f"[MOCK] {what}. Look at the board.")
-    scenes = [Scene(kind="intro", say=say("Pembukaan")), Scene(kind="pattern", say=say("Makna dan rumus"))]
-    if "CONTOH 1:" in user_content:
-        scenes.append(Scene(kind="example", ref=1, say=say("Contoh pertama")))
+    board = _mock_board(user_content)
+    form, means = "。".join(a for a, _ in board.get("作り方", [])), re.search(r"^Arti: [^|]*\| (.+)$", user_content, re.M)
+    pattern = say("Makna dan rumus")
+    pattern.id += f" Artinya {board['ARTI'][0][0]}." if "ARTI" in board else ""
+    pattern.en += f" It means {means[1]}." if means else ""
+    if form:
+        pattern = LangText(**{k: f"{v} {form}。" for k, v in pattern.model_dump().items()})
+    scenes = [Scene(kind="intro", say=say("Pembukaan")), Scene(kind="pattern", say=pattern)]
+    for text, _ in board.get("使い方", []):
+        scenes.append(Scene(kind="points", points=[LangText(id=text, ja="[MOCK] 使い方", en="[MOCK] Usage")], say=LangText(id=text, ja="[MOCK] 使い方", en="[MOCK] Usage")))
+    for n, ja, tid, ten in re.findall(r"^CONTOH (\d+): (.*?) \| (.*?) \| (.*)$", user_content, re.M)[:3]:
+        scenes.append(Scene(kind="example", ref=int(n), say=LangText(id=f"[MOCK] {ja} {tid}", ja=f"[MOCK] {ja}", en=f"[MOCK] {ja} {ten}")))
     if "PERBANDINGAN 1:" in user_content:
         scenes.append(Scene(kind="compare", ref=1, say=say("Perbandingan")))
     key = re.search(r"SOAL 1(?: \[SUSUN KALIMAT, tanda bintang di slot (\d+) dari (\d+)\])?:.*?KUNCI: (\d+)", user_content, re.S)
@@ -121,7 +141,7 @@ def mock_explainer(user_content: str):
             scenes.append(Scene(kind="arrange", ref=1, order=order, say=say("Susun kalimat")))
         scenes.append(Scene(kind="answer", ref=1, focus_option=answer, say=say("Jawaban")))
     point = LangText(id="[MOCK] Ingat rumusnya.", ja="[MOCK] 形をおぼえましょう。", en="[MOCK] Remember the form.")
-    scenes.append(Scene(kind="summary", points=[point], say=say("Ringkasan")))
+    scenes.append(Scene(kind="summary", points=[point], say=point))
     return ExplainerScript(scenes=scenes)
 
 
