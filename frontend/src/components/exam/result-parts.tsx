@@ -1,6 +1,7 @@
 "use client";
 
 /** Bagian yang sama di semua hasil ujian dan kuis (docs/125): nama ruang, jalan pulang, kartu pelajaran, dan soal yang dibuka lagi. */
+import { ScriptText } from "@/components/study-room/script-text";
 import { usePrefs } from "@/components/study-room/use-prefs";
 import { useItemNotes } from "@/lib/question-notes";
 import Link from "next/link";
@@ -228,7 +229,9 @@ export function WayHome({ T, s, item: plain, no, children }: { T: RoomText; s: P
                 {item.transcript_ja && (
                   <>
                     <b>{t("ses.skrip_audio")}</b>
-                    <p lang="ja">{item.transcript_ja}</p>
+                    <p lang="ja">
+                      <ScriptText text={item.transcript_ja} />
+                    </p>
                   </>
                 )}
               </details>

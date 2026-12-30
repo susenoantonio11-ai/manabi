@@ -104,6 +104,9 @@ async function read(text: string, lang: string, translate: boolean) {
   return out;
 }
 
+/** Furigana saja, tanpa AI. */
+export const readText = (text: string) => read(text, "id", false);
+
 const rows = (text: string | null | undefined) => (text ?? "").split(/\r?\n/).filter((x) => x.trim());
 
 /** Furigana untuk bacaan, soal, dan pilihan dalam satu permintaan, lalu terjemahannya bila diminta. */

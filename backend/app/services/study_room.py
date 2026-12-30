@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.models import ExamSession, MediaAsset, Question, QuestionExplanation, UserAnswer
 from app.models.enums import Category, ExplanationKind, PracticeMode
 from app.models.learning import ExamSessionQuestion
+from app.services import audio_script
 from app.services.practice_service import _err
 
 State = Literal["alone", "helped", "again"]
@@ -118,6 +119,10 @@ def script(db: Session, s: ExamSession, qid: uuid.UUID) -> str | None:
     text = q.effective_passage_ja
     if not text and q.audio_asset_id and q.audio_start_ms is None:
         text = db.scalar(select(MediaAsset.transcript_ja).where(MediaAsset.id == q.audio_asset_id))
+    if not text:
+        why = db.scalar(select(QuestionExplanation.content["text"].astext).where(
+            QuestionExplanation.question_id == qid, QuestionExplanation.language == "id", QuestionExplanation.kind == ExplanationKind.CORRECT_ANSWER))
+        text = audio_script.split(why)[1]
     if _answered(db, s, qid) is None:
         _write(db, s, qid, {"help": True, "script": True})
     return text or None

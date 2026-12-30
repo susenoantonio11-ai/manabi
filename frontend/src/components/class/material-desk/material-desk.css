@@ -181,6 +181,14 @@
 .tm .t-q.is-ok .t-no { border-color: #1f5f46; background: #1f5f46; color: #fff; }
 .tm .t-q.is-look .t-no { background: #fff3cc; }
 .tm .t-kd { font-weight: 700; }
+/* Hiragana di atas kanji: naskah, soal, dan pilihan (docs/210) */
+.tm .t-hira { display: inline-flex; align-items: center; gap: 7px; min-height: 28px; padding: 0 10px; border: 1px solid #d5d8e0; border-radius: 8px; background: #fff; font-size: 13px; font-weight: 600; }
+.tm .t-hira > i { position: relative; width: 28px; height: 16px; border: 1px solid #5b564b; border-radius: 9px; background: #fff; }
+.tm .t-hira > i::after { content: ""; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: #111; }
+.tm .t-hira[aria-pressed="true"] > i { border-color: #1f5f46; background: #1f5f46; }
+.tm .t-hira[aria-pressed="true"] > i::after { left: 14px; background: #fff; }
+.tm .t-q rt { color: #111; }
+.tm .t-ops button:has(rt) { line-height: 2; }
 .tm .t-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
 .tm .t-tags span { padding: 3px 10px; border-radius: 6px; background: #f0ece2; font-size: 13px; font-weight: 600; }
 .tm .t-tags .is-ok { background: #d6ebdf; }

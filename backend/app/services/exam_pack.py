@@ -25,7 +25,7 @@ from app.models.enums import AnswerOrigin, Category, MediaKind, SourceType, Veri
 from app.models.question_bank import QuestionBankFolder, QuestionBankRecord, QuestionBankRecordQuestion, QuestionBankTransfer
 from app.schemas.question_bank import QBFolderIn, TransferIn
 from app.schemas.questions import QuestionIn
-from app.services import audit, curriculum_book, furigana, question_bank_service as qb, question_kind, question_service
+from app.services import audio_script, audit, curriculum_book, furigana, question_bank_service as qb, question_kind, question_service
 from app.services.storage import StorageError, get_storage
 
 FORMAT = "manabi-exam-pack/1"
@@ -381,10 +381,11 @@ def view(db: Session, rid: uuid.UUID) -> PackView:
         tips = next((e.content.get("key_points") or [] for e in notes.get(q.id, [])
                      if e.kind == ExplanationKind.EXAM_STRATEGY and e.language == "id" and not e.content.get("stale")), [])
         options = sorted(q.options, key=lambda o: o.position)
+        said, why = audio_script.heard(q.category == Category.LISTENING, q.effective_passage_ja, text.get("explanation"))
         items.append(PackItem(
             id=q.id, no=n, category=q.category, kind=q.question_type or "", prompt=q.prompt_ja or "", stem=q.stem_ja, target=q.target_text or "",
-            passage=q.effective_passage_ja or "", options=[o.text_ja for o in options], answer=next((i for i, o in enumerate(options, 1) if o.is_correct), 0),
-            explanation=text.get("explanation") or "", translation=text.get("translation_id") or "", tip=next((t for t in tips if t), ""), audio_asset_id=q.audio_asset_id,
+            passage=said or "", options=[o.text_ja for o in options], answer=next((i for i, o in enumerate(options, 1) if o.is_correct), 0),
+            explanation=why or "", translation=text.get("translation_id") or "", tip=next((t for t in tips if t), ""), audio_asset_id=q.audio_asset_id,
             audio_start_ms=q.audio_start_ms, audio_end_ms=q.audio_end_ms, image_asset_id=q.image_asset_id))
     return PackView(**pack.model_dump(), items=items)
 

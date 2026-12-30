@@ -1,6 +1,7 @@
 "use client";
 
 /** Isi soal semua ruang ujian (petunjuk, bacaan, soal, pilihan radio yang bisa dengan keyboard, audio) dan pembahasannya. */
+import { ScriptText } from "@/components/study-room/script-text";
 import { usePrefs } from "@/components/study-room/use-prefs";
 import { useItemNotes } from "@/lib/question-notes";
 import { AiNote, Kotsu } from "./kotsu";
@@ -27,8 +28,9 @@ export function QuestionContent({ s, item, furigana, onChoose, tags, children }:
   const stem = tokenArrayFrom(f?.tokens);
   const listening = item.category === "listening";
   const shown = !listening || item.revealed ? item.passage_ja : null;
+  const reading = furigana && (item.revealed || furiganaAllowed(s));
   return (
-    <CollectZone className={furigana && (item.revealed || furiganaAllowed(s)) ? "sim-body" : "sim-body furigana-hidden"} source={{ module: item.category === "reading" ? "reading" : "practice", questionId: isPreviewId(s.id) ? undefined : item.question_id }}>
+    <CollectZone className={reading ? "sim-body" : "sim-body furigana-hidden"} source={{ module: item.category === "reading" ? "reading" : "practice", questionId: isPreviewId(s.id) ? undefined : item.question_id }}>
       <ReadSplit
         passage={shown}
         read={
@@ -40,7 +42,7 @@ export function QuestionContent({ s, item, furigana, onChoose, tags, children }:
             {/* Bacaan 聴解 adalah skrip audio: server baru mengirimnya setelah ujian selesai */}
             {shown && (
               <div className="sim-passage" lang="ja" tabIndex={0}>
-                {passage ? <FuriganaText tokens={passage} inline /> : shown}
+                {passage ? <FuriganaText tokens={passage} inline /> : <ScriptText text={shown} on={reading} />}
               </div>
             )}
           </>
@@ -88,7 +90,9 @@ export function Explanation({ item: plain }: { item: SessionItem }) {
       {item.transcript_ja && (
         <details>
           <summary>{t("ses.skrip_audio")}</summary>
-          <p lang="ja">{item.transcript_ja}</p>
+          <p lang="ja">
+            <ScriptText text={item.transcript_ja} />
+          </p>
         </details>
       )}
       {!isPreviewId(item.question_id) && (

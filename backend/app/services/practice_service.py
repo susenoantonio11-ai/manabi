@@ -27,7 +27,7 @@ from app.schemas.practice import (
     AvailabilityOut, ClassHistoryItem, ClassHistoryOut, ItemAnswer, PracticeCountOut, OptionPublic, PracticeCreate, SessionBrief, SessionFilters, SessionItem,
     SessionOut,
 )
-from app.services import audit, srs
+from app.services import audio_script, audit, srs
 from app.services.question_service import visible_clause
 
 INSTANT = {PracticeMode.LEARNING, PracticeMode.REVIEW, PracticeMode.RANDOM, PracticeMode.BOOKMARK}
@@ -479,6 +479,7 @@ def session_items(db: Session, items: list[ExamSessionQuestion], answers: dict[u
         revealed = closed or (instant and a is not None) or q.id in opened
         correct_opt = next((o.id for o in q.options if o.is_correct), None)
         note = {o.id: notes.get(q.id, {}).get(o.position) for o in q.options} if revealed else {}
+        said, why = audio_script.heard(q.category == Category.LISTENING, q.effective_passage_ja, texts.get((q.id, ExplanationKind.CORRECT_ANSWER)))
         ans = None
         if a is not None or revealed:
             ans = ItemAnswer(selected_option_id=a.selected_option_id if a else None,
@@ -489,13 +490,13 @@ def session_items(db: Session, items: list[ExamSessionQuestion], answers: dict[u
             position=it.position, question_id=q.id, code=q.code, section=it.section, marked=it.marked_for_review,
             category=q.category, question_type=q.question_type, prompt_ja=q.prompt_ja,
             # Skrip audio 聴解 tidak dikirim sebelum jawaban dibuka (Exam Mode ditegakkan di server)
-            passage_ja=q.effective_passage_ja if (q.category != Category.LISTENING or revealed) else None,
+            passage_ja=said if (q.category != Category.LISTENING or revealed) else None,
             passage_id=q.passage_id if q.category == Category.READING else None,
             stem_ja=q.stem_ja, target_text=q.target_text,
             options=[OptionPublic(id=o.id, position=o.position, text_ja=o.text_ja) for o in sorted(q.options, key=lambda o: o.position)],
             furigana=furi.get(q.id), answer=ans, revealed=revealed,
             answer_origin=q.answer_origin if revealed else None,
-            explanation=texts.get((q.id, ExplanationKind.CORRECT_ANSWER)) if revealed else None,
+            explanation=why if revealed else None,
             translation_id=texts.get((q.id, ExplanationKind.TRANSLATION_ID)) if revealed else None,
             audio_asset_id=q.audio_asset_id, image_asset_id=q.image_asset_id,
             audio_start_ms=q.audio_start_ms, audio_end_ms=q.audio_end_ms,

@@ -22,6 +22,7 @@ import { FullArea } from "@/components/exam/full-view";
 import { QuestionBody } from "@/components/practice/session-player";
 import { AnswerOriginBadge, CategoryBadge } from "@/components/questions/badges";
 import { FuriganaText, tokenArrayFrom } from "@/components/questions/japanese-text";
+import { ScriptText } from "@/components/study-room/script-text";
 import { SceneBackdrop } from "@/components/theme/scene-backdrop";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
@@ -461,7 +462,7 @@ function QuizView({ m, aiKeys }: { m: MaterialDetail; aiKeys: boolean }) {
       <div className="space-y-2">
         {text ? (
           <p lang={tab === "transcript" ? "ja" : undefined} className="whitespace-pre-wrap">
-            {text}
+            {tab === "transcript" ? <ScriptText text={text} /> : text}
           </p>
         ) : (
           <p className="text-[var(--pc-muted)]">{t("lw.notAvailable")}</p>

@@ -2,7 +2,12 @@
 
 /** Satu soal di meja tinjau: dibaca, dipilih jawabannya, dan diubah di tempat. Dipakai soal hasil impor dan soal kuis (docs/131). */
 import { useState, type ReactNode } from "react";
-import { StemText } from "@/components/questions/japanese-text";
+import { FuriganaText, StemText } from "@/components/questions/japanese-text";
+import { useRuby } from "@/components/study-room/script-text";
+import { hasKanji } from "@/components/study-room/study-data";
+import { STUDY_TEXT } from "@/components/study-room/study-text";
+import { usePrefs } from "@/components/study-room/use-prefs";
+import { useI18n } from "@/lib/i18n/auth-i18n";
 import type { DeskText } from "./desk-text";
 import { Field } from "./parts";
 
@@ -47,13 +52,19 @@ export function QuestionCard({ T, no, tags, q, kind, listening, hasPassage, medi
   const [draft, setDraft] = useState<QuestionText | null>(null);
   const set = (p: Partial<QuestionText>) => setDraft((d) => d && { ...d, ...p });
   const put = (list: string[], i: number, v: string) => q.options.map((_, j) => (j === i ? v : (list[j] ?? "")));
+  // Hiragana di atas kanji untuk naskah, soal, dan pilihannya. Satu pilihan untuk semua soal di halaman, diingat di perangkat.
+  const { locale } = useI18n();
+  const [prefs, setPrefs] = usePrefs();
+  const japanese = [q.passage, q.stem, ...q.options];
+  const ruby = useRuby(japanese, prefs.furigana);
+  const stem = ruby ? <FuriganaText tokens={ruby[1]} target={q.target || null} overlap className="t-stem" /> : <StemText text={q.stem} target={q.target || null} className="t-stem" />;
   const source = (
     <>
       {media}
       {q.passage && (
         <div className="t-pas" tabIndex={0} role="region" aria-label={listening ? T.script : T.passage}>
           <small>{listening ? T.script : T.passage}</small>
-          <p lang="ja">{q.passage}</p>
+          <p lang="ja">{ruby ? <FuriganaText tokens={ruby[0]} inline /> : q.passage}</p>
         </div>
       )}
     </>
@@ -63,6 +74,12 @@ export function QuestionCard({ T, no, tags, q, kind, listening, hasPassage, medi
       <header>
         <b className="t-no">{no}</b>
         {kind && <span className="t-kd">{kind}</span>}
+        {japanese.some(hasKanji) && (
+          <button type="button" className="t-hira" aria-pressed={prefs.furigana} onClick={() => setPrefs({ furigana: !prefs.furigana })} data-testid={`${testId}-hiragana`}>
+            <i aria-hidden />
+            {STUDY_TEXT[locale].hiragana}
+          </button>
+        )}
         <span className="t-tags">{tags}</span>
       </header>
       {draft ? (
@@ -82,7 +99,7 @@ export function QuestionCard({ T, no, tags, q, kind, listening, hasPassage, medi
           {fixed ? (
             <div>
               {source}
-              <StemText text={q.stem} target={q.target || null} className="t-stem" />
+              {stem}
             </div>
           ) : (
             <Field label={T.stem} wide>
@@ -130,13 +147,13 @@ export function QuestionCard({ T, no, tags, q, kind, listening, hasPassage, medi
       ) : (
         <>
           {source}
-          {q.stem && <StemText text={q.stem} target={q.target || null} className="t-stem" />}
+          {q.stem && stem}
           <ol className="t-ops">
             {q.options.map((o, i) => (
               <li key={i}>
                 <button type="button" aria-pressed={q.answer === i + 1} disabled={locked || busy || fixed} title={locked || fixed ? undefined : T.setRight} onClick={() => q.answer !== i + 1 && onAnswer?.(i + 1)} data-testid={`${testId}-pick-${i + 1}`}>
                   <i>{i + 1}</i>
-                  <span lang="ja">{o || "…"}</span>
+                  <span lang="ja">{ruby && o ? <FuriganaText tokens={ruby[i + 2]} inline /> : o || "…"}</span>
                   {q.answer === i + 1 && <em>{T.right}</em>}
                 </button>
                 {q.notes?.[i] && <small>{q.notes[i]}</small>}

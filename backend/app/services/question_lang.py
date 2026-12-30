@@ -14,7 +14,7 @@ from app.ai.question_lang import NOTES_SYSTEM, QUESTION_NOTES_PROMPT_VERSION, Qu
 from app.ai.study_reader import LANG_NAME, READER_TRANSLATE_PROMPT_VERSION
 from app.models import AITextResult, Question, QuestionExplanation, User
 from app.models.enums import Category, ExplanationKind
-from app.services import ai_store, audit, study_reader
+from app.services import ai_store, audio_script, audit, study_reader
 
 NOTES = "question_notes"
 STEP = 3            # soal per permintaan, supaya satu permintaan tidak melewati batas waktu server
@@ -64,10 +64,10 @@ def _rows(text: str | None) -> list[str]:
     return [x for x in (text or "").replace("\r\n", "\n").split("\n") if x.strip()]
 
 
-def _texts(q: Question) -> list[str]:
+def _texts(q: Question, script: str = "") -> list[str]:
     """Teks soal persis seperti yang diminta Ruang Belajar dan Persiapan (useLines): bacaan, soal, lalu pilihannya."""
     tail = _rows(q.stem_ja) + [_BREAK.sub(" ", o.text_ja) for o in sorted(q.options, key=lambda o: o.position)]
-    passage = _rows(q.effective_passage_ja)
+    passage = _rows(script or q.effective_passage_ja)
     out = ["\n".join(passage + tail)]
     if q.category == Category.LISTENING and passage:
         out.append("\n".join(tail))         # sebelum dijawab naskahnya belum ikut
@@ -78,7 +78,12 @@ def _line_key(lang: str, text: str) -> str:
     return ai_store.fingerprint("reader_translate", READER_TRANSLATE_PROMPT_VERSION, lang, [s["ja"] for s in study_reader.split_sentences(text)])
 
 
-def _sources(db: Session, qs: list[Question]) -> dict[uuid.UUID, Notes]:
+class Source(Notes):
+    """script = naskah 聴解 yang tertulis di dalam penjelasannya (docs/210), sudah dikeluarkan dari why."""
+    script: str = ""
+
+
+def _sources(db: Session, qs: list[Question]) -> dict[uuid.UUID, Source]:
     out: dict[uuid.UUID, dict] = {q.id: {} for q in qs}
     for e in db.scalars(sa.select(QuestionExplanation).where(
             QuestionExplanation.question_id.in_(list(out)), QuestionExplanation.language == "id", QuestionExplanation.kind.in_(
@@ -97,13 +102,14 @@ def _sources(db: Session, qs: list[Question]) -> dict[uuid.UUID, Notes]:
     for q in qs:
         o = out[q.id]
         by = o.get("notes") or {}
-        notes[q.id] = Notes(why=(o.get("why") or "")[:MAX_NOTE], meaning=(o.get("meaning") or "")[:MAX_NOTE], points=(o.get("points") or [])[:8],
+        said, why = audio_script.heard(q.category == Category.LISTENING, q.effective_passage_ja, o.get("why"))
+        notes[q.id] = Source(script="" if q.effective_passage_ja else said or "", why=(why or "")[:MAX_NOTE], meaning=(o.get("meaning") or "")[:MAX_NOTE], points=(o.get("points") or [])[:8],
                             options=[by.get(x.position, "") for x in sorted(q.options, key=lambda x: x.position)][:6] if by else [])
     return notes
 
 
-def _keys(q: Question, n: Notes, lang: str) -> list[str]:
-    keys = [_line_key(lang, t) for t in _texts(q)]
+def _keys(q: Question, n: Source, lang: str) -> list[str]:
+    keys = [_line_key(lang, t) for t in _texts(q, n.script)]
     if lang != "id" and not n.empty():
         keys.append(_notes_key(lang, n))
     return keys
@@ -130,7 +136,7 @@ def status(db: Session, qids: list[uuid.UUID]) -> LangStatus:
     src = _sources(db, qs)
     keys = {(lang, q.id): _keys(q, src[q.id], lang) for lang in LANG_NAME for q in qs}
     have = ai_store.have(db, [k for ks in keys.values() for k in ks])
-    chars = sum(len(t) for q in qs for t in _texts(q)) + sum(len(p) for q in qs for p in src[q.id].parts())
+    chars = sum(len(t) for q in qs for t in _texts(q, src[q.id].script)) + sum(len(p) for q in qs for p in src[q.id].parts())
     return LangStatus(total=len(qs), chars=chars,
                       langs=[LangState(lang=lang, ready=sum(all(k in have for k in keys[lang, q.id]) for q in qs)) for lang in LANG_NAME])
 
@@ -160,7 +166,7 @@ def make(db: Session, admin: User, qids: list[uuid.UUID], lang: str, step: int =
     have = ai_store.have(db, [k for ks in keys.values() for k in ks])
     todo = [q for q in qs if not all(k in have for k in keys[q.id])][:step]
     for q in todo:
-        for t in _texts(q):
+        for t in _texts(q, src[q.id].script):
             study_reader.reader(db, None, text=t, translate=True, lang=lang)
         if lang != "id" and not src[q.id].empty():
             _translate_notes(db, src[q.id], lang)
