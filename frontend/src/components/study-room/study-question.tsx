@@ -6,7 +6,7 @@
  */
 import { AiNote, Kotsu } from "@/components/exam/kotsu";
 import { useItemNotes } from "@/lib/question-notes";
-import { ArrowLeft, ArrowRight, ChevronDown, Ear, Ellipsis, Globe, KeyRound, Languages, MessageCircle, NotebookPen, ScrollText } from "lucide-react";
+import { ArrowLeft, ArrowRight, AudioLines, ChevronDown, Ear, Ellipsis, Globe, KeyRound, Languages, MessageCircle, NotebookPen, ScrollText } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { DictionaryIcon } from "@/components/class/class-dictionary";
@@ -106,6 +106,7 @@ export function StudyQuestion(p: Props) {
   const [shown, setShown] = useState<boolean | null>(null);
   const [hints, setHints] = useState<StudyHints | null>(null);
   const [heard, setHeard] = useState(0);
+  const [started, setStarted] = useState(false);
   const [ladder, setLadder] = useState(0);
   const [script, setScript] = useState<{ text: string | null } | null>(null);
   const [line, setLine] = useState<number | null>(null);
@@ -137,15 +138,18 @@ export function StudyQuestion(p: Props) {
       });
   };
 
-  const translate = !closed && allow("translation") && (shown ?? (revealed && prefs.translate));
-  const text = listening ? (revealed ? (item.transcript_ja ?? item.passage_ja) : ladder >= 2 ? (script?.text ?? null) : null) : item.passage_ja;
+  // Terjemahan hanya lewat satu lambang di samping Naskah: di soal mendengar lambang Arti, di kelas lain lambang yang sama
+  const translate = !closed && allow("translation") && (listening ? ladder === 3 : (shown ?? (revealed && prefs.translate)));
+  // Naskah audio hanya tampil saat lambang Naskah atau Arti ditekan, juga sesudah soalnya dijawab
+  const spokenText = revealed ? (item.transcript_ja ?? item.passage_ja ?? null) : (script?.text ?? null);
+  const text = listening ? (ladder >= 2 && (revealed || heard >= 2) ? spokenText : null) : item.passage_ja;
   const { lines, translating, trError } = useLines(item, text, prefs.lang, translate || (!closed && ladder === 3));
   const covered = revealed ? null : coveredWord(item);
   const target = item.category === "kanji" || item.category === "vocabulary" ? item.target_text : null;
   const full = [item.passage_ja && !listening ? item.passage_ja : text, item.stem_ja].filter(Boolean).join("\n");
   const boardText = covered ? full.replaceAll(covered, "　") : full;
   const words = useBoardWords(boardText, !closed && allow("dictionary"));
-  const keys = useKeyWords(!revealed && ladder === 1 ? (script?.text ?? null) : null, locale);
+  const keys = useKeyWords(listening && ladder === 1 ? spokenText : null, locale);
   const evidence = evidenceOf(item, lines.passage);
 
   // ---------------------------------------------------------------- suara
@@ -197,9 +201,17 @@ export function StudyQuestion(p: Props) {
       setBusy(false);
     }
   };
+  /** Kata kunci terbuka begitu audionya diputar (dan terbuka sendiri saat selesai satu kali), Naskah dan Arti sesudah dua kali. Sesudah dijawab semuanya terbuka. */
+  const locked = (n: number) => !revealed && (n === 1 ? !started && heard < 1 : n === 3 ? !allow("translation") && heard < 2 : heard < Math.min(n, 2));
+  /** Naskah baru boleh tampil sesudah dua kali dengar atau sesudah dijawab. Arti sebelum itu hanya menerjemahkan pertanyaan dan pilihannya. */
+  const scriptOpen = revealed || heard >= 2;
   const climb = async (n: number) => {
     setLadder(n);
-    if (n === 0 || script) return;
+    if (n === 3 && !revealed) help();
+    if (n === 0 || script || revealed || (n >= 2 && !scriptOpen)) return;
+    await fetchScript();
+  };
+  const fetchScript = async () => {
     helped.current = true;
     try {
       setScript(await sessionApi(`${base}/study/script`, studyScriptSchema, { method: "POST", body: { question_id: id } }));
@@ -268,16 +280,6 @@ export function StudyQuestion(p: Props) {
                   {line !== null ? T.stop : T.listen}
                 </button>
               )}
-              {allow("translation") && <Switch
-                id="translate"
-                on={translate}
-                label={T.translation}
-                onClick={() => {
-                  if (!translate) help();
-                  setShown(!translate);
-                  onPrefs({ translate: !translate });
-                }}
-              />}
               {allow("dictionary") && <button
                 type="button"
                 aria-pressed={desk.open && desk.tab === "dict"}
@@ -311,13 +313,15 @@ export function StudyQuestion(p: Props) {
               </button>
               <div className="rb-set">
                 {voice.voices.length > 0 && (
-                  <label>
-                    {T.voice}
-                    <select value={voice.voice} onChange={(e) => voice.pickVoice(e.target.value === "female" ? "female" : "male")}>
-                      <option value="male">{T.male}</option>
-                      <option value="female">{T.female}</option>
-                    </select>
-                  </label>
+                  <button type="button" className="rb-lang rb-voice" title={`${T.voice}: ${voice.voice === "female" ? T.female : T.male}`} onClick={() => voice.pickVoice(voice.voice === "female" ? "male" : "female")} data-testid="study-voice">
+                    <AudioLines aria-hidden />
+                    <span lang="ja" translate="no" aria-hidden>
+                      {voice.voice === "female" ? "女" : "男"}
+                    </span>
+                    <span className="sr-only">
+                      {T.voice}: {voice.voice === "female" ? T.female : T.male}
+                    </span>
+                  </button>
                 )}
                 <label>
                   {T.speed}
@@ -342,12 +346,30 @@ export function StudyQuestion(p: Props) {
                   </select>
                 </label>
               </div>
-              {listening && !revealed && (
+              {!listening && allow("translation") && (
+                <div className="rb-ladder" role="group" aria-label={T.translation}>
+                  <button
+                    type="button"
+                    aria-pressed={translate}
+                    title={T.translation}
+                    onClick={() => {
+                      if (!translate) help();
+                      setShown(!translate);
+                      onPrefs({ translate: !translate });
+                    }}
+                    data-testid="study-translate"
+                  >
+                    <Languages aria-hidden />
+                    <span className="sr-only">{T.translation}</span>
+                  </button>
+                </div>
+              )}
+              {listening && (
                 <div className="rb-ladder" role="group" aria-label={T.ladder} data-testid="study-ladder">
                   {T.ladderSteps.map(([name, note], n) => {
                     const Icon = LADDER_ICONS[n];
                     return (
-                      <button key={name} type="button" aria-pressed={ladder === n} disabled={heard < Math.min(n, 2)} title={`${name} ${note}`} onClick={() => void climb(n)} data-testid={`ladder-${n}`}>
+                      <button key={name} type="button" aria-pressed={ladder === n} aria-disabled={locked(n) || undefined} title={`${name} ${note}`} onClick={() => (locked(n) ? toast(T.ladderWait[Math.min(n, 2) - 1]) : void climb(n))} data-testid={`ladder-${n}`}>
                         <Icon aria-hidden />
                         <span className="sr-only">
                           {name} {note}
@@ -373,9 +395,17 @@ export function StudyQuestion(p: Props) {
                   )}
                   {item.image_asset_id && <MediaImage assetId={item.image_asset_id} alt="" className="rb-image" />}
                   {listening && !item.audio_asset_id && <p role="alert">{T.audioFailed}</p>}
-                  {item.audio_asset_id && <StudyAudio T={T} assetId={item.audio_asset_id} startMs={item.audio_start_ms ?? null} endMs={item.audio_end_ms ?? null} onStart={quiet} onListened={() => setHeard((n) => n + 1)} />}
-                  {ladder > 0 && !revealed && script && !script.text && <p>{T.noScript}</p>}
-                  {ladder === 1 && !revealed && keys && (
+                  {item.audio_asset_id && <StudyAudio T={T} assetId={item.audio_asset_id} startMs={item.audio_start_ms ?? null} endMs={item.audio_end_ms ?? null} onStart={() => {
+                        quiet();
+                        setStarted(true);
+                      }}
+                      onListened={() => {
+                        setHeard((n) => n + 1);
+                        if (!revealed && heard === 0 && ladder === 0) void climb(1);
+                        if (!revealed && heard === 1 && ladder === 3 && !script) void fetchScript();
+                      }} />}
+                  {ladder > 0 && (revealed ? listening && !spokenText : script && !script.text) && <p>{T.noScript}</p>}
+                  {ladder === 1 && keys && (
                     <ul className="rb-keys" data-testid="study-keywords">
                       {keys.length ? (
                         keys.map((k) => (
