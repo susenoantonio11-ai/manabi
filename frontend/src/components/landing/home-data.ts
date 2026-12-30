@@ -38,9 +38,3 @@ export const BOARD_LETTERS: { char: string; words: string[]; strokes: string[] }
 /** Contoh kalimat Manabi Sensei, urutannya sama dengan sensei.talks di home-text.ts. */
 export const TALK_SENTENCES = ["雨が降っています。", "今、ご飯を食べています。", "先生、おはようございます。"];
 
-/** Video animasi Smart Exam Room di /course/jlpt. Sampul = lambang MANABI tepat di tengah (docs/110). */
-export const EXAM_VIDEO = {
-  src: "/home/smart-exam-room.mp4",
-  poster: "/home/smart-exam-cover.webp",
-  duration: 57.6,
-};
