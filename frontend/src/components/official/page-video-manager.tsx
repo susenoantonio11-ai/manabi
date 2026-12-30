@@ -8,7 +8,6 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowRight, Image as ImageIcon, Play, RotateCcw, Trash2, Upload } from "lucide-react";
-import { EXAM_VIDEO } from "@/components/landing/home-data";
 import { ApiError, api } from "@/lib/api";
 import { SMART_CLASSROOM_GUIDE } from "@/lib/brand-assets";
 import { INTL_LOCALE, useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
@@ -18,7 +17,6 @@ import "./page-video-manager.css";
 
 const DEFAULTS: Partial<Record<VideoSlot, { url: string; poster: string }>> = {
   "exam-promo": { url: "/exam/promo/ruang-id.mp4", poster: "/exam/promo/ruang-id.webp" },
-  "jlpt-demo": { url: EXAM_VIDEO.src, poster: EXAM_VIDEO.poster },
   "class-guide": { url: SMART_CLASSROOM_GUIDE.src, poster: SMART_CLASSROOM_GUIDE.poster },
 };
 const ADD_SENSEI = "/course/add-material?program=jlpt&section=explainer";
@@ -82,7 +80,6 @@ export function PageVideoManager() {
         <h2 id="pvm-pages">{tx("pages")}</h2>
         <div className="pvm-main">
           <SlotCard {...slotProps("home-classroom")} href="/" />
-          <SlotCard {...slotProps("jlpt-demo")} href="/course/jlpt" />
           <SlotCard {...slotProps("classroom-promo")} href="/smart-classroom" />
           <SlotCard {...slotProps("exam-promo")} href="/exam" />
           <SlotCard {...slotProps("class-guide")} href="/course/introduce-to-japanese/class" />
