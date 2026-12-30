@@ -8,3 +8,7 @@ Diminta user 2026-12-30 20:25 WIB: "rampingkan dan perkecil saja halaman bawah i
 - Ponsel: dua kolom, baris tautan 32 px, pilihan bahasa 40 px, "Tentang MANABI" dua kolom.
 - Semua tautan, tanda "Segera", dan pilihan bahasa tetap ada.
 - Dijaga `e2e/footer.mjs` dari 1440 sampai 360 px.
+
+## Pilihan bahasa dihapus (docs/214)
+
+Lihat `214-footer-tanpa-bahasa.md`.
