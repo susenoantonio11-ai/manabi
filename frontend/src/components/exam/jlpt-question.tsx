@@ -1,6 +1,9 @@
 "use client";
 
 /** Isi soal semua ruang ujian (petunjuk, bacaan, soal, pilihan radio yang bisa dengan keyboard, audio) dan pembahasannya. */
+import { usePrefs } from "@/components/study-room/use-prefs";
+import { useItemNotes } from "@/lib/question-notes";
+import { AiNote, Kotsu } from "./kotsu";
 import Link from "next/link";
 import { CircleCheck, CircleX, Loader2, Play } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
@@ -70,14 +73,18 @@ export function QuestionContent({ s, item, furigana, onChoose, tags, children }:
   );
 }
 
-export function Explanation({ item }: { item: SessionItem }) {
+export function Explanation({ item: plain }: { item: SessionItem }) {
   const { t } = useI18n();
+  const [prefs] = usePrefs();
+  const item = useItemNotes(plain, prefs.lang);
   return (
     <div className="sim-explain">
       <h3>{t(!item.answer?.selected_option_id ? "ses.tidak_dijawab" : item.answer.is_correct ? "ses.benar" : "ses.salah")}</h3>
       {item.answer_origin === "ai_suggested" && <p>{t("ses.kunci_masih_saran_ai_belum")}</p>}
       {item.translation_id && <p>{item.translation_id}</p>}
       {item.explanation && <p>{item.explanation}</p>}
+      <Kotsu points={item.why_points} />
+      <AiNote lang={item.notes_lang} />
       {item.transcript_ja && (
         <details>
           <summary>{t("ses.skrip_audio")}</summary>

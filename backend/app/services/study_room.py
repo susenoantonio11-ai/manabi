@@ -87,7 +87,7 @@ def build_hints(q: Question, notes: dict[int, str], points: list[str]) -> list[H
     return out[:MAX_HINTS]
 
 
-def hints(db: Session, s: ExamSession, qid: uuid.UUID, step: int) -> tuple[list[Hint], int]:
+def hints(db: Session, s: ExamSession, qid: uuid.UUID, step: int, lang: str = "id") -> tuple[list[Hint], int]:
     q = _open(db, s, qid)
     notes: dict[int, str] = {}
     points: list[str] = []
@@ -101,6 +101,11 @@ def hints(db: Session, s: ExamSession, qid: uuid.UUID, step: int) -> tuple[list[
         else:
             points = [x for x in e.content.get("key_points") or [] if x]
     found = build_hints(q, notes, points)
+    if lang != "id":
+        # Petunjuknya dipilih dari teks Indonesia, lalu ditulis dalam bahasa siswa bila sudah disiapkan (docs/208)
+        from app.services import question_lang
+        said = question_lang.said(db, q, lang)
+        found = [{**h, "text": said.get(h["text"], h["text"])} if h["text"] else h for h in found]
     mark_help(db, s, qid)
     return found[:step], len(found)
 

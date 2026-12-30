@@ -192,7 +192,7 @@ def study_help(sid: uuid.UUID, body: StudyQuestionIn, user: CurrentUser, db: DbS
 
 @router.post("/sessions/{sid}/study/hint", response_model=StudyHintsOut)
 def study_hint(sid: uuid.UUID, body: StudyHintIn, user: CurrentUser, db: DbSession):
-    found, total = study_room.hints(db, svc.own(db, user, sid), body.question_id, body.step)
+    found, total = study_room.hints(db, svc.own(db, user, sid), body.question_id, body.step, body.lang)
     db.commit()
     return {"hints": found, "total": total}
 

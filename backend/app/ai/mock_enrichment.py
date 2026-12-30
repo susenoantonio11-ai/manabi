@@ -231,6 +231,13 @@ def mock_for(schema, user_content: str):
         return LessonTopicDraft(meaning_id="[MOCK] Perpustakaan baru di depan stasiun.", meaning_en="[MOCK] A new library near the station.", text_ja=text,
                                 translation_id="" if listed else "[MOCK] Ada perpustakaan baru di depan stasiun.", translation_en="" if listed else "[MOCK] There is a new library.",
                                 items=[TopicItem(ja=w, id=f"[MOCK] {m}", en=f"[MOCK] {e}") for w, m, e in (("図書館", "perpustakaan", "library"), ("駅前", "depan stasiun", "in front of the station"))])
+    from app.ai.question_lang import QuestionNotes
+    if schema is QuestionNotes:
+        import json
+        lang = user_content.split("\n", 1)[0]
+        src = json.loads(user_content.split("<notes>", 1)[-1].rsplit("</notes>", 1)[0])
+        tr = lambda x: f"[MOCK {lang}] {x}" if x else ""  # noqa: E731
+        return QuestionNotes(why=tr(src["why"]), meaning=tr(src["meaning"]), points=[tr(x) for x in src["points"]], options=[tr(x) for x in src["options"]])
     from app.ai.study_reader import ComprehensiveExplanation, GrammarPoint, ReaderTranslation, VocabPoint
     if schema is ReaderTranslation:
         body = user_content.split("<sentences>", 1)[-1].rsplit("</sentences>", 1)[0]

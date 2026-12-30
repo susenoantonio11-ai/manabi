@@ -9,7 +9,9 @@ from pydantic import BaseModel, Field
 from app.api.deps import AdminUser, DbSession
 from app.core.config import get_settings
 from app.core.rate_limit import limiter
+from app.schemas.study_lang import StudyLang
 from app.services import exam_pack as svc
+from app.services import question_lang
 
 router = APIRouter(prefix="/admin/exam-packs", tags=["exam-packs"])
 
@@ -60,5 +62,24 @@ def upload_local(admin: AdminUser, db: DbSession, file: UploadFile = File(...), 
             while chunk := file.file.read(1024 * 1024):
                 f.write(chunk)
         out = svc.add(db, admin, path, replace)
+    db.commit()
+    return out
+
+
+class LangIn(BaseModel):
+    lang: StudyLang
+
+
+@router.get("/{record_id}/languages", response_model=question_lang.LangStatus)
+def languages(record_id: uuid.UUID, admin: AdminUser, db: DbSession):
+    """Berapa soal paket ini yang sudah siap di tiap bahasa siswa (docs/208)."""
+    return question_lang.status(db, svc.question_ids(db, record_id))
+
+
+@router.post("/{record_id}/languages", response_model=question_lang.LangState)
+@limiter.limit("60/minute")
+def make_language(request: Request, record_id: uuid.UUID, body: LangIn, admin: AdminUser, db: DbSession):
+    """Terjemahkan beberapa soal berikutnya ke satu bahasa. Hasilnya tersimpan untuk semua siswa, jadi AI dibayar sekali."""
+    out = question_lang.make(db, admin, svc.question_ids(db, record_id), body.lang)
     db.commit()
     return out

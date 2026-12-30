@@ -64,6 +64,7 @@ class PackQuestion(BaseModel):
     answer: int = Field(ge=1, le=4)
     why: str = Field(min_length=1, max_length=8000)
     translation: str = Field(default="", max_length=8000)
+    tip: str = Field(default="", max_length=600)                # コツ: satu trik mengerjakan, tanpa menyebut jawabannya (docs/208)
     image: str = ""
     clip: tuple[int, int] | None = None                         # (mulai, selesai) dalam milidetik di audio paket
 
@@ -138,6 +139,7 @@ class PackItem(BaseModel):
     answer: int
     explanation: str
     translation: str
+    tip: str = ""
     audio_asset_id: uuid.UUID | None
     audio_start_ms: int | None
     audio_end_ms: int | None
@@ -230,6 +232,9 @@ def _finish(db: Session, admin: User, q, n: int, x: PackQuestion) -> None:
     q.question_order, q.source_question_number = n, str(n)
     q.audio_start_ms, q.audio_end_ms = x.clip if x.clip else (None, None)
     _upsert(db, admin, q, ExplanationKind.FURIGANA, furigana.for_question(q.prompt_ja, q.stem_ja, q.passage_ja, x.options), ContentOrigin.ANALYZER, language="ja")
+    if x.tip.strip():       # ZIP tanpa コツ tidak menghapus コツ yang sudah ada
+        _upsert(db, admin, q, ExplanationKind.EXAM_STRATEGY, {"text": "", "key_points": [x.tip.strip()]}, ContentOrigin.USER,
+                protect_human=False, status=VerificationStatus.VERIFIED)
 
 
 def _replace(db: Session, admin: User, z: zipfile.ZipFile, p: Pack, record: QuestionBankRecord) -> PackOut:
@@ -362,6 +367,7 @@ def _pack(db: Session, rid: uuid.UUID) -> PackOut:
 def view(db: Session, rid: uuid.UUID) -> PackView:
     """Isi satu paket berurutan, untuk ditinjau sebelum dan sesudah terbit (docs/207)."""
     from app.models import Question, QuestionExplanation
+    from app.models.enums import ExplanationKind
     pack = _pack(db, rid)
     rows = db.scalars(select(Question).join(QuestionBankRecordQuestion, QuestionBankRecordQuestion.question_id == Question.id)
                       .where(QuestionBankRecordQuestion.record_id == rid, Question.deleted_at.is_(None)).options(selectinload(Question.options))
@@ -372,13 +378,22 @@ def view(db: Session, rid: uuid.UUID) -> PackView:
     items = []
     for n, q in enumerate(rows, 1):
         text = question_service._text_explanations(notes.get(q.id, []))
+        tips = next((e.content.get("key_points") or [] for e in notes.get(q.id, [])
+                     if e.kind == ExplanationKind.EXAM_STRATEGY and e.language == "id" and not e.content.get("stale")), [])
         options = sorted(q.options, key=lambda o: o.position)
         items.append(PackItem(
             id=q.id, no=n, category=q.category, kind=q.question_type or "", prompt=q.prompt_ja or "", stem=q.stem_ja, target=q.target_text or "",
             passage=q.effective_passage_ja or "", options=[o.text_ja for o in options], answer=next((i for i, o in enumerate(options, 1) if o.is_correct), 0),
-            explanation=text.get("explanation") or "", translation=text.get("translation_id") or "", audio_asset_id=q.audio_asset_id,
+            explanation=text.get("explanation") or "", translation=text.get("translation_id") or "", tip=next((t for t in tips if t), ""), audio_asset_id=q.audio_asset_id,
             audio_start_ms=q.audio_start_ms, audio_end_ms=q.audio_end_ms, image_asset_id=q.image_asset_id))
     return PackView(**pack.model_dump(), items=items)
+
+
+def question_ids(db: Session, rid: uuid.UUID) -> list[uuid.UUID]:
+    from app.models import Question
+    _pack(db, rid)
+    return list(db.scalars(select(Question.id).join(QuestionBankRecordQuestion, QuestionBankRecordQuestion.question_id == Question.id)
+                           .where(QuestionBankRecordQuestion.record_id == rid, Question.deleted_at.is_(None)).order_by(Question.question_order, Question.created_at)))
 
 
 def set_published(db: Session, admin: User, rid: uuid.UUID, on: bool) -> PackOut:
