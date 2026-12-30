@@ -30,10 +30,10 @@ type GuideLink = keyof typeof GUIDE_HREF;
 export const isGuideLink = (k: string): k is GuideLink => k in GUIDE_HREF;
 
 /**
- * Sapaan di beranda, ditulis user 2026-12-29 (docs/199). Selalu Jepang, jangan diubah tanpa permintaan user.
+ * Sapaan di samping ikon chat, ditulis user 2026-12-29 (docs/199). Selalu Jepang, jangan diubah tanpa permintaan user.
  * Kalimat pertama mengikuti jam perangkat, batas jamnya sama dengan sapaan setelah login (`greetingFor`).
  */
-export const homeGreeting = (hour: number) => [
+export const senseiGreeting = (hour: number) => [
   `${greetingFor(hour).replace("ございます", "")}。。。！`,
   "元気なの？",
   "これから、一緒に勉強しようや！",
@@ -41,7 +41,7 @@ export const homeGreeting = (hour: number) => [
 ];
 
 type GuideText = Record<
-  "open" | "answerIn" | "subtitleReady" | "noteReady" | "more" | "close" | "closeHello" | "hello" | "subtitle" | "intro" | "placeholder" | "send" | "thinking" | "note" | "pages" | "off" | "failed" | "dayLimit" | "tooFast",
+  "open" | "answerIn" | "subtitleReady" | "noteReady" | "more" | "close" | "closeHello" | "subtitle" | "intro" | "placeholder" | "send" | "thinking" | "note" | "pages" | "off" | "failed" | "dayLimit" | "tooFast",
   string
 > & { questions: string[]; links: Record<GuideLink, string> };
 
@@ -60,7 +60,6 @@ export const GUIDE_TEXT: Record<AuthLocale, GuideText> = {
     open: "Tanya Manabi Sensei",
     close: "Tutup chat",
     closeHello: "Tutup sapaan",
-    hello: "Ada yang ingin ditanyakan?",
     subtitle: "Manabi Sensei, dijawab AI",
     subtitleReady: "Manabi Sensei, jawaban siap pakai",
     more: "Pertanyaan lain",
@@ -83,7 +82,6 @@ export const GUIDE_TEXT: Record<AuthLocale, GuideText> = {
     open: "Ask Manabi Sensei",
     close: "Close chat",
     closeHello: "Close greeting",
-    hello: "Have a question?",
     subtitle: "Manabi Sensei, answered by AI",
     subtitleReady: "Manabi Sensei, prepared answers",
     more: "More questions",
@@ -106,7 +104,6 @@ export const GUIDE_TEXT: Record<AuthLocale, GuideText> = {
     open: "マナビ先生に聞く",
     close: "チャットを閉じる",
     closeHello: "あいさつを閉じる",
-    hello: "質問はありますか？",
     subtitle: "AIがお答えします",
     subtitleReady: "用意した答えをお返しします",
     more: "ほかの質問",

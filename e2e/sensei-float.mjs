@@ -29,8 +29,9 @@ const inside = async (p, id) => {
 };
 const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
+const NEWS = "/practice/reading/library?article=200219";
 const GREETING = ["おはよう。。。！", "元気なの？", "これから、一緒に勉強しようや！", "何か手伝えることはあるの？"];
-// Sapaan beranda (docs/199): ditahan saat disorot, diputar lagi setiap situs dibuka, dan berhenti setelah ditutup
+// Sapaan (docs/199): ditahan saat disorot, diputar lagi setiap situs dibuka, dan berhenti setelah ditutup
 const at = (h, m = 0) => new Date(2026, 11, 29, h, m);
 const greeting = async () => {
   await Promise.all([[3, 59, "こんばんは"], [4, 0, "おはよう"], [10, 59, "おはよう"], [11, 0, "こんにちは"], [17, 59, "こんにちは"], [18, 0, "こんばんは"]].map(async ([h, m, hello]) => {
@@ -86,10 +87,35 @@ const greeting = async () => {
   await q.goto(`${B}/`);
   await q.waitForTimeout(2500);
   ok((await seen(q, "sensei-greeting").count()) === 0, "AI mati: Sensei tidak menyapa");
-  const h = await context(390, 844, "id");
-  await h.goto(`${B}/smart-classroom`);
-  await seen(h, "sensei-float-hello").waitFor();
-  ok((await seen(h, "sensei-greeting").count()) === 0, "halaman lain: sapaan kecil yang lama, sekali saja");
+  // Semua halaman yang punya ikon chat (user 2026-12-30), bukan hanya beranda
+  for (const width of [1440, 360]) {
+    const h = await context(width, 800, "id");
+    await h.clock.setFixedTime(at(8));
+    for (const path of ["/smart-classroom", "/exam", "/grammar", "/about/kurikulum", "/login", "/sources"]) {
+      await h.goto(`${B}${path}`);
+      await seen(h, "sensei-greeting").filter({ hasText: GREETING[0] }).waitFor();
+      ok((await inside(h, "sensei-greeting")) && (await wide(h)) <= 0, `${width}px ${path}: Sensei menyapa`);
+    }
+    await h.context().close();
+  }
+  // Pindah halaman lewat tautan: jaraknya tetap 2 menit, tidak dimulai lagi di setiap halaman
+  const m = await context(1440, 900, "id");
+  const walk = async (seconds) => { for (let i = 0; i < seconds; i++) { await m.clock.runFor(1000); await m.evaluate(() => 0); } };
+  await m.clock.install({ time: at(8) });
+  await m.goto(`${B}/sources`);
+  await seen(m, "sensei-greeting").waitFor();
+  await walk(20);
+  await seen(m, "lp-home").click();
+  await m.waitForURL(`${B}/`);
+  await walk(60);
+  ok((await seen(m, "sensei-greeting").count()) === 0, "pindah halaman tidak memulai sapaan dari awal");
+  await walk(45);
+  ok((await seen(m, "sensei-greeting").count()) === 1, "2 menit dihitung lintas halaman");
+  await seen(m, "sensei-greeting").locator(".snf-x").click();
+  await m.goto(`${B}/smart-classroom`);
+  await seen(m, "sensei-float-open").locator(".snl[data-live]").waitFor();
+  await walk(4);
+  ok((await seen(m, "sensei-greeting").count()) === 0, "ditutup di satu halaman: halaman lain ikut diam");
 };
 
 // Baris alat ruang kelas di ponsel: selebar layar di tiga bahasa, jadi ikon chat tidak terdorong keluar
@@ -111,6 +137,26 @@ const roomTools = async () => {
     ok(tools.length === 4 && tools.every((t, i) => t.l >= 0 && t.r <= width && t.h >= 44 && (i === 0 || t.l >= tools[i - 1].r)) && (await inside(p, "class-tool-chat")) && (await wide(p)) <= 0, `ruang kelas ${l} ${width}px: empat alat dan ikon chat di dalam layar`);
     await shot(p, `alat-${l}-${width}`);
   }
+  // Sapaan di ruang kelas dan ruang baca berita: di atas foto Sensei, tidak di tab Latihan
+  for (const [width, height] of [[1440, 900], [360, 800]]) {
+    await p.setViewportSize({ width, height });
+    for (const path of ["/grammar/learn?view=class&tab=board", "/grammar/learn?view=class&tab=notes", NEWS]) {
+      await p.goto(`${B}${path}`);
+      await seen(p, "sensei-greeting").waitFor({ timeout: 15000 });
+      await p.waitForTimeout(400);
+      const [say, face] = [await seen(p, "sensei-greeting").boundingBox(), await seen(p, "class-tool-chat").boundingBox()];
+      ok((await inside(p, "sensei-greeting")) && say.y + say.height <= face.y && face.y - say.y - say.height < 30 && (await wide(p)) <= 0, `${width}px ${path}: Sensei menyapa tepat di atas fotonya`);
+      await shot(p, `sapaan-kelas-${width}-${path.includes("notes") ? "catatan" : path === NEWS ? "berita" : "papan"}`);
+    }
+    await p.goto(`${B}/grammar/learn?view=class&tab=practice`);
+    await seen(p, "class-tool-chat").locator(".snl[data-live]").waitFor();
+    await p.waitForTimeout(7000);
+    ok((await p.getByTestId("sensei-greeting").count()) === 0, `${width}px: tidak menyapa di tab Latihan`);
+  }
+  await p.goto(`${B}/grammar/learn?view=class&tab=board`);
+  await seen(p, "sensei-greeting").locator("button").first().click({ timeout: 15000 });
+  await seen(p, "class-chat-panel").waitFor();
+  ok((await p.getByTestId("sensei-greeting").count()) === 0, "ruang kelas: sapaan ditekan, chatnya terbuka");
 };
 
 const guest = (width, height) => async () => {
@@ -124,8 +170,9 @@ const guest = (width, height) => async () => {
   ok(b.x + b.width > width - 40 && b.y + b.height > height - 40 && (await inside(p, "sensei-float-open")), `${n}: tombol di pojok kanan bawah`);
   for (const [i, text] of GREETING.entries()) {
     await at("sensei-greeting").filter({ hasText: text }).waitFor({ timeout: 6000 });
-    ok((await at("sensei-greeting").count()) === 1 && (await at("sensei-float-hello").count()) === 0 && (await inside(p, "sensei-greeting")) && (await seen(p, "sensei-greeting").boundingBox()).x >= 15 && (await wide(p)) === 0, `${n}: kalimat ${i + 1} terlihat utuh: ${text}`);
+    // Animasi munculnya membesar sebentar, jadi diukur setelah selesai
     await p.waitForTimeout(400);
+    ok((await at("sensei-greeting").count()) === 1 && (await inside(p, "sensei-greeting")) && (await seen(p, "sensei-greeting").boundingBox()).x >= 15 && (await wide(p)) === 0, `${n}: kalimat ${i + 1} terlihat utuh: ${text}`);
     await shot(p, `sapaan-${width}-${i + 1}`);
   }
   await p.evaluate(() => scrollTo(0, document.body.scrollHeight));
@@ -173,7 +220,7 @@ const guest = (width, height) => async () => {
   await p.goto(`${B}/smart-classroom`);
   await at("sensei-float-open").waitFor();
   await p.waitForTimeout(1800);
-  ok((await at("sensei-float-hello").count()) === 0, `${n}: sapaan hanya sekali`);
+  ok((await at("sensei-greeting").count()) === 0, `${n}: chat pernah dibuka, halaman lain tidak menyapa lagi`);
 };
 
 const languages = async () => {

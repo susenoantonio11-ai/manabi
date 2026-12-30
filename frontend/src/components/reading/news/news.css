@@ -171,7 +171,7 @@ html[lang="ja"] .nr-head h1 { font: 900 30px/1.3 var(--f); word-break: auto-phra
 .is-panel textarea { width: 100%; height: 300px; padding: 12px 14px; border: 1.5px solid var(--ink); border-radius: 8px; background: #fff; color: var(--ink); font-size: 16px; line-height: 1.6; resize: vertical; }
 .is-panel > p { margin-top: 6px; font-size: 14px; }
 .nr-chat { --zen: var(--f); }
-.nr-chat > .scr-bubble { right: 20px; bottom: calc(20px + env(safe-area-inset-bottom)); }
+.nr-chat > :is(.scr-bubble, .scr-greet) { right: 20px; bottom: calc(20px + env(safe-area-inset-bottom)); }
 
 /* ---------- Layar yang lebih sempit ---------- */
 @media (max-width: 1400px) {

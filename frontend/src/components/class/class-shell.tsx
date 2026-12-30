@@ -572,7 +572,7 @@ export function ClassShell({
           chat={
             <>
               {chatTool && (
-                <ClassChat state={roomChat} full={chatMode === "full"} title={chatTool.title} onOpen={() => setRoomChat("open")}>
+                <ClassChat state={roomChat} full={chatMode === "full"} title={chatTool.title} onOpen={() => setRoomChat("open")} hush={tab === "practice"}>
                   {chat}
                 </ClassChat>
               )}

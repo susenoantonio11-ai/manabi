@@ -19,6 +19,7 @@ import { SubtitlePicker, SubtitleStatus, subtitleLang, subtitleRow } from "@/com
 import { VideoFigure } from "@/components/class/video-figure";
 import { activeAt, boardScene, isAsked, videoUrl, type ExplainerVideo } from "@/lib/explainer-videos";
 import { clock } from "@/lib/explainers";
+import { useSounding } from "@/lib/sounding";
 import { useDub } from "@/lib/use-dub";
 import { useSubtitles } from "@/lib/use-subtitles";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
@@ -65,6 +66,7 @@ export function ExplainerVideoPlayer({
   const [shown, setShown] = useState(false);
   const [time, setTime] = useState(0);
   const [playing, setPlaying] = useState(false);
+  useSounding(playing);
   const [started, setStarted] = useState(false);
   const [ended, setEnded] = useState(false);
   const [waiting, setWaiting] = useState(false);

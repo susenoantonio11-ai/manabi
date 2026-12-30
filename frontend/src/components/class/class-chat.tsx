@@ -7,13 +7,17 @@
  */
 import { useEffect, useRef, type PointerEvent, type ReactNode } from "react";
 import { CLASSROOM_TEXT } from "@/components/class/classroom-text";
+import { SenseiGreeting, stopGreeting } from "@/components/tutor/sensei-greeting";
 import { SenseiLive } from "@/components/tutor/sensei-live";
 import { useI18n } from "@/lib/i18n/auth-i18n";
+import { useAnySound } from "@/lib/sounding";
 
 export type ChatState = "closed" | "open" | "small";
 const EDGE = 8;
+/** Jeda sapaan setelah ruang dibuka atau suara berhenti, supaya tidak muncul di sela dua kalimat pelajaran. */
+const CALM_MS = 5000;
 
-export function ClassChat({ state, full, title, onOpen, children }: { state: ChatState; full: boolean; title: string; onOpen: () => void; children: ReactNode }) {
+export function ClassChat({ state, full, title, onOpen, hush = false, children }: { state: ChatState; full: boolean; title: string; onOpen: () => void; /** Siswa sedang mengerjakan soal: Sensei tidak menyapa. */ hush?: boolean; children: ReactNode }) {
   const { locale } = useI18n();
   const T = CLASSROOM_TEXT[locale];
   const box = useRef<HTMLElement>(null);
@@ -21,11 +25,13 @@ export function ClassChat({ state, full, title, onOpen, children }: { state: Cha
   const at = useRef({ x: 0, y: 0 });
   const grab = useRef<{ x: number; y: number } | null>(null);
   const was = useRef(state);
+  const sound = useAnySound();
 
   // Fokus ikut pindah: ke jendela saat dibuka, kembali ke foto Sensei saat dikecilkan atau ditutup
   useEffect(() => {
     if (was.current === state) return;
     was.current = state;
+    if (state === "open") stopGreeting();
     if (state === "open") box.current?.focus({ preventScroll: true });
     else bubble.current?.focus({ preventScroll: true });
   }, [state]);
@@ -82,6 +88,11 @@ export function ClassChat({ state, full, title, onOpen, children }: { state: Cha
         >
           {children}
         </aside>
+      )}
+      {state === "closed" && (
+        <div className="scr-greet">
+          <SenseiGreeting onOpen={onOpen} hush={hush || sound} delay={CALM_MS} />
+        </div>
       )}
       {state !== "open" && (
         <button ref={bubble} type="button" className="scr-bubble" onClick={onOpen} aria-label={T.openChat} title={T.openChat} data-testid="class-tool-chat">

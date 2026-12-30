@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type RefObject, type SyntheticEvent } from "react";
+import { useSounding } from "@/lib/sounding";
 
 export type Clip = { start: number; end: number } | null;
 
@@ -14,6 +15,7 @@ export function useClipPlayer(audioRef: RefObject<HTMLAudioElement | null>, clip
   const endRef = useRef(onClipEnd);
   const [time, setTime] = useState(0);
   const [playing, setPlaying] = useState(false);
+  useSounding(playing);
 
   useEffect(() => {
     clipRef.current = clip;

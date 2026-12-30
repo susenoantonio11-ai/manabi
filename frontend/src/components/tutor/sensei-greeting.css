@@ -1,0 +1,13 @@
+/* Sapaan マナビ先生 di samping ikon chatnya, di semua halaman dan ruang kelas (docs/199) */
+.snf-hello { display: flex; align-items: center; margin: 0; border: 1px solid #111; border-radius: 12px; background: #fff; box-shadow: 0 6px 18px rgb(0 0 0 / 0.14); font-weight: 600; }
+.snf-hello > button:first-child { min-height: 44px; padding: 8px 0 8px 14px; text-align: left; }
+.snf-say { min-width: 0; }
+.snf-hello [lang="ja"] { word-break: auto-phrase; }
+@media (prefers-reduced-motion: no-preference) {
+  .snf-hello { animation: snf-pop 0.32s cubic-bezier(0.2, 1.3, 0.4, 1); transform-origin: 100% 50%; }
+}
+@keyframes snf-pop { from { opacity: 0; transform: translateX(10px) scale(0.85); } }
+.snf-quiet .snf-hello { display: none; }
+.snf-hello :focus-visible { outline: 3px solid #111; outline-offset: 2px; }
+.snf-x { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 10px; }
+.snf-x:hover { background: #f1ede4; }
