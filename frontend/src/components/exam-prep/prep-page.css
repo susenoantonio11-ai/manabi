@@ -188,3 +188,4 @@
 .pp-levels { border: 0; border-radius: 999px; padding: 3px; gap: 2px; background: #f3efe4; }
 .pp-levels button { min-height: 34px; border: 0; border-radius: 999px; background: transparent; }
 .pp-book { border: 0; border-radius: 10px; }
+@media (max-width: 760px) { .pp-levels { align-self: start; } .pp-levels button { min-width: 44px; min-height: 40px; } }
