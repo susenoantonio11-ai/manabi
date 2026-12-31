@@ -1,7 +1,9 @@
 """コツ diisi otomatis untuk pola yang pembahasannya sudah disetujui tetapi belum punya コツ (docs/153, diminta user 2026-12-27).
 
 - Hasilnya SELALU draf yang sudah diperiksa ulang. Siswa baru melihatnya setelah akun official menyetujui (pilihan user 2026-12-27).
-- Menyala sejak awal, bisa dihentikan di meja コツ pola. Paling banyak TIP_FILL_DAILY_LIMIT kelompok per 24 jam.
+- Bertahap (docs/219, diminta user 2026-12-31): hanya sebanyak pola yang dipilih admin, lalu berhenti sampai admin menekan tahap berikutnya.
+  Belum memilih = tidak ada yang ditulis. "Semua" = terus berjalan, termasuk untuk pola yang baru disetujui.
+- Bisa dihentikan di meja コツ pola. Paling banyak TIP_FILL_DAILY_LIMIT kelompok per 24 jam.
 - Tidak menimpa apa pun: hanya pola tanpa draf yang ditulis. Draf yang dibuang atau コツ yang ditarik admin tidak ditulis lagi.
 """
 from collections import Counter
@@ -18,6 +20,7 @@ from app.services import audit, background_fill, pattern_tips as tips
 from app.services.explainer_service import _keys_match
 
 SETTING = "tip_fill"
+STAGE = "tip_fill_stage"     # nilainya jumlah pola per tahap, waktunya awal tahap
 TRIED = "pattern_tips.fill"
 JFT = "lesson:jft-grammar-"
 _FIELDS = ("title", "meaning", "formation", "text")
@@ -27,8 +30,36 @@ def _on(row: SiteSetting | None) -> bool:
     return row is None or row.value == "on"
 
 
-def switch(db: Session, admin: User, on: bool) -> None:
+def switch(db: Session, admin: User, on: bool, stage: int | None = None) -> None:
+    row = background_fill.setting(db, SETTING)
+    if on and stage is not None:
+        s = background_fill.setting(db, STAGE)
+        if s is None:
+            s = SiteSetting(key=STAGE)
+            db.add(s)
+        s.value, s.updated_by, s.updated_at = str(stage), admin.id, datetime.now(UTC)
+        audit.record(db, "pattern_tips.fill_stage", admin.id, "site_setting", STAGE, meta={"stage": stage})
+        # Tahap berikutnya tidak menghapus catatan gagal, supaya pola yang sama tidak dicoba lagi di setiap tahap
+        if _on(row) and not background_fill.paused(background_fill.failures(db, TRIED, row)):
+            return
     background_fill.switch(db, admin, SETTING, "pattern_tips.fill_switch", on)
+
+
+def _mark(row: SiteSetting | None) -> str:
+    """Tanda tahap yang ditulis di setiap percobaan, supaya kelompok dari tahap sebelumnya tidak ikut terhitung."""
+    return row.updated_at.astimezone(UTC).isoformat() if row else ""
+
+
+def _stage(db: Session, todo: int) -> tuple[int | None, int]:
+    """(pola per tahap, sisa pola yang masih boleh ditulis di tahap ini)."""
+    row = background_fill.setting(db, STAGE)
+    if row is None:
+        return None, 0
+    size = int(row.value)
+    if not size:
+        return 0, todo
+    done = db.scalars(select(AuditLog.meta).where(AuditLog.action == TRIED, AuditLog.meta["stage"].astext == _mark(row), AuditLog.meta["code"].astext.is_(None)))
+    return size, min(todo, max(0, size - sum(len(m["keys"]) for m in done)))
 
 
 def approved(db: Session) -> dict[str, tips.GrammarPattern | dict]:
@@ -74,7 +105,8 @@ def overview(db: Session) -> TipAuto:
     row, found = background_fill.setting(db, SETTING), approved(db)
     failed = background_fill.failures(db, TRIED, row)
     todo, own = _todo(db, found, _tried(failed))
-    return TipAuto(on=_on(row), total=len(found), todo=len(todo), self_only=own, used=background_fill.used(db, TRIED), limit=get_settings().tip_fill_daily_limit,
+    stage, left = _stage(db, len(todo))
+    return TipAuto(on=_on(row), stage=stage, left=left, total=len(found), todo=len(todo), self_only=own, used=background_fill.used(db, TRIED), limit=get_settings().tip_fill_daily_limit,
                    size=tips.BATCH, paused_until=background_fill.paused(failed), error=failed[0].meta.get("message") if failed and todo else None)
 
 
@@ -90,11 +122,12 @@ def step(db: Session) -> bool:
         return False
     found, tried = approved(db), _tried(failed)
     todo, _ = _todo(db, found, tried)
-    if not todo:
-        return False
+    mark, (_, left) = _mark(background_fill.setting(db, STAGE)), _stage(db, len(todo))
+    if not left:
+        return False        # tidak ada lagi, atau tahapnya selesai dan menunggu admin
     # Yang pernah gagal dicoba sendirian, supaya tidak ikut menggagalkan yang lain
-    keys = [k for k in todo if not tried[k]][:tips.BATCH] or todo[:1]
-    sources, meta = [found[k] for k in keys], {"keys": keys}
+    keys = [k for k in todo if not tried[k]][:min(tips.BATCH, left)] or todo[:1]
+    sources, meta = [found[k] for k in keys], {"keys": keys, "stage": mark}
     values = [(k, x if isinstance(x, dict) else None, tips._print(x)) for k, x in zip(keys, sources, strict=True)]
     try:
         made, model = tips._write(db, None, sources)

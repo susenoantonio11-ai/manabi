@@ -64,12 +64,15 @@ class TipAuto(BaseModel):
     used: int = Field(description="Kelompok yang ditulis dalam 24 jam terakhir")
     limit: int
     size: int = Field(description="Pola paling banyak per kelompok")
+    stage: int | None = Field(default=None, description="Pola per tahap yang dipilih admin. 0 = semua tanpa berhenti, kosong = belum memilih")
+    left: int = Field(default=0, description="Sisa pola di tahap yang sedang berjalan")
     paused_until: datetime | None = None
     error: str | None = None
 
 
 class AutoIn(BaseModel):
     on: bool
+    stage: int | None = Field(default=None, ge=0, le=MAX_WRITE, description="Memulai tahap baru sebanyak ini. 0 = semua. Kosong = tahapnya tidak berubah")
 
 
 class TipOverview(BaseModel):

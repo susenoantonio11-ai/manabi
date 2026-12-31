@@ -38,7 +38,7 @@ def stop(admin: AdminUser, db: DbSession):
 @router.put("/auto", response_model=TipOverview)
 @limiter.limit("20/minute")
 def auto(request: Request, body: AutoIn, admin: AdminUser, db: DbSession):
-    tip_fill.switch(db, admin, body.on)
+    tip_fill.switch(db, admin, body.on, body.stage)
     db.commit()
     return svc.overview(db)
 
