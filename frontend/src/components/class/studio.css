@@ -378,3 +378,5 @@
   .is-white .scr-tv .scr-zoom svg, .is-white .scr-tv .scr-edit svg { width: 16px; height: 16px; }
   .is-white .scr-tv .scr-edit { min-height: 32px; font-size: 13.5px; }
 }
+/* Avatar sampai paha: sedikit ke kiri supaya ada ruang kosong di kanannya (user 2026-12-31 19:01 WIB) */
+.exp.exp:has([data-full]) .exp-screen.is-video:not(.is-framed) > .exp-figure:has([data-half]) { left: calc(var(--ox) + var(--sw) * 0.08); }

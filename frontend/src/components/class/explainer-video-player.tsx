@@ -223,8 +223,10 @@ export function ExplainerVideoPlayer({
   };
   /** Rekaman tegak = Sensei seluruh badan (docs/221). Diketahui dari ukuran videonya, jadi ruang terang tampil sebelum bingkai pertama terbaca. */
   const tall = x.keyed && !!x.width && !!x.height && x.height > x.width * 1.3;
-  const [seen, setWhole] = useState(false);
-  const whole = seen;
+  /** Sekali terbaca seluruh badan, tetap begitu untuk video ini: tata letak dinding memasang ulang figurnya, dan tanpa ini layarnya berkedip bolak-balik. */
+  const [seen, setSeen] = useState<string | null>(tall ? x.id : null);
+  const setWhole = useCallback((full: boolean) => { if (full) setSeen(x.id); }, [x.id]);
+  const whole = tall || seen === x.id;
   const stage = (
     <>
       {isAsked(scene) && !edit ? (
