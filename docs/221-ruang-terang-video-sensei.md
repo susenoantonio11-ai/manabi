@@ -12,7 +12,14 @@ Disetujui user 2026-12-31 16:44 dan 16:49 WIB. Menggantikan studio batu dan kayu
 ## Kode
 Semua aturan ada di akhir `frontend/src/components/class/studio.css`, dengan pemilih `.exp.exp:has([data-full]) .exp-screen.is-video`. Berlaku di kelas dan di pemutar Tambah Materi.
 
+## Tata letak mengikuti design (user 2026-12-31 17:00 sampai 17:03 WIB: "semua harus mirip", plafon harus ada)
+- Layar 761 px ke atas: seluruh gambar ruang tampil dari plafon sampai meja (`aspect-ratio`), tidak dipotong lagi.
+- Layar 1024 px ke atas (`is-wall`): baris atas putih ruang kelas tidak dipakai. Kembali, empat tab kapsul, LIVE, waktu, dan nama kelas berada di kepala dinding layar. Panel kiri berisi Alur (bagian video, ditekan = lompat ke bagian itu, yang lewat kuning, yang sekarang biru muda) dan tombol Roadmap yang membuka panel kategori. Baris tombol di bawah layar: putar, suara, waktu, edit papan (official), subtitle, pengaturan pemutar, layar penuh, lalu Peserta, Kamus, Tugas, Catat, Tambah Materi (official), Pengaturan ruang, Keluar. Garis play tipis di atas baris itu. Tombolnya selalu terlihat.
+- Di bawah 1024 px: baris atas ruang kelas tetap di tempatnya tetapi biru dinding layar dengan tab kapsul, dan Alur menjadi satu baris tombol di bawah layar.
+- Sensei sudah berdiri di ruang sebelum video diputar. LIVE abu-abu sampai diputar.
+- Kode: `room-wall.ts` (tempat di dinding yang didaftarkan pemutar), `player-screen.tsx` (prop `wall`), `class-room.tsx` (mengisi tempat itu lewat portal), `video-figure.tsx` (`onFull`), gaya di akhir `studio.css`.
+
 ## Belum dikerjakan
-- Panel Alur dan Roadmap, empat tab, dan baris tombol di dalam dinding LED seperti di gambar design. Sekarang masih memakai baris atas dan tombol pemutar yang ada.
-- Tab Materi dengan ruang yang sama (design menunggu penilaian user).
+- Tab Materi, Latihan, dan Catatan dengan ruang yang sama (design Materi menunggu penilaian user). Papan bersuara dan video lama tidak berubah.
 - Layar papan belum melengkung, hanya dindingnya.
+- Tes e2e lama `class-room.mjs` dan `explainer-screen.mjs` sudah gagal sebelum perubahan ini (ditulis untuk papan hijau), belum disesuaikan.

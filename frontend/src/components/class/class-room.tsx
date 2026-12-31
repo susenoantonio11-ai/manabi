@@ -5,6 +5,8 @@
  * panel kategori dan roadmap di kiri, papan sampai tepi kanan. Panel alat terbuka di kanan papan dan menggantikan panel kategori
  * selama terpakai. TANPA lambang dan tagline.
  */
+import { createPortal } from "react-dom";
+import { useWall } from "@/components/class/room-wall";
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { fill } from "@/components/course/jlpt-text";
@@ -145,6 +147,8 @@ export function ClassRoom({
       html.style.removeProperty("--room-top");
     };
   }, []);
+  const slots = useWall();
+  const wall = stage && !phone ? slots : null;
   const mapOpen = !!map;
   useEffect(() => {
     if (!mapOpen) return;
@@ -161,40 +165,88 @@ export function ClassRoom({
     </button>
   );
 
+  const chipButton = chip && (
+    <button type="button" className="scr-chip" aria-expanded={mapOpen} onClick={() => onMap(!mapOpen)} data-testid={mapOpen ? "room-category" : "roadmap-show"}>
+      <b lang="ja">{chip.tile}</b>
+      <span>{chip.name}</span>
+      <Chevron to="down" />
+    </button>
+  );
+  const tabs = (
+    <div className="scr-tabs" role="tablist" aria-label={T.room}>
+      {/* Daftar materi tidak punya tab sendiri: dibuka dari tab Materi (docs/220) */}
+      {ROOM_TABS.filter((x) => x !== "material").map((x) => (
+        <button key={x} type="button" role="tab" aria-selected={x === tab || (x === "board" && tab === "material")} onClick={() => onTab(x)} data-testid={`virtual-tab-${TEST_ID[x]}`}>
+          {T.tabs[x]}
+        </button>
+      ))}
+    </div>
+  );
+  const timer = <Timer key={minutes} minutes={minutes} T={T} />;
+  const side = (
+    <aside className="scr-side" aria-label={T.tools}>
+      {tools}
+    </aside>
+  );
+  const gear = (
+    <button type="button" className="scr-gear" aria-expanded={settings} aria-label={phone ? T.menu : T.settings} title={phone ? T.menu : T.settings} onClick={() => setSettings(!settings)} data-testid="virtual-settings">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
+        {phone ? <path strokeWidth="4.4" d="M12 5h.01M12 12h.01M12 19h.01" /> : <path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5" />}
+      </svg>
+    </button>
+  );
+
   return (
-    <section ref={root} className={`scr-room is-${tab}${stage ? " is-stage" : ""}${guest ? " is-guest" : ""}`} aria-label={T.room} data-testid="virtual-classroom">
-      <header className="scr-bar">
-        {back}
-        {chip && (
-          <button type="button" className="scr-chip" aria-expanded={mapOpen} onClick={() => onMap(!mapOpen)} data-testid={mapOpen ? "room-category" : "roadmap-show"}>
-            <b lang="ja">{chip.tile}</b>
-            <span>{chip.name}</span>
-            <Chevron to="down" />
-          </button>
-        )}
-        <h1 className={chip ? "sr-only" : undefined}>{heading}</h1>
-        <div className="scr-tabs" role="tablist" aria-label={T.room}>
-          {/* Daftar materi tidak punya tab sendiri: dibuka dari tab Materi (docs/220) */}
-          {ROOM_TABS.filter((x) => x !== "material").map((x) => (
-            <button key={x} type="button" role="tab" aria-selected={x === tab || (x === "board" && tab === "material")} onClick={() => onTab(x)} data-testid={`virtual-tab-${TEST_ID[x]}`}>
-              {T.tabs[x]}
-            </button>
-          ))}
-        </div>
-        <div className="scr-bar-end">
-          <Timer key={minutes} minutes={minutes} T={T} />
-          {!phone && addMaterial}
-          <aside className="scr-side" aria-label={T.tools}>
-            {tools}
-          </aside>
-          <button type="button" className="scr-gear" aria-expanded={settings} aria-label={phone ? T.menu : T.settings} title={phone ? T.menu : T.settings} onClick={() => setSettings(!settings)} data-testid="virtual-settings">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
-              {phone ? <path strokeWidth="4.4" d="M12 5h.01M12 12h.01M12 19h.01" /> : <path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5" />}
-            </svg>
-          </button>
-          {!phone && exit}
-        </div>
-      </header>
+    <section ref={root} className={`scr-room${wall ? " is-wall" : ""} is-${tab}${stage ? " is-stage" : ""}${guest ? " is-guest" : ""}`} aria-label={T.room} data-testid="virtual-classroom">
+      {wall ? (
+        <>
+          <h1 className="sr-only">{heading}</h1>
+          {createPortal(
+            <>
+              {back}
+              {tabs}
+            </>,
+            wall.tabs,
+          )}
+          {createPortal(
+            <>
+              {timer}
+              {chipButton}
+            </>,
+            wall.end,
+          )}
+          {chip &&
+            createPortal(
+              <button type="button" aria-expanded={mapOpen} onClick={() => onMap(!mapOpen)} data-testid="wall-roadmap">
+                {T.roadmapShort}
+              </button>,
+              wall.map,
+            )}
+          {createPortal(
+            <>
+              {side}
+              {addMaterial}
+              {gear}
+              {exit}
+            </>,
+            wall.tools,
+          )}
+        </>
+      ) : (
+        <header className="scr-bar">
+          {back}
+          {chipButton}
+          <h1 className={chip ? "sr-only" : undefined}>{heading}</h1>
+          {tabs}
+          <div className="scr-bar-end">
+            {timer}
+            {!phone && addMaterial}
+            {side}
+            {gear}
+            {!phone && exit}
+          </div>
+        </header>
+      )}
       {settings && (
         <div className="scr-settings" data-testid="virtual-settings-panel">
           <label>

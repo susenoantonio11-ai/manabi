@@ -133,3 +133,88 @@
   .exp.exp:has([data-full]):not(.is-room) .exp-screen.is-video { aspect-ratio: 100 / 74; }
   .exp.exp:has([data-full]):not(.is-room) .exp-screen.is-video > *, .exp.exp:has([data-full]):not(.is-room) .exp-screen.is-video::before, .exp.exp:has([data-full]):not(.is-room) .exp-screen.is-video::after { --full: 74cqw; }
 }
+
+/* ---------- Dinding layar di komputer (docs/221): plafon utuh, tab, Alur, dan baris tombol di dalam dinding ---------- */
+@media (min-width: 761px) {
+  .exp.is-room:has([data-full]) .exp-screen.is-video { height: auto; aspect-ratio: 1.7728 / 0.93; }
+  .exp.exp.is-room:has([data-full]) .exp-screen.is-video > *, .exp.exp.is-room:has([data-full]) .exp-screen.is-video::before, .exp.exp.is-room:has([data-full]) .exp-screen.is-video::after { --full: calc(100cqw * 0.93 / 1.7728); --sw: 100cqw; --sh: calc(100cqw / 1.7728); --ox: 0px; --oy: 0px; }
+}
+.is-wall .exp-figure { pointer-events: none; }
+.exp.exp .is-wall .exp-figure:has([data-full])::before { display: none; }
+.wal-top { position: absolute; z-index: 3; top: calc(var(--sh) * 0.2); left: calc(var(--sw) * 0.312); display: flex; align-items: center; gap: calc(var(--sw) * 0.008); width: calc(var(--sw) * 0.552); height: calc(var(--sh) * 0.062); color: #fff; font-size: max(12px, calc(var(--sw) * 0.0098)); transform: rotate(-0.6deg); transform-origin: left center; }
+.wal-tabs, .wal-end { display: flex; align-items: center; gap: calc(var(--sw) * 0.004); min-width: 0; }
+.wal-end { flex: none; margin-left: auto; padding: 0.25em 0.9em; border: 1.5px solid rgb(255 255 255 / 0.75); border-radius: 99px; white-space: nowrap; }
+.wal-end [role="timer"] { font-weight: 700; font-variant-numeric: tabular-nums; }
+.wal-top .mcl-back { flex: none; min-height: 0; padding: 0.3em 0.4em; border: 0; background: none; color: #fff; font-size: 0; }
+.wal-top .mcl-back svg { width: 1.5em; height: 1.5em; font-size: max(12px, calc(var(--sw) * 0.0098)); }
+.wal-top .scr-tabs { align-self: center; gap: calc(var(--sw) * 0.004); }
+.scr .wal-top .scr-tabs button { padding: 0.32em 0.85em; border: 1.5px solid rgb(255 255 255 / 0.6); border-radius: 99px; background: none; box-shadow: none; color: #fff; font-size: inherit; font-weight: 700; }
+.scr .wal-top .scr-tabs button:hover { background: rgb(255 255 255 / 0.16); box-shadow: none; }
+.scr .wal-top .scr-tabs [aria-selected="true"], .scr .wal-top .scr-tabs [aria-selected="true"]:hover { border-color: #fff; background: #fff; box-shadow: none; color: #0b2a66; }
+.wal-live { flex: none; margin-left: calc(var(--sw) * 0.008); padding: 0.2em 0.7em; border-radius: 0.45em; background: #5d6b8c; color: #fff; font-weight: 800; }
+.wal-live::before { content: "●"; margin-right: 0.2em; font-size: 0.8em; }
+.wal-live[data-on="true"] { background: #e8262b; }
+.scr .wal-top .scr-chip { display: flex; flex: none; align-items: center; min-height: 0; margin: 0; padding: 0; gap: 0.5em; color: #fff; font-size: 1em; font-weight: 800; white-space: nowrap; }
+.wal-top .scr-chip svg { width: 1em; height: 1em; }
+.wal-left { position: absolute; z-index: 0; top: calc(var(--sh) * 0.262); left: calc(var(--sw) * 0.14); display: flex; flex-direction: column; gap: calc(var(--sh) * 0.012); width: calc(var(--sw) * 0.122); height: calc(var(--sh) * 0.33); color: #fff; font-size: max(12px, calc(var(--sw) * 0.0105)); }
+.wal-pick { display: flex; align-items: center; gap: 0.4em; }
+.wal-pick b, .wal-pick button { padding: 0.3em 0.8em; border: 1.5px solid rgb(255 255 255 / 0.6); border-radius: 99px; font-weight: 700; white-space: nowrap; }
+.wal-pick b { border-color: #fff; background: #fff; color: #0b2a66; }
+.wal-pick button:is(:hover, [aria-expanded="true"]) { background: rgb(255 255 255 / 0.18); }
+.wal-left ol { display: grid; align-content: start; gap: calc(var(--sh) * 0.012); flex: 1; min-height: 0; margin: 0; padding: 0; overflow-y: auto; list-style: none; scrollbar-width: none; }
+.wal-left li button { display: flex; align-items: center; gap: 0.5em; width: 100%; padding: 0.42em 0.9em; border: 1.5px solid rgb(255 255 255 / 0.55); border-radius: 0.7em; font-weight: 700; text-align: left; }
+.wal-left li button::before { content: "▷"; font-size: 0.85em; }
+.wal-left li button:hover { background: rgb(255 255 255 / 0.16); }
+.wal-left li [data-done] { border-color: #ffd21f; background: #ffd21f; color: #111; }
+.wal-left li [data-done]::before { content: "✓"; }
+.wal-left li [aria-current] { border-color: #dfeaff; background: #dfeaff; color: #0b2a66; }
+.wal-left li [aria-current]::before { content: "▶"; }
+.scr :is(.wal-top, .wal-left) :is(button, a):focus-visible { outline: 3px solid #ffe27a; outline-offset: 1px; }
+/* Baris tombol: garis play tipis di atasnya, tombol pemutar lalu alat ruang kelas */
+.is-wall > .pls-bar { inset: auto auto auto auto; top: calc(var(--sh) * 0.685); left: calc(var(--sw) * 0.352); width: max-content; max-width: calc(var(--sw) * 0.52); padding: 0 calc(var(--sw) * 0.008) 2px; border: 1.5px solid rgb(156 196 255 / 0.7); border-radius: 99px; background: #0a2a6b; transform: rotate(0.6deg); }
+.is-wall > .pls-bar .exp-track { position: absolute; top: -16px; right: 3%; left: 3%; height: 14px; background-size: 100% 4px; }
+.is-wall > .pls-bar .exp-track i { top: calc(50% - 2px); height: 4px; }
+.is-wall > .pls-bar .exp-track i::after { right: -6px; width: 12px; height: 12px; }
+.is-wall .pls-line { gap: 0; margin: 0; --b: clamp(30px, calc(var(--sw) * 0.0255), 46px); }
+.is-wall .pls-line button, .is-wall .wal-tools .scr-gear { width: var(--b); height: var(--b); color: #fff; }
+.is-wall .pls-line svg { width: calc(var(--b) * 0.55); height: calc(var(--b) * 0.55); }
+.is-wall .pls-line :is([data-testid="explainer-prev"], [data-testid="explainer-next"]) { display: none; }
+.is-wall .pls-line .exp-count { padding: 0 6px; font-size: max(11px, calc(var(--sw) * 0.0085)); white-space: nowrap; }
+.wal-tools { display: flex; align-items: center; gap: 2px; margin-left: 4px; padding-left: 6px; border-left: 1px solid rgb(255 255 255 / 0.35); }
+.wal-tools .scr-side { gap: 2px; }
+.scr-room .wal-tools .scr-side .scr-tool, .scr-room .wal-tools .scr-side .scr-tool[aria-pressed="true"] { width: var(--b); height: var(--b); border-radius: 50%; background: none; box-shadow: none; }
+.scr-room .wal-tools .scr-side .scr-tool[aria-pressed="true"], .wal-tools .scr-gear:is(:hover, [aria-expanded="true"]) { background: rgb(255 255 255 / 0.2); }
+.wal-tools .scr-side .scr-tool > svg { stroke: #fff; }
+.wal-tools .scr-side .scr-tool > svg.scr-aa { width: calc(var(--b) * 0.7); }
+.wal-tools .scr-side .scr-aa .is-ja, .wal-tools .scr-side .scr-aa .is-en, .wal-tools .scr-side [aria-pressed="true"] > .scr-aa .is-ja, .wal-tools .scr-side [aria-pressed="true"] > .scr-aa .is-en { fill: #fff; }
+.scr-room .wal-tools .scr-side .scr-aa path { stroke: #fff; }
+.wal-tools .scr-side .scr-tool > span { top: auto; bottom: calc(100% + 8px); }
+.scr .is-wall .pls-line .wal-tools .scr-exit { width: auto; height: auto; min-height: 0; margin-left: 6px; padding: 0.45em 1.1em; border-radius: 99px; background: #e8262b; color: #fff; font-size: max(12px, calc(var(--sw) * 0.0095)); text-decoration: none; white-space: nowrap; }
+.scr .wal-tools .scr-small { display: grid; place-items: center; width: var(--b); height: var(--b); min-height: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: #fff; font-size: 0; }
+.scr .wal-tools .scr-small:hover { background: rgb(255 255 255 / 0.2); }
+.wal-tools .scr-small svg { width: calc(var(--b) * 0.55); height: calc(var(--b) * 0.55); stroke: #fff; }
+.is-wall .pls-menu { right: calc(var(--sw) * 0.145); bottom: calc(var(--full) - var(--sh) * 0.67); max-height: calc(var(--sh) * 0.45); }
+.is-wall .exp-cc { bottom: calc(var(--full) - var(--sh) * 0.66); right: calc(var(--sw) * 0.16); left: calc(var(--sw) * 0.36); }
+.scr-room.is-wall > :is(.scr-chat, .scr-bubble, .scr-greet) { bottom: 60px; }
+.wal-top .scr-chip b, .scr-room[data-bright] .scr-bar .scr-chip b { color: #fff; }
+/* Sensei sudah berdiri di ruang sebelum video diputar */
+.exp.exp:has([data-full]) .exp-figure[data-shown="true"] { opacity: 1; visibility: visible; }
+/* Ponsel dan tablet tegak: baris atas biru dinding layar dengan tab kapsul, Alur di bawah layar */
+.wal-strip { display: flex; gap: 8px; padding: 10px 12px; overflow-x: auto; background: #0a2a6b; color: #fff; scrollbar-width: none; }
+.wal-strip button { display: flex; flex: none; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 1.5px solid rgb(255 255 255 / 0.55); border-radius: 10px; font-size: 15px; font-weight: 700; white-space: nowrap; }
+.wal-strip button::before { content: "▷"; font-size: 0.85em; }
+.wal-strip [data-done] { border-color: #ffd21f; background: #ffd21f; color: #111; }
+.wal-strip [data-done]::before { content: "✓"; }
+.wal-strip [aria-current] { border-color: #dfeaff; background: #dfeaff; color: #0b2a66; }
+.wal-strip [aria-current]::before { content: "▶"; }
+.scr .wal-strip button:focus-visible { outline: 3px solid #ffe27a; outline-offset: -3px; }
+@media (max-width: 1023px) {
+  .scr-room[data-bright] .scr-bar { background: #0a2a6b; color: #fff; }
+  .scr-room[data-bright] .scr-bar :is(.mcl-back, .scr-chip, .scr-gear, .scr-exit, [role="timer"]) { color: #fff; }
+  .scr-room[data-bright] .scr-bar .scr-gear:is(:hover, [aria-expanded="true"]) { background: rgb(255 255 255 / 0.2); }
+  .scr-room[data-bright] .scr-side .scr-tool, .scr-room[data-bright] .scr-side .scr-tool[aria-pressed="true"] { color: #fff; }
+  .scr-room[data-bright] .scr-tabs { align-items: center; gap: 6px; padding: 0 0 8px; border-bottom: 0; }
+  .scr-room[data-bright] .scr-tabs button, .scr-room[data-bright] .scr-tabs button:hover { flex: 1 1 0; min-height: 36px; padding: 0 4px; border: 1.5px solid rgb(255 255 255 / 0.6); border-radius: 99px; box-shadow: none; color: #fff; }
+  .scr-room[data-bright] .scr-tabs [aria-selected="true"], .scr-room[data-bright] .scr-tabs [aria-selected="true"]:hover { border-color: #fff; background: #fff; box-shadow: none; color: #0b2a66; }
+  .scr-room[data-bright] .scr-bar .scr-small { border-color: #fff; color: #fff; }
+}

@@ -123,7 +123,7 @@ function sleeveShift(video: HTMLVideoElement, width: number, height: number): nu
   return Math.abs(left) < 0.05 && Math.abs(right) < 0.05 ? (Math.abs(shift) < 0.012 ? 0 : shift) : null;
 }
 
-export function VideoFigure({ videoRef, width, height, keyed, onReady }: { videoRef: RefObject<HTMLVideoElement | null>; width: number; height: number; keyed: boolean; /** Gambar pertama sudah tampil. */ onReady: () => void }) {
+export function VideoFigure({ videoRef, width, height, keyed, onReady, onFull }: { videoRef: RefObject<HTMLVideoElement | null>; width: number; height: number; keyed: boolean; /** Gambar pertama sudah tampil. */ onReady: () => void; /** Seluruh badan sampai sepatu terekam. */ onFull?: (full: boolean) => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const ready = useRef(onReady);
   const measured = useRef(false);
@@ -203,6 +203,8 @@ export function VideoFigure({ videoRef, width, height, keyed, onReady }: { video
     };
   }, [videoRef, width, height, keyed]);
 
+  const whole = keyed && !!body && body.aspect < 0.62 && shift === null;
+  useEffect(() => onFull?.(whole), [whole, onFull]);
   if (!keyed) return null;
   const box = body ?? { top: 0, bottom: 1, center: 0.5, aspect: width / height };
   // Tinggi badan = tinggi panggung. Badan yang sangat lebar dikecilkan supaya tidak keluar dari panggung.
@@ -220,7 +222,7 @@ export function VideoFigure({ videoRef, width, height, keyed, onReady }: { video
       data-testid="explainer-body"
       data-bottom={box.bottom.toFixed(3)}
       /* Seluruh badan sampai sepatu terlihat: figurnya berdiri di lantai studio (docs/220) */
-      data-full={body && body.aspect < 0.62 && shift === null ? "" : undefined}
+      data-full={whole ? "" : undefined}
     >
       {shift !== null && (
         // eslint-disable-next-line @next/next/no-img-element -- lapisan statis /public di belakang kanvas
