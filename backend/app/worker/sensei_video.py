@@ -40,7 +40,10 @@ DARK = 40             # latar segelap ini diukur ketat, karena rambut dan jas ha
 DARK_NEAR = 7         # batas latar hitam: riak kompresi di sekitar badan sampai 7, rambut dan jas di atasnya
 DARK_FLAT = 3         # celah yang benar-benar kosong, lebih rata daripada sela rambut
 LEFT = 0.03           # sisa latar yang masih boleh ada, dibanding luas gambar. Lebih dari ini = tampil dalam bingkai
-LOOK = 4              # naikkan setiap cara menghapus latar berubah: video lama dirapikan ulang dari berkas aslinya
+SPILL_KEY = 60        # latar disebut hijau bila hijaunya menonjol sejauh ini dari warna lain
+SPILL_SURE = 0.35     # sejauh apa pun dari tepi, titik yang sebanyak ini warna latarnya bukan bagian figur
+SPILL_REACH = 0.03    # sisa warna latar dibersihkan sampai sejauh ini dari tepi figur, dibanding sisi panjang gambar
+LOOK = 5              # naikkan setiap cara menghapus latar berubah: video lama dirapikan ulang dari berkas aslinya
 MODEL = Path(__file__).parent / "models_onnx/human_segmentation_pphumanseg_2023mar.onnx"
 THREADS = max(2, min(4, os.cpu_count() or 2))  # bingkai yang dikerjakan bersamaan
 FEATHER = 0.09        # tepi samping badan yang terpotong bingkai dihaluskan selebar ini
@@ -317,7 +320,43 @@ def matte(frame: np.ndarray, bg: np.ndarray, person: np.ndarray | None = None) -
     out = frame.copy()
     a = np.maximum(alpha[ring], 0.08)[:, None]
     out[ring] = np.clip((frame[ring] - (1 - a) * bg[ring]) / a, 0, 255).astype(np.uint8)
+    if not dark:
+        out, alpha = _spill(frame, bg, back, out, alpha)
     out[alpha <= 0.01] = 0
+    return out, alpha
+
+
+def _spill(frame: np.ndarray, bg: np.ndarray, back: np.ndarray, out: np.ndarray, alpha: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Sisa warna latar hijau di tepi figur (docs/222). Tangan yang bergerak cepat terekam buram, jadi warnanya
+    tercampur latar jauh lebih lebar daripada pita tepi biasa. Di latar berwarna, banyaknya latar di satu titik terbaca dari
+    kelebihan warna itu: kulit, jas, kemeja, dan rambut tidak punya kelebihan hijau. Latar putih atau abu tidak diubah."""
+    tone = bg.reshape(-1, 3).mean(axis=0)
+    lead = int(np.argmax(tone))
+    rest = [i for i in range(3) if i != lead]
+    key = float(tone[lead] - max(tone[rest[0]], tone[rest[1]]))
+    if key < SPILL_KEY or lead != 1:  # hanya hijau: di latar biru, jas biru tua punya kelebihan warna yang sama
+        return out, alpha
+    f = frame.astype(np.float32)
+    over = f[..., lead] - cv2.max(f[..., rest[0]], f[..., rest[1]])
+    part = np.clip(over / np.maximum(bg[..., lead] - cv2.max(bg[..., rest[0]], bg[..., rest[1]]), 1.0), 0, 1)
+    reach = max(5, round(max(frame.shape[:2]) * SPILL_REACH)) | 1
+    near = cv2.dilate(back, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (reach, reach))) > 0
+    # Celah yang tertutup tangan dan badan tidak menyambung ke latar, tetapi warnanya hampir murni warna latar
+    out = out.copy()
+    tint = (alpha > 0.01) & (over > 0)  # pantulan latar di jas dan tangan: warnanya dinetralkan, bentuknya tetap
+    out[..., lead][tint] = cv2.max(out[..., rest[0]], out[..., rest[1]])[tint]
+    band = (alpha > 0.01) & (part > 0.04) & (near | (part > SPILL_SURE))
+    if not band.any():
+        return out, alpha
+    t = np.minimum(part[band] * 1.1, 1.0)[:, None]  # riak kompresi di latar tidak dihitung sebagai figur
+    a = 1.0 - t
+    clean = np.clip((f[band] - t * bg[band]) / np.maximum(a, 0.08), 0, 255)
+    # Yang tersisa sesudah latar dikurangi tidak boleh masih lebih hijau daripada warna lainnya
+    top = np.maximum(clean[:, rest[0]], clean[:, rest[1]])
+    clean[:, lead] = np.minimum(clean[:, lead], top)
+    out[band] = clean.astype(np.uint8)
+    alpha = alpha.copy()
+    alpha[band] = np.minimum(alpha[band], a[:, 0])
     return out, alpha
 
 

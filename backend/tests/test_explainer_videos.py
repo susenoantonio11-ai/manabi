@@ -628,6 +628,34 @@ def test_black_background_keeps_dark_hair_and_suit():
     assert (alpha[cy - 84:cy + 5, cx - 12:cx + 12] > 0.9).all()
 
 
+def test_no_green_left_on_a_blurred_hand():
+    """Latar hijau: tangan yang bergerak cepat terekam buram dan tercampur hijau lebar. Hijaunya tidak boleh tersisa (docs/222)."""
+    cv2 = pytest.importorskip("cv2")
+    pytest.importorskip("onnxruntime")
+    import numpy as np
+
+    from app.worker import sensei_video as sv
+    w, h = 540, 960
+    fg, a = _sensei(cv2, np, w, h)
+    green = np.array([64, 173, 3], np.float32)
+    a = cv2.blur(a, (31, 1))  # gerak ke samping: tepi figur melebar
+    if a.ndim == 2:
+        a = a[..., None]
+    frame = (fg * a + green * (1 - a)).astype(np.uint8)
+    out, alpha = sv.matte(frame, np.broadcast_to(green, frame.shape).copy(), sv._person(frame))
+    o = out.astype(int)
+    over = o[..., 1] - np.maximum(o[..., 0], o[..., 2])
+    assert ((over > 12) & (alpha > 0.05)).mean() < 0.0005
+    inside = cv2.erode((a[..., 0] > 0.98).astype(np.uint8), np.ones((7, 7), np.uint8)) > 0
+    assert (alpha[inside] < 0.9).mean() < 0.002  # badannya tetap utuh
+    # Latar putih tidak tersentuh aturan ini
+    white = np.full((h, w, 3), 255, np.float32)
+    plain = (fg * a + white * (1 - a)).astype(np.uint8)
+    back = np.zeros((h, w), np.uint8)
+    same, keep = sv._spill(plain, white, back, plain, np.ones((h, w), np.float32))
+    assert same is plain and float(keep.min()) == 1.0
+
+
 def test_background_is_removed_again_after_the_recording_is_deleted(client, db, s3, worker):  # noqa: F811
     """Rekaman asli sudah dihapus user, tinggal versi perbaikannya: latarnya dihapus dari hasil yang ada (docs/87)."""
     gid, _ = _seed(db)
