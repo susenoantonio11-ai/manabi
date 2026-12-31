@@ -200,3 +200,31 @@ def test_every_automatic_set_is_saved_and_can_be_continued(client, db):
     assert (saved["attempts"], saved["score"], saved["in_progress"], saved["session_id"]) == (1, round(100 / len(ids)), True, again["id"])
     register(client, "lain@example.com")
     assert client.get(f"{P}/setup/history").json() == [] and client.post(url).status_code == 404
+
+
+def test_guard_is_forced_for_exams_and_counts_every_exit(client, db):
+    """Penjaga ujian (docs/226): siswa tidak bisa mematikannya di ujian kelas, keluar dicatat, dan lewat batas dikumpulkan."""
+    register(client)
+    _kinds(client, db, 3, "Paket penjaga", {"fill_blank": 8}, "grammar")
+    body = {"kind": "class", "level": 3, "category": "grammar", "count": 5, "seed": 1}
+    off = {"on": False, "full": False, "leave": False, "copy": False, "limit": 1, "after": "submit"}
+    db.query(User).order_by(User.created_at.desc()).first().role = "learner"
+    db.commit()
+    s, _ = _start(client, **body, guard=off)
+    assert s["config"]["rules"]["guard"] == {"on": True, "full": True, "leave": True, "copy": True, "limit": 1, "after": "submit"}
+    hit = lambda sid, **e: client.post(f"{P}/sessions/{sid}/guard", json=e).json()  # noqa: E731
+    assert hit(s["id"], kind="copy") == {"leave": 0, "full": 0, "copy": 1, "seconds": 0, "warnings": 0, "closed": False}
+    assert hit(s["id"], kind="leave", seconds=12)["warnings"] == 1
+    out = hit(s["id"], kind="full", seconds=3)
+    assert (out["warnings"], out["seconds"], out["closed"]) == (2, 15, True)
+    done = client.get(f"{P}/sessions/{s['id']}").json()
+    assert done["status"] == "submitted" and (done["guard_log"]["leave"], done["guard_log"]["full"]) == (1, 1)
+    # Ujian yang sudah selesai tidak dicatat lagi
+    assert hit(s["id"], kind="leave", seconds=1)["warnings"] == 2
+    # Kuis bebas dimatikan, Persiapan awalnya mati, dan sesi tanpa aturan tidak mencatat apa pun
+    quiz, _ = _start(client, **{**body, "kind": "quiz"}, guard=off)
+    assert quiz["config"]["rules"]["guard"]["on"] is False and hit(quiz["id"], kind="leave", seconds=9)["warnings"] == 0
+    assert _start(client, **{**body, "kind": "prep"})[0]["config"]["rules"]["guard"]["on"] is False
+    # Mengerjakan ulang mulai dari catatan kosong
+    again = client.post(f"{P}/setup/history/{s['id']}/resume").json()["id"]
+    assert client.get(f"{P}/sessions/{again}").json()["guard_log"] is None

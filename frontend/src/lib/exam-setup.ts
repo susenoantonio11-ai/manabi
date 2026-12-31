@@ -14,6 +14,10 @@ export const AIDS = ["furigana", "translation", "dictionary", "reader"] as const
 export const REVEALS = ["each", "part", "end"] as const;
 export const SOURCES = ["auto", "next", "pick"] as const;
 export type Aid = (typeof AIDS)[number];
+/** Penjaga ujian (docs/226). limit = peringatan yang diizinkan, 0 = tanpa batas. */
+export type Guard = { on: boolean; full: boolean; leave: boolean; copy: boolean; limit: 0 | 1 | 3 | 5; after: "record" | "submit" };
+/** Ujian kelas dan simulasi: hanya akun official yang boleh mematikannya. Server menjaganya juga (exam_guard.py). */
+export const isStrict = (kind: SetupKind) => kind === "class" || isSim(kind);
 
 /** Panel "Atur lebih rinci" di kartu Smart Exam Room, terbuka dengan pilihan yang sudah terisi. mine = langsung ke riwayat soal otomatis. */
 export function examOptionsHref(type: SetupKind, opts: { exam?: "jlpt" | "jft"; level?: number | null; category?: Category | null; mine?: boolean } = {}) {
@@ -45,6 +49,7 @@ export type Rules = {
   resume: string | null;
   unverified: boolean;
   ai: boolean;
+  guard: Guard;
 };
 
 export const isSim = (kind: SetupKind) => kind === "jlpt" || kind === "jft";
@@ -55,6 +60,7 @@ export const COUNTS: Record<"class" | "quiz", number[]> = { class: [20, 40, 60],
 export const rulesOf = (kind: SetupKind, s: ExamSettings): Rules => ({
   off: [], focus: [], time: isRelaxed(kind) ? "free" : "usual", minutes: 0, audio: isRelaxed(kind) ? "free" : "once", aids: kind === "prep" ? [...AIDS] : [],
   reveal: isRelaxed(kind) ? "each" : "end", source: "auto", packages: [], resume: null, unverified: s.unverified, ai: s.aiAnalysis,
+  guard: { on: kind !== "prep", full: true, leave: true, copy: true, limit: 3, after: "record" },
 });
 
 /** Tempat berlakunya bagian, paket, dan riwayat yang dipilih. Level atau kelas lain punya susunan lain. */
@@ -73,8 +79,9 @@ export function rulesDiff(a: Rules, b: Rules) {
   const list = (x: Rules) => JSON.stringify([...x.off].sort());
   // Melanjutkan soal lama memakai aturannya sendiri, jadi pilihan lain tidak dihitung
   if (a.resume !== null || b.resume !== null) return a.resume === b.resume ? 0 : 1;
+  const guards = (Object.keys(b.guard) as (keyof Guard)[]).map((k) => a.guard[k] === b.guard[k]);
   const packs = a.source === "pick" ? same("packages") : true;
-  return [list(a) === list(b), same("source") && packs, same("focus"), same("time") && (a.time !== "own" || same("minutes")), same("audio"), same("aids"), same("reveal"), same("unverified"), same("ai")].filter((x) => !x).length;
+  return [list(a) === list(b), same("source") && packs, same("focus"), same("time") && (a.time !== "own" || same("minutes")), same("audio"), same("aids"), same("reveal"), same("unverified"), same("ai"), ...guards].filter((x) => !x).length;
 }
 
 const KEY = "manabi.exam.rules";
@@ -100,7 +107,7 @@ export function setupBody(kind: SetupKind, c: Quick & Rules, seed: number) {
   return {
     kind, exam: c.exam, level: c.level, category: isSim(kind) ? null : c.cat, scale: c.scale, count: c.count, off: c.off, focus: c.focus,
     minutes: c.time === "own" && c.minutes ? c.minutes : null, no_limit: c.time === "free", audio: c.audio, aids: c.aids, reveal: c.reveal,
-    source: c.source, package_ids: c.source === "pick" ? c.packages : [], unverified: c.unverified, ai_analysis: c.ai, seed,
+    source: c.source, package_ids: c.source === "pick" ? c.packages : [], unverified: c.unverified, ai_analysis: c.ai, guard: c.guard, seed,
   };
 }
 export type SetupBody = ReturnType<typeof setupBody>;
@@ -166,6 +173,7 @@ const sessionRulesSchema = z.object({
   aids: z.array(z.enum(AIDS)),
   parts: z.array(z.object({ key: z.string(), ja: z.string(), n: z.number() })),
   opened: z.array(z.string()),
+  guard: z.object({ on: z.boolean(), full: z.boolean(), leave: z.boolean(), copy: z.boolean(), limit: z.number(), after: z.enum(["record", "submit"]) }).optional(),
 });
 export type SessionRules = z.infer<typeof sessionRulesSchema>;
 /** null = sesi yang dibuat tanpa menu ini, kebiasaan ruangnya tetap. */

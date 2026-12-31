@@ -537,7 +537,7 @@ def session_out(db: Session, user: User, s: ExamSession) -> SessionOut:
         b.correct_count = sum(1 for a in answers.values() if a.is_correct)
     return SessionOut(**b.model_dump(), instant_feedback=instant, remaining_seconds=remaining,
                       config=s.config or {}, items=out_items,
-                      breakdown=_breakdown(db, s, answers) if closed else None, timer=timer,
+                      breakdown=_breakdown(db, s, answers) if closed else None, timer=timer, guard_log=s.guard_log,
                       analysis=(s.estimated_result or {}).get("ai") or (s.config or {}).get("analysis"))
 
 

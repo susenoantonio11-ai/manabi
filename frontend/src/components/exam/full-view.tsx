@@ -7,7 +7,7 @@
 import { Maximize, Minimize } from "lucide-react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useI18n, type AuthLocale } from "@/lib/i18n/auth-i18n";
-import { exitFullscreen } from "./fullscreen";
+import { exitFullscreen, isFullscreenHeld } from "./fullscreen";
 import "./full-view.css";
 
 const TEXT: Record<AuthLocale, { full: string; exit: string; passage: string; question: string; part: string }> = {
@@ -40,7 +40,9 @@ export function useFullView(startOn = false): FullView {
   }, [on]);
   const toggle = useCallback(() => {
     setOn(!on);
-    if (on) exitFullscreen();
+    if (on) {
+      if (!isFullscreenHeld()) exitFullscreen();
+    }
     else if (document.fullscreenEnabled && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => undefined);
   }, [on]);
   return { on, toggle };

@@ -162,6 +162,11 @@ export const sessionItemSchema = z.object({
 });
 export type SessionItem = z.infer<typeof sessionItemSchema>;
 
+/** Penjaga ujian (docs/226): berapa kali siswa keluar halaman, keluar layar penuh, dan mencoba menyalin. */
+export const guardLogSchema = z.object({ leave: z.number().default(0), full: z.number().default(0), copy: z.number().default(0), seconds: z.number().default(0) });
+export type GuardLog = z.infer<typeof guardLogSchema>;
+export const guardSchema = guardLogSchema.extend({ warnings: z.number(), closed: z.boolean() });
+
 export const sessionSchema = sessionBriefSchema.extend({
   instant_feedback: z.boolean(),
   remaining_seconds: z.number().nullable(),
@@ -171,6 +176,7 @@ export const sessionSchema = sessionBriefSchema.extend({
     .array(z.object({ category: z.string(), section: z.string().nullable(), total: z.number(), correct: z.number(), answered: z.number() }))
     .nullable(),
   timer: timerSchema.nullable().optional(),
+  guard_log: guardLogSchema.nullable().optional(),
   // Analisis Hasil Ujian simulasi JLPT dan JFT, null = belum dibuat
   analysis: aiAnalysisSchema.nullable().optional(),
 });

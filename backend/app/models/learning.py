@@ -44,6 +44,7 @@ class ExamSession(TimestampMixin, Base):
     estimated_result: Mapped[dict | None] = mapped_column(
         JSONB, comment="Estimasi performa latihan. BUKAN skor resmi JLPT."
     )
+    guard_log: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True), comment="Keluar halaman, keluar layar penuh, dan salin yang diblokir selama ujian")
 
     __table_args__ = (sa.Index("ix_exam_sessions_user_started", "user_id", "started_at"),)
 

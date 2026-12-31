@@ -13,6 +13,7 @@ import { useClassVoice } from "@/components/class/class-voice";
 import { fill } from "@/components/course/jlpt-text";
 import { PREP_PAGE_TEXT } from "@/components/exam-prep/page-text";
 import { CLASS_JA, EXAM_CLASSES, JFT_PARTS } from "@/components/exam/exam-format";
+import { ExamGuard } from "@/components/exam/exam-guard";
 import { useFullView } from "@/components/exam/full-view";
 import { PreviewNotice } from "@/components/exam/preview-notice";
 import { useExamAccess } from "@/components/exam/use-exam";
@@ -162,6 +163,7 @@ export function StudyRoom() {
 
   return (
     <div className={classes} data-testid="study-room">
+      {s && item && !ended && <ExamGuard s={s} onClosed={finish} />}
       {!view.on && (
         <>
           <div className="mcl-crumbs">

@@ -1,19 +1,20 @@
 "use client";
 
 /**
- * Dasbor bank soal yang live (docs/158, desain disetujui user 2026-12-27 17:48 WIB, dikecilkan menjadi separuh layar 18:47 WIB). Angkanya selalu dihitung server, tidak pernah diketik.
- * Untuk pengunjung yang belum menjadi siswa (user 2026-12-27 18:45 WIB), hanya level yang dipilih akun official. Belum ada = tidak tampil.
- * StockSettings = tempat akun official memilih levelnya, di halaman ujian setelah masuk.
+ * Page 2 di Smart Exam Room: Question Bank Analytics (docs/158, design baru docs/226). Angkanya selalu dihitung server, tidak pernah
+ * diketik, dan hanya level yang dipilih akun official. Belum ada = ditulis jujur. Akun official memilih levelnya di bagian paling bawah.
  */
+import { BookOpenCheck, ChartNoAxesCombined, FileQuestionMark, Layers, MonitorPlay } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { fill } from "@/components/course/jlpt-text";
 import { api } from "@/lib/api";
 import { INTL_LOCALE, useI18n } from "@/lib/i18n/auth-i18n";
-import type { ExamCenterText } from "../exam-center-text";
+import { EXAM_CENTER_TEXT, type ExamCenterText } from "../exam-center-text";
 import { EXAM_CLASSES } from "../exam-format";
-import type { ExamPromoText } from "./exam-promo-text";
 import { StockChart } from "./stock-chart";
+import { STOCK_TEXT, type StockText } from "./stock-text";
+import { JA, type VirtualText } from "./virtual-text";
 
 const room = z.enum(["n5", "n4", "n3", "n2", "n1", "jft"]);
 const rowSchema = z.object({
@@ -33,7 +34,7 @@ const PUBLIC = "/site/exam-stock";
 const ADMIN = "/admin/site/exam-stock";
 const EVERY = 30_000;
 /** Urutan dan warnanya sudah diperiksa untuk mata buta warna, jangan ditukar. */
-const COLORS: Record<string, string> = { kanji: "#2a78d6", vocabulary: "#eb6834", grammar: "#1baf7a", reading: "#eda100", listening: "#e87ba4" };
+const COLORS: Record<string, string> = { kanji: "#3987e5", vocabulary: "#d95926", grammar: "#199e70", reading: "#c98500", listening: "#d55181" };
 
 const add = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 const total = (r: Row) => add(EXAM_CLASSES.map((c) => r.questions[c] ?? 0));
@@ -68,13 +69,15 @@ function Count({ value, number }: { value: number; number: Intl.NumberFormat }) 
   return <>{number.format(now)}</>;
 }
 
-export function ExamStock({ X, T }: { X: ExamPromoText; T: ExamCenterText }) {
+/** Page 2 di Smart Exam Room. */
+export function Bank({ V, official }: { V: VirtualText; official: boolean }) {
   const { locale } = useI18n();
+  const T = EXAM_CENTER_TEXT[locale];
+  const S = STOCK_TEXT[locale];
   const [data, setData] = useState<z.infer<typeof stockSchema> | null>(null);
   const [first, setFirst] = useState("");
   const [lost, setLost] = useState(false);
   const [tab, setTab] = useState<Room | "all">("all");
-  const S = X.stock;
 
   useEffect(() => {
     let alive = true;
@@ -103,8 +106,24 @@ export function ExamStock({ X, T }: { X: ExamPromoText; T: ExamCenterText }) {
     };
   }, []);
 
-  // Pengunjung tidak perlu tahu bagian ini ada sebelum isinya siap
-  if (!data?.rows.length) return null;
+  return (
+    <div className="lp-wrap" data-testid="exam-stock">
+      <header className="vk-title">
+        <ChartNoAxesCombined aria-hidden />
+        <h2 id="vr-bank">{V.bank}</h2>
+        {locale !== "ja" && <span lang="ja">{JA.bank}</span>}
+      </header>
+      <div className="vk">
+        {data?.rows.length ? <Dash {...{ S, T, data, first, lost, tab, setTab }} /> : <p className="vk-none">{lost ? S.loadFailed : data ? V.bankEmpty : S.waiting}</p>}
+        {official && <StockSettings S={S} />}
+      </div>
+    </div>
+  );
+}
+
+type Stock = z.infer<typeof stockSchema>;
+function Dash({ S, T, data, first, lost, tab, setTab }: { S: StockText; T: ExamCenterText; data: Stock; first: string; lost: boolean; tab: Room | "all"; setTab: (x: Room | "all") => void }) {
+  const { locale } = useI18n();
   const tag = INTL_LOCALE[locale];
   const n = new Intl.NumberFormat(tag);
   const { rows } = data;
@@ -122,28 +141,21 @@ export function ExamStock({ X, T }: { X: ExamPromoText; T: ExamCenterText }) {
   const clock = new Intl.DateTimeFormat(tag, { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, timeZone: "Asia/Jakarta" }).format(new Date(data.at));
 
   return (
-    <section className="exm-stock" aria-labelledby="exm-t-stock" data-testid="exam-stock">
-      <div className="lp-wrap">
-        <div className="exm-stock-head">
-          <div>
-            <h2 id="exm-t-stock">{S.title}</h2>
-            <p className="smr-lead">{S.body}</p>
-          </div>
-            <p className={lost ? "exm-live is-lost" : "exm-live"} data-testid="stock-live">
-              <i aria-hidden />
-              <b>{lost ? S.lost : S.live}</b> {fill(S.updated, { t: clock })}
-            </p>
-        </div>
-          <div className="exm-dash">
-            <div className="exm-tabs" role="group" aria-label={S.level}>
+    <>
+      <p className={lost ? "vk-live is-lost" : "vk-live"} data-testid="stock-live">
+        <i aria-hidden />
+        <b>{lost ? S.lost : S.live}</b> {fill(S.updated, { t: clock })}
+      </p>
+      <div className="vk-tabs" role="group" aria-label={S.level}>
               {[...(rows.length > 1 ? (["all"] as const) : []), ...rows.map((r) => r.room)].map((x) => (
                 <button key={x} type="button" aria-pressed={open === x} onClick={() => setTab(x)} data-testid={`stock-tab-${x}`}>
                   {x === "all" ? S.all : x.toUpperCase()}
                 </button>
               ))}
             </div>
-            <dl className="exm-kpi">
+            <dl className="vk-kpi">
               <div>
+                <FileQuestionMark aria-hidden />
                 <dt>{S.ready}</dt>
                 <dd data-testid="stock-total">
                   <Count value={count} number={n} />
@@ -159,6 +171,7 @@ export function ExamStock({ X, T }: { X: ExamPromoText; T: ExamCenterText }) {
                 </dd>
               </div>
               <div>
+                <Layers aria-hidden />
                 <dt>{S.packages}</dt>
                 <dd>
                   <Count value={add(mine.map((r) => r.packages))} number={n} />
@@ -166,11 +179,13 @@ export function ExamStock({ X, T }: { X: ExamPromoText; T: ExamCenterText }) {
                 <dd>{S.packagesNote}</dd>
               </div>
               <div>
+                <MonitorPlay aria-hidden />
                 <dt>{S.sims}</dt>
                 <dd>{sims ? fill(S.times, { n: n.format(sims) }) : "–"}</dd>
                 <dd>{sims ? S.timesNote : S.soon}</dd>
               </div>
               <div>
+                <BookOpenCheck aria-hidden />
                 <dt>{S.grammar}</dt>
                 <dd>
                   <Count value={grammar} number={n} />
@@ -178,7 +193,7 @@ export function ExamStock({ X, T }: { X: ExamPromoText; T: ExamCenterText }) {
                 <dd>{fill(S.share, { n: count ? Math.round((grammar / count) * 100) : 0 })}</dd>
               </div>
             </dl>
-            <div className="exm-graphs">
+            <div className="vk-graphs">
               <div>
                 <h3>
                   {S.count} <small>{S.days}</small>
@@ -189,7 +204,7 @@ export function ExamStock({ X, T }: { X: ExamPromoText; T: ExamCenterText }) {
                 <h3>{open === "all" ? S.perLevel : fill(S.perClass, { x: open.toUpperCase() })}</h3>
                 {open === "all" ? (
                   <>
-                    <p className="exm-legend" aria-hidden>
+                    <p className="vk-legend" aria-hidden>
                       {EXAM_CLASSES.map((c) => (
                         <span key={c}>
                           <i style={{ background: COLORS[c] }} />
@@ -197,7 +212,7 @@ export function ExamStock({ X, T }: { X: ExamPromoText; T: ExamCenterText }) {
                         </span>
                       ))}
                     </p>
-                    <ul className="exm-bars" data-testid="stock-levels">
+                    <ul className="vk-bars" data-testid="stock-levels">
                       {rows.map((r) => (
                         <li key={r.room}>
                           <b>{r.room.toUpperCase()}</b>
@@ -213,7 +228,7 @@ export function ExamStock({ X, T }: { X: ExamPromoText; T: ExamCenterText }) {
                     </ul>
                   </>
                 ) : (
-                  <ul className="exm-bars is-class" data-testid="stock-classes">
+                  <ul className="vk-bars is-class" data-testid="stock-classes">
                     {EXAM_CLASSES.map((c) => (
                       <li key={c}>
                         <b>{T.cls[c]}</b>
@@ -228,8 +243,11 @@ export function ExamStock({ X, T }: { X: ExamPromoText; T: ExamCenterText }) {
               </div>
             </div>
             {news.length > 0 && (
-              <div className="exm-news" data-testid="stock-news">
-                <h3>{S.fresh}</h3>
+              <div className="vk-news" data-testid="stock-news">
+                <h3>
+                  {S.fresh}
+                  {locale !== "ja" && <span lang="ja">{JA.fresh}</span>}
+                </h3>
                 <ul>
                   {news.map((x) => (
                     <li key={`${x.room}-${x.category}-${x.at}`} className={Date.parse(x.at) > Date.parse(first) ? "is-new" : undefined}>
@@ -242,21 +260,18 @@ export function ExamStock({ X, T }: { X: ExamPromoText; T: ExamCenterText }) {
                 </ul>
               </div>
             )}
-          </div>
-        <p className="smr-fine">{S.note}</p>
-      </div>
-    </section>
+      <p className="vk-note">{S.note}</p>
+    </>
   );
 }
 
-/** Hanya akun official: level yang boleh dilihat pengunjung. Dasbornya sendiri tidak tampil di halaman siswa. */
-export function StockSettings({ X }: { X: ExamPromoText }) {
+/** Hanya akun official: level yang boleh dilihat pengunjung.  */
+function StockSettings({ S }: { S: StockText }) {
   const { locale } = useI18n();
   const [rows, setRows] = useState<Row[]>([]);
   const [saved, setSaved] = useState<Room[] | null>(null);
   const [pick, setPick] = useState<Room[]>([]);
   const [state, setState] = useState<"idle" | "busy" | "done" | "failed" | "lost">("idle");
-  const S = X.stock;
 
   useEffect(() => {
     let alive = true;
@@ -289,9 +304,8 @@ export function StockSettings({ X }: { X: ExamPromoText }) {
   };
 
   return (
-    <section id="analitik" className="smr ec-official" aria-labelledby="ec-analitik" data-testid="stock-official">
-      <div className="lp-wrap">
-        <h2 id="ec-analitik">{S.officialTitle}</h2>
+    <section id="analitik" className="vk-official" aria-labelledby="ec-analitik" data-testid="stock-official">
+        <h3 id="ec-analitik">{S.officialTitle}</h3>
         <p>
           {S.official} {saved && !saved.length && S.none}
           {state === "lost" && <span role="alert"> {S.loadFailed}</span>}
@@ -314,12 +328,11 @@ export function StockSettings({ X }: { X: ExamPromoText }) {
             </li>
           ))}
           <li>
-            <button type="button" className="smr-cta" disabled={!changed || state === "busy"} onClick={() => void store()} data-testid="stock-save">
+            <button type="button" disabled={!changed || state === "busy"} onClick={() => void store()} data-testid="stock-save">
               {state === "busy" ? S.saving : changed || state !== "done" ? S.save : S.saved}
             </button>
           </li>
         </ul>
-      </div>
     </section>
   );
 }

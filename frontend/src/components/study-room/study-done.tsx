@@ -4,6 +4,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { fill } from "@/components/course/jlpt-text";
+import { GuardNote } from "@/components/exam/exam-guard";
 import { lessonHref } from "@/components/exam/result-parts";
 import { examSetupHref } from "@/lib/exam-room";
 import { withReturn } from "@/lib/exam-return";
@@ -57,6 +58,7 @@ export function StudyDone({ T, s, room, name, words, onRepeat, onAlone, onMore, 
   };
   return (
     <section className="rb-done" data-testid="study-done">
+      <GuardNote s={s} />
       <div className="rb-sums">
         {([[alone, T.doneAlone], [helped, T.doneHelped], [again, T.doneAgain]] as const).map(([list, label]) => (
           <div key={label}>
