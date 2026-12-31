@@ -111,3 +111,25 @@
   .exp:is(.is-studio, :has([data-full])):not(.is-room) .exp-screen.is-plain { aspect-ratio: 100 / 66; }
   .exp:is(.is-studio, :has([data-full])):not(.is-room) .exp-screen.is-plain > *, .exp:is(.is-studio, :has([data-full])):not(.is-room) .exp-screen.is-plain::before { --full: 66cqw; }
 }
+
+/* ---------- Ruang terang untuk video Sensei seluruh badan (docs/221): layar LED melengkung, Sensei sampai paha di belakang meja ---------- */
+.exp.exp:has([data-full]) .exp-screen.is-video { background: #e9e2da; }
+.exp.exp:has([data-full]) .exp-screen.is-video > *, .exp.exp:has([data-full]) .exp-screen.is-video::before, .exp.exp:has([data-full]) .exp-screen.is-video::after { --sw: max(100cqw, calc(var(--full) * 2)); --sh: calc(var(--sw) / 1.7728); --ox: calc((100cqw - var(--sw)) / 2); --oy: max(calc(var(--full) - var(--sh) * 0.975), calc(var(--sh) * -0.1)); }
+.exp.exp:has([data-full]) .exp-screen.is-video::before { background-image: url(/classroom/studio/room.webp); }
+.exp.exp:has([data-full]) .exp-screen.is-video::after { z-index: 2; top: var(--oy); left: var(--ox); width: var(--sw); height: var(--sh); aspect-ratio: auto; background: url(/classroom/studio/desk.webp) 0 0 / 100% 100% no-repeat; opacity: 1; }
+.exp.exp:has([data-full]) .exp-screen.is-video > .exb.avr-chalk { top: calc(var(--oy) + var(--sh) * 0.272); left: calc(var(--ox) + var(--sw) * 0.2814); width: calc(var(--sw) * 0.5808); height: calc(var(--sh) * 0.414); padding: 12px 18px 12px calc(var(--sw) * 0.075); border-radius: 14px; box-shadow: 0 0 0 2px #9cc4ff, 0 0 22px rgb(156 196 255 / 0.35); }
+.exp.exp:has([data-full]) .exp-screen.is-video:not(.is-framed) > .exp-figure:has([data-full]) { z-index: 1; --fh: calc(var(--sh) * 0.93); bottom: calc(var(--full) - var(--oy) - var(--sh) * 1.2); left: calc(var(--ox) + var(--sw) * 0.125); width: calc(var(--sw) * 0.31); clip-path: none; }
+/* LIVE menyala hanya selama Sensei menjelaskan */
+.exp.exp .exp-figure:has([data-full])::before { content: "LIVE"; z-index: 1; top: calc(var(--sh) * -0.068); right: auto; bottom: auto; left: calc(var(--sw) * 0.26); height: auto; padding: 0.15em 0.7em; border-radius: 0.45em; background: #5d6b8c; color: #fff; font-size: max(11px, calc(var(--sw) * 0.0125)); font-weight: 800; line-height: 1.5; filter: none; }
+.exp.exp .is-live .exp-figure:has([data-full])::before { background: #e8262b; }
+.exp.exp:has([data-full]):not(.is-room) .exp-screen.is-video { aspect-ratio: 2; }
+.exp.exp:has([data-full]):not(.is-room) .exp-screen.is-video > *, .exp.exp:has([data-full]):not(.is-room) .exp-screen.is-video::before, .exp.exp:has([data-full]):not(.is-room) .exp-screen.is-video::after { --full: 50cqw; }
+@media (max-width: 760px) {
+  .exp.exp:has([data-full]) .exp-screen.is-video { --full: 74vw; }
+  .exp.exp:has([data-full]) .exp-screen.is-video > *, .exp.exp:has([data-full]) .exp-screen.is-video::before, .exp.exp:has([data-full]) .exp-screen.is-video::after { --sw: 140cqw; --ox: calc(var(--sw) * -0.145); --oy: max(calc(var(--full) - var(--sh) * 0.975), calc(var(--sh) * -0.1)); }
+  .exp.exp:has([data-full]) .exp-screen.is-video::after { display: block; }
+  .exp.exp:has([data-full]) .exp-screen.is-video > .exb.avr-chalk { padding: 6px 8px 6px calc(var(--sw) * 0.07); }
+  .exp.exp:has([data-full]) .exp-screen.is-video:not(.is-framed) > .exp-figure:has([data-full]) { --fh: calc(var(--sh) * 0.93); bottom: calc(var(--full) - var(--oy) - var(--sh) * 1.2); left: calc(var(--ox) + var(--sw) * 0.125); width: calc(var(--sw) * 0.31); }
+  .exp.exp:has([data-full]):not(.is-room) .exp-screen.is-video { aspect-ratio: 100 / 74; }
+  .exp.exp:has([data-full]):not(.is-room) .exp-screen.is-video > *, .exp.exp:has([data-full]):not(.is-room) .exp-screen.is-video::before, .exp.exp:has([data-full]):not(.is-room) .exp-screen.is-video::after { --full: 74cqw; }
+}
