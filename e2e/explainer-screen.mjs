@@ -148,7 +148,8 @@ const player = async (w, h, has) => {
   ok((await at("board-edit").count()) === 0, `${name}: siswa tidak melihat tombol edit papan`);
   await flat(name);
   await shot(`${has}-${w}-awal`);
-  await at("explainer-start").click();
+  ok((await p.locator(`[data-testid=${id}] svg.lucide-play`).count()) === 1 && (await at("explainer-play").evaluate((e) => !!e.closest(".pls-bar"))), `${name}: hanya ada satu tombol putar, di baris bawah (docs/218)`);
+  await at("explainer-play").click();
   await p.waitForFunction((x) => document.querySelector(`[data-testid=${x}]`).dataset.playing === "true", id);
   const state = () => p.locator("[data-testid=explainer-screen]").getAttribute("data-controls");
   await p.waitForFunction(() => document.querySelector("[data-testid=explainer-screen]").dataset.controls === "off", null, { timeout: 6000 });

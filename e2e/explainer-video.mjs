@@ -135,13 +135,13 @@ for (const [name, viewport] of [["1440", { width: 1440, height: 900 }], ["1280",
     const inner = { top: b.top + parseFloat(css.borderTopWidth), bottom: b.bottom - parseFloat(css.borderBottomWidth), left: b.left + parseFloat(css.borderLeftWidth), right: b.right - parseFloat(css.borderRightWidth) };
     const a = document.querySelector(".exp-sensei").getBoundingClientRect();
     const v = document.querySelector("[data-testid=explainer-body]"), vb = v.getBoundingClientRect();
-    const start = document.querySelector("[data-testid=explainer-start]").getBoundingClientRect();
+    const start = document.querySelector("[data-testid=explainer-play]").getBoundingClientRect();
     const lines = [...board.querySelectorAll(".exb-sheet .exb-show")].map((e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); });
     const phone = innerWidth < 760, below = Math.max(...lines.map((l) => l.bottom)), beside = Math.max(...lines.map((l) => l.right));
     return {
       gap: +(inner.bottom - a.bottom).toFixed(1), video: +(inner.bottom - (vb.top + vb.height * Number(v.dataset.bottom))).toFixed(1), top: Math.round(a.top - inner.top), left: Math.round(a.left - inner.left), right: Math.round(inner.right - a.right),
       tall: +(a.height / (inner.bottom - inner.top)).toFixed(2), wide: +(a.width / (inner.right - inner.left)).toFixed(2), sleeves: !!document.querySelector("[data-testid=explainer-sleeves]"),
-      clear: phone ? below <= a.top + 2 && start.right <= a.left + 40 : below <= start.top + 2 && beside <= a.left, photo: css.borderImageSource.includes("frame.webp"),
+      clear: phone ? below <= a.top + 2 : below <= start.top + 2 && beside <= a.left, photo: css.borderImageSource.includes("frame.webp"),
     };
   });
   ok(Math.abs(fig.gap) < 1.5 && Math.abs(fig.video) < 1.5 && fig.top > 0 && fig.right > 2 && fig.left > 8, `${name}: figur utuh dan berdiri di bingkai bawah (${JSON.stringify(fig)})`);
@@ -149,7 +149,7 @@ for (const [name, viewport] of [["1440", { width: 1440, height: 900 }], ["1280",
   ok(fig.photo, `${name}: papan memakai foto papan resmi`);
   ok(fig.clear, `${name}: tulisan tidak tertutup figur atau tombol putar`);
   await shot(s, `4-siswa-${name}-awal`, "[data-testid=explainer-video-player]");
-  await s.click("[data-testid=explainer-start]");
+  await s.click("[data-testid=explainer-play]");
   await s.waitForFunction(() => Number(document.querySelector("[data-testid=explainer-video-player]").dataset.time) > 1.5, null, { timeout: 20000 });
   ok(true, `${name}: video berjalan`);
   await s.click("[data-testid=explainer-play]");

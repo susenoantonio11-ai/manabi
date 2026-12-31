@@ -446,5 +446,4 @@
   .is-beside .is-room .exp-screen:not(.is-full *) > * { --stage: 38cqw; --edge: 4px; --fh: min(140px, var(--view) * 0.6); }
   .is-beside .exp.is-room .exp-screen:not(.is-full *) > .exb.avr-chalk { padding: 12px 36% 74px 14px; }
   .is-beside .exp.is-room .exp-screen.is-plain:not(.is-full *) > .exb.avr-chalk { padding: 12px 14px 74px; }
-  .is-beside .is-room .exp-screen:not(.is-plain, .is-full *) .exp-start { right: calc(19cqw - 33px) !important; }
 }

@@ -338,11 +338,6 @@ export function ExplainerPlayer({ scripts, sound, draft = false, room }: { scrip
   const stage = (
     <>
       <ExplainerBoard key={`${script.id}-${index}`} source={script.source} scene={scene} lang={lang} progress={progress} tip={index === tipScene(script.scenes)} />
-      {!started && (
-        <button type="button" className="exp-start" onClick={() => void play(index)} aria-label={t(k("explainer.play"))} data-testid="explainer-start">
-          <Play className="size-8" aria-hidden />
-        </button>
-      )}
       {waiting && (
         <p className="exp-wait" role="status" data-testid="explainer-waiting">
           <Loader2 className="size-4 animate-spin" aria-hidden /> {t(k("explainer.preparing"))}
