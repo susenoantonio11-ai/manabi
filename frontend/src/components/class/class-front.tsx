@@ -1,9 +1,8 @@
 "use client";
 
 /**
- * Halaman depan JFT dan Materi dari Sensei untuk siswa (docs/154, docs/160): baris "Lanjutkan pelajaran" di paling atas, lalu halaman Smart Classroom yang
- * sama dengan /smart-classroom, dengan sisa pertemuan, buku catatan, dan tanggal selesai milik siswa di tengahnya. Semua angka dari
- * data siswa, yang belum ada ditulis apa adanya.
+ * Halaman depan JFT dan Materi dari Sensei untuk siswa (docs/154, docs/160): baris "Lanjutkan pelajaran" di paling atas, lalu
+ * sisa pertemuan, buku catatan, dan tanggal selesai milik siswa. Bagian promosinya dihapus (docs/225). Semua angka dari data siswa, yang belum ada ditulis apa adanya.
  */
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -18,8 +17,7 @@ import type { ClassDashboardData, EnterClass } from "@/components/class/class-da
 import { NotePage, useCourseNotes, type Note } from "@/components/class/class-notes";
 import { CLASSROOM_TEXT, type ClassroomText } from "@/components/class/classroom-text";
 import { DrawingView } from "@/components/class/free-board";
-import { SMART_ROOM_TEXT } from "@/components/class/smart-room/smart-room-text";
-import { SmartRoomHero, SmartRoomStory, useWidePage } from "@/components/class/smart-room/smart-room";
+import { useWidePage } from "@/components/class/smart-room/smart-room";
 import "@/components/course/course-hub.css";
 
 export const TIMES = [2, 3, 5, 6] as const;
@@ -40,7 +38,6 @@ export function ClassFront({
 }) {
   const { locale } = useI18n();
   const T = CLASSROOM_TEXT[locale];
-  const S = SMART_ROOM_TEXT[locale];
   useWidePage();
   const [guide, setGuide] = useState(false);
   // Waktu yang dipilih di kartu Persiapan Smart Exam Room terbawa lewat ?minutes= (docs/126)
@@ -62,11 +59,11 @@ export function ClassFront({
             {own?.tile ?? "教"}
           </span>
           <div className="scr-go-what">
-            <p>
+            <h1>
               <b>{[own?.name ?? hub, /^[NA]\d$/.test(data.level ?? "") && data.level].filter(Boolean).join(" ")}</b>
               {data.module && <span data-testid="dash-module">, {data.module}</span>}
               {next?.n && <span data-testid="dash-meeting">, {fill(T.meeting, { n: next.n })}</span>}
-            </p>
+            </h1>
             {next ? (
               <>
                 <p className="scr-go-ja" lang="ja">
@@ -86,7 +83,7 @@ export function ClassFront({
             ))}
           </div>
           <button type="button" className="smr-cta" onClick={start} data-testid="virtual-class-enter">
-            {again ? S.resume : S.begin}
+            {again ? T.resume : T.begin}
           </button>
         </div>
       </section>
@@ -109,8 +106,6 @@ export function ClassFront({
           {tools}
         </div>
       </div>
-
-      <SmartRoomHero />
 
       <div className="jh scr-own">
         <div className="lp-wrap">
@@ -145,14 +140,6 @@ export function ClassFront({
         </div>
       </div>
 
-      <SmartRoomStory
-        again={again}
-        action={
-          <button type="button" className="smr-cta" onClick={start}>
-            {again ? S.resume : S.begin}
-          </button>
-        }
-      />
       {guide && <GuideDialog onClose={() => setGuide(false)} />}
     </div>
   );

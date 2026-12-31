@@ -20,14 +20,14 @@
 .scr-btn.is-full { width: 100%; }
 .scr-field { width: 100%; min-height: 50px; padding: 8px 14px; border: 2px solid #111; border-radius: 8px; background: #fff; color: #111; font-size: 16px; font-weight: 500; }
 
-/* ---------- Halaman depan (docs/154), bagian promosinya di smart-room/smart-room.css ---------- */
+/* ---------- Halaman depan (docs/154) ---------- */
 .scr > .mcl-crumbs { position: relative; z-index: 1; }
 .scr-front { min-width: 0; }
 .scr-go { padding: 6px 0 22px; background: #fff; }
 .scr-go > .lp-wrap { display: flex; align-items: center; gap: 22px; }
 .scr-go-tile { flex: none; display: grid; place-items: center; width: 76px; height: 76px; border-radius: 18px; background: #1f6a4a; color: #ffe27a; font: 900 40px/1 var(--bk-zen), var(--font-jp), sans-serif; }
 .scr-go-what { flex: 1; min-width: 0; line-height: 1.45; }
-.scr-go-what p { margin: 0; }
+.scr-go-what :is(h1, p) { margin: 0; font-size: inherit; font-weight: inherit; }
 .scr-go-ja { font: 900 25px/1.35 var(--bk-zen), var(--font-jp), sans-serif; overflow-wrap: anywhere; }
 .scr-go-min { display: flex; gap: 6px; padding: 6px; border-radius: 14px; background: #f1ede2; }
 .scr-go-min button { min-height: 48px; padding: 6px 18px; border-radius: 10px; font-size: 16px; font-weight: 700; white-space: nowrap; }

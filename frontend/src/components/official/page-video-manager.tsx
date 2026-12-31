@@ -80,7 +80,6 @@ export function PageVideoManager() {
         <h2 id="pvm-pages">{tx("pages")}</h2>
         <div className="pvm-main">
           <SlotCard {...slotProps("home-classroom")} href="/" />
-          <SlotCard {...slotProps("classroom-promo")} href="/smart-classroom" />
           <SlotCard {...slotProps("exam-promo")} href="/exam" />
           <SlotCard {...slotProps("class-guide")} href="/course/introduce-to-japanese/class" />
         </div>
