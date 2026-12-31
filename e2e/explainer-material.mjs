@@ -64,7 +64,7 @@ ok(x.match.every((m) => m.score === null || m.score >= 75) && !x.issues.some((i)
 await shot("materi-2-laporan-1440", "[data-testid=exb-card]");
 
 const note = x.captions.find((c) => c.note);
-await page.click("[data-testid=explainer-start]");
+await page.click("[data-testid=explainer-play]");
 await page.waitForFunction(() => document.querySelector(".exp-figure")?.getAttribute("data-shown") === "true");
 await page.waitForFunction((t) => [...document.querySelectorAll(".exb-sheet .exb-show.is-on")].some((e) => e.textContent.replace(/\s/g, "").includes(t.replace(/\s/g, "").slice(0, 8))), note.text, { timeout: 60000 });
 const at = Number(await page.locator("[data-testid=explainer-video-player]").getAttribute("data-time"));

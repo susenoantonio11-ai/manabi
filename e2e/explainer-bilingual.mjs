@@ -56,7 +56,7 @@ ok(x.keyed && x.scenes.at(-1).kind === "closing", "latar putih dihapus dan bagia
 const photo = await page.locator("[data-testid=explainer-sensei] img").evaluate((i) => i.currentSrc);
 ok(photo.includes("presenter-v2"), "sebelum diputar tampil foto Sensei yang baru");
 await shot("dua-bahasa-1-sebelum-putar-1440", "[data-testid=exv-review] .exp-screen");
-await page.click("[data-testid=explainer-start]");
+await page.click("[data-testid=explainer-play]");
 await page.waitForFunction(() => document.querySelector(".exp-figure")?.getAttribute("data-shown") === "true");
 await page.waitForTimeout(6500);
 await shot("dua-bahasa-2-diputar-1440", "[data-testid=exv-review] .exp-screen");

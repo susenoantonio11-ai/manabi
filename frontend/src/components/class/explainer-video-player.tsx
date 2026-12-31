@@ -283,11 +283,6 @@ export function ExplainerVideoPlayer({
         {dub.src && <audio ref={audioRef} src={dub.src} preload="auto" muted={mute} onLoadedMetadata={(e) => (e.currentTarget.playbackRate = speed)} data-testid="explainer-dub" />}
         <VideoFigure videoRef={ref} width={width} height={height} keyed={x.keyed} onReady={() => setShown(true)} />
       </div>
-      {!started && !failed && !edit && (
-        <button type="button" className="exp-start" onClick={play} aria-label={t(k("explainer.play"))} data-testid="explainer-start">
-          <Play className="size-8" aria-hidden />
-        </button>
-      )}
       {(waiting || failed) && (
         <p className="exp-wait" role="status">
           {failed ? (

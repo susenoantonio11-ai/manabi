@@ -45,7 +45,7 @@ await page.evaluate(() => {
   }, 100);
 });
 const begin = Date.now();
-await page.click("[data-testid=explainer-start]");
+await page.click("[data-testid=explainer-play]");
 await page.waitForSelector("[data-testid=explainer-player][data-voice=server]", { timeout: 90000 });
 console.log("suara pertama terdengar setelah", ((Date.now() - begin) / 1000).toFixed(1), "detik");
 await page.waitForTimeout(1200);

@@ -93,7 +93,7 @@ try {
   ok((await page.locator("[data-testid=exv-review] .exb-key").textContent()).length > 3, "jawaban terbuka setelah diminta");
 
   // Diputar: soal muncul dulu, jawabannya sesudah kalimatnya selesai diucapkan
-  await page.click("[data-testid=explainer-start]");
+  await page.click("[data-testid=explainer-play]");
   await page.waitForFunction(() => document.querySelector("[data-testid=explainer-video-player]")?.getAttribute("data-playing") === "true" && !document.querySelector("[data-testid=exv-review] .exb-key.is-on"));
   await page.waitForFunction(() => document.querySelector(".exb-quiz-on, [data-testid=exv-review] .is-quiz p:first-child .is-on"), null, { timeout: 60000 });
   ok(await page.locator("[data-testid=exv-review] .exb-key.is-on").count() === 0, "saat soal muncul, jawabannya belum");

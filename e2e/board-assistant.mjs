@@ -69,7 +69,7 @@ await shot("ai-2-kartu-1440", "[data-testid=exa-card]");
 await shot("ai-3-papan-1440", "[data-testid=exv-review] .exp-screen");
 
 const ex = lines.find((c) => c.role === "example");
-await page.click("[data-testid=explainer-start]");
+await page.click("[data-testid=explainer-play]");
 await page.waitForFunction(() => document.querySelector("[data-testid=explainer-video-player]")?.getAttribute("data-playing") === "true");
 await page.waitForFunction((t) => [...document.querySelectorAll(".exb-sheet .exb-show.is-on")].some((e) => e.textContent.replace(/\s/g, "").includes(t)), "座", { timeout: 60000 });
 const at = Number(await page.locator("[data-testid=explainer-video-player]").getAttribute("data-time"));
