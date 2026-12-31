@@ -193,7 +193,7 @@ const measure = (p) => p.evaluate(() => {
     over: document.documentElement.scrollWidth - innerWidth,
     out: all.filter((e) => { const r = e.getBoundingClientRect(); return r.right > innerWidth + 1 || r.left < -1; }).map((e) => e.textContent.slice(0, 20)),
     red: all.filter((e) => { const [r, g, b] = getComputedStyle(e).color.match(/\d+/g).map(Number); return r > 150 && g < 90 && b < 90; }).map((e) => e.textContent.slice(0, 20)),
-    small: innerWidth < 1200 ? [...document.querySelectorAll(".vn button:not(.v-sw), .vr-bar button")].filter((e) => e.offsetParent && e.offsetHeight < 40).map((e) => `${e.textContent.trim().slice(0, 20)} ${e.offsetHeight}`) : [],
+    small: innerWidth < 1200 ? [...document.querySelectorAll(".vn button:not(.v-sw), .vr-pages button")].filter((e) => e.offsetParent && e.offsetHeight < 40).map((e) => `${e.textContent.trim().slice(0, 20)} ${e.offsetHeight}`) : [],
     hit,
     dash: /—/.test(document.querySelector("[data-testid=exam-room]").innerText),
   };
