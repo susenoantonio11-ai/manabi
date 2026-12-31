@@ -174,8 +174,9 @@ export function ClassRoom({
         )}
         <h1 className={chip ? "sr-only" : undefined}>{heading}</h1>
         <div className="scr-tabs" role="tablist" aria-label={T.room}>
-          {ROOM_TABS.map((x) => (
-            <button key={x} type="button" role="tab" aria-selected={x === tab} onClick={() => onTab(x)} data-testid={`virtual-tab-${TEST_ID[x]}`}>
+          {/* Daftar materi tidak punya tab sendiri: dibuka dari tab Materi (docs/220) */}
+          {ROOM_TABS.filter((x) => x !== "material").map((x) => (
+            <button key={x} type="button" role="tab" aria-selected={x === tab || (x === "board" && tab === "material")} onClick={() => onTab(x)} data-testid={`virtual-tab-${TEST_ID[x]}`}>
               {T.tabs[x]}
             </button>
           ))}

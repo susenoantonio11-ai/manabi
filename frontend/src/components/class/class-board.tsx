@@ -620,7 +620,8 @@ export function ClassBoard({
   return (
     <div ref={shell} className="scr-boards" style={{ "--zoom": zoom / 100 } as CSSProperties} data-testid="class-board" data-step={step}>
       {modes}
-      {body}
+      {/* Layar TV di dinding studio (docs/220): isi papan tampil di dalamnya */}
+      <div className="scr-tv">{body}</div>
       <div className="scr-steps" role="group" aria-label={T.stepsLabel}>
         {STEPS.map((s) => {
           const ok = s !== step && note.page.steps.includes(s);
@@ -637,6 +638,9 @@ export function ClassBoard({
             </button>
           );
         })}
+        <button type="button" className="scr-list" onClick={() => onTab("material")} data-testid="board-material-list">
+          {T.tabs.material}
+        </button>
         {nextButton}
       </div>
     </div>

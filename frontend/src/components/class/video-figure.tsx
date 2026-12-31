@@ -219,6 +219,8 @@ export function VideoFigure({ videoRef, width, height, keyed, onReady }: { video
       }}
       data-testid="explainer-body"
       data-bottom={box.bottom.toFixed(3)}
+      /* Seluruh badan sampai sepatu terlihat: figurnya berdiri di lantai studio (docs/220) */
+      data-full={body && body.aspect < 0.62 && shift === null ? "" : undefined}
     >
       {shift !== null && (
         // eslint-disable-next-line @next/next/no-img-element -- lapisan statis /public di belakang kanvas
