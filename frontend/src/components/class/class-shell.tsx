@@ -51,6 +51,7 @@ import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { useExplainers } from "@/lib/use-explainers";
 import "@/components/class/classroom.css";
 import "@/components/class/class-tabs.css";
+import "@/components/class/studio.css";
 import { useVoicePace } from "@/lib/sensei-voice";
 
 const k = (key: string) => key as I18nKey;
@@ -394,6 +395,9 @@ export function ClassShell({
             ))}
           </div>
         )}
+        <button type="button" className="ctb-link" onClick={() => goTab("board")} data-testid="material-to-screen">
+          {T.toScreen}
+        </button>
         <div className="ctb-end" ref={setToolSlot} />
       </div>
       {direct && sub === "material" && dashboard?.extra && <div className="mcl-scope scr-finder">{dashboard.extra(enter)}</div>}
