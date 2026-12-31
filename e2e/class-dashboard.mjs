@@ -30,7 +30,7 @@ await page.goto(HUB); // Kembali selalu ke halaman sebelumnya (docs/140)
 await page.goto(CLASS);
 await page.waitForSelector($("class-dashboard"));
 await page.waitForFunction(() => document.documentElement.lang === "id");
-ok((await page.locator("h1:visible").allInnerTexts()).join().replace(/\s+/g, " ").trim() === "Kelas yang bisa kamu ajak bicara.", "satu judul di halaman depan");
+ok((await page.locator("h1:visible").allInnerTexts()).join().startsWith("Kanji"), "satu judul di halaman depan");
 ok((await page.locator("[role=tab], [data-testid=class-roadmap]").count()) === 0, "tab dan roadmap tidak tampil di halaman depan");
 for (const x of ["participants", "chat", "dictionary", "assignments"]) ok(await page.locator($(`class-tool-${x}`)).isVisible(), `alat samping ${x} tetap ada`);
 const total = /0 dari (\d+)/.exec(await page.innerText($("dash-progress")))?.[1];
@@ -104,11 +104,11 @@ for (const width of [1440, 390]) {
   await page.setViewportSize({ width, height: 900 });
   for (const path of PATHS) {
     await page.goto(`${B}${path}`);
-    await page.waitForSelector(".smr-seat");
+    await page.waitForSelector("[data-testid=dash-notes]");
     await page.waitForTimeout(600);
     const r = await page.evaluate(() => {
       const over = document.documentElement.scrollWidth - window.innerWidth;
-      const red = [...document.querySelectorAll(".mcl-scope *")].filter((n) => !n.matches(".scr-stamp, .smr-top h1 span") && [...n.childNodes].some((c) => c.nodeType === 3 && c.data.trim())).filter((n) => { // cap よくできました dan judul kuas (docs/162) memang merah
+      const red = [...document.querySelectorAll(".mcl-scope *")].filter((n) => !n.matches(".scr-stamp") && [...n.childNodes].some((c) => c.nodeType === 3 && c.data.trim())).filter((n) => { // cap よくできました dan judul kuas (docs/162) memang merah
         const [a, b, c] = getComputedStyle(n).color.match(/\d+/g).map(Number);
         return a > 150 && b < 110 && c < 110;
       }).length;

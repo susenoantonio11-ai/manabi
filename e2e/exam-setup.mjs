@@ -1,4 +1,4 @@
-// E2E pengaturan ujian satu pintu di /exam (docs/130, docs/132, docs/225): lima layar pengaturan, Simpan lalu Tersimpan, pintu yang terkunci, anti-cheat, kelima jenis ujian, jumlah menurut format resmi, undian dari banyak paket, pemilih paket, riwayat soal
+// E2E pengaturan ujian satu pintu di /exam (docs/130, docs/132, docs/226): lima layar pengaturan, Simpan lalu Tersimpan, pintu yang terkunci, anti-cheat, kelima jenis ujian, jumlah menurut format resmi, undian dari banyak paket, pemilih paket, riwayat soal
 // otomatis (buat baru atau lanjutkan), aturan main di dalam ruang ujian, kunci yang tidak bocor, dan tampilan sampai 360 px.
 // Butuh akun demo lokal dan data dari e2e/exam-setup-seed.py. BASE_URL, OUT, ONLY=look|run|room opsional.
 import { createRequire } from "node:module";

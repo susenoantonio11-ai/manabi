@@ -9,7 +9,7 @@ export function enterFullscreen() {
   document.documentElement.requestFullscreen().catch(unavailable);
 }
 
-/** Selama penjaga ujian aktif, tombol layar penuh di ruang hanya mengubah tampilan dan tidak keluar dari layar penuh browser (docs/225). */
+/** Selama penjaga ujian aktif, tombol layar penuh di ruang hanya mengubah tampilan dan tidak keluar dari layar penuh browser (docs/226). */
 let held = false;
 export const holdFullscreen = (on: boolean) => {
   held = on;

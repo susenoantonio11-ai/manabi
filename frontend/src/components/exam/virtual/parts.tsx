@@ -1,6 +1,6 @@
 "use client";
 
-/** Bagian kecil yang dipakai layar lebar (stage.tsx) dan ponsel (narrow.tsx), docs/225. Letaknya memakai koordinat gambar ruang, 1671 x 941. */
+/** Bagian kecil yang dipakai layar lebar (stage.tsx) dan ponsel (narrow.tsx), docs/226. Letaknya memakai koordinat gambar ruang, 1671 x 941. */
 import { AppWindow, BookOpen, BookOpenCheck, ChevronRight, ClipboardList, Clock, CopyX, FileText, Headphones, Layers, LifeBuoy, LockKeyhole, Maximize, MessageCircleQuestionMark, Monitor, MonitorPlay, Pencil, School, Settings2, Shield, ShieldCheck, Smartphone, SquareMenu, Timer, Volume2, Wifi, Zap, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";

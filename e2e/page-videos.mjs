@@ -40,10 +40,10 @@ if (SHOTS) await admin.screenshot({ path: `${SHOTS}/menu.png` });
 await at(admin, "lp-page-videos").click();
 await at(admin, "page-videos").waitFor();
 const slot = (s) => admin.locator(`[data-testid=pv-slot-${s}]:visible`);
-ok((await admin.locator("[data-testid^=pv-slot-]:visible").count()) === 11, "11 tempat video, semua dari menu profil official");
+ok((await admin.locator("[data-testid^=pv-slot-]:visible").count()) === 10, "10 tempat video, semua dari menu profil official");
 
 const file = (name) => admin.setInputFiles("[data-testid=pv-file]", `${V}/${name}`);
-await slot("classroom-promo").getByTestId("pv-replace").click();
+await slot("guide-lesson").getByTestId("pv-replace").click();
 await file("hevc.mov");
 ok((await at(admin, "pv-error").innerText()).includes("H.264"), "video HEVC ditolak dengan alasan");
 await admin.setInputFiles("[data-testid=pv-file]", { name: "catatan.txt", mimeType: "text/plain", buffer: Buffer.from("x") });
@@ -58,7 +58,7 @@ const upload = async (name) => {
 await upload("jlpt.webm");
 await at(admin, "pv-publish").click();
 await at(admin, "pv-done").waitFor();
-ok((await slot("classroom-promo").getByTestId("pv-state").innerText()).includes("jlpt.webm · 1920 x 818"), "video promosi Smart Classroom tayang");
+ok((await slot("guide-lesson").getByTestId("pv-state").innerText()).includes("jlpt.webm · 1920 x 818"), "video panduan Materi dari Sensei tayang");
 
 // Beranda: video menggantikan animasi lima adegan di layar besar, berulang tanpa suara
 await slot("home-classroom").getByTestId("pv-replace").click();
@@ -103,8 +103,8 @@ await slot("class-guide").locator("summary").click();
 await slot("class-guide").getByTestId("pv-use").click();
 await slot("class-guide").getByTestId("pv-reset").waitFor();
 ok((await guide("/grammar/learn")) === 7, "video tersimpan ditayangkan lagi");
-await slot("classroom-promo").getByTestId("pv-reset").click();
-await slot("classroom-promo").locator("summary").click();
+await slot("guide-lesson").getByTestId("pv-reset").click();
+await slot("guide-lesson").locator("summary").click();
 if (SHOTS) await admin.screenshot({ path: `${SHOTS}/kelola-1440.png`, fullPage: true });
 for (const w of [1440, 1024, 390]) {
   await admin.setViewportSize({ width: w, height: 900 });
@@ -112,9 +112,9 @@ for (const w of [1440, 1024, 390]) {
   ok((await admin.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, `tanpa geser samping ${w}px`);
 }
 if (SHOTS) await admin.screenshot({ path: `${SHOTS}/kelola-390.png`, fullPage: true });
-await slot("classroom-promo").getByTestId("pv-delete").click();
-await slot("classroom-promo").getByTestId("pv-delete-sure").click();
-await slot("classroom-promo").getByTestId("pv-saved").waitFor({ state: "detached" });
+await slot("guide-lesson").getByTestId("pv-delete").click();
+await slot("guide-lesson").getByTestId("pv-delete-sure").click();
+await slot("guide-lesson").getByTestId("pv-saved").waitFor({ state: "detached" });
 ok(true, "video tersimpan bisa dihapus");
 
 // Akun biasa

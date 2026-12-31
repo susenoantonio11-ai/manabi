@@ -1,6 +1,6 @@
 "use client";
 
-/** Lima layar pengaturan ujian (docs/225): isinya sama dengan panel "Atur lebih rinci" lama (docs/132), ditambah pilihan cepat dan penjaga ujian. */
+/** Lima layar pengaturan ujian (docs/226): isinya sama dengan panel "Atur lebih rinci" lama (docs/132), ditambah pilihan cepat dan penjaga ujian. */
 import { ChevronLeft, Lock, Play, Volume2 } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";

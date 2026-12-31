@@ -44,7 +44,7 @@ await Promise.all([1728, 1440, 768, 390].map(async (width) => {
         const page = [...document.querySelectorAll("main.manabi-main .mnb-page-enter")]
           .map((el) => el.getBoundingClientRect()).find((r) => r.width > 0);
         const doc = document.documentElement;
-        const wide = document.querySelector(".vr-bar > div"); // Smart Exam Room selebar layar, isinya tetap di garis yang sama (docs/225)
+        const wide = document.querySelector(".vr-bar > div"); // Smart Exam Room selebar layar, isinya tetap di garis yang sama (docs/226)
         const banner = document.querySelector(".mnb-scene");
         return { header: inner(document.querySelector(".lp-header-row")), main: wide?.offsetParent ? inner(wide) : page && [page.left, page.right],
           banner: banner && inner(banner), overflow: doc.scrollWidth - doc.clientWidth };

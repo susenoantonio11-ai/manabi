@@ -1,4 +1,4 @@
-/* Smart Exam Room (docs/225, design disetujui user 2026-12-31). Page 1 = ruang dari gambar user, page 2 = Question Bank Analytics. */
+/* Smart Exam Room (docs/226, design disetujui user 2026-12-31). Page 1 = ruang dari gambar user, page 2 = Question Bank Analytics. */
 .vr { color: #fff; font-family: var(--font-sans-latin), var(--font-sans-jp), sans-serif; font-size: 14px; font-weight: 500; line-height: 1.4; }
 .vr *, .vr ::before, .vr ::after { box-sizing: border-box; }
 .vr :where(p, h1, h2, h3, h4, ul, ol, dl, dd) { margin: 0; padding: 0; color: inherit; list-style: none; }

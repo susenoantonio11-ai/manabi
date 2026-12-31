@@ -236,7 +236,7 @@ class SessionOut(SessionBrief):
     items: list[SessionItem]
     breakdown: list[dict] | None = None
     timer: TimerOut | None = None
-    guard_log: dict | None = None  # penjaga ujian (docs/225)
+    guard_log: dict | None = None  # penjaga ujian (docs/226)
     analysis: dict | None = None  # Analisis Hasil Ujian (JLPT dan JFT), None = belum dibuat
 
 

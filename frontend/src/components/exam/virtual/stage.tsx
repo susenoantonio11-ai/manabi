@@ -1,6 +1,6 @@
 "use client";
 
-/** Page 1 di layar lebar (docs/225): ruang ujian dari gambar user. Tulisan dan tombolnya HTML asli di atas gambar 1671 x 941, miring mengikuti panelnya. */
+/** Page 1 di layar lebar (docs/226): ruang ujian dari gambar user. Tulisan dan tombolnya HTML asli di atas gambar 1671 x 941, miring mengikuti panelnya. */
 import { ArrowDown, ArrowRight, Check, ListChecks, Loader2, MonitorCheck, Play, RefreshCw, Ticket as TicketIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { fill } from "@/components/course/jlpt-text";

@@ -1,6 +1,6 @@
 "use client";
 
-/** Lima halaman persiapan ujian di panel kiri (docs/225). Semuanya mengikuti ujian dan pengaturan yang sedang dipilih. */
+/** Lima halaman persiapan ujian di panel kiri (docs/226). Semuanya mengikuti ujian dan pengaturan yang sedang dipilih. */
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { fill } from "@/components/course/jlpt-text";

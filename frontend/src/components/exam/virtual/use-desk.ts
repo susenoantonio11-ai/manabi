@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Keadaan Smart Exam Room (docs/225). Pilihan setiap kategori tersimpan sendiri di perangkat ini. Yang diubah di layar pengaturan
+ * Keadaan Smart Exam Room (docs/226). Pilihan setiap kategori tersimpan sendiri di perangkat ini. Yang diubah di layar pengaturan
  * menjadi draf dan baru berlaku setelah disimpan, dan pintu ujian terkunci selama kategorinya punya draf (aturan satu pintu, docs/132).
  */
 import { useRouter } from "next/navigation";

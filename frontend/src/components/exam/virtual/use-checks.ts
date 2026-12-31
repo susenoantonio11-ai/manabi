@@ -1,6 +1,6 @@
 "use client";
 
-/** Cek sebelum ujian yang sungguhan (docs/225): bel di perangkat, lama jawaban server, kemampuan browser, dan layar penuh. Tidak ada status karangan. */
+/** Cek sebelum ujian yang sungguhan (docs/226): bel di perangkat, lama jawaban server, kemampuan browser, dan layar penuh. Tidak ada status karangan. */
 import { useCallback, useEffect, useState } from "react";
 import { ringBell } from "../school-bell";
 

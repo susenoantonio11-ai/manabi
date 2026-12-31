@@ -1,6 +1,6 @@
 "use client";
 
-/** Page 1 di ponsel dan layar sempit (docs/225): isi yang sama dengan stage.tsx, ditumpuk ke bawah. */
+/** Page 1 di ponsel dan layar sempit (docs/226): isi yang sama dengan stage.tsx, ditumpuk ke bawah. */
 import { ArrowDown, ArrowRight, Check, Loader2, Play } from "lucide-react";
 import { fill } from "@/components/course/jlpt-text";
 import { ACTS } from "./exam-face";

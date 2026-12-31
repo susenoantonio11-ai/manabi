@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Page 2 di Smart Exam Room: Question Bank Analytics (docs/158, design baru docs/225). Angkanya selalu dihitung server, tidak pernah
+ * Page 2 di Smart Exam Room: Question Bank Analytics (docs/158, design baru docs/226). Angkanya selalu dihitung server, tidak pernah
  * diketik, dan hanya level yang dipilih akun official. Belum ada = ditulis jujur. Akun official memilih levelnya di bagian paling bawah.
  */
 import { BookOpenCheck, ChartNoAxesCombined, FileQuestionMark, Layers, MonitorPlay } from "lucide-react";

@@ -88,7 +88,7 @@ ok(true, "breadcrumb Program menuju daftar program");
 
 // Latihan cepat dari Smart Exam Room (jenis Kuis)
 await page.goto(`${B}/exam?tab=mock&type=quiz`);
-await page.getByTestId("info-0").click(); // Gambaran Ujian (docs/225)
+await page.getByTestId("info-0").click(); // Gambaran Ujian (docs/226)
 for (const m of ["review", "random", "bookmark"]) ok(await page.getByTestId(`exam-quick-${m}`).waitFor().then(() => true), `Smart Exam Room: tombol ${m}`);
 if (OUT) await page.screenshot({ path: `${OUT}/exam.png` });
 const before = (await (await page.request.get(`${B}/api/v1/practice/sessions?limit=100`)).json()).length;

@@ -1,4 +1,4 @@
-// E2E Smart Exam Room (docs/120, docs/225): ruang ujian dan Question Bank Analytics di satu halaman, tamu, cek perangkat, anti-cheat, contoh
+// E2E Smart Exam Room (docs/120, docs/226): ruang ujian dan Question Bank Analytics di satu halaman, tamu, cek perangkat, anti-cheat, contoh
 // soal, simulasi sampai hasil, alamat lama, tiga bahasa, dan lebar layar. Butuh akun admin lokal. BASE_URL, E2E_EMAIL, E2E_PASSWORD, OUT opsional.
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";

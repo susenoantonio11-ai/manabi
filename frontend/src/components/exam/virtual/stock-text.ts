@@ -1,4 +1,4 @@
-/** Teks Question Bank Analytics (docs/158, docs/225) dalam tiga bahasa. */
+/** Teks Question Bank Analytics (docs/158, docs/226) dalam tiga bahasa. */
 import type { AuthLocale } from "@/lib/i18n/auth-i18n";
 
 const id = {

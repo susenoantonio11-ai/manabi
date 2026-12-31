@@ -203,7 +203,7 @@ def test_every_automatic_set_is_saved_and_can_be_continued(client, db):
 
 
 def test_guard_is_forced_for_exams_and_counts_every_exit(client, db):
-    """Penjaga ujian (docs/225): siswa tidak bisa mematikannya di ujian kelas, keluar dicatat, dan lewat batas dikumpulkan."""
+    """Penjaga ujian (docs/226): siswa tidak bisa mematikannya di ujian kelas, keluar dicatat, dan lewat batas dikumpulkan."""
     register(client)
     _kinds(client, db, 3, "Paket penjaga", {"fill_blank": 8}, "grammar")
     body = {"kind": "class", "level": 3, "category": "grammar", "count": 5, "seed": 1}

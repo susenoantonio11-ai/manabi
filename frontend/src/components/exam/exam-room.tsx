@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Smart Exam Room (/exam), menu Exam Simulation. Halaman utamanya virtual/virtual-room.tsx (docs/225) dan contoh soalnya
+ * Smart Exam Room (/exam), menu Exam Simulation. Halaman utamanya virtual/virtual-room.tsx (docs/226) dan contoh soalnya
  * (?tab=samples) terbuka untuk tamu. Riwayat dan pengaturan ujian (?tab=results, ?tab=settings) hanya untuk siswa.
  */
 import Link from "next/link";

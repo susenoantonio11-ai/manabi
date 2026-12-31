@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Penjaga ujian (docs/225), dipasang di semua ruang soal. Ia hanya bekerja bila sesinya dibuat dengan penjaga yang menyala: mencatat
+ * Penjaga ujian (docs/226), dipasang di semua ruang soal. Ia hanya bekerja bila sesinya dibuat dengan penjaga yang menyala: mencatat
  * setiap kali siswa keluar dari halaman atau dari layar penuh, dan memblokir salin, tempel, serta klik kanan. Hitungannya disimpan server.
  * Browser tidak bisa melihat HP kedua atau orang lain, jadi jangan pernah menjanjikan itu.
  */

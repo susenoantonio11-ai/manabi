@@ -1,4 +1,4 @@
-/** Nama, susunan, dan baris kartu ujian (docs/120, docs/225). Dipakai layar depan, layar pengaturan, dan halaman info. */
+/** Nama, susunan, dan baris kartu ujian (docs/120, docs/226). Dipakai layar depan, layar pengaturan, dan halaman info. */
 import { fill } from "@/components/course/jlpt-text";
 import { EXAM_TYPE_JA, SCALES, type ExamType, type Scale } from "@/lib/exam-room";
 import { COUNTS, isSim, type Quick, type Rules, type SavedSet, type SetupKind, type SetupPlan } from "@/lib/exam-setup";

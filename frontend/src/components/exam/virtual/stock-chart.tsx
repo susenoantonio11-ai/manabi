@@ -1,6 +1,6 @@
 "use client";
 
-/** Grafik pertumbuhan bank soal 30 hari (docs/158, docs/225). Digambar pada lebar aslinya, jadi tulisannya sama besar di semua layar. */
+/** Grafik pertumbuhan bank soal 30 hari (docs/158, docs/226). Digambar pada lebar aslinya, jadi tulisannya sama besar di semua layar. */
 import { useEffect, useRef, useState } from "react";
 
 const TOP = 14, BOTTOM = 26, DAY = 86_400_000;

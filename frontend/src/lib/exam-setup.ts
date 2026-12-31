@@ -14,7 +14,7 @@ export const AIDS = ["furigana", "translation", "dictionary", "reader"] as const
 export const REVEALS = ["each", "part", "end"] as const;
 export const SOURCES = ["auto", "next", "pick"] as const;
 export type Aid = (typeof AIDS)[number];
-/** Penjaga ujian (docs/225). limit = peringatan yang diizinkan, 0 = tanpa batas. */
+/** Penjaga ujian (docs/226). limit = peringatan yang diizinkan, 0 = tanpa batas. */
 export type Guard = { on: boolean; full: boolean; leave: boolean; copy: boolean; limit: 0 | 1 | 3 | 5; after: "record" | "submit" };
 /** Ujian kelas dan simulasi: hanya akun official yang boleh mematikannya. Server menjaganya juga (exam_guard.py). */
 export const isStrict = (kind: SetupKind) => kind === "class" || isSim(kind);

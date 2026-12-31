@@ -1,4 +1,4 @@
-"""Penjaga ujian (docs/225): catatan siswa keluar dari halaman ujian, terpisah dari config supaya tidak tertimpa detak waktu."""
+"""Penjaga ujian (docs/226): catatan siswa keluar dari halaman ujian, terpisah dari config supaya tidak tertimpa detak waktu."""
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 

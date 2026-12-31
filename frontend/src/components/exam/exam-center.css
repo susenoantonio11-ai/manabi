@@ -1,5 +1,5 @@
 /* Contoh soal dan Studio Choukai di Smart Exam Room (/exam?tab=samples), docs/158, memakai .jh dari course-hub.css. Halaman utamanya
-   di virtual/virtual-room.css (docs/225). */
+   di virtual/virtual-room.css (docs/226). */
 .ec { --navy: #26325c; --green: #1f5f46; --yellow: #ffd45e; --red: #c71925; }
 .ec [lang="ja"] { word-break: auto-phrase; }
 .ec .jh-btn { gap: 10px; cursor: pointer; line-height: 1.25; text-align: center; }
@@ -7,7 +7,6 @@
 .ec .jh-btn:disabled { opacity: 0.5; cursor: default; text-decoration: none; }
 .ec .jh-btn svg { width: 21px; height: 21px; stroke-width: 2.6; }
 
-.smr.ec { scroll-margin-top: calc(var(--mnb-bar) + 1rem); }
 .ec-instead { min-height: 30px; font-weight: 700; text-align: left; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 
 /* Tombol pilihan di atas latar terang */

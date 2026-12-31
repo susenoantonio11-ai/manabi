@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Halaman utama Smart Exam Room (/exam), docs/225, design disetujui user 2026-12-31 21:08 WIB. Satu halaman berisi page 1 (ruang ujian)
+ * Halaman utama Smart Exam Room (/exam), docs/226, design disetujui user 2026-12-31 21:08 WIB. Satu halaman berisi page 1 (ruang ujian)
  * dan page 2 (Question Bank Analytics). Pintu ruang ujian hanya satu, di page 1, dan terkunci selama ada pengaturan yang belum disimpan.
  */
 import Link from "next/link";

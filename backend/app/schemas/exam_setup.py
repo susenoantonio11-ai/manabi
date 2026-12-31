@@ -14,7 +14,7 @@ Source = Literal["auto", "next", "pick"]
 
 
 class Guard(BaseModel):
-    """Penjaga ujian (docs/225). limit = peringatan yang diizinkan, 0 = tanpa batas."""
+    """Penjaga ujian (docs/226). limit = peringatan yang diizinkan, 0 = tanpa batas."""
     on: bool = True
     full: bool = True    # tetap di layar penuh
     leave: bool = True   # keluar halaman dicatat

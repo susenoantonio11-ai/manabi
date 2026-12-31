@@ -1,4 +1,4 @@
-/** Teks Smart Exam Room (docs/225) dalam tiga bahasa. JA = baris Jepang kecil di bawah setiap judul, tidak ditulis dua kali saat situsnya berbahasa Jepang. */
+/** Teks Smart Exam Room (docs/226) dalam tiga bahasa. JA = baris Jepang kecil di bawah setiap judul, tidak ditulis dua kali saat situsnya berbahasa Jepang. */
 import type { AuthLocale } from "@/lib/i18n/auth-i18n";
 import type { Activity } from "../exam-center-text";
 

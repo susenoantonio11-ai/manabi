@@ -214,7 +214,7 @@ def study_retry(sid: uuid.UUID, body: StudyRetryIn, user: CurrentUser, db: DbSes
 
 @router.post("/sessions/{sid}/guard", response_model=GuardOut)
 def guard(sid: uuid.UUID, body: GuardIn, user: CurrentUser, db: DbSession):
-    """Penjaga ujian (docs/225): siswa keluar dari halaman ujian, keluar layar penuh, atau mencoba menyalin."""
+    """Penjaga ujian (docs/226): siswa keluar dari halaman ujian, keluar layar penuh, atau mencoba menyalin."""
     out = exam_guard.record(db, user, svc.own(db, user, sid), body)
     db.commit()
     return out

@@ -1,4 +1,4 @@
-"""Penjaga ujian (docs/225): aturan yang berlaku untuk satu ujian dan catatan setiap kali siswa keluar dari halamannya.
+"""Penjaga ujian (docs/226): aturan yang berlaku untuk satu ujian dan catatan setiap kali siswa keluar dari halamannya.
 
 Browser hanya bisa tahu halamannya ditinggalkan. HP kedua atau orang lain di ruangan tidak terdeteksi, dan halaman wajib menulisnya."""
 from datetime import UTC, datetime
