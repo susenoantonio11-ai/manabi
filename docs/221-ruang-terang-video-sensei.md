@@ -1,0 +1,25 @@
+# 221. Ruang terang untuk video Sensei seluruh badan
+
+Disetujui user 2026-12-31 16:44 dan 16:49 WIB. Menggantikan studio batu dan kayu (docs/220) HANYA untuk video Sensei yang terekam seluruh badan. Video lama setengah badan tetap papan tulis lama, papan bersuara dan tab Materi tidak berubah.
+
+## Yang tampil
+- Latar `public/classroom/studio/room.webp`: ruang terang dari gambar user (plafon berlampu, dinding layar LED biru tua melengkung, kotak peserta di kiri dan kanan, meja kayu). Wajah peserta sedikit buram dan bertitik hijau (user 16:53 dan 16:54 WIB). Wajah dan titik itu hiasan ruangan, bukan data siswa.
+- Papan pembahasan tampil sebagai layar putih di dinding LED, komponennya tetap sama.
+- Sensei berdiri di belakang meja dan terlihat sampai paha. Videonya tetap rekaman seluruh badan, bagian bawahnya tertutup `desk.webp` (meja, laptop, tanaman) yang digambar di depan Sensei.
+- Tanda LIVE di dinding menyala merah hanya selama video diputar (`.is-live`), abu-abu sebelum itu (user 16:13 WIB).
+- Garis keterangan video AI di bawah tetap ada.
+
+## Kode
+Semua aturan ada di akhir `frontend/src/components/class/studio.css`, dengan pemilih `.exp.exp:has([data-full]) .exp-screen.is-video`. Berlaku di kelas dan di pemutar Tambah Materi.
+
+## Tata letak mengikuti design (user 2026-12-31 17:00 sampai 17:03 WIB: "semua harus mirip", plafon harus ada)
+- Layar 761 px ke atas: seluruh gambar ruang tampil dari plafon sampai meja (`aspect-ratio`), tidak dipotong lagi.
+- Layar 1024 px ke atas (`is-wall`): baris atas putih ruang kelas tidak dipakai. Kembali, empat tab kapsul, LIVE, waktu, dan nama kelas berada di kepala dinding layar. Panel kiri berisi Alur (bagian video, ditekan = lompat ke bagian itu, yang lewat kuning, yang sekarang biru muda) dan tombol Roadmap yang membuka panel kategori. Baris tombol di bawah layar: putar, suara, waktu, edit papan (official), subtitle, pengaturan pemutar, layar penuh, lalu Peserta, Kamus, Tugas, Catat, Tambah Materi (official), Pengaturan ruang, Keluar. Garis play tipis di atas baris itu. Tombolnya selalu terlihat.
+- Di bawah 1024 px: baris atas ruang kelas tetap di tempatnya tetapi biru dinding layar dengan tab kapsul, dan Alur menjadi satu baris tombol di bawah layar.
+- Sensei sudah berdiri di ruang sebelum video diputar. LIVE abu-abu sampai diputar.
+- Kode: `room-wall.ts` (tempat di dinding yang didaftarkan pemutar), `player-screen.tsx` (prop `wall`), `class-room.tsx` (mengisi tempat itu lewat portal), `video-figure.tsx` (`onFull`), gaya di akhir `studio.css`.
+
+## Belum dikerjakan
+- Tab Materi, Latihan, dan Catatan dengan ruang yang sama (design Materi menunggu penilaian user). Papan bersuara dan video lama tidak berubah.
+- Layar papan belum melengkung, hanya dindingnya.
+- Tes e2e lama `class-room.mjs` dan `explainer-screen.mjs` sudah gagal sebelum perubahan ini (ditulis untuk papan hijau), belum disesuaikan.

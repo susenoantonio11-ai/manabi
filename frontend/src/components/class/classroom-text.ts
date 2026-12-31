@@ -4,6 +4,8 @@ import type { AuthLocale } from "@/lib/i18n/auth-i18n";
 const id = {
   // Halaman depan
   roadmap: "Roadmap kelas",
+  flow: "Alur",
+  roadmapShort: "Roadmap",
   guide: "Video panduan",
   nextLesson: "Pelajaran berikutnya, pertemuan {n}",
   nextLessonPlain: "Pelajaran berikutnya",
@@ -176,6 +178,8 @@ export type ClassroomText = typeof id;
 
 const en: ClassroomText = {
   roadmap: "Class roadmap",
+  flow: "Flow",
+  roadmapShort: "Roadmap",
   guide: "Guide video",
   nextLesson: "Next lesson, meeting {n}",
   nextLessonPlain: "Next lesson",
@@ -342,6 +346,8 @@ const en: ClassroomText = {
 
 const ja: ClassroomText = {
   roadmap: "クラスのロードマップ",
+  flow: "流れ",
+  roadmapShort: "ロードマップ",
   guide: "使い方の動画",
   nextLesson: "次の授業 第{n}回",
   nextLessonPlain: "次の授業",

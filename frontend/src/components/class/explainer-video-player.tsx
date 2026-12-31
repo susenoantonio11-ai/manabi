@@ -16,6 +16,7 @@ import { PointsBoard } from "@/components/class/video-board";
 import { DubPicker, DubStatus, dubLang, dubRow } from "@/components/class/dub-picker";
 import { PlayerScreen, type MenuRow } from "@/components/class/player-screen";
 import { SubtitlePicker, SubtitleStatus, subtitleLang, subtitleRow } from "@/components/class/subtitle-picker";
+import { PART_NAME } from "@/components/class/room-wall";
 import { VideoFigure } from "@/components/class/video-figure";
 import { activeAt, boardScene, isAsked, videoUrl, type ExplainerVideo } from "@/lib/explainer-videos";
 import { clock } from "@/lib/explainers";
@@ -220,6 +221,7 @@ export function ExplainerVideoPlayer({
     setDubIn(to);
     onPrefs?.({ dub: to });
   };
+  const [whole, setWhole] = useState(false);
   const stage = (
     <>
       {isAsked(scene) && !edit ? (
@@ -281,7 +283,7 @@ export function ExplainerVideoPlayer({
           data-testid="explainer-video"
         />
         {dub.src && <audio ref={audioRef} src={dub.src} preload="auto" muted={mute} onLoadedMetadata={(e) => (e.currentTarget.playbackRate = speed)} data-testid="explainer-dub" />}
-        <VideoFigure videoRef={ref} width={width} height={height} keyed={x.keyed} onReady={() => setShown(true)} />
+        <VideoFigure videoRef={ref} width={width} height={height} keyed={x.keyed} onReady={() => setShown(true)} onFull={setWhole} />
       </div>
       {(waiting || failed) && (
         <p className="exp-wait" role="status">
@@ -370,6 +372,7 @@ export function ExplainerVideoPlayer({
             </>
           }
           note={note}
+          wall={whole ? { live, parts: x.scenes.map((s, i) => ({ name: PART_NAME[s.kind] ?? s.kind, on: i === index, done: i < index, go: () => seek(s.start) })) } : undefined}
         >
           {stage}
         </PlayerScreen>
