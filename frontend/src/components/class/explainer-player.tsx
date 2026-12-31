@@ -398,7 +398,7 @@ export function ExplainerPlayer({ scripts, sound, draft = false, room }: { scrip
 
   if (room)
     return (
-      <section className="exp is-room" aria-label={t(k("explainer.tab"))} data-testid="explainer-player" data-playing={playing} data-voice={heard ?? ""}>
+      <section className="exp is-room is-studio" aria-label={t(k("explainer.tab"))} data-testid="explainer-player" data-playing={playing} data-voice={heard ?? ""}>
         <PlayerScreen
           className={screen}
           buttons={{
@@ -431,7 +431,7 @@ export function ExplainerPlayer({ scripts, sound, draft = false, room }: { scrip
       </section>
     );
   return (
-    <section className="exp" aria-label={t(k("explainer.tab"))} data-testid="explainer-player" data-playing={playing} data-voice={heard ?? ""}>
+    <section className="exp is-studio" aria-label={t(k("explainer.tab"))} data-testid="explainer-player" data-playing={playing} data-voice={heard ?? ""}>
       <div className="exp-picks">
         <div className="exp-pick">
           <span id="exp-lang">{t(k("explainer.lang"))}</span>
