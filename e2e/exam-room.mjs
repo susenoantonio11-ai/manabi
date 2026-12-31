@@ -213,6 +213,7 @@ await Promise.all(["id", "en", "ja"].map(async (l) => {
       if (OUT && [1920, 1440, 1200, 768, 390].includes(w)) await p.screenshot({ path: `${OUT}/${l}-${name}-${w}.png`, fullPage: true });
     }
     // Plafon sampai lantai selalu terlihat di layar pertama (docs/227)
+    if (!q) ok(/bukan ujian resmi|not official exams|公式の試験ではなく/.test(await text(p, "not-official")), `${l} ${name}: tertulis bukan ujian resmi di bawah ruang`);
     if (!q) for (const [w, h] of [[1440, 900], [1440, 740], [1920, 950]]) {
       await p.setViewportSize({ width: w, height: h });
       await p.waitForTimeout(350);

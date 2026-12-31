@@ -112,7 +112,7 @@ function Aids({ s, item, aids }: { s: PracticeSession; item: SessionItem; aids: 
         </div>
       )}
       <Sheet open={dict} onOpenChange={setDict}>
-        <SheetContent className="overflow-y-auto" aria-describedby={undefined}>
+        <SheetContent className="nx-panel overflow-y-auto" aria-describedby={undefined}>
           <SheetHeader>
             <SheetTitle>{T.aid.dictionary}</SheetTitle>
           </SheetHeader>

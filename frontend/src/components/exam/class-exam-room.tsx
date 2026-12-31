@@ -127,7 +127,7 @@ export function ClassExamRoom({ s, index, onIndex, remaining, busy, onChoose, on
   const pace = !quiz && !part && s.time_limit_seconds ? Math.round(s.time_limit_seconds / total) : null;
 
   return (
-    <div className={roomClass(view.on, !!shown.passage_ja)} data-size={reading.size} data-testid="class-exam-room">
+    <div className={`${roomClass(view.on, !!shown.passage_ja)} nx`} data-paper="light" data-size={reading.size} data-testid="class-exam-room">
       <RoomHead T={T} title={title} ja={ja} here={kind} seconds={clock}>
         <PreviewNotice id={s.id} />
       </RoomHead>

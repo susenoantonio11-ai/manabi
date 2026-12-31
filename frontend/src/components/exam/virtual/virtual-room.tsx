@@ -71,6 +71,7 @@ export function VirtualRoom({ asked, access, data }: { asked: Asked; access: Ret
       <section id="pilih" ref={room} className="vr-one" data-testid="exam-pick">
         <Room V={V} desk={desk} checks={checks} data={data} goBank={() => go(1)} />
       </section>
+      <p className="vr-important" role="note" data-testid="not-official">{V.important}</p>
       <section id="bank" ref={bank} className="vr-two" aria-labelledby="vr-bank">
         <Bank V={V} official={user?.role === "admin"} />
       </section>

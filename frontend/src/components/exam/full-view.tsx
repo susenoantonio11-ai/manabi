@@ -10,10 +10,10 @@ import { useI18n, type AuthLocale } from "@/lib/i18n/auth-i18n";
 import { exitFullscreen, isFullscreenHeld } from "./fullscreen";
 import "./full-view.css";
 
-const TEXT: Record<AuthLocale, { full: string; exit: string; passage: string; question: string; part: string }> = {
-  id: { full: "Layar penuh", exit: "Keluar layar penuh", passage: "Bacaan", question: "Soal", part: "Bagian yang tampil" },
-  en: { full: "Full screen", exit: "Exit full screen", passage: "Passage", question: "Question", part: "Part on screen" },
-  ja: { full: "全画面", exit: "全画面を終わる", passage: "文章", question: "問題", part: "表示する部分" },
+const TEXT: Record<AuthLocale, { full: string; exit: string; passage: string; question: string; part: string; big: string; small: string }> = {
+  id: { full: "Layar penuh", exit: "Keluar layar penuh", passage: "Bacaan", question: "Soal", part: "Bagian yang tampil", big: "Bacaan layar penuh", small: "Kembali ke soal" },
+  en: { full: "Full screen", exit: "Exit full screen", passage: "Passage", question: "Question", part: "Part on screen", big: "Passage full screen", small: "Back to the question" },
+  ja: { full: "全画面", exit: "全画面を終わる", passage: "文章", question: "問題", part: "表示する部分", big: "文章を全画面で読む", small: "問題に戻る" },
 };
 
 export type FullView = { on: boolean; toggle: () => void };
@@ -28,7 +28,7 @@ export function useFullView(startOn = false): FullView {
     const native = () => !document.fullscreenElement && setOn(false);
     // Tanpa layar penuh browser, Esc keluar dari sini. Esc untuk menutup jendela atau panel tidak ikut dihitung.
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !e.defaultPrevented && !document.fullscreenElement && !document.querySelector("[role=dialog], [role=menu]")) setOn(false);
+      if (e.key === "Escape" && !e.defaultPrevented && !document.fullscreenElement && !document.querySelector("[role=dialog], [role=menu], .fv-read.is-big")) setOn(false);
     };
     document.addEventListener("fullscreenchange", native);
     window.addEventListener("keydown", key, true);
@@ -75,11 +75,23 @@ export function FullArea({ children, className = "", testId }: { children: React
  * Bacaan dan soalnya. Di layar penuh keduanya berdampingan dan digulir sendiri-sendiri, di ponsel berpindah lewat dua tombol.
  * passage = isi bacaannya, supaya soal berikutnya dari bacaan yang sama tetap di bagian yang sedang dibuka siswa.
  */
-export function ReadSplit({ passage, read, children }: { passage: string | null; read: ReactNode; children: ReactNode }) {
+export function ReadSplit({ passage, read, children, zoom }: { passage: string | null; read: ReactNode; children: ReactNode; /** Tombol layar penuh khusus bacaannya. */ zoom?: boolean }) {
   const { locale } = useI18n();
   const T = TEXT[locale];
   const [picked, setPicked] = useState<{ passage: string | null; part: "read" | "ask" }>({ passage, part: "read" });
   const part = picked.passage === passage ? picked.part : "read";
+  const [bigFor, setBigFor] = useState<string | null>(null);
+  const big = !!zoom && !!passage && bigFor === passage;
+  useEffect(() => {
+    if (!big) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      setBigFor(null);
+    };
+    window.addEventListener("keydown", key, true);
+    return () => window.removeEventListener("keydown", key, true);
+  }, [big]);
   return (
     <div className={passage ? `fv-split is-${part}` : "fv-split is-plain"}>
       {passage && (
@@ -91,7 +103,17 @@ export function ReadSplit({ passage, read, children }: { passage: string | null;
           ))}
         </div>
       )}
-      <div className="fv-read">{read}</div>
+      <div className={big ? "fv-read is-big" : "fv-read"}>
+        {zoom && passage && (
+          <div className="fv-read-bar">
+            <b>{T.passage}</b>
+            <button type="button" aria-pressed={big} onClick={() => setBigFor(big ? null : passage)} data-testid="passage-full">
+              {big ? <Minimize aria-hidden /> : <Maximize aria-hidden />} {big ? T.small : T.big}
+            </button>
+          </div>
+        )}
+        {read}
+      </div>
       <div className="fv-ask">{children}</div>
     </div>
   );

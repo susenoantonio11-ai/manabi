@@ -1,0 +1,226 @@
+/* Di dalam ruang ujian (docs/227): ruang neon yang sama dengan pintu masuk /exam. Dipasang di atas room.css. */
+.rx.nx { --line: #1b9cf566; --gold: linear-gradient(#ffdc6e, #f5a800); --nx-ink: #fff; color: #fff; color-scheme: dark; font-family: var(--font-sans-latin), var(--font-sans-jp), sans-serif; }
+.nx, .rx-ask, .rx-drawer { --font-serif-jp: var(--font-sans-jp); }
+.rx.nx h1.jh-serif { font-family: inherit; }
+.rx.nx :where(h1, h2, h3, p, b, strong, span, li, button, label, em, a) { color: inherit; }
+.nx :is(button, a, input):focus-visible, .nx label:has(:focus-visible) { outline: 3px solid #ffe27a !important; outline-offset: 3px; }
+
+/* Layar penuh: plafon, dinding layar, dan lantai ruangnya */
+.rx.nx.is-fullview { display: grid; grid-template: "name parts clock" auto "book book book" minmax(0, 1fr) "tools tools tools" auto / auto minmax(0, 1fr) auto; gap: 10px 20px; padding: 112px 64px 14px; overflow: hidden; color-scheme: dark;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1400 780' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%230a3a80'/%3E%3Cstop offset='.3' stop-color='%2304204c'/%3E%3Cstop offset='.75' stop-color='%2303173a'/%3E%3Cstop offset='1' stop-color='%23073069'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M34 6Q700.0 26 1366 6L1394 34V746L1366 774Q700.0 764.0 34 774L6 746V34Z' fill='url(%23g)'/%3E%3Cpath d='M34 6Q700.0 26 1366 6L1394 34V746L1366 774Q700.0 764.0 34 774L6 746V34Z' fill='none' stroke='%230a84ff' stroke-width='16' stroke-opacity='0.18' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M34 6Q700.0 26 1366 6L1394 34V746L1366 774Q700.0 764.0 34 774L6 746V34Z' fill='none' stroke='%2318a8ff' stroke-width='9' stroke-opacity='0.35' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M34 6Q700.0 26 1366 6L1394 34V746L1366 774Q700.0 764.0 34 774L6 746V34Z' fill='none' stroke='%233cc4ff' stroke-width='4.5' stroke-opacity='1' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M34 6Q700.0 26 1366 6L1394 34V746L1366 774Q700.0 764.0 34 774L6 746V34Z' fill='none' stroke='%23e6fbff' stroke-width='1.6' stroke-opacity='1' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 50% 84px / calc(100% - 60px) calc(100% - 132px) no-repeat, url("/exam/room/hall-top.webp") 50% -34px / 100% auto no-repeat, url("/exam/room/hall-floor.webp") 50% calc(100% + 62px) / 100% auto no-repeat, linear-gradient(#0a2654, #06122b); }
+.nx.is-fullview .rx-top { display: contents; }
+.nx.is-fullview .rx-top > div { grid-area: name; align-self: center; }
+.nx.is-fullview .rx-top h1 { font-size: 17px; font-weight: 700; line-height: 1.25; white-space: nowrap; }
+.nx.is-fullview .rx-top p[lang] { display: block; margin: 0; font-size: 11.5px; font-weight: 600; }
+.nx.is-fullview .rx-papers { grid-area: parts; align-self: center; justify-self: center; display: flex; gap: 8px; margin: 0; }
+.nx.is-fullview.has-passage .rx-papers { display: flex; }
+.nx .rx-papers button, .nx .rx-papers button:not(:disabled) { display: grid; grid-template-columns: auto auto; gap: 0 12px; min-width: 160px; padding: 4px 14px; border: 1.5px solid #2f9ff0; border-radius: 14px; background: #06244d; color: #fff; }
+.nx .rx-papers button:not(:disabled, [aria-current]):hover { background: #0b3a78; }
+.nx .rx-papers button:disabled { border-color: #2f9ff066; background: #04193a; }
+.nx .rx-papers b { font-size: 12.5px; }
+.nx .rx-papers strong { font-size: 12.5px; text-align: right; }
+.nx .rx-papers span { font-size: 11px; }
+.rx.nx .rx-papers button[aria-current] { border-color: #fff0a8; background: var(--gold); box-shadow: 0 0 10px #ffb30066; }
+.rx.nx .rx-papers button[aria-current] :is(b, strong, span) { color: #0a0a0a; }
+.nx .rx-clock { grid-area: clock; align-self: center; display: flex; align-items: center; gap: 12px; padding: 5px 15px; border: 1.4px solid #56d8ff; border-radius: 14px; background: #041c42; box-shadow: 0 0 10px #18a8ff77, inset 0 0 14px #0a84ff44; font-size: 11.5px; font-weight: 600; }
+.nx .rx-clock strong, .nx.is-fullview .rx-clock strong { color: #aef0ff; font: 700 21px / 1 var(--font-sans-latin), sans-serif; font-variant-numeric: tabular-nums; text-shadow: 0 0 9px #18a8ff; }
+.nx .rx-clock.is-low { border-color: #ffd83d; }
+.nx .rx-clock.is-low strong { padding: 0; background: none; color: #ffd83d; text-shadow: none; }
+
+/* Soal di layar kiri, lembar jawaban di layar kanan */
+.nx.is-fullview .rx-grid { grid-area: book; grid-template-columns: minmax(0, 1fr) 292px; gap: 14px; }
+.nx .rx-book { border: 1.5px solid #1b9cf5; border-radius: 20px; background: #041c42; }
+.nx .rx-book > header { min-height: 38px; padding: 4px 8px 4px 18px; background: linear-gradient(90deg, #0f56a8, #06244d 70%); border-bottom: 1.4px solid #1b9cf5; }
+.nx .rx-book > header h2 { font-size: 14px; }
+.nx .rx-book > header p { font-size: 12.5px; font-weight: 600; }
+.nx .rx-full { min-height: 28px; font-size: 12px; border: 1.4px solid #3cb8ff; border-radius: 16px; padding-inline: 13px; background: #06244d; font-weight: 600; }
+.nx .rx-full:hover { background: #0b3a78; }
+.nx .rx-q { padding: 18px 24px; scrollbar-color: #3cb8ff transparent; }
+.nx .rx-book > footer { align-items: center; padding: 8px 14px 9px; border-top: 1.2px solid var(--line); }
+.nx .rx-pace { padding: 8px 20px; border-color: var(--line); }
+.nx .rx-pace > i { height: 8px; background: #0b2f63; }
+.nx .rx-pace > i > i { background: linear-gradient(90deg, #1b9cf5, #7fe9ff); box-shadow: 0 0 8px #18a8ff; }
+.nx .rx-pace.is-late b { background: #ffd83d; color: #0a0a0a; }
+.nx .sim-prompt { color: #dcecff; font-weight: 600; }
+.rx.nx .sim-prompt { font-size: max(13px, calc(var(--sim-size) * 0.72)); }
+.rx.nx .sim-stem { font-weight: 600; font-size: calc(var(--sim-size) * 1.08); }
+.rx.nx .sim-passage { padding: 16px 20px; border: 1.3px solid #1b9cf566; border-radius: 16px; background: #062a5c; font-size: calc(var(--sim-size) * 0.84); font-weight: 500; }
+.nx .sim-stem :is(u, .is-target, mark) { color: inherit; text-decoration-color: #ffd83d; }
+.rx.nx .sim-answers { gap: 8px; }
+.rx.nx .sim-answers label { font-size: calc(var(--sim-size) * 0.87); }
+.rx.nx .sim-answers label { grid-template-columns: 36px minmax(0, 1fr) auto; min-height: 44px; padding: 4px 16px 4px 10px; border: 1.5px solid #2f9ff0; border-radius: 16px; background: #06244d; font-weight: 600; }
+.rx.nx .sim-answers label > b { width: 27px; height: 27px; border: 1.6px solid #8fe6ff; color: #dff6ff; font-size: 13px; }
+.rx.nx .sim-answers label:has(:checked) { border-color: #fff0a8; background: var(--gold); box-shadow: 0 0 13px #ffb30077; color: #0a0a0a; }
+.rx.nx .sim-answers label:has(:checked) > b { border-color: #0a0a0a; background: #0a0a0a; color: #ffd83d; }
+.rx.nx .sim-answers label.is-key { border-color: #7df58f; background: #0b5a2c; color: #fff; box-shadow: none; }
+.rx.nx .sim-answers label.is-key > b { border: 2px solid #fff; background: #25a637; color: #fff; }
+.rx.nx .sim-answers label.is-wrong { border-color: #ffc21a; background: #4a3a08; color: #fff; box-shadow: none; }
+.rx.nx .sim-answers label.is-wrong > b { border-color: #ffd83d; background: none; color: #ffd83d; }
+.rx.nx :is(.sim-audio, .sim-explain, .rx-said, .rx-aid-tr, .rx-aided) { border: 1.4px solid #1b9cf5; border-radius: 16px; background: #062a5c; color: #fff; }
+.nx .sim-audio { padding: 16px 18px; }
+.nx .sim-audio .exr-btn, .nx .sim-audio .exr-btn:disabled { min-height: 36px; font-size: 13px; padding-inline: 20px; border: 1.8px solid #fff0a8; border-radius: 22px; background: var(--gold); box-shadow: 0 0 10px #ffb30066; color: #0a0a0a; font-weight: 700; opacity: 1; }
+.nx .sim-audio .exr-btn svg { color: #0a0a0a; fill: currentColor; }
+.nx .sim-sound { height: 44px; }
+.nx .sim-sound rect { fill: #2a6bb0; }
+.nx .sim-sound rect.is-on { fill: #7fe9ff; }
+.nx :is(.mcl-note, .exr-warn) { color: #dcecff; }
+.nx .rx-way { border-color: var(--line); }
+.nx .rx-way li > i { border: 0; border-radius: 10px; background: #ffd83d; color: #0a0a0a; }
+.nx .rx-way li > i.is-again { border: 2px solid #ffd83d; background: none; color: #ffd83d; }
+.nx .rx-way li:not(:last-child)::after { border-color: #2f9ff0; border-left-width: 2px; }
+.nx .sim-body img { border-radius: 14px; }
+
+/* Tombol: emas = lanjut, garis biru = alat */
+.rx.nx .rx-btn, .rx-ask .rx-btn, .rx-drawer .rx-btn, .rx.nx .rx-tools .rx-btn { min-height: 32px; padding-inline: 14px; border: 1.4px solid #2f9ff0; border-radius: 17px; font-size: 12.5px; background: #06244d; color: #fff; font-weight: 700; }
+.rx.nx .rx-btn:hover:not(:disabled), .rx-ask .rx-btn:hover:not(:disabled), .rx-drawer .rx-btn:hover:not(:disabled) { background: #0b3a78; }
+.rx.nx .rx-btn[aria-pressed="true"], .rx.nx .rx-tools .rx-btn[aria-pressed="true"] { border-color: #aef0ff; background: #0f7be0; box-shadow: 0 0 9px #18a8ff88; }
+.rx.nx .rx-btn.is-later[aria-pressed="true"] { border-color: #ffd83d; background: #4a3a08; color: #ffd83d; box-shadow: none; }
+.rx.nx .rx-btn.is-red, .rx-ask .rx-btn.is-red { min-width: 140px; min-height: 35px; border: 2px solid #fff0a8; border-radius: 21px; background: var(--gold, linear-gradient(#ffdc6e, #f5a800)); box-shadow: 0 0 13px #ffb30088; color: #0a0a0a; font-size: 13.5px; }
+.rx.nx .rx-btn.is-red:hover:not(:disabled), .rx-ask .rx-btn.is-red:hover:not(:disabled) { background: linear-gradient(#ffe794, #ffb81f); }
+.rx.nx .rx-tools { margin: 0; padding: 0; border: 0; }
+.nx.is-fullview .rx-tools { grid-area: tools; justify-self: center; justify-content: center; gap: 5px; padding: 4px 7px; border: 1.5px solid #56d8ff; border-radius: 28px; background: #04193cf2; box-shadow: 0 0 14px #18a8ff88; }
+.rx.nx .rx-tools .rx-btn { min-height: 31px; border-color: transparent; background: transparent; font-weight: 600; }
+.rx.nx .rx-tools .rx-btn:not([aria-pressed="true"], .is-red, .is-dark, :disabled) { background: transparent; }
+.rx.nx .rx-tools .rx-btn:hover:not(:disabled) { background: #0b3a78 !important; }
+.rx.nx .rx-tools .rx-btn.is-end:not([aria-pressed="true"], .is-red) { margin-left: 8px; border: 1.6px solid #ffd83d; background: #06244d; color: #ffd83d; }
+.nx .rx-tools svg { color: #8fe6ff; }
+
+/* Lembar jawaban: kertas titik-titik timbul yang asli (user 23:15 WIB, jangan diubah). Di sini hanya ukurannya. */
+.nx .rx-sheet, .rx-drawer .rx-sheet, .rx-ask-sheet { --navy: #1c3f73; --green: #1f5f46; --yellow: #f3d27a; --red: #c71925; color: #111; }
+.nx .rx-sheet { padding: 13px 14px 14px; border-radius: 12px; }
+.nx .rx-sheet :is(h2, h3, p, li, b, button, span) { color: #111; }
+.nx .rx-sheet h2 { font-size: 16px; }
+.nx .rx-sheet :is(.rx-sheet-top b, .rx-legend, .sim-save) { font-size: 12.5px; }
+.nx .rx-sheet .rx-pad button { grid-template-columns: 24px repeat(4, 1fr); min-height: 27px; font-size: 12.5px; }
+.nx .rx-sheet .rx-pad button > i.is-mine { color: #fff; }
+.nx .rx-sheet .rx-btn.is-wide, .rx-drawer .rx-sheet .rx-btn.is-wide { border-color: #111; background: #fff; color: #111; box-shadow: none; }
+
+/* Jendela kumpulkan */
+.rx.rx-ask { border: 2px solid #56d8ff; border-radius: 24px; background: linear-gradient(#0a3a80, #03173a 55%); box-shadow: 0 0 22px #0a84ff99; color: #fff; }
+.rx.rx-ask > h2 { padding: 16px 22px 0; background: none; color: #fff; font: 700 17px / 1.35 var(--font-sans-latin), var(--font-sans-jp), sans-serif; }
+.rx-ask-in { padding: 10px 22px 16px; }
+.rx-ask-in :is(p, b, strong, span) { color: #fff; }
+.rx-ask-boxes > div, .rx-ask-boxes > .is-from { border: 1.5px solid #1b9cf5 !important; border-radius: 16px; background: #041c42 !important; padding: 10px 14px; }
+.rx-ask-boxes strong { color: #aef0ff !important; font-size: 19px; }
+.rx-ask-in .rx-ask-sheet { padding: 12px 14px; border-radius: 12px; }
+.rx-ask-in .rx-ask-sheet :is(p, b, strong, span, button) { color: #111; }
+.rx-ask > footer { padding: 13px 22px 18px; border-color: #1b9cf566; }
+
+/* Halaman soal selalu putih (user 23:16 WIB) */
+.rx.nx[data-paper="light"] .rx-book { background: #fff; }
+.nx[data-paper="light"] :is(.rx-q, .rx-pace, .rx-q .mcl-note) { color: #111; }
+.nx[data-paper="light"] .rx-pace > i { background: #cfe4f7; }
+.nx[data-paper="light"] .sim-prompt { color: #111; }
+.rx.nx[data-paper="light"] .sim-passage { border-color: #9fcdf2; background: #fff; color: #111; }
+.rx.nx[data-paper="light"] .sim-answers label:not(:has(:checked), .is-key, .is-wrong) { border-color: #7fbdf0; background: #fff; color: #111; }
+.rx.nx[data-paper="light"] .sim-answers label:not(:has(:checked), .is-key, .is-wrong) > b { border-color: #1577d2; color: #111; }
+.rx.nx[data-paper="light"] .sim-audio { border-color: #7fbdf0; background: #e4f2fd; color: #111; }
+.nx[data-paper="light"] .sim-sound rect { fill: #9fc4e6; }
+.nx[data-paper="light"] .sim-sound rect.is-on { fill: #1577d2; }
+.nx[data-paper="light"] .rx-book > footer { border-color: #9fcdf2; }
+.rx.nx[data-paper="light"] .rx-book > footer .rx-btn:not(.is-red, [aria-pressed="true"]) { border-color: #1577d2; background: #fff; color: #111; }
+.rx.nx[data-paper="light"] .sim-stem { color: #111; }
+.nx[data-paper="light"] .sim-stem :is(u, .is-target, mark) { text-decoration-color: #e09a00; }
+.rx.nx[data-paper="light"] .sim-answers:not(:disabled) label:not(:has(:checked), .is-key, .is-wrong):hover { border-color: #1577d2; background: #eaf5ff; }
+
+/* Bacaan: selebar halaman, soalnya di bawah, digulung bersama (user 23:18 WIB). Tombolnya membuka bacaan saja selayar penuh. */
+.fv-read-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.fv-read-bar b { font-size: 14px; }
+.fv-read-bar button { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 14px; border: 1.4px solid #1577d2; border-radius: 16px; background: #fff; color: #111; font-size: 12.5px; font-weight: 600; }
+.fv-read-bar button:hover { background: #eaf5ff; }
+.fv-read-bar svg { width: 15px; height: 15px; }
+.rx .rx-q .fv-read .sim-passage { overflow: visible; max-height: none; padding: 18px 26px; font-size: calc(var(--sim-size) * 0.9); line-height: 2.1; }
+@media (min-width: 1024px) {
+  .rx.is-fullview .rx-q .fv-split:not(.is-plain) { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 22px; height: auto; }
+  .rx.is-fullview.has-passage .rx-q { overflow-y: auto; }
+  .rx.is-fullview.has-passage .rx-q .sim-body { grid-template-rows: none; height: auto; }
+  .rx.is-fullview.has-passage .rx-q :is(.fv-read, .fv-ask) { overflow: visible; height: auto; padding: 0; }
+}
+.rx .rx-q .fv-read.is-big { position: fixed; z-index: 90; inset: 0; display: flex; flex-direction: column; gap: 0; overflow-y: auto; height: 100dvh; padding: 0; background: #fff; }
+.rx .fv-read.is-big .fv-read-bar { position: sticky; top: 0; flex: none; min-height: 56px; padding: 0 24px; background: linear-gradient(90deg, #0f56a8, #06244d 70%); border-bottom: 1.4px solid #1b9cf5; color: #fff; }
+.rx .rx-q .fv-read.is-big .fv-read-bar button { border-color: #fff0a8; background: linear-gradient(#ffdc6e, #f5a800); color: #111; }
+.rx .rx-q .fv-read.is-big .sim-passage { flex: none; width: min(100%, 1180px); margin: 0 auto; padding: 34px 40px 70px; border: 0; border-radius: 0; font-size: calc(var(--sim-size) * 1.05); line-height: 2.2; }
+/* Sisa waktunya tetap terlihat selama bacaan dibuka penuh */
+@media (min-width: 1024px) { .nx.is-fullview:has(.fv-read.is-big) .rx-clock { position: fixed; z-index: 91; top: 10px; left: 50%; translate: -50% 0; } }
+@media (max-width: 1023.98px) {
+  .rx .rx-q .fv-read.is-big .sim-passage { padding: 20px 20px 96px; }
+  .nx.is-fullview:has(.fv-read.is-big) .rx-dock { position: fixed; z-index: 91; inset: auto 0 0; }
+  .nx.is-fullview:has(.fv-read.is-big) .rx-book { z-index: auto; }
+}
+
+/* Benar dan salah di atas kertas putih, tulisannya tetap hitam */
+.rx.nx .rx-q .sim-answers label.is-key { border-color: #25a637; background: #dcf5e0; color: #111; }
+.rx.nx .rx-q .sim-answers label.is-wrong { border-color: #e0a100; background: #fff3c4; color: #111; }
+.rx.nx .rx-q .sim-answers label.is-wrong > b { border-color: #b98500; color: #111; }
+.rx.nx .rx-q :is(.sim-explain, .rx-said, .rx-aid-tr, .rx-aided) { border-color: #9fcdf2; background: #f1f8ff; color: #111; }
+.rx.nx .rx-q :is(h2, h3, .jh-serif) { font-family: inherit; }
+.rx.nx .rx-q :is(.exr-warn, .mcl-note) { color: #111; }
+
+/* Ruang yang tidak layar penuh: dinding navy sampai tepi layar, susunannya sama */
+.rx.nx:not(.is-fullview) { box-shadow: 0 0 0 100vmax #061631; clip-path: inset(-1.5rem -100vmax -4rem); background: #061631; }
+.rx.nx .mcl-crumb-list, .rx.nx .mcl-crumb-list :is(a, strong, span) { color: #fff; }
+.nx .mcl-crumbs a:hover { text-decoration: underline; }
+.rx.nx .mcl-crumbs .mcl-back { height: 32px; border: 1.4px solid #2f9ff0; border-radius: 16px; background: #06244d; color: #fff; }
+.rx.nx .mcl-crumbs .mcl-back:hover { background: #0b3a78; }
+.rx.nx [data-testid="preview-notice"] { margin-block: 8px 0; padding-block: 5px; color: #111; font-size: 12.5px; }
+.rx.nx:not(.is-fullview) .rx-top { align-items: center; margin: 0; padding: 10px 0; }
+.rx.nx:not(.is-fullview) .rx-top h1 { font-size: 20px; line-height: 1.3; }
+.rx.nx:not(.is-fullview) .rx-top p[lang] { margin: 0; font-size: 12px; }
+.rx.nx:not(.is-fullview) .rx-top .rx-clock { grid-area: 1 / 2; }
+.rx.nx:not(.is-fullview) .rx-tools { width: fit-content; max-width: 100%; margin: 2px auto 12px; padding: 3px 7px; border: 1.4px solid #2f9ff0; border-radius: 24px; background: #04193c; }
+
+/* Tombol dalam satu baris selalu sama tinggi */
+.rx.nx .rx-tools, .rx.nx .rx-book > footer { align-items: stretch; }
+
+/* Panel dan menu alat: kertas putih bergaris biru, kepala biru tua */
+.nx-panel.nx-panel { --font-serif-jp: var(--font-sans-jp); border-color: #1b9cf5; background: #fff; color: #111; font-family: var(--font-sans-latin), var(--font-sans-jp), sans-serif; }
+.nx-panel [data-slot="sheet-header"] { padding: 14px 52px 14px 18px; background: linear-gradient(90deg, #0f56a8, #06244d); color: #fff; }
+.nx-panel [data-slot="sheet-header"] > * { color: #fff; font-size: 13px; line-height: 1.5; }
+.nx-panel [data-slot="sheet-title"] { font-size: 16px; font-weight: 700; }
+.nx-panel[data-slot="sheet-content"] > button:last-child { color: #fff; opacity: 1; }
+.nx-panel textarea { min-height: 220px; border-color: #7fbdf0; border-radius: 12px; font-size: 14px; line-height: 1.7; }
+.nx-panel[data-slot="dialog-content"] { border: 2px solid #56d8ff; border-radius: 20px; box-shadow: 0 0 22px #0a84ff66; }
+.nx-panel[data-slot="dialog-content"] textarea { min-height: 84px; }
+
+@media (max-width: 1023.98px) {
+  .rx.nx.is-fullview { display: flex; flex-direction: column; gap: 9px; padding: 58px 16px calc(70px + env(safe-area-inset-bottom)); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 380 720' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%230a3a80'/%3E%3Cstop offset='.3' stop-color='%2304204c'/%3E%3Cstop offset='.75' stop-color='%2303173a'/%3E%3Cstop offset='1' stop-color='%23073069'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M16 6Q190.0 14 364 6L374 16V704L364 714Q190.0 710.0 16 714L6 704V16Z' fill='url(%23g)'/%3E%3Cpath d='M16 6Q190.0 14 364 6L374 16V704L364 714Q190.0 710.0 16 714L6 704V16Z' fill='none' stroke='%230a84ff' stroke-width='16' stroke-opacity='0.18' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M16 6Q190.0 14 364 6L374 16V704L364 714Q190.0 710.0 16 714L6 704V16Z' fill='none' stroke='%2318a8ff' stroke-width='9' stroke-opacity='0.35' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M16 6Q190.0 14 364 6L374 16V704L364 714Q190.0 710.0 16 714L6 704V16Z' fill='none' stroke='%233cc4ff' stroke-width='4.5' stroke-opacity='1' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M16 6Q190.0 14 364 6L374 16V704L364 714Q190.0 710.0 16 714L6 704V16Z' fill='none' stroke='%23e6fbff' stroke-width='1.6' stroke-opacity='1' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 50% 46px / calc(100% - 8px) calc(100% - 106px) no-repeat, url("/exam/room/room-half.webp") 50% -20px / 640px auto no-repeat, #06122b; }
+  .nx.is-fullview .rx-top { display: none; }
+  .rx.nx .mcl-crumbs .mcl-back { height: 40px; }
+  .rx.nx:not(.is-fullview) .rx-top .rx-clock { display: none; }
+  .rx.nx:not(.is-fullview) .rx-tools { width: auto; margin: 8px 0 10px; }
+  .nx.is-fullview .rx-papers, .nx.is-fullview.has-passage .rx-papers { order: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-self: stretch; gap: 6px; }
+  .nx .rx-papers button, .nx .rx-papers button:not(:disabled) { display: flex; flex-direction: column; justify-content: center; gap: 0; min-width: 0; min-height: 44px; padding: 4px 2px; border-radius: 12px; }
+  .nx .rx-papers b { font-size: min(12.5px, 3.1vw); }
+  .nx.is-fullview .rx-tools { align-self: stretch; justify-content: space-between; flex-wrap: nowrap; gap: 0; padding: 2px 6px; border-width: 1.2px; border-radius: 22px; box-shadow: none; }
+  .rx.nx .rx-tools > .rx-btn { flex: 0 1 auto; min-height: 40px; padding-inline: 8px; }
+  .nx.is-fullview .rx-grid { grid-template-columns: minmax(0, 1fr); }
+  .nx .rx-book { border-radius: 16px; }
+  .nx .rx-book > header { padding: 5px 7px 5px 13px; min-height: 44px; }
+  .nx .rx-book > header h2 { font-size: 14px; }
+  .nx .rx-book > header p { font-size: 12.5px; }
+  .nx .rx-full { width: 36px; min-height: 36px; padding: 0; }
+  .rx.nx.is-fullview .rx-q { padding: 13px; }
+  .rx.nx .sim-answers label { min-height: 50px; padding: 6px 10px; }
+  .rx.nx .rx-btn.is-red { min-width: 0; }
+  .rx-drawer .rx-pad button { min-height: 38px; }
+  .rx.nx .rx-btn, .rx-ask .rx-btn, .rx-drawer .rx-btn { min-height: 40px; }
+  .nx .rx-book > footer { padding: 9px 10px 10px; gap: 7px; }
+  .rx.nx .rx-book > footer .rx-btn { min-height: 42px; }
+  .nx .rx-dock, .nx.is-fullview.has-passage .rx-dock { border-top: 1.6px solid #56d8ff; background: #04193c; }
+  .nx .rx-dock .rx-clock { padding: 7px 13px; border-radius: 14px; }
+  .nx .rx-dock .rx-clock strong { font-size: 20px; }
+  .rx-ask > footer .rx-btn.is-red { min-width: 0; }
+}
+
+/* Layar lebar: lembar jawaban tetap di samping bacaan */
+@media (min-width: 1200px) {
+  .nx.is-fullview.has-passage .rx-grid { grid-template-columns: minmax(0, 1fr) 292px; }
+  .nx.is-fullview.has-passage .rx-grid > .rx-sheet:not(.is-wide) { display: flex; }
+  .nx.is-fullview.has-passage .rx-dock { display: none; }
+}
+.nx.is-fullview .fv-switch { gap: 4px; padding: 3px; border: 1.4px solid #2f9ff0; border-radius: 22px; background: #06244d; }
+.nx.is-fullview .fv-switch button, .nx.is-fullview .fv-switch button:is(:first-child, :last-child) { min-height: 38px; margin: 0; border: 0; border-radius: 19px; background: none; color: #fff; font-size: 13.5px; }
+.nx.is-fullview .fv-switch button[aria-pressed="true"] { background: var(--gold); color: #0a0a0a; }
+@media (max-width: 1023.98px) {
+  .rx.nx.is-fullview { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 380 720' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%230a3a80'/%3E%3Cstop offset='.3' stop-color='%2304204c'/%3E%3Cstop offset='.75' stop-color='%2303173a'/%3E%3Cstop offset='1' stop-color='%23073069'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M16 6Q190.0 14 364 6L374 16V704L364 714Q190.0 710.0 16 714L6 704V16Z' fill='url(%23g)'/%3E%3Cpath d='M16 6Q190.0 14 364 6L374 16V704L364 714Q190.0 710.0 16 714L6 704V16Z' fill='none' stroke='%230a84ff' stroke-width='16' stroke-opacity='0.18' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M16 6Q190.0 14 364 6L374 16V704L364 714Q190.0 710.0 16 714L6 704V16Z' fill='none' stroke='%2318a8ff' stroke-width='9' stroke-opacity='0.35' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M16 6Q190.0 14 364 6L374 16V704L364 714Q190.0 710.0 16 714L6 704V16Z' fill='none' stroke='%233cc4ff' stroke-width='4.5' stroke-opacity='1' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M16 6Q190.0 14 364 6L374 16V704L364 714Q190.0 710.0 16 714L6 704V16Z' fill='none' stroke='%23e6fbff' stroke-width='1.6' stroke-opacity='1' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 50% 46px / calc(100% - 8px) calc(100% - 106px) no-repeat, url("/exam/room/hall-top.webp") 50% -8px / 560px auto no-repeat, linear-gradient(#0a2654, #06122b); }
+}

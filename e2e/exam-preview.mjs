@@ -122,26 +122,34 @@ for (const width of [1440, 390]) {
   ok(await p.locator(".sim-passage").isVisible(), `layar penuh ${width}: bacaan terlihat`);
   await view("layar-penuh-bacaan");
   if (phone) await p.getByTestId("split-ask").click();
-  else ok(await p.evaluate(() => { const a = document.querySelector(".fv-read").getBoundingClientRect(), b = document.querySelector(".fv-ask").getBoundingClientRect(); return b.left >= a.right && Math.abs(a.top - b.top) < 2; }), `layar penuh ${width}: bacaan dan soal berdampingan`);
+  else ok(await p.evaluate(() => { const a = document.querySelector(".fv-read").getBoundingClientRect(), b = document.querySelector(".fv-ask").getBoundingClientRect(); return b.top >= a.bottom && Math.abs(a.width - b.width) < 2; }), `layar penuh ${width}: bacaan selebar halaman, soalnya di bawah`);
+  ok(await p.evaluate(() => getComputedStyle(document.querySelector(".rx-book")).backgroundColor === "rgb(255, 255, 255)"), `layar penuh ${width}: halaman soal putih`);
   await answers.nth(3).click();
   await view("layar-penuh-soal");
   ok((await p.getByRole("timer").filter({ visible: true }).count()) === 1, `layar penuh ${width}: sisa waktu terlihat`);
   await p.getByTestId("tool-furigana").click();
   await p.getByTestId("tool-font").click();
   await p.getByRole("menuitemradio").first().click();
-  await p.getByTestId("pad-open").click();
-  await p.getByRole("dialog").getByTestId("answer-pad").waitFor();
-  ok((await p.getByRole("dialog").getByTestId("pad-count").innerText()) === "1 dari 4", `layar penuh ${width}: lembar jawaban bisa dibuka`);
-  await p.waitForTimeout(500);
-  await view("layar-penuh-lembar");
-  await p.getByRole("dialog").getByTestId("question-nav").locator("button").nth(1).click();
-  await p.getByRole("dialog").waitFor({ state: "detached" });
+  await pad(async (box) => {
+    ok((await box.getByTestId("pad-count").innerText()) === "1 dari 4", `layar penuh ${width}: lembar jawaban bisa dibuka`);
+    ok(await box.evaluate((e) => getComputedStyle(e.closest(".rx-drawer") ?? e).backgroundImage.includes("radial-gradient")), `layar penuh ${width}: lembar jawaban di kertas titik-titik`);
+    await p.waitForTimeout(500);
+    await view("layar-penuh-lembar");
+    await box.getByTestId("question-nav").locator("button").nth(1).click();
+  });
   await p.getByTestId("tool-fullscreen").click();
   await p.locator(".is-fullview").waitFor({ state: "detached" });
   ok(await p.waitForFunction(() => !document.fullscreenElement && document.body.style.overflow !== "hidden").then(() => true, () => false), `layar penuh ${width}: bisa keluar`);
   await p.evaluate(() => Object.defineProperty(document, "fullscreenEnabled", { value: false, configurable: true })); // seperti iPhone
   await p.getByTestId("tool-fullscreen").click();
   ok(await cover(), `layar penuh ${width}: tetap jalan di perangkat tanpa layar penuh browser`);
+  // Bacaan saja selayar penuh, sisa waktu tetap terlihat, Esc hanya menutup bacaannya (docs/228)
+  await p.getByTestId("passage-full").click();
+  ok(await p.evaluate(() => { const r = document.querySelector(".fv-read").getBoundingClientRect(); return r.top === 0 && r.width === innerWidth && Math.abs(r.height - innerHeight) < 1; }), `bacaan penuh ${width}: menutupi seluruh layar`);
+  ok(await p.evaluate(() => [...document.querySelectorAll("[role=timer]")].some((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); })), `bacaan penuh ${width}: sisa waktu terlihat`);
+  await view("bacaan-penuh");
+  await p.keyboard.press("Escape");
+  ok((await p.locator(".fv-read.is-big").count()) === 0 && (await p.locator(".is-fullview").count()) === 1, `bacaan penuh ${width}: Esc kembali ke soal`);
   await p.getByTestId("tool-font").click();
   await p.getByRole("menuitemradio").nth(1).waitFor();
   await p.keyboard.press("Escape");

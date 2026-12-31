@@ -23,6 +23,7 @@ import "@/components/course/course-hub.css";
 import "./exam-room.css";
 import "./jlpt-simulation.css";
 import "./room.css";
+import "./neon-room.css";
 
 export function RoomHead({ T, title, ja, crumbs = [], here, seconds, children }: { T: RoomText; title: string; ja: string; crumbs?: [href: string, label: string][]; here: string; /** Sisa waktu. undefined = tanpa batas waktu. */ seconds?: number | null; children?: ReactNode }) {
   return (
