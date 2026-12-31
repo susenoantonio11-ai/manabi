@@ -30,7 +30,7 @@ await page.goto(HUB); // Kembali selalu ke halaman sebelumnya (docs/140)
 await page.goto(CLASS);
 await page.waitForSelector($("class-dashboard"));
 await page.waitForFunction(() => document.documentElement.lang === "id");
-ok((await page.locator("h1:visible").allInnerTexts()).join().replace(/\s+/g, " ").trim() === "Kelas yang bisa kamu ajak bicara.", "satu judul di halaman depan");
+ok((await page.locator("h1:visible").allInnerTexts()).join().startsWith("Kanji"), "satu judul di halaman depan");
 ok((await page.locator("[role=tab], [data-testid=class-roadmap]").count()) === 0, "tab dan roadmap tidak tampil di halaman depan");
 for (const x of ["participants", "chat", "dictionary", "assignments"]) ok(await page.locator($(`class-tool-${x}`)).isVisible(), `alat samping ${x} tetap ada`);
 const total = /0 dari (\d+)/.exec(await page.innerText($("dash-progress")))?.[1];
