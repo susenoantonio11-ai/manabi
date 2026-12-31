@@ -27,7 +27,7 @@
 /* Baris langkah: tombol mengambang di atas dinding, tanpa kuning. 次へ merah lambang MANABI. */
 .scr-room .scr-steps { position: relative; z-index: 1; align-items: center; gap: 10px; min-height: 56px; margin-top: auto; padding: 0 0 10px 24px; background: none; }
 .scr-room .scr-steps button { min-height: 40px; padding: 0 16px; border-radius: 10px; background: #fff; box-shadow: 0 2px 0 #b9b2a8, 0 4px 12px rgb(0 0 0 / 0.18); }
-.scr-room .scr-steps button:hover { background: #f4efe8; }
+.scr-room .scr-steps button:hover { background: #f3f5f9; }
 .scr-room .scr-steps [aria-pressed="true"], .scr-room .scr-steps [aria-pressed="true"]:hover { background: #fff; box-shadow: 0 0 0 2.5px #2c2a28, 0 4px 12px rgb(0 0 0 / 0.18); }
 .scr-room .scr-steps .scr-go { min-width: 170px; margin-right: 92px; background: #d00206; box-shadow: 0 2px 0 #8f0104, 0 4px 12px rgb(0 0 0 / 0.22); }
 .scr-room .scr-steps .scr-go:hover { background: #b30205; }
@@ -58,11 +58,11 @@
 .scr-room .scr-tabs [aria-selected="true"], .scr-room .scr-tabs [aria-selected="true"]:hover { box-shadow: inset 0 -5px 0 #d00206; }
 .scr-room .scr-steps .scr-list { margin-left: 6px; background: rgb(255 255 255 / 0.86); font-size: 14.5px; font-weight: 700; }
 .scr-room .scr-map .mcl-lesson-row.is-active { background: none; box-shadow: none; }
-.scr-room .scr-side .scr-tool, .scr-room .scr-side .scr-tool[aria-pressed="true"] { --tile: #f4efe8; }
+.scr-room .scr-side .scr-tool, .scr-room .scr-side .scr-tool[aria-pressed="true"] { --tile: #f3f5f9; }
 .scr-room .scr-side .scr-aa path { stroke: #d00206; }
 .scr-room .scr-exit { text-decoration-color: #d00206; }
-.scr-room .scr-sample, .scr-room .scr-bar .scr-small.is-join { background: #f4efe8; }
-.scr-room .pls-row[aria-expanded="true"] { background: #f4efe8; }
+.scr-room .scr-sample, .scr-room .scr-bar .scr-small.is-join { background: #f3f5f9; }
+.scr-room .pls-row[aria-expanded="true"] { background: #f3f5f9; }
 .scr-room .scr-chat .mss-input .is-talk { background: #2c2a28; color: #fff; }
 .scr :is(.pls-line button, .pls-bar .exp-track):focus-visible { outline-color: #fff; }
 
@@ -91,14 +91,14 @@
 }
 
 /* ---------- Latihan, Daftar materi, Catatan: putih, tanpa kuning ---------- */
-.scr-room .ctb, .scr-room .ctb .mcl-scope, .scr-room .mpr { --ye: #f4efe8; --gd: #e9dfd0; --mpr-ye: #f4efe8; --mpr-gd: #e9dfd0; }
-.scr-room .scr-book-grid h4, .scr-room .scr-freelabel { background: #e9dfd0; }
-.scr-room .scr-edge-tab:hover { background: #f4efe8; }
+.scr-room .ctb, .scr-room .ctb .mcl-scope, .scr-room .mpr { --ye: #f3f5f9; --gd: #e4e9f1; --mpr-ye: #f3f5f9; --mpr-gd: #e4e9f1; }
+.scr-room .scr-book-grid h4, .scr-room .scr-freelabel { background: #e4e9f1; }
+.scr-room .scr-edge-tab:hover { background: #f3f5f9; }
 .scr .scr-room .scr-bubble:focus-visible { outline-color: #2c2a28; }
 
 /* ---------- Halaman depan kelas ---------- */
 .scr-go-tile { background: #2c2a28; color: #fff; }
-.scr-go-min { background: #f4efe8; }
+.scr-go-min { background: #f3f5f9; }
 
 /* ---------- Pemutar di luar ruang kelas (Tambah Materi): studio yang sama, tingginya mengikuti lebar ---------- */
 .exp:is(.is-studio, :has([data-full])):not(.is-room) .exp-screen { overflow: hidden; border-radius: 10px; aspect-ratio: 2.3326; }
@@ -226,3 +226,98 @@
 }
 .exp.is-solo .scr-foot { padding-bottom: 10px; border-radius: 0 0 10px 10px; }
 .exp.is-solo .pls:not(.is-full) .exp-screen { border-radius: 10px 10px 0 0; }
+
+/* ---------- Ruang putih (docs/223): Materi, Latihan, dan Catatan berlatar putih, biru tua hanya aksen tipis ---------- */
+.scr-room { --ink: #0a2a72; --hair: #d3d9e3; --tv-paper: #fff; }
+/* Tab kapsul di semua baris atas putih */
+.scr-room:not(.is-wall, [data-bright]) .scr-bar .scr-tabs { align-self: center; gap: 8px; }
+.scr-room:not(.is-wall, [data-bright]) .scr-bar .scr-tabs button { min-height: 36px; padding: 0 14px; border: 1px solid var(--hair); border-radius: 99px; background: #fff; box-shadow: none; font-size: 15px; }
+.scr-room:not(.is-wall, [data-bright]) .scr-bar .scr-tabs button:hover { background: #f3f5f9; box-shadow: none; }
+.scr-room:not(.is-wall, [data-bright]) .scr-bar .scr-tabs [aria-selected="true"], .scr-room:not(.is-wall, [data-bright]) .scr-bar .scr-tabs [aria-selected="true"]:hover { border-color: var(--ink); background: var(--ink); box-shadow: none; color: #fff; }
+.scr-room .ctb-tabs [aria-selected="true"], .scr-room .ctb-tabs [aria-selected="true"]:hover { border-color: var(--ink); }
+.scr-room .scr-foot { border-top: 1px solid var(--hair); background: #fff; color: #111; }
+.scr-room .scr-foot :is(p, a, span) { color: #111; }
+/* Layar utama: kartu putih bergaris biru tua di atasnya, tanpa dinding batu dan bingkai TV */
+.scr-room.is-board .scr-main { border-top: 0; background: none; }
+.scr-room .scr-body { background: linear-gradient(#fff, #f5f7fa); }
+.scr-room .scr-boards { padding: 12px 24px 0; background: none; }
+.scr-room .scr-tv { flex: 1; width: auto; height: auto; min-height: 0; margin: 0; overflow: hidden; border: 1px solid var(--hair); border-top: 4px solid var(--ink); border-radius: 12px; background: #fff; box-shadow: 0 1px 2px rgb(10 42 114 / 0.06), 0 10px 28px rgb(10 42 114 / 0.07); }
+.scr-room .scr-tv::before { display: none; }
+.scr-room .scr-modes { margin-bottom: 8px; }
+.scr-room .scr-steps { min-height: 60px; padding: 0 0 4px; }
+.scr-room .scr-steps button { border: 1px solid var(--hair); box-shadow: none; }
+.scr-room .scr-steps button:hover { background: #f3f5f9; }
+.scr-room .scr-steps [aria-pressed="true"], .scr-room .scr-steps [aria-pressed="true"]:hover { border-color: var(--ink); background: #fff; box-shadow: inset 3px 0 0 var(--ink); }
+.scr-room .scr-steps .scr-go, .scr-room .scr-dock .scr-go { border: 0; background: #d00206; box-shadow: none; color: #fff; }
+.scr-room .scr-steps .scr-go:hover, .scr-room .scr-dock .scr-go:hover { background: #b30205; }
+.scr-room .scr-steps .scr-list { border: 1px solid var(--hair); background: #fff; }
+/* Baris atas: nama ruang, tab, lalu waktu dan kelas dalam satu kapsul */
+.scr-brand { display: flex; flex: none; align-items: center; gap: 12px; margin-right: 10px; color: var(--ink); }
+.scr-brand > span { display: grid; color: #111; line-height: 1.15; }
+.scr-brand b { font-size: 18px; font-weight: 800; }
+.scr-brand small { font-size: 12.5px; }
+.is-white .scr-bar .mcl-back { font-size: 0; }
+.is-white .scr-bar .mcl-back svg { width: 22px; height: 22px; }
+.is-white .scr-bar-end { gap: 14px; min-height: 40px; padding: 0 6px 0 16px; border: 1px solid var(--hair); border-radius: 99px; }
+.is-white .scr-bar .scr-chip { min-height: 38px; margin: 0; font-size: 16px; }
+@media (max-width: 1100px) { .scr-brand > span { display: none; } }
+/* Alur di kiri layar, Roadmap membuka panel kategori */
+.is-white { --stage: max(26rem, calc(100dvh - var(--room-top, var(--mnb-head)) - 176px)); }
+.scr-body.has-flow { grid-template-columns: 196px minmax(0, 1fr); }
+.scr-flow { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 12px 0 0 24px; font-size: 15px; }
+.scr-flow-pick { display: flex; gap: 8px; }
+.scr-flow-pick :is(b, button) { display: grid; place-items: center; min-height: 34px; padding: 0 14px; border: 1px solid var(--hair); border-radius: 99px; background: #fff; font-weight: 600; white-space: nowrap; }
+.scr-flow-pick b { border-color: var(--ink); background: var(--ink); color: #fff; }
+.scr-flow-pick button:hover { background: #f3f5f9; }
+.scr-room .scr-steps.is-col { flex-direction: column; align-items: stretch; gap: 10px; min-height: 0; margin: 0; padding: 0; }
+.scr-room .scr-steps.is-col button { justify-content: flex-start; gap: 10px; min-height: 44px; border-radius: 8px; }
+.has-flow .scr-boards { padding-left: 20px; }
+.scr .scr-flow :is(button):focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+/* Baris tombol di bawah layar: pindah langkah, daftar materi, alat ruang kelas, lanjut, keluar */
+.scr-dock { display: flex; justify-content: center; padding: 8px 104px 10px 24px; background: #f5f7fa; }
+.scr-dock-in { display: flex; align-items: center; gap: 4px; max-width: 100%; min-height: 46px; padding: 0 6px; border: 1px solid var(--hair); border-radius: 99px; background: #fff; box-shadow: 0 4px 14px rgb(10 42 114 / 0.06); }
+.scr-dock-own { display: flex; align-items: center; gap: 4px; }
+.scr-dock-own:not(:empty) { margin-right: 6px; padding-right: 8px; border-right: 1px solid var(--hair); }
+.scr-dock :is(.scr-turn, .scr-gear) { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; font-size: 20px; font-weight: 700; }
+.scr-dock :is(.scr-turn, .scr-gear):hover:enabled, .scr-dock .scr-gear:is([aria-expanded="true"], [aria-pressed="true"]) { background: #eef2f9; }
+.scr-dock .scr-turn:disabled { opacity: 0.35; }
+.scr-dock .scr-count { padding: 0 6px; font-size: 14.5px; font-weight: 700; white-space: nowrap; }
+.scr-dock .scr-count b { margin-left: 6px; }
+.scr-dock .scr-list { min-height: 36px; padding: 0 12px; border-radius: 99px; font-size: 14.5px; font-weight: 700; white-space: nowrap; }
+.scr-dock .scr-list:hover { background: #eef2f9; }
+.scr-dock .scr-go { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 18px; border-radius: 99px; font-size: 14.5px; font-weight: 700; white-space: nowrap; }
+.scr-dock .scr-go:disabled { opacity: 0.55; }
+.scr-dock .scr-side { gap: 2px; }
+.scr-room .scr-dock .scr-side .scr-tool, .scr-room .scr-dock .scr-side .scr-tool[aria-pressed="true"] { width: 36px; height: 36px; border-radius: 50%; background: none; box-shadow: none; }
+.scr-room .scr-dock .scr-side .scr-tool:hover, .scr-room .scr-dock .scr-side .scr-tool[aria-pressed="true"] { background: #eef2f9; }
+.scr-dock .scr-side .scr-tool > span { top: auto; right: auto; bottom: calc(100% + 8px); left: 50%; translate: -50% 0; }
+.scr .scr-dock .scr-small { min-height: 34px; padding: 0 12px; border: 1px solid var(--hair); font-size: 14px; }
+.scr-dock .scr-exit { min-height: 34px; margin-left: 4px; padding: 0 14px; border: 1px solid var(--hair); border-radius: 99px; font-size: 14.5px; text-decoration: none; }
+.scr-dock .scr-exit:hover { background: #f3f5f9; }
+.scr .scr-dock :is(button, a):focus-visible { outline: 3px solid var(--ink); outline-offset: 1px; }
+.is-white > .scr-settings { position: absolute; z-index: 20; right: 104px; bottom: 112px; max-width: min(720px, calc(100% - 128px)); border: 1px solid var(--hair); border-radius: 12px; background: #fff; box-shadow: 0 10px 28px rgb(10 42 114 / 0.14); }
+.scr-room.is-white > :is(.scr-chat, .scr-bubble, .scr-greet) { bottom: 56px; }
+/* Latihan, Daftar materi, Catatan: satu kartu putih yang sama dengan layar Materi */
+.is-white:is(.is-practice, .is-material, .is-notes) .scr-main { padding: 12px 24px 0; border-top: 0; }
+.is-white:is(.is-practice, .is-material, .is-notes) .scr-doc { min-height: calc(var(--stage) - 12px); padding: 6px 24px 16px; border: 1px solid var(--hair); border-top: 4px solid var(--ink); border-radius: 12px; background: #fff; box-shadow: 0 1px 2px rgb(10 42 114 / 0.06), 0 10px 28px rgb(10 42 114 / 0.07); }
+/* Ponsel: layar putih bergaris biru tua, tanpa bingkai TV hitam */
+@media (max-width: 820px) {
+  .scr-room .scr-boards { padding: 8px 8px 0; background: none; }
+  .scr-room .scr-tv { border: 1px solid var(--hair); border-top: 4px solid var(--ink); }
+  .scr-room:not(.is-wall, [data-bright]) .scr-bar .scr-tabs { gap: 6px; padding-bottom: 8px; }
+  .scr-room:not(.is-wall, [data-bright]) .scr-bar .scr-tabs button { flex: 1 1 0; min-height: 38px; padding: 0 4px; font-size: 14px; }
+}
+.scr-room .mpr-modes [aria-pressed="true"], .scr-room .mpr-modes [aria-pressed="true"]:hover { border-color: var(--ink); }
+.scr-room .ctb .scr-book.is-open { border: 0; border-radius: 0; background: #fff; box-shadow: none; }
+.has-flow > .scr-edge-tab { display: none; }
+@media (min-width: 821px) { .is-white.is-notes .ctb.is-notes { height: calc(var(--stage) - 44px); } }
+@media (min-width: 821px) and (max-width: 1180px) {
+  .is-white .scr-bar { display: flex; height: 64px; gap: 8px; padding: 0 14px; }
+  .is-white .scr-brand > span { display: none; }
+  .is-white .scr-bar .scr-chip span { max-width: 9em; overflow: hidden; text-overflow: ellipsis; }
+  .scr-dock { padding: 8px 92px 10px 12px; }
+  .scr-dock :is(.scr-turn, .scr-count) { display: none; }
+  .scr .scr-dock .scr-small { gap: 0; width: 36px; padding: 0; border-radius: 50%; font-size: 0; }
+  .scr-dock-in { min-width: 0; }
+}
+@media (min-width: 821px) and (max-width: 900px) { .is-white .scr-brand { display: none; } }

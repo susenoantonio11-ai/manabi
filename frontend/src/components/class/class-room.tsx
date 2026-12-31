@@ -7,6 +7,8 @@
  */
 import { createPortal } from "react-dom";
 import { useWall } from "@/components/class/room-wall";
+import { setDock } from "@/components/class/room-dock";
+import { SMART_CLASSROOM } from "@/lib/brand-assets";
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { fill } from "@/components/course/jlpt-text";
@@ -149,6 +151,15 @@ export function ClassRoom({
   }, []);
   const slots = useWall();
   const wall = stage && !phone ? slots : null;
+  // Ruang putih (docs/223): Materi, Latihan, dan Catatan di komputer memakai baris tombol di bawah layar
+  const white = !stage && !phone;
+  const flow = white && tab === "board" && !map && !panel;
+  const [leftEl, setLeftEl] = useState<HTMLElement | null>(null);
+  const [ownEl, setOwnEl] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    setDock(ownEl ? { left: leftEl, own: ownEl } : null);
+    return () => setDock(null);
+  }, [leftEl, ownEl]);
   const mapOpen = !!map;
   useEffect(() => {
     if (!mapOpen) return;
@@ -197,7 +208,7 @@ export function ClassRoom({
   );
 
   return (
-    <section ref={root} className={`scr-room${wall ? " is-wall" : ""} is-${tab}${stage ? " is-stage" : ""}${guest ? " is-guest" : ""}`} aria-label={T.room} data-testid="virtual-classroom">
+    <section ref={root} className={`scr-room${wall ? " is-wall" : ""}${white ? " is-white" : ""} is-${tab}${stage ? " is-stage" : ""}${guest ? " is-guest" : ""}`} aria-label={T.room} data-testid="virtual-classroom">
       {wall ? (
         <>
           <h1 className="sr-only">{heading}</h1>
@@ -233,6 +244,27 @@ export function ClassRoom({
           )}
         </>
       ) : (
+        white ? (
+        <header className="scr-bar">
+          <span className="scr-brand">
+            <svg width="38" height="34" viewBox="0 0 38 34" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" aria-hidden>
+              <rect x="2" y="2" width="34" height="23" rx="4" />
+              <path d="M12 31h14" />
+            </svg>
+            <span>
+              <b>{SMART_CLASSROOM}</b>
+              <small lang="ja">スマート教室</small>
+            </span>
+          </span>
+          {back}
+          <h1 className={chip ? "sr-only" : undefined}>{heading}</h1>
+          {tabs}
+          <div className="scr-bar-end">
+            {timer}
+            {chipButton}
+          </div>
+        </header>
+        ) : (
         <header className="scr-bar">
           {back}
           {chipButton}
@@ -246,6 +278,7 @@ export function ClassRoom({
             {!phone && exit}
           </div>
         </header>
+        )
       )}
       {settings && (
         <div className="scr-settings" data-testid="virtual-settings-panel">
@@ -290,7 +323,7 @@ export function ClassRoom({
           {phone && exit}
         </div>
       )}
-      <div className={`scr-body${map ? " has-map" : ""}${panel ? " has-panel" : ""}${panel && beside ? " is-beside" : ""}`}>
+      <div className={`scr-body${flow ? " has-flow" : ""}${map ? " has-map" : ""}${panel ? " has-panel" : ""}${panel && beside ? " is-beside" : ""}`}>
         {map ? (
           <>
             <div className="scr-shade" onClick={() => onMap(false)} aria-hidden />
@@ -307,6 +340,19 @@ export function ClassRoom({
             </button>
           )
         )}
+        {flow && (
+          <nav className="scr-flow" aria-label={T.flow} data-testid="room-flow">
+            <div className="scr-flow-pick">
+              <b>{T.flow}</b>
+              {chip && (
+                <button type="button" aria-expanded={false} onClick={() => onMap(true)} data-testid="flow-roadmap">
+                  {T.roadmapShort}
+                </button>
+              )}
+            </div>
+            <div ref={setLeftEl} />
+          </nav>
+        )}
         <div className="scr-main">
           <div className="scr-doc" role="tabpanel" aria-label={T.tabs[tab]} data-testid={`virtual-panel-${TEST_ID[tab]}`}>
             {children}
@@ -319,6 +365,22 @@ export function ClassRoom({
           </>
         )}
       </div>
+      {white && (
+        <div className="scr-dock" data-testid="room-dock">
+          <div className="scr-dock-in">
+            <div ref={setOwnEl} className="scr-dock-own" />
+            <button type="button" className="scr-gear" aria-pressed={full.on} aria-label={t(full.on ? "virtualClass.exitFull" : "virtualClass.full")} title={t(full.on ? "virtualClass.exitFull" : "virtualClass.full")} onClick={full.toggle} data-testid="dock-fullscreen">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />
+              </svg>
+            </button>
+            {side}
+            {addMaterial}
+            {gear}
+            {exit}
+          </div>
+        </div>
+      )}
       {chat}
       {guide && <GuideDialog onClose={() => setGuide(false)} />}
       {!stage && (

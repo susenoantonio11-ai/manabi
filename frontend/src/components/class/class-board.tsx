@@ -5,6 +5,8 @@
  * Pembahasan yang sudah disetujui. Langkah tanpa data menulisnya apa adanya. Papan TANPA avatar dan tanpa suara otomatis.
  */
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { useDock } from "@/components/class/room-dock";
 import { PenLine } from "lucide-react";
 import { BoardSoundContext, STEP_JA, STEPS, formulaRows, noteLines, wordType, type Step, type VirtualBoard, type VirtualExample, type VirtualLesson, type VirtualToken } from "@/components/class/class-lesson";
 import { BoardTip } from "@/components/class/board-tip";
@@ -422,6 +424,7 @@ export function ClassBoard({
   const words = forDictionary.filter(Boolean).join("\n") || examples.map((e) => e.ja).join("\n") || text || "";
   useEffect(() => onText(words), [words, onText]);
 
+  const dock = useDock();
   const go = (s: Step) => {
     voice.stop();
     note.addStep(step);
@@ -617,32 +620,65 @@ export function ClassBoard({
     );
   }
 
+  const stepAt = STEPS.indexOf(step);
+  const stepButtons = STEPS.map((s) => {
+    const ok = s !== step && note.page.steps.includes(s);
+    return (
+      <button key={s} type="button" aria-pressed={s === step} aria-label={`${STEP_JA[s]} ${T.steps[s]}`} title={T.steps[s]} onClick={() => go(s)} data-testid={`board-step-${s}`}>
+        <span className="scr-jp" lang="ja">
+          {STEP_JA[s]}
+        </span>
+        {ok && (
+          <svg width="18" height="15" viewBox="0 0 18 15" role="img" aria-label={T.done}>
+            <path d="M1.5 8l5 5L16 2" fill="none" stroke="#1f6b45" strokeWidth="3.4" />
+          </svg>
+        )}
+      </button>
+    );
+  });
+  const listButton = (
+    <button type="button" className="scr-list" onClick={() => onTab("material")} data-testid="board-material-list">
+      {T.tabs.material}
+    </button>
+  );
+
   return (
     <div ref={shell} className="scr-boards" style={{ "--zoom": zoom / 100 } as CSSProperties} data-testid="class-board" data-step={step}>
       {modes}
       {/* Layar TV di dinding studio (docs/220): isi papan tampil di dalamnya */}
       <div className="scr-tv">{body}</div>
-      <div className="scr-steps" role="group" aria-label={T.stepsLabel}>
-        {STEPS.map((s) => {
-          const ok = s !== step && note.page.steps.includes(s);
-          return (
-            <button key={s} type="button" aria-pressed={s === step} aria-label={`${STEP_JA[s]} ${T.steps[s]}`} title={T.steps[s]} onClick={() => go(s)} data-testid={`board-step-${s}`}>
-              <span className="scr-jp" lang="ja">
-                {STEP_JA[s]}
+      {dock?.left ? (
+        <>
+          {createPortal(
+            <div className="scr-steps is-col" role="group" aria-label={T.stepsLabel}>
+              {stepButtons}
+            </div>,
+            dock.left,
+          )}
+          {createPortal(
+            <>
+              <button type="button" className="scr-turn" disabled={stepAt === 0} aria-label={T.steps[STEPS[Math.max(0, stepAt - 1)]]} onClick={() => go(STEPS[stepAt - 1])} data-testid="board-prev">
+                ‹
+              </button>
+              <span className="scr-count">
+                {stepAt + 1} / {STEPS.length} <b lang="ja">{STEP_JA[step]}</b>
               </span>
-              {ok && (
-                <svg width="18" height="15" viewBox="0 0 18 15" role="img" aria-label={T.done}>
-                  <path d="M1.5 8l5 5L16 2" fill="none" stroke="#1f6b45" strokeWidth="3.4" />
-                </svg>
-              )}
-            </button>
-          );
-        })}
-        <button type="button" className="scr-list" onClick={() => onTab("material")} data-testid="board-material-list">
-          {T.tabs.material}
-        </button>
-        {nextButton}
-      </div>
+              <button type="button" className="scr-turn" disabled={stepAt === STEPS.length - 1} aria-label={T.steps[STEPS[Math.min(STEPS.length - 1, stepAt + 1)]]} onClick={() => go(STEPS[stepAt + 1])} data-testid="board-forward">
+                ›
+              </button>
+              {listButton}
+              {nextButton}
+            </>,
+            dock.own,
+          )}
+        </>
+      ) : (
+        <div className="scr-steps" role="group" aria-label={T.stepsLabel}>
+          {stepButtons}
+          {listButton}
+          {nextButton}
+        </div>
+      )}
     </div>
   );
 }
