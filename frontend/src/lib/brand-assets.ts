@@ -8,9 +8,6 @@
 export const MANABI_SENSEI = {
   icon: "/home/sensei.webp",
   iconSize: 320,
-  /** Foto ikon yang sama, diperbesar 3 kali dan tanpa latar, untuk bagian atas halaman Smart Classroom (docs/162). */
-  large: "/home/sensei-besar.webp",
-  half: "/home/sensei-besar-480.webp",
 } as const;
 
 /**

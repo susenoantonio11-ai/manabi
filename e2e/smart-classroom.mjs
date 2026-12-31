@@ -1,4 +1,4 @@
-// E2E halaman Smart Classroom untuk tamu dan siswa, dan Sensei yang bertanya lebih dulu di chat kelas (docs/154, docs/162).
+// E2E halaman Smart Classroom untuk tamu dan siswa, dan Sensei yang bertanya lebih dulu di chat kelas (docs/225, docs/154).
 // Butuh backend AI_PROVIDER=mock STUDENT_PORTAL_GATE=false.
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
@@ -16,66 +16,81 @@ const open = async (path, lang = "id") => {
   await p.goto(B + path);
   await p.evaluate((l) => localStorage.setItem("manabi.locale", l), lang);
   await p.reload();
-  await p.locator(".smr-seat").waitFor();
+  await p.getByTestId("smart-room").waitFor();
 };
+const see = (id) => p.locator(`[data-testid="${id}"], [data-testid="${id}-m"]`).filter({ visible: true });
 
-// Tamu
+// Tamu: pintu masuk dengan pilihan kelas (docs/225)
 await open("/smart-classroom");
 ok(new URL(p.url()).pathname === "/smart-classroom", "tamu bisa membuka halamannya tanpa login");
-ok((await p.getByTestId("smart-room-start").first().getAttribute("href")) === "/register", "tombol tamu menuju pendaftaran");
-const says = await p.getByTestId("smart-room-say").allInnerTexts();
-ok(says.length === 6, "percakapan enam bahasa di sekeliling Sensei");
-for (const [i, x] of ["Kalau, setelah.", "If, after.", "Nếu, sau khi.", "បើ", "ရင်", "もし、"].entries()) ok(says[i].includes("〜たら") && says[i].includes(x), `percakapan 〜たら: ${x}`);
-ok(/sensei-besar/.test(await p.locator(".smr-sun img").evaluate((i) => i.currentSrc)), "foto Sensei dari ikon chat");
-ok((await p.getByTestId("smart-room-play").count()) === 0, "belum ada video = tombol tonton tidak tampil");
-await p.getByTestId("smart-room-books").scrollIntoViewIfNeeded();
-ok((await p.getByTestId("smart-room-books").locator("img").count()) === 5, "lima sampul buku");
-ok(!/belum tersedia/i.test(await p.getByTestId("smart-room-books").innerText()), "sampul tanpa tanda belum tersedia");
-await p.getByTestId("smart-room-step-form").click();
-ok(/s1\.webp/.test(await p.getByTestId("smart-room-shot").getAttribute("src")), "langkah yang ditekan mengganti gambar papan");
-ok((await p.locator("#kelas, .smr-doors").count()) === 0, "tanpa pilihan kelas, daftarnya ada di beranda");
+ok((await p.locator(".smr-top, .smr-lang, .smr-steps, .smr-cur").count()) === 0, "halaman promosi lama tidak ada lagi");
+ok((await see("smart-room-enter").getAttribute("href")) === "/grammar/learn?level=3", "pilihan awal Grammar N3");
+for (const width of [1440, 390]) {
+  await p.setViewportSize({ width, height: 900 });
+  await see("smart-room-pick").click();
+  ok((await p.locator('[data-testid^="smart-room-class-"]').filter({ visible: true }).count()) === 31, `enam kelas dan levelnya di ${width}px`);
+  await p.keyboard.press("Escape");
+  ok((await see("smart-room-list").count()) === 0, "Esc menutup pilihan");
+  await see("smart-room-pick").click();
+  await see("smart-room-class-kanji-2").click();
+  ok((await see("smart-room-enter").getAttribute("href")) === "/kanji/learn?level=2", "level yang dipilih dipakai tombol masuk");
+  await see("smart-room-pick").click();
+  await see("smart-room-class-intro").click();
+  ok((await see("smart-room-enter").getAttribute("href")) === "/course/introduce-to-japanese/class", "Introduce to Japanese tanpa level");
+}
+await p.setViewportSize({ width: 1440, height: 900 });
+await see("smart-room-pick").focus();
+await p.keyboard.press("Enter");
+await see("smart-room-class-reading-4").focus();
+await p.keyboard.press("Space");
+await p.reload();
+await p.getByTestId("smart-room").waitFor();
+await p.waitForFunction(() => document.querySelector('[data-testid="smart-room-enter"]')?.getAttribute("href") === "/practice/reading/class?level=4");
+ok(true, "pilihan lewat papan ketik dan diingat setelah dimuat ulang");
+await see("smart-room-enter").click();
+await p.waitForURL(/\/practice\/reading\/class\?.*level=4/);
+await p.getByTestId("virtual-classroom").waitFor();
+ok(true, "tombol masuk membuka ruang kelasnya, juga untuk tamu");
 
 const size = () => p.evaluate(async () => {
   for (let y = 0; y < document.body.scrollHeight; y += 700) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 40)); }
-  await Promise.all([...document.querySelectorAll(".smr img")].map((i) => i.decode().catch(() => undefined)));
+  const seen = [...document.querySelectorAll(".sdr img, .scr-front img")].filter((i) => i.getClientRects().length);
+  await Promise.all(seen.map((i) => i.decode().catch(() => undefined)));
   return {
     over: document.documentElement.scrollWidth - innerWidth,
-    out: [...document.querySelectorAll(".smr :is(h1, h2, h3, p, li, dd, button, a, b, small, .smr-say span), .scr-go *")].filter((n) => { const r = n.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1); }).length,
-    // Percakapan tidak saling menimpa dan tidak menutupi wajah Sensei
+    out: [...document.querySelectorAll(".sdr :is(h2, p, li, button, a, b, small, text), .scr-go *")].filter((n) => { const r = n.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1); }).length,
+    // Tulisan di layar melengkung tidak saling menimpa
     hit: (() => {
-      const box = [...document.querySelectorAll(".smr-say")].map((n) => n.getBoundingClientRect());
-      const sun = document.querySelector(".smr-sun").getBoundingClientRect();
-      const face = { left: sun.left + sun.width * 0.2, right: sun.right - sun.width * 0.2, top: sun.top, bottom: sun.bottom };
-      const over = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
-      return box.filter((a, i) => over(a, face) || box.some((b, j) => j > i && over(a, b))).length;
+      const box = [...document.querySelectorAll(".sdr-wide text")].map((n) => n.getBoundingClientRect()).filter((r) => r.width);
+      return box.filter((a, i) => box.some((b, j) => j > i && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - b.height * 0.4 && b.top < a.bottom - a.height * 0.4)).length;
     })(),
-    broken: [...document.querySelectorAll(".smr img")].filter((i) => !i.naturalWidth).map((i) => i.src),
+    broken: seen.filter((i) => !i.naturalWidth).map((i) => i.src),
   };
 });
-for (const lang of ["id", "en", "ja"])
-  for (const width of [1920, 1440, 1280, 1024, 821, 390, 360]) {
+const tidy = (r) => r.over <= 0 && !r.out && !r.hit && !r.broken.length;
+for (const lang of ["id", "en", "ja"]) {
+  await open("/smart-classroom", lang);
+  for (const width of [1920, 1440, 1280, 1100, 1024, 821, 390, 360]) {
     await p.setViewportSize({ width, height: 900 });
-    await open("/smart-classroom", lang);
     const r = await size();
-    ok(r.over <= 0 && !r.out && !r.hit && !r.broken.length, `rapi di ${width}px (${lang}) ${r.over > 0 || r.out || r.hit || r.broken.length ? JSON.stringify(r) : ""}`);
+    ok(tidy(r), `rapi di ${width}px (${lang}) ${tidy(r) ? "" : JSON.stringify(r)}`);
   }
+}
 
-// Siswa: halaman yang sama di kelasnya, dengan pelajaran berikutnya di paling atas
+// Siswa: halaman depan kelas JFT dimulai dari pelajaran berikutnya, tanpa bagian promosi
 const mail = `promo-${Date.now()}@example.com`;
 ok((await ctx.request.post(`${B}/api/v1/auth/register`, { data: { email: mail, password: "Password123", display_name: "Rizki" } })).ok(), "akun baru dibuat");
 await p.setViewportSize({ width: 1440, height: 900 });
-await open("/smart-classroom");
-await p.getByTestId("smart-room-start").first().click();
-await p.waitForURL(/\/#program$/);
 await p.goto(`${B}/course/jft/kanji?view=dashboard`);
 await p.waitForURL(/course\/jft\/kanji\?view=dashboard/);
 await p.getByTestId("class-dashboard").waitFor();
 ok((await p.getByTestId("dash-strip").boundingBox()).y < 300, "pelajaran berikutnya di paling atas");
-for (const id of ["dash-lessons", "dash-notes", "dash-goal", "smart-room-talk"]) ok((await p.getByTestId(id).filter({ visible: true }).count()) === 1, `${id} ada di halaman kelas`);
+for (const id of ["dash-lessons", "dash-notes", "dash-goal"]) ok((await p.getByTestId(id).filter({ visible: true }).count()) === 1, `${id} ada di halaman kelas`);
+ok((await p.locator(".scr-front .smr-top, .scr-front .smr-seat").count()) === 0, "tanpa bagian promosi lama");
 for (const width of [1440, 360]) {
   await p.setViewportSize({ width, height: 800 });
   const r = await size();
-  ok(r.over <= 0 && !r.out && !r.hit && !r.broken.length, `halaman kelas rapi di ${width}px ${JSON.stringify(r)}`);
+  ok(tidy(r), `halaman kelas rapi di ${width}px ${JSON.stringify(r)}`);
 }
 
 // Sensei bertanya lebih dulu
