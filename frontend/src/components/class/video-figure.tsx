@@ -123,7 +123,7 @@ function sleeveShift(video: HTMLVideoElement, width: number, height: number): nu
   return Math.abs(left) < 0.05 && Math.abs(right) < 0.05 ? (Math.abs(shift) < 0.012 ? 0 : shift) : null;
 }
 
-export function VideoFigure({ videoRef, width, height, keyed, onReady, onFull }: { videoRef: RefObject<HTMLVideoElement | null>; width: number; height: number; keyed: boolean; /** Gambar pertama sudah tampil. */ onReady: () => void; /** Seluruh badan sampai sepatu terekam. */ onFull?: (full: boolean) => void }) {
+export function VideoFigure({ videoRef, width, height, keyed, onReady, onFull, tall }: { /** Rekaman tegak: seluruh badan sejak awal, sebelum bingkainya terbaca. */ tall?: boolean; videoRef: RefObject<HTMLVideoElement | null>; width: number; height: number; keyed: boolean; /** Gambar pertama sudah tampil. */ onReady: () => void; /** Seluruh badan sampai sepatu terekam. */ onFull?: (full: boolean) => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const ready = useRef(onReady);
   const measured = useRef(false);
@@ -203,7 +203,7 @@ export function VideoFigure({ videoRef, width, height, keyed, onReady, onFull }:
     };
   }, [videoRef, width, height, keyed]);
 
-  const whole = keyed && !!body && body.aspect < 0.62 && shift === null;
+  const whole = keyed && shift === null && (body ? body.aspect < 0.62 : !!tall);
   useEffect(() => onFull?.(whole), [whole, onFull]);
   if (!keyed) return null;
   const box = body ?? { top: 0, bottom: 1, center: 0.5, aspect: width / height };

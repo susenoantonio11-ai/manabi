@@ -23,3 +23,12 @@ Semua aturan ada di akhir `frontend/src/components/class/studio.css`, dengan pem
 - Tab Materi, Latihan, dan Catatan dengan ruang yang sama (design Materi menunggu penilaian user). Papan bersuara dan video lama tidak berubah.
 - Layar papan belum melengkung, hanya dindingnya.
 - Tes e2e lama `class-room.mjs` dan `explainer-screen.mjs` sudah gagal sebelum perubahan ini (ditulis untuk papan hijau), belum disesuaikan.
+
+## Pemutar di Tambah Materi (user 2026-12-31 17:37 WIB)
+
+- Laporan user: di Tambah Materi tata letak tombol dan tombol putar masih design lama.
+- Sebab: pemutar di luar ruang kelas masih memakai baris tombol lama di bawah papan, dan ruang terang baru muncul setelah bingkai pertama video terbaca.
+- Sekarang pemutar tinjauan dan Edit di papan memakai `PlayerScreen` yang sama (`solo`): LIVE, Alur, garis play, dan tombol putar di dalam dinding layar. Tombol ruang kelas (tab, waktu, alat) tidak ada di sana.
+- Video seluruh badan dikenali dari ukuran rekamannya yang tegak (`tall` di `video-figure.tsx`), hasil baca bingkai tetap menang bila sudah ada.
+- Pemutar yang lebarnya di bawah 600 px (ponsel): tombol di dalam layar dan Alur satu baris di bawahnya, sama dengan kelas di ponsel.
+- Video lama setengah badan tidak berubah.

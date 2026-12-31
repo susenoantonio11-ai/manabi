@@ -101,28 +101,37 @@ function Menu({ rows: all, only, onClose }: { rows: MenuRow[]; /** Hanya baris i
   );
 }
 
-export function PlayerScreen({ className, buttons: b, track, caption, status, note, wall: wallView, children }: { /** Video Sensei seluruh badan: tombol ruang kelas masuk ke dinding layar. */ wall?: WallView; className: string; buttons: PlayerButtons; /** Garis play. */ track: ReactNode; caption: ReactNode; /** Keterangan terjemahan dan sulih suara. */ status: ReactNode; note: ReactNode; children: ReactNode }) {
+export function PlayerScreen({ className, buttons: b, track, caption, status, note, wall: wallView, solo, children }: { /** Di luar ruang kelas (Tambah Materi): tata letak dinding di semua lebar, tanpa tombol ruang kelas. */ solo?: boolean; /** Video Sensei seluruh badan: tombol ruang kelas masuk ke dinding layar. */ wall?: WallView; className: string; buttons: PlayerButtons; /** Garis play. */ track: ReactNode; caption: ReactNode; /** Keterangan terjemahan dan sulih suara. */ status: ReactNode; note: ReactNode; children: ReactNode }) {
   const { t, locale } = useI18n();
   const T = CLASSROOM_TEXT[locale];
   const full = useFullView();
   const { zoom } = useBoardZoom();
-  const box = useRef<HTMLDivElement>(null);
   const timer = useRef(0);
   const touch = useRef(false);
   const [awake, setAwake] = useState(false);
   const [menu, setMenu] = useState<boolean | string>(false);
+  const box = useRef<HTMLDivElement>(null);
   const wide = useSyncExternalStore(watchWide, () => window.matchMedia(WIDE).matches, () => false);
-  const wall = wallView && wide ? wallView : null;
+  /** Tambah Materi: dinding layar dipakai selama pemutarnya sendiri cukup lebar, berapa pun lebar layarnya. */
+  const [roomy, setRoomy] = useState(false);
+  useEffect(() => {
+    const el = box.current;
+    if (!solo || !el) return;
+    const o = new ResizeObserver(() => setRoomy(el.clientWidth >= 600));
+    o.observe(el);
+    return () => o.disconnect();
+  }, [solo]);
+  const wall = wallView && (solo ? roomy : wide) ? wallView : null;
   const on = !!wall;
   const tabs = useRef<HTMLDivElement>(null);
   const end = useRef<HTMLDivElement>(null);
   const map = useRef<HTMLSpanElement>(null);
   const tools = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!on || !tabs.current || !end.current || !map.current || !tools.current) return;
+    if (!on || solo || !tabs.current || !end.current || !map.current || !tools.current) return;
     setWall({ tabs: tabs.current, end: end.current, map: map.current, tools: tools.current });
     return () => setWall(null);
-  }, [on]);
+  }, [on, solo]);
   // Ponsel dan tablet tegak: baris atas ruang kelas ikut biru dinding layar, Alur di bawah layarnya
   const bright = !!wallView;
   useEffect(() => {
@@ -166,7 +175,7 @@ export function PlayerScreen({ className, buttons: b, track, caption, status, no
     <div className={`pls${full.on ? " is-full" : ""}`} style={{ "--zoom": zoom / 100 } as React.CSSProperties}>
       <div
         ref={box}
-        className={`${className}${on ? " is-wall" : ""}`}
+        className={`${className}${on ? " is-wall" : ""}${solo ? " is-solo" : ""}`}
         data-controls={shown ? "on" : "off"}
         onPointerMove={(e) => e.pointerType !== "touch" && wake()}
         onPointerDown={(e) => {
