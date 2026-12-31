@@ -13,7 +13,7 @@ import type { DeskText } from "./desk-text";
 import { Head, Notice, Pick, Sure, Tick, message, type NoticeData } from "./parts";
 import { TipCard, canApprove, needsLook } from "./tip-card";
 
-/** Pengisian otomatis per tahap (docs/218). 0 = semua tanpa berhenti. */
+/** Pengisian otomatis per tahap (docs/219). 0 = semua tanpa berhenti. */
 const STAGES = [5, 10, 25, 50, 0] as const;
 const COUNTS = [5, 10, 25, 50, 100] as const;
 const SHOWS = ["draft", "look", "live"] as const;

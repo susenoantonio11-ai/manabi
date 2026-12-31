@@ -1,4 +1,4 @@
-// E2E docs/218 dan docs/153: pengisian otomatis berjalan bertahap menurut jumlah yang dipilih akun official.
+// E2E docs/219 dan docs/153: pengisian otomatis berjalan bertahap menurut jumlah yang dipilih akun official.
 // E2E docs/153: コツ diisi otomatis sebagai draf untuk pola yang pembahasannya sudah tayang, lalu disetujui sekaligus.
 // Backend lokal AI_PROVIDER=mock STUDENT_PORTAL_GATE=false. Jalankan e2e/tip-fill-seed.py dulu. Server memeriksa antrean tiap menit.
 import { createRequire } from "node:module";

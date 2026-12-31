@@ -37,7 +37,7 @@ await Promise.all([["1440", { width: 1440, height: 900 }], ["390", { width: 390,
   await pick("km");
   await page.waitForSelector("[data-testid=subtitle-status][data-state=ready]");
   ok((await cap.innerText()).includes("Khmer") && (await cap.getAttribute("lang")) === "km", `${name}: subtitle Khmer`);
-  await page.click("[data-testid=explainer-start]");
+  await page.click("[data-testid=explainer-play]");
   // Contoh Jepang tetap terbaca di atas artinya
   await page.waitForFunction((s) => Number(document.querySelector("[data-testid=explainer-video-player]").dataset.time) > s, said[2].start + 0.3, { timeout: 30000 });
   ok((await cap.locator(".exp-cc-ja").count()) === 1 && (await cap.innerText()).includes("Khmer"), `${name}: subtitle berganti mengikuti ucapan, contoh Jepang tetap tampil`);

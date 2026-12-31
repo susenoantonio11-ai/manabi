@@ -39,7 +39,7 @@ await Promise.all([["1440", { width: 1440, height: 900 }], ["390", { width: 390,
   await openMenu(page, "voice");
   ok((await page.locator("[data-testid=dub-lang-th]").isDisabled()) && !(await page.locator("[data-testid=dub-lang-id]").count()), `${name}: bahasa tanpa suara tidak bisa dipilih`);
   await closeMenu(page);
-  await page.click("[data-testid=explainer-start]");
+  await page.click("[data-testid=explainer-play]");
   await pick("vi");
   await page.waitForSelector("[data-testid=dub-status]");
   if (await page.locator("[data-testid=dub-status][data-state=making]").count()) ok(!(await now()).muted, `${name}: suara asli tetap terdengar selama suara Vietnam dibuat`);

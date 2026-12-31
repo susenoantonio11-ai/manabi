@@ -130,10 +130,10 @@ const run = async (width, height) => {
 
   // Menonton sambil mencatat: panelnya tetap terbuka dan videonya tidak dimulai ulang
   await at("virtual-tab-explain").click();
-  await at("explainer-start").waitFor();
+  await at("explainer-play").waitFor();
   ok(await at("note-panel").isVisible(), `${width}px: panel tetap terbuka saat pindah ke Pembahasan`);
   await layout("Pembahasan");
-  await at("explainer-start").click();
+  await at("explainer-play").click();
   await p.waitForTimeout(2500);
   await at("note-show").click();
   await at("virtual-notes").fill("Untuk minta izin, pakai bentuk て.");

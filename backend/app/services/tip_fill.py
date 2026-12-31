@@ -1,7 +1,7 @@
 """コツ diisi otomatis untuk pola yang pembahasannya sudah disetujui tetapi belum punya コツ (docs/153, diminta user 2026-12-27).
 
 - Hasilnya SELALU draf yang sudah diperiksa ulang. Siswa baru melihatnya setelah akun official menyetujui (pilihan user 2026-12-27).
-- Bertahap (docs/218, diminta user 2026-12-31): hanya sebanyak pola yang dipilih admin, lalu berhenti sampai admin menekan tahap berikutnya.
+- Bertahap (docs/219, diminta user 2026-12-31): hanya sebanyak pola yang dipilih admin, lalu berhenti sampai admin menekan tahap berikutnya.
   Belum memilih = tidak ada yang ditulis. "Semua" = terus berjalan, termasuk untuk pola yang baru disetujui.
 - Bisa dihentikan di meja コツ pola. Paling banyak TIP_FILL_DAILY_LIMIT kelompok per 24 jam.
 - Tidak menimpa apa pun: hanya pola tanpa draf yang ditulis. Draf yang dibuang atau コツ yang ditarik admin tidak ditulis lagi.
