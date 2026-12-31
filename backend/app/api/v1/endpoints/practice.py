@@ -9,11 +9,11 @@ from app.models.learning import ExamSessionQuestion
 from app.schemas.exam_setup import PackagesOut, SavedSet, SetupIn, SetupPlan, SetupStarted
 from app.schemas.practice import (
     AnalysisIn, AnswerIn, AvailabilityOut, ClassHistoryOut, MarkIn, PracticeCountOut, MockAvailabilityOut, MockBlueprintsOut, MockCreate, MockScope,
-    OpenPartIn, ParticipantsOut, PracticeCreate, PrepExam, PrepMissesOut, PrepOut, PrepSessionIn, PrepSessionOut, QuestionReportIn, SessionBrief, SessionOut, StudyHintIn, StudyHintsOut,
+    GuardIn, GuardOut, OpenPartIn, ParticipantsOut, PracticeCreate, PrepExam, PrepMissesOut, PrepOut, PrepSessionIn, PrepSessionOut, QuestionReportIn, SessionBrief, SessionOut, StudyHintIn, StudyHintsOut,
     StudyQuestionIn, StudyRetryIn, StudyScriptOut, TickIn, TimerOut,
 )
 from app.schemas.material_practice import ClozeOut, MaterialKind, MaterialOverview, MaterialScope, MaterialScore, MaterialStart
-from app.services import exam_prep, exam_program, exam_setup, material_practice, mock_blueprint, question_reports, study_room
+from app.services import exam_guard, exam_prep, exam_program, exam_setup, material_practice, mock_blueprint, question_reports, study_room
 from app.services import mock_exam_service as mock
 from app.services import practice_service as svc
 
@@ -210,6 +210,14 @@ def study_retry(sid: uuid.UUID, body: StudyRetryIn, user: CurrentUser, db: DbSes
     study_room.retry(db, s, body.question_id, body.option_id, body.helped)
     db.commit()
     return svc.session_out(db, user, s)
+
+
+@router.post("/sessions/{sid}/guard", response_model=GuardOut)
+def guard(sid: uuid.UUID, body: GuardIn, user: CurrentUser, db: DbSession):
+    """Penjaga ujian (docs/225): siswa keluar dari halaman ujian, keluar layar penuh, atau mencoba menyalin."""
+    out = exam_guard.record(db, user, svc.own(db, user, sid), body)
+    db.commit()
+    return out
 
 
 @router.post("/sessions/{sid}/submit", response_model=SessionOut)

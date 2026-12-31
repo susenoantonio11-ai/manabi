@@ -7,6 +7,8 @@
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { fill } from "@/components/course/jlpt-text";
+import { isPreviewId } from "@/lib/exam-preview";
+import { sessionRules } from "@/lib/exam-setup";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import type { PracticeSession, SessionItem } from "@/lib/practice-schemas";
 import { useFixed } from "./class-exam-result";
@@ -40,7 +42,7 @@ export function ClassExamRoom({ s, index, onIndex, remaining, busy, onChoose, on
   const T = ROOM_TEXT[locale];
   const { kind, title, ja } = useNames(s, T);
   const [reading, setReading] = useReading();
-  const view = useFullView();
+  const view = useFullView(!!sessionRules(s)?.guard?.on && !isPreviewId(s.id)); // tanda soal contoh ada di kepala ruang, jadi harus tetap terlihat
   const quiz = s.mode === "random";
   // Kuis: soal yang salah muncul lagi di akhir sampai benar. Nilainya tetap dari jawaban pertama.
   const [again, setAgain] = useState<{ id: string; picked: string | null } | null>(null);

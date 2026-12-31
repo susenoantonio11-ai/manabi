@@ -85,6 +85,9 @@ export function useHistory(enabled: boolean) {
 
 // ------------------------------------------------------------------ mulai
 
+/** Penjaga ujian meminta layar penuh dan perangkatnya bisa. */
+export const wantsFull = (r: Pick<Rules, "guard">) => r.guard.on && r.guard.full && document.fullscreenEnabled;
+
 /** Susunan soal untuk pilihan ini dan satu-satunya cara memulainya. Dipakai kartu ujian dan halaman Persiapan. */
 export function useSetupRun({ kind, quick, rules, on, failed }: { kind: SetupKind; quick: Quick; rules: Rules; on: boolean; failed: string }) {
   const router = useRouter();
@@ -99,7 +102,7 @@ export function useSetupRun({ kind, quick, rules, on, failed }: { kind: SetupKin
   const tooFew = kind === "jlpt" && total > 0 && total < MIN_MOCK_QUESTIONS;
   const start = async () => {
     if (busy) return;
-    const full = chosen ? chosen.room === "mock" : kind === "jlpt";
+    const full = chosen ? chosen.room === "mock" || chosen.setup.kind === "class" : kind === "jlpt" || wantsFull(rules);
     if (full) enterFullscreen(); // harus langsung dari klik, sebelum menunggu server
     setBusy(true);
     try {

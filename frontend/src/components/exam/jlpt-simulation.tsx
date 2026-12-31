@@ -12,11 +12,13 @@ import { fill } from "@/components/course/jlpt-text";
 import { ClassBackButton } from "@/components/layout/page-back";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SMART_EXAM_ROOM } from "@/lib/exam-room";
+import { isPreviewId } from "@/lib/exam-preview";
 import { sessionRules } from "@/lib/exam-setup";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { formatClock } from "@/lib/practice-schemas";
+import { ExamGuard } from "./exam-guard";
 import { useFullView } from "./full-view";
-import { exitFullscreen } from "./fullscreen";
+import { exitFullscreen, stayFullscreen } from "./fullscreen";
 import { Explanation, QuestionContent } from "./jlpt-question";
 import { JlptResult, paperNames } from "./jlpt-result";
 import { PreviewNotice } from "./preview-notice";
@@ -33,8 +35,8 @@ const minutes = (seconds: number) => Math.round(seconds / 60);
 export function JlptSimulation() {
   const { t, locale } = useI18n();
   const T = ROOM_TEXT[locale];
-  const view = useFullView(true);
   const { id } = useParams<{ id: string }>();
+  const view = useFullView(!isPreviewId(id)); // tanda soal contoh ada di kepala ruang, jadi harus tetap terlihat
   const sim = useSimulation(id);
   const { s, inProgress, sectionIdx } = sim;
   const [confirm, setConfirm] = useState<null | "section" | "finish">(null);
@@ -47,7 +49,7 @@ export function JlptSimulation() {
   useEffect(() => {
     if (done) exitFullscreen();
   }, [done]);
-  useEffect(() => exitFullscreen, []);
+  useEffect(stayFullscreen, []);
 
   const level = s?.level ?? null;
   const crumbs = (
@@ -133,6 +135,7 @@ export function JlptSimulation() {
 
   return (
     <div className={roomClass(view.on, !!item?.passage_ja)} data-testid="jlpt-simulation" data-size={reading.size}>
+      <ExamGuard s={s} onClosed={() => void sim.reload()} />
       <RoomHead T={T} title={`${t("jlptSim.title")} N${level}`} ja="日本語能力試験　模擬試験" here={t("jlptSim.room")} seconds={sim.remaining}>
         <PreviewNotice id={s.id} />
       </RoomHead>

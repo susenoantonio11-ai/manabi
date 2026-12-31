@@ -58,12 +58,12 @@ async function flow() {
   await p.goto(`${B}/my-learning`); await t("ml-exam-text").waitFor();
   const back = await p.evaluate(() => { document.documentElement.classList.add("dark"); const c = getComputedStyle(document.querySelector(".ml .mcl-back")).backgroundColor; document.documentElement.classList.remove("dark"); return c; });
   ok(back === "rgb(255, 255, 255)", `tombol Kembali tetap putih di mode gelap (${back})`);
-  // Pengingat ujian: tanggalnya sama dengan di Smart Exam Room
+  // Pengingat ujian: tanggalnya tersimpan di akun
   const iso = (n) => { const d = new Date(Date.now() + n * 864e5); return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(d); };
   if (await t("ml-exam-change").count()) await t("ml-exam-change").click();
   await t("ml-exam-date").fill(iso(45)); await t("ml-exam-save").click(); await t("ml-exam-change").waitFor();
   ok(/45 hari lagi/.test(await t("ml-exam-text").innerText()), `pengingat: ${await t("ml-exam-text").innerText()}`);
-  await p.goto(`${B}/exam`); await t("reminder-days").waitFor(); ok(/^45\b/.test(await t("reminder-days").innerText()), "tanggal yang sama tampil di Smart Exam Room");
+  await p.goto(`${B}/my-learning`); await t("ml-exam-text").waitFor(); ok(/45 hari lagi/.test(await t("ml-exam-text").innerText()), "tanggalnya tersimpan setelah dimuat ulang");
   // Jalan pintas: semuanya membuka halaman yang ada
   await p.goto(`${B}/my-learning`); await t("ml-class-intro").waitFor();
   const links = await p.evaluate(() => [...new Set([...document.querySelectorAll(".ml :is(.ml-go, .ml-classes, .ml-links, .ml-ability) a")].map((a) => a.getAttribute("href")))]);

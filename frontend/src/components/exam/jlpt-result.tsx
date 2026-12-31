@@ -12,6 +12,7 @@ import { PAPERS } from "./exam-format";
 import { useFullView } from "./full-view";
 import { useReading } from "./jlpt-tools";
 import { PreviewNotice } from "./preview-notice";
+import { GuardNote } from "./exam-guard";
 import { AidedNote } from "./room-aids";
 import { ResultAnalysis } from "./result-analysis";
 import { isWrong, LessonCards, OpenedQuestion, roomClass, useOpened } from "./result-parts";
@@ -61,6 +62,7 @@ export function JlptResult({ s, onUpdate }: { s: PracticeSession; onUpdate: (s: 
         <PreviewNotice id={s.id} />
       </RoomHead>
       <AidedNote s={s} />
+      <GuardNote s={s} />
       {s.status === "abandoned" ? (
         <p className="rx-said" role="status">
           {T.stopped}

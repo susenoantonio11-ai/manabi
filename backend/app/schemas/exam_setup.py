@@ -13,6 +13,18 @@ Reveal = Literal["each", "part", "end"]
 Source = Literal["auto", "next", "pick"]
 
 
+class Guard(BaseModel):
+    """Penjaga ujian (docs/225). limit = peringatan yang diizinkan, 0 = tanpa batas."""
+    on: bool = True
+    full: bool = True    # tetap di layar penuh
+    leave: bool = True   # keluar halaman dicatat
+    copy_: bool = Field(default=True, alias="copy")  # salin, tempel, dan klik kanan diblokir
+    limit: Literal[0, 1, 3, 5] = 3
+    after: Literal["record", "submit"] = "record"
+
+    model_config = {"populate_by_name": True}
+
+
 class SetupIn(BaseModel):
     kind: Literal["prep", "jlpt", "jft", "class", "quiz"]
     exam: Literal["jlpt", "jft"] = "jlpt"           # hanya dipakai Persiapan
@@ -32,6 +44,7 @@ class SetupIn(BaseModel):
     unverified: bool = False
     ai_analysis: bool = True
     seed: int = Field(default=0, ge=0, le=2**31 - 1)
+    guard: Guard | None = None                      # None = bawaan jenisnya
 
     @property
     def is_jft(self) -> bool:

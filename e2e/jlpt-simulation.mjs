@@ -45,21 +45,23 @@ for (const category of ["kanji", "vocabulary", "grammar", "reading", "listening"
 await page.goto(`${B}/exam?type=jlpt&level=1`);
 await id("exam-options").click();
 const at = page.url();
-await id("rules-join").click();
+await id("rules-exam").click();
 const rows = page.locator("[data-testid^=setup-row-]");
 for (const [level, papers, total] of [[1, 2, 165], [2, 2, 155], [3, 3, 140], [4, 3, 115], [5, 3, 90]]) {
   await id(`pick-level-${level}`).click();
   await page.waitForFunction((n) => document.querySelectorAll("[data-testid^=setup-row-]").length === n, papers);
   ok((await rows.count()) === papers, `N${level}: ${papers} kertas (waktu resmi ${total} menit)`);
 }
-ok(page.url() === at, "Atur lebih rinci terbuka di halaman yang sama");
+ok(page.url() === at, "Pengaturan ujian terbuka di halaman yang sama");
 await page.goto(`${B}/exam/jlpt?level=3`);
-await id("rules-join").click();
+await id("rules-exam").click();
 ok(new URL(page.url()).pathname === "/exam" && (await id("pick-level-3").getAttribute("aria-pressed")) === "true", "alamat lama membuka panelnya di level yang sama");
-await page.locator("[data-testid=setup-start]:not([disabled])").waitFor();
-ok(Number(await rows.first().getAttribute("data-got")) > 0, "ringkasan memakai jumlah soal nyata");
+await page.waitForFunction(() => Number(document.querySelector("[data-testid^=setup-row-]")?.dataset.got) > 0);
+ok(true, "ringkasan memakai jumlah soal nyata");
+await id("room-back").click();
 
-// Mulai: layar penuh lalu ruang simulasi
+// Mulai: layar penuh lalu ruang simulasi. Penjaga ujian dites di exam-setup.mjs, di sini dimatikan supaya layar penuh bisa ditutup
+if ((await id("guard-switch").getAttribute("aria-checked")) === "true") await id("guard-switch").click();
 await page.locator("[data-testid=setup-start]:not([disabled])").click();
 await page.waitForURL(/\/mock-exam\/session\//);
 await id("section-timer").waitFor();

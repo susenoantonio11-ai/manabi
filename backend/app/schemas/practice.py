@@ -236,7 +236,23 @@ class SessionOut(SessionBrief):
     items: list[SessionItem]
     breakdown: list[dict] | None = None
     timer: TimerOut | None = None
+    guard_log: dict | None = None  # penjaga ujian (docs/225)
     analysis: dict | None = None  # Analisis Hasil Ujian (JLPT dan JFT), None = belum dibuat
+
+
+class GuardIn(BaseModel):
+    """Satu kejadian di ruang ujian. leave = keluar halaman, full = keluar layar penuh, copy = salin yang diblokir."""
+    kind: Literal["leave", "full", "copy"]
+    seconds: int = Field(default=0, ge=0, le=86400)
+
+
+class GuardOut(BaseModel):
+    leave: int = 0
+    full: int = 0
+    copy_: int = Field(default=0, serialization_alias="copy")
+    seconds: int = 0
+    warnings: int = 0      # leave + full
+    closed: bool = False   # ujiannya sudah dikumpulkan karena melewati batas
 
 
 class AnalysisIn(BaseModel):

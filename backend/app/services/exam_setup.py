@@ -19,7 +19,7 @@ from app.models import (
 from app.models.enums import Category, ExamKind, ExamStatus, PracticeMode
 from app.models.question_bank import QuestionBankRecord
 from app.schemas.exam_setup import PackageOut, PackagesOut, SavedPart, SavedSet, SetupIn, SetupKind, SetupPackage, SetupPlan, SetupRow, SetupStarted
-from app.services import audit, exam_program
+from app.services import audit, exam_guard, exam_program
 from app.services import learning_material_service as lms
 from app.services import mock_blueprint as bp
 from app.services import mock_exam_service as mock
@@ -401,7 +401,8 @@ def start(db: Session, user: User, b: SetupIn) -> SetupStarted:
         raise _err(422, "not_enough_questions", f"Simulasi butuh minimal {mock.MIN_MOCK} soal. Saat ini tersedia {p.total}.")
     live = [r for r in p.rows if r.got]
     rules = {"kind": b.kind, "reveal": b.reveal, "aids": sorted(set(b.aids)), "audio": b.audio, "source": b.source, "seed": b.seed, "focus": b.focus,
-             "packages": [str(x.id) for x in p.packages], "set": None, "setup": b.model_dump(mode="json"), "parts": [{"key": r.key, "ja": r.ja, "n": r.got} for r in live], "opened": []}
+             "packages": [str(x.id) for x in p.packages], "set": None, "setup": b.model_dump(mode="json"), "parts": [{"key": r.key, "ja": r.ja, "n": r.got} for r in live], "opened": [],
+             "guard": exam_guard.settle(user, b)}
     common = {"rules": rules, "audio_replay": b.audio, "requested": p.want, "ai_analysis": b.ai_analysis}
     study = b.kind == "prep" and b.reveal == "each" and p.minutes is None
     if b.kind == "jlpt":

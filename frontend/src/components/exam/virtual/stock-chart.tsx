@@ -1,6 +1,6 @@
 "use client";
 
-/** Grafik pertumbuhan bank soal 30 hari (docs/158). Digambar pada lebar aslinya, jadi tulisannya sama besar di semua layar. */
+/** Grafik pertumbuhan bank soal 30 hari (docs/158, docs/225). Digambar pada lebar aslinya, jadi tulisannya sama besar di semua layar. */
 import { useEffect, useRef, useState } from "react";
 
 const TOP = 14, BOTTOM = 26, DAY = 86_400_000;
@@ -37,7 +37,7 @@ export function StockChart({ values, at, label, today, number, tag }: { values: 
   const date = (i: number) => (i === last ? today : day.format(at.getTime() - (last - i) * DAY));
 
   return (
-    <div ref={box} className="exm-chart" style={{ height }}>
+    <div ref={box} className="vk-chart" style={{ height }}>
       {width > 0 && (
         <svg
           width={width}
@@ -51,41 +51,41 @@ export function StockChart({ values, at, label, today, number, tag }: { values: 
           onPointerLeave={() => setHover(null)}
         >
           <defs>
-            <linearGradient id="exm-chart-fill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#26325c" stopOpacity="0.16" />
-              <stop offset="1" stopColor="#26325c" stopOpacity="0" />
+            <linearGradient id="vk-fill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#38d6ff" stopOpacity="0.38" />
+              <stop offset="1" stopColor="#38d6ff" stopOpacity="0" />
             </linearGradient>
           </defs>
           {ticks.map((t) => (
             <g key={t}>
-              <path d={`M${left} ${y(t)}H${width - right}`} stroke="#e4e7ee" />
+              <path d={`M${left} ${y(t)}H${width - right}`} stroke="#2a5b96" strokeOpacity="0.55" />
               <text x={left - 8} y={y(t) + 4} textAnchor="end">
                 {number.format(t)}
               </text>
             </g>
           ))}
-          <path d={`${line}L${x(last)} ${height - BOTTOM}L${left} ${height - BOTTOM}Z`} fill="url(#exm-chart-fill)" />
-          <path d={line} fill="none" stroke="#26325c" strokeWidth="2.4" strokeLinejoin="round" />
+          <path d={`${line}L${x(last)} ${height - BOTTOM}L${left} ${height - BOTTOM}Z`} fill="url(#vk-fill)" />
+          <path d={line} fill="none" stroke="#5fe3ff" strokeWidth="2.4" strokeLinejoin="round" />
           {(width < 520 ? [0, 15, last] : [0, 10, 20, last]).map((i) => (
             <text key={i} x={x(i)} y={height - 5} textAnchor={i ? "middle" : "start"}>
               {date(i)}
             </text>
           ))}
-          <circle className="exm-beat" cx={x(last)} cy={y(values[last])} r="6" fill="none" stroke="#26325c" strokeWidth="2" />
-          <circle cx={x(last)} cy={y(values[last])} r="6" fill="#26325c" stroke="#fff" strokeWidth="2" />
+          <circle className="vk-beat" cx={x(last)} cy={y(values[last])} r="6" fill="none" stroke="#5fe3ff" strokeWidth="2" />
+          <circle cx={x(last)} cy={y(values[last])} r="6" fill="#5fe3ff" stroke="#041c42" strokeWidth="2" />
           <text className="is-now" x={x(last) + 13} y={y(values[last]) + 5}>
             {number.format(values[last])}
           </text>
           {hover !== null && (
             <g>
-              <path d={`M${x(hover)} ${TOP}V${height - BOTTOM}`} stroke="#10131c" strokeDasharray="3 3" />
-              <circle cx={x(hover)} cy={y(values[hover])} r="5" fill="#fff" stroke="#26325c" strokeWidth="2.4" />
+              <path d={`M${x(hover)} ${TOP}V${height - BOTTOM}`} stroke="#dcecff" strokeDasharray="3 3" />
+              <circle cx={x(hover)} cy={y(values[hover])} r="5" fill="#041c42" stroke="#5fe3ff" strokeWidth="2.4" />
             </g>
           )}
         </svg>
       )}
       {hover !== null && (
-        <p className="exm-tip" style={{ left: Math.min(Math.max(x(hover), 64), width - 64), top: y(values[hover]) }}>
+        <p className="vk-tip" style={{ left: Math.min(Math.max(x(hover), 64), width - 64), top: y(values[hover]) }}>
           <b>{number.format(values[hover])}</b> {date(hover)}
         </p>
       )}

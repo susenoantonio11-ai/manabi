@@ -209,7 +209,7 @@ const video = async (mobile) => {
   await ctx.addInitScript(() => localStorage.setItem("manabi.locale", "id"));
   const p = await ctx.newPage(), at = (id) => p.getByTestId(id), name = mobile ? "ponsel" : "komputer";
   p.on("pageerror", (e) => errors.push(String(e)));
-  await p.route("**/api/v1/site/videos", (r) => r.fulfill({ json: [{ id: "uji", slot: "home-classroom", url: "/exam/promo/ruang-id.mp4", poster: "", width: 1280, height: 720, duration: 40 }] }));
+  await p.route("**/api/v1/site/videos", (r) => r.fulfill({ json: [{ id: "uji", slot: "home-classroom", url: "/classroom/guide.mp4", poster: "", width: 1280, height: 720, duration: 40 }] }));
   await p.goto(`${B}/`);
   const v = (f) => at("ht-video").evaluate(f);
   await p.waitForFunction(() => { const e = document.querySelector("[data-testid=ht-video]"); return e?.currentTime > 0.5 && e.muted && e.loop; });

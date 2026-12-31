@@ -9,9 +9,9 @@ import { EXAM_CENTER_TEXT } from "@/components/exam/exam-center-text";
 import { TALKS } from "@/components/choukai/choukai-master-data";
 import { api, ApiError } from "@/lib/api";
 import type { ExamType } from "@/lib/exam-room";
-import type { Aid, SetupKind } from "@/lib/exam-setup";
+import type { Aid, Guard, SetupKind } from "@/lib/exam-setup";
 import { getActiveLocale, type RuntimeLocale } from "@/lib/i18n/runtime";
-import type { PracticeSession, SessionItem, Study } from "@/lib/practice-schemas";
+import type { GuardLog, PracticeSession, SessionItem, Study } from "@/lib/practice-schemas";
 import type { Category } from "@/lib/schemas";
 
 const PREFIX = "contoh-";
@@ -47,8 +47,8 @@ const SAMPLES: Sample[] = [
   { cat: "listening", prompt: LISTEN, stem: "頼まれたことは何ですか。", audio: "/choukai/g3.mp3", script: TALKS.office.lines.join("\n"), options: TALKS.office.options, key: TALKS.office.answer, why: { id: "Tanggal rapat tetap. Yang diminta adalah mengirim bahan sebelum hari rapat.", en: "The meeting date stays. The request is to send the material by the day before.", ja: "会議の日は変わりません。前日までに資料を送るように頼まれました。" } },
 ];
 
-type State = { id: string; type: ExamType; level: number; title: string; cats: Category[]; minutes: number; started: number; submitted: number | null; answers: Record<string, string>; marked: string[]; section: number; sectionStart: number; used: number[]; /** Milidetik menjawab per soal. */ spent?: Record<string, number>; /** Catatan Ruang Belajar (docs/127), sama dengan config.study di server. */ study?: Study; /** Aturan dari menu Atur ujianmu (docs/130). */ rules?: SampleRules; opened?: string[] };
-type SampleRules = { kind: SetupKind; reveal: "each" | "part" | "end"; aids: Aid[]; audio: "once" | "free" };
+type State = { id: string; type: ExamType; level: number; title: string; cats: Category[]; minutes: number; started: number; submitted: number | null; answers: Record<string, string>; marked: string[]; section: number; sectionStart: number; used: number[]; /** Milidetik menjawab per soal. */ spent?: Record<string, number>; /** Catatan Ruang Belajar (docs/127), sama dengan config.study di server. */ study?: Study; /** Aturan dari menu Atur ujianmu (docs/130). */ rules?: SampleRules; opened?: string[]; guard?: GuardLog };
+type SampleRules = { kind: SetupKind; reveal: "each" | "part" | "end"; aids: Aid[]; audio: "once" | "free"; guard: Guard };
 
 const save = (s: State) => window.sessionStorage.setItem(s.id, JSON.stringify(s));
 function load(id: string): State {
@@ -168,7 +168,7 @@ function sessionOf(s: State): PracticeSession {
     correct_count: closed ? items.filter((x) => x.answer?.is_correct).length : null, title: s.title, level: s.level, source: s.type === "jft" ? "jft" : null,
     estimated_result: closed && jlpt ? estimate(s.level, tally, breakdown!, l) : null, instant_feedback: instant,
     remaining_seconds: !jlpt && !closed && s.minutes ? Math.max(0, s.minutes * 60 - secondsSince(s.started)) : null,
-    config: { ai_analysis: false, audio_replay: s.rules?.audio ?? "once", study: s.study, rules: s.rules && { ...s.rules, parts, opened: s.opened ?? [] } }, items, breakdown, timer: jlpt ? timerOf(s) : null,
+    config: { ai_analysis: false, audio_replay: s.rules?.audio ?? "once", study: s.study, rules: s.rules && { ...s.rules, parts, opened: s.opened ?? [] } }, items, breakdown, timer: jlpt ? timerOf(s) : null, guard_log: s.guard ?? null,
   };
 }
 
@@ -207,6 +207,17 @@ export async function sessionApi<T>(path: string, schema: z.ZodType<T> | null, o
   const body = (opts.body ?? {}) as { question_id: string; option_id: string; marked: boolean; time_spent_ms?: number };
   if (action === "participants") return { display_name: "MANABI", others_active: 0 } as T;
   if (action === "report" || action === "analysis") throw new ApiError(409, "preview", TEXT[getActiveLocale()].off);
+  if (action === "guard") {
+    const e = opts.body as { kind: "leave" | "full" | "copy"; seconds: number };
+    const rule = s.rules?.guard;
+    const old = s.guard ?? { leave: 0, full: 0, copy: 0, seconds: 0 };
+    const guard = s.submitted || !rule?.on || !rule[e.kind] ? old : { ...old, [e.kind]: old[e.kind] + 1, seconds: old.seconds + (e.kind === "copy" ? 0 : e.seconds) };
+    const warnings = guard.leave + guard.full;
+    s = { ...s, guard };
+    if (!s.submitted && rule?.after === "submit" && rule.limit && warnings > rule.limit) s = { ...s, submitted: Date.now(), used: s.type === "jlpt" ? [...s.used, secondsSince(s.sectionStart)] : [] };
+    save(s);
+    return { ...guard, warnings, closed: !!s.submitted } as T;
+  }
   if (action.startsWith("study/")) {
     const r = studyPreview(s, action.slice(6), body);
     save(r.s);

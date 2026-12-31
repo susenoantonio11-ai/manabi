@@ -127,7 +127,7 @@ const server = async () => {
 
 /** Berkas suara, video, dan huruf bukan halaman: tamu tidak boleh dialihkan ke /login, kalau tidak suaranya gagal diputar. */
 const files = async () => {
-  for (const p of ["choukai/g0.mp3", "choukai/c0.mp3", "intro/suara.m4a", "classroom/guide.mp4", "exam/promo/ruang-id.mp4"]) {
+  for (const p of ["choukai/g0.mp3", "choukai/c0.mp3", "intro/suara.m4a", "classroom/guide.mp4"]) {
     const r = await fetch(`${B}/${p}`, { redirect: "manual", headers: { Range: "bytes=0-99" } });
     ok([200, 206].includes(r.status) && /^(audio|video)\//.test(r.headers.get("content-type") ?? ""), `tamu: ${p} bisa diputar (${r.status})`);
   }

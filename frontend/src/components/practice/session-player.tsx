@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { FuriganaText, StemText, tokenArrayFrom } from "@/components/questions/japanese-text";
 import { ClassExamResult } from "@/components/exam/class-exam-result";
+import { ExamGuard } from "@/components/exam/exam-guard";
 import { JftResult } from "@/components/exam/jft-result";
 import { ClassExamRoom } from "@/components/exam/class-exam-room";
 import { isJft, jftOrder } from "@/components/exam/result-parts";
@@ -175,6 +176,7 @@ export function SessionPlayer() {
   if (!inProgress) return isJft(s) ? <JftResult s={s} onUpdate={apply} /> : <ClassExamResult s={s} />;
   return (
     <>
+      <ExamGuard s={s} onClosed={() => void sessionApi(`/practice/sessions/${id}`, sessionSchema).then(apply)} />
       <ClassExamRoom s={s} index={idx} onIndex={setIdx} remaining={remaining} busy={busy} onChoose={(it, o) => void choose(it, o)} onMark={(it) => void toggleMark(it)} onAsk={() => setConfirm(true)} onSubmit={() => void submit()} onOpenPart={(key) => void openPart(key)} />
       <HandInDialog
         T={T}

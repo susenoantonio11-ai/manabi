@@ -221,5 +221,5 @@ export function useSimulation(id: string) {
     }
   }
 
-  return { s, error, inProgress, sectionIdx, items, index, item, remaining, save, busy, apply, choose, mark, advance, retrySave: flush, open: setQid };
+  return { s, error, inProgress, sectionIdx, items, index, item, remaining, save, busy, apply, reload, choose, mark, advance, retrySave: flush, open: setQid };
 }

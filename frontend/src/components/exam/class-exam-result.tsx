@@ -13,6 +13,7 @@ import type { PracticeSession, SessionItem } from "@/lib/practice-schemas";
 import { useFullView } from "./full-view";
 import { useReading } from "./jlpt-tools";
 import { PreviewNotice } from "./preview-notice";
+import { GuardNote } from "./exam-guard";
 import { AidedNote } from "./room-aids";
 import { isWrong, lessonsOf, LessonWhy, OpenedQuestion, roomClass, useNames, useOpened, WhyCard } from "./result-parts";
 import { AnswerPad, numberBlocks, RoomHead, type PadRow } from "./room-parts";
@@ -88,6 +89,7 @@ export function ClassExamResult({ s: raw }: { s: PracticeSession }) {
         <PreviewNotice id={s.id} />
       </RoomHead>
       <AidedNote s={s} />
+      <GuardNote s={s} />
       <section className="rx-score">
         <strong className="jh-serif" data-testid="class-score">
           {right}

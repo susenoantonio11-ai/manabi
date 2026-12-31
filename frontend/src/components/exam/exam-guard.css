@@ -1,0 +1,10 @@
+/* Penjaga ujian (docs/225): peringatan menutupi soal, di atas layar penuh dan jendela lain. */
+.xg { position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; padding: 16px; background: rgb(3 15 40 / 0.94); pointer-events: auto; }
+.xg > div { display: grid; justify-items: center; gap: 10px; width: min(420px, 100%); padding: 24px 22px 20px; border: 2px solid #56d8ff; border-radius: 22px; background: linear-gradient(#0a3a80, #03173a 60%); box-shadow: 0 0 18px #0a84ff99; color: #fff; text-align: center; }
+.xg svg { width: 44px; height: 44px; color: #ffd83d; }
+.xg h2 { margin: 0; color: #fff; font-size: 20px; font-weight: 700; line-height: 1.3; }
+.xg p { margin: 0; color: #fff; font-size: 15px; line-height: 1.5; }
+.xg button { min-height: 46px; margin-top: 6px; padding: 6px 28px; border: 2px solid #fff0a8; border-radius: 23px; background: linear-gradient(#ffdc6e, #f5a800); color: #0a0a0a; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+.xg button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.xg-note { display: flex; align-items: flex-start; gap: 8px; margin: 10px 0; color: #111; font-size: 14px; line-height: 1.5; }
+.xg-note svg { flex: none; width: 18px; height: 18px; margin-top: 2px; }

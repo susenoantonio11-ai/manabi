@@ -29,6 +29,10 @@ for (const width of [1440, 390]) {
   };
   const enter = async (query) => {
     await p.goto(`${B}/exam?${query}#pilih`);
+    // Penjaga ujian punya tesnya sendiri (exam-setup.mjs), di sini dimatikan supaya layar penuh bisa dibuka dan ditutup
+    const guard = p.getByTestId("guard-switch");
+    await guard.waitFor();
+    if ((await guard.getAttribute("aria-checked")) === "true") await guard.click();
     await p.getByTestId("setup-sample").click();
     await p.getByTestId("preview-notice").waitFor();
   };
@@ -62,7 +66,7 @@ for (const width of [1440, 390]) {
   });
   await shot("ujian-kelas-soal");
   await p.reload();
-  await p.getByTestId("pad-count").first().waitFor({ state: "attached" });
+  await p.waitForFunction(() => /^1 dari 4/.test(document.querySelector("[data-testid=pad-count]")?.textContent ?? "")).catch(() => undefined);
   ok((await p.getByTestId("pad-count").first().textContent()) === "1 dari 4" && (await p.getByTestId("question-count").innerText()).startsWith("Soal 2"), `ujian kelas ${width}: lanjut dari soal pertama yang belum dijawab`);
   await p.getByTestId("sim-later").click();
   await pad(async (box) => ok((await box.locator(".is-marked.is-yellow").count()) === 1, `ujian kelas ${width}: tinjau nanti menjadi kuning`));
@@ -82,7 +86,7 @@ for (const width of [1440, 390]) {
   await shot("ujian-kelas-hasil");
   await p.getByTestId("way-home").getByTestId("open-lesson").click();
   await p.waitForURL(/\/learn\?.*from=/);
-  await p.getByTestId("virtual-class-exit").filter({ visible: true }).waitFor();
+  await p.getByTestId("class-back").filter({ visible: true }).waitFor();
   await p.getByTestId("class-back").filter({ visible: true }).click();
   await p.waitForURL(/\/practice\/session\/contoh-class-\d+\?q=/);
   ok(await p.getByTestId("way-home").filter({ visible: true }).isVisible(), `ujian kelas ${width}: Kembali dari pelajaran pulang ke soal yang tadi`);

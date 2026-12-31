@@ -51,7 +51,7 @@ for (const width of [1440, 390]) {
     await p.route(/\/practice\/sessions\/uji-/, (r) => r.fulfill({ json: SESSIONS[r.request().url().match(/uji-\w+/)[0]] }));
     const seen = (t) => p.getByTestId(t).filter({ visible: true });
     const path = () => p.evaluate(() => location.pathname + location.search);
-    const inLesson = async () => { await p.waitForURL(/from=/); await seen("class-back").waitFor(); await p.waitForTimeout(700); return p.evaluate(() => !!document.querySelector('[data-testid="virtual-class-exit"]')); };
+    const inLesson = async () => { await p.waitForURL(/from=/); await seen("class-back").waitFor(); await p.waitForTimeout(700); return p.evaluate(() => document.documentElement.hasAttribute("data-class-room")); };
     const near = (t) => seen(t).first().evaluate((e) => { const r = e.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; });
 
     await p.goto(B + result); // langsung dibuka, tanpa halaman lain sebelumnya
