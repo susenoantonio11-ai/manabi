@@ -208,14 +208,16 @@ export function VideoFigure({ videoRef, width, height, keyed, onReady, onFull, t
   if (!keyed) return null;
   const box = body ?? { top: 0, bottom: 1, center: 0.5, aspect: width / height };
   // Tinggi badan = tinggi panggung. Badan yang sangat lebar dikecilkan supaya tidak keluar dari panggung.
-  const scale = Math.min(1, 1.05 / box.aspect) / (box.bottom - box.top);
+  /** Avatar sampai paha (rekaman tidak tegak, docs/221): tinggi kepala sampai paha 69% dari seluruh badan, kepalanya di tinggi yang sama. */
+  const half = whole && !!body && !tall && height <= width * 1.3;
+  const scale = (Math.min(1, 1.05 / box.aspect) / (box.bottom - box.top)) * (half ? 0.69 : 1);
   return (
     <div
       className="exp-body"
       style={{
         aspectRatio: `${width} / ${height}`,
         height: `${(scale * 100).toFixed(3)}%`,
-        bottom: `${(-(1 - box.bottom) * scale * 100).toFixed(3)}%`,
+        bottom: `${(((half ? 0.31 : 0) - (1 - box.bottom) * scale) * 100).toFixed(3)}%`,
         left: "50%",
         transform: `translateX(${(-box.center * 100).toFixed(2)}%)`,
       }}
@@ -223,6 +225,7 @@ export function VideoFigure({ videoRef, width, height, keyed, onReady, onFull, t
       data-bottom={box.bottom.toFixed(3)}
       /* Seluruh badan sampai sepatu terlihat: figurnya berdiri di lantai studio (docs/220) */
       data-full={whole ? "" : undefined}
+      data-half={half ? "" : undefined}
     >
       {shift !== null && (
         // eslint-disable-next-line @next/next/no-img-element -- lapisan statis /public di belakang kanvas

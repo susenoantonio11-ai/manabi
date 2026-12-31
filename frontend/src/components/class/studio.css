@@ -115,8 +115,8 @@
 /* ---------- Ruang terang untuk video Sensei seluruh badan (docs/221): layar LED melengkung, Sensei sampai paha di belakang meja ---------- */
 .exp.exp:has([data-full]) .exp-screen.is-video { background: #e9e2da; }
 .exp.exp:has([data-full]) .exp-screen.is-video > *, .exp.exp:has([data-full]) .exp-screen.is-video::before, .exp.exp:has([data-full]) .exp-screen.is-video::after { --sw: max(100cqw, calc(var(--full) * 2)); --sh: calc(var(--sw) / 1.7728); --ox: calc((100cqw - var(--sw)) / 2); --oy: max(calc(var(--full) - var(--sh) * 0.975), calc(var(--sh) * -0.1)); }
-.exp.exp:has([data-full]) .exp-screen.is-video::before { background-image: url(/classroom/studio/room-2.webp); }
-.exp.exp:has([data-full]) .exp-screen.is-video::after { z-index: 2; top: var(--oy); left: var(--ox); width: var(--sw); height: var(--sh); aspect-ratio: auto; background: url(/classroom/studio/desk-2.webp) 0 0 / 100% 100% no-repeat; opacity: 1; }
+.exp.exp:has([data-full]) .exp-screen.is-video::before { background-image: url(/classroom/studio/room-3.webp); }
+.exp.exp:has([data-full]) .exp-screen.is-video::after { z-index: 2; top: var(--oy); left: var(--ox); width: var(--sw); height: var(--sh); aspect-ratio: auto; background: url(/classroom/studio/desk-3.webp) 0 0 / 100% 100% no-repeat; opacity: 1; }
 .exp.exp:has([data-full]) .exp-screen.is-video > .exb.avr-chalk { top: calc(var(--oy) + var(--sh) * 0.272); left: calc(var(--ox) + var(--sw) * 0.2814); width: calc(var(--sw) * 0.5808); height: calc(var(--sh) * 0.414); padding: 12px 18px 12px calc(var(--sw) * 0.075); border-radius: 14px; box-shadow: 0 0 0 2px #9cc4ff, 0 0 22px rgb(156 196 255 / 0.35); }
 .exp.exp:has([data-full]) .exp-screen.is-video:not(.is-framed) > .exp-figure:has([data-full]) { z-index: 1; --fh: calc(var(--sh) * 0.93); bottom: calc(var(--full) - var(--oy) - var(--sh) * 1.2); left: calc(var(--ox) + var(--sw) * 0.125); width: calc(var(--sw) * 0.31); clip-path: none; }
 /* LIVE menyala hanya selama Sensei menjelaskan */
@@ -321,3 +321,62 @@
   .scr-dock-in { min-width: 0; }
 }
 @media (min-width: 821px) and (max-width: 900px) { .is-white .scr-brand { display: none; } }
+/* ---------- Ruang putih yang ramping (docs/224, user 2026-12-31 19:40 WIB): judul berukuran normal, baris dan tombol lebih kecil ---------- */
+@media (min-width: 821px) {
+  .is-white { --stage: max(24rem, calc(100dvh - var(--room-top, var(--mnb-head)) - 150px)); }
+  .is-white .scr-bar { height: 52px; gap: 10px; }
+  .is-white .scr-brand { gap: 8px; }
+  .is-white .scr-brand svg { width: 26px; height: 26px; }
+  .is-white .scr-brand b { font-size: 15px; }
+  .is-white .scr-brand small { font-size: 11px; }
+  .scr-room.is-white:not(.is-wall, [data-bright]) .scr-bar .scr-tabs { gap: 6px; }
+  .scr-room.is-white:not(.is-wall, [data-bright]) .scr-bar .scr-tabs button { min-height: 32px; padding: 0 12px; font-size: 14px; }
+  .is-white .scr-bar-end { gap: 10px; min-height: 34px; padding: 0 4px 0 12px; }
+  .is-white .scr-bar .scr-chip { min-height: 32px; font-size: 14px; }
+  .is-white .scr-body.has-flow { grid-template-columns: 164px minmax(0, 1fr); }
+  .is-white .scr-flow { gap: 8px; padding: 10px 0 0 20px; font-size: 14px; }
+  .is-white .scr-flow-pick { gap: 6px; }
+  .is-white .scr-flow-pick :is(b, button) { min-height: 30px; padding: 0 11px; }
+  .scr-room.is-white .scr-steps.is-col { gap: 6px; }
+  .scr-room.is-white .scr-steps.is-col button { min-height: 36px; font-size: 14px; }
+  .is-white .scr-boards { padding-top: 10px; }
+  .is-white.has-flow .scr-boards, .is-white .has-flow .scr-boards { padding-left: 14px; }
+  .is-white .scr-dock { padding-top: 6px; padding-bottom: 8px; }
+  .is-white .scr-dock-in { min-height: 40px; }
+  .is-white .scr-dock :is(.scr-turn, .scr-gear), .scr-room.is-white .scr-dock .scr-side .scr-tool { width: 32px; height: 32px; }
+  .is-white .scr-dock :is(.scr-turn, .scr-gear) { font-size: 17px; }
+  .is-white .scr-dock :is(.scr-turn, .scr-gear, .scr-tool) svg { width: 18px; height: 18px; }
+  .is-white .scr-dock :is(.scr-list, .scr-go, .scr-exit) { min-height: 32px; font-size: 13.5px; }
+  .is-white .scr-dock .scr-count { font-size: 13.5px; }
+  .scr .is-white .scr-dock .scr-small { min-height: 30px; font-size: 13px; }
+  .is-white:is(.is-practice, .is-material, .is-notes) .scr-main { padding-top: 10px; }
+  .is-white:is(.is-practice, .is-material, .is-notes) .scr-doc { padding: 4px 20px 12px; }
+  .is-white.is-notes .ctb.is-notes { height: calc(var(--stage) - 36px); }
+}
+/* Tulisan layar Materi: judul pola senormalnya, isi 16 px */
+.scr .is-white .scr-tv .scr-board, .scr .is-white .scr-tv .scr-board.is-form { padding: 16px 64px 10px 24px; font-size: 16px; }
+.scr-room.is-white .scr-tv .scr-goal { padding: 2px 10px 3px; border-width: 2px; font-size: 14px; }
+.scr-room.is-white .scr-tv .scr-board .scr-big { margin-top: 10px; font-size: clamp(26px, 3.2cqw, 38px); line-height: 1.25; }
+.scr-room.is-white .scr-tv .scr-form .scr-big { margin-top: 0; font-size: clamp(24px, 2.8cqw, 34px); }
+.scr-room.is-white .scr-tv :is(.scr-board, .scr-form) .scr-big.is-long { font-size: clamp(20px, 2.2cqw, 26px); }
+.is-white .scr-tv .scr-board .scr-mean { font-size: 17px; }
+.is-white .scr-tv .scr-goals { margin-top: 12px; font-size: 16px; line-height: 1.7; }
+.is-white .scr-tv .scr-board .scr-formula { gap: 8px 10px; margin: 16px 0 10px; font-size: clamp(18px, 2cqw, 24px); }
+.scr-room.is-white .scr-tv .scr-edge { top: 14px; right: 14px; font-size: 12.5px; }
+.is-white .mcl-scope .mpr-title { font-size: 20px; }
+@media (max-width: 820px) {
+  .scr .is-white .scr-tv .scr-board, .scr .is-white .scr-tv .scr-board.is-form { padding: 14px 12px 10px; }
+  .scr-room.is-white .scr-tv .scr-board .scr-big, .scr-room.is-white .scr-tv .scr-form .scr-big { font-size: 26px; }
+  .scr-room.is-white .scr-tv :is(.scr-board, .scr-form) .scr-big.is-long { font-size: 20px; }
+}
+@media (min-width: 821px) {
+  .scr-room.is-white .scr-steps:not(.is-col) { min-height: 48px; }
+  .scr-room.is-white .scr-steps:not(.is-col) button { min-height: 34px; padding: 0 13px; font-size: 14px; }
+  .scr-room.is-white .scr-steps:not(.is-col) .scr-go { min-width: 0; padding: 0 16px; font-size: 13.5px; }
+  .is-white .scr-tv .scr-zoom button { min-width: 30px; min-height: 30px; font-size: 13.5px; }
+  .is-white .scr-tv .scr-zoom .is-value { min-width: 46px; }
+  .is-white .scr-tv .scr-zoom svg, .is-white .scr-tv .scr-edit svg { width: 16px; height: 16px; }
+  .is-white .scr-tv .scr-edit { min-height: 32px; font-size: 13.5px; }
+}
+/* Avatar sampai paha: sedikit ke kiri supaya ada ruang kosong di kanannya (user 2026-12-31 19:01 WIB) */
+.exp.exp:has([data-full]) .exp-screen.is-video:not(.is-framed) > .exp-figure:has([data-half]) { left: calc(var(--ox) + var(--sw) * 0.08); }
