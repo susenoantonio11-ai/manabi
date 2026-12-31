@@ -29,6 +29,8 @@ function useFit() {
     const el = ref.current!;
     const measure = () => {
       const u = el.clientWidth / 1671;
+      // Isi layar tengah ditulis dalam piksel, jadi ikut mengecil bersama ruangnya
+      el.style.setProperty("--z", String(Math.max(0.76, Math.min(1, u * 1.08))));
       const all = [...el.querySelectorAll<HTMLElement>("[data-m]")];
       all.forEach((x) => x.style.setProperty("--f", "1"));
       const sizes = all.map((x) => x.offsetWidth);
@@ -57,16 +59,18 @@ export function Stage(p: RoomProps) {
   const ref = useFit();
   const { view } = desk;
   return (
-    <div className="vr-stage" ref={ref} data-view={view.at}>
-      <h1 className="sr-only">Smart Exam Room</h1>
-      <Left {...p} />
-      {view.at === "front" ? <Front {...p} /> : <Panel {...p} />}
-      {view.at === "set" ? <Summary {...p} /> : <Environment {...p} />}
-      <div className="vr-floor">
-        {view.at === "front" && <Unfinished desk={desk} data={data} />}
-        <button type="button" className="v-next" onClick={goBank} data-testid="go-bank">
-          <small>{fill(V.page, { n: 2 })}</small> {V.pages[1]} <ArrowDown aria-hidden />
-        </button>
+    <div className="vr-hall">
+      <div className="vr-stage" ref={ref} data-view={view.at}>
+        <h1 className="sr-only">Smart Exam Room</h1>
+        <Left {...p} />
+        {view.at === "front" ? <Front {...p} /> : <Panel {...p} />}
+        {view.at === "set" ? <Summary {...p} /> : <Environment {...p} />}
+        <div className="vr-floor">
+          {view.at === "front" && <Unfinished desk={desk} data={data} />}
+          <button type="button" className="v-next" onClick={goBank} data-testid="go-bank">
+            <small>{fill(V.page, { n: 2 })}</small> {V.pages[1]} <ArrowDown aria-hidden />
+          </button>
+        </div>
       </div>
     </div>
   );

@@ -212,6 +212,14 @@ await Promise.all(["id", "en", "ja"].map(async (l) => {
       ok(m.over <= 0 && !m.red?.length && !m.out?.length && !m.small?.length && !m.hit?.length && !m.dash, `${l} /exam${q} ${w}px ${JSON.stringify(m)}`);
       if (OUT && [1920, 1440, 1200, 768, 390].includes(w)) await p.screenshot({ path: `${OUT}/${l}-${name}-${w}.png`, fullPage: true });
     }
+    // Plafon sampai lantai selalu terlihat di layar pertama (docs/227)
+    if (!q) for (const [w, h] of [[1440, 900], [1440, 740], [1920, 950]]) {
+      await p.setViewportSize({ width: w, height: h });
+      await p.waitForTimeout(350);
+      const r = await p.evaluate(() => { scrollTo(0, 0); const b = document.querySelector(".vr-stage").getBoundingClientRect(); return { top: b.top, bottom: b.bottom, hall: document.querySelector(".vr-bar").getBoundingClientRect().bottom }; });
+      const m = await measure(p);
+      ok(r.top >= r.hall - 1 && r.bottom <= h + 1 && !m.hit.length && !m.out.length, `${l} ${w}x${h}: seluruh ruang dan plafonnya terlihat ${JSON.stringify([r, m.hit])}`);
+    }
     await p.close();
   }
 }));
