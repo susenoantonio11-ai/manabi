@@ -3,7 +3,7 @@
 Permintaan user 2026-12-23 18:37 WIB: alat naskah seperti di editor HeyGen tersedia di MANABI, di kartu HeyGen > "Buat otomatis".
 
 ## Yang ada
-- **Tag nada** (warm, happy, excited, calm, serious, surprised, slowly), **tag gestur** (open arms, point, thumbs up, ok sign, fist pump, peace sign), dan **jeda** 0,3 sampai 2 detik. Tag disisipkan di posisi kursor, bisa disembunyikan, dan tidak pernah ditulis di papan.
+- **Tag nada** (warm, happy, excited, calm, serious, surprised, slowly), **tag gestur** (open arms, point, thumbs up, ok sign, fist pump, peace sign, dan sejak 2026-12-31 bow untuk membungkuk ringan saat salam, diminta user), dan **jeda** 0,3 sampai 2 detik. Tag disisipkan di posisi kursor, bisa disembunyikan, dan tidak pernah ditulis di papan.
 - **Gaya**: tanpa gaya, otomatis, ramah, percaya diri, semangat, tulus, santai, atau tulis sendiri, dengan kekuatan dan pilihan gestur. AI hanya memilih tag per kalimat, kalimatnya tidak pernah diubah.
 - **Perbaiki pelafalan**: kata dan cara bacanya. Hanya suaranya yang berubah, papan tetap menulis kata asli.
 - **Sumber suara**: dari naskah, unggah berkas suara, atau rekam lewat mikrofon.

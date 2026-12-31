@@ -9,7 +9,7 @@ SCRIPT_STYLE_VERSION = "script-style-v3"
 class StyleLine(BaseModel):
     n: int = Field(description="Nomor kalimat")
     tone: Literal["warm", "happy", "excited", "calm", "serious", "surprised", "slowly", "curious", "nervous", "confident", "frustrated", "as if sharing a secret"] | None = None
-    gesture: Literal["open arms", "hand on heart", "point", "thumbs up", "ok sign", "fist pump", "peace sign"] | None = None
+    gesture: Literal["open arms", "hand on heart", "point", "thumbs up", "ok sign", "fist pump", "peace sign", "bow"] | None = None
     pause: bool = Field(default=False, description="Jeda setengah detik sesudah kalimat ini")
 
 
@@ -44,8 +44,8 @@ TONE = {
     "strong": "terasa jelas, hampir setiap kalimat diberi nada dan perubahannya kuat. Setiap kalimat diberi nada. serious paling banyak satu dari enam kalimat, kecuali gayanya memang serius.",
 }
 GESTURE = {
-    "subtle": "2 sampai 4 gestur untuk seluruh naskah, hanya yang sesuai arti: open arms untuk menyambut, point saat menunjuk papan, thumbs up atau ok sign untuk memuji, peace sign untuk berpisah.",
-    "strong": "6 sampai 9 gestur untuk seluruh naskah, tersebar dari awal sampai akhir, beragam, tidak di dua kalimat berurutan, sesuai arti: hand on heart untuk hal yang tulus atau tentang diri sendiri, open arms untuk menyambut atau merentang, point saat menunjuk papan, thumbs up atau ok sign untuk memuji, fist pump untuk menyemangati, peace sign untuk berpisah.",
+    "subtle": "2 sampai 4 gestur untuk seluruh naskah, hanya yang sesuai arti: open arms untuk menyambut, point saat menunjuk papan, thumbs up atau ok sign untuk memuji, peace sign untuk berpisah, bow hanya di salam pembuka こんにちは atau salam penutup.",
+    "strong": "6 sampai 9 gestur untuk seluruh naskah, tersebar dari awal sampai akhir, beragam, tidak di dua kalimat berurutan, sesuai arti: hand on heart untuk hal yang tulus atau tentang diri sendiri, open arms untuk menyambut atau merentang, point saat menunjuk papan, thumbs up atau ok sign untuk memuji, fist pump untuk menyemangati, peace sign untuk berpisah, bow hanya di salam pembuka こんにちは atau salam penutup.",
     "none": "jangan dipakai sama sekali.",
 }
 

@@ -17,6 +17,8 @@ GESTURES = {
     "ok sign": "making an OK sign with thumb and index finger",
     "fist pump": "performing a fist pump with a raised hand",
     "peace sign": "making a peace sign with two fingers",
+    # Salam aisatsu (user 2026-12-31): membungkuk ringan, lalu tegak lagi
+    "bow": "bowing slightly from the waist as a polite Japanese greeting, then standing upright again",
 }
 # Nada kuat di HeyGen Voice (docs/91): hanya awalan "extremely" yang dikenal mesinnya. ElevenLabs memakai `again`
 STRONG_HEYGEN = {t: f"extremely {t}" for t in ("warm", "happy", "excited", "surprised", "curious", "nervous", "confident", "frustrated")}
