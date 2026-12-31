@@ -134,7 +134,7 @@ export function JlptSimulation() {
   );
 
   return (
-    <div className={roomClass(view.on, !!item?.passage_ja)} data-testid="jlpt-simulation" data-size={reading.size}>
+    <div className={`${roomClass(view.on, !!item?.passage_ja)} nx`} data-paper="light" data-testid="jlpt-simulation" data-size={reading.size}>
       <ExamGuard s={s} onClosed={() => void sim.reload()} />
       <RoomHead T={T} title={`${t("jlptSim.title")} N${level}`} ja="日本語能力試験　模擬試験" here={t("jlptSim.room")} seconds={sim.remaining}>
         <PreviewNotice id={s.id} />

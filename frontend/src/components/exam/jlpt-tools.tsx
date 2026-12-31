@@ -63,7 +63,7 @@ export function FontMenu({ reading, onReading, className }: { reading: Reading; 
       <DropdownMenuTrigger className={className} data-testid="tool-font">
         <span className="rx-long">{t("jlptSim.font")}</span> <span lang="ja">Aあ</span>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      <DropdownMenuContent align="end" className="nx-panel">
         <DropdownMenuLabel>{t("jlptSim.fontSize")}</DropdownMenuLabel>
         <DropdownMenuRadioGroup value={reading.size} onValueChange={(size) => onReading({ size: size as Reading["size"] })}>
           {SIZES.map((x) => (
@@ -86,7 +86,7 @@ export function NotesPanel({ s, className }: { s: PracticeSession; className: st
         <NotebookPen aria-hidden /> {t("jlptSim.notes")}
       </button>
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent className="overflow-y-auto">
+        <SheetContent className="nx-panel overflow-y-auto">
           <Notes sessionId={s.id} />
         </SheetContent>
       </Sheet>
@@ -103,7 +103,7 @@ export function ParticipantsPanel({ s, answered, className }: { s: PracticeSessi
         <Users aria-hidden /> <span>{t("jlptSim.participants")}</span>
       </button>
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent className="overflow-y-auto">
+        <SheetContent className="nx-panel overflow-y-auto">
           <Participants s={s} answered={answered} />
         </SheetContent>
       </Sheet>
@@ -197,7 +197,7 @@ export function ReportDialog({ open, onOpenChange, sessionId, questionId }: { op
   }
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="nx-panel">
         <DialogHeader>
           <DialogTitle>{t("jlptSim.reportTitle")}</DialogTitle>
           <DialogDescription>{t("jlptSim.reportNote")}</DialogDescription>

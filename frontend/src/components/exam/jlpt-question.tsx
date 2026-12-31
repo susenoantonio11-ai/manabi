@@ -31,7 +31,7 @@ export function QuestionContent({ s, item, furigana, onChoose, tags, children }:
   const reading = furigana && (item.revealed || furiganaAllowed(s));
   return (
     <CollectZone className={reading ? "sim-body" : "sim-body furigana-hidden"} source={{ module: item.category === "reading" ? "reading" : "practice", questionId: isPreviewId(s.id) ? undefined : item.question_id }}>
-      <ReadSplit
+      <ReadSplit zoom
         passage={shown}
         read={
           <>
