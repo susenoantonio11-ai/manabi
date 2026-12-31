@@ -115,8 +115,8 @@
 /* ---------- Ruang terang untuk video Sensei seluruh badan (docs/221): layar LED melengkung, Sensei sampai paha di belakang meja ---------- */
 .exp.exp:has([data-full]) .exp-screen.is-video { background: #e9e2da; }
 .exp.exp:has([data-full]) .exp-screen.is-video > *, .exp.exp:has([data-full]) .exp-screen.is-video::before, .exp.exp:has([data-full]) .exp-screen.is-video::after { --sw: max(100cqw, calc(var(--full) * 2)); --sh: calc(var(--sw) / 1.7728); --ox: calc((100cqw - var(--sw)) / 2); --oy: max(calc(var(--full) - var(--sh) * 0.975), calc(var(--sh) * -0.1)); }
-.exp.exp:has([data-full]) .exp-screen.is-video::before { background-image: url(/classroom/studio/room-3.webp); }
-.exp.exp:has([data-full]) .exp-screen.is-video::after { z-index: 2; top: var(--oy); left: var(--ox); width: var(--sw); height: var(--sh); aspect-ratio: auto; background: url(/classroom/studio/desk-3.webp) 0 0 / 100% 100% no-repeat; opacity: 1; }
+.exp.exp:has([data-full]) .exp-screen.is-video::before { background-image: url(/classroom/studio/room-4.webp); }
+.exp.exp:has([data-full]) .exp-screen.is-video::after { z-index: 2; top: var(--oy); left: var(--ox); width: var(--sw); height: var(--sh); aspect-ratio: auto; background: url(/classroom/studio/desk-4.webp) 0 0 / 100% 100% no-repeat; opacity: 1; }
 .exp.exp:has([data-full]) .exp-screen.is-video > .exb.avr-chalk { top: calc(var(--oy) + var(--sh) * 0.272); left: calc(var(--ox) + var(--sw) * 0.2814); width: calc(var(--sw) * 0.5808); height: calc(var(--sh) * 0.414); padding: 12px 18px 12px calc(var(--sw) * 0.075); border-radius: 14px; box-shadow: 0 0 0 2px #9cc4ff, 0 0 22px rgb(156 196 255 / 0.35); }
 .exp.exp:has([data-full]) .exp-screen.is-video:not(.is-framed) > .exp-figure:has([data-full]) { z-index: 1; --fh: calc(var(--sh) * 0.93); bottom: calc(var(--full) - var(--oy) - var(--sh) * 1.2); left: calc(var(--ox) + var(--sw) * 0.125); width: calc(var(--sw) * 0.31); clip-path: none; }
 /* LIVE menyala hanya selama Sensei menjelaskan */
