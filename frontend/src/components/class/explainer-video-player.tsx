@@ -221,7 +221,10 @@ export function ExplainerVideoPlayer({
     setDubIn(to);
     onPrefs?.({ dub: to });
   };
-  const [whole, setWhole] = useState(false);
+  /** Rekaman tegak = Sensei seluruh badan (docs/221). Diketahui dari ukuran videonya, jadi ruang terang tampil sebelum bingkai pertama terbaca. */
+  const tall = x.keyed && !!x.width && !!x.height && x.height > x.width * 1.3;
+  const [seen, setWhole] = useState(false);
+  const whole = seen;
   const stage = (
     <>
       {isAsked(scene) && !edit ? (
@@ -283,7 +286,7 @@ export function ExplainerVideoPlayer({
           data-testid="explainer-video"
         />
         {dub.src && <audio ref={audioRef} src={dub.src} preload="auto" muted={mute} onLoadedMetadata={(e) => (e.currentTarget.playbackRate = speed)} data-testid="explainer-dub" />}
-        <VideoFigure videoRef={ref} width={width} height={height} keyed={x.keyed} onReady={() => setShown(true)} onFull={setWhole} />
+        <VideoFigure videoRef={ref} width={width} height={height} keyed={x.keyed} onReady={() => setShown(true)} onFull={setWhole} tall={tall} />
       </div>
       {(waiting || failed) && (
         <p className="exp-wait" role="status">
@@ -342,9 +345,10 @@ export function ExplainerVideoPlayer({
   );
   const screen = `exp-screen is-video${x.keyed ? "" : " is-framed"}${started ? "" : " is-idle"}${live ? " is-live" : ""}`;
 
-  if (room)
+  const inWall = !room && whole;
+  if (room || inWall)
     return (
-      <section className="exp is-room" aria-label={t(k("explainer.tab"))} data-testid="explainer-video-player" data-playing={playing} data-time={time.toFixed(1)}>
+      <section className={room ? "exp is-room" : "exp is-room is-solo"} aria-label={t(k("explainer.tab"))} data-testid="explainer-video-player" data-playing={playing} data-time={time.toFixed(1)}>
         <PlayerScreen
           className={screen}
           buttons={{
@@ -360,8 +364,8 @@ export function ExplainerVideoPlayer({
             onMute: () => setMute(!mute),
             cc,
             onCc: () => pickSubtitle({ cc: !cc }),
-            menu: [...room.rows, ...(spoken.length ? [dubRow(t, dubIn, x.lang, pickDub), subtitleRow(t, cc, sub, pickSubtitle)] : []), { id: "speed", label: t(k("explainer.speed")), icon: <Gauge aria-hidden />, options: SPEEDS.map((v) => ({ id: String(v), label: `${v}x`, on: v === speed, testId: `explainer-speed-${v}`, pick: () => pickSpeed(v) })) }],
-            onEdit: room.onEdit,
+            menu: [...(room?.rows ?? []), ...(spoken.length ? [dubRow(t, dubIn, x.lang, pickDub), subtitleRow(t, cc, sub, pickSubtitle)] : []), { id: "speed", label: t(k("explainer.speed")), icon: <Gauge aria-hidden />, options: SPEEDS.map((v) => ({ id: String(v), label: `${v}x`, on: v === speed, testId: `explainer-speed-${v}`, pick: () => pickSpeed(v) })) }],
+            onEdit: room?.onEdit,
           }}
           track={track}
           caption={captionLine}
@@ -372,10 +376,12 @@ export function ExplainerVideoPlayer({
             </>
           }
           note={note}
+          solo={inWall}
           wall={whole ? { live, parts: x.scenes.map((s, i) => ({ name: PART_NAME[s.kind] ?? s.kind, on: i === index, done: i < index, go: () => seek(s.start) })) } : undefined}
         >
           {stage}
         </PlayerScreen>
+        {inWall && tools}
       </section>
     );
   return (

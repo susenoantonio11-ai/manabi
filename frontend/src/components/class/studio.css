@@ -218,3 +218,11 @@
   .scr-room[data-bright] .scr-tabs [aria-selected="true"], .scr-room[data-bright] .scr-tabs [aria-selected="true"]:hover { border-color: #fff; background: #fff; box-shadow: none; color: #0b2a66; }
   .scr-room[data-bright] .scr-bar .scr-small { border-color: #fff; color: #fff; }
 }
+/* Di luar ruang kelas (Tambah Materi): tempat tombol ruang kelas kosong, jadi tidak digambar */
+.exp-screen.is-solo .wal-end:empty, .exp-screen.is-solo .wal-tools:empty { display: none; }
+@container (max-width: 900px) {
+  .exp-screen.is-solo .wal-left { font-size: 10px; }
+  .exp-screen.is-solo .wal-left li button { gap: 0.3em; padding: 0.3em 0.5em; white-space: nowrap; }
+}
+.exp.is-solo .scr-foot { padding-bottom: 10px; border-radius: 0 0 10px 10px; }
+.exp.is-solo .pls:not(.is-full) .exp-screen { border-radius: 10px 10px 0 0; }
