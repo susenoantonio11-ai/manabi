@@ -13,7 +13,9 @@ import type { DeskText } from "./desk-text";
 import { Head, Notice, Pick, Sure, Tick, message, type NoticeData } from "./parts";
 import { TipCard, canApprove, needsLook } from "./tip-card";
 
-const COUNTS = [10, 25, 50, 100] as const;
+/** Pengisian otomatis per tahap (docs/218). 0 = semua tanpa berhenti. */
+const STAGES = [5, 10, 25, 50, 0] as const;
+const COUNTS = [5, 10, 25, 50, 100] as const;
 const SHOWS = ["draft", "look", "live"] as const;
 const CLOCK = { id: "id-ID", en: "en-GB", ja: "ja-JP" } as const;
 type Show = (typeof SHOWS)[number];
@@ -62,26 +64,30 @@ export function TipSection({ T, onOpen }: { T: DeskText; onOpen: () => void }) {
   );
 }
 
-const autoRuns = ({ ai, auto: a }: TipOverview) => ai && a.on && a.todo > 0 && !a.paused_until && a.used < a.limit;
+const autoRuns = ({ ai, auto: a }: TipOverview) => ai && a.on && a.left > 0 && !a.paused_until && a.used < a.limit;
 
 /** Pola yang pembahasannya sudah disetujui diisi server sebagai draf, tanpa menunggu tombol. */
-function AutoFill({ T, data, busy, onTurn }: { T: DeskText; data: TipOverview; busy: boolean; onTurn: (on: boolean) => void }) {
+function AutoFill({ T, data, busy, onTurn }: { T: DeskText; data: TipOverview; busy: boolean; onTurn: (on: boolean, stage?: number) => void }) {
   const A = T.kotsu.auto;
   const { locale } = useI18n();
   const a = data.auto;
   const n = a.todo;
+  const [size, setSize] = useState<number>(a.stage ?? 10);
+  /** Tahap yang belum selesai, termasuk yang sedang jeda. Selain itu pilihannya terbuka untuk tahap berikutnya. */
+  const going = a.on && a.left > 0;
   const m = a.limit * a.size;
   const state = () => {
     if (!data.ai) return T.kotsu.aiOff;
     if (!a.on) return fill(A.off, { n });
-    if (!n) return A.done;
+    if (!n) return a.stage === 0 ? A.done : A.doneStage;
+    if (!going) return fill(a.stage ? A.stageDone : A.choose, { n });
     if (a.paused_until) return fill(A.paused, { t: new Date(a.paused_until).toLocaleTimeString(CLOCK[locale], { hour: "2-digit", minute: "2-digit" }), x: a.error ?? "" });
-    if (a.used >= a.limit) return fill(A.limit, { n, m });
+    if (a.used >= a.limit) return fill(A.limit, { n: a.left, m });
     if (data.working) return A.waiting;
-    return `${fill(A.working, { n, m })}${a.error ? ` ${fill(A.last, { x: a.error })}` : ""}`;
+    return `${a.stage ? fill(A.workingStage, { a: a.left, r: n - a.left }) : fill(A.working, { n, m })}${a.error ? ` ${fill(A.last, { x: a.error })}` : ""}`;
   };
   return (
-    <section className="t-sc" data-testid="tip-auto" data-on={a.on} data-todo={n}>
+    <section className="t-sc" data-testid="tip-auto" data-on={a.on} data-todo={n} data-left={a.left}>
       <Head title={A.title} note={a.total ? fill(A.note, { b: a.total }) : A.none} />
       {a.total > 0 && (
         <>
@@ -89,14 +95,23 @@ function AutoFill({ T, data, busy, onTurn }: { T: DeskText; data: TipOverview; b
             {autoRuns(data) && !data.working && <Loader2 className="size-5 flex-none animate-spin" aria-hidden />}
             <span>{state()}</span>
           </p>
+          {!going && n > 0 && <p className="t-kt">{size ? A.stageNote : A.allNote}</p>}
           {a.self_only > 0 && <p className="t-kt">{fill(A.own, { n: a.self_only })}</p>}
           <div className="t-row">
-            {(!a.on || (n > 0 && !!(a.paused_until || a.error))) && (
-              <button type="button" className="t-kc is-hi" disabled={busy || !data.ai} onClick={() => onTurn(true)} data-testid="tip-auto-on">
-                {a.on ? A.again : A.start}
+            {!going && n > 0 && (
+              <>
+                <Pick label={A.perStage} options={STAGES} value={size} text={(x) => x || A.all} onPick={setSize} testId="tip-stage" />
+                <button type="button" className="t-kc is-hi" disabled={busy || !data.ai} onClick={() => onTurn(true, size)} data-testid="tip-auto-on">
+                  {fill(size ? A.next : A.nextAll, { n: size ? Math.min(size, n) : n })}
+                </button>
+              </>
+            )}
+            {going && !!(a.paused_until || a.error) && (
+              <button type="button" className="t-kc is-hi" disabled={busy || !data.ai} onClick={() => onTurn(true)} data-testid="tip-auto-again">
+                {A.again}
               </button>
             )}
-            {a.on && (
+            {a.on && (going || a.stage === 0) && (
               <button type="button" className="t-kc" disabled={busy} onClick={() => onTurn(false)} data-testid="tip-auto-off">
                 {A.stop}
               </button>
@@ -114,7 +129,7 @@ export function TipDesk({ T, onBack }: { T: DeskText; onBack: () => void }) {
   const [data, setData] = useState<TipOverview | null>(null);
   const [page, setPage] = useState<TipPage | null>(null);
   const [scope, setScope] = useState<string | null>(null);
-  const [count, setCount] = useState<number>(COUNTS[0]);
+  const [count, setCount] = useState<number>(10);
   const [show, setShow] = useState<Show>("draft");
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const [busy, setBusy] = useState<string | null>(null);
@@ -225,7 +240,7 @@ export function TipDesk({ T, onBack }: { T: DeskText; onBack: () => void }) {
     <div className="t-gd" data-testid="tip-desk" data-working={working}>
       <div className="t-main">
         {back}
-        <AutoFill T={T} data={data} busy={!!busy} onTurn={(on) => void run("auto", async () => setData(await api(`${TIP_URL}/auto`, tipOverviewSchema, { method: "PUT", body: { on } })))} />
+        <AutoFill T={T} data={data} busy={!!busy} onTurn={(on, stage) => void run("auto", async () => setData(await api(`${TIP_URL}/auto`, tipOverviewSchema, { method: "PUT", body: { on, stage } })))} />
         {(!!data.ready || !!working || !!live || note) && (
           <section className="t-sc" data-testid="tip-review">
             <Head title={K.review} note={K.reviewSub} />
