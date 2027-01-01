@@ -4,6 +4,13 @@
 .px.rb::before { content: ""; position: absolute; z-index: -1; inset: 0 calc(50% - 50vw) -1.5rem; background: url("/exam/room/hall-top.webp") 50% 46px / 100% auto no-repeat, url("/exam/room/hall-floor.webp") 50% 100% / 100% auto no-repeat, linear-gradient(#04173a 0 120px, #0a2654 300px, #071c42 60%, #06122b); }
 .px :where(h1, h2, h3, p, b, strong, span, li, dt, dd, small, em, label) { color: inherit; }
 .px.mcl-scope :is(h1, h2, h3) { color: #fff; }
+/* Tebal di latar navy ikut warna tempatnya. Halaman putih dan kertas lembar jawaban punya warnanya sendiri. */
+.px.mcl-scope :is(b, strong):not(:where(.rb-book *, .pp-miss *)) { color: inherit; }
+/* Chat Sensei di meja belajar berlatar putih, jadi nama dan isinya hitam. */
+.px.mcl-scope .mss-head :is(h3, b) { color: #111; }
+/* Keterangan ruang contoh (kuning) juga berhuruf hitam. */
+.px [data-testid="preview-notice"] { color: #111; }
+.px .rb-closed { border: 2px solid #3cc4ff; border-radius: 18px; background: #04204c; color: #fff; }
 .px .jh-serif { font-family: inherit; letter-spacing: 0; }
 .px :is(a, button, select, textarea, input):focus-visible { outline: 3px solid #ffe27a; }
 
@@ -187,6 +194,40 @@
   .px .rb-book:not(.pp-miss) .rb-tools { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .px .rb-book:not(.pp-miss) .rb-tools .rb-ladder:not([data-testid]) { grid-column: auto; grid-row: 1; justify-self: center; margin: 0; }
   .px .rb-tools .rb-ladder:not([data-testid]) button { width: 44px; }
+}
+
+/* ---------- Akhir sesi Ruang Belajar: hasil di kiri, langkah sesudahnya di kanan ---------- */
+.px .rb-done { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 16px; align-items: stretch; margin: 0; padding: 0; border: 0; background: none; }
+.px .rb-done > :not(.rb-done-sum, ol) { grid-column: 1 / -1; }
+.px .rb-done-sum, .px .rb-done > ol { margin: 0; border: 2px solid #3cc4ff; border-radius: 22px; background: linear-gradient(#0a3a80, #04204c 26%, #03173a); box-shadow: 0 0 5px #e6fbff88, 0 0 18px #18a8ff66; color: #fff; }
+.px .rb-done-sum { display: flex; flex-direction: column; align-items: flex-start; padding: 18px 20px; }
+.px .rb-done .rb-sums { width: 100%; border: 0; border-radius: 0; }
+.px .rb-done .rb-sums div { padding: 0 8px 0 12px; border-color: #1b9cf566; }
+.px .rb-done .rb-sums div:first-child { padding-left: 0; }
+.px .rb-done .rb-sums strong { font: 700 26px/1.2 var(--font-sans-latin), sans-serif; }
+.px .rb-done .rb-sums span { display: block; font-size: 12.5px; line-height: 1.35; }
+.px.mcl-scope .rb-done .rb-sums [data-state="alone"] strong { color: #7df58f; }
+.px.mcl-scope .rb-done .rb-sums [data-state="helped"] strong { color: #7fe9ff; }
+.px.mcl-scope .rb-done .rb-sums [data-state="again"] strong { color: #ffd83d; }
+.px .rb-done-bar { display: flex; gap: 3px; width: 100%; height: 8px; margin: 14px 0 16px; }
+.px .rb-done-bar i { flex: 1 1 0; border-radius: 4px; background: #17427f; }
+.px .rb-done-bar [data-state="alone"] { background: #4fd56b; }
+.px .rb-done-bar [data-state="helped"] { background: #4fc8f5; }
+.px .rb-done-bar [data-state="again"] { background: #ffc526; }
+.px .rb-done-sum h2 { font-size: 16px; font-weight: 700; line-height: 1.4; text-wrap: balance; }
+.px .rb-done-sum p { margin-top: 4px; color: #dcecff; font-size: 13px; }
+.px .rb-done-sum .rb-btn { margin-top: auto; }
+.px .rb-done-sum :is(h2, p):nth-last-child(2) { margin-bottom: 14px; }
+.px .rb-done > ol { padding: 4px 20px; }
+.px .rb-done li { grid-template-columns: 26px minmax(0, 1fr) auto; gap: 4px 14px; padding: 11px 0; border-color: #1b9cf544; color: #dcecff; font-size: 13px; }
+.px .rb-done li:last-child { border: 0; }
+.px .rb-done li > b { display: grid; place-items: center; width: 26px; height: 26px; border: 1.5px solid #3cb8ff; border-radius: 50%; color: #fff; font-size: 13px; }
+.px.mcl-scope .rb-done li strong { color: #fff; font-size: 14.5px; }
+@media (max-width: 900px) { .px .rb-done { grid-template-columns: minmax(0, 1fr); } .px .rb-done-sum .rb-btn { margin-top: 12px; } }
+@media (max-width: 640px) {
+  .px .rb-done-sum { padding: 14px; }
+  .px .rb-done > ol { padding: 2px 14px; }
+  .px .rb-done li { grid-template-columns: 26px minmax(0, 1fr); }
 }
 
 /* ---------- Layar penuh di Ruang Belajar: hanya soalnya di ruang navy, bacaannya memanjang dengan soal di bawahnya ---------- */

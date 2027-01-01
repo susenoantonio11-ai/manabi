@@ -15,6 +15,18 @@ let failed = 0;
 const ok = (c, m) => { console.log(`${c ? "✓" : "✗"} ${m}`); if (!c) failed++; };
 
 const messy = (p, root = ".rb") => p.evaluate(findMessy, root);
+/** Tulisan yang warnanya hampir sama dengan latar terdekatnya (docs/233). Tanpa latar = ruang biru tua. */
+const unreadable = (p) => p.evaluate(() => {
+  const light = (c) => { const m = c.match(/[\d.]+/g)?.map(Number); if (c.startsWith("lab(")) return m[0] / 100; return m && (m[3] ?? 1) > 0.5 ? (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255 : null; };
+  const bad = new Set();
+  for (const e of document.querySelectorAll(".px *")) {
+    if (!e.offsetParent || ![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+    let back = null;
+    for (let x = e; x && back === null; x = x.parentElement) { const s = getComputedStyle(x), g = s.backgroundImage.includes("gradient") && s.backgroundImage.match(/rgba?\([^)]+\)/); back = light(g ? g[0] : s.backgroundColor); }
+    if (Math.abs((light(getComputedStyle(e).color) ?? 1) - (back ?? 0.1)) < 0.3) bad.add(`${e.className || e.tagName} "${e.textContent.trim().slice(0, 24)}"`);
+  }
+  return [...bad].slice(0, 6);
+});
 
 const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
 async function open(W, lang) {
@@ -33,7 +45,7 @@ async function tour(W, lang, cats) {
   const { c, p, t } = await open(W, lang);
   /** "Lainnya" hanya ada di layar sempit. */
   const more = async () => { if (await t("study-more").isVisible()) await t("study-more").click(); };
-  const look = async (n, full = true) => { await p.waitForTimeout(450); const m = await messy(p); ok(!m.length, `${n} ${W} ${lang}: rapi ${m.join(" | ")}`); if (OUT) await p.screenshot({ path: `${OUT}/${n}-${W}-${lang}.png`, fullPage: full }); };
+  const look = async (n, full = true) => { await p.waitForTimeout(450); const m = await messy(p); ok(!m.length, `${n} ${W} ${lang}: rapi ${m.join(" | ")}`); const u = await unreadable(p); ok(!u.length, `${n} ${W} ${lang}: tulisannya terbaca ${u.join(" | ")}`); if (OUT) await p.screenshot({ path: `${OUT}/${n}-${W}-${lang}.png`, fullPage: full }); };
   for (const cat of cats) {
     const [exam, k] = cat.includes(":") ? cat.split(":") : ["jlpt", cat]; const n = (x) => `${exam}-${k}-${x}`;
     await p.goto(`${B}/exam/study?exam=${exam}&level=2&class=${k}`);

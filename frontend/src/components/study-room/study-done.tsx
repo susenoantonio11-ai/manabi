@@ -59,19 +59,24 @@ export function StudyDone({ T, s, room, name, words, onRepeat, onAlone, onMore, 
   return (
     <section className="rb-done" data-testid="study-done">
       <GuardNote s={s} />
-      <div className="rb-sums">
-        {([[alone, T.doneAlone], [helped, T.doneHelped], [again, T.doneAgain]] as const).map(([list, label]) => (
-          <div key={label}>
-            <strong>{list.length}</strong>
-            <span>{label}</span>
-          </div>
-        ))}
+      <div className="rb-done-sum">
+        <div className="rb-sums">
+          {([["alone", alone, T.doneAlone], ["helped", helped, T.doneHelped], ["again", again, T.doneAgain]] as const).map(([state, list, label]) => (
+            <div key={state} data-state={state}>
+              <strong>{list.length}</strong>
+              <span>{label}</span>
+            </div>
+          ))}
+        </div>
+        <div className="rb-done-bar" aria-hidden>
+          {([["alone", alone], ["helped", helped], ["again", again], ["empty", empty]] as const).map(([state, list]) => list.length > 0 && <i key={state} data-state={state} style={{ flexGrow: list.length }} />)}
+        </div>
+        <h2 className="jh-serif">{alone.length >= need ? (jft ? T.readyJft : T.readyTitle) : fill(jft ? T.almostJft : T.almost, { n: need - alone.length })}</h2>
+        {empty.length > 0 && <p>{fill(T.notAll, { n: empty.length })}</p>}
+        <button type="button" className="rb-btn" onClick={onBack} data-testid="done-back">
+          {T.backToRoom}
+        </button>
       </div>
-      <h2 className="jh-serif">{alone.length >= need ? (jft ? T.readyJft : T.readyTitle) : fill(jft ? T.almostJft : T.almost, { n: need - alone.length })}</h2>
-      {empty.length > 0 && <p>{fill(T.notAll, { n: empty.length })}</p>}
-      <button type="button" className="rb-btn" onClick={onBack} data-testid="done-back">
-        {T.backToRoom}
-      </button>
       <ol>
         {steps.map(({ key, vars, to }, i) => {
           const [title, note, label] = T.steps[key];
