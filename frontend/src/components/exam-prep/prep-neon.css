@@ -1,6 +1,6 @@
 /* Persiapan dan Ruang Belajar di ruang neon yang sama dengan Smart Exam Room. Dipasang di atas prep-page.css dan study-room.css. */
 .px.rb { --gold: linear-gradient(#ffdc6e, #f5a800); --cy: #1b9cf5; --paper: radial-gradient(circle, #fffdf6 0 36%, #d6c188 42% 46%, transparent 52%) right top / 6px 6px #f5ecd7; --font-serif-jp: var(--font-sans-jp);
-  position: relative; isolation: isolate; background-color: #071c42; margin-top: -1.5rem; padding-bottom: 150px; color: #fff; font-family: var(--font-sans-latin), var(--font-sans-jp), sans-serif; font-size: 13.5px; }
+  position: relative; isolation: isolate; background-color: #071c42; box-shadow: none; margin-top: -1.5rem; padding-bottom: 150px; color: #fff; font-family: var(--font-sans-latin), var(--font-sans-jp), sans-serif; font-size: 13.5px; }
 .px.rb::before { content: ""; position: absolute; z-index: -1; inset: 0 calc(50% - 50vw) -1.5rem; background: url("/exam/room/hall-top.webp") 50% 46px / 100% auto no-repeat, url("/exam/room/hall-floor.webp") 50% 100% / 100% auto no-repeat, linear-gradient(#04173a 0 120px, #0a2654 300px, #071c42 60%, #06122b); }
 .px :where(h1, h2, h3, p, b, strong, span, li, dt, dd, small, em, label) { color: inherit; }
 .px.mcl-scope :is(h1, h2, h3) { color: #fff; }
