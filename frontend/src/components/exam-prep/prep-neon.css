@@ -137,7 +137,7 @@
 .px .rb-numbers ol [aria-current] { outline: 2.5px solid #1577d2; }
 .px .rb-numbers > .rb-btn { border-color: #1577d2; background: #fff; color: #111; }
 .px .rb-desk { padding: 11px 13px 13px; }
-.px .rb-desk-tabs { background: #041c42; border: 1.4px solid var(--cy); }
+.px .rb-desk-tabs { grid-template-columns: repeat(3, auto); background: #041c42; border: 1.4px solid var(--cy); }
 .px .rb-desk-tabs button { min-height: 28px; color: #fff; }
 .px .rb-desk-tabs button[aria-pressed="true"] { background: var(--gold); color: #0a0a0a; }
 .px .rb-desk .scr-dict-card, .px .rb-desk .mss-chat { border-radius: 14px; background: #fff; color: #111; }
