@@ -8,6 +8,7 @@ class StudentLoginRequest(BaseModel):
     student_id: str = Field(min_length=3, max_length=20)
     password: str = Field(min_length=1, max_length=128)
     remember: bool = True
+    captcha: str | None = Field(default=None, max_length=2048)
 
 
 class StudentOut(BaseModel):

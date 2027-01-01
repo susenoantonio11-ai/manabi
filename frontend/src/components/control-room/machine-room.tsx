@@ -23,6 +23,7 @@ const FROM = {
   worker: "/course/add-material?section=all&stage=working#daftar",
   voices: "/sources#suara",
   mail: "/settings#mail",
+  captcha: "/settings#captcha",
 } as const;
 const LIGHT = { good: "#35b06b", warn: "#ffbf1f", bad: "#c71925" };
 
@@ -118,6 +119,13 @@ export function MachineRoom({ T, locale }: { T: ControlText; locale: AuthLocale 
               <small>{M.mail[1]}</small>
             </span>
             <Light tone={data.mail ? "good" : "warn"} text={data.mail ? M.mailOn : M.mailOff} />
+          </Link>
+          <Link href={FROM.captcha} className="rk-row" data-testid="rk-from-captcha">
+            <span>
+              <b>{M.captcha[0]}</b>
+              <small>{M.captcha[1]}</small>
+            </span>
+            <Light tone={data.captcha ? "good" : "warn"} text={data.captcha ? M.voicesOn : M.mailOff} />
           </Link>
         </>
       )}

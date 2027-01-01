@@ -3,14 +3,16 @@
 import { Cormorant_Garamond, Noto_Serif_Khmer, Noto_Serif_Myanmar, Noto_Serif_Thai } from "next/font/google";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Eye, EyeOff, Pause, Play } from "lucide-react";
+import { Captcha, type CaptchaHandle } from "./captcha";
 import { nameToKana } from "@/components/intro/name-kana";
 import { Spinner } from "@/components/ui/spinner";
 import { PROGRAMS_HREF } from "@/lib/course-labels";
 import { api, ApiError } from "@/lib/api";
 import { ENROLL_TEXT } from "@/lib/enroll-i18n";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
+import { loadLoginOptions, type LoginOptions } from "@/lib/login-guard";
 import { myEnrollmentsSchema } from "@/lib/programs";
 import { makeRegisterFormSchema, userSchema, type AuthFormMessages } from "@/lib/schemas";
 import { studentSchema } from "@/lib/student-schemas";
@@ -88,6 +90,20 @@ export function StudentAuthForm({ mode }: { mode: Mode }) {
   const [name, setName] = useState("");
   const [identifier, setIdentifier] = useState("");
   const resetId = useId();
+  // Pengaman login (docs/235). Gagal dimuat = form tetap bisa dipakai, server yang memutuskan
+  const [options, setOptions] = useState<LoginOptions | null>(null);
+  const [token, setToken] = useState<string | null>(null);
+  const [blocked, setBlocked] = useState(false);
+  const captcha = useRef<CaptchaHandle>(null);
+  const [second, setSecond] = useState<{ ticket: string; remember: boolean } | null>(null);
+  const [reset, setReset] = useState<"idle" | "busy" | "sent">("idle");
+  useEffect(() => {
+    let alive = true;
+    loadLoginOptions().then((o) => alive && setOptions(o)).catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
   const next = safeNext(params.get("next"));
   const qs = next ? `?next=${encodeURIComponent(next)}` : "";
 
@@ -116,8 +132,13 @@ export function StudentAuthForm({ mode }: { mode: Mode }) {
     }
   }
 
-  function showError(err: unknown) {
+  function showError(err: unknown, remember = true) {
     const code = err instanceof ApiError ? err.code : "";
+    captcha.current?.reset();
+    if (code === "second_step" && err instanceof ApiError) return setSecond({ ticket: String(err.extra?.ticket), remember });
+    const own = { captcha_failed: T.captchaFailed, captcha_required: T.captchaFirst, too_many_attempts: T.tooMany, wrong_code: T.wrongCode, ticket_expired: T.ticketExpired }[code];
+    if (code === "ticket_expired") setSecond(null);
+    if (own) return setFormError(own);
     if (code === "invalid_student_credentials") return setFormError(T.invalidStudent);
     if (code === "student_inactive") return setFormError(T.inactiveStudent);
     setFormError(
@@ -127,6 +148,50 @@ export function StudentAuthForm({ mode }: { mode: Mode }) {
           ? err.message
           : t("errors.generic"),
     );
+  }
+
+  /** Centang wajib lebih dulu, kecuali Cloudflare tidak bisa dimuat di browser ini. */
+  function unticked() {
+    if (!options?.captcha || token || blocked) return false;
+    setFormError(T.captchaFirst);
+    return true;
+  }
+
+  async function onSecond(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (pending || !second) return;
+    const code = String(new FormData(e.currentTarget).get("code") ?? "").trim();
+    setFormError(null);
+    if (code.length < 6) return setFormError(T.wrongCode);
+    setPending(true);
+    try {
+      await api("/auth/second-step", userSchema, { method: "POST", body: { ...second, code } });
+      router.replace(next ?? "/");
+      router.refresh();
+    } catch (err) {
+      showError(err);
+      setPending(false);
+    }
+  }
+
+  async function sendReset() {
+    const typed = (document.getElementById("identifier") as HTMLInputElement).value.trim();
+    setFormError(null);
+    if (!typed) {
+      setErrs({ identifier: T.identifierRequired });
+      document.getElementById("identifier")?.focus();
+      return;
+    }
+    if (unticked()) return;
+    setReset("busy");
+    try {
+      await api("/auth/forgot-password", null, { method: "POST", body: { identifier: typed, captcha: token } });
+      captcha.current?.reset();
+      setReset("sent");
+    } catch (err) {
+      showError(err);
+      setReset("idle");
+    }
   }
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
@@ -146,22 +211,23 @@ export function StudentAuthForm({ mode }: { mode: Mode }) {
         document.getElementById(fe.identifier ? "identifier" : "password")?.focus();
         return;
       }
+      if (unticked()) return;
       setPending(true);
+      const remember = data.remember === "on";
       try {
-        const remember = data.remember === "on";
         if (looksLikeStudentId(typed)) {
           await api("/student-portal/login", studentSchema, {
             method: "POST",
-            body: { student_id: typed, password: data.password, remember },
+            body: { student_id: typed, password: data.password, remember, captcha: token },
           });
           router.replace(next ?? "/");
         } else {
-          await api("/auth/login", userSchema, { method: "POST", body: { email: typed, password: data.password, remember } });
+          await api("/auth/login", userSchema, { method: "POST", body: { email: typed, password: data.password, remember, captcha: token } });
           router.replace(await afterAccountLogin());
         }
         router.refresh();
       } catch (err) {
-        showError(err);
+        showError(err, remember);
         setPending(false);
       }
       return;
@@ -177,9 +243,10 @@ export function StudentAuthForm({ mode }: { mode: Mode }) {
       return;
     }
     setErrs({});
+    if (unticked()) return;
     setPending(true);
     try {
-      await api("/auth/register", userSchema, { method: "POST", body: parsed.data });
+      await api("/auth/register", userSchema, { method: "POST", body: { ...parsed.data, captcha: token } });
       // Akun baru belum punya program: lanjut ke daftar program di beranda
       router.replace(PROGRAMS_HREF);
       router.refresh();
@@ -214,13 +281,23 @@ export function StudentAuthForm({ mode }: { mode: Mode }) {
             <Link href={`/login${qs}`} aria-current={isLogin ? "page" : undefined} data-testid="tab-login">{T.submitLogin}</Link>
             <Link href={`/register${qs}`} aria-current={!isLogin ? "page" : undefined} data-testid="tab-register">{T.tabRegister}</Link>
           </nav>
+          {second ? (
+            <form onSubmit={onSecond} noValidate aria-busy={pending} data-testid="second-step">
+              {formError && <p role="alert" className="lg-note is-err">{formError}</p>}
+              <Field id="code" label={T.code} hint={T.codeInfo}>
+                <input id="code" name="code" autoFocus inputMode="text" autoComplete="one-time-code" autoCapitalize="characters" spellCheck={false} maxLength={20} aria-describedby="code-msg" />
+              </Field>
+              <button type="submit" className="lg-go" disabled={pending} data-testid="second-submit">{pending && <Spinner />}{pending ? T.loadingLogin : T.submitLogin}</button>
+              <div className="lg-row"><button type="button" onClick={() => (setSecond(null), setFormError(null), setPending(false))}>{T.otherAccount}</button></div>
+            </form>
+          ) : (
           <form onSubmit={onSubmit} noValidate aria-busy={pending}>
             {isLogin && params.get("student") === "1" && <p className="lg-note" data-testid="student-login-hint">{T.studentHint}</p>}
             {formError && <p role="alert" className="lg-note is-err">{formError}</p>}
             {isLogin ? (
               <Field id="identifier" label={T.identifier} error={errs.identifier} hint={/^mnb/i.test(identifier) ? T.identifierHelp : undefined}>
                 <input id="identifier" name="identifier" type="text" inputMode="email" autoComplete="username" autoCapitalize="none" spellCheck={false}
-                  placeholder={T.identifierPh} onChange={(e) => setIdentifier(e.target.value)} aria-invalid={!!errs.identifier || undefined} aria-describedby="identifier-msg" />
+                  placeholder={T.identifierPh} defaultValue={identifier} onChange={(e) => setIdentifier(e.target.value)} aria-invalid={!!errs.identifier || undefined} aria-describedby="identifier-msg" />
               </Field>
             ) : (
               <>
@@ -238,15 +315,23 @@ export function StudentAuthForm({ mode }: { mode: Mode }) {
             {isLogin && (
               <div className="lg-row">
                 <label><input type="checkbox" name="remember" defaultChecked /> {T.remember}</label>
-                <button type="button" onClick={() => setShowReset((on) => !on)} aria-expanded={showReset} aria-controls={resetId}>{T.forgot}</button>
+                <button type="button" onClick={() => (setShowReset((on) => !on), setReset("idle"))} aria-expanded={showReset} aria-controls={resetId}>{T.forgot}</button>
               </div>
             )}
-            {isLogin && showReset && <p id={resetId} role="status" className="lg-note">{T.forgotInfo}</p>}
+            {isLogin && showReset && (
+              <p id={resetId} role="status" className="lg-note">
+                {reset === "sent" ? T.resetSent : options?.reset_email ? (
+                  <>{T.forgotHow} <button type="button" onClick={() => void sendReset()} disabled={reset === "busy"} data-testid="send-reset">{T.sendReset}</button></>
+                ) : T.forgotInfo}
+              </p>
+            )}
+            {options?.captcha && !blocked && <Captcha ref={captcha} siteKey={options.captcha} locale={locale} onToken={setToken} onBlocked={() => setBlocked(true)} />}
             <button type="submit" className="lg-go" disabled={pending} data-testid="auth-submit">
               {pending && <Spinner />}
               {pending ? (isLogin ? T.loadingLogin : T.loadingRegister) : isLogin ? T.submitLogin : T.submitRegister}
             </button>
           </form>
+          )}
         </div>
       </section>
     </main>

@@ -59,6 +59,7 @@ class Machine(BaseModel):
     queued: int
     voices: list[str]
     mail: bool
+    captcha: bool = Field(default=False, description="Centang bukan robot menyala (docs/235)")
 
 
 class StudentProgram(BaseModel):

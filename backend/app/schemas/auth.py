@@ -10,6 +10,7 @@ class RegisterRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=10, max_length=128)
     display_name: str = Field(min_length=1, max_length=80)
+    captcha: str | None = Field(default=None, max_length=2048, description="Tanda centang Turnstile (docs/235)")
 
     @field_validator("password")
     @classmethod
@@ -32,6 +33,56 @@ class LoginRequest(BaseModel):
     password: str = Field(min_length=1, max_length=128)
     # False = cookie sesi (hilang saat browser ditutup). Default True agar klien lama tetap sama perilakunya.
     remember: bool = True
+    captcha: str | None = Field(default=None, max_length=2048)
+
+
+class SecondStepRequest(BaseModel):
+    ticket: str = Field(min_length=1, max_length=1024)
+    code: str = Field(min_length=6, max_length=20)
+    remember: bool = True
+
+
+class LoginOptions(BaseModel):
+    captcha: str | None = Field(description="Site key Turnstile, kosong = tanpa centang")
+    reset_email: bool = Field(description="Tautan atur ulang kata sandi bisa dikirim ke email")
+
+
+class ResetRequest(BaseModel):
+    identifier: str = Field(min_length=3, max_length=254, description="Email akun atau ID Siswa")
+    captcha: str | None = Field(default=None, max_length=2048)
+
+
+class ResetPassword(BaseModel):
+    token: str = Field(min_length=20, max_length=100)
+    new: str = Field(min_length=10, max_length=128)
+
+    _new = field_validator("new")(lambda v: RegisterRequest._strength(v))
+
+
+class TotpStatus(BaseModel):
+    on: bool
+    backup_left: int
+
+
+class TotpBegin(BaseModel):
+    password: str = Field(min_length=1, max_length=128)
+
+
+class TotpSetup(BaseModel):
+    secret: str
+    qr: str
+
+
+class TotpConfirm(BaseModel):
+    code: str = Field(min_length=6, max_length=20)
+
+
+class TotpBackup(BaseModel):
+    codes: list[str]
+
+
+class TotpOff(TotpBegin, TotpConfirm):
+    pass
 
 
 class AccountUpdate(BaseModel):

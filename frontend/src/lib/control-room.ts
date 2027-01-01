@@ -69,6 +69,7 @@ const machineSchema = z.object({
   queued: z.number(),
   voices: z.array(z.string()),
   mail: z.boolean(),
+  captcha: z.boolean().default(false),
 });
 export type Machine = z.infer<typeof machineSchema>;
 export const loadMachine = () => api(`${URL}/machine`, machineSchema);
