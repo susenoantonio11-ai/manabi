@@ -106,13 +106,24 @@ def _said(lines: list[str]) -> float:
     return sum(float(v) if k == "pause" else speech.seconds(v, "id") if k == "say" else 0 for line in lines for k, v in script_marks.split(line))
 
 
-def ready(db: Session, key: str) -> ReadyScript | None:
+def _whole(lines: list[str], source: dict) -> list[str]:
+    """Naskah buku mengikuti penjelasan materinya (docs/236): poin penting yang belum diucapkan ditambahkan, paling lama `LIMIT` detik."""
+    plain = [script_marks.plain(line) for line in lines]
+    full = board_script.complete(plain, board_script.rows(source, "id", True), "id", video_maker.LIMIT - _said(lines))
+    back = dict(zip(plain, lines, strict=True))
+    return [back.get(t, t) for t in full]
+
+
+def ready(db: Session, user: User, key: str) -> ReadyScript | None:
     """Naskah siap pakai dari buku (docs/144). Pola yang sudah punya video dibiarkan, jadi tidak ditawari lagi."""
     s = None if grammar_book.has_video(db, key) else grammar_book.script_of(db, key)
     if s is None:
         return None
-    x = _book_draft(db, key)
-    return ReadyScript(style=s.style, text="\n".join(s.lines), seconds=round(_said(s.lines), 1), draft_id=x.id if x else None)
+    if x := _book_draft(db, key):  # yang sudah dibuka tampil seperti yang tersimpan
+        lines = [p.get("rich") or p["text"] for p in x.script]
+        return ReadyScript(style=s.style, text="\n".join(lines), seconds=round(_said(lines), 1), draft_id=x.id, added=0)
+    lines = _whole(s.lines, build_source(db, user, key, None, allow_empty=True))
+    return ReadyScript(style=s.style, text="\n".join(lines), seconds=round(_said(lines), 1), draft_id=None, added=len(lines) - len(s.lines))
 
 
 def _from_book(db: Session, user: User, key: str) -> ExplainerVideo:
@@ -125,7 +136,7 @@ def _from_book(db: Session, user: User, key: str) -> ExplainerVideo:
     blank = {"kind": "points", "ref": None, "focus_option": None, "order": []}
     source = build_source(db, user, key, None, allow_empty=True)
     x = ExplainerVideo(target_key=key, title=source["title"], lang="id", status="draft", source=source, source_hash=_hash(source), filename="", size_bytes=0, mime_type="",
-                       storage_backend="", script=[_part({**blank, "rich": line}, script_marks.plain(line)) for line in s.lines], scenes=[], captions=[], heard=[],
+                       storage_backend="", script=[_part({**blank, "rich": line}, script_marks.plain(line)) for line in _whole(s.lines, source)], scenes=[], captions=[], heard=[],
                        gen={"state": "idle", "written": True, "sheet": True, "book": True}, created_by=user.id)
     db.add(x)
     db.flush()

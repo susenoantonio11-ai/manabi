@@ -155,7 +155,7 @@ export type MakeChoice = { /** Suara, mulut, dan gestur dibuat HeyGen dalam satu
 export type MakeBody = { mode: MakeMode; track: string; base_id?: string; start?: number; end?: number; avatar_id?: string; direct?: boolean; voice?: string };
 export type ScriptDraft = { parts: ScriptPart[]; says: SayAs[]; sheet: boolean };
 /** Batas lama video dari naskah AI, dalam detik. Sama dengan LIMIT di services/video_maker.py. */
-export const VIDEO_LIMIT = 80;
+export const VIDEO_LIMIT = 120;
 /** Sama dengan MIN_BASE di services/video_maker.py. */
 export const MIN_BASE = 5;
 export const explainerVideoAdminSchema = explainerVideoSchema.extend({

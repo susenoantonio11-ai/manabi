@@ -1,15 +1,16 @@
 """Tulisan smartboard dan ucapan Sensei dari satu daftar yang sama (docs/217, user 2026-12-30).
 
 Daftarnya disusun dari data materi, tanpa AI, dengan isi yang sama dengan papan 形 di Smart Classroom: arti, kegunaan, rumus, tiga
-contoh, dan コツ. AI hanya merangkai kalimat di antaranya. Setiap baris diperiksa: yang belum diucapkan ditambahkan ke naskah, dan
+contoh, dan コツ. Naskah video juga memuat poin penting lain dari materinya (kesalahan umum dan beda dengan pola yang mirip, docs/236).
+AI hanya merangkai kalimat di antaranya. Setiap baris diperiksa: yang belum diucapkan ditambahkan ke naskah, dan
 papan video hanya memuat baris yang benar-benar diucapkan. Jadi keduanya tidak bisa berbeda isi."""
 import re
 
 from app.services import speech
 from app.services.video_board import japanese, norm, same, sentences
 
-USES, EXAMPLES, FORMS = 5, 3, 4
-SAID = {"meaning": 0.7, "use": 0.7, "example": 0.85, "tip": 0.6}
+USES, EXAMPLES, FORMS, MISTAKES, COMPARES = 5, 3, 4, 2, 2
+SAID = {"meaning": 0.7, "use": 0.7, "example": 0.85, "tip": 0.6, "note": 0.7}
 BRIDGE = 8.0  # detik untuk kalimat pembuka dan penghubung di antara baris papan
 # Jenis kata boleh diucapkan dalam bahasa pengantar
 _TYPES = (("な形容詞", r"な形容詞|sifat な|sifat na\b|な.?adjective|na.?adjective"), ("い形容詞", r"い形容詞|sifat い|sifat i\b|い.?adjective|i.?adjective"),
@@ -17,7 +18,6 @@ _TYPES = (("な形容詞", r"な形容詞|sifat な|sifat na\b|な.?adjective|na
 _PLUS = re.compile(r"\s*[＋+]\s*")
 _BRACKET = re.compile(r"[（(［\[][^）)］\]]*[）)］\]]")
 _KANA = re.compile(r"[ぁ-ゖァ-ヺ一-鿿々ー]+")
-_ORDER = ("meaning", "use", "form", "example", "tip")
 
 
 def _clean(text: str) -> str:
@@ -37,14 +37,27 @@ def _forms(formation: str | None) -> list[str]:
     return [t for t in map(_clean, re.split(r"\n|；|;|\s+/\s+(?=[^/]*[＋+])", text)) if t][:FORMS]
 
 
-def rows(s: dict, lang: str) -> list[dict]:
-    """Isi papan materi ini, berurutan: {role, text, tr}. Bahasa Jepang tidak punya arti dan penjelasan tertulis di datanya."""
+def _notes(s: dict, lang: str) -> list[dict]:
+    """Poin penting materi di luar papan 形: kesalahan umum dan beda dengan pola yang mirip. Datanya hanya berbahasa Indonesia."""
+    if lang != "id":
+        return []
+    wrong = next((f["text"] for f in s["facts"] if f["label"] == "Kesalahan umum"), "")
+    lines = [t for t in map(_clean, wrong.split("\n")) if t]
+    out = [{"role": "note", "text": t, "tr": ""} for t in (sentences(lines[0]) if len(lines) == 1 else lines)[:MISTAKES]]
+    return out + [{"role": "note", "text": d, "tr": "", "head": x["pattern"], "ref": n} for n, x in enumerate(s.get("similar") or [], 1)
+                  if (d := _clean(x.get("difference_id") or ""))][:COMPARES]
+
+
+def rows(s: dict, lang: str, notes: bool = False) -> list[dict]:
+    """Isi papan materi ini, berurutan: {role, text, tr}. Bahasa Jepang tidak punya arti dan penjelasan tertulis di datanya.
+    `notes` = naskah video, yang juga memuat poin penting lain dari materinya."""
     out = []
     if lang != "ja" and (m := _clean(s["meaning"].get(lang, ""))):
         out.append({"role": "meaning", "text": m, "tr": ""})
     out += [{"role": "use", "text": t, "tr": ""} for t in _uses(s, lang)]
     out += [{"role": "form", "text": t, "tr": ""} for t in _forms(s["formation"])]
     out += [{"role": "example", "text": _clean(x["ja"]), "tr": "" if lang == "ja" else _clean(x.get(lang) or "")} for x in s["examples"][:EXAMPLES]]
+    out += _notes(s, lang) if notes else []
     if tip := _clean((s.get("tip") or {}).get(lang, "")):
         out.append({"role": "tip", "text": tip, "tr": ""})
     return out
@@ -70,6 +83,8 @@ def speak(row: dict, lang: str) -> str:
         parts = [_say(re.sub(r"[（(［\[）)］\]]", " ", re.sub(r"[:：]", ", ", p))) for p in _PLUS.split(text)]
         return _stop({"id": "Rumusnya, ", "en": "The form is ", "ja": ""}[lang] + plus.join(p for p in parts if p))
     text = _say(text)
+    if row.get("head"):
+        return f"{_stop('Bedanya dengan ' + _say(row['head']))} {_stop(text)}"
     return _stop({"id": f"Artinya, {text}", "en": f"It means {text}"}.get(lang, text) if role == "meaning" else text)
 
 
@@ -82,13 +97,13 @@ def where(row: dict, lines: list[str]) -> int | None:
     role = row["role"]
     if role == "form":
         pieces = [_BRACKET.sub("", p) for p in _PLUS.split(row["text"])]
-        kana = [norm(k) for p in pieces[1:] for k in _KANA.findall(re.split(r"[／/]", p)[0])]
+        kana = [(norm(k), k) for p in pieces[1:] for k in _KANA.findall(re.split(r"[／/]", p)[0])]
         kind = next((pattern for name, pattern in _TYPES if name in row["text"].replace("形容動詞", "な形容詞")), None)
         for i in range(len(lines)):
             near = " ".join(lines[i:i + 3])
-            flat = "".join(map(norm, lines[i:i + 3]))
+            flat, raw = "".join(map(norm, lines[i:i + 3])), "".join(lines[i:i + 3])
             # Tidak mulai di kalimat yang sama sekali tidak menyebut rumusnya
-            if (not kana or all(k in flat for k in kana)) and (not kind or re.search(kind, near, re.I)) and (re.search(kind, lines[i], re.I) if kind else any(k in norm(lines[i]) for k in kana)):
+            if (not kana or all(k in flat or w in raw for k, w in kana)) and (not kind or re.search(kind, near, re.I)) and (re.search(kind, lines[i], re.I) if kind else any(k in norm(lines[i]) or w in lines[i] for k, w in kana)):
                 return i
         return None
     said = [norm(t) for t in lines]
@@ -108,7 +123,7 @@ def room(board: list[dict], lang: str, limit: float) -> list[dict]:
     ranked = []
     for i, r in enumerate(board):
         n = count[r["role"]] = count.get(r["role"], 0) + 1
-        first = {"meaning": 0, "form": 1, "example": 2 if n == 1 else 4 + 2 * n, "tip": 3, "use": 4 if n == 1 else 5 + 2 * n}[r["role"]]
+        first = {"meaning": 0, "form": 1, "example": 2 if n == 1 else 4 + 2 * n, "tip": 3, "use": 4 if n == 1 else 5 + 2 * n, "note": 20 + n}[r["role"]]
         ranked.append((first, i))
     left, keep = limit - BRIDGE, set()
     for _, i in sorted(ranked):
@@ -121,15 +136,15 @@ def room(board: list[dict], lang: str, limit: float) -> list[dict]:
 
 def numbered(board: list[dict]) -> str:
     """Daftar papan untuk AI."""
-    name = {"meaning": "ARTI", "use": "使い方", "form": "作り方", "example": "例文", "tip": "コツ"}
-    return "\n".join(f"{n}. {name[r['role']]}: {r['text']}{' | ' + r['tr'] if r['tr'] else ''}" for n, r in enumerate(board, 1))
+    name = {"meaning": "ARTI", "use": "使い方", "form": "作り方", "example": "例文", "tip": "コツ", "note": "ポイント"}
+    return "\n".join(f"{n}. {name[r['role']]}{' (beda dengan ' + r['head'] + ')' if r.get('head') else ''}: {r['text']}{' | ' + r['tr'] if r['tr'] else ''}" for n, r in enumerate(board, 1))
 
 
 def again(missing: list[str]) -> str:
     return "\n\nNaskah sebelumnya belum mengucapkan tulisan papan berikut. Tulis lagi naskah lengkapnya, dan ucapkan semuanya:\n" + "\n".join(f"- {t}" for t in missing)
 
 
-_PART = {"meaning": "pattern", "use": "points", "form": "pattern", "example": "example", "tip": "summary"}
+_PART = {"meaning": "pattern", "use": "points", "form": "pattern", "example": "example", "tip": "summary", "note": "points"}
 
 
 def fill(parts: list[dict], board: list[dict], lang: str, examples: list[dict]) -> list[dict]:
@@ -137,13 +152,13 @@ def fill(parts: list[dict], board: list[dict], lang: str, examples: list[dict]) 
     parts = [dict(p) for p in parts]
     order = ("intro", "pattern", "points", "compare", "example", "question", "answer", "summary")
     for r in unsaid(board, " ".join(p["text"] for p in parts)):
-        kind, text = _PART[r["role"]], speak(r, lang)
+        kind, text = "compare" if r.get("head") else _PART[r["role"]], speak(r, lang)
         mine = [i for i, p in enumerate(parts) if p["kind"] == kind]
         if mine and kind != "example":
             p = parts[mine[-1]]
             p["text"] = f"{text} {p['text']}".strip() if kind == "summary" or r["role"] == "meaning" else f"{p['text']} {text}".strip()
             continue
-        ref = next((n for n, x in enumerate(examples, 1) if _clean(x["ja"]) == r["text"]), None) if kind == "example" else None
+        ref = next((n for n, x in enumerate(examples, 1) if _clean(x["ja"]) == r["text"]), None) if kind == "example" else r.get("ref")
         at = mine[-1] + 1 if mine else next((i for i, p in enumerate(parts) if order.index(p["kind"]) > order.index(kind)), len(parts))
         parts.insert(at, {"kind": kind, "ref": ref, "focus_option": None, "order": [], "text": text})
     return parts
@@ -180,22 +195,45 @@ def trim(parts: list[dict], board: list[dict], lang: str, limit: float) -> list[
     return [p for p in parts if p["text"]]
 
 
+def complete(lines: list[str], board: list[dict], lang: str, left: float) -> list[str]:
+    """Naskah satu lembar (naskah buku) dilengkapi dengan baris papan yang belum diucapkannya, selama masih muat `left` detik (docs/236).
+    Kalimat yang sudah ada tidak diubah. Baris baru diletakkan menurut urutan papan, sesudah salam pembuka dan sebelum penutup."""
+    out = list(lines)
+    for _round in range(3):  # kalimat yang disisipkan bisa mengubah hasil pemeriksaan baris lain, jadi diperiksa lagi
+        missing = unsaid(board, " ".join(out))
+        add = {id(r) for r in room(missing, lang, left + BRIDGE)}
+        if not add:
+            break
+        gone, at = {id(r) for r in missing}, min(1, len(out))
+        for r in board:
+            if id(r) in add:
+                at = max(min(at, len(out) - 1), min(1, len(out)))
+                out.insert(at, speak(r, lang))
+                left -= speech.seconds(out[at], lang)
+                at += 1
+            elif id(r) not in gone and (i := where(r, out)) is not None:
+                at = max(at, i + (2 if r["tr"] else 1))
+    return out
+
+
 _WHEN = re.compile(r"\b(?:saat|ketika|kapan|kepada|when|to whom)\b|とき", re.I)
 
 
 def lay(s: dict, lang: str, captions: list[dict]) -> list[dict]:
     """Baris papan video dengan detiknya: hanya yang diucapkan. Kosong bila materinya tidak cukup, jadi papan disusun dengan cara lama."""
-    board = [r for r in rows(s, lang) if r["role"] != "tip"]  # コツ sudah punya tempat tetap di papan (docs/153)
+    board = [r for r in rows(s, lang, True) if r["role"] != "tip"]  # コツ sudah punya tempat tetap di papan (docs/153)
     lines = [c["text"] for c in captions]
     found = [(r, i) for r in board if (i := where(r, lines)) is not None]
     if lang == "ja" or not {"meaning", "form", "example"} <= {r["role"] for r, _ in found}:
         return []
     out, used = [], set()
     for r, i in found:
-        role = r["role"]
-        if role == "use":  # 使い方 dan いつ satu baris, selebihnya ポイント
+        role, text = r["role"], f"{r['head']}: {r['text']}" if r.get("head") else r["text"]
+        if role == "note":
+            role = "points"
+        elif role == "use":  # 使い方 dan いつ satu baris, selebihnya ポイント
             role = next((k for k in (("when", "text") if _WHEN.search(r["text"]) else ("text", "when")) if k not in used), "points")
             used.add(role)
-        out.append({"start": captions[i]["start"], "end": captions[i]["end"], "text": r["text"], "note": True, "role": role, "ai": "said"})
+        out.append({"start": captions[i]["start"], "end": captions[i]["end"], "text": text, "note": True, "role": role, "ai": "said"})
     rank = ("meaning", "text", "when", "form", "example", "points")
     return [{**r, "n": n} for n, r in enumerate(sorted(out, key=lambda r: rank.index(r["role"])))]

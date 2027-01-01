@@ -741,7 +741,7 @@ def test_gestures_are_tied_to_words(ready):
 
 
 def test_ai_script_fits_the_limit(ready, monkeypatch):
-    """Video dari naskah AI paling lama 1:20, termasuk salam dan jeda (docs/94)."""
+    """Video dari naskah AI paling lama 2 menit, termasuk salam dan jeda (docs/236, dulu 1:20 di docs/94)."""
     from app.ai import mock_enrichment
     from app.ai.video_script import VideoScript, VideoScriptPart
     client, _, key, *_ = ready
@@ -751,7 +751,7 @@ def test_ai_script_fits_the_limit(ready, monkeypatch):
         asked.append(text)
         say = "今日はとても大切な文法を一緒に勉強します。"
         kinds = [("intro", None), ("pattern", None), ("example", 1), ("example", 2), ("points", None), ("compare", None), ("question", 1), ("answer", 1), ("summary", None)]
-        return VideoScript(parts=[VideoScriptPart(kind=k, ref=r, text=say * 6) for k, r in kinds])
+        return VideoScript(parts=[VideoScriptPart(kind=k, ref=r, text=say * 10) for k, r in kinds])
     monkeypatch.setattr(mock_enrichment, "mock_video_script", long)
     x = client.post(f"{ADMIN}/draft", json={"key": key, "lang": "ja"}).json()
     y = client.post(f"{ADMIN}/{x['id']}/write", json={"seconds": 300, "replace": True}).json()

@@ -35,7 +35,8 @@ diikuti answer.
 Cara mengajar, tiru video Sensei yang sudah ada. Di antara baris papan, ajak siswa berpikir dengan kalimat penghubung yang pendek:
 - intro: buka dengan satu situasi sehari-hari yang cocok dengan pola ini, satu atau dua kalimat pendek. Lalu sebut polanya dan ARTI di papan.
 - pattern: setiap baris 作り方 di papan, satu kalimat per baris: jenis katanya, bentuknya, lalu bunyi polanya.
-- points: setiap baris 使い方 di papan. Jangan mengucapkan "Butir penting".
+- points: setiap baris 使い方 di papan, lalu baris ポイント tentang kesalahan umum. Jangan mengucapkan "Butir penting".
+- compare: setiap baris ポイント yang bertanda "beda dengan", sebut pola pembandingnya lalu bedanya.
 - example: setiap 例文 di papan, kalimat Jepangnya lalu artinya. Jangan mengucapkan "Contoh 1".
 - summary: ucapkan baris コツ di papan bila ada, lalu ajak siswa membuat kalimatnya sendiri. Jangan mengucapkan "Rangkuman". Tanpa コツ di papan,
   jangan membuat trik.
@@ -53,7 +54,7 @@ Gaya:
 - Tanpa romaji, tanpa simbol seperti +, /, ～, ★, tanpa tanda pisah panjang, titik koma, markdown, atau emoji. Rumus diucapkan
   dengan kata-kata, misalnya "bentuk te ditambah もいいですか".
 - Panjangnya PALING BANYAK {seconds} detik bila diucapkan{size}. Ini batas keras karena biaya video dihitung per detik. Isi papan
-  sudah dipilih supaya muat, jadi yang dikurangi adalah kalimat penghubungnya, bukan baris papannya. Lewati compare dan soal bila tidak muat."""
+  sudah dipilih supaya muat, jadi yang dikurangi adalah kalimat penghubungnya, bukan baris papannya. Perbandingan dan soal yang tidak tertulis di papan dilewati bila tidak muat."""
 
 LANG = {
     "ja": "Seluruhnya bahasa Jepang yang sopan (です・ます) dan alami, sesuai level materi. Jangan mencampur bahasa lain",

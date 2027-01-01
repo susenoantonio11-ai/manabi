@@ -50,7 +50,7 @@ MIN_BASE = 5.0                     # detik gerak terpendek yang masih enak dilih
 PART_GAP, LEAD = 0.55, 0.35
 SENTENCE_GAP = 0.25                # jeda antar potongan suara klon
 CHUNK = 350                        # huruf per potongan suara
-LIMIT = 80                         # detik, batas naskah AI termasuk salam dan jeda (user 2026-12-24, docs/94)
+LIMIT = 120                        # detik, batas naskah termasuk salam dan jeda (user 2027-01-01, docs/236, dulu 80 di docs/94)
 PAUSES = 6                         # jeda setengah detik terbanyak yang dipasang gaya
 OPEN = 160                         # huruf terbanyak di kiriman pertama, karena itulah contoh suaranya
 WHOLE = 1000                       # huruf per kiriman ElevenLabs: beberapa bagian sekaligus, supaya nadanya menyambung (docs/92)
@@ -126,7 +126,7 @@ def write(db: Session, user: User, vid: uuid.UUID, body: WriteIn) -> ExplainerVi
     # Salam tetap dan jeda ikut dihitung, supaya seluruh videonya tidak melewati batas
     room = max(20, min(body.seconds, LIMIT) - sum(speech.seconds(fixed(k)["say"]["ja"], "ja") for k in ("opening", "closing")) - PAUSES * 0.5)
     # Ucapan dan papan memakai daftar yang sama (docs/217). Berkas materi guru adalah papannya sendiri
-    board = [] if file else board_script.room(board_script.rows(s, lang), lang, room)
+    board = [] if file else board_script.room(board_script.rows(s, lang, True), lang, room)
     ask, long, tail = video_script.prompt(material_text(s), file, body.request.strip(), board_script.numbered(board)), 0.0, ""
     for _again in (False, True):
         res, _ = _call(db, user, system=video_script.system(lang, int(room)), content=ask + tail,
@@ -184,7 +184,7 @@ def unsaid(x: ExplainerVideo) -> list[str]:
     """Tulisan papan yang belum diucapkan di naskah ini. Baris itu juga tidak akan ditulis di papan videonya."""
     if x.status != "draft" or x.board_material or repaired(x) or not any(p["text"].strip() for p in x.script):
         return []
-    return [r["text"] for r in board_script.unsaid(board_script.rows(x.source, x.lang), " ".join(p["text"] for p in x.script))]
+    return [r["text"] for r in board_script.unsaid(board_script.rows(x.source, x.lang, True), " ".join(p["text"] for p in x.script))]
 
 
 def script(x: ExplainerVideo) -> list[dict]:

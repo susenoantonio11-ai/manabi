@@ -96,7 +96,7 @@ for (const [size, viewport] of [["1440", { width: 1440, height: 900 }], ["390", 
   await at("sct-apply").click();
   await at("exv-like").waitFor();
   // Lama video dan naskah satu lembar (docs/94)
-  ok((await at("exv-length").innerText()).includes("Batas 1:20") && (await at("exv-length").innerText()).includes("$"), `${size}: perkiraan lama, batas, dan biaya terlihat`);
+  ok((await at("exv-length").innerText()).includes("Batas 2:00") && (await at("exv-length").innerText()).includes("$"), `${size}: perkiraan lama, batas, dan biaya terlihat`);
   await at("exv-sheet").click();
   const page1 = at("exv-sheet-text");
   ok((await page1.inputValue()).split("\n").length >= 4 && (await page1.inputValue()).startsWith("皆さん"), `${size}: seluruh naskah tampil di satu lembar`);
@@ -110,7 +110,7 @@ for (const [size, viewport] of [["1440", { width: 1440, height: 900 }], ["390", 
   ok((await at("exv-unknown").innerText()).includes("[laughs]"), `${size}: tag asing diberi tahu`);
   await shot("0b-lembar", "[data-testid=exv-script]");
   await fits("satu lembar");
-  await page1.fill("Kalimat ini sengaja dibuat panjang sekali supaya melewati batasnya. ".repeat(30));
+  await page1.fill("Kalimat ini sengaja dibuat panjang sekali supaya melewati batasnya. ".repeat(60));
   ok((await at("exv-over").innerText()).includes("lebih panjang"), `${size}: naskah terlalu panjang diperingatkan, tidak dipotong`);
   await shot("0c-terlalu-panjang", "[data-testid=exv-script]");
   await page1.fill("皆さん、こんにちは！\nHari ini kita main game!");

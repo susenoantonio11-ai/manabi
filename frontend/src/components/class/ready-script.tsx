@@ -11,7 +11,7 @@ import type { DeskText } from "@/components/class/material-desk/desk-text";
 import { api } from "@/lib/api";
 import { plainText } from "@/lib/script-marks";
 
-const readySchema = z.object({ style: z.string(), text: z.string(), seconds: z.number(), draft_id: z.string().nullable() }).nullable();
+const readySchema = z.object({ style: z.string(), text: z.string(), seconds: z.number(), draft_id: z.string().nullable(), added: z.number().default(0) }).nullable();
 
 export function ReadyScript({ T, materialKey, busy, opening, stamp, onOpen }: {
   T: DeskText;
@@ -45,6 +45,11 @@ export function ReadyScript({ T, materialKey, busy, opening, stamp, onOpen }: {
       <p className="mam-hint">
         {t.style}: <b>{t.styles[s.style] ?? s.style}</b>. {t.length.replace("{t}", String(Math.round(s.seconds)))}
       </p>
+      {s.added > 0 && (
+        <p className="mam-hint" data-testid="exv-ready-added">
+          {t.added.replace("{n}", String(s.added))}
+        </p>
+      )}
       <div className="v-ready-text mnb-scroll" tabIndex={0} role="group" aria-label={t.title}>
         {s.text.split("\n").map((line, i) => (
           <p key={i}>{plainText(line)}</p>

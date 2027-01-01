@@ -111,3 +111,33 @@ def test_lazy_ai_is_reported_in_the_voice_board(client, db, lazy):
     assert len(shown) == min(3, len(x["source"]["examples"])) and all(s["say"]["ja"].startswith(x["source"]["examples"][s["ref"] - 1]["ja"][:5]) for s in shown)
     assert any(i["message"].startswith("Tertulis di papan tetapi belum diucapkan") for i in x["issues"])
     assert sentences(shown[0]["say"]["id"])[0] == x["source"]["examples"][0]["ja"] and svc.unsaid(x["source"], x["scenes"])
+
+
+def test_video_script_also_carries_the_other_key_points():
+    """Naskah video memuat kesalahan umum dan beda dengan pola mirip (docs/236), papan bersuara tidak berubah."""
+    s = SOURCE | {"facts": [*SOURCE["facts"], {"label": "Kesalahan umum", "text": "Jangan dipakai untuk hasil yang buruk."}],
+                  "similar": [{"pattern": "～せいで", "difference_id": "Dipakai untuk hasil yang buruk dan ada rasa menyalahkan."}]}
+    assert board_script.rows(s, "id") == board_script.rows(SOURCE, "id") and board_script.rows(s, "en", True) == board_script.rows(s, "en")
+    board = board_script.rows(s, "id", True)
+    notes = [r for r in board if r["role"] == "note"]
+    assert [r.get("head") for r in notes] == [None, "～せいで"] and board[-1]["role"] == "tip"
+    assert board_script.speak(notes[1], "id") == "Bedanya dengan せいで。 Dipakai untuk hasil yang buruk dan ada rasa menyalahkan."
+    assert "ポイント (beda dengan ～せいで)" in board_script.numbered(board)
+    # Yang tidak muat dikurangi dari poin tambahan dulu, isi papan 形 tetap
+    tight = board_script.room(board, "id", sum(speech.seconds(board_script.speak(r, "id"), "id") for r in board if r["role"] != "note") + board_script.BRIDGE + 1)
+    assert [r for r in tight if r["role"] != "note"] == [r for r in board if r["role"] != "note"] and not [r for r in tight if r["role"] == "note"]
+    parts = board_script.fill([_part("intro", "Halo."), _part("summary", "Ayo coba.")], board, "id", s["examples"])
+    assert board_script.unsaid(board, " ".join(p["text"] for p in parts)) == [] and [p["ref"] for p in parts if p["kind"] == "compare"] == [1]
+
+
+def test_sheet_script_is_completed_without_changing_its_own_lines():
+    """Naskah buku satu lembar: kalimatnya tetap, poin yang belum diucapkan disisipkan menurut urutan papan, sampai batas waktunya."""
+    board = board_script.rows(SOURCE, "id", True)
+    lines = ["皆さん、こんにちは！", "Artinya, berkat.", "雨のおかげで、涼しいです。", "Berkat hujan, udaranya sejuk.", "またね。"]
+    out = board_script.complete(lines, board, "id", 200)
+    assert [t for t in out if t in lines] == lines and out[0] == lines[0] and out[-1] == lines[-1]
+    assert board_script.unsaid(board, " ".join(out)) == []
+    assert out.index("Rumusnya, 名詞 ditambah の ditambah おかげで。") < out.index("雨のおかげで、涼しいです。") < out.index("薬を飲んだおかげで、元気になりました。 Berkat minum obat, saya sehat.")
+    assert board_script.complete(lines, board, "id", 0) == lines
+    some = board_script.complete(lines, board, "id", 20)
+    assert lines != some and sum(speech.seconds(t, "id") for t in some) - sum(speech.seconds(t, "id") for t in lines) <= 20
