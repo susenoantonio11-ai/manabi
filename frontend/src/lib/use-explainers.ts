@@ -72,11 +72,11 @@ export function useExplainers(target: ExplainTarget | null): { explained: Explai
         if (alive) setData({ query, list, videos, boards, tips });
       });
     again.current = load;
-    // Versi dibaca sebelum naskah: perubahan di antaranya tetap terdeteksi pada pengecekan berikutnya
+    // Versi diminta lebih dulu tetapi tidak ditunggu, supaya pembahasannya lebih cepat tampil (docs/239)
     void version()
       .then((v) => (seen = v))
-      .catch(() => undefined)
-      .then(load)
+      .catch(() => undefined);
+    void load()
       .catch(() => alive && setData({ query, list: null, videos: [], boards: [], tips: [] }));
     // Narasi yang disimpan atau disetujui admin langsung muncul tanpa memuat ulang halaman
     const check = async () => {

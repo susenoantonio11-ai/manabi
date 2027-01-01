@@ -135,7 +135,7 @@ const player = async (w, h, has) => {
   const s = await open(w, h, { ...student, email: `v${w}${has}-${student.email}` }, has);
   const { p, at, go, shot, flat } = s;
   const phone = w < 700;
-  // Papan bersuara memakai ruang terang (docs/239): di komputer tombolnya di dinding layar dan tidak pernah hilang
+  // Papan bersuara memakai ruang terang (docs/240): di komputer tombolnya di dinding layar dan tidak pernah hilang
   const wall = has === "script" && !phone;
   const name = `${has} ${w}px`;
   const id = has === "video" ? "explainer-video-player" : "explainer-player";
@@ -328,7 +328,7 @@ const edit = async () => {
   await m.p.context().close();
 };
 
-/* ---------- Papan bersuara di Tambah Materi (docs/239): ruang dan tombol yang sama dengan ruang kelas ---------- */
+/* ---------- Papan bersuara di Tambah Materi (docs/240): ruang dan tombol yang sama dengan ruang kelas ---------- */
 const desk = async () => {
   for (const [w, h] of [[1440, 900], [390, 844], [360, 800]]) {
     const { p, at, flat } = await open(w, h, official);

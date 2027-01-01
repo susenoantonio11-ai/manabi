@@ -45,7 +45,10 @@ async function parseError(res: Response): Promise<ApiError> {
 
 type Options = Omit<RequestInit, "body"> & { body?: unknown; retry?: boolean };
 
-export async function api<T>(path: string, schema: z.ZodType<T> | null, opts: Options = {}): Promise<T> {
+/** Permintaan baca yang sama dan masih berjalan dipakai bersama (mis. /users/me diminta header dan halamannya sekaligus, docs/239). */
+const reading = new Map<string, Promise<unknown>>();
+
+async function request(path: string, schema: boolean, opts: Options): Promise<unknown> {
   const { body, retry = true, headers, ...rest } = opts;
   let res: Response;
   try {
@@ -62,16 +65,32 @@ export async function api<T>(path: string, schema: z.ZodType<T> | null, opts: Op
   if (path.startsWith("/auth/") && res.ok) ended = false;
   if (res.status === 401 && retry && !path.startsWith("/auth/")) {
     const knew = ended;
-    if ((await tryRefresh()) || (ended && !knew)) return api(path, schema, { ...opts, retry: false });
+    if ((await tryRefresh()) || (ended && !knew)) return request(path, schema, { ...opts, retry: false });
   }
   if (!res.ok) throw await parseError(res);
-  if (res.status === 204 || schema === null) return undefined as T;
+  if (res.status === 204 || !schema) return undefined;
+  return res.json();
+}
 
-  const json = await res.json();
+export async function api<T>(path: string, schema: z.ZodType<T> | null, opts: Options = {}): Promise<T> {
+  let json: unknown;
+  if (schema && !Object.keys(opts).length) {
+    let p = reading.get(path);
+    if (!p) {
+      p = request(path, true, opts).finally(() => reading.get(path) === p && reading.delete(path));
+      reading.set(path, p);
+    }
+    json = await p;
+  } else {
+    // Ada yang diubah: bacaan yang masih berjalan bisa berisi data lama, jadi tidak dipakai lagi
+    if (opts.method && opts.method !== "GET") reading.clear();
+    json = await request(path, schema !== null, opts).finally(() => opts.method && opts.method !== "GET" && reading.clear());
+  }
+  if (json === undefined || !schema) return undefined as T;
   const parsed = schema.safeParse(json);
   if (!parsed.success) {
     console.error("Respons API tidak sesuai skema", path, parsed.error.issues);
-    throw new ApiError(res.status, "invalid_response", "Format respons server tidak valid");
+    throw new ApiError(200, "invalid_response", "Format respons server tidak valid");
   }
   return parsed.data;
 }

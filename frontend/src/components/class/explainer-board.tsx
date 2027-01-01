@@ -89,7 +89,7 @@ function Show({ on, children, className = "" }: { on: boolean; children: ReactNo
   );
 }
 
-/** Tulisan yang tidak muat di papannya dikecilkan dulu sampai muat, baru digulung bila terlalu kecil (docs/239). */
+/** Tulisan yang tidak muat di papannya dikecilkan dulu sampai muat, baru digulung bila terlalu kecil (docs/240). */
 function useShrink(box: RefObject<HTMLElement | null>, key: string) {
   useLayoutEffect(() => {
     const el = box.current;

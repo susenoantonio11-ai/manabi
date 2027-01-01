@@ -60,7 +60,7 @@ const label = async () => {
     const text = await at("virtual-panel-explain").innerText();
     if (/N[1-5]\b/.test(text.replace(/JLPT N\d/g, ""))) throw new Error(`papan masih menulis level JLPT: ${text.slice(0, 120)}`);
     if (text.includes("JFT A")) return;
-    await at("explainer-track").press("ArrowRight"); // di komputer bagiannya dipilih dari Alur (docs/239)
+    await at("explainer-track").press("ArrowRight"); // di komputer bagiannya dipilih dari Alur (docs/240)
     await page.waitForTimeout(300);
   }
   throw new Error("label JFT tidak tampil di papan");

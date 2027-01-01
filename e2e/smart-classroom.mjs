@@ -25,6 +25,25 @@ await open("/smart-classroom");
 ok(new URL(p.url()).pathname === "/smart-classroom", "tamu bisa membuka halamannya tanpa login");
 ok((await p.locator(".smr-top, .smr-lang, .smr-steps, .smr-cur").count()) === 0, "halaman promosi lama tidak ada lagi");
 ok((await see("smart-room-enter").getAttribute("href")) === "/grammar/learn?level=3", "pilihan awal Grammar N3");
+// Pintunya tampil tanpa menunggu skrip dan status akun, sudah selebar layar sejak HTML-nya (docs/239)
+for (const width of [1440, 390, 360]) {
+  const still = await browser.newContext({ viewport: { width, height: 900 } });
+  const s = await still.newPage();
+  await s.route("**/_next/static/chunks/*.js", () => undefined);
+  await s.goto(`${B}/smart-classroom`, { waitUntil: "commit" });
+  await s.locator(".sdr-room").waitFor({ timeout: 5000 });
+  const box = await s.locator(".sdr-room").boundingBox();
+  ok(box && Math.round(box.width) === width && box.x === 0, `ruangnya sudah ada di HTML di ${width}px`);
+  await still.close();
+}
+{
+  const slow = await browser.newPage();
+  await slow.route("**/api/v1/users/me", () => undefined);
+  await slow.goto(`${B}/smart-classroom`);
+  await slow.locator('[data-testid="smart-room-enter"]:visible').waitFor({ timeout: 5000 });
+  ok(true, "pintunya tetap tampil selama status akun belum dijawab");
+  await slow.close();
+}
 for (const width of [1440, 390]) {
   await p.setViewportSize({ width, height: 900 });
   await see("smart-room-pick").click();

@@ -342,7 +342,7 @@ export function ExplainerPlayer({ scripts, sound, draft = false, room }: { scrip
   );
   const stage = (
     <>
-      {/* Ruang terang yang sama dengan video Sensei seluruh badan, hanya tanpa Senseinya (docs/239) */}
+      {/* Ruang terang yang sama dengan video Sensei seluruh badan, hanya tanpa Senseinya (docs/240) */}
       <i data-full="" hidden />
       <ExplainerBoard key={`${script.id}-${index}`} source={script.source} scene={scene} lang={lang} progress={progress} tip={index === tipScene(script.scenes)} />
       {waiting && (

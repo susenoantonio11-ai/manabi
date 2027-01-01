@@ -10,7 +10,9 @@ fi
 
 # FORWARDED_ALLOW_IPS: siapa yang dipercaya mengisi X-Forwarded-For. "*" hanya aman bila
 # PROXY_SHARED_SECRET aktif (backend menolak request yang tidak lewat proxy frontend).
+# timeout-keep-alive: bawaannya 5 detik, lebih pendek dari sambungan yang disimpan frontend, sehingga permintaan kadang terputus (500) dan
+# halaman menampilkan "Could not load session" (docs/239).
 exec uvicorn app.main:app --host 0.0.0.0 --port "${PORT:-8000}" \
   --workers "${WEB_CONCURRENCY:-1}" \
   --proxy-headers --forwarded-allow-ips="${FORWARDED_ALLOW_IPS:-127.0.0.1}" \
-  --no-server-header --timeout-graceful-shutdown 20
+  --no-server-header --timeout-graceful-shutdown 20 --timeout-keep-alive 75

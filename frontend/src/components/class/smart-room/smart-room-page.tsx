@@ -79,6 +79,10 @@ export function SmartRoomPage() {
   const [pick, setPick] = usePick();
   const [open, setOpen] = useState(false);
   const zone = useRef<HTMLElement>(null);
+  // Ruang kelas pilihannya disiapkan lebih dulu, jadi tombol masuk langsung membukanya (docs/239)
+  const router = useRouter();
+  const href = hrefOf(pick);
+  useEffect(() => router.prefetch(href), [router, href]);
   useEffect(() => {
     if (!open) return;
     const out = (e: PointerEvent) => !(e.target as Element).closest("[data-picker]") && setOpen(false);

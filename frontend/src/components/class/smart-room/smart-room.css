@@ -1,7 +1,7 @@
 /* Ukuran judul, teks, dan tombol .smr yang dipakai bersama halaman Smart Exam Room dan halaman depan kelas. Selebar layar lewat html[data-class-front].
    Halaman Smart Classroom sendiri ada di smart-door.css (docs/225). */
 html[data-class-front] .manabi-main { max-width: none; padding: 0; }
-html[data-class-front] .mcl-crumbs { width: 100%; max-width: var(--mnb-page-max); margin: 0 auto; padding: 1.25rem var(--mnb-page-gutter) 1rem; }
+html[data-class-front] .mcl-crumbs, .sdr-crumbs .mcl-crumbs { width: 100%; max-width: var(--mnb-page-max); margin: 0 auto; padding: 1.25rem var(--mnb-page-gutter) 1rem; }
 
 .smr { --f: var(--bk-zen), var(--font-sans-jp), sans-serif; overflow-x: clip; color: #10131c; font-size: 16px; line-height: 1.55; }
 /* Aturan :lang(ja) di globals.css untuk teks bacaan tidak berlaku di judul dan gambar halaman ini */

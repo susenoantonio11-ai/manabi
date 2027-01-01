@@ -371,7 +371,7 @@
 }
 /* Avatar sampai paha: sedikit ke kiri supaya ada ruang kosong di kanannya (user 2026-12-31 19:01 WIB) */
 .exp.exp:has([data-full]) .exp-screen.is-video:not(.is-framed) > .exp-figure:has([data-half]) { left: calc(var(--ox) + var(--sw) * 0.08); }
-/* Papan bersuara (docs/239): ruang yang sama tanpa Sensei, jadi tulisannya memakai seluruh papan */
+/* Papan bersuara (docs/240): ruang yang sama tanpa Sensei, jadi tulisannya memakai seluruh papan */
 .exp.exp:has([data-full]) .exp-screen.is-voice > .exb.avr-chalk { padding-left: 24px; }
 @media (max-width: 760px) {
   /* Ponsel: papan selebar layar, ucapannya di antara papan dan tombol */
@@ -381,7 +381,7 @@
   .is-room .exp-screen.is-voice[data-controls] .exp-cc { padding: 3px 10px; font-size: 14px; line-height: 1.4; }
   .is-room .exp-screen.is-voice[data-controls="on"] .exp-cc { bottom: 78px; }
 }
-/* Teks ucapan di bawah baris tombol, supaya tidak menutupi tulisan papan dan tombolnya (docs/239) */
+/* Teks ucapan di bawah baris tombol, supaya tidak menutupi tulisan papan dan tombolnya (docs/240) */
 .exp.is-room .exp-screen.is-wall[data-controls] .exp-cc { top: calc(var(--oy) + var(--sh) * 0.755); bottom: auto; right: calc(var(--sw) * 0.16); left: calc(var(--sw) * 0.2); padding: 0.3em 0.9em; font-size: clamp(13px, calc(var(--sw) * 0.0135), 20px); }
 /* Tambah Materi menghitamkan semua tombolnya */
 .is-solo .pls-line button { color: #fff; }
