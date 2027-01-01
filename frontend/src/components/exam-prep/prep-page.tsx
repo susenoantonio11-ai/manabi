@@ -87,7 +87,7 @@ export function PrepPage() {
         </div>
       </header>
 
-      <PrepChoices key={here} T={T} locale={locale} at={at} access={exam} onGo={go} amount={PREP_AMOUNTS.find((x) => x === params.get("count"))} sample={admin && data && !all.total ? prepSampleHref(at) : null} />
+      <PrepChoices key={`pick-${here}`} T={T} locale={locale} at={at} access={exam} onGo={go} amount={PREP_AMOUNTS.find((x) => x === params.get("count"))} sample={admin && data && !all.total ? prepSampleHref(at) : null} />
 
       <PrepAnalysisView T={T} at={at} rows={rows} data={data} busy={start.busy} onDrill={(key, body) => void start.start(key, body)} />
       <PrepMissList

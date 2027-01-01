@@ -10,7 +10,7 @@ import uuid
 from collections import Counter
 from dataclasses import dataclass, field
 
-from sqlalchemy import func, select
+from sqlalchemy import func, not_, select
 from sqlalchemy.orm import Session
 
 from app.models import ExamSession, GrammarPattern, Question, QuestionExplanation, QuestionOption, ReadingPassage, User, UserAnswer
@@ -19,9 +19,10 @@ from app.models.enums import Category, ExamKind, ExamStatus, ExplanationKind, Pr
 from app.models.learning import ExamSessionQuestion
 from app.schemas.practice import PrepAnalysis, PrepBar, PrepHeard, PrepMissesOut, PrepOut, PrepPick, PrepRow, PrepSessionIn, PrepTime
 from app.schemas.question_bank import CatalogSessionIn
+from app.services import exam_program
 from app.services import learning_catalog_service as catalog
 from app.services.lesson_material import _MONDAI, LISTENING, reading_type
-from app.services.practice_service import _err, _store, reveal_of, session_items
+from app.services.practice_service import _err, _gradable, _store, question_level, reveal_of, session_items
 from app.services.study_room import Entry, State, entry_state
 
 K, V, G, R, L = Category.KANJI, Category.VOCABULARY, Category.GRAMMAR, Category.READING, Category.LISTENING
@@ -107,8 +108,17 @@ def _pool(db: Session, user: User, exam: str, level: int) -> tuple[list[uuid.UUI
     return list(found), found
 
 
+def _bank(db: Session, user: User, exam: str, level: int) -> dict[uuid.UUID, int]:
+    """Soal yang bisa diambil tombol Mulai (`exam_setup.load`). Tanpa ini jawaban siswa hilang dari analisis dan pembahasan (docs/230)."""
+    jft = exam_program.is_jft(db)
+    stmt = select(Question.id).where(_gradable(user, False), Question.category.in_(CATS))
+    return dict.fromkeys(db.scalars(stmt.where(jft) if exam == "jft" else stmt.where(not_(jft), question_level() == level)), level)
+
+
 def load(db: Session, user: User, exam: str, level: int) -> list[Item]:
-    ids, levels = _pool(db, user, exam, level)
+    _, levels = _pool(db, user, exam, level)
+    levels = {**_bank(db, user, exam, level), **levels}
+    ids = list(levels)
     if not ids:
         return []
     items: dict[uuid.UUID, Item] = {}

@@ -88,11 +88,14 @@ if (!ONLY || ONLY === "real") {
   await t("study-next").click();
   await t("study-option-4").click();
   await t("study-outcome").waitFor();
-  ok(sent.length === 2 && sent.every((x) => x.time_spent_ms > 0), "waktu mengerjakan dikirim bersama jawaban");
+  // Kunci soal uji tidak sama di semua paket: teruskan sampai ada satu yang salah
+  for (let i = 0; i < 6 && (await p.locator('[data-testid=study-outcome][data-state="again"]:visible').count()) === 0; i++) { await t("study-next").click(); await t("study-outcome").waitFor({ state: "detached" }); await t("study-option-3").click(); await t("study-outcome").waitFor(); }
+  ok(sent.length >= 2 && sent.every((x) => x.time_spent_ms > 0), "waktu mengerjakan dikirim bersama jawaban");
   await t("study-result").click();
   await t("done-prep").click();
   await t("prep-page").waitFor();
-  await p.waitForFunction(() => !document.querySelector('[data-testid="prep-misses"][data-sample]') && document.querySelector('[data-testid="miss-open"]'));
+  // Next menyimpan halaman sebelumnya tersembunyi di DOM, jadi yang diperiksa hanya yang terlihat
+  await p.waitForFunction(() => { const e = [...document.querySelectorAll('[data-testid="prep-misses"]')].find((x) => x.offsetParent); return e && !e.dataset.sample && e.querySelector('[data-testid="miss-open"]'); });
   const after = await prepOf(api);
   ok(of(after, "grammar").reduce((a, r) => a + r.again, 0) > 0 && (await t("prep-analysis").getAttribute("data-sample")) === null, "analisis dari jawaban siswa, bukan contoh");
   ok(/Salah \d+ dari \d+/.test(await t("prep-picks").innerText()), "pasangan yang tertukar terbaca");

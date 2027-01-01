@@ -147,3 +147,16 @@ def test_other_learners_are_not_mixed(client, db, pool):
     _answer(client, s, s["items"][0], 2)
     register(client, email="lain@example.com")
     assert client.get(f"{P}/prep/misses?exam=jlpt&level=3").json()["total"] == 0
+
+
+def test_answers_to_any_bank_question_are_counted(client, db):
+    """Tombol Mulai mengambil soal dari seluruh bank di levelnya, jadi jawabannya wajib muncul di analisis (docs/230)."""
+    from tests.test_exam_setup import _kinds
+    from tests.test_exam_setup import _start as begin
+    register(client)
+    _kinds(client, db, 3, "Koleksi belum ditransfer", {"fill_blank": 5}, "grammar")
+    s, _ = begin(client, kind="prep", level=3, category="grammar", count=5, reveal="each")
+    _answer(client, s, s["items"][0], 3)
+    assert _row(client, "文の文法１") == (0, 0, 1, 4)
+    out = client.get(f"{P}/prep/misses?exam=jlpt&level=3&category=grammar&limit=3").json()
+    assert [i["question_id"] for i in out["items"]] == [s["items"][0]["question_id"]]

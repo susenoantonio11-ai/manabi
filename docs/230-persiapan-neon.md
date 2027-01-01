@@ -12,5 +12,7 @@ disuruh kerjakan 07:45 WIB ("kerjakan semua").
 - Halaman soal tetap putih, daftar nomor di kertas titik-titik timbul. Semua alat Ruang Belajar tetap ada.
 - Layar penuh Ruang Belajar: di komputer bacaan memanjang dengan soal di bawahnya, ditambah tombol "Bacaan layar penuh" (sama dengan aturan 188).
   Tombol itu kini juga menutupi panel atas saat ruangnya tidak layar penuh, di Ruang Belajar dan di ruang ujian.
+- Analisis dan pembahasan menghitung semua soal yang bisa diambil tombol Mulai (`_bank` di `exam_prep.py`). Sebelumnya hanya materi yang ditransfer,
+  jadi jawaban untuk soal bank lain tidak pernah muncul.
 
 Dijaga `e2e/prep-page.mjs`, `e2e/exam-prep.mjs`, `e2e/exam-setup.mjs`, dan `e2e/study-room.mjs` sampai 360 px.
