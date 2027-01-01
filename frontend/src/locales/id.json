@@ -5575,6 +5575,7 @@
     "perClass": "Khusus satu kelas",
     "perClassDesc": "Kelas tanpa video khusus memakai video panduan semua kelas.",
     "slot": {
+      "home-promo": "Video di layar pertama beranda",
       "home-classroom": "Smart Classroom di beranda",
       "jlpt-demo": "Video demo halaman JLPT",
       "class-guide": "Video panduan semua kelas",
@@ -5592,7 +5593,7 @@
       "guide-vocabulary-learn": "Vocabulary Master Class"
     },
     "hint": {
-      "home-classroom": "Ukuran paling pas 16:9. Diputar berulang tanpa suara di layar besar kota, menggantikan animasi lima adegannya. Belum ada video = animasinya yang tampil.",
+      "home-promo": "Ukuran paling pas 16:9. Diputar berulang tanpa suara di layar pertama beranda, menggantikan gambar contoh pelajarannya. Belum ada video = gambarnya yang tampil.",
       "jlpt-demo": "Ukuran paling pas 16:9. Ukuran lain tetap tampil utuh.",
       "class-guide": "Ukuran paling pas 16:9. Tampil di halaman awal setiap kelas.",
       "classroom-promo": "Ukuran paling pas 16:9. Diputar di layar besar halaman Smart Classroom, dengan suara, setelah pengunjung menekan Tonton video. Tombolnya baru tampil setelah videonya ada."

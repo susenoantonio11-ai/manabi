@@ -60,14 +60,14 @@ await at(admin, "pv-publish").click();
 await at(admin, "pv-done").waitFor();
 ok((await slot("guide-lesson").getByTestId("pv-state").innerText()).includes("jlpt.webm · 1920 x 818"), "video panduan Materi dari Sensei tayang");
 
-// Beranda: video menggantikan animasi lima adegan di layar besar, berulang tanpa suara
-await slot("home-classroom").getByTestId("pv-replace").click();
+// Beranda: video menggantikan gambar contoh pelajaran di layar pertama, berulang tanpa suara
+await slot("home-promo").getByTestId("pv-replace").click();
 await upload("guide.webm");
 await at(admin, "pv-publish").click();
 await at(admin, "pv-done").waitFor();
 await student.goto(`${B}/`);
 await student.waitForFunction(() => { const v = document.querySelector("[data-testid=ht-video]"); return v?.currentTime > 0.3 && v.videoWidth === 1280 && v.muted && v.loop; });
-ok((await at(student, "ht-scene").count()) === 0, "beranda: video baru menggantikan animasi kelas");
+ok((await student.locator("[data-testid=ht-pic] > img").count()) === 0, "beranda: video baru menggantikan gambar contoh");
 
 // Video panduan semua kelas, lalu khusus satu kelas
 await slot("class-guide").getByTestId("pv-replace").click();

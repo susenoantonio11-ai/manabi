@@ -1,5 +1,4 @@
-// E2E beranda "/" (docs/159): pita dan panel atas yang selalu terlihat, animasi kelas lima adegan, shinkansen pembawa ajakan (docs/164), delapan program (docs/216), papan
-// yang bisa ditulisi, papan jadwal, contoh soal, kartu ujian, tanya Sensei, tiga bahasa, komputer dan ponsel.
+// E2E beranda promosi "/" (docs/242): layar pertama dan videonya, coba tiga hal, kereta program, paket, delapan program, panel Persiapan, tiga bahasa, komputer dan ponsel.
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";
 const require = createRequire(import.meta.url);
@@ -20,15 +19,9 @@ const open = async (width, height, locale = "id", scale = 1) => {
   await page.goto(`${B}/`);
   await page.getByTestId("landing-page").waitFor();
   await page.evaluate(() => document.fonts.ready);
-  // Tombol dan pergantian adegan baru hidup sesudah React terpasang
-  await page.waitForFunction(() => Object.keys(document.querySelector(".ht-clock") ?? {}).some((k) => k.startsWith("__react")));
+  // Tombolnya baru hidup sesudah React terpasang
+  await page.waitForFunction(() => Object.keys(document.querySelector("[data-testid=pm-train-pause]") ?? {}).some((k) => k.startsWith("__react")));
   return page;
-};
-/** Mengakhiri adegan sekarang, seperti saat waktunya habis. */
-const next = async (page) => {
-  const now = await page.getByTestId("ht-scene").getAttribute("data-scene");
-  await page.evaluate(() => document.getAnimations().find((a) => a.animationName === "ht-clock").finish());
-  await page.waitForFunction((n) => document.querySelector("[data-testid=ht-scene]").dataset.scene !== n, now);
 };
 const wide = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 const shoot = async (page, name) => {
@@ -41,7 +34,7 @@ const one = (s) => s.replace(/\s+/g, " ").trim();
 /** Menulis goresan ke-n di papan dengan tetikus, mengikuti (atau sengaja melenceng dari) garis contohnya. */
 const stroke = async (p, n, wrong = false) => {
   const pts = await p.getByTestId("ht-pad").evaluate((e, [n, wrong]) => {
-    const path = e.querySelectorAll("path:not(.ht-guide)")[n], m = path.getScreenCTM(), l = path.getTotalLength();
+    const path = e.querySelectorAll("path:not(.is-guide)")[n], m = path.getScreenCTM(), l = path.getTotalLength();
     const line = Array.from({ length: 15 }, (_, i) => { const q = path.getPointAtLength((l * i) / 14).matrixTransform(m); return [q.x, q.y]; });
     return wrong ? line.reverse() : line;
   }, [n, wrong]);
@@ -53,60 +46,83 @@ const stroke = async (p, n, wrong = false) => {
 const desktop = async () => {
   const p = await open(1440, 900);
   const at = (id) => p.getByTestId(id);
-  ok(one(await p.locator("h1").innerText()) === "Kelas bahasa Jepang yang datang ke kamu.", "judul layar pertama");
+  ok(one(await p.locator("h1").innerText()) === TITLES.id, "judul layar pertama");
   await shoot(p, "home-1440");
   ok((await wide(p)) === 0, "komputer: tidak ada geser samping");
   const dead = await p.evaluate(() => [...document.querySelectorAll('.lp a[href^="#"], .lp a[href^="/#"]')].map((a) => a.hash).filter((h) => !document.querySelector(h)));
   ok(!dead.length, `semua tautan di dalam halaman punya tujuan ${dead}`);
-  // Teks terang hanya di atas bidang gelap: layar kelas, gambar kartu, papan tulis, papan jadwal, biru ujian, tombol. Biru nila dan merah hanya di judul kuas
-  const pale = await p.evaluate(() => [...document.querySelectorAll(".ht main *")].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && !e.closest("svg, .hc, .hp, .ht-board, .ht-led, .ht-exam, .ht-brush, .ht-cta, .ht-row, [aria-pressed=true]") && !["rgb(16, 19, 28)", "rgb(17, 17, 17)"].includes(getComputedStyle(e).color)).map((e) => `${e.className} ${getComputedStyle(e).color}`));
-  ok(!pale.length, `teks hitam di bidang terang ${[...new Set(pale)]}`);
-  ok(!/gratis|Rp ?\d|diskon|\d+ siswa/i.test(await p.locator("main").innerText()), "tanpa harga, potongan, atau jumlah siswa");
+  for (const id of ["program", "jam1", "jam5", "sensei", "filosofi", "paket"]) ok((await p.locator(`#${id}`).count()) === 1, `tanda #${id} ada`);
+  const text = await p.locator("main").innerText();
+  ok(!/gratis|tanpa biaya|•••|diskon|\d+ siswa/i.test(text), "tanpa kata gratis, harga kosong, atau jumlah siswa");
+  ok(/Harga segera diumumkan|Rp/.test(text) && text.includes("bukan ujian resmi"), "harga ditulis jujur, dan simulasinya disebut bukan ujian resmi");
+  // Huruf ramping (user 2027-01-01 17:42 WIB)
+  const big = await p.evaluate(() => [...document.querySelectorAll(".pm main :is(h2, h3, p, a, button, dd)")].filter((e) => !e.closest("[aria-hidden=true]") && parseFloat(getComputedStyle(e).fontSize) > 24).map((e) => e.className || e.innerText.slice(0, 20)));
+  ok(big.every((x) => x.includes("brush")), `huruf tidak ada yang membesar ${big}`);
   // Pita promosi dan panel atas selalu terlihat
   for (const y of [0, 900, 3000]) {
     await p.evaluate((v) => scrollTo({ top: v, behavior: "instant" }), y);
     const [promo, header] = await p.evaluate(() => [".lp-promo", ".lp-header"].map((x) => document.querySelector(x).getBoundingClientRect()).map((r) => [Math.round(r.top), Math.round(r.bottom)]));
     ok(promo[0] === 0 && header[0] === promo[1], `digulung ${y}: pita dan panel atas tetap di tempatnya`);
   }
-  await p.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
-  // Delapan program (docs/216): empat program utama terlihat, sisanya dibuka tombol, kartu menumpang di panel kuning
-  const hrefs = () => p.locator(".ht-cards a").evaluateAll((e) => e.filter((x) => x.offsetParent).map((x) => x.getAttribute("href")));
-  ok((await hrefs()).join() === "/course/jlpt,/course/jft,/course/introduce-to-japanese,/grammar", "empat program utama terlihat lebih dulu");
-  const lap = await p.evaluate(() => { const c = document.querySelector(".ht-canvas").getBoundingClientRect(), a = document.querySelector(".ht-cards a").getBoundingClientRect(); return a.top < c.bottom - 40 && a.bottom > c.bottom + 40 && getComputedStyle(document.querySelector(".ht-cards a")).backgroundColor === "rgb(255, 255, 255)"; });
-  ok(lap, "kartu putih menumpang di tepi bawah panel kuning");
-  ok(one(await at("ht-all").innerText()) === "Lihat semua program" && (await at("ht-all").getAttribute("aria-expanded")) === "false", "tombol Lihat semua program");
-  await at("ht-all").click();
-  ok((await hrefs()).join() === "/course/jlpt,/course/jft,/course/introduce-to-japanese,/grammar,/vocabulary,/kanji,/practice/reading,/practice/choukai", "tombol membuka empat kelas lain, delapan program tetap terjangkau");
-  await at("ht-all").click();
-  ok((await hrefs()).length === 4 && one(await at("ht-all").innerText()) === "Lihat semua program", "tombol menutupnya lagi");
-  // Animasi kelas dan shinkansen
-  const scene = () => at("ht-scene").getAttribute("data-scene");
-  const train = () => p.locator(".lp-promo-track").evaluate((e) => e.getBoundingClientRect().left);
-  const seen = [];
-  for (let i = 1; i <= 5; i++) {
-    seen.push(await scene());
-    // Semua isi adegan selesai muncul sebelum adegannya berganti
-    const late = await p.evaluate(() => {
-      const end = (a) => a.effect.getComputedTiming().endTime;
-      const all = document.getAnimations(), clock = all.find((a) => a.animationName === "ht-clock");
-      return all.filter((a) => a.effect.target.closest(".hc") && end(a) > end(clock) - 1500 && !["hc-first", "hc-typing"].includes(a.animationName)).map((a) => a.animationName);
-    });
-    ok(!late.length, `adegan ${i} selesai sebelum berganti ${late}`);
-    await next(p);
+  // Tamu: paket, kelas contoh, pendaftaran
+  ok((await at("lp-hero-start").getAttribute("href")) === "#paket" && (await at("lp-cta").getAttribute("href")) === "#paket" && (await at("ht-see-classroom").getAttribute("href")) === "/smart-classroom", "tombol tamu menuju paket dan kelas contoh");
+  ok((await at("pm-pack-1").getByRole("link").getAttribute("href")) === "/register", "paket bundling menuju pendaftaran");
+  const hrefs = await p.locator("[data-testid^=ht-class-]").evaluateAll((e) => e.map((x) => x.getAttribute("href")).sort());
+  ok(hrefs.join() === "/course/introduce-to-japanese,/course/jft,/course/jlpt,/grammar,/kanji,/practice/choukai,/practice/reading,/vocabulary", "delapan program terjangkau");
+  // Kotak menulis
+  await p.evaluate(() => (location.hash = "#jam1"));
+  await p.waitForFunction(() => { const y = document.querySelector("#jam1").getBoundingClientRect().top, h = document.querySelector(".lp-header").getBoundingClientRect().bottom; return y > h - 12 && y < h + 90; });
+  ok(true, "tautan #jam1 berhenti di bawah panel atas");
+  await at("ht-pad").scrollIntoViewIfNeeded();
+  await stroke(p, 0, true);
+  ok((await at("ht-say").innerText()).startsWith("Belum pas"), "goresan terbalik ditolak");
+  for (let k = 0; k < 3; k++) await stroke(p, k);
+  ok((await p.locator("[data-testid=ht-pad] .is-done").count()) === 3, "あ selesai ditulis, 3 goresan");
+  await at("ht-redo").click();
+  ok(!(await p.locator("[data-testid=ht-pad] .is-done").count()), "tulisannya bisa dihapus");
+  await p.locator(".pm-options button").nth(0).click();
+  ok((await at("ht-why").innerText()).startsWith("Belum tepat") && (await p.locator(".pm-options .is-right").innerText()).includes("おくれて"), "jawaban salah menampilkan jawaban benar dan alasannya");
+  await p.locator(".pm-options button").nth(1).click();
+  ok((await at("ht-why").innerText()).startsWith("Benar"), "jawaban benar");
+  const said = await at("ht-answer").innerText();
+  await p.locator(".pm-asks button").nth(1).click();
+  ok((await at("ht-answer").innerText()) !== said, "pertanyaan lain, jawaban lain");
+  // Kereta program
+  const left = (k) => at(`pm-train-${k}`).evaluate((e) => Math.round(e.getBoundingClientRect().left));
+  await at("pm-promo").scrollIntoViewIfNeeded();
+  await at("pm-stop-1").click();
+  const far = await left(1);
+  await p.waitForTimeout(1200);
+  const near = await left(1);
+  ok(near < far && far > 100, `kereta datang dari kanan (${far} ke ${near})`);
+  await at("pm-train-pause").click();
+  const names = ["Persiapan & Simulasi Ujian JFT", "Persiapan & Simulasi Ujian JLPT", "Introduce to Japanese", "Grammar Master Class", "Paket Bundling"];
+  for (const [k, name] of names.entries()) {
+    await at(`pm-stop-${k}`).click();
+    const shown = await p.evaluate(() => { const box = document.querySelector(".pm-station").getBoundingClientRect(); return [...document.querySelectorAll(".pm-offer h3")].filter((e) => { const r = e.getBoundingClientRect(); return r.width && getComputedStyle(e.closest(".pm-train")).visibility !== "hidden" && r.left >= box.left && r.right <= box.right; }).map((e) => e.innerText); });
+    ok(shown.join() === name, `perhentian ${k + 1}: hanya ${name} ${shown}`);
   }
-  ok(seen.join() === "1,2,3,4,5" && (await scene()) === "1", "lima adegan berganti sendiri lalu berulang");
-  const from = await train();
-  await p.waitForTimeout(600);
-  ok((await train()) < from, "shinkansen di pita berjalan dari kanan ke kiri");
-  ok((await p.locator(".lp-promo ul").first().locator(".lp-nose").count()) === 2 && !(await p.locator(".ht-train, .ht-town, .ht-bridge").count()), "kereta hanya di pita, kota dan jembatan rel sudah tidak ada");
-  ok(!(await p.locator(".ht-line, [data-testid^=ht-station]").count()), "kotak biru lima stasiun sudah tidak ada");
-  await at("ht-pic").hover();
-  await p.locator(".ht-pause").click();
-  await p.waitForTimeout(100);
-  ok((await p.locator(".ht-pause").getAttribute("aria-label")) === "Putar", "jeda menghentikan animasi");
-  ok(!(await p.locator("[data-testid=ht-unmute], [data-testid=ht-full]").count()), "animasi tanpa suara tidak menawarkan tombol suara");
-  await at("ht-pic").hover();
-  await p.locator(".ht-pause").click();
+  const still = await left(4);
+  await p.waitForTimeout(500);
+  ok((await left(4)) === still, "jeda menghentikan kereta");
+  // Panel Persiapan
+  await at("pm-prep").scrollIntoViewIfNeeded();
+  await at("pm-prep-pause").click();
+  const seen = (sel) => p.evaluate((s) => { const e = document.querySelector(s); let o = 1; for (let x = e; x; x = x.parentElement) { const c = getComputedStyle(x); o = c.visibility === "hidden" || c.display === "none" ? 0 : o * c.opacity; } return o > 0.5; }, sel);
+  for (const [i, steps] of [[0, 5], [1, 5]]) {
+    await at(`pm-tab-${i}`).click();
+    ok((await seen(`[data-testid=${["pm-listen", "pm-read"][i]}]`)) && !(await seen(`[data-testid=${["pm-read", "pm-listen"][i]}]`)), `${["聴解", "読解"][i]} N3 tampil sendiri`);
+    for (let k = 0; k < steps; k++) {
+      await at(`pm-step-${i}-${k}`).click();
+      ok((await at(`pm-step-${i}-${k}`).getAttribute("class"))?.includes("is-on"), `langkah ${i + 1}.${k + 1}`);
+      if (SHOTS) await at("pm-prep").screenshot({ path: `${SHOTS}/prep-${i}-${k}.png` });
+    }
+  }
+  await at("pm-sound").click();
+  await p.waitForFunction(() => { const a = document.querySelector("[data-testid=pm-audio]"); return !a.paused && a.currentTime > 0.3; });
+  ok(true, "suara soal mendengar menyala lewat tombolnya");
+  await at("pm-sound").click();
+  ok(await at("pm-audio").evaluate((a) => a.paused), "suara bisa dimatikan");
   // Salam mengikuti jam perangkat, juga saat halamannya dibiarkan terbuka
   const clockCtx = await browser.newContext();
   await clockCtx.addInitScript(() => localStorage.setItem("manabi.locale", "id"));
@@ -124,41 +140,14 @@ const desktop = async () => {
     await hello(`${h}.00`, words);
   }
   await clock.context().close();
-  // Papan tulis
-  await p.evaluate(() => (location.hash = "#jam1"));
-  await p.waitForFunction(() => { const y = document.querySelector("#jam1").getBoundingClientRect().top, h = document.querySelector(".lp-header").getBoundingClientRect().bottom; return y > h - 12 && y < h + 24; });
-  ok(true, "tautan #jam1 berhenti tepat di bawah panel atas");
-  await at("ht-pad").scrollIntoViewIfNeeded();
-  await stroke(p, 0, true);
-  ok((await at("ht-say").innerText()).startsWith("Belum pas"), "goresan terbalik ditolak");
-  for (const [i, n] of [[0, 3], [1, 4], [2, 6]]) {
-    if (i) await p.locator(".ht-letters button").nth(i).click();
-    for (let k = 0; k < n; k++) await stroke(p, k);
-    ok((await p.locator("[data-testid=ht-pad] .is-done").count()) === n && !(await p.locator(".ht-dot").count()), `huruf ${"あ木休"[i]} selesai ditulis, ${n} goresan`);
-  }
-  await at("ht-redo").click();
-  ok(!(await p.locator("[data-testid=ht-pad] .is-done").count()), "papan bisa dihapus");
-  // Menit belajar, soal, kartu ujian, Sensei
-  const lead = await at("ht-time-lead").innerText();
-  await at("ht-min-45").click();
-  ok((await at("ht-time-lead").innerText()) !== lead && (await at("ht-min-45").innerText()).includes("質問"), "45 menit: keterangannya berganti dan ada sesi tanya jawab");
-  await p.locator(".ht-options button").nth(0).click();
-  ok((await at("ht-why").innerText()).startsWith("Belum tepat") && (await p.locator(".ht-options .is-right").innerText()).includes("おくれて"), "jawaban salah menampilkan jawaban benar dan alasannya");
-  await p.locator(".ht-options button").nth(1).click();
-  ok((await at("ht-why").innerText()).startsWith("Benar"), "jawaban benar");
-  await p.getByRole("button", { name: "N5", exact: true }).click();
-  ok((await at("ht-ticket").innerText()).includes("Simulasi JLPT N5") && (await at("ht-exam-enter").getAttribute("href")) === "/exam?type=jlpt&level=5#pilih", "kartu ujian N5 membuka ruangnya");
-  await p.getByRole("button", { name: "JFT", exact: true }).click();
-  ok((await at("ht-exam-enter").getAttribute("href")).startsWith("/exam?type=jft") && (await at("ht-ticket").innerText()).includes("bukan ujian resmi"), "kartu ujian JFT");
-  const said = await at("ht-answer").innerText();
-  await p.locator(".ht-questions button").nth(1).click();
-  ok((await at("ht-answer").innerText()) !== said, "pertanyaan lain, jawaban lain");
-  ok((await at("lp-hero-start").getAttribute("href")) === "/register" && (await at("lp-cta").getAttribute("href")) === "/register", "tamu diarahkan ke pendaftaran");
   const calm = await (await browser.newContext({ reducedMotion: "reduce" })).newPage();
   await calm.goto(`${B}/`);
   await calm.getByTestId("landing-page").waitFor();
-  ok((await calm.getByTestId("ht-scene").getByText("Saya ketiduran di kereta.").isVisible()) || (await calm.locator(".hc-example small").isVisible()), "setelan kurangi gerakan: adegan pertama tampil lengkap");
-  ok(!(await calm.evaluate(() => document.getAnimations().filter((a) => a.effect.getTiming().iterations === Infinity).length)), "setelan kurangi gerakan: semua diam");
+  await calm.getByTestId("pm-promo").scrollIntoViewIfNeeded();
+  const spot = () => calm.getByTestId("pm-train-0").evaluate((e) => e.getBoundingClientRect().left);
+  const was = await spot();
+  await calm.waitForTimeout(500);
+  ok((await spot()) === was && !(await calm.evaluate(() => document.getAnimations().filter((a) => a.effect.getTiming().iterations === Infinity).length)), "setelan kurangi gerakan: semua diam");
   await calm.close();
   await p.goto(`${B}/sources`);
   await p.getByTestId("sources").waitFor();
@@ -168,26 +157,25 @@ const desktop = async () => {
   await shoot(p, "sources");
 };
 /** Teks yang keluar dari layar atau terpotong kotaknya sendiri. */
-const cut = (p) => p.evaluate(() => [...document.querySelectorAll(".ht main :is(h1, h2, h3, p, b, button, a, dt, dd, li, span)")].filter((e) => { const r = e.getBoundingClientRect(); return r.width && !e.closest("[aria-hidden=true], .hc, .ht-train") && (r.left < -1 || r.right > innerWidth + 1 || (getComputedStyle(e).display !== "inline" && e.scrollWidth > e.clientWidth + 1)); }).map((e) => `${e.className || e.tagName} ${e.innerText.slice(0, 30)}`));
+const cut = (p) => p.evaluate(() => [...document.querySelectorAll(".pm main :is(h1, h2, h3, p, b, button, a, dt, dd, li, span)")].filter((e) => { const r = e.getBoundingClientRect(); return r.width && !e.closest("[aria-hidden=true], .pm-station") && getComputedStyle(e).visibility !== "hidden" && (r.left < -1 || r.right > innerWidth + 1 || (getComputedStyle(e).display !== "inline" && e.scrollWidth > e.clientWidth + 1)); }).map((e) => `${e.className || e.tagName} ${e.innerText.slice(0, 30)}`));
 const TITLES = { id: "Kelas bahasa Jepang yang datang ke kamu.", en: "The Japanese class that comes to you.", ja: "あなたのもとへ来る、日本語の教室。" };
 const size = async (w, l) => {
   const p = await open(w, w < 800 ? 844 : 900, l, 2);
   await p.waitForFunction((t) => document.querySelector("h1").innerText.replace(/[\s\u2060]+/g, "") === t.replace(/\s+/g, ""), TITLES[l], { timeout: 5000 });
   const bad = await cut(p);
-  // Isi layar kelas dan gambar kartu tidak keluar dari kotaknya
-  for (let i = 1; i <= 5; i++) {
-    if (i > 1) await next(p);
-    bad.push(...(await p.evaluate(() => {
-      document.getAnimations().filter((a) => a.effect.target.closest(".hc") && a.effect.getTiming().iterations === 1).forEach((a) => a.finish());
-      const box = document.querySelector(".hc").getBoundingClientRect();
-      const out = [...document.querySelectorAll(".hc-in p, .hc-in span, .hc-in b, .hc-in li, .hc-book > div")].filter((e) => { const r = e.getBoundingClientRect(); return r.right > box.right + 1 || r.bottom > box.bottom + 1; });
-      const chat = document.querySelector(".hc-chat"), book = [...document.querySelectorAll(".hc-book > div")];
-      return [...out, ...(chat && chat.scrollHeight > chat.clientHeight + 1 ? [chat] : []), ...book.filter((e) => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1)].map((e) => `adegan ${e.className || e.tagName} ${e.innerText.slice(0, 20)}`);
-    })));
+  // Isi setiap kereta muat di panelnya, dan tawarannya tidak tertutup jendelanya
+  await p.getByTestId("pm-train-pause").click();
+  for (let k = 0; k < 5; k++) {
+    await p.getByTestId(`pm-stop-${k}`).click();
+    bad.push(...(await p.evaluate((k) => {
+      const box = document.querySelector(".pm-station").getBoundingClientRect(), t = document.querySelector(`[data-testid=pm-train-${k}]`), o = t.querySelector(".pm-offer").getBoundingClientRect();
+      const out = [...t.querySelectorAll(".pm-offer *")].filter((e) => { const r = e.getBoundingClientRect(); return r.left < box.left || r.right > box.right + 1 || r.bottom > box.bottom; });
+      const over = [...t.querySelectorAll(".pm-body > :not(.pm-offer)")].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.left < o.right - 1 && r.right > o.left + 1 && r.top < o.bottom - 1 && r.bottom > o.top + 1; });
+      return [...out, ...over].map((e) => `kereta ${k} ${e.className || e.tagName}`);
+    }, k)));
+    if (SHOTS && l === "id") await p.locator(".pm-station").screenshot({ path: `${SHOTS}/kereta-${w}-${k}.png` });
   }
-  await p.getByTestId("ht-all").click();
-  bad.push(...(await p.locator(".hp").evaluateAll((e) => e.filter((x) => x.scrollWidth > x.clientWidth + 1 || x.scrollHeight > x.clientHeight + 1).map((x) => x.className))));
-  ok((await wide(p)) === 0 && !bad.length, `${l} ${w}: tanpa geser samping dan tulisan terpotong ${bad}`);
+  ok((await wide(p)) === 0 && !bad.length, `${l} ${w}: tanpa geser samping dan tulisan terpotong ${[...new Set(bad)]}`);
   await shoot(p, `home-${l}-${w}`);
   await p.context().close();
 };
@@ -203,24 +191,24 @@ const user = async () => {
   ok((await p.getByTestId("lp-hero-start").getAttribute("href")) === "/#program", "siswa tanpa program diarahkan ke daftar program");
   if (SHOTS) await p.screenshot({ path: `${SHOTS}/home-user.png` });
 };
-/** Video dari Kelola Video di layar laptop: kontrol seperti YouTube (docs/170). Daftar videonya ditiru, videonya milik MANABI. */
+/** Video dari Kelola Video di layar pertama: kontrol seperti YouTube. Daftar videonya ditiru, videonya milik MANABI. */
 const video = async (mobile) => {
   const ctx = await browser.newContext(mobile ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } : { viewport: { width: 1440, height: 900 } });
   await ctx.addInitScript(() => localStorage.setItem("manabi.locale", "id"));
   const p = await ctx.newPage(), at = (id) => p.getByTestId(id), name = mobile ? "ponsel" : "komputer";
   p.on("pageerror", (e) => errors.push(String(e)));
-  await p.route("**/api/v1/site/videos", (r) => r.fulfill({ json: [{ id: "uji", slot: "home-classroom", url: "/classroom/guide.mp4", poster: "", width: 1280, height: 720, duration: 40 }] }));
+  await p.route("**/api/v1/site/videos", (r) => r.fulfill({ json: [{ id: "uji", slot: "home-promo", url: "/classroom/guide.mp4", poster: "", width: 1280, height: 720, duration: 40 }] }));
   await p.goto(`${B}/`);
   const v = (f) => at("ht-video").evaluate(f);
   await p.waitForFunction(() => { const e = document.querySelector("[data-testid=ht-video]"); return e?.currentTime > 0.5 && e.muted && e.loop; });
-  const row = () => p.locator(".ht-row").evaluate((e) => e.clientHeight);
+  const row = () => p.getByTestId("ht-row").evaluate((e) => e.clientHeight);
   ok((await row()) === 0, `${name}: video berjalan tanpa suara, kontrolnya tersembunyi`);
-  ok((await at("ht-unmute").evaluate((e) => getComputedStyle(e).color)) === "rgb(16, 19, 28)", `${name}: tulisan tombol suara terbaca`);
+  ok(await at("ht-unmute").isVisible(), `${name}: tombol suara terlihat`);
   if (SHOTS) await p.screenshot({ path: `${SHOTS}/home-video-${name}.png` });
   await (mobile ? at("ht-unmute").tap() : at("ht-unmute").click());
   await p.waitForFunction(() => { const e = document.querySelector("[data-testid=ht-video]"); return !e.muted && !e.loop && !e.paused && e.currentTime < 3; });
   ok(!(await at("ht-unmute").count()), `${name}: suara menyala dari awal video`);
-  await p.waitForFunction(() => !document.querySelector(".ht-pic").matches(".is-awake"), null, { timeout: 8000 });
+  await p.waitForFunction(() => !document.querySelector(".pm-pic").matches(".is-awake"), null, { timeout: 8000 });
   await (mobile ? at("ht-pic").tap({ position: { x: 80, y: 60 } }) : at("ht-pic").hover());
   ok((await row()) > 30, `${name}: kontrol muncul`);
   if (SHOTS) await p.screenshot({ path: `${SHOTS}/home-kontrol-${name}.png` });
@@ -228,8 +216,8 @@ const video = async (mobile) => {
   ok((await v((e) => e.currentTime)) >= 12, `${name}: garis waktu bisa digeser`);
   if (!mobile) {
     await at("ht-full").click();
-    await p.waitForFunction(() => document.fullscreenElement?.matches(".ht-pic") && document.querySelector(".ht-pic").getBoundingClientRect().width === innerWidth);
-    ok(true, "layar penuh memenuhi layar, tidak miring");
+    await p.waitForFunction(() => document.fullscreenElement?.matches(".pm-pic") && document.querySelector(".pm-pic").getBoundingClientRect().width === innerWidth);
+    ok(true, "layar penuh memenuhi layar");
     if (SHOTS) await p.screenshot({ path: `${SHOTS}/home-penuh.png` });
     await at("ht-full").click();
     await p.waitForFunction(() => !document.fullscreenElement);
