@@ -18,7 +18,7 @@ import { FullButton, ReadSplit, type FullView } from "@/components/exam/full-vie
 import { Pace } from "@/components/exam/room-parts";
 import { ROOM_TEXT } from "@/components/exam/room-text";
 import { TYPE_JA } from "@/components/landing/exam-room-data";
-import { MediaImage } from "@/components/media/audio-player";
+import { QuestionImage } from "@/components/media/question-image";
 import { VoiceSources } from "@/components/sources/voice-sources";
 import { sessionApi } from "@/lib/exam-preview";
 import { sessionRules, type Aid } from "@/lib/exam-setup";
@@ -388,7 +388,7 @@ export function StudyQuestion(p: Props) {
                       {item.prompt_ja}
                     </p>
                   )}
-                  {item.image_asset_id && <MediaImage assetId={item.image_asset_id} alt="" className="rb-image" />}
+                  {item.image_asset_id && <QuestionImage assetId={item.image_asset_id} alt="" className="rb-image" />}
                   {listening && !item.audio_asset_id && <p role="alert">{T.audioFailed}</p>}
                   {item.audio_asset_id && <StudyAudio T={T} assetId={item.audio_asset_id} startMs={item.audio_start_ms ?? null} endMs={item.audio_end_ms ?? null} onStart={quiet}
                       onListened={() => {

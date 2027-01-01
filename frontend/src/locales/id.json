@@ -1427,6 +1427,8 @@
     "biasanya_karena_variasi_bentuk_misalnya": "). Biasanya karena variasi bentuk (misalnya 辶 bertitik satu atau dua). Animasi tidak diputar otomatis supaya tidak menyesatkan."
   },
   "media": {
+    "perbesar_gambar": "Perbesar gambar",
+    "kecilkan_gambar": "Kecilkan gambar",
     "import_file_soal": "Import file soal",
     "import_soal_choukai": "Import soal choukai",
     "folder_baru": "Folder baru",

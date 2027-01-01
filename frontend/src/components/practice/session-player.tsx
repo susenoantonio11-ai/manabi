@@ -13,7 +13,8 @@ import { ClassExamRoom } from "@/components/exam/class-exam-room";
 import { isJft, jftOrder } from "@/components/exam/result-parts";
 import { HandInDialog, numberBlocks, tagged } from "@/components/exam/room-parts";
 import { ROOM_TEXT } from "@/components/exam/room-text";
-import { AudioPlayer, MediaImage } from "@/components/media/audio-player";
+import { AudioPlayer } from "@/components/media/audio-player";
+import { QuestionImage } from "@/components/media/question-image";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { sessionApi } from "@/lib/exam-preview";
@@ -215,7 +216,7 @@ export function QuestionBody({ item }: { item: SessionItem }) {
         />
       )}
       {item.image_asset_id && (
-        <MediaImage assetId={item.image_asset_id} alt={tx("ses.gambar_soal")} />
+        <QuestionImage assetId={item.image_asset_id} alt={tx("ses.gambar_soal")} />
       )}
       {item.prompt_ja &&
         (prompt ? (
