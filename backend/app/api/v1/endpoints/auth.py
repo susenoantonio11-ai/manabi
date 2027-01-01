@@ -1,13 +1,17 @@
 import uuid
 
-from fastapi import APIRouter, HTTPException, Request, Response, status
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response, status
 
-from app.api.deps import ACCESS_COOKIE, REFRESH_COOKIE, SESSION_HINT, VIEW_COOKIE, CurrentUser, DbSession
+from app.api.deps import ACCESS_COOKIE, REFRESH_COOKIE, SESSION_HINT, VIEW_COOKIE, AdminUser, CurrentUser, DbSession
 from app.core.config import get_settings
 from app.core.rate_limit import client_ip, limiter
 from app.models.enums import UserRole
-from app.schemas.auth import AccountUpdate, DeviceOut, LoginRequest, PasswordChange, RegisterRequest, UserOut, ViewIn
-from app.services import auth_service
+from app.models import StudentAccount, User
+from app.schemas.auth import (
+    AccountUpdate, DeviceOut, LoginOptions, LoginRequest, PasswordChange, RegisterRequest, ResetPassword, ResetRequest, SecondStepRequest,
+    TotpBackup, TotpBegin, TotpConfirm, TotpOff, TotpSetup, TotpStatus, UserOut, ViewIn,
+)
+from app.services import auth_service, captcha, login_guard, mailer
 from app.services.auth_service import AuthError
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -39,7 +43,24 @@ def clear_auth_cookies(response: Response) -> None:
 
 
 def _err(e: AuthError, code: int = status.HTTP_401_UNAUTHORIZED) -> HTTPException:
-    return HTTPException(code, detail={"code": e.code, "message": e.message})
+    return HTTPException(_CODES.get(e.code, code), detail={"code": e.code, "message": e.message})
+
+
+_CODES = {"too_many_attempts": status.HTTP_429_TOO_MANY_REQUESTS}
+
+
+def check_captcha(db: DbSession, token: str | None, request: Request) -> None:
+    try:
+        captcha.check(db, token, _ip(request))
+    except captcha.CaptchaError as e:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, detail={"code": e.code, "message": e.message}) from None
+
+
+def need_second_step(db: DbSession, user: User, student: StudentAccount | None = None) -> None:
+    """Akun official yang memasang kode kedua belum masuk sebelum kodenya benar (docs/235)."""
+    if login_guard.has_second_step(db, user):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail={
+            "code": "second_step", "message": "Masuk lewat situs MANABI dengan kode dari aplikasi authenticator.", "ticket": login_guard.ticket(user, student)})
 
 
 def _ip(request: Request) -> str | None:
@@ -49,6 +70,7 @@ def _ip(request: Request) -> str | None:
 @router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
 @limiter.limit(settings.rate_limit_auth)
 def register(request: Request, response: Response, body: RegisterRequest, db: DbSession):
+    check_captcha(db, body.captcha, request)
     try:
         user = auth_service.register_user(db, body.email, body.password, body.display_name, ip=_ip(request))
     except AuthError as e:
@@ -61,13 +83,58 @@ def register(request: Request, response: Response, body: RegisterRequest, db: Db
 @router.post("/login", response_model=UserOut)
 @limiter.limit(settings.rate_limit_auth)
 def login(request: Request, response: Response, body: LoginRequest, db: DbSession):
+    check_captcha(db, body.captcha, request)
     try:
         user = auth_service.authenticate(db, body.email, body.password, ip=_ip(request))
     except AuthError as e:
         raise _err(e) from None
+    need_second_step(db, user)
     access, refresh = auth_service.issue_tokens(db, user, request.headers.get("user-agent"))
     _set_auth_cookies(response, access, refresh, persistent=body.remember)
     return user
+
+
+@router.post("/second-step", response_model=UserOut)
+@limiter.limit(settings.rate_limit_auth)
+def second_step(request: Request, response: Response, body: SecondStepRequest, db: DbSession):
+    from app.api.v1.endpoints.student_portal import set_student_cookie
+    from app.services.student_portal import create_student_token
+
+    try:
+        user, student = login_guard.second_step(db, body.ticket, body.code)
+    except AuthError as e:
+        raise _err(e) from None
+    access, refresh = auth_service.issue_tokens(db, user, request.headers.get("user-agent"))
+    _set_auth_cookies(response, access, refresh, persistent=body.remember)
+    if student:
+        set_student_cookie(response, create_student_token(student), persistent=body.remember)
+    return user
+
+
+@router.get("/options", response_model=LoginOptions)
+def options(db: DbSession):
+    pair = captcha.keys(db)
+    return LoginOptions(captcha=pair[0] if pair else None, reset_email=mailer.effective(db)[0] is not None)
+
+
+@router.post("/forgot-password", status_code=status.HTTP_202_ACCEPTED)
+@limiter.limit("5/hour")
+def forgot_password(request: Request, body: ResetRequest, db: DbSession, jobs: BackgroundTasks):
+    """Jawabannya selalu sama, ada atau tidak ada akunnya."""
+    check_captcha(db, body.captcha, request)
+    if mailer.effective(db)[0] is None:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, detail={"code": "email_unavailable", "message": "Email pengirim belum diatur."})
+    jobs.add_task(login_guard.send_reset, body.identifier)
+    return {"sent": True}
+
+
+@router.post("/reset-password", status_code=status.HTTP_204_NO_CONTENT)
+@limiter.limit(settings.rate_limit_auth)
+def reset_password(request: Request, body: ResetPassword, db: DbSession):
+    try:
+        login_guard.reset(db, body.token, body.new)
+    except AuthError as e:
+        raise _err(e, status.HTTP_410_GONE) from None
 
 
 @router.post("/refresh", response_model=UserOut)
@@ -102,6 +169,38 @@ def session(user: CurrentUser):
 # Di bawah /auth karena cookie refresh, penanda perangkat yang sedang dipakai, hanya dikirim ke sini.
 
 _ACCOUNT_ERRORS = {"wrong_password": status.HTTP_403_FORBIDDEN, "email_taken": status.HTTP_409_CONFLICT}
+
+
+@router.get("/totp", response_model=TotpStatus)
+def totp_status(user: AdminUser, db: DbSession):
+    return login_guard.status(db, user)
+
+
+@router.post("/totp/begin", response_model=TotpSetup)
+@limiter.limit("5/minute")
+def totp_begin(request: Request, body: TotpBegin, user: AdminUser, db: DbSession):
+    try:
+        return login_guard.begin(db, user, body.password)
+    except AuthError as e:
+        raise _err(e, _ACCOUNT_ERRORS.get(e.code, status.HTTP_409_CONFLICT)) from None
+
+
+@router.post("/totp/confirm", response_model=TotpBackup)
+@limiter.limit("10/minute")
+def totp_confirm(request: Request, body: TotpConfirm, user: AdminUser, db: DbSession):
+    try:
+        return TotpBackup(codes=login_guard.confirm(db, user, body.code, request.cookies.get(REFRESH_COOKIE)))
+    except AuthError as e:
+        raise _err(e, status.HTTP_409_CONFLICT) from None
+
+
+@router.post("/totp/off", status_code=status.HTTP_204_NO_CONTENT)
+@limiter.limit("5/minute")
+def totp_off(request: Request, body: TotpOff, user: AdminUser, db: DbSession):
+    try:
+        login_guard.turn_off(db, user, body.password, body.code)
+    except AuthError as e:
+        raise _err(e, _ACCOUNT_ERRORS.get(e.code, status.HTTP_409_CONFLICT)) from None
 
 
 @router.patch("/account", response_model=UserOut)

@@ -3,16 +3,17 @@
     python -m scripts.set_role --list                 # daftar admin saat ini (email disamarkan)
     python -m scripts.set_role EMAIL admin            # jadikan admin (Content Studio)
     python -m scripts.set_role EMAIL learner          # kembalikan ke learner
+    python -m scripts.set_role EMAIL --reset-2fa      # lepas kode kedua, bila ponsel dan kode cadangannya hilang (docs/235)
 
 Menolak mencabut admin terakhir agar Content Studio tidak terkunci. Setiap perubahan dicatat di audit_logs.
 """
 import argparse
 import sys
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 
 from app.db.session import SessionLocal
-from app.models import User
+from app.models import User, UserTotp
 from app.models.enums import UserRole
 from app.services import audit
 
@@ -27,6 +28,7 @@ def main() -> int:
     ap.add_argument("email", nargs="?")
     ap.add_argument("role", nargs="?", choices=[r.value for r in UserRole])
     ap.add_argument("--list", action="store_true")
+    ap.add_argument("--reset-2fa", action="store_true")
     args = ap.parse_args()
     with SessionLocal() as db:
         if args.list or not args.email:
@@ -35,13 +37,19 @@ def main() -> int:
             for u in admins:
                 print(f"  {_mask(u.email)}  ({u.display_name})")
             return 0
-        if not args.role:
+        if not args.role and not args.reset_2fa:
             print("Sebutkan role: admin atau learner")
             return 2
         u = db.scalar(select(User).where(func.lower(User.email) == args.email.strip().lower()))
         if u is None:
             print("Akun tidak ditemukan")
             return 1
+        if args.reset_2fa:
+            n = db.execute(delete(UserTotp).where(UserTotp.user_id == u.id)).rowcount
+            audit.record(db, "user.totp_off", None, "user", str(u.id), meta={"by": "operator_cli"})
+            db.commit()
+            print(f"OK: {_mask(u.email)}, kode kedua {'dilepas' if n else 'memang belum dipasang'}")
+            return 0
         new = UserRole(args.role)
         if u.role == new:
             print(f"Tidak berubah: {_mask(u.email)} sudah {new.value}")

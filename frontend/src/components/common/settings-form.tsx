@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 import { AiKeysCard } from "@/components/common/ai-keys-card";
+import { CaptchaCard } from "@/components/common/captcha-card";
 import { HeyGenKeyCard } from "@/components/common/heygen-key-card";
 import { OfficialVoiceCard } from "@/components/common/official-voice-card";
 import { MailSettingsCard } from "@/components/common/mail-settings-card";
@@ -129,6 +130,7 @@ export function SettingsForm() {
       {user?.role === "admin" && <HeyGenKeyCard />}
       {user?.role === "admin" && <OfficialVoiceCard />}
       {user?.role === "admin" && <MailSettingsCard />}
+      {user?.role === "admin" && <CaptchaCard />}
     </>
   );
 }

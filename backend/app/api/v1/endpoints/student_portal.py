@@ -3,7 +3,7 @@
 from fastapi import APIRouter, HTTPException, Request, Response, status
 
 from app.api.deps import CurrentUser, DbSession
-from app.api.v1.endpoints.auth import _set_auth_cookies
+from app.api.v1.endpoints.auth import _err, _set_auth_cookies, check_captcha, need_second_step
 from app.core.config import get_settings
 from app.core.rate_limit import client_ip, limiter
 from app.models.enums import UserRole
@@ -62,10 +62,12 @@ def send_id_email(request: Request, user: CurrentUser, db: DbSession):
 def login(request: Request, response: Response, body: StudentLoginRequest, db: DbSession):
     """Login dengan Student ID + password portal. Sekaligus membuka sesi akun MANABI pemiliknya,
     jadi siswa tidak perlu login dua kali."""
+    check_captcha(db, body.captcha, request)
     try:
         student = student_portal.authenticate(db, body.student_id, body.password, ip=client_ip(request))
     except AuthError as e:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail={"code": e.code, "message": e.message}) from None
+        raise _err(e) from None
+    need_second_step(db, student.user, student)
     access, refresh = auth_service.issue_tokens(db, student.user, request.headers.get("user-agent"))
     _set_auth_cookies(response, access, refresh, persistent=body.remember)
     set_student_cookie(response, student_portal.create_student_token(student), persistent=body.remember)
