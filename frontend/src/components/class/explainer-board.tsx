@@ -7,7 +7,7 @@
  */
 import { BoardTip } from "@/components/class/board-tip";
 import { MATERIAL_JA, type MaterialKind } from "@/lib/material-types";
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
 import { Check } from "lucide-react";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import type { ExplainLang, ExplainQuestion, ExplainScene, ExplainSource, ExplainToken } from "@/lib/explainers";
@@ -89,7 +89,30 @@ function Show({ on, children, className = "" }: { on: boolean; children: ReactNo
   );
 }
 
+/** Tulisan yang tidak muat di papannya dikecilkan dulu sampai muat, baru digulung bila terlalu kecil (docs/239). */
+function useShrink(box: RefObject<HTMLElement | null>, key: string) {
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const fit = () => {
+      el.style.setProperty("--zoom", "1"); // ukuran pilihan siswa (docs/149) dipasang lagi sesudahnya
+      for (let n = 1; ; n -= 0.04) {
+        el.style.setProperty("--shrink", n.toFixed(2));
+        if (n <= 0.5 || (el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1)) break;
+      }
+      el.style.removeProperty("--zoom");
+    };
+    fit();
+    const size = new ResizeObserver(fit);
+    size.observe(el);
+    void document.fonts?.ready.then(fit);
+    return () => size.disconnect();
+  }, [box, key]);
+}
+
 export function ExplainerBoard({ source, scene, lang, progress, tip = false }: { source: ExplainSource; scene: ExplainScene; lang: ExplainLang; progress: number; /** Adegan ini memuat コツ (docs/153). */ tip?: boolean }) {
+  const box = useRef<HTMLDivElement>(null);
+  useShrink(box, `${scene.kind}-${scene.ref}-${lang}-${tip}`);
   const { t } = useI18n();
   const meaning = lang === "id" ? source.meaning.id || source.meaning.en : source.meaning.en || source.meaning.id;
   /** Bagian ke-n dari total muncul saat ucapan mencapai porsinya. Bagian pertama langsung tampil. */
@@ -204,7 +227,7 @@ export function ExplainerBoard({ source, scene, lang, progress, tip = false }: {
   else if (q) body = <QuestionBoard q={q} n={scene.ref!} focus={scene.focus_option} reveal={scene.kind === "answer"} progress={progress} />;
 
   return (
-    <div className={`avr-chalk exb is-${scene.kind}`} data-testid="explainer-board" data-scene={scene.kind}>
+    <div ref={box} className={`avr-chalk exb is-${scene.kind}`} data-testid="explainer-board" data-scene={scene.kind}>
       {body}
       {tip && <BoardTip tip={source.tip} lang={lang} />}
     </div>

@@ -55,12 +55,12 @@ for (const g of [tai, other]) await approved(`grammar:${g.id}`);
 
 /** Maju sampai adegan yang menulis level di papan, lalu pastikan labelnya milik kelas JFT. */
 const label = async () => {
-  await at("explainer-next").waitFor({ timeout: 30000 });
+  await at("explainer-track").waitFor({ timeout: 30000 });
   for (let i = 0; i < 8; i++) {
     const text = await at("virtual-panel-explain").innerText();
     if (/N[1-5]\b/.test(text.replace(/JLPT N\d/g, ""))) throw new Error(`papan masih menulis level JLPT: ${text.slice(0, 120)}`);
     if (text.includes("JFT A")) return;
-    await at("explainer-next").click();
+    await at("explainer-track").press("ArrowRight"); // di komputer bagiannya dipilih dari Alur (docs/239)
     await page.waitForTimeout(300);
   }
   throw new Error("label JFT tidak tampil di papan");
@@ -78,7 +78,7 @@ await shot(page, "jft-pelajaran-bawaan-1440");
 await page.goto(`${B}/course/jft/grammar?view=class&lesson=g1&tab=explain`);
 await at("virtual-panel-explain").waitFor();
 await page.waitForTimeout(1500);
-ok(!(await at("explainer-next").count()), "pelajaran tanpa pola yang sama tidak mendapat pembahasan pola lain");
+ok(!(await at("explainer-track").count()), "pelajaran tanpa pola yang sama tidak mendapat pembahasan pola lain");
 ok(notes.length > 0 && notes.every((u) => u.includes("lesson:jft-grammar-")), "catatan siswa tetap di kunci pertemuan JFT");
 
 // 2) Tambah Materi: centang pola untuk JFT
