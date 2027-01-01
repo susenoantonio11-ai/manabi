@@ -57,30 +57,37 @@ for (const width of [1440, 390]) {
     await p.goto(B + result); // langsung dibuka, tanpa halaman lain sebelumnya
     const lessons = seen("result-lessons");
     await lessons.waitFor();
-    const card = lessons.getByTestId("why-card").filter({ hasText: "日本に来た" }).first();
+    // Ujian kelas dan kuis membuka satu jawaban salah di samping lembar jawabannya (docs/229), simulasi memakai kartu per pelajaran
+    const one = id === "uji-kelas" || id === "uji-kuis";
+    const at1 = one ? "q" : "why";
+    const NO = { "日本に来た": 1, "約束の": 4, "電車の": 7, "会議は": 10, "どう答え": 13 };
+    const show = async (stem) => { if (one) await lessons.getByRole("button", { name: new RegExp(`Kenapa nomor ${NO[stem]} `) }).click(); return one ? seen("result-question").filter({ hasText: stem }) : lessons.getByTestId("why-card").filter({ hasText: stem }).first(); };
+    const card = await show("日本に来た");
     const why = await card.innerText();
     ok(/Jawaban benar: 2　ばかり/.test(why) && why.includes(`Memakai pola ${point.pattern}`) && why.includes("Pilihan 2 menyatakan") && !why.includes("Poin panjang"), `${at}: alasan singkat langsung terbaca di kartu`);
     ok(await card.evaluate((e) => !!(e.querySelector('[data-testid="short-why"]').compareDocumentPosition(e.querySelector('[data-testid="open-lesson"]')) & 4)), `${at}: alasan dulu, pelajaran sesudahnya`);
     // Penjelasan belum tertulis: ditulis jujur, jawaban yang benar tetap terlihat
-    if (id !== "uji-kuis") await lessons.locator("section, li").filter({ hasText: "約束の" }).first().getByRole("button", { name: "Kenapa nomor", exact: false }).nth(1).click();
-    const none = lessons.getByTestId("why-card").filter({ hasText: "約束の" }).filter({ hasText: "belum ditulis" });
+    if (one) await lessons.getByRole("button", { name: "Kenapa nomor 5 " }).click();
+    else await lessons.locator("section, li").filter({ hasText: "約束の" }).first().getByRole("button", { name: "Kenapa nomor", exact: false }).nth(1).click();
+    const none = (one ? seen("result-question") : lessons.getByTestId("why-card")).filter({ hasText: "約束の" }).filter({ hasText: "belum ditulis" });
     ok((await none.count()) === 1 && /Jawaban benar: 2　けいやく/.test(await none.innerText()), `${at}: soal tanpa penjelasan ditulis jujur`);
     ok((await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, `${at}: tidak bergeser ke samping`);
     if (OUT) await p.screenshot({ path: `${OUT}/${id}-${width}.png`, fullPage: true });
 
     // Dari kartu: pelajaran, lalu tombol Kembali
     for (const [stem, want] of [["日本に来た", "/grammar/learn"], ["約束の", "/kanji/learn"], ["電車の", s.source ? "/course/jft/vocabulary" : "/vocabulary/learn"], ["会議は", s.source ? "/course/jft/reading" : "/practice/reading/class"], ["どう答え", "/practice/choukai/learning/class"]]) {
-      await lessons.getByTestId("why-card").filter({ hasText: stem }).first().getByTestId("open-lesson").click();
+      await (await show(stem)).getByTestId("open-lesson").click();
       ok((await inLesson()) && (await path()).startsWith(want), `${at}: ${want} langsung di pelajarannya`);
       if (width === 390 || stem === "日本に来た") await seen("class-back").click();
       else await p.goBack();
-      await p.waitForURL(new RegExp(`${result}\\?why=`), { timeout: 8000 }).catch(() => {});
+      await p.waitForURL(new RegExp(`${result}\\?${at1}=`), { timeout: 8000 }).catch(() => {});
       await p.waitForTimeout(500);
-      ok((await path()).startsWith(`${result}?why=`) && (await lessons.getByTestId("why-card").filter({ hasText: stem }).first().evaluate((e) => { const r = e.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; })), `${at}: pulang ke kartu yang sama (${await path()})`);
+      ok((await path()).startsWith(`${result}?${at1}=`) && (await (one ? seen("result-question") : lessons.getByTestId("why-card")).filter({ hasText: stem }).first().evaluate((e) => { const r = e.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; })), `${at}: pulang ke kartu yang sama (${await path()})`);
     }
 
     // Dari soal yang dibuka: penjelasan panjang, pelajaran, lalu kedua cara kembali
-    await lessons.getByTestId("why-card").filter({ hasText: "日本に来た" }).first().getByTestId("deeper").click();
+    if (one) { await show("日本に来た"); ok((await seen("result-question").count()) === 1 && (await p.evaluate(() => document.documentElement.scrollHeight)) < (width === 390 ? 2600 : 1500), `${at}: satu pembahasan saja, halamannya tidak memanjang`); }
+    else await lessons.getByTestId("why-card").filter({ hasText: "日本に来た" }).first().getByTestId("deeper").click();
     const home = seen("way-home");
     await home.waitFor();
     await home.getByTestId("long-why").locator("summary").click();

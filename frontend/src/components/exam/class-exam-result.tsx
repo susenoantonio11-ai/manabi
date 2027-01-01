@@ -15,7 +15,7 @@ import { useReading } from "./jlpt-tools";
 import { PreviewNotice } from "./preview-notice";
 import { GuardNote } from "./exam-guard";
 import { AidedNote } from "./room-aids";
-import { isWrong, lessonsOf, LessonWhy, OpenedQuestion, roomClass, useNames, useOpened, WhyCard } from "./result-parts";
+import { isWrong, lessonsOf, Numbers, OpenedQuestion, roomClass, useNames, useOpened } from "./result-parts";
 import { AnswerPad, numberBlocks, RoomHead, type PadRow } from "./room-parts";
 import { ROOM_TEXT } from "./room-text";
 import { useStartExam } from "./use-exam";
@@ -63,7 +63,9 @@ export function ClassExamResult({ s: raw }: { s: PracticeSession }) {
   const retry = (ids: string[]) => void start({ type: "retry", ids: ids.slice(0, 100) });
   const numberOf = (x: SessionItem) => s.items.indexOf(x) + 1;
   const tone = (x: SessionItem): PadRow["tone"] => (!isWrong(x) ? (quiz ? "green" : undefined) : x.recovered ? "green" : "yellow");
-  const { item, index } = opened;
+  // Belum memilih nomor: jawaban salah pertama yang terbuka
+  const shown = opened.item ?? left[0] ?? misses[0] ?? s.items[0];
+  const index = s.items.indexOf(shown);
 
   const time = s.status === "abandoned" ? T.stopped : s.status === "expired" ? T.timeUp : fill(T.spent, { n: spent ?? 1 });
   const redo = !sample && left.length > 0 && (
@@ -74,17 +76,16 @@ export function ClassExamResult({ s: raw }: { s: PracticeSession }) {
   const pad = (
     <AnswerPad
       T={T}
-      wide={!quiz}
       note={quiz ? fill(T.count, { a: s.items.length - left.length, b: s.items.length }) : T.press}
       blocks={numberBlocks(s.items, tone)}
-      current={item?.question_id}
+      current={shown?.question_id}
       onOpen={opened.open}
       legend={quiz ? ["right", "wrong"] : ["wrong", "recovered"]}
     />
   );
 
   return (
-    <div className={roomClass(view.on, !!item?.passage_ja)} data-size={reading.size} data-testid={quiz ? "quiz-result" : "class-exam-result"}>
+    <div className={`${roomClass(view.on, !!shown?.passage_ja)} nx rx-done`} data-paper="light" data-size={reading.size} data-testid={quiz ? "quiz-result" : "class-exam-result"}>
       <RoomHead T={T} title={fill(T.result, { x: title })} ja={ja} here={fill(T.result, { x: kind })}>
         <PreviewNotice id={s.id} />
       </RoomHead>
@@ -99,51 +100,43 @@ export function ClassExamResult({ s: raw }: { s: PracticeSession }) {
           <h2 className="jh-serif">{quiz ? (!misses.length ? T.quizAll : left.length ? fill(T.quizLeft, { n: left.length }) : T.quizGreen) : misses.length ? fill(T.misses, { n: misses.length }) : T.allRight}</h2>
           <p>{quiz && misses.length ? fill(T.quizFirst, { a: right, b: misses.length - left.length }) : time}</p>
           {s.items.some((x) => x.answer_origin === "ai_suggested") && <p>{T.aiKey}</p>}
-          <p className="rx-actions">
-            {redo}
-            {quiz && s.mode === "random" && !redo && <NewQuiz s={s} busy={busy} start={start} label={fill(T.quizNew, { n: s.total_questions })} />}
-            <Link href="/exam#pilih" className="rx-btn">
-              {quiz ? T.quizOther : T.another}
-            </Link>
-          </p>
         </div>
+        <p className="rx-actions">
+          {redo}
+          {quiz && s.mode === "random" && !redo && <NewQuiz s={s} busy={busy} start={start} label={fill(T.quizNew, { n: s.total_questions })} />}
+          <Link href="/exam#pilih" className="rx-btn">
+            {quiz ? T.quizOther : T.another}
+          </Link>
+        </p>
       </section>
-      <div className={quiz ? "rx-grid is-result is-quiz" : "rx-grid is-result"}>
-        {!quiz && pad}
-        <section className="rx-lessons" data-testid="result-lessons">
-          <h2 className="jh-serif">{quiz && misses.length ? (left.length ? T.stillWrong : T.fixedNow) : T.lessons}</h2>
-          {!misses.length && <p>{T.noLessons}</p>}
-          <ul>
-            {quiz
-              ? [...misses].sort((a, b) => Number(a.recovered) - Number(b.recovered)).map((x) => (
-                  <li key={x.question_id} className={x.recovered ? "is-green" : undefined}>
-                    <WhyCard T={T} s={s} item={x} no={`${numberOf(x)}`} onDeeper={() => opened.open(x.question_id)} />
-                  </li>
-                ))
-              : lessonsOf(s.items).map(([name, list]) => (
+      {/* Satu jawaban salah dibuka sekali, di samping lembar jawabannya, supaya halamannya tidak memanjang ke bawah (docs/229) */}
+      <div className="rx-grid">
+        <aside className="is-result">
+          {pad}
+          {quiz && misses.length > 0 && (
+            <p className="rx-keep">
+              {sample ? T.sampleKeep : T.keepBody} {!sample && <Link href={practiceStartHref("review")}>{T.openReview}</Link>}
+            </p>
+          )}
+        </aside>
+        <div className="rx-one">
+          <section className="rx-pick is-result" data-testid="result-lessons">
+            <h2>{quiz && misses.length ? (left.length ? T.stillWrong : T.fixedNow) : T.lessons}</h2>
+            {!misses.length && <p>{T.noLessons}</p>}
+            {misses.length > 0 && (
+              <ul className="mnb-scroll">
+                {lessonsOf(s.items).map(([name, list]) => (
                   <li key={name}>
                     <b lang="ja">{name}</b>
-                    <LessonWhy T={T} s={s} wrong={list} tagOf={(x) => `${numberOf(x)}`} onDeeper={opened.open} />
+                    <Numbers rows={list.map((x) => ({ id: x.question_id, tag: `${numberOf(x)}`, green: x.recovered }))} current={shown?.question_id ?? ""} label={T.whyNo} onOpen={opened.open} />
                   </li>
                 ))}
-            {quiz && misses.length > 0 && (
-              <li>
-                <div>
-                  <b>{T.keep}</b>
-                  <p>{sample ? T.sampleKeep : T.keepBody}</p>
-                </div>
-                {!sample && (
-                  <Link href={practiceStartHref("review")} className="rx-btn">
-                    {T.openReview}
-                  </Link>
-                )}
-              </li>
+              </ul>
             )}
-          </ul>
-        </section>
-        {quiz && pad}
+          </section>
+          <OpenedQuestion T={T} s={s} items={s.items} opened={{ ...opened, item: shown, index }} docked view={view} reading={reading} onReading={setReading} label={`問 ${index + 1}`} note={fill(T.of, { a: index + 1, b: s.items.length })} no={`${index + 1}`} busy={busy} onRetry={retry} />
+        </div>
       </div>
-      <OpenedQuestion T={T} s={s} items={s.items} opened={opened} view={view} reading={reading} onReading={setReading} label={`問 ${index + 1}`} note={fill(T.of, { a: index + 1, b: s.items.length })} no={`${index + 1}`} busy={busy} onRetry={retry} />
     </div>
   );
 }

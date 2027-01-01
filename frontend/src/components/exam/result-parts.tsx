@@ -264,28 +264,35 @@ export function WayHome({ T, s, item: plain, no, children }: { T: RoomText; s: P
 
 /** Soal yang dibuka dari lembar jawaban, tercatat di alamat halaman. Layar bergulir ke soalnya saat dibuka dan saat pulang dari pelajaran. */
 export function useOpened(items: SessionItem[]) {
-  const [id, setId] = useState(() => readSpot("q"));
+  const [id, setId] = useState(() => readSpot("q") ?? readSpot("why"));
   const card = useRef<HTMLDivElement>(null);
   const open = (next: string | null) => {
     setId(next);
     saveSpot("q", next);
   };
   useEffect(() => {
-    if (id && readSpot("q") === id) card.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+    const el = card.current;
+    if (!el || !id || readSpot("q") !== id) return;
+    // Soal di samping lembar jawaban sudah terlihat, jadi layarnya tidak ikut bergeser
+    const { top } = el.getBoundingClientRect();
+    if (el.dataset.docked && top > 0 && top < innerHeight * 0.6) return;
+    el.scrollIntoView({ block: "start", behavior: "smooth" });
   }, [id]);
   const index = items.findIndex((x) => x.question_id === id);
   return { card, open, index, item: items[index] as SessionItem | undefined };
 }
 
-export function OpenedQuestion({ T, s, items, opened, view, reading, onReading, label, note, no, busy, onRetry }: { T: RoomText; s: PracticeSession; items: SessionItem[]; opened: ReturnType<typeof useOpened>; view: FullView; reading: Reading; onReading: (p: Partial<Reading>) => void; label: string; note: string; no: string; busy: boolean; onRetry: (ids: string[]) => void }) {
+export function OpenedQuestion({ T, s, items, opened, view, reading, onReading, label, note, no, busy, onRetry, docked }: { T: RoomText; s: PracticeSession; items: SessionItem[]; opened: ReturnType<typeof useOpened>; /** Selalu terbuka di samping lembar jawaban, tanpa tombol Tutup. */ docked?: boolean; view: FullView; reading: Reading; onReading: (p: Partial<Reading>) => void; label: string; note: string; no: string; busy: boolean; onRetry: (ids: string[]) => void }) {
   const { card, index, item, open } = opened;
   if (!item) return null;
   return (
-    <div ref={card} className="rx-opened" data-testid="result-question">
+    <div ref={card} className="rx-opened" data-docked={docked || undefined} data-testid="result-question">
       <RoomTools T={T} s={s} item={item} reading={reading} onReading={onReading} answered={s.answered}>
-        <button type="button" className="rx-btn is-end" onClick={() => open(null)}>
-          {T.close}
-        </button>
+        {!docked && (
+          <button type="button" className="rx-btn is-end" onClick={() => open(null)}>
+            {T.close}
+          </button>
+        )}
       </RoomTools>
       <PaperQuestion T={T} view={view} label={label} note={note} onPrev={index > 0 ? () => open(items[index - 1].question_id) : undefined} onNext={index < items.length - 1 ? () => open(items[index + 1].question_id) : undefined}>
         <QuestionContent s={s} item={item} furigana={reading.furigana} onChoose={() => undefined} tags={{ key: T.key, mine: T.mine }}>
