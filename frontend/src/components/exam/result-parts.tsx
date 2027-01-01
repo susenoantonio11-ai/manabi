@@ -99,21 +99,22 @@ function LessonLink({ T, s, item, at }: { T: RoomText; s: PracticeSession; item:
 /** Dua kalimat pertama penjelasan yang tersimpan. */
 const brief = (text: string) => (text.match(/[^.。!?！？\n]+[.。!?！？\n]*/g) ?? [text]).slice(0, 2).join("").trim();
 /** Alasan singkat dari data soal: pola yang diuji, lalu catatan yang sudah tertulis. Tidak pernah dikarang. */
-function reasonsOf(i: SessionItem, locale: AuthLocale, T: RoomText) {
+function reasonsOf(i: SessionItem, locale: AuthLocale, T: RoomText, full = false) {
   const meaning = locale === "ja" ? null : (i.grammar_meaning?.[locale] ?? i.grammar_meaning?.id);
   const pattern = i.grammar_ja && [fill(T.usesPattern, { x: i.grammar_ja }), meaning].filter(Boolean).join(": ");
   const text = i.explanation?.trim();
-  const written = [i.why_key ?? (text && brief(text)), i.why_mine, ...(i.why_points ?? [])].filter((x): x is string => !!x);
-  return { list: [pattern, ...written.slice(0, 3)].filter((x): x is string => !!x), more: written.slice(3), text: text && text !== written[0] ? text : null, written: written.length > 0 };
+  const written = [i.why_key ?? (text && (full ? text : brief(text))), i.why_mine, ...(i.why_points ?? [])].filter((x): x is string => !!x);
+  const shown = full ? written.length : 3;
+  return { list: [pattern, ...written.slice(0, shown)].filter((x): x is string => !!x), text: text && text !== written[0] ? text : null, written: written.length > 0 };
 }
 
 /** Pilihan pertama untuk setiap jawaban salah: jawaban yang benar dan alasannya, langsung terbaca. */
-export function ShortWhy({ T, item: plain }: { T: RoomText; item: SessionItem }) {
+export function ShortWhy({ T, item: plain, full }: { T: RoomText; item: SessionItem; /** Seluruh alasan yang tersimpan, untuk satu soal yang sedang dibuka. */ full?: boolean }) {
   const { t, locale } = useI18n();
   const [prefs] = usePrefs();
   const item = useItemNotes(plain, prefs.lang);
   const key = keyOf(item);
-  const { list, written } = reasonsOf(item, locale, T);
+  const { list, written } = reasonsOf(item, locale, T, full);
   return (
     <div className="rx-why" data-testid="short-why">
       {key && (
@@ -169,6 +170,9 @@ export function LessonWhy({ T, s, wrong, tagOf, onDeeper }: { T: RoomText; s: Pr
   );
 }
 
+/** Bentuk soalnya, tanpa nama pola. */
+export const typeName = (i: SessionItem) => (i.question_type && TYPE_JA[i.question_type]) || CLASS_JA[i.category];
+
 const lessonName = (i: SessionItem) => i.grammar_ja ?? [CLASS_JA[i.category], i.question_type && TYPE_JA[i.question_type]].filter(Boolean).join("　");
 
 /** Jawaban salah dikelompokkan menurut pelajarannya, yang terbanyak dulu. */
@@ -204,7 +208,7 @@ export function WayHome({ T, s, item: plain, no, children }: { T: RoomText; s: P
   const { t, locale } = useI18n();
   const [prefs] = usePrefs();
   const item = useItemNotes(plain, prefs.lang);
-  const { text, more } = reasonsOf(item, locale, T);
+  const { text } = reasonsOf(item, locale, T, true);
   return (
     <section className="rx-way" data-testid="way-home">
       <h3 className="jh-serif">{fill(T.way, { n: no })}</h3>
@@ -213,18 +217,11 @@ export function WayHome({ T, s, item: plain, no, children }: { T: RoomText; s: P
           <i aria-hidden>{no}</i>
           <div>
             <b>{T.why}</b>
-            <ShortWhy T={T} item={item} />
-            {(text || more.length > 0 || item.translation_id || item.transcript_ja) && (
+            <ShortWhy T={T} item={item} full />
+            {(text || item.translation_id || item.transcript_ja) && (
               <details data-testid="long-why">
                 <summary>{T.deeper}</summary>
                 {text && <p>{text}</p>}
-                {more.length > 0 && (
-                  <ul>
-                    {more.map((x) => (
-                      <li key={x}>{x}</li>
-                    ))}
-                  </ul>
-                )}
                 {item.translation_id && <p>{item.translation_id}</p>}
                 {item.transcript_ja && (
                   <>
@@ -264,28 +261,35 @@ export function WayHome({ T, s, item: plain, no, children }: { T: RoomText; s: P
 
 /** Soal yang dibuka dari lembar jawaban, tercatat di alamat halaman. Layar bergulir ke soalnya saat dibuka dan saat pulang dari pelajaran. */
 export function useOpened(items: SessionItem[]) {
-  const [id, setId] = useState(() => readSpot("q"));
+  const [id, setId] = useState(() => readSpot("q") ?? readSpot("why"));
   const card = useRef<HTMLDivElement>(null);
   const open = (next: string | null) => {
     setId(next);
     saveSpot("q", next);
   };
   useEffect(() => {
-    if (id && readSpot("q") === id) card.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+    const el = card.current;
+    if (!el || !id || readSpot("q") !== id) return;
+    // Soal di samping lembar jawaban sudah terlihat, jadi layarnya tidak ikut bergeser
+    const { top } = el.getBoundingClientRect();
+    if (el.dataset.docked && top > 0 && top < innerHeight * 0.6) return;
+    el.scrollIntoView({ block: "start", behavior: "smooth" });
   }, [id]);
   const index = items.findIndex((x) => x.question_id === id);
   return { card, open, index, item: items[index] as SessionItem | undefined };
 }
 
-export function OpenedQuestion({ T, s, items, opened, view, reading, onReading, label, note, no, busy, onRetry }: { T: RoomText; s: PracticeSession; items: SessionItem[]; opened: ReturnType<typeof useOpened>; view: FullView; reading: Reading; onReading: (p: Partial<Reading>) => void; label: string; note: string; no: string; busy: boolean; onRetry: (ids: string[]) => void }) {
+export function OpenedQuestion({ T, s, items, opened, view, reading, onReading, label, note, no, busy, onRetry, docked }: { T: RoomText; s: PracticeSession; items: SessionItem[]; opened: ReturnType<typeof useOpened>; /** Selalu terbuka di samping lembar jawaban, tanpa tombol Tutup. */ docked?: boolean; view: FullView; reading: Reading; onReading: (p: Partial<Reading>) => void; label: string; note: string; no: string; busy: boolean; onRetry: (ids: string[]) => void }) {
   const { card, index, item, open } = opened;
   if (!item) return null;
   return (
-    <div ref={card} className="rx-opened" data-testid="result-question">
+    <div ref={card} className="rx-opened" data-docked={docked || undefined} data-testid="result-question">
       <RoomTools T={T} s={s} item={item} reading={reading} onReading={onReading} answered={s.answered}>
-        <button type="button" className="rx-btn is-end" onClick={() => open(null)}>
-          {T.close}
-        </button>
+        {!docked && (
+          <button type="button" className="rx-btn is-end" onClick={() => open(null)}>
+            {T.close}
+          </button>
+        )}
       </RoomTools>
       <PaperQuestion T={T} view={view} label={label} note={note} onPrev={index > 0 ? () => open(items[index - 1].question_id) : undefined} onNext={index < items.length - 1 ? () => open(items[index + 1].question_id) : undefined}>
         <QuestionContent s={s} item={item} furigana={reading.furigana} onChoose={() => undefined} tags={{ key: T.key, mine: T.mine }}>
