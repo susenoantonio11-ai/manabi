@@ -29,6 +29,15 @@ Diminta user 2027-01-01 10:42 WIB, sesudah audit keamanan: "pasang sekalian. kem
 
 Workflow `db-backup.yml` dihapus. Backup malam terenkripsi ke R2 (docs/29 dan `deploy/manabi-offsite-backup.sh`) tetap.
 
+## Pengerasan server (1 Januari 2027)
+
+- Backend dan migrasi memakai role Postgres `manabi_app` (bukan superuser, pemilik semua tabel dan sequence di `public`). Role `jlpt` tetap ada untuk backup dan pemeliharaan. Memasang ekstensi baru atau memutakhirkan `vector` harus lewat `jlpt`, tidak bisa lewat migrasi biasa.
+- Redis memakai kata sandi. Konfigurasinya `redis.conf` di folder env server, hanya terbaca proses Redis. Alamat di env berbentuk `redis://default:KATASANDI@host/db`.
+- `SECRETS_ENCRYPTION_KEY` terpasang di `backend.env`. Jangan kembalikan `backend.env` versi lama secara utuh: rahasia yang disimpan sesudah 1 Januari 2027 tidak akan terbaca.
+- Folder dan berkas dump hanya terbaca root. Dump sebelum deploy dibuat dengan `umask 077`.
+- Memulihkan ke server baru: buat role `manabi_app` dulu dan pasang kata sandinya sesuai `DATABASE_URL`, karena dump role tidak menyimpan kata sandi.
+- Redis lama disimpan dalam keadaan mati dengan volume yang sama, jangan dinyalakan bersamaan dengan yang baru.
+
 ## Pemeriksaan
 
 `tests/test_login_guard.py`, dan `e2e/login-guard.mjs` dengan `python -m scripts.e2e_login_guard` (Cloudflare dan email ditirukan).
