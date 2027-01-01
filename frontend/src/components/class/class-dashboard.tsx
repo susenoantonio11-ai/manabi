@@ -140,7 +140,6 @@ export function useRoomStart({
   const { view } = useClassView();
   const params = useSearchParams();
   const pathname = usePathname();
-  const router = useRouter();
   const { guest, open } = useGuest();
   let target: string | null = null;
   if (view === "start" && (to != null || (lessons && watchable))) {
@@ -159,8 +158,9 @@ export function useRoomStart({
     target = `${pathname}?${q}`;
   }
   useEffect(() => {
-    if (target) router.replace(target);
-  }, [target, router]);
+    // Hanya query-nya yang berganti. Lewat router.replace halamannya diminta lagi ke server sebelum pelajarannya tampil (docs/239)
+    if (target) window.history.replaceState(null, "", target);
+  }, [target]);
 }
 
 /** Riwayat latihan satu kategori dan level milik akun ini (GET /practice/class-history). null = memuat. */

@@ -141,7 +141,9 @@ export function GrammarLearnClass() {
   const { info: book } = useCurriculumInfo(edition?.slug, !!edition);
   const plan = useMemo(() => (edition && book?.patterns.length ? new Map(book.patterns.map((p) => [p.grammar_id, p])) : null), [edition, book]);
   const waiting = (!!edition && book === undefined) || (!fromUrl && !auto);
-  const points = useGrammarPoints(lookup || waiting ? null : plan ? "" : `level=${level}`);
+  // Kelas dengan buku memakai daftar semua pola yang sudah dimuat classLevels, tidak diminta dua kali (docs/239)
+  const ofLevel = useGrammarPoints(lookup || waiting || plan ? null : `level=${level}`);
+  const points = plan && !lookup && !waiting ? (classLevels?.points ?? null) : ofLevel;
   const items = useMemo(() => classItems(points?.items ?? [], level, book, pointId), [points, level, book, pointId]);
   const groups = useMemo(() => classGroups(items, level, book), [items, level, book]);
   const ordered = useMemo(() => groups.flatMap((g) => g.items), [groups]);
@@ -799,7 +801,7 @@ export function GrammarLearnClass() {
     <ClassShell
       dashboard={dashboard}
       // Pembahasan soal hanya ikut dicari setelah soalnya dijawab (docs/60), kalau belum ada tetap pembahasan polanya.
-      explain={d || (current && !isSample(`grammar:${current.id}`)) ? { keys: [...(examItem?.answered ? [`question:${examItem.id}`] : []), `grammar:${current?.id ?? d!.id}`] } : null}
+      explain={current ? { keys: [...(examItem?.answered ? [`question:${examItem.id}`] : []), `grammar:${current.id}`] } : null}
       backFallback={PROGRAMS_HREF}
       crumbs={[
         PROGRAM_CRUMB,
