@@ -120,7 +120,7 @@ salinan offsite dikelola satu skrip.
 Backup ke luar VPS yang dipakai produksi sekarang: `deploy/manabi-offsite-backup.sh` (docs/206). `backup.sh` di atas
 hanya untuk susunan compose dengan `.env.production`.
 
-Workflow GitHub `db-backup.yml` hanya untuk Neon (masa transisi). Postgres VPS sengaja tidak dibuka ke internet.
+Workflow GitHub `db-backup.yml` sudah dihapus (docs/235): hasilnya bisa diunduh siapa pun selama repo publik. Postgres VPS sengaja tidak dibuka ke internet.
 
 ## 5. Operasional
 

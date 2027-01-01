@@ -114,7 +114,7 @@ def test_lazy_ai_is_reported_in_the_voice_board(client, db, lazy):
 
 
 def test_video_script_also_carries_the_other_key_points():
-    """Naskah video memuat kesalahan umum dan beda dengan pola mirip (docs/235), papan bersuara tidak berubah."""
+    """Naskah video memuat kesalahan umum dan beda dengan pola mirip (docs/236), papan bersuara tidak berubah."""
     s = SOURCE | {"facts": [*SOURCE["facts"], {"label": "Kesalahan umum", "text": "Jangan dipakai untuk hasil yang buruk."}],
                   "similar": [{"pattern": "～せいで", "difference_id": "Dipakai untuk hasil yang buruk dan ada rasa menyalahkan."}]}
     assert board_script.rows(s, "id") == board_script.rows(SOURCE, "id") and board_script.rows(s, "en", True) == board_script.rows(s, "en")

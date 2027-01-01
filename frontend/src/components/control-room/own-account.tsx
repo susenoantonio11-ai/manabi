@@ -8,6 +8,7 @@ import { api, ApiError } from "@/lib/api";
 import { loadDevices, signOutDevice, type Device } from "@/lib/control-room";
 import { AUTH_LOCALE_LABELS, AUTH_LOCALES, INTL_LOCALE, useI18n } from "@/lib/i18n/auth-i18n";
 import type { ControlText } from "./control-room-text";
+import { SecondStep } from "./second-step";
 import { Missing } from "./site-switches";
 
 type Props = { T: ControlText };
@@ -21,6 +22,7 @@ export function OwnAccount({ T }: Props) {
   const rows = [
     { key: "profile", name: A.profile, go: A.edit, body: <Profile T={T} /> },
     { key: "password", name: A.password, go: A.change, body: <Password T={T} /> },
+    { key: "second", name: A.second.name, go: A.second.go, body: <SecondStep T={T} /> },
     { key: "devices", name: A.devices, go: A.check, body: <Devices T={T} /> },
   ];
   return (

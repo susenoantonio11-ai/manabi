@@ -15,6 +15,7 @@ from app.models import StudentAccount, User
 from app.models.student import STUDENT_NUMBER_SEQ
 from app.services import audit
 from app.services.auth_service import AuthError
+from app.services.login_guard import check_attempts
 
 STUDENT_COOKIE = "manabi_student"
 _DUMMY_HASH = hash_password("dummy-student-password-1")
@@ -40,6 +41,7 @@ def authenticate(db: Session, student_id: str, password: str, ip: str | None = N
     if student is None:
         verify_password(password, _DUMMY_HASH)
         raise AuthError("invalid_student_credentials", "Student ID atau password portal salah")
+    check_attempts(db, student.user_id, ip)
     if not verify_password(password, student.password_hash):
         audit.record(db, "student.login_failed", student.user_id, "student_account", student.student_id, ip=ip)
         db.commit()

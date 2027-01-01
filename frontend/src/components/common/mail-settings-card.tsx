@@ -112,7 +112,7 @@ export function MailSettingsCard() {
       <CardHeader>
         <CardTitle>Email pengirim (admin)</CardTitle>
         <CardDescription>
-          Dipakai untuk mengirim Student ID ke email siswa setelah mendaftar di Student Portal. Password email disimpan terenkripsi di server dan
+          Dipakai untuk mengirim ID Siswa dan tautan lupa kata sandi ke email siswa. Password email disimpan terenkripsi di server dan
           tidak pernah ditampilkan lagi.
         </CardDescription>
       </CardHeader>
@@ -129,7 +129,7 @@ export function MailSettingsCard() {
                   {data.source === "environment" ? " · env" : ""}
                 </Badge>
               ) : (
-                <Badge variant="outline">belum diatur, Student ID belum dikirim ke email</Badge>
+                <Badge variant="outline">belum diatur, ID Siswa dan lupa kata sandi belum bisa dikirim</Badge>
               )}
             </p>
             <div className="flex flex-wrap gap-2">

@@ -1,7 +1,7 @@
 """Tulisan smartboard dan ucapan Sensei dari satu daftar yang sama (docs/217, user 2026-12-30).
 
 Daftarnya disusun dari data materi, tanpa AI, dengan isi yang sama dengan papan 形 di Smart Classroom: arti, kegunaan, rumus, tiga
-contoh, dan コツ. Naskah video juga memuat poin penting lain dari materinya (kesalahan umum dan beda dengan pola yang mirip, docs/235).
+contoh, dan コツ. Naskah video juga memuat poin penting lain dari materinya (kesalahan umum dan beda dengan pola yang mirip, docs/236).
 AI hanya merangkai kalimat di antaranya. Setiap baris diperiksa: yang belum diucapkan ditambahkan ke naskah, dan
 papan video hanya memuat baris yang benar-benar diucapkan. Jadi keduanya tidak bisa berbeda isi."""
 import re
@@ -196,7 +196,7 @@ def trim(parts: list[dict], board: list[dict], lang: str, limit: float) -> list[
 
 
 def complete(lines: list[str], board: list[dict], lang: str, left: float) -> list[str]:
-    """Naskah satu lembar (naskah buku) dilengkapi dengan baris papan yang belum diucapkannya, selama masih muat `left` detik (docs/235).
+    """Naskah satu lembar (naskah buku) dilengkapi dengan baris papan yang belum diucapkannya, selama masih muat `left` detik (docs/236).
     Kalimat yang sudah ada tidak diubah. Baris baru diletakkan menurut urutan papan, sesudah salam pembuka dan sebelum penutup."""
     out = list(lines)
     for _round in range(3):  # kalimat yang disisipkan bisa mengubah hasil pemeriksaan baris lain, jadi diperiksa lagi

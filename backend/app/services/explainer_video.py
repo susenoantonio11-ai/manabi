@@ -107,7 +107,7 @@ def _said(lines: list[str]) -> float:
 
 
 def _whole(lines: list[str], source: dict) -> list[str]:
-    """Naskah buku mengikuti penjelasan materinya (docs/235): poin penting yang belum diucapkan ditambahkan, paling lama `LIMIT` detik."""
+    """Naskah buku mengikuti penjelasan materinya (docs/236): poin penting yang belum diucapkan ditambahkan, paling lama `LIMIT` detik."""
     plain = [script_marks.plain(line) for line in lines]
     full = board_script.complete(plain, board_script.rows(source, "id", True), "id", video_maker.LIMIT - _said(lines))
     back = dict(zip(plain, lines, strict=True))

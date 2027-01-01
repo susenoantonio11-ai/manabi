@@ -156,7 +156,7 @@ def test_ready_script_appears_until_the_pattern_has_a_video(client, db, s3):  # 
     get = lambda key: client.get(f"{VIDEOS}/ready-script", params={"key": key}).json()  # noqa: E731
     ready = get(one)
     assert ready["style"] == "tebak dulu" and ready["text"].startswith(OPENING) and ready["draft_id"] is None and 0 < ready["seconds"] <= 120
-    # Naskah buku mengikuti penjelasan materinya (docs/235): poin yang belum diucapkan ditambahkan sesudah salam dan sebelum penutup
+    # Naskah buku mengikuti penjelasan materinya (docs/236): poin yang belum diucapkan ditambahkan sesudah salam dan sebelum penutup
     lines = ready["text"].split("\n")
     assert ready["added"] == 3 and lines[-1] == "またね。" and lines[1:4] == ["Artinya, contoh arti.", "Rumusnya, 動詞 ditambah テスト形。", "これはテスト形です。 Ini contoh."]
     assert get(two) is None and get("grammar:lain") is None

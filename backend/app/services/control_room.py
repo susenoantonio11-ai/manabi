@@ -21,7 +21,7 @@ from app.models import (
 from app.models.enums import EnrollmentStatus, JobStatus, TranscriptionStatus, UserRole
 from app.models.question_report import QuestionReport
 from app.schemas.control_room import AiUse, Board, Item, Line, Machine, Station, StudentProgram, StudentRow, Switches
-from app.services import clone_voice, content_studio_service, curriculum_book, explanation_drafts, mailer, meaning_checks, my_learning, pattern_tips, speech, subtitle_fill, tip_fill
+from app.services import captcha, clone_voice, content_studio_service, curriculum_book, explanation_drafts, mailer, meaning_checks, my_learning, pattern_tips, speech, subtitle_fill, tip_fill
 from app.services.quiz_service import student_ready
 from app.worker.jobs import RUNNING
 
@@ -206,7 +206,7 @@ def machine(db: Session) -> Machine:
     V, busy = ExplainerVideo, or_(ExplainerVideo.status == "processing", ExplainerVideo.redo_at.is_not(None))
     working = n(TranscriptionJob, TranscriptionJob.status.in_(RUNNING)) + n(ExtractionJob, ExtractionJob.status.in_(EXTRACTING)) + n(V, busy, V.progress.between(1, 99))
     queued = n(TranscriptionJob, TranscriptionJob.status == TranscriptionStatus.QUEUED) + n(ExtractionJob, ExtractionJob.status == JobStatus.QUEUED) + n(V, busy, ~V.progress.between(1, 99))
-    mail = mailer.status(db)["configured"]
+    mail, robot = mailer.status(db)["configured"], captcha.keys(db) is not None
     db.commit()     # pemeriksaan di bawah menunggu jaringan, koneksi database jangan ditahan
     return Machine(calls=sum(c for _, c, _ in uses), errors=sum(e for _, _, e in uses), uses=[AiUse(purpose=p or "-", calls=c) for p, c, _ in uses],
-                   worker=_worker(), working=working, queued=queued, voices=speech.languages(), mail=mail)
+                   worker=_worker(), working=working, queued=queued, voices=speech.languages(), mail=mail, captcha=robot)
