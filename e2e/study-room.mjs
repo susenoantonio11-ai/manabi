@@ -51,11 +51,16 @@ async function tour(W, lang, cats) {
     await p.goto(`${B}/exam/study?exam=${exam}&level=2&class=${k}`);
     await t("study-sample").click(); await t("study-question").waitFor(); await p.waitForTimeout(900);
     if (k === "listening") { await t("ladder-2").click({ force: true }); await p.waitForTimeout(300); ok(!(await p.locator(".rb-body .rb-text.is-small").count()) && (await p.getByText(/2 kali dulu|twice first|2回聞いて/).count()) > 0, `${n("naskah")} ${W}: lambang terkunci memberi tahu syaratnya`);
-      await t("study-play").click(); await p.waitForTimeout(200); ok((await t("ladder-1").getAttribute("aria-disabled")) !== "true", `${n("kunci")} ${W}: kata kunci bisa ditekan begitu audio diputar`);
-      // Kata kunci terbuka sendiri sesudah audio selesai satu kali
-      await p.waitForFunction(() => document.querySelector('[data-testid="ladder-1"]').getAttribute("aria-pressed") === "true", null, { timeout: 15000 });
-      await t("study-play").click(); await p.waitForFunction(() => document.querySelector('[data-testid="ladder-2"]').getAttribute("aria-disabled") !== "true", null, { timeout: 15000 });
-      await t("ladder-1").click(); await p.waitForTimeout(500); await look(n("kunci")); await t("ladder-3").click(); await p.waitForTimeout(500); await look(n("naskah")); }
+      ok(!(await t("ladder-1").count()), `${n("kunci")} ${W}: lambang Kata kunci sudah dihapus`);
+      for (const i of [1, 2]) { await t("study-play").click(); await p.waitForTimeout(600); await p.waitForFunction((x) => x === 1 ? document.querySelector(".rb-body audio").paused : document.querySelector('[data-testid="ladder-2"]').getAttribute("aria-disabled") !== "true", i, { timeout: 15000 }); await p.waitForTimeout(200); }
+      await t("ladder-2").click(); await p.waitForTimeout(500); await look(n("naskah")); await t("ladder-3").click(); await p.waitForTimeout(600); await look(n("arti"));
+      // Naskah yang panjang digulung di dalam kotaknya, halamannya tidak memanjang
+      const box = await t("study-script").evaluate((e) => { const d = document.documentElement, was = d.scrollHeight, one = e.lastElementChild, add = Array.from({ length: 30 }, () => e.appendChild(one.cloneNode(true))); const r = { h: e.clientHeight, inner: e.scrollHeight, grow: d.scrollHeight - was, side: e.scrollWidth - e.clientWidth }; e.scrollTop = 9999; r.top = e.scrollTop; add.forEach((x) => x.remove()); return r; });
+      ok(box.h <= 345 && box.inner > box.h && box.top > 0 && box.grow < 345 && box.side <= 0, `${n("gulung")} ${W}: naskah digulung di dalam kotaknya ${JSON.stringify(box)}`);
+      await t("script-full").click(); await p.waitForTimeout(300);
+      const big = await p.locator(".fv-read.is-big").evaluate((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width - innerWidth, r.height - innerHeight, e.querySelector("audio") ? 0 : 1, e.scrollWidth - e.clientWidth].map(Math.round); });
+      ok(big.every((x) => Math.abs(x) <= 1), `${n("layar-penuh")} ${W}: naskah dan artinya memenuhi layar, audionya ikut ${big}`);
+      await p.keyboard.press("Escape"); await t("script-full").waitFor(); ok(!(await p.locator(".fv-read.is-big").count()), `${n("layar-penuh")} ${W}: Esc kembali ke soal`); }
     if (k !== "listening") await t("study-translate").click(); await more(); await p.waitForTimeout(400); await look(n("alat"));
     await t("study-font").click(); await more(); await t("study-red").click();
     for (let i = 0; i < 3; i++) if (await t("study-hint-next").isEnabled()) { await t("study-hint-next").click(); await p.waitForTimeout(250); }
