@@ -99,21 +99,22 @@ function LessonLink({ T, s, item, at }: { T: RoomText; s: PracticeSession; item:
 /** Dua kalimat pertama penjelasan yang tersimpan. */
 const brief = (text: string) => (text.match(/[^.。!?！？\n]+[.。!?！？\n]*/g) ?? [text]).slice(0, 2).join("").trim();
 /** Alasan singkat dari data soal: pola yang diuji, lalu catatan yang sudah tertulis. Tidak pernah dikarang. */
-function reasonsOf(i: SessionItem, locale: AuthLocale, T: RoomText) {
+function reasonsOf(i: SessionItem, locale: AuthLocale, T: RoomText, full = false) {
   const meaning = locale === "ja" ? null : (i.grammar_meaning?.[locale] ?? i.grammar_meaning?.id);
   const pattern = i.grammar_ja && [fill(T.usesPattern, { x: i.grammar_ja }), meaning].filter(Boolean).join(": ");
   const text = i.explanation?.trim();
-  const written = [i.why_key ?? (text && brief(text)), i.why_mine, ...(i.why_points ?? [])].filter((x): x is string => !!x);
-  return { list: [pattern, ...written.slice(0, 3)].filter((x): x is string => !!x), more: written.slice(3), text: text && text !== written[0] ? text : null, written: written.length > 0 };
+  const written = [i.why_key ?? (text && (full ? text : brief(text))), i.why_mine, ...(i.why_points ?? [])].filter((x): x is string => !!x);
+  const shown = full ? written.length : 3;
+  return { list: [pattern, ...written.slice(0, shown)].filter((x): x is string => !!x), text: text && text !== written[0] ? text : null, written: written.length > 0 };
 }
 
 /** Pilihan pertama untuk setiap jawaban salah: jawaban yang benar dan alasannya, langsung terbaca. */
-export function ShortWhy({ T, item: plain }: { T: RoomText; item: SessionItem }) {
+export function ShortWhy({ T, item: plain, full }: { T: RoomText; item: SessionItem; /** Seluruh alasan yang tersimpan, untuk satu soal yang sedang dibuka. */ full?: boolean }) {
   const { t, locale } = useI18n();
   const [prefs] = usePrefs();
   const item = useItemNotes(plain, prefs.lang);
   const key = keyOf(item);
-  const { list, written } = reasonsOf(item, locale, T);
+  const { list, written } = reasonsOf(item, locale, T, full);
   return (
     <div className="rx-why" data-testid="short-why">
       {key && (
@@ -169,6 +170,9 @@ export function LessonWhy({ T, s, wrong, tagOf, onDeeper }: { T: RoomText; s: Pr
   );
 }
 
+/** Bentuk soalnya, tanpa nama pola. */
+export const typeName = (i: SessionItem) => (i.question_type && TYPE_JA[i.question_type]) || CLASS_JA[i.category];
+
 const lessonName = (i: SessionItem) => i.grammar_ja ?? [CLASS_JA[i.category], i.question_type && TYPE_JA[i.question_type]].filter(Boolean).join("　");
 
 /** Jawaban salah dikelompokkan menurut pelajarannya, yang terbanyak dulu. */
@@ -204,7 +208,7 @@ export function WayHome({ T, s, item: plain, no, children }: { T: RoomText; s: P
   const { t, locale } = useI18n();
   const [prefs] = usePrefs();
   const item = useItemNotes(plain, prefs.lang);
-  const { text, more } = reasonsOf(item, locale, T);
+  const { text } = reasonsOf(item, locale, T, true);
   return (
     <section className="rx-way" data-testid="way-home">
       <h3 className="jh-serif">{fill(T.way, { n: no })}</h3>
@@ -213,18 +217,11 @@ export function WayHome({ T, s, item: plain, no, children }: { T: RoomText; s: P
           <i aria-hidden>{no}</i>
           <div>
             <b>{T.why}</b>
-            <ShortWhy T={T} item={item} />
-            {(text || more.length > 0 || item.translation_id || item.transcript_ja) && (
+            <ShortWhy T={T} item={item} full />
+            {(text || item.translation_id || item.transcript_ja) && (
               <details data-testid="long-why">
                 <summary>{T.deeper}</summary>
                 {text && <p>{text}</p>}
-                {more.length > 0 && (
-                  <ul>
-                    {more.map((x) => (
-                      <li key={x}>{x}</li>
-                    ))}
-                  </ul>
-                )}
                 {item.translation_id && <p>{item.translation_id}</p>}
                 {item.transcript_ja && (
                   <>

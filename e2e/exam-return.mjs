@@ -63,8 +63,9 @@ for (const width of [1440, 390]) {
     const NO = { "日本に来た": 1, "約束の": 4, "電車の": 7, "会議は": 10, "どう答え": 13 };
     const show = async (stem) => { if (one) await lessons.getByRole("button", { name: new RegExp(`Kenapa nomor ${NO[stem]} `) }).click(); return one ? seen("result-question").filter({ hasText: stem }) : lessons.getByTestId("why-card").filter({ hasText: stem }).first(); };
     const card = await show("日本に来た");
+    await card.getByText("Jawaban benar:").waitFor({ timeout: 8000 }).catch(() => {}); // menunggu bahasa situs terpasang
     const why = await card.innerText();
-    ok(/Jawaban benar: 2　ばかり/.test(why) && why.includes(`Memakai pola ${point.pattern}`) && why.includes("Pilihan 2 menyatakan") && !why.includes("Poin panjang"), `${at}: alasan singkat langsung terbaca di kartu`);
+    ok(/Jawaban benar: 2　ばかり/.test(why) && why.includes(`Memakai pola ${point.pattern}`) && why.includes("Pilihan 2 menyatakan") && why.includes("Poin panjang") === one, `${at}: alasan langsung terbaca di kartu`);
     ok(await card.evaluate((e) => !!(e.querySelector('[data-testid="short-why"]').compareDocumentPosition(e.querySelector('[data-testid="open-lesson"]')) & 4)), `${at}: alasan dulu, pelajaran sesudahnya`);
     // Penjelasan belum tertulis: ditulis jujur, jawaban yang benar tetap terlihat
     if (one) await lessons.getByRole("button", { name: "Kenapa nomor 5 " }).click();
@@ -86,7 +87,7 @@ for (const width of [1440, 390]) {
     }
 
     // Dari soal yang dibuka: penjelasan panjang, pelajaran, lalu kedua cara kembali
-    if (one) { await show("日本に来た"); ok((await seen("result-question").count()) === 1 && (await p.evaluate(() => document.documentElement.scrollHeight)) < (width === 390 ? 2600 : 1500), `${at}: satu pembahasan saja, halamannya tidak memanjang`); }
+    if (one) { await show("日本に来た"); ok((await seen("result-question").count()) === 1 && (await p.evaluate(() => document.documentElement.scrollHeight)) < (width === 390 ? 2600 : 1500), `${at}: satu pembahasan saja, halamannya tidak memanjang`); ok(await seen("result-brief").isVisible() && (width === 390 || await p.evaluate(() => document.querySelector(".rx-done .rx-sheet").getBoundingClientRect().left > document.querySelector(".rx-done .rx-q").getBoundingClientRect().right)), `${at}: lembar jawaban di kanan dengan analisisnya`); }
     else await lessons.getByTestId("why-card").filter({ hasText: "日本に来た" }).first().getByTestId("deeper").click();
     const home = seen("way-home");
     await home.waitFor();

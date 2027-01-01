@@ -16,6 +16,7 @@ import { PreviewNotice } from "./preview-notice";
 import { GuardNote } from "./exam-guard";
 import { AidedNote } from "./room-aids";
 import { isWrong, lessonsOf, Numbers, OpenedQuestion, roomClass, useNames, useOpened } from "./result-parts";
+import { ResultBrief } from "./result-brief";
 import { AnswerPad, numberBlocks, RoomHead, type PadRow } from "./room-parts";
 import { ROOM_TEXT } from "./room-text";
 import { useStartExam } from "./use-exam";
@@ -111,14 +112,6 @@ export function ClassExamResult({ s: raw }: { s: PracticeSession }) {
       </section>
       {/* Satu jawaban salah dibuka sekali, di samping lembar jawabannya, supaya halamannya tidak memanjang ke bawah (docs/229) */}
       <div className="rx-grid">
-        <aside className="is-result">
-          {pad}
-          {quiz && misses.length > 0 && (
-            <p className="rx-keep">
-              {sample ? T.sampleKeep : T.keepBody} {!sample && <Link href={practiceStartHref("review")}>{T.openReview}</Link>}
-            </p>
-          )}
-        </aside>
         <div className="rx-one">
           <section className="rx-pick is-result" data-testid="result-lessons">
             <h2>{quiz && misses.length ? (left.length ? T.stillWrong : T.fixedNow) : T.lessons}</h2>
@@ -136,6 +129,15 @@ export function ClassExamResult({ s: raw }: { s: PracticeSession }) {
           </section>
           <OpenedQuestion T={T} s={s} items={s.items} opened={{ ...opened, item: shown, index }} docked view={view} reading={reading} onReading={setReading} label={`問 ${index + 1}`} note={fill(T.of, { a: index + 1, b: s.items.length })} no={`${index + 1}`} busy={busy} onRetry={retry} />
         </div>
+        <aside className="is-result">
+          {pad}
+          {quiz && misses.length > 0 && (
+            <p className="rx-keep">
+              {sample ? T.sampleKeep : T.keepBody} {!sample && <Link href={practiceStartHref("review")}>{T.openReview}</Link>}
+            </p>
+          )}
+          <ResultBrief items={s.items} onOpen={opened.open} />
+        </aside>
       </div>
     </div>
   );

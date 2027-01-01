@@ -13,3 +13,13 @@ Diminta user 2027-01-01 07:28 dan 07:29 WIB ("perbaiki halaman hasil ujian yang 
 
 Hasil simulasi JLPT dan JFT belum diubah. Kodenya `class-exam-result.tsx`, gayanya di akhir `neon-room.css` (`.rx-done`).
 Dijaga `e2e/exam-return.mjs` dan `e2e/exam-preview.mjs` di 1440 dan 390 px.
+
+## Alasan yang cukup detail (user 2027-01-01 07:41 WIB)
+
+Pembahasan soal yang dibuka langsung menampilkan SELURUH alasan yang tersimpan: jawaban benar, arti dan polanya, kenapa pilihan siswa salah, dan petunjuk di kalimatnya, tanpa perlu menekan "Penjelasan lebih dalam". Tidak lagi dipotong menjadi dua kalimat. Isinya tetap hanya dari penjelasan yang tersimpan (aturan 105).
+
+## Lembar jawaban di kanan dan Analisis Hasil Ujian (user 2027-01-01 07:39 sampai 07:45 WIB, "kerjakan semua")
+
+- Lembar jawaban di sebelah KANAN, sama dengan ruang ujiannya. Pembahasannya di kiri.
+- Di bawah lembar jawaban ada **Analisis Hasil Ujian** (`result-brief.tsx`): bentuk soal terkuat, yang perlu dilatih dulu, jumlah benar per bentuk soal,
+  rata-rata waktu, dan tiga nomor yang paling lama dikerjakan (bisa ditekan). Dihitung dari jawaban siswa, tanpa AI.
