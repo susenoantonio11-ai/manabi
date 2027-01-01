@@ -1,14 +1,16 @@
-/** Kartu Persiapan 準備 (docs/126, docs/129): isinya dari pilihan dan soal yang benar-benar siap. Tujuan tombolnya hanya di lib/prep-links.ts. */
+/** Kartu Persiapan 準備 (docs/126, docs/129): isinya dari pilihan dan soal yang benar-benar siap. Tombolnya langsung membuka soalnya (docs/231). */
 import { fill } from "@/components/course/jlpt-text";
 import { examCount, mixOf, sheetOf, tally } from "@/components/exam-prep/prep-data";
 import { STUDY_TEXT } from "@/components/study-room/study-text";
-import type { Rules } from "@/lib/exam-setup";
+import type { Rules, SavedSet, SetupPlan } from "@/lib/exam-setup";
 import { INTL_LOCALE, type AuthLocale } from "@/lib/i18n/auth-i18n";
-import { prepPageHref, scopeOf, type PrepAmount } from "@/lib/prep-links";
+import { scopeOf, type PrepAmount } from "@/lib/prep-links";
 import type { Category } from "@/lib/schemas";
 import type { ExamCenterText } from "../exam-center-text";
 import { CLASS_JA, JFT_PARTS } from "../exam-format";
 import { PREP_TEXT } from "../prep-text";
+import { setName } from "../setup/setup-source";
+import type { SetupText } from "../setup/setup-text";
 import type { Prep } from "../use-prep";
 import type { Face, FaceRow, Ticket } from "./exam-face";
 
@@ -20,9 +22,9 @@ export function prepCount(prep: Prep, amount: PrepAmount, own = 20) {
   return Math.min(100, Math.max(5, Math.round(examCount(sheetOf(prep.at, prep.data)))));
 }
 
-export type PrepFace = Face & { href: string; disabled: boolean; status: string | null; instead: { text: string; to: Partial<Ticket> } | null; };
+export type PrepFace = Face & { status: string | null; instead: { text: string; to: Partial<Ticket> } | null };
 
-export function prepFace({ T, locale, ticket, prep, rules, access, official }: { T: ExamCenterText; locale: AuthLocale; ticket: Ticket; prep: Prep; rules: Rules; access: boolean; official: boolean }): PrepFace {
+export function prepFace({ T, S, locale, ticket, prep, rules, access, plan, chosen }: { T: ExamCenterText; S: SetupText; locale: AuthLocale; ticket: Ticket; prep: Prep; rules: Rules; access: boolean; plan: SetupPlan | null; chosen: SavedSet | null }): PrepFace {
   const P = PREP_TEXT[locale];
   const { at, data } = prep;
   const jft = at.exam === "jft";
@@ -49,15 +51,13 @@ export function prepFace({ T, locale, ticket, prep, rules, access, official }: {
 
   const back = none && prep.other ? { exam: "jlpt" as const, level: prep.other, cat: at.cat } : null;
   return {
-    name: fill(P.named, { x: at.cat ? `${cls(at.cat)} ${goal}` : `${P.all} ${goal}` }),
+    name: chosen ? setName(S, chosen) : fill(P.named, { x: at.cat ? `${cls(at.cat)} ${goal}` : `${P.all} ${goal}` }),
     ja: `${jft ? JFT_PARTS[JFT_CATS.indexOf(at.cat!)].ja : at.cat ? CLASS_JA[at.cat] : "全科目"} ${goal} 対策`,
     rows,
-    minutes: rules.time === "own" && rules.minutes ? rules.minutes : null,
-    total: data && total ? mixOf(sheet, scope, null, want).count : none ? 0 : want,
-    href: prepPageHref(at, { scope, amount: ticket.amount }),
-    // Belum ada soal: tombolnya mati, kecuali untuk akun official yang perlu melihat halamannya
-    disabled: none && !official,
-    status: !access ? null : data === undefined ? null : data === null ? P.loadError : none ? [fill(P.none, { x: at.exam.toUpperCase() }), official && P.official].filter(Boolean).join(" ") : null,
+    minutes: plan ? plan.minutes : rules.time === "own" && rules.minutes ? rules.minutes : null,
+    // Susunan dari server yang dipakai, perkiraan dari data persiapan hanya selama menunggu
+    total: chosen ? chosen.total : plan ? plan.total : data && total ? mixOf(sheet, scope, null, want).count : none ? 0 : want,
+    status: !access ? null : data === undefined ? null : data === null ? P.loadError : none ? fill(P.none, { x: at.exam.toUpperCase() }) : null,
     instead: back && { text: fill(P.use, { x: at.cat ? `${T.cls[at.cat]} N${back.level}` : `N${back.level}` }), to: back },
   };
 }

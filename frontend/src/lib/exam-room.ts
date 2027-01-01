@@ -1,4 +1,5 @@
 import type { SessionBrief } from "@/lib/practice-schemas";
+import type { PrepAmount } from "@/lib/prep-links";
 import type { Category } from "@/lib/schemas";
 
 /** Nama resmi halaman Exam Simulation (mockup user 2026-12-22), sama di semua bahasa. */
@@ -59,6 +60,8 @@ export function parseExamRoom(sp: URLSearchParams) {
     level: level >= 1 && level <= 5 ? level : null,
     category,
     exam: sp.get("exam") === "jft" ? ("jft" as const) : null,
+    /** Banyaknya soal Persiapan, mis. "10 soal" di My Learning. */
+    amount: (["10", "20", "exam", "own"] as PrepAmount[]).find((x) => x === sp.get("count")) ?? null,
     /** Panel "Atur lebih rinci" langsung terbuka, saved = di riwayat soal otomatis. */
     open: sp.get("open") === "saved" || sp.get("from") === "saved" ? ("saved" as const) : sp.has("open") ? ("rules" as const) : null,
   };

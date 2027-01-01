@@ -8,7 +8,7 @@ import { VoiceSources } from "@/components/sources/voice-sources";
 import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { mediaUrl } from "@/lib/media-schemas";
-import { prepPageHref } from "@/lib/prep-links";
+import { prepStartHref } from "@/lib/prep-links";
 import { adminQuestionPath } from "@/lib/question-links";
 import { QUIZ_URL, hasError, isGood, isReady, quizSchema, type Quiz, type QuizItem, type QuizSetup } from "@/lib/quizzes";
 import { KIND_JA, KIND_NAME, type DeskText } from "./desk-text";
@@ -306,7 +306,7 @@ export function QuizRoom({ T, id, setup, onBack, onNext }: { T: DeskText; id: st
             {!!live && (
               <div className="t-live" data-testid="quiz-live">
                 <p>{fill(T.liveQuiz, { n: live })}</p>
-                <Link href={prepPageHref({ exam: quiz.exam, level: quiz.jlpt_level, cat: quiz.category })} className="t-ln">
+                <Link href={prepStartHref({ exam: quiz.exam, level: quiz.jlpt_level, cat: quiz.category })} className="t-ln">
                   {T.tryIt}
                 </Link>
                 <Sure T={T} label={T.withdraw} ask={T.withdrawAsk} disabled={off} onYes={() => act("withdraw", "/withdraw", "POST")} testId="quiz-withdraw" />

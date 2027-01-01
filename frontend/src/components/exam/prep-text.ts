@@ -3,7 +3,6 @@ import type { AuthLocale } from "@/lib/i18n/auth-i18n";
 import type { PrepAmount } from "@/lib/prep-links";
 
 const id = {
-  title: "Hari ini mau belajar apa?",
   named: "Persiapan {x}",
   amount: "Banyaknya",
   amounts: { "10": "10 soal", "20": "20 soal", exam: "Seperti ujian", own: "Isi sendiri" } as Record<PrepAmount, string>,
@@ -15,23 +14,13 @@ const id = {
   readyN: "{n} soal dari semua materi",
   readyShort: "{n} soal siap",
   notYet: "Belum ada",
-  inside: "Yang ada di halaman persiapan",
-  features: ["Analisis bagian yang masih lemah", "Pembahasan setiap pilihan jawaban", "Audio untuk soal dan kalimatnya", "Hiragana, kamus, dan terjemahan"],
-  note: "Soal keseluruhan {x}, lengkap dengan analisis dan pembahasan. Latihan satu materi ada di Smart Classroom.",
-  open: "Buka persiapan {x}",
   none: "Soal {x} untuk pilihan ini belum ada.",
   use: "Pakai {x} dulu",
-  official: "Akun official tetap bisa membuka halamannya.",
-  help: "Bantuan",
-  own: "Isi sendiri",
-  loading: "Menghitung soal yang siap.",
   loadError: "Jumlah soal belum bisa dihitung. Coba muat ulang halaman ini.",
-  exam: "Ujian",
 };
 export type PrepText = typeof id;
 
 const en: PrepText = {
-  title: "What will you study today?",
   named: "{x} preparation",
   amount: "How many",
   amounts: { "10": "10", "20": "20", exam: "Like the exam", own: "Your number" },
@@ -43,22 +32,12 @@ const en: PrepText = {
   readyN: "{n} questions from all materials",
   readyShort: "{n} ready",
   notYet: "None yet",
-  inside: "On the preparation page",
-  features: ["Analysis of your weak parts", "Reasons for every choice", "Audio for questions and sentences", "Hiragana, dictionary and translation"],
-  note: "Every {x} question, with analysis and explanations. Practice for a single topic is in the Smart Classroom.",
-  open: "Open {x} preparation",
   none: "There are no {x} questions for this choice yet.",
   use: "Use {x} for now",
-  official: "Official accounts can still open the page.",
-  help: "Help",
-  own: "Your number",
-  loading: "Counting the questions.",
   loadError: "The questions could not be counted. Try reloading this page.",
-  exam: "Exam",
 };
 
 const ja: PrepText = {
-  title: "今日は何を学びますか。",
   named: "{x} 対策",
   amount: "問題数",
   amounts: { "10": "10問", "20": "20問", exam: "試験と同じ", own: "自分で決める" },
@@ -70,18 +49,9 @@ const ja: PrepText = {
   readyN: "全教材から{n}問",
   readyShort: "{n}問",
   notYet: "まだありません",
-  inside: "対策ページでできること",
-  features: ["弱いところの分析", "選択肢ごとの解説", "問題と文の音声", "ふりがな、辞書、翻訳"],
-  note: "{x}の全問題を、分析と解説つきで。教材ごとの練習はSmart Classroomにあります。",
-  open: "{x}の対策を開く",
   none: "この組み合わせの{x}の問題はまだありません。",
   use: "先に{x}を使う",
-  official: "公式アカウントはページを開けます。",
-  help: "ヒント",
-  own: "自分で決める",
-  loading: "問題を数えています。",
   loadError: "問題数を数えられませんでした。ページを再読み込みしてください。",
-  exam: "試験",
 };
 
 export const PREP_TEXT: Record<AuthLocale, PrepText> = { id, en, ja };

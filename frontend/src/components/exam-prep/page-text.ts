@@ -6,20 +6,15 @@ type Head = { title: string; body: string; bars: string; picks: string };
 type Heads = Record<Category | "all", Head>;
 
 const id = {
-  crumb: "Persiapan",
-  title: "Persiapan {x}",
+  crumb: "Analisis Persiapan",
+  category: "Kelas",
+  goal: "Ujian dan level",
+  title: "Analisis persiapan {x}",
   all: "Semua",
   allName: "Semua kelas",
-  // lembar soal
-  // susun soal
-  take: "Soal yang diambil",
-  count: "Banyaknya",
-  helped: "Dengan bantuan",
-  alone: "Tanpa bantuan",
   n: "{n} soal",
-  start: "Mulai {n} soal",
+  start: "Kerjakan soal",
   gate: "Masuk untuk mulai",
-  sampleRoom: "Lihat dengan soal contoh",
   startFailed: "Soalnya belum bisa disusun. Coba lagi.",
   loading: "Mengambil hasil belajarmu...",
   failed: "Data persiapan belum bisa dimuat.",
@@ -82,7 +77,7 @@ const id = {
   tryClass: "Coba ujian kelas {x}",
   tryJft: "Coba simulasi JFT",
   boardTitle: "Mau diulang dari dasar?",
-  boardBody: "Pelajaran dan latihan per materi ada di Smart Classroom. Ini pilihan, persiapanmu tetap di halaman ini.",
+  boardBody: "Pelajaran dan latihan per materi ada di Smart Classroom. Setelah itu kamu bisa kembali ke halaman ini.",
   boardOpen: "Buka Smart Classroom",
   mondai: {
     漢字読み: "Cara membaca kanji", 表記: "Kanji yang tepat untuk satu kata", 語形成: "Membentuk kata", 文脈規定: "Kata yang cocok di kalimat", 言い換え類義: "Kata lain yang artinya dekat", 用法: "Pemakaian kata yang benar",
@@ -95,18 +90,15 @@ const id = {
 export type PrepPageText = typeof id;
 
 const en: PrepPageText = {
-  crumb: "Preparation",
-  title: "{x} preparation",
+  crumb: "Preparation analysis",
+  category: "Class",
+  goal: "Exam and level",
+  title: "{x} preparation analysis",
   all: "All",
   allName: "All classes",
-  take: "Questions to use",
-  count: "How many",
-  helped: "With help",
-  alone: "Without help",
   n: "{n} questions",
-  start: "Start {n} questions",
+  start: "Practice questions",
   gate: "Sign in to start",
-  sampleRoom: "See it with sample questions",
   startFailed: "The set could not be built. Try again.",
   loading: "Loading your results...",
   failed: "The preparation data could not be loaded.",
@@ -166,7 +158,7 @@ const en: PrepPageText = {
   tryClass: "Try the {x} class exam",
   tryJft: "Try the JFT simulation",
   boardTitle: "Want to go back to basics?",
-  boardBody: "Lessons and practice per topic are in the Smart Classroom. It is optional, your preparation stays on this page.",
+  boardBody: "Lessons and practice per topic are in the Smart Classroom. You can come back to this page afterwards.",
   boardOpen: "Open Smart Classroom",
   mondai: {
     漢字読み: "Reading kanji", 表記: "The right kanji for a word", 語形成: "Building words", 文脈規定: "The word that fits", 言い換え類義: "A word with a close meaning", 用法: "Correct usage",
@@ -178,18 +170,15 @@ const en: PrepPageText = {
 };
 
 const ja: PrepPageText = {
-  crumb: "試験対策",
-  title: "{x} 対策",
+  crumb: "対策の分析",
+  category: "科目",
+  goal: "試験とレベル",
+  title: "{x} 対策の分析",
   all: "すべて",
   allName: "全科目",
-  take: "使う問題",
-  count: "問題数",
-  helped: "ヒントあり",
-  alone: "ヒントなし",
   n: "{n}問",
-  start: "{n}問を始める",
+  start: "問題を解く",
   gate: "ログインして始める",
-  sampleRoom: "見本の問題で見る",
   startFailed: "問題を組み立てられませんでした。もう一度お試しください。",
   loading: "学習の結果を読み込んでいます...",
   failed: "データを読み込めませんでした。",
@@ -249,7 +238,7 @@ const ja: PrepPageText = {
   tryClass: "{x}のクラス試験を受ける",
   tryJft: "JFTの模擬試験を受ける",
   boardTitle: "基礎からやり直しますか？",
-  boardBody: "教材ごとの授業と練習はSmart Classroomにあります。必要なときだけどうぞ。準備はこのページで続けられます。",
+  boardBody: "教材ごとの授業と練習はSmart Classroomにあります。終わったらこのページに戻れます。",
   boardOpen: "Smart Classroomを開く",
   mondai: {},
 };
