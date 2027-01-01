@@ -13,6 +13,8 @@ Diminta user 2027-01-01 10:42 WIB, sesudah audit keamanan: "pasang sekalian. kem
 
 10 kali salah dalam 15 menit, dihitung dari semua alamat internet dan dari kedua pintu (email dan ID Siswa). Alamat yang pernah berhasil masuk dalam 30 hari terakhir hanya dihitung salahnya sendiri, supaya orang lain tidak bisa mengunci pemilik akun. Batas lama 10 permintaan per menit per alamat tetap ada.
 
+Percobaan ke akun yang tidak ada ikut dicatat (`auth.login_unknown`, `student.login_unknown`) TANPA email atau ID yang diketik, karena orang kadang mengetik kata sandinya di kolom itu. Jumlah login gagal 24 jam terakhir dan banyaknya alamat internet asalnya tampil di `/ruang-kendali` > Ruang mesin, baris Centang bukan robot.
+
 ## Kode kedua akun official
 
 - Dipasang di `/ruang-kendali` > Akun > Kode kedua dari ponsel, dengan aplikasi authenticator apa pun (TOTP, RFC 6238).
@@ -37,6 +39,10 @@ Workflow `db-backup.yml` dihapus. Backup malam terenkripsi ke R2 (docs/29 dan `d
 - Folder dan berkas dump hanya terbaca root. Dump sebelum deploy dibuat dengan `umask 077`.
 - Memulihkan ke server baru: buat role `manabi_app` dulu dan pasang kata sandinya sesuai `DATABASE_URL`, karena dump role tidak menyimpan kata sandi.
 - Redis lama disimpan dalam keadaan mati dengan volume yang sama, jangan dinyalakan bersamaan dengan yang baru.
+
+## Pustaka (1 Januari 2027)
+
+`overrides` di `frontend/package.json` (zod untuk `@vercel/cli-config`) dan `mobile/package.json` (node-forge) menutup celah di dependensi tidak langsung. Hapus bila paket induknya sudah memakai versi aman. Yang sengaja belum ditutup: pillow (belum ada versi perbaikan, `ImageMath` tidak dipakai MANABI), serta `domutils`, `css-what`, dan `minimatch` di `mobile` (perbaikannya hanya di versi utama berikutnya, aplikasi hanya membaca gambar SVG bawaannya sendiri).
 
 ## Pemeriksaan
 

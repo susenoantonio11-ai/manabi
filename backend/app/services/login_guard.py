@@ -29,6 +29,7 @@ log = logging.getLogger("app.login_guard")
 # ------------------------------------------------------------------ batas per akun
 FAILS = ("auth.login_failed", "student.login_failed")
 OTP_FAIL = "auth.otp_failed"
+UNKNOWN = ("auth.login_unknown", "student.login_unknown")     # akun yang tidak ada
 LIMIT, OTP_LIMIT, WINDOW = 10, 5, timedelta(minutes=15)
 KNOWN = timedelta(days=30)
 
@@ -51,6 +52,13 @@ def check_attempts(db: Session, user_id: uuid.UUID, ip: str | None) -> None:
         AuditLog.user_id == user_id, AuditLog.action == "auth.password_reset")) or now - WINDOW)
     if _count(db, user_id, FAILS, since, ip if known else None) >= LIMIT:
         raise _locked()
+
+
+def failed_today(db: Session) -> tuple[int, int]:
+    """Login gagal 24 jam terakhir dan banyaknya alamat internet asalnya, untuk Ruang kendali."""
+    row = db.execute(select(func.count(), func.count(AuditLog.ip_address.distinct())).where(
+        AuditLog.action.in_((*FAILS, *UNKNOWN, OTP_FAIL)), AuditLog.created_at > datetime.now(UTC) - timedelta(days=1))).one()
+    return row[0], row[1]
 
 
 # ------------------------------------------------------------------ kode kedua (TOTP, RFC 6238)
