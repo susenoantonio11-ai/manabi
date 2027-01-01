@@ -31,7 +31,7 @@ import { StudyDone } from "./study-done";
 import { StudyQuestion, type Retry } from "./study-question";
 import { useMarked } from "./study-side";
 import { STUDY_TEXT } from "./study-text";
-import { usePrefs } from "./use-prefs";
+import { SIZES, usePrefs } from "./use-prefs";
 import "@/components/course/course-hub.css";
 import "@/components/class/classroom.css";
 import { useVoicePace } from "@/lib/sensei-voice";
@@ -155,7 +155,7 @@ export function StudyRoom() {
   };
 
   const tabs = jft ? JFT_TABS : EXAM_CLASSES.map((cat) => ({ cat, ja: CLASS_JA[cat] }));
-  const classes = ["jh mcl-scope rb px", view.on && "is-fullview", (!prefs.furigana || (rules && !rules.aids.includes("furigana"))) && "is-plain-kanji", prefs.red && "is-red-sheet", prefs.size === "l" && "is-large"].filter(Boolean).join(" ");
+  const classes = ["jh mcl-scope rb px", view.on && "is-fullview", (!prefs.furigana || (rules && !rules.aids.includes("furigana"))) && "is-plain-kanji", prefs.red && "is-red-sheet", SIZES[prefs.size].cls].filter(Boolean).join(" ");
   const note = (text: string, extra?: React.ReactNode) => (
     <section className="rb-empty" data-testid="study-empty">
       <p role="status">{text}</p>

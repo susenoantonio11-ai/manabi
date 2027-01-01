@@ -77,16 +77,16 @@ export function FullArea({ children, className = "", testId }: { children: React
  */
 type SplitProps = {
   passage: string | null;
-  /** Bentuk fungsi menerima ikon layar penuhnya, untuk dipasang di kotak naskah. */
+  /** Bentuk fungsi menerima ikon layar penuhnya, untuk dipasang di kepala kotaknya. */
   read: ReactNode | ((icon: ReactNode) => ReactNode);
   children: ReactNode;
   /** Tombol layar penuh khusus bacaannya. */
   zoom?: boolean;
-  /** Nama naskah audio. Diisi = tombolnya ikon di kotak naskah, baris judul hanya tampil di layar penuh. */
-  script?: string;
+  /** Nama kotak bacaan atau naskah. Diisi = tombolnya ikon di kotak itu, baris judul hanya tampil di layar penuh. */
+  box?: string;
 };
 
-export function ReadSplit({ passage, read, children, zoom, script }: SplitProps) {
+export function ReadSplit({ passage, read, children, zoom, box }: SplitProps) {
   const { locale } = useI18n();
   const T = TEXT[locale];
   const [picked, setPicked] = useState<{ passage: string | null; part: "read" | "ask" }>({ passage, part: "read" });
@@ -120,10 +120,10 @@ export function ReadSplit({ passage, read, children, zoom, script }: SplitProps)
         </div>
       )}
       <div className={big ? "fv-read is-big" : "fv-read"}>
-        {zoom && passage && (big || !script) && (
+        {zoom && passage && (big || !box) && (
           <div className="fv-read-bar">
-            <b>{script ?? T.passage}</b>
-            <button type="button" autoFocus={!!script} aria-pressed={big} onClick={() => setBigFor(big ? null : passage)} data-testid="passage-full">
+            <b>{box ?? T.passage}</b>
+            <button type="button" autoFocus={!!box} aria-pressed={big} onClick={() => setBigFor(big ? null : passage)} data-testid="passage-full">
               {big ? <Minimize aria-hidden /> : <Maximize aria-hidden />} {big ? T.small : T.big}
             </button>
           </div>

@@ -28,7 +28,7 @@ import { TRANSLATE_LANGS } from "@/lib/translate-langs";
 import { StudyAudio } from "./study-audio";
 import { StudyBreak } from "./study-break";
 import { coveredWord, evidenceOf, prepOf, sampleRoom, spoken, stateOf, studyOf, useLines, type Line, type Room } from "./study-data";
-import { Ruby, SpeakerIcon, StudyLines, useBoardWords } from "./study-lines";
+import { FontButton, Ruby, SpeakerIcon, StudyLines, useBoardWords } from "./study-lines";
 import { spotHref, StudyBoard, StudyDesk, StudyMarked, StudyNumbers, type DeskTab, type useMarked } from "./study-side";
 import type { StudyText } from "./study-text";
 import type { Prefs } from "./use-prefs";
@@ -66,7 +66,6 @@ type Props = {
 const STEM = 1000;
 const OPTION = 2000;
 const SPEEDS = [0.5, 0.75, 1, 1.25];
-const SIZES = ["m", "l"] as const;
 /** Milidetik sejak soal dibuka, server menerima paling lama satu jam. */
 const since = (t: number) => Math.min(3_600_000, Math.max(0, Date.now() - t));
 /** Nama pembicara tidak dibacakan. */
@@ -142,6 +141,7 @@ export function StudyQuestion(p: Props) {
   // Naskah audio hanya tampil saat lambang Naskah atau Arti ditekan, juga sesudah soalnya dijawab
   const spokenText = revealed ? (item.transcript_ja ?? item.passage_ja ?? null) : (script?.text ?? null);
   const text = listening ? (ladder >= 2 && (revealed || heard >= 2) ? spokenText : null) : item.passage_ja;
+  const boxName = listening ? T.script : T.passage;
   const { lines, translating, trError } = useLines(item, text, prefs.lang, translate || (!closed && ladder === 3));
   const covered = revealed ? null : coveredWord(item);
   const target = item.category === "kanji" || item.category === "vocabulary" ? item.target_text : null;
@@ -169,7 +169,7 @@ export function StudyQuestion(p: Props) {
     if (run.current === mine) setLine(null);
   };
   const numbered = (list: Line[], from: number) => list.map((x, i) => ({ at: from + i, ja: x.ja }));
-  const readAll = () => void read([...(listening ? [] : numbered(lines.passage, 0)), ...numbered(lines.stem, STEM), ...(covered || listening ? [] : numbered(lines.options, OPTION))]);
+  const readAll = () => void read([...numbered(lines.passage, 0), ...numbered(lines.stem, STEM), ...(covered || listening ? [] : numbered(lines.options, OPTION))]);
 
   // ---------------------------------------------------------------- bantuan
 
@@ -295,12 +295,7 @@ export function StudyQuestion(p: Props) {
                 {T.more}
               </button>
               <Switch extra id="red" on={prefs.red} label={T.redSheet} onClick={() => fromMore({ red: !prefs.red })} />
-              <button type="button" className="is-extra" aria-pressed={prefs.size === "l"} onClick={() => fromMore({ size: SIZES[prefs.size === "m" ? 1 : 0] })} data-testid="study-font">
-                <b className="rb-aa" lang="ja" aria-hidden>
-                  あ<small>あ</small>
-                </b>
-                {T.font}
-              </button>
+              <FontButton T={T} size={prefs.size} onSize={(size) => fromMore({ size })} className="is-extra" testId="study-font" />
               <button type="button" className="is-extra is-phone" onClick={() => openDesk("ask")} data-testid="study-ask">
                 <MessageCircle aria-hidden />
                 {T.ask}
@@ -385,7 +380,7 @@ export function StudyQuestion(p: Props) {
             <ReadSplit
               zoom
               passage={text}
-              script={listening ? T.script : undefined}
+              box={boxName}
               read={(icon) => (
                 <>
                   {item.prompt_ja && (
@@ -401,20 +396,20 @@ export function StudyQuestion(p: Props) {
                         if (!revealed && heard === 1 && ladder === 3 && !script) void fetchScript();
                       }} />}
                   {ladder > 0 && (revealed ? listening && !spokenText : script && !script.text) && <p>{T.noScript}</p>}
-                  {text && listening && (
+                  {text && (
                     <div className="rb-script-head">
-                      <b>{T.script}</b>
+                      <b>{boxName}</b>
                       {icon}
                     </div>
                   )}
                   {text && (
-                    <StudyLines {...shared} small scroll={listening ? T.script : undefined} lines={lines.passage} reading={reading(0)} onSpeak={closed || !allow("reader") || !voice.canSpeak ? undefined : (i) => void read([{ at: i, ja: lines.passage[i].ja }])} translate={translate || ladder === 3} evidence={evidence} />
+                    <StudyLines {...shared} small scroll={boxName} lines={lines.passage} reading={reading(0)} translate={translate || ladder === 3} evidence={evidence} />
                   )}
                 </>
               )}
             >
               {lines.stem.length > 0 && (
-                <StudyLines {...shared} lines={lines.stem} target={target} cover={!!covered} reading={reading(STEM)} onSpeak={closed || !allow("reader") || !voice.canSpeak ? undefined : (i) => void read([{ at: STEM + i, ja: lines.stem[i].ja }])} translate={translate} />
+                <StudyLines {...shared} lines={lines.stem} target={target} cover={!!covered} reading={reading(STEM)} translate={translate} />
               )}
               {translate && translating && <p role="status">{T.translating}</p>}
               {translate && trError && <p role="alert">{trError === "off" ? T.aiOff : T.trFailed}</p>}

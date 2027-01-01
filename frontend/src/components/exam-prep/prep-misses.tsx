@@ -16,9 +16,10 @@ import { MediaImage } from "@/components/media/audio-player";
 import { StudyAudio } from "@/components/study-room/study-audio";
 import { StudyBreak } from "@/components/study-room/study-break";
 import { evidenceOf, spoken, useLines } from "@/components/study-room/study-data";
-import { Ruby, SpeakerIcon, StudyLines, useBoardWords } from "@/components/study-room/study-lines";
+import { ReadSplit } from "@/components/exam/full-view";
+import { FontButton, Ruby, SpeakerIcon, StudyLines, useBoardWords } from "@/components/study-room/study-lines";
 import { STUDY_TEXT, type StudyText } from "@/components/study-room/study-text";
-import { usePrefs, type Prefs } from "@/components/study-room/use-prefs";
+import { SIZES, usePrefs, type Prefs } from "@/components/study-room/use-prefs";
 import { isPreviewId, previewMisses } from "@/lib/exam-preview";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import type { SessionItem } from "@/lib/practice-schemas";
@@ -77,7 +78,7 @@ export function PrepMissList({ T, at, name, data, tried, access, busy, onRedo, o
         <p role="status">{waiting ? T.loading : data === null ? T.missFailed : sample ? T.missSample : items.length ? T.missBody : T.missNone}</p>
       </div>
       {items.length > 0 && (
-        <div className={["rb-book pp-miss", !prefs.furigana && "is-plain", prefs.size === "l" && "is-large"].filter(Boolean).join(" ")}>
+        <div className={["rb-book pp-miss", !prefs.furigana && "is-plain", SIZES[prefs.size].cls].filter(Boolean).join(" ")}>
           <div className="rb-tools" role="group" aria-label={S.tools}>
             <button type="button" aria-pressed={prefs.furigana} onClick={() => setPrefs({ furigana: !prefs.furigana })} data-testid="miss-hiragana">
               <span className="rb-switch" aria-hidden />
@@ -95,6 +96,7 @@ export function PrepMissList({ T, at, name, data, tried, access, busy, onRedo, o
               <DictionaryIcon size={22} />
               {S.dictionary}
             </button>
+            <FontButton T={S} size={prefs.size} onSize={(size) => setPrefs({ size })} testId="miss-font" />
             {voice.voices.length > 0 && (
               <button type="button" className="rb-lang rb-voice" title={`${S.voice}: ${voice.voice === "female" ? S.female : S.male}`} onClick={() => voice.pickVoice(voice.voice === "female" ? "male" : "female")} data-testid="miss-voice">
                 <AudioLines aria-hidden />
@@ -163,38 +165,54 @@ function Miss({ T, S, item: plain, voice, prefs, name, busy, onRedo, onWord }: M
   const { lines, translating, trError } = useLines(item, passage, prefs.lang, prefs.translate);
   const words = useBoardWords(textOf(item), true);
   const evidence = evidenceOf(item, lines.passage);
-  const say = (ja: string) => voice.toggle(spoken(ja, null));
+  const boxName = item.category === "listening" ? S.script : S.passage;
   const shared = { T: S, words, onWord, redSheet: false, reading: null, translate: prefs.translate };
   return (
     <div className="pp-open" data-testid="miss-open">
       <CollectZone source={{ module: item.category === "reading" ? "reading" : "practice", questionId: sample ? undefined : item.question_id, label: name }}>
-        {item.image_asset_id && <MediaImage assetId={item.image_asset_id} alt="" className="rb-image" />}
-        {item.audio_asset_id && <StudyAudio T={S} assetId={item.audio_asset_id} startMs={item.audio_start_ms ?? null} endMs={item.audio_end_ms ?? null} onStart={voice.stop} onListened={() => undefined} />}
-        {lines.passage.length > 0 && <StudyLines {...shared} lines={lines.passage} small evidence={evidence} onSpeak={voice.canSpeak ? (i) => say(lines.passage[i].ja) : undefined} />}
-        <StudyLines {...shared} lines={lines.stem} target={item.category === "kanji" || item.category === "vocabulary" ? item.target_text : null} onSpeak={voice.canSpeak ? (i) => say(lines.stem[i].ja) : undefined} />
-        {prefs.translate && (translating || trError) && <p role="status">{translating ? S.translating : trError === "off" ? S.aiOff : S.trFailed}</p>}
-        <ol className="pp-options">
-          {item.options.map((o, i) => {
-            const key = o.id === item.answer?.correct_option_id;
-            const mine = o.id === item.answer?.selected_option_id;
-            const l = lines.options[i];
-            const meaning = prefs.translate && item.category !== "kanji" ? l?.translation : null;
-            const why = item.why_options?.[o.id];
-            return (
-              <li key={o.id} className={key ? "is-key" : mine ? "is-mine" : undefined}>
-                <i>{i + 1}</i>
-                <b lang="ja">{o.text_ja.trim() === String(o.position) ? "（音声）" : <Ruby tokens={l?.tokens ?? [{ s: o.text_ja }]} />}</b>
-                {(key || mine) && <em>{key ? S.key : S.mine}</em>}
-                {(meaning || why) && (
-                  <small>
-                    {meaning && <span translate="no">{meaning}. </span>}
-                    {why}
-                  </small>
-                )}
-              </li>
-            );
-          })}
-        </ol>
+        <ReadSplit
+          zoom
+          box={boxName}
+          passage={lines.passage.length ? passage : null}
+          read={(icon) => (
+            <>
+              {item.image_asset_id && <MediaImage assetId={item.image_asset_id} alt="" className="rb-image" />}
+              {item.audio_asset_id && <StudyAudio T={S} assetId={item.audio_asset_id} startMs={item.audio_start_ms ?? null} endMs={item.audio_end_ms ?? null} onStart={voice.stop} onListened={() => undefined} />}
+              {lines.passage.length > 0 && (
+                <div className="rb-script-head">
+                  <b>{boxName}</b>
+                  {icon}
+                </div>
+              )}
+              {lines.passage.length > 0 && <StudyLines {...shared} small scroll={boxName} lines={lines.passage} evidence={evidence} />}
+            </>
+          )}
+        >
+          <StudyLines {...shared} lines={lines.stem} target={item.category === "kanji" || item.category === "vocabulary" ? item.target_text : null} />
+          {prefs.translate && (translating || trError) && <p role="status">{translating ? S.translating : trError === "off" ? S.aiOff : S.trFailed}</p>}
+          <ol className="pp-options">
+            {item.options.map((o, i) => {
+              const key = o.id === item.answer?.correct_option_id;
+              const mine = o.id === item.answer?.selected_option_id;
+              const l = lines.options[i];
+              const meaning = prefs.translate && item.category !== "kanji" ? l?.translation : null;
+              const why = item.why_options?.[o.id];
+              return (
+                <li key={o.id} className={key ? "is-key" : mine ? "is-mine" : undefined}>
+                  <i>{i + 1}</i>
+                  <b lang="ja">{o.text_ja.trim() === String(o.position) ? "（音声）" : <Ruby tokens={l?.tokens ?? [{ s: o.text_ja }]} />}</b>
+                  {(key || mine) && <em>{key ? S.key : S.mine}</em>}
+                  {(meaning || why) && (
+                    <small>
+                      {meaning && <span translate="no">{meaning}. </span>}
+                      {why}
+                    </small>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </ReadSplit>
         {item.explanation ? <p className="pp-why">{item.explanation}</p> : !Object.keys(item.why_options ?? {}).length && <p className="pp-why">{S.noWhy}</p>}
         <Kotsu points={item.why_points} />
         <AiNote lang={item.notes_lang} />

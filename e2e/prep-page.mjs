@@ -98,6 +98,12 @@ if (!ONLY || ONLY === "real") {
   await t("miss-hiragana").click();
   ok(await p.locator(".pp-miss.is-plain").count() === 1, "togel hiragana");
   await t("miss-hiragana").click();
+  // Ukuran huruf di pembahasan: 100%, 125%, 150%, lalu kembali
+  const size = () => p.locator(".pp-options b:visible").first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+  while ((await t("miss-font").getAttribute("aria-pressed")) === "true") await t("miss-font").click();
+  const s0 = await size(); await t("miss-font").click(); const s1 = await size(); await t("miss-font").click(); const s2 = await size(); await t("miss-font").click();
+  ok(Math.abs(s1 / s0 - 1.25) < 0.02 && Math.abs(s2 / s0 - 1.5) < 0.02 && (await size()) === s0, `pembahasan: ukuran huruf membesar ${s0} ${s1} ${s2}`);
+  ok(!(await p.locator(".pp-miss .rb-ln .rb-say").count()), "pembahasan: tidak ada ikon suara di setiap baris");
   await t("miss-dict").click();
   await t("miss-dict-panel").waitFor();
   await t("miss-dict").click();
