@@ -842,7 +842,7 @@ def layout(x: ExplainerVideo) -> int:
 
 def _out(x: ExplainerVideo, tip: dict | None) -> VideoOut:
     return VideoOut(id=x.id, key=x.target_key, title=x.title, lang=x.lang, source={**_tipped(x.source, tip), "board_layout": layout(x)}, scenes=x.scenes, captions=board_points.shown(x),
-                    width=x.width, height=x.height, duration=x.duration, keyed=x.keyed, voice=video_maker.voice_credit(x))
+                    width=x.width, height=x.height, duration=x.duration, keyed=x.keyed, framing=x.framing if x.framing in ("full", "bust") else None, voice=video_maker.voice_credit(x))
 
 
 def published(db: Session, keys: list[str]) -> list[VideoOut]:

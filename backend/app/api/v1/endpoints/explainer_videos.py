@@ -498,7 +498,10 @@ def progress(vid: uuid.UUID, body: ProgressIn, db: DbSession):
 @internal_router.post("/{vid}/done")
 def done(vid: uuid.UUID, body: DoneIn, background: BackgroundTasks, db: DbSession):
     x = svc.running(db, vid, body.run)
+    before = x.video_key
     svc.finish(db, x, body)
+    if x.video_key != before:
+        x.framing = None  # gambarnya baru, dibaca lagi oleh services/framing.py
     making, current = video_maker.active(x), x.look >= svc.LOOK
     db.commit()
     if making:  # video dasarnya siap, sekarang giliran HeyGen

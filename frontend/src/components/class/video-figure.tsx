@@ -123,7 +123,7 @@ function sleeveShift(video: HTMLVideoElement, width: number, height: number): nu
   return Math.abs(left) < 0.05 && Math.abs(right) < 0.05 ? (Math.abs(shift) < 0.012 ? 0 : shift) : null;
 }
 
-export function VideoFigure({ videoRef, width, height, keyed, onReady, onFull, tall }: { /** Rekaman tegak: seluruh badan sejak awal, sebelum bingkainya terbaca. */ tall?: boolean; videoRef: RefObject<HTMLVideoElement | null>; width: number; height: number; keyed: boolean; /** Gambar pertama sudah tampil. */ onReady: () => void; /** Seluruh badan sampai sepatu terekam. */ onFull?: (full: boolean) => void }) {
+export function VideoFigure({ videoRef, width, height, keyed, onReady, onBust, full }: { /** Seluruh badan menurut pemutar. Kosong = diukur dari bingkai pertama. */ full?: boolean; videoRef: RefObject<HTMLVideoElement | null>; width: number; height: number; keyed: boolean; /** Gambar pertama sudah tampil. */ onReady: () => void; /** Terukur setengah badan. */ onBust?: () => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const ready = useRef(onReady);
   const measured = useRef(false);
@@ -203,13 +203,18 @@ export function VideoFigure({ videoRef, width, height, keyed, onReady, onFull, t
     };
   }, [videoRef, width, height, keyed]);
 
-  const whole = keyed && shift === null && (body ? body.aspect < 0.62 : !!tall);
-  useEffect(() => onFull?.(whole), [whole, onFull]);
+  // Ukuran yang sama dibaca server di services/framing.py, keduanya harus diubah bersama
+  const tallBody = shift === null && !!body && body.aspect < 0.62;
+  const whole = keyed && (full ?? tallBody);
+  const isBust = keyed && !!body && !tallBody;
+  useEffect(() => {
+    if (isBust) onBust?.();
+  }, [isBust, onBust]);
   if (!keyed) return null;
   const box = body ?? { top: 0, bottom: 1, center: 0.5, aspect: width / height };
   // Tinggi badan = tinggi panggung. Badan yang sangat lebar dikecilkan supaya tidak keluar dari panggung.
   /** Avatar sampai paha (rekaman tidak tegak, docs/221): tinggi kepala sampai paha 69% dari seluruh badan, kepalanya di tinggi yang sama. */
-  const half = whole && !!body && !tall && height <= width * 1.3;
+  const half = whole && !!body && height <= width * 1.3;
   const scale = (Math.min(1, 1.05 / box.aspect) / (box.bottom - box.top)) * (half ? 0.69 : 1);
   return (
     <div
