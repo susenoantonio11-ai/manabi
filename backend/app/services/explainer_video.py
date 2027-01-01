@@ -107,7 +107,7 @@ def _said(lines: list[str]) -> float:
 
 
 def _whole(lines: list[str], source: dict) -> list[str]:
-    """Naskah buku mengikuti penjelasan materinya (docs/236): poin penting yang belum diucapkan ditambahkan, paling lama `LIMIT` detik."""
+    """Naskah buku mengikuti penjelasan materinya (docs/236): inti materi yang belum diucapkan ditambahkan, paling lama `LIMIT` detik (docs/240)."""
     plain = [script_marks.plain(line) for line in lines]
     full = board_script.complete(plain, board_script.rows(source, "id", True), "id", video_maker.LIMIT - _said(lines))
     back = dict(zip(plain, lines, strict=True))
@@ -122,8 +122,10 @@ def ready(db: Session, user: User, key: str) -> ReadyScript | None:
     if x := _book_draft(db, key):  # yang sudah dibuka tampil seperti yang tersimpan
         lines = [p.get("rich") or p["text"] for p in x.script]
         return ReadyScript(style=s.style, text="\n".join(lines), seconds=round(_said(lines), 1), draft_id=x.id, added=0)
-    lines = _whole(s.lines, build_source(db, user, key, None, allow_empty=True))
-    return ReadyScript(style=s.style, text="\n".join(lines), seconds=round(_said(lines), 1), draft_id=None, added=len(lines) - len(s.lines))
+    source = build_source(db, user, key, None, allow_empty=True)
+    lines = _whole(s.lines, source)
+    left = [r["text"] for r in board_script.unsaid(board_script.rows(source, "id", True), " ".join(map(script_marks.plain, lines)))]
+    return ReadyScript(style=s.style, text="\n".join(lines), seconds=round(_said(lines), 1), draft_id=None, added=len(lines) - len(s.lines), left=left)
 
 
 def _from_book(db: Session, user: User, key: str) -> ExplainerVideo:

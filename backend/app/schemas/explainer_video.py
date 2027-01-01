@@ -30,6 +30,7 @@ class ReadyScript(BaseModel):
     seconds: float
     draft_id: uuid.UUID | None = Field(description="Naskah buku yang sudah pernah dibuka dan disimpan")
     added: int = Field(default=0, description="Kalimat yang ditambahkan dari penjelasan materi, supaya semua poin pentingnya diucapkan (docs/236)")
+    left: list[str] = Field(default_factory=list, description="Tulisan materi yang tidak muat di batas waktu, jadi tidak diucapkan (docs/240)")
 
 
 class Part(BaseModel):
@@ -162,7 +163,7 @@ class VoiceIn(BaseModel):
 class WriteIn(BaseModel):
     """AI menulis naskah video (docs/82)."""
     request: str = Field(default="", max_length=1200, description="Permintaan guru tentang fokus atau gaya")
-    seconds: int = Field(default=120, ge=30, le=480, description="Lama video yang dituju, paling lama 2 menit (docs/236)")
+    seconds: int = Field(default=70, ge=30, le=480, description="Lama video yang dituju, paling lama 1 menit 10 detik (docs/240)")
     replace: bool = Field(default=False, description="Ganti naskah yang sudah pernah ditulis")
 
 

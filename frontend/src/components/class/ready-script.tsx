@@ -11,7 +11,7 @@ import type { DeskText } from "@/components/class/material-desk/desk-text";
 import { api } from "@/lib/api";
 import { plainText } from "@/lib/script-marks";
 
-const readySchema = z.object({ style: z.string(), text: z.string(), seconds: z.number(), draft_id: z.string().nullable(), added: z.number().default(0) }).nullable();
+const readySchema = z.object({ style: z.string(), text: z.string(), seconds: z.number(), draft_id: z.string().nullable(), added: z.number().default(0), left: z.array(z.string()).default([]) }).nullable();
 
 export function ReadyScript({ T, materialKey, busy, opening, stamp, onOpen }: {
   T: DeskText;
@@ -49,6 +49,16 @@ export function ReadyScript({ T, materialKey, busy, opening, stamp, onOpen }: {
         <p className="mam-hint" data-testid="exv-ready-added">
           {t.added.replace("{n}", String(s.added))}
         </p>
+      )}
+      {s.left.length > 0 && (
+        <div className="mam-hint is-warn" data-testid="exv-ready-left">
+          <p>{t.left.replace("{n}", String(s.left.length))}</p>
+          <ul className="mnb-scroll">
+            {s.left.map((x, i) => (
+              <li key={i}>{x}</li>
+            ))}
+          </ul>
+        </div>
       )}
       <div className="v-ready-text mnb-scroll" tabIndex={0} role="group" aria-label={t.title}>
         {s.text.split("\n").map((line, i) => (

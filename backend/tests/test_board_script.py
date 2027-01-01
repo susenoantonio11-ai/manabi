@@ -141,3 +141,21 @@ def test_sheet_script_is_completed_without_changing_its_own_lines():
     assert board_script.complete(lines, board, "id", 0) == lines
     some = board_script.complete(lines, board, "id", 20)
     assert lines != some and sum(speech.seconds(t, "id") for t in some) - sum(speech.seconds(t, "id") for t in lines) <= 20
+
+
+def test_core_of_the_material_is_kept_in_a_seventy_second_video():
+    """Batas 1:10 (docs/240): arti, 作り方, 使い方, dan contoh didahulukan. Yang dilepas lebih dulu poin tambahan, penjelasan lanjutan, lalu コツ."""
+    from app.services.explainer_frame import fixed
+    s = SOURCE | {"facts": [*SOURCE["facts"], {"label": "Kesalahan umum", "text": "Jangan dipakai untuk hasil yang buruk."}],
+                  "similar": [{"pattern": "～せいで", "difference_id": "Dipakai untuk hasil yang buruk dan ada rasa menyalahkan."}]}
+    board = board_script.rows(s, "id", True)
+    assert video_maker.LIMIT == 70
+    room = video_maker.LIMIT - sum(speech.seconds(fixed(k)["say"]["ja"], "ja") for k in ("opening", "closing")) - video_maker.PAUSES * 0.5
+    kept = board_script.room(board, "id", room)
+    roles = [r["role"] for r in kept]
+    assert roles.count("meaning") == 1 and roles.count("form") == 3 and roles.count("example") == 3 and roles.count("use") == 3
+    assert [r["role"] for r in board if r not in kept] == ["note"]  # hanya poin tambahan yang tidak muat
+    # Lebih sempit lagi: inti materi tetap, コツ dan penjelasan lanjutan dilepas lebih dulu
+    core = board_script.room(board, "id", 35)
+    assert [r["role"] for r in core] == ["meaning", "use", *["form"] * 3, *["example"] * 3] and core[1]["text"] == "Tempatnya: di antara sebab dan hasil yang baik"
+    assert sum(speech.seconds(board_script.speak(r, "id"), "id") for r in kept) <= room - board_script.BRIDGE
