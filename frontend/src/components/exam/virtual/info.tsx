@@ -6,6 +6,7 @@ import { ChevronRight } from "lucide-react";
 import { fill } from "@/components/course/jlpt-text";
 import { examSamplesHref } from "@/lib/exam-room";
 import { practiceStartHref } from "@/lib/practice-links";
+import { prepPageHref } from "@/lib/prep-links";
 import { facts, Unfinished, type RoomProps } from "./parts";
 import { Head } from "./settings";
 import { JA } from "./virtual-text";
@@ -28,6 +29,7 @@ export function Info({ V, desk, data }: Pick<RoomProps, "V" | "desk" | "data">) 
     R.practice,
   ].filter((x): x is string => !!x);
   const links = [
+    ...(act === "prep" ? [{ href: prepPageHref(desk.at), text: V.links.analysis, id: "exam-prep-analysis" }] : []),
     { href: "/exam?tab=results", text: V.links.results, id: "exam-tab-results" },
     { href: examSamplesHref(), text: V.links.samples, id: "exam-tab-samples" },
     { href: "/exam?tab=settings", text: V.links.settings, id: "exam-tab-settings" },

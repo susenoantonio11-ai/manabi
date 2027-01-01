@@ -19,25 +19,22 @@ import { GUARD_ICON, ShieldCheck, Switch, type RoomProps } from "./parts";
 import { JFT_CATS } from "./prep-face";
 import { JA } from "./virtual-text";
 
-/** solo = di halaman Persiapan: kategorinya sudah pasti dan tidak ada ruang untuk kembali. */
-type Props = Pick<RoomProps, "V" | "desk" | "checks"> & { solo?: boolean };
+type Props = Pick<RoomProps, "V" | "desk" | "checks">;
 
 /** Kepala layar dengan tombol kembali. Kembali tidak membuang perubahan, pintunya hanya terkunci sampai disimpan. */
-export function Head({ V, desk, title, ja, solo }: Pick<Props, "V" | "desk" | "solo"> & { title: string; ja: string }) {
+export function Head({ V, desk, title, ja }: Pick<Props, "V" | "desk"> & { title: string; ja: string }) {
   return (
     <div className="vs-head">
-      {!solo && (
-        <button type="button" onClick={() => desk.setView({ at: "front" })} data-testid="room-back">
-          <ChevronLeft aria-hidden /> {V.back}
-        </button>
-      )}
+      <button type="button" onClick={() => desk.setView({ at: "front" })} data-testid="room-back">
+        <ChevronLeft aria-hidden /> {V.back}
+      </button>
       <h2>{title}</h2>
       {desk.locale !== "ja" && <span lang="ja">{ja}</span>}
     </div>
   );
 }
 
-export function Settings({ V, desk, checks, solo }: Props) {
+export function Settings({ V, desk, checks }: Props) {
   const n = desk.view.at === "set" ? desk.view.n : 0;
   const { set, S } = desk;
   // Soal yang dilanjutkan memakai aturan saat dibuat, jadi pengaturan lain tidak bisa diubah
@@ -45,20 +42,20 @@ export function Settings({ V, desk, checks, solo }: Props) {
   const Body = [ExamLevel, QuestionSet, TimeAudio, HelpAnswers, Security][n];
   return (
     <div className="vs" data-testid="rules-panel" data-page={n}>
-      <Head V={V} desk={desk} title={V.sets[n]} ja={JA.sets[n]} solo={solo} />
+      <Head V={V} desk={desk} title={V.sets[n]} ja={JA.sets[n]} />
       {fixed ? (
         <p className="vs-note">
           <Lock aria-hidden /> {S.resumeNote}
         </p>
       ) : (
-        <Body key={set.kind} V={V} desk={desk} checks={checks} solo={solo} />
+        <Body key={set.kind} V={V} desk={desk} checks={checks} />
       )}
       {set.block && <p className="vs-note is-low" data-testid="rules-note">{set.block}</p>}
     </div>
   );
 }
 
-function ExamLevel({ V, desk, solo }: Props) {
+function ExamLevel({ V, desk }: Props) {
   const { T, S, locale, act, set, setView, pickAct } = desk;
   const { ticket: t, setTicket, kind, quick, prep, plan, rules, setRules } = set;
   const P = PREP_TEXT[locale];
@@ -71,21 +68,19 @@ function ExamLevel({ V, desk, solo }: Props) {
   const { weakest } = prep;
   return (
     <>
-      {!solo && (
         <Rule title={V.category}>
-        <Pick
-          label={V.category}
-          options={ACTS}
-          value={act}
-          text={(a) => V.acts[a]}
-          onPick={(a) => {
-            pickAct(a);
-            setView({ at: "set", n: 0 });
-          }}
-          testId="set-act"
-        />
-        </Rule>
-      )}
+      <Pick
+        label={V.category}
+        options={ACTS}
+        value={act}
+        text={(a) => V.acts[a]}
+        onPick={(a) => {
+          pickAct(a);
+          setView({ at: "set", n: 0 });
+        }}
+        testId="set-act"
+      />
+      </Rule>
       <div className="vs-two">
         {(act === "prep" || act === "sim") && (
           <Rule title={T.exam}>

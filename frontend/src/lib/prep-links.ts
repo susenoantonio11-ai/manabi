@@ -11,7 +11,7 @@ export type PrepAt = { exam: PrepExam; level: number; cat: Category | null };
 export const PREP_SCOPES = ["all", "weak", "again", "fresh"] as const;
 export type PrepScope = (typeof PREP_SCOPES)[number];
 const SCOPE_OF: Record<Rules["focus"][number], PrepScope> = { weak: "weak", wrong: "again", new: "fresh", marked: "all" };
-/** "Soal yang diambil" di panel pengaturan sebagai pilihan cepat di halaman Persiapan. */
+/** "Soal yang diambil" di panel pengaturan sebagai cakupan soal Persiapan. */
 export const scopeOf = (r: Rules): PrepScope => (r.focus.length === 1 ? SCOPE_OF[r.focus[0]] : "all");
 /** Banyaknya soal. exam = seperti ujian, own = diisi sendiri. */
 export const PREP_AMOUNTS = ["10", "20", "exam", "own"] as const;
@@ -20,12 +20,21 @@ export type PrepAmount = (typeof PREP_AMOUNTS)[number];
 /** JFT tidak punya kelas kanji sendiri, jadi kanji dibuka di bagian 文字と語彙. */
 const classOf = ({ exam, cat }: PrepAt) => (exam === "jft" ? (!cat || cat === "kanji" ? "vocabulary" : cat) : (cat ?? "all"));
 
-export function prepPageHref(at: PrepAt, pick: { scope?: PrepScope; amount?: PrepAmount } = {}) {
+/** Mulai mengerjakan: kartu Persiapan di Smart Exam Room, satu-satunya tempat pengaturannya (docs/231). */
+export function prepStartHref(at: PrepAt, amount?: PrepAmount) {
+  const q = new URLSearchParams({ type: "prep", exam: at.exam });
+  if (at.exam === "jlpt") q.set("level", String(at.level));
+  const cat = classOf(at);
+  if (cat !== "all") q.set("category", cat);
+  if (amount) q.set("count", amount);
+  return `/exam?${q}#pilih`;
+}
+
+/** Analisis dan pembahasan soal yang salah. Tanpa pengaturan. */
+export function prepPageHref(at: PrepAt) {
   const q = new URLSearchParams({ exam: at.exam });
   if (at.exam === "jlpt") q.set("level", String(at.level));
   q.set("class", classOf(at));
-  if (pick.scope && pick.scope !== "all") q.set("take", pick.scope);
-  if (pick.amount && pick.amount !== "20") q.set("count", pick.amount);
   return `/exam/prep?${q}`;
 }
 

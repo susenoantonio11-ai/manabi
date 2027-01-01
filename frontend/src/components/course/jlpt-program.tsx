@@ -18,7 +18,7 @@ import { COURSE_LABEL_JLPT, PROGRAM_CRUMB, PROGRAMS_HREF } from "@/lib/course-la
 import { examSetupHref, sessionHref, sessionScore } from "@/lib/exam-room";
 import { INTL_LOCALE, useI18n } from "@/lib/i18n/auth-i18n";
 import type { PracticeSession, SessionBrief } from "@/lib/practice-schemas";
-import { prepClassHref, prepPageHref } from "@/lib/prep-links";
+import { prepClassHref, prepStartHref } from "@/lib/prep-links";
 import { JlptExamBook } from "./jlpt-exam-book";
 import { JLPT_TEXT, fill, type JlptCategory, type JlptGoal, type JlptScore, type JlptText } from "./jlpt-text";
 import { scoreOf, useLastSession } from "./use-last-session";
@@ -215,7 +215,7 @@ function Order({ T, level, pick }: { T: JlptText; level: number; pick: React.Rea
               <p className="jl-n"><b>{questionsOf(level, cat)}</b> {fill(T.of, { n: all })}</p>
               <p className="jl-to">
                 <Link href={prepClassHref(at, cat)} data-testid={`jlpt-class-${cat}`}>{T.study}</Link>
-                <Link href={prepPageHref({ ...at, cat })} data-testid={`jlpt-drill-${cat}`}>{fill(T.drill, { level: N(level) })}</Link>
+                <Link href={prepStartHref({ ...at, cat })} data-testid={`jlpt-drill-${cat}`}>{fill(T.drill, { level: N(level) })}</Link>
               </p>
             </li>
           ))}
@@ -240,7 +240,7 @@ function Simulation({ T, level, last }: { T: JlptText; level: number; last: Prac
   const vars = { level: N(lv), part: T.cat[weak.cat] };
   const steps = [
     ...(last && score && !perfect ? [{ text: T.review, href: sessionHref(last) }] : []),
-    { text: fill(T.drillPart, { ...vars, part: vars.part.toLowerCase() }), href: prepPageHref({ exam: "jlpt", level: lv, cat: weak.cat }) },
+    { text: fill(T.drillPart, { ...vars, part: vars.part.toLowerCase() }), href: prepStartHref({ exam: "jlpt", level: lv, cat: weak.cat }) },
     { text: fill(mine ? T.again : T.first, vars), href: examSetupHref("jlpt", { level: lv }) },
   ];
   return (
@@ -252,7 +252,7 @@ function Simulation({ T, level, last }: { T: JlptText; level: number; last: Prac
           <ol className="jp-rules">{T.rules.map(([rule, tip]) => <li key={rule}><b>{rule}</b> {tip}</li>)}</ol>
           <div className="ix-go">
             <Link href={examSetupHref("jlpt", { level })} className="ix-cta" data-testid="jlpt-exam">{fill(T.simGo, { level: N(level) })}</Link>
-            <Link href={prepPageHref({ exam: "jlpt", level, cat: null })} data-testid="jlpt-prep">{T.simPrep}</Link>
+            <Link href={prepStartHref({ exam: "jlpt", level, cat: null })} data-testid="jlpt-prep">{T.simPrep}</Link>
           </div>
         </div>
         <div className="jp-result" aria-busy={last === undefined} data-testid="jlpt-result">
@@ -323,7 +323,7 @@ function Goal({ T, level }: { T: JlptText; level: number }) {
         </div>
         <div className="jp-say" aria-live="polite">
           <p data-testid="jlpt-promise">{fill(T.sentence[goal], { level: N(level) })}</p>
-          <div className="ix-go"><Link href={prepPageHref({ exam: "jlpt", level, cat: null })} className="ix-cta">{fill(T.goalGo, { level: N(level) })}</Link></div>
+          <div className="ix-go"><Link href={prepStartHref({ exam: "jlpt", level, cat: null })} className="ix-cta">{fill(T.goalGo, { level: N(level) })}</Link></div>
         </div>
         {/* eslint-disable-next-line @next/next/no-img-element -- foto Sensei dari /public */}
         <img src="/home/sensei-welcome.webp" width={1126} height={1080} alt="Manabi Sensei" loading="lazy" />

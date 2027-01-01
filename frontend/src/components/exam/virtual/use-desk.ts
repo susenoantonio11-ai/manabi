@@ -12,7 +12,7 @@ import { openPreview } from "@/lib/exam-preview";
 import { EXAM_TYPE_JA, type ExamType, type parseExamRoom } from "@/lib/exam-room";
 import { fitRules, isSim, isStrict, placeOf, rulesDiff, setupBody, type Quick, type Rules, type SetupKind, type SetupPlan, type Stored } from "@/lib/exam-setup";
 import type { AuthLocale } from "@/lib/i18n/auth-i18n";
-import type { PrepAmount } from "@/lib/prep-links";
+import { prepSampleHref } from "@/lib/prep-links";
 import { EXAM_CENTER_TEXT, type Activity } from "../exam-center-text";
 import { JFT_PARTS, JFT_TARGETS } from "../exam-format";
 import { enterFullscreen } from "../fullscreen";
@@ -24,8 +24,7 @@ import { usePrep } from "../use-prep";
 import { examFace, kindOf, quickOf, ticketDiff, ticketPart, TICKET_TYPE, type Ticket } from "./exam-face";
 import { prepCount, prepFace, type PrepFace } from "./prep-face";
 
-/** amount = banyaknya soal dari tautan ke halaman Persiapan, mis. "10 soal" di My Learning. */
-export type Asked = Omit<ReturnType<typeof parseExamRoom>, "tab"> & { amount?: PrepAmount };
+export type Asked = Omit<ReturnType<typeof parseExamRoom>, "tab">;
 /** set = lima layar pengaturan, info = lima halaman persiapan ujian. */
 export type View = { at: "front" } | { at: "set" | "info"; n: number };
 type Edit = { ticket: Partial<Ticket>; rules: (Stored & { kind: SetupKind }) | null };
@@ -103,7 +102,7 @@ export function useDesk({ asked, access, data, locale }: { asked: Asked; access:
   const edited = askSaved && !edit?.rules ? { ...D.rules, source: "auto" as const, resume: D.rules.resume ?? "" } : edit?.rules?.kind === D.kind ? D.firm(fitRules(edit.rules, D.at, D.base)) : D.rules;
 
   const inPrep = act === "prep";
-  const run = useSetupRun({ kind: now.kind, quick: now.quick, rules: now.rules, on: signed && (!inPrep || setting), failed: S.startFailed });
+  const run = useSetupRun({ kind: now.kind, quick: now.quick, rules: now.rules, on: signed, failed: S.startFailed });
   const history = useHistory(signed && setting && edited.source === "auto" && edited.resume !== null);
   const mine = history?.filter((s) => s.setup.kind === D.kind) ?? [];
   // Riwayat baru dibuka: yang terbaru langsung terpilih
@@ -119,10 +118,10 @@ export function useDesk({ asked, access, data, locale }: { asked: Asked; access:
 
   const faceOf = (t: Ticket, p: typeof now, rules: Rules, planned: SetupPlan | null, chosen: typeof picked) =>
     t.act === "prep"
-      ? prepFace({ T, locale, ticket: t, prep: p.prep, rules, access: signed, official: admin })
+      ? prepFace({ T, S, locale, ticket: t, prep: p.prep, rules, access: signed, plan: planned, chosen })
       : examFace({ T, S, locale, act: t.act, kind: p.kind, quick: p.quick, rules, plan: planned, chosen, wait: signed && !planned });
   const face = faceOf(ticket, now, now.rules, run.plan, run.chosen);
-  const prepped = "href" in face ? (face as PrepFace) : null;
+  const prepped = inPrep ? (face as PrepFace) : null;
 
   const patch = (p: Partial<Edit>) => setEdits((all) => ({ ...all, [act]: { ticket: {}, rules: null, ...all[act], ...p } }));
   const drop = () => {
@@ -140,9 +139,10 @@ export function useDesk({ asked, access, data, locale }: { asked: Asked; access:
   };
 
   // Soal nyata belum cukup: akun official tetap bisa melihat ruangnya dengan soal contoh (docs/123)
-  const official = admin && !inPrep && !run.resuming && !!run.plan && run.fresh;
+  const official = admin && !run.resuming && !!run.plan && run.fresh;
   const onlySample = official && !run.ready;
   const openSample = () => {
+    if (inPrep) return router.push(prepSampleHref(now.prep.at));
     const { kind, quick, rules } = now;
     const cats = kind === "jft" ? JFT_PARTS.flatMap((p) => p.cats) : quick.cat && !isSim(kind) ? [quick.cat] : [];
     const title = kind === "jlpt" ? "" : `${kind === "jft" ? EXAM_TYPE_JA.jft : face.name} (${T.sampleTag})`;
@@ -150,10 +150,10 @@ export function useDesk({ asked, access, data, locale }: { asked: Asked; access:
     router.push(openPreview({ type: kind as ExamType, level: quick.level, title, cats, minutes: kind === "jlpt" || rules.time === "free" ? 0 : rules.time === "own" ? rules.minutes : 15, rules: { kind, reveal: rules.reveal, aids: rules.aids, audio: rules.audio, guard: rules.guard } }));
   };
   const locked = changes > 0 || (askSaved && setting);
-  const warning = locked ? S.saveFirstNote : prepped ? prepped.status : runWarning(S, run);
+  const warning = locked ? S.saveFirstNote : (prepped?.status ?? runWarning(S, run));
 
   return {
-    T, S, locale, admin, access, act, view, setView, ticket, face, prepped, kind: now.kind, rules: now.rules, run, locked, warning, official, onlySample, openSample,
+    T, S, locale, admin, access, act, at: now.prep.at, view, setView, ticket, face, prepped, kind: now.kind, rules: now.rules, run, locked, warning, official, onlySample, openSample,
     custom: rulesDiff(now.rules, now.base) > 0,
     guest: !access.signedIn && !access.loading,
     gate: !signed && !access.loading,

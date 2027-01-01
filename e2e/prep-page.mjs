@@ -1,4 +1,4 @@
-// Halaman Persiapan per kategori (docs/129): pilihan soal sama dengan Ujian Kelas, sesi di Ruang Belajar, analisis,
+// Halaman Persiapan per kategori (docs/129): analisis tanpa pengaturan (docs/231), mulai dari Smart Exam Room, sesi di Ruang Belajar,
 // pembahasan, pulang ke halamannya, tamu, contoh yang ditandai contoh, tiga bahasa, dan tidak ada tulisan bertumpuk sampai 360 px.
 // Butuh akun admin lokal. Soal ujinya dibuat sendiri lalu ditayangkan di N3. BASE_URL, OUT, ONLY=real|look opsional.
 import { createRequire } from "node:module";
@@ -56,26 +56,20 @@ if (!ONLY || ONLY === "real") {
   const { p, t, api } = main;
   const before = await prepOf(api);
   const of = (d, cat) => d.rows.filter((r) => r.category === cat);
-  const save = async () => { await p.locator("[data-testid=rules-save]:not([disabled])").click(); await p.locator("[data-testid=prep-start]:not([disabled])").waitFor(); await p.waitForTimeout(700); };
-  const total = async () => parseInt(await t("set-total").innerText(), 10);
-  await p.goto(`${B}/exam/prep?exam=jlpt&level=3&class=grammar&count=10`);
-  await p.locator("[data-testid=prep-start]:not([disabled])").waitFor();
-  ok((await t("pick-amount-10").getAttribute("aria-pressed")) === "true" && (await total()) === 10, "banyaknya soal dari tautan terbawa");
-  // Pilihannya sama dengan pengaturan Ujian Kelas, lembar semua soal tidak ada lagi (user 2027-01-01 07:26 WIB)
-  ok((await p.locator(".px-tabs button").count()) === 5 && !(await p.locator(".pp-sheet").count()), "lima layar pilihan, tanpa lembar semua soal");
-  await t("pick-amount-exam").click();
-  ok((await t("prep-start").isDisabled()) && /Simpan dulu/.test(await t("prep-start").innerText()), "ada perubahan: tombol mulai terkunci sampai disimpan");
-  await save();
-  ok((await total()) >= 20, `seperti ujian N3: ${await total()} soal`);
-  await t("pick-amount-own").click();
-  await save();
-  ok((await total()) === 20, "isi sendiri mulai dari 20 soal");
-  for (const [id, name] of [["source", "paket"], ["time", "waktu"], ["help", "bantuan"], ["guard", "keamanan"], ["exam", "ujian dan level"]]) { await t(`rules-${id}`).click(); ok(await t("rules-panel").isVisible(), `layar ${name} terbuka`); }
-  await t("pick-amount-10").click();
-  await save();
-  // Sesi di Ruang Belajar
+  // Pengaturan soal hanya ada di Smart Exam Room (docs/231), dan pintunya langsung membuka soal
+  await p.goto(`${B}/exam/prep?exam=jlpt&level=3&class=grammar`);
+  await t("prep-page").waitFor();
+  ok(!(await p.locator("[data-testid=rules-panel], .vs, .pp-sheet").count()), "halaman analisis tanpa pengaturan soal");
   await t("prep-start").click();
+  await t("setup-start").waitFor();
+  ok(/type=prep/.test(p.url()), "Kerjakan soal menuju kartu Persiapan");
+  await p.goto(`${B}/exam?type=prep&exam=jlpt&level=3&category=grammar&count=10`);
+  await p.waitForFunction(() => /^10 /.test(document.querySelector("[data-testid=setup-got]")?.textContent ?? ""));
+  ok(true, "banyaknya soal dari tautan terbawa");
+  // Sesi di Ruang Belajar
+  await p.locator("button[data-testid=setup-start]:not([disabled])").click();
   await t("study-question").waitFor();
+  ok(/\/exam\/study/.test(p.url()), "tombol mulai langsung membuka soal");
   const heads = await p.locator(".rb-numbers h3").allInnerTexts();
   ok(heads.join() === "文の文法１,文の文法２,文章の文法", `nomor dikelompokkan: ${heads}`);
   ok((await p.locator(".rb-side:visible > :last-child").getAttribute("data-testid")) === "study-board" && !(await p.locator(".rb-tabs:visible").count()), "papan Smart Classroom paling bawah, tanpa tab kelas");
@@ -138,13 +132,13 @@ if (!ONLY || ONLY === "real") {
     for (const [i, it] of z.items.entries()) await api(`practice/sessions/${z.id}/answers`, { question_id: it.question_id, option_id: it.options[i % 3 ? 0 : x === "reading" ? 0 : 1].id, time_spent_ms: 60000 + i * 40000 });
   }
   await p.goto(`${B}/exam/prep?exam=jlpt&level=3&class=grammar`);
-  await t("pick-class-all").click();
+  await t("prep-tab-all").click();
   await p.waitForURL(/class=all/);
-  await p.locator("[data-testid=prep-start]:not([disabled])").waitFor();
   await p.waitForTimeout(1500);
-  ok(/全科目/.test(await p.locator("h1:visible").innerText()), "memilih Semua membuka halaman semua kelas");
+  ok(/全科目/.test(await p.locator("h1:visible").innerText()), "memilih Semua membuka analisis semua kelas");
   await shot(p, "semua-1440");
   await t("prep-start").click();
+  await p.locator("button[data-testid=setup-start]:not([disabled]):visible").click();
   await t("study-question").waitFor();
   ok(/^Semua kelas N3/.test((await p.locator("h1:visible").getAttribute("title")) ?? "") && /class=all/.test(p.url()), "sesi semua kelas");
   await t("study-lesson").click();
@@ -175,7 +169,7 @@ if (!ONLY || ONLY === "look") {
   const guest = await open(390, "id", false);
   await guest.p.goto(`${B}/exam/prep?exam=jlpt&level=3&class=grammar`);
   await guest.t("prep-sample-note").waitFor();
-  ok(/^\/login/.test(await guest.t("prep-start").getAttribute("href")) && (await guest.t("prep-misses").getAttribute("data-sample")) === "true", "tamu: contoh ditandai, tombolnya menuju login");
+  ok(/^\/exam\?type=prep/.test(await guest.t("prep-start").getAttribute("href")) && (await guest.t("prep-misses").getAttribute("data-sample")) === "true", "tamu: contoh ditandai, tombolnya menuju kartu Persiapan");
   await guest.c.close();
   const tour = async (W, lang, list) => {
     const { c, p, t } = await open(W, lang);
@@ -183,7 +177,6 @@ if (!ONLY || ONLY === "look") {
     for (const [name, query] of list) {
       await p.goto(`${B}/exam/prep?${query}`);
       await p.waitForFunction(() => document.querySelector('[data-testid="prep-bars"] li') && document.querySelector('[data-testid="prep-misses"] .pp-row'));
-      await t("pick-amount-own").click();
       if ((await t("miss-translate").getAttribute("aria-pressed")) !== "true") await t("miss-translate").click();
       await p.waitForTimeout(1200);
       const m = await p.evaluate(messy, ".pp");

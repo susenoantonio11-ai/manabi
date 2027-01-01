@@ -107,7 +107,7 @@ const content = async () => {
   const classes = await at("jlpt-order").locator("[data-testid^=jlpt-class-]").evaluateAll((e) => e.map((x) => x.getAttribute("href").split("?")[0]));
   ok(classes.join() === "/vocabulary/learn,/kanji/learn,/grammar/learn,/practice/reading/class,/practice/choukai/learning/class", `lima kelas yang sudah ada, kata dulu (${classes})`);
   const drills = await at("jlpt-order").locator("[data-testid^=jlpt-drill-]").evaluateAll((e) => e.map((x) => x.getAttribute("href")));
-  ok(drills.every((h) => h.startsWith("/exam/prep?") && h.includes("level=3")), "latihan soal membuka halaman persiapan level itu");
+  ok(drills.every((h) => h.startsWith("/exam?type=prep") && h.includes("level=3")), "latihan soal membuka kartu Persiapan level itu");
   // Syarat lulus N3: total 105 cukup, tetapi membaca 18 di bawah 19
   ok((await at("jlpt-total").innerText()) === "105" && (await at("jlpt-verdict").innerText()).includes("Belum lulus") && (await at("jlpt-verdict").innerText()).includes("Membaca"), "total cukup tetapi satu bagian di bawah batas = belum lulus");
   await at("jlpt-score-reading").fill("19");
@@ -137,7 +137,7 @@ const result = async () => {
   for (const k of ["vocabulary", "kanji", "grammar", "reading", "listening"]) pct.push(await at(`jlpt-bar-${k}`).locator(":scope > b").innerText());
   ok(pct.join() === "80%,70%,70%,30%,–", `persentase per bagian dari jawabannya, yang belum diuji tanpa angka (${pct})`);
   const links = await at("jlpt-steps").locator("a").evaluateAll((e) => e.map((x) => x.getAttribute("href")));
-  ok(links[0] === `/mock-exam/session/${DONE.id}` && links[1].includes("class=reading") && links[1].includes("level=4") && links[2].includes("level=4"), `langkahnya dari bagian terlemah di level simulasinya (${links.join(" ")})`);
+  ok(links[0] === `/mock-exam/session/${DONE.id}` && links[1].includes("category=reading") && links[1].includes("level=4") && links[2].includes("level=4"), `langkahnya dari bagian terlemah di level simulasinya (${links.join(" ")})`);
   await ctx.close();
 };
 

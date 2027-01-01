@@ -10,6 +10,7 @@ import { sessionHref } from "@/lib/exam-room";
 import { isStrict } from "@/lib/exam-setup";
 import { INTL_LOCALE } from "@/lib/i18n/auth-i18n";
 import { localizeTitle } from "@/lib/i18n/server-text";
+import { prepPageHref } from "@/lib/prep-links";
 import type { Activity } from "../exam-center-text";
 import type { RoomData } from "../use-exam";
 import type { Checks } from "./use-checks";
@@ -103,8 +104,8 @@ export const securityRows = (desk: Desk, checks: Checks, V: VirtualText) => [
 
 /** Satu-satunya pintu ruang ujian (docs/132). */
 export function EnterButton({ V, desk, className, children }: Pick<RoomProps, "V" | "desk"> & { className: string; children: (label: string, busy: boolean) => ReactNode }) {
-  const { S, access, act, prepped, run, gate, guest, locked, onlySample } = desk;
-  const label = guest ? V.signUp : locked ? S.saveFirst : prepped ? V.enterPrep : run.chosen ? (run.chosen.in_progress ? S.goResume : S.goAgain) : act === "quiz" ? V.enterQuiz : V.enter;
+  const { S, access, act, run, gate, guest, locked, onlySample } = desk;
+  const label = guest ? V.signUp : locked ? S.saveFirst : run.chosen ? (run.chosen.in_progress ? S.goResume : S.goAgain) : act === "prep" ? V.enterPrep : act === "quiz" ? V.enterQuiz : V.enter;
   if (gate) {
     return (
       <Link href={guest ? "/register?next=%2Fexam" : access.gateHref} className={className} data-testid="setup-start">
@@ -112,14 +113,7 @@ export function EnterButton({ V, desk, className, children }: Pick<RoomProps, "V
       </Link>
     );
   }
-  if (prepped && !locked && !prepped.disabled && !access.loading) {
-    return (
-      <Link href={prepped.href} className={className} data-testid="setup-start">
-        {children(label, false)}
-      </Link>
-    );
-  }
-  const ready = !locked && !prepped && (run.ready || onlySample);
+  const ready = !locked && (run.ready || onlySample);
   return (
     <button type="button" className={className} disabled={!ready || run.busy} onClick={() => (onlySample ? desk.openSample() : void run.start())} data-testid="setup-start">
       {children(label, run.busy)}
@@ -145,6 +139,11 @@ export function Foot({ V, desk, checks }: Pick<RoomProps, "V" | "desk" | "checks
         <button type="button" onClick={() => desk.use(prepped.instead!.to)} data-testid="prep-instead">
           {prepped.instead.text}
         </button>
+      )}
+      {prepped && !locked && (
+        <Link href={prepPageHref(desk.at)} data-testid="prep-analysis-link">
+          {V.links.analysis}
+        </Link>
       )}
       {official && !locked && (
         <button type="button" onClick={desk.openSample} data-testid="setup-sample">
