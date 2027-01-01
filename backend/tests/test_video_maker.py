@@ -741,7 +741,7 @@ def test_gestures_are_tied_to_words(ready):
 
 
 def test_ai_script_fits_the_limit(ready, monkeypatch):
-    """Video dari naskah AI paling lama 1 menit 10 detik, termasuk salam dan jeda (docs/240)."""
+    """Video dari naskah AI paling lama 1 menit 10 detik, termasuk salam dan jeda (docs/241)."""
     from app.ai import mock_enrichment
     from app.ai.video_script import VideoScript, VideoScriptPart
     client, _, key, *_ = ready

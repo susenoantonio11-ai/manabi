@@ -3,7 +3,7 @@
 /**
  * Layar pemutar Pembahasan di Smart Classroom (docs/149): papannya memenuhi ruang, dan semua tombolnya berada DI DALAM layar.
  * Tombolnya hilang selama Sensei berbicara, lalu muncul lagi saat kursor digerakkan, layar diketuk, tombol ditekan lewat keyboard,
- * atau videonya dijeda. Dipakai bersama oleh video Sensei dan papan bersuara. Tinjauan di Tambah Materi tetap memakai susunan lamanya.
+ * atau videonya dijeda. Dipakai bersama oleh video Sensei dan papan bersuara. Tinjauan di Tambah Materi memakai dinding layar yang sama (solo).
  */
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { setWall } from "@/components/class/room-wall";
@@ -142,6 +142,16 @@ export function PlayerScreen({ className, buttons: b, track, caption, status, no
       delete room.dataset.bright;
     };
   }, [bright]);
+  // Bagian yang sedang dibahas selalu terlihat di Alur. Hanya daftarnya yang digulung, halamannya tidak
+  const part = wallView?.parts.findIndex((x) => x.on) ?? -1;
+  useEffect(() => {
+    const el = box.current?.parentElement?.querySelector<HTMLElement>("[data-testid=wall-flow] [aria-current]");
+    const list = el?.closest<HTMLElement>("ol, nav");
+    if (!el || !list) return;
+    const a = el.getBoundingClientRect();
+    const b = list.getBoundingClientRect();
+    list.scrollBy({ top: a.top - b.top - (b.height - a.height) / 2, left: a.left - b.left - (b.width - a.width) / 2 });
+  }, [part, on]);
   const shown = on || !b.playing || awake || !!menu;
 
   const wake = useCallback(() => {

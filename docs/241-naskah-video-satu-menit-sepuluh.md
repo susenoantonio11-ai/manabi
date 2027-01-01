@@ -1,4 +1,4 @@
-# 240. Naskah video Sensei paling lama 1 menit 10 detik
+# 241. Naskah video Sensei paling lama 1 menit 10 detik
 
 Diminta user 2027-01-01 15:54 WIB: "script naskah yang untuk video heygen maksimal durasi 1:10 detik, tetapi semua penjelasan inti
 yang ada di materi harus tetap masuk script, misalnya arti polanya, 作り方, 使い方, contoh, dan lain-lain". Pukul 15:54 WIB juga:

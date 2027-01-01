@@ -593,7 +593,7 @@ html[data-class-room] .manabi-main { max-width: none; padding: 0; }
 }
 .scr-room .exb.is-points { align-content: safe start; }
 .scr-editor .exb.is-points { align-content: safe center; }
-.exb > * { zoom: var(--zoom, 1); }
+.exb > * { zoom: calc(var(--zoom, 1) * var(--shrink, 1)); }
 .scr-framed > .scr-fit { padding: 0; }
 .scr-framed > .scr-fit > div { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 100%; }
 .scr-zoom { display: inline-flex; align-items: center; border: 2px solid rgb(251 250 244 / 0.7); border-radius: 8px; background: rgb(4 38 24 / 0.45); color: #fbfaf4; }

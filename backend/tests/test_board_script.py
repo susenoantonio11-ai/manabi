@@ -144,7 +144,7 @@ def test_sheet_script_is_completed_without_changing_its_own_lines():
 
 
 def test_core_of_the_material_is_kept_in_a_seventy_second_video():
-    """Batas 1:10 (docs/240): arti, 作り方, 使い方, dan contoh didahulukan. Yang dilepas lebih dulu poin tambahan, penjelasan lanjutan, lalu コツ."""
+    """Batas 1:10 (docs/241): arti, 作り方, 使い方, dan contoh didahulukan. Yang dilepas lebih dulu poin tambahan, penjelasan lanjutan, lalu コツ."""
     from app.services.explainer_frame import fixed
     s = SOURCE | {"facts": [*SOURCE["facts"], {"label": "Kesalahan umum", "text": "Jangan dipakai untuk hasil yang buruk."}],
                   "similar": [{"pattern": "～せいで", "difference_id": "Dipakai untuk hasil yang buruk dan ada rasa menyalahkan."}]}
