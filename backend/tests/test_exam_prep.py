@@ -47,6 +47,7 @@ def test_mondai_names():
     G, R, L, K, V = Category.GRAMMAR, Category.READING, Category.LISTENING, Category.KANJI, Category.VOCABULARY
     assert m("jlpt", 1, G, "sentence_order") == "文の文法２"
     assert m("jlpt", 3, L, "choukai_mondai_4") == "発話表現" and m("jlpt", 1, L, "choukai_mondai_4") == "即時応答"
+    assert m("jlpt", 3, L, "listening_utterance") == "発話表現"
     assert m("jlpt", 1, L, "choukai_mondai_9") == "その他"
     assert m("jlpt", 1, K, None, "の言葉の読み方として最もよいもの") == "漢字読み"
     assert m("jlpt", 1, V, None, "意味が最も近いもの") == "言い換え類義"
