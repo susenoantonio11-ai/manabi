@@ -46,6 +46,7 @@ async function tour(W, lang, cats) {
   /** "Lainnya" hanya ada di layar sempit. */
   const more = async () => { if (await t("study-more").isVisible()) await t("study-more").click(); };
   const look = async (n, full = true) => { await p.waitForTimeout(450); const m = await messy(p); ok(!m.length, `${n} ${W} ${lang}: rapi ${m.join(" | ")}`); const u = await unreadable(p); ok(!u.length, `${n} ${W} ${lang}: tulisannya terbaca ${u.join(" | ")}`); if (OUT) await p.screenshot({ path: `${OUT}/${n}-${W}-${lang}.png`, fullPage: full }); };
+  const boxed = new Set();
   for (const cat of cats) {
     const [exam, k] = cat.includes(":") ? cat.split(":") : ["jlpt", cat]; const n = (x) => `${exam}-${k}-${x}`;
     await p.goto(`${B}/exam/study?exam=${exam}&level=2&class=${k}`);
@@ -53,16 +54,28 @@ async function tour(W, lang, cats) {
     if (k === "listening") { await t("ladder-2").click({ force: true }); await p.waitForTimeout(300); ok(!(await p.locator(".rb-body .rb-text.is-small").count()) && (await p.getByText(/2 kali dulu|twice first|2回聞いて/).count()) > 0, `${n("naskah")} ${W}: lambang terkunci memberi tahu syaratnya`);
       ok(!(await t("ladder-1").count()), `${n("kunci")} ${W}: lambang Kata kunci sudah dihapus`);
       for (const i of [1, 2]) { await t("study-play").click(); await p.waitForTimeout(600); await p.waitForFunction((x) => x === 1 ? document.querySelector(".rb-body audio").paused : document.querySelector('[data-testid="ladder-2"]').getAttribute("aria-disabled") !== "true", i, { timeout: 15000 }); await p.waitForTimeout(200); }
-      await t("ladder-2").click(); await p.waitForTimeout(500); await look(n("naskah")); await t("ladder-3").click(); await p.waitForTimeout(600); await look(n("arti"));
+      await t("ladder-2").click(); await p.waitForTimeout(500); await look(n("naskah")); await t("ladder-3").click(); await p.waitForTimeout(600); await look(n("arti")); }
+    if (await t("study-script").isVisible()) {
       // Naskah yang panjang digulung di dalam kotaknya, halamannya tidak memanjang
+      boxed.add(n("gulung"));
       const box = await t("study-script").evaluate((e) => { const d = document.documentElement, was = d.scrollHeight, one = e.lastElementChild, add = Array.from({ length: 30 }, () => e.appendChild(one.cloneNode(true))); const r = { h: e.clientHeight, inner: e.scrollHeight, grow: d.scrollHeight - was, side: e.scrollWidth - e.clientWidth }; e.scrollTop = 9999; r.top = e.scrollTop; add.forEach((x) => x.remove()); return r; });
-      ok(box.h <= 345 && box.inner > box.h && box.top > 0 && box.grow < 345 && box.side <= 0, `${n("gulung")} ${W}: naskah digulung di dalam kotaknya ${JSON.stringify(box)}`);
+      ok(box.h <= 345 && box.inner > box.h && box.top > 0 && box.grow < 345 && box.side <= 0, `${n("gulung")} ${W}: naskah atau bacaan digulung di dalam kotaknya ${JSON.stringify(box)}`);
       await t("script-full").click(); await p.waitForTimeout(300);
-      const big = await p.locator(".fv-read.is-big").evaluate((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width - innerWidth, r.height - innerHeight, e.querySelector("audio") ? 0 : 1, e.scrollWidth - e.clientWidth].map(Math.round); });
+      const big = await p.locator(".fv-read.is-big").evaluate((e, listen) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width - innerWidth, r.height - innerHeight, !listen || e.querySelector("audio") ? 0 : 1, e.scrollWidth - e.clientWidth].map(Math.round); }, k === "listening");
       ok(big.every((x) => Math.abs(x) <= 1), `${n("layar-penuh")} ${W}: naskah dan artinya memenuhi layar, audionya ikut ${big}`);
-      await p.keyboard.press("Escape"); await t("script-full").waitFor(); ok(!(await p.locator(".fv-read.is-big").count()), `${n("layar-penuh")} ${W}: Esc kembali ke soal`); }
+      await p.keyboard.press("Escape"); await t("script-full").waitFor(); ok(!(await p.locator(".fv-read.is-big").count()), `${n("layar-penuh")} ${W}: Esc kembali ke soal`);
+    }
+    if (k === "reading" && exam === "jlpt") ok(boxed.has(n("gulung")), `${n("gulung")} ${W}: bacaan berada di dalam kotak`);
+    ok(!(await p.locator(".rb-ln .rb-say").count()), `${n("suara")} ${W}: tidak ada ikon suara di setiap baris`);
     if (k !== "listening") await t("study-translate").click(); await more(); await p.waitForTimeout(400); await look(n("alat"));
-    await t("study-font").click(); await more(); await t("study-red").click();
+    // Ukuran huruf: 100%, 125%, 150%, lalu kembali. Bacaan, soal, dan pilihan benar-benar membesar
+    const font = async () => { if (!(await t("study-font").isVisible())) await more(); await t("study-font").click(); await p.waitForTimeout(200); };
+    const sizes = () => p.evaluate(() => [".rb-script .rb-ln", ".fv-ask .rb-text:not(.is-small), .rb-body .rb-text:not(.is-small)", ".rb-options b"].map((q) => { const e = [...document.querySelectorAll(q)].find((x) => x.offsetParent); return e ? parseFloat(getComputedStyle(e).fontSize) : 0; }));
+    while ((await t("study-font").getAttribute("aria-pressed")) === "true") await font();
+    const s1 = await sizes(); await font(); const s2 = await sizes(); await font(); const s3 = await sizes(); await look(n("huruf-150"));
+    ok(s1[2] > 0 && s1.every((x, i) => !x || (Math.abs(s2[i] / x - 1.25) < 0.02 && Math.abs(s3[i] / x - 1.5) < 0.02)), `${n("huruf")} ${W}: ukuran huruf membesar ${s1} -> ${s2} -> ${s3}`);
+    await font(); ok(String(await sizes()) === String(s1), `${n("huruf")} ${W}: kembali ke ukuran awal`);
+    await font(); await more(); await t("study-red").click();
     for (let i = 0; i < 3; i++) if (await t("study-hint-next").isEnabled()) { await t("study-hint-next").click(); await p.waitForTimeout(250); }
     await look(n("petunjuk"));
     await more(); await t("study-red").click();

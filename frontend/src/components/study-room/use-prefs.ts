@@ -5,7 +5,10 @@ import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { TRANSLATE_LANGS } from "@/lib/translate-langs";
 
-export type Prefs = { furigana: boolean; translate: boolean; red: boolean; size: "m" | "l"; speed: number; lang: string };
+/** Ukuran huruf yang berganti setiap tombolnya ditekan. Besarnya di prep-neon.css (--fz). */
+export const SIZES = { m: { next: "l", cls: "", label: "" }, l: { next: "xl", cls: "is-large", label: "125%" }, xl: { next: "m", cls: "is-xlarge", label: "150%" } } as const;
+export type TextSize = keyof typeof SIZES;
+export type Prefs = { furigana: boolean; translate: boolean; red: boolean; size: TextSize; speed: number; lang: string };
 const KEY = "manabi.study.prefs";
 
 export function usePrefs() {
@@ -26,7 +29,7 @@ export function usePrefs() {
   }, []);
   // Bahasa terjemahan mengikuti bahasa situs sampai siswa memilih sendiri
   const lang = TRANSLATE_LANGS.some((x) => x.code === saved.lang) ? saved.lang! : locale;
-  const prefs: Prefs = { furigana: saved.furigana ?? true, translate: saved.translate ?? false, red: saved.red ?? false, size: saved.size === "l" ? "l" : "m", speed: saved.speed || 1, lang };
+  const prefs: Prefs = { furigana: saved.furigana ?? true, translate: saved.translate ?? false, red: saved.red ?? false, size: saved.size && saved.size in SIZES ? saved.size : "m", speed: saved.speed || 1, lang };
   const update = (p: Partial<Prefs>) => {
     const next = { ...saved, ...p };
     setSaved(next);

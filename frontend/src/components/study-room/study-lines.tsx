@@ -1,12 +1,13 @@
 "use client";
 
 /** Kalimat Jepang di Ruang Belajar (docs/127): furigana, kata yang bisa dicari di kamus, suara, dan terjemahan di bawahnya. */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { fill } from "@/components/course/jlpt-text";
 import { api } from "@/lib/api";
 import { z } from "zod";
 import { markTarget, type Line, type Token } from "./study-data";
 import type { StudyText } from "./study-text";
+import { SIZES, type TextSize } from "./use-prefs";
 
 export function SpeakerIcon({ size = 20 }: { size?: number }) {
   return (
@@ -26,6 +27,19 @@ export function Ruby({ tokens }: { tokens: Token[] }) {
     ) : (
       <span key={i}>{x.s}</span>
     ),
+  );
+}
+
+/** Tombol ukuran huruf di panel atas: biasa, 125%, 150%, lalu kembali. */
+export function FontButton({ T, size, onSize, className, testId }: { T: StudyText; size: TextSize; onSize: (s: TextSize) => void; className?: string; testId: string }) {
+  return (
+    <button type="button" className={className} aria-pressed={size !== "m"} onClick={() => onSize(SIZES[size].next)} data-testid={testId}>
+      <b className="rb-aa" lang="ja" aria-hidden>
+        あ<small>あ</small>
+      </b>
+      {T.font}
+      {SIZES[size].label && <span className="rb-fz">{SIZES[size].label}</span>}
+    </button>
   );
 }
 
@@ -70,22 +84,36 @@ type Props = {
   onWord: (w: string) => void;
   /** Baris yang sedang dibacakan. */
   reading: number | null;
-  onSpeak?: (i: number) => void;
   translate: boolean;
   redSheet: boolean;
   evidence?: number[];
 };
 
-export function StudyLines({ T, lines, small, scroll, target = null, cover = false, words, onWord, reading, onSpeak, translate, redSheet, evidence = [] }: Props) {
+export function StudyLines({ T, lines, small, scroll, target = null, cover = false, words, onWord, reading, translate, redSheet, evidence = [] }: Props) {
+  const box = useRef<HTMLDivElement>(null);
+  const proof = evidence[0] ?? null;
+  const shown = useRef(proof);
+  const show = (i: number | null) => {
+    const el = box.current;
+    const row = i === null ? null : el?.children[i];
+    const frame = el && el.scrollHeight > el.clientHeight + 1 ? el : el?.closest(".is-big");
+    if (!row || !frame) return;
+    const r = row.getBoundingClientRect();
+    const f = frame.getBoundingClientRect();
+    if (r.top < f.top + 60 || r.bottom > f.bottom) frame.scrollTop += r.top - f.top - 60;
+  };
+  // Kotaknya mengikuti baris yang sedang dibacakan, lalu kalimat buktinya sesudah dijawab. Halamannya sendiri tidak ikut bergeser.
+  useEffect(() => {
+    if (scroll) show(reading);
+  }, [scroll, reading]);
+  useEffect(() => {
+    if (scroll && proof !== shown.current) show(proof);
+    shown.current = proof;
+  }, [scroll, proof]);
   return (
-    <div className={["rb-text", small && "is-small", scroll && "rb-script mnb-scroll"].filter(Boolean).join(" ")} {...(scroll && { role: "region", tabIndex: 0, "aria-label": scroll, "data-testid": "study-script" })}>
+    <div ref={box} className={["rb-text", small && "is-small", scroll && "rb-script mnb-scroll"].filter(Boolean).join(" ")} {...(scroll && { role: "region", tabIndex: 0, "aria-label": scroll, "data-testid": "study-script" })}>
       {lines.map((l, i) => (
         <div key={i} className={["rb-ln", reading === i && "is-reading", evidence.includes(i) && "is-proof"].filter(Boolean).join(" ")} data-testid={evidence.includes(i) ? "study-proof" : undefined}>
-          {onSpeak && (
-            <button type="button" className="rb-say" aria-label={T.hearSentence} onClick={() => onSpeak(i)} data-collect-ignore="">
-              <SpeakerIcon />
-            </button>
-          )}
           <span lang="ja" data-collect-block="">
             {markTarget(l.tokens, target).map((x, k) => {
               if (x.target) {
