@@ -75,7 +75,18 @@ export function FullArea({ children, className = "", testId }: { children: React
  * Bacaan dan soalnya. Di layar penuh keduanya berdampingan dan digulir sendiri-sendiri, di ponsel berpindah lewat dua tombol.
  * passage = isi bacaannya, supaya soal berikutnya dari bacaan yang sama tetap di bagian yang sedang dibuka siswa.
  */
-export function ReadSplit({ passage, read, children, zoom }: { passage: string | null; read: ReactNode; children: ReactNode; /** Tombol layar penuh khusus bacaannya. */ zoom?: boolean }) {
+type SplitProps = {
+  passage: string | null;
+  /** Bentuk fungsi menerima ikon layar penuhnya, untuk dipasang di kotak naskah. */
+  read: ReactNode | ((icon: ReactNode) => ReactNode);
+  children: ReactNode;
+  /** Tombol layar penuh khusus bacaannya. */
+  zoom?: boolean;
+  /** Nama naskah audio. Diisi = tombolnya ikon di kotak naskah, baris judul hanya tampil di layar penuh. */
+  script?: string;
+};
+
+export function ReadSplit({ passage, read, children, zoom, script }: SplitProps) {
   const { locale } = useI18n();
   const T = TEXT[locale];
   const [picked, setPicked] = useState<{ passage: string | null; part: "read" | "ask" }>({ passage, part: "read" });
@@ -92,6 +103,11 @@ export function ReadSplit({ passage, read, children, zoom }: { passage: string |
     window.addEventListener("keydown", key, true);
     return () => window.removeEventListener("keydown", key, true);
   }, [big]);
+  const icon = zoom && passage && !big && (
+    <button type="button" className="fv-icon" aria-label={T.full} title={T.full} onClick={() => setBigFor(passage)} data-testid="script-full">
+      <Maximize aria-hidden />
+    </button>
+  );
   return (
     <div className={passage ? `fv-split is-${part}` : "fv-split is-plain"}>
       {passage && (
@@ -104,15 +120,15 @@ export function ReadSplit({ passage, read, children, zoom }: { passage: string |
         </div>
       )}
       <div className={big ? "fv-read is-big" : "fv-read"}>
-        {zoom && passage && (
+        {zoom && passage && (big || !script) && (
           <div className="fv-read-bar">
-            <b>{T.passage}</b>
-            <button type="button" aria-pressed={big} onClick={() => setBigFor(big ? null : passage)} data-testid="passage-full">
+            <b>{script ?? T.passage}</b>
+            <button type="button" autoFocus={!!script} aria-pressed={big} onClick={() => setBigFor(big ? null : passage)} data-testid="passage-full">
               {big ? <Minimize aria-hidden /> : <Maximize aria-hidden />} {big ? T.small : T.big}
             </button>
           </div>
         )}
-        {read}
+        {typeof read === "function" ? read(icon) : read}
       </div>
       <div className="fv-ask">{children}</div>
     </div>

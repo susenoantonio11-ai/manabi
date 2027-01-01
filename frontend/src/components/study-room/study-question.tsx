@@ -385,7 +385,8 @@ export function StudyQuestion(p: Props) {
             <ReadSplit
               zoom
               passage={text}
-              read={
+              script={listening ? T.script : undefined}
+              read={(icon) => (
                 <>
                   {item.prompt_ja && (
                     <p className="rb-prompt" lang="ja">
@@ -400,11 +401,17 @@ export function StudyQuestion(p: Props) {
                         if (!revealed && heard === 1 && ladder === 3 && !script) void fetchScript();
                       }} />}
                   {ladder > 0 && (revealed ? listening && !spokenText : script && !script.text) && <p>{T.noScript}</p>}
+                  {text && listening && (
+                    <div className="rb-script-head">
+                      <b>{T.script}</b>
+                      {icon}
+                    </div>
+                  )}
                   {text && (
                     <StudyLines {...shared} small scroll={listening ? T.script : undefined} lines={lines.passage} reading={reading(0)} onSpeak={closed || !allow("reader") || !voice.canSpeak ? undefined : (i) => void read([{ at: i, ja: lines.passage[i].ja }])} translate={translate || ladder === 3} evidence={evidence} />
                   )}
                 </>
-              }
+              )}
             >
               {lines.stem.length > 0 && (
                 <StudyLines {...shared} lines={lines.stem} target={target} cover={!!covered} reading={reading(STEM)} onSpeak={closed || !allow("reader") || !voice.canSpeak ? undefined : (i) => void read([{ at: STEM + i, ja: lines.stem[i].ja }])} translate={translate} />
