@@ -36,6 +36,8 @@ import "@/components/course/course-hub.css";
 import "@/components/class/classroom.css";
 import { useVoicePace } from "@/lib/sensei-voice";
 import "./study-room.css";
+import "@/components/exam/neon-room.css";
+import "@/components/exam-prep/prep-neon.css";
 
 /** Kelas JFT dalam urutan ujiannya. */
 const JFT_TABS: { cat: Category; ja: string }[] = JFT_PARTS.map((x) => ({ cat: x.cats.at(-1)!, ja: x.ja }));
@@ -153,7 +155,7 @@ export function StudyRoom() {
   };
 
   const tabs = jft ? JFT_TABS : EXAM_CLASSES.map((cat) => ({ cat, ja: CLASS_JA[cat] }));
-  const classes = ["jh mcl-scope rb", view.on && "is-fullview", (!prefs.furigana || (rules && !rules.aids.includes("furigana"))) && "is-plain-kanji", prefs.red && "is-red-sheet", prefs.size === "l" && "is-large"].filter(Boolean).join(" ");
+  const classes = ["jh mcl-scope rb px", view.on && "is-fullview", (!prefs.furigana || (rules && !rules.aids.includes("furigana"))) && "is-plain-kanji", prefs.red && "is-red-sheet", prefs.size === "l" && "is-large"].filter(Boolean).join(" ");
   const note = (text: string, extra?: React.ReactNode) => (
     <section className="rb-empty" data-testid="study-empty">
       <p role="status">{text}</p>

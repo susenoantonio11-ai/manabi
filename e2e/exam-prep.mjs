@@ -94,7 +94,7 @@ await shot(p, "grammar");
 const q0 = await mine.newPage();
 await q0.goto(`${B}${await href()}`);
 await q0.getByTestId("prep-page").waitFor();
-ok((await q0.getByTestId("count-10").getAttribute("aria-pressed")) === "true", "halaman persiapan terbuka dengan 10 soal");
+ok((await q0.getByTestId("pick-amount-10").getAttribute("aria-pressed")) === "true", "halaman persiapan terbuka dengan 10 soal");
 await q0.close();
 
 // Level tanpa soal: jujur, dan jalan ke level terdekat yang sudah ada soalnya

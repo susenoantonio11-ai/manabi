@@ -14,13 +14,13 @@ import type { Face, FaceRow, Ticket } from "./exam-face";
 
 export const JFT_CATS = JFT_PARTS.map((p) => p.cats.at(-1)!);
 
-/** Banyaknya soal untuk susunan di server. "Isi sendiri" diisi di halaman persiapan. */
-export function prepCount(prep: Prep, amount: PrepAmount) {
-  if (amount !== "exam") return amount === "own" ? 20 : Number(amount);
+/** Banyaknya soal untuk susunan di server. */
+export function prepCount(prep: Prep, amount: PrepAmount, own = 20) {
+  if (amount !== "exam") return amount === "own" ? own : Number(amount);
   return Math.min(100, Math.max(5, Math.round(examCount(sheetOf(prep.at, prep.data)))));
 }
 
-export type PrepFace = Face & { href: string; disabled: boolean; status: string | null; instead: { text: string; to: Partial<Ticket> } | null; ownCount: boolean };
+export type PrepFace = Face & { href: string; disabled: boolean; status: string | null; instead: { text: string; to: Partial<Ticket> } | null; };
 
 export function prepFace({ T, locale, ticket, prep, rules, access, official }: { T: ExamCenterText; locale: AuthLocale; ticket: Ticket; prep: Prep; rules: Rules; access: boolean; official: boolean }): PrepFace {
   const P = PREP_TEXT[locale];
@@ -34,7 +34,7 @@ export function prepFace({ T, locale, ticket, prep, rules, access, official }: {
   const scope = scopeOf(rules);
   const total = data ? tally(sheet.flatMap((r) => r.mondai)).total : undefined;
   const none = total === 0;
-  const want = ticket.amount === "exam" ? Math.round(examCount(sheet)) : Number(ticket.amount);
+  const want = ticket.amount === "exam" ? Math.round(examCount(sheet)) : ticket.amount === "own" ? ticket.own : Number(ticket.amount);
 
   const rows: FaceRow[] = [];
   if (at.cat) {
@@ -53,8 +53,7 @@ export function prepFace({ T, locale, ticket, prep, rules, access, official }: {
     ja: `${jft ? JFT_PARTS[JFT_CATS.indexOf(at.cat!)].ja : at.cat ? CLASS_JA[at.cat] : "全科目"} ${goal} 対策`,
     rows,
     minutes: rules.time === "own" && rules.minutes ? rules.minutes : null,
-    total: ticket.amount === "own" ? undefined : data && total ? mixOf(sheet, scope, null, want).count : none ? 0 : want,
-    ownCount: ticket.amount === "own",
+    total: data && total ? mixOf(sheet, scope, null, want).count : none ? 0 : want,
     href: prepPageHref(at, { scope, amount: ticket.amount }),
     // Belum ada soal: tombolnya mati, kecuali untuk akun official yang perlu melihat halamannya
     disabled: none && !official,

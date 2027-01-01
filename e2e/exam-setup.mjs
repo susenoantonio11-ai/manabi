@@ -291,13 +291,11 @@ async function persiapan(w) {
   await front();
   ok(/^\/exam\/prep\?/.test(await go().getAttribute("href")), "Persiapan: kartu tetap membuka halaman persiapan");
   await go().click();
-  await t("prep-mine").waitFor();
+  await t("prep-choices").waitFor();
   await p.locator("[data-testid=prep-start]:not([disabled])").waitFor();
-  await look("persiapan-halaman", ".pp-book");
-  await t("prep-quick").click();
-  ok(await t("prep-setup").isVisible(), "Persiapan: pilihan cepat tetap bisa dipakai");
-  await p.reload();
-  await p.locator("[data-testid=prep-mine] [data-testid=prep-start]:not([disabled])").click();
+  await look("persiapan-halaman", ".px-set");
+  ok((await p.locator(".px-card").innerText()).includes("3 dari 4"), "Persiapan: pengaturan dari pintunya terbawa ke halamannya");
+  await p.locator("[data-testid=prep-start]:not([disabled])").click();
   await p.waitForURL(/\/exam\/study/);
   await t("study-question").waitFor();
   ok((await t("study-dict").count()) === 1 && !(await t("study-translate").count()), "Persiapan: Ruang Belajar memakai bantuan yang dipilih saja");
@@ -309,7 +307,7 @@ async function persiapan(w) {
   await save();
   await front();
   await go().click();
-  await p.locator("[data-testid=prep-mine] [data-testid=prep-start]:not([disabled])").click();
+  await p.locator("[data-testid=prep-start]:not([disabled])").click();
   await p.waitForURL(/\/practice\/session\//);
   await t("sim-question").waitFor();
   await look("persiapan-ujian");
