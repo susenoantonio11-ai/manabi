@@ -52,6 +52,7 @@ import { useExplainers } from "@/lib/use-explainers";
 import "@/components/class/classroom.css";
 import "@/components/class/class-tabs.css";
 import "@/components/class/studio.css";
+import "@/components/class/class-neon.css";
 import { useVoicePace } from "@/lib/sensei-voice";
 
 const k = (key: string) => key as I18nKey;
