@@ -85,6 +85,8 @@ export const explainerVideoSchema = z.object({
   height: z.number().nullable(),
   duration: z.number().nullable(),
   keyed: z.boolean(),
+  /** Sensei seluruh badan atau setengah badan, dibaca server (docs/238). null = belum terbaca. */
+  framing: z.enum(["full", "bust"]).nullable().default(null),
   /** Mesin suara yang wajib disebut bila video memakai suara MANABI. */
   voice: z.string().nullable(),
 });

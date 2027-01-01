@@ -34,6 +34,7 @@ class ExplainerVideo(TimestampMixin, Base):
     duration: Mapped[float | None] = mapped_column(sa.Float)
     keyed: Mapped[bool] = mapped_column(sa.Boolean, nullable=False, default=False, server_default=sa.false(),
                                         comment="Latar sudah dihapus: separuh bawah gambar = topeng transparansi")
+    framing: Mapped[str | None] = mapped_column(sa.String(8), comment="Badan yang terekam: full, bust, unknown, kosong = belum dibaca (docs/238)")
     captions: Mapped[list] = mapped_column(JSONB, nullable=False, default=list, server_default="[]", comment="[{start, end, text, tokens}]")
     scenes: Mapped[list] = mapped_column(JSONB, nullable=False, default=list, server_default="[]",
                                          comment="Bagian papan [{start, kind, ref, focus_option, order, checked}]")

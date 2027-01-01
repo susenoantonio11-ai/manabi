@@ -17,7 +17,7 @@ from app.api.v1.router import api_router
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.core.rate_limit import limiter
-from app.services import speech, subtitle_fill, tip_fill
+from app.services import framing, speech, subtitle_fill, tip_fill
 from app.services.explainer_frame import framed
 
 settings = get_settings()
@@ -121,3 +121,5 @@ if settings.environment != "test":
     threading.Thread(target=subtitle_fill.run, daemon=True, name="subtitle-fill").start()
     # コツ yang kosong diisi sebagai draf, selama akun official tidak menghentikannya (docs/153)
     threading.Thread(target=tip_fill.run, daemon=True, name="tip-fill").start()
+    # Badan Sensei yang terekam di video dibaca sekali, supaya ruangnya benar sejak awal (docs/238)
+    threading.Thread(target=framing.run, daemon=True, name="framing").start()

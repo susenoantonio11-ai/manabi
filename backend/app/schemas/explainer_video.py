@@ -307,6 +307,7 @@ class VideoOut(BaseModel):
     height: int | None
     duration: float | None
     keyed: bool
+    framing: Literal["full", "bust"] | None = Field(default=None, description="Sensei seluruh badan atau setengah badan, kosong = belum terbaca")
     voice: str | None = Field(default=None, description="Mesin suara yang wajib disebut, bila memakai suara MANABI")
 
 

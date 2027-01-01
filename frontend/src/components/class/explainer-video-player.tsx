@@ -221,12 +221,14 @@ export function ExplainerVideoPlayer({
     setDubIn(to);
     onPrefs?.({ dub: to });
   };
-  /** Rekaman tegak = Sensei seluruh badan (docs/221). Diketahui dari ukuran videonya, jadi ruang terang tampil sebelum bingkai pertama terbaca. */
-  const tall = x.keyed && !!x.width && !!x.height && x.height > x.width * 1.3;
-  /** Sekali terbaca seluruh badan, tetap begitu untuk video ini: tata letak dinding memasang ulang figurnya, dan tanpa ini layarnya berkedip bolak-balik. */
-  const [seen, setSeen] = useState<string | null>(tall ? x.id : null);
-  const setWhole = useCallback((full: boolean) => { if (full) setSeen(x.id); }, [x.id]);
-  const whole = tall || seen === x.id;
+  /**
+   * Seluruh badan = ruang terang, setengah badan = papan tulis lama. Jawabannya dari server, jadi ruangnya benar sejak awal (docs/238).
+   * Belum terbaca server = ruang terang, dan papan lama baru tampil bila videonya terbukti setengah badan. Jangan dibalik: papan lama
+   * pernah tampil beberapa detik di setiap video baru. Hasil ukurnya menempel, supaya layar tidak berkedip bolak-balik.
+   */
+  const [bust, setBust] = useState<string | null>(null);
+  const onBust = useCallback(() => setBust(x.id), [x.id]);
+  const whole = x.keyed && (x.framing ? x.framing === "full" : bust !== x.id);
   const stage = (
     <>
       {isAsked(scene) && !edit ? (
@@ -235,7 +237,7 @@ export function ExplainerVideoPlayer({
         <PointsBoard source={x.source} points={points} lang={x.lang} time={started && !edit ? time : null} edit={edit} />
       )}
       {/* Sebelum video diputar: figur resmi yang sama, tangan terlihat (mockup docs/68) */}
-      {x.keyed && <SenseiPresenter />}
+      {x.keyed && !whole && <SenseiPresenter />}
       <div className="exp-figure" data-shown={shown}>
         <video
           ref={ref}
@@ -288,7 +290,7 @@ export function ExplainerVideoPlayer({
           data-testid="explainer-video"
         />
         {dub.src && <audio ref={audioRef} src={dub.src} preload="auto" muted={mute} onLoadedMetadata={(e) => (e.currentTarget.playbackRate = speed)} data-testid="explainer-dub" />}
-        <VideoFigure videoRef={ref} width={width} height={height} keyed={x.keyed} onReady={() => setShown(true)} onFull={setWhole} tall={tall} />
+        <VideoFigure videoRef={ref} width={width} height={height} keyed={x.keyed} onReady={() => setShown(true)} onBust={onBust} full={whole} />
       </div>
       {(waiting || failed) && (
         <p className="exp-wait" role="status">

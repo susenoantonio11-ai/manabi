@@ -10,6 +10,7 @@
  * berikutnya diunduh lebih awal. Suara browser hanya cadangan, dan bila itu pun tidak ada teks tetap berjalan.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { preload } from "react-dom";
 import { Captions, CaptionsOff, Gauge, Languages, LayoutPanelTop, Loader2, Lock, MonitorPlay, Pause, Play, RotateCcw, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react";
 import { VoiceSources } from "@/components/sources/voice-sources";
 import { tipScene } from "@/components/class/board-tip";
@@ -61,6 +62,9 @@ export type PlayerVoice = {
 /** Tab "Pembahasan" di ruang kelas. Isinya dimuat ruang kelas dan dipakai bersama Smartboard (docs/66). */
 export function ExplainerPanel({ explained, sound, onEdit }: { explained: Explained; sound: PlayerVoice; /** Edit papan video, hanya untuk akun official. */ onEdit?: (videoId: string) => void }) {
   const { t } = useI18n();
+  // Gambar ruangnya diunduh selagi daftar videonya dimuat, jadi ruangnya langsung lengkap (docs/238)
+  preload("/classroom/studio/room-4.webp", { as: "image" });
+  preload("/classroom/studio/desk-4.webp", { as: "image" });
   const message = (title: string, note: string, Icon = MonitorPlay) => (
     <div className="avr-empty" data-testid="explainer-empty">
       <Icon className="size-8" aria-hidden />

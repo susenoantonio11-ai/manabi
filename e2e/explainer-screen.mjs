@@ -35,9 +35,10 @@ const student = { email: `papan-${Date.now()}@example.com`, password: "Password1
 /** with: video, script, atau keduanya. Semua halaman berbagi isi papan video yang sama, seperti di server. */
 let live = structuredClone(captions);
 let stamp = 1;
-const video = (key) => ({ id: "11111111-1111-4111-8111-111111111111", key, title: source.title, lang: "id", source, scenes: [scene("pattern", 0), scene("example", 9)], captions: live, width: 470, height: 480, duration: 30, keyed: true, voice: null });
+/** Ukuran dan badan yang terekam, diganti per halaman lewat x di open(). */
+const video = (key, shape = {}) => ({ id: "11111111-1111-4111-8111-111111111111", key, title: source.title, lang: "id", source, scenes: [scene("pattern", 0), scene("example", 9)], captions: live, width: 470, height: 480, duration: 30, keyed: true, voice: null, framing: "bust", ...shape });
 const script = (key) => ({ id: "22222222-2222-4222-8222-222222222222", key, title: source.title, mode: "quick", source, scenes: [scene("pattern"), scene("example")].map((s, i) => ({ ...s, start: undefined, ref: i ? 1 : null, say: { id: i ? "Contohnya, bolehkah saya memotret di sini?" : "Pola ini dipakai untuk meminta izin.", ja: i ? "ここで写真を撮ってもいいですか。" : "許可をお願いするときに使います。", en: "This pattern asks for permission." } })) });
-const open = async (width, height, account, has = "none") => {
+const open = async (width, height, account, has = "none", { shape = {}, slow = 0 } = {}) => {
   const c = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: SCALE, locale: "id-ID", reducedMotion: "reduce", hasTouch: width < 700, extraHTTPHeaders: { origin: B } });
   await c.addInitScript(() => { if (!localStorage.getItem("manabi.locale")) localStorage.setItem("manabi.locale", "id"); });
   const auth = await c.request.post(`${B}/api/v1/auth/${account.display_name && !account.made ? "register" : "login"}`, { data: account });
@@ -53,10 +54,11 @@ const open = async (width, height, account, has = "none") => {
   if (has !== "none") {
     const key = (r) => new URL(r.request().url()).searchParams.getAll("key").at(-1);
     await p.route(/\/study\/explainers\?/, (r) => r.fulfill(json(has === "video" ? [] : [script(key(r))])));
-    await p.route(/\/study\/explainers\/videos\?/, (r) => r.fulfill(json(has === "script" ? [] : [video(key(r))])));
+    await p.route(/\/study\/explainers\/videos\?/, (r) => r.fulfill(json(has === "script" ? [] : [video(key(r), shape)])));
     await p.route(/\/study\/explainers\/version\?/, (r) => r.fulfill(json({ version: `v${stamp}` })));
     await p.route(/\/study\/explainers\/videos\/[^/]+\/url/, (r) => r.fulfill(json({ url: `${B}/e2e-sensei.webm`, expires_in: 3600 })));
-    await p.route("**/e2e-sensei.webm", (r) => {
+    await p.route("**/e2e-sensei.webm", async (r) => {
+      if (slow) await new Promise((d) => setTimeout(d, slow));
       const range = /bytes=(\d+)-(\d*)/.exec(r.request().headers().range ?? "");
       const from = range ? Number(range[1]) : 0;
       const to = range?.[2] ? Number(range[2]) : clip.length - 1;
@@ -200,6 +202,45 @@ const player = async (w, h, has) => {
   await p.context().close();
 };
 
+/* ---------- Ruang sebelum videonya dimuat (docs/238) ---------- */
+const room = async (w, h) => {
+  // Videonya sengaja lambat: yang diperiksa adalah setiap bingkai layar sejak halaman dibuka
+  const cases = [
+    ["seluruh badan", { width: 800, height: 958, framing: "full" }, "new"],
+    ["belum terbaca server", { width: 800, height: 958, framing: null }, "new"],
+    ["video lama setengah badan", { framing: "bust" }, "old"],
+  ];
+  await Promise.all(cases.map(async ([label, shape, want]) => {
+    const s = await open(w, h, { ...student, email: `r${w}${want}${shape.framing}-${student.email}` }, "video", { shape, slow: 4000 });
+    await s.p.addInitScript(() => {
+      const seen = (window.__rooms = new Set());
+      const look = () => {
+        for (const e of document.querySelectorAll(".exp-screen.is-video")) {
+          const board = e.querySelector(".exb");
+          if (!board?.offsetWidth) continue;
+          const sensei = e.querySelector(".exp-sensei");
+          const old = getComputedStyle(board).backgroundImage.includes("surface") || (sensei && getComputedStyle(sensei).display !== "none");
+          seen.add(old ? "old" : "new");
+        }
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    });
+    await s.go(EXPLAIN);
+    await s.at("explainer-video-player").waitFor();
+    await s.p.waitForTimeout(800);
+    await s.shot(`ruang-${w}-${shape.framing}-menunggu`);
+    const before = await s.p.evaluate(() => [...window.__rooms]);
+    ok(before.join() === want && !(await s.p.locator(".exp-figure").first().getAttribute("data-shown") === "true"), `${label} ${w}px: ${want === "new" ? "ruang terang" : "papan lama"} tampil sejak awal, sebelum videonya dimuat (${before})`);
+    await s.p.locator('.exp-figure[data-shown="true"]').waitFor({ state: "attached", timeout: 15000 });
+    await s.p.waitForTimeout(500);
+    if (shape.framing) ok((await s.p.evaluate(() => [...window.__rooms].join())) === want, `${label} ${w}px: ruangnya tidak berganti setelah video dimuat`);
+    else ok((await s.p.evaluate(() => document.querySelector("[data-testid=explainer-body]").dataset.full)) === undefined, `${label} ${w}px: yang terukur setengah badan kembali ke papan lama`);
+    await s.shot(`ruang-${w}-${shape.framing}-siap`);
+    await s.p.context().close();
+  }));
+};
+
 /* ---------- 3. Edit papan ---------- */
 const edit = async () => {
   const s = await open(1440, 900, official);
@@ -272,7 +313,7 @@ const edit = async () => {
   await m.p.context().close();
 };
 
-const jobs = { boards, video: () => player(1440, 900, "video"), phone: async () => { await player(390, 844, "video"); await player(360, 800, "script"); }, laptop: () => player(1280, 720, "video"), script: () => player(1440, 900, "script"), edit };
+const jobs = { boards, room: () => room(1440, 900), roomPhone: () => room(360, 800), video: () => player(1440, 900, "video"), phone: async () => { await player(390, 844, "video"); await player(360, 800, "script"); }, laptop: () => player(1280, 720, "video"), script: () => player(1440, 900, "script"), edit };
 const only = process.env.ONLY?.split(",");
 await Promise.all(Object.entries(jobs).filter(([k]) => !only || only.includes(k)).map(([, f]) => f()));
 ok(errors.length === 0, `tanpa error halaman ${errors.join(" | ")}`);
