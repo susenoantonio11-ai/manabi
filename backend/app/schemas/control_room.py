@@ -60,6 +60,8 @@ class Machine(BaseModel):
     voices: list[str]
     mail: bool
     captcha: bool = Field(default=False, description="Centang bukan robot menyala (docs/235)")
+    login_fails: int = Field(default=0, description="Login gagal 24 jam terakhir, termasuk ke akun yang tidak ada")
+    login_places: int = Field(default=0, description="Banyaknya alamat internet asalnya")
 
 
 class StudentProgram(BaseModel):

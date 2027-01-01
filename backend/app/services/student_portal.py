@@ -40,6 +40,8 @@ def authenticate(db: Session, student_id: str, password: str, ip: str | None = N
     student = db.scalar(select(StudentAccount).where(func.upper(StudentAccount.student_id) == sid))
     if student is None:
         verify_password(password, _DUMMY_HASH)
+        audit.record(db, "student.login_unknown", ip=ip)   # ID yang diketik sengaja tidak disimpan
+        db.commit()
         raise AuthError("invalid_student_credentials", "Student ID atau password portal salah")
     check_attempts(db, student.user_id, ip)
     if not verify_password(password, student.password_hash):

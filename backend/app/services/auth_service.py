@@ -46,6 +46,8 @@ def authenticate(db: Session, email: str, password: str, ip: str | None = None) 
     user = get_user_by_email(db, email)
     if user is None:
         verify_password(password, _DUMMY_HASH)
+        audit.record(db, "auth.login_unknown", ip=ip)      # emailnya sengaja tidak disimpan
+        db.commit()
         raise AuthError("invalid_credentials", "Email atau password salah")
     check_attempts(db, user.id, ip)
     if not verify_password(password, user.password_hash):

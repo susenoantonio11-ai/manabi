@@ -124,6 +124,7 @@ export function MachineRoom({ T, locale }: { T: ControlText; locale: AuthLocale 
             <span>
               <b>{M.captcha[0]}</b>
               <small>{M.captcha[1]}</small>
+              <small data-testid="rk-login-fails">{data.login_fails ? fill(M.fails, { n: num(data.login_fails), t: num(data.login_places) }) : M.noFails}</small>
             </span>
             <Light tone={data.captcha ? "good" : "warn"} text={data.captcha ? M.voicesOn : M.mailOff} />
           </Link>

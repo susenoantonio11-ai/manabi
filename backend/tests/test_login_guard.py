@@ -61,6 +61,19 @@ def test_owner_is_not_locked_out_by_a_stranger(client, monkeypatch):
     assert login(client).status_code == 200
 
 
+def test_unknown_accounts_are_counted_without_what_was_typed(client, db, monkeypatch):
+    ip = {"now": "203.0.113.20"}
+    for where in ("auth", "student_portal"):
+        monkeypatch.setattr(f"app.api.v1.endpoints.{where}.client_ip", lambda _: ip["now"])
+    register_admin(client)
+    assert login(client, email="tidakada@example.com").status_code == 401
+    ip["now"] = "203.0.113.21"
+    assert client.post(f"{V1}/student-portal/login", json={"student_id": "MNB-27-99999", "password": "salah"}).status_code == 401
+    assert login_guard.failed_today(db) == (2, 2)
+    rows = db.scalars(select(AuditLog).where(AuditLog.action.in_(login_guard.UNKNOWN))).all()
+    assert len(rows) == 2 and not any(r.user_id or r.entity_id or r.meta for r in rows)
+
+
 # ------------------------------------------------------------------ centang bukan robot
 
 @pytest.fixture
