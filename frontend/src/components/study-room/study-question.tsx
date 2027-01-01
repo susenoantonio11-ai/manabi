@@ -6,7 +6,7 @@
  */
 import { AiNote, Kotsu } from "@/components/exam/kotsu";
 import { useItemNotes } from "@/lib/question-notes";
-import { ArrowLeft, ArrowRight, AudioLines, ChevronDown, Ear, Ellipsis, Globe, KeyRound, Languages, MessageCircle, NotebookPen, ScrollText } from "lucide-react";
+import { ArrowLeft, ArrowRight, AudioLines, ChevronDown, Ear, Ellipsis, Globe, Languages, MessageCircle, NotebookPen, ScrollText } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { DictionaryIcon } from "@/components/class/class-dictionary";
@@ -28,7 +28,7 @@ import { TRANSLATE_LANGS } from "@/lib/translate-langs";
 import { StudyAudio } from "./study-audio";
 import { StudyBreak } from "./study-break";
 import { coveredWord, evidenceOf, prepOf, sampleRoom, spoken, stateOf, studyOf, useLines, type Line, type Room } from "./study-data";
-import { Covered, Ruby, SpeakerIcon, StudyLines, useBoardWords, useKeyWords } from "./study-lines";
+import { Ruby, SpeakerIcon, StudyLines, useBoardWords } from "./study-lines";
 import { spotHref, StudyBoard, StudyDesk, StudyMarked, StudyNumbers, type DeskTab, type useMarked } from "./study-side";
 import type { StudyText } from "./study-text";
 import type { Prefs } from "./use-prefs";
@@ -81,8 +81,8 @@ function Switch({ on, label, onClick, id, extra }: { on: boolean; label: string;
   );
 }
 
-// Dengar dulu, Kata kunci, Naskah, Arti: lambang saja di samping ikon bahasa (user 2026-12-30 19:15 WIB)
-const LADDER_ICONS = [Ear, KeyRound, ScrollText, Languages];
+// Dengar dulu, Naskah, Arti: lambang saja di samping ikon bahasa. Kata kunci dihapus (user 2027-01-01 10:26 WIB)
+const LADDER = [[0, Ear], [2, ScrollText], [3, Languages]] as const;
 
 export function StudyQuestion(p: Props) {
   const { T, room, s, item: original, index, retry, bare, voice, prefs, onPrefs, view, onSession } = p;
@@ -106,7 +106,6 @@ export function StudyQuestion(p: Props) {
   const [shown, setShown] = useState<boolean | null>(null);
   const [hints, setHints] = useState<StudyHints | null>(null);
   const [heard, setHeard] = useState(0);
-  const [started, setStarted] = useState(false);
   const [ladder, setLadder] = useState(0);
   const [script, setScript] = useState<{ text: string | null } | null>(null);
   const [line, setLine] = useState<number | null>(null);
@@ -149,7 +148,6 @@ export function StudyQuestion(p: Props) {
   const full = [item.passage_ja && !listening ? item.passage_ja : text, item.stem_ja].filter(Boolean).join("\n");
   const boardText = covered ? full.replaceAll(covered, "　") : full;
   const words = useBoardWords(boardText, !closed && allow("dictionary"));
-  const keys = useKeyWords(listening && ladder === 1 ? spokenText : null, locale);
   const evidence = evidenceOf(item, lines.passage);
 
   // ---------------------------------------------------------------- suara
@@ -201,14 +199,14 @@ export function StudyQuestion(p: Props) {
       setBusy(false);
     }
   };
-  /** Kata kunci terbuka begitu audionya diputar (dan terbuka sendiri saat selesai satu kali), Naskah dan Arti sesudah dua kali. Sesudah dijawab semuanya terbuka. */
-  const locked = (n: number) => !revealed && (n === 1 ? !started && heard < 1 : n === 3 ? !allow("translation") && heard < 2 : heard < Math.min(n, 2));
+  /** Naskah terbuka sesudah audionya didengar dua kali. Sesudah dijawab semuanya terbuka. */
+  const locked = (n: number) => !revealed && heard < 2 && (n === 2 || (n === 3 && !allow("translation")));
   /** Naskah baru boleh tampil sesudah dua kali dengar atau sesudah dijawab. Arti sebelum itu hanya menerjemahkan pertanyaan dan pilihannya. */
   const scriptOpen = revealed || heard >= 2;
   const climb = async (n: number) => {
     setLadder(n);
     if (n === 3 && !revealed) help();
-    if (n === 0 || script || revealed || (n >= 2 && !scriptOpen)) return;
+    if (n === 0 || script || revealed || !scriptOpen) return;
     await fetchScript();
   };
   const fetchScript = async () => {
@@ -366,10 +364,10 @@ export function StudyQuestion(p: Props) {
               )}
               {listening && (
                 <div className="rb-ladder" role="group" aria-label={T.ladder} data-testid="study-ladder">
-                  {T.ladderSteps.map(([name, note], n) => {
-                    const Icon = LADDER_ICONS[n];
+                  {LADDER.map(([n, Icon], i) => {
+                    const [name, note] = T.ladderSteps[i];
                     return (
-                      <button key={name} type="button" aria-pressed={ladder === n} aria-disabled={locked(n) || undefined} title={`${name} ${note}`} onClick={() => (locked(n) ? toast(T.ladderWait[Math.min(n, 2) - 1]) : void climb(n))} data-testid={`ladder-${n}`}>
+                      <button key={name} type="button" aria-pressed={ladder === n} aria-disabled={locked(n) || undefined} title={`${name} ${note}`} onClick={() => (locked(n) ? toast(T.ladderWait) : void climb(n))} data-testid={`ladder-${n}`}>
                         <Icon aria-hidden />
                         <span className="sr-only">
                           {name} {note}
@@ -396,36 +394,14 @@ export function StudyQuestion(p: Props) {
                   )}
                   {item.image_asset_id && <MediaImage assetId={item.image_asset_id} alt="" className="rb-image" />}
                   {listening && !item.audio_asset_id && <p role="alert">{T.audioFailed}</p>}
-                  {item.audio_asset_id && <StudyAudio T={T} assetId={item.audio_asset_id} startMs={item.audio_start_ms ?? null} endMs={item.audio_end_ms ?? null} onStart={() => {
-                        quiet();
-                        setStarted(true);
-                      }}
+                  {item.audio_asset_id && <StudyAudio T={T} assetId={item.audio_asset_id} startMs={item.audio_start_ms ?? null} endMs={item.audio_end_ms ?? null} onStart={quiet}
                       onListened={() => {
                         setHeard((n) => n + 1);
-                        if (!revealed && heard === 0 && ladder === 0) void climb(1);
                         if (!revealed && heard === 1 && ladder === 3 && !script) void fetchScript();
                       }} />}
                   {ladder > 0 && (revealed ? listening && !spokenText : script && !script.text) && <p>{T.noScript}</p>}
-                  {ladder === 1 && keys && (
-                    <ul className="rb-keys" data-testid="study-keywords">
-                      {keys.length ? (
-                        keys.map((k) => (
-                          <li key={k.word}>
-                            <b className="rb-jp" lang="ja">
-                              {k.word}
-                            </b>
-                            <Covered on={prefs.red} T={T}>
-                              {k.meaning}
-                            </Covered>
-                          </li>
-                        ))
-                      ) : (
-                        <li>{T.noWords}</li>
-                      )}
-                    </ul>
-                  )}
                   {text && (
-                    <StudyLines {...shared} small lines={lines.passage} reading={reading(0)} onSpeak={closed || !allow("reader") || !voice.canSpeak ? undefined : (i) => void read([{ at: i, ja: lines.passage[i].ja }])} translate={translate || ladder === 3} evidence={evidence} />
+                    <StudyLines {...shared} small scroll={listening ? T.script : undefined} lines={lines.passage} reading={reading(0)} onSpeak={closed || !allow("reader") || !voice.canSpeak ? undefined : (i) => void read([{ at: i, ja: lines.passage[i].ja }])} translate={translate || ladder === 3} evidence={evidence} />
                   )}
                 </>
               }

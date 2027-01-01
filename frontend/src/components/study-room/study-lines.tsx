@@ -61,6 +61,8 @@ type Props = {
   T: StudyText;
   lines: Line[];
   small?: boolean;
+  /** Nama kotaknya. Diisi = tulisannya digulung di dalam kotak, halamannya tidak memanjang. */
+  scroll?: string;
   /** Kata yang diuji di soal ini. cover = bacaannya masih ditutup. */
   target?: string | null;
   cover?: boolean;
@@ -74,9 +76,9 @@ type Props = {
   evidence?: number[];
 };
 
-export function StudyLines({ T, lines, small, target = null, cover = false, words, onWord, reading, onSpeak, translate, redSheet, evidence = [] }: Props) {
+export function StudyLines({ T, lines, small, scroll, target = null, cover = false, words, onWord, reading, onSpeak, translate, redSheet, evidence = [] }: Props) {
   return (
-    <div className={small ? "rb-text is-small" : "rb-text"}>
+    <div className={["rb-text", small && "is-small", scroll && "rb-script mnb-scroll"].filter(Boolean).join(" ")} {...(scroll && { role: "region", tabIndex: 0, "aria-label": scroll, "data-testid": "study-script" })}>
       {lines.map((l, i) => (
         <div key={i} className={["rb-ln", reading === i && "is-reading", evidence.includes(i) && "is-proof"].filter(Boolean).join(" ")} data-testid={evidence.includes(i) ? "study-proof" : undefined}>
           {onSpeak && (
@@ -129,22 +131,4 @@ export function StudyLines({ T, lines, small, target = null, cover = false, word
       ))}
     </div>
   );
-}
-
-const keySchema = z.object({ items: z.array(z.object({ word: z.string(), en: z.array(z.string()), meaning: z.string().nullable() })) });
-/** Kata kunci naskah audio beserta artinya, paling banyak enam. Kata hiragana saja dilewati karena artinya sering tertukar. null = belum dimuat. */
-export function useKeyWords(text: string | null, lang: string) {
-  const [state, setState] = useState<{ key: string; items: { word: string; meaning: string }[] } | null>(null);
-  const key = `${lang}|${text}`;
-  useEffect(() => {
-    if (!text) return;
-    let alive = true;
-    api("/study/dictionary/board", keySchema, { method: "POST", body: { text: text.slice(0, 2000), lang } })
-      .then((r) => alive && setState({ key, items: r.items.filter((x) => /[\p{Script=Han}\p{Script=Katakana}]/u.test(x.word)).slice(0, 6).map((x) => ({ word: x.word, meaning: x.meaning ?? x.en.slice(0, 2).join(", ") })) }))
-      .catch(() => alive && setState({ key, items: [] }));
-    return () => {
-      alive = false;
-    };
-  }, [key, text, lang]);
-  return state?.key === key ? state.items : null;
 }

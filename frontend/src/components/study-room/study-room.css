@@ -143,8 +143,6 @@
 .rb-ladder button[aria-disabled="true"] { background: #efece4; }
 .rb-ladder button:focus-visible { outline-offset: -5px; }
 .rb-ladder small { display: block; font-size: 13px; font-weight: 400; }
-.rb-keys { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14.5px; }
-.rb-keys .rb-jp { margin-right: 7px; font-size: 17px; }
 
 /* ---------- bongkar soal ---------- */
 .rb-break { display: grid; gap: 13px; padding: 18px 20px 20px; border-top: 1px solid #e2ddd0; }
