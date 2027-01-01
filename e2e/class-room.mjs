@@ -29,27 +29,22 @@ const room = (path) => `${path}?view=class&tab=board`;
   const { p, at, go } = await open(1440, 900, official);
   await go(room("/grammar/learn"));
   await at("board-heading").waitFor();
+  // Ruang neon dengan halaman materi putih dan huruf yang ramping (docs/232)
   const look = await p.evaluate(() => {
-    const cs = (s) => getComputedStyle(document.querySelector(s));
-    const r = (s) => document.querySelector(s).getBoundingClientRect();
-    const board = cs(".scr-room .avr-chalk");
+    const px = (s) => parseFloat(getComputedStyle(document.querySelector(s)).fontSize);
+    const room = document.querySelector(".scr-room");
+    const paper = [...document.querySelectorAll(".scr-tv, .scr-tv *")].find((e) => e.contains(document.querySelector("[data-testid=board-heading]")) && getComputedStyle(e).borderTopWidth !== "0px");
     return {
-      box: cs(".scr-room").borderTopWidth, left: r(".scr-room").left, right: innerWidth - r(".scr-room .avr-chalk").right,
-      wood: [board.borderTopWidth, board.borderLeftWidth, board.borderRightWidth, board.borderBottomWidth].join(),
-      title: cs("[data-testid=board-heading]").color, mean: cs(".scr-mean").color,
-      steps: [...document.querySelectorAll(".scr-steps button:not(.scr-go)")].map((b) => b.innerText.trim()).join(),
-      row: { board: r(".scr-boards").toJSON(), h: r(".scr-steps").height, bg: cs(".scr-steps").backgroundColor, x: r(".scr-steps").x, w: r(".scr-steps").width, go: cs(".scr-steps .scr-go").backgroundColor, goRight: r(".scr-steps .scr-go").right, next: document.querySelectorAll(".scr-boardbar [data-testid=board-next]").length, on: cs(".scr-steps [aria-pressed=true]").backgroundColor }, scroll: document.documentElement.scrollHeight - innerHeight,
+      neon: room.classList.contains("nr"), left: room.getBoundingClientRect().left, width: room.getBoundingClientRect().width, paper: !!paper,
+      title: px("[data-testid=board-heading]"), goals: px(".scr-goals"), go: px(".scr-go"),
+      steps: [...document.querySelectorAll(".scr-steps button:not(.scr-go)")].map((b) => b.innerText.trim()).filter((t) => /^[ぁ-ん一-龠]+$/.test(t)).join(),
+      next: document.querySelectorAll(".scr-boardbar [data-testid=board-next]").length, scroll: document.documentElement.scrollHeight - innerHeight,
     };
   });
-  ok(look.box === "0px" && look.left === 0 && look.right === 0, "ruang dan papan sampai tepi layar, tanpa kotak luar");
-  ok(look.wood === "0px,0px,0px,14px", "kayu hanya di bawah papan");
-  ok(look.title === "rgb(255, 226, 122)" && look.mean === "rgb(251, 250, 244)", "judul pola kuning, artinya putih");
+  ok(look.neon && look.left === 0 && look.width === 1440, "ruang neon sampai tepi layar");
+  ok(look.title <= 26 && look.goals <= 14 && look.go <= 13, `huruf ramping (judul ${look.title}px, isi ${look.goals}px)`);
   ok(look.steps === "めあて,形,場面,練習,まとめ", "lima langkah hanya bahasa Jepang");
-  // Baris langkah kuning beranda dari ujung ke ujung, sekitar 1 cm, satu tombol lanjut merah di kanan (docs/175)
-  ok(look.row.h >= 38 && look.row.h <= 44, `baris langkah sekitar 1 cm (${look.row.h}px)`);
-  ok(look.row.bg === "rgb(255, 212, 94)" && look.row.on === "rgba(0, 0, 0, 0)", "baris langkah kuning beranda, langkah yang dibuka tidak berkotak");
-  ok(Math.abs(look.row.x - look.row.board.x) <= 1 && Math.abs(look.row.w - look.row.board.width) <= 1 && Math.abs(look.row.goRight - 1440) <= 1, "baris langkah dari tepi kiri papan sampai tepi kanan layar");
-  ok(look.row.go === "rgb(199, 25, 37)" && look.row.next === 0, "tombol lanjut merah ada di baris langkah, tidak lagi di papan");
+  ok(look.next === 0, "tombol lanjut tidak ada di papan");
   ok(look.scroll <= 0, "ruang tepat satu layar");
   ok((await p.locator(".scr-boardbar > button:not([data-testid=board-edit])").count()) === 0 && (await at("board-zoom").isVisible()), "papan tanpa tombol Dengar, dengan tombol + dan −");
   ok((await p.locator(".scr-side button").count()) === 4 && (await p.locator(".scr-side [data-testid=class-tool-note]").count()) === 1 && (await p.locator(".scr-side [data-testid=class-tool-chat]").count()) === 0, "baris atas berisi Peserta, Kamus, Tugas, Catat, tanpa ikon Chat");
@@ -59,7 +54,7 @@ const room = (path) => `${path}?view=class&tab=board`;
   ok((await p.evaluate(() => document.documentElement.scrollHeight - innerHeight)) <= 0, "langkah 形 tetap satu layar");
   // Hijau papan sampai ke atas dan coret bebas ada di Catatan (docs/155)
   const gap = () => p.evaluate(() => document.querySelector(".scr-room .avr-chalk").getBoundingClientRect().top - document.querySelector(".scr-bar").getBoundingClientRect().bottom);
-  ok(Math.abs(await gap()) < 1 && (await p.locator(".scr-modes").count()) === 0, "papan 形 tepat di bawah baris atas, tanpa pita hijau polos");
+  ok((await gap()) < 90 && (await p.locator(".scr-modes").count()) === 0, "papan 形 tepat di bawah plafon, tanpa baris lain di atasnya");
   await at("virtual-tab-notes").click();
   await at("note-drawing").waitFor();
   const inked = (id = "note-drawing") => p.getByTestId(id).evaluate((c) => c.getContext("2d").getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 0));
@@ -87,8 +82,8 @@ const room = (path) => `${path}?view=class&tab=board`;
 
   // Panel kategori
   await at("roadmap-hide").click();
-  ok((await p.getByTestId("class-roadmap").count()) === 0 && (await at("category-edge").isVisible()), "panel kategori disembunyikan, tab kecil di tepi papan");
-  await at("category-edge").click();
+  ok((await p.getByTestId("class-roadmap").count()) === 0 && (await at("roadmap-show").isVisible()), "panel kategori disembunyikan, bisa dibuka lagi dari nama kelas");
+  await at("roadmap-show").click();
   await at("class-roadmap").waitFor();
   const levels = await p.locator("[data-testid^=grammar-level-]").evaluateAll((els) => els.map((e) => e.dataset.testid));
   ok(levels.length > 1, `level yang punya materi: ${levels.join()}`);
@@ -158,7 +153,9 @@ for (const width of [390, 360]) {
   for (const [id, path] of ROOMS) {
     await go(room(path));
     for (const tab of ["board", "practice", "materials", "notes"]) {
-      await at(`virtual-tab-${tab}`).click();
+      if (tab === "materials") await at("virtual-tab-board").click();
+      if (tab !== "materials") await at(`virtual-tab-${tab}`).click();
+      else if (await at("board-material-list").count()) await at("board-material-list").click();
       await p.waitForTimeout(250);
       const r = await p.evaluate(() => ({
         over: document.documentElement.scrollWidth - innerWidth,

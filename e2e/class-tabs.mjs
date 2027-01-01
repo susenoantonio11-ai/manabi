@@ -11,7 +11,7 @@ const ROOMS = [
   ["grammar", "/grammar/learn?level=5"], ["kanji", "/kanji/learn"], ["vocabulary", "/vocabulary/learn"], ["reading", "/practice/reading/class"],
   ["choukai", "/practice/choukai/learning/class"], ["intro", "/course/introduce-to-japanese/class"], ["jft", "/course/jft/grammar?view=class"],
 ];
-const YELLOW = "rgb(255, 212, 94)", NAVY = "rgb(38, 50, 92)";
+const CALM = "rgb(228, 233, 241)";
 
 /** Warna merah muda atau bayangan merah yang masih terlihat di isi tab. */
 const pink = () => {
@@ -44,7 +44,8 @@ const run = async (width, height) => {
       ok((await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, `${name} ${width}px: ${what} tanpa geser samping`);
     };
     await p.goto(B + path);
-    await at("virtual-tab-materials").click();
+    await at("virtual-tab-board").click();
+    await at("board-material-list").click();
     await p.locator(".ctb.is-material").waitFor();
     for (const sub of ["class", "slide", "material"]) {
       const tab = at(`class-tab-${sub}`);
@@ -65,7 +66,7 @@ const run = async (width, height) => {
     }
     if (name === "intro") {
       await p.locator(".im-extras > .im-tabs button").last().click();
-      ok((await p.locator(".im-extras .jh-panel.is-red").evaluate((e) => getComputedStyle(e).backgroundColor)) === YELLOW, `${name} ${width}px: panel tanggal selesai kuning`);
+      ok((await p.locator(".im-extras .jh-panel.is-red").evaluate((e) => getComputedStyle(e).backgroundColor)) === CALM, `${name} ${width}px: panel tanggal selesai abu muda (docs/220)`);
     }
 
     await at("virtual-tab-practice").click();
@@ -74,7 +75,7 @@ const run = async (width, height) => {
     await tight("Latihan");
     const picked = p.locator(".mpr-pill[aria-pressed=true]").first();
     if (await picked.count()) {
-      ok((await picked.evaluate((e) => getComputedStyle(e).backgroundColor)) === NAVY, `${name} ${width}px: pilihan Latihan biru nila`);
+      ok((await picked.evaluate((e) => getComputedStyle(e).backgroundImage)).includes("gradient"), `${name} ${width}px: pilihan Latihan emas`);
       ok((await picked.boundingBox()).height <= (phone ? 60 : 34), `${name} ${width}px: pilihan Latihan ringkas`);
     }
 
@@ -90,7 +91,7 @@ const run = async (width, height) => {
       ok(foot.y + foot.height <= height + 1, `${name} ${width}px: tab Catatan satu layar, garis hijau bawah terlihat`);
     }
     const goal = at("dash-goal");
-    if (await goal.count()) ok((await goal.evaluate((e) => getComputedStyle(e).backgroundColor)) === YELLOW, `${name} ${width}px: "Kapan modul ini selesai?" kuning`);
+    if (await goal.count()) ok((await goal.evaluate((e) => getComputedStyle(e).backgroundColor)) === CALM, `${name} ${width}px: "Kapan modul ini selesai?" abu muda (docs/220)`);
     await p.close();
   };
   await Promise.all([0, 1].map(async (half) => { for (const [i, r] of ROOMS.entries()) if (i % 2 === half) await visit(r); }));

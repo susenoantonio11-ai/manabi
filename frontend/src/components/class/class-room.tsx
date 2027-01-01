@@ -208,7 +208,7 @@ export function ClassRoom({
   );
 
   return (
-    <section ref={root} className={`scr-room${wall ? " is-wall" : ""}${white ? " is-white" : ""} is-${tab}${stage ? " is-stage" : ""}${guest ? " is-guest" : ""}`} aria-label={T.room} data-testid="virtual-classroom">
+    <section ref={root} className={`scr-room${wall ? " is-wall" : ""}${white ? " is-white" : ""} is-${tab}${!stage && (tab === "board" || tab === "practice" || tab === "material") ? " nr" : ""}${stage ? " is-stage" : ""}${guest ? " is-guest" : ""}`} aria-label={T.room} data-testid="virtual-classroom">
       {wall ? (
         <>
           <h1 className="sr-only">{heading}</h1>
