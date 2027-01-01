@@ -44,6 +44,8 @@ Workflow `db-backup.yml` dihapus. Backup malam terenkripsi ke R2 (docs/29 dan `d
 
 `overrides` di `frontend/package.json` (zod untuk `@vercel/cli-config`) dan `mobile/package.json` (node-forge) menutup celah di dependensi tidak langsung. Hapus bila paket induknya sudah memakai versi aman. Yang sengaja belum ditutup: pillow (belum ada versi perbaikan, `ImageMath` tidak dipakai MANABI), serta `domutils`, `css-what`, dan `minimatch` di `mobile` (perbaikannya hanya di versi utama berikutnya, aplikasi hanya membaca gambar SVG bawaannya sendiri).
 
+Dependabot menjalankan pekerjaannya sebagai GitHub Actions di commit `main`, dan bila gagal membuat pembaruan ikut tercatat merah. Karena itu skrip deploy hanya menunggu empat tes MANABI sendiri (`CI_CHECKS` di `deploy/manabi-deploy.sh`).
+
 ## Pemeriksaan
 
 `tests/test_login_guard.py`, dan `e2e/login-guard.mjs` dengan `python -m scripts.e2e_login_guard` (Cloudflare dan email ditirukan).

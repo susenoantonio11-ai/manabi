@@ -70,20 +70,26 @@ flock -n 9 || { log "deploy lain sedang berjalan, lewati"; exit 0; }
 current() { cat "$STATE/current" 2>/dev/null || true; }
 previous() { cat "$STATE/previous" 2>/dev/null || true; }
 
+# Nama job di .github/workflows/ci.yml. Job ci.yml yang diganti namanya = ganti juga di sini.
+CI_CHECKS="${CI_CHECKS:-backend frontend deploy-config secret-scan}"
+
+# Baca JSON check-runs dari stdin, sukses hanya bila SEMUA CI_CHECKS ada dan hijau.
+ci_passed() {
+  python3 -c '
+import json, sys
+runs = [r for r in json.load(sys.stdin)["check_runs"] if r["app"]["slug"] == "github-actions"]
+for name in sys.argv[1:]:
+    mine = [r for r in runs if r["name"] == name]
+    if not mine or any(r["status"] != "completed" or r["conclusion"] not in ("success", "skipped", "neutral") for r in mine):
+        sys.exit(1)' $CI_CHECKS
+}
+
 ci_green() {
-  # Semua check run commit ini selesai dan sukses (repo publik: API tanpa token).
+  # Hanya tes milik MANABI sendiri (repo publik: API tanpa token). Pemeriksaan lain di commit yang sama, misalnya Dependabot
+  # yang gagal membuat pembaruan atau sisa Vercel, tidak boleh menahan deploy.
   sha="$1"
   json=$(curl -fsSL "https://api.github.com/repos/$REPO/commits/$sha/check-runs?per_page=100") || return 1
-  # Hanya check GitHub Actions (backend, frontend, deploy-config). Check pihak lain (mis. sisa integrasi
-  # Vercel yang sudah dijeda) tidak boleh menahan deploy VPS.
-  total=$(printf '%s' "$json" | python3 -c '
-import json,sys
-print(sum(1 for r in json.load(sys.stdin)["check_runs"] if r["app"]["slug"]=="github-actions"))')
-  bad=$(printf '%s' "$json" | python3 -c '
-import json,sys
-runs=[r for r in json.load(sys.stdin)["check_runs"] if r["app"]["slug"]=="github-actions"]
-print(sum(1 for r in runs if r["status"]!="completed" or r["conclusion"] not in ("success","skipped","neutral")))')
-  [ "$total" -gt 0 ] && [ "$bad" -eq 0 ]
+  printf '%s' "$json" | ci_passed
 }
 
 wait_healthy() {
