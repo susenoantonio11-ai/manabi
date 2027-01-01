@@ -1,0 +1,266 @@
+{
+ "setup": {
+  "id": {
+   "joinAll": {
+    "paper": "Semua, {n} kertas",
+    "part": "Semua, {n} bagian",
+    "klass": "Semua, {n} kelas",
+    "type": "Semua, {n} bentuk soal"
+   },
+   "joinSome": {
+    "paper": "{a} dari {b} kertas",
+    "part": "{a} dari {b} bagian",
+    "klass": "{a} dari {b} kelas",
+    "type": "{a} dari {b} bentuk soal"
+   },
+   "timeSound": "Waktu dan suara",
+   "helpReveal": "Bantuan dan jawaban",
+   "stateDirty": "Ada perubahan yang belum disimpan",
+   "stateMine": "Memakai pengaturanmu",
+   "stateExam": "Sama seperti ujian",
+   "stateBase": "Memakai pengaturan awal",
+   "unchanged": "Belum ada yang diubah",
+   "inUse": "Dipakai di kartu ujian",
+   "inUsePrep": "Dipakai di halaman persiapan",
+   "startQuiz": "Mulai kuis"
+  },
+  "en": {
+   "joinAll": {
+    "paper": "All {n} papers",
+    "part": "All {n} sections",
+    "klass": "All {n} classes",
+    "type": "All {n} question types"
+   },
+   "joinSome": {
+    "paper": "{a} of {b} papers",
+    "part": "{a} of {b} sections",
+    "klass": "{a} of {b} classes",
+    "type": "{a} of {b} question types"
+   },
+   "timeSound": "Time and audio",
+   "helpReveal": "Help and answers",
+   "stateDirty": "You have unsaved changes",
+   "stateMine": "Using your settings",
+   "stateExam": "Same as the exam",
+   "stateBase": "Using the default settings",
+   "unchanged": "Nothing changed yet",
+   "inUse": "In use on your exam card",
+   "inUsePrep": "In use on the preparation page",
+   "startQuiz": "Start the quiz"
+  },
+  "ja": {
+   "joinAll": {
+    "paper": "全部、{n}冊",
+    "part": "全部、{n}分野",
+    "klass": "全部、{n}クラス",
+    "type": "全部、{n}種類"
+   },
+   "joinSome": {
+    "paper": "{b}冊中{a}冊",
+    "part": "{b}分野中{a}分野",
+    "klass": "{b}クラス中{a}クラス",
+    "type": "{b}種類中{a}種類"
+   },
+   "timeSound": "時間と音声",
+   "helpReveal": "助けと答え",
+   "stateDirty": "保存していない変更があります",
+   "stateMine": "自分の設定を使っています",
+   "stateExam": "試験と同じ",
+   "stateBase": "初めの設定です",
+   "unchanged": "まだ変えていません",
+   "inUse": "受験票で使っています",
+   "inUsePrep": "準備のページで使っています",
+   "startQuiz": "小テストを始める"
+  }
+ },
+ "study": {
+  "id": {
+   "hearSentence": "Dengar kalimat ini",
+   "noWords": "Kata kunci belum tersedia untuk audio ini."
+  },
+  "en": {
+   "hearSentence": "Hear this sentence",
+   "noWords": "Key words are not available for this audio yet."
+  },
+  "ja": {
+   "hearSentence": "この文を聞く",
+   "noWords": "この音声のキーワードはまだありません。"
+  }
+ },
+ "prep": {
+  "id": {
+   "sheetTitle": "Semua soal {x} di satu lembar",
+   "sheetBody": "{n} soal dari semua materi, dikelompokkan menurut bentuk soal di ujian.",
+   "sheetBodyAll": "{n} soal dari lima kelas, dikelompokkan menurut kelasnya.",
+   "oneEach": "Satu lingkaran adalah satu soal.",
+   "manyEach": "Satu lingkaran mewakili {n} soal.",
+   "byLength": "Pembagian bacaan menurut panjangnya adalah perkiraan.",
+   "emptySheet": "Belum ada soal {x} yang siap. Soal muncul di sini setelah materinya diterbitkan di Learning Materials.",
+   "guestSheet": "Bentuk soal {x} di ujian. Masuk sebagai siswa untuk melihat soalnya dan hasilmu.",
+   "inExam": "Di ujian {n} soal",
+   "rowNone": "Belum ada soal",
+   "right": "benar",
+   "untried": "belum dicoba",
+   "pick": "Pilih ini",
+   "picked": "Dipilih",
+   "pickX": "Pilih {x}",
+   "states": {
+    "alone": "Bisa sendiri",
+    "helped": "Benar dengan bantuan",
+    "again": "Perlu diulang",
+    "fresh": "Belum dikerjakan"
+   },
+   "setup": "Susun soalmu",
+   "options": "Atur lebih rinci",
+   "saved": "Soal yang sudah dibuat",
+   "take": "Soal yang diambil",
+   "scopes": {
+    "all": "Semua bentuk",
+    "weak": "Paling lemah",
+    "again": "Pernah salah",
+    "fresh": "Belum dikerjakan"
+   },
+   "scopesAll": "Semua kelas",
+   "count": "Banyaknya",
+   "amounts": {
+    "10": "10 soal",
+    "20": "20 soal",
+    "exam": "Seperti ujian, {n}",
+    "own": "Isi sendiri"
+   },
+   "countLabel": "Jumlah soal",
+   "unit": "soal",
+   "less": "Kurangi satu soal",
+   "moreOne": "Tambah satu soal",
+   "way": "Caranya",
+   "helped": "Dengan bantuan",
+   "alone": "Tanpa bantuan",
+   "onlyN": "Soal yang cocok hanya {n}.",
+   "about": "Sekitar {n} menit.",
+   "helpNote": "Hiragana, audio, terjemahan, dan kamus bisa dipakai.",
+   "aloneNote": "Alat bantu terbuka setelah menjawab.",
+   "noFit": "Belum ada soal yang cocok",
+   "noWeak": "Bagian paling lemah diketahui setelah ada soal yang salah.",
+   "noAgain": "Tidak ada soal yang perlu diulang.",
+   "noFresh": "Semua soal sudah pernah kamu kerjakan.",
+   "sampleRoom": "Lihat dengan soal contoh",
+   "retry": "Coba lagi"
+  },
+  "en": {
+   "sheetTitle": "Every {x} question on one sheet",
+   "sheetBody": "{n} questions from all materials, grouped by question type in the exam.",
+   "sheetBodyAll": "{n} questions from five classes, grouped by class.",
+   "oneEach": "One circle is one question.",
+   "manyEach": "One circle stands for {n} questions.",
+   "byLength": "Grouping texts by length is an estimate.",
+   "emptySheet": "No {x} questions are ready yet. They appear here once the material is published in Learning Materials.",
+   "guestSheet": "The {x} question types in the exam. Sign in as a student to see the questions and your results.",
+   "inExam": "{n} in the exam",
+   "rowNone": "No questions yet",
+   "right": "correct",
+   "untried": "not tried",
+   "pick": "Choose",
+   "picked": "Chosen",
+   "pickX": "Choose {x}",
+   "states": {
+    "alone": "On your own",
+    "helped": "Correct with help",
+    "again": "Needs review",
+    "fresh": "Not done yet"
+   },
+   "setup": "Build your set",
+   "options": "More options",
+   "saved": "Sets you have made",
+   "take": "Questions to use",
+   "scopes": {
+    "all": "All types",
+    "weak": "Weakest",
+    "again": "Got wrong",
+    "fresh": "Not done yet"
+   },
+   "scopesAll": "All classes",
+   "count": "How many",
+   "amounts": {
+    "10": "10",
+    "20": "20",
+    "exam": "Like the exam, {n}",
+    "own": "Your number"
+   },
+   "countLabel": "Number of questions",
+   "unit": "questions",
+   "less": "One question fewer",
+   "moreOne": "One question more",
+   "way": "How",
+   "helped": "With help",
+   "alone": "Without help",
+   "onlyN": "Only {n} questions match.",
+   "about": "About {n} minutes.",
+   "helpNote": "Hiragana, audio, translation and dictionary are available.",
+   "aloneNote": "The study tools open after you answer.",
+   "noFit": "No matching questions",
+   "noWeak": "Your weakest part shows once you have a wrong answer.",
+   "noAgain": "Nothing needs review.",
+   "noFresh": "You have done every question at least once.",
+   "sampleRoom": "See it with sample questions",
+   "retry": "Try again"
+  },
+  "ja": {
+   "sheetTitle": "{x}の全問題を一枚に",
+   "sheetBody": "すべての教材から{n}問。試験の問題形式ごとに分けています。",
+   "sheetBodyAll": "五つの科目から{n}問。科目ごとに分けています。",
+   "oneEach": "丸一つが一問です。",
+   "manyEach": "丸一つが{n}問です。",
+   "byLength": "文章の長さによる分け方は目安です。",
+   "emptySheet": "{x}の問題はまだありません。Learning Materialsで教材が公開されると、ここに出ます。",
+   "guestSheet": "試験に出る{x}の問題形式です。ログインすると、問題と自分の結果が見られます。",
+   "inExam": "試験では{n}問",
+   "rowNone": "問題はまだありません",
+   "right": "正解",
+   "untried": "未挑戦",
+   "pick": "これを選ぶ",
+   "picked": "選択中",
+   "pickX": "{x}を選ぶ",
+   "states": {
+    "alone": "自力でできた",
+    "helped": "ヒントありで正解",
+    "again": "復習が必要",
+    "fresh": "まだ"
+   },
+   "setup": "問題を組み立てる",
+   "options": "もっと細かく設定する",
+   "saved": "作った問題",
+   "take": "使う問題",
+   "scopes": {
+    "all": "全形式",
+    "weak": "一番弱い形式",
+    "again": "間違えた問題",
+    "fresh": "まだの問題"
+   },
+   "scopesAll": "全科目",
+   "count": "問題数",
+   "amounts": {
+    "10": "10問",
+    "20": "20問",
+    "exam": "試験と同じ {n}問",
+    "own": "自分で決める"
+   },
+   "countLabel": "問題数",
+   "unit": "問",
+   "less": "一問減らす",
+   "moreOne": "一問増やす",
+   "way": "解き方",
+   "helped": "ヒントあり",
+   "alone": "ヒントなし",
+   "onlyN": "合う問題は{n}問だけです。",
+   "about": "約{n}分。",
+   "helpNote": "ふりがな、音声、翻訳、辞書が使えます。",
+   "aloneNote": "答えたあとに学習ツールが開きます。",
+   "noFit": "合う問題がありません",
+   "noWeak": "間違えた問題があると、一番弱い形式がわかります。",
+   "noAgain": "復習が必要な問題はありません。",
+   "noFresh": "すべての問題に一度は挑戦しました。",
+   "sampleRoom": "見本の問題で見る",
+   "retry": "もう一度"
+  }
+ }
+}

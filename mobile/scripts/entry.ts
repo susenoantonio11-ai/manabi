@@ -51,7 +51,8 @@ export const peek = {
 };
 
 import { CLASS_JA, JFT_COUNTS, JFT_FULL, JFT_PARTS, JFT_TARGETS, PAPERS as EXAM_PAPERS } from "@/components/exam/exam-format";
-import { GOUKAKU_DOTS } from "@/components/exam/goukaku";
+import APP_TEXT from "./app-text.json";
+import { GOUKAKU_DOTS } from "./goukaku";
 import { ROOM_TEXT } from "@/components/exam/room-text";
 import { meaningOf, SETUP_TEXT } from "@/components/exam/setup/setup-text";
 import { PREP_PAGE_TEXT } from "@/components/exam-prep/page-text";
@@ -61,9 +62,12 @@ const jaNames = [...new Set([
   ...Object.values(EXAM_PAPERS).flat().flatMap((p) => [p.short, ...p.mondai.map((m) => m[0])]), ...JFT_PARTS.map((p) => p.ja), ...Object.values(CLASS_JA), ...Object.values(TYPE_JA),
   "語の意味", "語の用法", "漢字の読み", "漢字の意味と用法", "文法", "表現", "内容理解", "社交的なやりとり", "店や公共機関", "指示・アナウンス",
 ])];
+/** Teks dan cap 合格 yang sudah tidak dipakai web sejak ruang ujian baru (docs/226), tetapi masih dipakai layar aplikasi. Teks web selalu didahulukan. */
+const keep = <W extends object, A extends object>(web: Record<(typeof L)[number], W>, app: Record<(typeof L)[number], A>) =>
+  Object.fromEntries(L.map((x) => [x, { ...app[x], ...web[x] }]));
 /** Smart Exam Room: format ujian, nama bentuk soal, dan semua teks ruangnya, sama dengan web. */
 export const exam = {
   papers: EXAM_PAPERS, jft: { parts: JFT_PARTS, targets: JFT_TARGETS, full: JFT_FULL, counts: JFT_COUNTS }, classJa: CLASS_JA, typeJa: TYPE_JA, goukaku: GOUKAKU_DOTS,
   mean: Object.fromEntries(jaNames.map((ja) => [ja, [meaningOf(ja, "id"), meaningOf(ja, "en")]])),
-  room: ROOM_TEXT, setup: SETUP_TEXT, study: STUDY_TEXT, prep: PREP_PAGE_TEXT,
+  room: ROOM_TEXT, setup: keep(SETUP_TEXT, APP_TEXT.setup), study: keep(STUDY_TEXT, APP_TEXT.study), prep: keep(PREP_PAGE_TEXT, APP_TEXT.prep),
 };
