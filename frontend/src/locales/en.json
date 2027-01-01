@@ -1427,6 +1427,8 @@
     "biasanya_karena_variasi_bentuk_misalnya": "). This is usually due to glyph variants (for example 辶 with one or two dots). The animation does not autoplay so it does not mislead."
   },
   "media": {
+    "perbesar_gambar": "Enlarge image",
+    "kecilkan_gambar": "Shrink image",
     "import_file_soal": "Import question file",
     "import_soal_choukai": "Import choukai questions",
     "folder_baru": "New folder",

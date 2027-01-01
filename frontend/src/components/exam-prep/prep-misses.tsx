@@ -12,7 +12,7 @@ import { CollectZone } from "@/components/collect/collect-provider";
 import { fill } from "@/components/course/jlpt-text";
 import { CLASS_JA } from "@/components/exam/exam-format";
 import type { Loaded } from "@/components/exam/use-exam";
-import { MediaImage } from "@/components/media/audio-player";
+import { QuestionImage } from "@/components/media/question-image";
 import { StudyAudio } from "@/components/study-room/study-audio";
 import { StudyBreak } from "@/components/study-room/study-break";
 import { evidenceOf, spoken, useLines } from "@/components/study-room/study-data";
@@ -176,7 +176,7 @@ function Miss({ T, S, item: plain, voice, prefs, name, busy, onRedo, onWord }: M
           passage={lines.passage.length ? passage : null}
           read={(icon) => (
             <>
-              {item.image_asset_id && <MediaImage assetId={item.image_asset_id} alt="" className="rb-image" />}
+              {item.image_asset_id && <QuestionImage assetId={item.image_asset_id} alt="" className="rb-image" />}
               {item.audio_asset_id && <StudyAudio T={S} assetId={item.audio_asset_id} startMs={item.audio_start_ms ?? null} endMs={item.audio_end_ms ?? null} onStart={voice.stop} onListened={() => undefined} />}
               {lines.passage.length > 0 && (
                 <div className="rb-script-head">

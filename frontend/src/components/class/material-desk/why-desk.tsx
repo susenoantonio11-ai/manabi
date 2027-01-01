@@ -4,7 +4,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fill } from "@/components/course/jlpt-text";
-import { AudioPlayer, MediaImage } from "@/components/media/audio-player";
+import { AudioPlayer } from "@/components/media/audio-player";
+import { QuestionImage } from "@/components/media/question-image";
 import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { WHY_URL, sumOf, whyApproveSchema, whyDraftSchema, whyOverviewSchema, whyPageSchema, type WhyCell, type WhyDraft, type WhyOverview, type WhyPage } from "@/lib/explanations";
@@ -341,7 +342,7 @@ function Draft({ T, x, no, ai, busy, onApprove, onSave, onAgain, onDiscard }: { 
           <div className="t-media">
             {x.prompt_ja && <p lang="ja">{x.prompt_ja}</p>}
             {x.audio_asset_id && <AudioPlayer assetId={x.audio_asset_id} clip={x.audio_start_ms != null && x.audio_end_ms != null ? { start: x.audio_start_ms / 1000, end: x.audio_end_ms / 1000 } : null} />}
-            {x.image_asset_id && <MediaImage assetId={x.image_asset_id} alt={T.stem} />}
+            {x.image_asset_id && <QuestionImage assetId={x.image_asset_id} alt={T.stem} />}
           </div>
         )
       }

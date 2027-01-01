@@ -9,7 +9,8 @@ import Link from "next/link";
 import { CircleCheck, CircleX, Loader2, Play } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { CollectZone } from "@/components/collect/collect-provider";
-import { AudioPlayer, MediaImage } from "@/components/media/audio-player";
+import { AudioPlayer } from "@/components/media/audio-player";
+import { QuestionImage } from "@/components/media/question-image";
 import { FuriganaText, StemText, tokenArrayFrom } from "@/components/questions/japanese-text";
 import { isPreviewId } from "@/lib/exam-preview";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
@@ -38,7 +39,7 @@ export function QuestionContent({ s, item, furigana, onChoose, tags, children }:
             {listening && !item.audio_asset_id && <p className="exr-warn">{t("ses.audio_soal_ini_tidak_tersedia")}</p>}
             {item.audio_asset_id && <QuestionAudio key={item.question_id} s={s} item={item} assetId={item.audio_asset_id} />}
             {item.prompt_ja && <div className="sim-prompt">{prompt ? <FuriganaText tokens={prompt} /> : <p lang="ja">{item.prompt_ja}</p>}</div>}
-            {item.image_asset_id && <MediaImage assetId={item.image_asset_id} alt={t("ses.gambar_soal")} />}
+            {item.image_asset_id && <QuestionImage assetId={item.image_asset_id} alt={t("ses.gambar_soal")} />}
             {/* Bacaan 聴解 adalah skrip audio: server baru mengirimnya setelah ujian selesai */}
             {shown && (
               <div className="sim-passage" lang="ja" tabIndex={0}>

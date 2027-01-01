@@ -222,7 +222,6 @@
 .tm .t-look { margin-top: 10px !important; padding: 10px 9px !important; border-radius: 8px; background: #fff3cc; font-weight: 600; }
 .tm .t-audio { margin-top: 12px; }
 .tm .t-media { display: grid; gap: 12px; margin-bottom: 9px; }
-.tm .t-media img { max-width: 100%; }
 .tm .t-audio audio { width: 100%; max-width: 480px; }
 .tm .t-opt-edit input[readonly] { border-color: #d5d8e0; background: #f1f3f9; }
 .tm .t-form { display: grid; gap: 10px; }

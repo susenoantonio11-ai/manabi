@@ -45,7 +45,8 @@ import { AnswerOriginBadge, CategoryBadge, DifficultyDots, OriginTag, Verificati
 import { CollectZone } from "@/components/collect/collect-provider";
 import { FuriganaText, StemText, tokenArrayFrom, tokensFrom } from "./japanese-text";
 import { EnrichmentPanel } from "./enrichment-panel";
-import { AudioPlayer, MediaImage } from "@/components/media/audio-player";
+import { AudioPlayer } from "@/components/media/audio-player";
+import { QuestionImage } from "@/components/media/question-image";
 import { LiveTranscript } from "@/components/media/live-transcript";
 import { ScriptText, splitScript } from "@/components/study-room/script-text";
 import { useI18n } from "@/lib/i18n/auth-i18n";
@@ -234,7 +235,7 @@ export function QuestionDetailView() {
                   </p>
                 ))}
               {q.audio && <AudioPlayer assetId={q.audio.id} title={q.audio.title} audioRef={audioRef} />}
-              {q.image && <MediaImage assetId={q.image.id} alt={q.image.title} />}
+              {q.image && <QuestionImage assetId={q.image.id} alt={q.image.title} />}
               {imageDesc && (
                 <div className="rounded-md border p-3 text-sm" data-testid="image-description">
                   <div className="mb-1 flex flex-wrap items-center gap-2">

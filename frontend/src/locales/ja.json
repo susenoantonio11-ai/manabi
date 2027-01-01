@@ -1427,6 +1427,8 @@
     "biasanya_karena_variasi_bentuk_misalnya": ")と異なります。字形の違い(例: 辶の点が一つか二つか)が主な原因です。誤解を避けるため、アニメーションは自動再生しません。"
   },
   "media": {
+    "perbesar_gambar": "画像を拡大",
+    "kecilkan_gambar": "画像を縮小",
     "import_file_soal": "問題ファイルをインポート",
     "import_soal_choukai": "聴解問題をインポート",
     "folder_baru": "新規フォルダ",
