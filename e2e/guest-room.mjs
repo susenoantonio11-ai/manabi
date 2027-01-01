@@ -58,7 +58,8 @@ const tour = async (who, width, locale, before) => {
     await tidy(page, `${m} papan`);
     await shot(page, `${id}-papan-${width}-${locale}`);
     for (const tab of ["practice", "materials", "notes"]) {
-      await at(`virtual-tab-${tab}`).click();
+      if (tab === "materials") { await at("virtual-tab-board").click(); await at("board-material-list").click(); }
+      else await at(`virtual-tab-${tab}`).click();
       await at("guest-lock").waitFor();
     }
     ok(true, `${m}: Latihan, Materi, dan Catatan berisi ajakan mendaftar`);

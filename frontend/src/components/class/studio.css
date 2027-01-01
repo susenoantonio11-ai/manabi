@@ -323,7 +323,7 @@
 @media (min-width: 821px) and (max-width: 900px) { .is-white .scr-brand { display: none; } }
 /* ---------- Ruang putih yang ramping (docs/224, user 2026-12-31 19:40 WIB): judul berukuran normal, baris dan tombol lebih kecil ---------- */
 @media (min-width: 821px) {
-  .is-white { --stage: max(24rem, calc(100dvh - var(--room-top, var(--mnb-head)) - 150px)); }
+  .is-white { --stage: max(24rem, calc(100dvh - var(--room-top, var(--mnb-head)) - 152px)); }
   .is-white .scr-bar { height: 52px; gap: 10px; }
   .is-white .scr-brand { gap: 8px; }
   .is-white .scr-brand svg { width: 26px; height: 26px; }

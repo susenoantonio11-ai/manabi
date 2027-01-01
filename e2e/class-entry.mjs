@@ -82,7 +82,8 @@ const inside = async (who, width, page, at) => {
     await page.goto(`${B}${path}?view=dashboard`);
     await at("virtual-classroom").waitFor();
     ok((await at("class-dashboard").count()) === 0, `${who} ${width}: ${id} alamat halaman depan lama membuka ruangnya`);
-    await at("virtual-tab-materials").click();
+    await at("virtual-tab-board").click();
+    await at("board-material-list").click();
     await at("class-tab-material").click();
     await page.locator(".scr-finder").waitFor({ state: "attached" });
     const finder = { vocabulary: "vocabulary-finder", kanji: "kanji-finder", grammar: "grammar-finder", reading: "reading-center" }[id];
