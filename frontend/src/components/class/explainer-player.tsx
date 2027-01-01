@@ -11,13 +11,14 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { preload } from "react-dom";
-import { Captions, CaptionsOff, Gauge, Languages, LayoutPanelTop, Loader2, Lock, MonitorPlay, Pause, Play, RotateCcw, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react";
+import { Gauge, Languages, LayoutPanelTop, Loader2, Lock, MonitorPlay } from "lucide-react";
 import { VoiceSources } from "@/components/sources/voice-sources";
 import { tipScene } from "@/components/class/board-tip";
 import { ExplainerBoard, Ruby } from "@/components/class/explainer-board";
 import { ExplainerVideoPlayer } from "@/components/class/explainer-video-player";
+import { PART_NAME } from "@/components/class/room-wall";
 import { PlayerScreen, type MenuRow } from "@/components/class/player-screen";
-import { SubtitlePicker, SubtitleStatus, subtitleLang, subtitleRow } from "@/components/class/subtitle-picker";
+import { SubtitleStatus, subtitleLang, subtitleRow } from "@/components/class/subtitle-picker";
 import { EXPLAIN_LANGS, clock, estimateSeconds, isFixedScene, sceneAudioUrl, sceneLang, speechParts, type ExplainLang, type ExplainMode, type Explainer } from "@/lib/explainers";
 import type { ExplainerVideo } from "@/lib/explainer-videos";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
@@ -341,6 +342,8 @@ export function ExplainerPlayer({ scripts, sound, draft = false, room }: { scrip
   );
   const stage = (
     <>
+      {/* Ruang terang yang sama dengan video Sensei seluruh badan, hanya tanpa Senseinya (docs/240) */}
+      <i data-full="" hidden />
       <ExplainerBoard key={`${script.id}-${index}`} source={script.source} scene={scene} lang={lang} progress={progress} tip={index === tipScene(script.scenes)} />
       {waiting && (
         <p className="exp-wait" role="status" data-testid="explainer-waiting">
@@ -398,114 +401,42 @@ export function ExplainerPlayer({ scripts, sound, draft = false, room }: { scrip
       {voiceNote} {!draft && t(k("explainer.origin"))} <VoiceSources machine={source === "server"} newTab />
     </p>
   );
-  const screen = `exp-screen is-plain${started ? "" : " is-idle"}`;
+  const screen = `exp-screen is-video is-voice${started ? "" : " is-idle"}`;
+  const parts = script.scenes.map((s, i) => ({ name: PART_NAME[s.kind] ?? s.kind, on: i === index, done: i < index, go: () => go(i) }));
 
-  if (room)
-    return (
-      <section className="exp is-room is-studio" aria-label={t(k("explainer.tab"))} data-testid="explainer-player" data-playing={playing} data-voice={heard ?? ""}>
-        <PlayerScreen
-          className={screen}
-          buttons={{
-            playing,
-            ended,
-            onPlay: toggle,
-            onPrev: () => go(index - 1),
-            onNext: () => go(index + 1),
-            prevOff: index === 0,
-            nextOff: index >= script.scenes.length - 1,
-            time: count,
-            mute,
-            onMute: toggleMute,
-            cc,
-            onCc: () => pickSubtitle({ cc: !cc }),
-            menu: [
-              { id: "lang", label: t(k("explainer.lang")), icon: <Languages aria-hidden />, options: EXPLAIN_LANGS.map((x) => ({ id: x.id, label: x.label, lang: x.id, on: lang === x.id, testId: `explainer-lang-${x.id}`, pick: () => pickLang(x.id) })) },
-              ...room.rows,
-              subtitleRow(t, cc, sub, pickSubtitle),
-              { id: "speed", label: t(k("explainer.speed")), icon: <Gauge aria-hidden />, options: SPEEDS.map((v) => ({ id: String(v), label: `${v}x`, on: v === speed, testId: `explainer-speed-${v}`, pick: () => pickSpeed(v) })) },
-            ],
-          }}
-          track={track}
-          caption={caption}
-          status={cc && <SubtitleStatus lang={sub} subtitles={subtitles} />}
-          note={note}
-        >
-          {stage}
-        </PlayerScreen>
-      </section>
-    );
   return (
-    <section className="exp is-studio" aria-label={t(k("explainer.tab"))} data-testid="explainer-player" data-playing={playing} data-voice={heard ?? ""}>
-      <div className="exp-picks">
-        <div className="exp-pick">
-          <span id="exp-lang">{t(k("explainer.lang"))}</span>
-          <div className="avc-seg" role="tablist" aria-labelledby="exp-lang">
-            {EXPLAIN_LANGS.map((x) => (
-              <button key={x.id} type="button" role="tab" aria-selected={lang === x.id} onClick={() => pickLang(x.id)} data-testid={`explainer-lang-${x.id}`}>
-                {x.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <div className={screen}>
+    <section className={room ? "exp is-room" : "exp is-room is-solo"} aria-label={t(k("explainer.tab"))} data-testid="explainer-player" data-playing={playing} data-voice={heard ?? ""}>
+      <PlayerScreen
+        className={screen}
+        buttons={{
+          playing,
+          ended,
+          onPlay: toggle,
+          onPrev: () => go(index - 1),
+          onNext: () => go(index + 1),
+          prevOff: index === 0,
+          nextOff: index >= script.scenes.length - 1,
+          time: count,
+          mute,
+          onMute: toggleMute,
+          cc,
+          onCc: () => pickSubtitle({ cc: !cc }),
+          menu: [
+            { id: "lang", label: t(k("explainer.lang")), icon: <Languages aria-hidden />, options: EXPLAIN_LANGS.map((x) => ({ id: x.id, label: x.label, lang: x.id, on: lang === x.id, testId: `explainer-lang-${x.id}`, pick: () => pickLang(x.id) })) },
+            ...(room?.rows ?? []),
+            subtitleRow(t, cc, sub, pickSubtitle),
+            { id: "speed", label: t(k("explainer.speed")), icon: <Gauge aria-hidden />, options: SPEEDS.map((v) => ({ id: String(v), label: `${v}x`, on: v === speed, testId: `explainer-speed-${v}`, pick: () => pickSpeed(v) })) },
+          ],
+        }}
+        track={track}
+        caption={caption}
+        status={cc && <SubtitleStatus lang={sub} subtitles={subtitles} />}
+        note={note}
+        solo={!room}
+        wall={{ live: playing, parts }}
+      >
         {stage}
-      </div>
-
-      {caption}
-      <SubtitlePicker on={cc} lang={sub} subtitles={subtitles} onPick={pickSubtitle} />
-
-      <div className="exp-bar">
-        <button type="button" onClick={() => go(index - 1)} disabled={index === 0} aria-label={t(k("explainer.prev"))} data-testid="explainer-prev">
-          <SkipBack className="size-5" aria-hidden />
-        </button>
-        <button
-          type="button"
-          className="is-main"
-          onClick={toggle}
-          aria-label={playing ? t(k("explainer.pause")) : ended ? t(k("explainer.replay")) : t(k("explainer.play"))}
-          data-testid="explainer-play"
-        >
-          {playing ? <Pause className="size-5" aria-hidden /> : ended ? <RotateCcw className="size-5" aria-hidden /> : <Play className="size-5" aria-hidden />}
-        </button>
-        <button type="button" onClick={() => go(index + 1)} disabled={index >= script.scenes.length - 1} aria-label={t(k("explainer.next"))} data-testid="explainer-next">
-          <SkipForward className="size-5" aria-hidden />
-        </button>
-        {track}
-        <span className="exp-count">
-          {count}
-        </span>
-        <button
-          type="button"
-          onClick={toggleMute}
-          aria-pressed={mute}
-          aria-label={mute ? t(k("explainer.unmute")) : t(k("explainer.mute"))}
-        >
-          {mute ? <VolumeX className="size-5" aria-hidden /> : <Volume2 className="size-5" aria-hidden />}
-        </button>
-        <button
-          type="button"
-          onClick={() => pickSubtitle({ cc: !cc })}
-          aria-pressed={cc}
-          aria-label={t(k("explainer.captions"))}
-          data-testid="explainer-cc"
-        >
-          {cc ? <Captions className="size-5" aria-hidden /> : <CaptionsOff className="size-5" aria-hidden />}
-        </button>
-        <select
-          value={speed}
-          aria-label={t(k("explainer.speed"))}
-          onChange={(e) => pickSpeed(Number(e.target.value))}
-        >
-          {SPEEDS.map((s) => (
-            <option key={s} value={s}>
-              {s}x
-            </option>
-          ))}
-        </select>
-      </div>
-      {note}
+      </PlayerScreen>
     </section>
   );
 }

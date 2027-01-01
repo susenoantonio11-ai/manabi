@@ -135,6 +135,8 @@ const player = async (w, h, has) => {
   const s = await open(w, h, { ...student, email: `v${w}${has}-${student.email}` }, has);
   const { p, at, go, shot, flat } = s;
   const phone = w < 700;
+  // Papan bersuara memakai ruang terang (docs/240): di komputer tombolnya di dinding layar dan tidak pernah hilang
+  const wall = has === "script" && !phone;
   const name = `${has} ${w}px`;
   const id = has === "video" ? "explainer-video-player" : "explainer-player";
   await go(EXPLAIN);
@@ -149,13 +151,26 @@ const player = async (w, h, has) => {
   ok(box.foot === 1 && /AI/.test(await p.locator(".pls-foot").innerText()), `${name}: keterangan AI dan sumber suara di garis bawah`);
   ok((await at("board-edit").count()) === 0, `${name}: siswa tidak melihat tombol edit papan`);
   await flat(name);
+  if (has === "script") {
+    const look = await p.evaluate(() => {
+      const s = document.querySelector("[data-testid=explainer-screen]");
+      const bg = (x) => getComputedStyle(s, x).backgroundImage;
+      const paper = getComputedStyle(s.querySelector(".exb"));
+      return { room: /room-4/.test(bg("::before")), desk: /desk-4/.test(bg("::after")), sensei: s.querySelectorAll(".exp-figure, .exp-sensei, video").length, green: paper.backgroundImage !== "none" };
+    });
+    ok(look.room && look.desk && look.sensei === 0 && !look.green, `${name}: ruang terang yang sama dengan video, tanpa Sensei dan tanpa papan hijau ${JSON.stringify(look)}`);
+    ok((await p.locator("[data-testid^=wall-part-]").count()) === 2, `${name}: bagian pembahasan ada di Alur`);
+  }
   await shot(`${has}-${w}-awal`);
   ok((await p.locator(`[data-testid=${id}] svg.lucide-play`).count()) === 1 && (await at("explainer-play").evaluate((e) => !!e.closest(".pls-bar"))), `${name}: hanya ada satu tombol putar, di baris bawah (docs/218)`);
   await at("explainer-play").click();
   await p.waitForFunction((x) => document.querySelector(`[data-testid=${x}]`).dataset.playing === "true", id);
   const state = () => p.locator("[data-testid=explainer-screen]").getAttribute("data-controls");
-  await p.waitForFunction(() => document.querySelector("[data-testid=explainer-screen]").dataset.controls === "off", null, { timeout: 6000 });
-  ok((await p.locator(".pls-bar").evaluate((e) => new Promise((d) => setTimeout(() => d(getComputedStyle(e).opacity), 300)))) === "0" && (await p.locator(".scr-room").getAttribute("data-quiet")) !== null, `${name}: tombol dan foto chat hilang selama Sensei berbicara`);
+  if (wall) ok((await at("wall-live").getAttribute("data-on")) === "true" && (await state()) === "on", `${name}: LIVE menyala selama dibacakan, tombol tetap di dinding`);
+  else {
+    await p.waitForFunction(() => document.querySelector("[data-testid=explainer-screen]").dataset.controls === "off", null, { timeout: 6000 });
+    ok((await p.locator(".pls-bar").evaluate((e) => new Promise((d) => setTimeout(() => d(getComputedStyle(e).opacity), 300)))) === "0" && (await p.locator(".scr-room").getAttribute("data-quiet")) !== null, `${name}: tombol dan foto chat hilang selama Sensei berbicara`);
+  }
   await shot(`${has}-${w}-berjalan`);
   // Sapaan Sensei (docs/199) menunggu videonya selesai. Naskah contoh terlalu pendek untuk diperiksa.
   if (has === "video") {
@@ -175,10 +190,10 @@ const player = async (w, h, has) => {
   await p.waitForTimeout(300);
   const clear = await p.evaluate(() => {
     const r = (q) => document.querySelector(q)?.getBoundingClientRect();
-    const c = r("[data-testid=explainer-caption]"), t = r("[data-testid=explainer-track]"), f = r(".exp-figure");
+    const c = r("[data-testid=explainer-caption]"), t = r("[data-testid=explainer-track]"), bar = r("[data-testid=explainer-controls]"), f = r(".exp-figure");
     const items = [...document.querySelectorAll(".exp-screen .exb-sheet span.exb-show")].map((e) => e.getBoundingClientRect());
     const hit = (a, b) => a.left < b.right - 2 && a.right > b.left + 2 && a.top < b.bottom - 2 && a.bottom > b.top + 2;
-    return { caption: c.bottom <= t.top + 2 && c.left >= 0 && c.right <= innerWidth, figure: !f || !items.some((i) => hit(i, f)), under: !items.some((i) => i.bottom > t.top + 2) };
+    return { caption: (c.bottom <= t.top + 2 || c.top >= bar.bottom - 2) && c.left >= 0 && c.right <= innerWidth, figure: !f || !items.some((i) => hit(i, f)), under: !items.some((i) => i.bottom > t.top + 2) };
   });
   ok(clear.caption && clear.figure && clear.under, `${name}: teks ucapan, tulisan papan, Sensei, dan tombol tidak bertumpuk ${JSON.stringify(clear)}`);
   await shot(`${has}-${w}-jeda`);
@@ -313,7 +328,39 @@ const edit = async () => {
   await m.p.context().close();
 };
 
-const jobs = { boards, room: () => room(1440, 900), roomPhone: () => room(360, 800), video: () => player(1440, 900, "video"), phone: async () => { await player(390, 844, "video"); await player(360, 800, "script"); }, laptop: () => player(1280, 720, "video"), script: () => player(1440, 900, "script"), edit };
+/* ---------- Papan bersuara di Tambah Materi (docs/240): ruang dan tombol yang sama dengan ruang kelas ---------- */
+const desk = async () => {
+  for (const [w, h] of [[1440, 900], [390, 844], [360, 800]]) {
+    const { p, at, flat } = await open(w, h, official);
+    const list = await (await p.request.get(`${B}/api/v1/grammar`)).json();
+    const key = `grammar:${list[0].id}`;
+    const mine = async () => (await p.request.get(`${B}/api/v1/admin/explainers?key=${encodeURIComponent(key)}`)).json();
+    if (!(await mine()).length) await p.request.post(`${B}/api/v1/admin/explainers`, { data: { key, modes: ["quick"] } });
+    for (let i = 0; i < 40 && !(await mine()).some((x) => x.scenes); i++) await p.waitForTimeout(500);
+    await p.goto(`${B}/course/add-material?section=explainer`);
+    await at("exs-open").first().click();
+    await at("explainer-player").waitFor();
+    await at("explainer-screen").scrollIntoViewIfNeeded();
+    await p.waitForTimeout(900);
+    const parts = p.locator("[data-testid^=wall-part-]");
+    const n = await parts.count();
+    for (let i = 0; i < n; i++) {
+      await parts.nth(i).click();
+      await p.waitForTimeout(250);
+      const r = await p.evaluate(() => {
+        const s = document.querySelector("[data-testid=explainer-screen]"), b = s.querySelector(".exb"), a = s.getBoundingClientRect(), c = b.getBoundingClientRect(), q = s.querySelector("[data-testid=explainer-controls]").getBoundingClientRect();
+        return { room: /room-4/.test(getComputedStyle(s, "::before").backgroundImage), sensei: s.querySelectorAll(".exp-figure, .exp-sensei, video").length, in: c.left >= a.left && c.right <= a.right && c.bottom <= a.bottom, bar: q.bottom <= a.bottom + 1 && q.right <= a.right + 1, over: Math.max(b.scrollWidth - b.clientWidth, b.scrollHeight - b.clientHeight), caption: s.querySelector("[data-testid=explainer-caption]")?.getBoundingClientRect().bottom <= a.bottom + 1 };
+      });
+      if (!(r.room && !r.sensei && r.in && r.bar && r.caption && r.over <= 1)) throw new Error(`Tambah Materi ${w}px bagian ${i + 1}: ${JSON.stringify(r)}`);
+      if (SHOTS && i < 6) await at("explainer-player").screenshot({ path: `${SHOTS}/meja-${w}-${i + 1}.png` });
+    }
+    ok(n > 1, `Tambah Materi: papan bersuara di ruang terang tanpa Sensei, ${n} bagian muat (${w}px)`);
+    await flat("Tambah Materi");
+    await p.context().close();
+  }
+};
+
+const jobs = { desk, boards, room: () => room(1440, 900), roomPhone: () => room(360, 800), video: () => player(1440, 900, "video"), phone: async () => { await player(390, 844, "video"); await player(360, 800, "script"); }, laptop: () => player(1280, 720, "video"), script: () => player(1440, 900, "script"), edit };
 const only = process.env.ONLY?.split(",");
 await Promise.all(Object.entries(jobs).filter(([k]) => !only || only.includes(k)).map(([, f]) => f()));
 ok(errors.length === 0, `tanpa error halaman ${errors.join(" | ")}`);

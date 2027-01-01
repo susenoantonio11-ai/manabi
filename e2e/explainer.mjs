@@ -99,7 +99,7 @@ await s.waitForSelector("[data-testid=explainer-player][data-playing=false]");
 await choose(s, "lang", "explainer-lang-id");
 const total = Number((await s.locator(".exp-count").innerText()).split("/")[1].match(/\d+/)[0]);
 for (let i = 3; i < total; i++) {
-  await s.click("[data-testid=explainer-next]");
+  await s.press("[data-testid=explainer-track]", "ArrowRight");
   await s.waitForTimeout(700);
   const box = await s.locator("[data-testid=explainer-board]").evaluate((e) => ({ kind: e.dataset.scene, over: e.scrollWidth > e.clientWidth + 1 }));
   ok(!box.over, `papan ${box.kind} tidak meluber`);
