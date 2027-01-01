@@ -158,7 +158,7 @@ export function useClassLevels() {
     if (!points || n4 === undefined || n3 === undefined || n2 === undefined || n1 === undefined) return null;
     const book = (level: number) => (level === 4 ? n4 : level === 3 ? n3 : level === 2 ? n2 : level === 1 ? n1 : null);
     const of = (level: number) => classItems(points.items, level, book(level));
-    return { error: points.error, of, groups: (level: number) => classGroups(of(level), level, book(level)), items: [...new Set([5, 4, 3, 2, 1].flatMap(of))] };
+    return { points, error: points.error, of, groups: (level: number) => classGroups(of(level), level, book(level)), items: [...new Set([5, 4, 3, 2, 1].flatMap(of))] };
   }, [points, n4, n3, n2, n1]);
 }
 

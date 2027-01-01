@@ -1,12 +1,14 @@
 /* Halaman pintu Smart Classroom (docs/225). Lebarnya selayar lewat html[data-class-front] di smart-room.css. */
 .sdr { overflow-x: clip; background: #fff; color: #fff; font: 500 14px/1.4 var(--font-sans-latin), var(--font-sans-jp), sans-serif; }
+/* Halamannya sudah tampil sebelum skripnya jalan (docs/239), jadi lebar layarnya belum bisa menunggu penanda di <html> */
+html:not([data-class-front]) .sdr { width: 100vw; margin: -1.5rem calc(50% - 50vw) 0; }
 .sdr :is(h2, p, b, small, li, a, button, strong, span) { color: inherit; }
 .sdr :is(h2, p, ul) { margin: 0; padding: 0; list-style: none; }
 .sdr :where(:lang(ja)) { font-family: inherit; line-height: inherit; }
 .sdr :is(a, button, [role="button"]):focus-visible { outline: 3px solid #ffd83d; outline-offset: 2px; border-radius: 8px; }
 
 .sdr-crumbs { background: #03112c; }
-html[data-class-front] .sdr-crumbs .mcl-crumbs { padding-block: 8px; font-size: 13.5px; }
+html[data-class-front] .sdr-crumbs .mcl-crumbs, .sdr .sdr-crumbs .mcl-crumbs { padding-block: 8px; font-size: 13.5px; }
 .sdr-crumbs .mcl-back { border-color: #3cb8ff; border-radius: 18px; background: #06244d; color: #fff; }
 .sdr-crumbs .mcl-back:hover { background: #0b3a78; }
 .sdr-crumbs strong { font-weight: 600; }
@@ -86,7 +88,7 @@ html[data-class-front] .sdr-crumbs .mcl-crumbs { padding-block: 8px; font-size: 
 }
 
 @media (max-width: 820px) {
-  html[data-class-front] .sdr-crumbs .mcl-crumbs { padding-inline: 12px; }
+  html[data-class-front] .sdr-crumbs .mcl-crumbs, .sdr .sdr-crumbs .mcl-crumbs { padding-inline: 12px; }
   .sdr-seat { min-height: 460px; margin-top: 18px; }
   .sdr-seat::before { height: 45px; }
   .sdr-seat > i { background: url(/classroom/door/rays-m.svg) 0 0 / 100% 460px no-repeat; }

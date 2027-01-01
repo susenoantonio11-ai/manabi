@@ -132,6 +132,8 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      // Gambar ruang kelas dan ruang ujian tidak ditanyakan lagi ke server setiap dibuka. Gambar diganti = nama berkas baru (docs/239).
+      ...["/classroom/:path*", "/exam/room/:path*"].map((source) => ({ source, headers: [{ key: "Cache-Control", value: "public, max-age=3600, stale-while-revalidate=604800" }] })),
       {
         source: "/:path*",
         headers: [

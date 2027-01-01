@@ -12,6 +12,8 @@ import { userSchema, type User } from "@/lib/schemas";
  */
 export const OPEN_APP_PATHS = ["/exam", "/smart-classroom", "/sources", "/about", "/sertifikat"];
 export const isOpenAppPath = (path: string) => isOpenPage(path) || OPEN_APP_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
+/** Isinya sama untuk semua orang, jadi langsung tampil tanpa menunggu status akunnya (docs/239). */
+export const isPlainPage = (path: string) => path === "/smart-classroom" || path === "/sources";
 
 type AuthState = {
   user: User | null;

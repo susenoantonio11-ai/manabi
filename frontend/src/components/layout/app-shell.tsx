@@ -4,7 +4,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, type ReactNode } from "react";
 import { CollectProvider } from "@/components/collect/collect-provider";
 import { GuestLessons } from "@/components/class/guest-lessons";
-import { isOpenAppPath, useAuth } from "@/components/auth/auth-provider";
+import { isOpenAppPath, isPlainPage, useAuth } from "@/components/auth/auth-provider";
 import { StudentGateNotice } from "@/components/portal/student-gate";
 import { useStudent, useVisitor } from "@/components/portal/student-session";
 import { isDirectRoom } from "@/lib/class-doors";
@@ -153,8 +153,9 @@ function MainContent({ children }: { children: ReactNode }) {
     if (status === "anonymous" && !openPath) router.replace(`/login?next=${encodeURIComponent(pathname)}`);
   }, [status, openPath, pathname, router]);
 
-  if (status === "loading") return <Loading />;
-  if (status === "error")
+  const plain = isPlainPage(pathname);
+  if (status === "loading" && !plain) return <Loading />;
+  if (status === "error" && !plain)
     return (
       <div className="mx-auto mt-16 max-w-md text-center">
         <p className="font-medium">{t("nav.sessionError")}</p>
