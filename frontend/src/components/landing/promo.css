@@ -194,6 +194,14 @@ html[lang="ja"] .pm main .pm-brush { font: 900 31px/1.35 var(--pm-font); }
 .pm-pack > p { margin-top: 2px; }
 .pm-pack .pm-price { margin: 14px 0; }
 .pm-pack .pm-price b:not(.is-soon) { font-size: 20px; }
+.pm-all { display: flex; align-items: center; gap: 22px; margin-top: 20px; padding: 16px 24px; }
+.pm-all > p:last-of-type { flex: 1; }
+.pm-all b, .pm-all p > span { display: block; line-height: 1.45; }
+.pm-all b { font-size: 15.5px; }
+.pm-all p > span { font-size: 13.5px; }
+.pm-tiles { display: flex; flex: none; align-items: center; gap: 6px; }
+.pm-tiles i { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: #eaf0fa; color: var(--pm-navy); font: 900 16px/1 var(--pm-font); }
+.pm-tiles em { font-style: normal; font-size: 13px; }
 .pm-pack .pm-checks { margin-top: 18px; padding-top: 16px; border-top: 1px solid #e1e7f0; }
 
 /* Semua program */
@@ -400,6 +408,11 @@ html[lang="ja"] .pm main .pm-brush { font: 900 31px/1.35 var(--pm-font); }
   .pm-word .pm-save { padding: 0 10px; font-size: 12.5px; }
 }
 @media (max-width: 820px) {
+  .pm-all { flex-wrap: wrap; gap: 12px; padding: 18px; }
+  .pm-all > p:last-of-type { flex: 1 0 100%; }
+  .pm-all .pm-dark { width: 100%; }
+  .pm-tiles { gap: 5px; }
+  .pm-tiles i { width: 30px; height: 30px; font-size: 14px; }
   .pm main { padding-bottom: 44px; }
   .pm main section + section { margin-top: 44px; }
   .pm main .pm-hero + section { margin-top: 34px; }

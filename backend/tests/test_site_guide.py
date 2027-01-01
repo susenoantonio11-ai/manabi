@@ -53,12 +53,12 @@ def test_member_is_answered_by_ai(client, mock_ai, seen, db):
     assert r.json() == {"reply": "[MOCK] **Kamu bertanya:** Bagaimana cara mendaftar?", "links": ["register", "program"], "suggestions": [], "lang": None, "speech": []}
     assert "sudah masuk ke akunnya" in seen[0] and "<sensei>Halo juga</sensei>" in seen[0]
     assert "<answer_language>English</answer_language>" in seen[0]
-    assert "Semua program tanpa biaya" in seen[0]
+    assert "Program MANABI berbayar. Harganya segera diumumkan." in seen[0]
     assert db.query(AIConversation).count() == 0
 
 
 def test_prices_come_from_packages(client, mock_ai, seen, db):
-    assert ask(client, "Apakah ada biayanya?").json()["reply"] == "Semua program tanpa biaya untuk saat ini."
+    assert ask(client, "Apakah ada biayanya?").json()["reply"] == "Program MANABI berbayar. Harganya segera diumumkan."
     db.add(ProgramPackage(program="jlpt", name="Tiga bulan", duration_days=90, price_idr=150000))
     db.commit()
     assert "**Persiapan & Simulasi Ujian JLPT**, Tiga bulan (90 days): Rp150,000" in ask(client, "how much?", "en").json()["reply"]

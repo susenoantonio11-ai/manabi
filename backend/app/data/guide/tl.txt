@@ -3,9 +3,9 @@ Kumusta! Pumili ng tanong, o isulat ang sarili mong tanong.
 # _unknown
 Paumanhin, wala pa akong sagot sa tanong na iyan. Kung walang account, mga nakahandang tanong lang ang masasagot ko. Pumili ng isa sa ibaba, o mag-sign in para malayang magtanong.
 # _free
-Libre ang lahat ng programa sa ngayon.
+May bayad ang mga programa ng MANABI. Iaanunsyo ang presyo sa lalong madaling panahon.
 # _priced
-Libre sa ngayon ang mga programang wala rito. Hindi pa puwedeng magbayad sa site.
+Iaanunsyo pa ang presyo ng mga programang wala rito. Hindi pa puwedeng magbayad sa site.
 # _days
 {n} araw
 # hello

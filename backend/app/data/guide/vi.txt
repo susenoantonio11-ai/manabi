@@ -3,9 +3,9 @@ Xin chào! Hãy chọn một câu hỏi, hoặc tự viết câu hỏi của b�
 # _unknown
 Xin lỗi, tôi chưa có câu trả lời cho câu hỏi đó. Khi chưa có tài khoản, tôi chỉ trả lời được các câu hỏi đã chuẩn bị sẵn. Hãy chọn một câu bên dưới, hoặc đăng nhập để hỏi tự do.
 # _free
-Hiện tại tất cả chương trình đều miễn phí.
+Các chương trình của MANABI có thu phí. Giá sẽ sớm được công bố.
 # _priced
-Các chương trình không có ở đây hiện đang miễn phí. Chưa thể thanh toán trên trang web.
+Giá của các chương trình không có ở đây sẽ sớm được công bố. Chưa thể thanh toán trên trang web.
 # _days
 {n} ngày
 # hello

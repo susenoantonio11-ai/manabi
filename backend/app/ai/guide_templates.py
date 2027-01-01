@@ -361,10 +361,10 @@ UNKNOWN = _t(
 UNKNOWN_LINKS = ("login",)
 UNKNOWN_NEXT = ("start", "programs", "exam", "wa_ga")
 
-FREE = _t("Semua program tanpa biaya untuk saat ini.", "All programs are free for now.", "現在、すべてのプログラムは無料です。")
-PRICED = _t("Program yang tidak disebut di sini tanpa biaya untuk saat ini. Pembayaran di situs belum tersedia.",
-            "Programs not listed here are free for now. Paying on the site isn't available yet.",
-            "ここにないプログラムは、現在無料です。サイトでのお支払いはまだできません。")
+FREE = _t("Program MANABI berbayar. Harganya segera diumumkan.", "MANABI programs are paid. Prices will be announced soon.", "MANABIのプログラムは有料です。料金は近日公開します。")
+PRICED = _t("Harga program yang tidak disebut di sini segera diumumkan. Pembayaran di situs belum tersedia.",
+            "Prices for programs not listed here will be announced soon. Paying on the site isn't available yet.",
+            "ここにないプログラムの料金は近日公開します。サイトでのお支払いはまだできません。")
 
 PROGRAM_NAME = {"jlpt": JLPT, "jft": JFT, **{slug: _t(name, name, name) for slug, name in (
     ("daily", "Japanese for Daily Life"), ("business", "Business Japanese"), ("kanji", "Kanji Master Class"))}}

@@ -59,8 +59,8 @@ def _prices(db: Session) -> str:
     rows = [f"- program {p.program}, paket {p.name}: Rp{p.price_idr:,}" + (f", {p.duration_days} hari" if p.duration_days else "")
             for p in active_packages(db) if p.price_idr]
     if not rows:
-        return "Semua program tanpa biaya untuk saat ini."
-    return "\n".join(rows) + "\nProgram yang tidak disebut di sini tanpa biaya untuk saat ini. Pembayaran di situs belum tersedia."
+        return "Program MANABI berbayar. Harganya segera diumumkan."
+    return "\n".join(rows) + "\nHarga program yang tidak disebut di sini segera diumumkan. Pembayaran di situs belum tersedia."
 
 
 def ask(db: Session, user: User | None, body: GuideIn, ip: str) -> Answer:
