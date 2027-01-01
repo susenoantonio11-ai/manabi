@@ -859,6 +859,7 @@
       "listening_task": "Task-based comprehension (課題理解)",
       "listening_point": "Point comprehension (ポイント理解)",
       "listening_summary": "Summary comprehension (概要理解)",
+      "listening_utterance": "What to say in the picture (発話表現)",
       "quick_response": "Quick response (即時応答)",
       "listening_integrated": "Integrated listening (統合理解)",
       "unknown": "unclear type"

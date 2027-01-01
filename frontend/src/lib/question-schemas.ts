@@ -211,6 +211,7 @@ export const QUESTION_TYPES: { value: string; label: string; category?: string }
   { value: "listening_task", label: "Pemahaman tugas (課題理解)", category: "listening" },
   { value: "listening_point", label: "Pemahaman poin (ポイント理解)", category: "listening" },
   { value: "listening_summary", label: "Pemahaman garis besar (概要理解)", category: "listening" },
+  { value: "listening_utterance", label: "Ucapan sesuai gambar (発話表現)", category: "listening" },
   { value: "quick_response", label: "Respons cepat (即時応答)", category: "listening" },
   { value: "listening_integrated", label: "Pemahaman terpadu (統合理解)", category: "listening" },
 ];

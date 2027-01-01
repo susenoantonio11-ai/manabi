@@ -10,7 +10,7 @@ export const SECTION_JA: Record<Section, string> = { material: "教材", quiz: "
 export const KIND_JA: Record<string, string> = {
   kanji_reading: "漢字読み", orthography: "表記", context: "文脈規定", word_formation: "語形成", paraphrase: "言い換え類義", usage: "用法",
   fill_blank: "文法形式の判断", sentence_order: "文の組み立て", text_grammar: "文章の文法", comprehension: "内容理解", info_retrieval: "情報検索",
-  listening_task: "課題理解", listening_point: "ポイント理解", listening_summary: "概要理解", quick_response: "即時応答",
+  listening_task: "課題理解", listening_point: "ポイント理解", listening_summary: "概要理解", listening_utterance: "発話表現", quick_response: "即時応答",
   jft_kanji_reading: "漢字の読み方", kanji_usage: "漢字の使い方", word_meaning: "語の意味", word_usage: "語の用法", grammar: "文法", expression: "表現",
   content: "内容理解", information_search: "情報検索", conversation: "会話の聞き取り", shops_public: "店や公共の場所", announcement: "アナウンス",
 };
@@ -821,13 +821,13 @@ export const KIND_NAME: Record<AuthLocale, Record<string, string>> = {
   id: {
     kanji_reading: "Cara baca", orthography: "Penulisan kanji", context: "Kata di kalimat", word_formation: "Pembentukan kata", paraphrase: "Arti terdekat", usage: "Pemakaian kata", fill_blank: "Bentuk kalimat",
     sentence_order: "Susun kalimat", text_grammar: "Grammar di teks", comprehension: "Isi bacaan", info_retrieval: "Cari informasi", listening_task: "Yang harus dilakukan", listening_point: "Poin penting",
-    listening_summary: "Isi utama", quick_response: "Jawab cepat", jft_kanji_reading: "Cara baca", kanji_usage: "Pemakaian kanji", word_meaning: "Arti kata", word_usage: "Pemakaian kata", grammar: "Tata bahasa",
+    listening_summary: "Isi utama", listening_utterance: "Apa yang dikatakan", quick_response: "Jawab cepat", jft_kanji_reading: "Cara baca", kanji_usage: "Pemakaian kanji", word_meaning: "Arti kata", word_usage: "Pemakaian kata", grammar: "Tata bahasa",
     expression: "Ungkapan", content: "Isi bacaan", information_search: "Cari informasi", conversation: "Percakapan", shops_public: "Toko dan tempat umum", announcement: "Pengumuman",
   },
   en: {
     kanji_reading: "Reading", orthography: "Kanji writing", context: "Word in context", word_formation: "Word formation", paraphrase: "Closest meaning", usage: "Word usage", fill_blank: "Sentence form",
     sentence_order: "Sentence order", text_grammar: "Grammar in a text", comprehension: "Comprehension", info_retrieval: "Find information", listening_task: "What to do", listening_point: "Key point",
-    listening_summary: "Main idea", quick_response: "Quick response", jft_kanji_reading: "Reading", kanji_usage: "Kanji usage", word_meaning: "Word meaning", word_usage: "Word usage", grammar: "Grammar",
+    listening_summary: "Main idea", listening_utterance: "What to say", quick_response: "Quick response", jft_kanji_reading: "Reading", kanji_usage: "Kanji usage", word_meaning: "Word meaning", word_usage: "Word usage", grammar: "Grammar",
     expression: "Expression", content: "Comprehension", information_search: "Find information", conversation: "Conversation", shops_public: "Shops and public places", announcement: "Announcement",
   },
   ja: {},

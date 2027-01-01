@@ -37,11 +37,11 @@ MAX_MS = 15 * 60 * 1000
 _TYPE = {
     "kanji_reading": "漢字読み", "orthography": "表記", "word_formation": "語形成", "context": "文脈規定", "paraphrase": "言い換え類義", "usage": "用法",
     "fill_blank": "文の文法１", "sentence_order": "文の文法２", "text_grammar": "文章の文法", "info_retrieval": "情報検索",
-    "listening_task": "課題理解", "listening_point": "ポイント理解", "listening_summary": "概要理解", "quick_response": "即時応答",
+    "listening_task": "課題理解", "listening_point": "ポイント理解", "listening_summary": "概要理解", "listening_utterance": "発話表現", "quick_response": "即時応答",
     "listening_integrated": "統合理解", "integrated": "統合理解",
 }
 _OF = {K: {"漢字読み", "表記"}, V: {"語形成", "文脈規定", "言い換え類義", "用法"}, G: {"文の文法１", "文の文法２", "文章の文法"},
-       R: {"情報検索", "統合理解"}, L: {"課題理解", "ポイント理解", "概要理解", "即時応答", "統合理解"}}
+       R: {"情報検索", "統合理解"}, L: {"課題理解", "ポイント理解", "概要理解", "発話表現", "即時応答", "統合理解"}}
 # Petunjuk soal dipakai bila jenis soalnya belum diisi di Question Bank
 _PROMPT = {
     K: [(r"読み方|よみかた", "漢字読み"), (r"漢字で|かんじで", "表記")],
