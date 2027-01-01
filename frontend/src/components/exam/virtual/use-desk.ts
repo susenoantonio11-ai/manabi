@@ -12,6 +12,7 @@ import { openPreview } from "@/lib/exam-preview";
 import { EXAM_TYPE_JA, type ExamType, type parseExamRoom } from "@/lib/exam-room";
 import { fitRules, isSim, isStrict, placeOf, rulesDiff, setupBody, type Quick, type Rules, type SetupKind, type SetupPlan, type Stored } from "@/lib/exam-setup";
 import type { AuthLocale } from "@/lib/i18n/auth-i18n";
+import type { PrepAmount } from "@/lib/prep-links";
 import { EXAM_CENTER_TEXT, type Activity } from "../exam-center-text";
 import { JFT_PARTS, JFT_TARGETS } from "../exam-format";
 import { enterFullscreen } from "../fullscreen";
@@ -23,7 +24,8 @@ import { usePrep } from "../use-prep";
 import { examFace, kindOf, quickOf, ticketDiff, ticketPart, TICKET_TYPE, type Ticket } from "./exam-face";
 import { prepCount, prepFace, type PrepFace } from "./prep-face";
 
-export type Asked = Omit<ReturnType<typeof parseExamRoom>, "tab">;
+/** amount = banyaknya soal dari tautan ke halaman Persiapan, mis. "10 soal" di My Learning. */
+export type Asked = Omit<ReturnType<typeof parseExamRoom>, "tab"> & { amount?: PrepAmount };
 /** set = lima layar pengaturan, info = lima halaman persiapan ujian. */
 export type View = { at: "front" } | { at: "set" | "info"; n: number };
 type Edit = { ticket: Partial<Ticket>; rules: (Stored & { kind: SetupKind }) | null };
@@ -59,7 +61,7 @@ const subscribe = (cb: () => void) => {
 function usePlace(ticket: Ticket, on: boolean, sessions: RoomData["sessions"], admin: boolean) {
   const kind = kindOf(ticket);
   const prep = usePrep({ on: on && ticket.act === "prep", exam: ticket.exam, level: ticket.level, cat: ticket.cat, sessions });
-  const quick: Quick = ticket.act === "prep" ? { ...prep.at, scale: "full", count: prepCount(prep, ticket.amount) } : quickOf(ticket);
+  const quick: Quick = ticket.act === "prep" ? { ...prep.at, scale: "full", count: prepCount(prep, ticket.amount, ticket.own) } : quickOf(ticket);
   const at = placeOf(kind, quick);
   const { base, rules } = useRules(kind, at);
   const firm = (r: Rules): Rules => (isStrict(kind) && !admin ? { ...r, guard: { ...r.guard, on: true, full: true, leave: true, copy: true } } : r);
@@ -81,7 +83,7 @@ export function useDesk({ asked, access, data, locale }: { asked: Asked; access:
   const [link, setLink] = useState<Saved>(() => {
     if (!Object.values(asked).some(Boolean)) return {};
     // Level hanya ada di JLPT, jadi tautan berlevel tidak boleh memakai JFT yang terakhir disimpan
-    const to: Partial<Ticket> = { ...first, ...(asked.level && { exam: "jlpt" as const, level: asked.level }), ...(asked.type && { cat: asked.category }), ...(asked.exam && { exam: asked.exam }) };
+    const to: Partial<Ticket> = { ...first, ...(asked.level && { exam: "jlpt" as const, level: asked.level }), ...(asked.type && { cat: asked.category }), ...(asked.exam && { exam: asked.exam }), ...(asked.amount && { amount: asked.amount }) };
     return { [first.act!]: to };
   });
   const [edits, setEdits] = useState<Partial<Record<Activity, Edit>>>({});

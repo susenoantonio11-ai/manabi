@@ -385,6 +385,7 @@ export function StudyQuestion(p: Props) {
 
           <CollectZone className="rb-body" source={{ module: item.category === "reading" ? "reading" : "practice", questionId: sampleRoom(s) ? undefined : id, label: p.label }}>
             <ReadSplit
+              zoom
               passage={text}
               read={
                 <>

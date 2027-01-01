@@ -17,7 +17,7 @@ export const OWN = 3;
 export const ACTS: Activity[] = ["prep", "class", "sim", "quiz"];
 export const TICKET_TYPE: Record<ExamType | "prep", Partial<Ticket>> = { prep: { act: "prep" }, jlpt: { act: "sim", exam: "jlpt" }, jft: { act: "sim", exam: "jft" }, class: { act: "class" }, quiz: { act: "quiz" } };
 /** Pilihan yang dipakai setiap kategori. Hanya ini yang disimpan dan dihitung sebagai perubahan. */
-const KEYS: Record<Activity, (keyof Ticket)[]> = { prep: ["exam", "level", "cat", "amount"], sim: ["exam", "level", "target", "length"], class: ["level", "cat", "size", "own"], quiz: ["level", "cat", "size", "own"] };
+const KEYS: Record<Activity, (keyof Ticket)[]> = { prep: ["exam", "level", "cat", "amount", "own"], sim: ["exam", "level", "target", "length"], class: ["level", "cat", "size", "own"], quiz: ["level", "cat", "size", "own"] };
 export const ticketDiff = (a: Ticket, b: Ticket) => KEYS[a.act].filter((k) => a[k] !== b[k] && (k !== "own" || (a.size === OWN && b.size === OWN))).length;
 export const ticketPart = (t: Ticket): Partial<Ticket> => Object.fromEntries(KEYS[t.act].map((k) => [k, t[k]]));
 

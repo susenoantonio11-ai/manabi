@@ -86,7 +86,7 @@ export function facts(V: VirtualText, desk: Desk, settings = false): Fact[] {
   const { face, rules, ticket, chosen } = settings ? { face: desk.set.face, rules: desk.set.rules, ticket: desk.set.ticket, chosen: desk.set.picked } : { face: desk.face, rules: desk.rules, ticket: desk.ticket, chosen: desk.run.chosen };
   const n = (x: number) => x.toLocaleString(INTL_LOCALE[locale]);
   const time = chosen ? V.again : face.total === 0 ? "–" : face.minutes === undefined ? "…" : face.minutes === null ? S.timeFree : fill(S.minutes, { n: face.minutes });
-  const total = "ownCount" in face && face.ownCount ? S.countOwn : face.total === undefined ? "…" : fill(S.questions, { n: n(face.total) });
+  const total = face.total === undefined ? "…" : fill(S.questions, { n: n(face.total) });
   return [
     { icon: Timer, label: V.time, value: time, testId: "setup-minutes" },
     { icon: MessageCircleQuestionMark, label: V.questions, value: total, testId: "setup-got" },
