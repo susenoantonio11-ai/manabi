@@ -247,7 +247,7 @@ export function estimateSeconds(scenes: ExplainScene[], pick: ExplainLang) {
     return sum + ja / 5.4 + words / (lang === "id" ? 2.0 : 2.6) + 0.8;
   }, 0);
 }
-export const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.round(sec) % 60).padStart(2, "0")}`;
+export const clock = (sec: number) => `${Math.floor(Math.round(sec) / 60)}:${String(Math.round(sec) % 60).padStart(2, "0")}`;
 
 const JA = /[\u3040-\u30ff\u3400-\u9fff々〆ー〜～、。「」『』（）？！\s]*[\u3040-\u30ff\u3400-\u9fff々]+[\u3040-\u30ff\u3400-\u9fff々〆ー〜～、。「」『』（）？！\s]*/g;
 export type SpeechPart = { text: string; ja: boolean };
