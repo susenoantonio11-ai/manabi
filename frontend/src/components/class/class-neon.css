@@ -72,25 +72,20 @@
   :is(.scr-steps, .scr-dock) .scr-go { border: 2px solid #fff0a8; border-radius: 21px; background: var(--gold); box-shadow: 0 0 13px #ffb30088; color: #0a0a0a; }
   :is(.scr-steps, .scr-dock) .scr-go:hover { background: linear-gradient(#ffe794, #ffb81f); }
 
-  /* Layar papan */
-  .scr-tv { --tv-ink: none; border: 2px solid #3cc4ff; border-radius: 22px; background: var(--screen); box-shadow: var(--glow); }
-  .scr-tv::before { content: ""; display: block; position: absolute; z-index: 0; inset: auto 60px 0 auto; width: 430px; height: 107px; background: url("/exam/room/fuji.webp") 0 0 / 100% auto no-repeat; filter: none; mix-blend-mode: screen; clip-path: polygon(0 100%, 12% 86%, 25% 63%, 35% 70%, 50% 43%, 63% 6%, 73% 6%, 82% 34%, 100% 68%, 100% 100%); --side: linear-gradient(90deg, transparent, #000 30% 80%, transparent); -webkit-mask: var(--side), linear-gradient(#000, #000); mask: var(--side), linear-gradient(#000, #000); -webkit-mask-composite: source-in; mask-composite: intersect; }
+  /* Halaman papan: putih seperti halaman soal (user 2027-01-01 09:01 WIB), tulisannya dibalik --tv-ink dari studio.css */
+  .scr-tv { border: 2px solid #3cc4ff; border-radius: 22px; background: #fff; box-shadow: 0 6px 20px #0a84ff66; }
+  .scr-tv::before { display: none; }
+  .scr-tv > .avr-empty { filter: none; border: 0; border-radius: 20px; background: #fff; color: #111; }
   .scr-tv > .scr-board { position: relative; background: none; }
   .scr-tv .scr-jp { font-family: var(--font-sans-jp), sans-serif; }
-  .scr-tv .scr-big { color: #ffd83d; font-weight: 700; text-shadow: 0 0 12px #18a8ff; }
-  .scr-tv .scr-goal { border: 1.5px solid #ffd83d; border-radius: 99px; color: #ffd83d; font-size: 13px; font-weight: 700; }
-  .scr-tv .scr-form h3 { color: #ffd83d; font-size: 15px; font-weight: 700; font-family: var(--font-sans-jp), sans-serif; }
-  .scr-tv .scr-formula .scr-part > span { border-width: 1.5px; border-radius: 12px; }
-  .scr-tv .is-blue { border-color: #56d8ff; color: #bff0ff; }
-  .scr-tv .scr-edge { color: #dcecff; font-weight: 600; }
-  .scr-tv :is(.scr-zoom, .scr-edit) { border: 1.4px solid #2f9ff0; border-radius: 15px; background: #06244d; color: #fff; }
-  .scr-tv .scr-chalkpick { border: 1.5px solid #1f86d8; border-radius: 14px; background: #052152; }
-  .scr-tv .scr-chalkpick:hover { background: #0b3a78; }
-  .scr-tv .scr-chalkpick:is([aria-pressed="true"], .is-right) { border-color: #fff0a8; background: var(--gold); color: #0a0a0a; }
-  .scr-tv .scr-chalkbtn { border-radius: 99px; background: #fff; }
-  .scr-tv .scr-chalkbtn.is-yellow { background: var(--gold); }
-  .scr-tv .scr-write { border: 1.5px dashed #56d8ff; border-radius: 14px; background: #041c42; }
-  .scr-tv :is(img, video) { filter: none; }
+  /* Warna di bawah ini dibalik --tv-ink: putih tampil hitam, #a5cdff tampil biru tua */
+  .scr-tv .scr-board :is(.scr-big, .scr-goal, .scr-edge, .scr-edge .is-duty, rt), .scr-tv .scr-form-side h3 { color: #fff; }
+  .scr-tv :is(.scr-yellow, .avr-chalk em) { color: #a5cdff; }
+  .scr-tv .scr-goal { border: 1.5px solid #a5cdff; border-radius: 99px; }
+  .scr-tv .scr-chalkpick { border-width: 1.5px; border-radius: 14px; }
+  .scr-tv .scr-chalkpick[aria-pressed="true"] { border-color: #a5cdff; background: #a5cdff; }
+  .scr-tv :is(.scr-zoom, .scr-edit) { border-width: 1.5px; border-radius: 15px; background: #000; }
+  .scr-tv .scr-write { border-color: #a5cdff; border-radius: 14px; background: #000; }
   .scr-modes button { border: 1.5px solid #1f86d8; border-radius: 13px; background: #052152; color: #fff; }
   .scr-modes [aria-selected="true"] { border-color: #fff0a8; background: var(--gold); color: #0a0a0a; }
 
@@ -247,7 +242,6 @@
     &.is-board .scr-main { padding: 0; }
     .scr-doc { padding: 0; border: 0; background: none; box-shadow: none; }
     .scr-boards { padding: 0 10px; }
-    .scr-tv::before { display: none; }
     .scr-tv .scr-form .scr-big { font-size: 22px; }
     .scr-side .scr-tool { background: none; color: #fff; }
     .scr-side .scr-tool > :is(svg, i) { background: none; }
