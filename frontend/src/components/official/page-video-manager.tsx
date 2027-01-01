@@ -78,7 +78,7 @@ export function PageVideoManager() {
       <section aria-labelledby="pvm-pages">
         <h2 id="pvm-pages">{tx("pages")}</h2>
         <div className="pvm-main">
-          <SlotCard {...slotProps("home-classroom")} href="/" />
+          <SlotCard {...slotProps("home-promo")} href="/" />
           <SlotCard {...slotProps("class-guide")} href="/course/introduce-to-japanese/class" />
         </div>
       </section>
