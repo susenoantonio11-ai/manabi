@@ -11,7 +11,7 @@ from app.services.video_board import japanese, norm, same, sentences
 
 USES, EXAMPLES, FORMS, MISTAKES, COMPARES = 5, 3, 4, 2, 2
 SAID = {"meaning": 0.7, "use": 0.7, "example": 0.85, "tip": 0.6, "note": 0.7}
-BRIDGE = 8.0  # detik untuk kalimat pembuka dan penghubung di antara baris papan
+BRIDGE = 5.0  # detik untuk kalimat pembuka dan penghubung di antara baris papan (batas 1:10, docs/241)
 # Jenis kata boleh diucapkan dalam bahasa pengantar
 _TYPES = (("な形容詞", r"な形容詞|sifat な|sifat na\b|な.?adjective|na.?adjective"), ("い形容詞", r"い形容詞|sifat い|sifat i\b|い.?adjective|i.?adjective"),
           ("名詞", r"名詞|kata benda|nomina|\bnoun"), ("動詞", r"(?<!助)動詞|kata kerja|verba|\bverb"), ("普通形", r"普通形|bentuk biasa|plain form"))
@@ -123,7 +123,8 @@ def room(board: list[dict], lang: str, limit: float) -> list[dict]:
     ranked = []
     for i, r in enumerate(board):
         n = count[r["role"]] = count.get(r["role"], 0) + 1
-        first = {"meaning": 0, "form": 1, "example": 2 if n == 1 else 4 + 2 * n, "tip": 3, "use": 4 if n == 1 else 5 + 2 * n, "note": 20 + n}[r["role"]]
+        # Inti materi dulu (docs/241): arti, 作り方, 使い方, lalu contoh. Sesudah itu コツ, penjelasan lanjutan, dan poin tambahan
+        first = {"meaning": 0, "form": 1, "use": 2 if n == 1 else 10 + n, "example": 2 + n, "tip": 8, "note": 20 + n}[r["role"]]
         ranked.append((first, i))
     left, keep = limit - BRIDGE, set()
     for _, i in sorted(ranked):

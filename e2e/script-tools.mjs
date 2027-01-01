@@ -96,7 +96,7 @@ for (const [size, viewport] of [["1440", { width: 1440, height: 900 }], ["390", 
   await at("sct-apply").click();
   await at("exv-like").waitFor();
   // Lama video dan naskah satu lembar (docs/94)
-  ok((await at("exv-length").innerText()).includes("Batas 2:00") && (await at("exv-length").innerText()).includes("$"), `${size}: perkiraan lama, batas, dan biaya terlihat`);
+  ok((await at("exv-length").innerText()).includes("Batas 1:10") && (await at("exv-length").innerText()).includes("$"), `${size}: perkiraan lama, batas, dan biaya terlihat`);
   await at("exv-sheet").click();
   const page1 = at("exv-sheet-text");
   ok((await page1.inputValue()).split("\n").length >= 4 && (await page1.inputValue()).startsWith("皆さん"), `${size}: seluruh naskah tampil di satu lembar`);

@@ -63,7 +63,7 @@ const MAX_MB = 250;
 /** Sama dengan MIN_MATCH di services/explainer_video.py. */
 const MIN_MATCH = 75;
 /** Lama video yang dituju AI saat menulis naskah, dalam detik. */
-const LENGTHS = [60, 90, VIDEO_LIMIT];
+const LENGTHS = [50, 60, VIDEO_LIMIT];
 const ACCEPT = "video/mp4,video/webm,video/quicktime";
 const msg = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
 const ignore = () => undefined;

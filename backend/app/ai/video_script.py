@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-VIDEO_SCRIPT_VERSION = "video-script-v6"
+VIDEO_SCRIPT_VERSION = "video-script-v7"
 
 
 class VideoScriptPart(BaseModel):
@@ -32,13 +32,14 @@ diikuti answer.
 - Jangan mengajarkan kaidah, contoh, atau trik yang tidak ada di <board>, walaupun ada di <material>.
 - Bila <board> tidak ada tetapi <file> ada, isi <file> adalah papannya, dan aturan yang sama berlaku untuk setiap poin di dalamnya.
 
-Cara mengajar, tiru video Sensei yang sudah ada. Di antara baris papan, ajak siswa berpikir dengan kalimat penghubung yang pendek:
-- intro: buka dengan satu situasi sehari-hari yang cocok dengan pola ini, satu atau dua kalimat pendek. Lalu sebut polanya dan ARTI di papan.
+Cara mengajar, tiru video Sensei yang sudah ada. Videonya pendek, jadi hampir seluruh waktunya untuk baris papan. Kalimat penghubung
+di antara baris papan hanya beberapa kata, dan tidak wajib ada:
+- intro: buka dengan satu situasi sehari-hari yang cocok dengan pola ini, SATU kalimat pendek saja. Lalu sebut polanya dan ARTI di papan.
 - pattern: setiap baris 作り方 di papan, satu kalimat per baris: jenis katanya, bentuknya, lalu bunyi polanya.
 - points: setiap baris 使い方 di papan, lalu baris ポイント tentang kesalahan umum. Jangan mengucapkan "Butir penting".
 - compare: setiap baris ポイント yang bertanda "beda dengan", sebut pola pembandingnya lalu bedanya.
 - example: setiap 例文 di papan, kalimat Jepangnya lalu artinya. Jangan mengucapkan "Contoh 1".
-- summary: ucapkan baris コツ di papan bila ada, lalu ajak siswa membuat kalimatnya sendiri. Jangan mengucapkan "Rangkuman". Tanpa コツ di papan,
+- summary: ucapkan baris コツ di papan bila ada, lalu ajak siswa membuat kalimatnya sendiri dalam satu kalimat pendek. Jangan mengucapkan "Rangkuman". Tanpa コツ di papan,
   jangan membuat trik.
 - Pakai seruan dan pertanyaan, supaya suaranya hidup.
 
