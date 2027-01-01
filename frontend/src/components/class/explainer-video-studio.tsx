@@ -63,7 +63,7 @@ const MAX_MB = 250;
 /** Sama dengan MIN_MATCH di services/explainer_video.py. */
 const MIN_MATCH = 75;
 /** Lama video yang dituju AI saat menulis naskah, dalam detik. */
-const LENGTHS = [60, VIDEO_LIMIT];
+const LENGTHS = [60, 90, VIDEO_LIMIT];
 const ACCEPT = "video/mp4,video/webm,video/quicktime";
 const msg = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
 const ignore = () => undefined;
@@ -761,7 +761,7 @@ function PartFields<P extends Omit<ScriptPart, "text">>({ part: p, n, source, tx
   );
 }
 
-/** 80 menjadi 1:20. */
+/** 120 menjadi 2:00. */
 const clock = (t: number) => `${Math.floor(Math.round(t) / 60)}:${String(Math.round(t) % 60).padStart(2, "0")}`;
 
 /** Naskah untuk disunting: text memuat tag. */

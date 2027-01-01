@@ -128,7 +128,7 @@ def draft(body: DraftIn, admin: AdminUser, db: DbSession):
 @admin_router.get("/ready-script", response_model=ReadyScript | None)
 def ready_script(key: str, admin: AdminUser, db: DbSession):
     """Naskah dari buku kurikulum, tampil begitu polanya dipilih. Tidak membuat apa pun dan tidak memakai saldo."""
-    return svc.ready(db, key)
+    return svc.ready(db, admin, key)
 
 
 @admin_router.put("/{vid}/script", response_model=VideoAdminOut)
