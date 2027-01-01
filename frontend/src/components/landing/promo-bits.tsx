@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
+import type { PromoText } from "./promo-text";
 
 /** Ikon garis kecil beranda. */
 const ICONS = {
@@ -53,3 +55,36 @@ export const Head = ({ id, title, body, children }: { id: string; title: string;
 /** Harga dari server, atau keterangan bahwa harganya belum ada. */
 export type Price = { text: string; soon: boolean };
 export const PriceText = ({ of }: { of: Price }) => <b className={of.soon ? "is-soon" : undefined}>{of.text}</b>;
+
+/** Kotak huruf kecil penanda program. */
+export const Glyphs = ({ of }: { of: string[] }) => of.map((g) => <i key={g} lang="ja">{g}</i>);
+
+export const Checks = ({ items }: { items: string[] }) => (
+  <ul className="pm-checks">
+    {items.map((x) => (
+      <li key={x}>
+        <Icon name="check" />
+        {x}
+      </li>
+    ))}
+  </ul>
+);
+
+/** Tiga paket, sama di beranda dan /promo. hrefs dan prices berurutan dengan T.packages.list. */
+export const PackageCards = ({ T, prices, hrefs, onPick }: { T: PromoText; prices: Price[]; hrefs: string[]; onPick: (i: number) => void }) => (
+  <div className="pm-three">
+    {T.packages.list.map((p, i) => (
+      <article key={p.name} className={i === 1 ? "pm-card pm-pack is-main" : "pm-card pm-pack"} data-testid={`pm-pack-${i}`}>
+        <h3>{p.name}</h3>
+        <p>{p.lead}</p>
+        <p className="pm-price">
+          <PriceText of={prices[i]} />
+        </p>
+        <Link href={hrefs[i]} className={i === 1 ? "pm-go" : "pm-open"} onClick={() => onPick(i)}>
+          {p.go}
+        </Link>
+        <Checks items={p.items} />
+      </article>
+    ))}
+  </div>
+);

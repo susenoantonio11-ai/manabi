@@ -3,9 +3,9 @@
 # _unknown
 Lo siento, todavía no tengo una respuesta para esa pregunta. Sin cuenta, solo puedo responder preguntas preparadas. Elige una de abajo o inicia sesión para preguntar libremente.
 # _free
-Por ahora todos los programas son gratuitos.
+Los programas de MANABI son de pago. Los precios se anunciarán pronto.
 # _priced
-Los programas que no aparecen aquí son gratuitos por ahora. Todavía no se puede pagar en el sitio.
+El precio de los programas que no aparecen aquí se anunciará pronto. Todavía no se puede pagar en el sitio.
 # _days
 {n} días
 # hello

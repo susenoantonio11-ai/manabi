@@ -11,12 +11,13 @@ import type { AuthLocale } from "@/lib/i18n/auth-i18n";
 import { SMART_CLASSROOM_HREF } from "@/lib/practice-links";
 import { HOME_TEXT, type HomeText } from "./home-text";
 import { EXAM_LINKS, PROGRAM_LINKS } from "./landing-menu";
-import { Head, Icon, PriceText, type Price } from "./promo-bits";
+import { OFFERS_TEXT, type OffersText } from "./offers-text";
+import { Checks, Glyphs, Head, Icon, PackageCards, type Price } from "./promo-bits";
 import { A_STROKES, TALK_SENTENCES } from "./promo-data";
-import { usePromoFacts } from "./promo-facts";
+import { usePromoPrices } from "./promo-facts";
 import { PromoPrep } from "./promo-prep";
 import { PromoScreen } from "./promo-screen";
-import { PROMO_TEXT, type PromoText } from "./promo-text";
+import type { PromoText } from "./promo-text";
 import { PromoTrain } from "./promo-train";
 import { useLandingText } from "./use-landing-text";
 import "./promo.css";
@@ -28,11 +29,7 @@ type Props = { start: string; keep: () => void; /** Sapaan siswa yang sudah masu
 export function PromoPage({ start, keep, welcome }: Props) {
   const { T: L, locale } = useLandingText();
   const H = HOME_TEXT[locale];
-  const T = PROMO_TEXT[locale];
-  const { price, stock } = usePromoFacts();
-  const soon: Price = { text: T.packages.soon, soon: true };
-  const money = (n: number | null): Price => (n ? { soon: false, text: fill(T.packages.from, { x: `Rp${new Intl.NumberFormat("id-ID").format(n)}` }) } : soon);
-  const [jlpt, jft] = [money(price("jlpt")), money(price("jft"))];
+  const { T, soon, jlpt, jft, exam, simulations, questions } = usePromoPrices(locale);
   return (
     <>
       <Hero T={T} H={H} start={start} keep={keep} welcome={welcome} />
@@ -42,14 +39,14 @@ export function PromoPage({ start, keep, welcome }: Props) {
         T={T}
         names={[L.links.jft, L.links.jlpt, L.links.intro, L.links.grammar, T.train.bundle]}
         prices={[jft, jlpt, soon, soon, soon]}
-        hrefs={["/course/jft", "/course/jlpt", "/course/introduce-to-japanese", "/grammar", "#paket"]}
-        simulations={stock?.jft ?? 0}
+        hrefs={["/course/jft", "/course/jlpt", "/course/introduce-to-japanese", "/grammar", "/promo"]}
+        simulations={simulations}
         play={H.play}
         pause={H.pause}
       />
-      <Packages T={T} start={start} keep={keep} prices={[soon, soon, money(price("jlpt", "jft"))]} />
+      <Packages T={T} all={OFFERS_TEXT[locale].all} start={start} keep={keep} prices={[soon, soon, exam]} />
       <Programs T={T} names={L.links} />
-      <PromoPrep T={T} questions={stock?.questions ?? null} locale={locale as AuthLocale} play={H.play} pause={H.pause} />
+      <PromoPrep T={T} questions={questions} locale={locale as AuthLocale} play={H.play} pause={H.pause} />
       <Questions T={T} />
       <Closing T={T} H={H} />
     </>
@@ -283,17 +280,6 @@ function Trial({ T, H }: Texts) {
   );
 }
 
-const Checks = ({ items }: { items: string[] }) => (
-  <ul className="pm-checks">
-    {items.map((x) => (
-      <li key={x}>
-        <Icon name="check" />
-        {x}
-      </li>
-    ))}
-  </ul>
-);
-
 function Classroom({ T }: { T: PromoText }) {
   const X = T.room;
   return (
@@ -316,27 +302,24 @@ function Classroom({ T }: { T: PromoText }) {
   );
 }
 
-function Packages({ T, start, keep, prices }: { T: PromoText; start: string; keep: () => void; prices: Price[] }) {
-  const X = T.packages;
-  // Siswa yang sudah masuk membuka programnya, tamu mendaftar
-  const hrefs = [PROGRAMS_HREF, start, "/course/jlpt"];
+function Packages({ T, all, start, keep, prices }: { T: PromoText; all: OffersText["all"]; start: string; keep: () => void; prices: Price[] }) {
   return (
     <section className="lp-wrap" id="paket" aria-labelledby="pm-t-packages">
-      <Head id="pm-t-packages" title={X.title} body={X.body} />
-      <div className="pm-three">
-        {X.list.map((p, i) => (
-          <article key={p.name} className={i === 1 ? "pm-card pm-pack is-main" : "pm-card pm-pack"} data-testid={`pm-pack-${i}`}>
-            <h3>{p.name}</h3>
-            <p>{p.lead}</p>
-            <p className="pm-price">
-              <PriceText of={prices[i]} />
-            </p>
-            <Link href={hrefs[i]} className={i === 1 ? "pm-go" : "pm-open"} onClick={keep}>
-              {p.go}
-            </Link>
-            <Checks items={p.items} />
-          </article>
-        ))}
+      <Head id="pm-t-packages" title={T.packages.title} body={T.packages.body} />
+      {/* Siswa yang sudah masuk membuka programnya, tamu mendaftar */}
+      <PackageCards T={T} prices={prices} hrefs={[PROGRAMS_HREF, start, "/course/jlpt"]} onPick={keep} />
+      <div className="pm-card pm-all">
+        <p className="pm-tiles" aria-hidden>
+          <Glyphs of={GLYPHS} />
+        </p>
+        <p>
+          <b>{all.title}</b>
+          <span>{all.body}</span>
+        </p>
+        <Link href="/promo" className="pm-dark" onClick={keep} data-testid="pm-see-all">
+          {all.go}
+          <Icon name="arrow" />
+        </Link>
       </div>
     </section>
   );
