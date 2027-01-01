@@ -29,7 +29,7 @@ const room = (path) => `${path}?view=class&tab=board`;
   const { p, at, go } = await open(1440, 900, official);
   await go(room("/grammar/learn"));
   await at("board-heading").waitFor();
-  // Ruang neon dengan halaman materi putih dan huruf yang ramping (docs/231)
+  // Ruang neon dengan halaman materi putih dan huruf yang ramping (docs/232)
   const look = await p.evaluate(() => {
     const px = (s) => parseFloat(getComputedStyle(document.querySelector(s)).fontSize);
     const room = document.querySelector(".scr-room");

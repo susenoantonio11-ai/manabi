@@ -24,7 +24,7 @@ import { JFT_BOOK_CLASS, jftBookLessonHref } from "@/lib/jft-book";
 import { classLessons, jftClass } from "@/lib/jft-curriculum";
 import { classFrontHref } from "@/lib/practice-links";
 import type { SessionBrief } from "@/lib/practice-schemas";
-import { prepPageHref } from "@/lib/prep-links";
+import { prepStartHref } from "@/lib/prep-links";
 import { useVoicePace } from "@/lib/sensei-voice";
 import { JftExamBook } from "./jft-exam-book";
 import { useJftProgress } from "./jft-progress";
@@ -40,7 +40,7 @@ const LEVELS = [
   { name: "A2.2", from: 200, to: 250 },
 ];
 const BOOK_PAGE = `${CURRICULUM_PATH}${JFT_BOOK.home}`;
-const PREP = prepPageHref({ exam: "jft", level: 4, cat: null });
+const PREP = prepStartHref({ exam: "jft", level: 4, cat: null });
 
 export function JftProgram() {
   const { locale } = useI18n();

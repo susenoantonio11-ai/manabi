@@ -1,6 +1,6 @@
 import type { JftCategory } from "@/lib/jft-curriculum";
 import { choukaiExamHref, grammarExamHref, readingExamHref } from "@/lib/practice-links";
-import { prepPageHref } from "@/lib/prep-links";
+import { prepStartHref } from "@/lib/prep-links";
 import type { JftPart } from "./jft-text";
 
 /** Soal buatan MANABI. say = kalimat yang dibacakan server, sign = pengumuman, line = ucapan lawan bicara. */
@@ -8,7 +8,7 @@ export type Sample = { say?: string; sign?: string; line?: string; ask: string; 
 /** Empat bagian ujian menurut urutannya. stage = bagian di buku, cats = kategori di hasil simulasi. */
 export const PARTS: { key: JftPart; ja: string; stage: number; cats: string[]; mods: JftCategory[]; drill: string; sample: Sample }[] = [
   {
-    key: "words", ja: "文字と語彙", stage: 1, cats: ["vocabulary", "kanji"], mods: ["vocabulary", "kanji"], drill: prepPageHref({ exam: "jft", level: 4, cat: "vocabulary" }),
+    key: "words", ja: "文字と語彙", stage: 1, cats: ["vocabulary", "kanji"], mods: ["vocabulary", "kanji"], drill: prepStartHref({ exam: "jft", level: 4, cat: "vocabulary" }),
     sample: { ask: "部屋が暗いので、電気を（　　）ください。", options: ["あけて", "つけて", "とって", "のって"], right: 1 },
   },
   {

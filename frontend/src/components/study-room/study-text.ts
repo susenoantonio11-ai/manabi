@@ -162,7 +162,7 @@ const id = {
     exam: ["Ujian kelas {x}", "Tanpa bantuan dan dengan waktu. Disarankan setelah {n} dari {m} soal bisa sendiri.", "Buka ujian kelas"],
     examJft: ["Simulasi JFT", "Tanpa bantuan dan dengan waktu. Disarankan setelah {n} dari {m} soal bisa sendiri.", "Buka simulasi"],
     more: ["{n} soal berikutnya", "Soal yang pernah salah dan yang belum pernah kamu kerjakan didahulukan.", "Mulai"],
-    prep: ["Lihat analisis {x}", "Lembar soal dan analisisnya sudah mengikuti jawabanmu.", "Buka persiapan"],
+    prep: ["Lihat analisis {x}", "Analisis dan pembahasannya sudah mengikuti jawabanmu.", "Buka analisis"],
   } as Record<"again" | "helped" | "words" | "lesson" | "exam" | "examJft" | "more" | "prep", [string, string, string]>,
 };
 export type StudyText = typeof id;
@@ -327,7 +327,7 @@ const en: StudyText = {
     exam: ["Class exam {x}", "Without help and with a timer. Best after {n} of {m} questions on your own.", "Open class exam"],
     examJft: ["JFT simulation", "Without help and with a timer. Best after {n} of {m} questions on your own.", "Open simulation"],
     more: ["Next {n} questions", "Questions you got wrong and ones you have not done come first.", "Start"],
-    prep: ["See your {x} analysis", "The sheet and the analysis now include your answers.", "Open preparation"],
+    prep: ["See your {x} analysis", "The analysis and the explanations now include your answers.", "Open the analysis"],
   },
 };
 
@@ -491,7 +491,7 @@ const ja: StudyText = {
     exam: ["クラス試験 {x}", "ヒントなし、時間制限あり。{m}問中{n}問を自分で解けた後がおすすめです。", "試験を開く"],
     examJft: ["JFT 模擬試験", "ヒントなし、時間制限あり。{m}問中{n}問を自分で解けた後がおすすめです。", "模擬試験を開く"],
     more: ["次の{n}問", "間違えた問題と、まだ解いていない問題が先に出ます。", "始める"],
-    prep: ["{x}の分析を見る", "今の答えが問題シートと分析に入りました。", "対策ページを開く"],
+    prep: ["{x}の分析を見る", "今の答えが分析と解説に入りました。", "分析を開く"],
   },
 };
 

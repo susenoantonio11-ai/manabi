@@ -1,17 +1,16 @@
 "use client";
 
 /**
- * Persiapan ujian per kategori (docs/129, desain disetujui user 2026-12-26): semua soal dari semua materi di satu lembar, susunan soal,
- * analisis, pembahasan, dan kapan siap ujian. Alamatnya memuat ujian, level, dan kategori. Mengerjakannya di Ruang Belajar.
+ * Analisis Persiapan (docs/129, docs/231): pola yang masih tertukar, pembahasan soal yang salah, dan kapan siap ujian. Tanpa pengaturan
+ * soal (user 2027-01-01 09:09 WIB): soalnya diatur dan dimulai hanya dari Smart Exam Room, lalu dikerjakan di Ruang Belajar.
  */
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { useAuth } from "@/components/auth/auth-provider";
 import { ClassBackButton } from "@/components/layout/page-back";
 import { fill } from "@/components/course/jlpt-text";
-import { CLASS_JA, EXAM_CLASSES, JFT_PARTS } from "@/components/exam/exam-format";
+import { CLASS_JA, EXAM_CLASSES, JFT_PARTS, LEVELS_ASC } from "@/components/exam/exam-format";
 import { lessonHref } from "@/components/exam/result-parts";
 import { useExamAccess } from "@/components/exam/use-exam";
 import { VoiceSources } from "@/components/sources/voice-sources";
@@ -20,13 +19,12 @@ import { examSetupHref, SMART_EXAM_ROOM } from "@/lib/exam-room";
 import { withReturn } from "@/lib/exam-return";
 import { INTL_LOCALE, useI18n } from "@/lib/i18n/auth-i18n";
 import type { SessionItem } from "@/lib/practice-schemas";
-import { PREP_AMOUNTS, prepClassHref, prepPageHref, prepSampleHref, type PrepAt } from "@/lib/prep-links";
+import { prepClassHref, prepPageHref, prepStartHref, type PrepAt } from "@/lib/prep-links";
 import type { Category } from "@/lib/schemas";
 import { PREP_PAGE_TEXT, type PrepPageText } from "./page-text";
 import { PrepAnalysisView } from "./prep-analysis";
 import { READY, sheetOf, tally, usePrepMisses, usePrepOverview, useStartPrep, weakestRow, type SheetRow } from "./prep-data";
 import { PrepMissList } from "./prep-misses";
-import { PrepChoices } from "./prep-choices";
 import "@/components/course/course-hub.css";
 import "@/components/class/classroom.css";
 import "@/components/study-room/study-room.css";
@@ -49,9 +47,7 @@ export function PrepPage() {
   const T = PREP_PAGE_TEXT[locale];
   const S = STUDY_TEXT[locale];
   const params = useSearchParams();
-  const { user } = useAuth();
-  const exam = useExamAccess();
-  const { access } = exam;
+  const { access } = useExamAccess();
   const at = placeOf(params);
   const jft = at.exam === "jft";
   const data = usePrepOverview(access ? at : null, 0);
@@ -62,10 +58,9 @@ export function PrepPage() {
   const cls = (c: Category) => (jft ? S.jftCls : S.cls)[c];
   const goal = jft ? "JFT" : `N${at.level}`;
   const name = jft ? cls(at.cat!) : at.cat ? `${cls(at.cat)} ${goal}` : goal;
-  const ja = jft ? `JFT 対策　${jaOf(at)}` : `${jaOf(at)} ${goal}　対策`;
+  const ja = jft ? `JFT 分析　${jaOf(at)}` : `${jaOf(at)} ${goal}　分析`;
   const rows = sheetOf(at, data);
   const all = tally(rows.flatMap((r) => r.mondai));
-  const admin = user?.role === "admin";
   const go = (to: PrepAt) => window.history.replaceState(null, "", prepPageHref(to));
 
   return (
@@ -85,9 +80,30 @@ export function PrepPage() {
           </h1>
           <p>{fill(T.title, { x: jft ? "JFT" : name })}</p>
         </div>
+        <div className="rb-side-head">
+          <div className={jft ? "rb-tabs is-four" : "rb-tabs"} role="group" aria-label={T.category}>
+            {(jft ? JFT_CATS : [null, ...EXAM_CLASSES]).map((cat) => (
+              <button key={cat ?? "all"} type="button" aria-pressed={cat === at.cat} onClick={() => go({ ...at, cat })} data-testid={`prep-tab-${cat ?? "all"}`}>
+                <b lang="ja" title={cat ? cls(cat) : T.all}>{jaOf({ ...at, cat })}</b>
+                <span className="sr-only">{cat ? cls(cat) : T.all}</span>
+              </button>
+            ))}
+          </div>
+          <div className="rb-tabs pp-goals" role="group" aria-label={T.goal}>
+            {LEVELS_ASC.map((level) => (
+              <button key={level} type="button" aria-pressed={!jft && level === at.level} onClick={() => go({ exam: "jlpt", level, cat: jft ? null : at.cat })} data-testid={`prep-level-${level}`}>
+                N{level}
+              </button>
+            ))}
+            <button type="button" aria-pressed={jft} onClick={() => !jft && go({ exam: "jft", level: 5, cat: at.cat ?? "vocabulary" })} data-testid="prep-level-jft">
+              JFT
+            </button>
+          </div>
+          <Link href={prepStartHref(at)} className="rb-btn is-red" data-testid="prep-start">
+            {T.start} <ArrowRight aria-hidden />
+          </Link>
+        </div>
       </header>
-
-      <PrepChoices key={`pick-${here}`} T={T} locale={locale} at={at} access={exam} onGo={go} amount={PREP_AMOUNTS.find((x) => x === params.get("count"))} sample={admin && data && !all.total ? prepSampleHref(at) : null} />
 
       <PrepAnalysisView T={T} at={at} rows={rows} data={data} busy={start.busy} onDrill={(key, body) => void start.start(key, body)} />
       <PrepMissList

@@ -283,19 +283,13 @@ async function jft() {
 }
 
 async function persiapan(w) {
-  const { c, p, t, row, front, save, go, setup, look } = await open(w, "id");
+  const { c, p, t, row, front, save, setup, look } = await open(w, "id");
   await setup("type=prep&level=3&category=vocabulary");
   await row("help");
   await t("setup-aids-translation").click();
   await save();
   await front();
-  ok(/^\/exam\/prep\?/.test(await go().getAttribute("href")), "Persiapan: kartu tetap membuka halaman persiapan");
-  await go().click();
-  await t("prep-choices").waitFor();
-  await p.locator("[data-testid=prep-start]:not([disabled])").waitFor();
-  await look("persiapan-halaman", ".px-set");
-  ok((await p.locator(".px-card").innerText()).includes("3 dari 4"), "Persiapan: pengaturan dari pintunya terbawa ke halamannya");
-  await p.locator("[data-testid=prep-start]:not([disabled])").click();
+  await p.locator("button[data-testid=setup-start]:not([disabled])").click();
   await p.waitForURL(/\/exam\/study/);
   await t("study-question").waitFor();
   ok((await t("study-dict").count()) === 1 && !(await t("study-translate").count()), "Persiapan: Ruang Belajar memakai bantuan yang dipilih saja");
@@ -306,8 +300,7 @@ async function persiapan(w) {
   await t("setup-reveal-end").click();
   await save();
   await front();
-  await go().click();
-  await p.locator("[data-testid=prep-start]:not([disabled])").click();
+  await p.locator("button[data-testid=setup-start]:not([disabled])").click();
   await p.waitForURL(/\/practice\/session\//);
   await t("sim-question").waitFor();
   await look("persiapan-ujian");

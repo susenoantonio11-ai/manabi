@@ -1,5 +1,5 @@
-// E2E kartu Persiapan di Smart Exam Room (docs/126, docs/129): pilihan muncul di tempat, angkanya sama dengan API, semuanya terbawa
-// ke halaman persiapan, level tanpa soal punya jalan lain, saran dari simulasi terakhir, tamu, tiga bahasa, dan lebar layar.
+// E2E kartu Persiapan di Smart Exam Room (docs/126, docs/129): pilihan muncul di tempat, angkanya sama dengan API, semuanya dipakai
+// saat mulai, level tanpa soal punya jalan lain, saran dari simulasi terakhir, tamu, tiga bahasa, dan lebar layar.
 // Butuh akun admin lokal dan soal N3 dari e2e/prep-page.mjs. BASE_URL, E2E_EMAIL, E2E_PASSWORD, OUT opsional.
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";
@@ -44,10 +44,11 @@ const pick = async (...ids) => {
   if (await p.getByTestId("rules-save").isEnabled()) await p.getByTestId("rules-save").click();
   await front();
 };
-const href = () => p.locator("a[data-testid=setup-start]").getAttribute("href");
+/** Pilihannya terbaca dari tautan analisis di bawah pintu, soalnya dibuka tombol mulai (docs/231). */
+const href = () => p.getByTestId("prep-analysis-link").getAttribute("href");
 const num = (n) => n.toLocaleString("id-ID");
 await p.getByTestId("pick-act-prep").click();
-await p.locator("a[data-testid=setup-start]").waitFor();
+await p.locator("button[data-testid=setup-start]").waitFor();
 ok(await has(p, "setup-start", "Persiapan"), "Persiapan mengganti isi dan pintunya di tempat");
 
 // Jumlah soal sama dengan API di semua level, dan tombolnya membawa pilihannya ke halaman persiapan
@@ -84,18 +85,19 @@ await p.getByTestId("exam-options").click();
 await p.getByTestId("rules-save").click();
 await front();
 await pick("amount-exam");
-ok((await href()).endsWith("&take=weak&count=exam"), "bentuk soal dan banyaknya terbawa");
+ok(await p.locator("button[data-testid=setup-start]").isVisible(), "pintunya tombol mulai, bukan tautan ke halaman lain");
 await p.getByTestId("exam-options").click();
 await p.getByTestId("setup-reset").click();
 await front();
 await pick("amount-10");
 ok(await has(p, "setup-got", "^10 "), "jumlah soal mengikuti pilihan");
 await shot(p, "grammar");
-const q0 = await mine.newPage();
-await q0.goto(`${B}${await href()}`);
-await q0.getByTestId("prep-page").waitFor();
-ok((await q0.getByTestId("pick-amount-10").getAttribute("aria-pressed")) === "true", "halaman persiapan terbuka dengan 10 soal");
-await q0.close();
+await p.locator("button[data-testid=setup-start]:not([disabled])").click();
+await p.waitForURL(/\/exam\/study/);
+await p.getByTestId("study-question").waitFor();
+ok((await p.locator(".rb-numbers ol button").count()) === 10, "mulai langsung membuka 10 soal, tanpa halaman pengaturan kedua");
+await p.goto(`${B}/exam?type=prep&level=3&category=grammar`);
+await p.getByTestId("setup-start").waitFor();
 
 // Level tanpa soal: jujur, dan jalan ke level terdekat yang sudah ada soalnya
 const empty = [2, 1, 4, 5].find((l) => !stock[l].grammar);
@@ -109,7 +111,7 @@ await pick("exam-jft");
 await p.getByTestId("exam-options").click();
 ok(!(await p.getByTestId("pick-level-5").count()) && !(await p.getByTestId("pick-class-all").count()), "JFT: empat bagian, tanpa level");
 await front();
-for (const c of CATS.slice(1)) { await pick(`class-${c}`); ok((await href()) === `/exam/prep?exam=jft&class=${c}&count=10`, `JFT ${c}`); }
+for (const c of CATS.slice(1)) { await pick(`class-${c}`); ok((await href()) === `/exam/prep?exam=jft&class=${c}`, `JFT ${c}`); }
 await shot(p, "jft");
 
 // Saran dari simulasi terakhir di level yang sama (jawaban server ditiru)
