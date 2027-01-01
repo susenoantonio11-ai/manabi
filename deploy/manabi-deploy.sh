@@ -277,7 +277,8 @@ deploy_to() {
     mkdir -p "$BACKUP_DIR"
     f="$BACKUP_DIR/pre-deploy-$tag-$(date -u +%Y%m%d%H%M).dump"
     log "revisi Alembic baru: backup database ke $f"
-    docker exec "$PG_CONTAINER" sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' > "$f" || die "backup database gagal"
+    # Dump berisi data siswa: hanya root yang boleh membacanya
+    (umask 077; docker exec "$PG_CONTAINER" sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' > "$f") || die "backup database gagal"
     [ -s "$f" ] || die "file backup kosong"
     log "jalankan migrasi"
     docker run --rm --network "$NETWORK" --env-file "$ENV_DIR/backend.env" "manabi-backend:$tag" \
