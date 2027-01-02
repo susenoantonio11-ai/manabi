@@ -138,7 +138,7 @@ export function PracticeRun({ T, run, title, material, board, onItem, onClose, o
         card={card}
         rows={ids.map((x, i) => {
           const s = session?.items[i];
-          return { id: x, color: colorOf(run, i), mark: mark(i), ...(s ? { ja: sentenceOf(s), note: reasonOf(s) } : { ja: rubyOf(local![i].full ?? local![i].stem) ?? local![i].front ?? "", note: local![i].why ?? local![i].meaning ?? local![i].back }) };
+          return { id: x, color: colorOf(run, i), mark: mark(i), ...(s ? { ja: sentenceOf(s), note: reasonOf(s) } : { ja: rubyOf(local![i].full ?? local![i].stem) ?? local![i].front ?? local![i].ask, note: local![i].why ?? local![i].meaning ?? local![i].back }) };
         })}
         right={right}
         left={ids.length - count}
@@ -429,6 +429,7 @@ function LocalQuestion({ T, item, sounds, answer, open, locked, onAnswer }: { T:
             {item.stemSub && <small>{item.stemSub}</small>}
           </div>
         )}
+        {item.picture}
         {item.options && <Options list={item.options.map((text, i) => ({ id: `${i}`, text, sub: item.optionSub?.[i] }))} ja={!!item.optionsJa} locked={locked} picked={answer ? `${answer.option}` : null} right={open ? `${item.answer}` : null} onPick={(o) => onAnswer(Number(o) === item.answer, Number(o))} />}
         {item.custom?.({ done: (ok) => onAnswer(ok, null), answered: !!answer })}
         {sounds.failed && (

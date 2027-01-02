@@ -6,7 +6,9 @@ import { ArrowRight, ChevronDown } from "lucide-react";
 import { fill } from "@/components/course/jlpt-text";
 import { SourceLink } from "@/components/sources/source-link";
 import { JFT_BOOK_CLASS } from "@/lib/jft-book";
+import { bookTalkHref } from "@/lib/practice-links";
 import { INTL_LOCALE, useI18n } from "@/lib/i18n/auth-i18n";
+import { CURRICULUM_CONVERSATION_TEXT } from "./curriculum-conversation-text";
 import type { CurriculumInfo } from "./curriculum-api";
 import type { GrammarBook } from "./curriculum-data";
 import { CurriculumDownload } from "./curriculum-download";
@@ -19,7 +21,7 @@ import type { CurriculumText } from "./curriculum-text";
 export function CurriculumGrammar({ T, book, info, official, onChange }: { T: CurriculumText; book: GrammarBook; info: CurriculumInfo | null | undefined; official: boolean; onChange: () => void }) {
   const { locale } = useI18n();
   const exam = book.kind === "exam";
-  const N = exam ? CURRICULUM_JFT_TEXT[locale] : book.kind === "reading" ? CURRICULUM_READING_TEXT[locale] : CURRICULUM_GRAMMAR_TEXT[book.level as 4 | 3 | 2 | 1][locale];
+  const N = exam ? CURRICULUM_JFT_TEXT[locale] : book.kind === "reading" ? CURRICULUM_READING_TEXT[locale] : book.kind === "conversation" ? CURRICULUM_CONVERSATION_TEXT[locale] : CURRICULUM_GRAMMAR_TEXT[book.level as 4 | 3 | 2 | 1][locale];
   const last = useLastRead(book);
   const downloads = !!info?.downloads && (official || info.downloads.length > 0);
   return (
@@ -149,7 +151,7 @@ export function CurriculumGrammar({ T, book, info, official, onChange }: { T: Cu
           <a className="jh-btn is-black" href={`#${book.contents}`}>
             {N.contents}
           </a>
-          <Link className="jh-btn" href={exam ? JFT_BOOK_CLASS : book.kind === "reading" ? "/practice/reading" : "/grammar"}>
+          <Link className="jh-btn" href={exam ? JFT_BOOK_CLASS : book.kind === "reading" ? "/practice/reading" : book.kind === "conversation" ? bookTalkHref(book.first) : "/grammar"}>
             {N.program}
           </Link>
           <small>

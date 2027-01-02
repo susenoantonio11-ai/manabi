@@ -850,7 +850,13 @@ def _out(x: ExplainerVideo, tip: dict | None) -> VideoOut:
 def published(db: Session, keys: list[str]) -> list[VideoOut]:
     rows = db.scalars(select(ExplainerVideo).where(ExplainerVideo.target_key.in_(keys), ExplainerVideo.status == "approved"))
     tips = pattern_tips.live(db, keys)
-    return [_out(x, tips.get(x.target_key)) for x in sorted(rows, key=lambda x: (keys.index(x.target_key), x.lang)) if _keys_match(db, x)]
+    def link(x: ExplainerVideo) -> str | None:
+        try:
+            return url(x)
+        except HTTPException:
+            return None  # papannya tetap tampil, pemutar meminta tautannya sendiri
+
+    return [_out(x, tips.get(x.target_key)).model_copy(update={"url": link(x)}) for x in sorted(rows, key=lambda x: (keys.index(x.target_key), x.lang)) if _keys_match(db, x)]
 
 
 def playable(db: Session, vid: uuid.UUID, *, admin: bool) -> ExplainerVideo:

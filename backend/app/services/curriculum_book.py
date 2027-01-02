@@ -16,11 +16,11 @@ from sqlalchemy.orm import Session
 from app.models import CurriculumBook, CurriculumFile, SiteSetting, StudentAccount, User
 from app.models.enums import UserRole
 from app.schemas.curriculum import CurriculumBookOut, CurriculumFileOut
-from app.services import audit, exam_book, grammar_book, reading_book
+from app.services import audit, conversation_book, exam_book, grammar_book, reading_book
 from app.services.storage import StorageError, get_storage, new_key
 
 SLUG = "introduce-to-japanese"
-BOOKS = (SLUG, *grammar_book.BOOKS, *reading_book.BOOKS, *exam_book.BOOKS)
+BOOKS = (SLUG, *grammar_book.BOOKS, *reading_book.BOOKS, *exam_book.BOOKS, *conversation_book.BOOKS)
 ACCESS_KEY = "curriculum_access"
 DOWNLOAD_KEY = "curriculum_download"
 # Nama berkas yang diterima pengunduh, jenisnya, dan tanda pengenal di awal isinya
@@ -28,8 +28,8 @@ DOWNLOADS = {
     "pdf": ("Introduce to Japanese - MANABI.pdf", "application/pdf", b"%pdf-", "Berkas ini bukan PDF"),
     "voiced": ("Introduce to Japanese - MANABI (bersuara).html", "text/html", b"<!doctype html", "Berkas ini bukan versi bersuara (.html)"),
 }
-# Awalan jenis berkas setiap buku berjilid: buku tata bahasa empat jilid (n4-), buku membaca dua jilid (d5-, docs/161), buku persiapan ujian satu jilid (jft-, docs/192)
-SETS = {f"n{level}": (slug, f"Bunpou N{level}", 4) for slug, level in grammar_book.BOOKS.items()} | {f"d{level}": (slug, f"Dokkai N{level}", reading_book.VOLUMES) for slug, level in reading_book.BOOKS.items()} | {prefix: (slug, "Persiapan JFT-Basic A2", exam_book.VOLUMES) for slug, prefix in exam_book.BOOKS.items()}
+# Awalan jenis berkas setiap buku berjilid: buku tata bahasa empat jilid (n4-), buku membaca dua jilid (d5-, docs/161), buku persiapan ujian satu jilid (jft-, docs/192), buku percakapan satu jilid (w5-, docs/248)
+SETS = {f"n{level}": (slug, f"Bunpou N{level}", 4) for slug, level in grammar_book.BOOKS.items()} | {f"d{level}": (slug, f"Dokkai N{level}", reading_book.VOLUMES) for slug, level in reading_book.BOOKS.items()} | {prefix: (slug, "Persiapan JFT-Basic A2", exam_book.VOLUMES) for slug, prefix in exam_book.BOOKS.items()} | {f"w{level}": (slug, f"Kaiwa N{level}", conversation_book.VOLUMES) for slug, level in conversation_book.BOOKS.items()}
 VOLUMES = [(prefix, n) for prefix, (_, _, count) in SETS.items() for n in range(1, count + 1)]
 for _prefix, _n in VOLUMES:
     DOWNLOADS[f"{_prefix}-pdf-{_n}"] = (f"{SETS[_prefix][1]} jilid {_n} - MANABI.pdf", *DOWNLOADS["pdf"][1:])
@@ -169,6 +169,14 @@ def _check(z: zipfile.ZipFile) -> dict:
             raise _bad(f"Paket tidak lengkap, {LESSONS} tidak ada")
         try:
             exam_book.parse(z.read(LESSONS), audio)
+        except ValueError as e:
+            raise _bad(f"Isi kelas di paket ini ({LESSONS}) tidak bisa dibaca") from e
+        lessons = True
+    if head["slug"] in conversation_book.BOOKS:
+        if LESSONS not in names:
+            raise _bad(f"Paket tidak lengkap, {LESSONS} tidak ada")
+        try:
+            conversation_book.parse(z.read(LESSONS), audio, ids)
         except ValueError as e:
             raise _bad(f"Isi kelas di paket ini ({LESSONS}) tidak bisa dibaca") from e
         lessons = True

@@ -18,7 +18,7 @@ import { PlayerScreen, type MenuRow } from "@/components/class/player-screen";
 import { SubtitlePicker, SubtitleStatus, subtitleLang, subtitleRow } from "@/components/class/subtitle-picker";
 import { PART_NAME } from "@/components/class/room-wall";
 import { VideoFigure } from "@/components/class/video-figure";
-import { activeAt, boardScene, isAsked, videoUrl, type ExplainerVideo } from "@/lib/explainer-videos";
+import { activeAt, boardScene, coolVideo, isAsked, videoUrl, type ExplainerVideo } from "@/lib/explainer-videos";
 import { clock } from "@/lib/explainers";
 import { useSounding } from "@/lib/sounding";
 import { useDub } from "@/lib/use-dub";
@@ -89,8 +89,8 @@ export function ExplainerVideoPlayer({
   const dubbed = !!dub.src;
 
   const load = useCallback(
-    () =>
-      videoUrl(x.id)
+    (fresh = false) =>
+      videoUrl(x.id, fresh)
         .then((url) => {
           setFailed(false);
           setSrc(url);
@@ -151,7 +151,7 @@ export function ExplainerVideoPlayer({
     if (failed || !src) {
       resume.current = { at: time, play: true };
       tries.current = 0;
-      return void load();
+      return void load(true);
     }
     if (ended) v.currentTime = 0;
     setEnded(false);
@@ -269,6 +269,7 @@ export function ExplainerVideoPlayer({
           }}
           onEnded={() => setEnded(true)}
           onLoadedMetadata={(e) => {
+            coolVideo();
             const v = e.currentTarget;
             v.playbackRate = speed;
             const r = resume.current;
@@ -284,7 +285,7 @@ export function ExplainerVideoPlayer({
             setSrc(null);
             setPlaying(false);
             onSpeaking(false);
-            if (tries.current++ < RETRIES) window.setTimeout(() => void load(), 800 * tries.current);
+            if (tries.current++ < RETRIES) window.setTimeout(() => void load(true), 800 * tries.current);
             else setFailed(true);
           }}
           data-testid="explainer-video"
