@@ -189,12 +189,26 @@ export class BookPlayer {
     this.on.playing(true);
     button?.classList.add("on");
     for (const ref of refs) {
-      const el = this.root.querySelector(`.dlg .t[data-a="${ref}"], .pb .t[data-a="${ref}"], .ut:not(.nf) .t[data-a="${ref}"]`);
+      if (ref[0] === "-") {
+        if (!(await this.turn(ref.slice(1), run))) break;
+        continue;
+      }
+      const el = this.root.querySelector(`.dlg .t[data-a="${ref}"], .pb .t[data-a="${ref}"], .ut:not(.nf) .t[data-a="${ref}"], .bl .t[data-a="${ref}"], .nk .t[data-a="${ref}"]`);
       if (!(await this.clip(ref, el ?? button ?? null, run))) break;
       await wait(320);
       if (run !== this.run) return;
     }
     if (run === this.run) this.stop();
+  }
+
+  /** Giliran siswa di main peran buku 会話 (docs/248), "-1:k44": barisnya menyala tanpa suara, sedikit lebih lama dari ucapan aslinya. */
+  private async turn(ref: string, run: number): Promise<boolean> {
+    const [day, id] = ref.split(":");
+    const at = this.part.sound[day]?.j?.[id];
+    this.unmark();
+    this.root.querySelector(`[data-j="${ref}"]`)?.classList.add("on");
+    await wait(Math.max(2200, (at?.[1] ?? 0) * 1700 + 700));
+    return run === this.run;
   }
 
   main() {
@@ -299,7 +313,7 @@ export class BookPlayer {
 
   // ---------- tombol di halaman ----------
   private key(e: KeyboardEvent) {
-    const a = (e.target as Element).closest<HTMLElement>("span[data-a],p[data-a],h2[data-a]");
+    const a = (e.target as Element).closest<HTMLElement>("span[data-a],p[data-a],h2[data-a],[role=button][data-seq],[role=button][data-o]");
     if (!a || (e.key !== "Enter" && e.key !== " ")) return;
     e.preventDefault();
     a.click();
@@ -346,7 +360,20 @@ export class BookPlayer {
       }
       return void this.say(say.dataset.a!, say);
     }
-    if (!this.choice(on)) this.answer(on);
+    if (!this.mark(on) && !this.choice(on)) this.answer(on);
+  }
+
+  /** Soal mendengar di buku 会話 (docs/248). Hanya jawaban pertama yang dihitung, pembahasannya ada di halaman kuncinya. */
+  private mark(on: (q: string) => HTMLElement | null): boolean {
+    const o = on("[data-o]");
+    const box = o?.closest<HTMLElement>("[data-k]");
+    if (!o || !box) return false;
+    if (!box.classList.contains("sdh")) {
+      box.classList.add("sdh");
+      if (o.dataset.o !== box.dataset.k) o.classList.add("slh");
+      all<HTMLElement>(box, "[data-o]").forEach((x) => x.dataset.o === box.dataset.k && x.classList.add("bnr"));
+    }
+    return true;
   }
 
   /** Soal pilihan di buku tata bahasa. Skornya dari jawaban pertama, pembahasannya terbuka setelah benar. */

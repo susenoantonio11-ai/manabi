@@ -34,6 +34,8 @@ export const choukaiExamHref = levelExam("listening");
 export const materialHref = (id: string) => `/practice/materials/${id}`;
 
 /** Kelas Daily Conversation Class dengan ruang Smart Classroom terbuka: papan percakapan (docs/116) atau tab Latihan. */
+/** Satu pertemuan buku 会話 di Daily Conversation Class (docs/248), misalnya w5-1. */
+export const bookTalkHref = (id: string) => `/practice/choukai/learning/class?${new URLSearchParams({ view: "class", tab: "board", book: id })}`;
 export const choukaiRoomHref = (p: { talk?: string; room?: "board" | "practice"; drill?: string }) => `/practice/choukai/learning/class?${new URLSearchParams({ room: "board", ...p })}`;
 
 /** Kelas Introduce to Japanese dengan ruang Smart Classroom terbuka: papan Huruf Interaktif atau tab Latihan (docs/117). */

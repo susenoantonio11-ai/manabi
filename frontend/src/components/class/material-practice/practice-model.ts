@@ -32,6 +32,8 @@ export type LocalItem = {
   /** Arti kecil di bawah pertanyaannya. */
   stemSub?: string;
   big?: boolean;
+  /** Gambar di atas pilihannya, misalnya adegan atau gambar bernomor (docs/248). */
+  picture?: ReactNode;
   options?: string[];
   /** Arti kecil di bawah tiap pilihan. */
   optionSub?: string[];

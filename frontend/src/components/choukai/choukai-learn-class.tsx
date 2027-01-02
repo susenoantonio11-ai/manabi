@@ -84,6 +84,7 @@ import { choukaiLearnClass, readChoukaiView, saveChoukaiView, DEFAULT_VIEW, minu
 import { ChoukaiDrills, packageMaterial, talkMaterial } from "./choukai-drills";
 import { PlayError, PlayTalk, SlowButton, TalkLines } from "./choukai-exercises";
 import { ChoukaiLiveBoard } from "./choukai-live-board";
+import { ConversationBookRows } from "./conversation-book-class";
 import { nextTalk, PASSES, useListenLog } from "./choukai-log";
 import { isTalk, TALK_IDS, TALKS, type TalkId } from "./choukai-master-data";
 import { CHOUKAI_MASTER_TEXT } from "./choukai-master-text";
@@ -328,6 +329,7 @@ export function ChoukaiLearnClass() {
         <strong>{DAILY_CONVERSATION_CLASS}</strong>
         <span>{talkMode ? `N${talk.level} · ${T.talk[talk.id].place}` : [lvl, meta?.title ?? data?.title ?? "…"].filter(Boolean).join(" · ")}</span>
       </div>
+      <ConversationBookRows level={areaLevel} current={null} />
       <RoadmapSource
         title={T.talks}
         meta={fill(T.talksDone, { a: levelHeard, n: levelTalks.length })}

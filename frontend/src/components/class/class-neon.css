@@ -217,6 +217,7 @@
   .mpr-options .is-picked { border-color: #e0a100; background: #fff3cc; }
   .mpr-options .is-right { border-color: #1f8a4c; background: #e2f5e9; }
   .mpr-options .is-right > b { border: 0; background: #1f8a4c; color: #fff; }
+  .mpr-options .is-right :is(ruby, rt) { color: #111; }
   .mpr-options .is-wrong { border: 1.5px solid #e0a100; background: #fff3cc; text-decoration: none; }
   .mpr-why { border: 0; border-radius: 16px; background: #e2f5e9; font-size: 13.5px; }
   .mpr-sound { background: #fff; }

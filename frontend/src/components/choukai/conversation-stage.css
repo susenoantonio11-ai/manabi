@@ -1,0 +1,57 @@
+/* Adegan percakapan buku 会話 (docs/248). Halamannya putih seperti layar Materi (docs/232), jadi gambarnya tidak ikut dibalik warnanya. */
+.scr-tv > .scr-framed:has(.kws) { filter: none; }
+.scr-tv > .scr-framed:has(.kws) :is(.scr-zoom, .scr-edit, .scr-written) { filter: var(--tv-ink); }
+
+.kws { display: grid; grid-template-columns: 222px minmax(0, 1fr); gap: 12px 16px; align-items: start; padding: 14px 16px 6px; background: #fff; color: #111; font-size: 13.5px; }
+.kws :is(p, b, small, span) { color: #111; }
+.kws p { margin: 0; }
+.kws > .mcl-empty { grid-column: 1 / -1; }
+.kws-side, .kws-main { display: grid; gap: 8px; min-width: 0; }
+.kws-side { gap: 11px; }
+.kws-side .kws-row { display: grid; }
+.kws-side button { justify-content: flex-start; text-align: left; }
+.kws-roles { padding-top: 11px; border-top: 1px solid #cfe4f7; }
+.kws-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.kws button { display: inline-flex; gap: 6px; align-items: center; justify-content: center; min-height: 32px; padding: 2px 14px; border: 1.4px solid #7fbdf0; border-radius: 13px; background: #fff; color: #111; font-size: 13px; font-weight: 600; cursor: pointer; }
+.kws button:hover:not(:disabled) { background: #eaf5ff; }
+.kws button:focus-visible { outline: 2.5px solid #1577d2; outline-offset: 2px; }
+.kws button[aria-pressed="true"] { border-color: #1577d2; background: #d3e9fd; }
+.kws button.is-role[aria-pressed="true"] { border-color: #e0a100; background: #ffe48a; }
+.kws button:disabled { border-style: dashed; opacity: 0.55; cursor: default; }
+.kws button svg { width: 16px; height: 16px; }
+.kws .is-icon { width: 36px; padding: 0; }
+.kws .is-play { min-width: 128px; border-color: #e0a100; background: linear-gradient(#ffe27a, #ffb000); color: #0a0a0a; }
+.kws .is-play:hover:not(:disabled) { background: linear-gradient(#ffe794, #ffb81f); }
+.kws-note { font-size: 13px; }
+
+.kws-scene { position: relative; overflow: hidden; height: clamp(240px, calc(100dvh - 575px), 480px); border: 1.5px solid #7fbdf0; border-radius: 16px; background: #cdeaf8; }
+.kws-art, .kws-art svg { display: block; width: 100%; height: 100%; }
+.kws-say { position: absolute; width: max-content; max-width: min(520px, 92%); padding: 3px 18px 7px; border: 2px solid #111; border-radius: 19px; background: #fff; font: 700 21px/1.8 var(--font-sans-jp), sans-serif; text-align: center; }
+.kws-say > span:not(.kws-time) { display: block; }
+.kws-say::after { content: ""; position: absolute; bottom: -9px; left: var(--tip, 50%); width: 15px; height: 15px; border: solid #111; border-width: 0 2px 2px 0; background: inherit; transform: translateX(-50%) rotate(45deg) skew(12deg, 12deg); }
+.kws-say.is-mine { background: #ffe48a; }
+.kws-time { display: block; height: 7px; margin: 2px 0 3px; overflow: hidden; border-radius: 4px; background: #fff; }
+.kws-time i { display: block; height: 100%; background: #d00206; animation: kws-time linear forwards; }
+@keyframes kws-time { from { width: 100%; } to { width: 0; } }
+.kws-tr { display: flex; gap: 4px 14px; align-items: baseline; justify-content: center; flex-wrap: wrap; min-height: 24px; font-size: 15px; font-weight: 600; text-align: center; }
+.kws-tr small { font-size: 12.5px; font-weight: 500; }
+.kws-bar { justify-content: center; }
+
+/* Gambar di soal mendengar */
+.kws-pics { display: grid; grid-template-columns: repeat(2, minmax(0, 190px)); gap: 10px; margin: 4px 0 12px; }
+.kws-pics.is-one { grid-template-columns: minmax(0, 420px); }
+.kws-pics > div { position: relative; overflow: hidden; border: 1.4px solid #7fbdf0; border-radius: 14px; background: #fff; }
+.kws-pics svg { display: block; width: 100%; height: auto; }
+.kws-pics b { position: absolute; top: 6px; left: 6px; z-index: 1; display: grid; place-items: center; width: 26px; height: 26px; border: 1.6px solid #1577d2; border-radius: 50%; background: #fff; font-size: 13px; }
+
+@media (max-width: 820px) {
+  .kws { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 10px 10px 12px; }
+  .kws-side { gap: 8px; }
+  .kws-side .kws-roles { display: flex; padding-top: 0; border-top: 0; }
+  .kws button { min-height: 40px; padding-inline: 11px; }
+  .kws .is-icon { width: 42px; }
+  .kws-side .kws-scenes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kws-scene { height: clamp(250px, 42dvh, 340px); }
+  .kws-say { padding-inline: 13px; font-size: 18px; }
+}
+@media (prefers-reduced-motion: reduce) { .kws-time i { animation-timing-function: steps(6); } }
