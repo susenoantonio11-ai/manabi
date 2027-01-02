@@ -13,8 +13,8 @@ import { fill } from "@/components/course/jlpt-text";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { listen, micConsented, saveMicConsent, type HearError, type Hearing } from "@/lib/listen";
 import { useSounding } from "@/lib/sounding";
-import { FIRST, FIXES, fixesIn, glyphs, matchTurn, PARTS, plain, SAID, speakSrc, TURNS, WHO_JA, type Glyph, type Who } from "./speak-data";
-import { CAST, CAST_BOX } from "./speak-cast";
+import { FIRST, FIXES, fixesIn, glyphs, matchTurn, PARTS, plain, SAID, speakSrc, TURNS, WHO_JA, type Who } from "./speak-data";
+import { Figure, Ruby } from "./speak-figure";
 import { SPEAK_TEXT } from "./speak-text";
 import "./choukai-speak.css";
 
@@ -23,30 +23,6 @@ type Line = { who: Who; part: number; key: string; ja: string; said?: string; kn
 type Help = "sound" | "text" | "mean";
 const HELPS: Help[] = ["sound", "text", "mean"];
 const SLOW = 0.75;
-
-function Ruby({ glyphs: list }: { glyphs: Glyph[] }) {
-  return (
-    <>
-      {list.map((g, i) =>
-        g.ruby ? (
-          <ruby key={i}>
-            {g.text}
-            <rt>{g.ruby}</rt>
-          </ruby>
-        ) : g.mark ? (
-          <mark key={i}>{g.text}</mark>
-        ) : (
-          <span key={i}>{g.text}</span>
-        ),
-      )}
-    </>
-  );
-}
-
-/** Satu tokoh bergambar. Hanya mulut yang sedang berbicara yang bergerak, badan dan kepalanya diam. */
-function Figure({ who, talking, left }: { who: Who; talking?: boolean; left?: boolean }) {
-  return <svg className={`sp-fig${talking ? " is-talking" : ""}${left ? " is-left" : ""}`} viewBox={CAST_BOX} role="img" aria-label={WHO_JA[who]} dangerouslySetInnerHTML={{ __html: CAST[who] }} />;
-}
 
 /** next = tombol ke percakapan berikutnya di akhir kelas, bila ada. */
 export function ChoukaiSpeak({ next: nextTalk }: { next?: { label: string; go: () => void } }) {
