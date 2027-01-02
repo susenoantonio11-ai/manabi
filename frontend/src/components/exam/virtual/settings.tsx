@@ -7,12 +7,14 @@ import type { ReactNode } from "react";
 import { fill } from "@/components/course/jlpt-text";
 import { STUDY_TEXT } from "@/components/study-room/study-text";
 import { SCALES, type Scale } from "@/lib/exam-room";
-import { AIDS, COUNTS, FOCUSES, isRelaxed, isSim, isStrict, REVEALS, type Guard, type Rules } from "@/lib/exam-setup";
+import { AIDS, COUNTS, FOCUSES, isRelaxed, isSim, isStrict, REVEALS, usesPacks, type Guard, type Rules } from "@/lib/exam-setup";
 import { PREP_AMOUNTS } from "@/lib/prep-links";
 import { EXAM_CLASSES, JFT_FULL, JFT_TARGETS, LEVELS_ASC } from "../exam-format";
 import { PREP_TEXT } from "../prep-text";
 import { Pick, PickMany, Rule, Stepper } from "../setup/setup-parts";
+import { PackRule } from "../setup/setup-packs";
 import { SourceRule } from "../setup/setup-source";
+import { packTitle } from "../setup/setup-facts";
 import { meaningOf } from "../setup/setup-text";
 import { ACTS, OWN, rowJa, unitOf } from "./exam-face";
 import { GUARD_ICON, ShieldCheck, Switch, type RoomProps } from "./parts";
@@ -66,6 +68,8 @@ function ExamLevel({ V, desk }: Props) {
   const joined = plan?.rows.filter((r) => !rules.off.includes(r.key)) ?? [];
   const noPick = rules.source === "pick" && !rules.packages.length;
   const { weakest } = prep;
+  // Paket bernomor dikerjakan utuh: banyaknya soal dan bagiannya tidak bisa diubah
+  const whole = usesPacks(kind) && (plan ? !!plan.pack : rules.source !== "auto");
   return (
     <>
         <Rule title={V.category}>
@@ -112,12 +116,12 @@ function ExamLevel({ V, desk }: Props) {
           )}
         </Rule>
       )}
-      {act === "sim" && (
+      {act === "sim" && !whole && (
         <Rule title={S.length}>
           <Pick label={S.length} options={(kind === "jft" ? ["full", "half"] : Object.keys(SCALES)) as Scale[]} value={quick.scale} text={(x) => (kind === "jft" ? fill(S.lengthN, { x: S.lengths[x], n: JFT_FULL.questions * SCALES[x] }) : S.lengths[x])} onPick={(length) => setTicket({ length })} testId="pick-length" />
         </Rule>
       )}
-      {act === "prep" && (
+      {act === "prep" && !whole && (
         <Rule title={P.amount}>
           <Pick label={P.amount} options={PREP_AMOUNTS} value={t.amount} text={(x) => P.amounts[x]} onPick={(amount) => setTicket({ amount })} testId="pick-amount" />
           {t.amount === "own" && <Stepper T={S} value={t.own} text={fill(S.questions, { n: t.own })} min={5} max={100} onChange={(own) => setTicket({ own })} testId="pick-own" />}
@@ -129,7 +133,15 @@ function ExamLevel({ V, desk }: Props) {
           {t.size === OWN && <Stepper T={S} value={t.own} text={fill(S.questions, { n: t.own })} min={5} max={100} onChange={(own) => setTicket({ own })} testId="pick-own" />}
         </Rule>
       )}
-      {!set.resuming && !desk.gate && (
+      {whole && !set.resuming && !desk.gate && (
+        <p className="a-kt" data-testid="pack-count">
+          {fill(S.packCount, { x: plan?.pack ? packTitle(S, plan.pack.title) : S.packSome })}{" "}
+          <button type="button" className="a-ln" onClick={() => setView({ at: "set", n: 1 })}>
+            {S.packChoose}
+          </button>
+        </p>
+      )}
+      {!set.resuming && !desk.gate && !whole && (
         <Rule title={S.joinTitle[unit]} note={(kind === "jft" || jft) && S.jftSplit}>
           <div className="vs-rows" data-testid="rules-join">
             {plan?.rows.map((r) => {
@@ -168,8 +180,8 @@ function QuestionSet({ V, desk }: Props) {
   }
   return (
     <>
-      <SourceRule {...{ T: S, locale, kind, rules, plan, packages, history }} set={setRules} />
-      {!set.resuming && (
+      {usesPacks(kind) ? <PackRule desk={desk} /> : <SourceRule {...{ T: S, locale, kind, rules, plan, packages, history }} set={setRules} />}
+      {!set.resuming && (!usesPacks(kind) || (plan ? !plan.pack : rules.source === "auto")) && (
         <div className="vs-two">
           <Rule title={S.focus} note={plan?.matched != null && fill(S.matched, { n: plan.matched })}>
             <PickMany label={S.focus} none={S.focusAll} options={FOCUSES} value={rules.focus} text={(x) => S.focuses[x]} onPick={(focus) => setRules({ focus })} testId="setup-focus" />
@@ -188,7 +200,7 @@ function TimeAudio({ V, desk, checks }: Props) {
   const { kind, rules, setRules, plan, face } = set;
   const relaxed = isRelaxed(kind);
   const usual = plan?.pace_minutes ?? (rules.time === "usual" ? (face.minutes ?? 0) : 0);
-  const listening = !plan || plan.rows.some((r) => !rules.off.includes(r.key) && r.listening);
+  const listening = !plan || plan.rows.some((r) => (!!plan.pack || !rules.off.includes(r.key)) && r.listening);
   return (
     <>
       <Rule title={S.time}>

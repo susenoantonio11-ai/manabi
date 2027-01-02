@@ -39,7 +39,9 @@ export function prepFace({ T, S, locale, ticket, prep, rules, access, plan, chos
   const want = ticket.amount === "exam" ? Math.round(examCount(sheet)) : ticket.amount === "own" ? ticket.own : Number(ticket.amount);
 
   const rows: FaceRow[] = [];
-  if (at.cat) {
+  if (plan?.pack) {
+    for (const r of plan.rows) if (r.got) rows.push({ name: r.ja, ja: r.ja, value: fill(S.questions, { n: r.got }) });
+  } else if (at.cat) {
     for (const r of sheet) if (r.mondai[0].exam) rows.push({ name: r.ja, ja: r.ja, value: n(P.inExam, Math.round(r.mondai[0].exam)) });
   } else {
     for (const r of sheet) {
@@ -51,7 +53,7 @@ export function prepFace({ T, S, locale, ticket, prep, rules, access, plan, chos
 
   const back = none && prep.other ? { exam: "jlpt" as const, level: prep.other, cat: at.cat } : null;
   return {
-    name: chosen ? setName(S, chosen) : fill(P.named, { x: at.cat ? `${cls(at.cat)} ${goal}` : `${P.all} ${goal}` }),
+    name: chosen ? setName(S, chosen) : plan?.pack && at.cat ? `${cls(at.cat)} ${goal} · ${plan.pack.title}` : fill(P.named, { x: at.cat ? `${cls(at.cat)} ${goal}` : `${P.all} ${goal}` }),
     ja: `${jft ? JFT_PARTS[JFT_CATS.indexOf(at.cat!)].ja : at.cat ? CLASS_JA[at.cat] : "全科目"} ${goal} 対策`,
     rows,
     minutes: plan ? plan.minutes : rules.time === "own" && rules.minutes ? rules.minutes : null,

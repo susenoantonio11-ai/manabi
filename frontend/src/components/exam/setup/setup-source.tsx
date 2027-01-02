@@ -26,14 +26,6 @@ export const setWhen = (s: SavedSet, locale: AuthLocale) => new Date(s.created_a
 type Packages = Loaded<{ packages: Package[]; next_id: string | null }>;
 export const pickedOf = (rules: Rules, packages: Packages) => packages?.packages.filter((x) => rules.packages.includes(x.id)) ?? [];
 
-/** Satu baris yang menyebut asal soalnya. */
-export function sourceValue(T: SetupText, locale: AuthLocale, rules: Rules, plan: SetupPlan | null, packages: Packages, chosen: SavedSet | null) {
-  if (rules.resume !== null) return chosen ? fill(T.setOf, { t: setWhen(chosen, locale) }) : T.autoOld;
-  if (rules.source === "next") return packages?.packages.find((x) => x.id === packages.next_id)?.title ?? T.sources.next;
-  if (rules.source === "pick") return rules.packages.length ? fill(T.nPackages, { n: rules.packages.length }) : T.pickedNone;
-  return plan?.packages.length ? fill(T.mix, { n: plan.packages.length }) : T.sources.auto;
-}
-
 type Props = {
   T: SetupText;
   locale: AuthLocale;
@@ -47,7 +39,6 @@ type Props = {
 
 export function SourceRule({ T, locale, kind, rules, set, plan, packages, history }: Props) {
   const [open, setOpen] = useState(!rules.packages.length);
-  const old = rules.resume !== null;
   const next = packages?.packages.find((x) => x.id === packages.next_id);
   const picked = pickedOf(rules, packages);
   const pool = picked.reduce((a, x) => a + x.questions, 0);
@@ -66,17 +57,7 @@ export function SourceRule({ T, locale, kind, rules, set, plan, packages, histor
         testId="setup-source"
       />
       {rules.source === "auto" ? (
-        <div className="a-au" data-testid="auto-panel">
-          <Pick label={T.sources.auto} className="k2" options={["new", "old"] as const} value={old ? "old" : "new"} text={(x) => (x === "new" ? T.autoNew : T.autoOld)} onPick={(x) => set({ resume: x === "old" ? (rules.resume ?? "") : null })} testId="auto" />
-          {old ? (
-            <History {...{ T, locale, kind, rules, set, history }} />
-          ) : (
-            <p>
-              <b data-testid="auto-mix">{plan?.packages.length ? fill(T.mix, { n: plan.packages.length }) : T.sources.auto}</b>
-              {T.autoNote}
-            </p>
-          )}
-        </div>
+        <AutoPanel {...{ T, locale, kind, rules, set, plan, history }} note={T.autoNote} />
       ) : (
         <div className="a-as">
           <p>
@@ -99,6 +80,24 @@ export function SourceRule({ T, locale, kind, rules, set, plan, packages, histor
       )}
       {rules.source === "pick" && open && packages && <PackagePicker T={T} packages={packages.packages} value={rules.packages} onChange={(ids) => set({ packages: ids })} />}
     </Rule>
+  );
+}
+
+/** Susunan undian: soal baru, atau yang sudah pernah dibuat. */
+export function AutoPanel({ T, locale, kind, rules, set, plan, history, note }: Omit<Props, "packages"> & { note: string }) {
+  const old = rules.resume !== null;
+  return (
+    <div className="a-au" data-testid="auto-panel">
+      <Pick label={T.sources.auto} className="k2" options={["new", "old"] as const} value={old ? "old" : "new"} text={(x) => (x === "new" ? T.autoNew : T.autoOld)} onPick={(x) => set({ resume: x === "old" ? (rules.resume ?? "") : null })} testId="auto" />
+      {old ? (
+        <History {...{ T, locale, kind, rules, set, history }} />
+      ) : (
+        <p>
+          <b data-testid="auto-mix">{plan?.packages.length && !plan.pack ? fill(T.mix, { n: plan.packages.length }) : T.sources.auto}</b>
+          {note}
+        </p>
+      )}
+    </div>
   );
 }
 

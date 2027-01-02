@@ -249,12 +249,16 @@ def open_part(sid: uuid.UUID, body: OpenPartIn, user: CurrentUser, db: DbSession
 @router.post("/setup/plan", response_model=SetupPlan)
 def setup_plan(body: SetupIn, user: CurrentUser, db: DbSession):
     """Susunan soal untuk pilihan ini. Tidak memuat isi soal, dan sama persis dengan yang dimulai dengan seed yang sama."""
-    return exam_setup.plan(db, user, body)
+    out = exam_setup.plan(db, user, body)
+    db.commit()     # soal yang baru terbit mendapat nomor paketnya di sini (docs/250)
+    return out
 
 
 @router.post("/setup/packages", response_model=PackagesOut)
 def setup_packages(body: SetupIn, user: CurrentUser, db: DbSession):
-    return exam_setup.packages(db, user, body)
+    out = exam_setup.packages(db, user, body)
+    db.commit()
+    return out
 
 
 @router.post("/setup/start", response_model=SetupStarted, status_code=status.HTTP_201_CREATED)

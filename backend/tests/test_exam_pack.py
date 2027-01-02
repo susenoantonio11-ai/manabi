@@ -59,7 +59,7 @@ def test_pack_becomes_one_listed_package_and_is_taken_whole(client, db):
     db.commit()
     # Terdaftar sebagai satu paket di daftar paket Simulasi JFT
     listed = client.post(f"{P}/setup/packages", json={"kind": "jft"}).json()["packages"]
-    assert [(p["title"], p["questions"]) for p in listed] == [("JFT.Simulasi.0001", 60)]
+    assert [(p["title"], p["questions"]) for p in listed] == [("Simulasi 0001", 60)]
     # Paket yang dipilih dikerjakan utuh, susun otomatis tetap mengikuti format ujian
     plan = client.post(f"{P}/setup/plan", json={"kind": "jft", "source": "pick", "package_ids": [listed[0]["id"]]}).json()
     assert plan["total"] == 60 and [r["got"] for r in plan["rows"]] == [15, 15, 15, 15] and plan["minutes"] == 72
@@ -105,7 +105,7 @@ def test_replace_updates_the_same_questions_in_place(client, db):
     assert db.query(MediaAsset).filter_by(title="JFT-choukai-Simulasi.0001").count() == sounds
     assert len([q for q in after if q.audio_asset_id and q.audio_end_ms > q.audio_start_ms]) == 15
     listed = client.post(f"{P}/setup/packages", json={"kind": "jft"}).json()["packages"]
-    assert [(p["title"], p["questions"]) for p in listed] == [("JFT.Simulasi.0001", 60)]
+    assert [(p["title"], p["questions"]) for p in listed] == [("Simulasi 0001", 60)]
     # Jumlah soal berbeda ditolak, isi lama tetap
     assert _send(client, _zip(questions=new[:50] + new[51:]), replace=True).status_code in (409, 422)
     assert db.query(Question).count() == 60
@@ -150,8 +150,8 @@ def test_one_door_also_takes_jlpt_packs_per_level(client, db):
 
     def listed(**b):
         return [(p["title"], p["questions"]) for p in client.post(f"{P}/setup/packages", json=b).json()["packages"]]
-    assert listed(kind="jlpt", level=4) == [("JLPT.N4.Simulasi.0001", 88)]
-    assert listed(kind="jlpt", level=3) == [] and listed(kind="jft") == [("JFT.Simulasi.0001", 60)]
+    assert listed(kind="jlpt", level=4) == [("Simulasi 0001", 88)]
+    assert listed(kind="jlpt", level=3) == [] and listed(kind="jft") == [("Simulasi 0001", 60)]
     # Paket yang dipilih dikerjakan utuh dengan waktu resmi tiap kertas, susun otomatis mengikuti format
     pid = client.post(f"{P}/setup/packages", json={"kind": "jlpt", "level": 4}).json()["packages"][0]["id"]
     plan = client.post(f"{P}/setup/plan", json={"kind": "jlpt", "level": 4, "source": "pick", "package_ids": [pid]}).json()
@@ -186,7 +186,7 @@ def test_pack_is_reviewed_and_published_by_the_official_account(client, db):
     heard = next(x for x in pack["items"] if x["category"] == "listening")
     assert read["passage"].startswith("ぶんしょう") and read["answer"] == 1 and read["explanation"] == "Karena あ." and read["options"] == ["あ", "い", "う", "え"]
     assert heard["audio_asset_id"] and heard["audio_end_ms"] > heard["audio_start_ms"]
-    assert seen_by_student() == ["JLPT.N4.Simulasi.0001"]
+    assert seen_by_student() == ["Simulasi 0001"]
     out = client.put(f"{ADMIN}/{rid}/published", json={"published": False})
     assert out.status_code == 200 and out.json()["published"] is False
     assert client.get(ADMIN).json()[0]["published"] is False
@@ -207,7 +207,7 @@ def test_pack_is_reviewed_and_published_by_the_official_account(client, db):
     assert _send(client, _jlpt(), replace=True).json()[0]["replaced"] is True
     assert seen_by_student() == []
     assert client.put(f"{ADMIN}/{rid}/published", json={"published": True}).json()["published"] is True
-    assert seen_by_student() == ["JLPT.N4.Simulasi.0001"]
+    assert seen_by_student() == ["Simulasi 0001"]
     assert client.get(f"{ADMIN}/00000000-0000-0000-0000-000000000000").status_code == 404
 
 

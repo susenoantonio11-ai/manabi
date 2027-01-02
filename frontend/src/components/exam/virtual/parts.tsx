@@ -15,6 +15,7 @@ import type { Activity } from "../exam-center-text";
 import type { RoomData } from "../use-exam";
 import type { Checks } from "./use-checks";
 import type { Desk } from "./use-desk";
+import { sourceName } from "../setup/setup-facts";
 import { JA, type VirtualText } from "./virtual-text";
 
 export type RoomProps = { V: VirtualText; desk: Desk; checks: Checks; data: RoomData; goBank: () => void };
@@ -84,14 +85,14 @@ export type Fact = { icon: LucideIcon; label: string; value: string; testId?: st
 /** Waktu, banyaknya soal, dan jenis ujian. */
 export function facts(V: VirtualText, desk: Desk, settings = false): Fact[] {
   const { S, act, locale } = desk;
-  const { face, rules, ticket, chosen } = settings ? { face: desk.set.face, rules: desk.set.rules, ticket: desk.set.ticket, chosen: desk.set.picked } : { face: desk.face, rules: desk.rules, ticket: desk.ticket, chosen: desk.run.chosen };
+  const { plan, face, rules, ticket, chosen } = settings ? { plan: desk.set.plan, face: desk.set.face, rules: desk.set.rules, ticket: desk.set.ticket, chosen: desk.set.picked } : { plan: desk.run.plan, face: desk.face, rules: desk.rules, ticket: desk.ticket, chosen: desk.run.chosen };
   const n = (x: number) => x.toLocaleString(INTL_LOCALE[locale]);
   const time = chosen ? V.again : face.total === 0 ? "–" : face.minutes === undefined ? "…" : face.minutes === null ? S.timeFree : fill(S.minutes, { n: face.minutes });
   const total = face.total === undefined ? "…" : fill(S.questions, { n: n(face.total) });
   return [
     { icon: Timer, label: V.time, value: time, testId: "setup-minutes" },
     { icon: MessageCircleQuestionMark, label: V.questions, value: total, testId: "setup-got" },
-    act === "prep" ? { icon: LifeBuoy, label: V.help, value: rules.aids.length ? V.helpYes : V.helpNo, testId: "setup-help" } : { icon: Layers, label: V.type, value: act === "sim" ? V.types[ticket.exam === "jft" && ticket.length === "mini" ? "half" : ticket.length] : V.acts[act] },
+    act === "prep" ? { icon: LifeBuoy, label: V.help, value: rules.aids.length ? V.helpYes : V.helpNo, testId: "setup-help" } : { icon: Layers, label: V.type, value: act === "sim" ? V.types[plan?.pack ? "full" : ticket.exam === "jft" && ticket.length === "mini" ? "half" : ticket.length] : V.acts[act] },
   ];
 }
 
@@ -105,7 +106,7 @@ export const securityRows = (desk: Desk, checks: Checks, V: VirtualText) => [
 /** Satu-satunya pintu ruang ujian (docs/132). */
 export function EnterButton({ V, desk, className, children }: Pick<RoomProps, "V" | "desk"> & { className: string; children: (label: string, busy: boolean) => ReactNode }) {
   const { S, access, act, run, gate, guest, locked, onlySample } = desk;
-  const label = guest ? V.signUp : locked ? S.saveFirst : run.chosen ? (run.chosen.in_progress ? S.goResume : S.goAgain) : act === "prep" ? V.enterPrep : act === "quiz" ? V.enterQuiz : V.enter;
+  const label = guest ? V.signUp : locked ? S.saveFirst : run.chosen ? (run.chosen.in_progress ? S.goResume : S.goAgain) : run.plan?.running != null ? S.goResume : act === "prep" ? V.enterPrep : act === "quiz" ? V.enterQuiz : V.enter;
   if (gate) {
     return (
       <Link href={guest ? "/register?next=%2Fexam" : access.gateHref} className={className} data-testid="setup-start">
@@ -171,12 +172,12 @@ export function Unfinished({ desk, data }: Pick<RoomProps, "desk" | "data">) {
 /** Ringkasan empat pengaturan di samping layar pengaturan. */
 export function choiceRows(V: VirtualText, desk: Desk): { icon: LucideIcon; name: string; value: string }[] {
   const { S } = desk;
-  const { rules, picked, plan, resuming } = desk.set;
+  const { kind, rules, picked, plan, resuming } = desk.set;
   const low = (x: string) => x.charAt(0).toLowerCase() + x.slice(1);
   const [time] = facts(V, desk, true);
   const guard = rules.guard.on ? (rules.guard.limit ? fill(V.guardFact, { n: rules.guard.limit }) : V.guardFree) : V.off;
   return [
-    { icon: Layers, name: V.choiceNames[0], value: resuming ? (picked ? S.autoOld : S.pickSet) : rules.source === "pick" ? fill(S.nPackages, { n: rules.packages.length }) : rules.source === "auto" && plan?.packages.length ? fill(S.mix, { n: plan.packages.length }) : S.sources[rules.source] },
+    { icon: Layers, name: V.choiceNames[0], value: resuming ? (picked ? S.autoOld : S.pickSet) : sourceName(S, kind, rules, plan) },
     { icon: Timer, name: V.choiceNames[1], value: resuming ? "–" : `${time.value}, ${low(rules.audio === "once" ? S.audioOnce : S.audioFree)}` },
     { icon: LifeBuoy, name: V.choiceNames[2], value: resuming ? "–" : `${rules.aids.length ? fill(S.nOfFour, { n: rules.aids.length }) : S.aidsNone}, ${low(S.tRevealV[rules.reveal])}` },
     { icon: ShieldCheck, name: V.choiceNames[3], value: resuming ? "–" : guard },

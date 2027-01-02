@@ -7,7 +7,7 @@ import type { PrepAmount } from "@/lib/prep-links";
 import type { Category } from "@/lib/schemas";
 import type { Activity, ExamCenterText } from "../exam-center-text";
 import { CLASS_JA, countOf, EXAM_CLASSES, JFT_COUNTS, JFT_FULL, JFT_PARTS, PAPERS } from "../exam-format";
-import { ruleFacts } from "../setup/setup-facts";
+import { packTitle, ruleFacts } from "../setup/setup-facts";
 import { setName, setWhen } from "../setup/setup-source";
 import { meaningOf, type SetupText } from "../setup/setup-text";
 
@@ -83,20 +83,21 @@ export function examFace({ T, S, locale, act, kind, quick, rules, plan, chosen, 
       ],
     };
   }
+  const pack = plan?.pack;
   const shown = plan ?? formatOf(kind, quick);
   const listening = plan ? plan.rows.some((r) => r.on && r.listening) : isSim(kind) || !quick.cat || quick.cat === "listening";
   const free = rules.time === "free";
   return {
-    name, ja,
+    name: pack ? `${kind === "jft" ? level : `JLPT ${level}`} · ${packTitle(S, pack.title)}` : name, ja,
     total: wait ? undefined : shown.total,
     // Tanpa susunan dari server (tamu), waktu yang dipilih sendiri tetap ikut
     minutes: wait ? undefined : plan ? plan.minutes : free ? null : rules.time === "own" && rules.minutes ? rules.minutes : shown.minutes,
     rows: [
       ...shown.rows.map((r) => {
         const own = rowJa(kind, quick.level, r);
-        return { name: meaningOf(own, locale), ja: own, value: wait ? "…" : rules.off.includes(r.key) ? S.off : kind === "jlpt" && r.minutes ? `${fill(S.questions, { n: r.got })}, ${fill(S.minutes, { n: r.minutes })}` : fill(S.questions, { n: r.got }) };
+        return { name: meaningOf(own, locale), ja: own, value: wait ? "…" : !plan?.pack && rules.off.includes(r.key) ? S.off : kind === "jlpt" && r.minutes ? `${fill(S.questions, { n: r.got })}, ${fill(S.minutes, { n: r.minutes })}` : fill(S.questions, { n: r.got }) };
       }),
-      ...ruleFacts(S, rules, listening).map(([n, value]) => ({ name: n, value })),
+      ...ruleFacts(S, kind, rules, listening, plan).map(([n, value]) => ({ name: n, value })),
     ],
   };
 }

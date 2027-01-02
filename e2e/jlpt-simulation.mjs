@@ -45,6 +45,9 @@ for (const category of ["kanji", "vocabulary", "grammar", "reading", "listening"
 await page.goto(`${B}/exam?type=jlpt&level=1`);
 await id("exam-options").click();
 const at = page.url();
+// Susunan per kertas hanya bisa diatur di campuran acak, paket bernomor dikerjakan utuh (docs/250)
+await id("rules-source").click();
+await id("setup-source-auto").click();
 await id("rules-exam").click();
 const rows = page.locator("[data-testid^=setup-row-]");
 for (const [level, papers, total] of [[1, 2, 165], [2, 2, 155], [3, 3, 140], [4, 3, 115], [5, 3, 90]]) {

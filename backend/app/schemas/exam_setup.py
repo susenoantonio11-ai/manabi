@@ -90,6 +90,13 @@ class SetupPlan(BaseModel):
     packages_total: int         # paket yang tersedia untuk pilihan ini
     packages: list[SetupPackage]
     matched: int | None         # soal yang cocok dengan "Soal yang diambil", None = semua
+    pack: SetupPackage | None = None    # satu paket yang dikerjakan utuh (docs/250)
+    running: int | None = None          # paketnya sedang dikerjakan: jawaban yang sudah masuk
+
+
+class PackagePart(BaseModel):
+    ja: str
+    n: int
 
 
 class PackageOut(BaseModel):
@@ -100,6 +107,11 @@ class PackageOut(BaseModel):
     answered: int
     done: bool
     score: int | None
+    # Persiapan dan simulasi berurutan (docs/250)
+    locked: bool = False
+    running: bool = False
+    after: str | None = None            # paket yang harus selesai dulu
+    parts: list[PackagePart] = []
 
 
 class PackagesOut(BaseModel):
