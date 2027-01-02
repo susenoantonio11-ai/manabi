@@ -16,10 +16,10 @@ from sqlalchemy.orm import Session
 from app.models import (
     Bookmark, Document, ExamSession, ExamSessionQuestion, LearningMaterial, MediaAsset, MediaFolder, Question, QuestionOption, ReadingPassage, User, UserAnswer,
 )
-from app.models.enums import Category, ExamKind, ExamStatus, PracticeMode
+from app.models.enums import Category, ExamKind, ExamStatus, PracticeMode, UserRole
 from app.models.question_bank import QuestionBankRecord
-from app.schemas.exam_setup import PackageOut, PackagesOut, SavedPart, SavedSet, SetupIn, SetupKind, SetupPackage, SetupPlan, SetupRow, SetupStarted
-from app.services import audit, exam_guard, exam_program
+from app.schemas.exam_setup import PackageOut, PackagePart, PackagesOut, SavedPart, SavedSet, SetupIn, SetupKind, SetupPackage, SetupPlan, SetupRow, SetupStarted
+from app.services import audit, exam_guard, exam_program, prep_packs
 from app.services import learning_material_service as lms
 from app.services import mock_blueprint as bp
 from app.services import mock_exam_service as mock
@@ -27,7 +27,7 @@ from app.services import question_bank_service as qb
 from app.services import question_kind as qk
 from app.services.grammar_book import not_printed
 from app.services.learning_catalog_service import PACK_KEY, question_sources
-from app.services.practice_service import SECTION, _err, _gradable, question_level
+from app.services.practice_service import SECTION, _err, _gradable, expire_if_needed, question_level
 from app.services.question_sampler import Candidate, allocate, draw, freshness
 
 DONE = 0.8          # paket dianggap sudah dikerjakan bila sebanyak ini soalnya sudah dijawab
@@ -66,6 +66,7 @@ class Slot:
 class Pool:
     items: list[Item]
     packages: dict[uuid.UUID, tuple[str, str | None]]
+    simulations: set[uuid.UUID]     # paket simulasi dari ZIP (docs/193)
 
 
 # ------------------------------------------------------------------ jenis setiap soal
@@ -211,13 +212,20 @@ def load(db: Session, user: User, b: SetupIn) -> Pool:
         items.append(Item(r.id, r.category.value, kinds[r.id], sources[r.id][0] if r.id in sources else NO_PACKAGE, _group(r),
                           r.question_order or 0, (now - at).total_seconds() / 86400 if at else None, right, r.id in marked))
     used = {i.package for i in items}
-    return Pool(items, {pid: (title, folders.get(pid)) for pid, title in found.items() if pid in used})
+    named = {pid: (title, folders.get(pid)) for pid, title in found.items() if pid in used}
+    sims = set(db.scalars(select(QuestionBankRecord.id).where(QuestionBankRecord.id.in_(named), QuestionBankRecord.collection_key.startswith(PACK_KEY)))) if named else set()
+    return Pool(items, dict(sorted(named.items(), key=lambda x: _place(x[1], x[0]))), sims)
 
 
 # ------------------------------------------------------------------ paket
 
 def _natural(x: str) -> list:
     return [(0, int(p), "") if p.isdigit() else (1, 0, p.lower()) for p in re.split(r"(\d+)", x) if p]
+
+
+def _place(named: tuple[str, str | None], pid: uuid.UUID) -> tuple:
+    title, folder = named
+    return _natural(folder or "\uffff"), _natural(title), str(pid)
 
 
 def _packages(pool: Pool) -> PackagesOut:
@@ -230,13 +238,109 @@ def _packages(pool: Pool) -> PackagesOut:
         done = [i for i in mine if i.last_right is not None]
         out.append(PackageOut(id=pid, title=title, folder=folder, questions=len(mine), answered=len(done), done=len(done) >= DONE * len(mine),
                               score=round(sum(bool(i.last_right) for i in done) / len(done) * 100) if done else None))
-    out.sort(key=lambda p: (_natural(p.folder or "\uffff"), _natural(p.title), str(p.id)))
     todo = next((p for p in out if not p.done), None) or min(out, key=lambda p: p.score or 0, default=None)
     return PackagesOut(packages=out, next_id=todo.id if todo else None)
 
 
+# Pembaca tanpa akun: paket Persiapan hanya berisi soal yang terlihat semua siswa
+_EVERYONE = SimpleNamespace(id=uuid.UUID(int=0))
+
+
+def _packs(db: Session, user: User, b: SetupIn, pool: Pool) -> list[prep_packs.Pack]:
+    """Paket berurutan dengan hasil siswa dan kuncinya: simulasi, atau paket Persiapan per jenis soal (docs/250)."""
+    if b.is_sim:
+        found = {pid: prep_packs.Pack(pid, prep_packs.simulation_title(t)) for pid, (t, _) in pool.packages.items() if pid in pool.simulations}
+        for i in pool.items:
+            if i.package in found:
+                found[i.package].items.append(i)
+        groups = [list(found.values())]
+    else:
+        def missing(at: dict) -> list[uuid.UUID]:
+            return [i.id for i in pool.items if i.id not in at or not prep_packs.fits(at[i.id][0], b.is_jft, b.level, i.category)]
+
+        ids = [i.id for i in pool.items]
+        at = prep_packs.places(db, ids)
+        new = missing(at)
+        if new and db.scalar(select(func.count()).select_from(Question).where(Question.id.in_(new), _gradable(_EVERYONE, False))):
+            shared = load(db, _EVERYONE, SetupIn(kind="prep", exam="jft" if b.is_jft else "jlpt", level=b.level, category=b.category))
+            prep_packs.sync(db, shared.items, shared.packages, shared.simulations, b.is_jft, b.level)
+            at = prep_packs.places(db, ids)
+        wrong = set(missing(at))
+        per: dict[uuid.UUID, tuple] = {}
+        for i in pool.items:
+            if i.id not in wrong:
+                p, pos = at[i.id]
+                per.setdefault(p.id, (p, []))[1].append((pos, i))
+        by_code: dict[str, list[prep_packs.Pack]] = {}
+        for p, mine in sorted(per.values(), key=lambda x: (x[0].code, x[0].number)):
+            by_code.setdefault(p.code, []).append(prep_packs.Pack(p.id, prep_packs.title_of(p), [i for _, i in sorted(mine, key=lambda x: x[0])]))
+        groups = list(by_code.values())
+    for g in groups:
+        prep_packs.mark(db, user, b.kind, g)
+    return [p for g in groups for p in g]
+
+
 def packages(db: Session, user: User, b: SetupIn) -> PackagesOut:
-    return _packages(load(db, user, b))
+    pool = load(db, user, b)
+    if b.kind not in ("prep", "jlpt", "jft"):
+        return _packages(pool)
+    # Persiapan semua kelas tidak punya urutan sendiri, setiap kelas punya paketnya
+    packs = [] if b.kind == "prep" and b.category is None else _packs(db, user, b, pool)
+    slots, out = _slots(b), []
+    for n, p in enumerate(packs):
+        rows = Counter(r for _, r in _whole(slots, p.items))
+        out.append(PackageOut(
+            id=p.id, title=p.title, folder=None, questions=len(p.items), answered=p.answered if p.running else len(p.items) if p.done else 0, done=p.done,
+            score=p.score, locked=p.locked, running=p.running is not None, after=packs[n - 1].title if n else None,
+            parts=[PackagePart(ja=_row_name(b, s), n=rows[s.row]) for s in {s.row: s for s in reversed(slots)}.values() if rows[s.row]][::-1]))
+    nxt = prep_packs.next_of(packs)
+    return PackagesOut(packages=out, next_id=nxt.id if nxt else None)
+
+
+def _whole(slots: list[Slot], items: list[Item]) -> list[tuple[Item, str]]:
+    """Satu paket utuh: semua soalnya, berurutan menurut kertas dan 問題, sama untuk semua siswa. Bacaan yang sama tidak terpisah."""
+    rank = {s.kind: n for n, s in enumerate(slots)}
+    last = {s.category: n for n, s in enumerate(slots)}
+    words = {"kanji": "vocabulary", "vocabulary": "kanji"}
+
+    def at(i: Item) -> int | None:
+        # Jenis di luar format level ini (mis. 表記 di N1) ikut baris terakhir kelasnya
+        return rank.get(i.kind, last.get(i.category, last.get(words.get(i.category, ""))))
+
+    first: dict[object, tuple[int, int]] = {}
+    for n, i in enumerate(items):
+        if at(i) is not None:
+            k = i.group or i.id
+            first[k] = min(first.get(k, (at(i), n)), (at(i), n))
+    kept = [(n, i) for n, i in enumerate(items) if at(i) is not None]
+    kept.sort(key=lambda x: (first[x[1].group or x[1].id], x[0]))
+    out = [(i, slots[first[i.group or i.id][0]].row) for _, i in kept]
+    rows = {r: n for n, r in enumerate(dict.fromkeys(s.row for s in slots))}
+    return sorted(out, key=lambda x: rows[x[1]])
+
+
+def _choose(db: Session, user: User, b: SetupIn, pool: Pool) -> tuple[prep_packs.Pack | None, list[Item]]:
+    """(paket yang dikerjakan utuh, soal yang boleh diundi). Paket yang masih terkunci tidak pernah terbuka lewat jalan lain."""
+    packs = _packs(db, user, b, pool)
+    by = {p.id: p for p in packs}
+    single = b.is_sim or b.category is not None
+    if b.source == "pick" and by.keys() & set(b.package_ids):
+        chosen = [by[i] for i in dict.fromkeys(b.package_ids) if i in by]
+        for p in chosen:
+            if p.locked:
+                raise _err(409, "pack_locked", f"{p.title} masih terkunci. Selesaikan paket sebelumnya dulu.")
+        return (chosen[0], []) if len(chosen) == 1 else (None, [i for p in chosen for i in p.items])
+    if b.source == "pick" and b.is_sim:
+        return None, [i for i in pool.items if i.package in set(b.package_ids)]
+    if packs and single and (b.source == "next" or (b.source == "pick" and not b.is_sim)):
+        return prep_packs.next_of(packs), []
+    # Campuran acak: paket yang sudah selesai, dan soal yang bukan bagian paket mana pun
+    inside = {i.id for p in packs for i in p.items}
+    done = {i.id for p in packs if p.done for i in p.items}
+    free = pool.items if user.role == UserRole.ADMIN else [i for i in pool.items if i.id in done or i.id not in inside]
+    if not free and packs and single:
+        return prep_packs.next_of(packs), []    # belum ada yang selesai: paket pertamanya
+    return None, free
 
 
 # ------------------------------------------------------------------ susunan
@@ -260,13 +364,18 @@ class Built:
     plan: SetupPlan
     picked: list[tuple[uuid.UUID, str, str]]        # (soal, kunci baris, kelas) sesuai urutan
     names: dict[str, str]                           # {soal: nama 問題}
+    pack: prep_packs.Pack | None = None             # paket yang dikerjakan utuh
 
 
 def build(db: Session, user: User, b: SetupIn) -> Built:
     pool = load(db, user, b)
     slots = _slots(b)
     items = pool.items
-    if b.source == "next":
+    if b.kind in ("prep", "jlpt", "jft"):
+        pack, items = _choose(db, user, b, pool)
+        if pack is not None:
+            return _build_pack(b, pool, slots, pack)
+    elif b.source == "next":
         nxt = _packages(pool).next_id
         items = [i for i in items if i.package == nxt] if nxt else []
     elif b.source == "pick":
@@ -293,17 +402,8 @@ def build(db: Session, user: User, b: SetupIn) -> Built:
         # Jumlah per kertas atau per bagian tetap mengikuti format ujian
         rows = list(dict.fromkeys(s.row for s in slots))
         want = [0] * len(slots)
-        # Satu paket simulasi yang dipilih dikerjakan utuh, juga bila soalnya lebih banyak dari format (docs/193)
-        one = {i.package for i in items} if b.source != "auto" and b.scale == "full" else set()
-        # JLPT: hanya paket simulasi dari ZIP, koleksi dan materi lain tetap mengikuti format (docs/198)
-        whole = len(one) == 1 and (b.kind == "jft" or db.scalar(select(QuestionBankRecord.id).where(
-            QuestionBankRecord.id.in_(one), QuestionBankRecord.collection_key.startswith(PACK_KEY))) is not None)
         for row in rows:
             at = [n for n, s in enumerate(slots) if s.row == row]
-            if whole and sum(by_kind[slots[n].kind] for n in at) >= sum(weights[n] for n in at):
-                for n in at:
-                    want[n] = by_kind[slots[n].kind]
-                continue
             for n, x in zip(at, allocate(max(1, round(sum(weights[n] for n in at) * scale)), [weights[n] for n in at], [10**6] * len(at)), strict=True):
                 want[n] = x
     else:
@@ -365,6 +465,25 @@ def build(db: Session, user: User, b: SetupIn) -> Built:
                            packages_total=len(pool.packages), packages=used, matched=matched), picked, names)
 
 
+def _build_pack(b: SetupIn, pool: Pool, slots: list[Slot], pack: prep_packs.Pack) -> Built:
+    """Satu paket dikerjakan utuh. Banyaknya soal, bagian, dan soal yang diambil hanya berlaku di campuran acak (docs/250)."""
+    whole = _whole(slots, pack.items)
+    picked = [(i.id, row, i.category) for i, row in whole]
+    got, kinds = Counter(row for _, row in whole), Counter(i.kind for i, _ in whole)
+    ja_of = {s.kind: s.ja for s in slots}
+    rows = []
+    for row in dict.fromkeys(s.row for s in slots):
+        mine = [s for s in slots if s.row == row]
+        if got[row] or b.is_sim:
+            rows.append(SetupRow(key=row, ja=_row_name(b, mine[0]), on=True, listening=mine[0].category == "listening", want=got[row], got=got[row], minutes=0,
+                                 kinds=[SetupKind(key=s.kind, ja=s.ja, want=kinds[s.kind], got=kinds[s.kind]) for s in mine]))
+    limit, pace = _minutes(b, rows, len(picked))
+    used = [SetupPackage(id=pack.id, title=pack.title, count=len(picked))]
+    return Built(SetupPlan(rows=rows, want=len(picked), total=len(picked), minutes=limit, pace_minutes=pace, pool=len(picked), packages_total=len(pool.packages),
+                           packages=used, matched=None, pack=used[0], running=pack.answered if pack.running else None),
+                 picked, {str(i.id): ja_of.get(i.kind, "その他") for i, _ in whole}, pack)
+
+
 def _minutes(b: SetupIn, rows: list[SetupRow], total: int) -> tuple[int | None, int]:
     """(batas waktu, perkiraan lamanya). Simulasi JLPT mengisi menit setiap kertas."""
     if not total:
@@ -394,15 +513,21 @@ def plan(db: Session, user: User, b: SetupIn) -> SetupPlan:
 
 def start(db: Session, user: User, b: SetupIn) -> SetupStarted:
     built = build(db, user, b)
-    p = built.plan
+    p, pack = built.plan, built.pack
+    if pack and pack.running and pack.answered:
+        # Paket yang sedang dikerjakan dilanjutkan, tidak dimulai dari awal
+        old = db.get(ExamSession, pack.running)
+        if not expire_if_needed(db, user, old):
+            return SetupStarted(id=old.id, room=_room(old))
     if not built.picked:
-        raise _err(422, "no_questions", "Belum ada soal untuk pilihan ini. Coba level, kelas, atau paket lain.")
+        raise _err(422, "no_questions", "Belum ada soal untuk pilihan ini. Coba level, kelas, atau paket lain."
+                   if b.kind != "prep" or b.category else "Semua kelas mengambil soal dari paket yang sudah selesai. Selesaikan dulu satu paket di salah satu kelas.")
     if b.kind == "jlpt" and p.total < mock.MIN_MOCK:
         raise _err(422, "not_enough_questions", f"Simulasi butuh minimal {mock.MIN_MOCK} soal. Saat ini tersedia {p.total}.")
     live = [r for r in p.rows if r.got]
-    rules = {"kind": b.kind, "reveal": b.reveal, "aids": sorted(set(b.aids)), "audio": b.audio, "source": b.source, "seed": b.seed, "focus": b.focus,
+    rules = {"kind": b.kind, "reveal": b.reveal, "aids": sorted(set(b.aids)), "audio": b.audio, "source": "pick" if pack and b.source == "auto" else b.source, "seed": b.seed, "focus": b.focus,
              "packages": [str(x.id) for x in p.packages], "set": None, "setup": b.model_dump(mode="json"), "parts": [{"key": r.key, "ja": r.ja, "n": r.got} for r in live], "opened": [],
-             "guard": exam_guard.settle(user, b)}
+             "guard": exam_guard.settle(user, b), **({"pack": {"id": str(pack.id), "title": pack.title}} if pack else {})}
     common = {"rules": rules, "audio_replay": b.audio, "requested": p.want, "ai_analysis": b.ai_analysis}
     study = b.kind == "prep" and b.reveal == "each" and p.minutes is None
     if b.kind == "jlpt":
@@ -417,6 +542,7 @@ def start(db: Session, user: User, b: SetupIn) -> SetupStarted:
     else:
         jft = b.is_jft
         name = "JFT Simulation" if b.kind == "jft" else f"{TITLE[b.kind]} {CLASS_TITLE[b.category.value if b.category else None]} {'JFT' if jft else f'N{b.level}'}"
+        name += f" · {pack.title}" if pack and b.kind == "prep" else ""
         s = ExamSession(kind=ExamKind.PRACTICE, mode=PracticeMode.LEARNING if study else PracticeMode.RANDOM if b.kind == "quiz" else PracticeMode.EXAM,
                         time_limit_seconds=p.minutes * 60 if p.minutes else None, config={
                             **common, "title": name, "source": "jft" if b.kind == "jft" else None, "level": None if jft else b.level,
@@ -447,7 +573,7 @@ def _room(s: ExamSession) -> str:
 def _sets(user: User):
     """Setiap soal otomatis tersimpan bersama sesinya: `set` = sesi pertama, sesi ulangan memakai `set` yang sama."""
     rules = ExamSession.config["rules"]
-    return select(ExamSession).where(ExamSession.user_id == user.id, rules["set"].astext.is_not(None), rules["source"].astext == "auto")
+    return select(ExamSession).where(ExamSession.user_id == user.id, rules["set"].astext.is_not(None), rules["source"].astext == "auto", rules["pack"]["id"].astext.is_(None))
 
 
 def history(db: Session, user: User) -> list[SavedSet]:

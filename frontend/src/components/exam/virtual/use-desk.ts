@@ -99,7 +99,7 @@ export function useDesk({ asked, access, data, locale }: { asked: Asked; access:
   const now = usePlace(ticket, signed, data.sessions, admin);
   const next = usePlace(draftTicket, signed && setting && moved > 0, data.sessions, admin);
   const D = moved ? next : now;
-  const edited = askSaved && !edit?.rules ? { ...D.rules, source: "auto" as const, resume: D.rules.resume ?? "" } : edit?.rules?.kind === D.kind ? D.firm(fitRules(edit.rules, D.at, D.base)) : D.rules;
+  const edited = askSaved && !edit?.rules ? { ...D.rules, source: "auto" as const, resume: D.rules.resume ?? "" } : edit?.rules?.kind === D.kind ? D.firm(fitRules(D.kind, edit.rules, D.at, D.base)) : D.rules;
 
   const inPrep = act === "prep";
   const run = useSetupRun({ kind: now.kind, quick: now.quick, rules: now.rules, on: signed, failed: S.startFailed });

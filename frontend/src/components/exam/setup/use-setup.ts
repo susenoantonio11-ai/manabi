@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { api, ApiError } from "@/lib/api";
 import { MIN_MOCK_QUESTIONS } from "@/lib/exam-room";
 import {
-  fitRules, newSeed, packagesSchema, readSavedRules, roomHref, rulesDiff, rulesOf, savedSetSchema, setupBody, setupPlanSchema, setupStartedSchema, writeSavedRules,
+  baseRules, fitRules, newSeed, packagesSchema, readSavedRules, roomHref, rulesDiff, savedSetSchema, setupBody, setupPlanSchema, setupStartedSchema, writeSavedRules,
   type Quick, type Rules, type SavedRules, type SavedSet, type SetupBody, type SetupKind, type SetupPlan,
 } from "@/lib/exam-setup";
 import { enterFullscreen, exitFullscreen } from "../fullscreen";
@@ -20,7 +20,7 @@ const listeners = new Set<() => void>();
 const snapshot = () => (cached ??= readSavedRules());
 /** null = kembali ke pengaturan awal. */
 export function storeRules(kind: SetupKind, at: string, rules: Partial<Rules> | null) {
-  cached = { ...snapshot(), [kind]: rules ? { at, rules } : undefined };
+  cached = { ...snapshot(), [kind]: rules ? { at, rules, v: 2 } : undefined };
   writeSavedRules(cached);
   listeners.forEach((l) => l());
 }
@@ -37,8 +37,8 @@ export function useRules(kind: SetupKind, at: string) {
     snapshot,
     () => NONE,
   );
-  const base = rulesOf(kind, settings);
-  const rules = fitRules(all[kind], at, base);
+  const base = baseRules(kind, at, settings);
+  const rules = fitRules(kind, all[kind], at, base);
   return { base, rules, custom: rulesDiff(rules, base) > 0 };
 }
 

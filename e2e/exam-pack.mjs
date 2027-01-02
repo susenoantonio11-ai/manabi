@@ -115,7 +115,7 @@ async function run(W, first) {
   if (!names.some((n) => n.startsWith("JFT."))) return void (await c.close());
   // Daftar paket Simulasi JFT dan satu paket dikerjakan utuh
   const { packages } = await post(c, "/practice/setup/packages", { kind: "jft" });
-  const mine = packages.filter((x) => names.includes(x.title));
+  const mine = packages.filter((x) => names.some((n) => n.startsWith("JFT.") && n.endsWith(x.title.replace("Simulasi ", ".")))); // namanya "Simulasi 0001" di ruang ujian (docs/250)
   ok(mine.length === names.filter((n) => n.startsWith("JFT.")).length, `${W} semua paket ada di daftar paket Simulasi JFT (${mine.length})`);
   const plan = await post(c, "/practice/setup/plan", { kind: "jft", source: "pick", package_ids: [mine[0].id] });
   ok(plan.total === mine[0].questions && plan.rows.length === 4, `${W} paket dikerjakan utuh (${plan.total} dari ${mine[0].questions} soal)`);

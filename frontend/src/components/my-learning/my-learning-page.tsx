@@ -154,8 +154,8 @@ function Continue({ T, locale, data }: Props & { locale: "id" | "en" | "ja" }) {
   const last = data.last_lesson;
   const weak = weakest(data.subjects);
   const ask = weak
-    ? { title: fill(T.weak[0], { x: T.topic[weak.category] }), why: fill(T.weak[1], { n: weak.now }), href: prepStartHref({ ...goalAt(data), cat: weak.category }, "10") }
-    : { title: T.first[0], why: T.first[1], href: prepStartHref({ ...goalAt(data), cat: "vocabulary" }, "10") };
+    ? { title: fill(T.weak[0], { x: T.topic[weak.category] }), why: fill(T.weak[1], { n: weak.now }), href: prepStartHref({ ...goalAt(data), cat: weak.category }) }
+    : { title: T.first[0], why: T.first[1], href: prepStartHref({ ...goalAt(data), cat: "vocabulary" }) };
   // Halaman flashcard mengulang satu jenis kartu, jadi yang ditawarkan jenis yang paling banyak menunggu (docs/189)
   const kind = data.due_kanji > data.due_vocabulary ? "kanji" : "vocabulary";
   const due = data[`due_${kind}`];
