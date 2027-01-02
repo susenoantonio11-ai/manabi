@@ -33,12 +33,16 @@ export const isOpenPage = (path: string) => isClassDoor(path) || path === INTRO_
 export type Visitor = "student" | "other";
 /** Kelas yang punya halaman penjelasan program sendiri di alamat pintunya. Isinya dipasang sebagai anak ClassDoor. */
 const EXPLAINED = new Set(["/grammar"]);
+/** Kelas yang halaman penjelasannya tidak memakai ClassDoor, terbuka di luar shell aplikasi (docs/252). Tautan dengan isi tertentu langsung ke ruangnya. */
+const STANDALONE = new Set(["/practice/choukai"]);
+export const isStandalone = (path: string) => STANDALONE.has(path);
 /**
  * query = isi alamat pintunya (mis. "level=4"), ikut terbawa ke ruang kelas. null = tetap di sini, halaman penjelasannya ditampilkan:
  * untuk semua orang (user 2026-12-27 21:52 WIB), kecuali siswa dan akun official yang tautannya menunjuk level atau isi tertentu.
  */
 export function doorTarget(door: string, visitor: Visitor, query = ""): string | null {
   if (EXPLAINED.has(door) && (visitor === "other" || !query)) return null;
+  if (STANDALONE.has(door) && !query) return null;
   if (JOINED.has(door) && !query) return KANJI_VOCABULARY_PAGE;
   return `${CLASS_DOORS[door]}${query && `?${query}`}`;
 }

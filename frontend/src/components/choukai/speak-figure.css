@@ -1,0 +1,7 @@
+/* Gerak mulut tokoh kelas bicara: m0 tertutup, m1 terbuka. */
+.sp-fig { display: block; width: auto; overflow: visible; }
+.sp-fig.is-left { transform: scaleX(-1); }
+.sp-fig .m1 { opacity: 0; }
+.sp-fig.is-talking .m1 { animation: sp-mouth 0.34s steps(1) infinite; }
+.sp-fig.is-talking .m0 { animation: sp-mouth 0.34s steps(1) infinite reverse; }
+@keyframes sp-mouth { 0%, 100% { opacity: 0; } 45% { opacity: 1; } }

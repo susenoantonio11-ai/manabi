@@ -60,6 +60,8 @@ export const TURNS: Record<string, Turn> = {
 };
 
 export const FIRST = "s1";
+/** Rekaman kelas "Di toko", dipakai juga contoh di halaman utama Daily Conversation. */
+export const speakSrc = (key: string) => `/choukai/speak/${key}.mp3`;
 
 /** Kesalahan partikel yang diperiksa dari ucapan siswa: pola, kalimat yang benar (* = bagian yang dibetulkan), dan suaranya. */
 export const FIXES = [
@@ -78,7 +80,7 @@ type Made = { big: string; said: Record<string, string>; turns: Record<string, s
 const MADE = lessons as unknown as Record<string, Made>;
 export function lessonOf(talk: TalkId): Lesson {
   const made = MADE[talk];
-  if (!made) return { talk, big: "[約束|やくそく]をする", said: SAID, turns: TURNS, fixes: FIXES, src: (key) => `/choukai/speak/${key}.mp3` };
+  if (!made) return { talk, big: "[約束|やくそく]をする", said: SAID, turns: TURNS, fixes: FIXES, src: speakSrc };
   const said = Object.fromEntries(Object.entries(SAID).map(([k, v]) => [k, { ...v, ja: made.said[k], seconds: made.seconds[k] ?? v.seconds }]));
   const turns = Object.fromEntries(Object.entries(TURNS).map(([k, v]) => [k, { ...v, options: v.options.map((o, i) => ({ ...o, ja: made.turns[k][i] })) }]));
   return { talk, big: made.big, said, turns, fixes: [], src: (key) => `/choukai/speak/${talk}/${key}.mp3` };

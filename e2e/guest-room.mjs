@@ -17,7 +17,7 @@ const CLASSES = [
   ["reading", "/practice/reading", "/practice/reading/class", "lesson:reading-", "lesson", "[data-testid=reading-row]"],
   ["choukai", "/practice/choukai", "/practice/choukai/learning/class", "lesson:choukai-", "talk", "[data-testid^=choukai-row-]"],
 ];
-const EXPLAINED = { vocabulary: "kv-go-words", kanji: "kv-go-kanji", intro: "intro-enter", grammar: "grammar-enter" };
+const EXPLAINED = { vocabulary: "kv-go-words", kanji: "kv-go-kanji", intro: "intro-enter", grammar: "grammar-enter", choukai: "dc-enter" };
 const browser = await chromium.launch();
 const errors = [];
 const open = async (name, width = 1440, locale = "id") => {

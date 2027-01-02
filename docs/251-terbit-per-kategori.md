@@ -26,3 +26,9 @@ Diminta user 2027-01-02 11:33 WIB: Dokkai dan Choukai di Persiapan masih kosong 
 ## Uji
 
 `tests/test_prep_packs.py` dan `e2e/pack-parts.mjs` di 1440, 390, dan 360 px (data dari `e2e/prep-packs-seed.py`).
+
+## Choukai JLPT yang hilang (laporan user 2027-01-02 13:10 WIB)
+
+Choukai N1 yang sudah terbit bernomor `CK.000017`, tetapi tidak ada di Persiapan N1. Sebabnya `exam_program.is_jft`: materi yang hanya punya audio tidak punya dokumen (`None`), dan `None` ikut masuk ke daftar dokumen JFT. Setelah ada satu materi audio JFT, semua audio JLPT dianggap JFT, jadi nomornya melanjutkan paket Choukai JFT dan soalnya tampil di JFT.
+
+`None` tidak pernah lagi masuk ke daftar itu. Soal yang terlanjur bernomor di JFT pindah sendiri ke levelnya saat Persiapan level itu dibuka, dan paket JFT yang menjadi kosong serta belum pernah dikerjakan dihapus supaya nomornya dipakai lagi. Dijaga `test_jlpt_listening_is_not_taken_for_jft`.

@@ -97,6 +97,10 @@ def sync(db: Session, items: list, packages: dict, simulations: set[uuid.UUID], 
     moved = [i.id for i in todo if i.id in at]
     if moved:
         db.execute(delete(PrepPackQuestion).where(PrepPackQuestion.question_id.in_(moved)))
+        # Paket yang jadi kosong dan belum dibuka siapa pun dihapus, supaya nomornya bisa dipakai lagi
+        for pid in {at[q][0].id for q in moved}:
+            if not db.scalar(select(func.count()).where(PrepPackQuestion.pack_id == pid)) and not _used(db, pid):
+                db.execute(delete(PrepPack).where(PrepPack.id == pid))
     rank = {p: n for n, p in enumerate(packages)}
     for code in dict.fromkeys(CODE.values()):
         mine = [i for i in todo if code_of(jft, i.category) == code]
