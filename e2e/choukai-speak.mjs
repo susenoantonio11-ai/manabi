@@ -11,10 +11,10 @@ const OUT = process.env.OUT;
 const ONLY = process.env.ONLY?.split(",");
 const ok = (c, m) => { if (!c) throw new Error(m); console.log("✓", m); };
 const $ = (id) => `[data-testid=${id}]`;
-const ROOM = `${B}/practice/choukai/learning/class?view=class&talk=store&tab=board`;
+const room = (talk) => `${B}/practice/choukai/learning/class?view=class&talk=${talk}&tab=board`;
 
 const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
-async function open(width, height, { guest = false, say } = {}) {
+async function open(width, height, { guest = false, say, talk = "store" } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height }, locale: "id-ID" });
   await ctx.addInitScript((said) => {
     localStorage.setItem("manabi.locale", "id");
@@ -48,7 +48,7 @@ async function open(width, height, { guest = false, say } = {}) {
     await page.click("button[type=submit]");
     await page.waitForURL((u) => u.pathname !== "/login");
   }
-  await page.goto(ROOM);
+  await page.goto(room(talk));
   await page.click($("board-step-form"), { timeout: 90000 });
   await page.click($("choukai-step-speak"));
   await page.waitForSelector($("choukai-speak"));
@@ -85,6 +85,7 @@ if (!ONLY || ONLY.includes("desk")) {
   ok((await page.innerText(".sp-mean")).length > 5, "Dengan arti menampilkan artinya");
   // Mikrofon: ucapan yang tidak cocok ditulis jujur, lalu saran ditekan
   await page.click($("speak-mic"));
+  ok((await page.locator(".sp-hint > span").count()) === 2, "saran dan kalimatnya tetap terlihat selama siswa berbicara");
   await page.waitForSelector(".sp-mic.is-on");
   await page.click($("speak-mic"));
   ok(/えーと/.test(await page.innerText($("speak-note"))), "ucapan yang tidak cocok ditulis apa adanya, tidak ditebak");
@@ -133,14 +134,31 @@ for (const width of [390, 360]) {
   const small = await page.evaluate(() => [...document.querySelectorAll(".sp button")].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 39.5).map((b) => b.textContent.trim().slice(0, 20)));
   ok(!small.length, `${width} px: tombol paling kecil 40 px ${small.join(", ")}`);
   await flat("giliran");
+  ok((await page.locator(".sp-hint > span").count()) === 2, `${width} px: kalimat kedua saran terlihat sejak awal`);
   await page.click($("speak-show"));
-  ok((await page.locator(".sp-hint span").count()) === 2, `${width} px: Lihat kalimatnya membuka kalimat kedua saran`);
+  ok((await page.locator(".sp-hint > span").count()) === 0, `${width} px: kalimatnya bisa ditutup`);
+  await page.click($("speak-show"));
   await page.click($("speak-option-1"));
   await pick("t2", 1);
   await pick("t3", 1);
   await turn("t4");
   await flat("telepon");
   ok(!errors.length, `tanpa galat halaman ${errors.join(" | ")}`);
+  await ctx.close();
+}
+
+// Kelima percakapan lain: kelas bicaranya terbuka, judul dan rekamannya milik percakapan itu
+for (const talk of ["clinic", "phone", "home", "office", "radio"]) {
+  if (ONLY && !ONLY.includes("more")) break;
+  const { ctx, page, errors, flat, turn, pick } = await open(1440, 900, { talk });
+  await page.click($("speak-enter-tap"));
+  await turn("t1");
+  ok((await page.evaluate(() => window.__heard)).some((u) => u.includes(`/choukai/speak/${talk}/s1.mp3`)), `${talk}: rekaman percakapannya sendiri terdengar`);
+  ok((await page.locator(".sp-hint > span").count()) === 2, `${talk}: dua saran dengan kalimatnya`);
+  await page.click($("speak-option-0"));
+  await pick("t2", 0);
+  await flat(talk);
+  ok(!errors.length, `${talk}: tanpa galat halaman ${errors.join(" | ")}`);
   await ctx.close();
 }
 

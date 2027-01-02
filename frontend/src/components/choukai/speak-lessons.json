@@ -1,0 +1,1472 @@
+{
+ "clinic": {
+  "level": 4,
+  "big": "[予約|よやく]を[変|か]える",
+  "said": {
+   "s1": "[皆|みな]さん、こんにちは。[最近|さいきん]、[体|からだ]の[調子|ちょうし]はどうですか。",
+   "s2": "[私|わたし]も[元気|げんき]ですよ。ありがとうございます。",
+   "s3": "それは[大変|たいへん]ですね。[早|はや]く[歯|は][医者|いしゃ]に[行|い]ったほうがいいですよ。",
+   "s4": "[今日|きょう]は[予約|よやく]の[話|はなし]をします。ミンさん、アンディさんに[聞|き]いてください。",
+   "m1": "アンディさん、[最近|さいきん]、[歯|は][医者|いしゃ]に[行|い]きましたか。",
+   "a1": "はい、[先月|せんげつ][行|い]きました。ミンさんは？",
+   "m2": "[私|わたし]は[歯|は][医者|いしゃ]が[怖|こわ]くて、なかなか[行|い]けないんです。",
+   "a2": "そうなんですか。リナさんは、[歯|は][医者|いしゃ]の[予約|よやく]をしたことがありますか。",
+   "a3": "[私|わたし]はいつも[電話|でんわ]で[予約|よやく]します。[今日|きょう]は、[電話|でんわ]の[練習|れんしゅう]をしてみませんか。",
+   "a4": "ええ、[電話|でんわ]でできますよ。[今日|きょう]は、[電話|でんわ]の[練習|れんしゅう]をしてみませんか。",
+   "a5": "よかった。じゃ、[私|わたし]が[受付|うけつけ]の[人|ひと]になりますね。",
+   "a6": "[予約|よやく]を[変|か]える[練習|れんしゅう]です。[私|わたし]が[受付|うけつけ]の[人|ひと]になりますね。",
+   "a7": "はい、まなび[歯科|しか]です。ご[予約|よやく]の[変更|へんこう]ですね。いつがよろしいですか。",
+   "a8": "[申|もう]し[訳|わけ]ありません。あさっての[三|さん][時|じ]はいっぱいなんです。",
+   "a9": "あさっては[四時|よじ][半|はん]が[空|あ]いています。ただ、[少|すこ]し[遅|おそ]い[時間|じかん]になりますが。",
+   "a10": "[四時|よじ][半|はん]ですね。では、あさっての[四時|よじ][半|はん]にお[待|ま]ちしています。",
+   "a11": "[四時|よじ][半|はん]なら[空|あ]いています。あさっての[四時|よじ][半|はん]でよろしいですか。",
+   "a12": "[金曜日|きんようび]の[午前|ごぜん]ですね。では、[金曜日|きんようび]の[十|じゅう][時|じ]にお[待|ま]ちしています。",
+   "s5": "リナさん、[歯|は]が[痛|いた]くなったら、どうしますか。",
+   "s6": "そうですね。[歯|は][医者|いしゃ]は[怖|こわ]くないですか。",
+   "s7": "なるほど。でも、[治|なお]らなかったらどうしますか。",
+   "s8": "[私|わたし]も[子|こ]どものころは[怖|こわ]かったです。リナさん、よく[話|はな]せましたね。",
+   "s9": "すごいですね。[私|わたし]は[少|すこ]し[苦手|にがて]です。",
+   "s10": "[私|わたし]はすぐ[歯|は][医者|いしゃ]に[行|い]きます。リナさん、よく[話|はな]せましたね。",
+   "s11": "いいですね。[今日|きょう]の[練習|れんしゅう]が[役|やく]に[立|た]ちますね。"
+  },
+  "turns": {
+   "t1": [
+    "はい、[元気|げんき]です。[先生|せんせい]はどうですか。",
+    "[実|じつ]は、[少|すこ]し[歯|は]が[痛|いた]いんです。"
+   ],
+   "t2": [
+    "はい、あります。アンディさんは、どうやって[予約|よやく]しますか。",
+    "いいえ、まだありません。[電話|でんわ]で[予約|よやく]するんですか。"
+   ],
+   "t3": [
+    "いいですね。ぜひ[練習|れんしゅう]したいです。",
+    "[電話|でんわ]の[練習|れんしゅう]、ですか。どんな[練習|れんしゅう]ですか。"
+   ],
+   "t4": [
+    "もしもし、[予約|よやく]を[変|か]えたいんですが、[今|いま]、よろしいですか。",
+    "もしもし、リナと[申|もう]します。[予約|よやく]のことでお[電話|でんわ]しました。"
+   ],
+   "t5": [
+    "あさっての[三|さん][時|じ]にお[願|ねが]いできますか。",
+    "あさってがいいんですが、[何時|なんじ]が[空|あ]いていますか。"
+   ],
+   "t6": [
+    "じゃ、[四時|よじ][半|はん]はどうですか。",
+    "いっぱい、ですか。[何時|なんじ]なら[空|あ]いていますか。"
+   ],
+   "t7": [
+    "じゃ、[金曜日|きんようび]の[午前|ごぜん]はどうですか。",
+    "[大丈夫|だいじょうぶ]です。[四時|よじ][半|はん]でお[願|ねが]いします。"
+   ],
+   "t8": [
+    "はい、よろしくお[願|ねが]いします。[失礼|しつれい]します。",
+    "[分|わ]かりました。ありがとうございました。[失礼|しつれい]します。"
+   ],
+   "t9": [
+    "すぐ[歯|は][医者|いしゃ]に[行|い]きます。[痛|いた]いのは[嫌|いや]ですから。",
+    "[薬|くすり]を[飲|の]んで、[少|すこ]し[様子|ようす]を[見|み]ます。"
+   ],
+   "t10": [
+    "[少|すこ]し[怖|こわ]いです。[先生|せんせい]は[怖|こわ]くないですか。",
+    "いいえ、[怖|こわ]くないです。"
+   ],
+   "t11": [
+    "そのときは[歯|は][医者|いしゃ]に[行|い]きます。[先生|せんせい]はどうしますか。",
+    "[歯|は][医者|いしゃ]に[予約|よやく]の[電話|でんわ]をします。"
+   ]
+  },
+  "seconds": {
+   "s1": 4.54,
+   "s2": 2.87,
+   "s3": 3.61,
+   "s4": 4.43,
+   "m1": 3.32,
+   "a1": 3.38,
+   "m2": 3.61,
+   "a2": 4.73,
+   "a3": 5.42,
+   "a4": 5.43,
+   "a5": 3.96,
+   "a6": 4.37,
+   "a7": 5.87,
+   "a8": 4.0,
+   "a9": 5.26,
+   "a10": 4.86,
+   "a11": 4.29,
+   "a12": 5.26,
+   "s5": 3.21,
+   "s6": 2.58,
+   "s7": 3.41,
+   "s8": 4.46,
+   "s9": 2.69,
+   "s10": 4.12,
+   "s11": 2.92
+  },
+  "text": {
+   "id": {
+    "title": "Hari ini kamu mengubah janji di klinik gigi lewat telepon.",
+    "call": [
+     "Menelepon klinik gigi",
+     "アンディさん berperan sebagai petugas penerima. Jawabannya bisa di luar dugaan."
+    ],
+    "card": [
+     "Kamu menelepon klinik gigi",
+     "Pindahkan janjimu ke hari lain. Pastikan:",
+     "Hari apa",
+     "Jam berapa"
+    ],
+    "redo": "Ulangi teleponnya",
+    "mean": {
+     "s1": "Halo semuanya. Akhir-akhir ini bagaimana kondisi badan kalian?",
+     "s2": "Saya juga sehat. Terima kasih.",
+     "s3": "Wah, repot ya. Sebaiknya cepat ke dokter gigi.",
+     "s4": "Hari ini kita bicara soal membuat janji. Min, tolong tanya Andi.",
+     "m1": "Andi, akhir-akhir ini pergi ke dokter gigi?",
+     "a1": "Ya, bulan lalu. Kalau Min?",
+     "m2": "Saya takut dokter gigi, jadi susah sekali mau pergi.",
+     "a2": "Begitu ya. Rina pernah membuat janji di dokter gigi?",
+     "a3": "Saya selalu membuat janji lewat telepon. Hari ini mau coba latihan menelepon?",
+     "a4": "Ya, bisa lewat telepon. Hari ini mau coba latihan menelepon?",
+     "a5": "Syukurlah. Kalau begitu saya jadi petugas penerimanya, ya.",
+     "a6": "Latihan mengubah janji. Saya jadi petugas penerimanya, ya.",
+     "a7": "Ya, Klinik Gigi Manabi. Mau mengubah janji, ya. Kapan enaknya?",
+     "a8": "Mohon maaf. Lusa jam tiga sudah penuh.",
+     "a9": "Lusa yang kosong jam setengah lima. Hanya saja jamnya agak sore.",
+     "a10": "Jam setengah lima, ya. Kami tunggu lusa jam setengah lima.",
+     "a11": "Jam setengah lima kosong. Lusa jam setengah lima, bisa?",
+     "a12": "Jumat pagi, ya. Kami tunggu hari Jumat jam sepuluh.",
+     "s5": "Rina, kalau gigi sakit, apa yang kamu lakukan?",
+     "s6": "Betul. Tidak takut dokter gigi?",
+     "s7": "Begitu. Tapi kalau tidak sembuh, bagaimana?",
+     "s8": "Waktu kecil saya juga takut. Rina, bicaramu bagus.",
+     "s9": "Hebat. Saya agak tidak suka.",
+     "s10": "Saya langsung ke dokter gigi. Rina, bicaramu bagus.",
+     "s11": "Bagus. Latihan hari ini jadi berguna, ya."
+    },
+    "intent": {
+     "t1": [
+      "Jawab, lalu tanya balik",
+      "Cerita gigimu agak sakit"
+     ],
+     "t2": [
+      "Jawab pernah, lalu tanya caranya",
+      "Jawab belum, lalu pastikan caranya"
+     ],
+     "t3": [
+      "Tunjukkan kamu mau berlatih",
+      "Ulangi katanya, lalu tanya latihannya"
+     ],
+     "t4": [
+      "Buka telepon dan sebut keperluanmu",
+      "Sebut namamu dulu"
+     ],
+     "t5": [
+      "Minta lusa jam tiga",
+      "Minta lusa, lalu tanya jam yang kosong"
+     ],
+     "t6": [
+      "Tawarkan jam lain",
+      "Ulangi yang kamu dengar, lalu tanya jam kosong"
+     ],
+     "t7": [
+      "Tawarkan hari lain",
+      "Terima jam setengah lima"
+     ],
+     "t8": [
+      "Tutup telepon dengan sopan",
+      "Ucapkan terima kasih, lalu tutup"
+     ],
+     "t9": [
+      "Bilang langsung ke dokter gigi, dengan alasannya",
+      "Bilang minum obat dulu"
+     ],
+     "t10": [
+      "Jawab, lalu tanya Sensei",
+      "Jawab singkat"
+     ],
+     "t11": [
+      "Jawab, lalu tanya Sensei",
+      "Jawab singkat"
+     ]
+    }
+   },
+   "en": {
+    "title": "Today you change a dental appointment by phone.",
+    "call": [
+     "Calling the dental clinic",
+     "アンディさん plays the receptionist. The answers may surprise you."
+    ],
+    "card": [
+     "You call the dental clinic",
+     "Move your appointment to another day. Settle:",
+     "Which day",
+     "What time"
+    ],
+    "redo": "Repeat the call",
+    "mean": {
+     "s1": "Hello everyone. How have you been feeling lately?",
+     "s2": "I am well too. Thank you.",
+     "s3": "That sounds hard. You should see a dentist soon.",
+     "s4": "Today we talk about appointments. Min, please ask Andi.",
+     "m1": "Andi, have you been to the dentist lately?",
+     "a1": "Yes, last month. How about you, Min?",
+     "m2": "I am scared of dentists, so I can hardly go.",
+     "a2": "I see. Rina, have you ever booked a dentist?",
+     "a3": "I always book by phone. Shall we practise a phone call today?",
+     "a4": "Yes, you can do it by phone. Shall we practise a phone call today?",
+     "a5": "Good. Then I will be the receptionist.",
+     "a6": "Changing an appointment. I will be the receptionist.",
+     "a7": "Manabi Dental. You would like to change your appointment. When would suit you?",
+     "a8": "I am sorry. Three o'clock the day after tomorrow is full.",
+     "a9": "Half past four is free the day after tomorrow. It is a little late, though.",
+     "a10": "Half past four. We will see you the day after tomorrow at half past four.",
+     "a11": "Half past four is free. Is half past four the day after tomorrow all right?",
+     "a12": "Friday morning. We will see you on Friday at ten.",
+     "s5": "Rina, what do you do when a tooth starts to hurt?",
+     "s6": "Right. Are you not scared of the dentist?",
+     "s7": "I see. But what if it does not get better?",
+     "s8": "I was scared as a child too. Rina, you spoke well.",
+     "s9": "Impressive. I am not so good with it.",
+     "s10": "I go to the dentist straight away. Rina, you spoke well.",
+     "s11": "Good. Today's practice will be useful."
+    },
+    "intent": {
+     "t1": [
+      "Answer, then ask back",
+      "Say your tooth hurts a little"
+     ],
+     "t2": [
+      "Say yes, then ask how",
+      "Say not yet, then check how"
+     ],
+     "t3": [
+      "Show you want to practise",
+      "Repeat the word, then ask about it"
+     ],
+     "t4": [
+      "Open the call and say why",
+      "Give your name first"
+     ],
+     "t5": [
+      "Ask for three the day after tomorrow",
+      "Ask for that day, then which time is free"
+     ],
+     "t6": [
+      "Offer another time",
+      "Repeat what you heard, then ask what is free"
+     ],
+     "t7": [
+      "Offer another day",
+      "Accept half past four"
+     ],
+     "t8": [
+      "Close the call politely",
+      "Say thanks, then close"
+     ],
+     "t9": [
+      "Say you go at once, with a reason",
+      "Say you take medicine first"
+     ],
+     "t10": [
+      "Answer, then ask Sensei",
+      "Give a short answer"
+     ],
+     "t11": [
+      "Answer, then ask Sensei",
+      "Give a short answer"
+     ]
+    }
+   },
+   "ja": {
+    "title": "今日は電話で歯医者の予約を変えます。",
+    "call": [
+     "歯医者に電話します",
+     "アンディさんが受付の人です。"
+    ],
+    "card": [
+     "歯医者に電話します",
+     "予約をほかの日に変えましょう。決めること：",
+     "何曜日",
+     "何時"
+    ],
+    "redo": "電話をもう一度"
+   }
+  }
+ },
+ "phone": {
+  "level": 4,
+  "big": "[友|とも]だちを[誘|さそ]う",
+  "said": {
+   "s1": "[皆|みな]さん、こんにちは。[週末|しゅうまつ]は[何|なに]をしましたか。",
+   "s2": "[私|わたし]は[友|とも]だちと[食事|しょくじ]をしました。[楽|たの]しかったですよ。",
+   "s3": "いいですね。[休|やす]むことも[大切|たいせつ]です。",
+   "s4": "[今日|きょう]は[友|とも]だちを[誘|さそ]う[練習|れんしゅう]です。[友|とも]だちの[言葉|ことば]で[話|はな]しましょう。ミンさん、どうぞ。",
+   "m1": "アンディ、[今度|こんど]の[土曜日|どようび]、ひま？",
+   "a1": "うん、ひまだよ。ミンは？",
+   "m2": "[私|わたし]は[土曜日|どようび]、アルバイトがあるんだ。",
+   "a2": "そっか、[残念|ざんねん]。リナは？[土曜日|どようび]、ひま？",
+   "a3": "[映画|えいが]を[見|み]に[行|い]かない？[新|あたら]しい[映画|えいが]が[始|はじ]まったんだ。",
+   "a4": "[日曜日|にちようび]でもいいよ。[映画|えいが]を[見|み]に[行|い]かない？",
+   "a5": "よかった。じゃ、あとで[電話|でんわ]してね。",
+   "a6": "アニメの[映画|えいが]だよ。じゃ、あとで[電話|でんわ]してね。",
+   "a7": "うん、[大丈夫|だいじょうぶ]だよ。[映画|えいが]、[何時|なんじ]に[会|あ]う？",
+   "a8": "あ、ごめん。[十二|じゅうに][時|じ]はまだアルバイトなんだ。",
+   "a9": "[一時|いちじ]がいいな。でも、その[前|まえ]にお[昼|ひる]を[食|た]べたいんだけど。",
+   "a10": "うん、[分|わ]かった。じゃ、[一時|いちじ]に[駅|えき]の[前|まえ]でね。",
+   "a11": "[十二|じゅうに][時|じ][半|はん]に[終|お]わるよ。[一時|いちじ]に[駅|えき]の[前|まえ]でどう？",
+   "a12": "いいね。じゃ、[一時|いちじ]に[駅|えき]の[前|まえ]のカフェでね。",
+   "s5": "リナさん、どんな[映画|えいが]が[好|す]きですか。",
+   "s6": "いいですね。よく[映画|えいが][館|かん]で[見|み]ますか。",
+   "s7": "そうですか。じゃ、[休|やす]みの[日|ひ]は[何|なに]をしますか。",
+   "s8": "[私|わたし]はあまり[行|い]きません。[家|いえ]で[見|み]るのが[好|す]きです。リナさん、よく[話|はな]せましたね。",
+   "s9": "[家|いえ]でゆっくり[見|み]るのもいいですね。",
+   "s10": "[私|わたし]は[本|ほん]を[読|よ]みます。リナさん、よく[話|はな]せましたね。",
+   "s11": "いいですね。どんな[音楽|おんがく]か、[今度|こんど][教|おし]えてください。"
+  },
+  "turns": {
+   "t1": [
+    "[映画|えいが]を[見|み]ました。[先生|せんせい]は[何|なに]をしましたか。",
+    "[家|いえ]でゆっくりしました。"
+   ],
+   "t2": [
+    "うん、ひまだよ。[何|なに]かするの？",
+    "[土曜日|どようび]はちょっと。[日曜日|にちようび]ならひまだよ。"
+   ],
+   "t3": [
+    "いいね。[私|わたし]も[見|み]たかったんだ。",
+    "[映画|えいが]？どんな[映画|えいが]？"
+   ],
+   "t4": [
+    "もしもし、アンディ？[今|いま]、[大丈夫|だいじょうぶ]？",
+    "もしもし、リナだけど。[今|いま]、[話|はな]せる？"
+   ],
+   "t5": [
+    "[十二|じゅうに][時|じ]に[駅|えき]で[会|あ]わない？",
+    "[駅|えき]で[会|あ]おうよ。[何時|なんじ]がいい？"
+   ],
+   "t6": [
+    "じゃ、[一時|いちじ]はどう？",
+    "アルバイト？[何時|なんじ]に[終|お]わるの？"
+   ],
+   "t7": [
+    "じゃ、[駅|えき]の[前|まえ]のカフェで[食|た]べない？",
+    "ごめん、お[昼|ひる]は[食|た]べてから[行|い]くよ。"
+   ],
+   "t8": [
+    "うん、[分|わ]かった。じゃ、またね。",
+    "[一時|いちじ]だね。[分|わ]かった。じゃ、またね。"
+   ],
+   "t9": [
+    "アニメが[好|す]きです。[絵|え]がきれいですから。",
+    "[映画|えいが]はあまり[見|み]ません。"
+   ],
+   "t10": [
+    "はい、[月|つき]に[一回|いっかい]ぐらい[行|い]きます。[先生|せんせい]はよく[行|い]きますか。",
+    "いいえ、[家|いえ]で[見|み]ることが[多|おお]いです。"
+   ],
+   "t11": [
+    "よく[散歩|さんぽ]をします。[先生|せんせい]は[何|なに]をしますか。",
+    "[音楽|おんがく]を[聞|き]いています。"
+   ]
+  },
+  "seconds": {
+   "s1": 3.67,
+   "s2": 3.49,
+   "s3": 2.51,
+   "s4": 6.14,
+   "m1": 3.08,
+   "a1": 2.67,
+   "m2": 2.99,
+   "a2": 4.64,
+   "a3": 3.9,
+   "a4": 3.2,
+   "a5": 3.06,
+   "a6": 3.54,
+   "a7": 4.42,
+   "a8": 3.65,
+   "a9": 4.29,
+   "a10": 4.39,
+   "a11": 3.57,
+   "a12": 3.88,
+   "s5": 2.42,
+   "s6": 2.46,
+   "s7": 3.46,
+   "s8": 5.42,
+   "s9": 1.94,
+   "s10": 3.73,
+   "s11": 3.65
+  },
+  "text": {
+   "id": {
+    "title": "Hari ini kamu mengajak teman menonton film dengan bahasa santai.",
+    "call": [
+     "Menelepon アンディさん",
+     "Dengan teman, pakai bentuk santai. Jawabannya bisa di luar dugaan."
+    ],
+    "card": [
+     "Kamu menelepon アンディさん",
+     "Buat janji menonton film. Cari tahu:",
+     "Jam berapa",
+     "Bertemu di mana"
+    ],
+    "redo": "Ulangi teleponnya",
+    "mean": {
+     "s1": "Halo semuanya. Akhir pekan kemarin melakukan apa?",
+     "s2": "Saya makan bersama teman. Menyenangkan.",
+     "s3": "Bagus. Istirahat juga penting.",
+     "s4": "Hari ini latihan mengajak teman. Pakai bahasa antarteman. Min, silakan.",
+     "m1": "Andi, Sabtu ini senggang?",
+     "a1": "Ya, senggang. Kalau Min?",
+     "m2": "Sabtu aku ada kerja paruh waktu.",
+     "a2": "Oh, sayang sekali. Kalau Rina? Sabtu senggang?",
+     "a3": "Mau nonton film? Ada film baru yang mulai tayang.",
+     "a4": "Minggu juga boleh. Mau nonton film?",
+     "a5": "Syukurlah. Nanti telepon aku, ya.",
+     "a6": "Film anime. Nanti telepon aku, ya.",
+     "a7": "Ya, bisa. Filmnya, kita ketemu jam berapa?",
+     "a8": "Ah, maaf. Jam dua belas aku masih kerja.",
+     "a9": "Enaknya jam satu. Tapi sebelumnya aku mau makan siang dulu.",
+     "a10": "Oke. Kalau begitu jam satu di depan stasiun.",
+     "a11": "Selesai jam setengah satu. Jam satu di depan stasiun, bagaimana?",
+     "a12": "Boleh. Kalau begitu jam satu di kafe depan stasiun.",
+     "s5": "Rina, suka film seperti apa?",
+     "s6": "Bagus. Sering menonton di bioskop?",
+     "s7": "Begitu ya. Lalu hari libur biasanya melakukan apa?",
+     "s8": "Saya jarang pergi. Saya suka menonton di rumah. Rina, bicaramu bagus.",
+     "s9": "Menonton santai di rumah juga enak.",
+     "s10": "Saya membaca buku. Rina, bicaramu bagus.",
+     "s11": "Bagus. Lain kali ceritakan musiknya seperti apa."
+    },
+    "intent": {
+     "t1": [
+      "Jawab, lalu tanya balik",
+      "Bilang kamu santai di rumah"
+     ],
+     "t2": [
+      "Jawab senggang, lalu tanya rencananya",
+      "Tolak halus, lalu tawarkan hari Minggu"
+     ],
+     "t3": [
+      "Tunjukkan kamu juga mau menonton",
+      "Ulangi katanya, lalu tanya filmnya"
+     ],
+     "t4": [
+      "Sapa, lalu tanya apakah dia bisa bicara",
+      "Sebut namamu dulu"
+     ],
+     "t5": [
+      "Usulkan jam dua belas di stasiun",
+      "Tanya dulu dia lebih suka jam berapa"
+     ],
+     "t6": [
+      "Tawarkan jam lain",
+      "Ulangi yang kamu dengar, lalu tanya selesainya"
+     ],
+     "t7": [
+      "Ajak makan di kafe depan stasiun",
+      "Bilang kamu makan dulu sebelum berangkat"
+     ],
+     "t8": [
+      "Tutup percakapan",
+      "Pastikan jamnya, lalu tutup"
+     ],
+     "t9": [
+      "Cerita film kesukaanmu dengan alasannya",
+      "Bilang jarang menonton film"
+     ],
+     "t10": [
+      "Jawab, lalu tanya Sensei",
+      "Jawab singkat"
+     ],
+     "t11": [
+      "Jawab, lalu tanya Sensei",
+      "Jawab singkat"
+     ]
+    }
+   },
+   "en": {
+    "title": "Today you invite a friend to a film in casual speech.",
+    "call": [
+     "Calling アンディさん",
+     "With friends, use the casual form. The answers may surprise you."
+    ],
+    "card": [
+     "You call アンディさん",
+     "Make plans to see a film. Find out:",
+     "What time",
+     "Where to meet"
+    ],
+    "redo": "Repeat the call",
+    "mean": {
+     "s1": "Hello everyone. What did you do at the weekend?",
+     "s2": "I had a meal with a friend. It was fun.",
+     "s3": "Good. Resting matters too.",
+     "s4": "Today we practise inviting a friend. Speak the way friends do. Min, go ahead.",
+     "m1": "Andi, are you free this Saturday?",
+     "a1": "Yes, I am. How about you, Min?",
+     "m2": "I have my part-time job on Saturday.",
+     "a2": "Oh, that is a pity. Rina? Are you free on Saturday?",
+     "a3": "Shall we go and see a film? A new one has just started.",
+     "a4": "Sunday is fine too. Shall we go and see a film?",
+     "a5": "Great. Call me later.",
+     "a6": "It is an animated film. Call me later.",
+     "a7": "Yes, I can talk. What time shall we meet for the film?",
+     "a8": "Oh, sorry. At twelve I am still at work.",
+     "a9": "One o'clock would be good. But I want lunch before that.",
+     "a10": "All right. One o'clock in front of the station.",
+     "a11": "I finish at half past twelve. How about one in front of the station?",
+     "a12": "Nice. One o'clock at the café in front of the station.",
+     "s5": "Rina, what kind of films do you like?",
+     "s6": "Nice. Do you often watch at the cinema?",
+     "s7": "I see. Then what do you do on days off?",
+     "s8": "I do not go much. I like watching at home. Rina, you spoke well.",
+     "s9": "Watching at home is nice too.",
+     "s10": "I read books. Rina, you spoke well.",
+     "s11": "Nice. Tell me about the music next time."
+    },
+    "intent": {
+     "t1": [
+      "Answer, then ask back",
+      "Say you relaxed at home"
+     ],
+     "t2": [
+      "Say you are free, then ask the plan",
+      "Decline gently, then offer Sunday"
+     ],
+     "t3": [
+      "Show you wanted to see it too",
+      "Repeat the word, then ask which film"
+     ],
+     "t4": [
+      "Greet, then ask if he can talk",
+      "Give your name first"
+     ],
+     "t5": [
+      "Suggest twelve at the station",
+      "Ask which time he prefers"
+     ],
+     "t6": [
+      "Offer another time",
+      "Repeat what you heard, then ask when it ends"
+     ],
+     "t7": [
+      "Suggest lunch at the station café",
+      "Say you will eat before you come"
+     ],
+     "t8": [
+      "Close the talk",
+      "Confirm the time, then close"
+     ],
+     "t9": [
+      "Say what you like, with a reason",
+      "Say you rarely watch films"
+     ],
+     "t10": [
+      "Answer, then ask Sensei",
+      "Give a short answer"
+     ],
+     "t11": [
+      "Answer, then ask Sensei",
+      "Give a short answer"
+     ]
+    }
+   },
+   "ja": {
+    "title": "今日は友だちを映画に誘います。",
+    "call": [
+     "アンディさんに電話します",
+     "友だちには、ふつうの形で話しましょう。"
+    ],
+    "card": [
+     "アンディさんに電話します",
+     "映画の約束をしましょう。決めること：",
+     "何時",
+     "どこで会うか"
+    ],
+    "redo": "電話をもう一度"
+   }
+  }
+ },
+ "home": {
+  "level": 3,
+  "big": "[頼|たの]みごとをする",
+  "said": {
+   "s1": "[皆|みな]さん、こんにちは。[今日|きょう]は[朝|あさ]ご[飯|はん]を[食|た]べてきましたか。",
+   "s2": "[私|わたし]はパンと[卵|たまご]を[食|た]べました。しっかり[食|た]べると[元気|げんき]が[出|で]ますね。",
+   "s3": "そうですか。お[昼|ひる]はしっかり[食|た]べてくださいね。",
+   "s4": "[今日|きょう]は[頼|たの]みごとの[練習|れんしゅう]です。ミンさん、アンディさんに[何|なに]か[頼|たの]んでみてください。",
+   "m1": "アンディさん、[悪|わる]いんだけど、[帰|かえ]りに[牛乳|ぎゅうにゅう]を[買|か]ってきてくれない？",
+   "a1": "いいよ。ほかに[何|なに]か[要|い]るものある？",
+   "m2": "ううん、[牛乳|ぎゅうにゅう]だけで[大丈夫|だいじょうぶ]。ありがとう、[助|たす]かる。",
+   "a2": "どういたしまして。リナさんは、だれかに[買|か]い[物|もの]を[頼|たの]むことある？",
+   "a3": "できるだけ[買|か]ってくるよ。そうだ、[今日|きょう]の[晩|ばん]ご[飯|はん]、[一緒|いっしょ]に[作|つく]らない？",
+   "a4": "えらいね。そうだ、[今日|きょう]の[晩|ばん]ご[飯|はん]、[一緒|いっしょ]に[作|つく]らない？",
+   "a5": "よかった。[足|た]りないものがあったら、あとで[電話|でんわ]して。",
+   "a6": "カレーにしようと[思|おも]ってる。[足|た]りないものがあったら、あとで[電話|でんわ]して。",
+   "a7": "うん、[今|いま]、スーパーにいるよ。[何|なに]か[買|か]ってきてほしいものある？",
+   "a8": "あ、ごめん。[卵|たまご]はもう[売|う]り[切|き]れてたんだ。",
+   "a9": "[卵|たまご]はあるよ。でも、[十個|じゅっこ][入|い]りしか[残|のこ]ってないけど。",
+   "a10": "[分|わ]かった。じゃ、それを[買|か]って[帰|かえ]るね。",
+   "a11": "[駅前|えきまえ]の[店|みせ]にはあると[思|おも]う。[帰|かえ]りに[寄|よ]ってみるよ。",
+   "a12": "あ、[奥|おく]に[六個|ろっこ][入|い]りがあった。じゃ、これを[買|か]って[帰|かえ]るね。",
+   "s5": "リナさん、[頼|たの]みごとをするとき、どんなことに[気|き]をつけていますか。",
+   "s6": "いいですね。では、[頼|たの]みを[断|ことわ]られたら、どうしますか。",
+   "s7": "そうですか。では、[最近|さいきん]だれかに[何|なに]か[頼|たの]みましたか。",
+   "s8": "[私|わたし]は[少|すこ]し[待|ま]ってから、もう[一度|いちど]お[願|ねが]いします。リナさん、よく[話|はな]せましたね。",
+   "s9": "それも[一|ひと]つの[方法|ほうほう]ですね。[無理|むり]はしないでくださいね。",
+   "s10": "[私|わたし]は[同僚|どうりょう]に[仕事|しごと]を[少|すこ]しお[願|ねが]いしました。リナさん、よく[話|はな]せましたね。",
+   "s11": "そうですか。[困|こま]ったときは、[遠慮|えんりょ]しないで[頼|たの]んでくださいね。"
+  },
+  "turns": {
+   "t1": [
+    "はい、[食|た]べてきました。[先生|せんせい]は[何|なに]を[食|た]べましたか。",
+    "いいえ、[時間|じかん]がなくて[食|た]べられませんでした。"
+   ],
+   "t2": [
+    "うん、よくあるよ。アンディさんは[頼|たの]まれたら、どうする？",
+    "あまりないかな。[自分|じぶん]で[行|い]くほうが[多|おお]いよ。"
+   ],
+   "t3": [
+    "いいね。[何|なに]を[作|つく]るか[楽|たの]しみ。",
+    "[晩|ばん]ご[飯|はん]？[何|なに]を[作|つく]るつもり？"
+   ],
+   "t4": [
+    "もしもし、アンディさん？[今|いま]、ちょっといい？",
+    "もしもし、リナだけど。まだ[外|そと]にいる？"
+   ],
+   "t5": [
+    "[卵|たまご]を[買|か]ってきてくれない？",
+    "お[願|ねが]いがあるんだけど、[卵|たまご]はまだ[売|う]ってる？"
+   ],
+   "t6": [
+    "じゃ、[代|か]わりに[豆腐|とうふ]を[買|か]ってきてくれる？",
+    "[売|う]り[切|き]れ？ほかの[店|みせ]にもないかな。"
+   ],
+   "t7": [
+    "[十個|じゅっこ]は[多|おお]いなあ。ほかのサイズはない？",
+    "[十個|じゅっこ][入|い]りでいいよ。お[願|ねが]い。"
+   ],
+   "t8": [
+    "うん、お[願|ねが]い。じゃ、あとでね。",
+    "[分|わ]かった。ありがとう、[助|たす]かる。じゃ、あとでね。"
+   ],
+   "t9": [
+    "[相手|あいて]が[忙|いそが]しくないか、[確|たし]かめるようにしています。",
+    "[特|とく]に[考|かんが]えたことはありません。"
+   ],
+   "t10": [
+    "ほかの[人|ひと]に[頼|たの]みます。[先生|せんせい]ならどうしますか。",
+    "[自分|じぶん]でやることにします。"
+   ],
+   "t11": [
+    "はい、[友|とも]だちに[引|ひ]っ[越|こ]しの[手伝|てつだ]いを[頼|たの]みました。[先生|せんせい]はどうですか。",
+    "いいえ、[最近|さいきん]は[頼|たの]んでいません。"
+   ]
+  },
+  "seconds": {
+   "s1": 3.88,
+   "s2": 3.97,
+   "s3": 2.99,
+   "s4": 4.92,
+   "m1": 4.66,
+   "a1": 2.41,
+   "m2": 4.22,
+   "a2": 4.5,
+   "a3": 5.32,
+   "a4": 4.65,
+   "a5": 3.75,
+   "a6": 4.63,
+   "a7": 5.08,
+   "a8": 3.5,
+   "a9": 3.99,
+   "a10": 3.07,
+   "a11": 3.56,
+   "a12": 4.73,
+   "s5": 4.28,
+   "s6": 4.05,
+   "s7": 3.74,
+   "s8": 5.15,
+   "s9": 3.32,
+   "s10": 4.87,
+   "s11": 4.0
+  },
+  "text": {
+   "id": {
+    "title": "Hari ini kamu meminta tolong teman serumah lewat telepon.",
+    "call": [
+     "Menelepon アンディさん",
+     "Dia sedang di supermarket. Jawabannya bisa di luar dugaan."
+    ],
+    "card": [
+     "Kamu menelepon アンディさん",
+     "Dia sedang di supermarket. Minta tolong belikan bahan. Pastikan:",
+     "Barang yang dibeli",
+     "Dia menyanggupinya"
+    ],
+    "redo": "Ulangi teleponnya",
+    "mean": {
+     "s1": "Halo semuanya. Hari ini sudah sarapan sebelum datang?",
+     "s2": "Saya makan roti dan telur. Kalau makan cukup, badan jadi bertenaga.",
+     "s3": "Begitu ya. Makan siangnya yang cukup, ya.",
+     "s4": "Hari ini latihan meminta tolong. Min, coba minta tolong sesuatu ke Andi.",
+     "m1": "Andi, maaf merepotkan, pulang nanti bisa belikan susu?",
+     "a1": "Boleh. Ada lagi yang perlu?",
+     "m2": "Tidak, susu saja cukup. Terima kasih, aku terbantu.",
+     "a2": "Sama-sama. Rina pernah minta orang lain membelikan sesuatu?",
+     "a3": "Sebisa mungkin aku belikan. Oh ya, makan malam hari ini mau masak bersama?",
+     "a4": "Hebat. Oh ya, makan malam hari ini mau masak bersama?",
+     "a5": "Syukurlah. Kalau ada yang kurang, nanti telepon aku.",
+     "a6": "Rencananya kari. Kalau ada yang kurang, nanti telepon aku.",
+     "a7": "Ya, aku sedang di supermarket. Ada yang mau dibelikan?",
+     "a8": "Ah, maaf. Telurnya sudah habis.",
+     "a9": "Telur ada. Tapi yang tersisa cuma isi sepuluh.",
+     "a10": "Oke. Kalau begitu aku beli itu lalu pulang.",
+     "a11": "Kurasa di toko depan stasiun ada. Pulang nanti aku mampir.",
+     "a12": "Ah, di belakang ada yang isi enam. Aku beli ini lalu pulang.",
+     "s5": "Rina, waktu meminta tolong, apa yang kamu perhatikan?",
+     "s6": "Bagus. Lalu kalau permintaanmu ditolak, bagaimana?",
+     "s7": "Begitu ya. Lalu akhir-akhir ini pernah minta tolong ke seseorang?",
+     "s8": "Saya menunggu sebentar, lalu meminta sekali lagi. Rina, bicaramu bagus.",
+     "s9": "Itu juga salah satu cara. Jangan memaksakan diri, ya.",
+     "s10": "Saya meminta rekan kerja mengerjakan sedikit pekerjaan. Rina, bicaramu bagus.",
+     "s11": "Begitu ya. Kalau sedang kesulitan, jangan sungkan minta tolong."
+    },
+    "intent": {
+     "t1": [
+      "Jawab, lalu tanya balik",
+      "Bilang tidak sempat sarapan"
+     ],
+     "t2": [
+      "Jawab sering, lalu tanya dia",
+      "Bilang lebih sering pergi sendiri"
+     ],
+     "t3": [
+      "Tunjukkan kamu menantikannya",
+      "Ulangi katanya, lalu tanya mau masak apa"
+     ],
+     "t4": [
+      "Sapa, lalu tanya apakah dia ada waktu",
+      "Sebut namamu, lalu tanya dia di mana"
+     ],
+     "t5": [
+      "Langsung minta belikan telur",
+      "Buka dengan sopan, lalu tanya telurnya masih ada"
+     ],
+     "t6": [
+      "Minta barang pengganti",
+      "Ulangi yang kamu dengar, lalu tanya toko lain"
+     ],
+     "t7": [
+      "Bilang terlalu banyak, lalu tanya ukuran lain",
+      "Terima yang isi sepuluh"
+     ],
+     "t8": [
+      "Tutup percakapan",
+      "Ucapkan terima kasih, lalu tutup"
+     ],
+     "t9": [
+      "Cerita hal yang kamu perhatikan",
+      "Bilang belum pernah memikirkannya"
+     ],
+     "t10": [
+      "Jawab, lalu tanya Sensei",
+      "Jawab singkat"
+     ],
+     "t11": [
+      "Jawab, lalu tanya Sensei",
+      "Jawab singkat"
+     ]
+    }
+   },
+   "en": {
+    "title": "Today you ask a housemate for a favour by phone.",
+    "call": [
+     "Calling アンディさん",
+     "He is at the supermarket. The answers may surprise you."
+    ],
+    "card": [
+     "You call アンディさん",
+     "He is at the supermarket. Ask him to buy something. Settle:",
+     "What he buys",
+     "He agrees to do it"
+    ],
+    "redo": "Repeat the call",
+    "mean": {
+     "s1": "Hello everyone. Did you have breakfast before coming today?",
+     "s2": "I had bread and eggs. A proper meal gives you energy.",
+     "s3": "I see. Have a proper lunch, then.",
+     "s4": "Today we practise asking for favours. Min, try asking Andi for something.",
+     "m1": "Andi, sorry to ask, but could you buy milk on your way home?",
+     "a1": "Sure. Anything else you need?",
+     "m2": "No, just milk. Thanks, that helps.",
+     "a2": "You are welcome. Rina, do you ever ask someone to shop for you?",
+     "a3": "I buy it if I can. By the way, shall we cook dinner together tonight?",
+     "a4": "Good for you. By the way, shall we cook dinner together tonight?",
+     "a5": "Great. If something is missing, call me later.",
+     "a6": "I am thinking of curry. If something is missing, call me later.",
+     "a7": "Yes, I am at the supermarket now. Anything you want me to buy?",
+     "a8": "Oh, sorry. The eggs were already sold out.",
+     "a9": "They have eggs. But only packs of ten are left.",
+     "a10": "Got it. I will buy that and come home.",
+     "a11": "I think the shop by the station has some. I will stop by on the way home.",
+     "a12": "Oh, there was a pack of six at the back. I will buy this and come home.",
+     "s5": "Rina, what do you keep in mind when you ask a favour?",
+     "s6": "Good. And what do you do if you are turned down?",
+     "s7": "I see. Have you asked anyone for something lately?",
+     "s8": "I wait a little and ask once more. Rina, you spoke well.",
+     "s9": "That is one way too. Do not push yourself.",
+     "s10": "I asked a colleague to take a little work. Rina, you spoke well.",
+     "s11": "I see. When you are stuck, do not hesitate to ask."
+    },
+    "intent": {
+     "t1": [
+      "Answer, then ask back",
+      "Say you had no time to eat"
+     ],
+     "t2": [
+      "Say often, then ask him",
+      "Say you mostly go yourself"
+     ],
+     "t3": [
+      "Show you look forward to it",
+      "Repeat the word, then ask what to cook"
+     ],
+     "t4": [
+      "Greet, then ask if he has a moment",
+      "Give your name, then ask where he is"
+     ],
+     "t5": [
+      "Ask him to buy eggs",
+      "Open politely, then ask if eggs are left"
+     ],
+     "t6": [
+      "Ask for something else instead",
+      "Repeat what you heard, then ask about other shops"
+     ],
+     "t7": [
+      "Say ten is too many, then ask for another size",
+      "Accept the pack of ten"
+     ],
+     "t8": [
+      "Close the talk",
+      "Say thanks, then close"
+     ],
+     "t9": [
+      "Say what you keep in mind",
+      "Say you never thought about it"
+     ],
+     "t10": [
+      "Answer, then ask Sensei",
+      "Give a short answer"
+     ],
+     "t11": [
+      "Answer, then ask Sensei",
+      "Give a short answer"
+     ]
+    }
+   },
+   "ja": {
+    "title": "今日は電話で頼みごとをします。",
+    "call": [
+     "アンディさんに電話します",
+     "アンディさんは今スーパーにいます。"
+    ],
+    "card": [
+     "アンディさんに電話します",
+     "買い物を頼みましょう。決めること：",
+     "買う物",
+     "引き受けてもらう"
+    ],
+    "redo": "電話をもう一度"
+   }
+  }
+ },
+ "office": {
+  "level": 2,
+  "big": "[日程|にってい]を[調整|ちょうせい]する",
+  "said": {
+   "s1": "[皆|みな]さん、こんにちは。[最近|さいきん]、お[仕事|しごと]や[勉強|べんきょう]は[忙|いそが]しいですか。",
+   "s2": "[私|わたし]も[今週|こんしゅう]は[会議|かいぎ]が[多|おお]くて、ばたばたしています。",
+   "s3": "それはよかったですね。[余裕|よゆう]があるうちに、[準備|じゅんび]を[進|すす]めましょう。",
+   "s4": "[今日|きょう]は[仕事|しごと]の[日程|にってい]を[調整|ちょうせい]する[練習|れんしゅう]です。ミンさん、アンディさんに[来週|らいしゅう]の[予定|よてい]を[聞|き]いてください。",
+   "m1": "アンディさん、[来週|らいしゅう]の[会議|かいぎ]の[件|けん]ですが、ご[都合|つごう]はいかがでしょうか。",
+   "a1": "[火曜日|かようび]でしたら[空|あ]いております。ミンさんはいかがですか。",
+   "m2": "[申|もう]し[訳|わけ]ありません。[火曜日|かようび]は[出張|しゅっちょう]が[入|はい]っておりまして。",
+   "a2": "そうですか。リナさんは、[来週|らいしゅう]のご[予定|よてい]はいかがですか。",
+   "a3": "[資料|しりょう]は[私|わたし]のほうで[用意|ようい]いたします。[詳|くわ]しい[時間|じかん]は、お[電話|でんわ]で[決|き]めませんか。",
+   "a4": "[水曜日|すいようび]ですね。[確認|かくにん]いたします。[詳|くわ]しい[時間|じかん]は、お[電話|でんわ]で[決|き]めませんか。",
+   "a5": "では、のちほどお[電話|でんわ]をお[待|ま]ちしております。",
+   "a6": "[午後|ごご]でしたら、いつでも[結構|けっこう]です。お[電話|でんわ]をお[待|ま]ちしております。",
+   "a7": "はい、[大丈夫|だいじょうぶ]です。[会議|かいぎ]は[何時|なんじ]からにいたしましょうか。",
+   "a8": "[申|もう]し[訳|わけ]ございません。[午前|ごぜん][中|ちゅう]は[別|べつ]の[打|う]ち[合|あ]わせが[入|はい]っておりまして。",
+   "a9": "[午後|ごご][二|に][時|じ]からですと[助|たす]かります。ただ、[会議|かいぎ][室|しつ]が[空|あ]いているかどうか、まだ[分|わ]からないのですが。",
+   "a10": "ありがとうございます。では、[午後|ごご][二|に][時|じ]からということで、よろしくお[願|ねが]いいたします。",
+   "a11": "[正午|しょうご]には[終|お]わる[予定|よてい]です。[午後|ごご][二|に][時|じ]からでしたら、[確実|かくじつ]に[出席|しゅっせき]できます。",
+   "a12": "それは[助|たす]かります。では、[午後|ごご][二|に][時|じ]からオンラインでお[願|ねが]いいたします。",
+   "s5": "リナさん、[仕事|しごと]の[電話|でんわ]で、[難|むずか]しいと[感|かん]じるのはどんなところですか。",
+   "s6": "なるほど。[敬語|けいご]に[慣|な]れるために、[何|なに]かしていることはありますか。",
+   "s7": "[確|たし]かに[電話|でんわ]は[聞|き]き[取|と]りにくいですね。[聞|き]き[取|と]れなかったときは、どうしていますか。",
+   "s8": "[私|わたし]は、よく[使|つか]う[表現|ひょうげん]をメモしておくことをおすすめします。リナさん、よく[話|はな]せましたね。",
+   "s9": "そうですか。まずは、[今日|きょう]の[表現|ひょうげん]を[一|ひと]つ[使|つか]ってみてください。",
+   "s10": "[私|わたし]も[同|おな]じようにお[願|ねが]いしています。リナさん、よく[話|はな]せましたね。",
+   "s11": "それはいい[方法|ほうほう]ですね。[相手|あいて]も[安心|あんしん]すると[思|おも]います。"
+  },
+  "turns": {
+   "t1": [
+    "はい、[少|すこ]し[忙|いそが]しいです。[先生|せんせい]はいかがですか。",
+    "いいえ、[今週|こんしゅう]は[落|お]ち[着|つ]いています。"
+   ],
+   "t2": [
+    "[火曜日|かようび]でしたら[出席|しゅっせき]できます。[資料|しりょう]はどなたが[用意|ようい]なさいますか。",
+    "あいにく[火曜日|かようび]は[難|むずか]しいのですが、[水曜日|すいようび]はいかがでしょうか。"
+   ],
+   "t3": [
+    "[承知|しょうち]しました。そうしていただけると[助|たす]かります。",
+    "お[電話|でんわ]、ですか。いつごろおかけすればよろしいでしょうか。"
+   ],
+   "t4": [
+    "お[忙|いそが]しいところ[恐|おそ]れ[入|い]ります。[会議|かいぎ]の[件|けん]で、[今|いま]お[時間|じかん]よろしいでしょうか。",
+    "お[世話|せわ]になっております。リナと[申|もう]します。[会議|かいぎ]の[件|けん]でお[電話|でんわ]いたしました。"
+   ],
+   "t5": [
+    "[午前|ごぜん][十|じゅう][時|じ]からでお[願|ねが]いできますでしょうか。",
+    "こちらは[何時|なんじ]でも[構|かま]いませんが、ご[希望|きぼう]はございますか。"
+   ],
+   "t6": [
+    "では、[午後|ごご][二|に][時|じ]からはいかがでしょうか。",
+    "[打|う]ち[合|あ]わせ、ですか。[何時|なんじ]ごろ[終|お]わるご[予定|よてい]でしょうか。"
+   ],
+   "t7": [
+    "でしたら、オンラインで[行|おこな]うのはいかがでしょうか。",
+    "[会議|かいぎ][室|しつ]はこちらで[確認|かくにん]しておきます。"
+   ],
+   "t8": [
+    "[承知|しょうち]いたしました。では、[失礼|しつれい]いたします。",
+    "[午後|ごご][二|に][時|じ]からですね。[承知|しょうち]いたしました。[失礼|しつれい]いたします。"
+   ],
+   "t9": [
+    "[敬語|けいご]を[使|つか]い[分|わ]けるところです。とっさに[言葉|ことば]が[出|で]てこないんです。",
+    "[相手|あいて]の[声|こえ]が[聞|き]き[取|と]りにくいところです。"
+   ],
+   "t10": [
+    "ドラマの[会話|かいわ]をまねしています。[先生|せんせい]のおすすめの[方法|ほうほう]はありますか。",
+    "[特|とく]に[何|なに]もしていません。"
+   ],
+   "t11": [
+    "もう[一度|いちど]おっしゃっていただけますか、とお[願|ねが]いしています。[先生|せんせい]はどうなさいますか。",
+    "[聞|き]こえたところを[繰|く]り[返|かえ]して、[確|たし]かめます。"
+   ]
+  },
+  "seconds": {
+   "s1": 4.66,
+   "s2": 3.33,
+   "s3": 3.94,
+   "s4": 5.83,
+   "m1": 4.48,
+   "a1": 3.42,
+   "m2": 3.73,
+   "a2": 3.97,
+   "a3": 5.41,
+   "a4": 5.66,
+   "a5": 2.82,
+   "a6": 4.35,
+   "a7": 4.35,
+   "a8": 4.43,
+   "a9": 6.21,
+   "a10": 5.65,
+   "a11": 5.06,
+   "a12": 4.57,
+   "s5": 4.33,
+   "s6": 3.87,
+   "s7": 4.52,
+   "s8": 5.49,
+   "s9": 3.9,
+   "s10": 4.04,
+   "s11": 3.34
+  },
+  "text": {
+   "id": {
+    "title": "Hari ini kamu mengatur jadwal rapat dengan bahasa hormat.",
+    "call": [
+     "Menelepon アンディさん",
+     "アンディさん berperan sebagai rekan dari perusahaan mitra. Jawabannya bisa di luar dugaan."
+    ],
+    "card": [
+     "Kamu menelepon perusahaan mitra",
+     "Tentukan jam rapat minggu depan. Pastikan:",
+     "Mulai jam berapa",
+     "Dia bisa hadir"
+    ],
+    "redo": "Ulangi teleponnya",
+    "mean": {
+     "s1": "Halo semuanya. Akhir-akhir ini pekerjaan atau belajarnya sibuk?",
+     "s2": "Minggu ini saya juga banyak rapat, jadi serba terburu-buru.",
+     "s3": "Syukurlah. Selagi longgar, mari siapkan segala sesuatunya.",
+     "s4": "Hari ini latihan mengatur jadwal kerja. Min, tolong tanyakan jadwal minggu depan ke Andi.",
+     "m1": "Pak Andi, soal rapat minggu depan, kapan Bapak bisa?",
+     "a1": "Kalau hari Selasa saya kosong. Bagaimana dengan Min?",
+     "m2": "Mohon maaf. Hari Selasa saya ada dinas luar.",
+     "a2": "Begitu ya. Kalau Rina, bagaimana jadwal minggu depan?",
+     "a3": "Bahannya saya yang siapkan. Jam pastinya kita tentukan lewat telepon, bagaimana?",
+     "a4": "Hari Rabu, ya. Saya periksa dulu. Jam pastinya kita tentukan lewat telepon, bagaimana?",
+     "a5": "Baik, saya tunggu teleponnya nanti.",
+     "a6": "Kalau siang, kapan saja bisa. Saya tunggu teleponnya.",
+     "a7": "Ya, bisa. Rapatnya mau mulai jam berapa?",
+     "a8": "Mohon maaf. Pagi hari saya sudah ada pertemuan lain.",
+     "a9": "Kalau mulai jam dua siang, saya terbantu. Hanya saja ruang rapatnya belum pasti kosong.",
+     "a10": "Terima kasih. Kalau begitu mulai jam dua siang, mohon kerja samanya.",
+     "a11": "Rencananya selesai tengah hari. Kalau mulai jam dua siang, saya pasti bisa hadir.",
+     "a12": "Itu sangat membantu. Kalau begitu mulai jam dua siang secara daring.",
+     "s5": "Rina, bagian mana dari telepon kerja yang terasa sulit?",
+     "s6": "Begitu. Ada yang kamu lakukan supaya terbiasa dengan bahasa hormat?",
+     "s7": "Memang telepon sulit didengar. Kalau tidak tertangkap, biasanya bagaimana?",
+     "s8": "Saya menyarankan mencatat ungkapan yang sering dipakai. Rina, bicaramu bagus.",
+     "s9": "Begitu ya. Pertama, coba pakai satu ungkapan hari ini.",
+     "s10": "Saya juga meminta dengan cara yang sama. Rina, bicaramu bagus.",
+     "s11": "Itu cara yang bagus. Lawan bicara pun jadi tenang."
+    },
+    "intent": {
+     "t1": [
+      "Jawab, lalu tanya balik dengan hormat",
+      "Bilang minggu ini sedang longgar"
+     ],
+     "t2": [
+      "Jawab bisa hadir, lalu tanya soal bahan",
+      "Tolak halus, lalu tawarkan hari Rabu"
+     ],
+     "t3": [
+      "Terima dengan sopan",
+      "Ulangi katanya, lalu tanya kapan menelepon"
+     ],
+     "t4": [
+      "Buka telepon dengan sopan",
+      "Sebut namamu dan keperluanmu"
+     ],
+     "t5": [
+      "Minta mulai jam sepuluh pagi",
+      "Tanya dulu keinginannya"
+     ],
+     "t6": [
+      "Tawarkan jam lain",
+      "Ulangi yang kamu dengar, lalu tanya selesainya"
+     ],
+     "t7": [
+      "Tawarkan rapat daring",
+      "Bilang kamu yang memeriksa ruangannya"
+     ],
+     "t8": [
+      "Tutup telepon dengan sopan",
+      "Pastikan jamnya, lalu tutup"
+     ],
+     "t9": [
+      "Cerita kesulitanmu dengan bahasa hormat",
+      "Bilang suaranya sulit didengar"
+     ],
+     "t10": [
+      "Jawab, lalu tanya Sensei",
+      "Jawab singkat"
+     ],
+     "t11": [
+      "Jawab, lalu tanya Sensei",
+      "Jawab singkat"
+     ]
+    }
+   },
+   "en": {
+    "title": "Today you arrange a meeting time in polite business Japanese.",
+    "call": [
+     "Calling アンディさん",
+     "アンディさん plays a contact at a partner company. The answers may surprise you."
+    ],
+    "card": [
+     "You call the partner company",
+     "Settle next week's meeting time. Confirm:",
+     "What time it starts",
+     "He can attend"
+    ],
+    "redo": "Repeat the call",
+    "mean": {
+     "s1": "Hello everyone. Have work or studies been busy lately?",
+     "s2": "I have many meetings this week too, so I am rushing about.",
+     "s3": "That is good. Let us prepare while there is time.",
+     "s4": "Today we practise arranging a work schedule. Min, please ask Andi about next week.",
+     "m1": "Andi, about next week's meeting, when would suit you?",
+     "a1": "Tuesday is free for me. How about you, Min?",
+     "m2": "I am sorry. I have a business trip on Tuesday.",
+     "a2": "I see. Rina, how is your schedule next week?",
+     "a3": "I will prepare the materials. Shall we fix the exact time by phone?",
+     "a4": "Wednesday. I will check. Shall we fix the exact time by phone?",
+     "a5": "Then I will wait for your call later.",
+     "a6": "Any time in the afternoon is fine. I will wait for your call.",
+     "a7": "Yes, I can talk. What time shall we start the meeting?",
+     "a8": "I am very sorry. I have another meeting in the morning.",
+     "a9": "From two in the afternoon would help. Only, I do not yet know whether the meeting room is free.",
+     "a10": "Thank you. Then from two in the afternoon. I look forward to it.",
+     "a11": "It should end at noon. From two in the afternoon I can certainly attend.",
+     "a12": "That helps a lot. Then online from two in the afternoon, please.",
+     "s5": "Rina, what do you find hard about work calls?",
+     "s6": "I see. Do you do anything to get used to honorific speech?",
+     "s7": "Calls are indeed hard to hear. What do you do when you miss something?",
+     "s8": "I recommend noting down expressions you use often. Rina, you spoke well.",
+     "s9": "I see. First, try using one of today's expressions.",
+     "s10": "I ask in the same way. Rina, you spoke well.",
+     "s11": "That is a good way. The other person feels reassured too."
+    },
+    "intent": {
+     "t1": [
+      "Answer, then ask back politely",
+      "Say this week is calm"
+     ],
+     "t2": [
+      "Say you can attend, then ask about materials",
+      "Decline gently, then offer Wednesday"
+     ],
+     "t3": [
+      "Accept politely",
+      "Repeat the word, then ask when to call"
+     ],
+     "t4": [
+      "Open the call politely",
+      "Give your name and reason"
+     ],
+     "t5": [
+      "Ask to start at ten in the morning",
+      "Ask his preference first"
+     ],
+     "t6": [
+      "Offer another time",
+      "Repeat what you heard, then ask when it ends"
+     ],
+     "t7": [
+      "Offer to meet online",
+      "Say you will check the room"
+     ],
+     "t8": [
+      "Close the call politely",
+      "Confirm the time, then close"
+     ],
+     "t9": [
+      "Talk about honorific speech",
+      "Say the voice is hard to hear"
+     ],
+     "t10": [
+      "Answer, then ask Sensei",
+      "Give a short answer"
+     ],
+     "t11": [
+      "Answer, then ask Sensei",
+      "Give a short answer"
+     ]
+    }
+   },
+   "ja": {
+    "title": "今日は敬語で会議の日程を調整します。",
+    "call": [
+     "アンディさんに電話します",
+     "アンディさんは取引先の担当者です。"
+    ],
+    "card": [
+     "取引先に電話します",
+     "来週の会議の時間を決めましょう。決めること：",
+     "開始時間",
+     "相手が出席できるか"
+    ],
+    "redo": "電話をもう一度"
+   }
+  }
+ },
+ "radio": {
+  "level": 1,
+  "big": "[意見|いけん]を[述|の]べる",
+  "said": {
+   "s1": "[皆|みな]さん、こんにちは。[最近|さいきん]、[何|なに]もしない[時間|じかん]を[持|も]てていますか。",
+   "s2": "[私|わたし]は、[朝|あさ]の[十分間|じゅっぷんかん]だけは[何|なに]もしないと[決|き]めているんですよ。",
+   "s3": "そういう[方|かた]は[多|おお]いようですね。[今日|きょう]はまさにその[話|はなし]をしましょう。",
+   "s4": "[今日|きょう]のテーマは、[時間|じかん]の[余裕|よゆう]です。ミンさん、アンディさんに[意見|いけん]を[聞|き]いてみてください。",
+   "m1": "アンディさん、[便利|べんり]な[道具|どうぐ]が[増|ふ]えたのに、なぜ[私|わたし]たちは[忙|いそが]しいままなんでしょうか。",
+   "a1": "[空|あ]いた[時間|じかん]を、すぐ[別|べつ]の[予定|よてい]で[埋|う]めてしまうからではないでしょうか。ミンさんはどう[思|おも]いますか。",
+   "m2": "[私|わたし]は、[他人|たにん]と[比|くら]べて[焦|あせ]ってしまうことも[一因|いちいん]だと[思|おも]います。",
+   "a2": "なるほど、[一理|いちり]ありますね。リナさんはどうお[考|かんが]えですか。",
+   "a3": "[私|わたし]は[予定|よてい]のない[日|ひ]をあらかじめ[決|き]めています。[実|じつ]は[今|いま]、ラジオ[番組|ばんぐみ]でこのテーマを[扱|あつか]っているんですよ。",
+   "a4": "それは[面白|おもしろ]い[視点|してん]ですね。[実|じつ]は[今|いま]、ラジオ[番組|ばんぐみ]でこのテーマを[扱|あつか]っているんですよ。",
+   "a5": "よろしければ、リスナーとして[電話|でんわ]で[意見|いけん]を[聞|き]かせてください。",
+   "a6": "リスナーの[意見|いけん]を[紹介|しょうかい]する[番組|ばんぐみ]です。ぜひ[電話|でんわ]で[意見|いけん]を[聞|き]かせてください。",
+   "a7": "お[電話|でんわ]ありがとうございます。では[早速|さっそく]ですが、[時間|じかん]の[余裕|よゆう]を[生|う]むには、[何|なに]が[必要|ひつよう]だとお[考|かんが]えですか。",
+   "a8": "なるほど。ただ、[量|りょう]を[減|へ]らしたくても[減|へ]らせない[方|かた]も[多|おお]いのではないでしょうか。",
+   "a9": "[私|わたし]も[同感|どうかん]です。とはいえ、[何|なに]もしないことに[罪悪|ざいあく][感|かん]を[覚|おぼ]える[方|かた]もいるようですが。",
+   "a10": "おっしゃるとおりですね。[貴重|きちょう]なご[意見|いけん]をありがとうございました。",
+   "a11": "[例|たと]えば、[子育|こそだ]てや[介護|かいご]をされている[方|かた]です。そうした[方|かた]にこそ、[周囲|しゅうい]の[支|ささ]えが[必要|ひつよう]ですね。",
+   "a12": "[休息|きゅうそく]も[仕事|しごと]の[一部|いちぶ]、ですか。[非常|ひじょう]に[示唆|しさ]に[富|と]むご[意見|いけん]ですね。ありがとうございました。",
+   "s5": "リナさん、[意見|いけん]を[述|の]べるとき、[心|こころ]がけていることはありますか。",
+   "s6": "いい[心|こころ]がけですね。では、[反対|はんたい][意見|いけん]を[言|い]われたときは、どう[対応|たいおう]しますか。",
+   "s7": "そうですか。[苦手|にがて]だと[感|かん]じるのは、どんなときですか。",
+   "s8": "[私|わたし]も、まず[相手|あいて]の[話|はなし]を[最後|さいご]まで[聞|き]くようにしています。リナさん、よく[話|はな]せましたね。",
+   "s9": "そういうときは、[少|すこ]し[考|かんが]えさせてください、と[言|い]えば[十分|じゅうぶん]ですよ。",
+   "s10": "[私|わたし]も[今|いま]でも[緊張|きんちょう]しますよ。リナさん、よく[話|はな]せましたね。",
+   "s11": "それは[慣|な]れの[問題|もんだい]ですから、[焦|あせ]らなくても[大丈夫|だいじょうぶ]ですよ。"
+  },
+  "turns": {
+   "t1": [
+    "ええ、[意識|いしき]して[作|つく]るようにしています。[先生|せんせい]はいかがですか。",
+    "いえ、[予定|よてい]に[追|お]われてばかりです。"
+   ],
+   "t2": [
+    "[私|わたし]も[予定|よてい]を[詰|つ]め[込|こ]みすぎるせいだと[思|おも]います。アンディさんは、どう[対処|たいしょ]していますか。",
+    "[私|わたし]はむしろ、[忙|いそが]しさを[楽|たの]しんでいる[人|ひと]も[多|おお]いのではないかと[思|おも]います。"
+   ],
+   "t3": [
+    "そうなんですか。それは[興味|きょうみ][深|ぶか]いですね。",
+    "ラジオ[番組|ばんぐみ]、ですか。どのような[番組|ばんぐみ]なんでしょうか。"
+   ],
+   "t4": [
+    "もしもし、[番組|ばんぐみ]をいつも[拝聴|はいちょう]しております。[今|いま]、お[話|はな]ししてもよろしいでしょうか。",
+    "もしもし、リナと[申|もう]します。[今日|きょう]のテーマについて、[意見|いけん]を[申|もう]し[上|あ]げたいのですが。"
+   ],
+   "t5": [
+    "[仕事|しごと]の[量|りょう]そのものを[減|へ]らすべきだと[考|かんが]えます。",
+    "[何|なに]もしない[時間|じかん]を[認|みと]める[気持|きも]ちではないでしょうか。[司会|しかい][者|しゃ]さんはどうお[考|かんが]えですか。"
+   ],
+   "t6": [
+    "でしたら、せめて[休|やす]むことを[予定|よてい]に[入|い]れてはいかがでしょうか。",
+    "[減|へ]らせない、とおっしゃいますと、[具体|ぐたい][的|てき]にはどのような[場合|ばあい]でしょうか。"
+   ],
+   "t7": [
+    "[罪悪|ざいあく][感|かん]を[和|やわ]らげるために、[休息|きゅうそく]も[仕事|しごと]の[一部|いちぶ]だと[捉|とら]えてはいかがでしょうか。",
+    "それでも、[休|やす]む[勇気|ゆうき]を[持|も]つことが[大切|たいせつ]だと[思|おも]います。"
+   ],
+   "t8": [
+    "こちらこそ、ありがとうございました。[失礼|しつれい]いたします。",
+    "お[話|はな]しできて[光栄|こうえい]でした。これからも[番組|ばんぐみ]を[楽|たの]しみにしております。"
+   ],
+   "t9": [
+    "[結論|けつろん]を[先|さき]に[述|の]べるようにしています。そのほうが[伝|つた]わりやすいと[思|おも]うからです。",
+    "[正直|しょうじき]なところ、[人前|ひとまえ]で[話|はな]すのは[苦手|にがて]です。"
+   ],
+   "t10": [
+    "まず[相手|あいて]の[意見|いけん]を[受|う]け[止|と]めてから、[自分|じぶん]の[考|かんが]えを[述|の]べます。[先生|せんせい]ならどうなさいますか。",
+    "[黙|だま]ってしまうことが[多|おお]いです。"
+   ],
+   "t11": [
+    "[大勢|おおぜい]の[前|まえ]で[話|はな]すときです。[先生|せんせい]は[緊張|きんちょう]なさいませんか。",
+    "[言葉|ことば]がすぐに[出|で]てこないときです。"
+   ]
+  },
+  "seconds": {
+   "s1": 4.34,
+   "s2": 3.63,
+   "s3": 3.62,
+   "s4": 5.01,
+   "m1": 5.18,
+   "a1": 5.5,
+   "m2": 4.07,
+   "a2": 3.8,
+   "a3": 6.43,
+   "a4": 5.56,
+   "a5": 3.51,
+   "a6": 4.63,
+   "a7": 6.77,
+   "a8": 4.79,
+   "a9": 5.7,
+   "a10": 3.67,
+   "a11": 6.21,
+   "a12": 5.83,
+   "s5": 3.89,
+   "s6": 4.86,
+   "s7": 3.19,
+   "s8": 5.3,
+   "s9": 4.04,
+   "s10": 3.82,
+   "s11": 3.27
+  },
+  "text": {
+   "id": {
+    "title": "Hari ini kamu menyampaikan pendapat tentang kelonggaran waktu.",
+    "call": [
+     "Menelepon acara radio",
+     "アンディさん berperan sebagai pembawa acara. Tanggapannya bisa di luar dugaan."
+    ],
+    "card": [
+     "Kamu menelepon acara radio",
+     "Sampaikan pendapatmu tentang kelonggaran waktu. Pastikan:",
+     "Pendapatmu tersampaikan",
+     "Pembawa acara menanggapinya"
+    ],
+    "redo": "Ulangi teleponnya",
+    "mean": {
+     "s1": "Halo semuanya. Akhir-akhir ini sempat punya waktu tanpa melakukan apa-apa?",
+     "s2": "Saya memutuskan sepuluh menit setiap pagi tidak melakukan apa-apa.",
+     "s3": "Tampaknya banyak yang seperti itu. Hari ini kita bahas persis hal itu.",
+     "s4": "Tema hari ini kelonggaran waktu. Min, coba tanyakan pendapat Andi.",
+     "m1": "Andi, alat praktis makin banyak, tetapi mengapa kita tetap sibuk?",
+     "a1": "Mungkin karena waktu yang kosong langsung kita isi dengan rencana lain. Menurut Min bagaimana?",
+     "m2": "Menurut saya, rasa terburu-buru karena membandingkan diri dengan orang lain juga salah satu sebabnya.",
+     "a2": "Begitu, ada benarnya. Bagaimana pendapat Rina?",
+     "a3": "Saya menetapkan lebih dulu hari tanpa rencana. Sebenarnya tema ini sedang dibahas di acara radio saya.",
+     "a4": "Itu sudut pandang yang menarik. Sebenarnya tema ini sedang dibahas di acara radio saya.",
+     "a5": "Kalau berkenan, sampaikan pendapat Anda lewat telepon sebagai pendengar.",
+     "a6": "Acaranya memperkenalkan pendapat pendengar. Silakan sampaikan pendapat Anda lewat telepon.",
+     "a7": "Terima kasih sudah menelepon. Langsung saja, menurut Anda apa yang diperlukan agar waktu terasa longgar?",
+     "a8": "Begitu. Tetapi bukankah banyak orang yang ingin mengurangi pekerjaan namun tidak bisa?",
+     "a9": "Saya sependapat. Meski begitu, ada juga yang merasa bersalah bila tidak melakukan apa-apa.",
+     "a10": "Benar sekali. Terima kasih atas pendapat Anda yang berharga.",
+     "a11": "Misalnya orang yang mengasuh anak atau merawat keluarga. Justru mereka perlu dukungan orang sekitar.",
+     "a12": "Istirahat juga bagian dari pekerjaan, ya. Pendapat yang sangat membuka pikiran. Terima kasih.",
+     "s5": "Rina, waktu menyampaikan pendapat, apa yang selalu kamu perhatikan?",
+     "s6": "Sikap yang bagus. Lalu bila ada yang menentang, bagaimana kamu menanggapinya?",
+     "s7": "Begitu ya. Kapan kamu merasa paling sulit?",
+     "s8": "Saya juga berusaha mendengarkan lawan bicara sampai selesai. Rina, bicaramu bagus.",
+     "s9": "Pada saat seperti itu, cukup katakan: izinkan saya berpikir sebentar.",
+     "s10": "Saya pun sampai sekarang masih tegang. Rina, bicaramu bagus.",
+     "s11": "Itu soal kebiasaan, jadi tidak perlu terburu-buru."
+    },
+    "intent": {
+     "t1": [
+      "Jawab, lalu tanya balik dengan hormat",
+      "Bilang kamu terus dikejar jadwal"
+     ],
+     "t2": [
+      "Setuju, lalu tanya cara dia mengatasinya",
+      "Ajukan sudut pandang yang berbeda"
+     ],
+     "t3": [
+      "Tunjukkan kamu tertarik",
+      "Ulangi katanya, lalu tanya acaranya"
+     ],
+     "t4": [
+      "Buka sebagai pendengar setia",
+      "Sebut namamu dan keperluanmu"
+     ],
+     "t5": [
+      "Nyatakan pendapat dengan tegas",
+      "Nyatakan pendapat, lalu tanya pembawa acara"
+     ],
+     "t6": [
+      "Ajukan usul lain",
+      "Ulangi yang kamu dengar, lalu minta contoh"
+     ],
+     "t7": [
+      "Ajukan cara memandang istirahat",
+      "Pertahankan pendapatmu"
+     ],
+     "t8": [
+      "Tutup dengan sopan",
+      "Tutup dengan ucapan hangat"
+     ],
+     "t9": [
+      "Cerita kebiasaanmu dengan alasannya",
+      "Bilang kamu kurang pandai bicara di depan orang"
+     ],
+     "t10": [
+      "Jawab, lalu tanya Sensei",
+      "Jawab singkat"
+     ],
+     "t11": [
+      "Jawab, lalu tanya Sensei",
+      "Jawab singkat"
+     ]
+    }
+   },
+   "en": {
+    "title": "Today you give your opinion about having time to spare.",
+    "call": [
+     "Calling a radio programme",
+     "アンディさん plays the host. The replies may surprise you."
+    ],
+    "card": [
+     "You call a radio programme",
+     "Give your opinion about having time to spare. Make sure:",
+     "Your opinion comes across",
+     "The host responds to it"
+    ],
+    "redo": "Repeat the call",
+    "mean": {
+     "s1": "Hello everyone. Have you had time to do nothing lately?",
+     "s2": "I have decided to do nothing for ten minutes every morning.",
+     "s3": "Many people seem to feel that way. That is exactly today's topic.",
+     "s4": "Today's theme is time to spare. Min, please ask Andi for his opinion.",
+     "m1": "Andi, we have more handy tools, so why are we still busy?",
+     "a1": "Perhaps because we fill free time with other plans at once. What do you think, Min?",
+     "m2": "I think feeling rushed from comparing ourselves with others is one cause too.",
+     "a2": "I see, there is something in that. What is your view, Rina?",
+     "a3": "I decide days with no plans in advance. In fact, my radio programme is covering this theme now.",
+     "a4": "That is an interesting angle. In fact, my radio programme is covering this theme now.",
+     "a5": "If you like, please call in as a listener and share your view.",
+     "a6": "It is a programme that presents listeners' views. Please do call in.",
+     "a7": "Thank you for calling. To start, what do you think is needed to create time to spare?",
+     "a8": "I see. But many people cannot reduce their workload even if they want to, can they?",
+     "a9": "I agree. Even so, some people seem to feel guilty about doing nothing.",
+     "a10": "You are quite right. Thank you for your valuable opinion.",
+     "a11": "For example, people raising children or caring for family. They are the ones who need support.",
+     "a12": "Rest as part of work. A very thought-provoking view. Thank you.",
+     "s5": "Rina, what do you keep in mind when you give an opinion?",
+     "s6": "A good habit. How do you respond when someone disagrees?",
+     "s7": "I see. When do you find it hard?",
+     "s8": "I also try to hear the other person out first. Rina, you spoke well.",
+     "s9": "At such times, saying please let me think a little is enough.",
+     "s10": "I still get nervous even now. Rina, you spoke well.",
+     "s11": "That comes with practice, so there is no need to hurry."
+    },
+    "intent": {
+     "t1": [
+      "Answer, then ask back politely",
+      "Say you are always chased by plans"
+     ],
+     "t2": [
+      "Agree, then ask how he copes",
+      "Offer a different angle"
+     ],
+     "t3": [
+      "Show interest",
+      "Repeat the word, then ask about the programme"
+     ],
+     "t4": [
+      "Open as a regular listener",
+      "Give your name and reason"
+     ],
+     "t5": [
+      "State your view firmly",
+      "State your view, then ask the host"
+     ],
+     "t6": [
+      "Make another suggestion",
+      "Repeat what you heard, then ask for an example"
+     ],
+     "t7": [
+      "Suggest a way to see rest",
+      "Hold your view"
+     ],
+     "t8": [
+      "Close politely",
+      "Close warmly"
+     ],
+     "t9": [
+      "Describe your habit with a reason",
+      "Say you are not good at speaking in public"
+     ],
+     "t10": [
+      "Answer, then ask Sensei",
+      "Give a short answer"
+     ],
+     "t11": [
+      "Answer, then ask Sensei",
+      "Give a short answer"
+     ]
+    }
+   },
+   "ja": {
+    "title": "今日は時間の余裕について意見を述べます。",
+    "call": [
+     "ラジオ番組に電話します",
+     "アンディさんが司会者です。"
+    ],
+    "card": [
+     "ラジオ番組に電話します",
+     "時間の余裕について意見を述べましょう。確かめること：",
+     "意見が伝わる",
+     "司会者が答える"
+    ],
+    "redo": "電話をもう一度"
+   }
+  }
+ }
+}
