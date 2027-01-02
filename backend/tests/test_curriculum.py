@@ -22,10 +22,11 @@ def _lessons(**change):
     return json.dumps({"format": "manabi-class/1", "letters": {}, "days": [{"n": 1, "title": "あ"}], "sound": {"1": {"j": {"v0": [0, 1]}, "i": {}}}} | change, ensure_ascii=False)
 
 
-def _pack(edition="2026-12-26", drop=None, html=None, lessons=None, **manifest):
+def _pack(edition="2026-12-26", drop=None, html=None, lessons=None, more=(), **manifest):
     m = {"format": "manabi-book/1", "slug": "introduce-to-japanese", "title": "Introduce to Japanese", "edition": edition,
          "sections": [{"id": "hari-1", "title": "Hari 1"}, {"id": "h1", "title": "Hiragana 1"}], "anchors": {"latihan-1": "hari-1"}, "audio": ["j1"]} | manifest
     files = {"manabi-book.json": json.dumps(m), "buku.css": "#buku>p{color:#000}".replace(">", " "), "bagian/hari-1.json": _part(html) if html else _part(), "bagian/h1.json": _part(), "suara/j1.mp3": MP3}
+    files |= {f"bagian/{x}.json": _part() for x in more}
     if lessons:
         files["kelas.json"] = lessons
     b = io.BytesIO()
@@ -137,6 +138,37 @@ def test_reading_book_fills_the_reading_class(client, s3):  # noqa: F811
     assert _file(client, "d5-pdf-2", PDF, "jilid2.pdf").status_code == 200 and _file(client, "d5-voiced-1", VOICED, "jilid1.html").status_code == 200
     assert [f["kind"] for f in client.get(f"{SITE}?book=dokkai-n5").json()["downloads"]] == ["d5-voiced-1", "d5-pdf-2"]
     assert client.get(SITE).json()["downloads"] == [] and client.put(f"{ADMIN}/downloads/d5-pdf-3", json={"key": "x", "filename": "x"}).status_code == 422
+    client.cookies.clear()
+    assert client.get(f"{SITE}/{info['version']}/class").status_code == 401
+
+
+def _talk(**change):
+    line = {"who": "a", "name": "A", "ja": "天気{てんき}です。", "tr": "Ini cuaca.", "panel": "p0", "knot": "Mulai", "pause": 200, "at": [0, 1.5]}
+    lesson = {"n": 1, "week": 1, "name": "Contoh", "goal": "Hari ini kamu bisa memberi contoh.", "phrase": ["天気{てんき}です。", "Ini cuaca."], "talks": [{"id": "c1", "title": "Contoh", "note": "", "sound": "j1", "ambience": "", "lines": [line, line | {"who": "b"}]}], "words": [["天気", "てんき", "cuaca"]],
+              "quiz": [{"kind": 3, "sound": "j1", "at": [0, 1.5], "options": ["一", "二", "三"], "shown": False, "answer": 2, "why": "Karena dua.", "script": "二です。"}]}
+    return json.dumps({"format": "manabi-conversation/1", "lessons": [lesson | change]}, ensure_ascii=False)
+
+
+def _talk_pack(lessons=None, **manifest):
+    return _pack(slug="kaiwa-n5", title="会話 N5", anchors={}, lessons=lessons, more=["w5-1", "w5-1-gambar"], **({"sections": [{"id": "w5-1", "title": "Pertemuan 1"}, {"id": "w5-1-gambar", "title": "Gambar"}]} | manifest))
+
+
+def test_conversation_book_fills_the_conversation_class(client, s3):  # noqa: F811
+    """Buku 会話 N5 (docs/248): setiap percakapan dan soal wajib punya suara dan gambarnya di paket, dan kunci soalnya harus masuk akal."""
+    register_admin(client)
+    bad_key = json.loads(_talk())["lessons"][0]["quiz"][0] | {"answer": 4}
+    for wrong in (_talk_pack(), _talk_pack(lessons="{"), _talk_pack(lessons=_talk(n=2)), _talk_pack(lessons=_talk(quiz=[bad_key])), _talk_pack(lessons=_talk(talks=[])), _talk_pack(lessons=_talk(), audio=[]), _talk_pack(lessons=_talk(), sections=[{"id": "w5-1", "title": "Pertemuan 1"}])):
+        r = _add(client, wrong)
+        assert r.status_code == 422 and r.json()["error"]["code"] == "book_rejected", r.text
+    book = _add(client, _talk_pack(lessons=_talk()))
+    assert book.status_code == 201 and book.json()["slug"] == "kaiwa-n5", book.text
+    info = client.get(f"{SITE}?book=kaiwa-n5").json()
+    assert info["lessons"] is True and info["version"] == book.json()["id"] and client.get(SITE).json()["version"] is None
+    lesson = client.get(f"{SITE}/{info['version']}/class").json()["lessons"][0]
+    assert lesson["talks"][0]["lines"][1]["who"] == "b" and lesson["quiz"][0]["answer"] == 2
+    assert client.get(f"{SITE}/{info['version']}/sections/w5-1-gambar").status_code == 200
+    assert _file(client, "w5-pdf-1", PDF, "buku.pdf").status_code == 200
+    assert [f["kind"] for f in client.get(f"{SITE}?book=kaiwa-n5").json()["downloads"]] == ["w5-pdf-1"]
     client.cookies.clear()
     assert client.get(f"{SITE}/{info['version']}/class").status_code == 401
 

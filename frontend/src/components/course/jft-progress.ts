@@ -13,7 +13,7 @@ export type JftQuiz = { score: number; total: number; at: number };
 export type JftProgress = { done: string[]; activity: JftActivity[]; doneAt: Record<string, number>; quiz: Record<string, JftQuiz> };
 const EMPTY: JftProgress = { done: [], activity: [], doneAt: {}, quiz: {} };
 
-export const jftProgressKey = (userId: string | undefined, scope: "jft" | "lesson" = "jft") => `manabi.${scope}.progress.${userId ?? "guest"}`;
+export const jftProgressKey = (userId: string | undefined, scope: "jft" | "lesson" | "kaiwa" = "jft") => `manabi.${scope}.progress.${userId ?? "guest"}`;
 export function readJftProgress(key: string): JftProgress {
   try {
     const v = JSON.parse(window.localStorage.getItem(key) ?? "{}") as Partial<JftProgress>;
@@ -23,8 +23,8 @@ export function readJftProgress(key: string): JftProgress {
   }
 }
 
-/** scope: "lesson" = kelas materi tulisan guru (docs/81), progresnya terpisah dari kelas JFT. */
-export function useJftProgress(userId: string | undefined, scope: "jft" | "lesson" = "jft") {
+/** scope: "lesson" = kelas materi tulisan guru (docs/81), progresnya terpisah dari kelas JFT. "kaiwa" = kelas buku 会話 (docs/248). */
+export function useJftProgress(userId: string | undefined, scope: "jft" | "lesson" | "kaiwa" = "jft") {
   const key = jftProgressKey(userId, scope);
   const [state, setState] = useState<{ key: string; p: JftProgress; ready: boolean }>({ key, p: EMPTY, ready: false });
   useEffect(() => {
