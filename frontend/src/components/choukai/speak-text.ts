@@ -370,6 +370,25 @@ const NO_FIX: Record<AuthLocale, string> = {
   en: "This conversation has no automatic sentence check yet.",
   ja: "この会話では、まだ自動の確認はありません。",
 };
+const REDO: Record<AuthLocale, string> = { id: "Ulangi bagian 場面", en: "Repeat the 場面 part", ja: "場面をもう一度" };
+/** Teks kelas bicara satu pertemuan buku 会話. Judul, tugas, dan artinya dari paket bukunya, jadi mengikuti bahasa buku. */
+export function bookSpeakText(locale: AuthLocale, b: { title: string; call: [string, string]; card: [string, string, string, string]; said: Record<string, { tr: string }>; turns: Record<string, { intent: string; tr: string }[]> }): SpeakText {
+  const T = SPEAK_TEXT[locale];
+  const each = (f: (x: { intent: string; tr: string }) => string) => Object.fromEntries(Object.entries(b.turns).map(([k, v]) => [k, [f(v[0]), f(v[1])] as [string, string]]));
+  return {
+    ...T,
+    title: b.title,
+    plan: T.plan.map((row, i) => (i === 2 ? [row[0], b.call[0]] : row)) as [string, string][],
+    partTitle: T.partTitle.map((row, i) => (i === 2 ? b.call : row)) as [string, string][],
+    card: b.card,
+    redoCall: REDO[locale],
+    fixScope: NO_FIX[locale],
+    mean: Object.fromEntries(Object.entries(b.said).map(([k, v]) => [k, v.tr])),
+    intent: each((x) => x.intent),
+    optionMean: each((x) => x.tr),
+  };
+}
+
 /** Teks kelas bicara satu percakapan. "Di toko" memakai teks dasarnya, kelas lain menimpa bagian yang khusus. */
 export function speakText(locale: AuthLocale, talk: TalkId): SpeakText {
   const T = SPEAK_TEXT[locale];

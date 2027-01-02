@@ -10,6 +10,7 @@ import { bookClass, bookPart, useCurriculumInfo } from "@/components/about/curri
 import { CONVERSATION_BOOKS, type GrammarBook } from "@/components/about/curriculum-data";
 
 const clip = z.tuple([z.number(), z.number()]);
+const reply = z.object({ ja: z.string(), intent: z.string(), tr: z.string() });
 const schema = z.object({
   format: z.literal("manabi-conversation/1"),
   lessons: z.array(
@@ -31,10 +32,23 @@ const schema = z.object({
       quiz: z.array(
         z.object({ kind: z.number().min(1).max(4), sound: z.string(), at: clip, options: z.array(z.string()).min(3).max(4), shown: z.boolean(), pictures: z.array(z.string()), answer: z.number().min(1).max(4), why: z.string(), script: z.string() }),
       ),
+      // Kelas bicara 話す (docs/249). Tidak ada = pertemuan ini belum punya kelas bicaranya.
+      speak: z
+        .object({
+          big: z.string(),
+          title: z.string(),
+          call: z.tuple([z.string(), z.string()]),
+          card: z.tuple([z.string(), z.string(), z.string(), z.string()]),
+          sound: z.string(),
+          said: z.record(z.string(), z.object({ ja: z.string(), tr: z.string(), at: clip })),
+          turns: z.record(z.string(), z.tuple([reply, reply])),
+        })
+        .nullish(),
     }),
   ),
 });
 export type BookTalkLesson = z.infer<typeof schema>["lessons"][number];
+export type BookSpeak = NonNullable<BookTalkLesson["speak"]>;
 export type BookTalk = BookTalkLesson["talks"][number];
 /** Gambar SVG per kunci, misalnya "c1-0". */
 export type BookPictures = Record<string, string>;

@@ -78,3 +78,14 @@ User: "yang ini harus tetap muncul. soalnya kalau siswa baru pasti lupa kalau ti
 
 - Dua saran jawaban dan kalimat Jepangnya (dengan furigana) terlihat sejak giliran siswa dimulai dan TETAP terlihat selama
   mikrofon mendengar. Siswa boleh menutup kalimatnya sendiri lewat "Tutup kalimatnya".
+
+## 話す di pertemuan buku 会話 (2027-01-02)
+
+User: "selanjutnya hanasu harus ada di setiap materi pertemuan". Pertemuan buku 会話 mendapat kelas bicaranya dari paket ZIP yang sama dengan bukunya, jadi isinya tidak ada di repo.
+
+- `kelas.json` setiap pertemuan boleh membawa bagian `speak`: `big`, `title`, `call` (judul dan keterangan bagian 場面), `card` (empat baris kartu tugas), `sound` (satu berkas suara), `said` (25 ucapan dengan kunci yang sama dengan kelas "Di toko", masing-masing `ja`, `tr`, dan `at` = detik mulai dan lama), dan `turns` (`t1` sampai `t11`, dua arah jawaban dengan `ja`, `intent`, `tr`). Cara baca ditulis seperti di buku, `学{がく}`.
+- Susunan percakapannya tetap satu untuk semua kelas: siapa yang berbicara, bagiannya, dan cabangnya. Nama tokohnya juga tetap (マナビ先生, ミンさん, アンディさん, siswa sebagai リナさん).
+- Server menolak paket yang bagian `speak`-nya tidak lengkap atau berkas suaranya tidak ada (`conversation_book.parse`). Pertemuan tanpa `speak` tetap diterima.
+- Di layar Materi ada pilihan 会話 dan 話す (`conversation-book-board.tsx`). 話す memakai komponen `ChoukaiSpeak` yang sama, suaranya dipotong dari satu berkas menurut `at`. Paket yang belum membawa kelas bicaranya menulis "belum ada di paket bukunya", tidak diisi kelas lain.
+- `?do=speak` membuka pertemuan langsung di kelas bicaranya.
+- Dijaga `tests/test_curriculum.py` dan `e2e/kaiwa-book.mjs`.

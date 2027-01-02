@@ -75,7 +75,16 @@ export type Fix = { id: FixId; test: RegExp; ja: string; clip: string; seconds: 
  * Satu kelas bicara. Semua kelas memakai susunan percakapan yang sama dengan "Di toko" (siapa berbicara, bagian, dan
  * cabangnya), hanya kalimat dan rekamannya yang berbeda. Kelas selain "Di toko" dibuat docs/design/conversation-speak/kelas.py.
  */
-export type Lesson = { talk: TalkId; big: string; said: Record<string, Said>; turns: Record<string, Turn>; fixes: readonly Fix[]; src: (key: string) => string };
+export type Lesson = {
+  talk: TalkId | null;
+  big: string;
+  said: Record<string, Said>;
+  turns: Record<string, Turn>;
+  fixes: readonly Fix[];
+  src: (key: string) => string;
+  /** Semua ucapan di satu berkas (kelas bicara dari buku 会話): detik mulai dan lamanya. Tidak ada = satu berkas per ucapan. */
+  clips?: Record<string, [number, number]>;
+};
 type Made = { big: string; said: Record<string, string>; turns: Record<string, string[]>; seconds: Record<string, number> };
 const MADE = lessons as unknown as Record<string, Made>;
 export function lessonOf(talk: TalkId): Lesson {
@@ -84,6 +93,18 @@ export function lessonOf(talk: TalkId): Lesson {
   const said = Object.fromEntries(Object.entries(SAID).map(([k, v]) => [k, { ...v, ja: made.said[k], seconds: made.seconds[k] ?? v.seconds }]));
   const turns = Object.fromEntries(Object.entries(TURNS).map(([k, v]) => [k, { ...v, options: v.options.map((o, i) => ({ ...o, ja: made.turns[k][i] })) }]));
   return { talk, big: made.big, said, turns, fixes: [], src: (key) => `/choukai/speak/${talk}/${key}.mp3` };
+}
+
+/** Isi kelas bicara dari paket buku 会話: kalimat, arti, dan potongan suaranya. Susunannya tetap sama dengan "Di toko". */
+export type BookSpoken = { big: string; said: Record<string, { ja: string; tr: string; at: [number, number] }>; turns: Record<string, { ja: string; intent: string; tr: string }[]> };
+/** Cara baca di buku ditulis 学{がく}, di sini [学|がく]. */
+const marked = (s: string) => s.replace(/([一-龯々]+)\{([^}]*)\}/g, "[$1|$2]");
+/** null = isinya tidak lengkap. url = alamat berkas suara kelasnya. */
+export function bookLesson(b: BookSpoken, url: string): Lesson | null {
+  if (!Object.keys(SAID).every((k) => b.said[k]) || !Object.keys(TURNS).every((k) => b.turns[k]?.length === 2)) return null;
+  const said = Object.fromEntries(Object.entries(SAID).map(([k, v]) => [k, { ...v, ja: marked(b.said[k].ja), seconds: b.said[k].at[1] }]));
+  const turns = Object.fromEntries(Object.entries(TURNS).map(([k, v]) => [k, { ...v, options: v.options.map((o, i) => ({ ...o, ja: marked(b.turns[k][i].ja) })) }]));
+  return { talk: null, big: marked(b.big), said, turns, fixes: [], src: () => url, clips: Object.fromEntries(Object.entries(b.said).map(([k, v]) => [k, v.at])) };
 }
 
 export type Glyph = { text: string; ruby?: string; mark?: boolean };

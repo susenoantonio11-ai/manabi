@@ -43,6 +43,33 @@ class HeardQuestion(BaseModel):
     script: str = Field(min_length=1, max_length=4000, description="Naskah suaranya, baru tampil sesudah soalnya dijawab")
 
 
+SAID_KEYS = ["s1", "s2", "s3", "s4", "m1", "a1", "m2", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "a9", "a10", "a11", "a12", "s5", "s6", "s7", "s8", "s9", "s10", "s11"]
+TURN_KEYS = [f"t{i}" for i in range(1, 12)]
+
+
+class SpokenLine(BaseModel):
+    ja: str = Field(min_length=1, max_length=300)
+    tr: str = Field(min_length=1, max_length=400)
+    at: Clip = Field(description="Detik mulai dan lama di berkas suara kelas bicaranya")
+
+
+class Reply(BaseModel):
+    ja: str = Field(min_length=1, max_length=300)
+    intent: str = Field(min_length=1, max_length=200, description="Niat jawabannya, tertulis di tombol saran")
+    tr: str = Field(min_length=1, max_length=400)
+
+
+class Speak(BaseModel):
+    """Kelas bicara 話す pertemuan ini (docs/249). Susunan percakapannya tetap: 25 ucapan dan 11 giliran siswa dengan dua arah jawaban."""
+    big: str = Field(min_length=1, max_length=80, description="Judul Jepang di layar pembuka")
+    title: str = Field(min_length=1, max_length=160)
+    call: tuple[str, str] = Field(description="Judul dan keterangan bagian 場面")
+    card: tuple[str, str, str, str] = Field(description="Kartu tugas bagian 場面: judul, keterangan, dua hal yang harus disepakati")
+    sound: str = Field(pattern=_SOUND)
+    said: dict[str, SpokenLine]
+    turns: dict[str, tuple[Reply, Reply]]
+
+
 class BookLesson(BaseModel):
     n: int
     week: int = Field(ge=1, le=20)
@@ -52,6 +79,7 @@ class BookLesson(BaseModel):
     talks: list[Talk] = Field(min_length=1, max_length=12)
     words: list[tuple[str, str, str]] = Field(max_length=80, description="Tulisan, cara baca, arti")
     quiz: list[HeardQuestion] = Field(max_length=60)
+    speak: Speak | None = Field(default=None, description="Kelas bicara 話す. Kosong = pertemuan ini belum punya kelas bicaranya")
 
 
 class ConversationBook(BaseModel):
@@ -66,6 +94,9 @@ def parse(raw: bytes, audio: list[str], sections: list[str]) -> ConversationBook
     ok = b.format == FORMAT and [x.n for x in b.lessons] == list(range(1, len(b.lessons) + 1))
     for x in b.lessons:
         sounds = {t.sound for t in x.talks} | {t.ambience for t in x.talks if t.ambience} | {q.sound for q in x.quiz}
+        if x.speak:
+            sounds.add(x.speak.sound)
+            ok = ok and sorted(x.speak.said) == sorted(SAID_KEYS) and sorted(x.speak.turns) == sorted(TURN_KEYS)
         ok = ok and sounds <= set(audio) and any(s.endswith(f"-{x.n}-gambar") for s in sections) and all(q.answer <= len(q.options) for q in x.quiz)
     if not ok:
         raise ValueError("kelas.json tidak lengkap")

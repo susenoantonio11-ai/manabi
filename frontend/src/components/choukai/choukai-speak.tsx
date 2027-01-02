@@ -14,9 +14,9 @@ import { useI18n } from "@/lib/i18n/auth-i18n";
 import { listen, micConsented, saveMicConsent, type HearError, type Hearing } from "@/lib/listen";
 import { useSounding } from "@/lib/sounding";
 import type { TalkId } from "./choukai-master-data";
-import { FIRST, fixesIn, glyphs, lessonOf, matchTurn, PARTS, plain, WHO_JA, type Who } from "./speak-data";
+import { FIRST, fixesIn, glyphs, lessonOf, matchTurn, PARTS, plain, WHO_JA, type Lesson, type Who } from "./speak-data";
 import { Figure, Ruby } from "./speak-figure";
-import { speakText } from "./speak-text";
+import { speakText, type SpeakText } from "./speak-text";
 import "./choukai-speak.css";
 
 /** Satu kalimat yang sudah terucap. said = tulisan ucapan siswa dari mikrofon (tanpa furigana). */
@@ -25,11 +25,14 @@ type Help = "sound" | "text" | "mean";
 const HELPS: Help[] = ["sound", "text", "mean"];
 const SLOW = 0.75;
 
-/** talk = percakapan yang kelas bicaranya dibuka. next = tombol ke percakapan berikutnya di akhir kelas, bila ada. */
-export function ChoukaiSpeak({ talk: talkId, next: nextTalk }: { talk: TalkId; next?: { label: string; go: () => void } }) {
+/** Kelas bicara satu percakapan kelas (talk), atau satu pertemuan buku 会話 yang isinya dari paket bukunya (book). */
+type Source = { talk: TalkId; book?: undefined } | { talk?: undefined; book: { lesson: Lesson; text: SpeakText } };
+
+/** next = tombol ke percakapan berikutnya di akhir kelas, bila ada. */
+export function ChoukaiSpeak({ talk: talkId, book, next: nextTalk }: Source & { next?: { label: string; go: () => void } }) {
   const { locale } = useI18n();
-  const T = useMemo(() => speakText(locale, talkId), [locale, talkId]);
-  const lesson = useMemo(() => lessonOf(talkId), [talkId]);
+  const T = useMemo(() => book?.text ?? speakText(locale, talkId!), [locale, talkId, book]);
+  const lesson = useMemo(() => book?.lesson ?? lessonOf(talkId!), [talkId, book]);
   const { said: SAID, turns: TURNS, fixes: FIXES } = lesson;
   const { guest } = useGuest();
   const [at, setAt] = useState<string>("lobby");
@@ -50,9 +53,9 @@ export function ChoukaiSpeak({ talk: talkId, next: nextTalk }: { talk: TalkId; n
   const timer = useRef(0);
   const ear = useRef<Hearing | null>(null);
   const slowRef = useRef(false);
-  const srcRef = useRef(lesson.src);
+  const from = useRef(lesson);
   useEffect(() => {
-    srcRef.current = lesson.src;
+    from.current = lesson;
   }, [lesson]);
   const alive = useRef(true);
 
@@ -85,7 +88,7 @@ export function ChoukaiSpeak({ talk: talkId, next: nextTalk }: { talk: TalkId; n
       if (over || !alive.current) return;
       over = true;
       window.clearTimeout(timer.current);
-      el.onended = el.onerror = null;
+      el.onended = el.onerror = el.ontimeupdate = null;
       setSound(false);
       if (!ok) return setSoundFailed(true);
       if (after) timer.current = window.setTimeout(after, 550);
@@ -94,7 +97,19 @@ export function ChoukaiSpeak({ talk: talkId, next: nextTalk }: { talk: TalkId; n
     setSound(true);
     el.onended = () => end(true);
     el.onerror = () => end(false);
-    el.src = srcRef.current(key);
+    const url = from.current.src(key);
+    const clip = from.current.clips?.[key];
+    if (!clip || el.dataset.url !== url) el.src = url;
+    el.dataset.url = url;
+    if (clip) {
+      // Satu berkas untuk semua ucapan: putar dari detiknya, berhenti di akhir potongannya
+      el.currentTime = clip[0];
+      el.ontimeupdate = () => {
+        if (el.currentTime < clip[0] + clip[1]) return;
+        el.pause();
+        end(true);
+      };
+    }
     el.defaultPlaybackRate = el.playbackRate = slowRef.current ? SLOW : 1;
     el.play().catch((e: unknown) => {
       if (!(e instanceof DOMException && e.name === "AbortError")) end(false);
