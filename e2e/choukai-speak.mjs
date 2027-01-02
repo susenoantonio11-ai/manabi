@@ -74,8 +74,9 @@ if (!ONLY || ONLY.includes("desk")) {
   await page.click($("speak-enter-mic"));
   await turn("t1");
   ok(await page.evaluate(() => window.__heard.some((s) => s.endsWith("/choukai/speak/s1.mp3"))), "salam Sensei benar-benar berbunyi");
-  ok((await page.locator(".sp-strip").count()) === 1, "kalimat Sensei tergantung di benang");
-  ok((await page.locator("img.sp-sensei").getAttribute("alt")) === "マナビ先生", "foto Sensei di sambungan telepon tampil");
+  ok((await page.locator("[data-who=s] > .sp-strip").count()) === 1 && (await page.locator(".sp-strip").count()) === 1, "kalimat Sensei di balon di atas kepalanya");
+  ok((await page.locator(".sp-seats svg.sp-fig").count()) === 4 && (await page.locator(".sp img").count()) === 0, "Sensei dan tiga tokoh lain bergambar, tanpa foto");
+  ok((await page.locator(".sp-fig.is-talking").count()) <= 1, "paling banyak satu mulut yang bergerak");
   ok((await page.locator(".sp-parts [aria-current]").innerText()).includes("挨拶"), "bagian 挨拶 ditandai");
   // Suara saja menutup tulisan lawan bicara
   await page.click($("speak-help-sound"));

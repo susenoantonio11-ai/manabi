@@ -2,19 +2,19 @@
 
 /**
  * Latihan bicara 話す di papan Percakapan Interaktif (docs/249): kelas sekitar 15 menit dengan Sensei dan dua teman virtual.
- * Kalimatnya digantung di benang telepon. Siswa menjawab lewat mikrofon (pengenal suara browser, setelah disetujui) atau
+ * Sensei dan teman sekelas tampil sebagai tokoh bergambar, kalimatnya di balon di atas kepala yang berbicara, dan hanya mulut
+ * yang sedang berbicara yang bergerak. Siswa menjawab lewat mikrofon (pengenal suara browser, setelah disetujui) atau
  * menekan salah satu arah jawaban, lalu percakapannya bercabang. Tanpa AI dan tanpa nilai. Tidak ada yang disimpan.
  */
-import Image from "next/image";
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Mic } from "lucide-react";
 import { JoinButton, useGuest } from "@/components/class/guest-lessons";
 import { fill } from "@/components/course/jlpt-text";
-import { MANABI_SENSEI_CALL, MANABI_SENSEI_PRESENTER } from "@/lib/brand-assets";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { listen, micConsented, saveMicConsent, type HearError, type Hearing } from "@/lib/listen";
 import { useSounding } from "@/lib/sounding";
-import { columns, FIRST, FIXES, fixesIn, glyphs, heardColumns, matchTurn, PARTS, plain, SAID, speakSrc, TURNS, WHO_COLOR, WHO_JA, type Glyph, type Who } from "./speak-data";
+import { FIRST, FIXES, fixesIn, glyphs, matchTurn, PARTS, plain, SAID, speakSrc, TURNS, WHO_JA, type Glyph, type Who } from "./speak-data";
+import { CAST, CAST_BOX } from "./speak-cast";
 import { SPEAK_TEXT } from "./speak-text";
 import "./choukai-speak.css";
 
@@ -43,16 +43,9 @@ function Ruby({ glyphs: list }: { glyphs: Glyph[] }) {
   );
 }
 
-function Cup({ color, mine }: { color: string; mine?: boolean }) {
-  return (
-    <svg viewBox="0 0 104 88" aria-hidden className={mine ? "is-mine" : undefined}>
-      <g stroke="#0b1f4a" strokeWidth="3.5" strokeLinejoin="round">
-        <path d="M20 6 92 24v36L20 80z" fill="#fff" />
-        <path d="M42 11.5 62 16.5v53.5L42 74z" fill={color} />
-        <ellipse cx="20" cy="43" rx="12" ry="37" fill="#fff" />
-      </g>
-    </svg>
-  );
+/** Satu tokoh bergambar. Hanya mulut yang sedang berbicara yang bergerak, badan dan kepalanya diam. */
+function Figure({ who, talking, left }: { who: Who; talking?: boolean; left?: boolean }) {
+  return <svg className={`sp-fig${talking ? " is-talking" : ""}${left ? " is-left" : ""}`} viewBox={CAST_BOX} role="img" aria-label={WHO_JA[who]} dangerouslySetInnerHTML={{ __html: CAST[who] }} />;
 }
 
 /** next = tombol ke percakapan berikutnya di akhir kelas, bila ada. */
@@ -71,7 +64,6 @@ export function ChoukaiSpeak({ next: nextTalk }: { next?: { label: string; go: (
   const [heard, setHeard] = useState("");
   const [note, setNote] = useState<string | null>(null);
   const [useMic, setUseMic] = useState(false);
-  const [phone, setPhone] = useState(false);
   useSounding(sound);
 
   const audio = useRef<HTMLAudioElement | null>(null);
@@ -81,14 +73,9 @@ export function ChoukaiSpeak({ next: nextTalk }: { next?: { label: string; go: (
   const alive = useRef(true);
 
   useEffect(() => {
-    const q = window.matchMedia("(max-width: 820px)");
-    const set = () => setPhone(q.matches);
-    set();
-    q.addEventListener("change", set);
     alive.current = true;
     return () => {
       alive.current = false;
-      q.removeEventListener("change", set);
       window.clearTimeout(timer.current);
       audio.current?.pause();
       ear.current?.abort();
@@ -200,10 +187,8 @@ export function ChoukaiSpeak({ next: nextTalk }: { next?: { label: string; go: (
   const peer: Who = part === 2 ? "a" : (other?.who ?? "s");
   const now: Who = rec || waiting || turn ? "r" : (SAID[at]?.who ?? "s");
   const seats: Who[] = part === 2 ? ["a", "r"] : part === 3 ? ["s", "r"] : ["s", "m", "a", "r"];
-  const max = phone ? 2 : 5;
-  const hung = lines.slice(-max);
-  const slots = Math.max(hung.length, phone ? 2 : 4);
-  const [x0, x1] = phone ? [0.13, 0.87] : [0.1, 0.9];
+  // Mulut yang bergerak: yang rekamannya sedang berbunyi, atau siswa selama mikrofonnya mendengar
+  const voice: Who | null = rec ? "r" : sound ? (SAID[at]?.who ?? other?.who ?? null) : null;
   const agreed = log.some((l) => l.part === 2 && ["a10", "a11", "a12"].includes(l.key));
   const knots = new Set(log.filter((l) => l.who === "r").map((l) => l.knot));
   const missing = T.knots.findIndex((_, i) => !knots.has(i + 1));
@@ -260,7 +245,7 @@ export function ChoukaiSpeak({ next: nextTalk }: { next?: { label: string; go: (
               ))}
             </ol>
           </div>
-          <Image src={MANABI_SENSEI_PRESENTER.half} alt="マナビ先生" width={MANABI_SENSEI_PRESENTER.halfWidth} height={Math.round((MANABI_SENSEI_PRESENTER.halfWidth * MANABI_SENSEI_PRESENTER.height) / MANABI_SENSEI_PRESENTER.width)} sizes="200px" />
+          <Figure who="s" />
         </div>
         <div className="sp-go">
           {guest ? (
@@ -392,81 +377,51 @@ export function ChoukaiSpeak({ next: nextTalk }: { next?: { label: string; go: (
         </div>
         <div>
           {partsBar}
-          <ul className="sp-seats">
-            {seats.map((w) => (
-              <li key={w} aria-current={w === now ? "true" : undefined} lang="ja" translate="no">
-                <i style={{ background: WHO_COLOR[w] }} />
-                {WHO_JA[w]}
-              </li>
-            ))}
-          </ul>
         </div>
       </div>
       <div className={`sp-talk${part === 2 ? " is-call" : ""}`}>
-        <div className="sp-end">
-          <Cup color={peer === "s" ? "#d3121f" : WHO_COLOR[peer]} />
-          {part === 2 ? (
-            <div className="sp-card">
-              <b>{T.card[0]}</b>
-              <span>{T.card[1]}</span>
-              <ul>
-                <li>
-                  <i>{agreed ? "✓" : ""}</i>
-                  {T.card[2]}
-                </li>
-                <li>
-                  <i>{agreed ? "✓" : ""}</i>
-                  {T.card[3]}
-                </li>
-              </ul>
-            </div>
-          ) : peer === "s" ? (
-            <Image className="sp-sensei" src={MANABI_SENSEI_CALL.half} alt="マナビ先生" width={MANABI_SENSEI_CALL.width / 2} height={Math.round(MANABI_SENSEI_CALL.height / 2)} sizes="132px" />
-          ) : (
-            <p className="sp-who">
-              <span lang="ja" translate="no">
-                {WHO_JA[peer]}
-              </span>
-              <small>{T.virtual}</small>
-            </p>
-          )}
-        </div>
-        <div className="sp-line">
-          <svg viewBox="0 0 1000 80" preserveAspectRatio="none" aria-hidden>
-            <g className={sound || rec ? "is-ringing" : undefined} fill="none">
-              <path d="M0 20Q500 56 1000 20" stroke="#f3dcae" strokeWidth="7" vectorEffect="non-scaling-stroke" />
-              <path d="M0 20Q500 56 1000 20" stroke="#d3121f" strokeWidth="3.5" vectorEffect="non-scaling-stroke" />
-            </g>
-          </svg>
-          {hung.map((l, i) => {
-            const u = x0 + ((x1 - x0) * (i + 0.5)) / slots;
-            const hush = help === "sound" && l.who !== "r";
+        {part === 2 && (
+          <div className="sp-card">
+            <b>{T.card[0]}</b>
+            <span>{T.card[1]}</span>
+            <ul>
+              <li>
+                <i>{agreed ? "✓" : ""}</i>
+                {T.card[2]}
+              </li>
+              <li>
+                <i>{agreed ? "✓" : ""}</i>
+                {T.card[3]}
+              </li>
+            </ul>
+          </div>
+        )}
+        <ul className="sp-seats" data-count={seats.length}>
+          {seats.map((w, i) => {
+            const l = last?.who === w ? last : null;
+            const hush = help === "sound" && w !== "r";
             return (
-              <div key={l.key} className={`sp-strip${i === hung.length - 1 ? " is-now" : ""}${hush ? " is-hush" : ""}`} style={{ left: `${u * 100}%`, top: ((20 + 72 * u * (1 - u)) / 80) * 60, "--c": WHO_COLOR[l.who] } as CSSProperties} data-who={l.who}>
-                <p lang="ja" translate="no" aria-hidden={hush || undefined}>
-                  {(l.said ? heardColumns(l.said) : columns(l.ja)).map((col, k) => (
-                    <b key={k}>
-                      <Ruby glyphs={col} />
-                    </b>
-                  ))}
+              <li key={w} data-who={w} data-side={i === 0 ? "start" : i === seats.length - 1 ? "end" : undefined} aria-current={w === now ? "true" : undefined}>
+                {l && (
+                  <div key={l.key} className={`sp-strip${hush ? " is-hush" : ""}`}>
+                    <p lang="ja" translate="no" aria-hidden={hush || undefined}>
+                      {l.said ? <span>{l.said}</span> : <Ruby glyphs={glyphs(l.ja.replace(/\//g, ""))} />}
+                    </p>
+                    {help === "mean" && <small className="sp-mean">{meanOf(l)}</small>}
+                  </div>
+                )}
+                <Figure who={w} talking={w === voice} left={i >= seats.length / 2} />
+                <p className="sp-who">
+                  <span lang="ja" translate="no">
+                    {WHO_JA[w]}
+                  </span>
+                  {w !== "s" && <small>{w === "r" ? T.you : T.virtual}</small>}
                 </p>
-              </div>
+              </li>
             );
           })}
-        </div>
-        <div className="sp-end">
-          <Cup color={WHO_COLOR.r} mine />
-          <p className="sp-who">
-            <span lang="ja" translate="no">
-              {WHO_JA.r}
-            </span>
-            <small>{T.you}</small>
-          </p>
-        </div>
+        </ul>
       </div>
-      <p className="sp-mean" aria-live="polite">
-        {help === "mean" && last ? meanOf(last) : ""}
-      </p>
       <div className="sp-ctl">
         <div>
           <p className="sp-status" data-testid="speak-status">
