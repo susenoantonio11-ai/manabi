@@ -118,7 +118,8 @@ export type StartLesson = { /** Kunci pembahasannya, sama dengan prop `explain`.
 /**
  * Pelajaran pertama yang tampil saat ruang dibuka dari menu (docs/160). Pelajaran dari tautan selalu dipakai. Tanpa itu: pelajaran
  * berikutnya milik siswa bila punya video Sensei, lalu yang belum selesai sesudahnya yang punya video, lalu pelajaran berikutnya
- * di Smartboard. Yang bisa ditonton dibuka di tab Pembahasan. Tamu selalu mendapat materi contoh (docs/166).
+ * di Smartboard. Ruangnya selalu dibuka di tab Materi (user 2027-01-02, docs/246), videonya diambil di belakang layar supaya tab
+ * Pembahasan langsung bisa diputar. Tamu selalu mendapat materi contoh (docs/166).
  */
 export function useRoomStart({
   lessons,
@@ -153,7 +154,7 @@ export function useRoomStart({
       const samples = guest && !fixed ? lessons!.filter((x) => open(x.key)) : [];
       const lesson = samples.length ? (samples.find(canWatch) ?? samples.find((x) => watchable!.boards.includes(x.key)) ?? samples[0]) : fixed || canWatch(next) ? next : (lessons!.slice(Math.max(at, 0)).find((x) => x.open && canWatch(x)) ?? next);
       for (const [a, b] of Object.entries(lesson?.params ?? {})) q.set(a, b);
-      q.set("tab", lesson && (canWatch(lesson) || watchable!.boards.includes(lesson.key)) ? "explain" : "board");
+      q.set("tab", "board");
     }
     target = `${pathname}?${q}`;
   }

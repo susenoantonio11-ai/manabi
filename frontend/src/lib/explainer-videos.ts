@@ -89,6 +89,8 @@ export const explainerVideoSchema = z.object({
   framing: z.enum(["full", "bust"]).nullable().default(null),
   /** Mesin suara yang wajib disebut bila video memakai suara MANABI. */
   voice: z.string().nullable(),
+  /** Tautan putarnya, ikut di daftar siswa supaya videonya tidak menunggu satu permintaan lagi (docs/246). */
+  url: z.string().nullish(),
 });
 export const explainerVideoListSchema = z.array(explainerVideoSchema);
 const status = z.enum(["draft", "processing", "review", "approved", "rejected", "failed", "archived"]);
@@ -217,7 +219,44 @@ export type VideoCaption = z.infer<typeof captionSchema>;
 /** Isi papan yang disimpan. Furigana dan ukuran tulisan dihitung server. */
 export const plainCaptions = (c: VideoCaption[]) => c.map(({ start, end, text, note, role, n, ai, look, art }) => ({ start, end, text, note, role, n, ai, look, art }));
 
-export const videoUrl = (id: string) => api(`/study/explainers/videos/${id}/url`, urlSchema).then((d) => d.url);
+/** Tautan dari daftar, dipakai selama masih jauh dari batas 4 jamnya. */
+const LINK_MS = 3_600_000;
+const links = new Map<string, { url: string; at: number }>();
+/** fresh = tautan yang ada gagal diputar, minta yang baru. */
+export const videoUrl = async (id: string, fresh = false) => {
+  const known = links.get(id);
+  if (known && !fresh && Date.now() - known.at < LINK_MS) return known.url;
+  links.delete(id);
+  return (await api(`/study/explainers/videos/${id}/url`, urlSchema)).url;
+};
+
+let warm: HTMLVideoElement | null = null;
+let warmed = "";
+/**
+ * Video pelajaran yang sedang dibuka mulai diambil selagi siswa membaca tab Materi, jadi Pembahasan langsung bisa diputar (docs/246).
+ * Ponsel dan mode hemat data hanya mengambil bagian awalnya.
+ */
+export function warmVideo(v: ExplainerVideo) {
+  if (!v.url) return;
+  if (!links.has(v.id) || Date.now() - links.get(v.id)!.at > LINK_MS) links.set(v.id, { url: v.url, at: Date.now() });
+  if (warmed === v.id) return;
+  warmed = v.id;
+  if (v.framing !== "bust") for (const x of ["room-4", "desk-4"]) new Image().src = `/classroom/studio/${x}.webp`;
+  coolVideo();
+  const saving = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+  warm = document.createElement("video");
+  warm.crossOrigin = "anonymous";
+  warm.muted = true;
+  warm.preload = saving || window.innerWidth < 900 ? "metadata" : "auto";
+  warm.src = links.get(v.id)!.url;
+}
+/** Pemutarnya sudah memegang videonya sendiri, atau pelajarannya berganti. */
+export function coolVideo(forget = false) {
+  if (forget) warmed = "";
+  warm?.removeAttribute("src");
+  warm?.load();
+  warm = null;
+}
 
 export const sampleUrl = (id: string) => api(`/admin/explainer-videos/${id}/sample-url`, urlSchema).then((d) => d.url);
 const downloadSchema = z.object({ state: z.enum(["ready", "making", "draw"]), url: z.string().nullable(), upload: z.object({ url: z.string(), fields: z.record(z.string(), z.string()) }).nullish() });

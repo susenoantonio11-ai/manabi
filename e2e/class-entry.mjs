@@ -68,8 +68,15 @@ const room = async (who, width, page, at) => {
     await at("virtual-classroom").waitFor();
     page.off("framenavigated", watch);
     const u = new URL(page.url());
-    ok(u.searchParams.get("tab") === "explain" && u.searchParams.get(param) === lessonOf(id), `${who} ${width}: ${id} langsung di Pembahasan pelajaran yang punya video (${u.search})`);
+    ok(u.searchParams.get("tab") === "board" && u.searchParams.get(param) === lessonOf(id), `${who} ${width}: ${id} langsung di Materi pelajaran yang punya video (${u.search})`);
+    // Videonya sudah diambil selagi Materi terbuka (docs/246): tanpa permintaan tautan lagi saat Pembahasan ditekan
+    const asked = [];
+    const ask = (r) => /explainers\/videos\/[^/]+\/url/.test(r.url()) && asked.push(r.url());
+    page.on("request", ask);
+    await at("virtual-tab-explain").first().click();
     await page.locator("[data-testid=explainer-video-player]").waitFor();
+    page.off("request", ask);
+    ok(!asked.length, `${who} ${width}: ${id} tautan video sudah siap sebelum Pembahasan dibuka`);
     ok((await at("class-dashboard").count()) === 0 && !seen.some((x) => x.pathname === "/smart-classroom"), `${who} ${width}: ${id} tanpa halaman pintu dan halaman depan`);
     ok((await tidy(page)) <= 0, `${who} ${width}: ${id} tanpa geser samping`);
     if (OUT) await page.screenshot({ path: `${OUT}/masuk-${who}-${id}-${width}.png` });
