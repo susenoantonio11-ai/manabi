@@ -5,7 +5,7 @@
  * tandai kalimat yang tertangkap), 答える, 読む, まねる. Catatannya di perangkat (choukai-log.ts). Suara hanya saat ditekan.
  */
 import { useState } from "react";
-import { ArrowRight, Check, Ear, Mic, ScrollText, SquareCheck } from "lucide-react";
+import { ArrowRight, Check, Ear, MessagesSquare, Mic, ScrollText, SquareCheck } from "lucide-react";
 import { VoiceSources } from "@/components/sources/voice-sources";
 import { fill } from "@/components/course/jlpt-text";
 import { useI18n } from "@/lib/i18n/auth-i18n";
@@ -14,6 +14,9 @@ import { PASSES } from "./choukai-log";
 import { TALK_IDS, TALKS, type Talk, type TalkId } from "./choukai-master-data";
 import { CHOUKAI_MASTER_TEXT, type ChoukaiMasterText } from "./choukai-master-text";
 import { useVoicePlayer, type VoicePlayer } from "./choukai-play";
+import { ChoukaiSpeak } from "./choukai-speak";
+import { SPEAK_TALK } from "./speak-data";
+import { SPEAK_TEXT } from "./speak-text";
 import "./choukai-master.css";
 
 const STEPS = [
@@ -22,7 +25,9 @@ const STEPS = [
   { id: "read", ja: "読む", icon: ScrollText },
   { id: "shadow", ja: "まねる", icon: Mic },
 ] as const;
-type Step = (typeof STEPS)[number]["id"];
+/** Latihan bicara 話す (docs/249): langkah kelima, hanya di percakapan yang punya kelas bicaranya. */
+const SPEAK = { id: "speak", ja: "話す", icon: MessagesSquare } as const;
+type Step = (typeof STEPS)[number]["id"] | "speak";
 
 /** key komponen ini = percakapannya. */
 export function ChoukaiLiveBoard({ talk, passes, passesOf, onSave, onPick }: { talk: Talk; passes: boolean[][]; passesOf: (id: TalkId) => number; onSave: (passes: boolean[][]) => void; onPick: (id: TalkId) => void }) {
@@ -31,7 +36,8 @@ export function ChoukaiLiveBoard({ talk, passes, passesOf, onSave, onPick }: { t
   const [step, setStep] = useState<Step>("listen");
   const player = useVoicePlayer();
   const text = T.talk[talk.id];
-  const i = STEPS.findIndex((s) => s.id === step);
+  const steps = talk.id === SPEAK_TALK ? [...STEPS, SPEAK] : STEPS;
+  const i = steps.findIndex((s) => s.id === step);
   const nextId = TALK_IDS[TALK_IDS.indexOf(talk.id) + 1];
   const go = (s: Step) => {
     player.stop();
@@ -39,15 +45,18 @@ export function ChoukaiLiveBoard({ talk, passes, passesOf, onSave, onPick }: { t
   };
   return (
     <div className="kjb" data-testid="choukai-live-board" data-step={step}>
-      <nav className="kjb-steps cm-steps" aria-label={T.boardSteps}>
-        {STEPS.map(({ id, ja, icon: Icon }) => (
+      <nav className="kjb-steps cm-steps" data-count={steps.length} aria-label={T.boardSteps}>
+        {steps.map(({ id, ja, icon: Icon }) => (
           <button key={id} type="button" aria-current={step === id ? "step" : undefined} className={id === "listen" && passes.length >= PASSES ? "is-done" : undefined} onClick={() => go(id)} data-testid={`choukai-step-${id}`}>
             {id === "listen" && passes.length >= PASSES ? <Check className="size-4" aria-hidden /> : <Icon className="size-4" aria-hidden />}
             <b lang="ja">{ja}</b>
-            <small>{T.steps[id]}</small>
+            <small>{id === "speak" ? SPEAK_TEXT[locale].step : T.steps[id]}</small>
           </button>
         ))}
       </nav>
+      {step === "speak" ? (
+        <ChoukaiSpeak next={nextId && { label: T.nextTalkBtn, go: () => onPick(nextId) }} />
+      ) : (
       <div className="avr-chalk kjb-board cm-board">
         <div>
           <p className="kjb-lead">
@@ -77,8 +86,8 @@ export function ChoukaiLiveBoard({ talk, passes, passesOf, onSave, onPick }: { t
           )}
         </div>
         <div className="kjb-foot">
-          {i < STEPS.length - 1 ? (
-            <button type="button" className="kjb-btn is-main" onClick={() => go(STEPS[i + 1].id)} data-testid="choukai-board-next">
+          {i < steps.length - 1 ? (
+            <button type="button" className="kjb-btn is-main" onClick={() => go(steps[i + 1].id)} data-testid="choukai-board-next">
               {T.nextStep} <ArrowRight className="size-4" aria-hidden />
             </button>
           ) : (
@@ -90,7 +99,8 @@ export function ChoukaiLiveBoard({ talk, passes, passesOf, onSave, onPick }: { t
           )}
         </div>
       </div>
-      <nav className="cm-strip" aria-label={T.talks}>
+      )}
+      <nav className="cm-strip" hidden={step === "speak"} aria-label={T.talks}>
         {TALK_IDS.map((id) => (
           <button key={id} type="button" aria-current={id === talk.id ? "true" : undefined} onClick={() => onPick(id)} data-testid={`choukai-talk-${id}`}>
             <b>N{TALKS[id].level}</b>

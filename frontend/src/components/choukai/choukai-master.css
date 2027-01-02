@@ -149,6 +149,8 @@
 
 /* Papan Percakapan Interaktif di Smart Classroom */
 .kjb .cm-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.kjb .cm-steps[data-count="5"] { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.cm-strip[hidden] { display: none; }
 .cm-board .kjb-lead { margin-bottom: 16px; }
 .cm-board :is(.cm-ex, .cm-shadow) { width: min(100%, 52rem); margin: 0 auto; gap: 14px; font-size: 17px; }
 .mcl-scope .cm-board :is(.cm-lines, .cm-option, .cm-btn:not(.is-main)) :is(b, span, small, li), .mcl-scope .cm-board .cm-lines li, .mcl-scope .cm-board .cm-shadow-line .is-said { color: #111; }
