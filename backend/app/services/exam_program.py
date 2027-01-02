@@ -60,12 +60,13 @@ def is_jft(db: Session):
                                                     LearningMaterial.media_asset_id)):
         if doc in docs or asset in media or (title and JFT.search(title)):
             materials.add(mid)
-            docs.add(doc)
-            media.add(asset)
+            # None jangan pernah masuk: materi yang hanya punya audio akan cocok dengan semua materi audio lain (docs/251)
+            docs |= {doc} - {None}
+            media |= {asset} - {None}
     for doc, asset in db.execute(select(LearningMaterialAsset.document_id, LearningMaterialAsset.media_asset_id)
                                  .where(LearningMaterialAsset.material_id.in_(materials))):
-        docs.add(doc)
-        media.add(asset)
+        docs |= {doc} - {None}
+        media |= {asset} - {None}
     records = {i for i, title, folder, mid in db.execute(select(QuestionBankRecord.id, QuestionBankRecord.title,
                                                                 QuestionBankRecord.folder_id, QuestionBankRecord.material_id))
                if folder in shelves or mid in materials or (title and JFT.search(title))}
