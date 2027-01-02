@@ -513,7 +513,7 @@ export function ChoukaiSpeak({ next: nextTalk }: { next?: { label: string; go: (
               data-testid="speak-mic-on"
             >
               <Mic aria-hidden />
-              {T.enterMic.split(" ").slice(0, 2).join(" ")}
+              {locale === "en" ? "Allow microphone" : locale === "ja" ? "マイクを許可" : "Izinkan mikrofon"}
             </button>
           )
         ) : rec ? (
