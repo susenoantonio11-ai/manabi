@@ -7,7 +7,7 @@ Uji avatar realtime berbayar dihentikan user 09:52 WIB ("gunakan konsep awal saj
 ## Yang dipasang
 
 - Langkah kelima **話す** di papan Percakapan Interaktif (`choukai-live-board.tsx`), di samping 聞く, 答える, 読む, まねる.
-  Sekarang hanya di percakapan N5 "Di toko" (`SPEAK_TALK` di `speak-data.ts`), karena baru satu kelas bicara yang ditulis.
+  Sejak 2027-01-02 ada di keenam percakapan (lihat bagian "Kelas bicara di setiap percakapan").
 - Kelas sekitar 15 menit, lima bagian: 挨拶, 順番, 場面, 自由, まとめ. Siswa berperan sebagai リナさん, bersama マナビ先生
   dan dua teman virtual, ミンさん dan アンディさん.
 - Kalimat digantung di benang telepon (motif sampul buku 会話). Siswa menjawab lewat mikrofon atau menekan arah jawaban,
@@ -57,3 +57,24 @@ Dijaga `e2e/choukai-speak.mjs` di 1440, 390, dan 360 px.
 - Lima langkah papan Percakapan Interaktif (聞く, 答える, 読む, まねる, 話す) menjadi kolom di kanan tanpa kotak, 話す berlambang
   mikrofon. Di ponsel satu baris lambang, hanya langkah yang dibuka yang bertulisan.
 - Tokoh dan tombol bicara dibuat kecil atas permintaan user, jangan diperbesar.
+
+## Kelas bicara di setiap percakapan (user 2027-01-02 13:50 sampai 13:59 WIB)
+
+User: "kenapa 話す tidak ada di semua materi?", lalu "kerjakan", dan "selanjutnya hanasu harus ada di setiap materi pertemuan".
+
+- Keenam percakapan punya kelas bicara: コンビニ (N5, 約束をする), 歯医者 (N4, 予約を変える), 電話 (N4, 友だちを誘う, bentuk santai),
+  家 (N3, 頼みごとをする), 会社 (N2, 日程を調整する, bahasa hormat), ラジオ (N1, 意見を述べる).
+- Susunan percakapannya satu untuk semua kelas (siapa berbicara, lima bagian, dan cabangnya, dari `SAID` dan `TURNS` di
+  `speak-data.ts`). Kelas baru hanya mengganti kalimat, arti, niat jawaban, kartu tugas, dan rekamannya. Sumbernya
+  `docs/design/conversation-speak/kelas.py`, hasilnya `speak-lessons.json` dan rekaman di `public/choukai/speak/<kelas>/`.
+  Furigana dari analisis morfologi, bacaan yang keliru dibetulkan di `FIX` sesudah diperiksa satu per satu.
+- Kelas baru belum punya pembetulan partikel otomatis, dan halamannya menulis itu. Kalimat Jepangnya ditulis dengan bantuan AI
+  dan belum diperiksa guru.
+- Percakapan baru nanti wajib mendapat kelas bicaranya juga. Pertemuan buku 会話 mendapat 話す dari paket ZIP-nya, bukan dari repo.
+
+## Saran jawaban selalu terlihat (user 2027-01-02 13:59 WIB)
+
+User: "yang ini harus tetap muncul. soalnya kalau siswa baru pasti lupa kalau tidak sambil melihat. jadi sambil melihat bisa sambil bicara".
+
+- Dua saran jawaban dan kalimat Jepangnya (dengan furigana) terlihat sejak giliran siswa dimulai dan TETAP terlihat selama
+  mikrofon mendengar. Siswa boleh menutup kalimatnya sendiri lewat "Tutup kalimatnya".

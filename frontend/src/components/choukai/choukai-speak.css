@@ -78,7 +78,8 @@
 .sp-cue > div button { font-size: 12.5px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .sp .sp-hint { display: block; width: 100%; min-height: 32px; padding: 4px 14px; border: 1.3px solid #7fbdf0; border-radius: 12px; background: #f3f8fd; font-size: 13px; font-weight: 600; text-align: left; }
 .sp .sp-hint:hover { border-color: #1577d2; background: #e3f1fe; }
-.sp-hint span { display: block; font: 600 14px/1.5 var(--sp-z); }
+.sp-hint > span { display: block; font: 600 14px/1.9 var(--sp-z); }
+.sp-hint rt { font-size: 8px; font-weight: 500; }
 .sp-note { padding: 5px 10px; border-radius: 8px; background: #fff3cc; font-weight: 600; }
 
 /* Pintu masuk dan rangkuman */
