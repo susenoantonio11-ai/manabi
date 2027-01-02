@@ -228,3 +228,35 @@ def test_one_part_of_a_reviewed_pack_goes_to_preparation_only(client, db):
     client.put(f"{admin}/{rid}/published", json={"published": False})
     assert seen() == ({}, [], 0) and client.get(f"{admin}/{rid}").json()["parts"] == []
     assert client.put(f"{admin}/{rid}/parts/apa", json={"published": True}).status_code == 422
+
+
+def test_jlpt_listening_is_not_taken_for_jft(client, db):
+    """Materi yang hanya punya audio (tanpa dokumen) dulu dianggap JFT begitu ada satu materi audio JFT, lalu choukainya hilang dari JLPT."""
+    from app.models import LearningMaterial, MediaAsset, PrepPackQuestion
+    from app.models.enums import MediaKind
+    from app.services import learning_material_service as lms
+    student = _student(client)
+    client.post("/api/v1/auth/logout")
+    register_admin(client)
+    assert _send(client, _zip()).status_code == 201
+    rid = _send(client, _jlpt()).json()[0]["record_id"]
+    # Membuka Media Library memberi setiap audio baris materi sendiri, tanpa dokumen
+    for a in db.query(MediaAsset).filter_by(kind=MediaKind.AUDIO).order_by(MediaAsset.title):
+        lms.register_media(db, a)
+    db.commit()
+    assert db.query(LearningMaterial).filter_by(document_id=None).count() == 2
+    assert client.post(f"/api/v1/admin/exam-packs/{rid}/numbers").json()[-1]["packs"] == ["CK.000001"]
+    _as(client, student)
+    assert [p["title"] for p in _packs(client, category="listening")["packages"]] == ["CK.000001"]
+    jft = _packs(client, exam="jft", category="listening")["packages"]
+    assert [p["title"] for p in jft] == ["CK.000001"]
+    assert len(_packs(client, kind="jft", category=None)["packages"]) == 1
+
+    # Nomor yang terlanjur dibuat di JFT pindah ke JLPT, dan paket kosongnya tidak tertinggal
+    old = db.query(PrepPack).filter_by(exam="jlpt", code="CK").one()
+    old.exam, old.level, old.number = "jft", 0, 2
+    db.commit()
+    assert [p["title"] for p in _packs(client, category="listening")["packages"]] == ["CK.000001"]
+    db.expire_all()
+    assert [p.number for p in db.query(PrepPack).filter_by(exam="jft", code="CK")] == [1]
+    assert db.query(PrepPackQuestion).count() == len({q.question_id for q in db.query(PrepPackQuestion)})
