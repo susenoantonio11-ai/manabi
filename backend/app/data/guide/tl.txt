@@ -37,7 +37,7 @@ May limang programa:
 **{JFT}** (paghahanda at mock exam para sa JFT), para sa mga magtatrabaho at maninirahan sa Japan.
 **Japanese for Daily Life**, pang-araw-araw na usapan.
 **Business Japanese**, Japanese sa trabaho.
-**Kanji Master Class**, kanji mula N5 hanggang N1.
+**Kanji & Vocabulary Master Class**, kanji at bokabularyo mula N5 hanggang N1.
 
 Kapag aktibo ang isang programa, bukas ang lahat ng feature sa pag-aaral.
 # signup
@@ -95,7 +95,7 @@ Ang **Smart Classroom** ay ang silid-aralan sa loob ng bawat klase. May interact
 # kanji
 Paano mag-aral ng kanji sa MANABI?
 = mag aral ng kanji, matuto ng kanji, memorize kanji
-Ang **Kanji Master Class** ay unti-unting nagtuturo mula N5 hanggang N1, may stroke order at pinagmulan ng karakter. Para mabilis matandaan, may **Kanji Flashcard** sa Explore menu: 50 kanji bawat pakete, at awtomatiko ang iskedyul ng balik-aral. Tantiya lang ang level, hindi opisyal na listahan.
+Ang **Kanji & Vocabulary Master Class** ay unti-unting nagtuturo mula N5 hanggang N1, may stroke order at pinagmulan ng karakter. Para mabilis matandaan, may **Kanji Flashcard** sa Explore menu: 50 kanji bawat pakete, at awtomatiko ang iskedyul ng balik-aral. Tantiya lang ang level, hindi opisyal na listahan.
 # flashcard
 Paano gumagana ang flashcard?
 = magmemorya, magsaulo, kabisaduhin
@@ -103,7 +103,7 @@ Sa Explore menu, may **Kanji Flashcard** at **Vocabulary Flashcard**. Kusang bum
 # vocabulary
 Paano paramihin ang bokabularyo ko?
 = bokabularyo, talasalitaan, mga salita
-Sa **Vocabulary Master Class**, 10 salita ang aaralin mo bawat sesyon, kasama ang basa, kahulugan, at gamit. Puwede kang magbalik-aral gamit ang Vocabulary Flashcard. Tantiya lang ang level ng salita.
+Sa **Kanji & Vocabulary Master Class**, 10 salita ang aaralin mo bawat sesyon, kasama ang basa, kahulugan, at gamit. Puwede kang magbalik-aral gamit ang Vocabulary Flashcard. Tantiya lang ang level ng salita.
 # grammar
 Paano mag-aral ng grammar?
 = mag aral ng grammar, balarila, gramatika
@@ -232,7 +232,7 @@ Pagkatapos, pagsamahin lang: 十一 (jū-ichi) ay 11, at 二十 (ni-jū) ay 20.
 # meaning
 Puwede bang magsalin ng salita si Sensei?
 = isalin, magsalin, ibig sabihin, kahulugan ng, paano sabihin
-Kung walang account, hindi pa ako makakapagsalin ng bawat salita o pangungusap sa chat na ito. Ang kahulugan, basa, at halimbawa ay nasa **Vocabulary Master Class** at **Kanji Master Class**. Kapag naka-sign in ka na, malaya ka nang makakapagtanong dito.
+Kung walang account, hindi pa ako makakapagsalin ng bawat salita o pangungusap sa chat na ito. Ang kahulugan, basa, at halimbawa ay nasa **Kanji & Vocabulary Master Class**. Kapag naka-sign in ka na, malaya ka nang makakapagtanong dito.
 # voice
 Puwede bang makipag-usap kay Sensei gamit ang boses?
 = gamit ang boses, makipag-usap kay sensei, mikropono, voice chat

@@ -20,7 +20,7 @@ const SOURCES: Source[] = [
     license: "CC BY-SA 3.0",
     licenseUrl: `${CC}by-sa/3.0/`,
     use: { id: "Urutan goresan kanji dan kana.", en: "Stroke order of kanji and kana.", ja: "漢字とかなの書き順。" },
-    change: { id: "Goresannya dibuat bergerak, di beranda juga dipakai untuk menilai tulisan pengunjung, dan di Kanji Master Class akar kanjinya diberi warna. Di Introduce to Japanese, angka koordinat hurufnya dibulatkan.", en: "The strokes are animated, the home page also uses them to check what visitors write, and Kanji Master Class colours the root of each kanji. In Introduce to Japanese, the coordinates of the kana are rounded.", ja: "書き順を動かして表示し、トップページでは書いた字の確認にも使い、Kanji Master Classでは漢字の部分に色を付けています。Introduce to Japaneseでは、かなの座標を丸めています。" },
+    change: { id: "Goresannya dibuat bergerak, di beranda juga dipakai untuk menilai tulisan pengunjung, dan di Kanji & Vocabulary Master Class akar kanjinya diberi warna. Di Introduce to Japanese, angka koordinat hurufnya dibulatkan.", en: "The strokes are animated, the home page also uses them to check what visitors write, and Kanji & Vocabulary Master Class colours the root of each kanji. In Introduce to Japanese, the coordinates of the kana are rounded.", ja: "書き順を動かして表示し、トップページでは書いた字の確認にも使い、Kanji & Vocabulary Master Classでは漢字の部分に色を付けています。Introduce to Japaneseでは、かなの座標を丸めています。" },
   },
   {
     id: "wiktionary",
@@ -30,9 +30,9 @@ const SOURCES: Source[] = [
     licenseUrl: `${CC}by-sa/4.0/`,
     use: { id: "Asal-usul kanji (字源).", en: "Kanji origins (字源).", ja: "漢字の字源。" },
     change: {
-      id: "Di Kanji Master Class, asal-usul 25 kanji diringkas dan diterjemahkan dengan bantuan AI. Di Kanji Learning, isi teks aslinya tidak diubah. Hanya bentuknya yang menjadi teks biasa, tabel bentuk lama tidak dimuat, dan catatan kakinya dipisah.",
-      en: "In Kanji Master Class, the origins of 25 kanji are shortened and translated with the help of AI. In Kanji Learning, the wording is unchanged. The page is converted to plain text, tables of historical forms are left out, and footnotes are separated.",
-      ja: "Kanji Master Classの25字の字源は、AIの助けを借りて要約、翻訳しています。Kanji Learningでは本文の内容を変更せず、文字だけの形にし、古い字形の表を省き、脚注を分けています。",
+      id: "Di Kanji & Vocabulary Master Class, asal-usul 25 kanji diringkas dan diterjemahkan dengan bantuan AI. Di Kanji Learning, isi teks aslinya tidak diubah. Hanya bentuknya yang menjadi teks biasa, tabel bentuk lama tidak dimuat, dan catatan kakinya dipisah.",
+      en: "In Kanji & Vocabulary Master Class, the origins of 25 kanji are shortened and translated with the help of AI. In Kanji Learning, the wording is unchanged. The page is converted to plain text, tables of historical forms are left out, and footnotes are separated.",
+      ja: "Kanji & Vocabulary Master Classの25字の字源は、AIの助けを借りて要約、翻訳しています。Kanji Learningでは本文の内容を変更せず、文字だけの形にし、古い字形の表を省き、脚注を分けています。",
     },
   },
   {
@@ -110,9 +110,9 @@ const SOURCES: Source[] = [
     licenseUrl: `${CC}by/4.0/`,
     use: { id: "Berita untuk latihan membaca.", en: "News for reading practice.", ja: "読む練習のためのニュース。" },
     change: {
-      id: "Teks Jepangnya tidak diubah. Hiragana, terjemahan, dan suara ditambahkan MANABI dengan bantuan mesin. Kanji Master Class memuat satu paragraf, dan kanji di atas level yang dipilih ditutup. Artikel & Bacaan hanya memuat paragraf isinya, tanpa baris tanggal, daftar sumber, dan artikel terkait.",
-      en: "The Japanese text is unchanged. MANABI added hiragana, translations, and audio with the help of machines. Kanji Master Class shows one paragraph and covers the kanji above the chosen level. Articles & Reading shows the paragraphs only, without the date line, sources, and related articles.",
-      ja: "日本語の本文は変更していません。ひらがな、訳、音声は機械の助けを借りてMANABIが加えました。Kanji Master Classでは一段落だけを載せ、選んだレベルより上の漢字を隠しています。読み物のページには本文の段落だけを載せ、日付行、情報源、関連記事は省いています。",
+      id: "Teks Jepangnya tidak diubah. Hiragana, terjemahan, dan suara ditambahkan MANABI dengan bantuan mesin. Kanji & Vocabulary Master Class memuat satu paragraf, dan kanji di atas level yang dipilih ditutup. Artikel & Bacaan hanya memuat paragraf isinya, tanpa baris tanggal, daftar sumber, dan artikel terkait.",
+      en: "The Japanese text is unchanged. MANABI added hiragana, translations, and audio with the help of machines. Kanji & Vocabulary Master Class shows one paragraph and covers the kanji above the chosen level. Articles & Reading shows the paragraphs only, without the date line, sources, and related articles.",
+      ja: "日本語の本文は変更していません。ひらがな、訳、音声は機械の助けを借りてMANABIが加えました。Kanji & Vocabulary Master Classでは一段落だけを載せ、選んだレベルより上の漢字を隠しています。読み物のページには本文の段落だけを載せ、日付行、情報源、関連記事は省いています。",
     },
   },
 ];

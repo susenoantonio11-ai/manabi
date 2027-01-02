@@ -6,8 +6,8 @@ let chromium;
 try { ({ chromium } = require("playwright")); } catch { ({ chromium } = require(process.env.PLAYWRIGHT_PATH || "/opt/node-tools/node_modules/playwright")); }
 const B = process.env.BASE_URL || "http://localhost:3000";
 const ok = (c, m) => { if (!c) throw new Error(m); console.log("✓", m); };
-const PROGRAM = [["Introduce to Japanese", "/course/introduce-to-japanese"], ["Vocabulary Master Class", "/vocabulary"], ["Kanji Master Class", "/kanji"], ["Grammar Master Class", "/grammar"], ["Reading Master Class", "/practice/reading"], ["Daily Conversation Class", "/practice/choukai"]];
-const ROOM = { "/vocabulary": "/vocabulary/learn", "/kanji": "/kanji/learn", "/practice/reading": "/practice/reading/class", "/practice/choukai": "/practice/choukai/learning/class" };
+const PROGRAM = [["Introduce to Japanese", "/course/introduce-to-japanese"], ["Kanji & Vocabulary Master Class", "/kanji-vocabulary"], ["Grammar Master Class", "/grammar"], ["Reading Master Class", "/practice/reading"], ["Daily Conversation Class", "/practice/choukai"]];
+const ROOM = { "/practice/reading": "/practice/reading/class", "/practice/choukai": "/practice/choukai/learning/class" };
 const CLASSROOM = "/smart-classroom";
 const FEATURES = [CLASSROOM, "/exam", "/practice/reading/library", "/kanji/flashcard", "/vocabulary/flashcard", "/tutor"];
 const USER = { id: "3f2b8c1e-0000-4000-8000-000000000001", email: "siswa@example.com", display_name: "Oki", role: "learner", is_demo: false, created_at: "2026-12-01T00:00:00Z", settings: null };
@@ -30,7 +30,7 @@ const open = async (width, { locale = "id", login = true, path = "/", calm = fal
     return r.fulfill({ status: login ? 404 : 401, json: { detail: "-" } });
   });
   await p.goto(`${B}${path}`);
-  await p.getByTestId("lp-header").waitFor();
+  await p.getByTestId("lp-header").first().waitFor();
   await p.getByTestId(login ? "lp-profile" : "lp-register").waitFor();
   await p.evaluate(() => document.fonts.ready);
   return p;
@@ -42,15 +42,15 @@ const at = (loc) => loc.evaluate((e) => Math.round(e.getBoundingClientRect().top
 
 const p = await open(1440);
 await p.getByTestId("lp-explore").first().click();
-ok(JSON.stringify(await links(p.locator(".is-program a"))) === JSON.stringify(PROGRAM), "urutan Program 1 sampai 6");
+ok(JSON.stringify(await links(p.locator(".is-program a"))) === JSON.stringify(PROGRAM), "urutan Program 1 sampai 5");
 ok((await hrefs(p.locator(".is-features a"))).join() === FEATURES.join(), "enam Fitur, yang lama tidak ada");
 ok(!(await p.locator(".lp-panel-ja, .lp-panel img, .lp-new").count()), "Jelajahi tanpa kotak huruf, foto, atau tanda Baru");
 ok((await p.locator(".lp-panel h2").allInnerTexts()).map((x) => x.toLowerCase()).join() === "kelas,persiapan ujian,fitur,about manabi" && (await p.getByTestId("lp-menu-jlpt").getAttribute("href")) === "/course/jlpt" && (await p.getByTestId("lp-menu-jft").getAttribute("href")) === "/course/jft" && (await p.locator(".lp-panel-list.is-features").getByTestId("lp-menu-examRoom").count()) === 1, "empat kolom: Kelas, Persiapan ujian (JLPT dan JFT), Fitur (dengan Smart Exam Room), About MANABI");
 ok(!/langganan|Rp|gratis/i.test(await p.getByTestId("lp-panel").innerText()), "tanpa paket atau harga yang belum ada");
 await p.getByTestId("lp-menu-classroom").click();
 await p.waitForURL(`**${CLASSROOM}`);
-await p.locator("#scr-title").waitFor();
-ok((await p.getByTestId("smart-room-books").count()) === 1 && (await p.getByTestId("lp-panel").count()) === 0, "Smart Classroom membuka halamannya");
+await p.getByTestId("smart-room-enter").waitFor();
+ok((await p.getByTestId("lp-panel").count()) === 0, "Smart Classroom membuka halamannya");
 ok((await p.getByTestId("lp-footer").getByRole("link", { name: "Smart Classroom" }).getAttribute("href")) === CLASSROOM, "tautan di bagian bawah halaman sama");
 await p.goto(B);
 await p.getByTestId("lp-profile").waitFor();
@@ -58,7 +58,7 @@ await p.evaluate(() => scrollTo(0, 900));
 ok(Math.abs(await at(p.locator(".lp-logo").first())) < 66 && (await p.getByTestId("lp-promo").evaluate((e) => e.getBoundingClientRect().top === 0)), "header dan pita pengumuman tetap terlihat di beranda");
 await p.getByTestId("lp-bell").click();
 const notices = await p.getByTestId("lp-notices").innerText();
-ok(notices.includes("7 kanji perlu diulang hari ini") && notices.includes("Kanji Master Class aktif sampai"), "lonceng memuat kartu ulangan dan masa aktif");
+ok(notices.includes("7 kanji perlu diulang hari ini") && notices.includes("Kanji & Vocabulary Master Class aktif sampai"), "lonceng memuat kartu ulangan dan masa aktif");
 ok((await p.getByTestId("lp-bell").innerText()) === "2", "angka lonceng sama dengan isinya");
 ok((await p.locator("#program").innerText()).includes("Daily Conversation Class"), "nama baru di beranda");
 const find = async (text) => {
@@ -172,7 +172,7 @@ const tidy = async (locale, login, width) => {
   await q.keyboard.press("Escape"); // di ponsel menu profil menutupi baris Jelajahi
   await q.getByTestId("lp-explore").locator("visible=true").click();
   why ||= await bad();
-  if ((await q.locator(".lp-panel-link").count()) !== 17) why ||= "isi Jelajahi tidak lengkap";
+  if ((await q.locator(".lp-panel-link").count()) !== 16) why ||= "isi Jelajahi tidak lengkap";
   if (!(await q.getByTestId("lp-panel").innerText()).toLowerCase().includes(TITLE[locale].toLowerCase())) why ||= "bahasa panel salah";
   if (width < 640) {
     await q.getByTestId("lp-panel-lang-en").click();

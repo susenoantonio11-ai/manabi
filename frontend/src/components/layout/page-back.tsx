@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { DAILY_CONVERSATION_CLASS, GRAMMAR_MASTER_CLASS, KANJI_MASTER_CLASS } from "@/lib/brand-assets";
+import { DAILY_CONVERSATION_CLASS, GRAMMAR_MASTER_CLASS, KANJI_VOCABULARY_CLASS } from "@/lib/brand-assets";
+import { KANJI_VOCABULARY_PAGE } from "@/lib/class-doors";
 import { PROGRAM_CRUMB, PROGRAMS_HREF } from "@/lib/course-labels";
 import { returnToResult } from "@/lib/exam-return";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
@@ -65,7 +66,7 @@ const CARDS: Crumb = { href: "/my-learning", text: "My Learning" };
  * Tujuan bila halaman dibuka langsung = jalur terakhir sebelum halaman ini, atau beranda.
  */
 const PLACES: Place[] = [
-  { at: /^\/library\/kanji\/[^/]+$/, up: [PROGRAM, { href: "/kanji", text: KANJI_MASTER_CLASS }], here: "last" },
+  { at: /^\/library\/kanji\/[^/]+$/, up: [PROGRAM, { href: KANJI_VOCABULARY_PAGE, text: KANJI_VOCABULARY_CLASS }], here: "last" },
   { at: /^\/grammar\/import$/, up: [PROGRAM, { href: "/grammar", text: GRAMMAR_MASTER_CLASS }], here: { key: "gi.import_dokumen_grammar" } },
   { at: /^\/grammar\/import\/[^/]+$/, up: [{ href: "/grammar", text: GRAMMAR_MASTER_CLASS }, { href: "/grammar/import", key: "gi.import_dokumen_grammar" }], here: { key: "gi.review_import_grammar" } },
   { at: /^\/practice\/choukai\/[^/]+\/learn$/, up: [PROGRAM, { href: "/practice/choukai", text: DAILY_CONVERSATION_CLASS }], here: { text: "Learning Mode" } },

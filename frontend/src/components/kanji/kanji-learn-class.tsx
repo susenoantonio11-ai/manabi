@@ -46,7 +46,8 @@ import { StrokeOrder } from "@/components/cards/stroke-order";
 import { FuriganaText } from "@/components/questions/japanese-text";
 import { PROGRAM_CRUMB, PROGRAMS_HREF } from "@/lib/course-labels";
 import { api } from "@/lib/api";
-import { KANJI_MASTER_CLASS, MANABI_SENSEI } from "@/lib/brand-assets";
+import { KANJI_TRACK, KANJI_VOCABULARY_CLASS, MANABI_SENSEI } from "@/lib/brand-assets";
+import { KANJI_VOCABULARY_PAGE } from "@/lib/class-doors";
 import { withReturn } from "@/lib/exam-return";
 import { useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import {
@@ -791,7 +792,7 @@ export function KanjiLearnClass() {
               ? `Kanji ${d.character} (JLPT ${d.level ? `N${d.level}` : "-"}, modul ${moduleNo}). On: ${d.on.map((r) => r.reading).join(", ")}. Kun: ${d.kun
                   .map((r) => r.reading)
                   .join(", ")}. Arti: ${d.meanings_en.join(", ")}. Radikal: ${d.radical ?? "-"}. Goresan: ${d.stroke_count ?? "-"}.`
-              : KANJI_MASTER_CLASS
+              : KANJI_TRACK
           }
           suggestions={[t(k("kanjiEco.ask1")), t(k("kanjiEco.ask2")), t(k("kanjiEco.ask3")), t(k("kanjiEco.ask4"))]}
         />
@@ -889,11 +890,11 @@ export function KanjiLearnClass() {
       backFallback={PROGRAMS_HREF}
       crumbs={[
         PROGRAM_CRUMB,
-        { label: KANJI_MASTER_CLASS },
+        { label: KANJI_VOCABULARY_CLASS, href: KANJI_VOCABULARY_PAGE },
         ...(moduleNo ? [{ label: t(k("kanjiEco.moduleN"), { n: pad(moduleNo) }) }] : []),
       ]}
       eyebrow={`MANABI KANJI${lvl ? ` · ${lvl}` : ""}`}
-      title={`${KANJI_MASTER_CLASS}${moduleNo ? ` – ${t(k("kanjiEco.moduleN"), { n: pad(moduleNo) })}` : ""}`}
+      title={`${KANJI_TRACK}${moduleNo ? ` – ${t(k("kanjiEco.moduleN"), { n: pad(moduleNo) })}` : ""}`}
       titleJa="漢字"
       subtitle={
         <>

@@ -2,11 +2,11 @@ import type { AuthLocale } from "@/lib/i18n/auth-i18n";
 
 /** Teks halaman /promo dan panel "Lihat semua" di beranda (docs/243). Urutan baris compare, exams, dan classes sama dengan offers-page.tsx. */
 const id = {
-  all: { title: "Lihat semua promo dan paket", body: "8 program dan 3 paket di satu halaman, lengkap dengan isi dan harganya.", go: "Lihat semua" },
+  all: { title: "Lihat semua promo dan paket", body: "7 program dan 3 paket di satu halaman, lengkap dengan isi dan harganya.", go: "Lihat semua" },
   title: ["Promo dan paket", "program MANABI"],
   body: "Ambil satu kelas, fokus ke ujian, atau gabungkan semuanya. Isi dan harganya bisa dibandingkan di satu halaman ini.",
   filter: { label: "Tampilkan", all: "Semua", packages: "Paket", exams: "Persiapan ujian", classes: "Kelas" },
-  main: { tag: "Paket utama", body: "Enam kelas dan satu persiapan ujian dalam satu pembelian.", or: "atau", price: "Harga paket", go: "Ambil paket ini" },
+  main: { tag: "Paket utama", body: "Lima kelas dan satu persiapan ujian dalam satu pembelian.", or: "atau", price: "Harga paket", go: "Ambil paket ini" },
   packages: "Tiga pilihan paket",
   compare: {
     title: "Bandingkan isinya",
@@ -34,8 +34,7 @@ const id = {
     go: "Ambil kelas",
     list: [
       ["101 pelajaran", "Huruf dan percakapan pertama, dari nol."],
-      ["N5 sampai N1", "Sepuluh kata per pertemuan, menurut level."],
-      ["N5 sampai N1", "Cara tulis, cara baca, dan asal-usulnya."],
+      ["N5 sampai N1", "Dua jalur: goresan dan asal-usul kanji, lalu kosakata yang memakainya."],
       ["505 pola", "Satu pola satu papan, dengan penjelasan Sensei."],
       ["Dengan furigana", "Dari kalimat pendek sampai berita asli."],
       ["Dengan naskah", "Mendengar dan menjawab percakapan harian."],
@@ -57,11 +56,11 @@ const id = {
 export type OffersText = typeof id;
 
 const en: OffersText = {
-  all: { title: "See all offers and packages", body: "8 programs and 3 packages on one page, with what is inside and the prices.", go: "See all" },
+  all: { title: "See all offers and packages", body: "7 programs and 3 packages on one page, with what is inside and the prices.", go: "See all" },
   title: ["Offers and packages", "from MANABI"],
   body: "Take one class, focus on the exam, or combine everything. Compare what is inside and the prices on this one page.",
   filter: { label: "Show", all: "All", packages: "Packages", exams: "Exam prep", classes: "Classes" },
-  main: { tag: "Main package", body: "Six classes and one exam preparation in a single purchase.", or: "or", price: "Package price", go: "Get this package" },
+  main: { tag: "Main package", body: "Five classes and one exam preparation in a single purchase.", or: "or", price: "Package price", go: "Get this package" },
   packages: "Three packages to choose from",
   compare: {
     title: "Compare what is inside",
@@ -89,8 +88,7 @@ const en: OffersText = {
     go: "Get class",
     list: [
       ["101 lessons", "First letters and conversations, from zero."],
-      ["N5 to N1", "Ten words per lesson, by level."],
-      ["N5 to N1", "How to write, read, and where it comes from."],
+      ["N5 to N1", "Two tracks: kanji strokes and origins, then the words that use them."],
       ["505 patterns", "One pattern, one board, explained by Sensei."],
       ["With furigana", "From short sentences to real news."],
       ["With scripts", "Listen and respond to daily conversations."],
@@ -110,11 +108,11 @@ const en: OffersText = {
 };
 
 const ja: OffersText = {
-  all: { title: "すべてのパックと料金を見る", body: "8つのプログラムと3つのパックの内容と料金を、一つのページで比べられます。", go: "すべて見る" },
+  all: { title: "すべてのパックと料金を見る", body: "7つのプログラムと3つのパックの内容と料金を、一つのページで比べられます。", go: "すべて見る" },
   title: ["MANABIの", "プログラムとパック"],
   body: "一つのクラスだけ、試験だけ、または全部いっしょに。内容と料金をこのページで比べられます。",
   filter: { label: "表示", all: "すべて", packages: "パック", exams: "試験対策", classes: "クラス" },
-  main: { tag: "おすすめのパック", body: "六つのクラスと一つの試験対策を、一度の購入で。", or: "または", price: "パックの料金", go: "このパックに申し込む" },
+  main: { tag: "おすすめのパック", body: "五つのクラスと一つの試験対策を、一度の購入で。", or: "または", price: "パックの料金", go: "このパックに申し込む" },
   packages: "三つのパック",
   compare: {
     title: "内容を比べる",
@@ -142,8 +140,7 @@ const ja: OffersText = {
     go: "申し込む",
     list: [
       ["全101回", "文字と最初の会話を、ゼロから。"],
-      ["N5からN1", "一回に十の言葉を、レベル別に。"],
-      ["N5からN1", "書き方、読み方、字源まで。"],
+      ["N5からN1", "書き順と字源の漢字コース、その漢字を使う語彙コース。"],
       ["505文型", "一つの文型に一枚の黒板と先生の説明。"],
       ["ふりがなつき", "短い文から本物のニュースまで。"],
       ["スクリプトつき", "毎日の会話を聞いて、答えます。"],

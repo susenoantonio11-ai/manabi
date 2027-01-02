@@ -37,7 +37,7 @@ MANABI에는 어떤 프로그램이 있나요?
 **{JFT}** (JFT 대비와 모의시험), 일본에서 일하고 생활하려는 분을 위한 과정.
 **Japanese for Daily Life**, 일상 회화.
 **Business Japanese**, 직장 일본어.
-**Kanji Master Class**, N5부터 N1까지의 한자.
+**Kanji & Vocabulary Master Class**, N5부터 N1까지의 한자와 어휘.
 
 프로그램 하나가 활성화되면 모든 학습 기능을 쓸 수 있습니다.
 # signup
@@ -95,7 +95,7 @@ Smart Classroom이 무엇인가요?
 # kanji
 MANABI에서 한자를 어떻게 배우나요?
 = 한자, 획순
-**Kanji Master Class**는 N5부터 N1까지 단계별로 배우며 획순과 글자의 유래가 있습니다. 빨리 외우려면 Explore 메뉴의 **Kanji Flashcard**를 쓰세요. 한 묶음에 50자이고 복습 일정이 자동으로 잡힙니다. 레벨은 추정이며 공식 목록이 아닙니다.
+**Kanji & Vocabulary Master Class**는 N5부터 N1까지 단계별로 배우며 획순과 글자의 유래가 있습니다. 빨리 외우려면 Explore 메뉴의 **Kanji Flashcard**를 쓰세요. 한 묶음에 50자이고 복습 일정이 자동으로 잡힙니다. 레벨은 추정이며 공식 목록이 아닙니다.
 # flashcard
 플래시카드는 어떻게 쓰나요?
 = 플래시카드, 카드, 암기, 외우
@@ -103,7 +103,7 @@ Explore 메뉴에 **Kanji Flashcard**와 **Vocabulary Flashcard**가 있습니�
 # vocabulary
 어휘를 어떻게 늘리나요?
 = 어휘, 단어
-**Vocabulary Master Class**에서 한 번에 10개 단어를 읽는 법, 뜻, 쓰임과 함께 배웁니다. Vocabulary Flashcard로 복습할 수 있습니다. 단어 레벨은 추정입니다.
+**Kanji & Vocabulary Master Class**에서 한 번에 10개 단어를 읽는 법, 뜻, 쓰임과 함께 배웁니다. Vocabulary Flashcard로 복습할 수 있습니다. 단어 레벨은 추정입니다.
 # grammar
 문법은 어떻게 배우나요?
 = 문법, 문형
@@ -232,7 +232,7 @@ Smart Exam Room에 시간 제한 모의시험과 해설이 있습니다.
 # meaning
 Sensei가 단어를 번역해 줄 수 있나요?
 = 번역, 무슨 뜻, 뜻이 뭐, 뜻은, 일본어로 뭐, 일본어로 어떻게 말
-계정이 없으면 이 채팅에서 단어나 문장을 하나씩 번역해 드릴 수 없습니다. 뜻, 읽는 법, 예문은 **Vocabulary Master Class**와 **Kanji Master Class**에 있습니다. 로그인하면 여기서 자유롭게 질문할 수 있습니다.
+계정이 없으면 이 채팅에서 단어나 문장을 하나씩 번역해 드릴 수 없습니다. 뜻, 읽는 법, 예문은 **Kanji & Vocabulary Master Class**에 있습니다. 로그인하면 여기서 자유롭게 질문할 수 있습니다.
 # voice
 Sensei와 음성으로 대화할 수 있나요?
 = 음성으로, 음성 대화, 마이크, 말로 대화

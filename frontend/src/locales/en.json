@@ -5585,14 +5585,14 @@
       "guide-intro": "Introduce to Japanese",
       "guide-jft": "JFT classes",
       "guide-lesson": "Lessons from Sensei",
-      "guide-kanji-learn": "Kanji Master Class",
+      "guide-kanji-learn": "Kanji & Vocabulary · Kanji",
       "guide-kanji-practice": "Kanji Practice",
       "guide-grammar-learn": "Grammar Learning",
       "guide-grammar-practice": "Grammar Practice",
       "guide-reading": "Reading Master Class",
       "guide-choukai-learn": "Choukai Learning",
       "guide-choukai-practice": "Choukai Practice",
-      "guide-vocabulary-learn": "Vocabulary Master Class"
+      "guide-vocabulary-learn": "Kanji & Vocabulary · Vocabulary"
     },
     "hint": {
       "home-promo": "Best size is 16:9. It loops without sound on the first screen of the home page and replaces the sample lesson picture. With no video, the picture is shown.",

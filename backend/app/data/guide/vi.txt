@@ -37,7 +37,7 @@ Có năm chương trình:
 **{JFT}** (luyện thi và thi thử JFT), cho người chuẩn bị làm việc và sống ở Nhật.
 **Japanese for Daily Life**, hội thoại hằng ngày.
 **Business Japanese**, tiếng Nhật nơi làm việc.
-**Kanji Master Class**, kanji từ N5 đến N1.
+**Kanji & Vocabulary Master Class**, kanji và từ vựng từ N5 đến N1.
 
 Khi một chương trình được kích hoạt, mọi tính năng học đều mở.
 # signup
@@ -95,7 +95,7 @@ Smart Classroom là gì?
 # kanji
 Học kanji ở MANABI như thế nào?
 = học kanji, nhớ kanji, chữ hán, hán tự, thứ tự nét
-**Kanji Master Class** đi từng bước từ N5 đến N1, có thứ tự nét và nguồn gốc chữ. Để nhớ nhanh, có **Kanji Flashcard** trong menu Explore: mỗi gói 50 chữ, lịch ôn được sắp xếp tự động. Cấp độ chỉ là ước tính, không phải danh sách chính thức.
+**Kanji & Vocabulary Master Class** đi từng bước từ N5 đến N1, có thứ tự nét và nguồn gốc chữ. Để nhớ nhanh, có **Kanji Flashcard** trong menu Explore: mỗi gói 50 chữ, lịch ôn được sắp xếp tự động. Cấp độ chỉ là ước tính, không phải danh sách chính thức.
 # flashcard
 Flashcard hoạt động thế nào?
 = thẻ ghi nhớ, học thuộc, ghi nhớ
@@ -103,7 +103,7 @@ Trong menu Explore có **Kanji Flashcard** và **Vocabulary Flashcard**. Thẻ t
 # vocabulary
 Làm sao để tăng vốn từ vựng?
 = từ vựng, từ mới, học từ
-Trong **Vocabulary Master Class**, mỗi buổi bạn học 10 từ với cách đọc, nghĩa và cách dùng. Có thể ôn lại bằng Vocabulary Flashcard. Cấp độ của từ chỉ là ước tính.
+Trong **Kanji & Vocabulary Master Class**, mỗi buổi bạn học 10 từ với cách đọc, nghĩa và cách dùng. Có thể ôn lại bằng Vocabulary Flashcard. Cấp độ của từ chỉ là ước tính.
 # grammar
 Học ngữ pháp như thế nào?
 = ngữ pháp, mẫu câu
@@ -232,7 +232,7 @@ Sau đó chỉ cần ghép lại: 十一 (jū-ichi) là 11, 二十 (ni-jū) là 
 # meaning
 Sensei có thể dịch một từ không?
 = nghĩa là gì, dịch, tiếng nhật là gì, tiếng nhật nói thế nào, nghĩa của từ
-Khi chưa có tài khoản, tôi chưa thể dịch từng từ hay câu trong chat này. Nghĩa, cách đọc và ví dụ có trong **Vocabulary Master Class** và **Kanji Master Class**. Sau khi đăng nhập, bạn có thể hỏi tự do ở đây.
+Khi chưa có tài khoản, tôi chưa thể dịch từng từ hay câu trong chat này. Nghĩa, cách đọc và ví dụ có trong **Kanji & Vocabulary Master Class**. Sau khi đăng nhập, bạn có thể hỏi tự do ở đây.
 # voice
 Tôi có thể nói chuyện bằng giọng nói với Sensei không?
 = bằng giọng nói, nói chuyện với sensei, micro, trò chuyện bằng giọng

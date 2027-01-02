@@ -5585,14 +5585,14 @@
       "guide-intro": "Introduce to Japanese",
       "guide-jft": "JFTクラス",
       "guide-lesson": "先生の教材",
-      "guide-kanji-learn": "Kanji Master Class",
+      "guide-kanji-learn": "Kanji & Vocabulary · Kanji",
       "guide-kanji-practice": "Kanji Practice",
       "guide-grammar-learn": "Grammar Learning",
       "guide-grammar-practice": "Grammar Practice",
       "guide-reading": "Reading Master Class",
       "guide-choukai-learn": "Choukai Learning",
       "guide-choukai-practice": "Choukai Practice",
-      "guide-vocabulary-learn": "Vocabulary Master Class"
+      "guide-vocabulary-learn": "Kanji & Vocabulary · Vocabulary"
     },
     "hint": {
       "home-promo": "16:9が最適です。トップページの最初の画面で音声なしで繰り返し再生され、授業の見本画像の代わりになります。動画がなければ画像が表示されます。",

@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { VocabLearnClass } from "@/components/vocab/vocab-learn-class";
-import { VOCABULARY_MASTER_CLASS } from "@/lib/brand-assets";
+import { VOCABULARY_TRACK } from "@/lib/brand-assets";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export const metadata: Metadata = { title: VOCABULARY_MASTER_CLASS };
+export const metadata: Metadata = { title: VOCABULARY_TRACK };
 
 export default function Page() {
   return (

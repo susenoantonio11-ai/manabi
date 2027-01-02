@@ -325,14 +325,14 @@ function Packages({ T, all, start, keep, prices }: { T: PromoText; all: OffersTe
   );
 }
 
-const GLYPHS = ["あ", "語", "字", "文", "読", "話", "N1", "A2"];
+const GLYPHS = ["あ", "字", "文", "読", "話", "N1", "A2"];
 
 function Programs({ T, names }: { T: PromoText; names: ReturnType<typeof useLandingText>["T"]["links"] }) {
   const X = T.programs;
   return (
     <section className="lp-wrap" id="program" aria-labelledby="pm-t-programs">
       <Head id="pm-t-programs" title={X.title} body={X.body} />
-      <div className="pm-four">
+      <div className="pm-four is-seven">
         {[...PROGRAM_LINKS, ...EXAM_LINKS].map((p, i) => (
           <Link key={p.key} href={p.href} className="pm-card pm-program" data-testid={`ht-class-${p.key}`}>
             <i lang="ja" aria-hidden>

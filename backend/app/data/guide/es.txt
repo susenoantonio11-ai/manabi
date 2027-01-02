@@ -37,7 +37,7 @@ Hay cinco programas:
 **{JFT}** (preparación y simulacros del JFT), para quienes van a trabajar y vivir en Japón.
 **Japanese for Daily Life**, conversación diaria.
 **Business Japanese**, japonés para el trabajo.
-**Kanji Master Class**, kanji de N5 a N1.
+**Kanji & Vocabulary Master Class**, kanji y vocabulario de N5 a N1.
 
 Con un programa activo se abren todas las funciones de estudio.
 # signup
@@ -95,7 +95,7 @@ El sitio está en **indonesio, inglés y japonés**, y se cambia en el menú de 
 # kanji
 ¿Cómo aprendo kanji en MANABI?
 = aprender kanji, aprendo kanji, memorizar kanji, estudiar kanji
-**Kanji Master Class** avanza paso a paso de N5 a N1, con el orden de trazos y el origen de cada carácter. Para memorizar rápido está **Kanji Flashcard** en el menú Explore: 50 kanji por paquete y repasos programados automáticamente. El nivel es una estimación, no una lista oficial.
+**Kanji & Vocabulary Master Class** avanza paso a paso de N5 a N1, con el orden de trazos y el origen de cada carácter. Para memorizar rápido está **Kanji Flashcard** en el menú Explore: 50 kanji por paquete y repasos programados automáticamente. El nivel es una estimación, no una lista oficial.
 # flashcard
 ¿Cómo funcionan las tarjetas de memoria?
 = tarjetas, memorizar
@@ -103,7 +103,7 @@ En el menú Explore están **Kanji Flashcard** y **Vocabulary Flashcard**. La ta
 # vocabulary
 ¿Cómo amplío mi vocabulario?
 = vocabulario, palabras nuevas, aprender palabras
-En **Vocabulary Master Class** aprendes 10 palabras por sesión, con lectura, significado y uso. Puedes repasarlas con Vocabulary Flashcard. El nivel de las palabras es una estimación.
+En **Kanji & Vocabulary Master Class** aprendes 10 palabras por sesión, con lectura, significado y uso. Puedes repasarlas con Vocabulary Flashcard. El nivel de las palabras es una estimación.
 # grammar
 ¿Cómo aprendo gramática?
 = gramática, estructuras gramaticales
@@ -232,7 +232,7 @@ Después solo se combinan: 十一 (jū-ichi) es 11 y 二十 (ni-jū) es 20.
 # meaning
 ¿Puede Sensei traducir una palabra?
 = traducir, traduce, traducción, qué significa, significado de, cómo se dice
-Sin cuenta todavía no puedo traducir palabras o frases sueltas en este chat. Los significados, lecturas y ejemplos están en **Vocabulary Master Class** y **Kanji Master Class**. Al iniciar sesión, puedes preguntar libremente aquí.
+Sin cuenta todavía no puedo traducir palabras o frases sueltas en este chat. Los significados, lecturas y ejemplos están en **Kanji & Vocabulary Master Class**. Al iniciar sesión, puedes preguntar libremente aquí.
 # voice
 ¿Puedo hablar con Sensei por voz?
 = por voz, hablar con sensei, micrófono, conversación de voz

@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { ManabiLogo } from "@/components/brand/manabi-logo";
 import { MANABI_SENSEI } from "@/lib/brand-assets";
+import { KANJI_VOCABULARY_PAGE } from "@/lib/class-doors";
 import { useI18n } from "@/lib/i18n/auth-i18n";
 import { SMART_CLASSROOM_HREF } from "@/lib/practice-links";
 import { PROGRAM_HREF, type ProgramSlug } from "@/lib/programs";
@@ -19,7 +20,7 @@ export function HomeFooter() {
   const F = H.footer;
   const groups: { title: string; links: [string, string?][] }[] = [
     { title: F.program, links: PROGRAMS.map((key) => [H.programs[key], PROGRAM_HREF[key]]) },
-    { title: F.features, links: [["Smart Classroom", SMART_CLASSROOM_HREF], ["Smart Exam Room", "/exam"], [F.writeKanji, "/kanji"], [F.articles, "/practice/reading/library"]] },
+    { title: F.features, links: [["Smart Classroom", SMART_CLASSROOM_HREF], ["Smart Exam Room", "/exam"], [F.writeKanji, KANJI_VOCABULARY_PAGE], [F.articles, "/practice/reading/library"]] },
     { title: F.settings, links: [[F.account, "/settings"], [F.security, "/settings"], [F.notifications]] },
     { title: F.legal, links: [[F.privacy], [F.terms], [F.sources, "/sources"]] },
     { title: F.about, links: [[F.curriculum, "/about/kurikulum"], [F.why, "/#filosofi"], [F.help], [F.contact]] },

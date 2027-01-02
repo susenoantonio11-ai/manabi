@@ -40,7 +40,7 @@ const id = {
       { tab: "Ujian JLPT", lead: "Pilih levelmu, berlatih per bagian, lalu uji dirimu.", go: "Ambil program ini", windows: [{ title: "Latihan per bagian", note: "Susunannya seperti di ujian" }, { title: "Choukai dengan naskah", note: "Ada arti, Kamus, dan コツ" }, { title: "Analisis hasil", note: "Terlihat bagian yang perlu diulang" }] },
       { tab: "Introduce", lead: "Mulai dari nol, dari huruf pertama sampai percakapan.", go: "Ambil program ini", windows: [{ title: "Tulis per goresan", note: "Urutan goresannya ditunjukkan" }, { title: "Hiragana dan katakana", note: "Sedikit demi sedikit setiap hari", unit: "pertemuan" }, { title: "Pelajaran harian", note: "Dengan latihan dan choukai", unit: "hari" }] },
       { tab: "Grammar", lead: "Pahami pola kalimat dari N4 sampai N1.", go: "Ambil program ini", windows: [{ title: "Dari N4 sampai N1", note: "Disusun per minggu di bukunya", unit: "pola" }, { title: "Video Sensei", note: "Papan dan ucapannya sama" }, { title: "Satu pola, satu papan", note: "Arti, rumus, contoh, dan trik" }] },
-      { tab: "Paket Bundling", lead: "Kelas dan persiapan ujian dalam satu pembelian.", go: "Lihat isi paket", windows: [{ title: "Enam kelas", note: "Dari huruf sampai percakapan" }, { title: "Persiapan ujian", note: "Pilih ujian yang kamu tuju" }, { title: "Semuanya terbuka", note: "Tidak perlu membeli satu per satu", unit: "pembelian" }] },
+      { tab: "Paket Bundling", lead: "Kelas dan persiapan ujian dalam satu pembelian.", go: "Lihat isi paket", windows: [{ title: "Lima kelas", note: "Dari huruf sampai percakapan" }, { title: "Persiapan ujian", note: "Pilih ujian yang kamu tuju" }, { title: "Semuanya terbuka", note: "Tidak perlu membeli satu per satu", unit: "pembelian" }] },
     ] as Stop[],
   },
   packages: {
@@ -57,7 +57,7 @@ const id = {
   programs: {
     title: "Semua program",
     body: "Setiap program bisa diambil sendiri atau di dalam paket.",
-    about: ["Huruf dan dasar, dari nol", "Kosakata menurut level", "Cara tulis, cara baca, asal-usul", "505 pola, N4 sampai N1", "Bacaan dan berita asli", "Percakapan sehari-hari", "Latihan per bagian dan simulasi", "60 pertemuan dan simulasi"],
+    about: ["Huruf dan dasar, dari nol", "Goresan, asal-usul, dan katanya", "505 pola, N4 sampai N1", "Bacaan dan berita asli", "Percakapan sehari-hari", "Latihan per bagian dan simulasi", "60 pertemuan dan simulasi"],
   },
   prep: {
     title: "Persiapan ujian yang menjelaskan jawabannya",
@@ -154,7 +154,7 @@ const en: PromoText = {
       { tab: "JLPT exam", lead: "Pick your level, practise by section, then test yourself.", go: "Choose this program", windows: [{ title: "Practice by section", note: "Laid out like the exam" }, { title: "Listening with a script", note: "With meanings, dictionary and コツ" }, { title: "Result analysis", note: "See which part to review" }] },
       { tab: "Introduce", lead: "Start from zero, from the first letter to conversation.", go: "Choose this program", windows: [{ title: "Write stroke by stroke", note: "The stroke order is shown" }, { title: "Hiragana and katakana", note: "A little every day", unit: "lessons" }, { title: "Daily lessons", note: "With practice and listening", unit: "days" }] },
       { tab: "Grammar", lead: "Understand sentence patterns from N4 to N1.", go: "Choose this program", windows: [{ title: "From N4 to N1", note: "Arranged by week in the books", unit: "patterns" }, { title: "Sensei videos", note: "The board matches the speech" }, { title: "One pattern, one board", note: "Meaning, formula, examples, tricks" }] },
-      { tab: "Bundle", lead: "Classes and exam preparation in one purchase.", go: "See what's inside", windows: [{ title: "Six classes", note: "From letters to conversation" }, { title: "Exam preparation", note: "Choose the exam you aim for" }, { title: "Everything opens", note: "No need to buy one by one", unit: "purchase" }] },
+      { tab: "Bundle", lead: "Classes and exam preparation in one purchase.", go: "See what's inside", windows: [{ title: "Five classes", note: "From letters to conversation" }, { title: "Exam preparation", note: "Choose the exam you aim for" }, { title: "Everything opens", note: "No need to buy one by one", unit: "purchase" }] },
     ],
   },
   packages: {
@@ -171,7 +171,7 @@ const en: PromoText = {
   programs: {
     title: "All programs",
     body: "Each program can be taken on its own or inside a package.",
-    about: ["Letters and basics, from zero", "Vocabulary by level", "Writing, reading and origins", "505 patterns, N4 to N1", "Readings and real news", "Everyday conversation", "Practice by section and simulations", "60 lessons and simulations"],
+    about: ["Letters and basics, from zero", "Strokes, origins and their words", "505 patterns, N4 to N1", "Readings and real news", "Everyday conversation", "Practice by section and simulations", "60 lessons and simulations"],
   },
   prep: {
     title: "Exam preparation that explains the answers",
@@ -267,7 +267,7 @@ const ja: PromoText = {
       { tab: "JLPT対策", lead: "レベルを選び、部分ごとに練習し、力を試します。", go: "このプログラムへ", windows: [{ title: "部分ごとの練習", note: "試験と同じ構成です" }, { title: "スクリプト付きの聴解", note: "意味、辞書、コツも" }, { title: "結果の分析", note: "復習する部分がわかります" }] },
       { tab: "入門", lead: "ゼロから始めて、文字から会話まで。", go: "このプログラムへ", windows: [{ title: "一画ずつ書く", note: "書き順を見ながら" }, { title: "ひらがなとカタカナ", note: "毎日少しずつ", unit: "回" }, { title: "毎日の授業", note: "練習と聴解つき", unit: "日" }] },
       { tab: "文法", lead: "N4からN1までの文型がわかるようになります。", go: "このプログラムへ", windows: [{ title: "N4からN1まで", note: "本の中で週ごとに整理", unit: "文型" }, { title: "先生の動画", note: "黒板と話が同じです" }, { title: "一文型に一枚の黒板", note: "意味、形、例文、コツ" }] },
-      { tab: "セット", lead: "クラスと試験対策を一度に。", go: "内容を見る", windows: [{ title: "六つのクラス", note: "文字から会話まで" }, { title: "試験対策", note: "目指す試験を選べます" }, { title: "すべて使えます", note: "一つずつ買わなくて大丈夫", unit: "回の購入" }] },
+      { tab: "セット", lead: "クラスと試験対策を一度に。", go: "内容を見る", windows: [{ title: "五つのクラス", note: "文字から会話まで" }, { title: "試験対策", note: "目指す試験を選べます" }, { title: "すべて使えます", note: "一つずつ買わなくて大丈夫", unit: "回の購入" }] },
     ],
   },
   packages: {
@@ -284,7 +284,7 @@ const ja: PromoText = {
   programs: {
     title: "すべてのプログラム",
     body: "一つだけでも、パックの中でも学べます。",
-    about: ["文字と基礎をゼロから", "レベル別の語彙", "書き方、読み方、字源", "505文型、N4からN1", "読み物と本物のニュース", "毎日の会話", "部分ごとの練習と模擬試験", "60回の授業と模擬試験"],
+    about: ["文字と基礎をゼロから", "書き方、字源、使う言葉", "505文型、N4からN1", "読み物と本物のニュース", "毎日の会話", "部分ごとの練習と模擬試験", "60回の授業と模擬試験"],
   },
   prep: {
     title: "答えの理由がわかる試験対策",

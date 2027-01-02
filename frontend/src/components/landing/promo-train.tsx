@@ -180,7 +180,7 @@ export function PromoTrain({ T, names, prices, hrefs, simulations, play, pause }
     ],
     [
       <div key="g" className="pm-glyphs" lang="ja">
-        {[..."あ語字文読話"].map((g) => (
+        {[..."あ字文読話"].map((g) => (
           <i key={g}>{g}</i>
         ))}
       </div>,

@@ -42,5 +42,5 @@ export function usePromoPrices(locale: AuthLocale) {
     const n = price(...slugs);
     return n ? { soon: false, text: fill(T.packages.from, { x: `Rp${new Intl.NumberFormat("id-ID").format(n)}` }) } : soon;
   };
-  return { T, soon, jlpt: money("jlpt"), jft: money("jft"), exam: money("jlpt", "jft"), simulations: stock?.jft ?? 0, questions: stock?.questions ?? null };
+  return { T, soon, jlpt: money("jlpt"), jft: money("jft"), exam: money("jlpt", "jft"), classPrice: money("kanji"), simulations: stock?.jft ?? 0, questions: stock?.questions ?? null };
 }

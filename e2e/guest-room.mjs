@@ -11,13 +11,13 @@ const ok = (c, m) => { if (!c) throw new Error(m); console.log("✓", m); };
 // [kelas, alamat menu, ruang, awalan kunci, parameter pelajaran, baris roadmap]
 const CLASSES = [
   ["intro", "/course/introduce-to-japanese", "/course/introduce-to-japanese/class", "lesson:intro-", "lesson", "[data-testid^=roadmap-lesson-]"],
-  ["vocabulary", "/vocabulary", "/vocabulary/learn", "vocab:", "word", "[data-testid=vocabulary-row]"],
-  ["kanji", "/kanji", "/kanji/learn", "kanji:", "char", "[data-testid=kanji-row]"],
+  ["vocabulary", "/kanji-vocabulary", "/vocabulary/learn", "vocab:", "word", "[data-testid=vocabulary-row]"],
+  ["kanji", "/kanji-vocabulary", "/kanji/learn", "kanji:", "char", "[data-testid=kanji-row]"],
   ["grammar", "/grammar", "/grammar/learn", "grammar:", "point", "[data-testid=grammar-point-row]"],
   ["reading", "/practice/reading", "/practice/reading/class", "lesson:reading-", "lesson", "[data-testid=reading-row]"],
   ["choukai", "/practice/choukai", "/practice/choukai/learning/class", "lesson:choukai-", "talk", "[data-testid^=choukai-row-]"],
 ];
-const EXPLAINED = { intro: "intro-enter", grammar: "grammar-enter" };
+const EXPLAINED = { vocabulary: "kv-go-words", kanji: "kv-go-kanji", intro: "intro-enter", grammar: "grammar-enter" };
 const browser = await chromium.launch();
 const errors = [];
 const open = async (name, width = 1440, locale = "id") => {

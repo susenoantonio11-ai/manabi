@@ -26,6 +26,20 @@ html[lang="ja"] .pm main .pm-brush { font: 900 31px/1.35 var(--pm-font); }
 .pm-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
 .pm-two { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 24px; }
 .pm-four { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+/* Tujuh program dan lima kelas: baris kedua lebih lebar supaya tidak ada tempat kosong (docs/244) */
+@media (min-width: 1241px) {
+  .pm-four.is-seven { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .is-seven > * { grid-column: span 3; }
+  .is-seven > :nth-child(n + 5) { grid-column: span 4; }
+}
+@media (max-width: 1240px) {
+  .is-seven > :last-child { grid-column: 1 / -1; }
+}
+@media (min-width: 1101px) {
+  .pm-three.is-five { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .is-five > * { grid-column: span 2; }
+  .is-five > :nth-child(n + 4) { grid-column: span 3; }
+}
 /* Tombol: kuning = utama, biru tua = kedua, garis = pilihan lain */
 .pm main :is(.pm-go, .pm-dark, .pm-open) { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 40px; padding: 0 20px; border-radius: 20px; font-size: 14px; font-weight: 700; line-height: 1.25; text-align: center; }
 .pm main .pm-go { background: linear-gradient(#ffe45c, #ffd000); color: #0a0a0a; }

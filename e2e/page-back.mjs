@@ -41,7 +41,7 @@ const check = async (ctx, path, width, note = "") => {
     const n = await back(p).count();
     const over = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     const left = await back(p).first().evaluate((e) => Math.round(e.getBoundingClientRect().left));
-    const want = await p.locator(".lp-header .lp-logo").evaluate((e) => Math.round(e.getBoundingClientRect().left));
+    const want = await p.locator(".lp-header .lp-logo").filter({ visible: true }).first().evaluate((e) => Math.round(e.getBoundingClientRect().left));
     const h = await back(p).first().evaluate((e) => Math.round(e.getBoundingClientRect().height));
     if (n !== 1) failed.push(`${path} ${width}${note}: ${n} tombol Kembali`);
     if (over > 0) failed.push(`${path} ${width}${note}: geser samping ${over}px`);
@@ -83,7 +83,7 @@ for (const [from, to] of [["/sources", "/"], ["/course/jft", "/#program"], ["/ex
 await p.goto(`${B}/library/kanji/${encodeURIComponent("行")}`);
 await back(p).filter({ hasText: "Kembali" }).waitFor();
 const trail = (await p.getByTestId("page-back").innerText()).replace(/\s+/g, " ");
-ok(trail === "Kembali Program › Kanji Master Class › 行", `jalur halaman kanji (${trail})`);
+ok(trail === "Kembali Program › Kanji & Vocabulary Master Class › 行", `jalur halaman kanji (${trail})`);
 await p.goto(`${B}/my-learning`);
 await p.locator('a[href^="/sources"]').filter({ visible: true }).first().click();
 await p.waitForURL("**/sources**");

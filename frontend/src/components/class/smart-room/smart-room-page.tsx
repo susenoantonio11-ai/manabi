@@ -10,7 +10,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, 
 import { ArrowRight, BookOpen, BotMessageSquare, ChartNoAxesColumn, ChevronDown, ChevronUp, GraduationCap, Hand, MessagesSquare, Play, Presentation, SquareCheckBig, SquarePen, UserRound, type LucideIcon } from "lucide-react";
 import { ROOM_CLASSES } from "@/components/class/class-list";
 import { ClassBackButton } from "@/components/layout/page-back";
-import { DAILY_CONVERSATION_CLASS, GRAMMAR_MASTER_CLASS, KANJI_MASTER_CLASS, READING_MASTER_CLASS, SMART_CLASSROOM, VOCABULARY_MASTER_CLASS } from "@/lib/brand-assets";
+import { DAILY_CONVERSATION_CLASS, GRAMMAR_MASTER_CLASS, KANJI_TRACK, READING_MASTER_CLASS, SMART_CLASSROOM, VOCABULARY_TRACK } from "@/lib/brand-assets";
 import { INTRO_ROOM } from "@/lib/class-doors";
 import { PROGRAM_CRUMB } from "@/lib/course-labels";
 import { useI18n } from "@/lib/i18n/auth-i18n";
@@ -28,8 +28,8 @@ const LEVELS = [5, 4, 3, 2, 1];
 type ClassId = (typeof ROOM_CLASSES)[number]["id"];
 const NAMES: Record<ClassId, string> = {
   intro: "Introduce to Japanese",
-  vocabulary: VOCABULARY_MASTER_CLASS,
-  kanji: KANJI_MASTER_CLASS,
+  vocabulary: VOCABULARY_TRACK,
+  kanji: KANJI_TRACK,
   grammar: GRAMMAR_MASTER_CLASS,
   reading: READING_MASTER_CLASS,
   choukai: DAILY_CONVERSATION_CLASS,

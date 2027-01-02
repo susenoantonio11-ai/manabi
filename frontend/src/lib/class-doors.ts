@@ -16,6 +16,12 @@ export const isClassDoor = (path: string) => Object.hasOwn(CLASS_DOORS, path);
 /** Halaman yang menjelaskan program Introduce to Japanese, terbuka untuk semua orang (docs/163). */
 export const INTRO_PAGE = "/course/introduce-to-japanese";
 export const INTRO_ROOM = `${INTRO_PAGE}/class`;
+/**
+ * Kanji dan kosakata satu program dengan satu halaman penjelasan (user 2027-01-02 07:11 WIB, docs/244). Alamat lamanya menuju ke sana,
+ * kecuali tautan yang menunjuk level atau isi tertentu: itu tetap langsung ke ruang jalurnya.
+ */
+export const KANJI_VOCABULARY_PAGE = "/kanji-vocabulary";
+const JOINED = new Set(["/kanji", "/vocabulary"]);
 /** Ruang kelas tanpa halaman depan: dibuka langsung di pelajaran yang dipilih useRoomStart. Terbuka untuk semua orang, tamu hanya
  *  mendapat materi contoh (docs/166), dijaga server. */
 const ROOMS = new Set([...Object.values(CLASS_DOORS), INTRO_ROOM]);
@@ -33,5 +39,6 @@ const EXPLAINED = new Set(["/grammar"]);
  */
 export function doorTarget(door: string, visitor: Visitor, query = ""): string | null {
   if (EXPLAINED.has(door) && (visitor === "other" || !query)) return null;
+  if (JOINED.has(door) && !query) return KANJI_VOCABULARY_PAGE;
   return `${CLASS_DOORS[door]}${query && `?${query}`}`;
 }

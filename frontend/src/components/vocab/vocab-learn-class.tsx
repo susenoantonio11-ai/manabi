@@ -31,7 +31,8 @@ import { SenseiLessonStrip } from "@/components/lesson/sensei-lesson-strip";
 import { FuriganaText } from "@/components/questions/japanese-text";
 import { PROGRAM_CRUMB, PROGRAMS_HREF } from "@/lib/course-labels";
 import { api, ApiError } from "@/lib/api";
-import { MANABI_SENSEI, VOCABULARY_MASTER_CLASS } from "@/lib/brand-assets";
+import { KANJI_VOCABULARY_CLASS, MANABI_SENSEI, VOCABULARY_TRACK } from "@/lib/brand-assets";
+import { KANJI_VOCABULARY_PAGE } from "@/lib/class-doors";
 import { INTL_LOCALE, useI18n, type I18nKey } from "@/lib/i18n/auth-i18n";
 import { addMaterialHref } from "@/lib/material-destinations";
 import { learnerQuestionPath } from "@/lib/question-links";
@@ -230,7 +231,7 @@ export function VocabLearnClass() {
     <div data-testid="vocabulary-roadmap">
       <div className="mcl-foundation">
         <strong>{setName ? `${lvl} · ${setName}` : lvl || "…"}</strong>
-        <span>{VOCABULARY_MASTER_CLASS}</span>
+        <span>{VOCABULARY_TRACK}</span>
         <div className="gr-classprog" data-testid="vocabulary-class-progress">
           <span>
             {T.classProgress} <b>{pct}%</b>
@@ -694,7 +695,7 @@ export function VocabLearnClass() {
 
   const context = shown
     ? `Kosakata JLPT ${lvl}: ${shown.term} (${shown.reading}), arti: ${[shown.meaning_id, ...shown.meanings_en.slice(0, 3)].filter(Boolean).join(", ")}. Contoh: ${d?.examples[0]?.ja ?? "-"}`
-    : VOCABULARY_MASTER_CLASS;
+    : VOCABULARY_TRACK;
   const tools: ClassTool[] = [
     {
       id: "participants",
@@ -808,9 +809,9 @@ export function VocabLearnClass() {
       // Pembahasan soal hanya ikut dicari setelah soalnya dijawab (docs/60), kalau belum ada tetap pembahasan katanya.
       explain={shownId ? { keys: [...(examItem?.answered ? [`question:${examItem.id}`] : []), `vocab:${shownId}`] } : null}
       backFallback={PROGRAMS_HREF}
-      crumbs={[PROGRAM_CRUMB, { label: VOCABULARY_MASTER_CLASS }, ...(setName ? [{ label: `${lvl} · ${setName}` }] : [])]}
+      crumbs={[PROGRAM_CRUMB, { label: KANJI_VOCABULARY_CLASS, href: KANJI_VOCABULARY_PAGE }, ...(setName ? [{ label: `${lvl} · ${setName}` }] : [])]}
       eyebrow={`MANABI VOCABULARY${lvl ? ` · ${lvl}` : ""}`}
-      title={`${VOCABULARY_MASTER_CLASS}${setName ? ` – ${setName}` : ""}`}
+      title={`${VOCABULARY_TRACK}${setName ? ` – ${setName}` : ""}`}
       titleJa="語彙"
       subtitle={
         <>

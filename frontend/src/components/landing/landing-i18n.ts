@@ -4,18 +4,16 @@ import { COURSE_LABEL_JFT, COURSE_LABEL_JFT_JA, COURSE_LABEL_JLPT, COURSE_LABEL_
 import {
   DAILY_CONVERSATION_CLASS,
   GRAMMAR_MASTER_CLASS,
-  KANJI_MASTER_CLASS,
+  KANJI_VOCABULARY_CLASS,
   READING_MASTER_CLASS,
   SMART_CLASSROOM,
-  VOCABULARY_MASTER_CLASS,
 } from "@/lib/brand-assets";
 import type { AuthLocale } from "@/lib/i18n/auth-i18n";
 
 /** Nama kelas sama di semua bahasa (docs/138). */
 const NAMES = {
   intro: "Introduce to Japanese",
-  vocab: VOCABULARY_MASTER_CLASS,
-  kanji: KANJI_MASTER_CLASS,
+  kanji: KANJI_VOCABULARY_CLASS,
   grammar: GRAMMAR_MASTER_CLASS,
   reading: READING_MASTER_CLASS,
   conversation: DAILY_CONVERSATION_CLASS,
@@ -64,8 +62,7 @@ const id = {
     jlpt: "Lima level, N5 sampai N1",
     jft: "Bekal ujian untuk bekerja di Jepang",
     intro: "Langkah pertama: mengenal huruf Jepang",
-    vocab: "Kata baru, sepuluh kata per pertemuan",
-    kanji: "Urutan goresan dan asal-usul kanji",
+    kanji: "Goresan, asal-usul, dan kosakata yang memakainya",
     grammar: "Pola kalimat dan cara memakainya",
     reading: "Dari kalimat pendek sampai berita asli",
     conversation: "Mendengar percakapan sehari-hari",
@@ -198,8 +195,7 @@ const en: LandingText = {
     jlpt: "Five levels, N5 to N1",
     jft: "Exam practice for working in Japan",
     intro: "Your first step: Japanese letters",
-    vocab: "New words, ten in each lesson",
-    kanji: "Stroke order and where kanji come from",
+    kanji: "Strokes, origins, and the words that use them",
     grammar: "Sentence patterns and how to use them",
     reading: "From short sentences to real news",
     conversation: "Listening to everyday conversations",
@@ -316,8 +312,7 @@ const ja: LandingText = {
   links: {
     ...NAMES,
     intro: "はじめての日本語",
-    vocab: "語彙マスタークラス",
-    kanji: "漢字マスタークラス",
+    kanji: "漢字・語彙マスタークラス",
     grammar: "文法マスタークラス",
     reading: "読解マスタークラス",
     conversation: "日常会話クラス",
@@ -335,8 +330,7 @@ const ja: LandingText = {
     jlpt: "N5からN1までの五つのレベル",
     jft: "日本で働くための試験対策",
     intro: "はじめの一歩、日本語の文字",
-    vocab: "一回に十語ずつ、新しい言葉",
-    kanji: "筆順と漢字の成り立ち",
+    kanji: "書き順、成り立ち、その漢字を使う言葉",
     grammar: "文型とその使い方",
     reading: "短い文から本物のニュースまで",
     conversation: "毎日の会話を聞き取る",

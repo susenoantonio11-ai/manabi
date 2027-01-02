@@ -37,7 +37,7 @@ MANABI 有哪些学习项目？
 **{JFT}**（JFT 备考与模拟考试），适合准备去日本工作和生活的人。
 **Japanese for Daily Life**，日常会话。
 **Business Japanese**，职场日语。
-**Kanji Master Class**，从 N5 到 N1 逐步学汉字。
+**Kanji & Vocabulary Master Class**，从 N5 到 N1 逐步学汉字和词汇。
 
 只要开通一个项目，所有学习功能都可以使用。
 # signup
@@ -95,7 +95,7 @@ Smart Classroom 是什么？
 # kanji
 在 MANABI 怎么学汉字？
 = 汉字, 笔顺
-**Kanji Master Class** 从 N5 到 N1 逐步学习，附有笔顺和字源。想快速记忆，可用 Explore 菜单里的 **Kanji Flashcard**：每组 50 个字，复习时间自动安排。级别是估计，不是官方列表。
+**Kanji & Vocabulary Master Class** 从 N5 到 N1 逐步学习，附有笔顺和字源。想快速记忆，可用 Explore 菜单里的 **Kanji Flashcard**：每组 50 个字，复习时间自动安排。级别是估计，不是官方列表。
 # flashcard
 单词卡怎么用？
 = 单词卡, 卡片, 闪卡, 背诵, 记忆
@@ -103,7 +103,7 @@ Explore 菜单里有 **Kanji Flashcard** 和 **Vocabulary Flashcard**。卡片�
 # vocabulary
 怎么增加词汇量？
 = 词汇, 单词
-在 **Vocabulary Master Class**，每次学 10 个词，包括读音、意思和用法。可以用 Vocabulary Flashcard 复习。单词级别是估计。
+在 **Kanji & Vocabulary Master Class**，每次学 10 个词，包括读音、意思和用法。可以用 Vocabulary Flashcard 复习。单词级别是估计。
 # grammar
 怎么学语法？
 = 语法, 句型, 文法
@@ -232,7 +232,7 @@ Smart Exam Room 有计时模拟考试和讲解。
 # meaning
 Sensei 可以翻译单词吗？
 = 翻译, 什么意思, 的意思, 日语怎么说, 用日语怎么
-没有账号时，我还不能在这个聊天里逐个翻译单词或句子。意思、读音和例句在 **Vocabulary Master Class** 和 **Kanji Master Class** 里。登录后，你可以在这里自由提问。
+没有账号时，我还不能在这个聊天里逐个翻译单词或句子。意思、读音和例句在 **Kanji & Vocabulary Master Class** 里。登录后，你可以在这里自由提问。
 # voice
 可以用语音和Sensei对话吗？
 = 语音对话, 用语音, 麦克风, 和老师说话, 语音聊天
