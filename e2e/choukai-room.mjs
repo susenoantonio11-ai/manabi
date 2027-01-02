@@ -93,7 +93,9 @@ for (;;) {
   await page.click($("choukai-board-next"));
   await page.waitForFunction(([s, x]) => document.querySelector(s).dataset.step !== x, [$("choukai-live-board"), step]);
 }
-ok(await page.locator($("choukai-board-next-talk")).isVisible(), "langkah terakhir menawarkan percakapan berikutnya");
+// Percakapan yang punya kelas bicara berakhir di langkah 話す (docs/249), yang lain menawarkan percakapan berikutnya
+if ((await page.getAttribute($("choukai-live-board"), "data-step")) === "speak") ok(await page.locator($("choukai-speak")).isVisible(), "langkah terakhir membuka latihan bicara 話す");
+else ok(await page.locator($("choukai-board-next-talk")).isVisible(), "langkah terakhir menawarkan percakapan berikutnya");
 
 // Alamat Choukai Practice lama
 const mat = (await N3())[0].material_id ?? (await N3())[0].id;

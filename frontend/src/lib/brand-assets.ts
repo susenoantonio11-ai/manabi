@@ -15,6 +15,9 @@ export const MANABI_SENSEI = {
  * 2026-12-22, menggantikan avatar kimono lama). Sumber dan cara membuat aset: docs/design/sensei-presenter.
  * `mouth` = petak mulut (piksel gambar native) berisi beberapa bingkai bertumpuk, dari tertutup sampai terbuka.
  */
+/** Foto マナビ先生 saat berada di sambungan telepon latihan bicara (foto user 2027-01-02, docs/249). Diam, tidak digerakkan. */
+export const MANABI_SENSEI_CALL = { src: "/brand/manabi-sensei-call.webp", half: "/brand/manabi-sensei-call-260.webp", width: 520, height: 535 } as const;
+
 export const MANABI_SENSEI_PRESENTER = {
   src: "/brand/manabi-sensei-presenter-v2.webp",
   half: "/brand/manabi-sensei-presenter-v2-597.webp",

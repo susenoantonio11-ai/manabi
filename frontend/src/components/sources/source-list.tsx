@@ -214,7 +214,7 @@ const VOICES: Source[] = [
   },
   bookVoice("雀松朱司", "https://www.virvoxproject.com/voicevox%E3%81%AE%E5%88%A9%E7%94%A8%E8%A6%8F%E7%B4%84", "VirVox Project", { id: "huruf, kata, contoh, dan tokoh Tanaka", en: "letters, words, examples, and the character Tanaka", ja: "文字、言葉、例文、田中さん" }),
   bookVoice("春日部つむぎ", "https://tsumugi-official.studio.site/rule", "春日部つむぎ", { id: "tokoh Siti", en: "the character Siti", ja: "シティさん" }),
-  bookVoice("青山龍星", "https://www.virvoxproject.com/voicevox%E3%81%AE%E5%88%A9%E7%94%A8%E8%A6%8F%E7%B4%84", "VirVox Project", { id: "tokoh laki-laki lain di buku tata bahasa", en: "another male character in the grammar books", ja: "文法の教科書のもう一人の男性" }),
+  bookVoice("青山龍星", "https://www.virvoxproject.com/voicevox%E3%81%AE%E5%88%A9%E7%94%A8%E8%A6%8F%E7%B4%84", "VirVox Project", { id: "tokoh laki-laki lain di buku tata bahasa dan teman sekelas アンディさん di latihan bicara Daily Conversation Class", en: "another male character in the grammar books and the classmate アンディさん in Daily Conversation Class speaking practice", ja: "文法の教科書のもう一人の男性、Daily Conversation Classの話す練習のアンディさん" }),
   bookVoice("九州そら", "https://zunko.jp/con_ongen_kiyaku.html", "東北ずん子・ずんだもんプロジェクト", { id: "petugas toko dan kantor", en: "shop and office staff", ja: "店員と係の人" }),
   bookVoice("剣崎雌雄", "https://frontier.creatia.cc/fanclubs/413/posts/4507", "剣崎雌雄", { id: "tokoh lain", en: "other characters", ja: "そのほかの人" }),
   {
