@@ -123,6 +123,50 @@ function sleeveShift(video: HTMLVideoElement, width: number, height: number): nu
   return Math.abs(left) < 0.05 && Math.abs(right) < 0.05 ? (Math.abs(shift) < 0.012 ? 0 : shift) : null;
 }
 
+/** Rekaman HeyGen bisa dibuka dengan gambar kosong 1 sampai 2 detik padahal suaranya sudah berbunyi (docs/247). */
+const LEAD = 4;
+
+function isBlank(video: HTMLVideoElement): boolean {
+  const c = document.createElement("canvas");
+  c.width = 12;
+  c.height = 48;
+  const ctx = c.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return false;
+  try {
+    ctx.drawImage(video, 0, 0, 12, 48);
+    const { data } = ctx.getImageData(0, 24, 12, 24);
+    let solid = 0;
+    for (let i = 1; i < data.length; i += 4) if (data[i] > 128) solid++;
+    return solid < 12 * 24 * 0.05;
+  } catch {
+    return false; // gambar tidak bisa dibaca: tampilkan apa adanya
+  }
+}
+
+/** Gambar pertama yang ada Senseinya, dari pemutar terpisah supaya yang sedang ditonton tidak ikut bergeser. */
+function findStill(src: string, found: (v: HTMLVideoElement) => void): () => void {
+  const v = document.createElement("video");
+  v.crossOrigin = "anonymous";
+  v.muted = true;
+  v.playsInline = true;
+  v.preload = "auto";
+  const stop = () => {
+    v.onloadeddata = v.onseeked = null;
+    v.removeAttribute("src");
+    v.load();
+  };
+  const step = () => {
+    if (v.currentTime > 0 && !isBlank(v)) {
+      found(v);
+      stop();
+    } else if (v.currentTime + 0.5 > LEAD) stop();
+    else v.currentTime += 0.5;
+  };
+  v.onloadeddata = v.onseeked = step;
+  v.src = src;
+  return stop;
+}
+
 export function VideoFigure({ videoRef, width, height, keyed, onReady, onBust, full }: { /** Seluruh badan menurut pemutar. Kosong = diukur dari bingkai pertama. */ full?: boolean; videoRef: RefObject<HTMLVideoElement | null>; width: number; height: number; keyed: boolean; /** Gambar pertama sudah tampil. */ onReady: () => void; /** Terukur setengah badan. */ onBust?: () => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const ready = useRef(onReady);
@@ -141,20 +185,31 @@ export function VideoFigure({ videoRef, width, height, keyed, onReady, onBust, f
     let alive = true;
     let raf = 0;
     let handle = 0;
-    const draw = () => {
-      if (!alive || video.readyState < 2) return;
+    let stopStill: (() => void) | null = null;
+    let giveUp = 0;
+    const draw = (from: HTMLVideoElement = video) => {
+      if (!alive || from.readyState < 2) return;
       if (canvas) {
         if (!paint) return;
+        // Bagian awal yang kosong tidak digambar: Sensei berdiri diam sampai gambarnya sendiri datang
+        if (from === video && video.currentTime < LEAD && isBlank(video)) {
+          if (!stopStill) {
+            stopStill = findStill(video.currentSrc, draw);
+            giveUp = window.setTimeout(() => ready.current(), 5000);
+          }
+          return;
+        }
         try {
-          paint(video);
+          paint(from);
         } catch {
           return; // bingkai belum bisa dibaca, coba lagi pada bingkai berikutnya
         }
+        if (from === video) stopStill?.(); // gambar aslinya sudah datang
         if (!measured.current) {
           measured.current = true;
           try {
-            const sleeves = sleeveShift(video, width, height);
-            const box = bodyBox(video, width, height);
+            const sleeves = sleeveShift(from, width, height);
+            const box = bodyBox(from, width, height);
             setShift(sleeves);
             // Bahu yang dilengkapi selalu simetris terhadap bingkai video
             setBody(box && sleeves !== null ? { ...box, center: 0.5, aspect: 0.98 } : box);
@@ -186,8 +241,9 @@ export function VideoFigure({ videoRef, width, height, keyed, onReady, onBust, f
       paint = canvas ? painter(canvas, height) : null;
       draw();
     };
-    video.addEventListener("loadeddata", draw);
-    video.addEventListener("seeked", draw);
+    const onFrame = () => draw();
+    video.addEventListener("loadeddata", onFrame);
+    video.addEventListener("seeked", onFrame);
     canvas?.addEventListener("webglcontextlost", lost);
     canvas?.addEventListener("webglcontextrestored", restored);
     draw();
@@ -196,8 +252,10 @@ export function VideoFigure({ videoRef, width, height, keyed, onReady, onBust, f
       alive = false;
       cancelAnimationFrame(raf);
       if ("cancelVideoFrameCallback" in video) video.cancelVideoFrameCallback(handle);
-      video.removeEventListener("loadeddata", draw);
-      video.removeEventListener("seeked", draw);
+      stopStill?.();
+      window.clearTimeout(giveUp);
+      video.removeEventListener("loadeddata", onFrame);
+      video.removeEventListener("seeked", onFrame);
       canvas?.removeEventListener("webglcontextlost", lost);
       canvas?.removeEventListener("webglcontextrestored", restored);
     };
