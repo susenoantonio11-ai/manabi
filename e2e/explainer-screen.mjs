@@ -10,7 +10,9 @@ const B = process.env.BASE_URL || "http://localhost:3000";
 const SHOTS = process.env.SHOTS;
 const SCALE = Number(process.env.SCALE || 1);
 const ok = (c, m) => { if (!c) throw new Error(m); console.log("✓", m); };
-const clip = readFileSync(new URL("./fixtures/sensei.webm", import.meta.url));
+const whole = readFileSync(new URL("./fixtures/sensei.webm", import.meta.url));
+/** Rekaman yang gambarnya kosong 1,76 detik pertama padahal suaranya sudah berbunyi (docs/247). */
+const blankLead = readFileSync(new URL("./fixtures/sensei-blank.webm", import.meta.url));
 
 const FORM = "動詞: bentuk biasa + んです い形容詞: bentuk biasa + んです な形容詞: 〜な + んです 名詞: 〜な + んです";
 const cap = (start, text, role = null, extra = {}) => ({ start, end: start + 2, text, tokens: [], big: false, note: false, role, n: null, ai: null, look: null, art: null, ...extra });
@@ -38,7 +40,7 @@ let stamp = 1;
 /** Ukuran dan badan yang terekam, diganti per halaman lewat x di open(). */
 const video = (key, shape = {}) => ({ id: "11111111-1111-4111-8111-111111111111", key, title: source.title, lang: "id", source, scenes: [scene("pattern", 0), scene("example", 9)], captions: live, width: 470, height: 480, duration: 30, keyed: true, voice: null, framing: "bust", ...shape });
 const script = (key) => ({ id: "22222222-2222-4222-8222-222222222222", key, title: source.title, mode: "quick", source, scenes: [scene("pattern"), scene("example")].map((s, i) => ({ ...s, start: undefined, ref: i ? 1 : null, say: { id: i ? "Contohnya, bolehkah saya memotret di sini?" : "Pola ini dipakai untuk meminta izin.", ja: i ? "ここで写真を撮ってもいいですか。" : "許可をお願いするときに使います。", en: "This pattern asks for permission." } })) });
-const open = async (width, height, account, has = "none", { shape = {}, slow = 0 } = {}) => {
+const open = async (width, height, account, has = "none", { shape = {}, slow = 0, clip = whole } = {}) => {
   const c = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: SCALE, locale: "id-ID", reducedMotion: "reduce", hasTouch: width < 700, extraHTTPHeaders: { origin: B } });
   await c.addInitScript(() => { if (!localStorage.getItem("manabi.locale")) localStorage.setItem("manabi.locale", "id"); });
   const auth = await c.request.post(`${B}/api/v1/auth/${account.display_name && !account.made ? "register" : "login"}`, { data: account });
@@ -360,7 +362,33 @@ const desk = async () => {
   }
 };
 
-const jobs = { desk, boards, room: () => room(1440, 900), roomPhone: () => room(360, 800), video: () => player(1440, 900, "video"), phone: async () => { await player(390, 844, "video"); await player(360, 800, "script"); }, laptop: () => player(1280, 720, "video"), script: () => player(1440, 900, "script"), edit };
+/* ---------- Rekaman yang awalnya kosong: Sensei tetap terlihat sebelum dan saat mulai diputar (docs/247) ---------- */
+const blank = async () => {
+  for (const [w, h] of [[1440, 900], [360, 800]]) {
+    const { p, at, go } = await open(w, h, student, "video", { clip: blankLead, shape: { framing: "full" } });
+    const list = await (await p.request.get(`${B}/api/v1/grammar?level=5`)).json();
+    await go(`${BOARD}&point=${list[0].id}`);
+    await at("virtual-tab-explain").filter({ visible: true }).first().click();
+    await p.locator('.exp-figure[data-shown="true"]').waitFor({ timeout: 15000 });
+    /** Gambar figur berubah bila kanvasnya disembunyikan = Senseinya memang terlihat. */
+    const seen = async () => {
+      const box = await at("explainer-video-canvas").boundingBox();
+      const view = { x: Math.max(0, box.x + box.width * 0.35), y: Math.max(0, box.y + box.height * 0.1), width: box.width * 0.3, height: box.height * 0.3 };
+      const on = await p.screenshot({ clip: view });
+      await p.evaluate(() => { document.querySelector(".exp-body canvas").style.visibility = "hidden"; });
+      const off = await p.screenshot({ clip: view });
+      await p.evaluate(() => { document.querySelector(".exp-body canvas").style.visibility = ""; });
+      return !on.equals(off);
+    };
+    ok((await at("explainer-video").evaluate((v) => v.currentTime)) === 0 && (await seen()), `rekaman yang awalnya kosong: Sensei terlihat sebelum diputar (${w}px)`);
+    await at("explainer-video").evaluate(async (v) => { await v.play(); await new Promise((d) => setTimeout(d, 500)); v.pause(); });
+    const t = await at("explainer-video").evaluate((v) => v.currentTime);
+    ok(t > 0 && t < 1.76 && (await seen()), `rekaman yang awalnya kosong: Sensei tidak hilang saat mulai diputar (${w}px)`);
+    await p.context().close();
+  }
+};
+
+const jobs = { blank, desk, boards, room: () => room(1440, 900), roomPhone: () => room(360, 800), video: () => player(1440, 900, "video"), phone: async () => { await player(390, 844, "video"); await player(360, 800, "script"); }, laptop: () => player(1280, 720, "video"), script: () => player(1440, 900, "script"), edit };
 const only = process.env.ONLY?.split(",");
 await Promise.all(Object.entries(jobs).filter(([k]) => !only || only.includes(k)).map(([, f]) => f()));
 ok(errors.length === 0, `tanpa error halaman ${errors.join(" | ")}`);
