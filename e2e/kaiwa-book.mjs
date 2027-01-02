@@ -73,8 +73,11 @@ async function empty(W) {
 async function upload() {
   const { c, p, t } = await open(1440, ADMIN);
   await p.goto(`${PAGE}#kaiwa-n5`);
+  const version = async () => (await (await c.request.get(`${B}/api/v1/site/curriculum?book=kaiwa-n5`)).json()).version;
+  const old = await version();
   await t("cu-upload").setInputFiles(BOOK);
-  const done = await p.waitForFunction(async () => (await (await fetch("/api/v1/site/curriculum?book=kaiwa-n5")).json()).version, null, { timeout: 170000, polling: 2000 }).then(() => true, () => false);
+  let done = false;
+  for (let i = 0; i < 85 && !done; i++) { await p.waitForTimeout(2000); const now = await version(); done = !!now && now !== old; }
   ok(done, `paket diunggah ${done ? "" : await p.locator(".cu-error").allInnerTexts()}`);
   await c.close();
 }
