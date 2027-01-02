@@ -130,7 +130,7 @@ export function ControlDesk({ T, onItem, onQuiz, onFill, onWhy, onTips, onMeanin
           </table>
           {!!lost && <p className="t-kt">{fill(T.noLevelRow, { n: lost })}</p>}
         </section>
-        <PackSection onOpen={onPack} />
+        <PackSection T={T} onOpen={onPack} />
         <WhySection T={T} onOpen={onWhy} />
         <TipSection T={T} onOpen={onTips} />
         <MeaningSection T={T} onOpen={onMeaning} />

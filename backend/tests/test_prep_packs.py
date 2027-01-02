@@ -180,3 +180,51 @@ def test_split_keeps_passages_together_and_spreads_kinds():
                 where.setdefault(i.group, set()).add(n)
     assert all(len(x) == 1 for x in where.values())
     assert prep_packs.simulation_title("JLPT.N3.Simulasi.0012") == "Simulasi 0012" and prep_packs.simulation_title("Paket A") == "Paket A"
+
+
+def test_one_part_of_a_reviewed_pack_goes_to_preparation_only(client, db):
+    """Terbit per kelas (docs/251): hanya kelas itu yang terlihat, nomornya dibuat sendiri, dan Simulasi menunggu paketnya terbit lengkap."""
+    admin = "/api/v1/admin/exam-packs"
+    student = _student(client)
+    client.post("/api/v1/auth/logout")
+    register_admin(client)
+    rid = _send(client, _jlpt()).json()[0]["record_id"]
+    assert client.put(f"{admin}/{rid}/parts/reading", json={"published": True}).status_code == 409      # sudah terbit lengkap
+    client.put(f"{admin}/{rid}/published", json={"published": False})
+    assert client.post(f"{admin}/{rid}/numbers").json() == []
+
+    def seen():
+        _as(client, student)
+        assert client.put(f"{admin}/{rid}/parts/grammar", json={"published": True}).status_code == 403
+        assert client.post(f"{admin}/{rid}/numbers").status_code == 403
+        out = {c: [(p["title"], p["questions"]) for p in _packs(client, category=c)["packages"]] for c in ("kanji", "vocabulary", "grammar", "reading", "listening")}
+        sims = _packs(client, kind="jlpt", category=None)["packages"]
+        auto = client.post(f"{P}/setup/plan", json={"kind": "jlpt", "level": 4, "source": "auto"})
+        _as(client, "user@example.com")
+        return {k: v for k, v in out.items() if v}, [p["title"] for p in sims], auto.json()["total"]
+
+    assert seen() == ({}, [], 0)
+    r = client.put(f"{admin}/{rid}/parts/reading", json={"published": True})
+    assert r.status_code == 200 and r.json()["parts"] == ["reading"] and r.json()["published"] is False
+    assert client.post(f"{admin}/{rid}/numbers").json() == [{"category": "reading", "questions": 8, "packs": ["DK.000001"]}]
+    assert seen() == ({"reading": [("DK.000001", 8)]}, [], 0)
+    client.put(f"{admin}/{rid}/parts/listening", json={"published": True})
+    assert client.get(f"{admin}/{rid}").json()["parts"] == ["reading", "listening"]
+    parts, sims, auto = seen()
+    assert list(parts) == ["reading", "listening"] and sims == [] and auto == 0
+    # Audionya bisa diputar siswa walau simulasinya belum terbit
+    heard = next(x for x in client.get(f"{admin}/{rid}").json()["items"] if x["category"] == "listening")
+    _as(client, student)
+    assert client.get(f"/api/v1/media/assets/{heard['audio_asset_id']}/file").status_code == 200
+    _as(client, "user@example.com")
+    # Ditarik per kelas, lalu terbit lengkap: nomor yang sudah dibuat tetap
+    client.put(f"{admin}/{rid}/parts/listening", json={"published": False})
+    assert list(seen()[0]) == ["reading"]
+    client.put(f"{admin}/{rid}/published", json={"published": True})
+    parts, sims, auto = seen()
+    assert parts["reading"] == [("DK.000001", 8)] and len(parts) == 5 and sims == ["Simulasi 0001"] and auto > 0
+    assert {c["category"]: c["packs"] for c in client.post(f"{admin}/{rid}/numbers").json()}["listening"] == ["CK.000001"]
+    # Menarik paketnya menyembunyikan semua kelasnya, juga yang dulu terbit sendiri
+    client.put(f"{admin}/{rid}/published", json={"published": False})
+    assert seen() == ({}, [], 0) and client.get(f"{admin}/{rid}").json()["parts"] == []
+    assert client.put(f"{admin}/{rid}/parts/apa", json={"published": True}).status_code == 422

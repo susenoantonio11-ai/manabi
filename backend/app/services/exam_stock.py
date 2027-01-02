@@ -10,10 +10,10 @@ from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import case, func, select
+from sqlalchemy import String, and_, case, cast, func, or_, select
 from sqlalchemy.orm import Session
 
-from app.models import Question
+from app.models import ExamPackPart, Question
 from app.models.enums import Category
 from app.models.learning_material import LearningMaterial as LM
 from app.models.learning_material import LearningMaterialAsset as LMA
@@ -25,6 +25,7 @@ from app.schemas.exam_stock import StockNew, StockRow
 from app.services import exam_setup
 from app.services import mock_blueprint as bp
 from app.services.grammar_book import not_printed
+from app.services.question_service import simulation_ready
 
 ROOMS = ("n5", "n4", "n3", "n2", "n1", "jft")
 KEEP = 30       # detik antara dua pemeriksaan apakah bank soal berubah
@@ -55,7 +56,7 @@ def _mark(db: Session) -> tuple:
     def of(model, at):
         return [select(func.count()).select_from(model).scalar_subquery(), select(func.max(at)).scalar_subquery()]
 
-    return tuple(db.execute(select(*of(Question, Question.updated_at), *of(LM, LM.updated_at), *of(QBR, QBR.updated_at), *of(QBT, QBT.updated_at),
+    return tuple(db.execute(select(*of(Question, Question.updated_at), *of(LM, LM.updated_at), *of(QBR, QBR.updated_at), *of(QBT, QBT.updated_at), *of(ExamPackPart, ExamPackPart.published_at),
                                    select(func.count()).select_from(QBRQ).scalar_subquery())).one())
 
 
@@ -74,11 +75,13 @@ def _since(db: Session) -> dict[uuid.UUID, datetime]:
     sets = (select(QBRQ.question_id.label("key"), func.min(QBT.transferred_at).label("at")).join(QBT, QBT.record_id == QBRQ.record_id)
             .where(QBT.destination == "learning_material", QBT.status.in_(("transferred", "outdated"))).group_by(QBRQ.question_id).subquery())
     # least dan greatest di Postgres melewati nilai kosong
-    opened = func.greatest(Question.created_at, func.least(*(f.c.at for f in files), sets.c.at))
+    parts = (select(QBRQ.question_id.label("key"), ExamPackPart.category, ExamPackPart.published_at.label("at"))
+             .join(ExamPackPart, ExamPackPart.record_id == QBRQ.record_id).subquery())
+    opened = func.greatest(Question.created_at, func.least(*(f.c.at for f in files), sets.c.at, parts.c.at))
     stmt = select(Question.id, case((Question.owner_id.is_(None), Question.created_at), else_=opened)).where(Question.deleted_at.is_(None))
     for f, own in zip(files, (Question.source_document_id, Question.source_document_id, Question.audio_asset_id, Question.audio_asset_id), strict=True):
         stmt = stmt.outerjoin(f, f.c.key == own)
-    return {qid: at for qid, at in db.execute(stmt.outerjoin(sets, sets.c.key == Question.id))}
+    return {qid: at for qid, at in db.execute(stmt.outerjoin(sets, sets.c.key == Question.id).outerjoin(parts, and_(parts.c.key == Question.id, parts.c.category == cast(Question.category, String))))}
 
 
 def _growth(items: list, since: dict[uuid.UUID, datetime], now: datetime) -> tuple[list[int], list[StockNew]]:
@@ -124,7 +127,8 @@ def rows(db: Session) -> tuple[datetime, list[StockRow]]:
             else:
                 since = _since(db)
                 # Soal buku tidak dipakai di simulasi karena kuncinya tercetak
-                printed = set(db.scalars(select(Question.id).where(~not_printed())))
+                # begitu juga paket simulasi yang baru terbit sebagian
+                printed = set(db.scalars(select(Question.id).where(or_(~not_printed(), ~simulation_ready()))))
                 _saved = (time.monotonic(), now, [_row(db, r, since, printed, now) for r in ROOMS])
                 _counted = (mark, time.monotonic())
         return _saved[1:]

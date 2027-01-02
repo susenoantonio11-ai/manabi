@@ -143,3 +143,10 @@ class SavedSet(BaseModel):
     answered: int
     attempts: int
     score: int | None           # nilai terakhir
+
+
+class PrepNumber(BaseModel):
+    """Nomor paket Persiapan yang dipakai soal satu kelas dari satu sumber (docs/251)."""
+    category: Category
+    questions: int
+    packs: list[str]

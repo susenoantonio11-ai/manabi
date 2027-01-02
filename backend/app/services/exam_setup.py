@@ -18,7 +18,7 @@ from app.models import (
 )
 from app.models.enums import Category, ExamKind, ExamStatus, PracticeMode, UserRole
 from app.models.question_bank import QuestionBankRecord
-from app.schemas.exam_setup import PackageOut, PackagePart, PackagesOut, SavedPart, SavedSet, SetupIn, SetupKind, SetupPackage, SetupPlan, SetupRow, SetupStarted
+from app.schemas.exam_setup import PackageOut, PackagePart, PackagesOut, PrepNumber, SavedPart, SavedSet, SetupIn, SetupKind, SetupPackage, SetupPlan, SetupRow, SetupStarted
 from app.services import audit, exam_guard, exam_program, prep_packs
 from app.services import learning_material_service as lms
 from app.services import mock_blueprint as bp
@@ -28,6 +28,7 @@ from app.services import question_kind as qk
 from app.services.grammar_book import not_printed
 from app.services.learning_catalog_service import PACK_KEY, question_sources
 from app.services.practice_service import SECTION, _err, _gradable, expire_if_needed, question_level
+from app.services.question_service import simulation_ready
 from app.services.question_sampler import Candidate, allocate, draw, freshness
 
 DONE = 0.8          # paket dianggap sudah dikerjakan bila sebanyak ini soalnya sudah dijawab
@@ -186,6 +187,8 @@ def load(db: Session, user: User, b: SetupIn) -> Pool:
         stmt = stmt.where(Question.category.in_(cats))
     if b.is_sim:
         stmt = stmt.where(not_printed())
+        if getattr(user, "role", None) != UserRole.ADMIN:
+            stmt = stmt.where(simulation_ready())
     # Pemisah soal JFT dan JLPT sama dengan latihan di Smart Classroom
     jft = exam_program.is_jft(db)
     stmt = stmt.where(jft) if b.is_jft else stmt.where(not_(jft), question_level() == b.level)
@@ -246,6 +249,29 @@ def _packages(pool: Pool) -> PackagesOut:
 _EVERYONE = SimpleNamespace(id=uuid.UUID(int=0))
 
 
+def number(db: Session, jft: bool, level: int, category: Category | None = None) -> None:
+    """Beri nomor paket untuk soal yang terlihat semua siswa dan belum punya tempat."""
+    shared = load(db, _EVERYONE, SetupIn(kind="prep", exam="jft" if jft else "jlpt", level=level, category=category))
+    prep_packs.sync(db, shared.items, shared.packages, shared.simulations, jft, level)
+
+
+def numbers_of(db: Session, ids: list[uuid.UUID]) -> list[PrepNumber]:
+    """Paket Persiapan tempat soal-soal ini, per kelas. Yang belum bernomor diberi nomor dulu (docs/251)."""
+    rows = db.execute(select(Question.id, Question.category, exam_program.is_jft(db).label("jft"), question_level().label("level"))
+                      .where(Question.id.in_(ids), _gradable(_EVERYONE, False))).all()
+    rows = [r for r in rows if r.jft or r.level]
+    at = prep_packs.places(db, [r.id for r in rows])
+    for jft, level in {(r.jft, 5 if r.jft else r.level) for r in rows if r.id not in at or not prep_packs.fits(at[r.id][0], r.jft, r.level, r.category.value)}:
+        number(db, jft, level)
+    at = prep_packs.places(db, [r.id for r in rows])
+    out = []
+    for c in Category:
+        mine = [at[r.id][0] for r in rows if r.category == c and r.id in at]
+        if mine:
+            out.append(PrepNumber(category=c, questions=len(mine), packs=sorted({prep_packs.title_of(p) for p in mine})))
+    return out
+
+
 def _packs(db: Session, user: User, b: SetupIn, pool: Pool) -> list[prep_packs.Pack]:
     """Paket berurutan dengan hasil siswa dan kuncinya: simulasi, atau paket Persiapan per jenis soal (docs/250)."""
     if b.is_sim:
@@ -262,8 +288,7 @@ def _packs(db: Session, user: User, b: SetupIn, pool: Pool) -> list[prep_packs.P
         at = prep_packs.places(db, ids)
         new = missing(at)
         if new and db.scalar(select(func.count()).select_from(Question).where(Question.id.in_(new), _gradable(_EVERYONE, False))):
-            shared = load(db, _EVERYONE, SetupIn(kind="prep", exam="jft" if b.is_jft else "jlpt", level=b.level, category=b.category))
-            prep_packs.sync(db, shared.items, shared.packages, shared.simulations, b.is_jft, b.level)
+            number(db, b.is_jft, b.level, b.category)
             at = prep_packs.places(db, ids)
         wrong = set(missing(at))
         per: dict[uuid.UUID, tuple] = {}
