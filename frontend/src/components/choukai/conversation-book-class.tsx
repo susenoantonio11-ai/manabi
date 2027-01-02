@@ -33,7 +33,7 @@ import { addMaterialHref } from "@/lib/material-destinations";
 import { bookTalkHref, choukaiRoomHref } from "@/lib/practice-links";
 import { plain, rubyTokens } from "@/lib/ruby-text";
 import { useBookTalks, type BookPictures, type BookTalkLesson, type BookTalkState } from "./conversation-book";
-import { ConversationStage } from "./conversation-stage";
+import { ConversationBookBoard } from "./conversation-book-board";
 import { TALK_IDS, TALKS } from "./choukai-master-data";
 import { CHOUKAI_MASTER_TEXT } from "./choukai-master-text";
 
@@ -262,7 +262,7 @@ export function ConversationBookClass({ book, n }: { book: GrammarBook; n: numbe
     },
     objectives: lesson ? [lesson.goal] : [],
     context,
-    live: { label: T.board, node: missing ? <div className="kws">{missing}</div> : <ConversationStage key={id} version={version!} talks={lesson!.talks} pictures={pictures} /> },
+    live: { label: T.board, node: missing ? <div className="kws">{missing}</div> : <ConversationBookBoard key={id} version={version!} lesson={lesson!} pictures={pictures} speak={params.get("do") === "speak"} /> },
     onFinish: () => {
       if (!done) toggleDone(id);
     },

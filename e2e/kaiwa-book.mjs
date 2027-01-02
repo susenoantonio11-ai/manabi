@@ -1,4 +1,4 @@
-// Buku 会話 N5 di Daily Conversation Class (docs/248): alamat QR, penjelasan, halaman buku bersuara, adegan percakapan dan main peran di layar Materi, soal mendengar di tab Latihan.
+// Buku 会話 N5 di Daily Conversation Class (docs/248): alamat QR, penjelasan, halaman buku bersuara, adegan percakapan, main peran, dan kelas bicara 話す di layar Materi, soal mendengar di tab Latihan.
 // Siapkan: cd backend && python -m scripts.e2e_my_learning, akun admin lokal (E2E_EMAIL, E2E_PASSWORD), dan paket buku (BOOK=buku-kaiwa-n5.zip).
 // Isi buku berhak cipta dan tidak ada di repo. Tanpa BOOK hanya penjelasan dan keadaan belum tersedia yang diuji. OUT, WIDTHS, BASE_URL opsional.
 import { createRequire } from "node:module";
@@ -132,6 +132,30 @@ async function classroom(W) {
   ok((await t("conversation-stage").getAttribute("data-playing")) === "false", `${W} bisa dijeda`);
   if (W > 1000) ok((await t("kaiwa-row-w5-1").count()) === 1, "pertemuan buku ada di roadmap");
 
+  // 話す wajib ada di setiap pertemuan (docs/249). Paket yang belum membawa kelas bicaranya ditulis apa adanya.
+  await t("book-view-speak").click();
+  await p.waitForFunction(() => document.querySelector("[data-testid=choukai-speak], [data-testid=book-speak-none]:not(:empty)"));
+  await p.waitForTimeout(300);
+  if (await t("choukai-speak").count()) {
+    await p.evaluate(() => { const play = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { window.__said = this; return play.call(this); }; });
+    await shot("bicara-awal");
+    await t("speak-enter-tap").click();
+    const said = await p.waitForFunction(() => window.__said && !window.__said.paused && window.__said.currentTime > 0, null, { timeout: 15000 }).then(() => true, () => false);
+    ok(said, `${W} kelas bicara: rekaman bukunya berbunyi`);
+    await t("speak-option-1").waitFor({ timeout: 30000 });
+    ok((await p.locator("[data-testid^=speak-option-] > span").count()) === 2, `${W} kelas bicara: dua saran dengan kalimat Jepangnya terlihat`);
+    ok(await p.evaluate(() => window.__said.paused), `${W} kelas bicara: suaranya berhenti di akhir ucapannya`);
+    await wide("kelas bicara");
+    await shot("bicara-giliran");
+    await t("speak-option-0").click();
+    ok(await p.waitForFunction(() => /^[sa]\d/.test(document.querySelector("[data-testid=choukai-speak]").dataset.at), null, { timeout: 8000 }).then(() => true, () => false), `${W} kelas bicara: percakapannya berlanjut sesudah dijawab`);
+  } else {
+    ok((await t("book-speak-none").innerText()).length > 20, `${W} paket tanpa kelas bicara: ditulis belum ada`);
+    await shot("bicara-belum-ada");
+  }
+  await t("book-view-talk").click();
+  await t("conversation-stage").waitFor();
+
   await p.goto(ROOM("class"));
   await t("book-lesson").waitFor();
   await p.waitForTimeout(400);
@@ -163,6 +187,7 @@ async function links(W) {
   await p.goto(`${CLASS}?view=class&tab=board&talk=store`);
   await t("class-shell").waitFor();
   await t("kaiwa-row-w5-1").click();
+  await p.waitForURL(/book=w5-1/);
   await t("board-step-form").click();
   await t("conversation-stage").waitFor();
   ok(true, "roadmap kelas percakapan N5 membuka pertemuan bukunya");

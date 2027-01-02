@@ -149,6 +149,15 @@ def _talk(**change):
     return json.dumps({"format": "manabi-conversation/1", "lessons": [lesson | change]}, ensure_ascii=False)
 
 
+def _speak(**change):
+    """Kelas bicara 話す satu pertemuan (docs/249): 25 ucapan dan 11 giliran dengan dua arah jawaban."""
+    from app.services.conversation_book import SAID_KEYS, TURN_KEYS
+
+    reply = {"ja": "はい。", "intent": "Mengiyakan", "tr": "Ya."}
+    return {"big": "天気{てんき}", "title": "Berbicara tentang cuaca", "call": ["Di jalan", "Kamu bertemu tetangga."], "card": ["Tugasmu", "Sapa tetanggamu.", "Cuaca", "Salam"], "sound": "j1",
+            "said": {k: {"ja": "天気{てんき}です。", "tr": "Ini cuaca.", "at": [0, 1.5]} for k in SAID_KEYS}, "turns": {k: [reply, reply] for k in TURN_KEYS}} | change
+
+
 def _talk_pack(lessons=None, **manifest):
     return _pack(slug="kaiwa-n5", title="会話 N5", anchors={}, lessons=lessons, more=["w5-1", "w5-1-gambar"], **({"sections": [{"id": "w5-1", "title": "Pertemuan 1"}, {"id": "w5-1-gambar", "title": "Gambar"}]} | manifest))
 
@@ -160,12 +169,18 @@ def test_conversation_book_fills_the_conversation_class(client, s3):  # noqa: F8
     for wrong in (_talk_pack(), _talk_pack(lessons="{"), _talk_pack(lessons=_talk(n=2)), _talk_pack(lessons=_talk(quiz=[bad_key])), _talk_pack(lessons=_talk(talks=[])), _talk_pack(lessons=_talk(), audio=[]), _talk_pack(lessons=_talk(), sections=[{"id": "w5-1", "title": "Pertemuan 1"}])):
         r = _add(client, wrong)
         assert r.status_code == 422 and r.json()["error"]["code"] == "book_rejected", r.text
-    book = _add(client, _talk_pack(lessons=_talk()))
+    short = {k: v for k, v in _speak()["said"].items() if k != "s11"}
+    for wrong in (_speak(sound="tidak-ada"), _speak(said=short), _speak(turns={"t1": _speak()["turns"]["t1"]}), _speak(call=["Di jalan"])):
+        r = _add(client, _talk_pack(lessons=_talk(speak=wrong)))
+        assert r.status_code == 422 and r.json()["error"]["code"] == "book_rejected", r.text
+    assert _add(client, _talk_pack(lessons=_talk())).status_code == 201  # kelas bicara boleh belum ada
+    book = _add(client, _talk_pack(lessons=_talk(speak=_speak())))
     assert book.status_code == 201 and book.json()["slug"] == "kaiwa-n5", book.text
     info = client.get(f"{SITE}?book=kaiwa-n5").json()
     assert info["lessons"] is True and info["version"] == book.json()["id"] and client.get(SITE).json()["version"] is None
     lesson = client.get(f"{SITE}/{info['version']}/class").json()["lessons"][0]
     assert lesson["talks"][0]["lines"][1]["who"] == "b" and lesson["quiz"][0]["answer"] == 2
+    assert lesson["speak"]["turns"]["t11"][1]["intent"] == "Mengiyakan" and len(lesson["speak"]["said"]) == 25
     assert client.get(f"{SITE}/{info['version']}/sections/w5-1-gambar").status_code == 200
     assert _file(client, "w5-pdf-1", PDF, "buku.pdf").status_code == 200
     assert [f["kind"] for f in client.get(f"{SITE}?book=kaiwa-n5").json()["downloads"]] == ["w5-pdf-1"]
