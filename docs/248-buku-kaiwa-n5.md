@@ -44,3 +44,7 @@ Kanji bercara baca di jawaban benar tab Latihan tampil putih di atas hijau muda 
 ## Tes
 
 `BOOK=buku-kaiwa-n5.zip node e2e/kaiwa-book.mjs` (1440, 390, 360) dan `backend/tests/test_curriculum.py`.
+
+## Kelas bicara 話す di setiap pertemuan (2027-01-02)
+
+User: "selanjutnya hanasu harus ada di setiap materi pertemuan". Setiap pertemuan di paket buku membawa bagian `speak` (bentuknya di docs/249), jadi naskah dan rekamannya ikut ZIP dan tidak ada di repo. Suaranya: マナビ先生 memakai suara Sensei di situs (VOICEVOX:玄野武宏), アンディさん dan ミンさん memakai dua suara buku (VOICEVOX:剣崎雌雄 dan VOICEVOX:四国めたん), dengan kecepatan N5. Paket yang diperbarui baru tampil setelah akun official mengunggahnya lagi.
