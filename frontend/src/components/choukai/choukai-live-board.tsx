@@ -5,7 +5,7 @@
  * tandai kalimat yang tertangkap), 答える, 読む, まねる. Catatannya di perangkat (choukai-log.ts). Suara hanya saat ditekan.
  */
 import { useState } from "react";
-import { ArrowRight, Check, Ear, MessagesSquare, Mic, ScrollText, SquareCheck } from "lucide-react";
+import { ArrowRight, Check, Ear, Mic, Repeat2, ScrollText, SquareCheck } from "lucide-react";
 import { VoiceSources } from "@/components/sources/voice-sources";
 import { fill } from "@/components/course/jlpt-text";
 import { useI18n } from "@/lib/i18n/auth-i18n";
@@ -23,10 +23,10 @@ const STEPS = [
   { id: "listen", ja: "聞く", icon: Ear },
   { id: "answer", ja: "答える", icon: SquareCheck },
   { id: "read", ja: "読む", icon: ScrollText },
-  { id: "shadow", ja: "まねる", icon: Mic },
+  { id: "shadow", ja: "まねる", icon: Repeat2 },
 ] as const;
 /** Latihan bicara 話す (docs/249): langkah kelima, hanya di percakapan yang punya kelas bicaranya. */
-const SPEAK = { id: "speak", ja: "話す", icon: MessagesSquare } as const;
+const SPEAK = { id: "speak", ja: "話す", icon: Mic } as const;
 type Step = (typeof STEPS)[number]["id"] | "speak";
 
 /** key komponen ini = percakapannya. */
