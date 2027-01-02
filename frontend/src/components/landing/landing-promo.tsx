@@ -130,7 +130,7 @@ export function LandingPromo({ ready, items }: { ready: boolean; items: Notice[]
   // Data akun bisa tiba sebelum header selesai dipasang di atas HTML server. Pesan akun baru dipakai sesudah terpasang, supaya isinya sama.
   const data = live && acc.state === "user" && ready ? acc.data : null; // belum dimuat atau gagal: jangan menebak
   const slug = data?.enrollments.find((e) => e.status === "active")?.program as ProgramSlug | undefined;
-  const due = items.find((n) => n.id === "due");
+  const due = items.find((n) => n.id.startsWith("due"));
   const own: Message | null = !data
     ? null
     : due

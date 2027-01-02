@@ -33,8 +33,8 @@ export const isOpenPage = (path: string) => isClassDoor(path) || path === INTRO_
 export type Visitor = "student" | "other";
 /** Kelas yang punya halaman penjelasan program sendiri di alamat pintunya. Isinya dipasang sebagai anak ClassDoor. */
 const EXPLAINED = new Set(["/grammar"]);
-/** Kelas yang halaman penjelasannya tidak memakai ClassDoor, terbuka di luar shell aplikasi (docs/252). Tautan dengan isi tertentu langsung ke ruangnya. */
-const STANDALONE = new Set(["/practice/choukai"]);
+/** Kelas yang halaman penjelasannya tidak memakai ClassDoor, terbuka di luar shell aplikasi (docs/252, docs/253). Tautan dengan isi tertentu langsung ke ruangnya. */
+const STANDALONE = new Set(["/practice/choukai", "/practice/reading"]);
 export const isStandalone = (path: string) => STANDALONE.has(path);
 /**
  * query = isi alamat pintunya (mis. "level=4"), ikut terbawa ke ruang kelas. null = tetap di sini, halaman penjelasannya ditampilkan:

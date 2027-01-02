@@ -1,6 +1,8 @@
 # 160. Pintu lima kelas: menu langsung ke ruang belajar
 
 > Sejak docs/165, `/grammar` menampilkan halaman penjelasan program dulu untuk semua orang, dan tombolnya yang membuka ruang kelas.
+> Sejak docs/252 dan docs/253, `/practice/choukai` dan `/practice/reading` juga menampilkan halaman programnya dulu.
+
 
 > Introduce to Japanese juga langsung ke ruangnya sejak docs/163.
 
