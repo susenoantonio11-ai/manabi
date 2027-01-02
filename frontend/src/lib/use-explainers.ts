@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 import { api } from "@/lib/api";
 import { explainerListSchema, patternTipSchema, type ExplainLang, type Explainer, type ExplainTarget, type PatternTip } from "@/lib/explainers";
-import { captionSchema, explainerVideoListSchema, type ExplainerVideo } from "@/lib/explainer-videos";
+import { captionSchema, coolVideo, explainerVideoListSchema, warmVideo, type ExplainerVideo } from "@/lib/explainer-videos";
 
 const PREF_KEY = "manabi.explainer.pref";
 /** Jarak pengecekan narasi baru. Hanya penanda versi yang dibaca, naskah diunduh bila versinya berubah. */
@@ -65,7 +65,13 @@ export function useExplainers(target: ExplainTarget | null): { explained: Explai
     const load = () =>
       Promise.all([
         api(`/study/explainers?${query}`, explainerListSchema),
-        api(`/study/explainers/videos?${query}`, explainerVideoListSchema),
+        api(`/study/explainers/videos?${query}`, explainerVideoListSchema).then((videos) => {
+          // Tidak menunggu papan dan tips: videonya langsung diambil di belakang layar (docs/246)
+          const pref = readPref();
+          const mine = videos.filter((v) => v.key === videos[0].key);
+          if (alive && mine.length && pref.view !== "voice") warmVideo(mine.find((v) => v.lang === pref.lang) ?? mine[0]);
+          return videos;
+        }),
         api(`/study/explainers/boards?${query}`, z.array(lessonBoardSchema)),
         api(`/study/explainers/tips?${query}`, tipListSchema),
       ]).then(([list, videos, boards, tips]) => {
@@ -98,6 +104,7 @@ export function useExplainers(target: ExplainTarget | null): { explained: Explai
     document.addEventListener("visibilitychange", check);
     return () => {
       alive = false;
+      coolVideo(true);
       window.clearInterval(id);
       document.removeEventListener("visibilitychange", check);
     };
