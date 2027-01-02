@@ -1,6 +1,8 @@
 // Teks latihan bicara 話す (docs/249) dalam tiga bahasa. Kuncinya sama dengan speak-data.ts. Arti kosong di versi Jepang.
 import type { AuthLocale } from "@/lib/i18n/auth-i18n";
+import type { TalkId } from "./choukai-master-data";
 import type { FixId } from "./speak-data";
+import lessons from "./speak-lessons.json";
 
 type SpeakText = {
   step: string;
@@ -360,3 +362,29 @@ const ja: SpeakText = {
 
 export const SPEAK_TEXT: Record<AuthLocale, SpeakText> = { id, en, ja };
 export type { SpeakText };
+
+type MadeText = { title: string; call: [string, string]; card: [string, string, string, string]; redo: string; mean?: Record<string, string>; intent?: Record<string, [string, string]> };
+const MADE = lessons as unknown as Record<string, { text: Record<AuthLocale, MadeText> }>;
+const NO_FIX: Record<AuthLocale, string> = {
+  id: "Di percakapan ini belum ada kalimat yang diperiksa otomatis.",
+  en: "This conversation has no automatic sentence check yet.",
+  ja: "この会話では、まだ自動の確認はありません。",
+};
+/** Teks kelas bicara satu percakapan. "Di toko" memakai teks dasarnya, kelas lain menimpa bagian yang khusus. */
+export function speakText(locale: AuthLocale, talk: TalkId): SpeakText {
+  const T = SPEAK_TEXT[locale];
+  const m = MADE[talk]?.text[locale];
+  if (!m) return T;
+  return {
+    ...T,
+    title: m.title,
+    plan: T.plan.map((row, i) => (i === 2 ? [row[0], m.call[0]] : row)) as [string, string][],
+    partTitle: T.partTitle.map((row, i) => (i === 2 ? m.call : row)) as [string, string][],
+    card: m.card,
+    redoCall: m.redo,
+    fixScope: NO_FIX[locale],
+    mean: m.mean ?? {},
+    intent: m.intent ?? {},
+    optionMean: {},
+  };
+}

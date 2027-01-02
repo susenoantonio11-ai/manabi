@@ -4,11 +4,10 @@
  * /public/choukai). Nama リナ ikut terucap di rekamannya, jadi siswa berperan sebagai リナさん.
  */
 import type { TalkId } from "./choukai-master-data";
+import lessons from "./speak-lessons.json";
 
 export type Who = "s" | "m" | "a" | "r";
 export const WHO_JA: Record<Who, string> = { s: "マナビ先生", m: "ミンさん", a: "アンディさん", r: "リナさん" };
-/** Warna kertas dan titik tiap pembicara. */
-export const WHO_COLOR: Record<Who, string> = { s: "#ffffff", m: "#86d26e", a: "#ffa04d", r: "#ffd23f" };
 
 /** Lima bagian kelas. Bagian 4 (まとめ) tidak punya ucapan. */
 export const PARTS = ["挨拶", "順番", "場面", "自由", "まとめ"] as const;
@@ -61,9 +60,6 @@ export const TURNS: Record<string, Turn> = {
 };
 
 export const FIRST = "s1";
-/** Percakapan yang punya latihan bicara. */
-export const SPEAK_TALK: TalkId = "store";
-export const speakSrc = (key: string) => `/choukai/speak/${key}.mp3`;
 
 /** Kesalahan partikel yang diperiksa dari ucapan siswa: pola, kalimat yang benar (* = bagian yang dibetulkan), dan suaranya. */
 export const FIXES = [
@@ -71,6 +67,22 @@ export const FIXES = [
   { id: "want", test: /を(欲|ほ)しい/, ja: "[白|しろ]い[靴|くつ]*が*[欲|ほ]しいです。", clip: "f2", seconds: 1.6 },
 ] as const;
 export type FixId = (typeof FIXES)[number]["id"];
+export type Fix = { id: FixId; test: RegExp; ja: string; clip: string; seconds: number };
+
+/**
+ * Satu kelas bicara. Semua kelas memakai susunan percakapan yang sama dengan "Di toko" (siapa berbicara, bagian, dan
+ * cabangnya), hanya kalimat dan rekamannya yang berbeda. Kelas selain "Di toko" dibuat docs/design/conversation-speak/kelas.py.
+ */
+export type Lesson = { talk: TalkId; big: string; said: Record<string, Said>; turns: Record<string, Turn>; fixes: readonly Fix[]; src: (key: string) => string };
+type Made = { big: string; said: Record<string, string>; turns: Record<string, string[]>; seconds: Record<string, number> };
+const MADE = lessons as unknown as Record<string, Made>;
+export function lessonOf(talk: TalkId): Lesson {
+  const made = MADE[talk];
+  if (!made) return { talk, big: "[約束|やくそく]をする", said: SAID, turns: TURNS, fixes: FIXES, src: (key) => `/choukai/speak/${key}.mp3` };
+  const said = Object.fromEntries(Object.entries(SAID).map(([k, v]) => [k, { ...v, ja: made.said[k], seconds: made.seconds[k] ?? v.seconds }]));
+  const turns = Object.fromEntries(Object.entries(TURNS).map(([k, v]) => [k, { ...v, options: v.options.map((o, i) => ({ ...o, ja: made.turns[k][i] })) }]));
+  return { talk, big: made.big, said, turns, fixes: [], src: (key) => `/choukai/speak/${talk}/${key}.mp3` };
+}
 
 export type Glyph = { text: string; ruby?: string; mark?: boolean };
 /** [漢字|かな] menjadi ruby, *…* menjadi tanda. */
@@ -81,22 +93,6 @@ export const glyphs = (s: string): Glyph[] =>
     .map((x) => (x[0] === "[" ? { text: x.slice(1, -1).split("|")[0], ruby: x.slice(1, -1).split("|")[1] } : x[0] === "*" ? { text: x.slice(1, -1), mark: true } : { text: x }));
 export const plain = (s: string) => s.replace(/[/*]/g, "").replace(/\[([^|\]]+)\|[^\]]+\]/g, "$1");
 const kana = (s: string) => s.replace(/[/*]/g, "").replace(/\[[^|\]]+\|([^\]]+)\]/g, "$1");
-
-/** Satu kolom kertas paling panjang 11 huruf: putus di akhir kalimat, lalu di koma, lalu di tanda /. */
-export const columns = (s: string): Glyph[][] =>
-  s
-    .split(/(?<=[。？])\s*/)
-    .filter(Boolean)
-    .flatMap((x) => (plain(x).length > 11 ? x.split(/(?<=、)|\//) : [x.replace(/\//g, "")]))
-    .map(glyphs);
-/** Ucapan siswa yang ditangkap mikrofon tidak punya tanda kolom. */
-export const heardColumns = (s: string): Glyph[][] =>
-  s
-    .split(/(?<=[。？、])\s*/)
-    .filter(Boolean)
-    .flatMap((x) => x.match(/.{1,11}/gu) ?? [])
-    .slice(0, 4)
-    .map((text) => [{ text }]);
 
 const bare = (s: string) =>
   s
@@ -124,4 +120,4 @@ export function matchTurn(heard: string, turn: Turn): number | null {
   const same = turn.options[0].next === turn.options[1].next;
   return score[best] >= 0.34 && (same || score[best] - score[1 - best] >= 0.08) ? best : null;
 }
-export const fixesIn = (said: string): FixId[] => FIXES.filter((f) => f.test.test(said.normalize("NFKC").replace(/\s/g, ""))).map((f) => f.id);
+export const fixesIn = (fixes: readonly Fix[], said: string): FixId[] => fixes.filter((f) => f.test.test(said.normalize("NFKC").replace(/\s/g, ""))).map((f) => f.id);

@@ -15,7 +15,6 @@ import { TALK_IDS, TALKS, type Talk, type TalkId } from "./choukai-master-data";
 import { CHOUKAI_MASTER_TEXT, type ChoukaiMasterText } from "./choukai-master-text";
 import { useVoicePlayer, type VoicePlayer } from "./choukai-play";
 import { ChoukaiSpeak } from "./choukai-speak";
-import { SPEAK_TALK } from "./speak-data";
 import { SPEAK_TEXT } from "./speak-text";
 import "./choukai-master.css";
 
@@ -36,7 +35,8 @@ export function ChoukaiLiveBoard({ talk, passes, passesOf, onSave, onPick }: { t
   const [step, setStep] = useState<Step>("listen");
   const player = useVoicePlayer();
   const text = T.talk[talk.id];
-  const steps = talk.id === SPEAK_TALK ? [...STEPS, SPEAK] : STEPS;
+  // 話す ada di setiap percakapan (user 2027-01-02 13:58 WIB)
+  const steps = [...STEPS, SPEAK];
   const i = steps.findIndex((s) => s.id === step);
   const nextId = TALK_IDS[TALK_IDS.indexOf(talk.id) + 1];
   const go = (s: Step) => {
@@ -55,7 +55,7 @@ export function ChoukaiLiveBoard({ talk, passes, passesOf, onSave, onPick }: { t
         ))}
       </nav>
       {step === "speak" ? (
-        <ChoukaiSpeak next={nextId && { label: T.nextTalkBtn, go: () => onPick(nextId) }} />
+        <ChoukaiSpeak key={talk.id} talk={talk.id} next={nextId && { label: T.nextTalkBtn, go: () => onPick(nextId) }} />
       ) : (
       <div className="avr-chalk kjb-board cm-board">
         <div>
