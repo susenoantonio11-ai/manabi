@@ -7,7 +7,7 @@ try { ({ chromium } = require("playwright")); } catch { ({ chromium } = require(
 const B = process.env.BASE_URL || "http://localhost:3000";
 const ok = (c, m) => { if (!c) throw new Error(m); console.log("✓", m); };
 const PROGRAM = [["Introduce to Japanese", "/course/introduce-to-japanese"], ["Kanji & Vocabulary Master Class", "/kanji-vocabulary"], ["Grammar Master Class", "/grammar"], ["Reading Master Class", "/practice/reading"], ["Daily Conversation Class", "/practice/choukai"]];
-const ROOM = { "/practice/reading": "/practice/reading/class", "/practice/choukai": "/practice/choukai/learning/class" };
+const ROOM = { "/practice/reading": "/practice/reading/class" };
 const CLASSROOM = "/smart-classroom";
 const FEATURES = [CLASSROOM, "/exam", "/practice/reading/library", "/kanji/flashcard", "/vocabulary/flashcard", "/tutor"];
 const USER = { id: "3f2b8c1e-0000-4000-8000-000000000001", email: "siswa@example.com", display_name: "Oki", role: "learner", is_demo: false, created_at: "2026-12-01T00:00:00Z", settings: null };

@@ -131,7 +131,7 @@ export function ChoukaiLearnClass() {
   if (!pinned && log) setPinned(nextTalk(log) ?? "store");
   const talk = TALKS[isTalk(talkParam) ? talkParam : (TALK_IDS.find((id) => `${TALKS[id].level}` === params.get("level")) ?? pinned ?? "store")];
   const passes = log?.[talk.id]?.passes ?? [];
-  const pickTalk = (id: TalkId) => setParam({ talk: id, material: null, q: null, drill: null });
+  const pickTalk = (id: TalkId) => setParam({ talk: id, material: null, q: null, drill: null, do: null });
   const inLevel = params.get("level") ? TALK_IDS.filter((id) => TALKS[id].level === talk.level) : TALK_IDS;
   useRoomStart({
     lessons: log && inLevel.map((id) => ({ key: choukaiTalkKey(id), params: { talk: id }, open: (log[id]?.passes.length ?? 0) < PASSES })),
@@ -947,7 +947,7 @@ export function ChoukaiLearnClass() {
         explainPrompt: fill(T.explainPrompt, { l: talk.level }),
         live: {
           label: T.board,
-          node: <ChoukaiLiveBoard key={talk.id} talk={talk} passes={passes} passesOf={(id) => log[id]?.passes.length ?? 0} onSave={(p) => saveLog(talk.id, p)} onPick={pickTalk} />,
+          node: <ChoukaiLiveBoard key={talk.id} talk={talk} speak={params.get("do") === "speak"} passes={passes} passesOf={(id) => log[id]?.passes.length ?? 0} onSave={(p) => saveLog(talk.id, p)} onPick={pickTalk} />,
         },
       }
     : data && { title: meta?.title ?? data.title, board: null, objectives: [], context: chatContext };

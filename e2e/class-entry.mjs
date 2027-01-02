@@ -15,7 +15,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); console.log("✓", m); };
 // [kelas, alamat menu, ruang, parameter pelajaran]
 const CLASSES = [["vocabulary", "/kanji-vocabulary", "/vocabulary/learn", "word"], ["kanji", "/kanji-vocabulary", "/kanji/learn", "char"], ["grammar", "/grammar", "/grammar/learn", "point"], ["reading", "/practice/reading", "/practice/reading/class", "lesson"], ["choukai", "/practice/choukai", "/practice/choukai/learning/class", "talk"]];
 // Kelas yang menampilkan penjelasan programnya dulu (docs/165, docs/244) dan tombol masuknya
-const EXPLAINED = { vocabulary: "kv-go-words", kanji: "kv-go-kanji", grammar: "grammar-enter" };
+const EXPLAINED = { vocabulary: "kv-go-words", kanji: "kv-go-kanji", grammar: "grammar-enter", choukai: "dc-enter" };
 const lessonOf = (id) => KEYS[id].replace(/^(lesson:reading-|lesson:choukai-|\w+:)/, "");
 
 const browser = await chromium.launch();

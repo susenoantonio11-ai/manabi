@@ -30,10 +30,10 @@ const SPEAK = { id: "speak", ja: "話す", icon: Mic } as const;
 type Step = (typeof STEPS)[number]["id"] | "speak";
 
 /** key komponen ini = percakapannya. */
-export function ChoukaiLiveBoard({ talk, passes, passesOf, onSave, onPick }: { talk: Talk; passes: boolean[][]; passesOf: (id: TalkId) => number; onSave: (passes: boolean[][]) => void; onPick: (id: TalkId) => void }) {
+export function ChoukaiLiveBoard({ talk, speak, passes, passesOf, onSave, onPick }: { talk: Talk; /** Langsung di latihan bicara, dari halaman programnya. */ speak?: boolean; passes: boolean[][]; passesOf: (id: TalkId) => number; onSave: (passes: boolean[][]) => void; onPick: (id: TalkId) => void }) {
   const { locale } = useI18n();
   const T = CHOUKAI_MASTER_TEXT[locale];
-  const [step, setStep] = useState<Step>("listen");
+  const [step, setStep] = useState<Step>(speak && talk.id === SPEAK_TALK ? "speak" : "listen");
   const player = useVoicePlayer();
   const text = T.talk[talk.id];
   const steps = talk.id === SPEAK_TALK ? [...STEPS, SPEAK] : STEPS;

@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { doorTarget, isClassDoor, isOpenPage } from "@/lib/class-doors";
+import { doorTarget, isClassDoor, isOpenPage, isStandalone } from "@/lib/class-doors";
 
 // Pengecekan OPTIMISTIS saja (hanya keberadaan cookie penanda sesi). Otorisasi sebenarnya
 // dilakukan backend FastAPI di setiap request API.
@@ -53,8 +53,8 @@ export function proxy(request: NextRequest) {
   }
   if (isOpen) return NextResponse.next();
   // Menu kelas untuk tamu membuka ruang kelas dengan materi contohnya (docs/166) atau penjelasan programnya (docs/165), bukan /login.
-  // Yang punya sesi diarahkan di ClassDoor.
-  if (!hasSession && isClassDoor(pathname)) {
+  // Yang punya sesi diarahkan di ClassDoor, kecuali halaman program yang tidak memakainya (docs/252).
+  if ((!hasSession && isClassDoor(pathname)) || isStandalone(pathname)) {
     const target = doorTarget(pathname, "other", search.slice(1));
     return target ? NextResponse.redirect(new URL(target, request.url)) : NextResponse.next();
   }
