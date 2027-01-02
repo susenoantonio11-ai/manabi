@@ -61,7 +61,7 @@ class MaterialSample(BaseModel):
 
 
 class MaterialOrigin(BaseModel):
-    key: Literal["answer", "option", "text"]
+    key: Literal["answer", "text"]
     count: int
     sample: MaterialSample | None = None
 

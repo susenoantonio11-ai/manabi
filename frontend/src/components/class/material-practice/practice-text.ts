@@ -24,7 +24,7 @@ type Text = {
   cardsMade: string;
   origin: string;
   originClose: string;
-  origins: Record<"answer" | "option" | "text", Record<ServerScope["kind"], string>>;
+  origins: Record<"answer" | "text", Record<ServerScope["kind"], string>>;
   pickAll: string;
   pickOne: string;
   howMany: string;
@@ -130,9 +130,9 @@ const ID: Text = {
   countQuestion: "{n} soal", countCard: "{n} kartu", none: "Belum ada", loading: "Menghitung",
   failed: "Soalnya belum bisa dimuat. Periksa internetmu, lalu coba lagi.", retry: "Coba lagi",
   gathered: {
-    grammar: "{n} soal tentang pola ini sudah dikumpulkan dari Question Bank.",
-    kanji: "{n} soal tentang kanji ini sudah dikumpulkan dari Question Bank.",
-    vocabulary: "{n} soal tentang kata ini sudah dikumpulkan dari Question Bank.",
+    grammar: "{n} soal yang jawabannya pola ini sudah dikumpulkan dari Question Bank.",
+    kanji: "{n} soal yang menanyakan kanji ini sudah dikumpulkan dari Question Bank.",
+    vocabulary: "{n} soal yang menanyakan kata ini sudah dikumpulkan dari Question Bank.",
     reading: "{n} soal dari bacaan ini dan bacaan yang memakai kata yang sama.",
     listening: "{n} soal dari percakapan ini dan percakapan yang memakai kata yang sama.",
   },
@@ -141,8 +141,7 @@ const ID: Text = {
   origin: "Dari mana soal ini dikumpulkan?", originClose: "Tutup asal soal",
   origins: {
     answer: { grammar: "Pola ini jawabannya", kanji: "Kanji ini yang ditanyakan", vocabulary: "Kata ini yang ditanyakan", reading: "Memakai bacaan ini", listening: "Memakai percakapan ini" },
-    option: { grammar: "Pola ini menjadi pilihan yang mengecoh", kanji: "Kanji ini menjadi pilihan yang mengecoh", vocabulary: "Kata ini menjadi pilihan yang mengecoh", reading: "", listening: "" },
-    text: { grammar: "Pola ini dipakai di kalimat atau bacaannya", kanji: "", vocabulary: "", reading: "Bacaan lain dengan kata yang sama", listening: "Percakapan lain dengan kata yang sama" },
+    text: { grammar: "", kanji: "", vocabulary: "", reading: "Bacaan lain dengan kata yang sama", listening: "Percakapan lain dengan kata yang sama" },
   },
   pickAll: "Pilih semua", pickOne: "Satu saja", howMany: "Berapa soal?", howManyCards: "Berapa kartu?", all: "Semua, {n}", typeIt: "Isi sendiri",
   less: "Kurangi satu", more: "Tambah satu", lessOf: "Kurangi {f}", moreOf: "Tambah {f}", outOf: "dari {n}", outOfLong: "dari {n} yang tersedia",
@@ -180,9 +179,9 @@ const EN: Text = {
   countQuestion: "{n} questions", countCard: "{n} cards", none: "None yet", loading: "Counting",
   failed: "The questions could not be loaded. Check your internet and try again.", retry: "Try again",
   gathered: {
-    grammar: "{n} questions about this pattern, gathered from the Question Bank.",
-    kanji: "{n} questions about these kanji, gathered from the Question Bank.",
-    vocabulary: "{n} questions about these words, gathered from the Question Bank.",
+    grammar: "{n} questions whose answer is this pattern, gathered from the Question Bank.",
+    kanji: "{n} questions that ask about these kanji, gathered from the Question Bank.",
+    vocabulary: "{n} questions that ask about these words, gathered from the Question Bank.",
     reading: "{n} questions from this text and from texts that use the same words.",
     listening: "{n} questions from this conversation and from ones that use the same words.",
   },
@@ -191,8 +190,7 @@ const EN: Text = {
   origin: "Where do these questions come from?", originClose: "Close",
   origins: {
     answer: { grammar: "This pattern is the answer", kanji: "This kanji is being asked", vocabulary: "This word is being asked", reading: "Uses this text", listening: "Uses this conversation" },
-    option: { grammar: "This pattern is a wrong choice", kanji: "This kanji is a wrong choice", vocabulary: "This word is a wrong choice", reading: "", listening: "" },
-    text: { grammar: "This pattern appears in the sentence or text", kanji: "", vocabulary: "", reading: "Other texts with the same words", listening: "Other conversations with the same words" },
+    text: { grammar: "", kanji: "", vocabulary: "", reading: "Other texts with the same words", listening: "Other conversations with the same words" },
   },
   pickAll: "Pick all", pickOne: "Just one", howMany: "How many questions?", howManyCards: "How many cards?", all: "All, {n}", typeIt: "Type a number",
   less: "One less", more: "One more", lessOf: "Fewer {f}", moreOf: "More {f}", outOf: "of {n}", outOfLong: "of {n} available",
@@ -230,15 +228,14 @@ const JA: Text = {
   countQuestion: "{n}問", countCard: "{n}枚", none: "まだありません", loading: "数えています",
   failed: "問題を読み込めませんでした。インターネットを確認して、もう一度試してください。", retry: "もう一度",
   gathered: {
-    grammar: "この文型の問題を、問題バンクから{n}問集めました。", kanji: "この漢字の問題を、問題バンクから{n}問集めました。", vocabulary: "この言葉の問題を、問題バンクから{n}問集めました。",
+    grammar: "この文型が答えになる問題を、問題バンクから{n}問集めました。", kanji: "この漢字を聞く問題を、問題バンクから{n}問集めました。", vocabulary: "この言葉を聞く問題を、問題バンクから{n}問集めました。",
     reading: "この文章と、同じ言葉を使う文章の問題が{n}問あります。", listening: "この会話と、同じ言葉を使う会話の問題が{n}問あります。",
   },
   gatheredFew: "この内容の問題は、まだ{n}問です。新しい問題が入ると、ここに加わります。", made: "今勉強している内容から{n}問作りました。", cardsMade: "今勉強している内容のカードが{n}枚あります。",
   origin: "この問題はどこから集めましたか", originClose: "閉じる",
   origins: {
     answer: { grammar: "この文型が答えの問題", kanji: "この漢字を聞く問題", vocabulary: "この言葉を聞く問題", reading: "この文章を使う問題", listening: "この会話を使う問題" },
-    option: { grammar: "この文型がまちがいの選択肢の問題", kanji: "この漢字がまちがいの選択肢の問題", vocabulary: "この言葉がまちがいの選択肢の問題", reading: "", listening: "" },
-    text: { grammar: "文や文章の中で使われている問題", kanji: "", vocabulary: "", reading: "同じ言葉を使うほかの文章", listening: "同じ言葉を使うほかの会話" },
+    text: { grammar: "", kanji: "", vocabulary: "", reading: "同じ言葉を使うほかの文章", listening: "同じ言葉を使うほかの会話" },
   },
   pickAll: "全部選ぶ", pickOne: "一つだけ", howMany: "何問しますか", howManyCards: "何枚しますか", all: "全部、{n}", typeIt: "自分で入れる",
   less: "一つ減らす", more: "一つ増やす", lessOf: "{f}を減らす", moreOf: "{f}を増やす", outOf: "{n}の中から", outOfLong: "{n}の中から",
