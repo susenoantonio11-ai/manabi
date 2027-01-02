@@ -9,8 +9,8 @@ import uuid
 from datetime import UTC, datetime
 
 from fastapi import HTTPException, status
-from sqlalchemy import Select, and_, case, delete, exists, func, insert, or_, select
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy import Select, String, and_, case, cast, delete, exists, func, insert, or_, select
+from sqlalchemy.orm import Session, aliased, selectinload
 
 from app.models import (
     Bookmark, Document, GrammarPattern, MediaAsset, MediaFolder, Question, QuestionExplanation, QuestionOption, QuestionRevision,
@@ -68,7 +68,25 @@ def published_question_clause():
             .join(QBT, (QBT.record_id == QBR.id) & (QBT.destination == "learning_material"))
             .where(QBR.kind == "collection", QBR.status == "saved", QBR.jlpt_level.is_not(None),
                    QBT.status.in_(("transferred", "outdated"))))
-    return or_(Question.source_document_id.in_(docs), Question.audio_asset_id.in_(media), Question.id.in_(coll))
+    return or_(Question.source_document_id.in_(docs), Question.audio_asset_id.in_(media), Question.id.in_(coll), Question.id.in_(released_parts()))
+
+
+def released_parts():
+    """Soal paket simulasi yang kelasnya sudah terbit ke Persiapan (docs/251)."""
+    from app.models import ExamPackPart
+    from app.models.question_bank import QuestionBankRecordQuestion as QBRQ
+    part = aliased(Question)
+    return (select(QBRQ.question_id).join(part, part.id == QBRQ.question_id)
+            .join(ExamPackPart, (ExamPackPart.record_id == QBRQ.record_id) & (ExamPackPart.category == cast(part.category, String))))
+
+
+def simulation_ready():
+    """Syarat SQL: soal ini bukan dari paket simulasi yang baru terbit sebagian. Simulasi hanya memakai paket yang terbit lengkap."""
+    from app.models import ExamPackPart
+    from app.models.question_bank import QuestionBankRecordQuestion as QBRQ
+    from app.models.question_bank import QuestionBankTransfer as QBT
+    whole = select(QBT.record_id).where(QBT.destination == "learning_material", QBT.status.in_(("transferred", "outdated")))
+    return Question.id.not_in(select(QBRQ.question_id).join(ExamPackPart, ExamPackPart.record_id == QBRQ.record_id).where(QBRQ.record_id.not_in(whole)))
 
 
 def visible_clause(user_id: uuid.UUID):

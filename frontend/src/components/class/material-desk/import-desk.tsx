@@ -24,6 +24,7 @@ import { fmtDuration, uploadMedia } from "@/lib/media-schemas";
 import { AUDIO_EXTS, MAX_UPLOAD_MB, MEDIA_MAX_MB, VIDEO_EXTS, VIDEO_MAX_MB, extOf } from "@/lib/upload-types";
 import type { DeskText } from "./desk-text";
 import { NextButton, NextUp, useQueue, type Row } from "./next-up";
+import { PackNumbers } from "./pack-parts";
 import { Field, Head, Notice, Pick, Steps, Sure, Tick, message, type NoticeData, type StepState } from "./parts";
 import { ReviewList, reviewJobs } from "./review-list";
 
@@ -636,6 +637,7 @@ export function ImportDesk({ T, dest, onDest, onNew, onQuiz, onNext }: { onNext:
                 </Link>
               </p>
             )}
+            <PackNumbers T={T} id={item?.question_bank_id} live={live ? "live" : ""} />
             {processed && !live && readable && (
               <Sure T={T} label={T.processAgain} ask={T.processAgainNote} onYes={() => run("process", true)} disabled={!!busy} testId="am-process-again" />
             )}

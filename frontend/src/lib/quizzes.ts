@@ -52,6 +52,7 @@ export const quizSchema = quizSummarySchema.extend({
   voicing: z.boolean(),
   error: z.string().nullable(),
   model: z.string().nullable(),
+  record_id: z.string().nullable(),
   items: z.array(quizItemSchema),
 });
 export type Quiz = z.infer<typeof quizSchema>;

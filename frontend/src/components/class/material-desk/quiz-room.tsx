@@ -13,6 +13,7 @@ import { adminQuestionPath } from "@/lib/question-links";
 import { QUIZ_URL, hasError, isGood, isReady, quizSchema, type Quiz, type QuizItem, type QuizSetup } from "@/lib/quizzes";
 import { KIND_JA, KIND_NAME, type DeskText } from "./desk-text";
 import { NextButton, NextUp, useQueue, type Row } from "./next-up";
+import { PackNumbers } from "./pack-parts";
 import { Head, Notice, Pick, Sure, Tick, message } from "./parts";
 import { QuestionCard } from "./question-card";
 
@@ -306,6 +307,7 @@ export function QuizRoom({ T, id, setup, onBack, onNext }: { T: DeskText; id: st
             {!!live && (
               <div className="t-live" data-testid="quiz-live">
                 <p>{fill(T.liveQuiz, { n: live })}</p>
+                <PackNumbers T={T} id={quiz.record_id} live={quiz.status === "published" ? String(live) : ""} />
                 <Link href={prepStartHref({ exam: quiz.exam, level: quiz.jlpt_level, cat: quiz.category })} className="t-ln">
                   {T.tryIt}
                 </Link>

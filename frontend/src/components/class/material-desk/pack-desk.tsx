@@ -14,6 +14,7 @@ import { adminQuestionPath } from "@/lib/question-links";
 import { TRANSLATE_LANGS } from "@/lib/translate-langs";
 import { categorySchema, type Category } from "@/lib/schemas";
 import { KIND_JA, KIND_NAME, type DeskText } from "./desk-text";
+import { PackParts } from "./pack-parts";
 import { packSchema } from "./pack-section";
 import { Head, Notice, Pick, Sure, message, type NoticeData } from "./parts";
 import { QuestionCard } from "./question-card";
@@ -31,33 +32,33 @@ const viewSchema = packSchema.extend({
 });
 type View = z.infer<typeof viewSchema>;
 
-const TEXT: Record<AuthLocale, { back: string; hidden: string; live: string; parts: string; publish: string; publishAsk: string; pull: string; pullAsk: string; published: string; pulled: string; fix: string; rooms: string; sim: string; prep: string; langs: string; langsNote: string; langAsk: string; langReady: string; langOf: string; langStop: string; langMake: string; langStuck: string; langDone: string }> = {
+const TEXT: Record<AuthLocale, { back: string; hidden: string; some: string; live: string; parts: string; publish: string; publishAsk: string; pull: string; pullAsk: string; published: string; pulled: string; fix: string; rooms: string; sim: string; prep: string; langs: string; langsNote: string; langAsk: string; langReady: string; langOf: string; langStop: string; langMake: string; langStuck: string; langDone: string }> = {
   id: {
-    back: "Semua materi", hidden: "Masih ditinjau. Siswa belum melihat paket ini.", live: "Sudah terbit. Siswa bisa memilih paket ini.", parts: "Bagian",
-    publish: "Terbitkan ke siswa", publishAsk: "Semua siswa akan bisa mengerjakan {n} soal di paket ini. Terbitkan?",
+    back: "Semua materi", hidden: "Masih ditinjau. Siswa belum melihat paket ini.", some: "Sebagian sudah terbit ke Persiapan. Simulasinya belum terlihat siswa.", live: "Sudah terbit. Siswa bisa memilih paket ini.", parts: "Bagian",
+    publish: "Terbitkan lengkap", publishAsk: "Semua siswa akan bisa mengerjakan {n} soal di paket ini, di Simulasi dan di Persiapan. Terbitkan?",
     pull: "Tarik ke tahap tinjau", pullAsk: "Siswa tidak akan melihat paket ini lagi. Riwayat nilainya tetap. Tarik?",
     published: "Paket sudah terbit.", pulled: "Paket ditarik. Hanya akun official yang melihatnya.", fix: "Ubah soal",
-    rooms: "Paket ini tampil dengan nama yang sama di Simulasi, Persiapan, dan Ujian kelas. Tidak perlu dimasukkan satu per satu.", sim: "Buka di Simulasi", prep: "Buka di Persiapan",
+    rooms: "Setelah terbit lengkap, paket ini tampil utuh di Simulasi, dan setiap kategorinya masuk ke Persiapan dengan nomornya sendiri.", sim: "Buka di Simulasi", prep: "Buka di Persiapan",
     langs: "Bahasa siswa", langsNote: "Terjemahan kalimat, pembahasan, dan コツ dibuat AI satu kali per bahasa, lalu disimpan untuk semua siswa. Sesudah itu kelas tidak memanggil AI lagi untuk paket ini. Pembahasan yang kamu ubah perlu disiapkan lagi.",
     langAsk: "Siapkan {n} soal dalam {lang}? Perkiraan pemakaian AI sekitar {k} ribu token, dibayar satu kali.", langReady: "Siap", langOf: "{a} dari {b} soal", langStop: "Hentikan", langMake: "Siapkan",
     langStuck: "Berhenti di {a} dari {b} soal. AI belum bisa menyelesaikan sisanya. Coba lagi nanti.", langDone: "{lang} siap untuk semua siswa.",
   },
   en: {
-    back: "All materials", hidden: "Still in review. Students do not see this pack yet.", live: "Published. Students can choose this pack.", parts: "Section",
-    publish: "Publish to students", publishAsk: "Every student will be able to take the {n} questions in this pack. Publish?",
+    back: "All materials", hidden: "Still in review. Students do not see this pack yet.", some: "Part of this pack is in Preparation. Students do not see the simulation yet.", live: "Published. Students can choose this pack.", parts: "Section",
+    publish: "Publish everything", publishAsk: "Every student will be able to take the {n} questions in this pack, in Simulation and in Preparation. Publish?",
     pull: "Move back to review", pullAsk: "Students will no longer see this pack. Their scores stay. Move it back?",
     published: "The pack is published.", pulled: "The pack was moved back. Only the official account sees it.", fix: "Edit question",
-    rooms: "This pack appears under the same name in Simulation, Preparation, and Class exams. You do not add it to each one.", sim: "Open in Simulation", prep: "Open in Preparation",
+    rooms: "Once everything is published, this pack appears whole in Simulation, and each category goes to Preparation under its own number.", sim: "Open in Simulation", prep: "Open in Preparation",
     langs: "Student languages", langsNote: "AI translates the sentences, explanations, and コツ once per language and saves them for every student. After that the classroom no longer calls AI for this pack. An explanation you edit has to be prepared again.",
     langAsk: "Prepare {n} questions in {lang}? Estimated AI use is about {k} thousand tokens, paid once.", langReady: "Ready", langOf: "{a} of {b} questions", langStop: "Stop", langMake: "Prepare",
     langStuck: "Stopped at {a} of {b} questions. AI could not finish the rest. Try again later.", langDone: "{lang} is ready for every student.",
   },
   ja: {
-    back: "すべての教材", hidden: "確認中です。学習者にはまだ見えません。", live: "公開中です。学習者がこのパックを選べます。", parts: "科目",
-    publish: "学習者に公開する", publishAsk: "すべての学習者がこのパックの{n}問を解けるようになります。公開しますか。",
+    back: "すべての教材", hidden: "確認中です。学習者にはまだ見えません。", some: "一部を試験準備に公開中です。模擬試験はまだ見えません。", live: "公開中です。学習者がこのパックを選べます。", parts: "科目",
+    publish: "すべて公開する", publishAsk: "すべての学習者が、模擬試験と試験準備でこのパックの{n}問を解けるようになります。公開しますか。",
     pull: "確認中に戻す", pullAsk: "学習者にはこのパックが見えなくなります。成績は残ります。戻しますか。",
     published: "パックを公開しました。", pulled: "パックを確認中に戻しました。公式アカウントだけに見えます。", fix: "問題を直す",
-    rooms: "このパックは同じ名前で模擬試験、試験準備、クラス試験に出ます。一つずつ入れる必要はありません。", sim: "模擬試験で開く", prep: "試験準備で開く",
+    rooms: "すべて公開すると、模擬試験にはパック全体が出て、試験準備には科目ごとに番号が付いて入ります。", sim: "模擬試験で開く", prep: "試験準備で開く",
     langs: "学習者の言語", langsNote: "文の訳、解説、コツは言語ごとにAIが一度だけ作り、すべての学習者のために保存します。その後、このパックでは教室からAIを呼びません。直した解説はもう一度準備が必要です。",
     langAsk: "{n}問を{lang}で準備しますか。AIの使用量は約{k}千トークンで、支払いは一度だけです。", langReady: "準備済み", langOf: "{b}問中{a}問", langStop: "止める", langMake: "準備する",
     langStuck: "{b}問中{a}問で止まりました。残りはAIがまだ作れません。後でもう一度お試しください。", langDone: "{lang}はすべての学習者が使えます。",
@@ -87,8 +88,20 @@ export function PackDesk({ T, id, onBack }: { T: DeskText; id: string; onBack: (
     setNote(null);
     try {
       const out = await api(`/admin/exam-packs/${id}/published`, packSchema, { method: "PUT", body: { published: on } });
-      setPack((p) => p && { ...p, published: out.published });
+      setPack((p) => p && { ...p, published: out.published, parts: out.parts });
       setNote({ tone: "ok", text: on ? R.published : R.pulled });
+    } catch (err) {
+      setNote({ tone: "warn", text: message(err, T.notSaved) });
+    }
+    setBusy(false);
+  }
+
+  async function setPart(c: Category, on: boolean) {
+    setBusy(true);
+    setNote(null);
+    try {
+      const out = await api(`/admin/exam-packs/${id}/parts/${c}`, packSchema, { method: "PUT", body: { published: on } });
+      setPack((p) => p && { ...p, published: out.published, parts: out.parts });
     } catch (err) {
       setNote({ tone: "warn", text: message(err, T.notSaved) });
     }
@@ -110,7 +123,7 @@ export function PackDesk({ T, id, onBack }: { T: DeskText; id: string; onBack: (
         !note && <p className="t-em">{T.loading}</p>
       ) : (
         <section className="t-sc t-pkv">
-          <Head title={pack.name} note={pack.published ? R.live : R.hidden}>
+          <Head title={pack.name} note={pack.published ? R.live : pack.parts.length ? R.some : R.hidden}>
             {pack.published ? (
               <Sure key="pull" T={T} label={R.pull} ask={R.pullAsk} disabled={busy} onYes={() => publish(false)} testId="pack-pull" />
             ) : (
@@ -126,6 +139,7 @@ export function PackDesk({ T, id, onBack }: { T: DeskText; id: string; onBack: (
               {R.prep}
             </Link>
           </p>
+          <PackParts T={T} id={id} cats={cats} count={(c) => pack.items.filter((x) => x.category === c).length} published={pack.published} parts={pack.parts} busy={busy} onSet={setPart} />
           <PackLangs T={T} R={R} id={id} />
           <Pick
             label={R.parts}

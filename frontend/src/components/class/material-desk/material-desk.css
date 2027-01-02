@@ -458,4 +458,7 @@
 .tm .t-pkl ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 18px; margin: 0; padding: 0; list-style: none; }
 .tm .t-pkl li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 34px; font-size: 13px; color: #111; }
 .tm .t-pkl li > b { font-weight: 700; }
+.tm .t-pkl ul.is-rows { grid-template-columns: 1fr; gap: 0; }
+.tm .t-pkl .is-rows li { border-top: 1px solid #e8eaf0; min-height: 42px; padding: 5px 0; }
+.tm .t-pkl .is-rows li > b { min-width: 86px; }
 .tm .t-pkl li > span:not(.t-sure) { flex: 1; }

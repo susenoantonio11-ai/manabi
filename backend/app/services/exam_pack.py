@@ -16,11 +16,11 @@ from pathlib import Path
 
 from fastapi import HTTPException
 from pydantic import BaseModel, Field, ValidationError, model_validator
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.config import get_settings
-from app.models import MediaAsset, MediaFolder, User
+from app.models import ExamPackPart, MediaAsset, MediaFolder, User
 from app.models.enums import AnswerOrigin, Category, MediaKind, SourceType, VerificationStatus
 from app.models.question_bank import QuestionBankFolder, QuestionBankRecord, QuestionBankRecordQuestion, QuestionBankTransfer
 from app.schemas.question_bank import QBFolderIn, TransferIn
@@ -123,6 +123,7 @@ class PackOut(BaseModel):
     exam: str = "jft"       # rak di daftar paket (docs/200): jft atau jlpt
     level: int | None = None    # JLPT: 5 sampai 1. JFT tidak punya level
     published: bool = True      # False = masih ditinjau: hanya akun official yang melihatnya (docs/207)
+    parts: list[Category] = []  # kelas yang sudah terbit ke Persiapan selama paketnya masih ditinjau (docs/251)
 
 
 class PackItem(BaseModel):
@@ -354,7 +355,12 @@ def listed(db: Session, only: uuid.UUID | None = None) -> list[PackOut]:
          .where(QuestionBankRecord.collection_key.like(f"{KEY}%")).group_by(QuestionBankRecord.id).order_by(QuestionBankRecord.title))
     if only:
         q = q.where(QuestionBankRecord.id == only)
-    return [PackOut(name=t, questions=n, added=True, record_id=i, published=on, **_shelf(t, lv)) for i, t, n, lv, on in db.execute(q)]
+    rows = db.execute(q).all()
+    parts: dict[uuid.UUID, list[Category]] = {}
+    for rid, c in db.execute(select(ExamPackPart.record_id, ExamPackPart.category).where(ExamPackPart.record_id.in_([r[0] for r in rows]))):
+        parts.setdefault(rid, []).append(Category(c))
+    return [PackOut(name=t, questions=n, added=True, record_id=i, published=on, parts=[] if on else sorted(parts.get(i, []), key=list(Category).index),
+                    **_shelf(t, lv)) for i, t, n, lv, on in rows]
 
 
 def _pack(db: Session, rid: uuid.UUID) -> PackOut:
@@ -402,11 +408,34 @@ def set_published(db: Session, admin: User, rid: uuid.UUID, on: bool) -> PackOut
     pack = _pack(db, rid)
     if pack.published == on:
         return pack
+    if not on:      # ditarik = tidak ada satu kelas pun yang masih terlihat siswa
+        db.execute(delete(ExamPackPart).where(ExamPackPart.record_id == rid))
     for dest in ("learning_material", "media_library"):
         res = qb.transfer(db, admin, TransferIn(record_ids=[rid], destination=dest, action="transfer" if on else "withdraw", idempotency_key=f"pack-{uuid.uuid4().hex}"))
         if res.failed:
             raise _err(409, "publish_failed", res.results[0].message or f"Paket {pack.name} belum bisa diterbitkan.")
     audit.record(db, "exam_pack.published" if on else "exam_pack.withdrawn", admin.id, "question_bank_record", str(rid), meta={"name": pack.name})
+    return _pack(db, rid)
+
+
+def set_part(db: Session, admin: User, rid: uuid.UUID, category: Category, on: bool) -> PackOut:
+    """Terbitkan satu kelas ke Persiapan tanpa menerbitkan simulasinya, atau tarik lagi (docs/251)."""
+    from app.models import Question
+    pack = _pack(db, rid)
+    if pack.published:
+        raise _err(409, "already_published", f"{pack.name} sudah terbit lengkap, jadi semua kelasnya sudah ada di Persiapan.")
+    if on == (category in pack.parts):
+        return pack
+    if on:
+        if not db.scalar(select(func.count()).select_from(QuestionBankRecordQuestion).join(Question, Question.id == QuestionBankRecordQuestion.question_id)
+                         .where(QuestionBankRecordQuestion.record_id == rid, Question.category == category, Question.deleted_at.is_(None))):
+            raise _err(422, "empty_part", "Paket ini tidak punya soal di kelas itu.")
+        db.add(ExamPackPart(record_id=rid, category=category.value, published_by=admin.id))
+    else:
+        db.execute(delete(ExamPackPart).where(ExamPackPart.record_id == rid, ExamPackPart.category == category.value))
+    db.flush()
+    audit.record(db, "exam_pack.part_published" if on else "exam_pack.part_withdrawn", admin.id, "question_bank_record", str(rid),
+                 meta={"name": pack.name, "category": category.value})
     return _pack(db, rid)
 
 

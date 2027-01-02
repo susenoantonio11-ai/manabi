@@ -1367,6 +1367,10 @@ def _record_question_filter(db: Session, r: QuestionBankRecord):
     return or_(*conds) if conds else sa_false()
 
 
+def question_ids(db: Session, rid: uuid.UUID) -> list[uuid.UUID]:
+    return list(db.scalars(select(Question.id).where(_record_question_filter(db, get_record(db, rid)), Question.deleted_at.is_(None))))
+
+
 def record_questions(db: Session, rid: uuid.UUID, *, q: str | None = None, category: str | None = None,
                      include_deleted: bool = False, page: int = 1, page_size: int = 50) -> QBQuestionList:
     from app.models import QuestionOption
