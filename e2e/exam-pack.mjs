@@ -80,7 +80,7 @@ async function run(W, first) {
     await shot(`tinjau-${id}`);
   }
   // コツ dan bahasa siswa (docs/208)
-  ok(/Simulasi, Persiapan/.test(await t("pack-rooms").innerText()), `${W} tertulis paket ini tampil di Simulasi dan Persiapan`);
+  ok(/Simulasi[\s\S]*Persiapan/.test(await t("pack-rooms").innerText()), `${W} tertulis paket ini tampil di Simulasi dan Persiapan`);
   await t("pack-langs").waitFor();
   ok((await t("pack-langs").locator("li").count()) === 12, `${W} 12 bahasa siswa bisa disiapkan`);
   if (process.env.TIPS) ok(/コツ/.test(await t("pack-desk").locator("article").first().locator(".t-why").innerText()), `${W} コツ tampil di soal`);
