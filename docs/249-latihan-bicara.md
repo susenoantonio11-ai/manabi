@@ -25,7 +25,7 @@ Uji avatar realtime berbayar dihentikan user 09:52 WIB ("gunakan konsep awal saj
   menulis batas itu. Tidak ada nilai pelafalan.
 - Percakapannya tidak disimpan ke akun atau Catatan, dan halaman menulisnya.
 - Teman virtual selalu ditulis "teman virtual, suara dibuat mesin". Tidak ada jumlah peserta.
-- Foto Sensei di sambungan telepon = `MANABI_SENSEI_CALL` (foto user), diam, tidak digerakkan.
+- (Diganti, lihat bagian terakhir) Foto Sensei di sambungan telepon = `MANABI_SENSEI_CALL` (foto user), diam.
 - Tamu tidak mendapat kelas bicara, hanya ajakan mendaftar (aturan 136).
 - Selama suara kelas berbunyi, sapaan ikon chat ditahan (`useSounding`, aturan 167).
 - Warna: papan 話す ditulis dengan warna layar putih dan membalik kembali `--tv-ink` (`choukai-speak.css`).
@@ -45,3 +45,15 @@ Uji avatar realtime berbayar dihentikan user 09:52 WIB ("gunakan konsep awal saj
 - Sub langkah di dalam 形 dan pemilih situasi per level (rancangan perbaikan papan) belum diperintahkan user.
 
 Dijaga `e2e/choukai-speak.mjs` di 1440, 390, dan 360 px.
+
+## Tokoh bergambar dan kolom langkah (user 2027-01-02 11:30 sampai 12:05 WIB)
+
+- Benang telepon dan foto Sensei di sambungan telepon dihapus. Sensei, ミンさん, アンディさん, dan リナさん tampil sebagai tokoh
+  bergambar (`speak-cast.ts`), kalimat terakhir di balon di atas kepala yang mengucapkannya, dan hanya mulut yang sedang
+  berbicara yang bergerak (rekaman berbunyi, atau siswa selama mikrofon mendengar). Ini bukan lip-sync.
+- Khusus kelas bicara, マナビ先生 adalah tokoh bergambar yang dibuat dari foto seluruh badan user (jas biru tua, kemeja putih
+  tanpa dasi). Foto aslinya tidak ditampilkan di sini. Halaman lain tetap memakai foto Sensei (aturan 7).
+- Gambarnya vektor buatan MANABI, gaya yang sama dengan adegan buku 会話. Yang masuk repo hanya gambar tokoh, bukan isi buku.
+- Lima langkah papan Percakapan Interaktif (聞く, 答える, 読む, まねる, 話す) menjadi kolom di kanan tanpa kotak, 話す berlambang
+  mikrofon. Di ponsel satu baris lambang, hanya langkah yang dibuka yang bertulisan.
+- Tokoh dan tombol bicara dibuat kecil atas permintaan user, jangan diperbesar.
