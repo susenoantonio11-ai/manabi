@@ -65,8 +65,8 @@ const total = async (exam) => (await api("practice/material/overview", { ...scop
 if ((await total("jlpt")) < 6) {
   const add = (stem_ja, texts, extra = {}) => api("questions", { category: "grammar", question_type: "fill_blank", stem_ja, options: texts.map((text_ja) => ({ text_ja })), correct_position: 1, explanation: `Jawabannya ${texts[0]}. ばかり dipakai untuk hal yang sama terus-menerus.`, verification_status: "verified", ...extra });
   const W = ["ばかり", "だけ", "しか", "まで"];
-  for (const s of ["弟は肉（　）食べて、野菜を食べない。", "彼は毎日ゲーム（　）している。", "この店のお客さんは学生（　）だ。", "母は心配（　）しています。", "うちの子は漫画（　）読んで、教科書を開こうとしない。"]) await add(s, W);
-  await add("休みの日は ＿＿ ＿＿ ★ ＿＿ いる。", ["見て", "テレビ", "ばかり", "家で"], { question_type: "sentence_order" });
+  for (const s of ["弟は肉（　）食べて、野菜を食べない。", "彼は毎日ゲーム（　）している。", "この店のお客さんは学生（　）だ。", "母は心配（　）しています。", "うちの子は漫画（　）読んで、教科書を開こうとしない。", "弟は甘い物（　）買ってくる。"]) await add(s, W);
+  await add("休みの日は ＿＿ ＿＿ ★ ＿＿ いる。", ["ばかり", "テレビ", "見て", "家で"], { question_type: "sentence_order" });
   const folder = (await api("media/browse")).folders.find((f) => f.name === "Soal JFT") ?? (await api("media/folders", { name: "Soal JFT" }));
   for (const s of ["あの人は文句（　）言う。", "最近、雨（　）降っています。"]) await add(s, W, { folder_id: folder.id });
 }
@@ -166,7 +166,7 @@ async function program(W, lang) {
 
 const jobs = [];
 for (const name of Object.keys(CLASSES)) if (!ONLY || ONLY === name) jobs.push(() => visit(name, 360, "id"), () => visit(name, 1440, "id"), () => visit(name, 390, "en"));
-if (!ONLY || ONLY === "run") jobs.push(() => run(1440), () => run(360));
+if (!ONLY || ONLY === "run") jobs.push(async () => { await run(1440); await run(360); }); // bergantian: latihan baru menutup latihan lama di akun yang sama
 if (!ONLY || ONLY === "program") jobs.push(() => program(1440, "id"), () => program(360, "ja"), () => program(390, "en"));
 await Promise.all([1, 2, 3].map(async () => { for (let j; (j = jobs.shift()); ) await j().catch((e) => ok(false, String(e).slice(0, 400))); }));
 await browser.close();

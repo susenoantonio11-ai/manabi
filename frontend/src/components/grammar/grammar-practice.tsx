@@ -27,10 +27,8 @@ const clozeSchema = z.object({
       options: z.array(z.string()),
       answer: z.number(),
       pattern: z.string(),
-      own: z.boolean(),
       meaning_id: z.string().nullable(),
       meaning_en: z.string().nullable(),
-      note_id: z.string().nullable(),
     }),
   ),
 });
@@ -92,7 +90,7 @@ export function GrammarPractice({ g, level, board, mode, source, onParams, onIte
           const full = x.before + x.options[x.answer] + x.after;
           return {
             id: `cloze:${full}`,
-            form: x.own ? "own" : "similar",
+            form: "own",
             ask: W.grammar.askDrill,
             stem: `${x.before}＿＿${x.after}`,
             options: x.options,
@@ -100,8 +98,6 @@ export function GrammarPractice({ g, level, board, mode, source, onParams, onIte
             optionsJa: true,
             full,
             meaning: (locale === "id" && x.meaning_id) || x.meaning_en || x.meaning_id,
-            // Bedanya dengan pola ini ditulis di Grammar Library dalam bahasa Indonesia
-            why: locale === "id" ? x.note_id : undefined,
           };
         }) ?? null,
     },

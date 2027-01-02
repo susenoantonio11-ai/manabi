@@ -244,8 +244,15 @@ function AskSensei({ T }: { T: PracticeText }) {
 
 const BLANK = /[＿_]{2,}|[（(][\s　]*[)）]/;
 const rightOf = (x: SessionItem) => x.options.find((o) => o.id === x.answer?.correct_option_id)?.text_ja ?? "";
-/** Kalimat utuh: bagian kosongnya diisi jawaban. Soal ★ dan soal yang kosongnya ada di bacaan tampil apa adanya. */
-const sentenceOf = (x: SessionItem) => (x.stem_ja.includes("★") || !BLANK.test(x.stem_ja) ? x.stem_ja : x.stem_ja.replace(BLANK, rightOf(x)));
+/** （　）に入る最もよいものはどれですか: bagian kosongnya ada di bacaan, jadi kalimat utuhnya juga dari bacaan. */
+const ASKS_PASSAGE = /^[\s　]*(?:[（(][\s　]*[)）]|[＿_]{2,})[\s　]*に(?:は)?[\s　]*(?:何が)?(?:入る|入れる)/;
+function fromPassage(x: SessionItem) {
+  const same = /^[\s　]*[（(]/.test(x.stem_ja) ? /[（(][\s　]*[)）]/ : /[＿_]{2,}/;
+  const line = plain(x.passage_ja ?? "").match(/[^。！？!?\n]+[。！？!?]?[」』]?/g)?.filter((s) => same.test(s)) ?? [];
+  return line.length === 1 ? line[0].trim().replace(same, rightOf(x)) : rightOf(x);
+}
+/** Kalimat utuh: bagian kosongnya diisi jawaban. Soal ★ tampil apa adanya. */
+const sentenceOf = (x: SessionItem) => (ASKS_PASSAGE.test(x.stem_ja) ? fromPassage(x) : x.stem_ja.includes("★") || !BLANK.test(x.stem_ja) ? x.stem_ja : x.stem_ja.replace(BLANK, rightOf(x)));
 const reasonOf = (x: SessionItem) => x.why_key || x.explanation || x.translation_id || null;
 
 function Options({ list, ja, busy, locked, picked, right, onPick }: { list: { id: string; text: string; sub?: string }[]; ja: boolean; busy?: boolean; locked: boolean; picked: string | null; /** Kunci, hanya bila sudah boleh terlihat. */ right: string | null; onPick: (id: string) => void }) {

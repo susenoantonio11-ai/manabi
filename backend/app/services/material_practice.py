@@ -22,9 +22,9 @@ from app.schemas.material_practice import (
     ClozeItem, ClozeOut, MaterialForm, MaterialOpen, MaterialOrigin, MaterialOverview, MaterialSample, MaterialScope, MaterialScore,
     MaterialStart,
 )
-from app.services import exam_program, grammar_service
+from app.services import exam_program, furigana, grammar_service
 from app.services.grammar_norm import normalize
-from app.services.pattern_match import Finder, Pattern, clean, compile_pattern
+from app.services.pattern_match import Finder, Pattern, clean, compile_pattern, is_topic
 from app.services.practice_service import _err, _gradable, _store, question_level
 from app.services.question_service import _escape_like
 from app.services.underline import plain
@@ -38,14 +38,14 @@ FORMS: dict[str, tuple[str, ...]] = {
 }
 CATEGORIES = {"grammar": (Category.GRAMMAR, Category.READING), "kanji": (Category.KANJI, Category.VOCABULARY),
               "vocabulary": (Category.VOCABULARY, Category.KANJI), "reading": (Category.READING,), "listening": (Category.LISTENING,)}
-REASONS = ("answer", "option", "text")
-# Bacaan panjang yang kebetulan memuat satu pola tidak menguji pola itu
-MAX_PASSAGE = 400
+REASONS = ("answer", "text")
+RULE = 2                          # 2 = jawaban soalnya harus materi yang dipelajari (docs/245)
 MIN_LINE = 6                      # kalimat yang lebih pendek terlalu umum untuk menandai satu bacaan
 MIN_WORDS = 2
 SAMPLE_SIDE = 16
 BLANK = re.compile(r"[（(][\s　]*[)）]|[＿_]{2,}|[（(【\[][\s　]*[0-9０-９]{1,3}[\s　]*[)）】\]]")
 STAR = "★"
+ASKS_PASSAGE = re.compile(r"^(?:[（(【\[][0-9０-９]{0,3}[)）】\]]|[＿_]+)(?:の中)?に(?:は)?(?:何が)?(?:入る|入れる)")
 SLOT = re.compile(r"[＿_]+[\s　]*")
 _WIDE = str.maketrans("０１２３４５６７８９", "0123456789")
 
@@ -80,57 +80,61 @@ class Hit:
 
 def _filled(row: Row, option: str) -> tuple[str, int, int] | None:
     """Kalimat soal dengan bagian kosongnya diisi satu pilihan. Bila kosongnya ada di bacaan, bacaan itu yang diisi."""
-    for in_passage, text in ((False, row.stem), (True, row.passage)):
+    asks = bool(row.passage) and ASKS_PASSAGE.match(clean(row.stem))  # （　）に入る最もよいものはどれですか: kosongnya di bacaan
+    for in_passage, text in ((True, row.passage),) if asks else ((False, row.stem), (True, row.passage)):
         marks = list(BLANK.finditer(text))
         if in_passage and len(marks) > 1:
-            # Beberapa bagian kosong: hanya yang nomornya sama dengan nomor soal ini
+            # Beberapa bagian kosong: yang nomornya sama dengan nomor soal ini, atau tandanya sama (（　） bukan ＿＿)
             number = re.search(r"[0-9０-９]{1,3}", row.stem)
-            asked = number.group().translate(_WIDE) if number else None
-            marks = [m for m in marks if asked and re.sub(r"\D", "", m.group().translate(_WIDE)) == asked]
+            if number:
+                asked = number.group().translate(_WIDE)
+                marks = [m for m in marks if re.sub(r"\D", "", m.group().translate(_WIDE)) == asked]
+            else:
+                mark = clean(row.stem)[:1]
+                marks = [m for m in marks if asks and (m.group()[0] in "（(") == (mark in "（(")]
+                marks = marks if len(marks) == 1 else []
         if marks:
             head, tail, o = clean(text[:marks[0].start()]), clean(text[marks[0].end():]), clean(option)
             return head + o + tail, len(head), len(head) + len(o)
     return None
 
 
-def _grammar(row: Row, finder: Finder, linked: bool) -> Hit | None:
-    def overlap(text: str, a: int, b: int) -> tuple[int, int] | None:
-        return next(((x, y) for x, y in finder.find(text) if x < b and a < y), None)
+def _grammar_form(row: Row) -> str:
+    return "order" if STAR in row.stem else "passage" if row.passage else "fill"
 
-    short = finder.pattern.short
-    in_passage = bool(row.passage) and not BLANK.search(row.stem)
-    form = "order" if STAR in row.stem else "passage" if row.passage else "fill"
-    if form == "order":
-        # Susunan yang benar tidak disimpan, jadi yang dicek potongan yang bisa bersebelahan
-        words = [clean(t) for t, _ in row.options]
-        body = SLOT.split(clean(row.stem).replace(STAR, "＿"))
-        head, tail = body[0], body[-1]
-        # Potongan pola bisa jatuh di dua pilihan yang bersebelahan, atau di pilihan pertama dan terakhir dengan kalimatnya
-        joined = [a + b for a in [head[-6:], *words] for b in [*words, tail[:6]] if a is not b]
-        if any(_exact(finder.pattern, w) for w in words) or (not short and any(finder.find(x) for x in [*words, *joined])):
-            return Hit(row, form, "answer", None)
-    elif found := _filled(row, row.right):
-        text, a, b = found
-        span = overlap(text, a, b)
-        if span and (not short or _exact(finder.pattern, row.right)):
-            return Hit(row, form, "answer", (text, *span))
-        if row.category == Category.GRAMMAR:
-            for option, ok in row.options:
-                other = None if ok else _filled(row, option)
-                if other and (span := overlap(*other)) and (not short or _exact(finder.pattern, option)):
-                    return Hit(row, form, "option", (clean(option), 0, len(clean(option))))
-    elif row.category == Category.GRAMMAR and not short:
-        for option, ok in sorted(row.options, key=lambda x: not x[1]):
-            if spans := finder.find(clean(option)):
-                return Hit(row, form, "answer" if ok else "option", (clean(option), *spans[0]))
-    if linked:
-        return Hit(row, form, "answer", None)
-    if short:
+
+def _grammar(row: Row, finder: Finder, linked: bool) -> Hit | None:
+    """Hanya soal yang JAWABANNYA pola ini (docs/245). Pola yang sekadar tertulis di kalimat, bacaan, atau pilihan yang salah
+    tidak dihitung, juga bila soalnya ditandai untuk pola ini: 電話をしている最中に、電池が（切れた） tidak menguji 最中に."""
+    form = _grammar_form(row)
+    right = clean(row.right)
+    if not right:
         return None
-    text = clean(row.passage) if in_passage else clean(row.stem)
-    if (not in_passage or len(text) <= MAX_PASSAGE) and (spans := finder.find(text)):
-        return Hit(row, form, "text", (text, *spans[0]))
-    return None
+    # Pola pendek (に, で) mudah salah cocok, jadi jawabannya harus persis pola itu, kecuali soalnya memang ditandai untuk pola ini
+    if finder.pattern.short and not linked and not _exact(finder.pattern, right):
+        return None
+    if form == "order":
+        # Yang ditanyakan bagian ★. Susunan utuhnya tidak disimpan, jadi tetangganya dicoba satu per satu.
+        body = SLOT.split(clean(row.stem).replace(STAR, "＿"))
+        others = [clean(t) for t, ok in row.options if not ok]
+        befores, afters = ["", body[0][-6:], *others], ["", *others, body[-1][:6]]
+        found = any(finder.tested(x + right + y, len(x), len(x) + len(right), linked=linked) for x in befores for y in afters if not x or x is not y)
+        return Hit(row, form, "answer", None) if found else None
+    text, a, b = _filled(row, row.right) or (right, 0, len(right))
+    span = finder.tested(text, a, b, linked=linked)
+    return Hit(row, form, "answer", (text, *span)) if span else None
+
+
+def _not_others(db: Session, hits: list[Hit], linked: set[uuid.UUID], links: dict[uuid.UUID, set[uuid.UUID]]) -> list[Hit]:
+    """Bentuknya sama tetapi soalnya ditandai untuk pola lain yang juga jawabannya (られる受身 dan られる尊敬): milik pola itu."""
+    doubt = {h.row.id for h in hits if h.row.id in links and h.row.id not in linked}
+    wanted = {gid for qid in doubt for gid in links[qid]}
+    if not wanted:
+        return hits
+    others = {gid: Finder(p) for gid, name in db.execute(select(GrammarPattern.id, GrammarPattern.pattern).where(GrammarPattern.id.in_(wanted)))
+              if (p := compile_pattern([name]))}
+    return [h for h in hits if h.row.id not in doubt
+            or not any(gid in others and _grammar(h.row, others[gid], True) for gid in links[h.row.id])]
 
 
 def _exact(p: Pattern, option: str) -> bool:
@@ -153,7 +157,8 @@ def _word_form(row: Row, kind: str) -> str:
 
 
 def _word(row: Row, kind: str, forms: list[re.Pattern[str]]) -> Hit | None:
-    """Kanji atau kata: yang ditanyakan, lalu yang menjadi pilihan. Kata yang hanya lewat di kalimatnya tidak dihitung."""
+    """Kanji atau kata: yang ditanyakan, atau yang menjadi jawabannya. Kata yang hanya lewat di kalimatnya,
+    atau hanya menjadi pilihan yang salah, tidak dihitung."""
     form = _word_form(row, kind)
 
     def seen(text: str) -> tuple[str, int, int] | None:
@@ -166,13 +171,21 @@ def _word(row: Row, kind: str, forms: list[re.Pattern[str]]) -> Hit | None:
         return Hit(row, form, "answer", (stem, at + hit[1], at + hit[2]) if at >= 0 else hit)
     if hit := seen(row.right):
         return Hit(row, form, "answer", hit)
-    # Garis bawahnya hilang saat diunggah: soal cara baca yang kalimatnya memuat kanji itu tetap ikut
-    if form == "reading" and not row.target and (hit := seen(stem)):
+    # Garis bawahnya hilang saat diunggah: soal cara baca tetap ikut bila jawabannya memang bacaan kata di kalimat itu
+    if form == "reading" and not row.target and (hit := seen(stem)) and _reads(stem, hit, clean(row.right)):
         return Hit(row, form, "answer", hit)
-    for option, ok in row.options:
-        if not ok and (hit := seen(option)):
-            return Hit(row, form, "option", hit)
     return None
+
+
+def _reads(stem: str, hit: tuple[str, int, int], answer: str) -> bool:
+    """Apakah `answer` bacaan kata yang ditandai, bukan bacaan kata lain di kalimat yang sama."""
+    at = 0
+    for m in furigana.morphemes(stem):
+        end = at + len(m["surface"])
+        if at < hit[2] and hit[1] < end and len(m["reading"]) > 1 and (answer.startswith(m["reading"]) or m["reading"].startswith(answer)):
+            return True
+        at = end
+    return False
 
 
 def _word_patterns(keys: list[str]) -> list[re.Pattern[str]]:
@@ -212,7 +225,8 @@ def _listening_form(row: Row) -> str:
 
 
 def _text(row: Row, kind: str, lines: list[str], words: list[str]) -> Hit | None:
-    """Bacaan atau percakapan: soal yang memakai teks ini, lalu soal yang teksnya memakai beberapa kata yang sama."""
+    """Bacaan atau percakapan: soal yang memakai teks ini, lalu soal dari teks lain yang memakai beberapa kata yang sama dan
+    jawabannya memuat salah satu kata itu."""
     text = clean(row.passage)
     if not text:
         return None
@@ -221,7 +235,8 @@ def _text(row: Row, kind: str, lines: list[str], words: list[str]) -> Hit | None
         if (at := text.find(line)) >= 0:
             return Hit(row, form, "answer", (text, at, at + len(line)))
     found = [w for w in words if w in text]
-    if len(found) < MIN_WORDS:
+    right = clean(row.right)
+    if len(found) < MIN_WORDS or not any(w in right for w in found):
         return None
     at = text.find(found[0])
     return Hit(row, form, "text", (text, at, at + len(found[0])))
@@ -280,10 +295,16 @@ def _collect(db: Session, user: User, scope: MaterialScope) -> list[Hit]:
     if scope.kind == "grammar":
         g = grammar_service.get_visible(db, user, scope.grammar_id)
         finder = _finder(db, user, g)
-        linked = set(db.scalars(select(question_grammar.c.question_id).where(question_grammar.c.grammar_id == g.id)))
-        for r in rows:
-            hits.append(_grammar(r, finder, r.id in linked) if finder else
-                        Hit(r, "passage" if r.passage else "fill", "answer") if r.id in linked else None)
+        links: dict[uuid.UUID, set[uuid.UUID]] = {}
+        for qid, gid in db.execute(select(question_grammar.c.question_id, question_grammar.c.grammar_id)):
+            links.setdefault(qid, set()).add(gid)
+        linked = {qid for qid, gids in links.items() if g.id in gids}
+        # Materi berupa judul (敬語, 自動詞と他動詞) tidak punya satu bentuk yang bisa dicek, jadi tanda di soalnya yang dipakai
+        if finder is None or is_topic(g.pattern, [str(e.get("ja") or "") for e in g.examples or []]):
+            hits = [Hit(r, _grammar_form(r), "answer") for r in rows if r.id in linked]
+        else:
+            hits = [_grammar(r, finder, r.id in linked) for r in rows]
+            hits = _not_others(db, [h for h in hits if h], linked, links)
     elif scope.kind in ("kanji", "vocabulary"):
         forms = _word_patterns(scope.keys)
         hits = [_word(r, scope.kind, forms) for r in rows] if forms else []
@@ -340,7 +361,8 @@ def overview(db: Session, user: User, scope: MaterialScope) -> MaterialOverview:
         if reasons[reason]:
             shown = next((s for h in hits if h.reason == reason and h.row.id in seen and (s := _sample(h))), None)
             origins.append(MaterialOrigin(key=reason, count=reasons[reason], sample=shown))
-    s = db.scalar(_unfinished(user, scope).order_by(ExamSession.started_at.desc()).limit(1))
+    # Latihan yang disusun dengan aturan lama bisa berisi soal yang jawabannya bukan materi ini, jadi tidak ditawarkan lagi
+    s = db.scalar(_unfinished(user, scope).where(ExamSession.config["rule"].astext == str(RULE)).order_by(ExamSession.started_at.desc()).limit(1))
     answered = db.scalar(select(func.count()).select_from(UserAnswer).where(UserAnswer.exam_session_id == s.id)) if s else 0
     return MaterialOverview(forms=forms, origins=origins,
                             open=MaterialOpen(session_id=s.id, answered=answered or 0, total=s.total_questions) if s else None)
@@ -395,7 +417,7 @@ def start(db: Session, user: User, body: MaterialStart) -> ExamSession:
         old.status, old.submitted_at = ExamStatus.ABANDONED, datetime.now(UTC)
     s = ExamSession(user_id=user.id, kind=ExamKind.PRACTICE, status=ExamStatus.IN_PROGRESS,
                     mode=PracticeMode.LEARNING if body.feedback == "each" else PracticeMode.EXAM,
-                    config={"title": body.title, "source": "material", "material": body.material, "exam": body.exam, "redo": bool(body.redo),
+                    config={"title": body.title, "source": "material", "rule": RULE, "material": body.material, "exam": body.exam, "redo": bool(body.redo),
                             "forms": [form_of[q] for q in ids],
                             "filters": {"categories": [CATEGORIES[body.kind][0].value], "level": body.level,
                                         "grammar_id": str(body.grammar_id) if body.grammar_id else None}},
@@ -423,7 +445,8 @@ def _surface(pattern: str) -> str | None:
 
 
 def cloze(db: Session, user: User, gid: uuid.UUID, limit: int = 20) -> ClozeOut:
-    """Contoh kalimat pola ini dan pola yang mirip, dengan polanya dikosongkan. Kalimat dan artinya dari Grammar Library."""
+    """Contoh kalimat pola ini dengan polanya dikosongkan, jadi jawabannya selalu pola ini. Pola yang mirip hanya menjadi
+    pilihan yang salah. Kalimat dan artinya dari Grammar Library."""
     d = grammar_service.detail(db, user, gid)
     g = grammar_service.get_visible(db, user, gid)
     others = list(db.scalars(select(GrammarPattern).where(
@@ -431,31 +454,24 @@ def cloze(db: Session, user: User, gid: uuid.UUID, limit: int = 20) -> ClozeOut:
     near = [normalize(x.pattern) for x in [*d.related, *d.similar]]
     similar = list(db.scalars(select(GrammarPattern).where(
         grammar_service.visible(user), GrammarPattern.id != g.id, GrammarPattern.normalized.in_(near)).limit(4)))
-    notes = {normalize(s.pattern): s.difference_id for s in d.similar}
     wrong = [s for name in [*(s.pattern for s in d.similar), *(x.pattern for x in similar)] if (s := _surface(name))]
     same = [x for x in others if x.category and x.category == g.category]
     spare = [s for x in [*same, *others] if (s := _surface(x.pattern))]
+    finder = _finder(db, user, g)
     items = []
-    for own, x in [(True, g), *((False, x) for x in similar)]:
-        finder = _finder(db, user, x)
-        if finder is None:
+    for ex in d.examples if finder else []:
+        text = clean(ex.ja)
+        spans = finder.find(text)
+        if not spans:
             continue
-        for ex in grammar_service.detail(db, user, x.id).examples:
-            text = clean(ex.ja)
-            spans = finder.find(text)
-            if not spans:
-                continue
-            a, b = spans[0]
-            mark = text[a:b]
-            pool = list(dict.fromkeys([*wrong, *([] if own else [s for s in [_surface(g.pattern)] if s])]))
-            random.shuffle(pool)
-            pool += random.sample(spare, len(spare))
-            picked = [s for s in dict.fromkeys(pool) if s != mark and s not in mark and mark not in s and not finder.find(s)][:3]
-            if len(picked) < 2:
-                continue
-            options = [mark, *picked]
-            random.shuffle(options)
-            note = None if own else notes.get(normalize(x.pattern))
-            items.append(ClozeItem(before=text[:a], after=text[b:], options=options, answer=options.index(mark), pattern=x.pattern,
-                                   own=own, meaning_id=ex.id or None, meaning_en=ex.en or None, note_id=note))
+        a, b = spans[0]
+        mark = text[a:b]
+        pool = [*random.sample(names := list(dict.fromkeys(wrong)), len(names)), *random.sample(spare, len(spare))]
+        picked = [s for s in dict.fromkeys(pool) if s != mark and s not in mark and mark not in s and not finder.find(s)][:3]
+        if len(picked) < 2:
+            continue
+        options = [mark, *picked]
+        random.shuffle(options)
+        items.append(ClozeItem(before=text[:a], after=text[b:], options=options, answer=options.index(mark), pattern=g.pattern,
+                               own=True, meaning_id=ex.id or None, meaning_en=ex.en or None, note_id=None))
     return ClozeOut(items=items[:limit])

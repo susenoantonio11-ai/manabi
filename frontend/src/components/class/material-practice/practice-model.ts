@@ -98,7 +98,7 @@ export type PracticeMode = ServerMode | LocalMode | PanelMode;
 const stock = z.object({ key: z.string(), all: z.number(), new: z.number(), wrong: z.number() });
 export const overviewSchema = z.object({
   forms: z.array(stock),
-  origins: z.array(z.object({ key: z.enum(["answer", "option", "text"]), count: z.number(), sample: z.object({ before: z.string(), hit: z.string(), after: z.string() }).nullable() })),
+  origins: z.array(z.object({ key: z.enum(["answer", "text"]), count: z.number(), sample: z.object({ before: z.string(), hit: z.string(), after: z.string() }).nullable() })),
   open: z.object({ session_id: z.string(), answered: z.number(), total: z.number() }).nullable(),
 });
 export type Overview = z.infer<typeof overviewSchema>;
