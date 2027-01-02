@@ -1,4 +1,5 @@
 // Data menu header semua halaman (docs/138). Label dan keterangan diambil dari LANDING_TEXT[locale] lewat key.
+import { KANJI_VOCABULARY_PAGE } from "@/lib/class-doors";
 import { SMART_CLASSROOM_HREF } from "@/lib/practice-links";
 import type { LandingText } from "./landing-i18n";
 
@@ -11,8 +12,8 @@ export type PanelLink = { href: string; key: keyof LandingText["about"] };
  * jadi tautan ke bagian beranda memakai path absolut ("/#filosofi", bukan "#filosofi"). */
 export const PROGRAM_LINKS: PanelLink[] = [
   { href: "/course/introduce-to-japanese", key: "intro" },
-  { href: "/vocabulary", key: "vocab" },
-  { href: "/kanji", key: "kanji" },
+  // Kanji dan kosakata satu program sejak 2027-01-01 (docs/244)
+  { href: KANJI_VOCABULARY_PAGE, key: "kanji" },
   { href: "/grammar", key: "grammar" },
   { href: "/practice/reading", key: "reading" },
   { href: "/practice/choukai", key: "conversation" },

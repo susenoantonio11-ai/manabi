@@ -1,4 +1,4 @@
-// E2E beranda promosi "/" (docs/242): layar pertama dan videonya, coba tiga hal, kereta program, paket, delapan program, panel Persiapan, tiga bahasa, komputer dan ponsel.
+// E2E beranda promosi "/" (docs/242): layar pertama dan videonya, coba tiga hal, kereta program, paket, tujuh program, panel Persiapan, tiga bahasa, komputer dan ponsel.
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";
 const require = createRequire(import.meta.url);
@@ -68,7 +68,7 @@ const desktop = async () => {
   ok((await at("lp-hero-start").getAttribute("href")) === "#paket" && (await at("lp-cta").getAttribute("href")) === "#paket" && (await at("ht-see-classroom").getAttribute("href")) === "/smart-classroom", "tombol tamu menuju paket dan kelas contoh");
   ok((await at("pm-pack-1").getByRole("link").getAttribute("href")) === "/register", "paket bundling menuju pendaftaran");
   const hrefs = await p.locator("[data-testid^=ht-class-]").evaluateAll((e) => e.map((x) => x.getAttribute("href")).sort());
-  ok(hrefs.join() === "/course/introduce-to-japanese,/course/jft,/course/jlpt,/grammar,/kanji,/practice/choukai,/practice/reading,/vocabulary", "delapan program terjangkau");
+  ok(hrefs.join() === "/course/introduce-to-japanese,/course/jft,/course/jlpt,/grammar,/kanji-vocabulary,/practice/choukai,/practice/reading", "tujuh program terjangkau");
   // Kotak menulis
   await p.evaluate(() => (location.hash = "#jam1"));
   await p.waitForFunction(() => { const y = document.querySelector("#jam1").getBoundingClientRect().top, h = document.querySelector(".lp-header").getBoundingClientRect().bottom; return y > h - 12 && y < h + 90; });

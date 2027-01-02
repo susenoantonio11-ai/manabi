@@ -27,7 +27,7 @@ type LessonKind = SenseiLesson["kind"];
 const KINDS: LessonKind[] = ["vocabulary", "reading", "listening", "kana", "conversation"];
 /** Halaman program tempat materi ini tampil. */
 const HOME: Record<LessonKind, { label: string; href: string }> = {
-  vocabulary: { label: "Vocabulary", href: "/vocabulary" },
+  vocabulary: { label: "Vocabulary", href: "/kanji-vocabulary" },
   reading: { label: "Reading", href: "/practice/reading" },
   listening: { label: DAILY_CONVERSATION_CLASS, href: "/practice/choukai" },
   conversation: { label: DAILY_CONVERSATION_CLASS, href: "/practice/choukai" },

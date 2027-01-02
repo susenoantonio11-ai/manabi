@@ -33,12 +33,12 @@ export const MANABI_SENSEI_SLEEVES = { src: "/brand/manabi-sensei-sleeves.webp",
 
 /** Nama fitur kelas virtual di semua halaman kelas (user 2026-12-22, dulu "AI Virtual Classroom"). Sama di semua bahasa. */
 export const SMART_CLASSROOM = "Smart Classroom";
-/** Nama program Kanji (user 2026-12-25, docs/112). Label menu "Kanji" di header tidak berubah. */
-export const KANJI_MASTER_CLASS = "Kanji Master Class";
+/** Kanji dan kosakata satu program dengan satu halaman (user 2027-01-01 22:49 WIB "gabung", docs/244). Dua nama di bawahnya menyebut jalurnya di ruang kelas. */
+export const KANJI_VOCABULARY_CLASS = "Kanji & Vocabulary Master Class";
+export const KANJI_TRACK = "Kanji & Vocabulary · Kanji";
+export const VOCABULARY_TRACK = "Kanji & Vocabulary · Vocabulary";
 /** Nama program Grammar (user 2026-12-25, docs/113). Label menu "Grammar" di header tidak berubah. */
 export const GRAMMAR_MASTER_CLASS = "Grammar Master Class";
-/** Nama program kosakata (docs/114, user 2026-12-25). Kelasnya tetap Smart Classroom. */
-export const VOCABULARY_MASTER_CLASS = "Vocabulary Master Class";
 /** Nama program mendengar (/practice/choukai), dulu "Choukai Master Class", diganti user 2026-12-26 (docs/138). */
 export const DAILY_CONVERSATION_CLASS = "Daily Conversation Class";
 export const READING_MASTER_CLASS = "Reading Master Class";

@@ -30,7 +30,7 @@ const flow = async () => {
   const text = await at("offers-page").locator("main").innerText();
   ok(!/gratis|tanpa biaya|•••|diskon|\d+ siswa/i.test(text) && /Harga segera diumumkan|Rp/.test(text), "harga ditulis jujur, tanpa potongan karangan");
   const hrefs = await p.locator("[data-testid^=po-class-] a, [data-testid^=po-exam-] a").evaluateAll((e) => e.map((x) => x.getAttribute("href")).sort());
-  ok(hrefs.join() === "/course/introduce-to-japanese,/course/jft,/course/jlpt,/grammar,/kanji,/practice/choukai,/practice/reading,/vocabulary", "delapan program punya tombolnya");
+  ok(hrefs.join() === "/course/introduce-to-japanese,/course/jft,/course/jlpt,/grammar,/kanji-vocabulary,/practice/choukai,/practice/reading", "tujuh program punya tombolnya");
   ok((await at("po-bundle").getAttribute("href")) === "/register", "paket bundling menuju pendaftaran");
   const row = (i) => p.locator(".po-table tbody tr").nth(i).locator("td").allInnerTexts().then((x) => x.map(one).join("|"));
   ok((await p.locator(".po-table tbody tr").count()) === 7 && (await row(0)) === "Satu kelas|Semua kelas|Tidak termasuk" && (await row(1)) === "Tidak termasuk|Termasuk|Termasuk", "tabel isi paket terbaca juga oleh pembaca layar");

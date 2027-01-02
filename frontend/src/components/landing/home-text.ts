@@ -48,7 +48,7 @@ const id = {
   close: { title: ["Sekarang", "giliranmu!"] },
   play: "Putar",
   pause: "Jeda",
-  programs: { jlpt: COURSE_LABEL_JLPT, jft: COURSE_LABEL_JFT, daily: "Japanese for Daily Life", business: "Business Japanese", kanji: "Kanji Master Class" },
+  programs: { jlpt: COURSE_LABEL_JLPT, jft: COURSE_LABEL_JFT, daily: "Japanese for Daily Life", business: "Business Japanese", kanji: "Kanji & Vocabulary Master Class" },
   why: {
     title: "Melampaui bahasa Jepang, menuju dunia yang lebih luas.",
     body: "Nilai ujian bukan garis akhirnya. Yang kami tuju adalah hari ketika kamu memperkenalkan diri di tempat kerja baru, membaca surat dari kampus, atau mengobrol dengan tetangga tanpa menunggu terjemahan.",
@@ -126,7 +126,7 @@ const en: HomeText = {
   close: { title: ["Now it's", "your turn!"] },
   play: "Play",
   pause: "Pause",
-  programs: { jlpt: COURSE_LABEL_JLPT, jft: COURSE_LABEL_JFT, daily: "Japanese for Daily Life", business: "Business Japanese", kanji: "Kanji Master Class" },
+  programs: { jlpt: COURSE_LABEL_JLPT, jft: COURSE_LABEL_JFT, daily: "Japanese for Daily Life", business: "Business Japanese", kanji: "Kanji & Vocabulary Master Class" },
   why: {
     title: "Beyond Japanese, toward a wider world.",
     body: "A test score is not the finish line. What we aim for is the day you introduce yourself at a new workplace, read a letter from your school, or chat with a neighbour without waiting for a translation.",
@@ -203,7 +203,7 @@ const ja: HomeText = {
   close: { title: ["さあ、", "あなたの番です！"] },
   play: "再生",
   pause: "一時停止",
-  programs: { jlpt: COURSE_LABEL_JLPT_JA, jft: COURSE_LABEL_JFT_JA, daily: "Japanese for Daily Life", business: "Business Japanese", kanji: "Kanji Master Class" },
+  programs: { jlpt: COURSE_LABEL_JLPT_JA, jft: COURSE_LABEL_JFT_JA, daily: "Japanese for Daily Life", business: "Business Japanese", kanji: "Kanji & Vocabulary Master Class" },
   why: {
     title: "日本語を学ぶことは、世界を広げること。",
     body: "試験の点数はゴールではありません。新しい職場で自己紹介をする日、学校からの手紙を読む日、翻訳を待たずに隣の人と話す日。私たちが目指しているのは、そんな日です。",

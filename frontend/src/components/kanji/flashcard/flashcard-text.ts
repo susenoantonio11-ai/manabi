@@ -91,7 +91,7 @@ export const FLASHCARD_TEXT: Record<AuthLocale, FlashText> = {
     retry: "Coba lagi",
     often: {
       title: "Kanji yang masih sering lupa",
-      lead: "Lupa dua kali atau lebih. Tekan satu kartu untuk membuka pelajarannya di Kanji Master Class.",
+      lead: "Lupa dua kali atau lebih. Tekan satu kartu untuk membuka pelajarannya di Kanji & Vocabulary Master Class.",
       none: "Belum ada. Kanji yang kamu lupa dua kali atau lebih akan muncul di sini.",
     },
     rest: {
@@ -129,7 +129,7 @@ export const FLASHCARD_TEXT: Record<AuthLocale, FlashText> = {
     next: "Ambil {n} kartu berikutnya",
     other: "Pilih kartu lain",
     sec: "{n} dtk",
-    open: "Tekan satu kartu untuk membuka pelajarannya di Kanji Master Class.",
+    open: "Tekan satu kartu untuk membuka pelajarannya di Kanji & Vocabulary Master Class.",
     unsaved: "{n} jawaban belum tersimpan.",
     save: "Coba simpan lagi",
   },
@@ -160,7 +160,7 @@ export const FLASHCARD_TEXT: Record<AuthLocale, FlashText> = {
     retry: "Try again",
     often: {
       title: "Kanji you still forget",
-      lead: "Forgotten twice or more. Press a card to open its lesson in Kanji Master Class.",
+      lead: "Forgotten twice or more. Press a card to open its lesson in Kanji & Vocabulary Master Class.",
       none: "Nothing yet. Kanji you forget twice or more will appear here.",
     },
     rest: {
@@ -198,7 +198,7 @@ export const FLASHCARD_TEXT: Record<AuthLocale, FlashText> = {
     next: "Take the next {n} cards",
     other: "Choose other cards",
     sec: "{n} s",
-    open: "Press a card to open its lesson in Kanji Master Class.",
+    open: "Press a card to open its lesson in Kanji & Vocabulary Master Class.",
     unsaved: "{n} answers are not saved yet.",
     save: "Try saving again",
   },
@@ -229,7 +229,7 @@ export const FLASHCARD_TEXT: Record<AuthLocale, FlashText> = {
     retry: "もう一度",
     often: {
       title: "よく忘れる漢字",
-      lead: "2回以上忘れた漢字です。カードを押すと Kanji Master Class の授業が開きます。",
+      lead: "2回以上忘れた漢字です。カードを押すと Kanji & Vocabulary Master Class の授業が開きます。",
       none: "まだありません。2回以上忘れた漢字がここに出ます。",
     },
     rest: {
@@ -267,7 +267,7 @@ export const FLASHCARD_TEXT: Record<AuthLocale, FlashText> = {
     next: "次の{n}枚へ",
     other: "別のカードを選ぶ",
     sec: "{n}秒",
-    open: "カードを押すと Kanji Master Class の授業が開きます。",
+    open: "カードを押すと Kanji & Vocabulary Master Class の授業が開きます。",
     unsaved: "{n}件の答えがまだ保存されていません。",
     save: "もう一度保存する",
   },

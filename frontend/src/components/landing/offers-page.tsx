@@ -26,7 +26,7 @@ const INSIDE = [
   [false, true, true],
   [true, true, true],
 ];
-const CLASS_GLYPHS = ["あ", "語", "字", "文", "読", "話"];
+const CLASS_GLYPHS = ["あ", "字", "文", "読", "話"];
 const STEP_GLYPHS = ["選", "名", "払", "始"];
 
 export function OffersPage({ start, keep }: { start: string; keep: () => void }) {
@@ -173,7 +173,7 @@ export function OffersPage({ start, keep }: { start: string; keep: () => void })
       {on("classes") && (
         <section className="lp-wrap" id="kelas" aria-labelledby="po-t-classes">
           <Head id="po-t-classes" title={O.classes.title} body={O.classes.body} />
-          <div className="pm-three po-classes">
+          <div className="pm-three po-classes is-five">
             {PROGRAM_LINKS.map((p, i) => (
               <article key={p.key} className="pm-card" data-testid={`po-class-${p.key}`}>
                 <div>

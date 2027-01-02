@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { KANJI_VOCABULARY_CLASS } from "@/lib/brand-assets";
+import { KANJI_VOCABULARY_PAGE } from "@/lib/class-doors";
 import { COURSE_LABEL_JFT, COURSE_LABEL_JFT_JA, COURSE_LABEL_JLPT, COURSE_LABEL_JLPT_JA } from "@/lib/course-labels";
 import type { Locale } from "@/lib/i18n/auth-i18n";
 import { studentSchema } from "@/lib/student-schemas";
@@ -76,7 +78,7 @@ export const PROGRAM_HREF: Record<ProgramSlug, string> = {
   daily: "/practice/choukai",
   jft: "/course/jft",
   business: "/practice/choukai",
-  kanji: "/kanji",
+  kanji: KANJI_VOCABULARY_PAGE,
 };
 
 export const PROGRAM_LEVELS = ["N5", "N4", "N3", "N2", "N1"] as const;
@@ -106,9 +108,9 @@ export const PROGRAM_TEXT: Record<Locale, Record<ProgramSlug, ProgramText>> = {
       scope: ["Choukai Learning kategori Workplace Japanese", "Transkrip, furigana, dan terjemahan per kalimat"],
     },
     kanji: {
-      name: "Kanji Master Class",
-      body: "Pelajari kanji secara bertahap, sistematis, dan sesuai level kemampuan.",
-      scope: ["Modul 50 kanji dari N5 sampai N1", "Urutan goresan dan asal-usul kanji", "Latihan, flashcard, dan kuis"],
+      name: KANJI_VOCABULARY_CLASS,
+      body: "Kanji dan kosakata dipelajari bersama, bertahap menurut level.",
+      scope: ["Kanji dan kosakata dari N5 sampai N1", "Urutan goresan dan asal-usul kanji", "Latihan, flashcard, dan kuis"],
     },
   },
   en: {
@@ -133,9 +135,9 @@ export const PROGRAM_TEXT: Record<Locale, Record<ProgramSlug, ProgramText>> = {
       scope: ["Choukai Learning, Workplace Japanese category", "Transcript, furigana, and sentence-by-sentence translation"],
     },
     kanji: {
-      name: "Kanji Master Class",
-      body: "Learn kanji step by step, systematically, and at your level.",
-      scope: ["Modules of 50 kanji from N5 to N1", "Stroke order and kanji origins", "Practice, flashcards, and quizzes"],
+      name: KANJI_VOCABULARY_CLASS,
+      body: "Learn kanji and vocabulary together, step by step at your level.",
+      scope: ["Kanji and vocabulary from N5 to N1", "Stroke order and kanji origins", "Practice, flashcards, and quizzes"],
     },
   },
   ja: {
@@ -160,9 +162,9 @@ export const PROGRAM_TEXT: Record<Locale, Record<ProgramSlug, ProgramText>> = {
       scope: ["聴解ラーニング（職場の日本語）", "スクリプト・ふりがな・文ごとの翻訳"],
     },
     kanji: {
-      name: "Kanji Master Class",
-      body: "レベルに合わせて、段階的・体系的に漢字を学びます。",
-      scope: ["N5〜N1の50字モジュール", "筆順と字源", "練習・フラッシュカード・クイズ"],
+      name: KANJI_VOCABULARY_CLASS,
+      body: "レベルに合わせて、漢字と語彙をいっしょに学びます。",
+      scope: ["N5からN1までの漢字と語彙", "筆順と字源", "練習・フラッシュカード・クイズ"],
     },
   },
 };

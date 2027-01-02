@@ -3,11 +3,11 @@ import { greetingFor } from "@/components/landing/welcome-back";
 import {
   DAILY_CONVERSATION_CLASS,
   GRAMMAR_MASTER_CLASS,
-  KANJI_MASTER_CLASS,
+  KANJI_VOCABULARY_CLASS,
   READING_MASTER_CLASS,
-  VOCABULARY_MASTER_CLASS,
 } from "@/lib/brand-assets";
 import { PROGRAMS_HREF, COURSE_LABEL_JFT, COURSE_LABEL_JFT_JA, COURSE_LABEL_JLPT, COURSE_LABEL_JLPT_JA } from "@/lib/course-labels";
+import { KANJI_VOCABULARY_PAGE } from "@/lib/class-doors";
 import type { AuthLocale } from "@/lib/i18n/auth-i18n";
 
 export const GUIDE_HREF = {
@@ -17,9 +17,9 @@ export const GUIDE_HREF = {
   intro: "/course/introduce-to-japanese",
   jlpt: "/course/jlpt",
   jft: "/course/jft",
-  kanji: "/kanji",
+  kanji: KANJI_VOCABULARY_PAGE,
   grammar: "/grammar",
-  vocabulary: "/vocabulary",
+  vocabulary: KANJI_VOCABULARY_PAGE,
   reading: "/practice/reading",
   choukai: "/practice/choukai",
   exam: "/exam",
@@ -47,9 +47,9 @@ type GuideText = Record<
 
 const SAME = {
   intro: "Introduce to Japanese",
-  kanji: KANJI_MASTER_CLASS,
+  kanji: KANJI_VOCABULARY_CLASS,
   grammar: GRAMMAR_MASTER_CLASS,
-  vocabulary: VOCABULARY_MASTER_CLASS,
+  vocabulary: KANJI_VOCABULARY_CLASS,
   reading: READING_MASTER_CLASS,
   choukai: DAILY_CONVERSATION_CLASS,
   exam: "Smart Exam Room",

@@ -72,9 +72,9 @@ TOPICS: dict[str, Topic] = {
         ("intro", "curriculum"), ("trial", "scripts", "signup")),
     "programs": Topic(
         _t("Program apa saja di MANABI?", "What programs does MANABI have?", "MANABIにはどんなプログラムがありますか？"),
-        _t(f"Ada lima program yang bisa dipilih:\n\n**{JLPT['id']}**, N5 sampai N1.\n**{JFT['id']}**, untuk yang bersiap bekerja dan tinggal di Jepang.\n**Japanese for Daily Life**, percakapan sehari-hari.\n**Business Japanese**, bahasa Jepang di tempat kerja.\n**Kanji Master Class**, kanji bertahap N5 sampai N1.\n\nSatu program yang aktif membuka semua fitur belajar.",
-           f"There are five programs to choose from:\n\n**{JLPT['en']}** (JLPT preparation and simulation), N5 to N1.\n**{JFT['en']}** (JFT preparation and simulation), for people getting ready to work and live in Japan.\n**Japanese for Daily Life**, everyday conversation.\n**Business Japanese**, Japanese at work.\n**Kanji Master Class**, kanji step by step from N5 to N1.\n\nOne active program opens every learning feature.",
-           f"選べるプログラムは五つです。\n\n**{JLPT['ja']}**：N5からN1まで。\n**{JFT['ja']}**：日本で働き、暮らす準備をする方へ。\n**Japanese for Daily Life**：日常会話。\n**Business Japanese**：仕事の日本語。\n**Kanji Master Class**：N5からN1までの漢字。\n\n一つのプログラムが有効になると、すべての学習機能が使えます。"),
+        _t(f"Ada lima program yang bisa dipilih:\n\n**{JLPT['id']}**, N5 sampai N1.\n**{JFT['id']}**, untuk yang bersiap bekerja dan tinggal di Jepang.\n**Japanese for Daily Life**, percakapan sehari-hari.\n**Business Japanese**, bahasa Jepang di tempat kerja.\n**Kanji & Vocabulary Master Class**, kanji dan kosakata bertahap N5 sampai N1.\n\nSatu program yang aktif membuka semua fitur belajar.",
+           f"There are five programs to choose from:\n\n**{JLPT['en']}** (JLPT preparation and simulation), N5 to N1.\n**{JFT['en']}** (JFT preparation and simulation), for people getting ready to work and live in Japan.\n**Japanese for Daily Life**, everyday conversation.\n**Business Japanese**, Japanese at work.\n**Kanji & Vocabulary Master Class**, kanji and vocabulary step by step from N5 to N1.\n\nOne active program opens every learning feature.",
+           f"選べるプログラムは五つです。\n\n**{JLPT['ja']}**：N5からN1まで。\n**{JFT['ja']}**：日本で働き、暮らす準備をする方へ。\n**Japanese for Daily Life**：日常会話。\n**Business Japanese**：仕事の日本語。\n**Kanji & Vocabulary Master Class**：N5からN1までの漢字と語彙。\n\n一つのプログラムが有効になると、すべての学習機能が使えます。"),
         "program, programs, kursus, course, courses, kelas apa saja, ada kelas apa, what classes, which class, pilih program, fitur, features, プログラム, コース, どんな クラス, 機能",
         ("program",), ("start", "signup", "price")),
     "signup": Topic(
@@ -177,9 +177,9 @@ TOPICS: dict[str, Topic] = {
         ("intro", "grammar"), ("trial", "my_learning", "grammar")),
     "kanji": Topic(
         _t("Bagaimana belajar kanji di MANABI?", "How do I learn kanji on MANABI?", "MANABIでの漢字の学び方は？"),
-        _t("Di **Kanji Master Class** kanji disusun bertahap dari N5 sampai N1, dengan urutan goresan dan asal-usulnya. Untuk mengingat dengan cepat, ada **Kanji Flashcard** di menu Jelajahi: 50 kanji per paket, dan jadwal ulangnya diatur otomatis. Levelnya perkiraan, bukan daftar resmi.",
-           "**Kanji Master Class** goes step by step from N5 to N1, with stroke order and the origin of the characters. For quick memorising there's **Kanji Flashcard** in the Explore menu: 50 kanji per pack, with reviews scheduled for you. Levels are estimates, not an official list.",
-           "**Kanji Master Class**では、N5からN1まで順番に、書き順と字源も学べます。早く覚えたいときは、メニューの**Kanji Flashcard**をどうぞ。一つのパックは50字で、復習の予定は自動で決まります。レベルは目安で、公式のリストではありません。"),
+        _t("Di **Kanji & Vocabulary Master Class** kanji disusun bertahap dari N5 sampai N1, dengan urutan goresan dan asal-usulnya. Untuk mengingat dengan cepat, ada **Kanji Flashcard** di menu Jelajahi: 50 kanji per paket, dan jadwal ulangnya diatur otomatis. Levelnya perkiraan, bukan daftar resmi.",
+           "**Kanji & Vocabulary Master Class** goes step by step from N5 to N1, with stroke order and the origin of the characters. For quick memorising there's **Kanji Flashcard** in the Explore menu: 50 kanji per pack, with reviews scheduled for you. Levels are estimates, not an official list.",
+           "**Kanji & Vocabulary Master Class**では、N5からN1まで順番に、書き順と字源も学べます。早く覚えたいときは、メニューの**Kanji Flashcard**をどうぞ。一つのパックは50字で、復習の予定は自動で決まります。レベルは目安で、公式のリストではありません。"),
         "kanji, belajar kanji, hafal kanji, menghafal kanji, urutan goresan, stroke order, learn kanji, memorize kanji, 漢字, 書き順",
         ("kanji",), ("flashcard", "scripts", "vocabulary")),
     "flashcard": Topic(
@@ -191,9 +191,9 @@ TOPICS: dict[str, Topic] = {
         ("kanji", "vocabulary"), ("kanji", "vocabulary", "trial")),
     "vocabulary": Topic(
         _t("Bagaimana menambah kosakata?", "How do I build my vocabulary?", "語彙を増やすには？"),
-        _t("Di **Vocabulary Master Class** kamu belajar 10 kata per pertemuan, lengkap dengan bacaan, arti, dan cara memakainya. Kata yang sudah dipelajari bisa diulang lewat Vocabulary Flashcard. Level katanya perkiraan.",
-           "In **Vocabulary Master Class** you learn 10 words per lesson, with the reading, meaning, and how to use them. You can review words with Vocabulary Flashcard. Word levels are estimates.",
-           "**Vocabulary Master Class**では、一回に10語ずつ、読み方、意味、使い方を学びます。学んだ言葉はVocabulary Flashcardで復習できます。レベルは目安です。"),
+        _t("Di **Kanji & Vocabulary Master Class** kamu belajar 10 kata per pertemuan, lengkap dengan bacaan, arti, dan cara memakainya. Kata yang sudah dipelajari bisa diulang lewat Vocabulary Flashcard. Level katanya perkiraan.",
+           "In **Kanji & Vocabulary Master Class** you learn 10 words per lesson, with the reading, meaning, and how to use them. You can review words with Vocabulary Flashcard. Word levels are estimates.",
+           "**Kanji & Vocabulary Master Class**では、一回に10語ずつ、読み方、意味、使い方を学びます。学んだ言葉はVocabulary Flashcardで復習できます。レベルは目安です。"),
         "kosakata, kosa kata, kotoba, vocab, vocabulary, goi, learn words, 語彙, 単語, ことば",
         ("vocabulary",), ("flashcard", "kanji", "reading")),
     "grammar": Topic(
@@ -347,9 +347,9 @@ TOPICS: dict[str, Topic] = {
         ("intro",), ("phrases", "scripts", "kanji")),
     "meaning": Topic(
         _t("Bisakah Sensei menerjemahkan kata?", "Can you translate a word?", "言葉の意味を教えてもらえますか？"),
-        _t("Di chat tanpa akun saya belum bisa menerjemahkan kata atau kalimat satu per satu. Arti, bacaan, dan contoh kata ada di **Vocabulary Master Class** dan **Kanji Master Class**. Setelah masuk ke akunmu, kamu juga bisa bertanya bebas di chat ini.",
-           "Without an account I can't translate single words or sentences in this chat. Meanings, readings, and examples are in **Vocabulary Master Class** and **Kanji Master Class**. Once you're signed in, you can also ask freely in this chat.",
-           "アカウントなしのチャットでは、言葉や文を一つずつ訳すことはできません。意味、読み方、例は**Vocabulary Master Class**と**Kanji Master Class**にあります。ログインすると、このチャットで自由に質問できます。"),
+        _t("Di chat tanpa akun saya belum bisa menerjemahkan kata atau kalimat satu per satu. Arti, bacaan, dan contoh kata ada di **Kanji & Vocabulary Master Class**. Setelah masuk ke akunmu, kamu juga bisa bertanya bebas di chat ini.",
+           "Without an account I can't translate single words or sentences in this chat. Meanings, readings, and examples are in **Kanji & Vocabulary Master Class**. Once you're signed in, you can also ask freely in this chat.",
+           "アカウントなしのチャットでは、言葉や文を一つずつ訳すことはできません。意味、読み方、例は**Kanji & Vocabulary Master Class**にあります。ログインすると、このチャットで自由に質問できます。"),
         "apa arti, artinya apa, apa artinya, arti kata, arti dari, apa bahasa jepangnya, bahasa jepangnya apa, terjemahkan, menerjemahkan, translate, translation, what does mean, meaning of, how do you say, 意味, 翻訳, 訳して",
         ("vocabulary", "kanji", "login"), ("phrases", "vocabulary", "scripts")),
 }
@@ -367,7 +367,7 @@ PRICED = _t("Harga program yang tidak disebut di sini segera diumumkan. Pembayar
             "ここにないプログラムの料金は近日公開します。サイトでのお支払いはまだできません。")
 
 PROGRAM_NAME = {"jlpt": JLPT, "jft": JFT, **{slug: _t(name, name, name) for slug, name in (
-    ("daily", "Japanese for Daily Life"), ("business", "Business Japanese"), ("kanji", "Kanji Master Class"))}}
+    ("daily", "Japanese for Daily Life"), ("business", "Business Japanese"), ("kanji", "Kanji & Vocabulary Master Class"))}}
 DAYS = _t("{n} hari", "{n} days", "{n}日間")
 
 

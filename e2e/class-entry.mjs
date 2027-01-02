@@ -13,7 +13,9 @@ if (!process.env.KEYS) throw new Error("KEYS wajib diisi, lihat class-entry-seed
 const KEYS = JSON.parse(process.env.KEYS);
 const ok = (c, m) => { if (!c) throw new Error(m); console.log("✓", m); };
 // [kelas, alamat menu, ruang, parameter pelajaran]
-const CLASSES = [["vocabulary", "/vocabulary", "/vocabulary/learn", "word"], ["kanji", "/kanji", "/kanji/learn", "char"], ["grammar", "/grammar", "/grammar/learn", "point"], ["reading", "/practice/reading", "/practice/reading/class", "lesson"], ["choukai", "/practice/choukai", "/practice/choukai/learning/class", "talk"]];
+const CLASSES = [["vocabulary", "/kanji-vocabulary", "/vocabulary/learn", "word"], ["kanji", "/kanji-vocabulary", "/kanji/learn", "char"], ["grammar", "/grammar", "/grammar/learn", "point"], ["reading", "/practice/reading", "/practice/reading/class", "lesson"], ["choukai", "/practice/choukai", "/practice/choukai/learning/class", "talk"]];
+// Kelas yang menampilkan penjelasan programnya dulu (docs/165, docs/244) dan tombol masuknya
+const EXPLAINED = { vocabulary: "kv-go-words", kanji: "kv-go-kanji", grammar: "grammar-enter" };
 const lessonOf = (id) => KEYS[id].replace(/^(lesson:reading-|lesson:choukai-|\w+:)/, "");
 
 const browser = await chromium.launch();
@@ -61,7 +63,7 @@ const room = async (who, width, page, at) => {
     const watch = (f) => f === page.mainFrame() && seen.push(new URL(f.url()));
     page.on("framenavigated", watch);
     await explore(page, door);
-    if (id === "grammar") await at("grammar-enter").first().click(); // penjelasan programnya dulu (docs/165)
+    if (EXPLAINED[id]) await at(EXPLAINED[id]).first().click();
     await page.waitForURL((u) => u.pathname === path && u.searchParams.get("view") === "class");
     await at("virtual-classroom").waitFor();
     page.off("framenavigated", watch);
@@ -73,7 +75,7 @@ const room = async (who, width, page, at) => {
     if (OUT) await page.screenshot({ path: `${OUT}/masuk-${who}-${id}-${width}.png` });
     // Satu tekanan Kembali pulang ke beranda, bukan ke pintu yang mengarahkan lagi
     await at("class-back").first().click();
-    await page.waitForURL(id === "grammar" ? B + door : `${B}/`);
+    await page.waitForURL(EXPLAINED[id] ? B + door : `${B}/`);
     ok(true, `${who} ${width}: ${id} Kembali pulang ke halaman sebelumnya`);
   }
 };
@@ -130,7 +132,8 @@ const links = async (page, at) => {
   await s.page.goto(`${B}/`);
   const enrolled = await (await s.ctx.request.get(`${B}/api/v1/student-portal/me`)).json();
   if (!enrolled.access) {
-    await explore(s.page, "/kanji");
+    await explore(s.page, "/kanji-vocabulary");
+    await s.at("kv-go-kanji").click();
     await s.at("student-gate").waitFor();
     ok(new URL(s.page.url()).pathname === "/kanji/learn", "siswa yang belum masuk dengan ID Siswa: di ruangnya ada tombol masuk");
   }

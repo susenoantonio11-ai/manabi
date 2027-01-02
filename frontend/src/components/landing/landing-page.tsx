@@ -6,6 +6,7 @@ import { SenseiFloat } from "@/components/tutor/sensei-float";
 import { HomeFooter } from "./home-footer";
 import { journeyHref, LandingAccountProvider, useLandingAccount } from "./landing-account";
 import { LandingNav } from "./landing-nav";
+import { KanjiVocabulary } from "./kanji-vocabulary/kanji-vocabulary";
 import { LandingThemeProvider, useLandingTheme } from "./landing-theme";
 import { OffersPage } from "./offers-page";
 import { PromoPage } from "./promo-page";
@@ -24,6 +25,9 @@ export const LandingPage = () => <Frame testId="landing-page">{(x) => <PromoPage
 
 /** Semua promo dan paket, dibuka dari "Lihat semua" di beranda (docs/243). */
 export const OffersLanding = () => <Frame testId="offers-page">{(x) => <OffersPage start={x.start} keep={x.keep} />}</Frame>;
+
+/** Kanji & Vocabulary Master Class, terbuka untuk semua orang (docs/244). */
+export const KanjiVocabularyLanding = () => <Frame testId="kanji-vocabulary">{(x) => <KanjiVocabulary start={x.start} keep={x.keep} />}</Frame>;
 
 type FrameProps = { testId: string; children: (x: Inside) => ReactNode };
 
